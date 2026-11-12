@@ -1,33 +1,46 @@
 extends Node2D
 
 const VERSION := "v0.0.1"
-const TILE := 64
-const COLS := 20
-const ROWS := 11
+const TILE_W := 96
+const TILE_H := 64
+const MAP_SIZE := 40
 const STEP_TIME := 0.18
 
-var player := Vector2i(5, 5)
-var target := Vector2i(5, 5)
+var player := Vector2i(20, 20)
+var target := Vector2i(20, 20)
 var moving := false
-var draw_pos := Vector2.ZERO
+var draw_grid := Vector2.ZERO
+var camera: Camera2D
+
+
+func grid_to_screen(g: Vector2) -> Vector2:
+	return Vector2((g.x - g.y) * TILE_W * 0.5, (g.x + g.y) * TILE_H * 0.5)
+
+
+func screen_to_grid(p: Vector2) -> Vector2i:
+	var gx := (p.x / (TILE_W * 0.5) + p.y / (TILE_H * 0.5)) * 0.5
+	var gy := (p.y / (TILE_H * 0.5) - p.x / (TILE_W * 0.5)) * 0.5
+	return Vector2i(roundi(gx), roundi(gy))
 
 
 func _ready() -> void:
-	draw_pos = Vector2(player * TILE)
+	draw_grid = Vector2(player)
+	camera = Camera2D.new()
+	add_child(camera)
+	camera.make_current()
+	var layer := CanvasLayer.new()
+	add_child(layer)
 	var label := Label.new()
 	label.text = "Mir Reborn " + VERSION
 	label.position = Vector2(12, 8)
 	label.add_theme_font_size_override("font_size", 28)
-	add_child(label)
+	layer.add_child(label)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
-		var p := get_global_mouse_position()
-		target = Vector2i(
-			clampi(int(p.x / TILE), 0, COLS - 1),
-			clampi(int(p.y / TILE), 0, ROWS - 1)
-		)
+		var t := screen_to_grid(get_global_mouse_position())
+		target = Vector2i(clampi(t.x, 0, MAP_SIZE - 1), clampi(t.y, 0, MAP_SIZE - 1))
 
 
 func _process(_delta: float) -> void:
@@ -36,14 +49,31 @@ func _process(_delta: float) -> void:
 		player += step
 		moving = true
 		var tw := create_tween()
-		tw.tween_property(self, "draw_pos", Vector2(player * TILE), STEP_TIME)
+		tw.tween_property(self, "draw_grid", Vector2(player), STEP_TIME)
 		tw.finished.connect(func(): moving = false)
+	camera.position = grid_to_screen(draw_grid)
 	queue_redraw()
 
 
 func _draw() -> void:
-	for x in range(COLS + 1):
-		draw_line(Vector2(x * TILE, 0), Vector2(x * TILE, ROWS * TILE), Color(0.25, 0.25, 0.3))
-	for y in range(ROWS + 1):
-		draw_line(Vector2(0, y * TILE), Vector2(COLS * TILE, y * TILE), Color(0.25, 0.25, 0.3))
-	draw_rect(Rect2(draw_pos + Vector2(8, 8), Vector2(TILE - 16, TILE - 16)), Color(0.8, 0.2, 0.2))
+	var centre := grid_to_screen(draw_grid)
+	var hw := TILE_W * 0.5
+	var hh := TILE_H * 0.5
+	for x in range(MAP_SIZE):
+		for y in range(MAP_SIZE):
+			var c := grid_to_screen(Vector2(x, y))
+			if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
+				continue
+			var shade := 0.20 if (x + y) % 2 == 0 else 0.24
+			var pts := PackedVector2Array([
+				c + Vector2(0, -hh), c + Vector2(hw, 0),
+				c + Vector2(0, hh), c + Vector2(-hw, 0)])
+			draw_colored_polygon(pts, Color(shade, shade + 0.04, shade))
+			pts.append(pts[0])
+			draw_polyline(pts, Color(0.1, 0.1, 0.12), 1.0)
+	var tc := grid_to_screen(Vector2(target))
+	var tp := PackedVector2Array([
+		tc + Vector2(0, -hh), tc + Vector2(hw, 0),
+		tc + Vector2(0, hh), tc + Vector2(-hw, 0), tc + Vector2(0, -hh)])
+	draw_polyline(tp, Color(0.9, 0.8, 0.2), 2.0)
+	draw_circle(centre + Vector2(0, -16), 18, Color(0.8, 0.2, 0.2))

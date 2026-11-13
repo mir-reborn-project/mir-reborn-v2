@@ -51,21 +51,33 @@ jobs:
                   im = Image.open(f).convert("RGBA")
                   alpha = im.getchannel("A").point(lambda v: 255 if v > 40 else 0)
                   W, H = im.size
-                  bottoms = []
+                  tops = []
+                  bots = []
                   for r in range(H // fs):
                       for c in range(W // fs):
                           box = alpha.crop((c * fs, r * fs, (c + 1) * fs, (r + 1) * fs)).getbbox()
                           if box:
-                              bottoms.append(box[3] - 1)
+                              tops.append(box[1])
+                              bots.append(box[3] - 1)
                           else:
-                              bottoms.append(bottoms[-1] if bottoms else 0)
-                  if bottoms:
-                      name = os.path.basename(f)
-                      if name.startswith("Death"):
-                          table[name] = bottoms
-                      else:
-                          s = sorted(bottoms)
-                          table[name] = s[len(s) // 2]
+                              tops.append(tops[-1] if tops else 0)
+                              bots.append(bots[-1] if bots else 0)
+                  if not bots:
+                      continue
+                  name = os.path.basename(f)
+                  if name.startswith("Death"):
+                      heights = [b - t for b, t in zip(bots, tops)]
+                      span = heights[0] - heights[-1]
+                      anchors = []
+                      for b, h in zip(bots, heights):
+                          k = 0.0
+                          if span > 10:
+                              k = 0.5 * min(1.0, max(0.0, (heights[0] - h) / span))
+                          anchors.append(int(round(b - k * h)))
+                      table[name] = anchors
+                  else:
+                      s = sorted(bots)
+                      table[name] = s[len(s) // 2]
           src = open("main.gd").read()
           line = "const FEET_TABLE := " + json.dumps(table)
           src = re.sub(r"^const FEET_TABLE := .*$", lambda m: line, src, flags=re.M)

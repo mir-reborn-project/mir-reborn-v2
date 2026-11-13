@@ -8,8 +8,10 @@ const STEP_TIME := 0.18
 
 const FRAME := 180
 const FEET_Y := 142
+const GROUND_DROP := 4.0
 const IDLE_FPS := 12.0
 const RUN_FPS := 30.0
+const FEET_TABLE := {}
 
 var player := Vector2i(20, 20)
 var target := Vector2i(20, 20)
@@ -46,6 +48,13 @@ func get_tex(a: String, dir: String) -> Texture2D:
 		var path := "res://hero_sprites/%s_Sword_Body_%s.png" % [a, dir]
 		tex_cache[key] = load(path) if ResourceLoader.exists(path) else null
 	return tex_cache[key]
+
+
+func foot_row(a: String, dir: String) -> float:
+	var key := "%s_Sword_Body_%s.png" % [a, dir]
+	if FEET_TABLE.has(key):
+		return float(FEET_TABLE[key])
+	return float(FEET_Y)
 
 
 func _ready() -> void:
@@ -91,7 +100,7 @@ func update_hero(delta: float) -> void:
 	anim_time += delta
 	var fps := RUN_FPS if moving else IDLE_FPS
 	hero.frame = int(anim_time * fps) % (cols * rows)
-	hero.position = grid_to_screen(draw_grid) + Vector2(0.0, FRAME * 0.5 - FEET_Y)
+	hero.position = grid_to_screen(draw_grid) + Vector2(0.0, FRAME * 0.5 - foot_row(anim, facing) + GROUND_DROP)
 
 
 func _process(delta: float) -> void:

@@ -7,6 +7,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build
+  cancel-in-progress: true
+
 env:
   GODOT_VERSION: "4.7.2"
 
@@ -53,9 +57,15 @@ jobs:
                           box = alpha.crop((c * fs, r * fs, (c + 1) * fs, (r + 1) * fs)).getbbox()
                           if box:
                               bottoms.append(box[3] - 1)
+                          else:
+                              bottoms.append(bottoms[-1] if bottoms else 0)
                   if bottoms:
-                      bottoms.sort()
-                      table[os.path.basename(f)] = bottoms[len(bottoms) // 2]
+                      name = os.path.basename(f)
+                      if name.startswith("Death"):
+                          table[name] = bottoms
+                      else:
+                          s = sorted(bottoms)
+                          table[name] = s[len(s) // 2]
           src = open("main.gd").read()
           line = "const FEET_TABLE := " + json.dumps(table)
           src = re.sub(r"^const FEET_TABLE := .*$", lambda m: line, src, flags=re.M)

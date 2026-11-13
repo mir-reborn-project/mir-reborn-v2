@@ -89,11 +89,14 @@ func get_tex(set_id: String, a: String, dir: String) -> Texture2D:
 	return tex_cache[key]
 
 
-func foot_row(set_id: String, a: String, dir: String) -> float:
+func foot_row(set_id: String, a: String, dir: String, frame: int) -> float:
 	var pat: String = SETS[set_id]["pattern"]
 	var key := pat % [a, dir_file(set_id, dir)]
 	if FEET_TABLE.has(key):
-		return float(FEET_TABLE[key])
+		var v = FEET_TABLE[key]
+		if v is Array:
+			return float(v[clampi(frame, 0, v.size() - 1)])
+		return float(v)
 	return float(SETS[set_id]["fallback_feet"])
 
 
@@ -120,7 +123,7 @@ func show_frame(spr: Sprite2D, set_id: String, a: String, dir: String, t: float,
 	else:
 		f = mini(f, total - 1)
 	spr.frame = f
-	spr.offset = Vector2(0.0, fs * 0.5 - foot_row(set_id, a, dir))
+	spr.offset = Vector2(0.0, fs * 0.5 - foot_row(set_id, a, dir, f))
 	return progress
 
 
@@ -416,13 +419,15 @@ func _draw() -> void:
 		tc + Vector2(0, hh), tc + Vector2(-hw, 0), tc + Vector2(0, -hh)])
 	draw_polyline(tp, Color(0.9, 0.8, 0.2), 2.0)
 	for m: Dictionary in monsters:
-		if not m["alive"]:
+		var mspr: Sprite2D = m["spr"]
+		if not m["alive"] and not mspr.visible:
 			continue
 		var mc := grid_to_screen(m["draw"])
 		draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
 		draw_circle(Vector2.ZERO, 26.0, Color(0, 0, 0, 0.35))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var mspr: Sprite2D = m["spr"]
+		if not m["alive"]:
+			continue
 		if not mspr.visible:
 			draw_circle(mc + Vector2(0, -28), 24.0, Color(0.9, 0.5, 0.1))
 		var frac := float(m["hp"]) / MON_MAX_HP

@@ -21,6 +21,9 @@ const SETS := {
 
 const Maps := preload("res://data/maps.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
+const Items := preload("res://data/items.gd")
+const Inventory := preload("res://inventory.gd")
+const InventoryUI := preload("res://inventory_ui.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -45,6 +48,9 @@ const FLOOR_SPAN := 8.0     # floor.png covers 8x8 tiles
 const TOP_SPAN := 4.0       # wall_top.png covers 4x4 tiles
 const SIDE_SPAN := 4.0      # wall_side.png covers 4 tiles along a wall run
 const MAX_LIGHTS := 24      # must match lighting.gdshader
+const DOOR_H := 100.0       # height of timber doorway frames
+const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
+const LABEL_RANGE := 7      # tiles within which ground loot shows its name
 const LightingShader := preload("res://lighting.gdshader")
 
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
@@ -85,6 +91,65 @@ class WallBlock extends Node2D:
 		draw_polyline(top, Color(0, 0, 0, 0.45), 1.0)
 
 
+# A flickering torch on a wall face. Lights come from update_lights().
+class Torch extends Node2D:
+	var outward := Vector2.ZERO
+	var phase := 0.0
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func flame(at: Vector2, w: float, h: float, sway: float, c: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([
+			at + Vector2(-w * 0.5, 0), at + Vector2(-w * 0.4 + sway * 0.5, -h * 0.45),
+			at + Vector2(sway, -h), at + Vector2(w * 0.4 + sway * 0.5, -h * 0.45),
+			at + Vector2(w * 0.5, 0), at + Vector2(0, w * 0.3)]), c)
+
+	func _draw() -> void:
+		var t := Time.get_ticks_msec() / 1000.0
+		var base := Vector2(0, -WALL_H * 0.55)
+		var tip := base + outward * 7 + Vector2(0, -12)
+		draw_rect(Rect2(base + Vector2(-4, -2), Vector2(8, 10)), Color(0.1, 0.09, 0.08))
+		draw_line(base + Vector2(0, 4), tip, Color(0.3, 0.2, 0.12), 4.0)
+		var f := 1.0 + 0.15 * sin(t * 13.0 + phase) + 0.1 * sin(t * 7.3 + phase * 2.0)
+		var sway := 2.5 * sin(t * 5.0 + phase)
+		draw_circle(tip + Vector2(0, -6), 18 * f, Color(1.0, 0.5, 0.1, 0.16))
+		flame(tip, 12 * f, 24 * f, sway, Color(1.0, 0.42, 0.08))
+		flame(tip, 8 * f, 16 * f, sway * 0.7, Color(1.0, 0.72, 0.22))
+		flame(tip, 4 * f, 9 * f, sway * 0.4, Color(1.0, 0.95, 0.7))
+
+
+# Upright timber of a doorway frame.
+class DoorPost extends Node2D:
+	var wood: Texture2D
+
+	func _draw() -> void:
+		var w := 7.0
+		var pts := PackedVector2Array([Vector2(-w, 0), Vector2(w, 0), Vector2(w, -DOOR_H), Vector2(-w, -DOOR_H)])
+		var uv := PackedVector2Array([Vector2(0, DOOR_H / 128.0), Vector2(1, DOOR_H / 128.0), Vector2(1, 0), Vector2(0, 0)])
+		draw_polygon(pts, PackedColorArray([Color(0.9, 0.9, 0.9)]), uv, wood)
+		pts.append(pts[0])
+		draw_polyline(pts, Color(0.08, 0.05, 0.03), 1.5)
+		draw_rect(Rect2(Vector2(-w - 2, -DOOR_H - 6), Vector2(w * 2 + 4, 8)), Color(0.18, 0.12, 0.08))
+
+
+# Cross beam of a doorway frame, from a to b (local), at the top of the posts.
+class DoorBeam extends Node2D:
+	var wood: Texture2D
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+
+	func _draw() -> void:
+		var up := Vector2(0, -DOOR_H)
+		var th := Vector2(0, 12)
+		var pts := PackedVector2Array([a + up, b + up, b + up + th, a + up + th])
+		var l := a.distance_to(b) / 128.0
+		var uv := PackedVector2Array([Vector2(0, 0), Vector2(0, l), Vector2(1, l), Vector2(1, 0)])
+		draw_polygon(pts, PackedColorArray([Color(0.75, 0.75, 0.75)]), uv, wood)
+		pts.append(pts[0])
+		draw_polyline(pts, Color(0.08, 0.05, 0.03), 1.5)
+
+
 var map_id := ""
 var map_def: Dictionary = {}
 var map_w := 0
@@ -94,7 +159,14 @@ var floor_tiles: Array[Vector2i] = []
 var markers := {}
 var portals: Array = []
 var cleared := false
-var wall_nodes: Array = []
+var wall_nodes: Array = []   # walls and props, freed on map change
+var torches: Array = []
+var ground_items: Array = []
+var item_icons := {}
+var last_pickup_tile := Vector2i(-1, -1)
+var inv = Inventory.new()
+var bag_ui: Control
+var bag_button: Button
 var theme := {}
 var decals: Array = []
 var glows: Array = []
@@ -127,7 +199,6 @@ var hero_dead := false
 var dead_time := 0.0
 var since_hit := 99.0
 var regen_acc := 0.0
-var potions := POTIONS_MAX
 var potion_cd := 0.0
 var attacking := false
 var attack_hit_done := false
@@ -272,7 +343,8 @@ func load_theme(theme_id: String) -> void:
 	var dir := "res://tiles/%s/" % theme_id
 	theme = {
 		"floor": try_tex(dir + "floor.png"), "top": try_tex(dir + "wall_top.png"),
-		"side": try_tex(dir + "wall_side.png"), "decals": [], "glows": [],
+		"side": try_tex(dir + "wall_side.png"), "side_alt": try_tex(dir + "wall_side_1.png"),
+		"wood": try_tex(dir + "wood.png"), "decals": [], "glows": [],
 	}
 	var files := Array(ResourceLoader.list_directory(dir))
 	files.sort()
@@ -319,6 +391,9 @@ func _ready() -> void:
 	overlay = Node2D.new()
 	overlay_layer.add_child(overlay)
 	overlay.draw.connect(_draw_overlay)
+	inv.load_save()
+	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
+	hero_hp = max_hp()
 	build_ui()
 	load_map("field", "S")
 
@@ -373,6 +448,39 @@ func build_ui() -> void:
 	potion_button.pressed.connect(drink_potion)
 	layer.add_child(potion_button)
 
+	bag_button = Button.new()
+	bag_button.position = Vector2(905, 610)
+	bag_button.size = Vector2(170, 90)
+	bag_button.add_theme_font_size_override("font_size", 26)
+	bag_button.focus_mode = Control.FOCUS_NONE
+	bag_button.text = "Bag"
+	bag_button.pressed.connect(toggle_bag)
+	layer.add_child(bag_button)
+
+	bag_ui = InventoryUI.new()
+	bag_ui.visible = false
+	layer.add_child(bag_ui)
+	bag_ui.setup(inv, stats_text)
+	bag_ui.drop_requested.connect(func(id: String) -> void:
+		ground_items.append({"tile": player, "id": id, "gold": 0, "age": 0.0})
+		last_pickup_tile = player)
+
+
+func toggle_bag() -> void:
+	bag_ui.visible = not bag_ui.visible
+	if bag_ui.visible:
+		bag_ui.refresh()
+
+
+func stats_text() -> String:
+	var d: Vector2i = inv.bonus_dmg()
+	return "HP %d / %d    Damage %d-%d    Regen %.1f/s" % [
+		hero_hp, max_hp(), HERO_DMG_MIN + d.x, HERO_DMG_MAX + d.y, inv.bonus_regen()]
+
+
+func max_hp() -> int:
+	return HERO_MAX_HP + inv.bonus_hp()
+
 
 func load_map(id: String, at: String) -> void:
 	for m: Dictionary in monsters:
@@ -408,6 +516,8 @@ func load_map(id: String, at: String) -> void:
 	astar.update()
 
 	floor_tiles.clear()
+	torches.clear()
+	var door_tiles := {}
 	markers.clear()
 	portals.clear()
 	cleared = false
@@ -432,6 +542,8 @@ func load_map(id: String, at: String) -> void:
 					decals.append({"tile": t, "tex": pick(theme["decals"], rng),
 						"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)),
 						"flip": rng.randf() < 0.5})
+			if ch == "d":
+				door_tiles[t] = true
 			if spawns.has(ch):
 				spawn_monster(spawns[ch], t)
 			if pdefs.has(ch):
@@ -456,20 +568,77 @@ func load_map(id: String, at: String) -> void:
 				wb.tile = t
 				wb.top_tex = theme["top"]
 				wb.side_tex = theme["side"]
+				if theme["side_alt"] != null and tile_rand(t + Vector2i(7, 3)) < WALL_ALT_CHANCE:
+					wb.side_tex = theme["side_alt"]
 				var v := 0.9 + 0.12 * tile_rand(t)
 				wb.tint = Color(v, v, v) if theme["side"] != null else (map_def["wall"] as Color)
 				wb.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 				wb.position = grid_to_screen(Vector2(t))
 				actors.add_child(wb)
 				wall_nodes.append(wb)
+				place_torch(t)
+	for t: Vector2i in door_tiles:
+		build_door(t, door_tiles)
 
 	player = markers.get(at, markers["S"])
 	target = player
 	draw_grid = Vector2(player)
 	moving = false
-	potions = POTIONS_MAX
+	ground_items.clear()
+	last_pickup_tile = player
+	refill_potions()
 	title_label.text = "Mir Reborn %s  —  %s" % [VERSION, map_def["name"]]
 	show_banner(map_def["name"])
+
+
+# Torches go on wall faces that look onto floor, spaced out, on maps with "torch_chance".
+func place_torch(t: Vector2i) -> void:
+	var chance: float = map_def.get("torch_chance", 0.0)
+	if chance <= 0.0 or tile_rand(t + Vector2i(31, 17)) >= chance:
+		return
+	var faces: Array = []
+	if not is_solid(t + Vector2i(0, 1)):
+		faces.append([Vector2(-24, 16), Vector2(-0.83, 0.55)])   # left face, looks down-left
+	if not is_solid(t + Vector2i(1, 0)):
+		faces.append([Vector2(24, 16), Vector2(0.83, 0.55)])     # right face, looks down-right
+	if faces.is_empty():
+		return
+	for other: Dictionary in torches:
+		if cheb(other["tile"] - t) < 4:
+			return
+	var face: Array = faces[0] if faces.size() == 1 or tile_rand(t) < 0.5 else faces[1]
+	var torch := Torch.new()
+	torch.position = grid_to_screen(Vector2(t)) + face[0]
+	torch.outward = face[1]
+	torch.phase = tile_rand(t) * TAU
+	actors.add_child(torch)
+	wall_nodes.append(torch)
+	torches.append({"tile": t, "pos": torch.position + Vector2(0, -WALL_H * 0.55 - 20), "phase": torch.phase})
+
+
+# Timber frame across a doorway: a beam over each 'd' tile, posts where the opening meets wall.
+func build_door(t: Vector2i, doors: Dictionary) -> void:
+	var wood: Texture2D = theme["wood"]
+	var blocks := func(n: Vector2i) -> bool: return is_solid(n) or doors.has(n)
+	var axis := Vector2i(1, 0) if blocks.call(t + Vector2i(1, 0)) and blocks.call(t - Vector2i(1, 0)) else Vector2i(0, 1)
+	var a := Vector2(t) - Vector2(axis) * 0.5
+	var b := Vector2(t) + Vector2(axis) * 0.5
+	var beam := DoorBeam.new()
+	beam.wood = wood
+	beam.position = grid_to_screen(Vector2(t)) + Vector2(0, -2)
+	beam.a = grid_to_screen(a) - beam.position
+	beam.b = grid_to_screen(b) - beam.position
+	beam.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	actors.add_child(beam)
+	wall_nodes.append(beam)
+	for end: Array in [[a, t - axis], [b, t + axis]]:
+		if is_solid(end[1]):
+			var post := DoorPost.new()
+			post.wood = wood
+			post.position = grid_to_screen(end[0])
+			post.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			actors.add_child(post)
+			wall_nodes.append(post)
 
 
 func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false) -> Dictionary:
@@ -496,9 +665,13 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Q:
-		drink_potion()
-		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_Q:
+			drink_potion()
+			return
+		if event.keycode == KEY_I or event.keycode == KEY_B:
+			toggle_bag()
+			return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
 		var p := get_global_mouse_position()
 		attack_target = null
@@ -521,11 +694,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func drink_potion() -> void:
-	if hero_dead or potions <= 0 or potion_cd > 0.0 or hero_hp >= HERO_MAX_HP:
+	if hero_dead or inv.potions <= 0 or potion_cd > 0.0 or hero_hp >= max_hp():
 		return
-	potions -= 1
+	inv.use_potion()
 	potion_cd = POTION_COOLDOWN
-	var healed := mini(POTION_HEAL, HERO_MAX_HP - hero_hp)
+	var healed := mini(POTION_HEAL, max_hp() - hero_hp)
 	hero_hp += healed
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "+%d" % healed, Color(0.4, 1.0, 0.4))
 
@@ -533,6 +706,7 @@ func drink_potion() -> void:
 # ---------------------------------------------------------------- hero
 
 func start_step(step: Vector2i) -> void:
+	last_pickup_tile = Vector2i(-1, -1)
 	facing = dir_name(step)
 	player += step
 	moving = true
@@ -563,7 +737,11 @@ func decide_hero_action() -> void:
 			anim_time = 0.0
 			return
 		target = m["pos"]
+	pick_up_at(player, false)   # gold is picked up just by walking over it
 	if player == target:
+		if last_pickup_tile != player:
+			last_pickup_tile = player
+			pick_up_at(player, true)
 		check_portal()
 		return
 	var path := path_to(player, target)
@@ -579,7 +757,8 @@ func hero_hit_monster() -> void:
 	var m: Dictionary = attack_target
 	if not m["alive"]:
 		return
-	var dmg := randi_range(HERO_DMG_MIN, HERO_DMG_MAX)
+	var bd: Vector2i = inv.bonus_dmg()
+	var dmg := randi_range(HERO_DMG_MIN + bd.x, HERO_DMG_MAX + bd.y)
 	m["hp"] -= dmg
 	m["engaged"] = true
 	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d" % dmg, Color(1.0, 0.9, 0.3))
@@ -607,8 +786,8 @@ func damage_hero(dmg: int, col: Color) -> void:
 
 func respawn_hero() -> void:
 	hero_dead = false
-	hero_hp = HERO_MAX_HP
-	potions = POTIONS_MAX
+	hero_hp = max_hp()
+	refill_potions()
 	player = markers["S"]
 	target = player
 	draw_grid = Vector2(player)
@@ -619,11 +798,12 @@ func respawn_hero() -> void:
 func update_hero(delta: float) -> void:
 	since_hit += delta
 	potion_cd = maxf(0.0, potion_cd - delta)
-	if not hero_dead and since_hit > REGEN_DELAY and hero_hp < HERO_MAX_HP:
-		regen_acc += REGEN_RATE * delta
+	var regen: float = inv.bonus_regen() + (REGEN_RATE if since_hit > REGEN_DELAY else 0.0)
+	if not hero_dead and hero_hp < max_hp() and regen > 0.0:
+		regen_acc += regen * delta
 		var whole := int(regen_acc)
 		regen_acc -= whole
-		hero_hp = mini(HERO_MAX_HP, hero_hp + whole)
+		hero_hp = mini(max_hp(), hero_hp + whole)
 	var anim_name := "Idle"
 	if hero_dead:
 		anim_name = "Death"
@@ -663,9 +843,91 @@ func kill_monster(m: Dictionary) -> void:
 	m["engaged"] = false
 	m["respawn_t"] = float(mt["respawn"])
 	m["corpse_t"] = CORPSE_TIME
+	drop_loot(m)
 	if m["boss"]:
 		cleared = true
 		show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
+
+
+# ---------------------------------------------------------------- loot
+
+func refill_potions() -> void:
+	if inv.potions < POTIONS_MAX:
+		inv.potions = POTIONS_MAX
+		inv.save()
+
+
+func drop_loot(m: Dictionary) -> void:
+	var drops: Array = []
+	for e: Dictionary in Items.LOOT.get(m["type"], []):
+		if randf() >= float(e["chance"]):
+			continue
+		if e.has("gold"):
+			drops.append({"id": "gold", "gold": randi_range(e["gold"][0], e["gold"][1])})
+		elif e.has("item"):
+			drops.append({"id": e["item"], "gold": 0})
+		elif e.has("one_of"):
+			var pool: Array = e["one_of"]
+			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
+	var spots := drop_spots(m["pos"], drops.size())
+	for i in drops.size():
+		var d: Dictionary = drops[i]
+		d["tile"] = spots[i]
+		d["age"] = 0.0
+		ground_items.append(d)
+
+
+# Free floor tiles near centre, closest first, one item per tile where possible.
+func drop_spots(centre: Vector2i, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for r in range(0, 4):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if out.size() >= n or maxi(absi(dx), absi(dy)) != r:
+					continue
+				var t := centre + Vector2i(dx, dy)
+				if is_solid(t) or t == player or t in out or item_at(t):
+					continue
+				out.append(t)
+	while out.size() < n:
+		out.append(centre)
+	return out
+
+
+func item_at(t: Vector2i) -> bool:
+	for gi: Dictionary in ground_items:
+		if gi["tile"] == t:
+			return true
+	return false
+
+
+func item_icon(id: String) -> Texture2D:
+	if not item_icons.has(id):
+		var path := "res://items/%s.png" % id
+		item_icons[id] = load(path) if ResourceLoader.exists(path) else null
+	return item_icons[id]
+
+
+func pick_up_at(t: Vector2i, everything: bool) -> void:
+	var shown := 0
+	var above := grid_to_screen(Vector2(t)) + Vector2(0, -140)
+	for i in range(ground_items.size() - 1, -1, -1):
+		var gi: Dictionary = ground_items[i]
+		if gi["tile"] != t:
+			continue
+		if gi["id"] == "gold":
+			inv.add_gold(gi["gold"])
+			add_floater(above + Vector2(0, -26 * shown), "+%d gold" % gi["gold"], Color(1.0, 0.82, 0.35))
+		elif not everything:
+			continue
+		elif inv.add(gi["id"]):
+			add_floater(above + Vector2(-40, -26 * shown), Inventory.info(gi["id"])["name"], Inventory.rarity_color(gi["id"]))
+		else:
+			add_floater(above + Vector2(0, -26 * shown), "Bag full", Color(1.0, 0.5, 0.4))
+			shown += 1
+			continue
+		ground_items.remove_at(i)
+		shown += 1
 
 
 func revive_monster(m: Dictionary) -> void:
@@ -877,6 +1139,8 @@ func update_floaters(delta: float) -> void:
 		floaters[i]["age"] += delta
 		if floaters[i]["age"] > 1.0:
 			floaters.remove_at(i)
+	for gi: Dictionary in ground_items:
+		gi["age"] += delta
 	for i in range(flashes.size() - 1, -1, -1):
 		flashes[i]["age"] += delta
 		if flashes[i]["age"] > 0.4:
@@ -884,9 +1148,11 @@ func update_floaters(delta: float) -> void:
 
 
 func update_ui(delta: float) -> void:
-	hp_label.text = "HP %d / %d" % [hero_hp, HERO_MAX_HP]
-	potion_button.text = "Potion x%d" % potions
-	potion_button.disabled = potions <= 0 or potion_cd > 0.0
+	var bd: Vector2i = inv.bonus_dmg()
+	hp_label.text = "HP %d / %d    DMG %d-%d    Gold %d" % [
+		hero_hp, max_hp(), HERO_DMG_MIN + bd.x, HERO_DMG_MAX + bd.y, inv.gold]
+	potion_button.text = "Potion x%d" % inv.potions
+	potion_button.disabled = inv.potions <= 0 or potion_cd > 0.0
 	banner_t = maxf(0.0, banner_t - delta)
 	banner.modulate.a = clampf(banner_t, 0.0, 1.0)
 	boss_panel.visible = false
@@ -951,6 +1217,13 @@ func update_lights() -> void:
 	for p: Dictionary in portals:
 		if not p.get("needs_clear", false) or cleared:
 			add.call(grid_to_screen(Vector2(p["tile"])), 200.0, 0.9, p["color"])
+	for tc: Dictionary in torches:
+		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
+		add.call(tc["pos"], 280.0, 0.95 * tf, Color(1.0, 0.7, 0.4))
+	for gi: Dictionary in ground_items:
+		var r: String = Inventory.info(gi["id"]).get("rarity", "common")
+		if r != "common":
+			add.call(grid_to_screen(Vector2(gi["tile"])), 120.0 if r == "rare" else 80.0, 0.7, Inventory.rarity_color(gi["id"]))
 	for g: Dictionary in glows:
 		var fl := 0.8 + 0.2 * sin(now * 7.0 + g["phase"]) * sin(now * 2.3 + g["phase"])
 		var big: bool = g["vent"]
@@ -1013,6 +1286,23 @@ func _draw() -> void:
 		draw_texture(tex, -tex.get_size() * 0.5, Color(1.0, 1.0, 1.0, fl))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+	for gi: Dictionary in ground_items:
+		var c := grid_to_screen(Vector2(gi["tile"]))
+		if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
+			continue
+		var age: float = gi["age"]
+		var hop := -sin(clampf(age / 0.35, 0.0, 1.0) * PI) * 30.0
+		var r: String = Inventory.info(gi["id"]).get("rarity", "common")
+		if r != "common":
+			var col := Inventory.rarity_color(gi["id"])
+			col.a = 0.3 + 0.15 * sin(now_s * 4.0)
+			draw_colored_polygon(diamond(c, 0.6), col)
+		var tex := item_icon(gi["id"])
+		if tex != null:
+			draw_texture_rect(tex, Rect2(c + Vector2(-22, -34 + hop), Vector2(44, 44)), false)
+		else:
+			draw_circle(c + Vector2(0, -12 + hop), 10, Inventory.rarity_color(gi["id"]))
+
 	var now := Time.get_ticks_msec() / 1000.0
 	for p: Dictionary in portals:
 		if p.get("needs_clear", false) and not cleared:
@@ -1073,6 +1363,28 @@ func _draw_overlay() -> void:
 		var pc := grid_to_screen(Vector2(p["tile"])) + Vector2(-120, -70)
 		overlay.draw_string_outline(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, 6, Color.BLACK)
 		overlay.draw_string(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, p["color"])
+	# Loot names; labels that would overlap are stacked upwards.
+	var placed: Array[Rect2] = []
+	for gi: Dictionary in ground_items:
+		if cheb(gi["tile"] - player) > LABEL_RANGE:
+			continue
+		var gold: bool = gi["id"] == "gold"
+		var text: String = "%d gold" % gi["gold"] if gold else Inventory.info(gi["id"])["name"]
+		var col := Color(1.0, 0.82, 0.35) if gold else Inventory.rarity_color(gi["id"])
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 8
+		var r := Rect2(grid_to_screen(Vector2(gi["tile"])) + Vector2(-w * 0.5, -56), Vector2(w, 21))
+		var moved := true
+		while moved:
+			moved = false
+			for other in placed:
+				if other.intersects(r):
+					r.position.y = other.position.y - 22
+					moved = true
+		placed.append(r)
+		overlay.draw_rect(r, Color(0, 0, 0, 0.45))
+		var lp := r.position + Vector2(4, 16)
+		overlay.draw_string_outline(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 4, Color.BLACK)
+		overlay.draw_string(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
 	for m: Dictionary in monsters:
 		if not m["alive"] or m["boss"]:
 			continue
@@ -1083,7 +1395,7 @@ func _draw_overlay() -> void:
 		overlay.draw_rect(Rect2(mc + Vector2(-28, 0), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
 	if not hero_dead:
 		var centre := grid_to_screen(draw_grid)
-		var hf := float(hero_hp) / HERO_MAX_HP
+		var hf := float(hero_hp) / max_hp()
 		overlay.draw_rect(Rect2(centre + Vector2(-28, -108), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
 		overlay.draw_rect(Rect2(centre + Vector2(-28, -108), Vector2(56 * hf, 7)), Color(0.2, 0.75, 0.2))
 	for fl: Dictionary in floaters:

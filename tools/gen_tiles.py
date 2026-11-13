@@ -11,6 +11,9 @@ Texture layout (all seamless / tileable):
   floor.png      512x512, spans 8x8 map tiles in grid space (64 px per tile)
   wall_top.png   256x256, spans 4x4 tiles, drawn on top of wall blocks
   wall_side.png  256x64,  spans 4 tiles along a wall run, full wall height
+  wall_side_1.png  variant of wall_side.png (same bricks, overgrown); used on
+                 some blocks, so it must line up with wall_side.png
+  wood.png       64x256 timber, for doorway frames
   decal_*.png    small clutter sprites, already in isometric projection
   glow_*.png     emissive decals, drawn additively above the darkness
 
@@ -239,6 +242,56 @@ def pebbles(rng):
     return pile(rng, (120, 115, 105), n=7, spread=(30, 16))
 
 
+# ------------------------------------------------------------------ overlays
+
+def roots(img, rng, col=(58, 40, 28)):
+    """Roots hanging from the top of a wall face; wraps horizontally."""
+    out = img.copy().convert("RGBA")
+    layer = blank(*img.size)
+    d = ImageDraw.Draw(layer)
+    w, h = img.size
+    for _ in range(9):
+        x = rng.random() * w
+        y = 0.0
+        pts = [(x, y)]
+        length = h * (0.35 + rng.random() * 0.6)
+        while y < length:
+            x += rng.normal() * 2.2
+            y += 3
+            pts.append((x, y))
+        g = 0.7 + rng.random() * 0.6
+        c = tuple(int(v * g) for v in col) + (255,)
+        for ox in (-w, 0, w):
+            d.line([(px + ox, py) for px, py in pts], fill=c, width=2 if rng.random() < 0.6 else 3)
+    shadow = layer.filter(ImageFilter.GaussianBlur(1.5))
+    out.alpha_composite(Image.eval(shadow, lambda v: v // 2), (1, 2))
+    out.alpha_composite(layer)
+    return out.convert("RGB")
+
+
+def moss(img, rng):
+    """Green growth creeping up from the bottom of a wall face."""
+    arr = np.asarray(img).astype(float) / 255
+    h, w, _ = arr.shape
+    n = tile_noise(max(w, h), 8, rng)[:h, :w]
+    ramp = np.linspace(0, 1, h)[:, None] ** 1.5
+    a = np.clip((n * 0.9 + ramp * 0.8 - 0.75) * 4, 0, 1)[..., None]
+    green = np.array([0.24, 0.36, 0.16]) * (0.7 + 0.6 * n[..., None])
+    return to_img(arr * (1 - a) + green * a)
+
+
+def wood(rng, w=64, h=256, base=(0.42, 0.28, 0.17)):
+    xs = np.arange(w)
+    grain = tile_noise(256, 16, rng)[:h, :w] * 0.5 + tile_noise(256, 4, rng)[:h, :w] * 0.5
+    stretch = np.repeat(grain[::8, :], 8, axis=0)[:h]          # long vertical grain
+    shade = 0.75 + 0.45 * stretch
+    lines = (np.sin(xs / w * np.pi * 9 + stretch * 6) > 0.85)
+    shade = np.where(lines[None, :] if lines.ndim == 1 else lines, shade * 0.7, shade)
+    edge = np.minimum(xs, w - 1 - xs)[None, :]
+    shade = shade * np.clip(0.55 + edge / 10, 0.55, 1.0)
+    return to_img(colour(base, shade))
+
+
 # ------------------------------------------------------------------ themes
 
 def save(img, theme, name):
@@ -253,7 +306,11 @@ def warrens():
     floor *= (0.8 + 0.35 * np.clip((ash - 0.5) * 2, -0.5, 1))[..., None]
     save(to_img(floor), "warrens", "floor.png")
     save(to_img(stones(256, 5, (0.40, 0.30, 0.26), rng, mortar=3, var=0.12)), "warrens", "wall_top.png")
-    save(to_img(bricks(256, 64, 4, 8, (0.52, 0.30, 0.22), rng, irregular=0.35)), "warrens", "wall_side.png")
+    side = to_img(bricks(256, 64, 4, 8, (0.52, 0.30, 0.22), rng, irregular=0.35))
+    save(side, "warrens", "wall_side.png")
+    extra = np.random.default_rng(111)   # separate stream: keeps the textures above unchanged
+    save(roots(side, extra), "warrens", "wall_side_1.png")
+    save(wood(extra), "warrens", "wood.png")
     for i in range(3):
         save(crack(rng), "warrens", "decal_crack_%d.png" % i)
     for i in range(2):
@@ -268,7 +325,10 @@ def field():
     rng = np.random.default_rng(7)
     save(grass(512, rng), "field", "floor.png")
     save(to_img(stones(256, 4, (0.50, 0.50, 0.46), rng, mortar=3, var=0.15)), "field", "wall_top.png")
-    save(to_img(bricks(256, 64, 3, 5, (0.55, 0.53, 0.48), rng, mortar=3, irregular=0.6, var=0.25)), "field", "wall_side.png")
+    side = to_img(bricks(256, 64, 3, 5, (0.55, 0.53, 0.48), rng, mortar=3, irregular=0.6, var=0.25))
+    save(side, "field", "wall_side.png")
+    extra = np.random.default_rng(77)
+    save(moss(side, extra), "field", "wall_side_1.png")
     for i in range(3):
         save(tuft(rng), "field", "decal_tuft_%d.png" % i)
     for i in range(2):

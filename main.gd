@@ -6,14 +6,17 @@ const TILE_H := 64
 const MAP_SIZE := 40
 const STEP_TIME := 0.18
 
-const FRAME := 180
-const FEET_Y := 142
 const GROUND_DROP := 4.0
 const IDLE_FPS := 12.0
 const RUN_FPS := 30.0
 const ATTACK_FPS := 30.0
 const DEATH_FPS := 20.0
 const FEET_TABLE := {}
+
+const SETS := {
+	"hero": {"dir": "hero_sprites", "pattern": "%s_Sword_Body_%s.png", "frame": 180, "fallback_feet": 142},
+	"fox": {"dir": "fox_sprites", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 174},
+}
 
 # Placeholder numbers: to be replaced with real Mir data later
 const HERO_MAX_HP := 60
@@ -26,6 +29,7 @@ const MON_AGGRO := 5
 const MON_MOVE_TIME := 0.55
 const MON_ATTACK_TIME := 1.3
 const MON_RESPAWN := 6.0
+const MON_CORPSE := 2.5
 const HERO_RESPAWN := 3.0
 const START_TILE := Vector2i(20, 20)
 
@@ -34,6 +38,7 @@ var target := START_TILE
 var moving := false
 var draw_grid := Vector2.ZERO
 var camera: Camera2D
+var actors: Node2D
 var hero: Sprite2D
 var hp_label: Label
 var facing := "180"
@@ -68,25 +73,66 @@ func dir_name(step: Vector2i) -> String:
 	return "%03d" % (posmod(idx, 8) * 45)
 
 
-func get_tex(a: String, dir: String) -> Texture2D:
-	var key := a + "_" + dir
+func dir_file(set_id: String, dir: String) -> String:
+	if set_id == "fox" and dir == "000":
+		return "0"
+	return dir
+
+
+func get_tex(set_id: String, a: String, dir: String) -> Texture2D:
+	var ds := dir_file(set_id, dir)
+	var key := set_id + "_" + a + "_" + ds
 	if not tex_cache.has(key):
-		var path := "res://hero_sprites/%s_Sword_Body_%s.png" % [a, dir]
+		var pat: String = SETS[set_id]["pattern"]
+		var path := "res://%s/%s" % [SETS[set_id]["dir"], pat % [a, ds]]
 		tex_cache[key] = load(path) if ResourceLoader.exists(path) else null
 	return tex_cache[key]
 
 
-func foot_row(a: String, dir: String) -> float:
-	var key := "%s_Sword_Body_%s.png" % [a, dir]
+func foot_row(set_id: String, a: String, dir: String) -> float:
+	var pat: String = SETS[set_id]["pattern"]
+	var key := pat % [a, dir_file(set_id, dir)]
 	if FEET_TABLE.has(key):
 		return float(FEET_TABLE[key])
-	return float(FEET_Y)
+	return float(SETS[set_id]["fallback_feet"])
+
+
+# Shows the right frame of a sheet. Returns progress (1.0 = one full pass).
+func show_frame(spr: Sprite2D, set_id: String, a: String, dir: String, t: float, fps: float, loop: bool) -> float:
+	var tex := get_tex(set_id, a, dir)
+	if tex == null:
+		spr.visible = false
+		return 0.0
+	var fs: int = SETS[set_id]["frame"]
+	spr.visible = true
+	spr.texture = tex
+	var cols := tex.get_width() / fs
+	var rows := tex.get_height() / fs
+	if spr.hframes != cols:
+		spr.hframes = cols
+	if spr.vframes != rows:
+		spr.vframes = rows
+	var total := cols * rows
+	var f := int(t * fps)
+	var progress := float(f) / total
+	if loop:
+		f = f % total
+	else:
+		f = mini(f, total - 1)
+	spr.frame = f
+	spr.offset = Vector2(0.0, fs * 0.5 - foot_row(set_id, a, dir))
+	return progress
 
 
 func spawn_monster(p: Vector2i) -> void:
+	var spr := Sprite2D.new()
+	spr.visible = false
+	actors.add_child(spr)
 	monsters.append({
 		"pos": p, "home": p, "hp": MON_MAX_HP, "alive": true,
-		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "draw": Vector2(p)})
+		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "draw": Vector2(p),
+		"spr": spr, "face": "180", "anim": "Idle", "anim_t": 0.0,
+		"biting": false, "bite_done": false})
 
 
 func tile_free(t: Vector2i) -> bool:
@@ -109,9 +155,12 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	add_child(camera)
 	camera.make_current()
+	actors = Node2D.new()
+	actors.y_sort_enabled = true
+	add_child(actors)
 	hero = Sprite2D.new()
 	hero.visible = false
-	add_child(hero)
+	actors.add_child(hero)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var label := Label.new()
@@ -133,8 +182,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var p := get_global_mouse_position()
 		attack_target = null
 		for m: Dictionary in monsters:
-			var c := grid_to_screen(m["draw"]) + Vector2(0, -30)
-			if m["alive"] and c.distance_to(p) < 45.0:
+			var c := grid_to_screen(m["draw"]) + Vector2(0, -40)
+			if m["alive"] and c.distance_to(p) < 55.0:
 				attack_target = m
 				break
 		if attack_target != null:
@@ -186,15 +235,21 @@ func hero_hit_monster() -> void:
 		return
 	var dmg := randi_range(HERO_DMG_MIN, HERO_DMG_MAX)
 	m["hp"] -= dmg
-	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -80), "-%d" % dmg, Color(1.0, 0.9, 0.3))
+	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d" % dmg, Color(1.0, 0.9, 0.3))
 	if m["hp"] <= 0:
 		m["alive"] = false
+		m["biting"] = false
 		m["respawn_t"] = MON_RESPAWN
 		attack_target = null
 		target = player
 
 
-func monster_hits_hero() -> void:
+func monster_hits_hero(m: Dictionary) -> void:
+	if hero_dead:
+		return
+	var d: Vector2i = player - m["pos"]
+	if maxi(absi(d.x), absi(d.y)) > 1:
+		return
 	var dmg := randi_range(MON_DMG_MIN, MON_DMG_MAX)
 	hero_hp -= dmg
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, Color(1.0, 0.3, 0.3))
@@ -227,25 +282,64 @@ func update_monsters(delta: float) -> void:
 				m["hp"] = MON_MAX_HP
 				m["pos"] = m["home"]
 				m["draw"] = Vector2(m["home"])
+				m["biting"] = false
+				m["atk_t"] = 1.0
+			update_monster_anim(m, delta)
 			continue
 		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * 1.8)
-		if hero_dead:
-			continue
-		m["move_t"] -= delta
-		m["atk_t"] -= delta
-		var d: Vector2i = player - m["pos"]
-		var dist := maxi(absi(d.x), absi(d.y))
-		if dist <= 1:
-			if m["atk_t"] <= 0.0:
-				m["atk_t"] = MON_ATTACK_TIME
-				monster_hits_hero()
-		elif dist <= MON_AGGRO and m["move_t"] <= 0.0:
-			m["move_t"] = MON_MOVE_TIME
-			var step := Vector2i(signi(d.x), signi(d.y))
-			for s: Vector2i in [step, Vector2i(step.x, 0), Vector2i(0, step.y)]:
-				if s != Vector2i.ZERO and tile_free(m["pos"] + s):
-					m["pos"] += s
-					break
+		if not hero_dead:
+			m["move_t"] -= delta
+			m["atk_t"] -= delta
+			var d: Vector2i = player - m["pos"]
+			var dist := maxi(absi(d.x), absi(d.y))
+			if dist <= 1:
+				if m["atk_t"] <= 0.0 and not m["biting"]:
+					m["atk_t"] = MON_ATTACK_TIME
+					m["biting"] = true
+					m["bite_done"] = false
+					m["anim_t"] = 0.0
+					m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
+			elif dist <= MON_AGGRO and m["move_t"] <= 0.0 and not m["biting"]:
+				m["move_t"] = MON_MOVE_TIME
+				var step := Vector2i(signi(d.x), signi(d.y))
+				for s: Vector2i in [step, Vector2i(step.x, 0), Vector2i(0, step.y)]:
+					if s != Vector2i.ZERO and tile_free(m["pos"] + s):
+						m["face"] = dir_name(s)
+						m["pos"] += s
+						break
+		update_monster_anim(m, delta)
+
+
+func update_monster_anim(m: Dictionary, delta: float) -> void:
+	var spr: Sprite2D = m["spr"]
+	var a := "Idle"
+	var loop := true
+	var fps := IDLE_FPS
+	if not m["alive"]:
+		a = "Death"
+		loop = false
+		fps = DEATH_FPS
+	elif m["biting"]:
+		a = "Attack"
+		loop = false
+		fps = ATTACK_FPS
+	elif (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05:
+		a = "Run"
+		fps = RUN_FPS
+	if a != m["anim"]:
+		m["anim"] = a
+		m["anim_t"] = 0.0
+	m["anim_t"] += delta
+	var prog := show_frame(spr, "fox", a, m["face"], m["anim_t"], fps, loop)
+	if a == "Attack":
+		if not m["bite_done"] and prog >= 0.5:
+			m["bite_done"] = true
+			monster_hits_hero(m)
+		if prog >= 1.0:
+			m["biting"] = false
+	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP)
+	if not m["alive"] and m["respawn_t"] < MON_RESPAWN - MON_CORPSE:
+		spr.visible = false
 
 
 func update_floaters(delta: float) -> void:
@@ -266,19 +360,6 @@ func update_hero(delta: float) -> void:
 	if anim_name != anim:
 		anim = anim_name
 		anim_time = 0.0
-	var tex := get_tex(anim, facing)
-	if tex == null:
-		hero.visible = false
-		return
-	hero.visible = true
-	hero.texture = tex
-	var cols := tex.get_width() / FRAME
-	var rows := tex.get_height() / FRAME
-	if hero.hframes != cols:
-		hero.hframes = cols
-	if hero.vframes != rows:
-		hero.vframes = rows
-	var total := cols * rows
 	anim_time += delta
 	var fps := IDLE_FPS
 	if anim == "Run":
@@ -287,20 +368,15 @@ func update_hero(delta: float) -> void:
 		fps = ATTACK_FPS
 	elif anim == "Death":
 		fps = DEATH_FPS
-	var f := int(anim_time * fps)
+	var loop := anim == "Idle" or anim == "Run"
+	var prog := show_frame(hero, "hero", anim, facing, anim_time, fps, loop)
 	if anim == "Attack":
-		if not attack_hit_done and f >= total / 2:
+		if not attack_hit_done and prog >= 0.5:
 			attack_hit_done = true
 			hero_hit_monster()
-		if f >= total:
+		if prog >= 1.0:
 			attacking = false
-			f = total - 1
-	elif anim == "Death":
-		f = mini(f, total - 1)
-	else:
-		f = f % total
-	hero.frame = f
-	hero.position = grid_to_screen(draw_grid) + Vector2(0.0, FRAME * 0.5 - foot_row(anim, facing) + GROUND_DROP)
+	hero.position = grid_to_screen(draw_grid) + Vector2(0, GROUND_DROP)
 
 
 func _process(delta: float) -> void:
@@ -346,10 +422,12 @@ func _draw() -> void:
 		draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
 		draw_circle(Vector2.ZERO, 26.0, Color(0, 0, 0, 0.35))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_circle(mc + Vector2(0, -28), 24.0, Color(0.9, 0.5, 0.1))
+		var mspr: Sprite2D = m["spr"]
+		if not mspr.visible:
+			draw_circle(mc + Vector2(0, -28), 24.0, Color(0.9, 0.5, 0.1))
 		var frac := float(m["hp"]) / MON_MAX_HP
-		draw_rect(Rect2(mc + Vector2(-28, -70), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
-		draw_rect(Rect2(mc + Vector2(-28, -70), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
+		draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
+		draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
 	draw_set_transform(centre, 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.35))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -24,13 +24,16 @@ jobs:
       - name: Stamp version number
         run: sed -i "s/^const VERSION := .*/const VERSION := \"v0.0.${{ github.run_number }}\"/" main.gd
 
-      - name: Unpack hero sprites
+      - name: Unpack sprites
         run: |
-          mkdir -p hero_sprites
+          mkdir -p hero_sprites fox_sprites
           if [ -f hero.zip ]; then
             unzip -q -j -o hero.zip '*_Body_*.png' -d hero_sprites
           fi
-          ls hero_sprites | wc -l
+          if [ -f fox.zip ]; then
+            unzip -q -j -o fox.zip '*_Body_*.png' -d fox_sprites
+          fi
+          echo "hero files: $(ls hero_sprites | wc -l), fox files: $(ls fox_sprites | wc -l)"
 
       - name: Measure feet and bake into main.gd
         run: |
@@ -39,19 +42,20 @@ jobs:
           import glob, json, os, re
           from PIL import Image
           table = {}
-          for f in sorted(glob.glob("hero_sprites/*_Body_*.png")):
-              im = Image.open(f).convert("RGBA")
-              alpha = im.getchannel("A").point(lambda v: 255 if v > 40 else 0)
-              W, H = im.size
-              bottoms = []
-              for r in range(H // 180):
-                  for c in range(W // 180):
-                      box = alpha.crop((c * 180, r * 180, (c + 1) * 180, (r + 1) * 180)).getbbox()
-                      if box:
-                          bottoms.append(box[3] - 1)
-              if bottoms:
-                  bottoms.sort()
-                  table[os.path.basename(f)] = bottoms[len(bottoms) // 2]
+          for folder, fs in (("hero_sprites", 180), ("fox_sprites", 256)):
+              for f in sorted(glob.glob(folder + "/*_Body_*.png")):
+                  im = Image.open(f).convert("RGBA")
+                  alpha = im.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+                  W, H = im.size
+                  bottoms = []
+                  for r in range(H // fs):
+                      for c in range(W // fs):
+                          box = alpha.crop((c * fs, r * fs, (c + 1) * fs, (r + 1) * fs)).getbbox()
+                          if box:
+                              bottoms.append(box[3] - 1)
+                  if bottoms:
+                      bottoms.sort()
+                      table[os.path.basename(f)] = bottoms[len(bottoms) // 2]
           src = open("main.gd").read()
           line = "const FEET_TABLE := " + json.dumps(table)
           src = re.sub(r"^const FEET_TABLE := .*$", lambda m: line, src, flags=re.M)

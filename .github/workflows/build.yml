@@ -32,6 +32,33 @@ jobs:
           fi
           ls hero_sprites | wc -l
 
+      - name: Measure feet and bake into main.gd
+        run: |
+          python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pillow || pip install -q pillow
+          python3 - <<'PY'
+          import glob, json, os, re
+          from PIL import Image
+          table = {}
+          for f in sorted(glob.glob("hero_sprites/*_Body_*.png")):
+              im = Image.open(f).convert("RGBA")
+              alpha = im.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+              W, H = im.size
+              bottoms = []
+              for r in range(H // 180):
+                  for c in range(W // 180):
+                      box = alpha.crop((c * 180, r * 180, (c + 1) * 180, (r + 1) * 180)).getbbox()
+                      if box:
+                          bottoms.append(box[3] - 1)
+              if bottoms:
+                  bottoms.sort()
+                  table[os.path.basename(f)] = bottoms[len(bottoms) // 2]
+          src = open("main.gd").read()
+          line = "const FEET_TABLE := " + json.dumps(table)
+          src = re.sub(r"^const FEET_TABLE := .*$", lambda m: line, src, flags=re.M)
+          open("main.gd", "w").write(src)
+          print(len(table), "sheets measured")
+          PY
+
       - name: Install Android SDK parts
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

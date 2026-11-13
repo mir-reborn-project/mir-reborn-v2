@@ -2,13 +2,15 @@ name: Build Android APK
 
 on:
   push:
+    paths-ignore:
+      - "**.md"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: build
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -132,7 +134,10 @@ jobs:
           name: Mir-Reborn-Android
           path: build/MirReborn-debug.apk
 
+      # Only publish a GitHub release for manual runs (Actions tab -> Run workflow).
+      # Ordinary pushes still build the APK and attach it as a workflow artifact.
       - name: Publish release
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -39,6 +39,7 @@ var moving := false
 var draw_grid := Vector2.ZERO
 var camera: Camera2D
 var actors: Node2D
+var overlay: Node2D
 var hero: Sprite2D
 var hp_label: Label
 var facing := "180"
@@ -133,7 +134,7 @@ func spawn_monster(p: Vector2i) -> void:
 	actors.add_child(spr)
 	monsters.append({
 		"pos": p, "home": p, "hp": MON_MAX_HP, "alive": true,
-		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "draw": Vector2(p),
+		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "draw": Vector2(p), "speed": 1.0 / MON_MOVE_TIME,
 		"spr": spr, "face": "180", "anim": "Idle", "anim_t": 0.0,
 		"biting": false, "bite_done": false})
 
@@ -164,6 +165,10 @@ func _ready() -> void:
 	hero = Sprite2D.new()
 	hero.visible = false
 	actors.add_child(hero)
+	# Drawn after the actors so HP bars and damage numbers sit on top of sprites
+	overlay = Node2D.new()
+	add_child(overlay)
+	overlay.draw.connect(_draw_overlay)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var label := Label.new()
@@ -289,7 +294,7 @@ func update_monsters(delta: float) -> void:
 				m["atk_t"] = 1.0
 			update_monster_anim(m, delta)
 			continue
-		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * 1.8)
+		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
 		if not hero_dead:
 			m["move_t"] -= delta
 			m["atk_t"] -= delta
@@ -308,6 +313,8 @@ func update_monsters(delta: float) -> void:
 				for s: Vector2i in [step, Vector2i(step.x, 0), Vector2i(0, step.y)]:
 					if s != Vector2i.ZERO and tile_free(m["pos"] + s):
 						m["face"] = dir_name(s)
+						# Diagonal steps are ~1.41 tiles; scale speed so every step takes MON_MOVE_TIME
+						m["speed"] = Vector2(s).length() / MON_MOVE_TIME
 						m["pos"] += s
 						break
 		update_monster_anim(m, delta)
@@ -395,6 +402,7 @@ func _process(delta: float) -> void:
 	update_hero(delta)
 	hp_label.text = "HP %d / %d" % [hero_hp, HERO_MAX_HP]
 	queue_redraw()
+	overlay.queue_redraw()
 
 
 func _draw() -> void:
@@ -430,20 +438,28 @@ func _draw() -> void:
 			continue
 		if not mspr.visible:
 			draw_circle(mc + Vector2(0, -28), 24.0, Color(0.9, 0.5, 0.1))
-		var frac := float(m["hp"]) / MON_MAX_HP
-		draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
-		draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
 	draw_set_transform(centre, 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.35))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not hero.visible:
 		draw_circle(centre + Vector2(0, -16), 18, Color(0.8, 0.2, 0.2))
+
+
+func _draw_overlay() -> void:
+	for m: Dictionary in monsters:
+		if not m["alive"]:
+			continue
+		var mc := grid_to_screen(m["draw"])
+		var frac := float(m["hp"]) / MON_MAX_HP
+		overlay.draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
+		overlay.draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
 	if not hero_dead:
+		var centre := grid_to_screen(draw_grid)
 		var hf := float(hero_hp) / HERO_MAX_HP
-		draw_rect(Rect2(centre + Vector2(-28, -108), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
-		draw_rect(Rect2(centre + Vector2(-28, -108), Vector2(56 * hf, 7)), Color(0.2, 0.75, 0.2))
+		overlay.draw_rect(Rect2(centre + Vector2(-28, -108), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
+		overlay.draw_rect(Rect2(centre + Vector2(-28, -108), Vector2(56 * hf, 7)), Color(0.2, 0.75, 0.2))
 	for fl: Dictionary in floaters:
 		var rise: float = fl["age"] * 40.0
 		var col: Color = fl["col"]
 		col.a = 1.0 - fl["age"]
-		draw_string(ThemeDB.fallback_font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)
+		overlay.draw_string(ThemeDB.fallback_font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)

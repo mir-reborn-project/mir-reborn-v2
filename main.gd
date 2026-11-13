@@ -3,14 +3,15 @@ extends Node2D
 const VERSION := "v0.0.1"
 const TILE_W := 96
 const TILE_H := 64
-const MAP_SIZE := 40
 const STEP_TIME := 0.18
+const WALL_H := 44.0
 
 const GROUND_DROP := 4.0
 const IDLE_FPS := 12.0
 const RUN_FPS := 30.0
 const ATTACK_FPS := 30.0
 const DEATH_FPS := 20.0
+const APPEAR_FPS := 24.0
 const FEET_TABLE := {}
 
 const SETS := {
@@ -18,23 +19,64 @@ const SETS := {
 	"fox": {"dir": "fox_sprites", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 174},
 }
 
-# Placeholder numbers: to be replaced with real Mir data later
-const HERO_MAX_HP := 60
+const Maps := preload("res://data/maps.gd")
+const MonsterTypes := preload("res://data/monster_types.gd")
+
+# Placeholder numbers: tune by playing
+const HERO_MAX_HP := 80
 const HERO_DMG_MIN := 4
 const HERO_DMG_MAX := 8
-const MON_MAX_HP := 30
-const MON_DMG_MIN := 2
-const MON_DMG_MAX := 5
-const MON_AGGRO := 5
-const MON_MOVE_TIME := 0.55
-const MON_ATTACK_TIME := 1.3
-const MON_RESPAWN := 6.0
-const MON_CORPSE := 2.5
 const HERO_RESPAWN := 3.0
-const START_TILE := Vector2i(20, 20)
+const REGEN_DELAY := 4.0      # seconds without taking damage before regen starts
+const REGEN_RATE := 6.0       # HP per second once regenerating
+const POTIONS_MAX := 5
+const POTION_HEAL := 25
+const POTION_COOLDOWN := 1.5
+const CORPSE_TIME := 2.5
+const LEASH := 10             # tiles a monster will chase from home before giving up
 
-var player := START_TILE
-var target := START_TILE
+const BOSS_CAST_TIME := 1.6
+const BOSS_FIRST_CAST := 5.0
+const BOSS_CAST_GAP := 9.0
+const BOSS_CAST_GAP_ENRAGED := 6.0
+const BOSS_SLAM_DMG := 20
+const BOSS_FIREFALL_DMG := 16
+const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
+
+
+# One raised isometric block, y-sorted with the actors so walls hide what is behind them.
+class WallBlock extends Node2D:
+	var col := Color.GRAY
+
+	func _draw() -> void:
+		var hw := TILE_W * 0.5
+		var hh := TILE_H * 0.5
+		var up := Vector2(0, -WALL_H)
+		var n := Vector2(0, -hh)
+		var e := Vector2(hw, 0)
+		var s := Vector2(0, hh)
+		var w := Vector2(-hw, 0)
+		draw_colored_polygon(PackedVector2Array([w + up, s + up, s, w]), col.darkened(0.35))
+		draw_colored_polygon(PackedVector2Array([s + up, e + up, e, s]), col.darkened(0.5))
+		var top := PackedVector2Array([n + up, e + up, s + up, w + up])
+		draw_colored_polygon(top, col)
+		top.append(top[0])
+		draw_polyline(top, col.darkened(0.6), 1.0)
+
+
+var map_id := ""
+var map_def: Dictionary = {}
+var map_w := 0
+var map_h := 0
+var astar: AStarGrid2D
+var floor_tiles: Array[Vector2i] = []
+var markers := {}
+var portals: Array = []
+var cleared := false
+var wall_nodes: Array = []
+
+var player := Vector2i.ZERO
+var target := Vector2i.ZERO
 var moving := false
 var draw_grid := Vector2.ZERO
 var camera: Camera2D
@@ -42,6 +84,13 @@ var actors: Node2D
 var overlay: Node2D
 var hero: Sprite2D
 var hp_label: Label
+var title_label: Label
+var banner: Label
+var banner_t := 0.0
+var boss_panel: Control
+var boss_name: Label
+var boss_fill: ColorRect
+var potion_button: Button
 var facing := "180"
 var anim := "Idle"
 var anim_time := 0.0
@@ -50,12 +99,19 @@ var tex_cache := {}
 var hero_hp := HERO_MAX_HP
 var hero_dead := false
 var dead_time := 0.0
+var since_hit := 99.0
+var regen_acc := 0.0
+var potions := POTIONS_MAX
+var potion_cd := 0.0
 var attacking := false
 var attack_hit_done := false
 var attack_target = null
 var monsters: Array = []
 var floaters: Array = []
+var flashes: Array = []
 
+
+# ---------------------------------------------------------------- helpers
 
 func grid_to_screen(g: Vector2) -> Vector2:
 	return Vector2((g.x - g.y) * TILE_W * 0.5, (g.x + g.y) * TILE_H * 0.5)
@@ -65,6 +121,10 @@ func screen_to_grid(p: Vector2) -> Vector2i:
 	var gx := (p.x / (TILE_W * 0.5) + p.y / (TILE_H * 0.5)) * 0.5
 	var gy := (p.y / (TILE_H * 0.5) - p.x / (TILE_W * 0.5)) * 0.5
 	return Vector2i(roundi(gx), roundi(gy))
+
+
+func cheb(d: Vector2i) -> int:
+	return maxi(absi(d.x), absi(d.y))
 
 
 func dir_name(step: Vector2i) -> String:
@@ -106,7 +166,7 @@ func show_frame(spr: Sprite2D, set_id: String, a: String, dir: String, t: float,
 	var tex := get_tex(set_id, a, dir)
 	if tex == null:
 		spr.visible = false
-		return 0.0
+		return t * fps / 16.0  # keep timing-driven logic working without sprites
 	var fs: int = SETS[set_id]["frame"]
 	spr.visible = true
 	spr.texture = tex
@@ -128,21 +188,14 @@ func show_frame(spr: Sprite2D, set_id: String, a: String, dir: String, t: float,
 	return progress
 
 
-func spawn_monster(p: Vector2i) -> void:
-	var spr := Sprite2D.new()
-	spr.visible = false
-	actors.add_child(spr)
-	monsters.append({
-		"pos": p, "home": p, "hp": MON_MAX_HP, "alive": true,
-		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "draw": Vector2(p), "speed": 1.0 / MON_MOVE_TIME,
-		"spr": spr, "face": "180", "anim": "Idle", "anim_t": 0.0,
-		"biting": false, "bite_done": false})
+func is_solid(t: Vector2i) -> bool:
+	if t.x < 0 or t.y < 0 or t.x >= map_w or t.y >= map_h:
+		return true
+	return astar.is_point_solid(t)
 
 
 func tile_free(t: Vector2i) -> bool:
-	if t.x < 0 or t.y < 0 or t.x >= MAP_SIZE or t.y >= MAP_SIZE:
-		return false
-	if t == player:
+	if is_solid(t) or t == player:
 		return false
 	for m: Dictionary in monsters:
 		if m["alive"] and m["pos"] == t:
@@ -150,12 +203,36 @@ func tile_free(t: Vector2i) -> bool:
 	return true
 
 
+# A* path that treats other actors as obstacles (except the two ends).
+func path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var blocked: Array[Vector2i] = []
+	var occupied: Array[Vector2i] = [player]
+	for m: Dictionary in monsters:
+		if m["alive"]:
+			occupied.append(m["pos"])
+	for p in occupied:
+		if p != from and p != to and not astar.is_point_solid(p):
+			astar.set_point_solid(p, true)
+			blocked.append(p)
+	var path := astar.get_id_path(from, to, true)
+	for p in blocked:
+		astar.set_point_solid(p, false)
+	return path
+
+
 func add_floater(pos: Vector2, text: String, col: Color) -> void:
 	floaters.append({"pos": pos, "text": text, "col": col, "age": 0.0})
 
 
+func show_banner(text: String) -> void:
+	banner.text = text
+	banner_t = 2.5
+
+
+# ---------------------------------------------------------------- setup
+
 func _ready() -> void:
-	draw_grid = Vector2(player)
+	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.025))
 	camera = Camera2D.new()
 	add_child(camera)
 	camera.make_current()
@@ -169,38 +246,198 @@ func _ready() -> void:
 	overlay = Node2D.new()
 	add_child(overlay)
 	overlay.draw.connect(_draw_overlay)
+	build_ui()
+	load_map("field", "S")
+
+
+func make_label(pos: Vector2, size: int) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+
+func build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var label := Label.new()
-	label.text = "Mir Reborn " + VERSION
-	label.position = Vector2(12, 8)
-	label.add_theme_font_size_override("font_size", 28)
-	layer.add_child(label)
-	hp_label = Label.new()
-	hp_label.position = Vector2(12, 46)
-	hp_label.add_theme_font_size_override("font_size", 28)
+	title_label = make_label(Vector2(12, 8), 28)
+	layer.add_child(title_label)
+	hp_label = make_label(Vector2(12, 46), 28)
 	layer.add_child(hp_label)
-	spawn_monster(Vector2i(23, 19))
-	spawn_monster(Vector2i(24, 22))
-	spawn_monster(Vector2i(18, 24))
 
+	banner = make_label(Vector2(0, 150), 40)
+	banner.size = Vector2(1280, 60)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(banner)
+
+	boss_panel = Control.new()
+	boss_panel.position = Vector2(340, 70)
+	boss_panel.visible = false
+	layer.add_child(boss_panel)
+	boss_name = make_label(Vector2(0, 0), 26)
+	boss_name.size = Vector2(600, 34)
+	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_panel.add_child(boss_name)
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.05, 0.05, 0.85)
+	bg.position = Vector2(0, 38)
+	bg.size = Vector2(600, 18)
+	boss_panel.add_child(bg)
+	boss_fill = ColorRect.new()
+	boss_fill.color = Color(0.85, 0.3, 0.1)
+	boss_fill.position = Vector2(2, 40)
+	boss_fill.size = Vector2(596, 14)
+	boss_panel.add_child(boss_fill)
+
+	potion_button = Button.new()
+	potion_button.position = Vector2(1090, 610)
+	potion_button.size = Vector2(170, 90)
+	potion_button.add_theme_font_size_override("font_size", 26)
+	potion_button.focus_mode = Control.FOCUS_NONE
+	potion_button.pressed.connect(drink_potion)
+	layer.add_child(potion_button)
+
+
+func load_map(id: String, at: String) -> void:
+	for m: Dictionary in monsters:
+		(m["spr"] as Node).queue_free()
+	monsters.clear()
+	for w: Node in wall_nodes:
+		w.queue_free()
+	wall_nodes.clear()
+	floaters.clear()
+	flashes.clear()
+	attack_target = null
+	attacking = false
+
+	map_id = id
+	map_def = Maps.MAPS[id]
+	var rows: Array = map_def["rows"]
+	map_h = rows.size()
+	map_w = 0
+	for r: String in rows:
+		map_w = maxi(map_w, r.length())
+	astar = AStarGrid2D.new()
+	astar.region = Rect2i(0, 0, map_w, map_h)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.update()
+
+	floor_tiles.clear()
+	markers.clear()
+	portals.clear()
+	cleared = false
+	var spawns: Dictionary = map_def.get("spawns", {})
+	var pdefs: Dictionary = map_def.get("portals", {})
+	for y in map_h:
+		var row: String = rows[y]
+		for x in map_w:
+			var ch := row[x] if x < row.length() else " "
+			var t := Vector2i(x, y)
+			if ch == "#" or ch == " ":
+				astar.set_point_solid(t, true)
+				continue
+			floor_tiles.append(t)
+			if ch != ".":
+				markers[ch] = t
+			if spawns.has(ch):
+				spawn_monster(spawns[ch], t)
+			if pdefs.has(ch):
+				var p: Dictionary = (pdefs[ch] as Dictionary).duplicate()
+				p["tile"] = t
+				portals.append(p)
+
+	# Only build walls that touch floor; the rest stays as dark void.
+	var wall_col: Color = map_def["wall"]
+	for y in map_h:
+		for x in map_w:
+			var t := Vector2i(x, y)
+			if not astar.is_point_solid(t):
+				continue
+			var touches := false
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var n := t + Vector2i(dx, dy)
+					if not is_solid(n):
+						touches = true
+			if touches:
+				var wb := WallBlock.new()
+				wb.col = wall_col
+				wb.position = grid_to_screen(Vector2(t))
+				actors.add_child(wb)
+				wall_nodes.append(wb)
+
+	player = markers.get(at, markers["S"])
+	target = player
+	draw_grid = Vector2(player)
+	moving = false
+	potions = POTIONS_MAX
+	title_label.text = "Mir Reborn %s  —  %s" % [VERSION, map_def["name"]]
+	show_banner(map_def["name"])
+
+
+func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false) -> Dictionary:
+	var mt: Dictionary = MonsterTypes.TYPES[type_id]
+	var spr := Sprite2D.new()
+	spr.visible = false
+	spr.scale = Vector2.ONE * float(mt["scale"])
+	spr.modulate = mt["tint"]
+	actors.add_child(spr)
+	var m := {
+		"type": type_id, "boss": mt.get("boss", false), "summoned": summoned,
+		"pos": p, "home": p, "hp": int(mt["hp"]), "alive": true, "remove": false,
+		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "corpse_t": 0.0,
+		"draw": Vector2(p), "speed": 1.0 / float(mt["move"]),
+		"spr": spr, "face": "180", "anim": "Idle", "anim_t": 0.0,
+		"biting": false, "bite_done": false, "engaged": false, "appearing": appear,
+		"cast": null, "cast_cd": BOSS_FIRST_CAST, "next_cast": "slam",
+		"called_cubs": false, "enraged": false,
+	}
+	monsters.append(m)
+	return m
+
+
+# ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Q:
+		drink_potion()
+		return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
 		var p := get_global_mouse_position()
 		attack_target = null
+		var best := INF
 		for m: Dictionary in monsters:
-			var c := grid_to_screen(m["draw"]) + Vector2(0, -40)
-			if m["alive"] and c.distance_to(p) < 55.0:
+			if not m["alive"]:
+				continue
+			var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
+			var c := grid_to_screen(m["draw"]) + Vector2(0, -40 * sc)
+			var d := c.distance_to(p)
+			if d < 55.0 * sc and d < best:
+				best = d
 				attack_target = m
-				break
 		if attack_target != null:
 			var tm: Dictionary = attack_target
 			target = tm["pos"]
 		else:
 			var t := screen_to_grid(p)
-			target = Vector2i(clampi(t.x, 0, MAP_SIZE - 1), clampi(t.y, 0, MAP_SIZE - 1))
+			target = Vector2i(clampi(t.x, 0, map_w - 1), clampi(t.y, 0, map_h - 1))
 
+
+func drink_potion() -> void:
+	if hero_dead or potions <= 0 or potion_cd > 0.0 or hero_hp >= HERO_MAX_HP:
+		return
+	potions -= 1
+	potion_cd = POTION_COOLDOWN
+	var healed := mini(POTION_HEAL, HERO_MAX_HP - hero_hp)
+	hero_hp += healed
+	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "+%d" % healed, Color(0.4, 1.0, 0.4))
+
+
+# ---------------------------------------------------------------- hero
 
 func start_step(step: Vector2i) -> void:
 	facing = dir_name(step)
@@ -211,6 +448,13 @@ func start_step(step: Vector2i) -> void:
 	tw.finished.connect(func(): moving = false)
 
 
+func check_portal() -> void:
+	for p: Dictionary in portals:
+		if p["tile"] == player and (cleared or not p.get("needs_clear", false)):
+			load_map(p["to"], p["at"])
+			return
+
+
 func decide_hero_action() -> void:
 	if attack_target != null:
 		var m: Dictionary = attack_target
@@ -219,19 +463,20 @@ func decide_hero_action() -> void:
 			target = player
 			return
 		var d: Vector2i = m["pos"] - player
-		if maxi(absi(d.x), absi(d.y)) <= 1:
+		if cheb(d) <= 1:
 			facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
 			attacking = true
 			attack_hit_done = false
 			anim_time = 0.0
 			return
 		target = m["pos"]
-	if player != target:
-		var step := Vector2i(signi(target.x - player.x), signi(target.y - player.y))
-		for s: Vector2i in [step, Vector2i(step.x, 0), Vector2i(0, step.y)]:
-			if s != Vector2i.ZERO and tile_free(player + s):
-				start_step(s)
-				return
+	if player == target:
+		check_portal()
+		return
+	var path := path_to(player, target)
+	if path.size() >= 2 and tile_free(path[1]):
+		start_step(path[1] - player)
+	else:
 		target = player
 
 
@@ -243,24 +488,20 @@ func hero_hit_monster() -> void:
 		return
 	var dmg := randi_range(HERO_DMG_MIN, HERO_DMG_MAX)
 	m["hp"] -= dmg
+	m["engaged"] = true
 	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d" % dmg, Color(1.0, 0.9, 0.3))
 	if m["hp"] <= 0:
-		m["alive"] = false
-		m["biting"] = false
-		m["respawn_t"] = MON_RESPAWN
+		kill_monster(m)
 		attack_target = null
 		target = player
 
 
-func monster_hits_hero(m: Dictionary) -> void:
+func damage_hero(dmg: int, col: Color) -> void:
 	if hero_dead:
 		return
-	var d: Vector2i = player - m["pos"]
-	if maxi(absi(d.x), absi(d.y)) > 1:
-		return
-	var dmg := randi_range(MON_DMG_MIN, MON_DMG_MAX)
 	hero_hp -= dmg
-	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, Color(1.0, 0.3, 0.3))
+	since_hit = 0.0
+	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, col)
 	if hero_hp <= 0:
 		hero_hp = 0
 		hero_dead = true
@@ -274,92 +515,22 @@ func monster_hits_hero(m: Dictionary) -> void:
 func respawn_hero() -> void:
 	hero_dead = false
 	hero_hp = HERO_MAX_HP
-	player = START_TILE
-	target = START_TILE
+	potions = POTIONS_MAX
+	player = markers["S"]
+	target = player
 	draw_grid = Vector2(player)
 	moving = false
 	anim_time = 0.0
 
 
-func update_monsters(delta: float) -> void:
-	for m: Dictionary in monsters:
-		if not m["alive"]:
-			m["respawn_t"] -= delta
-			if m["respawn_t"] <= 0.0 and tile_free(m["home"]):
-				m["alive"] = true
-				m["hp"] = MON_MAX_HP
-				m["pos"] = m["home"]
-				m["draw"] = Vector2(m["home"])
-				m["biting"] = false
-				m["atk_t"] = 1.0
-			update_monster_anim(m, delta)
-			continue
-		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
-		if not hero_dead:
-			m["move_t"] -= delta
-			m["atk_t"] -= delta
-			var d: Vector2i = player - m["pos"]
-			var dist := maxi(absi(d.x), absi(d.y))
-			if dist <= 1:
-				if m["atk_t"] <= 0.0 and not m["biting"]:
-					m["atk_t"] = MON_ATTACK_TIME
-					m["biting"] = true
-					m["bite_done"] = false
-					m["anim_t"] = 0.0
-					m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
-			elif dist <= MON_AGGRO and m["move_t"] <= 0.0 and not m["biting"]:
-				m["move_t"] = MON_MOVE_TIME
-				var step := Vector2i(signi(d.x), signi(d.y))
-				for s: Vector2i in [step, Vector2i(step.x, 0), Vector2i(0, step.y)]:
-					if s != Vector2i.ZERO and tile_free(m["pos"] + s):
-						m["face"] = dir_name(s)
-						# Diagonal steps are ~1.41 tiles; scale speed so every step takes MON_MOVE_TIME
-						m["speed"] = Vector2(s).length() / MON_MOVE_TIME
-						m["pos"] += s
-						break
-		update_monster_anim(m, delta)
-
-
-func update_monster_anim(m: Dictionary, delta: float) -> void:
-	var spr: Sprite2D = m["spr"]
-	var a := "Idle"
-	var loop := true
-	var fps := IDLE_FPS
-	if not m["alive"]:
-		a = "Death"
-		loop = false
-		fps = DEATH_FPS
-	elif m["biting"]:
-		a = "Attack"
-		loop = false
-		fps = ATTACK_FPS
-	elif (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05:
-		a = "Run"
-		fps = RUN_FPS
-	if a != m["anim"]:
-		m["anim"] = a
-		m["anim_t"] = 0.0
-	m["anim_t"] += delta
-	var prog := show_frame(spr, "fox", a, m["face"], m["anim_t"], fps, loop)
-	if a == "Attack":
-		if not m["bite_done"] and prog >= 0.5:
-			m["bite_done"] = true
-			monster_hits_hero(m)
-		if prog >= 1.0:
-			m["biting"] = false
-	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP)
-	if not m["alive"] and m["respawn_t"] < MON_RESPAWN - MON_CORPSE:
-		spr.visible = false
-
-
-func update_floaters(delta: float) -> void:
-	for i in range(floaters.size() - 1, -1, -1):
-		floaters[i]["age"] += delta
-		if floaters[i]["age"] > 1.0:
-			floaters.remove_at(i)
-
-
 func update_hero(delta: float) -> void:
+	since_hit += delta
+	potion_cd = maxf(0.0, potion_cd - delta)
+	if not hero_dead and since_hit > REGEN_DELAY and hero_hp < HERO_MAX_HP:
+		regen_acc += REGEN_RATE * delta
+		var whole := int(regen_acc)
+		regen_acc -= whole
+		hero_hp = mini(HERO_MAX_HP, hero_hp + whole)
 	var anim_name := "Idle"
 	if hero_dead:
 		anim_name = "Death"
@@ -389,6 +560,251 @@ func update_hero(delta: float) -> void:
 	hero.position = grid_to_screen(draw_grid) + Vector2(0, GROUND_DROP)
 
 
+# ---------------------------------------------------------------- monsters
+
+func kill_monster(m: Dictionary) -> void:
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	m["alive"] = false
+	m["biting"] = false
+	m["cast"] = null
+	m["engaged"] = false
+	m["respawn_t"] = float(mt["respawn"])
+	m["corpse_t"] = CORPSE_TIME
+	if m["boss"]:
+		cleared = true
+		show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
+
+
+func revive_monster(m: Dictionary) -> void:
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	m["alive"] = true
+	m["hp"] = int(mt["hp"])
+	m["pos"] = m["home"]
+	m["draw"] = Vector2(m["home"])
+	m["biting"] = false
+	m["atk_t"] = 1.0
+	m["appearing"] = true
+
+
+# Gives up the chase: walk home and heal up. Bosses also reset their fight.
+func disengage(m: Dictionary) -> void:
+	m["engaged"] = false
+	m["hp"] = int(MonsterTypes.TYPES[m["type"]]["hp"])
+	if m["boss"]:
+		m["cast"] = null
+		m["cast_cd"] = BOSS_FIRST_CAST
+		m["next_cast"] = "slam"
+		m["called_cubs"] = false
+		m["enraged"] = false
+		(m["spr"] as Sprite2D).modulate = MonsterTypes.TYPES[m["type"]]["tint"]
+		for c: Dictionary in monsters:
+			if c["summoned"]:
+				c["remove"] = true
+
+
+func monster_bite(m: Dictionary) -> void:
+	if hero_dead or cheb(player - m["pos"]) > 1:
+		return
+	var dmg: Array = MonsterTypes.TYPES[m["type"]]["dmg"]
+	damage_hero(randi_range(dmg[0], dmg[1]), Color(1.0, 0.3, 0.3))
+
+
+func update_monsters(delta: float) -> void:
+	for m: Dictionary in monsters:
+		var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+		if not m["alive"]:
+			m["corpse_t"] -= delta
+			m["respawn_t"] -= delta
+			if m["summoned"]:
+				if m["corpse_t"] <= 0.0:
+					m["remove"] = true
+			elif map_def.get("respawns", true) and mt["respawn"] >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]):
+				revive_monster(m)
+			update_monster_anim(m, delta)
+			continue
+		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
+		if m["appearing"]:
+			update_monster_anim(m, delta)
+			continue
+		m["move_t"] -= delta
+		m["atk_t"] -= delta
+		var pos: Vector2i = m["pos"]
+		var d: Vector2i = player - pos
+		var dist := cheb(d)
+		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > LEASH or dist > int(mt["aggro"]) + 6):
+			disengage(m)
+		if m["boss"] and update_boss(m, delta):
+			update_monster_anim(m, delta)
+			continue
+		if not hero_dead and dist <= 1:
+			m["engaged"] = true
+			if m["atk_t"] <= 0.0 and not m["biting"]:
+				m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0)
+				m["biting"] = true
+				m["bite_done"] = false
+				m["anim_t"] = 0.0
+				m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
+		elif not m["biting"]:
+			if not m["engaged"] and not hero_dead and dist <= int(mt["aggro"]):
+				var p := path_to(pos, player)
+				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
+					m["engaged"] = true
+			var goal: Vector2i = player if m["engaged"] else m["home"]
+			if m["move_t"] <= 0.0 and pos != goal:
+				m["move_t"] = float(mt["move"])
+				var path := path_to(pos, goal)
+				if path.size() >= 2 and tile_free(path[1]):
+					var s: Vector2i = path[1] - pos
+					m["face"] = dir_name(s)
+					m["pos"] = path[1]
+					# Diagonal steps are ~1.41 tiles; scale speed so every step takes the same time
+					m["speed"] = Vector2(s).length() / float(mt["move"])
+		update_monster_anim(m, delta)
+	for i in range(monsters.size() - 1, -1, -1):
+		if monsters[i]["remove"]:
+			(monsters[i]["spr"] as Node).queue_free()
+			if is_same(attack_target, monsters[i]):
+				attack_target = null
+			monsters.remove_at(i)
+
+
+# Boss phases and telegraphed attacks. Returns true while the boss is busy casting.
+func update_boss(m: Dictionary, delta: float) -> bool:
+	if hero_dead or not m["engaged"]:
+		return false
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	var frac := float(m["hp"]) / float(mt["hp"])
+	if not m["called_cubs"] and frac <= 0.5:
+		m["called_cubs"] = true
+		summon_cubs(m)
+		show_banner("Old Ember calls her cubs!")
+	if not m["enraged"] and frac <= 0.25:
+		m["enraged"] = true
+		(m["spr"] as Sprite2D).modulate = Color(1.4, 0.55, 0.25)
+		show_banner("Old Ember is enraged!")
+	if m["cast"] != null:
+		var c: Dictionary = m["cast"]
+		c["t"] -= delta
+		if c["t"] <= 0.0:
+			resolve_cast(m, c)
+		return true
+	m["cast_cd"] -= delta
+	if m["cast_cd"] <= 0.0 and not m["biting"]:
+		start_cast(m)
+		return true
+	return false
+
+
+func start_cast(m: Dictionary) -> void:
+	var kind: String = m["next_cast"]
+	var centre: Vector2i = m["pos"] if kind == "slam" else player
+	var radius := 2 if kind == "slam" else 1
+	var tiles: Array[Vector2i] = []
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			var t := centre + Vector2i(dx, dy)
+			if not is_solid(t) and not (kind == "slam" and t == m["pos"]):
+				tiles.append(t)
+	m["cast"] = {"kind": kind, "tiles": tiles, "t": BOSS_CAST_TIME}
+	m["next_cast"] = "firefall" if kind == "slam" else "slam"
+	m["cast_cd"] = BOSS_CAST_GAP_ENRAGED if m["enraged"] else BOSS_CAST_GAP
+	var d: Vector2i = player - m["pos"]
+	if d != Vector2i.ZERO:
+		m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
+	show_banner("Old Ember rears up — get clear!" if kind == "slam" else "Embers rain down — move!")
+
+
+func resolve_cast(m: Dictionary, c: Dictionary) -> void:
+	m["cast"] = null
+	m["biting"] = true
+	m["bite_done"] = true  # play the attack animation without an extra bite
+	m["anim_t"] = 0.0
+	var tiles: Array[Vector2i] = c["tiles"]
+	flashes.append({"tiles": tiles, "age": 0.0})
+	if player in tiles:
+		damage_hero(BOSS_SLAM_DMG if c["kind"] == "slam" else BOSS_FIREFALL_DMG, Color(1.0, 0.55, 0.1))
+
+
+func summon_cubs(boss: Dictionary) -> void:
+	var placed := 0
+	for r in range(2, 4):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if placed >= 3 or maxi(absi(dx), absi(dy)) != r:
+					continue
+				var t: Vector2i = boss["pos"] + Vector2i(dx, dy)
+				if (dx + dy) % 2 == 0 and tile_free(t):
+					var cub := spawn_monster("cub", t, true, true)
+					cub["engaged"] = true
+					placed += 1
+
+
+func update_monster_anim(m: Dictionary, delta: float) -> void:
+	var spr: Sprite2D = m["spr"]
+	var a := "Idle"
+	var loop := true
+	var fps := IDLE_FPS
+	if not m["alive"]:
+		a = "Death"
+		loop = false
+		fps = DEATH_FPS
+	elif m["appearing"]:
+		a = "Appear"
+		loop = false
+		fps = APPEAR_FPS
+	elif m["biting"]:
+		a = "Attack"
+		loop = false
+		fps = ATTACK_FPS
+	elif (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05:
+		a = "Run"
+		fps = RUN_FPS
+	if a != m["anim"]:
+		m["anim"] = a
+		m["anim_t"] = 0.0
+	m["anim_t"] += delta
+	var prog := show_frame(spr, "fox", a, m["face"], m["anim_t"], fps, loop)
+	if a == "Appear" and prog >= 1.0:
+		m["appearing"] = false
+	if a == "Attack":
+		if not m["bite_done"] and prog >= 0.5:
+			m["bite_done"] = true
+			monster_bite(m)
+		if prog >= 1.0:
+			m["biting"] = false
+	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP)
+	if not m["alive"] and m["corpse_t"] <= 0.0:
+		spr.visible = false
+
+
+# ---------------------------------------------------------------- frame
+
+func update_floaters(delta: float) -> void:
+	for i in range(floaters.size() - 1, -1, -1):
+		floaters[i]["age"] += delta
+		if floaters[i]["age"] > 1.0:
+			floaters.remove_at(i)
+	for i in range(flashes.size() - 1, -1, -1):
+		flashes[i]["age"] += delta
+		if flashes[i]["age"] > 0.4:
+			flashes.remove_at(i)
+
+
+func update_ui(delta: float) -> void:
+	hp_label.text = "HP %d / %d" % [hero_hp, HERO_MAX_HP]
+	potion_button.text = "Potion x%d" % potions
+	potion_button.disabled = potions <= 0 or potion_cd > 0.0
+	banner_t = maxf(0.0, banner_t - delta)
+	banner.modulate.a = clampf(banner_t, 0.0, 1.0)
+	boss_panel.visible = false
+	for m: Dictionary in monsters:
+		if m["boss"] and m["alive"] and m["engaged"]:
+			var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+			boss_panel.visible = true
+			boss_name.text = mt["name"] + ("  (enraged)" if m["enraged"] else "")
+			boss_fill.size.x = 596.0 * float(m["hp"]) / float(mt["hp"])
+
+
 func _process(delta: float) -> void:
 	update_monsters(delta)
 	update_floaters(delta)
@@ -400,44 +816,75 @@ func _process(delta: float) -> void:
 		decide_hero_action()
 	camera.position = grid_to_screen(draw_grid)
 	update_hero(delta)
-	hp_label.text = "HP %d / %d" % [hero_hp, HERO_MAX_HP]
+	update_ui(delta)
 	queue_redraw()
 	overlay.queue_redraw()
 
 
+func diamond(c: Vector2, k := 1.0) -> PackedVector2Array:
+	var hw := TILE_W * 0.5 * k
+	var hh := TILE_H * 0.5 * k
+	return PackedVector2Array([c + Vector2(0, -hh), c + Vector2(hw, 0), c + Vector2(0, hh), c + Vector2(-hw, 0)])
+
+
 func _draw() -> void:
 	var centre := grid_to_screen(draw_grid)
-	var hw := TILE_W * 0.5
-	var hh := TILE_H * 0.5
-	for x in range(MAP_SIZE):
-		for y in range(MAP_SIZE):
-			var c := grid_to_screen(Vector2(x, y))
-			if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
-				continue
-			var shade := 0.20 if (x + y) % 2 == 0 else 0.24
-			var pts := PackedVector2Array([
-				c + Vector2(0, -hh), c + Vector2(hw, 0),
-				c + Vector2(0, hh), c + Vector2(-hw, 0)])
-			draw_colored_polygon(pts, Color(shade, shade + 0.04, shade))
+	var fa: Color = map_def["floor"]
+	var fb: Color = map_def["floor_alt"]
+	for t in floor_tiles:
+		var c := grid_to_screen(Vector2(t))
+		if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
+			continue
+		var pts := diamond(c)
+		draw_colored_polygon(pts, fa if (t.x + t.y) % 2 == 0 else fb)
+		pts.append(pts[0])
+		draw_polyline(pts, fa.darkened(0.5), 1.0)
+
+	var now := Time.get_ticks_msec() / 1000.0
+	for p: Dictionary in portals:
+		if p.get("needs_clear", false) and not cleared:
+			continue
+		var pc := grid_to_screen(Vector2(p["tile"]))
+		var col: Color = p["color"]
+		for i in 3:
+			var k := fmod(now * 0.8 + i / 3.0, 1.0)
+			var ring := col
+			ring.a = 1.0 - k
+			var pts := diamond(pc, 0.25 + 0.75 * k)
 			pts.append(pts[0])
-			draw_polyline(pts, Color(0.1, 0.1, 0.12), 1.0)
-	var tc := grid_to_screen(Vector2(target))
-	var tp := PackedVector2Array([
-		tc + Vector2(0, -hh), tc + Vector2(hw, 0),
-		tc + Vector2(0, hh), tc + Vector2(-hw, 0), tc + Vector2(0, -hh)])
+			draw_polyline(pts, ring, 3.0)
+		draw_colored_polygon(diamond(pc, 0.35), Color(col, 0.6))
+
+	for m: Dictionary in monsters:
+		if m["cast"] == null:
+			continue
+		var c: Dictionary = m["cast"]
+		var pulse: float = 0.25 + 0.2 * sin(now * 14.0) + 0.35 * (1.0 - c["t"] / BOSS_CAST_TIME)
+		for t: Vector2i in c["tiles"]:
+			var pts := diamond(grid_to_screen(Vector2(t)), 0.92)
+			draw_colored_polygon(pts, Color(0.95, 0.25, 0.05, pulse))
+			pts.append(pts[0])
+			draw_polyline(pts, Color(1.0, 0.6, 0.2, 0.9), 2.0)
+	for f: Dictionary in flashes:
+		var a: float = 0.8 * (1.0 - f["age"] / 0.4)
+		for t: Vector2i in f["tiles"]:
+			draw_colored_polygon(diamond(grid_to_screen(Vector2(t))), Color(1.0, 0.75, 0.3, a))
+
+	var tp := diamond(grid_to_screen(Vector2(target)))
+	tp.append(tp[0])
 	draw_polyline(tp, Color(0.9, 0.8, 0.2), 2.0)
+
 	for m: Dictionary in monsters:
 		var mspr: Sprite2D = m["spr"]
 		if not m["alive"] and not mspr.visible:
 			continue
+		var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
 		var mc := grid_to_screen(m["draw"])
 		draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
-		draw_circle(Vector2.ZERO, 26.0, Color(0, 0, 0, 0.35))
+		draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if not m["alive"]:
-			continue
-		if not mspr.visible:
-			draw_circle(mc + Vector2(0, -28), 24.0, Color(0.9, 0.5, 0.1))
+		if m["alive"] and not mspr.visible:
+			draw_circle(mc + Vector2(0, -28 * sc), 24.0 * sc, (MonsterTypes.TYPES[m["type"]]["tint"] as Color) * Color(0.9, 0.5, 0.1))
 	draw_set_transform(centre, 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.35))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -446,13 +893,21 @@ func _draw() -> void:
 
 
 func _draw_overlay() -> void:
-	for m: Dictionary in monsters:
-		if not m["alive"]:
+	var font := ThemeDB.fallback_font
+	for p: Dictionary in portals:
+		if p.get("needs_clear", false) and not cleared:
 			continue
-		var mc := grid_to_screen(m["draw"])
-		var frac := float(m["hp"]) / MON_MAX_HP
-		overlay.draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
-		overlay.draw_rect(Rect2(mc + Vector2(-28, -110), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
+		var pc := grid_to_screen(Vector2(p["tile"])) + Vector2(-120, -70)
+		overlay.draw_string_outline(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, 6, Color.BLACK)
+		overlay.draw_string(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, p["color"])
+	for m: Dictionary in monsters:
+		if not m["alive"] or m["boss"]:
+			continue
+		var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
+		var mc := grid_to_screen(m["draw"]) + Vector2(0, -110 * sc)
+		var frac := float(m["hp"]) / float(MonsterTypes.TYPES[m["type"]]["hp"])
+		overlay.draw_rect(Rect2(mc + Vector2(-28, 0), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
+		overlay.draw_rect(Rect2(mc + Vector2(-28, 0), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
 	if not hero_dead:
 		var centre := grid_to_screen(draw_grid)
 		var hf := float(hero_hp) / HERO_MAX_HP
@@ -462,4 +917,4 @@ func _draw_overlay() -> void:
 		var rise: float = fl["age"] * 40.0
 		var col: Color = fl["col"]
 		col.a = 1.0 - fl["age"]
-		overlay.draw_string(ThemeDB.fallback_font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)
+		overlay.draw_string(font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)

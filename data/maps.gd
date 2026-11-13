@@ -6,6 +6,13 @@
 #   .        floor
 #   S        hero start / respawn point
 #   R        return point used by portals coming back to this map
+#   *        ember vent / light source (uses the theme's glow decals)
+#
+# Look: "theme" picks the texture folder res://tiles/<theme>/ (made by
+# tools/gen_tiles.py; swap in your own art there). "ambient" is the darkness
+# level (white = daylight, no lighting pass). "decal_chance" / "glow_chance"
+# are the share of floor tiles that get clutter / glowing embers. The
+# "floor"/"wall" colours are only used if a texture is missing.
 # Set "respawns": false for dungeons: dead monsters stay dead until the hero
 # leaves and re-enters (re-entering reloads the map and resets it).
 # Each map also lists its own "spawns" (letter -> monster type, see
@@ -15,6 +22,9 @@
 const MAPS := {
 	"field": {
 		"name": "Greenwood Field",
+		"theme": "field",
+		"ambient": Color(1, 1, 1),
+		"decal_chance": 0.16,
 		"floor": Color(0.20, 0.25, 0.19),
 		"floor_alt": Color(0.23, 0.28, 0.21),
 		"wall": Color(0.42, 0.38, 0.33),
@@ -46,6 +56,10 @@ const MAPS := {
 	},
 	"warrens": {
 		"name": "The Foxfire Warrens",
+		"theme": "warrens",
+		"ambient": Color(0.22, 0.19, 0.22),
+		"decal_chance": 0.14,
+		"glow_chance": 0.025,
 		"floor": Color(0.17, 0.12, 0.10),
 		"floor_alt": Color(0.20, 0.14, 0.11),
 		"wall": Color(0.36, 0.22, 0.16),
@@ -57,10 +71,10 @@ const MAPS := {
 		},
 		"rows": [
 			"##########    ##############",
-			"#........#    #............#",
+			"#........#    #...........*#",
 			"#..<.....#    #..a.........#",
 			"#........######.........c..#",
-			"#...S..................a...#",
+			"#...S....*.............a...#",
 			"#........######............#",
 			"#........#    #...a........#",
 			"##########    ######..######",
@@ -68,11 +82,11 @@ const MAPS := {
 			"                   #..#",
 			"                   #..#",
 			"        ############..############",
-			"        #........................#",
+			"        #*......................*#",
 			"        #..a..c..........c...a...#",
 			"        #........................#",
 			"        #.....a..........a.......#",
-			"        #........................#",
+			"        #...........*............#",
 			"        ###########....###########",
 			"                  #....#",
 			"                  #....#",
@@ -80,10 +94,10 @@ const MAPS := {
 			"        ##......................##",
 			"        #........................#",
 			"        #...#................#...#",
-			"        #........................#",
+			"        #...*................*...#",
 			"        #...........B............#",
 			"        #........................#",
-			"        #........................#",
+			"        #...*................*...#",
 			"        #...#................#...#",
 			"        #........................#",
 			"        ##..........X...........##",

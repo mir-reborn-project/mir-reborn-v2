@@ -24,6 +24,14 @@ jobs:
       - name: Stamp version number
         run: sed -i "s/^const VERSION := .*/const VERSION := \"v0.0.${{ github.run_number }}\"/" main.gd
 
+      - name: Unpack hero sprites
+        run: |
+          mkdir -p hero_sprites
+          if [ -f hero.zip ]; then
+            unzip -q -j -o hero.zip '*_Body_*.png' -d hero_sprites
+          fi
+          ls hero_sprites | wc -l
+
       - name: Install Android SDK parts
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -75,3 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh release create "v0.0.${{ github.run_number }}" build/MirReborn-debug.apk \
+            --title "Mir Reborn v0.0.${{ github.run_number }}" \
+            --notes "Debug build ${{ github.run_number }}" \
+            --target "$GITHUB_SHA"

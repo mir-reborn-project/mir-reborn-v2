@@ -51,44 +51,130 @@ const MAX_LIGHTS := 24      # must match lighting.gdshader
 const DOOR_H := 100.0       # height of timber doorway frames
 const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
 const LABEL_RANGE := 7      # tiles within which ground loot shows its name
+const CHUNK := 8           # ground is drawn once per CHUNK x CHUNK tiles, then cached by Godot
+const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
+const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
+const SENTRY_COOLDOWN := 0.9
+const PROP_BASE := 12.0     # px from a prop image's bottom edge to the tile centre
+const MINIMAP_SCALE := 1.15
+
+const NPC_TYPES := {
+	"sentry": {"names": ["Sentry"], "tint": Color(0.68, 0.8, 1.2), "scale": 1.08, "wander": 0, "col": Color(0.55, 0.75, 1.0)},
+	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"],
+		"tint": Color(1.0, 0.9, 0.8), "scale": 0.95, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
+	"farmer": {"names": ["Farmer"], "tint": Color(1.1, 1.0, 0.7), "scale": 0.95, "wander": 4, "col": Color(0.9, 0.85, 0.6)},
+}
 const LightingShader := preload("res://lighting.gdshader")
 
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
 
 
-# One raised isometric block, y-sorted with the actors so walls hide what is behind them.
+# One raised isometric block, y-sorted with the actors so it hides what is behind it.
 class WallBlock extends Node2D:
 	var tile := Vector2i.ZERO
+	var h := 44.0
 	var top_tex: Texture2D
-	var side_tex: Texture2D
+	var left_tex: Texture2D       # face looking down-left (+y)
+	var right_tex: Texture2D      # face looking down-right (+x)
+	var left_local := false       # true: texture fits this one face (a door), not the wall run
+	var right_local := false
 	var tint := Color.WHITE
 
 	func _draw() -> void:
 		var hw := TILE_W * 0.5
 		var hh := TILE_H * 0.5
-		var up := Vector2(0, -WALL_H)
+		var up := Vector2(0, -h)
 		var n := Vector2(0, -hh)
 		var e := Vector2(hw, 0)
 		var s := Vector2(0, hh)
 		var w := Vector2(-hw, 0)
 		var x := float(tile.x)
 		var y := float(tile.y)
+		var one := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
 		# Side UVs follow the wall run, so bricks continue from block to block.
-		var lu := PackedVector2Array([
+		var lu := one if left_local else PackedVector2Array([
 			Vector2(x / SIDE_SPAN, 0), Vector2((x + 1) / SIDE_SPAN, 0),
 			Vector2((x + 1) / SIDE_SPAN, 1), Vector2(x / SIDE_SPAN, 1)])
-		var ru := PackedVector2Array([
+		var ru := one if right_local else PackedVector2Array([
 			Vector2(-y / SIDE_SPAN, 0), Vector2((1 - y) / SIDE_SPAN, 0),
 			Vector2((1 - y) / SIDE_SPAN, 1), Vector2(-y / SIDE_SPAN, 1)])
 		var tu := PackedVector2Array([
 			Vector2(x - 0.5, y - 0.5) / TOP_SPAN, Vector2(x + 0.5, y - 0.5) / TOP_SPAN,
 			Vector2(x + 0.5, y + 0.5) / TOP_SPAN, Vector2(x - 0.5, y + 0.5) / TOP_SPAN])
-		draw_polygon(PackedVector2Array([w + up, s + up, s, w]), PackedColorArray([tint * Color(0.82, 0.82, 0.82)]), lu, side_tex)
-		draw_polygon(PackedVector2Array([s + up, e + up, e, s]), PackedColorArray([tint * Color(0.6, 0.6, 0.6)]), ru, side_tex)
+		draw_polygon(PackedVector2Array([w + up, s + up, s, w]), PackedColorArray([tint * Color(0.82, 0.82, 0.82)]), lu, left_tex)
+		draw_polygon(PackedVector2Array([s + up, e + up, e, s]), PackedColorArray([tint * Color(0.6, 0.6, 0.6)]), ru, right_tex)
 		var top := PackedVector2Array([n + up, e + up, s + up, w + up])
 		draw_polygon(top, PackedColorArray([tint]), tu, top_tex)
 		top.append(top[0])
 		draw_polyline(top, Color(0, 0, 0, 0.45), 1.0)
+
+
+# A texture stretched over a vertical face between two ground points (e.g. a cave mouth).
+class FaceDecal extends Node2D:
+	var tex: Texture2D
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	var h := 90.0
+
+	func _draw() -> void:
+		var up := Vector2(0, -h)
+		draw_polygon(PackedVector2Array([a + up, b + up, b, a]), PackedColorArray([Color.WHITE]),
+			PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), tex)
+
+
+# Calls a draw function on the main script with this node as the canvas.
+class DrawLayer extends Node2D:
+	var fn: Callable
+
+	func _draw() -> void:
+		fn.call(self)
+
+
+# A square of map tiles drawn once; Godot keeps the result and skips it when off screen.
+class Chunk extends Node2D:
+	var fn: Callable
+	var rect: Rect2i
+
+	func _draw() -> void:
+		fn.call(self, rect)
+
+
+# Whole-map overview in the corner, drawn in the same diamond orientation as the world.
+class Minimap extends Control:
+	var game
+	var tex: Texture2D
+
+	func grid_to_mini(g: Vector2) -> Vector2:
+		var k: float = MINIMAP_SCALE
+		return Vector2((g.x - g.y) * k + game.map_h * k, (g.x + g.y) * k * 0.66)
+
+	func _draw() -> void:
+		if tex == null:
+			return
+		var k: float = MINIMAP_SCALE
+		var w: int = game.map_w
+		var h: int = game.map_h
+		var corners := PackedVector2Array([grid_to_mini(Vector2(0, 0)), grid_to_mini(Vector2(w, 0)),
+			grid_to_mini(Vector2(w, h)), grid_to_mini(Vector2(0, h))])
+		var frame := PackedVector2Array()
+		for c in corners:
+			frame.append(c + (c - size * 0.5).normalized() * 4.0)
+		draw_colored_polygon(frame, Color(0.05, 0.04, 0.03, 0.8))
+		draw_set_transform_matrix(Transform2D(Vector2(k, k * 0.66), Vector2(-k, k * 0.66), Vector2(h * k, 0)))
+		draw_texture(tex, Vector2.ZERO, Color(1, 1, 1, 0.92))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		for p: Dictionary in game.portals:
+			if not p.get("needs_clear", false) or game.cleared:
+				draw_circle(grid_to_mini(Vector2(p["tile"]) + Vector2(0.5, 0.5)), 3.5, p["color"])
+		for n: Dictionary in game.npcs:
+			if n["kind"] == "sentry":
+				draw_circle(grid_to_mini(n["draw"] + Vector2(0.5, 0.5)), 1.8, Color(0.5, 0.75, 1.0))
+		for m: Dictionary in game.monsters:
+			if m["alive"]:
+				draw_circle(grid_to_mini(m["draw"] + Vector2(0.5, 0.5)), 1.6, Color(1.0, 0.3, 0.2))
+		var hp := grid_to_mini(game.draw_grid + Vector2(0.5, 0.5))
+		draw_circle(hp, 3.5, Color.BLACK)
+		draw_circle(hp, 2.5, Color.WHITE)
 
 
 # A flickering torch on a wall face. Lights come from update_lights().
@@ -170,6 +256,20 @@ var bag_button: Button
 var theme := {}
 var decals: Array = []
 var glows: Array = []
+var ground: PackedInt32Array      # per tile: index into ground_names, -1 = nothing
+var ground_names: Array[String] = []
+var ground_blend: PackedInt32Array  # per ground index: blend priority, -1 = hard edge
+var chunk_nodes: Array = []
+var water_tiles: Array[Vector2i] = []
+var props_by_tile := {}
+var faded: Array = []
+var npcs: Array = []
+var bolts: Array = []
+var water_layer: DrawLayer
+var ground_root: Node2D
+var decal_root: Node2D
+var fx_layer: DrawLayer
+var minimap: Minimap
 var light_rect: ColorRect
 var light_mat: ShaderMaterial
 
@@ -297,6 +397,9 @@ func tile_free(t: Vector2i) -> bool:
 	for m: Dictionary in monsters:
 		if m["alive"] and m["pos"] == t:
 			return false
+	for n: Dictionary in npcs:
+		if n["pos"] == t:
+			return false
 	return true
 
 
@@ -305,8 +408,11 @@ func path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var blocked: Array[Vector2i] = []
 	var occupied: Array[Vector2i] = [player]
 	for m: Dictionary in monsters:
-		if m["alive"]:
+		if m["alive"] and cheb(m["pos"] - from) < 30:
 			occupied.append(m["pos"])
+	for n: Dictionary in npcs:
+		if cheb(n["pos"] - from) < 30:
+			occupied.append(n["pos"])
 	for p in occupied:
 		if p != from and p != to and not astar.is_point_solid(p):
 			astar.set_point_solid(p, true)
@@ -338,23 +444,53 @@ func try_tex(path: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-# Textures for a map theme live in res://tiles/<theme>/ (see tools/gen_tiles.py).
+# Textures for a map theme live in res://tiles/<theme>/ (see tools/gen_tiles.py,
+# tools/gen_props.py). Named textures load on first use; decals, glows and props
+# are grouped by kind from their file names (decal_<kind>_<n>.png etc.).
 func load_theme(theme_id: String) -> void:
 	var dir := "res://tiles/%s/" % theme_id
-	theme = {
-		"floor": try_tex(dir + "floor.png"), "top": try_tex(dir + "wall_top.png"),
-		"side": try_tex(dir + "wall_side.png"), "side_alt": try_tex(dir + "wall_side_1.png"),
-		"wood": try_tex(dir + "wood.png"), "decals": [], "glows": [],
-	}
+	theme = {"dir": dir, "tex": {}, "decals": {}, "glows": [], "props": {}, "avg": {}}
 	var files := Array(ResourceLoader.list_directory(dir))
 	files.sort()
 	for f: String in files:
 		if not f.ends_with(".png"):
 			continue
-		if f.begins_with("decal_"):
-			theme["decals"].append(load(dir + f))
-		elif f.begins_with("glow_"):
+		var stem := f.get_basename()
+		if f.begins_with("glow_"):
 			theme["glows"].append(load(dir + f))
+		elif f.begins_with("decal_") or f.begins_with("prop_"):
+			var group: String = "decals" if f.begins_with("decal_") else "props"
+			var kind := stem.substr(stem.find("_") + 1)
+			kind = kind.substr(0, kind.rfind("_"))
+			if not theme[group].has(kind):
+				theme[group][kind] = []
+			theme[group][kind].append(load(dir + f))
+
+
+func ttex(tex_name: String) -> Texture2D:
+	if tex_name == "":
+		return null
+	var cache: Dictionary = theme["tex"]
+	if not cache.has(tex_name):
+		cache[tex_name] = try_tex(theme["dir"] + tex_name + ".png")
+	return cache[tex_name]
+
+
+# Average colour of a texture, for the minimap.
+func tex_colour(tex_name: String) -> Color:
+	var avg: Dictionary = theme["avg"]
+	if not avg.has(tex_name):
+		var t := ttex(tex_name)
+		var c := Color(0.4, 0.4, 0.4)
+		if t != null:
+			var img := t.get_image()
+			if img != null:
+				if img.is_compressed():
+					img.decompress()
+				img.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+				c = img.get_pixel(0, 0)
+		avg[tex_name] = c
+	return avg[tex_name]
 
 
 # ---------------------------------------------------------------- setup
@@ -365,6 +501,17 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	add_child(camera)
 	camera.make_current()
+	# Ground in three layers under the actors: animated water, static ground, effects.
+	water_layer = DrawLayer.new()
+	water_layer.fn = draw_water
+	add_child(water_layer)
+	ground_root = Node2D.new()
+	add_child(ground_root)
+	decal_root = Node2D.new()
+	add_child(decal_root)
+	fx_layer = DrawLayer.new()
+	fx_layer.fn = draw_fx
+	add_child(fx_layer)
 	actors = Node2D.new()
 	actors.y_sort_enabled = true
 	actors.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED  # sprite sheets must not wrap
@@ -395,7 +542,7 @@ func _ready() -> void:
 	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
 	hero_hp = max_hp()
 	build_ui()
-	load_map("field", "S")
+	load_map("saltmere", "S")
 
 
 func make_label(pos: Vector2, size: int) -> Label:
@@ -457,6 +604,12 @@ func build_ui() -> void:
 	bag_button.pressed.connect(toggle_bag)
 	layer.add_child(bag_button)
 
+	minimap = Minimap.new()
+	minimap.game = self
+	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layer.add_child(minimap)
+
 	bag_ui = InventoryUI.new()
 	bag_ui.visible = false
 	layer.add_child(bag_ui)
@@ -486,11 +639,17 @@ func load_map(id: String, at: String) -> void:
 	for m: Dictionary in monsters:
 		(m["spr"] as Node).queue_free()
 	monsters.clear()
+	for n: Dictionary in npcs:
+		(n["spr"] as Node).queue_free()
+	npcs.clear()
 	for w: Node in wall_nodes:
 		w.queue_free()
 	wall_nodes.clear()
+	props_by_tile.clear()
+	faded.clear()
 	floaters.clear()
 	flashes.clear()
+	bolts.clear()
 	attack_target = null
 	attacking = false
 
@@ -499,10 +658,9 @@ func load_map(id: String, at: String) -> void:
 	load_theme(map_def.get("theme", id))
 	decals.clear()
 	glows.clear()
+	water_tiles.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)  # same clutter every visit
-	var decal_chance: float = map_def.get("decal_chance", 0.0)
-	var glow_chance: float = map_def.get("glow_chance", 0.0)
 	var rows: Array = map_def["rows"]
 	map_h = rows.size()
 	map_w = 0
@@ -515,68 +673,129 @@ func load_map(id: String, at: String) -> void:
 	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.update()
 
+	var gdefs: Dictionary = map_def.get("ground", {})
+	var bdefs: Dictionary = map_def.get("blocks", {})
+	var propdefs: Dictionary = map_def.get("props", {})
+	var npcdefs: Dictionary = map_def.get("npcs", {})
+	var spawns: Dictionary = map_def.get("spawns", {})
+	var pdefs: Dictionary = map_def.get("portals", {})
+	var impassable: Array = map_def.get("impassable_ground", [])
+	ground_names.clear()
+	var gindex := {}
+	var blend: Array = map_def.get("blend", [])
+	for c: String in gdefs:
+		var gname: String = gdefs[c]
+		if not gindex.has(gname):
+			gindex[gname] = ground_names.size()
+			ground_names.append(gname)
+	var default_ground: String = map_def.get("default_ground", "")
+	if default_ground != "" and not gindex.has(default_ground):
+		gindex[default_ground] = ground_names.size()
+		ground_names.append(default_ground)
+	ground_blend = PackedInt32Array()
+	for gname in ground_names:
+		ground_blend.append(blend.find(gname))
+	ground = PackedInt32Array()
+	ground.resize(map_w * map_h)
+	ground.fill(-1)
+
+	# Pass 1: what each character is.
+	var chars: Array[String] = []
+	var inherit: Array[Vector2i] = []   # walkable markers and props take their neighbours' ground
 	floor_tiles.clear()
 	torches.clear()
 	var door_tiles := {}
+	var block_tiles: Array[Vector2i] = []
+	var prop_tiles: Array[Vector2i] = []
 	markers.clear()
 	portals.clear()
 	cleared = false
-	var spawns: Dictionary = map_def.get("spawns", {})
-	var pdefs: Dictionary = map_def.get("portals", {})
 	for y in map_h:
 		var row: String = rows[y]
 		for x in map_w:
 			var ch := row[x] if x < row.length() else " "
+			chars.append(ch)
 			var t := Vector2i(x, y)
-			if ch == "#" or ch == " ":
+			if ch == " ":
 				astar.set_point_solid(t, true)
-				continue
-			floor_tiles.append(t)
-			if ch != ".":
-				markers[ch] = t
-			var roll := rng.randf()
-			if not pdefs.has(ch):
-				if (ch == "*" or roll < glow_chance) and not theme["glows"].is_empty():
-					glows.append({"tile": t, "tex": pick(theme["glows"], rng), "phase": rng.randf() * TAU, "vent": ch == "*"})
-				elif roll < glow_chance + decal_chance and not theme["decals"].is_empty():
-					decals.append({"tile": t, "tex": pick(theme["decals"], rng),
+			elif bdefs.has(ch):
+				astar.set_point_solid(t, true)
+				block_tiles.append(t)
+			elif gdefs.has(ch):
+				ground[y * map_w + x] = gindex[gdefs[ch]]
+				if ch in impassable:
+					astar.set_point_solid(t, true)
+					water_tiles.append(t)
+				else:
+					floor_tiles.append(t)
+			elif propdefs.has(ch):
+				astar.set_point_solid(t, true)
+				prop_tiles.append(t)
+				inherit.append(t)
+			else:
+				floor_tiles.append(t)
+				inherit.append(t)
+				if ch != "." and ch != "*":
+					markers[ch] = t
+
+	# Pass 2: markers and props take the most common ground around them.
+	for t in inherit:
+		var counts := {}
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var n := t + Vector2i(dx, dy)
+				if n.x >= 0 and n.y >= 0 and n.x < map_w and n.y < map_h:
+					var g := ground[n.y * map_w + n.x]
+					if g >= 0:
+						counts[g] = counts.get(g, 0) + 1
+		var best := gindex.get(default_ground, -1) as int
+		var most := 0
+		for g in counts:
+			if counts[g] > most:
+				most = counts[g]
+				best = g
+		ground[t.y * map_w + t.x] = best
+
+	# Pass 3: things standing on tiles.
+	var decal_defs: Dictionary = map_def.get("decals", {})
+	var glow_chance: float = map_def.get("glow_chance", 0.0)
+	for t in floor_tiles:
+		var ch: String = chars[t.y * map_w + t.x]
+		var gname := ground_name(t)
+		var roll := rng.randf()
+		if pdefs.has(ch):
+			var p: Dictionary = (pdefs[ch] as Dictionary).duplicate()
+			p["tile"] = t
+			portals.append(p)
+			continue
+		if (ch == "*" or roll < glow_chance) and not theme["glows"].is_empty():
+			glows.append({"tile": t, "tex": pick(theme["glows"], rng), "phase": rng.randf() * TAU, "vent": ch == "*"})
+		elif decal_defs.has(gname):
+			var dd: Array = decal_defs[gname]
+			if roll < glow_chance + float(dd[1]):
+				var kind: String = pick(dd[0], rng)
+				if theme["decals"].has(kind):
+					decals.append({"tile": t, "tex": pick(theme["decals"][kind], rng),
 						"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)),
 						"flip": rng.randf() < 0.5})
-			if ch == "d":
-				door_tiles[t] = true
-			if spawns.has(ch):
-				spawn_monster(spawns[ch], t)
-			if pdefs.has(ch):
-				var p: Dictionary = (pdefs[ch] as Dictionary).duplicate()
-				p["tile"] = t
-				portals.append(p)
+		if ch == "d":
+			door_tiles[t] = true
+		if spawns.has(ch):
+			spawn_monster(spawns[ch], t)
+		if npcdefs.has(ch):
+			spawn_npc(npcdefs[ch], t, rng)
 
-	# Only build walls that touch floor; the rest stays as dark void.
-	for y in map_h:
-		for x in map_w:
-			var t := Vector2i(x, y)
-			if not astar.is_point_solid(t):
-				continue
-			var touches := false
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					var n := t + Vector2i(dx, dy)
-					if not is_solid(n):
-						touches = true
-			if touches:
-				var wb := WallBlock.new()
-				wb.tile = t
-				wb.top_tex = theme["top"]
-				wb.side_tex = theme["side"]
-				if theme["side_alt"] != null and tile_rand(t + Vector2i(7, 3)) < WALL_ALT_CHANCE:
-					wb.side_tex = theme["side_alt"]
-				var v := 0.9 + 0.12 * tile_rand(t)
-				wb.tint = Color(v, v, v) if theme["side"] != null else (map_def["wall"] as Color)
-				wb.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-				wb.position = grid_to_screen(Vector2(t))
-				actors.add_child(wb)
-				wall_nodes.append(wb)
-				place_torch(t)
+	# Blocks: only those touching open ground are built; the rest stays as void.
+	for t in block_tiles:
+		var touches := false
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				if not is_solid(t + Vector2i(dx, dy)) or ground_at(t + Vector2i(dx, dy)) >= 0:
+					touches = true
+		if touches:
+			build_block(t, bdefs[chars[t.y * map_w + t.x]])
+	for t in prop_tiles:
+		build_prop(t, propdefs[chars[t.y * map_w + t.x]])
 	for t: Vector2i in door_tiles:
 		build_door(t, door_tiles)
 
@@ -587,8 +806,116 @@ func load_map(id: String, at: String) -> void:
 	ground_items.clear()
 	last_pickup_tile = player
 	refill_potions()
+	build_chunks()
+	build_minimap()
 	title_label.text = "Mir Reborn %s  —  %s" % [VERSION, map_def["name"]]
 	show_banner(map_def["name"])
+
+
+func ground_at(t: Vector2i) -> int:
+	if t.x < 0 or t.y < 0 or t.x >= map_w or t.y >= map_h:
+		return -1
+	return ground[t.y * map_w + t.x]
+
+
+func ground_name(t: Vector2i) -> String:
+	var g := ground_at(t)
+	return ground_names[g] if g >= 0 else ""
+
+
+func build_block(t: Vector2i, def: Dictionary) -> void:
+	var wb := WallBlock.new()
+	wb.tile = t
+	wb.h = float(def.get("h", WALL_H))
+	wb.top_tex = ttex(def.get("top", ""))
+	var side := ttex(def.get("side", ""))
+	if def.has("side_alt") and tile_rand(t + Vector2i(7, 3)) < WALL_ALT_CHANCE:
+		side = ttex(def["side_alt"])
+	wb.left_tex = side
+	wb.right_tex = side
+	if def.has("door"):
+		# The door goes on whichever face looks onto open ground.
+		if not is_solid(t + Vector2i(0, 1)):
+			wb.left_tex = ttex(def["door"])
+			wb.left_local = true
+		elif not is_solid(t + Vector2i(1, 0)):
+			wb.right_tex = ttex(def["door"])
+			wb.right_local = true
+	var v := 0.9 + 0.12 * tile_rand(t)
+	wb.tint = Color(v, v, v)
+	wb.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	wb.position = grid_to_screen(Vector2(t))
+	actors.add_child(wb)
+	wall_nodes.append(wb)
+	if def.has("cave"):
+		var fd := FaceDecal.new()
+		fd.tex = ttex(def["cave"])
+		fd.h = wb.h * 0.92
+		# Sorts just after the next cliff block along, so neither block covers it.
+		fd.position = grid_to_screen(Vector2(t) + Vector2(0.5, 0.5)) + Vector2(0, 2)
+		fd.a = grid_to_screen(Vector2(t) + Vector2(-0.5, 0.5)) - fd.position
+		fd.b = grid_to_screen(Vector2(t) + Vector2(1.5, 0.5)) - fd.position
+		actors.add_child(fd)
+		wall_nodes.append(fd)
+	place_torch(t)
+
+
+func build_prop(t: Vector2i, def) -> void:
+	var names: Array = def if def is Array else [def]
+	var kind: String = names[int(tile_rand(t + Vector2i(3, 9)) * names.size()) % names.size()]
+	var list: Array = theme["props"].get(kind, [])
+	if list.is_empty():
+		return
+	var tex: Texture2D = list[int(tile_rand(t) * list.size()) % list.size()]
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.offset = Vector2(0, -tex.get_height() * 0.5 + PROP_BASE)
+	spr.flip_h = tile_rand(t + Vector2i(5, 1)) < 0.5 and kind != "ship"
+	var k := 0.9 + 0.2 * tile_rand(t + Vector2i(2, 2)) if kind in ["tree", "pine", "bush"] else 1.0
+	spr.scale = Vector2(k, k)
+	spr.position = grid_to_screen(Vector2(t))
+	actors.add_child(spr)
+	wall_nodes.append(spr)
+	props_by_tile[t] = spr
+
+
+# Bakes the map into a small image for the minimap: one pixel per tile.
+func build_minimap() -> void:
+	var img := Image.create(map_w, map_h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var bdefs: Dictionary = map_def.get("blocks", {})
+	var rows: Array = map_def["rows"]
+	for y in map_h:
+		var row: String = rows[y]
+		for x in map_w:
+			var t := Vector2i(x, y)
+			var ch := row[x] if x < row.length() else " "
+			var c := Color(0, 0, 0, 0)
+			if bdefs.has(ch):
+				if ch == "#" and not touches_open(t):
+					continue
+				c = tex_colour(bdefs[ch].get("top", "")).darkened(0.25)
+			elif ground_at(t) >= 0:
+				c = tex_colour(ground_name(t))
+				if props_by_tile.has(t):
+					c = c.darkened(0.45)
+			else:
+				continue
+			c.a = 1.0
+			img.set_pixel(x, y, c)
+	minimap.tex = ImageTexture.create_from_image(img)
+	var k := MINIMAP_SCALE
+	minimap.size = Vector2((map_w + map_h) * k, (map_w + map_h) * k * 0.66)
+	minimap.position = Vector2(1270 - minimap.size.x, 96)
+	minimap.queue_redraw()
+
+
+func touches_open(t: Vector2i) -> bool:
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if not is_solid(t + Vector2i(dx, dy)):
+				return true
+	return false
 
 
 # Torches go on wall faces that look onto floor, spaced out, on maps with "torch_chance".
@@ -618,7 +945,7 @@ func place_torch(t: Vector2i) -> void:
 
 # Timber frame across a doorway: a beam over each 'd' tile, posts where the opening meets wall.
 func build_door(t: Vector2i, doors: Dictionary) -> void:
-	var wood: Texture2D = theme["wood"]
+	var wood: Texture2D = ttex("wood")
 	var blocks := func(n: Vector2i) -> bool: return is_solid(n) or doors.has(n)
 	var axis := Vector2i(1, 0) if blocks.call(t + Vector2i(1, 0)) and blocks.call(t - Vector2i(1, 0)) else Vector2i(0, 1)
 	var a := Vector2(t) - Vector2(axis) * 0.5
@@ -639,6 +966,124 @@ func build_door(t: Vector2i, doors: Dictionary) -> void:
 			post.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 			actors.add_child(post)
 			wall_nodes.append(post)
+
+
+# ---------------------------------------------------------------- npcs
+
+func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
+	var nt: Dictionary = NPC_TYPES[kind]
+	var spr := Sprite2D.new()
+	spr.visible = false
+	spr.scale = Vector2.ONE * float(nt["scale"])
+	var tint: Color = nt["tint"]
+	if kind == "townsfolk":
+		tint = tint * Color(rng.randf_range(0.8, 1.15), rng.randf_range(0.8, 1.1), rng.randf_range(0.8, 1.15))
+	spr.modulate = tint
+	actors.add_child(spr)
+	npcs.append({
+		"kind": kind, "name": pick(nt["names"], rng), "pos": p, "home": p, "draw": Vector2(p),
+		"spr": spr, "face": ["090", "135", "180", "225"][rng.randi() % 4], "anim": "Idle",
+		"anim_t": rng.randf() * 2.0, "move_t": rng.randf_range(1.0, 5.0), "path": [],
+		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0,
+	})
+
+
+func update_npcs(delta: float) -> void:
+	for n: Dictionary in npcs:
+		var pos: Vector2i = n["pos"]
+		if cheb(pos - player) > AI_SLEEP:
+			continue
+		var nt: Dictionary = NPC_TYPES[n["kind"]]
+		n["draw"] = (n["draw"] as Vector2).move_toward(Vector2(pos), delta * float(n["speed"]))
+		var a := "Idle"
+		var fps := IDLE_FPS
+		var loop := true
+		if n["kind"] == "sentry":
+			n["shot_t"] -= delta
+			if not n["busy"] and n["shot_t"] <= 0.0:
+				var best = null
+				var bd := SENTRY_RANGE + 1
+				for m: Dictionary in monsters:
+					if m["alive"] and not m["boss"]:
+						var d := cheb(m["pos"] - pos)
+						if d < bd:
+							bd = d
+							best = m
+				if best != null:
+					n["busy"] = true
+					n["victim"] = best
+					n["hit_done"] = false
+					n["anim_t"] = 0.0
+					var dv: Vector2i = best["pos"] - pos
+					n["face"] = dir_name(Vector2i(signi(dv.x), signi(dv.y)))
+			if n["busy"]:
+				a = "Attack"
+				fps = ATTACK_FPS
+				loop = false
+		elif int(nt["wander"]) > 0:
+			var path: Array = n["path"]
+			var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
+			if not path.is_empty():
+				a = "Run"
+				fps = RUN_FPS * 0.6
+				if arrived:
+					var next: Vector2i = path[0]
+					if tile_free(next):
+						path.remove_at(0)
+						n["face"] = dir_name(next - pos)
+						n["speed"] = Vector2(next - pos).length() / 0.45
+						n["pos"] = next
+					else:
+						path.clear()
+			elif arrived:
+				n["move_t"] -= delta
+				if n["move_t"] <= 0.0:
+					n["move_t"] = randf_range(2.0, 6.0)
+					var r := int(nt["wander"])
+					var goal: Vector2i = n["home"] + Vector2i(randi_range(-r, r), randi_range(-r, r))
+					if not is_solid(goal):
+						var p := path_to(pos, goal)
+						if p.size() >= 2 and p.size() <= r * 3:
+							n["path"] = p.slice(1)
+		if a != n["anim"]:
+			n["anim"] = a
+			n["anim_t"] = 0.0
+		n["anim_t"] += delta
+		var spr: Sprite2D = n["spr"]
+		var prog := show_frame(spr, "hero", a, n["face"], n["anim_t"], fps, loop)
+		if n["busy"]:
+			var v = n["victim"]
+			if not n["hit_done"] and prog >= 0.5:
+				n["hit_done"] = true
+				if v != null and v["alive"]:
+					bolts.append({"from": grid_to_screen(n["draw"]) + Vector2(0, -60), "to": grid_to_screen(v["draw"]) + Vector2(0, -30), "age": 0.0})
+					add_floater(grid_to_screen(Vector2(v["pos"])) + Vector2(0, -100), "-%d" % int(v["hp"]), Color(0.7, 0.85, 1.0))
+					v["hp"] = 0
+					kill_monster(v, false)
+			if prog >= 1.0:
+				n["busy"] = false
+				n["victim"] = null
+				n["shot_t"] = SENTRY_COOLDOWN
+		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP)
+
+
+# Props right in front of the hero turn see-through so the hero stays visible.
+func update_prop_fade() -> void:
+	for spr: Sprite2D in faded:
+		if is_instance_valid(spr):
+			spr.modulate.a = 1.0
+	faded.clear()
+	var hc := grid_to_screen(draw_grid)
+	for dy in range(0, 4):
+		for dx in range(0, 4):
+			var t := player + Vector2i(dx, dy)
+			if (dx == 0 and dy == 0) or not props_by_tile.has(t):
+				continue
+			var spr: Sprite2D = props_by_tile[t]
+			var c := grid_to_screen(Vector2(t))
+			if absf(c.x - hc.x) < 70 and spr.texture.get_height() > 100:
+				spr.modulate.a = 0.45
+				faded.append(spr)
 
 
 func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false) -> Dictionary:
@@ -671,6 +1116,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.keycode == KEY_I or event.keycode == KEY_B:
 			toggle_bag()
+			return
+		if event.keycode == KEY_M:
+			minimap.visible = not minimap.visible
 			return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
 		var p := get_global_mouse_position()
@@ -835,7 +1283,7 @@ func update_hero(delta: float) -> void:
 
 # ---------------------------------------------------------------- monsters
 
-func kill_monster(m: Dictionary) -> void:
+func kill_monster(m: Dictionary, loot := true) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	m["alive"] = false
 	m["biting"] = false
@@ -843,7 +1291,11 @@ func kill_monster(m: Dictionary) -> void:
 	m["engaged"] = false
 	m["respawn_t"] = float(mt["respawn"])
 	m["corpse_t"] = CORPSE_TIME
-	drop_loot(m)
+	if is_same(attack_target, m):
+		attack_target = null
+		target = player
+	if loot:
+		drop_loot(m)
 	if m["boss"]:
 		cleared = true
 		show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
@@ -977,6 +1429,8 @@ func update_monsters(delta: float) -> void:
 				revive_monster(m)
 			update_monster_anim(m, delta)
 			continue
+		if not m["engaged"] and cheb(m["pos"] - player) > AI_SLEEP:
+			continue   # far away: don't think until the hero comes near
 		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
 		if m["appearing"]:
 			update_monster_anim(m, delta)
@@ -1141,6 +1595,10 @@ func update_floaters(delta: float) -> void:
 			floaters.remove_at(i)
 	for gi: Dictionary in ground_items:
 		gi["age"] += delta
+	for i in range(bolts.size() - 1, -1, -1):
+		bolts[i]["age"] += delta
+		if bolts[i]["age"] > 0.25:
+			bolts.remove_at(i)
 	for i in range(flashes.size() - 1, -1, -1):
 		flashes[i]["age"] += delta
 		if flashes[i]["age"] > 0.4:
@@ -1166,6 +1624,7 @@ func update_ui(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	update_monsters(delta)
+	update_npcs(delta)
 	update_floaters(delta)
 	if hero_dead:
 		dead_time += delta
@@ -1177,8 +1636,13 @@ func _process(delta: float) -> void:
 	update_hero(delta)
 	update_ui(delta)
 	update_lights()
-	queue_redraw()
+	update_prop_fade()
+	if not water_tiles.is_empty():
+		water_layer.queue_redraw()
+	fx_layer.queue_redraw()
 	overlay.queue_redraw()
+	if minimap.visible:
+		minimap.queue_redraw()
 
 
 func update_lights() -> void:
@@ -1245,36 +1709,126 @@ func diamond(c: Vector2, k := 1.0) -> PackedVector2Array:
 	return PackedVector2Array([c + Vector2(0, -hh), c + Vector2(hw, 0), c + Vector2(0, hh), c + Vector2(-hw, 0)])
 
 
-func _draw() -> void:
-	var centre := grid_to_screen(draw_grid)
-	var fa: Color = map_def["floor"]
-	var fb: Color = map_def["floor_alt"]
-	var ftex: Texture2D = theme["floor"]
-	for t in floor_tiles:
-		var c := grid_to_screen(Vector2(t))
-		if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
-			continue
-		var pts := diamond(c)
-		if ftex == null:
-			draw_colored_polygon(pts, fa if (t.x + t.y) % 2 == 0 else fb)
-			continue
-		# World-aligned UVs: one texture spans several tiles, so no per-tile repeats show.
-		var x := float(t.x)
-		var y := float(t.y)
-		var uv := PackedVector2Array([
-			Vector2(x - 0.5, y - 0.5) / FLOOR_SPAN, Vector2(x + 0.5, y - 0.5) / FLOOR_SPAN,
-			Vector2(x + 0.5, y + 0.5) / FLOOR_SPAN, Vector2(x - 0.5, y + 0.5) / FLOOR_SPAN])
-		var v := 0.92 + 0.1 * tile_rand(t)
-		draw_polygon(pts, PackedColorArray([Color(v, v, v)]), uv, ftex)
+func uv_of(p: Vector2) -> Vector2:
+	return p / FLOOR_SPAN
 
-	var now_s := Time.get_ticks_msec() / 1000.0
-	for d: Dictionary in decals:
-		var c: Vector2 = grid_to_screen(Vector2(d["tile"])) + d["off"]
-		if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
+
+func ground_corners(t: Vector2i) -> PackedVector2Array:
+	var x := float(t.x)
+	var y := float(t.y)
+	return PackedVector2Array([Vector2(x - 0.5, y - 0.5), Vector2(x + 0.5, y - 0.5), Vector2(x + 0.5, y + 0.5), Vector2(x - 0.5, y + 0.5)])
+
+
+# Water animates, so it has its own layer redrawn every frame (only water tiles near the hero).
+func draw_water(ci: CanvasItem) -> void:
+	var g := ground_names.find("water")
+	if g < 0:
+		return
+	var tex := ttex("water")
+	var now := Time.get_ticks_msec() / 1000.0
+	var drift := Vector2(now * 0.018, now * 0.007)
+	for t in water_tiles:
+		if cheb(t - player) > 18:
 			continue
+		var gc := ground_corners(t)
+		var uv := PackedVector2Array()
+		for p in gc:
+			uv.append(uv_of(p) + drift)
+		var pts := diamond(grid_to_screen(Vector2(t)))
+		var v := 0.95 + 0.08 * sin(now * 1.5 + t.x * 0.7 + t.y * 0.4)
+		ci.draw_polygon(pts, PackedColorArray([Color(v, v, v)]), uv, tex)
+
+
+func build_chunks() -> void:
+	for c: Node in chunk_nodes:
+		c.queue_free()
+	chunk_nodes.clear()
+	for cy in range(0, map_h, CHUNK):
+		for cx in range(0, map_w, CHUNK):
+			var r := Rect2i(cx, cy, mini(CHUNK, map_w - cx), mini(CHUNK, map_h - cy))
+			for pair in [[ground_root, draw_ground], [decal_root, draw_decals]]:
+				var ch := Chunk.new()
+				ch.rect = r
+				ch.fn = pair[1]
+				(pair[0] as Node).add_child(ch)
+				chunk_nodes.append(ch)
+
+
+# Static ground for one chunk. Neighbouring ground types listed in "blend" fade into each other.
+func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
+	if ground.is_empty():
+		return
+	var water := ground_names.find("water")
+	var edge_share := [[Vector2i(1, 0), [1, 2]], [Vector2i(-1, 0), [0, 3]], [Vector2i(0, 1), [2, 3]], [Vector2i(0, -1), [0, 1]],
+		[Vector2i(1, 1), [2]], [Vector2i(1, -1), [1]], [Vector2i(-1, 1), [3]], [Vector2i(-1, -1), [0]]]
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var t := Vector2i(x, y)
+			var g := ground[y * map_w + x]
+			if g < 0:
+				continue
+			var c := grid_to_screen(Vector2(t))
+			var pts := diamond(c)
+			var gc := ground_corners(t)
+			if g != water:
+				var tex := ttex(ground_names[g])
+				var v := 0.92 + 0.1 * tile_rand(t)
+				var uv := PackedVector2Array()
+				for p in gc:
+					uv.append(uv_of(p))
+				if tex == null:
+					ci.draw_colored_polygon(pts, Color(0.3, 0.3, 0.3))
+				else:
+					ci.draw_polygon(pts, PackedColorArray([Color(v, v, v)]), uv, tex)
+			# Soft edges: higher-priority neighbours fade in from the shared corners.
+			var mine := ground_blend[g]
+			if mine < 0:
+				continue
+			var over := {}
+			for es: Array in edge_share:
+				var ng := ground_at(t + (es[0] as Vector2i))
+				if ng < 0 or ng == g or ground_blend[ng] <= mine:
+					continue
+				if not over.has(ng):
+					over[ng] = [0.0, 0.0, 0.0, 0.0]
+				var a: float = 0.85 if (es[1] as Array).size() == 2 else 0.6
+				for k: int in es[1]:
+					over[ng][k] = maxf(over[ng][k], a)
+			if over.is_empty():
+				continue
+			var keys := over.keys()
+			keys.sort_custom(func(p, q): return ground_blend[p] < ground_blend[q])
+			var mid := Vector2(t)
+			for ng: int in keys:
+				var tex := ttex(ground_names[ng])
+				var al: Array = over[ng]
+				for k in 4:
+					var k2 := (k + 1) % 4
+					if al[k] <= 0.0 and al[k2] <= 0.0:
+						continue
+					ci.draw_polygon(PackedVector2Array([pts[k], pts[k2], c]),
+						PackedColorArray([Color(1, 1, 1, al[k]), Color(1, 1, 1, al[k2]), Color(1, 1, 1, 0)]),
+						PackedVector2Array([uv_of(gc[k]), uv_of(gc[k2]), uv_of(mid)]), tex)
+
+
+# Decals for one chunk, in their own layer so neighbouring chunks' ground never covers them.
+func draw_decals(ci: CanvasItem, rect: Rect2i) -> void:
+	for d: Dictionary in decals:
+		if not rect.has_point(d["tile"]):
+			continue
+		var c: Vector2 = grid_to_screen(Vector2(d["tile"])) + d["off"]
 		var tex: Texture2D = d["tex"]
-		draw_set_transform(c, 0.0, Vector2(-1.0 if d["flip"] else 1.0, 1.0))
-		draw_texture(tex, -tex.get_size() * 0.5)
+		ci.draw_set_transform(c, 0.0, Vector2(-1.0 if d["flip"] else 1.0, 1.0))
+		ci.draw_texture(tex, -tex.get_size() * 0.5)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# Per-frame effects on the ground: embers, loot, portals, telegraphs, shadows, target.
+func draw_fx(ci: CanvasItem) -> void:
+	if ground.is_empty():
+		return
+	var centre := grid_to_screen(draw_grid)
+	var now_s := Time.get_ticks_msec() / 1000.0
 	for g: Dictionary in glows:
 		var c := grid_to_screen(Vector2(g["tile"]))
 		if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
@@ -1282,9 +1836,9 @@ func _draw() -> void:
 		var tex: Texture2D = g["tex"]
 		var fl := 0.75 + 0.25 * sin(now_s * 7.0 + g["phase"])
 		var sc := 1.4 if g["vent"] else 1.0
-		draw_set_transform(c, 0.0, Vector2(sc, sc))
-		draw_texture(tex, -tex.get_size() * 0.5, Color(1.0, 1.0, 1.0, fl))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		ci.draw_set_transform(c, 0.0, Vector2(sc, sc))
+		ci.draw_texture(tex, -tex.get_size() * 0.5, Color(1.0, 1.0, 1.0, fl))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	for gi: Dictionary in ground_items:
 		var c := grid_to_screen(Vector2(gi["tile"]))
@@ -1296,12 +1850,12 @@ func _draw() -> void:
 		if r != "common":
 			var col := Inventory.rarity_color(gi["id"])
 			col.a = 0.3 + 0.15 * sin(now_s * 4.0)
-			draw_colored_polygon(diamond(c, 0.6), col)
+			ci.draw_colored_polygon(diamond(c, 0.6), col)
 		var tex := item_icon(gi["id"])
 		if tex != null:
-			draw_texture_rect(tex, Rect2(c + Vector2(-22, -34 + hop), Vector2(44, 44)), false)
+			ci.draw_texture_rect(tex, Rect2(c + Vector2(-22, -34 + hop), Vector2(44, 44)), false)
 		else:
-			draw_circle(c + Vector2(0, -12 + hop), 10, Inventory.rarity_color(gi["id"]))
+			ci.draw_circle(c + Vector2(0, -12 + hop), 10, Inventory.rarity_color(gi["id"]))
 
 	var now := Time.get_ticks_msec() / 1000.0
 	for p: Dictionary in portals:
@@ -1315,8 +1869,8 @@ func _draw() -> void:
 			ring.a = 1.0 - k
 			var pts := diamond(pc, 0.25 + 0.75 * k)
 			pts.append(pts[0])
-			draw_polyline(pts, ring, 3.0)
-		draw_colored_polygon(diamond(pc, 0.35), Color(col, 0.6))
+			ci.draw_polyline(pts, ring, 3.0)
+		ci.draw_colored_polygon(diamond(pc, 0.35), Color(col, 0.6))
 
 	for m: Dictionary in monsters:
 		if m["cast"] == null:
@@ -1325,34 +1879,48 @@ func _draw() -> void:
 		var pulse: float = 0.25 + 0.2 * sin(now * 14.0) + 0.35 * (1.0 - c["t"] / BOSS_CAST_TIME)
 		for t: Vector2i in c["tiles"]:
 			var pts := diamond(grid_to_screen(Vector2(t)), 0.92)
-			draw_colored_polygon(pts, Color(0.95, 0.25, 0.05, pulse))
+			ci.draw_colored_polygon(pts, Color(0.95, 0.25, 0.05, pulse))
 			pts.append(pts[0])
-			draw_polyline(pts, Color(1.0, 0.6, 0.2, 0.9), 2.0)
+			ci.draw_polyline(pts, Color(1.0, 0.6, 0.2, 0.9), 2.0)
 	for f: Dictionary in flashes:
 		var a: float = 0.8 * (1.0 - f["age"] / 0.4)
 		for t: Vector2i in f["tiles"]:
-			draw_colored_polygon(diamond(grid_to_screen(Vector2(t))), Color(1.0, 0.75, 0.3, a))
+			ci.draw_colored_polygon(diamond(grid_to_screen(Vector2(t))), Color(1.0, 0.75, 0.3, a))
 
 	var tp := diamond(grid_to_screen(Vector2(target)))
 	tp.append(tp[0])
-	draw_polyline(tp, Color(0.9, 0.8, 0.2), 2.0)
+	ci.draw_polyline(tp, Color(0.9, 0.8, 0.2), 2.0)
 
+	for b: Dictionary in bolts:
+		var a: float = 1.0 - b["age"] / 0.25
+		ci.draw_line(b["from"], b["to"], Color(0.8, 0.9, 1.0, a), 4.0)
+		ci.draw_line(b["from"], b["to"], Color(1, 1, 1, a), 1.5)
+	for n: Dictionary in npcs:
+		if cheb(n["pos"] - player) > 16:
+			continue
+		ci.draw_set_transform(grid_to_screen(n["draw"]), 0.0, Vector2(1.0, 0.5))
+		ci.draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.3))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for m: Dictionary in monsters:
 		var mspr: Sprite2D = m["spr"]
 		if not m["alive"] and not mspr.visible:
 			continue
+		if cheb(m["pos"] - player) > 16:
+			continue
 		var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
 		var mc := grid_to_screen(m["draw"])
-		draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
-		draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		ci.draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
+		ci.draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if m["alive"] and not mspr.visible:
-			draw_circle(mc + Vector2(0, -28 * sc), 24.0 * sc, (MonsterTypes.TYPES[m["type"]]["tint"] as Color) * Color(0.9, 0.5, 0.1))
-	draw_set_transform(centre, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.35))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			ci.draw_circle(mc + Vector2(0, -28 * sc), 24.0 * sc, (MonsterTypes.TYPES[m["type"]]["tint"] as Color) * Color(0.9, 0.5, 0.1))
+	ci.draw_set_transform(centre, 0.0, Vector2(1.0, 0.5))
+	ci.draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.35))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not hero.visible:
-		draw_circle(centre + Vector2(0, -16), 18, Color(0.8, 0.2, 0.2))
+		ci.draw_circle(centre + Vector2(0, -16), 18, Color(0.8, 0.2, 0.2))
+
+
 
 
 func _draw_overlay() -> void:
@@ -1385,8 +1953,15 @@ func _draw_overlay() -> void:
 		var lp := r.position + Vector2(4, 16)
 		overlay.draw_string_outline(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 4, Color.BLACK)
 		overlay.draw_string(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
+	for n: Dictionary in npcs:
+		if cheb(n["pos"] - player) > 9:
+			continue
+		var nc := grid_to_screen(n["draw"]) + Vector2(-80, -150)
+		var ncol: Color = NPC_TYPES[n["kind"]]["col"]
+		overlay.draw_string_outline(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, 5, Color.BLACK)
+		overlay.draw_string(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, ncol)
 	for m: Dictionary in monsters:
-		if not m["alive"] or m["boss"]:
+		if not m["alive"] or m["boss"] or cheb(m["pos"] - player) > 18:
 			continue
 		var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
 		var mc := grid_to_screen(m["draw"]) + Vector2(0, -110 * sc)

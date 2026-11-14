@@ -12,6 +12,10 @@ const TYPES := {
 		"name": "Fox", "hp": 30, "dmg": [2, 5], "move": 0.55, "attack": 1.3,
 		"aggro": 5, "respawn": 6.0, "scale": 1.0, "tint": Color(1, 1, 1),
 	},
+	"bramble": {
+		"name": "Bramble Fox", "hp": 38, "dmg": [2, 5], "move": 0.5, "attack": 1.3,
+		"aggro": 4, "respawn": 12.0, "scale": 1.05, "tint": Color(0.78, 0.95, 0.6),
+	},
 	"cub": {
 		"name": "Ember Cub", "hp": 14, "dmg": [1, 2], "move": 0.4, "attack": 1.0,
 		"aggro": 4, "respawn": 25.0, "scale": 0.7, "tint": Color(1.0, 0.72, 0.5),

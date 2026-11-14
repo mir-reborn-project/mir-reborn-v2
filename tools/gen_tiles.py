@@ -321,21 +321,211 @@ def warrens():
         save(ember_glow(rng), "warrens", "glow_ember_%d.png" % i)
 
 
-def field():
-    rng = np.random.default_rng(7)
-    save(grass(512, rng), "field", "floor.png")
-    save(to_img(stones(256, 4, (0.50, 0.50, 0.46), rng, mortar=3, var=0.15)), "field", "wall_top.png")
-    side = to_img(bricks(256, 64, 3, 5, (0.55, 0.53, 0.48), rng, mortar=3, irregular=0.6, var=0.25))
-    save(side, "field", "wall_side.png")
-    extra = np.random.default_rng(77)
-    save(moss(side, extra), "field", "wall_side_1.png")
+# ------------------------------------------------------------------ saltmere (port town + overworld)
+
+def dirt(size, rng):
+    n = tile_noise(size, 6, rng)
+    m = tile_noise(size, 24, rng)
+    rgb = colour((0.46, 0.36, 0.25), 0.8 + 0.3 * n + 0.15 * (m - 0.5))
+    img = to_img(rgb)
+    d = ImageDraw.Draw(img)
+    for _ in range(500):
+        x, y, r = rng.random() * size, rng.random() * size, 1 + rng.random() * 2.5
+        g = 0.6 + rng.random() * 0.7
+        d.ellipse([x - r, y - r, x + r, y + r], fill=tuple(int(c * g) for c in (120, 105, 85)))
+    return img
+
+
+def sand(size, rng):
+    n = tile_noise(size, 5, rng)
+    ys = np.arange(size)[:, None]
+    ripples = 0.5 + 0.5 * np.sin(ys / size * np.pi * 2 * 14 + tile_noise(size, 4, rng) * 6)
+    return to_img(colour((0.80, 0.72, 0.52), 0.85 + 0.15 * n + 0.06 * ripples))
+
+
+def soil(size, rng):
+    """Tilled field: dark earth with furrows (one ridge per 32 px = 2 per tile)."""
+    n = tile_noise(size, 8, rng)
+    ys = (np.arange(size)[:, None] + tile_noise(size, 4, rng) * 3)
+    ridge = 0.5 + 0.5 * np.cos(ys / 32 * np.pi * 2)
+    return to_img(colour((0.36, 0.25, 0.16), 0.65 + 0.4 * ridge + 0.15 * (n - 0.5)))
+
+
+def planks(size, rng, base=(0.50, 0.36, 0.22)):
+    img = np.zeros((size, size, 3))
+    board = 32
+    grain = tile_noise(size, 16, rng)
+    for b in range(size // board):
+        x0 = b * board
+        tint = 0.8 + rng.random() * 0.35
+        seam = int(rng.random() * size)
+        cols = slice(x0, x0 + board)
+        shade = tint * (0.85 + 0.3 * grain[:, cols])
+        shade[:, :2] *= 0.45                      # gap between boards
+        shade[max(0, seam - 1):seam + 1, :] *= 0.5  # board end joint
+        img[:, cols] = colour(base, shade)
+    return to_img(img)
+
+
+def water(size, rng):
+    n = tile_noise(size, 4, rng)
+    m = tile_noise(size, 12, rng)
+    rgb = colour((0.16, 0.36, 0.46), 0.75 + 0.35 * n)
+    caustic = np.clip((m - 0.62) * 6, 0, 1)[..., None]
+    return to_img(rgb * (1 - caustic * 0.5) + np.array([0.55, 0.75, 0.8]) * caustic * 0.5)
+
+
+def leaves(w, h, rng, base=(0.22, 0.38, 0.17)):
+    n = tile_noise(max(w, h), 16, rng)[:h, :w]
+    m = tile_noise(max(w, h), 4, rng)[:h, :w]
+    rgb = colour(base, 0.6 + 0.6 * n * (0.7 + 0.5 * m))
+    img = to_img(rgb)
+    d = ImageDraw.Draw(img)
+    for _ in range(int(w * h / 40)):
+        x, y = rng.random() * w, rng.random() * h
+        g = 0.6 + rng.random() * 0.9
+        d.ellipse([x - 2, y - 1.5, x + 2, y + 1.5], fill=tuple(int(c * 255 * g) for c in base))
+    return img
+
+
+def rock_face(w, h, rng):
+    n = tile_noise(max(w, h), 8, rng)[:h, :w]
+    xs = np.arange(w)[None, :]
+    streak = tile_noise(256, 32, rng)[:1, :w].repeat(h, 0)
+    shade = 0.6 + 0.35 * n + 0.2 * (streak - 0.5)
+    shade *= np.linspace(1.1, 0.75, h)[:, None]
+    img = to_img(colour((0.50, 0.45, 0.40), shade))
+    d = ImageDraw.Draw(img)
+    for _ in range(14):
+        x, y = rng.random() * w, rng.random() * h * 0.7
+        pts = [(x, y)]
+        for _ in range(6):
+            x += rng.normal() * 3
+            y += 4 + rng.random() * 4
+            pts.append((x, y))
+        for ox in (-w, 0, w):
+            d.line([(px + ox, py) for px, py in pts], fill=(45, 38, 32), width=2)
+    return img
+
+
+def plaster(w=256, h=96, rng=None, door=False):
+    """Half-timbered facade: one tile = 64 px; windows on alternate tiles."""
+    n = tile_noise(256, 8, rng)[:h, :w]
+    img = to_img(colour((0.86, 0.80, 0.66), 0.85 + 0.2 * n))
+    d = ImageDraw.Draw(img)
+    beam = (78, 52, 32)
+    d.rectangle([0, 0, w, 7], fill=beam)
+    d.rectangle([0, h - 9, w, h], fill=(70, 60, 52))           # stone footing
+    d.rectangle([0, h * 0.45, w, h * 0.45 + 5], fill=beam)
+    for x in range(0, w, 64):
+        d.rectangle([x, 0, x + 6, h], fill=beam)
+    if door:
+        d.rectangle([20, 34, 46, h - 9], fill=(92, 58, 34), outline=(40, 26, 16), width=3)
+        d.line([(33, 36), (33, h - 10)], fill=(60, 38, 22), width=2)
+        d.ellipse([39, 60, 43, 64], fill=(200, 170, 80))
+        d.rectangle([16, 30, 50, 35], fill=beam)
+        return img
+    for x in range(0, w, 128):
+        for wx in (x + 20, x + 84):
+            if wx == x + 84:
+                continue
+            d.rectangle([wx, 16, wx + 26, 36], fill=(48, 62, 72), outline=beam, width=3)
+            d.line([(wx + 13, 16), (wx + 13, 36)], fill=beam, width=2)
+            d.rectangle([wx - 2, 60, wx + 28, 64], fill=beam)
+    return img
+
+
+def shingles(size, rng, base=(0.55, 0.24, 0.17)):
+    img = np.zeros((size, size, 3))
+    row = 16
+    n = tile_noise(size, 8, rng)
+    for r in range(size // row):
+        y0 = r * row
+        off = (r % 2) * 12
+        xs = (np.arange(size) + off) % 24
+        tint = 0.75 + rng.random(size // 24 + 2) * 0.4
+        idx = ((np.arange(size) + off) // 24) % len(tint)
+        shade = tint[idx][None, :] * np.linspace(1.05, 0.7, row)[:, None]
+        shade = np.where(xs[None, :] < 2, 0.4, shade) * (0.85 + 0.3 * n[y0:y0 + row])
+        img[y0:y0 + row] = colour(base, shade)
+    return to_img(img)
+
+
+def flowers(rng):
+    img = blank(96, 64)
+    d = ImageDraw.Draw(img)
+    col = [(240, 220, 90), (235, 120, 150), (245, 245, 245), (150, 140, 240)][rng.integers(4)]
+    for _ in range(9):
+        x, y = 48 + rng.normal() * 14, 34 + rng.normal() * 7
+        d.line([(x, y), (x, y + 5)], fill=(60, 110, 45, 255), width=1)
+        d.ellipse([x - 2.5, y - 2, x + 2.5, y + 2], fill=col + (255,))
+    return img
+
+
+def crop(rng, ripe=False):
+    img = blank(96, 64)
+    d = ImageDraw.Draw(img)
+    for row in range(3):
+        for k in range(5):
+            x = 16 + k * 16 + row * 8 + rng.normal() * 1.5
+            y = 20 + row * 12 + rng.normal() * 1.0
+            if ripe:
+                d.line([(x, y + 6), (x + rng.normal(), y - 10)], fill=(200, 170, 70, 255), width=2)
+                d.ellipse([x - 2, y - 14, x + 2, y - 7], fill=(225, 190, 90, 255))
+            else:
+                for dx in (-3, 0, 3):
+                    d.line([(x, y + 4), (x + dx, y - 4)], fill=(80, 150, 55, 255), width=2)
+    return img
+
+
+def shells(rng):
+    img = blank(96, 64)
+    d = ImageDraw.Draw(img)
+    for _ in range(4):
+        x, y = 48 + rng.normal() * 16, 34 + rng.normal() * 8
+        d.ellipse([x - 3, y - 2, x + 3, y + 2], fill=(235, 225, 210, 230), outline=(150, 130, 110, 230))
+    return img
+
+
+def saltmere():
+    T = "saltmere"
+    rng = np.random.default_rng(21)
+    save(grass(512, rng), T, "grass.png")
+    save(dirt(512, rng), T, "dirt.png")
+    save(to_img(stones(512, 22, (0.55, 0.52, 0.48), rng, mortar=2.5, var=0.16)), T, "cobble.png")
+    save(sand(512, rng), T, "sand.png")
+    save(soil(512, rng), T, "soil.png")
+    save(planks(512, rng), T, "planks.png")
+    save(water(512, rng), T, "water.png")
+    # town wall
+    save(to_img(stones(256, 4, (0.55, 0.53, 0.50), rng, mortar=3, var=0.12)), T, "stone_top.png")
+    save(to_img(bricks(256, 64, 3, 4, (0.58, 0.56, 0.52), rng, mortar=3, var=0.15)), T, "stone_side.png")
+    # houses
+    save(shingles(256, rng), T, "roof_top.png")
+    save(plaster(rng=rng), T, "plaster_side.png")
+    save(plaster(64, 96, rng=rng, door=True), T, "door_side.png")
+    # hedges and cliffs
+    save(leaves(256, 256, rng), T, "hedge_top.png")
+    save(leaves(256, 64, rng, base=(0.19, 0.33, 0.15)), T, "hedge_side.png")
+    top = stones(256, 5, (0.48, 0.45, 0.40), rng, mortar=3, var=0.2)
+    g = tile_noise(256, 4, rng)
+    t = np.clip((g - 0.5) * 3, 0, 1)[..., None]
+    save(to_img(top * (1 - t) + np.array([0.26, 0.36, 0.2]) * (0.8 + 0.3 * g[..., None]) * t), T, "rock_top.png")
+    save(rock_face(256, 128, rng), T, "rock_side.png")
+    save(wood(rng), T, "wood.png")
+    # decals: decal_<kind>_<n>.png; maps choose kinds per terrain
     for i in range(3):
-        save(tuft(rng), "field", "decal_tuft_%d.png" % i)
+        save(tuft(rng), T, "decal_tuft_%d.png" % i)
+        save(flowers(rng), T, "decal_flowers_%d.png" % i)
     for i in range(2):
-        save(pebbles(rng), "field", "decal_pebbles_%d.png" % i)
+        save(pebbles(rng), T, "decal_pebbles_%d.png" % i)
+        save(crop(rng), T, "decal_sprouts_%d.png" % i)
+        save(crop(rng, ripe=True), T, "decal_wheat_%d.png" % i)
+        save(shells(rng), T, "decal_shells_%d.png" % i)
 
 
 if __name__ == "__main__":
     warrens()
-    field()
-    print("wrote", sorted(os.listdir(os.path.join(ROOT, "warrens"))), sorted(os.listdir(os.path.join(ROOT, "field"))))
+    saltmere()
+    for theme in ("warrens", "saltmere"):
+        print(theme, sorted(os.listdir(os.path.join(ROOT, theme))))

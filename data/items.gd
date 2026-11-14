@@ -40,6 +40,12 @@ const LOOT := {
 		{"chance": 0.10, "item": "potion"},
 		{"chance": 0.05, "one_of": ["rusty_sword", "padded_tunic", "copper_band"]},
 	],
+	"bramble": [
+		{"chance": 0.7, "gold": [3, 8]},
+		{"chance": 0.12, "item": "potion"},
+		{"chance": 0.08, "one_of": ["rusty_sword", "padded_tunic", "copper_band", "bronze_blade"]},
+		{"chance": 0.02, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
+	],
 	"cub": [
 		{"chance": 0.5, "gold": [1, 4]},
 		{"chance": 0.08, "item": "potion"},

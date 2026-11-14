@@ -1,78 +1,91 @@
-# Map definitions.
+# Map definitions. Each map is a grid of characters ("rows"); what each
+# character means is set per map:
 #
-# Legend shared by every map:
-#   #        wall
-#   (space)  void (impassable, not drawn)
-#   .        floor
-#   S        hero start / respawn point
-#   R        return point used by portals coming back to this map
-#   *        ember vent / light source (uses the theme's glow decals)
-#   d        doorway: floor with a timber frame over it (mark every tile of
-#            the opening; posts go where the opening meets wall)
+#   "ground"   char -> ground texture (tiles/<theme>/<name>.png). Walkable,
+#              except chars listed in "impassable_ground" (e.g. water).
+#   "blocks"   char -> raised block: top/side textures and height in px.
+#              Optional "side_alt" (variant used on some blocks, must line up
+#              with "side"), "door" (texture for the face that looks onto
+#              walkable ground) and "cave" (texture stretched over the +y face
+#              of this block and the next one along x).
+#   "props"    char -> prop sprite name (tiles/<theme>/prop_<name>_<n>.png), or
+#              a list of names to pick from. Props are solid.
+#   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
+#   "spawns"   char -> monster type (data/monster_types.gd).
+#   "portals"  char -> {"to": map, "at": marker, "label", "color",
+#              optional "needs_clear" (boss must be dead), "decal"}.
+#   " "        void: impassable, nothing drawn.
+#   d          doorway / gateway: walkable, with a timber frame.
+#   *          ember vent (theme glow decal + light).
+#   S          start / respawn point.  R  return point for portals.
+# Any other character is walkable and takes the ground of its neighbours.
 #
-# Look: "theme" picks the texture folder res://tiles/<theme>/ (made by
-# tools/gen_tiles.py; swap in your own art there). "ambient" is the darkness
-# level (white = daylight, no lighting pass). "decal_chance" / "glow_chance"
-# are the share of floor tiles that get clutter / glowing embers.
-# "torch_chance" is the share of wall blocks facing floor that get a torch
-# (torches also keep at least 4 tiles apart). The
-# "floor"/"wall" colours are only used if a texture is missing.
-# Set "respawns": false for dungeons: dead monsters stay dead until the hero
-# leaves and re-enters (re-entering reloads the map and resets it).
-# Each map also lists its own "spawns" (letter -> monster type, see
-# monster_types.gd) and "portals" (letter -> destination). Rows may have
-# different lengths; short rows are padded with void.
+# Look and feel:
+#   "ambient"       darkness (white = daylight, no lighting pass)
+#   "blend"         ground textures that fade into each other at their edges,
+#                   lowest priority first (later ones are drawn over earlier)
+#   "decals"        ground name -> [[decal kinds], share of tiles]
+#   "glow_chance"   share of floor tiles with a glowing ember decal
+#   "torch_chance"  share of wall blocks facing floor that get a torch
+#   "respawns"      false for dungeons: kills stay dead until you re-enter
+
+const World := preload("res://data/world_saltmere.gd")
 
 const MAPS := {
-	"field": {
-		"name": "Greenwood Field",
-		"theme": "field",
+	"saltmere": {
+		"name": "Saltmere",
+		"theme": "saltmere",
 		"ambient": Color(1, 1, 1),
-		"decal_chance": 0.16,
-		"floor": Color(0.20, 0.25, 0.19),
-		"floor_alt": Color(0.23, 0.28, 0.21),
-		"wall": Color(0.42, 0.38, 0.33),
-		"spawns": {"f": "fox"},
+		"respawns": true,
+		"rows": World.ROWS,
+		"default_ground": "grass",
+		"ground": {
+			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",
+			"=": "soil", "+": "planks", "~": "water",
+		},
+		"impassable_ground": ["~"],
+		"blend": ["water", "sand", "soil", "dirt", "grass"],
+		"decals": {
+			"grass": [["tuft", "flowers", "pebbles"], 0.10],
+			"soil": [["sprouts", "wheat"], 0.55],
+			"sand": [["shells", "pebbles"], 0.08],
+			"dirt": [["pebbles"], 0.06],
+		},
+		"blocks": {
+			"W": {"top": "stone_top", "side": "stone_side", "h": 56},
+			"H": {"top": "roof_top", "side": "plaster_side", "h": 78},
+			"n": {"top": "roof_top", "side": "plaster_side", "door": "door_side", "h": 78},
+			"h": {"top": "hedge_top", "side": "hedge_side", "h": 28},
+			"^": {"top": "rock_top", "side": "rock_side", "h": 96},
+			"C": {"top": "rock_top", "side": "rock_side", "h": 96, "cave": "cave_mouth"},
+		},
+		"props": {
+			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
+			"m": "stall", "k": ["barrel", "crates"], "y": "haystack", "c": "scarecrow", "Z": "ship",
+		},
+		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer"},
+		"spawns": {"f": "fox", "g": "bramble", "a": "ashen"},
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},
 		},
-		"rows": [
-			"##############################",
-			"#............................#",
-			"#...f..........#.............#",
-			"#..............#......f......#",
-			"#..............#.............#",
-			"#.......f....................#",
-			"#....................###.....#",
-			"#.............S......#D......#",
-			"#.....................R......#",
-			"#..##..................f.....#",
-			"#..##.......f................#",
-			"#............................#",
-			"#......###...................#",
-			"#......#..............f......#",
-			"#............................#",
-			"#...f..............##........#",
-			"#...................#........#",
-			"#............................#",
-			"##############################",
-		],
 	},
 	"warrens": {
 		"name": "The Foxfire Warrens",
 		"theme": "warrens",
 		"ambient": Color(0.22, 0.19, 0.22),
-		"decal_chance": 0.14,
+		"respawns": false,
+		"default_ground": "floor",
+		"ground": {".": "floor"},
+		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
 		"glow_chance": 0.025,
 		"torch_chance": 0.35,
-		"floor": Color(0.17, 0.12, 0.10),
-		"floor_alt": Color(0.20, 0.14, 0.11),
-		"wall": Color(0.36, 0.22, 0.16),
-		"respawns": false,
+		"blocks": {
+			"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44},
+		},
 		"spawns": {"a": "ashen", "c": "cub", "B": "ember"},
 		"portals": {
-			"<": {"to": "field", "at": "R", "label": "Greenwood Field", "color": Color(0.4, 0.7, 1.0)},
-			"X": {"to": "field", "at": "R", "label": "Leave the Warrens", "color": Color(1.0, 0.85, 0.3), "needs_clear": true},
+			"<": {"to": "saltmere", "at": "R", "label": "Saltmere", "color": Color(0.4, 0.7, 1.0)},
+			"X": {"to": "saltmere", "at": "R", "label": "Leave the Warrens", "color": Color(1.0, 0.85, 0.3), "needs_clear": true},
 		},
 		"rows": [
 			"##########    ##############",

@@ -12,7 +12,8 @@ Needs Blender as a Python module:  pip install bpy
     python3 tools/render_chars.py sentry farmer   # just these
     python3 tools/render_chars.py --test          # calibration sheet only
 
-Output: chars/<name>/<Anim>_Body_<dir>.png, one row of square frames per
+Output: tools/.cache/chars_raw/<name>/<Anim>_Body_<dir>.png (then run
+tools/pack_sprites.py to make the game's sheets), one row of square frames per
 strip, dir in 000..315 (degrees clockwise from screen-up). The feet are always
 at pixel (frame/2, feet) of each frame; main.gd's SETS entry uses that. People
 use 128 px frames; monsters use 256 px so their death falls stay in frame.
@@ -30,7 +31,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
-OUT = os.path.join(HERE, "..", "chars")
+OUT = os.path.join(CACHE, "chars_raw")   # raw strips; tools/pack_sprites.py packs them into sprites/
 UAL_URL = "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip"
 UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "AnimationLibrary_Godot_Standard.glb")
 
@@ -383,6 +384,8 @@ def render_char(name, spec, tmp):
     off = facing_offset(rig)
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "meta.json"), "w") as f:
+        f.write('{"frame": %d, "feet": %d}' % (frame, spec.get("feet", FEET)))
     sc = bpy.context.scene
     for anim, (action, step) in spec["anims"].items():
         act = set_action(rig, action)

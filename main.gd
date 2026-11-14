@@ -12,19 +12,10 @@ const RUN_FPS := 30.0
 const ATTACK_FPS := 30.0
 const DEATH_FPS := 20.0
 const APPEAR_FPS := 24.0
-const FEET_TABLE := {}
 
-const SETS := {
-	"hero": {"dir": "hero_sprites", "pattern": "%s_Sword_Body_%s.png", "frame": 180, "fallback_feet": 142},
-	"fox": {"dir": "fox_sprites", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 174},
-	# Pre-rendered by tools/render_chars.py: feet are always at row 110 of each 128 px frame.
-	"sentry": {"dir": "chars/sentry", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
-	"townsfolk": {"dir": "chars/townsfolk", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
-	"farmer": {"dir": "chars/farmer", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
-	# Monsters: 256 px frames so death falls stay in frame; feet at row 160.
-	"skeleton": {"dir": "chars/skeleton", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 160},
-	"drowned": {"dir": "chars/drowned", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 160},
-}
+# Character sprites: packed by tools/pack_sprites.py into sprites/<set>/<Anim>_<dir>.png;
+# Sprites.SPRITES holds each sheet's layout and where the feet are.
+const Sprites := preload("res://data/sprites.gd")
 
 const Maps := preload("res://data/maps.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
@@ -58,7 +49,8 @@ const MAX_LIGHTS := 24      # must match lighting.gdshader
 const DOOR_H := 100.0       # height of timber doorway frames
 const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
 const LABEL_RANGE := 7      # tiles within which ground loot shows its name
-const CHUNK := 8           # ground is drawn once per CHUNK x CHUNK tiles, then cached by Godot
+const CHUNK := 16          # ground is built as meshes per CHUNK x CHUNK tiles, then cached by Godot
+const WaterShader := preload("res://water.gdshader")
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
@@ -143,6 +135,7 @@ class DrawLayer extends Node2D:
 class Chunk extends Node2D:
 	var fn: Callable
 	var rect: Rect2i
+	var meshes: Array = []   # keeps the ground meshes alive while Godot draws them
 
 	func _draw() -> void:
 		fn.call(self, rect)
@@ -276,7 +269,7 @@ var faded: Array = []
 var buildings: Array = []   # {rect: Rect2i, slices: [Sprite2D]}
 var npcs: Array = []
 var bolts: Array = []
-var water_layer: DrawLayer
+var water_root: Node2D
 var ground_root: Node2D
 var decal_root: Node2D
 var fx_layer: DrawLayer
@@ -342,57 +335,42 @@ func dir_name(step: Vector2i) -> String:
 	return "%03d" % (posmod(idx, 8) * 45)
 
 
-func dir_file(set_id: String, dir: String) -> String:
-	if set_id == "fox" and dir == "000":
-		return "0"
-	return dir
+func sprite_meta(set_id: String, a: String, dir: String):
+	return Sprites.SPRITES.get(set_id, {}).get(a + "_" + dir)
 
 
 func get_tex(set_id: String, a: String, dir: String) -> Texture2D:
-	var ds := dir_file(set_id, dir)
-	var key := set_id + "_" + a + "_" + ds
+	var key := set_id + "_" + a + "_" + dir
 	if not tex_cache.has(key):
-		var pat: String = SETS[set_id]["pattern"]
-		var path := "res://%s/%s" % [SETS[set_id]["dir"], pat % [a, ds]]
-		tex_cache[key] = load(path) if ResourceLoader.exists(path) else null
+		var path := "res://sprites/%s/%s_%s.png" % [set_id, a, dir]
+		tex_cache[key] = load(path) if sprite_meta(set_id, a, dir) != null and ResourceLoader.exists(path) else null
 	return tex_cache[key]
-
-
-func foot_row(set_id: String, a: String, dir: String, frame: int) -> float:
-	var pat: String = SETS[set_id]["pattern"]
-	var key := pat % [a, dir_file(set_id, dir)]
-	if FEET_TABLE.has(key):
-		var v = FEET_TABLE[key]
-		if v is Array:
-			return float(v[clampi(frame, 0, v.size() - 1)])
-		return float(v)
-	return float(SETS[set_id]["fallback_feet"])
 
 
 # Shows the right frame of a sheet. Returns progress (1.0 = one full pass).
 func show_frame(spr: Sprite2D, set_id: String, a: String, dir: String, t: float, fps: float, loop: bool) -> float:
+	var meta = sprite_meta(set_id, a, dir)
 	var tex := get_tex(set_id, a, dir)
-	if tex == null:
+	if tex == null or meta == null:
 		spr.visible = false
 		return t * fps / 16.0  # keep timing-driven logic working without sprites
-	var fs: int = SETS[set_id]["frame"]
+	var w: int = meta[0]
+	var h: int = meta[1]
+	var total: int = meta[2]
+	var cols: int = meta[3]
 	spr.visible = true
 	spr.texture = tex
-	var cols := tex.get_width() / fs
-	var rows := tex.get_height() / fs
-	if spr.hframes != cols:
-		spr.hframes = cols
-	if spr.vframes != rows:
-		spr.vframes = rows
-	var total := cols * rows
+	spr.centered = false
+	spr.region_enabled = true
 	var f := int(t * fps)
 	var progress := float(f) / total
 	if loop:
 		f = f % total
 	else:
 		f = mini(f, total - 1)
-	spr.frame = f
-	spr.offset = Vector2(0.0, fs * 0.5 - foot_row(set_id, a, dir, f))
+	spr.region_rect = Rect2((f % cols) * w, (f / cols) * h, w, h)
+	var oy = meta[5]
+	spr.offset = Vector2(meta[4], oy[f] if oy is Array else oy)
 	return progress
 
 
@@ -476,6 +454,35 @@ func load_theme(theme_id: String) -> void:
 			if not theme[group].has(kind):
 				theme[group][kind] = []
 			theme[group][kind].append(load(dir + f))
+	build_decal_atlas()
+
+
+# Packs all decal and glow images into one texture, so they draw in a few batches
+# instead of one draw call each. theme["region"][texture] = where it sits in the atlas.
+func build_decal_atlas() -> void:
+	var texs: Array = theme["glows"].duplicate()
+	for kind in theme["decals"]:
+		texs.append_array(theme["decals"][kind])
+	theme["region"] = {}
+	theme["atlas"] = null
+	if texs.is_empty():
+		return
+	var w := 0
+	var h := 0
+	for t: Texture2D in texs:
+		w += t.get_width() + 2
+		h = maxi(h, t.get_height())
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var x := 0
+	for t: Texture2D in texs:
+		var src := t.get_image()
+		if src.is_compressed():
+			src.decompress()
+		src.convert(Image.FORMAT_RGBA8)
+		img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i(x, 0))
+		theme["region"][t] = Rect2(x, 0, src.get_width(), src.get_height())
+		x += src.get_width() + 2
+	theme["atlas"] = ImageTexture.create_from_image(img)
 
 
 func ttex(tex_name: String) -> Texture2D:
@@ -513,9 +520,8 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	# Ground in three layers under the actors: animated water, static ground, effects.
-	water_layer = DrawLayer.new()
-	water_layer.fn = draw_water
-	add_child(water_layer)
+	water_root = Node2D.new()
+	add_child(water_root)
 	ground_root = Node2D.new()
 	add_child(ground_root)
 	decal_root = Node2D.new()
@@ -667,6 +673,7 @@ func load_map(id: String, at: String) -> void:
 
 	map_id = id
 	map_def = Maps.MAPS[id]
+	tex_cache.clear()   # sheets not used on the new map get freed
 	load_theme(map_def.get("theme", id))
 	decals.clear()
 	glows.clear()
@@ -1757,8 +1764,6 @@ func _process(delta: float) -> void:
 	update_ui(delta)
 	update_lights()
 	update_prop_fade()
-	if not water_tiles.is_empty():
-		water_layer.queue_redraw()
 	fx_layer.queue_redraw()
 	overlay.queue_redraw()
 	if minimap.visible:
@@ -1846,30 +1851,51 @@ func ground_corners(t: Vector2i) -> PackedVector2Array:
 	return PackedVector2Array([Vector2(x - 0.5, y - 0.5), Vector2(x + 0.5, y - 0.5), Vector2(x + 0.5, y + 0.5), Vector2(x - 0.5, y + 0.5)])
 
 
-# Water animates, so it has its own layer redrawn every frame (only water tiles near the hero).
-func draw_water(ci: CanvasItem) -> void:
+# All water as one static mesh; water.gdshader animates it on the GPU.
+func build_water() -> void:
+	for c in water_root.get_children():
+		c.queue_free()
 	var g := ground_names.find("water")
-	if g < 0:
+	if g < 0 or water_tiles.is_empty():
 		return
-	var tex := ttex("water")
-	var now := Time.get_ticks_msec() / 1000.0
-	var drift := Vector2(now * 0.018, now * 0.007)
+	var verts := PackedVector2Array()
+	var uvs := PackedVector2Array()
 	for t in water_tiles:
-		if cheb(t - player) > 18:
-			continue
-		var gc := ground_corners(t)
-		var uv := PackedVector2Array()
-		for p in gc:
-			uv.append(uv_of(p, g) + drift)
 		var pts := diamond(grid_to_screen(Vector2(t)))
-		var v := 0.95 + 0.08 * sin(now * 1.5 + t.x * 0.7 + t.y * 0.4)
-		ci.draw_polygon(pts, PackedColorArray([Color(v, v, v)]), uv, tex)
+		var gc := ground_corners(t)
+		for k in [0, 1, 2, 0, 2, 3]:
+			verts.append(pts[k])
+			uvs.append(uv_of(gc[k], g))
+	var mi := MeshInstance2D.new()
+	var white := PackedColorArray()
+	white.resize(verts.size())
+	white.fill(Color.WHITE)   # meshes without vertex colours come through as transparent black
+	mi.mesh = make_mesh(verts, white, uvs)
+	mi.texture = ttex("water")
+	var mat := ShaderMaterial.new()
+	mat.shader = WaterShader
+	mi.material = mat
+	water_root.add_child(mi)
+
+
+# A 2D triangle-list mesh; colors may be empty.
+func make_mesh(verts: PackedVector2Array, cols: PackedColorArray, uvs: PackedVector2Array) -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if not cols.is_empty():
+		arrays[Mesh.ARRAY_COLOR] = cols
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
 
 
 func build_chunks() -> void:
 	for c: Node in chunk_nodes:
 		c.queue_free()
 	chunk_nodes.clear()
+	build_water()
 	for cy in range(0, map_h, CHUNK):
 		for cx in range(0, map_w, CHUNK):
 			var r := Rect2i(cx, cy, mini(CHUNK, map_w - cx), mini(CHUNK, map_h - cy))
@@ -1881,13 +1907,25 @@ func build_chunks() -> void:
 				chunk_nodes.append(ch)
 
 
-# Static ground for one chunk. Neighbouring ground types listed in "blend" fade into each other.
+# Static ground for one chunk, built as one mesh per texture (base tiles first, then
+# the soft edges in blend order), so a chunk costs a handful of draw calls.
+# Neighbouring ground types listed in "blend" fade into each other.
 func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
 	if ground.is_empty():
 		return
 	var water := ground_names.find("water")
 	var edge_share := [[Vector2i(1, 0), [1, 2]], [Vector2i(-1, 0), [0, 3]], [Vector2i(0, 1), [2, 3]], [Vector2i(0, -1), [0, 1]],
 		[Vector2i(1, 1), [2]], [Vector2i(1, -1), [1]], [Vector2i(-1, 1), [3]], [Vector2i(-1, -1), [0]]]
+	var base := {}      # ground index -> [verts, colors, uvs]
+	var edges := {}     # ground index -> [verts, colors, uvs], drawn over the base in blend order
+	var add_tri := func(bucket: Dictionary, g: int, p: Array, c: Array, u: Array) -> void:
+		if not bucket.has(g):
+			bucket[g] = [PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
+		var b: Array = bucket[g]
+		for k in 3:
+			b[0].append(p[k])
+			b[1].append(c[k])
+			b[2].append(u[k])
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var t := Vector2i(x, y)
@@ -1898,15 +1936,10 @@ func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
 			var pts := diamond(c)
 			var gc := ground_corners(t)
 			if g != water:
-				var tex := ttex(ground_names[g])
 				var v := 0.92 + 0.1 * tile_rand(t)
-				var uv := PackedVector2Array()
-				for p in gc:
-					uv.append(uv_of(p, g))
-				if tex == null:
-					ci.draw_colored_polygon(pts, Color(0.3, 0.3, 0.3))
-				else:
-					ci.draw_polygon(pts, PackedColorArray([Color(v, v, v)]), uv, tex)
+				var col := Color(v, v, v)
+				add_tri.call(base, g, [pts[0], pts[1], pts[2]], [col, col, col], [uv_of(gc[0], g), uv_of(gc[1], g), uv_of(gc[2], g)])
+				add_tri.call(base, g, [pts[0], pts[2], pts[3]], [col, col, col], [uv_of(gc[0], g), uv_of(gc[2], g), uv_of(gc[3], g)])
 			# Soft edges: higher-priority neighbours fade in from the shared corners.
 			var mine := ground_blend[g]
 			if mine < 0:
@@ -1921,21 +1954,30 @@ func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
 				var a: float = 0.85 if (es[1] as Array).size() == 2 else 0.6
 				for k: int in es[1]:
 					over[ng][k] = maxf(over[ng][k], a)
-			if over.is_empty():
-				continue
-			var keys := over.keys()
-			keys.sort_custom(func(p, q): return ground_blend[p] < ground_blend[q])
 			var mid := Vector2(t)
-			for ng: int in keys:
-				var tex := ttex(ground_names[ng])
+			for ng: int in over:
 				var al: Array = over[ng]
 				for k in 4:
 					var k2 := (k + 1) % 4
 					if al[k] <= 0.0 and al[k2] <= 0.0:
 						continue
-					ci.draw_polygon(PackedVector2Array([pts[k], pts[k2], c]),
-						PackedColorArray([Color(1, 1, 1, al[k]), Color(1, 1, 1, al[k2]), Color(1, 1, 1, 0)]),
-						PackedVector2Array([uv_of(gc[k], ng), uv_of(gc[k2], ng), uv_of(mid, ng)]), tex)
+					add_tri.call(edges, ng, [pts[k], pts[k2], c],
+						[Color(1, 1, 1, al[k]), Color(1, 1, 1, al[k2]), Color(1, 1, 1, 0)],
+						[uv_of(gc[k], ng), uv_of(gc[k2], ng), uv_of(mid, ng)])
+	var chunk := ci as Chunk
+	chunk.meshes.clear()
+	var edge_keys := edges.keys()
+	edge_keys.sort_custom(func(p, q): return ground_blend[p] < ground_blend[q])
+	for pass_list in [[base, base.keys()], [edges, edge_keys]]:
+		var bucket: Dictionary = pass_list[0]
+		for g: int in pass_list[1]:
+			var b: Array = bucket[g]
+			var m := make_mesh(b[0], b[1], b[2])
+			chunk.meshes.append(m)
+			var tex := ttex(ground_names[g])
+			if tex == null:
+				continue
+			ci.draw_mesh(m, tex)
 
 
 # Decals for one chunk, in their own layer so neighbouring chunks' ground never covers them.
@@ -1944,10 +1986,11 @@ func draw_decals(ci: CanvasItem, rect: Rect2i) -> void:
 		if not rect.has_point(d["tile"]):
 			continue
 		var c: Vector2 = grid_to_screen(Vector2(d["tile"])) + d["off"]
-		var tex: Texture2D = d["tex"]
-		ci.draw_set_transform(c, 0.0, Vector2(-1.0 if d["flip"] else 1.0, 1.0))
-		ci.draw_texture(tex, -tex.get_size() * 0.5)
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var src: Rect2 = theme["region"][d["tex"]]
+		var dest := Rect2(c - src.size * 0.5, src.size)
+		if d["flip"]:   # a negative width mirrors it
+			dest = Rect2(c.x + src.size.x * 0.5, c.y - src.size.y * 0.5, -src.size.x, src.size.y)
+		ci.draw_texture_rect_region(theme["atlas"], dest, src)
 
 
 # Per-frame effects on the ground: embers, loot, portals, telegraphs, shadows, target.
@@ -1960,12 +2003,10 @@ func draw_fx(ci: CanvasItem) -> void:
 		var c := grid_to_screen(Vector2(g["tile"]))
 		if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
 			continue
-		var tex: Texture2D = g["tex"]
+		var src: Rect2 = theme["region"][g["tex"]]
 		var fl := 0.75 + 0.25 * sin(now_s * 7.0 + g["phase"])
-		var sc := 1.4 if g["vent"] else 1.0
-		ci.draw_set_transform(c, 0.0, Vector2(sc, sc))
-		ci.draw_texture(tex, -tex.get_size() * 0.5, Color(1.0, 1.0, 1.0, fl))
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var size: Vector2 = src.size * (1.4 if g["vent"] else 1.0)
+		ci.draw_texture_rect_region(theme["atlas"], Rect2(c - size * 0.5, size), src, Color(1.0, 1.0, 1.0, fl))
 
 	for gi: Dictionary in ground_items:
 		var c := grid_to_screen(Vector2(gi["tile"]))

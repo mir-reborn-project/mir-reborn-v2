@@ -11,7 +11,9 @@ shader_type canvas_item;
 //     over grass, grass fills the mortar, sand fills hollows;
 //   - "rigid" materials (planks) skip the warp and keep straight, crisp ends.
 // Large, soft light/dark patches and a second, rotated texture placement hide
-// tiling. Water is drawn underneath (water.gdshader); here it is transparent.
+// tiling. Next to tiles with no ground at all (walls, cliffs, hedges) the floor
+// darkens: a contact shadow. Water is drawn underneath (water.gdshader); here it
+// is transparent.
 // Set up by main.gd (build_splat); tuned per map in data/maps.gd ("splat").
 
 uniform sampler2D weights0 : filter_linear, repeat_disable;
@@ -36,6 +38,7 @@ uniform float patch_strength = 0.12; // large light/dark patches
 uniform float antitile = 1.0;
 uniform float edge_grime = 0.6;      // darkening along borders (worn edges, wet shore)
 uniform float edge_width = 0.7;
+uniform float wall_shadow = 0.5;     // darkening where the ground meets a wall/cliff (no ground)
 
 vec4 mat_tex(int i, vec2 uv) {
 	if (i == 0) return texture(ground0, uv);
@@ -111,6 +114,10 @@ void fragment() {
 	float border = 1.0 - smoothstep(0.0, edge_width, top - second);
 	float grit = texture(noise, g / 1.7).r;
 	c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (0.6 + 0.8 * grit));
+	// contact shadow: total ground weight drops from 1 to 0.5 across the half tile
+	// next to a wall; the warped lookup makes the edge grimy rather than ruled
+	float present = dot(sa + sb, vec4(1.0)) * 0.6 + dot(wa + wb, vec4(1.0)) * 0.4;
+	c *= 1.0 - wall_shadow * (1.0 - smoothstep(0.45, 1.0, present)) * (0.75 + 0.5 * grit);
 	// large damp/dry patches: darker and slightly greener, or paler and warmer
 	float p = (texture(noise, g / 22.0 + vec2(0.13, 0.41)).a - 0.5) * 2.0;
 	c *= 1.0 + p * patch_strength;

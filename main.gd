@@ -274,7 +274,6 @@ var decals: Array = []
 var glows: Array = []
 var ground: PackedInt32Array      # per tile: index into ground_names, -1 = nothing
 var ground_names: Array[String] = []
-var ground_blend: PackedInt32Array  # per ground index: blend priority, -1 = hard edge
 var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one texture
 var chunk_nodes: Array = []
 var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
@@ -744,7 +743,6 @@ func load_map(id: String, at: String) -> void:
 	var impassable: Array = map_def.get("impassable_ground", [])
 	ground_names.clear()
 	var gindex := {}
-	var blend: Array = map_def.get("blend", [])
 	for c: String in gdefs:
 		var gname: String = gdefs[c]
 		if not gindex.has(gname):
@@ -754,11 +752,9 @@ func load_map(id: String, at: String) -> void:
 	if default_ground != "" and not gindex.has(default_ground):
 		gindex[default_ground] = ground_names.size()
 		ground_names.append(default_ground)
-	ground_blend = PackedInt32Array()
 	ground_spans = PackedFloat32Array()
 	var spans: Dictionary = map_def.get("ground_span", {})
 	for gname in ground_names:
-		ground_blend.append(blend.find(gname))
 		ground_spans.append(float(spans.get(gname, FLOOR_SPAN)))
 	ground = PackedInt32Array()
 	ground.resize(map_w * map_h)
@@ -2016,88 +2012,21 @@ func build_chunks() -> void:
 				chunk_nodes.append(ch)
 
 
-# Static ground for one chunk, built as one mesh per texture (base tiles first, then
-# the soft edges in blend order), so a chunk costs a handful of draw calls.
-# Neighbouring ground types listed in "blend" fade into each other.
+# Ground for one chunk: see draw_ground_splat (ground.gdshader does the blending).
 func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
-	if ground.is_empty():
-		return
-	if splat_mat != null:
+	if not ground.is_empty() and splat_mat != null:
 		draw_ground_splat(ci, rect)
-		return
-	var water := ground_names.find("water")
-	var edge_share := [[Vector2i(1, 0), [1, 2]], [Vector2i(-1, 0), [0, 3]], [Vector2i(0, 1), [2, 3]], [Vector2i(0, -1), [0, 1]],
-		[Vector2i(1, 1), [2]], [Vector2i(1, -1), [1]], [Vector2i(-1, 1), [3]], [Vector2i(-1, -1), [0]]]
-	var base := {}      # ground index -> [verts, colors, uvs]
-	var edges := {}     # ground index -> [verts, colors, uvs], drawn over the base in blend order
-	var add_tri := func(bucket: Dictionary, g: int, p: Array, c: Array, u: Array) -> void:
-		if not bucket.has(g):
-			bucket[g] = [PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
-		var b: Array = bucket[g]
-		for k in 3:
-			b[0].append(p[k])
-			b[1].append(c[k])
-			b[2].append(u[k])
-	for y in range(rect.position.y, rect.end.y):
-		for x in range(rect.position.x, rect.end.x):
-			var t := Vector2i(x, y)
-			var g := ground[y * map_w + x]
-			if g < 0:
-				continue
-			var c := grid_to_screen(Vector2(t))
-			var pts := diamond(c)
-			var gc := ground_corners(t)
-			if g != water:
-				var v := 0.92 + 0.1 * tile_rand(t)
-				var col := Color(v, v, v)
-				add_tri.call(base, g, [pts[0], pts[1], pts[2]], [col, col, col], [uv_of(gc[0], g), uv_of(gc[1], g), uv_of(gc[2], g)])
-				add_tri.call(base, g, [pts[0], pts[2], pts[3]], [col, col, col], [uv_of(gc[0], g), uv_of(gc[2], g), uv_of(gc[3], g)])
-			# Soft edges: higher-priority neighbours fade in from the shared corners.
-			var mine := ground_blend[g]
-			if mine < 0:
-				continue
-			var over := {}
-			for es: Array in edge_share:
-				var ng := ground_at(t + (es[0] as Vector2i))
-				if ng < 0 or ng == g or ground_blend[ng] <= mine:
-					continue
-				if not over.has(ng):
-					over[ng] = [0.0, 0.0, 0.0, 0.0]
-				var a: float = 0.85 if (es[1] as Array).size() == 2 else 0.6
-				for k: int in es[1]:
-					over[ng][k] = maxf(over[ng][k], a)
-			var mid := Vector2(t)
-			for ng: int in over:
-				var al: Array = over[ng]
-				for k in 4:
-					var k2 := (k + 1) % 4
-					if al[k] <= 0.0 and al[k2] <= 0.0:
-						continue
-					add_tri.call(edges, ng, [pts[k], pts[k2], c],
-						[Color(1, 1, 1, al[k]), Color(1, 1, 1, al[k2]), Color(1, 1, 1, 0)],
-						[uv_of(gc[k], ng), uv_of(gc[k2], ng), uv_of(mid, ng)])
-	var chunk := ci as Chunk
-	chunk.meshes.clear()
-	var edge_keys := edges.keys()
-	edge_keys.sort_custom(func(p, q): return ground_blend[p] < ground_blend[q])
-	for pass_list in [[base, base.keys()], [edges, edge_keys]]:
-		var bucket: Dictionary = pass_list[0]
-		for g: int in pass_list[1]:
-			var b: Array = bucket[g]
-			var m := make_mesh(b[0], b[1], b[2])
-			chunk.meshes.append(m)
-			var tex := ttex(ground_names[g])
-			if tex == null:
-				continue
-			ci.draw_mesh(m, tex)
 
 
-# The map's "splat" settings: ground.gdshader blends all ground types in one pass.
-# Builds the per-tile weight textures and the shared material (null if not used).
+# ground.gdshader blends all of a map's ground types in one pass; the map's
+# "splat" entry tunes it. Builds the per-tile weight textures and the shared material.
 func build_splat() -> void:
 	splat_mat = null
 	var cfg: Dictionary = map_def.get("splat", {})
-	if cfg.is_empty() or ground_names.size() > SPLAT_MAX:
+	if ground_names.is_empty():
+		return
+	if ground_names.size() > SPLAT_MAX:
+		push_error("%s has %d ground types; ground.gdshader blends at most %d" % [map_id, ground_names.size(), SPLAT_MAX])
 		return
 	var imgs := [Image.create(map_w, map_h, false, Image.FORMAT_RGBA8), Image.create(map_w, map_h, false, Image.FORMAT_RGBA8)]
 	for y in map_h:
@@ -2131,7 +2060,7 @@ func build_splat() -> void:
 	splat_mat.set_shader_parameter("relief", reliefs)
 	splat_mat.set_shader_parameter("rigid", rigids)
 	splat_mat.set_shader_parameter("is_water", waters)
-	for k in ["warp", "softness", "patch_strength", "antitile"]:
+	for k in ["warp", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow"]:
 		if cfg.has(k):
 			splat_mat.set_shader_parameter(k, float(cfg[k]))
 

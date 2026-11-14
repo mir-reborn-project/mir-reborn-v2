@@ -23,20 +23,20 @@
 #
 # Look and feel:
 #   "ambient"       darkness (white = daylight, no lighting pass)
-#   "blend"         ground textures that fade into each other at their edges,
-#                   lowest priority first (later ones are drawn over earlier)
 #   "decals"        ground name -> [[decal kinds], share of tiles]
 #   "glow_chance"   share of floor tiles with a glowing ember decal
 #   "torch_chance"  share of wall blocks facing floor that get a torch
 #   "respawns"      false for dungeons: kills stay dead until you re-enter
 #   "ground_span"   ground name -> tiles one texture covers (default 8); photo
 #                   textures need small spans to stay at real-world scale
-#   "splat"         blend all ground in one shader pass (ground.gdshader) with
-#                   organic borders instead of per-tile fades. Keys (all optional):
+#   "splat"         tunes ground.gdshader, which draws all ground in one pass with
+#                   organic borders (at most 8 ground types). Keys (all optional):
 #                   "relief" ground -> how much its texture's light/dark decides
 #                   borders (default 0.3; cobble high so stones poke into grass),
 #                   "rigid" grounds with straight crisp edges, "warp" (tiles a
-#                   border may wander), "softness", "patch_strength", "antitile".
+#                   border may wander), "softness", "patch_strength", "antitile",
+#                   "edge_grime" (darker borders), "wall_shadow" (floor darkening
+#                   at the foot of walls, cliffs and hedges).
 #   "grade"         colour grade: saturation, contrast, brightness, tint,
 #                   vignette (see lighting.gdshader)
 
@@ -55,7 +55,6 @@ const MAPS := {
 			"=": "soil", "+": "planks", "~": "water",
 		},
 		"impassable_ground": ["~"],
-		"blend": ["water", "sand", "soil", "dirt", "grass"],
 		"ground_span": {"grass": 3.0, "dirt": 3.0, "cobble": 2.5, "sand": 3.0, "soil": 3.0, "planks": 2.0, "water": 8.0},
 		"splat": {
 			"relief": {"cobble": 0.9, "grass": 0.35, "dirt": 0.25, "sand": 0.2, "soil": 0.3, "water": 0.0},
@@ -100,6 +99,7 @@ const MAPS := {
 		"default_ground": "floor",
 		"ground": {".": "floor"},
 		"ground_span": {"floor": 3.0},
+		"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
 		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
 		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
 		"glow_chance": 0.025,

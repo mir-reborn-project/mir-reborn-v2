@@ -27,7 +27,7 @@ needed. First import: `godot --headless --path . --import`.
 | `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
-| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR` (ends with `w_merchant`, `w_behind_house` (see-through window) and the open trade panel `w_shop`). |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: Saltmere (incl. `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -47,9 +47,8 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
 ## Code map (main.gd is the game; data files hold content)
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
-  Key functions: `load_map`, `build_chunks`/`draw_ground` (ground as one mesh
-  per texture per 16×16 chunk; maps with `"splat"` use `build_splat` +
-  `draw_ground_splat` instead: one mesh per chunk, blended by `ground.gdshader`), `build_water` (one mesh + `water.gdshader`),
+  Key functions: `load_map`, `build_chunks`/`build_splat`/`draw_ground_splat`
+  (ground as one mesh per 16×16 chunk, blended by `ground.gdshader`), `build_water` (one mesh + `water.gdshader`),
   `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
   (packed sprite sheets via `data/sprites.gd`), `update_monsters`/
   `update_boss`, `update_npcs` (sentries kill nearby monsters, villagers
@@ -75,13 +74,14 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
   "Attack" from the Interact clip).
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
   grade. `water.gdshader` — water drift/shimmer.
-- `ground.gdshader` — splat ground (Saltmere): per-tile weight textures read
+- `ground.gdshader` — all ground, every map: per-tile weight textures read
   bilinearly, borders warped by `tiles/noise.png` and decided by each texture's
   brightness ("relief": cobbles rise over grass, grass fills mortar), grime band
-  along borders, large damp/dry patches, anti-tiling second placement. Planks
+  along borders, contact shadow where ground meets a tile with no ground (walls,
+  cliffs, hedges), large damp/dry patches, anti-tiling second placement. Planks
   are "rigid" (straight edges). Water is transparent there and drawn below,
   including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
-  Up to 8 ground types per map. The Warrens still use the old per-tile fades.
+  Up to 8 ground types per map.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
@@ -122,11 +122,11 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   project.godot); `.import` and `.uid` files are git-ignored.
 
 ## Ideas not yet done
-Ground look, next steps (after the splat prototype): fray the town layout in
-`gen_world.py` (ragged cobble edges into loose stones/trodden dirt, worn mud at
-the well/doors/stalls, roads of varying width), contact shadows at the base of
-buildings/walls/props, weeds along borders, splat for the Warrens. Check the
-ground shader's cost on a real phone (CI's software renderer can't).
+Ground look, next steps: fray the town layout in `gen_world.py` (ragged cobble
+edges into loose stones/trodden dirt, worn mud at the well/doors/stalls, roads
+of varying width), contact shadows under buildings and props (walls/cliffs/
+hedges already get one from the ground shader), weeds along borders. The owner
+tested the ground shader on their phone: runs well.
 
 More merchants/stock tiers (e.g. a dungeon-gear smith; stock that rotates),
 buy-back of sold items, day/night cycle (lampposts/lighthouse

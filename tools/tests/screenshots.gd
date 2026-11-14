@@ -1,4 +1,4 @@
-# Screenshot tour of Saltmere. Saves PNGs into $SHOT_DIR (default /tmp).
+# Screenshot tour of Saltmere, then the Warrens. Saves PNGs into $SHOT_DIR (default /tmp).
 #   SHOT_DIR=/tmp/shots xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -s tools/tests/screenshots.gd
 extends SceneTree
 var g
@@ -46,6 +46,20 @@ func _process(delta: float) -> bool:
 	if step == spots.size() + 1:
 		snap("w_shop")
 		step += 1
+		g.load_map("warrens", "S")
+		next_at = t + 1.2
+		return false
+	# the Warrens: entrance hall, central cavern, boss chamber
+	var dungeon := [["d_entrance", Vector2i(5, 3)], ["d_cavern", Vector2i(20, 14)], ["d_boss_room", Vector2i(20, 27)]]
+	var k: int = step - spots.size() - 2
+	if k < dungeon.size():
+		if g.player != dungeon[k][1]:
+			put(dungeon[k][1])
+			next_at = t + 1.2
+			return false
+		snap(dungeon[k][0])
+		step += 1
+		next_at = t + 0.1
 		return false
 	quit()
 	return false

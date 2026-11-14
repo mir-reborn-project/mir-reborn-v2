@@ -3,3 +3,5 @@ hero_sprites/
 fox_sprites/
 *.import
 *.uid
+tools/.cache/
+__pycache__/

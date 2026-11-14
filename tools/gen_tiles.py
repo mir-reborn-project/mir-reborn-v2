@@ -370,12 +370,12 @@ def planks(size, rng, base=(0.50, 0.36, 0.22)):
 def water(size, rng):
     n = tile_noise(size, 4, rng)
     m = tile_noise(size, 12, rng)
-    rgb = colour((0.16, 0.36, 0.46), 0.75 + 0.35 * n)
+    rgb = colour((0.12, 0.2, 0.22), 0.75 + 0.35 * n)
     caustic = np.clip((m - 0.62) * 6, 0, 1)[..., None]
-    return to_img(rgb * (1 - caustic * 0.5) + np.array([0.55, 0.75, 0.8]) * caustic * 0.5)
+    return to_img(rgb * (1 - caustic * 0.3) + np.array([0.32, 0.4, 0.4]) * caustic * 0.3)
 
 
-def leaves(w, h, rng, base=(0.22, 0.38, 0.17)):
+def leaves(w, h, rng, base=(0.16, 0.23, 0.11)):
     n = tile_noise(max(w, h), 16, rng)[:h, :w]
     m = tile_noise(max(w, h), 4, rng)[:h, :w]
     rgb = colour(base, 0.6 + 0.6 * n * (0.7 + 0.5 * m))
@@ -454,11 +454,11 @@ def shingles(size, rng, base=(0.55, 0.24, 0.17)):
 def flowers(rng):
     img = blank(96, 64)
     d = ImageDraw.Draw(img)
-    col = [(240, 220, 90), (235, 120, 150), (245, 245, 245), (150, 140, 240)][rng.integers(4)]
+    col = [(196, 180, 104), (168, 112, 118), (200, 196, 184), (138, 128, 160)][rng.integers(4)]
     for _ in range(9):
         x, y = 48 + rng.normal() * 14, 34 + rng.normal() * 7
-        d.line([(x, y), (x, y + 5)], fill=(60, 110, 45, 255), width=1)
-        d.ellipse([x - 2.5, y - 2, x + 2.5, y + 2], fill=col + (255,))
+        d.line([(x, y), (x, y + 5)], fill=(52, 72, 38, 255), width=1)
+        d.ellipse([x - 2, y - 1.5, x + 2, y + 1.5], fill=col + (230,))
     return img
 
 
@@ -506,7 +506,7 @@ def saltmere():
     save(plaster(64, 96, rng=rng, door=True), T, "door_side.png")
     # hedges and cliffs
     save(leaves(256, 256, rng), T, "hedge_top.png")
-    save(leaves(256, 64, rng, base=(0.19, 0.33, 0.15)), T, "hedge_side.png")
+    save(leaves(256, 64, rng, base=(0.12, 0.18, 0.09)), T, "hedge_side.png")
     top = stones(256, 5, (0.48, 0.45, 0.40), rng, mortar=3, var=0.2)
     g = tile_noise(256, 4, rng)
     t = np.clip((g - 0.5) * 3, 0, 1)[..., None]

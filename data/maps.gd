@@ -28,6 +28,10 @@
 #   "glow_chance"   share of floor tiles with a glowing ember decal
 #   "torch_chance"  share of wall blocks facing floor that get a torch
 #   "respawns"      false for dungeons: kills stay dead until you re-enter
+#   "ground_span"   ground name -> tiles one texture covers (default 8); photo
+#                   textures need small spans to stay at real-world scale
+#   "grade"         colour grade: saturation, contrast, brightness, tint,
+#                   vignette (see lighting.gdshader)
 
 const World := preload("res://data/world_saltmere.gd")
 
@@ -45,8 +49,10 @@ const MAPS := {
 		},
 		"impassable_ground": ["~"],
 		"blend": ["water", "sand", "soil", "dirt", "grass"],
+		"ground_span": {"grass": 3.0, "dirt": 3.0, "cobble": 2.5, "sand": 3.0, "soil": 3.0, "planks": 2.0, "water": 8.0},
+		"grade": {"saturation": 0.78, "contrast": 1.08, "brightness": 0.94, "tint": Color(1.03, 0.99, 0.9), "vignette": 0.45},
 		"decals": {
-			"grass": [["tuft", "flowers", "pebbles"], 0.10],
+			"grass": [["tuft", "tuft", "pebbles", "flowers"], 0.08],
 			"soil": [["sprouts", "wheat"], 0.55],
 			"sand": [["shells", "pebbles"], 0.08],
 			"dirt": [["pebbles"], 0.06],
@@ -76,6 +82,8 @@ const MAPS := {
 		"respawns": false,
 		"default_ground": "floor",
 		"ground": {".": "floor"},
+		"ground_span": {"floor": 3.0},
+		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
 		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
 		"glow_chance": 0.025,
 		"torch_chance": 0.35,

@@ -259,6 +259,7 @@ var glows: Array = []
 var ground: PackedInt32Array      # per tile: index into ground_names, -1 = nothing
 var ground_names: Array[String] = []
 var ground_blend: PackedInt32Array  # per ground index: blend priority, -1 = hard edge
+var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one texture
 var chunk_nodes: Array = []
 var water_tiles: Array[Vector2i] = []
 var props_by_tile := {}
@@ -693,8 +694,11 @@ func load_map(id: String, at: String) -> void:
 		gindex[default_ground] = ground_names.size()
 		ground_names.append(default_ground)
 	ground_blend = PackedInt32Array()
+	ground_spans = PackedFloat32Array()
+	var spans: Dictionary = map_def.get("ground_span", {})
 	for gname in ground_names:
 		ground_blend.append(blend.find(gname))
+		ground_spans.append(float(spans.get(gname, FLOOR_SPAN)))
 	ground = PackedInt32Array()
 	ground.resize(map_w * map_h)
 	ground.fill(-1)
@@ -1647,9 +1651,14 @@ func _process(delta: float) -> void:
 
 func update_lights() -> void:
 	var amb: Color = map_def.get("ambient", Color.WHITE)
-	light_rect.visible = amb.r < 0.99 or amb.g < 0.99 or amb.b < 0.99
-	if not light_rect.visible:
-		return
+	var grade: Dictionary = map_def.get("grade", {})
+	light_mat.set_shader_parameter("saturation", grade.get("saturation", 1.0))
+	light_mat.set_shader_parameter("contrast", grade.get("contrast", 1.0))
+	light_mat.set_shader_parameter("brightness", grade.get("brightness", 1.0))
+	var gt: Color = grade.get("tint", Color.WHITE)
+	light_mat.set_shader_parameter("tint", Vector3(gt.r, gt.g, gt.b))
+	light_mat.set_shader_parameter("vignette", grade.get("vignette", 0.0))
+	var daylight := amb.r >= 0.99 and amb.g >= 0.99 and amb.b >= 0.99
 	var xf := get_viewport().get_canvas_transform()
 	var vs := get_viewport().get_visible_rect().size
 	var now := Time.get_ticks_msec() / 1000.0
@@ -1657,7 +1666,7 @@ func update_lights() -> void:
 	var cs := PackedVector4Array()
 	var add := func(world: Vector2, radius: float, strength: float, col: Color) -> void:
 		var p: Vector2 = xf * world
-		if ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -radius or p.x > vs.x + radius or p.y > vs.y + radius:
+		if daylight or ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -radius or p.x > vs.x + radius or p.y > vs.y + radius:
 			return
 		ls.append(Vector4(p.x, p.y, radius, strength))
 		cs.append(Vector4(col.r, col.g, col.b, 0.0))
@@ -1709,8 +1718,10 @@ func diamond(c: Vector2, k := 1.0) -> PackedVector2Array:
 	return PackedVector2Array([c + Vector2(0, -hh), c + Vector2(hw, 0), c + Vector2(0, hh), c + Vector2(-hw, 0)])
 
 
-func uv_of(p: Vector2) -> Vector2:
-	return p / FLOOR_SPAN
+# Each ground texture covers "ground_span" tiles (data/maps.gd), so real-world
+# photos keep a believable scale; FLOOR_SPAN is the default.
+func uv_of(p: Vector2, g := -1) -> Vector2:
+	return p / (ground_spans[g] if g >= 0 else FLOOR_SPAN)
 
 
 func ground_corners(t: Vector2i) -> PackedVector2Array:
@@ -1733,7 +1744,7 @@ func draw_water(ci: CanvasItem) -> void:
 		var gc := ground_corners(t)
 		var uv := PackedVector2Array()
 		for p in gc:
-			uv.append(uv_of(p) + drift)
+			uv.append(uv_of(p, g) + drift)
 		var pts := diamond(grid_to_screen(Vector2(t)))
 		var v := 0.95 + 0.08 * sin(now * 1.5 + t.x * 0.7 + t.y * 0.4)
 		ci.draw_polygon(pts, PackedColorArray([Color(v, v, v)]), uv, tex)
@@ -1775,7 +1786,7 @@ func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
 				var v := 0.92 + 0.1 * tile_rand(t)
 				var uv := PackedVector2Array()
 				for p in gc:
-					uv.append(uv_of(p))
+					uv.append(uv_of(p, g))
 				if tex == null:
 					ci.draw_colored_polygon(pts, Color(0.3, 0.3, 0.3))
 				else:
@@ -1808,7 +1819,7 @@ func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
 						continue
 					ci.draw_polygon(PackedVector2Array([pts[k], pts[k2], c]),
 						PackedColorArray([Color(1, 1, 1, al[k]), Color(1, 1, 1, al[k2]), Color(1, 1, 1, 0)]),
-						PackedVector2Array([uv_of(gc[k]), uv_of(gc[k2]), uv_of(mid)]), tex)
+						PackedVector2Array([uv_of(gc[k], ng), uv_of(gc[k2], ng), uv_of(mid, ng)]), tex)
 
 
 # Decals for one chunk, in their own layer so neighbouring chunks' ground never covers them.

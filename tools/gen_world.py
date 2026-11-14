@@ -14,7 +14,8 @@ Map legend (also see the "saltmere" entry in data/maps.gd):
   blocks   W  town wall   H  house   n  house block with a door   L  lighthouse
            h  hedge   ^  cliff   C  cliff with the cave mouth (+ next tile)
   props    T  tree   P  pine   b  bush   o  well   l  lamppost   m  stall
-           k  barrel/crates   y  haystack   c  scarecrow   Z  ship
+           k  barrel/crates/goods   y  haystack   c  scarecrow   Z  ship
+           r  mossy rocks   j  tree stump
   people   G  sentry   v  townsfolk   u  farmer   M  merchant (click to trade)
   monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
   other    S  start   R  return point by the cave   D  cave portal
@@ -158,6 +159,12 @@ for x, y in [(8, 65), (14, 65), (24, 65), (31, 65), (13, 46), (24, 49), (14, 62)
         put(x, y, "k")
 for x, y in [(16, 55), (22, 54), (19, 62), (10, 56), (28, 56), (24, 66)]:
     put(*free_near(x, y, ".:+"), "v")
+# market clutter: goods stacked by the stalls, against house walls and on the boardwalk
+for x, y in [(22, 50), (24, 52), (14, 58), (16, 60), (24, 58), (22, 60),
+             (7, 50), (13, 49), (25, 50), (31, 50), (7, 57), (25, 62), (13, 64),
+             (10, 66), (29, 66)]:
+    if get(x, y) in ".:+":
+        put(x, y, "k")
 put(9, 73, "Z")
 put(30, 74, "Z")
 
@@ -235,6 +242,20 @@ place("z", 6, lambda x, y: x >= 44 and y >= 56)                     # the easter
 # ------------------------------------------------------------------ lighthouse on the shore east of town
 rect(36, 63, 38, 65, "L")
 
+# ------------------------------------------------------------------ rocks and stumps in the wilds
+# Own random sequence, placed last, so everything above stays where it was.
+rnd2 = random.Random(2026)
+for _ in range(3000):
+    x, y = rnd2.randrange(2, N - 2), rnd2.randrange(2, N - 2)
+    if not wild_ok(x, y) or near_road(x, y):
+        continue
+    if any(get(x + dx, y + dy) in "fgasz" for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+        continue   # keep spawn points clear
+    forest = in_forest(x, y)
+    roll = rnd2.random()
+    if roll < (0.10 if forest else 0.05):
+        put(x, y, "j" if forest and rnd2.random() < 0.6 else "r")
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:
@@ -257,7 +278,7 @@ if len(sys.argv) > 1:
            "h": (40, 90, 40), "^": (70, 60, 55), "C": (0, 0, 0), "T": (30, 100, 30), "P": (20, 70, 40),
            "b": (60, 120, 50), "G": (80, 160, 255), "v": (255, 255, 255), "u": (255, 230, 150), "M": (255, 200, 0),
            "f": (255, 120, 40), "g": (200, 255, 80), "a": (255, 60, 60), "S": (255, 0, 255), "D": (255, 0, 0),
-           "R": (255, 180, 255), "d": (200, 180, 140), "Z": (120, 70, 30)}
+           "R": (255, 180, 255), "d": (200, 180, 140), "Z": (120, 70, 30), "r": (120, 120, 110), "j": (90, 60, 30)}
     img = Image.new("RGB", (N, N))
     for y, r in enumerate(rows):
         for x, c in enumerate(r):

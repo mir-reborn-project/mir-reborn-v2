@@ -23,7 +23,8 @@
 #
 # Look and feel:
 #   "ambient"       darkness (white = daylight, no lighting pass)
-#   "decals"        ground name -> [[decal kinds], share of tiles]
+#   "decals"        ground name -> [[decal kinds], decals per tile on average
+#                   (0.3 = on 30% of tiles; 1.4 = one, plus a second 40% of the time)]
 #   "glow_chance"   share of floor tiles with a glowing ember decal
 #   "torch_chance"  share of wall blocks facing floor that get a torch
 #   "respawns"      false for dungeons: kills stay dead until you re-enter
@@ -37,6 +38,9 @@
 #                   border may wander), "softness", "patch_strength", "antitile",
 #                   "edge_grime" (darker borders), "wall_shadow" (floor darkening
 #                   at the foot of walls, cliffs and hedges).
+#   "sun"           {"dir": ground offset per px of height (shadows fall that way;
+#                   sprites are lit from the upper left, so down-right), "alpha"}:
+#                   cast shadows for props, buildings, walls and actors
 #   "grade"         colour grade: saturation, contrast, brightness, tint,
 #                   vignette (see lighting.gdshader)
 
@@ -61,12 +65,14 @@ const MAPS := {
 			"rigid": ["planks"],
 			"warp": 0.45,
 		},
+		"sun": {"dir": Vector2(0.75, 0.3), "alpha": 0.42},
 		"grade": {"saturation": 0.78, "contrast": 1.08, "brightness": 0.94, "tint": Color(1.03, 0.99, 0.9), "vignette": 0.45},
 		"decals": {
-			"grass": [["tuft", "tuft", "pebbles", "flowers"], 0.08],
+			"grass": [["grass", "grass", "grass", "fern", "weeds", "weeds", "flowers", "stones", "branches", "tuft"], 0.6],
 			"soil": [["sprouts", "wheat"], 0.55],
-			"sand": [["shells", "pebbles"], 0.08],
-			"dirt": [["pebbles"], 0.06],
+			"sand": [["shells", "pebbles", "stones"], 0.12],
+			"dirt": [["pebbles", "stones", "weeds", "branches"], 0.3],
+			"cobble": [["weeds", "weeds", "stones"], 0.12],
 		},
 		"blocks": {
 			"W": {"top": "stone_top", "side": "stone_side", "h": 56},
@@ -83,7 +89,8 @@ const MAPS := {
 		"buildings": {"H": "house", "n": "house", "L": "lighthouse"},
 		"props": {
 			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
-			"m": "stall", "k": ["barrel", "crates"], "y": "haystack", "c": "scarecrow", "Z": "ship",
+			"m": "stall", "k": ["barrel", "crates", "goods"], "y": "haystack", "c": "scarecrow", "Z": "ship",
+			"r": "rocks", "j": "stump",
 		},
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant"},
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},

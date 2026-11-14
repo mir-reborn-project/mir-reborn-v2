@@ -36,7 +36,7 @@ run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: draw calls 136–302, texture memory 15–25 MB,
+playthrough. Last baseline: draw calls 160–302, texture memory 15–25 MB,
 logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
 
 ## CI
@@ -72,6 +72,14 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
   north-west plaza stall at (14, 50); his sprites are a Blender render
   (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
   "Attack" from the Interact clip).
+- Sun shadows (maps with `"sun"`, Saltmere): every prop, actor and wall block
+  gets a slanted black copy on the ground (`shadow_xform`); buildings cast a
+  solid footprint-to-roof shape (`shadow_polys`). All live in one `CanvasGroup`
+  (`shadow_root`) faded as a whole, so overlaps never double-darken; still
+  shadows are sorted by texture so they batch. Actor shadows follow their
+  sprite each frame (`sync_actor_shadows`).
+- Decals: `"decals"` share can exceed 1 (decals per tile); the atlas packs
+  into rows ≤ 2048 px (`build_decal_atlas`).
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
   grade. `water.gdshader` — water drift/shimmer.
 - `ground.gdshader` — all ground, every map: per-tile weight textures read
@@ -93,7 +101,12 @@ Rebuild order:
 4. `gen_props.py` → trees, bushes, well, stalls, ship, cave mouth…
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →
    `tools/.cache/chars_raw`), `render_buildings.py` (→ `tiles/saltmere/bld_<x0>_<y0>.png`,
-   re-run after moving buildings), `render_items.py` (→ `items/`).
+   re-run after moving buildings), `render_items.py` (→ `items/`),
+   `render_props3d.py` (CC0 Poly Haven 3D models → `prop_<kind>_<n>.png` solid
+   clutter and `decal_<kind>_<n>.png` ground cover; variants can be clusters of
+   models; `"id:mesh_prefix"` picks one model out of Poly Haven's multi-variant
+   files; plants are drawn larger than life to read at this zoom). Run after
+   `gen_props.py` (it only writes stand-in barrels/crates when none exist).
 6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (hero.zip, fox.zip and
    renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
    no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
@@ -122,11 +135,14 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   project.godot); `.import` and `.uid` files are git-ignored.
 
 ## Ideas not yet done
-Ground look, next steps: fray the town layout in `gen_world.py` (ragged cobble
-edges into loose stones/trodden dirt, worn mud at the well/doors/stalls, roads
-of varying width), contact shadows under buildings and props (walls/cliffs/
-hedges already get one from the ground shader), weeds along borders. The owner
-tested the ground shader on their phone: runs well.
+Look, next steps (owner's references: Path of Exile's lush ruins and long sun
+shadows; a dense pre-rendered Asian-MMO market town): more Poly Haven clutter
+(lanterns, fire pit/forge, buckets, baskets, sacks on stalls), goods on the
+stalls themselves, leaf/straw litter on cobbles, fray the town layout in
+`gen_world.py`, Warrens clutter (rubble, bones in 3D), warmer/contrastier grade.
+Weakest art left: the mannequin characters (a 3D character artist, or
+Quaternius models the owner downloads). The owner tested the ground shader on
+their phone: runs well.
 
 More merchants/stock tiers (e.g. a dungeon-gear smith; stock that rotates),
 buy-back of sold items, day/night cycle (lampposts/lighthouse

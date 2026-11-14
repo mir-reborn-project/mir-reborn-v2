@@ -55,7 +55,8 @@ const WaterShader := preload("res://water.gdshader")
 const GroundShader := preload("res://ground.gdshader")
 const SeeThroughShader := preload("res://see_through.gdshader")
 const SEE_THROUGH_R := 100.0  # px: radius of the window through things in front of the hero
-const SPLAT_MAX := 8          # ground types ground.gdshader can blend on one map
+const SPLAT_MAX := 8
+const ATLAS_W := 2048         # decal/glow atlas width          # ground types ground.gdshader can blend on one map
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
@@ -278,6 +279,13 @@ var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one t
 var chunk_nodes: Array = []
 var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
 var see_through_mat: ShaderMaterial  # see_through.gdshader, shared by everything faded this frame
+# Sun shadows (maps with "sun"): every prop, building column, wall block and actor
+# gets a flattened, slanted black copy on the ground. They are drawn into one
+# CanvasGroup and faded together, so overlapping shadows never double-darken.
+var shadow_root: CanvasGroup
+var sun := Vector2.ZERO          # ground offset per px of height (0 = no sun on this map)
+var actor_shadows: Array = []    # [sprite, its shadow], synced every frame
+var shadow_polys: Array = []     # building shadow outlines, meshed with the wall blocks
 var water_tiles: Array[Vector2i] = []
 var props_by_tile := {}
 var faded: Array = []
@@ -482,21 +490,28 @@ func build_decal_atlas() -> void:
 	theme["atlas"] = null
 	if texs.is_empty():
 		return
-	var w := 0
-	var h := 0
-	for t: Texture2D in texs:
-		w += t.get_width() + 2
-		h = maxi(h, t.get_height())
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	# shelf-pack into rows at most ATLAS_W wide (phones: textures <= 2048 px)
+	var places := []
 	var x := 0
+	var y := 0
+	var row_h := 0
 	for t: Texture2D in texs:
+		if x + t.get_width() > ATLAS_W:
+			x = 0
+			y += row_h + 2
+			row_h = 0
+		places.append(Vector2i(x, y))
+		x += t.get_width() + 2
+		row_h = maxi(row_h, t.get_height())
+	var img := Image.create(ATLAS_W, y + row_h, false, Image.FORMAT_RGBA8)
+	for k in texs.size():
+		var t: Texture2D = texs[k]
 		var src := t.get_image()
 		if src.is_compressed():
 			src.decompress()
 		src.convert(Image.FORMAT_RGBA8)
-		img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i(x, 0))
-		theme["region"][t] = Rect2(x, 0, src.get_width(), src.get_height())
-		x += src.get_width() + 2
+		img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), places[k])
+		theme["region"][t] = Rect2(Vector2(places[k]), src.get_size())
 	theme["atlas"] = ImageTexture.create_from_image(img)
 
 
@@ -541,6 +556,10 @@ func _ready() -> void:
 	add_child(ground_root)
 	decal_root = Node2D.new()
 	add_child(decal_root)
+	shadow_root = CanvasGroup.new()
+	shadow_root.fit_margin = 0.0
+	shadow_root.clear_margin = 0.0
+	add_child(shadow_root)
 	fx_layer = DrawLayer.new()
 	fx_layer.fn = draw_fx
 	add_child(fx_layer)
@@ -551,6 +570,7 @@ func _ready() -> void:
 	hero = Sprite2D.new()
 	hero.visible = false
 	actors.add_child(hero)
+	add_actor_shadow(hero)
 	# Darkness and lights: one full-screen pass multiplied over the world.
 	var light_layer := CanvasLayer.new()
 	light_layer.layer = 1
@@ -715,6 +735,10 @@ func load_map(id: String, at: String) -> void:
 
 	map_id = id
 	map_def = Maps.MAPS[id]
+	var sun_def: Dictionary = map_def.get("sun", {})
+	sun = sun_def.get("dir", Vector2.ZERO)
+	shadow_root.visible = sun != Vector2.ZERO
+	shadow_root.self_modulate = Color(1, 1, 1, float(sun_def.get("alpha", 0.4)))
 	tex_cache.clear()   # sheets not used on the new map get freed
 	load_theme(map_def.get("theme", id))
 	decals.clear()
@@ -833,13 +857,17 @@ func load_map(id: String, at: String) -> void:
 			continue
 		if (ch == "*" or roll < glow_chance) and not theme["glows"].is_empty():
 			glows.append({"tile": t, "tex": pick(theme["glows"], rng), "phase": rng.randf() * TAU, "vent": ch == "*"})
-		elif decal_defs.has(gname):
+		elif decal_defs.has(gname) and roll >= glow_chance:
+			# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time
 			var dd: Array = decal_defs[gname]
-			if roll < glow_chance + float(dd[1]):
+			var share := float(dd[1])
+			var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
+			var spread := 1.0 if n <= 1 else 2.2
+			for i in n:
 				var kind: String = pick(dd[0], rng)
 				if theme["decals"].has(kind):
 					decals.append({"tile": t, "tex": pick(theme["decals"][kind], rng),
-						"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)),
+						"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)) * spread,
 						"flip": rng.randf() < 0.5})
 		if ch == "d":
 			door_tiles[t] = true
@@ -865,6 +893,7 @@ func load_map(id: String, at: String) -> void:
 		build_prop(t, propdefs[chars[t.y * map_w + t.x]])
 	for t: Vector2i in door_tiles:
 		build_door(t, door_tiles)
+	build_block_shadows()
 
 	player = markers.get(at, markers["S"])
 	target = player
@@ -927,6 +956,106 @@ func build_block(t: Vector2i, def: Dictionary) -> void:
 	place_torch(t)
 
 
+# ---------------------------------------------------------------- sun shadows
+
+# Maps a sprite's local space onto the ground: a pixel h px above the sprite's
+# origin lands h * sun further along the ground.
+func shadow_xform(spr: Sprite2D) -> Transform2D:
+	var sc := spr.scale
+	return Transform2D(Vector2(sc.x, 0), Vector2(-sun.x, -sun.y) * sc.y, spr.position)
+
+
+func make_shadow(spr: Sprite2D) -> Sprite2D:
+	var sh := Sprite2D.new()
+	sh.texture = spr.texture
+	sh.centered = spr.centered
+	sh.region_enabled = spr.region_enabled
+	sh.region_rect = spr.region_rect
+	sh.offset = spr.offset
+	sh.flip_h = spr.flip_h
+	sh.modulate = Color.BLACK
+	sh.transform = shadow_xform(spr)
+	shadow_root.add_child(sh)
+	return sh
+
+
+# A still sprite's shadow (props, building columns); freed with the map.
+func add_shadow(spr: Sprite2D) -> void:
+	if sun != Vector2.ZERO:
+		wall_nodes.append(make_shadow(spr))
+
+
+# A moving sprite's shadow (hero, NPCs, monsters), copied from it every frame.
+func add_actor_shadow(spr: Sprite2D) -> void:
+	actor_shadows.append([spr, make_shadow(spr)])
+
+
+func sync_actor_shadows() -> void:
+	if sun == Vector2.ZERO:
+		return
+	var i := 0
+	while i < actor_shadows.size():
+		var spr = actor_shadows[i][0]
+		var sh: Sprite2D = actor_shadows[i][1]
+		if not is_instance_valid(spr) or spr.is_queued_for_deletion():
+			sh.queue_free()
+			actor_shadows.remove_at(i)
+			continue
+		sh.visible = spr.visible
+		sh.texture = spr.texture
+		sh.region_enabled = spr.region_enabled
+		sh.region_rect = spr.region_rect
+		sh.offset = spr.offset
+		sh.flip_h = spr.flip_h
+		sh.modulate = Color(0, 0, 0, spr.modulate.a)
+		sh.transform = shadow_xform(spr)
+		i += 1
+
+
+# Wall blocks (town wall, hedges, cliffs) cast their box shadows as one mesh:
+# each block's footprint joined to its top face moved along the sun.
+func build_block_shadows() -> void:
+	var polys: Array = shadow_polys.duplicate()
+	shadow_polys.clear()
+	if sun == Vector2.ZERO:
+		return
+	# Shadows need no drawing order (all black, faded as one), so group them by
+	# texture: same-texture sprites in a row batch into one draw call.
+	var still: Array = []
+	for c in shadow_root.get_children():
+		if c is Sprite2D and wall_nodes.has(c):
+			still.append(c)
+	still.sort_custom(func(a, b): return a.texture.get_rid().get_id() < b.texture.get_rid().get_id())
+	for i in still.size():
+		shadow_root.move_child(still[i], i)
+	var verts := PackedVector2Array()
+	for hull: PackedVector2Array in polys:
+		for k in range(1, hull.size() - 2):
+			verts.append_array([hull[0], hull[k], hull[k + 1]])
+	for w in wall_nodes:
+		if not w is WallBlock:
+			continue
+		var wb: WallBlock = w
+		var foot := diamond(grid_to_screen(Vector2(wb.tile)))
+		var pts := PackedVector2Array(foot)
+		for p in foot:
+			pts.append(p + sun * wb.h)
+		var hull := Geometry2D.convex_hull(pts)
+		for k in range(1, hull.size() - 2):
+			verts.append_array([hull[0], hull[k], hull[k + 1]])
+	if verts.is_empty():
+		return
+	var cols := PackedColorArray()
+	cols.resize(verts.size())
+	cols.fill(Color.BLACK)
+	var mi := MeshInstance2D.new()
+	var uvs := PackedVector2Array()
+	uvs.resize(verts.size())
+	mi.mesh = make_mesh(verts, cols, uvs)
+	shadow_root.add_child(mi)
+	wall_nodes.append(mi)
+
+
 func build_prop(t: Vector2i, def) -> void:
 	var names: Array = def if def is Array else [def]
 	var kind: String = names[int(tile_rand(t + Vector2i(3, 9)) * names.size()) % names.size()]
@@ -944,6 +1073,7 @@ func build_prop(t: Vector2i, def) -> void:
 	actors.add_child(spr)
 	wall_nodes.append(spr)
 	props_by_tile[t] = spr
+	add_shadow(spr)
 
 
 # Bakes the map into a small image for the minimap: one pixel per tile.
@@ -1052,6 +1182,7 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 	if get_tex(set_id, "Idle", "180") == null:
 		set_id = "hero"
 	actors.add_child(spr)
+	add_actor_shadow(spr)
 	npcs.append({
 		"kind": kind, "name": pick(nt["names"], rng), "pos": p, "home": p, "draw": Vector2(p),
 		"spr": spr, "face": nt.get("face", ["090", "135", "180", "225"][rng.randi() % 4]), "anim": "Idle",
@@ -1222,6 +1353,18 @@ func add_building(r: Rect2i, tex: Texture2D) -> void:
 		wall_nodes.append(spr)
 		slices.append(spr)
 	buildings.append({"rect": r, "slices": slices, "top": origin.y})
+	if sun != Vector2.ZERO:
+		# Cast as a solid: walls up to the eaves, then the roof narrowing to the
+		# ridge (column-by-column shadows would not join up).
+		var tc := grid_to_screen(Vector2(x0 - 0.5, y0 - 0.5))
+		var tall := maxf(40.0, tc.y - origin.y)
+		var foot := PackedVector2Array([tc, rc, bc, lc])
+		var mid := (tc + bc) * 0.5
+		var pts := PackedVector2Array(foot)
+		for p in foot:
+			pts.append(p + sun * tall * 0.55)                          # eaves
+			pts.append(mid + (p - mid) * 0.35 + sun * tall * 0.95)     # roof top
+		shadow_polys.append(Geometry2D.convex_hull(pts))
 
 
 # Props and building columns in front of the hero get a soft round window
@@ -1276,6 +1419,7 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 	spr.scale = Vector2.ONE * float(mt["scale"])
 	spr.modulate = mt["tint"]
 	actors.add_child(spr)
+	add_actor_shadow(spr)
 	var m := {
 		"type": type_id, "boss": mt.get("boss", false), "summoned": summoned,
 		"pos": p, "home": p, "hp": int(mt["hp"]), "alive": true, "remove": false,
@@ -1850,6 +1994,7 @@ func _process(delta: float) -> void:
 		decide_hero_action()
 	camera.position = grid_to_screen(draw_grid)
 	update_hero(delta)
+	sync_actor_shadows()
 	update_ui(delta)
 	update_lights()
 	update_prop_fade()

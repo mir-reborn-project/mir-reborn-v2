@@ -467,8 +467,13 @@ if __name__ == "__main__":
     lamppost(rng).save(T, "prop_lamppost_0")
     stall(rng, (0.40, 0.14, 0.11)).save(T, "prop_stall_0")
     stall(rng, (0.18, 0.24, 0.32)).save(T, "prop_stall_1")
-    barrel(rng).save(T, "prop_barrel_0")
-    crates(rng).save(T, "prop_crates_0")
+    # barrels and crates are now 3D renders (tools/render_props3d.py); these
+    # procedural ones only stand in until that has been run
+    if not os.path.exists(os.path.join(ROOT, T, "prop_barrel_0.png")):
+        barrel(rng).save(T, "prop_barrel_0")
+        crates(rng).save(T, "prop_crates_0")
+    else:
+        barrel(rng), crates(rng)   # keep the random sequence for the props after these
     ship(rng).save(T, "prop_ship_0")
     cave_mouth(rng)
     print("props written")

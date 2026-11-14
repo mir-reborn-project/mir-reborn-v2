@@ -17,10 +17,10 @@ const FEET_TABLE := {}
 const SETS := {
 	"hero": {"dir": "hero_sprites", "pattern": "%s_Sword_Body_%s.png", "frame": 180, "fallback_feet": 142},
 	"fox": {"dir": "fox_sprites", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 174},
-	# Pre-rendered by tools/render_chars.py: feet are always at row 136 of each 160 px frame.
-	"sentry": {"dir": "chars/sentry", "pattern": "%s_Body_%s.png", "frame": 160, "fallback_feet": 136},
-	"townsfolk": {"dir": "chars/townsfolk", "pattern": "%s_Body_%s.png", "frame": 160, "fallback_feet": 136},
-	"farmer": {"dir": "chars/farmer", "pattern": "%s_Body_%s.png", "frame": 160, "fallback_feet": 136},
+	# Pre-rendered by tools/render_chars.py: feet are always at row 110 of each 128 px frame.
+	"sentry": {"dir": "chars/sentry", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
+	"townsfolk": {"dir": "chars/townsfolk", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
+	"farmer": {"dir": "chars/farmer", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
 }
 
 const Maps := preload("res://data/maps.gd")

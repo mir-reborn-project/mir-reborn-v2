@@ -33,9 +33,9 @@ OUT = os.path.join(HERE, "..", "chars")
 UAL_URL = "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip"
 UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "AnimationLibrary_Godot_Standard.glb")
 
-FRAME = 160            # px per frame
-FEET = 136             # px from the top of a frame to the feet
-CHAR_PX = 125          # on-screen height of the 1.83 m mannequin
+FRAME = 128            # px per frame
+FEET = 110             # px from the top of a frame to the feet
+CHAR_PX = 88           # on-screen height of the 1.83 m mannequin (matches the hero sprite)
 ELEV = math.asin(64 / 96)   # camera pitch that squashes the ground like our 96x64 tiles
 DIRS = [0, 45, 90, 135, 180, 225, 270, 315]
 
@@ -48,7 +48,8 @@ ANIMS_CIVIL = {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 2), "Attack": ("In
 SKIN = ((0.62, 0.45, 0.35), 0.6, 0.0)
 CHARS = {
     "sentry": {
-        "anims": ANIMS_ARMED,
+        # sentries stand their post: no walking or dying needed
+        "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Attack")},
         "regions": {"torso": ((0.10, 0.13, 0.22), 0.85, 0.0), "skirt": ((0.10, 0.13, 0.22), 0.85, 0.0),
                     "arms": ((0.36, 0.36, 0.37), 0.55, 0.55), "hands": ((0.16, 0.11, 0.08), 0.7, 0.0),
                     "legs": ((0.18, 0.14, 0.11), 0.8, 0.0), "feet": ((0.09, 0.07, 0.05), 0.6, 0.0),
@@ -57,15 +58,15 @@ CHARS = {
     },
     "townsfolk": {
         # light, neutral clothes: the game tints each townsperson differently
-        "anims": ANIMS_CIVIL,
-        "regions": {"torso": ((0.62, 0.58, 0.50), 0.9, 0.0), "skirt": ((0.62, 0.58, 0.50), 0.9, 0.0),
-                    "arms": ((0.62, 0.58, 0.50), 0.9, 0.0), "hands": SKIN,
-                    "legs": ((0.30, 0.24, 0.18), 0.85, 0.0), "feet": ((0.12, 0.09, 0.07), 0.7, 0.0),
+        "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
+        "regions": {"torso": ((0.36, 0.28, 0.20), 0.9, 0.0), "skirt": ((0.36, 0.28, 0.20), 0.9, 0.0),
+                    "arms": ((0.58, 0.54, 0.46), 0.9, 0.0), "hands": SKIN,
+                    "legs": ((0.17, 0.15, 0.13), 0.85, 0.0), "feet": ((0.09, 0.07, 0.05), 0.7, 0.0),
                     "head": SKIN},
         "gear": ["hair"],
     },
     "farmer": {
-        "anims": ANIMS_CIVIL,
+        "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
         "regions": {"torso": ((0.30, 0.32, 0.20), 0.9, 0.0), "skirt": ((0.30, 0.32, 0.20), 0.9, 0.0),
                     "arms": ((0.52, 0.46, 0.36), 0.9, 0.0), "hands": SKIN,
                     "legs": ((0.40, 0.33, 0.22), 0.9, 0.0), "feet": ((0.14, 0.10, 0.07), 0.7, 0.0),
@@ -90,6 +91,8 @@ def fetch_ual():
 # ------------------------------------------------------------------ scene
 
 def material(name, rgb, rough, metal, noise=0.0):
+    # Colours in this file are written as on-screen (sRGB) values; Blender wants linear.
+    rgb = tuple(c ** 2.2 for c in rgb)
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -146,7 +149,7 @@ def setup_scene():
     world = bpy.data.worlds.new("w")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.32, 0.32, 0.34, 1)
-    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.9
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
     sc.world = world
     # camera: orthographic, looking north (+Y) and down at the isometric pitch
     cam = bpy.data.cameras.new("cam")
@@ -161,7 +164,7 @@ def setup_scene():
     sc.camera = co
     # key light from the screen's upper left, like the props and textures
     sun = bpy.data.lights.new("sun", "SUN")
-    sun.energy = 3.2
+    sun.energy = 3.0
     so = bpy.data.objects.new("sun", sun)
     so.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30))
     sc.collection.objects.link(so)
@@ -238,7 +241,7 @@ def gear_helmet(rig):
 def gear_hair(rig):
     c = head_centre(rig)
     hair = material("hair", (0.12, 0.08, 0.05), 0.7, 0.0, noise=0.4)
-    o = add_mesh("hair", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.118, location=c + Vector((0, 0.025, 0.025))), hair)
+    o = add_mesh("hair", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.128, location=c + Vector((0, 0.03, 0.035))), hair)
     o.scale = (1.0, 1.05, 1.0)
     attach(o, rig, "DEF-head")
 
@@ -332,6 +335,8 @@ def render_char(name, spec, tmp):
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
                 strip.paste(Image.open(p), (i * FRAME, 0))
+            # 256-colour PNG: ~5x smaller, visually the same at sprite size
+            strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
             strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)
         print(name, anim, "%d frames x %d dirs" % (len(frames), len(DIRS)), flush=True)
 

@@ -46,6 +46,18 @@ const LOOT := {
 		{"chance": 0.08, "one_of": ["rusty_sword", "padded_tunic", "copper_band", "bronze_blade"]},
 		{"chance": 0.02, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 	],
+	"skeleton": [
+		{"chance": 0.8, "gold": [5, 12]},
+		{"chance": 0.15, "item": "potion"},
+		{"chance": 0.10, "one_of": ["rusty_sword", "bronze_blade", "copper_band"]},
+		{"chance": 0.04, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
+	],
+	"drowned": [
+		{"chance": 0.7, "gold": [4, 14]},
+		{"chance": 0.2, "item": "potion"},
+		{"chance": 0.08, "one_of": ["padded_tunic", "copper_band", "bronze_blade"]},
+		{"chance": 0.05, "one_of": ["studded_leather", "mending_ring", "ashwood_sabre"]},
+	],
 	"cub": [
 		{"chance": 0.5, "gold": [1, 4]},
 		{"chance": 0.08, "item": "potion"},

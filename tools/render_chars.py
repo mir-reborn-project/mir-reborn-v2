@@ -12,9 +12,10 @@ Needs Blender as a Python module:  pip install bpy
     python3 tools/render_chars.py sentry farmer   # just these
     python3 tools/render_chars.py --test          # calibration sheet only
 
-Output: chars/<name>/<Anim>_Body_<dir>.png, one row of FRAME x FRAME frames
-per strip, dir in 000..315 (degrees clockwise from screen-up). The feet are
-always at pixel (FRAME/2, FEET) of each frame; main.gd's SETS entry uses that.
+Output: chars/<name>/<Anim>_Body_<dir>.png, one row of square frames per
+strip, dir in 000..315 (degrees clockwise from screen-up). The feet are always
+at pixel (frame/2, feet) of each frame; main.gd's SETS entry uses that. People
+use 128 px frames; monsters use 256 px so their death falls stay in frame.
 """
 import math
 import os
@@ -64,6 +65,24 @@ CHARS = {
                     "legs": ((0.17, 0.15, 0.13), 0.85, 0.0), "feet": ((0.09, 0.07, 0.05), 0.7, 0.0),
                     "head": SKIN},
         "gear": ["hair"],
+    },
+    # ---- monsters (256 px frames, feet at 128,160)
+    "skeleton": {
+        "frame": 256, "feet": 160,
+        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Sword_Attack", 2), "Death": ("Death01", 2)},
+        "regions": {r: ((0.74, 0.70, 0.58), 0.85, 0.0) for r in ("torso", "arms", "hands", "legs", "feet", "head")}
+        | {"skirt": ((0.22, 0.17, 0.12), 0.95, 0.0)},     # a rotten loincloth
+        "gear": ["sockets", "rustsword"],
+        "bony": True,
+    },
+    "drowned": {
+        "frame": 256, "feet": 160,
+        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Punch_Cross", 1), "Death": ("Death01", 2)},
+        "regions": {"torso": ((0.20, 0.23, 0.24), 0.95, 0.0), "skirt": ((0.20, 0.23, 0.24), 0.95, 0.0),
+                    "arms": ((0.44, 0.50, 0.42), 0.6, 0.0), "hands": ((0.44, 0.50, 0.42), 0.6, 0.0),
+                    "legs": ((0.16, 0.19, 0.15), 0.95, 0.0), "feet": ((0.40, 0.46, 0.38), 0.6, 0.0),
+                    "head": ((0.46, 0.52, 0.44), 0.55, 0.0)},
+        "gear": ["sockets", "weedhair"],
     },
     "farmer": {
         "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
@@ -130,7 +149,7 @@ def region_of(bone, z):
     return "torso"
 
 
-def setup_scene():
+def setup_scene(frame=FRAME, feet=FEET):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=UAL_GLB)
     for o in list(bpy.data.objects):
@@ -142,7 +161,7 @@ def setup_scene():
     sc.cycles.samples = 16
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
-    sc.render.resolution_x = sc.render.resolution_y = FRAME
+    sc.render.resolution_x = sc.render.resolution_y = frame
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
     sc.view_settings.view_transform = "Standard"
@@ -155,8 +174,8 @@ def setup_scene():
     cam = bpy.data.cameras.new("cam")
     cam.type = "ORTHO"
     px_per_m = CHAR_PX / (1.83 * math.cos(ELEV))
-    cam.ortho_scale = FRAME / px_per_m
-    cam.shift_y = (FEET - FRAME / 2) / FRAME
+    cam.ortho_scale = frame / px_per_m
+    cam.shift_y = (feet - frame / 2) / frame
     co = bpy.data.objects.new("cam", cam)
     co.location = Vector((0, -math.cos(ELEV), math.sin(ELEV))) * 20
     co.rotation_euler = (math.pi / 2 - ELEV, 0, 0)
@@ -190,6 +209,21 @@ def dress(rig, man, spec):
         for vi in p.vertices:
             counts[vreg[vi]] = counts.get(vreg[vi], 0) + 1
         p.material_index = names.index(max(counts, key=counts.get))
+    if spec.get("bony"):
+        # pull every vertex part-way towards its main bone: gaunt, bony limbs
+        for v in man.data.vertices:
+            best = max(v.groups, key=lambda g: g.weight, default=None)
+            if best is None:
+                continue
+            b = rig.data.bones.get(groups.get(best.group, ""))
+            if b is None:
+                continue
+            a, c = b.head_local, b.tail_local
+            ab = c - a
+            t = max(0.0, min(1.0, (v.co - a).dot(ab) / max(ab.length_squared, 1e-6)))
+            closest = a + ab * t
+            k = 0.45 if "head" not in b.name else 0.15
+            v.co = v.co + (closest - v.co) * k
     for g in spec["gear"]:
         GEAR[g](rig)
 
@@ -280,7 +314,34 @@ def gear_sword(rig):
         attach(o, rig, "DEF-hand.R")
 
 
-GEAR = {"helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword}
+def gear_sockets(rig):
+    """Dark hollow eyes, for the undead."""
+    c = head_centre(rig)
+    dark = material("socket", (0.03, 0.02, 0.02), 1.0, 0.0)
+    for side in (-1, 1):
+        o = add_mesh("eye", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.026, location=c + Vector((side * 0.038, -0.088, 0.015))), dark)
+        attach(o, rig, "DEF-head")
+
+
+def gear_weedhair(rig):
+    c = head_centre(rig)
+    weed = material("weed", (0.14, 0.18, 0.10), 0.6, 0.0, noise=0.6)
+    o = add_mesh("hair", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.125, location=c + Vector((0, 0.04, 0.0))), weed)
+    o.scale = (1.0, 1.05, 1.35)   # long, lank, hanging down the back
+    attach(o, rig, "DEF-head")
+
+
+def gear_rustsword(rig):
+    gear_sword(rig)
+    rust = material("rust", (0.36, 0.22, 0.14), 0.9, 0.3, noise=0.6)
+    for o in bpy.data.objects:
+        if o.name.startswith(("blade", "guard")):
+            o.data.materials.clear()
+            o.data.materials.append(rust)
+
+
+GEAR = {"helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,
+        "sockets": gear_sockets, "weedhair": gear_weedhair, "rustsword": gear_rustsword}
 
 
 # ------------------------------------------------------------------ rendering
@@ -316,7 +377,8 @@ def render_frame(rig, path):
 
 
 def render_char(name, spec, tmp):
-    rig, man = setup_scene()
+    frame = spec.get("frame", FRAME)
+    rig, man = setup_scene(frame, spec.get("feet", FEET))
     dress(rig, man, spec)
     off = facing_offset(rig)
     out_dir = os.path.join(OUT, name)
@@ -328,13 +390,13 @@ def render_char(name, spec, tmp):
         frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
         for d in DIRS:
             rig.rotation_euler = (0, 0, off - math.radians(d))
-            strip = Image.new("RGBA", (FRAME * len(frames), FRAME))
+            strip = Image.new("RGBA", (frame * len(frames), frame))
             for i, f in enumerate(frames):
                 sc.frame_set(f)
                 pin_root(rig)
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
-                strip.paste(Image.open(p), (i * FRAME, 0))
+                strip.paste(Image.open(p), (i * frame, 0))
             # 256-colour PNG: ~5x smaller, visually the same at sprite size
             strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
             strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)

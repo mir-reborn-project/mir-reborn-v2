@@ -11,12 +11,12 @@ rows in data/world_saltmere.gd directly (re-running overwrites that file).
 Map legend (also see the "saltmere" entry in data/maps.gd):
   ground   .  grass   ,  dirt road   :  cobblestone   _  sand
            =  tilled soil   +  wooden planks   ~  water (impassable)
-  blocks   W  town wall   H  house   n  house block with a door
+  blocks   W  town wall   H  house   n  house block with a door   L  lighthouse
            h  hedge   ^  cliff   C  cliff with the cave mouth (+ next tile)
   props    T  tree   P  pine   b  bush   o  well   l  lamppost   m  stall
            k  barrel/crates   y  haystack   c  scarecrow   Z  ship
   people   G  sentry   v  townsfolk   u  farmer
-  monsters f  fox   g  bramble fox   a  ashen fox
+  monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
   other    S  start   R  return point by the cave   D  cave portal
            d  gateway frame (walkable)
 """
@@ -141,7 +141,7 @@ HOUSES = [  # x0, y0, x1, y1, door
     (8, 46, 12, 49, (10, 49)), (25, 46, 29, 49, (27, 49)),
     (8, 58, 12, 61, (12, 59)), (26, 58, 30, 61, (28, 61)),
     (8, 63, 11, 64, (10, 64)), (27, 63, 30, 64, (29, 64)),
-    (8, 50, 11, 52, (11, 51)), (27, 50, 30, 52, (28, 52)),
+    (8, 51, 11, 53, (11, 52)), (27, 51, 30, 53, (28, 53)),   # a row clear of the houses above
 ]
 for x0, y0, x1, y1, door in HOUSES:
     rect(x0, y0, x1, y1, "H")
@@ -227,6 +227,12 @@ near_cave = lambda x, y: math.hypot(x - 62, y - 5) < 12
 place("a", 5, near_cave)
 place("g", 10, lambda x, y: in_forest(x, y) and not near_cave(x, y))
 place("f", 16, lambda x, y: not in_forest(x, y) and not near_cave(x, y))
+# added after the others so the earlier placements stay where they were
+place("s", 6, lambda x, y: math.hypot(x - 14, y - 10) < 12)        # north-west woods
+place("z", 6, lambda x, y: x >= 44 and y >= 56)                     # the eastern shore
+
+# ------------------------------------------------------------------ lighthouse on the shore east of town
+rect(36, 63, 38, 65, "L")
 
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]

@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Renders the item icons (items/<id>.png, 64x64) from small 3D models in Blender.
+
+Swords, rings, the potion and the coins are built from primitives; armour is
+cut from the CC0 Quaternius mannequin's torso (tools/render_chars.py downloads
+it) so garments have a real shape. Item ids must match data/items.gd.
+
+    pip install bpy
+    python3 tools/render_items.py
+"""
+import math
+import os
+import sys
+import tempfile
+
+import bpy
+import bmesh
+from mathutils import Vector
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from render_chars import fetch_ual, UAL_GLB, region_of  # noqa: E402
+
+OUT = os.path.join(HERE, "..", "items")
+SIZE = 64
+SUPER = 3
+
+
+def lin(rgb):
+    return tuple(c ** 2.2 for c in rgb)
+
+
+def mat(name, rgb, rough=0.5, metal=0.0, emit=0.0, emit_rgb=None, noise=0.0, transmission=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*lin(rgb), 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    if transmission:
+        b.inputs["Transmission Weight"].default_value = transmission
+        b.inputs["IOR"].default_value = 1.45
+    if emit:
+        b.inputs["Emission Color"].default_value = (*lin(emit_rgb or rgb), 1)
+        b.inputs["Emission Strength"].default_value = emit
+    if noise:
+        tex = nt.nodes.new("ShaderNodeTexNoise")
+        tex.inputs["Scale"].default_value = 30.0
+        tex.inputs["Detail"].default_value = 8.0
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.inputs["A"].default_value = (*lin(rgb), 1)
+        mix.inputs["B"].default_value = (*lin(tuple(c * 0.55 for c in rgb)), 1)
+        nt.links.new(tex.outputs["Fac"], mix.inputs["Factor"])
+        nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+    return m
+
+
+_fresh = [True]
+
+
+def scene():
+    # Reset Blender once; after that just clear objects, so materials made for
+    # the next icon (before this call) survive.
+    if _fresh[0]:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        _fresh[0] = False
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 48
+    sc.cycles.use_denoising = True
+    sc.render.film_transparent = True
+    sc.render.resolution_x = sc.render.resolution_y = SIZE * SUPER
+    sc.view_settings.view_transform = "Standard"
+    w = bpy.data.worlds.new("w")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.35, 0.35, 0.38, 1)
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.7
+    sc.world = w
+    cam = bpy.data.cameras.new("cam")
+    cam.type = "ORTHO"
+    co = bpy.data.objects.new("cam", cam)
+    tilt = math.radians(28)               # look down a little, so flat things read
+    co.location = (0, -5 * math.cos(tilt), 5 * math.sin(tilt))
+    co.rotation_euler = (math.radians(90) - tilt, 0, 0)
+    sc.collection.objects.link(co)
+    sc.camera = co
+    for rot, e in [((math.radians(40), math.radians(-30), math.radians(-35)), 3.5), ((math.radians(120), 0, math.radians(150)), 1.2)]:
+        L = bpy.data.lights.new("l", "SUN")
+        L.energy = e
+        lo = bpy.data.objects.new("l", L)
+        lo.rotation_euler = rot
+        sc.collection.objects.link(lo)
+    return sc
+
+
+def frame_all(sc, pad=1.12):
+    """Fit the ortho camera to everything in view (measured in the camera's own frame)."""
+    bpy.context.view_layer.update()
+    inv = sc.camera.matrix_world.inverted()
+    xs, ys = [], []
+    for o in sc.objects:
+        if o.type != "MESH":
+            continue
+        for v in o.data.vertices:
+            c = inv @ (o.matrix_world @ v.co)
+            xs.append(c.x)
+            ys.append(c.y)
+    span = max(max(xs) - min(xs), max(ys) - min(ys)) * pad
+    cam = sc.camera.data
+    cam.ortho_scale = span
+    cam.shift_x = (min(xs) + max(xs)) / 2 / span
+    cam.shift_y = (min(ys) + max(ys)) / 2 / span
+
+
+def save(sc, item, tmp):
+    frame_all(sc)
+    p = os.path.join(tmp, "i.png")
+    sc.render.filepath = p
+    bpy.ops.render.render(write_still=True)
+    os.makedirs(OUT, exist_ok=True)
+    Image.open(p).resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, item + ".png"), optimize=True)
+    print("icon", item, flush=True)
+
+
+def link(me, name, m):
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(m)
+    return o
+
+
+# ------------------------------------------------------------------ swords
+
+def blade_mesh(length, width, tip, thick=0.03, curve=0.0):
+    bm = bmesh.new()
+    pts = [(-width / 2, 0), (width / 2, 0), (width / 2 * 0.9, length), (0, length + tip), (-width / 2 * 0.9, length)]
+    top = [bm.verts.new((x + curve * (z / (length + tip)) ** 2, thick / 2, z)) for x, z in pts]
+    bot = [bm.verts.new((x + curve * (z / (length + tip)) ** 2, -thick / 2, z)) for x, z in pts]
+    bm.faces.new(top)
+    bm.faces.new(list(reversed(bot)))
+    n = len(pts)
+    for i in range(n):
+        bm.faces.new([top[i], top[(i + 1) % n], bot[(i + 1) % n], bot[i]])
+    # a ridge down the middle so light catches it
+    me = bpy.data.meshes.new("blade")
+    bm.to_mesh(me)
+    return me
+
+
+def sword(item, blade_m, guard_m, grip_m, length=1.5, width=0.26, tip=0.3, curve=0.0, pommel_m=None):
+    sc = scene()
+    parts = []
+    parts.append(link(blade_mesh(length, width, tip, curve=curve), "blade", blade_m))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -0.03))
+    g = bpy.context.active_object
+    g.scale = (0.62, 0.1, 0.09)
+    g.data.materials.append(guard_m)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.06, depth=0.42, location=(0, 0, -0.27))
+    bpy.context.active_object.data.materials.append(grip_m)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.075, location=(0, 0, -0.52))
+    bpy.context.active_object.data.materials.append(pommel_m or guard_m)
+    for o in sc.objects:
+        if o.type == "MESH":
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+    bpy.ops.object.join()
+    o = bpy.context.active_object
+    o.rotation_euler = (math.radians(12), 0, math.radians(-45 + 90))
+    o.rotation_euler = (0, math.radians(45), 0)       # diagonal: hilt bottom-left, tip top-right
+    bpy.ops.object.shade_auto_smooth()
+    return sc
+
+
+# ------------------------------------------------------------------ armour from the mannequin torso
+
+def garment(item, regions, cloth, extra=None):
+    sc = scene()
+    bpy.ops.import_scene.gltf(filepath=UAL_GLB)
+    for o in list(sc.objects):
+        if o.type == "MESH" and o.name.startswith("Icosphere"):
+            bpy.data.objects.remove(o)
+    man = bpy.data.objects["Mannequin"]
+    rig = bpy.data.objects["Rig"]
+    # strip the armature so we work with the rest pose mesh directly
+    man.modifiers.clear()
+    groups = {g.index: g.name for g in man.vertex_groups}
+    keep = set()
+    for v in man.data.vertices:
+        best = max(v.groups, key=lambda g: g.weight, default=None)
+        bone = groups.get(best.group, "") if best else ""
+        z = (man.matrix_world @ v.co).z
+        r = region_of(bone, z)
+        if r in regions and not (r == "arms" and "forearm" in bone and "forearm" not in regions):
+            keep.add(v.index)
+    bm = bmesh.new()
+    bm.from_mesh(man.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context="VERTS")
+    bm.to_mesh(man.data)
+    man.data.materials.clear()
+    man.data.materials.append(cloth)
+    bpy.data.objects.remove(rig)
+    man.parent = None
+    man.rotation_euler = (0, 0, math.radians(20))
+    bpy.ops.object.select_all(action="DESELECT")
+    man.select_set(True)
+    bpy.context.view_layer.objects.active = man
+    bpy.ops.object.shade_smooth()
+    if extra:
+        extra(man)
+    return sc
+
+
+def studs(man):
+    steel = mat("stud", (0.6, 0.6, 0.62), 0.3, 1.0)
+    vs = [man.matrix_world @ v.co for v in man.data.vertices]
+    front = [v for v in vs if v.y < -0.05]
+    front.sort(key=lambda v: (round(v.z, 1), v.x))
+    for v in front[::max(1, len(front) // 40)]:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.018, location=v + Vector((0, -0.01, 0)))
+        bpy.context.active_object.data.materials.append(steel)
+
+
+# ------------------------------------------------------------------ rings, potion, gold
+
+def ring(item, band_m, gem_m=None):
+    sc = scene()
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.11, major_segments=48, minor_segments=16)
+    t = bpy.context.active_object
+    t.rotation_euler = (math.radians(70), 0, math.radians(20))
+    t.data.materials.append(band_m)
+    bpy.ops.object.shade_smooth()
+    if gem_m:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.2, location=(0, -0.12, 0.6))
+        g = bpy.context.active_object
+        g.scale = (1, 0.8, 1.1)
+        g.data.materials.append(gem_m)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.16, depth=0.12, location=(0, -0.05, 0.5))
+        bpy.context.active_object.data.materials.append(band_m)
+    return sc
+
+
+def potion():
+    sc = scene()
+    glass = mat("glass", (0.85, 0.9, 0.95), 0.05, 0.0, transmission=0.9)
+    liquid = mat("liquid", (0.55, 0.04, 0.05), 0.2, 0.0, emit=0.6)
+    cork = mat("cork", (0.45, 0.32, 0.2), 0.9, noise=0.6)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(glass)
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.44, location=(0, 0, -0.05))
+    lq = bpy.context.active_object
+    lq.scale = (1, 1, 0.85)
+    lq.data.materials.append(liquid)
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.14, depth=0.4, location=(0, 0, 0.6))
+    bpy.context.active_object.data.materials.append(glass)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.12, depth=0.18, location=(0, 0, 0.84))
+    bpy.context.active_object.data.materials.append(cork)
+    return sc
+
+
+def gold():
+    sc = scene()
+    g = mat("gold", (0.9, 0.68, 0.25), 0.3, 1.0, noise=0.2)
+    import random
+    rnd = random.Random(3)
+    for i in range(14):
+        a = rnd.random() * math.tau
+        r = rnd.random() ** 0.5 * 0.55
+        z = (0.55 - r) * 0.6 + rnd.random() * 0.1
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.2, depth=0.05, location=(math.cos(a) * r, math.sin(a) * r, z))
+        c = bpy.context.active_object
+        c.rotation_euler = (rnd.uniform(-0.35, 0.35), rnd.uniform(-0.35, 0.35), rnd.random() * math.tau)
+        c.data.materials.append(g)
+        bpy.ops.object.shade_smooth()
+    return sc
+
+
+# ------------------------------------------------------------------ all icons
+
+def build_all(tmp):
+    scene()
+    steel = lambda: mat("steel", (0.72, 0.73, 0.76), 0.25, 1.0, noise=0.15)
+    iron = lambda: mat("iron", (0.3, 0.3, 0.32), 0.5, 1.0)
+    leather = lambda: mat("leather", (0.25, 0.15, 0.09), 0.7, noise=0.5)
+    save(sword("rusty_sword", mat("rust", (0.45, 0.28, 0.18), 0.85, 0.4, noise=0.9), iron(), leather(), length=1.25), "rusty_sword", tmp)
+    save(sword("bronze_blade", mat("bronze", (0.78, 0.52, 0.28), 0.35, 1.0, noise=0.3), mat("bz", (0.6, 0.4, 0.2), 0.4, 1.0), leather()), "bronze_blade", tmp)
+    save(sword("ashwood_sabre", steel(), iron(), mat("ash", (0.55, 0.45, 0.35), 0.8, noise=0.4), length=1.6, width=0.22, curve=0.3), "ashwood_sabre", tmp)
+    fang = mat("fang", (0.86, 0.80, 0.66), 0.45, 0.0, noise=0.35, emit=0.25, emit_rgb=(1.0, 0.45, 0.1))
+    save(sword("dens_fang", fang, mat("ember", (0.5, 0.15, 0.06), 0.6, emit=1.2, emit_rgb=(1.0, 0.35, 0.05)),
+               mat("hide", (0.35, 0.12, 0.07), 0.8, noise=0.5), length=1.6, width=0.32, tip=0.4, curve=0.4), "dens_fang", tmp)
+    fetch_ual()
+    save(garment("padded_tunic", {"torso", "skirt", "arms"}, mat("quilt", (0.62, 0.55, 0.42), 0.95, noise=0.7)), "padded_tunic", tmp)
+    save(garment("studded_leather", {"torso", "skirt", "arms"}, mat("sl", (0.38, 0.24, 0.14), 0.6, noise=0.6), extra=studs), "studded_leather", tmp)
+    save(garment("emberhide_vest", {"torso", "skirt", "arms"}, mat("eh", (0.36, 0.11, 0.07), 0.6, noise=0.8, emit=0.12, emit_rgb=(1.0, 0.4, 0.1))), "emberhide_vest", tmp)
+    save(ring("copper_band", mat("copper", (0.80, 0.45, 0.28), 0.35, 1.0)), "copper_band", tmp)
+    save(ring("mending_ring", mat("silver", (0.82, 0.82, 0.85), 0.25, 1.0), mat("emerald", (0.15, 0.75, 0.35), 0.05, emit=0.5, transmission=0.4)), "mending_ring", tmp)
+    save(ring("cinder_ring", mat("blackiron", (0.18, 0.16, 0.15), 0.5, 1.0), mat("cinder", (1.0, 0.45, 0.1), 0.2, emit=3.0)), "cinder_ring", tmp)
+    save(potion(), "potion", tmp)
+    save(gold(), "gold", tmp)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        build_all(tmp)

@@ -8,6 +8,7 @@
 #              with "side"), "door" (texture for the face that looks onto
 #              walkable ground) and "cave" (texture stretched over the +y face
 #              of this block and the next one along x).
+#   "buildings" chars whose connected tiles form a pre-rendered building.
 #   "props"    char -> prop sprite name (tiles/<theme>/prop_<name>_<n>.png), or
 #              a list of names to pick from. Props are solid.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
@@ -64,13 +65,18 @@ const MAPS := {
 			"h": {"top": "hedge_top", "side": "hedge_side", "h": 28},
 			"^": {"top": "rock_top", "side": "rock_side", "h": 96},
 			"C": {"top": "rock_top", "side": "rock_side", "h": 96, "cave": "cave_mouth"},
+			"L": {"top": "stone_top", "side": "stone_side", "h": 70},
 		},
+		# Connected tiles of these characters form one building. If a pre-rendered
+		# sprite tiles/<theme>/bld_<x0>_<y0>.png exists (tools/render_buildings.py) it is
+		# drawn instead of the blocks; the blocks still make the tiles solid.
+		"buildings": {"H": "house", "n": "house", "L": "lighthouse"},
 		"props": {
 			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
 			"m": "stall", "k": ["barrel", "crates"], "y": "haystack", "c": "scarecrow", "Z": "ship",
 		},
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer"},
-		"spawns": {"f": "fox", "g": "bramble", "a": "ashen"},
+		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},
 		},

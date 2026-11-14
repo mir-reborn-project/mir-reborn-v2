@@ -21,6 +21,9 @@ const SETS := {
 	"sentry": {"dir": "chars/sentry", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
 	"townsfolk": {"dir": "chars/townsfolk", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
 	"farmer": {"dir": "chars/farmer", "pattern": "%s_Body_%s.png", "frame": 128, "fallback_feet": 110},
+	# Monsters: 256 px frames so death falls stay in frame; feet at row 160.
+	"skeleton": {"dir": "chars/skeleton", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 160},
+	"drowned": {"dir": "chars/drowned", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 160},
 }
 
 const Maps := preload("res://data/maps.gd")
@@ -61,6 +64,8 @@ const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
 const PROP_BASE := 12.0     # px from a prop image's bottom edge to the tile centre
 const MINIMAP_SCALE := 1.15
+const SLICE_W := 16         # building sprites are cut into columns this wide for depth sorting
+const BLD_BOTTOM := 20      # must match BOTTOM in tools/render_buildings.py
 
 const NPC_TYPES := {
 	"sentry": {"names": ["Sentry"], "set": "sentry", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0, "col": Color(0.55, 0.75, 1.0)},
@@ -268,6 +273,7 @@ var chunk_nodes: Array = []
 var water_tiles: Array[Vector2i] = []
 var props_by_tile := {}
 var faded: Array = []
+var buildings: Array = []   # {rect: Rect2i, slices: [Sprite2D]}
 var npcs: Array = []
 var bolts: Array = []
 var water_layer: DrawLayer
@@ -652,6 +658,7 @@ func load_map(id: String, at: String) -> void:
 	wall_nodes.clear()
 	props_by_tile.clear()
 	faded.clear()
+	buildings.clear()
 	floaters.clear()
 	flashes.clear()
 	bolts.clear()
@@ -729,6 +736,8 @@ func load_map(id: String, at: String) -> void:
 			elif bdefs.has(ch):
 				astar.set_point_solid(t, true)
 				block_tiles.append(t)
+				if map_def.get("buildings", {}).has(ch):
+					inherit.append(t)   # ground under a building shows round its edges
 			elif gdefs.has(ch):
 				ground[y * map_w + x] = gindex[gdefs[ch]]
 				if ch in impassable:
@@ -793,8 +802,12 @@ func load_map(id: String, at: String) -> void:
 		if npcdefs.has(ch):
 			spawn_npc(npcdefs[ch], t, rng)
 
+	# Pre-rendered buildings replace their blocks (the tiles stay solid).
+	var covered := place_buildings(chars)
 	# Blocks: only those touching open ground are built; the rest stays as void.
 	for t in block_tiles:
+		if covered.has(t):
+			continue
 		var touches := false
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
@@ -1080,6 +1093,84 @@ func update_npcs(delta: float) -> void:
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP)
 
 
+# Finds each building (connected tiles of a "buildings" char) and, if its sprite
+# exists, draws it as SLICE_W-wide columns. Each column sorts at the point where it
+# meets the footprint's front edge, so actors beside any wall sort correctly.
+# Returns the tiles it covered, so no blocks are built there.
+func place_buildings(chars: Array[String]) -> Dictionary:
+	var covered := {}
+	var bdefs: Dictionary = map_def.get("buildings", {})
+	if bdefs.is_empty():
+		return covered
+	var seen := {}
+	for y in map_h:
+		for x in map_w:
+			var ch: String = chars[y * map_w + x]
+			if not bdefs.has(ch) or seen.has(Vector2i(x, y)):
+				continue
+			var kind: String = bdefs[ch]
+			var tiles: Array[Vector2i] = []
+			var stack: Array[Vector2i] = [Vector2i(x, y)]
+			seen[Vector2i(x, y)] = true
+			while not stack.is_empty():
+				var t: Vector2i = stack.pop_back()
+				tiles.append(t)
+				for n in [t + Vector2i(1, 0), t - Vector2i(1, 0), t + Vector2i(0, 1), t - Vector2i(0, 1)]:
+					if n.x >= 0 and n.y >= 0 and n.x < map_w and n.y < map_h and not seen.has(n):
+						var nc: String = chars[n.y * map_w + n.x]
+						if bdefs.has(nc) and bdefs[nc] == kind:
+							seen[n] = true
+							stack.append(n)
+			var r := Rect2i(tiles[0], Vector2i.ONE)
+			for t in tiles:
+				r = r.expand(t).expand(t + Vector2i.ONE)
+			var tex := ttex("bld_%d_%d" % [r.position.x, r.position.y])
+			if tex == null:
+				continue
+			for t in tiles:
+				covered[t] = true
+			add_building(r, tex)
+	return covered
+
+
+func add_building(r: Rect2i, tex: Texture2D) -> void:
+	var x0 := r.position.x
+	var y0 := r.position.y
+	var x1 := r.end.x - 1
+	var y1 := r.end.y - 1
+	var w := r.size.x
+	var d := r.size.y
+	var centre := grid_to_screen(Vector2((x0 + x1) * 0.5, (y0 + y1) * 0.5))
+	var anchor := Vector2(tex.get_width() * 0.5, tex.get_height() - BLD_BOTTOM - 16 * (w + d))
+	var origin := centre - anchor        # world position of the image's top-left
+	# The footprint's front edge: left corner -> bottom corner -> right corner.
+	var lc := grid_to_screen(Vector2(x0 - 0.5, y1 + 0.5))
+	var bc := grid_to_screen(Vector2(x1 + 0.5, y1 + 0.5))
+	var rc := grid_to_screen(Vector2(x1 + 0.5, y0 - 0.5))
+	var edge := func(sx: float) -> float:
+		if sx <= lc.x:
+			return lc.y
+		if sx <= bc.x:
+			return lerpf(lc.y, bc.y, (sx - lc.x) / (bc.x - lc.x))
+		if sx <= rc.x:
+			return lerpf(bc.y, rc.y, (sx - bc.x) / (rc.x - bc.x))
+		return rc.y
+	var slices: Array = []
+	for sx in range(0, tex.get_width(), SLICE_W):
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.centered = false
+		spr.region_enabled = true
+		spr.region_rect = Rect2(sx, 0, mini(SLICE_W, tex.get_width() - sx), tex.get_height())
+		var cx := origin.x + sx + SLICE_W * 0.5
+		spr.position = Vector2(cx, edge.call(cx) - 1.0)
+		spr.offset = Vector2(origin.x + sx, origin.y) - spr.position
+		actors.add_child(spr)
+		wall_nodes.append(spr)
+		slices.append(spr)
+	buildings.append({"rect": r, "slices": slices, "top": origin.y})
+
+
 # Props right in front of the hero turn see-through so the hero stays visible.
 func update_prop_fade() -> void:
 	for spr: Sprite2D in faded:
@@ -1096,6 +1187,17 @@ func update_prop_fade() -> void:
 			var c := grid_to_screen(Vector2(t))
 			if absf(c.x - hc.x) < 70 and spr.texture.get_height() > 100:
 				spr.modulate.a = 0.45
+				faded.append(spr)
+	# Building columns in front of the hero (sorted after them, covering them) fade too.
+	var feet := hc.y + GROUND_DROP
+	for b: Dictionary in buildings:
+		var r: Rect2i = b["rect"]
+		if player.x > r.end.x + 1 or player.y > r.end.y + 1 or player.x < r.position.x - 12 or player.y < r.position.y - 12:
+			continue
+		for spr: Sprite2D in b["slices"]:
+			var sx := spr.position.x
+			if absf(sx - hc.x) < 50 and spr.position.y > feet and b["top"] < feet - 60:
+				spr.modulate.a = 0.4
 				faded.append(spr)
 
 
@@ -1585,7 +1687,12 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		m["anim"] = a
 		m["anim_t"] = 0.0
 	m["anim_t"] += delta
-	var prog := show_frame(spr, "fox", a, m["face"], m["anim_t"], fps, loop)
+	var set_id: String = MonsterTypes.TYPES[m["type"]].get("set", "fox")
+	if a == "Appear" and get_tex(set_id, "Appear", m["face"]) == null:
+		m["appearing"] = false   # sets without a rise-from-the-ground animation just pop in
+		a = "Idle"
+		m["anim"] = a
+	var prog := show_frame(spr, set_id, a, m["face"], m["anim_t"], fps, loop)
 	if a == "Appear" and prog >= 1.0:
 		m["appearing"] = false
 	if a == "Attack":

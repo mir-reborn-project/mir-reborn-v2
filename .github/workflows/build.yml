@@ -2,13 +2,15 @@ name: Build Android APK
 
 on:
   push:
+    paths-ignore:
+      - "**.md"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: build
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -27,63 +29,6 @@ jobs:
 
       - name: Stamp version number
         run: sed -i "s/^const VERSION := .*/const VERSION := \"v0.0.${{ github.run_number }}\"/" main.gd
-
-      - name: Unpack sprites
-        run: |
-          mkdir -p hero_sprites fox_sprites
-          if [ -f hero.zip ]; then
-            unzip -q -j -o hero.zip '*_Body_*.png' -d hero_sprites
-          fi
-          if [ -f fox.zip ]; then
-            unzip -q -j -o fox.zip '*_Body_*.png' -d fox_sprites
-          fi
-          echo "hero files: $(ls hero_sprites | wc -l), fox files: $(ls fox_sprites | wc -l)"
-
-      - name: Measure feet and bake into main.gd
-        run: |
-          python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pillow || pip install -q pillow
-          python3 - <<'PY'
-          import glob, json, os, re
-          from PIL import Image
-          table = {}
-          for folder, fs in (("hero_sprites", 180), ("fox_sprites", 256)):
-              for f in sorted(glob.glob(folder + "/*_Body_*.png")):
-                  im = Image.open(f).convert("RGBA")
-                  alpha = im.getchannel("A").point(lambda v: 255 if v > 40 else 0)
-                  W, H = im.size
-                  tops = []
-                  bots = []
-                  for r in range(H // fs):
-                      for c in range(W // fs):
-                          box = alpha.crop((c * fs, r * fs, (c + 1) * fs, (r + 1) * fs)).getbbox()
-                          if box:
-                              tops.append(box[1])
-                              bots.append(box[3] - 1)
-                          else:
-                              tops.append(tops[-1] if tops else 0)
-                              bots.append(bots[-1] if bots else 0)
-                  if not bots:
-                      continue
-                  name = os.path.basename(f)
-                  if name.startswith("Death"):
-                      heights = [b - t for b, t in zip(bots, tops)]
-                      span = heights[0] - heights[-1]
-                      anchors = []
-                      for b, h in zip(bots, heights):
-                          k = 0.0
-                          if span > 10:
-                              k = 0.5 * min(1.0, max(0.0, (heights[0] - h) / span))
-                          anchors.append(int(round(b - k * h)))
-                      table[name] = anchors
-                  else:
-                      s = sorted(bots)
-                      table[name] = s[len(s) // 2]
-          src = open("main.gd").read()
-          line = "const FEET_TABLE := " + json.dumps(table)
-          src = re.sub(r"^const FEET_TABLE := .*$", lambda m: line, src, flags=re.M)
-          open("main.gd", "w").write(src)
-          print(len(table), "sheets measured")
-          PY
 
       - name: Install Android SDK parts
         run: |
@@ -132,7 +77,10 @@ jobs:
           name: Mir-Reborn-Android
           path: build/MirReborn-debug.apk
 
+      # Only publish a GitHub release for manual runs (Actions tab -> Run workflow).
+      # Ordinary pushes still build the APK and attach it as a workflow artifact.
       - name: Publish release
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

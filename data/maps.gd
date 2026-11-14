@@ -1,0 +1,139 @@
+# Map definitions. Each map is a grid of characters ("rows"); what each
+# character means is set per map:
+#
+#   "ground"   char -> ground texture (tiles/<theme>/<name>.png). Walkable,
+#              except chars listed in "impassable_ground" (e.g. water).
+#   "blocks"   char -> raised block: top/side textures and height in px.
+#              Optional "side_alt" (variant used on some blocks, must line up
+#              with "side"), "door" (texture for the face that looks onto
+#              walkable ground) and "cave" (texture stretched over the +y face
+#              of this block and the next one along x).
+#   "buildings" chars whose connected tiles form a pre-rendered building.
+#   "props"    char -> prop sprite name (tiles/<theme>/prop_<name>_<n>.png), or
+#              a list of names to pick from. Props are solid.
+#   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
+#   "spawns"   char -> monster type (data/monster_types.gd).
+#   "portals"  char -> {"to": map, "at": marker, "label", "color",
+#              optional "needs_clear" (boss must be dead), "decal"}.
+#   " "        void: impassable, nothing drawn.
+#   d          doorway / gateway: walkable, with a timber frame.
+#   *          ember vent (theme glow decal + light).
+#   S          start / respawn point.  R  return point for portals.
+# Any other character is walkable and takes the ground of its neighbours.
+#
+# Look and feel:
+#   "ambient"       darkness (white = daylight, no lighting pass)
+#   "blend"         ground textures that fade into each other at their edges,
+#                   lowest priority first (later ones are drawn over earlier)
+#   "decals"        ground name -> [[decal kinds], share of tiles]
+#   "glow_chance"   share of floor tiles with a glowing ember decal
+#   "torch_chance"  share of wall blocks facing floor that get a torch
+#   "respawns"      false for dungeons: kills stay dead until you re-enter
+#   "ground_span"   ground name -> tiles one texture covers (default 8); photo
+#                   textures need small spans to stay at real-world scale
+#   "grade"         colour grade: saturation, contrast, brightness, tint,
+#                   vignette (see lighting.gdshader)
+
+const World := preload("res://data/world_saltmere.gd")
+
+const MAPS := {
+	"saltmere": {
+		"name": "Saltmere",
+		"theme": "saltmere",
+		"ambient": Color(1, 1, 1),
+		"respawns": true,
+		"rows": World.ROWS,
+		"default_ground": "grass",
+		"ground": {
+			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",
+			"=": "soil", "+": "planks", "~": "water",
+		},
+		"impassable_ground": ["~"],
+		"blend": ["water", "sand", "soil", "dirt", "grass"],
+		"ground_span": {"grass": 3.0, "dirt": 3.0, "cobble": 2.5, "sand": 3.0, "soil": 3.0, "planks": 2.0, "water": 8.0},
+		"grade": {"saturation": 0.78, "contrast": 1.08, "brightness": 0.94, "tint": Color(1.03, 0.99, 0.9), "vignette": 0.45},
+		"decals": {
+			"grass": [["tuft", "tuft", "pebbles", "flowers"], 0.08],
+			"soil": [["sprouts", "wheat"], 0.55],
+			"sand": [["shells", "pebbles"], 0.08],
+			"dirt": [["pebbles"], 0.06],
+		},
+		"blocks": {
+			"W": {"top": "stone_top", "side": "stone_side", "h": 56},
+			"H": {"top": "roof_top", "side": "plaster_side", "h": 78},
+			"n": {"top": "roof_top", "side": "plaster_side", "door": "door_side", "h": 78},
+			"h": {"top": "hedge_top", "side": "hedge_side", "h": 28},
+			"^": {"top": "rock_top", "side": "rock_side", "h": 96},
+			"C": {"top": "rock_top", "side": "rock_side", "h": 96, "cave": "cave_mouth"},
+			"L": {"top": "stone_top", "side": "stone_side", "h": 70},
+		},
+		# Connected tiles of these characters form one building. If a pre-rendered
+		# sprite tiles/<theme>/bld_<x0>_<y0>.png exists (tools/render_buildings.py) it is
+		# drawn instead of the blocks; the blocks still make the tiles solid.
+		"buildings": {"H": "house", "n": "house", "L": "lighthouse"},
+		"props": {
+			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
+			"m": "stall", "k": ["barrel", "crates"], "y": "haystack", "c": "scarecrow", "Z": "ship",
+		},
+		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer"},
+		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
+		"portals": {
+			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},
+		},
+	},
+	"warrens": {
+		"name": "The Foxfire Warrens",
+		"theme": "warrens",
+		"ambient": Color(0.22, 0.19, 0.22),
+		"respawns": false,
+		"default_ground": "floor",
+		"ground": {".": "floor"},
+		"ground_span": {"floor": 3.0},
+		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
+		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
+		"glow_chance": 0.025,
+		"torch_chance": 0.35,
+		"blocks": {
+			"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44},
+		},
+		"spawns": {"a": "ashen", "c": "cub", "B": "ember"},
+		"portals": {
+			"<": {"to": "saltmere", "at": "R", "label": "Saltmere", "color": Color(0.4, 0.7, 1.0)},
+			"X": {"to": "saltmere", "at": "R", "label": "Leave the Warrens", "color": Color(1.0, 0.85, 0.3), "needs_clear": true},
+		},
+		"rows": [
+			"##########    ##############",
+			"#........#    #...........*#",
+			"#..<.....#    #..a.........#",
+			"#........######.........c..#",
+			"#...S....*....d........a...#",
+			"#........######............#",
+			"#........#    #...a........#",
+			"##########    ######dd######",
+			"                   #..#",
+			"                   #..#",
+			"                   #..#",
+			"        ############dd############",
+			"        #*......................*#",
+			"        #..a..c..........c...a...#",
+			"        #........................#",
+			"        #.....a..........a.......#",
+			"        #...........*............#",
+			"        ###########dddd###########",
+			"                  #....#",
+			"                  #....#",
+			"        ###########dddd###########",
+			"        ##......................##",
+			"        #........................#",
+			"        #...#................#...#",
+			"        #...*................*...#",
+			"        #...........B............#",
+			"        #........................#",
+			"        #...*................*...#",
+			"        #...#................#...#",
+			"        #........................#",
+			"        ##..........X...........##",
+			"        ##########################",
+		],
+	},
+}

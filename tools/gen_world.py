@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""Builds the Saltmere overworld layout and writes data/world_saltmere.gd.
+
+The map is composed from shapes (sea, roads, town, fields, forests) so it is
+easy to rearrange. Either tweak this script and re-run it, or hand-edit the
+rows in data/world_saltmere.gd directly (re-running overwrites that file).
+
+    python3 tools/gen_world.py            # writes the map
+    python3 tools/gen_world.py preview.png  # also writes a top-down preview
+
+Map legend (also see the "saltmere" entry in data/maps.gd):
+  ground   .  grass   ,  dirt road   :  cobblestone   _  sand
+           =  tilled soil   +  wooden planks   ~  water (impassable)
+  blocks   W  town wall   H  house   n  house block with a door   L  lighthouse
+           h  hedge   ^  cliff   C  cliff with the cave mouth (+ next tile)
+  props    T  tree   P  pine   b  bush   o  well   l  lamppost   m  stall
+           k  barrel/crates   y  haystack   c  scarecrow   Z  ship
+  people   G  sentry   v  townsfolk   u  farmer
+  monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
+  other    S  start   R  return point by the cave   D  cave portal
+           d  gateway frame (walkable)
+"""
+import math
+import os
+import sys
+import random
+
+N = 80
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "world_saltmere.gd")
+rnd = random.Random(1987)
+G = [["." for _ in range(N)] for _ in range(N)]
+
+
+def get(x, y):
+    return G[y][x] if 0 <= x < N and 0 <= y < N else "^"
+
+
+def put(x, y, c):
+    if 0 <= x < N and 0 <= y < N:
+        G[y][x] = c
+
+
+def rect(x0, y0, x1, y1, c):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            put(x, y, c)
+
+
+def ring(x0, y0, x1, y1, c, gaps=()):
+    for x in range(x0, x1 + 1):
+        for y in (y0, y1):
+            if (x, y) not in gaps:
+                put(x, y, c)
+    for y in range(y0, y1 + 1):
+        for x in (x0, x1):
+            if (x, y) not in gaps:
+                put(x, y, c)
+
+
+def road(points, c=",", r=1.3, only_on=None):
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        steps = int(max(abs(bx - ax), abs(by - ay)) * 3) + 1
+        for i in range(steps + 1):
+            t = i / steps
+            px, py = ax + (bx - ax) * t, ay + (by - ay) * t
+            for y in range(int(py - r - 1), int(py + r + 2)):
+                for x in range(int(px - r - 1), int(px + r + 2)):
+                    if (x - px) ** 2 + (y - py) ** 2 <= r * r:
+                        if only_on is None or get(x, y) in only_on:
+                            put(x, y, c)
+
+
+def free_near(x, y, ok=".,:_="):
+    for r in range(0, 5):
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if get(x + dx, y + dy) in ok:
+                    return x + dx, y + dy
+    return x, y
+
+
+# ------------------------------------------------------------------ coast and borders
+shore = {}
+for x in range(N):
+    shore[x] = 68 if 5 <= x <= 33 else 69 + round(1.6 * math.sin(x / 6.0) + rnd.random())
+for x in range(N):
+    for y in range(N):
+        if y >= shore[x]:
+            put(x, y, "~")
+        elif y >= shore[x] - 3 and not (5 <= x <= 33):
+            put(x, y, "_")
+        elif x < 2 or y < 2 or x > N - 3:
+            put(x, y, "^")
+
+# ------------------------------------------------------------------ roads
+road([(19, 43), (19, 32), (20, 25), (24, 20), (40, 19), (52, 21), (62, 17), (62, 9), (62, 3)])
+road([(33, 55), (42, 55), (52, 51), (59, 44), (62, 33), (62, 18)])
+
+# ------------------------------------------------------------------ farm (outside the north gate)
+FIELDS = [(5, 26, 15, 33, "e"), (24, 26, 34, 33, "w"), (5, 36, 15, 41, "e"), (24, 36, 29, 41, "w")]
+for x0, y0, x1, y1, side in FIELDS:
+    rect(x0, y0, x1, y1, "=")
+    gx = x1 + 1 if side == "e" else x0 - 1
+    my = (y0 + y1) // 2
+    ring(x0 - 1, y0 - 1, x1 + 1, y1 + 1, "h", gaps={(gx, my), (gx, my + 1)})
+put(10, 29, "c")
+put(29, 30, "c")
+put(10, 38, "c")
+rect(33, 36, 37, 39, "H")
+put(35, 39, "n")
+for x, y in [(32, 41), (34, 41), (38, 34), (39, 37)]:
+    put(x, y, "y")
+# farm boundary hedge with guarded gaps
+for x in range(2, 42):
+    if get(x, 22) not in ",":
+        put(x, 22, "h")
+for y in range(22, 44):
+    if get(41, y) not in "," and y not in (31, 32):
+        put(41, y, "h")
+for x, y in [(17, 30), (22, 38), (36, 41)]:
+    put(*free_near(x, y, ".,"), "u")
+
+# ------------------------------------------------------------------ town (walled, harbour to the south)
+rect(7, 45, 31, 67, ".")
+ring(6, 44, 32, 70, "W")
+rect(7, 68, 31, 70, "~")                       # walls stop at the water
+for y in range(68, 71):
+    put(6, y, "~")
+    put(32, y, "~")
+for x in range(18, 21):
+    put(x, 44, "d")                           # north gate
+for y in range(54, 57):
+    put(32, y, "d")                           # east gate
+rect(18, 45, 20, 67, ":")                     # main street
+rect(7, 54, 31, 56, ":")                      # cross street
+rect(14, 50, 24, 60, ":")                     # plaza
+rect(7, 66, 31, 67, "+")                      # boardwalk
+rect(12, 68, 13, 76, "+")                     # piers
+rect(25, 68, 26, 76, "+")
+HOUSES = [  # x0, y0, x1, y1, door
+    (8, 46, 12, 49, (10, 49)), (25, 46, 29, 49, (27, 49)),
+    (8, 58, 12, 61, (12, 59)), (26, 58, 30, 61, (28, 61)),
+    (8, 63, 11, 64, (10, 64)), (27, 63, 30, 64, (29, 64)),
+    (8, 51, 11, 53, (11, 52)), (27, 51, 30, 53, (28, 53)),   # a row clear of the houses above
+]
+for x0, y0, x1, y1, door in HOUSES:
+    rect(x0, y0, x1, y1, "H")
+    put(*door, "n")
+put(19, 55, "o")
+put(19, 58, "S")
+for x, y in [(15, 51), (23, 51), (15, 59), (23, 59)]:
+    put(x, y, "m")
+for x, y in [(17, 53), (21, 53), (17, 57), (21, 57), (17, 47), (21, 47), (17, 64), (21, 64)]:
+    put(x, y, "l")
+for x, y in [(8, 65), (14, 65), (24, 65), (31, 65), (13, 46), (24, 49), (14, 62), (31, 57)]:
+    if get(x, y) in ".:+":
+        put(x, y, "k")
+for x, y in [(16, 55), (22, 54), (19, 62), (10, 56), (28, 56), (24, 66)]:
+    put(*free_near(x, y, ".:+"), "v")
+put(9, 73, "Z")
+put(30, 74, "Z")
+
+# sentries: town gates, farm edge and the east road
+for x, y in [(17, 42), (21, 42), (34, 53), (34, 57), (17, 23), (23, 23), (42, 30), (42, 33), (43, 52), (43, 58)]:
+    put(*free_near(x, y, "."), "G")
+
+# ------------------------------------------------------------------ cave in the north cliffs
+put(61, 1, "C")
+put(62, 1, "^")
+rect(60, 2, 63, 3, ",")
+put(61, 2, "D")
+put(62, 5, "R")
+
+# ------------------------------------------------------------------ wilds: forests, rocks, scatter
+FORESTS = [(54, 34, 11), (31, 9, 9), (70, 58, 9), (9, 11, 7), (71, 14, 7)]
+in_safe = lambda x, y: x <= 42 and y >= 22        # farm + town
+wild_ok = lambda x, y: get(x, y) == "." and not in_safe(x, y)
+near_road = lambda x, y: any(get(x + dx, y + dy) in ",:" for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+for y in range(N):
+    for x in range(N):
+        if not wild_ok(x, y) or near_road(x, y):
+            continue
+        dens = 0.02
+        forest = False
+        for fx, fy, r in FORESTS:
+            d = math.hypot(x - fx, y - fy)
+            if d < r:
+                dens = max(dens, 0.42 * (1 - d / r) + 0.12)
+                forest = True
+        roll = rnd.random()
+        if roll < dens:
+            put(x, y, "P" if forest and rnd.random() < 0.5 else "T")
+        elif roll < dens + 0.02:
+            put(x, y, "b")
+for _ in range(7):
+    x, y = rnd.randrange(44, 76), rnd.randrange(4, 64)
+    if all(wild_ok(x + dx, y + dy) for dx in (0, 1) for dy in (0, 1)):
+        rect(x, y, x + 1, y + 1, "^")
+# a few trees inside the farm and town for life
+for x, y in [(3, 24), (3, 30), (3, 38), (38, 25), (39, 42), (23, 43), (15, 43), (36, 47), (38, 61), (35, 64)]:
+    if get(x, y) == ".":
+        put(x, y, "T")
+
+# ------------------------------------------------------------------ monsters
+sentries = [(x, y) for y in range(N) for x in range(N) if get(x, y) == "G"]
+spawned = []
+
+
+def place(c, n, test):
+    tries = 0
+    while n > 0 and tries < 5000:
+        tries += 1
+        x, y = rnd.randrange(2, N - 2), rnd.randrange(2, N - 2)
+        if get(x, y) != "." or in_safe(x, y) or not test(x, y):
+            continue
+        if any(max(abs(x - sx), abs(y - sy)) < 9 for sx, sy in sentries):
+            continue
+        if any(max(abs(x - sx), abs(y - sy)) < 3 for sx, sy in spawned):
+            continue
+        put(x, y, c)
+        spawned.append((x, y))
+        n -= 1
+
+
+in_forest = lambda x, y: any(math.hypot(x - fx, y - fy) < r for fx, fy, r in FORESTS)
+near_cave = lambda x, y: math.hypot(x - 62, y - 5) < 12
+place("a", 5, near_cave)
+place("g", 10, lambda x, y: in_forest(x, y) and not near_cave(x, y))
+place("f", 16, lambda x, y: not in_forest(x, y) and not near_cave(x, y))
+# added after the others so the earlier placements stay where they were
+place("s", 6, lambda x, y: math.hypot(x - 14, y - 10) < 12)        # north-west woods
+place("z", 6, lambda x, y: x >= 44 and y >= 56)                     # the eastern shore
+
+# ------------------------------------------------------------------ lighthouse on the shore east of town
+rect(36, 63, 38, 65, "L")
+
+# ------------------------------------------------------------------ output
+rows = ["".join(r) for r in G]
+with open(OUT, "w") as f:
+    f.write("# Generated by tools/gen_world.py: the Saltmere overworld (80x80).\n")
+    f.write("# Legend: see tools/gen_world.py and the \"saltmere\" entry in data/maps.gd.\n")
+    f.write("const ROWS := [\n")
+    for r in rows:
+        f.write('\t"%s",\n' % r)
+    f.write("]\n")
+counts = {}
+for r in rows:
+    for c in r:
+        counts[c] = counts.get(c, 0) + 1
+print("wrote", OUT, {k: counts[k] for k in sorted(counts)})
+
+if len(sys.argv) > 1:
+    from PIL import Image
+    COL = {".": (90, 140, 70), ",": (150, 120, 80), ":": (160, 160, 160), "_": (220, 200, 140), "=": (110, 75, 45),
+           "+": (170, 120, 70), "~": (40, 90, 140), "W": (90, 90, 90), "H": (190, 80, 60), "n": (230, 150, 60),
+           "h": (40, 90, 40), "^": (70, 60, 55), "C": (0, 0, 0), "T": (30, 100, 30), "P": (20, 70, 40),
+           "b": (60, 120, 50), "G": (80, 160, 255), "v": (255, 255, 255), "u": (255, 230, 150),
+           "f": (255, 120, 40), "g": (200, 255, 80), "a": (255, 60, 60), "S": (255, 0, 255), "D": (255, 0, 0),
+           "R": (255, 180, 255), "d": (200, 180, 140), "Z": (120, 70, 30)}
+    img = Image.new("RGB", (N, N))
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            img.putpixel((x, y), COL.get(c, (255, 255, 0)))
+    img.resize((N * 8, N * 8), Image.NEAREST).save(sys.argv[1])

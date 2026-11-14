@@ -1,0 +1,46 @@
+// Full-screen post pass over the world (HP bars and UI are drawn above it):
+// darkness with point lights, then a colour grade for the old-MMO look.
+// One pass for the whole screen, so it stays cheap on phones.
+// main.gd feeds the lights each frame and the grade from the map's "grade".
+shader_type canvas_item;
+render_mode unshaded;
+
+const int MAX_LIGHTS = 24;
+
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform vec3 ambient = vec3(1.0);
+uniform vec2 view_size = vec2(1280.0, 720.0);
+uniform int count = 0;
+uniform vec4 lights[MAX_LIGHTS];   // x, y, radius, strength
+uniform vec4 colors[MAX_LIGHTS];   // r, g, b, unused
+
+uniform float saturation = 1.0;    // 1 = unchanged, 0 = grey
+uniform float contrast = 1.0;
+uniform float brightness = 1.0;
+uniform vec3 tint = vec3(1.0);
+uniform float vignette = 0.0;      // 0 = none, 1 = strong dark corners
+
+void fragment() {
+	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
+	vec2 p = UV * view_size;
+	vec3 light = ambient;
+	for (int i = 0; i < MAX_LIGHTS; i++) {
+		if (i >= count) {
+			break;
+		}
+		vec4 l = lights[i];
+		// Squash vertically so pools of light match the isometric floor.
+		vec2 d = (p - l.xy) * vec2(1.0, 1.5);
+		float f = clamp(1.0 - length(d) / l.z, 0.0, 1.0);
+		light += colors[i].rgb * l.w * f * f;
+	}
+	c *= min(light, vec3(1.0));
+
+	float lum = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(vec3(lum), c, saturation);
+	c = (c - 0.5) * contrast + 0.5;
+	c *= tint * brightness;
+	vec2 q = (UV - 0.5) * vec2(view_size.x / view_size.y, 1.0);
+	c *= 1.0 - vignette * smoothstep(0.35, 1.05, length(q));
+	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
+}

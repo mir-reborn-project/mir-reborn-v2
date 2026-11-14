@@ -1,0 +1,38 @@
+# Game-logic cost: map load time and per-frame wall time while the hero walks
+# from the plaza into the forest (headless, so no rendering).
+#   godot --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
+extends SceneTree
+var g
+var t := 0.0
+var last_us := 0
+var frames := []
+var started := false
+func _initialize() -> void:
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+func _process(delta: float) -> bool:
+	t += delta
+	var now := Time.get_ticks_usec()
+	var dt := (now - last_us) / 1000.0
+	last_us = now
+	if t < 1.0:
+		if t > 0.3 and frames.is_empty():
+			frames.append(0.0)
+			var t0 := Time.get_ticks_usec()
+			g.load_map("saltmere", "S")
+			print("load_map saltmere: %.1fms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+		return false
+	if not started:
+		started = true
+		frames.clear()
+		g.target = Vector2i(55, 30)
+		return false
+	frames.append(dt)
+	if t > 14.0:
+		var avg := 0.0
+		for s in frames: avg += s
+		avg /= frames.size()
+		frames.sort()
+		print("walking plaza->forest: avg=%.2fms p95=%.2fms worst=%.2fms over %d frames, hero ended at %s" % [avg, frames[int(frames.size()*0.95)], frames[-1], frames.size(), g.player])
+		quit()
+	return false

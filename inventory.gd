@@ -1,0 +1,136 @@
+extends RefCounted
+# The hero's gold, potion belt, bag and equipped gear, saved to user://save.json.
+
+signal changed
+
+const Items := preload("res://data/items.gd")
+const SAVE_PATH := "user://save.json"
+const BAG_SIZE := 20
+const BELT_MAX := 9
+const SLOTS := ["weapon", "armour", "ring"]
+
+var gold := 0
+var potions := 5
+var bag: Array[String] = []
+var equipped := {"weapon": "", "armour": "", "ring": ""}
+
+
+static func info(id: String) -> Dictionary:
+	return Items.ITEMS.get(id, {})
+
+
+static func rarity_color(id: String) -> Color:
+	return Items.RARITY[info(id).get("rarity", "common")]["color"]
+
+
+# Puts an item in the bag (or a potion on the belt). Returns false if there is no room.
+func add(id: String) -> bool:
+	if info(id).get("slot", "") == "potion":
+		if potions >= BELT_MAX:
+			return false
+		potions += 1
+	else:
+		if bag.size() >= BAG_SIZE:
+			return false
+		bag.append(id)
+	_changed()
+	return true
+
+
+func add_gold(amount: int) -> void:
+	gold += amount
+	_changed()
+
+
+func use_potion() -> bool:
+	if potions <= 0:
+		return false
+	potions -= 1
+	_changed()
+	return true
+
+
+# Equips bag[index]; whatever was in that slot goes back into the bag in its place.
+func equip(index: int) -> void:
+	if index < 0 or index >= bag.size():
+		return
+	var id := bag[index]
+	var slot: String = info(id).get("slot", "")
+	if slot not in SLOTS:
+		return
+	var old: String = equipped[slot]
+	bag.remove_at(index)
+	if old != "":
+		bag.insert(index, old)
+	equipped[slot] = id
+	_changed()
+
+
+func unequip(slot: String) -> bool:
+	if equipped.get(slot, "") == "" or bag.size() >= BAG_SIZE:
+		return false
+	bag.append(equipped[slot])
+	equipped[slot] = ""
+	_changed()
+	return true
+
+
+func remove(index: int) -> String:
+	if index < 0 or index >= bag.size():
+		return ""
+	var id := bag[index]
+	bag.remove_at(index)
+	_changed()
+	return id
+
+
+func bonus_dmg() -> Vector2i:
+	var d := Vector2i.ZERO
+	for slot in SLOTS:
+		var dmg: Array = info(equipped[slot]).get("dmg", [0, 0])
+		d += Vector2i(dmg[0], dmg[1])
+	return d
+
+
+func bonus_hp() -> int:
+	var hp := 0
+	for slot in SLOTS:
+		hp += int(info(equipped[slot]).get("hp", 0))
+	return hp
+
+
+func bonus_regen() -> float:
+	var r := 0.0
+	for slot in SLOTS:
+		r += float(info(equipped[slot]).get("regen", 0.0))
+	return r
+
+
+func _changed() -> void:
+	save()
+	changed.emit()
+
+
+func save() -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"gold": gold, "potions": potions, "bag": bag, "equipped": equipped}))
+
+
+func load_save() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if not data is Dictionary:
+		return
+	gold = int(data.get("gold", 0))
+	potions = int(data.get("potions", potions))
+	bag.clear()
+	for id in data.get("bag", []):
+		if Items.ITEMS.has(id):   # skip items removed from the game since saving
+			bag.append(id)
+	var eq: Dictionary = data.get("equipped", {})
+	for slot in SLOTS:
+		var id: String = str(eq.get(slot, ""))
+		equipped[slot] = id if Items.ITEMS.has(id) else ""

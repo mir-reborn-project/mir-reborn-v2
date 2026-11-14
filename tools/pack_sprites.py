@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Packs every character's animations into compact sprite sheets for the game.
+
+Sources:
+  hero.zip, fox.zip              the hand-made hero and fox packs (16 directions)
+  tools/.cache/chars_raw/<set>/  strips rendered by tools/render_chars.py
+
+For each set, only the 8 directions and the animations the game plays are kept.
+Each animation+direction is cropped to the smallest box that holds all its
+frames (so frames stay aligned), and laid out in a grid at most MAX_W wide
+(old phones can't use textures wider than 4096 px). Where the feet are in each
+frame is measured (hand-made packs) or known (renders), and written with the
+layout to data/sprites.gd, which main.gd reads.
+
+    python3 tools/pack_sprites.py
+
+Output: sprites/<set>/<Anim>_<dir>.png and data/sprites.gd.
+"""
+import io
+import json
+import math
+import os
+import zipfile
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+RAW = os.path.join(HERE, ".cache", "chars_raw")
+OUT = os.path.join(ROOT, "sprites")
+DATA = os.path.join(ROOT, "data", "sprites.gd")
+MAX_W = 2048
+DIRS = ["%03d" % d for d in range(0, 360, 45)]
+
+# hand-made packs: zip, frame size, file name pattern, game anim -> pack anim
+PACKS = {
+    "hero": ("hero.zip", 180, "{a}_Sword/{a}_Sword_Body_{d}.png",
+             {"Idle": "Idle", "Run": "Run", "Attack": "Attack", "Death": "Death"}),
+    "fox": ("fox.zip", 256, "{a}/{a}_Body_{d}.png",
+            {"Idle": "Idle", "Run": "Run", "Attack": "Attack", "Death": "Death", "Appear": "Appear"}),
+}
+
+
+def frames_of(sheet, fs):
+    cols, rows = sheet.width // fs, sheet.height // fs
+    return [sheet.crop((c * fs, r * fs, (c + 1) * fs, (r + 1) * fs)) for r in range(rows) for c in range(cols)]
+
+
+def measure_feet(frames, death):
+    """Feet row per frame, the way the old build step did it: the median bottom
+    of the body for normal animations; for deaths, an anchor that slides up the
+    body as it falls, so the corpse doesn't drift."""
+    tops, bots = [], []
+    for f in frames:
+        box = Image.fromarray((np.asarray(f.getchannel("A")) > 40).astype(np.uint8) * 255).getbbox()
+        if box:
+            tops.append(box[1])
+            bots.append(box[3] - 1)
+        else:
+            tops.append(tops[-1] if tops else 0)
+            bots.append(bots[-1] if bots else 0)
+    if not death:
+        m = sorted(bots)[len(bots) // 2]
+        return [m] * len(frames)
+    heights = [b - t for b, t in zip(bots, tops)]
+    span = heights[0] - heights[-1]
+    out = []
+    for b, h in zip(bots, heights):
+        k = 0.5 * min(1.0, max(0.0, (heights[0] - h) / span)) if span > 10 else 0.0
+        out.append(int(round(b - k * h)))
+    return out
+
+
+def pack(set_id, anim, d, frames, feet, fs):
+    """Crop to the union box, grid it, save; returns the layout entry."""
+    union = None
+    for f in frames:
+        box = f.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+        if box:
+            union = box if union is None else (min(union[0], box[0]), min(union[1], box[1]), max(union[2], box[2]), max(union[3], box[3]))
+    if union is None:
+        union = (0, 0, 1, 1)
+    x0, y0 = max(0, union[0] - 1), max(0, union[1] - 1)
+    x1, y1 = min(fs, union[2] + 1), min(fs, union[3] + 1)
+    w, h = x1 - x0, y1 - y0
+    n = len(frames)
+    cols = max(1, min(n, MAX_W // w))
+    rows = math.ceil(n / cols)
+    sheet = Image.new("RGBA", (cols * w, rows * h))
+    for i, f in enumerate(frames):
+        sheet.paste(f.crop((x0, y0, x1, y1)), ((i % cols) * w, (i // cols) * h))
+    os.makedirs(os.path.join(OUT, set_id), exist_ok=True)
+    sheet = sheet.quantize(256, method=Image.Quantize.FASTOCTREE)
+    sheet.save(os.path.join(OUT, set_id, "%s_%s.png" % (anim, d)), optimize=True)
+    oy = [y0 - ft for ft in feet]
+    # [frame w, frame h, frame count, columns, x offset from the feet, y offset(s) from the feet]
+    return [w, h, n, cols, x0 - fs // 2, oy[0] if len(set(oy)) == 1 else oy]
+
+
+def main():
+    layout = {}
+    for set_id, (zname, fs, pattern, anims) in PACKS.items():
+        z = zipfile.ZipFile(os.path.join(ROOT, zname))
+        names = set(z.namelist())
+        layout[set_id] = {}
+        for game_anim, pack_anim in anims.items():
+            for d in DIRS:
+                fname = pattern.format(a=pack_anim, d=d)
+                if fname not in names and d == "000":
+                    fname = pattern.format(a=pack_anim, d="0")      # the fox pack names it "0"
+                sheet = Image.open(io.BytesIO(z.read(fname))).convert("RGBA")
+                frames = frames_of(sheet, fs)
+                feet = measure_feet(frames, game_anim == "Death")
+                layout[set_id]["%s_%s" % (game_anim, d)] = pack(set_id, game_anim, d, frames, feet, fs)
+        print(set_id, len(layout[set_id]), "sheets", flush=True)
+    for set_id in sorted(os.listdir(RAW)) if os.path.isdir(RAW) else []:
+        meta = json.load(open(os.path.join(RAW, set_id, "meta.json")))
+        fs, feet = meta["frame"], meta["feet"]
+        layout[set_id] = {}
+        for f in sorted(os.listdir(os.path.join(RAW, set_id))):
+            if not f.endswith(".png"):
+                continue
+            anim, _, d = f[:-4].split("_")          # <Anim>_Body_<dir>.png
+            strip = Image.open(os.path.join(RAW, set_id, f)).convert("RGBA")
+            frames = frames_of(strip, fs)
+            layout[set_id]["%s_%s" % (anim, d)] = pack(set_id, anim, d, frames, [feet] * len(frames), fs)
+        print(set_id, len(layout[set_id]), "sheets", flush=True)
+    with open(DATA, "w") as fh:
+        fh.write("# Generated by tools/pack_sprites.py: sprite sheet layouts.\n")
+        fh.write("# SPRITES[set][\"<Anim>_<dir>\"] = [frame w, frame h, frame count, columns,\n")
+        fh.write("#   x offset of the frame's top-left from the feet, y offset (one value, or one per frame)]\n")
+        fh.write("const SPRITES := " + json.dumps(layout, separators=(",", ":")) + "\n")
+
+
+if __name__ == "__main__":
+    main()

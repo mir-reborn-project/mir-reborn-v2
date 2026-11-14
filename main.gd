@@ -53,6 +53,8 @@ const LABEL_RANGE := 7      # tiles within which ground loot shows its name
 const CHUNK := 16          # ground is built as meshes per CHUNK x CHUNK tiles, then cached by Godot
 const WaterShader := preload("res://water.gdshader")
 const GroundShader := preload("res://ground.gdshader")
+const SeeThroughShader := preload("res://see_through.gdshader")
+const SEE_THROUGH_R := 100.0  # px: radius of the window through things in front of the hero
 const SPLAT_MAX := 8          # ground types ground.gdshader can blend on one map
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
@@ -276,6 +278,7 @@ var ground_blend: PackedInt32Array  # per ground index: blend priority, -1 = har
 var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one texture
 var chunk_nodes: Array = []
 var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
+var see_through_mat: ShaderMaterial  # see_through.gdshader, shared by everything faded this frame
 var water_tiles: Array[Vector2i] = []
 var props_by_tile := {}
 var faded: Array = []
@@ -1225,13 +1228,19 @@ func add_building(r: Rect2i, tex: Texture2D) -> void:
 	buildings.append({"rect": r, "slices": slices, "top": origin.y})
 
 
-# Props right in front of the hero turn see-through so the hero stays visible.
+# Props and building columns in front of the hero get a soft round window
+# (see_through.gdshader) centred on the hero, so the hero stays visible.
 func update_prop_fade() -> void:
 	for spr: Sprite2D in faded:
 		if is_instance_valid(spr):
-			spr.modulate.a = 1.0
+			spr.material = null
 	faded.clear()
+	if see_through_mat == null:
+		see_through_mat = ShaderMaterial.new()
+		see_through_mat.shader = SeeThroughShader
+		see_through_mat.set_shader_parameter("outer", SEE_THROUGH_R)
 	var hc := grid_to_screen(draw_grid)
+	see_through_mat.set_shader_parameter("centre", hc + Vector2(0, GROUND_DROP - 44))
 	for dy in range(0, 4):
 		for dx in range(0, 4):
 			var t := player + Vector2i(dx, dy)
@@ -1240,18 +1249,27 @@ func update_prop_fade() -> void:
 			var spr: Sprite2D = props_by_tile[t]
 			var c := grid_to_screen(Vector2(t))
 			if absf(c.x - hc.x) < 70 and spr.texture.get_height() > 100:
-				spr.modulate.a = 0.45
+				spr.material = see_through_mat
 				faded.append(spr)
-	# Building columns in front of the hero (sorted after them, covering them) fade too.
+	# Building columns in front of the hero (sorted after them, covering them).
 	var feet := hc.y + GROUND_DROP
 	for b: Dictionary in buildings:
 		var r: Rect2i = b["rect"]
 		if player.x > r.end.x + 1 or player.y > r.end.y + 1 or player.x < r.position.x - 12 or player.y < r.position.y - 12:
 			continue
+		if b["top"] >= feet - 60:
+			continue
+		# if any column near the hero covers them, the whole circle goes see-through
+		# (columns behind the hero too), so the window is never cut off at a corner
+		var near: Array = []
+		var covers := false
 		for spr: Sprite2D in b["slices"]:
-			var sx := spr.position.x
-			if absf(sx - hc.x) < 50 and spr.position.y > feet and b["top"] < feet - 60:
-				spr.modulate.a = 0.4
+			if absf(spr.position.x - hc.x) < SEE_THROUGH_R + SLICE_W:
+				near.append(spr)
+				covers = covers or spr.position.y > feet
+		if covers:
+			for spr: Sprite2D in near:
+				spr.material = see_through_mat
 				faded.append(spr)
 
 

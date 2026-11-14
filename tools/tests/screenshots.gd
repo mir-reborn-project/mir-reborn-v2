@@ -4,7 +4,7 @@ extends SceneTree
 var g
 var t := 0.0
 var step := 0
-var spots := [["w_plaza", Vector2i(19, 57)], ["w_docks", Vector2i(16, 66)], ["w_lighthouse", Vector2i(35, 61)], ["w_behind", Vector2i(10, 57)], ["w_shore", Vector2i(58, 62)], ["w_woods", Vector2i(12, 9)], ["w_merchant", Vector2i(16, 53)]]
+var spots := [["w_plaza", Vector2i(19, 57)], ["w_docks", Vector2i(16, 66)], ["w_lighthouse", Vector2i(35, 61)], ["w_behind", Vector2i(10, 57)], ["w_shore", Vector2i(58, 62)], ["w_woods", Vector2i(12, 9)], ["w_merchant", Vector2i(16, 53)], ["w_behind_house", Vector2i(27, 45)]]
 var next_at := 1.0
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()

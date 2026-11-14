@@ -27,7 +27,7 @@ needed. First import: `godot --headless --path . --import`.
 | `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
-| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR` (ends with `w_merchant` and the open trade panel `w_shop`). |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR` (ends with `w_merchant`, `w_behind_house` (see-through window) and the open trade panel `w_shop`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -53,7 +53,9 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
   `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
   (packed sprite sheets via `data/sprites.gd`), `update_monsters`/
   `update_boss`, `update_npcs` (sentries kill nearby monsters, villagers
-  wander, the merchant greets), `update_lights` (post shader), `update_prop_fade`.
+  wander, the merchant greets), `update_lights` (post shader), `update_prop_fade`
+  (building columns and tall props covering the hero get `see_through.gdshader`:
+  a soft round window centred on the hero; only those sprites, so batching holds).
   Trading: `NPC_TYPES` entries with `"shop": true` are clickable (`shop_npc_at`);
   the click sets `trade_with`, `decide_hero_action` walks the hero next to them
   and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.

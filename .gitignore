@@ -5,3 +5,5 @@ fox_sprites/
 *.uid
 tools/.cache/
 __pycache__/
+shots/
+test_logs/

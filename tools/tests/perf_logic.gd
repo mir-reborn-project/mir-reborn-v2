@@ -34,5 +34,8 @@ func _process(delta: float) -> bool:
 		avg /= frames.size()
 		frames.sort()
 		print("walking plaza->forest: avg=%.2fms p95=%.2fms worst=%.2fms over %d frames, hero ended at %s" % [avg, frames[int(frames.size()*0.95)], frames[-1], frames.size(), g.player])
-		quit()
+		# Loose limit: shared CI machines vary a lot; this catches big regressions only.
+		var ok := avg < 8.0
+		print("%s logic budget: average %.2f ms per frame (limit 8 ms)" % ["PASS" if ok else "FAIL", avg])
+		quit(0 if ok else 1)
 	return false

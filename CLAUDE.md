@@ -29,6 +29,10 @@ needed. First import: `godot --headless --path . --import`.
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`. |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 
+All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
+code 1 on any failure). **CI runs this on every push**: results are on the
+run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
+that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
 playthrough. Last baseline: draw calls 151–302, texture memory 15–25 MB,

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Runs every game test with the Godot binary in $GODOT and reports PASS/FAIL.
+# Used by CI (.github/workflows/build.yml); also works locally:
+#   GODOT=/path/to/godot tools/tests/run_all.sh
+# Screenshots go to $SHOT_DIR (default ./shots). Writes a Markdown summary to
+# $GITHUB_STEP_SUMMARY when set (shown on the run's page on GitHub).
+set -u
+cd "$(dirname "$0")/../.."
+: "${GODOT:?set GODOT to the Godot binary}"
+export SHOT_DIR="${SHOT_DIR:-$PWD/shots}"
+mkdir -p "$SHOT_DIR" test_logs
+rm -f "$HOME/.local/share/godot/app_userdata/Mir Reborn/save.json"
+XVFB=(xvfb-run -a -s "-screen 0 1280x720x24")
+RENDER=(--rendering-driver opengl3 --resolution 1280x720)
+failed=0
+summary="## Game tests"$'\n\n'"| Test | Result | Details |"$'\n'"|---|---|---|"$'\n'
+
+run() {   # name, timeout seconds, command...
+  local name="$1" limit="$2"; shift 2
+  local log="test_logs/$name.log"
+  timeout "$limit" "$@" > "$log" 2>&1
+  local code=$?
+  local detail result
+  detail=$(grep -E "^(PASS|FAIL) |back in Saltmere|CLEARED|TIMEOUT|draw calls|walking" "$log" | tail -6 | sed 's/|/\\|/g' | paste -sd ';' -)
+  if grep -q "SCRIPT ERROR" "$log"; then
+    code=1
+    detail="script error: $(grep -m1 -A1 'SCRIPT ERROR' "$log" | paste -sd ' ' - | sed 's/|/\\|/g')"
+  fi
+  if [ "$code" -eq 0 ]; then result="✅ pass"; else result="❌ fail"; failed=1; fi
+  echo "== $name: $result"; cat "$log" | grep -vE "^(Godot Engine|$)" | tail -25
+  summary+="| $name | $result | ${detail:-exit code $code} |"$'\n'
+}
+
+run playthrough 1200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/playthrough.gd
+run logic_speed 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
+run render_budget 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/perf_render.gd
+run screenshots 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/screenshots.gd
+
+shots=$(ls "$SHOT_DIR"/*.png 2>/dev/null | wc -l)
+summary+=$'\n'"$shots screenshots saved (download the \"screenshots\" artifact below)."$'\n'
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s' "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+printf '%s' "$summary"
+exit $failed

@@ -103,8 +103,10 @@ func _process(delta: float) -> bool:
 			g.target = left[0]["tile"]
 	if phase == "exit" and g.map_id == "saltmere":
 		print("%.1f back in Saltmere at %s (return point %s)" % [t, g.player, g.markers["R"]])
-		quit()
+		print("PASS playthrough")
+		quit(0)
 	if t > 900:
 		print("TIMEOUT deaths=%d" % deaths)
-		quit()
+		print("FAIL playthrough: did not finish within 900 s of game time")
+		quit(1)
 	return false

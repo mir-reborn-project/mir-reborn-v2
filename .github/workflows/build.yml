@@ -77,6 +77,32 @@ jobs:
           name: Mir-Reborn-Android
           path: build/MirReborn-debug.apk
 
+      # Game tests: playthrough bot, logic speed, render budget (draw calls and
+      # texture memory) and a screenshot tour. Results appear on the run's
+      # summary page; screenshots and logs are attached as artifacts. A failing
+      # test marks the run red and stops a release from being published.
+      - name: Install virtual display for rendered tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+
+      - name: Run game tests
+        env:
+          SHOT_DIR: ${{ github.workspace }}/shots
+        run: tools/tests/run_all.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/*.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-logs
+          path: test_logs/
+          if-no-files-found: ignore
+
       # Only publish a GitHub release for manual runs (Actions tab -> Run workflow).
       # Ordinary pushes still build the APK and attach it as a workflow artifact.
       - name: Publish release

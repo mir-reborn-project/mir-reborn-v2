@@ -6,6 +6,11 @@ var g
 var t := 0.0
 var step := 0
 var pending := -1
+# Phone budget (see CLAUDE.md); the run fails if any area goes over.
+const MAX_DRAW_CALLS := 400
+const MAX_TEXTURE_MB := 100.0
+var worst_calls := 0
+var worst_tex := 0.0
 var spots := [["town plaza", Vector2i(19, 57)], ["forest", Vector2i(52, 34)], ["shore", Vector2i(58, 62)], ["warrens", Vector2i(20, 25)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
@@ -19,10 +24,15 @@ func _process(delta: float) -> bool:
 			Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, g.tex_cache.size()])
+		worst_calls = maxi(worst_calls, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+		worst_tex = maxf(worst_tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
 		pending = -1
 		step += 1
 	if step >= spots.size():
-		quit()
+		var ok := worst_calls <= MAX_DRAW_CALLS and worst_tex <= MAX_TEXTURE_MB
+		print("%s render budget: worst draw calls %d (limit %d), worst texture memory %.0f MB (limit %.0f)" % [
+			"PASS" if ok else "FAIL", worst_calls, MAX_DRAW_CALLS, worst_tex, MAX_TEXTURE_MB])
+		quit(0 if ok else 1)
 		return false
 	if pending < 0 and t > 1.5 + step * 2.0:
 		if spots[step][0] == "warrens":

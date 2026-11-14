@@ -31,6 +31,12 @@
 #   "respawns"      false for dungeons: kills stay dead until you re-enter
 #   "ground_span"   ground name -> tiles one texture covers (default 8); photo
 #                   textures need small spans to stay at real-world scale
+#   "splat"         blend all ground in one shader pass (ground.gdshader) with
+#                   organic borders instead of per-tile fades. Keys (all optional):
+#                   "relief" ground -> how much its texture's light/dark decides
+#                   borders (default 0.3; cobble high so stones poke into grass),
+#                   "rigid" grounds with straight crisp edges, "warp" (tiles a
+#                   border may wander), "softness", "patch_strength", "antitile".
 #   "grade"         colour grade: saturation, contrast, brightness, tint,
 #                   vignette (see lighting.gdshader)
 
@@ -51,6 +57,11 @@ const MAPS := {
 		"impassable_ground": ["~"],
 		"blend": ["water", "sand", "soil", "dirt", "grass"],
 		"ground_span": {"grass": 3.0, "dirt": 3.0, "cobble": 2.5, "sand": 3.0, "soil": 3.0, "planks": 2.0, "water": 8.0},
+		"splat": {
+			"relief": {"cobble": 0.9, "grass": 0.35, "dirt": 0.25, "sand": 0.2, "soil": 0.3, "water": 0.0},
+			"rigid": ["planks"],
+			"warp": 0.45,
+		},
 		"grade": {"saturation": 0.78, "contrast": 1.08, "brightness": 0.94, "tint": Color(1.03, 0.99, 0.9), "vignette": 0.45},
 		"decals": {
 			"grass": [["tuft", "tuft", "pebbles", "flowers"], 0.08],

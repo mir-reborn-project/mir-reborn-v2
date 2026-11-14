@@ -36,7 +36,7 @@ run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: draw calls 152–302, texture memory 15–25 MB,
+playthrough. Last baseline: draw calls 136–302, texture memory 15–25 MB,
 logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
 
 ## CI
@@ -48,7 +48,8 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
   Key functions: `load_map`, `build_chunks`/`draw_ground` (ground as one mesh
-  per texture per 16×16 chunk), `build_water` (one mesh + `water.gdshader`),
+  per texture per 16×16 chunk; maps with `"splat"` use `build_splat` +
+  `draw_ground_splat` instead: one mesh per chunk, blended by `ground.gdshader`), `build_water` (one mesh + `water.gdshader`),
   `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
   (packed sprite sheets via `data/sprites.gd`), `update_monsters`/
   `update_boss`, `update_npcs` (sentries kill nearby monsters, villagers
@@ -72,12 +73,20 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
   "Attack" from the Interact clip).
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
   grade. `water.gdshader` — water drift/shimmer.
+- `ground.gdshader` — splat ground (Saltmere): per-tile weight textures read
+  bilinearly, borders warped by `tiles/noise.png` and decided by each texture's
+  brightness ("relief": cobbles rise over grass, grass fills mortar), grime band
+  along borders, large damp/dry patches, anti-tiling second placement. Planks
+  are "rigid" (straight edges). Water is transparent there and drawn below,
+  including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
+  Up to 8 ground types per map. The Warrens still use the old per-tile fades.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
 1. `gen_world.py` → `data/world_saltmere.gd` (80×80 layout from shapes).
    Placements after existing ones keep earlier spawns stable.
 2. `gen_tiles.py` → procedural textures/decals (water, hedges, decals, glows).
+   `gen_noise.py` → `tiles/noise.png` (tileable noise for `ground.gdshader`).
 3. `fetch_textures.py` → CC0 Poly Haven photo textures over the placeholders.
 4. `gen_props.py` → trees, bushes, well, stalls, ship, cave mouth…
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →
@@ -99,6 +108,7 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   objects, not the factory settings, between renders or materials vanish.
 - Godot canvas shaders: fragment `COLOR` already includes the texture; meshes
   without vertex colours render transparent black — always give colours.
+- Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
 - Poly Haven's API rejects default Python user agents; `tools/polyhaven.py`
@@ -110,6 +120,12 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   project.godot); `.import` and `.uid` files are git-ignored.
 
 ## Ideas not yet done
+Ground look, next steps (after the splat prototype): fray the town layout in
+`gen_world.py` (ragged cobble edges into loose stones/trodden dirt, worn mud at
+the well/doors/stalls, roads of varying width), contact shadows at the base of
+buildings/walls/props, weeds along borders, splat for the Warrens. Check the
+ground shader's cost on a real phone (CI's software renderer can't).
+
 More merchants/stock tiers (e.g. a dungeon-gear smith; stock that rotates),
 buy-back of sold items, day/night cycle (lampposts/lighthouse
 lights), second dungeon, quest-givers, more monster families, real CC0

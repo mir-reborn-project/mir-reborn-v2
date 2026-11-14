@@ -52,6 +52,8 @@ const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
 const LABEL_RANGE := 7      # tiles within which ground loot shows its name
 const CHUNK := 16          # ground is built as meshes per CHUNK x CHUNK tiles, then cached by Godot
 const WaterShader := preload("res://water.gdshader")
+const GroundShader := preload("res://ground.gdshader")
+const SPLAT_MAX := 8          # ground types ground.gdshader can blend on one map
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
@@ -273,6 +275,7 @@ var ground_names: Array[String] = []
 var ground_blend: PackedInt32Array  # per ground index: blend priority, -1 = hard edge
 var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one texture
 var chunk_nodes: Array = []
+var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
 var water_tiles: Array[Vector2i] = []
 var props_by_tile := {}
 var faded: Array = []
@@ -1932,7 +1935,20 @@ func build_water() -> void:
 		return
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()
-	for t in water_tiles:
+	var under: Array[Vector2i] = water_tiles.duplicate()
+	if splat_mat != null:
+		# the ground's soft shore edge lets water show through: lay water under it too
+		var seen := {}
+		for t in water_tiles:
+			seen[t] = true
+		for t in water_tiles:
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var n := t + Vector2i(dx, dy)
+					if not seen.has(n) and ground_at(n) >= 0:
+						seen[n] = true
+						under.append(n)
+	for t in under:
 		var pts := diamond(grid_to_screen(Vector2(t)))
 		var gc := ground_corners(t)
 		for k in [0, 1, 2, 0, 2, 3]:
@@ -1967,6 +1983,7 @@ func build_chunks() -> void:
 	for c: Node in chunk_nodes:
 		c.queue_free()
 	chunk_nodes.clear()
+	build_splat()
 	build_water()
 	for cy in range(0, map_h, CHUNK):
 		for cx in range(0, map_w, CHUNK):
@@ -1975,6 +1992,8 @@ func build_chunks() -> void:
 				var ch := Chunk.new()
 				ch.rect = r
 				ch.fn = pair[1]
+				if pair[0] == ground_root and splat_mat != null:
+					ch.material = splat_mat
 				(pair[0] as Node).add_child(ch)
 				chunk_nodes.append(ch)
 
@@ -1984,6 +2003,9 @@ func build_chunks() -> void:
 # Neighbouring ground types listed in "blend" fade into each other.
 func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
 	if ground.is_empty():
+		return
+	if splat_mat != null:
+		draw_ground_splat(ci, rect)
 		return
 	var water := ground_names.find("water")
 	var edge_share := [[Vector2i(1, 0), [1, 2]], [Vector2i(-1, 0), [0, 3]], [Vector2i(0, 1), [2, 3]], [Vector2i(0, -1), [0, 1]],
@@ -2050,6 +2072,89 @@ func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
 			if tex == null:
 				continue
 			ci.draw_mesh(m, tex)
+
+
+# The map's "splat" settings: ground.gdshader blends all ground types in one pass.
+# Builds the per-tile weight textures and the shared material (null if not used).
+func build_splat() -> void:
+	splat_mat = null
+	var cfg: Dictionary = map_def.get("splat", {})
+	if cfg.is_empty() or ground_names.size() > SPLAT_MAX:
+		return
+	var imgs := [Image.create(map_w, map_h, false, Image.FORMAT_RGBA8), Image.create(map_w, map_h, false, Image.FORMAT_RGBA8)]
+	for y in map_h:
+		for x in map_w:
+			var g := ground[y * map_w + x]
+			if g >= 0:
+				var c := Color(0, 0, 0, 0)
+				c[g % 4] = 1.0
+				(imgs[g / 4] as Image).set_pixel(x, y, c)
+	splat_mat = ShaderMaterial.new()
+	splat_mat.shader = GroundShader
+	splat_mat.set_shader_parameter("weights0", ImageTexture.create_from_image(imgs[0]))
+	splat_mat.set_shader_parameter("weights1", ImageTexture.create_from_image(imgs[1]))
+	splat_mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
+	splat_mat.set_shader_parameter("map_size", Vector2(map_w, map_h))
+	var relief: Dictionary = cfg.get("relief", {})
+	var rigid: Array = cfg.get("rigid", [])
+	var spans := PackedFloat32Array()
+	var reliefs := PackedFloat32Array()
+	var rigids := PackedFloat32Array()
+	var waters := PackedFloat32Array()
+	for i in SPLAT_MAX:
+		var gname: String = ground_names[i] if i < ground_names.size() else ""
+		spans.append(ground_spans[i] if gname != "" else 1.0)
+		reliefs.append(float(relief.get(gname, 0.3)))
+		rigids.append(1.0 if gname in rigid else 0.0)
+		waters.append(1.0 if gname == "water" else 0.0)
+		if gname != "" and gname != "water":
+			splat_mat.set_shader_parameter("ground%d" % i, ttex(gname))
+	splat_mat.set_shader_parameter("span", spans)
+	splat_mat.set_shader_parameter("relief", reliefs)
+	splat_mat.set_shader_parameter("rigid", rigids)
+	splat_mat.set_shader_parameter("is_water", waters)
+	for k in ["warp", "softness", "patch_strength", "antitile"]:
+		if cfg.has(k):
+			splat_mat.set_shader_parameter(k, float(cfg[k]))
+
+
+# True for water tiles out of reach of any shore (the ground pass can skip them).
+func open_water(t: Vector2i) -> bool:
+	var water := ground_names.find("water")
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var n := ground_at(t + Vector2i(dx, dy))
+			if n >= 0 and n != water:
+				return false
+	return true
+
+
+# Splat ground for one chunk: a single mesh of tile diamonds whose UV is the grid
+# position; ground.gdshader works out what to draw at each pixel.
+func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
+	var water := ground_names.find("water")
+	var verts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var t := Vector2i(x, y)
+			var g := ground[y * map_w + x]
+			if g < 0 or (g == water and open_water(t)):
+				continue
+			var pts := diamond(grid_to_screen(Vector2(t)))
+			var gc := ground_corners(t)
+			for k in [0, 1, 2, 0, 2, 3]:
+				verts.append(pts[k])
+				uvs.append(gc[k])
+	if verts.is_empty():
+		return
+	var white := PackedColorArray()
+	white.resize(verts.size())
+	white.fill(Color.WHITE)
+	var m := make_mesh(verts, white, uvs)
+	var chunk := ci as Chunk
+	chunk.meshes = [m]
+	ci.draw_mesh(m, null)   # no texture: COLOR is just the vertex colour, the shader does the rest
 
 
 # Decals for one chunk, in their own layer so neighbouring chunks' ground never covers them.

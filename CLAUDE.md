@@ -73,7 +73,9 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
   (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
   "Attack" from the Interact clip).
 - Sun shadows (maps with `"sun"`, Saltmere): every prop, actor and wall block
-  gets a slanted black copy on the ground (`shadow_xform`); buildings cast a
+  gets a slanted black copy on the ground (`shadow_xform`, heights measured
+  from the sprite's lowest opaque row — `ground_line` — so squat props' shadows
+  start right under them instead of floating); buildings cast a
   solid footprint-to-roof shape (`shadow_polys`). All live in one `CanvasGroup`
   (`shadow_root`) faded as a whole, so overlaps never double-darken; still
   shadows are sorted by texture so they batch. Actor shadows follow their
@@ -105,8 +107,11 @@ Rebuild order:
    `render_props3d.py` (CC0 Poly Haven 3D models → `prop_<kind>_<n>.png` solid
    clutter and `decal_<kind>_<n>.png` ground cover; variants can be clusters of
    models; `"id:mesh_prefix"` picks one model out of Poly Haven's multi-variant
-   files; plants are drawn larger than life to read at this zoom). Run after
-   `gen_props.py` (it only writes stand-in barrels/crates when none exist).
+   files; plants are drawn larger than life to read at this zoom; `"@stall"`
+   variants are built in code by `build_stall`: plank counter, lean-to awning
+   over the back half only — the high camera would hide the goods under a full
+   roof — and fruit/pots on the counter). Run after `gen_props.py`, which
+   writes the older procedural stall/barrel/crates PNGs into the same slots.
 6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (hero.zip, fox.zip and
    renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
    no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
@@ -123,6 +128,9 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   objects, not the factory settings, between renders or materials vanish.
 - Godot canvas shaders: fragment `COLOR` already includes the texture; meshes
   without vertex colours render transparent black — always give colours.
+- Actor sprites change `centered` when animating: anything mirroring them
+  (shadows) must copy it every frame.
+- Poly Haven "dry_quiver_leaf" looks like pale tentacles at game scale; don't use it.
 - Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
@@ -137,8 +145,7 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
 ## Ideas not yet done
 Look, next steps (owner's references: Path of Exile's lush ruins and long sun
 shadows; a dense pre-rendered Asian-MMO market town): more Poly Haven clutter
-(lanterns, fire pit/forge, buckets, baskets, sacks on stalls), goods on the
-stalls themselves, leaf/straw litter on cobbles, fray the town layout in
+(lanterns, fire pit/forge, more stall types: fish, pots, cloth), fray the town layout in
 `gen_world.py`, Warrens clutter (rubble, bones in 3D), warmer/contrastier grade.
 Weakest art left: the mannequin characters (a 3D character artist, or
 Quaternius models the owner downloads). The owner tested the ground shader on

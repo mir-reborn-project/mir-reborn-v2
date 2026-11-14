@@ -53,6 +53,9 @@ def cluster(assets, n, radius, seed):
 # scale: extra size factor; "on": stand on top of the previous part of the variant
 # "boost": extra scale for readability (small things read too small at true scale)
 SPRITES = {
+    # market stall built in code (see build_stall), replacing gen_props.py's flat one
+    "stall": {"theme": "saltmere", "type": "prop", "variants": [
+        [("@stall", 45, "red")], [("@stall", -45, "blue")]]},
     "barrel": {"theme": "saltmere", "type": "prop", "variants": [
         [("wine_barrel_01", 0, 0, 20, None)],
         [("wine_barrel_01", -0.25, 0.1, 70, None), ("wooden_bucket_01", 0.45, -0.3, 0, None)],
@@ -87,6 +90,9 @@ SPRITES = {
         cluster(["weed_plant_02:weed_plant_02_a", "weed_plant_02:weed_plant_02_b", "nettle_plant:nettle_plant_tall_a"], 3, 0.2, 6)]},
     "stones": {"theme": "saltmere", "type": "decal", "boost": 2.2, "variants": [
         cluster(["stone_01"], 4, 0.18, 7), cluster(["stone_01"], 2, 0.12, 8)]},
+    "litter": {"theme": "saltmere", "type": "decal", "boost": 0.9, "variants": [
+        cluster(["bark_debris_01:bark_debris_01_a", "bark_debris_01:bark_debris_01_b", "stone_01"], 5, 0.3, 9),
+        cluster(["bark_debris_01:bark_debris_01_c", "stone_01", "stone_01"], 4, 0.25, 10)]},
     "branches": {"theme": "saltmere", "type": "decal", "variants": [
         [("dry_branches_medium_01:dry_branches_medium_01_a", 0, 0, 20, None)],
         [("bark_debris_01:bark_debris_01_c", -0.1, 0, 30, None, 1.3), ("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110, None, 1.3)]]},
@@ -197,12 +203,137 @@ def render(variant, boost, path):
     sc = new_scene()
     top = 0.0
     for part in variant:
+        if part[0].startswith("@"):
+            BUILDERS[part[0][1:]](*part[1:])
+            continue
         asset, dx, dy, yaw, fit = part[:5]
         scale = part[5] if len(part) > 5 else 1.0
         on = len(part) > 6 and part[6] == "on"      # stacked on top of the previous part
         top = place(asset, dx, dy, yaw, fit, scale, boost, top if on else 0.0)
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
+
+
+# ------------------------------------------------------------------ built props
+
+def image_mat(name, path, rough=0.85):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path)
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rough
+    return m
+
+
+def awning_cloth(colour):
+    """Faded, grimy striped canvas, generated (cached)."""
+    import random
+    path = os.path.join(CACHE, "awning_%s.png" % colour)
+    if os.path.exists(path):
+        return path
+    os.makedirs(CACHE, exist_ok=True)
+    base = {"red": (112, 34, 28), "blue": (40, 56, 80)}[colour]
+    cream = (178, 164, 132)
+    rng = random.Random(colour)
+    img = Image.new("RGB", (512, 256))
+    px = img.load()
+    for x in range(512):
+        c = base if (x // 64) % 2 == 0 else cream
+        for y in range(256):
+            n = rng.uniform(0.82, 1.0) * (0.72 + 0.28 * (1 - y / 255))   # grime gathers at the hem
+            px[x, y] = tuple(int(v * n) for v in c)
+    img.save(path)
+    return path
+
+
+def box(name, centre, size, mat, parent):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=centre)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.cube_project(cube_size=0.8)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def quad(name, pts, uvs, mat, parent):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(pts, [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new()
+    for i, l in enumerate(me.loops):
+        uv.data[i].uv = uvs[l.vertex_index]
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def build_stall(angle, colour):
+    """A trader's stall: plank counter, four posts, a sloping striped awning,
+    and goods on the counter (baskets of fruit, a bowl of limes, jug, pots)."""
+    import random
+    from polyhaven import photo
+    rng = random.Random(colour)
+    photo("weathered_brown_planks")                 # cached diffuse map
+    wood = image_mat("wood", os.path.join(HERE, ".cache", "weathered_brown_planks_diff_1k.jpg"))
+    cloth = image_mat("cloth", awning_cloth(colour), 0.95)
+    cloth.use_backface_culling = False
+    root = bpy.data.objects.new("stall", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(angle))
+    a = math.radians(angle)
+
+    def world(u, v):           # stall frame (u along the counter, v back) -> world
+        return (u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a))
+
+    box("counter", (0, 0, 0.42), (1.5, 0.62, 0.84), wood, root)
+    box("top", (0, -0.02, 0.86), (1.62, 0.72, 0.05), wood, root)
+    # a lean-to awning over the back half only: our camera looks down from high
+    # up, so a full roof would hide everything on the counter
+    for u in (-0.76, 0.76):
+        box("post", (u, 0.34, 1.0), (0.07, 0.07, 2.0), wood, root)
+    box("beam", (0, 0.34, 2.0), (1.62, 0.08, 0.08), wood, root)
+    quad("awning", [(-0.88, 0.44, 2.06), (0.88, 0.44, 2.06), (0.88, -0.02, 1.86), (-0.88, -0.02, 1.86)],
+         [(0, 1), (1, 1), (1, 0.2), (0, 0.2)], cloth, root)
+    quad("valance", [(-0.88, -0.02, 1.86), (0.88, -0.02, 1.86), (0.88, -0.02, 1.68), (-0.88, -0.02, 1.68)],
+         [(0, 0.2), (1, 0.2), (1, 0), (0, 0)], cloth, root)
+    bpy.context.view_layer.update()
+    deg = angle
+    g = 1.55                   # goods drawn larger than life
+    counter = 0.885
+
+    def put(asset, u, v, z=counter, yaw=0.0, k=1.0):
+        x, y = world(u, v)
+        return place(asset, x, y, deg + yaw, None, k * g, 1.0, z)
+
+    def heap(asset, u, v, z, radius, n, k=1.0):
+        for _ in range(n):
+            put(asset, u + rng.uniform(-radius, radius), v + rng.uniform(-radius, radius) * 0.7,
+                z + rng.uniform(0, 0.03), rng.uniform(0, 360), k * rng.uniform(0.9, 1.1))
+
+    top = put("wicker_basket_01", -0.45, -0.14)
+    heap("food_apple_01", -0.45, -0.14, top - 0.05, 0.15, 12)
+    top = put("wooden_bowl_01", 0.06, -0.16)
+    heap("food_lime_01", 0.06, -0.16, top - 0.04, 0.1, 8)
+    top = put("wicker_basket_02:wicker_basket_02_base", 0.5, -0.12)
+    heap("food_pomegranate_01", 0.5, -0.12, top - 0.06, 0.07, 4)
+    put("jug_01", 0.28, 0.16, yaw=40)
+    put("brass_pot_01", -0.12, 0.14, k=0.8)
+    put("ceramic_vase_03", -0.62, 0.18, k=0.9)
+    put("ceramic_pot", 1.05, -0.15, z=0.0, k=0.55)
+    put("wooden_crate_02", -1.05, 0.05, z=0.0, yaw=10, k=0.55)
+
+
+BUILDERS = {"stall": build_stall}
 
 
 def crop(raw, kind_type):

@@ -960,12 +960,30 @@ func build_block(t: Vector2i, def: Dictionary) -> void:
 
 # Maps a sprite's local space onto the ground: a pixel h px above the sprite's
 # origin lands h * sun further along the ground.
-func shadow_xform(spr: Sprite2D) -> Transform2D:
+# pivot: local y of the sprite's ground line (its lowest pixels); heights are
+# measured from there, so a squat object's shadow starts right under it.
+func shadow_xform(spr: Sprite2D, pivot := 0.0) -> Transform2D:
 	var sc := spr.scale
-	return Transform2D(Vector2(sc.x, 0), Vector2(-sun.x, -sun.y) * sc.y, spr.position)
+	var origin := spr.position + (Vector2(0, pivot) + sun * pivot) * sc.y
+	return Transform2D(Vector2(sc.x, 0), Vector2(-sun.x, -sun.y) * sc.y, origin)
 
 
-func make_shadow(spr: Sprite2D) -> Sprite2D:
+var _base_cache := {}
+
+# Local y of a still sprite's lowest opaque row (cached per texture).
+func ground_line(spr: Sprite2D) -> float:
+	var tex := spr.texture
+	if not _base_cache.has(tex):
+		var img := tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		var used := img.get_used_rect()
+		_base_cache[tex] = float(used.end.y) if used.size.y > 0 else float(img.get_height())
+	var top := spr.offset.y - (tex.get_height() * 0.5 if spr.centered else 0.0)
+	return top + _base_cache[tex] - 2.0
+
+
+func make_shadow(spr: Sprite2D, pivot := 0.0) -> Sprite2D:
 	var sh := Sprite2D.new()
 	sh.texture = spr.texture
 	sh.centered = spr.centered
@@ -974,7 +992,7 @@ func make_shadow(spr: Sprite2D) -> Sprite2D:
 	sh.offset = spr.offset
 	sh.flip_h = spr.flip_h
 	sh.modulate = Color.BLACK
-	sh.transform = shadow_xform(spr)
+	sh.transform = shadow_xform(spr, pivot)
 	shadow_root.add_child(sh)
 	return sh
 
@@ -982,7 +1000,7 @@ func make_shadow(spr: Sprite2D) -> Sprite2D:
 # A still sprite's shadow (props, building columns); freed with the map.
 func add_shadow(spr: Sprite2D) -> void:
 	if sun != Vector2.ZERO:
-		wall_nodes.append(make_shadow(spr))
+		wall_nodes.append(make_shadow(spr, ground_line(spr)))
 
 
 # A moving sprite's shadow (hero, NPCs, monsters), copied from it every frame.
@@ -1003,6 +1021,7 @@ func sync_actor_shadows() -> void:
 			continue
 		sh.visible = spr.visible
 		sh.texture = spr.texture
+		sh.centered = spr.centered
 		sh.region_enabled = spr.region_enabled
 		sh.region_rect = spr.region_rect
 		sh.offset = spr.offset

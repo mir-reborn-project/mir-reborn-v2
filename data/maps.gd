@@ -72,7 +72,7 @@ const MAPS := {
 			"soil": [["sprouts", "wheat"], 0.55],
 			"sand": [["shells", "pebbles", "stones"], 0.12],
 			"dirt": [["pebbles", "stones", "weeds", "branches"], 0.3],
-			"cobble": [["weeds", "weeds", "stones"], 0.12],
+			"cobble": [["weeds", "weeds", "stones", "litter", "litter", "litter"], 0.22],
 		},
 		"blocks": {
 			"W": {"top": "stone_top", "side": "stone_side", "h": 56},

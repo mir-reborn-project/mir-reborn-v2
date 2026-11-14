@@ -1,0 +1,34 @@
+# Screenshot tour of Saltmere. Saves PNGs into $SHOT_DIR (default /tmp).
+#   SHOT_DIR=/tmp/shots xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -s tools/tests/screenshots.gd
+extends SceneTree
+var g
+var t := 0.0
+var step := 0
+var spots := [["w_plaza", Vector2i(19, 57)], ["w_docks", Vector2i(16, 66)], ["w_lighthouse", Vector2i(35, 61)], ["w_behind", Vector2i(10, 57)], ["w_shore", Vector2i(58, 62)], ["w_woods", Vector2i(12, 9)]]
+var next_at := 1.0
+func _initialize() -> void:
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+func snap(name: String) -> void:
+	var dir := OS.get_environment("SHOT_DIR")
+	if dir.is_empty():
+		dir = "/tmp"
+	root.get_texture().get_image().save_png(dir.path_join(name + ".png"))
+	print("saved ", name, " npcs=", g.npcs.size(), " monsters=", g.monsters.size(), " walls+props=", g.wall_nodes.size(), " fps=", Engine.get_frames_per_second())
+func put(p: Vector2i) -> void:
+	g.player = p; g.draw_grid = Vector2(p); g.target = p
+func _process(delta: float) -> bool:
+	t += delta
+	if t < next_at:
+		return false
+	if step < spots.size():
+		if g.player != spots[step][1]:
+			put(spots[step][1])
+			next_at = t + 1.2
+			return false
+		snap(spots[step][0])
+		step += 1
+		next_at = t + 0.1
+		return false
+	quit()
+	return false

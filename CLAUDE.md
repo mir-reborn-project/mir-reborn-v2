@@ -1,0 +1,100 @@
+# Mir Reborn — project guide
+
+A nostalgic isometric action RPG for Android, built in Godot 4.7 (GDScript,
+Compatibility renderer). It recreates the *feel and mechanics* of old Korean
+MMOs like Legend of Mir 2 (click-to-move tile combat, open world, dungeons,
+loot) with **original content only**. Never copy names, characters, maps, art
+or data from Mir or other games; "inspired by" themes are fine.
+
+## What the owner wants
+- Nostalgia first: dark, gritty, pre-rendered look. **Not** cartoony
+  (no Stardew/Pokémon outlines or bright palettes).
+- Free art for now (CC0 photos, Blender renders of CC0 models, generated
+  textures); paid art later as fine-tuning. Every asset is a named PNG slot so
+  it can be swapped.
+- Phones are the target: keep draw calls < 400, texture memory < 100 MB,
+  textures ≤ 2048 px wide.
+- Show work with in-game screenshots; verify with the playthrough bot.
+
+## Running and testing
+Godot isn't installed; download the 4.7.2 Linux binary (from GitHub releases)
+into the scratchpad. Sprites are committed in `sprites/`, so no unpacking is
+needed. First import: `godot --headless --path . --import`.
+
+| Test (tools/tests/) | What it does |
+|---|---|
+| `playthrough.gd` | Bot: town → cave → Warrens → Old Ember → loot/equip/save → exit. Must end "back in Saltmere". |
+| `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
+| `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`. |
+| `draw_calls.gd` | Which layer costs how many draw calls. |
+
+Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
+Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
+playthrough. Last baseline: draw calls 151–302, texture memory 15–25 MB,
+logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
+
+## CI
+`.github/workflows/build.yml` builds a signed debug APK on every push (artifact
+"Mir-Reborn-Android"); a GitHub *release* is only published on manual
+"Run workflow". Work happens on a feature branch; don't push to main.
+
+## Code map (main.gd is the game; data files hold content)
+- `main.gd` — everything at runtime: map loading, ground chunks, blocks,
+  props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
+  Key functions: `load_map`, `build_chunks`/`draw_ground` (ground as one mesh
+  per texture per 16×16 chunk), `build_water` (one mesh + `water.gdshader`),
+  `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
+  (packed sprite sheets via `data/sprites.gd`), `update_monsters`/
+  `update_boss`, `update_npcs` (sentries kill nearby monsters, villagers
+  wander), `update_lights` (post shader), `update_prop_fade`.
+- `data/maps.gd` — map definitions: char legends for ground / blocks / props /
+  buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
+  the top explain every key. Maps: `saltmere` (overworld, rows from
+  `data/world_saltmere.gd`), `warrens` (dungeon, inline rows).
+- `data/monster_types.gd`, `data/items.gd` (items, rarities, loot tables),
+  `data/sprites.gd` (generated sheet layouts).
+- `inventory.gd` (bag/gear/gold/potions, saved to `user://save.json`),
+  `inventory_ui.gd` (bag panel).
+- `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
+  grade. `water.gdshader` — water drift/shimmer.
+
+## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
+Rebuild order:
+1. `gen_world.py` → `data/world_saltmere.gd` (80×80 layout from shapes).
+   Placements after existing ones keep earlier spawns stable.
+2. `gen_tiles.py` → procedural textures/decals (water, hedges, decals, glows).
+3. `fetch_textures.py` → CC0 Poly Haven photo textures over the placeholders.
+4. `gen_props.py` → trees, bushes, well, stalls, ship, cave mouth…
+5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →
+   `tools/.cache/chars_raw`), `render_buildings.py` (→ `tiles/saltmere/bld_<x0>_<y0>.png`,
+   re-run after moving buildings), `render_items.py` (→ `items/`).
+6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (hero.zip, fox.zip and
+   renders: 8 directions, used anims only, cropped, ≤2048 px wide).
+
+Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
+
+## Hard-won gotchas
+- Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the
+  1.83 m mannequin = 88 px tall (matches the hero). Directions are "000"–"315",
+  clockwise from screen-up.
+- Blender: colours are linear — convert sRGB with `c ** 2.2`; glTF rigs import
+  with quaternions (set `rotation_mode = "XYZ"` before using Euler); clear
+  objects, not the factory settings, between renders or materials vanish.
+- Godot canvas shaders: fragment `COLOR` already includes the texture; meshes
+  without vertex colours render transparent black — always give colours.
+- `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
+  textures break batching: atlas them (decals/glows do).
+- Poly Haven's API rejects default Python user agents; `tools/polyhaven.py`
+  sends a generic one. OpenGameArt/Poly Haven hosts are allowed in the
+  `mir-reborn-v2` cloud environment.
+- Buildings: connected tiles of H/n (house) or L (lighthouse) form one
+  building; buildings must not touch or they merge.
+- Textures import VRAM-compressed by default (`[importer_defaults]` in
+  project.godot); `.import` and `.uid` files are git-ignored.
+
+## Ideas not yet done
+Merchant in the plaza (gold sink), day/night cycle (lampposts/lighthouse
+lights), second dungeon, quest-givers, more monster families, real CC0
+character models (Quaternius Universal Base Characters share the rig; itch.io
+only — needs the owner to download), larger town buildings.

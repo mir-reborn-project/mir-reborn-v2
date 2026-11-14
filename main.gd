@@ -17,6 +17,10 @@ const FEET_TABLE := {}
 const SETS := {
 	"hero": {"dir": "hero_sprites", "pattern": "%s_Sword_Body_%s.png", "frame": 180, "fallback_feet": 142},
 	"fox": {"dir": "fox_sprites", "pattern": "%s_Body_%s.png", "frame": 256, "fallback_feet": 174},
+	# Pre-rendered by tools/render_chars.py: feet are always at row 136 of each 160 px frame.
+	"sentry": {"dir": "chars/sentry", "pattern": "%s_Body_%s.png", "frame": 160, "fallback_feet": 136},
+	"townsfolk": {"dir": "chars/townsfolk", "pattern": "%s_Body_%s.png", "frame": 160, "fallback_feet": 136},
+	"farmer": {"dir": "chars/farmer", "pattern": "%s_Body_%s.png", "frame": 160, "fallback_feet": 136},
 }
 
 const Maps := preload("res://data/maps.gd")
@@ -59,10 +63,10 @@ const PROP_BASE := 12.0     # px from a prop image's bottom edge to the tile cen
 const MINIMAP_SCALE := 1.15
 
 const NPC_TYPES := {
-	"sentry": {"names": ["Sentry"], "tint": Color(0.68, 0.8, 1.2), "scale": 1.08, "wander": 0, "col": Color(0.55, 0.75, 1.0)},
-	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"],
-		"tint": Color(1.0, 0.9, 0.8), "scale": 0.95, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
-	"farmer": {"names": ["Farmer"], "tint": Color(1.1, 1.0, 0.7), "scale": 0.95, "wander": 4, "col": Color(0.9, 0.85, 0.6)},
+	"sentry": {"names": ["Sentry"], "set": "sentry", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0, "col": Color(0.55, 0.75, 1.0)},
+	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk",
+		"tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
+	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6)},
 }
 const LightingShader := preload("res://lighting.gdshader")
 
@@ -981,14 +985,19 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 	spr.scale = Vector2.ONE * float(nt["scale"])
 	var tint: Color = nt["tint"]
 	if kind == "townsfolk":
-		tint = tint * Color(rng.randf_range(0.8, 1.15), rng.randf_range(0.8, 1.1), rng.randf_range(0.8, 1.15))
+		# one rendered townsperson, dyed differently per person
+		tint = tint * Color(rng.randf_range(0.75, 1.15), rng.randf_range(0.75, 1.1), rng.randf_range(0.7, 1.1))
 	spr.modulate = tint
+	# Use the pre-rendered set if it's there, else fall back to the hero's sprites.
+	var set_id: String = nt.get("set", "hero")
+	if get_tex(set_id, "Idle", "180") == null:
+		set_id = "hero"
 	actors.add_child(spr)
 	npcs.append({
 		"kind": kind, "name": pick(nt["names"], rng), "pos": p, "home": p, "draw": Vector2(p),
 		"spr": spr, "face": ["090", "135", "180", "225"][rng.randi() % 4], "anim": "Idle",
 		"anim_t": rng.randf() * 2.0, "move_t": rng.randf_range(1.0, 5.0), "path": [],
-		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0,
+		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0, "set": set_id,
 	})
 
 
@@ -1054,7 +1063,7 @@ func update_npcs(delta: float) -> void:
 			n["anim_t"] = 0.0
 		n["anim_t"] += delta
 		var spr: Sprite2D = n["spr"]
-		var prog := show_frame(spr, "hero", a, n["face"], n["anim_t"], fps, loop)
+		var prog := show_frame(spr, n["set"], a, n["face"], n["anim_t"], fps, loop)
 		if n["busy"]:
 			var v = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:

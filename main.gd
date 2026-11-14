@@ -22,6 +22,7 @@ const MonsterTypes := preload("res://data/monster_types.gd")
 const Items := preload("res://data/items.gd")
 const Inventory := preload("res://inventory.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
+const ShopUI := preload("res://shop_ui.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -64,7 +65,12 @@ const NPC_TYPES := {
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk",
 		"tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
 	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6)},
+	# "shop": click to trade (shop_ui.gd); "face": fixed facing instead of a random one
+	"merchant": {"names": ["Odric the Pedlar"], "set": "merchant", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(1.0, 0.78, 0.35), "shop": true, "face": "180"},
 }
+const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
+const TRADE_LEAVE := 3       # walking further than this closes it
 const LightingShader := preload("res://lighting.gdshader")
 
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
@@ -171,6 +177,8 @@ class Minimap extends Control:
 		for n: Dictionary in game.npcs:
 			if n["kind"] == "sentry":
 				draw_circle(grid_to_mini(n["draw"] + Vector2(0.5, 0.5)), 1.8, Color(0.5, 0.75, 1.0))
+			elif NPC_TYPES[n["kind"]].get("shop", false):
+				draw_circle(grid_to_mini(n["draw"] + Vector2(0.5, 0.5)), 3.0, Color(1.0, 0.78, 0.35))
 		for m: Dictionary in game.monsters:
 			if m["alive"]:
 				draw_circle(grid_to_mini(m["draw"] + Vector2(0.5, 0.5)), 1.6, Color(1.0, 0.3, 0.2))
@@ -255,6 +263,8 @@ var last_pickup_tile := Vector2i(-1, -1)
 var inv = Inventory.new()
 var bag_ui: Control
 var bag_button: Button
+var shop_ui: Control
+var trade_with = null        # merchant NPC the hero is walking to / trading with
 var theme := {}
 var decals: Array = []
 var glows: Array = []
@@ -631,6 +641,11 @@ func build_ui() -> void:
 	bag_ui.visible = false
 	layer.add_child(bag_ui)
 	bag_ui.setup(inv, stats_text)
+	shop_ui = ShopUI.new()
+	shop_ui.visible = false
+	layer.add_child(shop_ui)
+	shop_ui.setup(inv)
+
 	bag_ui.drop_requested.connect(func(id: String) -> void:
 		ground_items.append({"tile": player, "id": id, "gold": 0, "age": 0.0})
 		last_pickup_tile = player)
@@ -638,8 +653,27 @@ func build_ui() -> void:
 
 func toggle_bag() -> void:
 	bag_ui.visible = not bag_ui.visible
+	shop_ui.visible = false
 	if bag_ui.visible:
 		bag_ui.refresh()
+
+
+# Merchant whose figure is under the screen point p, or null.
+func shop_npc_at(p: Vector2):
+	for n: Dictionary in npcs:
+		if NPC_TYPES[n["kind"]].get("shop", false):
+			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
+				return n
+	return null
+
+
+func open_shop(n: Dictionary) -> void:
+	var d: Vector2i = n["pos"] - player
+	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
+	n["greet"] = true
+	n["anim_t"] = 0.0
+	bag_ui.visible = false
+	shop_ui.open(n["name"])
 
 
 func stats_text() -> String:
@@ -670,6 +704,9 @@ func load_map(id: String, at: String) -> void:
 	bolts.clear()
 	attack_target = null
 	attacking = false
+	trade_with = null
+	if shop_ui != null:
+		shop_ui.visible = false
 
 	map_id = id
 	map_def = Maps.MAPS[id]
@@ -1015,9 +1052,10 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 	actors.add_child(spr)
 	npcs.append({
 		"kind": kind, "name": pick(nt["names"], rng), "pos": p, "home": p, "draw": Vector2(p),
-		"spr": spr, "face": ["090", "135", "180", "225"][rng.randi() % 4], "anim": "Idle",
+		"spr": spr, "face": nt.get("face", ["090", "135", "180", "225"][rng.randi() % 4]), "anim": "Idle",
 		"anim_t": rng.randf() * 2.0, "move_t": rng.randf_range(1.0, 5.0), "path": [],
 		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0, "set": set_id,
+		"greet": false,
 	})
 
 
@@ -1053,6 +1091,10 @@ func update_npcs(delta: float) -> void:
 				a = "Attack"
 				fps = ATTACK_FPS
 				loop = false
+		elif n["greet"]:
+			a = "Attack"      # the merchant's beckoning gesture
+			fps = IDLE_FPS * 1.5
+			loop = false
 		elif int(nt["wander"]) > 0:
 			var path: Array = n["path"]
 			var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
@@ -1084,6 +1126,8 @@ func update_npcs(delta: float) -> void:
 		n["anim_t"] += delta
 		var spr: Sprite2D = n["spr"]
 		var prog := show_frame(spr, n["set"], a, n["face"], n["anim_t"], fps, loop)
+		if n["greet"] and prog >= 1.0:
+			n["greet"] = false
 		if n["busy"]:
 			var v = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:
@@ -1242,9 +1286,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_M:
 			minimap.visible = not minimap.visible
 			return
+		if event.keycode == KEY_ESCAPE:
+			shop_ui.visible = false
+			bag_ui.visible = false
+			return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
 		var p := get_global_mouse_position()
 		attack_target = null
+		trade_with = shop_npc_at(p)
+		if trade_with != null:
+			target = trade_with["pos"]
+			return
 		var best := INF
 		for m: Dictionary in monsters:
 			if not m["alive"]:
@@ -1307,6 +1359,19 @@ func decide_hero_action() -> void:
 			anim_time = 0.0
 			return
 		target = m["pos"]
+	elif trade_with != null:
+		var tw: Dictionary = trade_with
+		if cheb(tw["pos"] - player) <= TRADE_RANGE:
+			trade_with = null
+			target = player
+			open_shop(tw)
+			return
+		target = tw["pos"]
+		var route := path_to(player, target)
+		if route.size() < 2 or not tile_free(route[1]):
+			trade_with = null      # can't get there
+			target = player
+			return
 	pick_up_at(player, false)   # gold is picked up just by walking over it
 	if player == target:
 		if last_pickup_tile != player:
@@ -1736,6 +1801,13 @@ func update_ui(delta: float) -> void:
 	var bd: Vector2i = inv.bonus_dmg()
 	hp_label.text = "HP %d / %d    DMG %d-%d    Gold %d" % [
 		hero_hp, max_hp(), HERO_DMG_MIN + bd.x, HERO_DMG_MAX + bd.y, inv.gold]
+	if shop_ui.visible:
+		var near := false
+		for n: Dictionary in npcs:
+			if NPC_TYPES[n["kind"]].get("shop", false) and cheb(n["pos"] - player) <= TRADE_LEAVE:
+				near = true
+		if not near or hero_dead:
+			shop_ui.visible = false
 	potion_button.text = "Potion x%d" % inv.potions
 	potion_button.disabled = inv.potions <= 0 or potion_cd > 0.0
 	banner_t = maxf(0.0, banner_t - delta)

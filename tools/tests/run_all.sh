@@ -21,7 +21,7 @@ run() {   # name, timeout seconds, command...
   timeout "$limit" "$@" > "$log" 2>&1
   local code=$?
   local detail result
-  detail=$(grep -E "^(PASS|FAIL) |back in Saltmere|CLEARED|TIMEOUT|draw calls|walking" "$log" | tail -6 | sed 's/|/\\|/g' | paste -sd ';' -)
+  detail=$(grep -E "^(PASS|FAIL) |back in Saltmere|trade panel|CLEARED|TIMEOUT|draw calls|walking" "$log" | tail -6 | sed 's/|/\\|/g' | paste -sd ';' -)
   if grep -q "SCRIPT ERROR" "$log"; then
     code=1
     detail="script error: $(grep -m1 -A1 'SCRIPT ERROR' "$log" | paste -sd ' ' - | sed 's/|/\\|/g')"
@@ -32,6 +32,7 @@ run() {   # name, timeout seconds, command...
 }
 
 run playthrough 1200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/playthrough.gd
+run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd
 run logic_speed 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
 run render_budget 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/perf_render.gd
 run screenshots 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/screenshots.gd

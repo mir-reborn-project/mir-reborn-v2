@@ -37,6 +37,41 @@ func add(id: String) -> bool:
 	return true
 
 
+static func buy_price(id: String) -> int:
+	return int(info(id).get("value", 0))
+
+
+static func sell_price(id: String) -> int:
+	return maxi(1, int(buy_price(id) * Items.SELL_RATE))
+
+
+# Why buying id would fail ("" if it can be bought).
+func cannot_buy(id: String) -> String:
+	if gold < buy_price(id):
+		return "Not enough gold"
+	if info(id).get("slot", "") == "potion":
+		return "Potion belt is full" if potions >= BELT_MAX else ""
+	return "Bag is full" if bag.size() >= BAG_SIZE else ""
+
+
+func buy(id: String) -> bool:
+	if cannot_buy(id) != "":
+		return false
+	gold -= buy_price(id)
+	return add(id)   # add() saves and signals
+
+
+# Sells bag[index] to the merchant. Returns the gold paid (0 if nothing sold).
+func sell(index: int) -> int:
+	if index < 0 or index >= bag.size():
+		return 0
+	var price := sell_price(bag[index])
+	bag.remove_at(index)
+	gold += price
+	_changed()
+	return price
+
+
 func add_gold(amount: int) -> void:
 	gold += amount
 	_changed()

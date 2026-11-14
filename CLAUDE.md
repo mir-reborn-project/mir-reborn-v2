@@ -24,9 +24,10 @@ needed. First import: `godot --headless --path . --import`.
 | Test (tools/tests/) | What it does |
 |---|---|
 | `playthrough.gd` | Bot: town → cave → Warrens → Old Ember → loot/equip/save → exit. Must end "back in Saltmere". |
+| `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
-| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`. |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR` (ends with `w_merchant` and the open trade panel `w_shop`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -35,7 +36,7 @@ run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: draw calls 151–302, texture memory 15–25 MB,
+playthrough. Last baseline: draw calls 152–302, texture memory 15–25 MB,
 logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
 
 ## CI
@@ -51,15 +52,24 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
   `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
   (packed sprite sheets via `data/sprites.gd`), `update_monsters`/
   `update_boss`, `update_npcs` (sentries kill nearby monsters, villagers
-  wander), `update_lights` (post shader), `update_prop_fade`.
+  wander, the merchant greets), `update_lights` (post shader), `update_prop_fade`.
+  Trading: `NPC_TYPES` entries with `"shop": true` are clickable (`shop_npc_at`);
+  the click sets `trade_with`, `decide_hero_action` walks the hero next to them
+  and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
   the top explain every key. Maps: `saltmere` (overworld, rows from
   `data/world_saltmere.gd`), `warrens` (dungeon, inline rows).
-- `data/monster_types.gd`, `data/items.gd` (items, rarities, loot tables),
+- `data/monster_types.gd`, `data/items.gd` (items, rarities, loot tables,
+  item `value`s, the merchant's `SHOP_STOCK` and `SELL_RATE`),
   `data/sprites.gd` (generated sheet layouts).
-- `inventory.gd` (bag/gear/gold/potions, saved to `user://save.json`),
-  `inventory_ui.gd` (bag panel).
+- `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
+  `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
+  panel: wares left, your bag right; same look as the bag).
+- The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands behind the
+  north-west plaza stall at (14, 50); his sprites are a Blender render
+  (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
+  "Attack" from the Interact clip).
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
   grade. `water.gdshader` — water drift/shimmer.
 
@@ -74,7 +84,9 @@ Rebuild order:
    `tools/.cache/chars_raw`), `render_buildings.py` (→ `tiles/saltmere/bld_<x0>_<y0>.png`,
    re-run after moving buildings), `render_items.py` (→ `items/`).
 6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (hero.zip, fox.zip and
-   renders: 8 directions, used anims only, cropped, ≤2048 px wide).
+   renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
+   no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
+   re-render only the characters you changed.
 
 Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
 
@@ -98,7 +110,8 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   project.godot); `.import` and `.uid` files are git-ignored.
 
 ## Ideas not yet done
-Merchant in the plaza (gold sink), day/night cycle (lampposts/lighthouse
+More merchants/stock tiers (e.g. a dungeon-gear smith; stock that rotates),
+buy-back of sold items, day/night cycle (lampposts/lighthouse
 lights), second dungeon, quest-givers, more monster families, real CC0
 character models (Quaternius Universal Base Characters share the rig; itch.io
 only — needs the owner to download), larger town buildings.

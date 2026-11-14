@@ -75,7 +75,7 @@ const MAPS := {
 			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
 			"m": "stall", "k": ["barrel", "crates"], "y": "haystack", "c": "scarecrow", "Z": "ship",
 		},
-		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer"},
+		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant"},
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},

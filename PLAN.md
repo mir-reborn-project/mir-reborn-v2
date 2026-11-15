@@ -160,5 +160,5 @@ only planned use of the top model.
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
 | 2026-11-15 | T1 Levels and XP | DONE | ~14 | pass (run 41) | Level curve 30*lv XP; +10 HP, +1 dmg per level; full heal on level-up; sentry kills give no XP. |
-| 2026-11-15 | T2 Merchant | DONE | ~14 | see PR (run 43) | Merged ccr-46ba49c9-vgl2lx; only conflict was update_ui in main.gd (kept Lv label + shop auto-close). |
+| 2026-11-15 | T2 Merchant | DONE | ~14 | pass (run 43) | Merged ccr-46ba49c9-vgl2lx; only conflict was update_ui in main.gd (kept Lv label + shop auto-close). |
 | 2026-11-15 | Plan written | DONE | 6 | n/a | Top model; no game code changed. |

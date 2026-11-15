@@ -9,6 +9,14 @@
 #   xp                   experience for a kill (default: hp / 2)
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
 
+# Elites: ordinary monsters (never bosses) that roll tougher on spawn.
+#   chance   per spawn / respawn      min_town  tiles from the start point
+#   extra    one guaranteed extra loot roll, one rarity up from the type's weakest drop
+const ELITE := {
+	"chance": 0.06, "scale": 1.15, "hp": 2.5, "dmg": 1.5, "xp": 3, "min_town": 12,
+	"tint": Color(1.0, 0.8, 0.45), "prefix": "Elite",
+}
+
 const TYPES := {
 	"fox": {
 		"name": "Fox", "hp": 30, "dmg": [2, 5], "move": 0.55, "attack": 1.3,

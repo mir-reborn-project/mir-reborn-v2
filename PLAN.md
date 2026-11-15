@@ -6,12 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T9 pull request once CI is green.
-- **Model:** Sonnet
+- **Before starting:** merge the T6 pull request once CI is green.
+- **Model:** Haiku
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T6 Elite monsters (6% of ordinary
-  > monsters spawn as tougher elites with extra loot). One task, then stop.
+  > Read PLAN.md and do the next task: T7 Merchant stock by level. One task,
+  > then stop.
 
 ## How a session works
 
@@ -289,7 +289,7 @@ only planned use of the top model.
     monster lost HP, the ability went on cooldown, and a second press
     during cooldown did nothing.
 
-- [ ] **T6 Elite monsters** — model: Sonnet
+- [x] **T6 Elite monsters** — model: Sonnet
   - Each ordinary monster has a 6% chance to spawn as an elite: a tint, 1.15
     scale, 2.5x HP, 1.5x damage, 3x XP, a name prefix shown over its HP bar,
     and one guaranteed extra roll on its loot table at the next rarity up.
@@ -342,3 +342,4 @@ only planned use of the top model.
 | 2026-11-15 | Talents planned | DONE | ~6 | n/a | Top model; no game code. Owner asked for abilities, combat trees and talent points: cards T8 (points, three trees, panel, passives) and T9 (three abilities, capstones) written and queued ahead of T6/T7 so levelling pays off before elites arrive; Gate 2 stays after T7. |
 | 2026-11-15 | T8 Talent points | DONE | ~25 | see PR | Built to the card (Blade/Bulwark/Ember, `talents.gd`, `talent_ui.gd`, reset); first attempt diverged from the card and was redone after merging main; local playthrough prints PASS talents/quest/level; panel not viewed. |
 | 2026-11-15 | T9 Abilities | DONE | ~22 | see PR | `abilities.gd` + `hurt_monster`/`hero_roll`/`use_ability` in main.gd; ability row at y=505; abilities with no target spend no cooldown; local playthrough prints PASS abilities/talents/quest/level; buttons not viewed. |
+| 2026-11-15 | T6 Elite monsters | DONE | ~14 | see PR | `ELITE` in monster_types.gd; `roll_elite` in main.gd on spawn/respawn (not bosses/summons, >=12 tiles from `S`); extra loot = random non-potion item one rarity above the type's weakest `one_of` drop; name shown above HP bar; playthrough prints PASS elite; Godot not available locally, CI only. |

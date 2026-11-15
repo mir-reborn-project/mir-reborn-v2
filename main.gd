@@ -1689,7 +1689,7 @@ func update_prop_fade() -> void:
 				faded.append(spr)
 
 
-func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false) -> Dictionary:
+func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false, force_elite := false) -> Dictionary:
 	var mt: Dictionary = MonsterTypes.TYPES[type_id]
 	var spr := Sprite2D.new()
 	spr.visible = false
@@ -1706,9 +1706,31 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 		"biting": false, "bite_done": false, "engaged": false, "appearing": appear,
 		"cast": null, "cast_cd": BOSS_FIRST_CAST, "next_cast": "slam",
 		"called_cubs": false, "enraged": false,
+		"elite": false, "maxhp": int(mt["hp"]), "scale": float(mt["scale"]),
+		"tint": mt["tint"], "dmg_mult": 1.0, "xp_mult": 1,
 	}
+	if not summoned:
+		roll_elite(m, force_elite)
 	monsters.append(m)
 	return m
+
+
+# Makes an ordinary monster an elite (see MonsterTypes.ELITE), or back to normal.
+func roll_elite(m: Dictionary, force := false) -> void:
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	var E: Dictionary = MonsterTypes.ELITE
+	var ok: bool = not m["boss"] and not m["summoned"] and cheb(m["home"] - markers.get("S", Vector2i(-999, -999))) >= int(E["min_town"])
+	var elite: bool = force or (ok and randf() < float(E["chance"]))
+	m["elite"] = elite
+	m["maxhp"] = int(round(int(mt["hp"]) * (float(E["hp"]) if elite else 1.0)))
+	m["hp"] = m["maxhp"]
+	m["scale"] = float(mt["scale"]) * (float(E["scale"]) if elite else 1.0)
+	m["tint"] = (mt["tint"] * E["tint"]) if elite else mt["tint"]
+	m["dmg_mult"] = float(E["dmg"]) if elite else 1.0
+	m["xp_mult"] = int(E["xp"]) if elite else 1
+	var spr: Sprite2D = m["spr"]
+	spr.scale = Vector2.ONE * float(m["scale"])
+	spr.modulate = m["tint"]
 
 
 # ---------------------------------------------------------------- input
@@ -1748,7 +1770,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		for m: Dictionary in monsters:
 			if not m["alive"]:
 				continue
-			var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
+			var sc: float = m["scale"]
 			var c := grid_to_screen(m["draw"]) + Vector2(0, -40 * sc)
 			var d := c.distance_to(p)
 			if d < 55.0 * sc and d < best:
@@ -2012,7 +2034,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		quest_event("kill", m["type"])
 		if m["boss"]:
 			quest_event("boss", m["type"])
-		var gained := inv.add_xp(int(mt.get("xp", int(mt["hp"]) / 2)))
+		var gained := inv.add_xp(int(mt.get("xp", int(mt["hp"]) / 2)) * int(m["xp_mult"]))
 		if gained > 0:
 			hero_hp = max_hp()
 			show_banner("Level %d! +1 talent point" % inv.level)
@@ -2041,6 +2063,20 @@ func drop_loot(m: Dictionary) -> void:
 			drops.append({"id": e["item"], "gold": 0})
 		elif e.has("one_of"):
 			var pool: Array = e["one_of"]
+			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
+	if m["elite"]:
+		var order: Array = ["common", "magic", "rare"]
+		var low := 2
+		for e: Dictionary in Items.LOOT.get(m["type"], []):
+			if e.has("one_of"):
+				for id: String in e["one_of"]:
+					low = mini(low, order.find(Items.ITEMS[id]["rarity"]))
+		var tier: String = order[mini(low + 1, 2)]
+		var pool: Array = []
+		for id: String in Items.ITEMS:
+			if Items.ITEMS[id]["rarity"] == tier and Items.ITEMS[id]["slot"] != "potion":
+				pool.append(id)
+		if not pool.is_empty():
 			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
 	var spots := drop_spots(m["pos"], drops.size())
 	for i in drops.size():
@@ -2106,7 +2142,7 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 func revive_monster(m: Dictionary) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	m["alive"] = true
-	m["hp"] = int(mt["hp"])
+	roll_elite(m)
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
 	m["biting"] = false
@@ -2117,7 +2153,7 @@ func revive_monster(m: Dictionary) -> void:
 # Gives up the chase: walk home and heal up. Bosses also reset their fight.
 func disengage(m: Dictionary) -> void:
 	m["engaged"] = false
-	m["hp"] = int(MonsterTypes.TYPES[m["type"]]["hp"])
+	m["hp"] = m["maxhp"]
 	if m["boss"]:
 		m["cast"] = null
 		m["cast_cd"] = BOSS_FIRST_CAST
@@ -2134,7 +2170,7 @@ func monster_bite(m: Dictionary) -> void:
 	if hero_dead or cheb(player - m["pos"]) > 1:
 		return
 	var dmg: Array = MonsterTypes.TYPES[m["type"]]["dmg"]
-	damage_hero(randi_range(dmg[0], dmg[1]), Color(1.0, 0.3, 0.3))
+	damage_hero(int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"]))), Color(1.0, 0.3, 0.3))
 
 
 func update_monsters(delta: float) -> void:
@@ -2734,7 +2770,7 @@ func draw_fx(ci: CanvasItem) -> void:
 			continue
 		if cheb(m["pos"] - player) > 16:
 			continue
-		var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
+		var sc: float = m["scale"]
 		var mc := grid_to_screen(m["draw"])
 		ci.draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
 		ci.draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
@@ -2790,9 +2826,13 @@ func _draw_overlay() -> void:
 	for m: Dictionary in monsters:
 		if not m["alive"] or m["boss"] or cheb(m["pos"] - player) > 18:
 			continue
-		var sc: float = MonsterTypes.TYPES[m["type"]]["scale"]
+		var sc: float = m["scale"]
 		var mc := grid_to_screen(m["draw"]) + Vector2(0, -110 * sc)
-		var frac := float(m["hp"]) / float(MonsterTypes.TYPES[m["type"]]["hp"])
+		var frac := float(m["hp"]) / float(m["maxhp"])
+		if m["elite"]:
+			var en: String = "%s %s" % [MonsterTypes.ELITE["prefix"], MonsterTypes.TYPES[m["type"]]["name"]]
+			overlay.draw_string_outline(font, mc + Vector2(-80, -6), en, HORIZONTAL_ALIGNMENT_CENTER, 160, 15, 4, Color.BLACK)
+			overlay.draw_string(font, mc + Vector2(-80, -6), en, HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color(1.0, 0.8, 0.4))
 		overlay.draw_rect(Rect2(mc + Vector2(-28, 0), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
 		overlay.draw_rect(Rect2(mc + Vector2(-28, 0), Vector2(56 * frac, 7)), Color(0.8, 0.15, 0.15))
 	if not hero_dead:

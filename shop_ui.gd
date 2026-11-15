@@ -1,7 +1,8 @@
 extends Control
 # The merchant's trade panel, built in code like the bag (inventory_ui.gd).
-# Left: his wares (data/items.gd SHOP_STOCK) with prices. Right: your bag; tap an
-# item to see what he pays for it. One button buys or sells the selected item.
+# Left: his wares (data/items.gd SHOP_STOCK, only those your level allows) with
+# prices. Right: your bag; tap an item to see what he pays for it. One button
+# buys or sells the selected item.
 
 const Inventory := preload("res://inventory.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
@@ -16,6 +17,7 @@ var notice_label: Label      # what just happened (green, fades)
 var details: RichTextLabel
 var action_button: Button
 var stock_buttons: Array[Button] = []
+var stock_prices: Array[Label] = []
 var bag_buttons: Array[Button] = []
 var selected := {}            # {"buy": stock index} or {"sell": bag index}
 var notice_t := 0.0
@@ -68,8 +70,8 @@ func _button(text: String, pos: Vector2, sz: Vector2, cb: Callable) -> Button:
 	return b
 
 
-func _slot_button(pos: Vector2, cb: Callable) -> Button:
-	var b := _button("", pos, Vector2(80, 80), cb)
+func _slot_button(pos: Vector2, cb: Callable, sz := Vector2(80, 80)) -> Button:
+	var b := _button("", pos, sz, cb)
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -88,12 +90,15 @@ func _build() -> void:
 	_label("Wares", Vector2(24, 62), 20, Color(0.6, 0.56, 0.5))
 	_label("Sell from your bag", Vector2(330, 62), 20, Color(0.6, 0.56, 0.5))
 
+	# One slot per ware in the whole list; refresh() shows only the ones this
+	# hero's level allows. Four columns so eight wares fit left of the bag.
 	for k in Inventory.Items.SHOP_STOCK.size():
-		var pos := Vector2(24 + (k % 3) * 96, 96 + (k / 3) * 112)
-		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k})))
-		var price := _label("%dg" % Inventory.buy_price(Inventory.Items.SHOP_STOCK[k]), pos + Vector2(0, 82), 16, GOLD)
-		price.size = Vector2(80, 20)
+		var pos := Vector2(24 + (k % 4) * 76, 96 + (k / 4) * 112)
+		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k}), Vector2(68, 68)))
+		var price := _label("", pos + Vector2(0, 70), 16, GOLD)
+		price.size = Vector2(68, 20)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stock_prices.append(price)
 
 	for k in Inventory.BAG_SIZE:
 		var pos := Vector2(330 + (k % 5) * 88, 96 + (k / 5) * 88)
@@ -118,9 +123,15 @@ func _select(sel: Dictionary) -> void:
 	refresh()
 
 
+# The wares this hero's level allows, in stock order.
+func wares() -> Array:
+	return Inventory.Items.ware_ids(inv.level) if inv != null else []
+
+
 func selected_id() -> String:
 	if selected.has("buy"):
-		return Inventory.Items.SHOP_STOCK[selected["buy"]]
+		var list := wares()
+		return list[selected["buy"]] if selected["buy"] < list.size() else ""
 	if selected.has("sell"):
 		var k: int = selected["sell"]
 		return inv.bag[k] if k < inv.bag.size() else ""
@@ -131,8 +142,14 @@ func refresh() -> void:
 	if inv == null:
 		return
 	gold_label.text = "Gold: %d" % inv.gold
+	var list := wares()
 	for k in stock_buttons.size():
-		_style(stock_buttons[k], Inventory.Items.SHOP_STOCK[k], selected.get("buy", -1) == k)
+		var on := k < list.size()
+		stock_buttons[k].visible = on
+		stock_prices[k].visible = on
+		if on:
+			stock_prices[k].text = "%dg" % Inventory.buy_price(list[k])
+			_style(stock_buttons[k], list[k], selected.get("buy", -1) == k)
 	for k in bag_buttons.size():
 		var id: String = inv.bag[k] if k < inv.bag.size() else ""
 		_style(bag_buttons[k], id, selected.get("sell", -1) == k)

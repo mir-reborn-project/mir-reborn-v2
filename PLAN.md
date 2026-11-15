@@ -6,12 +6,19 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T6 pull request once CI is green.
-- **Model:** Haiku
+- **Before starting:** merge the T7 pull request once CI is green. Then
+  install the APK from CI on a phone and play for ten minutes (the gate
+  check: reachability of the abilities, the talent panel, and the trade
+  panel with eight wares at level 7).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T7 Merchant stock by level. One task,
-  > then stop.
+  > Gate 2 review. Read PLAN.md and run the review. My play notes: <owner fills in>
+
+  Play notes should cover: do the three abilities feel worth pressing, are
+  the buttons reachable with a thumb, is any tree an obvious best pick, and
+  does the trade panel's four-column wares grid look right at level 3, 5
+  and 7.
 
 ## How a session works
 
@@ -300,7 +307,7 @@ only planned use of the top model.
   - Check: playthrough passes; the bot forces one elite spawn, kills it and
     prints `PASS elite` when it gave 3x XP and dropped loot.
 
-- [ ] **T7 Merchant stock by level** — model: Haiku
+- [x] **T7 Merchant stock by level** — model: Haiku
   - `SHOP_STOCK` entries in `data/items.gd` get an optional `"lv"` (minimum
     hero level, default 1). Add three better wares at levels 3, 5 and 7 from
     existing items. `shop_ui.gd` lists only wares the hero's level allows.
@@ -342,4 +349,5 @@ only planned use of the top model.
 | 2026-11-15 | Talents planned | DONE | ~6 | n/a | Top model; no game code. Owner asked for abilities, combat trees and talent points: cards T8 (points, three trees, panel, passives) and T9 (three abilities, capstones) written and queued ahead of T6/T7 so levelling pays off before elites arrive; Gate 2 stays after T7. |
 | 2026-11-15 | T8 Talent points | DONE | ~25 | see PR | Built to the card (Blade/Bulwark/Ember, `talents.gd`, `talent_ui.gd`, reset); first attempt diverged from the card and was redone after merging main; local playthrough prints PASS talents/quest/level; panel not viewed. |
 | 2026-11-15 | T9 Abilities | DONE | ~22 | see PR | `abilities.gd` + `hurt_monster`/`hero_roll`/`use_ability` in main.gd; ability row at y=505; abilities with no target spend no cooldown; local playthrough prints PASS abilities/talents/quest/level; buttons not viewed. |
+| 2026-11-15 | T7 Merchant stock by level | DONE | ~22 | see PR | `SHOP_STOCK` entries are `{id, lv}` with `ware_ids(level)`; ashwood_sabre (3), studded_leather (5), dens_fang (7, chosen over cinder_ring); wares grid widened to 4 columns (68 px) so eight fit left of the bag; shop test prints PASS stock tiers; Godot not available locally, CI only. |
 | 2026-11-15 | T6 Elite monsters | DONE | ~14 | see PR | `ELITE` in monster_types.gd; `roll_elite` in main.gd on spawn/respawn (not bosses/summons, >=12 tiles from `S`); extra loot = random non-potion item one rarity above the type's weakest `one_of` drop; name shown above HP bar; playthrough prints PASS elite; Godot not available locally, CI only. |

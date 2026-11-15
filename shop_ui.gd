@@ -1,0 +1,198 @@
+extends Control
+# The merchant's trade panel, built in code like the bag (inventory_ui.gd).
+# Left: his wares (data/items.gd SHOP_STOCK) with prices. Right: your bag; tap an
+# item to see what he pays for it. One button buys or sells the selected item.
+
+const Inventory := preload("res://inventory.gd")
+const InventoryUI := preload("res://inventory_ui.gd")
+const BG := Color(0.08, 0.065, 0.06, 0.96)
+const GOLD := Color(1.0, 0.82, 0.35)
+
+var inv
+var title_label: Label
+var gold_label: Label
+var status_label: Label      # why the selected ware can't be bought (red)
+var notice_label: Label      # what just happened (green, fades)
+var details: RichTextLabel
+var action_button: Button
+var stock_buttons: Array[Button] = []
+var bag_buttons: Array[Button] = []
+var selected := {}            # {"buy": stock index} or {"sell": bag index}
+var notice_t := 0.0
+
+
+func setup(inventory) -> void:
+	inv = inventory
+	inv.changed.connect(refresh)
+	_build()
+	refresh()
+
+
+func open(merchant_name: String) -> void:
+	title_label.text = merchant_name
+	selected = {}
+	notice_label.text = ""
+	visible = true
+	refresh()
+
+
+# Shared look with the bag panel.
+func _box(border: Color, width := 2, bg := Color(0.16, 0.13, 0.11)) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = bg
+	b.border_color = border
+	b.set_border_width_all(width)
+	b.set_corner_radius_all(6)
+	return b
+
+
+func _label(text: String, pos: Vector2, font_size := 22, col := Color(0.86, 0.82, 0.76)) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", col)
+	add_child(l)
+	return l
+
+
+func _button(text: String, pos: Vector2, sz: Vector2, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.position = pos
+	b.size = sz
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 22)
+	b.pressed.connect(cb)
+	add_child(b)
+	return b
+
+
+func _slot_button(pos: Vector2, cb: Callable) -> Button:
+	var b := _button("", pos, Vector2(80, 80), cb)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	return b
+
+
+func _build() -> void:
+	position = Vector2(240, 70)
+	size = Vector2(800, 560)
+	var bg := Panel.new()
+	bg.size = size
+	bg.add_theme_stylebox_override("panel", _box(Color(0.42, 0.26, 0.14), 3, BG))
+	add_child(bg)
+	title_label = _label("", Vector2(24, 14), 30, GOLD)
+	gold_label = _label("", Vector2(560, 18), 24, GOLD)
+	_label("Wares", Vector2(24, 62), 20, Color(0.6, 0.56, 0.5))
+	_label("Sell from your bag", Vector2(330, 62), 20, Color(0.6, 0.56, 0.5))
+
+	for k in Inventory.Items.SHOP_STOCK.size():
+		var pos := Vector2(24 + (k % 3) * 96, 96 + (k / 3) * 112)
+		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k})))
+		var price := _label("%dg" % Inventory.buy_price(Inventory.Items.SHOP_STOCK[k]), pos + Vector2(0, 82), 16, GOLD)
+		price.size = Vector2(80, 20)
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	for k in Inventory.BAG_SIZE:
+		var pos := Vector2(330 + (k % 5) * 88, 96 + (k / 5) * 88)
+		bag_buttons.append(_slot_button(pos, _select.bind({"sell": k})))
+
+	details = RichTextLabel.new()
+	details.bbcode_enabled = true
+	details.scroll_active = false
+	details.position = Vector2(24, 318)
+	details.size = Vector2(296, 144)
+	details.add_theme_font_size_override("normal_font_size", 18)
+	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(details)
+	status_label = _label("", Vector2(24, 442), 18, Color(1.0, 0.5, 0.35))
+	notice_label = _label("", Vector2(330, 452), 20, Color(0.75, 0.9, 0.6))
+	action_button = _button("Buy", Vector2(24, 470), Vector2(200, 64), _on_action)
+	_button("Close", Vector2(650, 470), Vector2(126, 64), func(): visible = false)
+
+
+func _select(sel: Dictionary) -> void:
+	selected = sel
+	refresh()
+
+
+func selected_id() -> String:
+	if selected.has("buy"):
+		return Inventory.Items.SHOP_STOCK[selected["buy"]]
+	if selected.has("sell"):
+		var k: int = selected["sell"]
+		return inv.bag[k] if k < inv.bag.size() else ""
+	return ""
+
+
+func refresh() -> void:
+	if inv == null:
+		return
+	gold_label.text = "Gold: %d" % inv.gold
+	for k in stock_buttons.size():
+		_style(stock_buttons[k], Inventory.Items.SHOP_STOCK[k], selected.get("buy", -1) == k)
+	for k in bag_buttons.size():
+		var id: String = inv.bag[k] if k < inv.bag.size() else ""
+		_style(bag_buttons[k], id, selected.get("sell", -1) == k)
+	status_label.text = ""
+	var id := selected_id()
+	if id == "":
+		selected = {}
+		details.text = "[color=#9a9288]\"Coin for goods, goods for coin. Have a look.\"[/color]"
+		action_button.text = "Buy"
+		action_button.disabled = true
+		return
+	var text := InventoryUI.describe(id)
+	var slot: String = Inventory.info(id)["slot"]
+	var worn: String = inv.equipped.get(slot, "")
+	if worn != "" and worn != id:
+		text += "\n[color=#9a9288]Wearing:[/color] " + InventoryUI.describe(worn, true)
+	if selected.has("buy"):
+		var why: String = inv.cannot_buy(id)
+		if slot == "potion":
+			text += "\n[color=#9a9288]On your belt: %d / %d[/color]" % [inv.potions, Inventory.BELT_MAX]
+		action_button.text = "Buy  %dg" % Inventory.buy_price(id)
+		action_button.disabled = why != ""
+		status_label.text = why
+	else:
+		action_button.text = "Sell  +%dg" % Inventory.sell_price(id)
+		action_button.disabled = false
+	details.text = text
+
+
+func _style(b: Button, id: String, is_selected: bool) -> void:
+	b.icon = InventoryUI.icon_of(id)
+	var col := Inventory.rarity_color(id) if id != "" else Color(0.3, 0.26, 0.22)
+	if is_selected:
+		col = Color.WHITE
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, _box(col, 4 if is_selected else 2))
+
+
+func _on_action() -> void:
+	var id := selected_id()
+	if id == "":
+		return
+	if selected.has("buy"):
+		if inv.buy(id):
+			_notice("Bought %s." % Inventory.info(id)["name"])
+	else:
+		var paid: int = inv.sell(selected["sell"])
+		selected = {}
+		if paid > 0:
+			_notice("Sold %s for %d gold." % [Inventory.info(id)["name"], paid])
+	refresh()
+
+
+func _notice(text: String) -> void:
+	notice_label.text = text
+	notice_label.modulate.a = 1.0
+	notice_t = 3.0
+
+
+func _process(delta: float) -> void:
+	if notice_t > 0.0:
+		notice_t -= delta
+		notice_label.modulate.a = clampf(notice_t, 0.0, 1.0)

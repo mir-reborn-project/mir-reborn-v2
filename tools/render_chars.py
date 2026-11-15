@@ -93,6 +93,16 @@ CHARS = {
                     "head": SKIN},
         "gear": ["hair", "strawhat"],
     },
+    "merchant": {
+        # a hooded pedlar in a long oxblood coat with a heavy pack; stands at his stall
+        # and gestures (Interact, played as "Attack") when the hero comes to trade
+        "anims": {"Idle": ANIMS_CIVIL["Idle"], "Attack": ANIMS_CIVIL["Attack"]},
+        "regions": {"torso": ((0.30, 0.12, 0.10), 0.9, 0.0), "skirt": ((0.30, 0.12, 0.10), 0.9, 0.0),
+                    "arms": ((0.26, 0.11, 0.09), 0.9, 0.0), "hands": ((0.16, 0.11, 0.08), 0.7, 0.0),
+                    "legs": ((0.22, 0.10, 0.08), 0.9, 0.0), "feet": ((0.09, 0.07, 0.05), 0.7, 0.0),
+                    "head": SKIN},
+        "gear": ["hood", "coat", "pack", "purse"],
+    },
 }
 
 
@@ -341,7 +351,60 @@ def gear_rustsword(rig):
             o.data.materials.append(rust)
 
 
-GEAR = {"helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,
+def gear_hood(rig):
+    """Deep cloth hood: a shell round the head, open at the face, draping down the back."""
+    c = head_centre(rig)
+    cloth = material("hood", (0.22, 0.10, 0.08), 0.95, 0.0, noise=0.45)
+    o = add_mesh("hood", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.172, location=c + Vector((0, 0.025, 0.05))), cloth)
+    o.scale = (1.0, 1.1, 1.12)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for v in o.data.vertices:          # cut the face opening (front is -Y)
+        v.select = v.co.y < -0.1 and -0.14 < v.co.z < 0.02
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.delete(type="VERT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    drape = add_mesh("drape", lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.2, radius2=0.1, depth=0.3, location=c + Vector((0, 0.07, -0.2))), cloth)
+    drape.scale = (1.0, 0.55, 1.0)
+    attach(o, rig, "DEF-head")
+    attach(drape, rig, "DEF-spine.003")
+
+
+def gear_pack(rig):
+    """Trader's pack on the back: a laden box with a rolled blanket on top."""
+    b = rig.data.bones["DEF-spine.003"]
+    top = rig.matrix_world @ b.head_local
+    wood = material("pack", (0.28, 0.20, 0.13), 0.85, 0.0, noise=0.5)
+    roll = material("roll", (0.30, 0.27, 0.20), 0.95, 0.0, noise=0.5)
+    box = add_mesh("pack", lambda: bpy.ops.mesh.primitive_cube_add(size=1, location=top + Vector((0, 0.2, -0.08))), wood)
+    box.scale = (0.34, 0.2, 0.42)
+    bed = add_mesh("roll", lambda: bpy.ops.mesh.primitive_cylinder_add(radius=0.07, depth=0.4, location=top + Vector((0, 0.2, 0.2)), rotation=(0, math.pi / 2, 0)), roll)
+    for o in (box, bed):
+        attach(o, rig, "DEF-spine.003")
+
+
+def gear_coat(rig):
+    """Long coat skirt from the waist to the shins."""
+    b = rig.data.bones["DEF-spine.001"]
+    hip = rig.matrix_world @ b.head_local
+    cloth = material("coat", (0.27, 0.11, 0.09), 0.95, 0.0, noise=0.45)
+    o = add_mesh("coat", lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.27, radius2=0.17, depth=0.62, location=hip + Vector((0, 0.01, -0.3))), cloth)
+    o.scale = (1.0, 0.8, 1.0)
+    attach(o, rig, "DEF-spine.001")
+
+
+def gear_purse(rig):
+    """Coin purse hanging at the hip."""
+    b = rig.data.bones["DEF-spine.001"]
+    hip = rig.matrix_world @ b.head_local
+    leather = material("purse", (0.35, 0.24, 0.12), 0.7, 0.0, noise=0.4)
+    o = add_mesh("purse", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06, location=hip + Vector((0.25, -0.06, -0.08))), leather)
+    o.scale = (0.8, 0.6, 1.1)
+    attach(o, rig, "DEF-spine.001")
+
+
+GEAR = {"hood": gear_hood, "coat": gear_coat, "pack": gear_pack, "purse": gear_purse, "helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,
         "sockets": gear_sockets, "weedhair": gear_weedhair, "rustsword": gear_rustsword}
 
 

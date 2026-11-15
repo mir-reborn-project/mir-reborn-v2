@@ -1,0 +1,756 @@
+#!/usr/bin/env python3
+"""Renders CC0 Poly Haven 3D models (https://polyhaven.com, licence:
+https://polyhaven.com/license) into prop and ground-cover sprites, with the
+same orthographic camera and scale (1.83 m = 88 px) as the characters and
+buildings — and with each sprite's TRUE SHADOW, rendered on a ground plane, so
+things sit on the ground instead of floating over a guessed shadow.
+
+Needs Blender as a Python module:  pip install bpy
+
+    python3 tools/render_props3d.py              # everything in SPRITES
+    python3 tools/render_props3d.py barrel fern  # just these kinds
+    python3 tools/render_props3d.py --sheet out.png [kinds]   # also a contact sheet
+
+Models download once into tools/.cache/ph_models/ (git-ignored). Output:
+  tiles/<theme>/prop_<kind>_<n>.png    solid props (main.gd build_prop)
+  tiles/<theme>/shadow_<kind>_<n>.png  that prop's ground shadow: black, alpha =
+                                       sun shadow + contact darkening; drawn in
+                                       the game's shadow layer.
+  tiles/<theme>/decal_<kind>_<n>.png   walk-over ground cover, shadow baked in
+  data/props.gd                        ANCHORS: the pixel of each sprite (and of
+                                       each shadow, with the scale it is stored
+                                       at) that sits on the tile centre; SUN:
+                                       the shadow direction the game must use
+                                       for its own (character) shadows to match
+
+Sizes are real: Poly Haven models are in metres and are used at scale 1 unless
+a part says otherwise (kegs are wine barrels at 0.6-0.8, since a full barrique
+is as wide as two people at this camera angle). Small things stay small; the
+richness comes from clustering many of them.
+"""
+import json
+import math
+import os
+import random
+import sys
+import tempfile
+import urllib.request
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+CACHE = os.path.join(HERE, ".cache", "ph_models")
+DATA = os.path.join(ROOT, "data", "props.gd")
+HEADERS = {"User-Agent": "game-asset-fetch/1.0"}   # Poly Haven refuses default library agents
+ELEV = math.asin(64 / 96)
+PX_PER_M = 88 / (1.83 * math.cos(ELEV))
+
+# The sun. Compass direction as in the character/building renders (light comes
+# from the viewer's upper left, so shadows fall to the right and away), 45
+# degrees up so a shadow is as long as its object is tall.
+SUN_AZ = math.degrees(math.atan2(0.7026, 0.479))    # light travels this way: degrees from +Y (into the screen) towards +X
+SUN_EL = 45.0
+K_SUN = 0.8             # darkness of a full sun shadow (1 = black) in the shadow sprite
+K_AO = 0.8              # darkness of full contact occlusion
+DECAL_SHADOW = 0.5      # how dark the shadow baked into a decal is (the game's shadow layer has its own opacity)
+GROUND_RGB = (0.26, 0.24, 0.18)     # bounce colour of the unseen ground under the models
+
+
+def sun_direction():
+    az, el = math.radians(SUN_AZ), math.radians(SUN_EL)
+    return Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), -math.sin(el)))
+
+
+def game_sun():
+    """Screen offset of a shadow per pixel of sprite height (x right, y down)."""
+    az, el = math.radians(SUN_AZ), math.radians(SUN_EL)
+    k = 1.0 / (math.tan(el) * math.cos(ELEV))
+    return (math.sin(az) * k, -math.cos(az) * math.sin(ELEV) * k)
+
+
+def P(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, on=False, keep_origin=False):
+    """One model of a variant: at (x, y) metres (x right, y away from the camera),
+    turned yaw degrees, scaled s (or to fit: largest horizontal size in metres).
+    on: stands on the previous part. keep_origin: the model's own origin goes on
+    the spot (trees: trunk) instead of the middle of its bounding box."""
+    return {"asset": asset, "x": x, "y": y, "yaw": yaw, "s": s, "fit": fit, "on": on, "keep": keep_origin}
+
+
+def scatter(assets, n, radius, seed, s=(0.8, 1.2), squash=0.75):
+    """n models picked in turn from assets, scattered within radius metres."""
+    rng = random.Random(seed)
+    out = []
+    for i in range(n):
+        r, a = radius * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+        out.append(P(assets[i % len(assets)], r * math.cos(a), r * math.sin(a) * squash,
+                     rng.uniform(0, 360), rng.uniform(*s)))
+    return out
+
+
+KEG = "wine_barrel_01"
+G1, G2 = "grass_medium_01:grass_medium_01_", "grass_medium_02:grass_medium_02_"
+
+# kind -> {"theme", "type": "prop" | "decal", "variants": [[P(...), ...], ...],
+#          optional "canvas": (width, height, ground x, ground y) of the render in px
+#          (default CANVAS; big things need room, and their shadow falls to the right),
+#          "shadow_res" (0.5 = store the shadow at half size), "samples"}
+CANVAS = (384, 384, 192, 238)
+TREE_CANVAS = (1280, 1024, 420, 730)
+SPRITES = {
+    # ---- solid clutter: each variant fits on one tile (about 1 m)
+    "barrel": {"theme": "saltmere", "type": "prop", "variants": [
+        [P(KEG, 0, 0, 20, 0.72)],
+        [P(KEG, -0.22, 0.12, 70, 0.75), P(KEG, 0.26, -0.1, 10, 0.6), P("wooden_bucket_01", -0.05, -0.38, 30, 0.9)],
+        [P(KEG, 0.0, 0.1, 40, 0.8), P("wooden_bucket_01", 0.36, -0.22, 0)],
+    ]},
+    "crates": {"theme": "saltmere", "type": "prop", "variants": [
+        # crate_01 is long in x, crate_02 long in y: turned so a long side faces the camera
+        [P("wooden_crate_01", 0, 0.08, -25), P("wicker_basket_01", 0.12, -0.34, 60)],
+        [P("wooden_crate_02", 0, 0, 70, 0.75), P("wooden_crate_01", 0.0, 0.0, -30, 0.7, on=True)],
+        [P("wooden_crate_01", -0.1, 0.24, -65, 0.9), P("wooden_crate_01", 0.16, -0.18, -20, 0.75), P("wooden_bucket_01", -0.36, -0.2, 0, 0.9)],
+    ]},
+    "goods": {"theme": "saltmere", "type": "prop", "variants": [
+        [P(KEG, -0.26, 0.2, 0, 0.7), P("wooden_crate_01", 0.22, 0.12, -30, 0.85), P("ceramic_pot", -0.02, -0.34, 10, 0.6), P("planter_pot_clay", 0.38, -0.26, 80)],
+        [P("wicker_basket_02", -0.28, -0.05, 20, 1.5), P("wicker_basket_01", 0.18, -0.3, 50), P(KEG, 0.16, 0.24, 0, 0.62), P("wooden_bucket_02", -0.2, 0.3, 0, 0.7)],
+        [P("ceramic_pot", -0.22, 0.14, 0, 0.75), P("ceramic_pot", 0.2, 0.12, 40, 0.6), P("planter_pot_clay", -0.02, -0.28, 0), P("planter_pot_clay", 0.3, -0.24, 0, 0.8), P("brass_pot_01", -0.36, -0.2, 0, 0.9)],
+    ]},
+    # ---- market stalls: three tiles long. "3x1" runs along grid x (front to the
+    # lower left), "1x3" along grid y (front to the lower right).
+    "stall3x1": {"theme": "saltmere", "type": "prop", "canvas": (640, 640, 320, 396), "variants": [
+        [("@stall", -45, "fruit")], [("@stall", -45, "wares")]]},
+    "stall1x3": {"theme": "saltmere", "type": "prop", "canvas": (640, 640, 320, 396), "variants": [
+        [("@stall", 45, "fruit")], [("@stall", 45, "wares")]]},
+    "well": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 220, 330), "variants": [[("@well",)]]},
+    "lamppost": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 200, 380), "variants": [[("@lamppost",)]]},
+    "stump": {"theme": "saltmere", "type": "prop", "variants": [
+        [P("tree_stump_01", fit=0.9)], [P("tree_stump_02", yaw=90, fit=0.9)]]},
+    "rocks": {"theme": "saltmere", "type": "prop", "variants": [
+        [P("rock_moss_set_02:rock_moss_set_02_rock08", fit=1.05)],
+        [P("rock_moss_set_02:rock_moss_set_02_rock10", yaw=60, fit=1.2)],
+        [P("rock_moss_set_01:rock_moss_set_01_rock03", fit=1.1), P("rock_moss_set_02:rock_moss_set_02_rock07", 0.5, -0.32, 30, fit=0.5)]]},
+
+    # ---- trees at life size (6-8 m): the trunk stands on the tile, the crown spreads over its neighbours
+    "tree": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
+        [P("tree_small_02", s=1.5, keep_origin=True)],
+        [P("island_tree_01", s=1.3, keep_origin=True)],
+        [P("island_tree_02", s=1.7, keep_origin=True)],
+        [P("tree_small_02", yaw=140, s=1.25, keep_origin=True)],
+    ]},
+    "pine": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
+        [P("fir_sapling_medium:fir_sapling_medium_a", s=0.85, keep_origin=True)],
+        [P("fir_sapling_medium:fir_sapling_medium_b", s=0.9, keep_origin=True)],
+        [P("fir_sapling_medium:fir_sapling_medium_c", keep_origin=True)],
+        [P("pine_sapling_medium:pine_sapling_medium_c", keep_origin=True)],
+    ]},
+    "bush": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 240, 340), "variants": [
+        [P("searsia_lucida:searsia_lucida_b", keep_origin=True)],
+        [P("searsia_lucida:searsia_lucida_c", keep_origin=True)],
+        [P("searsia_lucida:searsia_lucida_d", -0.2, 0.1, keep_origin=True), P("searsia_lucida:searsia_lucida_f", 0.5, -0.25, 80, keep_origin=True)],
+        [P("searsia_lucida:searsia_lucida_e", 0.1, 0.1, keep_origin=True), P("searsia_lucida:searsia_lucida_f", -0.45, -0.2, 200, keep_origin=True), P("searsia_lucida:searsia_lucida_f", 0.5, -0.3, 90, 0.8, keep_origin=True)],
+    ]},
+
+    # ---- ground cover you walk over: real-size plants, many to a patch
+    "grass": {"theme": "saltmere", "type": "decal", "variants": [
+        scatter([G2 + "d", G2 + "c", G1 + "large_a", G1 + "mid_a", G2 + "e"], 11, 0.5, 1),
+        scatter([G2 + "e", G1 + "mid_b", G1 + "large_b", G2 + "c"], 8, 0.42, 2),
+        scatter([G1 + "large_c", G2 + "b", G1 + "small_a", G2 + "d"], 13, 0.55, 3),
+        scatter([G2 + "c", G1 + "mid_c", G2 + "b"], 5, 0.3, 11),
+    ]},
+    "fern": {"theme": "saltmere", "type": "decal", "variants": [
+        [P("fern_02:fern_02_a", -0.15, 0.1), P("fern_02:fern_02_d", 0.28, -0.12, 40), P(G2 + "d", 0.05, -0.3, 0)],
+        [P("fern_02:fern_02_c", 0, 0, 90, 0.62), P("fern_02:fern_02_a", 0.36, 0.14, 200, 0.8)],
+        [P("fern_02:fern_02_b", 0, 0, 0, 0.6), P(G1 + "large_a", -0.3, -0.18), P(G1 + "mid_a", 0.3, -0.2)]]},
+    "weeds": {"theme": "saltmere", "type": "decal", "variants": [
+        scatter(["dandelion_01:dandelion_01_a", "dandelion_01:dandelion_01_b", G2 + "b", "dandelion_01:dandelion_01_c"], 6, 0.36, 4),
+        scatter(["celandine_01:celandine_01_a", "celandine_01:celandine_01_b", "celandine_01:celandine_01_c", G1 + "small_a"], 6, 0.36, 5),
+        scatter(["periwinkle_plant:periwinkle_plant_01", "periwinkle_plant:periwinkle_plant_02", "periwinkle_plant:periwinkle_plant_03", G2 + "b"], 6, 0.36, 6),
+        scatter(["weed_plant_02:weed_plant_02_a", "weed_plant_02:weed_plant_02_b", "nettle_plant:nettle_plant_tall_a", "nettle_plant:nettle_plant_tall_b"], 6, 0.34, 12),
+    ]},
+    "stones": {"theme": "saltmere", "type": "decal", "variants": [
+        scatter(["stone_01"], 5, 0.3, 7, s=(0.5, 1.7)), scatter(["stone_01"], 3, 0.2, 8, s=(0.6, 1.4))]},
+    "litter": {"theme": "saltmere", "type": "decal", "variants": [
+        scatter(["bark_debris_01:bark_debris_01_a", "bark_debris_01:bark_debris_01_b", "stone_01"], 5, 0.3, 9, s=(0.6, 0.9)),
+        scatter(["bark_debris_01:bark_debris_01_c", "stone_01", "stone_01"], 4, 0.25, 10, s=(0.5, 0.8))]},
+    "branches": {"theme": "saltmere", "type": "decal", "variants": [
+        [P("dry_branches_medium_01:dry_branches_medium_01_a", yaw=20)],
+        [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)]]},
+}
+
+
+# ------------------------------------------------------------------ models
+
+def _get(url):
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return r.read()
+
+
+def fetch(asset):
+    """Downloads the asset's 1k glTF and its textures once; returns the .gltf path."""
+    d = os.path.join(CACHE, asset)
+    meta = os.path.join(d, "files.json")
+    if not os.path.exists(meta):
+        os.makedirs(d, exist_ok=True)
+        files = json.loads(_get("https://api.polyhaven.com/files/" + asset))
+        g = files["gltf"]["1k"]["gltf"]
+        for rel, inc in g.get("include", {}).items():
+            p = os.path.normpath(os.path.join(d, rel))
+            if not p.startswith(d):
+                raise ValueError("unexpected path in %s: %s" % (asset, rel))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(_get(inc["url"]))
+        with open(os.path.join(d, asset + ".gltf"), "wb") as f:
+            f.write(_get(g["url"]))
+        with open(meta, "w") as f:
+            json.dump({"asset": asset}, f)
+    return os.path.join(d, asset + ".gltf")
+
+
+def new_scene(w, h, gx, gy):
+    """Empty scene with the game's camera, rendering w x h px; the ground point
+    (0, 0, 0) lands at pixel (gx, gy)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 32
+    sc.cycles.use_denoising = True
+    sc.render.film_transparent = True
+    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.view_settings.view_transform = "Standard"
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.32, 0.32, 0.34, 1)
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
+    sc.world = world
+    cam = bpy.data.cameras.new("cam")
+    cam.type = "ORTHO"
+    big = max(w, h)
+    cam.ortho_scale = big / PX_PER_M
+    cam.shift_x = (w / 2 - gx) / big
+    cam.shift_y = (gy - h / 2) / big
+    co = bpy.data.objects.new("cam", cam)
+    co.location = Vector((0, -math.cos(ELEV), math.sin(ELEV))) * 60
+    co.rotation_euler = (math.pi / 2 - ELEV, 0, 0)
+    cam.clip_end = 200
+    sc.collection.objects.link(co)
+    sc.camera = co
+    sun = bpy.data.lights.new("sun", "SUN")
+    sun.energy = 3.0
+    sun.angle = math.radians(3.0)       # slightly soft shadow edges
+    so = bpy.data.objects.new("sun", sun)
+    so.rotation_euler = sun_direction().to_track_quat("-Z", "Y").to_euler()
+    sc.collection.objects.link(so)
+    return sc
+
+
+def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False):
+    """Imports one model and stands it at (x, y, z) metres, turned yaw degrees.
+    Returns the height of its top."""
+    asset, _, pick = asset.partition(":")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=fetch(asset))
+    new = [o for o in bpy.data.objects if o not in before]
+    # Poly Haven files often hold several variants side by side, plus lower-detail
+    # copies: keep the one asked for ("asset:mesh_prefix") and only full detail.
+    for o in list(new):
+        drop = "_LOD" in o.name and "_LOD0" not in o.name
+        if pick and o.type == "MESH" and not o.name.startswith(pick):
+            drop = True
+        if drop:
+            new.remove(o)
+            bpy.data.objects.remove(o)
+    meshes = [o for o in new if o.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("no mesh named %s* in %s" % (pick, asset))
+    root = bpy.data.objects.new("grp_" + asset, None)
+    bpy.context.scene.collection.objects.link(root)
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    k = s
+    if fit:
+        k *= fit / max(hi.x - lo.x, hi.y - lo.y)
+    if keep:
+        t = meshes[0].matrix_world.translation
+        centre = Vector((t.x, t.y, t.z))
+    else:
+        centre = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+    for o in new:
+        if o.parent is root:
+            o.location -= centre
+    root.scale = (k, k, k)
+    # the iso grid runs at 45 degrees to the camera, so 45 squares a box to the tiles
+    root.rotation_euler = (0, 0, math.radians(yaw + 45))
+    root.location = Vector((x, y, z))
+    bpy.context.view_layer.update()
+    return z + (hi.z - centre.z) * k
+
+
+def build(variant):
+    top = 0.0
+    for part in variant:
+        if isinstance(part, tuple):                 # ("@builder", args...)
+            BUILDERS[part[0][1:]](*part[1:])
+            continue
+        top = place(part["asset"], part["x"], part["y"], part["yaw"], part["s"], part["fit"],
+                    top if part["on"] else 0.0, part["keep"])
+
+
+def render_passes(sc, tmp, samples=32, ao_floor=0.06):
+    """Renders what is in the scene three times: the models alone (lit with the
+    ground's bounce and occlusion, ground unseen), then only their sun shadow on
+    the ground, then only their contact darkening (ao_floor: how much of its
+    faint outer halo to drop; big things have wide halos). Returns (RGBA image,
+    shadow alpha as a float array)."""
+    objs = [o for o in sc.objects if o.type == "MESH"]
+    bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, 0))
+    ground = bpy.context.active_object
+    mat = bpy.data.materials.new("ground")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*GROUND_RGB, 1)
+    bsdf.inputs["Roughness"].default_value = 1.0
+    ground.data.materials.append(mat)
+    ground.visible_camera = False
+    sc.cycles.samples = samples
+    path = os.path.join(tmp, "pass.png")
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    img = Image.open(path).convert("RGBA").copy()
+
+    ground.visible_camera = True
+    ground.is_shadow_catcher = True
+    for o in objs:
+        o.visible_camera = False
+    background = sc.world.node_tree.nodes["Background"]
+    background.inputs["Strength"].default_value = 0.0
+    bpy.ops.render.render(write_still=True)
+    a_sun = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float32)[..., 3] / 255.0
+
+    bpy.data.objects["sun"].data.energy = 0.0
+    background.inputs["Color"].default_value = (1, 1, 1, 1)
+    background.inputs["Strength"].default_value = 1.0
+    sc.cycles.samples = samples * 2
+    bpy.ops.render.render(write_still=True)
+    a_ao = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float32)[..., 3] / 255.0
+    a_ao = np.clip((a_ao - ao_floor) / (1 - ao_floor), 0, 1) ** 0.7     # drop the faint wide halo, firm up the contact
+    shadow = 1.0 - (1.0 - K_SUN * a_sun) * (1.0 - K_AO * a_ao)
+    shadow[shadow < 0.03] = 0.0
+    return img, shadow
+
+
+def bbox(mask, w, h, what):
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        return None
+    x0, x1 = max(0, xs.min() - 1), min(w, xs.max() + 2)
+    y0, y1 = max(0, ys.min() - 1), min(h, ys.max() + 2)
+    if x0 == 0 or y0 == 0 or x1 == w or y1 == h:
+        print("  warning: the %s touches the edge of its %dx%d canvas; give it a bigger \"canvas\"" % (what, w, h))
+    return x0, y0, x1, y1
+
+
+def cut(img, shadow, canvas, together):
+    """Crops the model and its shadow to what each uses (together: to one shared
+    box, for decals, which are saved as one image). Returns
+    (image, its anchor, shadow, its anchor): an anchor is the pixel of the crop
+    that sits on the ground point."""
+    w, h, gx, gy = canvas
+    solid = np.asarray(img)[..., 3] > 8
+    dark = shadow > 0
+    bo = bbox(solid | dark if together else solid, w, h, "sprite")
+    if bo is None:
+        return None, None, None, None
+    bs = bo if together else (bbox(dark, w, h, "shadow") or bo)
+    return (img.crop(bo), [int(gx - bo[0]), int(gy - bo[1])],
+            shadow[bs[1]:bs[3], bs[0]:bs[2]], [int(gx - bs[0]), int(gy - bs[1])])
+
+
+def save_shadow(shadow, anchor, res, path, anchors, key):
+    """Writes a shadow sprite (stored res x its screen size) and records its
+    anchor as [x, y, res]: x, y in the stored image's pixels."""
+    sh = shadow_image(shadow)
+    if res != 1.0:
+        sh = sh.resize((max(1, round(sh.width * res)), max(1, round(sh.height * res))), Image.LANCZOS)
+    sh.save(path, optimize=True)
+    anchors[key] = [round(anchor[0] * res, 1), round(anchor[1] * res, 1), res]
+
+
+def shadow_image(shadow, k=1.0):
+    a = np.clip(shadow * k * 255.0, 0, 255).astype(np.uint8)
+    out = np.zeros(a.shape + (4,), dtype=np.uint8)
+    out[..., 3] = a
+    return Image.fromarray(out, "RGBA")
+
+
+# ------------------------------------------------------------------ built props
+
+def image_mat(name, path, rough=0.85):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path)
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rough
+    return m
+
+
+def awning_cloth(colour):
+    """Faded, grimy striped canvas, generated (cached)."""
+    path = os.path.join(CACHE, "awning2_%s.png" % colour)
+    if os.path.exists(path):
+        return path
+    os.makedirs(CACHE, exist_ok=True)
+    base = {"red": (104, 36, 30), "blue": (44, 58, 78)}[colour]
+    cream = (164, 150, 118)
+    rng = random.Random(colour)
+    img = Image.new("RGB", (512, 256))
+    px = img.load()
+    for x in range(512):
+        c = base if (x // 64) % 2 == 0 else cream
+        for y in range(256):
+            n = rng.uniform(0.8, 1.0) * (0.7 + 0.3 * (1 - y / 255))   # grime gathers at the hem
+            px[x, y] = tuple(int(v * n) for v in c)
+    img.save(path)
+    return path
+
+
+def box(name, centre, size, mat, parent):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=centre)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.cube_project(cube_size=0.8)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def quad(name, pts, uvs, mat, parent):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(pts, [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new()
+    for i, l in enumerate(me.loops):
+        uv.data[i].uv = uvs[l.vertex_index]
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def build_stall(angle, wares):
+    """A roofed market stall, 3 tiles long and 1 deep, at real size: plank table
+    (2.3 x 0.8 m), four posts, a striped canvas roof 2.2-2.6 m up, goods on the
+    table and stock under it. In its own frame u runs along the table, v to the
+    back (v < 0 is where customers stand), z up. The roof stops 0.3 m in front of
+    the table: with the game's high camera everything on the table still shows."""
+    sys.path.insert(0, HERE)
+    from polyhaven import photo
+    rng = random.Random(wares)
+    photo("weathered_brown_planks")                 # cached diffuse map
+    wood = image_mat("wood", os.path.join(HERE, ".cache", "weathered_brown_planks_diff_1k.jpg"))
+    cloth = image_mat("cloth", awning_cloth("red" if wares == "fruit" else "blue"), 0.95)
+    root = bpy.data.objects.new("stall", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(angle))
+    a = math.radians(angle)
+    top = 0.85
+
+    box("top", (0, -0.05, top - 0.025), (2.3, 0.8, 0.05), wood, root)
+    for u in (-1.08, 1.08):
+        for v in (-0.38, 0.28):
+            box("leg", (u, v, (top - 0.05) / 2), (0.07, 0.07, top - 0.05), wood, root)
+        box("rail", (u, -0.05, 0.2), (0.05, 0.66, 0.06), wood, root)
+    box("rail", (0, 0.28, 0.2), (2.16, 0.05, 0.06), wood, root)
+    for u in (-1.25, 1.25):
+        box("post", (u, 0.62, 2.55 / 2), (0.09, 0.09, 2.55), wood, root)
+        box("post", (u, -0.58, 2.2 / 2), (0.09, 0.09, 2.2), wood, root)
+    box("beam", (0, 0.62, 2.55), (2.68, 0.08, 0.1), wood, root)
+    box("beam", (0, -0.58, 2.2), (2.68, 0.08, 0.1), wood, root)
+    quad("roof", [(-1.42, 0.8, 2.66), (1.42, 0.8, 2.66), (1.42, -0.72, 2.22), (-1.42, -0.72, 2.22)],
+         [(0, 1), (1, 1), (1, 0.14), (0, 0.14)], cloth, root)
+    quad("valance", [(-1.42, -0.72, 2.22), (1.42, -0.72, 2.22), (1.42, -0.735, 2.04), (-1.42, -0.735, 2.04)],
+         [(0, 0.14), (1, 0.14), (1, 0), (0, 0)], cloth, root)
+    bpy.context.view_layer.update()
+
+    def put(asset, u, v, z=top, yaw=0.0, k=1.0):
+        x = u * math.cos(a) - v * math.sin(a)
+        y = u * math.sin(a) + v * math.cos(a)
+        return place(asset, x, y, angle + yaw - 45, k, None, z)
+
+    def heap(asset, u, v, z, radius, n, k=1.4):
+        # fruit is drawn 1.4x so a heap still reads as fruit on a phone
+        for i in range(n):
+            r, t = radius * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+            put(asset, u + r * math.cos(t), v + r * math.sin(t) * 0.75,
+                z + 0.05 * (1 - r / radius) + rng.uniform(0, 0.02), rng.uniform(0, 360), k * rng.uniform(0.9, 1.1))
+
+    if wares == "fruit":
+        t = put("wicker_basket_01", -0.86, -0.22, yaw=10)
+        heap("food_apple_01", -0.86, -0.22, t - 0.06, 0.14, 14)
+        t = put("wicker_basket_01", -0.4, -0.24, yaw=-15)
+        heap("food_pomegranate_01", -0.4, -0.24, t - 0.06, 0.13, 8)
+        t = put("wooden_bowl_01", 0.04, -0.24, k=1.15)
+        heap("food_lime_01", 0.04, -0.24, t - 0.05, 0.11, 14)
+        t = put("wicker_basket_02:wicker_basket_02_base", 0.46, -0.24, k=1.5)
+        heap("lemon", 0.46, -0.24, t - 0.08, 0.1, 10)
+        t = put("wooden_crate_01", -0.6, 0.12, yaw=0, k=0.7)
+        heap("yellow_onion", -0.6, 0.12, t - 0.1, 0.16, 14)
+        t = put("brass_pot_02", 0.02, 0.1, k=1.2)
+        heap("sweet_potato", 0.02, 0.1, t - 0.05, 0.1, 8)
+        t = put("wooden_cutting_board", 0.86, -0.22, yaw=20)
+        heap("hamburger_buns:hamburger_buns_01", 0.86, -0.22, t, 0.12, 5, 1.2)
+        put("croissant", 0.84, 0.02, yaw=40, k=1.2)
+        put("croissant", 0.98, 0.08, yaw=100, k=1.2)
+        for i, name in enumerate(["bordeaux", "burgundy", "alsace"]):
+            put("wine_bottles_01:wine_bottles_01_" + name, 0.42 + 0.1 * i, 0.14)
+        put(KEG, -0.68, -0.08, 0.0, 20, 0.58)
+        put("wooden_crate_02", 0.2, -0.06, 0.0, 90, 0.6)
+        put("wooden_bucket_01", 0.84, -0.1, 0.0, 0, 0.9)
+    else:
+        for u, k in [(-0.92, 1.0), (-0.66, 0.85), (-0.44, 1.0)]:
+            put("planter_pot_clay", u, -0.24, k=k)
+        put("brass_pot_01", -0.1, -0.22)
+        put("brass_pot_02", 0.24, -0.24, k=1.1)
+        put("brass_vase_01", 0.5, -0.24)
+        put("brass_vase_02", 0.66, -0.2)
+        put("brass_candleholders", 0.9, -0.2, yaw=30)
+        put("ceramic_pot", -0.74, 0.12, yaw=20, k=0.62)
+        put("ceramic_pot", -0.28, 0.14, yaw=70, k=0.5)
+        t = put("wooden_bowl_01", 0.1, 0.1)
+        put("wooden_bowl_01", 0.1, 0.1, t - 0.06, 30, 0.9)
+        put("vintage_oil_lamp", 0.42, 0.12)
+        put("wooden_lantern_01", 0.72, 0.12, yaw=20)
+        for i in range(3):
+            put("brass_goblets:brass_goblet_0%d" % (i + 1), 0.98 + 0.02 * i, -0.3 + 0.16 * i)
+        put("treasure_chest", -0.5, -0.06, 0.0, 0, 0.72)
+        put(KEG, 0.3, -0.06, 0.0, 0, 0.58)
+        put("wooden_bucket_02", 0.86, -0.08, 0.0, 0, 0.6)
+    # a lantern hanging under the front beam
+    put("wooden_lantern_01", 1.02, -0.58, 1.74, 15)
+
+
+def photo_mat(name, asset, rough=0.9):
+    """Material from a CC0 Poly Haven photo texture (cached by tools/polyhaven.py)."""
+    sys.path.insert(0, HERE)
+    from polyhaven import photo
+    photo(asset)
+    return image_mat(name, os.path.join(HERE, ".cache", "%s_diff_1k.jpg" % asset), rough)
+
+
+def build_well():
+    """The town well at real size: a waist-high stone ring 1.5 m across, two
+    posts carrying a small shingled roof, a windlass with rope and bucket."""
+    # the same weathered grey stone as the town wall
+    stone = image_mat("stone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
+    wood = photo_mat("wood", "weathered_brown_planks", 0.85)
+    slate = photo_mat("slate", "grey_roof_tiles", 0.8)
+    dark = bpy.data.materials.new("water")
+    dark.use_nodes = True
+    dark.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.01, 0.015, 0.02, 1)
+    dark.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.15
+    root = bpy.data.objects.new("well", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(45))      # posts along a grid axis
+    n, ro, ri, h = 28, 0.74, 0.5, 0.78
+    verts, faces, uvs = [], [], {}
+    for i in range(n + 1):
+        a = i / n * math.tau
+        c, sn = math.cos(a), math.sin(a)
+        verts += [(ro * c, ro * sn, 0), (ro * c, ro * sn, h), (ri * c, ri * sn, h), (ri * c, ri * sn, 0.2)]
+        u = i / n * 5.0
+        for k, v in enumerate([0.0, 0.8, 1.0, 1.6]):
+            uvs[len(verts) - 4 + k] = (u, v)
+    for i in range(n):
+        b = i * 4
+        for k in range(3):                               # outer wall, rim, inner wall
+            faces.append((b + k, b + 4 + k, b + 5 + k, b + 1 + k))
+    me = bpy.data.meshes.new("ring")
+    me.from_pydata(verts, [], faces)
+    layer = me.uv_layers.new()
+    for i, l in enumerate(me.loops):
+        layer.data[i].uv = uvs[l.vertex_index]
+    ring = bpy.data.objects.new("ring", me)
+    bpy.context.scene.collection.objects.link(ring)
+    ring.data.materials.append(stone)
+    ring.parent = root
+    bpy.ops.mesh.primitive_circle_add(vertices=n, radius=ri + 0.01, fill_type="NGON", location=(0, 0, 0.22))
+    water = bpy.context.active_object
+    water.data.materials.append(dark)
+    water.parent = root
+    for x in (-0.62, 0.62):
+        box("post", (x, 0, 1.15), (0.1, 0.1, 2.3), wood, root)
+    box("tie", (0, 0, 2.3), (1.5, 0.08, 0.08), wood, root)
+    for sgn in (-1, 1):                                  # two roof slopes and their gable ends
+        quad("roof", [(-0.95, 0, 2.78), (0.95, 0, 2.78), (0.95, sgn * 0.62, 2.28), (-0.95, sgn * 0.62, 2.28)],
+             [(0, 1), (1.6, 1), (1.6, 0), (0, 0)], slate, root)
+    for x in (-0.9, 0.9):
+        me = bpy.data.meshes.new("gable")
+        me.from_pydata([(x, -0.56, 2.3), (x, 0.56, 2.3), (x, 0, 2.74)], [], [(0, 1, 2)])
+        g = bpy.data.objects.new("gable", me)
+        bpy.context.scene.collection.objects.link(g)
+        g.data.materials.append(wood)
+        g.parent = root
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.055, depth=1.5, location=(0, 0, 1.55), rotation=(0, math.pi / 2, 0))
+    axle = bpy.context.active_object
+    axle.data.materials.append(wood)
+    axle.parent = root
+    box("crank", (0.8, 0, 1.45), (0.04, 0.04, 0.28), wood, root)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.012, depth=0.62, location=(0.12, 0, 1.24))
+    rope = bpy.context.active_object
+    rope.data.materials.append(wood)
+    rope.parent = root
+    bpy.context.view_layer.update()
+    # the bucket hangs on the rope over the shaft; a second one stands by the wall
+    c45, s45 = math.cos(math.radians(45)), math.sin(math.radians(45))
+    place("wooden_bucket_01", 0.12 * c45, 0.12 * s45, 20, 0.9, None, 0.62)
+    place("wooden_bucket_01", -0.55, -0.72, 70, 0.9)
+
+
+def build_lamppost():
+    """A street lantern: a squared timber post on a stone footing, with a braced
+    arm and an iron-bound lantern hanging from it, about 2.8 m tall."""
+    stone = image_mat("stone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
+    wood = photo_mat("wood", "weathered_brown_planks", 0.85)
+    root = bpy.data.objects.new("lamppost", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(-45))      # the arm points down-left on screen
+    box("foot", (0, 0, 0.11), (0.34, 0.34, 0.22), stone, root)
+    box("post", (0, 0, 1.45), (0.13, 0.13, 2.7), wood, root)
+    box("cap", (0, 0, 2.83), (0.2, 0.2, 0.06), wood, root)
+    box("arm", (0.3, 0, 2.55), (0.62, 0.07, 0.07), wood, root)
+    brace = box("brace", (0.2, 0, 2.33), (0.5, 0.05, 0.05), wood, root)
+    brace.rotation_euler = (0, math.radians(45), 0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.008, depth=0.14, location=(0.52, 0, 2.45))
+    chain = bpy.context.active_object
+    chain.data.materials.append(wood)
+    chain.parent = root
+    bpy.context.view_layer.update()
+    a = math.radians(-45)
+    place("wooden_lantern_01", 0.52 * math.cos(a), 0.52 * math.sin(a), 20, 1.25, None, 1.88)
+
+
+BUILDERS = {"stall": build_stall, "well": build_well, "lamppost": build_lamppost}
+
+
+# ------------------------------------------------------------------ output
+
+def load_data():
+    """ANCHORS already in data/props.gd, so rendering a few kinds keeps the rest."""
+    if not os.path.exists(DATA):
+        return {}
+    text = open(DATA).read()
+    key = "const ANCHORS := "
+    if key not in text:
+        return {}
+    return json.loads(text[text.index(key) + len(key):].strip())
+
+
+def save_data(anchors):
+    sx, sy = game_sun()
+    with open(DATA, "w") as f:
+        f.write("# Generated by tools/render_props3d.py: do not edit.\n")
+        f.write("# SUN: screen offset of a shadow per pixel of height, matching the shadows\n")
+        f.write("#   rendered into shadow_*.png (main.gd uses it for characters and walls).\n")
+        f.write("# ANCHORS[\"<theme>/<sprite>\"] = [x, y]: the pixel of that sprite that sits on\n")
+        f.write("#   the tile centre. Sprites listed here are 3D renders lit from one side:\n")
+        f.write("#   never mirror them. Shadow sprites (shadow_*, bldshadow_*) have a third\n")
+        f.write("#   value: the scale they are stored at (0.5 = half size, draw at 2x).\n")
+        f.write("const SUN := Vector2(%.3f, %.3f)\n" % (sx, sy))
+        f.write("const ANCHORS := " + json.dumps(dict(sorted(anchors.items())), separators=(",", ":")) + "\n")
+
+
+def main():
+    args = sys.argv[1:]
+    sheet = None
+    if "--sheet" in args:
+        i = args.index("--sheet")
+        sheet = args[i + 1]
+        del args[i:i + 2]
+    kinds = [a for a in args if not a.startswith("-")] or list(SPRITES)
+    anchors = load_data()
+    made = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for kind in kinds:
+            spec = SPRITES[kind]
+            theme, typ = spec["theme"], spec["type"]
+            out_dir = os.path.join(ROOT, "tiles", theme)
+            canvas = spec.get("canvas", CANVAS)
+            # drop this kind's old sprites: the number of variants may have changed
+            for f in os.listdir(out_dir):
+                stem = f[:-4]
+                if f.endswith(".png") and stem.rsplit("_", 1)[0] in ("%s_%s" % (typ, kind), "shadow_%s" % kind):  # noqa: E501
+                    os.remove(os.path.join(out_dir, f))
+                    anchors.pop("%s/%s" % (theme, stem), None)
+            for n, variant in enumerate(spec["variants"]):
+                try:
+                    sc = new_scene(*canvas)
+                    build(variant)
+                    img, shadow = render_passes(sc, tmp, spec.get("samples", 32))
+                except RuntimeError as e:     # a model Blender's glTF importer can't read
+                    print("failed:", kind, n, str(e).splitlines()[-1])
+                    continue
+                img, anchor, shadow, s_anchor = cut(img, shadow, canvas, typ == "decal")
+                if img is None:
+                    print("empty render:", kind, n)
+                    continue
+                name = "%s_%s_%d" % (typ, kind, n)
+                if typ == "decal":
+                    out = shadow_image(shadow, DECAL_SHADOW)
+                    out.alpha_composite(img)
+                    out.save(os.path.join(out_dir, name + ".png"), optimize=True)
+                else:
+                    img.save(os.path.join(out_dir, name + ".png"), optimize=True)
+                    save_shadow(shadow, s_anchor, spec.get("shadow_res", 1.0),
+                                os.path.join(out_dir, "shadow_%s_%d.png" % (kind, n)),
+                                anchors, "%s/shadow_%s_%d" % (theme, kind, n))
+                anchors["%s/%s" % (theme, name)] = anchor
+                made.append((name, img, anchor, shadow, s_anchor))
+                print("wrote", theme, name, img.size, "anchor", anchor, flush=True)
+                save_data(anchors)
+    save_data(anchors)
+    if sheet and made:
+        contact_sheet(made, sheet)
+
+
+def contact_sheet(made, path):
+    """All sprites just rendered, on a ground-coloured strip with their shadows,
+    ground points on one line: for checking sizes and grounding by eye."""
+    pad = 10
+    boxes = []      # per sprite: left, top, right, bottom of sprite+shadow relative to its ground point
+    for _, im, a, shadow, sa in made:
+        boxes.append((min(-a[0], -sa[0]), min(-a[1], -sa[1]),
+                      max(im.width - a[0], shadow.shape[1] - sa[0]), max(im.height - a[1], shadow.shape[0] - sa[1])))
+    up = max(-b[1] for b in boxes)
+    down = max(b[3] for b in boxes)
+    w = sum(b[2] - b[0] + pad for b in boxes) + pad
+    out = Image.new("RGBA", (w, up + down + 2 * pad), (126, 112, 84, 255))
+    x = pad
+    for (_, im, a, shadow, sa), b in zip(made, boxes):
+        gx, gy = x - b[0], pad + up
+        out.alpha_composite(shadow_image(shadow, 0.5), (gx - sa[0], gy - sa[1]))
+        out.alpha_composite(im, (gx - a[0], gy - a[1]))
+        x += b[2] - b[0] + pad
+    out.save(path)
+    print("contact sheet:", path)
+
+
+if __name__ == "__main__":
+    main()

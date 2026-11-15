@@ -5,6 +5,7 @@
 #   dmg [min, max]   added to the hero's base damage
 #   hp               added to max HP
 #   regen            extra HP per second, always on (even in combat)
+#   value            the merchant's price in gold; he buys it back for SELL_RATE of that
 # Icons are res://items/<id>.png (made by tools/gen_items.py; replaceable).
 
 const RARITY := {
@@ -14,21 +15,26 @@ const RARITY := {
 }
 
 const ITEMS := {
-	"rusty_sword": {"name": "Rusty Shortsword", "slot": "weapon", "rarity": "common", "dmg": [1, 2]},
-	"bronze_blade": {"name": "Bronze Blade", "slot": "weapon", "rarity": "common", "dmg": [2, 3]},
-	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "rarity": "magic", "dmg": [3, 5]},
-	"dens_fang": {"name": "Den Mother's Fang", "slot": "weapon", "rarity": "rare", "dmg": [5, 8], "hp": 5},
+	"rusty_sword": {"name": "Rusty Shortsword", "slot": "weapon", "rarity": "common", "dmg": [1, 2], "value": 20},
+	"bronze_blade": {"name": "Bronze Blade", "slot": "weapon", "rarity": "common", "dmg": [2, 3], "value": 45},
+	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "rarity": "magic", "dmg": [3, 5], "value": 120},
+	"dens_fang": {"name": "Den Mother's Fang", "slot": "weapon", "rarity": "rare", "dmg": [5, 8], "hp": 5, "value": 400},
 
-	"padded_tunic": {"name": "Padded Tunic", "slot": "armour", "rarity": "common", "hp": 10},
-	"studded_leather": {"name": "Studded Leather", "slot": "armour", "rarity": "magic", "hp": 20},
-	"emberhide_vest": {"name": "Emberhide Vest", "slot": "armour", "rarity": "rare", "hp": 35, "regen": 0.5},
+	"padded_tunic": {"name": "Padded Tunic", "slot": "armour", "rarity": "common", "hp": 10, "value": 30},
+	"studded_leather": {"name": "Studded Leather", "slot": "armour", "rarity": "magic", "hp": 20, "value": 140},
+	"emberhide_vest": {"name": "Emberhide Vest", "slot": "armour", "rarity": "rare", "hp": 35, "regen": 0.5, "value": 450},
 
-	"copper_band": {"name": "Copper Band", "slot": "ring", "rarity": "common", "dmg": [0, 1]},
-	"mending_ring": {"name": "Ring of Mending", "slot": "ring", "rarity": "magic", "regen": 1.0},
-	"cinder_ring": {"name": "Cinder Ring", "slot": "ring", "rarity": "rare", "dmg": [2, 2], "hp": 10},
+	"copper_band": {"name": "Copper Band", "slot": "ring", "rarity": "common", "dmg": [0, 1], "value": 35},
+	"mending_ring": {"name": "Ring of Mending", "slot": "ring", "rarity": "magic", "regen": 1.0, "value": 150},
+	"cinder_ring": {"name": "Cinder Ring", "slot": "ring", "rarity": "rare", "dmg": [2, 2], "hp": 10, "value": 380},
 
-	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common"},
+	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common", "value": 12},
 }
+
+# The Saltmere merchant: what he always has in stock, and how much of an item's
+# value he pays when buying it from you (rounded down, at least 1 gold).
+const SHOP_STOCK := ["potion", "rusty_sword", "padded_tunic", "copper_band", "bronze_blade"]
+const SELL_RATE := 0.3
 
 # Per monster type: each entry rolls independently.
 #   {"chance": p, "gold": [min, max]}      a pile of gold

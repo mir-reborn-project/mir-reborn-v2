@@ -29,9 +29,10 @@ needed. First import: `godot --headless --path . --import`.
 | Test (tools/tests/) | What it does |
 |---|---|
 | `playthrough.gd` | Bot: town → cave → Warrens → Old Ember → loot/equip/save → exit. Must end "back in Saltmere". |
+| `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
-| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`. |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: Saltmere (incl. `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -40,8 +41,8 @@ run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: draw calls 151–302, texture memory 15–25 MB,
-logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
+playthrough. Last baseline: draw calls 150–302, texture memory 18–29 MB,
+logic ~0.65 ms/frame, Saltmere loads ~115 ms, APK 40.8 MB.
 
 ## CI
 `.github/workflows/build.yml` builds a signed debug APK on every push (artifact
@@ -51,35 +52,90 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
 ## Code map (main.gd is the game; data files hold content)
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
-  Key functions: `load_map`, `build_chunks`/`draw_ground` (ground as one mesh
-  per texture per 16×16 chunk), `build_water` (one mesh + `water.gdshader`),
+  Key functions: `load_map`, `build_chunks`/`build_splat`/`draw_ground_splat`
+  (ground as one mesh per 16×16 chunk, blended by `ground.gdshader`), `build_water` (one mesh + `water.gdshader`),
   `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
   (packed sprite sheets via `data/sprites.gd`), `update_monsters`/
   `update_boss`, `update_npcs` (sentries kill nearby monsters, villagers
-  wander), `update_lights` (post shader), `update_prop_fade`.
+  wander, the merchant greets), `update_lights` (post shader), `update_prop_fade`
+  (building columns and tall props covering the hero get `see_through.gdshader`:
+  a soft round window centred on the hero; only those sprites, so batching holds).
+  Trading: `NPC_TYPES` entries with `"shop": true` are clickable (`shop_npc_at`);
+  the click sets `trade_with`, `decide_hero_action` walks the hero next to them
+  and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
   the top explain every key. Maps: `saltmere` (overworld, rows from
   `data/world_saltmere.gd`), `warrens` (dungeon, inline rows).
-- `data/monster_types.gd`, `data/items.gd` (items, rarities, loot tables),
+- `data/monster_types.gd`, `data/items.gd` (items, rarities, loot tables,
+  item `value`s, the merchant's `SHOP_STOCK` and `SELL_RATE`),
   `data/sprites.gd` (generated sheet layouts).
-- `inventory.gd` (bag/gear/gold/potions, saved to `user://save.json`),
-  `inventory_ui.gd` (bag panel).
+- `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
+  `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
+  panel: wares left, your bag right; same look as the bag).
+- The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands at the near
+  end of the north-west plaza stall at (18, 51) (behind a stall its roof would
+  hide him); his sprites are a Blender render
+  (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
+  "Attack" from the Interact clip).
+- Scale and grounding rule: **everything is real size** (1.83 m = 88 px) and
+  comes with its **true shadow rendered in Blender**; nothing is enlarged "to
+  read better" (that made props look like toys floating over guessed shadows).
+  `data/props.gd` (generated) holds `SUN` (shadow direction) and `ANCHORS`: the
+  pixel of each 3D-rendered sprite that sits on the tile centre, and for
+  `shadow_*`/`bldshadow_*` sprites also the scale they are stored at. Sprites
+  with an anchor are never mirrored or guessed at; hand-drawn ones (haystack,
+  scarecrow, ship) still use `PROP_BASE`.
+- Sun shadows (maps with `"sun"`, Saltmere), all in one `CanvasGroup`
+  (`shadow_root`) faded as a whole so overlaps never double-darken: rendered
+  shadow sprites for props, structures and buildings (`add_rendered_shadow`,
+  `add_ground_shadow`); characters and hand-drawn props get their silhouette
+  laid over along `Props.SUN` (`shadow_xform`, `sync_actor_shadows`); wall
+  blocks cast box shadows as one mesh (`build_block_shadows`). Light comes from
+  the viewer's upper left, 45° up: shadows fall right and away.
+- Structures (`"structures"` in a map): connected tiles of one char are one
+  multi-tile prop drawn from `prop_<kind><w>x<d>_<n>.png` in depth-sorted
+  columns like a building (`place_structures`); market stalls are 3 tiles.
+  Trees are life-size (6–8 m), so `gen_world.py` thins them to ≥ 4 tiles apart.
+- Decals: `"decals"` share can exceed 1 (decals per tile), with optional
+  clumping (`patch_noise`: thick patches, bare ground between); the atlas packs
+  into rows ≤ 2048 px (`build_decal_atlas`). 3D-rendered decals have their
+  shadow baked in.
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
   grade. `water.gdshader` — water drift/shimmer.
+- `ground.gdshader` — all ground, every map: per-tile weight textures read
+  bilinearly, borders warped by `tiles/noise.png` and decided by each texture's
+  brightness ("relief": cobbles rise over grass, grass fills mortar), grime band
+  along borders, contact shadow where ground meets a tile with no ground (walls,
+  cliffs, hedges), large damp/dry patches, anti-tiling second placement. Planks
+  are "rigid" (straight edges). Water is transparent there and drawn below,
+  including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
+  Up to 8 ground types per map.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
 1. `gen_world.py` → `data/world_saltmere.gd` (80×80 layout from shapes).
    Placements after existing ones keep earlier spawns stable.
 2. `gen_tiles.py` → procedural textures/decals (water, hedges, decals, glows).
+   `gen_noise.py` → `tiles/noise.png` (tileable noise for `ground.gdshader`).
 3. `fetch_textures.py` → CC0 Poly Haven photo textures over the placeholders.
-4. `gen_props.py` → trees, bushes, well, stalls, ship, cave mouth…
+4. `gen_props.py` → haystack, scarecrow, ship, cave mouth (hand-drawn).
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →
    `tools/.cache/chars_raw`), `render_buildings.py` (→ `tiles/saltmere/bld_<x0>_<y0>.png`,
-   re-run after moving buildings), `render_items.py` (→ `items/`).
+   re-run after moving buildings), `render_items.py` (→ `items/`),
+   `render_props3d.py` (CC0 Poly Haven 3D models → `prop_*`, `shadow_*`,
+   `decal_*` PNGs + `data/props.gd`: kegs, crates, goods, rocks, stumps, trees,
+   pines, bushes, ground cover; `"@stall"`, `"@well"`, `"@lamppost"` are built
+   in code. Each sprite is rendered three times: model, sun shadow, contact
+   darkening. `--sheet out.png` writes a contact sheet for checking sizes.
+   `"id:mesh_prefix"` picks one model out of a multi-variant file).
+   `render_buildings.py` uses the same sun and passes and also writes
+   `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
+   `gen_props.py` now only makes haystack, scarecrow, ship and cave mouth.
 6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (hero.zip, fox.zip and
-   renders: 8 directions, used anims only, cropped, ≤2048 px wide).
+   renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
+   no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
+   re-render only the characters you changed.
 
 Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
 
@@ -92,6 +148,15 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   objects, not the factory settings, between renders or materials vanish.
 - Godot canvas shaders: fragment `COLOR` already includes the texture; meshes
   without vertex colours render transparent black — always give colours.
+- Actor sprites change `centered` when animating: anything mirroring them
+  (shadows) must copy it every frame.
+- Poly Haven "dry_quiver_leaf" looks like pale tentacles at game scale; don't use it.
+  White porcelain vases glare; cannon_01 fails to import; tree models have
+  1–17 M polygons (pine_tree_01 takes 100 s just to load).
+- A stall roof must stop short of the table front or the high camera hides the goods.
+- Fading whole trees when monsters stand behind them left the woods full of
+  ghost trees; only the hero gets the see-through window (HP bars show monsters).
+- Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
 - Poly Haven's API rejects default Python user agents; `tools/polyhaven.py`
@@ -103,7 +168,17 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
   project.godot); `.import` and `.uid` files are git-ignored.
 
 ## Ideas not yet done
-Merchant in the plaza (gold sink), day/night cycle (lampposts/lighthouse
+Look, next steps (owner's references: Path of Exile's lush ruins and long sun
+shadows; a dense pre-rendered Asian-MMO market town): 3D haystack/scarecrow/
+ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
+detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
+clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (a
+3D character artist, or Quaternius models the owner downloads). The owner
+tested the ground shader on their phone: runs well; the life-size trees and
+rendered shadows still need a phone check.
+
+More merchants/stock tiers (e.g. a dungeon-gear smith; stock that rotates),
+buy-back of sold items, day/night cycle (lampposts/lighthouse
 lights), second dungeon, quest-givers, more monster families, real CC0
 character models (Quaternius Universal Base Characters share the rig; itch.io
 only — needs the owner to download), larger town buildings.

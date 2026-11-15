@@ -3,6 +3,10 @@ extends RefCounted
 # needs at least one rank in the talent above it. Row 1 is the tree's ability
 # ("ability": true, 1 rank; usable via abilities.gd, numbers on the talent). "stat" is summed by talents.gd.
 
+# Reset price: RESET_COST_PER_LEVEL gold x the hero's level; free below RESET_FREE_BELOW.
+const RESET_COST_PER_LEVEL := 10
+const RESET_FREE_BELOW := 5
+
 const TREES := [
 	{"id": "blade", "name": "Blade", "talents": [
 		{"id": "cleave", "name": "Cleave", "ability": true, "max": 1, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Ability: strike all foes within 1 tile for 150%. 6 s cooldown."},

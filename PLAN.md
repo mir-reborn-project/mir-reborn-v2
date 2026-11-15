@@ -6,11 +6,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T12 pull request once CI is green.
-- **Model:** Haiku
+- **Before starting:** the owner merges the T13 branch `ccr-8340e455-ktrbh6` into `main` once CI is green, then installs the APK from CI and plays for ten minutes (GATE 3 is a hard stop).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T13 Reset price (the talent panel's Reset costs 10 gold x level, free below level 5). One task, then stop.
+  > Gate 3 review. Read PLAN.md and run the review. My play notes: <owner fills in>
 
 ## How a session works
 
@@ -421,7 +421,7 @@ only planned use of the top model.
     lighting pass is off on Saltmere; render_budget passes at midnight
     (this is the one task allowed to read the perf numbers).
 
-- [ ] **T13 Reset price** — model: Haiku
+- [x] **T13 Reset price** — model: Haiku
   - The talent panel's Reset costs gold: `10 x level`, free below level 5.
     `RESET_COST_PER_LEVEL` and `RESET_FREE_BELOW` in `data/talents.gd`;
     `reset_cost(level)` in `talents.gd`. The button reads "Reset (70 g)"
@@ -484,3 +484,4 @@ only planned use of the top model.
 | 2026-11-15 | T10 Combat feedback | DONE | ~14 | see PR | `feedback.gd` flash helper; white hit flash, red hero flash (returns to Iron Skin grey), floater pop (1.6x to 1.0 in 0.15 s) for crits and ability hits, shrinking cooldown sweep on ability buttons; playthrough prints PASS feedback; Godot not available locally, CI only. |
 | 2026-11-15 | T11 Hollow Deep quests | DONE | ~20 | see PR | `CHAINS` in data/quests.gd; `quests.gd` keeps a record per chain (old save loads as hale); Tolvar (`q` at 20,56 — `T` was already trees; cinder_ring reward); playthrough prints PASS quest chain 2; Godot not available locally, CI only. |
 | 2026-11-15 | T12 Day and night | DONE | ~30 | see PR | `daynight.gd` (600 s day, starts 0.3); `"day_night": true` on Saltmere; `lamps` gathered in `load_map` (9 lampposts + lighthouse top at -260 px); lamp lights added in `update_lights` while `lamps_on()`; `shadow_root.modulate.a` follows `shadow_strength()`. Note: the lighting pass stays on in daytime because it also carries the colour grade; at noon it just has no lights (count 0). Local run (Godot 4.7.2): `PASS daynight`, playthrough passes, render budget passes at midnight (night plaza 244 draw calls, 26 MB); viewed `w_night.png` once: readable, lamps glow. |
+| 2026-11-15 | T13 Reset price | DONE | ~24 | pending (no local Godot; check the run for this push) | `reset_cost(level)` in talents.gd (0 below level 5, else 10 x level); the button reads "Reset (70 g)" or "Reset", disabled with nothing spent or too little gold; paid through `inv.add_gold(-cost)` (no spend function existed). Playthrough prints PASS reset cost, not part of its exit check. |

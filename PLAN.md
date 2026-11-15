@@ -11,8 +11,8 @@ first priority: a small finished task beats a large unfinished one.**
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T2 Merchant (merge branch
-  > ccr-46ba49c9-vgl2lx; do not build a new merchant). One task, then stop.
+  > Read PLAN.md and do the next task: T3 Quest-giver (a three-quest chain
+  > for one NPC, saved, with a tracker line). One task, then stop.
 
 ## How a session works
 
@@ -105,7 +105,7 @@ only planned use of the top model.
   - Check: playthrough bot ends "back in Saltmere" and prints `PASS level`
     when hero level > 1 at the end.
 
-- [ ] **T2 Merchant** — model: Sonnet
+- [x] **T2 Merchant** — model: Sonnet
   - **Do not build a merchant.** One already exists (Odric the Pedlar,
     `shop_ui.gd`, `tools/tests/shop.gd`) on branch `ccr-46ba49c9-vgl2lx`,
     along with six art commits (ground shader, see-through buildings, sun
@@ -160,4 +160,5 @@ only planned use of the top model.
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
 | 2026-11-15 | T1 Levels and XP | DONE | ~14 | pass (run 41) | Level curve 30*lv XP; +10 HP, +1 dmg per level; full heal on level-up; sentry kills give no XP. |
+| 2026-11-15 | T2 Merchant | DONE | ~14 | see PR (run 43) | Merged ccr-46ba49c9-vgl2lx; only conflict was update_ui in main.gd (kept Lv label + shop auto-close). |
 | 2026-11-15 | Plan written | DONE | 6 | n/a | Top model; no game code changed. |

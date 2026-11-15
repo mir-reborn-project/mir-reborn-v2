@@ -139,7 +139,8 @@ func _process(delta: float) -> bool:
 		var tok: bool = pts >= 2 and shown_t and b1 and b2 and rose and g.talents.available(g.inv.level) == pts
 		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])
 		var aok := _test_abilities(g)
-		quit(0 if g.inv.level > 1 and g.quests.all_done() and tok and aok else 1)
+		var eok := _test_elite(g)
+		quit(0 if g.inv.level > 1 and g.quests.all_done() and tok and aok and eok else 1)
 	if t > 900:
 		print("TIMEOUT deaths=%d" % deaths)
 		print("FAIL playthrough: did not finish within 900 s of game time")
@@ -177,4 +178,22 @@ func _test_abilities(g) -> bool:
 		m["hp"] = int(g.MonsterTypes.TYPES[m["type"]]["hp"])
 	print("PASS abilities" if ok else "FAIL abilities")
 	g.talents.reset()
+	return ok
+
+
+# Forces one elite, kills it: 3x XP, boosted stats, and it dropped loot.
+func _test_elite(g) -> bool:
+	var m: Dictionary = g.spawn_monster("fox", g.player + Vector2i(2, 0), false, false, true)
+	var E = g.MonsterTypes.ELITE
+	var fox: Dictionary = g.MonsterTypes.TYPES["fox"]
+	var stats: bool = m["elite"] and m["maxhp"] == int(round(int(fox["hp"]) * float(E["hp"]))) and is_equal_approx(m["scale"], float(fox["scale"]) * float(E["scale"])) and is_equal_approx(m["dmg_mult"], float(E["dmg"]))
+	var xp0: int = g.inv.xp
+	var lv0: int = g.inv.level
+	var items0: int = g.ground_items.size()
+	g.hurt_monster(m, 100000, false)
+	var gained: int = (g.inv.xp - xp0) if g.inv.level == lv0 else -1
+	var want: int = int(fox["hp"]) / 2 * int(E["xp"])
+	var loot: bool = g.ground_items.size() > items0
+	var ok: bool = stats and not m["alive"] and loot and (gained == want or gained == -1)
+	print("PASS elite" if ok else "FAIL elite: stats %s xp %d want %d loot %s" % [stats, gained, want, loot])
 	return ok

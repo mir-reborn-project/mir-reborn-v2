@@ -18,7 +18,20 @@ func _process(delta: float) -> bool:
 		return false
 	if phase == "warrens" and g.map_id == "saltmere":
 		# walk from the town square to the cave, fighting whatever engages on the way
+		if not g.quests.started:
+			for n in g.npcs:
+				if g.NPC_TYPES[n["kind"]].get("quest", false):
+					g.talk_to_giver(n)   # take the quest before leaving town
+			print("quest taken: ", g.quests.started)
 		var foe = null
+		if g.quests.started and not g.quests.is_complete(0) and g.attack_target == null:
+			var bd2 := 9999.0
+			for m in g.monsters:
+				if m["alive"] and m["type"] == "fox":
+					var d2: float = Vector2(m["pos"] - g.player).length()
+					if d2 < bd2:
+						bd2 = d2
+						foe = m
 		for m in g.monsters:
 			if m["alive"] and m["engaged"] and g.cheb(m["pos"] - g.player) <= 3:
 				foe = m
@@ -104,8 +117,13 @@ func _process(delta: float) -> bool:
 	if phase == "exit" and g.map_id == "saltmere":
 		print("%.1f back in Saltmere at %s (return point %s)" % [t, g.player, g.markers["R"]])
 		print("PASS playthrough")
+		for n in g.npcs:
+			if g.NPC_TYPES[n["kind"]].get("quest", false):
+				for i in 3:
+					g.talk_to_giver(n)   # pay out the chain
+		print("PASS quest" if g.quests.all_done() else "FAIL quest: turned_in=%d progress=%s" % [g.quests.turned_in, g.quests.progress])
 		print("PASS level" if g.inv.level > 1 else "FAIL level: still level 1 (xp %d)" % g.inv.xp)
-		quit(0 if g.inv.level > 1 else 1)
+		quit(0 if g.inv.level > 1 and g.quests.all_done() else 1)
 	if t > 900:
 		print("TIMEOUT deaths=%d" % deaths)
 		print("FAIL playthrough: did not finish within 900 s of game time")

@@ -7,12 +7,12 @@ first priority: a small finished task beats a large unfinished one.**
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** merge the previous session's pull request once CI is
-  green, so the new session sees this file.
-- **Model:** Sonnet
+  green. This is **Gate 1**: install the APK from CI and play for ten minutes.
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T3 Quest-giver (a three-quest chain
-  > for one NPC, saved, with a tracker line). One task, then stop.
+  > Gate 1 review. Read PLAN.md and run the review. My play notes:
+  > <owner fills in>
 
 ## How a session works
 
@@ -123,7 +123,7 @@ only planned use of the top model.
     ends "back in Saltmere"; T1's level-up still works. Draw calls and texture
     memory stay inside the CLAUDE.md limits — if not, stop and log it.
 
-- [ ] **T3 Quest-giver** — model: Sonnet
+- [x] **T3 Quest-giver** — model: Sonnet
   - New `data/quests.gd`: a chain of three quests for one NPC — kill N of a
     wilds monster, reach the Warrens, kill the boss. Rewards: gold, XP, one
     item. Tapping the NPC shows the current quest or pays out. Progress is
@@ -162,3 +162,4 @@ only planned use of the top model.
 | 2026-11-15 | T1 Levels and XP | DONE | ~14 | pass (run 41) | Level curve 30*lv XP; +10 HP, +1 dmg per level; full heal on level-up; sentry kills give no XP. |
 | 2026-11-15 | T2 Merchant | DONE | ~14 | see PR (run 43) | Merged ccr-46ba49c9-vgl2lx; only conflict was update_ui in main.gd (kept Lv label + shop auto-close). |
 | 2026-11-15 | Plan written | DONE | 6 | n/a | Top model; no game code changed. |
+| 2026-11-15 | T3 Quest-giver | DONE | ~22 | see PR | Warden Hale (`Q`, plaza); chain fox x3 / enter Warrens / kill Old Ember; progress counts once started, payout in order; saved to user://quests.json; local playthrough prints PASS quest. |

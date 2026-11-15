@@ -31,10 +31,30 @@ const ITEMS := {
 	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common", "value": 12},
 }
 
-# The Saltmere merchant: what he always has in stock, and how much of an item's
-# value he pays when buying it from you (rounded down, at least 1 gold).
-const SHOP_STOCK := ["potion", "rusty_sword", "padded_tunic", "copper_band", "bronze_blade"]
+# The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional
+# "lv", the minimum hero level to see it (default 1). Use ware_ids(level) to get
+# the list a hero of that level sees. He pays SELL_RATE of an item's value when
+# buying it from you (rounded down, at least 1 gold).
+const SHOP_STOCK := [
+	{"id": "potion"},
+	{"id": "rusty_sword"},
+	{"id": "padded_tunic"},
+	{"id": "copper_band"},
+	{"id": "bronze_blade"},
+	{"id": "ashwood_sabre", "lv": 3},
+	{"id": "studded_leather", "lv": 5},
+	{"id": "dens_fang", "lv": 7},
+]
 const SELL_RATE := 0.3
+
+
+# Item ids the merchant sells to a hero of this level, in stock order.
+static func ware_ids(level: int) -> Array:
+	var out := []
+	for w in SHOP_STOCK:
+		if level >= int(w.get("lv", 1)):
+			out.append(w["id"])
+	return out
 
 # Per monster type: each entry rolls independently.
 #   {"chance": p, "gold": [min, max]}      a pile of gold

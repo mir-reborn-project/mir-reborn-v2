@@ -62,12 +62,22 @@ func _process(delta: float) -> bool:
 			inv.bag.clear()
 			inv.add("ashwood_sabre")
 			var ui = g.shop_ui
-			ui._select({"buy": I.Items.SHOP_STOCK.find("potion")})
+			ui._select({"buy": I.Items.ware_ids(inv.level).find("potion")})
 			ui._on_action()
 			check(inv.gold == 100 - I.buy_price("potion") and inv.potions == 3, "bought a potion (gold %d, potions %d)" % [inv.gold, inv.potions])
-			ui._select({"buy": I.Items.SHOP_STOCK.find("bronze_blade")})
+			ui._select({"buy": I.Items.ware_ids(inv.level).find("bronze_blade")})
 			ui._on_action()
 			check("bronze_blade" in inv.bag, "bought a Bronze Blade (gold %d)" % inv.gold)
+			# stock tiers: a level-1 hero sees fewer wares than a level-7 hero
+			var lv: int = inv.level
+			inv.level = 1
+			var n1: int = ui.wares().size()
+			inv.level = 7
+			var n7: int = ui.wares().size()
+			inv.level = lv
+			check(n1 < n7, "level 1 sees %d wares, level 7 sees %d" % [n1, n7])
+			if n1 < n7:
+				print("PASS stock tiers")
 			var before: int = inv.gold
 			ui._select({"sell": inv.bag.find("ashwood_sabre")})
 			ui._on_action()
@@ -75,7 +85,7 @@ func _process(delta: float) -> bool:
 			var saved = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 			check(saved is Dictionary and int(saved["gold"]) == inv.gold and "bronze_blade" in saved["bag"], "trades are saved")
 			inv.gold = 5
-			ui._select({"buy": I.Items.SHOP_STOCK.find("bronze_blade")})
+			ui._select({"buy": I.Items.ware_ids(inv.level).find("bronze_blade")})
 			check(ui.action_button.disabled and inv.cannot_buy("bronze_blade") == "Not enough gold", "refuses when gold is short")
 			inv.gold = 999
 			inv.potions = I.BELT_MAX

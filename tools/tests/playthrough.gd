@@ -22,7 +22,10 @@ func _process(delta: float) -> bool:
 			for n in g.npcs:
 				if g.NPC_TYPES[n["kind"]].get("quest", false):
 					g.talk_to_giver(n)   # take the quest before leaving town
+			var shown: bool = g.quest_ui.visible
+			g.quest_ui.accept_button.pressed.emit()
 			print("quest taken: ", g.quests.started)
+			print("PASS quest window" if shown and not g.quest_ui.visible and g.quests.started else "FAIL quest window: shown=%s" % shown)
 		var foe = null
 		if g.quests.started and not g.quests.is_complete(0) and g.attack_target == null:
 			var bd2 := 9999.0
@@ -119,8 +122,10 @@ func _process(delta: float) -> bool:
 		print("PASS playthrough")
 		for n in g.npcs:
 			if g.NPC_TYPES[n["kind"]].get("quest", false):
+				g.talk_to_giver(n)   # pay out the chain through the window's button
 				for i in 3:
-					g.talk_to_giver(n)   # pay out the chain
+					if g.quest_ui.complete_button.visible:
+						g.quest_ui.complete_button.pressed.emit()
 		print("PASS quest" if g.quests.all_done() else "FAIL quest: turned_in=%d progress=%s" % [g.quests.turned_in, g.quests.progress])
 		print("PASS level" if g.inv.level > 1 else "FAIL level: still level 1 (xp %d)" % g.inv.xp)
 		quit(0 if g.inv.level > 1 and g.quests.all_done() else 1)

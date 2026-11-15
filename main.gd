@@ -26,6 +26,7 @@ const Quests := preload("res://quests.gd")
 const QuestData := preload("res://data/quests.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
 const ShopUI := preload("res://shop_ui.gd")
+const QuestUI := preload("res://quest_ui.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -275,6 +276,7 @@ var inv = Inventory.new()
 var bag_ui: Control
 var bag_button: Button
 var shop_ui: Control
+var quest_ui: Control
 var quests = Quests.new()
 var quest_with = null        # quest-giver NPC the hero is walking to
 var trade_with = null        # merchant NPC the hero is walking to / trading with
@@ -711,6 +713,13 @@ func build_ui() -> void:
 	shop_ui.visible = false
 	layer.add_child(shop_ui)
 	shop_ui.setup(inv)
+	quest_ui = QuestUI.new()
+	quest_ui.visible = false
+	layer.add_child(quest_ui)
+	quest_ui.setup(quests)
+	quest_ui.complete_requested.connect(func() -> void:
+		complete_quest()
+		quest_ui.refresh())
 
 	bag_ui.drop_requested.connect(func(id: String) -> void:
 		ground_items.append({"tile": player, "id": id, "gold": 0, "age": 0.0})
@@ -720,6 +729,7 @@ func build_ui() -> void:
 func toggle_bag() -> void:
 	bag_ui.visible = not bag_ui.visible
 	shop_ui.visible = false
+	quest_ui.close()
 	if bag_ui.visible:
 		bag_ui.refresh()
 
@@ -742,29 +752,27 @@ func quest_npc_at(p: Vector2):
 	return null
 
 
-# Talking to the quest-giver: starts the chain, pays out a finished quest, or repeats the current one.
+# Talking to the quest-giver: opens the conversation window (quest_ui.gd).
 func talk_to_giver(n: Dictionary) -> void:
 	var d: Vector2i = n["pos"] - player
 	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
 	n["greet"] = true
 	n["anim_t"] = 0.0
-	var who: String = QuestData.GIVER
-	if quests.all_done():
-		show_banner("%s: Saltmere is safe, thanks to you." % who)
-		return
-	if not quests.started:
-		quests.start()
-		show_banner("%s: %s" % [who, QuestData.CHAIN[0]["text"]])
-		return
+	bag_ui.visible = false
+	shop_ui.visible = false
+	quest_ui.open()
+
+
+# Pays out the finished current quest (called by the window's Complete button).
+func complete_quest() -> void:
 	var i := quests.current()
-	var q: Dictionary = QuestData.CHAIN[i]
-	if not quests.is_complete(i):
-		show_banner("%s: %s" % [who, q["text"]])
+	if i < 0 or not quests.started or not quests.is_complete(i):
 		return
+	var q: Dictionary = QuestData.CHAIN[i]
 	quests.turned_in += 1
 	quests.save()
 	inv.gold += int(q["gold"])
-	var msg := "%s: %s (+%d gold" % [who, q["done_text"], int(q["gold"])]
+	var msg := "%s: %s (+%d gold" % [QuestData.GIVER, q["done_text"], int(q["gold"])]
 	if q.has("item"):
 		if inv.add(q["item"]):
 			msg += ", " + Items.ITEMS[q["item"]]["name"]
@@ -790,6 +798,7 @@ func open_shop(n: Dictionary) -> void:
 	n["greet"] = true
 	n["anim_t"] = 0.0
 	bag_ui.visible = false
+	quest_ui.close()
 	shop_ui.open(n["name"])
 
 
@@ -826,6 +835,7 @@ func load_map(id: String, at: String) -> void:
 	trade_with = null
 	if shop_ui != null:
 		shop_ui.visible = false
+		quest_ui.close()
 
 	map_id = id
 	quest_event("reach", id)
@@ -1671,6 +1681,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.keycode == KEY_ESCAPE:
 			shop_ui.visible = false
+			quest_ui.close()
 			bag_ui.visible = false
 			return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
@@ -2217,6 +2228,13 @@ func update_ui(delta: float) -> void:
 				near = true
 		if not near or hero_dead:
 			shop_ui.visible = false
+	if quest_ui.visible:
+		var qnear := false
+		for n: Dictionary in npcs:
+			if NPC_TYPES[n["kind"]].get("quest", false) and cheb(n["pos"] - player) <= TRADE_LEAVE:
+				qnear = true
+		if not qnear or hero_dead:
+			quest_ui.close()
 	potion_button.text = "Potion x%d" % inv.potions
 	potion_button.disabled = inv.potions <= 0 or potion_cd > 0.0
 	banner_t = maxf(0.0, banner_t - delta)

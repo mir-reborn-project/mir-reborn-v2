@@ -46,12 +46,30 @@ func _process(delta: float) -> bool:
 	if step == spots.size() + 1:
 		snap("w_shop")
 		step += 1
+		next_at = t + 0.1
+		return false
+	if step == spots.size() + 2:
+		# the quest window on the offer
+		g.shop_ui.visible = false
+		g.quests.started = false
+		g.quests.turned_in = 0
+		for n in g.npcs:
+			if g.NPC_TYPES[n["kind"]].get("quest", false):
+				put(n["pos"] + Vector2i(1, 1))
+				g.talk_to_giver(n)
+		step += 1
+		next_at = t + 0.8
+		return false
+	if step == spots.size() + 3:
+		snap("w_quest")
+		g.quest_ui.close()
+		step += 1
 		g.load_map("warrens", "S")
 		next_at = t + 1.2
 		return false
 	# the Warrens: entrance hall, central cavern, boss chamber
 	var dungeon := [["d_entrance", Vector2i(5, 3)], ["d_cavern", Vector2i(20, 14)], ["d_boss_room", Vector2i(20, 27)]]
-	var k: int = step - spots.size() - 2
+	var k: int = step - spots.size() - 4
 	if k < dungeon.size():
 		if g.player != dungeon[k][1]:
 			put(dungeon[k][1])

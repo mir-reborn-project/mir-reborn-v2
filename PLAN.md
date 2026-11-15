@@ -6,14 +6,13 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** nothing (the T5 pull request is merged). Merge this
-  plan change first if it is still an open pull request.
+- **Before starting:** merge the T8 pull request (#12) once CI is green.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T8 Talent points and passive talents
-  > (one point per level, three small trees, a Talents panel). One task,
-  > then stop.
+  > Read PLAN.md and do the next task: T9 Abilities (the three row-1
+  > talents become usable abilities, with their capstones). One task, then
+  > stop.
 
 ## How a session works
 
@@ -205,7 +204,7 @@ only planned use of the top model.
     confirms a path exists from the entrance to the boss room, and prints
     `PASS dungeon2`. render_budget still passes.
 
-- [ ] **T8 Talent points and passive talents** — model: Sonnet
+- [x] **T8 Talent points and passive talents** — model: Sonnet
   - Owner's request: abilities, combat trees and talent points. Built in two
     tasks: T8 the points, trees, panel and passives; T9 the abilities.
   - **Points:** one per level above 1 (19 at the level cap). Never stored:
@@ -327,6 +326,7 @@ only planned use of the top model.
 
 ## Parking lot (one line each; reviewed at gates)
 
+- Talents have no respec yet (points are permanent).
 - (empty — cleared at Gate 1. Stale `quests.json` between local test runs: folded into T4.)
 
 ## Log
@@ -341,3 +341,4 @@ only planned use of the top model.
 | 2026-11-15 | T4 Quest window | DONE | ~25 | see PR | `quest_ui.gd` window (Accept/Decline, Goodbye, Complete Quest); payout moved to `main.gd complete_quest`; local playthrough prints PASS quest window/quest/level; viewed `w_quest.png` once, no overlap (panel covers the HUD tracker line while open). |
 | 2026-11-15 | T5 Second dungeon | DONE | ~16 | see PR | `hollow` map (The Hollow Deep, NW cave `F`, return `E`), 4 new monster types incl. boss Vael; `tools/tests/dungeon2.gd` added to run_all; Godot not available locally so verified via CI only. |
 | 2026-11-15 | Talents planned | DONE | ~6 | n/a | Top model; no game code. Owner asked for abilities, combat trees and talent points: cards T8 (points, three trees, panel, passives) and T9 (three abilities, capstones) written and queued ahead of T6/T7 so levelling pays off before elites arrive; Gate 2 stays after T7. |
+| 2026-11-15 | T8 Talent points | DONE | ~25 | see PR | Built to the card (Blade/Bulwark/Ember, `talents.gd`, `talent_ui.gd`, reset); first attempt diverged from the card and was redone after merging main; local playthrough prints PASS talents/quest/level; panel not viewed. |

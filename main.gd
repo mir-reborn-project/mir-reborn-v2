@@ -27,6 +27,8 @@ const QuestData := preload("res://data/quests.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
 const ShopUI := preload("res://shop_ui.gd")
 const QuestUI := preload("res://quest_ui.gd")
+const TalentUI := preload("res://talent_ui.gd")
+const Talents := preload("res://talents.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -277,6 +279,9 @@ var bag_ui: Control
 var bag_button: Button
 var shop_ui: Control
 var quest_ui: Control
+var talent_ui: Control
+var talent_button: Button
+var talents = Talents.new()
 var quests = Quests.new()
 var quest_with = null        # quest-giver NPC the hero is walking to
 var trade_with = null        # merchant NPC the hero is walking to / trading with
@@ -632,6 +637,8 @@ func _ready() -> void:
 	overlay.draw.connect(_draw_overlay)
 	inv.load_save()
 	quests.load_save()
+	talents.load_save(inv.level)
+	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
 	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
 	hero_hp = max_hp()
 	build_ui()
@@ -699,6 +706,15 @@ func build_ui() -> void:
 	bag_button.pressed.connect(toggle_bag)
 	layer.add_child(bag_button)
 
+	talent_button = Button.new()
+	talent_button.position = Vector2(720, 610)
+	talent_button.size = Vector2(170, 90)
+	talent_button.add_theme_font_size_override("font_size", 26)
+	talent_button.focus_mode = Control.FOCUS_NONE
+	talent_button.text = "Talents"
+	talent_button.pressed.connect(toggle_talents)
+	layer.add_child(talent_button)
+
 	minimap = Minimap.new()
 	minimap.game = self
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -709,6 +725,10 @@ func build_ui() -> void:
 	bag_ui.visible = false
 	layer.add_child(bag_ui)
 	bag_ui.setup(inv, stats_text)
+	talent_ui = TalentUI.new()
+	talent_ui.visible = false
+	layer.add_child(talent_ui)
+	talent_ui.setup(talents, inv)
 	shop_ui = ShopUI.new()
 	shop_ui.visible = false
 	layer.add_child(shop_ui)
@@ -726,7 +746,19 @@ func build_ui() -> void:
 		last_pickup_tile = player)
 
 
+func toggle_talents() -> void:
+	var was: bool = talent_ui.visible
+	bag_ui.visible = false
+	shop_ui.visible = false
+	quest_ui.close()
+	if was:
+		talent_ui.close()
+	else:
+		talent_ui.open()
+
+
 func toggle_bag() -> void:
+	talent_ui.close()
 	bag_ui.visible = not bag_ui.visible
 	shop_ui.visible = false
 	quest_ui.close()
@@ -759,6 +791,7 @@ func talk_to_giver(n: Dictionary) -> void:
 	n["greet"] = true
 	n["anim_t"] = 0.0
 	bag_ui.visible = false
+	talent_ui.close()
 	shop_ui.visible = false
 	quest_ui.open()
 
@@ -798,6 +831,7 @@ func open_shop(n: Dictionary) -> void:
 	n["greet"] = true
 	n["anim_t"] = 0.0
 	bag_ui.visible = false
+	talent_ui.close()
 	quest_ui.close()
 	shop_ui.open(n["name"])
 
@@ -806,11 +840,11 @@ func stats_text() -> String:
 	var d: Vector2i = inv.bonus_dmg()
 	return "Level %d (XP %d/%d)    HP %d / %d    Damage %d-%d    Regen %.1f/s" % [
 		inv.level, inv.xp, Inventory.xp_to_next(inv.level), hero_hp, max_hp(),
-		HERO_DMG_MIN + d.x + inv.level_dmg(), HERO_DMG_MAX + d.y + inv.level_dmg(), inv.bonus_regen()]
+		HERO_DMG_MIN + d.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + d.y + (inv.level_dmg() + talents.bonus_dmg()), inv.bonus_regen() + talents.bonus_regen()]
 
 
 func max_hp() -> int:
-	return HERO_MAX_HP + inv.bonus_hp() + inv.level_hp()
+	return HERO_MAX_HP + inv.bonus_hp() + inv.level_hp() + talents.bonus_hp()
 
 
 func load_map(id: String, at: String) -> void:
@@ -835,6 +869,7 @@ func load_map(id: String, at: String) -> void:
 	trade_with = null
 	if shop_ui != null:
 		shop_ui.visible = false
+		talent_ui.close()
 		quest_ui.close()
 
 	map_id = id
@@ -1676,6 +1711,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_I or event.keycode == KEY_B:
 			toggle_bag()
 			return
+		if event.keycode == KEY_T:
+			toggle_talents()
+			return
 		if event.keycode == KEY_M:
 			minimap.visible = not minimap.visible
 			return
@@ -1683,6 +1721,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			shop_ui.visible = false
 			quest_ui.close()
 			bag_ui.visible = false
+			talent_ui.close()
 			return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
 		var p := get_global_mouse_position()
@@ -1804,10 +1843,14 @@ func hero_hit_monster() -> void:
 	if not m["alive"]:
 		return
 	var bd: Vector2i = inv.bonus_dmg()
-	var dmg := randi_range(HERO_DMG_MIN + bd.x + inv.level_dmg(), HERO_DMG_MAX + bd.y + inv.level_dmg())
+	var dmg := randi_range(HERO_DMG_MIN + bd.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + bd.y + (inv.level_dmg() + talents.bonus_dmg()))
+	var crit := randf() < talents.crit_chance()
+	if crit:
+		dmg *= 2
 	m["hp"] -= dmg
 	m["engaged"] = true
-	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d" % dmg, Color(1.0, 0.9, 0.3))
+	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d%s" % [dmg, "!" if crit else ""],
+		Color(1.0, 0.55, 0.2) if crit else Color(1.0, 0.9, 0.3))
 	if m["hp"] <= 0:
 		kill_monster(m)
 		attack_target = null
@@ -1844,7 +1887,7 @@ func respawn_hero() -> void:
 func update_hero(delta: float) -> void:
 	since_hit += delta
 	potion_cd = maxf(0.0, potion_cd - delta)
-	var regen: float = inv.bonus_regen() + (REGEN_RATE if since_hit > REGEN_DELAY else 0.0)
+	var regen: float = inv.bonus_regen() + talents.bonus_regen() + (REGEN_RATE if since_hit > REGEN_DELAY else 0.0)
 	if not hero_dead and hero_hp < max_hp() and regen > 0.0:
 		regen_acc += regen * delta
 		var whole := int(regen_acc)
@@ -1900,7 +1943,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		var gained := inv.add_xp(int(mt.get("xp", int(mt["hp"]) / 2)))
 		if gained > 0:
 			hero_hp = max_hp()
-			show_banner("Level %d!" % inv.level)
+			show_banner("Level %d! +1 talent point" % inv.level)
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
 	if m["boss"]:
 		cleared = true
@@ -2219,7 +2262,7 @@ func update_floaters(delta: float) -> void:
 func update_ui(delta: float) -> void:
 	var bd: Vector2i = inv.bonus_dmg()
 	hp_label.text = "Lv %d   HP %d / %d    DMG %d-%d    Gold %d" % [
-		inv.level, hero_hp, max_hp(), HERO_DMG_MIN + bd.x + inv.level_dmg(), HERO_DMG_MAX + bd.y + inv.level_dmg(), inv.gold]
+		inv.level, hero_hp, max_hp(), HERO_DMG_MIN + bd.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + bd.y + (inv.level_dmg() + talents.bonus_dmg()), inv.gold]
 	quest_label.text = quests.tracker()
 	if shop_ui.visible:
 		var near := false
@@ -2235,6 +2278,8 @@ func update_ui(delta: float) -> void:
 				qnear = true
 		if not qnear or hero_dead:
 			quest_ui.close()
+	var tp: int = talents.available(inv.level)
+	talent_button.text = "Talents (%d)" % tp if tp > 0 else "Talents"
 	potion_button.text = "Potion x%d" % inv.potions
 	potion_button.disabled = inv.potions <= 0 or potion_cd > 0.0
 	banner_t = maxf(0.0, banner_t - delta)

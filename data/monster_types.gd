@@ -6,6 +6,7 @@
 #   respawn              seconds until it returns (< 0 = never, e.g. bosses)
 #   set                  sprite set in main.gd SETS (default "fox")
 #   scale, tint          how the sprite is drawn for this type
+#   xp                   experience for a kill (default: hp / 2)
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
 
 const TYPES := {

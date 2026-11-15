@@ -76,7 +76,7 @@ only planned use of the top model.
 
 ### Milestone 1 — a reason to play
 
-- [ ] **T1 Levels and XP** — model: Sonnet
+- [x] **T1 Levels and XP** — model: Sonnet
   - Monsters give XP (`xp` field in `data/monster_types.gd`; default from max
     HP). Level-up raises hero max HP and damage by a small fixed step; show a
     banner and floater. Level and XP are saved with the inventory save.
@@ -136,4 +136,5 @@ only planned use of the top model.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-15 | T1 Levels and XP | DONE (CI pending) | ~8 | pending | Level curve 30*lv XP; +10 HP, +1 dmg per level; full heal on level-up; sentry kills give no XP. |
 | 2026-11-15 | Plan written | DONE | 6 | n/a | Top model; no game code changed. |

@@ -9,7 +9,13 @@ const BAG_SIZE := 20
 const BELT_MAX := 9
 const SLOTS := ["weapon", "armour", "ring"]
 
+const LEVEL_MAX := 20
+const HP_PER_LEVEL := 10
+const DMG_PER_LEVEL := 1
+
 var gold := 0
+var level := 1
+var xp := 0
 var potions := 5
 var bag: Array[String] = []
 var equipped := {"weapon": "", "armour": "", "ring": ""}
@@ -40,6 +46,33 @@ func add(id: String) -> bool:
 func add_gold(amount: int) -> void:
 	gold += amount
 	_changed()
+
+
+# XP needed to go from this level to the next.
+static func xp_to_next(lv: int) -> int:
+	return 30 * lv
+
+
+# Adds XP and returns how many levels were gained.
+func add_xp(amount: int) -> int:
+	var gained := 0
+	xp += amount
+	while level < LEVEL_MAX and xp >= xp_to_next(level):
+		xp -= xp_to_next(level)
+		level += 1
+		gained += 1
+	if level >= LEVEL_MAX:
+		xp = 0
+	_changed()
+	return gained
+
+
+func level_hp() -> int:
+	return (level - 1) * HP_PER_LEVEL
+
+
+func level_dmg() -> int:
+	return (level - 1) * DMG_PER_LEVEL
 
 
 func use_potion() -> bool:
@@ -115,7 +148,7 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"gold": gold, "potions": potions, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"level": level, "xp": xp, "gold": gold, "potions": potions, "bag": bag, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -125,6 +158,8 @@ func load_save() -> void:
 	if not data is Dictionary:
 		return
 	gold = int(data.get("gold", 0))
+	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)
+	xp = maxi(0, int(data.get("xp", 0)))
 	potions = int(data.get("potions", potions))
 	bag.clear()
 	for id in data.get("bag", []):

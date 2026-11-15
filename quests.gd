@@ -1,75 +1,139 @@
 extends RefCounted
-# Quest chain state: which quest is next, progress counters, saved to user://quests.json.
+# Quest state, one record per chain (data/quests.gd CHAINS): started, quests paid out,
+# progress counters. Saved to user://quests.json.
 
 const Data := preload("res://data/quests.gd")
 const SAVE_PATH := "user://quests.json"
 
-var started := false
-var turned_in := 0                       # quests paid out so far
-var progress: Array[int] = [0, 0, 0]
+var recs := {}    # chain id -> {"started": bool, "turned_in": int, "progress": Array[int]}
 
 
-func all_done() -> bool:
-	return turned_in >= Data.CHAIN.size()
+func _init() -> void:
+	reset()
+
+
+func reset() -> void:
+	recs = {}
+	for c: String in Data.CHAINS:
+		recs[c] = {"started": false, "turned_in": 0, "progress": _zeros(c)}
+
+
+func _zeros(c: String) -> Array:
+	var a := []
+	a.resize(Data.CHAINS[c]["quests"].size())
+	a.fill(0)
+	return a
+
+
+func list(c: String) -> Array:
+	return Data.CHAINS[c]["quests"]
+
+
+func giver(c: String) -> String:
+	return Data.CHAINS[c]["giver"]
+
+
+func started(c: String) -> bool:
+	return recs[c]["started"]
+
+
+func turned_in(c: String) -> int:
+	return recs[c]["turned_in"]
+
+
+func progress(c: String, i: int) -> int:
+	return recs[c]["progress"][i]
+
+
+func all_done(c: String) -> bool:
+	return turned_in(c) >= list(c).size()
 
 
 # Index of the quest being tracked (-1 if the chain is finished).
-func current() -> int:
-	return -1 if all_done() else turned_in
+func current(c: String) -> int:
+	return -1 if all_done(c) else turned_in(c)
 
 
-func is_complete(i: int) -> bool:
-	return progress[i] >= int(Data.CHAIN[i]["n"])
+func is_complete(c: String, i: int) -> bool:
+	return progress(c, i) >= int(list(c)[i]["n"])
 
 
-func start() -> void:
-	started = true
+func start(c: String) -> void:
+	recs[c]["started"] = true
 	save()
 
 
-# Records an event; returns the titles of quests that just became complete.
-func note(kind: String, target: String) -> Array[String]:
-	var out: Array[String] = []
-	if not started:
-		return out
-	for i in range(turned_in, Data.CHAIN.size()):
-		var q: Dictionary = Data.CHAIN[i]
-		if q["kind"] == kind and q["target"] == target and not is_complete(i):
-			progress[i] += 1
-			if is_complete(i):
-				out.append(q["title"])
+func pay_out(c: String) -> void:
+	recs[c]["turned_in"] += 1
+	save()
+
+
+# Records an event for every started chain; returns {"title", "giver"} of quests that just became complete.
+func note(kind: String, target: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: String in Data.CHAINS:
+		if not started(c):
+			continue
+		var qs := list(c)
+		for i in range(turned_in(c), qs.size()):
+			var q: Dictionary = qs[i]
+			if q["kind"] == kind and q["target"] == target and not is_complete(c, i):
+				recs[c]["progress"][i] += 1
+				if is_complete(c, i):
+					out.append({"title": q["title"], "giver": giver(c)})
 	if not out.is_empty() or kind == "kill":
 		save()
 	return out
 
 
-# One line for the HUD, "" if nothing to show.
+# One line for the HUD for the first started, unfinished chain, "" if nothing to show.
 func tracker() -> String:
-	var i := current()
-	if not started or i < 0:
-		return ""
-	var q: Dictionary = Data.CHAIN[i]
-	if is_complete(i):
-		return "Quest: %s - return to %s" % [q["title"], Data.GIVER]
-	if q["n"] > 1:
-		return "Quest: %s (%d/%d)" % [q["title"], progress[i], q["n"]]
-	return "Quest: %s" % q["title"]
+	for c: String in Data.CHAINS:
+		var i := current(c)
+		if not started(c) or i < 0:
+			continue
+		var q: Dictionary = list(c)[i]
+		if is_complete(c, i):
+			return "Quest: %s - return to %s" % [q["title"], giver(c)]
+		if q["n"] > 1:
+			return "Quest: %s (%d/%d)" % [q["title"], progress(c, i), q["n"]]
+		return "Quest: %s" % q["title"]
+	return ""
+
+
+func to_dict() -> Dictionary:
+	return {"chains": recs}
 
 
 func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"started": started, "turned_in": turned_in, "progress": progress}))
+		f.store_string(JSON.stringify(to_dict()))
+
+
+# Loads a save dictionary: {"chains": {...}} or the old single-chain format (-> "hale").
+func load_dict(d: Dictionary) -> void:
+	reset()
+	var src := {}
+	if d.has("chains") and d["chains"] is Dictionary:
+		src = d["chains"]
+	else:
+		src = {"hale": d}
+	for c: String in Data.CHAINS:
+		if not src.has(c) or not src[c] is Dictionary:
+			continue
+		var r: Dictionary = src[c]
+		var n: int = list(c).size()
+		recs[c]["started"] = bool(r.get("started", false))
+		recs[c]["turned_in"] = clampi(int(r.get("turned_in", 0)), 0, n)
+		var p: Array = r.get("progress", [])
+		for i in mini(p.size(), n):
+			recs[c]["progress"][i] = int(p[i])
 
 
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not d is Dictionary:
-		return
-	started = bool(d.get("started", false))
-	turned_in = clampi(int(d.get("turned_in", 0)), 0, Data.CHAIN.size())
-	var p: Array = d.get("progress", [])
-	for i in mini(p.size(), progress.size()):
-		progress[i] = int(p[i])
+	if d is Dictionary:
+		load_dict(d)

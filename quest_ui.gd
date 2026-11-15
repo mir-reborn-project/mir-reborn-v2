@@ -16,6 +16,7 @@ const GOLD := Color(1.0, 0.82, 0.35)
 const DIM := Color(0.6, 0.56, 0.5)
 
 var quests
+var chain := "hale"      # chain of the NPC being talked to
 var giver_label: Label
 var title_label: Label
 var text_label: Label
@@ -37,7 +38,8 @@ func setup(q) -> void:
 	_build()
 
 
-func open() -> void:
+func open(c: String) -> void:
+	chain = c
 	visible = true
 	refresh()
 
@@ -84,7 +86,7 @@ func _build() -> void:
 	bg.size = size
 	bg.add_theme_stylebox_override("panel", _box(Color(0.42, 0.26, 0.14), 3, BG))
 	add_child(bg)
-	giver_label = _label(QuestData.GIVER, Vector2(24, 14), 22, DIM)
+	giver_label = _label("", Vector2(24, 14), 22, DIM)
 	title_label = _label("", Vector2(24, 44), 32, GOLD)
 	text_label = _label("", Vector2(24, 100), 22)
 	text_label.size = Vector2(552, 130)
@@ -113,14 +115,15 @@ func _build() -> void:
 
 
 func _on_accept() -> void:
-	quests.start()
+	quests.start(chain)
 	close()
 
 
 func refresh() -> void:
 	if quests == null:
 		return
-	var i: int = quests.current()
+	giver_label.text = quests.giver(chain)
+	var i: int = quests.current(chain)
 	var fin: bool = i < 0
 	var shown: bool = not fin
 	for n in reward_nodes + objective_nodes:
@@ -130,14 +133,14 @@ func refresh() -> void:
 	complete_button.visible = false
 	goodbye_button.visible = true
 	if fin:
-		title_label.text = "Saltmere is safe"
-		text_label.text = "Saltmere is safe, thanks to you. Walk well, friend."
+		title_label.text = "Farewell"
+		text_label.text = QuestData.CHAINS[chain]["farewell"]
 		return
-	var q: Dictionary = QuestData.CHAIN[i]
+	var q: Dictionary = quests.list(chain)[i]
 	title_label.text = q["title"]
-	var done: bool = quests.started and quests.is_complete(i)
+	var done: bool = quests.started(chain) and quests.is_complete(chain, i)
 	text_label.text = q["done_text"] if done else q["text"]
-	var prog: int = quests.progress[i] if quests.started else 0
+	var prog: int = quests.progress(chain, i) if quests.started(chain) else 0
 	objective_label.text = "%s  %d/%d" % [q["objective"], mini(prog, int(q["n"])), int(q["n"])]
 	var has_item: bool = q.has("item")
 	item_icon.visible = has_item
@@ -148,7 +151,7 @@ func refresh() -> void:
 		item_label.add_theme_color_override("font_color", Inventory.rarity_color(q["item"]))
 	coin_label.position.y = 420 if has_item else 346
 	coin_label.text = "%d gold    %d XP" % [int(q["gold"]), int(q["xp"])]
-	if not quests.started:
+	if not quests.started(chain):
 		accept_button.visible = true
 		decline_button.visible = true
 		goodbye_button.visible = false

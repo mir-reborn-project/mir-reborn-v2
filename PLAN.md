@@ -6,13 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T4 pull request once CI is green.
+- **Before starting:** merge the T5 pull request once CI is green.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T5 Second dungeon (a second cave from
-  > the Saltmere wilds with tougher monsters and a new boss). One task, then
-  > stop.
+  > Read PLAN.md and do the next task: T6 Elite monsters (6% of ordinary
+  > monsters spawn as tougher elites with extra loot). One task, then stop.
 
 ## How a session works
 
@@ -183,7 +182,7 @@ only planned use of the top model.
     `PASS level`; add `PASS quest window` printed when the window was
     visible after the first talk and hidden after Accept.
 
-- [ ] **T5 Second dungeon** — model: Sonnet
+- [x] **T5 Second dungeon** — model: Sonnet
   - A second cave reached from the Saltmere wilds, built only from existing
     tiles, props and monsters. Copy the `warrens` entry in `data/maps.gd` as
     the pattern: new inline rows (about the same size, a different shape:
@@ -247,3 +246,4 @@ only planned use of the top model.
 | 2026-11-15 | T3 Quest-giver | DONE | ~22 | see PR | Warden Hale (`Q`, plaza); chain fox x3 / enter Warrens / kill Old Ember; progress counts once started, payout in order; saved to user://quests.json; local playthrough prints PASS quest. |
 | 2026-11-15 | Gate 1 review | DONE | ~8 | n/a | Top model; no game code. T1–T3 used 14/14/22 calls against the 40 budget, so task sizes stand. Owner asked for a quest conversation window: T4, Sonnet. Milestone 2 cards written; second dungeon moved from Haiku to Sonnet (map rows plus a world placement is too much for Haiku). |
 | 2026-11-15 | T4 Quest window | DONE | ~25 | see PR | `quest_ui.gd` window (Accept/Decline, Goodbye, Complete Quest); payout moved to `main.gd complete_quest`; local playthrough prints PASS quest window/quest/level; viewed `w_quest.png` once, no overlap (panel covers the HUD tracker line while open). |
+| 2026-11-15 | T5 Second dungeon | DONE | ~16 | see PR | `hollow` map (The Hollow Deep, NW cave `F`, return `E`), 4 new monster types incl. boss Vael; `tools/tests/dungeon2.gd` added to run_all; Godot not available locally so verified via CI only. |

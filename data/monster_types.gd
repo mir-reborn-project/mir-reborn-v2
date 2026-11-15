@@ -38,4 +38,21 @@ const TYPES := {
 		"name": "Old Ember, the Den Mother", "hp": 300, "dmg": [2, 5], "move": 0.7, "attack": 1.6,
 		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(1.0, 0.5, 0.35), "boss": true,
 	},
+	# The Hollow Deep: about 1.6x HP and damage, tinted blue-green, more XP.
+	"gloom": {
+		"name": "Gloomfox", "hp": 64, "dmg": [3, 6], "move": 0.5, "attack": 1.5, "xp": 40,
+		"aggro": 4, "respawn": -1.0, "scale": 1.15, "tint": Color(0.5, 0.8, 0.85),
+	},
+	"barrow": {
+		"name": "Barrow Bones", "set": "skeleton", "hp": 70, "dmg": [5, 10], "move": 0.7, "attack": 1.5, "xp": 45,
+		"aggro": 5, "respawn": -1.0, "scale": 1.05, "tint": Color(0.6, 0.85, 0.9),
+	},
+	"pup": {
+		"name": "Hollow Pup", "hp": 24, "dmg": [2, 3], "move": 0.4, "attack": 1.0, "xp": 20,
+		"aggro": 4, "respawn": -1.0, "scale": 0.75, "tint": Color(0.5, 0.85, 0.8),
+	},
+	"hollow_mother": {
+		"name": "Vael, the Hollow Mother", "hp": 450, "dmg": [3, 8], "move": 0.7, "attack": 1.6, "xp": 400,
+		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(0.35, 0.85, 0.8), "boss": true,
+	},
 }

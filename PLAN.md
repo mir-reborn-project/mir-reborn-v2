@@ -11,7 +11,7 @@ first priority: a small finished task beats a large unfinished one.**
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T10 Combat feedback (hit flashes, screen shake and cooldown sweeps, no new art). One task, then stop.
+  > Read PLAN.md and do the next task: T10 Combat feedback (hit flashes, floater pop and cooldown sweeps, no new art; no screen shake). One task, then stop.
 
 ## How a session works
 
@@ -322,19 +322,15 @@ only planned use of the top model.
   - Owner's note at Gate 2: it all works but feels primitive. Art comes
     later; this task adds the feedback that needs none. No new images, no
     particles, no shader changes.
-  - **New `feedback.gd`** (modelled on `abilities.gd`; not saved): owns the
-    screen shake (`shake(px)` keeps the larger of the current and new
-    amount; it decays to 0 in 0.25 s; `offset()` returns a random offset
-    inside the current amount) and a `flash(sprite, col, back_to)` helper
-    (tween `modulate` to `col` and back in 0.12 s). Move T9's monster
-    flash onto this helper.
+  - **No screen shake** (owner's decision at Gate 2): the camera is not
+    touched.
+  - **New `feedback.gd`** (modelled on `abilities.gd`; not saved): a
+    `flash(sprite, col, back_to)` helper (tween `modulate` to `col` and
+    back to `back_to` in 0.12 s) and `flashes`, a count of flashes started
+    (for the test). Move T9's monster flash onto this helper.
   - **Hits:** a basic attack flashes the struck monster white. A hit on the
     hero flashes the hero red, then returns to the tint he should have
     (steel-grey while Iron Skin is up). Elites return to their elite tint.
-  - **Shake:** apply `feedback.offset()` to `camera.offset` each frame,
-    never to `camera.position` (culling reads the position). Amounts, as
-    constants at the top of `feedback.gd`: double strike 3 px, Cleave 5 px,
-    a hit taking 15% or more of the hero's max HP 6 px, a boss dying 9 px.
   - **Floaters:** double strikes and ability hits start at 1.6x size and
     settle to 1.0 in 0.15 s (in `add_floater`/`update_floaters`, by an
     optional argument; ordinary floaters unchanged).
@@ -342,12 +338,12 @@ only planned use of the top model.
     covers the button and shrinks from full height to nothing as the
     cooldown runs out; the seconds text stays.
   - Files: new `feedback.gd`, `main.gd` (`hurt_monster`, `damage_hero`,
-    `use_ability`, `kill_monster` for the boss shake, `add_floater`,
-    `update_floaters`, the ability-row part of `build_ui`/`update_ui`, one
-    line in `_process` for the camera offset), `tools/tests/playthrough.gd`.
+    `use_ability`, `add_floater`, `update_floaters`, the ability-row part
+    of `build_ui`/`update_ui`), `tools/tests/playthrough.gd`.
   - Check: playthrough passes with every earlier `PASS` line and prints
-    `PASS feedback` when, right after the bot's Cleave, the shake amount
-    was above 0, and one second later it was 0 with `camera.offset` zero.
+    `PASS feedback` when the bot's Cleave raised `feedback.flashes`, and
+    one second later the struck monster's `modulate` was back to the tint
+    it had before.
 
 - [ ] **T11 Hollow Deep quests** — model: Sonnet (the largest card here: if
   the quest state change is not done by about 25 tool calls, stop)
@@ -441,7 +437,7 @@ only planned use of the top model.
 
 - [ ] **GATE 3** — owner plays the APK; review session plans Milestone 4.
   Play notes should cover: does combat feel less primitive with the flashes
-  and shake (or is the shake too much), is the town readable at night on
+  and cooldown sweeps, is the town readable at night on
   the phone and does it still run smoothly, was Tolvar easy to find and his
   chain worth doing, and is the Reset price fair.
 
@@ -485,3 +481,4 @@ only planned use of the top model.
 | 2026-11-15 | T7 Merchant stock by level | DONE | ~22 | see PR | `SHOP_STOCK` entries are `{id, lv}` with `ware_ids(level)`; ashwood_sabre (3), studded_leather (5), dens_fang (7, chosen over cinder_ring); wares grid widened to 4 columns (68 px) so eight fit left of the bag; shop test prints PASS stock tiers; Godot not available locally, CI only. |
 | 2026-11-15 | T6 Elite monsters | DONE | ~14 | see PR | `ELITE` in monster_types.gd; `roll_elite` in main.gd on spawn/respawn (not bosses/summons, >=12 tiles from `S`); extra loot = random non-potion item one rarity above the type's weakest `one_of` drop; name shown above HP bar; playthrough prints PASS elite; Godot not available locally, CI only. |
 | 2026-11-15 | Gate 2 review | DONE | ~6 | n/a | Top model; no game code. T4–T9 used 14–25 calls against the 40 budget (T8 25 including a full redo after diverging from its card: "the card is the spec" rule added), so task sizes stand; T5, T6 and T7 were verified through CI only, which worked. Owner: everything works, feels primitive, art later. Milestone 3 written: T10 combat feedback, T11 Hollow Deep quests, T12 day and night, T13 reset price, Gate 3. |
+| 2026-11-15 | Gate 2 follow-up | DONE | ~2 | n/a | Owner approved Milestone 3 except screen shake: removed from T10 (flashes, floater pop and cooldown sweeps stay). |

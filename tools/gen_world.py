@@ -13,9 +13,11 @@ Map legend (also see the "saltmere" entry in data/maps.gd):
            =  tilled soil   +  wooden planks   ~  water (impassable)
   blocks   W  town wall   H  house   n  house block with a door   L  lighthouse
            h  hedge   ^  cliff   C  cliff with the cave mouth (+ next tile)
-  props    T  tree   P  pine   b  bush   o  well   l  lamppost   m  stall
-           k  barrel/crates   y  haystack   c  scarecrow   Z  ship
-  people   G  sentry   v  townsfolk   u  farmer
+  props    T  tree   P  pine   b  bush   o  well   l  lamppost
+           m  market stall (three in a row = one stall)
+           k  barrel/crates/goods   y  haystack   c  scarecrow   Z  ship
+           r  mossy rocks   j  tree stump
+  people   G  sentry   v  townsfolk   u  farmer   M  merchant (click to trade)
   monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
   other    S  start   R  return point by the cave   D  cave portal
            d  gateway frame (walkable)
@@ -148,8 +150,12 @@ for x0, y0, x1, y1, door in HOUSES:
     put(*door, "n")
 put(19, 55, "o")
 put(19, 58, "S")
-for x, y in [(15, 51), (23, 51), (15, 59), (23, 59)]:
-    put(x, y, "m")
+# market stalls, three tiles each: two along the north side and one on the south
+# facing down-left, one on the west side facing down-right (into the plaza)
+for x0, y0, dx, dy in [(15, 51, 1, 0), (21, 51, 1, 0), (21, 59, 1, 0), (15, 57, 0, 1)]:
+    for i in range(3):
+        put(x0 + i * dx, y0 + i * dy, "m")
+put(18, 51, "M")                              # the merchant, at the near end of the north-west stall
 for x, y in [(17, 53), (21, 53), (17, 57), (21, 57), (17, 47), (21, 47), (17, 64), (21, 64)]:
     put(x, y, "l")
 for x, y in [(8, 65), (14, 65), (24, 65), (31, 65), (13, 46), (24, 49), (14, 62), (31, 57)]:
@@ -157,6 +163,12 @@ for x, y in [(8, 65), (14, 65), (24, 65), (31, 65), (13, 46), (24, 49), (14, 62)
         put(x, y, "k")
 for x, y in [(16, 55), (22, 54), (19, 62), (10, 56), (28, 56), (24, 66)]:
     put(*free_near(x, y, ".:+"), "v")
+# market clutter: goods stacked by the stalls, against house walls and on the boardwalk
+for x, y in [(14, 51), (22, 50), (24, 51), (14, 57), (15, 60), (20, 59), (24, 59),
+             (7, 50), (13, 49), (25, 50), (31, 50), (7, 57), (25, 62), (13, 64),
+             (10, 66), (29, 66)]:
+    if get(x, y) in ".:+":
+        put(x, y, "k")
 put(9, 73, "Z")
 put(30, 74, "Z")
 
@@ -234,6 +246,38 @@ place("z", 6, lambda x, y: x >= 44 and y >= 56)                     # the easter
 # ------------------------------------------------------------------ lighthouse on the shore east of town
 rect(36, 63, 38, 65, "L")
 
+# ------------------------------------------------------------------ rocks and stumps in the wilds
+# Own random sequence, placed last, so everything above stays where it was.
+rnd2 = random.Random(2026)
+for _ in range(3000):
+    x, y = rnd2.randrange(2, N - 2), rnd2.randrange(2, N - 2)
+    if not wild_ok(x, y) or near_road(x, y):
+        continue
+    if any(get(x + dx, y + dy) in "fgasz" for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+        continue   # keep spawn points clear
+    forest = in_forest(x, y)
+    roll = rnd2.random()
+    if roll < (0.10 if forest else 0.05):
+        put(x, y, "j" if forest and rnd2.random() < 0.6 else "r")
+
+# ------------------------------------------------------------------ thin the trees
+# Trees are life-size now (6-8 m, crowns several tiles wide): keep only trees at
+# least TREE_GAP tiles apart, so the forests are glades with light between the
+# crowns rather than one roof. Done last, with its own random sequence, so
+# everything placed above (monsters included) stays exactly where it was. Most
+# of the removed trees leave bare ground; some leave a bush, a stump or a rock.
+TREE_GAP = 4.0
+rnd3 = random.Random(77)
+trees = [(x, y) for y in range(N) for x in range(N) if get(x, y) in "TP"]
+rnd3.shuffle(trees)
+kept = []
+for x, y in trees:
+    if all(math.hypot(x - kx, y - ky) >= TREE_GAP for kx, ky in kept):
+        kept.append((x, y))
+        continue
+    roll = rnd3.random()
+    put(x, y, "b" if roll < 0.12 else "j" if roll < 0.17 else "r" if roll < 0.2 else ".")
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:
@@ -254,9 +298,9 @@ if len(sys.argv) > 1:
     COL = {".": (90, 140, 70), ",": (150, 120, 80), ":": (160, 160, 160), "_": (220, 200, 140), "=": (110, 75, 45),
            "+": (170, 120, 70), "~": (40, 90, 140), "W": (90, 90, 90), "H": (190, 80, 60), "n": (230, 150, 60),
            "h": (40, 90, 40), "^": (70, 60, 55), "C": (0, 0, 0), "T": (30, 100, 30), "P": (20, 70, 40),
-           "b": (60, 120, 50), "G": (80, 160, 255), "v": (255, 255, 255), "u": (255, 230, 150),
+           "b": (60, 120, 50), "G": (80, 160, 255), "v": (255, 255, 255), "u": (255, 230, 150), "M": (255, 200, 0),
            "f": (255, 120, 40), "g": (200, 255, 80), "a": (255, 60, 60), "S": (255, 0, 255), "D": (255, 0, 0),
-           "R": (255, 180, 255), "d": (200, 180, 140), "Z": (120, 70, 30)}
+           "R": (255, 180, 255), "d": (200, 180, 140), "Z": (120, 70, 30), "r": (120, 120, 110), "j": (90, 60, 30)}
     img = Image.new("RGB", (N, N))
     for y, r in enumerate(rows):
         for x, c in enumerate(r):

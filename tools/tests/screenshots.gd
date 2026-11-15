@@ -1,10 +1,10 @@
-# Screenshot tour of Saltmere. Saves PNGs into $SHOT_DIR (default /tmp).
+# Screenshot tour of Saltmere, then the Warrens. Saves PNGs into $SHOT_DIR (default /tmp).
 #   SHOT_DIR=/tmp/shots xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -s tools/tests/screenshots.gd
 extends SceneTree
 var g
 var t := 0.0
 var step := 0
-var spots := [["w_plaza", Vector2i(19, 57)], ["w_docks", Vector2i(16, 66)], ["w_lighthouse", Vector2i(35, 61)], ["w_behind", Vector2i(10, 57)], ["w_shore", Vector2i(58, 62)], ["w_woods", Vector2i(12, 9)]]
+var spots := [["w_plaza", Vector2i(19, 57)], ["w_docks", Vector2i(16, 66)], ["w_lighthouse", Vector2i(35, 61)], ["w_behind", Vector2i(10, 57)], ["w_shore", Vector2i(58, 62)], ["w_woods", Vector2i(12, 9)], ["w_merchant", Vector2i(16, 53)], ["w_behind_house", Vector2i(27, 45)]]
 var next_at := 1.0
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
@@ -27,6 +27,37 @@ func _process(delta: float) -> bool:
 			next_at = t + 1.2
 			return false
 		snap(spots[step][0])
+		step += 1
+		next_at = t + 0.1
+		return false
+	if step == spots.size():
+		# the trade panel, as it opens next to the merchant
+		put(Vector2i(19, 52))
+		for n in g.npcs:
+			if n["kind"] == "merchant":
+				g.open_shop(n)
+		# sample loot to show (set directly, so the save file is untouched)
+		g.inv.gold = 137
+		g.inv.bag.assign(["studded_leather", "copper_band", "rusty_sword", "mending_ring", "padded_tunic"])
+		g.shop_ui._select({"sell": 0})
+		step += 1
+		next_at = t + 1.2
+		return false
+	if step == spots.size() + 1:
+		snap("w_shop")
+		step += 1
+		g.load_map("warrens", "S")
+		next_at = t + 1.2
+		return false
+	# the Warrens: entrance hall, central cavern, boss chamber
+	var dungeon := [["d_entrance", Vector2i(5, 3)], ["d_cavern", Vector2i(20, 14)], ["d_boss_room", Vector2i(20, 27)]]
+	var k: int = step - spots.size() - 2
+	if k < dungeon.size():
+		if g.player != dungeon[k][1]:
+			put(dungeon[k][1])
+			next_at = t + 1.2
+			return false
+		snap(dungeon[k][0])
 		step += 1
 		next_at = t + 0.1
 		return false

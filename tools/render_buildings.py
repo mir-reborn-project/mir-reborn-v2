@@ -11,7 +11,9 @@ as the characters (tools/render_chars.py), so scale and angle match.
     python3 tools/render_buildings.py
 
 Output: tiles/saltmere/bld_<x0>_<y0>.png per building (x0, y0 = its top-left
-tile). In each image the centre of the footprint, on the ground, is at pixel
+tile), plus bldshadow_<x0>_<y0>.png: its shadow on the ground (sun shadow and
+the darkening along the foot of the walls), half size, with where it goes
+recorded in data/props.gd. In each image the centre of the footprint, on the ground, is at pixel
 (width / 2, height - BOTTOM - 16 * (w + d)), w x d = footprint in tiles;
 main.gd places it with the same formula. Photo textures come from Poly Haven
 (CC0) via tools/polyhaven.py.
@@ -32,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from polyhaven import photo, CACHE  # noqa: E402
 from fetch_textures import tiled, level, tint  # noqa: E402
+import render_props3d as props3d  # noqa: E402  (the shared sun and the shadow passes)
 
 WORLD = os.path.join(HERE, "..", "data", "world_saltmere.gd")
 OUT = os.path.join(HERE, "..", "tiles", "saltmere")
@@ -134,7 +137,11 @@ def mat_colour(name, rgb, rough=0.6, metal=0.0, emit=0.0):
     return m
 
 
-def new_scene(width, height, anchor_y):
+def new_scene(width, height, anchor_y, anchor_x=None):
+    """Scene with the game's camera; the footprint centre lands at pixel
+    (anchor_x, anchor_y) (anchor_x defaults to the middle)."""
+    if anchor_x is None:
+        anchor_x = width / 2
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -153,6 +160,7 @@ def new_scene(width, height, anchor_y):
     cam.type = "ORTHO"
     big = max(width, height)
     cam.ortho_scale = big / PX_PER_M
+    cam.shift_x = (width / 2 - anchor_x) / big
     cam.shift_y = (anchor_y - height / 2) / big
     co = bpy.data.objects.new("cam", cam)
     co.location = Vector((0, -math.cos(ELEV), math.sin(ELEV))) * 40
@@ -161,8 +169,9 @@ def new_scene(width, height, anchor_y):
     sc.camera = co
     sun = bpy.data.lights.new("sun", "SUN")
     sun.energy = 3.0
+    sun.angle = math.radians(3.0)
     so = bpy.data.objects.new("sun", sun)
-    so.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30))
+    so.rotation_euler = props3d.sun_direction().to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(so)
     return sc
 
@@ -333,29 +342,50 @@ def components(rows):
     return out
 
 
-def render(kind, x0, y0, x1, y1, doors, tmp):
+def render(kind, x0, y0, x1, y1, doors, tmp, anchors):
     w, d = x1 - x0 + 1, y1 - y0 + 1
     tall = 11.0 if kind == "lighthouse" else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
     width = (w + d) * 48 + 48
     height = int((w + d) * 32 + tall * PX_PER_M * math.cos(ELEV) + BOTTOM + 30)
     anchor_y = height - BOTTOM - 16 * (w + d)
-    new_scene(width, height, anchor_y)
+    # Rendered on a larger canvas with room for the shadow, which falls to the
+    # right and away, as long as the building is tall, and for the soft
+    # darkening round the foot of the walls.
+    sx, sy = props3d.game_sun()
+    tall_px = tall * PX_PER_M * math.cos(ELEV)
+    ext_l, ext_dn = 150, 110
+    ext_r, ext_up = int(sx * tall_px) + 80, int(-sy * tall_px) + 40
+    sc = new_scene(width + ext_l + ext_r, height + ext_up + ext_dn, anchor_y + ext_up, width / 2 + ext_l)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     if kind == "lighthouse":
         lighthouse(x0, y0, x1, y1, cx, cy)
     else:
         house(x0, y0, x1, y1, doors, cx, cy)
-    path = os.path.join(tmp, "b.png")
-    bpy.context.scene.render.filepath = path
-    bpy.ops.render.render(write_still=True)
+    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     out = os.path.join(OUT, "bld_%d_%d.png" % (x0, y0))
-    Image.open(path).quantize(256, method=Image.Quantize.FASTOCTREE).save(out, optimize=True)
-    print(kind, (x0, y0, x1, y1), "->", os.path.basename(out), "%dx%d" % (width, height), flush=True)
+    img.crop((ext_l, ext_up, ext_l + width, ext_up + height)).quantize(256, method=Image.Quantize.FASTOCTREE).save(out, optimize=True)
+    # the ground shadow (sun shadow + darkening along the walls), stored at half size
+    ys, xs = np.nonzero(shadow > 0)
+    bx0, by0 = max(0, xs.min() - 2), max(0, ys.min() - 2)
+    if bx0 == 0 or by0 == 0 or xs.max() >= shadow.shape[1] - 1 or ys.max() >= shadow.shape[0] - 1:
+        print("  warning: the shadow of", (x0, y0), "touches the edge of its canvas")
+    sh = props3d.shadow_image(shadow[by0:ys.max() + 2, bx0:xs.max() + 2])
+    sh = sh.resize((max(1, sh.width // 2), max(1, sh.height // 2)), Image.LANCZOS)
+    sh.save(os.path.join(OUT, "bldshadow_%d_%d.png" % (x0, y0)), optimize=True)
+    anchors["saltmere/bldshadow_%d_%d" % (x0, y0)] = [round((width / 2 + ext_l - bx0) / 2, 1), round((anchor_y + ext_up - by0) / 2, 1), 0.5]
+    print(kind, (x0, y0, x1, y1), "->", os.path.basename(out), "%dx%d" % (width, height), "shadow", sh.size, flush=True)
 
 
 if __name__ == "__main__":
     rows = re.findall(r'^\t"([^"]*)",$', open(WORLD).read(), re.M)
     make_textures()
+    anchors = props3d.load_data()
+    for k in [k for k in anchors if k.startswith("saltmere/bldshadow_")]:
+        del anchors[k]                      # buildings may have moved
+    for f in os.listdir(OUT):
+        if f.startswith("bldshadow_") and f.endswith(".png"):
+            os.remove(os.path.join(OUT, f))
     with tempfile.TemporaryDirectory() as tmp:
         for comp in components(rows):
-            render(*comp, tmp)
+            render(*comp, tmp, anchors)
+            props3d.save_data(anchors)

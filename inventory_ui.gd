@@ -18,7 +18,7 @@ var stats_label: Label
 var details: RichTextLabel
 var action_button: Button
 var drop_button: Button
-var icons := {}
+static var icons := {}
 
 
 func setup(inventory, stats: Callable) -> void:
@@ -30,6 +30,11 @@ func setup(inventory, stats: Callable) -> void:
 
 
 func icon(id: String) -> Texture2D:
+	return icon_of(id)
+
+
+# Item icon (res://items/<id>.png), cached; null for "" or a missing file.
+static func icon_of(id: String) -> Texture2D:
 	if id == "":
 		return null
 	if not icons.has(id):
@@ -175,6 +180,7 @@ func refresh() -> void:
 		var worn: String = inv.equipped.get(slot, "")
 		if worn != "":
 			text += "\n\n[color=#9a9288]Wearing:[/color]\n" + describe(worn, true)
+		text += "\n[color=#9a9288]A merchant pays %d gold for it.[/color]" % Inventory.sell_price(id)
 		action_button.text = "Equip"
 		action_button.disabled = false
 		drop_button.disabled = false

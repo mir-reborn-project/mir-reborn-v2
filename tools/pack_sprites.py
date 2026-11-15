@@ -14,7 +14,9 @@ layout to data/sprites.gd, which main.gd reads.
 
     python3 tools/pack_sprites.py
 
-Output: sprites/<set>/<Anim>_<dir>.png and data/sprites.gd.
+Output: sprites/<set>/<Anim>_<dir>.png and data/sprites.gd. Sets with no raw
+renders in the cache keep their committed sheets, so you only need to re-render
+the characters you changed.
 """
 import io
 import json
@@ -98,8 +100,17 @@ def pack(set_id, anim, d, frames, feet, fs):
     return [w, h, n, cols, x0 - fs // 2, oy[0] if len(set(oy)) == 1 else oy]
 
 
+def previous_layout():
+    """Layouts already in data/sprites.gd: sets whose raw renders are not in the
+    cache keep their committed sheets instead of being dropped."""
+    if not os.path.exists(DATA):
+        return {}
+    text = open(DATA).read()
+    return json.loads(text[text.index("const SPRITES := ") + len("const SPRITES := "):].strip())
+
+
 def main():
-    layout = {}
+    layout = previous_layout()
     for set_id, (zname, fs, pattern, anims) in PACKS.items():
         z = zipfile.ZipFile(os.path.join(ROOT, zname))
         names = set(z.namelist())

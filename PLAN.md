@@ -4,10 +4,21 @@ Read this file at the start of every session, after CLAUDE.md. It says what to
 build next and how much effort a session may spend. **Economy of usage is the
 first priority: a small finished task beats a large unfinished one.**
 
+## Next session (the owner's instruction; rewritten at the end of every session)
+
+- **Before starting:** merge the previous session's pull request once CI is
+  green, so the new session sees this file.
+- **Model:** Sonnet
+- **Paste this as the first message:**
+
+  > Read PLAN.md and do the next task: T2 Merchant (merge branch
+  > ccr-46ba49c9-vgl2lx; do not build a new merchant). One task, then stop.
+
 ## How a session works
 
-1. The owner starts a **new session** and says "next task". Do the first
-   unticked task in the queue below. One task per session, then stop.
+1. The owner starts a **new session** on the model named in "Next session"
+   above and pastes its message. Do the first unticked task in the queue
+   below. One task per session, then stop.
 2. Use the model named on the task card. If you are a larger model than the
    card names, say so in one line and carry on.
 3. Follow the usage rules. If a stop rule triggers, stop.
@@ -56,10 +67,19 @@ another approach. The next gate review will resize the task.
 1. Tick the task in the queue (`[x]`).
 2. Add one Log line: date, task, DONE/STOPPED, approximate tool calls, CI
    result, one sentence of notes.
-3. Commit, push to the session's branch, and open a pull request to `main`
+3. Rewrite the "Next session" block at the top for the first unticked item:
+   - a task: the model on its card, and a message of the form "Read PLAN.md
+     and do the next task: <id and name> (<one clause from the card>). One
+     task, then stop.";
+   - a `GATE`: model "top model", "Before starting" tells the owner to
+     install the APK from CI and play for ten minutes, and the message is
+     "Gate <n> review. Read PLAN.md and run the review. My play notes:
+     <owner fills in>";
+   - if this session STOPPED, add that and the reason to "Before starting".
+4. Commit, push to the session's branch, and open a pull request to `main`
    (the owner has asked for this here; they merge it when CI is green).
-4. Final message to the owner: five lines at most — what changed, CI result,
-   what the next task is.
+5. Final message to the owner: what changed and the CI result in three lines
+   at most, then the "Next session" block copied word for word.
 
 ## Gates (owner oversight)
 
@@ -86,19 +106,22 @@ only planned use of the top model.
     when hero level > 1 at the end.
 
 - [ ] **T2 Merchant** — model: Sonnet
-  - New NPC kind `merchant` in `NPC_TYPES`, reusing an existing townsfolk
-    sprite set, standing still in the plaza. Tapping an adjacent merchant
-    opens a shop panel: sell bag items for gold, buy from a short fixed stock
-    (prices in `data/items.gd`).
-  - Place the merchant by appending one placement at the end of
-    `tools/gen_world.py` and re-running it (allowed for this card), plus the
-    char in `data/maps.gd` `npcs`.
-  - Files: new `shop_ui.gd` (copy the structure of `inventory_ui.gd`),
-    `data/items.gd`, `data/maps.gd`, `tools/gen_world.py`,
-    `data/world_saltmere.gd`, `main.gd` (`spawn_npc`, `_unhandled_input`,
-    `build_ui`).
-  - Check: bot sells one item to the merchant and prints `PASS shop` when gold
-    went up; still ends "back in Saltmere".
+  - **Do not build a merchant.** One already exists (Odric the Pedlar,
+    `shop_ui.gd`, `tools/tests/shop.gd`) on branch `ccr-46ba49c9-vgl2lx`,
+    along with six art commits (ground shader, see-through buildings, sun
+    shadows, 3D stalls/props). The owner chose a full merge of that branch.
+  - Do: `git fetch origin ccr-46ba49c9-vgl2lx`, then
+    `git merge origin/ccr-46ba49c9-vgl2lx` into the working branch. The only
+    conflict is `main.gd`: keep both sides (T1's XP/level code and the
+    branch's merchant/art code). Read only the conflict hunks. Do not re-run
+    Blender or any `gen_*`/`render_*` script; the branch's assets are
+    committed.
+  - Files: `main.gd` (conflict hunks only); `tools/tests/shop.gd` only if the
+    check below needs it.
+  - Check: CI green with the shop test in `run_all.sh` passing (gold goes up
+    after a sale; make it print `PASS shop` if it doesn't); playthrough still
+    ends "back in Saltmere"; T1's level-up still works. Draw calls and texture
+    memory stay inside the CLAUDE.md limits — if not, stop and log it.
 
 - [ ] **T3 Quest-giver** — model: Sonnet
   - New `data/quests.gd`: a chain of three quests for one NPC — kill N of a
@@ -130,7 +153,7 @@ only planned use of the top model.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- Branch ccr-46ba49c9-vgl2lx (props/merchant-stall art) is unmerged and diverges from main; decide at Gate 1 whether T2 (merchant) builds on it.
+- (empty — the ccr-46ba49c9-vgl2lx branch question was settled: full merge, done as T2.)
 
 ## Log
 

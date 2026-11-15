@@ -279,6 +279,14 @@ for x, y in trees:
     roll = rnd3.random()
     put(x, y, "b" if roll < 0.12 else "j" if roll < 0.17 else "r" if roll < 0.2 else ".")
 
+# ------------------------------------------------------------------ second cave (far north-west)
+# Added after everything else (and cleared by hand) so earlier placements stay put.
+rect(3, 2, 7, 6, ",")
+put(5, 1, "C")
+put(6, 1, "^")
+put(5, 2, "F")
+put(5, 5, "E")
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:

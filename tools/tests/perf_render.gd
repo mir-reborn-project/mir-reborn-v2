@@ -11,7 +11,7 @@ const MAX_DRAW_CALLS := 400
 const MAX_TEXTURE_MB := 100.0
 var worst_calls := 0
 var worst_tex := 0.0
-var spots := [["town plaza", Vector2i(19, 57)], ["forest", Vector2i(52, 34)], ["shore", Vector2i(58, 62)], ["warrens", Vector2i(20, 25)]]
+var spots := [["town plaza", Vector2i(19, 57)], ["forest", Vector2i(52, 34)], ["shore", Vector2i(58, 62)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -37,6 +37,8 @@ func _process(delta: float) -> bool:
 	if pending < 0 and t > 1.5 + step * 2.0:
 		if spots[step][0] == "warrens":
 			g.load_map("warrens", "S")
+		elif spots[step][0] == "hollow":
+			g.load_map("hollow", "S")
 		g.player = spots[step][1]; g.draw_grid = Vector2(g.player); g.target = g.player
 		pending = step
 	return false

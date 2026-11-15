@@ -46,6 +46,13 @@ func reset() -> void:
 	_changed()
 
 
+# Gold the talent Reset costs at this level (0 = free).
+func reset_cost(level: int) -> int:
+	if level < Data.RESET_FREE_BELOW:
+		return 0
+	return Data.RESET_COST_PER_LEVEL * level
+
+
 func total(stat: String) -> float:
 	var v := 0.0
 	for t: Dictionary in Data.TREES:

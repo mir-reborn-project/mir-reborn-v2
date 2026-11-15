@@ -155,6 +155,9 @@ func _process(delta: float) -> bool:
 		g.talents.reset()
 		var tok: bool = pts >= 2 and shown_t and b1 and b2 and rose and g.talents.available(g.inv.level) == pts
 		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])
+		var rc3: int = g.talents.reset_cost(3)
+		var rc7: int = g.talents.reset_cost(7)
+		print("PASS reset cost" if rc3 == 0 and rc7 == 70 else "FAIL reset cost: %d %d" % [rc3, rc7])
 		var aok := _test_abilities(g)
 		var eok := _test_elite(g)
 		fb_final = g.inv.level > 1 and g.quests.all_done("hale") and q2ok and tok and aok and eok

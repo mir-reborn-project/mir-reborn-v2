@@ -11,6 +11,7 @@ var talents
 var inv
 var points_label: Label
 var info_label: Label
+var reset_button: Button
 var buttons := {}   # talent id -> Button
 
 
@@ -84,12 +85,25 @@ func _build() -> void:
 	info_label = _label("Tap a talent to spend a point.", Vector2(20, 410), 20)
 	info_label.size = Vector2(760, 60)
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_button("Reset", Vector2(20, 480), Vector2(240, 64), func() -> void: talents.reset())
+	reset_button = _button("Reset", Vector2(20, 480), Vector2(240, 64), _reset)
 	_button("Close", Vector2(280, 480), Vector2(240, 64), close)
+
+
+# Takes the reset price in gold (through inventory's add_gold), then clears the talents.
+func _reset() -> void:
+	var cost: int = talents.reset_cost(inv.level)
+	if talents.spent() == 0 or inv.gold < cost:
+		return
+	if cost > 0:
+		inv.add_gold(-cost)
+	talents.reset()
 
 
 func refresh() -> void:
 	points_label.text = "Points: %d" % talents.available(inv.level)
+	var cost: int = talents.reset_cost(inv.level)
+	reset_button.text = "Reset (%d g)" % cost if cost > 0 else "Reset"
+	reset_button.disabled = talents.spent() == 0 or inv.gold < cost
 	for t: Dictionary in Data.TREES:
 		for tl: Dictionary in t["talents"]:
 			var b: Button = buttons[tl["id"]]

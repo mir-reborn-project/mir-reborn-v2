@@ -6,13 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T8 pull request (#12) once CI is green.
+- **Before starting:** merge the T9 pull request once CI is green.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T9 Abilities (the three row-1
-  > talents become usable abilities, with their capstones). One task, then
-  > stop.
+  > Read PLAN.md and do the next task: T6 Elite monsters (6% of ordinary
+  > monsters spawn as tougher elites with extra loot). One task, then stop.
 
 ## How a session works
 
@@ -253,7 +252,7 @@ only planned use of the top model.
     prerequisite path through `talents.buy` (Iron Skin, then Toughness),
     and `max_hp()` rose by 15; and when `reset()` gave the points back.
 
-- [ ] **T9 Abilities** — model: Sonnet
+- [x] **T9 Abilities** — model: Sonnet
   - The three row-1 talents become usable abilities, with their capstones
     and the Ember passives. Numbers go in `data/talents.gd` next to each
     talent (`cooldown`, `mult`, `range`, `duration`…).
@@ -342,3 +341,4 @@ only planned use of the top model.
 | 2026-11-15 | T5 Second dungeon | DONE | ~16 | see PR | `hollow` map (The Hollow Deep, NW cave `F`, return `E`), 4 new monster types incl. boss Vael; `tools/tests/dungeon2.gd` added to run_all; Godot not available locally so verified via CI only. |
 | 2026-11-15 | Talents planned | DONE | ~6 | n/a | Top model; no game code. Owner asked for abilities, combat trees and talent points: cards T8 (points, three trees, panel, passives) and T9 (three abilities, capstones) written and queued ahead of T6/T7 so levelling pays off before elites arrive; Gate 2 stays after T7. |
 | 2026-11-15 | T8 Talent points | DONE | ~25 | see PR | Built to the card (Blade/Bulwark/Ember, `talents.gd`, `talent_ui.gd`, reset); first attempt diverged from the card and was redone after merging main; local playthrough prints PASS talents/quest/level; panel not viewed. |
+| 2026-11-15 | T9 Abilities | DONE | ~22 | see PR | `abilities.gd` + `hurt_monster`/`hero_roll`/`use_ability` in main.gd; ability row at y=505; abilities with no target spend no cooldown; local playthrough prints PASS abilities/talents/quest/level; buttons not viewed. |

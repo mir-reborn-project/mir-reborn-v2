@@ -36,8 +36,8 @@ run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: draw calls 160–302, texture memory 15–25 MB,
-logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
+playthrough. Last baseline: draw calls 150–302, texture memory 18–29 MB,
+logic ~0.65 ms/frame, Saltmere loads ~115 ms, APK 40.8 MB.
 
 ## CI
 `.github/workflows/build.yml` builds a signed debug APK on every push (artifact
@@ -68,20 +68,34 @@ logic ~0.5 ms/frame, Saltmere loads ~45 ms, APK 40.8 MB.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
-- The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands behind the
-  north-west plaza stall at (14, 50); his sprites are a Blender render
+- The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands at the near
+  end of the north-west plaza stall at (18, 51) (behind a stall its roof would
+  hide him); his sprites are a Blender render
   (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
   "Attack" from the Interact clip).
-- Sun shadows (maps with `"sun"`, Saltmere): every prop, actor and wall block
-  gets a slanted black copy on the ground (`shadow_xform`, heights measured
-  from the sprite's lowest opaque row — `ground_line` — so squat props' shadows
-  start right under them instead of floating); buildings cast a
-  solid footprint-to-roof shape (`shadow_polys`). All live in one `CanvasGroup`
-  (`shadow_root`) faded as a whole, so overlaps never double-darken; still
-  shadows are sorted by texture so they batch. Actor shadows follow their
-  sprite each frame (`sync_actor_shadows`).
-- Decals: `"decals"` share can exceed 1 (decals per tile); the atlas packs
-  into rows ≤ 2048 px (`build_decal_atlas`).
+- Scale and grounding rule: **everything is real size** (1.83 m = 88 px) and
+  comes with its **true shadow rendered in Blender**; nothing is enlarged "to
+  read better" (that made props look like toys floating over guessed shadows).
+  `data/props.gd` (generated) holds `SUN` (shadow direction) and `ANCHORS`: the
+  pixel of each 3D-rendered sprite that sits on the tile centre, and for
+  `shadow_*`/`bldshadow_*` sprites also the scale they are stored at. Sprites
+  with an anchor are never mirrored or guessed at; hand-drawn ones (haystack,
+  scarecrow, ship) still use `PROP_BASE`.
+- Sun shadows (maps with `"sun"`, Saltmere), all in one `CanvasGroup`
+  (`shadow_root`) faded as a whole so overlaps never double-darken: rendered
+  shadow sprites for props, structures and buildings (`add_rendered_shadow`,
+  `add_ground_shadow`); characters and hand-drawn props get their silhouette
+  laid over along `Props.SUN` (`shadow_xform`, `sync_actor_shadows`); wall
+  blocks cast box shadows as one mesh (`build_block_shadows`). Light comes from
+  the viewer's upper left, 45° up: shadows fall right and away.
+- Structures (`"structures"` in a map): connected tiles of one char are one
+  multi-tile prop drawn from `prop_<kind><w>x<d>_<n>.png` in depth-sorted
+  columns like a building (`place_structures`); market stalls are 3 tiles.
+  Trees are life-size (6–8 m), so `gen_world.py` thins them to ≥ 4 tiles apart.
+- Decals: `"decals"` share can exceed 1 (decals per tile), with optional
+  clumping (`patch_noise`: thick patches, bare ground between); the atlas packs
+  into rows ≤ 2048 px (`build_decal_atlas`). 3D-rendered decals have their
+  shadow baked in.
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
   grade. `water.gdshader` — water drift/shimmer.
 - `ground.gdshader` — all ground, every map: per-tile weight textures read
@@ -100,18 +114,19 @@ Rebuild order:
 2. `gen_tiles.py` → procedural textures/decals (water, hedges, decals, glows).
    `gen_noise.py` → `tiles/noise.png` (tileable noise for `ground.gdshader`).
 3. `fetch_textures.py` → CC0 Poly Haven photo textures over the placeholders.
-4. `gen_props.py` → trees, bushes, well, stalls, ship, cave mouth…
+4. `gen_props.py` → haystack, scarecrow, ship, cave mouth (hand-drawn).
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →
    `tools/.cache/chars_raw`), `render_buildings.py` (→ `tiles/saltmere/bld_<x0>_<y0>.png`,
    re-run after moving buildings), `render_items.py` (→ `items/`),
-   `render_props3d.py` (CC0 Poly Haven 3D models → `prop_<kind>_<n>.png` solid
-   clutter and `decal_<kind>_<n>.png` ground cover; variants can be clusters of
-   models; `"id:mesh_prefix"` picks one model out of Poly Haven's multi-variant
-   files; plants are drawn larger than life to read at this zoom; `"@stall"`
-   variants are built in code by `build_stall`: plank counter, lean-to awning
-   over the back half only — the high camera would hide the goods under a full
-   roof — and fruit/pots on the counter). Run after `gen_props.py`, which
-   writes the older procedural stall/barrel/crates PNGs into the same slots.
+   `render_props3d.py` (CC0 Poly Haven 3D models → `prop_*`, `shadow_*`,
+   `decal_*` PNGs + `data/props.gd`: kegs, crates, goods, rocks, stumps, trees,
+   pines, bushes, ground cover; `"@stall"`, `"@well"`, `"@lamppost"` are built
+   in code. Each sprite is rendered three times: model, sun shadow, contact
+   darkening. `--sheet out.png` writes a contact sheet for checking sizes.
+   `"id:mesh_prefix"` picks one model out of a multi-variant file).
+   `render_buildings.py` uses the same sun and passes and also writes
+   `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
+   `gen_props.py` now only makes haystack, scarecrow, ship and cave mouth.
 6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (hero.zip, fox.zip and
    renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
    no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
@@ -131,6 +146,11 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
 - Actor sprites change `centered` when animating: anything mirroring them
   (shadows) must copy it every frame.
 - Poly Haven "dry_quiver_leaf" looks like pale tentacles at game scale; don't use it.
+  White porcelain vases glare; cannon_01 fails to import; tree models have
+  1–17 M polygons (pine_tree_01 takes 100 s just to load).
+- A stall roof must stop short of the table front or the high camera hides the goods.
+- Fading whole trees when monsters stand behind them left the woods full of
+  ghost trees; only the hero gets the see-through window (HP bars show monsters).
 - Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
@@ -144,12 +164,13 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
 
 ## Ideas not yet done
 Look, next steps (owner's references: Path of Exile's lush ruins and long sun
-shadows; a dense pre-rendered Asian-MMO market town): more Poly Haven clutter
-(lanterns, fire pit/forge, more stall types: fish, pots, cloth), fray the town layout in
-`gen_world.py`, Warrens clutter (rubble, bones in 3D), warmer/contrastier grade.
-Weakest art left: the mannequin characters (a 3D character artist, or
-Quaternius models the owner downloads). The owner tested the ground shader on
-their phone: runs well.
+shadows; a dense pre-rendered Asian-MMO market town): 3D haystack/scarecrow/
+ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
+detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
+clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (a
+3D character artist, or Quaternius models the owner downloads). The owner
+tested the ground shader on their phone: runs well; the life-size trees and
+rendered shadows still need a phone check.
 
 More merchants/stock tiers (e.g. a dungeon-gear smith; stock that rotates),
 buy-back of sold items, day/night cycle (lampposts/lighthouse

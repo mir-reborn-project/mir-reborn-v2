@@ -32,7 +32,7 @@ func _process(delta: float) -> bool:
 		return false
 	if step == spots.size():
 		# the trade panel, as it opens next to the merchant
-		put(Vector2i(14, 51))
+		put(Vector2i(19, 52))
 		for n in g.npcs:
 			if n["kind"] == "merchant":
 				g.open_shop(n)

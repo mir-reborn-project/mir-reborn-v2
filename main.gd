@@ -16,6 +16,7 @@ const APPEAR_FPS := 24.0
 # Character sprites: packed by tools/pack_sprites.py into sprites/<set>/<Anim>_<dir>.png;
 # Sprites.SPRITES holds each sheet's layout and where the feet are.
 const Sprites := preload("res://data/sprites.gd")
+const Props := preload("res://data/props.gd")
 
 const Maps := preload("res://data/maps.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
@@ -286,8 +287,11 @@ var shadow_root: CanvasGroup
 var sun := Vector2.ZERO          # ground offset per px of height (0 = no sun on this map)
 var actor_shadows: Array = []    # [sprite, its shadow], synced every frame
 var shadow_polys: Array = []     # building shadow outlines, meshed with the wall blocks
+var shadow_tint := Color.BLACK   # colour of the shadows (maps can make them cool blue-black)
+const SHADE := 0.8               # darkness of a full shadow inside the layer; matches K_SUN in tools/render_props3d.py
 var water_tiles: Array[Vector2i] = []
 var props_by_tile := {}
+var tall_props: Array = []      # [sprite, Rect2 of its image in the world]: props tall enough to hide the hero
 var faded: Array = []
 var buildings: Array = []   # {rect: Rect2i, slices: [Sprite2D]}
 var npcs: Array = []
@@ -448,6 +452,19 @@ func tile_rand(t: Vector2i) -> float:
 	return fposmod(sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453, 1.0)
 
 
+# Smooth noise over the map (0..1), the same every visit: bilinear blend of
+# tile_rand on a lattice `cell` tiles apart. For clumping ground cover.
+func patch_noise(t: Vector2i, cell: float) -> float:
+	var p := Vector2(t) / cell
+	var i := Vector2i(floori(p.x), floori(p.y))
+	var f := p - Vector2(i)
+	f = f * f * (Vector2(3, 3) - 2.0 * f)
+	var o := Vector2i(911, 577)
+	var a := lerpf(tile_rand(i + o), tile_rand(i + o + Vector2i(1, 0)), f.x)
+	var b := lerpf(tile_rand(i + o + Vector2i(0, 1)), tile_rand(i + o + Vector2i(1, 1)), f.x)
+	return lerpf(a, b, f.y)
+
+
 func pick(list: Array, rng: RandomNumberGenerator):
 	return list[rng.randi() % list.size()]
 
@@ -461,7 +478,7 @@ func try_tex(path: String) -> Texture2D:
 # are grouped by kind from their file names (decal_<kind>_<n>.png etc.).
 func load_theme(theme_id: String) -> void:
 	var dir := "res://tiles/%s/" % theme_id
-	theme = {"dir": dir, "tex": {}, "decals": {}, "glows": [], "props": {}, "avg": {}}
+	theme = {"dir": dir, "id": theme_id, "tex": {}, "decals": {}, "glows": [], "props": {}, "avg": {}, "stem": {}, "shadow": {}}
 	var files := Array(ResourceLoader.list_directory(dir))
 	files.sort()
 	for f: String in files:
@@ -476,8 +493,21 @@ func load_theme(theme_id: String) -> void:
 			kind = kind.substr(0, kind.rfind("_"))
 			if not theme[group].has(kind):
 				theme[group][kind] = []
-			theme[group][kind].append(load(dir + f))
+			var tex: Texture2D = load(dir + f)
+			theme[group][kind].append(tex)
+			theme["stem"][tex] = stem
+			if group == "props":     # its ground shadow, rendered with it (tools/render_props3d.py)
+				var sh := try_tex(dir + "shadow_" + stem.substr(5) + ".png")
+				if sh != null:
+					theme["shadow"][tex] = sh
 	build_decal_atlas()
+
+
+# For sprites rendered from 3D models (data/props.gd): the pixel that sits on the
+# tile centre, as a Vector2; null for hand-drawn sprites, which use PROP_BASE.
+func sprite_anchor(tex: Texture2D):
+	var a = Props.ANCHORS.get("%s/%s" % [theme["id"], theme["stem"].get(tex, "")])
+	return Vector2(a[0], a[1]) if a != null else null
 
 
 # Packs all decal and glow images into one texture, so they draw in a few batches
@@ -722,6 +752,7 @@ func load_map(id: String, at: String) -> void:
 		w.queue_free()
 	wall_nodes.clear()
 	props_by_tile.clear()
+	tall_props.clear()
 	faded.clear()
 	buildings.clear()
 	floaters.clear()
@@ -736,9 +767,12 @@ func load_map(id: String, at: String) -> void:
 	map_id = id
 	map_def = Maps.MAPS[id]
 	var sun_def: Dictionary = map_def.get("sun", {})
-	sun = sun_def.get("dir", Vector2.ZERO)
+	sun = Props.SUN if map_def.has("sun") else Vector2.ZERO
 	shadow_root.visible = sun != Vector2.ZERO
-	shadow_root.self_modulate = Color(1, 1, 1, float(sun_def.get("alpha", 0.4)))
+	var shade: Color = sun_def.get("colour", Color.BLACK)
+	shadow_root.self_modulate = Color(1, 1, 1, float(sun_def.get("alpha", 0.5)))
+	shadow_root.modulate = Color.WHITE
+	shadow_tint = shade
 	tex_cache.clear()   # sheets not used on the new map get freed
 	load_theme(map_def.get("theme", id))
 	decals.clear()
@@ -761,6 +795,7 @@ func load_map(id: String, at: String) -> void:
 	var gdefs: Dictionary = map_def.get("ground", {})
 	var bdefs: Dictionary = map_def.get("blocks", {})
 	var propdefs: Dictionary = map_def.get("props", {})
+	var structdefs: Dictionary = map_def.get("structures", {})
 	var npcdefs: Dictionary = map_def.get("npcs", {})
 	var spawns: Dictionary = map_def.get("spawns", {})
 	var pdefs: Dictionary = map_def.get("portals", {})
@@ -815,6 +850,9 @@ func load_map(id: String, at: String) -> void:
 					water_tiles.append(t)
 				else:
 					floor_tiles.append(t)
+			elif structdefs.has(ch):
+				astar.set_point_solid(t, true)
+				inherit.append(t)
 			elif propdefs.has(ch):
 				astar.set_point_solid(t, true)
 				prop_tiles.append(t)
@@ -858,17 +896,26 @@ func load_map(id: String, at: String) -> void:
 		if (ch == "*" or roll < glow_chance) and not theme["glows"].is_empty():
 			glows.append({"tile": t, "tex": pick(theme["glows"], rng), "phase": rng.randf() * TAU, "vent": ch == "*"})
 		elif decal_defs.has(gname) and roll >= glow_chance:
-			# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time
+			# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time.
+			# An optional third value clumps them: thick patches with bare ground between.
 			var dd: Array = decal_defs[gname]
 			var share := float(dd[1])
+			if dd.size() > 2:
+				share *= lerpf(1.0, 2.4 * smoothstep(0.38, 0.72, patch_noise(t, 5.0)), float(dd[2]))
 			var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
 			var spread := 1.0 if n <= 1 else 2.2
 			for i in n:
 				var kind: String = pick(dd[0], rng)
 				if theme["decals"].has(kind):
-					decals.append({"tile": t, "tex": pick(theme["decals"][kind], rng),
+					var dtex: Texture2D = pick(theme["decals"][kind], rng)
+					var d := {"tile": t, "tex": dtex,
 						"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)) * spread,
-						"flip": rng.randf() < 0.5})
+						"flip": rng.randf() < 0.5}
+					var da = sprite_anchor(dtex)
+					if da != null:       # a 3D render with its shadow baked in: exact spot, never mirrored
+						d["anchor"] = da
+						d["flip"] = false
+					decals.append(d)
 		if ch == "d":
 			door_tiles[t] = true
 		if spawns.has(ch):
@@ -878,6 +925,7 @@ func load_map(id: String, at: String) -> void:
 
 	# Pre-rendered buildings replace their blocks (the tiles stay solid).
 	var covered := place_buildings(chars)
+	place_structures(chars)
 	# Blocks: only those touching open ground are built; the rest stays as void.
 	for t in block_tiles:
 		if covered.has(t):
@@ -959,31 +1007,19 @@ func build_block(t: Vector2i, def: Dictionary) -> void:
 # ---------------------------------------------------------------- sun shadows
 
 # Maps a sprite's local space onto the ground: a pixel h px above the sprite's
-# origin lands h * sun further along the ground.
-# pivot: local y of the sprite's ground line (its lowest pixels); heights are
-# measured from there, so a squat object's shadow starts right under it.
-func shadow_xform(spr: Sprite2D, pivot := 0.0) -> Transform2D:
+# origin lands h * sun further along the ground. The sun (data/props.gd) shines
+# from the viewer's upper left, so shadows fall to the right and away: a thing's
+# shadow starts behind its own feet and shows beside it.
+func shadow_xform(spr: Sprite2D) -> Transform2D:
 	var sc := spr.scale
-	var origin := spr.position + (Vector2(0, pivot) + sun * pivot) * sc.y
-	return Transform2D(Vector2(sc.x, 0), Vector2(-sun.x, -sun.y) * sc.y, origin)
+	return Transform2D(Vector2(sc.x, 0), Vector2(-sun.x, -sun.y) * sc.y, spr.position)
 
 
-var _base_cache := {}
-
-# Local y of a still sprite's lowest opaque row (cached per texture).
-func ground_line(spr: Sprite2D) -> float:
-	var tex := spr.texture
-	if not _base_cache.has(tex):
-		var img := tex.get_image()
-		if img.is_compressed():
-			img.decompress()
-		var used := img.get_used_rect()
-		_base_cache[tex] = float(used.end.y) if used.size.y > 0 else float(img.get_height())
-	var top := spr.offset.y - (tex.get_height() * 0.5 if spr.centered else 0.0)
-	return top + _base_cache[tex] - 2.0
+func shade_colour(a := 1.0) -> Color:
+	return Color(shadow_tint.r, shadow_tint.g, shadow_tint.b, SHADE * a)
 
 
-func make_shadow(spr: Sprite2D, pivot := 0.0) -> Sprite2D:
+func make_shadow(spr: Sprite2D) -> Sprite2D:
 	var sh := Sprite2D.new()
 	sh.texture = spr.texture
 	sh.centered = spr.centered
@@ -991,16 +1027,26 @@ func make_shadow(spr: Sprite2D, pivot := 0.0) -> Sprite2D:
 	sh.region_rect = spr.region_rect
 	sh.offset = spr.offset
 	sh.flip_h = spr.flip_h
-	sh.modulate = Color.BLACK
-	sh.transform = shadow_xform(spr, pivot)
+	sh.modulate = shade_colour()
+	sh.transform = shadow_xform(spr)
 	shadow_root.add_child(sh)
 	return sh
 
 
-# A still sprite's shadow (props, building columns); freed with the map.
+# A hand-drawn prop's shadow (trees, lampposts...): its silhouette laid over on
+# the ground. Only the part above the ground point casts, so nothing pokes out
+# on the sunny side. Freed with the map.
 func add_shadow(spr: Sprite2D) -> void:
-	if sun != Vector2.ZERO:
-		wall_nodes.append(make_shadow(spr, ground_line(spr)))
+	if sun == Vector2.ZERO:
+		return
+	var sh := make_shadow(spr)
+	var tex := spr.texture
+	var top := spr.offset.y - tex.get_height() * 0.5       # local y of the image's top edge
+	sh.centered = false
+	sh.offset = Vector2(spr.offset.x - tex.get_width() * 0.5, top)
+	sh.region_enabled = true
+	sh.region_rect = Rect2(0, 0, tex.get_width(), clampf(-top, 1.0, tex.get_height()))
+	wall_nodes.append(sh)
 
 
 # A moving sprite's shadow (hero, NPCs, monsters), copied from it every frame.
@@ -1026,7 +1072,7 @@ func sync_actor_shadows() -> void:
 		sh.region_rect = spr.region_rect
 		sh.offset = spr.offset
 		sh.flip_h = spr.flip_h
-		sh.modulate = Color(0, 0, 0, spr.modulate.a)
+		sh.modulate = shade_colour(spr.modulate.a)
 		sh.transform = shadow_xform(spr)
 		i += 1
 
@@ -1066,7 +1112,7 @@ func build_block_shadows() -> void:
 		return
 	var cols := PackedColorArray()
 	cols.resize(verts.size())
-	cols.fill(Color.BLACK)
+	cols.fill(shade_colour())
 	var mi := MeshInstance2D.new()
 	var uvs := PackedVector2Array()
 	uvs.resize(verts.size())
@@ -1084,15 +1130,32 @@ func build_prop(t: Vector2i, def) -> void:
 	var tex: Texture2D = list[int(tile_rand(t) * list.size()) % list.size()]
 	var spr := Sprite2D.new()
 	spr.texture = tex
-	spr.offset = Vector2(0, -tex.get_height() * 0.5 + PROP_BASE)
-	spr.flip_h = tile_rand(t + Vector2i(5, 1)) < 0.5 and kind != "ship"
-	var k := 0.9 + 0.2 * tile_rand(t + Vector2i(2, 2)) if kind in ["tree", "pine", "bush"] else 1.0
-	spr.scale = Vector2(k, k)
+	var size := tex.get_size()
+	var top_left := Vector2.ZERO
+	var anchor = sprite_anchor(tex)
+	if kind in ["tree", "pine", "bush"]:      # no two alike
+		var k := 0.88 + 0.24 * tile_rand(t + Vector2i(2, 2))
+		spr.scale = Vector2(k, k)
+	if anchor != null:
+		# rendered from a 3D model: exact ground point, real size, lit from one
+		# side (so never mirrored)
+		spr.centered = false
+		spr.offset = -anchor
+		top_left = -anchor
+	else:
+		spr.offset = Vector2(0, -size.y * 0.5 + PROP_BASE)
+		spr.flip_h = tile_rand(t + Vector2i(5, 1)) < 0.5 and kind != "ship"
+		top_left = spr.offset - size * 0.5
 	spr.position = grid_to_screen(Vector2(t))
 	actors.add_child(spr)
 	wall_nodes.append(spr)
 	props_by_tile[t] = spr
-	add_shadow(spr)
+	if size.y * spr.scale.y > 100.0:
+		tall_props.append([spr, Rect2(spr.position + top_left * spr.scale, size * spr.scale)])
+	if theme["shadow"].has(tex):
+		add_rendered_shadow(tex, spr.position, spr.scale.x)    # true shape, touching its base
+	elif kind != "ship":
+		add_shadow(spr)
 
 
 # Bakes the map into a small image for the minimap: one pixel per tile.
@@ -1302,16 +1365,58 @@ func update_npcs(delta: float) -> void:
 # Returns the tiles it covered, so no blocks are built there.
 func place_buildings(chars: Array[String]) -> Dictionary:
 	var covered := {}
-	var bdefs: Dictionary = map_def.get("buildings", {})
-	if bdefs.is_empty():
-		return covered
+	for g: Dictionary in tile_groups(chars, map_def.get("buildings", {})):
+		var r: Rect2i = g["rect"]
+		var stem := "bld_%d_%d" % [r.position.x, r.position.y]
+		var tex := ttex(stem)
+		if tex == null:
+			continue
+		for t: Vector2i in g["tiles"]:
+			covered[t] = true
+		add_building(r, tex)
+		# its ground shadow, rendered with it on a larger canvas (tools/render_buildings.py)
+		var sh := try_tex("%sbldshadow_%d_%d.png" % [theme["dir"], r.position.x, r.position.y])
+		var a = Props.ANCHORS.get("%s/bldshadow_%d_%d" % [theme["id"], r.position.x, r.position.y])
+		if sh != null and a != null:
+			var centre := grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
+			add_ground_shadow(sh, centre, Vector2(a[0], a[1]), 1.0 / float(a[2]))
+		else:
+			add_building_shadow(r, tex)
+	return covered
+
+
+# Multi-tile props ("structures" in the map): connected tiles of one character
+# form one object, e.g. a market stall three tiles long. Its sprite is
+# prop_<kind><w>x<d>_<n>.png for that footprint, drawn like a building (in
+# depth-sorted columns) so characters pass correctly in front of and behind it.
+func place_structures(chars: Array[String]) -> void:
+	for g: Dictionary in tile_groups(chars, map_def.get("structures", {})):
+		var r: Rect2i = g["rect"]
+		var list: Array = theme["props"].get("%s%dx%d" % [g["kind"], r.size.x, r.size.y], [])
+		if list.is_empty():
+			continue
+		var tex: Texture2D = list[int(tile_rand(r.position) * list.size()) % list.size()]
+		var anchor = sprite_anchor(tex)
+		if anchor == null:
+			continue
+		add_building(r, tex, anchor)
+		if theme["shadow"].has(tex):
+			add_rendered_shadow(tex, grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5))
+
+
+# Groups of connected tiles whose character is in defs (char -> kind):
+# [{"kind", "tiles": [Vector2i], "rect": Rect2i}].
+func tile_groups(chars: Array[String], defs: Dictionary) -> Array:
+	var out := []
+	if defs.is_empty():
+		return out
 	var seen := {}
 	for y in map_h:
 		for x in map_w:
 			var ch: String = chars[y * map_w + x]
-			if not bdefs.has(ch) or seen.has(Vector2i(x, y)):
+			if not defs.has(ch) or seen.has(Vector2i(x, y)):
 				continue
-			var kind: String = bdefs[ch]
+			var kind: String = defs[ch]
 			var tiles: Array[Vector2i] = []
 			var stack: Array[Vector2i] = [Vector2i(x, y)]
 			seen[Vector2i(x, y)] = true
@@ -1321,22 +1426,19 @@ func place_buildings(chars: Array[String]) -> Dictionary:
 				for n in [t + Vector2i(1, 0), t - Vector2i(1, 0), t + Vector2i(0, 1), t - Vector2i(0, 1)]:
 					if n.x >= 0 and n.y >= 0 and n.x < map_w and n.y < map_h and not seen.has(n):
 						var nc: String = chars[n.y * map_w + n.x]
-						if bdefs.has(nc) and bdefs[nc] == kind:
+						if defs.has(nc) and defs[nc] == kind:
 							seen[n] = true
 							stack.append(n)
 			var r := Rect2i(tiles[0], Vector2i.ONE)
 			for t in tiles:
 				r = r.expand(t).expand(t + Vector2i.ONE)
-			var tex := ttex("bld_%d_%d" % [r.position.x, r.position.y])
-			if tex == null:
-				continue
-			for t in tiles:
-				covered[t] = true
-			add_building(r, tex)
-	return covered
+			out.append({"kind": kind, "tiles": tiles, "rect": r})
+	return out
 
 
-func add_building(r: Rect2i, tex: Texture2D) -> void:
+# anchor: the pixel of tex at the centre of the footprint, on the ground
+# (default: where tools/render_buildings.py puts it).
+func add_building(r: Rect2i, tex: Texture2D, anchor_px = null) -> void:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -1345,6 +1447,8 @@ func add_building(r: Rect2i, tex: Texture2D) -> void:
 	var d := r.size.y
 	var centre := grid_to_screen(Vector2((x0 + x1) * 0.5, (y0 + y1) * 0.5))
 	var anchor := Vector2(tex.get_width() * 0.5, tex.get_height() - BLD_BOTTOM - 16 * (w + d))
+	if anchor_px != null:
+		anchor = anchor_px
 	var origin := centre - anchor        # world position of the image's top-left
 	# The footprint's front edge: left corner -> bottom corner -> right corner.
 	var lc := grid_to_screen(Vector2(x0 - 0.5, y1 + 0.5))
@@ -1372,18 +1476,52 @@ func add_building(r: Rect2i, tex: Texture2D) -> void:
 		wall_nodes.append(spr)
 		slices.append(spr)
 	buildings.append({"rect": r, "slices": slices, "top": origin.y})
-	if sun != Vector2.ZERO:
-		# Cast as a solid: walls up to the eaves, then the roof narrowing to the
-		# ridge (column-by-column shadows would not join up).
-		var tc := grid_to_screen(Vector2(x0 - 0.5, y0 - 0.5))
-		var tall := maxf(40.0, tc.y - origin.y)
-		var foot := PackedVector2Array([tc, rc, bc, lc])
-		var mid := (tc + bc) * 0.5
-		var pts := PackedVector2Array(foot)
-		for p in foot:
-			pts.append(p + sun * tall * 0.55)                          # eaves
-			pts.append(mid + (p - mid) * 0.35 + sun * tall * 0.95)     # roof top
-		shadow_polys.append(Geometry2D.convex_hull(pts))
+
+
+# Stand-in shadow for a building with no rendered one: its footprint, eaves and
+# roof top laid over along the sun, as one solid shape.
+func add_building_shadow(r: Rect2i, tex: Texture2D) -> void:
+	if sun == Vector2.ZERO:
+		return
+	var x1 := r.end.x - 1
+	var y1 := r.end.y - 1
+	var tc := grid_to_screen(Vector2(r.position.x - 0.5, r.position.y - 0.5))
+	var lc := grid_to_screen(Vector2(r.position.x - 0.5, y1 + 0.5))
+	var bc := grid_to_screen(Vector2(x1 + 0.5, y1 + 0.5))
+	var rc := grid_to_screen(Vector2(x1 + 0.5, r.position.y - 0.5))
+	var tall := maxf(40.0, tex.get_height() - BLD_BOTTOM - 32.0 * (r.size.x + r.size.y))
+	var foot := PackedVector2Array([tc, rc, bc, lc])
+	var mid := (tc + bc) * 0.5
+	var pts := PackedVector2Array(foot)
+	for p in foot:
+		pts.append(p + sun * tall * 0.55)                          # eaves
+		pts.append(mid + (p - mid) * 0.35 + sun * tall * 0.95)     # roof top
+	shadow_polys.append(Geometry2D.convex_hull(pts))
+
+
+# The shadow sprite rendered with prop texture tex (shadow_<kind>_<n>.png; its
+# anchor and stored scale are in data/props.gd), under a prop standing at pos.
+func add_rendered_shadow(tex: Texture2D, pos: Vector2, prop_scale := 1.0) -> void:
+	var stem: String = theme["stem"][tex]
+	var a = Props.ANCHORS.get("%s/shadow_%s" % [theme["id"], stem.substr(5)])
+	if a != null:
+		add_ground_shadow(theme["shadow"][tex], pos, Vector2(a[0], a[1]), prop_scale / float(a[2]))
+
+
+# A rendered ground shadow (black, alpha = darkness) in the shadow layer.
+# anchor_px: the pixel of tex that sits on pos; scale: screen px per texture px.
+func add_ground_shadow(tex: Texture2D, pos: Vector2, anchor_px: Vector2, scale_k := 1.0) -> void:
+	if sun == Vector2.ZERO:
+		return
+	var sh := Sprite2D.new()
+	sh.texture = tex
+	sh.centered = false
+	sh.offset = -anchor_px
+	sh.scale = Vector2(scale_k, scale_k)
+	sh.position = pos
+	sh.modulate = Color(shadow_tint.r, shadow_tint.g, shadow_tint.b)
+	shadow_root.add_child(sh)
+	wall_nodes.append(sh)
 
 
 # Props and building columns in front of the hero get a soft round window
@@ -1399,18 +1537,19 @@ func update_prop_fade() -> void:
 		see_through_mat.set_shader_parameter("outer", SEE_THROUGH_R)
 	var hc := grid_to_screen(draw_grid)
 	see_through_mat.set_shader_parameter("centre", hc + Vector2(0, GROUND_DROP - 44))
-	for dy in range(0, 4):
-		for dx in range(0, 4):
-			var t := player + Vector2i(dx, dy)
-			if (dx == 0 and dy == 0) or not props_by_tile.has(t):
-				continue
-			var spr: Sprite2D = props_by_tile[t]
-			var c := grid_to_screen(Vector2(t))
-			if absf(c.x - hc.x) < 70 and spr.texture.get_height() > 100:
-				spr.material = see_through_mat
-				faded.append(spr)
-	# Building columns in front of the hero (sorted after them, covering them).
 	var feet := hc.y + GROUND_DROP
+	var body := hc + Vector2(0, GROUND_DROP - 44)
+	var view := Rect2(camera.position - Vector2(800, 520), Vector2(1600, 1040))
+	for tp: Array in tall_props:
+		var rect: Rect2 = tp[1]
+		if not rect.intersects(view):
+			continue
+		var spr: Sprite2D = tp[0]
+		# in front of the hero and over them: the round window
+		if spr.position.y > feet and rect.grow(SEE_THROUGH_R * 0.5).has_point(body):
+			spr.material = see_through_mat
+			faded.append(spr)
+	# Building columns in front of the hero (sorted after them, covering them).
 	for b: Dictionary in buildings:
 		var r: Rect2i = b["rect"]
 		if player.x > r.end.x + 1 or player.y > r.end.y + 1 or player.x < r.position.x - 12 or player.y < r.position.y - 12:
@@ -2276,7 +2415,9 @@ func draw_decals(ci: CanvasItem, rect: Rect2i) -> void:
 		var c: Vector2 = grid_to_screen(Vector2(d["tile"])) + d["off"]
 		var src: Rect2 = theme["region"][d["tex"]]
 		var dest := Rect2(c - src.size * 0.5, src.size)
-		if d["flip"]:   # a negative width mirrors it
+		if d.has("anchor"):
+			dest = Rect2(c - (d["anchor"] as Vector2), src.size)
+		elif d["flip"]:   # a negative width mirrors it
 			dest = Rect2(c.x + src.size.x * 0.5, c.y - src.size.y * 0.5, -src.size.x, src.size.y)
 		ci.draw_texture_rect_region(theme["atlas"], dest, src)
 

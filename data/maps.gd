@@ -11,6 +11,8 @@
 #   "buildings" chars whose connected tiles form a pre-rendered building.
 #   "props"    char -> prop sprite name (tiles/<theme>/prop_<name>_<n>.png), or
 #              a list of names to pick from. Props are solid.
+#   "structures" char -> multi-tile prop: connected tiles of that character are
+#              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
 #   "spawns"   char -> monster type (data/monster_types.gd).
 #   "portals"  char -> {"to": map, "at": marker, "label", "color",
@@ -24,7 +26,8 @@
 # Look and feel:
 #   "ambient"       darkness (white = daylight, no lighting pass)
 #   "decals"        ground name -> [[decal kinds], decals per tile on average
-#                   (0.3 = on 30% of tiles; 1.4 = one, plus a second 40% of the time)]
+#                   (0.3 = on 30% of tiles; 1.4 = one, plus a second 40% of the
+#                   time), optional clumping 0..1 (thick patches, bare between)]
 #   "glow_chance"   share of floor tiles with a glowing ember decal
 #   "torch_chance"  share of wall blocks facing floor that get a torch
 #   "respawns"      false for dungeons: kills stay dead until you re-enter
@@ -38,9 +41,11 @@
 #                   border may wander), "softness", "patch_strength", "antitile",
 #                   "edge_grime" (darker borders), "wall_shadow" (floor darkening
 #                   at the foot of walls, cliffs and hedges).
-#   "sun"           {"dir": ground offset per px of height (shadows fall that way;
-#                   sprites are lit from the upper left, so down-right), "alpha"}:
-#                   cast shadows for props, buildings, walls and actors
+#   "sun"           {"alpha", "colour"}: sunlit map with cast shadows. Props
+#                   rendered from 3D models bring their own shadow sprites;
+#                   characters, hand-drawn props and walls get theirs laid over
+#                   in the same direction (SUN in data/props.gd). alpha = how
+#                   dark the shadow layer is, colour = its tint.
 #   "grade"         colour grade: saturation, contrast, brightness, tint,
 #                   vignette (see lighting.gdshader)
 
@@ -65,14 +70,14 @@ const MAPS := {
 			"rigid": ["planks"],
 			"warp": 0.45,
 		},
-		"sun": {"dir": Vector2(0.75, 0.3), "alpha": 0.42},
-		"grade": {"saturation": 0.78, "contrast": 1.08, "brightness": 0.94, "tint": Color(1.03, 0.99, 0.9), "vignette": 0.45},
+		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
+		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
 		"decals": {
-			"grass": [["grass", "grass", "grass", "fern", "weeds", "weeds", "flowers", "stones", "branches", "tuft"], 0.6],
+			"grass": [["grass", "grass", "grass", "grass", "grass", "fern", "fern", "weeds", "weeds", "weeds", "stones", "flowers", "flowers", "branches"], 1.4, 0.85],
 			"soil": [["sprouts", "wheat"], 0.55],
-			"sand": [["shells", "pebbles", "stones"], 0.12],
-			"dirt": [["pebbles", "stones", "weeds", "branches"], 0.3],
-			"cobble": [["weeds", "weeds", "stones", "litter", "litter", "litter"], 0.22],
+			"sand": [["shells", "pebbles", "stones"], 0.15],
+			"dirt": [["stones", "stones", "weeds", "grass", "grass", "litter", "branches"], 0.45, 0.5],
+			"cobble": [["weeds", "grass", "stones", "litter", "litter"], 0.3, 0.6],
 		},
 		"blocks": {
 			"W": {"top": "stone_top", "side": "stone_side", "h": 56},
@@ -89,9 +94,12 @@ const MAPS := {
 		"buildings": {"H": "house", "n": "house", "L": "lighthouse"},
 		"props": {
 			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
-			"m": "stall", "k": ["barrel", "crates", "goods"], "y": "haystack", "c": "scarecrow", "Z": "ship",
+			"k": ["barrel", "crates", "goods"], "y": "haystack", "c": "scarecrow", "Z": "ship",
 			"r": "rocks", "j": "stump",
 		},
+		# Connected tiles of these characters form one multi-tile prop, drawn from
+		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).
+		"structures": {"m": "stall"},
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant"},
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
 		"portals": {

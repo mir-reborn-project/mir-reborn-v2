@@ -13,7 +13,8 @@ Map legend (also see the "saltmere" entry in data/maps.gd):
            =  tilled soil   +  wooden planks   ~  water (impassable)
   blocks   W  town wall   H  house   n  house block with a door   L  lighthouse
            h  hedge   ^  cliff   C  cliff with the cave mouth (+ next tile)
-  props    T  tree   P  pine   b  bush   o  well   l  lamppost   m  stall
+  props    T  tree   P  pine   b  bush   o  well   l  lamppost
+           m  market stall (three in a row = one stall)
            k  barrel/crates/goods   y  haystack   c  scarecrow   Z  ship
            r  mossy rocks   j  tree stump
   people   G  sentry   v  townsfolk   u  farmer   M  merchant (click to trade)
@@ -149,9 +150,12 @@ for x0, y0, x1, y1, door in HOUSES:
     put(*door, "n")
 put(19, 55, "o")
 put(19, 58, "S")
-for x, y in [(15, 51), (23, 51), (15, 59), (23, 59)]:
-    put(x, y, "m")
-put(14, 50, "M")                              # the merchant, behind the north-west stall
+# market stalls, three tiles each: two along the north side and one on the south
+# facing down-left, one on the west side facing down-right (into the plaza)
+for x0, y0, dx, dy in [(15, 51, 1, 0), (21, 51, 1, 0), (21, 59, 1, 0), (15, 57, 0, 1)]:
+    for i in range(3):
+        put(x0 + i * dx, y0 + i * dy, "m")
+put(18, 51, "M")                              # the merchant, at the near end of the north-west stall
 for x, y in [(17, 53), (21, 53), (17, 57), (21, 57), (17, 47), (21, 47), (17, 64), (21, 64)]:
     put(x, y, "l")
 for x, y in [(8, 65), (14, 65), (24, 65), (31, 65), (13, 46), (24, 49), (14, 62), (31, 57)]:
@@ -160,7 +164,7 @@ for x, y in [(8, 65), (14, 65), (24, 65), (31, 65), (13, 46), (24, 49), (14, 62)
 for x, y in [(16, 55), (22, 54), (19, 62), (10, 56), (28, 56), (24, 66)]:
     put(*free_near(x, y, ".:+"), "v")
 # market clutter: goods stacked by the stalls, against house walls and on the boardwalk
-for x, y in [(22, 50), (24, 52), (14, 58), (16, 60), (24, 58), (22, 60),
+for x, y in [(14, 51), (22, 50), (24, 51), (14, 57), (15, 60), (20, 59), (24, 59),
              (7, 50), (13, 49), (25, 50), (31, 50), (7, 57), (25, 62), (13, 64),
              (10, 66), (29, 66)]:
     if get(x, y) in ".:+":
@@ -255,6 +259,24 @@ for _ in range(3000):
     roll = rnd2.random()
     if roll < (0.10 if forest else 0.05):
         put(x, y, "j" if forest and rnd2.random() < 0.6 else "r")
+
+# ------------------------------------------------------------------ thin the trees
+# Trees are life-size now (6-8 m, crowns several tiles wide): keep only trees at
+# least TREE_GAP tiles apart, so the forests are glades with light between the
+# crowns rather than one roof. Done last, with its own random sequence, so
+# everything placed above (monsters included) stays exactly where it was. Most
+# of the removed trees leave bare ground; some leave a bush, a stump or a rock.
+TREE_GAP = 4.0
+rnd3 = random.Random(77)
+trees = [(x, y) for y in range(N) for x in range(N) if get(x, y) in "TP"]
+rnd3.shuffle(trees)
+kept = []
+for x, y in trees:
+    if all(math.hypot(x - kx, y - ky) >= TREE_GAP for kx, ky in kept):
+        kept.append((x, y))
+        continue
+    roll = rnd3.random()
+    put(x, y, "b" if roll < 0.12 else "j" if roll < 0.17 else "r" if roll < 0.2 else ".")
 
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]

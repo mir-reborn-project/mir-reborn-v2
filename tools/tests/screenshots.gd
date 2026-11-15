@@ -9,6 +9,8 @@ var next_at := 1.0
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
+	g.daynight.paused = true
+	g.daynight.time = 0.5   # noon, so the shots stay the same
 func snap(name: String) -> void:
 	var dir := OS.get_environment("SHOT_DIR")
 	if dir.is_empty():
@@ -75,6 +77,26 @@ func _process(delta: float) -> bool:
 			next_at = t + 1.2
 			return false
 		snap(dungeon[k][0])
+		step += 1
+		next_at = t + 0.1
+		return false
+	if step == spots.size() + 4 + dungeon.size():
+		# midnight in Saltmere, next to the lamppost nearest the plaza
+		g.load_map("saltmere", "S")
+		g.daynight.time = 0.0
+		var best := Vector2i(19, 57)
+		var bd := 1e9
+		for y in g.map_h:
+			for x in g.map_w:
+				if g.map_def["rows"][y][x] == "l" and Vector2(x - 19, y - 57).length() < bd:
+					bd = Vector2(x - 19, y - 57).length()
+					best = Vector2i(x + 1, y + 1)
+		put(best)
+		step += 1
+		next_at = t + 1.5
+		return false
+	if step == spots.size() + 5 + dungeon.size():
+		snap("w_night")
 		step += 1
 		next_at = t + 0.1
 		return false

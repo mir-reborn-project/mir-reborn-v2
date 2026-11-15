@@ -6,6 +6,11 @@ MMOs like Legend of Mir 2 (click-to-move tile combat, open world, dungeons,
 loot) with **original content only**. Never copy names, characters, maps, art
 or data from Mir or other games; "inspired by" themes are fine.
 
+## Read PLAN.md first
+`PLAN.md` holds the task queue, the usage rules and the stop rules. Do the
+next unticked task there and nothing else. Its rules override the habits
+below (for example: no screenshots unless a task card asks for them).
+
 ## What the owner wants
 - Nostalgia first: dark, gritty, pre-rendered look. **Not** cartoony
   (no Stardew/Pokémon outlines or bright palettes).

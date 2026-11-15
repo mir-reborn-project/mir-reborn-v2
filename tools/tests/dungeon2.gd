@@ -11,7 +11,6 @@ func _process(delta: float) -> bool:
 	t += delta
 	if t < 0.5:
 		return false
-	g.load_map("saltmere", "S")
 	var door := false
 	for p: Dictionary in g.portals:
 		if p["to"] == "hollow":

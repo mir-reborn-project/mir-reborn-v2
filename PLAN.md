@@ -6,7 +6,7 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T5 pull request once CI is green.
+- **Before starting:** merge the T8 pull request once CI is green.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
@@ -222,6 +222,10 @@ only planned use of the top model.
   - Check: shop test still passes and prints `PASS stock tiers` when a
     level-1 hero sees fewer wares than a level-7 hero.
 
+- [x] **T8 Talent points and passive talents** — model: Sonnet (added at the owner's request, done before T6/T7)
+  - One point per level, three small trees (Might, Vigor, Fortune), Talents panel (button or `T`).
+  - Files: new `data/talents.gd`, `talents_ui.gd`, `inventory.gd` (ranks, saved), `main.gd` hooks, `tools/tests/playthrough.gd` (`PASS talents`).
+
 - [ ] **GATE 2** — owner plays the APK; review session plans Milestone 3.
 
 ### Later (decided at a gate, not before)
@@ -234,6 +238,7 @@ only planned use of the top model.
 
 ## Parking lot (one line each; reviewed at gates)
 
+- Talents have no respec yet (points are permanent).
 - (empty — cleared at Gate 1. Stale `quests.json` between local test runs: folded into T4.)
 
 ## Log
@@ -247,3 +252,4 @@ only planned use of the top model.
 | 2026-11-15 | Gate 1 review | DONE | ~8 | n/a | Top model; no game code. T1–T3 used 14/14/22 calls against the 40 budget, so task sizes stand. Owner asked for a quest conversation window: T4, Sonnet. Milestone 2 cards written; second dungeon moved from Haiku to Sonnet (map rows plus a world placement is too much for Haiku). |
 | 2026-11-15 | T4 Quest window | DONE | ~25 | see PR | `quest_ui.gd` window (Accept/Decline, Goodbye, Complete Quest); payout moved to `main.gd complete_quest`; local playthrough prints PASS quest window/quest/level; viewed `w_quest.png` once, no overlap (panel covers the HUD tracker line while open). |
 | 2026-11-15 | T5 Second dungeon | DONE | ~16 | see PR | `hollow` map (The Hollow Deep, NW cave `F`, return `E`), 4 new monster types incl. boss Vael; `tools/tests/dungeon2.gd` added to run_all; Godot not available locally so verified via CI only. |
+| 2026-11-15 | T8 Talent points | DONE | ~14 | see PR | 9 passives in 3 trees (tier-3 needs 3 points in its tree); `talents_ui.gd`, saved in save.json; local playthrough prints PASS talents/quest/level; panel not viewed (no images rule). |

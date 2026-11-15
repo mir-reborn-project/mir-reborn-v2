@@ -128,7 +128,17 @@ func _process(delta: float) -> bool:
 						g.quest_ui.complete_button.pressed.emit()
 		print("PASS quest" if g.quests.all_done() else "FAIL quest: turned_in=%d progress=%s" % [g.quests.turned_in, g.quests.progress])
 		print("PASS level" if g.inv.level > 1 else "FAIL level: still level 1 (xp %d)" % g.inv.xp)
-		quit(0 if g.inv.level > 1 and g.quests.all_done() else 1)
+		var tp_before: int = g.inv.talent_points()
+		g.toggle_talents()
+		var shown_t: bool = g.talents_ui.visible
+		var dmg_before: int = g.inv.level_dmg()
+		g.talents_ui.buttons["strong_arm"].pressed.emit()
+		var tok: bool = tp_before == g.inv.level - 1 and shown_t and g.inv.talent_points() == tp_before - 1 \
+			and g.inv.level_dmg() == dmg_before + 1
+		g.inv.load_save()   # the spent point survives a reload
+		tok = tok and g.inv.talent_rank("strong_arm") == 1
+		print("PASS talents" if tok else "FAIL talents: points %d, shown %s, rank %d" % [tp_before, shown_t, g.inv.talent_rank("strong_arm")])
+		quit(0 if g.inv.level > 1 and g.quests.all_done() and tok else 1)
 	if t > 900:
 		print("TIMEOUT deaths=%d" % deaths)
 		print("FAIL playthrough: did not finish within 900 s of game time")

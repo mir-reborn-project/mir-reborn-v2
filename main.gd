@@ -22,6 +22,8 @@ const Maps := preload("res://data/maps.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Items := preload("res://data/items.gd")
 const Inventory := preload("res://inventory.gd")
+const Quests := preload("res://quests.gd")
+const QuestData := preload("res://data/quests.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
 const ShopUI := preload("res://shop_ui.gd")
 
@@ -74,6 +76,9 @@ const NPC_TYPES := {
 	# "shop": click to trade (shop_ui.gd); "face": fixed facing instead of a random one
 	"merchant": {"names": ["Odric the Pedlar"], "set": "merchant", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(1.0, 0.78, 0.35), "shop": true, "face": "180"},
+	# "quest": click to talk to the quest-giver (data/quests.gd)
+	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
+		"col": Color(0.9, 0.6, 1.0), "quest": true, "face": "180"},
 }
 const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
 const TRADE_LEAVE := 3       # walking further than this closes it
@@ -270,6 +275,8 @@ var inv = Inventory.new()
 var bag_ui: Control
 var bag_button: Button
 var shop_ui: Control
+var quests = Quests.new()
+var quest_with = null        # quest-giver NPC the hero is walking to
 var trade_with = null        # merchant NPC the hero is walking to / trading with
 var theme := {}
 var decals: Array = []
@@ -313,6 +320,7 @@ var actors: Node2D
 var overlay: Node2D
 var hero: Sprite2D
 var hp_label: Label
+var quest_label: Label
 var title_label: Label
 var banner: Label
 var banner_t := 0.0
@@ -621,6 +629,7 @@ func _ready() -> void:
 	overlay_layer.add_child(overlay)
 	overlay.draw.connect(_draw_overlay)
 	inv.load_save()
+	quests.load_save()
 	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
 	hero_hp = max_hp()
 	build_ui()
@@ -644,6 +653,8 @@ func build_ui() -> void:
 	layer.add_child(title_label)
 	hp_label = make_label(Vector2(12, 46), 28)
 	layer.add_child(hp_label)
+	quest_label = make_label(Vector2(12, 84), 22)
+	layer.add_child(quest_label)
 
 	banner = make_label(Vector2(0, 150), 40)
 	banner.size = Vector2(1280, 60)
@@ -722,6 +733,57 @@ func shop_npc_at(p: Vector2):
 	return null
 
 
+# Quest-giver whose figure is under the screen point p, or null.
+func quest_npc_at(p: Vector2):
+	for n: Dictionary in npcs:
+		if NPC_TYPES[n["kind"]].get("quest", false):
+			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
+				return n
+	return null
+
+
+# Talking to the quest-giver: starts the chain, pays out a finished quest, or repeats the current one.
+func talk_to_giver(n: Dictionary) -> void:
+	var d: Vector2i = n["pos"] - player
+	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
+	n["greet"] = true
+	n["anim_t"] = 0.0
+	var who: String = QuestData.GIVER
+	if quests.all_done():
+		show_banner("%s: Saltmere is safe, thanks to you." % who)
+		return
+	if not quests.started:
+		quests.start()
+		show_banner("%s: %s" % [who, QuestData.CHAIN[0]["text"]])
+		return
+	var i := quests.current()
+	var q: Dictionary = QuestData.CHAIN[i]
+	if not quests.is_complete(i):
+		show_banner("%s: %s" % [who, q["text"]])
+		return
+	quests.turned_in += 1
+	quests.save()
+	inv.gold += int(q["gold"])
+	var msg := "%s: %s (+%d gold" % [who, q["done_text"], int(q["gold"])]
+	if q.has("item"):
+		if inv.add(q["item"]):
+			msg += ", " + Items.ITEMS[q["item"]]["name"]
+		else:
+			ground_items.append({"tile": player, "id": q["item"], "gold": 0, "age": 0.0})
+			msg += ", item dropped (bag full)"
+	inv.save()
+	if inv.add_xp(int(q["xp"])) > 0:
+		hero_hp = max_hp()
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
+	show_banner(msg + ")")
+
+
+# Reports a quest event (kill / reach / boss) and announces finished quests.
+func quest_event(kind: String, target: String) -> void:
+	for title in quests.note(kind, target):
+		show_banner("Quest complete: %s - return to %s" % [title, QuestData.GIVER])
+
+
 func open_shop(n: Dictionary) -> void:
 	var d: Vector2i = n["pos"] - player
 	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
@@ -766,6 +828,7 @@ func load_map(id: String, at: String) -> void:
 		shop_ui.visible = false
 
 	map_id = id
+	quest_event("reach", id)
 	map_def = Maps.MAPS[id]
 	var sun_def: Dictionary = map_def.get("sun", {})
 	sun = Props.SUN if map_def.has("sun") else Vector2.ZERO
@@ -1617,6 +1680,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if trade_with != null:
 			target = trade_with["pos"]
 			return
+		quest_with = quest_npc_at(p)
+		if quest_with != null:
+			target = quest_with["pos"]
+			return
 		var best := INF
 		for m: Dictionary in monsters:
 			if not m["alive"]:
@@ -1690,6 +1757,19 @@ func decide_hero_action() -> void:
 		var route := path_to(player, target)
 		if route.size() < 2 or not tile_free(route[1]):
 			trade_with = null      # can't get there
+			target = player
+			return
+	elif quest_with != null:
+		var qw: Dictionary = quest_with
+		if cheb(qw["pos"] - player) <= TRADE_RANGE:
+			quest_with = null
+			target = player
+			talk_to_giver(qw)
+			return
+		target = qw["pos"]
+		var qroute := path_to(player, target)
+		if qroute.size() < 2 or not tile_free(qroute[1]):
+			quest_with = null
 			target = player
 			return
 	pick_up_at(player, false)   # gold is picked up just by walking over it
@@ -1803,6 +1883,9 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		target = player
 	if loot:
 		drop_loot(m)
+		quest_event("kill", m["type"])
+		if m["boss"]:
+			quest_event("boss", m["type"])
 		var gained := inv.add_xp(int(mt.get("xp", int(mt["hp"]) / 2)))
 		if gained > 0:
 			hero_hp = max_hp()
@@ -2126,6 +2209,7 @@ func update_ui(delta: float) -> void:
 	var bd: Vector2i = inv.bonus_dmg()
 	hp_label.text = "Lv %d   HP %d / %d    DMG %d-%d    Gold %d" % [
 		inv.level, hero_hp, max_hp(), HERO_DMG_MIN + bd.x + inv.level_dmg(), HERO_DMG_MAX + bd.y + inv.level_dmg(), inv.gold]
+	quest_label.text = quests.tracker()
 	if shop_ui.visible:
 		var near := false
 		for n: Dictionary in npcs:

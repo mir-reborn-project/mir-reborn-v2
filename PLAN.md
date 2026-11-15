@@ -6,13 +6,14 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the previous session's pull request once CI is
-  green, so the new session sees this file.
+- **Before starting:** merge the Gate 1 review pull request once CI is green
+  (it contains T3, so pull request #7 closes with it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T3 Quest-giver (a three-quest chain
-  > for one NPC, saved, with a tracker line). One task, then stop.
+  > Read PLAN.md and do the next task: T4 Quest window (a conversation panel
+  > for Warden Hale with Accept / Complete buttons and reward thumbnails).
+  > One task, then stop.
 
 ## How a session works
 
@@ -123,7 +124,7 @@ only planned use of the top model.
     ends "back in Saltmere"; T1's level-up still works. Draw calls and texture
     memory stay inside the CLAUDE.md limits — if not, stop and log it.
 
-- [ ] **T3 Quest-giver** — model: Sonnet
+- [x] **T3 Quest-giver** — model: Sonnet
   - New `data/quests.gd`: a chain of three quests for one NPC — kill N of a
     wilds monster, reach the Warrens, kill the boss. Rewards: gold, XP, one
     item. Tapping the NPC shows the current quest or pays out. Progress is
@@ -134,26 +135,108 @@ only planned use of the top model.
   - Check: bot takes the quest before leaving town and prints `PASS quest`
     when the boss quest is complete at the end.
 
-- [ ] **GATE 1** — owner plays the APK; review session plans Milestone 2.
+- [x] **GATE 1** — reviewed 2026-11-15. Owner: quest mechanics ran perfectly;
+  the conversation needs a proper window (T4).
 
-### Milestone 2 — more to do (outline only; cards are written at Gate 1)
+### Milestone 2 — more to do
 
-- Second dungeon built from existing tiles and monsters with a new colour
-  grade and tougher stat variants (data only: `data/maps.gd`,
-  `data/monster_types.gd`). Model: Haiku.
-- Elite monsters: rare tinted variants with better loot. Model: Haiku/Sonnet.
-- Merchant stock that improves with hero level. Model: Haiku.
-- **GATE 2**
+- [ ] **T4 Quest window** — model: Sonnet
+  - Owner's request: talking to Warden Hale opens a conversation window in
+    the style of classic World of Warcraft quest dialogs, replacing the
+    banner lines. Same dark panel look as `shop_ui.gd`; original wording and
+    layout details, no copied art.
+  - New `quest_ui.gd`, modelled on `shop_ui.gd` (reuse its `_box`/`_label`/
+    `_button` style and `InventoryUI.icon_of` for thumbnails). A panel on the
+    left half of the screen, top to bottom: giver name; quest title (gold);
+    the quest text, word-wrapped; "Objective" line with progress (for
+    example "Foxes slain 1/3", from new `objective` strings in
+    `data/quests.gd`); "Rewards": the item's icon thumbnail with its name
+    (only if the quest has an item), then gold and XP; buttons at the bottom.
+  - Four states, chosen by `quests` state when the window opens:
+    1. chain not started: quest 1 text, **Accept** and **Decline**. Accept
+       calls `quests.start()`; Decline just closes. (The quest no longer
+       starts on first talk.)
+    2. current quest not complete: its text and progress, **Goodbye**.
+    3. current quest complete: its `done_text` and rewards, **Complete
+       Quest**. Pressing it pays out (move the payout code out of
+       `talk_to_giver` into a `main.gd` function the panel calls), then the
+       window shows the next quest in state 2 (later quests are accepted
+       automatically), or state 4 after the last.
+    4. chain finished: the farewell line, **Goodbye**.
+  - Rewards show in every state so the player sees what they are working
+    for. Buttons at least 64 px tall (phone). The window closes like the
+    trade panel: on its button, on walking more than `TRADE_LEAVE` tiles
+    away, on map change; taps on it must not move the hero. Keep the
+    "Quest complete - return to" banner and the tracker line.
+  - No quest needs a carried item yet; build the reward row so a "Required"
+    row with the same thumbnails can be added later, but do not add it now.
+  - Files: new `quest_ui.gd`, `data/quests.gd` (`objective` strings),
+    `main.gd` (`build_ui`, `talk_to_giver`, `load_map`, `update_ui` and the
+    input guard the trade panel uses), `tools/tests/playthrough.gd` (the bot
+    opens the window and presses the buttons through the panel's functions),
+    `tools/tests/screenshots.gd` (one new shot `w_quest` with the window
+    open on the offer), `tools/tests/run_all.sh` (also delete `quests.json`
+    before the run).
+  - Images: exception to the no-images rule — if `xvfb-run` is installed,
+    view `w_quest.png` **once** to check nothing overlaps or runs off the
+    panel; otherwise skip and say so in the log.
+  - Check: playthrough ends "back in Saltmere" with `PASS quest` and
+    `PASS level`; add `PASS quest window` printed when the window was
+    visible after the first talk and hidden after Accept.
+
+- [ ] **T5 Second dungeon** — model: Sonnet
+  - A second cave reached from the Saltmere wilds, built only from existing
+    tiles, props and monsters. Copy the `warrens` entry in `data/maps.gd` as
+    the pattern: new inline rows (about the same size, a different shape:
+    one long winding passage with three side chambers and a boss room), a
+    colder colour grade (blue-green instead of ember), its own original
+    name. Monsters: tougher variants in `data/monster_types.gd` (same
+    sprite sets with a tint, about 1.6x HP and damage, more XP) and a boss
+    variant of Old Ember with a new name and tint, about 1.5x stats.
+  - One new cave-mouth placement in `tools/gen_world.py` on the far side of
+    the map from the Warrens entrance, appended after existing placements
+    so spawns stay stable; regenerate `data/world_saltmere.gd` (this one
+    `gen_world.py` run is allowed).
+  - Files: `data/maps.gd`, `data/monster_types.gd`, `tools/gen_world.py`,
+    `data/world_saltmere.gd`, `main.gd` only if a portal hook is hard-coded
+    to `warrens`, `tools/tests/perf_render.gd` only to add the new area.
+  - Check: existing playthrough unchanged and passing; a short new test
+    `tools/tests/dungeon2.gd` (added to `run_all.sh`) loads the new map,
+    confirms a path exists from the entrance to the boss room, and prints
+    `PASS dungeon2`. render_budget still passes.
+
+- [ ] **T6 Elite monsters** — model: Sonnet
+  - Each ordinary monster has a 6% chance to spawn as an elite: a tint, 1.15
+    scale, 2.5x HP, 1.5x damage, 3x XP, a name prefix shown over its HP bar,
+    and one guaranteed extra roll on its loot table at the next rarity up.
+    Never bosses; never within 12 tiles of a town spawn point. Numbers live
+    in one `ELITE` constant in `data/monster_types.gd`.
+  - Files: `data/monster_types.gd`, `main.gd` (monster spawn function,
+    `kill_monster`, `drop_loot`, the HP-bar draw).
+  - Check: playthrough passes; the bot forces one elite spawn, kills it and
+    prints `PASS elite` when it gave 3x XP and dropped loot.
+
+- [ ] **T7 Merchant stock by level** — model: Haiku
+  - `SHOP_STOCK` entries in `data/items.gd` get an optional `"lv"` (minimum
+    hero level, default 1). Add three better wares at levels 3, 5 and 7 from
+    existing items. `shop_ui.gd` lists only wares the hero's level allows.
+  - Files: `data/items.gd`, `shop_ui.gd`, `tools/tests/shop.gd`.
+  - Check: shop test still passes and prints `PASS stock tiers` when a
+    level-1 hero sees fewer wares than a level-7 hero.
+
+- [ ] **GATE 2** — owner plays the APK; review session plans Milestone 3.
 
 ### Later (decided at a gate, not before)
 
+- A quest for the second dungeon and a second quest-giver (after T5; reuses
+  the T4 window, including the "Required" item row).
 - Split `main.gd` into monsters / NPCs / map / UI files (top model, one
   session, no behaviour change).
 - Day/night cycle; new art; paid art swap.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- (empty — the ccr-46ba49c9-vgl2lx branch question was settled: full merge, done as T2.)
+- (empty — cleared at Gate 1. Stale `quests.json` between local test runs: folded into T4.)
 
 ## Log
 
@@ -162,3 +245,5 @@ only planned use of the top model.
 | 2026-11-15 | T1 Levels and XP | DONE | ~14 | pass (run 41) | Level curve 30*lv XP; +10 HP, +1 dmg per level; full heal on level-up; sentry kills give no XP. |
 | 2026-11-15 | T2 Merchant | DONE | ~14 | see PR (run 43) | Merged ccr-46ba49c9-vgl2lx; only conflict was update_ui in main.gd (kept Lv label + shop auto-close). |
 | 2026-11-15 | Plan written | DONE | 6 | n/a | Top model; no game code changed. |
+| 2026-11-15 | T3 Quest-giver | DONE | ~22 | see PR | Warden Hale (`Q`, plaza); chain fox x3 / enter Warrens / kill Old Ember; progress counts once started, payout in order; saved to user://quests.json; local playthrough prints PASS quest. |
+| 2026-11-15 | Gate 1 review | DONE | ~8 | n/a | Top model; no game code. T1–T3 used 14/14/22 calls against the 40 budget, so task sizes stand. Owner asked for a quest conversation window: T4, Sonnet. Milestone 2 cards written; second dungeon moved from Haiku to Sonnet (map rows plus a world placement is too much for Haiku). |

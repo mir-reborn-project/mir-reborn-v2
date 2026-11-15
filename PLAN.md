@@ -6,11 +6,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T11 pull request once CI is green.
-- **Model:** Sonnet
+- **Before starting:** merge the T12 pull request once CI is green.
+- **Model:** Haiku
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T12 Day and night (Saltmere cycles from day to night, lampposts and the lighthouse light up after dusk). One task, then stop.
+  > Read PLAN.md and do the next task: T13 Reset price (the talent panel's Reset costs 10 gold x level, free below level 5). One task, then stop.
 
 ## How a session works
 
@@ -384,7 +384,7 @@ only planned use of the top model.
     Hale's record was unchanged; and when an old-format save dictionary
     loaded into `"hale"`.
 
-- [ ] **T12 Day and night** — model: Sonnet
+- [x] **T12 Day and night** — model: Sonnet
   - Saltmere slowly turns from day to night and back; lampposts and the
     lighthouse light up after dusk. Only maps with `"day_night": true` in
     `data/maps.gd` (Saltmere); dungeons unchanged.
@@ -483,3 +483,4 @@ only planned use of the top model.
 | 2026-11-15 | Gate 2 follow-up | DONE | ~2 | n/a | Owner approved Milestone 3 except screen shake: removed from T10 (flashes, floater pop and cooldown sweeps stay). |
 | 2026-11-15 | T10 Combat feedback | DONE | ~14 | see PR | `feedback.gd` flash helper; white hit flash, red hero flash (returns to Iron Skin grey), floater pop (1.6x to 1.0 in 0.15 s) for crits and ability hits, shrinking cooldown sweep on ability buttons; playthrough prints PASS feedback; Godot not available locally, CI only. |
 | 2026-11-15 | T11 Hollow Deep quests | DONE | ~20 | see PR | `CHAINS` in data/quests.gd; `quests.gd` keeps a record per chain (old save loads as hale); Tolvar (`q` at 20,56 — `T` was already trees; cinder_ring reward); playthrough prints PASS quest chain 2; Godot not available locally, CI only. |
+| 2026-11-15 | T12 Day and night | DONE | ~30 | see PR | `daynight.gd` (600 s day, starts 0.3); `"day_night": true` on Saltmere; `lamps` gathered in `load_map` (9 lampposts + lighthouse top at -260 px); lamp lights added in `update_lights` while `lamps_on()`; `shadow_root.modulate.a` follows `shadow_strength()`. Note: the lighting pass stays on in daytime because it also carries the colour grade; at noon it just has no lights (count 0). Local run (Godot 4.7.2): `PASS daynight`, playthrough passes, render budget passes at midnight (night plaza 244 draw calls, 26 MB); viewed `w_night.png` once: readable, lamps glow. |

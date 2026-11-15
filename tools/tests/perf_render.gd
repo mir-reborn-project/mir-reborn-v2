@@ -11,10 +11,12 @@ const MAX_DRAW_CALLS := 400
 const MAX_TEXTURE_MB := 100.0
 var worst_calls := 0
 var worst_tex := 0.0
-var spots := [["town plaza", Vector2i(19, 57)], ["forest", Vector2i(52, 34)], ["shore", Vector2i(58, 62)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)]]
+var spots := [["town plaza", Vector2i(19, 57)], ["forest", Vector2i(52, 34)], ["shore", Vector2i(58, 62)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(19, 57)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
+	g.daynight.paused = true
+	g.daynight.time = 0.5
 func _process(delta: float) -> bool:
 	t += delta
 	if pending >= 0 and t > 1.5 + pending * 2.0 + 1.0:
@@ -39,6 +41,9 @@ func _process(delta: float) -> bool:
 			g.load_map("warrens", "S")
 		elif spots[step][0] == "hollow":
 			g.load_map("hollow", "S")
+		elif spots[step][0] == "night plaza":
+			g.load_map("saltmere", "S")
+			g.daynight.time = 0.0   # midnight: lamps lit, shadows off
 		g.player = spots[step][1]; g.draw_grid = Vector2(g.player); g.target = g.player
 		pending = step
 	return false

@@ -31,6 +31,7 @@ const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
 const Feedback := preload("res://feedback.gd")
+const DayNight := preload("res://daynight.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -275,6 +276,8 @@ var portals: Array = []
 var cleared := false
 var wall_nodes: Array = []   # walls and props, freed on map change
 var torches: Array = []
+var lamps: Array = []   # world positions of lampposts and the lighthouse light (day_night maps)
+var daynight = DayNight.new()
 var ground_items: Array = []
 var item_icons := {}
 var last_pickup_tile := Vector2i(-1, -1)
@@ -947,6 +950,8 @@ func load_map(id: String, at: String) -> void:
 	var inherit: Array[Vector2i] = []   # walkable markers and props take their neighbours' ground
 	floor_tiles.clear()
 	torches.clear()
+	lamps.clear()
+	var lighthouse_tiles: Array[Vector2i] = []
 	var door_tiles := {}
 	var block_tiles: Array[Vector2i] = []
 	var prop_tiles: Array[Vector2i] = []
@@ -964,6 +969,8 @@ func load_map(id: String, at: String) -> void:
 			elif bdefs.has(ch):
 				astar.set_point_solid(t, true)
 				block_tiles.append(t)
+				if map_def.get("buildings", {}).get(ch, "") == "lighthouse":
+					lighthouse_tiles.append(t)
 				if map_def.get("buildings", {}).has(ch):
 					inherit.append(t)   # ground under a building shows round its edges
 			elif gdefs.has(ch):
@@ -980,11 +987,19 @@ func load_map(id: String, at: String) -> void:
 				astar.set_point_solid(t, true)
 				prop_tiles.append(t)
 				inherit.append(t)
+				if str(propdefs[ch]) == "lamppost":
+					lamps.append(grid_to_screen(Vector2(t)) + Vector2(0, -120))
 			else:
 				floor_tiles.append(t)
 				inherit.append(t)
 				if ch != "." and ch != "*":
 					markers[ch] = t
+
+	if not lighthouse_tiles.is_empty():
+		var lc := Vector2.ZERO
+		for t: Vector2i in lighthouse_tiles:
+			lc += Vector2(t)
+		lamps.append(grid_to_screen(lc / lighthouse_tiles.size()) + Vector2(0, -260))
 
 	# Pass 2: markers and props take the most common ground around them.
 	for t in inherit:
@@ -2436,6 +2451,9 @@ func update_ui(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if map_def.get("day_night", false):
+		daynight.advance(delta)
+		shadow_root.modulate = Color(1, 1, 1, daynight.shadow_strength())
 	update_monsters(delta)
 	update_npcs(delta)
 	update_floaters(delta)
@@ -2458,7 +2476,7 @@ func _process(delta: float) -> void:
 
 
 func update_lights() -> void:
-	var amb: Color = map_def.get("ambient", Color.WHITE)
+	var amb: Color = daynight.ambient() if map_def.get("day_night", false) else map_def.get("ambient", Color.WHITE)
 	var grade: Dictionary = map_def.get("grade", {})
 	light_mat.set_shader_parameter("saturation", grade.get("saturation", 1.0))
 	light_mat.set_shader_parameter("contrast", grade.get("contrast", 1.0))
@@ -2501,6 +2519,9 @@ func update_lights() -> void:
 	for tc: Dictionary in torches:
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
 		add.call(tc["pos"], 280.0, 0.95 * tf, Color(1.0, 0.7, 0.4))
+	if map_def.get("day_night", false) and daynight.lamps_on():
+		for lp: Vector2 in lamps:
+			add.call(lp, 300.0, 0.9, Color(1.0, 0.75, 0.42))
 	for gi: Dictionary in ground_items:
 		var r: String = Inventory.info(gi["id"]).get("rarity", "common")
 		if r != "common":

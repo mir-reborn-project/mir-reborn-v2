@@ -25,6 +25,7 @@
 #
 # Look and feel:
 #   "ambient"       darkness (white = daylight, no lighting pass)
+#   "day_night"     true: daynight.gd drives the ambient light, lamps and shadow strength
 #   "decals"        ground name -> [[decal kinds], decals per tile on average
 #                   (0.3 = on 30% of tiles; 1.4 = one, plus a second 40% of the
 #                   time), optional clumping 0..1 (thick patches, bare between)]
@@ -56,6 +57,7 @@ const MAPS := {
 		"name": "Saltmere",
 		"theme": "saltmere",
 		"ambient": Color(1, 1, 1),
+		"day_night": true,
 		"respawns": true,
 		"rows": World.ROWS,
 		"default_ground": "grass",

@@ -6,11 +6,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** the owner merges the T13 branch `ccr-8340e455-ktrbh6` into `main` once CI is green, then installs the APK from CI and plays for ten minutes (GATE 3 is a hard stop).
-- **Model:** top model
+- **Before starting:** the owner merges the Gate 3 plan branch `claude/gate-3-play-notes-oubcjm` into `main`. Read the note on T16 in the Milestone 4 heading: it replaces the hand-made hero with a Blender-rendered one; say so before T16 starts if that is not wanted.
+- **Model:** Haiku
 - **Paste this as the first message:**
 
-  > Gate 3 review. Read PLAN.md and run the review. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T14 Wildfire fix (Firebolt does nothing once Wildfire is bought). One task, then stop.
 
 ## How a session works
 
@@ -434,11 +434,158 @@ only planned use of the top model.
     stays free) and prints `PASS reset cost` when `reset_cost(3) == 0` and
     `reset_cost(7) == 70`.
 
-- [ ] **GATE 3** — owner plays the APK; review session plans Milestone 4.
-  Play notes should cover: does combat feel less primitive with the flashes
-  and cooldown sweeps, is the town readable at night on
-  the phone and does it still run smoothly, was Tolvar easy to find and his
-  chain worth doing, and is the Reset price fair.
+- [x] **GATE 3** — reviewed 2026-11-15. Owner: combat feels less primitive,
+  a good foundation; Firebolt stops working with Wildfire (T14); day and
+  night work well, but the lamp glass stays black and the light pool looks
+  slightly off (T15); Tolvar's chain worked well; the hero not changing
+  with his gear is now a bigger problem than variety (T16, T17); the Reset
+  price cannot be judged until the economy is settled (Later).
+
+### Milestone 4 — what you wear shows
+
+Owner decision to confirm before T16: the hero today is a flat hand-made
+sprite pack (`hero.zip`, body and sword painted together), so it cannot
+show gear. T16 replaces it with a Blender render of the mannequin rig the
+sentries and the merchant use, dressed per item. The hero will look like
+the other townspeople's kin until real character models arrive; in return
+every weapon and armour shows. If the owner would rather keep the current
+hero, skip T16 and T17 and go to Gate 4.
+
+- [ ] **T14 Wildfire fix** — model: Haiku
+  - Bug from Gate 3: with Wildfire bought, Firebolt does nothing. Cause:
+    `abilities.gd` reads `Data.find("wildfire")["splash"]` and the
+    `wildfire` entry in `data/talents.gd` has no `"splash"` key, so the
+    function fails before the cooldown starts.
+  - Fix in `data/talents.gd` only: add `"splash": 0.5` to `wildfire`. Also
+    repair the three Ember texts that end in " ." (a note was cut out of
+    them): Kindling "+20% Firebolt damage per rank.", Quick Spark "Firebolt
+    cooldown -0.5 s per rank.", Wildfire "Firebolt also hits foes within 1
+    tile of its target for half damage."
+  - The bot missed this because it only buys Cleave and Firebolt. Add to
+    `tools/tests/playthrough.gd`, after the existing abilities check: set
+    every talent in `TREES` to its `max` rank directly in `talents.ranks`
+    (no save), use each of the three abilities once with a monster in
+    range, then restore the ranks it had. Print `PASS all talents` when
+    each call to `use_ability` returned true and Firebolt's target lost HP.
+  - Files: `data/talents.gd`, `tools/tests/playthrough.gd`.
+  - Check: playthrough passes with every earlier `PASS` line and prints
+    `PASS all talents`.
+
+- [ ] **T15 Lit lamps** — model: Sonnet
+  - Gate 3: at night the lamppost glass stays black, and the pool of light
+    looks slightly out of place. No Blender, no new image files.
+  - **Pool:** `load_map` puts each lamppost's light 120 px above its tile,
+    and the lighting shader draws the pool around that point, so the lit
+    ground sits behind the post. Put the lamppost light at the foot of the
+    post instead (the tile centre, raised 16 px). The lighthouse light
+    stays where it is.
+  - **Glass:** keep a second list of lantern positions (the tile centre
+    raised by the lantern's height: take the lantern's height in metres
+    from `build_lamppost` in `tools/render_props3d.py`; 1 m is 48 px on
+    screen). On each, one small additive glow sprite: a shared
+    `GradientTexture2D` (radial, about 48 px, white centre fading to clear)
+    made in code, a shared `CanvasItemMaterial` with additive blend, warm
+    colour as the lamp light, drawn in front of its lamppost. All of them
+    are hidden by day and fade in with `1 - daynight.shadow_strength()`.
+    New code in `daynight.gd` where it fits (for example a function that
+    builds the glow sprite); `main.gd` only places and fades them.
+  - Images: exception to the no-images rule — if `xvfb-run` is installed,
+    view `w_night.png` **once** to check the glow sits on the glass and
+    the pool is centred on the post's foot; otherwise skip and say so in
+    the log. One correction of the two offsets is allowed after that view.
+  - Files: `daynight.gd`, `main.gd` (the lamppost lines in `load_map`, the
+    lamp lines in `update_lights`, the map-clear code that empties
+    `lamps`), `tools/tests/daynight.gd`.
+  - Check: playthrough passes; the daynight test still prints
+    `PASS daynight` and also `PASS lamp glow` when at midnight every glow
+    sprite is visible, at noon none is, and there is one per lamppost;
+    render_budget passes.
+
+- [ ] **T16 Hero gear renders** — model: Sonnet (an art task: budget 60
+  tool calls instead of 40; stop if no hero strip has rendered by call 30)
+  - Renders the hero from the mannequin rig in layers, so T17 can show
+    what he wears. This task makes sprites only; the game keeps using the
+    old `hero` set until T17, so nothing changes in play.
+  - **Looks** (new `"look"` key on items in `data/items.gd`): armour
+    `bare` (nothing worn), `padded` (Padded Tunic), `leather` (Studded
+    Leather), `ember` (Emberhide Vest); weapon `rusty`, `bronze`, `sabre`,
+    `fang` (the four weapons, in file order). Rings show nothing.
+  - **`tools/render_chars.py`:** four new `CHARS` entries `hero_bare`,
+    `hero_padded`, `hero_leather`, `hero_ember`: the same anims the game
+    plays for the hero (Idle, Run, Attack, Death; armed clips as the
+    sentry uses), bare head with the existing `hair` gear, no sword.
+    Original designs, dark and worn, told apart at a glance by colour and
+    one added shape: bare = undyed linen shirt and breeches; padded = a
+    quilted ochre tunic (thicker torso); leather = dark brown with metal
+    shoulder pieces; ember = black-red hide with a raised collar. Reuse
+    `regions`, `material` and `add_mesh`; at most two new `gear_*`
+    functions.
+  - **Weapons as an overlay:** four more entries `hero_w_rusty`,
+    `hero_w_bronze`, `hero_w_sabre`, `hero_w_fang` that render the weapon
+    alone: the body and clothes are in the scene with `is_holdout = True`
+    so they cut the blade where the arm or torso covers it. Build each
+    from `gear_sword` with different blade length, width and material
+    (rust-brown short, bronze, long curved pale wood-and-steel, dark
+    jagged fang with a faint red tint). Use the `hero_bare` body as the
+    holdout for all four.
+  - **`tools/pack_sprites.py`:** pack the eight sets like any render (8
+    directions, cropped, ≤ 2048 px wide) into `sprites/` and
+    `data/sprites.gd`. Leave the `hero` pack entry and its sprites alone.
+  - Blender: `pip install bpy` and the two scripts above are allowed. Do
+    not re-render any other character.
+  - Images: exception to the no-images rule — make one contact sheet
+    (Idle and Attack, direction 135, the four bodies each with one weapon
+    laid over) and view it **once**; one more view is allowed after a fix.
+    Check: 88 px tall like the old hero, the four armours tell apart, the
+    weapon sits in the hand and is cut by the body where it should be.
+  - Files: `tools/render_chars.py`, `tools/pack_sprites.py`,
+    `data/items.gd` (`look` keys only), `sprites/hero_*`,
+    `data/sprites.gd`.
+  - Check: CI green (the game is unchanged); `data/sprites.gd` holds the
+    eight new sets with all four anims in eight directions; the eight
+    sets together add less than 6 MB of PNG files to the repository.
+
+- [ ] **T17 Hero wears his gear** — model: Sonnet
+  - The hero is drawn from T16's sets: body by the armour worn, weapon
+    overlay by the weapon held.
+  - **New `hero_look.gd`** (modelled on `feedback.gd`; not saved):
+    `body_set(inv)` returns `"hero_" + look` of the worn armour (`bare`
+    with none); `weapon_set(inv)` returns `"hero_w_" + look` or `""` with
+    no weapon. Unknown or missing `look` falls back to `bare` / the
+    `rusty` weapon.
+  - **Hooks in `main.gd`:** where the hero's sprite set is chosen, use
+    `body_set`; add one child sprite for the weapon that is given the same
+    anim, direction and frame as the body in `show_frame` every time the
+    hero's frame is set (its own offsets come from its own set), hidden
+    when `weapon_set` is empty. Both refresh when gear changes (the
+    equip/unequip path in `inventory.gd` already tells the UI; use the
+    same signal or call) and on load. The red hit flash, the Iron Skin
+    grey and the see-through window apply to the weapon sprite as well
+    (it is a child, so `modulate` carries; set the same material). The
+    sun shadow keeps following the body only. Sprite sets load on first
+    use, so only the worn ones cost memory.
+  - Remove nothing: the old `hero` set stays in the repository until
+    Gate 4 in case the owner prefers it.
+  - `tools/tests/screenshots.gd`: one new shot `w_gear` (the hero in the
+    plaza at noon wearing Studded Leather with the Ashwood Sabre).
+  - Images: exception to the no-images rule — if `xvfb-run` is installed,
+    view `w_gear.png` **once** to check the weapon lines up with the hand
+    and the hero stands on his shadow; otherwise skip and say so.
+  - Files: new `hero_look.gd`, `main.gd` (hero creation, `show_frame`
+    call for the hero, the equip refresh, `update_prop_fade` only if the
+    weapon needs the material set there), `tools/tests/playthrough.gd`,
+    `tools/tests/screenshots.gd`.
+  - Check: playthrough passes with every earlier `PASS` line and prints
+    `PASS gear look` when, after the bot equips an armour and a weapon,
+    the hero's body set and weapon set names changed to match their
+    `look`s and the weapon sprite's frame equals the body's;
+    render_budget passes.
+
+- [ ] **GATE 4** — owner plays the APK; review session plans Milestone 5.
+  Play notes should cover: does the new hero look acceptable next to the
+  old one and do the armours and weapons tell apart on the phone, does the
+  weapon stay in his hand in every direction, do the lamps now look lit
+  with the light where it should be, and does Wildfire work.
 
 ### Later (decided at a gate, not before)
 
@@ -449,6 +596,13 @@ only planned use of the top model.
 - Sound: there is none yet. CC0 effects and one ambient loop per map would
   add more feel than any other single step; needs a source the owner
   approves.
+- Hollow Deep gear tier (owner, Gate 3: wanted, can wait while the feel
+  is being settled): a new weapon and armour dropped only there. Each new
+  item now needs a `look` and its renders (T16), so plan it with art.
+- Economy pass: gold income against shop prices, potion cost and the
+  talent Reset price (owner, Gate 3: Reset cannot be judged before this).
+- Combat (owner, Gate 3: a good foundation with a lot of room): monster
+  attack tells, knockback, a hit animation for the hero (the rig has one).
 - Quests: a "bring me N of an item" kind with the "Required" row in the
   quest window; a quest chain that needs both dungeons.
 - Merchant: buy-back of sold items; a dungeon-gear smith; rotating stock.
@@ -460,8 +614,8 @@ only planned use of the top model.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- (empty — cleared at Gate 2. "Talents have no respec" was stale: T8
-  shipped Reset; its price is T13.)
+- (empty — cleared at Gate 3. T12 leaves the lighting pass on by day
+  because it carries the colour grade: accepted, the budget passes.)
 
 ## Log
 
@@ -485,3 +639,4 @@ only planned use of the top model.
 | 2026-11-15 | T11 Hollow Deep quests | DONE | ~20 | see PR | `CHAINS` in data/quests.gd; `quests.gd` keeps a record per chain (old save loads as hale); Tolvar (`q` at 20,56 — `T` was already trees; cinder_ring reward); playthrough prints PASS quest chain 2; Godot not available locally, CI only. |
 | 2026-11-15 | T12 Day and night | DONE | ~30 | see PR | `daynight.gd` (600 s day, starts 0.3); `"day_night": true` on Saltmere; `lamps` gathered in `load_map` (9 lampposts + lighthouse top at -260 px); lamp lights added in `update_lights` while `lamps_on()`; `shadow_root.modulate.a` follows `shadow_strength()`. Note: the lighting pass stays on in daytime because it also carries the colour grade; at noon it just has no lights (count 0). Local run (Godot 4.7.2): `PASS daynight`, playthrough passes, render budget passes at midnight (night plaza 244 draw calls, 26 MB); viewed `w_night.png` once: readable, lamps glow. |
 | 2026-11-15 | T13 Reset price | DONE | ~24 | pending (no local Godot; check the run for this push) | `reset_cost(level)` in talents.gd (0 below level 5, else 10 x level); the button reads "Reset (70 g)" or "Reset", disabled with nothing spent or too little gold; paid through `inv.add_gold(-cost)` (no spend function existed). Playthrough prints PASS reset cost, not part of its exit check. |
+| 2026-11-15 | Gate 3 review | DONE | ~12 | n/a | Top model; no game code. T10–T13 used 14–30 calls against the 40 budget, so task sizes stand (T12, the largest, 30). Owner: combat better, night works, Tolvar good, Reset price not judgeable yet. Found the Wildfire bug's cause (missing `splash` key; bot never bought the capstones). Milestone 4 written: T14 Wildfire fix, T15 lit lamps, T16 hero gear renders, T17 hero wears his gear, Gate 4. |

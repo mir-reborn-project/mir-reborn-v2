@@ -100,7 +100,7 @@ const MAPS := {
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).
 		"structures": {"m": "stall"},
-		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver"},
+		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},

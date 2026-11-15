@@ -51,10 +51,9 @@ func _process(delta: float) -> bool:
 	if step == spots.size() + 2:
 		# the quest window on the offer
 		g.shop_ui.visible = false
-		g.quests.started = false
-		g.quests.turned_in = 0
+		g.quests.reset()
 		for n in g.npcs:
-			if g.NPC_TYPES[n["kind"]].get("quest", false):
+			if g.NPC_TYPES[n["kind"]].get("quest", "") == "hale":
 				put(n["pos"] + Vector2i(1, 1))
 				g.talk_to_giver(n)
 		step += 1

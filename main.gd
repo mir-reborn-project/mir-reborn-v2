@@ -83,7 +83,9 @@ const NPC_TYPES := {
 		"col": Color(1.0, 0.78, 0.35), "shop": true, "face": "180"},
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
-		"col": Color(0.9, 0.6, 1.0), "quest": true, "face": "180"},
+		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
+	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
+		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 }
 const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
 const TRADE_LEAVE := 3       # walking further than this closes it
@@ -751,7 +753,7 @@ func build_ui() -> void:
 	layer.add_child(quest_ui)
 	quest_ui.setup(quests)
 	quest_ui.complete_requested.connect(func() -> void:
-		complete_quest()
+		complete_quest(quest_ui.chain)
 		quest_ui.refresh())
 
 	bag_ui.drop_requested.connect(func(id: String) -> void:
@@ -791,7 +793,7 @@ func shop_npc_at(p: Vector2):
 # Quest-giver whose figure is under the screen point p, or null.
 func quest_npc_at(p: Vector2):
 	for n: Dictionary in npcs:
-		if NPC_TYPES[n["kind"]].get("quest", false):
+		if NPC_TYPES[n["kind"]].get("quest", "") != "":
 			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
 				return n
 	return null
@@ -806,19 +808,18 @@ func talk_to_giver(n: Dictionary) -> void:
 	bag_ui.visible = false
 	talent_ui.close()
 	shop_ui.visible = false
-	quest_ui.open()
+	quest_ui.open(NPC_TYPES[n["kind"]]["quest"])
 
 
-# Pays out the finished current quest (called by the window's Complete button).
-func complete_quest() -> void:
-	var i := quests.current()
-	if i < 0 or not quests.started or not quests.is_complete(i):
+# Pays out the finished current quest of a chain (called by the window's Complete button).
+func complete_quest(chain: String) -> void:
+	var i: int = quests.current(chain)
+	if i < 0 or not quests.started(chain) or not quests.is_complete(chain, i):
 		return
-	var q: Dictionary = QuestData.CHAIN[i]
-	quests.turned_in += 1
-	quests.save()
+	var q: Dictionary = quests.list(chain)[i]
+	quests.pay_out(chain)
 	inv.gold += int(q["gold"])
-	var msg := "%s: %s (+%d gold" % [QuestData.GIVER, q["done_text"], int(q["gold"])]
+	var msg := "%s: %s (+%d gold" % [quests.giver(chain), q["done_text"], int(q["gold"])]
 	if q.has("item"):
 		if inv.add(q["item"]):
 			msg += ", " + Items.ITEMS[q["item"]]["name"]
@@ -834,8 +835,8 @@ func complete_quest() -> void:
 
 # Reports a quest event (kill / reach / boss) and announces finished quests.
 func quest_event(kind: String, target: String) -> void:
-	for title in quests.note(kind, target):
-		show_banner("Quest complete: %s - return to %s" % [title, QuestData.GIVER])
+	for done in quests.note(kind, target):
+		show_banner("Quest complete: %s - return to %s" % [done["title"], done["giver"]])
 
 
 func open_shop(n: Dictionary) -> void:
@@ -2405,7 +2406,7 @@ func update_ui(delta: float) -> void:
 	if quest_ui.visible:
 		var qnear := false
 		for n: Dictionary in npcs:
-			if NPC_TYPES[n["kind"]].get("quest", false) and cheb(n["pos"] - player) <= TRADE_LEAVE:
+			if NPC_TYPES[n["kind"]].get("quest", "") != "" and cheb(n["pos"] - player) <= TRADE_LEAVE:
 				qnear = true
 		if not qnear or hero_dead:
 			quest_ui.close()

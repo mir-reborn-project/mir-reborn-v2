@@ -34,16 +34,16 @@ func _process(delta: float) -> bool:
 		return false
 	if phase == "warrens" and g.map_id == "saltmere":
 		# walk from the town square to the cave, fighting whatever engages on the way
-		if not g.quests.started:
+		if not g.quests.started("hale"):
 			for n in g.npcs:
-				if g.NPC_TYPES[n["kind"]].get("quest", false):
+				if g.NPC_TYPES[n["kind"]].get("quest", "") == "hale":
 					g.talk_to_giver(n)   # take the quest before leaving town
 			var shown: bool = g.quest_ui.visible
 			g.quest_ui.accept_button.pressed.emit()
-			print("quest taken: ", g.quests.started)
-			print("PASS quest window" if shown and not g.quest_ui.visible and g.quests.started else "FAIL quest window: shown=%s" % shown)
+			print("quest taken: ", g.quests.started("hale"))
+			print("PASS quest window" if shown and not g.quest_ui.visible and g.quests.started("hale") else "FAIL quest window: shown=%s" % shown)
 		var foe = null
-		if g.quests.started and not g.quests.is_complete(0) and g.attack_target == null:
+		if g.quests.started("hale") and not g.quests.is_complete("hale", 0) and g.attack_target == null:
 			var bd2 := 9999.0
 			for m in g.monsters:
 				if m["alive"] and m["type"] == "fox":
@@ -137,12 +137,13 @@ func _process(delta: float) -> bool:
 		print("%.1f back in Saltmere at %s (return point %s)" % [t, g.player, g.markers["R"]])
 		print("PASS playthrough")
 		for n in g.npcs:
-			if g.NPC_TYPES[n["kind"]].get("quest", false):
+			if g.NPC_TYPES[n["kind"]].get("quest", "") == "hale":
 				g.talk_to_giver(n)   # pay out the chain through the window's button
 				for i in 3:
 					if g.quest_ui.complete_button.visible:
 						g.quest_ui.complete_button.pressed.emit()
-		print("PASS quest" if g.quests.all_done() else "FAIL quest: turned_in=%d progress=%s" % [g.quests.turned_in, g.quests.progress])
+		print("PASS quest" if g.quests.all_done("hale") else "FAIL quest: turned_in=%d progress=%s" % [g.quests.turned_in("hale"), g.quests.recs["hale"]["progress"]])
+		var q2ok := _test_chain2(g)
 		print("PASS level" if g.inv.level > 1 else "FAIL level: still level 1 (xp %d)" % g.inv.xp)
 		var pts: int = g.talents.available(g.inv.level)
 		var hp0: int = g.max_hp()
@@ -156,7 +157,7 @@ func _process(delta: float) -> bool:
 		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])
 		var aok := _test_abilities(g)
 		var eok := _test_elite(g)
-		fb_final = g.inv.level > 1 and g.quests.all_done() and tok and aok and eok
+		fb_final = g.inv.level > 1 and g.quests.all_done("hale") and q2ok and tok and aok and eok
 		fb_wait = fb_m != null
 		if not fb_wait:
 			print("FAIL feedback: no Cleave was recorded")
@@ -170,6 +171,25 @@ func _process(delta: float) -> bool:
 
 # Cleave and Firebolt, each used once on a monster: it lost HP, the ability went on
 # cooldown, a second press during cooldown did nothing.
+# Tolvar's chain: window, accept, a "reach hollow" note, Hale's record untouched, old-format save.
+func _test_chain2(g) -> bool:
+	var hale_before: String = JSON.stringify(g.quests.recs["hale"])
+	for n in g.npcs:
+		if g.NPC_TYPES[n["kind"]].get("quest", "") == "tolvar":
+			g.talk_to_giver(n)
+	var shown: bool = g.quest_ui.visible and g.quest_ui.chain == "tolvar"
+	g.quest_ui.accept_button.pressed.emit()
+	g.quests.note("reach", "hollow")
+	var done: bool = g.quests.started("tolvar") and g.quests.is_complete("tolvar", 0)
+	var same: bool = JSON.stringify(g.quests.recs["hale"]) == hale_before
+	var old := preload("res://quests.gd").new()
+	old.load_dict({"started": true, "turned_in": 2, "progress": [3, 1, 0]})
+	var oldok: bool = old.started("hale") and old.turned_in("hale") == 2 and not old.started("tolvar")
+	var ok: bool = shown and done and same and oldok
+	print("PASS quest chain 2" if ok else "FAIL quest chain 2: shown %s done %s same %s old %s" % [shown, done, same, oldok])
+	return ok
+
+
 func _test_abilities(g) -> bool:
 	g.talents.ranks = {"cleave": 1, "firebolt": 1}
 	g.talents.changed.emit()

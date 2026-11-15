@@ -17,7 +17,7 @@ Map legend (also see the "saltmere" entry in data/maps.gd):
            m  market stall (three in a row = one stall)
            k  barrel/crates/goods   y  haystack   c  scarecrow   Z  ship
            r  mossy rocks   j  tree stump
-  people   G  sentry   v  townsfolk   u  farmer   M  merchant (click to trade)   Q  quest-giver
+  people   G  sentry   v  townsfolk   u  farmer   M  merchant (click to trade)   Q  quest-giver   q  Tolvar the Gravedigger
   monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
   other    S  start   R  return point by the cave   D  cave portal
            d  gateway frame (walkable)
@@ -156,6 +156,7 @@ for x0, y0, dx, dy in [(15, 51, 1, 0), (21, 51, 1, 0), (21, 59, 1, 0), (15, 57, 
     for i in range(3):
         put(x0 + i * dx, y0 + i * dy, "m")
 put(*free_near(24, 55, ":"), "Q")                # Warden Hale, the quest-giver, in the plaza
+put(*free_near(20, 56, ":"), "q")                # Tolvar the Gravedigger, second quest-giver (4+ tiles from Hale and Odric)
 put(18, 51, "M")                              # the merchant, at the near end of the north-west stall
 for x, y in [(17, 53), (21, 53), (17, 57), (21, 57), (17, 47), (21, 47), (17, 64), (21, 64)]:
     put(x, y, "l")

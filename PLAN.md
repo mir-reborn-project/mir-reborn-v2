@@ -6,11 +6,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T10 pull request once CI is green.
+- **Before starting:** merge the T11 pull request once CI is green.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T11 Hollow Deep quests (a second quest-giver, Tolvar, whose chain sends the player into the Hollow Deep). One task, then stop.
+  > Read PLAN.md and do the next task: T12 Day and night (Saltmere cycles from day to night, lampposts and the lighthouse light up after dusk). One task, then stop.
 
 ## How a session works
 
@@ -344,7 +344,7 @@ only planned use of the top model.
     one second later the struck monster's `modulate` was back to the tint
     it had before.
 
-- [ ] **T11 Hollow Deep quests** — model: Sonnet (the largest card here: if
+- [x] **T11 Hollow Deep quests** — model: Sonnet (the largest card here: if
   the quest state change is not done by about 25 tool calls, stop)
   - A second quest-giver whose chain sends the player into the Hollow Deep,
     so the second dungeon has a reason. Reuses the T4 window unchanged in
@@ -482,3 +482,4 @@ only planned use of the top model.
 | 2026-11-15 | Gate 2 review | DONE | ~6 | n/a | Top model; no game code. T4–T9 used 14–25 calls against the 40 budget (T8 25 including a full redo after diverging from its card: "the card is the spec" rule added), so task sizes stand; T5, T6 and T7 were verified through CI only, which worked. Owner: everything works, feels primitive, art later. Milestone 3 written: T10 combat feedback, T11 Hollow Deep quests, T12 day and night, T13 reset price, Gate 3. |
 | 2026-11-15 | Gate 2 follow-up | DONE | ~2 | n/a | Owner approved Milestone 3 except screen shake: removed from T10 (flashes, floater pop and cooldown sweeps stay). |
 | 2026-11-15 | T10 Combat feedback | DONE | ~14 | see PR | `feedback.gd` flash helper; white hit flash, red hero flash (returns to Iron Skin grey), floater pop (1.6x to 1.0 in 0.15 s) for crits and ability hits, shrinking cooldown sweep on ability buttons; playthrough prints PASS feedback; Godot not available locally, CI only. |
+| 2026-11-15 | T11 Hollow Deep quests | DONE | ~20 | see PR | `CHAINS` in data/quests.gd; `quests.gd` keeps a record per chain (old save loads as hale); Tolvar (`q` at 20,56 — `T` was already trees; cinder_ring reward); playthrough prints PASS quest chain 2; Godot not available locally, CI only. |

@@ -6,12 +6,14 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T5 pull request once CI is green.
+- **Before starting:** nothing (the T5 pull request is merged). Merge this
+  plan change first if it is still an open pull request.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T6 Elite monsters (6% of ordinary
-  > monsters spawn as tougher elites with extra loot). One task, then stop.
+  > Read PLAN.md and do the next task: T8 Talent points and passive talents
+  > (one point per level, three small trees, a Talents panel). One task,
+  > then stop.
 
 ## How a session works
 
@@ -203,6 +205,92 @@ only planned use of the top model.
     confirms a path exists from the entrance to the boss room, and prints
     `PASS dungeon2`. render_budget still passes.
 
+- [ ] **T8 Talent points and passive talents** — model: Sonnet
+  - Owner's request: abilities, combat trees and talent points. Built in two
+    tasks: T8 the points, trees, panel and passives; T9 the abilities.
+  - **Points:** one per level above 1 (19 at the level cap). Never stored:
+    `available = inv.level - 1 - spent`, so points cannot desync from level.
+  - **New `data/talents.gd`** (content only, like `data/items.gd`): `TREES`,
+    three trees of four talents, top to bottom. A talent needs at least one
+    rank in the talent above it. Row 1 is the tree's ability (`"ability":
+    true`, 1 rank; T8 lets the player buy it, T9 makes it do something).
+    All numbers live in this file. Original names; keep these:
+
+    | Tree | 1 ability (1 rank) | 2 passive (3 ranks) | 3 passive (3 ranks) | 4 capstone (1 rank) |
+    |---|---|---|---|---|
+    | Blade | Cleave | Keen Edge: +2 damage per rank | Killing Eye: +5% chance per rank to strike for double | Reaper: Cleave is stronger (T9) |
+    | Bulwark | Iron Skin | Toughness: +15 max HP per rank | Second Wind: +1 HP/s regen per rank | Unbroken: Iron Skin also heals (T9) |
+    | Ember | Firebolt | Kindling: +20% Firebolt damage per rank (T9) | Quick Spark: Firebolt cooldown -0.5 s per rank (T9) | Wildfire: Firebolt splashes (T9) |
+
+    A full tree costs 8 points, so 19 points buy two trees and a little of
+    the third: that is the build choice.
+  - **New `talents.gd`** (state + save, modelled on `quests.gd`): `ranks`
+    dictionary by talent id, saved to `user://talents.json`; `spent()`,
+    `available(level)`, `can_buy(id, level)`, `buy(id)`, `reset()`, and the
+    totals the game reads: `bonus_dmg()`, `bonus_hp()`, `bonus_regen()`,
+    `crit_chance()`. If a loaded save has more points spent than the level
+    allows, reset it.
+  - **New `talent_ui.gd`**, modelled on `shop_ui.gd` (same `_box`/`_label`/
+    `_button` look, same position and size as the bag panel): three columns,
+    one per tree, tree name in gold on top; each talent is a button at least
+    64 px tall showing name and rank ("Keen Edge 2/3"), greyed when locked or
+    no points; a one-line description of the last talent tapped along the
+    bottom; "Points: N" and a **Reset** button (free for now: it makes every
+    choice reversible). Tapping a buyable talent spends a point at once.
+  - **HUD:** a "Talents" button left of "Bag" at (720, 610), same size; its
+    text is "Talents (N)" while points are unspent. Opening it closes the
+    bag/trade/quest panels and the reverse; taps on it must not move the
+    hero (same input guard as the trade panel). The level-up banner adds
+    "+1 talent point".
+  - **Hooks in `main.gd`:** `max_hp`, `hero_hit_monster` (damage bonus, then
+    the double strike with a larger or differently coloured floater),
+    the regen line in `update_hero`, `stats_text`, `build_ui`, `update_ui`,
+    the level-up code, and the input guard. Nothing else.
+  - Files: new `data/talents.gd`, new `talents.gd`, new `talent_ui.gd`,
+    `main.gd` (hooks above), `tools/tests/playthrough.gd`,
+    `tools/tests/run_all.sh` (also delete `talents.json` before the run).
+  - Check: playthrough passes as before and prints `PASS talents` when,
+    after the first level-up, the bot had 1 point, bought Toughness's
+    prerequisite path through `talents.buy` (Iron Skin, then Toughness),
+    and `max_hp()` rose by 15; and when `reset()` gave the points back.
+
+- [ ] **T9 Abilities** — model: Sonnet
+  - The three row-1 talents become usable abilities, with their capstones
+    and the Ember passives. Numbers go in `data/talents.gd` next to each
+    talent (`cooldown`, `mult`, `range`, `duration`…).
+    - **Cleave** (cooldown 6 s): strikes every living monster within 1 tile
+      of the hero for 150% of a normal hit. Reaper: 200% and cooldown 4 s.
+    - **Iron Skin** (cooldown 20 s): for 5 s the hero takes half damage
+      (in `damage_hero`). Unbroken: also heals 20% of max HP on use.
+    - **Firebolt** (cooldown 4 s): hits the current attack target, else the
+      nearest living monster within 6 tiles, for 200% of a normal hit; no
+      line-of-sight check. Kindling and Quick Spark apply. Wildfire:
+      monsters within 1 tile of the target take half of that.
+  - First take a `hurt_monster(m, dmg, col)` helper out of
+    `hero_hit_monster` (damage, `engaged`, floater, `kill_monster`) and use
+    it for the basic attack and all abilities, so XP, loot, quests and
+    bosses behave the same. Abilities can be used while walking or
+    attacking, not while dead; they do not interrupt the attack animation.
+    Abilities can strike for double like normal hits.
+  - **New `abilities.gd`** (cooldown timers, `can_use(id)`, `use(id)`
+    returning what to hit; `main.gd` applies the damage). Not saved.
+  - **HUD:** a row of 90x90 buttons above Potion/Bag at y = 505, right to
+    left from x = 1170, one per learned ability only; text is the ability
+    name, or the seconds left while cooling down (disabled). Rebuild the row
+    when talents change (buy or reset).
+  - **Effects without new art:** floaters only, plus a short tint: the hero
+    sprite `modulate` goes steel-grey while Iron Skin is up; Firebolt and
+    Cleave flash the struck monsters' `modulate` (orange / white) for 0.15 s
+    with a tween. No new images, no particles, no shader changes.
+  - Files: new `abilities.gd`, `data/talents.gd`, `talents.gd` (capstone and
+    Ember getters), `main.gd` (`hero_hit_monster`, `damage_hero`,
+    `build_ui`, `update_ui`, `update_hero` for timers, `respawn_hero` to
+    clear Iron Skin), `tools/tests/playthrough.gd`.
+  - Check: playthrough passes and prints `PASS abilities` when the bot,
+    with Cleave and Firebolt bought, used each once on a monster: the
+    monster lost HP, the ability went on cooldown, and a second press
+    during cooldown did nothing.
+
 - [ ] **T6 Elite monsters** — model: Sonnet
   - Each ordinary monster has a 6% chance to spawn as an elite: a tint, 1.15
     scale, 2.5x HP, 1.5x damage, 3x XP, a name prefix shown over its HP bar,
@@ -223,11 +311,16 @@ only planned use of the top model.
     level-1 hero sees fewer wares than a level-7 hero.
 
 - [ ] **GATE 2** — owner plays the APK; review session plans Milestone 3.
+  Play notes should cover: do the three abilities feel worth pressing, are
+  the buttons reachable with a thumb, is any tree an obvious best pick.
 
 ### Later (decided at a gate, not before)
 
 - A quest for the second dungeon and a second quest-giver (after T5; reuses
   the T4 window, including the "Required" item row).
+- Talents, after Gate 2 feedback: balance pass on the numbers in
+  `data/talents.gd`; a gold cost for Reset at an NPC; ability icons and
+  spell effects (art); a fourth tree or more ranks if the level cap rises.
 - Split `main.gd` into monsters / NPCs / map / UI files (top model, one
   session, no behaviour change).
 - Day/night cycle; new art; paid art swap.
@@ -247,3 +340,4 @@ only planned use of the top model.
 | 2026-11-15 | Gate 1 review | DONE | ~8 | n/a | Top model; no game code. T1–T3 used 14/14/22 calls against the 40 budget, so task sizes stand. Owner asked for a quest conversation window: T4, Sonnet. Milestone 2 cards written; second dungeon moved from Haiku to Sonnet (map rows plus a world placement is too much for Haiku). |
 | 2026-11-15 | T4 Quest window | DONE | ~25 | see PR | `quest_ui.gd` window (Accept/Decline, Goodbye, Complete Quest); payout moved to `main.gd complete_quest`; local playthrough prints PASS quest window/quest/level; viewed `w_quest.png` once, no overlap (panel covers the HUD tracker line while open). |
 | 2026-11-15 | T5 Second dungeon | DONE | ~16 | see PR | `hollow` map (The Hollow Deep, NW cave `F`, return `E`), 4 new monster types incl. boss Vael; `tools/tests/dungeon2.gd` added to run_all; Godot not available locally so verified via CI only. |
+| 2026-11-15 | Talents planned | DONE | ~6 | n/a | Top model; no game code. Owner asked for abilities, combat trees and talent points: cards T8 (points, three trees, panel, passives) and T9 (three abilities, capstones) written and queued ahead of T6/T7 so levelling pays off before elites arrive; Gate 2 stays after T7. |

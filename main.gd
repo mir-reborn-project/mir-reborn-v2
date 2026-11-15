@@ -644,12 +644,13 @@ func toggle_bag() -> void:
 
 func stats_text() -> String:
 	var d: Vector2i = inv.bonus_dmg()
-	return "HP %d / %d    Damage %d-%d    Regen %.1f/s" % [
-		hero_hp, max_hp(), HERO_DMG_MIN + d.x, HERO_DMG_MAX + d.y, inv.bonus_regen()]
+	return "Level %d (XP %d/%d)    HP %d / %d    Damage %d-%d    Regen %.1f/s" % [
+		inv.level, inv.xp, Inventory.xp_to_next(inv.level), hero_hp, max_hp(),
+		HERO_DMG_MIN + d.x + inv.level_dmg(), HERO_DMG_MAX + d.y + inv.level_dmg(), inv.bonus_regen()]
 
 
 func max_hp() -> int:
-	return HERO_MAX_HP + inv.bonus_hp()
+	return HERO_MAX_HP + inv.bonus_hp() + inv.level_hp()
 
 
 func load_map(id: String, at: String) -> void:
@@ -1328,7 +1329,7 @@ func hero_hit_monster() -> void:
 	if not m["alive"]:
 		return
 	var bd: Vector2i = inv.bonus_dmg()
-	var dmg := randi_range(HERO_DMG_MIN + bd.x, HERO_DMG_MAX + bd.y)
+	var dmg := randi_range(HERO_DMG_MIN + bd.x + inv.level_dmg(), HERO_DMG_MAX + bd.y + inv.level_dmg())
 	m["hp"] -= dmg
 	m["engaged"] = true
 	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d" % dmg, Color(1.0, 0.9, 0.3))
@@ -1418,6 +1419,11 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		target = player
 	if loot:
 		drop_loot(m)
+		var gained := inv.add_xp(int(mt.get("xp", int(mt["hp"]) / 2)))
+		if gained > 0:
+			hero_hp = max_hp()
+			show_banner("Level %d!" % inv.level)
+			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
 	if m["boss"]:
 		cleared = true
 		show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
@@ -1734,8 +1740,8 @@ func update_floaters(delta: float) -> void:
 
 func update_ui(delta: float) -> void:
 	var bd: Vector2i = inv.bonus_dmg()
-	hp_label.text = "HP %d / %d    DMG %d-%d    Gold %d" % [
-		hero_hp, max_hp(), HERO_DMG_MIN + bd.x, HERO_DMG_MAX + bd.y, inv.gold]
+	hp_label.text = "Lv %d   HP %d / %d    DMG %d-%d    Gold %d" % [
+		inv.level, hero_hp, max_hp(), HERO_DMG_MIN + bd.x + inv.level_dmg(), HERO_DMG_MAX + bd.y + inv.level_dmg(), inv.gold]
 	potion_button.text = "Potion x%d" % inv.potions
 	potion_button.disabled = inv.potions <= 0 or potion_cd > 0.0
 	banner_t = maxf(0.0, banner_t - delta)

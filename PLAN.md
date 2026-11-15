@@ -6,12 +6,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the Gate 2 pull request (plan only, no game
-  code).
+- **Before starting:** merge the T10 pull request once CI is green.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T10 Combat feedback (hit flashes, floater pop and cooldown sweeps, no new art; no screen shake). One task, then stop.
+  > Read PLAN.md and do the next task: T11 Hollow Deep quests (a second quest-giver, Tolvar, whose chain sends the player into the Hollow Deep). One task, then stop.
 
 ## How a session works
 
@@ -318,7 +317,7 @@ only planned use of the top model.
 
 ### Milestone 3 — a livelier world
 
-- [ ] **T10 Combat feedback** — model: Sonnet
+- [x] **T10 Combat feedback** — model: Sonnet
   - Owner's note at Gate 2: it all works but feels primitive. Art comes
     later; this task adds the feedback that needs none. No new images, no
     particles, no shader changes.
@@ -482,3 +481,4 @@ only planned use of the top model.
 | 2026-11-15 | T6 Elite monsters | DONE | ~14 | see PR | `ELITE` in monster_types.gd; `roll_elite` in main.gd on spawn/respawn (not bosses/summons, >=12 tiles from `S`); extra loot = random non-potion item one rarity above the type's weakest `one_of` drop; name shown above HP bar; playthrough prints PASS elite; Godot not available locally, CI only. |
 | 2026-11-15 | Gate 2 review | DONE | ~6 | n/a | Top model; no game code. T4–T9 used 14–25 calls against the 40 budget (T8 25 including a full redo after diverging from its card: "the card is the spec" rule added), so task sizes stand; T5, T6 and T7 were verified through CI only, which worked. Owner: everything works, feels primitive, art later. Milestone 3 written: T10 combat feedback, T11 Hollow Deep quests, T12 day and night, T13 reset price, Gate 3. |
 | 2026-11-15 | Gate 2 follow-up | DONE | ~2 | n/a | Owner approved Milestone 3 except screen shake: removed from T10 (flashes, floater pop and cooldown sweeps stay). |
+| 2026-11-15 | T10 Combat feedback | DONE | ~14 | see PR | `feedback.gd` flash helper; white hit flash, red hero flash (returns to Iron Skin grey), floater pop (1.6x to 1.0 in 0.15 s) for crits and ability hits, shrinking cooldown sweep on ability buttons; playthrough prints PASS feedback; Godot not available locally, CI only. |

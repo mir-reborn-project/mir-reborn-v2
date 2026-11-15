@@ -9,12 +9,28 @@ var t := 0.0
 var deaths := 0
 var was_dead := false
 var phase := "warrens"
+var fb_m = null          # monster struck by the Cleave test
+var fb_base := Color.WHITE
+var fb_flashes := 0
+var fb_t := 0.0
+var fb_ok := true
+var fb_wait := false
+var fb_final := false
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 func _process(delta: float) -> bool:
 	t += delta
 	if t < 0.2:
+		return false
+	if fb_wait:
+		# one second after the Cleave: the struck monster must be back at its old tint
+		if t - fb_t < 1.0:
+			return false
+		var back: bool = fb_m["spr"].modulate.is_equal_approx(fb_base)
+		var fok: bool = fb_ok and back
+		print("PASS feedback" if fok else "FAIL feedback: flashes %s back %s %s vs %s" % [fb_ok, back, fb_m["spr"].modulate, fb_base])
+		quit(0 if fok and fb_final else 1)
 		return false
 	if phase == "warrens" and g.map_id == "saltmere":
 		# walk from the town square to the cave, fighting whatever engages on the way
@@ -140,7 +156,11 @@ func _process(delta: float) -> bool:
 		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])
 		var aok := _test_abilities(g)
 		var eok := _test_elite(g)
-		quit(0 if g.inv.level > 1 and g.quests.all_done() and tok and aok and eok else 1)
+		fb_final = g.inv.level > 1 and g.quests.all_done() and tok and aok and eok
+		fb_wait = fb_m != null
+		if not fb_wait:
+			print("FAIL feedback: no Cleave was recorded")
+			quit(1)
 	if t > 900:
 		print("TIMEOUT deaths=%d" % deaths)
 		print("FAIL playthrough: did not finish within 900 s of game time")
@@ -169,7 +189,14 @@ func _test_abilities(g) -> bool:
 		g.attack_target = m if id == "firebolt" else null
 		m["hp"] = 100000
 		var hp0: int = m["hp"]
+		var f0: int = g.feedback.flashes
+		var base: Color = m["spr"].modulate
 		var used: bool = g.use_ability(id)
+		if id == "cleave":
+			fb_ok = g.feedback.flashes > f0
+			fb_m = m
+			fb_base = base
+			fb_t = t
 		var lost: bool = m["hp"] < hp0
 		var cooling: bool = g.abilities.left(id) > 0.0
 		var again: bool = g.use_ability(id)

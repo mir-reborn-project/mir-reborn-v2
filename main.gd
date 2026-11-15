@@ -30,6 +30,7 @@ const QuestUI := preload("res://quest_ui.gd")
 const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
+const Feedback := preload("res://feedback.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -282,8 +283,10 @@ var shop_ui: Control
 var quest_ui: Control
 var talent_ui: Control
 var abilities
+var feedback := Feedback.new()
 var ability_row: Control
 var ability_buttons := {}
+var ability_sweeps := {}
 var talent_button: Button
 var talents = Talents.new()
 var quests = Quests.new()
@@ -458,8 +461,8 @@ func path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return path
 
 
-func add_floater(pos: Vector2, text: String, col: Color) -> void:
-	floaters.append({"pos": pos, "text": text, "col": col, "age": 0.0})
+func add_floater(pos: Vector2, text: String, col: Color, pop := false) -> void:
+	floaters.append({"pos": pos, "text": text, "col": col, "age": 0.0, "pop": pop})
 
 
 func show_banner(text: String) -> void:
@@ -1868,6 +1871,13 @@ func decide_hero_action() -> void:
 		target = player
 
 
+# The tint a monster should rest at (elite tint, boss enrage glow).
+func monster_tint(m: Dictionary) -> Color:
+	if m.get("enraged", false):
+		return Color(1.4, 0.55, 0.25)
+	return m["tint"]
+
+
 func hero_hit_monster() -> void:
 	if attack_target == null:
 		return
@@ -1875,6 +1885,7 @@ func hero_hit_monster() -> void:
 	if not m["alive"]:
 		return
 	var r := hero_roll(1.0)
+	feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
 	hurt_monster(m, r[0], r[1])
 
 
@@ -1889,13 +1900,13 @@ func hero_roll(mult: float) -> Array:
 	return [dmg, crit]
 
 
-func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3)) -> void:
+func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3), pop := false) -> void:
 	if not m["alive"]:
 		return
 	m["hp"] -= dmg
 	m["engaged"] = true
 	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d%s" % [dmg, "!" if crit else ""],
-		Color(1.0, 0.55, 0.2) if crit else col)
+		Color(1.0, 0.55, 0.2) if crit else col, pop or crit)
 	if m["hp"] <= 0:
 		kill_monster(m)
 		if attack_target == m:
@@ -1920,11 +1931,8 @@ func use_ability(id: String) -> bool:
 		var m: Dictionary = h["m"]
 		var r := hero_roll(h["mult"])
 		var flash := Color(1.6, 0.8, 0.3) if id == "firebolt" else Color(1.8, 1.8, 1.8)
-		var spr: Sprite2D = m["spr"]
-		var base: Color = spr.modulate
-		spr.modulate = flash
-		create_tween().tween_property(spr, "modulate", base, 0.15)
-		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id == "firebolt" else Color(1.0, 1.0, 1.0))
+		feedback.flash(m["spr"], flash, monster_tint(m))
+		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id == "firebolt" else Color(1.0, 1.0, 1.0), true)
 	return true
 
 
@@ -1932,6 +1940,7 @@ func rebuild_ability_row() -> void:
 	for c in ability_row.get_children():
 		c.queue_free()
 	ability_buttons.clear()
+	ability_sweeps.clear()
 	var x := 1170.0
 	for id: String in talents.ability_ids():
 		var b := Button.new()
@@ -1941,9 +1950,21 @@ func rebuild_ability_row() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.text = talents.Data.find(id)["name"]
 		b.pressed.connect(use_ability.bind(id))
+		var sweep := ColorRect.new()
+		sweep.color = Color(0, 0, 0, 0.55)
+		sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sweep.position = Vector2.ZERO
+		sweep.size = b.size
+		sweep.visible = false
+		b.add_child(sweep)
+		ability_sweeps[id] = sweep
 		ability_row.add_child(b)
 		ability_buttons[id] = b
 		x -= 100.0
+
+
+func hero_rest_tint() -> Color:
+	return Color(0.65, 0.72, 0.85) if abilities.skin_active() else Color.WHITE
 
 
 func damage_hero(dmg: int, col: Color) -> void:
@@ -1954,6 +1975,7 @@ func damage_hero(dmg: int, col: Color) -> void:
 	hero_hp -= dmg
 	since_hit = 0.0
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, col)
+	feedback.flash(hero, Color(1.8, 0.4, 0.4), hero_rest_tint())
 	if hero_hp <= 0:
 		hero_hp = 0
 		hero_dead = true
@@ -1979,7 +2001,8 @@ func respawn_hero() -> void:
 func update_hero(delta: float) -> void:
 	since_hit += delta
 	abilities.tick(delta)
-	hero.modulate = Color(0.65, 0.72, 0.85) if abilities.skin_active() else Color.WHITE
+	if not hero.has_meta("flash_tween") or not (hero.get_meta("flash_tween") as Tween).is_valid() or not (hero.get_meta("flash_tween") as Tween).is_running():
+		hero.modulate = hero_rest_tint()
 	potion_cd = maxf(0.0, potion_cd - delta)
 	var regen: float = inv.bonus_regen() + talents.bonus_regen() + (REGEN_RATE if since_hit > REGEN_DELAY else 0.0)
 	if not hero_dead and hero_hp < max_hp() and regen > 0.0:
@@ -2394,6 +2417,11 @@ func update_ui(delta: float) -> void:
 		var cl: float = abilities.left(id)
 		ab.disabled = cl > 0.0 or hero_dead
 		ab.text = "%.0f" % ceilf(cl) if cl > 0.0 else str(talents.Data.find(id)["name"])
+		var sw: ColorRect = ability_sweeps[id]
+		sw.visible = cl > 0.0
+		if cl > 0.0:
+			var frac := clampf(cl / maxf(0.01, abilities.cooldown_of(id)), 0.0, 1.0)
+			sw.size = Vector2(ab.size.x, ab.size.y * frac)
 	potion_button.disabled = inv.potions <= 0 or potion_cd > 0.0
 	banner_t = maxf(0.0, banner_t - delta)
 	banner.modulate.a = clampf(banner_t, 0.0, 1.0)
@@ -2844,4 +2872,7 @@ func _draw_overlay() -> void:
 		var rise: float = fl["age"] * 40.0
 		var col: Color = fl["col"]
 		col.a = 1.0 - fl["age"]
-		overlay.draw_string(font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)
+		var fsize := 30
+		if fl.get("pop", false):
+			fsize = roundi(30.0 * lerpf(1.6, 1.0, clampf(fl["age"] / 0.15, 0.0, 1.0)))
+		overlay.draw_string(font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)

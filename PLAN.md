@@ -4,10 +4,21 @@ Read this file at the start of every session, after CLAUDE.md. It says what to
 build next and how much effort a session may spend. **Economy of usage is the
 first priority: a small finished task beats a large unfinished one.**
 
+## Next session (the owner's instruction; rewritten at the end of every session)
+
+- **Before starting:** merge the previous session's pull request once CI is
+  green, so the new session sees this file.
+- **Model:** Sonnet
+- **Paste this as the first message:**
+
+  > Read PLAN.md and do the next task: T2 Merchant (merge branch
+  > ccr-46ba49c9-vgl2lx; do not build a new merchant). One task, then stop.
+
 ## How a session works
 
-1. The owner starts a **new session** and says "next task". Do the first
-   unticked task in the queue below. One task per session, then stop.
+1. The owner starts a **new session** on the model named in "Next session"
+   above and pastes its message. Do the first unticked task in the queue
+   below. One task per session, then stop.
 2. Use the model named on the task card. If you are a larger model than the
    card names, say so in one line and carry on.
 3. Follow the usage rules. If a stop rule triggers, stop.
@@ -56,10 +67,19 @@ another approach. The next gate review will resize the task.
 1. Tick the task in the queue (`[x]`).
 2. Add one Log line: date, task, DONE/STOPPED, approximate tool calls, CI
    result, one sentence of notes.
-3. Commit, push to the session's branch, and open a pull request to `main`
+3. Rewrite the "Next session" block at the top for the first unticked item:
+   - a task: the model on its card, and a message of the form "Read PLAN.md
+     and do the next task: <id and name> (<one clause from the card>). One
+     task, then stop.";
+   - a `GATE`: model "top model", "Before starting" tells the owner to
+     install the APK from CI and play for ten minutes, and the message is
+     "Gate <n> review. Read PLAN.md and run the review. My play notes:
+     <owner fills in>";
+   - if this session STOPPED, add that and the reason to "Before starting".
+4. Commit, push to the session's branch, and open a pull request to `main`
    (the owner has asked for this here; they merge it when CI is green).
-4. Final message to the owner: five lines at most — what changed, CI result,
-   what the next task is.
+5. Final message to the owner: what changed and the CI result in three lines
+   at most, then the "Next session" block copied word for word.
 
 ## Gates (owner oversight)
 

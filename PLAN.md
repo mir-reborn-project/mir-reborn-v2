@@ -130,11 +130,11 @@ only planned use of the top model.
 
 ## Parking lot (one line each; reviewed at gates)
 
--
+- Branch ccr-46ba49c9-vgl2lx (props/merchant-stall art) is unmerged and diverges from main; decide at Gate 1 whether T2 (merchant) builds on it.
 
 ## Log
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-15 | T1 Levels and XP | DONE (CI pending) | ~8 | pending | Level curve 30*lv XP; +10 HP, +1 dmg per level; full heal on level-up; sentry kills give no XP. |
+| 2026-11-15 | T1 Levels and XP | DONE | ~14 | pass (run 41) | Level curve 30*lv XP; +10 HP, +1 dmg per level; full heal on level-up; sentry kills give no XP. |
 | 2026-11-15 | Plan written | DONE | 6 | n/a | Top model; no game code changed. |

@@ -6,14 +6,13 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the Gate 1 review pull request once CI is green
-  (it contains T3, so pull request #7 closes with it).
+- **Before starting:** merge the T4 pull request once CI is green.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T4 Quest window (a conversation panel
-  > for Warden Hale with Accept / Complete buttons and reward thumbnails).
-  > One task, then stop.
+  > Read PLAN.md and do the next task: T5 Second dungeon (a second cave from
+  > the Saltmere wilds with tougher monsters and a new boss). One task, then
+  > stop.
 
 ## How a session works
 
@@ -140,7 +139,7 @@ only planned use of the top model.
 
 ### Milestone 2 — more to do
 
-- [ ] **T4 Quest window** — model: Sonnet
+- [x] **T4 Quest window** — model: Sonnet
   - Owner's request: talking to Warden Hale opens a conversation window in
     the style of classic World of Warcraft quest dialogs, replacing the
     banner lines. Same dark panel look as `shop_ui.gd`; original wording and
@@ -247,3 +246,4 @@ only planned use of the top model.
 | 2026-11-15 | Plan written | DONE | 6 | n/a | Top model; no game code changed. |
 | 2026-11-15 | T3 Quest-giver | DONE | ~22 | see PR | Warden Hale (`Q`, plaza); chain fox x3 / enter Warrens / kill Old Ember; progress counts once started, payout in order; saved to user://quests.json; local playthrough prints PASS quest. |
 | 2026-11-15 | Gate 1 review | DONE | ~8 | n/a | Top model; no game code. T1–T3 used 14/14/22 calls against the 40 budget, so task sizes stand. Owner asked for a quest conversation window: T4, Sonnet. Milestone 2 cards written; second dungeon moved from Haiku to Sonnet (map rows plus a world placement is too much for Haiku). |
+| 2026-11-15 | T4 Quest window | DONE | ~25 | see PR | `quest_ui.gd` window (Accept/Decline, Goodbye, Complete Quest); payout moved to `main.gd complete_quest`; local playthrough prints PASS quest window/quest/level; viewed `w_quest.png` once, no overlap (panel covers the HUD tracker line while open). |

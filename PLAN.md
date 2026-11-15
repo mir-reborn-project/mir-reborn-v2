@@ -6,19 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T7 pull request once CI is green. Then
-  install the APK from CI on a phone and play for ten minutes (the gate
-  check: reachability of the abilities, the talent panel, and the trade
-  panel with eight wares at level 7).
-- **Model:** top model
+- **Before starting:** merge the Gate 2 pull request (plan only, no game
+  code).
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 2 review. Read PLAN.md and run the review. My play notes: <owner fills in>
-
-  Play notes should cover: do the three abilities feel worth pressing, are
-  the buttons reachable with a thumb, is any tree an obvious best pick, and
-  does the trade panel's four-column wares grid look right at level 3, 5
-  and 7.
+  > Read PLAN.md and do the next task: T10 Combat feedback (hit flashes, floater pop and cooldown sweeps, no new art; no screen shake). One task, then stop.
 
 ## How a session works
 
@@ -36,6 +29,9 @@ and note it in the log.
 
 ## Usage rules (apply to every task)
 
+- **The card is the spec.** Read the whole card before writing code and
+  build what it says, with its names and numbers. A deliberate departure is
+  one sentence in the Log, not a surprise (T8 was built twice for this).
 - **Scope.** Touch only the files the card lists, plus small hooks in
   `main.gd`. No refactors, no optimisation, no art, no "while I'm here" fixes.
   Put any idea or unrelated bug in the Parking lot as one line.
@@ -315,25 +311,158 @@ only planned use of the top model.
   - Check: shop test still passes and prints `PASS stock tiers` when a
     level-1 hero sees fewer wares than a level-7 hero.
 
-- [ ] **GATE 2** — owner plays the APK; review session plans Milestone 3.
-  Play notes should cover: do the three abilities feel worth pressing, are
-  the buttons reachable with a thumb, is any tree an obvious best pick.
+- [x] **GATE 2** — reviewed 2026-11-15. Owner: abilities, button reach, tree
+  balance and the four-column wares grid all work well; the game feels
+  primitive, to be improved by artwork later. Milestone 3 leads with the
+  feel that needs no art (T10, T12).
+
+### Milestone 3 — a livelier world
+
+- [ ] **T10 Combat feedback** — model: Sonnet
+  - Owner's note at Gate 2: it all works but feels primitive. Art comes
+    later; this task adds the feedback that needs none. No new images, no
+    particles, no shader changes.
+  - **No screen shake** (owner's decision at Gate 2): the camera is not
+    touched.
+  - **New `feedback.gd`** (modelled on `abilities.gd`; not saved): a
+    `flash(sprite, col, back_to)` helper (tween `modulate` to `col` and
+    back to `back_to` in 0.12 s) and `flashes`, a count of flashes started
+    (for the test). Move T9's monster flash onto this helper.
+  - **Hits:** a basic attack flashes the struck monster white. A hit on the
+    hero flashes the hero red, then returns to the tint he should have
+    (steel-grey while Iron Skin is up). Elites return to their elite tint.
+  - **Floaters:** double strikes and ability hits start at 1.6x size and
+    settle to 1.0 in 0.15 s (in `add_floater`/`update_floaters`, by an
+    optional argument; ordinary floaters unchanged).
+  - **Ability buttons:** while cooling down, a dark translucent `ColorRect`
+    covers the button and shrinks from full height to nothing as the
+    cooldown runs out; the seconds text stays.
+  - Files: new `feedback.gd`, `main.gd` (`hurt_monster`, `damage_hero`,
+    `use_ability`, `add_floater`, `update_floaters`, the ability-row part
+    of `build_ui`/`update_ui`), `tools/tests/playthrough.gd`.
+  - Check: playthrough passes with every earlier `PASS` line and prints
+    `PASS feedback` when the bot's Cleave raised `feedback.flashes`, and
+    one second later the struck monster's `modulate` was back to the tint
+    it had before.
+
+- [ ] **T11 Hollow Deep quests** — model: Sonnet (the largest card here: if
+  the quest state change is not done by about 25 tool calls, stop)
+  - A second quest-giver whose chain sends the player into the Hollow Deep,
+    so the second dungeon has a reason. Reuses the T4 window unchanged in
+    look.
+  - **Giver:** "Tolvar the Gravedigger", a new `NPC_TYPES` entry (`set`
+    "townsfolk", a grey-green tint, `wander` 0, `face` "180"), placed by one
+    new char in `tools/gen_world.py` on a free plaza tile at least 4 tiles
+    from Warden Hale and Odric, appended after existing placements;
+    regenerate `data/world_saltmere.gd` (this one `gen_world.py` run is
+    allowed).
+  - **Data:** `data/quests.gd` becomes `CHAINS`, a dictionary by chain id:
+    `"hale"` (the existing three quests, unchanged) and `"tolvar"`, each
+    `{"giver", "farewell", "quests": [...]}`. Tolvar's quests, original
+    wording in the same terse voice:
+    1. "Cold Lights" — reach `hollow`; 60 gold, 40 XP.
+    2. "Restless Barrows" — kill 4 `barrow`; 90 gold, 60 XP.
+    3. "The Hollow Mother" — boss `hollow_mother`; 180 gold, 100 XP and one
+       existing rare item that Odric does not sell and Hale does not give.
+    No level requirement and no link to Hale's chain. No "Required" item
+    row yet.
+  - **State:** `quests.gd` keeps one record per chain (started, index,
+    progress) and every function takes a chain id; `note()` feeds every
+    started chain. A save in the old single-chain format loads as `"hale"`.
+    The tracker line shows the first started, unfinished chain in file
+    order. An NPC's `"quest"` value becomes its chain id (Hale: `"hale"`);
+    `quest_ui.gd` and `complete_quest` take the chain id from the NPC
+    tapped.
+  - Files: `data/quests.gd`, `quests.gd`, `quest_ui.gd`, `data/maps.gd`
+    (npc legend), `tools/gen_world.py`, `data/world_saltmere.gd`, `main.gd`
+    (`NPC_TYPES`, `quest_npc_at`, `talk_to_giver`, `complete_quest`, the
+    `quests.` calls in `kill_monster`/`load_map`/`update_ui`, the minimap
+    dot if givers have one), `tools/tests/playthrough.gd`.
+  - Check: playthrough passes with every earlier `PASS` line (Hale's chain
+    still completes) and prints `PASS quest chain 2` when the bot opened
+    Tolvar's window, accepted through the panel's functions, and after
+    `note("reach", "hollow")` Tolvar's first quest was complete while
+    Hale's record was unchanged; and when an old-format save dictionary
+    loaded into `"hale"`.
+
+- [ ] **T12 Day and night** — model: Sonnet
+  - Saltmere slowly turns from day to night and back; lampposts and the
+    lighthouse light up after dusk. Only maps with `"day_night": true` in
+    `data/maps.gd` (Saltmere); dungeons unchanged.
+  - **New `daynight.gd`** (not saved; every number a constant at the top):
+    `time` from 0 to 1 (0 = midnight, 0.5 = noon), one full day in 600 s,
+    starting at 0.3; `ambient()` blends between keyframes: night
+    `Color(0.34, 0.36, 0.5)` (moonlit, clearly readable: much lighter than
+    the dungeons), dawn and dusk a warm grey-orange, day white from 0.27 to
+    0.73; `shadow_strength()` is 1 by day, 0 at night, fading through dawn
+    and dusk; `lamps_on()` is true while the ambient is below white.
+  - **Hooks:** `update_lights` uses `daynight.ambient()` instead of the
+    map's `"ambient"` on such maps, and the lighting pass turns on only
+    while that is not white, so daytime costs what it costs now. While
+    `lamps_on()`, every lamppost prop and the lighthouse top add a warm
+    point light through the same list torches and vents use (if the shader
+    caps the number of lights, keep the nearest to the hero). The sun
+    shadows' `shadow_root` alpha is multiplied by `shadow_strength()`.
+    Nothing else changes at night (no monster or NPC behaviour).
+  - `tools/tests/screenshots.gd` pins the time to noon so the existing
+    shots stay the same, and adds one shot `w_night` (midnight, at a
+    lamppost in the plaza). `tools/tests/perf_render.gd` measures Saltmere
+    once more at midnight.
+  - Images: exception to the no-images rule — if `xvfb-run` is installed,
+    view `w_night.png` **once** to check the town is readable and the lamps
+    glow; otherwise skip and say so in the log.
+  - Files: new `daynight.gd`, `data/maps.gd` (one key), `main.gd`
+    (`update_lights`, `load_map`, one line in `_process`, the lamppost and
+    lighthouse positions gathered where props/buildings are placed), new
+    `tools/tests/daynight.gd`, `tools/tests/run_all.sh`,
+    `tools/tests/screenshots.gd`, `tools/tests/perf_render.gd`.
+  - Check: playthrough passes; `daynight.gd` test prints `PASS daynight`
+    when at midnight the ambient is darker than at noon, at least one lamp
+    light is in the list, the shadow strength is 0, and at noon the
+    lighting pass is off on Saltmere; render_budget passes at midnight
+    (this is the one task allowed to read the perf numbers).
+
+- [ ] **T13 Reset price** — model: Haiku
+  - The talent panel's Reset costs gold: `10 x level`, free below level 5.
+    `RESET_COST_PER_LEVEL` and `RESET_FREE_BELOW` in `data/talents.gd`;
+    `reset_cost(level)` in `talents.gd`. The button reads "Reset (70 g)"
+    (or "Reset" when free) and is disabled with nothing spent or too little
+    gold; pressing it takes the gold through `inventory.gd`'s existing gold
+    functions and saves.
+  - Files: `data/talents.gd`, `talents.gd`, `talent_ui.gd`,
+    `tools/tests/playthrough.gd` (the new PASS line only).
+  - Check: playthrough passes (its own reset happens below level 5, so it
+    stays free) and prints `PASS reset cost` when `reset_cost(3) == 0` and
+    `reset_cost(7) == 70`.
+
+- [ ] **GATE 3** — owner plays the APK; review session plans Milestone 4.
+  Play notes should cover: does combat feel less primitive with the flashes
+  and cooldown sweeps, is the town readable at night on
+  the phone and does it still run smoothly, was Tolvar easy to find and his
+  chain worth doing, and is the Reset price fair.
 
 ### Later (decided at a gate, not before)
 
-- A quest for the second dungeon and a second quest-giver (after T5; reuses
-  the T4 window, including the "Required" item row).
-- Talents, after Gate 2 feedback: balance pass on the numbers in
-  `data/talents.gd`; a gold cost for Reset at an NPC; ability icons and
-  spell effects (art); a fourth tree or more ranks if the level cap rises.
-- Split `main.gd` into monsters / NPCs / map / UI files (top model, one
-  session, no behaviour change).
-- Day/night cycle; new art; paid art swap.
+- Art, the owner's stated next step for the "primitive" feel: ability
+  icons and spell effects, real character models (owner downloads the
+  Quaternius set), richer houses and stalls. Needs its own plan at a gate:
+  art sessions break the no-images rule and cost far more than code tasks.
+- Sound: there is none yet. CC0 effects and one ambient loop per map would
+  add more feel than any other single step; needs a source the owner
+  approves.
+- Quests: a "bring me N of an item" kind with the "Required" row in the
+  quest window; a quest chain that needs both dungeons.
+- Merchant: buy-back of sold items; a dungeon-gear smith; rotating stock.
+- Talents: a balance pass only if a later gate reports a best tree; a
+  fourth tree or more ranks if the level cap rises.
+- Split `main.gd` (2,847 lines at Gate 2) into monsters / NPCs / map / UI
+  files (top model, one session, no behaviour change). Do it when a card
+  can no longer name its functions within the 400-line reading limit.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- Talents have no respec yet (points are permanent).
-- (empty — cleared at Gate 1. Stale `quests.json` between local test runs: folded into T4.)
+- (empty — cleared at Gate 2. "Talents have no respec" was stale: T8
+  shipped Reset; its price is T13.)
 
 ## Log
 
@@ -351,3 +480,5 @@ only planned use of the top model.
 | 2026-11-15 | T9 Abilities | DONE | ~22 | see PR | `abilities.gd` + `hurt_monster`/`hero_roll`/`use_ability` in main.gd; ability row at y=505; abilities with no target spend no cooldown; local playthrough prints PASS abilities/talents/quest/level; buttons not viewed. |
 | 2026-11-15 | T7 Merchant stock by level | DONE | ~22 | see PR | `SHOP_STOCK` entries are `{id, lv}` with `ware_ids(level)`; ashwood_sabre (3), studded_leather (5), dens_fang (7, chosen over cinder_ring); wares grid widened to 4 columns (68 px) so eight fit left of the bag; shop test prints PASS stock tiers; Godot not available locally, CI only. |
 | 2026-11-15 | T6 Elite monsters | DONE | ~14 | see PR | `ELITE` in monster_types.gd; `roll_elite` in main.gd on spawn/respawn (not bosses/summons, >=12 tiles from `S`); extra loot = random non-potion item one rarity above the type's weakest `one_of` drop; name shown above HP bar; playthrough prints PASS elite; Godot not available locally, CI only. |
+| 2026-11-15 | Gate 2 review | DONE | ~6 | n/a | Top model; no game code. T4–T9 used 14–25 calls against the 40 budget (T8 25 including a full redo after diverging from its card: "the card is the spec" rule added), so task sizes stand; T5, T6 and T7 were verified through CI only, which worked. Owner: everything works, feels primitive, art later. Milestone 3 written: T10 combat feedback, T11 Hollow Deep quests, T12 day and night, T13 reset price, Gate 3. |
+| 2026-11-15 | Gate 2 follow-up | DONE | ~2 | n/a | Owner approved Milestone 3 except screen shake: removed from T10 (flashes, floater pop and cooldown sweeps stay). |

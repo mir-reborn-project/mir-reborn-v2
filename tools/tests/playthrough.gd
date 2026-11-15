@@ -138,9 +138,43 @@ func _process(delta: float) -> bool:
 		g.talents.reset()
 		var tok: bool = pts >= 2 and shown_t and b1 and b2 and rose and g.talents.available(g.inv.level) == pts
 		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])
-		quit(0 if g.inv.level > 1 and g.quests.all_done() and tok else 1)
+		var aok := _test_abilities(g)
+		quit(0 if g.inv.level > 1 and g.quests.all_done() and tok and aok else 1)
 	if t > 900:
 		print("TIMEOUT deaths=%d" % deaths)
 		print("FAIL playthrough: did not finish within 900 s of game time")
 		quit(1)
 	return false
+
+
+# Cleave and Firebolt, each used once on a monster: it lost HP, the ability went on
+# cooldown, a second press during cooldown did nothing.
+func _test_abilities(g) -> bool:
+	g.talents.ranks = {"cleave": 1, "firebolt": 1}
+	g.talents.changed.emit()
+	g.abilities.clear()
+	var ok: bool = g.ability_buttons.has("cleave") and g.ability_buttons.has("firebolt")
+	for id in ["cleave", "firebolt"]:
+		var m: Dictionary = {}
+		for x in g.monsters:
+			if x["alive"] and not x["boss"]:
+				m = x
+				break
+		if m.is_empty():
+			print("FAIL abilities: no monster to test on")
+			return false
+		g.player = m["pos"] + Vector2i(1, 0) if id == "cleave" else m["pos"] + Vector2i(3, 0)
+		g.hero_dead = false
+		g.attack_target = m if id == "firebolt" else null
+		m["hp"] = 100000
+		var hp0: int = m["hp"]
+		var used: bool = g.use_ability(id)
+		var lost: bool = m["hp"] < hp0
+		var cooling: bool = g.abilities.left(id) > 0.0
+		var again: bool = g.use_ability(id)
+		print("  ability %s used=%s lost=%s cooling=%s again=%s btns=%s" % [id, used, lost, cooling, again, g.ability_buttons.keys()])
+		ok = ok and used and lost and cooling and not again
+		m["hp"] = int(g.MonsterTypes.TYPES[m["type"]]["hp"])
+	print("PASS abilities" if ok else "FAIL abilities")
+	g.talents.reset()
+	return ok

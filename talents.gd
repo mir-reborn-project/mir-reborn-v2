@@ -96,3 +96,37 @@ func load_save(level: int) -> void:
 			ranks[str(id)] = clampi(int(d["ranks"][id]), 0, int(t["max"]))
 	if spent() > maxi(0, level - 1):
 		ranks.clear()
+
+
+# ---- T9 getters for abilities (all numbers come from data/talents.gd)
+func has(id: String) -> bool:
+	return rank(id) > 0
+
+
+func ability_ids() -> Array:
+	var out := []
+	for t: Dictionary in Data.TREES:
+		for tl: Dictionary in t["talents"]:
+			if tl.get("ability", false) and has(tl["id"]):
+				out.append(tl["id"])
+	return out
+
+
+func reaper() -> bool:
+	return has("reaper")
+
+
+func unbroken() -> bool:
+	return has("unbroken")
+
+
+func wildfire() -> bool:
+	return has("wildfire")
+
+
+func firebolt_mult() -> float:
+	return float(Data.find("firebolt")["mult"]) * (1.0 + total("firebolt_dmg") / 100.0)
+
+
+func firebolt_cooldown() -> float:
+	return maxf(0.5, float(Data.find("firebolt")["cooldown"]) - total("firebolt_cd"))

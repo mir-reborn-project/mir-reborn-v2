@@ -29,6 +29,7 @@ const ShopUI := preload("res://shop_ui.gd")
 const QuestUI := preload("res://quest_ui.gd")
 const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
+const Abilities := preload("res://abilities.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -280,6 +281,9 @@ var bag_button: Button
 var shop_ui: Control
 var quest_ui: Control
 var talent_ui: Control
+var abilities
+var ability_row: Control
+var ability_buttons := {}
 var talent_button: Button
 var talents = Talents.new()
 var quests = Quests.new()
@@ -638,7 +642,9 @@ func _ready() -> void:
 	inv.load_save()
 	quests.load_save()
 	talents.load_save(inv.level)
+	abilities = Abilities.new(talents)
 	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
+	talents.changed.connect(rebuild_ability_row)
 	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
 	hero_hp = max_hp()
 	build_ui()
@@ -714,6 +720,10 @@ func build_ui() -> void:
 	talent_button.text = "Talents"
 	talent_button.pressed.connect(toggle_talents)
 	layer.add_child(talent_button)
+
+	ability_row = Control.new()
+	layer.add_child(ability_row)
+	rebuild_ability_row()
 
 	minimap = Minimap.new()
 	minimap.game = self
@@ -1842,24 +1852,83 @@ func hero_hit_monster() -> void:
 	var m: Dictionary = attack_target
 	if not m["alive"]:
 		return
+	var r := hero_roll(1.0)
+	hurt_monster(m, r[0], r[1])
+
+
+# Damage roll for a hit worth `mult` of a normal one; returns [dmg, crit].
+func hero_roll(mult: float) -> Array:
 	var bd: Vector2i = inv.bonus_dmg()
 	var dmg := randi_range(HERO_DMG_MIN + bd.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + bd.y + (inv.level_dmg() + talents.bonus_dmg()))
+	dmg = maxi(1, roundi(dmg * mult))
 	var crit := randf() < talents.crit_chance()
 	if crit:
 		dmg *= 2
+	return [dmg, crit]
+
+
+func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3)) -> void:
+	if not m["alive"]:
+		return
 	m["hp"] -= dmg
 	m["engaged"] = true
 	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d%s" % [dmg, "!" if crit else ""],
-		Color(1.0, 0.55, 0.2) if crit else Color(1.0, 0.9, 0.3))
+		Color(1.0, 0.55, 0.2) if crit else col)
 	if m["hp"] <= 0:
 		kill_monster(m)
-		attack_target = null
-		target = player
+		if attack_target == m:
+			attack_target = null
+			target = player
+
+
+func use_ability(id: String) -> bool:
+	if hero_dead:
+		return false
+	var hits: Array = abilities.use(id, player, monsters, attack_target)
+	if hits.is_empty():
+		return false
+	if id == "iron_skin":
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
+		if talents.unbroken():
+			var heal := int(max_hp() * float(talents.Data.find("unbroken")["heal"]))
+			hero_hp = mini(max_hp(), hero_hp + heal)
+			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "+%d" % heal, Color(0.4, 1.0, 0.4))
+		return true
+	for h: Dictionary in hits:
+		var m: Dictionary = h["m"]
+		var r := hero_roll(h["mult"])
+		var flash := Color(1.6, 0.8, 0.3) if id == "firebolt" else Color(1.8, 1.8, 1.8)
+		var spr: Sprite2D = m["spr"]
+		var base: Color = spr.modulate
+		spr.modulate = flash
+		create_tween().tween_property(spr, "modulate", base, 0.15)
+		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id == "firebolt" else Color(1.0, 1.0, 1.0))
+	return true
+
+
+func rebuild_ability_row() -> void:
+	for c in ability_row.get_children():
+		c.queue_free()
+	ability_buttons.clear()
+	var x := 1170.0
+	for id: String in talents.ability_ids():
+		var b := Button.new()
+		b.position = Vector2(x, 505)
+		b.size = Vector2(90, 90)
+		b.add_theme_font_size_override("font_size", 20)
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = talents.Data.find(id)["name"]
+		b.pressed.connect(use_ability.bind(id))
+		ability_row.add_child(b)
+		ability_buttons[id] = b
+		x -= 100.0
 
 
 func damage_hero(dmg: int, col: Color) -> void:
 	if hero_dead:
 		return
+	if abilities.skin_active():
+		dmg = maxi(1, roundi(dmg * float(talents.Data.find("iron_skin")["taken"])))
 	hero_hp -= dmg
 	since_hit = 0.0
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, col)
@@ -1875,6 +1944,7 @@ func damage_hero(dmg: int, col: Color) -> void:
 
 func respawn_hero() -> void:
 	hero_dead = false
+	abilities.clear()
 	hero_hp = max_hp()
 	refill_potions()
 	player = markers["S"]
@@ -1886,6 +1956,8 @@ func respawn_hero() -> void:
 
 func update_hero(delta: float) -> void:
 	since_hit += delta
+	abilities.tick(delta)
+	hero.modulate = Color(0.65, 0.72, 0.85) if abilities.skin_active() else Color.WHITE
 	potion_cd = maxf(0.0, potion_cd - delta)
 	var regen: float = inv.bonus_regen() + talents.bonus_regen() + (REGEN_RATE if since_hit > REGEN_DELAY else 0.0)
 	if not hero_dead and hero_hp < max_hp() and regen > 0.0:
@@ -2281,6 +2353,11 @@ func update_ui(delta: float) -> void:
 	var tp: int = talents.available(inv.level)
 	talent_button.text = "Talents (%d)" % tp if tp > 0 else "Talents"
 	potion_button.text = "Potion x%d" % inv.potions
+	for id: String in ability_buttons:
+		var ab: Button = ability_buttons[id]
+		var cl: float = abilities.left(id)
+		ab.disabled = cl > 0.0 or hero_dead
+		ab.text = "%.0f" % ceilf(cl) if cl > 0.0 else str(talents.Data.find(id)["name"])
 	potion_button.disabled = inv.potions <= 0 or potion_cd > 0.0
 	banner_t = maxf(0.0, banner_t - delta)
 	banner.modulate.a = clampf(banner_t, 0.0, 1.0)

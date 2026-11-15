@@ -4,7 +4,6 @@ extends RefCounted
 signal changed
 
 const Items := preload("res://data/items.gd")
-const Talents := preload("res://data/talents.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
 const BELT_MAX := 9
@@ -18,7 +17,6 @@ var gold := 0
 var level := 1
 var xp := 0
 var potions := 5
-var talents := {}   # talent id -> rank
 var bag: Array[String] = []
 var equipped := {"weapon": "", "armour": "", "ring": ""}
 
@@ -105,69 +103,11 @@ func add_xp(amount: int) -> int:
 
 
 func level_hp() -> int:
-	return (level - 1) * HP_PER_LEVEL + int(talent_total("hp"))
+	return (level - 1) * HP_PER_LEVEL
 
 
 func level_dmg() -> int:
-	return (level - 1) * DMG_PER_LEVEL + int(talent_total("dmg"))
-
-
-# ---- talents: one point per level above 1
-func talent_rank(id: String) -> int:
-	return int(talents.get(id, 0))
-
-
-func talent_points_spent() -> int:
-	var n := 0
-	for id in talents:
-		n += int(talents[id])
-	return n
-
-
-func talent_points() -> int:
-	return maxi(0, level - 1 - talent_points_spent())
-
-
-func tree_points(tree_id: String) -> int:
-	var n := 0
-	for t: Dictionary in Talents.TREES:
-		if t["id"] == tree_id:
-			for tl: Dictionary in t["talents"]:
-				n += talent_rank(tl["id"])
-	return n
-
-
-# Why a point can't go into this talent ("" if it can).
-func cannot_learn(id: String) -> String:
-	var tl := Talents.find(id)
-	if tl.is_empty():
-		return "Unknown talent"
-	if talent_rank(id) >= int(tl["max"]):
-		return "Maxed"
-	if talent_points() <= 0:
-		return "No points"
-	var tree := Talents.tree_of(id)
-	if tree_points(tree["id"]) < int(tl["req"]):
-		return "Needs %d points in %s" % [tl["req"], tree["name"]]
-	return ""
-
-
-func learn(id: String) -> bool:
-	if cannot_learn(id) != "":
-		return false
-	talents[id] = talent_rank(id) + 1
-	_changed()
-	return true
-
-
-# Sum of one stat over all learned talents (see data/talents.gd).
-func talent_total(stat: String) -> float:
-	var v := 0.0
-	for t: Dictionary in Talents.TREES:
-		for tl: Dictionary in t["talents"]:
-			if tl["stat"] == stat:
-				v += float(tl["per"]) * talent_rank(tl["id"])
-	return v
+	return (level - 1) * DMG_PER_LEVEL
 
 
 func use_potion() -> bool:
@@ -231,7 +171,7 @@ func bonus_regen() -> float:
 	var r := 0.0
 	for slot in SLOTS:
 		r += float(info(equipped[slot]).get("regen", 0.0))
-	return r + talent_total("regen")
+	return r
 
 
 func _changed() -> void:
@@ -243,7 +183,7 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"level": level, "xp": xp, "gold": gold, "potions": potions, "talents": talents, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"level": level, "xp": xp, "gold": gold, "potions": potions, "bag": bag, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -256,13 +196,6 @@ func load_save() -> void:
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)
 	xp = maxi(0, int(data.get("xp", 0)))
 	potions = int(data.get("potions", potions))
-	talents.clear()
-	var tsave = data.get("talents", {})
-	if tsave is Dictionary:
-		for id in tsave:
-			var tl := Talents.find(str(id))
-			if not tl.is_empty():
-				talents[str(id)] = clampi(int(tsave[id]), 0, int(tl["max"]))
 	bag.clear()
 	for id in data.get("bag", []):
 		if Items.ITEMS.has(id):   # skip items removed from the game since saving

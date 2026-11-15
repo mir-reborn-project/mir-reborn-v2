@@ -1,32 +1,26 @@
 extends RefCounted
-# Passive talents: three small trees, one talent point per level (level - 1 points in total).
-# Each talent: name, per-rank text, max rank, and "req" = points needed in the same tree
-# before it unlocks. "stat" is read by Inventory.talent_total(stat) and used in main.gd.
+# Talent trees (content only). Three trees of four talents, top to bottom; a talent
+# needs at least one rank in the talent above it. Row 1 is the tree's ability
+# ("ability": true, 1 rank; T9 makes it usable). "stat" is summed by talents.gd.
 
 const TREES := [
-	{"id": "might", "name": "Might", "talents": [
-		{"id": "strong_arm", "name": "Strong Arm", "stat": "dmg", "per": 1, "max": 5, "req": 0,
-			"text": "+1 damage per rank"},
-		{"id": "keen_edge", "name": "Keen Edge", "stat": "crit", "per": 4, "max": 5, "req": 0,
-			"text": "+4% chance to hit for double damage"},
-		{"id": "brutality", "name": "Brutality", "stat": "dmg", "per": 2, "max": 3, "req": 3,
-			"text": "+2 damage per rank"},
+	{"id": "blade", "name": "Blade", "talents": [
+		{"id": "cleave", "name": "Cleave", "ability": true, "max": 1, "text": "Ability: a sweeping strike (T9)."},
+		{"id": "keen_edge", "name": "Keen Edge", "stat": "dmg", "per": 2, "max": 3, "text": "+2 damage per rank."},
+		{"id": "killing_eye", "name": "Killing Eye", "stat": "crit", "per": 5, "max": 3, "text": "+5% chance per rank to strike for double."},
+		{"id": "reaper", "name": "Reaper", "max": 1, "text": "Cleave is stronger (T9)."},
 	]},
-	{"id": "vigor", "name": "Vigor", "talents": [
-		{"id": "tough_hide", "name": "Tough Hide", "stat": "hp", "per": 8, "max": 5, "req": 0,
-			"text": "+8 max HP per rank"},
-		{"id": "recovery", "name": "Recovery", "stat": "regen", "per": 0.3, "max": 3, "req": 0,
-			"text": "+0.3 HP/s regeneration per rank"},
-		{"id": "stoneskin", "name": "Stoneskin", "stat": "guard", "per": 1, "max": 3, "req": 3,
-			"text": "-1 damage taken per rank"},
+	{"id": "bulwark", "name": "Bulwark", "talents": [
+		{"id": "iron_skin", "name": "Iron Skin", "ability": true, "max": 1, "text": "Ability: harden your skin (T9)."},
+		{"id": "toughness", "name": "Toughness", "stat": "hp", "per": 15, "max": 3, "text": "+15 max HP per rank."},
+		{"id": "second_wind", "name": "Second Wind", "stat": "regen", "per": 1.0, "max": 3, "text": "+1 HP/s regeneration per rank."},
+		{"id": "unbroken", "name": "Unbroken", "max": 1, "text": "Iron Skin also heals (T9)."},
 	]},
-	{"id": "fortune", "name": "Fortune", "talents": [
-		{"id": "greed", "name": "Greed", "stat": "gold", "per": 10, "max": 5, "req": 0,
-			"text": "+10% gold from drops"},
-		{"id": "quick_learner", "name": "Quick Learner", "stat": "xp", "per": 5, "max": 5, "req": 0,
-			"text": "+5% XP from kills"},
-		{"id": "potion_mastery", "name": "Potion Mastery", "stat": "potion", "per": 10, "max": 3, "req": 3,
-			"text": "+10 HP healed by potions"},
+	{"id": "ember", "name": "Ember", "talents": [
+		{"id": "firebolt", "name": "Firebolt", "ability": true, "max": 1, "text": "Ability: hurl a bolt of fire (T9)."},
+		{"id": "kindling", "name": "Kindling", "stat": "firebolt_dmg", "per": 20, "max": 3, "text": "+20% Firebolt damage per rank (T9)."},
+		{"id": "quick_spark", "name": "Quick Spark", "stat": "firebolt_cd", "per": 0.5, "max": 3, "text": "Firebolt cooldown -0.5 s per rank (T9)."},
+		{"id": "wildfire", "name": "Wildfire", "max": 1, "text": "Firebolt splashes (T9)."},
 	]},
 ]
 
@@ -39,9 +33,11 @@ static func find(id: String) -> Dictionary:
 	return {}
 
 
-static func tree_of(id: String) -> Dictionary:
+# The talent above this one in its tree ({} for row 1).
+static func above(id: String) -> Dictionary:
 	for t: Dictionary in TREES:
-		for tl: Dictionary in t["talents"]:
-			if tl["id"] == id:
-				return t
+		var list: Array = t["talents"]
+		for i in list.size():
+			if list[i]["id"] == id:
+				return list[i - 1] if i > 0 else {}
 	return {}

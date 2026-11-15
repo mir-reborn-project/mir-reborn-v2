@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 : "${GODOT:?set GODOT to the Godot binary}"
 export SHOT_DIR="${SHOT_DIR:-$PWD/shots}"
 mkdir -p "$SHOT_DIR" test_logs
-rm -f "$HOME/.local/share/godot/app_userdata/Mir Reborn/save.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/quests.json"
+rm -f "$HOME/.local/share/godot/app_userdata/Mir Reborn/save.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/quests.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/talents.json"
 XVFB=(xvfb-run -a -s "-screen 0 1280x720x24")
 RENDER=(--rendering-driver opengl3 --resolution 1280x720)
 failed=0

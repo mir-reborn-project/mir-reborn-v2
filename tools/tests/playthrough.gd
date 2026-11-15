@@ -128,16 +128,16 @@ func _process(delta: float) -> bool:
 						g.quest_ui.complete_button.pressed.emit()
 		print("PASS quest" if g.quests.all_done() else "FAIL quest: turned_in=%d progress=%s" % [g.quests.turned_in, g.quests.progress])
 		print("PASS level" if g.inv.level > 1 else "FAIL level: still level 1 (xp %d)" % g.inv.xp)
-		var tp_before: int = g.inv.talent_points()
+		var pts: int = g.talents.available(g.inv.level)
+		var hp0: int = g.max_hp()
 		g.toggle_talents()
-		var shown_t: bool = g.talents_ui.visible
-		var dmg_before: int = g.inv.level_dmg()
-		g.talents_ui.buttons["strong_arm"].pressed.emit()
-		var tok: bool = tp_before == g.inv.level - 1 and shown_t and g.inv.talent_points() == tp_before - 1 \
-			and g.inv.level_dmg() == dmg_before + 1
-		g.inv.load_save()   # the spent point survives a reload
-		tok = tok and g.inv.talent_rank("strong_arm") == 1
-		print("PASS talents" if tok else "FAIL talents: points %d, shown %s, rank %d" % [tp_before, shown_t, g.inv.talent_rank("strong_arm")])
+		var shown_t: bool = g.talent_ui.visible
+		var b1: bool = g.talents.buy("iron_skin", g.inv.level)
+		var b2: bool = g.talents.buy("toughness", g.inv.level)
+		var rose: bool = g.max_hp() == hp0 + 15
+		g.talents.reset()
+		var tok: bool = pts >= 2 and shown_t and b1 and b2 and rose and g.talents.available(g.inv.level) == pts
+		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])
 		quit(0 if g.inv.level > 1 and g.quests.all_done() and tok else 1)
 	if t > 900:
 		print("TIMEOUT deaths=%d" % deaths)

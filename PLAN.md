@@ -1151,6 +1151,11 @@ exactly as it is.
   art sessions break the no-images rule and cost far more than code tasks.
 - People in the interiors (a villager at home, a warehouse hand): after
   Gate 7 says whether the rooms read without them.
+- Older, more varied buildings (owner, Gate 6: "too similar and too
+  modern; maybe better for a main city"; kept for now): rougher, older
+  village houses for Saltmere (thatch, crooked timber, wattle, lean-tos,
+  no two alike), and the current tidy `timber_house` kinds reused for a
+  later, larger city map.
 - Town wall, gates and lighthouse: the same true-size check as the
   houses (the lighthouse is still the old 3x3 render).
 - Sound (owner, Gate 4: after scale and artwork): CC0 effects and one

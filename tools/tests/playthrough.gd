@@ -159,8 +159,9 @@ func _process(delta: float) -> bool:
 		var rc7: int = g.talents.reset_cost(7)
 		print("PASS reset cost" if rc3 == 0 and rc7 == 70 else "FAIL reset cost: %d %d" % [rc3, rc7])
 		var aok := _test_abilities(g)
+		var allok := _test_all_talents(g)
 		var eok := _test_elite(g)
-		fb_final = g.inv.level > 1 and g.quests.all_done("hale") and q2ok and tok and aok and eok
+		fb_final = g.inv.level > 1 and g.quests.all_done("hale") and q2ok and tok and aok and allok and eok
 		fb_wait = fb_m != null
 		if not fb_wait:
 			print("FAIL feedback: no Cleave was recorded")
@@ -228,6 +229,49 @@ func _test_abilities(g) -> bool:
 		m["hp"] = int(g.MonsterTypes.TYPES[m["type"]]["hp"])
 	print("PASS abilities" if ok else "FAIL abilities")
 	g.talents.reset()
+	return ok
+
+
+# Every talent at its max rank (set directly, nothing saved), then Cleave, Firebolt and
+# Iron Skin each used once: Firebolt's target lost HP, every call returned true.
+# The ranks it had are restored afterwards.
+func _test_all_talents(g) -> bool:
+	var saved: Dictionary = g.talents.ranks.duplicate()
+	for tree: Dictionary in g.talents.Data.TREES:
+		for tl: Dictionary in tree["talents"]:
+			g.talents.ranks[tl["id"]] = int(tl["max"])
+	g.talents.changed.emit()
+	g.abilities.clear()
+	var ok := true
+	var res := []
+	for id in ["cleave", "firebolt", "iron_skin"]:
+		var m: Dictionary = {}
+		for x in g.monsters:
+			if x["alive"] and not x["boss"]:
+				m = x
+				break
+		if m.is_empty():
+			print("FAIL all talents: no monster to test on")
+			ok = false
+			break
+		g.player = m["pos"] + Vector2i(1, 0) if id == "cleave" else m["pos"] + Vector2i(3, 0)
+		g.hero_dead = false
+		g.attack_target = m if id == "firebolt" else null
+		m["hp"] = 100000
+		var hp0: int = m["hp"]
+		var used: bool = g.use_ability(id)
+		var lost: bool = m["hp"] < hp0
+		res.append("%s used=%s lost=%s" % [id, used, lost])
+		if id == "firebolt":
+			ok = ok and used and lost
+		else:
+			ok = ok and used
+		m["hp"] = int(g.MonsterTypes.TYPES[m["type"]]["hp"])
+	g.abilities.skin_t = 0.0
+	g.abilities.clear()
+	g.talents.ranks = saved
+	g.talents.changed.emit()
+	print("PASS all talents" if ok else "FAIL all talents: %s" % str(res))
 	return ok
 
 

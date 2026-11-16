@@ -22,9 +22,9 @@ const TREES := [
 	]},
 	{"id": "ember", "name": "Ember", "talents": [
 		{"id": "firebolt", "name": "Firebolt", "ability": true, "max": 1, "cooldown": 4.0, "mult": 2.0, "range": 6, "text": "Ability: bolt of fire for 200% at your target or the nearest foe within 6 tiles. 4 s cooldown."},
-		{"id": "kindling", "name": "Kindling", "stat": "firebolt_dmg", "per": 20, "max": 3, "text": "+20% Firebolt damage per rank ."},
-		{"id": "quick_spark", "name": "Quick Spark", "stat": "firebolt_cd", "per": 0.5, "max": 3, "text": "Firebolt cooldown -0.5 s per rank ."},
-		{"id": "wildfire", "name": "Wildfire", "max": 1, "text": "Firebolt splashes ."},
+		{"id": "kindling", "name": "Kindling", "stat": "firebolt_dmg", "per": 20, "max": 3, "text": "+20% Firebolt damage per rank."},
+		{"id": "quick_spark", "name": "Quick Spark", "stat": "firebolt_cd", "per": 0.5, "max": 3, "text": "Firebolt cooldown -0.5 s per rank."},
+		{"id": "wildfire", "name": "Wildfire", "max": 1, "splash": 0.5, "text": "Firebolt also hits foes within 1 tile of its target for half damage."},
 	]},
 ]
 

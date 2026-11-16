@@ -276,6 +276,7 @@ var portals: Array = []
 var cleared := false
 var wall_nodes: Array = []   # walls and props, freed on map change
 var torches: Array = []
+var lamp_glows: Array = []   # glow holders on lantern glass, one per lamppost
 var lamps: Array = []   # world positions of lampposts and the lighthouse light (day_night maps)
 var daynight = DayNight.new()
 var ground_items: Array = []
@@ -951,6 +952,7 @@ func load_map(id: String, at: String) -> void:
 	floor_tiles.clear()
 	torches.clear()
 	lamps.clear()
+	lamp_glows.clear()
 	var lighthouse_tiles: Array[Vector2i] = []
 	var door_tiles := {}
 	var block_tiles: Array[Vector2i] = []
@@ -988,7 +990,12 @@ func load_map(id: String, at: String) -> void:
 				prop_tiles.append(t)
 				inherit.append(t)
 				if str(propdefs[ch]) == "lamppost":
-					lamps.append(grid_to_screen(Vector2(t)) + Vector2(0, -120))
+					var foot := grid_to_screen(Vector2(t))
+					lamps.append(foot + Vector2(0, -DayNight.LAMP_FOOT_LIFT))
+					var glow := DayNight.build_glow(foot)
+					actors.add_child(glow)
+					wall_nodes.append(glow)
+					lamp_glows.append(glow)
 			else:
 				floor_tiles.append(t)
 				inherit.append(t)
@@ -2484,6 +2491,7 @@ func update_lights() -> void:
 	var gt: Color = grade.get("tint", Color.WHITE)
 	light_mat.set_shader_parameter("tint", Vector3(gt.r, gt.g, gt.b))
 	light_mat.set_shader_parameter("vignette", grade.get("vignette", 0.0))
+	daynight.fade_glows(lamp_glows if map_def.get("day_night", false) else [])
 	var daylight := amb.r >= 0.99 and amb.g >= 0.99 and amb.b >= 0.99
 	var xf := get_viewport().get_canvas_transform()
 	var vs := get_viewport().get_visible_rect().size

@@ -6,15 +6,14 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the Gate 5 review's pull request (#32; it
-  changes only PLAN.md, so CI does not run on it and it has no check; for
-  every other pull request, merge only on a green check: one session at a
-  time: never start a session while a pull request from the last one is
-  still open).
+- **Before starting:** merge the T24 pull request (#34) only if its CI
+  check is green (for every pull request, merge only on a green check: one
+  session at a time: never start a session while a pull request from the
+  last one is still open).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T20 Buy-back (Wares / Sold tabs on Odric's trade panel; the logic is already in). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T25 Building kinds. One task, then open a pull request and stop.
 
 ## How a session works
 

@@ -34,7 +34,7 @@ func show_layer(name: String, vis: bool) -> void:
 func _process(delta: float) -> bool:
 	t += delta
 	if phase == 0 and t > 1.0:
-		g.player = Vector2i(19, 57); g.draw_grid = Vector2(g.player); g.target = g.player
+		g.player = Vector2i(20, 62); g.draw_grid = Vector2(g.player); g.target = g.player
 		tests = ["water", "ground", "decals", "fx", "wall", "prop", "slice", "character", "overlay", "post"]
 		phase = 1
 	elif phase == 1 and t > 2.5:

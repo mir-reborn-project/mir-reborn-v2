@@ -46,7 +46,9 @@ PX_PER_M = 88 / (1.83 * math.cos(ELEV))     # same scale as the characters
 TILE_M = 48 / PX_PER_M                       # world offset of one grid step along each screen axis
 BOTTOM = 20                                  # px below the footprint's front corner
 WALL_H = 2.5
-GROUPS = {"H": "house", "n": "house", "L": "lighthouse", "I": "inn", "i": "inn"}
+GROUPS = {"X": "townhouse", "x": "townhouse", "N": "cottage", "V": "cottage", "B": "warehouse", "w": "warehouse",
+          "O": "smithy", "L": "lighthouse", "I": "inn", "i": "inn"}
+DOORS = "xVwin"                                  # door tiles (the body chars are X N B O I)
 
 
 def g2w(gx, gy, z=0.0):
@@ -747,7 +749,7 @@ def components(rows):
                         seen.add((nx, ny))
                         stack.append((nx, ny))
             xs, ys = [t[0] for t in tiles], [t[1] for t in tiles]
-            doors = [t for t in tiles if rows[t[1]][t[0]] == "n"]
+            doors = [t for t in tiles if rows[t[1]][t[0]] in DOORS]
             out.append((kind, min(xs), min(ys), max(xs), max(ys), doors))
     return out
 

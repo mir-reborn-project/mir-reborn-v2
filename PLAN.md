@@ -1156,6 +1156,13 @@ exactly as it is.
   village houses for Saltmere (thatch, crooked timber, wattle, lean-tos,
   no two alike), and the current tidy `timber_house` kinds reused for a
   later, larger city map.
+- A coastal road (owner, after Gate 6): the world follows a road along
+  the coast, zone to zone (separate maps joined by edge portals, as the
+  dungeons are, so phone memory stays flat). The current `timber_house`
+  kinds suit a larger, more built-up fishing town further along it, with
+  new kinds: a town hall and a temple (original faith, no real-world or
+  borrowed religions). Plan the road, the zone order and the town's
+  layout at a gate; Saltmere then becomes the older village at one end.
 - Town wall, gates and lighthouse: the same true-size check as the
   houses (the lighthouse is still the old 3x3 render).
 - Sound (owner, Gate 4: after scale and artwork): CC0 effects and one

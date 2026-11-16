@@ -143,6 +143,18 @@ SPRITES = {
         [P("vintage_day_bed", yaw=0, fit=2.0)]]},
     "shelf": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [
         [P("wooden_bookshelf_worn", yaw=0, fit=1.0)]]},
+    # ---- inn furnishing kit (T24), real size. Structures: "hearth1x2" and "counter1x2" run along
+    # grid y (front to the lower right), "counter2x1" along grid x (front to the lower left).
+    "hearth1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [[("@hearth",)]]},
+    "counter2x1": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", -45)]]},
+    "counter1x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", 45)]]},
+    "stool": {"theme": "saltmere", "type": "prop", "variants": [[P("wooden_stool_01", yaw=30)]]},
+    "chair": {"theme": "saltmere", "type": "prop", "variants": [[P("painted_wooden_chair_01", yaw=180)]]},
+    "chest": {"theme": "saltmere", "type": "prop", "variants": [[P("treasure_chest", yaw=0, fit=0.9)]]},
+    "rack": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 330), "variants": [[("@rack",)]]},
+    "wallshelf": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [
+        [P("painted_wooden_cabinet", yaw=0, fit=1.0), P("jug_01", -0.18, 0.0, 20, 1.0, on=True)]]},
+    "rug": {"theme": "saltmere", "type": "decal", "canvas": (512, 384, 256, 192), "variants": [[("@rug",)]]},
     # ---- trees at life size (6-8 m): the trunk stands on the tile, the crown spreads over its neighbours
     "tree": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
         [P("tree_small_02", s=1.5, keep_origin=True)],
@@ -276,6 +288,8 @@ def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False):
             new.remove(o)
             bpy.data.objects.remove(o)
     meshes = [o for o in new if o.type == "MESH"]
+    if sum(len(o.data.polygons) for o in meshes) > 300000:
+        raise RuntimeError("%s has more than 300,000 polygons: skipped" % asset)
     if not meshes:
         raise RuntimeError("no mesh named %s* in %s" % (pick, asset))
     root = bpy.data.objects.new("grp_" + asset, None)
@@ -657,7 +671,128 @@ def build_lamppost():
     place("wooden_lantern_01", 0.52 * math.cos(a), 0.52 * math.sin(a), 20, 1.25, None, 1.88)
 
 
-BUILDERS = {"stall": build_stall, "well": build_well, "lamppost": build_lamppost}
+def flat_mat(name, rgb, rough=0.8, glow=None):
+    """Plain colour (linear rgb), optionally with a faint ember glow."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb, 1)
+    b.inputs["Roughness"].default_value = rough
+    if glow:
+        b.inputs["Emission Color"].default_value = (*glow, 1)
+        b.inputs["Emission Strength"].default_value = 0.25
+    return m
+
+
+def lo_box(name, x0, x1, y0, y1, z0, z1, mat, parent):
+    return box(name, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), mat, parent)
+
+
+def build_hearth():
+    """A stone fireplace against the wall (model +y is the wall): 1.6 m wide, 1.4 m
+    to the mantel, an opening 0.9 m wide and high, a chimney breast to 2.6 m, iron
+    fire-dogs and logs. The flames are the game's own glow, not part of the sprite."""
+    stone = image_mat("hstone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
+    wood = photo_mat("hwood", "weathered_brown_planks", 0.85)
+    soot = flat_mat("soot", (0.012, 0.011, 0.01), 1.0)
+    iron = flat_mat("iron", (0.03, 0.03, 0.032), 0.5)
+    log = flat_mat("log", (0.05, 0.028, 0.014), 0.9, glow=(0.9, 0.22, 0.04))
+    root = bpy.data.objects.new("hearth", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(45))
+    lo_box("slab", -0.95, 0.95, -0.2, 0.7, 0.0, 0.07, stone, root)
+    lo_box("jl", -0.8, -0.45, 0.1, 0.7, 0.07, 1.4, stone, root)
+    lo_box("jr", 0.45, 0.8, 0.1, 0.7, 0.07, 1.4, stone, root)
+    lo_box("lintel", -0.8, 0.8, 0.1, 0.7, 0.97, 1.4, stone, root)
+    lo_box("back", -0.45, 0.45, 0.64, 0.7, 0.07, 0.97, soot, root)
+    lo_box("mantel", -0.95, 0.95, 0.02, 0.7, 1.4, 1.47, wood, root)
+    lo_box("breast", -0.65, 0.65, 0.25, 0.7, 1.47, 2.6, stone, root)
+    for sx in (-0.3, 0.3):
+        lo_box("dog", sx - 0.025, sx + 0.025, 0.28, 0.33, 0.07, 0.4, iron, root)
+        lo_box("dogfoot", sx - 0.025, sx + 0.025, 0.28, 0.58, 0.07, 0.1, iron, root)
+    for i, (z, r) in enumerate(((0.16, 0.07), (0.16, 0.06), (0.3, 0.065))):
+        y = 0.36 + 0.1 * (i % 2) if i < 2 else 0.4
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=r, depth=0.72, location=(0, y, z))
+        c = bpy.context.active_object
+        c.rotation_euler = (0, math.pi / 2, 0)
+        c.data.materials.append(log)
+        c.parent = root
+
+
+def build_counter(angle):
+    """A serving counter 2.6 m long, 0.6 m deep, plank top at 1.05 m (the hero's hip),
+    plank front, a foot rail, a jug on top. Front is model -y."""
+    wood = photo_mat("cwood", "weathered_brown_planks", 0.85)
+    dark = flat_mat("cdark", (0.04, 0.025, 0.015), 0.8)
+    iron = flat_mat("ciron", (0.03, 0.03, 0.032), 0.5)
+    root = bpy.data.objects.new("counter", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(angle))
+    lo_box("body", -1.3, 1.3, -0.28, 0.28, 0.0, 0.95, wood, root)
+    lo_box("plinth", -1.3, 1.3, -0.3, 0.3, 0.0, 0.1, dark, root)
+    lo_box("top", -1.38, 1.38, -0.4, 0.34, 0.95, 1.05, wood, root)
+    lo_box("rail", -1.25, 1.25, -0.4, -0.35, 0.18, 0.23, iron, root)
+    bpy.context.view_layer.update()
+    a = math.radians(angle)
+    place("jug_01", 0.8 * math.cos(a), 0.8 * math.sin(a), 70, 1.0, None, 1.05)
+
+
+def build_rack():
+    """A timber keg rack against the wall: plank base, two posts and a rail, five kegs."""
+    wood = photo_mat("rwood", "weathered_brown_planks", 0.85)
+    root = bpy.data.objects.new("rack", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(45))
+    lo_box("base", -0.7, 0.7, 0.05, 0.65, 0.0, 0.12, wood, root)
+    for sx in (-0.66, 0.66):
+        lo_box("post", sx - 0.04, sx + 0.04, 0.55, 0.63, 0.12, 1.45, wood, root)
+    lo_box("rail", -0.7, 0.7, 0.55, 0.63, 1.37, 1.45, wood, root)
+    lo_box("shelf", -0.7, 0.7, 0.05, 0.65, 0.64, 0.68, wood, root)
+    bpy.context.view_layer.update()
+    c, sn = math.cos(math.radians(45)), math.sin(math.radians(45))
+    for x, z in ((-0.42, 0.12), (0.0, 0.12), (0.42, 0.12), (-0.21, 0.68), (0.21, 0.68)):
+        y = 0.36
+        place(KEG, x * c - y * sn, x * sn + y * c, 20 * x, 0.55, None, z)
+
+
+def rug_cloth():
+    path = os.path.join(CACHE, "rug_inn.png")
+    if os.path.exists(path):
+        return path
+    os.makedirs(CACHE, exist_ok=True)
+    rng = random.Random(7)
+    w, h = 400, 260
+    img = Image.new("RGB", (w, h))
+    px = img.load()
+    for x in range(w):
+        for y in range(h):
+            e = min(x, y, w - 1 - x, h - 1 - y)
+            if e < 12:
+                c = (92, 70, 40)
+            elif e < 20:
+                c = (56, 24, 20)
+            elif e < 26:
+                c = (96, 76, 46)
+            else:
+                c = (74, 28, 24) if ((x // 20 + y // 20) % 2 == 0) else (66, 24, 22)
+            n = rng.uniform(0.72, 1.0) * (0.8 + 0.2 * (1 - abs(x - w / 2) / (w / 2)))
+            px[x, y] = tuple(int(v * n) for v in c)
+    img.save(path)
+    return path
+
+
+def build_rug():
+    """A worn woven rug, 1.9 x 1.25 m, lying flat; long side along model x."""
+    mat = image_mat("rug", rug_cloth(), 1.0)
+    root = bpy.data.objects.new("rug", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(45))
+    a, b, z = 0.95, 0.625, 0.012
+    quad("rugtop", [(-a, -b, z), (a, -b, z), (a, b, z), (-a, b, z)], [(0, 0), (1, 0), (1, 1), (0, 1)], mat, root)
+
+
+BUILDERS = {"stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
+            "counter": build_counter, "rack": build_rack, "rug": build_rug}
 
 
 # ------------------------------------------------------------------ output

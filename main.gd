@@ -966,6 +966,8 @@ func load_map(id: String, at: String) -> void:
 	for ml: Dictionary in map_def.get("lights", []):
 		map_lights.append({"pos": grid_to_screen(Vector2(ml["tile"])) + Vector2(0, -float(ml["lift"])), "radius": ml["radius"],
 			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1})
+	for fire: Dictionary in map_def.get("fires", []):
+		add_fire_glow(fire)
 	lamps.clear()
 	lamp_glows.clear()
 	var lighthouse_tiles: Array[Vector2i] = []
@@ -1082,6 +1084,19 @@ func load_map(id: String, at: String) -> void:
 			spawn_monster(spawns[ch], t)
 		if npcdefs.has(ch):
 			spawn_npc(npcdefs[ch], t, rng)
+
+	# Decals a map places by hand (the inn's rug): 3D renders with their shadow baked in.
+	for fd: Dictionary in map_def.get("fixed_decals", []):
+		var list: Array = theme["decals"].get(fd["kind"], [])
+		if list.is_empty():
+			continue
+		var fpos: Vector2 = fd["at"]
+		var ft := Vector2i(fpos.round())
+		var ftex: Texture2D = list[0]
+		var fa = sprite_anchor(ftex)
+		if fa != null:
+			decals.append({"tile": ft, "tex": ftex, "off": grid_to_screen(fpos) - grid_to_screen(Vector2(ft)),
+				"flip": false, "anchor": fa})
 
 	# Pre-rendered buildings replace their blocks (the tiles stay solid).
 	var covered := place_buildings(chars)
@@ -1279,6 +1294,21 @@ func build_block_shadows() -> void:
 	mi.mesh = make_mesh(verts, cols, uvs)
 	shadow_root.add_child(mi)
 	wall_nodes.append(mi)
+
+
+# A steady firelight glow (the hearth): the shared additive glow, always on. "at" is the
+# flames' grid position; the holder stands in front of the hearth so it draws over its sprite.
+func add_fire_glow(fire: Dictionary) -> void:
+	var flames: Vector2 = fire["at"]
+	var front := grid_to_screen(flames + Vector2(0.75, 0.75))
+	var holder := DayNight.build_glow(front - Vector2(0, 2))
+	var spr := holder.get_child(0) as Sprite2D
+	spr.position = grid_to_screen(flames) - front + Vector2(0, -float(fire["lift"]) - 2.0)
+	spr.scale = Vector2.ONE * float(fire.get("size", 1.0))
+	spr.modulate = Color(1.0, 0.55, 0.22, 0.55)
+	holder.visible = true
+	actors.add_child(holder)
+	wall_nodes.append(holder)
 
 
 func build_prop(t: Vector2i, def) -> void:

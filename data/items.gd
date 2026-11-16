@@ -17,18 +17,18 @@ const RARITY := {
 const ITEMS := {
 	"rusty_sword": {"name": "Rusty Shortsword", "slot": "weapon", "look": "rusty", "rarity": "common", "dmg": [1, 2], "value": 20},
 	"bronze_blade": {"name": "Bronze Blade", "slot": "weapon", "look": "bronze", "rarity": "common", "dmg": [2, 3], "value": 45},
-	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "look": "sabre", "rarity": "magic", "dmg": [3, 5], "value": 120},
+	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "look": "sabre", "rarity": "magic", "dmg": [3, 5], "value": 60},
 	"dens_fang": {"name": "Den Mother's Fang", "slot": "weapon", "look": "fang", "rarity": "rare", "dmg": [5, 8], "hp": 5, "value": 400},
 
 	"padded_tunic": {"name": "Padded Tunic", "slot": "armour", "look": "padded", "rarity": "common", "hp": 10, "value": 30},
-	"studded_leather": {"name": "Studded Leather", "slot": "armour", "look": "leather", "rarity": "magic", "hp": 20, "value": 140},
+	"studded_leather": {"name": "Studded Leather", "slot": "armour", "look": "leather", "rarity": "magic", "hp": 20, "value": 220},
 	"emberhide_vest": {"name": "Emberhide Vest", "slot": "armour", "look": "ember", "rarity": "rare", "hp": 35, "regen": 0.5, "value": 450},
 
 	"copper_band": {"name": "Copper Band", "slot": "ring", "rarity": "common", "dmg": [0, 1], "value": 35},
 	"mending_ring": {"name": "Ring of Mending", "slot": "ring", "rarity": "magic", "regen": 1.0, "value": 150},
 	"cinder_ring": {"name": "Cinder Ring", "slot": "ring", "rarity": "rare", "dmg": [2, 2], "hp": 10, "value": 380},
 
-	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common", "value": 12},
+	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common", "value": 60},
 }
 
 # The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional
@@ -62,24 +62,24 @@ static func ware_ids(level: int) -> Array:
 #   {"chance": p, "one_of": [ids...]}      one of these, picked at random
 const LOOT := {
 	"fox": [
-		{"chance": 0.6, "gold": [2, 6]},
+		{"chance": 0.6, "gold": [4, 12]},
 		{"chance": 0.10, "item": "potion"},
 		{"chance": 0.05, "one_of": ["rusty_sword", "padded_tunic", "copper_band"]},
 	],
 	"bramble": [
-		{"chance": 0.7, "gold": [3, 8]},
+		{"chance": 0.7, "gold": [6, 16]},
 		{"chance": 0.12, "item": "potion"},
 		{"chance": 0.08, "one_of": ["rusty_sword", "padded_tunic", "copper_band", "bronze_blade"]},
 		{"chance": 0.02, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 	],
 	"skeleton": [
-		{"chance": 0.8, "gold": [5, 12]},
+		{"chance": 0.8, "gold": [10, 24]},
 		{"chance": 0.15, "item": "potion"},
 		{"chance": 0.10, "one_of": ["rusty_sword", "bronze_blade", "copper_band"]},
 		{"chance": 0.04, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 	],
 	"drowned": [
-		{"chance": 0.7, "gold": [4, 14]},
+		{"chance": 0.7, "gold": [8, 28]},
 		{"chance": 0.2, "item": "potion"},
 		{"chance": 0.08, "one_of": ["padded_tunic", "copper_band", "bronze_blade"]},
 		{"chance": 0.05, "one_of": ["studded_leather", "mending_ring", "ashwood_sabre"]},
@@ -89,10 +89,19 @@ const LOOT := {
 		{"chance": 0.08, "item": "potion"},
 	],
 	"ashen": [
-		{"chance": 0.8, "gold": [5, 12]},
+		{"chance": 0.8, "gold": [10, 24]},
 		{"chance": 0.2, "item": "potion"},
 		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "rusty_sword"]},
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
+	],
+	"gloom": [
+		{"chance": 0.9, "gold": [35, 55]},
+	],
+	"barrow": [
+		{"chance": 0.9, "gold": [40, 60]},
+	],
+	"pup": [
+		{"chance": 0.9, "gold": [20, 35]},
 	],
 	"ember": [
 		{"chance": 1.0, "gold": [60, 100]},

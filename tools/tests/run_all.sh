@@ -32,6 +32,7 @@ run() {   # name, timeout seconds, command...
 }
 
 run playthrough 1200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/playthrough.gd
+run economy 60 "$GODOT" --headless --path . -s tools/tests/economy.gd
 run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd
 run dungeon2 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dungeon2.gd
 run daynight 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd

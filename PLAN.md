@@ -7,10 +7,10 @@ first priority: a small finished task beats a large unfinished one.**
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** nothing to play.
-- **Model:** Sonnet
+- **Model:** Haiku
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T18 Monster attack tells (monsters wind up with a visible tell before a bite, and a hero who steps away avoids it). One task, then stop.
+  > Read PLAN.md and do the next task: T20 Buy-back (Odric keeps the last 4 things sold and sells them back for what he paid). One task, then stop.
 
 ## How a session works
 

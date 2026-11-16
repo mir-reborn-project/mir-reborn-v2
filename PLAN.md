@@ -844,8 +844,9 @@ painted on, nothing has depth at the height of a person.
   - Check: `PASS economy`; the shop test and the playthrough pass with
     every earlier `PASS` line.
 
-- [ ] **T20 Buy-back** — model: Haiku — **STOPPED 2026-11-16, held for
-  Gate 5: do not start**
+- [x] **T20 Buy-back** — model: Haiku — layout decided by the owner
+  2026-11-16: "Wares / Sold" tabs on the panel instead of a row under the
+  wares grid; tap a sold item to buy it back at once
   - Selling the wrong thing to Odric is final today. He keeps the last 4
     things sold to him this session and sells them back for what he paid.
   - `inventory.gd`: a `sold` list of `{item, price}` (newest first, at

@@ -20,6 +20,11 @@ var stock_buttons: Array[Button] = []
 var stock_prices: Array[Label] = []
 var bag_buttons: Array[Button] = []
 var selected := {}            # {"buy": stock index} or {"sell": bag index}
+var tab := "wares"            # "wares" or "sold" (buy-back)
+var wares_tab: Button
+var sold_tab: Button
+var sold_buttons: Array[Button] = []
+var sold_prices: Array[Label] = []
 var notice_t := 0.0
 
 
@@ -33,6 +38,7 @@ func setup(inventory) -> void:
 func open(merchant_name: String) -> void:
 	title_label.text = merchant_name
 	selected = {}
+	tab = "wares"
 	notice_label.text = ""
 	visible = true
 	refresh()
@@ -87,7 +93,10 @@ func _build() -> void:
 	add_child(bg)
 	title_label = _label("", Vector2(24, 14), 30, GOLD)
 	gold_label = _label("", Vector2(560, 18), 24, GOLD)
-	_label("Wares", Vector2(24, 62), 20, Color(0.6, 0.56, 0.5))
+	wares_tab = _button("Wares", Vector2(24, 54), Vector2(104, 38), _set_tab.bind("wares"))
+	sold_tab = _button("Sold", Vector2(134, 54), Vector2(104, 38), _set_tab.bind("sold"))
+	for t in [wares_tab, sold_tab]:
+		t.add_theme_font_size_override("font_size", 18)
 	_label("Sell from your bag", Vector2(330, 62), 20, Color(0.6, 0.56, 0.5))
 
 	# One slot per ware in the whole list; refresh() shows only the ones this
@@ -99,6 +108,15 @@ func _build() -> void:
 		price.size = Vector2(68, 20)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stock_prices.append(price)
+
+	# Buy-back cells sit where the wares do; only one of the two sets shows.
+	for k in Inventory.BUYBACK_MAX:
+		var pos := Vector2(24 + k * 76, 96)
+		sold_buttons.append(_slot_button(pos, _buy_back.bind(k), Vector2(68, 68)))
+		var price := _label("", pos + Vector2(0, 70), 16, GOLD)
+		price.size = Vector2(68, 20)
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sold_prices.append(price)
 
 	for k in Inventory.BAG_SIZE:
 		var pos := Vector2(330 + (k % 5) * 88, 96 + (k / 5) * 88)
@@ -116,6 +134,24 @@ func _build() -> void:
 	notice_label = _label("", Vector2(330, 452), 20, Color(0.75, 0.9, 0.6))
 	action_button = _button("Buy", Vector2(24, 470), Vector2(200, 64), _on_action)
 	_button("Close", Vector2(650, 470), Vector2(126, 64), func(): visible = false)
+
+
+func _set_tab(t: String) -> void:
+	tab = t
+	selected = {}
+	refresh()
+
+
+# Tap a sold item: buy it back at once for what he paid.
+func _buy_back(k: int) -> void:
+	var why: String = inv.cannot_buy_back(k)
+	if why != "":
+		_notice(why)
+		return
+	var name: String = Inventory.info(inv.sold[k]["item"])["name"]
+	if inv.buy_back(k):
+		_notice("Bought back %s." % name)
+	refresh()
 
 
 func _select(sel: Dictionary) -> void:
@@ -143,8 +179,19 @@ func refresh() -> void:
 		return
 	gold_label.text = "Gold: %d" % inv.gold
 	var list := wares()
+	var on_wares := tab == "wares"
+	wares_tab.disabled = on_wares
+	sold_tab.disabled = not on_wares
+	sold_tab.text = "Sold (%d)" % inv.sold.size() if inv.sold.size() > 0 else "Sold"
+	for k in sold_buttons.size():
+		var has: bool = not on_wares and k < inv.sold.size()
+		sold_buttons[k].visible = has
+		sold_prices[k].visible = has
+		if has:
+			sold_prices[k].text = "%dg" % int(inv.sold[k]["price"])
+			_style(sold_buttons[k], inv.sold[k]["item"], false)
 	for k in stock_buttons.size():
-		var on := k < list.size()
+		var on := on_wares and k < list.size()
 		stock_buttons[k].visible = on
 		stock_prices[k].visible = on
 		if on:

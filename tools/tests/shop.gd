@@ -86,7 +86,11 @@ func _process(delta: float) -> bool:
 			check(saved is Dictionary and int(saved["gold"]) == inv.gold and "bronze_blade" in saved["bag"], "trades are saved")
 			# buy-back: the sabre comes back for what he paid, so the gold is as it was
 			var bb_ok: bool = inv.sold.size() == 1 and inv.sold[0]["item"] == "ashwood_sabre"
-			bb_ok = bb_ok and inv.buy_back(0) and "ashwood_sabre" in inv.bag and inv.gold == before
+			ui._set_tab("sold")
+			bb_ok = bb_ok and ui.sold_buttons[0].visible and not ui.stock_buttons[0].visible
+			ui._buy_back(0)
+			ui._set_tab("wares")
+			bb_ok = bb_ok and "ashwood_sabre" in inv.bag and inv.gold == before
 			check(bb_ok, "bought the sabre back (gold %d, was %d before the sale)" % [inv.gold, before])
 			# too little gold: the refusal keeps the sabre with him
 			inv.sell(inv.bag.find("ashwood_sabre"))

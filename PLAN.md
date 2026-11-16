@@ -6,13 +6,13 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T26's pull request has a green CI check,
-  then merge it (never merge a red one). Install the APK from CI and play
-  for ten minutes: walk the new town from the north gate to the docks.
-- **Model:** top model
+- **Before starting:** check that the Gate 6 review's pull request has a
+  green CI check (it changes only PLAN.md, so CI may not run; `main` was
+  green at run 100), then merge it (never merge a red one).
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 6 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T27 Interior template and cottages (one shared `data/interiors.gd` template, door portals for the three cottages). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -1015,12 +1015,133 @@ new town before any more interiors are built (T27 waits in Later).
     street spots exceed 400 draw calls or 100 MB; note Saltmere's draw
     calls and texture memory before and after in the Log.
 
-- [ ] **GATE 6** — owner plays the APK; review session plans the next
+- [x] **GATE 6** — owner plays the APK; review session plans the next
   milestone. Play notes should cover: walk the new town from the north
   gate to the docks — does it read as a real town now, does any building
   kind look wrong; is the inn furniture right; does buy-back work. Then,
   not judged at Gate 5: does gold feel too scarce or too plentiful, is
   the Reset price fair.
+
+### Milestone 7 — every door opens
+
+Gate 6: the owner approved the town ("scale good, crowding realistic").
+The parked T27 is cut in two. T27 builds one interior template and uses
+it for the three cottages. T28 reuses it for the townhouses and
+warehouses. T29 lights the smithy's forge. Every interior is furnished
+from the T24 kit only: no Blender, no new art, no new PNGs.
+
+Every door is on the south face of its building (T26). The portal is the
+step one tile south of the door, as `J` is for the inn. Leaving an
+interior puts the hero one tile south of that step. The inn stays
+exactly as it is.
+
+| id | kind | footprint (x0, y0, x1, y1) | door | step | task |
+|---|---|---|---|---|---|
+| `cottage_west` | cottage | 8, 58, 13, 64 (6x7) | 10, 64 | 10, 65 | T27 |
+| `cottage_east` | cottage | 43, 58, 48, 64 (6x7) | 45, 64 | 45, 65 | T27 |
+| `farmhouse` | cottage | 33, 36, 38, 41 (6x6) | 35, 41 | 35, 42 | T27 |
+| `townhouse_north` | townhouse | 8, 45, 14, 52 (7x8) | 11, 52 | 11, 53 | T28 |
+| `townhouse_south` | townhouse | 34, 58, 40, 65 (7x8) | 37, 65 | 37, 66 | T28 |
+| `warehouse_north` | warehouse | 45, 45, 54, 52 (10x8) | 49, 52 | 49, 53 | T28 |
+| `warehouse_south` | warehouse | 51, 57, 55, 64 (5x8) | 53, 64 | 53, 65 | T28 |
+
+- [ ] **T27 Interior template and cottages** — model: Sonnet (budget 40
+  tool calls)
+  - New `data/interiors.gd` (modelled on `data/items.gd`):
+    - `const LIST`: id -> {kind, name, x0, y0, x1, y1, door, step}. It
+      holds the three cottage rows of the table above. Names are the
+      session's choice: short, original, in the town's tone (for example
+      "Netmender's Cottage").
+    - `static func interior_rows(w, d, door_x, kind) -> Array`: a ring of
+      walls around a `w` x `d` floor of `.`, laid out as the inn's rows.
+      The far walls (west column, north row) are tall `P`. The near walls
+      (east column, south row) are low `e`. The exit portal `X` sits in
+      the south wall at `door_x - x0 + 1`, and the start `S` is on the
+      floor tile just inside it.
+    - `static func build(id) -> Dictionary`: a map definition with the
+      inn's theme, ambient, ground, splat, grade, blocks, props and
+      structures legends (copy those values; the inn entry in `maps.gd`
+      does not change). It also holds the rows, furnished for the kind,
+      the `lights`, the `fires`, and the exit portal `X` ->
+      {"to": "saltmere", "at": <step + (0, 1)>, "label": "Saltmere"}.
+  - **Cottage furnishing**, anchored to the far (north-west) corner so it
+    fits the 6x6 farmhouse as well as the 6x7 cottages: hearth `H`
+    against the west wall with a fire and a hearth light (as the inn's),
+    the bed `B` along the north wall with a chest `t` at its foot, a
+    table `T` with a bench `N` or two chairs `w`, a wall shelf `d`, one
+    or two kegs/crates `k`. No NPCs. Keep at least 40% of the floor free
+    and a path from `S` to the far corner.
+  - **Saltmere:** the three steps get portal chars `1`, `2`, `3` in
+    `gen_world.py` (put after the existing placements). In `maps.gd`
+    Saltmere `portals`, `"1": {"to": "cottage_west", "at": "S", ...}`
+    and so on, label = the interior's name. Regenerate
+    `data/world_saltmere.gd`. If a step holds a lamppost or clutter,
+    move that one thing a tile aside and note it in the Log.
+  - **`main.gd` hooks only:** `load_map` takes
+    `Interiors.build(id)` when `Maps.MAPS` has no `id`. A portal's
+    `"at"` may be a `Vector2i` (the tile to stand on) as well as a
+    marker char: `player = at if at is Vector2i else markers.get(...)`.
+    Change the parameter type to match. Nothing else changes in
+    `main.gd`.
+  - Tests: extend `tools/tests/interior.gd` (the inn checks stay). For
+    each `Interiors.LIST` id: the Saltmere portal exists at its step,
+    the map loads, the floor equals the footprint, there is a path from
+    `S` to the far corner, at least 40% of the floor is free, and the
+    exit returns the hero to step + (0, 1). Print
+    `PASS interior template`. Add a shot `i_cottage` (inside
+    `cottage_west`, noon) to `screenshots.gd`.
+  - Images: `i_cottage.png` once, and one more view after a fix. Check
+    that nothing floats, nothing is mirrored, and the hearth sits
+    against the wall.
+  - Files: `data/interiors.gd` (new), `data/maps.gd` (Saltmere
+    `portals` only), `tools/gen_world.py`, `data/world_saltmere.gd`,
+    `main.gd` (the two hooks), `tools/tests/interior.gd`,
+    `tools/tests/screenshots.gd`.
+  - Check: `PASS interior` and `PASS interior template`, and the
+    playthrough with every earlier `PASS` line.
+
+- [ ] **T28 Townhouse and warehouse interiors** — model: Sonnet (budget
+  40 tool calls)
+  - Add the four T28 rows of the table to `Interiors.LIST`, with portal
+    chars `4`, `5`, `6`, `7` at their steps (same steps as T27).
+  - **Townhouse (7x8):** two rooms. A low `e` partition across the
+    floor at about two-thirds depth, with a 1-tile gap. The front room
+    has the hearth, table and chairs. The back room has the bed, chest
+    and shelf. Two lights: the hearth, and a candle in the back room.
+  - **Warehouse:** kegs and crates (`k`, `rack` `R`) in rows along the
+    far walls, with an aisle down the middle from `S` to the far wall.
+    No hearth. One dim light near the door. The 5x8 warehouse keeps one
+    row only.
+  - Floor rule as T27 (at least 40% free, path to the far corner). No
+    NPCs.
+  - Files: `data/interiors.gd`, `data/maps.gd` (Saltmere `portals`
+    only), `tools/gen_world.py`, `data/world_saltmere.gd`,
+    `tools/tests/interior.gd` (it already loops over `LIST`; add
+    nothing unless a kind needs its own check),
+    `tools/tests/screenshots.gd` (add `i_townhouse`).
+  - Images: `i_townhouse.png` once, and one more view after a fix.
+  - Check: `PASS interior template` covers all seven interiors, and the
+    playthrough passes; render_budget passes (left to CI).
+
+- [ ] **T29 Smithy forge light** — model: Sonnet (budget 20 tool calls)
+  - T25 left the forge unlit: it is dark and mostly hidden by the roof
+    from the game camera. Add a `fires` entry and a `lights` entry to
+    the Saltmere map at the forge hearth inside the smithy footprint
+    (22, 46, 28, 52). The session finds the forge tile from the
+    `smithy` preset in `render_buildings.py`; read it, don't render.
+    Glow size and lift as the inn's hearth. The light burns day and
+    night (it is a working forge), so it is not added to the lamps.
+  - Files: `data/maps.gd` (Saltmere only). Touch `main.gd` only if
+    Saltmere's lights do not show because the day/night code overwrites
+    `map_lights`; then make the smallest hook and note it.
+  - Images: one shot of the smithy at night (reuse the `w_night` code
+    path with the hero at (25, 54)), viewed once.
+  - Check: the playthrough and daynight pass.
+
+- [ ] **GATE 7** — owner plays the APK. Play notes should cover: walk
+  into every house. Do the interiors feel like the same world as the
+  inn? Is any kind too empty or too crowded? Can you see the forge
+  glowing at night? Any building whose door is hard to find or tap?
 
 ### Later (decided at a gate, not before)
 
@@ -1028,13 +1149,20 @@ new town before any more interiors are built (T27 waits in Later).
   icons and spell effects, real character models (owner downloads the
   Quaternius set), richer houses and stalls. Needs its own plan at a gate:
   art sessions break the no-images rule and cost far more than code tasks.
-- T27 Interiors for every building (after Gate 6 approves the town): a
-  door portal per building to an interior map built from one shared
-  template (`interior_rows(w, d, kind)` in a new `data/interiors.gd`:
-  the building's own footprint, tall far walls, low near walls, plank or
-  flagstone floor), furnished per kind from the T24 kit (cottage: bed,
-  hearth, table; townhouse: two rooms; warehouse: crates and kegs;
-  smithy has none, it is open). Gate 6 resizes it.
+- People in the interiors (a villager at home, a warehouse hand): after
+  Gate 7 says whether the rooms read without them.
+- Older, more varied buildings (owner, Gate 6: "too similar and too
+  modern; maybe better for a main city"; kept for now): rougher, older
+  village houses for Saltmere (thatch, crooked timber, wattle, lean-tos,
+  no two alike), and the current tidy `timber_house` kinds reused for a
+  later, larger city map.
+- A coastal road (owner, after Gate 6): the world follows a road along
+  the coast, zone to zone (separate maps joined by edge portals, as the
+  dungeons are, so phone memory stays flat). The current `timber_house`
+  kinds suit a larger, more built-up fishing town further along it, with
+  new kinds: a town hall and a temple (original faith, no real-world or
+  borrowed religions). Plan the road, the zone order and the town's
+  layout at a gate; Saltmere then becomes the older village at one end.
 - Town wall, gates and lighthouse: the same true-size check as the
   houses (the lighthouse is still the old 3x3 render).
 - Sound (owner, Gate 4: after scale and artwork): CC0 effects and one
@@ -1109,4 +1237,5 @@ new town before any more interiors are built (T27 waits in Later).
 | 2026-11-16 | Gate 5 review | DONE | ~25 | none (PLAN.md only; CI skips `.md` pushes; main green, run 90) | Top model; no game code. T18–T23 used 14–40 calls (T22 30 and T23 32 of their 60; T18 40 with 6 verification runs, over the 3-run rule), so task sizes stand. Owner: inn is the right idea, furniture short and it clashes with the old houses; tells work; gold and Reset not judged; buy-back as Wares/Sold tabs. Milestone 6 written: T20 resumed (Sonnet, tabs), T24 inn furnishing, T25 building kinds, T26 Saltmere rebuilt (layout with coordinates), Gate 6; T27 interiors in Later. |
 | 2026-11-16 | T25 Building kinds | DONE | ~25 | none expected (art tool only; CI skips nothing but no game file changed) | `timber_house(..., preset=)` + `PRESETS` dict (inn, townhouse 7x8, cottage 6x7 with dormer and log lean-to, warehouse 10x8 with cart door and hoist, smithy 7x7 open-fronted with stone forge, hood, anvil on stump; no painted glow). `render_buildings.py --preview out.png` writes the 5-kind contact sheet (mannequin each) to `tools/.cache/`. Deliberate departure: the committed inn PNG is not reproducible in this environment (an unchanged-code render already differs), so I checked the refactor against a render of the *old* code made here: inn PNG and shadow byte-identical. Smithy interior (hearth, anvil) is dark and mostly hidden by the roof from the game camera: T26 may want to tilt it or add the forge light. No tiles or maps changed. |
 | 2026-11-16 | T26 Saltmere rebuilt | DONE | ~45 | pending (CI run for this push); local run_all all pass | New layout in `gen_world.py` (wall to x 57, streets, lane, plaza y57-65, 9 buildings + inn + lighthouse at (60,63)); new chars X/x townhouse, N/V cottage, B/w warehouse, O smithy (`GROUPS`/`DOORS` in render_buildings.py, legends in maps.gd); old houses and their PNGs removed. Departures: cottage doors are on the south face (`timber_house` only builds doors on +v); farm cottage is 6x6 (33,36)-(38,41) (wall at y 43); no forge light added. `w_inn` moved last in screenshots (its portal step carried later shots into the inn). Budget: worst draw calls 363 (hollow, unchanged), Saltmere texture memory 37 MB at shore / 35 night plaza (was 31/28), plaza 201 calls. Viewed `w_plaza` (reads well) and `w_street`: the south-row roofs cover the cross street from the camera, so the hero walks half under them; check on the phone. Shadows of 4 new sprites touch their canvas edge (warning only). |
+| 2026-11-16 | Gate 6 review | DONE | ~20 | none (PLAN.md only; main green, run 100) | Top model; no game code. T20 (resumed), T24–T26 used 25–50 calls; the art tasks stayed inside their 60, so task sizes stand. The owner's message came with the notes placeholder unfilled; asked once, answer: "scale good, crowding realistic", which approves the town. Milestone 7 written: T27 split into T27 (template + 3 cottages) and T28 (townhouses + warehouses), T29 smithy forge light (T25/T26 leftover), Gate 7. A portal's `"at"` may now be a tile, so the 7 interiors need no marker chars (only `npAHUY` and digits were free). Gold and the Reset price went unjudged at three gates and are dropped from the gate notes; the economy test holds the targets. Parking lot empty. |
 | 2026-11-16 | Off-plan: APK install size (owner asked) | DONE | ~30 | green (run 102, all tests pass) | Phone showed 150+ MB. Measured: game data only 22 MB (ETC2 only); the engine library is 76 MB and was stored compressed, so Android kept a second unpacked copy. CI now exports a release build through Gradle with `compress_native_libraries=false` (engine runs in place), same key; APK is `MirReborn.apk` (97.7 MB download, libs stored; installed ~100 MB instead of ~122 MB plus the unpacked copy). `--install-android-build-template` must sit on the export command line or Godot just runs the game and hangs. Bigger cut later: a custom engine build without 3D (Parking lot). |

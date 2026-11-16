@@ -857,7 +857,7 @@ the kit every later interior reuses), give `timber_house` the other
 building kinds, then lay the town out again around them. Gate 6 judges the
 new town before any more interiors are built (T27 waits in Later).
 
-- [ ] **T20 Buy-back** — model: Sonnet (resumed: the logic and its test
+- [x] **T20 Buy-back** — model: Sonnet (resumed: the logic and its test
   are on `main` from the STOPPED run; this is the panel only)
   - Already done, do not redo: `inventory.gd` `sold` list (4, session
     only), `sell()` records, `buy_back(i)`, `cannot_buy_back(i)`;

@@ -48,6 +48,10 @@ ANIMS_CIVIL = {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 2), "Attack": ("In
 # Clothing per body region (region -> (rgb, roughness, metallic)). Regions come
 # from which bone moves each part of the mesh.
 SKIN = ((0.62, 0.45, 0.35), 0.6, 0.0)
+LINEN = ((0.60, 0.54, 0.42), 0.95, 0.0)     # undyed linen
+OCHRE = ((0.52, 0.35, 0.13), 0.9, 0.0)      # quilted tunic
+BROWN = ((0.19, 0.12, 0.07), 0.8, 0.0)      # studded leather
+HIDE = ((0.14, 0.05, 0.04), 0.7, 0.0)       # black-red hide
 CHARS = {
     "sentry": {
         # sentries stand their post: no walking or dying needed
@@ -103,7 +107,36 @@ CHARS = {
                     "head": SKIN},
         "gear": ["hood", "coat", "pack", "purse"],
     },
+    # ---- the hero in layers (T16): four bodies by armour worn, four weapon overlays.
+    # Bodies are bare-headed, no weapon; weapons render alone with the hero_bare body as a holdout.
+    "hero_bare": {
+        "anims": ANIMS_ARMED,
+        "regions": {"torso": LINEN, "skirt": LINEN, "arms": LINEN, "hands": SKIN,
+                    "legs": ((0.45, 0.40, 0.31), 0.95, 0.0), "feet": ((0.12, 0.09, 0.07), 0.7, 0.0), "head": SKIN},
+        "gear": ["hair"],
+    },
+    "hero_padded": {
+        "anims": ANIMS_ARMED,
+        "regions": {"torso": OCHRE, "skirt": OCHRE, "arms": ((0.46, 0.31, 0.12), 0.9, 0.0), "hands": SKIN,
+                    "legs": ((0.30, 0.23, 0.15), 0.9, 0.0), "feet": ((0.12, 0.09, 0.07), 0.7, 0.0), "head": SKIN},
+        "gear": ["hair", "armour:padded"],
+    },
+    "hero_leather": {
+        "anims": ANIMS_ARMED,
+        "regions": {"torso": BROWN, "skirt": BROWN, "arms": ((0.17, 0.11, 0.07), 0.8, 0.0), "hands": ((0.10, 0.07, 0.05), 0.7, 0.0),
+                    "legs": ((0.13, 0.10, 0.08), 0.85, 0.0), "feet": ((0.07, 0.05, 0.04), 0.6, 0.0), "head": SKIN},
+        "gear": ["hair", "armour:leather"],
+    },
+    "hero_ember": {
+        "anims": ANIMS_ARMED,
+        "regions": {"torso": HIDE, "skirt": HIDE, "arms": ((0.12, 0.06, 0.06), 0.75, 0.0), "hands": ((0.08, 0.05, 0.05), 0.7, 0.0),
+                    "legs": ((0.11, 0.08, 0.07), 0.85, 0.0), "feet": ((0.06, 0.04, 0.04), 0.6, 0.0), "head": SKIN},
+        "gear": ["hair", "armour:ember"],
+    },
 }
+for _w in ("rusty", "bronze", "sabre", "fang"):
+    CHARS["hero_w_" + _w] = dict(CHARS["hero_bare"], gear=["hair"], holdout=True, weapon=_w)
+
 
 
 def fetch_ual():
@@ -236,7 +269,16 @@ def dress(rig, man, spec):
             k = 0.45 if "head" not in b.name else 0.15
             v.co = v.co + (closest - v.co) * k
     for g in spec["gear"]:
-        GEAR[g](rig)
+        if g.startswith("armour:"):
+            gear_armour(rig, g[7:])
+        else:
+            GEAR[g](rig)
+    if spec.get("holdout"):
+        # the body and clothes only cut the weapon where they cover it; they draw nothing themselves
+        for o in bpy.data.objects:
+            if o.type == "MESH":
+                o.is_holdout = True
+        gear_weapon(rig, spec["weapon"])
 
 
 def attach(obj, rig, bone):
@@ -402,6 +444,132 @@ def gear_purse(rig):
     o = add_mesh("purse", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06, location=hip + Vector((0.25, -0.06, -0.08))), leather)
     o.scale = (0.8, 0.6, 1.1)
     attach(o, rig, "DEF-spine.001")
+
+
+def bone_mid(rig, name, t=0.5):
+    b = rig.data.bones[name]
+    h, e = rig.matrix_world @ b.head_local, rig.matrix_world @ b.tail_local
+    return h + (e - h) * t
+
+
+def gear_armour(rig, kind):
+    """Shapes on top of the dyed body: padded = a thick quilted torso, leather = metal
+    shoulder pieces and a belt, ember = a raised collar and a hide skirt."""
+    chest = bone_mid(rig, "DEF-spine.002")
+    waist = bone_mid(rig, "DEF-spine.001", 0.2)
+    parts = []
+    if kind == "padded":
+        quilt = material("quilt", (0.55, 0.37, 0.14), 0.95, 0.0, noise=0.5)
+        o = add_mesh("quilt", lambda: bpy.ops.mesh.primitive_cylinder_add(radius=0.19, depth=0.5, location=(chest + waist) / 2 + Vector((0, 0, 0.04))), quilt)
+        o.scale = (1.0, 0.72, 1.0)
+        parts.append((o, "DEF-spine.002"))
+        for i in range(3):      # horizontal quilting seams
+            r = add_mesh("seam", lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.192, minor_radius=0.008, location=waist + Vector((0, 0, 0.12 * (i + 1)))), material("seam", (0.30, 0.19, 0.07), 0.9, 0.0))
+            r.scale = (1.0, 0.72, 1.0)
+            parts.append((r, "DEF-spine.002"))
+        for side in (-1, 1):    # padded sleeve tops
+            m = add_mesh("sleeve", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.085, location=bone_mid(rig, "DEF-upper_arm.L" if side > 0 else "DEF-upper_arm.R", 0.15)), quilt)
+            parts.append((m, "DEF-upper_arm.L" if side > 0 else "DEF-upper_arm.R"))
+    elif kind == "leather":
+        steel = material("studs", (0.45, 0.45, 0.47), 0.4, 0.8, noise=0.3)
+        belt = add_mesh("belt", lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.155, minor_radius=0.022, location=waist + Vector((0, 0, 0.02))), material("belt", (0.08, 0.05, 0.03), 0.7, 0.0))
+        belt.scale = (1.0, 0.75, 1.0)
+        parts.append((belt, "DEF-spine.001"))
+        for side, bn in ((1, "DEF-upper_arm.L"), (-1, "DEF-upper_arm.R")):
+            pl = add_mesh("pauldron", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.115, location=bone_mid(rig, bn, 0.1) + Vector((0, 0, 0.03))), steel)
+            pl.scale = (1.1, 1.0, 0.7)
+            parts.append((pl, bn))
+        for i in range(4):      # rivets down the front
+            st = add_mesh("stud", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.016, location=waist + Vector((0, -0.14, 0.08 * (i + 1)))), steel)
+            parts.append((st, "DEF-spine.002"))
+    elif kind == "ember":
+        hide = material("hide", (0.17, 0.06, 0.05), 0.7, 0.0, noise=0.4)
+        glow = material("ember", (0.45, 0.10, 0.04), 0.6, 0.0)
+        o = add_mesh("vest", lambda: bpy.ops.mesh.primitive_cylinder_add(radius=0.18, depth=0.46, location=(chest + waist) / 2 + Vector((0, 0, 0.04))), hide)
+        o.scale = (1.0, 0.7, 1.0)
+        parts.append((o, "DEF-spine.002"))
+        neck = bone_mid(rig, "DEF-spine.003", 0.95)
+        col = add_mesh("collar", lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.12, radius2=0.2, depth=0.16, location=neck + Vector((0, 0.03, 0.02))), hide)
+        col.scale = (1.0, 0.8, 1.0)
+        parts.append((col, "DEF-spine.003"))
+        rim = add_mesh("collar_rim", lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.012, location=neck + Vector((0, 0.03, 0.1))), glow)
+        rim.scale = (1.0, 0.8, 1.0)
+        parts.append((rim, "DEF-spine.003"))
+        tail = add_mesh("hideskirt", lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.2, radius2=0.14, depth=0.26, location=waist + Vector((0, 0, -0.12))), hide)
+        tail.scale = (1.0, 0.8, 1.0)
+        parts.append((tail, "DEF-spine.001"))
+    for o, bone in parts:
+        attach(o, rig, bone)
+
+
+WEAPONS = {
+    # length m, half-width m, curve (total bend, rad), blade rgb/rough/metal, guard rgb, grip rgb, teeth, red glow
+    "rusty": dict(length=0.55, width=0.032, curve=0.0, blade=((0.34, 0.21, 0.13), 0.9, 0.3), guard=(0.28, 0.17, 0.11), grip=(0.12, 0.08, 0.05)),
+    "bronze": dict(length=0.72, width=0.04, curve=0.0, blade=((0.62, 0.42, 0.18), 0.4, 0.85), guard=(0.55, 0.37, 0.16), grip=(0.10, 0.07, 0.05)),
+    "sabre": dict(length=0.95, width=0.03, curve=0.55, blade=((0.72, 0.73, 0.75), 0.3, 0.9), guard=(0.50, 0.38, 0.24), grip=(0.42, 0.32, 0.20)),
+    "fang": dict(length=0.85, width=0.045, curve=0.2, blade=((0.16, 0.06, 0.06), 0.5, 0.5), guard=(0.12, 0.08, 0.07), grip=(0.07, 0.05, 0.05), teeth=5, glow=True),
+}
+
+
+def gear_weapon(rig, kind):
+    """A one-handed blade held in the right fist; blade length, width, bend and
+    materials per WEAPONS[kind]. Built from short segments so it can curve."""
+    w = WEAPONS[kind]
+    b = rig.data.bones["DEF-hand.R"]
+    hand = rig.matrix_world @ b.head_local
+    along = (rig.matrix_world @ b.tail_local - hand).normalized()
+    grip = hand + along * 0.08
+    m3 = rig.matrix_world.to_3x3() @ b.matrix_local.to_3x3()
+    z = (m3 @ Vector((0, 0, 1))).normalized()       # blade direction (out of the fist)
+    y = (m3 @ Vector((0, 1, 0))).normalized()       # across the blade (its width)
+    x = z.cross(y).normalized()                     # blade thickness
+    (rgb, rough, metal) = w["blade"]
+    blade_m = material("blade_" + kind, rgb, rough, metal, noise=0.3 if kind == "rusty" else 0.2)
+    if w.get("glow"):
+        bsdf = blade_m.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Emission Color"].default_value = (0.25, 0.015, 0.01, 1)
+        bsdf.inputs["Emission Strength"].default_value = 0.12
+    guard_m = material("guard_" + kind, w["guard"], 0.7, 0.3, noise=0.3)
+    grip_m = material("grip_" + kind, w["grip"], 0.8, 0.0, noise=0.2)
+    parts = []
+
+    def place(o, centre, zdir, ydir):
+        xd = zdir.cross(ydir).normalized()
+        yd = xd.cross(zdir).normalized()
+        from mathutils import Matrix
+        rot = Matrix(((xd.x, yd.x, zdir.x), (xd.y, yd.y, zdir.y), (xd.z, yd.z, zdir.z)))
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = rot.to_quaternion()
+        o.location = centre
+        parts.append(o)
+
+    n = 6
+    seg = w["length"] / n
+    pos = grip + z * 0.07
+    for i in range(n):
+        a = w["curve"] * (i + 0.5) / n                    # bend towards the width axis
+        d = (z * math.cos(a) + y * math.sin(a)).normalized()
+        taper = 1.0 - 0.55 * (i / n) ** 2                 # narrower towards the tip
+        sg = add_mesh("blade%d" % i, lambda: bpy.ops.mesh.primitive_cube_add(size=1, location=pos), blade_m)
+        sg.scale = (0.012, w["width"] * 2 * taper, seg * 1.08)
+        place(sg, pos + d * seg / 2, d, y)
+        pos = pos + d * seg
+    if w.get("teeth"):
+        for i in range(w["teeth"]):                       # jagged fang notches along the back edge
+            t = (i + 0.7) / (w["teeth"] + 0.5)
+            at = grip + z * (0.07 + w["length"] * t)
+            tooth = add_mesh("tooth%d" % i, lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.022, radius2=0.0, depth=0.07, location=at), blade_m)
+            place(tooth, at - y * (w["width"] * (1 - 0.5 * t) + 0.02), -y, x)
+    guard = add_mesh("guard", lambda: bpy.ops.mesh.primitive_cube_add(size=1, location=grip + z * 0.05), guard_m)
+    guard.scale = (0.03, 0.17 if kind != "rusty" else 0.12, 0.022)
+    place(guard, grip + z * 0.05, z, y)
+    hilt = add_mesh("hilt", lambda: bpy.ops.mesh.primitive_cylinder_add(radius=0.017, depth=0.15, location=grip - z * 0.02), grip_m)
+    place(hilt, grip - z * 0.02, z, y)
+    pom = add_mesh("pommel", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.026, location=grip - z * 0.1), guard_m)
+    parts.append(pom)
+    for o in parts:
+        o.is_holdout = False
+        attach(o, rig, "DEF-hand.R")
 
 
 GEAR = {"hood": gear_hood, "coat": gear_coat, "pack": gear_pack, "purse": gear_purse, "helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,

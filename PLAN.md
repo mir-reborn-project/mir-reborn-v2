@@ -11,7 +11,7 @@ first priority: a small finished task beats a large unfinished one.**
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T30 Farmhouse gate (a one-tile gate in the town wall at (34, 43) so the farmhouse door can be reached from town). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T31 Forge glow you can see (a second fire and light just outside the smithy's open front). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -1155,7 +1155,7 @@ way round is the north gate (x 18-20): about 71 steps from the tile just
 south of the wall. The map and the portal are fine (a BFS from `S` reaches
 all seven steps). The interior test passes because it teleports.
 
-- [ ] **T30 Farmhouse gate** — model: Sonnet (budget 20 tool calls)
+- [x] **T30 Farmhouse gate** — model: Sonnet (budget 20 tool calls)
   - Open a one-tile gate in the town wall at (34, 43):
     `put(34, 43, "d")` in `gen_world.py`, after the existing placements,
     the same ground as the north gate's `ddd`. Regenerate
@@ -1313,3 +1313,4 @@ all seven steps). The interior test passes because it teleports.
 | 2026-11-16 | T27 Interior template and cottages | DONE | ~30 | pending (CI run for this push); local: interior, interior template, playthrough and every earlier PASS line pass | New `data/interiors.gd` (`LIST`, `interior_rows(w, d, door_x, kind)` where door_x is counted from x0, `build(id)`, plus `glow()` for rug/fire/lights and `exit_tile(id)`); `load_map` takes `Interiors.build` for unknown ids and accepts a `Vector2i` `at`. Names: Netmender's Cottage, Saltcooper's Cottage, Hollowfield Farmhouse. Departures: the town wall sits on the tile south of the farmhouse step, so that entry has an `"out"` tile (34, 42) instead of step + (0, 1); the farmer who stood on that step moved to (37, 42). Viewed `i_cottage.png` once: hearth against the wall, nothing floats or is mirrored; 29/42 floor free. |
 | 2026-11-16 | T28 Townhouse and warehouse interiors | DONE | ~20 | pending (CI run for this push); local: interior, interior template, playthrough and every earlier PASS line pass | Four `LIST` rows (Chandler's and Ropewalker's Townhouse, Harbour Warehouse, Tallow Store), portal chars `4`-`7`, `_furnish_townhouse` (e partition at y 3, gap in the door's column, hearth/table front, bed/chest/shelf back, hearth + candle lights) and `_furnish_warehouse` (north row of R/k, west column + east pair only on the 10x8, aisle clear, one dim lantern). `glow` got an optional `door_x`. Chest sits at the bed's foot (4, 1): at (2, 2) it sealed the corner. Added `i_townhouse` to screenshots; not viewed (no-images rule). |
 | 2026-11-16 | Gate 7 review | DONE | ~20 | none (PLAN.md only; main green, run 109) | Top model; no game code. T29 (PR #41, green) left no Log line and did not rewrite "Next session"; its diff is 4 lines in `maps.gd`. T27/T28 used 30/20 calls against 40, so task sizes stand. Asked once for the notes: interiors match the inn; some too empty (kind unnamed); forge hidden under the roof; can't get into the farmhouse. Traced the farmhouse to the town wall hiding its step and a 75-tile walk from `S` (map and portal are fine); a gate at (34, 43) makes it 24 ((35, 43) opens onto the inn corner). Milestone 8 written: T30 farmhouse gate, T31 forge spill light, T32 people at home (from Later), Gate 8. Parking lot empty. |
+| 2026-11-16 | T30 Farmhouse gate | DONE | ~14 | pending (CI run for this push) | Gate `put(34, 43, "d")` in `gen_world.py`; only that tile of `world_saltmere.gd` changed. New `door_walk_checks` in `interior.gd` (`PASS interior doors`): walks from `S` are 11-35 tiles, farmhouse 24 (was 75). Local run: interior passes; playthrough left to CI. |

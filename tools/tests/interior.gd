@@ -41,6 +41,9 @@ func _process(delta: float) -> bool:
 	print("door portal: %s, floor 7x9: %s, path to corner: %d, path to doorway: %d, lights+npc: %s, back outside at %s: %s" % [door, size_ok, path.size(), path_door.size(), lit, outside, back])
 	print("PASS interior" if ok else "FAIL interior")
 	var all_ok := ok and template_checks()
+	var doors_ok := door_walk_checks()
+	print("PASS interior doors" if doors_ok else "FAIL interior doors")
+	all_ok = all_ok and doors_ok
 	print("PASS interior template" if all_ok else "FAIL interior template")
 	quit(0 if all_ok else 1)
 	return false
@@ -81,4 +84,17 @@ func template_checks() -> bool:
 		var good: bool = portal and floor_ok and not path.is_empty() and enough and back
 		print("%s: portal %s, floor %dx%d %s, path %d, free %d/%d, exit %s" % [id, portal, w, d, floor_ok, path.size(), free, w * d, back])
 		all_ok = all_ok and good
+	return all_ok
+
+
+# T30: every door step is reachable on foot from Saltmere's start tile in at most 40 tiles.
+func door_walk_checks() -> bool:
+	var all_ok := true
+	g.load_map("saltmere", "S")
+	var start: Vector2i = g.markers["S"]
+	for id: String in Interiors.LIST:
+		var step: Vector2i = Interiors.LIST[id]["step"]
+		var n: int = g.path_to(start, step).size()
+		print("walk S -> %s step: %d tiles" % [id, n])
+		all_ok = all_ok and n > 0 and n <= 40
 	return all_ok

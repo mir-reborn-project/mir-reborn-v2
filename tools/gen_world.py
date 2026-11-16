@@ -331,6 +331,11 @@ put(37, 66, "5")   # townhouse_south
 put(49, 53, "6")   # warehouse_north
 put(53, 65, "7")   # warehouse_south
 
+# ------------------------------------------------------------------ farmhouse gate (T30)
+# The town wall stood between the farmhouse step (35, 42) and the town; a one-tile gate lets the
+# hero reach it. Not (35, 43): (35, 44) is the inn corner.
+put(34, 43, "d")
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:

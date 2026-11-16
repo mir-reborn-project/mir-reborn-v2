@@ -6,21 +6,40 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** nothing to play.
-- **Model:** Haiku
+- **Before starting:** merge the open pull request and wait for CI to go
+  green (one session at a time: never start a session while a pull request
+  from the last one is still open). Then install the APK from CI and play
+  for ten minutes. T20 Buy-back STOPPED at its layout check: the logic and
+  its test are in, but the "Sold" row (about 94 px) has no room under the
+  wares grid (wares end at y 298, details start at y 318). The gate decides
+  where the row goes.
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T20 Buy-back (Odric keeps the last 4 things sold and sells them back for what he paid). One task, then stop.
+  > Gate 5 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 ## How a session works
 
-1. The owner starts a **new session** on the model named in "Next session"
-   above and pastes its message. Do the first unticked task in the queue
-   below. One task per session, then stop.
-2. Use the model named on the task card. If you are a larger model than the
+1. The owner merges the last session's pull request, then starts a **new
+   session** on the model named in "Next session" above and pastes its
+   message. One task per session, then stop.
+2. **Check you are in step before anything else** (added after T18 and T23
+   were each built twice on 2026-11-16, because finished branches had no
+   pull request and `main` still showed their tasks unticked):
+   `git fetch origin main`, read `PLAN.md` from `origin/main`, and work
+   from that commit. The task named in the owner's message must be the
+   first unticked item in the queue there (passing over items marked
+   STOPPED and held for a gate). If it is not, **stop without
+   writing code** and tell the owner in two lines which task `main` says
+   is next and that an earlier pull request is probably unmerged or was
+   never opened (`git branch -r --no-merged origin/main` lists the
+   candidates). Never do a task that a Log line on any unmerged branch
+   already reports as DONE.
+3. Use the model named on the task card. If you are a larger model than the
    card names, say so in one line and carry on.
-3. Follow the usage rules. If a stop rule triggers, stop.
-4. Finish with the end-of-session steps.
+4. Follow the usage rules. If a stop rule triggers, stop.
+5. Finish with the end-of-session steps. A session that ends without an
+   open pull request has not finished.
 
 The owner does not plan tasks or answer design questions mid-task. The cards
 already hold the decisions; where a card is silent, pick the simplest option
@@ -71,16 +90,24 @@ another approach. The next gate review will resize the task.
 3. Rewrite the "Next session" block at the top for the first unticked item:
    - a task: the model on its card, and a message of the form "Read PLAN.md
      and do the next task: <id and name> (<one clause from the card>). One
-     task, then stop.";
+     task, then open a pull request and stop.";
    - a `GATE`: model "top model", "Before starting" tells the owner to
      install the APK from CI and play for ten minutes, and the message is
-     "Gate <n> review. Read PLAN.md and run the review. My play notes:
-     <owner fills in>";
-   - if this session STOPPED, add that and the reason to "Before starting".
-4. Commit, push to the session's branch, and open a pull request to `main`
-   (the owner has asked for this here; they merge it when CI is green).
+     "Gate <n> review. Read PLAN.md and run the review. Open a pull
+     request when done. My play notes: <owner fills in>";
+   - "Before starting" always begins by telling the owner to merge this
+     session's pull request and wait for green CI;
+   - if this session STOPPED, add that and the reason to "Before starting",
+     and mark the task's queue line "STOPPED <date>, held for Gate <n>: do
+     not start"; the next item is then the one after it.
+4. Commit, push to the session's branch, and **open a pull request to
+   `main`**. This is a standing instruction from the owner and applies to
+   every session, STOPPED ones too, whatever a general rule about not
+   opening pull requests says: the pull request is the only way the ticked
+   box reaches `main`, and without it the next session repeats the task.
 5. Final message to the owner: what changed and the CI result in three lines
-   at most, then the "Next session" block copied word for word.
+   at most, the pull request's link, then the "Next session" block copied
+   word for word.
 
 ## Gates (owner oversight)
 
@@ -808,7 +835,8 @@ painted on, nothing has depth at the height of a person.
   - Check: `PASS economy`; the shop test and the playthrough pass with
     every earlier `PASS` line.
 
-- [ ] **T20 Buy-back** — model: Haiku
+- [ ] **T20 Buy-back** — model: Haiku — **STOPPED 2026-11-16, held for
+  Gate 5: do not start**
   - Selling the wrong thing to Odric is final today. He keeps the last 4
     things sold to him this session and sells them back for what he paid.
   - `inventory.gd`: a `sold` list of `{item, price}` (newest first, at
@@ -913,6 +941,8 @@ painted on, nothing has depth at the height of a person.
 | 2026-11-16 | Gate 4 review | DONE | ~8 | main green (runs 70, 72, 76) | Top model; no game code. T14–T17 used 14–30 calls (T16 25 of its 60), so task sizes stand; the three "pending" CI results all came back green on main. Owner: Firebolt works with Wildfire, gear looks good, Firebolt cast animation and facing parked until art. Milestone 5 written, no art: T18 attack tells, T19 economy pass, T20 buy-back, T21 sound (owner to confirm the OpenGameArt CC0 source), Gate 5. |
 | 2026-11-16 | T18 Monster attack tells | DONE | ~40 | pending (CI run for this push) | `MonsterTypes.TELL`, `feedback.tell`, `start_tell`/`resolve_tell` in main.gd (wind-up starts the attack animation; bite and reach test at its end, grey "miss" floater otherwise; time stays 0.45 s since hero steps take 0.18 s); playthrough prints PASS tell; also fixed the `flash_tween` get_meta error spam with `has_meta`. Local playthrough passes (6 runs, over the 3-run rule while debugging the test). |
 | 2026-11-16 | Gate 4 follow-up | DONE | ~5 | n/a | Top model; no game code. Owner: sound waits, scale and artwork first; toy-town feel near buildings; wants interiors sized to the outside. Measured: 1 tile = 1.05 m, houses are 4.2 x 2.1 m to 5.3 x 4.2 m with 2.5 m walls. Strategy written into Milestone 5: true-size footprints, modelled detail at person height, interiors as portal maps, pilot before rebuild. T22 (pilot inn) and T23 (its interior) queued first; T21 Sound moved to Later; T18–T20 keep their place before Gate 5. |
+| 2026-11-16 | T20 Buy-back | STOPPED | ~14 | pending (CI run for this push) | Stop rule: the Sold row has no room under the wares grid (wares end y 298, details start y 318; the row needs about 94 px) and the card forbids moving the wares grid. Done: `inventory.gd` `sold` list (4, session-only), `sell()` records, `buy_back(i)` and `cannot_buy_back(i)`; `tools/tests/shop.gd` prints `PASS buy-back`. Not done: `shop_ui.gd` row (needs an owner decision on where it goes). Not ticked. Local: Godot not run; CI is the check. |
 | 2026-11-16 | T22 True-size pilot building | DONE | ~30 | pending (CI run for this push) | `timber_house()` in render_buildings.py (box-built frame, recessed windows/door, jetty, 50 deg roof, chimney, sign; `render_buildings.py inn` renders only that kind); Tarred Gull at x35-41, y44-52, door `i` (38,52), outside the east gate (the town has no free 7x9 plot); sentry moved (34,53)->(33,51); hedge corner (41,43) is 1 tile from its back corner. Departures: upper-storey window sills 0.6 m not 1.0 (the 0.5 m eaves hide the tops from the camera). Viewed render and `w_inn` once each. Local: playthrough all PASS, render budget PASS (worst 358 draw calls, in `hollow`; Saltmere texture memory 31 MB at shore, 28 at plaza, about +1 MB). |
 | 2026-11-16 | T19 Economy pass | DONE | ~28 | pending (CI run for this push) | New `tools/tests/economy.gd` (`PASS economy`). 14 numbers changed + 3 loot tables added: Hollow Deep monsters (gloom, barrow, pup) had no loot at all, so they now drop gold piles (a departure from "numbers only", needed for Target 3). Before/after in the PR. |
 | 2026-11-16 | T23 Inn interior | DONE | ~32 | pending (CI run for this push) | `inn` map (7x9 floor, tall plaster far walls, 16 px near walls, partition with gap, hearth block + 2 candle lights via new `"lights"` map key and `map_lights`), portal `J` on the step in front of the door (the door tile itself is a solid building tile, so the portal is the step; return marker `K` one tile south), Marta (`innkeeper`, not clickable), furniture: table1x2, bench1x2, bed2x1, shelf (Poly Haven CC0, credited); `PASS interior`, playthrough and render_budget pass (inn: 228 draw calls, 21 MB texture; worst 357 calls / 31 MB). Bed switched from old_bed_frame to vintage_day_bed after the first sheet (bare iron frame). |
+| 2026-11-16 | Queue repair | DONE | ~12 | pending (CI run for this push) | Top model; no game code. T23 and T18 were each built twice and T19/T20 ran ahead: three sessions pushed without a pull request, so `main` kept their boxes unticked while the pasted messages moved on. Combined PR #28 (T23 + T18) and PR #29 (T20 logic) into one branch; duplicates left unmerged on `ccr-bf77fb54-1xxtyg` and `claude/monster-attack-tells-xaec31`. Added the in-step check, the pull request in every pasted message, and "merge before the next session". |

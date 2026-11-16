@@ -86,6 +86,8 @@ const NPC_TYPES := {
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
+	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "townsfolk", "tint": Color(1.0, 0.82, 0.7), "scale": 0.97, "wander": 0,
+		"col": Color(1.0, 0.75, 0.5), "face": "000"},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 }
@@ -277,6 +279,7 @@ var portals: Array = []
 var cleared := false
 var wall_nodes: Array = []   # walls and props, freed on map change
 var torches: Array = []
+var map_lights: Array = []   # fixed warm lights a map lists under "lights" (hearth, candles)
 var lamp_glows: Array = []   # glow holders on lantern glass, one per lamppost
 var lamps: Array = []   # world positions of lampposts and the lighthouse light (day_night maps)
 var daynight = DayNight.new()
@@ -959,6 +962,10 @@ func load_map(id: String, at: String) -> void:
 	var inherit: Array[Vector2i] = []   # walkable markers and props take their neighbours' ground
 	floor_tiles.clear()
 	torches.clear()
+	map_lights.clear()
+	for ml: Dictionary in map_def.get("lights", []):
+		map_lights.append({"pos": grid_to_screen(Vector2(ml["tile"])) + Vector2(0, -float(ml["lift"])), "radius": ml["radius"],
+			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1})
 	lamps.clear()
 	lamp_glows.clear()
 	var lighthouse_tiles: Array[Vector2i] = []
@@ -2544,6 +2551,9 @@ func update_lights() -> void:
 	for tc: Dictionary in torches:
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
 		add.call(tc["pos"], 280.0, 0.95 * tf, Color(1.0, 0.7, 0.4))
+	for ml: Dictionary in map_lights:
+		var mf := 0.9 + 0.07 * sin(now * 9.0 + ml["phase"]) + 0.03 * sin(now * 5.1 + ml["phase"] * 2.0)
+		add.call(ml["pos"], ml["radius"], ml["strength"] * mf, Color(1.0, 0.68, 0.38))
 	if map_def.get("day_night", false) and daynight.lamps_on():
 		for lp: Vector2 in lamps:
 			add.call(lp, 300.0, 0.9, Color(1.0, 0.75, 0.42))

@@ -109,7 +109,52 @@ const MAPS := {
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},
 			"F": {"to": "hollow", "at": "S", "label": "The Hollow Deep", "color": Color(0.35, 0.9, 0.85)},
+			"J": {"to": "inn", "at": "S", "label": "The Tarred Gull", "color": Color(1.0, 0.75, 0.4)},
 		},
+	},
+	# The Tarred Gull, inside: 7 x 9 tiles of floor (the building's footprint) in a ring of walls.
+	# Far walls (west column, north row) are tall plaster; near walls are low so they hide nothing.
+	"inn": {
+		"name": "The Tarred Gull",
+		"theme": "saltmere",
+		"ambient": Color(0.36, 0.3, 0.25),
+		"respawns": false,
+		"default_ground": "planks",
+		"ground": {".": "planks"},
+		"ground_span": {"planks": 2.0},
+		"splat": {"relief": {"planks": 0.2}, "rigid": ["planks"], "wall_shadow": 0.6},
+		"grade": {"saturation": 0.9, "contrast": 1.1, "brightness": 1.0, "tint": Color(1.08, 0.98, 0.84), "vignette": 0.5},
+		"blocks": {
+			"P": {"top": "stone_top", "side": "plaster_side", "h": 125},
+			"e": {"top": "stone_top", "side": "plaster_side", "h": 16},
+			"q": {"top": "wood", "side": "plaster_side", "h": 60},
+			"f": {"top": "stone_top", "side": "stone_side", "h": 40},
+		},
+		"props": {"s": "shelf", "k": ["barrel", "crates", "goods"]},
+		"structures": {"B": "bed", "T": "table", "N": "bench"},
+		"npcs": {"A": "innkeeper"},
+		# warm point lights through the same list torches use: tile, height above it, radius, strength
+		"lights": [
+			{"tile": Vector2i(1, 7), "lift": 40, "radius": 360.0, "strength": 1.3},      # the hearth
+			{"tile": Vector2i(3, 6), "lift": 52, "radius": 150.0, "strength": 0.5},      # candles
+			{"tile": Vector2i(6, 7), "lift": 52, "radius": 150.0, "strength": 0.5},
+		],
+		"portals": {
+			"X": {"to": "saltmere", "at": "K", "label": "Saltmere", "color": Color(1.0, 0.8, 0.45)},
+		},
+		"rows": [
+			"PPPPPPPPP",
+			"P...BB..e",
+			"Ps......e",
+			"Ps......e",
+			"Pqqq.qqqe",
+			"P.......e",
+			"P.NT.NT.e",
+			"PfNT.NT.e",
+			"P.A....ke",
+			"P...S..ke",
+			"PeeeXeeee",
+		],
 	},
 	"warrens": {
 		"name": "The Foxfire Warrens",

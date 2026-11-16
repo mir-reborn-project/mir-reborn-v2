@@ -10,7 +10,7 @@ first priority: a small finished task beats a large unfinished one.**
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T23 Inn interior (the inn's door leads to a room the size of its own footprint, built as a portal map). One task, then stop.
+  > Read PLAN.md and do the next task: T18 Monster attack tells (monsters wind up with a visible tell before a bite, and a hero who steps away avoids it). One task, then stop.
 
 ## How a session works
 
@@ -688,7 +688,7 @@ painted on, nothing has depth at the height of a person.
     perf numbers: note Saltmere's texture memory before and after in the
     Log); the inn PNG is at most 2048 px wide.
 
-- [ ] **T23 Inn interior** — model: Sonnet (budget 60 tool calls; stop
+- [x] **T23 Inn interior** — model: Sonnet (budget 60 tool calls; stop
   if the interior map does not load by call 30)
   - The inn's door leads inside. The room is the inn's own footprint, so
     inside and outside agree in size.
@@ -914,3 +914,4 @@ painted on, nothing has depth at the height of a person.
 | 2026-11-16 | Gate 4 follow-up | DONE | ~5 | n/a | Top model; no game code. Owner: sound waits, scale and artwork first; toy-town feel near buildings; wants interiors sized to the outside. Measured: 1 tile = 1.05 m, houses are 4.2 x 2.1 m to 5.3 x 4.2 m with 2.5 m walls. Strategy written into Milestone 5: true-size footprints, modelled detail at person height, interiors as portal maps, pilot before rebuild. T22 (pilot inn) and T23 (its interior) queued first; T21 Sound moved to Later; T18–T20 keep their place before Gate 5. |
 | 2026-11-16 | T22 True-size pilot building | DONE | ~30 | pending (CI run for this push) | `timber_house()` in render_buildings.py (box-built frame, recessed windows/door, jetty, 50 deg roof, chimney, sign; `render_buildings.py inn` renders only that kind); Tarred Gull at x35-41, y44-52, door `i` (38,52), outside the east gate (the town has no free 7x9 plot); sentry moved (34,53)->(33,51); hedge corner (41,43) is 1 tile from its back corner. Departures: upper-storey window sills 0.6 m not 1.0 (the 0.5 m eaves hide the tops from the camera). Viewed render and `w_inn` once each. Local: playthrough all PASS, render budget PASS (worst 358 draw calls, in `hollow`; Saltmere texture memory 31 MB at shore, 28 at plaza, about +1 MB). |
 | 2026-11-16 | T19 Economy pass | DONE | ~28 | pending (CI run for this push) | New `tools/tests/economy.gd` (`PASS economy`). 14 numbers changed + 3 loot tables added: Hollow Deep monsters (gloom, barrow, pup) had no loot at all, so they now drop gold piles (a departure from "numbers only", needed for Target 3). Before/after in the PR. |
+| 2026-11-16 | T23 Inn interior | DONE | ~32 | pending (CI run for this push) | `inn` map (7x9 floor, tall plaster far walls, 16 px near walls, partition with gap, hearth block + 2 candle lights via new `"lights"` map key and `map_lights`), portal `J` on the step in front of the door (the door tile itself is a solid building tile, so the portal is the step; return marker `K` one tile south), Marta (`innkeeper`, not clickable), furniture: table1x2, bench1x2, bed2x1, shelf (Poly Haven CC0, credited); `PASS interior`, playthrough and render_budget pass (inn: 228 draw calls, 21 MB texture; worst 357 calls / 31 MB). Bed switched from old_bed_frame to vintage_day_bed after the first sheet (bare iron frame). |

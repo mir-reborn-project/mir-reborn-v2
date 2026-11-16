@@ -105,6 +105,10 @@ const MAPS := {
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).
 		"structures": {"m": "stall"},
+		# The smithy forge (building 22,46..28,52, hearth against its north wall): burns day and night,
+		# so it is a map light, not one of the lamps that switch on at dusk.
+		"fires": [{"at": Vector2(25.0, 46.6), "lift": 40, "size": 1.7}],
+		"lights": [{"tile": Vector2i(25, 47), "lift": 45, "radius": 360.0, "strength": 1.3}],
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
 		"portals": {

@@ -1122,7 +1122,7 @@ exactly as it is.
   - Check: `PASS interior template` covers all seven interiors, and the
     playthrough passes; render_budget passes (left to CI).
 
-- [ ] **T29 Smithy forge light** — model: Sonnet (budget 20 tool calls)
+- [x] **T29 Smithy forge light** — model: Sonnet (budget 20 tool calls)
   - T25 left the forge unlit: it is dark and mostly hidden by the roof
     from the game camera. Add a `fires` entry and a `lights` entry to
     the Saltmere map at the forge hearth inside the smithy footprint

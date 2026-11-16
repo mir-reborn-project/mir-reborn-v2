@@ -15,6 +15,14 @@ const LIST := {
 	# the town wall runs along the tile south of the farmhouse step: leave to the west of it
 	"farmhouse": {"kind": "cottage", "name": "Hollowfield Farmhouse", "x0": 33, "y0": 36, "x1": 38, "y1": 41,
 		"door": Vector2i(35, 41), "step": Vector2i(35, 42), "out": Vector2i(34, 42)},
+	"townhouse_north": {"kind": "townhouse", "name": "Chandler's Townhouse", "x0": 8, "y0": 45, "x1": 14, "y1": 52,
+		"door": Vector2i(11, 52), "step": Vector2i(11, 53)},
+	"townhouse_south": {"kind": "townhouse", "name": "Ropewalker's Townhouse", "x0": 34, "y0": 58, "x1": 40, "y1": 65,
+		"door": Vector2i(37, 65), "step": Vector2i(37, 66)},
+	"warehouse_north": {"kind": "warehouse", "name": "Harbour Warehouse", "x0": 45, "y0": 45, "x1": 54, "y1": 52,
+		"door": Vector2i(49, 52), "step": Vector2i(49, 53)},
+	"warehouse_south": {"kind": "warehouse", "name": "Tallow Store", "x0": 51, "y0": 57, "x1": 55, "y1": 64,
+		"door": Vector2i(53, 64), "step": Vector2i(53, 65)},
 }
 
 
@@ -45,6 +53,10 @@ static func interior_rows(w: int, d: int, door_x: int, kind: String) -> Array:
 	grid[d][dx] = "S"
 	if kind == "cottage":
 		_furnish_cottage(grid, w, d)
+	elif kind == "townhouse":
+		_furnish_townhouse(grid, w, d, dx)
+	elif kind == "warehouse":
+		_furnish_warehouse(grid, w, d, dx)
 	var rows: Array = []
 	for r: Array in grid:
 		rows.append("".join(r))
@@ -52,7 +64,20 @@ static func interior_rows(w: int, d: int, door_x: int, kind: String) -> Array:
 
 
 # What the furniture adds besides blocks: the rug, the fire and the lights.
-static func glow(kind: String, w: int, d: int) -> Dictionary:
+static func glow(kind: String, w: int, d: int, door_x: int = 0) -> Dictionary:
+	if kind == "townhouse":
+		var ty := 5
+		return {
+			"fixed_decals": [{"kind": "rug", "at": Vector2(3.5, ty + 0.5)}],
+			"fires": [{"at": Vector2(0.85, ty + 0.5), "lift": 30, "size": 1.7}],
+			"lights": [
+				{"tile": Vector2i(1, ty + 1), "lift": 40, "radius": 330.0, "strength": 1.2},     # the hearth
+				{"tile": Vector2i(6, 2), "lift": 52, "radius": 140.0, "strength": 0.45},         # a candle in the back room
+			],
+		}
+	if kind == "warehouse":
+		# one dim lantern beside the door
+		return {"lights": [{"tile": Vector2i(door_x + 2, d - 1), "lift": 50, "radius": 220.0, "strength": 0.55}]}
 	if kind == "cottage":
 		var hy := 3
 		return {
@@ -86,6 +111,45 @@ static func _furnish_cottage(grid: Array, w: int, d: int) -> void:
 	grid[d][w] = "k"
 
 
+# Townhouse: a low partition across the floor at about two-thirds depth with a 1-tile gap in the
+# door's column. Front room (south): hearth on the west wall, table with a bench and a chair.
+# Back room (north): bed along the north wall, chest at its foot, wall shelf.
+static func _furnish_townhouse(grid: Array, w: int, d: int, dx: int) -> void:
+	var py := 3
+	for x in range(1, w + 1):
+		if x != dx:
+			grid[py][x] = "e"
+	grid[1][2] = "B"
+	grid[1][3] = "B"
+	grid[1][4] = "t"
+	grid[1][w] = "d"
+	var hy := 5
+	grid[hy][1] = "H"
+	grid[hy + 1][1] = "H"
+	grid[hy][w - 1] = "T"
+	grid[hy + 1][w - 1] = "T"
+	grid[hy][w - 2] = "N"
+	grid[hy + 1][w - 2] = "N"
+	grid[hy][w] = "w"
+	grid[d][1] = "k"
+	grid[d][w] = "k"
+
+
+# Warehouse: kegs, crates and racks in a row along the north wall and (10-wide only) down the
+# west wall, an aisle down the door's column to the far wall. (1, 1) stays free.
+static func _furnish_warehouse(grid: Array, w: int, d: int, dx: int) -> void:
+	var north := ["R", "R", "k", "R", "k", "R", "R", "k", "k", "R"]
+	for x in range(2, w + 1):
+		if x != dx:
+			grid[1][x] = north[(x - 2) % north.size()]
+	if d >= 8 and w >= 8:
+		for y in range(3, d - 1):
+			if y != 5:
+				grid[y][1] = "k" if y % 2 == 1 else "R"
+		for y in [3, 4]:
+			grid[y][w] = "k"
+
+
 static func build(id: String) -> Dictionary:
 	var e: Dictionary = LIST[id]
 	var w: int = e["x1"] - e["x0"] + 1
@@ -116,5 +180,5 @@ static func build(id: String) -> Dictionary:
 		},
 		"rows": rows,
 	}
-	def.merge(glow(e["kind"], w, d), true)
+	def.merge(glow(e["kind"], w, d, (e["door"] as Vector2i).x - int(e["x0"]) + 1), true)
 	return def

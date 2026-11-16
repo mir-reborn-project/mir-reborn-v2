@@ -114,6 +114,10 @@ const MAPS := {
 			"1": {"to": "cottage_west", "at": "S", "label": "Netmender's Cottage", "color": Color(1.0, 0.75, 0.4)},
 			"2": {"to": "cottage_east", "at": "S", "label": "Saltcooper's Cottage", "color": Color(1.0, 0.75, 0.4)},
 			"3": {"to": "farmhouse", "at": "S", "label": "Hollowfield Farmhouse", "color": Color(1.0, 0.75, 0.4)},
+			"4": {"to": "townhouse_north", "at": "S", "label": "Chandler's Townhouse", "color": Color(1.0, 0.75, 0.4)},
+			"5": {"to": "townhouse_south", "at": "S", "label": "Ropewalker's Townhouse", "color": Color(1.0, 0.75, 0.4)},
+			"6": {"to": "warehouse_north", "at": "S", "label": "Harbour Warehouse", "color": Color(1.0, 0.75, 0.4)},
+			"7": {"to": "warehouse_south", "at": "S", "label": "Tallow Store", "color": Color(1.0, 0.75, 0.4)},
 		},
 	},
 	# The Tarred Gull, inside: 7 x 9 tiles of floor (the building's footprint) in a ring of walls.

@@ -78,8 +78,9 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
         run: |
           mkdir -p build
-          "$GODOT" --headless --path . --install-android-build-template
-          "$GODOT" --headless --path . --export-release "Android" build/MirReborn.apk
+          # --install-android-build-template only works together with an export
+          # flag; on its own it just runs the game and never exits.
+          timeout 20m "$GODOT" --headless --path . --install-android-build-template --export-release "Android" build/MirReborn.apk
           test -f build/MirReborn.apk
           ls -l build/MirReborn.apk
           unzip -lv build/MirReborn.apk | grep "lib/.*\.so"

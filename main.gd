@@ -1090,12 +1090,12 @@ func load_map(id: String, at: String) -> void:
 		var list: Array = theme["decals"].get(fd["kind"], [])
 		if list.is_empty():
 			continue
-		var at: Vector2 = fd["at"]
-		var ft := Vector2i(at.round())
+		var fpos: Vector2 = fd["at"]
+		var ft := Vector2i(fpos.round())
 		var ftex: Texture2D = list[0]
 		var fa = sprite_anchor(ftex)
 		if fa != null:
-			decals.append({"tile": ft, "tex": ftex, "off": grid_to_screen(at) - grid_to_screen(Vector2(ft)),
+			decals.append({"tile": ft, "tex": ftex, "off": grid_to_screen(fpos) - grid_to_screen(Vector2(ft)),
 				"flip": false, "anchor": fa})
 
 	# Pre-rendered buildings replace their blocks (the tiles stay solid).
@@ -1299,11 +1299,11 @@ func build_block_shadows() -> void:
 # A steady firelight glow (the hearth): the shared additive glow, always on. "at" is the
 # flames' grid position; the holder stands in front of the hearth so it draws over its sprite.
 func add_fire_glow(fire: Dictionary) -> void:
-	var at: Vector2 = fire["at"]
-	var front := grid_to_screen(at + Vector2(0.75, 0.75))
+	var flames: Vector2 = fire["at"]
+	var front := grid_to_screen(flames + Vector2(0.75, 0.75))
 	var holder := DayNight.build_glow(front - Vector2(0, 2))
 	var spr := holder.get_child(0) as Sprite2D
-	spr.position = grid_to_screen(at) - front + Vector2(0, -float(fire["lift"]) - 2.0)
+	spr.position = grid_to_screen(flames) - front + Vector2(0, -float(fire["lift"]) - 2.0)
 	spr.scale = Vector2.ONE * float(fire.get("size", 1.0))
 	spr.modulate = Color(1.0, 0.55, 0.22, 0.55)
 	holder.visible = true

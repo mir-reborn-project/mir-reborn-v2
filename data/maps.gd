@@ -150,7 +150,7 @@ const MAPS := {
 			"Ps...t.De",
 			"Ps....ADe",
 			"PkCC.CCke",
-			"P..o..o.e",
+			"P.o...o.e",
 			"PH..NTw.e",
 			"PH..NTwoe",
 			"Pk...NTwe",

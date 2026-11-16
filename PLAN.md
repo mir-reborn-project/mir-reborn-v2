@@ -6,12 +6,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** nothing to play. One thing to decide before T21
-  (not now): whether sound may come from CC0 files on OpenGameArt.
+- **Before starting:** nothing to play.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T18 Monster attack tells (monsters wind up before a bite, and the bite misses a hero who has stepped away). One task, then stop.
+  > Read PLAN.md and do the next task: T22 True-size pilot building (one real-size two-storey inn rendered from a detailed Blender model, placed beside the old houses). One task, then stop.
 
 ## How a session works
 
@@ -590,10 +589,154 @@ hero, skip T16 and T17 and go to Gate 4.
 
 ### Milestone 5 — it holds together
 
-No art in this milestone (owner, Gate 4: art waits). Owner decision to
-confirm before T21: sound effects come from CC0 files on OpenGameArt (the
-host is already allowed and credited for textures). If the owner would
-rather choose the sounds, skip T21 and go to Gate 5.
+Owner, Gate 4 follow-up: sound waits; scale and artwork come first. Near
+the buildings the town feels like a toy town, and buildings should have
+interiors whose size matches the outside.
+
+**Why it looks like a toy town (measured at Gate 4).** One tile is 1.05 m
+(48 px per metre on the ground, hero 1.83 m). The houses are 4x2 to 5x4
+tiles: 4.2 x 2.1 m to 5.3 x 4.2 m, one storey, 2.5 m walls. A real
+cottage is about 6 x 9 m and a town house is two storeys. So the hero is
+true size and the houses are garden sheds wearing house roofs; no texture
+work fixes that. The walls are also flat boxes: door and windows are
+painted on, nothing has depth at the height of a person.
+
+**Strategy (decided at Gate 4, proven by a pilot before any rebuild):**
+1. *True size.* Buildings get real footprints (7x9 tiles and up) and real
+   storeys. Cost is small: a 7x9 two-storey sprite is about 770 x 1050
+   px, about 1 MB of texture memory; ten of them stay far inside the
+   100 MB budget. The price is space: Saltmere must be laid out again
+   around fewer, larger buildings, and probably grow beyond 80x80.
+2. *Real geometry at person height.* Still free, still Blender from
+   code, still Poly Haven photo textures, but modelled, not painted: a
+   stone plinth, timber beams standing proud of the plaster, recessed
+   doors and windows with frames and shutters, a jettied upper storey,
+   overhanging eaves, a chimney, a doorstep, a hanging sign. One
+   parameterised builder makes every building type, so each stays a
+   re-renderable named PNG. (Ready-made CC0 building kits are low-poly
+   and read as cartoon; paid or commissioned models stay the later
+   fine-tuning step and would drop into the same slots.)
+3. *Interiors as instances.* A door is a portal to a small interior map
+   (the dungeon mechanism), whose room is the building's own footprint in
+   tiles, so inside and outside agree. Far walls full height, near walls
+   cut low; plank floor; furniture from Poly Haven CC0 models through the
+   existing prop renderer; dim warm light from a hearth.
+4. *Pilot first.* T22 and T23 build one inn this way and stand it next to
+   the old houses. The owner compares them on the phone at Gate 5. Only
+   then is the town rebuilt (Milestone 6); if the pilot still looks like
+   a toy, the gate changes the strategy having spent two sessions, not
+   ten.
+
+- [ ] **T22 True-size pilot building** — model: Sonnet (an art task:
+  budget 60 tool calls instead of 40; stop if no render of the inn exists
+  by call 30)
+  - One real-size inn, original name "The Tarred Gull", rendered from a
+    modelled (not painted) Blender building, standing in Saltmere beside
+    the old houses for comparison. The old houses are not touched.
+  - **`tools/render_buildings.py`:** a new kind `inn` built by one new
+    function `timber_house(x0, y0, x1, y1, doors, storeys, ...)`, written
+    with parameters so Milestone 6 can reuse it for other sizes. Real
+    dimensions, all constants at the top of the function:
+    - footprint 7 x 9 tiles (7.4 x 9.5 m), 2 storeys of 2.6 m;
+    - rough stone plinth 0.5 m high, 0.08 m proud of the wall;
+    - plaster walls with a real timber frame: posts, rails and a few
+      diagonal braces as boxes 0.18 m wide standing 0.05 m proud;
+    - upper storey jettied out 0.4 m on the two faces the camera sees,
+      on visible beam ends;
+    - door 1.0 x 2.0 m, recessed 0.15 m in a timber frame, plank
+      texture, a stone step 0.2 m high in front;
+    - windows 0.9 x 1.2 m, sill 1.0 m above the floor, recessed 0.12 m,
+      dark glass with one mullion and one transom, an open shutter each
+      side; two per storey on the long visible face, one on the short;
+    - roof pitch 50 degrees, eaves overhanging 0.5 m, a ridge board,
+      the existing slate texture; one stone chimney 0.7 x 0.9 m rising
+      1 m above the ridge;
+    - a hanging sign on an iron bracket by the door: a dark board, no
+      lettering.
+    Dark and worn, as the rest of the town: reuse the existing plaster,
+    timber, stone and roof textures. Same sun, passes and `bldshadow_*`
+    output as the other buildings. Render only the inn (add a way to
+    render one kind if the script has none); the other buildings' PNGs
+    must not change.
+  - **Placement:** two new chars in `tools/gen_world.py` (body and door
+    tile; pick unused ones and add them to its legend and to the blocks
+    legend in `data/maps.gd` like `H`/`n`), appended after existing
+    placements so spawns stay stable. Put it on free ground within 15
+    tiles of the plaza, at least 2 tiles clear of every building, wall,
+    NPC and road tile, door on a camera-facing side with a short dirt
+    path to the nearest road. Only trees, bushes and clutter may be
+    removed to make room. If no such place exists inside the town wall,
+    put it just outside the nearest gate. Regenerate
+    `data/world_saltmere.gd` (this one `gen_world.py` run is allowed).
+    The door is a plain wall tile for now; T23 makes it a portal.
+  - `tools/tests/screenshots.gd`: one new shot `w_inn` (noon, the hero
+    standing at the inn door, an old house in view if one is near).
+  - Blender: `pip install bpy` and `render_buildings.py` are allowed.
+  - Images: exception to the no-images rule — view the inn render once
+    while building it and `w_inn.png` once at the end; one more view is
+    allowed after a fix. Check: the door is a head taller than the hero
+    and no wider than two of him, windows start at his chest, the plinth
+    reaches his knee, the building stands on its shadow, nothing is
+    mirrored or floating.
+  - Files: `tools/render_buildings.py`, `tools/gen_world.py`,
+    `data/world_saltmere.gd`, `data/maps.gd` (legend), `data/props.gd`
+    if anchors are written there, the new `tiles/saltmere/bld_*` and
+    `bldshadow_*` PNGs, `main.gd` only if `place_buildings` hard-codes
+    `H`/`n`/`L`, `tools/tests/screenshots.gd`.
+  - Check: playthrough passes with every earlier `PASS` line (the bot's
+    route is unchanged); render_budget passes (this task may read the
+    perf numbers: note Saltmere's texture memory before and after in the
+    Log); the inn PNG is at most 2048 px wide.
+
+- [ ] **T23 Inn interior** — model: Sonnet (budget 60 tool calls; stop
+  if the interior map does not load by call 30)
+  - The inn's door leads inside. The room is the inn's own footprint, so
+    inside and outside agree in size.
+  - **Map:** a new `inn` entry in `data/maps.gd`, inline rows, modelled
+    on `warrens`: a 7 x 9 tile room of plank floor (the building's
+    footprint) ringed by wall blocks. The two far walls (top-left and
+    top-right on screen) are plaster blocks 125 px high (2.6 m); the two
+    near walls are 16 px high so they hide nothing; one inner partition
+    with a gap makes a back room. No monsters, no day and night, a dim
+    warm ambient and a warm colour grade, one strong point light at a
+    hearth on a far wall and two weak ones (candles) through the list
+    torches use. The exit is a doorway tile on the near wall, on the
+    same side of the room as the door is on the outside.
+  - **Portal:** the inn's door tile in Saltmere becomes a portal to
+    `inn` (label "The Tarred Gull"), and the interior's doorway returns
+    the hero to the tile in front of the inn door (its own return
+    marker, as the Hollow Deep has). Day and night keep running outside.
+  - **Furniture:** up to five new props from Poly Haven CC0 models
+    through `tools/render_props3d.py` (a table, a bench or chair, a bed,
+    a shelf or cabinet, a hearth built in code if no model fits), real
+    size, with shadows as that script makes them; plus existing kegs,
+    crates and goods. Skip any model that fails to import or has more
+    than 300,000 polygons; the room may ship with fewer pieces. Add
+    their credits to `tiles/CREDITS.md`.
+  - One NPC inside using the `townsfolk` set with a new tint, name
+    "Marta, Innkeeper", `wander` 0, not clickable (a later task gives
+    her a use).
+  - `tools/tests/screenshots.gd`: one new shot `i_inn` (hero in the
+    middle of the room).
+  - Blender: `pip install bpy` and `render_props3d.py` for the new
+    props only are allowed.
+  - Images: exception to the no-images rule — the script's `--sheet`
+    contact sheet of the new props once, and `i_inn.png` once; one more
+    view after a fix. Check: furniture is the right size next to the
+    hero (table to his hip, bed longer than he is tall), the far walls
+    read as a room, the near walls hide nothing.
+  - Files: `data/maps.gd`, `tools/render_props3d.py`, `data/props.gd`,
+    new `prop_*`/`shadow_*` PNGs, `tiles/CREDITS.md`, `main.gd`
+    (`NPC_TYPES`; the portal code only if it cannot take a building door
+    tile), new `tools/tests/interior.gd`, `tools/tests/run_all.sh`,
+    `tools/tests/screenshots.gd`, `tools/tests/perf_render.gd` only to
+    add the new area.
+  - Check: playthrough passes with every earlier `PASS` line;
+    `interior.gd` prints `PASS interior` when the `inn` map loads, its
+    floor is 7 x 9 tiles, a path exists from the doorway to the far
+    corner of the back room, and taking the doorway portal puts the hero
+    on the tile in front of the inn door in Saltmere; render_budget
+    passes with the new area.
 
 - [ ] **T18 Monster attack tells** — model: Sonnet
   - Gate 3: combat is a good foundation with a lot of room. Today a bite
@@ -684,54 +827,15 @@ rather choose the sounds, skip T21 and go to Gate 5.
     gold equals what it was before the sale and the item is in the bag;
     and when `buy_back` returned false with too little gold.
 
-- [ ] **T21 Sound** — model: Sonnet (budget 60 tool calls instead of 40;
-  stop if fewer than three usable files are in `sounds/` by call 25)
-  - The game is silent. Owner must have confirmed the source (see the
-    note at the top of this milestone).
-  - **New `sound.gd`** (modelled on `feedback.gd`): `SLOTS`, a dictionary
-    of slot name to file and volume; `play(slot)` through a small pool of
-    `AudioStreamPlayer`s (8), a slot whose file is missing plays nothing;
-    `ambient(slot)` cross-fades one looping player in 1 s; `played`, a
-    count for the test. Every sound is a named file in a new `sounds/`
-    folder so it can be swapped, as with the art.
-  - **Slots:** `hit`, `crit`, `hero_hurt`, `monster_die`, `hero_die`,
-    `pickup`, `gold`, `potion`, `level_up`, `quest_done`, `ui_tap` (panel
-    buttons, buy, sell, equip), `cleave`, `iron_skin`, `firebolt`; loops
-    `amb_saltmere` (wind and sea), `amb_cave` (drips; both dungeons). A
-    map names its loop with a new `"ambient_sound"` key in `data/maps.gd`.
-  - **Source:** CC0 only, from opengameart.org only (fetching its pages
-    and files with `curl` is the exception to the no-web-search rule
-    here). Short dry effects, nothing musical or comic: this is a dark,
-    gritty game. Convert with `ffmpeg` if it is installed: effects mono
-    WAV, 22 kHz or 44 kHz, under 1.5 s (trim); loops mono OGG, 20 to 40 s.
-    The whole folder under 3 MB. One line per file in a new
-    `sounds/CREDITS.md`: slot, title, author, URL, licence. A slot with
-    no good file found stays empty and is listed in the Log.
-  - **Hooks in `main.gd`:** one `sound.play` line at each event above
-    (`hurt_monster`, `damage_hero`, `kill_monster`, the loot pickup,
-    potion, level-up, `complete_quest`, `use_ability`), `sound.ambient`
-    in `load_map`; `ui_tap` from the three panel scripts' button code.
-    Monster bites share `hero_hurt`. At most one `hit` per frame.
-  - Nobody can listen in a cloud session: choose by title, tags, length
-    and a look at the waveform's peak level only (normalise each file to
-    about -3 dB peak; effects at volume 0 dB, loops at -14 dB). The owner
-    judges by ear at Gate 5 and names any slot to replace.
-  - Files: new `sound.gd`, new `sounds/`, `data/maps.gd` (one key per
-    map), `main.gd` (hooks above), `inventory_ui.gd`, `shop_ui.gd`,
-    `quest_ui.gd`, `talent_ui.gd` (one line each), new
-    `tools/tests/sound.gd`, `tools/tests/run_all.sh`.
-  - Check: playthrough passes with every earlier `PASS` line;
-    `tools/tests/sound.gd` prints `PASS sound` when every slot that has a
-    file loads as an audio stream, at least 10 slots have one, `played`
-    rises after `play("hit")`, and a missing slot does not raise an
-    error; the APK grows by less than 3 MB.
-
-- [ ] **GATE 5** — owner plays the APK with the sound on; review session
-  plans Milestone 6. Play notes should cover: can a bite be dodged by
-  stepping away and is the wind-up easy to see, does gold feel too scarce
-  or too plentiful for potions and for Odric's better wares, is the Reset
-  price fair, does buy-back work, and which sounds fit and which grate
-  (name them).
+- [ ] **GATE 5** — owner plays the APK; review session plans Milestone 6
+  (rebuilding Saltmere at true size if the pilot convinces). Play notes
+  should cover, first: stand the hero at the inn door, then at an old
+  house — is the toy-town feel gone at the inn, does the inn's detail
+  hold up close, does the inside feel like the same building and the
+  right size, does the furniture fit the hero. Then: can a bite be
+  dodged by stepping away and is the wind-up easy to see, does gold feel
+  too scarce or too plentiful, is the Reset price fair, does buy-back
+  work.
 
 ### Later (decided at a gate, not before)
 
@@ -739,6 +843,16 @@ rather choose the sounds, skip T21 and go to Gate 5.
   icons and spell effects, real character models (owner downloads the
   Quaternius set), richer houses and stalls. Needs its own plan at a gate:
   art sessions break the no-images rule and cost far more than code tasks.
+- Rebuild Saltmere at true size (Milestone 6 if the pilot passes Gate
+  5): a new layout in `gen_world.py` around fewer, larger buildings from
+  `timber_house` (cottage, town house, inn, warehouse, open-fronted
+  smithy), each with an interior from a shared template, the map grown
+  as needed; test positions (Odric, Hale, Tolvar, the bot's route) move
+  with it, so the layout card is written by the top model at the gate.
+  Town wall, gates and lighthouse get the same true-size check.
+- Sound (owner, Gate 4: after scale and artwork): CC0 effects and one
+  ambient loop per map as named files in `sounds/`, a small `sound.gd`
+  pool; needs a source the owner approves (OpenGameArt CC0 proposed).
 - Firebolt cast (owner, Gate 4: parked until art takes priority): the
   hero turns to or aims at the target and plays a cast animation in all
   eight directions, with a visible bolt. Needs a cast clip rendered for
@@ -797,3 +911,4 @@ rather choose the sounds, skip T21 and go to Gate 5.
 | 2026-11-16 | T15 Lit lamps | DONE | ~20 | pending (CI run for this push) | Lamppost light now at the post's foot (tile centre, 16 px up); additive glow (`DayNight.build_glow`, shared texture/material) on each lantern, faded by `1 - shadow_strength()`; viewed w_night.png once, glow was on the post top so lantern offset (22, 16) was added; daynight test prints PASS lamp glow; playthrough passes locally. |
 | 2026-11-16 | T17 Hero wears his gear | DONE | ~30 | pending (CI run for this push) | New `hero_look.gd`; hero body set by armour, weapon overlay as child sprite (shares modulate, so flash and Iron Skin carry; hero has no see-through material). Playthrough prints `PASS gear look`. T16 was only on its own branch, merged in first. `w_gear` viewed once: hero stands partly under a stall roof, weapon not clearly readable at that size; check on the phone. |
 | 2026-11-16 | Gate 4 review | DONE | ~8 | main green (runs 70, 72, 76) | Top model; no game code. T14–T17 used 14–30 calls (T16 25 of its 60), so task sizes stand; the three "pending" CI results all came back green on main. Owner: Firebolt works with Wildfire, gear looks good, Firebolt cast animation and facing parked until art. Milestone 5 written, no art: T18 attack tells, T19 economy pass, T20 buy-back, T21 sound (owner to confirm the OpenGameArt CC0 source), Gate 5. |
+| 2026-11-16 | Gate 4 follow-up | DONE | ~5 | n/a | Top model; no game code. Owner: sound waits, scale and artwork first; toy-town feel near buildings; wants interiors sized to the outside. Measured: 1 tile = 1.05 m, houses are 4.2 x 2.1 m to 5.3 x 4.2 m with 2.5 m walls. Strategy written into Milestone 5: true-size footprints, modelled detail at person height, interiors as portal maps, pilot before rebuild. T22 (pilot inn) and T23 (its interior) queued first; T21 Sound moved to Later; T18–T20 keep their place before Gate 5. |

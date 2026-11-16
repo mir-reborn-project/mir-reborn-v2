@@ -84,6 +84,17 @@ func _process(delta: float) -> bool:
 			check(not "ashwood_sabre" in inv.bag and inv.gold == before + I.sell_price("ashwood_sabre"), "sold the sabre for %d" % I.sell_price("ashwood_sabre"))
 			var saved = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 			check(saved is Dictionary and int(saved["gold"]) == inv.gold and "bronze_blade" in saved["bag"], "trades are saved")
+			# buy-back: the sabre comes back for what he paid, so the gold is as it was
+			var bb_ok := inv.sold.size() == 1 and inv.sold[0]["item"] == "ashwood_sabre"
+			bb_ok = bb_ok and inv.buy_back(0) and "ashwood_sabre" in inv.bag and inv.gold == before
+			check(bb_ok, "bought the sabre back (gold %d, was %d before the sale)" % [inv.gold, before])
+			# too little gold: the refusal keeps the sabre with him
+			inv.sell(inv.bag.find("ashwood_sabre"))
+			inv.gold = 0
+			var bb_poor := inv.cannot_buy_back(0) == "Not enough gold" and not inv.buy_back(0) and not "ashwood_sabre" in inv.bag
+			check(bb_poor, "buy-back refused with too little gold")
+			if bb_ok and bb_poor:
+				print("PASS buy-back")
 			inv.gold = 5
 			ui._select({"buy": I.Items.ware_ids(inv.level).find("bronze_blade")})
 			check(ui.action_button.disabled and inv.cannot_buy("bronze_blade") == "Not enough gold", "refuses when gold is short")

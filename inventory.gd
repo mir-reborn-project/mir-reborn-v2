@@ -9,6 +9,8 @@ const BAG_SIZE := 20
 const BELT_MAX := 9
 const SLOTS := ["weapon", "armour", "ring"]
 
+const BUYBACK_MAX := 4   # what Odric keeps of this session's sales (not saved)
+
 const LEVEL_MAX := 20
 const HP_PER_LEVEL := 10
 const DMG_PER_LEVEL := 1
@@ -19,6 +21,7 @@ var xp := 0
 var potions := 5
 var bag: Array[String] = []
 var equipped := {"weapon": "", "armour": "", "ring": ""}
+var sold: Array = []   # [{item, price}], newest first, at most BUYBACK_MAX; not saved
 
 
 static func info(id: String) -> Dictionary:
@@ -71,11 +74,36 @@ func buy(id: String) -> bool:
 func sell(index: int) -> int:
 	if index < 0 or index >= bag.size():
 		return 0
-	var price := sell_price(bag[index])
+	var id := bag[index]
+	var price := sell_price(id)
 	bag.remove_at(index)
 	gold += price
+	sold.push_front({"item": id, "price": price})
+	if sold.size() > BUYBACK_MAX:
+		sold.resize(BUYBACK_MAX)
 	_changed()
 	return price
+
+
+# Why buying back sold[index] would fail ("" if it can be bought back).
+func cannot_buy_back(index: int) -> String:
+	if index < 0 or index >= sold.size():
+		return "Nothing to buy back"
+	if gold < int(sold[index]["price"]):
+		return "Not enough gold"
+	return "Bag is full" if bag.size() >= BAG_SIZE else ""
+
+
+# Buys sold[index] back for what he paid. Returns false if it cannot be bought back.
+func buy_back(index: int) -> bool:
+	if cannot_buy_back(index) != "":
+		return false
+	var entry: Dictionary = sold[index]
+	gold -= int(entry["price"])
+	sold.remove_at(index)
+	bag.append(entry["item"])
+	_changed()
+	return true
 
 
 func add_gold(amount: int) -> void:

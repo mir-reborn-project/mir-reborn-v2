@@ -44,6 +44,9 @@ func _process(delta: float) -> bool:
 			print("PASS gear look" if gok else "FAIL gear look: %s %s vis=%s same=%s" % [g.hero_body_set, g.hero_weapon_set, g.hero_weapon.visible, same_frame])
 			fb_final = fb_final and gok
 			gear_done = true
+		var tback: bool = tell_m["spr"].modulate.is_equal_approx(tell_col) and is_equal_approx(tell_m["spr"].scale.x, tell_scale)
+		print("PASS tell" if tell_ok and tback else "FAIL tell: steps %s back %s %s %s" % [tell_ok, tback, tell_m["spr"].modulate, tell_m["spr"].scale])
+		fb_final = fb_final and tell_ok and tback
 		var back: bool = fb_m["spr"].modulate.is_equal_approx(fb_base)
 		var fok: bool = fb_ok and back
 		print("PASS feedback" if fok else "FAIL feedback: flashes %s back %s %s vs %s" % [fb_ok, back, fb_m["spr"].modulate, fb_base])
@@ -178,6 +181,7 @@ func _process(delta: float) -> bool:
 		var aok := _test_abilities(g)
 		var allok := _test_all_talents(g)
 		var eok := _test_elite(g)
+		_test_tell(g)
 		fb_final = g.inv.level > 1 and g.quests.all_done("hale") and q2ok and tok and aok and allok and eok
 		fb_wait = fb_m != null
 		if not fb_wait:
@@ -293,6 +297,67 @@ func _test_all_talents(g) -> bool:
 
 
 # Forces one elite, kills it: 3x XP, boosted stats, and it dropped loot.
+func _tell_spot(g, from: Vector2i, dist: int) -> Vector2i:
+	for dy in range(-dist, dist + 1):
+		for dx in range(-dist, dist + 1):
+			var t: Vector2i = from + Vector2i(dx, dy)
+			if maxi(absi(dx), absi(dy)) == dist and g.tile_free(t) and g.path_to(from, t).size() > 0:
+				return t
+	return from
+
+
+var tell_m: Dictionary
+var tell_ok := false
+var tell_col := Color.WHITE
+var tell_scale := 1.0
+
+# A monster next to the hero winds up: no damage before it ends; a hero who stepped
+# 3 tiles away is missed, one who stayed is bitten; the sprite is back to normal later.
+func _test_tell(g) -> void:
+	g.hero_dead = false
+	g.hero_hp = g.max_hp()
+	var home: Vector2i = g.player
+	var spot := _tell_spot(g, home, 1)
+	tell_m = g.spawn_monster("fox", spot)
+	var m: Dictionary = tell_m
+	tell_col = m["spr"].modulate
+	tell_scale = m["spr"].scale.x
+	m["engaged"] = true
+	m["atk_t"] = 0.0
+	for o: Dictionary in g.monsters:
+		if o != m:
+			o["atk_t"] = 999.0   # only this monster may bite during the test
+	var began := false
+	var clean := true
+	var lost := false
+	var runs := 0
+	for run in 2:
+		var hp0: int = g.hero_hp
+		var away: Vector2i = _tell_spot(g, spot, 3)
+		m["biting"] = false
+		m["atk_t"] = 0.0
+		g.update_monsters(0.05)
+		began = m["tell_t"] > 0.0 and m["spr"].scale.x > tell_scale
+		if run == 1 and away != spot:
+			g.player = away
+		var guard := 0
+		while m["tell_t"] > 0.0 and guard < 40:
+			guard += 1
+			if m["tell_t"] > 0.06 and g.hero_hp != hp0:
+				clean = false
+			g.update_monsters(0.05)
+		if run == 0:
+			lost = g.hero_hp < hp0
+		elif g.hero_hp != hp0:
+			clean = false
+		runs += 1
+	g.player = home
+	m["biting"] = false
+	for o: Dictionary in g.monsters:
+		o["atk_t"] = 999.0 if o == m else 1.0
+	tell_ok = began and clean and lost and runs == 2 and g.feedback.tells >= 2
+
+
 func _test_elite(g) -> bool:
 	var m: Dictionary = g.spawn_monster("fox", g.player + Vector2i(2, 0), false, false, true)
 	var E = g.MonsterTypes.ELITE

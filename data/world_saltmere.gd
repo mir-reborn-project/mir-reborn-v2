@@ -44,7 +44,7 @@ const ROWS := [
 	"^^..h===========h.,,,..h======hy.NNNNNN..h...................,,.f..r........b.^^",
 	"^^..h===========hG,,,G.h======h..NNVNNN..h..................,,,...............^^",
 	"^^..hhhhhhhhhhhhh.,,,..hhhhhhhh....3.u...h..................,,,....f......f...^^",
-	"^^....WWWWWWWWWWWWdddWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.g,,,f..............^^",
+	"^^....WWWWWWWWWWWWdddWWWWWWWWWWWWWdWWWWWWWWWWWWWWWWWWWWWWW.g,,,f..............^^",
 	"^^....W...........:::..............IIIIIII...............W..,,,...............^^",
 	"^^....W.XXXXXXX...:::..............IIIIIII...BBBBBBBBBB..W..,,,...............^^",
 	"^^....W.XXXXXXX...:::.OOOOOOO......IIIIIII...BBBBBBBBBB..W..,,,...............^^",

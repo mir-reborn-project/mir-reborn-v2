@@ -15,7 +15,7 @@
 #              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
 #   "spawns"   char -> monster type (data/monster_types.gd).
-#   "portals"  char -> {"to": map, "at": marker, "label", "color",
+#   "portals"  char -> {"to": map, "at": marker (or a Vector2i tile), "label", "color",
 #              optional "needs_clear" (boss must be dead), "decal"}.
 #   " "        void: impassable, nothing drawn.
 #   d          doorway / gateway: walkable, with a timber frame.
@@ -111,6 +111,9 @@ const MAPS := {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},
 			"F": {"to": "hollow", "at": "S", "label": "The Hollow Deep", "color": Color(0.35, 0.9, 0.85)},
 			"J": {"to": "inn", "at": "S", "label": "The Tarred Gull", "color": Color(1.0, 0.75, 0.4)},
+			"1": {"to": "cottage_west", "at": "S", "label": "Netmender's Cottage", "color": Color(1.0, 0.75, 0.4)},
+			"2": {"to": "cottage_east", "at": "S", "label": "Saltcooper's Cottage", "color": Color(1.0, 0.75, 0.4)},
+			"3": {"to": "farmhouse", "at": "S", "label": "Hollowfield Farmhouse", "color": Color(1.0, 0.75, 0.4)},
 		},
 	},
 	# The Tarred Gull, inside: 7 x 9 tiles of floor (the building's footprint) in a ring of walls.

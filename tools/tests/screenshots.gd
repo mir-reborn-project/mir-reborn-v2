@@ -112,6 +112,13 @@ func _process(delta: float) -> bool:
 	if step == spots.size() + 6 + dungeon.size():
 		snap("i_inn")
 		step += 1
+		g.load_map("cottage_west", "S")
+		put(Vector2i(3, 5))
+		next_at = t + 1.5
+		return false
+	if step == spots.size() + 7 + dungeon.size():
+		snap("i_cottage")
+		step += 1
 		next_at = t + 0.1
 		return false
 	quit()

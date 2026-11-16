@@ -21,6 +21,7 @@ Map legend (also see the "saltmere" entry in data/maps.gd):
   monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
   inn      I  The Tarred Gull (7 x 9, true size)   i  its door tile
   J K      inn portal step / return marker (south of the door)
+  1 2 3    cottage portal steps (cottage_west, cottage_east, farmhouse)
   other    S  start   R  return point by the cave   D  cave portal
            d  gateway frame (walkable)
 """
@@ -313,6 +314,16 @@ for y in range(61, 68):
         if get(x, y) in "TPbjrk":
             put(x, y, ".")
 rect(60, 63, 62, 65, "L")
+
+# ------------------------------------------------------------------ cottage doors (T27)
+# The step one tile south of each cottage door is a portal into its interior (data/interiors.gd).
+# The farmer who stood on the farmhouse step moves two tiles east.
+if get(35, 42) == "u":
+    put(35, 42, ".")
+    put(37, 42, "u")
+put(10, 65, "1")   # cottage_west
+put(45, 65, "2")   # cottage_east
+put(35, 42, "3")   # farmhouse
 
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]

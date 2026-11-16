@@ -5,6 +5,7 @@ extends SceneTree
 var g
 var t := 0.0
 var step := 0
+var glow_ok := false
 var fails: Array[String] = []
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
@@ -31,6 +32,11 @@ func _process(delta: float) -> bool:
 			check(int(mat.get_shader_parameter("count")) == 0, "no lights at noon")
 			check(absf(g.daynight.shadow_strength() - 1.0) < 0.001, "shadows full at noon")
 			check(g.lamps.size() > 0, "lamps found in Saltmere (%d)" % g.lamps.size())
+			var vis := 0
+			for h: Node2D in g.lamp_glows:
+				if h.visible:
+					vis += 1
+			glow_ok = vis == 0 and g.lamp_glows.size() > 0
 			g.daynight.time = 0.0
 			step = 2
 			t = 0.0
@@ -45,7 +51,7 @@ func _process(delta: float) -> bool:
 			check(g.shadow_root.modulate.a < 0.01, "shadow_root faded at midnight")
 			# park the hero at a lamp so one is on screen
 			var lp: Vector2 = g.lamps[0]
-			var tile: Vector2i = g.screen_to_grid(lp + Vector2(0, 120))
+			var tile: Vector2i = g.screen_to_grid(lp + Vector2(0, DayNight.LAMP_FOOT_LIFT))
 			g.player = tile
 			g.draw_grid = Vector2(tile)
 			g.target = tile
@@ -56,8 +62,14 @@ func _process(delta: float) -> bool:
 				return false
 			var mat: ShaderMaterial = g.light_mat
 			check(int(mat.get_shader_parameter("count")) >= 2, "lamp lights in the list (count %d)" % int(mat.get_shader_parameter("count")))
+			var vis := 0
+			for h: Node2D in g.lamp_glows:
+				if h.visible:
+					vis += 1
+			check(glow_ok and vis == g.lamp_glows.size(), "lamp glow (%d lit at midnight, none at noon)" % vis)
 			if fails.is_empty():
 				print("PASS daynight")
+				print("PASS lamp glow")
 				quit(0)
 			else:
 				print("FAIL daynight: ", ", ".join(fails))

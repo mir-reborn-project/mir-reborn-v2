@@ -33,7 +33,7 @@ jobs:
       - name: Install Android SDK parts
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
 
       - name: Install Godot and export templates
         run: |
@@ -67,15 +67,28 @@ jobs:
       - name: Import project
         run: '"$GODOT" --headless --path . --import || true'
 
+      # Release build through Gradle: the engine library is stored uncompressed
+      # in the APK so Android runs it in place instead of unpacking a second
+      # copy (~76 MB) onto the phone. Signed with the same fixed key as before,
+      # so it installs over earlier builds.
       - name: Export APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
         run: |
           mkdir -p build
-          "$GODOT" --headless --path . --export-debug "Android" build/MirReborn-debug.apk
+          # --install-android-build-template only works together with an export
+          # flag; on its own it just runs the game and never exits.
+          timeout 20m "$GODOT" --headless --path . --install-android-build-template --export-release "Android" build/MirReborn.apk
+          test -f build/MirReborn.apk
+          ls -l build/MirReborn.apk
+          unzip -lv build/MirReborn.apk | grep "lib/.*\.so"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Mir-Reborn-Android
-          path: build/MirReborn-debug.apk
+          path: build/MirReborn.apk
 
       # Game tests: playthrough bot, logic speed, render budget (draw calls and
       # texture memory) and a screenshot tour. Results appear on the run's
@@ -110,7 +123,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.0.${{ github.run_number }}" build/MirReborn-debug.apk \
+          gh release create "v0.0.${{ github.run_number }}" build/MirReborn.apk \
             --title "Mir Reborn v0.0.${{ github.run_number }}" \
-            --notes "Debug build ${{ github.run_number }}" \
+            --notes "Build ${{ github.run_number }}" \
             --target "$GITHUB_SHA"

@@ -6,17 +6,14 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check the open pull request's CI is green, then
-  merge it (never merge a red one) (one session at a time: never start a session while a pull request
-  from the last one is still open). Then install the APK from CI and play
-  for ten minutes. T20 Buy-back STOPPED at its layout check: the logic and
-  its test are in, but the "Sold" row (about 94 px) has no room under the
-  wares grid (wares end at y 298, details start at y 318). The gate decides
-  where the row goes.
-- **Model:** top model
+- **Before starting:** check that the Gate 5 review's pull request has a
+  green CI check, then merge it (never merge a red one; one session at a
+  time: never start a session while a pull request from the last one is
+  still open).
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 5 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T20 Buy-back (Wares / Sold tabs on Odric's trade panel; the logic is already in). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -844,35 +841,187 @@ painted on, nothing has depth at the height of a person.
   - Check: `PASS economy`; the shop test and the playthrough pass with
     every earlier `PASS` line.
 
-- [ ] **T20 Buy-back** — model: Haiku — **STOPPED 2026-11-16, held for
-  Gate 5: do not start**
-  - Selling the wrong thing to Odric is final today. He keeps the last 4
-    things sold to him this session and sells them back for what he paid.
-  - `inventory.gd`: a `sold` list of `{item, price}` (newest first, at
-    most `BUYBACK_MAX` = 4, not saved, potions not included), filled by
-    the existing sell function with the gold it paid; `buy_back(i)`
-    returns false with too little gold or a full bag, else takes the
-    gold, puts the item back in the bag, removes the entry and saves.
-  - `shop_ui.gd`: under the wares grid, a small "Sold" label and one row
-    of 4 cells of the same size and look as the wares; a tap buys back at
-    once, refusals show the same message the wares use. The row is
-    hidden while `sold` is empty. If the row does not fit on the panel
-    without moving the wares grid, stop (stop rule), do not rearrange.
-  - Files: `inventory.gd`, `shop_ui.gd`, `tools/tests/shop.gd`.
-  - Check: shop test passes with its earlier `PASS` lines and prints
-    `PASS buy-back` when after selling an item and buying it back the
-    gold equals what it was before the sale and the item is in the bag;
-    and when `buy_back` returned false with too little gold.
+- [x] **GATE 5** — reviewed 2026-11-16. Owner: the true-size inn is the
+  right idea but needs work: its outside and its room hold up; what falls
+  short is the furniture, and the inn clashes with the small old houses
+  beside it (the toy-town gap the rebuild closes). Strategy confirmed:
+  Milestone 6 rebuilds Saltmere at true size. Bite tells work (dodgeable,
+  easy to see): no change. Gold and the Reset price not judged yet: ask
+  again at Gate 6. Buy-back goes in Wares / Sold tabs.
 
-- [ ] **GATE 5** — owner plays the APK; review session plans Milestone 6
-  (rebuilding Saltmere at true size if the pilot convinces). Play notes
-  should cover, first: stand the hero at the inn door, then at an old
-  house — is the toy-town feel gone at the inn, does the inn's detail
-  hold up close, does the inside feel like the same building and the
-  right size, does the furniture fit the hero. Then: can a bite be
-  dodged by stepping away and is the wind-up easy to see, does gold feel
-  too scarce or too plentiful, is the Reset price fair, does buy-back
-  work.
+### Milestone 6 — Saltmere at true size
+
+Order: finish buy-back, furnish the inn properly (its furniture becomes
+the kit every later interior reuses), give `timber_house` the other
+building kinds, then lay the town out again around them. Gate 6 judges the
+new town before any more interiors are built (T27 waits in Later).
+
+- [ ] **T20 Buy-back** — model: Sonnet (resumed: the logic and its test
+  are on `main` from the STOPPED run; this is the panel only)
+  - Already done, do not redo: `inventory.gd` `sold` list (4, session
+    only), `sell()` records, `buy_back(i)`, `cannot_buy_back(i)`;
+    `tools/tests/shop.gd` prints `PASS buy-back`.
+  - `shop_ui.gd`: two small tab buttons "Wares" and "Sold" on the
+    "Wares" label line (y 62, x 24 to 320, replacing that label). "Wares"
+    shows Odric's stock as today. "Sold" shows the `sold` entries in the
+    same grid cells (same size and look, price label = what he paid),
+    newest first; tapping a cell selects it, the details box shows the
+    item, the action button reads "Buy back" and calls `buy_back(i)`;
+    refusals show `cannot_buy_back(i)` in the status label as the wares
+    do. The "Sold" tab is disabled while `sold` is empty. Opening the
+    panel always starts on "Wares"; switching tabs clears the selection.
+    Nothing else on the panel moves.
+  - Files: `shop_ui.gd`, `tools/tests/shop.gd`.
+  - Check: shop test passes with every earlier `PASS` line and prints
+    `PASS buy-back tab` when, through the panel (selecting the "Sold"
+    tab, the cell, pressing the action button), a sold item is bought
+    back, gold equals its value before the sale, and the tab is disabled
+    again once `sold` is empty.
+
+- [ ] **T24 Inn furnishing** — model: Sonnet (an art task: budget 60
+  tool calls; stop if no contact sheet exists by call 30)
+  - Gate 5: the inn room is right but the furniture falls short: a stone
+    block stands in for the hearth, the bar is a plaster partition, two
+    tables and a bed fill 63 tiles. Make it a lived-in inn; these pieces
+    become the kit for every later interior, so each is a separate,
+    re-renderable named PNG at real size.
+  - **New pieces** (through `tools/render_props3d.py`, Poly Haven CC0
+    where a model fits, built in code like `@stall`/`@well` where none
+    does; same 300,000-polygon limit and skip rule as T23):
+    - `@hearth`: a stone fireplace against the far wall, 1.6 m wide, 1.4
+      m tall opening 0.9 m, a chimney breast to 2.6 m, iron fire-dogs and
+      logs; the fire itself is the existing hearth light plus an additive
+      glow (`DayNight.build_glow`) at the opening, not a sprite;
+    - `counter2x1` / `counter1x2`: a serving counter 1.05 m high, plank
+      top, replacing the plaster partition `q` (keep the gap);
+    - a stool and a chair (real size: seat at the hero's knee);
+    - `rack`: a keg rack with two or three kegs behind the counter;
+    - a rug (a decal, shadow baked in) in front of the hearth;
+    - a chest at the foot of the bed; a wall shelf with mugs and jugs.
+    At most 8 new pieces; existing kegs, crates, goods, shelf, tables,
+    benches and bed stay.
+  - **Room:** re-dress the `inn` rows: hearth on the far left wall where
+    the `f` block is now (its light stays), counter where `q` is with the
+    rack and Marta behind it, chairs and stools at both tables, the rug,
+    the bed with its chest in the back room. Keep the doorway, the path
+    the interior test walks (doorway to the back room's far corner) and
+    at least 40% of the floor free.
+  - Blender: `pip install bpy` and `render_props3d.py` for the new pieces
+    only. Images: the `--sheet` contact sheet of the new pieces once and
+    `i_inn.png` once; one more view after a fix. Check: chair seat at the
+    hero's knee, counter at his hip, hearth opening below his shoulder,
+    nothing floats, nothing is mirrored.
+  - Files: `tools/render_props3d.py`, `data/props.gd`, new `prop_*` /
+    `shadow_*` / `decal_*` PNGs, `tiles/CREDITS.md`, `data/maps.gd`
+    (`inn` only), `main.gd` only to place the hearth glow.
+  - Check: `PASS interior` and the playthrough with every earlier `PASS`
+    line; render_budget passes (note the inn's draw calls and texture
+    memory before and after in the Log).
+
+- [ ] **T25 Building kinds** — model: Sonnet (an art task: budget 60 tool
+  calls; stop if no preview sheet exists by call 30)
+  - `timber_house()` (T22) builds the inn. Give it the other kinds the
+    new town needs, as presets of the same function (no second builder),
+    each a dict of the constants at the top of the function:
+    - `townhouse`: as the inn, 2 storeys, no sign, plainer door;
+    - `cottage`: 1 storey of 2.6 m with the roof coming down to 2.2 m
+      eaves, one dormer window on the camera side, plaster without the
+      upper jetty, a lean-to log store;
+    - `warehouse`: 1 storey of 4.5 m, stone walls to 1.2 m then planks,
+      a double cart door 2.6 x 3.0 m, two small high windows, a hoist beam
+      under the gable;
+    - `smithy`: open-fronted on the camera side (posts carry the roof),
+      stone back walls, a forge hearth of stone with a hood, an anvil on a
+      stump; the forge glow is a light added in the map, not painted.
+    Same textures, sun, passes and `bldshadow_*` as the inn; dark and
+    worn. All doors and windows real size (door 1.0 x 2.0 m, sills at the
+    hero's chest).
+  - Add `render_buildings.py --preview out.png`: renders each kind once
+    at a footprint given in its preset (townhouse 7x8, cottage 6x7,
+    warehouse 10x8, smithy 7x7) into one contact sheet with an 88 px
+    mannequin beside each, written to `tools/.cache/`; nothing in
+    `tiles/` changes and no map changes in this task.
+  - Blender: `pip install bpy` and `render_buildings.py --preview` only.
+    Images: the preview sheet once; one more view after a fix. Check: as
+    T22 (door a head taller than the hero, sills at his chest, plinth at
+    his knee, roofs at true pitch, smithy front open).
+  - Files: `tools/render_buildings.py`.
+  - Check: the preview sheet exists and the inn renders byte-identical
+    to its committed PNG (`render_buildings.py inn` then `git diff
+    --stat tiles/` shows nothing), so the presets did not change it.
+
+- [ ] **T26 Saltmere rebuilt** — model: Sonnet (budget 60 tool calls;
+  stop if `data/world_saltmere.gd` is not regenerated by call 30)
+  - The town is laid out again around fewer, true-size buildings. The
+    town grows east into the wilds; the map stays 80x80, the farm, wilds
+    west of x 42, both caves, the Warrens and the Hollow Deep are
+    untouched. The inn and its interior stay exactly where they are.
+  - **Walls:** `ring(6, 43, 57, 70)` (north wall one row higher, east
+    wall at x 57). North gate x 18-20 as now; east gate y 54-56 at x 57.
+    Harbour: `shore[x] = 68` for 5 <= x <= 58, water inside the walls on
+    rows 68-70 as now; boardwalk rows 66-67 from x 7 to 56; piers at x
+    12-13, 25-26 and a new one at 44-45. The farm hedge column x 41 stops
+    at y 42.
+  - **Streets:** main street x 18-20 from the north gate to the
+    boardwalk; cross street y 54-56 from x 7 to the east gate; a dirt
+    lane x 31-32 from the cross street to the boardwalk. The east road
+    starts at the new east gate (58, 55).
+  - **Buildings** (x0, y0, x1, y1, door on a camera-facing side; at
+    least 2 tiles from each other and 1 from the wall):
+    - doors only on the two faces the camera sees (largest x or largest
+      y), as the inn's;
+    - north row: townhouse (8, 45, 14, 52) door (11, 52); smithy
+      (22, 46, 28, 52) open to the south; the inn (35, 44, 41, 52)
+      unchanged; warehouse (45, 45, 54, 52) door (49, 52);
+    - south row: cottage (8, 58, 13, 64) door (13, 61); townhouse
+      (34, 58, 40, 65) door (37, 65); cottage (43, 58, 48, 64) door
+      (45, 64); warehouse (51, 57, 55, 64) door (53, 64) (narrower: 5x8,
+      the gable end to the street);
+    - exception: the inn's back row (y 44) stands against the new north
+      wall; that is intended (keeping it means no re-render);
+    - the farmhouse outside the north gate becomes a cottage of the
+      largest footprint that fits (33, 36) onward with 1 tile clear.
+    Remove every old `H`/`n` house and its PNGs (`bld_*`, `bldshadow_*`);
+    new chars for each kind in the `gen_world.py` legend and the
+    `buildings` legend in `data/maps.gd`. Doors are plain wall tiles
+    (interiors come later).
+  - **Plaza** x 14-29, y 57-65 (between the south-row buildings): the
+    four stalls, Odric at the near end of one (never behind a stall
+    roof), Hale and Tolvar 4+ tiles apart, the well `o`, the start `S`.
+    Lampposts along both streets and in the plaza, sentries 2 tiles
+    outside each gate, villagers, clutter by the stalls, the smithy and
+    the warehouses (no clutter on doors or streets).
+  - **Wilds:** `in_safe` follows the new wall (x <= 58 inside y >= 22);
+    the eastern-shore spawns `z` move to x >= 60; the lighthouse moves
+    to the beach east of the wall (3x3, 2 tiles clear of it). Trees and
+    rocks inside the new walls are cleared.
+  - Render all new buildings (`render_buildings.py` for the new kinds;
+    the inn and lighthouse PNGs follow their position: re-render the
+    lighthouse only). Regenerate `data/world_saltmere.gd` and
+    `preview.png` (not committed).
+  - Tests: update every fixed Saltmere coordinate in
+    `tools/tests/screenshots.gd` (put `w_gear` clear of stall roofs) and
+    `perf_render.gd` to the matching new places; add a shot
+    `w_street` (noon, hero on the cross street, two new buildings in
+    view). Images: `w_street.png` and `w_plaza.png` once each; one more
+    view after a fix. Check: no building floats or overlaps, streets
+    clear, Odric visible.
+  - Files: `tools/gen_world.py`, `data/world_saltmere.gd`,
+    `data/maps.gd` (Saltmere legends only), `tools/render_buildings.py`
+    only if a kind needs its char, `tiles/saltmere/bld_*` and
+    `bldshadow_*` PNGs, `tools/tests/screenshots.gd`,
+    `tools/tests/perf_render.gd`.
+  - Check: playthrough with every earlier `PASS` line, shop, interior,
+    daynight and render_budget pass. Stop (stop rule) if the plaza or
+    street spots exceed 400 draw calls or 100 MB; note Saltmere's draw
+    calls and texture memory before and after in the Log.
+
+- [ ] **GATE 6** — owner plays the APK; review session plans the next
+  milestone. Play notes should cover: walk the new town from the north
+  gate to the docks — does it read as a real town now, does any building
+  kind look wrong; is the inn furniture right; does buy-back work. Then,
+  not judged at Gate 5: does gold feel too scarce or too plentiful, is
+  the Reset price fair.
 
 ### Later (decided at a gate, not before)
 
@@ -880,13 +1029,15 @@ painted on, nothing has depth at the height of a person.
   icons and spell effects, real character models (owner downloads the
   Quaternius set), richer houses and stalls. Needs its own plan at a gate:
   art sessions break the no-images rule and cost far more than code tasks.
-- Rebuild Saltmere at true size (Milestone 6 if the pilot passes Gate
-  5): a new layout in `gen_world.py` around fewer, larger buildings from
-  `timber_house` (cottage, town house, inn, warehouse, open-fronted
-  smithy), each with an interior from a shared template, the map grown
-  as needed; test positions (Odric, Hale, Tolvar, the bot's route) move
-  with it, so the layout card is written by the top model at the gate.
-  Town wall, gates and lighthouse get the same true-size check.
+- T27 Interiors for every building (after Gate 6 approves the town): a
+  door portal per building to an interior map built from one shared
+  template (`interior_rows(w, d, kind)` in a new `data/interiors.gd`:
+  the building's own footprint, tall far walls, low near walls, plank or
+  flagstone floor), furnished per kind from the T24 kit (cottage: bed,
+  hearth, table; townhouse: two rooms; warehouse: crates and kegs;
+  smithy has none, it is open). Gate 6 resizes it.
+- Town wall, gates and lighthouse: the same true-size check as the
+  houses (the lighthouse is still the old 3x3 render).
 - Sound (owner, Gate 4: after scale and artwork): CC0 effects and one
   ambient loop per map as named files in `sounds/`, a small `sound.gd`
   pool; needs a source the owner approves (OpenGameArt CC0 proposed).
@@ -916,9 +1067,8 @@ painted on, nothing has depth at the height of a person.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- (empty — cleared at Gate 4. T17's `w_gear` shot has the hero partly
-  under a stall roof: move him one tile the next time that test is
-  touched.)
+- (empty — cleared at Gate 5. The `w_gear` stall-roof note moved into
+  T26, which moves every screenshot spot.)
 
 ## Log
 
@@ -956,3 +1106,4 @@ painted on, nothing has depth at the height of a person.
 | 2026-11-16 | T23 Inn interior | DONE | ~32 | pending (CI run for this push) | `inn` map (7x9 floor, tall plaster far walls, 16 px near walls, partition with gap, hearth block + 2 candle lights via new `"lights"` map key and `map_lights`), portal `J` on the step in front of the door (the door tile itself is a solid building tile, so the portal is the step; return marker `K` one tile south), Marta (`innkeeper`, not clickable), furniture: table1x2, bench1x2, bed2x1, shelf (Poly Haven CC0, credited); `PASS interior`, playthrough and render_budget pass (inn: 228 draw calls, 21 MB texture; worst 357 calls / 31 MB). Bed switched from old_bed_frame to vintage_day_bed after the first sheet (bare iron frame). |
 | 2026-11-16 | Queue repair | DONE | ~12 | pending (CI run for this push) | Top model; no game code. T23 and T18 were each built twice and T19/T20 ran ahead: three sessions pushed without a pull request, so `main` kept their boxes unticked while the pasted messages moved on. Combined PR #28 (T23 + T18) and PR #29 (T20 logic) into one branch; duplicates left unmerged on `ccr-bf77fb54-1xxtyg` and `claude/monster-attack-tells-xaec31`. Added the in-step check, the pull request in every pasted message, and "merge before the next session". |
 | 2026-11-16 | CI fix after PR #30 | DONE | ~15 | green (run 89) | Top model. `shop.gd` failed to parse on `main` (`var bb_ok :=` from untyped `inv`); typed `bb_ok`/`bb_poor` as `bool`. PLAN: merge only green pull requests; a session without local Godot waits for its CI result before reporting. |
+| 2026-11-16 | Gate 5 review | DONE | ~20 | pending (CI run for this push) | Top model; no game code. T18–T23 used 14–40 calls (T22 30 and T23 32 of their 60; T18 40 with 6 verification runs, over the 3-run rule), so task sizes stand. Owner: inn is the right idea, furniture short and it clashes with the old houses; tells work; gold and Reset not judged; buy-back as Wares/Sold tabs. Milestone 6 written: T20 resumed (Sonnet, tabs), T24 inn furnishing, T25 building kinds, T26 Saltmere rebuilt (layout with coordinates), Gate 6; T27 interiors in Later. |

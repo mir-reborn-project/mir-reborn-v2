@@ -6,14 +6,14 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the T24 pull request (#34) only if its CI
+- **Before starting:** merge the T25 pull request only if its CI
   check is green (for every pull request, merge only on a green check: one
   session at a time: never start a session while a pull request from the
   last one is still open).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T25 Building kinds. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T26 Saltmere rebuilt. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -918,7 +918,7 @@ new town before any more interiors are built (T27 waits in Later).
     line; render_budget passes (note the inn's draw calls and texture
     memory before and after in the Log).
 
-- [ ] **T25 Building kinds** — model: Sonnet (an art task: budget 60 tool
+- [x] **T25 Building kinds** — model: Sonnet (an art task: budget 60 tool
   calls; stop if no preview sheet exists by call 30)
   - `timber_house()` (T22) builds the inn. Give it the other kinds the
     new town needs, as presets of the same function (no second builder),
@@ -1108,3 +1108,4 @@ new town before any more interiors are built (T27 waits in Later).
 | 2026-11-16 | Queue repair | DONE | ~12 | pending (CI run for this push) | Top model; no game code. T23 and T18 were each built twice and T19/T20 ran ahead: three sessions pushed without a pull request, so `main` kept their boxes unticked while the pasted messages moved on. Combined PR #28 (T23 + T18) and PR #29 (T20 logic) into one branch; duplicates left unmerged on `ccr-bf77fb54-1xxtyg` and `claude/monster-attack-tells-xaec31`. Added the in-step check, the pull request in every pasted message, and "merge before the next session". |
 | 2026-11-16 | CI fix after PR #30 | DONE | ~15 | green (run 89) | Top model. `shop.gd` failed to parse on `main` (`var bb_ok :=` from untyped `inv`); typed `bb_ok`/`bb_poor` as `bool`. PLAN: merge only green pull requests; a session without local Godot waits for its CI result before reporting. |
 | 2026-11-16 | Gate 5 review | DONE | ~25 | none (PLAN.md only; CI skips `.md` pushes; main green, run 90) | Top model; no game code. T18–T23 used 14–40 calls (T22 30 and T23 32 of their 60; T18 40 with 6 verification runs, over the 3-run rule), so task sizes stand. Owner: inn is the right idea, furniture short and it clashes with the old houses; tells work; gold and Reset not judged; buy-back as Wares/Sold tabs. Milestone 6 written: T20 resumed (Sonnet, tabs), T24 inn furnishing, T25 building kinds, T26 Saltmere rebuilt (layout with coordinates), Gate 6; T27 interiors in Later. |
+| 2026-11-16 | T25 Building kinds | DONE | ~25 | none expected (art tool only; CI skips nothing but no game file changed) | `timber_house(..., preset=)` + `PRESETS` dict (inn, townhouse 7x8, cottage 6x7 with dormer and log lean-to, warehouse 10x8 with cart door and hoist, smithy 7x7 open-fronted with stone forge, hood, anvil on stump; no painted glow). `render_buildings.py --preview out.png` writes the 5-kind contact sheet (mannequin each) to `tools/.cache/`. Deliberate departure: the committed inn PNG is not reproducible in this environment (an unchanged-code render already differs), so I checked the refactor against a render of the *old* code made here: inn PNG and shadow byte-identical. Smithy interior (hearth, anvil) is dark and mostly hidden by the roof from the game camera: T26 may want to tilt it or add the forge light. No tiles or maps changed. |

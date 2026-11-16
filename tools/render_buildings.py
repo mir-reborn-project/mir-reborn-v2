@@ -10,6 +10,8 @@ as the characters (tools/render_chars.py), so scale and angle match.
     pip install bpy
     python3 tools/render_buildings.py          # everything
     python3 tools/render_buildings.py inn      # only the buildings of one kind
+    python3 tools/render_buildings.py --preview sheet.png   # every kind (inn, townhouse, cottage, warehouse,
+                                               # smithy) once, with a mannequin, into tools/.cache/; nothing else changes
 
 Output: tiles/saltmere/bld_<x0>_<y0>.png per building (x0, y0 = its top-left
 tile), plus bldshadow_<x0>_<y0>.png: its shadow on the ground (sun shadow and
@@ -279,7 +281,27 @@ def add_tri(name, pts, mat):
     me.materials.append(mat)
 
 
-def timber_house(x0, y0, x1, y1, doors, cx, cy, storeys=2, door_u=0.0):
+# Building kinds built by timber_house(): each preset overrides the inn's constants (T25).
+# foot = footprint in tiles (w along grid x, d along grid y); tall = height in metres that the
+# canvas must hold. layout: "house" (storeys of plaster and timber), "warehouse", "smithy".
+PRESETS = {
+    "inn": dict(layout="house", foot=(7, 9), tall=11.6, storeys=2, storey=2.6, jetty=0.4, pitch=50, eave=0.5,
+                sill_g=1.0, win_h=1.2, u_win=(0, 2), sign=True, door_plain=False, dormer=False, leanto=False,
+                chimney=True, chim_v=1.3, gable=("plaster", "plaster"), gable_timbers=True, hoist=False),
+    "townhouse": dict(foot=(7, 8), sign=False, door_plain=True),
+    "cottage": dict(foot=(6, 7), tall=7.0, storeys=1, jetty=0.0, pitch=45, eave=0.4, sill_g=0.95, win_h=1.0,
+                    u_win=(2,), dormer=True, leanto=True),
+    "warehouse": dict(layout="warehouse", foot=(10, 8), tall=8.4, storeys=1, storey=4.5, jetty=0.0, pitch=30,
+                      eave=0.6, u_win=(0, 2), chimney=False, gable=("planks", "planks"), gable_timbers=False,
+                      hoist=True),
+    "smithy": dict(layout="smithy", foot=(7, 7), tall=7.0, storeys=1, storey=3.2, jetty=0.0, pitch=32, eave=0.5,
+                   chim_v=0.75, gable=("planks", "stone")),
+}
+
+PRESETS = {k: {**PRESETS["inn"], **v} for k, v in PRESETS.items()}      # every preset is complete
+
+
+def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
     """A modelled, true-size timber-framed house (the pilot inn, T22).
 
     Built from boxes and quads in metres, in the footprint's own axes: u along
@@ -287,19 +309,21 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, storeys=2, door_u=0.0):
     short one, with the door) and +u. Everything else is a constant below, so
     other sizes can reuse it.
     """
+    K = {**PRESETS["inn"], **PRESETS[preset]}
+    layout, storeys = K["layout"], K["storeys"]
     # ---- dimensions (metres) ----
-    STOREY = 2.6              # storey height
+    STOREY = K["storey"]      # storey height
     PLINTH_H, PLINTH_OUT = 0.5, 0.08
     BEAM_W, BEAM_OUT = 0.18, 0.05         # timber frame: width, how far it stands proud
-    JETTY = 0.4               # upper storeys overhang the two visible faces
+    JETTY = K["jetty"]               # upper storeys overhang the two visible faces
     FLOOR_T = 0.15            # floor structure between the storeys
     DOOR_W, DOOR_H, DOOR_SILL, DOOR_RECESS = 1.0, 2.0, 0.2, 0.15
     STEP_H, STEP_OUT = 0.2, 0.55
-    WIN_W, WIN_H, WIN_RECESS = 0.9, 1.2, 0.12
-    SILL_G, SILL_U = 1.0, 0.6             # window sill above the floor, ground / upper (the 0.5 m eaves and the
+    WIN_W, WIN_H, WIN_RECESS = 0.9, K["win_h"], 0.12
+    SILL_G, SILL_U = K["sill_g"], 0.6             # window sill above the floor, ground / upper (the 0.5 m eaves and the
                                           # camera hide the top of a window under them, so the upper ones sit lower)
-    PITCH = math.radians(50)
-    EAVE, ROOF_T = 0.5, 0.14
+    PITCH = math.radians(K["pitch"])
+    EAVE, ROOF_T = K["eave"], 0.14
     CHIM_W, CHIM_D, CHIM_ABOVE = 0.7, 0.9, 1.0
     INSET = 0.25              # walls are built this far behind the face so that recesses show
 
@@ -314,6 +338,10 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, storeys=2, door_u=0.0):
     glass = mat_colour("glass", (0.03, 0.04, 0.05), 0.15)
     shutter = mat_colour("shutter", (0.17, 0.21, 0.17), 0.8)
     board = mat_colour("signboard", (0.12, 0.09, 0.07), 0.8)
+    coal = mat_colour("coal", (0.03, 0.025, 0.025), 0.9)
+    logs = mat_colour("logs", (0.18, 0.11, 0.07), 0.9)
+    named = {"plaster": plaster, "planks": planks, "stone": stone, "timber": timber}
+    gmat = {1: named[K["gable"][0]], -1: named[K["gable"][1]]}
 
     w, d = x1 - x0 + 1, y1 - y0 + 1
     hw, hd = w * TILE_M * math.sqrt(2) / 2 - 0.05, d * TILE_M * math.sqrt(2) / 2 - 0.05
@@ -394,24 +422,25 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, storeys=2, door_u=0.0):
         for z in (z0, z1):
             poly([S(side, a0, n, z), S(side, a1, n, z), S(side, a1, n - depth, z), S(side, a0, n - depth, z)], mat)
 
-    def window(side, ac, n, sill):
-        a0, a1, z0, z1 = ac - WIN_W / 2, ac + WIN_W / 2, sill, sill + WIN_H
+    def window(side, ac, n, sill, ww=None, wh=None, shutters=True):
+        ww, wh = ww or WIN_W, wh or WIN_H
+        a0, a1, z0, z1 = ac - ww / 2, ac + ww / 2, sill, sill + wh
         reveal(side, a0, a1, z0, z1, n, WIN_RECESS, plaster)
         fquad(side, a0, a1, z0, z1, n - WIN_RECESS + 0.02, glass)
         fbox(side, a0 - 0.07, a0, n - WIN_RECESS, n + 0.04, z0 - 0.07, z1 + 0.07, timber)
         fbox(side, a1, a1 + 0.07, n - WIN_RECESS, n + 0.04, z0 - 0.07, z1 + 0.07, timber)
         fbox(side, a0, a1, n - WIN_RECESS, n + 0.04, z1, z1 + 0.07, timber)
         fbox(side, a0 - 0.09, a1 + 0.09, n - WIN_RECESS, n + 0.09, z0 - 0.07, z0, timber)      # sill
-        fbox(side, ac - 0.025, ac + 0.025, n - 0.1, n - 0.04, z0, z1, timber)                  # mullion
-        fbox(side, a0, a1, n - 0.1, n - 0.04, z0 + 0.78, z0 + 0.83, timber)                   # transom
-        for s0, s1 in ((a0 - 0.08 - 0.46, a0 - 0.08 - 0.01), (a1 + 0.08 + 0.01, a1 + 0.08 + 0.46)):
+        if ww >= 0.8: fbox(side, ac - 0.025, ac + 0.025, n - 0.1, n - 0.04, z0, z1, timber)                  # mullion
+        if wh >= 1.0: fbox(side, a0, a1, n - 0.1, n - 0.04, z0 + 0.78, z0 + 0.83, timber)                   # transom
+        for s0, s1 in (((a0 - 0.08 - 0.46, a0 - 0.08 - 0.01), (a1 + 0.08 + 0.01, a1 + 0.08 + 0.46)) if shutters else ()):
             fbox(side, s0, s1, n, n + 0.05, z0 - 0.05, z1 + 0.05, shutter)                      # open shutters
 
     def door(side, ac, n):
         a0, a1, z0, z1 = ac - DOOR_W / 2, ac + DOOR_W / 2, DOOR_SILL, DOOR_SILL + DOOR_H
         reveal(side, a0, a1, z0, z1, n, DOOR_RECESS, timber)
         fquad(side, a0, a1, z0, z1, n - DOOR_RECESS + 0.01, planks)
-        for zz in (0.65, 1.15, 1.7):                                                            # iron straps
+        for zz in ((1.15,) if K["door_plain"] else (0.65, 1.15, 1.7)):                                                            # iron straps
             fbox(side, a0, a1, n - DOOR_RECESS, n - DOOR_RECESS + 0.025, zz - 0.04, zz + 0.04, iron)
         fbox(side, a1 - 0.2, a1 - 0.15, n - DOOR_RECESS, n - DOOR_RECESS + 0.07, 1.0, 1.06, iron)  # handle
         fbox(side, a0 - 0.12, a0, n - DOOR_RECESS, n + BEAM_OUT, 0, z1 + 0.2, timber)
@@ -419,9 +448,9 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, storeys=2, door_u=0.0):
         fbox(side, a0 - 0.12, a1 + 0.12, n - DOOR_RECESS, n + BEAM_OUT, z1, z1 + 0.2, timber)  # lintel
         fbox(side, a0 - 0.25, a1 + 0.25, 0, STEP_OUT, 0, STEP_H, stone)                         # step
 
-    def frame(side, A0, A1, z0, z1, n, nbays, win_bays, door_bay=None):
+    def frame(side, A0, A1, z0, z1, n, nbays, win_bays, door_bay=None, edges=None):
         """Posts, rails and braces on one storey of one face; windows in the bays listed."""
-        edges = [A0 + (A1 - A0) * i / nbays for i in range(nbays + 1)]
+        edges = edges or [A0 + (A1 - A0) * i / nbays for i in range(nbays + 1)]
         for i, e in enumerate(edges):
             half = BEAM_W / 2 * (1.25 if i in (0, nbays) else 1.0)
             lo, hi = (e, e + 2 * half) if i == 0 else (e - 2 * half, e) if i == nbays else (e - half, e + half)
@@ -435,74 +464,151 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, storeys=2, door_u=0.0):
                 brace(side, a0 + BEAM_W / 2, z0 + BEAM_W, a1 - BEAM_W / 2, z1 - BEAM_W, n, i % 2 == 1)
         return edges
 
-    # ---- ground plan ----
-    u0, u1, v0, v1 = -hw, hw + (J if storeys > 1 else 0), -hd, hd + (J if storeys > 1 else 0)
-    # volumes behind the faces
-    for s in range(storeys):
-        z0 = s * (STOREY + FLOOR_T)
-        j = J if s > 0 else 0.0
-        box(-hw, hw + j - INSET, -hd, hd + j - INSET, z0 if s == 0 else z0 - FLOOR_T, z0 + STOREY, plaster)
-    # plinth, in two pieces round the door
-    dx = door_u
-    for s0, s1 in ((-hw - PLINTH_OUT, dx - 0.8), (dx + 0.8, hw + PLINTH_OUT)):
-        fbox("y", s0, s1, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
-    fbox("x", -hd - PLINTH_OUT, hd + PLINTH_OUT, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
-    # ---- ground floor faces ----
-    gz0, gz1 = 0.0, STOREY - FLOOR_T
-    wy = [(dx - DOOR_W / 2, dx + DOOR_W / 2, DOOR_SILL, DOOR_SILL + DOOR_H)]
-    # +v face: three bays (door in the middle one), one window on the right
-    ey = [-hw + (2 * hw) * i / 3 for i in range(4)]
-    wc = (ey[2] + ey[3]) / 2
-    wy.append((wc - WIN_W / 2, wc + WIN_W / 2, SILL_G, SILL_G + WIN_H))
-    wall_face("y", -hw, hw, gz0, gz1, 0.0, wy, plaster)
-    frame("y", -hw, hw, PLINTH_H, gz1, 0.0, 3, {2}, door_bay=1)
-    door("y", dx, 0.0)
-    window("y", wc, 0.0, SILL_G)
-    # +u face: four bays, windows in the first and third
-    ex = [-hd + (2 * hd) * i / 4 for i in range(5)]
-    wx = []
-    for i in (0, 2):
-        c = (ex[i] + ex[i + 1]) / 2
-        wx.append((c - WIN_W / 2, c + WIN_W / 2, SILL_G, SILL_G + WIN_H))
-    wall_face("x", -hd, hd, gz0, gz1, 0.0, wx, plaster)
-    frame("x", -hd, hd, PLINTH_H, gz1, 0.0, 4, {0, 2})
-    for i in (0, 2):
-        window("x", (ex[i] + ex[i + 1]) / 2, 0.0, SILL_G)
-    # ---- upper storeys, jettied on the two visible faces ----
-    for s in range(1, storeys):
-        z0 = s * (STOREY + FLOOR_T)
-        z1 = z0 + STOREY - (FLOOR_T if s < storeys - 1 else 0)
-        zf = z0 - FLOOR_T
-        # floor structure: rim board and joist ends standing out beneath it
-        box(-hw, hw + J, -hd, hd + J, zf, z0, timber)
-        for a in np.arange(-hw + 0.3, hw + J, 0.55):
-            fbox("y", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
-        for a in np.arange(-hd + 0.3, hd + J, 0.55):
-            fbox("x", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
-        fbox("y", -hw, hw + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)           # bearers under the rim
-        fbox("x", -hd, hd + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)
-        # +v face: window above the right-hand window, three bays
-        A0, A1 = -hw, hw + J
-        ey = [A0 + (A1 - A0) * i / 3 for i in range(4)]
-        c = (ey[1] + ey[2]) / 2
-        wall_face("y", A0, A1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H)], plaster)
-        frame("y", A0, A1, z0, z1, J, 3, {1})
-        window("y", c, J, z0 + SILL_U)
-        # +u face: four bays, windows over the ones below
-        B0, B1 = -hd, hd + J
-        ex = [B0 + (B1 - B0) * i / 4 for i in range(5)]
-        wl = [((ex[i] + ex[i + 1]) / 2) for i in (0, 2)]
-        wall_face("x", B0, B1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in wl], plaster)
-        frame("x", B0, B1, z0, z1, J, 4, {0, 2})
-        for c in wl:
-            window("x", c, J, z0 + SILL_U)
-    # hanging sign on an iron bracket by the door
-    sa = dx + 1.0
-    fbox("y", sa - 0.03, sa + 0.03, 0.0, 0.85, 2.3, 2.36, iron)
-    fbox("y", sa - 0.02, sa + 0.02, 0.0, 0.1, 2.0, 2.36, iron)
-    fbox("y", sa - 0.02, sa + 0.02, 0.8, 0.84, 2.0, 2.3, iron)
-    fbox("y", sa - 0.03, sa + 0.03, 0.3, 0.8, 1.65, 2.1, board)
-    fbox("y", sa - 0.035, sa + 0.035, 0.28, 0.82, 1.62, 1.66, iron)
+    def warehouse_body():
+        """1 storey of 4.5 m: stone to 1.2 m then planks; double cart door 2.6 x 3.0 m (centre of the +v
+        face); two small high windows on the +u face. The hoist is added with the gable, further down."""
+        hb = 1.3
+        box(-hw, hw - INSET, -hd, hd - INSET, 0, STOREY, planks)
+        door_o = [(-hb, hb, 0.0, 3.0)]
+        wall_face("y", -hw, hw, 0.0, 1.2, 0.0, door_o, stone)
+        wall_face("y", -hw, hw, 1.2, STOREY, 0.0, door_o, planks)
+        for s0, s1 in ((-hw - 0.06, -hb - 0.2), (hb + 0.2, hw + 0.06)):
+            fbox("y", s0, s1, -0.02, 0.06, 0, 1.2, stone)
+        fbox("x", -hd - 0.06, hd + 0.06, -0.02, 0.06, 0, 1.2, stone)
+        frame("y", -hw, hw, 1.2, STOREY, 0.0, 3, set(), door_bay=1, edges=[-hw, -hb, hb, hw])
+        reveal("y", -hb, hb, 0.0, 3.0, 0.0, 0.15, timber)
+        fquad("y", -hb, hb, 0.0, 3.0, -0.14, planks)
+        fbox("y", -0.03, 0.03, -0.16, -0.11, 0.0, 3.0, iron)                          # the gap between the leaves
+        for zz in (0.5, 1.5, 2.5):                                                    # iron straps, hinge to hinge
+            fbox("y", -hb, hb, -0.16, -0.13, zz - 0.06, zz + 0.06, iron)
+        brace("y", -hb + 0.12, 0.3, -0.12, 2.7, -0.16, False, 0.2)                     # Z-braces on the leaves
+        brace("y", 0.12, 0.3, hb - 0.12, 2.7, -0.16, True, 0.2)
+        fbox("y", -0.2, -0.08, -0.16, -0.08, 1.1, 1.4, iron)                          # ring handles
+        fbox("y", 0.08, 0.2, -0.16, -0.08, 1.1, 1.4, iron)
+        fbox("y", -hb - 0.22, -hb, -0.15, BEAM_OUT, 0, 3.3, timber)                     # door frame
+        fbox("y", hb, hb + 0.22, -0.15, BEAM_OUT, 0, 3.3, timber)
+        fbox("y", -hb - 0.22, hb + 0.22, -0.15, BEAM_OUT + 0.05, 3.0, 3.3, timber)
+        fbox("y", -hb - 0.3, hb + 0.3, 0.0, 0.6, 0, 0.12, stone)                       # threshold
+        ex = [-hd + (2 * hd) * i / 3 for i in range(4)]
+        wins = [(ex[i] + ex[i + 1]) / 2 for i in K["u_win"]]
+        wall_face("x", -hd, hd, 0.0, 1.2, 0.0, [], stone)
+        wall_face("x", -hd, hd, 1.2, STOREY, 0.0, [(c - 0.3, c + 0.3, 3.0, 3.6) for c in wins], planks)
+        frame("x", -hd, hd, 1.2, STOREY, 0.0, 3, set(K["u_win"]))
+        for c in wins:
+            window("x", c, 0.0, 3.0, 0.6, 0.6, False)
+
+    def smithy_body():
+        """Open-fronted on the camera side: posts carry the roof; stone back walls (-u and -v), a stone forge
+        with a hood against the -v wall, an anvil on a stump. No painted fire: the glow is a light in the map."""
+        box(-hw, hw, -hd, hd, 0, 0.1, stone)                                           # floor
+        box(-hw, -hw + 0.45, -hd, hd, 0, STOREY, stone)
+        box(-hw, hw, -hd, -hd + 0.45, 0, STOREY, stone)
+        for side, half, other in (("y", hw, hd), ("x", hd, hw)):
+            posts = [-half + 0.2, -half / 3, half / 3, half - 0.2]
+            fbox(side, -half, half, -0.34, -0.04, STOREY - 0.3, STOREY, timber)        # wall plate
+            for a in posts:
+                fbox(side, a - 0.2, a + 0.2, -0.38, 0.02, 0, 0.3, stone)               # footing
+                fbox(side, a - 0.11, a + 0.11, -0.3, -0.08, 0.3, STOREY - 0.3, timber)
+            for a0, a1 in zip(posts, posts[1:]):                                       # knee braces both ends
+                brace(side, a0 + 0.11, STOREY - 1.0, a0 + 0.95, STOREY - 0.3, -0.2, False)
+                brace(side, a1 - 0.95, STOREY - 1.0, a1 - 0.11, STOREY - 0.3, -0.2, True)
+        v0 = -hd + 0.45
+        box(-1.0, 1.0, v0, v0 + 0.7, 0, 0.9, stone)                                    # hearth
+        box(-0.85, 0.85, v0 + 0.1, v0 + 0.6, 0.9, 0.98, coal)                          # dead coals
+        box(-1.3, -1.0, v0, v0 + 0.75, 0, 1.9, stone)                                  # piers
+        box(1.0, 1.3, v0, v0 + 0.75, 0, 1.9, stone)
+        box(-1.05, 1.05, v0 + 0.65, v0 + 0.8, 1.75, 1.9, timber)                       # lintel
+        box(-1.3, 1.3, v0, v0 + 0.75, 1.9, 2.5, stone)                                 # the hood, stepped
+        box(-1.0, 1.0, v0, v0 + 0.6, 2.5, 3.0, stone)
+        box(-0.7, 0.7, v0, v0 + 0.5, 3.0, STOREY + 0.3, stone)
+        bx = 1.9                                                                       # quench trough
+        box(bx, bx + 0.9, v0 + 0.1, v0 + 0.6, 0, 0.55, timber)
+        box(bx + 0.06, bx + 0.84, v0 + 0.16, v0 + 0.54, 0.5, 0.52, coal)
+        for lv in (-1.2, -0.3, 0.6):                                                   # work bench on the -u wall
+            box(-hw + 0.45, -hw + 1.15, lv, lv + 0.1, 0, 0.85, timber)
+        box(-hw + 0.45, -hw + 1.2, -1.3, 1.0, 0.85, 0.93, timber)
+        sx, sy = 0.5, 0.5
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.28, depth=0.55, location=g2w(sx / M, sy / M, 0.275))
+        bpy.context.active_object.data.materials.append(timber)
+        box(sx - 0.17, sx + 0.17, sy - 0.1, sy + 0.1, 0.55, 0.65, iron)                # anvil: foot, waist, face, horn
+        box(sx - 0.1, sx + 0.1, sy - 0.07, sy + 0.07, 0.65, 0.76, iron)
+        box(sx - 0.38, sx + 0.3, sy - 0.12, sy + 0.12, 0.76, 0.86, iron)
+        box(sx + 0.3, sx + 0.55, sy - 0.07, sy + 0.07, 0.78, 0.86, iron)
+
+    if layout == "house":
+        # ---- ground plan ----
+        u0, u1, v0, v1 = -hw, hw + (J if storeys > 1 else 0), -hd, hd + (J if storeys > 1 else 0)
+        # volumes behind the faces
+        for s in range(storeys):
+            z0 = s * (STOREY + FLOOR_T)
+            j = J if s > 0 else 0.0
+            box(-hw, hw + j - INSET, -hd, hd + j - INSET, z0 if s == 0 else z0 - FLOOR_T, z0 + STOREY, plaster)
+        # plinth, in two pieces round the door
+        dx = door_u
+        for s0, s1 in ((-hw - PLINTH_OUT, dx - 0.8), (dx + 0.8, hw + PLINTH_OUT)):
+            fbox("y", s0, s1, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
+        fbox("x", -hd - PLINTH_OUT, hd + PLINTH_OUT, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
+        # ---- ground floor faces ----
+        gz0, gz1 = 0.0, STOREY - (FLOOR_T if storeys > 1 else 0.0)
+        wy = [(dx - DOOR_W / 2, dx + DOOR_W / 2, DOOR_SILL, DOOR_SILL + DOOR_H)]
+        # +v face: three bays (door in the middle one), one window on the right
+        ey = [-hw + (2 * hw) * i / 3 for i in range(4)]
+        wc = (ey[2] + ey[3]) / 2
+        wy.append((wc - WIN_W / 2, wc + WIN_W / 2, SILL_G, SILL_G + WIN_H))
+        wall_face("y", -hw, hw, gz0, gz1, 0.0, wy, plaster)
+        frame("y", -hw, hw, PLINTH_H, gz1, 0.0, 3, {2}, door_bay=1)
+        door("y", dx, 0.0)
+        window("y", wc, 0.0, SILL_G)
+        # +u face: four bays, windows in the first and third
+        ex = [-hd + (2 * hd) * i / 4 for i in range(5)]
+        wx = []
+        for i in K["u_win"]:
+            c = (ex[i] + ex[i + 1]) / 2
+            wx.append((c - WIN_W / 2, c + WIN_W / 2, SILL_G, SILL_G + WIN_H))
+        wall_face("x", -hd, hd, gz0, gz1, 0.0, wx, plaster)
+        frame("x", -hd, hd, PLINTH_H, gz1, 0.0, 4, set(K["u_win"]))
+        for i in K["u_win"]:
+            window("x", (ex[i] + ex[i + 1]) / 2, 0.0, SILL_G)
+        # ---- upper storeys, jettied on the two visible faces ----
+        for s in range(1, storeys):
+            z0 = s * (STOREY + FLOOR_T)
+            z1 = z0 + STOREY - (FLOOR_T if s < storeys - 1 else 0)
+            zf = z0 - FLOOR_T
+            # floor structure: rim board and joist ends standing out beneath it
+            box(-hw, hw + J, -hd, hd + J, zf, z0, timber)
+            for a in np.arange(-hw + 0.3, hw + J, 0.55):
+                fbox("y", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
+            for a in np.arange(-hd + 0.3, hd + J, 0.55):
+                fbox("x", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
+            fbox("y", -hw, hw + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)           # bearers under the rim
+            fbox("x", -hd, hd + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)
+            # +v face: window above the right-hand window, three bays
+            A0, A1 = -hw, hw + J
+            ey = [A0 + (A1 - A0) * i / 3 for i in range(4)]
+            c = (ey[1] + ey[2]) / 2
+            wall_face("y", A0, A1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H)], plaster)
+            frame("y", A0, A1, z0, z1, J, 3, {1})
+            window("y", c, J, z0 + SILL_U)
+            # +u face: four bays, windows over the ones below
+            B0, B1 = -hd, hd + J
+            ex = [B0 + (B1 - B0) * i / 4 for i in range(5)]
+            wl = [((ex[i] + ex[i + 1]) / 2) for i in K["u_win"]]
+            wall_face("x", B0, B1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in wl], plaster)
+            frame("x", B0, B1, z0, z1, J, 4, set(K["u_win"]))
+            for c in wl:
+                window("x", c, J, z0 + SILL_U)
+        if K["sign"]:
+            # hanging sign on an iron bracket by the door
+            sa = dx + 1.0
+            fbox("y", sa - 0.03, sa + 0.03, 0.0, 0.85, 2.3, 2.36, iron)
+            fbox("y", sa - 0.02, sa + 0.02, 0.0, 0.1, 2.0, 2.36, iron)
+            fbox("y", sa - 0.02, sa + 0.02, 0.8, 0.84, 2.0, 2.3, iron)
+            fbox("y", sa - 0.03, sa + 0.03, 0.3, 0.8, 1.65, 2.1, board)
+            fbox("y", sa - 0.035, sa + 0.035, 0.28, 0.82, 1.62, 1.66, iron)
+    elif layout == "warehouse":
+        warehouse_body()
+    else:
+        smithy_body()
     # ---- roof: ridge along v, gable on the short faces ----
     z_wall = top
     ru0, ru1 = -hw, hw + J
@@ -520,18 +626,63 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, storeys=2, door_u=0.0):
     box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)               # ridge board
     for vv, sgn in ((hd + J, 1), (-hd, -1)):                                                    # gable walls
         tri = [Vector((ru0, vv, z_wall - 0.05)), Vector((ru1, vv, z_wall - 0.05)), Vector((um, vv, zr - 0.3))]
-        extrude(tri, Vector((0, -0.25 * sgn, 0)), plaster)
-    # gable timbers on the visible end: king post, two struts, collar
-    gh = zr - z_wall
-    fbox("y", um - 0.09, um + 0.09, J, J + BEAM_OUT, z_wall, zr - 0.35, timber)
-    for sgn in (-1, 1):
-        a0, a1 = um + sgn * 1.9, um + sgn * 0.1
-        brace("y", min(a0, a1), z_wall, max(a0, a1), z_wall + gh * 0.5, J, sgn > 0)
-    fbox("y", um - 1.0, um + 1.0, J, J + BEAM_OUT, z_wall + gh * 0.62, z_wall + gh * 0.62 + 0.14, timber)
-    # chimney: stone, rising above the ridge at the back
-    cv = -hd + 1.3
-    box(um - CHIM_W / 2, um + CHIM_W / 2, cv - CHIM_D / 2, cv + CHIM_D / 2, z_wall - 0.5, zr + CHIM_ABOVE, stone)
-    box(um - CHIM_W / 2 - 0.07, um + CHIM_W / 2 + 0.07, cv - CHIM_D / 2 - 0.07, cv + CHIM_D / 2 + 0.07, zr + CHIM_ABOVE - 0.14, zr + CHIM_ABOVE, stone)
+        extrude(tri, Vector((0, -0.25 * sgn, 0)), gmat[sgn])
+    if K["gable_timbers"]:
+        # gable timbers on the visible end: king post, two struts, collar
+        gh = zr - z_wall
+        fbox("y", um - 0.09, um + 0.09, J, J + BEAM_OUT, z_wall, zr - 0.35, timber)
+        for sgn in (-1, 1):
+            a0, a1 = um + sgn * 1.9, um + sgn * 0.1
+            brace("y", min(a0, a1), z_wall, max(a0, a1), z_wall + gh * 0.5, J, sgn > 0)
+        fbox("y", um - 1.0, um + 1.0, J, J + BEAM_OUT, z_wall + gh * 0.62, z_wall + gh * 0.62 + 0.14, timber)
+    if K["hoist"]:                       # loft hatch and the hoist beam under the gable
+        hz = z_wall + 0.9
+        fbox("y", um - 0.65, um + 0.65, -0.03, 0.08, hz - 0.12, hz + 1.3, timber)
+        fquad("y", um - 0.52, um + 0.52, hz, hz + 1.1, 0.1, planks)
+        fbox("y", um - 0.52, um + 0.52, 0.1, 0.13, hz + 0.5, hz + 0.58, iron)
+        bz = zr - 0.55
+        fbox("y", um - 0.08, um + 0.08, -0.05, 1.5, bz, bz + 0.2, timber)             # the beam
+        brace("y", um - 0.06, bz - 0.7, um + 0.06, bz, 0.0, False, 0.12)
+        fbox("y", um - 0.08, um + 0.08, 1.3, 1.5, bz - 0.14, bz, iron)                # pulley
+        fbox("y", um - 0.012, um + 0.012, 1.39, 1.41, bz - 1.5, bz - 0.14, iron)      # rope
+        fbox("y", um - 0.06, um + 0.06, 1.34, 1.46, bz - 1.65, bz - 1.5, iron)        # hook
+    if K["chimney"]:
+        # chimney: stone, rising above the ridge at the back
+        cv = -hd + K["chim_v"]
+        box(um - CHIM_W / 2, um + CHIM_W / 2, cv - CHIM_D / 2, cv + CHIM_D / 2, z_wall - 0.5, zr + CHIM_ABOVE, stone)
+        box(um - CHIM_W / 2 - 0.07, um + CHIM_W / 2 + 0.07, cv - CHIM_D / 2 - 0.07, cv + CHIM_D / 2 + 0.07, zr + CHIM_ABOVE - 0.14, zr + CHIM_ABOVE, stone)
+    if K["dormer"]:                      # one dormer on the camera-side (+u) slope
+        tn = math.tan(PITCH)
+        roof_z = lambda u: ze + (ru1 + EAVE - u) * tn
+        ex4 = [-hd + (2 * hd) * i / 4 for i in range(5)]
+        vd, half = (ex4[2] + ex4[3]) / 2, 0.65
+        uf = hw - 0.3
+        zf = roof_z(uf)
+        zeD, zrD = zf + 1.25, zf + 1.7
+        wall_face("x", vd - half, vd + half, zf, zeD, uf - hw, [(vd - 0.3, vd + 0.3, zf + 0.25, zf + 0.95)], plaster)
+        poly([S("x", vd - half, uf - hw, zeD), S("x", vd + half, uf - hw, zeD), S("x", vd, uf - hw, zrD)], plaster, [(0, 0), (1, 0), (0.5, 0.4)])
+        window("x", vd, uf - hw, zf + 0.25, 0.6, 0.7, False)
+        u_eave = ru1 + EAVE - (zeD - ze) / tn
+        u_end = ru1 + EAVE - (zrD - ze) / tn
+        for sg in (-1, 1):
+            poly([Vector((uf, vd + sg * half, zf)), Vector((uf, vd + sg * half, zeD)), Vector((u_eave, vd + sg * half, zeD))], plaster, [(0, 0), (0, 1), (1, 1)])
+            pts = [Vector((uf + 0.15, vd + sg * (half + 0.12), zeD - 0.05)), Vector((u_end, vd + sg * (half + 0.12), zeD - 0.05)),
+                   Vector((u_end, vd, zrD + 0.05)), Vector((uf + 0.15, vd, zrD + 0.05))]
+            poly(pts, roofm, [(0, 0), (1.5, 0), (1.5, 0.6), (0, 0.6)])
+        fbox("x", vd - 0.05, vd + 0.05, uf - hw + 0.15, uf - hw - 0.05, zrD, zrD + 0.08, timber)
+    if K["leanto"]:                      # log store against the +u wall, at the back
+        lv0, lv1, dep = -hd + 0.15, -hd + 2.05, 1.5
+        for a in (lv0, lv1 - 0.14):
+            fbox("x", a, a + 0.14, dep - 0.14, dep, 0, 1.65, timber)
+        poly([Vector((hw, lv0 - 0.1, 2.05)), Vector((hw + dep + 0.2, lv0 - 0.1, 1.62)), Vector((hw + dep + 0.2, lv1 + 0.1, 1.62)),
+              Vector((hw, lv1 + 0.1, 2.05))], planks)
+        rng = np.random.default_rng(7)
+        for r in range(5):
+            for c in range(8):
+                if r >= 3 and rng.random() < 0.35:
+                    continue
+                v = lv0 + 0.1 + c * 0.22
+                box(hw + 0.08, hw + dep - 0.16, v, v + 0.2, r * 0.23, r * 0.23 + 0.21, logs)
     return zr + CHIM_ABOVE
 
 
@@ -603,8 +754,8 @@ def components(rows):
 
 def render(kind, x0, y0, x1, y1, doors, tmp, anchors):
     w, d = x1 - x0 + 1, y1 - y0 + 1
-    pad = 64 if kind == "inn" else 0          # room for eaves and the jetty beyond the footprint
-    tall = 11.0 if kind == "lighthouse" else 11.6 if kind == "inn" else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
+    pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
+    tall = 11.0 if kind == "lighthouse" else PRESETS[kind]["tall"] if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
     width = (w + d) * 48 + 48 + pad
     height = int((w + d) * 32 + tall * PX_PER_M * math.cos(ELEV) + BOTTOM + 30)
     anchor_y = height - BOTTOM - 16 * (w + d)
@@ -613,14 +764,14 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors):
     # darkening round the foot of the walls.
     sx, sy = props3d.game_sun()
     tall_px = tall * PX_PER_M * math.cos(ELEV)
-    ext_l, ext_dn = (260, 220) if kind == "inn" else (150, 110)       # the inn's wide halo needs more room
+    ext_l, ext_dn = (260, 220) if kind in PRESETS else (150, 110)       # the inn's wide halo needs more room
     ext_r, ext_up = int(sx * tall_px) + 80 + pad, int(-sy * tall_px) + 40 + pad
     sc = new_scene(width + ext_l + ext_r, height + ext_up + ext_dn, anchor_y + ext_up, width / 2 + ext_l)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     if kind == "lighthouse":
         lighthouse(x0, y0, x1, y1, cx, cy)
-    elif kind == "inn":
-        timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=(doors[0][0] - cx) * TILE_M * math.sqrt(2) if doors else 0.0)
+    elif kind in PRESETS:
+        timber_house(x0, y0, x1, y1, doors, cx, cy, preset=kind, door_u=(doors[0][0] - cx) * TILE_M * math.sqrt(2) if doors else 0.0)
     else:
         house(x0, y0, x1, y1, doors, cx, cy)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
@@ -638,7 +789,61 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors):
     print(kind, (x0, y0, x1, y1), "->", os.path.basename(out), "%dx%d" % (width, height), "shadow", sh.size, flush=True)
 
 
+def mannequin(u, v):
+    """A 1.83 m grey figure standing at (u, v) metres from the footprint centre, for scale in the preview."""
+    m = mat_colour("man", (0.35, 0.35, 0.37), 0.8)
+    M = TILE_M * math.sqrt(2)
+
+    def part(op, z, **kw):
+        op(location=g2w(u / M, v / M, z), **kw)
+        bpy.context.active_object.data.materials.append(m)
+        return bpy.context.active_object
+    for dx in (-0.1, 0.1):
+        part(bpy.ops.mesh.primitive_cylinder_add, 0.44, vertices=10, radius=0.075, depth=0.88).location.x += dx * TILE_M / M
+    torso = part(bpy.ops.mesh.primitive_cube_add, 1.2, size=1)
+    torso.scale = (0.4, 0.22, 0.64)
+    part(bpy.ops.mesh.primitive_cylinder_add, 1.55, vertices=10, radius=0.05, depth=0.12)
+    part(bpy.ops.mesh.primitive_uv_sphere_add, 1.71, segments=14, ring_count=8, radius=0.12)
+    for dx in (-0.27, 0.27):
+        part(bpy.ops.mesh.primitive_cylinder_add, 1.15, vertices=8, radius=0.05, depth=0.7).location.x += dx * TILE_M / M
+
+
+def preview(path):
+    """One render of each kind at its preset footprint with a mannequin beside it, on one contact sheet.
+    Writes only the sheet (tools/.cache unless a directory is given); nothing in tiles/ or data/ changes."""
+    path = path if os.path.dirname(path) else os.path.join(CACHE, path)
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tiles = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for kind, K in PRESETS.items():
+            w, d = K["foot"]
+            width = (w + d) * 48 + 48 + 64
+            height = int((w + d) * 32 + K["tall"] * PX_PER_M * math.cos(ELEV) + BOTTOM + 30)
+            sc = new_scene(width, height, height - BOTTOM - 16 * (w + d))
+            timber_house(0, 0, w - 1, d - 1, [], (w - 1) / 2, (d - 1) / 2, preset=kind)
+            hd = d * TILE_M * math.sqrt(2) / 2
+            mannequin(-2.4, hd + 0.9)
+            img, _ = props3d.render_passes(sc, tmp, 24, ao_floor=0.1)
+            img = img.crop(img.getbbox())
+            print("preview", kind, img.size, flush=True)
+            tiles.append((kind, img))
+    cols = 3
+    cw, ch = max(t.width for _, t in tiles) + 20, max(t.height for _, t in tiles) + 40
+    sheet = Image.new("RGBA", (cols * cw, ((len(tiles) + cols - 1) // cols) * ch), (96, 92, 84, 255))
+    dr = ImageDraw.Draw(sheet)
+    for i, (kind, img) in enumerate(tiles):
+        ox, oy = (i % cols) * cw, (i // cols) * ch
+        sheet.alpha_composite(img, (ox + (cw - img.width) // 2, oy + 30 + ch - 40 - img.height))
+        dr.text((ox + 10, oy + 8), "%s  %dx%d" % ((kind,) + PRESETS[kind]["foot"]), fill=(240, 240, 230, 255))
+    sheet.convert("RGB").save(path)
+    print("wrote", path)
+
+
 if __name__ == "__main__":
+    if "--preview" in sys.argv:
+        make_textures()
+        preview(sys.argv[sys.argv.index("--preview") + 1] if sys.argv[-1] != "--preview" else "buildings_preview.png")
+        sys.exit(0)
     rows = re.findall(r'^\t"([^"]*)",$', open(WORLD).read(), re.M)
     make_textures()
     anchors = props3d.load_data()

@@ -45,7 +45,7 @@ playthrough. Last baseline: draw calls 150–302, texture memory 18–29 MB,
 logic ~0.65 ms/frame, Saltmere loads ~115 ms, APK 40.8 MB.
 
 ## CI
-`.github/workflows/build.yml` builds a signed debug APK on every push (artifact
+`.github/workflows/build.yml` builds a signed release APK through Gradle on every push (artifact
 "Mir-Reborn-Android"); a GitHub *release* is only published on manual
 "Run workflow". Work happens on a feature branch; don't push to main.
 

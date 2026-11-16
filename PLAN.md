@@ -6,11 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** install the APK from CI and play for ten minutes (see Gate 4 for what to note).
-- **Model:** top model
+- **Before starting:** nothing to play. One thing to decide before T21
+  (not now): whether sound may come from CC0 files on OpenGameArt.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 4 review. Read PLAN.md and run the review. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T18 Monster attack tells (monsters wind up before a bite, and the bite misses a hero who has stepped away). One task, then stop.
 
 ## How a session works
 
@@ -581,11 +582,156 @@ hero, skip T16 and T17 and go to Gate 4.
     `look`s and the weapon sprite's frame equals the body's;
     render_budget passes.
 
-- [ ] **GATE 4** — owner plays the APK; review session plans Milestone 5.
-  Play notes should cover: does the new hero look acceptable next to the
-  old one and do the armours and weapons tell apart on the phone, does the
-  weapon stay in his hand in every direction, do the lamps now look lit
-  with the light where it should be, and does Wildfire work.
+- [x] **GATE 4** — reviewed 2026-11-16. Owner: Firebolt works with
+  Wildfire; gear looks good on the hero, so the rendered hero stays.
+  Firebolt needs a cast animation with the hero facing or aiming at the
+  target: parked by the owner until art takes priority (Later). Milestone
+  5 is code and sound only.
+
+### Milestone 5 — it holds together
+
+No art in this milestone (owner, Gate 4: art waits). Owner decision to
+confirm before T21: sound effects come from CC0 files on OpenGameArt (the
+host is already allowed and credited for textures). If the owner would
+rather choose the sounds, skip T21 and go to Gate 5.
+
+- [ ] **T18 Monster attack tells** — model: Sonnet
+  - Gate 3: combat is a good foundation with a lot of room. Today a bite
+    lands the moment it starts, so standing still and trading blows is the
+    only way to fight. This task makes bites readable and avoidable. No new
+    images, no particles, no shader changes.
+  - **Wind-up:** when a monster or boss would bite (hero in reach, attack
+    timer ready), it stops and winds up for `tell` seconds first: its
+    sprite is tinted a warning colour (dark orange-red) and grows to 1.08x
+    for that time, then returns to the tint and scale it should have
+    (elite tint and 1.15 scale for elites). At the end of the wind-up the
+    bite lands only if the hero is still in reach by the same test that
+    started it; otherwise a grey "miss" floater shows over the hero and
+    the attack timer restarts as after a bite. A monster that dies during
+    the wind-up does not bite.
+  - **Numbers** in `data/monster_types.gd`: a `TELL` constant
+    `{"time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": ...}` and an
+    optional per-type `"tell"` override. Read how long the hero takes to
+    walk one tile; if that is more than 0.35 s, set `time` to it plus
+    0.1 s, so a hero who steps away as the wind-up starts always gets
+    clear. Boss special attacks (summons and the like) are unchanged.
+  - The attack animation, if the monster has one, starts with the wind-up
+    rather than at the bite. Sentries and other NPCs are unchanged.
+  - Put the tint and scale in `feedback.gd` as one helper (for example
+    `tell(sprite, col, scale, time, back_col, back_scale)`); `main.gd`
+    only holds the timer and the reach test.
+  - Files: `data/monster_types.gd`, `feedback.gd`, `main.gd`
+    (`update_monsters`, `update_boss`, `damage_hero` only if the miss
+    floater needs it), `tools/tests/playthrough.gd`.
+  - Check: playthrough passes with every earlier `PASS` line (the bot
+    stands and fights, so its fights only get slightly slower) and prints
+    `PASS tell` when, with the hero placed next to a monster: a wind-up
+    began and the hero lost no HP before it ended; a hero moved 3 tiles
+    away during the wind-up lost no HP after it; a hero who stayed lost
+    HP; and the monster's `modulate` and scale were back to their earlier
+    values one second later.
+
+- [ ] **T19 Economy pass** — model: Sonnet
+  - Gate 3: the Reset price cannot be judged until the economy is settled.
+    Nobody has yet checked gold income against prices. This task measures
+    it from the data files and tunes numbers only; no new mechanics.
+  - **New `tools/tests/economy.gd`** (headless, added to `run_all.sh`,
+    reads only data files and `inventory.gd`/`talents.gd` functions; does
+    not load a map). It prints one table and checks three targets:
+    - per monster type: expected gold per kill (gold piles, plus dropped
+      items at `value x SELL_RATE`) and XP per kill;
+    - per hero level 2 to 10: kills needed to reach it and the gold
+      earned on the way, hunting wilds monsters below level 4, Warrens
+      monsters from 4, Hollow Deep monsters from 7 (the average of the
+      ordinary types on that map's spawn legend), plus the gold of the
+      quests a hero would have finished by then (Hale's chain by level 5,
+      Tolvar's by level 9);
+    - **Target 1:** a potion costs the gold of 3 to 6 wilds kills;
+    - **Target 2:** each ware Odric unlocks at level 3, 5 and 7 costs
+      between 40% and 100% of all gold earned by that level;
+    - **Target 3:** a talent Reset at level 10 costs between 10% and 25%
+      of the gold earned between levels 9 and 10.
+    It prints `PASS economy` when all three hold.
+  - Run it first and put the table as it stands in the PR description.
+    Then tune only numbers until it passes, smallest change first: item
+    `value`s, loot-table gold ranges, `SELL_RATE`, quest gold,
+    `RESET_COST_PER_LEVEL`. Do not change HP, damage, XP, drop chances or
+    the level curve. Put the before and after of every number changed in
+    the PR description, and the count of them in the Log.
+  - Files: new `tools/tests/economy.gd`, `tools/tests/run_all.sh`,
+    `data/items.gd`, `data/quests.gd`, `data/talents.gd`;
+    `tools/tests/shop.gd` and `tools/tests/playthrough.gd` only where a
+    hard-coded price or the `reset_cost(7) == 70` check must follow.
+  - Check: `PASS economy`; the shop test and the playthrough pass with
+    every earlier `PASS` line.
+
+- [ ] **T20 Buy-back** — model: Haiku
+  - Selling the wrong thing to Odric is final today. He keeps the last 4
+    things sold to him this session and sells them back for what he paid.
+  - `inventory.gd`: a `sold` list of `{item, price}` (newest first, at
+    most `BUYBACK_MAX` = 4, not saved, potions not included), filled by
+    the existing sell function with the gold it paid; `buy_back(i)`
+    returns false with too little gold or a full bag, else takes the
+    gold, puts the item back in the bag, removes the entry and saves.
+  - `shop_ui.gd`: under the wares grid, a small "Sold" label and one row
+    of 4 cells of the same size and look as the wares; a tap buys back at
+    once, refusals show the same message the wares use. The row is
+    hidden while `sold` is empty. If the row does not fit on the panel
+    without moving the wares grid, stop (stop rule), do not rearrange.
+  - Files: `inventory.gd`, `shop_ui.gd`, `tools/tests/shop.gd`.
+  - Check: shop test passes with its earlier `PASS` lines and prints
+    `PASS buy-back` when after selling an item and buying it back the
+    gold equals what it was before the sale and the item is in the bag;
+    and when `buy_back` returned false with too little gold.
+
+- [ ] **T21 Sound** — model: Sonnet (budget 60 tool calls instead of 40;
+  stop if fewer than three usable files are in `sounds/` by call 25)
+  - The game is silent. Owner must have confirmed the source (see the
+    note at the top of this milestone).
+  - **New `sound.gd`** (modelled on `feedback.gd`): `SLOTS`, a dictionary
+    of slot name to file and volume; `play(slot)` through a small pool of
+    `AudioStreamPlayer`s (8), a slot whose file is missing plays nothing;
+    `ambient(slot)` cross-fades one looping player in 1 s; `played`, a
+    count for the test. Every sound is a named file in a new `sounds/`
+    folder so it can be swapped, as with the art.
+  - **Slots:** `hit`, `crit`, `hero_hurt`, `monster_die`, `hero_die`,
+    `pickup`, `gold`, `potion`, `level_up`, `quest_done`, `ui_tap` (panel
+    buttons, buy, sell, equip), `cleave`, `iron_skin`, `firebolt`; loops
+    `amb_saltmere` (wind and sea), `amb_cave` (drips; both dungeons). A
+    map names its loop with a new `"ambient_sound"` key in `data/maps.gd`.
+  - **Source:** CC0 only, from opengameart.org only (fetching its pages
+    and files with `curl` is the exception to the no-web-search rule
+    here). Short dry effects, nothing musical or comic: this is a dark,
+    gritty game. Convert with `ffmpeg` if it is installed: effects mono
+    WAV, 22 kHz or 44 kHz, under 1.5 s (trim); loops mono OGG, 20 to 40 s.
+    The whole folder under 3 MB. One line per file in a new
+    `sounds/CREDITS.md`: slot, title, author, URL, licence. A slot with
+    no good file found stays empty and is listed in the Log.
+  - **Hooks in `main.gd`:** one `sound.play` line at each event above
+    (`hurt_monster`, `damage_hero`, `kill_monster`, the loot pickup,
+    potion, level-up, `complete_quest`, `use_ability`), `sound.ambient`
+    in `load_map`; `ui_tap` from the three panel scripts' button code.
+    Monster bites share `hero_hurt`. At most one `hit` per frame.
+  - Nobody can listen in a cloud session: choose by title, tags, length
+    and a look at the waveform's peak level only (normalise each file to
+    about -3 dB peak; effects at volume 0 dB, loops at -14 dB). The owner
+    judges by ear at Gate 5 and names any slot to replace.
+  - Files: new `sound.gd`, new `sounds/`, `data/maps.gd` (one key per
+    map), `main.gd` (hooks above), `inventory_ui.gd`, `shop_ui.gd`,
+    `quest_ui.gd`, `talent_ui.gd` (one line each), new
+    `tools/tests/sound.gd`, `tools/tests/run_all.sh`.
+  - Check: playthrough passes with every earlier `PASS` line;
+    `tools/tests/sound.gd` prints `PASS sound` when every slot that has a
+    file loads as an audio stream, at least 10 slots have one, `played`
+    rises after `play("hit")`, and a missing slot does not raise an
+    error; the APK grows by less than 3 MB.
+
+- [ ] **GATE 5** — owner plays the APK with the sound on; review session
+  plans Milestone 6. Play notes should cover: can a bite be dodged by
+  stepping away and is the wind-up easy to see, does gold feel too scarce
+  or too plentiful for potions and for Odric's better wares, is the Reset
+  price fair, does buy-back work, and which sounds fit and which grate
+  (name them).
 
 ### Later (decided at a gate, not before)
 
@@ -593,29 +739,35 @@ hero, skip T16 and T17 and go to Gate 4.
   icons and spell effects, real character models (owner downloads the
   Quaternius set), richer houses and stalls. Needs its own plan at a gate:
   art sessions break the no-images rule and cost far more than code tasks.
-- Sound: there is none yet. CC0 effects and one ambient loop per map would
-  add more feel than any other single step; needs a source the owner
-  approves.
+- Firebolt cast (owner, Gate 4: parked until art takes priority): the
+  hero turns to or aims at the target and plays a cast animation in all
+  eight directions, with a visible bolt. Needs a cast clip rendered for
+  the four hero bodies and weapon overlays (T16 pipeline), so plan it
+  with the spell effects above. Cleave and Iron Skin want the same.
+- Remove the old flat `hero` sprite set (1.1 MB; the owner kept the
+  rendered hero at Gate 4). `main.gd` still falls back to `"hero"` for an
+  NPC type with no `set`, and `data/sprites.gd` is generated: do it in
+  the next task that runs `pack_sprites.py`.
 - Hollow Deep gear tier (owner, Gate 3: wanted, can wait while the feel
   is being settled): a new weapon and armour dropped only there. Each new
   item now needs a `look` and its renders (T16), so plan it with art.
-- Economy pass: gold income against shop prices, potion cost and the
-  talent Reset price (owner, Gate 3: Reset cannot be judged before this).
-- Combat (owner, Gate 3: a good foundation with a lot of room): monster
-  attack tells, knockback, a hit animation for the hero (the rig has one).
+- Combat, after T18: knockback, a hit animation for the hero (the rig
+  has one; needs renders), ranged or charging monster attacks that use
+  the tell.
 - Quests: a "bring me N of an item" kind with the "Required" row in the
   quest window; a quest chain that needs both dungeons.
-- Merchant: buy-back of sold items; a dungeon-gear smith; rotating stock.
+- Merchant: a dungeon-gear smith; rotating stock.
 - Talents: a balance pass only if a later gate reports a best tree; a
   fourth tree or more ranks if the level cap rises.
-- Split `main.gd` (2,847 lines at Gate 2) into monsters / NPCs / map / UI
+- Split `main.gd` (2,847 lines at Gate 2, 2,925 at Gate 4) into monsters / NPCs / map / UI
   files (top model, one session, no behaviour change). Do it when a card
   can no longer name its functions within the 400-line reading limit.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- (empty — cleared at Gate 3. T12 leaves the lighting pass on by day
-  because it carries the colour grade: accepted, the budget passes.)
+- (empty — cleared at Gate 4. T17's `w_gear` shot has the hero partly
+  under a stall roof: move him one tile the next time that test is
+  touched.)
 
 ## Log
 
@@ -644,3 +796,4 @@ hero, skip T16 and T17 and go to Gate 4.
 | 2026-11-16 | T14 Wildfire fix | DONE | ~14 | pending (CI run for this push) | Added `splash: 0.5` to wildfire and repaired the three Ember texts; playthrough gained `_test_all_talents` (every talent at max, Cleave/Firebolt/Iron Skin each used once, ranks restored), printing PASS/FAIL all talents and folded into the playthrough exit check. Local Godot not run; verify on CI. |
 | 2026-11-16 | T15 Lit lamps | DONE | ~20 | pending (CI run for this push) | Lamppost light now at the post's foot (tile centre, 16 px up); additive glow (`DayNight.build_glow`, shared texture/material) on each lantern, faded by `1 - shadow_strength()`; viewed w_night.png once, glow was on the post top so lantern offset (22, 16) was added; daynight test prints PASS lamp glow; playthrough passes locally. |
 | 2026-11-16 | T17 Hero wears his gear | DONE | ~30 | pending (CI run for this push) | New `hero_look.gd`; hero body set by armour, weapon overlay as child sprite (shares modulate, so flash and Iron Skin carry; hero has no see-through material). Playthrough prints `PASS gear look`. T16 was only on its own branch, merged in first. `w_gear` viewed once: hero stands partly under a stall roof, weapon not clearly readable at that size; check on the phone. |
+| 2026-11-16 | Gate 4 review | DONE | ~8 | main green (runs 70, 72, 76) | Top model; no game code. T14–T17 used 14–30 calls (T16 25 of its 60), so task sizes stand; the three "pending" CI results all came back green on main. Owner: Firebolt works with Wildfire, gear looks good, Firebolt cast animation and facing parked until art. Milestone 5 written, no art: T18 attack tells, T19 economy pass, T20 buy-back, T21 sound (owner to confirm the OpenGameArt CC0 source), Gate 5. |

@@ -19,6 +19,7 @@ Map legend (also see the "saltmere" entry in data/maps.gd):
            r  mossy rocks   j  tree stump
   people   G  sentry   v  townsfolk   u  farmer   M  merchant (click to trade)   Q  quest-giver   q  Tolvar the Gravedigger
   monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
+  inn      I  The Tarred Gull (7 x 9, true size)   i  its door tile
   other    S  start   R  return point by the cave   D  cave portal
            d  gateway frame (walkable)
 """
@@ -287,6 +288,22 @@ put(5, 1, "C")
 put(6, 1, "^")
 put(5, 2, "F")
 put(5, 5, "E")
+
+# ------------------------------------------------------------------ the inn (true-size pilot, T22)
+# The Tarred Gull: 7 x 9 tiles, just outside the east gate, north of the east road. The door
+# ('i') is in the middle of the south (camera-facing) face, with a short dirt path down to the road.
+# Only trees, bushes and clutter were cleared; the sentry at (34, 53) stands two tiles away now.
+INN = (35, 44, 41, 52)
+for y in range(INN[1] - 2, INN[3] + 2):
+    for x in range(INN[0] - 2, INN[2] + 3):
+        if get(x, y) in "TPbjrk":
+            put(x, y, ".")
+rect(*INN, "I")
+put(38, 52, "i")
+put(38, 53, ",")
+if get(34, 53) == "G":
+    put(34, 53, ".")
+    put(33, 51, "G")
 
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]

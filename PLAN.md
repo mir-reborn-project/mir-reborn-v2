@@ -7,10 +7,10 @@ first priority: a small finished task beats a large unfinished one.**
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** the owner merges the Gate 3 plan branch `claude/gate-3-play-notes-oubcjm` into `main`. Read the note on T16 in the Milestone 4 heading: it replaces the hand-made hero with a Blender-rendered one; say so before T16 starts if that is not wanted.
-- **Model:** Haiku
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T14 Wildfire fix (Firebolt does nothing once Wildfire is bought). One task, then stop.
+  > Read PLAN.md and do the next task: T15 Lit lamps (lamppost glass lit at night, pool of light placed right). One task, then stop.
 
 ## How a session works
 
@@ -451,7 +451,7 @@ the other townspeople's kin until real character models arrive; in return
 every weapon and armour shows. If the owner would rather keep the current
 hero, skip T16 and T17 and go to Gate 4.
 
-- [ ] **T14 Wildfire fix** — model: Haiku
+- [x] **T14 Wildfire fix** — model: Haiku
   - Bug from Gate 3: with Wildfire bought, Firebolt does nothing. Cause:
     `abilities.gd` reads `Data.find("wildfire")["splash"]` and the
     `wildfire` entry in `data/talents.gd` has no `"splash"` key, so the
@@ -640,3 +640,4 @@ hero, skip T16 and T17 and go to Gate 4.
 | 2026-11-15 | T12 Day and night | DONE | ~30 | see PR | `daynight.gd` (600 s day, starts 0.3); `"day_night": true` on Saltmere; `lamps` gathered in `load_map` (9 lampposts + lighthouse top at -260 px); lamp lights added in `update_lights` while `lamps_on()`; `shadow_root.modulate.a` follows `shadow_strength()`. Note: the lighting pass stays on in daytime because it also carries the colour grade; at noon it just has no lights (count 0). Local run (Godot 4.7.2): `PASS daynight`, playthrough passes, render budget passes at midnight (night plaza 244 draw calls, 26 MB); viewed `w_night.png` once: readable, lamps glow. |
 | 2026-11-15 | T13 Reset price | DONE | ~24 | pending (no local Godot; check the run for this push) | `reset_cost(level)` in talents.gd (0 below level 5, else 10 x level); the button reads "Reset (70 g)" or "Reset", disabled with nothing spent or too little gold; paid through `inv.add_gold(-cost)` (no spend function existed). Playthrough prints PASS reset cost, not part of its exit check. |
 | 2026-11-15 | Gate 3 review | DONE | ~12 | n/a | Top model; no game code. T10–T13 used 14–30 calls against the 40 budget, so task sizes stand (T12, the largest, 30). Owner: combat better, night works, Tolvar good, Reset price not judgeable yet. Found the Wildfire bug's cause (missing `splash` key; bot never bought the capstones). Milestone 4 written: T14 Wildfire fix, T15 lit lamps, T16 hero gear renders, T17 hero wears his gear, Gate 4. |
+| 2026-11-16 | T14 Wildfire fix | DONE | ~14 | pending (CI run for this push) | Added `splash: 0.5` to wildfire and repaired the three Ember texts; playthrough gained `_test_all_talents` (every talent at max, Cleave/Firebolt/Iron Skin each used once, ranks restored), printing PASS/FAIL all talents and folded into the playthrough exit check. Local Godot not run; verify on CI. |

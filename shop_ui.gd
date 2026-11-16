@@ -112,7 +112,7 @@ func _build() -> void:
 	# Buy-back cells sit where the wares do; only one of the two sets shows.
 	for k in Inventory.BUYBACK_MAX:
 		var pos := Vector2(24 + k * 76, 96)
-		sold_buttons.append(_slot_button(pos, _buy_back.bind(k), Vector2(68, 68)))
+		sold_buttons.append(_slot_button(pos, _select.bind({"back": k}), Vector2(68, 68)))
 		var price := _label("", pos + Vector2(0, 70), 16, GOLD)
 		price.size = Vector2(68, 20)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -142,18 +142,6 @@ func _set_tab(t: String) -> void:
 	refresh()
 
 
-# Tap a sold item: buy it back at once for what he paid.
-func _buy_back(k: int) -> void:
-	var why: String = inv.cannot_buy_back(k)
-	if why != "":
-		_notice(why)
-		return
-	var name: String = Inventory.info(inv.sold[k]["item"])["name"]
-	if inv.buy_back(k):
-		_notice("Bought back %s." % name)
-	refresh()
-
-
 func _select(sel: Dictionary) -> void:
 	selected = sel
 	refresh()
@@ -168,6 +156,9 @@ func selected_id() -> String:
 	if selected.has("buy"):
 		var list := wares()
 		return list[selected["buy"]] if selected["buy"] < list.size() else ""
+	if selected.has("back"):
+		var b: int = selected["back"]
+		return inv.sold[b]["item"] if b < inv.sold.size() else ""
 	if selected.has("sell"):
 		var k: int = selected["sell"]
 		return inv.bag[k] if k < inv.bag.size() else ""
@@ -180,16 +171,19 @@ func refresh() -> void:
 	gold_label.text = "Gold: %d" % inv.gold
 	var list := wares()
 	var on_wares := tab == "wares"
+	if inv.sold.is_empty() and tab == "sold":
+		tab = "wares"
+		on_wares = true
+		selected = {}
 	wares_tab.disabled = on_wares
-	sold_tab.disabled = not on_wares
-	sold_tab.text = "Sold (%d)" % inv.sold.size() if inv.sold.size() > 0 else "Sold"
+	sold_tab.disabled = not on_wares or inv.sold.is_empty()
 	for k in sold_buttons.size():
 		var has: bool = not on_wares and k < inv.sold.size()
 		sold_buttons[k].visible = has
 		sold_prices[k].visible = has
 		if has:
 			sold_prices[k].text = "%dg" % int(inv.sold[k]["price"])
-			_style(sold_buttons[k], inv.sold[k]["item"], false)
+			_style(sold_buttons[k], inv.sold[k]["item"], selected.get("back", -1) == k)
 	for k in stock_buttons.size():
 		var on := on_wares and k < list.size()
 		stock_buttons[k].visible = on
@@ -220,6 +214,11 @@ func refresh() -> void:
 		action_button.text = "Buy  %dg" % Inventory.buy_price(id)
 		action_button.disabled = why != ""
 		status_label.text = why
+	elif selected.has("back"):
+		var why: String = inv.cannot_buy_back(selected["back"])
+		action_button.text = "Buy back  %dg" % int(inv.sold[selected["back"]]["price"])
+		action_button.disabled = why != ""
+		status_label.text = why
 	else:
 		action_button.text = "Sell  +%dg" % Inventory.sell_price(id)
 		action_button.disabled = false
@@ -242,6 +241,10 @@ func _on_action() -> void:
 	if selected.has("buy"):
 		if inv.buy(id):
 			_notice("Bought %s." % Inventory.info(id)["name"])
+	elif selected.has("back"):
+		if inv.buy_back(selected["back"]):
+			selected = {}
+			_notice("Bought back %s." % Inventory.info(id)["name"])
 	else:
 		var paid: int = inv.sell(selected["sell"])
 		selected = {}

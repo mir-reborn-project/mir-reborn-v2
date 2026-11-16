@@ -88,8 +88,9 @@ func _process(delta: float) -> bool:
 			var bb_ok: bool = inv.sold.size() == 1 and inv.sold[0]["item"] == "ashwood_sabre"
 			ui._set_tab("sold")
 			bb_ok = bb_ok and ui.sold_buttons[0].visible and not ui.stock_buttons[0].visible
-			ui._buy_back(0)
-			ui._set_tab("wares")
+			ui._select({"back": 0})
+			ui._on_action()
+			var tab_off: bool = inv.sold.is_empty() and ui.sold_tab.disabled and ui.tab == "wares"
 			bb_ok = bb_ok and "ashwood_sabre" in inv.bag and inv.gold == before
 			check(bb_ok, "bought the sabre back (gold %d, was %d before the sale)" % [inv.gold, before])
 			# too little gold: the refusal keeps the sabre with him
@@ -99,6 +100,8 @@ func _process(delta: float) -> bool:
 			check(bb_poor, "buy-back refused with too little gold")
 			if bb_ok and bb_poor:
 				print("PASS buy-back")
+			if bb_ok and tab_off:
+				print("PASS buy-back tab")
 			inv.gold = 5
 			ui._select({"buy": I.Items.ware_ids(inv.level).find("bronze_blade")})
 			check(ui.action_button.disabled and inv.cannot_buy("bronze_blade") == "Not enough gold", "refuses when gold is short")

@@ -15,14 +15,14 @@ const RARITY := {
 }
 
 const ITEMS := {
-	"rusty_sword": {"name": "Rusty Shortsword", "slot": "weapon", "rarity": "common", "dmg": [1, 2], "value": 20},
-	"bronze_blade": {"name": "Bronze Blade", "slot": "weapon", "rarity": "common", "dmg": [2, 3], "value": 45},
-	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "rarity": "magic", "dmg": [3, 5], "value": 120},
-	"dens_fang": {"name": "Den Mother's Fang", "slot": "weapon", "rarity": "rare", "dmg": [5, 8], "hp": 5, "value": 400},
+	"rusty_sword": {"name": "Rusty Shortsword", "slot": "weapon", "look": "rusty", "rarity": "common", "dmg": [1, 2], "value": 20},
+	"bronze_blade": {"name": "Bronze Blade", "slot": "weapon", "look": "bronze", "rarity": "common", "dmg": [2, 3], "value": 45},
+	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "look": "sabre", "rarity": "magic", "dmg": [3, 5], "value": 120},
+	"dens_fang": {"name": "Den Mother's Fang", "slot": "weapon", "look": "fang", "rarity": "rare", "dmg": [5, 8], "hp": 5, "value": 400},
 
-	"padded_tunic": {"name": "Padded Tunic", "slot": "armour", "rarity": "common", "hp": 10, "value": 30},
-	"studded_leather": {"name": "Studded Leather", "slot": "armour", "rarity": "magic", "hp": 20, "value": 140},
-	"emberhide_vest": {"name": "Emberhide Vest", "slot": "armour", "rarity": "rare", "hp": 35, "regen": 0.5, "value": 450},
+	"padded_tunic": {"name": "Padded Tunic", "slot": "armour", "look": "padded", "rarity": "common", "hp": 10, "value": 30},
+	"studded_leather": {"name": "Studded Leather", "slot": "armour", "look": "leather", "rarity": "magic", "hp": 20, "value": 140},
+	"emberhide_vest": {"name": "Emberhide Vest", "slot": "armour", "look": "ember", "rarity": "rare", "hp": 35, "regen": 0.5, "value": 450},
 
 	"copper_band": {"name": "Copper Band", "slot": "ring", "rarity": "common", "dmg": [0, 1], "value": 35},
 	"mending_ring": {"name": "Ring of Mending", "slot": "ring", "rarity": "magic", "regen": 1.0, "value": 150},

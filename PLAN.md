@@ -6,11 +6,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** Read the note on T16 in the Milestone 4 heading: it replaces the hand-made hero with a Blender-rendered one; say so before T16 starts if that is not wanted.
-- **Model:** Sonnet
+- **Before starting:** install the APK from CI and play for ten minutes (see Gate 4 for what to note).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T16 Hero gear renders (Blender-rendered hero in layers so T17 can show gear). One task, then stop.
+  > Gate 4 review. Read PLAN.md and run the review. My play notes: <owner fills in>
 
 ## How a session works
 
@@ -501,7 +501,7 @@ hero, skip T16 and T17 and go to Gate 4.
     sprite is visible, at noon none is, and there is one per lamppost;
     render_budget passes.
 
-- [ ] **T16 Hero gear renders** — model: Sonnet (an art task: budget 60
+- [x] **T16 Hero gear renders** — model: Sonnet (an art task: budget 60
   tool calls instead of 40; stop if no hero strip has rendered by call 30)
   - Renders the hero from the mannequin rig in layers, so T17 can show
     what he wears. This task makes sprites only; the game keeps using the
@@ -545,7 +545,7 @@ hero, skip T16 and T17 and go to Gate 4.
     eight new sets with all four anims in eight directions; the eight
     sets together add less than 6 MB of PNG files to the repository.
 
-- [ ] **T17 Hero wears his gear** — model: Sonnet
+- [x] **T17 Hero wears his gear** — model: Sonnet
   - The hero is drawn from T16's sets: body by the armour worn, weapon
     overlay by the weapon held.
   - **New `hero_look.gd`** (modelled on `feedback.gd`; not saved):
@@ -640,5 +640,7 @@ hero, skip T16 and T17 and go to Gate 4.
 | 2026-11-15 | T12 Day and night | DONE | ~30 | see PR | `daynight.gd` (600 s day, starts 0.3); `"day_night": true` on Saltmere; `lamps` gathered in `load_map` (9 lampposts + lighthouse top at -260 px); lamp lights added in `update_lights` while `lamps_on()`; `shadow_root.modulate.a` follows `shadow_strength()`. Note: the lighting pass stays on in daytime because it also carries the colour grade; at noon it just has no lights (count 0). Local run (Godot 4.7.2): `PASS daynight`, playthrough passes, render budget passes at midnight (night plaza 244 draw calls, 26 MB); viewed `w_night.png` once: readable, lamps glow. |
 | 2026-11-15 | T13 Reset price | DONE | ~24 | pending (no local Godot; check the run for this push) | `reset_cost(level)` in talents.gd (0 below level 5, else 10 x level); the button reads "Reset (70 g)" or "Reset", disabled with nothing spent or too little gold; paid through `inv.add_gold(-cost)` (no spend function existed). Playthrough prints PASS reset cost, not part of its exit check. |
 | 2026-11-15 | Gate 3 review | DONE | ~12 | n/a | Top model; no game code. T10–T13 used 14–30 calls against the 40 budget, so task sizes stand (T12, the largest, 30). Owner: combat better, night works, Tolvar good, Reset price not judgeable yet. Found the Wildfire bug's cause (missing `splash` key; bot never bought the capstones). Milestone 4 written: T14 Wildfire fix, T15 lit lamps, T16 hero gear renders, T17 hero wears his gear, Gate 4. |
+| 2026-11-16 | T16 Hero gear renders | DONE | ~25 | not run (game unchanged) | Eight sets (4 bodies, 4 weapon overlays via holdout) rendered, packed, 3.9 MB; contact sheet viewed once, fang glow toned down after and not re-viewed; 88 px height not measured. |
 | 2026-11-16 | T14 Wildfire fix | DONE | ~14 | pending (CI run for this push) | Added `splash: 0.5` to wildfire and repaired the three Ember texts; playthrough gained `_test_all_talents` (every talent at max, Cleave/Firebolt/Iron Skin each used once, ranks restored), printing PASS/FAIL all talents and folded into the playthrough exit check. Local Godot not run; verify on CI. |
 | 2026-11-16 | T15 Lit lamps | DONE | ~20 | pending (CI run for this push) | Lamppost light now at the post's foot (tile centre, 16 px up); additive glow (`DayNight.build_glow`, shared texture/material) on each lantern, faded by `1 - shadow_strength()`; viewed w_night.png once, glow was on the post top so lantern offset (22, 16) was added; daynight test prints PASS lamp glow; playthrough passes locally. |
+| 2026-11-16 | T17 Hero wears his gear | DONE | ~30 | pending (CI run for this push) | New `hero_look.gd`; hero body set by armour, weapon overlay as child sprite (shares modulate, so flash and Iron Skin carry; hero has no see-through material). Playthrough prints `PASS gear look`. T16 was only on its own branch, merged in first. `w_gear` viewed once: hero stands partly under a stall roof, weapon not clearly readable at that size; check on the phone. |

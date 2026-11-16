@@ -62,6 +62,7 @@ const LABEL_RANGE := 7      # tiles within which ground loot shows its name
 const CHUNK := 16          # ground is built as meshes per CHUNK x CHUNK tiles, then cached by Godot
 const WaterShader := preload("res://water.gdshader")
 const GroundShader := preload("res://ground.gdshader")
+const HeroLook := preload("res://hero_look.gd")
 const SeeThroughShader := preload("res://see_through.gdshader")
 const SEE_THROUGH_R := 100.0  # px: radius of the window through things in front of the hero
 const SPLAT_MAX := 8
@@ -339,6 +340,9 @@ var camera: Camera2D
 var actors: Node2D
 var overlay: Node2D
 var hero: Sprite2D
+var hero_weapon: Sprite2D  # weapon overlay, child of `hero` (hero_look.gd)
+var hero_body_set := "hero"
+var hero_weapon_set := ""
 var hp_label: Label
 var quest_label: Label
 var title_label: Label
@@ -628,6 +632,8 @@ func _ready() -> void:
 	hero = Sprite2D.new()
 	hero.visible = false
 	actors.add_child(hero)
+	hero_weapon = Sprite2D.new()  # child of the hero: shares his modulate and position
+	hero.add_child(hero_weapon)
 	add_actor_shadow(hero)
 	# Darkness and lights: one full-screen pass multiplied over the world.
 	var light_layer := CanvasLayer.new()
@@ -649,6 +655,8 @@ func _ready() -> void:
 	overlay_layer.add_child(overlay)
 	overlay.draw.connect(_draw_overlay)
 	inv.load_save()
+	refresh_hero_look()
+	inv.changed.connect(refresh_hero_look)
 	quests.load_save()
 	talents.load_save(inv.level)
 	abilities = Abilities.new(talents)
@@ -1986,6 +1994,11 @@ func rebuild_ability_row() -> void:
 		x -= 100.0
 
 
+func refresh_hero_look() -> void:
+	hero_body_set = HeroLook.body_set(inv)
+	hero_weapon_set = HeroLook.weapon_set(inv)
+
+
 func hero_rest_tint() -> Color:
 	return Color(0.65, 0.72, 0.85) if abilities.skin_active() else Color.WHITE
 
@@ -2052,7 +2065,11 @@ func update_hero(delta: float) -> void:
 	elif anim == "Death":
 		fps = DEATH_FPS
 	var loop := anim == "Idle" or anim == "Run"
-	var prog := show_frame(hero, "hero", anim, facing, anim_time, fps, loop)
+	var prog := show_frame(hero, hero_body_set, anim, facing, anim_time, fps, loop)
+	if hero_weapon_set != "" and hero.visible:
+		show_frame(hero_weapon, hero_weapon_set, anim, facing, anim_time, fps, loop)
+	else:
+		hero_weapon.visible = false
 	if anim == "Attack":
 		if not attack_hit_done and prog >= 0.5:
 			attack_hit_done = true

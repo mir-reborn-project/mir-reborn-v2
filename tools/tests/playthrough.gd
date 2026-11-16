@@ -19,6 +19,8 @@ var fb_final := false
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
+var gear_t := -1.0
+var gear_done := false
 func _process(delta: float) -> bool:
 	t += delta
 	if t < 0.2:
@@ -27,6 +29,21 @@ func _process(delta: float) -> bool:
 		# one second after the Cleave: the struck monster must be back at its old tint
 		if t - fb_t < 1.0:
 			return false
+		if gear_t < 0.0:
+			# equip an armour and a weapon directly; checked a frame later
+			g.inv.equipped["armour"] = "studded_leather"
+			g.inv.equipped["weapon"] = "dens_fang"
+			g.inv.changed.emit()
+			gear_t = t
+			return false
+		if not gear_done:
+			var hb: Rect2 = g.hero.region_rect
+			var wb: Rect2 = g.hero_weapon.region_rect
+			var same_frame: bool = is_equal_approx(hb.position.x / hb.size.x, wb.position.x / wb.size.x) and is_equal_approx(hb.position.y / hb.size.y, wb.position.y / wb.size.y)
+			var gok: bool = g.hero_body_set == "hero_leather" and g.hero_weapon_set == "hero_w_fang" and g.hero_weapon.visible and same_frame
+			print("PASS gear look" if gok else "FAIL gear look: %s %s vis=%s same=%s" % [g.hero_body_set, g.hero_weapon_set, g.hero_weapon.visible, same_frame])
+			fb_final = fb_final and gok
+			gear_done = true
 		var back: bool = fb_m["spr"].modulate.is_equal_approx(fb_base)
 		var fok: bool = fb_ok and back
 		print("PASS feedback" if fok else "FAIL feedback: flashes %s back %s %s vs %s" % [fb_ok, back, fb_m["spr"].modulate, fb_base])

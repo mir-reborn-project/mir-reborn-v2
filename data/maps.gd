@@ -95,7 +95,8 @@ const MAPS := {
 		# Connected tiles of these characters form one building. If a pre-rendered
 		# sprite tiles/<theme>/bld_<x0>_<y0>.png exists (tools/render_buildings.py) it is
 		# drawn instead of the blocks; the blocks still make the tiles solid.
-		"buildings": {"H": "house", "n": "house", "L": "lighthouse", "I": "inn", "i": "inn"},
+		"buildings": {"X": "townhouse", "x": "townhouse", "N": "cottage", "V": "cottage", "B": "warehouse", "w": "warehouse",
+			"O": "smithy", "L": "lighthouse", "I": "inn", "i": "inn"},
 		"props": {
 			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
 			"k": ["barrel", "crates", "goods"], "y": "haystack", "c": "scarecrow", "Z": "ship",

@@ -86,19 +86,19 @@ def free_near(x, y, ok=".,:_="):
 # ------------------------------------------------------------------ coast and borders
 shore = {}
 for x in range(N):
-    shore[x] = 68 if 5 <= x <= 33 else 69 + round(1.6 * math.sin(x / 6.0) + rnd.random())
+    shore[x] = 68 if 5 <= x <= 58 else 69 + round(1.6 * math.sin(x / 6.0) + rnd.random())
 for x in range(N):
     for y in range(N):
         if y >= shore[x]:
             put(x, y, "~")
-        elif y >= shore[x] - 3 and not (5 <= x <= 33):
+        elif y >= shore[x] - 3 and not (5 <= x <= 58):
             put(x, y, "_")
         elif x < 2 or y < 2 or x > N - 3:
             put(x, y, "^")
 
 # ------------------------------------------------------------------ roads
 road([(19, 43), (19, 32), (20, 25), (24, 20), (40, 19), (52, 21), (62, 17), (62, 9), (62, 3)])
-road([(33, 55), (42, 55), (52, 51), (59, 44), (62, 33), (62, 18)])
+road([(58, 55), (60, 52), (61, 44), (62, 33), (62, 18)])
 
 # ------------------------------------------------------------------ farm (outside the north gate)
 FIELDS = [(5, 26, 15, 33, "e"), (24, 26, 34, 33, "w"), (5, 36, 15, 41, "e"), (24, 36, 29, 41, "w")]
@@ -110,74 +110,77 @@ for x0, y0, x1, y1, side in FIELDS:
 put(10, 29, "c")
 put(29, 30, "c")
 put(10, 38, "c")
-rect(33, 36, 37, 39, "H")
-put(35, 39, "n")
-for x, y in [(32, 41), (34, 41), (38, 34), (39, 37)]:
+rect(33, 36, 38, 41, "N")                       # the farmhouse: a cottage, 6 x 6, one tile clear of the wall
+put(35, 41, "V")
+for x, y in [(31, 40), (31, 37), (37, 34), (40, 34)]:
     put(x, y, "y")
 # farm boundary hedge with guarded gaps
 for x in range(2, 42):
     if get(x, 22) not in ",":
         put(x, 22, "h")
-for y in range(22, 44):
+for y in range(22, 43):
     if get(41, y) not in "," and y not in (31, 32):
         put(41, y, "h")
 for x, y in [(17, 30), (22, 38), (36, 41)]:
     put(*free_near(x, y, ".,"), "u")
 
 # ------------------------------------------------------------------ town (walled, harbour to the south)
-rect(7, 45, 31, 67, ".")
-ring(6, 44, 32, 70, "W")
-rect(7, 68, 31, 70, "~")                       # walls stop at the water
+# T26: Saltmere at true size: fewer, larger buildings; the wall runs out to x 57.
+rect(7, 44, 56, 67, ".")
+ring(6, 43, 57, 70, "W")
+rect(7, 68, 56, 70, "~")                       # walls stop at the water
 for y in range(68, 71):
     put(6, y, "~")
-    put(32, y, "~")
+    put(57, y, "~")
 for x in range(18, 21):
-    put(x, 44, "d")                           # north gate
+    put(x, 43, "d")                           # north gate
 for y in range(54, 57):
-    put(32, y, "d")                           # east gate
-rect(18, 45, 20, 67, ":")                     # main street
-rect(7, 54, 31, 56, ":")                      # cross street
-rect(14, 50, 24, 60, ":")                     # plaza
-rect(7, 66, 31, 67, "+")                      # boardwalk
-rect(12, 68, 13, 76, "+")                     # piers
-rect(25, 68, 26, 76, "+")
-HOUSES = [  # x0, y0, x1, y1, door
-    (8, 46, 12, 49, (10, 49)), (25, 46, 29, 49, (27, 49)),
-    (8, 58, 12, 61, (12, 59)), (26, 58, 30, 61, (28, 61)),
-    (8, 63, 11, 64, (10, 64)), (27, 63, 30, 64, (29, 64)),
-    (8, 51, 11, 53, (11, 52)), (27, 51, 30, 53, (28, 53)),   # a row clear of the houses above
+    put(57, y, "d")                           # east gate
+rect(18, 44, 20, 67, ":")                     # main street
+rect(7, 54, 56, 56, ":")                      # cross street
+rect(31, 57, 32, 65, ",")                     # dirt lane to the boardwalk
+rect(14, 57, 29, 65, ":")                     # plaza
+rect(7, 66, 56, 67, "+")                      # boardwalk
+for px in (12, 25, 44):
+    rect(px, 68, px + 1, 76, "+")             # piers
+# body char, door char, x0, y0, x1, y1, door tile (None: open-fronted smithy); the inn is placed at the end
+BUILDINGS = [
+    ("X", "x", 8, 45, 14, 52, (11, 52)),      # north row: townhouse, smithy, (inn), warehouse
+    ("O", None, 22, 46, 28, 52, None),
+    ("B", "w", 45, 45, 54, 52, (49, 52)),
+    ("N", "V", 8, 58, 13, 64, (10, 64)),      # south row: cottage, townhouse, cottage, warehouse
+    ("X", "x", 34, 58, 40, 65, (37, 65)),
+    ("N", "V", 43, 58, 48, 64, (45, 64)),
+    ("B", "w", 51, 57, 55, 64, (53, 64)),
 ]
-for x0, y0, x1, y1, door in HOUSES:
-    rect(x0, y0, x1, y1, "H")
-    put(*door, "n")
-put(19, 55, "o")
-put(19, 58, "S")
-# market stalls, three tiles each: two along the north side and one on the south
-# facing down-left, one on the west side facing down-right (into the plaza)
-for x0, y0, dx, dy in [(15, 51, 1, 0), (21, 51, 1, 0), (21, 59, 1, 0), (15, 57, 0, 1)]:
+for body, dch, x0, y0, x1, y1, door in BUILDINGS:
+    rect(x0, y0, x1, y1, body)
+    if door:
+        put(*door, dch)
+put(19, 61, "o")
+put(19, 63, "S")
+# market stalls, three tiles each: two along the plaza's north side, one on the south, one on the west
+for x0, y0, dx, dy in [(15, 58, 1, 0), (21, 58, 1, 0), (22, 63, 1, 0), (15, 61, 0, 1)]:
     for i in range(3):
         put(x0 + i * dx, y0 + i * dy, "m")
-put(*free_near(24, 55, ":"), "Q")                # Warden Hale, the quest-giver, in the plaza
-put(*free_near(20, 56, ":"), "q")                # Tolvar the Gravedigger, second quest-giver (4+ tiles from Hale and Odric)
-put(18, 51, "M")                              # the merchant, at the near end of the north-west stall
-for x, y in [(17, 53), (21, 53), (17, 57), (21, 57), (17, 47), (21, 47), (17, 64), (21, 64)]:
+put(18, 58, "M")                              # the merchant, at the near end of the north-west stall
+put(*free_near(26, 60, ":"), "Q")                # Warden Hale, the quest-giver, in the plaza
+put(*free_near(27, 64, ":"), "q")                # Tolvar the Gravedigger (4+ tiles from Hale and Odric)
+for x, y in [(17, 47), (21, 47), (17, 52), (21, 52), (15, 53), (31, 53), (33, 53), (44, 53), (10, 57), (30, 57), (38, 57),
+             (46, 57), (17, 60), (22, 60), (17, 64), (21, 64)]:
     put(x, y, "l")
-for x, y in [(8, 65), (14, 65), (24, 65), (31, 65), (13, 46), (24, 49), (14, 62), (31, 57)]:
+for x, y in [(14, 58), (24, 58), (21, 63), (25, 63), (21, 50), (29, 51), (44, 50), (55, 48), (47, 53), (52, 53),
+             (50, 60), (56, 60), (51, 65), (9, 66), (30, 66), (46, 66), (24, 65), (15, 65)]:
     if get(x, y) in ".:+":
         put(x, y, "k")
-for x, y in [(16, 55), (22, 54), (19, 62), (10, 56), (28, 56), (24, 66)]:
+for x, y in [(16, 55), (40, 55), (22, 62), (10, 56), (46, 56), (28, 66), (36, 55)]:
     put(*free_near(x, y, ".:+"), "v")
-# market clutter: goods stacked by the stalls, against house walls and on the boardwalk
-for x, y in [(14, 51), (22, 50), (24, 51), (14, 57), (15, 60), (20, 59), (24, 59),
-             (7, 50), (13, 49), (25, 50), (31, 50), (7, 57), (25, 62), (13, 64),
-             (10, 66), (29, 66)]:
-    if get(x, y) in ".:+":
-        put(x, y, "k")
 put(9, 73, "Z")
 put(30, 74, "Z")
+put(50, 73, "Z")
 
-# sentries: town gates, farm edge and the east road
-for x, y in [(17, 42), (21, 42), (34, 53), (34, 57), (17, 23), (23, 23), (42, 30), (42, 33), (43, 52), (43, 58)]:
+# sentries: town gates (2 tiles outside), farm edge
+for x, y in [(17, 41), (21, 41), (59, 53), (59, 57), (17, 23), (23, 23), (42, 30), (42, 33)]:
     put(*free_near(x, y, "."), "G")
 
 # ------------------------------------------------------------------ cave in the north cliffs
@@ -189,7 +192,7 @@ put(62, 5, "R")
 
 # ------------------------------------------------------------------ wilds: forests, rocks, scatter
 FORESTS = [(54, 34, 11), (31, 9, 9), (70, 58, 9), (9, 11, 7), (71, 14, 7)]
-in_safe = lambda x, y: x <= 42 and y >= 22        # farm + town
+in_safe = lambda x, y: x <= 58 and y >= 22        # farm + town
 wild_ok = lambda x, y: get(x, y) == "." and not in_safe(x, y)
 near_road = lambda x, y: any(get(x + dx, y + dy) in ",:" for dx in (-1, 0, 1) for dy in (-1, 0, 1))
 for y in range(N):
@@ -213,7 +216,7 @@ for _ in range(7):
     if all(wild_ok(x + dx, y + dy) for dx in (0, 1) for dy in (0, 1)):
         rect(x, y, x + 1, y + 1, "^")
 # a few trees inside the farm and town for life
-for x, y in [(3, 24), (3, 30), (3, 38), (38, 25), (39, 42), (23, 43), (15, 43), (36, 47), (38, 61), (35, 64)]:
+for x, y in [(3, 24), (3, 30), (3, 38), (38, 25), (39, 42), (23, 42), (15, 42)]:
     if get(x, y) == ".":
         put(x, y, "T")
 
@@ -245,10 +248,10 @@ place("g", 10, lambda x, y: in_forest(x, y) and not near_cave(x, y))
 place("f", 16, lambda x, y: not in_forest(x, y) and not near_cave(x, y))
 # added after the others so the earlier placements stay where they were
 place("s", 6, lambda x, y: math.hypot(x - 14, y - 10) < 12)        # north-west woods
-place("z", 6, lambda x, y: x >= 44 and y >= 56)                     # the eastern shore
+place("z", 6, lambda x, y: x >= 60 and y >= 56 and not (57 <= x <= 65 and 60 <= y <= 68))   # the eastern shore
 
 # ------------------------------------------------------------------ lighthouse on the shore east of town
-rect(36, 63, 38, 65, "L")
+pass                                           # moved to the beach east of the wall (end of file)
 
 # ------------------------------------------------------------------ rocks and stumps in the wilds
 # Own random sequence, placed last, so everything above stays where it was.
@@ -303,9 +306,13 @@ rect(*INN, "I")
 put(38, 52, "i")
 put(38, 53, "J")   # portal into the inn (T23): the step in front of the door
 put(38, 54, "K")   # where the hero comes out again
-if get(34, 53) == "G":
-    put(34, 53, ".")
-    put(33, 51, "G")
+
+# ------------------------------------------------------------------ lighthouse on the beach east of the wall (T26)
+for y in range(61, 68):
+    for x in range(58, 65):
+        if get(x, y) in "TPbjrk":
+            put(x, y, ".")
+rect(60, 63, 62, 65, "L")
 
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]

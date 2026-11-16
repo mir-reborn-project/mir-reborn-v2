@@ -30,7 +30,8 @@ tree_stump_02, rock_moss_set_01, rock_moss_set_02, tree_small_02,
 island_tree_01, island_tree_02, fir_sapling_medium, pine_sapling_medium,
 searsia_lucida, fern_02, grass_medium_01, grass_medium_02, dandelion_01,
 celandine_01, periwinkle_plant, weed_plant_02, nettle_plant, stone_01,
-dry_branches_medium_01, bark_debris_01. The market stalls, well and lampposts
+dry_branches_medium_01, bark_debris_01, and the inn furniture (T23): wooden_table_02,
+painted_wooden_bench, old_bed_frame, wooden_bookshelf_worn, stone_fire_pit. The market stalls, well and lampposts
 are built in code by the same script (timber: weathered_brown_planks; roof:
 grey_roof_tiles; striped canvas generated).
 

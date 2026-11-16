@@ -103,6 +103,17 @@ func _process(delta: float) -> bool:
 	if step == spots.size() + 5 + dungeon.size():
 		snap("w_night")
 		step += 1
+		g.load_map("inn", "S")
+		next_at = t + 1.2
+		return false
+	if step == spots.size() + 6 + dungeon.size():
+		# the inn: hero in the middle of the room
+		if g.player != Vector2i(4, 6):
+			put(Vector2i(4, 6))
+			next_at = t + 1.2
+			return false
+		snap("i_inn")
+		step += 1
 		next_at = t + 0.1
 		return false
 	quit()

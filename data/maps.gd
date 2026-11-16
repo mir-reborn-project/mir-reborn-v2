@@ -109,6 +109,7 @@ const MAPS := {
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},
 			"F": {"to": "hollow", "at": "S", "label": "The Hollow Deep", "color": Color(0.35, 0.9, 0.85)},
+			"J": {"to": "inn", "at": "S", "label": "The Tarred Gull", "color": Color(1.0, 0.75, 0.4)},
 		},
 	},
 	"warrens": {
@@ -240,6 +241,49 @@ const MAPS := {
 			"                      #.......X.......#",
 			"                      #...............#",
 			"                      #################",
+		],
+	},
+	# The inn's interior (T23): a 7 x 9 plank floor, the building's own footprint, ringed by walls.
+	# The two far walls (row 0, column 0) are 125 px plaster; the near ones (last row/column) are
+	# 16 px so they hide nothing; "=" is a mid-height partition with a gap, making a back room.
+	# Hearth and candle lights come from "lights" (tile, lift px above the floor, radius, strength).
+	"inn": {
+		"name": "The Tarred Gull",
+		"theme": "saltmere",
+		"ambient": Color(0.36, 0.3, 0.27),
+		"respawns": false,
+		"default_ground": "planks",
+		"ground": {".": "planks"},
+		"ground_span": {"planks": 2.0},
+		"splat": {"rigid": ["planks"], "patch_strength": 0.15, "wall_shadow": 0.5},
+		"grade": {"saturation": 0.9, "contrast": 1.1, "brightness": 1.0, "tint": Color(1.1, 0.98, 0.82), "vignette": 0.5},
+		"blocks": {
+			"#": {"top": "stone_top", "side": "plaster_side", "h": 125},
+			"-": {"top": "stone_top", "side": "stone_side", "h": 16},
+			"=": {"top": "stone_top", "side": "plaster_side", "h": 60},
+		},
+		"props": {"t": "table", "b": "bench", "B": "bed", "s": "shelf", "H": "hearth", "k": ["barrel", "crates", "goods"]},
+		"npcs": {"A": "innkeeper"},
+		"portals": {
+			"X": {"to": "saltmere", "at": "N", "label": "Leave The Tarred Gull", "color": Color(1.0, 0.75, 0.4)},
+		},
+		"lights": [
+			{"tile": Vector2i(1, 7), "lift": 30, "r": 400.0, "s": 1.3, "col": Color(1.0, 0.55, 0.22)},
+			{"tile": Vector2i(6, 7), "lift": 45, "r": 150.0, "s": 0.5, "col": Color(1.0, 0.75, 0.4)},
+			{"tile": Vector2i(4, 2), "lift": 45, "r": 150.0, "s": 0.5, "col": Color(1.0, 0.75, 0.4)},
+		],
+		"rows": [
+			"#########",
+			"#B.s.s.B#",
+			"#.......#",
+			"#.....A.#",
+			"#===.===-",
+			"#.......-",
+			"#.b.....-",
+			"#H.t.bt.-",
+			"#.k...k.-",
+			"#...S...-",
+			"----X----",
 		],
 	},
 }

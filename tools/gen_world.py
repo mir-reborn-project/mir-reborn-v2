@@ -299,8 +299,8 @@ for y in range(INN[1] - 2, INN[3] + 2):
         if get(x, y) in "TPbjrk":
             put(x, y, ".")
 rect(*INN, "I")
-put(38, 52, "i")
-put(38, 53, ",")
+put(38, 52, "J")   # T23: the door tile is a portal into the inn (walkable)
+put(38, 53, "N")   # return marker: the tile in front of the door
 if get(34, 53) == "G":
     put(34, 53, ".")
     put(33, 51, "G")

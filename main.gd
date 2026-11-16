@@ -86,6 +86,9 @@ const NPC_TYPES := {
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
+	# T23: stands in the inn; not clickable yet
+	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "townsfolk", "tint": Color(1.0, 0.78, 0.68), "scale": 0.97, "wander": 0,
+		"col": Color(1.0, 0.8, 0.6), "face": "180"},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 }
@@ -1095,6 +1098,13 @@ func load_map(id: String, at: String) -> void:
 	for t: Vector2i in door_tiles:
 		build_door(t, door_tiles)
 	build_block_shadows()
+
+	# Fixed lights a map lists (hearth, candles): same list the torches use.
+	for l: Dictionary in map_def.get("lights", []):
+		var lt: Vector2i = l["tile"]
+		torches.append({"tile": lt, "pos": grid_to_screen(Vector2(lt)) + Vector2(0, -float(l.get("lift", 40))),
+			"phase": tile_rand(lt) * TAU, "r": float(l.get("r", 280.0)), "s": float(l.get("s", 0.95)),
+			"col": l.get("col", Color(1.0, 0.7, 0.4))})
 
 	player = markers.get(at, markers["S"])
 	target = player
@@ -2543,7 +2553,7 @@ func update_lights() -> void:
 			add.call(grid_to_screen(Vector2(p["tile"])), 200.0, 0.9, p["color"])
 	for tc: Dictionary in torches:
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
-		add.call(tc["pos"], 280.0, 0.95 * tf, Color(1.0, 0.7, 0.4))
+		add.call(tc["pos"], tc.get("r", 280.0), tc.get("s", 0.95) * tf, tc.get("col", Color(1.0, 0.7, 0.4)))
 	if map_def.get("day_night", false) and daynight.lamps_on():
 		for lp: Vector2 in lamps:
 			add.call(lp, 300.0, 0.9, Color(1.0, 0.75, 0.42))

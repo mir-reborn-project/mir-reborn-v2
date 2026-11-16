@@ -126,6 +126,12 @@ SPRITES = {
         [("@stall", 45, "fruit")], [("@stall", 45, "wares")]]},
     "well": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 220, 330), "variants": [[("@well",)]]},
     "lamppost": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 200, 380), "variants": [[("@lamppost",)]]},
+    # ---- inn furniture (T23): real size, one piece per tile or two
+    "table": {"theme": "saltmere", "type": "prop", "variants": [[P("wooden_table_02", fit=1.3)]]},
+    "bench": {"theme": "saltmere", "type": "prop", "variants": [[P("painted_wooden_bench", fit=1.5)]]},
+    "bed": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 290), "variants": [[P("old_bed_frame", fit=2.0)]]},
+    "shelf": {"theme": "saltmere", "type": "prop", "variants": [[P("wooden_bookshelf_worn", fit=1.1)]]},
+    "hearth": {"theme": "saltmere", "type": "prop", "variants": [[P("stone_fire_pit", fit=1.2)]]},
     "stump": {"theme": "saltmere", "type": "prop", "variants": [
         [P("tree_stump_01", fit=0.9)], [P("tree_stump_02", yaw=90, fit=0.9)]]},
     "rocks": {"theme": "saltmere", "type": "prop", "variants": [

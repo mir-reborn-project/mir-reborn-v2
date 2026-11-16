@@ -6,8 +6,9 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that the Gate 5 review's pull request has a
-  green CI check, then merge it (never merge a red one; one session at a
+- **Before starting:** merge the Gate 5 review's pull request (#32; it
+  changes only PLAN.md, so CI does not run on it and it has no check; for
+  every other pull request, merge only on a green check: one session at a
   time: never start a session while a pull request from the last one is
   still open).
 - **Model:** Sonnet
@@ -1106,4 +1107,4 @@ new town before any more interiors are built (T27 waits in Later).
 | 2026-11-16 | T23 Inn interior | DONE | ~32 | pending (CI run for this push) | `inn` map (7x9 floor, tall plaster far walls, 16 px near walls, partition with gap, hearth block + 2 candle lights via new `"lights"` map key and `map_lights`), portal `J` on the step in front of the door (the door tile itself is a solid building tile, so the portal is the step; return marker `K` one tile south), Marta (`innkeeper`, not clickable), furniture: table1x2, bench1x2, bed2x1, shelf (Poly Haven CC0, credited); `PASS interior`, playthrough and render_budget pass (inn: 228 draw calls, 21 MB texture; worst 357 calls / 31 MB). Bed switched from old_bed_frame to vintage_day_bed after the first sheet (bare iron frame). |
 | 2026-11-16 | Queue repair | DONE | ~12 | pending (CI run for this push) | Top model; no game code. T23 and T18 were each built twice and T19/T20 ran ahead: three sessions pushed without a pull request, so `main` kept their boxes unticked while the pasted messages moved on. Combined PR #28 (T23 + T18) and PR #29 (T20 logic) into one branch; duplicates left unmerged on `ccr-bf77fb54-1xxtyg` and `claude/monster-attack-tells-xaec31`. Added the in-step check, the pull request in every pasted message, and "merge before the next session". |
 | 2026-11-16 | CI fix after PR #30 | DONE | ~15 | green (run 89) | Top model. `shop.gd` failed to parse on `main` (`var bb_ok :=` from untyped `inv`); typed `bb_ok`/`bb_poor` as `bool`. PLAN: merge only green pull requests; a session without local Godot waits for its CI result before reporting. |
-| 2026-11-16 | Gate 5 review | DONE | ~20 | pending (CI run for this push) | Top model; no game code. T18–T23 used 14–40 calls (T22 30 and T23 32 of their 60; T18 40 with 6 verification runs, over the 3-run rule), so task sizes stand. Owner: inn is the right idea, furniture short and it clashes with the old houses; tells work; gold and Reset not judged; buy-back as Wares/Sold tabs. Milestone 6 written: T20 resumed (Sonnet, tabs), T24 inn furnishing, T25 building kinds, T26 Saltmere rebuilt (layout with coordinates), Gate 6; T27 interiors in Later. |
+| 2026-11-16 | Gate 5 review | DONE | ~25 | none (PLAN.md only; CI skips `.md` pushes; main green, run 90) | Top model; no game code. T18–T23 used 14–40 calls (T22 30 and T23 32 of their 60; T18 40 with 6 verification runs, over the 3-run rule), so task sizes stand. Owner: inn is the right idea, furniture short and it clashes with the old houses; tells work; gold and Reset not judged; buy-back as Wares/Sold tabs. Milestone 6 written: T20 resumed (Sonnet, tabs), T24 inn furnishing, T25 building kinds, T26 Saltmere rebuilt (layout with coordinates), Gate 6; T27 interiors in Later. |

@@ -44,6 +44,9 @@ func _process(delta: float) -> bool:
 			print("PASS gear look" if gok else "FAIL gear look: %s %s vis=%s same=%s" % [g.hero_body_set, g.hero_weapon_set, g.hero_weapon.visible, same_frame])
 			fb_final = fb_final and gok
 			gear_done = true
+		if not _tell_step():
+			return false
+		fb_final = fb_final and tell_ok
 		var back: bool = fb_m["spr"].modulate.is_equal_approx(fb_base)
 		var fok: bool = fb_ok and back
 		print("PASS feedback" if fok else "FAIL feedback: flashes %s back %s %s vs %s" % [fb_ok, back, fb_m["spr"].modulate, fb_base])
@@ -308,3 +311,86 @@ func _test_elite(g) -> bool:
 	var ok: bool = stats and not m["alive"] and loot and (gained == want or gained == -1)
 	print("PASS elite" if ok else "FAIL elite: stats %s xp %d want %d loot %s" % [stats, gained, want, loot])
 	return ok
+
+
+# Attack tell, one frame at a time. Stage 0/2: place a fox next to the hero; stage 1/3:
+# watch it (wind-up began, no damage before it ended; the one the hero stayed beside
+# bit, the one he left (moved 3 tiles) did not); stage 4: a second after, tint and
+# scale are back to normal. Returns true when finished.
+var tell_stage := 0
+var tell_ok := true
+var tell_m = null
+var tell_hp := 0
+var tell_pos := Vector2i.ZERO
+var tell_began := false
+var tell_early := false
+var tell_base := Color.WHITE
+var tell_scale := Vector2.ONE
+var tell_t0 := 0.0
+func _tell_step() -> bool:
+	if tell_stage == 5:
+		return true
+	if tell_stage < 4:
+		if tell_stage % 2 == 1:
+			g.player = tell_pos   # the bot's hero must not wander off during the test
+		for o in g.monsters:   # nobody else may bite during the test
+			if not is_same(o, tell_m):
+				o["atk_t"] = 99.0
+	if tell_stage == 0 or tell_stage == 2:
+		for o in g.monsters:   # cancel any wind-up already running
+			o["tell_t"] = -1.0
+			o["atk_t"] = 99.0
+		g.hero_dead = false
+		g.hero_hp = g.max_hp()
+		g.attack_target = null
+		var spot: Vector2i = g.player + Vector2i(1, 0)
+		if not g.tile_free(spot):
+			spot = g.player + Vector2i(-1, 0)
+		tell_m = g.spawn_monster("fox", spot, false, false, false)
+		tell_m["engaged"] = true
+		tell_m["atk_t"] = 0.0
+		tell_m["dmg_mult"] = 1.0
+		tell_hp = g.hero_hp
+		tell_pos = g.player
+		tell_began = false
+		tell_early = false
+		tell_base = tell_m["spr"].modulate
+		tell_scale = tell_m["spr"].scale
+		tell_t0 = t
+		tell_stage += 1
+		return false
+	if tell_stage == 1 or tell_stage == 3:
+		if not tell_began and tell_m["tell_t"] >= 0.0:
+			tell_began = true
+			if tell_stage == 3:
+				tell_pos += Vector2i(3, 0)   # step away as the wind-up starts
+		if tell_began and tell_m["tell_t"] >= 0.0 and g.hero_hp < tell_hp:
+			tell_early = true
+		if tell_began and tell_m["tell_t"] < 0.0:
+			var lost: bool = g.hero_hp < tell_hp
+			var ok: bool = not tell_early and (lost if tell_stage == 1 else not lost)
+			tell_ok = tell_ok and ok
+			print("  tell %s: began %s early %s lost %s hp %d/%d m %s p %s" % ["stay" if tell_stage == 1 else "leave", tell_began, tell_early, lost, g.hero_hp, tell_hp, tell_m["pos"], g.player])
+			tell_t0 = t
+			if tell_stage == 1:
+				g.hurt_monster(tell_m, 100000, false)
+				tell_stage = 2
+			else:
+				tell_stage = 4
+			return false
+		if t - tell_t0 > 5.0:
+			tell_ok = false
+			print("FAIL tell: no wind-up began")
+			tell_stage = 5
+			return true
+		return false
+	if tell_stage == 4:
+		if t - tell_t0 < 1.0:
+			return false
+		var back: bool = tell_m["spr"].modulate.is_equal_approx(tell_base) and tell_m["spr"].scale.is_equal_approx(tell_scale)
+		tell_ok = tell_ok and back
+		print("PASS tell" if tell_ok else "FAIL tell: back to normal %s" % back)
+		g.hurt_monster(tell_m, 100000, false)
+		tell_stage = 5
+		return true
+	return true

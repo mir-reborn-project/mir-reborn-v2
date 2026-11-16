@@ -17,6 +17,10 @@ const ELITE := {
 	"tint": Color(1.0, 0.8, 0.45), "prefix": "Elite",
 }
 
+# Attack tell: seconds a monster winds up before a bite (the hero walks a tile in
+# STEP_TIME 0.18 s, so he always gets clear). A type may override with "tell".
+const TELL := {"time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": Color(1.5, 0.5, 0.3)}
+
 const TYPES := {
 	"fox": {
 		"name": "Fox", "hp": 30, "dmg": [2, 5], "move": 0.55, "attack": 1.3,

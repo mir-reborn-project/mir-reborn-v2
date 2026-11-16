@@ -10,7 +10,7 @@ first priority: a small finished task beats a large unfinished one.**
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T23 Inn interior (the inn's door leads to a room the size of its own footprint, built as a portal map). One task, then stop.
+  > Read PLAN.md and do the next task: T19 Economy pass (measure gold income against prices from the data files; tune numbers only). One task, then stop.
 
 ## How a session works
 
@@ -738,7 +738,7 @@ painted on, nothing has depth at the height of a person.
     on the tile in front of the inn door in Saltmere; render_budget
     passes with the new area.
 
-- [ ] **T18 Monster attack tells** — model: Sonnet
+- [x] **T18 Monster attack tells** — model: Sonnet
   - Gate 3: combat is a good foundation with a lot of room. Today a bite
     lands the moment it starts, so standing still and trading blows is the
     only way to fight. This task makes bites readable and avoidable. No new
@@ -913,3 +913,4 @@ painted on, nothing has depth at the height of a person.
 | 2026-11-16 | Gate 4 review | DONE | ~8 | main green (runs 70, 72, 76) | Top model; no game code. T14–T17 used 14–30 calls (T16 25 of its 60), so task sizes stand; the three "pending" CI results all came back green on main. Owner: Firebolt works with Wildfire, gear looks good, Firebolt cast animation and facing parked until art. Milestone 5 written, no art: T18 attack tells, T19 economy pass, T20 buy-back, T21 sound (owner to confirm the OpenGameArt CC0 source), Gate 5. |
 | 2026-11-16 | Gate 4 follow-up | DONE | ~5 | n/a | Top model; no game code. Owner: sound waits, scale and artwork first; toy-town feel near buildings; wants interiors sized to the outside. Measured: 1 tile = 1.05 m, houses are 4.2 x 2.1 m to 5.3 x 4.2 m with 2.5 m walls. Strategy written into Milestone 5: true-size footprints, modelled detail at person height, interiors as portal maps, pilot before rebuild. T22 (pilot inn) and T23 (its interior) queued first; T21 Sound moved to Later; T18–T20 keep their place before Gate 5. |
 | 2026-11-16 | T22 True-size pilot building | DONE | ~30 | pending (CI run for this push) | `timber_house()` in render_buildings.py (box-built frame, recessed windows/door, jetty, 50 deg roof, chimney, sign; `render_buildings.py inn` renders only that kind); Tarred Gull at x35-41, y44-52, door `i` (38,52), outside the east gate (the town has no free 7x9 plot); sentry moved (34,53)->(33,51); hedge corner (41,43) is 1 tile from its back corner. Departures: upper-storey window sills 0.6 m not 1.0 (the 0.5 m eaves hide the tops from the camera). Viewed render and `w_inn` once each. Local: playthrough all PASS, render budget PASS (worst 358 draw calls, in `hollow`; Saltmere texture memory 31 MB at shore, 28 at plaza, about +1 MB). |
+| 2026-11-16 | T18 Monster attack tells | DONE | ~28 | local playthrough passes (Godot 4.7.2 downloaded) | `TELL` in monster_types.gd (0.45 s, boss 0.6 s; STEP_TIME is 0.18 so no change needed); `feedback.tell`; `tell_t` in main.gd (`update_monsters`, `monster_bite` shows a grey "miss" when the hero left reach); the Attack animation starts with the wind-up, bite lands at the end. Playthrough prints `PASS tell` (it freezes other monsters and the hero during the check). Bite damage at tell end, not at 50% of the animation. |

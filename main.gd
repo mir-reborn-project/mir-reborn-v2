@@ -1737,7 +1737,7 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "corpse_t": 0.0,
 		"draw": Vector2(p), "speed": 1.0 / float(mt["move"]),
 		"spr": spr, "face": "180", "anim": "Idle", "anim_t": 0.0,
-		"biting": false, "bite_done": false, "engaged": false, "appearing": appear,
+		"biting": false, "bite_done": false, "tell_t": -1.0, "engaged": false, "appearing": appear,
 		"cast": null, "cast_cd": BOSS_FIRST_CAST, "next_cast": "slam",
 		"called_cubs": false, "enraged": false,
 		"elite": false, "maxhp": int(mt["hp"]), "scale": float(mt["scale"]),
@@ -2085,6 +2085,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	m["alive"] = false
 	m["biting"] = false
+	m["tell_t"] = -1.0
 	m["cast"] = null
 	m["engaged"] = false
 	m["respawn_t"] = float(mt["respawn"])
@@ -2209,6 +2210,7 @@ func revive_monster(m: Dictionary) -> void:
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
 	m["biting"] = false
+	m["tell_t"] = -1.0
 	m["atk_t"] = 1.0
 	m["appearing"] = true
 
@@ -2230,7 +2232,10 @@ func disengage(m: Dictionary) -> void:
 
 
 func monster_bite(m: Dictionary) -> void:
-	if hero_dead or cheb(player - m["pos"]) > 1:
+	if hero_dead:
+		return
+	if cheb(player - m["pos"]) > 1:
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "miss", Color(0.7, 0.7, 0.7))
 		return
 	var dmg: Array = MonsterTypes.TYPES[m["type"]]["dmg"]
 	damage_hero(int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"]))), Color(1.0, 0.3, 0.3))
@@ -2262,6 +2267,12 @@ func update_monsters(delta: float) -> void:
 		var dist := cheb(d)
 		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > LEASH or dist > int(mt["aggro"]) + 6):
 			disengage(m)
+		if m["tell_t"] >= 0.0:
+			m["tell_t"] -= delta   # winding up: stand still until the bite
+			if m["tell_t"] < 0.0:
+				monster_bite(m)
+			update_monster_anim(m, delta)
+			continue
 		if m["boss"] and update_boss(m, delta):
 			update_monster_anim(m, delta)
 			continue
@@ -2270,9 +2281,11 @@ func update_monsters(delta: float) -> void:
 			if m["atk_t"] <= 0.0 and not m["biting"]:
 				m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0)
 				m["biting"] = true
-				m["bite_done"] = false
+				m["bite_done"] = true   # the bite lands when the tell ends
+				m["tell_t"] = float(mt.get("tell", MonsterTypes.TELL["boss_time" if m["boss"] else "time"]))
 				m["anim_t"] = 0.0
 				m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
+				feedback.tell(m["spr"], MonsterTypes.TELL["col"], float(m["scale"]) * float(MonsterTypes.TELL["scale"]), m["tell_t"], monster_tint(m), float(m["scale"]))
 		elif not m["biting"]:
 			if not m["engaged"] and not hero_dead and dist <= int(mt["aggro"]):
 				var p := path_to(pos, player)

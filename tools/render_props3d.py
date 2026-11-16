@@ -133,6 +133,16 @@ SPRITES = {
         [P("rock_moss_set_02:rock_moss_set_02_rock10", yaw=60, fit=1.2)],
         [P("rock_moss_set_01:rock_moss_set_01_rock03", fit=1.1), P("rock_moss_set_02:rock_moss_set_02_rock07", 0.5, -0.32, 30, fit=0.5)]]},
 
+    # ---- inn furniture (T23), real size. "table1x2" runs along grid y, "bed2x1" along grid x;
+    # models are assumed long along their own x and facing -y.
+    "table1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 300), "variants": [
+        [P("dining_table", yaw=0, fit=1.9)]]},
+    "bench1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 300), "variants": [
+        [P("painted_wooden_bench", yaw=0, fit=1.7)]]},
+    "bed2x1": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 300), "variants": [
+        [P("vintage_day_bed", yaw=0, fit=2.0)]]},
+    "shelf": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [
+        [P("wooden_bookshelf_worn", yaw=0, fit=1.0)]]},
     # ---- trees at life size (6-8 m): the trunk stands on the tile, the crown spreads over its neighbours
     "tree": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
         [P("tree_small_02", s=1.5, keep_origin=True)],

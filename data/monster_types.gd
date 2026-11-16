@@ -17,6 +17,11 @@ const ELITE := {
 	"tint": Color(1.0, 0.8, 0.45), "prefix": "Elite",
 }
 
+# Wind-up before a bite (a per-type "tell": seconds overrides `time`). The sprite is
+# tinted `col` and grows by `scale` for that long; the bite lands only if the hero is
+# still in reach at the end. Hero steps take 0.18 s, so 0.45 s always lets him get clear.
+const TELL := {"time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": Color(1.5, 0.5, 0.3)}
+
 const TYPES := {
 	"fox": {
 		"name": "Fox", "hp": 30, "dmg": [2, 5], "move": 0.55, "attack": 1.3,

@@ -20,6 +20,7 @@ Map legend (also see the "saltmere" entry in data/maps.gd):
   people   G  sentry   v  townsfolk   u  farmer   M  merchant (click to trade)   Q  quest-giver   q  Tolvar the Gravedigger
   monsters f  fox   g  bramble fox   a  ashen fox   s  skeleton   z  the Drowned
   inn      I  The Tarred Gull (7 x 9, true size)   i  its door tile
+  J K      inn portal step / return marker (south of the door)
   other    S  start   R  return point by the cave   D  cave portal
            d  gateway frame (walkable)
 """
@@ -300,7 +301,8 @@ for y in range(INN[1] - 2, INN[3] + 2):
             put(x, y, ".")
 rect(*INN, "I")
 put(38, 52, "i")
-put(38, 53, ",")
+put(38, 53, "J")   # portal into the inn (T23): the step in front of the door
+put(38, 54, "K")   # where the hero comes out again
 if get(34, 53) == "G":
     put(34, 53, ".")
     put(33, 51, "G")

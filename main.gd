@@ -86,6 +86,8 @@ const NPC_TYPES := {
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
+	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "townsfolk", "tint": Color(1.0, 0.82, 0.7), "scale": 0.97, "wander": 0,
+		"col": Color(1.0, 0.75, 0.5), "face": "000"},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 }
@@ -277,6 +279,7 @@ var portals: Array = []
 var cleared := false
 var wall_nodes: Array = []   # walls and props, freed on map change
 var torches: Array = []
+var map_lights: Array = []   # fixed warm lights a map lists under "lights" (hearth, candles)
 var lamp_glows: Array = []   # glow holders on lantern glass, one per lamppost
 var lamps: Array = []   # world positions of lampposts and the lighthouse light (day_night maps)
 var daynight = DayNight.new()
@@ -959,6 +962,10 @@ func load_map(id: String, at: String) -> void:
 	var inherit: Array[Vector2i] = []   # walkable markers and props take their neighbours' ground
 	floor_tiles.clear()
 	torches.clear()
+	map_lights.clear()
+	for ml: Dictionary in map_def.get("lights", []):
+		map_lights.append({"pos": grid_to_screen(Vector2(ml["tile"])) + Vector2(0, -float(ml["lift"])), "radius": ml["radius"],
+			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1})
 	lamps.clear()
 	lamp_glows.clear()
 	var lighthouse_tiles: Array[Vector2i] = []
@@ -1737,7 +1744,7 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 		"move_t": 0.0, "atk_t": 0.0, "respawn_t": 0.0, "corpse_t": 0.0,
 		"draw": Vector2(p), "speed": 1.0 / float(mt["move"]),
 		"spr": spr, "face": "180", "anim": "Idle", "anim_t": 0.0,
-		"biting": false, "bite_done": false, "engaged": false, "appearing": appear,
+		"biting": false, "bite_done": false, "tell_t": 0.0, "engaged": false, "appearing": appear,
 		"cast": null, "cast_cd": BOSS_FIRST_CAST, "next_cast": "slam",
 		"called_cubs": false, "enraged": false,
 		"elite": false, "maxhp": int(mt["hp"]), "scale": float(mt["scale"]),
@@ -2209,6 +2216,7 @@ func revive_monster(m: Dictionary) -> void:
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
 	m["biting"] = false
+	m["tell_t"] = 0.0
 	m["atk_t"] = 1.0
 	m["appearing"] = true
 
@@ -2229,6 +2237,28 @@ func disengage(m: Dictionary) -> void:
 				c["remove"] = true
 
 
+# Starts the wind-up before a bite; the bite itself lands in resolve_tell.
+func start_tell(m: Dictionary, d: Vector2i) -> void:
+	var T: Dictionary = MonsterTypes.TELL
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	var time := float(mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))
+	m["tell_t"] = time
+	m["biting"] = true
+	m["bite_done"] = true   # the animation plays from the wind-up; the bite comes at its end
+	m["anim_t"] = 0.0
+	m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
+	feedback.tell(m["spr"], T["col"], float(m["scale"]) * float(T["scale"]), time, monster_tint(m), float(m["scale"]))
+
+
+func resolve_tell(m: Dictionary) -> void:
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0)
+	if not hero_dead and cheb(player - m["pos"]) <= 1:
+		monster_bite(m)
+	elif not hero_dead:
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -100), "miss", Color(0.7, 0.7, 0.7))
+
+
 func monster_bite(m: Dictionary) -> void:
 	if hero_dead or cheb(player - m["pos"]) > 1:
 		return
@@ -2247,6 +2277,7 @@ func update_monsters(delta: float) -> void:
 					m["remove"] = true
 			elif map_def.get("respawns", true) and mt["respawn"] >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]):
 				revive_monster(m)
+			m["tell_t"] = 0.0
 			update_monster_anim(m, delta)
 			continue
 		if not m["engaged"] and cheb(m["pos"] - player) > AI_SLEEP:
@@ -2260,6 +2291,12 @@ func update_monsters(delta: float) -> void:
 		var pos: Vector2i = m["pos"]
 		var d: Vector2i = player - pos
 		var dist := cheb(d)
+		if m["tell_t"] > 0.0:
+			m["tell_t"] -= delta
+			if m["tell_t"] <= 0.0:
+				resolve_tell(m)
+			update_monster_anim(m, delta)
+			continue
 		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > LEASH or dist > int(mt["aggro"]) + 6):
 			disengage(m)
 		if m["boss"] and update_boss(m, delta):
@@ -2268,11 +2305,7 @@ func update_monsters(delta: float) -> void:
 		if not hero_dead and dist <= 1:
 			m["engaged"] = true
 			if m["atk_t"] <= 0.0 and not m["biting"]:
-				m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0)
-				m["biting"] = true
-				m["bite_done"] = false
-				m["anim_t"] = 0.0
-				m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
+				start_tell(m, d)
 		elif not m["biting"]:
 			if not m["engaged"] and not hero_dead and dist <= int(mt["aggro"]):
 				var p := path_to(pos, player)
@@ -2544,6 +2577,9 @@ func update_lights() -> void:
 	for tc: Dictionary in torches:
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
 		add.call(tc["pos"], 280.0, 0.95 * tf, Color(1.0, 0.7, 0.4))
+	for ml: Dictionary in map_lights:
+		var mf := 0.9 + 0.07 * sin(now * 9.0 + ml["phase"]) + 0.03 * sin(now * 5.1 + ml["phase"] * 2.0)
+		add.call(ml["pos"], ml["radius"], ml["strength"] * mf, Color(1.0, 0.68, 0.38))
 	if map_def.get("day_night", false) and daynight.lamps_on():
 		for lp: Vector2 in lamps:
 			add.call(lp, 300.0, 0.9, Color(1.0, 0.75, 0.42))

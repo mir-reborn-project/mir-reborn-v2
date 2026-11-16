@@ -35,6 +35,7 @@ run playthrough 1200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/
 run economy 60 "$GODOT" --headless --path . -s tools/tests/economy.gd
 run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd
 run dungeon2 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dungeon2.gd
+run interior 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 run daynight 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd
 run logic_speed 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
 run render_budget 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/perf_render.gd

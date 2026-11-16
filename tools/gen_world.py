@@ -325,6 +325,12 @@ put(10, 65, "1")   # cottage_west
 put(45, 65, "2")   # cottage_east
 put(35, 42, "3")   # farmhouse
 
+# ------------------------------------------------------------------ townhouse and warehouse doors (T28)
+put(11, 53, "4")   # townhouse_north
+put(37, 66, "5")   # townhouse_south
+put(49, 53, "6")   # warehouse_north
+put(53, 65, "7")   # warehouse_south
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:

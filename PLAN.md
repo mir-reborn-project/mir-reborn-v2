@@ -6,12 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T27) has a
+- **Before starting:** check that this session's pull request (T28) has a
   green CI check, then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T28 Townhouse and warehouse interiors (four more `Interiors.LIST` rows, a two-room townhouse and aisle warehouses, portal chars `4`-`7`). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T29 Smithy forge light (a `fires` and a `lights` entry at the forge hearth in Saltmere). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -1099,7 +1099,7 @@ exactly as it is.
   - Check: `PASS interior` and `PASS interior template`, and the
     playthrough with every earlier `PASS` line.
 
-- [ ] **T28 Townhouse and warehouse interiors** — model: Sonnet (budget
+- [x] **T28 Townhouse and warehouse interiors** — model: Sonnet (budget
   40 tool calls)
   - Add the four T28 rows of the table to `Interiors.LIST`, with portal
     chars `4`, `5`, `6`, `7` at their steps (same steps as T27).
@@ -1239,3 +1239,4 @@ exactly as it is.
 | 2026-11-16 | Gate 6 review | DONE | ~20 | none (PLAN.md only; main green, run 100) | Top model; no game code. T20 (resumed), T24–T26 used 25–50 calls; the art tasks stayed inside their 60, so task sizes stand. The owner's message came with the notes placeholder unfilled; asked once, answer: "scale good, crowding realistic", which approves the town. Milestone 7 written: T27 split into T27 (template + 3 cottages) and T28 (townhouses + warehouses), T29 smithy forge light (T25/T26 leftover), Gate 7. A portal's `"at"` may now be a tile, so the 7 interiors need no marker chars (only `npAHUY` and digits were free). Gold and the Reset price went unjudged at three gates and are dropped from the gate notes; the economy test holds the targets. Parking lot empty. |
 | 2026-11-16 | Off-plan: APK install size (owner asked) | DONE | ~30 | green (run 102, all tests pass) | Phone showed 150+ MB. Measured: game data only 22 MB (ETC2 only); the engine library is 76 MB and was stored compressed, so Android kept a second unpacked copy. CI now exports a release build through Gradle with `compress_native_libraries=false` (engine runs in place), same key; APK is `MirReborn.apk` (97.7 MB download, libs stored; installed ~100 MB instead of ~122 MB plus the unpacked copy). `--install-android-build-template` must sit on the export command line or Godot just runs the game and hangs. Bigger cut later: a custom engine build without 3D (Parking lot). |
 | 2026-11-16 | T27 Interior template and cottages | DONE | ~30 | pending (CI run for this push); local: interior, interior template, playthrough and every earlier PASS line pass | New `data/interiors.gd` (`LIST`, `interior_rows(w, d, door_x, kind)` where door_x is counted from x0, `build(id)`, plus `glow()` for rug/fire/lights and `exit_tile(id)`); `load_map` takes `Interiors.build` for unknown ids and accepts a `Vector2i` `at`. Names: Netmender's Cottage, Saltcooper's Cottage, Hollowfield Farmhouse. Departures: the town wall sits on the tile south of the farmhouse step, so that entry has an `"out"` tile (34, 42) instead of step + (0, 1); the farmer who stood on that step moved to (37, 42). Viewed `i_cottage.png` once: hearth against the wall, nothing floats or is mirrored; 29/42 floor free. |
+| 2026-11-16 | T28 Townhouse and warehouse interiors | DONE | ~20 | pending (CI run for this push); local: interior, interior template, playthrough and every earlier PASS line pass | Four `LIST` rows (Chandler's and Ropewalker's Townhouse, Harbour Warehouse, Tallow Store), portal chars `4`-`7`, `_furnish_townhouse` (e partition at y 3, gap in the door's column, hearth/table front, bed/chest/shelf back, hearth + candle lights) and `_furnish_warehouse` (north row of R/k, west column + east pair only on the 10x8, aisle clear, one dim lantern). `glow` got an optional `door_x`. Chest sits at the bed's foot (4, 1): at (2, 2) it sealed the corner. Added `i_townhouse` to screenshots; not viewed (no-images rule). |

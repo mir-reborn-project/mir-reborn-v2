@@ -6,12 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T28) has a
-  green CI check, then merge it (never merge a red one).
+- **Before starting:** check that this session's pull request (Gate 7
+  review) has a green CI check, then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T29 Smithy forge light (a `fires` and a `lights` entry at the forge hearth in Saltmere). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T30 Farmhouse gate (a one-tile gate in the town wall at (34, 43) so the farmhouse door can be reached from town). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -1137,10 +1137,84 @@ exactly as it is.
     path with the hero at (25, 54)), viewed once.
   - Check: the playthrough and daynight pass.
 
-- [ ] **GATE 7** — owner plays the APK. Play notes should cover: walk
+- [x] **GATE 7** — owner plays the APK. Play notes should cover: walk
   into every house. Do the interiors feel like the same world as the
   inn? Is any kind too empty or too crowded? Can you see the forge
   glowing at night? Any building whose door is hard to find or tap?
+
+### Milestone 8 — the town works at the door
+
+Gate 7 notes: the seven interiors match the inn. Some rooms feel too empty
+(the owner did not say which kind). The forge glow is hidden under the
+smithy roof. **The owner can't get into Hollowfield Farmhouse.**
+
+Cause, found at the review: the farmhouse step (35, 42) is the only tile
+row between the farmhouse (y 36-41) and the town wall (y 43). From the
+camera the wall stands in front of the step and hides it, and the only
+way round is the north gate (x 18-20): about 71 steps from the tile just
+south of the wall. The map and the portal are fine (a BFS from `S` reaches
+all seven steps). The interior test passes because it teleports.
+
+- [ ] **T30 Farmhouse gate** — model: Sonnet (budget 20 tool calls)
+  - Open a one-tile gate in the town wall at (34, 43):
+    `put(34, 43, "d")` in `gen_world.py`, after the existing placements,
+    the same ground as the north gate's `ddd`. Regenerate
+    `data/world_saltmere.gd`. Not (35, 43): the tile south of it, (35, 44),
+    is the inn's corner. (34, 44) and (34, 42) are open, and (34, 42) is
+    already the farmhouse's `"out"` tile, so `data/interiors.gd` does not
+    change. The review measured the walk from Saltmere's `S` (19, 63) to
+    the farmhouse step: 75 tiles now, 24 with the gate. The other six
+    doors are 10-34 tiles away.
+  - Test, in `tools/tests/interior.gd`: load Saltmere, and for each
+    `Interiors.LIST` id check that `path_to(<S tile>, step)` is non-empty
+    and at most 40 tiles long. This is the check the teleporting test
+    lacked. Print `PASS interior doors`.
+  - Files: `tools/gen_world.py`, `data/world_saltmere.gd`,
+    `tools/tests/interior.gd`.
+  - No images. Check: `PASS interior`, `PASS interior template`,
+    `PASS interior doors`, and the playthrough.
+
+- [ ] **T31 Forge glow you can see** — model: Sonnet (budget 20 tool
+  calls)
+  - The forge entry T29 added (fire at (25, 46.6), light at tile
+    (25, 47)) stays. The roof hides it. Add the light that spills out of
+    the smithy's open south front onto the street. Add a second `fires`
+    entry on the ground just outside the front, at (25.0, 53.0), with
+    lift 0 and size 2.2. Add a second `lights` entry at tile (25, 53),
+    with lift 10, radius 300 and strength 1.1. Both burn day and night,
+    like the first pair.
+  - Files: `data/maps.gd` (Saltmere `fires`/`lights` only).
+  - Images: one night shot with the hero at (25, 55) (the T29 code path),
+    viewed once. If the spill is still not visible, raise the strength
+    once and log the value. Do not view it again.
+  - Check: the playthrough and daynight pass.
+
+- [ ] **T32 People at home** — model: Sonnet (budget 30 tool calls)
+  - The owner found some rooms too empty but did not say which. Every
+    interior gets one person, using existing NPC kinds and sprite sets
+    only (no art):
+    - cottages and townhouses: a resident, a new `NPC_TYPES` entry
+      `"resident"` (set `townsfolk`, wander 2, not clickable, names of
+      the session's choosing in the town's tone, a tint unlike Marta's);
+    - warehouses: a `"warehouse_hand"` (set `farmer`, wander 2, name
+      "Warehouse Hand").
+    - `Interiors.build` sets `"npcs"` to `{"A": <kind>}` and puts `A` on a
+      free floor tile away from `S` and off the path from `S` to the far
+      corner (the front room of a townhouse).
+  - The 10x8 warehouse also gets a second row of `k` along the west
+    wall, if the floor rule still holds (at least 40% free, a path to the
+    far corner).
+  - Files: `data/interiors.gd`, `main.gd` (two `NPC_TYPES` lines only),
+    `tools/tests/interior.gd` (each interior has exactly one NPC; the
+    free-floor and path checks treat the NPC's tile as blocked).
+  - Images: `i_townhouse.png` once.
+  - Check: `PASS interior template`, `PASS interior doors` and the
+    playthrough.
+
+- [ ] **GATE 8** — owner plays the APK. Play notes should cover: can you
+  walk into the farmhouse from town? Can you see the forge from the
+  street at night? Do the people make the rooms feel lived in, or
+  crowded? Which kind of room, if any, is still too empty?
 
 ### Later (decided at a gate, not before)
 
@@ -1148,8 +1222,6 @@ exactly as it is.
   icons and spell effects, real character models (owner downloads the
   Quaternius set), richer houses and stalls. Needs its own plan at a gate:
   art sessions break the no-images rule and cost far more than code tasks.
-- People in the interiors (a villager at home, a warehouse hand): after
-  Gate 7 says whether the rooms read without them.
 - Older, more varied buildings (owner, Gate 6: "too similar and too
   modern; maybe better for a main city"; kept for now): rougher, older
   village houses for Saltmere (thatch, crooked timber, wattle, lean-tos,
@@ -1240,3 +1312,4 @@ exactly as it is.
 | 2026-11-16 | Off-plan: APK install size (owner asked) | DONE | ~30 | green (run 102, all tests pass) | Phone showed 150+ MB. Measured: game data only 22 MB (ETC2 only); the engine library is 76 MB and was stored compressed, so Android kept a second unpacked copy. CI now exports a release build through Gradle with `compress_native_libraries=false` (engine runs in place), same key; APK is `MirReborn.apk` (97.7 MB download, libs stored; installed ~100 MB instead of ~122 MB plus the unpacked copy). `--install-android-build-template` must sit on the export command line or Godot just runs the game and hangs. Bigger cut later: a custom engine build without 3D (Parking lot). |
 | 2026-11-16 | T27 Interior template and cottages | DONE | ~30 | pending (CI run for this push); local: interior, interior template, playthrough and every earlier PASS line pass | New `data/interiors.gd` (`LIST`, `interior_rows(w, d, door_x, kind)` where door_x is counted from x0, `build(id)`, plus `glow()` for rug/fire/lights and `exit_tile(id)`); `load_map` takes `Interiors.build` for unknown ids and accepts a `Vector2i` `at`. Names: Netmender's Cottage, Saltcooper's Cottage, Hollowfield Farmhouse. Departures: the town wall sits on the tile south of the farmhouse step, so that entry has an `"out"` tile (34, 42) instead of step + (0, 1); the farmer who stood on that step moved to (37, 42). Viewed `i_cottage.png` once: hearth against the wall, nothing floats or is mirrored; 29/42 floor free. |
 | 2026-11-16 | T28 Townhouse and warehouse interiors | DONE | ~20 | pending (CI run for this push); local: interior, interior template, playthrough and every earlier PASS line pass | Four `LIST` rows (Chandler's and Ropewalker's Townhouse, Harbour Warehouse, Tallow Store), portal chars `4`-`7`, `_furnish_townhouse` (e partition at y 3, gap in the door's column, hearth/table front, bed/chest/shelf back, hearth + candle lights) and `_furnish_warehouse` (north row of R/k, west column + east pair only on the 10x8, aisle clear, one dim lantern). `glow` got an optional `door_x`. Chest sits at the bed's foot (4, 1): at (2, 2) it sealed the corner. Added `i_townhouse` to screenshots; not viewed (no-images rule). |
+| 2026-11-16 | Gate 7 review | DONE | ~20 | none (PLAN.md only; main green, run 109) | Top model; no game code. T29 (PR #41, green) left no Log line and did not rewrite "Next session"; its diff is 4 lines in `maps.gd`. T27/T28 used 30/20 calls against 40, so task sizes stand. Asked once for the notes: interiors match the inn; some too empty (kind unnamed); forge hidden under the roof; can't get into the farmhouse. Traced the farmhouse to the town wall hiding its step and a 75-tile walk from `S` (map and portal are fine); a gate at (34, 43) makes it 24 ((35, 43) opens onto the inn corner). Milestone 8 written: T30 farmhouse gate, T31 forge spill light, T32 people at home (from Later), Gate 8. Parking lot empty. |

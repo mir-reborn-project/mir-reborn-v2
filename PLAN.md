@@ -774,7 +774,7 @@ painted on, nothing has depth at the height of a person.
     HP; and the monster's `modulate` and scale were back to their earlier
     values one second later.
 
-- [ ] **T19 Economy pass** — model: Sonnet
+- [x] **T19 Economy pass** — model: Sonnet
   - Gate 3: the Reset price cannot be judged until the economy is settled.
     Nobody has yet checked gold income against prices. This task measures
     it from the data files and tunes numbers only; no new mechanics.
@@ -913,3 +913,4 @@ painted on, nothing has depth at the height of a person.
 | 2026-11-16 | Gate 4 review | DONE | ~8 | main green (runs 70, 72, 76) | Top model; no game code. T14–T17 used 14–30 calls (T16 25 of its 60), so task sizes stand; the three "pending" CI results all came back green on main. Owner: Firebolt works with Wildfire, gear looks good, Firebolt cast animation and facing parked until art. Milestone 5 written, no art: T18 attack tells, T19 economy pass, T20 buy-back, T21 sound (owner to confirm the OpenGameArt CC0 source), Gate 5. |
 | 2026-11-16 | Gate 4 follow-up | DONE | ~5 | n/a | Top model; no game code. Owner: sound waits, scale and artwork first; toy-town feel near buildings; wants interiors sized to the outside. Measured: 1 tile = 1.05 m, houses are 4.2 x 2.1 m to 5.3 x 4.2 m with 2.5 m walls. Strategy written into Milestone 5: true-size footprints, modelled detail at person height, interiors as portal maps, pilot before rebuild. T22 (pilot inn) and T23 (its interior) queued first; T21 Sound moved to Later; T18–T20 keep their place before Gate 5. |
 | 2026-11-16 | T22 True-size pilot building | DONE | ~30 | pending (CI run for this push) | `timber_house()` in render_buildings.py (box-built frame, recessed windows/door, jetty, 50 deg roof, chimney, sign; `render_buildings.py inn` renders only that kind); Tarred Gull at x35-41, y44-52, door `i` (38,52), outside the east gate (the town has no free 7x9 plot); sentry moved (34,53)->(33,51); hedge corner (41,43) is 1 tile from its back corner. Departures: upper-storey window sills 0.6 m not 1.0 (the 0.5 m eaves hide the tops from the camera). Viewed render and `w_inn` once each. Local: playthrough all PASS, render budget PASS (worst 358 draw calls, in `hollow`; Saltmere texture memory 31 MB at shore, 28 at plaza, about +1 MB). |
+| 2026-11-16 | T19 Economy pass | DONE | ~28 | pending (CI run for this push) | New `tools/tests/economy.gd` (`PASS economy`). 14 numbers changed + 3 loot tables added: Hollow Deep monsters (gloom, barrow, pup) had no loot at all, so they now drop gold piles (a departure from "numbers only", needed for Target 3). Before/after in the PR. |

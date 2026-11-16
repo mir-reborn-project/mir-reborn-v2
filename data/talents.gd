@@ -4,7 +4,7 @@ extends RefCounted
 # ("ability": true, 1 rank; usable via abilities.gd, numbers on the talent). "stat" is summed by talents.gd.
 
 # Reset price: RESET_COST_PER_LEVEL gold x the hero's level; free below RESET_FREE_BELOW.
-const RESET_COST_PER_LEVEL := 10
+const RESET_COST_PER_LEVEL := 5
 const RESET_FREE_BELOW := 5
 
 const TREES := [

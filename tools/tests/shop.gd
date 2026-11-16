@@ -57,14 +57,14 @@ func _process(delta: float) -> bool:
 		"trade":
 			var inv = g.inv
 			var I = g.Inventory
-			inv.gold = 100
+			inv.gold = 200
 			inv.potions = 2
 			inv.bag.clear()
 			inv.add("ashwood_sabre")
 			var ui = g.shop_ui
 			ui._select({"buy": I.Items.ware_ids(inv.level).find("potion")})
 			ui._on_action()
-			check(inv.gold == 100 - I.buy_price("potion") and inv.potions == 3, "bought a potion (gold %d, potions %d)" % [inv.gold, inv.potions])
+			check(inv.gold == 200 - I.buy_price("potion") and inv.potions == 3, "bought a potion (gold %d, potions %d)" % [inv.gold, inv.potions])
 			ui._select({"buy": I.Items.ware_ids(inv.level).find("bronze_blade")})
 			ui._on_action()
 			check("bronze_blade" in inv.bag, "bought a Bronze Blade (gold %d)" % inv.gold)

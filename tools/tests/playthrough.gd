@@ -174,7 +174,7 @@ func _process(delta: float) -> bool:
 		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])
 		var rc3: int = g.talents.reset_cost(3)
 		var rc7: int = g.talents.reset_cost(7)
-		print("PASS reset cost" if rc3 == 0 and rc7 == 70 else "FAIL reset cost: %d %d" % [rc3, rc7])
+		print("PASS reset cost" if rc3 == 0 and rc7 == 35 else "FAIL reset cost: %d %d" % [rc3, rc7])
 		var aok := _test_abilities(g)
 		var allok := _test_all_talents(g)
 		var eok := _test_elite(g)

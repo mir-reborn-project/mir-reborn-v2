@@ -6,8 +6,8 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the open pull request and wait for CI to go
-  green (one session at a time: never start a session while a pull request
+- **Before starting:** check the open pull request's CI is green, then
+  merge it (never merge a red one) (one session at a time: never start a session while a pull request
   from the last one is still open). Then install the APK from CI and play
   for ten minutes. T20 Buy-back STOPPED at its layout check: the logic and
   its test are in, but the "Sold" row (about 94 px) has no room under the
@@ -20,7 +20,11 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## How a session works
 
-1. The owner merges the last session's pull request, then starts a **new
+1. The owner merges the last session's pull request **only if its CI check
+   is green** (a red check means a broken test reaches `main`: PR #30 was
+   merged red on 2026-11-16 and broke `shop.gd`). If it is red, do not
+   merge; start a fix session with "Read PLAN.md. CI on PR #<n> is red:
+   fix only that, then open a pull request." Then the owner starts a **new
    session** on the model named in "Next session" above and pastes its
    message. One task per session, then stop.
 2. **Check you are in step before anything else** (added after T18 and T23
@@ -86,7 +90,11 @@ another approach. The next gate review will resize the task.
 
 1. Tick the task in the queue (`[x]`).
 2. Add one Log line: date, task, DONE/STOPPED, approximate tool calls, CI
-   result, one sentence of notes.
+   result, one sentence of notes. If Godot was not run locally, CI is the
+   only check: after opening the pull request (step 4), wait for the CI run
+   on the pushed commit and read its pass/fail table before the final
+   message. If it is red, fix it (this counts toward the 3 verification
+   runs and the stop rules); never report DONE on a red or unread run.
 3. Rewrite the "Next session" block at the top for the first unticked item:
    - a task: the model on its card, and a message of the form "Read PLAN.md
      and do the next task: <id and name> (<one clause from the card>). One
@@ -95,8 +103,9 @@ another approach. The next gate review will resize the task.
      install the APK from CI and play for ten minutes, and the message is
      "Gate <n> review. Read PLAN.md and run the review. Open a pull
      request when done. My play notes: <owner fills in>";
-   - "Before starting" always begins by telling the owner to merge this
-     session's pull request and wait for green CI;
+   - "Before starting" always begins by telling the owner to check that
+     this session's pull request has a green CI check, then merge it (never
+     merge a red one);
    - if this session STOPPED, add that and the reason to "Before starting",
      and mark the task's queue line "STOPPED <date>, held for Gate <n>: do
      not start"; the next item is then the one after it.
@@ -946,3 +955,4 @@ painted on, nothing has depth at the height of a person.
 | 2026-11-16 | T19 Economy pass | DONE | ~28 | pending (CI run for this push) | New `tools/tests/economy.gd` (`PASS economy`). 14 numbers changed + 3 loot tables added: Hollow Deep monsters (gloom, barrow, pup) had no loot at all, so they now drop gold piles (a departure from "numbers only", needed for Target 3). Before/after in the PR. |
 | 2026-11-16 | T23 Inn interior | DONE | ~32 | pending (CI run for this push) | `inn` map (7x9 floor, tall plaster far walls, 16 px near walls, partition with gap, hearth block + 2 candle lights via new `"lights"` map key and `map_lights`), portal `J` on the step in front of the door (the door tile itself is a solid building tile, so the portal is the step; return marker `K` one tile south), Marta (`innkeeper`, not clickable), furniture: table1x2, bench1x2, bed2x1, shelf (Poly Haven CC0, credited); `PASS interior`, playthrough and render_budget pass (inn: 228 draw calls, 21 MB texture; worst 357 calls / 31 MB). Bed switched from old_bed_frame to vintage_day_bed after the first sheet (bare iron frame). |
 | 2026-11-16 | Queue repair | DONE | ~12 | pending (CI run for this push) | Top model; no game code. T23 and T18 were each built twice and T19/T20 ran ahead: three sessions pushed without a pull request, so `main` kept their boxes unticked while the pasted messages moved on. Combined PR #28 (T23 + T18) and PR #29 (T20 logic) into one branch; duplicates left unmerged on `ccr-bf77fb54-1xxtyg` and `claude/monster-attack-tells-xaec31`. Added the in-step check, the pull request in every pasted message, and "merge before the next session". |
+| 2026-11-16 | CI fix after PR #30 | DONE | ~15 | green (run 89) | Top model. `shop.gd` failed to parse on `main` (`var bb_ok :=` from untyped `inv`); typed `bb_ok`/`bb_poor` as `bool`. PLAN: merge only green pull requests; a session without local Godot waits for its CI result before reporting. |

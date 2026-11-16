@@ -19,6 +19,7 @@ const Sprites := preload("res://data/sprites.gd")
 const Props := preload("res://data/props.gd")
 
 const Maps := preload("res://data/maps.gd")
+const Interiors := preload("res://data/interiors.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Items := preload("res://data/items.gd")
 const Inventory := preload("res://inventory.gd")
@@ -876,7 +877,7 @@ func max_hp() -> int:
 	return HERO_MAX_HP + inv.bonus_hp() + inv.level_hp() + talents.bonus_hp()
 
 
-func load_map(id: String, at: String) -> void:
+func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i tile to stand on
 	for m: Dictionary in monsters:
 		(m["spr"] as Node).queue_free()
 	monsters.clear()
@@ -903,7 +904,7 @@ func load_map(id: String, at: String) -> void:
 
 	map_id = id
 	quest_event("reach", id)
-	map_def = Maps.MAPS[id]
+	map_def = Maps.MAPS[id] if Maps.MAPS.has(id) else Interiors.build(id)
 	var sun_def: Dictionary = map_def.get("sun", {})
 	sun = Props.SUN if map_def.has("sun") else Vector2.ZERO
 	shadow_root.visible = sun != Vector2.ZERO
@@ -1118,7 +1119,7 @@ func load_map(id: String, at: String) -> void:
 		build_door(t, door_tiles)
 	build_block_shadows()
 
-	player = markers.get(at, markers["S"])
+	player = (at as Vector2i) if at is Vector2i else markers.get(at, markers["S"])
 	target = player
 	draw_grid = Vector2(player)
 	moving = false

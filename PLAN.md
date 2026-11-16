@@ -6,13 +6,12 @@ first priority: a small finished task beats a large unfinished one.**
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that the Gate 6 review's pull request has a
-  green CI check (it changes only PLAN.md, so CI may not run; `main` was
-  green at run 100), then merge it (never merge a red one).
+- **Before starting:** check that this session's pull request (T27) has a
+  green CI check, then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T27 Interior template and cottages (one shared `data/interiors.gd` template, door portals for the three cottages). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T28 Townhouse and warehouse interiors (four more `Interiors.LIST` rows, a two-room townhouse and aisle warehouses, portal chars `4`-`7`). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -1045,7 +1044,7 @@ exactly as it is.
 | `warehouse_north` | warehouse | 45, 45, 54, 52 (10x8) | 49, 52 | 49, 53 | T28 |
 | `warehouse_south` | warehouse | 51, 57, 55, 64 (5x8) | 53, 64 | 53, 65 | T28 |
 
-- [ ] **T27 Interior template and cottages** — model: Sonnet (budget 40
+- [x] **T27 Interior template and cottages** — model: Sonnet (budget 40
   tool calls)
   - New `data/interiors.gd` (modelled on `data/items.gd`):
     - `const LIST`: id -> {kind, name, x0, y0, x1, y1, door, step}. It
@@ -1239,3 +1238,4 @@ exactly as it is.
 | 2026-11-16 | T26 Saltmere rebuilt | DONE | ~45 | pending (CI run for this push); local run_all all pass | New layout in `gen_world.py` (wall to x 57, streets, lane, plaza y57-65, 9 buildings + inn + lighthouse at (60,63)); new chars X/x townhouse, N/V cottage, B/w warehouse, O smithy (`GROUPS`/`DOORS` in render_buildings.py, legends in maps.gd); old houses and their PNGs removed. Departures: cottage doors are on the south face (`timber_house` only builds doors on +v); farm cottage is 6x6 (33,36)-(38,41) (wall at y 43); no forge light added. `w_inn` moved last in screenshots (its portal step carried later shots into the inn). Budget: worst draw calls 363 (hollow, unchanged), Saltmere texture memory 37 MB at shore / 35 night plaza (was 31/28), plaza 201 calls. Viewed `w_plaza` (reads well) and `w_street`: the south-row roofs cover the cross street from the camera, so the hero walks half under them; check on the phone. Shadows of 4 new sprites touch their canvas edge (warning only). |
 | 2026-11-16 | Gate 6 review | DONE | ~20 | none (PLAN.md only; main green, run 100) | Top model; no game code. T20 (resumed), T24–T26 used 25–50 calls; the art tasks stayed inside their 60, so task sizes stand. The owner's message came with the notes placeholder unfilled; asked once, answer: "scale good, crowding realistic", which approves the town. Milestone 7 written: T27 split into T27 (template + 3 cottages) and T28 (townhouses + warehouses), T29 smithy forge light (T25/T26 leftover), Gate 7. A portal's `"at"` may now be a tile, so the 7 interiors need no marker chars (only `npAHUY` and digits were free). Gold and the Reset price went unjudged at three gates and are dropped from the gate notes; the economy test holds the targets. Parking lot empty. |
 | 2026-11-16 | Off-plan: APK install size (owner asked) | DONE | ~30 | green (run 102, all tests pass) | Phone showed 150+ MB. Measured: game data only 22 MB (ETC2 only); the engine library is 76 MB and was stored compressed, so Android kept a second unpacked copy. CI now exports a release build through Gradle with `compress_native_libraries=false` (engine runs in place), same key; APK is `MirReborn.apk` (97.7 MB download, libs stored; installed ~100 MB instead of ~122 MB plus the unpacked copy). `--install-android-build-template` must sit on the export command line or Godot just runs the game and hangs. Bigger cut later: a custom engine build without 3D (Parking lot). |
+| 2026-11-16 | T27 Interior template and cottages | DONE | ~30 | pending (CI run for this push); local: interior, interior template, playthrough and every earlier PASS line pass | New `data/interiors.gd` (`LIST`, `interior_rows(w, d, door_x, kind)` where door_x is counted from x0, `build(id)`, plus `glow()` for rug/fire/lights and `exit_tile(id)`); `load_map` takes `Interiors.build` for unknown ids and accepts a `Vector2i` `at`. Names: Netmender's Cottage, Saltcooper's Cottage, Hollowfield Farmhouse. Departures: the town wall sits on the tile south of the farmhouse step, so that entry has an `"out"` tile (34, 42) instead of step + (0, 1); the farmer who stood on that step moved to (37, 42). Viewed `i_cottage.png` once: hearth against the wall, nothing floats or is mirrored; 29/42 floor free. |

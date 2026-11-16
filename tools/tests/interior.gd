@@ -3,6 +3,7 @@
 # of the inn door (and the door portal leads in).
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 extends SceneTree
+const Interiors := preload("res://data/interiors.gd")
 var g
 var t := 0.0
 func _initialize() -> void:
@@ -39,5 +40,45 @@ func _process(delta: float) -> bool:
 	var ok: bool = door and size_ok and not path.is_empty() and not path_door.is_empty() and lit and back
 	print("door portal: %s, floor 7x9: %s, path to corner: %d, path to doorway: %d, lights+npc: %s, back outside at %s: %s" % [door, size_ok, path.size(), path_door.size(), lit, outside, back])
 	print("PASS interior" if ok else "FAIL interior")
-	quit(0 if ok else 1)
+	var all_ok := ok and template_checks()
+	print("PASS interior template" if all_ok else "FAIL interior template")
+	quit(0 if all_ok else 1)
 	return false
+
+
+# T27: every Interiors.LIST door: Saltmere portal at its step, the map loads, floor = footprint,
+# S reaches the far corner, at least 40% of the floor is free, and the exit returns the hero.
+func template_checks() -> bool:
+	var all_ok := true
+	for id: String in Interiors.LIST:
+		var e: Dictionary = Interiors.LIST[id]
+		g.load_map("saltmere", "S")
+		var portal := false
+		for p: Dictionary in g.portals:
+			if p["to"] == id and p["tile"] == e["step"]:
+				portal = true
+		g.load_map(id, "S")
+		var w: int = e["x1"] - e["x0"] + 1
+		var d: int = e["y1"] - e["y0"] + 1
+		var rows: Array = g.map_def["rows"]
+		var floor_ok: bool = rows.size() == d + 2 and (rows[0] as String).length() == w + 2
+		var free := 0
+		for y in range(1, d + 1):
+			for x in range(1, w + 1):
+				if rows[y][x] == " ":
+					floor_ok = false
+				if not g.astar.is_point_solid(Vector2i(x, y)):
+					free += 1
+		var path: PackedVector2Array = g.astar.get_point_path(g.player, Vector2i(1, 1))
+		var exit_tile := Vector2i(-1, -1)
+		for p: Dictionary in g.portals:
+			if p["to"] == "saltmere":
+				exit_tile = p["tile"]
+		g.player = exit_tile
+		g.check_portal()
+		var back: bool = g.map_id == "saltmere" and g.player == Interiors.exit_tile(id)
+		var enough: bool = free * 100 >= w * d * 40
+		var good: bool = portal and floor_ok and not path.is_empty() and enough and back
+		print("%s: portal %s, floor %dx%d %s, path %d, free %d/%d, exit %s" % [id, portal, w, d, floor_ok, path.size(), free, w * d, back])
+		all_ok = all_ok and good
+	return all_ok

@@ -254,7 +254,8 @@ build has reached itch.io (the owner's setup is not done yet) and that
 the web build is 290 MB: the 456 sprite sheets are 16 MB as PNGs but
 about 130 MB as GPU-compressed textures, which the `.pck` stores raw,
 and the Web preset carries two GPU formats (desktop and phone). A phone
-browser can't load that, so T37 comes first.
+browser can't load that, so T37 comes first. A play note sent after
+the answers (dev-menu spawns in the plaza can't be removed) is T38.
 
 Sources the review checked on OpenGameArt (each page says CC0), all under
 `https://opengameart.org/sites/default/files/`: "RPG Sound Pack"
@@ -292,7 +293,33 @@ page returned nothing).
     80 MB, log the `ls -l` sizes and stop. If the copy's import or the
     export fails twice, stop and log the first error line.
 
-- [ ] **T38 Combat sound** — model: Sonnet (budget 35 tool calls) —
+- [ ] **T38 Dev spawns that go away** — model: Sonnet (budget 15 tool
+  calls) — `sketch`
+  - Owner, after the Gate 8 answers: monsters spawned from the dev menu in
+    the plaza could not be removed. Cause, found at the review:
+    `dev_menu.gd`'s `spawn` calls `spawn_monster` with `summoned = false`,
+    so on a map that respawns (Saltmere) a killed one comes back at its
+    spawn tile (`update_monsters`, the `revive_monster` branch); only
+    leaving the map (`load_map` clears `monsters`) or restarting removes
+    them. Maps with `"respawns": false` (gyms, dungeons, interiors) keep
+    kills dead.
+  - Fix: `spawn` sets `"dev": true` on the Dictionary `spawn_monster`
+    returns; in `update_monsters` a dead `dev` monster is removed after
+    its corpse time, as a `summoned` one is, instead of reviving (do not
+    set `summoned`: it changes elites and loot). A **Clear** button on the
+    Hero tab, by the Spawn buttons, sets `remove` on every `dev` monster
+    on the map, alive or dead (the removal at `if monsters[i]["remove"]`
+    frees them), and drops the hero's target and any sentry `victim` that
+    was one of them.
+  - Test, in `tools/tests/dev_menu.gd`, in Saltmere: spawn two, kill one
+    (`kill_monster`) and run past its type's `respawn` time: it does not
+    come back; press Clear: no `dev` monster is left, and the map's own
+    monsters are all still there. Print `PASS dev clear`.
+  - Images: one shot of the Hero tab with Clear, viewed once.
+  - Files: `dev_menu.gd`, `main.gd` (the dead-monster branch in
+    `update_monsters`), `tools/tests/dev_menu.gd`.
+
+- [ ] **T39 Combat sound** — model: Sonnet (budget 35 tool calls) —
   `sketch`
   - The game has no audio yet. From the three packs above, pick by file
     name and length (a session can't listen; the owner judges at Gate 9
@@ -338,7 +365,7 @@ page returned nothing).
     `tools/tests/sound.gd`, `tools/tests/run_all.sh`, `CLAUDE.md` (one
     code-map line).
 
-- [ ] **T39 Town sound** — model: Sonnet (budget 35 tool calls) —
+- [ ] **T40 Town sound** — model: Sonnet (budget 35 tool calls) —
   `sketch`
   - Ambience, a looping bed per map: a new `"ambience"` key in
     `data/maps.gd` (documented with the other keys at the top). Saltmere
@@ -375,7 +402,7 @@ page returned nothing).
     (calls in `load_map`, `pick_up_at`, `check_portal` and where the
     lamps switch), `shop_ui.gd`, `tools/tests/sound.gd`.
 
-- [ ] **T40 Character test** — model: Sonnet (budget 50 tool calls) —
+- [ ] **T41 Character test** — model: Sonnet (budget 50 tool calls) —
   `sketch` (a test render)
   - Why: "done when" item 4 (no mannequins). Gate 8 chose a CC0 source a
     session fetches. One CC0 character, rendered at real size, stands
@@ -437,7 +464,7 @@ page returned nothing).
 **Inside v0.1** (ordered at gates; most of it is the slice's art):
 
 - Art, the owner's stated next step for the "primitive" feel: ability
-  icons and spell effects, real character models (T40 tests a CC0
+  icons and spell effects, real character models (T41 tests a CC0
   source), richer houses and stalls. Needs its own plan at a gate; art
   cards are `final` only inside the slice.
 - Older, more varied buildings for Saltmere (owner, Gate 6: "too similar and
@@ -450,7 +477,7 @@ page returned nothing).
 - People at home (T32; owner, Gate 8: after the slice): one person in
   every interior, existing sprites. The card is in `PLAN_ARCHIVE.md`,
   Milestone 9.
-- Sound after T38–T39: a volume or mute setting; music (a town and a
+- Sound after T39–T40: a volume or mute setting; music (a town and a
   dungeon theme) only if the owner asks for it after hearing the beds.
 - Firebolt cast (owner, Gate 4: parked until art takes priority): the
   hero turns to or aims at the target and plays a cast animation in all
@@ -462,7 +489,7 @@ page returned nothing).
 - Remove the old flat `hero` sprite set (1.1 MB; the owner kept the
   rendered hero at Gate 4). `main.gd` still falls back to `"hero"` for an
   NPC type with no `set`, and `data/sprites.gd` is generated: do it in
-  the character rollout after T40 (T40 runs `pack_sprites.py` but leaves
+  the character rollout after T41 (T41 runs `pack_sprites.py` but leaves
   the set alone).
 - Hollow Deep gear tier (owner, Gate 3: wanted, can wait while the feel
   is being settled): a new weapon and armour dropped only there. Each new
@@ -503,4 +530,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-17 | Gate 8 review | DONE | ~31 | none (`.md` only; main green, run 119) | Top model; no game code. The message came without play notes; asked once with four tap questions: slice and "done when" approved, sounds and the test character from CC0 sources a session fetches, T32 after the slice (to Later); nothing on the forge light, farmhouse or combat. Found: the itch.io publish step was skipped on every run (`ITCH_TARGET` unset), and the web build is 290 MB (16 MB of sprite PNGs become ~130 MB per GPU texture format, and the web `.pck` holds two). M9 used 12/25/28/35 calls (T36 5 over its card's 30, all under 40): sizes stand. Render budget: the Hollow Deep is now the worst area, 360 of 400 draw calls (CLAUDE.md baseline updated). Checked OpenGameArt: three CC0 effect packs; no CC0 body for the UAL rig there. Milestone 10: T37 web build for phones, T38 combat sound, T39 town sound, T40 character test, Gate 9. M9 cards and the Gate 7 to T36 Log rows moved to the archive. |
+| 2026-11-17 | Gate 8 review | DONE | ~37 | none (`.md` only; main green, run 119) | Top model; no game code. The message came without play notes; asked once with four tap questions: slice and "done when" approved, sounds and the test character from CC0 sources a session fetches, T32 after the slice (to Later); nothing on the forge light, farmhouse or combat. Found: the itch.io publish step was skipped on every run (`ITCH_TARGET` unset), and the web build is 290 MB (16 MB of sprite PNGs become ~130 MB per GPU texture format, and the web `.pck` holds two). M9 used 12/25/28/35 calls (T36 5 over its card's 30, all under 40): sizes stand. Render budget: the Hollow Deep is now the worst area, 360 of 400 draw calls (CLAUDE.md baseline updated). Checked OpenGameArt: three CC0 effect packs; no CC0 body for the UAL rig there. Then a play note: dev-menu spawns in the plaza can't be removed (they are not `summoned`, so Saltmere revives them). Milestone 10: T37 web build for phones, T38 dev spawns that go away, T39 combat sound, T40 town sound, T41 character test, Gate 9. M9 cards and the Gate 7 to T36 Log rows moved to the archive. |

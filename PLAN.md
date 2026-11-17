@@ -9,7 +9,9 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** this session's pull request (process review) changes
-  only `.md` files, so CI does not run on it: merge it as it is. Then do the
+  only `.md` files, so CI does not run on it: merge it as it is, **before**
+  starting the next session (until it is merged, `main` has no T33 and the
+  session stops at its in-step check). Then do the
   one-time itch.io setup under "Owner setup: itch.io" below (about ten
   minutes), so T33 can publish the web build. T33 still finishes without
   it; the build just isn't published until the secret is there.
@@ -38,9 +40,16 @@ it unless a card points you there (gate reviews may grep it).
    STOPPED or HELD for a gate). If it is not, **stop without
    writing code** and tell the owner in two lines which task `main` says
    is next and that an earlier pull request is probably unmerged or was
-   never opened (`git branch -r --no-merged origin/main` lists the
-   candidates). Never do a task that a Log line on any unmerged branch
-   already reports as DONE.
+   never opened. To list the candidates, fetch every branch first (a fresh
+   clone may know only `main`, and then the list comes back empty even
+   with a pull request waiting, as on 2026-11-17):
+   `git fetch origin '+refs/heads/*:refs/remotes/origin/*'`, then
+   `git branch -r --no-merged origin/main`; also list open pull requests
+   with the GitHub tools. Ignore three known stale branches, duplicates
+   left unmerged on purpose: `ccr-bf77fb54-1xxtyg` (T23),
+   `claude/monster-attack-tells-xaec31` (T18) and
+   `claude/t2-merchant-merge-twy626` (a T2 Log line). Never do a task that
+   a Log line on any unmerged branch already reports as DONE.
 3. Use the model named on the task card. If you are a larger model than the
    card names, say so in one line and carry on.
 4. Follow the usage rules. If a stop rule triggers, stop.
@@ -493,4 +502,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 |---|---|---|---|---|---|
 | 2026-11-16 | Gate 7 review | DONE | ~20 | none (PLAN.md only; main green, run 109) | Top model; no game code. T29 (PR #41, green) left no Log line and did not rewrite "Next session"; its diff is 4 lines in `maps.gd`. T27/T28 used 30/20 calls against 40, so task sizes stand. Asked once for the notes: interiors match the inn; some too empty (kind unnamed); forge hidden under the roof; can't get into the farmhouse. Traced the farmhouse to the town wall hiding its step and a 75-tile walk from `S` (map and portal are fine); a gate at (34, 43) makes it 24 ((35, 43) opens onto the inn corner). Milestone 8 written: T30 farmhouse gate, T31 forge spill light, T32 people at home (from Later), Gate 8. Parking lot empty. |
 | 2026-11-16 | T30 Farmhouse gate | DONE | ~14 | pending (CI run for this push) | Gate `put(34, 43, "d")` in `gen_world.py`; only that tile of `world_saltmere.gd` changed. New `door_walk_checks` in `interior.gd` (`PASS interior doors`): walks from `S` are 11-35 tiles, farmhouse 24 (was 75). Local run: interior passes; playthrough left to CI. |
-| 2026-11-17 | Process review (owner asked) | DONE | ~45 | none (`.md` only) | Top model; no game code. Owner asked how to work better. Found: the loop to the owner's eyes is slow and blind (forge light and farmhouse each took a gate), art made at final quality before the look is set (houses redone, a third version in Later), 13 of ~43 sessions spent on process, PLAN.md 97 KB read every session. Owner chose: itch.io draft page for a web build, phone only (no editor), v0.1 = finish what exists. Changes: M1–M8 cards and older Log rows moved to `PLAN_ARCHIVE.md`; "No images" replaced by "One look"; `sketch`/`final` cards; v0.1 box and fence; slice proposal; Tweaks section; Milestone 9 (T33 web build, T34 dev menu, T35 light tweaks, T36 gyms); T31 folded into Gate 8; T32 held for Gate 8; Later split into v0.1 and v0.2. |
+| 2026-11-17 | Process review (owner asked) | DONE | ~45 | none (`.md` only) | Top model; no game code. Owner asked how to work better. Found: the loop to the owner's eyes is slow and blind (forge light and farmhouse each took a gate), art made at final quality before the look is set (houses redone, a third version in Later), 13 of ~43 sessions spent on process, PLAN.md 97 KB read every session. Owner chose: itch.io draft page for a web build, phone only (no editor), v0.1 = finish what exists. Changes: M1–M8 cards and older Log rows moved to `PLAN_ARCHIVE.md`; "No images" replaced by "One look"; `sketch`/`final` cards; v0.1 box and fence; slice proposal; Tweaks section; Milestone 9 (T33 web build, T34 dev menu, T35 light tweaks, T36 gyms); T31 folded into Gate 8; T32 held for Gate 8; Later split into v0.1 and v0.2. Follow-up: a Sonnet session started before this pull request was merged and stopped at the in-step check, as it should, but its `git branch -r --no-merged` found nothing (its clone knew only `main`); step 2 now fetches every branch, checks open pull requests and names the three stale branches. |

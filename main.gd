@@ -1,6 +1,7 @@
 extends Node2D
 
 const VERSION := "v0.0.1"
+const DEV_MENU := true   # the phone dev menu (dev_menu.gd); false hides its button
 const TILE_W := 96
 const TILE_H := 64
 const STEP_TIME := 0.18
@@ -27,6 +28,7 @@ const Quests := preload("res://quests.gd")
 const QuestData := preload("res://data/quests.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
 const ShopUI := preload("res://shop_ui.gd")
+const DevMenu := preload("res://dev_menu.gd")
 const QuestUI := preload("res://quest_ui.gd")
 const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
@@ -291,6 +293,8 @@ var inv = Inventory.new()
 var bag_ui: Control
 var bag_button: Button
 var shop_ui: Control
+var dev_menu: Control
+var god_mode := false   # dev menu: damage_hero does nothing
 var quest_ui: Control
 var talent_ui: Control
 var abilities
@@ -764,6 +768,19 @@ func build_ui() -> void:
 	shop_ui.visible = false
 	layer.add_child(shop_ui)
 	shop_ui.setup(inv)
+	if DEV_MENU:
+		dev_menu = DevMenu.new()
+		dev_menu.visible = false
+		layer.add_child(dev_menu)
+		dev_menu.setup(self)
+		var dev_button := Button.new()
+		dev_button.text = "Dev"
+		dev_button.position = Vector2(1150, 8)
+		dev_button.size = Vector2(120, 64)
+		dev_button.add_theme_font_size_override("font_size", 24)
+		dev_button.focus_mode = Control.FOCUS_NONE
+		dev_button.pressed.connect(dev_menu.toggle)
+		layer.add_child(dev_button)
 	quest_ui = QuestUI.new()
 	quest_ui.visible = false
 	layer.add_child(quest_ui)
@@ -2042,7 +2059,7 @@ func hero_rest_tint() -> Color:
 
 
 func damage_hero(dmg: int, col: Color) -> void:
-	if hero_dead:
+	if hero_dead or god_mode:
 		return
 	if abilities.skin_active():
 		dmg = maxi(1, roundi(dmg * float(talents.Data.find("iron_skin")["taken"])))

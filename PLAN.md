@@ -15,7 +15,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T34 Dev menu (a phone dev menu to teleport, set gold/level/time of day). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T35 Light tweaks (a Lights tab in the dev menu to add, move and copy lights and fires). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -290,7 +290,7 @@ hand, and two small test maps.
     web export fails twice (a template, shader or export error), stop and
     log the first error line.
 
-- [ ] **T34 Dev menu** — model: Sonnet (budget 35 tool calls) — `sketch`
+- [x] **T34 Dev menu** — model: Sonnet (budget 35 tool calls) — `sketch`
   - Why: on a phone, checking a far door, the town at night or a level-5
     price should take seconds, not ten minutes of walking. Gold and the
     Reset price went unjudged at three gates for this reason.
@@ -497,6 +497,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-17 | T34 Dev menu | DONE (CI pending) | ~25 | see PR | `dev_menu.gd` with Go/Time/Hero tabs, Dev button top right, `god_mode` hook. Local: `PASS dev menu`, playthrough passes, one screenshot viewed. Go to a portal stands on the tile beside it (standing on it would enter the building). |
 | 2026-11-17 | T33 Web build on itch.io | DONE (CI pending) | 12 | see PR | Web preset, export step and butler publish step added; Godot not run locally, so the web export size is unconfirmed until CI. |
 | 2026-11-16 | Gate 7 review | DONE | ~20 | none (PLAN.md only; main green, run 109) | Top model; no game code. T29 (PR #41, green) left no Log line and did not rewrite "Next session"; its diff is 4 lines in `maps.gd`. T27/T28 used 30/20 calls against 40, so task sizes stand. Asked once for the notes: interiors match the inn; some too empty (kind unnamed); forge hidden under the roof; can't get into the farmhouse. Traced the farmhouse to the town wall hiding its step and a 75-tile walk from `S` (map and portal are fine); a gate at (34, 43) makes it 24 ((35, 43) opens onto the inn corner). Milestone 8 written: T30 farmhouse gate, T31 forge spill light, T32 people at home (from Later), Gate 8. Parking lot empty. |
 | 2026-11-16 | T30 Farmhouse gate | DONE | ~14 | pending (CI run for this push) | Gate `put(34, 43, "d")` in `gen_world.py`; only that tile of `world_saltmere.gd` changed. New `door_walk_checks` in `interior.gd` (`PASS interior doors`): walks from `S` are 11-35 tiles, farmhouse 24 (was 75). Local run: interior passes; playthrough left to CI. |

@@ -9,7 +9,9 @@ or data from Mir or other games; "inspired by" themes are fine.
 ## Read PLAN.md first
 `PLAN.md` holds the task queue, the usage rules and the stop rules. Do the
 next unticked task there and nothing else. Its rules override the habits
-below (for example: no screenshots unless a task card asks for them).
+below (for example: one screenshot per card that changes what's on screen,
+its "One look" rule). Finished milestones and older Log rows are in
+`PLAN_ARCHIVE.md`; don't read it unless a card points there.
 
 ## What the owner wants
 - Nostalgia first: dark, gritty, pre-rendered look. **Not** cartoony
@@ -20,6 +22,10 @@ below (for example: no screenshots unless a task card asks for them).
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.
+- The owner works from a phone only (no computer, no Godot editor), so
+  everything they see comes through CI builds.
+- The finish line is v0.1 (PLAN.md): Saltmere, the Warrens and the Hollow
+  Deep finished and polished, no new zones. Ideas beyond it wait for v0.2.
 
 ## Running and testing
 Godot isn't installed; download the 4.7.2 Linux binary (from GitHub releases)
@@ -177,8 +183,5 @@ clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (a
 tested the ground shader on their phone: runs well; the life-size trees and
 rendered shadows still need a phone check.
 
-More merchants/stock tiers (e.g. a dungeon-gear smith; stock that rotates),
-buy-back of sold items, day/night cycle (lampposts/lighthouse
-lights), second dungeon, quest-givers, more monster families, real CC0
-character models (Quaternius Universal Base Characters share the rig; itch.io
-only — needs the owner to download), larger town buildings.
+Game ideas and their order live in PLAN.md (the v0.1 box and Later), not
+here.

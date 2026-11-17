@@ -8,3 +8,4 @@ __pycache__/
 shots/
 test_logs/
 android/
+build/

@@ -8,17 +8,14 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** this session's pull request (process review) changes
-  only `.md` files, so CI does not run on it: merge it as it is, **before**
-  starting the next session (until it is merged, `main` has no T33 and the
-  session stops at its in-step check). Then do the
-  one-time itch.io setup under "Owner setup: itch.io" below (about ten
-  minutes), so T33 can publish the web build. T33 still finishes without
-  it; the build just isn't published until the secret is there.
+- **Before starting:** check that this session's pull request has a green CI
+  check, then merge it (never merge a red one). If you have not yet done the
+  one-time itch.io setup under "Owner setup: itch.io", do it now; after the
+  first push that publishes, finish step 5 there.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T33 Web build on itch.io (a browser build of every green push, published to the owner's draft itch.io page). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T34 Dev menu (a phone dev menu to teleport, set gold/level/time of day). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -250,7 +247,7 @@ took a gate to surface. This milestone shortens that loop before any more
 content: a browser build per push, a dev menu to reach and set things by
 hand, and two small test maps.
 
-- [ ] **T33 Web build on itch.io** — model: Sonnet (budget 25 tool calls)
+- [x] **T33 Web build on itch.io** — model: Sonnet (budget 25 tool calls)
   — `sketch`
   - `export_presets.cfg`: add `[preset.1]` named "Web", platform "Web",
     `runnable=true`, `export_filter="all_resources"`,
@@ -500,6 +497,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-17 | T33 Web build on itch.io | DONE (CI pending) | 12 | see PR | Web preset, export step and butler publish step added; Godot not run locally, so the web export size is unconfirmed until CI. |
 | 2026-11-16 | Gate 7 review | DONE | ~20 | none (PLAN.md only; main green, run 109) | Top model; no game code. T29 (PR #41, green) left no Log line and did not rewrite "Next session"; its diff is 4 lines in `maps.gd`. T27/T28 used 30/20 calls against 40, so task sizes stand. Asked once for the notes: interiors match the inn; some too empty (kind unnamed); forge hidden under the roof; can't get into the farmhouse. Traced the farmhouse to the town wall hiding its step and a 75-tile walk from `S` (map and portal are fine); a gate at (34, 43) makes it 24 ((35, 43) opens onto the inn corner). Milestone 8 written: T30 farmhouse gate, T31 forge spill light, T32 people at home (from Later), Gate 8. Parking lot empty. |
 | 2026-11-16 | T30 Farmhouse gate | DONE | ~14 | pending (CI run for this push) | Gate `put(34, 43, "d")` in `gen_world.py`; only that tile of `world_saltmere.gd` changed. New `door_walk_checks` in `interior.gd` (`PASS interior doors`): walks from `S` are 11-35 tiles, farmhouse 24 (was 75). Local run: interior passes; playthrough left to CI. |
 | 2026-11-17 | Process review (owner asked) | DONE | ~45 | none (`.md` only) | Top model; no game code. Owner asked how to work better. Found: the loop to the owner's eyes is slow and blind (forge light and farmhouse each took a gate), art made at final quality before the look is set (houses redone, a third version in Later), 13 of ~43 sessions spent on process, PLAN.md 97 KB read every session. Owner chose: itch.io draft page for a web build, phone only (no editor), v0.1 = finish what exists. Changes: M1–M8 cards and older Log rows moved to `PLAN_ARCHIVE.md`; "No images" replaced by "One look"; `sketch`/`final` cards; v0.1 box and fence; slice proposal; Tweaks section; Milestone 9 (T33 web build, T34 dev menu, T35 light tweaks, T36 gyms); T31 folded into Gate 8; T32 held for Gate 8; Later split into v0.1 and v0.2. Follow-up: a Sonnet session started before this pull request was merged and stopped at the in-step check, as it should, but its `git branch -r --no-merged` found nothing (its clone knew only `main`); step 2 now fetches every branch, checks open pull requests and names the three stale branches. |

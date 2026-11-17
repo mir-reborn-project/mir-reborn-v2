@@ -8,16 +8,16 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI
-  check, then merge it (never merge a red one). If you have not yet done the
-  one-time itch.io setup under "Owner setup: itch.io", do it now; after the
-  first push that publishes, finish step 5 there. Then open the web build on
-  itch.io (or install the APK from CI) and play for ten minutes, using the
-  dev menu (Go tab: the Lineup and Arena gyms) to reach anything far away.
-- **Model:** top model (Gate 8 review)
+- **Before starting:** merge this session's pull request (the Gate 8
+  review; it changes only `.md` files, so it has no CI check). Then do the
+  one-time itch.io setup, steps 1–4 under "Owner setup: itch.io": Gate 8
+  found it was never done (CI skips the publish step because the
+  `ITCH_TARGET` variable is not set), so no web build has reached itch.io
+  yet. T37's push publishes the first one; after that run, do step 5.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 8 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T37 Web build for phones (lossless textures in the web build only, so it shrinks from 290 MB to under 80 MB). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -83,10 +83,11 @@ Godot editor): everything they see comes through CI builds.
   visible take none. (Replaced "No images" on 2026-11-17.) Do not run
   Blender or any `tools/gen_*`/`render_*` script unless the card says so.
 - **Sketch or final.** Every card is marked `sketch` or `final`.
-  *Sketch*: existing or placeholder art only, no art-pipeline runs,
-  expected to change; done when it works and reads. *Final*: only for work
-  inside the approved slice (see "v0.1"), held to the slice's look.
-  Nothing outside the slice is final until the slice is approved.
+  *Sketch*: existing or placeholder art, or a test a card asks for (a
+  render, fetched sounds); expected to change; done when it works and
+  reads. *Final*: only for work inside the slice (see "v0.1"; approved at
+  Gate 8), held to the slice's look. Nothing outside the slice is final
+  until the owner passes the finished slice at a gate.
 - **The v0.1 fence.** No new maps, zones, building kinds or game systems
   outside the v0.1 box below (the gyms in T36 are test maps, not content).
   An idea outside it goes to Later under "v0.2", one line.
@@ -185,7 +186,7 @@ Finish what exists; no new zones.
   setting one and the XP curve to reach it is part of finishing).
 - **Length:** about two hours from a new save to both bosses dead and both
   chains done.
-- **Done when** (proposed; the owner confirms or edits it at Gate 8):
+- **Done when** (confirmed by the owner at Gate 8):
   1. a new player gets from a new save to the end in about two hours
      without getting lost or stuck;
   2. every area meets the slice's look (below);
@@ -195,21 +196,25 @@ Finish what exists; no new zones.
 - Everything else (the coastal road, a larger town, a temple, more
   merchants) is v0.2 and waits in Later.
 
-## The slice (proposed; the owner picks it at Gate 8)
+## The slice (approved by the owner at Gate 8)
 
 One small piece taken to "this is the game" quality before anything else is
 polished, so art is made once against a fixed target instead of being
 redone (Saltmere's houses have had two generations, T22–T26 replaced the
-first, and a third is in Later). Proposal: the plaza (Odric's stall and
-the buildings round it), one street to a town gate, and a stretch of wilds
+first, and a third is in Later): the plaza (Odric's stall and the
+buildings round it), one street to a town gate, and a stretch of wilds
 outside it with foxes; day and night; with sound and the new characters.
-Once approved it is the look every other area is judged against. Until
-then all art work is `sketch`.
+It is the look every other area is judged against. Art cards inside it
+may be `final`; all other art stays `sketch` until the owner passes the
+finished slice at a gate.
 
-## Owner setup: itch.io (once, before T33's CI run)
+## Owner setup: itch.io (once, before T37's CI run)
 
 About ten minutes from a phone browser (for GitHub's settings pages, switch
 the browser to its desktop site).
+
+Not done yet at Gate 8: CI skips the publish step on every run because
+the `ITCH_TARGET` variable is not set, so nothing has reached itch.io.
 
 1. Make an itch.io account.
 2. itch.io dashboard → **Create new project**: title "Mir Reborn (dev)",
@@ -221,7 +226,7 @@ the browser to its desktop site).
      the key from step 3;
    - **Variables** tab → New repository variable: name `ITCH_TARGET`, value
      `<you>/<project>` (from step 2's address).
-5. After the first CI run that publishes (T33's), open the project's
+5. After the first CI run that publishes (T37's), open the project's
    **Edit** page once: on the `html5` upload tick "This file will be played
    in the browser", set the viewport to 1280 × 720, tick the mobile-friendly
    option (landscape) and the fullscreen button, and save. (itch.io may word
@@ -235,231 +240,230 @@ APK (a phone browser is slower than the installed app).
 
 ## Task queue
 
-Milestones 1–8 are in `PLAN_ARCHIVE.md`. T31 (forge glow) was folded into
-Gate 8; T32 is held for Gate 8 (below).
+Milestones 1–9 are in `PLAN_ARCHIVE.md`. T31 (forge glow) is now a tweak:
+the owner sets the light in the dev menu (Lights tab) and pastes the Copy
+lines into a tweak session. T32 (people at home) waits in Later until
+after the slice (owner, Gate 8).
 
-### Milestone 9 — see it fast
+### Milestone 10 — hear it
 
-Process review, 2026-11-17 (owner asked how to work better). The owner can
-only judge look and feel through a slow loop: card, session, CI twice
-(3–6 min each), a 98 MB APK, then a ten-minute play at a gate every 3–5
-tasks. The forge light (flagged at T25, built under the roof at T29, found
-at Gate 7) and the farmhouse door (noticed at T27, found at Gate 7) both
-took a gate to surface. This milestone shortens that loop before any more
-content: a browser build per push, a dev menu to reach and set things by
-hand, and two small test maps.
+Gate 8, 2026-11-17: the owner approved the slice and the v0.1 "done
+when" list, chose CC0 sounds and a CC0 test character that a session
+fetches itself, and put T32 after the slice. The review found that no web
+build has reached itch.io (the owner's setup is not done yet) and that
+the web build is 290 MB: the 456 sprite sheets are 16 MB as PNGs but
+about 130 MB as GPU-compressed textures, which the `.pck` stores raw,
+and the Web preset carries two GPU formats (desktop and phone). A phone
+browser can't load that, so T37 comes first.
 
-- [x] **T33 Web build on itch.io** — model: Sonnet (budget 25 tool calls)
+Sources the review checked on OpenGameArt (each page says CC0), all under
+`https://opengameart.org/sites/default/files/`: "RPG Sound Pack"
+(`rpg_sound_pack.zip`), "80 CC0 creature SFX"
+(`80-CC0-creature-SFX_0.zip`) and "100 CC0 SFX" (`100-CC0-SFX_0.zip`).
+OpenGameArt's search works with curl:
+`https://opengameart.org/art-search?keys=<words>` (the advanced search
+page returned nothing).
+
+- [ ] **T37 Web build for phones** — model: Sonnet (budget 15 tool calls)
   — `sketch`
-  - `export_presets.cfg`: add `[preset.1]` named "Web", platform "Web",
-    `runnable=true`, `export_filter="all_resources"`,
-    `export_path="build/web/index.html"`, and under `[preset.1.options]`
-    only these (Godot fills the rest with defaults, as it does for the
-    short Android preset): `variant/thread_support=false` (single-threaded:
-    runs on plain static hosting and on iPhone browsers),
-    `variant/extensions_support=false`,
-    `vram_texture_compression/for_desktop=true`,
-    `vram_texture_compression/for_mobile=true` (phones need ETC2/ASTC;
-    `project.godot` already imports it for Android),
-    `html/canvas_resize_policy=2`, `html/focus_canvas_on_start=true`,
-    `progressive_web_app/enabled=false`.
-  - `.github/workflows/build.yml`:
-    - after "Export APK", a step "Export web build": `mkdir -p build/web`,
-      `timeout 10m "$GODOT" --headless --path . --export-release "Web"
-      build/web/index.html`, then `test -f build/web/index.html` and
-      `du -sh build/web`. The export templates the workflow installs
-      already include the web ones.
-    - after "Run game tests", a step "Publish web build to itch.io" with
-      `if: success() && vars.ITCH_TARGET != ''` and
-      `env: BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}` (secrets cannot
-      be used in `if:`, so the script itself exits 0 with "no
-      BUTLER_API_KEY secret: skipping" when it is empty). It downloads
-      butler (`https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default`,
-      a zip; unzip into `$RUNNER_TEMP/butler`, `chmod +x`), runs
-      `butler push build/web "${{ vars.ITCH_TARGET }}:html5" --userversion
-      "v0.0.${{ github.run_number }} ${{ github.ref_name }}"`, and appends
-      `Web build v0.0.<run>: https://<user>.itch.io/<project>` (split
-      `ITCH_TARGET` at the `/`) to `$GITHUB_STEP_SUMMARY`.
-  - `.gitignore`: add `build/`.
-  - `CLAUDE.md`, CI paragraph: one sentence saying every green push also
-    publishes a web build to the owner's draft itch.io page (`html5`
-    channel, last push wins), and that phone speed is judged on the APK.
-  - Files: `export_presets.cfg`, `.github/workflows/build.yml`,
-    `.gitignore`, `CLAUDE.md`.
-  - No images (the owner looks on the phone). Check: CI green; the run log
-    shows "Export web build" wrote `build/web/index.html` (note its size in
-    the Log); the publish step either pushed or printed "skipping". If the
-    web export fails twice (a template, shader or export error), stop and
-    log the first error line.
+  - Fix, only in the "Export web build" step of
+    `.github/workflows/build.yml`: export from a copy of the project whose
+    textures are imported lossless, so the APK and the tests keep their
+    GPU-compressed import:
+    - `WEB="$RUNNER_TEMP/webproj"`, then `rsync -a --exclude /.git
+      --exclude /.godot --exclude /build --exclude /android --exclude
+      /tools ./ "$WEB/"`;
+    - `find "$WEB" -name '*.import' -delete` (the CI import step made
+      them, GPU-compressed);
+    - in `$WEB/project.godot`, `sed` `"compress/mode": 2` to
+      `"compress/mode": 0`, then `grep -q '"compress/mode": 0'` so a
+      silent miss fails the step;
+    - `timeout 10m "$GODOT" --headless --path "$WEB" --import`;
+    - the existing export, with `--path "$WEB"` and the output
+      `"$GITHUB_WORKSPACE/build/web/index.html"`; keep `test -f` and
+      `du -sh build/web`, add `ls -l build/web`.
+  - `CLAUDE.md`, CI paragraph, one clause: the web build's textures are
+    lossless (sharper than the APK's, about four times its texture
+    memory), so judge look in the browser and speed on the APK.
+  - Files: `.github/workflows/build.yml`, `CLAUDE.md`.
+  - No images. Check: CI green; `du -sh build/web` under 80 MB (put it
+    and the largest file in the Log); the publish step pushed (if the
+    owner did the setup) or was skipped. If the build is still over
+    80 MB, log the `ls -l` sizes and stop. If the copy's import or the
+    export fails twice, stop and log the first error line.
 
-- [x] **T34 Dev menu** — model: Sonnet (budget 35 tool calls) — `sketch`
-  - Why: on a phone, checking a far door, the town at night or a level-5
-    price should take seconds, not ten minutes of walking. Gold and the
-    Reset price went unjudged at three gates for this reason.
-  - New `dev_menu.gd`, modelled on `shop_ui.gd` (reuse its `_box`/`_label`/
-    `_button` look; buttons at least 64 px tall). No polish: rows of
-    buttons in one panel with three tabs.
-    1. **Go**: a button per place. Every map's `S`; in Saltmere each
-       portal step (`portals`' `"tile"`, as `tools/tests/interior.gd`
-       reads them; label with the portal's `"to"`), Odric, Warden Hale and
-       Tolvar (the tile next to each); in the Warrens and the Hollow Deep
-       the tile two steps from the boss. Same map: set `player`,
-       `draw_grid` and `target` (as `put` in `tools/tests/screenshots.gd`);
-       another map: `load_map(id, tile)`.
-    2. **Time**: a slider over `daynight.time` (0–1), a Pause toggle
-       (`daynight.paused`), and Dawn / Noon / Dusk / Midnight buttons. Only
-       on maps with `"day_night"`.
-    3. **Hero**: Level +1 and −1 (keep XP at 0, re-apply max HP), Gold
-       +100 and +1000, Full heal, God mode (a toggle; `damage_hero` returns
-       at once while it is on), and Spawn: a button per
-       `MonsterTypes.TYPES` id that spawns it two tiles from the hero with
-       `spawn_monster`, plus an Elite toggle (`force_elite`).
-  - `main.gd` hooks only: `const DEV_MENU := true` near `VERSION`; in
-    `build_ui` a small **Dev** button in a top corner clear of the minimap
-    and the HUD (hidden when `DEV_MENU` is false) that opens and closes the
-    panel; taps on the panel must not move the hero (as the trade panel);
-    the god-mode check in `damage_hero`.
-  - Test: new `tools/tests/dev_menu.gd`, added to `run_all.sh`: press
-    every Go entry and check the hero ends on a walkable tile of the
-    named map; set Midnight and check `daynight.lamps_on()`; Level +1
-    raises `inv.level` and `max_hp()`; each Spawn adds one monster. Print
-    `PASS dev menu`. The playthrough must still pass (the panel starts
-    closed).
-  - Images: one screenshot with the panel open on the Go tab, viewed once.
-  - Files: new `dev_menu.gd`, new `tools/tests/dev_menu.gd`,
-    `tools/tests/run_all.sh`, `main.gd` (the hooks above).
-
-- [x] **T35 Light tweaks** — model: Sonnet (budget 30 tool calls) —
+- [ ] **T38 Combat sound** — model: Sonnet (budget 35 tool calls) —
   `sketch`
-  - A fourth tab, **Lights**, in `dev_menu.gd`, for the current map's
-    `"lights"` and `"fires"` (format: `data/maps.gd`, Saltmere's entries):
-    - rows nearest the hero first, at most 6. A light: strength (0–3, steps
-      of 0.05), radius (50–600), lift (0–120), and four buttons that move
-      its tile by one. A fire: size (0.5–4), lift (0–120), four buttons
-      that move `at` by 0.1. **Remove** on each row;
-    - **Add light here** (the hero's tile, lift 40, radius 300, strength
-      1.0) and **Add fire here** (the hero's tile as a `Vector2`, lift 0,
-      size 1.7);
-    - the map data are consts, so the tab edits deep copies kept in
-      `main.gd` as `dev_overrides[map_id] = {"lights": [...], "fires": [...]}`,
-      and `load_map` reads `lights` and `fires` from there when present.
-      Light edits show at once (rebuild `map_lights` the way `load_map`
-      does); fire edits apply by `load_map(map_id, player)` when a slider
-      is released. Overrides are not saved;
-    - **Copy** writes the two lines exactly as `data/maps.gd` has them
-      (`"lights": [{"tile": Vector2i(25, 47), "lift": 45, "radius": 360.0,
-      "strength": 1.3}, …],` and `"fires": [{"at": Vector2(25.0, 46.6),
-      "lift": 40, "size": 1.7}, …],`), puts them on the clipboard
-      (`DisplayServer.clipboard_set`) and also shows them in a read-only
-      `TextEdit` the owner can select from, since a browser may block the
-      clipboard. The owner pastes them into a tweak session.
-  - Note: Saltmere draws map lights only out of full daylight
-    (`update_lights` skips lights when the ambient is white), so the tab
-    says "set the time to night to see lights" in daylight.
-  - Test, in `tools/tests/dev_menu.gd`: add a light and change its
-    strength, `map_lights` has it; the Copy text's arrays read back with
-    `str_to_var` to the same values; add a fire, it survives the reload.
-    Print `PASS dev lights`.
-  - Images: one night screenshot with a light added and the tab open,
-    viewed once.
-  - Files: `dev_menu.gd`, `main.gd` (`dev_overrides`, the `load_map`
-    read), `tools/tests/dev_menu.gd`.
+  - The game has no audio yet. From the three packs above, pick by file
+    name and length (a session can't listen; the owner judges at Gate 9
+    and names swaps): grounded and gritty (steel, leather, grunts, wet
+    hits), nothing cartoony or synthetic. Trim to 1.5 s at most, convert
+    to mono OGG Vorbis (`ffmpeg` from apt, or Python `soundfile`), and
+    commit them to `sounds/` as named slots `<id>_<n>.ogg` (up to 3
+    variants), with `sounds/CREDITS.md` (file, pack, author, page, CC0).
+    `sounds/` stays under 3 MB.
+  - New `data/sounds.gd`: `const SOUNDS := {"swing": {"files":
+    ["swing_1", "swing_2", "swing_3"], "db": -6.0}, …}`; the file names
+    are the slots, as the PNGs are. New `sound.gd`, a Node that `_ready`
+    in `main.gd` adds: a pool of 8 `AudioStreamPlayer`s (non-positional,
+    the simplest on the web build; the oldest is reused);
+    `play(id, at = null)` picks a random variant at pitch 0.94–1.06,
+    skips an id played under 0.06 s ago, and for a tile `at` fades with
+    distance from the hero (full within 4 tiles, −18 dB at 14, silent
+    beyond). An id missing from `SOUNDS` drops `_<part>` from its end
+    until one matches (`cry_cave_rat` → `cry_cave` → `cry`). `var played
+    := {}` counts plays per id, for tests.
+  - Hooks in `main.gd`, one line each:
+    - `swing` where the hero's attack animation starts
+      (`anim_name = "Attack"` in the hero's animation code);
+    - `hit` in `hero_hit_monster` when the blow does damage;
+    - `hero_hurt` in `damage_hero` when damage is taken (after the
+      god-mode return);
+    - `cry_<type>` in `update_monsters` where a monster becomes
+      `engaged`, at its tile;
+    - `death_<type>` in `kill_monster`, at its tile;
+    - `cast` when `use_ability` succeeds; `boss_cast` in `start_cast`;
+    - `level_up` next to both `"LEVEL UP"` floaters.
+    The boss and two common monsters get their own cry and death; the
+    rest use `cry` and `death`.
+  - Test: new `tools/tests/sound.gd`, added to `run_all.sh`: every
+    `SOUNDS` file loads as an `AudioStream`; a monster spawned next to the
+    hero (`spawn_monster`) is fought until it dies, and `sound.played`
+    then has `swing`, `hit`, a cry and a death; `sounds/` is under 3 MB.
+    Print `PASS sound`. The playthrough must still pass. CI has no sound
+    card (Godot uses its dummy driver), which is fine.
+  - No images (nothing on screen changes).
+  - Files: new `sound.gd`, new `data/sounds.gd`, new `sounds/` (with
+    `CREDITS.md`), `main.gd` (the pool and the hooks), new
+    `tools/tests/sound.gd`, `tools/tests/run_all.sh`, `CLAUDE.md` (one
+    code-map line).
 
-- [x] **T36 Gyms** — model: Sonnet (budget 30 tool calls) — `sketch`
-  - Two small test maps in a new `data/gyms.gd` (`const GYMS`, the
-    `data/maps.gd` format), loaded by `load_map` for ids it finds there (as
-    it does `Interiors.build`), reached only from the dev menu's Go tab
-    (no portals; the Go tab's Saltmere `S` brings you back):
-    1. `gym_lineup` "Lineup": about 24×10 tiles of grass and cobble, the
-       Saltmere theme, `day_night` and `sun` as Saltmere has them. In
-       rows, standing still: one of every `NPC_TYPES` kind (wander 0),
-       one of every `MonsterTypes.TYPES` monster as a dummy (a
-       `"dummy": true` key that `update_monsters` skips: no AI, no
-       attacks, no respawn), and along the back one of each of Saltmere's
-       prop chars. It is for judging characters and props side by side at
-       real size, and later a new character render next to the mannequin.
-    2. `gym_arena` "Arena": a 14×14 floor inside a ring of wall, the
-       Warrens theme, hero in the middle, no spawns; the dev menu's Spawn
-       buttons fill it. For judging combat feel.
-  - Test, in `tools/tests/dev_menu.gd`: both load; the lineup has one
-    sprite per NPC kind and per monster type and no dummy moves in 5
-    seconds; in the arena the hero has a path to all four inner corners.
-    Print `PASS gyms`.
-  - Images: one shot of the lineup at noon, viewed once.
-  - Files: new `data/gyms.gd`, `main.gd` (the `load_map` lookup, the dummy
-    skip in `update_monsters`), `dev_menu.gd` (two Go entries),
-    `tools/tests/dev_menu.gd`.
+- [ ] **T39 Town sound** — model: Sonnet (budget 35 tool calls) —
+  `sketch`
+  - Ambience, a looping bed per map: a new `"ambience"` key in
+    `data/maps.gd` (documented with the other keys at the top). Saltmere
+    `"town_day"` plus `"ambience_night": "town_night"`; the Warrens and
+    the Hollow Deep `"cave"`; `Interiors.build` sets `"indoor"`; gyms
+    none. `sound.gd` gets `ambience(id)`: two looping players that
+    crossfade over 2 s, about 14 dB under the effects; `load_map` calls
+    it, and in Saltmere it switches between day and night when
+    `daynight.lamps_on()` changes. Loops are mono OGG, 30–90 s; set
+    `loop = true` on the loaded stream in code (`.import` files are
+    git-ignored).
+  - Effects: `coins` (gold picked up in `pick_up_at`; a buy, sell or
+    buy-back that succeeds in `shop_ui.gd`), `pickup` (an item picked
+    up), `door` (when `check_portal` moves the hero).
+  - Sources, CC0 only (the page says so). Cave candidates seen at Gate 8,
+    licences not checked: "Loopable Dungeon Ambience", "Damp Cavern",
+    "Crystal Cave + Mysterious Ambience (seamless loop)". No town or
+    harbour bed turned up; try "sea waves", "ocean", "seagulls", "wind",
+    "village ambience", "crickets". If no CC0 town bed is found within 8
+    tool calls of looking, use a CC0 sea or wind loop for both Saltmere
+    ids and say so in the Log. Effects from the three packs. Credits in
+    `sounds/CREDITS.md`; `sounds/` stays under 6 MB.
+  - Dev menu: a **Sound** tab in `dev_menu.gd`, a button per `SOUNDS` id;
+    each tap plays the next variant and shows its file name, so the owner
+    can name swaps at Gate 9. If five tabs don't fit the row, narrow the
+    tab buttons.
+  - Test, in `tools/tests/sound.gd`: every map's ambience ids are in
+    `SOUNDS` and their streams loop; Saltmere at Midnight plays
+    `town_night`; going through a door plays `door`, and a purchase plays
+    `coins`. Print `PASS ambience`.
+  - Images: one shot of the Sound tab, viewed once.
+  - Files: `sound.gd`, `data/sounds.gd`, `sounds/`, `data/maps.gd`,
+    `data/interiors.gd` (the key in `build`), `dev_menu.gd`, `main.gd`
+    (calls in `load_map`, `pick_up_at`, `check_portal` and where the
+    lamps switch), `shop_ui.gd`, `tools/tests/sound.gd`.
 
-- [ ] **T32 People at home** — HELD for Gate 8 (2026-11-17: interiors are outside the proposed slice; the gate decides from the owner's room notes): do not start. Model: Sonnet (budget 30 tool calls) — `sketch`
-  - The owner found some rooms too empty but did not say which. Every
-    interior gets one person, using existing NPC kinds and sprite sets
-    only (no art):
-    - cottages and townhouses: a resident, a new `NPC_TYPES` entry
-      `"resident"` (set `townsfolk`, wander 2, not clickable, names of
-      the session's choosing in the town's tone, a tint unlike Marta's);
-    - warehouses: a `"warehouse_hand"` (set `farmer`, wander 2, name
-      "Warehouse Hand").
-    - `Interiors.build` sets `"npcs"` to `{"A": <kind>}` and puts `A` on a
-      free floor tile away from `S` and off the path from `S` to the far
-      corner (the front room of a townhouse).
-  - The 10x8 warehouse also gets a second row of `k` along the west
-    wall, if the floor rule still holds (at least 40% free, a path to the
-    far corner).
-  - Files: `data/interiors.gd`, `main.gd` (two `NPC_TYPES` lines only),
-    `tools/tests/interior.gd` (each interior has exactly one NPC; the
-    free-floor and path checks treat the NPC's tile as blocked).
-  - Images: `i_townhouse.png` once.
-  - Check: `PASS interior template`, `PASS interior doors` and the
-    playthrough.
+- [ ] **T40 Character test** — model: Sonnet (budget 50 tool calls) —
+  `sketch` (a test render)
+  - Why: "done when" item 4 (no mannequins). Gate 8 chose a CC0 source a
+    session fetches. One CC0 character, rendered at real size, stands
+    next to the mannequins in the Lineup gym; Gate 9 judges it and picks
+    the source (Mixamo is next if it fails).
+  - Source, in this order, at most 8 tool calls of looking:
+    1. a CC0 rigged human on OpenGameArt whose armature has the bone
+       names of the UAL `Mannequin` (`UAL_GLB` in `render_chars.py`), so
+       the clips the pipeline uses play on it unchanged;
+    2. otherwise Quaternius's "LowPoly RPG Characters"
+       (`https://opengameart.org/content/lowpoly-rpg-characters`; confirm
+       CC0 on the page), its plainest-dressed figure with its own rig and
+       clips. It is stylised: the gate wants to see whether that reads as
+       gritty at 88 px. (Quaternius's "Universal Base Characters", made
+       for the UAL rig, are not on OpenGameArt.)
+  - Render: in `tools/render_chars.py`, a `CHARS["testchar"]` entry with a
+    `"model"` path that `setup_scene` imports instead of the mannequin;
+    Idle and Walk, 8 directions, 128 px frames, feet at `FEET`, at its
+    true height (1.83 m = 88 px), with the sun and shadow passes the
+    others get. Mute bright colours to the town's palette (the owner:
+    dark and gritty, not cartoony). Then `tools/pack_sprites.py` (sets
+    without raw renders keep their layout). Leave the other sets alone,
+    the old flat `hero` set included.
+  - Game: one `NPC_TYPES` line, `"testchar"` (set `testchar`, wander 0,
+    name "Test: <model name>", not clickable); in `data/gyms.gd` the
+    lineup gets it, next to the `townsfolk`.
+  - Credits: a line in `tiles/CREDITS.md`.
+  - Test: `PASS gyms` (one sprite per NPC kind) and the playthrough.
+  - Images: one noon shot of the lineup, the test character beside the
+    townsfolk, sentry and merchant, viewed once.
+  - Stop: if the model won't import or render at the right size after
+    two attempts, stop and log what was tried; the gate then picks
+    Mixamo.
+  - Files: `tools/render_chars.py`, `sprites/` and `data/sprites.gd` (from
+    `pack_sprites.py`), `main.gd` (one `NPC_TYPES` line), `data/gyms.gd`,
+    `tiles/CREDITS.md`.
 
-- [ ] **GATE 8** — owner plays the web build (or the APK) with the dev
-  menu. Play notes should cover:
-  - **The slice:** is the proposal above the right piece? Confirm or edit
-    the v0.1 "done when" list.
-  - **Forge light (was T31):** at night outside the smithy, Dev → Lights →
-    Add light here, tune it until it reads from the street, Copy, and paste
-    the lines into the notes. The review hands them to a tweak session.
-  - **Farmhouse:** can you walk in from town now?
-  - **Combat, in the arena:** does ten minutes of fighting make you want to
-    keep going? What is missing first: sound, hit reactions, monster
-    variety, something else?
-  - **Rooms:** still too empty? Which kind? (Decides T32.)
-  - **Characters:** a Mixamo test (free rigged characters and animations,
-    allowed in games but the raw files may not be shared; needs an Adobe
-    account and is awkward on a phone, easier on a tablet in desktop mode)
-    or another source?
-  - **Sound source:** CC0 sounds a session can fetch itself (OpenGameArt,
-    Kenney), or the free Sonniss GDC bundles (huge downloads; the owner
-    would have to pick and upload files)?
-  - The review writes Milestone 10 inside the slice; proposed first: combat
-    sound, then a one-character render test in the lineup gym.
+- [ ] **GATE 9** — owner plays the web build on itch.io (or the APK) with
+  the dev menu. Play notes should cover:
+  - **Web build:** does it load on your phone, and how long does it take?
+  - **Sound:** Dev → Sound plays every sound; name any to swap, or to make
+    louder or quieter. Do the town beds fit by day and by night?
+  - **Character test:** Dev → Go → Lineup. Does the test character read
+    better than the mannequins at real size? If not, Mixamo is next (an
+    Adobe account; you download the files on a tablet or computer and
+    upload them).
+  - **Combat, in the arena, with sound:** what is missing first now: hit
+    reactions, monster variety, something else?
+  - **Farmhouse** (asked at Gate 8, no answer): can you walk in from town?
+  - **Forge light** (any time, no gate needed): at night outside the
+    smithy, Dev → Lights → Add light here, tune it, Copy, and paste the
+    lines into a tweak session.
+  - The review writes Milestone 11 inside the slice; proposed first: the
+    character rollout (hero first) if the test passes, then the plaza's
+    buildings.
 
 ### Later (decided at a gate, not before)
 
 **Inside v0.1** (ordered at gates; most of it is the slice's art):
 
 - Art, the owner's stated next step for the "primitive" feel: ability
-  icons and spell effects, real character models, richer houses and
-  stalls. Needs its own plan at a gate; art cards are `final` only inside
-  the approved slice.
+  icons and spell effects, real character models (T40 tests a CC0
+  source), richer houses and stalls. Needs its own plan at a gate; art
+  cards are `final` only inside the slice.
 - Older, more varied buildings for Saltmere (owner, Gate 6: "too similar and
   too modern"): rougher village houses (thatch, crooked timber, wattle,
-  lean-tos, no two alike). Decide with the slice; the current tidy
-  `timber_house` kinds go to the v0.2 city.
+  lean-tos, no two alike). The plaza's buildings are inside the slice
+  (Gate 8); the current tidy `timber_house` kinds go to the v0.2 city.
 - Town wall, gates and lighthouse: the same true-size check as the
-  houses (the lighthouse is still the old 3x3 render).
-- Sound (owner, Gate 4, moved up by the 2026-11-17 review as the cheapest
-  lever on feel): CC0 effects and one ambient loop per map as named files
-  in `sounds/`, a small `sound.gd` pool; source chosen at Gate 8.
+  houses (the lighthouse is still the old 3x3 render). The slice's street
+  ends at a town gate.
+- People at home (T32; owner, Gate 8: after the slice): one person in
+  every interior, existing sprites. The card is in `PLAN_ARCHIVE.md`,
+  Milestone 9.
+- Sound after T38–T39: a volume or mute setting; music (a town and a
+  dungeon theme) only if the owner asks for it after hearing the beds.
 - Firebolt cast (owner, Gate 4: parked until art takes priority): the
   hero turns to or aims at the target and plays a cast animation in all
   eight directions, with a visible bolt. Needs a cast clip rendered for
   the four hero bodies and weapon overlays (T16 pipeline), so plan it
   with the spell effects above. Cleave and Iron Skin want the same.
+  Quaternius's "Universal Animation Library 2" (CC0, OpenGameArt, the
+  same rig as the mannequin) may hold cast and hit clips.
 - Remove the old flat `hero` sprite set (1.1 MB; the owner kept the
   rendered hero at Gate 4). `main.gd` still falls back to `"hero"` for an
   NPC type with no `set`, and `data/sprites.gd` is generated: do it in
-  the next task that runs `pack_sprites.py`.
+  the character rollout after T40 (T40 runs `pack_sprites.py` but leaves
+  the set alone).
 - Hollow Deep gear tier (owner, Gate 3: wanted, can wait while the feel
   is being settled): a new weapon and armour dropped only there. Each new
   item now needs a `look` and its renders (T16), so plan it with art.
@@ -470,7 +474,7 @@ hand, and two small test maps.
 - Quests: a "bring me N of an item" kind with the "Required" row in the
   quest window; a quest chain that needs both dungeons.
 - Talents: a balance pass only if a later gate reports a best tree.
-- Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30) into monsters /
+- Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8) into monsters /
   NPCs / map / UI files (top model, one session, no behaviour change). Do
   it when a card can no longer name its functions within the 400-line
   reading limit.
@@ -499,10 +503,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-17 | T36 Gyms | DONE | ~35 | green (run 118) | `data/gyms.gd` (`gym_lineup`, `gym_arena`), two Go entries, `load_map` lookup, `"dummy"` map key (dummies skip AI, sentries, elites). Local: `PASS gyms`, playthrough back in Saltmere, one lineup shot viewed. Test waits a frame before loading the gym (chunks freed in the same frame draw once against the new map). |
-| 2026-11-17 | T34 Dev menu | DONE (CI pending) | ~25 | see PR | `dev_menu.gd` with Go/Time/Hero tabs, Dev button top right, `god_mode` hook. Local: `PASS dev menu`, playthrough passes, one screenshot viewed. Go to a portal stands on the tile beside it (standing on it would enter the building). |
-| 2026-11-17 | T33 Web build on itch.io | DONE (CI pending) | 12 | see PR | Web preset, export step and butler publish step added; Godot not run locally, so the web export size is unconfirmed until CI. |
-| 2026-11-16 | Gate 7 review | DONE | ~20 | none (PLAN.md only; main green, run 109) | Top model; no game code. T29 (PR #41, green) left no Log line and did not rewrite "Next session"; its diff is 4 lines in `maps.gd`. T27/T28 used 30/20 calls against 40, so task sizes stand. Asked once for the notes: interiors match the inn; some too empty (kind unnamed); forge hidden under the roof; can't get into the farmhouse. Traced the farmhouse to the town wall hiding its step and a 75-tile walk from `S` (map and portal are fine); a gate at (34, 43) makes it 24 ((35, 43) opens onto the inn corner). Milestone 8 written: T30 farmhouse gate, T31 forge spill light, T32 people at home (from Later), Gate 8. Parking lot empty. |
-| 2026-11-16 | T30 Farmhouse gate | DONE | ~14 | pending (CI run for this push) | Gate `put(34, 43, "d")` in `gen_world.py`; only that tile of `world_saltmere.gd` changed. New `door_walk_checks` in `interior.gd` (`PASS interior doors`): walks from `S` are 11-35 tiles, farmhouse 24 (was 75). Local run: interior passes; playthrough left to CI. |
-| 2026-11-17 | T35 Light tweaks | DONE (CI pending) | ~28 | see PR | Lights tab in `dev_menu.gd` (nearest 6 rows, sliders, move, Remove, Add light/fire here, Copy + read-only TextEdit); `dev_overrides` + `rebuild_map_lights` in `main.gd`. Local: `PASS dev lights`, playthrough ends back in Saltmere, one night screenshot viewed. Departures: dev-menu info line shortened (no gold) so it clears the fourth tab. |
-| 2026-11-17 | Process review (owner asked) | DONE | ~45 | none (`.md` only) | Top model; no game code. Owner asked how to work better. Found: the loop to the owner's eyes is slow and blind (forge light and farmhouse each took a gate), art made at final quality before the look is set (houses redone, a third version in Later), 13 of ~43 sessions spent on process, PLAN.md 97 KB read every session. Owner chose: itch.io draft page for a web build, phone only (no editor), v0.1 = finish what exists. Changes: M1–M8 cards and older Log rows moved to `PLAN_ARCHIVE.md`; "No images" replaced by "One look"; `sketch`/`final` cards; v0.1 box and fence; slice proposal; Tweaks section; Milestone 9 (T33 web build, T34 dev menu, T35 light tweaks, T36 gyms); T31 folded into Gate 8; T32 held for Gate 8; Later split into v0.1 and v0.2. Follow-up: a Sonnet session started before this pull request was merged and stopped at the in-step check, as it should, but its `git branch -r --no-merged` found nothing (its clone knew only `main`); step 2 now fetches every branch, checks open pull requests and names the three stale branches. |
+| 2026-11-17 | Gate 8 review | DONE | ~31 | none (`.md` only; main green, run 119) | Top model; no game code. The message came without play notes; asked once with four tap questions: slice and "done when" approved, sounds and the test character from CC0 sources a session fetches, T32 after the slice (to Later); nothing on the forge light, farmhouse or combat. Found: the itch.io publish step was skipped on every run (`ITCH_TARGET` unset), and the web build is 290 MB (16 MB of sprite PNGs become ~130 MB per GPU texture format, and the web `.pck` holds two). M9 used 12/25/28/35 calls (T36 5 over its card's 30, all under 40): sizes stand. Render budget: the Hollow Deep is now the worst area, 360 of 400 draw calls (CLAUDE.md baseline updated). Checked OpenGameArt: three CC0 effect packs; no CC0 body for the UAL rig there. Milestone 10: T37 web build for phones, T38 combat sound, T39 town sound, T40 character test, Gate 9. M9 cards and the Gate 7 to T36 Log rows moved to the archive. |

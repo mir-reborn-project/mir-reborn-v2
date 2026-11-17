@@ -21,6 +21,7 @@ const Props := preload("res://data/props.gd")
 
 const Maps := preload("res://data/maps.gd")
 const Interiors := preload("res://data/interiors.gd")
+const Gyms := preload("res://data/gyms.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Items := preload("res://data/items.gd")
 const Inventory := preload("res://inventory.gd")
@@ -939,7 +940,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 
 	map_id = id
 	quest_event("reach", id)
-	map_def = Maps.MAPS[id] if Maps.MAPS.has(id) else Interiors.build(id)
+	map_def = Maps.MAPS[id] if Maps.MAPS.has(id) else (Gyms.GYMS[id] if Gyms.GYMS.has(id) else Interiors.build(id))
 	var sun_def: Dictionary = map_def.get("sun", {})
 	sun = Props.SUN if map_def.has("sun") else Vector2.ZERO
 	shadow_root.visible = sun != Vector2.ZERO
@@ -1513,7 +1514,7 @@ func update_npcs(delta: float) -> void:
 				var best = null
 				var bd := SENTRY_RANGE + 1
 				for m: Dictionary in monsters:
-					if m["alive"] and not m["boss"]:
+					if m["alive"] and not m["boss"] and not m["dummy"]:
 						var d := cheb(m["pos"] - pos)
 						if d < bd:
 							bd = d
@@ -1812,6 +1813,7 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 		"called_cubs": false, "enraged": false,
 		"elite": false, "maxhp": int(mt["hp"]), "scale": float(mt["scale"]),
 		"tint": mt["tint"], "dmg_mult": 1.0, "xp_mult": 1,
+		"dummy": map_def.get("dummy", false),
 	}
 	if not summoned:
 		roll_elite(m, force_elite)
@@ -1823,7 +1825,7 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 func roll_elite(m: Dictionary, force := false) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var E: Dictionary = MonsterTypes.ELITE
-	var ok: bool = not m["boss"] and not m["summoned"] and cheb(m["home"] - markers.get("S", Vector2i(-999, -999))) >= int(E["min_town"])
+	var ok: bool = not m["boss"] and not m["summoned"] and not m["dummy"] and cheb(m["home"] - markers.get("S", Vector2i(-999, -999))) >= int(E["min_town"])
 	var elite: bool = force or (ok and randf() < float(E["chance"]))
 	m["elite"] = elite
 	m["maxhp"] = int(round(int(mt["hp"]) * (float(E["hp"]) if elite else 1.0)))
@@ -2342,6 +2344,9 @@ func update_monsters(delta: float) -> void:
 				revive_monster(m)
 			m["tell_t"] = 0.0
 			update_monster_anim(m, delta)
+			continue
+		if m["dummy"]:
+			update_monster_anim(m, delta)   # gym dummies only stand
 			continue
 		if not m["engaged"] and cheb(m["pos"] - player) > AI_SLEEP:
 			continue   # far away: don't think until the hero comes near

@@ -127,6 +127,8 @@ func _build_go() -> void:
 		{"label": "Saltmere start", "map": "saltmere", "ch": "S", "dist": 0},
 		{"label": "Warrens start", "map": "warrens", "ch": "S", "dist": 0},
 		{"label": "Hollow Deep start", "map": "hollow", "ch": "S", "dist": 0},
+		{"label": "Gym: Lineup", "map": "gym_lineup", "ch": "S", "dist": 0},
+		{"label": "Gym: Arena", "map": "gym_arena", "ch": "S", "dist": 0},
 		{"label": "Odric", "map": "saltmere", "ch": "M", "dist": 1},
 		{"label": "Warden Hale", "map": "saltmere", "ch": "Q", "dist": 1},
 		{"label": "Tolvar", "map": "saltmere", "ch": "q", "dist": 1},

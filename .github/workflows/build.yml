@@ -85,6 +85,13 @@ jobs:
           ls -l build/MirReborn.apk
           unzip -lv build/MirReborn.apk | grep "lib/.*\.so"
 
+      - name: Export web build
+        run: |
+          mkdir -p build/web
+          timeout 10m "$GODOT" --headless --path . --export-release "Web" build/web/index.html
+          test -f build/web/index.html
+          du -sh build/web
+
       - uses: actions/upload-artifact@v4
         with:
           name: Mir-Reborn-Android
@@ -101,6 +108,27 @@ jobs:
         env:
           SHOT_DIR: ${{ github.workspace }}/shots
         run: tools/tests/run_all.sh
+
+      # Browser build of every green push, for the owner's draft itch.io page
+      # (channel html5, last push wins). Skips quietly until the secret exists.
+      - name: Publish web build to itch.io
+        if: success() && vars.ITCH_TARGET != ''
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "no BUTLER_API_KEY secret: skipping"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/butler" && cd "$RUNNER_TEMP/butler"
+          curl -fsSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
+          unzip -q butler.zip
+          chmod +x butler
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/butler/butler" push build/web "${{ vars.ITCH_TARGET }}:html5" \
+            --userversion "v0.0.${{ github.run_number }} ${{ github.ref_name }}"
+          TARGET="${{ vars.ITCH_TARGET }}"
+          echo "Web build v0.0.${{ github.run_number }}: https://${TARGET%%/*}.itch.io/${TARGET#*/}" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()

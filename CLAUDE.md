@@ -53,7 +53,7 @@ logic ~0.65 ms/frame, Saltmere loads ~115 ms, APK 40.8 MB.
 ## CI
 `.github/workflows/build.yml` builds a signed release APK through Gradle on every push (artifact
 "Mir-Reborn-Android"); a GitHub *release* is only published on manual
-"Run workflow". Work happens on a feature branch; don't push to main.
+"Run workflow". Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins; judge phone speed on the APK, not the browser). Work happens on a feature branch; don't push to main.
 
 ## Code map (main.gd is the game; data files hold content)
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,

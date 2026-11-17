@@ -6,6 +6,8 @@ extends SceneTree
 var g
 var t := 0.0
 var done := false
+var gym_t := -1.0
+var before := []
 var fails: Array[String] = []
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
@@ -17,6 +19,14 @@ func check(ok: bool, what: String) -> void:
 		fails.append(what)
 func _process(delta: float) -> bool:
 	t += delta
+	if gym_t == -2.0:
+		start_lineup()
+		return false
+	if gym_t >= 0.0:
+		gym_t += delta
+		if gym_t > 5.0:
+			finish_gyms()
+		return false
 	if t < 0.5 or done:
 		return false
 	done = true
@@ -85,8 +95,44 @@ func _process(delta: float) -> bool:
 	check(g.hero_hp == g.max_hp(), "god mode blocks damage")
 	if fails.is_empty():
 		print("PASS dev menu")
+	gym_t = -2.0   # T36: the gyms start next frame (chunks of a map freed this frame still draw once)
+	return false
+
+
+func start_lineup() -> void:
+	var d = g.dev_menu
+	d.go_to({"map": "gym_lineup", "ch": "S", "dist": 0, "label": "lineup"})
+	d.set_time(0.5)
+	check(g.map_id == "gym_lineup", "lineup loads")
+	var kinds := {}
+	for n: Dictionary in g.npcs:
+		kinds[n["kind"]] = true
+	check(kinds.size() == g.NPC_TYPES.size() and g.npcs.size() == g.NPC_TYPES.size(), "lineup: one NPC per kind")
+	var types := {}
+	for m: Dictionary in g.monsters:
+		types[m["type"]] = true
+	check(types.size() == d.MonsterTypes.TYPES.size() and g.monsters.size() == types.size(), "lineup: one dummy per monster type")
+	for m: Dictionary in g.monsters:
+		before.append(m["pos"])
+	g.player = g.markers["S"] + Vector2i(5, -4)   # stand among them to wake the AI
+	gym_t = 0.0
+
+
+func finish_gyms() -> void:
+	gym_t = -1.0
+	var moved := false
+	for i in g.monsters.size():
+		moved = moved or g.monsters[i]["pos"] != before[i] or g.monsters[i]["biting"] or g.monsters[i]["engaged"]
+	check(not moved, "lineup: no dummy moves or attacks in 5 s")
+	g.load_map("gym_arena", "S")
+	check(g.map_id == "gym_arena" and g.monsters.is_empty(), "arena loads, no spawns")
+	var ok := true
+	for c: Vector2i in [Vector2i(1, 1), Vector2i(14, 1), Vector2i(1, 14), Vector2i(14, 14)]:
+		ok = ok and not g.is_solid(c) and not g.astar.get_point_path(g.player, c).is_empty()
+	check(ok, "arena: path to all four inner corners")
+	if fails.is_empty():
+		print("PASS gyms")
 		quit(0)
 	else:
 		print("FAIL dev menu: ", ", ".join(fails))
 		quit(1)
-	return false

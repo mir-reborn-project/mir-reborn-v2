@@ -21,6 +21,10 @@ var pause_button: Button
 var time_note: Label
 var elite_button: Button
 var god_button: Button
+var light_box: VBoxContainer
+var light_note: Label
+var copy_text: TextEdit
+var light_rows := 0
 
 
 func setup(game) -> void:
@@ -32,18 +36,19 @@ func setup(game) -> void:
 	bg.add_theme_stylebox_override("panel", _box(Color(0.5, 0.4, 0.25)))
 	add_child(bg)
 	var x := 12.0
-	for id: String in ["go", "time", "hero"]:
+	for id: String in ["go", "time", "hero", "lights"]:
 		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(150, BTN_H), show_tab.bind(id))
 		tab_buttons[id] = b
 		x += 160.0
 	_button("Close", Vector2(size.x - 162, 10), Vector2(150, BTN_H), func() -> void: visible = false)
 	info = Label.new()
-	info.position = Vector2(500, 26)
-	info.add_theme_font_size_override("font_size", 20)
+	info.position = Vector2(660, 30)
+	info.add_theme_font_size_override("font_size", 18)
 	add_child(info)
 	_build_go()
 	_build_time()
 	_build_hero()
+	_build_lights()
 	show_tab("go")
 
 
@@ -62,7 +67,9 @@ func show_tab(id: String) -> void:
 		pause_button.button_pressed = g.daynight.paused
 		var dn: bool = g.map_def.get("day_night", false)
 		time_note.text = "" if dn else "This map has no day and night."
-	var dev_info := "%s  tile %s  L%d  gold %d" % [g.map_id, g.player, g.inv.level, g.inv.gold]
+	if id == "lights":
+		refresh_lights()
+	var dev_info := "%s %s  L%d" % [g.map_id, g.player, g.inv.level]
 	info.text = dev_info
 
 
@@ -105,7 +112,7 @@ func _page(id: String, cols := 4) -> GridContainer:
 	return grid
 
 
-func _cell(grid: GridContainer, text: String, cb: Callable) -> Button:
+func _cell(grid: Container, text: String, cb: Callable) -> Button:
 	var b := _button(text, Vector2.ZERO, Vector2(0, BTN_H), cb, grid)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.clip_text = true
@@ -260,3 +267,169 @@ func spawn(id: String) -> void:
 				if g.tile_free(t):
 					g.spawn_monster(id, t, false, false, elite_button.button_pressed)
 					return
+
+
+# ---------------------------------------------------------------- Lights (T35)
+
+func _build_lights() -> void:
+	var grid := _page("lights", 1)
+	light_note = Label.new()
+	light_note.add_theme_font_size_override("font_size", 20)
+	grid.add_child(light_note)
+	var top := HBoxContainer.new()
+	grid.add_child(top)
+	for e: Array in [["Add light here", add_light], ["Add fire here", add_fire], ["Copy", copy_lights]]:
+		_cell(top, e[0], e[1])
+	copy_text = TextEdit.new()
+	copy_text.editable = false
+	copy_text.custom_minimum_size = Vector2(0, 90)
+	copy_text.visible = false
+	grid.add_child(copy_text)
+	for c: Control in [top, copy_text]:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	light_box = VBoxContainer.new()
+	light_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	light_box.add_theme_constant_override("separation", 10)
+	grid.add_child(light_box)
+
+
+# Edited copies of this map's lights and fires, made on first use.
+func overrides() -> Dictionary:
+	if not g.dev_overrides.has(g.map_id):
+		g.dev_overrides[g.map_id] = {
+			"lights": (g.map_def.get("lights", []) as Array).duplicate(true),
+			"fires": (g.map_def.get("fires", []) as Array).duplicate(true)}
+	return g.dev_overrides[g.map_id]
+
+
+func add_light() -> void:
+	overrides()["lights"].append({"tile": g.player, "lift": 40, "radius": 300.0, "strength": 1.0})
+	g.rebuild_map_lights()
+	refresh_lights()
+
+
+func add_fire() -> void:
+	overrides()["fires"].append({"at": Vector2(g.player), "lift": 0, "size": 1.7})
+	reload_fires()
+
+
+# Fires are built by load_map, so an edit reloads the map on the hero's tile.
+func reload_fires() -> void:
+	g.load_map(g.map_id, g.player)
+	refresh_lights()
+
+
+func refresh_lights() -> void:
+	for c in light_box.get_children():
+		light_box.remove_child(c)
+		c.queue_free()
+	var dn: bool = g.daynight.lamps_on()
+	light_note.text = "" if dn else "Set the time to night to see lights."
+	var ov := overrides()
+	var items: Array = []
+	for l: Dictionary in ov["lights"]:
+		items.append({"fire": false, "d": l, "dist": Vector2(l["tile"]).distance_to(Vector2(g.player))})
+	for f: Dictionary in ov["fires"]:
+		items.append({"fire": true, "d": f, "dist": (f["at"] as Vector2).distance_to(Vector2(g.player))})
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["dist"] < b["dist"])
+	for it: Dictionary in items.slice(0, 6):
+		_light_row(it)
+
+
+func _light_row(it: Dictionary) -> void:
+	var d: Dictionary = it["d"]
+	var fire: bool = it["fire"]
+	var box := VBoxContainer.new()
+	light_box.add_child(box)
+	var pos = d["at"] if fire else d["tile"]
+	var title := Label.new()
+	title.text = "%s at %s  (%.0f tiles away)" % ["Fire" if fire else "Light", pos, it["dist"]]
+	title.add_theme_font_size_override("font_size", 20)
+	box.add_child(title)
+	var sl := HBoxContainer.new()
+	box.add_child(sl)
+	if fire:
+		_slider(sl, "size", d, "size", 0.5, 4.0, 0.1, true)
+		_slider(sl, "lift", d, "lift", 0, 120, 1, true)
+	else:
+		_slider(sl, "strength", d, "strength", 0.0, 3.0, 0.05, false)
+		_slider(sl, "radius", d, "radius", 50.0, 600.0, 1.0, false)
+		_slider(sl, "lift", d, "lift", 0, 120, 1, false)
+	var bt := HBoxContainer.new()
+	box.add_child(bt)
+	for m: Array in [["←", Vector2i(-1, 0)], ["→", Vector2i(1, 0)], ["↑", Vector2i(0, -1)], ["↓", Vector2i(0, 1)]]:
+		_cell(bt, m[0], move_light.bind(it, m[1]))
+	_cell(bt, "Remove", remove_light.bind(it))
+
+
+func _slider(parent: Control, label: String, d: Dictionary, key: String, lo: float, hi: float, step: float, fire: bool) -> void:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(v)
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", 18)
+	v.add_child(l)
+	var s := HSlider.new()
+	s.custom_minimum_size = Vector2(0, 40)
+	s.min_value = lo
+	s.max_value = hi
+	s.step = step
+	s.value = float(d[key])
+	l.text = "%s %s" % [label, s.value]
+	v.add_child(s)
+	s.value_changed.connect(func(x: float) -> void:
+		set_light_value(d, key, x)
+		l.text = "%s %s" % [label, x]
+		if not fire:
+			g.rebuild_map_lights())
+	if fire:
+		s.drag_ended.connect(func(_changed: bool) -> void: reload_fires.call_deferred())
+
+
+# Whole-number keys stay ints, as data/maps.gd has them.
+func set_light_value(d: Dictionary, key: String, x: float) -> void:
+	d[key] = int(x) if key == "lift" else snappedf(x, 0.01)
+
+
+func move_light(it: Dictionary, dir: Vector2i) -> void:
+	var d: Dictionary = it["d"]
+	if it["fire"]:
+		var a: Vector2 = d["at"] + Vector2(dir) * 0.1
+		d["at"] = Vector2(snappedf(a.x, 0.1), snappedf(a.y, 0.1))
+		reload_fires()
+	else:
+		d["tile"] = (d["tile"] as Vector2i) + dir
+		g.rebuild_map_lights()
+		refresh_lights()
+
+
+func remove_light(it: Dictionary) -> void:
+	var ov := overrides()
+	if it["fire"]:
+		ov["fires"].erase(it["d"])
+		reload_fires()
+	else:
+		ov["lights"].erase(it["d"])
+		g.rebuild_map_lights()
+		refresh_lights()
+
+
+# The two lines exactly as data/maps.gd has them.
+func lights_text() -> String:
+	var ov := overrides()
+	var ls: Array[String] = []
+	for l: Dictionary in ov["lights"]:
+		ls.append('{"tile": Vector2i(%d, %d), "lift": %d, "radius": %s, "strength": %s}' % [
+			l["tile"].x, l["tile"].y, int(l["lift"]), str(float(l["radius"])), str(snappedf(float(l["strength"]), 0.01))])
+	var fs: Array[String] = []
+	for f: Dictionary in ov["fires"]:
+		fs.append('{"at": Vector2(%s, %s), "lift": %d, "size": %s}' % [
+			str(snappedf(f["at"].x, 0.1)), str(snappedf(f["at"].y, 0.1)), int(f["lift"]), str(snappedf(float(f["size"]), 0.1))])
+	return '"lights": [%s],\n"fires": [%s],' % [", ".join(ls), ", ".join(fs)]
+
+
+func copy_lights() -> void:
+	var t := lights_text()
+	DisplayServer.clipboard_set(t)
+	copy_text.text = t
+	copy_text.visible = true

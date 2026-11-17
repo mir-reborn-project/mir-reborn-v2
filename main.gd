@@ -894,6 +894,24 @@ func max_hp() -> int:
 	return HERO_MAX_HP + inv.bonus_hp() + inv.level_hp() + talents.bonus_hp()
 
 
+# The dev menu's edited copies of a map's "lights" and "fires" (T35); not saved.
+var dev_overrides := {}
+
+
+func map_fire_defs() -> Array:
+	if dev_overrides.has(map_id):
+		return dev_overrides[map_id]["fires"]
+	return map_def.get("fires", [])
+
+
+func rebuild_map_lights() -> void:
+	map_lights.clear()
+	var defs: Array = dev_overrides[map_id]["lights"] if dev_overrides.has(map_id) else map_def.get("lights", [])
+	for ml: Dictionary in defs:
+		map_lights.append({"pos": grid_to_screen(Vector2(ml["tile"])) + Vector2(0, -float(ml["lift"])), "radius": ml["radius"],
+			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1})
+
+
 func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i tile to stand on
 	for m: Dictionary in monsters:
 		(m["spr"] as Node).queue_free()
@@ -980,11 +998,8 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 	var inherit: Array[Vector2i] = []   # walkable markers and props take their neighbours' ground
 	floor_tiles.clear()
 	torches.clear()
-	map_lights.clear()
-	for ml: Dictionary in map_def.get("lights", []):
-		map_lights.append({"pos": grid_to_screen(Vector2(ml["tile"])) + Vector2(0, -float(ml["lift"])), "radius": ml["radius"],
-			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1})
-	for fire: Dictionary in map_def.get("fires", []):
+	rebuild_map_lights()
+	for fire: Dictionary in map_fire_defs():
 		add_fire_glow(fire)
 	lamps.clear()
 	lamp_glows.clear()

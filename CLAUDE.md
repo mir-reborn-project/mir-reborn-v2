@@ -47,8 +47,9 @@ run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: draw calls 150–302, texture memory 18–29 MB,
-logic ~0.65 ms/frame, Saltmere loads ~115 ms, APK 40.8 MB.
+playthrough. Last baseline (CI run 119, Gate 8): draw calls 235–360 (the
+Hollow Deep is the worst), texture memory 17–37 MB, logic ~0.67 ms/frame,
+Saltmere loads ~115 ms, APK 40.8 MB, web build 290 MB (T37 shrinks it).
 
 ## CI
 `.github/workflows/build.yml` builds a signed release APK through Gradle on every push (artifact

@@ -522,7 +522,7 @@ page returned nothing).
 
 ## Parking lot (one line each; reviewed at gates)
 
-- (empty)
+- CI artifact storage hit its quota on 2026-11-18 (run 119 re-run failed at upload-artifact, so nothing published to itch.io): add `retention-days: 2` to the `upload-artifact` steps in `.github/workflows/build.yml` (APK is ~98 MB per push).
 
 ## Log
 

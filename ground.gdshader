@@ -57,41 +57,50 @@ void fragment() {
 	vec4 wb = texture(weights1, uv_w);
 	vec4 sa = texture(weights0, uv_s);
 	vec4 sb = texture(weights1, uv_s);
-	float ww[8] = float[8](wa.r, wa.g, wa.b, wa.a, wb.r, wb.g, wb.b, wb.a);
-	float ws[8] = float[8](sa.r, sa.g, sa.b, sa.a, sb.r, sb.g, sb.b, sb.a);
+	// No local arrays: some phone browsers' WebGL compilers reject float[8]
+	// ("no default precision"), so per-material values live in vec4 pairs.
 	float pick = smoothstep(0.35, 0.65, texture(noise, g / 40.0 + vec2(0.25, 0.6)).b) * antitile;
 
-	vec3 col[8];
-	float score[8];
+	vec4 sc_lo = vec4(-10.0), sc_hi = vec4(-10.0);          // score per material
+	vec4 cr_lo = vec4(0.0), cr_hi = vec4(0.0);              // colour, one channel per pair
+	vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0);
+	vec4 cb_lo = vec4(0.0), cb_hi = vec4(0.0);
 	float top = -10.0;
 	for (int i = 0; i < 8; i++) {
-		float w = mix(ww[i], ws[i], mat_info[i].z);
-		if (mat_info[i].z > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
-		score[i] = -10.0;
+		int k = i - (i / 4) * 4;
+		bool hi = i >= 4;
+		vec4 mi = mat_info[i];
+		float w_w = hi ? wb[k] : wa[k];
+		float w_s = hi ? sb[k] : sa[k];
+		float w = mix(w_w, w_s, mi.z);
+		if (mi.z > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
 		if (w > 0.003) {
-			if (mat_info[i].w > 0.5) {
-				col[i] = vec3(0.0);
-				score[i] = w + 0.25 * mat_info[i].y;
+			float sc;
+			vec3 c = vec3(0.0);
+			if (mi.w > 0.5) {
+				sc = w + 0.25 * mi.y;
 			} else {
-				col[i] = mat_colour(i, g, pick);
-				float h = dot(col[i], vec3(0.3, 0.55, 0.15));
-				score[i] = w + (h - 0.5) * mat_info[i].y;
+				c = mat_colour(i, g, pick);
+				float h = dot(c, vec3(0.3, 0.55, 0.15));
+				sc = w + (h - 0.5) * mi.y;
 			}
-			top = max(top, score[i]);
+			if (hi) { sc_hi[k] = sc; cr_hi[k] = c.r; cg_hi[k] = c.g; cb_hi[k] = c.b; }
+			else    { sc_lo[k] = sc; cr_lo[k] = c.r; cg_lo[k] = c.g; cb_lo[k] = c.b; }
+			top = max(top, sc);
 		}
 	}
 	float second = -10.0;
-	for (int i = 0; i < 8; i++) {
-		if (score[i] < top) second = max(second, score[i]);
+	for (int i = 0; i < 4; i++) {
+		if (sc_lo[i] < top) second = max(second, sc_lo[i]);
+		if (sc_hi[i] < top) second = max(second, sc_hi[i]);
 	}
-	vec3 sum = vec3(0.0);
-	float total = 0.0;
+	vec4 f_lo = max(sc_lo - top + softness, 0.0);
+	vec4 f_hi = max(sc_hi - top + softness, 0.0);
+	vec3 sum = vec3(dot(cr_lo, f_lo) + dot(cr_hi, f_hi), dot(cg_lo, f_lo) + dot(cg_hi, f_hi), dot(cb_lo, f_lo) + dot(cb_hi, f_hi));
+	float total = dot(f_lo, vec4(1.0)) + dot(f_hi, vec4(1.0));
 	float alpha = 0.0;
-	for (int i = 0; i < 8; i++) {
-		float f = max(score[i] - top + softness, 0.0);
-		sum += col[i] * f;
-		total += f;
-		alpha += f * (1.0 - mat_info[i].w);
+	for (int i = 0; i < 4; i++) {
+		alpha += f_lo[i] * (1.0 - mat_info[i].w) + f_hi[i] * (1.0 - mat_info[i + 4].w);
 	}
 	if (total <= 0.0) discard;
 	vec3 c = sum / total;

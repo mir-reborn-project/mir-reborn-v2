@@ -8,18 +8,15 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (the CI
-  storage fix, after Gate 8) has a green CI check, then merge it (never
-  merge a red one); merging also deletes the old workflow artifacts. From
-  now on the APK is on the Releases page: the `dev` pre-release holds the
-  latest green build. Then, if not done yet, the one-time itch.io setup,
-  steps 1–4 under "Owner setup: itch.io" (CI skips the publish step while
-  the `ITCH_TARGET` variable is not set). T37's push publishes the first
-  web build; after that run, do step 5.
+- **Before starting:** check that this session's pull request (T37) has a
+  green CI check, then merge it (never merge a red one). The itch.io
+  setup is done (web builds publish since run 129); if you have not yet,
+  do step 5 under "Owner setup: itch.io" once, then open the page on the
+  phone: the web build should now load (about 60 MB instead of 290 MB).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T37 Web build for phones (lossless textures in the web build only, so it shrinks from 290 MB to under 80 MB). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T38 Dev spawns that go away (dev-menu monsters stay dead when killed, and a Clear button removes them). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -269,7 +266,7 @@ OpenGameArt's search works with curl:
 `https://opengameart.org/art-search?keys=<words>` (the advanced search
 page returned nothing).
 
-- [ ] **T37 Web build for phones** — model: Sonnet (budget 15 tool calls)
+- [x] **T37 Web build for phones** — model: Sonnet (budget 15 tool calls)
   — `sketch`
   - Fix, only in the "Export web build" step of
     `.github/workflows/build.yml`: export from a copy of the project whose

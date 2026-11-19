@@ -8,14 +8,16 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (classes, start
-  screen and UI style: cards T43–T51) has a green CI check, then merge it
-  (never merge a red one). T39's pull request should already be merged; if
-  it is still open and green, merge it first.
+- **Before starting:** check that this session's pull request (#61:
+  classes, start screen and UI style; cards T43–T51) has a green CI check,
+  then merge it (never merge a red one). Then open itch.io on your phone:
+  the ground should be drawn (T42) and no error panel should appear. If one
+  does, screenshot it and send it in a session ("Read PLAN.md. Here are the
+  browser errors.").
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T40 Town sound. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T41 Character test (one CC0 character rendered at real size beside the mannequins in the Lineup gym). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -368,7 +370,7 @@ page returned nothing).
     `tools/tests/sound.gd`, `tools/tests/run_all.sh`, `CLAUDE.md` (one
     code-map line).
 
-- [ ] **T40 Town sound** — model: Sonnet (budget 35 tool calls) —
+- [x] **T40 Town sound** — model: Sonnet (budget 35 tool calls) —
   `sketch`
   - Ambience, a looping bed per map: a new `"ambience"` key in
     `data/maps.gd` (documented with the other keys at the top). Saltmere
@@ -443,7 +445,7 @@ page returned nothing).
     `pack_sprites.py`), `main.gd` (one `NPC_TYPES` line), `data/gyms.gd`,
     `tiles/CREDITS.md`.
 
-- [ ] **T42 Ground in phone browsers** — model: Sonnet (budget 25 tool
+- [x] **T42 Ground in phone browsers** — model: Sonnet (budget 25 tool
   calls) — `fix`
   - Why (owner's play note, 2026-11-19): on itch.io, in the owner's phone
     browser, Saltmere has no ground. Grass, sand and cobbles are black;
@@ -485,7 +487,10 @@ page returned nothing).
   - **Web build:** does it load on your phone, and how long does it take?
     Is the ground drawn (grass, sand, cobbles; T42)?
   - **Sound:** Dev → Sound plays every sound; name any to swap, or to make
-    louder or quieter. Do the town beds fit by day and by night?
+    louder or quieter. Do the beds fit: the town by day and night (harbour,
+    talk, gulls, bells, the smithy's anvil), the woods outside the wall
+    (birds, wind; owls at night), the beach by the lighthouse, the inn, and
+    the dungeons' chant? The `Amb:` buttons play any of them anywhere.
   - **Character test:** Dev → Go → Lineup. Does the test character read
     better than the mannequins at real size? If not, Mixamo is next (an
     Adobe account; you download the files on a tablet or computer and
@@ -827,6 +832,9 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-19 | T42 fix: the real cause | DONE | ~6 | local `run_all.sh` all pass | The owner's error panel (Mali-G78, ANGLE, Chrome): `ground.gdshader` failed with "no default precision defined for variable 'float[8]'", from its local `float[8](...)` arrays. Replaced every local array with vec4 pairs (same maths); screenshots unchanged. Keep `web_errors.gd` until the owner confirms the ground, then remove it. Gotcha for CLAUDE.md: no local arrays in shaders. |
+| 2026-11-19 | T42 follow-up: still black on the owner's phone (v0.0.137) | DONE | ~8 | playthrough pass locally | The texture array didn't fix it, so the cause isn't the sampler count. Added `web_errors.gd`: web builds show the browser's console errors and the phone's WebGL limits in a panel on screen (tap to hide), so the owner's screenshot gives the real shader error. Remove it once the ground is fixed. |
+| 2026-11-19 | T42 Ground in phone browsers (done before T40 at the owner's request) | DONE | ~16 | local `run_all.sh` all pass | Grounds now one `Texture2DArray` + `vec4 mat_info[8]` (4 samplers, 8 uniform slots). Saltmere load 124 → 132 ms; texture memory 35–38 → 41–44 MB in town, +6 MB in dungeons. `w_shore` before/after: same mean colour, ground looks the same. Only the owner's phone browser can confirm the fix. |
 | 2026-11-19 | Off-plan: black ground on itch.io (owner's screenshot) | DONE | ~25 | none (`.md` only) | Owner question, no game code. Rendered the beach by the lighthouse natively, natively from the lossless web copy, and as the real web export in desktop Chromium: all three draw the ground. The APK on the owner's phone looks normal too, so only the phone browser fails, most likely on `ground.gdshader`'s WebGL limits. Owner accepted the costs of a texture array: card T42, before Gate 9. |
 | 2026-11-19 | Off-plan: CI storage quota (owner reported) | DONE | ~32 | see PR | Re-runs of main's run 119 failed at the APK upload, before any test: "Artifact storage quota has been hit" (private repo on the free plan's 500 MB; about 77 MB of artifacts a run, 119 runs, kept 90 days; the owner's waiting didn't help, most artifacts were still there). The APK now goes to a rolling `dev` pre-release (release files don't count); screenshots and logs are kept one day and a failed upload can't fail the run; on `main` a last step deletes artifacts older than a day. The PR's first run then failed twice installing the virtual display (Ubuntu's mirrors unreachable from the runners): that step now skips apt when xvfb and Mesa are already installed, and drops the unused mesa-utils. The next run passed every test but failed publishing to itch.io: `ITCH_TARGET` held the project's title ("Mir Reborn (dev)/Mir Reborn (dev)"), not `<user>/<game>`; that step now checks the format and is best effort (it reports, but doesn't fail the build). |
 | 2026-11-17 | Gate 8 review | DONE | ~37 | none (`.md` only; main green, run 119) | Top model; no game code. The message came without play notes; asked once with four tap questions: slice and "done when" approved, sounds and the test character from CC0 sources a session fetches, T32 after the slice (to Later); nothing on the forge light, farmhouse or combat. Found: the itch.io publish step was skipped on every run (`ITCH_TARGET` unset), and the web build is 290 MB (16 MB of sprite PNGs become ~130 MB per GPU texture format, and the web `.pck` holds two). M9 used 12/25/28/35 calls (T36 5 over its card's 30, all under 40): sizes stand. Render budget: the Hollow Deep is now the worst area, 360 of 400 draw calls (CLAUDE.md baseline updated). Checked OpenGameArt: three CC0 effect packs; no CC0 body for the UAL rig there. Then a play note: dev-menu spawns in the plaza can't be removed (they are not `summoned`, so Saltmere revives them). Milestone 10: T37 web build for phones, T38 dev spawns that go away, T39 combat sound, T40 town sound, T41 character test, Gate 9. M9 cards and the Gate 7 to T36 Log rows moved to the archive. |
@@ -834,4 +842,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-19 | Owner request: villager chat, groups, pace | DONE | ~15 | local playthrough passed | Not a queue card: tap a townsperson, farmer or the innkeeper to hear a line (they had no tap action before); ~45 more lines; villagers stroll at half speed with 5–12 s pauses; each placed villager gets 0–2 companions (1 on average, own RNG so map spawns stay put) who follow them: 10 villagers became 23. Numbers in `data/chatter.gd`; groups only on maps with `"crowds"` (Saltmere), after CI run 128 failed the dev-menu lineup test (one NPC per kind). |
 | 2026-11-19 | T38 Dev spawns that go away | DONE | ~16 | local dev_menu + playthrough passed; CI on the PR | Dev-menu spawns carry `"dev": true` and are removed after their corpse time instead of reviving; Clear (Hero tab, in the blank cell before the Spawn buttons) removes them and drops the hero's target and sentry victims; `PASS dev clear`. Took two shots: the first script toggled the menu open and shut within one frame window. |
 | 2026-11-19 | T39 Combat sound | DONE | ~28 | local sound + playthrough passed; CI on the PR | 36 OGGs (336 KB) in `sounds/` from the three OpenGameArt packs (credits in `sounds/CREDITS.md`); `data/sounds.gd`, `sound.gd` (pool of 8, `main.gd` adds it as `sound`); hooks as on the card, but `swing` fires where `attacking = true` is set (the `anim_name` line runs every frame). Own cry/death for fox, skeleton and the boss; the rest use `cry`/`death`. Chosen by file name only, not heard: the owner names swaps at Gate 9. `PASS sound`. |
+| 2026-11-19 | T40 Town sound, widened by the owner's message (town: bells, talk, gulls; outside the wall: woods, wind, owls at night; dungeons: a deep chant-like drone) | DONE | ~50 | local run_all passed; CI on the PR | Saltmere has zones (`ambience_zones`: town inside the wall, shore by the lighthouse; the map's own `ambience` is `wilds_day`/`wilds_night`, not the card's `town_day`), and each `AMBIENCES` entry in `data/sounds.gd` is looping layers plus spot sounds panned round the listener; the smithy has an anvil emitter (`sound_spots`); the test checks map ids against `AMBIENCES`. OpenGameArt has no CC0 bells, owls, chant or crowd talk (Freesound is blocked here), so new `tools/gen_sounds.py` synthesises those and cave drips; recordings for gulls, waves, woods, wind, crickets, cave, hearth, anvil, dog, clinks, coins, pickup, door. 37 new slots, `sounds/` 2.5 MB. Picked and synthesised without hearing them (spectrograms and loop seams checked): the owner judges at Gate 9. |
 | 2026-11-19 | Owner request: classes, start screen and UI style | DONE | ~70 | local mock-up renders; CI on the PR | Not a queue card; top model. Three classes in `data/classes.gd` (Sellsword warrior, Ashcaller wizard, Saltbinder mystic; kill powers Fury / Cinders / Tithe; Cinders, not Kindling, which is an Ember talent). Mocked up three UI styles over the live world; the owner rejected the first pass (iron and rivets: "industrial") for an ancient, embellished look and sent a Mir 2 console screenshot, so the art was redone with procedural ornaments (`tools/gen_ui.py`). Owner's picks: style A's carved stone and gold in style C's phone layout; names kept; classes go in v0.1. Unchosen art and fonts deleted; the target is `tools/mockups/` (`select.png`, `hud.png`). Wrote Milestone 11 (T43 start screen, T44 mana, T45 HUD, T46 kill power, T47 panels, Gate 10) and Milestone 12 (T48–T51 class kits, Gate 11) after Gate 9; v0.1 box: three classes. |

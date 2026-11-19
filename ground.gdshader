@@ -20,18 +20,10 @@ uniform sampler2D weights0 : filter_linear, repeat_disable;
 uniform sampler2D weights1 : filter_linear, repeat_disable;
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec2 map_size = vec2(1.0);
-uniform sampler2D ground0 : filter_linear, repeat_enable;
-uniform sampler2D ground1 : filter_linear, repeat_enable;
-uniform sampler2D ground2 : filter_linear, repeat_enable;
-uniform sampler2D ground3 : filter_linear, repeat_enable;
-uniform sampler2D ground4 : filter_linear, repeat_enable;
-uniform sampler2D ground5 : filter_linear, repeat_enable;
-uniform sampler2D ground6 : filter_linear, repeat_enable;
-uniform sampler2D ground7 : filter_linear, repeat_enable;
-uniform float span[8];       // tiles covered by one copy of each texture
-uniform float relief[8];     // how much each material's own brightness decides borders
-uniform float rigid[8];      // 1 = no warp, crisp edge (planks)
-uniform float is_water[8];   // 1 = transparent (water.gdshader draws it below)
+uniform sampler2DArray grounds : filter_linear_mipmap, repeat_enable;   // one layer per ground
+uniform vec4 mat_info[8];   // x: tiles covered by one copy, y: relief (how much its own
+                            // brightness decides borders), z: rigid (1 = no warp, crisp
+                            // edge: planks), w: water (1 = transparent, drawn below)
 uniform float warp = 0.4;            // tiles the border may wander
 uniform float softness = 0.14;       // width of the final cross-fade
 uniform float patch_strength = 0.12; // large light/dark patches
@@ -41,19 +33,12 @@ uniform float edge_width = 0.7;
 uniform float wall_shadow = 0.5;     // darkening where the ground meets a wall/cliff (no ground)
 
 vec4 mat_tex(int i, vec2 uv) {
-	if (i == 0) return texture(ground0, uv);
-	if (i == 1) return texture(ground1, uv);
-	if (i == 2) return texture(ground2, uv);
-	if (i == 3) return texture(ground3, uv);
-	if (i == 4) return texture(ground4, uv);
-	if (i == 5) return texture(ground5, uv);
-	if (i == 6) return texture(ground6, uv);
-	return texture(ground7, uv);
+	return texture(grounds, vec3(uv, float(i)));
 }
 
 // One material at grid point g, mixing two placements of its texture by coarse noise.
 vec3 mat_colour(int i, vec2 g, float pick) {
-	vec2 uv = g / span[i];
+	vec2 uv = g / mat_info[i].x;
 	vec3 a = mat_tex(i, uv).rgb;
 	if (antitile <= 0.0 || pick < 0.02) return a;
 	mat2 rot = mat2(vec2(0.799, 0.602), vec2(-0.602, 0.799));   // ~37 degrees
@@ -72,41 +57,50 @@ void fragment() {
 	vec4 wb = texture(weights1, uv_w);
 	vec4 sa = texture(weights0, uv_s);
 	vec4 sb = texture(weights1, uv_s);
-	float ww[8] = float[8](wa.r, wa.g, wa.b, wa.a, wb.r, wb.g, wb.b, wb.a);
-	float ws[8] = float[8](sa.r, sa.g, sa.b, sa.a, sb.r, sb.g, sb.b, sb.a);
+	// No local arrays: some phone browsers' WebGL compilers reject float[8]
+	// ("no default precision"), so per-material values live in vec4 pairs.
 	float pick = smoothstep(0.35, 0.65, texture(noise, g / 40.0 + vec2(0.25, 0.6)).b) * antitile;
 
-	vec3 col[8];
-	float score[8];
+	vec4 sc_lo = vec4(-10.0), sc_hi = vec4(-10.0);          // score per material
+	vec4 cr_lo = vec4(0.0), cr_hi = vec4(0.0);              // colour, one channel per pair
+	vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0);
+	vec4 cb_lo = vec4(0.0), cb_hi = vec4(0.0);
 	float top = -10.0;
 	for (int i = 0; i < 8; i++) {
-		float w = mix(ww[i], ws[i], rigid[i]);
-		if (rigid[i] > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
-		score[i] = -10.0;
+		int k = i - (i / 4) * 4;
+		bool hi = i >= 4;
+		vec4 mi = mat_info[i];
+		float w_w = hi ? wb[k] : wa[k];
+		float w_s = hi ? sb[k] : sa[k];
+		float w = mix(w_w, w_s, mi.z);
+		if (mi.z > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
 		if (w > 0.003) {
-			if (is_water[i] > 0.5) {
-				col[i] = vec3(0.0);
-				score[i] = w + 0.25 * relief[i];
+			float sc;
+			vec3 c = vec3(0.0);
+			if (mi.w > 0.5) {
+				sc = w + 0.25 * mi.y;
 			} else {
-				col[i] = mat_colour(i, g, pick);
-				float h = dot(col[i], vec3(0.3, 0.55, 0.15));
-				score[i] = w + (h - 0.5) * relief[i];
+				c = mat_colour(i, g, pick);
+				float h = dot(c, vec3(0.3, 0.55, 0.15));
+				sc = w + (h - 0.5) * mi.y;
 			}
-			top = max(top, score[i]);
+			if (hi) { sc_hi[k] = sc; cr_hi[k] = c.r; cg_hi[k] = c.g; cb_hi[k] = c.b; }
+			else    { sc_lo[k] = sc; cr_lo[k] = c.r; cg_lo[k] = c.g; cb_lo[k] = c.b; }
+			top = max(top, sc);
 		}
 	}
 	float second = -10.0;
-	for (int i = 0; i < 8; i++) {
-		if (score[i] < top) second = max(second, score[i]);
+	for (int i = 0; i < 4; i++) {
+		if (sc_lo[i] < top) second = max(second, sc_lo[i]);
+		if (sc_hi[i] < top) second = max(second, sc_hi[i]);
 	}
-	vec3 sum = vec3(0.0);
-	float total = 0.0;
+	vec4 f_lo = max(sc_lo - top + softness, 0.0);
+	vec4 f_hi = max(sc_hi - top + softness, 0.0);
+	vec3 sum = vec3(dot(cr_lo, f_lo) + dot(cr_hi, f_hi), dot(cg_lo, f_lo) + dot(cg_hi, f_hi), dot(cb_lo, f_lo) + dot(cb_hi, f_hi));
+	float total = dot(f_lo, vec4(1.0)) + dot(f_hi, vec4(1.0));
 	float alpha = 0.0;
-	for (int i = 0; i < 8; i++) {
-		float f = max(score[i] - top + softness, 0.0);
-		sum += col[i] * f;
-		total += f;
-		alpha += f * (1.0 - is_water[i]);
+	for (int i = 0; i < 4; i++) {
+		alpha += f_lo[i] * (1.0 - mat_info[i].w) + f_hi[i] * (1.0 - mat_info[i + 4].w);
 	}
 	if (total <= 0.0) discard;
 	vec3 c = sum / total;

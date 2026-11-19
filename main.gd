@@ -73,6 +73,7 @@ const HeroLook := preload("res://hero_look.gd")
 const SeeThroughShader := preload("res://see_through.gdshader")
 const SEE_THROUGH_R := 100.0  # px: radius of the window through things in front of the hero
 const SPLAT_MAX := 8
+const GROUND_LAYER_PX := 384   # ground texture size in the splat Texture2DArray
 const ATLAS_W := 2048         # decal/glow atlas width          # ground types ground.gdshader can blend on one map
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
@@ -623,6 +624,7 @@ func tex_colour(tex_name: String) -> Color:
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.025))
+	add_child(preload("res://web_errors.gd").new())   # web only: browser errors on screen
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # floor textures wrap across tiles
 	add_child(sound)
 	camera = Camera2D.new()
@@ -777,6 +779,7 @@ func build_ui() -> void:
 	shop_ui.visible = false
 	layer.add_child(shop_ui)
 	shop_ui.setup(inv)
+	shop_ui.sound = sound
 	if DEV_MENU:
 		dev_menu = DevMenu.new()
 		dev_menu.visible = false
@@ -1994,6 +1997,7 @@ func start_step(step: Vector2i) -> void:
 func check_portal() -> void:
 	for p: Dictionary in portals:
 		if p["tile"] == player and (cleared or not p.get("needs_clear", false)):
+			sound.play("door")
 			load_map(p["to"], p["at"])
 			return
 
@@ -2347,10 +2351,12 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 			continue
 		if gi["id"] == "gold":
 			inv.add_gold(gi["gold"])
+			sound.play("coins")
 			add_floater(above + Vector2(0, -26 * shown), "+%d gold" % gi["gold"], Color(1.0, 0.82, 0.35))
 		elif not everything:
 			continue
 		elif inv.add(gi["id"]):
+			sound.play("pickup")
 			add_floater(above + Vector2(-40, -26 * shown), Inventory.info(gi["id"])["name"], Inventory.rarity_color(gi["id"]))
 		else:
 			add_floater(above + Vector2(0, -26 * shown), "Bag full", Color(1.0, 0.5, 0.4))
@@ -2683,6 +2689,7 @@ func _process(delta: float) -> void:
 	sync_actor_shadows()
 	update_ui(delta)
 	update_lights()
+	sound.follow(map_id, map_def, player, map_def.get("day_night", false) and daynight.lamps_on())
 	update_prop_fade()
 	fx_layer.queue_redraw()
 	overlay.queue_redraw()
@@ -2882,22 +2889,45 @@ func build_splat() -> void:
 	splat_mat.set_shader_parameter("map_size", Vector2(map_w, map_h))
 	var relief: Dictionary = cfg.get("relief", {})
 	var rigid: Array = cfg.get("rigid", [])
-	var spans := PackedFloat32Array()
-	var reliefs := PackedFloat32Array()
-	var rigids := PackedFloat32Array()
-	var waters := PackedFloat32Array()
+	# One Texture2DArray holds every ground (phone browsers' WebGL ran out of
+	# samplers with one sampler2D per ground): RGBA8, 384 px, mipmapped. Water
+	# and unused slots repeat layer 0 and are never sampled.
+	var layers: Array[Image] = []
+	var info := PackedVector4Array()
 	for i in SPLAT_MAX:
 		var gname: String = ground_names[i] if i < ground_names.size() else ""
-		spans.append(ground_spans[i] if gname != "" else 1.0)
-		reliefs.append(float(relief.get(gname, 0.3)))
-		rigids.append(1.0 if gname in rigid else 0.0)
-		waters.append(1.0 if gname == "water" else 0.0)
+		info.append(Vector4(ground_spans[i] if gname != "" else 1.0, float(relief.get(gname, 0.3)),
+			1.0 if gname in rigid else 0.0, 1.0 if gname == "water" else 0.0))
+		var img: Image = null
 		if gname != "" and gname != "water":
-			splat_mat.set_shader_parameter("ground%d" % i, ttex(gname))
-	splat_mat.set_shader_parameter("span", spans)
-	splat_mat.set_shader_parameter("relief", reliefs)
-	splat_mat.set_shader_parameter("rigid", rigids)
-	splat_mat.set_shader_parameter("is_water", waters)
+			var t := ttex(gname)
+			if t != null:
+				img = t.get_image()
+				if img != null and img.is_compressed():
+					img.decompress()
+		if img != null and not img.is_compressed():
+			img = img.duplicate()
+			img.clear_mipmaps()
+			img.convert(Image.FORMAT_RGBA8)
+			img.resize(GROUND_LAYER_PX, GROUND_LAYER_PX, Image.INTERPOLATE_LANCZOS)
+			img.generate_mipmaps()
+		else:
+			img = null
+		layers.append(img)
+	var fallback: Image = null
+	for img in layers:
+		if img != null:
+			fallback = img
+			break
+	if fallback == null:
+		fallback = Image.create(GROUND_LAYER_PX, GROUND_LAYER_PX, true, Image.FORMAT_RGBA8)
+	for i in layers.size():
+		if layers[i] == null:
+			layers[i] = fallback
+	var grounds := Texture2DArray.new()
+	grounds.create_from_images(layers)
+	splat_mat.set_shader_parameter("grounds", grounds)
+	splat_mat.set_shader_parameter("mat_info", info)
 	for k in ["warp", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow"]:
 		if cfg.has(k):
 			splat_mat.set_shader_parameter(k, float(cfg[k]))

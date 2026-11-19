@@ -1,11 +1,12 @@
 extends Control
-# Phone dev menu (T34): teleport, set the time of day, change level/gold, spawn monsters.
-# Opened by the small "Dev" button in main.gd (const DEV_MENU). Three tabs, rows of big
-# buttons; no polish. Not part of the game proper: it only pokes main.gd's variables.
+# Phone dev menu (T34): teleport, set the time of day, change level/gold, spawn monsters, tune
+# lights, hear every sound (T40). Opened by the small "Dev" button in main.gd (const DEV_MENU).
+# Tabs of big buttons; no polish. Not part of the game proper: it only pokes main.gd's variables.
 
 const Maps := preload("res://data/maps.gd")
 const Interiors := preload("res://data/interiors.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
+const Sounds := preload("res://data/sounds.gd")
 const BG := Color(0.08, 0.065, 0.06, 0.96)
 const BTN_H := 64
 
@@ -25,6 +26,7 @@ var light_box: VBoxContainer
 var light_note: Label
 var copy_text: TextEdit
 var light_rows := 0
+var sound_buttons := {}     # SOUNDS id -> its button (shows the file it last played)
 
 
 func setup(game) -> void:
@@ -36,19 +38,20 @@ func setup(game) -> void:
 	bg.add_theme_stylebox_override("panel", _box(Color(0.5, 0.4, 0.25)))
 	add_child(bg)
 	var x := 12.0
-	for id: String in ["go", "time", "hero", "lights"]:
-		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(150, BTN_H), show_tab.bind(id))
+	for id: String in ["go", "time", "hero", "lights", "sound"]:
+		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(120, BTN_H), show_tab.bind(id))
 		tab_buttons[id] = b
-		x += 160.0
+		x += 128.0
 	_button("Close", Vector2(size.x - 162, 10), Vector2(150, BTN_H), func() -> void: visible = false)
 	info = Label.new()
-	info.position = Vector2(660, 30)
+	info.position = Vector2(656, 20)
 	info.add_theme_font_size_override("font_size", 18)
 	add_child(info)
 	_build_go()
 	_build_time()
 	_build_hero()
 	_build_lights()
+	_build_sound()
 	show_tab("go")
 
 
@@ -70,6 +73,8 @@ func show_tab(id: String) -> void:
 	if id == "lights":
 		refresh_lights()
 	var dev_info := "%s %s  L%d" % [g.map_id, g.player, g.inv.level]
+	if id == "sound":
+		dev_info = "%s %s\n%s" % [g.map_id, g.player, g.sound.ambience_id]
 	info.text = dev_info
 
 
@@ -448,3 +453,26 @@ func copy_lights() -> void:
 	DisplayServer.clipboard_set(t)
 	copy_text.text = t
 	copy_text.visible = true
+
+
+# ---------------------------------------------------------------- Sound (T40)
+
+# "Amb" buttons play an ambience everywhere until "Amb: follow map". Then a button per SOUNDS
+# id: each tap plays its next variant and shows that file's name, so swaps can be named by slot.
+func _build_sound() -> void:
+	var grid := _page("sound")
+	_cell(grid, "Stop", func() -> void: g.sound.stop_preview())
+	_cell(grid, "Amb: follow map", pin_ambience.bind(""))
+	for id: String in Sounds.AMBIENCES:
+		_cell(grid, "Amb: " + id, pin_ambience.bind(id))
+	for id: String in Sounds.SOUNDS:
+		sound_buttons[id] = _cell(grid, id, preview_sound.bind(id))
+
+
+func pin_ambience(id: String) -> void:
+	g.sound.pinned = id
+	info.text = "%s %s\n%s" % [g.map_id, g.player, id if id != "" else "follow map"]
+
+
+func preview_sound(id: String) -> void:
+	(sound_buttons[id] as Button).text = g.sound.preview(id)

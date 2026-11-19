@@ -92,10 +92,14 @@ jobs:
           test -f build/web/index.html
           du -sh build/web
 
+      # Artifacts expire quickly and a failed upload (storage quota full) never
+      # stops the tests: run 123 was red only because the quota was hit.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Mir-Reborn-Android
           path: build/MirReborn.apk
+          retention-days: 14
 
       # Game tests: playthrough bot, logic speed, render budget (draw calls and
       # texture memory) and a screenshot tour. Results appear on the run's
@@ -132,15 +136,19 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: screenshots
+          retention-days: 7
           path: shots/*.png
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: test-logs
+          retention-days: 7
           path: test_logs/
           if-no-files-found: ignore
 

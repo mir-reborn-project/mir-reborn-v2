@@ -10,8 +10,10 @@ it unless a card points you there (gate reviews may grep it).
 
 - **Before starting:** check that this session's pull request (T42, done
   ahead of T40 because the owner asked about the black ground) has a green
-  CI check, then merge it (never merge a red one). itch.io updates after
-  the merge; check the ground there on your phone.
+  CI check, then merge it (never merge a red one). After the merge, open
+  itch.io on your phone: an error panel appears near the top. Screenshot
+  it and send it in a session ("Read PLAN.md. Ground still black; here
+  are the browser errors."); it names the real cause.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
@@ -568,6 +570,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-19 | T42 follow-up: still black on the owner's phone (v0.0.137) | DONE | ~8 | playthrough pass locally | The texture array didn't fix it, so the cause isn't the sampler count. Added `web_errors.gd`: web builds show the browser's console errors and the phone's WebGL limits in a panel on screen (tap to hide), so the owner's screenshot gives the real shader error. Remove it once the ground is fixed. |
 | 2026-11-19 | T42 Ground in phone browsers (done before T40 at the owner's request) | DONE | ~16 | local `run_all.sh` all pass | Grounds now one `Texture2DArray` + `vec4 mat_info[8]` (4 samplers, 8 uniform slots). Saltmere load 124 → 132 ms; texture memory 35–38 → 41–44 MB in town, +6 MB in dungeons. `w_shore` before/after: same mean colour, ground looks the same. Only the owner's phone browser can confirm the fix. |
 | 2026-11-19 | Off-plan: black ground on itch.io (owner's screenshot) | DONE | ~25 | none (`.md` only) | Owner question, no game code. Rendered the beach by the lighthouse natively, natively from the lossless web copy, and as the real web export in desktop Chromium: all three draw the ground. The APK on the owner's phone looks normal too, so only the phone browser fails, most likely on `ground.gdshader`'s WebGL limits. Owner accepted the costs of a texture array: card T42, before Gate 9. |
 | 2026-11-19 | Off-plan: CI storage quota (owner reported) | DONE | ~32 | see PR | Re-runs of main's run 119 failed at the APK upload, before any test: "Artifact storage quota has been hit" (private repo on the free plan's 500 MB; about 77 MB of artifacts a run, 119 runs, kept 90 days; the owner's waiting didn't help, most artifacts were still there). The APK now goes to a rolling `dev` pre-release (release files don't count); screenshots and logs are kept one day and a failed upload can't fail the run; on `main` a last step deletes artifacts older than a day. The PR's first run then failed twice installing the virtual display (Ubuntu's mirrors unreachable from the runners): that step now skips apt when xvfb and Mesa are already installed, and drops the unused mesa-utils. The next run passed every test but failed publishing to itch.io: `ITCH_TARGET` held the project's title ("Mir Reborn (dev)/Mir Reborn (dev)"), not `<user>/<game>`; that step now checks the format and is best effort (it reports, but doesn't fail the build). |

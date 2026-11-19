@@ -624,6 +624,7 @@ func tex_colour(tex_name: String) -> Color:
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.025))
+	add_child(preload("res://web_errors.gd").new())   # web only: browser errors on screen
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # floor textures wrap across tiles
 	add_child(sound)
 	camera = Camera2D.new()

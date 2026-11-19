@@ -98,7 +98,16 @@ jobs:
       # summary page; screenshots and logs are attached as artifacts. A failing
       # test marks the run red and stops a release from being published.
       - name: Install virtual display for rendered tests
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+        # xvfb-run and Mesa's software OpenGL. The runner image normally has
+        # both, so apt is only a fallback: Ubuntu's mirrors were unreachable
+        # from the runners on 2026-11-19 and failed every run.
+        run: |
+          if command -v xvfb-run > /dev/null && dpkg -s libgl1-mesa-dri > /dev/null 2>&1; then
+            echo "xvfb and Mesa already installed"
+          else
+            sudo apt-get update -qq || true
+            sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+          fi
 
       - name: Run game tests
         env:

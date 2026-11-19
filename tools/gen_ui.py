@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""UI art for the three style options the owner picks from: ui/<style>/*.png.
+"""UI art for the start screen and HUD: ui/*.png (owner's pick, 2026-11-19).
 
-Owner, 2026-11-19: "ancient world feel", embellished, no steel and rivets.
-  ember      aged bronze and carved bone, ember glow, two orbs on a console
-  driftwood  carved sea-grey timber, brass filigree, parchment scrolls
-  basalt     dark carved stone with gold filigree, one split HP/MP orb on a
-             classic console (belt, chat panel, day/night dial)
-
-Everything is procedural: ornaments (scrolls, curls, horns, beads, leaves,
-rosettes, set gems) are drawn as masks, turned into height fields and lit from
-the upper left (the game's sun); materials come from value noise. Sizes match
-the mock-up layouts in tools/mockups/ui_preview.gd.
+Carved dark stone with gold filigree (style A of the mock-ups) in the phone
+layout (style C): an ancient, embellished look, no steel and no rivets.
+Everything is procedural: ornaments (scrolls, curls, beads, leaves, rosettes,
+set gems) are drawn as masks, turned into height fields and lit from the
+upper left (the game's sun); materials come from value noise. Sizes match
+the layouts in tools/mockups/ui_preview.gd.
 Run: python3 tools/gen_ui.py  (numpy, Pillow; fonts from fonts/).
 """
 import os
@@ -522,302 +518,6 @@ def shared():
     save_np(("cd_square.png",), np.dstack([np.zeros((96, 96, 3)), cover(sd_rrect(x, y, 0, 0, 96, 96, 3)) * 0.62]))
 
 
-def flourish_pair(m, cx, cy, half_w, h, w, gap):
-    """Symmetric S-scroll flourishes either side of a centre (for logos)."""
-    for side in (-1, 1):
-        x_in = cx + side * gap
-        x_out = cx + side * (gap + half_w)
-        main = curl((x_in, cy), (x_out - side * h * 0.25, cy - h * 0.2), h * 0.3,
-                    np.pi / 2 if side < 0 else np.pi / 2, 1.2, side > 0, 0.6, 0.2)
-        if side < 0:
-            main = curl((x_in, cy), (x_out + h * 0.25, cy - h * 0.2), h * 0.3, np.pi / 2, 1.2, False, 0.6, 0.2)
-        m.line(main, w, w * 0.4)
-        small = curl((x_in + side * half_w * 0.35, cy + h * 0.02), (x_in + side * half_w * 0.55, cy + h * 0.32),
-                     h * 0.17, -np.pi / 2, 1.1, side < 0, 0.6, 0.25)
-        m.line(small, w * 0.75, w * 0.35)
-        leaf(m, (x_in + side * half_w * 0.2, cy), -np.pi / 2 - side * 0.5, h * 0.3, h * 0.12)
-
-
-# ---------------------------------------------------------------- ember: bronze, bone, ember
-def ember():
-    s = "ember"
-    # logo: bronze capitals, ember glow, scroll flourishes and a rule with a gem
-    tm = text_mask("MIR REBORN", "CinzelDecorative-Bold.ttf", 104, 40)
-    th, tw = tm.shape
-    W, H = tw + 300, th + 40
-    m = np.zeros((H, W), np.float32)
-    place(m, tm, 150, 0)
-    fm = Mask(W, H)
-    flourish_pair(fm, W / 2, th * 0.52, 140, 104, 9, tw / 2 - 30)
-    fm.line([(150 + 40, th + 4), (W - 190, th + 4)], 3.2)
-    cv = Canvas(W, H)
-    cv.glow(m, np.asarray(EMBER), 14, 0.7)
-    letters(cv, m, "bronze", 3)
-    emboss(cv, fm.get(), "bronze", 4, 2.5, 1.0, 5.0, 0.8, 1.3)
-    gem(cv, W / 2, th + 4, 9, EMBER, "bronze", 5, 0.9)
-    cv.save(s, "logo.png")
-
-    for lit in (False, True):
-        cv = Canvas(244, 62)
-        cartouche(cv, 4, 6, 240, 56, "bronze", 11)
-        if lit:
-            line = np.exp(-((sd_rrect(cv.x, cv.y, 26, 12, 218, 50, 6)) ** 2) / 3.0)
-            cv.glow(line, np.asarray(EMBER), 3.0, 0.8)
-            gem(cv, 122, 8, 5.5, EMBER, "bronze", 3, 1.0)
-        else:
-            gem(cv, 122, 8, 5.0, GARNET, "bronze", 3, 0.0, 0.6)
-        cv.save(s, "plate_lit.png" if lit else "plate.png")
-
-    # select-screen console: bronze frame, wave scroll along the top, carved dividers
-    cv = Canvas(1280, 206)
-    sd, inner = frame(cv, 0, 4, 1280, 240, 14, 20, "bronze", 21, "lacquer", 5)
-    m = Mask(1280, 206)
-    wave_scroll(m, 40, 1240, 14, 19, 4.2)
-    for bx in (636, 948):
-        m.rrect(bx - 5, 44, bx + 5, 206, 3)
-        for sy, y in ((1, 44), (-1, 200)):
-            m.line(curl((bx, y), (bx - 13, y - sy * 9), 7, 0, 1.1, sy < 0, 0.5), 4.5, 1.6)
-            m.line(curl((bx, y), (bx + 13, y - sy * 9), 7, np.pi, 1.1, sy > 0, 0.5), 4.5, 1.6)
-    emboss(cv, m.get(), "bronze", 22, 2.4, 0.9, 5.0, 0.8, 1.2)
-    for gx in (14, 1266):
-        gem(cv, gx, 14, 7, EMBER, "bronze", gx, 0.6)
-    for bx in (636, 948):
-        gem(cv, bx, 26, 6, EMBER, "bronze", bx, 0.6)
-    cv.save(s, "bar.png")
-
-    for lit in (False, True):
-        cv = Canvas(300, 88)
-        cartouche(cv, 6, 8, 294, 80, "bronze", 31, border=8)
-        line = np.exp(-((sd_rrect(cv.x, cv.y, 38, 16, 262, 72, 6)) ** 2) / 3.0)
-        cv.glow(line, np.asarray(EMBER), 3.0, 1.0 if lit else 0.5)
-        gem(cv, 150, 9, 6.5, EMBER, "bronze", 3, 1.0 if lit else 0.3)
-        cv.save(s, "button_lit.png" if lit else "button.png")
-
-    # HUD console between the orbs
-    cv = Canvas(1280, 124)
-    frame(cv, 150, 10, 1130, 160, 10, 14, "bronze", 41, "lacquer", 6)
-    m = Mask(1280, 124)
-    wave_scroll(m, 200, 1080, 17, 12, 2.4)
-    rosette(m, (640, 17), 10, 8)
-    emboss(cv, m.get(), "bronze", 42, 2.2, 0.8, 5.0, 0.7, 1.2)
-    gem(cv, 640, 17, 4.5, EMBER, "bronze", 43, 0.8)
-    cv.save(s, "console.png")
-
-    # orb ring with a bone ram's horn sweeping up from it (mirror for the right)
-    W, H, cx, cy = 300, 260, 104, 150
-    cv = Canvas(W, H)
-    hm = Mask(W, H)
-    hm.line(curl((cx + 84, cy - 46), (cx + 104, cy - 112), 36, 0.0, 1.35, False, 0.75, 0.16), 34, 5, ridges=0.07)
-    hm.line(curl((cx + 30, cy - 92), (cx + 2, cy - 128), 14, np.pi * 0.05, 1.1, False, 0.6, 0.2), 15, 3, ridges=0.07)
-    emboss(cv, hm.get(), "bone", 50, 6.0, 2.2, 4.0, 0.9, 1.0)
-    so = sd_circle(cv.x, cv.y, cx, cy, 100)
-    si = sd_circle(cv.x, cv.y, cx, cy, 77)
-    band = cover(so) * (1 - cover(si))
-    cv.shadow(band, 3, 4, 3.0, 0.7)
-    cv.put(render("bronze", band, np.minimum(bevel(so, 4), bevel(-si, 4)) * 3.0, 51, 5.0))
-    m = Mask(W, H)
-    beads_ring(m, (cx, cy), 88.5, 9.5, 2.6)
-    emboss(cv, m.get(), "bronze", 52, 1.8, 0.6, 5.0, 0.5, 1.3)
-    for a in (-np.pi / 2, -np.pi * 0.16, -np.pi * 0.84, np.pi * 0.25, np.pi * 0.75):
-        gem(cv, cx + np.cos(a) * 88.5, cy + np.sin(a) * 88.5, 6, EMBER, "bronze", int(a * 10), 0.5)
-    cv.save(s, "orb_ring.png")
-
-    cv = Canvas(98, 98)
-    frame(cv, 5, 5, 93, 93, 6, 9, "bronze", 61, "lacquer", 62)
-    m = Mask(98, 98)
-    for (px, py), a in (((5, 5), np.pi * 1.25), ((93, 5), np.pi * 1.75), ((5, 93), np.pi * 0.75), ((93, 93), np.pi * 0.25)):
-        leaf(m, (px - np.cos(a) * 8, py - np.sin(a) * 8), a, 10, 7, 0)
-    beads_line(m, (20, 9.5), (78, 9.5), 7, 1.8)
-    beads_line(m, (20, 88.5), (78, 88.5), 7, 1.8)
-    emboss(cv, m.get(), "bronze", 63, 2.0, 0.7, 5.0, 0.6, 1.2)
-    cv.save(s, "socket.png")
-
-    cv = Canvas(136, 58)
-    cartouche(cv, 4, 6, 132, 52, "bronze", 71, border=5, beads=False)
-    cv.save(s, "tab.png")
-
-    for on in (False, True):
-        cv = Canvas(28, 28)
-        gem(cv, 14, 14, 7.5, EMBER if on else GARNET, "bronze", 5, 1.1 if on else 0.0, 1.0 if on else 0.45, "diamond")
-        cv.save(s, "pip_on.png" if on else "pip_off.png")
-
-
-# ---------------------------------------------------------------- driftwood: carved timber, brass, scrolls
-def carved_board(cv, x0, y0, x1, y1, seed, r=9, waves=True, planks=1):
-    """A weathered board with a carved wave border along its long edges."""
-    sd = sd_rrect(cv.x, cv.y, x0, y0, x1, y1, r)
-    a = cover(sd)
-    cv.shadow(a, 4, 5, 3.0, 0.75)
-    hgt = bevel(sd, 4.0) * 2.0
-    if planks > 1:
-        k = (y1 - y0) / planks
-        pos = cv.y - y0
-        edge = np.abs(((pos / k) % 1.0) - 0.5) * k
-        hgt = hgt - (1 - smooth((k / 2 - edge) / 1.5)) * 1.5
-    cv.put(render("wood", a, hgt, seed, 4.0))
-    if waves:
-        m = Mask(cv.w, cv.h)
-        bh = min(14.0, (y1 - y0) * 0.2)
-        wave_scroll(m, x0 + 14, x1 - 14, y0 + bh * 0.62, bh, 2.6)
-        wave_scroll(m, x0 + 14, x1 - 14, y1 - bh * 0.62, bh, 2.6, True)
-        emboss(cv, m.get(), "wood", seed + 1, 2.0, 0.8, 4.0, 0.6, 0.8)
-    return sd
-
-
-def brass_corner(m, x, y, sx, sy, size):
-    """A small brass filigree curl pair hugging a corner (sx, sy: +1/-1 into the board)."""
-    c1 = (x + sx * size * 0.62, y + sy * size * 0.25)
-    c2 = (x + sx * size * 0.25, y + sy * size * 0.62)
-    m.line(curl((x + sx * 2, y + sy * 2), c1, size * 0.2, np.pi / 2 if sy > 0 else -np.pi / 2, 1.1, (sx > 0) != (sy > 0), 0.6), 3.2, 1.4)
-    m.line(curl((x + sx * 2, y + sy * 2), c2, size * 0.2, np.pi if sx > 0 else 0.0, 1.1, (sx > 0) == (sy > 0), 0.6), 3.2, 1.4)
-    m.dot(x + sx * 3, y + sy * 3, 3.2)
-
-
-def driftwood():
-    s = "driftwood"
-    tm = text_mask("Mir Reborn", "IMFellEnglishSC.ttf", 118, 36, 2)
-    th, tw = tm.shape
-    W, H = tw + 260, th
-    m = np.zeros((H, W), np.float32)
-    place(m, tm, 130, 0)
-    fm = Mask(W, H)
-    for side in (-1, 1):
-        x = W / 2 + side * (tw / 2 - 10)
-        for k, (dx, r) in enumerate(((60, 16), (100, 11))):
-            c = (x + side * dx, th * 0.58 - k * 6)
-            fm.line(curl((x + side * (dx - 52), th * 0.78), c, r, -np.pi / 2, 1.2, side > 0, 0.55, 0.22), 6 - k, 2)
-    cv = Canvas(W, H)
-    cv.glow(m, np.array((1.0, 0.75, 0.4)), 14, 0.22)
-    letters(cv, m, "brass", 3)
-    emboss(cv, fm.get(), "brass", 4, 2.2, 0.9, 5.0, 0.8, 1.3)
-    cv.save(s, "logo.png")
-
-    for lit in (False, True):
-        cv = Canvas(276, 134)
-        for rx in (46, 230):
-            rsd = sd_rrect(cv.x, cv.y, rx - 3.5, 0, rx + 3.5, 46, 3)
-            twist = 0.5 + 0.5 * np.sin((cv.y + cv.x * 0.7) * 1.25)
-            hgt = bevel(rsd, 2.5) * 2 + twist * 0.6
-            cv.shadow(cover(rsd), 3, 2, 1.5, 0.6)
-            cv.put(render("rope", cover(rsd), hgt, rx, 4.0))
-        carved_board(cv, 6, 34, 270, 128, 11 if lit else 12)
-        m = Mask(276, 134)
-        for (x, y, sx, sy) in ((10, 38, 1, 1), (266, 38, -1, 1), (10, 124, 1, -1), (266, 124, -1, -1)):
-            brass_corner(m, x, y, sx, sy, 26)
-        for rx in (46, 230):
-            m.rrect(rx - 7, 30, rx + 7, 44, 3)          # rope bindings: brass collars
-        emboss(cv, m.get(), "brass", 13, 2.0, 0.7, 5.0, 0.7, 1.4 if lit else 0.9)
-        if lit:
-            warm = smooth((cv.x - 40) / 260) * cover(sd_rrect(cv.x, cv.y, 6, 34, 270, 128, 9))
-            cv.tint(warm, (1.0, 0.7, 0.35), 0.2)
-        cv.save(s, "sign_lit.png" if lit else "sign.png")
-
-    # an unrolled scroll on two turned wooden rollers
-    W, H = 470, 590
-    cv = Canvas(W, H)
-    psd = sd_rrect(cv.x, cv.y, 34, 34, W - 34, H - 34, 2)
-    torn = (fbm(W, H, 6, 3, 77) - 0.5) * 3
-    pa = cover(np.maximum(psd, np.abs(cv.y - H / 2) - (H / 2 - 40)) + torn * (np.abs(cv.x - W / 2) > W / 2 - 50))
-    cv.shadow(pa, 4, 6, 4.0, 0.7)
-    page = render("parchment", pa, fbm(W, H, 50, 3, 2), 22, 2.0)
-    edge = 1 - smooth(np.minimum(cv.x - 34, W - 34 - cv.x) / 22.0)
-    curlshade = np.exp(-((cv.y - 52) ** 2) / 300) + np.exp(-((cv.y - (H - 52)) ** 2) / 300)
-    page[..., :3] *= (1 - edge * 0.45 - curlshade * 0.35)[..., None]
-    cv.put(page)
-    for ry in (30, H - 30):
-        rsd = sd_rrect(cv.x, cv.y, 14, ry - 15, W - 14, ry + 15, 14)
-        ra = cover(rsd)
-        cyl = 1 - ((cv.y - ry) / 15.0) ** 2
-        cv.shadow(ra, 3, 5, 3.0, 0.75)
-        cv.put(render("wood", ra, np.sqrt(np.clip(cyl, 0, 1)) * 6.0, ry, 3.0))
-        m = Mask(W, H)
-        for fx in (14, W - 14):
-            m.dot(fx, ry, 15)
-            m.rrect(fx - 4, ry - 18, fx + 4, ry + 18, 3)
-        for bx in (40, W - 40):
-            m.rrect(bx - 5, ry - 16.5, bx + 5, ry + 16.5, 2)
-        emboss(cv, m.get(), "brass", ry + 1, 3.0, 1.2, 5.0, 0.7, 1.3)
-    cv.save(s, "page.png")
-
-    for lit in (False, True):
-        cv = Canvas(282, 90)
-        carved_board(cv, 8, 8, 274, 82, 31)
-        m = Mask(282, 90)
-        for (x, y, sx, sy) in ((12, 12, 1, 1), (270, 12, -1, 1), (12, 78, 1, -1), (270, 78, -1, -1)):
-            brass_corner(m, x, y, sx, sy, 24)
-        emboss(cv, m.get(), "brass", 33, 2.0, 0.7, 5.0, 0.7, 1.4 if lit else 1.0)
-        if lit:
-            cv.tint(cover(sd_rrect(cv.x, cv.y, 8, 8, 274, 82, 9)), (1.0, 0.7, 0.35), 0.12)
-        cv.save(s, "button_lit.png" if lit else "button.png")
-
-    def wood_ring(size, r_out, r_in, seed, face=True):
-        cv = Canvas(size, size)
-        c = size / 2
-        if face:
-            fsd = sd_circle(cv.x, cv.y, c, c, r_in + 1)
-            cv.put(render("wood", cover(fsd), smooth(-fsd / 12) * 1.5, seed, 3.0))
-            sh = (1 - smooth(-fsd / 14.0)) * cover(fsd)
-            cv.tint(sh, (0, 0, 0), 0.55)
-        so = sd_circle(cv.x, cv.y, c, c, r_out)
-        si = sd_circle(cv.x, cv.y, c, c, r_in)
-        band = cover(so) * (1 - cover(si))
-        cv.shadow(band, 3, 4, 3.0, 0.7)
-        cv.put(render("wood", band, np.minimum(bevel(so, 4), bevel(-si, 3)) * 3.0, seed + 1, 4.0))
-        m = Mask(size, size)
-        beads_ring(m, (c, c), (r_out + r_in) / 2, 8.5, (r_out - r_in) * 0.17)
-        emboss(cv, m.get(), "wood", seed + 2, 1.8, 0.6, 4.0, 0.5, 0.8)
-        m = Mask(size, size)
-        for k in range(4):
-            a = np.pi / 4 + k * np.pi / 2
-            p = (c + np.cos(a) * r_out * 0.98, c + np.sin(a) * r_out * 0.98)
-            leaf(m, p, a + np.pi, r_out * 0.34, r_out * 0.17, 0)
-        ri = sd_circle(cv.x, cv.y, c, c, r_in + 2.5)
-        ring_mask = np.clip(1 - np.abs(ri) / 2.0, 0, 1)
-        mm = np.maximum(m.get(), ring_mask)
-        emboss(cv, mm, "brass", seed + 3, 2.0, 0.6, 5.0, 0.6, 1.3)
-        return cv
-
-    cv = wood_ring(148, 70, 52, 41, face=False)
-    cv.save(s, "medallion.png")
-    wood_ring(118, 56, 44, 47).save(s, "skill_ring.png")
-    wood_ring(106, 51, 40, 48).save(s, "flask_ring.png")
-
-    # glass vial in a carved cradle (HP / mana)
-    cv = Canvas(336, 48)
-    rail = sd_rrect(cv.x, cv.y, 20, 4, 316, 44, 12)
-    win = sd_rrect(cv.x, cv.y, 26, 9, 310, 39, 10)
-    band = cover(rail) * (1 - cover(win))
-    cv.shadow(cover(rail) * (1 - cover(win + 3)), 3, 3, 2.0, 0.7)
-    cv.put(render("wood", band, np.minimum(bevel(rail, 3), bevel(-win, 3)) * 2.5, 51, 4.0))
-    m = Mask(336, 48)
-    for x0 in (2, 304):
-        m.rrect(x0, 0, x0 + 30, 48, 8)
-    emboss(cv, m.get(), "wood", 52, 3.0, 1.2, 4.0, 0.7, 0.8)
-    m = Mask(336, 48)
-    for x0 in (2, 304):
-        m.rrect(x0 + 4, 0, x0 + 9, 48, 2)
-        m.rrect(x0 + 21, 0, x0 + 26, 48, 2)
-        m.dot(x0 + 15, 24, 4.0)
-    for side, x in ((1, 40), (-1, 296)):
-        m.line(curl((x - side * 6, 6.5), (x + side * 10, 14), 4, -np.pi / 2, 1.0, side > 0, 0.5), 2.2, 1.2)
-    emboss(cv, m.get(), "brass", 53, 2.0, 0.6, 5.0, 0.6, 1.3)
-    cv.save(s, "tube.png")
-
-    cv = Canvas(128, 56)
-    carved_board(cv, 4, 4, 124, 52, 61, 8, waves=False)
-    m = Mask(128, 56)
-    for (x, y, sx, sy) in ((7, 7, 1, 1), (121, 7, -1, 1), (7, 49, 1, -1), (121, 49, -1, -1)):
-        brass_corner(m, x, y, sx, sy, 18)
-    emboss(cv, m.get(), "brass", 62, 1.8, 0.6, 5.0, 0.6, 1.0)
-    cv.save(s, "tab.png")
-
-    for on in (False, True):
-        cv = Canvas(24, 24)
-        gem(cv, 12, 12, 6.5, AMBER, "brass", 3, 1.2 if on else 0.0, 1.0 if on else 0.4)
-        cv.save(s, "notch_on.png" if on else "notch_off.png")
-
-
-# ---------------------------------------------------------------- basalt: carved stone, gold filigree
 def stone_slab(cv, x0, y0, x1, y1, r, seed):
     sd = sd_rrect(cv.x, cv.y, x0, y0, x1, y1, r)
     a = cover(sd)
@@ -850,8 +550,32 @@ def filigree_corner(m, x, y, sx, sy, size, w=2.2):
     leaf(m, (x, y), np.arctan2(sy, sx), size * 0.42, size * 0.2, 0)
 
 
-def basalt():
-    s = "basalt"
+def stone_ring(size, r_out, r_in, seed, face=True):
+    """A carved stone ring with gold rules, a gold bead ring and four leaf clasps."""
+    cv = Canvas(size, size)
+    c = size / 2
+    if face:
+        fsd = sd_circle(cv.x, cv.y, c, c, r_in + 1)
+        cv.put(render("stone", cover(fsd), smooth(-fsd / 14) * 1.2, seed, 3.0))
+        cv.tint((1 - smooth(-fsd / 16.0)) * cover(fsd), (0, 0, 0), 0.6)
+    so = sd_circle(cv.x, cv.y, c, c, r_out)
+    si = sd_circle(cv.x, cv.y, c, c, r_in)
+    band = cover(so) * (1 - cover(si))
+    cv.shadow(band, 3, 4, 3.0, 0.75)
+    cv.put(render("stone", band, np.minimum(bevel(so, 4), bevel(-si, 3)) * 3.0, seed + 1, 5.0))
+    gold_rule(cv, so, 3.5, 1.4, seed + 2)
+    gold_rule(cv, si, -2.0, 1.4, seed + 3)
+    m = Mask(size, size)
+    beads_ring(m, (c, c), (r_out + r_in) / 2, 8.5, max(1.3, (r_out - r_in) * 0.1))
+    for k in range(4):
+        a = np.pi / 4 + k * np.pi / 2
+        leaf(m, (c + np.cos(a) * (r_out + 1), c + np.sin(a) * (r_out + 1)), a + np.pi, (r_out - r_in) * 0.95, (r_out - r_in) * 0.5, 0)
+    emboss(cv, m.get(), "gold", seed + 4, 1.5, 0.5, 4.0, 0.6, 1.3)
+    return cv
+
+
+def stone():
+    s = ""
     tm = text_mask("MIR REBORN", "MarcellusSC.ttf", 100, 36, 6)
     th, tw = tm.shape
     W, H = tw + 300, th + 30
@@ -870,44 +594,6 @@ def basalt():
     emboss(cv, fm.get(), "gold", 4, 1.8, 0.7, 5.0, 0.8, 1.3)
     gem(cv, W / 2, th + 6, 7, JADE, "gold", 5, 0.3)
     cv.save(s, "logo.png")
-
-    for lit in (False, True):
-        pad = 18
-        W, H = 300 + 2 * pad, 452 + 2 * pad
-        cv = Canvas(W, H)
-        x0, y0, x1, y1 = pad, pad + 12, 300 + pad, 452 + pad
-        if lit:
-            cv.glow(cover(sd_rrect(cv.x, cv.y, x0, y0 - 12, x1, y1, 8)), np.array((1.0, 0.75, 0.3)), 9.0, 0.85)
-        # arched top: a slab plus a half-disc crest
-        crest = sd_circle(cv.x, cv.y, (x0 + x1) / 2, y0 + 8, 34)
-        top = np.minimum(sd_rrect(cv.x, cv.y, x0, y0, x1, y1, 6), np.maximum(crest, cv.y - (y0 + 8)))
-        cv.shadow(cover(top), 4, 5, 4.0, 0.8)
-        cv.put(render("stone", cover(top), bevel(top, 5) * 3.0, 11, 5.0))
-        rec = sd_rrect(cv.x, cv.y, x0 + 20, y0 + 22, x1 - 20, y1 - 106, 3)
-        cv.put(np.dstack([np.zeros((H, W, 3)) + (0.02, 0.02, 0.025), cover(rec) * 0.85]))
-        gold_rule(cv, rec, -2.0, 1.4, 12, 1.0 if lit else 0.7)
-        gold_beads_rect(cv, x0 + 9, y0 + 9, x1 - 9, y1 - 9, 13)
-        m = Mask(W, H)
-        for (px, py, sx, sy) in ((x0 + 9, y0 + 9, 1, 1), (x1 - 9, y0 + 9, -1, 1), (x0 + 9, y1 - 9, 1, -1), (x1 - 9, y1 - 9, -1, -1)):
-            filigree_corner(m, px, py, sx, sy, 40)
-        cxm = (x0 + x1) / 2
-        for side in (-1, 1):
-            m.line(curl((cxm + side * 14, y1 - 98), (cxm + side * 60, y1 - 92), 7, -np.pi / 2, 1.1, side > 0, 0.6), 2.4, 1.0)
-            m.line([(cxm + side * 14, y1 - 98), (x0 + 30 if side < 0 else x1 - 30, y1 - 98)], 1.4)
-        emboss(cv, m.get(), "gold", 14, 1.8, 0.6, 5.0, 0.7, 1.4 if lit else 0.9)
-        gem(cv, cxm, y0 - 2, 11, GARNET if not lit else (0.85, 0.12, 0.08), "gold", 15, 0.8 if lit else 0.0)
-        gem(cv, cxm, y1 - 98, 5.5, JADE, "gold", 16, 0.0)
-        cv.save(s, "card_lit.png" if lit else "card.png")
-
-    cv = Canvas(1010, 66)
-    sd = stone_slab(cv, 4, 4, 1006, 62, 5, 21)
-    gold_beads_rect(cv, 14, 11, 996, 55, 22, 10, 1.7)
-    m = Mask(1010, 66)
-    for (px, py, sx, sy) in ((14, 11, 1, 1), (996, 11, -1, 1), (14, 55, 1, -1), (996, 55, -1, -1)):
-        filigree_corner(m, px, py, sx, sy, 26, 1.8)
-    emboss(cv, m.get(), "gold", 23, 1.6, 0.5, 5.0, 0.6, 1.2)
-    cv.save(s, "band.png")
-
     for lit in (False, True):
         cv = Canvas(324, 90)
         if lit:
@@ -920,110 +606,92 @@ def basalt():
         emboss(cv, m.get(), "gold", 33, 1.8, 0.6, 5.0, 0.7, 1.3)
         gem(cv, 162, 9, 7, JADE, "gold", 34, 0.6 if lit else 0.0)
         cv.save(s, "button_lit.png" if lit else "button.png")
-
-    # the split orb's socket: carved stone ring, gold bead ring, wing scrolls
-    W, H, c = 340, 300, (170, 160)
-    cv = Canvas(W, H)
-    m = Mask(W, H)
-    for side in (-1, 1):
-        for k, (dy, r, wdt) in enumerate(((-58, 22, 7.0), (-14, 17, 5.5), (30, 12, 4.5))):
-            start = (c[0] + side * 116, c[1] + dy + 10)
-            cc = (c[0] + side * (146 - k * 4), c[1] + dy - r * 0.6)
-            vine(m, curl(start, cc, r, np.pi / 2, 1.2, side < 0, 0.55, 0.2), wdt, 16, 8, 0.15, 0.55)
-        m.line(curl((c[0] + side * 8, c[1] - 128), (c[0] + side * 34, c[1] - 140), 10, np.pi / 2, 1.15, side < 0, 0.6), 4.5, 1.6)
-        leaf(m, (c[0] + side * 6, c[1] - 128), -np.pi / 2 - side * 0.6, 22, 9, 0)
-    emboss(cv, m.get(), "gold", 40, 2.0, 0.7, 5.0, 0.8, 1.3)
-    so = sd_circle(cv.x, cv.y, c[0], c[1], 126)
-    si = sd_circle(cv.x, cv.y, c[0], c[1], 96)
-    band = cover(so) * (1 - cover(si))
-    cv.shadow(band, 4, 5, 4.0, 0.8)
-    cv.put(render("stone", band, np.minimum(bevel(so, 6), bevel(-si, 4)) * 3.0, 41, 5.0))
-    gold_rule(cv, so, 6.0, 1.6, 42)
-    gold_rule(cv, si, -3.0, 1.6, 43)
-    m = Mask(W, H)
-    beads_ring(m, c, 111, 10, 2.4)
-    emboss(cv, m.get(), "gold", 44, 1.6, 0.5, 4.0, 0.6, 1.3)
-    gem(cv, c[0], c[1] - 111, 9, GARNET, "gold", 45, 0.0)
-    gem(cv, c[0] - 78, c[1] - 78, 6, JADE, "gold", 46, 0.0)
-    gem(cv, c[0] + 78, c[1] - 78, 6, JADE, "gold", 47, 0.0)
-    cv.save(s, "orb_socket.png")
-
-    # classic console: stone body, chat recess, right panel; slots drawn on top
-    cv = Canvas(1280, 150)
-    body = sd_rrect(cv.x, cv.y, 200, 30, 1280, 190, 10)
-    crown = sd_rrect(cv.x, cv.y, 320, 0, 840, 60, 14)
-    shape = np.minimum(body, crown)
-    cv.shadow(cover(shape), 4, 5, 4.0, 0.8)
-    cv.put(render("stone", cover(shape), bevel(shape, 5) * 3.0, 51, 5.0))
-    chat = sd_rrect(cv.x, cv.y, 334, 70, 826, 146, 4)
-    cv.put(np.dstack([np.zeros((150, 1280, 3)) + (0.02, 0.018, 0.02), cover(chat) * 0.9]))
-    gold_rule(cv, chat, -2.0, 1.4, 52)
-    gold_rule(cv, shape, 7.0, 1.4, 53, 0.8)
-    m = Mask(1280, 150)
-    for (px, py, sx, sy) in ((338, 8, 1, 1), (822, 8, -1, 1)):
-        filigree_corner(m, px, py, sx, sy, 30, 1.8)
-    for x in (870, 1240):
-        rosette(m, (x, 44), 9, 8)
-    beads_line(m, (880, 120), (1230, 120), 10, 1.8)
-    emboss(cv, m.get(), "gold", 54, 1.6, 0.5, 5.0, 0.6, 1.2)
-    cv.save(s, "console.png")
-
-    for name, size in (("slot.png", 92), ("belt.png", 66)):
-        cv = Canvas(size, size)
-        sd = stone_slab(cv, 3, 3, size - 3, size - 3, 4, 61 + size)
-        rec = sd_rrect(cv.x, cv.y, 10, 10, size - 10, size - 10, 2)
-        cv.put(np.dstack([np.zeros((size, size, 3)) + 0.02, cover(rec) * 0.85]))
-        gold_rule(cv, rec, -1.5, 1.3, 62)
-        m = Mask(size, size)
-        for (px, py, sx, sy) in ((6, 6, 1, 1), (size - 6, 6, -1, 1), (6, size - 6, 1, -1), (size - 6, size - 6, -1, -1)):
-            leaf(m, (px, py), np.arctan2(sy, sx), size * 0.12, size * 0.07, 0)
-        emboss(cv, m.get(), "gold", 63, 1.4, 0.5, 5.0, 0.5, 1.2)
-        cv.save(s, name)
-
-    cv = Canvas(70, 70)
-    so = sd_circle(cv.x, cv.y, 35, 35, 32)
-    cv.shadow(cover(so), 3, 4, 3.0, 0.8)
-    cv.put(render("stone", cover(so), bevel(so, 5) * 3.0, 71, 5.0))
-    gold_rule(cv, so, 4.5, 1.5, 72)
-    m = Mask(70, 70)
-    beads_ring(m, (35, 35), 24, 7, 1.4)
-    emboss(cv, m.get(), "gold", 73, 1.4, 0.5, 4.0, 0.5, 1.2)
-    cv.save(s, "round.png")
-
-    # day/night dial: stone ring with a sky window (noon: the sun high)
-    cv = Canvas(124, 124)
-    c = 62
-    win = sd_circle(cv.x, cv.y, c, c, 40)
-    sky = mix((0.10, 0.20, 0.36), (0.42, 0.58, 0.78), smooth((c + 40 - cv.y) / 80))
-    cv.put(np.dstack([sky, cover(win)]))
-    sun = sd_circle(cv.x, cv.y, c + 10, c - 12, 11)
-    cv.glow(cover(sun), np.array((1.0, 0.85, 0.5)), 6, 1.2)
-    cv.flat(cover(sun), (1.0, 0.92, 0.7))
-    hill = cover(np.maximum(win, (c + 18 + 5 * np.sin(cv.x / 9)) - cv.y))
-    cv.flat(hill, (0.08, 0.10, 0.07))
-    so = sd_circle(cv.x, cv.y, c, c, 58)
-    band = cover(so) * (1 - cover(win))
-    cv.shadow(band, 3, 4, 3.0, 0.8)
-    cv.put(render("stone", band, np.minimum(bevel(so, 5), bevel(-win, 3)) * 3.0, 81, 5.0))
-    gold_rule(cv, win, -2.0, 1.5, 82)
-    m = Mask(124, 124)
-    for k in range(12):
-        a = k * TAU / 12
-        r0, r1 = 46, (53 if k % 3 == 0 else 50)
-        m.line([(c + np.cos(a) * r0, c + np.sin(a) * r0), (c + np.cos(a) * r1, c + np.sin(a) * r1)], 2.2 if k % 3 == 0 else 1.4)
-    emboss(cv, m.get(), "gold", 83, 1.4, 0.5, 4.0, 0.5, 1.2)
-    cv.save(s, "dial.png")
-
     for on in (False, True):
         cv = Canvas(26, 26)
         gem(cv, 13, 13, 7.5, (1.0, 0.72, 0.28) if on else (0.35, 0.28, 0.16), "gold", 6, 1.1 if on else 0.0,
             1.0 if on else 0.6, "diamond")
         cv.save(s, "rune_on.png" if on else "rune_off.png")
 
+    # small menu tabs (Bag, Talents, Quests)
+    cv = Canvas(124, 54)
+    sd = stone_slab(cv, 4, 4, 120, 50, 5, 71)
+    gold_rule(cv, sd, 4.5, 1.3, 72, 0.85)
+    m = Mask(124, 54)
+    for (px, py, sx, sy) in ((9, 9, 1, 1), (115, 9, -1, 1), (9, 45, 1, -1), (115, 45, -1, -1)):
+        leaf(m, (px, py), np.arctan2(sy, sx), 9, 4.5, 0)
+    emboss(cv, m.get(), "gold", 73, 1.4, 0.5, 4.0, 0.5, 1.2)
+    cv.save(s, "tab.png")
+
+    # class plaques for the start screen (the chosen one lit)
+    for lit in (False, True):
+        cv = Canvas(300, 116)
+        if lit:
+            cv.glow(cover(sd_rrect(cv.x, cv.y, 12, 10, 288, 106, 8)), np.array((1.0, 0.75, 0.3)), 8.0, 0.8)
+        sd = stone_slab(cv, 12, 10, 288, 106, 8, 31)
+        gold_rule(cv, sd, 6.0, 1.5, 32, 1.0 if lit else 0.75)
+        m = Mask(300, 116)
+        for (px, py, sx, sy) in ((21, 19, 1, 1), (279, 19, -1, 1), (21, 97, 1, -1), (279, 97, -1, -1)):
+            filigree_corner(m, px, py, sx, sy, 30, 1.8)
+        emboss(cv, m.get(), "gold", 33, 1.6, 0.5, 5.0, 0.6, 1.3 if lit else 0.9)
+        gem(cv, 150, 10, 7, GARNET if lit else (0.3, 0.06, 0.05), "gold", 34, 0.8 if lit else 0.0, 1.0 if lit else 0.6)
+        cv.save(s, "plaque_lit.png" if lit else "plaque.png")
+
+    # the class description: a stele with an arched crest
+    W, H = 450, 580
+    cv = Canvas(W, H)
+    x0, y0, x1, y1 = 14, 40, 436, 566
+    crest = sd_circle(cv.x, cv.y, W / 2, y0 + 6, 40)
+    top = np.minimum(sd_rrect(cv.x, cv.y, x0, y0, x1, y1, 8), np.maximum(crest, cv.y - (y0 + 6)))
+    cv.shadow(cover(top), 5, 6, 5.0, 0.85)
+    cv.put(render("stone", cover(top), bevel(top, 6) * 3.0, 61, 5.0))
+    rec = sd_rrect(cv.x, cv.y, x0 + 24, y0 + 30, x1 - 24, y1 - 24, 4)
+    cv.put(np.dstack([np.zeros((H, W, 3)) + (0.025, 0.022, 0.025), cover(rec) * 0.82]))
+    gold_rule(cv, rec, -2.0, 1.4, 62)
+    gold_beads_rect(cv, x0 + 11, y0 + 11, x1 - 11, y1 - 11, 63, 10, 1.8)
+    m = Mask(W, H)
+    for (px, py, sx, sy) in ((x0 + 11, y0 + 11, 1, 1), (x1 - 11, y0 + 11, -1, 1), (x0 + 11, y1 - 11, 1, -1), (x1 - 11, y1 - 11, -1, -1)):
+        filigree_corner(m, px, py, sx, sy, 46)
+    emboss(cv, m.get(), "gold", 64, 1.8, 0.6, 5.0, 0.7, 1.3)
+    gem(cv, W / 2, y0 - 6, 12, GARNET, "gold", 65, 0.5)
+    cv.save(s, "stele.png")
+
+    # a gold rule with curled ends and a jade gem, between heading and text
+    cv = Canvas(300, 28)
+    m = Mask(300, 28)
+    m.line([(46, 14), (254, 14)], 1.6)
+    for side in (-1, 1):
+        m.line(curl((150 + side * 100, 14), (150 + side * 128, 9), 6, np.pi / 2, 1.15, side < 0, 0.6), 2.2, 0.9)
+    emboss(cv, m.get(), "gold", 66, 1.4, 0.5, 4.0, 0.6, 1.3)
+    gem(cv, 150, 14, 5, JADE, "gold", 67, 0.0)
+    cv.save(s, "divider.png")
+
+    # HUD: level medallion (its glass is drawn by ui_orb.gdshader), HP / mana gauges
+    cv = stone_ring(148, 70, 52, 41, face=False)
+    gem(cv, 74, 9, 6, GARNET, "gold", 42, 0.0)
+    cv.save(s, "medallion.png")
+    cv = Canvas(336, 48)
+    rail = sd_rrect(cv.x, cv.y, 16, 3, 320, 45, 12)
+    win = sd_rrect(cv.x, cv.y, 26, 9, 310, 39, 9)
+    band = cover(rail) * (1 - cover(win))
+    cv.shadow(cover(rail) * (1 - cover(win + 3)), 3, 3, 2.0, 0.7)
+    cv.put(render("stone", band, np.minimum(bevel(rail, 3), bevel(-win, 2.5)) * 2.5, 51, 5.0))
+    gold_rule(cv, win, -1.5, 1.3, 52)
+    for cx in (17, 319):
+        so = sd_circle(cv.x, cv.y, cx, 24, 17)
+        cv.shadow(cover(so), 2, 3, 2.0, 0.7)
+        cv.put(render("stone", cover(so), bevel(so, 4) * 3.0, 53 + cx, 5.0))
+        gold_rule(cv, so, 3.0, 1.3, 54)
+    m = Mask(336, 48)
+    for cx in (17, 319):
+        rosette(m, (cx, 24), 9, 6)
+    emboss(cv, m.get(), "gold", 55, 1.5, 0.5, 4.0, 0.6, 1.3)
+    cv.save(s, "gauge.png")
+
+    # skill rings (scaled up for the marked skill) and potion rings
+    stone_ring(118, 56, 44, 47).save(s, "skill_ring.png")
+    stone_ring(106, 51, 40, 48).save(s, "flask_ring.png")
+
 
 if __name__ == "__main__":
-    import sys
     shared()
-    want = sys.argv[1:] or ["ember", "driftwood", "basalt"]
-    for name in want:
-        globals()[name]()
+    stone()

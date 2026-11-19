@@ -8,8 +8,10 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T39) has a
-  green CI check, then merge it (never merge a red one).
+- **Before starting:** check that this session's pull request (classes, start
+  screen and UI style: cards T43–T51) has a green CI check, then merge it
+  (never merge a red one). T39's pull request should already be merged; if
+  it is still open and green, merge it first.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
@@ -178,8 +180,11 @@ use of the top model.
 Finish what exists; no new zones.
 
 - **Content:** Saltmere with its interiors, the Warrens and the Hollow Deep;
-  one hero; both quest chains; levels 1–15 (there is no level cap yet:
-  setting one and the XP curve to reach it is part of finishing).
+  three classes chosen on a start screen (owner, 2026-11-19: Sellsword,
+  Ashcaller, Saltbinder, each with three talent trees, mana and a kill
+  power; Milestones 11–12); both quest chains; levels 1–15 (there is no
+  level cap yet: setting one and the XP curve to reach it is part of
+  finishing).
 - **Length:** about two hours from a new save to both bosses dead and both
   chains done.
 - **Done when** (confirmed by the owner at Gate 8):
@@ -187,7 +192,7 @@ Finish what exists; no new zones.
      without getting lost or stuck;
   2. every area meets the slice's look (below);
   3. combat and the town have sound;
-  4. the hero, NPCs and monsters are no longer mannequin renders;
+  4. the three classes, NPCs and monsters are no longer mannequin renders;
   5. it runs within budget on the owner's phone.
 - Everything else (the coastal road, a larger town, a temple, more
   merchants) is v0.2 and waits in Later.
@@ -491,9 +496,260 @@ page returned nothing).
   - **Forge light** (any time, no gate needed): at night outside the
     smithy, Dev → Lights → Add light here, tune it, Copy, and paste the
     lines into a tweak session.
-  - The review writes Milestone 11 inside the slice; proposed first: the
-    character rollout (hero first) if the test passes, then the plaza's
-    buildings.
+  - Milestones 11 and 12 (classes, start screen and HUD; owner request,
+    2026-11-19) are written below. The review checks them against the play
+    notes and decides where the character rollout (now three class looks)
+    and the plaza's buildings go: after them or between them.
+
+### Milestone 11 — classes: start screen, mana and HUD
+
+Owner request, 2026-11-19, outside a gate (Log: "Owner request: classes,
+start screen and UI style"): three classes, picked on a screen before the
+game loads; a UI that matches it; mana; stacking power from kills that
+strengthens the skill the player marks. The classes are part of v0.1. The
+owner picked carved dark stone with gold filigree (style A of the first
+mock-ups) in the phone layout (style C): ancient and embellished, **no steel
+and no rivets**. The target is `tools/mockups/ui_preview.gd`, rendered by
+`tools/mockups/ui_options.gd` into `select.png` and `hud.png`; its layout
+code may be lifted as it is (it loads files directly; game code uses
+`load()`). Art: `ui/` from `tools/gen_ui.py` (procedural; re-run only when a
+card says so). Fonts: `fonts/` (Marcellus SC for headings, Spectral for
+text; OFL). Classes: `data/classes.gd` (names kept by the owner). The
+figures stay mannequins until the character rollout.
+
+- [ ] **T43 Start screen** — model: Sonnet (budget 40 tool calls) — `sketch`
+  - Lossless UI art first: `.gitignore` gets `!ui/*.import`; import
+    `ui/*.png` with `"compress/mode": 0` (edit the generated `.import`
+    files, re-import, commit them), so phones show the gold lines without
+    block artefacts.
+  - New `start_screen.gd`, a Control on its own CanvasLayer above the HUD
+    (`process_mode` always), built like `build_select` in the mock-up:
+    three class plaques on the left (tap to choose), the chosen class large
+    in the middle (its `body`/`weapon` sets, Idle, facing "180", scale
+    2.6), its stele on the right (name, role, text, ratings as runes, kill
+    power), and Begin.
+  - `main.gd` `_ready`, after `load_map`: unless a test script runs the
+    game (`get_tree().get_script() != null`), show it: pause the tree, hide
+    the hero and its shadow. Begin sets `inv.hero_class`, saves, fades the
+    screen out over 0.5 s, unpauses and shows the hero.
+  - A save with a class opens the screen with that class lit, **Continue**
+    instead of Begin, and a small **New hero** button: after a confirm
+    ("Start again? Your hero, bag, gold, talents and quests are lost.") it
+    deletes `save.json`, `talents.json` and the quest save and reloads the
+    scene. A save without a class (made before T43) picks one and keeps
+    its level, gear and gold.
+  - `inventory.gd`: `hero_class` ("" until chosen), saved and loaded. The
+    class changes nothing in play yet (T44 and Milestone 12 do).
+  - Test: new `tools/tests/start_screen.gd` (in `run_all.sh`): from no
+    save, show the screen, pick the Ashcaller, Begin: `hero_class` is
+    `ashcaller` and saved; show it again: Continue is offered; New hero and
+    confirm: the save files are gone. Print `PASS start screen`. The
+    playthrough must still pass (tests skip the screen).
+  - Images: one shot of the screen with the Ashcaller chosen, viewed once;
+    it should match the mock-up's `select.png`.
+  - Files: new `start_screen.gd`, `main.gd` (`_ready`), `inventory.gd`,
+    `.gitignore`, `ui/*.import`, new `tools/tests/start_screen.gd`,
+    `tools/tests/run_all.sh`, `CLAUDE.md` (one code-map line).
+
+- [ ] **T44 Mana** — model: Sonnet (budget 30 tool calls) — `sketch`
+  - `main.gd`: `hero_mp` and `max_mp()` = the class's `"mp"` +
+    `"mp_per_level"` × (level − 1) + talents' `"mp"` stat; regeneration
+    0.5 + 2% of `max_mp()` per second plus talents' `"mp_regen"`, always on;
+    full on level-up and respawn. A hero with no class counts as the
+    Sellsword.
+  - Costs: a `"mana"` key on each ability talent in `data/talents.gd`
+    (Cleave 8, Iron Skin 10, Firebolt 6). `use_ability` refuses when mana
+    is short (a blue "Not enough mana" floater, no cooldown spent) and
+    spends it when the ability goes off.
+  - Mana Tonic: item `tonic` in `data/items.gd` (slot `"tonic"`, restores
+    30 mana, value 40, in Odric's `SHOP_STOCK`); `inv.tonics` (max 5,
+    saved, refilled wherever potions are); `drink_tonic()` shares the
+    potion cooldown. Until T45: a "Tonic xN" button left of the potion
+    button, and "MP a/b" in the HP line.
+  - Test: new `tools/tests/mana.gd` (in `run_all.sh`): a cast spends its
+    cost; at 0 mana `use_ability` fails and spends no cooldown; a tonic
+    restores 30; a tonic can be bought from Odric. `PASS mana`. The
+    playthrough and `shop.gd` must pass.
+  - Images: none (the temporary button goes in T45).
+  - Files: `main.gd` (`max_mp`, `update_hero`, `use_ability`,
+    `drink_tonic`, `build_ui`/`update_ui`, the level-up and respawn
+    refills), `abilities.gd`, `data/talents.gd`, `data/items.gd`,
+    `inventory.gd`, new `tools/tests/mana.gd`, `tools/tests/run_all.sh`.
+
+- [ ] **T45 HUD** — model: Sonnet (budget 45 tool calls) — `sketch`
+  - New `hud.gd`, built like `build_hud` in the mock-up, replaces
+    `build_ui`'s title, HP and quest labels, the potion, bag and talent
+    buttons and the ability row:
+    - top left: the level medallion (its glass is `ui_orb.gdshader`'s
+      orb), HP and mana gauges (its tube) with "a / b", the XP bar, the
+      quest tracker under them;
+    - bottom left: potion and tonic rings (tap to drink; the count; dimmed
+      when empty or cooling);
+    - bottom right: the skill arc: the marked ability (first owned until
+      T46) in the big ring, the others in small rings; cooldown sweeps
+      (`ui/cd_round.png` in a TextureProgressBar); dimmed when mana is
+      short; the kill-power runes round the big ring stay hidden until T46;
+    - right, under the minimap: Bag and Talents tabs (Quests waits for a
+      quest log: Later);
+    - the boss bar: `ui/gauge.png` as a NinePatchRect (34 px side margins)
+      at the top centre, the name above it;
+    - the chat log moves up to sit above the potion rings.
+  - Keep `ability_buttons` (id → the ring's Button) and the functions the
+    tests and the dev menu call; the Dev button stays.
+  - Test: new `tools/tests/hud.gd` (in `run_all.sh`): after a hit the HP
+    gauge's fill is hp / max; after a cast its ring shows a sweep; tapping
+    the potion ring drinks one. `PASS hud`. All tests must pass.
+  - Images: one shot of a fight in the plaza at noon, viewed once (compare
+    with the mock-up's `hud.png`).
+  - Files: new `hud.gd`, `main.gd` (`build_ui`, `update_ui`,
+    `rebuild_ability_row`), `chat_ui.gd` (position), new
+    `tools/tests/hud.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
+
+- [ ] **T46 Kill power** — model: Sonnet (budget 30 tool calls) — `sketch`
+  - Each kill adds a stack, up to the class's `"power_max"` (5). Eight
+    seconds after the last kill they fall away one every 2 s. Each stack
+    adds 10% to the marked ability. At the maximum, the marked ability's
+    next use is **empowered**: double damage (Iron Skin and other effects
+    with a duration last twice as long; heals heal twice as much) and it
+    spends every stack; the big ring flashes gold and a floater says
+    "<Power>!".
+  - Marking: in the talent window each owned ability talent gets a small
+    Mark toggle (the gold rune); one ability is marked at a time, saved in
+    `talents.json` as `"marked"`; the first ability bought is marked by
+    default.
+  - The power's name is the class's `"power"` (Fury, Cinders, Tithe); the
+    HUD's runes show the stacks. Stacks are not saved and reset on death
+    and on map change.
+  - Test: new `tools/tests/power.gd` (in `run_all.sh`): five kills give 5
+    stacks; the marked ability then deals about double (fixed rolls) and
+    the stacks go to 0; 20 s with no kill empties them. `PASS power`.
+  - Images: one shot with three runes lit, viewed once.
+  - Files: `main.gd` (`kill_monster`, `use_ability`, `update_hero`,
+    `load_map`, `respawn_hero`), `talents.gd` (marked), `talent_ui.gd`,
+    `hud.gd`, new `tools/tests/power.gd`, `tools/tests/run_all.sh`.
+
+- [ ] **T47 Panels in stone and gold** — model: Sonnet (budget 40 tool
+  calls) — `sketch`
+  - `tools/gen_ui.py` adds nine-patch pieces in the same stone and gold and
+    is run: `panel.png` (gold rule and corner filigree, 40 px margins),
+    `button9.png` and `button9_down.png` (16 px margins), `slot.png` (an
+    item slot). Commit their `.import` files lossless, as in T43.
+  - New `ui_theme.gd` builds one Theme (panels, buttons and their states,
+    labels, rich text; Marcellus SC headings, Spectral text); `main.gd`
+    sets it on the window. The bag, talents, trade, quest and dev panels
+    and the chat log drop their hand-made `StyleBoxFlat`s (`_box` in each)
+    for the theme; bag and trade slots use `slot.png`. Colours that carry
+    meaning stay (rarities, prices, can't-afford red).
+  - Test: all tests pass (`shop.gd` presses buttons by node; keep
+    positions and sizes).
+  - Images: one shot of the bag and one of the trade panel (two allowed
+    for this card), each viewed once.
+  - Files: `tools/gen_ui.py`, `ui/`, new `ui_theme.gd`, `main.gd` (one
+    line), `inventory_ui.gd`, `talent_ui.gd`, `shop_ui.gd`, `quest_ui.gd`,
+    `dev_menu.gd`, `chat_ui.gd`.
+
+- [ ] **GATE 10** — owner plays the web build on itch.io (or the APK).
+  Play notes: does the start screen read on the phone; are the HUD's rings
+  and tabs big enough for a thumb; is mana too tight or too loose; does the
+  kill power feel good; is any panel hard to read? Then Milestone 12.
+
+### Milestone 12 — class kits
+
+Each class gets its own numbers and three talent trees (four talents each:
+the row-1 ability, two stat rows of three ranks, a capstone). Talent ids are
+unique across classes. Skills, numbers and texts below are first drafts the
+gates tune.
+
+- [ ] **T48 Class kits and the Sellsword** — model: Sonnet (budget 45 tool
+  calls) — `sketch`
+  - The class decides base HP (`"hp"` replaces `HERO_MAX_HP`; the
+    Sellsword keeps 80), mana (T44), basic-attack damage (`"dmg_mult"` in
+    `hero_roll` for basic attacks only) and its trees.
+  - `data/talents.gd`: each tree gets `"class"`. Blade and Bulwark are the
+    Sellsword's, Ember the Ashcaller's. `talents.gd` gets `trees()` (the
+    hero's class's trees); `total()`, `ability_ids()` and `load_save` use
+    it (ranks in another class's trees are refunded on load);
+    `talent_ui.gd` shows `trees()`.
+  - The Sellsword's third tree, **Vanguard**: `shoulder_rush` (ability,
+    mana 6, 8 s: dash to your target or the nearest foe within 4 tiles,
+    strike it for 120% and stun it for 1 s), `rush_force` (+20% Shoulder
+    Rush damage per rank, 3 ranks), `iron_lungs` (+10 max mana per rank,
+    3, stat `mp`), `battering_ram` (Shoulder Rush also strikes foes within
+    1 tile of the target). The dash: `draw_grid` slides to the tile next to
+    the foe over 0.15 s. Stun: a monster with `stun_t` > 0 neither moves
+    nor attacks (`update_monsters`).
+  - Tests: the playthrough plays a Sellsword (the test sets `hero_class`)
+    and its ability section uses Cleave and Iron Skin (Firebolt moves to
+    T49). New `tools/tests/classes.gd` (in `run_all.sh`): each class sees
+    only its trees; another class's ranks are refunded on load; Shoulder
+    Rush reaches a fox 3 tiles away and stuns it. `PASS classes`.
+  - Images: one shot of the Sellsword's talent window, viewed once.
+  - Files: `data/classes.gd`, `data/talents.gd`, `talents.gd`,
+    `talent_ui.gd`, `abilities.gd`, `main.gd` (`max_hp`, `hero_roll`,
+    `use_ability`, `update_monsters`), `tools/tests/playthrough.gd`, new
+    `tools/tests/classes.gd`, `tools/tests/run_all.sh`.
+
+- [ ] **T49 Ashcaller** — model: Sonnet (budget 40 tool calls) — `sketch`
+  - With Ember, two new trees. **Flame**: `flashfire` (ability, mana 12,
+    8 s: every foe within 2 tiles takes 130%; a ring of fire grows out from
+    the hero in `draw_fx`), `searing` (+20% Flashfire per rank, 3),
+    `spark_eye` (+5% crit per rank, 3, stat `crit`), `wide_ring`
+    (Flashfire reaches 3 tiles). **Ward**: `ash_ward` (ability, mana 10,
+    20 s: for 10 s half of each hit is paid from mana instead, 2 mana per
+    point, while mana lasts), `deep_well` (+15 max mana per rank, 3, stat
+    `mp`), `clear_mind` (+1 mana/s per rank, 3, stat `mp_regen`),
+    `burning_ward` (while Ash Ward is up, a monster that bites you takes 6
+    fire damage).
+  - Test, in `tools/tests/classes.gd`: Flashfire hits two foxes within 2
+    tiles and not one 4 tiles away; Ash Ward halves a hit and spends mana;
+    Firebolt as the playthrough tested it before. `PASS ashcaller`.
+  - Images: one shot of Flashfire's ring, viewed once.
+  - Files: `data/talents.gd`, `abilities.gd`, `main.gd` (`use_ability`,
+    `damage_hero`, `monster_bite`, `draw_fx`), `tools/tests/classes.gd`.
+
+- [ ] **T50 Saltbinder: charms and mending** — model: Sonnet (budget 40
+  tool calls) — `sketch`
+  - **Charms**: `salt_charm` (ability, mana 5, 2 s: a thrown charm at your
+    target or the nearest foe within 6 tiles, 160%; drawn like Firebolt's
+    bolt but pale), `sharp_salt` (+20% per rank, 3), `quick_hand` (−0.3 s
+    cooldown per rank, 3), `marsh_rot` (charms also rot the foe: 60% of the
+    hit over 4 s, a green tint while it ticks). **Mending**: `brine_mend`
+    (ability, mana 12, 12 s: heals 35% of max HP over 5 s), `deep_brine`
+    (+15 max HP per rank, 3, stat `hp`), `still_water` (+1 mana/s per rank,
+    3, stat `mp_regen`), `salt_circle` (while Brine Mend heals, take 30%
+    less damage).
+  - Rot: `m["rot_t"]` and `m["rot_dps"]`, ticked in `update_monsters`; a
+    rot kill counts as the hero's (loot, XP, quests, kill power).
+  - Test, in `tools/tests/classes.gd`: a charm hits at 6 tiles; rot ticks
+    to its total; Mend heals 35% over 5 s; Salt Circle cuts a hit by 30%.
+    `PASS saltbinder`.
+  - Images: one shot of a charm in flight, viewed once.
+  - Files: `data/talents.gd`, `abilities.gd`, `main.gd` (`use_ability`,
+    `update_monsters`, `update_hero`, `damage_hero`),
+    `tools/tests/classes.gd`.
+
+- [ ] **T51 Saltbinder: Bind the Drowned** — model: Sonnet (budget 40 tool
+  calls) — `sketch`
+  - **Binding**: `bind_drowned` (ability, mana 20, 45 s: a Drowned (the
+    `drowned` set, tinted pale green) rises beside you for 40 s; it follows
+    within 2 tiles and strikes monsters next to it like a sentry
+    (`SENTRY_COOLDOWN`) for 60% of the hero's damage; monsters ignore it;
+    it sinks away when its time ends, on map change and when the hero
+    dies), `thrall_might` (+25% thrall damage per rank, 3), `long_binding`
+    (+10 s per rank, 3), `two_bound` (bind two at once).
+  - Built on the NPC code: a `thrall` entry in `NPC_TYPES`, `spawn_npc`,
+    following and striking in `update_npcs`. Its kills count as the hero's
+    (loot, XP, quests, kill power).
+  - Test, in `tools/tests/classes.gd`: the thrall rises, follows the hero 5
+    tiles, kills a spawned fox and sinks after its time. `PASS thrall`.
+  - Images: one shot of the hero and the thrall in a fight, viewed once.
+  - Files: `data/talents.gd`, `abilities.gd`, `main.gd` (`NPC_TYPES`,
+    `spawn_npc`, `update_npcs`, `use_ability`, `load_map`,
+    `respawn_hero`), `tools/tests/classes.gd`.
+
+- [ ] **GATE 11** — owner plays each class from a new save (New hero on the
+  start screen; the dev menu to skip ahead). Play notes: does each class
+  feel different; is one too weak or too strong; class looks next?
 
 ### Later (decided at a gate, not before)
 
@@ -503,6 +759,11 @@ page returned nothing).
   icons and spell effects, real character models (T41 tests a CC0
   source), richer houses and stalls. Needs its own plan at a gate; art
   cards are `final` only inside the slice.
+- Class looks (owner, 2026-11-19: three classes in v0.1): each class its
+  own body and weapon renders in the character rollout; the start screen
+  then gets a 2× render of each instead of today's scaled-up sprites. The
+  HUD's skill rings show names until there are ability icons.
+- A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
 - Older, more varied buildings for Saltmere (owner, Gate 6: "too similar and
   too modern"): rougher village houses (thatch, crooked timber, wattle,
   lean-tos, no two alike). The plaza's buildings are inside the slice
@@ -573,4 +834,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-19 | Owner request: villager chat, groups, pace | DONE | ~15 | local playthrough passed | Not a queue card: tap a townsperson, farmer or the innkeeper to hear a line (they had no tap action before); ~45 more lines; villagers stroll at half speed with 5–12 s pauses; each placed villager gets 0–2 companions (1 on average, own RNG so map spawns stay put) who follow them: 10 villagers became 23. Numbers in `data/chatter.gd`; groups only on maps with `"crowds"` (Saltmere), after CI run 128 failed the dev-menu lineup test (one NPC per kind). |
 | 2026-11-19 | T38 Dev spawns that go away | DONE | ~16 | local dev_menu + playthrough passed; CI on the PR | Dev-menu spawns carry `"dev": true` and are removed after their corpse time instead of reviving; Clear (Hero tab, in the blank cell before the Spawn buttons) removes them and drops the hero's target and sentry victims; `PASS dev clear`. Took two shots: the first script toggled the menu open and shut within one frame window. |
 | 2026-11-19 | T39 Combat sound | DONE | ~28 | local sound + playthrough passed; CI on the PR | 36 OGGs (336 KB) in `sounds/` from the three OpenGameArt packs (credits in `sounds/CREDITS.md`); `data/sounds.gd`, `sound.gd` (pool of 8, `main.gd` adds it as `sound`); hooks as on the card, but `swing` fires where `attacking = true` is set (the `anim_name` line runs every frame). Own cry/death for fox, skeleton and the boss; the rest use `cry`/`death`. Chosen by file name only, not heard: the owner names swaps at Gate 9. `PASS sound`. |
-| 2026-11-19 | Owner request: class select + UI style options | DONE (mock-ups; owner picks next) | ~42 | local render only; CI on push | Not a queue card. Three classes drafted in `data/classes.gd` (Sellsword warrior, Ashcaller wizard, Saltbinder mystic: charms, mending, rot, binds a Drowned; kill powers Fury / Kindling / Tithe). Three UI styles mocked up over the live world by `tools/mockups/ui_options.gd` (not wired into the game): A stone + gold with a classic console (split HP/MP orb, belt of six, chat panel, day/night dial), B bronze + bone with two orbs, C driftwood + brass phone layout. Art from `tools/gen_ui.py` (procedural ornaments, `ui/<style>/`), liquid gauges in `ui_orb.gdshader`, OFL fonts in `fonts/`. First pass was iron with rivets; the owner asked for an ancient, embellished look instead (sent a Mir 2 console screenshot), so it was redone. Waiting on the owner: style, class names, and whether classes go in v0.1 (its box says one hero); then cards. |
+| 2026-11-19 | Owner request: classes, start screen and UI style | DONE | ~70 | local mock-up renders; CI on the PR | Not a queue card; top model. Three classes in `data/classes.gd` (Sellsword warrior, Ashcaller wizard, Saltbinder mystic; kill powers Fury / Cinders / Tithe; Cinders, not Kindling, which is an Ember talent). Mocked up three UI styles over the live world; the owner rejected the first pass (iron and rivets: "industrial") for an ancient, embellished look and sent a Mir 2 console screenshot, so the art was redone with procedural ornaments (`tools/gen_ui.py`). Owner's picks: style A's carved stone and gold in style C's phone layout; names kept; classes go in v0.1. Unchosen art and fonts deleted; the target is `tools/mockups/` (`select.png`, `hud.png`). Wrote Milestone 11 (T43 start screen, T44 mana, T45 HUD, T46 kill power, T47 panels, Gate 10) and Milestone 12 (T48–T51 class kits, Gate 11) after Gate 9; v0.1 box: three classes. |

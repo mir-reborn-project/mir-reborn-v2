@@ -43,7 +43,7 @@ needed. First import: `godot --headless --path . --import`.
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
 code 1 on any failure). **CI runs this on every push**: results are on the
-run's summary page, with "screenshots" and "test-logs" artifacts, so sessions
+run's summary page, with "screenshots" and "test-logs" artifacts (kept one day), so sessions
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
@@ -52,9 +52,13 @@ Hollow Deep is the worst), texture memory 17–37 MB, logic ~0.67 ms/frame,
 Saltmere loads ~115 ms, APK 40.8 MB, web build 290 MB (T37 shrinks it).
 
 ## CI
-`.github/workflows/build.yml` builds a signed release APK through Gradle on every push (artifact
-"Mir-Reborn-Android"); a GitHub *release* is only published on manual
-"Run workflow". Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins; judge phone speed on the APK, not the browser). Work happens on a feature branch; don't push to main.
+`.github/workflows/build.yml` builds a signed release APK through Gradle on every push;
+every green push puts it on the rolling `dev` pre-release (Releases page, last
+push wins), and a numbered *release* is only published on manual "Run
+workflow". Workflow artifacts are kept one day and a failed upload never fails
+the run: the private repo's free Actions storage (500 MB) filled up after
+Gate 8 and blocked every run; on `main` a last step deletes artifacts older
+than a day. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins; judge phone speed on the APK, not the browser). Work happens on a feature branch; don't push to main.
 
 ## Code map (main.gd is the game; data files hold content)
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,

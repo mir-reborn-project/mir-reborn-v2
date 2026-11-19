@@ -8,15 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T37) has a
-  green CI check, then merge it (never merge a red one). The itch.io
-  setup is done (web builds publish since run 129); if you have not yet,
-  do step 5 under "Owner setup: itch.io" once, then open the page on the
-  phone: the web build should now load (about 60 MB instead of 290 MB).
+- **Before starting:** check that this session's pull request (T38) has a
+  green CI check, then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T38 Dev spawns that go away (dev-menu monsters stay dead when killed, and a Clear button removes them). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T39 Combat sound (the game's first sounds, for combat, from the CC0 packs on OpenGameArt). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -294,7 +291,7 @@ page returned nothing).
     80 MB, log the `ls -l` sizes and stop. If the copy's import or the
     export fails twice, stop and log the first error line.
 
-- [ ] **T38 Dev spawns that go away** — model: Sonnet (budget 15 tool
+- [x] **T38 Dev spawns that go away** — model: Sonnet (budget 15 tool
   calls) — `sketch`
   - Owner, after the Gate 8 answers: monsters spawned from the dev menu in
     the plaza could not be removed. Cause, found at the review:
@@ -535,3 +532,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-17 | Gate 8 review | DONE | ~37 | none (`.md` only; main green, run 119) | Top model; no game code. The message came without play notes; asked once with four tap questions: slice and "done when" approved, sounds and the test character from CC0 sources a session fetches, T32 after the slice (to Later); nothing on the forge light, farmhouse or combat. Found: the itch.io publish step was skipped on every run (`ITCH_TARGET` unset), and the web build is 290 MB (16 MB of sprite PNGs become ~130 MB per GPU texture format, and the web `.pck` holds two). M9 used 12/25/28/35 calls (T36 5 over its card's 30, all under 40): sizes stand. Render budget: the Hollow Deep is now the worst area, 360 of 400 draw calls (CLAUDE.md baseline updated). Checked OpenGameArt: three CC0 effect packs; no CC0 body for the UAL rig there. Then a play note: dev-menu spawns in the plaza can't be removed (they are not `summoned`, so Saltmere revives them). Milestone 10: T37 web build for phones, T38 dev spawns that go away, T39 combat sound, T40 town sound, T41 character test, Gate 9. M9 cards and the Gate 7 to T36 Log rows moved to the archive. |
 | 2026-11-19 | Owner request: town chatter | DONE | ~20 | local playthrough passed | Not a queue card (asked directly by the owner): `chat_ui.gd` (bottom-left chat log, fades after 10 s, line floats over the speaker) + `data/chatter.gd` (silly PG lines); townsfolk, farmers and the innkeeper within 4 tiles pipe up every 9–20 s, one at a time. Hooks in `build_ui`, `spawn_npc`, `update_npcs`, `load_map`. Queue and "Next session" untouched. |
 | 2026-11-19 | Owner request: villager chat, groups, pace | DONE | ~15 | local playthrough passed | Not a queue card: tap a townsperson, farmer or the innkeeper to hear a line (they had no tap action before); ~45 more lines; villagers stroll at half speed with 5–12 s pauses; each placed villager gets 0–2 companions (1 on average, own RNG so map spawns stay put) who follow them: 10 villagers became 23. Numbers in `data/chatter.gd`; groups only on maps with `"crowds"` (Saltmere), after CI run 128 failed the dev-menu lineup test (one NPC per kind). |
+| 2026-11-19 | T38 Dev spawns that go away | DONE | ~16 | local dev_menu + playthrough passed; CI on the PR | Dev-menu spawns carry `"dev": true` and are removed after their corpse time instead of reviving; Clear (Hero tab, in the blank cell before the Spawn buttons) removes them and drops the hero's target and sentry victims; `PASS dev clear`. Took two shots: the first script toggled the menu open and shut within one frame window. |

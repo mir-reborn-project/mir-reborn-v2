@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # the last step deletes old workflow artifacts
 
 concurrency:
   group: build-${{ github.ref }}
@@ -92,11 +93,6 @@ jobs:
           test -f build/web/index.html
           du -sh build/web
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Mir-Reborn-Android
-          path: build/MirReborn.apk
-
       # Game tests: playthrough bot, logic speed, render budget (draw calls and
       # texture memory) and a screenshot tour. Results appear on the run's
       # summary page; screenshots and logs are attached as artifacts. A failing
@@ -130,22 +126,46 @@ jobs:
           TARGET="${{ vars.ITCH_TARGET }}"
           echo "Web build v0.0.${{ github.run_number }}: https://${TARGET%%/*}.itch.io/${TARGET#*/}" >> "$GITHUB_STEP_SUMMARY"
 
+      # The APK of the latest green push (any branch, last push wins) goes on
+      # one rolling "dev" pre-release. Release files don't count against the
+      # Actions storage quota, which workflow artifacts filled after Gate 8.
+      - name: Publish APK to the dev release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN: ${{ github.run_number }}
+        run: |
+          if ! gh release view dev > /dev/null 2>&1; then
+            gh release create dev --prerelease --target "$GITHUB_SHA" \
+              --title "Latest dev build" --notes "Rolling build"
+          fi
+          gh release upload dev build/MirReborn.apk --clobber
+          gh release edit dev --notes "v0.0.$RUN from $REF_NAME ($GITHUB_SHA)"
+          echo "APK v0.0.$RUN: https://github.com/$GITHUB_REPOSITORY/releases/tag/dev" >> "$GITHUB_STEP_SUMMARY"
+
+      # Artifacts are kept one day, and a failed upload (a full storage quota)
+      # never fails the run.
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: screenshots
           path: shots/*.png
           if-no-files-found: ignore
+          retention-days: 1
 
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: test-logs
           path: test_logs/
           if-no-files-found: ignore
+          retention-days: 1
 
       # Only publish a GitHub release for manual runs (Actions tab -> Run workflow).
-      # Ordinary pushes still build the APK and attach it as a workflow artifact.
+      # Ordinary pushes put the APK on the rolling dev pre-release (above).
       - name: Publish release
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -155,3 +175,21 @@ jobs:
             --title "Mir Reborn v0.0.${{ github.run_number }}" \
             --notes "Build ${{ github.run_number }}" \
             --target "$GITHUB_SHA"
+
+      # On main only: delete workflow artifacts older than a day. This clears
+      # the backlog from before retention-days was set (GitHub doesn't apply it
+      # to existing artifacts) and keeps the storage quota from filling again.
+      - name: Delete artifacts older than a day
+        if: always() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id")
+          n=0
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && n=$((n + 1))
+          done
+          echo "Deleted $n workflow artifacts older than $cutoff" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # the last step deletes old workflow artifacts
 
 concurrency:
   group: build-${{ github.ref }}
@@ -92,21 +93,21 @@ jobs:
           test -f build/web/index.html
           du -sh build/web
 
-      # Artifacts expire quickly and a failed upload (storage quota full) never
-      # stops the tests: run 123 was red only because the quota was hit.
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: Mir-Reborn-Android
-          path: build/MirReborn.apk
-          retention-days: 14
-
       # Game tests: playthrough bot, logic speed, render budget (draw calls and
       # texture memory) and a screenshot tour. Results appear on the run's
       # summary page; screenshots and logs are attached as artifacts. A failing
       # test marks the run red and stops a release from being published.
       - name: Install virtual display for rendered tests
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+        # xvfb-run and Mesa's software OpenGL. The runner image normally has
+        # both, so apt is only a fallback: Ubuntu's mirrors were unreachable
+        # from the runners on 2026-11-19 and failed every run.
+        run: |
+          if command -v xvfb-run > /dev/null && dpkg -s libgl1-mesa-dri > /dev/null 2>&1; then
+            echo "xvfb and Mesa already installed"
+          else
+            sudo apt-get update -qq || true
+            sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+          fi
 
       - name: Run game tests
         env:
@@ -115,45 +116,78 @@ jobs:
 
       # Browser build of every green push, for the owner's draft itch.io page
       # (channel html5, last push wins). Skips quietly until the secret exists.
+      # Best effort: an itch.io problem (a wrong ITCH_TARGET, the service down)
+      # shows on this step and the summary page but doesn't fail the build.
       - name: Publish web build to itch.io
         if: success() && vars.ITCH_TARGET != ''
+        continue-on-error: true
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN: ${{ github.run_number }}
         run: |
           if [ -z "$BUTLER_API_KEY" ]; then
             echo "no BUTLER_API_KEY secret: skipping"
             exit 0
+          fi
+          if ! [[ "$ITCH_TARGET" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$ ]]; then
+            msg="itch.io not published: ITCH_TARGET is \"$ITCH_TARGET\"; it must be <user>/<game> from the page address https://<user>.itch.io/<game>"
+            echo "::error::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
           mkdir -p "$RUNNER_TEMP/butler" && cd "$RUNNER_TEMP/butler"
           curl -fsSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
           unzip -q butler.zip
           chmod +x butler
           cd "$GITHUB_WORKSPACE"
-          "$RUNNER_TEMP/butler/butler" push build/web "${{ vars.ITCH_TARGET }}:html5" \
-            --userversion "v0.0.${{ github.run_number }} ${{ github.ref_name }}"
-          TARGET="${{ vars.ITCH_TARGET }}"
-          echo "Web build v0.0.${{ github.run_number }}: https://${TARGET%%/*}.itch.io/${TARGET#*/}" >> "$GITHUB_STEP_SUMMARY"
+          if ! "$RUNNER_TEMP/butler/butler" push build/web "$ITCH_TARGET:html5" --userversion "v0.0.$RUN $REF_NAME"; then
+            echo "itch.io publish failed: see the step's log" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Web build v0.0.$RUN: https://${ITCH_TARGET%%/*}.itch.io/${ITCH_TARGET#*/}" >> "$GITHUB_STEP_SUMMARY"
 
+      # The APK of the latest green push (any branch, last push wins) goes on
+      # one rolling "dev" pre-release. Release files don't count against the
+      # Actions storage quota, which workflow artifacts filled after Gate 8.
+      - name: Publish APK to the dev release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN: ${{ github.run_number }}
+        run: |
+          if ! gh release view dev > /dev/null 2>&1; then
+            gh release create dev --prerelease --target "$GITHUB_SHA" \
+              --title "Latest dev build" --notes "Rolling build"
+          fi
+          gh release upload dev build/MirReborn.apk --clobber
+          gh release edit dev --notes "v0.0.$RUN from $REF_NAME ($GITHUB_SHA)"
+          echo "APK v0.0.$RUN: https://github.com/$GITHUB_REPOSITORY/releases/tag/dev" >> "$GITHUB_STEP_SUMMARY"
+
+      # Artifacts are kept one day, and a failed upload (a full storage quota)
+      # never fails the run.
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true
         with:
           name: screenshots
-          retention-days: 7
           path: shots/*.png
           if-no-files-found: ignore
+          retention-days: 1
 
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true
         with:
           name: test-logs
-          retention-days: 7
           path: test_logs/
           if-no-files-found: ignore
+          retention-days: 1
 
       # Only publish a GitHub release for manual runs (Actions tab -> Run workflow).
-      # Ordinary pushes still build the APK and attach it as a workflow artifact.
+      # Ordinary pushes put the APK on the rolling dev pre-release (above).
       - name: Publish release
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -163,3 +197,21 @@ jobs:
             --title "Mir Reborn v0.0.${{ github.run_number }}" \
             --notes "Build ${{ github.run_number }}" \
             --target "$GITHUB_SHA"
+
+      # On main only: delete workflow artifacts older than a day. This clears
+      # the backlog from before retention-days was set (GitHub doesn't apply it
+      # to existing artifacts) and keeps the storage quota from filling again.
+      - name: Delete artifacts older than a day
+        if: always() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id")
+          n=0
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && n=$((n + 1))
+          done
+          echo "Deleted $n workflow artifacts older than $cutoff" | tee -a "$GITHUB_STEP_SUMMARY"

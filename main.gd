@@ -36,6 +36,8 @@ const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
 const Feedback := preload("res://feedback.gd")
 const DayNight := preload("res://daynight.gd")
+const ChatUI := preload("res://chat_ui.gd")
+const Chatter := preload("res://data/chatter.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -297,6 +299,8 @@ var shop_ui: Control
 var dev_menu: Control
 var god_mode := false   # dev menu: damage_hero does nothing
 var quest_ui: Control
+var chat_ui: Control
+var chat_quiet := 0.0       # seconds until anyone in town may speak again
 var talent_ui: Control
 var abilities
 var feedback := Feedback.new()
@@ -782,6 +786,9 @@ func build_ui() -> void:
 		dev_button.focus_mode = Control.FOCUS_NONE
 		dev_button.pressed.connect(dev_menu.toggle)
 		layer.add_child(dev_button)
+	chat_ui = ChatUI.new()
+	layer.add_child(chat_ui)
+	layer.move_child(chat_ui, 0)   # under the buttons and panels
 	quest_ui = QuestUI.new()
 	quest_ui.visible = false
 	layer.add_child(quest_ui)
@@ -920,6 +927,8 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 	for n: Dictionary in npcs:
 		(n["spr"] as Node).queue_free()
 	npcs.clear()
+	if chat_ui != null:
+		chat_ui.clear_bubbles()
 	for w: Node in wall_nodes:
 		w.queue_free()
 	wall_nodes.clear()
@@ -1494,11 +1503,12 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 		"spr": spr, "face": nt.get("face", ["090", "135", "180", "225"][rng.randi() % 4]), "anim": "Idle",
 		"anim_t": rng.randf() * 2.0, "move_t": rng.randf_range(1.0, 5.0), "path": [],
 		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0, "set": set_id,
-		"greet": false,
+		"greet": false, "chat_t": rng.randf_range(2.0, Chatter.GAP.y),
 	})
 
 
 func update_npcs(delta: float) -> void:
+	chat_quiet -= delta
 	for n: Dictionary in npcs:
 		var pos: Vector2i = n["pos"]
 		if cheb(pos - player) > AI_SLEEP:
@@ -1508,6 +1518,12 @@ func update_npcs(delta: float) -> void:
 		var a := "Idle"
 		var fps := IDLE_FPS
 		var loop := true
+		if n["kind"] in Chatter.KINDS and cheb(pos - player) <= Chatter.RANGE:
+			n["chat_t"] -= delta
+			if n["chat_t"] <= 0.0 and chat_quiet <= 0.0 and chat_ui != null:
+				chat_ui.say(n["name"], Chatter.pick(n["kind"]), nt["col"], n["spr"])
+				n["chat_t"] = randf_range(Chatter.GAP.x, Chatter.GAP.y)
+				chat_quiet = Chatter.QUIET
 		if n["kind"] == "sentry":
 			n["shot_t"] -= delta
 			if not n["busy"] and n["shot_t"] <= 0.0:

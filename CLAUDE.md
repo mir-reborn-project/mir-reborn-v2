@@ -16,6 +16,10 @@ its "One look" rule). Finished milestones and older Log rows are in
 ## What the owner wants
 - Nostalgia first: dark, gritty, pre-rendered look. **Not** cartoony
   (no Stardew/Pokémon outlines or bright palettes).
+- UI (owner, 2026-11-19): carved dark stone with gold filigree, ancient and
+  embellished (scrolls, beads, set gems), **no steel and no rivets**, in a
+  phone layout. The target is the mock-up in `tools/mockups/` (PLAN
+  Milestone 11).
 - Free art for now (CC0 photos, Blender renders of CC0 models, generated
   textures); paid art later as fine-tuning. Every asset is a named PNG slot so
   it can be swapped.
@@ -90,6 +94,9 @@ than a day. Every green push also publishes a web build to the owner's draft itc
   A map's `"sound_spots"` are fixed emitters (the smithy's anvil). Dev menu → Sound plays
   every slot and pins an ambience. Sounds are slots `sounds/<id>_<n>.ogg` (credits in
   `sounds/CREDITS.md`).
+- `data/classes.gd` — the three classes (Sellsword, Ashcaller, Saltbinder):
+  start-screen text and ratings, kill power, base HP and mana.
+  `ui_orb.gdshader` — liquid orb and tube gauges for HP and mana.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
@@ -158,6 +165,9 @@ Rebuild order:
    renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
    no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
    re-render only the characters you changed.
+7. `gen_ui.py` → `ui/` (UI art in stone and gold, procedural ornaments;
+   sizes match `tools/mockups/ui_preview.gd`). Fonts in `fonts/`
+   (Marcellus SC, Spectral; OFL licences beside them).
 
 7. `gen_sounds.py` → `sounds/` beds, spot sounds and town effects (T40): CC0 OpenGameArt
    recordings made into seamless loops, plus bells, owls, the dungeon chant, the town's

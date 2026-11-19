@@ -1,11 +1,21 @@
 extends RefCounted
-# Silly things townsfolk shout at the hero when they walk past (chat_ui.gd).
-# Keyed by NPC kind; "any" is shared by every kind listed in KINDS.
+# Villagers: the silly things they shout at the hero (chat_ui.gd), and how they
+# walk about town (main.gd: spawn_group, update_npcs).
+# Lines are keyed by NPC kind; "any" is shared by every kind listed in KINDS.
 
 const KINDS := ["townsfolk", "farmer", "innkeeper"]
-const RANGE := 4             # tiles from the hero at which they may pipe up
+const RANGE := 4             # tiles from the hero at which they may pipe up on their own
+const TALK_RANGE := 3        # tap a villager: they answer once the hero is this close
 const GAP := Vector2(9.0, 20.0)   # seconds between one person's remarks (min, max)
 const QUIET := 2.5           # seconds after anyone speaks before the next can
+
+# Walking: an unhurried stroll, long pauses, mostly in little groups.
+const GROUP_KINDS := ["townsfolk", "farmer"]
+const ALONE := 0.3           # share of placed villagers with no companions
+const THREES := 0.3          # share with two companions (the rest have one): 1 extra on average
+const STEP_TIME := 0.95      # seconds per tile (was 0.45)
+const WALK_ANIM := 0.32      # run-cycle speed, times RUN_FPS (was 0.6)
+const PAUSE := Vector2(5.0, 12.0)  # seconds a group leader stands before strolling on
 
 const LINES := {
 	"any": [
@@ -19,6 +29,24 @@ const LINES := {
 		"Ha! Nice helmet, bucket brain.",
 		"Back from the caves? You smell like it.",
 		"Hey, noodle arms! Lift anything yet?",
+		"Evenin', sock sniffer!",
+		"Is that your face, or did a bat land on you?",
+		"Hullo, pickle pants!",
+		"Big hero, tiny brain. Nice to meet you!",
+		"Did you comb your hair with a fork?",
+		"Ooh, a real adventurer! Smells like old cheese.",
+		"Hiya, toad toes!",
+		"My nan swings a sword better than you.",
+		"You've got something on your chin. It's your chin.",
+		"Hey, dingbat! Mind the puddle. Too late.",
+		"Greetings, Lord of the Smelly Socks!",
+		"Don't trip over your own feet again, clumsy clogs.",
+		"Who let the snail out? Oh, it's you, slowpoke.",
+		"Brave hero, can you count to ten yet?",
+		"Say, wobble knees, how's the rat hunting?",
+		"I'd wave, but I'm holding my nose.",
+		"Psst! Your armour's on backwards. Made you look!",
+		"Hello, lumpy! I mean... hero.",
 	],
 	"townsfolk": [
 		"Ahoy, barnacle bottom!",
@@ -27,16 +55,34 @@ const LINES := {
 		"Swab the deck with your hair, mop top!",
 		"I've met eels with better manners, slimy.",
 		"Careful, the gulls think you're a sardine.",
+		"Ahoy, bilge brain! Seen any mermaids?",
+		"You walk like a crab with a cramp!",
+		"Avast, soggy socks!",
+		"I've caught bigger heroes in my nets, minnow.",
+		"Oi, squid lips! The docks are that way.",
+		"Smell that sea air? No? Because you're in the way, stinker.",
+		"Yo-ho-ho and a bottle of bath water, for you!",
+		"Shiver me timbers, it's Captain Pong!",
+		"Hey, kipper breath! Catch anything? A cold, maybe?",
 	],
 	"farmer": [
 		"Shoo! Thought you were a turnip.",
 		"Hullo, potato head!",
 		"My pig washes more than you do.",
 		"Mind the cabbages, clompy!",
+		"Oi, carrot nose! Get off my field!",
+		"Even my scarecrow has better hair, straw brain.",
+		"You've got hay in your ears, hayseed.",
+		"Moo! Sorry, thought you were one of my cows.",
+		"Hello, muddy boots! Fancy a turnip?",
+		"Shoo, shoo, chicken legs!",
 	],
 	"innkeeper": [
 		"Wipe your feet, mud muncher!",
 		"A bath's two coppers, stinky. Just saying.",
+		"Back again, belly rumble? Stew's on the fire.",
+		"No sword fights near the soup, butterfingers!",
+		"Your room's ready, snore monster.",
 	],
 }
 

@@ -14,6 +14,7 @@
 #   "structures" char -> multi-tile prop: connected tiles of that character are
 #              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
+#   "crowds"   true: villagers get companions and walk in groups (data/chatter.gd).
 #   "spawns"   char -> monster type (data/monster_types.gd).
 #   "portals"  char -> {"to": map, "at": marker (or a Vector2i tile), "label", "color",
 #              optional "needs_clear" (boss must be dead), "decal"}.
@@ -110,6 +111,7 @@ const MAPS := {
 		"fires": [{"at": Vector2(25.0, 46.6), "lift": 40, "size": 1.7}],
 		"lights": [{"tile": Vector2i(25, 47), "lift": 45, "radius": 360.0, "strength": 1.3}],
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
+		"crowds": true,
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},

@@ -1129,7 +1129,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 			spawn_monster(spawns[ch], t)
 		if npcdefs.has(ch):
 			spawn_npc(npcdefs[ch], t, rng)
-			if npcdefs[ch] in Chatter.GROUP_KINDS:
+			if map_def.get("crowds", false) and npcdefs[ch] in Chatter.GROUP_KINDS:
 				spawn_group(npcdefs[ch], t)
 
 	# Decals a map places by hand (the inn's rug): 3D renders with their shadow baked in.

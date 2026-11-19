@@ -1,7 +1,8 @@
 # Sound credits
 
-All sounds are CC0 (public domain), from OpenGameArt.org. Trimmed to 1.5 s at most,
-faded out, converted to mono OGG Vorbis. File names are slots: `<id>_<n>.ogg`.
+All sounds are CC0 (public domain), from OpenGameArt.org, or synthesised for this game by
+`tools/gen_sounds.py`. Converted to mono OGG Vorbis. File names are slots: `<id>_<n>.ogg`.
+Combat sounds (T39) are trimmed to 1.5 s at most and faded out.
 
 | Slot files | Source file | Pack | Author | Page |
 |---|---|---|---|---|
@@ -20,3 +21,32 @@ faded out, converted to mono OGG Vorbis. File names are slots: `<id>_<n>.ogg`.
 | death_skeleton_1–3 | wooden_01–03 | 100 CC0 SFX | rubberduck | same |
 | boss_cast_2 | slam_03 | 100 CC0 SFX | rubberduck | same |
 | level_up_1–2 | bell_01, bell_02 | 100 CC0 SFX | rubberduck | same |
+
+## Town, ambience and effects (T40)
+
+Built by `tools/gen_sounds.py` (it downloads the sources to `tools/.cache/sounds`). Recordings
+are filtered, levelled and made into seamless loops; spot sounds get distance (dulled, a little
+echo). The synthesised ones have no source: original sounds made in code.
+
+| Slot files | Source file | Pack / page title | Author | Page |
+|---|---|---|---|---|
+| harbour_1 | wave_01–04 (alkai beach), laid over a synthesised sea wash | Beach Ocean Waves | qubodup (from jasinski, Freesound, CC0) | https://opengameart.org/content/beach-ocean-waves |
+| woods_1 | amb_morning | AMB Morning Sounds (Perfect Loop) | Kresiek The Furry | https://opengameart.org/content/amb-morning-sounds-perfect-loop |
+| wind_1 | windy_ambiance | windy ambient noise | Some Weirdo | https://opengameart.org/content/windy-ambient-noise |
+| crickets_1 | crickets-oneloop | Crickets Ambient Noise - loopable | Wolfgang_ | https://opengameart.org/content/crickets-ambient-noise-loopable |
+| cave_1 | dungeon_ambient_1 | Loopable Dungeon Ambience | JaggedStone | https://opengameart.org/content/loopable-dungeon-ambience |
+| hearth_1 | fire | Fireplace Sound loop | PagDev | https://opengameart.org/content/fireplace-sound-loop |
+| gull_1–5 | Seagull Ambient 1, 4, 5, 6, Seagull Big Ambient 2 | Solo Seagull Sound Effects | Rango Mango | https://opengameart.org/content/solo-seagull-sound-effects |
+| anvil_1–2 | blacksmithhammer (one blow, arranged into strokes) | Blacksmith's Hammer | VishwaJai | https://opengameart.org/content/blacksmiths-hammer |
+| anvil_3 | forger | Hammer on anvil | themightyglider | https://opengameart.org/content/hammer-on-anvil |
+| dog_1–2 | dog_barking_mono (dog_2 pitched down) | Dog Barking (mono) | HaelDB (CC0 of its CC0/OGA-BY choice) | https://opengameart.org/content/dog-barking-mono |
+| clink_1–3 | glass_01, glass_02, dishes_01 | 100 CC0 SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx |
+| door_2 | door_01 | 100 CC0 SFX | rubberduck | same |
+| coins_1–3 | inventory/coin, coin2, coin3 | RPG Sound Pack | artisticdude | https://opengameart.org/content/rpg-sound-pack |
+| pickup_1–2 | inventory/cloth, cloth-heavy | RPG Sound Pack | artisticdude | same |
+| door_1 | world/door | RPG Sound Pack | artisticdude | same |
+| chant_1 | synthesised: a modal line sung in unison and an octave below over a D–A drone, in a long cave echo | — | this game | — |
+| murmur_1 | synthesised: seven pairs of made-up voices taking turns, far off | — | this game | — |
+| bell_1–2, shipbell_1 | synthesised bells (eleven split partials), heard across town | — | this game | — |
+| owl_1–3 | synthesised hoots (a tawny-like call, a single hoot, a deeper owl) | — | this game | — |
+| drip_1–3 | synthesised water drops in a cave echo | — | this game | — |

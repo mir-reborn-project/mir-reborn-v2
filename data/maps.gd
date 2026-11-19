@@ -50,6 +50,14 @@
 #                   dark the shadow layer is, colour = its tint.
 #   "grade"         colour grade: saturation, contrast, brightness, tint,
 #                   vignette (see lighting.gdshader)
+#
+# Sound (T40; ids in data/sounds.gd, played by sound.gd):
+#   "ambience"       AMBIENCES id: the looping beds and spot sounds heard here
+#   "ambience_night" the same while the lamps are lit (maps with "day_night")
+#   "ambience_zones" [{"rect": Rect2i of tiles, "day": id, "night": id}]: the first zone that
+#                    holds the hero's tile wins over the map's own ambience
+#   "sound_spots"    fixed emitters: [{"id": SOUNDS id, "tile", "every": [shortest, longest s],
+#                    optional "day_only"}]; they pan and fade with distance from the hero
 
 const World := preload("res://data/world_saltmere.gd")
 
@@ -60,6 +68,15 @@ const MAPS := {
 		"ambient": Color(1, 1, 1),
 		"day_night": true,
 		"respawns": true,
+		# woods and fields outside the wall; inside it (and out along the piers) the town; the beach
+		# by the lighthouse the shore. The smith works by day.
+		"ambience": "wilds_day",
+		"ambience_night": "wilds_night",
+		"ambience_zones": [
+			{"rect": Rect2i(6, 43, 52, 34), "day": "town_day", "night": "town_night"},
+			{"rect": Rect2i(58, 60, 22, 20), "day": "shore_day", "night": "shore_night"},
+		],
+		"sound_spots": [{"id": "anvil", "tile": Vector2i(25, 47), "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"default_ground": "grass",
 		"ground": {
@@ -130,6 +147,7 @@ const MAPS := {
 	# Far walls (west column, north row) are tall plaster; near walls are low so they hide nothing.
 	"inn": {
 		"name": "The Tarred Gull",
+		"ambience": "tavern",
 		"theme": "saltmere",
 		"ambient": Color(0.36, 0.3, 0.25),
 		"respawns": false,
@@ -174,6 +192,7 @@ const MAPS := {
 	},
 	"warrens": {
 		"name": "The Foxfire Warrens",
+		"ambience": "cave",
 		"theme": "warrens",
 		"ambient": Color(0.22, 0.19, 0.22),
 		"respawns": false,
@@ -231,6 +250,7 @@ const MAPS := {
 	# Second dungeon: one winding passage, three side chambers, a boss room.
 	"hollow": {
 		"name": "The Hollow Deep",
+		"ambience": "cave",
 		"theme": "warrens",
 		"ambient": Color(0.17, 0.2, 0.25),
 		"respawns": false,

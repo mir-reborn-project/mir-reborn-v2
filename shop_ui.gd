@@ -26,6 +26,7 @@ var sold_tab: Button
 var sold_buttons: Array[Button] = []
 var sold_prices: Array[Label] = []
 var notice_t := 0.0
+var sound: Node             # main.gd's sound player (T40): coins on a trade
 
 
 func setup(inventory) -> void:
@@ -240,17 +241,25 @@ func _on_action() -> void:
 		return
 	if selected.has("buy"):
 		if inv.buy(id):
+			_coins()
 			_notice("Bought %s." % Inventory.info(id)["name"])
 	elif selected.has("back"):
 		if inv.buy_back(selected["back"]):
 			selected = {}
+			_coins()
 			_notice("Bought back %s." % Inventory.info(id)["name"])
 	else:
 		var paid: int = inv.sell(selected["sell"])
 		selected = {}
 		if paid > 0:
+			_coins()
 			_notice("Sold %s for %d gold." % [Inventory.info(id)["name"], paid])
 	refresh()
+
+
+func _coins() -> void:
+	if sound != null:
+		sound.play("coins")
 
 
 func _notice(text: String) -> void:

@@ -777,6 +777,7 @@ func build_ui() -> void:
 	shop_ui.visible = false
 	layer.add_child(shop_ui)
 	shop_ui.setup(inv)
+	shop_ui.sound = sound
 	if DEV_MENU:
 		dev_menu = DevMenu.new()
 		dev_menu.visible = false
@@ -1994,6 +1995,7 @@ func start_step(step: Vector2i) -> void:
 func check_portal() -> void:
 	for p: Dictionary in portals:
 		if p["tile"] == player and (cleared or not p.get("needs_clear", false)):
+			sound.play("door")
 			load_map(p["to"], p["at"])
 			return
 
@@ -2347,10 +2349,12 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 			continue
 		if gi["id"] == "gold":
 			inv.add_gold(gi["gold"])
+			sound.play("coins")
 			add_floater(above + Vector2(0, -26 * shown), "+%d gold" % gi["gold"], Color(1.0, 0.82, 0.35))
 		elif not everything:
 			continue
 		elif inv.add(gi["id"]):
+			sound.play("pickup")
 			add_floater(above + Vector2(-40, -26 * shown), Inventory.info(gi["id"])["name"], Inventory.rarity_color(gi["id"]))
 		else:
 			add_floater(above + Vector2(0, -26 * shown), "Bag full", Color(1.0, 0.5, 0.4))
@@ -2683,6 +2687,7 @@ func _process(delta: float) -> void:
 	sync_actor_shadows()
 	update_ui(delta)
 	update_lights()
+	sound.follow(map_id, map_def, player, map_def.get("day_night", false) and daynight.lamps_on())
 	update_prop_fade()
 	fx_layer.queue_redraw()
 	overlay.queue_redraw()

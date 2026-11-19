@@ -157,6 +157,7 @@ static func build(id: String) -> Dictionary:
 	var rows := interior_rows(w, d, (e["door"] as Vector2i).x - int(e["x0"]), e["kind"])
 	var def := {
 		"name": e["name"],
+		"ambience": "indoor",
 		"theme": "saltmere",
 		"ambient": Color(0.36, 0.3, 0.25),
 		"respawns": false,

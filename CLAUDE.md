@@ -81,6 +81,15 @@ than a day. Every green push also publishes a web build to the owner's draft itc
 - `data/monster_types.gd`, `data/items.gd` (items, rarities, loot tables,
   item `value`s, the merchant's `SHOP_STOCK` and `SELL_RATE`),
   `data/sprites.gd` (generated sheet layouts).
+- `sound.gd` (added by `_ready` as `sound`): effects `play(id, at_tile)` from a pool of 8;
+  ambience: `_process` calls `sound.follow()` every frame, which picks the map's
+  `"ambience"` (`"ambience_night"` while the lamps are lit; `"ambience_zones"` rects win:
+  Saltmere's walled town and its shore, woods outside) from `AMBIENCES` in
+  `data/sounds.gd`: looping beds that crossfade over 2 s, plus spot sounds (gulls, bells,
+  owls, drips) started at random round the listener on panned `AudioStreamPlayer2D`s.
+  A map's `"sound_spots"` are fixed emitters (the smithy's anvil). Dev menu → Sound plays
+  every slot and pins an ambience. Sounds are slots `sounds/<id>_<n>.ogg` (credits in
+  `sounds/CREDITS.md`).
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
@@ -148,7 +157,14 @@ Rebuild order:
    no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
    re-render only the characters you changed.
 
-Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`.
+7. `gen_sounds.py` → `sounds/` beds, spot sounds and town effects (T40): CC0 OpenGameArt
+   recordings made into seamless loops, plus bells, owls, the dungeon chant, the town's
+   murmur and cave drips synthesised in code (numpy + scipy, ffmpeg). `python3
+   tools/gen_sounds.py chant owl` rebuilds only those slots. Combat sounds (T39) were
+   cut by hand and have no script.
+
+Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
+`sounds/CREDITS.md`.
 
 ## Hard-won gotchas
 - Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the

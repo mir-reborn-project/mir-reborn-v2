@@ -8,12 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T39) has a
+- **Before starting:** check that this session's pull request (T40) has a
   green CI check, then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T40 Town sound. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T41 Character test (one CC0 character rendered at real size beside the mannequins in the Lineup gym). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -363,7 +363,7 @@ page returned nothing).
     `tools/tests/sound.gd`, `tools/tests/run_all.sh`, `CLAUDE.md` (one
     code-map line).
 
-- [ ] **T40 Town sound** — model: Sonnet (budget 35 tool calls) —
+- [x] **T40 Town sound** — model: Sonnet (budget 35 tool calls) —
   `sketch`
   - Ambience, a looping bed per map: a new `"ambience"` key in
     `data/maps.gd` (documented with the other keys at the top). Saltmere
@@ -480,7 +480,10 @@ page returned nothing).
   - **Web build:** does it load on your phone, and how long does it take?
     Is the ground drawn (grass, sand, cobbles; T42)?
   - **Sound:** Dev → Sound plays every sound; name any to swap, or to make
-    louder or quieter. Do the town beds fit by day and by night?
+    louder or quieter. Do the beds fit: the town by day and night (harbour,
+    talk, gulls, bells, the smithy's anvil), the woods outside the wall
+    (birds, wind; owls at night), the beach by the lighthouse, the inn, and
+    the dungeons' chant? The `Amb:` buttons play any of them anywhere.
   - **Character test:** Dev → Go → Lineup. Does the test character read
     better than the mannequins at real size? If not, Mixamo is next (an
     Adobe account; you download the files on a tablet or computer and
@@ -573,3 +576,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-19 | Owner request: villager chat, groups, pace | DONE | ~15 | local playthrough passed | Not a queue card: tap a townsperson, farmer or the innkeeper to hear a line (they had no tap action before); ~45 more lines; villagers stroll at half speed with 5–12 s pauses; each placed villager gets 0–2 companions (1 on average, own RNG so map spawns stay put) who follow them: 10 villagers became 23. Numbers in `data/chatter.gd`; groups only on maps with `"crowds"` (Saltmere), after CI run 128 failed the dev-menu lineup test (one NPC per kind). |
 | 2026-11-19 | T38 Dev spawns that go away | DONE | ~16 | local dev_menu + playthrough passed; CI on the PR | Dev-menu spawns carry `"dev": true` and are removed after their corpse time instead of reviving; Clear (Hero tab, in the blank cell before the Spawn buttons) removes them and drops the hero's target and sentry victims; `PASS dev clear`. Took two shots: the first script toggled the menu open and shut within one frame window. |
 | 2026-11-19 | T39 Combat sound | DONE | ~28 | local sound + playthrough passed; CI on the PR | 36 OGGs (336 KB) in `sounds/` from the three OpenGameArt packs (credits in `sounds/CREDITS.md`); `data/sounds.gd`, `sound.gd` (pool of 8, `main.gd` adds it as `sound`); hooks as on the card, but `swing` fires where `attacking = true` is set (the `anim_name` line runs every frame). Own cry/death for fox, skeleton and the boss; the rest use `cry`/`death`. Chosen by file name only, not heard: the owner names swaps at Gate 9. `PASS sound`. |
+| 2026-11-19 | T40 Town sound, widened by the owner's message (town: bells, talk, gulls; outside the wall: woods, wind, owls at night; dungeons: a deep chant-like drone) | DONE | ~50 | local run_all passed; CI on the PR | Saltmere has zones (`ambience_zones`: town inside the wall, shore by the lighthouse; the map's own `ambience` is `wilds_day`/`wilds_night`, not the card's `town_day`), and each `AMBIENCES` entry in `data/sounds.gd` is looping layers plus spot sounds panned round the listener; the smithy has an anvil emitter (`sound_spots`); the test checks map ids against `AMBIENCES`. OpenGameArt has no CC0 bells, owls, chant or crowd talk (Freesound is blocked here), so new `tools/gen_sounds.py` synthesises those and cave drips; recordings for gulls, waves, woods, wind, crickets, cave, hearth, anvil, dog, clinks, coins, pickup, door. 37 new slots, `sounds/` 2.5 MB. Picked and synthesised without hearing them (spectrograms and loop seams checked): the owner judges at Gate 9. |

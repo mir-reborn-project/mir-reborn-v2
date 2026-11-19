@@ -9,7 +9,10 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** check that this session's pull request (T40) has a
-  green CI check, then merge it (never merge a red one).
+  green CI check, then merge it (never merge a red one). After the merge,
+  open itch.io on your phone: the ground should be drawn (T42) and no error
+  panel should appear. If one does, screenshot it and send it in a session
+  ("Read PLAN.md. Here are the browser errors.").
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
@@ -438,7 +441,7 @@ page returned nothing).
     `pack_sprites.py`), `main.gd` (one `NPC_TYPES` line), `data/gyms.gd`,
     `tiles/CREDITS.md`.
 
-- [ ] **T42 Ground in phone browsers** — model: Sonnet (budget 25 tool
+- [x] **T42 Ground in phone browsers** — model: Sonnet (budget 25 tool
   calls) — `fix`
   - Why (owner's play note, 2026-11-19): on itch.io, in the owner's phone
     browser, Saltmere has no ground. Grass, sand and cobbles are black;
@@ -569,6 +572,9 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-19 | T42 fix: the real cause | DONE | ~6 | local `run_all.sh` all pass | The owner's error panel (Mali-G78, ANGLE, Chrome): `ground.gdshader` failed with "no default precision defined for variable 'float[8]'", from its local `float[8](...)` arrays. Replaced every local array with vec4 pairs (same maths); screenshots unchanged. Keep `web_errors.gd` until the owner confirms the ground, then remove it. Gotcha for CLAUDE.md: no local arrays in shaders. |
+| 2026-11-19 | T42 follow-up: still black on the owner's phone (v0.0.137) | DONE | ~8 | playthrough pass locally | The texture array didn't fix it, so the cause isn't the sampler count. Added `web_errors.gd`: web builds show the browser's console errors and the phone's WebGL limits in a panel on screen (tap to hide), so the owner's screenshot gives the real shader error. Remove it once the ground is fixed. |
+| 2026-11-19 | T42 Ground in phone browsers (done before T40 at the owner's request) | DONE | ~16 | local `run_all.sh` all pass | Grounds now one `Texture2DArray` + `vec4 mat_info[8]` (4 samplers, 8 uniform slots). Saltmere load 124 → 132 ms; texture memory 35–38 → 41–44 MB in town, +6 MB in dungeons. `w_shore` before/after: same mean colour, ground looks the same. Only the owner's phone browser can confirm the fix. |
 | 2026-11-19 | Off-plan: black ground on itch.io (owner's screenshot) | DONE | ~25 | none (`.md` only) | Owner question, no game code. Rendered the beach by the lighthouse natively, natively from the lossless web copy, and as the real web export in desktop Chromium: all three draw the ground. The APK on the owner's phone looks normal too, so only the phone browser fails, most likely on `ground.gdshader`'s WebGL limits. Owner accepted the costs of a texture array: card T42, before Gate 9. |
 | 2026-11-19 | Off-plan: CI storage quota (owner reported) | DONE | ~32 | see PR | Re-runs of main's run 119 failed at the APK upload, before any test: "Artifact storage quota has been hit" (private repo on the free plan's 500 MB; about 77 MB of artifacts a run, 119 runs, kept 90 days; the owner's waiting didn't help, most artifacts were still there). The APK now goes to a rolling `dev` pre-release (release files don't count); screenshots and logs are kept one day and a failed upload can't fail the run; on `main` a last step deletes artifacts older than a day. The PR's first run then failed twice installing the virtual display (Ubuntu's mirrors unreachable from the runners): that step now skips apt when xvfb and Mesa are already installed, and drops the unused mesa-utils. The next run passed every test but failed publishing to itch.io: `ITCH_TARGET` held the project's title ("Mir Reborn (dev)/Mir Reborn (dev)"), not `<user>/<game>`; that step now checks the format and is best effort (it reports, but doesn't fail the build). |
 | 2026-11-17 | Gate 8 review | DONE | ~37 | none (`.md` only; main green, run 119) | Top model; no game code. The message came without play notes; asked once with four tap questions: slice and "done when" approved, sounds and the test character from CC0 sources a session fetches, T32 after the slice (to Later); nothing on the forge light, farmhouse or combat. Found: the itch.io publish step was skipped on every run (`ITCH_TARGET` unset), and the web build is 290 MB (16 MB of sprite PNGs become ~130 MB per GPU texture format, and the web `.pck` holds two). M9 used 12/25/28/35 calls (T36 5 over its card's 30, all under 40): sizes stand. Render budget: the Hollow Deep is now the worst area, 360 of 400 draw calls (CLAUDE.md baseline updated). Checked OpenGameArt: three CC0 effect packs; no CC0 body for the UAL rig there. Then a play note: dev-menu spawns in the plaza can't be removed (they are not `summoned`, so Saltmere revives them). Milestone 10: T37 web build for phones, T38 dev spawns that go away, T39 combat sound, T40 town sound, T41 character test, Gate 9. M9 cards and the Gate 7 to T36 Log rows moved to the archive. |

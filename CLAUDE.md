@@ -130,7 +130,9 @@ than a day. Every green push also publishes a web build to the owner's draft itc
   cliffs, hedges), large damp/dry patches, anti-tiling second placement. Planks
   are "rigid" (straight edges). Water is transparent there and drawn below,
   including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
-  Up to 8 ground types per map.
+  Up to 8 ground types per map, all in one `Texture2DArray` (`grounds`, RGBA8
+  384 px layers built in `build_splat`; per-ground numbers in `mat_info`): one
+  sampler per ground broke phone browsers' WebGL limits (black ground on itch.io).
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
@@ -184,6 +186,9 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 - Fading whole trees when monsters stand behind them left the woods full of
   ghost trees; only the hero gets the see-through window (HP bars show monsters).
 - Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
+- No local arrays in shaders (`float x[8]`, `float[8](...)`): phone browsers'
+  WebGL (ANGLE on Mali) rejects them and the whole shader draws nothing. Use
+  vec4s. Web builds show browser errors on screen (`web_errors.gd`).
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
 - Poly Haven's API rejects default Python user agents; `tools/polyhaven.py`

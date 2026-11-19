@@ -35,6 +35,7 @@ const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
 const Feedback := preload("res://feedback.gd")
+const Sound := preload("res://sound.gd")
 const DayNight := preload("res://daynight.gd")
 const ChatUI := preload("res://chat_ui.gd")
 const Chatter := preload("res://data/chatter.gd")
@@ -304,6 +305,7 @@ var chat_quiet := 0.0       # seconds until anyone in town may speak again
 var talent_ui: Control
 var abilities
 var feedback := Feedback.new()
+var sound := Sound.new()
 var ability_row: Control
 var ability_buttons := {}
 var ability_sweeps := {}
@@ -622,6 +624,7 @@ func tex_colour(tex_name: String) -> Color:
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.025))
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # floor textures wrap across tiles
+	add_child(sound)
 	camera = Camera2D.new()
 	add_child(camera)
 	camera.make_current()
@@ -872,6 +875,7 @@ func complete_quest(chain: String) -> void:
 	if inv.add_xp(int(q["xp"])) > 0:
 		hero_hp = max_hp()
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
+		sound.play("level_up")
 	show_banner(msg + ")")
 
 
@@ -2005,6 +2009,7 @@ func decide_hero_action() -> void:
 		if cheb(d) <= 1:
 			facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
 			attacking = true
+			sound.play("swing")
 			attack_hit_done = false
 			anim_time = 0.0
 			return
@@ -2063,6 +2068,8 @@ func hero_hit_monster() -> void:
 	if not m["alive"]:
 		return
 	var r := hero_roll(1.0)
+	if int(r[0]) > 0:
+		sound.play("hit")
 	feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
 	hurt_monster(m, r[0], r[1])
 
@@ -2098,6 +2105,7 @@ func use_ability(id: String) -> bool:
 	var hits: Array = abilities.use(id, player, monsters, attack_target)
 	if hits.is_empty():
 		return false
+	sound.play("cast")
 	if id == "iron_skin":
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
 		if talents.unbroken():
@@ -2156,6 +2164,7 @@ func damage_hero(dmg: int, col: Color) -> void:
 	if abilities.skin_active():
 		dmg = maxi(1, roundi(dmg * float(talents.Data.find("iron_skin")["taken"])))
 	hero_hp -= dmg
+	sound.play("hero_hurt")
 	since_hit = 0.0
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, col)
 	feedback.flash(hero, Color(1.8, 0.4, 0.4), hero_rest_tint())
@@ -2230,6 +2239,7 @@ func update_hero(delta: float) -> void:
 
 func kill_monster(m: Dictionary, loot := true) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	sound.play("death_" + str(m["type"]), m["pos"])
 	m["alive"] = false
 	m["biting"] = false
 	m["cast"] = null
@@ -2249,6 +2259,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 			hero_hp = max_hp()
 			show_banner("Level %d! +1 talent point" % inv.level)
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
+			sound.play("level_up")
 	if m["boss"]:
 		cleared = true
 		show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
@@ -2446,6 +2457,8 @@ func update_monsters(delta: float) -> void:
 			update_monster_anim(m, delta)
 			continue
 		if not hero_dead and dist <= 1:
+			if not m["engaged"]:
+				sound.play("cry_" + str(m["type"]), pos)
 			m["engaged"] = true
 			if m["atk_t"] <= 0.0 and not m["biting"]:
 				start_tell(m, d)
@@ -2454,6 +2467,7 @@ func update_monsters(delta: float) -> void:
 				var p := path_to(pos, player)
 				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
 					m["engaged"] = true
+					sound.play("cry_" + str(m["type"]), pos)
 			var goal: Vector2i = player if m["engaged"] else m["home"]
 			if m["move_t"] <= 0.0 and pos != goal:
 				m["move_t"] = float(mt["move"])
@@ -2501,6 +2515,7 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 
 
 func start_cast(m: Dictionary) -> void:
+	sound.play("boss_cast", m["pos"])
 	var kind: String = m["next_cast"]
 	var centre: Vector2i = m["pos"] if kind == "slam" else player
 	var radius := 2 if kind == "slam" else 1

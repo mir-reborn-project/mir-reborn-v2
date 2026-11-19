@@ -240,7 +240,7 @@ func _build_hero() -> void:
 	god_button.toggle_mode = true
 	elite_button = _cell(grid, "Elite spawns", func() -> void: pass)
 	elite_button.toggle_mode = true
-	_cell(grid, "", func() -> void: pass).disabled = true
+	_cell(grid, "Clear", clear_spawns)
 	for id: String in MonsterTypes.TYPES:
 		_cell(grid, "Spawn " + str(MonsterTypes.TYPES[id]["name"]), spawn.bind(id))
 
@@ -267,8 +267,21 @@ func spawn(id: String) -> void:
 					continue
 				var t: Vector2i = g.player + Vector2i(dx, dy)
 				if g.tile_free(t):
-					g.spawn_monster(id, t, false, false, elite_button.button_pressed)
+					var m: Dictionary = g.spawn_monster(id, t, false, false, elite_button.button_pressed)
+					m["dev"] = true   # T38: removed after its corpse time instead of reviving
 					return
+
+
+# Removes every dev-menu monster on the map, alive or dead (freed in update_monsters).
+func clear_spawns() -> void:
+	for m: Dictionary in g.monsters:
+		if m.get("dev", false):
+			m["remove"] = true
+			if is_same(g.attack_target, m):
+				g.attack_target = null
+			for n: Dictionary in g.npcs:
+				if is_same(n["victim"], m):
+					n["victim"] = null
 
 
 # ---------------------------------------------------------------- Lights (T35)

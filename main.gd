@@ -2412,7 +2412,7 @@ func update_monsters(delta: float) -> void:
 		if not m["alive"]:
 			m["corpse_t"] -= delta
 			m["respawn_t"] -= delta
-			if m["summoned"]:
+			if m["summoned"] or m.get("dev", false):   # dev-menu spawns (T38) never revive
 				if m["corpse_t"] <= 0.0:
 					m["remove"] = true
 			elif map_def.get("respawns", true) and mt["respawn"] >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]):

@@ -438,9 +438,47 @@ page returned nothing).
     `pack_sprites.py`), `main.gd` (one `NPC_TYPES` line), `data/gyms.gd`,
     `tiles/CREDITS.md`.
 
+- [ ] **T42 Ground in phone browsers** — model: Sonnet (budget 25 tool
+  calls) — `fix`
+  - Why (owner's play note, 2026-11-19): on itch.io, in the owner's phone
+    browser, Saltmere has no ground. Grass, sand and cobbles are black;
+    decals float over the black; water, blocks, props and characters
+    draw normally. The APK on the same phone looks normal, and the same
+    web build is fine in desktop Chromium (checked 2026-11-19), so
+    `ground.gdshader` most likely fails to compile under the phone
+    browser's tighter WebGL limits: it has 11 samplers (`ground0`–`7`,
+    `weights0`/`1`, `noise`) plus Godot's own, and four `float[8]`
+    uniform arrays, each element taking a whole vec4 slot in WebGL.
+  - Fix, the same look with fewer samplers and uniforms:
+    - `build_splat` builds one `Texture2DArray` from the map's ground
+      PNGs (water excluded) with `create_from_images`. Each layer is
+      RGBA8 at 384 px (cobble 320 and planks 256 are scaled up), with
+      mipmaps. The water slot repeats layer 0 and is never sampled. Swap
+      slots stay the same: one named PNG per ground.
+    - `ground.gdshader`: `uniform sampler2DArray grounds` (filter_linear
+      _mipmap, repeat_enable) replaces `ground0`–`7`; `mat_tex` becomes
+      `texture(grounds, vec3(uv, float(i)))`. `span`, `relief`, `rigid`
+      and `is_water` become one `uniform vec4 mat_info[8]` (x span,
+      y relief, z rigid, w water). That's 4 samplers instead of 11 and
+      8 uniform slots instead of 32.
+  - Accepted costs (owner, 2026-11-19): about 4–5 MB of uncompressed
+    ground per map on the APK (it was about 1–2 MB compressed); cobble
+    and planks a little softer; a few ms more per map load.
+  - Test: `run_all.sh` passes; in the Log, perf_render texture memory
+    and Saltmere load time before and after.
+  - Images: one noon shot of `w_shore` (beach, grass, water's edge),
+    viewed once; it must look as it did before.
+  - Stop: if the shot shows the ground changed in look after two tries,
+    stop and log it. Only the owner can confirm the fix (itch.io on
+    their phone, at Gate 9). If the ground is still black there, the
+    next session's card moves `noise` into the array too.
+  - Files: `ground.gdshader`, `main.gd` (`build_splat` only),
+    `CLAUDE.md` (one line in the `ground.gdshader` paragraph).
+
 - [ ] **GATE 9** — owner plays the web build on itch.io (or the APK) with
   the dev menu. Play notes should cover:
   - **Web build:** does it load on your phone, and how long does it take?
+    Is the ground drawn (grass, sand, cobbles; T42)?
   - **Sound:** Dev → Sound plays every sound; name any to swap, or to make
     louder or quieter. Do the town beds fit by day and by night?
   - **Character test:** Dev → Go → Lineup. Does the test character read
@@ -528,6 +566,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-19 | Off-plan: black ground on itch.io (owner's screenshot) | DONE | ~25 | none (`.md` only) | Owner question, no game code. Rendered the beach by the lighthouse natively, natively from the lossless web copy, and as the real web export in desktop Chromium: all three draw the ground. The APK on the owner's phone looks normal too, so only the phone browser fails, most likely on `ground.gdshader`'s WebGL limits. Owner accepted the costs of a texture array: card T42, before Gate 9. |
 | 2026-11-19 | Off-plan: CI storage quota (owner reported) | DONE | ~32 | see PR | Re-runs of main's run 119 failed at the APK upload, before any test: "Artifact storage quota has been hit" (private repo on the free plan's 500 MB; about 77 MB of artifacts a run, 119 runs, kept 90 days; the owner's waiting didn't help, most artifacts were still there). The APK now goes to a rolling `dev` pre-release (release files don't count); screenshots and logs are kept one day and a failed upload can't fail the run; on `main` a last step deletes artifacts older than a day. The PR's first run then failed twice installing the virtual display (Ubuntu's mirrors unreachable from the runners): that step now skips apt when xvfb and Mesa are already installed, and drops the unused mesa-utils. The next run passed every test but failed publishing to itch.io: `ITCH_TARGET` held the project's title ("Mir Reborn (dev)/Mir Reborn (dev)"), not `<user>/<game>`; that step now checks the format and is best effort (it reports, but doesn't fail the build). |
 | 2026-11-17 | Gate 8 review | DONE | ~37 | none (`.md` only; main green, run 119) | Top model; no game code. The message came without play notes; asked once with four tap questions: slice and "done when" approved, sounds and the test character from CC0 sources a session fetches, T32 after the slice (to Later); nothing on the forge light, farmhouse or combat. Found: the itch.io publish step was skipped on every run (`ITCH_TARGET` unset), and the web build is 290 MB (16 MB of sprite PNGs become ~130 MB per GPU texture format, and the web `.pck` holds two). M9 used 12/25/28/35 calls (T36 5 over its card's 30, all under 40): sizes stand. Render budget: the Hollow Deep is now the worst area, 360 of 400 draw calls (CLAUDE.md baseline updated). Checked OpenGameArt: three CC0 effect packs; no CC0 body for the UAL rig there. Then a play note: dev-menu spawns in the plaza can't be removed (they are not `summoned`, so Saltmere revives them). Milestone 10: T37 web build for phones, T38 dev spawns that go away, T39 combat sound, T40 town sound, T41 character test, Gate 9. M9 cards and the Gate 7 to T36 Log rows moved to the archive. |
 | 2026-11-19 | Owner request: town chatter | DONE | ~20 | local playthrough passed | Not a queue card (asked directly by the owner): `chat_ui.gd` (bottom-left chat log, fades after 10 s, line floats over the speaker) + `data/chatter.gd` (silly PG lines); townsfolk, farmers and the innkeeper within 4 tiles pipe up every 9–20 s, one at a time. Hooks in `build_ui`, `spawn_npc`, `update_npcs`, `load_map`. Queue and "Next session" untouched. |

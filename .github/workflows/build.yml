@@ -86,12 +86,23 @@ jobs:
           ls -l build/MirReborn.apk
           unzip -lv build/MirReborn.apk | grep "lib/.*\.so"
 
+      # The browser build comes from a copy of the project whose textures are
+      # imported lossless (about PNG size), so a phone browser can load it. The
+      # APK and the tests keep the GPU-compressed import (T37: the web build was
+      # 290 MB, because the .pck stored compressed textures raw, in two formats).
       - name: Export web build
         run: |
+          WEB="$RUNNER_TEMP/webproj"
+          rsync -a --exclude /.git --exclude /.godot --exclude /build --exclude /android --exclude /tools ./ "$WEB/"
+          find "$WEB" -name '*.import' -delete
+          sed -i 's/"compress\/mode": 2/"compress\/mode": 0/' "$WEB/project.godot"
+          grep -q '"compress/mode": 0' "$WEB/project.godot"
+          timeout 10m "$GODOT" --headless --path "$WEB" --import
           mkdir -p build/web
-          timeout 10m "$GODOT" --headless --path . --export-release "Web" build/web/index.html
+          timeout 10m "$GODOT" --headless --path "$WEB" --export-release "Web" "$GITHUB_WORKSPACE/build/web/index.html"
           test -f build/web/index.html
           du -sh build/web
+          ls -l build/web
 
       # Game tests: playthrough bot, logic speed, render budget (draw calls and
       # texture memory) and a screenshot tour. Results appear on the run's

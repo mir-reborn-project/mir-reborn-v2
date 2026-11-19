@@ -58,7 +58,7 @@ push wins), and a numbered *release* is only published on manual "Run
 workflow". Workflow artifacts are kept one day and a failed upload never fails
 the run: the private repo's free Actions storage (500 MB) filled up after
 Gate 8 and blocked every run; on `main` a last step deletes artifacts older
-than a day. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins; judge phone speed on the APK, not the browser). Work happens on a feature branch; don't push to main.
+than a day. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins); the web build's textures are lossless (sharper than the APK's, about four times its texture memory), so judge look in the browser and speed on the APK. Work happens on a feature branch; don't push to main.
 
 ## Code map (main.gd is the game; data files hold content)
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,

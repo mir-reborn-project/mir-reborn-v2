@@ -121,7 +121,9 @@ than a day. Every green push also publishes a web build to the owner's draft itc
   cliffs, hedges), large damp/dry patches, anti-tiling second placement. Planks
   are "rigid" (straight edges). Water is transparent there and drawn below,
   including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
-  Up to 8 ground types per map.
+  Up to 8 ground types per map, all in one `Texture2DArray` (`grounds`, RGBA8
+  384 px layers built in `build_splat`; per-ground numbers in `mat_info`): one
+  sampler per ground broke phone browsers' WebGL limits (black ground on itch.io).
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

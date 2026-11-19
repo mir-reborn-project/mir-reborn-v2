@@ -8,12 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T38) has a
+- **Before starting:** check that this session's pull request (T39) has a
   green CI check, then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T39 Combat sound (the game's first sounds, for combat, from the CC0 packs on OpenGameArt). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T40 Town sound. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -317,7 +317,7 @@ page returned nothing).
   - Files: `dev_menu.gd`, `main.gd` (the dead-monster branch in
     `update_monsters`), `tools/tests/dev_menu.gd`.
 
-- [ ] **T39 Combat sound** — model: Sonnet (budget 35 tool calls) —
+- [x] **T39 Combat sound** — model: Sonnet (budget 35 tool calls) —
   `sketch`
   - The game has no audio yet. From the three packs above, pick by file
     name and length (a session can't listen; the owner judges at Gate 9
@@ -533,3 +533,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-19 | Owner request: town chatter | DONE | ~20 | local playthrough passed | Not a queue card (asked directly by the owner): `chat_ui.gd` (bottom-left chat log, fades after 10 s, line floats over the speaker) + `data/chatter.gd` (silly PG lines); townsfolk, farmers and the innkeeper within 4 tiles pipe up every 9–20 s, one at a time. Hooks in `build_ui`, `spawn_npc`, `update_npcs`, `load_map`. Queue and "Next session" untouched. |
 | 2026-11-19 | Owner request: villager chat, groups, pace | DONE | ~15 | local playthrough passed | Not a queue card: tap a townsperson, farmer or the innkeeper to hear a line (they had no tap action before); ~45 more lines; villagers stroll at half speed with 5–12 s pauses; each placed villager gets 0–2 companions (1 on average, own RNG so map spawns stay put) who follow them: 10 villagers became 23. Numbers in `data/chatter.gd`; groups only on maps with `"crowds"` (Saltmere), after CI run 128 failed the dev-menu lineup test (one NPC per kind). |
 | 2026-11-19 | T38 Dev spawns that go away | DONE | ~16 | local dev_menu + playthrough passed; CI on the PR | Dev-menu spawns carry `"dev": true` and are removed after their corpse time instead of reviving; Clear (Hero tab, in the blank cell before the Spawn buttons) removes them and drops the hero's target and sentry victims; `PASS dev clear`. Took two shots: the first script toggled the menu open and shut within one frame window. |
+| 2026-11-19 | T39 Combat sound | DONE | ~28 | local sound + playthrough passed; CI on the PR | 36 OGGs (336 KB) in `sounds/` from the three OpenGameArt packs (credits in `sounds/CREDITS.md`); `data/sounds.gd`, `sound.gd` (pool of 8, `main.gd` adds it as `sound`); hooks as on the card, but `swing` fires where `attacking = true` is set (the `anim_name` line runs every frame). Own cry/death for fox, skeleton and the boss; the rest use `cry`/`death`. Chosen by file name only, not heard: the owner names swaps at Gate 9. `PASS sound`. |

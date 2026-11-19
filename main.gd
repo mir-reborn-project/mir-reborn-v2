@@ -311,6 +311,7 @@ var talent_button: Button
 var talents = Talents.new()
 var quests = Quests.new()
 var quest_with = null        # quest-giver NPC the hero is walking to
+var chat_with = null         # villager the hero tapped to talk to
 var trade_with = null        # merchant NPC the hero is walking to / trading with
 var theme := {}
 var decals: Array = []
@@ -941,6 +942,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 	bolts.clear()
 	attack_target = null
 	attacking = false
+	chat_with = null
 	trade_with = null
 	if shop_ui != null:
 		shop_ui.visible = false
@@ -1127,6 +1129,8 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 			spawn_monster(spawns[ch], t)
 		if npcdefs.has(ch):
 			spawn_npc(npcdefs[ch], t, rng)
+			if map_def.get("crowds", false) and npcdefs[ch] in Chatter.GROUP_KINDS:
+				spawn_group(npcdefs[ch], t)
 
 	# Decals a map places by hand (the inn's rug): 3D renders with their shadow baked in.
 	for fd: Dictionary in map_def.get("fixed_decals", []):
@@ -1507,6 +1511,35 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 	})
 
 
+# Villagers walk in twos and threes: 0-2 companions (1 on average) stand next to
+# each placed villager and follow them around. Own RNG, so the map's stays stable.
+func spawn_group(kind: String, t: Vector2i) -> void:
+	var grng := RandomNumberGenerator.new()
+	grng.seed = hash(t) + 7
+	var leader: Dictionary = npcs[npcs.size() - 1]
+	var roll := grng.randf()
+	var extra := 0 if roll < Chatter.ALONE else (2 if roll > 1.0 - Chatter.THREES else 1)
+	var spots: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
+	for d: Vector2i in spots:
+		if extra <= 0:
+			break
+		var q := t + d
+		if q.x < 0 or q.y < 0 or q.x >= map_w or q.y >= map_h or not tile_free(q):
+			continue
+		spawn_npc(kind, q, grng)
+		npcs[npcs.size() - 1]["leader"] = leader
+		extra -= 1
+
+
+# Villager whose figure is under the screen point p, or null.
+func chat_npc_at(p: Vector2):
+	for n: Dictionary in npcs:
+		if n["kind"] in Chatter.KINDS:
+			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
+				return n
+	return null
+
+
 func update_npcs(delta: float) -> void:
 	chat_quiet -= delta
 	for n: Dictionary in npcs:
@@ -1518,7 +1551,19 @@ func update_npcs(delta: float) -> void:
 		var a := "Idle"
 		var fps := IDLE_FPS
 		var loop := true
-		if n["kind"] in Chatter.KINDS and cheb(pos - player) <= Chatter.RANGE:
+		if chat_with == n and cheb(pos - player) <= Chatter.TALK_RANGE and chat_ui != null:
+			# tapped: they turn to the hero and answer at once
+			chat_with = null
+			target = player
+			var dh: Vector2i = player - pos
+			if dh != Vector2i.ZERO:
+				n["face"] = dir_name(Vector2i(signi(dh.x), signi(dh.y)))
+			(n["path"] as Array).clear()
+			n["move_t"] = 3.0
+			chat_ui.say(n["name"], Chatter.pick(n["kind"]), nt["col"], n["spr"])
+			n["chat_t"] = randf_range(Chatter.GAP.x, Chatter.GAP.y)
+			chat_quiet = Chatter.QUIET
+		elif n["kind"] in Chatter.KINDS and cheb(pos - player) <= Chatter.RANGE:
 			n["chat_t"] -= delta
 			if n["chat_t"] <= 0.0 and chat_quiet <= 0.0 and chat_ui != null:
 				chat_ui.say(n["name"], Chatter.pick(n["kind"]), nt["col"], n["spr"])
@@ -1555,22 +1600,30 @@ func update_npcs(delta: float) -> void:
 			var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
 			if not path.is_empty():
 				a = "Run"
-				fps = RUN_FPS * 0.6
+				fps = RUN_FPS * Chatter.WALK_ANIM
 				if arrived:
 					var next: Vector2i = path[0]
 					if tile_free(next):
 						path.remove_at(0)
 						n["face"] = dir_name(next - pos)
-						n["speed"] = Vector2(next - pos).length() / 0.45
+						n["speed"] = Vector2(next - pos).length() / Chatter.STEP_TIME
 						n["pos"] = next
 					else:
 						path.clear()
 			elif arrived:
 				n["move_t"] -= delta
 				if n["move_t"] <= 0.0:
-					n["move_t"] = randf_range(2.0, 6.0)
 					var r := int(nt["wander"])
 					var goal: Vector2i = n["home"] + Vector2i(randi_range(-r, r), randi_range(-r, r))
+					n["move_t"] = randf_range(Chatter.PAUSE.x, Chatter.PAUSE.y)
+					var ld = n.get("leader")
+					if ld != null:
+						# companions drift to a spot beside their leader, soon after the leader moves
+						var lg: Vector2i = ld["path"].back() if not (ld["path"] as Array).is_empty() else ld["pos"]
+						goal = lg + Vector2i(randi_range(-1, 1), randi_range(-1, 1))
+						n["move_t"] = randf_range(0.6, 2.0)
+						if goal == lg or cheb(lg - pos) <= 2:
+							goal = pos      # already beside them: stand and chat
 					if not is_solid(goal):
 						var p := path_to(pos, goal)
 						if p.size() >= 2 and p.size() <= r * 3:
@@ -1880,6 +1933,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
 		var p := get_global_mouse_position()
 		attack_target = null
+		chat_with = null
 		trade_with = shop_npc_at(p)
 		if trade_with != null:
 			target = trade_with["pos"]
@@ -1887,6 +1941,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		quest_with = quest_npc_at(p)
 		if quest_with != null:
 			target = quest_with["pos"]
+			return
+		chat_with = chat_npc_at(p)
+		if chat_with != null:
+			if cheb(chat_with["pos"] - player) > Chatter.TALK_RANGE:
+				target = chat_with["pos"]
 			return
 		var best := INF
 		for m: Dictionary in monsters:

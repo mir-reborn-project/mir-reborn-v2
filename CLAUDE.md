@@ -116,7 +116,9 @@ locally to see them. Every green push also publishes a web build to the owner's 
   tankard behind the bar, six regulars (`drinker_*` in `NPC_TYPES`, chat lines `"drinker"`):
   one pose and direction each, the stool rendered under them and a tankard they drink from
   (`render_chars.py` `drink_stage`/`drink_pose`; female bodies and tinted hair in `setup_ue`).
-  `"label": false` hides an NPC's name tag.
+  `"label": false` hides an NPC's name tag. The hubbub is its own bed, `crowd` (the town's
+  synthesised murmur layered three times and dulled: up close the murmur sounded buzzy). A
+  tapped NPC turns to the hero only if its set has that direction.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).

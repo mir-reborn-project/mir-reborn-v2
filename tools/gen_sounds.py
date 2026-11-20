@@ -406,6 +406,17 @@ def murmur():
     return level(circ(lambda v: lp(hp(v, 120), 2200), y), -20)
 
 
+def crowd():
+    """The Tarred Gull's drinkers (owner, after the tavern went in: the murmur up close sounded off,
+    "a distortion feel"): the town's murmur laid three times over itself a third of a loop apart, so
+    no one made-up voice stands out, dulled to 1.4 kHz and given more of the room: a warm hubbub."""
+    x = murmur()
+    n = len(x)
+    y = x + 0.85 * np.roll(x, n // 3) + 0.7 * np.roll(x, 2 * n // 3)
+    y = circ(lambda v: lp(hp(v, 160), 1400, 4), y)
+    return level(verb(y, 1.1, 0.45, seed=12, loop=True), -20)
+
+
 # ---------------------------------------------------------------- bells, owls, drips
 
 BELL = [  # partial: ratio to the prime, amplitude, ring time (s); hum, prime, tierce, quint, nominal...
@@ -564,6 +575,7 @@ SLOTS = {
     "piano_1": (piano, 2),
     "harbour_1": (harbour, 0),
     "murmur_1": (murmur, 1),
+    "crowd_1": (crowd, 1),
     "woods_1": (lambda: rec_loop("amb_morning_0.ogg", 58.0, 4.0, 180), 0),
     "wind_1": (lambda: rec_loop("windy_ambiance_0.ogg", 60.0, 4.0, 60), 0),
     "crickets_1": (lambda: rec_loop("crickets-oneloop.mp3", 20.0, 2.5, 900), 0),

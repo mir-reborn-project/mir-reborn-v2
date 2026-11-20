@@ -27,6 +27,7 @@ const SOUNDS := {
 	# beds (T40): seamless loops, played BED_DB (sound.gd) under this "db"
 	"harbour": {"files": ["harbour_1"], "db": 0.0, "loop": true},
 	"murmur": {"files": ["murmur_1"], "db": 0.0, "loop": true},
+	"crowd": {"files": ["crowd_1"], "db": 0.0, "loop": true},     # the tavern's hubbub (murmur, layered and dulled)
 	"woods": {"files": ["woods_1"], "db": 0.0, "loop": true},
 	"wind": {"files": ["wind_1"], "db": 0.0, "loop": true},
 	"crickets": {"files": ["crickets_1"], "db": 0.0, "loop": true},
@@ -60,5 +61,5 @@ const AMBIENCES := {
 	"shore_night": {"layers": [["harbour", 2.0], ["wind", -4.0]], "spots": [["owl", 40.0, 90.0]]},
 	"cave": {"layers": [["cave", 0.0], ["chant", -2.0]], "spots": [["drip", 2.5, 8.0]]},
 	"indoor": {"layers": [["hearth", -2.0]], "spots": []},
-	"tavern": {"layers": [["hearth", 2.0], ["murmur", 5.0]], "spots": [["clink", 3.0, 8.0]]},
+	"tavern": {"layers": [["hearth", 2.0], ["crowd", 0.0]], "spots": [["clink", 3.0, 8.0]]},
 }

@@ -1,7 +1,7 @@
 # The inn's pianist (owner request, 2026-11-20): in the Tarred Gull a pianist sits at the piano by
 # the hearth (his own sprite set, facing it), the piano stands on its two tiles, and the piano loop
 # plays from it without a break: louder beside the piano than in the back room, and gone once the
-# hero is back in Saltmere.
+# hero is back in Saltmere. Tapping Marta (drawn facing one way only) leaves her standing there.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/pianist.gd
 extends SceneTree
 var g
@@ -45,11 +45,18 @@ func _process(delta: float) -> bool:
 				var p: AudioStreamPlayer2D = g.sound.loops[0]["player"]
 				check(p.playing and p.stream.resource_path.ends_with("piano_1.ogg"), "it plays the piano loop")
 				near_db = p.volume_db
-			g.player = Vector2i(1, 1)          # the far corner of the back room
+			g.player = Vector2i(1, 1)          # the far corner of the back room, two tiles from Marta
+			for n: Dictionary in g.npcs:
+				if n["kind"] == "innkeeper":
+					g.chat_with = n                 # as if tapped
 		2:
 			if g.sound.loops.size() == 1:
 				var far_db: float = (g.sound.loops[0]["player"] as AudioStreamPlayer2D).volume_db
 				check(far_db < near_db - 3.0, "quieter in the back room (%.1f dB) than by the piano (%.1f dB)" % [far_db, near_db])
+			for n: Dictionary in g.npcs:
+				if n["kind"] == "innkeeper":
+					check(g.chat_with == null and n["face"] == "180" and (n["spr"] as Sprite2D).visible,
+						"tapped, Marta answers and stays drawn (facing %s)" % n["face"])
 			g.load_map("saltmere", "S")
 		3:
 			check(g.sound.loops.is_empty(), "no piano in Saltmere")

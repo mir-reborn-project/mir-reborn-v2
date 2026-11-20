@@ -39,6 +39,7 @@ const Sound := preload("res://sound.gd")
 const DayNight := preload("res://daynight.gd")
 const ChatUI := preload("res://chat_ui.gd")
 const Chatter := preload("res://data/chatter.gd")
+const Classes := preload("res://data/classes.gd")
 
 # Placeholder numbers: tune by playing
 const HERO_MAX_HP := 80
@@ -50,6 +51,9 @@ const REGEN_RATE := 6.0       # HP per second once regenerating
 const POTIONS_MAX := 5
 const POTION_HEAL := 25
 const POTION_COOLDOWN := 1.5
+const TONIC_RESTORE := 30
+const MP_REGEN_BASE := 0.5    # mana per second, plus MP_REGEN_PCT of max
+const MP_REGEN_PCT := 0.02
 const CORPSE_TIME := 2.5
 const LEASH := 10             # tiles a monster will chase from home before giving up
 
@@ -382,6 +386,9 @@ var dead_time := 0.0
 var since_hit := 99.0
 var regen_acc := 0.0
 var potion_cd := 0.0
+var hero_mp := 30
+var mp_acc := 0.0
+var tonic_button: Button
 var attacking := false
 var attack_hit_done := false
 var attack_target = null
@@ -681,10 +688,11 @@ func _ready() -> void:
 	quests.load_save()
 	talents.load_save(inv.level)
 	abilities = Abilities.new(talents)
-	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
+	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()); hero_mp = mini(hero_mp, max_mp()))
 	talents.changed.connect(rebuild_ability_row)
-	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()))
+	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()); hero_mp = mini(hero_mp, max_mp()))
 	hero_hp = max_hp()
+	hero_mp = max_mp()
 	build_ui()
 	load_map("saltmere", "S")
 	if get_tree().get_script() == null:   # test scripts run the game without the start screen
@@ -783,6 +791,14 @@ func build_ui() -> void:
 	potion_button.focus_mode = Control.FOCUS_NONE
 	potion_button.pressed.connect(drink_potion)
 	layer.add_child(potion_button)
+
+	tonic_button = Button.new()
+	tonic_button.position = Vector2(910, 515)
+	tonic_button.size = Vector2(170, 80)
+	tonic_button.add_theme_font_size_override("font_size", 24)
+	tonic_button.focus_mode = Control.FOCUS_NONE
+	tonic_button.pressed.connect(drink_tonic)
+	layer.add_child(tonic_button)
 
 	bag_button = Button.new()
 	bag_button.position = Vector2(905, 610)
@@ -922,6 +938,7 @@ func complete_quest(chain: String) -> void:
 	inv.save()
 	if inv.add_xp(int(q["xp"])) > 0:
 		hero_hp = max_hp()
+		hero_mp = max_mp()
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
 		sound.play("level_up")
 	show_banner(msg + ")")
@@ -949,6 +966,20 @@ func stats_text() -> String:
 	return "Level %d (XP %d/%d)    HP %d / %d    Damage %d-%d    Regen %.1f/s" % [
 		inv.level, inv.xp, Inventory.xp_to_next(inv.level), hero_hp, max_hp(),
 		HERO_DMG_MIN + d.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + d.y + (inv.level_dmg() + talents.bonus_dmg()), inv.bonus_regen() + talents.bonus_regen()]
+
+
+func class_data() -> Dictionary:
+	var c: Dictionary = Classes.find(inv.hero_class)
+	return c if not c.is_empty() else Classes.find("sellsword")
+
+
+func max_mp() -> int:
+	var c := class_data()
+	return int(c["mp"]) + int(c["mp_per_level"]) * (inv.level - 1) + int(talents.total("mp"))
+
+
+func mp_regen() -> float:
+	return MP_REGEN_BASE + MP_REGEN_PCT * max_mp() + talents.total("mp_regen")
 
 
 func max_hp() -> int:
@@ -1967,6 +1998,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_Q:
 			drink_potion()
 			return
+		if event.keycode == KEY_E:
+			drink_tonic()
+			return
 		if event.keycode == KEY_I or event.keycode == KEY_B:
 			toggle_bag()
 			return
@@ -2025,6 +2059,16 @@ func drink_potion() -> void:
 	var healed := mini(POTION_HEAL, max_hp() - hero_hp)
 	hero_hp += healed
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "+%d" % healed, Color(0.4, 1.0, 0.4))
+
+
+func drink_tonic() -> void:
+	if hero_dead or inv.tonics <= 0 or potion_cd > 0.0 or hero_mp >= max_mp():
+		return
+	inv.use_tonic()
+	potion_cd = POTION_COOLDOWN
+	var gained := mini(TONIC_RESTORE, max_mp() - hero_mp)
+	hero_mp += gained
+	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "+%d MP" % gained, Color(0.45, 0.65, 1.0))
 
 
 # ---------------------------------------------------------------- hero
@@ -2151,9 +2195,14 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 func use_ability(id: String) -> bool:
 	if hero_dead:
 		return false
+	var cost: int = abilities.mana_cost(id)
+	if abilities.can_use(id) and hero_mp < cost:
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Not enough mana", Color(0.45, 0.65, 1.0))
+		return false
 	var hits: Array = abilities.use(id, player, monsters, attack_target)
 	if hits.is_empty():
 		return false
+	hero_mp -= cost
 	sound.play("cast")
 	if id == "iron_skin":
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
@@ -2231,6 +2280,7 @@ func respawn_hero() -> void:
 	hero_dead = false
 	abilities.clear()
 	hero_hp = max_hp()
+	hero_mp = max_mp()
 	refill_potions()
 	player = markers["S"]
 	target = player
@@ -2251,6 +2301,11 @@ func update_hero(delta: float) -> void:
 		var whole := int(regen_acc)
 		regen_acc -= whole
 		hero_hp = mini(max_hp(), hero_hp + whole)
+	if not hero_dead and hero_mp < max_mp():
+		mp_acc += mp_regen() * delta
+		var mw := int(mp_acc)
+		mp_acc -= mw
+		hero_mp = mini(max_mp(), hero_mp + mw)
 	var anim_name := "Idle"
 	if hero_dead:
 		anim_name = "Death"
@@ -2306,6 +2361,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		var gained := inv.add_xp(int(mt.get("xp", int(mt["hp"]) / 2)) * int(m["xp_mult"]))
 		if gained > 0:
 			hero_hp = max_hp()
+			hero_mp = max_mp()
 			show_banner("Level %d! +1 talent point" % inv.level)
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
 			sound.play("level_up")
@@ -2317,8 +2373,9 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 # ---------------------------------------------------------------- loot
 
 func refill_potions() -> void:
-	if inv.potions < POTIONS_MAX:
-		inv.potions = POTIONS_MAX
+	if inv.potions < POTIONS_MAX or inv.tonics < Inventory.TONIC_MAX:
+		inv.potions = maxi(inv.potions, POTIONS_MAX)
+		inv.tonics = maxi(inv.tonics, Inventory.TONIC_MAX)
 		inv.save()
 
 
@@ -2344,7 +2401,7 @@ func drop_loot(m: Dictionary) -> void:
 		var tier: String = order[mini(low + 1, 2)]
 		var pool: Array = []
 		for id: String in Items.ITEMS:
-			if Items.ITEMS[id]["rarity"] == tier and Items.ITEMS[id]["slot"] != "potion":
+			if Items.ITEMS[id]["rarity"] == tier and Items.ITEMS[id]["slot"] not in ["potion", "tonic"]:
 				pool.append(id)
 		if not pool.is_empty():
 			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
@@ -2674,8 +2731,8 @@ func update_floaters(delta: float) -> void:
 
 func update_ui(delta: float) -> void:
 	var bd: Vector2i = inv.bonus_dmg()
-	hp_label.text = "Lv %d   HP %d / %d    DMG %d-%d    Gold %d" % [
-		inv.level, hero_hp, max_hp(), HERO_DMG_MIN + bd.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + bd.y + (inv.level_dmg() + talents.bonus_dmg()), inv.gold]
+	hp_label.text = "Lv %d   HP %d / %d   MP %d / %d    DMG %d-%d    Gold %d" % [
+		inv.level, hero_hp, max_hp(), hero_mp, max_mp(), HERO_DMG_MIN + bd.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + bd.y + (inv.level_dmg() + talents.bonus_dmg()), inv.gold]
 	quest_label.text = quests.tracker()
 	if shop_ui.visible:
 		var near := false
@@ -2694,10 +2751,12 @@ func update_ui(delta: float) -> void:
 	var tp: int = talents.available(inv.level)
 	talent_button.text = "Talents (%d)" % tp if tp > 0 else "Talents"
 	potion_button.text = "Potion x%d" % inv.potions
+	tonic_button.text = "Tonic x%d" % inv.tonics
+	tonic_button.disabled = inv.tonics <= 0 or potion_cd > 0.0
 	for id: String in ability_buttons:
 		var ab: Button = ability_buttons[id]
 		var cl: float = abilities.left(id)
-		ab.disabled = cl > 0.0 or hero_dead
+		ab.disabled = cl > 0.0 or hero_dead or hero_mp < abilities.mana_cost(id)
 		ab.text = "%.0f" % ceilf(cl) if cl > 0.0 else str(talents.Data.find(id)["name"])
 		var sw: ColorRect = ability_sweeps[id]
 		sw.visible = cl > 0.0

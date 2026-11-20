@@ -1,7 +1,7 @@
 # Items, rarities and loot tables. Numbers are placeholders to tune by playing.
 #
 # Item fields:
-#   name, slot ("weapon" / "armour" / "ring" / "potion"), rarity
+#   name, slot ("weapon" / "armour" / "ring" / "potion" / "tonic"), rarity
 #   dmg [min, max]   added to the hero's base damage
 #   hp               added to max HP
 #   regen            extra HP per second, always on (even in combat)
@@ -29,6 +29,7 @@ const ITEMS := {
 	"cinder_ring": {"name": "Cinder Ring", "slot": "ring", "rarity": "rare", "dmg": [2, 2], "hp": 10, "value": 380},
 
 	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common", "value": 60},
+	"tonic": {"name": "Mana Tonic", "slot": "tonic", "rarity": "common", "restore_mp": 30, "value": 40},
 }
 
 # The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional
@@ -37,6 +38,7 @@ const ITEMS := {
 # buying it from you (rounded down, at least 1 gold).
 const SHOP_STOCK := [
 	{"id": "potion"},
+	{"id": "tonic"},
 	{"id": "rusty_sword"},
 	{"id": "padded_tunic"},
 	{"id": "copper_band"},

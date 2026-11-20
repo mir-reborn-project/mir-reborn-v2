@@ -23,6 +23,10 @@ func left(id: String) -> float:
 	return float(cd.get(id, 0.0))
 
 
+func mana_cost(id: String) -> int:
+	return int(Data.find(id).get("mana", 0))
+
+
 func can_use(id: String) -> bool:
 	return talents.has(id) and left(id) <= 0.0
 

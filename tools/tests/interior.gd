@@ -33,7 +33,7 @@ func _process(delta: float) -> bool:
 		if p["to"] == "saltmere":
 			exit_tile = p["tile"]
 	var path_door: PackedVector2Array = g.astar.get_point_path(corner, exit_tile) if exit_tile.x >= 0 else PackedVector2Array()
-	var lit: bool = g.map_lights.size() == 3 and g.npcs.size() == 1
+	var lit: bool = g.map_lights.size() == 3 and g.npcs.size() == 2     # Marta and the pianist
 	g.player = exit_tile
 	g.check_portal()
 	var back: bool = g.map_id == "saltmere" and g.player == outside and outside.x >= 0

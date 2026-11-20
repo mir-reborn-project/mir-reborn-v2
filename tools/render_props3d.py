@@ -148,6 +148,8 @@ SPRITES = {
     "hearth1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [[("@hearth",)]]},
     "counter2x1": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", -45)]]},
     "counter1x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", 45)]]},
+    # the Tarred Gull's upright piano (owner request, 2026-11-20): runs along grid y like the hearth
+    "piano1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [[("@piano",)]]},
     "stool": {"theme": "saltmere", "type": "prop", "variants": [[P("wooden_stool_01", yaw=30)]]},
     "chair": {"theme": "saltmere", "type": "prop", "variants": [[P("painted_wooden_chair_01", yaw=180)]]},
     "chest": {"theme": "saltmere", "type": "prop", "variants": [[P("treasure_chest", yaw=0, fit=0.9)]]},
@@ -791,8 +793,95 @@ def build_rug():
     quad("rugtop", [(-a, -b, z), (a, -b, z), (a, b, z), (-a, b, z)], [(0, 0), (1, 0), (1, 1), (0, 1)], mat, root)
 
 
+def wood_mat(name, dark, light, rough=0.4):
+    """Varnished wood: Blender's wave texture as grain (no download), between two linear colours."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    co = nt.nodes.new("ShaderNodeTexCoord")
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.inputs["Scale"].default_value = 2.2
+    wave.inputs["Distortion"].default_value = 9.0
+    wave.inputs["Detail"].default_value = 3.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*dark, 1)
+    ramp.color_ramp.elements[1].color = (*light, 1)
+    nt.links.new(co.outputs["Object"], wave.inputs["Vector"])
+    nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rough
+    return m
+
+
+def piano_keys():
+    """The keyboard seen from above: 52 aged ivory keys with dark gaps (generated, cached)."""
+    path = os.path.join(CACHE, "piano_keys.png")
+    if not os.path.exists(path):
+        os.makedirs(CACHE, exist_ok=True)
+        img = Image.new("RGB", (52 * 24, 96), (205, 190, 152))
+        px = img.load()
+        rng = random.Random(5)
+        for k in range(52):
+            tone = rng.uniform(0.86, 1.0)                    # yellowed unevenly, like old ivory
+            for x in range(k * 24, k * 24 + 24):
+                for y in range(96):
+                    gap = x % 24 in (0, 23)
+                    c = (60, 48, 36) if gap else tuple(int(v * tone * (0.92 + 0.08 * y / 95)) for v in (205, 190, 152))
+                    px[x, y] = c
+        img.save(path)
+    return path
+
+
+def build_piano():
+    """An old upright piano against the wall (model +y is the wall), real size: 1.48 m wide,
+    1.25 m tall, the keys at 0.72 m and 0.27 m deep in front of the case; music desk with a
+    sheet, legs under the key arms, brass pedals. Front is model -y."""
+    wood = wood_mat("pwood", (0.03, 0.013, 0.007), (0.075, 0.034, 0.016))
+    dark = flat_mat("pdark", (0.012, 0.007, 0.005), 0.5)
+    ebony = flat_mat("pebony", (0.008, 0.008, 0.009), 0.35)
+    brass = flat_mat("pbrass", (0.42, 0.26, 0.07), 0.35)
+    paper = flat_mat("ppaper", (0.52, 0.46, 0.33), 0.9)
+    keys = image_mat("pkeys", piano_keys(), 0.45)
+    root = bpy.data.objects.new("piano", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(45))
+    lo_box("plinth", -0.74, 0.74, 0.12, 0.5, 0.0, 0.07, dark, root)
+    lo_box("body", -0.68, 0.68, 0.16, 0.5, 0.07, 1.2, wood, root)
+    for s in (-1, 1):
+        lo_box("side", 0.68 * s if s > 0 else -0.74, 0.74 if s > 0 else -0.68, 0.14, 0.5, 0.0, 1.2, wood, root)
+        x0, x1 = (0.66, 0.74) if s > 0 else (-0.74, -0.66)
+        lo_box("arm", x0, x1, -0.14, 0.16, 0.62, 0.78, wood, root)
+        lo_box("leg", x0 + 0.01, x1 - 0.01, -0.12, -0.05, 0.07, 0.62, wood, root)
+        lo_box("toe", x0 - 0.01, x1 + 0.01, -0.15, 0.16, 0.0, 0.07, dark, root)
+    lo_box("panel", -0.66, 0.66, 0.13, 0.16, 0.8, 1.17, wood, root)
+    lo_box("moulding", -0.75, 0.75, 0.11, 0.17, 1.16, 1.2, dark, root)
+    lo_box("lid", -0.77, 0.77, 0.1, 0.52, 1.2, 1.25, wood, root)
+    lo_box("kneeboard", -0.66, 0.66, 0.12, 0.16, 0.07, 0.62, wood, root)
+    lo_box("keybed", -0.66, 0.66, -0.14, 0.16, 0.62, 0.69, dark, root)
+    lo_box("keyslip", -0.66, 0.66, -0.15, -0.13, 0.63, 0.705, wood, root)
+    lo_box("nameboard", -0.66, 0.66, 0.1, 0.14, 0.69, 0.8, wood, root)
+    z = 0.715
+    quad("keys", [(-0.62, -0.13, z), (0.62, -0.13, z), (0.62, 0.1, z), (-0.62, 0.1, z)],
+         [(0, 0), (1, 0), (1, 1), (0, 1)], keys, root)
+    lo_box("keyfronts", -0.62, 0.62, -0.135, -0.13, 0.69, z, keys, root)
+    wk = 1.24 / 52
+    for k in range(51):              # a black key after A, C, D, F and G (the keyboard starts on A)
+        if "ABCDEFG"[k % 7] in "ACDFG":
+            cx = -0.62 + (k + 1) * wk
+            lo_box("black", cx - 0.3 * wk, cx + 0.3 * wk, -0.03, 0.1, z, z + 0.02, ebony, root)
+    desk = lo_box("desk", -0.36, 0.36, 0.07, 0.1, 0.83, 1.03, wood, root)
+    desk.rotation_euler = (math.radians(-12), 0, 0)
+    sheet = lo_box("sheet", -0.24, 0.24, 0.062, 0.07, 0.86, 1.02, paper, root)
+    sheet.rotation_euler = (math.radians(-12), 0, 0)
+    for px_ in (-0.07, 0.0, 0.07):
+        lo_box("pedal", px_ - 0.018, px_ + 0.018, -0.02, 0.12, 0.05, 0.065, brass, root)
+    for s in (-0.5, 0.5):
+        lo_box("hinge", s - 0.03, s + 0.03, 0.095, 0.105, 0.785, 0.8, brass, root)
+
+
 BUILDERS = {"stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
-            "counter": build_counter, "rack": build_rack, "rug": build_rug}
+            "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano}
 
 
 # ------------------------------------------------------------------ output

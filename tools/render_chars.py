@@ -99,6 +99,16 @@ CHARS = {
         "mute": (0.8, 0.9),
         "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Run")},
     },
+    "pianist": {
+        # the Tarred Gull's pianist (owner request, 2026-11-20): Quaternius's Regular male seated
+        # on a bench rendered with him; his "Idle" is the playing loop, facing the piano only
+        "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png"},
+               "hair": ["Hair_Long", "Hair_Beard"]},
+        "mute": (0.8, 0.9),
+        "anims": {"Idle": ("Sitting_Idle_Loop", 1)},
+        "dirs": [315],
+        "piano": True,
+    },
     "sentry": {
         # sentries stand their post: no walking or dying needed
         "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Attack")},
@@ -352,7 +362,8 @@ def setup_ue(spec):
         bmesh.ops.delete(bm, geom=gone, context="VERTS")
         bm.to_mesh(o.data); bm.free()
     meshes += body
-    meshes += graft(os.path.join(Q_HAIR, u["hair"] + ".gltf"))
+    for h in u["hair"] if isinstance(u["hair"], list) else [u["hair"]]:
+        meshes += graft(os.path.join(Q_HAIR, h + ".gltf"))
     meshes += graft(os.path.join(Q_HAIR, "Eyebrows_Regular.gltf"))
     # textures: the darkest colour set for the outfit, the dark skin for the body
     skin = os.path.join(Q_TEX, "Base", "T_Regular_Male_Dark_BaseColor.png")
@@ -819,6 +830,78 @@ def render_frame(rig, path):
     bpy.ops.render.render(write_still=True)
 
 
+# The pianist: the keys' tops are 0.715 m up and their front edge 0.45 m in front of his hips
+# (render_props3d.py "piano1x2"); his wrists rest a little above and behind the fingertips.
+PIANO_WRIST = (0.46, 0.79)      # metres in front of the hips, height
+
+
+def turn_bone(rig, name, axis, angle):
+    """Turns a posed bone (and so everything below it) about a world axis through its head."""
+    pb = rig.pose.bones[name]
+    ax = (rig.matrix_world.to_3x3().inverted() @ axis).normalized()
+    m = pb.matrix.copy()
+    head = m.translation.copy()
+    m.translation = Vector((0, 0, 0))
+    m = Matrix.Rotation(angle, 4, ax) @ m
+    m.translation = head
+    pb.matrix = m
+    bpy.context.view_layer.update()
+
+
+def piano_stage(rig, src, d, f0):
+    """A bench under the seated figure, his hips moved over the sprite's anchor (so the game draws
+    him in front of the piano), and IK on both forearms towards targets on the keys."""
+    sc = bpy.context.scene
+    sc.frame_set(f0)
+    pin_root(src)
+    retarget(src, rig)
+    hips = rig.matrix_world @ rig.pose.bones["pelvis"].head
+    rig.location -= Vector((hips.x, hips.y, 0.0))
+    bpy.context.view_layer.update()
+    a = math.radians(d)
+    fwd, right = Vector((math.sin(a), math.cos(a), 0.0)), Vector((math.cos(a), -math.sin(a), 0.0))
+    seat = hips.z - 0.1
+    wood = material("bench", (0.2, 0.12, 0.07), 0.5, 0.0)
+
+    def part(along, ahead, z, size):
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        o = bpy.context.active_object
+        o.scale = size
+        o.location = right * along + fwd * (ahead - 0.06) + Vector((0.0, 0.0, z))
+        o.rotation_euler = (0.0, 0.0, -a)
+        o.data.materials.append(wood)
+
+    part(0.0, 0.0, seat - 0.025, (0.9, 0.36, 0.05))
+    for sx in (-0.4, 0.4):
+        for sy in (-0.14, 0.14):
+            part(sx, sy, (seat - 0.05) / 2, (0.05, 0.05, seat - 0.05))
+    targets = {}
+    for side in ("l", "r"):
+        e = bpy.data.objects.new("ik_" + side, None)
+        sc.collection.objects.link(e)
+        c = rig.pose.bones["lowerarm_" + side].constraints.new("IK")
+        c.target = e
+        c.chain_count = 2
+        targets[side] = e
+    return {"fwd": fwd, "right": right, "targets": targets}
+
+
+def piano_pose(rig, st, i, n):
+    """One frame of playing, periodic over the n frames: the right hand runs a melody up and down,
+    the left keeps time with chords, the body leans in and sways, the head nods."""
+    t = 2 * math.pi * i / n
+    fwd, right = st["fwd"], st["right"]
+    reach, wz = PIANO_WRIST
+    turn_bone(rig, "spine_01", right, -0.1)                   # lean in to the keys
+    turn_bone(rig, "spine_03", fwd, 0.05 * math.sin(t))       # sway with the phrase
+    turn_bone(rig, "Head", right, -0.12 + 0.06 * math.sin(2 * t + 0.6))
+    r_lat = 0.2 + 0.07 * math.sin(2 * t + 0.3) + 0.03 * math.sin(5 * t)
+    l_lat = -0.21 + 0.05 * math.sin(t + 1.0)
+    st["targets"]["r"].location = fwd * reach + right * r_lat + Vector((0, 0, wz - 0.014 * abs(math.sin(5 * t))))
+    st["targets"]["l"].location = fwd * reach + right * l_lat + Vector((0, 0, wz - 0.018 * max(0.0, math.cos(4 * t))))
+    bpy.context.view_layer.update()
+
+
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
     src = None
@@ -842,8 +925,9 @@ def render_char(name, spec, tmp):
         act = set_action(src or rig, action)
         f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
         frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
-        for d in DIRS:
+        for d in spec.get("dirs", DIRS):
             rig.rotation_euler = (0, 0, off - math.radians(d))
+            stage = piano_stage(rig, src, d, frames[0]) if spec.get("piano") else None
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for i, f in enumerate(frames):
                 sc.frame_set(f)
@@ -852,13 +936,15 @@ def render_char(name, spec, tmp):
                     retarget(src, rig)
                 else:
                     pin_root(rig)
+                if stage:
+                    piano_pose(rig, stage, i, len(frames))
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
                 strip.paste(Image.open(p), (i * frame, 0))
             # 256-colour PNG: ~5x smaller, visually the same at sprite size
             strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
             strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)
-        print(name, anim, "%d frames x %d dirs" % (len(frames), len(DIRS)), flush=True)
+        print(name, anim, "%d frames x %d dirs" % (len(frames), len(spec.get("dirs", DIRS))), flush=True)
 
 
 def test_sheet(tmp):

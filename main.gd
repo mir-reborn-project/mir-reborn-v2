@@ -101,6 +101,11 @@ const NPC_TYPES := {
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
 	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "townsfolk", "tint": Color(1.0, 0.82, 0.7), "scale": 0.97, "wander": 0,
 		"col": Color(1.0, 0.75, 0.5), "face": "000"},
+	# the Tarred Gull's pianist (owner request, 2026-11-20): his "Idle" is the playing loop, rendered
+	# facing the piano only; "nudge" (tiles) draws him on his bench at the keys, sorted at his own tile
+	# (in front of the piano's last column)
+	"pianist": {"names": ["Old Fenn, Pianist"], "set": "pianist", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.8, 0.95), "face": "315", "nudge": Vector2(-0.43, -0.5)},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 	# T41: a CC0 test character for Gate 9 to judge (only in the Lineup gym)
@@ -1524,7 +1529,7 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 	spr.modulate = tint
 	# Use the pre-rendered set if it's there, else fall back to the hero's sprites.
 	var set_id: String = nt.get("set", "hero")
-	if get_tex(set_id, "Idle", "180") == null:
+	if get_tex(set_id, "Idle", nt.get("face", "180")) == null:
 		set_id = "hero"
 	actors.add_child(spr)
 	add_actor_shadow(spr)
@@ -1660,6 +1665,9 @@ func update_npcs(delta: float) -> void:
 		n["anim_t"] += delta
 		var spr: Sprite2D = n["spr"]
 		var prog := show_frame(spr, n["set"], a, n["face"], n["anim_t"], fps, loop)
+		var nudge: Vector2 = nt.get("nudge", Vector2.ZERO)
+		if nudge != Vector2.ZERO:
+			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
 		if n["greet"] and prog >= 1.0:
 			n["greet"] = false
 		if n["busy"]:
@@ -3072,7 +3080,8 @@ func draw_fx(ci: CanvasItem) -> void:
 	for n: Dictionary in npcs:
 		if cheb(n["pos"] - player) > 16:
 			continue
-		ci.draw_set_transform(grid_to_screen(n["draw"]), 0.0, Vector2(1.0, 0.5))
+		var nudge: Vector2 = NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)    # under the pianist's bench
+		ci.draw_set_transform(grid_to_screen(n["draw"] + nudge), 0.0, Vector2(1.0, 0.5))
 		ci.draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.3))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for m: Dictionary in monsters:

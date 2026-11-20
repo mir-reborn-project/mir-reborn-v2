@@ -39,6 +39,7 @@ run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.g
 run hud 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/hud.gd
 run dungeon2 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dungeon2.gd
 run interior 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
+run pianist 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/pianist.gd
 run dev_menu 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dev_menu.gd
 run sound 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/sound.gd
 run start_screen 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/start_screen.gd

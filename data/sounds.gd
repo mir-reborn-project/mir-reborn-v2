@@ -33,6 +33,8 @@ const SOUNDS := {
 	"cave": {"files": ["cave_1"], "db": 0.0, "loop": true},
 	"chant": {"files": ["chant_1"], "db": 0.0, "loop": true},
 	"hearth": {"files": ["hearth_1"], "db": 0.0, "loop": true},
+	# the inn's pianist: a looping "sound_spots" emitter at the piano, at this "db" (no BED_DB)
+	"piano": {"files": ["piano_1"], "db": -10.0, "loop": true, "pitch": 0.0},
 	# spot sounds (T40): dropped round the listener by an ambience, or by a map's "sound_spots"
 	"gull": {"files": ["gull_1", "gull_2", "gull_3", "gull_4", "gull_5"], "db": -14.0},
 	"bell": {"files": ["bell_1", "bell_2"], "db": -13.0, "pitch": 0.0},

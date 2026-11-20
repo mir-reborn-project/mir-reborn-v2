@@ -98,6 +98,7 @@ than a day. Every green push also publishes a web build to the owner's draft itc
   start-screen text and ratings, kill power, base HP and mana.
   `ui_orb.gdshader` — liquid orb and tube gauges for HP and mana.
 - `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` is the choice.
+- `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade

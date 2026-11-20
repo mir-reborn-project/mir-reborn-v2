@@ -88,8 +88,7 @@ func _process(_delta: float) -> bool:
 			g.set_process(true)
 			actors_visible(true)
 			old_hud.visible = true
-			for n in [g.title_label, g.hp_label, g.quest_label, g.potion_button, g.bag_button,
-					g.talent_button, g.ability_row, g.banner]:
+			for n in [g.title_label, g.hud, g.banner]:
 				n.visible = false
 			for c in old_hud.get_children():
 				if c is Button and c.text == "Dev":

@@ -99,8 +99,24 @@ const NPC_TYPES := {
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
-	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "townsfolk", "tint": Color(1.0, 0.82, 0.7), "scale": 0.97, "wander": 0,
-		"col": Color(1.0, 0.75, 0.5), "face": "000"},
+	# behind the bar, polishing a tankard (owner request, 2026-11-20: the inn as a tavern)
+	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "barkeep", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(1.0, 0.75, 0.5), "face": "180", "nudge": Vector2(0, 0.25)},
+	# The Tarred Gull's regulars (owner request, 2026-11-20): one pose and direction each, the seat
+	# rendered under them and a tankard they drink from; "nudge" puts them at the bar or the table,
+	# "label": false keeps the room free of name tags (they still talk: data/chatter.gd "drinker").
+	"drinker_bar": {"names": ["Dockhand"], "set": "drinker_bar", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "045", "nudge": Vector2(0, -0.28), "label": false},
+	"drinker_bar2": {"names": ["Sailor"], "set": "drinker_bar2", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "045", "nudge": Vector2(0, -0.28), "label": false},
+	"drinker_stand": {"names": ["Net Mender"], "set": "drinker_stand", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "045", "nudge": Vector2(0, -0.35), "label": false},
+	"drinker_e": {"names": ["Fisherman"], "set": "drinker_e", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "135", "nudge": Vector2(0.28, 0), "label": false},
+	"drinker_w": {"names": ["Cooper"], "set": "drinker_w", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "315", "nudge": Vector2(-0.28, 0), "label": false},
+	"drinker_w2": {"names": ["Ropewalker"], "set": "drinker_w2", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "315", "nudge": Vector2(-0.28, 0), "label": false},
 	# the Tarred Gull's pianist (owner request, 2026-11-20): his "Idle" is the playing loop, rendered
 	# facing the piano only; "nudge" (tiles) draws him on his bench at the keys, sorted at his own tile
 	# (in front of the piano's last column)
@@ -3137,9 +3153,9 @@ func _draw_overlay() -> void:
 		overlay.draw_string_outline(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 4, Color.BLACK)
 		overlay.draw_string(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
 	for n: Dictionary in npcs:
-		if cheb(n["pos"] - player) > 9:
+		if cheb(n["pos"] - player) > 9 or not NPC_TYPES[n["kind"]].get("label", true):
 			continue
-		var nc := grid_to_screen(n["draw"]) + Vector2(-80, -150)
+		var nc := grid_to_screen(n["draw"] + NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)) + Vector2(-80, -150)
 		var ncol: Color = NPC_TYPES[n["kind"]]["col"]
 		overlay.draw_string_outline(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, 5, Color.BLACK)
 		overlay.draw_string(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, ncol)

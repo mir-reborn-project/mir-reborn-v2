@@ -110,6 +110,13 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (`render_props3d.py` `build_piano`) and a `"loop": true` sound spot (`sound.gd` `start_loop`:
   `piano_1.ogg`, Joth's CC0 piano loops made into a set list by `gen_sounds.py piano`).
   `render_chars.py` `piano_stage`/`piano_pose`: the bench, IK hands on the keys, the sway.
+- The Tarred Gull as a tavern (owner request, 2026-11-20): the bar (`bar2x1`/`bar1x2`: the
+  counter with tankards and bottles, `build_counter(angle, True)`), keg racks behind it, the
+  inglenook `hearth1x3` (`build_inglenook`) with a big fire, Marta (`barkeep` set) polishing a
+  tankard behind the bar, six regulars (`drinker_*` in `NPC_TYPES`, chat lines `"drinker"`):
+  one pose and direction each, the stool rendered under them and a tankard they drink from
+  (`render_chars.py` `drink_stage`/`drink_pose`; female bodies and tinted hair in `setup_ue`).
+  `"label": false` hides an NPC's name tag.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).

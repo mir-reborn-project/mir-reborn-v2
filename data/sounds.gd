@@ -60,5 +60,5 @@ const AMBIENCES := {
 	"shore_night": {"layers": [["harbour", 2.0], ["wind", -4.0]], "spots": [["owl", 40.0, 90.0]]},
 	"cave": {"layers": [["cave", 0.0], ["chant", -2.0]], "spots": [["drip", 2.5, 8.0]]},
 	"indoor": {"layers": [["hearth", -2.0]], "spots": []},
-	"tavern": {"layers": [["hearth", -2.0], ["murmur", 3.0]], "spots": [["clink", 4.0, 11.0]]},
+	"tavern": {"layers": [["hearth", 2.0], ["murmur", 5.0]], "spots": [["clink", 3.0, 8.0]]},
 }

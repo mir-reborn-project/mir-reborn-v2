@@ -109,6 +109,50 @@ CHARS = {
         "dirs": [315],
         "piano": True,
     },
+    # the Tarred Gull's regulars and Marta behind the bar (owner request, 2026-11-20), one direction
+    # each: two on bar stools and one standing at the bar (facing it), three at the tables
+    "drinker_bar": {
+        "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
+               "hair": "Hair_Buzzed", "hair_tint": (0.42, 0.28, 0.18)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ("Sitting_Idle_Loop", 1)}, "passes": 2, "dirs": [45],
+        "stage": {"seat": 0.75, "rest": (0.5, 1.05), "lean": 0.08},
+    },
+    "drinker_bar2": {
+        "ue": {"outfit": "Male_Ranger", "tex": {"MI_Ranger": "Ranger/T_Ranger_BaseColor.png"},
+               "hair": ["Hair_SimpleParted", "Hair_Beard"], "hair_tint": (0.26, 0.22, 0.2)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ("Sitting_Talking_Loop", 1)}, "dirs": [45],
+        "stage": {"seat": 0.75, "rest": (0.5, 1.05), "lean": 0.08},
+    },
+    "drinker_stand": {
+        "ue": {"outfit": "Female_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png"},
+               "body": "female", "height": 1.7, "hair": "Hair_Buns", "hair_tint": (0.72, 0.36, 0.2)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ("Idle_Loop", 1)}, "dirs": [45],
+        "stage": {"rest": (0.42, 1.05), "lean": 0.1},
+    },
+    "drinker_e": {
+        "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png"},
+               "hair": ["Hair_Long", "Hair_Beard"], "hair_tint": (0.5, 0.33, 0.2)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ("Sitting_Talking_Loop", 1)}, "dirs": [135],
+        "stage": {"seat": 0.45, "rest": (0.48, 0.76), "lean": 0.06},
+    },
+    "drinker_w": {
+        "ue": {"outfit": "Male_Ranger", "tex": {"MI_Ranger": "Ranger/T_Ranger_3_BaseColor.png"},
+               "hair": "Hair_Buzzed", "hair_tint": (0.95, 0.8, 0.52)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ("Sitting_Idle_Loop", 1)}, "passes": 2, "dirs": [315],
+        "stage": {"seat": 0.45, "rest": (0.48, 0.76), "lean": 0.06},
+    },
+    "drinker_w2": {
+        "ue": {"outfit": "Female_Ranger", "tex": {"MI_Ranger": "Ranger/T_Ranger_BaseColor.png"},
+               "body": "female", "height": 1.7, "hair": "Hair_Long", "hair_tint": (0.24, 0.2, 0.18)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ("Sitting_Talking_Loop", 1)}, "dirs": [315],
+        "stage": {"seat": 0.45, "rest": (0.48, 0.76), "lean": 0.06},
+    },
+    "barkeep": {
+        "ue": {"outfit": "Female_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
+               "body": "female", "height": 1.7, "hair": "Hair_Buns", "hair_tint": (0.45, 0.3, 0.2)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ("Idle_Loop", 1)}, "dirs": [180],
+        "stage": {"wipe": True},
+    },
     "sentry": {
         # sentries stand their post: no walking or dying needed
         "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Attack")},
@@ -351,7 +395,9 @@ def setup_ue(spec):
                 bpy.data.objects.remove(o)
         return out
 
-    body = [o for o in graft(Q_BODY) if o.name == "SuperHero_Male"]
+    female = u.get("body") == "female"
+    body = [o for o in graft(Q_BODY.replace("Male", "Female") if female else Q_BODY)
+            if o.name.lower().startswith("superhero_")]
     for o in body:     # keep only head, neck and hands: the outfit covers the rest
         keep = {i for i, g in enumerate(o.vertex_groups) if g.name in ("Head", "neck_01", "hand_l", "hand_r")
                 or g.name.startswith(("index_", "middle_", "ring_", "pinky_", "thumb_"))}
@@ -364,18 +410,21 @@ def setup_ue(spec):
     meshes += body
     for h in u["hair"] if isinstance(u["hair"], list) else [u["hair"]]:
         meshes += graft(os.path.join(Q_HAIR, h + ".gltf"))
-    meshes += graft(os.path.join(Q_HAIR, "Eyebrows_Regular.gltf"))
+    meshes += graft(os.path.join(Q_HAIR, "Eyebrows_Female.gltf" if female else "Eyebrows_Regular.gltf"))
     # textures: the darkest colour set for the outfit, the dark skin for the body
-    skin = os.path.join(Q_TEX, "Base", "T_Regular_Male_Dark_BaseColor.png")
+    skin = os.path.join(Q_TEX, "Base", "T_Regular_%s_Dark_BaseColor.png" % ("Female" if female else "Male"))
+    done = set()
     for o in meshes:
         for sl in o.material_slots:
             m = sl.material
-            if not m:
+            if not m or m.name in done:
                 continue
+            done.add(m.name)
+            key = m.name.split(".")[0]          # an outfit's parts may import as MI_Peasant and MI_Peasant.001
             path = None
-            if m.name in u["tex"]:
-                path = os.path.join(Q_TEX, u["tex"][m.name])
-            elif "Regular_Male" in m.name or "Superhero" in m.name.title():
+            if key in u["tex"]:
+                path = os.path.join(Q_TEX, u["tex"][key])
+            elif "Regular_" in m.name or "Superhero" in m.name.title():
                 path = skin
             elif "Hair" in m.name:
                 path = os.path.join(Q_UBC, "Hairstyles", "Textures", "T_Hair_1_BaseColor.png")
@@ -393,13 +442,21 @@ def setup_ue(spec):
             hsv.inputs["Value"].default_value = spec["mute"][1]
             nt.links.new(tex.outputs["Color"], hsv.inputs["Color"])
             nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
+            if "Hair" in m.name and u.get("hair_tint"):     # the hair textures are grey, made to be tinted
+                mul = nt.nodes.new("ShaderNodeMix")
+                mul.data_type = "RGBA"
+                mul.blend_type = "MULTIPLY"
+                mul.inputs[0].default_value = 1.0
+                nt.links.new(hsv.outputs["Color"], mul.inputs[6])
+                mul.inputs[7].default_value = (*[c ** 2.2 for c in u["hair_tint"]], 1.0)
+                nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
             for k in list(bsdf.inputs["Normal"].links):
                 nt.links.remove(k)
             bsdf.inputs["Roughness"].default_value = 0.85
             bsdf.inputs["Metallic"].default_value = 0.0
     bpy.context.view_layer.update()
     top = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
-    trg.scale = (1.83 / top,) * 3
+    trg.scale = (u.get("height", 1.83) / top,) * 3
     bpy.context.view_layer.update()
     return trg, meshes, src
 
@@ -902,6 +959,114 @@ def piano_pose(rig, st, i, n):
     bpy.context.view_layer.update()
 
 
+# The Tarred Gull's patrons and Marta (owner request, 2026-11-20): one direction each, a tankard in
+# hand. "stage": "seat" (seat height, rendered with them; none: standing), "rest" (where the mug
+# stands: metres in front of the hips, the surface's height: a table 0.76, the bar 1.05), "lean",
+# "wipe" (Marta polishes her tankard at her chest instead of drinking).
+def tankard():
+    wood = material("tankard", (0.42, 0.27, 0.15), 0.6, 0.0)
+    band = material("band", (0.32, 0.32, 0.33), 0.4, 0.6)
+    foam = material("foam", (0.93, 0.87, 0.72), 0.9, 0.0)
+    root = bpy.data.objects.new("tankard", None)
+    bpy.context.scene.collection.objects.link(root)
+
+    def cyl(r, h, z, m):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=r, depth=h, location=(0, 0, z))
+        o = bpy.context.active_object
+        o.data.materials.append(m)
+        o.parent = root
+    cyl(0.045, 0.15, 0.075, wood)
+    for z in (0.025, 0.125):
+        cyl(0.048, 0.012, z, band)
+    cyl(0.04, 0.012, 0.148, foam)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.035, minor_radius=0.01, location=(0.06, 0, 0.08),
+                                     rotation=(math.pi / 2, 0, 0))
+    h = bpy.context.active_object
+    h.data.materials.append(band)
+    h.parent = root
+    return root
+
+
+def ease(x):
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def drink_stage(rig, src, d, f0, spec):
+    """Hips over the sprite's anchor (raised for a bar stool), the stool under them, IK on both
+    forearms and a tankard."""
+    st = spec["stage"]
+    sc = bpy.context.scene
+    sc.frame_set(f0)
+    pin_root(src)
+    retarget(src, rig)
+    hips = rig.matrix_world @ rig.pose.bones["pelvis"].head
+    seat = st.get("seat")
+    rig.location += Vector((-hips.x, -hips.y, (seat - 0.45) if seat else 0.0))   # the clip sits at 0.45 m
+    bpy.context.view_layer.update()
+    a = math.radians(d)
+    fwd, right = Vector((math.sin(a), math.cos(a), 0.0)), Vector((math.cos(a), -math.sin(a), 0.0))
+    if seat:
+        wood = material("stool", (0.24, 0.15, 0.09), 0.6, 0.0)
+
+        def part(along, ahead, z0, z1, w, dp):
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            o = bpy.context.active_object
+            o.scale = (w, dp, z1 - z0)
+            o.location = right * along + fwd * ahead + Vector((0.0, 0.0, (z0 + z1) / 2))
+            o.rotation_euler = (0.0, 0.0, -a)
+            o.data.materials.append(wood)
+        c = -0.06
+        part(0.0, c, seat - 0.04, seat, 0.34, 0.34)
+        for sx in (-0.13, 0.13):
+            for sy in (-0.13, 0.13):
+                part(sx, c + sy, 0.0, seat - 0.04, 0.04, 0.04)
+        if seat > 0.6:
+            part(0.0, c - 0.13, 0.26, 0.29, 0.3, 0.035)        # a bar stool's foot rail
+    targets = {}
+    for side in ("l", "r"):
+        e = bpy.data.objects.new("ik_" + side, None)
+        sc.collection.objects.link(e)
+        cns = rig.pose.bones["lowerarm_" + side].constraints.new("IK")
+        cns.target = e
+        cns.chain_count = 2
+        targets[side] = e
+    return {"fwd": fwd, "right": right, "targets": targets, "mug": tankard(), "st": st}
+
+
+def drink_pose(rig, s, i, n):
+    """One frame: the tankard stands on the bar or table under the right hand, is lifted to the
+    mouth (0.62-0.72 of the loop), drunk from with the head back (to 0.82) and set down (to 0.92);
+    the left hand rests on the surface; the body sways a little. Marta polishes hers instead."""
+    st, fwd, right = s["st"], s["fwd"], s["right"]
+    up = Vector((0.0, 0.0, 1.0))
+    t = 2 * math.pi * i / n
+    p = i / n
+    turn_bone(rig, "spine_01", right, -st.get("lean", 0.06))
+    turn_bone(rig, "spine_03", fwd, 0.03 * math.sin(t))
+    yaw = Matrix.Rotation(math.atan2(right.y, right.x), 4, "Z")      # handle towards the right hand
+    if st.get("wipe"):
+        turn_bone(rig, "Head", right, -0.08 + 0.03 * math.sin(t))
+        cup = fwd * 0.3 + up * 1.06
+        s["mug"].matrix_world = Matrix.Translation(cup) @ yaw
+        s["targets"]["l"].location = cup + up * 0.06 - right * 0.08
+        s["targets"]["r"].location = cup + up * (0.1 + 0.03 * math.sin(2 * t)) + right * (0.05 + 0.03 * math.cos(2 * t)) + fwd * 0.03
+        bpy.context.view_layer.update()
+        return
+    reach, top = st.get("rest", (0.48, 0.76))
+    lift = ease((p - 0.62) / 0.1) - ease((p - 0.82) / 0.1)
+    tip = ease((p - 0.7) / 0.05) - ease((p - 0.8) / 0.05)
+    turn_bone(rig, "Head", right, 0.22 * tip - 0.05)
+    head = rig.matrix_world @ rig.pose.bones["Head"].head
+    mouth = head + fwd * 0.13 + up * 0.04
+    rest = fwd * reach + right * 0.12 + up * top
+    base = rest.lerp(mouth - up * 0.11 + fwd * 0.02, lift)
+    s["mug"].matrix_world = Matrix.Translation(base) @ Matrix.Rotation(1.0 * tip, 4, right) @ yaw
+    s["targets"]["r"].location = base + up * 0.08 + right * 0.09 - fwd * 0.02
+    s["targets"]["l"].location = fwd * (reach - 0.04) - right * 0.18 + up * (top + 0.05 + 0.01 * math.sin(t))
+    bpy.context.view_layer.update()
+
+
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
     src = None
@@ -925,9 +1090,12 @@ def render_char(name, spec, tmp):
         act = set_action(src or rig, action)
         f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
         frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
+        frames = frames * spec.get("passes", 1)
         for d in spec.get("dirs", DIRS):
             rig.rotation_euler = (0, 0, off - math.radians(d))
             stage = piano_stage(rig, src, d, frames[0]) if spec.get("piano") else None
+            if "stage" in spec:
+                stage = drink_stage(rig, src, d, frames[0], spec)
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for i, f in enumerate(frames):
                 sc.frame_set(f)
@@ -937,7 +1105,7 @@ def render_char(name, spec, tmp):
                 else:
                     pin_root(rig)
                 if stage:
-                    piano_pose(rig, stage, i, len(frames))
+                    (drink_pose if "stage" in spec else piano_pose)(rig, stage, i, len(frames))
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
                 strip.paste(Image.open(p), (i * frame, 0))

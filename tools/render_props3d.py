@@ -146,6 +146,11 @@ SPRITES = {
     # ---- inn furnishing kit (T24), real size. Structures: "hearth1x2" and "counter1x2" run along
     # grid y (front to the lower right), "counter2x1" along grid x (front to the lower left).
     "hearth1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [[("@hearth",)]]},
+    # the Tarred Gull as a tavern (owner request, 2026-11-20): an inglenook for a big fire, and the bar
+    # with tankards and bottles on it
+    "hearth1x3": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [[("@hearth", True)]]},
+    "bar2x1": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", -45, True)]]},
+    "bar1x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", 45, True)]]},
     "counter2x1": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", -45)]]},
     "counter1x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@counter", 45)]]},
     # the Tarred Gull's upright piano (owner request, 2026-11-20): runs along grid y like the hearth
@@ -690,10 +695,14 @@ def lo_box(name, x0, x1, y0, y1, z0, z1, mat, parent):
     return box(name, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), mat, parent)
 
 
-def build_hearth():
+def build_hearth(big=False):
     """A stone fireplace against the wall (model +y is the wall): 1.6 m wide, 1.4 m
     to the mantel, an opening 0.9 m wide and high, a chimney breast to 2.6 m, iron
-    fire-dogs and logs. The flames are the game's own glow, not part of the sprite."""
+    fire-dogs and logs. The flames are the game's own glow, not part of the sprite.
+    big: the tavern's inglenook over three tiles, 2.9 m wide, an opening 1.5 m wide and
+    1.15 m high, the mantel at 1.65 m, the breast to 3 m, a heap of logs."""
+    if big:
+        return build_inglenook()
     stone = image_mat("hstone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
     wood = photo_mat("hwood", "weathered_brown_planks", 0.85)
     soot = flat_mat("soot", (0.012, 0.011, 0.01), 1.0)
@@ -721,9 +730,50 @@ def build_hearth():
         c.parent = root
 
 
-def build_counter(angle):
+def build_inglenook():
+    stone = image_mat("hstone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
+    wood = photo_mat("hwood", "weathered_brown_planks", 0.85)
+    soot = flat_mat("soot", (0.012, 0.011, 0.01), 1.0)
+    iron = flat_mat("iron", (0.03, 0.03, 0.032), 0.5)
+    log = flat_mat("log", (0.05, 0.028, 0.014), 0.9, glow=(0.9, 0.22, 0.04))
+    root = bpy.data.objects.new("hearth", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(45))
+    lo_box("slab", -1.45, 1.45, -0.35, 0.7, 0.0, 0.08, stone, root)
+    lo_box("jl", -1.3, -0.75, 0.05, 0.7, 0.08, 1.65, stone, root)
+    lo_box("jr", 0.75, 1.3, 0.05, 0.7, 0.08, 1.65, stone, root)
+    lo_box("lintel", -1.3, 1.3, 0.05, 0.7, 1.15, 1.65, stone, root)
+    lo_box("back", -0.75, 0.75, 0.62, 0.7, 0.08, 1.15, soot, root)
+    lo_box("mantel", -1.45, 1.45, -0.04, 0.7, 1.65, 1.74, wood, root)
+    lo_box("breast", -1.0, 1.0, 0.2, 0.7, 1.74, 3.0, stone, root)
+    for sx in (-0.45, 0.45):
+        lo_box("dog", sx - 0.03, sx + 0.03, 0.2, 0.26, 0.08, 0.5, iron, root)
+        lo_box("dogfoot", sx - 0.03, sx + 0.03, 0.2, 0.55, 0.08, 0.12, iron, root)
+    for i, (y, z, r) in enumerate(((0.3, 0.2, 0.09), (0.45, 0.2, 0.08), (0.36, 0.36, 0.085), (0.52, 0.34, 0.07), (0.42, 0.5, 0.075))):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=r, depth=1.15 - 0.08 * i, location=(0.05 * (i % 2), y, z))
+        c = bpy.context.active_object
+        c.rotation_euler = (0.05 * i, math.pi / 2, 0)
+        c.data.materials.append(log)
+        c.parent = root
+
+
+def tavern_mug(x, y, z, parent, pewter, wood, foam):
+    """A banded tankard of ale, 0.15 m tall, standing at (x, y, z) in the parent's frame."""
+    def cyl(r, h, zc, m):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=r, depth=h, location=(x, y, zc))
+        o = bpy.context.active_object
+        o.data.materials.append(m)
+        o.parent = parent
+    cyl(0.045, 0.15, z + 0.075, wood)
+    for zz in (z + 0.025, z + 0.125):
+        cyl(0.048, 0.012, zz, pewter)
+    cyl(0.04, 0.01, z + 0.15, foam)
+
+
+def build_counter(angle, mugs=False):
     """A serving counter 2.6 m long, 0.6 m deep, plank top at 1.05 m (the hero's hip),
-    plank front, a foot rail, a jug on top. Front is model -y."""
+    plank front, a foot rail, a jug on top. Front is model -y. mugs: the tavern's bar, with
+    tankards of ale and bottles on it too."""
     wood = photo_mat("cwood", "weathered_brown_planks", 0.85)
     dark = flat_mat("cdark", (0.04, 0.025, 0.015), 0.8)
     iron = flat_mat("ciron", (0.03, 0.03, 0.032), 0.5)
@@ -734,6 +784,22 @@ def build_counter(angle):
     lo_box("plinth", -1.3, 1.3, -0.3, 0.3, 0.0, 0.1, dark, root)
     lo_box("top", -1.38, 1.38, -0.4, 0.34, 0.95, 1.05, wood, root)
     lo_box("rail", -1.25, 1.25, -0.4, -0.35, 0.18, 0.23, iron, root)
+    if mugs:
+        pewter = flat_mat("pewter", (0.18, 0.18, 0.19), 0.35)
+        mwood = flat_mat("mwood", (0.16, 0.08, 0.035), 0.6)
+        foam = flat_mat("foam", (0.78, 0.7, 0.5), 0.9)
+        glass = flat_mat("glass", (0.012, 0.05, 0.02), 0.15)
+        for x, y in ((-0.95, -0.12), (-0.78, 0.02), (0.15, -0.1), (0.42, 0.05)):
+            tavern_mug(x, y, 1.05, root, pewter, mwood, foam)
+        for x, y in ((-0.35, 0.12), (-0.24, 0.16)):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.035, depth=0.2, location=(x, y, 1.15))
+            b = bpy.context.active_object
+            b.data.materials.append(glass)
+            b.parent = root
+            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.013, depth=0.09, location=(x, y, 1.29))
+            n = bpy.context.active_object
+            n.data.materials.append(glass)
+            n.parent = root
     bpy.context.view_layer.update()
     a = math.radians(angle)
     place("jug_01", 0.8 * math.cos(a), 0.8 * math.sin(a), 70, 1.0, None, 1.05)

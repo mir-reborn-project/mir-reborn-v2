@@ -3,7 +3,8 @@ extends RefCounted
 # walk about town (main.gd: spawn_group, update_npcs).
 # Lines are keyed by NPC kind; "any" is shared by every kind listed in KINDS.
 
-const KINDS := ["townsfolk", "farmer", "innkeeper"]
+const KINDS := ["townsfolk", "farmer", "innkeeper", "drinker_bar", "drinker_bar2", "drinker_stand", "drinker_e",
+	"drinker_w", "drinker_w2"]
 const RANGE := 4             # tiles from the hero at which they may pipe up on their own
 const TALK_RANGE := 3        # tap a villager: they answer once the hero is this close
 const GAP := Vector2(9.0, 20.0)   # seconds between one person's remarks (min, max)
@@ -77,6 +78,17 @@ const LINES := {
 		"Hello, muddy boots! Fancy a turnip?",
 		"Shoo, shoo, chicken legs!",
 	],
+	# the Tarred Gull's regulars (every drinker_* kind)
+	"drinker": [
+		"Marta! Another one, and less brine in it!",
+		"Sit down, sword waver, you're blocking the fire.",
+		"Saw a fox the size of a cart past the farm. Swear on my boots.",
+		"Hands off my mug, mud muncher.",
+		"Fenn knows two tunes. I love them both.",
+		"The Warrens? You'd have to be soup for brains. Cheers!",
+		"To the Hollow Deep: may it stay deep and far away!",
+		"This ale tastes of tar and regret. Lovely.",
+	],
 	"innkeeper": [
 		"Wipe your feet, mud muncher!",
 		"A bath's two coppers, stinky. Just saying.",
@@ -88,5 +100,5 @@ const LINES := {
 
 
 static func pick(kind: String) -> String:
-	var pool: Array = LINES["any"] + LINES.get(kind, [])
+	var pool: Array = LINES["any"] + LINES.get(kind, LINES.get(kind.get_slice("_", 0), []))   # drinker_bar: "drinker"
 	return pool[randi() % pool.size()]

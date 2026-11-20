@@ -13,7 +13,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T43 Start screen (the player picks one of the three classes on a carved stone and gold screen before the game loads). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T47 Panels in stone and gold (the bag, talents, trade, quest and dev panels and the chat log share one stone-and-gold theme). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -227,7 +227,8 @@ slice (owner, Gate 8).
 
 Gate 9, 2026-11-20 (four tap questions, no other play notes): the web build
 loads on the owner's phone and draws the ground, so T42 worked and its
-error panel goes (first step of T43). The T41 test character failed: "he
+error panel goes (first step of T47; T43–T46 were built while this
+review's pull request waited, at the owner's request). The T41 test character failed: "he
 looks like he could be a deformed boss" (the low-poly pack's big stylised
 head). T52 tests Quaternius's CC0 humans in regular proportions before
 Gate 10, so the character rollout can start after Milestone 12 on a chosen
@@ -255,12 +256,7 @@ card says so). Fonts: `fonts/` (Marcellus SC for headings, Spectral for
 text; OFL). Classes: `data/classes.gd` (names kept by the owner). The
 figures stay mannequins until the character rollout.
 
-- [ ] **T43 Start screen** — model: Sonnet (budget 40 tool calls) — `sketch`
-  - First, the T42 error panel goes (the owner saw the ground drawn at
-    Gate 9): delete `web_errors.gd` and its line in `_ready`; in CLAUDE.md's
-    shader gotcha its sentence becomes "`web_errors.gd` (removed in T43,
-    in git history) showed a phone browser's errors on screen: restore it
-    if a web build draws wrong."
+- [x] **T43 Start screen** — model: Sonnet (budget 40 tool calls) — `sketch`
   - Lossless UI art first: `.gitignore` gets `!ui/*.import`; import
     `ui/*.png` with `"compress/mode": 0` (edit the generated `.import`
     files, re-import, commit them), so phones show the gold lines without
@@ -292,10 +288,9 @@ figures stay mannequins until the character rollout.
     it should match the mock-up's `select.png`.
   - Files: new `start_screen.gd`, `main.gd` (`_ready`), `inventory.gd`,
     `.gitignore`, `ui/*.import`, new `tools/tests/start_screen.gd`,
-    `tools/tests/run_all.sh`, `web_errors.gd` (deleted), `CLAUDE.md` (one
-    code-map line and the gotcha).
+    `tools/tests/run_all.sh`, `CLAUDE.md` (one code-map line).
 
-- [ ] **T44 Mana** — model: Sonnet (budget 30 tool calls) — `sketch`
+- [x] **T44 Mana** — model: Sonnet (budget 30 tool calls) — `sketch`
   - `main.gd`: `hero_mp` and `max_mp()` = the class's `"mp"` +
     `"mp_per_level"` × (level − 1) + talents' `"mp"` stat; regeneration
     0.5 + 2% of `max_mp()` per second plus talents' `"mp_regen"`, always on;
@@ -320,7 +315,7 @@ figures stay mannequins until the character rollout.
     refills), `abilities.gd`, `data/talents.gd`, `data/items.gd`,
     `inventory.gd`, new `tools/tests/mana.gd`, `tools/tests/run_all.sh`.
 
-- [ ] **T45 HUD** — model: Sonnet (budget 45 tool calls) — `sketch`
+- [x] **T45 HUD** — model: Sonnet (budget 45 tool calls) — `sketch`
   - New `hud.gd`, built like `build_hud` in the mock-up, replaces
     `build_ui`'s title, HP and quest labels, the potion, bag and talent
     buttons and the ability row:
@@ -349,7 +344,7 @@ figures stay mannequins until the character rollout.
     `rebuild_ability_row`), `chat_ui.gd` (position), new
     `tools/tests/hud.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
 
-- [ ] **T46 Kill power** — model: Sonnet (budget 30 tool calls) — `sketch`
+- [x] **T46 Kill power** — model: Sonnet (budget 30 tool calls) — `sketch`
   - Each kill adds a stack, up to the class's `"power_max"` (5). Eight
     seconds after the last kill they fall away one every 2 s. Each stack
     adds 10% to the marked ability. At the maximum, the marked ability's
@@ -369,12 +364,16 @@ figures stay mannequins until the character rollout.
     the stacks go to 0; 20 s with no kill empties them. `PASS power`.
   - Images: one shot with three runes lit, viewed once.
   - Files: `main.gd` (`kill_monster`, `use_ability`, `update_hero`,
-    `respawn_hero`, and one line by `load_map`'s `monsters.clear()`: don't
-    read that 257-line function), `talents.gd` (marked), `talent_ui.gd`,
+    `load_map`, `respawn_hero`), `talents.gd` (marked), `talent_ui.gd`,
     `hud.gd`, new `tools/tests/power.gd`, `tools/tests/run_all.sh`.
 
 - [ ] **T47 Panels in stone and gold** — model: Sonnet (budget 40 tool
   calls) — `sketch`
+  - First, the T42 error panel goes (the owner saw the ground drawn at
+    Gate 9): delete `web_errors.gd` and its line in `_ready`; in CLAUDE.md's
+    shader gotcha its sentence becomes "`web_errors.gd` (removed in T47,
+    in git history) showed a phone browser's errors on screen: restore it
+    if a web build draws wrong."
   - `tools/gen_ui.py` adds nine-patch pieces in the same stone and gold and
     is run: `panel.png` (gold rule and corner filigree, 40 px margins),
     `button9.png` and `button9_down.png` (16 px margins), `slot.png` (an
@@ -390,7 +389,8 @@ figures stay mannequins until the character rollout.
   - Images: one shot of the bag and one of the trade panel (two allowed
     for this card), each viewed once.
   - Files: `tools/gen_ui.py`, `ui/`, new `ui_theme.gd`, `main.gd` (one
-    line), `inventory_ui.gd`, `talent_ui.gd`, `shop_ui.gd`, `quest_ui.gd`,
+    line, and the `web_errors.gd` line in `_ready`), `web_errors.gd`
+    (deleted), `CLAUDE.md` (the gotcha), `inventory_ui.gd`, `talent_ui.gd`, `shop_ui.gd`, `quest_ui.gd`,
     `dev_menu.gd`, `chat_ui.gd`.
 
 - [ ] **T52 Character test 2** — model: Sonnet (budget 50 tool calls) —
@@ -618,6 +618,12 @@ gates tune.
   end.
 - Merchant: a dungeon-gear smith; rotating stock.
 - Talents: a fourth tree or more ranks if the level cap rises.
+- Story (owner, 2026-11-20): `STORY.md`, a draft to pick from later, nothing
+  built: twin gods woken under Saltmere's salt, the class chosen at the first
+  meeting with them (the Warrens' boss), a dilemma at each boss meant to
+  split players 50/50. A gate decides whether any of it comes into v0.1 (the
+  quest and whisper text is the cheap part; moving the class choice changes
+  the v0.1 box).
 
 ## Parking lot (one line each; reviewed at gates)
 
@@ -629,4 +635,9 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-20 | Gate 9 review | DONE | ~32 | none (`.md` only; main green, run 151) | Top model; no game code. No play notes in the message; asked once with four tap questions: the web build loads on the phone and draws the ground (T42 confirmed; T43 first removes the error panel); the T41 Monk "looks like he could be a deformed boss" (failed); sounds "great as placeholders", no swaps for now; classes first. M10 used ~19/16/28/50/36 calls (T37-T41) and ~30 for T42 over three sessions: T40 is the one over 40, after the owner's message widened it; T42's cause came from the on-screen error panel in one round trip. Sizes for M11-M12 stand. Added T52, a second character test (Quaternius's CC0 humans in regular proportions, with his fantasy outfits) before Gate 10; T46 and T51 now name one line of `load_map` (257 lines). Checked quaternius.com (allowed here): both packs say CC0, their downloads are on itch.io (not allowed; T52 asks). Run 151: web build 62 MB on itch.io; artifact uploads still hit the storage quota (Parking lot). T37's Log row, left on an unmerged branch, archived with the M10 rows; the itch.io setup steps archived too. |
+| 2026-11-20 | Owner request: storyline | DONE | ~16 | none (`.md` only) | Not a queue card; no game code. Worked the owner's idea (a dead god's whisper leads to the first dungeon, twin gods wake together, the class is chosen at the first boss, a trolley-problem choice that splits players 50/50) into `STORY.md`: a shared core plus options to pick from later (three dilemmas, three takes on who whispered, three name sets). One line in Later (v0.2). Queue and "Next session" untouched. |
+| 2026-11-20 | T43 Start screen (started with Gate 9 still unticked, at the owner's explicit request) | DONE | ~30 | local `start_screen` + playthrough + dev_menu passed; CI on the PR | `start_screen.gd` lifts the mock-up's layout; `main.show_start_screen` pauses the tree and hides the hero, people, effects and HUD (not when a test script runs the game); Begin/Continue saves `inv.hero_class` and fades out; New hero (confirm) deletes the three save files and reloads the scene. `ui/*.import` committed lossless. One shot, matches `select.png`. A save without a class gets Begin and keeps its level; New hero shows whenever a save file exists. `PASS start screen`. |
+| 2026-11-20 | T44 Mana | DONE | ~30 | local mana, shop, playthrough; CI on the PR | `main.gd` `hero_mp`/`max_mp()`/`mp_regen()` (class mp + per level + talents' `mp`/`mp_regen`; no class = Sellsword), full on level-up and respawn; `"mana"` on the three ability talents (8/10/6), `use_ability` refuses short (blue floater, nothing spent). Mana Tonic (`tonic`, 30 MP, 40g, in Odric's stock; `inv.tonics` max 5, saved, refilled with potions; key E; shares the potion cooldown); temporary Tonic button and MP in the HP line until T45. Shop stock grid is now 5 columns so ten wares fit. New `tools/tests/mana.gd`. |
+| 2026-11-20 | T45 HUD | DONE | ~32 | local hud, playthrough, shop, mana pass; CI on the PR | New `hud.gd` (medallion + orb, HP/mana tubes, XP bar, gold, quest tracker, potion/tonic rings, skill arc with `cd_round` sweeps, Bag/Talents tabs, NinePatch boss bar); `main.gd` drops the old labels and buttons (`ability_buttons` kept, shared with the HUD); chat log moved up to y 450; new `tools/tests/hud.gd`. Departures: gold shown beside the XP bar (no other home); the map-name/version label stays, small and faint at top centre. One screenshot viewed. |
+| 2026-11-20 | T46 Kill power | DONE | ~28 | local run_all passed (incl. new power); CI on the PR | `abilities.gd` holds `power`/`power_idle` (+1 per looted kill up to the class's `power_max`; 8 s hold, then one lost every 2 s; reset on death and map change) and `power_factor` (+10% a stack, x2 when empowered); `use_ability` applies it to the marked ability's damage, Iron Skin duration and Unbroken heal, spends all stacks at max, shows "<Power>!" and flashes the ring (`hud.flash_ring`). `talents.gd` `marked` (saved in `talents.json`, first ability bought by default, `marked_id()`, `mark()`); `talent_ui.gd` Mark toggle on owned abilities; the HUD puts the marked ability in the big ring with `rune_off/on` runes along an arc over it. New `tools/tests/power.gd` (ratio test, not fixed rolls: empowered >= 1.3x a base cast). Mark toggle is a plain button, not the gold rune art (Panels card restyles). One screenshot viewed. |
+| 2026-11-20 | Gate 9 review | DONE | ~40 | none (`.md` only; main green, run 151) | Top model; no game code. No play notes in the message; asked once with four tap questions: the web build loads on the phone and draws the ground (T42 confirmed; T47 now first removes the error panel); the T41 Monk "looks like he could be a deformed boss" (failed); sounds "great as placeholders", no swaps for now; classes first. M10 used ~19/16/28/50/36 calls (T37-T41) and ~30 for T42 over three sessions: T40 is the one over 40, after the owner's message widened it; T42's cause came from the on-screen error panel in one round trip. Sizes for M11-M12 stand. Added T52, a second character test (Quaternius's CC0 humans in regular proportions, with his fantasy outfits) before Gate 10; T51 now names one line of `load_map` (257 lines). T43-T46 were built while this review's pull request waited (owner's request), so the merge moved the error panel's removal from T43 to T47 and pointed Next session at T47. Checked quaternius.com (allowed here): both packs say CC0, their downloads are on itch.io (not allowed; T52 asks). Run 151: web build 62 MB on itch.io; artifact uploads still hit the storage quota (Parking lot). T37's Log row, left on an unmerged branch, archived with the M10 rows; the itch.io setup steps archived too. |

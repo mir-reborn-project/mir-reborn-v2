@@ -1,7 +1,7 @@
 extends RefCounted
 # Talent trees (content only). Three trees of four talents, top to bottom; a talent
 # needs at least one rank in the talent above it. Row 1 is the tree's ability
-# ("ability": true, 1 rank; usable via abilities.gd, numbers on the talent). "stat" is summed by talents.gd.
+# ("ability": true, 1 rank; "mana" = cost; usable via abilities.gd, numbers on the talent). "stat" is summed by talents.gd.
 
 # Reset price: RESET_COST_PER_LEVEL gold x the hero's level; free below RESET_FREE_BELOW.
 const RESET_COST_PER_LEVEL := 5
@@ -9,19 +9,19 @@ const RESET_FREE_BELOW := 5
 
 const TREES := [
 	{"id": "blade", "name": "Blade", "talents": [
-		{"id": "cleave", "name": "Cleave", "ability": true, "max": 1, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Ability: strike all foes within 1 tile for 150%. 6 s cooldown."},
+		{"id": "cleave", "name": "Cleave", "ability": true, "max": 1, "mana": 8, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Ability: strike all foes within 1 tile for 150%. 6 s cooldown."},
 		{"id": "keen_edge", "name": "Keen Edge", "stat": "dmg", "per": 2, "max": 3, "text": "+2 damage per rank."},
 		{"id": "killing_eye", "name": "Killing Eye", "stat": "crit", "per": 5, "max": 3, "text": "+5% chance per rank to strike for double."},
 		{"id": "reaper", "name": "Reaper", "max": 1, "cooldown": 4.0, "mult": 2.0, "text": "Cleave hits for 200%, 4 s cooldown."},
 	]},
 	{"id": "bulwark", "name": "Bulwark", "talents": [
-		{"id": "iron_skin", "name": "Iron Skin", "ability": true, "max": 1, "cooldown": 20.0, "duration": 5.0, "taken": 0.5, "text": "Ability: take half damage for 5 s. 20 s cooldown."},
+		{"id": "iron_skin", "name": "Iron Skin", "ability": true, "max": 1, "mana": 10, "cooldown": 20.0, "duration": 5.0, "taken": 0.5, "text": "Ability: take half damage for 5 s. 20 s cooldown."},
 		{"id": "toughness", "name": "Toughness", "stat": "hp", "per": 15, "max": 3, "text": "+15 max HP per rank."},
 		{"id": "second_wind", "name": "Second Wind", "stat": "regen", "per": 1.0, "max": 3, "text": "+1 HP/s regeneration per rank."},
 		{"id": "unbroken", "name": "Unbroken", "max": 1, "heal": 0.2, "text": "Iron Skin also heals 20% of max HP."},
 	]},
 	{"id": "ember", "name": "Ember", "talents": [
-		{"id": "firebolt", "name": "Firebolt", "ability": true, "max": 1, "cooldown": 4.0, "mult": 2.0, "range": 6, "text": "Ability: bolt of fire for 200% at your target or the nearest foe within 6 tiles. 4 s cooldown."},
+		{"id": "firebolt", "name": "Firebolt", "ability": true, "max": 1, "mana": 6, "cooldown": 4.0, "mult": 2.0, "range": 6, "text": "Ability: bolt of fire for 200% at your target or the nearest foe within 6 tiles. 4 s cooldown."},
 		{"id": "kindling", "name": "Kindling", "stat": "firebolt_dmg", "per": 20, "max": 3, "text": "+20% Firebolt damage per rank."},
 		{"id": "quick_spark", "name": "Quick Spark", "stat": "firebolt_cd", "per": 0.5, "max": 3, "text": "Firebolt cooldown -0.5 s per rank."},
 		{"id": "wildfire", "name": "Wildfire", "max": 1, "splash": 0.5, "text": "Firebolt also hits foes within 1 tile of its target for half damage."},

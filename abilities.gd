@@ -7,6 +7,11 @@ const Data := preload("res://data/talents.gd")
 var talents
 var cd := {}          # id -> seconds left
 var skin_t := 0.0     # Iron Skin seconds left
+var power := 0        # kill-power stacks (T46)
+var power_idle := 0.0 # seconds since the last kill / last stack lost
+const POWER_HOLD := 8.0
+const POWER_FADE := 2.0
+const POWER_STEP := 0.1   # damage per stack
 
 
 func _init(t) -> void:
@@ -17,10 +22,29 @@ func tick(delta: float) -> void:
 	for id in cd.keys():
 		cd[id] = maxf(0.0, float(cd[id]) - delta)
 	skin_t = maxf(0.0, skin_t - delta)
+	if power > 0:
+		power_idle += delta
+		if power_idle >= POWER_HOLD:
+			power -= 1
+			power_idle = POWER_HOLD - POWER_FADE
+
+
+func add_power(max_stacks: int) -> void:
+	power = mini(max_stacks, power + 1)
+	power_idle = 0.0
+
+
+# Damage / duration / heal factor for the marked ability: +10% a stack, x2 when empowered.
+func power_factor(stacks: int, empowered: bool) -> float:
+	return 2.0 if empowered else 1.0 + POWER_STEP * stacks
 
 
 func left(id: String) -> float:
 	return float(cd.get(id, 0.0))
+
+
+func mana_cost(id: String) -> int:
+	return int(Data.find(id).get("mana", 0))
 
 
 func can_use(id: String) -> bool:
@@ -34,6 +58,8 @@ func skin_active() -> bool:
 func clear() -> void:
 	cd.clear()
 	skin_t = 0.0
+	power = 0
+	power_idle = 0.0
 
 
 func cooldown_of(id: String) -> float:

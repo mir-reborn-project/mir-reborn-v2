@@ -46,6 +46,8 @@ SOURCES = {
     "dog_barking_mono.wav": "dog_barking_mono.wav",
     "rpg_sound_pack.zip": "rpg_sound_pack.zip",
     "100-CC0-SFX_0.zip": "100-CC0-SFX_0.zip",
+    "JRPG_Piano.mp3": "JRPG%20Piano.mp3",
+    "JRPG2_Piano.mp3": "JRPG2%20Piano.mp3",
 }
 for _i in range(1, 5):
     SOURCES["wave_0%d_cc0-18363__jasinski__alkaibeach.flac" % _i] = "wave_0%d_cc0-18363__jasinski__alkaibeach.flac" % _i
@@ -535,7 +537,31 @@ def effect(zip_name, member, longest=1.5):
 RPG = "rpg_sound_pack.zip"
 SFX = "100-CC0-SFX_0.zip"
 # slot -> (builder, Vorbis quality). Beds first.
+# ---------------------------------------------------------------- the inn's pianist
+
+def tune(name, times, fout):
+    """A recorded loop played `times` over (5 ms crossfades at the seams), its last bars faded out
+    the way a player lets a piece go."""
+    x = hp(load(name), 70)
+    k = int(0.005 * SR)
+    th = np.linspace(0.0, np.pi / 2, k)
+    y = x.copy()
+    for _ in range(times - 1):
+        seam = y[-k:] * np.cos(th) + x[:k] * np.sin(th)
+        y = np.concatenate([y[:-k], seam, x[k:]])
+    return fades(y, 0.0, fout)
+
+
+def piano():
+    """The Tarred Gull's pianist: Joth's two CC0 solo-piano loops, each played twice with a rest
+    after it, as one loop with the room's reverb wrapped round (a piece never starts on a cut)."""
+    rest = lambda s: np.zeros(int(s * SR))
+    x = np.concatenate([tune("JRPG_Piano.mp3", 2, 4.0), rest(5.0), tune("JRPG2_Piano.mp3", 2, 5.0), rest(6.0)])
+    return level(lp(verb(x, 0.7, 0.18, 7, loop=True), 9000), -20)
+
+
 SLOTS = {
+    "piano_1": (piano, 2),
     "harbour_1": (harbour, 0),
     "murmur_1": (murmur, 1),
     "woods_1": (lambda: rec_loop("amb_morning_0.ogg", 58.0, 4.0, 180), 0),

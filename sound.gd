@@ -4,7 +4,8 @@
 # entry of the zone the hero stands in) by day or night. The entry's looping layers crossfade in
 # over FADE seconds, BED_DB under the effects, and its spot sounds (gulls, bells, owls...) start
 # at random round the listener, panned left or right. A map's "sound_spots" are fixed emitters
-# (the smithy's anvil) that pan and fade with distance as the hero walks by.
+# (the smithy's anvil) that pan and fade with distance as the hero walks by; a "loop" spot (the
+# inn's piano) plays on without a break, panned and faded the same way.
 extends Node
 
 const Data := preload("res://data/sounds.gd")
@@ -32,6 +33,7 @@ var layers := {}            # bed id -> {"player", "gain", "on", "db"}
 var spot_wait := {}         # spot id -> seconds until it sounds
 var spot_gaps := {}         # spot id -> Vector2(shortest, longest gap)
 var emitters: Array = []    # the map's "sound_spots", each with its own "wait"
+var loops: Array = []       # its "loop" spots: {"player", "tile", "db"}
 var emit_map := ""
 var night := false
 var preview_next := {}      # id -> next variant the dev menu plays
@@ -147,7 +149,13 @@ func follow(map_id: String, map_def: Dictionary, tile: Vector2i, is_night: bool)
 	if map_id != emit_map:
 		emit_map = map_id
 		emitters.clear()
+		for l: Dictionary in loops:
+			(l["player"] as Node).queue_free()
+		loops.clear()
 		for e: Dictionary in map_def.get("sound_spots", []):
+			if e.get("loop", false):
+				start_loop(e)
+				continue
 			var em := e.duplicate()
 			em["wait"] = randf_range(0.0, float(e["every"][1]))
 			emitters.append(em)
@@ -209,12 +217,36 @@ func _process(delta: float) -> void:
 			spot_wait[k] = randf_range(gap.x, gap.y)
 			var off := Vector2(randf_range(-1.0, 1.0) * SPOT_REACH.x, randf_range(-1.0, 1.0) * SPOT_REACH.y)
 			play_2d(k, listener() + off, randf_range(-6.0, 0.0))
+	var main := get_parent()
+	if main != null and main.has_method("grid_to_screen"):
+		for l: Dictionary in loops:
+			var p: AudioStreamPlayer2D = l["player"]
+			var d := Vector2((l["tile"] as Vector2i) - (main.player as Vector2i)).length()
+			p.position = main.grid_to_screen(Vector2(l["tile"]))
+			p.volume_db = l["db"] + CENTRE_DB - 18.0 * clampf((d - NEAR) / (FAR - NEAR), 0.0, 1.0)
 	for e: Dictionary in emitters:
 		e["wait"] -= delta
 		if e["wait"] <= 0.0:
 			e["wait"] = randf_range(float(e["every"][0]), float(e["every"][1]))
 			if not (night and e.get("day_only", false)):
 				emit(e)
+
+
+# A "loop" spot: its own player, started at a random point of the loop (the hero walks in on a
+# tune already playing); _process sets its volume by distance, like emit(), and its position.
+func start_loop(e: Dictionary) -> void:
+	var stream := loop_stream(e["id"])
+	if stream == null:
+		return
+	var p := AudioStreamPlayer2D.new()
+	p.attenuation = 0.0
+	p.max_distance = 4000.0
+	p.stream = stream
+	p.volume_db = -80.0
+	add_child(p)
+	p.play(randf() * stream.get_length())
+	played[e["id"]] = int(played.get(e["id"], 0)) + 1
+	loops.append({"player": p, "tile": e["tile"], "db": float(Data.SOUNDS[e["id"]]["db"])})
 
 
 # A fixed emitter: full volume within NEAR tiles of the hero, -18 dB at FAR, silent beyond.

@@ -50,3 +50,13 @@ echo). The synthesised ones have no source: original sounds made in code.
 | bell_1–2, shipbell_1 | synthesised bells (eleven split partials), heard across town | — | this game | — |
 | owl_1–3 | synthesised hoots (a tawny-like call, a single hoot, a deeper owl) | — | this game | — |
 | drip_1–3 | synthesised water drops in a cave echo | — | this game | — |
+
+## The inn's pianist (owner request, 2026-11-20)
+
+Built by `tools/gen_sounds.py piano`: Joth's two solo-piano loops, each played twice with its
+last bars faded and a rest after it, as one 2-minute loop with a little room reverb. Played by
+the Tarred Gull's piano (a `"loop"` sound spot in `data/maps.gd`).
+
+| Slot files | Source file | Pack / page title | Author | Page |
+|---|---|---|---|---|
+| piano_1 | JRPG Piano.mp3, JRPG2 Piano.mp3 | JRPG Piano; JRPG2 Piano | Joth | https://opengameart.org/content/jrpg-piano, https://opengameart.org/content/jrpg2-piano |

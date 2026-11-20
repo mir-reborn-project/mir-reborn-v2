@@ -57,7 +57,8 @@
 #   "ambience_zones" [{"rect": Rect2i of tiles, "day": id, "night": id}]: the first zone that
 #                    holds the hero's tile wins over the map's own ambience
 #   "sound_spots"    fixed emitters: [{"id": SOUNDS id, "tile", "every": [shortest, longest s],
-#                    optional "day_only"}]; they pan and fade with distance from the hero
+#                    optional "day_only"}]; they pan and fade with distance from the hero.
+#                    {"id", "tile", "loop": true} plays a loop on without a break (the inn's piano)
 
 const World := preload("res://data/world_saltmere.gd")
 
@@ -161,15 +162,19 @@ const MAPS := {
 			"e": {"top": "stone_top", "side": "plaster_side", "h": 16},
 		},
 		"props": {"s": "shelf", "k": ["barrel", "crates", "goods"], "R": "rack", "d": "wallshelf", "t": "chest", "w": "chair", "o": "stool"},
-		"structures": {"B": "bed", "T": "table", "N": "bench", "H": "hearth", "C": "counter", "D": "counter"},
+		# a tavern (owner request, 2026-11-20): the bar with tankards on it, kegs behind it, a big inglenook fire
+		"structures": {"B": "bed", "T": "table", "N": "bench", "H": "hearth", "C": "bar", "D": "bar", "Y": "piano"},
 		# a rug lying in front of the hearth (grid position, may be fractional) and the fire's glow:
 		# "at" is where the flames are (grid), "lift" how high above the floor in px
-		"fixed_decals": [{"kind": "rug", "at": Vector2(2.7, 6.5)}],
-		"fires": [{"at": Vector2(0.85, 6.5), "lift": 30, "size": 1.7}],
-		"npcs": {"A": "innkeeper"},
+		"fixed_decals": [{"kind": "rug", "at": Vector2(2.6, 6.0)}],
+		"fires": [{"at": Vector2(0.85, 6.0), "lift": 30, "size": 2.8}],
+		"npcs": {"A": "innkeeper", "p": "pianist", "j": "drinker_bar", "J": "drinker_bar2", "i": "drinker_stand",
+			"r": "drinker_e", "q": "drinker_w", "Q": "drinker_w2"},
+		# the piano by the hearth plays all the time (owner request, 2026-11-20)
+		"sound_spots": [{"id": "piano", "tile": Vector2i(1, 8), "loop": true}],
 		# warm point lights through the same list torches use: tile, height above it, radius, strength
 		"lights": [
-			{"tile": Vector2i(1, 7), "lift": 40, "radius": 360.0, "strength": 1.3},      # the hearth
+			{"tile": Vector2i(1, 6), "lift": 46, "radius": 470.0, "strength": 1.6},      # the big fire
 			{"tile": Vector2i(5, 6), "lift": 52, "radius": 150.0, "strength": 0.5},      # candles
 			{"tile": Vector2i(6, 9), "lift": 52, "radius": 150.0, "strength": 0.5},
 		],
@@ -178,15 +183,15 @@ const MAPS := {
 		},
 		"rows": [
 			"PPPPPPPPP",
-			"P...BBdRe",
-			"Ps...t.De",
-			"Ps....ADe",
+			"P..RkRRde",
+			"Ps.....De",
+			"Ps.A...De",
 			"PkCC.CCke",
-			"P.o...o.e",
-			"PH..NTw.e",
-			"PH..NTwoe",
-			"Pk...NTwe",
-			"Pk..SNTwe",
+			"PHji..J.e",
+			"PH..rTq.e",
+			"PH..oTwoe",
+			"PY...NTQe",
+			"PYp.SNTwe",
 			"PeeeXeeee",
 		],
 	},

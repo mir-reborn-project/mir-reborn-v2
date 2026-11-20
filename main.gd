@@ -99,8 +99,29 @@ const NPC_TYPES := {
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
-	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "townsfolk", "tint": Color(1.0, 0.82, 0.7), "scale": 0.97, "wander": 0,
-		"col": Color(1.0, 0.75, 0.5), "face": "000"},
+	# behind the bar, polishing a tankard (owner request, 2026-11-20: the inn as a tavern)
+	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "barkeep", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(1.0, 0.75, 0.5), "face": "180", "nudge": Vector2(0, 0.25)},
+	# The Tarred Gull's regulars (owner request, 2026-11-20): one pose and direction each, the seat
+	# rendered under them and a tankard they drink from; "nudge" puts them at the bar or the table,
+	# "label": false keeps the room free of name tags (they still talk: data/chatter.gd "drinker").
+	"drinker_bar": {"names": ["Dockhand"], "set": "drinker_bar", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "045", "nudge": Vector2(0, -0.28), "label": false},
+	"drinker_bar2": {"names": ["Sailor"], "set": "drinker_bar2", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "045", "nudge": Vector2(0, -0.28), "label": false},
+	"drinker_stand": {"names": ["Net Mender"], "set": "drinker_stand", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "045", "nudge": Vector2(0, -0.35), "label": false},
+	"drinker_e": {"names": ["Fisherman"], "set": "drinker_e", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "135", "nudge": Vector2(0.28, 0), "label": false},
+	"drinker_w": {"names": ["Cooper"], "set": "drinker_w", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "315", "nudge": Vector2(-0.28, 0), "label": false},
+	"drinker_w2": {"names": ["Ropewalker"], "set": "drinker_w2", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.85, 0.8), "face": "315", "nudge": Vector2(-0.28, 0), "label": false},
+	# the Tarred Gull's pianist (owner request, 2026-11-20): his "Idle" is the playing loop, rendered
+	# facing the piano only; "nudge" (tiles) draws him on his bench at the keys, sorted at his own tile
+	# (in front of the piano's last column)
+	"pianist": {"names": ["Old Fenn, Pianist"], "set": "pianist", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.85, 0.8, 0.95), "face": "315", "nudge": Vector2(-0.43, -0.5)},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 	# T41: a CC0 test character for Gate 9 to judge (only in the Lineup gym)
@@ -1524,7 +1545,7 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 	spr.modulate = tint
 	# Use the pre-rendered set if it's there, else fall back to the hero's sprites.
 	var set_id: String = nt.get("set", "hero")
-	if get_tex(set_id, "Idle", "180") == null:
+	if get_tex(set_id, "Idle", nt.get("face", "180")) == null:
 		set_id = "hero"
 	actors.add_child(spr)
 	add_actor_shadow(spr)
@@ -1660,6 +1681,9 @@ func update_npcs(delta: float) -> void:
 		n["anim_t"] += delta
 		var spr: Sprite2D = n["spr"]
 		var prog := show_frame(spr, n["set"], a, n["face"], n["anim_t"], fps, loop)
+		var nudge: Vector2 = nt.get("nudge", Vector2.ZERO)
+		if nudge != Vector2.ZERO:
+			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
 		if n["greet"] and prog >= 1.0:
 			n["greet"] = false
 		if n["busy"]:
@@ -3072,7 +3096,8 @@ func draw_fx(ci: CanvasItem) -> void:
 	for n: Dictionary in npcs:
 		if cheb(n["pos"] - player) > 16:
 			continue
-		ci.draw_set_transform(grid_to_screen(n["draw"]), 0.0, Vector2(1.0, 0.5))
+		var nudge: Vector2 = NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)    # under the pianist's bench
+		ci.draw_set_transform(grid_to_screen(n["draw"] + nudge), 0.0, Vector2(1.0, 0.5))
 		ci.draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.3))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for m: Dictionary in monsters:
@@ -3128,9 +3153,9 @@ func _draw_overlay() -> void:
 		overlay.draw_string_outline(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 4, Color.BLACK)
 		overlay.draw_string(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
 	for n: Dictionary in npcs:
-		if cheb(n["pos"] - player) > 9:
+		if cheb(n["pos"] - player) > 9 or not NPC_TYPES[n["kind"]].get("label", true):
 			continue
-		var nc := grid_to_screen(n["draw"]) + Vector2(-80, -150)
+		var nc := grid_to_screen(n["draw"] + NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)) + Vector2(-80, -150)
 		var ncol: Color = NPC_TYPES[n["kind"]]["col"]
 		overlay.draw_string_outline(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, 5, Color.BLACK)
 		overlay.draw_string(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, ncol)

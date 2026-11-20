@@ -104,6 +104,19 @@ locally to see them. Every green push also publishes a web build to the owner's 
 - `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` is the choice.
 - `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).
+- The Tarred Gull's pianist (owner request, 2026-11-20): `pianist` in `NPC_TYPES` (his
+  `Idle` is the playing loop, rendered facing the piano only; `"nudge"` draws him on his bench
+  off his tile, which keeps him sorted in front of the piano), the `piano1x2` structure
+  (`render_props3d.py` `build_piano`) and a `"loop": true` sound spot (`sound.gd` `start_loop`:
+  `piano_1.ogg`, Joth's CC0 piano loops made into a set list by `gen_sounds.py piano`).
+  `render_chars.py` `piano_stage`/`piano_pose`: the bench, IK hands on the keys, the sway.
+- The Tarred Gull as a tavern (owner request, 2026-11-20): the bar (`bar2x1`/`bar1x2`: the
+  counter with tankards and bottles, `build_counter(angle, True)`), keg racks behind it, the
+  inglenook `hearth1x3` (`build_inglenook`) with a big fire, Marta (`barkeep` set) polishing a
+  tankard behind the bar, six regulars (`drinker_*` in `NPC_TYPES`, chat lines `"drinker"`):
+  one pose and direction each, the stool rendered under them and a tankard they drink from
+  (`render_chars.py` `drink_stage`/`drink_pose`; female bodies and tinted hair in `setup_ue`).
+  `"label": false` hides an NPC's name tag.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
@@ -222,7 +235,9 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
   sends a generic one. OpenGameArt, Poly Haven, quaternius.com,
   quaternius.itch.io and itch.io are allowed in the `mir-reborn-v2` cloud
   environment. A free itch.io download (T52): the page's `csrf_token`, POST
-  `<page>/download_url`, then POST `/file/<id>?source=view_game`.
+  `<page>/download_url`, GET that link, then POST `<page>/file/<upload id>?source=view_game`
+  (under the game's page, not the site root; the download page writes its attributes in any
+  order). itch.io answers 429 to bursts: one request at a time.
 - Buildings: connected tiles of H/n (house) or L (lighthouse) form one
   building; buildings must not touch or they merge.
 - Textures import VRAM-compressed by default (`[importer_defaults]` in

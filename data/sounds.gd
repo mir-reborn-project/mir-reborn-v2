@@ -33,6 +33,8 @@ const SOUNDS := {
 	"cave": {"files": ["cave_1"], "db": 0.0, "loop": true},
 	"chant": {"files": ["chant_1"], "db": 0.0, "loop": true},
 	"hearth": {"files": ["hearth_1"], "db": 0.0, "loop": true},
+	# the inn's pianist: a looping "sound_spots" emitter at the piano, at this "db" (no BED_DB)
+	"piano": {"files": ["piano_1"], "db": -10.0, "loop": true, "pitch": 0.0},
 	# spot sounds (T40): dropped round the listener by an ambience, or by a map's "sound_spots"
 	"gull": {"files": ["gull_1", "gull_2", "gull_3", "gull_4", "gull_5"], "db": -14.0},
 	"bell": {"files": ["bell_1", "bell_2"], "db": -13.0, "pitch": 0.0},
@@ -58,5 +60,5 @@ const AMBIENCES := {
 	"shore_night": {"layers": [["harbour", 2.0], ["wind", -4.0]], "spots": [["owl", 40.0, 90.0]]},
 	"cave": {"layers": [["cave", 0.0], ["chant", -2.0]], "spots": [["drip", 2.5, 8.0]]},
 	"indoor": {"layers": [["hearth", -2.0]], "spots": []},
-	"tavern": {"layers": [["hearth", -2.0], ["murmur", 3.0]], "spots": [["clink", 4.0, 11.0]]},
+	"tavern": {"layers": [["hearth", 2.0], ["murmur", 5.0]], "spots": [["clink", 3.0, 8.0]]},
 }

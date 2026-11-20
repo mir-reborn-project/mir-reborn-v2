@@ -34,6 +34,9 @@ CACHE = os.path.join(HERE, ".cache")
 OUT = os.path.join(CACHE, "chars_raw")   # raw strips; tools/pack_sprites.py packs them into sprites/
 UAL_URL = "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip"
 UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "AnimationLibrary_Godot_Standard.glb")
+# T41: a CC0 figure with its own rig and clips (Quaternius "LowPoly RPG Characters")
+RPG_URL = "https://opengameart.org/sites/default/files/rpg_characters_-_nov_2020.zip"
+RPG_DIR = os.path.join(CACHE, "rpg", "RPG Characters - Nov 2020")
 
 FRAME = 128            # px per frame
 FEET = 110             # px from the top of a frame to the feet
@@ -53,6 +56,17 @@ OCHRE = ((0.52, 0.35, 0.13), 0.9, 0.0)      # quilted tunic
 BROWN = ((0.19, 0.12, 0.07), 0.8, 0.0)      # studded leather
 HIDE = ((0.14, 0.05, 0.04), 0.7, 0.0)       # black-red hide
 CHARS = {
+    "testchar": {
+        # T41 test: a whole CC0 model instead of the dressed mannequin (the Monk of
+        # Quaternius's "LowPoly RPG Characters"), its own rig and clips, scaled to
+        # 1.83 m, colours muted towards the town's palette; Gate 9 judges it
+        "model": os.path.join(RPG_DIR, "FBX", "Monk.fbx"), "model_zip": RPG_URL,
+        "unpack_to": os.path.join(CACHE, "rpg"),
+        "texture": os.path.join(RPG_DIR, "Textures", "Monk_Texture.png"),
+        "toe": "Foot.L", "mute": (0.8, 0.88),   # saturation, value
+        "anims": {"Idle": ("CharacterArmature|CharacterArmature|Idle", 4),
+                  "Run": ("CharacterArmature|CharacterArmature|Walk", 2)},
+    },
     "sentry": {
         # sentries stand their post: no walking or dying needed
         "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Attack")},
@@ -151,6 +165,19 @@ def fetch_ual():
         zf.extractall(os.path.join(CACHE, "ual"))
 
 
+def fetch_model(spec):
+    """Downloads and unpacks a CC0 model pack ("model_zip") the first time."""
+    if os.path.exists(spec["model"]):
+        return
+    os.makedirs(CACHE, exist_ok=True)
+    z = os.path.join(CACHE, "model.zip")
+    req = urllib.request.Request(spec["model_zip"], headers={"User-Agent": "game-asset-fetch/1.0"})
+    with urllib.request.urlopen(req, timeout=300) as r, open(z, "wb") as f:
+        f.write(r.read())
+    with zipfile.ZipFile(z) as zf:
+        zf.extractall(spec["unpack_to"])
+
+
 # ------------------------------------------------------------------ scene
 
 def material(name, rgb, rough, metal, noise=0.0):
@@ -193,9 +220,12 @@ def region_of(bone, z):
     return "torso"
 
 
-def setup_scene(frame=FRAME, feet=FEET):
+def setup_scene(frame=FRAME, feet=FEET, model=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=UAL_GLB)
+    if model:
+        bpy.ops.import_scene.fbx(filepath=model)
+    else:
+        bpy.ops.import_scene.gltf(filepath=UAL_GLB)
     for o in list(bpy.data.objects):
         if o.name.startswith("Icosphere"):
             bpy.data.objects.remove(o)
@@ -231,9 +261,42 @@ def setup_scene(frame=FRAME, feet=FEET):
     so = bpy.data.objects.new("sun", sun)
     so.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30))
     sc.collection.objects.link(so)
+    if model:   # a whole model: its armature and all its meshes
+        rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+        rig.rotation_mode = "XYZ"
+        return rig, [o for o in bpy.data.objects if o.type == "MESH"]
     rig = bpy.data.objects["Rig"]
     rig.rotation_mode = "XYZ"   # glTF imports use quaternions; we turn the rig with Euler Z
     return rig, bpy.data.objects["Mannequin"]
+
+
+def prepare_model(rig, meshes, spec):
+    """A whole model: its texture, muted ("mute": saturation, value), and its height set
+    to the mannequin's 1.83 m."""
+    img = bpy.data.images.load(spec["texture"])
+    for m in {sl.material for o in meshes for sl in o.material_slots if sl.material}:
+        m.use_nodes = True
+        nt = m.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        tex.interpolation = "Closest"
+        hsv = nt.nodes.new("ShaderNodeHueSaturation")
+        hsv.inputs["Saturation"].default_value = spec["mute"][0]
+        hsv.inputs["Value"].default_value = spec["mute"][1]
+        nt.links.new(tex.outputs["Color"], hsv.inputs["Color"])
+        nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.85
+        bsdf.inputs["Metallic"].default_value = 0.0
+    # FBX clips also key the armature object; drop those keys so our turn and scale hold
+    for act in bpy.data.actions:
+        bags = [b for ly in getattr(act, "layers", []) for st in ly.strips for b in st.channelbags]
+        for fcurves in [b.fcurves for b in bags] or [act.fcurves]:
+            for fc in [fc for fc in fcurves if not fc.data_path.startswith("pose.bones")]:
+                fcurves.remove(fc)
+    bpy.context.view_layer.update()
+    top = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
+    rig.scale = (1.83 / top,) * 3
 
 
 def dress(rig, man, spec):
@@ -578,9 +641,9 @@ GEAR = {"hood": gear_hood, "coat": gear_coat, "pack": gear_pack, "purse": gear_p
 
 # ------------------------------------------------------------------ rendering
 
-def facing_offset(rig):
+def facing_offset(rig, toe_bone="DEF-toe.L"):
     """Angle that turns the rig's own forward to face +Y (screen up)."""
-    toe = rig.data.bones["DEF-toe.L"]
+    toe = rig.data.bones[toe_bone]
     fwd = (rig.matrix_world.to_3x3() @ (toe.tail_local - toe.head_local))
     fwd.z = 0
     return math.atan2(fwd.x, fwd.y)
@@ -598,7 +661,7 @@ def set_action(rig, name):
 
 def pin_root(rig):
     """Keep the character on the spot (strip forward root motion)."""
-    pb = rig.pose.bones.get("root")
+    pb = rig.pose.bones.get("root") or rig.pose.bones.get("Root")
     if pb:
         pb.location = (0, 0, 0)
 
@@ -610,9 +673,12 @@ def render_frame(rig, path):
 
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
-    rig, man = setup_scene(frame, spec.get("feet", FEET))
-    dress(rig, man, spec)
-    off = facing_offset(rig)
+    rig, man = setup_scene(frame, spec.get("feet", FEET), spec.get("model"))
+    if "model" in spec:
+        prepare_model(rig, man, spec)
+    else:
+        dress(rig, man, spec)
+    off = facing_offset(rig, spec.get("toe", "DEF-toe.L"))
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
@@ -664,11 +730,16 @@ def test_sheet(tmp):
 
 
 if __name__ == "__main__":
-    fetch_ual()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    names = args or list(CHARS)
+    if "--test" in sys.argv or any("model" not in CHARS[n] for n in names):
+        fetch_ual()
+    for n in names:
+        if "model" in CHARS[n]:
+            fetch_model(CHARS[n])
     with tempfile.TemporaryDirectory() as tmp:
         if "--test" in sys.argv:
             test_sheet(os.environ.get("CHAR_TEST_DIR", tmp))
         else:
-            for name in args or list(CHARS):
+            for name in names:
                 render_char(name, CHARS[name], tmp)

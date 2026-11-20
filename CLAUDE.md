@@ -62,8 +62,11 @@ every green push puts it on the rolling `dev` pre-release (Releases page, last
 push wins), and a numbered *release* is only published on manual "Run
 workflow". Workflow artifacts are kept one day and a failed upload never fails
 the run: the private repo's free Actions storage (500 MB) filled up after
-Gate 8 and blocked every run; on `main` a last step deletes artifacts older
-than a day. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins); the web build's textures are lossless (sharper than the APK's, about four times its texture memory), so judge look in the browser and speed on the APK. Work happens on a feature branch; don't push to main.
+Gate 8 and blocked every run; on `main` a last step deletes artifacts older than a day. At
+Gate 10 (run 163) uploads still hit the quota though no artifact older
+than a day is left (storage seems to count over the billing month), so
+runs carry no screenshots or test logs until it clears: run Godot
+locally to see them. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins); the web build's textures are lossless (sharper than the APK's, about four times its texture memory), so judge look in the browser and speed on the APK. Work happens on a feature branch; don't push to main.
 
 ## Code map (main.gd is the game; data files hold content)
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
@@ -199,6 +202,11 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 - Stylised low-poly characters (Quaternius's RPG pack, T41) read as
   deformed at real size: the head is too big at 88 px (owner, Gate 9: "a
   deformed boss"): characters need regular human proportions.
+- Quaternius's free Universal Base Characters pack holds only the
+  Superhero body: T52 took the Regular rig from an outfit file (Modular
+  Character Outfits - Fantasy) with `Superhero_Male`'s head, hands and
+  neck. Its bones are Unreal-named, not the Mannequin's: `render_chars.py`
+  `retarget()` copies the UAL clips by each bone's turn in armature space.
 - A stall roof must stop short of the table front or the high camera hides the goods.
 - Fading whole trees when monsters stand behind them left the woods full of
   ghost trees; only the hero gets the see-through window (HP bars show monsters).
@@ -211,9 +219,10 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
 - Poly Haven's API rejects default Python user agents; `tools/polyhaven.py`
-  sends a generic one. OpenGameArt, Poly Haven and quaternius.com are allowed in the
-  `mir-reborn-v2` cloud environment (Quaternius's downloads are on
-  itch.io, which is not).
+  sends a generic one. OpenGameArt, Poly Haven, quaternius.com,
+  quaternius.itch.io and itch.io are allowed in the `mir-reborn-v2` cloud
+  environment. A free itch.io download (T52): the page's `csrf_token`, POST
+  `<page>/download_url`, then POST `/file/<id>?source=view_game`.
 - Buildings: connected tiles of H/n (house) or L (lighthouse) form one
   building; buildings must not touch or they merge.
 - Textures import VRAM-compressed by default (`[importer_defaults]` in
@@ -225,8 +234,9 @@ shadows; a dense pre-rendered Asian-MMO market town): 3D haystack/scarecrow/
 ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
 detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
 clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (T41's
-low-poly Monk failed at Gate 9; T52 tests Quaternius's CC0 regular
-humans; Mixamo next). The owner tested the ground shader on their phone:
+low-poly Monk failed at Gate 9; T52's Quaternius CC0 humans in
+regular proportions passed at Gate 10: the rollout after Milestone 12
+uses them). The owner tested the ground shader on their phone:
 runs well in the APK, and the web build draws it since T42 (Gate 9); the life-size trees and
 rendered shadows still need a phone check.
 

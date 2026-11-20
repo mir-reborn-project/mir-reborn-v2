@@ -9,13 +9,12 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** check that this session's pull request has a green
-  CI check, then merge it (never merge a red one). Then open the web build
-  on itch.io (or install the APK from the `dev` release) and play for ten
-  minutes; Dev → Go → Lineup shows the new figures (T52).
-- **Model:** top model
+  CI check, then merge it (never merge a red one). This one changes only
+  `.md` files, so it has no check: merge it.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 10 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T53 Rarity at a glance (a glowing rim in the item's rarity colour on every bag, gear and trade slot). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -47,6 +46,8 @@ it unless a card points you there (gate reviews may grep it).
    `claude/monster-attack-tells-xaec31` (T18),
    `claude/t2-merchant-merge-twy626` (a T2 Log line),
    `ccr-939ec885-o5arnp` (T37's Log line, archived at Gate 9),
+   `ccr-2615bdaf-pssth4` (a Later line written after T46, carried over at
+   Gate 10),
    `ccr-c432ee1e-f5semw` (a Parking lot line, done another way), and every
    branch with no history in common with `main` (`git merge-base` fails:
    sessions of 2026-11-14 and 15). Never do a task that
@@ -186,9 +187,8 @@ Finish what exists; no new zones.
 - **Content:** Saltmere with its interiors, the Warrens and the Hollow Deep;
   three classes chosen on a start screen (owner, 2026-11-19: Sellsword,
   Ashcaller, Saltbinder, each with three talent trees, mana and a kill
-  power; Milestones 11–12); both quest chains; levels 1–15 (there is no
-  level cap yet: setting one and the XP curve to reach it is part of
-  finishing).
+  power; Milestones 11–12); both quest chains; levels 1–15 (T54 sets
+  the cap and the XP curve to reach it).
 - **Length:** about two hours from a new save to both bosses dead and both
   chains done.
 - **Done when** (confirmed by the owner at Gate 8):
@@ -222,232 +222,84 @@ be checked before merging; the top-left corner shows which build it is
 
 ## Task queue
 
-Milestones 1–10 are in `PLAN_ARCHIVE.md`. T31 (forge glow) is a tweak: the
+Milestones 1–11 are in `PLAN_ARCHIVE.md`. T31 (forge glow) is a tweak: the
 owner sets the light in the dev menu (Lights tab) and pastes the Copy lines
 into a tweak session. T32 (people at home) waits in Later until after the
 slice (owner, Gate 8).
 
-Gate 9, 2026-11-20 (four tap questions, no other play notes): the web build
-loads on the owner's phone and draws the ground, so T42 worked and its
-error panel goes (first step of T47; T43–T46 were built while this
-review's pull request waited, at the owner's request). The T41 test character failed: "he
-looks like he could be a deformed boss" (the low-poly pack's big stylised
-head). T52 tests Quaternius's CC0 humans in regular proportions before
-Gate 10, so the character rollout can start after Milestone 12 on a chosen
-source (Mixamo, which needs the owner's downloads, if T52 fails too).
-Sounds: "great as placeholders"; no swaps for now (the owner has no time to
-go through each one). Order: classes first, Milestones 11 and 12 as
-written, then the character rollout (three class looks, townsfolk,
-monsters) and the plaza's houses, written at Gate 11. No answer on combat
-feel; the farmhouse question is dropped (T30 fixed the door, no complaint
-since); the forge light stays a tweak for any time.
+Gate 10, 2026-11-20 (four tap questions, no other play notes): T52's
+Quaternius figures read as people, better than the mannequins ("Yes, use
+them"), so the character rollout after Milestone 12 is built on
+Quaternius's CC0 humans and outfits; Mixamo is dropped. Mana is "good" and
+the kill power "feels good". Two fixes go first, so every build from now
+has them: item quality is "hard to see in bag/equipped" (T53), and the hero
+"scales above level on mobs fairly quickly" (T54). No complaint about the
+start screen, the HUD's rings and tabs, or the panels. Then Milestone 12 as
+written; Gate 11 writes the rollout and the plaza's houses.
 
-### Milestone 11 — classes: start screen, mana and HUD
+### Gate 10 fixes
 
-Owner request, 2026-11-19, outside a gate (archived Log row "Owner request:
-classes, start screen and UI style"): three classes, picked on a screen before the
-game loads; a UI that matches it; mana; stacking power from kills that
-strengthens the skill the player marks. The classes are part of v0.1. The
-owner picked carved dark stone with gold filigree (style A of the first
-mock-ups) in the phone layout (style C): ancient and embellished, **no steel
-and no rivets**. The target is `tools/mockups/ui_preview.gd`, rendered by
-`tools/mockups/ui_options.gd` into `select.png` and `hud.png`; its layout
-code may be lifted as it is (it loads files directly; game code uses
-`load()`). Art: `ui/` from `tools/gen_ui.py` (procedural; re-run only when a
-card says so). Fonts: `fonts/` (Marcellus SC for headings, Spectral for
-text; OFL). Classes: `data/classes.gd` (names kept by the owner). The
-figures stay mannequins until the character rollout.
+- [ ] **T53 Rarity at a glance** — model: Sonnet (budget 20 tool calls) —
+  `sketch`
+  - Why: Gate 10, "item quality hard to see in bag/equipped". T47's
+    `UITheme.slot_style` tints the stone recess with 55% of the rarity
+    colour: a common is almost white, a magic item faintly blue, and a rare
+    one's gold sits on the slot's own gold trim.
+  - `tools/gen_ui.py` `panels()` adds `slot_rim.png`: the size and 14 px
+    margins of `slot.png`, transparent except a bright 3 px line along the
+    recess's inner edge and a soft glow 6 px inward, in white so it takes a
+    tint. Run it; commit only `slot_rim.png` and its lossless `.import` (as
+    in T43) and keep the other `ui/` images as committed.
+  - `ui_theme.gd`: the recess is no longer tinted (a selected slot keeps
+    its highlight); new `UITheme.rarity_rim(b: Button, id: String)` adds or
+    updates a child `NinePatchRect` named `Rim` (full rect,
+    `slot_rim.png`, 14 px margins, mouse filter ignore) modulated by the
+    item's full rarity colour, with an additive `CanvasItemMaterial` so it
+    glows; hidden for empty slots and commons.
+  - Every slot uses it: the bag and worn gear (`inventory_ui.gd` `_style`),
+    the wares and your bag in the trade panel (`shop_ui.gd`).
+  - Test: all tests pass (`shop.gd` presses slots by node).
+  - Images: one shot of the bag with a common, a magic and a rare item in
+    it and worn, viewed once. If the rare rim still reads as the trim's
+    gold there, rare's colour in `data/items.gd` `RARITY` becomes amber,
+    `Color(1.0, 0.55, 0.15)` (log it; no second shot).
+  - Files: `tools/gen_ui.py`, `ui/slot_rim.png` and its `.import`,
+    `ui_theme.gd`, `inventory_ui.gd`, `shop_ui.gd`, `data/items.gd` (only
+    for the amber).
 
-- [x] **T43 Start screen** — model: Sonnet (budget 40 tool calls) — `sketch`
-  - Lossless UI art first: `.gitignore` gets `!ui/*.import`; import
-    `ui/*.png` with `"compress/mode": 0` (edit the generated `.import`
-    files, re-import, commit them), so phones show the gold lines without
-    block artefacts.
-  - New `start_screen.gd`, a Control on its own CanvasLayer above the HUD
-    (`process_mode` always), built like `build_select` in the mock-up:
-    three class plaques on the left (tap to choose), the chosen class large
-    in the middle (its `body`/`weapon` sets, Idle, facing "180", scale
-    2.6), its stele on the right (name, role, text, ratings as runes, kill
-    power), and Begin.
-  - `main.gd` `_ready`, after `load_map`: unless a test script runs the
-    game (`get_tree().get_script() != null`), show it: pause the tree, hide
-    the hero and its shadow. Begin sets `inv.hero_class`, saves, fades the
-    screen out over 0.5 s, unpauses and shows the hero.
-  - A save with a class opens the screen with that class lit, **Continue**
-    instead of Begin, and a small **New hero** button: after a confirm
-    ("Start again? Your hero, bag, gold, talents and quests are lost.") it
-    deletes `save.json`, `talents.json` and the quest save and reloads the
-    scene. A save without a class (made before T43) picks one and keeps
-    its level, gear and gold.
-  - `inventory.gd`: `hero_class` ("" until chosen), saved and loaded. The
-    class changes nothing in play yet (T44 and Milestone 12 do).
-  - Test: new `tools/tests/start_screen.gd` (in `run_all.sh`): from no
-    save, show the screen, pick the Ashcaller, Begin: `hero_class` is
-    `ashcaller` and saved; show it again: Continue is offered; New hero and
-    confirm: the save files are gone. Print `PASS start screen`. The
-    playthrough must still pass (tests skip the screen).
-  - Images: one shot of the screen with the Ashcaller chosen, viewed once;
-    it should match the mock-up's `select.png`.
-  - Files: new `start_screen.gd`, `main.gd` (`_ready`), `inventory.gd`,
-    `.gitignore`, `ui/*.import`, new `tools/tests/start_screen.gd`,
-    `tools/tests/run_all.sh`, `CLAUDE.md` (one code-map line).
-
-- [x] **T44 Mana** — model: Sonnet (budget 30 tool calls) — `sketch`
-  - `main.gd`: `hero_mp` and `max_mp()` = the class's `"mp"` +
-    `"mp_per_level"` × (level − 1) + talents' `"mp"` stat; regeneration
-    0.5 + 2% of `max_mp()` per second plus talents' `"mp_regen"`, always on;
-    full on level-up and respawn. A hero with no class counts as the
-    Sellsword.
-  - Costs: a `"mana"` key on each ability talent in `data/talents.gd`
-    (Cleave 8, Iron Skin 10, Firebolt 6). `use_ability` refuses when mana
-    is short (a blue "Not enough mana" floater, no cooldown spent) and
-    spends it when the ability goes off.
-  - Mana Tonic: item `tonic` in `data/items.gd` (slot `"tonic"`, restores
-    30 mana, value 40, in Odric's `SHOP_STOCK`); `inv.tonics` (max 5,
-    saved, refilled wherever potions are); `drink_tonic()` shares the
-    potion cooldown. Until T45: a "Tonic xN" button left of the potion
-    button, and "MP a/b" in the HP line.
-  - Test: new `tools/tests/mana.gd` (in `run_all.sh`): a cast spends its
-    cost; at 0 mana `use_ability` fails and spends no cooldown; a tonic
-    restores 30; a tonic can be bought from Odric. `PASS mana`. The
-    playthrough and `shop.gd` must pass.
-  - Images: none (the temporary button goes in T45).
-  - Files: `main.gd` (`max_mp`, `update_hero`, `use_ability`,
-    `drink_tonic`, `build_ui`/`update_ui`, the level-up and respawn
-    refills), `abilities.gd`, `data/talents.gd`, `data/items.gd`,
-    `inventory.gd`, new `tools/tests/mana.gd`, `tools/tests/run_all.sh`.
-
-- [x] **T45 HUD** — model: Sonnet (budget 45 tool calls) — `sketch`
-  - New `hud.gd`, built like `build_hud` in the mock-up, replaces
-    `build_ui`'s title, HP and quest labels, the potion, bag and talent
-    buttons and the ability row:
-    - top left: the level medallion (its glass is `ui_orb.gdshader`'s
-      orb), HP and mana gauges (its tube) with "a / b", the XP bar, the
-      quest tracker under them;
-    - bottom left: potion and tonic rings (tap to drink; the count; dimmed
-      when empty or cooling);
-    - bottom right: the skill arc: the marked ability (first owned until
-      T46) in the big ring, the others in small rings; cooldown sweeps
-      (`ui/cd_round.png` in a TextureProgressBar); dimmed when mana is
-      short; the kill-power runes round the big ring stay hidden until T46;
-    - right, under the minimap: Bag and Talents tabs (Quests waits for a
-      quest log: Later);
-    - the boss bar: `ui/gauge.png` as a NinePatchRect (34 px side margins)
-      at the top centre, the name above it;
-    - the chat log moves up to sit above the potion rings.
-  - Keep `ability_buttons` (id → the ring's Button) and the functions the
-    tests and the dev menu call; the Dev button stays.
-  - Test: new `tools/tests/hud.gd` (in `run_all.sh`): after a hit the HP
-    gauge's fill is hp / max; after a cast its ring shows a sweep; tapping
-    the potion ring drinks one. `PASS hud`. All tests must pass.
-  - Images: one shot of a fight in the plaza at noon, viewed once (compare
-    with the mock-up's `hud.png`).
-  - Files: new `hud.gd`, `main.gd` (`build_ui`, `update_ui`,
-    `rebuild_ability_row`), `chat_ui.gd` (position), new
-    `tools/tests/hud.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
-
-- [x] **T46 Kill power** — model: Sonnet (budget 30 tool calls) — `sketch`
-  - Each kill adds a stack, up to the class's `"power_max"` (5). Eight
-    seconds after the last kill they fall away one every 2 s. Each stack
-    adds 10% to the marked ability. At the maximum, the marked ability's
-    next use is **empowered**: double damage (Iron Skin and other effects
-    with a duration last twice as long; heals heal twice as much) and it
-    spends every stack; the big ring flashes gold and a floater says
-    "<Power>!".
-  - Marking: in the talent window each owned ability talent gets a small
-    Mark toggle (the gold rune); one ability is marked at a time, saved in
-    `talents.json` as `"marked"`; the first ability bought is marked by
-    default.
-  - The power's name is the class's `"power"` (Fury, Cinders, Tithe); the
-    HUD's runes show the stacks. Stacks are not saved and reset on death
-    and on map change.
-  - Test: new `tools/tests/power.gd` (in `run_all.sh`): five kills give 5
-    stacks; the marked ability then deals about double (fixed rolls) and
-    the stacks go to 0; 20 s with no kill empties them. `PASS power`.
-  - Images: one shot with three runes lit, viewed once.
-  - Files: `main.gd` (`kill_monster`, `use_ability`, `update_hero`,
-    `load_map`, `respawn_hero`), `talents.gd` (marked), `talent_ui.gd`,
-    `hud.gd`, new `tools/tests/power.gd`, `tools/tests/run_all.sh`.
-
-- [x] **T47 Panels in stone and gold** — model: Sonnet (budget 40 tool
-  calls) — `sketch`
-  - First, the T42 error panel goes (the owner saw the ground drawn at
-    Gate 9): delete `web_errors.gd` and its line in `_ready`; in CLAUDE.md's
-    shader gotcha its sentence becomes "`web_errors.gd` (removed in T47,
-    in git history) showed a phone browser's errors on screen: restore it
-    if a web build draws wrong."
-  - `tools/gen_ui.py` adds nine-patch pieces in the same stone and gold and
-    is run: `panel.png` (gold rule and corner filigree, 40 px margins),
-    `button9.png` and `button9_down.png` (16 px margins), `slot.png` (an
-    item slot). Commit their `.import` files lossless, as in T43.
-  - New `ui_theme.gd` builds one Theme (panels, buttons and their states,
-    labels, rich text; Marcellus SC headings, Spectral text); `main.gd`
-    sets it on the window. The bag, talents, trade, quest and dev panels
-    and the chat log drop their hand-made `StyleBoxFlat`s (`_box` in each)
-    for the theme; bag and trade slots use `slot.png`. Colours that carry
-    meaning stay (rarities, prices, can't-afford red).
-  - Test: all tests pass (`shop.gd` presses buttons by node; keep
-    positions and sizes).
-  - Images: one shot of the bag and one of the trade panel (two allowed
-    for this card), each viewed once.
-  - Files: `tools/gen_ui.py`, `ui/`, new `ui_theme.gd`, `main.gd` (one
-    line, and the `web_errors.gd` line in `_ready`), `web_errors.gd`
-    (deleted), `CLAUDE.md` (the gotcha), `inventory_ui.gd`, `talent_ui.gd`, `shop_ui.gd`, `quest_ui.gd`,
-    `dev_menu.gd`, `chat_ui.gd`.
-
-- [x] **T52 Character test 2** — model: Sonnet (budget 50 tool calls) —
-  `sketch` (a test render)
-  - Why: "done when" item 4. Gate 9 failed T41's low-poly Monk ("he looks
-    like he could be a deformed boss": the big stylised head). Quaternius
-    also makes CC0 humans in regular proportions (both pages on
-    quaternius.com say CC0, checked at Gate 9): "Universal Base
-    Characters" (six bodies: Superhero, Regular and Teen, male and female;
-    20 hairstyles; FBX, OBJ, glTF) and "Modular Character Outfits -
-    Fantasy" (12 outfits from 62 parts made for those bodies, three colour
-    textures each). Both have a humanoid rig; Gate 9 did not check whether
-    its bone names match the UAL `Mannequin`'s (`UAL_GLB`).
-  - Fetch: quaternius.com is allowed here, but its downloads are on
-    itch.io (`https://quaternius.itch.io/universal-base-characters` and
-    `https://quaternius.itch.io/modular-character-outfits-fantasy`), which
-    is not. When the proxy refuses a host, propose that exact host with the
-    environment tools (the owner approves on the phone). A free itch.io
-    download takes the page's `csrf_token` and POSTs that each return a
-    link (`<page>/download_url`, then the file's from the download page).
-    Unpack into `tools/.cache/` (git-ignored). At most 12 tool calls on
-    fetching.
-  - Render: from one Regular male body, two `CHARS` entries in
-    `tools/render_chars.py`: `testbase` in the plainest outfit (a
-    villager) and `testbase2` in the most armoured one (how a Sellsword
-    might look), the outfit's parts bound to the body's armature, one
-    hairstyle, the darkest of the three textures. Clips: the pipeline's
-    own Idle and Walk if the bone names match the `Mannequin`'s, otherwise
-    the pack's own as T41 did. Then as T41: 8 directions, 128 px frames,
-    feet at `FEET`, true height (1.83 m = 88 px), the sun and shadow
-    passes, `"mute"`; then `tools/pack_sprites.py`. Leave every other set
-    alone (T41's `testchar` stays until the rollout).
-  - Game: two `NPC_TYPES` lines like `testchar` ("Test: Quaternius
-    villager", "Test: Quaternius fighter"); the lineup puts them next to
-    `testchar`.
-  - Credits: a line in `tiles/CREDITS.md`.
-  - Test: `PASS gyms` and the playthrough.
-  - Images: one noon shot of the lineup (both, `testchar`, the townsfolk,
-    sentry and merchant), viewed once.
-  - Stop: if a page no longer says CC0; if the files aren't in hand after
-    12 calls of fetching; if a model won't import or render at the right
-    size after two attempts. Log what was tried; Gate 10 then picks
-    Mixamo.
-  - Files: `tools/render_chars.py`, `sprites/` and `data/sprites.gd` (from
-    `pack_sprites.py`), `main.gd` (two `NPC_TYPES` lines), `data/gyms.gd`,
-    `tiles/CREDITS.md`.
-
-- [ ] **GATE 10** — owner plays the web build on itch.io (or the APK).
-  Play notes: does the start screen read on the phone; are the HUD's rings
-  and tabs big enough for a thumb; is mana too tight or too loose; does the
-  kill power feel good; is any panel hard to read? **Characters (T52):**
-  Dev → Go → Lineup: do the two new figures read as people, better than
-  the mannequins? If yes, the rollout after Milestone 12 uses them; if
-  not, Mixamo (an Adobe account; you download its files on a tablet or
-  computer and upload them). Then Milestone 12.
+- [ ] **T54 Levels 1–15** — model: Sonnet (budget 30 tool calls) — `sketch`
+  - Why: Gate 10, "character scales above level on mobs fairly quickly";
+    the v0.1 box wants levels 1–15 over about two hours. Today
+    `Inventory.xp_to_next(lv)` is 30 × lv, `LEVEL_MAX` is 20 and every kill
+    pays full XP at any level (a fox 15, back every 6 s), so a fox field
+    alone gives level 5 in 20 kills.
+  - `inventory.gd`: `LEVEL_MAX` 15; `xp_to_next(lv)` = 50 × lv (5,250 XP
+    from level 1 to 15, against 3,150 today); new static
+    `xp_factor(hero_lv, mon_lv)` from `XP_LEVEL` below.
+  - `data/monster_types.gd`: a `"level"` on every type, by toughness: fox
+    1, bramble 2, ashen 3, cub 3, skeleton 4, drowned 5, ember (Old Ember)
+    6, pup 7, gloom 9, barrow 10, hollow_mother 12. New
+    `const XP_LEVEL := {"free": 2, "drop": 0.2, "floor": 0.1, "rise": 0.1,
+    "rise_max": 0.5}`: full XP from a monster up to 2 levels below the
+    hero, 20% less for each level beyond that (never under 10%), 10% more
+    for each level it stands above the hero (at most +50%); the result is
+    rounded to the nearest whole XP, at least 1. Elites keep their ×3;
+    quest XP is not scaled.
+  - `main.gd` `kill_monster`: the XP line multiplies by
+    `Inventory.xp_factor(inv.level, mt["level"])`.
+  - A save above 15 loads at 15 (`load` clamps to `LEVEL_MAX`);
+    `talents.load_save` already checks `spent()` against the level: confirm
+    it handles the lost points, nothing more.
+  - Test: new `tools/tests/levels.gd` (in `run_all.sh`): `xp_to_next(1)` is
+    50; a huge `add_xp` stops at 15 with 0 XP; a fox pays 15 XP at hero
+    level 1, 6 at level 6 and 2 at level 15; a Gloomfox (level 9) pays 48
+    at hero level 7. `PASS levels`. All tests must pass (where one assumed
+    the old curve, change its numbers, not the rules).
+  - Images: none.
+  - Files: `inventory.gd`, `data/monster_types.gd`, `main.gd`
+    (`kill_monster`), new `tools/tests/levels.gd`,
+    `tools/tests/run_all.sh`, and numbers in other `tools/tests/*.gd` that
+    assumed the old curve.
 
 ### Milestone 12 — class kits
 
@@ -546,10 +398,12 @@ gates tune.
 
 - [ ] **GATE 11** — owner plays each class from a new save (New hero on the
   start screen; the dev menu to skip ahead). Play notes: does each class
-  feel different; is one too weak or too strong? The review then writes the
-  character rollout (three class looks, townsfolk, monsters, on the source
-  Gate 10 picked) and the plaza's houses (owner, Gate 9: after the
-  classes).
+  feel different; is one too weak or too strong; does levelling keep pace
+  with the monsters now (T54); can you tell item quality at a glance (T53)?
+  The review then writes the character rollout (three class looks,
+  townsfolk, monsters) on Quaternius's CC0 humans and outfits (Gate 10;
+  the monsters need a source of their own) and the plaza's houses (owner,
+  Gate 9: after the classes).
 
 ### Later (decided at a gate, not before)
 
@@ -557,11 +411,12 @@ gates tune.
 
 - Art, the owner's stated next step for the "primitive" feel: ability
   icons and spell effects, real character models (T41's low-poly Monk
-  failed at Gate 9; T52 tests regular proportions), richer houses and
-  stalls. Order (owner, Gate 9): after Milestone 12, cards at Gate 11. Art
-  cards are `final` only inside the slice.
+  failed at Gate 9; T52's Quaternius humans passed at Gate 10), richer
+  houses and stalls. Order (owner, Gate 9): after Milestone 12, cards at
+  Gate 11. Art cards are `final` only inside the slice.
 - Class looks (owner, 2026-11-19: three classes in v0.1): each class its
-  own body and weapon renders in the character rollout; the start screen
+  own body, outfit and weapon renders in the character rollout
+  (Quaternius's bodies and fantasy outfits, Gate 10); the start screen
   then gets a 2× render of each instead of today's scaled-up sprites. The
   HUD's skill rings show names until there are ability icons. Render
   each look once, with every clip the class kits use (attack, cast, hit,
@@ -598,14 +453,13 @@ gates tune.
 - Combat, after T18: knockback, a hit animation for the hero (the rig
   has one; needs renders), ranged or charging monster attacks that use
   the tell.
-- Level cap 15 and the XP curve to reach it in about two hours (v0.1 box).
 - Quests: a "bring me N of an item" kind with the "Required" row in the
   quest window; a quest chain that needs both dungeons.
 - Talents: a balance pass only if a later gate reports a best tree.
-- Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8, 3,151 at Gate 9) into monsters /
-  NPCs / map / UI files (top model, one session, no behaviour change). Do
-  it when a card can no longer name its functions within the 400-line
-  reading limit.
+- Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
+  3,151 at Gate 9, 3,161 at Gate 10) into monsters / NPCs / map / UI files
+  (top model, one session, no behaviour change). Do it when a card can no
+  longer name its functions within the 400-line reading limit.
 - Before any public release: a smaller APK through a custom engine build
   without 3D (the engine library is 76 MB of the 98 MB download).
 
@@ -620,6 +474,11 @@ gates tune.
   end.
 - Merchant: a dungeon-gear smith; rotating stock.
 - Talents: a fourth tree or more ranks if the level cap rises.
+- Kill power beyond damage (owner, 2026-11-20, after T46): small passive
+  gains while the runes build (move or attack speed per stack); sound that
+  turns more frenetic as the runes fill, like a berserk; armour sets whose
+  effects depend on the rune count; a distinct animation and effect for
+  the empowered cast. T46 gives +10% a stack and a ×2 empowered cast.
 - Story (owner, 2026-11-20): `STORY.md`, a draft to pick from later, nothing
   built: twin gods woken under Saltmere's salt, the class chosen at the first
   meeting with them (the Warrens' boss), a dilemma at each boss meant to
@@ -629,7 +488,7 @@ gates tune.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- CI artifact uploads still fail on the storage quota (run 151, 2026-11-20) though no artifact older than a day is left: no screenshots or test logs attached; the APK and web build still publish. Gate 10: check it cleared (GitHub recounts every 6–12 h).
+- (none open)
 
 ## Log
 
@@ -637,11 +496,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-20 | Owner request: storyline | DONE | ~16 | none (`.md` only) | Not a queue card; no game code. Worked the owner's idea (a dead god's whisper leads to the first dungeon, twin gods wake together, the class is chosen at the first boss, a trolley-problem choice that splits players 50/50) into `STORY.md`: a shared core plus options to pick from later (three dilemmas, three takes on who whispered, three name sets). One line in Later (v0.2). Queue and "Next session" untouched. |
-| 2026-11-20 | T43 Start screen (started with Gate 9 still unticked, at the owner's explicit request) | DONE | ~30 | local `start_screen` + playthrough + dev_menu passed; CI on the PR | `start_screen.gd` lifts the mock-up's layout; `main.show_start_screen` pauses the tree and hides the hero, people, effects and HUD (not when a test script runs the game); Begin/Continue saves `inv.hero_class` and fades out; New hero (confirm) deletes the three save files and reloads the scene. `ui/*.import` committed lossless. One shot, matches `select.png`. A save without a class gets Begin and keeps its level; New hero shows whenever a save file exists. `PASS start screen`. |
-| 2026-11-20 | T44 Mana | DONE | ~30 | local mana, shop, playthrough; CI on the PR | `main.gd` `hero_mp`/`max_mp()`/`mp_regen()` (class mp + per level + talents' `mp`/`mp_regen`; no class = Sellsword), full on level-up and respawn; `"mana"` on the three ability talents (8/10/6), `use_ability` refuses short (blue floater, nothing spent). Mana Tonic (`tonic`, 30 MP, 40g, in Odric's stock; `inv.tonics` max 5, saved, refilled with potions; key E; shares the potion cooldown); temporary Tonic button and MP in the HP line until T45. Shop stock grid is now 5 columns so ten wares fit. New `tools/tests/mana.gd`. |
-| 2026-11-20 | T45 HUD | DONE | ~32 | local hud, playthrough, shop, mana pass; CI on the PR | New `hud.gd` (medallion + orb, HP/mana tubes, XP bar, gold, quest tracker, potion/tonic rings, skill arc with `cd_round` sweeps, Bag/Talents tabs, NinePatch boss bar); `main.gd` drops the old labels and buttons (`ability_buttons` kept, shared with the HUD); chat log moved up to y 450; new `tools/tests/hud.gd`. Departures: gold shown beside the XP bar (no other home); the map-name/version label stays, small and faint at top centre. One screenshot viewed. |
-| 2026-11-20 | T46 Kill power | DONE | ~28 | local run_all passed (incl. new power); CI on the PR | `abilities.gd` holds `power`/`power_idle` (+1 per looted kill up to the class's `power_max`; 8 s hold, then one lost every 2 s; reset on death and map change) and `power_factor` (+10% a stack, x2 when empowered); `use_ability` applies it to the marked ability's damage, Iron Skin duration and Unbroken heal, spends all stacks at max, shows "<Power>!" and flashes the ring (`hud.flash_ring`). `talents.gd` `marked` (saved in `talents.json`, first ability bought by default, `marked_id()`, `mark()`); `talent_ui.gd` Mark toggle on owned abilities; the HUD puts the marked ability in the big ring with `rune_off/on` runes along an arc over it. New `tools/tests/power.gd` (ratio test, not fixed rolls: empowered >= 1.3x a base cast). Mark toggle is a plain button, not the gold rune art (Panels card restyles). One screenshot viewed. |
-| 2026-11-20 | Gate 9 review | DONE | ~40 | none (`.md` only; main green, run 151) | Top model; no game code. No play notes in the message; asked once with four tap questions: the web build loads on the phone and draws the ground (T42 confirmed; T47 now first removes the error panel); the T41 Monk "looks like he could be a deformed boss" (failed); sounds "great as placeholders", no swaps for now; classes first. M10 used ~19/16/28/50/36 calls (T37-T41) and ~30 for T42 over three sessions: T40 is the one over 40, after the owner's message widened it; T42's cause came from the on-screen error panel in one round trip. Sizes for M11-M12 stand. Added T52, a second character test (Quaternius's CC0 humans in regular proportions, with his fantasy outfits) before Gate 10; T51 now names one line of `load_map` (257 lines). T43-T46 were built while this review's pull request waited (owner's request), so the merge moved the error panel's removal from T43 to T47 and pointed Next session at T47. Checked quaternius.com (allowed here): both packs say CC0, their downloads are on itch.io (not allowed; T52 asks). Run 151: web build 62 MB on itch.io; artifact uploads still hit the storage quota (Parking lot). T37's Log row, left on an unmerged branch, archived with the M10 rows; the itch.io setup steps archived too. |
-| 2026-11-20 | T47 Panels in stone and gold | DONE | ~36 | local run_all passed (all 15); CI on the PR | `web_errors.gd` deleted (CLAUDE.md gotcha reworded). `gen_ui.py` `panels()` adds `panel.png`, `button9.png`, `button9_down.png`, `slot.png` (committed with lossless `.import`). New `ui_theme.gd` builds the one Theme (Marcellus SC buttons and headings, Spectral text; variations `SlotButton`, `Heading`, `ChatPanel`); bag, talents, trade, quest, dev panels and chat log lose their `_box` StyleBoxFlats; slots use `slot.png` tinted by rarity (`UITheme.slot_style`). Departure: a window theme did not reach the panels (a Control inherits only from a Control or Window parent, and ours sit under CanvasLayers), so `main.gd` sets `theme` on each panel instead. Two screenshots (bag, trade) viewed. |
-| 2026-11-20 | T52 Character test 2 | DONE | ~45 | local: `PASS gyms`, playthrough ends back in Saltmere; CI on the PR | Fetched both packs from itch.io (needed `quaternius.itch.io` and `itch.io` allowed; the file itself comes from an R2 mirror that was reachable): csrf POST `/download_url`, then POST `/file/<id>?source=view_game`. Departures: the free "Standard" packs hold only the Superhero base body (no Regular body), so the outfit files' Regular rig is used with the head, hands, neck of `Superhero_Male` (the rest deleted), hair `Hair_SimpleParted` / `Hair_Buzzed` and `Eyebrows_Regular`; the bone names are Unreal-style, not the Mannequin's, so `render_chars.py` `retarget()` copies the Mannequin's UAL clips by each bone's turn in armature space (works; idle/walk/jog look natural). `testbase` = Peasant (Peasant_2, the darkest), `testbase2` = Ranger (Ranger_3, hooded, pauldron). Sets `testbase`, `testbase2` (Idle, Run); two `NPC_TYPES` lines; lineup row has both next to `testchar`. Seen at noon: both read as regular men, not boss-like; the fighter's green hood is the brightest thing in the row (mute 0.8/0.9 left as is). One screenshot viewed. |
+| 2026-11-20 | Gate 10 review | DONE | ~30 | none (`.md` only; main green, run 164) | Top model; no game code. No play notes in the message; asked once with four tap questions: T52's Quaternius figures pass, so the rollout after Milestone 12 uses them (Mixamo dropped); item quality is hard to see in the bag and on worn gear (T53: a glowing rim in the rarity colour); mana good, but the hero out-levels the monsters fairly quickly (T54: cap 15, 50 XP × level, monster levels with XP falloff); kill power feels good. Both fixes go before Milestone 12. Milestone 11 and T52 used ~30/30/32/28/36/45 calls, each inside its card's budget (T45 had 45, T52 50); Milestone 12's cards still fit the 400-line reading limit (`main.gd` 3,161 lines; `update_npcs` 116, `draw_fx` 97). Artifact uploads still hit the storage quota at run 163: moved from the Parking lot to CLAUDE.md's CI note. The kill-power ideas left on unmerged `ccr-2615bdaf-pssth4` (after T46) moved into Later (v0.2); that branch joins the known stale ones. Milestone 11's cards and Log rows archived; T52's download and retarget notes kept as CLAUDE.md gotchas. |

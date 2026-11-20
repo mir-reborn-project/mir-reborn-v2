@@ -15,6 +15,7 @@ const LEVEL_MAX := 20
 const HP_PER_LEVEL := 10
 const DMG_PER_LEVEL := 1
 
+var hero_class := ""   # class id from data/classes.gd; "" until chosen on the start screen
 var gold := 0
 var level := 1
 var xp := 0
@@ -211,7 +212,7 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"level": level, "xp": xp, "gold": gold, "potions": potions, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"hero_class": hero_class, "level": level, "xp": xp, "gold": gold, "potions": potions, "bag": bag, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -220,6 +221,7 @@ func load_save() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if not data is Dictionary:
 		return
+	hero_class = str(data.get("hero_class", ""))
 	gold = int(data.get("gold", 0))
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)
 	xp = maxi(0, int(data.get("xp", 0)))

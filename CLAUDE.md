@@ -51,9 +51,10 @@ run's summary page, with "screenshots" and "test-logs" artifacts (kept one day),
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline (CI run 119, Gate 8): draw calls 235–360 (the
-Hollow Deep is the worst), texture memory 17–37 MB, logic ~0.67 ms/frame,
-Saltmere loads ~115 ms, APK 40.8 MB, web build 290 MB (T37 shrinks it).
+playthrough. Last baseline (CI run 119 at Gate 8, plus T37 and T42): draw calls
+235–360 (the Hollow Deep is the worst), texture memory ~23–44 MB (T42's
+ground arrays added ~6 MB a map), logic ~0.67 ms/frame, Saltmere loads
+~130 ms, APK 40.8 MB, web build 62 MB (run 151).
 
 ## CI
 `.github/workflows/build.yml` builds a signed release APK through Gradle on every push;
@@ -192,6 +193,9 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 - Poly Haven "dry_quiver_leaf" looks like pale tentacles at game scale; don't use it.
   White porcelain vases glare; cannon_01 fails to import; tree models have
   1–17 M polygons (pine_tree_01 takes 100 s just to load).
+- Stylised low-poly characters (Quaternius's RPG pack, T41) read as
+  deformed at real size: the head is too big at 88 px (owner, Gate 9: "a
+  deformed boss"): characters need regular human proportions.
 - A stall roof must stop short of the table front or the high camera hides the goods.
 - Fading whole trees when monsters stand behind them left the woods full of
   ghost trees; only the hero gets the see-through window (HP bars show monsters).
@@ -202,8 +206,9 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
 - Poly Haven's API rejects default Python user agents; `tools/polyhaven.py`
-  sends a generic one. OpenGameArt/Poly Haven hosts are allowed in the
-  `mir-reborn-v2` cloud environment.
+  sends a generic one. OpenGameArt, Poly Haven and quaternius.com are allowed in the
+  `mir-reborn-v2` cloud environment (Quaternius's downloads are on
+  itch.io, which is not).
 - Buildings: connected tiles of H/n (house) or L (lighthouse) form one
   building; buildings must not touch or they merge.
 - Textures import VRAM-compressed by default (`[importer_defaults]` in
@@ -214,9 +219,10 @@ Look, next steps (owner's references: Path of Exile's lush ruins and long sun
 shadows; a dense pre-rendered Asian-MMO market town): 3D haystack/scarecrow/
 ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
 detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
-clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (a
-3D character artist, or Quaternius models the owner downloads). The owner
-tested the ground shader on their phone: runs well; the life-size trees and
+clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (T41's
+low-poly Monk failed at Gate 9; T52 tests Quaternius's CC0 regular
+humans; Mixamo next). The owner tested the ground shader on their phone:
+runs well in the APK, and the web build draws it since T42 (Gate 9); the life-size trees and
 rendered shadows still need a phone check.
 
 Game ideas and their order live in PLAN.md (the v0.1 box and Later), not

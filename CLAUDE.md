@@ -97,6 +97,7 @@ than a day. Every green push also publishes a web build to the owner's draft itc
 - `data/classes.gd` — the three classes (Sellsword, Ashcaller, Saltbinder):
   start-screen text and ratings, kill power, base HP and mana.
   `ui_orb.gdshader` — liquid orb and tube gauges for HP and mana.
+- `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` is the choice.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).

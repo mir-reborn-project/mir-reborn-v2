@@ -687,6 +687,49 @@ func _ready() -> void:
 	hero_hp = max_hp()
 	build_ui()
 	load_map("saltmere", "S")
+	if get_tree().get_script() == null:   # test scripts run the game without the start screen
+		show_start_screen()
+
+
+# The start screen (start_screen.gd): the tree is paused and the world's people and
+# the HUD hidden behind it until a class is chosen. Returns the screen.
+func show_start_screen() -> Control:
+	var hidden: Array = [overlay, fx_layer]
+	for list in [npcs, monsters]:
+		for n: Dictionary in list:
+			hidden.append(n["spr"])
+	hidden.append(hero)
+	for c in get_children():
+		if c is CanvasLayer and c.layer == 10:
+			hidden.append(c)
+	var shadows: Array = []
+	for pair in actor_shadows:
+		if hidden.has(pair[0]):
+			shadows.append(pair[1])
+	hidden.append_array(shadows)
+	var was := []
+	for n in hidden:
+		was.append(n.visible)
+		n.visible = false
+	get_tree().paused = true
+	var layer := CanvasLayer.new()
+	layer.layer = 30
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var screen: Control = preload("res://start_screen.gd").new(self)
+	layer.add_child(screen)
+	screen.done.connect(func(_id):
+		for i in hidden.size():
+			if is_instance_valid(hidden[i]):
+				hidden[i].visible = was[i]
+		hero.visible = true
+		get_tree().paused = false
+		layer.queue_free())
+	screen.new_hero.connect(func():
+		get_tree().paused = false
+		if get_tree().current_scene != null:   # tests add the game by hand
+			get_tree().reload_current_scene())
+	return screen
 
 
 func make_label(pos: Vector2, size: int) -> Label:

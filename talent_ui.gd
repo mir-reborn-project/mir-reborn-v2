@@ -12,6 +12,7 @@ var inv
 var points_label: Label
 var info_label: Label
 var reset_button: Button
+var marks := {}     # ability talent id -> its Mark toggle
 var buttons := {}   # talent id -> Button
 
 
@@ -82,6 +83,19 @@ func _build() -> void:
 				info_label.text = "%s: %s" % [tl["name"], tl["text"]]
 				talents.buy(tl["id"], inv.level)
 				refresh())
+			if tl.get("ability", false):
+				var mb := Button.new()
+				mb.toggle_mode = true
+				mb.text = "Mark"
+				mb.position = Vector2(x + 170, 96 + i * 76 + 38)
+				mb.size = Vector2(70, 30)
+				mb.add_theme_font_size_override("font_size", 16)
+				mb.add_theme_color_override("font_color", GOLD)
+				mb.pressed.connect(func() -> void:
+					talents.mark(tl["id"])
+					refresh())
+				add_child(mb)
+				marks[tl["id"]] = mb
 	info_label = _label("Tap a talent to spend a point.", Vector2(20, 410), 20)
 	info_label.size = Vector2(760, 60)
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -109,3 +123,7 @@ func refresh() -> void:
 			var b: Button = buttons[tl["id"]]
 			b.text = "%s %d/%d" % [tl["name"], talents.rank(tl["id"]), tl["max"]]
 			b.disabled = not talents.can_buy(tl["id"], inv.level) and talents.rank(tl["id"]) == 0
+			if marks.has(tl["id"]):
+				var mb: Button = marks[tl["id"]]
+				mb.visible = talents.has(tl["id"])
+				mb.set_pressed_no_signal(talents.marked_id() == tl["id"])

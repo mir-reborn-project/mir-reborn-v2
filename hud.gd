@@ -18,6 +18,7 @@ const BOSS_W := 560.0
 
 var g                              # main.gd
 var ability_buttons := {}          # id -> the ring's Button (shared with main.gd)
+var runes: Array = []                # rune TextureRects round the big ring
 var sweeps := {}                   # id -> TextureProgressBar (cooldown sweep)
 var rings := {}                    # id -> Control holding ring art and name
 var skill_layer: Control
@@ -149,7 +150,13 @@ func rebuild_skills() -> void:
 	rings.clear()
 	var spots := [MAIN_POS, MAIN_POS + Vector2(-138, 18), MAIN_POS + Vector2(-106, -102), MAIN_POS + Vector2(4, -144)]
 	var i := 0
-	for id: String in g.talents.ability_ids():
+	runes.clear()
+	var order: Array = g.talents.ability_ids()
+	var mk: String = g.talents.marked_id()
+	if mk != "":
+		order.erase(mk)
+		order.push_front(mk)
+	for id: String in order:
 		if i >= spots.size():
 			break
 		var big := i == 0
@@ -183,7 +190,28 @@ func rebuild_skills() -> void:
 		ability_buttons[id] = b
 		sweeps[id] = sw
 		rings[id] = holder
+		if big:
+			# kill-power runes in an arc over the big ring (lit = a stack)
+			var n: int = int(g.class_data()["power_max"])
+			for k in n:
+				var a := deg_to_rad(-60.0 + 120.0 * k / maxf(1.0, n - 1.0))
+				var rp: Vector2 = spots[0] + Vector2(sin(a), -cos(a)) * (sz / 2 + 6) - Vector2(14, 14)
+				var r := pic("ui/rune_off.png", rp, Vector2(28, 28))
+				r.reparent(holder, false)
+				r.position = rp
+				runes.append(r)
 		i += 1
+
+
+# The big ring flashes gold when an empowered cast spends the stacks.
+func flash_ring(id: String) -> void:
+	if not rings.has(id):
+		return
+	var h: Control = rings[id]
+	var tw := h.create_tween()
+	h.set_meta("flash", tw)
+	h.modulate = Color(2.2, 1.7, 0.6)
+	tw.tween_property(h, "modulate", Color.WHITE, 0.6)
 
 
 func refresh() -> void:
@@ -210,7 +238,12 @@ func refresh() -> void:
 		var short: bool = g.hero_mp < g.abilities.mana_cost(id)
 		var sw: TextureProgressBar = sweeps[id]
 		sw.value = clampf(cl / maxf(0.01, g.abilities.cooldown_of(id)), 0.0, 1.0) if cl > 0.0 else 0.0
-		rings[id].modulate = Color(0.55, 0.6, 0.85, 0.85) if short or g.hero_dead else Color.WHITE
+		var fl = rings[id].get_meta("flash") if rings[id].has_meta("flash") else null
+		if not (fl is Tween and (fl as Tween).is_running()):
+			rings[id].modulate = Color(0.55, 0.6, 0.85, 0.85) if short or g.hero_dead else Color.WHITE
+	var stacks: int = g.abilities.power
+	for k in runes.size():
+		(runes[k] as TextureRect).texture = load("res://ui/rune_on.png" if k < stacks else "res://ui/rune_off.png")
 	boss_box.visible = false
 	for m: Dictionary in g.monsters:
 		if m["boss"] and m["alive"] and m["engaged"]:

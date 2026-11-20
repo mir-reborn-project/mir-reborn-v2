@@ -8,14 +8,14 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T45) has a
+- **Before starting:** check that this session's pull request (T46) has a
   green CI check, then merge it (never merge a red one). Gate 9 is still
   open (the owner may play the web build first; the GATE 9 line lists what
   to cover).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T46 Kill power. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T47 Panels in stone and gold. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -608,7 +608,7 @@ figures stay mannequins until the character rollout.
     `rebuild_ability_row`), `chat_ui.gd` (position), new
     `tools/tests/hud.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
 
-- [ ] **T46 Kill power** — model: Sonnet (budget 30 tool calls) — `sketch`
+- [x] **T46 Kill power** — model: Sonnet (budget 30 tool calls) — `sketch`
   - Each kill adds a stack, up to the class's `"power_max"` (5). Eight
     seconds after the last kill they fall away one every 2 s. Each stack
     adds 10% to the marked ability. At the maximum, the marked ability's
@@ -846,3 +846,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-20 | T41 Character test | DONE | ~36 | local dev_menu (`PASS gyms`) + playthrough passed; CI on the PR | Option 1 found nothing (OpenGameArt has the UAL animation libraries but no CC0 body on that rig, as Gate 8 found), so Quaternius's CC0 "LowPoly RPG Characters": the Monk (plainest clothes), its own rig and Idle/Walk clips (Walk stored as `Run`, like the townsfolk), scaled to 1.83 m, texture muted (saturation 0.8, value 0.88). `render_chars.py` takes a `"model"` (FBX) plus `"texture"`, `"toe"` and `"mute"`; its FBX clips key the armature object, which undid the turn and scale until `prepare_model` dropped those keys. Its head stands 96 px above the feet on screen (townsfolk 89): the big head. Lineup row now `G v t Y M Q N q`. Two shots: the first had the map banner over it and the row cut off. |
 | 2026-11-20 | T44 Mana | DONE | ~30 | local mana, shop, playthrough; CI on the PR | `main.gd` `hero_mp`/`max_mp()`/`mp_regen()` (class mp + per level + talents' `mp`/`mp_regen`; no class = Sellsword), full on level-up and respawn; `"mana"` on the three ability talents (8/10/6), `use_ability` refuses short (blue floater, nothing spent). Mana Tonic (`tonic`, 30 MP, 40g, in Odric's stock; `inv.tonics` max 5, saved, refilled with potions; key E; shares the potion cooldown); temporary Tonic button and MP in the HP line until T45. Shop stock grid is now 5 columns so ten wares fit. New `tools/tests/mana.gd`. |
 | 2026-11-20 | T45 HUD | DONE | ~32 | local hud, playthrough, shop, mana pass; CI on the PR | New `hud.gd` (medallion + orb, HP/mana tubes, XP bar, gold, quest tracker, potion/tonic rings, skill arc with `cd_round` sweeps, Bag/Talents tabs, NinePatch boss bar); `main.gd` drops the old labels and buttons (`ability_buttons` kept, shared with the HUD); chat log moved up to y 450; new `tools/tests/hud.gd`. Departures: gold shown beside the XP bar (no other home); the map-name/version label stays, small and faint at top centre. One screenshot viewed. |
+| 2026-11-20 | T46 Kill power | DONE | ~28 | local run_all passed (incl. new power); CI on the PR | `abilities.gd` holds `power`/`power_idle` (+1 per looted kill up to the class's `power_max`; 8 s hold, then one lost every 2 s; reset on death and map change) and `power_factor` (+10% a stack, x2 when empowered); `use_ability` applies it to the marked ability's damage, Iron Skin duration and Unbroken heal, spends all stacks at max, shows "<Power>!" and flashes the ring (`hud.flash_ring`). `talents.gd` `marked` (saved in `talents.json`, first ability bought by default, `marked_id()`, `mark()`); `talent_ui.gd` Mark toggle on owned abilities; the HUD puts the marked ability in the big ring with `rune_off/on` runes along an arc over it. New `tools/tests/power.gd` (ratio test, not fixed rolls: empowered >= 1.3x a base cast). Mark toggle is a plain button, not the gold rune art (Panels card restyles). One screenshot viewed. |

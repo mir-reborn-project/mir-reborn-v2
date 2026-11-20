@@ -14,7 +14,9 @@ bark_brown_02.
 Characters, monsters (`sprites/` except hero and fox) and item icons (`items/`) are rendered in
 Blender (`pip install bpy`) from the CC0 [Universal Animation Library](https://opengameart.org/content/universal-animation-library)
 mannequin and animations by [Quaternius](https://quaternius.com), by
-`tools/render_chars.py` and `tools/render_items.py`. Buildings
+`tools/render_chars.py` and `tools/render_items.py`. The T41 test character (`sprites/testchar/`) is
+the Monk of the CC0 [LowPoly RPG Characters](https://opengameart.org/content/lowpoly-rpg-characters)
+by [Quaternius](https://quaternius.com), rendered with its own rig and Idle/Walk clips, colours muted. Buildings
 (`tiles/saltmere/bld_*.png`) are modelled and rendered by
 `tools/render_buildings.py` using the Poly Haven textures above.
 

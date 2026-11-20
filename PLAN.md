@@ -9,11 +9,13 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** check that this session's pull request has a green
-  CI check, then merge it (never merge a red one).
-- **Model:** Sonnet
+  CI check, then merge it (never merge a red one). Then open the web build
+  on itch.io (or install the APK from the `dev` release) and play for ten
+  minutes; Dev → Go → Lineup shows the new figures (T52).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T52 Character test 2 (a second test render of Quaternius's CC0 regular-proportion humans, before Gate 10). One task, then open a pull request and stop.
+  > Gate 10 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 ## How a session works
 
@@ -393,7 +395,7 @@ figures stay mannequins until the character rollout.
     (deleted), `CLAUDE.md` (the gotcha), `inventory_ui.gd`, `talent_ui.gd`, `shop_ui.gd`, `quest_ui.gd`,
     `dev_menu.gd`, `chat_ui.gd`.
 
-- [ ] **T52 Character test 2** — model: Sonnet (budget 50 tool calls) —
+- [x] **T52 Character test 2** — model: Sonnet (budget 50 tool calls) —
   `sketch` (a test render)
   - Why: "done when" item 4. Gate 9 failed T41's low-poly Monk ("he looks
     like he could be a deformed boss": the big stylised head). Quaternius
@@ -642,3 +644,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-20 | T46 Kill power | DONE | ~28 | local run_all passed (incl. new power); CI on the PR | `abilities.gd` holds `power`/`power_idle` (+1 per looted kill up to the class's `power_max`; 8 s hold, then one lost every 2 s; reset on death and map change) and `power_factor` (+10% a stack, x2 when empowered); `use_ability` applies it to the marked ability's damage, Iron Skin duration and Unbroken heal, spends all stacks at max, shows "<Power>!" and flashes the ring (`hud.flash_ring`). `talents.gd` `marked` (saved in `talents.json`, first ability bought by default, `marked_id()`, `mark()`); `talent_ui.gd` Mark toggle on owned abilities; the HUD puts the marked ability in the big ring with `rune_off/on` runes along an arc over it. New `tools/tests/power.gd` (ratio test, not fixed rolls: empowered >= 1.3x a base cast). Mark toggle is a plain button, not the gold rune art (Panels card restyles). One screenshot viewed. |
 | 2026-11-20 | Gate 9 review | DONE | ~40 | none (`.md` only; main green, run 151) | Top model; no game code. No play notes in the message; asked once with four tap questions: the web build loads on the phone and draws the ground (T42 confirmed; T47 now first removes the error panel); the T41 Monk "looks like he could be a deformed boss" (failed); sounds "great as placeholders", no swaps for now; classes first. M10 used ~19/16/28/50/36 calls (T37-T41) and ~30 for T42 over three sessions: T40 is the one over 40, after the owner's message widened it; T42's cause came from the on-screen error panel in one round trip. Sizes for M11-M12 stand. Added T52, a second character test (Quaternius's CC0 humans in regular proportions, with his fantasy outfits) before Gate 10; T51 now names one line of `load_map` (257 lines). T43-T46 were built while this review's pull request waited (owner's request), so the merge moved the error panel's removal from T43 to T47 and pointed Next session at T47. Checked quaternius.com (allowed here): both packs say CC0, their downloads are on itch.io (not allowed; T52 asks). Run 151: web build 62 MB on itch.io; artifact uploads still hit the storage quota (Parking lot). T37's Log row, left on an unmerged branch, archived with the M10 rows; the itch.io setup steps archived too. |
 | 2026-11-20 | T47 Panels in stone and gold | DONE | ~36 | local run_all passed (all 15); CI on the PR | `web_errors.gd` deleted (CLAUDE.md gotcha reworded). `gen_ui.py` `panels()` adds `panel.png`, `button9.png`, `button9_down.png`, `slot.png` (committed with lossless `.import`). New `ui_theme.gd` builds the one Theme (Marcellus SC buttons and headings, Spectral text; variations `SlotButton`, `Heading`, `ChatPanel`); bag, talents, trade, quest, dev panels and chat log lose their `_box` StyleBoxFlats; slots use `slot.png` tinted by rarity (`UITheme.slot_style`). Departure: a window theme did not reach the panels (a Control inherits only from a Control or Window parent, and ours sit under CanvasLayers), so `main.gd` sets `theme` on each panel instead. Two screenshots (bag, trade) viewed. |
+| 2026-11-20 | T52 Character test 2 | DONE | ~45 | local: `PASS gyms`, playthrough ends back in Saltmere; CI on the PR | Fetched both packs from itch.io (needed `quaternius.itch.io` and `itch.io` allowed; the file itself comes from an R2 mirror that was reachable): csrf POST `/download_url`, then POST `/file/<id>?source=view_game`. Departures: the free "Standard" packs hold only the Superhero base body (no Regular body), so the outfit files' Regular rig is used with the head, hands, neck of `Superhero_Male` (the rest deleted), hair `Hair_SimpleParted` / `Hair_Buzzed` and `Eyebrows_Regular`; the bone names are Unreal-style, not the Mannequin's, so `render_chars.py` `retarget()` copies the Mannequin's UAL clips by each bone's turn in armature space (works; idle/walk/jog look natural). `testbase` = Peasant (Peasant_2, the darkest), `testbase2` = Ranger (Ranger_3, hooded, pauldron). Sets `testbase`, `testbase2` (Idle, Run); two `NPC_TYPES` lines; lineup row has both next to `testchar`. Seen at noon: both read as regular men, not boss-like; the fighter's green hood is the brightest thing in the row (mute 0.8/0.9 left as is). One screenshot viewed. |

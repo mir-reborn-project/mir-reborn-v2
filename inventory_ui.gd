@@ -4,9 +4,9 @@ extends Control
 
 signal drop_requested(id: String)
 
+const UITheme := preload("res://ui_theme.gd")
 const Inventory := preload("res://inventory.gd")
 const SLOT_NAMES := {"weapon": "Weapon", "armour": "Armour", "ring": "Ring"}
-const BG := Color(0.09, 0.075, 0.07, 0.96)
 
 var inv
 var stats_text: Callable
@@ -43,20 +43,13 @@ static func icon_of(id: String) -> Texture2D:
 	return icons[id]
 
 
-func _box(border: Color, width := 2, bg := Color(0.16, 0.13, 0.11)) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = bg
-	b.border_color = border
-	b.set_border_width_all(width)
-	b.set_corner_radius_all(6)
-	return b
-
-
 func _label(text: String, pos: Vector2, font_size := 22) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.position = pos
 	l.add_theme_font_size_override("font_size", font_size)
+	if font_size >= 26:
+		l.theme_type_variation = "Heading"
 	add_child(l)
 	return l
 
@@ -75,6 +68,7 @@ func _button(text: String, pos: Vector2, sz: Vector2, cb: Callable) -> Button:
 
 func _slot_button(pos: Vector2, cb: Callable) -> Button:
 	var b := _button("", pos, Vector2(80, 80), cb)
+	b.theme_type_variation = "SlotButton"
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -86,7 +80,6 @@ func _build() -> void:
 	size = Vector2(800, 560)
 	var bg := Panel.new()
 	bg.size = size
-	bg.add_theme_stylebox_override("panel", _box(Color(0.45, 0.32, 0.2), 3, BG))
 	add_child(bg)
 	_label("Bag", Vector2(24, 14), 30)
 	gold_label = _label("", Vector2(560, 18), 24)
@@ -199,7 +192,7 @@ func _style(b: Button, id: String, is_selected: bool) -> void:
 	if is_selected:
 		col = Color.WHITE
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, _box(col, 4 if is_selected else 2))
+		b.add_theme_stylebox_override(state, UITheme.slot_style(col, is_selected))
 
 
 func _on_action() -> void:

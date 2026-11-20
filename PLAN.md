@@ -8,15 +8,14 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T44) has a
+- **Before starting:** check that this session's pull request (T45) has a
   green CI check, then merge it (never merge a red one). Gate 9 is still
-  open: the T43 session ran past it at the owner's request, so the owner
-  decides whether to play the web build first (the GATE 9 line lists what
-  to cover) or carry on with T45.
+  open (the owner may play the web build first; the GATE 9 line lists what
+  to cover).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T45 HUD. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T46 Kill power. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -580,7 +579,7 @@ figures stay mannequins until the character rollout.
     refills), `abilities.gd`, `data/talents.gd`, `data/items.gd`,
     `inventory.gd`, new `tools/tests/mana.gd`, `tools/tests/run_all.sh`.
 
-- [ ] **T45 HUD** — model: Sonnet (budget 45 tool calls) — `sketch`
+- [x] **T45 HUD** — model: Sonnet (budget 45 tool calls) — `sketch`
   - New `hud.gd`, built like `build_hud` in the mock-up, replaces
     `build_ui`'s title, HP and quest labels, the potion, bag and talent
     buttons and the ability row:
@@ -846,3 +845,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-19 | Owner request: classes, start screen and UI style | DONE | ~70 | local mock-up renders; CI on the PR | Not a queue card; top model. Three classes in `data/classes.gd` (Sellsword warrior, Ashcaller wizard, Saltbinder mystic; kill powers Fury / Cinders / Tithe; Cinders, not Kindling, which is an Ember talent). Mocked up three UI styles over the live world; the owner rejected the first pass (iron and rivets: "industrial") for an ancient, embellished look and sent a Mir 2 console screenshot, so the art was redone with procedural ornaments (`tools/gen_ui.py`). Owner's picks: style A's carved stone and gold in style C's phone layout; names kept; classes go in v0.1. Unchosen art and fonts deleted; the target is `tools/mockups/` (`select.png`, `hud.png`). Wrote Milestone 11 (T43 start screen, T44 mana, T45 HUD, T46 kill power, T47 panels, Gate 10) and Milestone 12 (T48–T51 class kits, Gate 11) after Gate 9; v0.1 box: three classes. |
 | 2026-11-20 | T41 Character test | DONE | ~36 | local dev_menu (`PASS gyms`) + playthrough passed; CI on the PR | Option 1 found nothing (OpenGameArt has the UAL animation libraries but no CC0 body on that rig, as Gate 8 found), so Quaternius's CC0 "LowPoly RPG Characters": the Monk (plainest clothes), its own rig and Idle/Walk clips (Walk stored as `Run`, like the townsfolk), scaled to 1.83 m, texture muted (saturation 0.8, value 0.88). `render_chars.py` takes a `"model"` (FBX) plus `"texture"`, `"toe"` and `"mute"`; its FBX clips key the armature object, which undid the turn and scale until `prepare_model` dropped those keys. Its head stands 96 px above the feet on screen (townsfolk 89): the big head. Lineup row now `G v t Y M Q N q`. Two shots: the first had the map banner over it and the row cut off. |
 | 2026-11-20 | T44 Mana | DONE | ~30 | local mana, shop, playthrough; CI on the PR | `main.gd` `hero_mp`/`max_mp()`/`mp_regen()` (class mp + per level + talents' `mp`/`mp_regen`; no class = Sellsword), full on level-up and respawn; `"mana"` on the three ability talents (8/10/6), `use_ability` refuses short (blue floater, nothing spent). Mana Tonic (`tonic`, 30 MP, 40g, in Odric's stock; `inv.tonics` max 5, saved, refilled with potions; key E; shares the potion cooldown); temporary Tonic button and MP in the HP line until T45. Shop stock grid is now 5 columns so ten wares fit. New `tools/tests/mana.gd`. |
+| 2026-11-20 | T45 HUD | DONE | ~32 | local hud, playthrough, shop, mana pass; CI on the PR | New `hud.gd` (medallion + orb, HP/mana tubes, XP bar, gold, quest tracker, potion/tonic rings, skill arc with `cd_round` sweeps, Bag/Talents tabs, NinePatch boss bar); `main.gd` drops the old labels and buttons (`ability_buttons` kept, shared with the HUD); chat log moved up to y 450; new `tools/tests/hud.gd`. Departures: gold shown beside the XP bar (no other home); the map-name/version label stays, small and faint at top centre. One screenshot viewed. |

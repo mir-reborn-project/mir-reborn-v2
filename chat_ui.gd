@@ -6,7 +6,7 @@ extends Control
 const LINES := 5
 const LINE_H := 26
 const FONT := 20
-const BOX := Rect2(12, 548, 600, LINES * LINE_H + 16)
+const BOX := Rect2(12, 450, 600, LINES * LINE_H + 16)
 const STAY := 10.0         # seconds the log stays after the last line, then fades
 const BUBBLE_TIME := 3.5
 const BUBBLE_UP := 118.0   # pixels above the speaker's feet

@@ -958,6 +958,8 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 	floaters.clear()
 	flashes.clear()
 	bolts.clear()
+	if abilities != null:
+		abilities.power = 0
 	attack_target = null
 	attacking = false
 	chat_with = null
@@ -2138,17 +2140,28 @@ func use_ability(id: String) -> bool:
 	if hits.is_empty():
 		return false
 	hero_mp -= cost
+	# kill power (T46): the marked ability gets +10% a stack; at the maximum it is empowered
+	var is_marked: bool = id == talents.marked_id()
+	var pmax: int = int(class_data()["power_max"])
+	var empowered: bool = is_marked and abilities.power >= pmax
+	var pf: float = abilities.power_factor(abilities.power, empowered) if is_marked else 1.0
+	if empowered:
+		abilities.power = 0
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -180), "%s!" % class_data()["power"], Color(1.0, 0.85, 0.2), true)
+		if hud != null:
+			hud.flash_ring(id)
 	sound.play("cast")
 	if id == "iron_skin":
+		abilities.skin_t *= pf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
 		if talents.unbroken():
-			var heal := int(max_hp() * float(talents.Data.find("unbroken")["heal"]))
+			var heal := int(max_hp() * float(talents.Data.find("unbroken")["heal"]) * pf)
 			hero_hp = mini(max_hp(), hero_hp + heal)
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "+%d" % heal, Color(0.4, 1.0, 0.4))
 		return true
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
-		var r := hero_roll(h["mult"])
+		var r := hero_roll(h["mult"] * pf)
 		var flash := Color(1.6, 0.8, 0.3) if id == "firebolt" else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
 		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id == "firebolt" else Color(1.0, 1.0, 1.0), true)
@@ -2258,6 +2271,8 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	sound.play("death_" + str(m["type"]), m["pos"])
 	m["alive"] = false
+	if loot and not hero_dead:
+		abilities.add_power(int(class_data()["power_max"]))
 	m["biting"] = false
 	m["cast"] = null
 	m["engaged"] = false

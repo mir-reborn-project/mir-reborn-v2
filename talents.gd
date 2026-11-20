@@ -8,6 +8,7 @@ const SAVE_PATH := "user://talents.json"
 signal changed
 
 var ranks := {}
+var marked := ""    # the ability kill power feeds (T46); "" = the first owned
 
 
 func rank(id: String) -> int:
@@ -37,12 +38,15 @@ func buy(id: String, level: int) -> bool:
 	if not can_buy(id, level):
 		return false
 	ranks[id] = rank(id) + 1
+	if marked == "" and Data.find(id).get("ability", false):
+		marked = id
 	_changed()
 	return true
 
 
 func reset() -> void:
 	ranks.clear()
+	marked = ""
 	_changed()
 
 
@@ -86,7 +90,7 @@ func _changed() -> void:
 func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"ranks": ranks}))
+		f.store_string(JSON.stringify({"ranks": ranks, "marked": marked}))
 
 
 # Loads ranks; if more points are spent than the level allows, resets.
@@ -101,8 +105,10 @@ func load_save(level: int) -> void:
 		var t := Data.find(str(id))
 		if not t.is_empty():
 			ranks[str(id)] = clampi(int(d["ranks"][id]), 0, int(t["max"]))
+	marked = str(d.get("marked", ""))
 	if spent() > maxi(0, level - 1):
 		ranks.clear()
+		marked = ""
 
 
 # ---- T9 getters for abilities (all numbers come from data/talents.gd)
@@ -117,6 +123,20 @@ func ability_ids() -> Array:
 			if tl.get("ability", false) and has(tl["id"]):
 				out.append(tl["id"])
 	return out
+
+
+# The marked ability if owned, else the first owned one, else "".
+func marked_id() -> String:
+	var own := ability_ids()
+	if marked in own:
+		return marked
+	return str(own[0]) if not own.is_empty() else ""
+
+
+func mark(id: String) -> void:
+	if has(id) and Data.find(id).get("ability", false):
+		marked = id
+		_changed()
 
 
 func reaper() -> bool:

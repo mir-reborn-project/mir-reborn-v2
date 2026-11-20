@@ -16,7 +16,7 @@ Blender (`pip install bpy`) from the CC0 [Universal Animation Library](https://o
 mannequin and animations by [Quaternius](https://quaternius.com), by
 `tools/render_chars.py` and `tools/render_items.py`. The T41 test character (`sprites/testchar/`) is
 the Monk of the CC0 [LowPoly RPG Characters](https://opengameart.org/content/lowpoly-rpg-characters)
-by [Quaternius](https://quaternius.com), rendered with its own rig and Idle/Walk clips, colours muted. Buildings
+by [Quaternius](https://quaternius.com), rendered with its own rig and Idle/Walk clips, colours muted. The T52 test characters (`sprites/testbase/`, `sprites/testbase2/`) are the Peasant and Ranger outfits of the CC0 [Modular Character Outfits - Fantasy](https://quaternius.itch.io/modular-character-outfits-fantasy) on the Regular male, with the head, hands and hair of the CC0 [Universal Base Characters](https://quaternius.itch.io/universal-base-characters), both by Quaternius, moved by the mannequin's clips. Buildings
 (`tiles/saltmere/bld_*.png`) are modelled and rendered by
 `tools/render_buildings.py` using the Poly Haven textures above.
 

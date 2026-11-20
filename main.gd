@@ -105,6 +105,9 @@ const NPC_TYPES := {
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 	# T41: a CC0 test character for Gate 9 to judge (only in the Lineup gym)
 	"testchar": {"names": ["Test: Quaternius Monk"], "set": "testchar", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0, "col": Color(0.85, 0.85, 0.8), "face": "180"},
+	# T52: the same test, Quaternius's Regular male in a villager's and a fighter's outfit
+	"testbase": {"names": ["Test: Quaternius villager"], "set": "testbase", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0, "col": Color(0.85, 0.85, 0.8), "face": "180"},
+	"testbase2": {"names": ["Test: Quaternius fighter"], "set": "testbase2", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0, "col": Color(0.85, 0.85, 0.8), "face": "180"},
 }
 const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
 const TRADE_LEAVE := 3       # walking further than this closes it

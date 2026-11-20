@@ -26,7 +26,7 @@ import urllib.request
 import zipfile
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,6 +37,24 @@ UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "An
 # T41: a CC0 figure with its own rig and clips (Quaternius "LowPoly RPG Characters")
 RPG_URL = "https://opengameart.org/sites/default/files/rpg_characters_-_nov_2020.zip"
 RPG_DIR = os.path.join(CACHE, "rpg", "RPG Characters - Nov 2020")
+
+# T52: Quaternius "Universal Base Characters" + "Modular Character Outfits - Fantasy" (CC0,
+# itch.io downloads unpacked by hand into tools/.cache/q_ubc and q_mco; see tiles/CREDITS.md).
+# They use Unreal-style bone names, so the mannequin's clips are retargeted onto them.
+Q_UBC = os.path.join(CACHE, "q_ubc", "Universal Base Characters[Standard]")
+Q_MCO = os.path.join(CACHE, "q_mco", "Modular Character Outfits - Fantasy[Standard]")
+Q_OUTFIT = os.path.join(Q_MCO, "Exports", "glTF (Godot-Unreal)", "Outfits")
+Q_HAIR = os.path.join(Q_UBC, "Hairstyles", "Rigged to Head Bone", "glTF (Godot -Unreal)")
+Q_BODY = os.path.join(Q_UBC, "Base Characters", "Godot - UE", "Superhero_Male_FullBody.gltf")
+Q_TEX = os.path.join(Q_MCO, "Textures")
+# mannequin bone -> Quaternius bone (fingers stay at rest)
+Q_BONES = {"DEF-hips": "pelvis", "DEF-spine.001": "spine_01", "DEF-spine.002": "spine_02", "DEF-spine.003": "spine_03",
+           "DEF-neck": "neck_01", "DEF-head": "Head"}
+for _s, _q in (("L", "l"), ("R", "r")):
+    Q_BONES.update({"DEF-shoulder." + _s: "clavicle_" + _q, "DEF-upper_arm." + _s: "upperarm_" + _q,
+                    "DEF-forearm." + _s: "lowerarm_" + _q, "DEF-hand." + _s: "hand_" + _q,
+                    "DEF-thigh." + _s: "thigh_" + _q, "DEF-shin." + _s: "calf_" + _q,
+                    "DEF-foot." + _s: "foot_" + _q, "DEF-toe." + _s: "ball_" + _q})
 
 FRAME = 128            # px per frame
 FEET = 110             # px from the top of a frame to the feet
@@ -66,6 +84,20 @@ CHARS = {
         "toe": "Foot.L", "mute": (0.8, 0.88),   # saturation, value
         "anims": {"Idle": ("CharacterArmature|CharacterArmature|Idle", 4),
                   "Run": ("CharacterArmature|CharacterArmature|Walk", 2)},
+    },
+    "testbase": {
+        # T52: Quaternius's Regular male in the plainest outfit (a villager)
+        "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
+               "hair": "Hair_SimpleParted"},
+        "mute": (0.8, 0.9),
+        "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
+    },
+    "testbase2": {
+        # T52: the same body in the most armoured outfit (how a Sellsword might look)
+        "ue": {"outfit": "Male_Ranger", "tex": {"MI_Ranger": "Ranger/T_Ranger_3_BaseColor.png"},
+               "hair": "Hair_Buzzed"},
+        "mute": (0.8, 0.9),
+        "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Run")},
     },
     "sentry": {
         # sentries stand their post: no walking or dying needed
@@ -220,7 +252,7 @@ def region_of(bone, z):
     return "torso"
 
 
-def setup_scene(frame=FRAME, feet=FEET, model=None):
+def setup_scene(frame=FRAME, feet=FEET, model=None, ue=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if model:
         bpy.ops.import_scene.fbx(filepath=model)
@@ -261,6 +293,12 @@ def setup_scene(frame=FRAME, feet=FEET, model=None):
     so = bpy.data.objects.new("sun", sun)
     so.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30))
     sc.collection.objects.link(so)
+    if ue:      # the mannequin supplies the clips; hide it from the render
+        rig = bpy.data.objects["Rig"]
+        rig.rotation_mode = "XYZ"
+        for o in rig.children_recursive:
+            o.hide_render = True
+        return sc, rig, None
     if model:   # a whole model: its armature and all its meshes
         rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
         rig.rotation_mode = "XYZ"
@@ -268,6 +306,116 @@ def setup_scene(frame=FRAME, feet=FEET, model=None):
     rig = bpy.data.objects["Rig"]
     rig.rotation_mode = "XYZ"   # glTF imports use quaternions; we turn the rig with Euler Z
     return rig, bpy.data.objects["Mannequin"]
+
+
+def setup_ue(spec):
+    """T52: a Quaternius outfit on the Regular male rig, with the head, hands and hair of the base
+    character; returns (target rig, its meshes, the mannequin rig that supplies the clips)."""
+    u = spec["ue"]
+    sc, src, _ = setup_scene(spec.get("frame", FRAME), spec.get("feet", FEET), ue=True)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(Q_OUTFIT, u["outfit"] + ".gltf"))
+    new = set(bpy.data.objects) - before
+    trg = next(o for o in new if o.type == "ARMATURE")
+    trg.rotation_mode = "XYZ"
+    meshes = [o for o in new if o.type == "MESH"]
+    tex_cache = {}
+
+    def graft(path, keep=None):
+        """Bring another glTF's meshes onto the target rig (they share its bone names)."""
+        b4 = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        added = list(set(bpy.data.objects) - b4)
+        out = []
+        for o in added:
+            if o.type != "MESH" or o.name.startswith(("Icosphere", "Sphere")):
+                continue
+            for md in o.modifiers:
+                if md.type == "ARMATURE":
+                    md.object = trg
+            o.parent = trg
+            o.matrix_parent_inverse = trg.matrix_world.inverted()
+            out.append(o)
+        for o in added:
+            if o not in out:
+                bpy.data.objects.remove(o)
+        return out
+
+    body = [o for o in graft(Q_BODY) if o.name == "SuperHero_Male"]
+    for o in body:     # keep only head, neck and hands: the outfit covers the rest
+        keep = {i for i, g in enumerate(o.vertex_groups) if g.name in ("Head", "neck_01", "hand_l", "hand_r")
+                or g.name.startswith(("index_", "middle_", "ring_", "pinky_", "thumb_"))}
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        dl = bm.verts.layers.deform.verify()
+        gone = [v for v in bm.verts if not any(i in keep and w > 0.5 for i, w in v[dl].items())]
+        bmesh.ops.delete(bm, geom=gone, context="VERTS")
+        bm.to_mesh(o.data); bm.free()
+    meshes += body
+    meshes += graft(os.path.join(Q_HAIR, u["hair"] + ".gltf"))
+    meshes += graft(os.path.join(Q_HAIR, "Eyebrows_Regular.gltf"))
+    # textures: the darkest colour set for the outfit, the dark skin for the body
+    skin = os.path.join(Q_TEX, "Base", "T_Regular_Male_Dark_BaseColor.png")
+    for o in meshes:
+        for sl in o.material_slots:
+            m = sl.material
+            if not m:
+                continue
+            path = None
+            if m.name in u["tex"]:
+                path = os.path.join(Q_TEX, u["tex"][m.name])
+            elif "Regular_Male" in m.name or "Superhero" in m.name.title():
+                path = skin
+            elif "Hair" in m.name:
+                path = os.path.join(Q_UBC, "Hairstyles", "Textures", "T_Hair_1_BaseColor.png")
+            if path is None:
+                continue
+            m.use_nodes = True
+            nt = m.node_tree
+            bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+            if path not in tex_cache:
+                tex_cache[path] = bpy.data.images.load(path)
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = tex_cache[path]
+            hsv = nt.nodes.new("ShaderNodeHueSaturation")
+            hsv.inputs["Saturation"].default_value = spec["mute"][0]
+            hsv.inputs["Value"].default_value = spec["mute"][1]
+            nt.links.new(tex.outputs["Color"], hsv.inputs["Color"])
+            nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
+            for k in list(bsdf.inputs["Normal"].links):
+                nt.links.remove(k)
+            bsdf.inputs["Roughness"].default_value = 0.85
+            bsdf.inputs["Metallic"].default_value = 0.0
+    bpy.context.view_layer.update()
+    top = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
+    trg.scale = (1.83 / top,) * 3
+    bpy.context.view_layer.update()
+    return trg, meshes, src
+
+
+def retarget(src, trg):
+    """Copy the mannequin's current pose onto the Quaternius rig: each bone's turn from its rest
+    pose, taken in armature space (the two rigs' bone axes differ), plus the hips' travel."""
+    s_rest = {b.name: b.matrix_local for b in src.data.bones}
+    t_rest = {b.name: b.matrix_local for b in trg.data.bones}
+    inv = {v: k for k, v in Q_BONES.items()}
+    hip_ratio = t_rest["pelvis"].translation.z / s_rest["DEF-hips"].translation.z
+    for pb in trg.pose.bones:
+        sn = inv.get(pb.name)
+        if sn is None:
+            pb.matrix_basis = Matrix.Identity(4)
+            continue
+        sm = src.pose.bones[sn].matrix
+        d = sm.to_3x3() @ s_rest[sn].to_3x3().inverted()
+        rot = (d @ t_rest[pb.name].to_3x3()).to_4x4()
+        if pb.parent is None or pb.name == "pelvis":
+            pos = t_rest[pb.name].translation + (sm.translation - s_rest[sn].translation) * hip_ratio
+        else:
+            par = pb.parent
+            pos = par.matrix @ (t_rest[par.name].inverted() @ t_rest[pb.name]).translation
+        rot.translation = pos
+        pb.matrix = rot
+        bpy.context.view_layer.update()
 
 
 def prepare_model(rig, meshes, spec):
@@ -673,19 +821,25 @@ def render_frame(rig, path):
 
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
-    rig, man = setup_scene(frame, spec.get("feet", FEET), spec.get("model"))
-    if "model" in spec:
+    src = None
+    if "ue" in spec:
+        rig, man, src = setup_ue(spec)
+    else:
+        rig, man = setup_scene(frame, spec.get("feet", FEET), spec.get("model"))
+    if "ue" in spec:
+        pass
+    elif "model" in spec:
         prepare_model(rig, man, spec)
     else:
         dress(rig, man, spec)
-    off = facing_offset(rig, spec.get("toe", "DEF-toe.L"))
+    off = facing_offset(rig, "ball_l" if src else spec.get("toe", "DEF-toe.L"))
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
         f.write('{"frame": %d, "feet": %d}' % (frame, spec.get("feet", FEET)))
     sc = bpy.context.scene
     for anim, (action, step) in spec["anims"].items():
-        act = set_action(rig, action)
+        act = set_action(src or rig, action)
         f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
         frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
         for d in DIRS:
@@ -693,7 +847,11 @@ def render_char(name, spec, tmp):
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for i, f in enumerate(frames):
                 sc.frame_set(f)
-                pin_root(rig)
+                if src:
+                    pin_root(src)
+                    retarget(src, rig)
+                else:
+                    pin_root(rig)
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
                 strip.paste(Image.open(p), (i * frame, 0))

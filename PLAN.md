@@ -767,6 +767,7 @@ gates tune.
   then gets a 2× render of each instead of today's scaled-up sprites. The
   HUD's skill rings show names until there are ability icons.
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
+- Kill power beyond damage (owner, 2026-11-20, after T46; v0.2): small passive gains while the runes build (e.g. move or attack speed per stack); sound that turns more frenetic as runes fill, like a berserk (faster hitting and running at high stacks); armour sets whose effects depend on rune count; a distinct animation and effect for the empowered cast that spends the runes. T46 only gives +10% a stack and a x2 empowered cast.
 - Older, more varied buildings for Saltmere (owner, Gate 6: "too similar and
   too modern"): rougher village houses (thatch, crooked timber, wattle,
   lean-tos, no two alike). The plaza's buildings are inside the slice

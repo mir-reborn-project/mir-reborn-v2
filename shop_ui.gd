@@ -101,12 +101,12 @@ func _build() -> void:
 	_label("Sell from your bag", Vector2(330, 62), 20, Color(0.6, 0.56, 0.5))
 
 	# One slot per ware in the whole list; refresh() shows only the ones this
-	# hero's level allows. Four columns so eight wares fit left of the bag.
+	# hero's level allows. Five columns so ten wares fit left of the bag.
 	for k in Inventory.Items.SHOP_STOCK.size():
-		var pos := Vector2(24 + (k % 4) * 76, 96 + (k / 4) * 112)
-		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k}), Vector2(68, 68)))
-		var price := _label("", pos + Vector2(0, 70), 16, GOLD)
-		price.size = Vector2(68, 20)
+		var pos := Vector2(24 + (k % 5) * 60, 96 + (k / 5) * 112)
+		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k}), Vector2(56, 56)))
+		var price := _label("", pos + Vector2(0, 58), 16, GOLD)
+		price.size = Vector2(56, 20)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stock_prices.append(price)
 
@@ -212,6 +212,8 @@ func refresh() -> void:
 		var why: String = inv.cannot_buy(id)
 		if slot == "potion":
 			text += "\n[color=#9a9288]On your belt: %d / %d[/color]" % [inv.potions, Inventory.BELT_MAX]
+		if slot == "tonic":
+			text += "\n[color=#9a9288]On your belt: %d / %d[/color]" % [inv.tonics, Inventory.TONIC_MAX]
 		action_button.text = "Buy  %dg" % Inventory.buy_price(id)
 		action_button.disabled = why != ""
 		status_label.text = why

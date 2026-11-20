@@ -142,6 +142,8 @@ static func stat_lines(id: String) -> Array[String]:
 		lines.append("+%d max HP" % it["hp"])
 	if it.has("regen"):
 		lines.append("+%.1f HP per second" % it["regen"])
+	if it.has("restore_mp"):
+		lines.append("Restores %d mana" % it["restore_mp"])
 	return lines
 
 

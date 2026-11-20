@@ -7,6 +7,7 @@ const Items := preload("res://data/items.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
 const BELT_MAX := 9
+const TONIC_MAX := 5
 const SLOTS := ["weapon", "armour", "ring"]
 
 const BUYBACK_MAX := 4   # what Odric keeps of this session's sales (not saved)
@@ -20,6 +21,7 @@ var gold := 0
 var level := 1
 var xp := 0
 var potions := 5
+var tonics := 5
 var bag: Array[String] = []
 var equipped := {"weapon": "", "armour": "", "ring": ""}
 var sold: Array = []   # [{item, price}], newest first, at most BUYBACK_MAX; not saved
@@ -39,6 +41,10 @@ func add(id: String) -> bool:
 		if potions >= BELT_MAX:
 			return false
 		potions += 1
+	elif info(id).get("slot", "") == "tonic":
+		if tonics >= TONIC_MAX:
+			return false
+		tonics += 1
 	else:
 		if bag.size() >= BAG_SIZE:
 			return false
@@ -61,6 +67,8 @@ func cannot_buy(id: String) -> String:
 		return "Not enough gold"
 	if info(id).get("slot", "") == "potion":
 		return "Potion belt is full" if potions >= BELT_MAX else ""
+	if info(id).get("slot", "") == "tonic":
+		return "Tonic belt is full" if tonics >= TONIC_MAX else ""
 	return "Bag is full" if bag.size() >= BAG_SIZE else ""
 
 
@@ -147,6 +155,14 @@ func use_potion() -> bool:
 	return true
 
 
+func use_tonic() -> bool:
+	if tonics <= 0:
+		return false
+	tonics -= 1
+	_changed()
+	return true
+
+
 # Equips bag[index]; whatever was in that slot goes back into the bag in its place.
 func equip(index: int) -> void:
 	if index < 0 or index >= bag.size():
@@ -212,7 +228,7 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"hero_class": hero_class, "level": level, "xp": xp, "gold": gold, "potions": potions, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"hero_class": hero_class, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "bag": bag, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -226,6 +242,7 @@ func load_save() -> void:
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)
 	xp = maxi(0, int(data.get("xp", 0)))
 	potions = int(data.get("potions", potions))
+	tonics = int(data.get("tonics", tonics))
 	bag.clear()
 	for id in data.get("bag", []):
 		if Items.ITEMS.has(id):   # skip items removed from the game since saving

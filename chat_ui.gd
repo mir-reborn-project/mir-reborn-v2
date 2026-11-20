@@ -13,7 +13,7 @@ const BUBBLE_UP := 118.0   # pixels above the speaker's feet
 
 var log_lines: Array = []    # [{"name", "text", "col"}]
 var labels: Array[RichTextLabel] = []
-var bg: ColorRect
+var bg: Panel
 var box: Control             # the log; fades on its own, bubbles don't
 var idle := 99.0
 var bubbles: Array = []      # [{"node": CanvasItem, "label": Label, "t": float}]
@@ -27,8 +27,8 @@ func _ready() -> void:
 	box = Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
-	bg = ColorRect.new()
-	bg.color = Color(0.03, 0.025, 0.02, 0.55)
+	bg = Panel.new()
+	bg.theme_type_variation = "ChatPanel"
 	bg.position = BOX.position
 	bg.size = BOX.size
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE

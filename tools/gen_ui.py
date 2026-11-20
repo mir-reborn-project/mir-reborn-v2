@@ -692,6 +692,38 @@ def stone():
     stone_ring(106, 51, 40, 48).save(s, "flask_ring.png")
 
 
+def panels():
+    """Nine-patch pieces for ui_theme.gd: panel, button (up / down), item slot."""
+    s = ""
+    # panel: stone slab, gold rule and corner filigree inside 40 px margins
+    n = 160
+    cv = Canvas(n, n)
+    sd = stone_slab(cv, 4, 4, n - 4, n - 4, 8, 81)
+    gold_rule(cv, sd, 9.0, 1.5, 82)
+    gold_rule(cv, sd, 14.0, 0.9, 83, 0.7)
+    m = Mask(n, n)
+    for (px, py, sx, sy) in ((14, 14, 1, 1), (n - 14, 14, -1, 1), (14, n - 14, 1, -1), (n - 14, n - 14, -1, -1)):
+        filigree_corner(m, px, py, sx, sy, 24, 1.6)
+    emboss(cv, m.get(), "gold", 84, 1.5, 0.5, 5.0, 0.6, 1.2)
+    cv.save(s, "panel.png")
+    # buttons
+    for down in (False, True):
+        cv = Canvas(48, 48)
+        sd = stone_slab(cv, 3, 3, 45, 45, 6, 91 + down)
+        gold_rule(cv, sd, 5.0, 1.2, 93, 0.6 if down else 0.95)
+        if down:
+            cv.tint(cover(sd), (0, 0, 0), 0.35)
+        cv.save(s, "button9_down.png" if down else "button9.png")
+    # item slot: a dark recess with a gold rule
+    cv = Canvas(80, 80)
+    sd = sd_rrect(cv.x, cv.y, 3, 3, 77, 77, 5)
+    cv.put(np.dstack([np.zeros((80, 80, 3)) + (0.03, 0.026, 0.028), cover(sd) * 0.9]))
+    cv.tint((1 - smooth(-sd / 10.0)) * cover(sd), (0, 0, 0), 0.5)
+    gold_rule(cv, sd, 1.5, 1.3, 95, 0.9)
+    cv.save(s, "slot.png")
+
+
 if __name__ == "__main__":
     shared()
     stone()
+    panels()

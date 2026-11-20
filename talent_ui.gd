@@ -3,7 +3,6 @@ extends Control
 # talent to spend a point. Description of the last talent tapped along the bottom.
 
 const Data := preload("res://data/talents.gd")
-const BG := Color(0.08, 0.065, 0.06, 0.96)
 const GOLD := Color(1.0, 0.82, 0.35)
 const DIM := Color(0.6, 0.56, 0.5)
 
@@ -33,20 +32,13 @@ func close() -> void:
 	visible = false
 
 
-func _box(border: Color, bg := Color(0.16, 0.13, 0.11)) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = bg
-	b.border_color = border
-	b.set_border_width_all(2)
-	b.set_corner_radius_all(6)
-	return b
-
-
 func _label(text: String, pos: Vector2, font_size := 22, col := Color(0.86, 0.82, 0.76)) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.position = pos
 	l.add_theme_font_size_override("font_size", font_size)
+	if font_size >= 26:
+		l.theme_type_variation = "Heading"
 	l.add_theme_color_override("font_color", col)
 	add_child(l)
 	return l
@@ -69,7 +61,6 @@ func _build() -> void:
 	size = Vector2(800, 560)
 	var bg := Panel.new()
 	bg.size = size
-	bg.add_theme_stylebox_override("panel", _box(Color(0.42, 0.26, 0.14), BG))
 	add_child(bg)
 	_label("Talents", Vector2(20, 10), 30, GOLD)
 	points_label = _label("", Vector2(300, 14), 24, GOLD)

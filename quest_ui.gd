@@ -8,10 +8,10 @@ extends Control
 
 signal complete_requested
 
+const UITheme := preload("res://ui_theme.gd")
 const Inventory := preload("res://inventory.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
 const QuestData := preload("res://data/quests.gd")
-const BG := Color(0.08, 0.065, 0.06, 0.96)
 const GOLD := Color(1.0, 0.82, 0.35)
 const DIM := Color(0.6, 0.56, 0.5)
 
@@ -48,20 +48,13 @@ func close() -> void:
 	visible = false
 
 
-func _box(border: Color, width := 2, bg := Color(0.16, 0.13, 0.11)) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = bg
-	b.border_color = border
-	b.set_border_width_all(width)
-	b.set_corner_radius_all(6)
-	return b
-
-
 func _label(text: String, pos: Vector2, font_size := 22, col := Color(0.86, 0.82, 0.76)) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.position = pos
 	l.add_theme_font_size_override("font_size", font_size)
+	if font_size >= 26:
+		l.theme_type_variation = "Heading"
 	l.add_theme_color_override("font_color", col)
 	add_child(l)
 	return l
@@ -84,7 +77,6 @@ func _build() -> void:
 	size = Vector2(600, 560)
 	var bg := Panel.new()
 	bg.size = size
-	bg.add_theme_stylebox_override("panel", _box(Color(0.42, 0.26, 0.14), 3, BG))
 	add_child(bg)
 	giver_label = _label("", Vector2(24, 14), 22, DIM)
 	title_label = _label("", Vector2(24, 44), 32, GOLD)

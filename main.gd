@@ -624,7 +624,6 @@ func tex_colour(tex_name: String) -> Color:
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.025))
-	add_child(preload("res://web_errors.gd").new())   # web only: browser errors on screen
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # floor textures wrap across tiles
 	add_child(sound)
 	camera = Camera2D.new()
@@ -800,6 +799,10 @@ func build_ui() -> void:
 		complete_quest(quest_ui.chain)
 		quest_ui.refresh())
 
+	var ui_theme: Theme = preload("res://ui_theme.gd").build()   # stone and gold; a Control only inherits from a Control parent, so each panel gets it
+	for p: Control in [bag_ui, talent_ui, shop_ui, quest_ui, chat_ui, dev_menu]:
+		if p != null:
+			p.theme = ui_theme
 	bag_ui.drop_requested.connect(func(id: String) -> void:
 		ground_items.append({"tile": player, "id": id, "gold": 0, "age": 0.0})
 		last_pickup_tile = player)

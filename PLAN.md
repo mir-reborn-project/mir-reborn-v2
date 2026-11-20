@@ -8,12 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** this session's pull request (the Gate 9 review)
-  changes only `.md` files, so it has no CI check: merge it.
+- **Before starting:** check that this session's pull request has a green
+  CI check, then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T47 Panels in stone and gold (the bag, talents, trade, quest and dev panels and the chat log share one stone-and-gold theme). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T52 Character test 2 (a second test render of Quaternius's CC0 regular-proportion humans, before Gate 10). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -367,7 +367,7 @@ figures stay mannequins until the character rollout.
     `load_map`, `respawn_hero`), `talents.gd` (marked), `talent_ui.gd`,
     `hud.gd`, new `tools/tests/power.gd`, `tools/tests/run_all.sh`.
 
-- [ ] **T47 Panels in stone and gold** — model: Sonnet (budget 40 tool
+- [x] **T47 Panels in stone and gold** — model: Sonnet (budget 40 tool
   calls) — `sketch`
   - First, the T42 error panel goes (the owner saw the ground drawn at
     Gate 9): delete `web_errors.gd` and its line in `_ready`; in CLAUDE.md's
@@ -641,3 +641,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-20 | T45 HUD | DONE | ~32 | local hud, playthrough, shop, mana pass; CI on the PR | New `hud.gd` (medallion + orb, HP/mana tubes, XP bar, gold, quest tracker, potion/tonic rings, skill arc with `cd_round` sweeps, Bag/Talents tabs, NinePatch boss bar); `main.gd` drops the old labels and buttons (`ability_buttons` kept, shared with the HUD); chat log moved up to y 450; new `tools/tests/hud.gd`. Departures: gold shown beside the XP bar (no other home); the map-name/version label stays, small and faint at top centre. One screenshot viewed. |
 | 2026-11-20 | T46 Kill power | DONE | ~28 | local run_all passed (incl. new power); CI on the PR | `abilities.gd` holds `power`/`power_idle` (+1 per looted kill up to the class's `power_max`; 8 s hold, then one lost every 2 s; reset on death and map change) and `power_factor` (+10% a stack, x2 when empowered); `use_ability` applies it to the marked ability's damage, Iron Skin duration and Unbroken heal, spends all stacks at max, shows "<Power>!" and flashes the ring (`hud.flash_ring`). `talents.gd` `marked` (saved in `talents.json`, first ability bought by default, `marked_id()`, `mark()`); `talent_ui.gd` Mark toggle on owned abilities; the HUD puts the marked ability in the big ring with `rune_off/on` runes along an arc over it. New `tools/tests/power.gd` (ratio test, not fixed rolls: empowered >= 1.3x a base cast). Mark toggle is a plain button, not the gold rune art (Panels card restyles). One screenshot viewed. |
 | 2026-11-20 | Gate 9 review | DONE | ~40 | none (`.md` only; main green, run 151) | Top model; no game code. No play notes in the message; asked once with four tap questions: the web build loads on the phone and draws the ground (T42 confirmed; T47 now first removes the error panel); the T41 Monk "looks like he could be a deformed boss" (failed); sounds "great as placeholders", no swaps for now; classes first. M10 used ~19/16/28/50/36 calls (T37-T41) and ~30 for T42 over three sessions: T40 is the one over 40, after the owner's message widened it; T42's cause came from the on-screen error panel in one round trip. Sizes for M11-M12 stand. Added T52, a second character test (Quaternius's CC0 humans in regular proportions, with his fantasy outfits) before Gate 10; T51 now names one line of `load_map` (257 lines). T43-T46 were built while this review's pull request waited (owner's request), so the merge moved the error panel's removal from T43 to T47 and pointed Next session at T47. Checked quaternius.com (allowed here): both packs say CC0, their downloads are on itch.io (not allowed; T52 asks). Run 151: web build 62 MB on itch.io; artifact uploads still hit the storage quota (Parking lot). T37's Log row, left on an unmerged branch, archived with the M10 rows; the itch.io setup steps archived too. |
+| 2026-11-20 | T47 Panels in stone and gold | DONE | ~36 | local run_all passed (all 15); CI on the PR | `web_errors.gd` deleted (CLAUDE.md gotcha reworded). `gen_ui.py` `panels()` adds `panel.png`, `button9.png`, `button9_down.png`, `slot.png` (committed with lossless `.import`). New `ui_theme.gd` builds the one Theme (Marcellus SC buttons and headings, Spectral text; variations `SlotButton`, `Heading`, `ChatPanel`); bag, talents, trade, quest, dev panels and chat log lose their `_box` StyleBoxFlats; slots use `slot.png` tinted by rarity (`UITheme.slot_style`). Departure: a window theme did not reach the panels (a Control inherits only from a Control or Window parent, and ours sit under CanvasLayers), so `main.gd` sets `theme` on each panel instead. Two screenshots (bag, trade) viewed. |

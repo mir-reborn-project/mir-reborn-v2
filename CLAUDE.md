@@ -205,7 +205,9 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 - Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
 - No local arrays in shaders (`float x[8]`, `float[8](...)`): phone browsers'
   WebGL (ANGLE on Mali) rejects them and the whole shader draws nothing. Use
-  vec4s. Web builds show browser errors on screen (`web_errors.gd`).
+  vec4s. `web_errors.gd` (removed in T47,
+  in git history) showed a phone browser's errors on screen: restore it
+  if a web build draws wrong.
 - `draw_polygon` calls never batch: build `ArrayMesh`es instead. Mixed small
   textures break batching: atlas them (decals/glows do).
 - Poly Haven's API rejects default Python user agents; `tools/polyhaven.py`

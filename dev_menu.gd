@@ -7,7 +7,6 @@ const Maps := preload("res://data/maps.gd")
 const Interiors := preload("res://data/interiors.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Sounds := preload("res://data/sounds.gd")
-const BG := Color(0.08, 0.065, 0.06, 0.96)
 const BTN_H := 64
 
 var g                       # main.gd
@@ -35,7 +34,6 @@ func setup(game) -> void:
 	size = Vector2(1040, 570)
 	var bg := Panel.new()
 	bg.size = size
-	bg.add_theme_stylebox_override("panel", _box(Color(0.5, 0.4, 0.25)))
 	add_child(bg)
 	var x := 12.0
 	for id: String in ["go", "time", "hero", "lights", "sound"]:
@@ -76,15 +74,6 @@ func show_tab(id: String) -> void:
 	if id == "sound":
 		dev_info = "%s %s\n%s" % [g.map_id, g.player, g.sound.ambience_id]
 	info.text = dev_info
-
-
-func _box(border: Color, width := 2, bgc := BG) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = bgc
-	b.border_color = border
-	b.set_border_width_all(width)
-	b.set_corner_radius_all(6)
-	return b
 
 
 func _button(text: String, pos: Vector2, sz: Vector2, cb: Callable, parent: Node = self) -> Button:

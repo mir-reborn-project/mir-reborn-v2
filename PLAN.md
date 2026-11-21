@@ -179,22 +179,32 @@ It also moves the finished milestone's cards and Log rows to
 Later and the recent Log. It writes no game code. This is the only planned
 use of the top model.
 
-## v0.1 — the finish line (owner, 2026-11-17)
+## v0.1 — the finish line (owner, 2026-11-17; rewritten 2026-11-21)
 
-Finish what exists; no new zones.
+Finish what exists, at Mir's scale (owner, 2026-11-21: "I want this area to
+be as much like Mir as possible"); no new zones.
 
-- **Content:** Saltmere with its interiors, the Warrens and the Hollow Deep;
-  three classes chosen on a start screen (owner, 2026-11-19: Sellsword,
-  Ashcaller, Saltbinder, each with three talent trees, mana and a kill
-  power; Milestones 11–12); both quest chains; levels 1–15 (T54 sets
-  the cap and the XP curve to reach it); the north-east wood's native
-  animals (owner, 2026-11-21: deer, boar, hares and rooks that graze and
-  run from you; T56–T58).
-- **Length:** about two hours from a new save to both bosses dead and both
-  chains done.
-- **Done when** (confirmed by the owner at Gate 8):
-  1. a new player gets from a new save to the end in about two hours
-     without getting lost or stuck;
+- **Content:** Saltmere as a Mir-style province with its interiors (owner,
+  2026-11-21: one seamless 256×256 map round the town; hunting grounds that
+  toughen with distance, spawn lists that refill, map coordinates and a full
+  map); the Warrens (two floors and Old Ember's den at the base) and the
+  Hollow Deep (three floors and Vael's chamber at the base), with the most
+  monsters at the way down and kiting past them part of the game; the
+  supply run (potions bought and carried, salts that take you home or out
+  of a dungeon, death sends you to town); three classes chosen on a start
+  screen (owner, 2026-11-19: Sellsword, Ashcaller, Saltbinder, each with
+  three talent trees, mana and a kill power; Milestones 11–12); both quest
+  chains; levels 1–15 (T54 sets the cap and the XP curve to reach it); the
+  north-east wood's native animals (owner, 2026-11-21: deer, boar, hares
+  and rooks that graze and run from you; T56–T58). Cards: "Mir's scale"
+  in the queue.
+- **Length:** set at Gate 13 by timing a new save to both bosses dead and
+  both chains done (a first guess: about four hours; it was two before the
+  province and the floors).
+- **Done when** (confirmed by the owner at Gate 8; item 1's length changed
+  2026-11-21):
+  1. a new player gets from a new save to the end in about the length
+     above without getting lost or stuck;
   2. every area meets the slice's look (below);
   3. combat and the town have sound;
   4. the three classes, NPCs and monsters are no longer mannequin renders;
@@ -546,7 +556,448 @@ gates tune.
   (Gate 10; the monsters need a source of their own: CDmir's CC0 "Kelgar"
   models on OpenGameArt, found for T57, include a giant rat, a boneman, a
   goblin and a forest monster) and the plaza's houses (owner, Gate 9: after
-  the classes).
+  the classes). The review also puts the "Mir's scale" cards below in order
+  with those (owner, 2026-11-21: they start after Gate 11).
+
+### Mir's scale: the engine (owner, 2026-11-21)
+
+Owner, 2026-11-21, after two rounds of options: "I want this area to be as
+much like Mir as possible." Saltmere becomes one seamless 256×256 province
+round the town (about 10× today's land), built the way Mir's client worked:
+the whole map is data, only the ground round the hero is built, and only
+the monsters near you exist. Both dungeons go down in floors to a boss
+chamber at the base: "Something that Mir did well was have a higher
+concentration of mobs near the entrance to the next floor. One of the
+fundamental feels of the game was kiting to get past mobs to navigate
+dungeons." Four tap answers: rewrite the v0.1 box (done), start after
+Gate 11, 256×256, write the cards. Other zones (v0.2) may join their land
+in other ways (Later).
+
+Today's engine, measured 2026-11-21 (Godot 4.7.2 on a desktop; Saltmere's
+rows tiled 2×2 to 4×4, town and all, so pessimistic; a phone is several
+times slower):
+
+| Saltmere | Load | Walking, per frame | Plaza draw calls | Memory |
+|---|---|---|---|---|
+| 80×80 | 0.18 s | 1.7 ms | 320 | 74 MB |
+| 160×160 | 0.53 s | 3.6 ms | 700 | 115 MB |
+| 240×240 | 2.0 s | 6.6 ms | – | 182 MB |
+| 320×320 | 4.9 s | 10.8 ms | 2,150 | 277 MB |
+
+Off-screen ground, props and shadows cost no draw calls; all the growth was
+every portal's rings and label (`draw_fx` and `_draw_overlay` draw them
+map-wide). 3.0 s of the 320×320 load was `build_block_shadows`
+(`wall_nodes.has()` and `move_child` for every shadow: quadratic).
+Saltmere reloads each time the hero leaves an interior or a dungeon, so its
+load time is felt often.
+
+Gate 11's review puts these cards in order with the character rollout and
+the plaza's houses, and renumbers Gates 12–13 if other work goes between
+them. The engine comes first: it changes nothing on screen.
+
+- [ ] **T59 The map code in its own file** — model: top model (budget 40
+  tool calls) — `sketch`
+  - Why: the next cards rebuild how maps load, and they can't name their
+    functions within the 400-line reading limit while the map code is
+    spread through `main.gd` (3,430 lines). Later's "Split main.gd", the
+    map part only.
+  - New `world.gd` (preloaded like `hud.gd`, made in `_ready` as `world`,
+    with `world.g = self`) takes `load_map` and what it builds with:
+    `ground_at` to `build_door`, `place_buildings` to `add_ground_shadow`,
+    `build_water` to `draw_decals`, `load_theme`, `build_decal_atlas`, and
+    the classes `WallBlock`, `FaceDecal`, `Chunk`, `DoorBeam`, `DoorPost`.
+    Helpers the actors also use (`tile_rand`, `diamond`, `shadow_xform`,
+    `make_shadow`, `add_actor_shadow`, `sync_actor_shadows`, …) stay in
+    `main.gd`. Map state stays on main (`wall_nodes`, `props_by_tile`, …)
+    so tests that read `g.<var>` keep working; `world.gd` reaches it as
+    `g.<var>`. Main keeps one-line wrappers for what other files and tests
+    call (`load_map`, `ground_at`, …).
+  - No behaviour change.
+  - Test: all tests pass unchanged.
+  - Images: none.
+  - Files: `main.gd`, new `world.gd`, `CLAUDE.md` (code map), `PLAN.md`
+    (Later's split line).
+
+- [ ] **T60 Build only near the hero** — model: top model (budget 45) —
+  `sketch`
+  - Why: the table above. Today every block, prop, shadow and monster is
+    built at load and every list is walked every frame, so a 256×256
+    Saltmere would load for seconds on a phone and slow every frame.
+  - `world.gd`: the map-wide passes stay (characters, ground, A*, portals,
+    markers, lamp positions, splat weights, water, minimap). Everything
+    standing on tiles is built per **sector** (16 × 16 tiles, `CHUNK`):
+    wall blocks, props and their shadows, structures, buildings (in the
+    sector of their top-left tile), doors, torches, lamp glows, decals and
+    glows (made when the sector is built, seeded by tile so they come out
+    the same every time), the ground and decal chunks, and the
+    block-shadow mesh (one per sector).
+  - `update_sectors()`, called from `_process`: build every sector within
+    `SECTOR_BUILD` (2) sectors of the hero's (Chebyshev), at most 2 a frame
+    (all of them at load); free those beyond `SECTOR_FREE` (3). Small maps
+    build everything at load.
+  - Monsters: spawns are kept per sector; a built sector makes its
+    monsters, a freed one removes them and keeps each one's alive or dead
+    and respawn time left; a sector with an engaged monster isn't freed.
+    NPCs stay map-wide (few, in town); `sync_actor_shadows` and
+    `update_prop_fade` skip anything beyond `AI_SLEEP`.
+  - The two costs found on 2026-11-21: `build_block_shadows` sorts with no
+    list search (per sector), and `draw_fx`/`_draw_overlay` draw a
+    portal's rings and label only when it is on screen.
+  - `load_map_def(id, def, at)`: `load_map` looks the map up and calls it,
+    so tests can load made-up maps.
+  - Test: new `tools/tests/big_map.gd` (in `run_all.sh`): loads Saltmere
+    and walks plaza → forest for 10 s (as `perf_logic.gd`), timing the load
+    and the frames; then the same with Saltmere's rows tiled 4×4 (320×320)
+    through `load_map_def`. `PASS big_map` if the big map loads in at most
+    3× and walks in at most 1.5× the small map's times, and props and
+    monsters are built round the hero where the walk ends. All tests pass;
+    `perf_render` within ±10 draw calls of before.
+  - Images: one shot while walking over a sector border (nothing missing
+    on screen), viewed once.
+  - Files: `world.gd`, `main.gd` (`_process`, `update_monsters`,
+    `sync_actor_shadows`, `update_prop_fade`, `draw_fx`, `_draw_overlay`),
+    new `tools/tests/big_map.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
+
+- [ ] **T61 Walls in one draw call a block** — model: Sonnet (budget 40) —
+  `sketch`
+  - Why: every `WallBlock` draws three faces with `draw_polygon`: three
+    draw calls a block, which never batch. Walls are 198 of the Hollow
+    Deep's 331 (T55); the province's ridge and crags and the tangled floors
+    put more blocks on screen than any map today.
+  - `world.gd`: at theme load the theme's block textures (each `top`,
+    `side`, `side_alt` and `door` the map's blocks name) go into one atlas
+    (rows ≤ 2048 px, like `build_decal_atlas`; pad each cell against mip
+    bleed). Each `WallBlock` builds one `ArrayMesh` of its three faces,
+    drawn with the atlas and a new `wall.gdshader` that wraps each face's
+    running UVs inside its cell (`cell.xy + fract(uv) * cell.zw`), so
+    bricks still run on from block to block. The vertex colour's rgb keeps
+    the face shade and tint; its alpha is the cell's index into a
+    `uniform vec4 cells[16]` (uniform arrays are fine on phone WebGL; local
+    arrays are not).
+  - Test: all tests pass; `perf_render` three times, the Hollow Deep's
+    draw calls logged (about 200 or fewer expected).
+  - Images: one shot of the Hollow Deep's walls, viewed once: they look as
+    before.
+  - Files: `world.gd` (`WallBlock`, theme load), new `wall.gdshader`,
+    `CLAUDE.md` (baseline line), `PLAN.md` (Later's draw-call line).
+
+- [ ] **T62 Twelve grounds a map** — model: Sonnet (budget 30) — `sketch`
+  - Why: `ground.gdshader` blends at most 8 grounds a map and Saltmere uses
+    7; the province's heath, mud, scree and burnt earth need four more.
+  - `SPLAT_MAX` 12: a third weights texture (`weights2`), `mat_info[12]`,
+    and in the shader a third group of vec4s beside the `_lo`/`_hi` ones
+    (no local arrays). The `grounds` array gets 12 layers (about 9 MB, not
+    6). The shader still samples only grounds with weight at a pixel.
+  - Test: all tests pass; a new gym, `grounds12` (`data/gyms.gd`): twelve
+    stripes of ground (today's textures, repeated), loaded without
+    `build_splat`'s error.
+  - Images: one shot of the gym (twelve stripes, borders as on Saltmere),
+    viewed once.
+  - Files: `ground.gdshader`, `world.gd` (`build_splat`), `data/gyms.gd`,
+    a test, `CLAUDE.md` (the "up to 8 ground types" lines).
+
+- [ ] **T63 Minimap, full map and coordinates** — model: Sonnet (budget
+  35) — `sketch`
+  - Why: today's minimap draws the whole map at 1.15 px a tile; at 256×256
+    it would be 590 px wide. Mir showed where you stand as coordinates, a
+    small map round you and a big map.
+  - `Minimap` (`main.gd`): maps wider than 96 tiles show a 64 × 64-tile
+    window round the hero, the size on screen of today's 80×80 minimap;
+    smaller maps as today.
+  - Coordinates under it, as Mir did: "Saltmere 131:212" (map name, x:y),
+    on every map.
+  - A **Map** tab beside Bag and Talents (`hud.gd`): the whole map fitted
+    to the screen, the hero's dot, and the labels of dungeon mouths and
+    stairs (not house doors); tap to close.
+  - `"minimap": "explored"` on a map (the dungeon floors, T70): the
+    minimap and the Map tab show only tiles within 6 of where the hero has
+    walked on that floor this visit.
+  - Test: `tools/tests/hud.gd`: on the 320×320 test map (`load_map_def`,
+    T60) the window follows the hero, the coordinates read the hero's
+    tile, the Map tab opens and closes, and an explored map hides tiles not
+    walked near.
+  - Images: one shot with the window and coordinates, viewed once.
+  - Files: `main.gd` (`Minimap`), `world.gd` (`build_minimap`), `hud.gd`,
+    `tools/tests/hud.gd`.
+
+### Mir's scale: the Saltmere province
+
+- [ ] **T64 The province on paper** — model: Sonnet (budget 35) — `sketch`
+  - Why: the owner approves the land's shape before anything is built.
+  - `tools/gen_world.py` builds today's 80×80 Saltmere exactly as now (same
+    random sequence) and pastes it at `TOWN = (88, 176)` in a 256×256
+    grid: the town on the south coast, the sea along the whole south edge.
+    The new land comes after it, from its own `random.Random(2026)`,
+    following `STORY.md`'s map:
+    - the old north cliff becomes an inland ridge with three passes; the
+      old east and west rims open where the land runs on;
+    - north of the ridge, a river (2–3 tiles wide, west to east, into the
+      sea east of the town) with two bridges and a ford;
+    - north, the Ember's country: scorched heath, fox earths, burnt
+      copses; the Warrens' mouth moves here, 140–170 tiles' walk from the
+      north gate (25–30 s at 0.18 s a tile);
+    - north-west, the Hollow's country: barrow fields, a frost-killed pine
+      wood, standing stones; the Hollow Deep's mouth at its far end, 300 or
+      more tiles' walk (about a minute);
+    - east along the coast, the salt marsh (soil and pools) with the
+      Saltbinders' old seal shrines;
+    - west, old oak woods and meadows; along the north edge crags, with a
+      pass blocked by a rockfall (the road out, v0.2); sea cliffs at the
+      far west and east;
+    - a road from the north gate over the ridge and the bridges, tracks
+      into each country, and a landmark every 40 tiles or so (a ruined
+      watchtower, a lone great tree, a wreck on the shore, a cairn, a
+      gibbet) so places get names.
+  - This session writes only a picture: `python3 tools/gen_world.py
+    --province tools/mockups/province.png` (3 px a tile, coloured by
+    ground and kind, a legend, and the A* walking distance from the north
+    gate to each dungeon mouth printed on it). `data/world_saltmere.gd`
+    stays as it is.
+  - Test: none (the game doesn't change).
+  - Images: the picture, viewed once. The owner looks at it in the pull
+    request before T65 and sends any changes as a tweak session ("Read
+    PLAN.md and apply these notes to the province picture: …").
+  - Files: `tools/gen_world.py`, `tools/mockups/province.png`.
+
+- [ ] **T65 The province in the game** — model: Sonnet (budget 45) —
+  `sketch`
+  - `gen_world.py` writes the approved land into `data/world_saltmere.gd`
+    (256×256).
+  - Every fixed Saltmere tile moves by `TOWN`: `data/maps.gd` gets
+    `const TOWN := Vector2i(88, 176)` and writes its Saltmere tiles as
+    `Vector2i(x, y) + TOWN` (ambience zones, sound spots, fires, lights,
+    `start_view`, `wildlife`); tests and `dev_menu.gd` move their Saltmere
+    tiles the same way (grep `Vector2i(` in each file that loads Saltmere;
+    other maps' tiles stay); the building renders take new names by the
+    same offset (`git mv tiles/saltmere/bld_<x>_<y>.png` and its
+    `bldshadow_`; `render_buildings.py` reads the rows, so later renders
+    agree).
+  - The new land uses only today's art (grass, dirt, sand, soil, water;
+    trees, pines, bushes, rocks, stumps; the ridge and crags as `^`
+    blocks; barrow mounds and seal shrines as rocks for now) and today's
+    monster kinds by country as row characters (T66 replaces them).
+  - The dungeon mouths (`D` and `F`, with `R` and `E`) move to their new
+    places; the old mouths in the ridge become rock. The new countries
+    take the `wilds_*` beds for now.
+  - Test: all tests pass with the moved tiles (the playthrough walks the
+    new road to the Warrens: it follows `markers["D"]`); `big_map` passes;
+    `perf_render` gets spots on the heath and in the barrows, worst under
+    400.
+  - Images: one shot from the ridge looking north, viewed once.
+  - Files: `tools/gen_world.py`, `data/world_saltmere.gd`, `data/maps.gd`,
+    `tiles/saltmere/bld_*` and `bldshadow_*` (renamed), `tools/tests/*.gd`,
+    `dev_menu.gd`, `CLAUDE.md`.
+
+- [ ] **T66 Hunting grounds: spawn lists and bands** — model: Sonnet
+  (budget 40) — `sketch`
+  - Why: Mir's servers listed spawns as an area, a kind, a count and a
+    respawn time, and the land got tougher with distance from town.
+  - New `data/spawns.gd`: `LISTS` by map id, each `{"at": Vector2i, "r":
+    6, "kind": "ashen", "count": 8, "respawn": 30.0, "elite": 0.1}`. A list
+    puts `count` monsters on free tiles within `r` of `at` (seeded per
+    list: the same every load); a dead one comes back after `respawn` s on
+    another free tile in its area, never within 12 tiles of the hero.
+    `elite` replaces `ELITE.chance` for the list.
+  - Saltmere's monsters all come from lists (`gen_world.py` stops writing
+    spawn characters; the town stamp's foxes become lists where they
+    stood). Bands by walking distance from the north gate: up to 60 tiles,
+    foxes and bramble foxes (levels 1–2); the woods, river and heath,
+    ashen foxes and Restless Bones (3–4), elites 10%; the marsh, the
+    Drowned (5); the barrows, Restless Bones, Gloomfoxes and Barrow Bones
+    (4–10), elites 15%. About 350 monsters in about 40 lists; the lists
+    round each dungeon mouth are the densest (Mir's mouths were busy).
+  - Dungeons keep row-character spawns (T70 builds on them). A list's
+    monsters belong to the sectors of the tiles they stand on (T60).
+  - Test: new `tools/tests/spawns.gd` (in `run_all.sh`): a list of 8 puts 8
+    within `r`; a killed one comes back after its time on another tile in
+    its area; nothing spawns within 12 tiles of a town gate.
+    `PASS spawns`.
+  - Images: one shot of a pack on the heath, viewed once.
+  - Files: new `data/spawns.gd`, `world.gd`, `main.gd` (`revive_monster`),
+    `tools/gen_world.py`, `data/world_saltmere.gd`, new test, `run_all.sh`.
+
+- [ ] **T67 The new lands' look** — model: Sonnet (budget 50) — `sketch`
+  (a test render, like T57)
+  - Grounds in T62's four new slots, from Poly Haven (CC0,
+    `fetch_textures.py`): heath (heather and bracken), mud, scree, burnt
+    earth.
+  - Props, real size with their shadows (`render_props3d.py`): dead and
+    burnt trees, standing stones and marsh reeds from CC0 models; built in
+    code like `"@well"`: a barrow mound (grassy, a stone-lintel door), a
+    seal shrine (a ring of salt-white stones), a cairn, the ruined
+    watchtower. A model that is missing, not CC0 or won't import is left
+    out and logged. Decals: heather tufts, burnt twigs, frost on the
+    barrow grass.
+  - `gen_world.py` puts them in their countries; run it.
+  - Test: all tests pass; `perf_render`'s heath and barrow spots under 400
+    draw calls and 100 MB of textures.
+  - Images: one contact sheet (`--sheet`) of the new props and grounds at
+    game size beside the hero, viewed once.
+  - Files: `tools/fetch_textures.py`, `tools/render_props3d.py`,
+    `tools/gen_world.py`, `tiles/saltmere/` (new files), `data/props.gd`,
+    `data/maps.gd`, `data/world_saltmere.gd`, `tiles/CREDITS.md`.
+
+- [ ] **T68 The new lands' sound** — model: Sonnet (budget 30) — `sketch`
+  - Beds and spot sounds (`gen_sounds.py`; CC0 OpenGameArt recordings or
+    made in code, as T40): `heath` (wind over open ground, larks by day),
+    `marsh` (frogs, curlews, water), `barrows` (a cold low wind, a far
+    bell, crows), with night versions where the day bed has birds.
+    `ambience_zones` for each country.
+  - Test: all tests pass (`sound.gd` checks every slot).
+  - Images: none.
+  - Files: `tools/gen_sounds.py`, `sounds/`, `sounds/CREDITS.md`,
+    `data/sounds.gd`, `data/maps.gd`.
+
+- [ ] **GATE 12** — owner walks the province from a new save on the phone
+  (the dev menu to skip ahead). Play notes: does it feel big, and far from
+  town out there; can you find both dungeon mouths without getting lost
+  (coordinates, the Map tab); is the walk to them too long or too short;
+  do the hunting grounds feel like Mir's (how many monsters, how they
+  toughen); any stutter while walking or long loads on the phone?
+
+### Mir's scale: the supply run
+
+- [ ] **T69 Potions you carry, salts that take you home** — model: Sonnet
+  (budget 40) — `sketch`
+  - Why: Mir's loop: buy potions, go out, hunt until they run low or the
+    bag is full, read a scroll home. Today potions refill free whenever a
+    map loads and when you die, so distance costs nothing.
+  - `refill_potions` is no longer called from `load_map` or
+    `respawn_hero`; a new save starts with 5 potions and 5 tonics as now.
+    The belt holds 20 of each (`BELT_MAX`, `TONIC_MAX`); Odric already
+    sells both.
+  - Three salts (on the belt, sold by Odric; the names are placeholders):
+    **Homeward Salt** (25 gold: after a 2 s cast, broken by a hit, you
+    stand on Saltmere's plaza), **Daylight Salt** (15 gold: from a dungeon
+    to its mouth; dungeon maps get `"mouth": ["saltmere", "R"]`),
+    **Drifting Salt** (10 gold: a random free tile on the same map at
+    least 30 tiles away; not underground). A third HUD ring, Salts, opens
+    the three with their counts; tap one to use it.
+  - Death anywhere wakes you on Saltmere's plaza, as in Mir (today: the
+    map's start); nothing else is lost.
+  - The save keeps the map and tile you stand on and loading puts you
+    there (in a dungeon, on that floor's `<`; in a boss chamber, on the
+    floor above's `<`).
+  - Test: new `tools/tests/supply.gd` (in `run_all.sh`): no refill on a
+    map load or a death; the 21st potion is refused; Homeward Salt from
+    the heath lands on the plaza and a hit during the cast cancels it;
+    Daylight Salt from the Warrens lands at its mouth; Drifting Salt is
+    refused underground; dying in the Hollow Deep wakes you in Saltmere; a
+    save on the heath loads on the heath. `PASS supply`. Other tests that
+    counted on free refills get potions at their start.
+  - Images: one shot of the Salts ring open, viewed once.
+  - Files: `data/items.gd`, `inventory.gd`, `hud.gd`, `main.gd`
+    (`respawn_hero`, new `use_salt`), `world.gd` (the refill line), new
+    test, `run_all.sh`, numbers in `shop.gd`/`economy.gd` if needed.
+
+### Mir's scale: the dungeons go down
+
+- [ ] **T70 Floors, the way down and kiting** — model: Sonnet (budget 40)
+  — `sketch`
+  - Why: the owner, above: floors with a boss chamber at the base; the
+    most monsters at the entrance to the next floor; kiting past them.
+  - Stairs are portals with `"stair": true`: no ring, a stair decal, the
+    label only within 3 tiles. A floor's `>` leads to the next floor's `<`
+    and back.
+  - Floors remember: leaving one keeps its monsters (alive or dead, time
+    left) by map id; back within `FLOOR_MEMORY` (600 s) you find them as
+    you left them, with the time away counted; later the floor is fresh.
+    Dungeon kinds get a respawn (today −1): 180 s underground (Mir's
+    dungeons refill). Bosses keep −1: a boss chamber map has
+    `"boss_respawn": 1800` (s), the kill time is saved, and until then the
+    chamber is empty and its exit open.
+  - The way down: no spawn within 6 tiles of a floor's `<` (you never
+    arrive into a crowd); the floor's densest pack within 10 tiles of `>`,
+    and a guardian (`force_elite`, the floor's toughest kind) on the tile
+    in front of it. Floors say so with `"gauntlet": {"kinds": [...],
+    "count": n}`, placed round `>` at load.
+  - Kiting: dungeon maps set `"leash": 18` (today `LEASH` is 10
+    everywhere), so a pack follows far enough to be drawn off the way down
+    and lost round a loop. Monsters stay slower than the hero (0.4–0.9 s a
+    step against the hero's 0.18 s); body blocking and the bite tells stay as
+    they are; monsters never follow through a stair. A monster standing on
+    `>` has to be drawn off it.
+  - Floors set `"minimap": "explored"` (T63).
+  - Test: new `tools/tests/floors.gd` (in `run_all.sh`) on a two-floor gym
+    and a chamber (`data/gyms.gd`): the stair goes down and back; kills
+    stay dead on a quick return and are back after `FLOOR_MEMORY`; nothing
+    within 6 of `<`; the guardian stands at `>`; a pack drawn 14 tiles
+    from home still chases and gives up past 18; a hero tapping a tile
+    past a pack in a 3-wide run gets through to `>`; a killed boss stays
+    dead across a save and load until its time is up. `PASS floors`.
+  - Images: one shot of a gauntlet round a stair in the gym, viewed once.
+  - Files: `main.gd` (`update_monsters`, `check_portal`, `draw_fx`,
+    `_draw_overlay`), `world.gd`, `data/monster_types.gd`, `inventory.gd`
+    (boss times), `data/gyms.gd`, new test, `run_all.sh`.
+
+- [ ] **T71 Floor layouts** — model: Sonnet (budget 40) — `sketch`
+  - New `tools/gen_dungeon.py` writes floors into new `data/dungeons.gd`
+    (`FLOORS`, merged into the maps `load_map` knows) from a seed and a few
+    numbers per floor: size; rooms (count, sizes); runs 1–3 tiles wide
+    (Mir's narrow passages); loops (a share of extra links, so a pack can
+    be led round and lost); dead ends; side dens; `<` and `>` far apart (a
+    path-length target); the last 25 tiles before `>` widened for the
+    gauntlet; spawn characters thin near `<` and thicker towards `>`;
+    torches thinning with depth. It lists T72–T73's floors with first-draft
+    numbers and writes a preview per floor (`tools/mockups/floor_<id>.png`).
+  - It checks every floor: all floor tiles connected, `<` to `>` within its
+    target, nothing within 6 of `<`. Boss chambers stay hand-made in
+    `data/maps.gd`.
+  - Test: `floors.gd` also loads each floor in `data/dungeons.gd` and walks
+    `<` → `>` in god mode.
+  - Images: one contact sheet of the floor previews, viewed once.
+  - Files: new `tools/gen_dungeon.py`, new `data/dungeons.gd`, `world.gd`
+    (the merge), `tools/mockups/floor_*.png`, `tools/tests/floors.gd`.
+
+- [ ] **T72 The Warrens go down** — model: Sonnet (budget 40) — `sketch`
+  - Floor 1, **the Upper Runs** (keeps the id `warrens`): today's map
+    without its boss hall (the den and the long hall), `>` where the hall's
+    door was; ashen foxes and cubs.
+  - Floor 2, **the Deep Runs** (`warrens_2`): from `gen_dungeon.py`, about
+    70×70: tangled narrow runs, side dens, ember vents; ashen foxes, cubs
+    and elites; the gauntlet and guardian before `>`. Its last room before
+    `>` is the chamber before the boss (`STORY.md`, beat 4; the text comes
+    later).
+  - The base, **Old Ember's Den** (`warrens_den`): today's boss hall;
+    `boss_respawn` 1800; its exit returns to Saltmere (`needs_clear` as
+    now).
+  - Portals: Saltmere `D` → floor 1 `S`; floor 1 `>` → floor 2 `<`; floor 2
+    `>` → the den's `<`; the den's `X` → Saltmere `R`.
+  - Test: the playthrough goes down all three; `perf_render` gets a floor-2
+    spot; `screenshots.gd` adds `d_deep` (floor 2). All tests pass.
+  - Images: one shot of floor 2's gauntlet, viewed once.
+  - Files: `data/maps.gd`, `data/dungeons.gd`, `tools/gen_dungeon.py`,
+    `tools/tests/playthrough.gd`, `tools/tests/perf_render.gd`,
+    `tools/tests/screenshots.gd`, `CLAUDE.md` (the screenshot list).
+
+- [ ] **T73 The Hollow Deep goes down** — model: Sonnet (budget 40) —
+  `sketch`
+  - Floor 1, **the Barrow Passage** (keeps the id `hollow`): today's
+    winding passage and side chambers, `>` where the boss room's door was;
+    Gloomfoxes and Hollow Pups.
+  - Floor 2, **the Ossuary** (`hollow_2`): rooms of niches and bone-lined
+    runs from `gen_dungeon.py`, about 80×80; Barrow Bones and Gloomfoxes.
+  - Floor 3, **the Drowned Crypts** (`hollow_3`): flooded galleries (water
+    tiles to go round), the darkest floor with the fewest torches; Barrow
+    Bones and Gloomfoxes, more of them elite.
+  - The base, **Vael's Chamber** (`hollow_chamber`): today's boss room;
+    `boss_respawn` 1800.
+  - Deeper kinds come with the character rollout (Later); until then the
+    floors use today's.
+  - Test: `dungeon2.gd` follows the floors down; `perf_render` gets a
+    floor-3 spot. All tests pass.
+  - Images: one shot of the Drowned Crypts, viewed once.
+  - Files: `data/maps.gd`, `data/dungeons.gd`, `tools/gen_dungeon.py`,
+    `tools/tests/dungeon2.gd`, `tools/tests/perf_render.gd`.
+
+- [ ] **GATE 13** — owner plays both dungeons to the base from a new save
+  on the phone (the dev menu to skip ahead). Play notes: does getting
+  through feel like Mir's dungeons (kiting past packs, the crowd at the way
+  down); is running past a pack too easy (if so, the next fix: a monster
+  already winding up bites a hero who passes); are the floors too long,
+  too short or too tangled; are potions and salts too dear or too cheap; is
+  dying back to town too harsh; how long from a new save to both bosses
+  dead and both chains done (this sets v0.1's length)?
 
 ### Later (decided at a gate, not before)
 
@@ -600,12 +1051,16 @@ gates tune.
   quest window; a quest chain that needs both dungeons.
 - Talents: a balance pass only if a later gate reports a best tree.
 - More draw-call room if a gate needs it (measured 2026-11-21 in the Hollow Deep): the HUD
-  layer costs 86 draw calls on every map (T45), and the wall faces could batch if their
-  textures shared one atlas (their UVs run on across blocks, so the atlas needs care).
+  layer costs 86 draw calls on every map (T45). (The wall faces' atlas is T61.)
 - Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
   3,151 at Gate 9, 3,161 at Gate 10) into monsters / NPCs / map / UI files
   (top model, one session, no behaviour change). Do it when a card can no
-  longer name its functions within the 400-line reading limit.
+  longer name its functions within the 400-line reading limit. The map
+  part is T59 (Mir's scale); monsters, NPCs and UI remain.
+- Deep-floor monsters (Mir's scale: T72–T73 use today's kinds): kinds of
+  their own for the Deep Runs, the Ossuary and the Drowned Crypts, with the
+  character rollout (CDmir's CC0 "Kelgar" models on OpenGameArt: a giant
+  rat, a boneman, a goblin, a forest monster).
 - Before any public release: a smaller APK through a custom engine build
   without 3D (the engine library is 76 MB of the 98 MB download).
 
@@ -617,7 +1072,12 @@ gates tune.
   fishing town further along it uses the current `timber_house` kinds,
   with new kinds: a town hall and a temple (original faith, no real-world
   or borrowed religions). Saltmere then becomes the older village at one
-  end.
+  end. Zones beyond Saltmere may join their land differently from its
+  province (owner, 2026-11-21: "We can experiment with different methods of
+  scale and exploration in other zones. It doesn't have to be a solid
+  formula for the entire game"): a chain of fields joined at their edges
+  (Diablo II, Ragnarok Online), winding valleys with a painted view past
+  the edge (Path of Exile).
 - Merchant: a dungeon-gear smith; rotating stock.
 - Talents: a fourth tree or more ranks if the level cap rises.
 - Kill power beyond damage (owner, 2026-11-20, after T46): small passive
@@ -657,3 +1117,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-21 | Owner request: the start screen's wood and its animals | DONE | ~52 | none (`.md` only) | Not a queue card: "focus the character selection screen on a different area of the map: some trees, none of the invading mobs, just the indigenous ones we haven't created yet; set it in the plan". From the code, the start screen never places the camera (the tree is paused before `_process` first runs), so it shows the map's top corner without the colour grade. Picked the view by counting trees in the screen's open middle for every centre: (71, 10) in the north-east wood, six. Three tap answers: the wood first, the animals by Gate 11, all four kinds (deer, boar, hares, birds), living in the wood in play too. Sources checked: OpenGameArt has CC0 rigged models of a doe, a stag and a rabbit (CDmir) and of a boar and a raven (Teh_Bucket); Quaternius's pack with a deer downloads from Google Drive, blocked here. T56 goes next, before T50 (T49 was merged while this was open), and Next session points at it; T57–T58 go after T51, before Gate 11; Gate 11's notes ask about the animals and name CDmir's monsters as a lead for the rollout; the v0.1 box gains the wood's animals. |
 | 2026-11-21 | T57 The wood's animals: renders | DONE | ~38 | pending (CI on the PR) | All five found, CC0, imported (`.blend`, textures packed but as legacy materials with no nodes: rebuilt in code, `apply_textures`). New `animal` stage in `render_chars.py` (`ANIMALS`, `render_animal`; camera/sun split out of `setup_scene` into `setup_render`). Clips: deer/hind `Idle`, `Eat`, `Run` own, `Walk` = their Run cycle at half speed; boar `Walk` own, `Run` = it faster, `Idle`/`Eat` posed (head); hare `Idle` = Sitting, `Eat` posed (IK head down), `Walk` = Jump, `Run` own; rook `Run` = fly, rest of it posed (the head sits in the `Bone.001` chain, so a peck tips the front). Real size: hare 0.3 m and rook 0.45 m are 14 and 22 px, tiny next to the hero (as the card says; Gate 11 judges). Viewed one contact sheet. Nothing uses the sets yet; Godot not run locally. Ran T57 ahead of T51 on the owner's say-so (T57 does not depend on it). |
 | 2026-11-21 | T51 Saltbinder: Bind the Drowned | DONE | ~35 | pending (CI on the PR) | Tree `binding` (Bind the Drowned, Thrall Might, Long Binding, Two Bound) in `data/talents.gd`, getters in `talents.gd`, ability in `abilities.gd`. In `main.gd`: `thrall` in `NPC_TYPES` (the `drowned` set tinted pale green), `bind_thralls`/`remove_npc`/`clear_thralls`, `update_thrall` (follows within 2 tiles by path, strikes a monster beside it every `SENTRY_COOLDOWN` for `hero_roll(thrall_mult)` through `hurt_monster`, so loot, XP, quests and kill power are the hero's; monsters already ignore NPCs), sinks on time, hero death and map change (`npcs.clear`). Test `PASS thrall` in `classes.gd` (rises, follows 5 tiles, kills a fox, sinks, Two Bound, death). Ran playthrough, talents, hud, quest tests locally (Godot 4.7.2): pass. One shot viewed: the thrall fighting a fox beside the hero. |
+| 2026-11-21 | Owner request: Mir's scale (the province and dungeon floors) | DONE | ~50 | none (`.md` only) | Not a queue card: "increase the size of the map 4–8x… a sense of expanse… you need to feel like you are deep into the terrain, not right next to a town". Measured today's engine on Saltmere tiled 2×2 to 4×4 (table under "Mir's scale: the engine"; probe scripts not kept; temporary edits reverted). Two rounds of options; the owner chose Mir's way for Saltmere ("as much like Mir as possible"), floors with a boss chamber at the base, the most monsters at the way down and kiting past them; four tap answers: v0.1 box rewritten, after Gate 11, 256×256, cards written (T59–T73, Gates 12–13, after Gate 11). Next session unchanged (T58). |

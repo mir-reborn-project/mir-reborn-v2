@@ -29,7 +29,10 @@ its "One look" rule). Finished milestones and older Log rows are in
 - The owner works from a phone only (no computer, no Godot editor), so
   everything they see comes through CI builds.
 - The finish line is v0.1 (PLAN.md): Saltmere, the Warrens and the Hollow
-  Deep finished and polished, no new zones. Ideas beyond it wait for v0.2.
+  Deep finished and polished, no new zones; since 2026-11-21 at Mir's scale
+  (Saltmere a seamless 256×256 province, both dungeons several floors deep
+  with a boss chamber at the base: PLAN's "Mir's scale" cards). Ideas beyond
+  it wait for v0.2.
 
 ## Running and testing
 Godot isn't installed; download the 4.7.2 Linux binary (from GitHub releases)

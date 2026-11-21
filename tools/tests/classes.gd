@@ -134,6 +134,75 @@ func _process(delta: float) -> bool:
 	var fh: int = near[1]["hp"]
 	check(g.use_ability("firebolt") and near[1]["hp"] < fh, "Firebolt still strikes its target")
 	tal.reset()
+	# T50 Saltbinder: Salt Charm, Marsh Rot, Brine Mend, Salt Circle
+	inv.hero_class = "saltbinder"
+	check(ids(tal.trees()) == ["charms", "mending"], "Saltbinder sees Charms, Mending: %s" % [ids(tal.trees())])
+	tal.ranks = {"salt_charm": 1, "marsh_rot": 1, "brine_mend": 1, "salt_circle": 1}
+	tal.changed.emit()
+	g.abilities.clear()
+	g.hero_dead = false
+	g.god_mode = false
+	g.player = spot
+	var cf: Dictionary = {}
+	for dy in range(-6, 7):
+		for dx in range(-6, 7):
+			var p: Vector2i = spot + Vector2i(dx, dy)
+			if cf.is_empty() and maxi(absi(dx), absi(dy)) == 6 and g.tile_free(p):
+				cf = g.spawn_monster("fox", p)
+	check(not cf.is_empty(), "spawned a fox 6 tiles away")
+	cf["hp"] = 100000
+	cf["engaged"] = false
+	g.attack_target = cf
+	g.hero_mp = 30
+	var ch0: int = cf["hp"]
+	check(g.use_ability("salt_charm"), "Salt Charm used at 6 tiles")
+	check(cf["hp"] < ch0 and g.hero_mp == 25, "the charm hit and cost 5 mana (mp %d)" % g.hero_mp)
+	var hit: int = ch0 - cf["hp"]
+	check(float(cf["rot_t"]) > 3.9, "the foe rots")
+	var total: float = float(cf["rot_dps"]) * 4.0
+	check(absf(total - hit * 0.6) < 1.0, "rot total %.1f is 60%% of the hit %d" % [total, hit])
+	var r0: int = cf["hp"]
+	cf["engaged"] = true
+	for i in 50:
+		g.update_monsters(0.1)
+	var rotted: int = r0 - cf["hp"]
+	check(absi(rotted - roundi(total)) <= 1 and float(cf["rot_t"]) <= 0.0, "rot ticked to its total (%d of %.1f)" % [rotted, total])
+	# a rot kill is the hero's
+	cf["hp"] = 3
+	cf["rot_t"] = 2.0
+	cf["rot_dps"] = 5.0
+	var xp0: int = inv.xp
+	for i in 20:
+		g.update_monsters(0.1)
+	check(not cf["alive"] and inv.xp > xp0, "a rot kill gave XP")
+	# Brine Mend heals 35% over 5 s
+	g.hero_dead = false   # the engaged foxes may have bitten while the rot ticked
+	g.abilities.clear()
+	g.hero_hp = 10
+	g.hero_mp = 30
+	var maxh: int = g.max_hp()
+	g.since_hit = -1000.0   # no resting regen muddying the numbers
+	check(g.use_ability("brine_mend"), "Brine Mend used")
+	check(g.hero_mp == 18, "Brine Mend cost 12 mana")
+	for i in 25:
+		g.update_hero(0.1)
+	var half_heal: int = g.hero_hp - 10
+	check(half_heal > maxh * 0.35 * 0.4 and half_heal < maxh * 0.35 * 0.6, "half-way heal %d" % half_heal)
+	for i in 30:
+		g.update_hero(0.1)
+	check(absi((g.hero_hp - 10) - roundi(maxh * 0.35)) <= 1, "healed 35%% of %d (+%d)" % [maxh, g.hero_hp - 10])
+	# Salt Circle: -30% while mending
+	g.abilities.mend_t = 3.0
+	g.hero_hp = 50
+	g.damage_hero(10, Color.WHITE)
+	check(g.hero_hp == 43, "Salt Circle: 10 hit = 7 (hp %d)" % g.hero_hp)
+	g.abilities.mend_t = 0.0
+	g.hero_hp = 50
+	g.damage_hero(10, Color.WHITE)
+	check(g.hero_hp == 40, "no Mend: full hit")
+	tal.reset()
+	if fails.is_empty():
+		print("PASS saltbinder")
 	if fails.is_empty():
 		print("PASS ashcaller")
 	else:

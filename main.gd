@@ -366,6 +366,9 @@ var faded: Array = []
 var buildings: Array = []   # {rect: Rect2i, slices: [Sprite2D]}
 var npcs: Array = []
 var bolts: Array = []
+var mend_acc := 0.0
+var mend_rate := 0.0
+var mend_left := 0.0   # Brine Mend heal still to pay out (T50)
 var fire_rings: Array = []   # Flashfire rings (T49): {age, range}
 var water_root: Node2D
 var ground_root: Node2D
@@ -2200,6 +2203,14 @@ func use_ability(id: String) -> bool:
 		abilities.ward_t *= pf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Ash Ward", Color(0.8, 0.6, 0.4))
 		return true
+	if id == "brine_mend":
+		abilities.mend_t *= pf
+		mend_left = max_hp() * float(talents.Data.find("brine_mend")["heal"]) * pf
+		mend_rate = mend_left / abilities.mend_t
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Brine Mend", Color(0.6, 0.9, 0.8))
+		return true
+	if id == "salt_charm":
+		bolts.append({"from": grid_to_screen(Vector2(player)) + Vector2(0, -60), "to": grid_to_screen(Vector2(hits[0]["m"]["pos"])) + Vector2(0, -30), "age": 0.0, "col": Color(0.92, 0.95, 0.9)})
 	if id == "flashfire":
 		fire_rings.append({"age": 0.0, "range": talents.flash_range()})
 	if id == "shoulder_rush":
@@ -2212,6 +2223,10 @@ func use_ability(id: String) -> bool:
 		var flash := Color(1.6, 0.8, 0.3) if id in ["firebolt", "flashfire"] else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
 		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
+		if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
+			var rd: Dictionary = talents.Data.find("marsh_rot")
+			m["rot_t"] = float(rd["rot_time"])
+			m["rot_dps"] = r[0] * float(rd["rot"]) / float(rd["rot_time"])
 	return true
 
 
@@ -2255,6 +2270,8 @@ func damage_hero(dmg: int, col: Color) -> void:
 		return
 	if abilities.skin_active():
 		dmg = maxi(1, roundi(dmg * float(talents.Data.find("iron_skin")["taken"])))
+	if abilities.mend_active() and talents.salt_circle():
+		dmg = maxi(1, roundi(dmg * float(talents.Data.find("salt_circle")["taken"])))
 	if abilities.ward_active() and hero_mp > 0:
 		var half := dmg / 2
 		var paid := mini(half, hero_mp / int(talents.Data.find("ash_ward")["per_mana"]))
@@ -2294,6 +2311,19 @@ func respawn_hero() -> void:
 func update_hero(delta: float) -> void:
 	since_hit += delta
 	abilities.tick(delta)
+	if mend_left > 0.0 and not hero_dead:
+		var step := minf(mend_left, mend_rate * delta)
+		mend_left -= step
+		mend_acc += step
+		var mh := int(mend_acc)
+		mend_acc -= mh
+		hero_hp = mini(max_hp(), hero_hp + mh)
+		if abilities.mend_t <= 0.0:
+			hero_hp = mini(max_hp(), hero_hp + roundi(mend_acc))
+			mend_left = 0.0
+			mend_acc = 0.0
+	elif hero_dead:
+		mend_left = 0.0
 	if not hero.has_meta("flash_tween") or not (hero.get_meta("flash_tween") as Tween).is_valid() or not (hero.get_meta("flash_tween") as Tween).is_running():
 		hero.modulate = hero_rest_tint()
 	potion_cd = maxf(0.0, potion_cd - delta)
@@ -2477,6 +2507,7 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 func revive_monster(m: Dictionary) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	m["alive"] = true
+	m["rot_t"] = 0.0
 	roll_elite(m)
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
@@ -2535,6 +2566,19 @@ func monster_bite(m: Dictionary) -> void:
 		hurt_monster(m, fire, false, Color(1.0, 0.5, 0.15))
 
 
+# Marsh Rot (T50): damage over time; a rot kill is the hero's (hurt_monster -> kill_monster).
+func tick_rot(m: Dictionary, delta: float) -> void:
+	var dt := minf(delta, float(m["rot_t"]))
+	m["rot_t"] -= delta
+	m["rot_acc"] = float(m.get("rot_acc", 0.0)) + float(m["rot_dps"]) * dt
+	var whole := int(m["rot_acc"])
+	m["rot_acc"] -= whole
+	if whole > 0:
+		hurt_monster(m, whole, false, Color(0.5, 0.85, 0.35))
+	if m["alive"]:
+		m["spr"].modulate = monster_tint(m) * Color(0.7, 1.0, 0.6) if m["rot_t"] > 0.0 else monster_tint(m)
+
+
 func update_monsters(delta: float) -> void:
 	for m: Dictionary in monsters:
 		var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
@@ -2552,6 +2596,10 @@ func update_monsters(delta: float) -> void:
 		if m["dummy"]:
 			update_monster_anim(m, delta)   # gym dummies only stand
 			continue
+		if float(m.get("rot_t", 0.0)) > 0.0:
+			tick_rot(m, delta)
+			if not m["alive"]:
+				continue
 		if not m["engaged"] and cheb(m["pos"] - player) > AI_SLEEP:
 			continue   # far away: don't think until the hero comes near
 		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
@@ -3157,7 +3205,8 @@ func draw_fx(ci: CanvasItem) -> void:
 		ci.draw_polyline(pts, Color(1.0, 0.9, 0.5, 1.0 - k), 2.0)
 	for b: Dictionary in bolts:
 		var a: float = 1.0 - b["age"] / 0.25
-		ci.draw_line(b["from"], b["to"], Color(0.8, 0.9, 1.0, a), 4.0)
+		var bc: Color = b.get("col", Color(0.8, 0.9, 1.0))
+		ci.draw_line(b["from"], b["to"], Color(bc.r, bc.g, bc.b, a), 4.0)
 		ci.draw_line(b["from"], b["to"], Color(1, 1, 1, a), 1.5)
 	for n: Dictionary in npcs:
 		if cheb(n["pos"] - player) > 16:

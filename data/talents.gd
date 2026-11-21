@@ -44,6 +44,18 @@ const TREES := [
 		{"id": "clear_mind", "name": "Clear Mind", "stat": "mp_regen", "per": 1.0, "max": 3, "text": "+1 mana/s per rank."},
 		{"id": "burning_ward", "name": "Burning Ward", "max": 1, "fire": 6, "text": "While Ash Ward is up, a monster that bites you takes 6 fire damage."},
 	]},
+		{"id": "charms", "name": "Charms", "class": "saltbinder", "talents": [
+			{"id": "salt_charm", "name": "Salt Charm", "ability": true, "max": 1, "mana": 5, "cooldown": 2.0, "mult": 1.6, "range": 6, "text": "Ability: throw a charm at your target or the nearest foe within 6 tiles for 160%. 2 s cooldown."},
+			{"id": "sharp_salt", "name": "Sharp Salt", "stat": "charm_dmg", "per": 20, "max": 3, "text": "+20% Salt Charm damage per rank."},
+			{"id": "quick_hand", "name": "Quick Hand", "stat": "charm_cd", "per": 0.3, "max": 3, "text": "Salt Charm cooldown -0.3 s per rank."},
+			{"id": "marsh_rot", "name": "Marsh Rot", "max": 1, "rot": 0.6, "rot_time": 4.0, "text": "Charms also rot the foe: 60% of the hit over 4 s."},
+		]},
+		{"id": "mending", "name": "Mending", "class": "saltbinder", "talents": [
+			{"id": "brine_mend", "name": "Brine Mend", "ability": true, "max": 1, "mana": 12, "cooldown": 12.0, "duration": 5.0, "heal": 0.35, "text": "Ability: heals 35% of max HP over 5 s. 12 s cooldown."},
+			{"id": "deep_brine", "name": "Deep Brine", "stat": "hp", "per": 15, "max": 3, "text": "+15 max HP per rank."},
+			{"id": "still_water", "name": "Still Water", "stat": "mp_regen", "per": 1.0, "max": 3, "text": "+1 mana/s per rank."},
+			{"id": "salt_circle", "name": "Salt Circle", "max": 1, "taken": 0.7, "text": "While Brine Mend heals, take 30% less damage."},
+		]},
 ]
 
 

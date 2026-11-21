@@ -214,6 +214,18 @@ func charm_cooldown() -> float:
 	return maxf(0.5, float(Data.find("salt_charm")["cooldown"]) - total("charm_cd"))
 
 
+func thrall_mult() -> float:
+	return float(Data.find("bind_drowned")["mult"]) * (1.0 + total("thrall_dmg") / 100.0)
+
+
+func thrall_time() -> float:
+	return float(Data.find("bind_drowned")["duration"]) + total("thrall_time")
+
+
+func thrall_count() -> int:
+	return 2 if has("two_bound") else 1
+
+
 func marsh_rot() -> bool:
 	return has("marsh_rot")
 

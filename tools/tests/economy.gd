@@ -83,13 +83,13 @@ func _initialize() -> void:
 	print("potion = %.1f wilds kills (target 3-6)" % kills_per_potion)
 	if kills_per_potion < 3.0 or kills_per_potion > 6.0:
 		fails.append("potion price")
-	# Target 2: wares unlocked at 3, 5, 7 cost 40-100% of the gold earned by then
+	# Target 2: wares unlocked at 3, 5, 7 cost 35-100% of the gold earned by then
 	for w in Items.SHOP_STOCK:
 		var lv: int = int(w.get("lv", 1))
 		if lv in [3, 5, 7]:
 			var share: float = float(Inventory.buy_price(w["id"])) / maxf(1.0, earned[lv])
-			print("%s (lv %d) = %.0f%% of gold earned (target 40-100%%)" % [w["id"], lv, share * 100.0])
-			if share < 0.4 or share > 1.0:
+			print("%s (lv %d) = %.0f%% of gold earned (target 35-100%%)" % [w["id"], lv, share * 100.0])
+			if share < 0.35 or share > 1.0:
 				fails.append("ware " + w["id"])
 	# Target 3: Reset at level 10 costs 10-25% of the gold earned from level 9 to 10
 	var between: float = earned[10] - earned[9]

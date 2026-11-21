@@ -12,6 +12,7 @@ var points_label: Label
 var info_label: Label
 var reset_button: Button
 var marks := {}     # ability talent id -> its Mark toggle
+var tree_nodes := {}  # tree id -> its header, buttons and Mark toggles
 var buttons := {}   # talent id -> Button
 
 
@@ -66,14 +67,17 @@ func _build() -> void:
 	points_label = _label("", Vector2(300, 14), 24, GOLD)
 	for ti in Data.TREES.size():
 		var tree: Dictionary = Data.TREES[ti]
-		var x := 20 + ti * 260
-		_label(tree["name"], Vector2(x, 56), 26, GOLD)
+		var x := 20 + (ti % 3) * 260
+		var head := _label(tree["name"], Vector2(x, 56), 26, GOLD)
+		tree_nodes[tree["id"]] = [head]
 		for i in tree["talents"].size():
 			var tl: Dictionary = tree["talents"][i]
-			buttons[tl["id"]] = _button("", Vector2(x, 96 + i * 76), Vector2(240, 68), func() -> void:
+			var tb := _button("", Vector2(x, 96 + i * 76), Vector2(240, 68), func() -> void:
 				info_label.text = "%s: %s" % [tl["name"], tl["text"]]
 				talents.buy(tl["id"], inv.level)
 				refresh())
+			buttons[tl["id"]] = tb
+			tree_nodes[tree["id"]].append(tb)
 			if tl.get("ability", false):
 				var mb := Button.new()
 				mb.toggle_mode = true
@@ -87,6 +91,7 @@ func _build() -> void:
 					refresh())
 				add_child(mb)
 				marks[tl["id"]] = mb
+				tree_nodes[tree["id"]].append(mb)
 	info_label = _label("Tap a talent to spend a point.", Vector2(20, 410), 20)
 	info_label.size = Vector2(760, 60)
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -109,7 +114,15 @@ func refresh() -> void:
 	var cost: int = talents.reset_cost(inv.level)
 	reset_button.text = "Reset (%d g)" % cost if cost > 0 else "Reset"
 	reset_button.disabled = talents.spent() == 0 or inv.gold < cost
+	var shown: Array = talents.trees()
 	for t: Dictionary in Data.TREES:
+		var mine: bool = t in shown
+		if not mine:
+			for n in tree_nodes[t["id"]]:
+				n.visible = false
+			continue
+		for n in tree_nodes[t["id"]]:
+			n.visible = true
 		for tl: Dictionary in t["talents"]:
 			var b: Button = buttons[tl["id"]]
 			b.text = "%s %d/%d" % [tl["name"], talents.rank(tl["id"]), tl["max"]]

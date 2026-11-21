@@ -108,6 +108,25 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 					for m: Dictionary in monsters:
 						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
 							hits.append({"m": m, "mult": mult * sp, "kind": id})
+		"shoulder_rush":
+			var tgt = null
+			var rng := int(Data.find("shoulder_rush")["range"])
+			if target != null and target["alive"] and _dist(target["pos"], player) <= rng:
+				tgt = target
+			else:
+				var best := 999
+				for m: Dictionary in monsters:
+					var d := _dist(m["pos"], player)
+					if m["alive"] and d <= rng and d < best:
+						best = d
+						tgt = m
+			if tgt != null:
+				var mult: float = talents.rush_mult()
+				hits.append({"m": tgt, "mult": mult, "kind": id})
+				if talents.battering_ram():
+					for m: Dictionary in monsters:
+						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
+							hits.append({"m": m, "mult": mult, "kind": id})
 		"iron_skin":
 			skin_t = float(Data.find("iron_skin")["duration"])
 			hits.append({"m": null, "mult": 0.0, "kind": id})

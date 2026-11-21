@@ -698,6 +698,7 @@ func _ready() -> void:
 	refresh_hero_look()
 	inv.changed.connect(refresh_hero_look)
 	quests.load_save()
+	talents.class_of = func() -> String: return inv.hero_class
 	talents.load_save(inv.level)
 	abilities = Abilities.new(talents)
 	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()); hero_mp = mini(hero_mp, max_mp()))
@@ -943,7 +944,7 @@ func mp_regen() -> float:
 
 
 func max_hp() -> int:
-	return HERO_MAX_HP + inv.bonus_hp() + inv.level_hp() + talents.bonus_hp()
+	return int(class_data()["hp"]) + inv.bonus_hp() + inv.level_hp() + talents.bonus_hp()
 
 
 # The dev menu's edited copies of a map's "lights" and "fires" (T35); not saved.
@@ -2127,7 +2128,7 @@ func hero_hit_monster() -> void:
 	var m: Dictionary = attack_target
 	if not m["alive"]:
 		return
-	var r := hero_roll(1.0)
+	var r := hero_roll(float(class_data()["dmg_mult"]))
 	if int(r[0]) > 0:
 		sound.play("hit")
 	feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
@@ -2189,13 +2190,38 @@ func use_ability(id: String) -> bool:
 			hero_hp = mini(max_hp(), hero_hp + heal)
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "+%d" % heal, Color(0.4, 1.0, 0.4))
 		return true
+	if id == "shoulder_rush":
+		rush_to(hits[0]["m"])
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
+		if id == "shoulder_rush":
+			m["stun_t"] = float(talents.Data.find("shoulder_rush")["stun"])
 		var r := hero_roll(h["mult"] * pf)
 		var flash := Color(1.6, 0.8, 0.3) if id == "firebolt" else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
 		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id == "firebolt" else Color(1.0, 1.0, 1.0), true)
 	return true
+
+
+# Shoulder Rush: the hero slides to the free tile next to the foe over 0.15 s.
+func rush_to(m: Dictionary) -> void:
+	var best := player
+	var bd := 999
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var t: Vector2i = m["pos"] + Vector2i(dx, dy)
+			if (dx != 0 or dy != 0) and tile_free(t):
+				var d := maxi(absi(t.x - player.x), absi(t.y - player.y))
+				if d < bd:
+					bd = d
+					best = t
+	if best == player:
+		return
+	player = best
+	target = player
+	moving = false
+	var tw := create_tween()
+	tw.tween_property(self, "draw_grid", Vector2(player), 0.15)
 
 
 func rebuild_ability_row() -> void:
@@ -2517,6 +2543,10 @@ func update_monsters(delta: float) -> void:
 			m["tell_t"] -= delta
 			if m["tell_t"] <= 0.0:
 				resolve_tell(m)
+			update_monster_anim(m, delta)
+			continue
+		if float(m.get("stun_t", 0.0)) > 0.0:
+			m["stun_t"] -= delta   # stunned (a wind-up already begun finishes)
 			update_monster_anim(m, delta)
 			continue
 		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > LEASH or dist > int(mt["aggro"]) + 6):

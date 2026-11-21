@@ -8,19 +8,25 @@ const RESET_COST_PER_LEVEL := 5
 const RESET_FREE_BELOW := 5
 
 const TREES := [
-	{"id": "blade", "name": "Blade", "talents": [
+	{"id": "blade", "name": "Blade", "class": "sellsword", "talents": [
 		{"id": "cleave", "name": "Cleave", "ability": true, "max": 1, "mana": 8, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Ability: strike all foes within 1 tile for 150%. 6 s cooldown."},
 		{"id": "keen_edge", "name": "Keen Edge", "stat": "dmg", "per": 2, "max": 3, "text": "+2 damage per rank."},
 		{"id": "killing_eye", "name": "Killing Eye", "stat": "crit", "per": 5, "max": 3, "text": "+5% chance per rank to strike for double."},
 		{"id": "reaper", "name": "Reaper", "max": 1, "cooldown": 4.0, "mult": 2.0, "text": "Cleave hits for 200%, 4 s cooldown."},
 	]},
-	{"id": "bulwark", "name": "Bulwark", "talents": [
+	{"id": "bulwark", "name": "Bulwark", "class": "sellsword", "talents": [
 		{"id": "iron_skin", "name": "Iron Skin", "ability": true, "max": 1, "mana": 10, "cooldown": 20.0, "duration": 5.0, "taken": 0.5, "text": "Ability: take half damage for 5 s. 20 s cooldown."},
 		{"id": "toughness", "name": "Toughness", "stat": "hp", "per": 15, "max": 3, "text": "+15 max HP per rank."},
 		{"id": "second_wind", "name": "Second Wind", "stat": "regen", "per": 1.0, "max": 3, "text": "+1 HP/s regeneration per rank."},
 		{"id": "unbroken", "name": "Unbroken", "max": 1, "heal": 0.2, "text": "Iron Skin also heals 20% of max HP."},
 	]},
-	{"id": "ember", "name": "Ember", "talents": [
+	{"id": "vanguard", "name": "Vanguard", "class": "sellsword", "talents": [
+		{"id": "shoulder_rush", "name": "Shoulder Rush", "ability": true, "max": 1, "mana": 6, "cooldown": 8.0, "mult": 1.2, "range": 4, "stun": 1.0, "text": "Ability: dash to your target or the nearest foe within 4 tiles, strike it for 120% and stun it for 1 s. 8 s cooldown."},
+		{"id": "rush_force", "name": "Rush Force", "stat": "rush_dmg", "per": 20, "max": 3, "text": "+20% Shoulder Rush damage per rank."},
+		{"id": "iron_lungs", "name": "Iron Lungs", "stat": "mp", "per": 10, "max": 3, "text": "+10 max mana per rank."},
+		{"id": "battering_ram", "name": "Battering Ram", "max": 1, "text": "Shoulder Rush also strikes foes within 1 tile of its target."},
+	]},
+	{"id": "ember", "name": "Ember", "class": "ashcaller", "talents": [
 		{"id": "firebolt", "name": "Firebolt", "ability": true, "max": 1, "mana": 6, "cooldown": 4.0, "mult": 2.0, "range": 6, "text": "Ability: bolt of fire for 200% at your target or the nearest foe within 6 tiles. 4 s cooldown."},
 		{"id": "kindling", "name": "Kindling", "stat": "firebolt_dmg", "per": 20, "max": 3, "text": "+20% Firebolt damage per rank."},
 		{"id": "quick_spark", "name": "Quick Spark", "stat": "firebolt_cd", "per": 0.5, "max": 3, "text": "Firebolt cooldown -0.5 s per rank."},

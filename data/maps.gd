@@ -43,6 +43,8 @@
 #                   border may wander), "softness", "patch_strength", "antitile",
 #                   "edge_grime" (darker borders), "wall_shadow" (floor darkening
 #                   at the foot of walls, cliffs and hedges).
+#   "start_view"    tile the camera looks at while the start screen is up (Saltmere: the
+#                   north-east wood); without it the view sits on screen (0, 0)
 #   "sun"           {"alpha", "colour"}: sunlit map with cast shadows. Props
 #                   rendered from 3D models bring their own shadow sprites;
 #                   characters, hand-drawn props and walls get theirs laid over
@@ -91,6 +93,7 @@ const MAPS := {
 			"rigid": ["planks"],
 			"warp": 0.45,
 		},
+		"start_view": Vector2i(71, 10),
 		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
 		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
 		"decals": {

@@ -6,6 +6,7 @@ var t := 0.0
 var step := 0
 var spots := [["w_plaza", Vector2i(20, 62)], ["w_docks", Vector2i(16, 66)], ["w_lighthouse", Vector2i(60, 61)], ["w_behind", Vector2i(12, 57)], ["w_shore", Vector2i(62, 67)], ["w_woods", Vector2i(12, 9)], ["w_merchant", Vector2i(19, 56)], ["w_behind_house", Vector2i(25, 45)], ["w_gear", Vector2i(24, 55)], ["w_street", Vector2i(47, 55)], ["w_inn", Vector2i(38, 53)]]
 var next_at := 1.0
+var start_screen: Control
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -22,6 +23,17 @@ func put(p: Vector2i) -> void:
 func _process(delta: float) -> bool:
 	t += delta
 	if t < next_at:
+		return false
+	if start_screen == null and step == 0 and not has_meta("s_start"):
+		set_meta("s_start", true)   # s_start: the start screen over the wood
+		start_screen = g.show_start_screen()
+		next_at = t + 0.6
+		return false
+	if start_screen != null:
+		snap("s_start")
+		start_screen.done.emit("")   # Begin without touching the save
+		start_screen = null
+		next_at = t + 0.3
 		return false
 	if step < spots.size():
 		if g.player != spots[step][1]:

@@ -42,7 +42,7 @@ needed. First import: `godot --headless --path . --import`.
 | `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
-| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: Saltmere (incl. `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit

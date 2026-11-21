@@ -734,6 +734,10 @@ func show_start_screen() -> Control:
 		was.append(n.visible)
 		n.visible = false
 	get_tree().paused = true
+	if map_def.has("start_view"):   # the tree is paused, so _process won't place the camera or the light
+		camera.position = grid_to_screen(Vector2(map_def["start_view"]))
+		camera.force_update_scroll()
+		update_lights()
 	var layer := CanvasLayer.new()
 	layer.layer = 30
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS

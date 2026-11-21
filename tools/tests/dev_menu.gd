@@ -126,7 +126,9 @@ func start_lineup() -> void:
 	var kinds := {}
 	for n: Dictionary in g.npcs:
 		kinds[n["kind"]] = true
-	check(kinds.size() == g.NPC_TYPES.size() and g.npcs.size() == g.NPC_TYPES.size(), "lineup: one NPC per kind")
+	# the thrall (T51) is summoned by an ability, never placed
+	var placed: int = g.NPC_TYPES.size() - 1
+	check(kinds.size() == placed and g.npcs.size() == placed, "lineup: one NPC per kind")
 	var types := {}
 	for m: Dictionary in g.monsters:
 		types[m["type"]] = true

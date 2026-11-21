@@ -2316,7 +2316,9 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		quest_event("kill", m["type"])
 		if m["boss"]:
 			quest_event("boss", m["type"])
-		var gained := inv.add_xp(int(mt.get("xp", int(mt["hp"]) / 2)) * int(m["xp_mult"]))
+		var base_xp := int(mt.get("xp", int(mt["hp"]) / 2))
+		var xp_gain := maxi(1, roundi(base_xp * Inventory.xp_factor(inv.level, int(mt["level"]))))
+		var gained := inv.add_xp(xp_gain * int(m["xp_mult"]))
 		if gained > 0:
 			hero_hp = max_hp()
 			hero_mp = max_mp()

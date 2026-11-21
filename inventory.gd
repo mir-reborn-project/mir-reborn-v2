@@ -4,6 +4,7 @@ extends RefCounted
 signal changed
 
 const Items := preload("res://data/items.gd")
+const Monsters := preload("res://data/monster_types.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
 const BELT_MAX := 9
@@ -12,7 +13,7 @@ const SLOTS := ["weapon", "armour", "ring"]
 
 const BUYBACK_MAX := 4   # what Odric keeps of this session's sales (not saved)
 
-const LEVEL_MAX := 20
+const LEVEL_MAX := 15
 const HP_PER_LEVEL := 10
 const DMG_PER_LEVEL := 1
 
@@ -122,7 +123,18 @@ func add_gold(amount: int) -> void:
 
 # XP needed to go from this level to the next.
 static func xp_to_next(lv: int) -> int:
-	return 30 * lv
+	return 50 * lv
+
+
+# Share of a kill's XP a monster of level `mon_lv` pays a hero of level `hero_lv` (T54).
+static func xp_factor(hero_lv: int, mon_lv: int) -> float:
+	var X: Dictionary = Monsters.XP_LEVEL
+	var d := hero_lv - mon_lv
+	if d > int(X["free"]):
+		return maxf(float(X["floor"]), 1.0 - float(X["drop"]) * float(d - int(X["free"])))
+	if d < 0:
+		return 1.0 + minf(float(X["rise_max"]), float(X["rise"]) * float(-d))
+	return 1.0
 
 
 # Adds XP and returns how many levels were gained.

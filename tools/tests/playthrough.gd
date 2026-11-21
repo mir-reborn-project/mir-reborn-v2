@@ -368,7 +368,7 @@ func _test_elite(g) -> bool:
 	var items0: int = g.ground_items.size()
 	g.hurt_monster(m, 100000, false)
 	var gained: int = (g.inv.xp - xp0) if g.inv.level == lv0 else -1
-	var want: int = int(fox["hp"]) / 2 * int(E["xp"])
+	var want: int = maxi(1, roundi(int(fox["hp"]) / 2 * g.inv.xp_factor(lv0, int(fox["level"])))) * int(E["xp"])
 	var loot: bool = g.ground_items.size() > items0
 	var ok: bool = stats and not m["alive"] and loot and (gained == want or gained == -1)
 	print("PASS elite" if ok else "FAIL elite: stats %s xp %d want %d loot %s" % [stats, gained, want, loot])

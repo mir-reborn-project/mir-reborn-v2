@@ -26,7 +26,7 @@ func _process(delta: float) -> bool:
 	inv.hero_class = "sellsword"
 	check(ids(tal.trees()) == ["blade", "bulwark", "vanguard"], "Sellsword sees Blade, Bulwark, Vanguard: %s" % [ids(tal.trees())])
 	inv.hero_class = "ashcaller"
-	check(ids(tal.trees()) == ["ember"], "Ashcaller sees Ember: %s" % [ids(tal.trees())])
+	check(ids(tal.trees()) == ["ember", "flame", "ward"], "Ashcaller sees Ember, Flame, Ward: %s" % [ids(tal.trees())])
 	check(g.max_hp() == 55 + inv.level_hp() + inv.bonus_hp() + tal.bonus_hp(), "Ashcaller base HP 55")
 	check(is_equal_approx(float(g.class_data()["dmg_mult"]), 0.6), "Ashcaller basic attacks are weaker")
 	# ranks in another class's trees are refunded on load
@@ -76,6 +76,68 @@ func _process(delta: float) -> bool:
 		g.hero_mp = 30
 		g.attack_target = null
 		check(not g.use_ability("shoulder_rush") and g.hero_mp == 30, "no foe within 4 tiles: refused, no mana spent")
+	# T49 Ashcaller: Flashfire, Ash Ward, Burning Ward
+	inv.hero_class = "ashcaller"
+	check(ids(tal.trees()) == ["ember", "flame", "ward"], "Ashcaller sees Ember, Flame, Ward: %s" % [ids(tal.trees())])
+	tal.ranks = {"flashfire": 1, "ash_ward": 1, "burning_ward": 1}
+	tal.changed.emit()
+	g.abilities.clear()
+	g.hero_dead = false
+	g.player = spot
+	var near: Array = []
+	var far: Dictionary = {}
+	for dy in range(-5, 6):
+		for dx in range(-5, 6):
+			var p: Vector2i = spot + Vector2i(dx, dy)
+			var d := maxi(absi(dx), absi(dy))
+			if not g.tile_free(p):
+				continue
+			if d == 2 and near.size() < 2:
+				near.append(g.spawn_monster("fox", p))
+			elif d == 4 and far.is_empty():
+				far = g.spawn_monster("fox", p)
+	check(near.size() == 2 and not far.is_empty(), "spawned two foxes at 2 tiles and one at 4")
+	for m in near + [far]:
+		m["hp"] = 100000
+		m["engaged"] = false
+	g.hero_mp = 30
+	var h0: Array = [near[0]["hp"], near[1]["hp"], far["hp"]]
+	check(g.use_ability("flashfire"), "Flashfire used")
+	check(near[0]["hp"] < h0[0] and near[1]["hp"] < h0[1], "Flashfire hit both foxes within 2 tiles")
+	check(far["hp"] == h0[2], "Flashfire spared the fox 4 tiles away")
+	check(g.hero_mp == 18, "Flashfire cost 12 mana (mp %d)" % g.hero_mp)
+	# Ash Ward halves a hit and spends mana
+	g.hero_mp = 30
+	check(g.use_ability("ash_ward"), "Ash Ward used")
+	check(g.hero_mp == 20, "Ash Ward cost 10 mana")
+	g.god_mode = false
+	g.hero_hp = 50
+	g.damage_hero(10, Color.WHITE)
+	check(g.hero_hp == 45 and g.hero_mp == 10, "Ash Ward: 10 hit = 5 hp, 10 mana (hp %d, mp %d)" % [g.hero_hp, g.hero_mp])
+	# Burning Ward: a biting monster takes 6 fire
+	var biter: Dictionary = near[0]
+	biter["pos"] = g.player + Vector2i(1, 0)
+	biter["hp"] = 1000
+	g.monster_bite(biter)
+	check(biter["hp"] <= 994, "Burning Ward burned the biter (hp %d)" % biter["hp"])
+	# mana runs dry: the hit lands in full beyond what mana can pay
+	g.hero_mp = 0
+	g.hero_hp = 50
+	g.damage_hero(10, Color.WHITE)
+	check(g.hero_hp == 40, "no mana: full hit")
+	# the old Firebolt still works
+	tal.ranks = {"firebolt": 1}
+	tal.changed.emit()
+	g.abilities.clear()
+	g.hero_mp = 30
+	g.attack_target = near[1]
+	var fh: int = near[1]["hp"]
+	check(g.use_ability("firebolt") and near[1]["hp"] < fh, "Firebolt still strikes its target")
+	tal.reset()
+	if fails.is_empty():
+		print("PASS ashcaller")
+	else:
+		print("FAIL ashcaller: ", ", ".join(fails))
 	if fails.is_empty():
 		print("PASS classes")
 		quit(0)

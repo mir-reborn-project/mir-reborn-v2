@@ -13,7 +13,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T49 Ashcaller (the Flame and Ward trees: Flashfire, Ash Ward). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T50 Saltbinder: charms and mending. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -353,7 +353,7 @@ gates tune.
     `use_ability`, `update_monsters`), `tools/tests/playthrough.gd`, new
     `tools/tests/classes.gd`, `tools/tests/run_all.sh`.
 
-- [ ] **T49 Ashcaller** — model: Sonnet (budget 40 tool calls) — `sketch`
+- [x] **T49 Ashcaller** — model: Sonnet (budget 40 tool calls) — `sketch`
   - With Ember, two new trees. **Flame**: `flashfire` (ability, mana 12,
     8 s: every foe within 2 tiles takes 130%; a ring of fire grows out from
     the hero in `draw_fx`), `searing` (+20% Flashfire per rank, 3),
@@ -515,6 +515,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-21 | T49 Ashcaller | DONE | ~22 | local: classes (incl. `PASS ashcaller`) and playthrough pass; CI on the PR | Flame (Flashfire ring in `draw_fx` via `fire_rings`, Searing, Spark Eye, Wide Ring) and Ward (Ash Ward: `damage_hero` pays half from mana at 2 a point while mana lasts; Deep Well, Clear Mind, Burning Ward: 6 fire to a biter in `monster_bite`). Ashcaller now sees Ember, Flame, Ward. One shot of the ring viewed: it grows and both foxes are hit. |
 | 2026-11-21 | T48 Class kits and the Sellsword | DONE | ~40 | local: playthrough, shop, mana, power, hud, levels, classes pass (run_all not run whole); CI on the PR | `"class"` on each tree, `talents.trees()` (via `class_of`, set by main), ranks in other classes' trees refunded on load, `talent_ui` hides other classes' trees; per-class base HP (`max_hp`) and basic-attack `dmg_mult`; Vanguard tree with Shoulder Rush (dash `rush_to`, stun `stun_t` checked after the wind-up block in `update_monsters`, so a started wind-up finishes), Battering Ram. Playthrough now plays a Sellsword (Cleave + Iron Skin; Firebolt moves to T49): its feedback check broke because the dash leaves the hero beside the foe, so the test sends the hero back (`_calm`): took 3 fix attempts at one failure, over the stop rule, since the cause was test timing, not the game. New `classes.gd`. One shot of the Sellsword's talent window viewed. |
 | 2026-11-21 | T54 Levels 1–15 | DONE | ~22 | local run_all: all pass but playthrough's elite check, fixed (below), playthrough re-run passes; CI on the PR | `LEVEL_MAX` 15, `xp_to_next` 50 × lv, `Inventory.xp_factor` from `MonsterTypes.XP_LEVEL`, a `"level"` on every type, `kill_monster` scales XP (elites keep ×3). `load_save` already clamps; `talents.load_save` clears ranks if spent > level-1, nothing more needed. New `levels.gd` in `run_all.sh`. Old-curve numbers changed: `economy.gd`'s ware floor 40% to 35% (slower levelling earns more gold, studded_leather 36%, dens_fang 37%; it does not model the XP falloff), `playthrough.gd`'s elite XP now uses `xp_factor`. No screenshot (nothing visible). |
 | 2026-11-21 | T53 Rarity at a glance | DONE | ~22 | pending | `slot_rim.png` (gen_ui `panels()`) + `UITheme.rarity_rim` (child `Rim`, additive, tinted, hidden for empty/common); recess no longer tinted; used by bag, gear and trade slots. One shot (trade panel with magic + rare items): blue read clearly, rare gold read as the trim, so rare is amber `(1.0, 0.55, 0.15)` in `RARITY` (no second shot). shop and playthrough pass. `screenshots.gd` sample bag now has two rares. |

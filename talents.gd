@@ -192,3 +192,15 @@ func rush_mult() -> float:
 
 func battering_ram() -> bool:
 	return has("battering_ram")
+
+
+func flash_mult() -> float:
+	return float(Data.find("flashfire")["mult"]) * (1.0 + total("flash_dmg") / 100.0)
+
+
+func flash_range() -> int:
+	return int(Data.find("wide_ring" if has("wide_ring") else "flashfire")["range"])
+
+
+func burning_ward() -> bool:
+	return has("burning_ward")

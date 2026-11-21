@@ -9,11 +9,12 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** check that this session's pull request has a green
-  CI check, then merge it (never merge a red one).
+  CI check, then merge it (never merge a red one). This one changes only
+  `.md` files, so it has no check: merge it.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T50 Saltbinder: charms and mending. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T56 Start screen in the wood (the start screen looks at the north-east wood instead of the map's corner). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -187,7 +188,9 @@ Finish what exists; no new zones.
   three classes chosen on a start screen (owner, 2026-11-19: Sellsword,
   Ashcaller, Saltbinder, each with three talent trees, mana and a kill
   power; Milestones 11–12); both quest chains; levels 1–15 (T54 sets
-  the cap and the XP curve to reach it).
+  the cap and the XP curve to reach it); the north-east wood's native
+  animals (owner, 2026-11-21: deer, boar, hares and rooks that graze and
+  run from you; T56–T58).
 - **Length:** about two hours from a new save to both bosses dead and both
   chains done.
 - **Done when** (confirmed by the owner at Gate 8):
@@ -235,6 +238,14 @@ has them: item quality is "hard to see in bag/equipped" (T53), and the hero
 "scales above level on mobs fairly quickly" (T54). No complaint about the
 start screen, the HUD's rings and tabs, or the panels. Then Milestone 12 as
 written; Gate 11 writes the rollout and the plaza's houses.
+
+Owner, 2026-11-21: "The character selection screen needs to be focused on a
+different area of the map. Some trees, without any of the invading mobs.
+Just the indigenous ones we haven't created yet." Three tap answers: the
+wood first (T56, next: T49 was finished meanwhile, so it goes before T50)
+and the animals by Gate 11 (T57–T58, after T51); all four kinds offered (deer, wild boar, hares, birds); and they live
+in the wood in play too, not only on the start screen. The invaders are the
+twins' creatures (the foxes, brambles, the dead; `STORY.md`).
 
 ### Gate 10 fixes
 
@@ -316,6 +327,36 @@ written; Gate 11 writes the rollout and the plaza's houses.
     (`kill_monster`), new `tools/tests/levels.gd`,
     `tools/tests/run_all.sh`, and numbers in other `tools/tests/*.gd` that
     assumed the old curve.
+
+### The start screen's wood (owner, 2026-11-21)
+
+- [ ] **T56 Start screen in the wood** — model: Sonnet (budget 15 tool
+  calls) — `sketch`
+  - Why: the owner's request above. Nothing places the camera for the
+    start screen: `_ready` pauses the tree before `_process` first moves
+    the camera onto the hero, so the view sits on screen (0, 0), the map's
+    top corner (the rock rim, the void past it and the Hollow Deep's cave
+    mouth; read from the code, not looked at). `update_lights`, the only
+    place the colour grade is set, has not run either.
+  - `data/maps.gd`: Saltmere gets `"start_view": Vector2i(71, 10)`, the
+    north-east wood. Six trees stand in the open middle of the screen from
+    there, between the class plaques and the stele: more than from
+    anywhere else in Saltmere. Add the key to the comments at the top.
+  - `main.gd` `show_start_screen`: when the map has a `"start_view"`, set
+    `camera.position = grid_to_screen(map_def["start_view"])`, call
+    `camera.force_update_scroll()` and `update_lights()` once (the tree is
+    paused, so `_process` does neither). Monsters, people and the hero stay
+    hidden as today. Nothing to put back: after Begin, `_process` moves the
+    camera onto the hero again.
+  - Test: `tools/tests/start_screen.gd` checks the camera is on the start
+    view while the screen is up and back on the hero a second after Begin.
+    All tests pass.
+  - Images: a new first shot in `screenshots.gd`, `s_start`
+    (`show_start_screen()`, a few frames, shoot, then Begin), viewed once.
+    The owner can move the view by eye later (a tweak: one data line).
+  - Files: `data/maps.gd`, `main.gd` (`show_start_screen`),
+    `tools/tests/start_screen.gd`, `tools/tests/screenshots.gd`,
+    `CLAUDE.md` (`s_start` in the screenshot tour's line).
 
 ### Milestone 12 — class kits
 
@@ -412,14 +453,101 @@ gates tune.
     line by `load_map`'s `monsters.clear()`: don't read that function),
     `tools/tests/classes.gd`.
 
+### The wood's animals (owner, 2026-11-21)
+
+- [ ] **T57 The wood's animals: renders** — model: Sonnet (budget 50 tool
+  calls) — `sketch` (a test render, like T52)
+  - Why: the owner's request above: the wood holds Saltmere's own animals,
+    and none exist yet. Five new sprite sets, each from a CC0 model on
+    OpenGameArt (allowed here; check each page says CC0; credits in
+    `tiles/CREDITS.md`), all found on 2026-11-21:
+    - `stag` and `hind`: "Old Deer Male" and "Deer Female" by CDmir, and
+      `hare`: his "Rabbit". Textured, rigged and animated (made for his
+      game Kelgar), in `.blend` files.
+    - `boar`: "Boar" by Teh_Bucket, rigged and textured, with walk and
+      attack clips only.
+    - `rook`: "Raven" by Teh_Bucket, rigged, with a flight clip only;
+      tinted to a rook's blue-black.
+  - Clips in the sheets: `Idle`, `Eat` (grazing, rooting, pecking), `Walk`
+    and `Run` (the rook's is flying). A clip a model lacks is posed in code
+    in `render_chars.py`, as `drink_pose` does: `Eat` head-down with a slow
+    nod, `Idle` the rest pose breathing, the boar's `Run` its walk played
+    faster, the rook's ground poses from its rest pose. Eight directions,
+    real size (1.83 m = 88 px; about 1.2 m at the shoulder for the stag,
+    1.0 m the hind, 0.9 m the boar; a 0.3 m hare, a 0.45 m rook).
+  - `render_chars.py`: an `animal` stage that imports a `.blend`'s model
+    and plays its own clips (no retarget). Render the five, then
+    `pack_sprites.py`.
+  - An animal whose model is missing, not CC0 or won't import is left out
+    and logged, with no other source tried. Gate 11's reserve is
+    Quaternius's Ultimate Animated Animals (CC0, with a stag and a deer):
+    its download is a Google Drive folder, which this environment blocks.
+  - Test: all tests pass (nothing uses the sets yet).
+  - Images: one contact sheet of the five sets (an `Idle` and a `Run`
+    frame each, beside the hero's `Idle`, at game size), viewed once.
+  - Files: `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/` and
+    `data/sprites.gd` (generated), `tiles/CREDITS.md`.
+
+- [ ] **T58 The wood's animals: alive** — model: Sonnet (budget 40 tool
+  calls) — `sketch`
+  - Why: the owner's tap answer: the animals live in the wood in play
+    too. They graze, run from you when you come close, and monsters leave
+    them alone. Uses T57's sets (an animal T57 left out is left out here).
+  - `main.gd` `NPC_TYPES`: `stag`, `hind`, `boar`, `hare`, `rook`, each
+    `"wild": true` and `"label": false`, named "Red Stag", "Hind", "Wild
+    Boar", "Hare", "Rook" (the names show in the dev menu's lineup).
+  - `data/maps.gd`: Saltmere gets `"wildlife"`, kinds and home tiles in the
+    north-east wood: stag (68, 10); hinds (66, 10), (70, 14); boars
+    (75, 11), (75, 12); hares (70, 15), (71, 9), (73, 9); rooks (68, 7),
+    (69, 7), (68, 8), (69, 8). All are free grass that T56's view shows
+    between the plaques and the stele, clear of the class figure and Begin.
+    `spawn_npc` places them, from one call at the end of `load_map` (don't
+    read that function). Add the key to the comments at the top.
+  - `update_npcs`, a wild branch: graze (`Eat`) or stand (`Idle`) for
+    3–8 s, then walk 1–3 tiles, never more than 4 from home. When the hero
+    comes within 4 tiles (hares and rooks 3), run (`Run`, 2.5× walking
+    speed) to a free tile 6–8 tiles from the hero, settle for 4 s, then
+    drift home. Rooks fly in a straight line over anything, drawn 30 px up
+    while they fly, and land on a free tile. A tap on an animal is a tap on
+    the ground (no talk, no attack). Monsters and sentries should already
+    leave NPCs be (monsters hunt the hero, sentries monsters): confirm it.
+  - No invaders in the wood: at the very end of `tools/gen_world.py` (after
+    everything else, so nothing earlier moves), the two brambles in it,
+    (76, 16) and (73, 18), become grass, and two are placed again with
+    `place("g", 2, …)`, away from the wood (x 64–78, y 4–21). Run it: the
+    diff of `data/world_saltmere.gd` is those four tiles. The ashen fox at
+    (64, 5) guards the Warrens' mouth and stays.
+  - Start screen: `show_start_screen` leaves the wild ones visible, and
+    `start_screen.gd`'s `_process` plays their `Eat` and `Idle` loops while
+    the tree is paused (`g.show_frame`, as for the class figure, then
+    `g.sync_actor_shadows()`).
+  - Test: new `tools/tests/wildlife.gd` (in `run_all.sh`): all twelve are in
+    the wood after load; a hind runs when the hero walks up (6+ tiles from
+    the hero) and is back within 4 tiles of home 20 s later; a fox spawned
+    beside a boar never bites it; no monster spawn in the wood.
+    `PASS wildlife`. All tests pass (`dev_menu.gd` wants every NPC kind in
+    the Lineup gym: add the five to `data/gyms.gd`).
+  - Images: one `s_start` shot with the animals, viewed once. Move any it
+    shows hidden or crowding the class figure, and log it (no second shot).
+  - Files: `main.gd` (`NPC_TYPES`, `spawn_npc`, `update_npcs`,
+    `show_start_screen`, one line at the end of `load_map`),
+    `data/maps.gd`, `start_screen.gd`, `tools/gen_world.py`,
+    `data/world_saltmere.gd` (generated), `data/gyms.gd`, new
+    `tools/tests/wildlife.gd`, `tools/tests/run_all.sh`.
+
+### Gate 11
+
 - [ ] **GATE 11** — owner plays each class from a new save (New hero on the
   start screen; the dev menu to skip ahead). Play notes: does each class
   feel different; is one too weak or too strong; does levelling keep pace
-  with the monsters now (T54); can you tell item quality at a glance (T53)?
-  The review then writes the character rollout (three class looks,
-  townsfolk, monsters) on Quaternius's CC0 humans and outfits (Gate 10;
-  the monsters need a source of their own) and the plaza's houses (owner,
-  Gate 9: after the classes).
+  with the monsters now (T54); can you tell item quality at a glance (T53);
+  do the wood's animals read as real animals, not toys, and run from you
+  (T56–T58)? The review then writes the character rollout (three class
+  looks, townsfolk, monsters) on Quaternius's CC0 humans and outfits
+  (Gate 10; the monsters need a source of their own: CDmir's CC0 "Kelgar"
+  models on OpenGameArt, found for T57, include a giant rat, a boneman, a
+  goblin and a forest monster) and the plaza's houses (owner, Gate 9: after
+  the classes).
 
 ### Later (decided at a gate, not before)
 
@@ -525,3 +653,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-20 | Owner request: tavern fixes | DONE | ~15 | local pianist, sound, interior passed; CI on the PR | Owner, after #72 merged: "the background chatter sounds a bit off, a distortion feel" and "Marta disappears when I tap on her". Marta: a tap turns a villager to face the hero, and her set (like every tavern figure's) is drawn one way only, so nothing was drawn; a tapped NPC now turns only when its set has that direction, and `pianist.gd` taps her. Chatter: no file clips (murmur_1 peaks at -3.6 dBFS); the synthesised voices' buzz is what sounded distorted up close, worse after #72 raised it 2 dB. OpenGameArt still has no CC0 tavern crowd (15 search terms; the near misses were a protest crowd, monster growls and fridge drones), so the tavern gets its own bed, `crowd_1`: the murmur three times over itself, dulled to 1.4 kHz, more room echo, 5 dB under #72's level. The town keeps `murmur`. |
 | 2026-11-21 | Owner request: draw-call margin card | DONE | ~12 | none (`.md` only) | After PR #73's `render_budget` failure (the Hollow Deep at 411 of 400, 397-411 between runs) the owner said yes to a task before T53. Measured the Hollow Deep by layer (walls 264 of 397, HUD 86, fx 17); each `WallBlock` costs about four draw calls (three faces and an outline, none batch). Dropping the outline, tried and reverted, took the walls to 198 and the Hollow Deep to 331: that is T55, put before T53, and Next session points at it. The HUD and an atlas for wall faces went to Later as further room. |
 | 2026-11-21 | T55 Draw-call margin | DONE | ~14 | pending | Dropped the wall blocks' rim in `WallBlock._draw`. `perf_render` ×3: Hollow Deep 331, 334, 331 (worst map, limit 400). Looked at `d_cavern`: the walkable floor's edge still reads. Merged the unmerged T55 card branch `ccr-7417ce55-7g5nmo` into this one so the card is on it. |
+| 2026-11-21 | Owner request: the start screen's wood and its animals | DONE | ~52 | none (`.md` only) | Not a queue card: "focus the character selection screen on a different area of the map: some trees, none of the invading mobs, just the indigenous ones we haven't created yet; set it in the plan". From the code, the start screen never places the camera (the tree is paused before `_process` first runs), so it shows the map's top corner without the colour grade. Picked the view by counting trees in the screen's open middle for every centre: (71, 10) in the north-east wood, six. Three tap answers: the wood first, the animals by Gate 11, all four kinds (deer, boar, hares, birds), living in the wood in play too. Sources checked: OpenGameArt has CC0 rigged models of a doe, a stag and a rabbit (CDmir) and of a boar and a raven (Teh_Bucket); Quaternius's pack with a deer downloads from Google Drive, blocked here. T56 goes next, before T50 (T49 was merged while this was open), and Next session points at it; T57–T58 go after T51, before Gate 11; Gate 11's notes ask about the animals and name CDmir's monsters as a lead for the rollout; the v0.1 box gains the wood's animals. |

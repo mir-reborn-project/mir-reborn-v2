@@ -32,6 +32,18 @@ const TREES := [
 		{"id": "quick_spark", "name": "Quick Spark", "stat": "firebolt_cd", "per": 0.5, "max": 3, "text": "Firebolt cooldown -0.5 s per rank."},
 		{"id": "wildfire", "name": "Wildfire", "max": 1, "splash": 0.5, "text": "Firebolt also hits foes within 1 tile of its target for half damage."},
 	]},
+	{"id": "flame", "name": "Flame", "class": "ashcaller", "talents": [
+		{"id": "flashfire", "name": "Flashfire", "ability": true, "max": 1, "mana": 12, "cooldown": 8.0, "mult": 1.3, "range": 2, "text": "Ability: a ring of fire burns every foe within 2 tiles for 130%. 8 s cooldown."},
+		{"id": "searing", "name": "Searing", "stat": "flash_dmg", "per": 20, "max": 3, "text": "+20% Flashfire damage per rank."},
+		{"id": "spark_eye", "name": "Spark Eye", "stat": "crit", "per": 5, "max": 3, "text": "+5% chance per rank to strike for double."},
+		{"id": "wide_ring", "name": "Wide Ring", "max": 1, "range": 3, "text": "Flashfire reaches 3 tiles."},
+	]},
+	{"id": "ward", "name": "Ward", "class": "ashcaller", "talents": [
+		{"id": "ash_ward", "name": "Ash Ward", "ability": true, "max": 1, "mana": 10, "cooldown": 20.0, "duration": 10.0, "per_mana": 2, "text": "Ability: for 10 s half of each hit is paid from mana (2 mana a point) while mana lasts. 20 s cooldown."},
+		{"id": "deep_well", "name": "Deep Well", "stat": "mp", "per": 15, "max": 3, "text": "+15 max mana per rank."},
+		{"id": "clear_mind", "name": "Clear Mind", "stat": "mp_regen", "per": 1.0, "max": 3, "text": "+1 mana/s per rank."},
+		{"id": "burning_ward", "name": "Burning Ward", "max": 1, "fire": 6, "text": "While Ash Ward is up, a monster that bites you takes 6 fire damage."},
+	]},
 ]
 
 

@@ -7,6 +7,7 @@ const Data := preload("res://data/talents.gd")
 var talents
 var cd := {}          # id -> seconds left
 var skin_t := 0.0     # Iron Skin seconds left
+var ward_t := 0.0     # Ash Ward seconds left
 var power := 0        # kill-power stacks (T46)
 var power_idle := 0.0 # seconds since the last kill / last stack lost
 const POWER_HOLD := 8.0
@@ -22,6 +23,7 @@ func tick(delta: float) -> void:
 	for id in cd.keys():
 		cd[id] = maxf(0.0, float(cd[id]) - delta)
 	skin_t = maxf(0.0, skin_t - delta)
+	ward_t = maxf(0.0, ward_t - delta)
 	if power > 0:
 		power_idle += delta
 		if power_idle >= POWER_HOLD:
@@ -55,9 +57,14 @@ func skin_active() -> bool:
 	return skin_t > 0.0
 
 
+func ward_active() -> bool:
+	return ward_t > 0.0
+
+
 func clear() -> void:
 	cd.clear()
 	skin_t = 0.0
+	ward_t = 0.0
 	power = 0
 	power_idle = 0.0
 
@@ -108,6 +115,14 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 					for m: Dictionary in monsters:
 						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
 							hits.append({"m": m, "mult": mult * sp, "kind": id})
+		"flashfire":
+			var fr: int = talents.flash_range()
+			for m: Dictionary in monsters:
+				if m["alive"] and _dist(m["pos"], player) <= fr:
+					hits.append({"m": m, "mult": talents.flash_mult(), "kind": id})
+		"ash_ward":
+			ward_t = float(Data.find("ash_ward")["duration"])
+			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"shoulder_rush":
 			var tgt = null
 			var rng := int(Data.find("shoulder_rush")["range"])

@@ -14,7 +14,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T53 Rarity at a glance (a glowing rim in the item's rarity colour on every bag, gear and trade slot). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T55 Draw-call margin (drop the wall blocks' dark rim, so the Hollow Deep stays well under the draw-call limit and CI stops failing at random). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -239,6 +239,23 @@ written; Gate 11 writes the rollout and the plaza's houses.
 
 ### Gate 10 fixes
 
+- [ ] **T55 Draw-call margin (wall outlines)** — model: Sonnet (budget 15 tool calls) —
+  `sketch`
+  - Why: CI's `render_budget` failed on PR #73 (2026-11-20): the Hollow Deep drew 411 draw
+    calls against a limit of 400. It reads 397-411 from run to run (the monsters move), so any
+    pull request can fail at random. Measured there (the `draw_calls.gd` layers at
+    `perf_render`'s Hollow Deep spot, (30, 43)): walls 264 of 397, the HUD 86, fx 17. Every
+    `WallBlock` draws three textured faces with `draw_polygon` and a 1 px dark rim round its
+    top with `draw_polyline`, and none of them batch: about four draw calls a block. Without
+    the rim the walls cost 198 and the Hollow Deep 331 (tried, not kept, on 2026-11-21).
+  - `main.gd` `WallBlock._draw`: drop the rim (`top.append(top[0])` and its `draw_polyline`).
+    Nothing else changes.
+  - Test: all tests pass; run `perf_render.gd` three times locally and log the Hollow Deep's
+    draw calls each time (about 330-345 expected; the worst map must stay under 360).
+  - Images: one shot of the Hollow Deep's walls, viewed once (the rock tops now run on without
+    the diamond grid; if the edge of the walkable floor no longer reads, log it for Gate 11).
+  - Files: `main.gd` (`WallBlock._draw`, two lines), `CLAUDE.md` (the "Last baseline" line).
+
 - [ ] **T53 Rarity at a glance** — model: Sonnet (budget 20 tool calls) —
   `sketch`
   - Why: Gate 10, "item quality hard to see in bag/equipped". T47's
@@ -456,6 +473,9 @@ gates tune.
 - Quests: a "bring me N of an item" kind with the "Required" row in the
   quest window; a quest chain that needs both dungeons.
 - Talents: a balance pass only if a later gate reports a best tree.
+- More draw-call room if a gate needs it (measured 2026-11-21 in the Hollow Deep): the HUD
+  layer costs 86 draw calls on every map (T45), and the wall faces could batch if their
+  textures shared one atlas (their UVs run on across blocks, so the atlas needs care).
 - Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
   3,151 at Gate 9, 3,161 at Gate 10) into monsters / NPCs / map / UI files
   (top model, one session, no behaviour change). Do it when a card can no
@@ -500,3 +520,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-20 | Owner request: a pianist in the inn | DONE | ~105 | local run_all passed (the first run failed dev_menu's one-NPC-per-kind lineup check: he now stands in the Lineup gym too); CI on the PR | Not a queue card; asked for after Gate 10 ("the rooms with a piano have someone playing it, with proper sound"). No piano existed (the high-backed settle by each home's table looks like one), so two tap questions: a pianist in the inn, built now. The Tarred Gull's kegs at (1, 8)-(1, 9) became `piano1x2`, an upright modelled in `render_props3d.py` (`build_piano`). Old Fenn (`pianist` set) is Quaternius's Regular male in the Peasant outfit with long hair and beard, on `Sitting_Idle_Loop` with IK hands on the keys and a sway, one direction (315), his bench rendered with him; he stands on (2, 9) and `"nudge"` draws him at the keys, so he sorts in front of the piano (his blob shadow follows). Sound: `piano_1.ogg`, Joth's two CC0 solo-piano loops (chosen over orchestral ones by spectrogram) as a 2-minute set list, played by a new `"loop"` sound spot (`sound.gd` `start_loop`: -4 dB beside the piano, about -8 dB in the back room, gone outside). `interior.gd` now expects two NPCs; new `tools/tests/pianist.gd`; he joins the Lineup gym's NPC row (`data/gyms.gd`). One shot viewed (and a zoom of it). |
 | 2026-11-20 | Owner request: the inn as a tavern | DONE | ~45 | local run_all; CI on the PR | Asked for with the pianist still in review: "a proper tavern with bar and big fire, the innkeeper behind the bar and patrons at tables or standing at the bar with drinks". Same 7 x 9 room: the counter across it is now the bar (`bar2x1`/`bar1x2`, tankards and bottles on it), the bed behind it gave way to keg racks, the hearth grew into a 3-tile inglenook (`hearth1x3`) with a bigger fire (size 2.8) and light (radius 470), the hearth and murmur beds are 4 dB and 2 dB louder. Marta is a Quaternius woman (`barkeep`, facing the room) polishing a tankard behind the bar. Six regulars, one pose and direction each with the stool rendered under them and a tankard they lift and drink from once a loop (`drink_stage`/`drink_pose`): two on bar stools and one woman standing at the bar (facing it), one at a table facing the room and two facing the tables; no name tags (`"label": false`), tavern chat lines (`"drinker"`). `setup_ue` learned female bodies, hair tints (the hair textures are grey) and outfits whose parts import as `MI_x` and `MI_x.001` (the first render was magenta). `interior.gd` expects 8 NPCs; the six join the Lineup gym. |
 | 2026-11-20 | Owner request: tavern fixes | DONE | ~15 | local pianist, sound, interior passed; CI on the PR | Owner, after #72 merged: "the background chatter sounds a bit off, a distortion feel" and "Marta disappears when I tap on her". Marta: a tap turns a villager to face the hero, and her set (like every tavern figure's) is drawn one way only, so nothing was drawn; a tapped NPC now turns only when its set has that direction, and `pianist.gd` taps her. Chatter: no file clips (murmur_1 peaks at -3.6 dBFS); the synthesised voices' buzz is what sounded distorted up close, worse after #72 raised it 2 dB. OpenGameArt still has no CC0 tavern crowd (15 search terms; the near misses were a protest crowd, monster growls and fridge drones), so the tavern gets its own bed, `crowd_1`: the murmur three times over itself, dulled to 1.4 kHz, more room echo, 5 dB under #72's level. The town keeps `murmur`. |
+| 2026-11-21 | Owner request: draw-call margin card | DONE | ~12 | none (`.md` only) | After PR #73's `render_budget` failure (the Hollow Deep at 411 of 400, 397-411 between runs) the owner said yes to a task before T53. Measured the Hollow Deep by layer (walls 264 of 397, HUD 86, fx 17); each `WallBlock` costs about four draw calls (three faces and an outline, none batch). Dropping the outline, tried and reverted, took the walls to 198 and the Hollow Deep to 331: that is T55, put before T53, and Next session points at it. The HUD and an atlas for wall faces went to Later as further room. |

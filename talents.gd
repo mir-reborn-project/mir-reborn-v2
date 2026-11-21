@@ -204,3 +204,19 @@ func flash_range() -> int:
 
 func burning_ward() -> bool:
 	return has("burning_ward")
+
+
+func charm_mult() -> float:
+	return float(Data.find("salt_charm")["mult"]) * (1.0 + total("charm_dmg") / 100.0)
+
+
+func charm_cooldown() -> float:
+	return maxf(0.5, float(Data.find("salt_charm")["cooldown"]) - total("charm_cd"))
+
+
+func marsh_rot() -> bool:
+	return has("marsh_rot")
+
+
+func salt_circle() -> bool:
+	return has("salt_circle")

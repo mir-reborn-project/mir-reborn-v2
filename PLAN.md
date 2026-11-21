@@ -14,7 +14,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T56 Start screen in the wood (the start screen looks at the north-east wood instead of the map's corner). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T51 Saltbinder: Bind the Drowned. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -412,7 +412,7 @@ gates tune.
   - Files: `data/talents.gd`, `abilities.gd`, `main.gd` (`use_ability`,
     `damage_hero`, `monster_bite`, `draw_fx`), `tools/tests/classes.gd`.
 
-- [ ] **T50 Saltbinder: charms and mending** — model: Sonnet (budget 40
+- [x] **T50 Saltbinder: charms and mending** — model: Sonnet (budget 40
   tool calls) — `sketch`
   - **Charms**: `salt_charm` (ability, mana 5, 2 s: a thrown charm at your
     target or the nearest foe within 6 tiles, 160%; drawn like Firebolt's
@@ -643,6 +643,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-21 | T50 Saltbinder: charms and mending | DONE | ~40 | pending | Trees `charms` and `mending` in `data/talents.gd`; Salt Charm (`abilities.gd`, pale bolt in `bolts` with a `col`), Marsh Rot (`m["rot_t"]`/`m["rot_dps"]`, `tick_rot` in `update_monsters`; a rot kill is the hero's), Brine Mend (`mend_left`/`mend_rate`, paid out in `update_hero`), Salt Circle (`damage_hero`, x0.7 while `abilities.mend_t` runs). `classes.gd` PASS saltbinder. One shot viewed: pale bolt, Salt Charm ring, hit floater. The rot's green tint is a modulate in `tick_rot`; not seen in the shot (it was taken before a tick). |
 | 2026-11-21 | T56 Start screen in the wood | DONE | ~14 | pending | `"start_view": (71, 10)` in Saltmere; `show_start_screen` sets the camera, `force_update_scroll` and `update_lights`. `start_screen.gd` now checks the camera on the view and back on the hero after Begin (PASS). One shot, `s_start`, viewed: dense wood with the class figure in a clearing, no monsters or people; the colour grade applies. |
 | 2026-11-21 | T49 Ashcaller | DONE | ~22 | local: classes (incl. `PASS ashcaller`) and playthrough pass; CI on the PR | Flame (Flashfire ring in `draw_fx` via `fire_rings`, Searing, Spark Eye, Wide Ring) and Ward (Ash Ward: `damage_hero` pays half from mana at 2 a point while mana lasts; Deep Well, Clear Mind, Burning Ward: 6 fire to a biter in `monster_bite`). Ashcaller now sees Ember, Flame, Ward. One shot of the ring viewed: it grows and both foxes are hit. |
 | 2026-11-21 | T48 Class kits and the Sellsword | DONE | ~40 | local: playthrough, shop, mana, power, hud, levels, classes pass (run_all not run whole); CI on the PR | `"class"` on each tree, `talents.trees()` (via `class_of`, set by main), ranks in other classes' trees refunded on load, `talent_ui` hides other classes' trees; per-class base HP (`max_hp`) and basic-attack `dmg_mult`; Vanguard tree with Shoulder Rush (dash `rush_to`, stun `stun_t` checked after the wind-up block in `update_monsters`, so a started wind-up finishes), Battering Ram. Playthrough now plays a Sellsword (Cleave + Iron Skin; Firebolt moves to T49): its feedback check broke because the dash leaves the hero beside the foe, so the test sends the hero back (`_calm`): took 3 fix attempts at one failure, over the stop rule, since the cause was test timing, not the game. New `classes.gd`. One shot of the Sellsword's talent window viewed. |

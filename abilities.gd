@@ -8,6 +8,7 @@ var talents
 var cd := {}          # id -> seconds left
 var skin_t := 0.0     # Iron Skin seconds left
 var ward_t := 0.0     # Ash Ward seconds left
+var mend_t := 0.0     # Brine Mend seconds left (T50)
 var power := 0        # kill-power stacks (T46)
 var power_idle := 0.0 # seconds since the last kill / last stack lost
 const POWER_HOLD := 8.0
@@ -24,6 +25,7 @@ func tick(delta: float) -> void:
 		cd[id] = maxf(0.0, float(cd[id]) - delta)
 	skin_t = maxf(0.0, skin_t - delta)
 	ward_t = maxf(0.0, ward_t - delta)
+	mend_t = maxf(0.0, mend_t - delta)
 	if power > 0:
 		power_idle += delta
 		if power_idle >= POWER_HOLD:
@@ -61,10 +63,15 @@ func ward_active() -> bool:
 	return ward_t > 0.0
 
 
+func mend_active() -> bool:
+	return mend_t > 0.0
+
+
 func clear() -> void:
 	cd.clear()
 	skin_t = 0.0
 	ward_t = 0.0
+	mend_t = 0.0
 	power = 0
 	power_idle = 0.0
 
@@ -75,6 +82,8 @@ func cooldown_of(id: String) -> float:
 			return float(Data.find("reaper" if talents.reaper() else "cleave")["cooldown"])
 		"firebolt":
 			return talents.firebolt_cooldown()
+		"salt_charm":
+			return talents.charm_cooldown()
 	return float(Data.find(id)["cooldown"])
 
 
@@ -115,6 +124,23 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 					for m: Dictionary in monsters:
 						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
 							hits.append({"m": m, "mult": mult * sp, "kind": id})
+		"salt_charm":
+			var tgt = null
+			var rng := int(Data.find("salt_charm")["range"])
+			if target != null and target["alive"] and _dist(target["pos"], player) <= rng:
+				tgt = target
+			else:
+				var best := 999
+				for m: Dictionary in monsters:
+					var d := _dist(m["pos"], player)
+					if m["alive"] and d <= rng and d < best:
+						best = d
+						tgt = m
+			if tgt != null:
+				hits.append({"m": tgt, "mult": talents.charm_mult(), "kind": id})
+		"brine_mend":
+			mend_t = float(Data.find("brine_mend")["duration"])
+			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"flashfire":
 			var fr: int = talents.flash_range()
 			for m: Dictionary in monsters:

@@ -8,7 +8,20 @@ const SAVE_PATH := "user://talents.json"
 signal changed
 
 var ranks := {}
+var class_of := Callable()   # returns the hero's class id; set by main.gd
 var marked := ""    # the ability kill power feeds (T46); "" = the first owned
+
+
+# The trees of the hero's class (the Sellsword's until a class is chosen).
+func trees() -> Array:
+	var cid := "sellsword"
+	if class_of.is_valid() and str(class_of.call()) != "":
+		cid = str(class_of.call())
+	var out := []
+	for t: Dictionary in Data.TREES:
+		if t.get("class", "") == cid:
+			out.append(t)
+	return out
 
 
 func rank(id: String) -> int:
@@ -59,7 +72,7 @@ func reset_cost(level: int) -> int:
 
 func total(stat: String) -> float:
 	var v := 0.0
-	for t: Dictionary in Data.TREES:
+	for t: Dictionary in trees():
 		for tl: Dictionary in t["talents"]:
 			if tl.get("stat", "") == stat:
 				v += float(tl["per"]) * rank(tl["id"])
@@ -106,8 +119,22 @@ func load_save(level: int) -> void:
 		if not t.is_empty():
 			ranks[str(id)] = clampi(int(d["ranks"][id]), 0, int(t["max"]))
 	marked = str(d.get("marked", ""))
+	refund_other_classes()
 	if spent() > maxi(0, level - 1):
 		ranks.clear()
+		marked = ""
+
+
+# Ranks in another class's trees are refunded (the points come back).
+func refund_other_classes() -> void:
+	var mine := []
+	for t: Dictionary in trees():
+		for tl: Dictionary in t["talents"]:
+			mine.append(tl["id"])
+	for id in ranks.keys():
+		if not id in mine:
+			ranks.erase(id)
+	if marked != "" and not marked in mine:
 		marked = ""
 
 
@@ -118,7 +145,7 @@ func has(id: String) -> bool:
 
 func ability_ids() -> Array:
 	var out := []
-	for t: Dictionary in Data.TREES:
+	for t: Dictionary in trees():
 		for tl: Dictionary in t["talents"]:
 			if tl.get("ability", false) and has(tl["id"]):
 				out.append(tl["id"])
@@ -157,3 +184,11 @@ func firebolt_mult() -> float:
 
 func firebolt_cooldown() -> float:
 	return maxf(0.5, float(Data.find("firebolt")["cooldown"]) - total("firebolt_cd"))
+
+
+func rush_mult() -> float:
+	return float(Data.find("shoulder_rush")["mult"]) * (1.0 + total("rush_dmg") / 100.0)
+
+
+func battering_ram() -> bool:
+	return has("battering_ram")

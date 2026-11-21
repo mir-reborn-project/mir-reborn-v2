@@ -215,12 +215,24 @@ func _test_chain2(g) -> bool:
 	return ok
 
 
+# Sends the hero far from every monster so none starts a wind-up while the Cleave's
+# flash check waits (a monster chasing the hero tints itself mid-tell).
+var calm_spot := Vector2i.ZERO
+func _calm(g) -> void:
+	for x in g.monsters:
+		x["engaged"] = false
+	g.player = calm_spot
+	g.draw_grid = Vector2(g.player)
+
+
 func _test_abilities(g) -> bool:
-	g.talents.ranks = {"cleave": 1, "firebolt": 1}
+	calm_spot = g.player
+	g.inv.hero_class = "sellsword"
+	g.talents.ranks = {"cleave": 1, "iron_skin": 1}
 	g.talents.changed.emit()
 	g.abilities.clear()
-	var ok: bool = g.ability_buttons.has("cleave") and g.ability_buttons.has("firebolt")
-	for id in ["cleave", "firebolt"]:
+	var ok: bool = g.ability_buttons.has("cleave") and g.ability_buttons.has("iron_skin")
+	for id in ["cleave", "iron_skin"]:
 		var m: Dictionary = {}
 		for x in g.monsters:
 			if x["alive"] and not x["boss"]:
@@ -231,7 +243,7 @@ func _test_abilities(g) -> bool:
 			return false
 		g.player = m["pos"] + Vector2i(1, 0) if id == "cleave" else m["pos"] + Vector2i(3, 0)
 		g.hero_dead = false
-		g.attack_target = m if id == "firebolt" else null
+		g.attack_target = null
 		m["hp"] = 100000
 		var hp0: int = m["hp"]
 		var f0: int = g.feedback.flashes
@@ -242,12 +254,13 @@ func _test_abilities(g) -> bool:
 			fb_m = m
 			fb_base = base
 			fb_t = t
-		var lost: bool = m["hp"] < hp0
+		var lost: bool = m["hp"] < hp0 or id == "iron_skin"
 		var cooling: bool = g.abilities.left(id) > 0.0
 		var again: bool = g.use_ability(id)
 		print("  ability %s used=%s lost=%s cooling=%s again=%s btns=%s" % [id, used, lost, cooling, again, g.ability_buttons.keys()])
 		ok = ok and used and lost and cooling and not again
 		m["hp"] = int(g.MonsterTypes.TYPES[m["type"]]["hp"])
+	_calm(g)
 	print("PASS abilities" if ok else "FAIL abilities")
 	g.talents.reset()
 	return ok
@@ -258,14 +271,15 @@ func _test_abilities(g) -> bool:
 # The ranks it had are restored afterwards.
 func _test_all_talents(g) -> bool:
 	var saved: Dictionary = g.talents.ranks.duplicate()
-	for tree: Dictionary in g.talents.Data.TREES:
+	g.inv.hero_class = "sellsword"
+	for tree: Dictionary in g.talents.trees():
 		for tl: Dictionary in tree["talents"]:
 			g.talents.ranks[tl["id"]] = int(tl["max"])
 	g.talents.changed.emit()
 	g.abilities.clear()
 	var ok := true
 	var res := []
-	for id in ["cleave", "firebolt", "iron_skin"]:
+	for id in ["cleave", "shoulder_rush", "iron_skin"]:
 		var m: Dictionary = {}
 		for x in g.monsters:
 			if x["alive"] and not x["boss"]:
@@ -277,13 +291,16 @@ func _test_all_talents(g) -> bool:
 			break
 		g.player = m["pos"] + Vector2i(1, 0) if id == "cleave" else m["pos"] + Vector2i(3, 0)
 		g.hero_dead = false
-		g.attack_target = m if id == "firebolt" else null
+		g.attack_target = m if id == "shoulder_rush" else null
+		g.hero_mp = g.max_mp()
 		m["hp"] = 100000
 		var hp0: int = m["hp"]
 		var used: bool = g.use_ability(id)
 		var lost: bool = m["hp"] < hp0
 		res.append("%s used=%s lost=%s" % [id, used, lost])
-		if id == "firebolt":
+		if id == "shoulder_rush":
+			g.player = m["pos"] + Vector2i(8, 0)   # the dash left the hero beside it: step away
+			m["engaged"] = false
 			ok = ok and used and lost
 		else:
 			ok = ok and used
@@ -292,6 +309,7 @@ func _test_all_talents(g) -> bool:
 	g.abilities.clear()
 	g.talents.ranks = saved
 	g.talents.changed.emit()
+	_calm(g)
 	print("PASS all talents" if ok else "FAIL all talents: %s" % str(res))
 	return ok
 

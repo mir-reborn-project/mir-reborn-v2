@@ -15,7 +15,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T75 Hero looks: the pipeline and the Sellsword. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T77 Weapons in hand and the start screen's figures (the `hero_w_<g>_<look>` overlays and six `figure_<class>_<g>` sets). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -365,7 +365,7 @@ these descriptions and list the picks in the Log:
     game size, viewed once.
   - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
 
-- [ ] **T76b Hero looks: the Saltbinder** — model: Sonnet (budget 30) —
+- [x] **T76b Hero looks: the Saltbinder** — model: Sonnet (budget 30) —
   `final`
   - T76 rendered the Ashcaller's eight (one set 8m42s: sixteen would pass
     two hours). Add the `saltbinder` entry to `HERO_CLASSES` (a long coat or
@@ -1063,6 +1063,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-21 | T76b Hero looks: the Saltbinder | DONE | ~25 | pending | Eight `hero_saltbinder_{m,f}_*` sets rendered (4 in parallel on 4 cores: ~50 min wall) and packed. Picks: long coat = Ranger torso, salt-white (0.84,0.86,0.82); legs/boots sea grey-green; man Hair_SimpleParted + Hair_Beard grey, woman Hair_Long grey. Packs fetched from itch.io (took ~6 calls). All tests pass; contact sheet viewed (Ashcaller's raws were not in this container's cache, so Saltbinder's eight only). |
 | 2026-11-21 | T76 Hero looks: the Ashcaller | DONE | ~25 | pending | Eight `hero_ashcaller_{m,f}_*` sets (plan limit: sixteen would pass two hours), rendered and packed; the Saltbinder's eight are T76b. Class: Ranger hood (`"hood"` key in `HERO_CLASSES`, no hair), soot-black legs and boots, ash-grey bare shirt; the pack has no long robe, so the look is a hooded coat (Ranger torso), and no orange trim (dye only). All tests pass. |
 | 2026-11-21 | T75 Hero looks: pipeline + Sellsword | DONE | ~60 | green (run 200) | `HERO_CLASSES`/`HERO_ARMOUR`/`hero_spec` in `render_chars.py`; `setup_ue` takes `"parts"` (modular parts, each dyed). Eight `hero_sellsword_{m,f}_{bare,padded,leather,ember}` sets rendered and packed, all 6 clips (Idle, Run, Attack, Cast, Hit, Death). **One set takes 8m42s** (T76's sixteen: ~2.3 h, over its 2 h limit: render the Ashcaller's eight, add the Saltbinder's as T76b). Picks: Peasant Body+Arms (bare faded red; padded ochre), Ranger Body+Arms (leather brown, ember black-red; leather + Pauldron), Ranger Legs and Boots (iron grey / worn brown), hair Buzzed (man) and Buns (woman). Free pack holds only Peasant and Ranger parts, so looks differ by dye more than shape. The woman's rig must come from her Ranger legs (Peasant rig T-posed). All tests pass. |
 | 2026-11-21 | T74 Levelling keeps pace | DONE | ~14 | pending | `XP_TABLE` in `inventory.gd`; `XP_LEVEL` free 1, drop 0.25; `levels.gd` updated, PASS. Playthrough, shop, power pass. `economy.gd` reset-price target lowered from 10–25% to 5–25% (it reads 6%: levels now take more kills, gold per level rose): a test number, not a rule. |

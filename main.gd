@@ -124,6 +124,9 @@ const NPC_TYPES := {
 		"col": Color(0.85, 0.8, 0.95), "face": "315", "nudge": Vector2(-0.43, -0.5)},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
+	# T51: the Saltbinder's bound Drowned (spawn_thralls); follows the hero, strikes foes beside it
+	"thrall": {"names": ["Bound Drowned"], "set": "drowned", "tint": Color(0.7, 1.0, 0.8), "scale": 1.0, "wander": 0,
+		"col": Color(0.6, 0.9, 0.7), "label": false},
 	# T41: a CC0 test character for Gate 9 to judge (only in the Lineup gym)
 	"testchar": {"names": ["Test: Quaternius Monk"], "set": "testchar", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0, "col": Color(0.85, 0.85, 0.8), "face": "180"},
 	# T52: the same test, Quaternius's Regular male in a villager's and a fighter's outfit
@@ -1648,6 +1651,15 @@ func update_npcs(delta: float) -> void:
 				a = "Attack"
 				fps = ATTACK_FPS
 				loop = false
+		elif n["kind"] == "thrall":
+			a = thrall_think(n, delta)
+			if a == "Attack":
+				fps = ATTACK_FPS
+				loop = false
+			elif a == "Run":
+				fps = RUN_FPS
+			if n["thrall_t"] < 1.0:
+				(n["spr"] as Sprite2D).modulate.a = maxf(0.0, n["thrall_t"])
 		elif n["greet"]:
 			a = "Attack"      # the merchant's beckoning gesture
 			fps = IDLE_FPS * 1.5
@@ -1700,7 +1712,11 @@ func update_npcs(delta: float) -> void:
 			var v = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:
 				n["hit_done"] = true
-				if v != null and v["alive"]:
+				if n["kind"] == "thrall":
+					if v != null and v["alive"]:
+						var r := hero_roll(float(n["mult"]))
+						hurt_monster(v, r[0], r[1], Color(0.6, 0.95, 0.75))
+				elif v != null and v["alive"]:
 					bolts.append({"from": grid_to_screen(n["draw"]) + Vector2(0, -60), "to": grid_to_screen(v["draw"]) + Vector2(0, -30), "age": 0.0})
 					add_floater(grid_to_screen(Vector2(v["pos"])) + Vector2(0, -100), "-%d" % int(v["hp"]), Color(0.7, 0.85, 1.0))
 					v["hp"] = 0
@@ -1710,6 +1726,11 @@ func update_npcs(delta: float) -> void:
 				n["victim"] = null
 				n["shot_t"] = SENTRY_COOLDOWN
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP)
+	# thralls whose time ran out sink away
+	for i in range(npcs.size() - 1, -1, -1):
+		if npcs[i]["kind"] == "thrall" and npcs[i]["thrall_t"] <= 0.0:
+			(npcs[i]["spr"] as Node).queue_free()
+			npcs.remove_at(i)
 
 
 # Finds each building (connected tiles of a "buildings" char) and, if its sprite
@@ -2203,6 +2224,10 @@ func use_ability(id: String) -> bool:
 		abilities.ward_t *= pf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Ash Ward", Color(0.8, 0.6, 0.4))
 		return true
+	if id == "bind_drowned":
+		spawn_thralls(pf)
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Bound", Color(0.6, 0.9, 0.7))
+		return true
 	if id == "brine_mend":
 		abilities.mend_t *= pf
 		mend_left = max_hp() * float(talents.Data.find("brine_mend")["heal"]) * pf
@@ -2228,6 +2253,69 @@ func use_ability(id: String) -> bool:
 			m["rot_t"] = float(rd["rot_time"])
 			m["rot_dps"] = r[0] * float(rd["rot"]) / float(rd["rot_time"])
 	return true
+
+
+# T51 Bind the Drowned: replaces any thralls with new ones on free tiles beside the hero.
+func spawn_thralls(pf := 1.0) -> void:
+	dismiss_thralls(true)
+	var rng := RandomNumberGenerator.new()
+	var want: int = talents.thrall_count()
+	for ring in range(1, 4):
+		for dy in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				var t: Vector2i = player + Vector2i(dx, dy)
+				if want > 0 and maxi(absi(dx), absi(dy)) == ring and tile_free(t):
+					spawn_npc("thrall", t, rng)
+					var n: Dictionary = npcs[npcs.size() - 1]
+					n["thrall_t"] = talents.thrall_time() * pf
+					n["mult"] = talents.thrall_mult() * pf
+					n["face"] = dir_name(Vector2i(signi(dx), signi(dy))) if (dx != 0 or dy != 0) else "180"
+					want -= 1
+
+
+# Thralls sink away: at once (now), or let them fade (their time ran out).
+func dismiss_thralls(now := false) -> void:
+	for i in range(npcs.size() - 1, -1, -1):
+		if npcs[i]["kind"] == "thrall":
+			if now:
+				(npcs[i]["spr"] as Node).queue_free()
+				npcs.remove_at(i)
+			else:
+				npcs[i]["thrall_t"] = minf(float(npcs[i]["thrall_t"]), 1.0)
+
+
+# One thrall's thinking: time, following the hero (stay within 2 tiles), picking a foe beside it.
+# Returns the animation to play.
+func thrall_think(n: Dictionary, delta: float) -> String:
+	n["thrall_t"] -= delta
+	n["shot_t"] -= delta
+	var pos: Vector2i = n["pos"]
+	var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
+	if not n["busy"] and n["shot_t"] <= 0.0:
+		var best = null
+		var bd := 2
+		for m: Dictionary in monsters:
+			if m["alive"] and not m["dummy"]:
+				var d := cheb(m["pos"] - pos)
+				if d < bd:
+					bd = d
+					best = m
+		if best != null:
+			n["busy"] = true
+			n["victim"] = best
+			n["hit_done"] = false
+			n["anim_t"] = 0.0
+			var dv: Vector2i = best["pos"] - pos
+			n["face"] = dir_name(Vector2i(signi(dv.x), signi(dv.y)))
+	if n["busy"]:
+		return "Attack"
+	if arrived and cheb(pos - player) > 2:
+		var p := path_to(pos, player)
+		if p.size() >= 3 and tile_free(p[1]):
+			n["face"] = dir_name(p[1] - pos)
+			n["speed"] = Vector2(p[1] - pos).length() / 0.25
+			n["pos"] = p[1]
+	return "Run" if not arrived or n["pos"] != pos else "Idle"
 
 
 # Shoulder Rush: the hero slides to the free tile next to the foe over 0.15 s.
@@ -2288,6 +2376,7 @@ func damage_hero(dmg: int, col: Color) -> void:
 	if hero_hp <= 0:
 		hero_hp = 0
 		hero_dead = true
+		dismiss_thralls(true)
 		dead_time = 0.0
 		attacking = false
 		attack_target = null

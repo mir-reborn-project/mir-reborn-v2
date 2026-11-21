@@ -141,6 +141,8 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 		"brine_mend":
 			mend_t = float(Data.find("brine_mend")["duration"])
 			hits.append({"m": null, "mult": 0.0, "kind": id})
+		"bind_drowned":
+			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"flashfire":
 			var fr: int = talents.flash_range()
 			for m: Dictionary in monsters:

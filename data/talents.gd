@@ -56,6 +56,12 @@ const TREES := [
 			{"id": "still_water", "name": "Still Water", "stat": "mp_regen", "per": 1.0, "max": 3, "text": "+1 mana/s per rank."},
 			{"id": "salt_circle", "name": "Salt Circle", "max": 1, "taken": 0.7, "text": "While Brine Mend heals, take 30% less damage."},
 		]},
+		{"id": "binding", "name": "Binding", "class": "saltbinder", "talents": [
+			{"id": "bind_drowned", "name": "Bind the Drowned", "ability": true, "max": 1, "mana": 20, "cooldown": 45.0, "duration": 40.0, "mult": 0.6, "text": "Ability: a Drowned rises beside you for 40 s and strikes foes next to it for 60% of your damage. 45 s cooldown."},
+			{"id": "thrall_might", "name": "Thrall Might", "stat": "thrall_dmg", "per": 25, "max": 3, "text": "+25% thrall damage per rank."},
+			{"id": "long_binding", "name": "Long Binding", "stat": "thrall_time", "per": 10, "max": 3, "text": "+10 s thrall time per rank."},
+			{"id": "two_bound", "name": "Two Bound", "max": 1, "text": "Bind two Drowned at once."},
+		]},
 ]
 
 

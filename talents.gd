@@ -220,3 +220,16 @@ func marsh_rot() -> bool:
 
 func salt_circle() -> bool:
 	return has("salt_circle")
+
+
+# T51: a thrall's damage factor (of the hero's roll) and how long it stays.
+func thrall_mult() -> float:
+	return float(Data.find("bind_drowned")["mult"]) * (1.0 + total("thrall_dmg") / 100.0)
+
+
+func thrall_time() -> float:
+	return float(Data.find("bind_drowned")["duration"]) + total("thrall_time")
+
+
+func thrall_count() -> int:
+	return 2 if has("two_bound") else 1

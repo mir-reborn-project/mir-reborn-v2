@@ -55,6 +55,12 @@ func _process(delta: float) -> void:
 	t += delta
 	if figure_body == null:
 		return
+	for n: Dictionary in g.npcs:    # T58: the wood's animals graze and stand behind the screen
+		if g.NPC_TYPES[n["kind"]].get("wild", false):
+			var an := "Eat" if int(n["anim_t"] + t * 0.2 + float(n["home"].x)) % 3 == 0 else "Idle"
+			g.show_frame(n["spr"], n["set"], an, n["face"], t + float(n["home"].y), 12.0, true)
+			n["spr"].position = g.grid_to_screen(n["draw"]) + Vector2(0, g.GROUND_DROP)
+	g.sync_actor_shadows()
 	var cls: Dictionary = Classes.CLASSES[sel]
 	g.show_frame(figure_body, cls["body"], "Idle", "180", t, 12.0, true)
 	if cls["weapon"] != "":

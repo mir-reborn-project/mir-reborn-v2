@@ -173,8 +173,6 @@ class WallBlock extends Node2D:
 		draw_polygon(PackedVector2Array([s + up, e + up, e, s]), PackedColorArray([tint * Color(0.6, 0.6, 0.6)]), ru, right_tex)
 		var top := PackedVector2Array([n + up, e + up, s + up, w + up])
 		draw_polygon(top, PackedColorArray([tint]), tu, top_tex)
-		top.append(top[0])
-		draw_polyline(top, Color(0, 0, 0, 0.45), 1.0)
 
 
 # A texture stretched over a vertical face between two ground points (e.g. a cave mouth).

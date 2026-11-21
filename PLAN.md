@@ -14,7 +14,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T55 Draw-call margin (drop the wall blocks' dark rim, so the Hollow Deep stays well under the draw-call limit and CI stops failing at random). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T53 Rarity at a glance (a glowing rim in the item's rarity colour on every bag, gear and trade slot). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -239,7 +239,7 @@ written; Gate 11 writes the rollout and the plaza's houses.
 
 ### Gate 10 fixes
 
-- [ ] **T55 Draw-call margin (wall outlines)** — model: Sonnet (budget 15 tool calls) —
+- [x] **T55 Draw-call margin (wall outlines)** — model: Sonnet (budget 15 tool calls) —
   `sketch`
   - Why: CI's `render_budget` failed on PR #73 (2026-11-20): the Hollow Deep drew 411 draw
     calls against a limit of 400. It reads 397-411 from run to run (the monsters move), so any
@@ -521,3 +521,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-20 | Owner request: the inn as a tavern | DONE | ~45 | local run_all; CI on the PR | Asked for with the pianist still in review: "a proper tavern with bar and big fire, the innkeeper behind the bar and patrons at tables or standing at the bar with drinks". Same 7 x 9 room: the counter across it is now the bar (`bar2x1`/`bar1x2`, tankards and bottles on it), the bed behind it gave way to keg racks, the hearth grew into a 3-tile inglenook (`hearth1x3`) with a bigger fire (size 2.8) and light (radius 470), the hearth and murmur beds are 4 dB and 2 dB louder. Marta is a Quaternius woman (`barkeep`, facing the room) polishing a tankard behind the bar. Six regulars, one pose and direction each with the stool rendered under them and a tankard they lift and drink from once a loop (`drink_stage`/`drink_pose`): two on bar stools and one woman standing at the bar (facing it), one at a table facing the room and two facing the tables; no name tags (`"label": false`), tavern chat lines (`"drinker"`). `setup_ue` learned female bodies, hair tints (the hair textures are grey) and outfits whose parts import as `MI_x` and `MI_x.001` (the first render was magenta). `interior.gd` expects 8 NPCs; the six join the Lineup gym. |
 | 2026-11-20 | Owner request: tavern fixes | DONE | ~15 | local pianist, sound, interior passed; CI on the PR | Owner, after #72 merged: "the background chatter sounds a bit off, a distortion feel" and "Marta disappears when I tap on her". Marta: a tap turns a villager to face the hero, and her set (like every tavern figure's) is drawn one way only, so nothing was drawn; a tapped NPC now turns only when its set has that direction, and `pianist.gd` taps her. Chatter: no file clips (murmur_1 peaks at -3.6 dBFS); the synthesised voices' buzz is what sounded distorted up close, worse after #72 raised it 2 dB. OpenGameArt still has no CC0 tavern crowd (15 search terms; the near misses were a protest crowd, monster growls and fridge drones), so the tavern gets its own bed, `crowd_1`: the murmur three times over itself, dulled to 1.4 kHz, more room echo, 5 dB under #72's level. The town keeps `murmur`. |
 | 2026-11-21 | Owner request: draw-call margin card | DONE | ~12 | none (`.md` only) | After PR #73's `render_budget` failure (the Hollow Deep at 411 of 400, 397-411 between runs) the owner said yes to a task before T53. Measured the Hollow Deep by layer (walls 264 of 397, HUD 86, fx 17); each `WallBlock` costs about four draw calls (three faces and an outline, none batch). Dropping the outline, tried and reverted, took the walls to 198 and the Hollow Deep to 331: that is T55, put before T53, and Next session points at it. The HUD and an atlas for wall faces went to Later as further room. |
+| 2026-11-21 | T55 Draw-call margin | DONE | ~14 | pending | Dropped the wall blocks' rim in `WallBlock._draw`. `perf_render` ×3: Hollow Deep 331, 334, 331 (worst map, limit 400). Looked at `d_cavern`: the walkable floor's edge still reads. Merged the unmerged T55 card branch `ccr-7417ce55-7g5nmo` into this one so the card is on it. |

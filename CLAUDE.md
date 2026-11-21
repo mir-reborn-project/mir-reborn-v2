@@ -29,7 +29,10 @@ its "One look" rule). Finished milestones and older Log rows are in
 - The owner works from a phone only (no computer, no Godot editor), so
   everything they see comes through CI builds.
 - The finish line is v0.1 (PLAN.md): Saltmere, the Warrens and the Hollow
-  Deep finished and polished, no new zones. Ideas beyond it wait for v0.2.
+  Deep finished and polished, no new zones; since 2026-11-21 at Mir's scale
+  (Saltmere a seamless 256×256 province, both dungeons several floors deep
+  with a boss chamber at the base: PLAN's "Mir's scale" cards). Ideas beyond
+  it wait for v0.2.
 
 ## Running and testing
 Godot isn't installed; download the 4.7.2 Linux binary (from GitHub releases)
@@ -252,8 +255,9 @@ ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
 detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
 clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (T41's
 low-poly Monk failed at Gate 9; T52's Quaternius CC0 humans in
-regular proportions passed at Gate 10: the rollout after Milestone 12
-uses them). The owner tested the ground shader on their phone:
+regular proportions passed at Gate 10: Milestone 13 (Gate 11) puts them
+in every mannequin's place, the hero a man or a woman of each class).
+The owner tested the ground shader on their phone:
 runs well in the APK, and the web build draws it since T42 (Gate 9); the life-size trees and
 rendered shadows still need a phone check.
 

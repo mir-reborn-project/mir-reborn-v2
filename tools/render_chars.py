@@ -267,6 +267,8 @@ def hero_spec(cls, g, look):
              (G + "_Ranger_Legs", c["legs"]), (G + "_Ranger_Feet" + ("_Boots" if g == "m" else ""), c["feet"])]
     for x in a.get("extra", []):
         parts.append((G + "_Ranger_Acc_Pauldron" + ("" if g == "m" else "s"), tint))
+    if g == "f":    # the woman's Peasant rig rests in another pose than her Ranger legs: the rig comes from the legs
+        parts = parts[2:] + parts[:2]
     ue = {"parts": parts, "tex": HERO_TEX, **c[g]}
     if g == "f":
         ue.update(body="female", height=1.7)

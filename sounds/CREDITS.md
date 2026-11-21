@@ -47,6 +47,7 @@ echo). The synthesised ones have no source: original sounds made in code.
 | door_1 | world/door | RPG Sound Pack | artisticdude | same |
 | chant_1 | synthesised: a modal line sung in unison and an octave below over a D–A drone, in a long cave echo | — | this game | — |
 | murmur_1 | synthesised: seven pairs of made-up voices taking turns, far off | — | this game | — |
+| crowd_1 | synthesised: murmur_1 laid three times over itself, dulled, in a room's echo (the tavern) | — | this game | — |
 | bell_1–2, shipbell_1 | synthesised bells (eleven split partials), heard across town | — | this game | — |
 | owl_1–3 | synthesised hoots (a tawny-like call, a single hoot, a deeper owl) | — | this game | — |
 | drip_1–3 | synthesised water drops in a cave echo | — | this game | — |

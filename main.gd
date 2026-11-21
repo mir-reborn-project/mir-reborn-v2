@@ -1604,7 +1604,9 @@ func update_npcs(delta: float) -> void:
 			target = player
 			var dh: Vector2i = player - pos
 			if dh != Vector2i.ZERO:
-				n["face"] = dir_name(Vector2i(signi(dh.x), signi(dh.y)))
+				var turn := dir_name(Vector2i(signi(dh.x), signi(dh.y)))
+				if get_tex(n["set"], "Idle", turn) != null:     # figures rendered one way (the tavern's) stay put
+					n["face"] = turn
 			(n["path"] as Array).clear()
 			n["move_t"] = 3.0
 			chat_ui.say(n["name"], Chatter.pick(n["kind"]), nt["col"], n["spr"])

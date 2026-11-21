@@ -1566,7 +1566,7 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 		"spr": spr, "face": nt.get("face", ["090", "135", "180", "225"][rng.randi() % 4]), "anim": "Idle",
 		"anim_t": rng.randf() * 2.0, "move_t": rng.randf_range(1.0, 5.0), "path": [],
 		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0, "set": set_id,
-		"greet": false, "chat_t": rng.randf_range(2.0, Chatter.GAP.y),
+		"greet": false, "chat_t": rng.randf_range(2.0, Chatter.GAP.y), "life": 1.0e9,
 	})
 
 

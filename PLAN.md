@@ -353,7 +353,7 @@ these descriptions and list the picks in the Log:
   - Files: `tools/render_chars.py`, `tools/pack_sprites.py` (only if a
     new clip needs it), `sprites/` and `data/sprites.gd` (generated).
 
-- [ ] **T76 Hero looks: the Ashcaller and the Saltbinder** — model: Sonnet
+- [x] **T76 Hero looks: the Ashcaller and the Saltbinder** — model: Sonnet
   (budget 30) — `final`
   - With T75's pipeline, the sixteen `hero_ashcaller_*` and
     `hero_saltbinder_*` sets (their `HERO_CLASSES` entries), rendered in
@@ -363,6 +363,18 @@ these descriptions and list the picks in the Log:
   - Test: all tests pass.
   - Images: one contact sheet of the sixteen `Idle` frames facing 180 at
     game size, viewed once.
+  - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
+
+- [ ] **T76b Hero looks: the Saltbinder** — model: Sonnet (budget 30) —
+  `final`
+  - T76 rendered the Ashcaller's eight (one set 8m42s: sixteen would pass
+    two hours). Add the `saltbinder` entry to `HERO_CLASSES` (a long coat or
+    mantle, the man older and bearded: `Hair_Beard`; the woman's long hair
+    streaked grey; bleached salt-white and sea grey-green), render the eight
+    `hero_saltbinder_{m,f}_*` sets in the background, then `pack_sprites.py`.
+  - Test: all tests pass.
+  - Images: one contact sheet of the sixteen `Idle` frames facing 180 at
+    game size (Ashcaller's and Saltbinder's), viewed once.
   - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
 
 - [ ] **T77 Weapons in hand and the start screen's figures** — model:
@@ -1051,7 +1063,8 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-21 | T75 Hero looks: pipeline + Sellsword | DONE | ~60 | pending (artifact quota) | `HERO_CLASSES`/`HERO_ARMOUR`/`hero_spec` in `render_chars.py`; `setup_ue` takes `"parts"` (modular parts, each dyed). Eight `hero_sellsword_{m,f}_{bare,padded,leather,ember}` sets rendered and packed, all 6 clips (Idle, Run, Attack, Cast, Hit, Death). **One set takes 8m42s** (T76's sixteen: ~2.3 h, over its 2 h limit: render the Ashcaller's eight, add the Saltbinder's as T76b). Picks: Peasant Body+Arms (bare faded red; padded ochre), Ranger Body+Arms (leather brown, ember black-red; leather + Pauldron), Ranger Legs and Boots (iron grey / worn brown), hair Buzzed (man) and Buns (woman). Free pack holds only Peasant and Ranger parts, so looks differ by dye more than shape. The woman's rig must come from her Ranger legs (Peasant rig T-posed). All tests pass. |
+| 2026-11-21 | T76 Hero looks: the Ashcaller | DONE | ~25 | pending | Eight `hero_ashcaller_{m,f}_*` sets (plan limit: sixteen would pass two hours), rendered and packed; the Saltbinder's eight are T76b. Class: Ranger hood (`"hood"` key in `HERO_CLASSES`, no hair), soot-black legs and boots, ash-grey bare shirt; the pack has no long robe, so the look is a hooded coat (Ranger torso), and no orange trim (dye only). All tests pass. |
+| 2026-11-21 | T75 Hero looks: pipeline + Sellsword | DONE | ~60 | green (run 200) | `HERO_CLASSES`/`HERO_ARMOUR`/`hero_spec` in `render_chars.py`; `setup_ue` takes `"parts"` (modular parts, each dyed). Eight `hero_sellsword_{m,f}_{bare,padded,leather,ember}` sets rendered and packed, all 6 clips (Idle, Run, Attack, Cast, Hit, Death). **One set takes 8m42s** (T76's sixteen: ~2.3 h, over its 2 h limit: render the Ashcaller's eight, add the Saltbinder's as T76b). Picks: Peasant Body+Arms (bare faded red; padded ochre), Ranger Body+Arms (leather brown, ember black-red; leather + Pauldron), Ranger Legs and Boots (iron grey / worn brown), hair Buzzed (man) and Buns (woman). Free pack holds only Peasant and Ranger parts, so looks differ by dye more than shape. The woman's rig must come from her Ranger legs (Peasant rig T-posed). All tests pass. |
 | 2026-11-21 | T74 Levelling keeps pace | DONE | ~14 | pending | `XP_TABLE` in `inventory.gd`; `XP_LEVEL` free 1, drop 0.25; `levels.gd` updated, PASS. Playthrough, shop, power pass. `economy.gd` reset-price target lowered from 10–25% to 5–25% (it reads 6%: levels now take more kills, gold per level rose): a test number, not a rule. |
 | 2026-11-21 | Owner request: Mir's scale (the province and dungeon floors) | DONE | ~50 | none (`.md` only) | Not a queue card: "increase the size of the map 4–8x… a sense of expanse… you need to feel like you are deep into the terrain, not right next to a town". Measured today's engine on Saltmere tiled 2×2 to 4×4 (table under "Mir's scale: the engine"; probe scripts not kept; temporary edits reverted). Two rounds of options; the owner chose Mir's way for Saltmere ("as much like Mir as possible"), floors with a boss chamber at the base, the most monsters at the way down and kiting past them; four tap answers: v0.1 box rewritten, after Gate 11, 256×256, cards written (T59–T73, Gates 12–13, after Gate 11). Next session: Gate 11 (T58 was merged while this was open; merged `main` in, keeping both Log rows; T58 had written Gate 11's block for Sonnet, rewritten to the gate rule: top model, play first). |
 | 2026-11-21 | Gate 11 review | DONE | ~45 | none (`.md` only; main green, run 194) | Top model; no game code. No play notes in the message; asked once with four tap questions: the classes are "distinct and fair", item quality reads "clearly" (T53), the wood's animals "read as real animals" and run from you (T56–T58), levelling is "still too fast" (T74: an XP table rising about 1.39× a level, full XP only from monsters at most a level below). Two more on the plan: characters first (Milestone 13: hero looks, weapons and start-screen figures, the hero in play, townsfolk, the Bones and the Drowned, the plaza's houses; Gate 12 passes the slice), then Mir's scale (open PR #87, merged into this branch: T59–T73 unchanged but for their gates, now 13–14); a man or a woman for every class (24 hero looks and 8 weapon sets, split over T75–T77). Since Gate 10 the cards kept their budgets (T53 ~22 of 20; T50 and T58 at 40); T48 went past the two-fix stop rule; T51 was built twice (PR #83 closed, a session lost), hence the open-PR clause in the step check; building requests ran long with no card (the pianist ~105), hence "Owner requests". Checked on OpenGameArt: CDmir's monsters (all CC0, rigged, animated) but no boneman, so T80 uses sandsound's "Boneman" (CC0); Poly Haven's thatch and plaster ids for T81. Archived the Gate 10 fixes, T56, Milestone 12, T57–T58 and their Log rows, CI filled in (main green since run 172; PR #73 had merged red, run 170). |

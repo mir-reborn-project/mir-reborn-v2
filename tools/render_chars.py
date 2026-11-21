@@ -256,6 +256,13 @@ HERO_CLASSES = {
         "m": {"hair": "Hair_Buzzed", "hair_tint": (0.2, 0.15, 0.11)},
         "f": {"hair": "Hair_Buns", "hair_tint": (0.3, 0.2, 0.13)},
     },
+    "ashcaller": {      # who calls fire: a hood, a long coat (the Ranger torso), soot and ash
+        "bare": (0.5, 0.48, 0.46),                       # an ash grey shirt and jerkin
+        "legs": (0.3, 0.29, 0.3), "feet": (0.16, 0.14, 0.13),    # soot black
+        "hood": (0.2, 0.17, 0.16),
+        "m": {"hair": []},
+        "f": {"hair": []},
+    },
 }
 
 
@@ -267,6 +274,8 @@ def hero_spec(cls, g, look):
              (G + "_Ranger_Legs", c["legs"]), (G + "_Ranger_Feet" + ("_Boots" if g == "m" else ""), c["feet"])]
     for x in a.get("extra", []):
         parts.append((G + "_Ranger_Acc_Pauldron" + ("" if g == "m" else "s"), tint))
+    if c.get("hood"):
+        parts.append((G + "_Ranger_Head_Hood", c["hood"]))
     if g == "f":    # the woman's Peasant rig rests in another pose than her Ranger legs: the rig comes from the legs
         parts = parts[2:] + parts[:2]
     ue = {"parts": parts, "tex": HERO_TEX, **c[g]}

@@ -8,6 +8,7 @@ extends RefCounted
 const TEXT := Color(0.88, 0.83, 0.74)
 const GOLD := Color(1.0, 0.82, 0.35)
 const DIM := Color(0.62, 0.58, 0.52)
+const Inventory := preload("res://inventory.gd")
 
 
 static func _tex(file: String, margin: int, tint := Color.WHITE) -> StyleBoxTexture:
@@ -66,9 +67,31 @@ static func build() -> Theme:
 	return t
 
 
-# A slot's look: stone recess tinted by `col` (a rarity colour; white when selected).
-static func slot_style(col: Color, selected: bool) -> StyleBoxTexture:
-	var sb := _tex("slot.png", 14, Color.WHITE if selected else Color(1, 1, 1).lerp(col, 0.55))
+# A slot's look: the stone recess (brighter when selected). Rarity shows in `rarity_rim`.
+static func slot_style(_col: Color, selected: bool) -> StyleBoxTexture:
+	var sb := _tex("slot.png", 14)
 	if selected:
 		sb.modulate_color = Color(1.6, 1.5, 1.2)
 	return sb
+
+
+# A glowing rim in the item's rarity colour: a child NinePatchRect "Rim" of the slot button,
+# added on first use, hidden for empty slots and commons (T53).
+static func rarity_rim(b: Button, id: String) -> void:
+	var rim := b.get_node_or_null("Rim") as NinePatchRect
+	if rim == null:
+		rim = NinePatchRect.new()
+		rim.name = "Rim"
+		rim.texture = load("res://ui/slot_rim.png")
+		for side in ["left", "top", "right", "bottom"]:
+			rim.set("patch_margin_" + side, 14)
+		rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		rim.material = mat
+		b.add_child(rim)
+	var shown: bool = id != "" and Inventory.info(id).get("rarity", "common") != "common"
+	rim.visible = shown
+	if shown:
+		rim.modulate = Inventory.rarity_color(id)

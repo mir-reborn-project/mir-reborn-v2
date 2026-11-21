@@ -228,6 +228,7 @@ func _style(b: Button, id: String, is_selected: bool) -> void:
 		col = Color.WHITE
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(state, UITheme.slot_style(col, is_selected))
+	UITheme.rarity_rim(b, id)
 
 
 func _on_action() -> void:

@@ -255,8 +255,9 @@ ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
 detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
 clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (T41's
 low-poly Monk failed at Gate 9; T52's Quaternius CC0 humans in
-regular proportions passed at Gate 10: the rollout after Milestone 12
-uses them). The owner tested the ground shader on their phone:
+regular proportions passed at Gate 10: Milestone 13 (Gate 11) puts them
+in every mannequin's place, the hero a man or a woman of each class).
+The owner tested the ground shader on their phone:
 runs well in the APK, and the web build draws it since T42 (Gate 9); the life-size trees and
 rendered shadows still need a phone check.
 

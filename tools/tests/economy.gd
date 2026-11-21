@@ -91,11 +91,11 @@ func _initialize() -> void:
 			print("%s (lv %d) = %.0f%% of gold earned (target 35-100%%)" % [w["id"], lv, share * 100.0])
 			if share < 0.35 or share > 1.0:
 				fails.append("ware " + w["id"])
-	# Target 3: Reset at level 10 costs 10-25% of the gold earned from level 9 to 10
+	# Target 3: Reset at level 10 costs 5-25% (T74: levels take longer, gold per level rose) of the gold earned from level 9 to 10
 	var between: float = earned[10] - earned[9]
 	var share3: float = float(Talents.new().reset_cost(10)) / maxf(1.0, between)
-	print("reset at 10 = %.0f%% of gold earned 9 to 10 (target 10-25%%)" % (share3 * 100.0))
-	if share3 < 0.1 or share3 > 0.25:
+	print("reset at 10 = %.0f%% of gold earned 9 to 10 (target 5-25%%)" % (share3 * 100.0))
+	if share3 < 0.05 or share3 > 0.25:
 		fails.append("reset price")
 	print("PASS economy" if fails.is_empty() else "FAIL economy: " + ", ".join(fails))
 	quit(0 if fails.is_empty() else 1)

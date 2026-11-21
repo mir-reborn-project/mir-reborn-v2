@@ -1043,7 +1043,7 @@ first: it changes nothing on screen.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- (none open)
+- `wildlife.gd` flaked once in CI on PR #89 ("the hind ran from the hero: 2 tiles away, state settle"; passed on re-run and locally): the hind test looks timing-dependent; make it wait for the flee state or give it more frames.
 
 ## Log
 

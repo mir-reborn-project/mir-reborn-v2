@@ -11,7 +11,7 @@
 const RARITY := {
 	"common": {"name": "Common", "color": Color(0.88, 0.88, 0.85)},
 	"magic": {"name": "Magic", "color": Color(0.45, 0.65, 1.0)},
-	"rare": {"name": "Rare", "color": Color(1.0, 0.78, 0.3)},
+	"rare": {"name": "Rare", "color": Color(1.0, 0.55, 0.15)},
 }
 
 const ITEMS := {

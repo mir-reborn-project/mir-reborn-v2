@@ -47,7 +47,7 @@ func _process(delta: float) -> bool:
 				g.open_shop(n)
 		# sample loot to show (set directly, so the save file is untouched)
 		g.inv.gold = 137
-		g.inv.bag.assign(["studded_leather", "copper_band", "rusty_sword", "mending_ring", "padded_tunic"])
+		g.inv.bag.assign(["studded_leather", "dens_fang", "rusty_sword", "emberhide_vest", "mending_ring", "padded_tunic"])
 		g.shop_ui._select({"sell": 0})
 		step += 1
 		next_at = t + 1.2

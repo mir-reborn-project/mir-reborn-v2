@@ -721,6 +721,15 @@ def panels():
     cv.tint((1 - smooth(-sd / 10.0)) * cover(sd), (0, 0, 0), 0.5)
     gold_rule(cv, sd, 1.5, 1.3, 95, 0.9)
     cv.save(s, "slot.png")
+    # slot rim: white, so ui_theme.gd's rarity_rim can tint it; a bright 3 px line along
+    # the recess's inner edge and a soft glow 6 px inward (T53)
+    cv = Canvas(80, 80)
+    d = np.clip(-sd, 0, None) * (sd < 0)
+    line = np.clip(1 - np.abs(d - 4.5) / 1.8, 0, 1)
+    glow = np.clip(1 - (d - 6) / 6.0, 0, 1) ** 2 * (d >= 6) * 0.45
+    a = np.clip(np.maximum(line, glow), 0, 1) * cover(sd)
+    cv.put(np.dstack([np.ones((80, 80, 3)), a]))
+    cv.save(s, "slot_rim.png")
 
 
 if __name__ == "__main__":

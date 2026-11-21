@@ -33,6 +33,8 @@ func run() -> void:
 	await wait(0.2)
 	check(paused, "tree paused while the screen shows")
 	check(not g.hero.visible, "hero hidden")
+	var want: Vector2 = g.grid_to_screen(Vector2(g.map_def["start_view"]))
+	check(g.camera.position.distance_to(want) < 1.0, "camera on the start view")
 	check(not s.has_class, "no Continue without a class")
 	check(s.new_button == null, "no New hero without a save")
 	s.plaque_buttons[1].pressed.emit()   # the Ashcaller
@@ -44,6 +46,8 @@ func run() -> void:
 	var saved = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 	check(saved is Dictionary and saved.get("hero_class") == "ashcaller", "class saved")
 	check(not paused and g.hero.visible, "game runs again after Begin")
+	await wait(1.0)
+	check(g.camera.position.distance_to(g.grid_to_screen(g.draw_grid)) < 1.0, "camera back on the hero after Begin")
 
 	var s2: Control = g.show_start_screen()
 	await wait(0.2)

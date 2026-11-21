@@ -122,8 +122,11 @@ func add_gold(amount: int) -> void:
 
 
 # XP needed to go from this level to the next.
+const XP_TABLE := [55, 76, 106, 148, 205, 285, 397, 551, 766, 1065, 1481, 2058, 2861, 3977]
+
+
 static func xp_to_next(lv: int) -> int:
-	return 50 * lv
+	return int(XP_TABLE[clampi(lv, 1, XP_TABLE.size()) - 1])
 
 
 # Share of a kill's XP a monster of level `mon_lv` pays a hero of level `hero_lv` (T54).

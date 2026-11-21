@@ -26,7 +26,7 @@ const TELL := {"time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": Color(1.5, 
 # XP by level difference (T54): full XP from a monster up to `free` levels below the hero,
 # `drop` less for each level beyond that (never under `floor`), `rise` more for each level
 # it stands above the hero (at most `rise_max`).
-const XP_LEVEL := {"free": 2, "drop": 0.2, "floor": 0.1, "rise": 0.1, "rise_max": 0.5}
+const XP_LEVEL := {"free": 1, "drop": 0.25, "floor": 0.1, "rise": 0.1, "rise_max": 0.5}
 
 const TYPES := {
 	"fox": {

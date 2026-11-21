@@ -80,6 +80,8 @@ const SEE_THROUGH_R := 100.0  # px: radius of the window through things in front
 const SPLAT_MAX := 8
 const GROUND_LAYER_PX := 384   # ground texture size in the splat Texture2DArray
 const ATLAS_W := 2048         # decal/glow atlas width          # ground types ground.gdshader can blend on one map
+const WILD_WALK := 1.4      # T58: wild animals, tiles per second walking; running is 2.5 times that
+const WILD_FLY := 5.0
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
@@ -92,6 +94,17 @@ const BLD_BOTTOM := 20      # must match BOTTOM in tools/render_buildings.py
 const NPC_TYPES := {
 	"sentry": {"names": ["Sentry"], "set": "sentry", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0, "col": Color(0.55, 0.75, 1.0)},
 	# T51: the Saltbinder's bound Drowned (spawned by Bind the Drowned, never placed by a map)
+	# T58: the wood's animals (update_wild); "wild" ones graze, run from the hero, and nobody harms them
+	"stag": {"names": ["Red Stag"], "set": "stag", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.8, 0.6, 0.4), "label": false, "wild": true, "blob": 22.0},
+	"hind": {"names": ["Hind"], "set": "hind", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.8, 0.6, 0.4), "label": false, "wild": true, "blob": 20.0},
+	"boar": {"names": ["Wild Boar"], "set": "boar", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.6, 0.5, 0.4), "label": false, "wild": true, "blob": 18.0},
+	"hare": {"names": ["Hare"], "set": "hare", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.8, 0.7, 0.5), "label": false, "wild": true, "blob": 8.0, "alert": 3},
+	"rook": {"names": ["Rook"], "set": "rook", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.4, 0.45, 0.6), "label": false, "wild": true, "blob": 7.0, "alert": 3, "flies": true},
 	"thrall": {"names": ["Bound Drowned"], "set": "drowned", "tint": Color(0.7, 1.0, 0.8), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.95, 0.8), "label": false},
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk",
@@ -726,7 +739,8 @@ func show_start_screen() -> Control:
 	var hidden: Array = [overlay, fx_layer]
 	for list in [npcs, monsters]:
 		for n: Dictionary in list:
-			hidden.append(n["spr"])
+			if not (list == npcs and NPC_TYPES[n["kind"]].get("wild", false)):   # T58: the wood's animals stay
+				hidden.append(n["spr"])
 	hidden.append(hero)
 	for c in get_children():
 		if c is CanvasLayer and c.layer == 10:
@@ -1235,6 +1249,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 	build_minimap()
 	title_label.text = "Mir Reborn %s  —  %s" % [VERSION, map_def["name"]]
 	show_banner(map_def["name"])
+	spawn_wildlife()
 
 
 func ground_at(t: Vector2i) -> int:
@@ -1665,6 +1680,9 @@ func update_npcs(delta: float) -> void:
 				a = "Attack"
 				fps = ATTACK_FPS
 				loop = false
+		elif nt.get("wild", false):
+			a = update_wild(n, delta)
+			fps = float(n["w_fps"])
 		elif n["greet"]:
 			a = "Attack"      # the merchant's beckoning gesture
 			fps = IDLE_FPS * 1.5
@@ -1738,7 +1756,122 @@ func update_npcs(delta: float) -> void:
 				n["busy"] = false
 				n["victim"] = null
 				n["shot_t"] = SENTRY_COOLDOWN
-		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP)
+		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP - float(n.get("lift", 0.0)))
+
+
+# T58: places the map's "wildlife" ({kind: [tiles]}) after everything else, own RNG.
+func spawn_wildlife() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 58
+	var wl: Dictionary = map_def.get("wildlife", {})
+	for kind: String in wl:
+		for t: Vector2i in wl[kind]:
+			if tile_free(t):
+				spawn_npc(kind, t, rng)
+				npcs[npcs.size() - 1]["w_t"] = rng.randf_range(0.5, 6.0)
+
+
+# One step of a wild animal's thinking; returns the animation and sets n["w_fps"].
+# States: idle/eat (3-8 s), walk (1-3 tiles, within 4 of home), flee (run from the hero),
+# settle (4 s), home (drift back). Rooks fly their flee in a straight line, 30 px up.
+func update_wild(n: Dictionary, delta: float) -> String:
+	var nt: Dictionary = NPC_TYPES[n["kind"]]
+	var pos: Vector2i = n["pos"]
+	var st: String = n.get("w_state", "idle")
+	var flies: bool = nt.get("flies", false)
+	var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
+	var path: Array = n["path"]
+	n["w_fps"] = IDLE_FPS
+	var lift: float = n.get("lift", 0.0)
+	var want_lift := 30.0 if st == "fly" else 0.0
+	n["lift"] = move_toward(lift, want_lift, delta * 120.0)
+	# alarm: the hero comes close
+	var alert: int = int(nt.get("alert", 4))
+	if not hero_dead and st != "flee" and st != "fly" and st != "settle" and cheb(pos - player) <= alert:
+		var goal := wild_flee_goal(n, flies)
+		if goal != pos:
+			if flies:
+				n["face"] = dir_name(Vector2i(signi(goal.x - pos.x), signi(goal.y - pos.y)))
+				n["pos"] = goal
+				n["speed"] = WILD_FLY
+				n["w_state"] = "fly"
+				return "Run"
+			var p := path_to(pos, goal)
+			if p.size() >= 2:
+				n["path"] = p.slice(1)
+				n["w_state"] = "flee"
+				st = "flee"
+				path = n["path"]
+	match st:
+		"fly":
+			n["speed"] = WILD_FLY
+			n["w_fps"] = RUN_FPS
+			if arrived:
+				n["w_state"] = "settle"
+				n["w_t"] = 4.0
+			return "Run"
+		"flee", "walk", "home":
+			var running := st == "flee"
+			n["speed"] = WILD_WALK * (2.5 if running else 1.0)
+			n["w_fps"] = RUN_FPS if running else RUN_FPS * 0.6
+			if arrived:
+				if path.is_empty():
+					n["w_state"] = "settle" if running else "idle"
+					n["w_t"] = 4.0 if running else randf_range(3.0, 8.0)
+					return "Idle"
+				var next: Vector2i = path[0]
+				if tile_free(next):
+					path.remove_at(0)
+					n["face"] = dir_name(next - pos)
+					n["pos"] = next
+				else:
+					path.clear()
+			return "Run" if running else "Walk"
+		"settle":
+			n["w_t"] -= delta
+			if n["w_t"] <= 0.0:
+				var h: Vector2i = n["home"]
+				var p2 := path_to(pos, h) if cheb(pos - h) > 2 else ([] as Array[Vector2i])
+				if p2.size() >= 2 and p2.size() <= 40:
+					n["path"] = p2.slice(1)
+					n["w_state"] = "home"
+				else:
+					n["w_state"] = "idle"
+					n["w_t"] = randf_range(3.0, 8.0)
+			return "Idle"
+		_:   # "idle" or "eat"
+			n["w_t"] = float(n.get("w_t", 1.0)) - delta
+			if n["w_t"] <= 0.0:
+				if randf() < 0.55:
+					var r := randi_range(1, 3)
+					var goal := pos + Vector2i(randi_range(-r, r), randi_range(-r, r))
+					if goal != pos and cheb(goal - (n["home"] as Vector2i)) <= 4 and tile_free(goal):
+						var p3 := path_to(pos, goal)
+						if p3.size() >= 2 and p3.size() <= 6:
+							n["path"] = p3.slice(1)
+							n["w_state"] = "walk"
+							return "Idle"
+				n["w_state"] = "eat" if randf() < 0.5 else "idle"
+				n["w_t"] = randf_range(3.0, 8.0)
+			return "Eat" if st == "eat" else "Idle"
+
+
+# A free tile 6-8 tiles from the hero for an animal to run (or fly) to; pos if none.
+func wild_flee_goal(n: Dictionary, flies: bool) -> Vector2i:
+	var pos: Vector2i = n["pos"]
+	var best := pos
+	var best_d := -1
+	for i in 24:
+		var q := pos + Vector2i(randi_range(-9, 9), randi_range(-9, 9))
+		var dh := cheb(q - player)
+		if dh < 6 or dh > 8 or not tile_free(q):
+			continue
+		if not flies:
+			var p := path_to(pos, q)
+			if p.size() < 2 or p.size() > 18:
+				continue
+		return q
+	return best
 
 
 # One step of a thrall's thinking: strike a monster beside it, else keep within 2 tiles of the hero.
@@ -3342,7 +3475,7 @@ func draw_fx(ci: CanvasItem) -> void:
 			continue
 		var nudge: Vector2 = NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)    # under the pianist's bench
 		ci.draw_set_transform(grid_to_screen(n["draw"] + nudge), 0.0, Vector2(1.0, 0.5))
-		ci.draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.3))
+		ci.draw_circle(Vector2.ZERO, float(NPC_TYPES[n["kind"]].get("blob", 22.0)), Color(0, 0, 0, 0.3))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for m: Dictionary in monsters:
 		var mspr: Sprite2D = m["spr"]

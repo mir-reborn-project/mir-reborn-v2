@@ -263,6 +263,12 @@ HERO_CLASSES = {
         "m": {"hair": []},
         "f": {"hair": []},
     },
+    "saltbinder": {     # a salt mystic of the coast: a long coat (the Ranger torso), bleached salt-white and sea grey-green
+        "bare": (0.84, 0.86, 0.82),                      # a salt-white shirt and coat
+        "legs": (0.32, 0.44, 0.4), "feet": (0.2, 0.28, 0.26),    # sea grey-green
+        "m": {"hair": ["Hair_SimpleParted", "Hair_Beard"], "hair_tint": (0.7, 0.7, 0.68)},   # older, grey and bearded
+        "f": {"hair": "Hair_Long", "hair_tint": (0.55, 0.53, 0.5)},                           # long hair streaked grey
+    },
 }
 
 

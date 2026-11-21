@@ -336,6 +336,13 @@ put(53, 65, "7")   # warehouse_south
 # hero reach it. Not (35, 43): (35, 44) is the inn corner.
 put(34, 43, "d")
 
+# T58: no invaders in the north-east wood (x 64-78, y 4-21): its two brambles become grass and
+# two are placed again elsewhere. Last, so nothing earlier moves.
+for bx, by in [(76, 16), (73, 18)]:
+    if get(bx, by) == "g":
+        put(bx, by, ".")
+place("g", 2, lambda x, y: not (64 <= x <= 78 and 4 <= y <= 21) and in_forest(x, y) and not near_cave(x, y))
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:

@@ -45,6 +45,8 @@
 #                   at the foot of walls, cliffs and hedges).
 #   "start_view"    tile the camera looks at while the start screen is up (Saltmere: the
 #                   north-east wood); without it the view sits on screen (0, 0)
+#   "wildlife"      {NPC kind: [tiles]}: the wood's animals (stag, hind, boar, hare, rook), placed
+#                   after the map loads; they graze, run from the hero and are left alone
 #   "sun"           {"alpha", "colour"}: sunlit map with cast shadows. Props
 #                   rendered from 3D models bring their own shadow sprites;
 #                   characters, hand-drawn props and walls get theirs laid over
@@ -94,6 +96,14 @@ const MAPS := {
 			"warp": 0.45,
 		},
 		"start_view": Vector2i(71, 10),
+		# T58: the wood's animals, placed by spawn_wildlife (NPC_TYPES kinds with "wild": true)
+		"wildlife": {
+			"stag": [Vector2i(68, 10)],
+			"hind": [Vector2i(66, 10), Vector2i(70, 14)],
+			"boar": [Vector2i(75, 11), Vector2i(75, 12)],
+			"hare": [Vector2i(70, 15), Vector2i(71, 9), Vector2i(73, 9)],
+			"rook": [Vector2i(68, 7), Vector2i(69, 7), Vector2i(68, 8), Vector2i(69, 8)],
+		},
 		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
 		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
 		"decals": {

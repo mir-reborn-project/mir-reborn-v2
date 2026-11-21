@@ -47,6 +47,7 @@ Q_OUTFIT = os.path.join(Q_MCO, "Exports", "glTF (Godot-Unreal)", "Outfits")
 Q_HAIR = os.path.join(Q_UBC, "Hairstyles", "Rigged to Head Bone", "glTF (Godot -Unreal)")
 Q_BODY = os.path.join(Q_UBC, "Base Characters", "Godot - UE", "Superhero_Male_FullBody.gltf")
 Q_TEX = os.path.join(Q_MCO, "Textures")
+Q_PARTS = os.path.join(Q_MCO, "Exports", "glTF (Godot-Unreal)", "Modular Parts")
 # mannequin bone -> Quaternius bone (fingers stay at rest)
 Q_BONES = {"DEF-hips": "pelvis", "DEF-spine.001": "spine_01", "DEF-spine.002": "spine_02", "DEF-spine.003": "spine_03",
            "DEF-neck": "neck_01", "DEF-head": "Head"}
@@ -234,6 +235,49 @@ CHARS = {
         "gear": ["hair", "armour:ember"],
     },
 }
+
+
+# ---- T75: the hero's looks, made in code. One set per class, gender and armour look:
+# hero_<class>_<g>_<look>. A class gives hair, legs, feet and its dyes; a look gives the torso and
+# arms (parts of the Peasant or Ranger outfit, dyed). T76 adds the other two classes' entries.
+ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("Sword_Attack", 2),
+              "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("Hit_Chest", 2), "Death": ("Death01", 2)}
+HERO_TEX = {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png", "MI_Ranger": "Ranger/T_Ranger_3_BaseColor.png"}
+HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye (None: the class's bare dye)
+    "bare": {"kind": "Peasant", "tint": None},
+    "padded": {"kind": "Peasant", "tint": (1.0, 0.78, 0.42)},      # quilted ochre
+    "leather": {"kind": "Ranger", "tint": (0.85, 0.62, 0.45), "extra": ["pauldron"]},                           # the most leathered torso
+    "ember": {"kind": "Ranger", "tint": (0.42, 0.15, 0.11)},                             # black-red hide
+}
+HERO_CLASSES = {
+    "sellsword": {      # a blade for hire: cropped hair (the woman's tied back), soldier's trousers, boots
+        "bare": (0.95, 0.52, 0.46),                      # a faded red shirt and jerkin
+        "legs": (0.62, 0.64, 0.7), "feet": (0.55, 0.38, 0.26),   # iron grey, worn brown leather
+        "m": {"hair": "Hair_Buzzed", "hair_tint": (0.2, 0.15, 0.11)},
+        "f": {"hair": "Hair_Buns", "hair_tint": (0.3, 0.2, 0.13)},
+    },
+}
+
+
+def hero_spec(cls, g, look):
+    c, a = HERO_CLASSES[cls], HERO_ARMOUR[look]
+    G = "Male" if g == "m" else "Female"
+    tint = a["tint"] or c["bare"]
+    parts = [(G + "_%s_Body" % a["kind"], tint), (G + "_%s_Arms" % a["kind"], tint),
+             (G + "_Ranger_Legs", c["legs"]), (G + "_Ranger_Feet" + ("_Boots" if g == "m" else ""), c["feet"])]
+    for x in a.get("extra", []):
+        parts.append((G + "_Ranger_Acc_Pauldron" + ("" if g == "m" else "s"), tint))
+    ue = {"parts": parts, "tex": HERO_TEX, **c[g]}
+    if g == "f":
+        ue.update(body="female", height=1.7)
+    return {"ue": ue, "mute": (0.8, 0.9), "anims": ANIMS_HERO}
+
+
+for _c in HERO_CLASSES:
+    for _g in "mf":
+        for _l in HERO_ARMOUR:
+            CHARS["hero_%s_%s_%s" % (_c, _g, _l)] = hero_spec(_c, _g, _l)
+
 for _w in ("rusty", "bronze", "sabre", "fang"):
     CHARS["hero_w_" + _w] = dict(CHARS["hero_bare"], gear=["hair"], holdout=True, weapon=_w)
 
@@ -374,12 +418,19 @@ def setup_ue(spec):
     u = spec["ue"]
     sc, src, _ = setup_scene(spec.get("frame", FRAME), spec.get("feet", FEET), ue=True)
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(Q_OUTFIT, u["outfit"] + ".gltf"))
+    parts = u.get("parts")      # T75: parts of several outfits, each (file, tint or None)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(Q_PARTS, parts[0][0] + ".gltf") if parts
+                              else os.path.join(Q_OUTFIT, u["outfit"] + ".gltf"))
     new = set(bpy.data.objects) - before
     trg = next(o for o in new if o.type == "ARMATURE")
     trg.rotation_mode = "XYZ"
     meshes = [o for o in new if o.type == "MESH"]
     tex_cache = {}
+    ptint = {}          # material name -> tint of the part that uses it
+    if parts:
+        for o in meshes:
+            for sl in o.material_slots:
+                ptint[sl.material.name] = parts[0][1]
 
     def graft(path, keep=None):
         """Bring another glTF's meshes onto the target rig (they share its bone names)."""
@@ -414,6 +465,11 @@ def setup_ue(spec):
         bmesh.ops.delete(bm, geom=gone, context="VERTS")
         bm.to_mesh(o.data); bm.free()
     meshes += body
+    for pf, pt in (parts or [])[1:]:
+        for o in graft(os.path.join(Q_PARTS, pf + ".gltf")):
+            meshes.append(o)
+            for sl in o.material_slots:
+                ptint[sl.material.name] = pt
     for h in u["hair"] if isinstance(u["hair"], list) else [u["hair"]]:
         meshes += graft(os.path.join(Q_HAIR, h + ".gltf"))
     meshes += graft(os.path.join(Q_HAIR, "Eyebrows_Female.gltf" if female else "Eyebrows_Regular.gltf"))
@@ -448,13 +504,14 @@ def setup_ue(spec):
             hsv.inputs["Value"].default_value = spec["mute"][1]
             nt.links.new(tex.outputs["Color"], hsv.inputs["Color"])
             nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
-            if "Hair" in m.name and u.get("hair_tint"):     # the hair textures are grey, made to be tinted
+            tint = u.get("hair_tint") if "Hair" in m.name else ptint.get(m.name)
+            if tint:     # the hair textures are grey, made to be tinted; hero parts are dyed too
                 mul = nt.nodes.new("ShaderNodeMix")
                 mul.data_type = "RGBA"
                 mul.blend_type = "MULTIPLY"
                 mul.inputs[0].default_value = 1.0
                 nt.links.new(hsv.outputs["Color"], mul.inputs[6])
-                mul.inputs[7].default_value = (*[c ** 2.2 for c in u["hair_tint"]], 1.0)
+                mul.inputs[7].default_value = (*[c ** 2.2 for c in tint], 1.0)
                 nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
             for k in list(bsdf.inputs["Normal"].links):
                 nt.links.remove(k)

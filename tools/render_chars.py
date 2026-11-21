@@ -26,7 +26,7 @@ import urllib.request
 import zipfile
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -306,15 +306,8 @@ def region_of(bone, z):
     return "torso"
 
 
-def setup_scene(frame=FRAME, feet=FEET, model=None, ue=False):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    if model:
-        bpy.ops.import_scene.fbx(filepath=model)
-    else:
-        bpy.ops.import_scene.gltf(filepath=UAL_GLB)
-    for o in list(bpy.data.objects):
-        if o.name.startswith("Icosphere"):
-            bpy.data.objects.remove(o)
+def setup_render(frame, feet):
+    """Render settings, world, the isometric orthographic camera and the sun, in the current scene."""
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -347,6 +340,19 @@ def setup_scene(frame=FRAME, feet=FEET, model=None, ue=False):
     so = bpy.data.objects.new("sun", sun)
     so.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30))
     sc.collection.objects.link(so)
+    return sc
+
+
+def setup_scene(frame=FRAME, feet=FEET, model=None, ue=False):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if model:
+        bpy.ops.import_scene.fbx(filepath=model)
+    else:
+        bpy.ops.import_scene.gltf(filepath=UAL_GLB)
+    for o in list(bpy.data.objects):
+        if o.name.startswith("Icosphere"):
+            bpy.data.objects.remove(o)
+    sc = setup_render(frame, feet)
     if ue:      # the mannequin supplies the clips; hide it from the render
         rig = bpy.data.objects["Rig"]
         rig.rotation_mode = "XYZ"
@@ -1141,17 +1147,228 @@ def test_sheet(tmp):
     print("test sheet:", os.path.abspath(out))
 
 
+# ------------------------------------------------------------------ animals (T57)
+# CC0 models on OpenGameArt: CDmir's deer, doe and rabbit, Teh_Bucket's boar and raven (credits in
+# tiles/CREDITS.md). Each is a .blend with its own rig, textures packed in, and some clips; a clip a
+# model lacks is posed in code ("pose"). Deltas are in the model's own armature axes (X sideways,
+# Z up), so they do not depend on which way the animal faces.
+OGA = "https://opengameart.org/sites/default/files/"
+ANIMAL_DIR = os.path.join(CACHE, "animals")
+ANIMALS = {
+    "stag": {"blend": "deer1.blend", "ref": (["Body"], "z", 1.2), "fwd": (0, -1),     # 1.2 m at the shoulder
+             "tex": {"Head": "head", "Body": "body", "Antlers": "deer-antlers.png", "Eye": (0.03, 0.02, 0.02)},
+             "anims": {"Idle": {"clip": "Idle.000", "step": 8}, "Eat": {"clip": "Eat.001", "step": 8},
+                       "Walk": {"clip": "Run", "step": 0.5}, "Run": {"clip": "Run", "step": 1}}},
+    "hind": {"blend": "doe.blend", "ref": (["Body"], "z", 1.0), "fwd": (0, -1),       # 1.0 m
+             "tex": {"body": "doe-body", "head": "doe-head", "Eye": (0.03, 0.02, 0.02)},
+             "anims": {"Idle": {"clip": "Idle.000", "step": 8}, "Eat": {"clip": "Eat.001", "step": 8},
+                       "Walk": {"clip": "Run", "step": 0.5}, "Run": {"clip": "Run", "step": 1}}},
+    "boar": {"blend": "boar_0.blend", "ref": (None, "z", 0.9), "fwd": (0, 1),         # 0.9 m
+             "tex": {"Material": "boar"},
+             "anims": {"Idle": {"clip": "default", "n": 16, "pose": {"rot": {"head": ((1, 0, 0), -4)}, "wave": "breathe"}},
+                       "Eat": {"clip": "default", "n": 16, "pose": {"rot": {"head": ((1, 0, 0), -38), "body.002": ((1, 0, 0), -12)},
+                                                                    "wave": "nod"}},
+                       "Walk": {"clip": "walk", "step": 2}, "Run": {"clip": "walk", "step": 4}}},
+    "hare": {"blend": "rabbit.blend", "ref": (["Rabbit"], "z", 0.3), "fwd": (0, -1),   # 0.3 m sitting
+             "tex": {"Fur.001": "rabbot-skinn"}, "hide": ["Fur"],
+             "anims": {"Idle": {"clip": "Sitting.000", "step": 8, "count": 16},
+                       "Eat": {"clip": "Sitting.000", "n": 16, "pose": {"loc": {"IK_Head": (0, -1.5, -5.2), "IK_Spine.001": (0, -1.0, -2.8)},
+                                                                       "wave": "nod"}},
+                       "Walk": {"clip": "Jump", "step": 2}, "Run": {"clip": "Running", "step": 1}}},
+    "rook": {"blend": "raven_0.blend", "ref": (None, "y", 0.45), "fwd": (0, 1), "ref_action": "stand",   # 0.45 m long
+             "tex": {"raven_mat": "raven"},
+             "tint": (0.30, 0.33, 0.45),
+             "anims": {"Idle": {"clip": "stand", "n": 16, "pose": {"rot": {"Bone.001": ((0, 0, 1), 14)}, "wave": "look"}},
+                       "Eat": {"clip": "stand", "n": 12, "pose": {"rot": {"Bone.001": ((1, 0, 0), -30)}, "wave": "peck"}},
+                       "Walk": {"clip": "stand", "n": 8, "pose": {"loc": {"ROOT": (0, 0, 0.07)}, "wave": "hop"}},
+                       "Run": {"clip": "fly", "step": 2}}},
+}
+
+
+def fetch_animals():
+    """Downloads the five .blend files the first time (OpenGameArt wants a browser-ish user agent)."""
+    os.makedirs(ANIMAL_DIR, exist_ok=True)
+    for spec in ANIMALS.values():
+        path = os.path.join(ANIMAL_DIR, spec["blend"])
+        if not os.path.exists(path):
+            req = urllib.request.Request(OGA + spec["blend"], headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
+                f.write(r.read())
+
+
+def world_bbox(meshes):
+    """Min and max corner of the evaluated meshes in world space."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for o in meshes:
+        e = o.evaluated_get(dg)
+        me = e.to_mesh()
+        for v in me.vertices:
+            w = e.matrix_world @ v.co
+            lo = Vector(min(a, b) for a, b in zip(lo, w))
+            hi = Vector(max(a, b) for a, b in zip(hi, w))
+        e.to_mesh_clear()
+    return lo, hi
+
+
+def tint_materials(meshes, rgb):
+    """Multiplies every image texture by a colour (the rook's blue-black)."""
+    lin = tuple(c ** 2.2 for c in rgb)
+    for o in meshes:
+        for slot in o.material_slots:
+            nt = slot.material.node_tree
+            for n in list(nt.nodes):
+                if n.type == "TEX_IMAGE":
+                    mix = nt.nodes.new("ShaderNodeMix")
+                    mix.data_type = "RGBA"
+                    mix.blend_type = "MULTIPLY"
+                    mix.inputs["Factor"].default_value = 1.0
+                    mix.inputs["B"].default_value = (*lin, 1)
+                    for l in list(n.outputs["Color"].links):
+                        to = l.to_socket
+                        nt.links.remove(l)
+                        nt.links.new(mix.outputs["Result"], to)
+                    nt.links.new(n.outputs["Color"], mix.inputs["A"])
+
+
+def apply_textures(tex):
+    """The old materials carry no texture nodes: rebuild each as a Principled shader on its image
+    (or a flat colour), through the mesh's "UVMap"."""
+    for name, src in tex.items():
+        m = bpy.data.materials[name]
+        m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Roughness"].default_value = 0.85
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+        if isinstance(src, str):
+            img = nt.nodes.new("ShaderNodeTexImage")
+            img.image = bpy.data.images[src]
+            uv = nt.nodes.new("ShaderNodeUVMap")
+            uv.uv_map = "UVMap"
+            nt.links.new(uv.outputs["UV"], img.inputs["Vector"])
+            nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
+        else:
+            bsdf.inputs["Base Color"].default_value = (*[c ** 2.2 for c in src], 1)
+
+
+def animal_wave(kind, t):
+    """0..1 curve over one loop of a posed clip."""
+    s = math.sin(2 * math.pi * t)
+    return {"breathe": 0.5 + 0.5 * s, "nod": 0.6 + 0.4 * s, "look": s,
+            "peck": max(0.0, math.sin(4 * math.pi * t)) ** 0.6, "hop": abs(s)}[kind]
+
+
+def animal_pose(rig, pose, t):
+    """Adds the code pose (deltas in armature axes) on top of the clip's frame."""
+    k = animal_wave(pose["wave"], t)
+    for bone, d in pose.get("loc", {}).items():
+        pb = rig.pose.bones[bone]
+        pb.location += pb.bone.matrix_local.to_3x3().inverted() @ (Vector(d) * k)
+    for bone, (axis, deg) in pose.get("rot", {}).items():
+        pb = rig.pose.bones[bone]
+        local = pb.bone.matrix_local.to_3x3().inverted() @ Vector(axis)
+        q = Quaternion(local.normalized(), math.radians(deg) * k)
+        if pb.rotation_mode == "QUATERNION":
+            pb.rotation_quaternion = q @ pb.rotation_quaternion
+        else:
+            pb.rotation_euler = (q @ pb.rotation_euler.to_quaternion()).to_euler(pb.rotation_mode)
+    bpy.context.view_layer.update()
+
+
+def reset_pose(rig):
+    for pb in rig.pose.bones:
+        pb.location = (0, 0, 0)
+        pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.rotation_euler = (0, 0, 0)
+        pb.scale = (1, 1, 1)
+
+
+def render_animal(name, spec, tmp):
+    """T57: one animal from its own .blend, every clip in 8 directions, at real size."""
+    frame, feet = FRAME, FEET
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(ANIMAL_DIR, spec["blend"]))
+    for o in list(bpy.data.objects):
+        if o.type in ("CAMERA", "LIGHT") or (o.type == "MESH" and o.parent is None):
+            bpy.data.objects.remove(o)
+    setup_render(frame, feet)
+    rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    for n in spec.get("hide", []):
+        bpy.data.objects.remove(bpy.data.objects[n])
+    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    apply_textures(spec["tex"])
+    if "tint" in spec:
+        tint_materials(meshes, spec["tint"])
+    pivot = bpy.data.objects.new("pivot", None)          # turned per direction; the animal's middle is its origin
+    bpy.context.scene.collection.objects.link(pivot)
+    rig.parent = pivot
+    # real size: scale so the reference meshes measure the card's metres along one axis
+    set_action(rig, spec.get("ref_action") or next(iter(spec["anims"].values()))["clip"])
+    bpy.context.scene.frame_set(0)
+    names, axis, metres = spec["ref"]
+    ref = [o for o in meshes if names is None or o.name in names]
+    lo, hi = world_bbox(ref)
+    i = "xyz".index(axis)
+    rig.scale = (metres / (hi[i] - lo[i]),) * 3
+    bpy.context.view_layer.update()
+    lo, hi = world_bbox(meshes)
+    rig.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+    bpy.context.view_layer.update()
+    fx, fy = spec["fwd"]
+    off = math.atan2(fx, fy)
+    out_dir = os.path.join(OUT, name)
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "meta.json"), "w") as f:
+        f.write('{"frame": %d, "feet": %d}' % (frame, feet))
+    sc = bpy.context.scene
+    only = os.environ.get("ANIM_ONLY")
+    dirs = [int(d) for d in os.environ["ANIM_DIRS"].split(",")] if "ANIM_DIRS" in os.environ else DIRS
+    for anim, a in spec["anims"].items():
+        if only and anim not in only.split(","):
+            continue
+        act = set_action(rig, a["clip"])
+        f0, f1 = act.frame_range
+        if "n" in a:
+            frames = [f0] * a["n"]
+        else:
+            frames = [f0 + k * a["step"] for k in range(max(1, int((f1 - f0) / a["step"])))]
+            frames = frames[:a.get("count", len(frames))]
+        for d in dirs:
+            pivot.rotation_euler = (0, 0, off - math.radians(d))
+            strip = Image.new("RGBA", (frame * len(frames), frame))
+            for k, f in enumerate(frames):
+                act = set_action(rig, a["clip"])
+                reset_pose(rig)
+                sc.frame_set(int(f), subframe=f - int(f))
+                if "pose" in a:
+                    rig.animation_data.action = None      # keep the clip's pose, but let the code pose win over its keys
+                    animal_pose(rig, a["pose"], k / len(frames))
+                p = os.path.join(tmp, "f.png")
+                render_frame(rig, p)
+                strip.paste(Image.open(p), (k * frame, 0))
+            strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
+            strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)
+        print(name, anim, "%d frames x %d dirs" % (len(frames), len(dirs)), flush=True)
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    names = args or list(CHARS)
-    if "--test" in sys.argv or any("model" not in CHARS[n] for n in names):
+    names = args or list(CHARS) + list(ANIMALS)
+    if any(n in ANIMALS for n in names):
+        fetch_animals()
+    if "--test" in sys.argv or any(n in CHARS and "model" not in CHARS[n] for n in names):
         fetch_ual()
     for n in names:
-        if "model" in CHARS[n]:
+        if n in CHARS and "model" in CHARS[n]:
             fetch_model(CHARS[n])
     with tempfile.TemporaryDirectory() as tmp:
         if "--test" in sys.argv:
             test_sheet(os.environ.get("CHAR_TEST_DIR", tmp))
         else:
             for name in names:
-                render_char(name, CHARS[name], tmp)
+                if name in ANIMALS:
+                    render_animal(name, ANIMALS[name], tmp)
+                else:
+                    render_char(name, CHARS[name], tmp)

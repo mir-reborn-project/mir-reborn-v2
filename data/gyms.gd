@@ -26,7 +26,7 @@ const GYMS := {
 		},
 		"structures": {"m": "stall"},
 		# one of every NPC_TYPES kind
-		"npcs": {"G": "sentry", "v": "townsfolk", "t": "testchar", "x": "testbase", "X": "testbase2", "Y": "farmer", "M": "merchant", "Q": "questgiver", "N": "innkeeper", "q": "gravedigger", "F": "pianist",
+		"npcs": {"G": "sentry", "v": "townsfolk", "t": "testchar", "x": "testbase", "X": "testbase2", "Y": "farmer", "M": "merchant", "Q": "questgiver", "N": "innkeeper", "q": "gravedigger", "F": "pianist", "K": "thrall",
 			"B": "drinker_bar", "C": "drinker_bar2", "D": "drinker_stand", "E": "drinker_e", "I": "drinker_w", "J": "drinker_w2"},
 		# one of every MonsterTypes.TYPES monster
 		"spawns": {"f": "fox", "g": "bramble", "s": "skeleton", "z": "drowned", "u": "cub", "a": "ashen",
@@ -40,7 +40,7 @@ const GYMS := {
 			"W::::::::::::::::::::::::W",
 			"W.G.v.t.x.X.Y.M.Q.N.q.F..W",
 			"W::::::::::::::::::::::::W",
-			"W...S.B.C.D.E.I.J........W",
+			"W...S.B.C.D.E.I.J.K......W",
 			"WWWWWWWWWWWWWWWWWWWWWWWWWW",
 		],
 	},

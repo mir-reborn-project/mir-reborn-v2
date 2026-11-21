@@ -136,7 +136,7 @@ func _process(delta: float) -> bool:
 	tal.reset()
 	# T50 Saltbinder: Salt Charm, Marsh Rot, Brine Mend, Salt Circle
 	inv.hero_class = "saltbinder"
-	check(ids(tal.trees()) == ["charms", "mending"], "Saltbinder sees Charms, Mending: %s" % [ids(tal.trees())])
+	check(ids(tal.trees()) == ["charms", "mending", "binding"], "Saltbinder sees Charms, Mending, Binding: %s" % [ids(tal.trees())])
 	tal.ranks = {"salt_charm": 1, "marsh_rot": 1, "brine_mend": 1, "salt_circle": 1}
 	tal.changed.emit()
 	g.abilities.clear()
@@ -201,6 +201,61 @@ func _process(delta: float) -> bool:
 	g.damage_hero(10, Color.WHITE)
 	check(g.hero_hp == 40, "no Mend: full hit")
 	tal.reset()
+	# T51 Bind the Drowned: rises, follows 5 tiles, kills a fox, sinks
+	tal.ranks = {"bind_drowned": 1, "thrall_might": 1, "long_binding": 1}
+	tal.changed.emit()
+	g.abilities.clear()
+	g.hero_dead = false
+	g.god_mode = true
+	g.player = spot
+	g.hero_mp = 30
+	g.clear_thralls()
+	check(g.use_ability("bind_drowned") and g.hero_mp == 10, "Bind the Drowned used for 20 mana")
+	var th: Array = g.npcs.filter(func(n): return n["kind"] == "thrall")
+	check(th.size() == 1 and absf(float(th[0]["life"]) - 50.0) < 0.1, "one thrall rises for 50 s (%d)" % th.size())
+	check(is_equal_approx(g.talents.thrall_mult(), 0.75), "thrall damage 60%% +25%% = %.2f" % g.talents.thrall_mult())
+	var walk_to: Vector2i = spot
+	for d in [Vector2i(5, 0), Vector2i(-5, 0), Vector2i(0, 5), Vector2i(0, -5), Vector2i(4, 4), Vector2i(-4, -4)]:
+		if g.tile_free(spot + d) and g.tile_free(spot + d + Vector2i(signi(d.x), signi(d.y))):
+			walk_to = spot + d
+			break
+	g.player = walk_to
+	for i in 120:
+		g.update_npcs(0.1)
+	check(g.cheb(th[0]["pos"] - g.player) <= 2, "the thrall followed 5 tiles (dist %d)" % g.cheb(th[0]["pos"] - g.player))
+	var fx: Dictionary = {}
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			var q: Vector2i = th[0]["pos"] + Vector2i(dx, dy)
+			if fx.is_empty() and maxi(absi(dx), absi(dy)) == 1 and g.tile_free(q):
+				fx = g.spawn_monster("fox", q)
+	check(not fx.is_empty(), "spawned a fox beside the thrall")
+	fx["hp"] = 5
+	fx["engaged"] = false
+	var xp1: int = inv.xp
+	for i in 40:
+		g.update_npcs(0.1)
+	check(not fx["alive"] and inv.xp > xp1, "the thrall killed the fox and the hero got the XP")
+	g.update_npcs(51.0)
+	check(g.npcs.filter(func(n): return n["kind"] == "thrall").is_empty(), "the thrall sank after its time")
+	g.use_ability("bind_drowned")
+	g.hero_mp = 30
+	g.abilities.clear()
+	g.use_ability("bind_drowned")
+	check(g.npcs.filter(func(n): return n["kind"] == "thrall").size() == 1, "binding again keeps one thrall")
+	tal.ranks = {"bind_drowned": 1, "two_bound": 1}
+	g.abilities.clear()
+	g.hero_mp = 30
+	g.use_ability("bind_drowned")
+	check(g.npcs.filter(func(n): return n["kind"] == "thrall").size() == 2, "Two Bound raises two")
+	g.god_mode = false
+	g.damage_hero(100000, Color.WHITE)
+	check(g.npcs.filter(func(n): return n["kind"] == "thrall").is_empty(), "thralls sink when the hero dies")
+	g.hero_dead = false
+	g.hero_hp = 50
+	tal.reset()
+	if fails.is_empty():
+		print("PASS thrall")
 	if fails.is_empty():
 		print("PASS saltbinder")
 	if fails.is_empty():

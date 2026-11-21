@@ -83,6 +83,7 @@ const ATLAS_W := 2048         # decal/glow atlas width          # ground types g
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
+const THRALL_SPEED := 4.5   # tiles a second
 const PROP_BASE := 12.0     # px from a prop image's bottom edge to the tile centre
 const MINIMAP_SCALE := 1.15
 const SLICE_W := 16         # building sprites are cut into columns this wide for depth sorting
@@ -90,6 +91,9 @@ const BLD_BOTTOM := 20      # must match BOTTOM in tools/render_buildings.py
 
 const NPC_TYPES := {
 	"sentry": {"names": ["Sentry"], "set": "sentry", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0, "col": Color(0.55, 0.75, 1.0)},
+	# T51: the Saltbinder's bound Drowned (spawned by Bind the Drowned, never placed by a map)
+	"thrall": {"names": ["Bound Drowned"], "set": "drowned", "tint": Color(0.7, 1.0, 0.8), "scale": 1.0, "wander": 0,
+		"col": Color(0.6, 0.95, 0.8), "label": false},
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk",
 		"tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
 	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6)},
@@ -234,7 +238,7 @@ class Minimap extends Control:
 			if not p.get("needs_clear", false) or game.cleared:
 				draw_circle(grid_to_mini(Vector2(p["tile"]) + Vector2(0.5, 0.5)), 3.5, p["color"])
 		for n: Dictionary in game.npcs:
-			if n["kind"] == "sentry":
+			if n["kind"] == "sentry" or n["kind"] == "thrall":
 				draw_circle(grid_to_mini(n["draw"] + Vector2(0.5, 0.5)), 1.8, Color(0.5, 0.75, 1.0))
 			elif NPC_TYPES[n["kind"]].get("shop", false):
 				draw_circle(grid_to_mini(n["draw"] + Vector2(0.5, 0.5)), 3.0, Color(1.0, 0.78, 0.35))
@@ -1562,7 +1566,7 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 		"spr": spr, "face": nt.get("face", ["090", "135", "180", "225"][rng.randi() % 4]), "anim": "Idle",
 		"anim_t": rng.randf() * 2.0, "move_t": rng.randf_range(1.0, 5.0), "path": [],
 		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0, "set": set_id,
-		"greet": false, "chat_t": rng.randf_range(2.0, Chatter.GAP.y),
+		"greet": false, "chat_t": rng.randf_range(2.0, Chatter.GAP.y), "life": 1.0e9,
 	})
 
 
@@ -1626,7 +1630,20 @@ func update_npcs(delta: float) -> void:
 				chat_ui.say(n["name"], Chatter.pick(n["kind"]), nt["col"], n["spr"])
 				n["chat_t"] = randf_range(Chatter.GAP.x, Chatter.GAP.y)
 				chat_quiet = Chatter.QUIET
-		if n["kind"] == "sentry":
+		if n["kind"] == "thrall":
+			n["life"] -= delta
+			if n["life"] <= 0.0 or hero_dead:
+				remove_npc(n)
+				continue
+			var spr_t: Sprite2D = n["spr"]
+			spr_t.modulate.a = clampf(n["life"] / 1.5, 0.0, 1.0) * 0.9 + 0.1 if n["life"] < 1.5 else 1.0
+			a = update_thrall(n, delta)
+			if a == "Attack":
+				fps = ATTACK_FPS
+				loop = false
+			elif a == "Run":
+				fps = RUN_FPS
+		elif n["kind"] == "sentry":
 			n["shot_t"] -= delta
 			if not n["busy"] and n["shot_t"] <= 0.0:
 				var best = null
@@ -1696,7 +1713,19 @@ func update_npcs(delta: float) -> void:
 			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
 		if n["greet"] and prog >= 1.0:
 			n["greet"] = false
-		if n["busy"]:
+		if n["busy"] and n["kind"] == "thrall":
+			var tv = n["victim"]
+			if not n["hit_done"] and prog >= 0.5:
+				n["hit_done"] = true
+				if tv != null and tv["alive"]:
+					var r := hero_roll(talents.thrall_mult())
+					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
+					hurt_monster(tv, r[0], r[1], Color(0.6, 0.95, 0.8))
+			if prog >= 1.0:
+				n["busy"] = false
+				n["victim"] = null
+				n["shot_t"] = SENTRY_COOLDOWN
+		elif n["busy"]:
 			var v = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:
 				n["hit_done"] = true
@@ -1710,6 +1739,63 @@ func update_npcs(delta: float) -> void:
 				n["victim"] = null
 				n["shot_t"] = SENTRY_COOLDOWN
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP)
+
+
+# One step of a thrall's thinking: strike a monster beside it, else keep within 2 tiles of the hero.
+# Returns the animation to play.
+func update_thrall(n: Dictionary, delta: float) -> String:
+	var pos: Vector2i = n["pos"]
+	n["shot_t"] -= delta
+	if n["busy"]:
+		return "Attack"
+	var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
+	if arrived and n["shot_t"] <= 0.0:
+		var best = null
+		var bd := 2
+		for m: Dictionary in monsters:
+			if m["alive"] and not m["dummy"]:
+				var d := cheb(m["pos"] - pos)
+				if d < bd:
+					bd = d
+					best = m
+		if best != null:
+			n["busy"] = true
+			n["victim"] = best
+			n["hit_done"] = false
+			n["anim_t"] = 0.0
+			(n["path"] as Array).clear()
+			var dv: Vector2i = best["pos"] - pos
+			n["face"] = dir_name(Vector2i(signi(dv.x), signi(dv.y)))
+			return "Attack"
+	var path: Array = n["path"]
+	if arrived:
+		if path.is_empty():
+			if cheb(player - pos) > 2:
+				var goal := player
+				var bd := 999
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						var t := player + Vector2i(dx, dy)
+						if (dx != 0 or dy != 0) and tile_free(t) and cheb(t - pos) < bd:
+							bd = cheb(t - pos)
+							goal = t
+				if goal != player:
+					var p := path_to(pos, goal)
+					if p.size() >= 2 and p.size() <= 40:
+						path.assign(p.slice(1))
+					elif cheb(player - pos) > 12:
+						n["pos"] = goal      # lost: step out of the water beside the hero
+						n["draw"] = Vector2(goal)
+		if not path.is_empty():
+			var next: Vector2i = path[0]
+			if tile_free(next):
+				path.remove_at(0)
+				n["face"] = dir_name(next - pos)
+				n["speed"] = THRALL_SPEED * Vector2(next - pos).length()
+				n["pos"] = next
+			else:
+				path.clear()
+	return "Run" if not (n["draw"] as Vector2).distance_to(Vector2(n["pos"])) < 0.05 or not path.is_empty() else "Idle"
 
 
 # Finds each building (connected tiles of a "buildings" char) and, if its sprite
@@ -2209,6 +2295,10 @@ func use_ability(id: String) -> bool:
 		mend_rate = mend_left / abilities.mend_t
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Brine Mend", Color(0.6, 0.9, 0.8))
 		return true
+	if id == "bind_drowned":
+		bind_thralls()
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Bind the Drowned", Color(0.6, 0.95, 0.8))
+		return true
 	if id == "salt_charm":
 		bolts.append({"from": grid_to_screen(Vector2(player)) + Vector2(0, -60), "to": grid_to_screen(Vector2(hits[0]["m"]["pos"])) + Vector2(0, -30), "age": 0.0, "col": Color(0.92, 0.95, 0.9)})
 	if id == "flashfire":
@@ -2228,6 +2318,44 @@ func use_ability(id: String) -> bool:
 			m["rot_t"] = float(rd["rot_time"])
 			m["rot_dps"] = r[0] * float(rd["rot"]) / float(rd["rot_time"])
 	return true
+
+
+# T51 Bind the Drowned: raises thralls beside the hero (one, or two with Two Bound); a new binding
+# replaces the oldest when all slots are taken.
+func bind_thralls() -> void:
+	var want: int = talents.thrall_count()
+	var spots: Array[Vector2i] = []
+	for r in range(1, 4):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var t := player + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) == r and tile_free(t):
+					spots.append(t)
+	var made := 0
+	while made < want:
+		var mine := npcs.filter(func(n): return n["kind"] == "thrall")
+		if mine.size() >= want:
+			remove_npc(mine[0])
+		if spots.is_empty():
+			break
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		spawn_npc("thrall", spots.pop_front(), rng)
+		var th: Dictionary = npcs[npcs.size() - 1]
+		th["life"] = talents.thrall_time()
+		th["shot_t"] = 0.5
+		th["face"] = "180"
+		made += 1
+
+
+func remove_npc(n: Dictionary) -> void:
+	(n["spr"] as Node).queue_free()
+	npcs.erase(n)
+
+
+func clear_thralls() -> void:
+	for n in npcs.filter(func(x): return x["kind"] == "thrall"):
+		remove_npc(n)
 
 
 # Shoulder Rush: the hero slides to the free tile next to the foe over 0.15 s.
@@ -2288,6 +2416,7 @@ func damage_hero(dmg: int, col: Color) -> void:
 	if hero_hp <= 0:
 		hero_hp = 0
 		hero_dead = true
+		clear_thralls()
 		dead_time = 0.0
 		attacking = false
 		attack_target = null

@@ -168,6 +168,8 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 					for m: Dictionary in monsters:
 						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
 							hits.append({"m": m, "mult": mult, "kind": id})
+		"bind_drowned":
+			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"iron_skin":
 			skin_t = float(Data.find("iron_skin")["duration"])
 			hits.append({"m": null, "mult": 0.0, "kind": id})

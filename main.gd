@@ -366,6 +366,7 @@ var faded: Array = []
 var buildings: Array = []   # {rect: Rect2i, slices: [Sprite2D]}
 var npcs: Array = []
 var bolts: Array = []
+var fire_rings: Array = []   # Flashfire rings (T49): {age, range}
 var water_root: Node2D
 var ground_root: Node2D
 var decal_root: Node2D
@@ -984,6 +985,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 	floaters.clear()
 	flashes.clear()
 	bolts.clear()
+	fire_rings.clear()
 	if abilities != null:
 		abilities.power = 0
 	attack_target = null
@@ -2190,6 +2192,12 @@ func use_ability(id: String) -> bool:
 			hero_hp = mini(max_hp(), hero_hp + heal)
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "+%d" % heal, Color(0.4, 1.0, 0.4))
 		return true
+	if id == "ash_ward":
+		abilities.ward_t *= pf
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Ash Ward", Color(0.8, 0.6, 0.4))
+		return true
+	if id == "flashfire":
+		fire_rings.append({"age": 0.0, "range": talents.flash_range()})
 	if id == "shoulder_rush":
 		rush_to(hits[0]["m"])
 	for h: Dictionary in hits:
@@ -2197,9 +2205,9 @@ func use_ability(id: String) -> bool:
 		if id == "shoulder_rush":
 			m["stun_t"] = float(talents.Data.find("shoulder_rush")["stun"])
 		var r := hero_roll(h["mult"] * pf)
-		var flash := Color(1.6, 0.8, 0.3) if id == "firebolt" else Color(1.8, 1.8, 1.8)
+		var flash := Color(1.6, 0.8, 0.3) if id in ["firebolt", "flashfire"] else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
-		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id == "firebolt" else Color(1.0, 1.0, 1.0), true)
+		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
 	return true
 
 
@@ -2243,6 +2251,14 @@ func damage_hero(dmg: int, col: Color) -> void:
 		return
 	if abilities.skin_active():
 		dmg = maxi(1, roundi(dmg * float(talents.Data.find("iron_skin")["taken"])))
+	if abilities.ward_active() and hero_mp > 0:
+		var half := dmg / 2
+		var paid := mini(half, hero_mp / int(talents.Data.find("ash_ward")["per_mana"]))
+		if paid > 0:
+			hero_mp -= paid * int(talents.Data.find("ash_ward")["per_mana"])
+			dmg -= paid
+		else:
+			paid = 0
 	hero_hp -= dmg
 	sound.play("hero_hurt")
 	since_hit = 0.0
@@ -2509,6 +2525,10 @@ func monster_bite(m: Dictionary) -> void:
 		return
 	var dmg: Array = MonsterTypes.TYPES[m["type"]]["dmg"]
 	damage_hero(int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"]))), Color(1.0, 0.3, 0.3))
+	if abilities.ward_active() and talents.burning_ward() and m["alive"]:
+		var fire := int(talents.Data.find("burning_ward")["fire"])
+		feedback.flash(m["spr"], Color(1.6, 0.8, 0.3), monster_tint(m))
+		hurt_monster(m, fire, false, Color(1.0, 0.5, 0.15))
 
 
 func update_monsters(delta: float) -> void:
@@ -2709,6 +2729,10 @@ func update_floaters(delta: float) -> void:
 			floaters.remove_at(i)
 	for gi: Dictionary in ground_items:
 		gi["age"] += delta
+	for i in range(fire_rings.size() - 1, -1, -1):
+		fire_rings[i]["age"] += delta
+		if fire_rings[i]["age"] > 0.5:
+			fire_rings.remove_at(i)
 	for i in range(bolts.size() - 1, -1, -1):
 		bolts[i]["age"] += delta
 		if bolts[i]["age"] > 0.25:
@@ -3121,6 +3145,12 @@ func draw_fx(ci: CanvasItem) -> void:
 	tp.append(tp[0])
 	ci.draw_polyline(tp, Color(0.9, 0.8, 0.2), 2.0)
 
+	for fr: Dictionary in fire_rings:
+		var k: float = fr["age"] / 0.5
+		var pts := diamond(grid_to_screen(draw_grid), (float(fr["range"]) * 2.0 + 1.0) * k)
+		pts.append(pts[0])
+		ci.draw_polyline(pts, Color(1.0, 0.55, 0.15, 1.0 - k), 6.0)
+		ci.draw_polyline(pts, Color(1.0, 0.9, 0.5, 1.0 - k), 2.0)
 	for b: Dictionary in bolts:
 		var a: float = 1.0 - b["age"] / 0.25
 		ci.draw_line(b["from"], b["to"], Color(0.8, 0.9, 1.0, a), 4.0)

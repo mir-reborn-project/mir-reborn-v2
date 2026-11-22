@@ -262,7 +262,13 @@ Drowned both read as monsters; levelling wasn't played enough (Gate 13
 asks again). The plaza does **not** pass: the houses and the ground and
 street, because in Mir "the texture are more detailed". The style is free
 ("I don't mind which part of the world it is"), so T81's village stays.
-Plaza first, then Mir's scale (owner's pick).
+Plaza first, then Mir's scale (owner's pick). Two notes after the review:
+"The borders between objects are not straight lines" (in Mir; T82b), and
+"Perhaps Norse would be a fun aesthetic?", which is open: T83 keeps T81's
+village unless the owner picks Norse before T83 starts (a short `.md`
+session then rewrites T83 for Norse houses: dark tarred timber, stone
+footings, turf or shingle roofs, carved gables; the architecture only, no
+real Norse gods or runes, as the temple line rules out real faiths).
 
 ### Gate 12 fixes — the plaza in detail
 
@@ -315,6 +321,36 @@ Judge every look in these cards at **1920×1080**, what the phone shows:
   - Files: `tools/polyhaven.py`, `tools/fetch_textures.py`,
     `tiles/saltmere/{grass,dirt,cobble,soil,planks}.png`, `data/maps.gd`,
     `ground.gdshader`.
+
+- [ ] **T82b Ragged borders** — model: Sonnet (budget 30) — `final`
+  - Why: Gate 12, owner: "The borders between objects are not straight
+    lines" (in Mir). Ours follow the layout's rectangles: `gen_world.py`
+    lays the plaza, the streets and the greens as rects and bands, and
+    `ground.gdshader` lets a border wander only about ±0.45 tiles (noise at
+    1/14 and 1/3.5 a tile), so a street's edge stays a ruled line.
+  - `ground.gdshader`: a third, large wander, noise at `g / 9.0` adding up
+    to `warp_large` tiles (a new uniform; `"warp_large"` in a map's
+    `"splat"`, set beside `warp` in `main.gd`; Saltmere 1.2, other maps 0),
+    so edges bulge and bite over several tiles; rigid grounds (planks)
+    still skip it.
+  - `tools/gen_world.py`, with its own `random.Random(1212)` after every
+    existing placement (earlier spawns and props stay put); ground only,
+    inside the slice (the plaza, the street to the north gate, the wilds
+    just outside it):
+    - frayed cobble edges: along every cobble–grass or cobble–dirt border
+      about one cobble tile in four drops out, and grass or dirt tongues
+      1–3 tiles long reach into the cobbles;
+    - a worn dirt apron, one tile and ragged, round each house's footprint
+      and each stall, so nothing meets cobble or grass on a ruled line;
+    - dirt paths worn across the greens where people cut corners (each
+      door to the nearest street, one tile wide, wandering).
+    Never on water, blocks, buildings, structures, props or portals;
+    walkability unchanged.
+  - Test: all tests pass; `git diff data/world_saltmere.gd` shows only
+    ground characters changed.
+  - Images: one shot of the plaza (`w_merchant`) at 1920×1080, viewed once.
+  - Files: `ground.gdshader`, `main.gd` (the `"splat"` keys loop),
+    `data/maps.gd`, `tools/gen_world.py`, `data/world_saltmere.gd`.
 
 - [ ] **T83 The plaza's houses in detail** — model: Sonnet (budget 40) —
   `final`
@@ -372,7 +408,8 @@ Judge every look in these cards at **1920×1080**, what the phone shows:
   phone (the web build on itch.io, or the APK from the `dev` release) and
   looks at the plaza and the street to the north gate by day and by night,
   beside the Mir shots sent at Gate 12. Play notes: is the ground as
-  detailed as Mir's now; the houses; do the houses look sharper than the
+  detailed as Mir's now; are the borders ragged enough; the houses; do
+  the houses look sharper than the
   stalls and people round them (if so, Later's 1.5× line is next)? If the
   plaza passes, the slice passes, art outside it may be `final`, and Mir's
   scale starts (T59).
@@ -921,5 +958,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-22 | Gate 12 review | DONE | ~40 | none (`.md` only; main green, run 224) | Top model; no game code. No play notes in the message; six tap questions and three Mir screenshots from the owner: the heroes "a little similar" but fine for the first gear; the townsfolk read as Saltmere's; the Bones and the Drowned read as monsters; levelling not judged (Gate 13 asks); the plaza fails on texture detail (houses, ground and street; any style). Ran the screenshot tour and viewed `w_merchant` and T81's renders at 1:1, and read Poly Haven's `dimensions` for every photo in use: no relief anywhere (de-lit photos), ground drawn 1.6–2.4× and thatch 2.8× larger than life, building photos shrunk to 256 px, and the phone shows 1× sprites at 1.5×. Cards T82 (ground), T83 (the houses' textures), T84 (the houses at 1.5×), then Gate 12b; Mir's scale waits for it. Since Gate 11: T75 ~60 of 45 and T77 ~60 of 35 ran over (background renders killed, packs fetched again each session), T80 ~45 of 40, the rest within budget; main's only red run since was the wildlife flake (208), fixed by the 2026-11-22 owner request. Archived the Gate 11 fix, Milestone 13, Gate 12 and their Log rows; CI filled in. |
+| 2026-11-22 | Gate 12 review | DONE | ~40 | none (`.md` only; main green, run 224) | Top model; no game code. No play notes in the message; six tap questions and three Mir screenshots from the owner: the heroes "a little similar" but fine for the first gear; the townsfolk read as Saltmere's; the Bones and the Drowned read as monsters; levelling not judged (Gate 13 asks); the plaza fails on texture detail (houses, ground and street; any style). Ran the screenshot tour and viewed `w_merchant` and T81's renders at 1:1, and read Poly Haven's `dimensions` for every photo in use: no relief anywhere (de-lit photos), ground drawn 1.6–2.4× and thatch 2.8× larger than life, building photos shrunk to 256 px, and the phone shows 1× sprites at 1.5×. Cards T82 (ground), T83 (the houses' textures), T84 (the houses at 1.5×), then Gate 12b; after the PR, two owner notes: ragged borders (T82b) and Norse houses (open; T83 keeps the village unless the owner picks Norse first); Mir's scale waits for it. Since Gate 11: T75 ~60 of 45 and T77 ~60 of 35 ran over (background renders killed, packs fetched again each session), T80 ~45 of 40, the rest within budget; main's only red run since was the wildlife flake (208), fixed by the 2026-11-22 owner request. Archived the Gate 11 fix, Milestone 13, Gate 12 and their Log rows; CI filled in. |
 | 2026-11-22 | Owner request: runs failing on the hind | DONE | ~36 | green (PR run 223; main run 224) | Not a card. `wildlife` failed about one run in six (CI runs 208, 209 and 219's first attempt; locally 3/24 and 11/60): `wild_flee_goal` could pick a tile on the hero's side, so the hind ran at or past the hero, and a step blocked by another animal (the stag standing between them, a rook on the way home) ended the move on the spot, so it settled 1–5 tiles from the hero for 4 s or idled 5 tiles from home. `main.gd` only: flee goals on the far side (any if cornered), a blocked step re-routes round the animal to the same end, and a run that ends within 6 tiles of the hero runs on. Test unchanged; locally wildlife 100/100 (ends 6–8 tiles away) and run_all all pass. |

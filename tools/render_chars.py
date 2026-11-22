@@ -1183,6 +1183,8 @@ def render_char(name, spec, tmp):
         f.write('{"frame": %d, "feet": %d}' % (frame, spec.get("feet", FEET)))
     sc = bpy.context.scene
     for anim, (action, step) in spec["anims"].items():
+        if os.environ.get("ONLY") and anim not in os.environ["ONLY"].split(","):
+            continue            # ONLY=Idle,Run renders just those clips (a long set in several sittings)
         act = set_action(src or rig, action)
         f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
         frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame

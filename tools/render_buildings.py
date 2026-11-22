@@ -67,7 +67,7 @@ def tex_path(name):
 REAL_M = {"thatch_roof_angled": 0.54, "reed_roof_04": 2.5, "clay_plaster": 2.0, "rough_plaster_broken": 1.5,
           "old_stone_wall_02": 2.09, "mossy_stone_wall": 2.0, "weathered_brown_planks": 1.8, "wood_planks_dirt": 2.0}
 VILLAGE_M = {"daub": 2.0, "daub_b": 2.0, "timber_dark": 1.8, "field": 2.09, "field_b": 2.0, "planks_v": 2.0,
-             "thatch": 0.54, "thatch_b": 2.5}                       # texture name -> metres per repeat
+             "thatch": 0.54, "thatch_b": 2.5, "tar": 2.0, "tar_t": 1.8, "turf": 2.0}                       # texture name -> metres per repeat
 
 
 def wattle(w, h, rng):
@@ -101,6 +101,9 @@ def ragged_mask(size, cx, cy, r, rng):
     return np.clip((1.0 + 0.9 * (noise - 0.5) - dist) * 6 + 0.5, 0, 1)
 
 
+DAUB_SAT = 0.6
+
+
 def daub(base, tone, patches, seed, size=1024):
     """Cracked clay plaster (2 m of photo, `size` px) with small ragged patches fallen off over wattle: the village
     wall texture. Returns the colour and its normal map (flat inside the patches)."""
@@ -132,6 +135,8 @@ def daub(base, tone, patches, seed, size=1024):
         img = img * (1 - 0.8 * lip[..., None]) + 0.8 * lip[..., None] * np.array([38, 28, 20.0])
         img = img * (1 - m[..., None]) + wat * m[..., None]
         nor = nor * (1 - m[..., None]) + np.array([128, 128, 255.0]) * m[..., None]
+    grey = img.mean(axis=2, keepdims=True)                  # T85: orange-tan pulled towards grey-buff (0.6x saturation)
+    img = grey + DAUB_SAT * (img - grey)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)), Image.fromarray(np.clip(nor, 0, 255).astype(np.uint8))
 
 
@@ -163,7 +168,7 @@ def village_textures():
         col, nor = daub("clay_plaster", tone, patches, seed)
         col.save(tex_path(name))
         nor.save(tex_path(name + "_n"))
-    lit_photo("weathered_brown_planks", 0.12).save(tex_path("timber_dark"))
+    lit_photo("weathered_brown_planks", 0.09).save(tex_path("timber_dark"))          # T85: darker, older
     save_relief("timber_dark", "weathered_brown_planks")
     lit_photo("old_stone_wall_02", 0.3).save(tex_path("field"))
     save_relief("field", "old_stone_wall_02", True)
@@ -175,6 +180,14 @@ def village_textures():
     save_relief("thatch_b", "reed_roof_04", True)
     lit_photo("wood_planks_dirt", 0.22).save(tex_path("planks_v"))
     save_relief("planks_v", "wood_planks_dirt")
+    # T85 Norse: upright tarred planks (the planks photo at about 0.35x, a little warm), near-black timber,
+    # and the ground's grass photo (2.0 m) with its relief for the turf roof
+    lit_photo("wood_planks_dirt", 0.075, (1.0, 0.9, 0.78)).save(tex_path("tar"))
+    save_relief("tar", "wood_planks_dirt")
+    lit_photo("weathered_brown_planks", 0.05, (1.0, 0.9, 0.8)).save(tex_path("tar_t"))
+    save_relief("tar_t", "weathered_brown_planks")
+    lit_photo("forrest_ground_01", 0.34, (0.86, 1.1, 0.74)).save(tex_path("turf"))
+    save_relief("turf", "forrest_ground_01", True)
 
 
 def make_textures():
@@ -294,7 +307,7 @@ def mat_image(name, img, rough=0.85, emit=0.0, real=None, courses=None):
     return m
 
 
-def weather(mat, z0, z1, lo, hi):
+def weather(mat, z0, z1, lo, hi, jitter=0.0):
     """Multiplies the colour by a ramp over world height: `lo` at z0 to `hi` at z1 (grime at the foot of a wall,
     thatch darker towards the eaves, soot towards a chimney top)."""
     nt = mat.node_tree
@@ -306,13 +319,139 @@ def weather(mat, z0, z1, lo, hi):
     mr = nt.nodes.new("ShaderNodeMapRange")
     mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = z0, z1
     mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, hi
-    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    if jitter:                         # T85: the ramp's edge broken by noise (damp rising, not a band)
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = 3.5
+        nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+        sub = nt.nodes.new("ShaderNodeMath")
+        sub.operation, sub.inputs[1].default_value = "SUBTRACT", 0.5
+        nt.links.new(nz.outputs["Fac"], sub.inputs[0])
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation, mul.inputs[1].default_value = "MULTIPLY", jitter * 2
+        nt.links.new(sub.outputs[0], mul.inputs[0])
+        add = nt.nodes.new("ShaderNodeMath")
+        add.operation = "ADD"
+        nt.links.new(sep.outputs["Z"], add.inputs[0])
+        nt.links.new(mul.outputs[0], add.inputs[1])
+        nt.links.new(add.outputs[0], mr.inputs["Value"])
+    else:
+        nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
     mix.inputs["Factor"].default_value = 1.0
     nt.links.new(src, mix.inputs["A"])
     nt.links.new(mr.outputs["Result"], mix.inputs["B"])
     nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+
+
+def _mixcol(mat, fac_socket, rgb_b, mode="MIX"):
+    """Mixes the material's base colour towards `rgb_b` (a socket or an rgb) by `fac_socket`."""
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", mode
+    nt.links.new(fac_socket, mix.inputs["Factor"])
+    nt.links.new(src, mix.inputs["A"])
+    if isinstance(rgb_b, tuple):
+        mix.inputs["B"].default_value = (*rgb_b, 1)
+    else:
+        nt.links.new(rgb_b, mix.inputs["B"])
+    nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+
+
+def _ramp(nt, src, a, b):
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = a, b
+    nt.links.new(src, mr.inputs["Value"])
+    return mr.outputs["Result"]
+
+
+def cracks(mat, seed=0):
+    """T85: a few hairline cracks in the daub: the edges of a 3D Voronoi, thin, shown only where a noise says so."""
+    nt = mat.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.feature = "DISTANCE_TO_EDGE"
+    vo.inputs["Scale"].default_value = 1.3
+    vo.inputs["Scale"].default_value = 1.3 + 0.01 * seed
+    nt.links.new(geo.outputs["Position"], vo.inputs["Vector"])
+    line = _ramp(nt, vo.outputs["Distance"], 0.03, 0.008)           # 1 at the edge, 0 away from it
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 0.9
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    sparse = _ramp(nt, nz.outputs["Fac"], 0.52, 0.62)
+    both = nt.nodes.new("ShaderNodeMath")
+    both.operation = "MULTIPLY"
+    nt.links.new(line, both.inputs[0])
+    nt.links.new(sparse, both.inputs[1])
+    _mixcol(mat, both.outputs[0], (0.015, 0.012, 0.01))
+
+
+def moss(mat):
+    """T85: moss on the upward-facing parts of the footing stones, patchy."""
+    nt = mat.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Normal"], sep.inputs[0])
+    up = _ramp(nt, sep.outputs["Z"], 0.55, 0.9)
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 14
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    patch = _ramp(nt, nz.outputs["Fac"], 0.47, 0.62)
+    both = nt.nodes.new("ShaderNodeMath")
+    both.operation = "MULTIPLY"
+    nt.links.new(up, both.inputs[0])
+    nt.links.new(patch, both.inputs[1])
+    _mixcol(mat, both.outputs[0], (0.04, 0.075, 0.02))
+
+
+def streak_mat():
+    """T85: a dark run-off stain, a quad hung below a sill or the eaves: darkest at its top, broken into vertical
+    streaks by noise stretched along z, tapering at the sides."""
+    m = bpy.data.materials.new("streak")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.012, 0.01, 0.008, 1)
+    b.inputs["Roughness"].default_value = 1.0
+    uv = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (3.0, 0.45, 1.0)
+    nt.links.new(uv.outputs["UV"], mp.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.5
+    nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(uv.outputs["UV"], sep.inputs[0])
+    streaks = _ramp(nt, nz.outputs["Fac"], 0.42, 0.62)
+    fade = nt.nodes.new("ShaderNodeMath")                               # v^1.6: strongest at the top
+    fade.operation, fade.inputs[1].default_value = "POWER", 1.6
+    nt.links.new(sep.outputs["Y"], fade.inputs[0])
+    edge = nt.nodes.new("ShaderNodeMath")                               # u(1-u)*4: tapers at the sides
+    edge.operation = "MULTIPLY"
+    one = nt.nodes.new("ShaderNodeMath")
+    one.operation, one.inputs[0].default_value = "SUBTRACT", 1.0
+    nt.links.new(sep.outputs["X"], one.inputs[1])
+    nt.links.new(sep.outputs["X"], edge.inputs[0])
+    nt.links.new(one.outputs[0], edge.inputs[1])
+    e4 = nt.nodes.new("ShaderNodeMath")
+    e4.operation, e4.use_clamp = "MULTIPLY", True
+    e4.inputs[1].default_value = 5.0
+    nt.links.new(edge.outputs[0], e4.inputs[0])
+    a1 = nt.nodes.new("ShaderNodeMath")
+    a1.operation = "MULTIPLY"
+    nt.links.new(streaks, a1.inputs[0])
+    nt.links.new(fade.outputs[0], a1.inputs[1])
+    a2 = nt.nodes.new("ShaderNodeMath")
+    a2.operation = "MULTIPLY"
+    nt.links.new(a1.outputs[0], a2.inputs[0])
+    nt.links.new(e4.outputs[0], a2.inputs[1])
+    a3 = nt.nodes.new("ShaderNodeMath")
+    a3.operation, a3.inputs[1].default_value = "MULTIPLY", 0.7
+    nt.links.new(a2.outputs[0], a3.inputs[0])
+    nt.links.new(a3.outputs[0], b.inputs["Alpha"])
+    return m
 
 
 def mat_colour(name, rgb, rough=0.6, metal=0.0, emit=0.0):
@@ -468,14 +607,19 @@ def add_tri(name, pts, mat):
     me.materials.append(mat)
 
 
+# T85, every look: the walls worn (damp rising, streaks, cracks, moss), a hood and a lantern over the door, shutters,
+# sagging ridge and eaves (8 cm at mid-span), a firewood stack beside the door.
+SHARED = dict(sign=False, worn=True, hood=True, lantern=True, woodpile=True, shutters=True, sag=0.08)
+
 # Building kinds built by timber_house(): each preset overrides the inn's constants (T25).
 # foot = footprint in tiles (w along grid x, d along grid y); tall = height in metres that the
 # canvas must hold. layout: "house" (storeys of plaster and timber), "warehouse", "smithy".
 PRESETS = {
-    "inn": dict(layout="house", foot=(7, 9), tall=11.6, storeys=2, storey=2.6, jetty=0.4, pitch=50, eave=0.5,
+    "inn": dict(turf=None, layout="house", foot=(7, 9), tall=11.6, storeys=2, storey=2.6, jetty=0.4, pitch=50, eave=0.5,
                 sill_g=1.0, win_h=1.2, u_win=(0, 2), sign=True, door_plain=False, dormer=False, leanto=False,
                 chimney=True, chim_v=1.3, gable=("plaster", "plaster"), gable_timbers=True, hoist=False,
-                win_w=0.9, recess=0.12, plinth=0.5, shutters=True, crook=0.0,
+                win_w=0.9, recess=0.12, plinth=0.5, shutters=True, crook=0.0, sag=0.0, norse=False, worn=False, hood=False,
+                lantern=False, woodpile=False, shutter_col=(0.17, 0.21, 0.17),
                 wall="plaster", timber_tex="timber", foot_tex="stone", thatch=None, roof_tex="roof", seed=0),
     "townhouse": dict(foot=(7, 8), sign=False, door_plain=True),
     "cottage": dict(foot=(6, 7), tall=7.0, storeys=1, jetty=0.0, pitch=45, eave=0.4, sill_g=0.95, win_h=1.0,
@@ -488,13 +632,20 @@ PRESETS = {
     # T81: the village look. Thatch (or planks), crooked dark timber, daub and wattle, fieldstone footings.
     "village_cottage": dict(foot=(6, 7), tall=7.8, storeys=1, jetty=0.0, pitch=47, eave=0.45, sill_g=0.95, win_h=0.8,
                             u_win=(2,), leanto=True, chimney=True, gable=("wall", "wall"), gable_timbers=False,
-                            win_w=0.65, recess=0.2, plinth=0.62, shutters=False, crook=1.0, door_plain=True,
-                            wall="daub", timber_tex="timber_dark", foot_tex="field", thatch="thatch", seed=3),
+                            win_w=0.65, recess=0.2, plinth=0.62, crook=1.0, door_plain=True,
+                            wall="daub", timber_tex="timber_dark", foot_tex="field", thatch="thatch", seed=3, **SHARED),
+    # T85: the Norse look. Upright tarred planks between corner posts, fieldstone footing, turf roof at 30 degrees,
+    # crossed gable boards.
+    "norse_cottage": dict(foot=(6, 7), tall=7.0, storeys=1, jetty=0.0, pitch=30, eave=0.45, sill_g=0.95, win_h=0.8,
+                          u_win=(2,), leanto=True, chimney=False, gable=("wall", "wall"), gable_timbers=False,
+                          win_w=0.65, recess=0.2, plinth=0.62, crook=1.0, door_plain=True, norse=True,
+                          wall="tar", timber_tex="tar_t", foot_tex="field", thatch=None, turf="turf", seed=3,
+                          shutter_col=(0.07, 0.055, 0.045), **{**SHARED}),
     "village_house": dict(foot=(7, 8), tall=12.0, storeys=2, jetty=0.45, pitch=50, eave=0.5, sill_g=1.0, win_h=0.85,
-                          u_win=(0, 2), leanto=True, chimney=True, sign=False, door_plain=True,
+                          u_win=(0, 2), leanto=True, chimney=True, door_plain=True,
                           gable=("wall", "wall"), gable_timbers=False,
-                          win_w=0.65, recess=0.2, plinth=0.62, shutters=False, crook=1.0,
-                          wall="daub_b", timber_tex="timber_dark", foot_tex="field_b", thatch="thatch_b", seed=11),
+                          win_w=0.65, recess=0.2, plinth=0.62, crook=1.0,
+                          wall="daub_b", timber_tex="timber_dark", foot_tex="field_b", thatch="thatch_b", seed=11, **SHARED),
     "village_smithy": dict(layout="smithy", foot=(7, 7), tall=7.2, storeys=1, storey=3.2, jetty=0.0, pitch=32,
                            eave=0.55, chim_v=0.75, gable=("planks", "stone"), leanto=True,
                            shutters=False, crook=0.8, timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v",
@@ -538,11 +689,12 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     CHIM_W, CHIM_D, CHIM_ABOVE = 0.7, 0.9, 1.0
     INSET = 0.25              # walls are built this far behind the face so that recesses show
 
-    village = preset.startswith("village")                      # T83: photos at real size, with relief and weathering
+    village = preset.startswith(("village", "norse"))                      # T83: photos at real size, with relief and weathering
     plaster = mat_image("plaster", K["wall"])
     timber = mat_image("timber", K["timber_tex"], rough=0.8)
     stone = mat_image("stone", K["foot_tex"])
     roofm = mat_image("roof", K["roof_tex"], rough=0.8)
+    turfm = mat_image("turf", K["turf"], rough=1.0, real=VILLAGE_M["turf"]) if K["turf"] else None
     thatchm = (mat_image("thatch", K["thatch"], rough=1.0, real=VILLAGE_M[K["thatch"]], courses=0.3)
                if K["thatch"] and village else mat_image("thatch", K["thatch"], rough=1.0) if K["thatch"] else None)
     planks = mat_image("planks", "planks_v" if village else "planks", rough=0.8)
@@ -555,10 +707,19 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                        (planks, "planks_v"), (chim, K["foot_tex"]), (soot, K["foot_tex"])):
             scale[m.name] = (VILLAGE_M.get(tex, 2.1),) * 2
             if m not in (roofm,):
-                weather(m, 0.0, 0.5, 0.45, 1.0)                     # grime on the walls' bottom 0.5 m
+                if K["worn"]:
+                    weather(m, 0.0, 0.8, 0.4, 1.0, jitter=0.3)     # T85: damp rising to about 0.8 m, its top edge broken
+                else:
+                    weather(m, 0.0, 0.5, 0.45, 1.0)                 # grime on the walls' bottom 0.5 m
+        if K["worn"]:
+            moss(stone)
+            if K["wall"].startswith("daub"):
+                cracks(plaster, K["seed"])
     iron = mat_colour("iron", (0.1, 0.1, 0.1), 0.5, 0.8)
     glass = mat_colour("glass", (0.03, 0.04, 0.05), 0.15)
-    shutter = mat_colour("shutter", (0.17, 0.21, 0.17), 0.8)
+    shutter = mat_colour("shutter", K["shutter_col"], 0.8)
+    lamp = mat_colour("lantern", (1.0, 0.7, 0.3), 0.3, 0.0, emit=3.0)
+    streak = streak_mat() if K["worn"] else None
     board = mat_colour("signboard", (0.12, 0.09, 0.07), 0.8)
     coal = mat_colour("coal", (0.03, 0.025, 0.025), 0.9)
     logs = mat_colour("logs", (0.18, 0.11, 0.07), 0.9)
@@ -617,6 +778,14 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     def fquad(side, a0, a1, z0, z1, n, mat):
         poly([S(side, a0, n, z0), S(side, a1, n, z0), S(side, a1, n, z1), S(side, a0, n, z1)], mat)
 
+    def fquad_uv(side, a0, a1, z0, z1, n, mat):
+        add_quad("streak", [P(S(side, a0, n, z0)), P(S(side, a1, n, z0)), P(S(side, a1, n, z1)), P(S(side, a0, n, z1))],
+                 [(0, 0), (1, 0), (1, 1), (0, 1)], mat)
+
+    def sprofile(side, a0, a1, pts, mat):
+        """A prism: the outline `pts` ((n, z) pairs) in the plane across a face, extruded from a0 to a1 along it."""
+        extrude([S(side, a0, n, z) for n, z in pts], S(side, a1, 0, 0) - S(side, a0, 0, 0), mat)
+
     def fslab(side, pts, n0, n1, mat):
         base = [S(side, a, n0, z) for a, z in pts]
         extrude(base, S(side, 0, n1, 0) - S(side, 0, n0, 0), mat)
@@ -644,8 +813,11 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         for z in (z0, z1):
             poly([S(side, a0, n, z), S(side, a1, n, z), S(side, a1, n - depth, z), S(side, a0, n - depth, z)], mat)
 
+    wins = []                                   # T85: every window (side, centre, n, sill, width), for the run-off streaks
+
     def window(side, ac, n, sill, ww=None, wh=None, shutters=True):
         ww, wh = ww or WIN_W, wh or WIN_H
+        wins.append((side, ac, n, sill, ww))
         a0, a1, z0, z1 = ac - ww / 2, ac + ww / 2, sill, sill + wh
         reveal(side, a0, a1, z0, z1, n, WIN_RECESS, plaster)
         fquad(side, a0, a1, z0, z1, n - WIN_RECESS + 0.02, glass)
@@ -674,6 +846,8 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         """Posts, rails and braces on one storey of one face; windows in the bays listed."""
         edges = edges or [A0 + (A1 - A0) * i / nbays for i in range(nbays + 1)]
         for i, e in enumerate(edges):
+            if K["norse"] and i not in (0, nbays):
+                continue                                           # T85 Norse: corner posts only
             half = BEAM_W / 2 * (1.25 if i in (0, nbays) else 1.0)
             lo, hi = (e, e + 2 * half) if i == 0 else (e - 2 * half, e) if i == nbays else (e - half, e + half)
             fbox(side, lo, hi, n, n + BEAM_OUT + (0.02 if i in (0, nbays) else 0), z0, z1, timber)
@@ -682,7 +856,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             if i != door_bay:
                 fbox(side, a0, a1, n, n + BEAM_OUT, z0, z0 + BEAM_W, timber)
             fbox(side, a0, a1, n, n + BEAM_OUT, z1 - BEAM_W, z1, timber)
-            if i not in win_bays and i != door_bay:
+            if i not in win_bays and i != door_bay and not K["norse"]:
                 brace(side, a0 + BEAM_W / 2, z0 + BEAM_W, a1 - BEAM_W / 2, z1 - BEAM_W, n, i % 2 == 1)
         return edges
 
@@ -829,6 +1003,49 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             fbox("y", sa - 0.02, sa + 0.02, 0.8, 0.84, 2.0, 2.3, iron)
             fbox("y", sa - 0.03, sa + 0.03, 0.3, 0.8, 1.65, 2.1, board)
             fbox("y", sa - 0.035, sa + 0.035, 0.28, 0.82, 1.62, 1.66, iron)
+        if K["worn"]:
+            side_free = -1 if wc > dx else 1                     # the door's side away from the window
+            # hood over the door: a pent roof of planks on two brackets, 0.5 m deep
+            zh = 2.75 if J == 0 else 2.5                         # under a jetty it must clear the joists
+            hh = 0.75
+            sprofile("y", dx - hh, dx + hh, [(-0.02, zh), (0.52, zh - 0.2), (0.52, zh - 0.14), (-0.02, zh + 0.06)], planks)
+            for a in (dx - hh + 0.06, dx + hh - 0.12):
+                sprofile("y", a, a + 0.06, [(0.0, zh - 0.02), (0.0, zh - 0.5), (0.45, zh - 0.17)], timber)
+            # lantern on an iron bracket beside the door
+            la = dx + side_free * 0.95
+            if not K["sign"]:
+                fbox("y", la - 0.02, la + 0.02, 0.0, 0.36, 2.28, 2.32, iron)
+                fbox("y", la - 0.02, la + 0.02, 0.0, 0.05, 1.95, 2.32, iron)
+                fbox("y", la - 0.015, la + 0.015, 0.2, 0.36, 2.0, 2.28, iron)
+                fbox("y", la - 0.01, la + 0.01, 0.34, 0.36, 2.0, 2.3, iron)
+                fbox("y", la - 0.08, la + 0.08, 0.27, 0.43, 1.96, 1.99, iron)                      # lantern: base, glass, cap
+                fbox("y", la - 0.06, la + 0.06, 0.29, 0.41, 1.99, 2.17, lamp)
+                fbox("y", la - 0.09, la + 0.09, 0.26, 0.44, 2.17, 2.2, iron)
+                fbox("y", la - 0.05, la + 0.05, 0.3, 0.4, 2.2, 2.26, iron)
+            # a firewood stack beside the door: about 1.2 m long, 1.1 m high, 0.3 m deep, logs end-on
+            pa1 = dx + side_free * 0.85
+            pa0 = pa1 + side_free * 1.2
+            pa0, pa1 = min(pa0, pa1), max(pa0, pa1)
+            gdir = (g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()
+            rot = Vector((0, 0, 1)).rotation_difference(gdir).to_euler()
+            lrng = np.random.default_rng(K["seed"] + 40)
+            for r in range(9):
+                for c in range(9):
+                    if r >= 6 and lrng.random() < 0.3 * (r - 5):
+                        continue
+                    a = pa0 + 0.07 + c * (pa1 - pa0 - 0.14) / 8 + lrng.normal(0, 0.008)
+                    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.062 + lrng.uniform(-0.006, 0.01), depth=0.3 - lrng.uniform(0, 0.04),
+                                                        location=P(Vector((a, hd + 0.24 + lrng.uniform(-0.02, 0.02), 0.07 + r * 0.123 + (0.06 if c % 2 else 0)))),
+                                                        rotation=rot)
+                    bpy.context.active_object.data.materials.append(logs)
+            for a in (pa0 - 0.03, pa1 + 0.03):                                  # the two stakes
+                fbox("y", a - 0.035, a + 0.035, 0.34, 0.41, 0, 1.1, timber)
+            # run-off streaks: under every sill, and from under the eaves
+            for sd, ac, n, sill, ww in wins:
+                lo = max(sill - 0.07 - 0.95, PLINTH_H + 0.02 if sill < STOREY else STOREY + FLOOR_T + 0.1)
+                fquad_uv(sd, ac - ww / 2 - 0.06, ac + ww / 2 + 0.06, lo, sill - 0.07, n + 0.012, streak)
+            fquad_uv("y", -hw, hw, top - 1.0, top, J + 0.012, streak)
+            fquad_uv("x", -hd, hd, top - 1.0, top, J + 0.012, streak)
     elif layout == "warehouse":
         warehouse_body()
     else:
@@ -844,14 +1061,23 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         if village:
             weather(thatchm, ze, zr, 0.55, 1.0)                                  # darker towards the eaves
         thatch_roof(thatchm, K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
-    for sgn, ue in (() if thatchm else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
+    if turfm:
+        turf_roof(turfm, mat_colour("earth", (0.075, 0.05, 0.035), 1.0), K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
+        eave_log = mat_image("eave_log", K["timber_tex"], rough=0.8)
+        for sg, ue in ((-1, ru0 - EAVE), (1, ru1 + EAVE)):                                   # a log along each eave
+            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.1, depth=rv1 - rv0 + 0.1,
+                                                location=P(Vector((ue + sg * 0.1, (rv0 + rv1) / 2, ze - 0.05))))
+            lo = bpy.context.active_object
+            lo.data.materials.append(eave_log)
+            lo.rotation_euler = Vector((0, 0, 1)).rotation_difference((g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()).to_euler()
+    for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
         prof = [(ue, ze), (um, zr), (um, zr - ROOF_T / math.cos(PITCH)), (ue, ze - ROOF_T / math.cos(PITCH))]
         extrude([Vector((a, rv0, z)) for a, z in prof], Vector((0, rv1 - rv0, 0)), timber)
         nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
         slope = math.hypot(abs(um - ue), zr - ze)
         pts = [Vector((ue, rv0, ze)), Vector((um, rv0, zr)), Vector((um, rv1, zr)), Vector((ue, rv1, ze))]
         poly([p + nrm for p in pts], roofm, [(0, 0), (0, slope / 2.1), ((rv1 - rv0) / 2.1, slope / 2.1), ((rv1 - rv0) / 2.1, 0)])
-    if not thatchm:
+    if not thatchm and not turfm:
         box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)           # ridge board
     for vv, sgn in ((hd + J, 1), (-hd, -1)):                                                    # gable walls
         tri = [Vector((ru0, vv, z_wall - 0.05)), Vector((ru1, vv, z_wall - 0.05)), Vector((um, vv, zr - 0.3))]
@@ -915,8 +1141,37 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                     continue
                 v = lv0 + 0.1 + c * 0.22
                 box(hw + 0.08, hw + dep - 0.16, v, v + 0.2, r * 0.23, r * 0.23 + 0.21, logs)
+    if K["norse"]:
+        # crossed gable boards on the visible end: a board along each verge, the two crossing 0.6 m above the ridge,
+        # their ends cut in a simple curl (a spiral, no heads or runes)
+        vn = J + EAVE + 0.01
+        for sg in (-1, 1):
+            ue = um + sg * (um - ru0 + EAVE + 0.04)
+            du, dz = um - ue, zr - ze
+            ln = math.hypot(du, dz)
+            du, dz = du / ln, dz / ln
+            nx, nz = sg * abs(dz), abs(du)                                    # out of the slope
+            off = 0.13                                                        # rides on the sod edge
+            start = (ue - du * 0.05 + nx * off, ze - dz * 0.05 + nz * off)
+            cross = (um + du * 0.6 + nx * off, zr + dz * 0.6 + nz * off)
+            cl = [(start[0] + (cross[0] - start[0]) * k / 6, start[1] + (cross[1] - start[1]) * k / 6) for k in range(7)]
+            ang0 = math.atan2(dz, du)
+            dth = math.radians(250) / 12
+            pos = cross
+            for k in range(1, 13):                                            # the curl, tightening
+                ang = ang0 + sg * k * dth
+                ds = (0.15 - 0.09 * k / 12) * dth
+                pos = (pos[0] + math.cos(ang) * ds * 6, pos[1] + math.sin(ang) * ds * 6)
+                cl.append(pos)
+            for i, (q0, q1) in enumerate(zip(cl, cl[1:])):
+                ex, ez = q1[0] - q0[0], q1[1] - q0[1]
+                el = math.hypot(ex, ez) or 1.0
+                wd0 = 0.1 if i < 6 else 0.1 - 0.05 * (i - 5) / 12
+                px, pz = -ez / el * wd0, ex / el * wd0
+                fslab("y", [(q0[0] + px, q0[1] + pz), (q1[0] + px, q1[1] + pz), (q1[0] - px, q1[1] - pz), (q0[0] - px, q0[1] - pz)],
+                      vn, vn + 0.06, timber)
     if K["crook"]:
-        crooked(K["crook"], K["seed"])
+        crooked(K["crook"], K["seed"], K["sag"], (rv0, rv1), ze - 0.3)
     return zr + CHIM_ABOVE
 
 
@@ -970,6 +1225,64 @@ def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
     ro.rotation_euler = Vector((0, 0, 1)).rotation_difference(g.normalized()).to_euler()
 
 
+def turf_roof(mat, earth, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
+    """T85 Norse: both slopes as turf slabs: a sod edge 0.25 m thick along the eaves and the verges with dark earth
+    showing on its cut face, a lumpy grass top, a rolled ridge with a few tufts."""
+    rng = np.random.default_rng(seed + 100)
+    M = TILE_M * math.sqrt(2)
+    TH = 0.25
+    nu, nv = 6, max(10, int((rv1 - rv0) / 0.3))
+    wob = np.convolve(rng.normal(0, 1, nv + 5), np.ones(3) / 3, "same")[2:nv + 3]
+    rm = mat.get("real_m", 2.0)
+    for sgn, ue in ((-1, ru0 - eave), (1, ru1 + eave)):
+        nrm = (sgn * math.sin(pitch), math.cos(pitch))
+        T, B = [], []
+        for i in range(nu + 1):
+            s = i / nu
+            for j in range(nv + 1):
+                t = j / nv
+                lip = 0.04 * wob[j] * (1 - s) ** 2                              # an uneven sod edge
+                u = ue + (um - ue) * s + sgn * lip
+                z = ze + (zr - ze) * s - math.tan(pitch) * lip
+                z += 0.025 * rng.normal() * (0.3 + s)                           # lumps
+                top = Vector((u, rv0 + (rv1 - rv0) * t, z))
+                T.append(top)
+                B.append(Vector((u - nrm[0] * TH, top.y, z - nrm[1] * TH)))
+        idx = lambda i, j: i * (nv + 1) + j
+        V = [P2(p, M) for p in T + B]
+        n0 = len(T)
+        pts = T + B
+        F, E = [], []
+        for i in range(nu):
+            for j in range(nv):
+                F.append((idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)))
+        for j in range(nv):                                                    # the eave's cut face
+            E.append((idx(0, j), idx(0, j + 1), n0 + idx(0, j + 1), n0 + idx(0, j)))
+        for i in range(nu):                                                    # and the verges'
+            E.append((idx(i, 0), n0 + idx(i, 0), n0 + idx(i + 1, 0), idx(i + 1, 0)))
+            E.append((idx(i, nv), idx(i + 1, nv), n0 + idx(i + 1, nv), n0 + idx(i, nv)))
+        for i in range(nu):
+            E.append((n0 + idx(i, 0), n0 + idx(i, 1), n0 + idx(i + 1, 1), n0 + idx(i + 1, 0)))   # underside (hidden)
+        mesh_from("turf", V, F, mat, lambda k: (pts[k].y / rm, (pts[k].x + pts[k].z) / rm))
+        mesh_from("turf_edge", V, E, earth, lambda k: (0.0, 0.0))
+    # the rolled ridge, and tufts along it
+    gdir = (g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()
+    rot = Vector((0, 0, 1)).rotation_difference(gdir).to_euler()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.2, depth=(rv1 - rv0) + 0.1,
+                                        location=P2(Vector((um, (rv0 + rv1) / 2, zr + 0.02)), M), rotation=rot)
+    bpy.context.active_object.name = "turf_ridge"
+    bpy.context.active_object.data.materials.append(mat)
+    grass = mat_colour("tuft", (0.16, 0.24, 0.07), 0.9)
+    for c in range(6):
+        v = rv0 + 0.4 + (rv1 - rv0 - 0.8) * (c + rng.uniform(0.1, 0.9)) / 6
+        for _ in range(5):
+            bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=0.025, radius2=0.0, depth=rng.uniform(0.22, 0.34),
+                                            location=P2(Vector((um + rng.normal(0, 0.06), v + rng.normal(0, 0.06), zr + 0.2)), M),
+                                            rotation=(rng.normal(0, 0.35), rng.normal(0, 0.35), 0))
+            bpy.context.active_object.name = "turf_tuft"
+            bpy.context.active_object.data.materials.append(grass)
+
+
 def P2(p, M):
     return g2w(p.x / M, p.y / M, p.z)
 
@@ -991,7 +1304,7 @@ def mesh_from(name, V, F, mat, uvf):
     return o
 
 
-def crooked(amount, seed):
+def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0):
     """Leans and bows everything built so far a few degrees (a smooth warp of world space, so every
     post, beam and board that meets another still meets it). Big flat pieces are cut up first."""
     bpy.context.view_layer.update()          # objects made with rotations need their matrices
@@ -1005,10 +1318,14 @@ def crooked(amount, seed):
         dx = amount * zc * 0.05 * sa(0.7 * p.y + 0.4 * p.x + ph[0])
         dy = amount * zc * 0.04 * sa(0.6 * p.x - 0.5 * p.y + ph[1]) + amount * 0.05 * sa(1.7 * p.x + ph[3]) * min(z, 3.0) / 3
         dz = -amount * zc * 0.025 * (1 + sa(0.5 * p.x + 0.5 * p.y + ph[2])) - amount * 0.09 * sa(0.45 * (p.x - p.y) + ph[4]) ** 2 * zc / 6
+        if sag:      # T85: ridge and eaves sag by `sag` m at mid-span (the roof and what is above the eave line)
+            t = min(1.0, max(0.0, ((p.dot(gdir)) - ridge[0]) / (ridge[1] - ridge[0])))
+            dz -= sag * math.sin(math.pi * t) * min(1.0, max(0.0, (z - z_roof) / 0.6))
         return Vector((p.x + dx, p.y + dy, p.z + dz))
+    gdir = (g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()
     for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
         me = o.data
-        if not o.name.startswith("thatch"):
+        if not o.name.startswith(("thatch", "turf")):
             cuts = int(min(4, max(o.dimensions) / 0.9))
             if cuts:
                 bm = bmesh.new()
@@ -1089,7 +1406,7 @@ def components(rows):
     return out
 
 
-def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None):
+def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None):
     w, d = x1 - x0 + 1, y1 - y0 + 1
     pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
     tall = 11.0 if kind == "lighthouse" else PRESETS[kind]["tall"] if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
@@ -1103,7 +1420,7 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None):
     tall_px = tall * PX_PER_M * math.cos(ELEV)
     ext_l, ext_dn = (260, 220) if kind in PRESETS else (150, 110)       # the inn's wide halo needs more room
     ext_r, ext_up = int(sx * tall_px) + 80 + pad, int(-sy * tall_px) + 40 + pad
-    S = SCALE if kind.startswith("village") else 1.0       # T84: the slice's houses are stored at 1.5x, drawn at 1/1.5
+    S = SCALE if kind.startswith(("village", "norse")) else 1.0       # T84: the slice's houses are stored at 1.5x, drawn at 1/1.5
     cw, ch = width + ext_l + ext_r, height + ext_up + ext_dn
     sc = new_scene(cw, ch, anchor_y + ext_up, width / 2 + ext_l, S)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -1114,14 +1431,18 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None):
     else:
         house(x0, y0, x1, y1, doors, cx, cy)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
-    out = os.path.join(OUT, "bld_%d_%d.png" % (x0, y0))
+    out = mock or os.path.join(OUT, "bld_%d_%d.png" % (x0, y0))
     if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)
         shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize((cw, ch), Image.BILINEAR))
     img = img.crop((round(ext_l * S), round(ext_up * S), round((ext_l + width) * S), round((ext_up + height) * S)))
-    if kind.startswith("village"):                      # T83: a light unsharp mask on the colour pass only
+    if kind.startswith(("village", "norse")):           # T83: a light unsharp mask on the colour pass only
         sharp = img.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1, percent=60, threshold=0))
         sharp.putalpha(img.getchannel("A"))
         img = sharp
+    if mock:                                            # T85: a picture only; tiles/ and data/props.gd stay as they are
+        img.save(out, optimize=True)
+        print(kind, (x0, y0), "->", out, img.size, flush=True)
+        return
     img.quantize(256, method=Image.Quantize.FASTOCTREE).save(out, optimize=True)
     # the ground shadow (sun shadow + darkening along the walls), stored at half size
     ys, xs = np.nonzero(shadow > 0)
@@ -1196,6 +1517,13 @@ if __name__ == "__main__":
         sys.exit(0)
     rows = re.findall(r'^\t"([^"]*)",$', open(WORLD).read(), re.M)
     make_textures()
+    if "--look" in sys.argv:       # python3 tools/render_buildings.py 8_58 --look norse_cottage --out tools/mockups/house_norse.png
+        a = sys.argv
+        look, outp, fp = a[a.index("--look") + 1], a[a.index("--out") + 1], a[1]
+        comp = [c for c in components(rows) if "%d_%d" % (c[1], c[2]) == fp][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            render(look, *comp[1:], tmp, {}, None, mock=outp)
+        sys.exit(0)
     anchors = props3d.load_data()
     only = set(sys.argv[1:])               # e.g. "inn": render just that kind and touch nothing else
     if not only:

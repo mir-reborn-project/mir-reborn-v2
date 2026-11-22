@@ -289,7 +289,7 @@ The houses are built by `timber_house` in `tools/render_buildings.py`
 (T81's presets, T83's photos and relief, T84's `SCALE` 1.5). The camera
 sees two faces of each house: +v (the one with the door) and +u.
 
-- [ ] **T85 A Norse house beside the village one** — model: Sonnet
+- [x] **T85 A Norse house beside the village one** — model: Sonnet
   (budget 45) — `sketch` (a picture for the owner, like T64's; the game
   doesn't change)
   - Why: Gate 12b: the houses are "closer, not yet", and the owner wants

@@ -108,13 +108,13 @@ const NPC_TYPES := {
 	"thrall": {"names": ["Bound Drowned"], "set": "drowned", "tint": Color(0.7, 1.0, 0.8), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.95, 0.8), "label": false},
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk",
-		"tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
+		"women": ["Fishmonger", "Net Mender"], "tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
 	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6)},
 	# "shop": click to trade (shop_ui.gd); "face": fixed facing instead of a random one
 	"merchant": {"names": ["Odric the Pedlar"], "set": "merchant", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(1.0, 0.78, 0.35), "shop": true, "face": "180"},
 	# "quest": click to talk to the quest-giver (data/quests.gd)
-	"questgiver": {"names": ["Warden Hale"], "set": "sentry", "tint": Color(0.9, 0.8, 1.0), "scale": 1.05, "wander": 0,
+	"questgiver": {"names": ["Warden Hale"], "set": "warden", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
 	# behind the bar, polishing a tankard (owner request, 2026-11-20: the inn as a tavern)
 	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "barkeep", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
@@ -139,7 +139,7 @@ const NPC_TYPES := {
 	# (in front of the piano's last column)
 	"pianist": {"names": ["Old Fenn, Pianist"], "set": "pianist", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(0.85, 0.8, 0.95), "face": "315", "nudge": Vector2(-0.43, -0.5)},
-	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
+	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "gravedigger", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 	# T41: a CC0 test character for Gate 9 to judge (only in the Lineup gym)
 	# T52: the same test, Quaternius's Regular male in a villager's and a fighter's outfit
@@ -1572,14 +1572,17 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 		# one rendered townsperson, dyed differently per person
 		tint = tint * Color(rng.randf_range(0.75, 1.15), rng.randf_range(0.75, 1.1), rng.randf_range(0.7, 1.1))
 	spr.modulate = tint
+	var npc_name: String = pick(nt["names"], rng)
 	# Use the pre-rendered set if it's there, else fall back to the hero's sprites.
 	var set_id: String = nt.get("set", "townsfolk")
+	if kind == "townsfolk" and nt.get("women", []).has(npc_name):
+		set_id = "townsfolk_f"      # T79: the Fishmonger and the Net Mender are women
 	if get_tex(set_id, "Idle", nt.get("face", "180")) == null:
 		set_id = "townsfolk"
 	actors.add_child(spr)
 	add_actor_shadow(spr)
 	npcs.append({
-		"kind": kind, "name": pick(nt["names"], rng), "pos": p, "home": p, "draw": Vector2(p),
+		"kind": kind, "name": npc_name, "pos": p, "home": p, "draw": Vector2(p),
 		"spr": spr, "face": nt.get("face", ["090", "135", "180", "225"][rng.randi() % 4]), "anim": "Idle",
 		"anim_t": rng.randf() * 2.0, "move_t": rng.randf_range(1.0, 5.0), "path": [],
 		"busy": false, "victim": null, "hit_done": false, "shot_t": 0.0, "speed": 2.0, "set": set_id,

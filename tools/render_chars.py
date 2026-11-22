@@ -75,6 +75,7 @@ LINEN = ((0.60, 0.54, 0.42), 0.95, 0.0)     # undyed linen
 OCHRE = ((0.52, 0.35, 0.13), 0.9, 0.0)      # quilted tunic
 BROWN = ((0.19, 0.12, 0.07), 0.8, 0.0)      # studded leather
 HIDE = ((0.14, 0.05, 0.04), 0.7, 0.0)       # black-red hide
+HERO_TEX = {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png", "MI_Ranger": "Ranger/T_Ranger_3_BaseColor.png"}
 CHARS = {
     "pianist": {
         # the Tarred Gull's pianist (owner request, 2026-11-20): Quaternius's Regular male seated
@@ -130,23 +131,37 @@ CHARS = {
         "mute": (0.8, 0.9), "anims": {"Idle": ("Idle_Loop", 1)}, "dirs": [180],
         "stage": {"wipe": True},
     },
-    "sentry": {
-        # sentries stand their post: no walking or dying needed
-        "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Attack")},
-        "regions": {"torso": ((0.10, 0.13, 0.22), 0.85, 0.0), "skirt": ((0.10, 0.13, 0.22), 0.85, 0.0),
-                    "arms": ((0.36, 0.36, 0.37), 0.55, 0.55), "hands": ((0.16, 0.11, 0.08), 0.7, 0.0),
-                    "legs": ((0.18, 0.14, 0.11), 0.8, 0.0), "feet": ((0.09, 0.07, 0.05), 0.6, 0.0),
-                    "head": SKIN},
-        "gear": ["helmet", "sword"],
+    # T79: the town's people are Quaternius figures too (the game tints some of them)
+    "sentry": {      # the most armoured parts: Ranger coat, pauldron, boots; a helmet and a sword
+        "ue": {"parts": [("Male_Ranger_Body", (0.4, 0.46, 0.62)), ("Male_Ranger_Arms", (0.55, 0.57, 0.62)),
+                         ("Male_Ranger_Legs", (0.5, 0.45, 0.4)), ("Male_Ranger_Feet_Boots", (0.35, 0.3, 0.27)),
+                         ("Male_Ranger_Acc_Pauldron", (0.62, 0.62, 0.66))],
+               "tex": HERO_TEX, "hair": [], "gear": ["helmet"]},
+        "mute": (0.8, 0.9), "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Attack")}, "weapon": "bronze",
     },
-    "townsfolk": {
-        # light, neutral clothes: the game tints each townsperson differently
-        "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
-        "regions": {"torso": ((0.36, 0.28, 0.20), 0.9, 0.0), "skirt": ((0.36, 0.28, 0.20), 0.9, 0.0),
-                    "arms": ((0.58, 0.54, 0.46), 0.9, 0.0), "hands": SKIN,
-                    "legs": ((0.17, 0.15, 0.13), 0.85, 0.0), "feet": ((0.09, 0.07, 0.05), 0.7, 0.0),
-                    "head": SKIN},
-        "gear": ["hair"],
+    "warden": {      # Warden Hale: older, a long coat over the sentry's armour, a grey beard
+        "ue": {"parts": [("Male_Ranger_Body", (0.36, 0.38, 0.5)), ("Male_Ranger_Arms", (0.5, 0.5, 0.55)),
+                         ("Male_Ranger_Legs", (0.42, 0.38, 0.34)), ("Male_Ranger_Feet_Boots", (0.3, 0.26, 0.23)),
+                         ("Male_Ranger_Acc_Pauldron", (0.62, 0.62, 0.66))],
+               "tex": HERO_TEX, "hair": ["Hair_SimpleParted", "Hair_Beard"], "hair_tint": (0.72, 0.72, 0.7),
+               "gear": [("coat", (0.2, 0.22, 0.3))]},
+        "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_CIVIL["Idle"]},
+    },
+    "townsfolk": {   # plain working clothes, light and neutral: the game tints each townsperson
+        "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png"},
+               "hair": "Hair_SimpleParted", "hair_tint": (0.3, 0.22, 0.15)},
+        "mute": (0.8, 0.9), "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
+    },
+    "townsfolk_f": {
+        "ue": {"outfit": "Female_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png"},
+               "body": "female", "height": 1.7, "hair": "Hair_Buns", "hair_tint": (0.35, 0.25, 0.17)},
+        "mute": (0.8, 0.9), "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
+    },
+    "gravedigger": {  # Tolvar: older, in a dirt-brown smock
+        "ue": {"parts": [("Male_Peasant_Body", (0.5, 0.38, 0.26)), ("Male_Peasant_Arms", (0.5, 0.38, 0.26)),
+                         ("Male_Peasant_Legs", (0.42, 0.34, 0.26)), ("Male_Peasant_Feet", (0.3, 0.24, 0.19))],
+               "tex": HERO_TEX, "height": 1.72, "hair": ["Hair_SimpleParted", "Hair_Beard"], "hair_tint": (0.6, 0.6, 0.58)},
+        "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_CIVIL["Idle"]},
     },
     # ---- monsters (256 px frames, feet at 128,160)
     "skeleton": {
@@ -167,22 +182,18 @@ CHARS = {
         "gear": ["sockets", "weedhair"],
     },
     "farmer": {
-        "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
-        "regions": {"torso": ((0.30, 0.32, 0.20), 0.9, 0.0), "skirt": ((0.30, 0.32, 0.20), 0.9, 0.0),
-                    "arms": ((0.52, 0.46, 0.36), 0.9, 0.0), "hands": SKIN,
-                    "legs": ((0.40, 0.33, 0.22), 0.9, 0.0), "feet": ((0.14, 0.10, 0.07), 0.7, 0.0),
-                    "head": SKIN},
-        "gear": ["hair", "strawhat"],
+        "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
+               "hair": "Hair_Buzzed", "hair_tint": (0.4, 0.3, 0.2), "gear": ["strawhat"]},
+        "mute": (0.8, 0.9), "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
     },
     "merchant": {
-        # a hooded pedlar in a long oxblood coat with a heavy pack; stands at his stall
-        # and gestures (Interact, played as "Attack") when the hero comes to trade
-        "anims": {"Idle": ANIMS_CIVIL["Idle"], "Attack": ANIMS_CIVIL["Attack"]},
-        "regions": {"torso": ((0.30, 0.12, 0.10), 0.9, 0.0), "skirt": ((0.30, 0.12, 0.10), 0.9, 0.0),
-                    "arms": ((0.26, 0.11, 0.09), 0.9, 0.0), "hands": ((0.16, 0.11, 0.08), 0.7, 0.0),
-                    "legs": ((0.22, 0.10, 0.08), 0.9, 0.0), "feet": ((0.09, 0.07, 0.05), 0.7, 0.0),
-                    "head": SKIN},
-        "gear": ["hood", "coat", "pack", "purse"],
+        # Odric: a hooded man in a long oxblood coat with a pack and a purse; stands at his stall and
+        # gestures (Interact, played as "Attack") when the hero comes to trade
+        "ue": {"parts": [("Male_Ranger_Body", (0.8, 0.33, 0.27)), ("Male_Ranger_Arms", (0.7, 0.3, 0.25)),
+                         ("Male_Ranger_Legs", (0.45, 0.25, 0.2)), ("Male_Ranger_Feet_Boots", (0.3, 0.22, 0.17)),
+                         ("Male_Ranger_Head_Hood", (0.7, 0.28, 0.23))],
+               "tex": HERO_TEX, "hair": [], "gear": ["pack", "purse"]},
+        "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_CIVIL["Idle"], "Attack": ANIMS_CIVIL["Attack"]},
     },
 }
 
@@ -192,7 +203,6 @@ CHARS = {
 # arms (parts of the Peasant or Ranger outfit, dyed). T76 adds the other two classes' entries.
 ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("Sword_Attack", 2),
               "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("Hit_Chest", 2), "Death": ("Death01", 2)}
-HERO_TEX = {"MI_Peasant": "Peasant/T_Peasant_BaseColor.png", "MI_Ranger": "Ranger/T_Ranger_3_BaseColor.png"}
 HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye (None: the class's bare dye)
     "bare": {"kind": "Peasant", "tint": None},
     "padded": {"kind": "Peasant", "tint": (1.0, 0.78, 0.42)},      # quilted ochre
@@ -598,8 +608,14 @@ def dress(rig, man, spec):
         gear_weapon(rig, spec["weapon"])
 
 
+def B(rig, name):
+    """T79: a mannequin bone name as this rig knows it (Quaternius rigs have their own)."""
+    return name if name in rig.data.bones else Q_BONES[name]
+
+
 def attach(obj, rig, bone):
     """Parents obj to a bone, keeping its current world placement."""
+    bone = B(rig, bone)
     mw = obj.matrix_world.copy()
     obj.parent = rig
     obj.parent_type = "BONE"
@@ -609,7 +625,7 @@ def attach(obj, rig, bone):
 
 
 def head_centre(rig):
-    b = rig.data.bones["DEF-head"]
+    b = rig.data.bones[B(rig, "DEF-head")]
     h = rig.matrix_world @ b.head_local
     t = rig.matrix_world @ b.tail_local
     return h + (t - h) * 0.45
@@ -732,7 +748,7 @@ def gear_hood(rig):
 
 def gear_pack(rig):
     """Trader's pack on the back: a laden box with a rolled blanket on top."""
-    b = rig.data.bones["DEF-spine.003"]
+    b = rig.data.bones[B(rig, "DEF-spine.003")]
     top = rig.matrix_world @ b.head_local
     wood = material("pack", (0.28, 0.20, 0.13), 0.85, 0.0, noise=0.5)
     roll = material("roll", (0.30, 0.27, 0.20), 0.95, 0.0, noise=0.5)
@@ -743,11 +759,11 @@ def gear_pack(rig):
         attach(o, rig, "DEF-spine.003")
 
 
-def gear_coat(rig):
+def gear_coat(rig, rgb=(0.27, 0.11, 0.09)):
     """Long coat skirt from the waist to the shins."""
-    b = rig.data.bones["DEF-spine.001"]
+    b = rig.data.bones[B(rig, "DEF-spine.001")]
     hip = rig.matrix_world @ b.head_local
-    cloth = material("coat", (0.27, 0.11, 0.09), 0.95, 0.0, noise=0.45)
+    cloth = material("coat", rgb, 0.95, 0.0, noise=0.45)
     o = add_mesh("coat", lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.27, radius2=0.17, depth=0.62, location=hip + Vector((0, 0.01, -0.3))), cloth)
     o.scale = (1.0, 0.8, 1.0)
     attach(o, rig, "DEF-spine.001")
@@ -755,7 +771,7 @@ def gear_coat(rig):
 
 def gear_purse(rig):
     """Coin purse hanging at the hip."""
-    b = rig.data.bones["DEF-spine.001"]
+    b = rig.data.bones[B(rig, "DEF-spine.001")]
     hip = rig.matrix_world @ b.head_local
     leather = material("purse", (0.35, 0.24, 0.12), 0.7, 0.0, noise=0.4)
     o = add_mesh("purse", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06, location=hip + Vector((0.25, -0.06, -0.08))), leather)
@@ -764,7 +780,7 @@ def gear_purse(rig):
 
 
 def bone_mid(rig, name, t=0.5):
-    b = rig.data.bones[name]
+    b = rig.data.bones[B(rig, name)]
     h, e = rig.matrix_world @ b.head_local, rig.matrix_world @ b.tail_local
     return h + (e - h) * t
 
@@ -1115,6 +1131,8 @@ def render_char(name, spec, tmp):
         if spec.get("holdout"):      # the body only cuts the weapon where it covers it; it draws nothing itself
             for o in man:
                 o.is_holdout = True
+        for g in spec["ue"].get("gear", []):      # T79: hats, helmets, packs, a coat skirt
+            GEAR[g[0]](rig, *g[1:]) if isinstance(g, tuple) else GEAR[g](rig)
         if spec.get("weapon"):
             gear_weapon(rig, spec["weapon"])
     else:

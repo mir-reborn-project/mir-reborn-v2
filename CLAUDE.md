@@ -253,10 +253,13 @@ Look, next steps (owner's references: Path of Exile's lush ruins and long sun
 shadows; a dense pre-rendered Asian-MMO market town): 3D haystack/scarecrow/
 ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
 detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
-clutter (rubble, bones in 3D). Weakest art left: the mannequin characters (T41's
-low-poly Monk failed at Gate 9; T52's Quaternius CC0 humans in
-regular proportions passed at Gate 10: Milestone 13 (Gate 11) puts them
-in every mannequin's place, the hero a man or a woman of each class).
+clutter (rubble, bones in 3D). The mannequins are gone (Milestone 13): at
+Gate 12 the heroes, townsfolk, Bones and Drowned all passed. Weakest art
+left: texture detail (Gate 12, owner's Mir shots: "the texture are more
+detailed"): de-lit photos with no relief, ground and building photos drawn
+larger than life, and the phone showing 1× sprites at 1.5×. PLAN's Gate 12
+fixes (T82–T84) take the plaza first. Photos go in at their real size
+(Poly Haven's API lists `dimensions` in mm; a tile's edge is 1.05 m).
 The owner tested the ground shader on their phone:
 runs well in the APK, and the web build draws it since T42 (Gate 9); the life-size trees and
 rendered shadows still need a phone check.

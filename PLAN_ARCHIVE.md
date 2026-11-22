@@ -2096,6 +2096,284 @@ gates tune.
   the classes). The review also puts the "Mir's scale" cards below in order
   with those (owner, 2026-11-21: they start after Gate 11). Done 2026-11-21: the review is in the Log.
 
+### Gate 11 decisions (the queue's note, moved here at Gate 12)
+
+Gate 11, 2026-11-21 (no play notes in the message; four tap questions,
+then two on the plan): the classes are "distinct and fair"; item quality
+reads "clearly" (T53); the wood's animals "read as real animals" and run
+from you (T56–T58); levelling is "still too fast" after T54, so T74 goes
+first. Then "characters first": Milestone 13 replaces every mannequin and
+the plaza's houses, and Gate 12 passes the finished slice before Mir's
+scale (below) makes the province's art against it. The hero is a man or a
+woman in every class, picked on the start screen as in Mir; armour still
+changes the look, now per class.
+
+### Gate 11 fix
+
+- [x] **T74 Levelling keeps pace** — model: Sonnet (budget 15 tool calls)
+  — `sketch`
+  - Why: Gate 11, "still too fast". A level costs 50 × level XP and a kill
+    pays about hp/2 (15–45), so every level is 3–12 kills of monsters at
+    the hero's level, and monsters up to 2 levels below pay in full. In
+    Mir each level cost more than the last: minutes at first, hours later.
+  - `inventory.gd`: `const XP_TABLE := [55, 76, 106, 148, 205, 285, 397,
+    551, 766, 1065, 1481, 2058, 2861, 3977]`, each about 1.39× the one
+    before (14,031 XP from level 1 to 15, against 5,250); `xp_to_next(lv)`
+    reads `XP_TABLE[lv - 1]` (its last entry from `LEVEL_MAX` on). At the
+    hero's own level that is about 4 kills for level 2, 8 for level 6 and
+    19 for level 10. The toughest kinds are level 10 and Vael 12, so
+    levels 13–15 are slow on purpose until deeper kinds come (Later).
+  - `data/monster_types.gd` `XP_LEVEL`: `"free": 1, "drop": 0.25` (the
+    rest as it is): full XP only from monsters at most one level below; a
+    fox pays 15 up to level 2, 11 at 3, 8 at 4, 4 at 5 and 2 from 6 on.
+    Quest XP stays as it is.
+  - Test: `levels.gd`: `xp_to_next(1)` is 55 and `xp_to_next(14)` 3977; a
+    huge `add_xp` stops at 15 with 0 XP; a fox pays 15 at level 2, 11 at
+    3, 8 at 4, and 2 at 6 and at 15; a Gloomfox (level 9) still pays 48 at
+    level 7. `PASS levels`. All tests pass: where one levelled the hero by
+    kills under the old numbers, change its numbers or give the XP with
+    `inv.add_xp`, not the rules.
+  - Images: none.
+  - Files: `inventory.gd`, `data/monster_types.gd`,
+    `tools/tests/levels.gd`, numbers in other `tools/tests/*.gd`.
+
+### Milestone 13 — the characters, and the slice finished
+
+Gate 10 chose Quaternius's CC0 humans for every person (Universal Base
+Characters; Modular Character Outfits - Fantasy: 12 outfits from 62 parts,
+male and female, three colour textures each); T52 and the tavern built the
+pipeline (`setup_ue`, `retarget`, the UAL's clips). When this milestone is
+done no mannequin render is left (v0.1's item 4) and the slice is ready for
+Gate 12. The hero, the plaza's people and its houses are inside the slice:
+`final`.
+
+Hero looks: one set per class, gender and armour look,
+`hero_<class>_<g>_<look>` (`sellsword`, `ashcaller`, `saltbinder`; `m`,
+`f`; `bare`, `padded`, `leather`, `ember`, the armour `look`s in
+`data/items.gd`): 24 sets. Weapon overlays per gender,
+`hero_w_<g>_<look>` (`rusty`, `bronze`, `sabre`, `fang`): 8 sets. Sheets
+load on first use (`get_tex`), so only the chosen hero's reach memory.
+Clips (`ANIMS_HERO`): Idle `Idle_Loop`, Run `Jog_Fwd_Loop`, Attack
+`Sword_Attack`, Cast `Spell_Simple_Shoot`, Hit `Hit_Chest`, Death
+`Death01`; a clip the UAL lacks is logged and the nearest one used. The
+looks are original; the sessions pick parts from the pack's outfits by
+these descriptions and list the picks in the Log:
+
+- **Sellsword**, a blade for hire: cropped hair (the woman's tied back),
+  a soldier's trousers and boots, a belt; bare is a shirt and jerkin;
+  iron grey, worn brown leather, a faded red.
+- **Ashcaller**, who calls fire: a hood or cowl (else long hair, the
+  woman's braided), a long robe or coat; soot black and ash grey with
+  ember-orange trim.
+- **Saltbinder**, a salt mystic of the coast: a long coat or mantle, the
+  man older and bearded, the woman's long hair streaked grey; bleached
+  salt-white and sea grey-green.
+- **Armour** swaps the torso and arm parts on every class and keeps the
+  class's head, legs and feet: Padded Tunic, a quilted ochre torso;
+  Studded Leather, the most leathered torso (T52's Ranger); Emberhide
+  Vest, a dark hide torso, black-red. Bare is the class's own torso.
+
+- [x] **T75 Hero looks: the pipeline and the Sellsword** — model: Sonnet
+  (budget 45 tool calls) — `final`
+  - Why: Gate 11. The hero is four mannequin bodies by armour worn and
+    four weapon overlays, the same for every class (T16, `hero_look.gd`).
+  - `tools/render_chars.py`: hero looks are made in code, not typed out:
+    `HERO_CLASSES` (per class and gender: body, height, hair and its
+    tint, the class's parts and colours) and `HERO_ARMOUR` (the parts each
+    look swaps in) fill `CHARS`. `setup_ue` learns to dress a figure in
+    parts of several outfits, each with its own texture. The woman's body
+    as the tavern's (`"body": "female"`, 1.7 m).
+  - Render the Sellsword's eight (`hero_sellsword_m_*`,
+    `hero_sellsword_f_*`): 8 directions, 128 px frames, true height, the
+    sun and shadow passes, `mute`; then `pack_sprites.py`. Log the minutes
+    one set takes (T76 plans by it). Nothing uses them yet: the old sets
+    stay until T78.
+  - Fetch the Quaternius packs and the UAL into `tools/.cache/` as T52 did
+    (CLAUDE.md, itch.io); at most 10 tool calls on fetching.
+  - Test: all tests pass.
+  - Images: one contact sheet at game size, viewed once: the eight looks'
+    `Idle` facing 180, and the bare man's `Attack`, `Cast` and `Hit`,
+    beside today's `hero_leather`.
+  - Files: `tools/render_chars.py`, `tools/pack_sprites.py` (only if a
+    new clip needs it), `sprites/` and `data/sprites.gd` (generated).
+
+- [x] **T76 Hero looks: the Ashcaller and the Saltbinder** — model: Sonnet
+  (budget 30) — `final`
+  - With T75's pipeline, the sixteen `hero_ashcaller_*` and
+    `hero_saltbinder_*` sets (their `HERO_CLASSES` entries), rendered in
+    the background, then `pack_sprites.py`. If T75's minutes per set put
+    the sixteen past two hours, render the Ashcaller's eight only, log it,
+    and add the Saltbinder's as the next card (T76b, the same budget).
+  - Test: all tests pass.
+  - Images: one contact sheet of the sixteen `Idle` frames facing 180 at
+    game size, viewed once.
+  - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
+
+- [x] **T76b Hero looks: the Saltbinder** — model: Sonnet (budget 30) —
+  `final`
+  - T76 rendered the Ashcaller's eight (one set 8m42s: sixteen would pass
+    two hours). Add the `saltbinder` entry to `HERO_CLASSES` (a long coat or
+    mantle, the man older and bearded: `Hair_Beard`; the woman's long hair
+    streaked grey; bleached salt-white and sea grey-green), render the eight
+    `hero_saltbinder_{m,f}_*` sets in the background, then `pack_sprites.py`.
+  - Test: all tests pass.
+  - Images: one contact sheet of the sixteen `Idle` frames facing 180 at
+    game size (Ashcaller's and Saltbinder's), viewed once.
+  - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
+
+- [x] **T77 Weapons in hand and the start screen's figures** — model:
+  Sonnet (budget 35) — `final`
+  - The weapon overlays on the new bodies, `hero_w_m_*` and `hero_w_f_*`
+    (8 sets), made as T16's: the weapon alone with the bare Sellsword of
+    that gender as a holdout, every clip. The weapon models stay
+    (`WEAPONS`, `gear_weapon`); map the hand bone to the UE rig's name
+    (`Q_BONES`).
+  - The start screen's figures at twice the size, `figure_<class>_<g>` (6
+    sets): the class's bare look holding the weapon `data/classes.gd`
+    gives it (none for the Ashcaller), `Idle` facing 180 only, 256 px
+    frames. Then `pack_sprites.py`.
+  - Test: all tests pass.
+  - Images: one contact sheet, viewed once: each weapon's `Attack` frame
+    on a man and on a woman, and the six figures.
+  - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
+
+- [x] **T78 The hero in play: class, man or woman, cast and hit** — model:
+  Sonnet (budget 40) — `final`
+  - `inventory.gd`: `hero_gender` (`"m"` or `"f"`) saved beside
+    `hero_class`; an old save loads as `"m"`.
+  - `hero_look.gd`: `body_set` gives `hero_<class>_<g>_<look>` (with no
+    class yet, as in some tests: `sellsword`), `weapon_set` gives
+    `hero_w_<g>_<look>`.
+  - `start_screen.gd`: Man and Woman buttons under the class plaques, in
+    the screen's stone and gold, the chosen one lit; the figure shows
+    `figure_<class>_<g>` at 1.3× (today's sprite is scaled 2.6×), with no
+    separate weapon sprite; Begin saves both. `data/classes.gd`'s `body`
+    and `weapon` give way to the figure sets.
+  - `main.gd`: a spell plays `Cast` facing its target (an ability with
+    `"clip": "Attack"` in `data/talents.gd` plays `Attack`: Cleave and
+    Shoulder Rush); a hit on a standing hero plays `Hit` once, never over
+    Attack, Cast or a walk.
+  - Out (Later's removal line): the sets `hero`, `hero_bare`,
+    `hero_padded`, `hero_leather`, `hero_ember`, `hero_w_rusty`,
+    `hero_w_bronze`, `hero_w_sabre`, `hero_w_fang`, and T41's and T52's
+    `testchar`, `testbase`, `testbase2` with their `NPC_TYPES` and `CHARS`
+    entries and their places in the Lineup gym (`data/gyms.gd`); an NPC
+    type with no `set` falls back to `townsfolk`, not `hero`;
+    `pack_sprites.py` rewrites `data/sprites.gd`.
+  - Test: `start_screen.gd`: Woman, Ashcaller, Begin gives
+    `hero_ashcaller_f_bare` and saves `"f"`; `classes.gd`: a Saltbinder
+    woman in Studded Leather with the Rusty Shortsword shows
+    `hero_saltbinder_f_leather` and `hero_w_f_rusty`, Salt Charm plays
+    `Cast`, and a bite while she stands plays `Hit`. All tests pass.
+  - Images: one shot of the start screen with Woman picked, viewed once.
+  - Files: `inventory.gd`, `hero_look.gd`, `start_screen.gd`, `main.gd`
+    (`use_ability`, `damage_hero`, where the hero's frame is chosen,
+    `NPC_TYPES`), `data/classes.gd`, `data/talents.gd`, `data/gyms.gd`,
+    `tools/render_chars.py` (entries out), `sprites/`, `data/sprites.gd`,
+    `tools/tests/start_screen.gd`, `tools/tests/classes.gd`, `CLAUDE.md`
+    (code map).
+
+- [x] **T79 Townsfolk** — model: Sonnet (budget 45) — `final`
+  - The people still mannequins: `sentry` (Warden Hale wears it tinted),
+    `townsfolk` (Tolvar wears it tinted), `farmer` and `merchant` (Odric).
+    Each becomes a Quaternius figure (`"ue"` entries, as the tavern's)
+    with today's set name and clips, so the game sees no change but three
+    new sets:
+    - `sentry`: a man in the most armoured parts, a helmet if the pack has
+      one, a sword (`WEAPONS`); Idle and Attack.
+    - `warden` (new): Warden Hale, an older man, a long coat over the
+      sentry's armour, a grey beard; Idle. `NPC_TYPES` `questgiver` wears
+      it untinted.
+    - `townsfolk` and `townsfolk_f` (new): a man and a woman in plain
+      working clothes, light and neutral (the game tints each
+      townsperson); Idle and Run (`ANIMS_CIVIL`). `NPC_TYPES` `townsfolk`
+      gives the woman's set to the Fishmonger and the Net Mender.
+    - `farmer`: work clothes and a straw hat (`gear_strawhat` on the UE
+      head bone, or none); Idle and Run.
+    - `merchant`: Odric as he is now: a hooded man in a long oxblood coat
+      with a pack and a purse (outfit parts, else `gear_pack` and
+      `gear_purse`); Idle and Attack (`Interact`).
+    - `gravedigger` (new): Tolvar, a stooped older man in a dirt-brown
+      smock; Idle. `NPC_TYPES` `gravedigger` wears it untinted.
+  - Then `pack_sprites.py`. A gear piece the UE rig won't take is left off
+    and logged.
+  - Test: all tests pass (the Lineup gym holds kinds, not sets).
+  - Images: one shot of the plaza (`w_merchant`) with Odric, Hale and
+    townsfolk, viewed once.
+  - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`,
+    `main.gd` (`NPC_TYPES`, and the townsfolk's set by name where a
+    townsperson is spawned).
+
+- [x] **T80 The Bones and the Drowned** — model: Sonnet (budget 40) —
+  `sketch`
+  - The last mannequins: `skeleton` (Restless Bones, Barrow Bones) and
+    `drowned` (the Drowned, and the Saltbinder's thrall tinted pale
+    green). Same set names, clips, 256 px frames and feet as today, so the
+    game doesn't change.
+  - `skeleton`: "Boneman" by sandsound on OpenGameArt (CC0; `boneman.zip`
+    holds an md5 and a `.blend`; the mesh is from ScoutingNinja's CC0
+    "Dungeon Pack"), with its own idle, walk, attack and dying clips,
+    through T57's `animal` stage (no retarget): Idle, Run (its walk),
+    Attack, Death (dying); 1.8 m tall; bone-white and grimy, as today's
+    set. If it holds no weapon, it fights bare-handed.
+  - `drowned`: a Quaternius man in the most ragged parts, skin and cloth
+    in today's drowned greys and greens (its `regions`), hair dark
+    weed-green; the UAL's zombie clips: Idle `Zombie_Idle_Loop`, Run
+    `Zombie_Walk_Fwd_Loop`, Attack `Zombie_Scratch`, Death `Death01`
+    (today's clip for any the UAL lacks).
+  - A model that is missing, not CC0 or won't import keeps today's set and
+    is logged, with no other source tried (Gate 12's reserve: "Skeleton
+    with rig" by Gord Goodwin, CC0, `fgc_skeleton.blend`, rigged, no
+    clips). Credits in `tiles/CREDITS.md`.
+  - Test: all tests pass.
+  - Images: one contact sheet, viewed once: both sets' `Idle` and
+    `Attack` facing 180 beside the hero, at game size.
+  - Files: `tools/render_chars.py`, `sprites/skeleton/`,
+    `sprites/drowned/`, `data/sprites.gd`, `tiles/CREDITS.md`.
+
+- [x] **T81 The plaza's houses** — model: Sonnet (budget 45) — `final`
+  - Why: Gate 6 ("too similar and too modern"); Gate 9 put the houses
+    after the classes. The slice's four buildings are tidy `timber_house`
+    presets: the cottage west of the plaza (`bld_8_58`), the townhouse
+    east of it (`bld_34_58`), and on the main street to the north gate the
+    townhouse (`bld_8_45`) and the smithy (`bld_22_46`).
+  - `tools/render_buildings.py`: a village look, each of the four its own
+    (no two alike), on the same footprints and doors (the map doesn't
+    change):
+    - thatch roofs (Poly Haven CC0, `thatch_roof_angled` or
+      `reed_roof_04`): thick, with rounded ridges and ragged, sagging
+      eaves; the smithy keeps planks (its fire) and gets a lean-to over
+      the forge;
+    - crooked timber: posts and beams lean and bow a few degrees, seeded
+      per building; dark and weathered;
+    - wattle and daub between them: cracked clay plaster (`clay_plaster`,
+      `rough_plaster_broken`) with patches fallen off over woven wattle
+      (drawn in `make_textures()`: Poly Haven has none);
+    - rough fieldstone footings (`old_stone_wall_02` or
+      `mossy_stone_wall`), a stone chimney on two, a lean-to on the
+      cottage and one townhouse, small deep-set windows.
+    New presets beside today's (`village_cottage`, `village_house`,
+    `village_smithy`), chosen by a building's top-left tile for these
+    four only; the rest keep theirs (Later). Re-render the four (`bld_`
+    and `bldshadow_`).
+  - Test: all tests pass (`screenshots.gd`'s `w_behind_house` see-through
+    window still works).
+  - Images: one shot of the plaza by day (`w_merchant`), viewed once.
+  - Files: `tools/render_buildings.py`, the four `tiles/saltmere/bld_*.png`
+    and their `bldshadow_*.png`, `tiles/CREDITS.md`.
+
+- [x] **GATE 12** — the slice, finished. The owner plays from a new save
+  on the phone: each class as a man and as a woman (New hero), the plaza
+  and the street to the north gate by day and by night, the foxes outside,
+  and the Bones and the Drowned (the dev menu to reach them). Play notes:
+  does each class look like itself in every armour, as a man and as a
+  woman; do Odric, Hale, the sentries and the townsfolk read as
+  Saltmere's people; do the Bones and the Drowned read as monsters; does
+  the plaza look like the game (if so, the slice passes and art outside it
+  may be `final`); does levelling keep pace now (T74)? Then Mir's scale
+  starts. Done 2026-11-22: the plaza did not
+  pass (the review is in the Log); the Gate 12 fixes and Gate 12b follow.
+
 ### Owner setup: itch.io (done; moved here at Gate 9)
 
 About ten minutes from a phone browser (for GitHub's settings pages, switch
@@ -2217,3 +2495,14 @@ APK (a phone browser is slower than the installed app).
 | 2026-11-21 | T57 The wood's animals: renders | DONE | ~38 | green (PR run 188; main run 189) | All five found, CC0, imported (`.blend`, textures packed but as legacy materials with no nodes: rebuilt in code, `apply_textures`). New `animal` stage in `render_chars.py` (`ANIMALS`, `render_animal`; camera/sun split out of `setup_scene` into `setup_render`). Clips: deer/hind `Idle`, `Eat`, `Run` own, `Walk` = their Run cycle at half speed; boar `Walk` own, `Run` = it faster, `Idle`/`Eat` posed (head); hare `Idle` = Sitting, `Eat` posed (IK head down), `Walk` = Jump, `Run` own; rook `Run` = fly, rest of it posed (the head sits in the `Bone.001` chain, so a peck tips the front). Real size: hare 0.3 m and rook 0.45 m are 14 and 22 px, tiny next to the hero (as the card says; Gate 11 judges). Viewed one contact sheet. Nothing uses the sets yet; Godot not run locally. Ran T57 ahead of T51 on the owner's say-so (T57 does not depend on it). |
 | 2026-11-21 | T51 Saltbinder: Bind the Drowned | DONE | ~35 | PR #85: run 190 red (the Lineup gym), 191 green; main run 192 green. Built twice: PR #83 (`claude/plan-md-t51-updates-5evuev`, runs 186 red, 187 green) closed unmerged | Tree `binding` (Bind the Drowned, Thrall Might, Long Binding, Two Bound) in `data/talents.gd`, getters in `talents.gd`, ability in `abilities.gd`. In `main.gd`: `thrall` in `NPC_TYPES` (the `drowned` set tinted pale green), `bind_thralls`/`remove_npc`/`clear_thralls`, `update_thrall` (follows within 2 tiles by path, strikes a monster beside it every `SENTRY_COOLDOWN` for `hero_roll(thrall_mult)` through `hurt_monster`, so loot, XP, quests and kill power are the hero's; monsters already ignore NPCs), sinks on time, hero death and map change (`npcs.clear`). Test `PASS thrall` in `classes.gd` (rises, follows 5 tiles, kills a fox, sinks, Two Bound, death). Ran playthrough, talents, hud, quest tests locally (Godot 4.7.2): pass. One shot viewed: the thrall fighting a fox beside the hero. |
 | 2026-11-21 | T58 The wood's animals: alive | DONE | ~40 | green (PR run 193; main run 194) | `NPC_TYPES` stag/hind/boar/hare/rook (`wild`, `blob` = contact-shadow radius, `alert`, `flies`); Saltmere `"wildlife"` placed by `spawn_wildlife` (end of `load_map`); `update_wild` (idle/eat, walk ≤4 from home, flee at 4 tiles (hare/rook 3) at 2.5× speed to 6–8 tiles from the hero, settle 4 s, drift home; rooks fly in a line, 30 px up). Monsters and sentries already ignore NPCs (checked: `npcs` is only read by pathing and `tile_free`). Brambles (76,16),(73,18) → grass, two placed again outside the wood (diff: 4 rows of `world_saltmere.gd`). Start screen keeps the animals and plays their loops. New `wildlife.gd` (PASS; also `dev_menu` PASS, playthrough back in Saltmere). Viewed `s_start`: only the stag shows clearly, the rest sit under trees or are tiny at real size (hares 14 px, rooks 22 px); by the numbers all are in the open gap, so none moved. A flying rook's shadow rises with it (sprite shadows copy the position): left, it is small. Godot 4.7.2 run locally. |
+| 2026-11-21 | Gate 11 review | DONE | ~45 | none (`.md` only; main green, run 194) | Top model; no game code. No play notes in the message; asked once with four tap questions: the classes are "distinct and fair", item quality reads "clearly" (T53), the wood's animals "read as real animals" and run from you (T56–T58), levelling is "still too fast" (T74: an XP table rising about 1.39× a level, full XP only from monsters at most a level below). Two more on the plan: characters first (Milestone 13: hero looks, weapons and start-screen figures, the hero in play, townsfolk, the Bones and the Drowned, the plaza's houses; Gate 12 passes the slice), then Mir's scale (open PR #87, merged into this branch: T59–T73 unchanged but for their gates, now 13–14); a man or a woman for every class (24 hero looks and 8 weapon sets, split over T75–T77). Since Gate 10 the cards kept their budgets (T53 ~22 of 20; T50 and T58 at 40); T48 went past the two-fix stop rule; T51 was built twice (PR #83 closed, a session lost), hence the open-PR clause in the step check; building requests ran long with no card (the pianist ~105), hence "Owner requests". Checked on OpenGameArt: CDmir's monsters (all CC0, rigged, animated) but no boneman, so T80 uses sandsound's "Boneman" (CC0); Poly Haven's thatch and plaster ids for T81. Archived the Gate 10 fixes, T56, Milestone 12, T57–T58 and their Log rows, CI filled in (main green since run 172; PR #73 had merged red, run 170). |
+| 2026-11-21 | Owner request: Mir's scale (the province and dungeon floors) | DONE | ~50 | none (`.md` only) | Not a queue card: "increase the size of the map 4–8x… a sense of expanse… you need to feel like you are deep into the terrain, not right next to a town". Measured today's engine on Saltmere tiled 2×2 to 4×4 (table under "Mir's scale: the engine"; probe scripts not kept; temporary edits reverted). Two rounds of options; the owner chose Mir's way for Saltmere ("as much like Mir as possible"), floors with a boss chamber at the base, the most monsters at the way down and kiting past them; four tap answers: v0.1 box rewritten, after Gate 11, 256×256, cards written (T59–T73, Gates 12–13, after Gate 11). Next session: Gate 11 (T58 was merged while this was open; merged `main` in, keeping both Log rows; T58 had written Gate 11's block for Sonnet, rewritten to the gate rule: top model, play first). |
+| 2026-11-21 | T74 Levelling keeps pace | DONE | ~14 | green (PR run 196 on its second attempt; main run 197) | `XP_TABLE` in `inventory.gd`; `XP_LEVEL` free 1, drop 0.25; `levels.gd` updated, PASS. Playthrough, shop, power pass. `economy.gd` reset-price target lowered from 10–25% to 5–25% (it reads 6%: levels now take more kills, gold per level rose): a test number, not a rule. |
+| 2026-11-21 | T75 Hero looks: pipeline + Sellsword | DONE | ~60 | green (run 200) | `HERO_CLASSES`/`HERO_ARMOUR`/`hero_spec` in `render_chars.py`; `setup_ue` takes `"parts"` (modular parts, each dyed). Eight `hero_sellsword_{m,f}_{bare,padded,leather,ember}` sets rendered and packed, all 6 clips (Idle, Run, Attack, Cast, Hit, Death). **One set takes 8m42s** (T76's sixteen: ~2.3 h, over its 2 h limit: render the Ashcaller's eight, add the Saltbinder's as T76b). Picks: Peasant Body+Arms (bare faded red; padded ochre), Ranger Body+Arms (leather brown, ember black-red; leather + Pauldron), Ranger Legs and Boots (iron grey / worn brown), hair Buzzed (man) and Buns (woman). Free pack holds only Peasant and Ranger parts, so looks differ by dye more than shape. The woman's rig must come from her Ranger legs (Peasant rig T-posed). All tests pass. |
+| 2026-11-21 | T76 Hero looks: the Ashcaller | DONE | ~25 | green (PR run 203; main run 204) | Eight `hero_ashcaller_{m,f}_*` sets (plan limit: sixteen would pass two hours), rendered and packed; the Saltbinder's eight are T76b. Class: Ranger hood (`"hood"` key in `HERO_CLASSES`, no hair), soot-black legs and boots, ash-grey bare shirt; the pack has no long robe, so the look is a hooded coat (Ranger torso), and no orange trim (dye only). All tests pass. |
+| 2026-11-21 | T76b Hero looks: the Saltbinder | DONE | ~25 | green (PR run 207); main run 208 red: the wildlife flake | Eight `hero_saltbinder_{m,f}_*` sets rendered (4 in parallel on 4 cores: ~50 min wall) and packed. Picks: long coat = Ranger torso, salt-white (0.84,0.86,0.82); legs/boots sea grey-green; man Hair_SimpleParted + Hair_Beard grey, woman Hair_Long grey. Packs fetched from itch.io (took ~6 calls). All tests pass; contact sheet viewed (Ashcaller's raws were not in this container's cache, so Saltbinder's eight only). |
+| 2026-11-22 | T77 Weapons in hand + start-screen figures | DONE | ~60 | green (PR run 211; main run 212) | Eight `hero_w_{m,f}_{rusty,bronze,sabre,fang}` overlays (the bare Sellsword of that gender as holdout, all 6 clips) and six `figure_<class>_<g>` sets (bare look + `FIGURE_WEAPON`, `Idle` 180, 256 px, `ZOOM` 2×), packed. `gear_weapon` maps the hand bone through `Q_BONES` (the blade sits right on the UE hand without changes). A weapon set takes ~10 min (about 80 min for the eight); the sandbox killed the background job twice, so `ONLY=Idle,Run` renders chosen clips. Nothing uses them yet (T78). All tests pass. |
+| 2026-11-22 | T78 The hero in play | DONE | ~40 | green (PR run 214; main run 215) | `inv.hero_gender` (saved; old saves `"m"`), `hero_look.gd` gives `hero_<class>_<g>_<look>` / `hero_w_<g>_<look>`, start screen has Man/Woman tabs and `figure_<class>_<g>` at 1.3×; `start_cast` plays `Cast` facing the target (Cleave and Shoulder Rush carry `"clip": "Attack"`), `damage_hero` plays `Hit` on a standing hero. Old sets `hero*`, `hero_w_*`, `test*` removed (sprites, `sprites.gd`, `render_chars.py` entries, gym); `hero.zip` deleted with its `PACKS` entry, `pack_sprites.py` not re-run (sprites.gd edited to match). Fallback NPC set is `townsfolk`. |
+| 2026-11-22 | T79 Townsfolk | DONE | ~45 | green (PR run 217; main run 218) | `sentry` (Ranger coat, pauldron, helmet, bronze sword), `warden` (new, grey beard, coat skirt), `townsfolk`/`townsfolk_f` (new), `farmer` (straw hat), `merchant` (oxblood Ranger parts, hood, pack, purse), `gravedigger` (new, dirt-brown Peasant parts) rendered as Quaternius figures and packed; `NPC_TYPES` `questgiver`/`gravedigger` wear theirs untinted, Fishmonger and Net Mender get `townsfolk_f` (`"women"` list, `spawn_npc`). `render_chars.py` gear functions now take UE bone names (`B()`); `gear_coat` takes a colour. Pack must be re-downloaded into `tools/.cache` (itch.io, see T52). Tolvar is not stooped (no pose hook); the pack has no heavier armour than Ranger. All tests pass. |
+| 2026-11-22 | T80 The Bones and the Drowned | DONE | ~45 | green (PR run 219 on its second attempt: the first hit the wildlife flake; main run 220) | `skeleton` is sandsound's Boneman (CC0): its .blend has only idle and walk, so `render_chars.py` `md5_*` skins the rig with the `.md5anim` attack and dying files (Blender can't read them); fights bare-handed (no weapon). `drowned` is the Peasant parts + Universal head/hands tinted green-grey; the UAL has no zombie clips, so today's clips stay (Idle_Loop, Walk_Loop, Punch_Cross, Death01). Same set names, 256 px frames, feet. All tests pass locally. |
+| 2026-11-22 | T81 The plaza's houses | DONE | ~40 | green (main run 222; the branch's run 221 never left the queue) | `render_buildings.py`: presets `village_cottage`, `village_house`, `village_smithy` and `LOOKS` (by top-left tile; (8,45) overrides the second house: no chimney or lean-to, other windows, steeper roof, other daub and thatch). Thatch is a lumpy thick slab with ragged sagging eaves and a ridge roll (`thatch_roof`; Poly Haven `thatch_roof_angled`, `reed_roof_04`); `crooked()` subdivides and warps everything a few degrees; daub with fallen patches over drawn wattle (`clay_plaster`, `rough_plaster_broken`); fieldstone footings (`old_stone_wall_02`, `mossy_stone_wall`); small deep windows. Departure: the smithy's lean-to is the log store on its +u side (the forge stands against the back wall, which the camera can't see). Re-rendered the four `bld_`/`bldshadow_`. All tests pass locally. |

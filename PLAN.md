@@ -15,7 +15,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T80 The Bones and the Drowned. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T81 The plaza's houses. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -460,7 +460,7 @@ these descriptions and list the picks in the Log:
     `main.gd` (`NPC_TYPES`, and the townsfolk's set by name where a
     townsperson is spawned).
 
-- [ ] **T80 The Bones and the Drowned** — model: Sonnet (budget 40) —
+- [x] **T80 The Bones and the Drowned** — model: Sonnet (budget 40) —
   `sketch`
   - The last mannequins: `skeleton` (Restless Bones, Barrow Bones) and
     `drowned` (the Drowned, and the Saltbinder's thrall tinted pale
@@ -1063,6 +1063,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-22 | T80 The Bones and the Drowned | DONE | ~45 | pending | `skeleton` is sandsound's Boneman (CC0): its .blend has only idle and walk, so `render_chars.py` `md5_*` skins the rig with the `.md5anim` attack and dying files (Blender can't read them); fights bare-handed (no weapon). `drowned` is the Peasant parts + Universal head/hands tinted green-grey; the UAL has no zombie clips, so today's clips stay (Idle_Loop, Walk_Loop, Punch_Cross, Death01). Same set names, 256 px frames, feet. All tests pass locally. |
 | 2026-11-22 | T79 Townsfolk | DONE | ~45 | pending | `sentry` (Ranger coat, pauldron, helmet, bronze sword), `warden` (new, grey beard, coat skirt), `townsfolk`/`townsfolk_f` (new), `farmer` (straw hat), `merchant` (oxblood Ranger parts, hood, pack, purse), `gravedigger` (new, dirt-brown Peasant parts) rendered as Quaternius figures and packed; `NPC_TYPES` `questgiver`/`gravedigger` wear theirs untinted, Fishmonger and Net Mender get `townsfolk_f` (`"women"` list, `spawn_npc`). `render_chars.py` gear functions now take UE bone names (`B()`); `gear_coat` takes a colour. Pack must be re-downloaded into `tools/.cache` (itch.io, see T52). Tolvar is not stooped (no pose hook); the pack has no heavier armour than Ranger. All tests pass. |
 | 2026-11-22 | T78 The hero in play | DONE | ~40 | pending | `inv.hero_gender` (saved; old saves `"m"`), `hero_look.gd` gives `hero_<class>_<g>_<look>` / `hero_w_<g>_<look>`, start screen has Man/Woman tabs and `figure_<class>_<g>` at 1.3×; `start_cast` plays `Cast` facing the target (Cleave and Shoulder Rush carry `"clip": "Attack"`), `damage_hero` plays `Hit` on a standing hero. Old sets `hero*`, `hero_w_*`, `test*` removed (sprites, `sprites.gd`, `render_chars.py` entries, gym); `hero.zip` deleted with its `PACKS` entry, `pack_sprites.py` not re-run (sprites.gd edited to match). Fallback NPC set is `townsfolk`. |
 | 2026-11-22 | T77 Weapons in hand + start-screen figures | DONE | ~60 | pending | Eight `hero_w_{m,f}_{rusty,bronze,sabre,fang}` overlays (the bare Sellsword of that gender as holdout, all 6 clips) and six `figure_<class>_<g>` sets (bare look + `FIGURE_WEAPON`, `Idle` 180, 256 px, `ZOOM` 2×), packed. `gear_weapon` maps the hand bone through `Q_BONES` (the blade sits right on the UE hand without changes). A weapon set takes ~10 min (about 80 min for the eight); the sandbox killed the background job twice, so `ONLY=Idle,Run` renders chosen clips. Nothing uses them yet (T78). All tests pass. |

@@ -409,8 +409,8 @@ Judge every look in these cards at **1920×1080**, what the phone shows:
   looks at the plaza and the street to the north gate by day and by night,
   beside the Mir shots sent at Gate 12. Play notes: is the ground as
   detailed as Mir's now; are the borders ragged enough; the houses; do
-  the houses look sharper than the
-  stalls and people round them (if so, Later's 1.5× line is next)? If the
+  the houses look sharper than the stalls and people round them (if so,
+  Later's 1.5× line is next)? If the
   plaza passes, the slice passes, art outside it may be `final`, and Mir's
   scale starts (T59).
 

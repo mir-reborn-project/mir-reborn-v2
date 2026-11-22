@@ -15,7 +15,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T77 Weapons in hand and the start screen's figures (the `hero_w_<g>_<look>` overlays and six `figure_<class>_<g>` sets). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T78 The hero in play: class, man or woman, cast and hit. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -377,7 +377,7 @@ these descriptions and list the picks in the Log:
     game size (Ashcaller's and Saltbinder's), viewed once.
   - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
 
-- [ ] **T77 Weapons in hand and the start screen's figures** — model:
+- [x] **T77 Weapons in hand and the start screen's figures** — model:
   Sonnet (budget 35) — `final`
   - The weapon overlays on the new bodies, `hero_w_m_*` and `hero_w_f_*`
     (8 sets), made as T16's: the weapon alone with the bare Sellsword of
@@ -1063,6 +1063,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-22 | T77 Weapons in hand + start-screen figures | DONE | ~60 | pending | Eight `hero_w_{m,f}_{rusty,bronze,sabre,fang}` overlays (the bare Sellsword of that gender as holdout, all 6 clips) and six `figure_<class>_<g>` sets (bare look + `FIGURE_WEAPON`, `Idle` 180, 256 px, `ZOOM` 2×), packed. `gear_weapon` maps the hand bone through `Q_BONES` (the blade sits right on the UE hand without changes). A weapon set takes ~10 min (about 80 min for the eight); the sandbox killed the background job twice, so `ONLY=Idle,Run` renders chosen clips. Nothing uses them yet (T78). All tests pass. |
 | 2026-11-21 | T76b Hero looks: the Saltbinder | DONE | ~25 | pending | Eight `hero_saltbinder_{m,f}_*` sets rendered (4 in parallel on 4 cores: ~50 min wall) and packed. Picks: long coat = Ranger torso, salt-white (0.84,0.86,0.82); legs/boots sea grey-green; man Hair_SimpleParted + Hair_Beard grey, woman Hair_Long grey. Packs fetched from itch.io (took ~6 calls). All tests pass; contact sheet viewed (Ashcaller's raws were not in this container's cache, so Saltbinder's eight only). |
 | 2026-11-21 | T76 Hero looks: the Ashcaller | DONE | ~25 | pending | Eight `hero_ashcaller_{m,f}_*` sets (plan limit: sixteen would pass two hours), rendered and packed; the Saltbinder's eight are T76b. Class: Ranger hood (`"hood"` key in `HERO_CLASSES`, no hair), soot-black legs and boots, ash-grey bare shirt; the pack has no long robe, so the look is a hooded coat (Ranger torso), and no orange trim (dye only). All tests pass. |
 | 2026-11-21 | T75 Hero looks: pipeline + Sellsword | DONE | ~60 | green (run 200) | `HERO_CLASSES`/`HERO_ARMOUR`/`hero_spec` in `render_chars.py`; `setup_ue` takes `"parts"` (modular parts, each dyed). Eight `hero_sellsword_{m,f}_{bare,padded,leather,ember}` sets rendered and packed, all 6 clips (Idle, Run, Attack, Cast, Hit, Death). **One set takes 8m42s** (T76's sixteen: ~2.3 h, over its 2 h limit: render the Ashcaller's eight, add the Saltbinder's as T76b). Picks: Peasant Body+Arms (bare faded red; padded ochre), Ranger Body+Arms (leather brown, ember black-red; leather + Pauldron), Ranger Legs and Boots (iron grey / worn brown), hair Buzzed (man) and Buns (woman). Free pack holds only Peasant and Ranger parts, so looks differ by dye more than shape. The woman's rig must come from her Ranger legs (Peasant rig T-posed). All tests pass. |

@@ -60,6 +60,7 @@ for _s, _q in (("L", "l"), ("R", "r")):
 FRAME = 128            # px per frame
 FEET = 110             # px from the top of a frame to the feet
 CHAR_PX = 88           # on-screen height of the 1.83 m mannequin (matches the hero sprite)
+ZOOM = [1.0]           # T77: the start screen's figures render at twice the size
 ELEV = math.asin(64 / 96)   # camera pitch that squashes the ground like our 96x64 tiles
 DIRS = [0, 45, 90, 135, 180, 225, 270, 315]
 
@@ -295,8 +296,16 @@ for _c in HERO_CLASSES:
         for _l in HERO_ARMOUR:
             CHARS["hero_%s_%s_%s" % (_c, _g, _l)] = hero_spec(_c, _g, _l)
 
-for _w in ("rusty", "bronze", "sabre", "fang"):
-    CHARS["hero_w_" + _w] = dict(CHARS["hero_bare"], gear=["hair"], holdout=True, weapon=_w)
+# T77: weapon overlays on the new bodies: the weapon alone, the bare Sellsword of that gender a holdout.
+for _g in "mf":
+    for _w in ("rusty", "bronze", "sabre", "fang"):
+        CHARS["hero_w_%s_%s" % (_g, _w)] = dict(hero_spec("sellsword", _g, "bare"), holdout=True, weapon=_w)
+# T77: the start screen's figures: the class's bare look with its weapon, Idle facing 180, twice the size.
+FIGURE_WEAPON = {"sellsword": "sabre", "ashcaller": None, "saltbinder": "fang"}   # data/classes.gd
+for _c in HERO_CLASSES:
+    for _g in "mf":
+        CHARS["figure_%s_%s" % (_c, _g)] = dict(hero_spec(_c, _g, "bare"), frame=256, feet=220, zoom=2.0, dirs=[180],
+                                                weapon=FIGURE_WEAPON[_c], anims={"Idle": ANIMS_HERO["Idle"]})
 
 
 
@@ -387,7 +396,7 @@ def setup_render(frame, feet):
     # camera: orthographic, looking north (+Y) and down at the isometric pitch
     cam = bpy.data.cameras.new("cam")
     cam.type = "ORTHO"
-    px_per_m = CHAR_PX / (1.83 * math.cos(ELEV))
+    px_per_m = ZOOM[0] * CHAR_PX / (1.83 * math.cos(ELEV))
     cam.ortho_scale = frame / px_per_m
     cam.shift_y = (feet - frame / 2) / frame
     co = bpy.data.objects.new("cam", cam)
@@ -874,7 +883,8 @@ def gear_weapon(rig, kind):
     """A one-handed blade held in the right fist; blade length, width, bend and
     materials per WEAPONS[kind]. Built from short segments so it can curve."""
     w = WEAPONS[kind]
-    b = rig.data.bones["DEF-hand.R"]
+    hb = "DEF-hand.R" if "DEF-hand.R" in rig.data.bones else Q_BONES["DEF-hand.R"]
+    b = rig.data.bones[hb]
     hand = rig.matrix_world @ b.head_local
     along = (rig.matrix_world @ b.tail_local - hand).normalized()
     grip = hand + along * 0.08
@@ -928,7 +938,7 @@ def gear_weapon(rig, kind):
     parts.append(pom)
     for o in parts:
         o.is_holdout = False
-        attach(o, rig, "DEF-hand.R")
+        attach(o, rig, hb)
 
 
 GEAR = {"hood": gear_hood, "coat": gear_coat, "pack": gear_pack, "purse": gear_purse, "helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,
@@ -1150,8 +1160,14 @@ def drink_pose(rig, s, i, n):
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
     src = None
+    ZOOM[0] = spec.get("zoom", 1.0)
     if "ue" in spec:
         rig, man, src = setup_ue(spec)
+        if spec.get("holdout"):      # the body only cuts the weapon where it covers it; it draws nothing itself
+            for o in man:
+                o.is_holdout = True
+        if spec.get("weapon"):
+            gear_weapon(rig, spec["weapon"])
     else:
         rig, man = setup_scene(frame, spec.get("feet", FEET), spec.get("model"))
     if "ue" in spec:

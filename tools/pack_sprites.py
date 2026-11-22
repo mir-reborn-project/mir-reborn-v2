@@ -2,7 +2,7 @@
 """Packs every character's animations into compact sprite sheets for the game.
 
 Sources:
-  hero.zip, fox.zip              the hand-made hero and fox packs (16 directions)
+  fox.zip                        the hand-made fox pack (16 directions)
   tools/.cache/chars_raw/<set>/  strips rendered by tools/render_chars.py
 
 For each set, only the 8 directions and the animations the game plays are kept.
@@ -37,8 +37,6 @@ DIRS = ["%03d" % d for d in range(0, 360, 45)]
 
 # hand-made packs: zip, frame size, file name pattern, game anim -> pack anim
 PACKS = {
-    "hero": ("hero.zip", 180, "{a}_Sword/{a}_Sword_Body_{d}.png",
-             {"Idle": "Idle", "Run": "Run", "Attack": "Attack", "Death": "Death"}),
     "fox": ("fox.zip", 256, "{a}/{a}_Body_{d}.png",
             {"Idle": "Idle", "Run": "Run", "Attack": "Attack", "Death": "Death", "Appear": "Appear"}),
 }

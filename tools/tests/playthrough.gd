@@ -40,7 +40,7 @@ func _process(delta: float) -> bool:
 			var hb: Rect2 = g.hero.region_rect
 			var wb: Rect2 = g.hero_weapon.region_rect
 			var same_frame: bool = is_equal_approx(hb.position.x / hb.size.x, wb.position.x / wb.size.x) and is_equal_approx(hb.position.y / hb.size.y, wb.position.y / wb.size.y)
-			var gok: bool = g.hero_body_set == "hero_leather" and g.hero_weapon_set == "hero_w_fang" and g.hero_weapon.visible and same_frame
+			var gok: bool = g.hero_body_set == "hero_sellsword_m_leather" and g.hero_weapon_set == "hero_w_m_fang" and g.hero_weapon.visible and same_frame
 			print("PASS gear look" if gok else "FAIL gear look: %s %s vis=%s same=%s" % [g.hero_body_set, g.hero_weapon_set, g.hero_weapon.visible, same_frame])
 			fb_final = fb_final and gok
 			gear_done = true

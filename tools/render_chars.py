@@ -76,31 +76,6 @@ OCHRE = ((0.52, 0.35, 0.13), 0.9, 0.0)      # quilted tunic
 BROWN = ((0.19, 0.12, 0.07), 0.8, 0.0)      # studded leather
 HIDE = ((0.14, 0.05, 0.04), 0.7, 0.0)       # black-red hide
 CHARS = {
-    "testchar": {
-        # T41 test: a whole CC0 model instead of the dressed mannequin (the Monk of
-        # Quaternius's "LowPoly RPG Characters"), its own rig and clips, scaled to
-        # 1.83 m, colours muted towards the town's palette; Gate 9 judges it
-        "model": os.path.join(RPG_DIR, "FBX", "Monk.fbx"), "model_zip": RPG_URL,
-        "unpack_to": os.path.join(CACHE, "rpg"),
-        "texture": os.path.join(RPG_DIR, "Textures", "Monk_Texture.png"),
-        "toe": "Foot.L", "mute": (0.8, 0.88),   # saturation, value
-        "anims": {"Idle": ("CharacterArmature|CharacterArmature|Idle", 4),
-                  "Run": ("CharacterArmature|CharacterArmature|Walk", 2)},
-    },
-    "testbase": {
-        # T52: Quaternius's Regular male in the plainest outfit (a villager)
-        "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
-               "hair": "Hair_SimpleParted"},
-        "mute": (0.8, 0.9),
-        "anims": {k: ANIMS_CIVIL[k] for k in ("Idle", "Run")},
-    },
-    "testbase2": {
-        # T52: the same body in the most armoured outfit (how a Sellsword might look)
-        "ue": {"outfit": "Male_Ranger", "tex": {"MI_Ranger": "Ranger/T_Ranger_3_BaseColor.png"},
-               "hair": "Hair_Buzzed"},
-        "mute": (0.8, 0.9),
-        "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Run")},
-    },
     "pianist": {
         # the Tarred Gull's pianist (owner request, 2026-11-20): Quaternius's Regular male seated
         # on a bench rendered with him; his "Idle" is the playing loop, facing the piano only
@@ -208,32 +183,6 @@ CHARS = {
                     "legs": ((0.22, 0.10, 0.08), 0.9, 0.0), "feet": ((0.09, 0.07, 0.05), 0.7, 0.0),
                     "head": SKIN},
         "gear": ["hood", "coat", "pack", "purse"],
-    },
-    # ---- the hero in layers (T16): four bodies by armour worn, four weapon overlays.
-    # Bodies are bare-headed, no weapon; weapons render alone with the hero_bare body as a holdout.
-    "hero_bare": {
-        "anims": ANIMS_ARMED,
-        "regions": {"torso": LINEN, "skirt": LINEN, "arms": LINEN, "hands": SKIN,
-                    "legs": ((0.45, 0.40, 0.31), 0.95, 0.0), "feet": ((0.12, 0.09, 0.07), 0.7, 0.0), "head": SKIN},
-        "gear": ["hair"],
-    },
-    "hero_padded": {
-        "anims": ANIMS_ARMED,
-        "regions": {"torso": OCHRE, "skirt": OCHRE, "arms": ((0.46, 0.31, 0.12), 0.9, 0.0), "hands": SKIN,
-                    "legs": ((0.30, 0.23, 0.15), 0.9, 0.0), "feet": ((0.12, 0.09, 0.07), 0.7, 0.0), "head": SKIN},
-        "gear": ["hair", "armour:padded"],
-    },
-    "hero_leather": {
-        "anims": ANIMS_ARMED,
-        "regions": {"torso": BROWN, "skirt": BROWN, "arms": ((0.17, 0.11, 0.07), 0.8, 0.0), "hands": ((0.10, 0.07, 0.05), 0.7, 0.0),
-                    "legs": ((0.13, 0.10, 0.08), 0.85, 0.0), "feet": ((0.07, 0.05, 0.04), 0.6, 0.0), "head": SKIN},
-        "gear": ["hair", "armour:leather"],
-    },
-    "hero_ember": {
-        "anims": ANIMS_ARMED,
-        "regions": {"torso": HIDE, "skirt": HIDE, "arms": ((0.12, 0.06, 0.06), 0.75, 0.0), "hands": ((0.08, 0.05, 0.05), 0.7, 0.0),
-                    "legs": ((0.11, 0.08, 0.07), 0.85, 0.0), "feet": ((0.06, 0.04, 0.04), 0.6, 0.0), "head": SKIN},
-        "gear": ["hair", "armour:ember"],
     },
 }
 

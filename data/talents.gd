@@ -9,7 +9,7 @@ const RESET_FREE_BELOW := 5
 
 const TREES := [
 	{"id": "blade", "name": "Blade", "class": "sellsword", "talents": [
-		{"id": "cleave", "name": "Cleave", "ability": true, "max": 1, "mana": 8, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Ability: strike all foes within 1 tile for 150%. 6 s cooldown."},
+		{"id": "cleave", "name": "Cleave", "ability": true, "clip": "Attack", "max": 1, "mana": 8, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Ability: strike all foes within 1 tile for 150%. 6 s cooldown."},
 		{"id": "keen_edge", "name": "Keen Edge", "stat": "dmg", "per": 2, "max": 3, "text": "+2 damage per rank."},
 		{"id": "killing_eye", "name": "Killing Eye", "stat": "crit", "per": 5, "max": 3, "text": "+5% chance per rank to strike for double."},
 		{"id": "reaper", "name": "Reaper", "max": 1, "cooldown": 4.0, "mult": 2.0, "text": "Cleave hits for 200%, 4 s cooldown."},
@@ -21,7 +21,7 @@ const TREES := [
 		{"id": "unbroken", "name": "Unbroken", "max": 1, "heal": 0.2, "text": "Iron Skin also heals 20% of max HP."},
 	]},
 	{"id": "vanguard", "name": "Vanguard", "class": "sellsword", "talents": [
-		{"id": "shoulder_rush", "name": "Shoulder Rush", "ability": true, "max": 1, "mana": 6, "cooldown": 8.0, "mult": 1.2, "range": 4, "stun": 1.0, "text": "Ability: dash to your target or the nearest foe within 4 tiles, strike it for 120% and stun it for 1 s. 8 s cooldown."},
+		{"id": "shoulder_rush", "name": "Shoulder Rush", "ability": true, "clip": "Attack", "max": 1, "mana": 6, "cooldown": 8.0, "mult": 1.2, "range": 4, "stun": 1.0, "text": "Ability: dash to your target or the nearest foe within 4 tiles, strike it for 120% and stun it for 1 s. 8 s cooldown."},
 		{"id": "rush_force", "name": "Rush Force", "stat": "rush_dmg", "per": 20, "max": 3, "text": "+20% Shoulder Rush damage per rank."},
 		{"id": "iron_lungs", "name": "Iron Lungs", "stat": "mp", "per": 10, "max": 3, "text": "+10 max mana per rank."},
 		{"id": "battering_ram", "name": "Battering Ram", "max": 1, "text": "Shoulder Rush also strikes foes within 1 tile of its target."},

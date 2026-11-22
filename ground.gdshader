@@ -33,7 +33,7 @@ uniform float edge_width = 0.7;
 uniform float wall_shadow = 0.5;     // darkening where the ground meets a wall/cliff (no ground)
 
 vec4 mat_tex(int i, vec2 uv) {
-	return texture(grounds, vec3(uv, float(i)));
+	return texture(grounds, vec3(uv, float(i)), -0.5);
 }
 
 // One material at grid point g, mixing two placements of its texture by coarse noise.
@@ -41,8 +41,7 @@ vec3 mat_colour(int i, vec2 g, float pick) {
 	vec2 uv = g / mat_info[i].x;
 	vec3 a = mat_tex(i, uv).rgb;
 	if (antitile <= 0.0 || pick < 0.02) return a;
-	mat2 rot = mat2(vec2(0.799, 0.602), vec2(-0.602, 0.799));   // ~37 degrees
-	vec3 b = mat_tex(i, rot * uv + vec2(0.37, 0.71)).rgb;
+	vec3 b = mat_tex(i, uv + vec2(0.37, 0.71)).rgb;   // no turn: it would turn the baked light
 	return mix(a, b, pick);
 }
 

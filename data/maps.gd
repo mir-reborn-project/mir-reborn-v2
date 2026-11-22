@@ -89,7 +89,7 @@ const MAPS := {
 			"=": "soil", "+": "planks", "~": "water",
 		},
 		"impassable_ground": ["~"],
-		"ground_span": {"grass": 3.0, "dirt": 3.0, "cobble": 2.5, "sand": 3.0, "soil": 3.0, "planks": 2.0, "water": 8.0},
+		"ground_span": {"grass": 1.9, "dirt": 1.24, "cobble": 1.43, "sand": 3.0, "soil": 1.9, "planks": 1.9, "water": 8.0},
 		"splat": {
 			"relief": {"cobble": 0.9, "grass": 0.35, "dirt": 0.25, "sand": 0.2, "soil": 0.3, "water": 0.0},
 			"rigid": ["planks"],

@@ -423,7 +423,7 @@ def cut_scaled(img, shadow, canvas, s):
         return None, None, None, None
     bs = bbox(shadow > 0, w, h, "shadow") or (int(bo[0] / s), int(bo[1] / s),
                                               math.ceil(bo[2] / s), math.ceil(bo[3] / s))
-    return (img.crop(bo), [round(gx * s) - bo[0], round(gy * s) - bo[1], s],
+    return (img.crop(bo), [int(round(gx * s) - bo[0]), int(round(gy * s) - bo[1]), s],
             shadow[bs[1]:bs[3], bs[0]:bs[2]], [int(gx - bs[0]), int(gy - bs[1])])
 
 

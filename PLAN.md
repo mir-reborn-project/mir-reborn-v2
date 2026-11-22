@@ -13,8 +13,10 @@ it unless a card points you there (gate reviews may grep it).
   pull request (Gate 12b; it changes only `.md` files, so it has no check).
   The T84 session pushed its branch but opened no pull request; the review
   opened #104. The 1.5× test on the plaza's stalls and props (your request
-  after the review) is its own pull request: look at its build on itch.io,
-  then merge it if it looks better or close it.
+  after the review) is its own pull request, from `ccr-1e962499-props-1-5x`,
+  merged after #105: look at its build on itch.io (or
+  `tools/mockups/props_1x_vs_1_5x.png` in it), then merge it if it looks
+  better or close it.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
@@ -975,3 +977,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
 | 2026-11-22 | Gate 12b review | DONE | ~50 | none (`.md` only); T84's PR #104 green (run 232) | Top model; no game code. Step check: `main` still showed T84 unticked; its branch (`ccr-76ee7da5-9h6db1`) was done and green (run 232, also the build on itch.io) but its session had opened no pull request, so the review opened #104 and built on it. No play notes in the message; seven tap questions. Viewed at 1920×1080 `w_merchant` (and a 1:1 crop), `w_night` and the four houses at 1:1: cobbles life-size and lit, edges ragged, houses crisp but plain, clean and bare. Owner: the ground passes, the borders are ragged enough, night holds up, the 1.5× houses look no sharper than the 1× stalls and people (Later's 1.5× line dropped); the houses are "closer, not yet", lacking all four things asked about (shapes, walls, roofs, things round them); "show me both first" on Norse. Cards T85 (the cottage both ways, a picture), T86 (the chosen look on the four), T87 (props round them), Gate 12c; Mir's scale after it. Since Gate 12: T82 ~22 of 30, T82b ~16 of 30, T83 ~45 of 40 (a 15-min render), T84 ~35 of 35 but no pull request (end step 4 missed). Archived the Gate 12 fixes, Gate 12b and their Log rows; CI filled in. |
+| 2026-11-22 | Owner request: the plaza's stalls and props at 1.5× | DONE | ~33 | pending | After the Gate 12b review the owner asked to try 1.5× on the stalls anyway, "to see if it improves the look" (scope by tap: the stalls, the well, the lampposts, barrels, crates and goods; its own pull request). `render_props3d.py` `"scale": SCALE` (1.5) on those seven kinds: `new_scene(scale=)` renders the same view at 1.5× the pixels, `cut_scaled` crops the model at 1.5× (anchor `[x, y, 1.5]`) and shrinks its shadow back to 1×; all 15 variants re-rendered (about a minute each; a first run stopped on numpy ints in the anchor and truncated `data/props.gd`, restored from git and rerun). `main.gd` `sprite_scale(tex)`: `build_prop` draws at 1/s, `place_structures` passes s to `add_building`. All tests pass; render budget as before (worst 334 calls, 54 MB; plaza 326 calls, 51 MB). `tools/mockups/props_1x_vs_1_5x.png` (the plaza at 1:1, before and after) viewed: same places and sizes, crisper canvas, wood and stone. |

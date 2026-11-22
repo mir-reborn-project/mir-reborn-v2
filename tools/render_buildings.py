@@ -62,6 +62,66 @@ def tex_path(name):
     return os.path.join(CACHE, "bld_" + name + ".png")
 
 
+def wattle(w, h, rng):
+    """Woven hazel rods (Poly Haven has no wattle): upright staves with weavers going over and under."""
+    img = Image.new("RGB", (w, h), (46, 32, 22))
+    d = ImageDraw.Draw(img)
+    for x in range(int(rng.integers(0, 10)), w, 15):
+        d.rectangle([x, 0, x + 6, h], fill=(104, 78, 50))
+        d.line([(x + 1, 0), (x + 1, h)], fill=(132, 102, 68))
+    for r, y in enumerate(range(0, h, 7)):
+        for x in range(0, w, 15):
+            over = (r + x // 15) % 2 == 0
+            col = (88 + int(rng.integers(0, 28)), 64 + int(rng.integers(0, 20)), 40)
+            if over:
+                d.rectangle([x - 1, y, x + 16, y + 4], fill=col)
+                d.line([(x - 1, y), (x + 16, y)], fill=(130, 100, 66))
+    return img
+
+
+def daub(base, tone, patches, seed, size=512):
+    """Cracked clay plaster with patches fallen off over wattle: the village wall texture."""
+    rng = np.random.default_rng(seed)
+    clay = tint(tiled(photo(base), size, size, tile=256, target=0.6), tone)
+    grime = tiled(photo("rough_plaster_broken"), size, size, tile=256, target=0.5).convert("L")
+    a = np.asarray(clay).astype(float) * (0.55 + 0.9 * np.asarray(grime).astype(float)[..., None] / 255 * 0.5)
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    for _ in range(22):                                   # hairline cracks: short random walks
+        x, y = rng.uniform(0, size, 2)
+        ang = rng.uniform(0, math.tau)
+        pts = [(x, y)]
+        for _ in range(int(rng.integers(5, 12))):
+            ang += rng.normal(0, 0.55)
+            x, y = x + math.cos(ang) * 9, y + math.sin(ang) * 9
+            pts.append((x, y))
+        d.line(pts, fill=(78, 64, 50), width=1)
+    for cx, cy, r in patches:                             # fallen patches, wrapped across the tile edge
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                n = 14
+                ring = [(cx + ox + math.cos(i / n * math.tau) * r * rng.uniform(0.65, 1.25),
+                         cy + oy + math.sin(i / n * math.tau) * r * rng.uniform(0.55, 1.1)) for i in range(n)]
+                mask = Image.new("L", (size, size), 0)
+                ImageDraw.Draw(mask).polygon(ring, fill=255)
+                lip = Image.new("L", (size, size), 0)
+                ImageDraw.Draw(lip).polygon([(x + 3, y + 4) for x, y in ring], fill=255)
+                img.paste((38, 28, 20), (0, 0), lip)               # the shadow under the broken edge
+                img.paste(wattle(size, size, rng), (0, 0), mask)
+    return img
+
+
+def village_textures():
+    """T81: dark weathered timber, daub and wattle, fieldstone footings, thatch."""
+    daub("clay_plaster", (0.98, 0.9, 0.78), [(90, 120, 46), (330, 60, 36), (410, 330, 58), (170, 400, 40)], 81).save(tex_path("daub"))
+    daub("clay_plaster", (0.96, 0.95, 0.9), [(60, 300, 52), (250, 90, 44), (440, 140, 38), (300, 440, 50)], 82).save(tex_path("daub_b"))
+    level(photo("weathered_brown_planks"), 0.12).resize((256, 256)).save(tex_path("timber_dark"))
+    tiled(photo("old_stone_wall_02"), 256, 256, target=0.3).save(tex_path("field"))
+    tiled(photo("mossy_stone_wall"), 256, 256, target=0.27).save(tex_path("field_b"))
+    tint(tiled(photo("thatch_roof_angled"), 256, 256, target=0.5), (1.0, 0.92, 0.75)).save(tex_path("thatch"))
+    tint(tiled(photo("reed_roof_04"), 256, 256, target=0.44), (0.98, 0.93, 0.82)).save(tex_path("thatch_b"))
+
+
 def make_textures():
     os.makedirs(CACHE, exist_ok=True)
     W, H = 256, int(WALL_H * 256 / (4 * TILE_M * 1.414))   # 256 px = 4 tiles of wall run
@@ -108,6 +168,7 @@ def make_textures():
     tiled(photo("grey_roof_tiles"), 256, 256, target=0.28).save(tex_path("roof"))
     tiled(photo("castle_wall_slates"), 256, 256, target=0.36).save(tex_path("stone"))
     tiled(photo("rock_face_03"), 256, 256, target=0.3).save(tex_path("rock"))
+    village_textures()
     # lighthouse: whitewash with two red bands
     lh = tint(tiled(photo("white_rough_plaster"), 256, 512, target=0.7), (0.98, 0.95, 0.88))
     a = np.asarray(lh).astype(float)
@@ -289,7 +350,9 @@ def add_tri(name, pts, mat):
 PRESETS = {
     "inn": dict(layout="house", foot=(7, 9), tall=11.6, storeys=2, storey=2.6, jetty=0.4, pitch=50, eave=0.5,
                 sill_g=1.0, win_h=1.2, u_win=(0, 2), sign=True, door_plain=False, dormer=False, leanto=False,
-                chimney=True, chim_v=1.3, gable=("plaster", "plaster"), gable_timbers=True, hoist=False),
+                chimney=True, chim_v=1.3, gable=("plaster", "plaster"), gable_timbers=True, hoist=False,
+                win_w=0.9, recess=0.12, plinth=0.5, shutters=True, crook=0.0,
+                wall="plaster", timber_tex="timber", foot_tex="stone", thatch=None, roof_tex="roof", seed=0),
     "townhouse": dict(foot=(7, 8), sign=False, door_plain=True),
     "cottage": dict(foot=(6, 7), tall=7.0, storeys=1, jetty=0.0, pitch=45, eave=0.4, sill_g=0.95, win_h=1.0,
                     u_win=(2,), dormer=True, leanto=True),
@@ -298,12 +361,34 @@ PRESETS = {
                       hoist=True),
     "smithy": dict(layout="smithy", foot=(7, 7), tall=7.0, storeys=1, storey=3.2, jetty=0.0, pitch=32, eave=0.5,
                    chim_v=0.75, gable=("planks", "stone")),
+    # T81: the village look. Thatch (or planks), crooked dark timber, daub and wattle, fieldstone footings.
+    "village_cottage": dict(foot=(6, 7), tall=7.8, storeys=1, jetty=0.0, pitch=47, eave=0.45, sill_g=0.95, win_h=0.8,
+                            u_win=(2,), leanto=True, chimney=True, gable=("wall", "wall"), gable_timbers=False,
+                            win_w=0.65, recess=0.2, plinth=0.62, shutters=False, crook=1.0, door_plain=True,
+                            wall="daub", timber_tex="timber_dark", foot_tex="field", thatch="thatch", seed=3),
+    "village_house": dict(foot=(7, 8), tall=12.0, storeys=2, jetty=0.45, pitch=50, eave=0.5, sill_g=1.0, win_h=0.85,
+                          u_win=(0, 2), leanto=True, chimney=True, sign=False, door_plain=True,
+                          gable=("wall", "wall"), gable_timbers=False,
+                          win_w=0.65, recess=0.2, plinth=0.62, shutters=False, crook=1.0,
+                          wall="daub_b", timber_tex="timber_dark", foot_tex="field_b", thatch="thatch_b", seed=11),
+    "village_smithy": dict(layout="smithy", foot=(7, 7), tall=7.2, storeys=1, storey=3.2, jetty=0.0, pitch=32,
+                           eave=0.55, chim_v=0.75, gable=("planks", "stone"), leanto=True,
+                           shutters=False, crook=0.8, timber_tex="timber_dark", foot_tex="field", roof_tex="planks",
+                           seed=5),
+}
+# The four houses of the slice, by their top-left tile: (preset, overrides). No two alike.
+LOOKS = {
+    (8, 58): ("village_cottage", {}),
+    (34, 58): ("village_house", {}),
+    (8, 45): ("village_house", dict(chimney=False, leanto=False, u_win=(1, 3), jetty=0.3, pitch=54, wall="daub",
+                                    foot_tex="field", thatch="thatch", seed=23)),
+    (22, 46): ("village_smithy", {}),
 }
 
 PRESETS = {k: {**PRESETS["inn"], **v} for k, v in PRESETS.items()}      # every preset is complete
 
 
-def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
+def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=None):
     """A modelled, true-size timber-framed house (the pilot inn, T22).
 
     Built from boxes and quads in metres, in the footprint's own axes: u along
@@ -311,17 +396,17 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
     short one, with the door) and +u. Everything else is a constant below, so
     other sizes can reuse it.
     """
-    K = {**PRESETS["inn"], **PRESETS[preset]}
+    K = {**PRESETS["inn"], **PRESETS[preset], **(over or {})}
     layout, storeys = K["layout"], K["storeys"]
     # ---- dimensions (metres) ----
     STOREY = K["storey"]      # storey height
-    PLINTH_H, PLINTH_OUT = 0.5, 0.08
+    PLINTH_H, PLINTH_OUT = K["plinth"], 0.08
     BEAM_W, BEAM_OUT = 0.18, 0.05         # timber frame: width, how far it stands proud
     JETTY = K["jetty"]               # upper storeys overhang the two visible faces
     FLOOR_T = 0.15            # floor structure between the storeys
     DOOR_W, DOOR_H, DOOR_SILL, DOOR_RECESS = 1.0, 2.0, 0.2, 0.15
     STEP_H, STEP_OUT = 0.2, 0.55
-    WIN_W, WIN_H, WIN_RECESS = 0.9, K["win_h"], 0.12
+    WIN_W, WIN_H, WIN_RECESS = K["win_w"], K["win_h"], K["recess"]
     SILL_G, SILL_U = K["sill_g"], 0.6             # window sill above the floor, ground / upper (the 0.5 m eaves and the
                                           # camera hide the top of a window under them, so the upper ones sit lower)
     PITCH = math.radians(K["pitch"])
@@ -329,10 +414,11 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
     CHIM_W, CHIM_D, CHIM_ABOVE = 0.7, 0.9, 1.0
     INSET = 0.25              # walls are built this far behind the face so that recesses show
 
-    plaster = mat_image("plaster", "plaster")
-    timber = mat_image("timber", "timber", rough=0.8)
-    stone = mat_image("stone", "stone")
-    roofm = mat_image("roof", "roof", rough=0.8)
+    plaster = mat_image("plaster", K["wall"])
+    timber = mat_image("timber", K["timber_tex"], rough=0.8)
+    stone = mat_image("stone", K["foot_tex"])
+    roofm = mat_image("roof", K["roof_tex"], rough=0.8)
+    thatchm = mat_image("thatch", K["thatch"], rough=1.0) if K["thatch"] else None
     planks = mat_image("planks", "planks", rough=0.8)
     scale = {plaster.name: (4.2, 2.5), timber.name: (1.2, 1.2), stone.name: (1.5, 1.5),
              roofm.name: (2.1, 2.1), planks.name: (1.2, 1.2)}
@@ -343,7 +429,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
     coal = mat_colour("coal", (0.03, 0.025, 0.025), 0.9)
     logs = mat_colour("logs", (0.18, 0.11, 0.07), 0.9)
     named = {"plaster": plaster, "planks": planks, "stone": stone, "timber": timber}
-    gmat = {1: named[K["gable"][0]], -1: named[K["gable"][1]]}
+    gmat = {1: named.get(K["gable"][0], plaster), -1: named.get(K["gable"][1], plaster)}
 
     w, d = x1 - x0 + 1, y1 - y0 + 1
     hw, hd = w * TILE_M * math.sqrt(2) / 2 - 0.05, d * TILE_M * math.sqrt(2) / 2 - 0.05
@@ -435,7 +521,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
         fbox(side, a0 - 0.09, a1 + 0.09, n - WIN_RECESS, n + 0.09, z0 - 0.07, z0, timber)      # sill
         if ww >= 0.8: fbox(side, ac - 0.025, ac + 0.025, n - 0.1, n - 0.04, z0, z1, timber)                  # mullion
         if wh >= 1.0: fbox(side, a0, a1, n - 0.1, n - 0.04, z0 + 0.78, z0 + 0.83, timber)                   # transom
-        for s0, s1 in (((a0 - 0.08 - 0.46, a0 - 0.08 - 0.01), (a1 + 0.08 + 0.01, a1 + 0.08 + 0.46)) if shutters else ()):
+        for s0, s1 in (((a0 - 0.08 - 0.46, a0 - 0.08 - 0.01), (a1 + 0.08 + 0.01, a1 + 0.08 + 0.46)) if shutters and K["shutters"] else ()):
             fbox(side, s0, s1, n, n + 0.05, z0 - 0.05, z1 + 0.05, shutter)                      # open shutters
 
     def door(side, ac, n):
@@ -618,14 +704,17 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
     zr = z_wall + (ru1 - ru0) / 2 * math.tan(PITCH)
     ze = z_wall - EAVE * math.tan(PITCH)
     rv0, rv1 = -hd - EAVE, hd + J + EAVE
-    for sgn, ue in ((-1, ru0 - EAVE), (1, ru1 + EAVE)):
+    if thatchm:
+        thatch_roof(thatchm, K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
+    for sgn, ue in (() if thatchm else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
         prof = [(ue, ze), (um, zr), (um, zr - ROOF_T / math.cos(PITCH)), (ue, ze - ROOF_T / math.cos(PITCH))]
         extrude([Vector((a, rv0, z)) for a, z in prof], Vector((0, rv1 - rv0, 0)), timber)
         nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
         slope = math.hypot(abs(um - ue), zr - ze)
         pts = [Vector((ue, rv0, ze)), Vector((um, rv0, zr)), Vector((um, rv1, zr)), Vector((ue, rv1, ze))]
         poly([p + nrm for p in pts], roofm, [(0, 0), (0, slope / 2.1), ((rv1 - rv0) / 2.1, slope / 2.1), ((rv1 - rv0) / 2.1, 0)])
-    box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)               # ridge board
+    if not thatchm:
+        box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)           # ridge board
     for vv, sgn in ((hd + J, 1), (-hd, -1)):                                                    # gable walls
         tri = [Vector((ru0, vv, z_wall - 0.05)), Vector((ru1, vv, z_wall - 0.05)), Vector((um, vv, zr - 0.3))]
         extrude(tri, Vector((0, -0.25 * sgn, 0)), gmat[sgn])
@@ -685,7 +774,111 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn"):
                     continue
                 v = lv0 + 0.1 + c * 0.22
                 box(hw + 0.08, hw + dep - 0.16, v, v + 0.2, r * 0.23, r * 0.23 + 0.21, logs)
+    if K["crook"]:
+        crooked(K["crook"], K["seed"])
     return zr + CHIM_ABOVE
+
+
+def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
+    """Both slopes as thick lumpy slabs: ragged, sagging eaves, a rounded ridge roll. Coordinates are
+    the footprint's own metres (u across, v along the ridge, z up), like timber_house()."""
+    rng = np.random.default_rng(seed)
+    M = TILE_M * math.sqrt(2)
+    nu, nv = 8, max(10, int((rv1 - rv0) / 0.3))
+    reach = np.convolve(rng.uniform(0, 1, nv + 5), np.ones(3) / 3, "same")[2:nv + 3]      # how far each eave strand hangs
+    wob = np.convolve(rng.normal(0, 1, nv + 5), np.ones(3) / 3, "same")[2:nv + 3]
+    for sgn, ue in ((-1, ru0 - eave), (1, ru1 + eave)):
+        nrm = (sgn * math.sin(pitch), math.cos(pitch))
+        T, B = [], []
+        for i in range(nu + 1):
+            s = i / nu
+            for j in range(nv + 1):
+                t = j / nv
+                out = (1 - s) ** 2
+                r = 0.28 * reach[j] * out + 0.05 * rng.normal()               # ragged eave line
+                u = ue + (um - ue) * s + sgn * r
+                z = ze + (zr - ze) * s - math.tan(pitch) * r
+                z += -0.14 * math.sin(math.pi * t) * (1 - s) ** 1.5 + 0.05 * wob[j] * out   # sag between the gables
+                z += 0.05 * rng.normal() * (0.4 + s) + 0.12 * s ** 6        # lumpy; the ridge swells
+                th = 0.34 * (1 - s) + 0.22 * s + 0.07 * wob[j] * out
+                top = Vector((u, rv0 + (rv1 - rv0) * t, z))
+                T.append(top)
+                B.append(Vector((u - nrm[0] * th, top.y, z - nrm[1] * th)))
+        idx = lambda i, j: i * (nv + 1) + j
+        V = [P2(p, M) for p in T + B]
+        n0 = len(T)
+        F = []
+        for i in range(nu):
+            for j in range(nv):
+                F.append((idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)))
+        for j in range(nv):                                              # the eave's thick edge and the two gable ends
+            F.append((idx(0, j), idx(0, j + 1), n0 + idx(0, j + 1), n0 + idx(0, j)))
+        for i in range(nu):
+            F.append((idx(i, 0), n0 + idx(i, 0), n0 + idx(i + 1, 0), idx(i + 1, 0)))
+            F.append((idx(i, nv), idx(i + 1, nv), n0 + idx(i + 1, nv), n0 + idx(i, nv)))
+        pts = T + B
+        mesh_from("thatch", V, F, mat, lambda k: (pts[k].y / 1.5, (pts[k].x + pts[k].z) / 1.5))
+    # rounded ridge roll along v
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.27, depth=(rv1 - rv0) + 0.1,
+                                        location=P2(Vector((um, (rv0 + rv1) / 2, zr + 0.06)), M))
+    ro = bpy.context.active_object
+    ro.name = "thatch_ridge"
+    ro.data.materials.append(mat)
+    g = g2w(0, 1, 0) - g2w(0, 0, 0)                      # grid +y direction in world: the ridge runs along it
+    ro.rotation_euler = Vector((0, 0, 1)).rotation_difference(g.normalized()).to_euler()
+
+
+def P2(p, M):
+    return g2w(p.x / M, p.y / M, p.z)
+
+
+def mesh_from(name, V, F, mat, uvf):
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    vs = [bm.verts.new(v) for v in V]
+    uv = bm.loops.layers.uv.new()
+    ids = {id(v): i for i, v in enumerate(vs)}
+    for f in F:
+        face = bm.faces.new([vs[i] for i in f])
+        for loop, i in zip(face.loops, f):
+            loop[uv].uv = uvf(i)
+    bm.to_mesh(me)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(mat)
+    return o
+
+
+def crooked(amount, seed):
+    """Leans and bows everything built so far a few degrees (a smooth warp of world space, so every
+    post, beam and board that meets another still meets it). Big flat pieces are cut up first."""
+    bpy.context.view_layer.update()          # objects made with rotations need their matrices
+    rng = np.random.default_rng(seed)
+    ph = rng.uniform(0, math.tau, 5)
+    sa = math.sin
+
+    def warp(p):
+        z = p.z
+        zc = min(z, 6.0)
+        dx = amount * zc * 0.05 * sa(0.7 * p.y + 0.4 * p.x + ph[0])
+        dy = amount * zc * 0.04 * sa(0.6 * p.x - 0.5 * p.y + ph[1]) + amount * 0.05 * sa(1.7 * p.x + ph[3]) * min(z, 3.0) / 3
+        dz = -amount * zc * 0.025 * (1 + sa(0.5 * p.x + 0.5 * p.y + ph[2])) - amount * 0.09 * sa(0.45 * (p.x - p.y) + ph[4]) ** 2 * zc / 6
+        return Vector((p.x + dx, p.y + dy, p.z + dz))
+    for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
+        me = o.data
+        if not o.name.startswith("thatch"):
+            cuts = int(min(4, max(o.dimensions) / 0.9))
+            if cuts:
+                bm = bmesh.new()
+                bm.from_mesh(me)
+                bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+                bm.to_mesh(me)
+                bm.free()
+        mw = o.matrix_world.copy()
+        for v in me.vertices:
+            v.co = warp(mw @ v.co)
+        o.matrix_world = mw.Identity(4)
+        me.update()
 
 
 def lighthouse(x0, y0, x1, y1, cx, cy):
@@ -754,7 +947,7 @@ def components(rows):
     return out
 
 
-def render(kind, x0, y0, x1, y1, doors, tmp, anchors):
+def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None):
     w, d = x1 - x0 + 1, y1 - y0 + 1
     pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
     tall = 11.0 if kind == "lighthouse" else PRESETS[kind]["tall"] if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
@@ -773,7 +966,7 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors):
     if kind == "lighthouse":
         lighthouse(x0, y0, x1, y1, cx, cy)
     elif kind in PRESETS:
-        timber_house(x0, y0, x1, y1, doors, cx, cy, preset=kind, door_u=(doors[0][0] - cx) * TILE_M * math.sqrt(2) if doors else 0.0)
+        timber_house(x0, y0, x1, y1, doors, cx, cy, preset=kind, over=over, door_u=(doors[0][0] - cx) * TILE_M * math.sqrt(2) if doors else 0.0)
     else:
         house(x0, y0, x1, y1, doors, cx, cy)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
@@ -858,7 +1051,11 @@ if __name__ == "__main__":
                 os.remove(os.path.join(OUT, f))
     with tempfile.TemporaryDirectory() as tmp:
         for comp in components(rows):
-            if only and comp[0] not in only:
+            over = None
+            if (comp[1], comp[2]) in LOOKS:               # T81: the slice's four houses
+                preset, over = LOOKS[(comp[1], comp[2])]
+                comp = (preset,) + comp[1:]
+            if only and comp[0] not in only and "%d_%d" % (comp[1], comp[2]) not in only:
                 continue
-            render(*comp, tmp, anchors)
+            render(*comp, tmp, anchors, over)
             props3d.save_data(anchors)

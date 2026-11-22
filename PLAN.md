@@ -961,7 +961,7 @@ first: it changes nothing on screen.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- (none open)
+- Parallel sessions (owner, 2026-11-22, for the Gate 12c review): write which cards may run side by side (T64 beside T59–T63; T61, T62 and T63 after T60), loosen the start-of-session check, and merge one pull request at a time.
 
 ## Log
 

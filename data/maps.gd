@@ -39,7 +39,7 @@
 #                   organic borders (at most 8 ground types). Keys (all optional):
 #                   "relief" ground -> how much its texture's light/dark decides
 #                   borders (default 0.3; cobble high so stones poke into grass),
-#                   "rigid" grounds with straight crisp edges, "warp" (tiles a
+#                   "rigid" grounds with straight crisp edges, "warp_large" (extra wander, big slow bulges, default 0), "warp" (tiles a
 #                   border may wander), "softness", "patch_strength", "antitile",
 #                   "edge_grime" (darker borders), "wall_shadow" (floor darkening
 #                   at the foot of walls, cliffs and hedges).
@@ -94,6 +94,7 @@ const MAPS := {
 			"relief": {"cobble": 0.9, "grass": 0.35, "dirt": 0.25, "sand": 0.2, "soil": 0.3, "water": 0.0},
 			"rigid": ["planks"],
 			"warp": 0.45,
+			"warp_large": 1.2,
 		},
 		"start_view": Vector2i(71, 10),
 		# T58: the wood's animals, placed by spawn_wildlife (NPC_TYPES kinds with "wild": true)

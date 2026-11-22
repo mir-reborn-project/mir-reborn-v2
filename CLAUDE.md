@@ -138,6 +138,11 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `shadow_*`/`bldshadow_*` sprites also the scale they are stored at. Sprites
   with an anchor are never mirrored or guessed at; hand-drawn ones (haystack,
   scarecrow, ship) still use `PROP_BASE`.
+- Stored scales (T84): the slice's four houses (`LOOKS` in `render_buildings.py`) are rendered at
+  `SCALE = 1.5` and drawn at 1/1.5, so they land 1:1 on the phone. Their `bld_<x>_<y>` entry in
+  `data/props.gd` `ANCHORS` is `[x, y, scale]` (texture px of the footprint centre, stored scale);
+  `place_buildings` passes it to `add_building`, which cuts a slice every `SLICE_W × s` texture px and
+  draws it at 1/s. Buildings with no entry are 1×. Their `bldshadow_` stay at 1× (half size).
 - Sun shadows (maps with `"sun"`, Saltmere), all in one `CanvasGroup`
   (`shadow_root`) faded as a whole so overlaps never double-darken: rendered
   shadow sprites for props, structures and buildings (`add_rendered_shadow`,
@@ -251,14 +256,14 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 ## Ideas not yet done
 Look, next steps (owner's references: Path of Exile's lush ruins and long sun
 shadows; a dense pre-rendered Asian-MMO market town): 3D haystack/scarecrow/
-ship, more stall types (fish, cloth, a forge with fire), richer houses (timber
-detail, signs, varied roofs), fray the town layout in `gen_world.py`, Warrens
-clutter (rubble, bones in 3D). The mannequins are gone (Milestone 13): at
-Gate 12 the heroes, townsfolk, Bones and Drowned all passed. Weakest art
-left: texture detail (Gate 12, owner's Mir shots: "the texture are more
-detailed"): de-lit photos with no relief, ground and building photos drawn
-larger than life, and the phone showing 1× sprites at 1.5×. PLAN's Gate 12
-fixes (T82–T84) take the plaza first. Photos go in at their real size
+ship, more stall types (fish, cloth, a forge with fire), Warrens clutter
+(rubble, bones in 3D). The mannequins are gone (Milestone 13): at Gate 12
+the heroes, townsfolk, Bones and Drowned all passed. At Gate 12b the
+plaza's ground and ragged borders passed (T82–T82b: true-size photos with
+the sun baked in), and the 1.5× houses looked no sharper on the phone than
+the 1× sprites round them. Weakest art left: the houses ("closer, not
+yet": shapes too plain, walls too clean, roofs off, nothing round them;
+PLAN's T85–T87, with a Norse look to compare). Photos go in at their real size
 (Poly Haven's API lists `dimensions` in mm; a tile's edge is 1.05 m).
 The owner tested the ground shader on their phone:
 runs well in the APK, and the web build draws it since T42 (Gate 9); the life-size trees and

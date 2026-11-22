@@ -44,6 +44,7 @@ OUT = os.path.join(HERE, "..", "tiles", "saltmere")
 ELEV = math.asin(64 / 96)
 PX_PER_M = 88 / (1.83 * math.cos(ELEV))     # same scale as the characters
 TILE_M = 48 / PX_PER_M                       # world offset of one grid step along each screen axis
+SCALE = 1.5                                  # T84: stored scale of the LOOKS buildings (tallest ~1,660 px)
 BOTTOM = 20                                  # px below the footprint's front corner
 WALL_H = 2.5
 GROUPS = {"X": "townhouse", "x": "townhouse", "N": "cottage", "V": "cottage", "B": "warehouse", "w": "warehouse",
@@ -328,7 +329,7 @@ def mat_colour(name, rgb, rough=0.6, metal=0.0, emit=0.0):
     return m
 
 
-def new_scene(width, height, anchor_y, anchor_x=None):
+def new_scene(width, height, anchor_y, anchor_x=None, scale=1.0):
     """Scene with the game's camera; the footprint centre lands at pixel
     (anchor_x, anchor_y) (anchor_x defaults to the middle)."""
     if anchor_x is None:
@@ -340,7 +341,7 @@ def new_scene(width, height, anchor_y, anchor_x=None):
     sc.cycles.samples = 32
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
-    sc.render.resolution_x, sc.render.resolution_y = width, height
+    sc.render.resolution_x, sc.render.resolution_y = round(width * scale), round(height * scale)    # T84: same view, more pixels
     sc.view_settings.view_transform = "Standard"
     world = bpy.data.worlds.new("w")
     world.use_nodes = True
@@ -1102,7 +1103,9 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None):
     tall_px = tall * PX_PER_M * math.cos(ELEV)
     ext_l, ext_dn = (260, 220) if kind in PRESETS else (150, 110)       # the inn's wide halo needs more room
     ext_r, ext_up = int(sx * tall_px) + 80 + pad, int(-sy * tall_px) + 40 + pad
-    sc = new_scene(width + ext_l + ext_r, height + ext_up + ext_dn, anchor_y + ext_up, width / 2 + ext_l)
+    S = SCALE if kind.startswith("village") else 1.0       # T84: the slice's houses are stored at 1.5x, drawn at 1/1.5
+    cw, ch = width + ext_l + ext_r, height + ext_up + ext_dn
+    sc = new_scene(cw, ch, anchor_y + ext_up, width / 2 + ext_l, S)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     if kind == "lighthouse":
         lighthouse(x0, y0, x1, y1, cx, cy)
@@ -1112,7 +1115,9 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None):
         house(x0, y0, x1, y1, doors, cx, cy)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     out = os.path.join(OUT, "bld_%d_%d.png" % (x0, y0))
-    img = img.crop((ext_l, ext_up, ext_l + width, ext_up + height))
+    if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)
+        shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize((cw, ch), Image.BILINEAR))
+    img = img.crop((round(ext_l * S), round(ext_up * S), round((ext_l + width) * S), round((ext_up + height) * S)))
     if kind.startswith("village"):                      # T83: a light unsharp mask on the colour pass only
         sharp = img.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1, percent=60, threshold=0))
         sharp.putalpha(img.getchannel("A"))
@@ -1127,6 +1132,10 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None):
     sh = sh.resize((max(1, sh.width // 2), max(1, sh.height // 2)), Image.LANCZOS)
     sh.save(os.path.join(OUT, "bldshadow_%d_%d.png" % (x0, y0)), optimize=True)
     anchors["saltmere/bldshadow_%d_%d" % (x0, y0)] = [round((width / 2 + ext_l - bx0) / 2, 1), round((anchor_y + ext_up - by0) / 2, 1), 0.5]
+    if S != 1.0:    # the building's own anchor (screen px of the stored image's footprint centre) and its stored scale
+        anchors["saltmere/bld_%d_%d" % (x0, y0)] = [round(width / 2 * S, 1), round(anchor_y * S, 1), S]
+    else:
+        anchors.pop("saltmere/bld_%d_%d" % (x0, y0), None)
     print(kind, (x0, y0, x1, y1), "->", os.path.basename(out), "%dx%d" % (width, height), "shadow", sh.size, flush=True)
 
 

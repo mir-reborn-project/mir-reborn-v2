@@ -288,7 +288,7 @@ def mat_image(name, img, rough=0.85, emit=0.0, real=None, courses=None):
             wv.inputs["Distortion"].default_value = 1.5
             nt.links.new(uv.outputs["UV"], wv.inputs["Vector"])
             mul = nt.nodes.new("ShaderNodeMath")
-            mul.operation, mul.inputs[1].default_value = "MULTIPLY", 0.6
+            mul.operation, mul.inputs[1].default_value = "MULTIPLY", 0.1      # T86: was 0.6, which drew dark course bands
             nt.links.new(wv.outputs["Fac"], mul.inputs[0])
             add = nt.nodes.new("ShaderNodeMath")
             add.operation = "ADD"
@@ -404,6 +404,33 @@ def moss(mat):
     nt.links.new(up, both.inputs[0])
     nt.links.new(patch, both.inputs[1])
     _mixcol(mat, both.outputs[0], (0.04, 0.075, 0.02))
+
+
+def roof_age(mat, z0, z1):
+    """T86: age and moss on the lowest third of a roof slope (z0 = the eave, z1 = a third of the way up): darker, and
+    green in patches, both fading to nothing at z1."""
+    nt = mat.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    low = nt.nodes.new("ShaderNodeMapRange")                      # 1 at the eave, 0 at z1
+    low.inputs["From Min"].default_value, low.inputs["From Max"].default_value = z1, z0
+    nt.links.new(sep.outputs["Z"], low.inputs["Value"])
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 6
+    nz.inputs["Detail"].default_value = 6
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    patch = _ramp(nt, nz.outputs["Fac"], 0.45, 0.62)
+    both = nt.nodes.new("ShaderNodeMath")
+    both.operation = "MULTIPLY"
+    nt.links.new(low.outputs["Result"], both.inputs[0])
+    nt.links.new(patch, both.inputs[1])
+    half = nt.nodes.new("ShaderNodeMath")
+    half.operation, half.inputs[1].default_value = "MULTIPLY", 0.55
+    nt.links.new(low.outputs["Result"], half.inputs[0])
+    _mixcol(mat, half.outputs[0], (0.03, 0.03, 0.025))                 # age
+    _mixcol(mat, both.outputs[0], (0.07, 0.11, 0.03))                  # moss
 
 
 def streak_mat():
@@ -619,7 +646,7 @@ PRESETS = {
                 sill_g=1.0, win_h=1.2, u_win=(0, 2), sign=True, door_plain=False, dormer=False, leanto=False,
                 chimney=True, chim_v=1.3, gable=("plaster", "plaster"), gable_timbers=True, hoist=False,
                 win_w=0.9, recess=0.12, plinth=0.5, shutters=True, crook=0.0, sag=0.0, norse=False, worn=False, hood=False,
-                lantern=False, woodpile=False, shutter_col=(0.17, 0.21, 0.17),
+                lantern=False, woodpile=False, ladder=False, shutter_col=(0.17, 0.21, 0.17),
                 wall="plaster", timber_tex="timber", foot_tex="stone", thatch=None, roof_tex="roof", seed=0),
     "townhouse": dict(foot=(7, 8), sign=False, door_plain=True),
     "cottage": dict(foot=(6, 7), tall=7.0, storeys=1, jetty=0.0, pitch=45, eave=0.4, sill_g=0.95, win_h=1.0,
@@ -649,11 +676,11 @@ PRESETS = {
     "village_smithy": dict(layout="smithy", foot=(7, 7), tall=7.2, storeys=1, storey=3.2, jetty=0.0, pitch=32,
                            eave=0.55, chim_v=0.75, gable=("planks", "stone"), leanto=True,
                            shutters=False, crook=0.8, timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v",
-                           seed=5),
+                           seed=5, worn=True, sag=0.08, sign=True),   # T86: the shared parts that fit an open front, and the sign
 }
 # The four houses of the slice, by their top-left tile: (preset, overrides). No two alike.
 LOOKS = {
-    (8, 58): ("village_cottage", {}),
+    (8, 58): ("village_cottage", dict(ladder=True)),
     (34, 58): ("village_house", {}),
     (8, 45): ("village_house", dict(chimney=False, leanto=False, u_win=(1, 3), jetty=0.3, pitch=54, wall="daub",
                                     foot_tex="field", thatch="thatch", seed=23)),
@@ -919,6 +946,18 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         box(-1.3, 1.3, v0, v0 + 0.75, 1.9, 2.5, fs)                                  # the hood, stepped
         box(-1.0, 1.0, v0, v0 + 0.6, 2.5, 3.0, fs)
         box(-0.7, 0.7, v0, v0 + 0.5, 3.0, STOREY + 0.3, fs)
+        if K["sign"]:
+            # T86: a hanging sign on the right-hand front post: an iron bracket 0.4 m out, a board with a horseshoe
+            sa = hw / 3
+            fbox("y", sa - 0.03, sa + 0.03, -0.08, 0.4, 2.5, 2.56, iron)
+            fbox("y", sa - 0.02, sa + 0.02, 0.0, 0.05, 2.2, 2.56, iron)
+            fbox("y", sa - 0.015, sa + 0.015, 0.1, 0.12, 2.25, 2.5, iron)
+            fbox("y", sa - 0.015, sa + 0.015, 0.33, 0.35, 2.25, 2.5, iron)
+            fbox("y", sa - 0.03, sa + 0.03, 0.06, 0.4, 1.8, 2.28, board)
+            for k in range(9):                                                         # the horseshoe, open at the bottom
+                t = math.radians(-40 + 260 * k / 8)
+                cn, cz = 0.23 + 0.085 * math.cos(t), 2.03 + 0.1 * math.sin(t)
+                fbox("y", sa + 0.03, sa + 0.045, cn - 0.022, cn + 0.022, cz - 0.022, cz + 0.022, iron)
         bx = 1.9                                                                       # quench trough
         box(bx, bx + 0.9, v0 + 0.1, v0 + 0.6, 0, 0.55, timber)
         box(bx + 0.06, bx + 0.84, v0 + 0.16, v0 + 0.54, 0.5, 0.52, coal)
@@ -1040,6 +1079,16 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                     bpy.context.active_object.data.materials.append(logs)
             for a in (pa0 - 0.03, pa1 + 0.03):                                  # the two stakes
                 fbox("y", a - 0.035, a + 0.035, 0.34, 0.41, 0, 1.1, timber)
+            if K["ladder"]:
+                # T86: a ladder against the eaves of the +u face, its foot 0.4 m out, between two windows
+                lv = (ex[2] + ex[3]) / 2
+                zt_l = top - 0.55
+                n_at = lambda z: 0.43 - 0.35 * z / zt_l                        # the rail's centre: 0.43 m out at the foot
+                for rv in (lv - 0.22, lv + 0.22):
+                    sprofile("x", rv - 0.03, rv + 0.03, [(0.4, 0.0), (0.46, 0.0), (n_at(zt_l) + 0.03, zt_l), (n_at(zt_l) - 0.03, zt_l)], timber)
+                for k in range(1, int(zt_l / 0.3) + 1):
+                    zz = k * 0.3 - 0.1
+                    fbox("x", lv - 0.22, lv + 0.22, n_at(zz) - 0.025, n_at(zz) + 0.025, zz - 0.02, zz + 0.02, timber)
             # run-off streaks: under every sill, and from under the eaves
             for sd, ac, n, sill, ww in wins:
                 lo = max(sill - 0.07 - 0.95, PLINTH_H + 0.02 if sill < STOREY else STOREY + FLOOR_T + 0.1)
@@ -1057,9 +1106,11 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     zr = z_wall + (ru1 - ru0) / 2 * math.tan(PITCH)
     ze = z_wall - EAVE * math.tan(PITCH)
     rv0, rv1 = -hd - EAVE, hd + J + EAVE
+    if layout == "smithy" and village and K["worn"]:
+        roof_age(roofm, ze, ze + (zr - ze) / 3)                                  # T86: the plank roof weathered and mossy
     if thatchm:
         if village:
-            weather(thatchm, ze, zr, 0.55, 1.0)                                  # darker towards the eaves
+            roof_age(thatchm, ze, ze + (zr - ze) / 3)                            # T86: age and moss on the lowest third
         thatch_roof(thatchm, K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
     if turfm:
         turf_roof(turfm, mat_colour("earth", (0.075, 0.05, 0.035), 1.0), K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
@@ -1176,12 +1227,14 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
 
 
 def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
-    """Both slopes as thick lumpy slabs: ragged, sagging eaves, a rounded ridge roll. Coordinates are
-    the footprint's own metres (u across, v along the ridge, z up), like timber_house()."""
+    """T86: flat slopes with a clean-cut edge 0.35 m thick along the eaves and the verges (the cut straw ends show
+    on its face), a block-cut ridge 0.5 m tall whose lower edge is cut in points, crossed spars along it. Coordinates
+    are the footprint's own metres (u across, v along the ridge, z up), like timber_house()."""
     rng = np.random.default_rng(seed)
     M = TILE_M * math.sqrt(2)
-    nu, nv = 8, max(10, int((rv1 - rv0) / 0.3))
-    reach = np.convolve(rng.uniform(0, 1, nv + 5), np.ones(3) / 3, "same")[2:nv + 3]      # how far each eave strand hangs
+    TH = 0.35
+    nu, nv = 6, max(10, int((rv1 - rv0) / 0.3))
+    rm = mat.get("real_m", 1.5)
     wob = np.convolve(rng.normal(0, 1, nv + 5), np.ones(3) / 3, "same")[2:nv + 3]
     for sgn, ue in ((-1, ru0 - eave), (1, ru1 + eave)):
         nrm = (sgn * math.sin(pitch), math.cos(pitch))
@@ -1190,39 +1243,62 @@ def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
             s = i / nu
             for j in range(nv + 1):
                 t = j / nv
-                out = (1 - s) ** 2
-                r = 0.28 * reach[j] * out + 0.05 * rng.normal()               # ragged eave line
-                u = ue + (um - ue) * s + sgn * r
-                z = ze + (zr - ze) * s - math.tan(pitch) * r
-                z += -0.14 * math.sin(math.pi * t) * (1 - s) ** 1.5 + 0.05 * wob[j] * out   # sag between the gables
-                z += 0.05 * rng.normal() * (0.4 + s) + 0.12 * s ** 6        # lumpy; the ridge swells
-                th = 0.34 * (1 - s) + 0.22 * s + 0.07 * wob[j] * out
+                u = ue + (um - ue) * s
+                z = ze + (zr - ze) * s - 0.1 * math.sin(math.pi * t) * (1 - s)        # the ridge's sag is added by crooked()
+                z += 0.012 * rng.normal() * (0.4 + s) + 0.012 * wob[j] * (1 - s)    # nearly flat
                 top = Vector((u, rv0 + (rv1 - rv0) * t, z))
                 T.append(top)
-                B.append(Vector((u - nrm[0] * th, top.y, z - nrm[1] * th)))
+                B.append(Vector((u - nrm[0] * TH, top.y, z - nrm[1] * TH)))
         idx = lambda i, j: i * (nv + 1) + j
         V = [P2(p, M) for p in T + B]
         n0 = len(T)
-        F = []
+        pts = T + B
+        F, E = [], []
         for i in range(nu):
             for j in range(nv):
                 F.append((idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)))
-        for j in range(nv):                                              # the eave's thick edge and the two gable ends
-            F.append((idx(0, j), idx(0, j + 1), n0 + idx(0, j + 1), n0 + idx(0, j)))
-        for i in range(nu):
-            F.append((idx(i, 0), n0 + idx(i, 0), n0 + idx(i + 1, 0), idx(i + 1, 0)))
-            F.append((idx(i, nv), idx(i + 1, nv), n0 + idx(i + 1, nv), n0 + idx(i, nv)))
-        pts = T + B
-        rm = mat.get("real_m", 1.5)                                       # T83: the photo's real size
+        for j in range(nv):                                                    # the eave's cut face
+            E.append((idx(0, j), idx(0, j + 1), n0 + idx(0, j + 1), n0 + idx(0, j)))
+        for i in range(nu):                                                    # and the verges'
+            E.append((idx(i, 0), n0 + idx(i, 0), n0 + idx(i + 1, 0), idx(i + 1, 0)))
+            E.append((idx(i, nv), idx(i + 1, nv), n0 + idx(i + 1, nv), n0 + idx(i, nv)))
         mesh_from("thatch", V, F, mat, lambda k: (pts[k].y / rm, (pts[k].x + pts[k].z) / rm))
-    # rounded ridge roll along v
-    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.27, depth=(rv1 - rv0) + 0.1,
-                                        location=P2(Vector((um, (rv0 + rv1) / 2, zr + 0.06)), M))
-    ro = bpy.context.active_object
-    ro.name = "thatch_ridge"
-    ro.data.materials.append(mat)
-    g = g2w(0, 1, 0) - g2w(0, 0, 0)                      # grid +y direction in world: the ridge runs along it
-    ro.rotation_euler = Vector((0, 0, 1)).rotation_difference(g.normalized()).to_euler()
+        # the cut face: the straw ends, as the photo's fibres seen end-on (UVs run along the edge and up its thickness)
+        mesh_from("thatch_edge", V, E, mat, lambda k: (pts[k].y / rm * 1.3 + 0.37, (pts[k].x * 0.7 + pts[k].z) / rm * 1.3))
+    # the block-cut ridge: 0.5 m tall, flat top, lower edge in points
+    ang = math.tan(pitch)
+    sx = 0.5
+    zs = zr - sx * ang                                                           # the slope's height under the ridge's foot
+    zt = zr + 0.25
+    nt_ = max(6, int((rv1 - rv0) / 0.28))
+    V, F, pts2 = [], [], []
+    for j in range(nt_ + 1):
+        v = rv0 + (rv1 - rv0) * j / nt_
+        tooth = j % 2 == 0
+        zb = zs + (-0.03 if tooth else 0.16)
+        for ux, z in ((-sx - 0.03 * tooth, zb), (-0.22, zt), (0.22, zt), (sx + 0.03 * tooth, zb)):
+            pts2.append(Vector((um + ux, v, z)))
+    V = [P2(p, M) for p in pts2]
+    for j in range(nt_):
+        a = j * 4
+        for k in range(3):
+            F.append((a + k, a + 4 + k, a + 5 + k, a + 1 + k))
+    for j in (0, nt_):
+        F.append((j * 4, j * 4 + 1, j * 4 + 2, j * 4 + 3))
+    mesh_from("thatch_ridge", V, F, mat, lambda k: (pts2[k].y / rm, (pts2[k].x * 0.5 + pts2[k].z) / rm))
+    # crossed spars along the ridge, at both gables and about every 1.4 m between
+    spar = mat_colour("spar", (0.27, 0.2, 0.11), 0.9)
+    nsp = max(1, round((rv1 - rv0) / 1.4))
+    for c in range(nsp + 1):
+        v = rv0 + 0.1 + (rv1 - rv0 - 0.2) * c / nsp
+        for sg in (-1, 1):
+            p0 = P2(Vector((um - sg * 0.5, v, zr - 0.12)), M)
+            p1 = P2(Vector((um + sg * 0.28, v, zr + 0.72)), M)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.028, depth=(p1 - p0).length, location=(p0 + p1) / 2)
+            o = bpy.context.active_object
+            o.name = "thatch_spar"
+            o.rotation_euler = Vector((0, 0, 1)).rotation_difference((p1 - p0).normalized()).to_euler()
+            o.data.materials.append(spar)
 
 
 def turf_roof(mat, earth, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):

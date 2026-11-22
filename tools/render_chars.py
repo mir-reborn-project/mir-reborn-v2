@@ -164,22 +164,15 @@ CHARS = {
         "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_CIVIL["Idle"]},
     },
     # ---- monsters (256 px frames, feet at 128,160)
-    "skeleton": {
+    "drowned": {     # T80: a Quaternius man in the most ragged parts, skin and cloth in drowned greys and greens
         "frame": 256, "feet": 160,
-        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Sword_Attack", 2), "Death": ("Death01", 2)},
-        "regions": {r: ((0.74, 0.70, 0.58), 0.85, 0.0) for r in ("torso", "arms", "hands", "legs", "feet", "head")}
-        | {"skirt": ((0.22, 0.17, 0.12), 0.95, 0.0)},     # a rotten loincloth
-        "gear": ["sockets", "rustsword"],
-        "bony": True,
-    },
-    "drowned": {
-        "frame": 256, "feet": 160,
+        "ue": {"parts": [("Male_Peasant_Body", (0.36, 0.42, 0.42)), ("Male_Peasant_Arms", (0.4, 0.46, 0.42)),
+                         ("Male_Peasant_Legs", (0.3, 0.36, 0.3)), ("Male_Peasant_Feet", (0.5, 0.58, 0.5))],
+               "tex": HERO_TEX, "hair": "Hair_Long", "hair_tint": (0.2, 0.3, 0.14), "skin_tint": (0.62, 0.8, 0.62),
+               "gear": ["sockets"]},
+        "mute": (0.7, 0.85),
+        # the UAL has no zombie clips: today's
         "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Punch_Cross", 1), "Death": ("Death01", 2)},
-        "regions": {"torso": ((0.20, 0.23, 0.24), 0.95, 0.0), "skirt": ((0.20, 0.23, 0.24), 0.95, 0.0),
-                    "arms": ((0.44, 0.50, 0.42), 0.6, 0.0), "hands": ((0.44, 0.50, 0.42), 0.6, 0.0),
-                    "legs": ((0.16, 0.19, 0.15), 0.95, 0.0), "feet": ((0.40, 0.46, 0.38), 0.6, 0.0),
-                    "head": ((0.46, 0.52, 0.44), 0.55, 0.0)},
-        "gear": ["sockets", "weedhair"],
     },
     "farmer": {
         "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
@@ -489,7 +482,7 @@ def setup_ue(spec):
             hsv.inputs["Value"].default_value = spec["mute"][1]
             nt.links.new(tex.outputs["Color"], hsv.inputs["Color"])
             nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
-            tint = u.get("hair_tint") if "Hair" in m.name else ptint.get(m.name)
+            tint = u.get("hair_tint") if "Hair" in m.name else (u.get("skin_tint") if path == skin else ptint.get(m.name))
             if tint:     # the hair textures are grey, made to be tinted; hero parts are dyed too
                 mul = nt.nodes.new("ShaderNodeMix")
                 mul.data_type = "RGBA"
@@ -1244,11 +1237,104 @@ ANIMALS = {
 }
 
 
+# T80: "Boneman" by sandsound (CC0; the mesh is ScoutingNinja's "Dungeon Pack"): its .blend holds the
+# rig and the mesh with idle and walk clips; the attack and dying clips are .md5anim files, which
+# Blender can't read, so md5_* below skins the rig with them directly.
+BONEMAN_URL = OGA + "boneman.zip"
+MD5_DIR = os.path.join(ANIMAL_DIR, "boneman")
+ANIMALS["skeleton"] = {
+    "blend": "boneman.blend", "frame": 256, "feet": 160, "ref": (["Skeli"], "z", 1.8), "fwd": (1, 0),
+    "md5": os.path.join(MD5_DIR, "boneman.md5mesh"), "tex": {"Skeli": "skeli"}, "tint": (0.85, 0.8, 0.68),
+    "anims": {"Idle": {"md5": "idle", "step": 8}, "Run": {"md5": "running", "step": 6},
+              "Attack": {"md5": "attack", "step": 5}, "Death": {"md5": "dying", "step": 4, "hold": 2}},
+}
+
+
+def md5_quat(x, y, z):
+    t = 1.0 - x * x - y * y - z * z
+    return Quaternion((-math.sqrt(t) if t > 0 else 0.0, x, y, z))
+
+
+def md5_tokens(path):
+    import re
+    return re.sub(r"//[^\n]*", "", open(path).read())
+
+
+def md5_bind(path):
+    """The mesh file's joints: name -> (parent index, world matrix) in file order."""
+    import re
+    txt = md5_tokens(path)
+    body = txt[txt.index("joints {") + 8:]
+    body = body[:body.index("}")]
+    out = []
+    for m in re.finditer(r'"([^"]+)"\s+(-?\d+)\s+\(([^)]*)\)\s+\(([^)]*)\)', body):
+        p = [float(v) for v in m.group(3).split()]
+        q = [float(v) for v in m.group(4).split()]
+        out.append((m.group(1), int(m.group(2)), Matrix.Translation(p) @ md5_quat(*q).to_matrix().to_4x4()))
+    return out
+
+
+def md5_anim(path):
+    """The anim file's frames as lists of world matrices (parent-relative data composed down the hierarchy)."""
+    import re
+    txt = md5_tokens(path)
+    def block(name):
+        i = txt.index(name + " {") + len(name) + 2
+        return txt[i:txt.index("}", i)]
+    hier = [(int(a), int(b), int(c)) for a, b, c in re.findall(r'"[^"]+"\s+(-?\d+)\s+(\d+)\s+(\d+)', block("hierarchy"))]
+    base = [[float(v) for v in m.split()] for m in re.findall(r"\(([^)]*)\)", block("baseframe"))]
+    base = [base[i] + base[i + 1] for i in range(0, len(base), 2)]
+    frames = []
+    for m in re.finditer(r"frame \d+ \{([^}]*)\}", txt):
+        frames.append([float(v) for v in m.group(1).split()])
+    out = []
+    for fr in frames:
+        world = []
+        for j, (par, flags, start) in enumerate(hier):
+            c = list(base[j])
+            k = 0
+            for bit in range(6):
+                if flags & (1 << bit):
+                    c[bit] = fr[start + k]
+                    k += 1
+            m = Matrix.Translation(c[:3]) @ md5_quat(*c[3:]).to_matrix().to_4x4()
+            world.append(world[par] @ m if par >= 0 else m)
+        out.append(world)
+    return out
+
+
+def md5_pose(rig, bind, world, A):
+    """Skins the rig: each bone moves by (animated joint) x (bind joint)^-1, whatever the bone's own roll."""
+    Ai = A.inverted()      # A: the rig's world matrix as loaded, which is the md5 file's space
+    rest = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+    P = {}
+    for (name, par, bm), w in zip(bind, world):
+        pb = rig.pose.bones[name]
+        P[name] = Ai @ (w @ bm.inverted()) @ A @ rest[name]
+        if pb.parent:
+            basis = (rest[pb.parent.name].inverted() @ rest[name]).inverted() @ P[pb.parent.name].inverted() @ P[name]
+        else:
+            basis = rest[name].inverted() @ P[name]
+        pb.rotation_mode = "QUATERNION"
+        pb.matrix_basis = basis
+
+
 def fetch_animals():
     """Downloads the five .blend files the first time (OpenGameArt wants a browser-ish user agent)."""
     os.makedirs(ANIMAL_DIR, exist_ok=True)
+    if not os.path.exists(MD5_DIR):
+        z = os.path.join(ANIMAL_DIR, "boneman.zip")
+        req = urllib.request.Request(BONEMAN_URL, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=300) as r, open(z, "wb") as f:
+            f.write(r.read())
+        with zipfile.ZipFile(z) as zf:
+            zf.extractall(ANIMAL_DIR)
+        import shutil
+        shutil.copy(os.path.join(MD5_DIR, "boneman_running.blend"), os.path.join(ANIMAL_DIR, "boneman.blend"))
     for spec in ANIMALS.values():
         path = os.path.join(ANIMAL_DIR, spec["blend"])
+        if spec["blend"] == "boneman.blend":
+            continue
         if not os.path.exists(path):
             req = urllib.request.Request(OGA + spec["blend"], headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
@@ -1347,7 +1433,7 @@ def reset_pose(rig):
 
 def render_animal(name, spec, tmp):
     """T57: one animal from its own .blend, every clip in 8 directions, at real size."""
-    frame, feet = FRAME, FEET
+    frame, feet = spec.get("frame", FRAME), spec.get("feet", FEET)
     bpy.ops.wm.open_mainfile(filepath=os.path.join(ANIMAL_DIR, spec["blend"]))
     for o in list(bpy.data.objects):
         if o.type in ("CAMERA", "LIGHT") or (o.type == "MESH" and o.parent is None):
@@ -1357,6 +1443,11 @@ def render_animal(name, spec, tmp):
     for n in spec.get("hide", []):
         bpy.data.objects.remove(bpy.data.objects[n])
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    if "md5" in spec:      # T80: the mesh's own skin image, not the blend's packed copy
+        if "skeli" in bpy.data.images:
+            bpy.data.images.remove(bpy.data.images["skeli"])
+        img = bpy.data.images.load(os.path.join(MD5_DIR, "skin.png"))
+        img.name = "skeli"
     apply_textures(spec["tex"])
     if "tint" in spec:
         tint_materials(meshes, spec["tint"])
@@ -1364,7 +1455,14 @@ def render_animal(name, spec, tmp):
     bpy.context.scene.collection.objects.link(pivot)
     rig.parent = pivot
     # real size: scale so the reference meshes measure the card's metres along one axis
-    set_action(rig, spec.get("ref_action") or next(iter(spec["anims"].values()))["clip"])
+    if "md5" in spec:
+        bind = md5_bind(spec["md5"])
+        A0 = rig.matrix_world.copy()
+        md5s = {a["md5"]: md5_anim(os.path.join(MD5_DIR, "boneman_%s.md5anim" % a["md5"])) for a in spec["anims"].values()}
+        rig.animation_data_clear()
+        reset_pose(rig)
+    else:
+        set_action(rig, spec.get("ref_action") or next(iter(spec["anims"].values()))["clip"])
     bpy.context.scene.frame_set(0)
     names, axis, metres = spec["ref"]
     ref = [o for o in meshes if names is None or o.name in names]
@@ -1387,9 +1485,16 @@ def render_animal(name, spec, tmp):
     for anim, a in spec["anims"].items():
         if only and anim not in only.split(","):
             continue
-        act = set_action(rig, a["clip"])
-        f0, f1 = act.frame_range
-        if "n" in a:
+        if "md5" in a:
+            frames = list(range(0, len(md5s[a["md5"]]), a["step"]))
+            if a.get("hold"):       # a fall holds its last pose
+                frames += [frames[-1]] * a["hold"]
+        elif True:
+            act = set_action(rig, a["clip"])
+            f0, f1 = act.frame_range
+        if "md5" in a:
+            pass
+        elif "n" in a:
             frames = [f0] * a["n"]
         else:
             frames = [f0 + k * a["step"] for k in range(max(1, int((f1 - f0) / a["step"])))]
@@ -1398,9 +1503,13 @@ def render_animal(name, spec, tmp):
             pivot.rotation_euler = (0, 0, off - math.radians(d))
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for k, f in enumerate(frames):
-                act = set_action(rig, a["clip"])
-                reset_pose(rig)
-                sc.frame_set(int(f), subframe=f - int(f))
+                if "md5" in a:
+                    md5_pose(rig, bind, md5s[a["md5"]][f], A0)
+                    bpy.context.view_layer.update()
+                else:
+                    act = set_action(rig, a["clip"])
+                    reset_pose(rig)
+                    sc.frame_set(int(f), subframe=f - int(f))
                 if "pose" in a:
                     rig.animation_data.action = None      # keep the clip's pose, but let the code pose win over its keys
                     animal_pose(rig, a["pose"], k / len(frames))

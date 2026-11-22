@@ -15,7 +15,7 @@ it unless a card points you there (gate reviews may grep it).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T78 The hero in play: class, man or woman, cast and hit. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T79 Townsfolk. One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -393,7 +393,7 @@ these descriptions and list the picks in the Log:
     on a man and on a woman, and the six figures.
   - Files: `tools/render_chars.py`, `sprites/`, `data/sprites.gd`.
 
-- [ ] **T78 The hero in play: class, man or woman, cast and hit** — model:
+- [x] **T78 The hero in play: class, man or woman, cast and hit** — model:
   Sonnet (budget 40) — `final`
   - `inventory.gd`: `hero_gender` (`"m"` or `"f"`) saved beside
     `hero_class`; an old save loads as `"m"`.
@@ -1063,6 +1063,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-22 | T78 The hero in play | DONE | ~40 | pending | `inv.hero_gender` (saved; old saves `"m"`), `hero_look.gd` gives `hero_<class>_<g>_<look>` / `hero_w_<g>_<look>`, start screen has Man/Woman tabs and `figure_<class>_<g>` at 1.3×; `start_cast` plays `Cast` facing the target (Cleave and Shoulder Rush carry `"clip": "Attack"`), `damage_hero` plays `Hit` on a standing hero. Old sets `hero*`, `hero_w_*`, `test*` removed (sprites, `sprites.gd`, `render_chars.py` entries, gym); `hero.zip` deleted with its `PACKS` entry, `pack_sprites.py` not re-run (sprites.gd edited to match). Fallback NPC set is `townsfolk`. |
 | 2026-11-22 | T77 Weapons in hand + start-screen figures | DONE | ~60 | pending | Eight `hero_w_{m,f}_{rusty,bronze,sabre,fang}` overlays (the bare Sellsword of that gender as holdout, all 6 clips) and six `figure_<class>_<g>` sets (bare look + `FIGURE_WEAPON`, `Idle` 180, 256 px, `ZOOM` 2×), packed. `gear_weapon` maps the hand bone through `Q_BONES` (the blade sits right on the UE hand without changes). A weapon set takes ~10 min (about 80 min for the eight); the sandbox killed the background job twice, so `ONLY=Idle,Run` renders chosen clips. Nothing uses them yet (T78). All tests pass. |
 | 2026-11-21 | T76b Hero looks: the Saltbinder | DONE | ~25 | pending | Eight `hero_saltbinder_{m,f}_*` sets rendered (4 in parallel on 4 cores: ~50 min wall) and packed. Picks: long coat = Ranger torso, salt-white (0.84,0.86,0.82); legs/boots sea grey-green; man Hair_SimpleParted + Hair_Beard grey, woman Hair_Long grey. Packs fetched from itch.io (took ~6 calls). All tests pass; contact sheet viewed (Ashcaller's raws were not in this container's cache, so Saltbinder's eight only). |
 | 2026-11-21 | T76 Hero looks: the Ashcaller | DONE | ~25 | pending | Eight `hero_ashcaller_{m,f}_*` sets (plan limit: sixteen would pass two hours), rendered and packed; the Saltbinder's eight are T76b. Class: Ranger hood (`"hood"` key in `HERO_CLASSES`, no hair), soot-black legs and boots, ash-grey bare shirt; the pack has no long robe, so the look is a hooded coat (Ranger torso), and no orange trim (dye only). All tests pass. |

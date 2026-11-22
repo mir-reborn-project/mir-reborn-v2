@@ -157,6 +157,27 @@ func _process(delta: float) -> bool:
 	var ch0: int = cf["hp"]
 	check(g.use_ability("salt_charm"), "Salt Charm used at 6 tiles")
 	check(cf["hp"] < ch0 and g.hero_mp == 25, "the charm hit and cost 5 mana (mp %d)" % g.hero_mp)
+	# T78: the woman's look, Salt Charm plays Cast, a bite on a standing hero plays Hit
+	inv.hero_gender = "f"
+	inv.equipped["armour"] = "studded_leather"
+	inv.equipped["weapon"] = "rusty_sword"
+	g.refresh_hero_look()
+	check(g.hero_body_set == "hero_saltbinder_f_leather" and g.hero_weapon_set == "hero_w_f_rusty", "Saltbinder woman look: %s %s" % [g.hero_body_set, g.hero_weapon_set])
+	g.update_hero(0.016)
+	check(g.anim == "Cast" and g.get_tex(g.hero_body_set, "Cast", g.facing) != null, "Salt Charm plays Cast (anim %s)" % g.anim)
+	g.cast_t = 0.0
+	g.attacking = false
+	g.moving = false
+	g.hero_hp = 50
+	g.damage_hero(3, Color.WHITE)
+	g.update_hero(0.016)
+	check(g.anim == "Hit" and g.get_tex(g.hero_body_set, "Hit", g.facing) != null, "a bite on a standing hero plays Hit (anim %s)" % g.anim)
+	g.hero_hp = g.max_hp()
+	g.hero_dead = false
+	inv.hero_gender = "m"
+	inv.equipped["armour"] = ""
+	inv.equipped["weapon"] = ""
+	g.refresh_hero_look()
 	var hit: int = ch0 - cf["hp"]
 	check(float(cf["rot_t"]) > 3.9, "the foe rots")
 	var total: float = float(cf["rot_dps"]) * 4.0

@@ -19,7 +19,8 @@ var g                       # main.gd: its sprite sheets draw the class figures
 var sel := 0
 var has_class := false      # a saved hero: Continue instead of Begin
 var figure_body: Sprite2D
-var figure_weapon: Sprite2D
+var gender := "m"            # the chosen body, "m" or "f"
+var gender_buttons: Array[Button] = []   # [Man, Woman]
 var t := 0.0
 var confirm: Control
 var finished := false
@@ -37,6 +38,7 @@ func _init(game) -> void:
 	size = Vector2(1280, 720)
 	has_class = g.inv.hero_class != ""
 	sel = maxi(0, _index_of(g.inv.hero_class))
+	gender = g.inv.hero_gender
 	build()
 
 
@@ -62,11 +64,7 @@ func _process(delta: float) -> void:
 			n["spr"].position = g.grid_to_screen(n["draw"]) + Vector2(0, g.GROUND_DROP)
 	g.sync_actor_shadows()
 	var cls: Dictionary = Classes.CLASSES[sel]
-	g.show_frame(figure_body, cls["body"], "Idle", "180", t, 12.0, true)
-	if cls["weapon"] != "":
-		g.show_frame(figure_weapon, cls["weapon"], "Idle", "180", t, 12.0, true)
-	else:
-		figure_weapon.visible = false
+	g.show_frame(figure_body, "figure_%s_%s" % [cls["id"], gender], "Idle", "180", t, 12.0, true)
 
 
 # ---------------------------------------------------------------- helpers
@@ -161,6 +159,7 @@ func build() -> void:
 		remove_child(c)
 		c.queue_free()
 	plaque_buttons.clear()
+	gender_buttons.clear()
 	var C: Array = Classes.CLASSES
 	shade(0.24)
 	pic("ui/logo.png", Vector2(640 - 290, -8), Vector2(580, 99))
@@ -177,13 +176,11 @@ func build() -> void:
 	glow(Vector2(562, 400), Vector2(460, 460), Color(1.0, 0.68, 0.32, 0.38))
 	var holder := Node2D.new()
 	holder.position = Vector2(562, 520)
-	holder.scale = Vector2(2.6, 2.6)
+	holder.scale = Vector2(1.3, 1.3)
 	add_child(holder)
 	figure_body = Sprite2D.new()
 	figure_body.modulate = Color(1.45, 1.32, 1.18)
 	holder.add_child(figure_body)
-	figure_weapon = Sprite2D.new()
-	figure_body.add_child(figure_weapon)
 	pic("ui/stele.png", Vector2(812, 100))
 	var px := 852.0
 	var w := 370.0
@@ -199,6 +196,15 @@ func build() -> void:
 		y += 31.0
 	label("KILL POWER · %s" % c["power"].to_upper(), head(), 18, GOLD, Vector2(px, 562), Vector2(w, 26), HORIZONTAL_ALIGNMENT_CENTER, 3)
 	label(c["power_text"], body(), 16, CREAM, Vector2(px + 14, 590), Vector2(w - 28, 48), HORIZONTAL_ALIGNMENT_CENTER, 2)
+	for gi in 2:
+		var gid: String = ["m", "f"][gi]
+		var glit: bool = gid == gender
+		var gp := Vector2(562 - 130 + gi * 136, 548)
+		var tabpic := pic("ui/tab.png", gp)
+		if glit:
+			tabpic.modulate = Color(1.6, 1.35, 0.95)
+		label(["MAN", "WOMAN"][gi], head(), 19, GOLD if glit else Color(0.64, 0.57, 0.44), gp, Vector2(124, 54), HORIZONTAL_ALIGNMENT_CENTER, 3)
+		gender_buttons.append(tap(Rect2(gp, Vector2(124, 54)), pick_gender.bind(gid)))
 	pic("ui/button_lit.png", Vector2(562 - 162, 604))
 	label("CONTINUE" if has_class else "BEGIN", head(), 30, GOLD, Vector2(562 - 162, 606), Vector2(324, 90), HORIZONTAL_ALIGNMENT_CENTER, 4)
 	begin_button = tap(Rect2(562 - 162, 604, 324, 90), begin)
@@ -216,6 +222,13 @@ func pick(i: int) -> void:
 	build.call_deferred()
 
 
+func pick_gender(gid: String) -> void:
+	if finished or confirm != null:
+		return
+	gender = gid
+	build.call_deferred()
+
+
 # ---------------------------------------------------------------- actions
 func begin() -> void:
 	if finished or confirm != null:
@@ -223,6 +236,8 @@ func begin() -> void:
 	finished = true
 	var id: String = Classes.CLASSES[sel]["id"]
 	g.inv.hero_class = id
+	g.inv.hero_gender = gender
+	g.refresh_hero_look()
 	g.inv.save()
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)

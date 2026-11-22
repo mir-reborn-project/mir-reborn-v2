@@ -142,10 +142,7 @@ const NPC_TYPES := {
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "townsfolk", "tint": Color(0.7, 0.8, 0.7), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
 	# T41: a CC0 test character for Gate 9 to judge (only in the Lineup gym)
-	"testchar": {"names": ["Test: Quaternius Monk"], "set": "testchar", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0, "col": Color(0.85, 0.85, 0.8), "face": "180"},
 	# T52: the same test, Quaternius's Regular male in a villager's and a fighter's outfit
-	"testbase": {"names": ["Test: Quaternius villager"], "set": "testbase", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0, "col": Color(0.85, 0.85, 0.8), "face": "180"},
-	"testbase2": {"names": ["Test: Quaternius fighter"], "set": "testbase2", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0, "col": Color(0.85, 0.85, 0.8), "face": "180"},
 }
 const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
 const TRADE_LEAVE := 3       # walking further than this closes it
@@ -404,8 +401,13 @@ var actors: Node2D
 var overlay: Node2D
 var hero: Sprite2D
 var hero_weapon: Sprite2D  # weapon overlay, child of `hero` (hero_look.gd)
-var hero_body_set := "hero"
+var hero_body_set := "hero_sellsword_m_bare"
 var hero_weapon_set := ""
+var cast_clip := "Cast"   # T78: the clip an ability plays ("Cast", or the talent's "clip")
+var cast_t := 0.0        # seconds left of that clip
+var hit_t := 0.0         # seconds left of the Hit clip
+const CAST_FPS := 14.0
+const HIT_FPS := 14.0
 var title_label: Label
 var hud: Hud
 var banner: Label
@@ -1571,9 +1573,9 @@ func spawn_npc(kind: String, p: Vector2i, rng: RandomNumberGenerator) -> void:
 		tint = tint * Color(rng.randf_range(0.75, 1.15), rng.randf_range(0.75, 1.1), rng.randf_range(0.7, 1.1))
 	spr.modulate = tint
 	# Use the pre-rendered set if it's there, else fall back to the hero's sprites.
-	var set_id: String = nt.get("set", "hero")
+	var set_id: String = nt.get("set", "townsfolk")
 	if get_tex(set_id, "Idle", nt.get("face", "180")) == null:
-		set_id = "hero"
+		set_id = "townsfolk"
 	actors.add_child(spr)
 	add_actor_shadow(spr)
 	npcs.append({
@@ -2410,6 +2412,7 @@ func use_ability(id: String) -> bool:
 		if hud != null:
 			hud.flash_ring(id)
 	sound.play("cast")
+	hero_cast(id, hits)
 	if id == "iron_skin":
 		abilities.skin_t *= pf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
@@ -2455,6 +2458,22 @@ func use_ability(id: String) -> bool:
 
 # T51 Bind the Drowned: raises thralls beside the hero (one, or two with Two Bound); a new binding
 # replaces the oldest when all slots are taken.
+# T78: a spell plays Cast facing its target; an ability with "clip" in data/talents.gd plays that clip.
+func hero_cast(id: String, hits: Array) -> void:
+	if hero_dead:
+		return
+	var h0 = hits[0]
+	if h0 is Dictionary and h0.has("m") and h0["m"] is Dictionary and h0["m"].has("pos"):
+		var d: Vector2i = h0["m"]["pos"] - player
+		if d != Vector2i.ZERO:
+			facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
+	var td = talents.Data.find(id)
+	cast_clip = str(td.get("clip", "Cast")) if td is Dictionary else "Cast"
+	cast_t = (19.0 / ATTACK_FPS) if cast_clip == "Attack" else (7.0 / CAST_FPS)
+	anim = ""    # restart the clip even when it is already showing
+	hit_t = 0.0
+
+
 func bind_thralls() -> void:
 	var want: int = talents.thrall_count()
 	var spots: Array[Vector2i] = []
@@ -2542,6 +2561,9 @@ func damage_hero(dmg: int, col: Color) -> void:
 		else:
 			paid = 0
 	hero_hp -= dmg
+	if hero_hp > 0 and not attacking and cast_t <= 0.0 and not moving:
+		hit_t = 5.0 / HIT_FPS     # T78: a hit on a standing hero plays Hit once
+		anim = ""
 	sound.play("hero_hurt")
 	since_hit = 0.0
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, col)
@@ -2605,8 +2627,17 @@ func update_hero(delta: float) -> void:
 		anim_name = "Death"
 	elif attacking:
 		anim_name = "Attack"
+	elif cast_t > 0.0:
+		anim_name = cast_clip
 	elif moving:
 		anim_name = "Run"
+	elif hit_t > 0.0:
+		anim_name = "Hit"
+	cast_t = maxf(0.0, cast_t - delta)
+	hit_t = maxf(0.0, hit_t - delta)
+	if hero_dead:
+		cast_t = 0.0
+		hit_t = 0.0
 	if anim_name != anim:
 		anim = anim_name
 		anim_time = 0.0
@@ -2618,6 +2649,10 @@ func update_hero(delta: float) -> void:
 		fps = ATTACK_FPS
 	elif anim == "Death":
 		fps = DEATH_FPS
+	elif anim == "Cast":
+		fps = CAST_FPS
+	elif anim == "Hit":
+		fps = HIT_FPS
 	var loop := anim == "Idle" or anim == "Run"
 	var prog := show_frame(hero, hero_body_set, anim, facing, anim_time, fps, loop)
 	if hero_weapon_set != "" and hero.visible:

@@ -38,13 +38,16 @@ func run() -> void:
 	check(not s.has_class, "no Continue without a class")
 	check(s.new_button == null, "no New hero without a save")
 	s.plaque_buttons[1].pressed.emit()   # the Ashcaller
+	s.gender_buttons[1].pressed.emit()   # Woman
+	await wait(0.2)
 	await wait(0.2)
 	check(s.sel == 1, "Ashcaller chosen")
 	s.begin_button.pressed.emit()
 	await wait(0.9)
 	check(g.inv.hero_class == "ashcaller", "hero_class is ashcaller")
+	check(g.hero_body_set == "hero_ashcaller_f_bare", "the hero wears hero_ashcaller_f_bare: %s" % g.hero_body_set)
 	var saved = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-	check(saved is Dictionary and saved.get("hero_class") == "ashcaller", "class saved")
+	check(saved is Dictionary and saved.get("hero_class") == "ashcaller" and saved.get("hero_gender") == "f", "class and gender saved")
 	check(not paused and g.hero.visible, "game runs again after Begin")
 	await wait(1.0)
 	check(g.camera.position.distance_to(g.grid_to_screen(g.draw_grid)) < 1.0, "camera back on the hero after Begin")

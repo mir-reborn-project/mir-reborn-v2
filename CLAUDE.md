@@ -104,7 +104,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
 - `data/classes.gd` — the three classes (Sellsword, Ashcaller, Saltbinder):
   start-screen text and ratings, kill power, base HP and mana.
   `ui_orb.gdshader` — liquid orb and tube gauges for HP and mana.
-- `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` is the choice.
+- `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` and `inv.hero_gender` (`"m"`/`"f"`, Man and Woman buttons) are the choice; the figure is the set `figure_<class>_<g>`. The hero wears `hero_<class>_<g>_<look>` and `hero_w_<g>_<look>` (`hero_look.gd`); `main.gd` `hero_cast` plays `Cast` (or a talent's `"clip"`) facing the target, `damage_hero` plays `Hit` on a standing hero.
 - `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).
 - The Tarred Gull's pianist (owner request, 2026-11-20): `pianist` in `NPC_TYPES` (his
@@ -186,7 +186,7 @@ Rebuild order:
    `render_buildings.py` uses the same sun and passes and also writes
    `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
    `gen_props.py` now only makes haystack, scarecrow, ship and cave mouth.
-6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (hero.zip, fox.zip and
+6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (fox.zip and
    renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
    no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
    re-render only the characters you changed.

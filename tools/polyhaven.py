@@ -23,18 +23,21 @@ def _get(url):
         return r.read()
 
 
-KINDS = {"Diffuse": "diff", "nor_gl": "nor_gl", "AO": "ao"}
+KINDS = {"Diffuse": "diff", "nor_gl": "nor_gl", "AO": "ao", "Displacement": "disp"}
 
 
 def photo(asset, res="1k", kind="Diffuse"):
-    """One of the asset's maps ("Diffuse", "nor_gl", "AO") as a PIL image, downloaded once and cached.
-    Diffuse comes back RGB, the others as stored (normals RGB, AO as L)."""
+    """One of the asset's maps ("Diffuse", "nor_gl", "AO", "Displacement") as a PIL image, downloaded once
+    and cached. Diffuse comes back RGB, normals RGB, AO and Displacement as L; None if the asset has no such map."""
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, "%s_%s_%s.jpg" % (asset, KINDS[kind], res))
     if not os.path.exists(path):
         files = json.loads(_get("https://api.polyhaven.com/files/" + asset))
-        data = _get(files[kind][res]["jpg"]["url"])
+        try:
+            data = _get(files[kind][res]["jpg"]["url"])
+        except KeyError:
+            return None
         with open(path, "wb") as f:
             f.write(data)
     img = Image.open(path)
-    return img.convert("L") if kind == "AO" else img.convert("RGB")
+    return img.convert("L") if kind in ("AO", "Displacement") else img.convert("RGB")

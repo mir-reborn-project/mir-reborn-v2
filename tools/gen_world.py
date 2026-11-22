@@ -343,6 +343,65 @@ for bx, by in [(76, 16), (73, 18)]:
         put(bx, by, ".")
 place("g", 2, lambda x, y: not (64 <= x <= 78 and 4 <= y <= 21) and in_forest(x, y) and not near_cave(x, y))
 
+# ------------------------------------------------------------------ ragged borders (T82b)
+# Ground characters only, inside the slice (the plaza, the main street, the wilds outside the north
+# gate), with their own random sequence after every placement above. Blocks, buildings, props, NPCs
+# and portals are never touched: only cells holding '.', ',' or ':' change.
+rnd4 = random.Random(1212)
+RX0, RX1, RY0, RY1 = 7, 30, 33, 67
+in_slice = lambda x, y: RX0 <= x <= RX1 and RY0 <= y <= RY1
+GR = ".,:"
+N4 = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+snap = [row[:] for row in G]
+# frayed cobble edges: a quarter of the border cobbles drop out, and tongues reach in
+for y in range(RY0, RY1 + 1):
+    for x in range(RX0, RX1 + 1):
+        c = snap[y][x]
+        if c == ":":
+            soft = [snap[y + dy][x + dx] for dx, dy in N4 if snap[y + dy][x + dx] in ".,"]
+            if soft and rnd4.random() < 0.25:
+                put(x, y, rnd4.choice(soft))
+        elif c in ".,":
+            for dx, dy in N4:
+                if snap[y + dy][x + dx] == ":" and rnd4.random() < 0.12:
+                    for i in range(1, rnd4.randint(1, 3) + 1):
+                        tx, ty = x + dx * i, y + dy * i
+                        if in_slice(tx, ty) and get(tx, ty) == ":":
+                            put(tx, ty, c)
+                        else:
+                            break
+                    break
+# a worn dirt apron, one tile and ragged, round each house and stall
+for y in range(RY0, RY1 + 1):
+    for x in range(RX0, RX1 + 1):
+        if snap[y][x] in "XOBNHIm":
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    tx, ty = x + dx, y + dy
+                    if in_slice(tx, ty) and get(tx, ty) in ".:" and rnd4.random() < 0.7:
+                        put(tx, ty, ",")
+# dirt paths worn across the greens: each door to the nearest cobbled street, one tile wide, wandering
+streets = [(x, y) for y in range(RY0, RY1 + 1) for x in range(RX0, RX1 + 1) if snap[y][x] == ":"]
+for y in range(RY0, RY1 + 1):
+    for x in range(RX0, RX1 + 1):
+        if snap[y][x] in "xVwi" and in_slice(x, y):
+            px, py = x, y + 1
+            for _ in range(30):
+                tx, ty = min(streets, key=lambda t: abs(t[0] - px) + abs(t[1] - py))
+                if get(px, py) == ":" or abs(tx - px) + abs(ty - py) <= 1:
+                    break
+                dx, dy = (tx > px) - (tx < px), (ty > py) - (ty < py)
+                if dx and dy:
+                    dx, dy = (dx, 0) if rnd4.random() < 0.5 else (0, dy)
+                if rnd4.random() < 0.2:                    # wander
+                    dx, dy = (0, rnd4.choice((-1, 1))) if dx else (rnd4.choice((-1, 1)), 0)
+                nx, ny = px + dx, py + dy
+                if not in_slice(nx, ny) or get(nx, ny) not in GR:
+                    continue
+                px, py = nx, ny
+                if get(px, py) == ".":
+                    put(px, py, ",")
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:

@@ -25,6 +25,7 @@ uniform vec4 mat_info[8];   // x: tiles covered by one copy, y: relief (how much
                             // brightness decides borders), z: rigid (1 = no warp, crisp
                             // edge: planks), w: water (1 = transparent, drawn below)
 uniform float warp = 0.4;            // tiles the border may wander
+uniform float warp_large = 0.0;      // extra wander in big slow bulges (noise at 1/9 a tile): edges bulge and bite over several tiles
 uniform float softness = 0.14;       // width of the final cross-fade
 uniform float patch_strength = 0.12; // large light/dark patches
 uniform float antitile = 1.0;
@@ -50,6 +51,7 @@ void fragment() {
 	vec4 n = texture(noise, g / 14.0);
 	vec4 n2 = texture(noise, g / 3.5 + vec2(0.5));
 	vec2 off = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * warp;
+	off += (texture(noise, g / 9.0 + vec2(0.13, 0.81)).rg - 0.5) * 2.0 * warp_large;
 	vec2 uv_w = (g + off + 0.5) / map_size;
 	vec2 uv_s = (g + 0.5) / map_size;
 	vec4 wa = texture(weights0, uv_w);

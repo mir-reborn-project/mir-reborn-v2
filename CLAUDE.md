@@ -143,6 +143,10 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `data/props.gd` `ANCHORS` is `[x, y, scale]` (texture px of the footprint centre, stored scale);
   `place_buildings` passes it to `add_building`, which cuts a slice every `SLICE_W × s` texture px and
   draws it at 1/s. Buildings with no entry are 1×. Their `bldshadow_` stay at 1× (half size).
+  The plaza's stalls and props (owner request after Gate 12b: `barrel`, `crates`, `goods`, `well`,
+  `lamppost`, `stall3x1`, `stall1x3`; `"scale": SCALE` in `render_props3d.py`) are stored at 1.5× the
+  same way: `main.gd` `sprite_scale(tex)` reads the anchor's third number, `build_prop` draws at 1/s,
+  `place_structures` passes s to `add_building`; their `shadow_` stay 1×.
 - Sun shadows (maps with `"sun"`, Saltmere), all in one `CanvasGroup`
   (`shadow_root`) faded as a whole so overlaps never double-darken: rendered
   shadow sprites for props, structures and buildings (`add_rendered_shadow`,

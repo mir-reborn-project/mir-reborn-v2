@@ -48,6 +48,7 @@ DATA = os.path.join(ROOT, "data", "props.gd")
 HEADERS = {"User-Agent": "game-asset-fetch/1.0"}   # Poly Haven refuses default library agents
 ELEV = math.asin(64 / 96)
 PX_PER_M = 88 / (1.83 * math.cos(ELEV))
+SCALE = 1.5     # stored scale of the plaza's stalls and props (owner, after Gate 12b; as T84's houses)
 
 # The sun. Compass direction as in the character/building renders (light comes
 # from the viewer's upper left, so shadows fall to the right and away), 45
@@ -97,35 +98,37 @@ G1, G2 = "grass_medium_01:grass_medium_01_", "grass_medium_02:grass_medium_02_"
 # kind -> {"theme", "type": "prop" | "decal", "variants": [[P(...), ...], ...],
 #          optional "canvas": (width, height, ground x, ground y) of the render in px
 #          (default CANVAS; big things need room, and their shadow falls to the right),
-#          "shadow_res" (0.5 = store the shadow at half size), "samples"}
+#          "shadow_res" (0.5 = store the shadow at half size), "samples",
+#          "scale" (SCALE: rendered at that many times the pixels and drawn at 1/scale, so it
+#          lands 1:1 on the phone; its anchor is [x, y, scale]; the shadow stays 1x)}
 CANVAS = (384, 384, 192, 238)
 TREE_CANVAS = (1280, 1024, 420, 730)
 SPRITES = {
     # ---- solid clutter: each variant fits on one tile (about 1 m)
-    "barrel": {"theme": "saltmere", "type": "prop", "variants": [
+    "barrel": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [
         [P(KEG, 0, 0, 20, 0.72)],
         [P(KEG, -0.22, 0.12, 70, 0.75), P(KEG, 0.26, -0.1, 10, 0.6), P("wooden_bucket_01", -0.05, -0.38, 30, 0.9)],
         [P(KEG, 0.0, 0.1, 40, 0.8), P("wooden_bucket_01", 0.36, -0.22, 0)],
     ]},
-    "crates": {"theme": "saltmere", "type": "prop", "variants": [
+    "crates": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [
         # crate_01 is long in x, crate_02 long in y: turned so a long side faces the camera
         [P("wooden_crate_01", 0, 0.08, -25), P("wicker_basket_01", 0.12, -0.34, 60)],
         [P("wooden_crate_02", 0, 0, 70, 0.75), P("wooden_crate_01", 0.0, 0.0, -30, 0.7, on=True)],
         [P("wooden_crate_01", -0.1, 0.24, -65, 0.9), P("wooden_crate_01", 0.16, -0.18, -20, 0.75), P("wooden_bucket_01", -0.36, -0.2, 0, 0.9)],
     ]},
-    "goods": {"theme": "saltmere", "type": "prop", "variants": [
+    "goods": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [
         [P(KEG, -0.26, 0.2, 0, 0.7), P("wooden_crate_01", 0.22, 0.12, -30, 0.85), P("ceramic_pot", -0.02, -0.34, 10, 0.6), P("planter_pot_clay", 0.38, -0.26, 80)],
         [P("wicker_basket_02", -0.28, -0.05, 20, 1.5), P("wicker_basket_01", 0.18, -0.3, 50), P(KEG, 0.16, 0.24, 0, 0.62), P("wooden_bucket_02", -0.2, 0.3, 0, 0.7)],
         [P("ceramic_pot", -0.22, 0.14, 0, 0.75), P("ceramic_pot", 0.2, 0.12, 40, 0.6), P("planter_pot_clay", -0.02, -0.28, 0), P("planter_pot_clay", 0.3, -0.24, 0, 0.8), P("brass_pot_01", -0.36, -0.2, 0, 0.9)],
     ]},
     # ---- market stalls: three tiles long. "3x1" runs along grid x (front to the
     # lower left), "1x3" along grid y (front to the lower right).
-    "stall3x1": {"theme": "saltmere", "type": "prop", "canvas": (640, 640, 320, 396), "variants": [
+    "stall3x1": {"theme": "saltmere", "type": "prop", "canvas": (640, 640, 320, 396), "scale": SCALE, "variants": [
         [("@stall", -45, "fruit")], [("@stall", -45, "wares")]]},
-    "stall1x3": {"theme": "saltmere", "type": "prop", "canvas": (640, 640, 320, 396), "variants": [
+    "stall1x3": {"theme": "saltmere", "type": "prop", "canvas": (640, 640, 320, 396), "scale": SCALE, "variants": [
         [("@stall", 45, "fruit")], [("@stall", 45, "wares")]]},
-    "well": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 220, 330), "variants": [[("@well",)]]},
-    "lamppost": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 200, 380), "variants": [[("@lamppost",)]]},
+    "well": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 220, 330), "scale": SCALE, "variants": [[("@well",)]]},
+    "lamppost": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 200, 380), "scale": SCALE, "variants": [[("@lamppost",)]]},
     "stump": {"theme": "saltmere", "type": "prop", "variants": [
         [P("tree_stump_01", fit=0.9)], [P("tree_stump_02", yaw=90, fit=0.9)]]},
     "rocks": {"theme": "saltmere", "type": "prop", "variants": [
@@ -240,9 +243,10 @@ def fetch(asset):
     return os.path.join(d, asset + ".gltf")
 
 
-def new_scene(w, h, gx, gy):
+def new_scene(w, h, gx, gy, scale=1.0):
     """Empty scene with the game's camera, rendering w x h px; the ground point
-    (0, 0, 0) lands at pixel (gx, gy)."""
+    (0, 0, 0) lands at pixel (gx, gy). scale: the same view in that many times
+    the pixels each way (a stored scale, see SCALE)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -250,7 +254,7 @@ def new_scene(w, h, gx, gy):
     sc.cycles.samples = 32
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
-    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.render.resolution_x, sc.render.resolution_y = round(w * scale), round(h * scale)
     sc.view_settings.view_transform = "Standard"
     world = bpy.data.worlds.new("w")
     world.use_nodes = True
@@ -404,6 +408,22 @@ def cut(img, shadow, canvas, together):
         return None, None, None, None
     bs = bo if together else (bbox(dark, w, h, "shadow") or bo)
     return (img.crop(bo), [int(gx - bo[0]), int(gy - bo[1])],
+            shadow[bs[1]:bs[3], bs[0]:bs[2]], [int(gx - bs[0]), int(gy - bs[1])])
+
+
+def cut_scaled(img, shadow, canvas, s):
+    """cut() for a sprite rendered at s times its screen size (new_scene(scale=s)): the
+    model is cropped at s x, its anchor recorded as [x, y, s]; the shadow is shrunk back
+    to 1 x first, so every shadow sprite keeps one size."""
+    w, h, gx, gy = canvas
+    shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize((w, h), Image.BOX)).copy()
+    shadow[shadow < 0.03] = 0.0
+    bo = bbox(np.asarray(img)[..., 3] > 8, img.width, img.height, "sprite")
+    if bo is None:
+        return None, None, None, None
+    bs = bbox(shadow > 0, w, h, "shadow") or (int(bo[0] / s), int(bo[1] / s),
+                                              math.ceil(bo[2] / s), math.ceil(bo[3] / s))
+    return (img.crop(bo), [int(round(gx * s) - bo[0]), int(round(gy * s) - bo[1]), s],
             shadow[bs[1]:bs[3], bs[0]:bs[2]], [int(gx - bs[0]), int(gy - bs[1])])
 
 
@@ -993,6 +1013,7 @@ def main():
             theme, typ = spec["theme"], spec["type"]
             out_dir = os.path.join(ROOT, "tiles", theme)
             canvas = spec.get("canvas", CANVAS)
+            scale = spec.get("scale", 1.0)
             # drop this kind's old sprites: the number of variants may have changed
             for f in os.listdir(out_dir):
                 stem = f[:-4]
@@ -1001,13 +1022,16 @@ def main():
                     anchors.pop("%s/%s" % (theme, stem), None)
             for n, variant in enumerate(spec["variants"]):
                 try:
-                    sc = new_scene(*canvas)
+                    sc = new_scene(*canvas, scale=scale)
                     build(variant)
                     img, shadow = render_passes(sc, tmp, spec.get("samples", 32))
                 except RuntimeError as e:     # a model Blender's glTF importer can't read
                     print("failed:", kind, n, str(e).splitlines()[-1])
                     continue
-                img, anchor, shadow, s_anchor = cut(img, shadow, canvas, typ == "decal")
+                if scale != 1.0:
+                    img, anchor, shadow, s_anchor = cut_scaled(img, shadow, canvas, scale)
+                else:
+                    img, anchor, shadow, s_anchor = cut(img, shadow, canvas, typ == "decal")
                 if img is None:
                     print("empty render:", kind, n)
                     continue

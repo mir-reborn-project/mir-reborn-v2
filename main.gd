@@ -604,6 +604,13 @@ func sprite_anchor(tex: Texture2D):
 	return Vector2(a[0], a[1]) if a != null else null
 
 
+# The scale a 3D-rendered sprite is stored at (its anchor's third number; the plaza's
+# stalls and props are 1.5, drawn at 1/1.5 so they land 1:1 on the phone): 1.0 if none.
+func sprite_scale(tex: Texture2D) -> float:
+	var a = Props.ANCHORS.get("%s/%s" % [theme["id"], theme["stem"].get(tex, "")])
+	return float(a[2]) if a != null and a.size() > 2 else 1.0
+
+
 # Packs all decal and glow images into one texture, so they draw in a few batches
 # instead of one draw call each. theme["region"][texture] = where it sits in the atlas.
 func build_decal_atlas() -> void:
@@ -1455,6 +1462,7 @@ func build_prop(t: Vector2i, def) -> void:
 		spr.centered = false
 		spr.offset = -anchor
 		top_left = -anchor
+		spr.scale /= sprite_scale(tex)
 	else:
 		spr.offset = Vector2(0, -size.y * 0.5 + PROP_BASE)
 		spr.flip_h = tile_rand(t + Vector2i(5, 1)) < 0.5 and kind != "ship"
@@ -1466,7 +1474,7 @@ func build_prop(t: Vector2i, def) -> void:
 	if size.y * spr.scale.y > 100.0:
 		tall_props.append([spr, Rect2(spr.position + top_left * spr.scale, size * spr.scale)])
 	if theme["shadow"].has(tex):
-		add_rendered_shadow(tex, spr.position, spr.scale.x)    # true shape, touching its base
+		add_rendered_shadow(tex, spr.position, spr.scale.x * sprite_scale(tex))    # true shape, touching its base
 	elif kind != "ship":
 		add_shadow(spr)
 
@@ -2001,7 +2009,7 @@ func place_structures(chars: Array[String]) -> void:
 		var anchor = sprite_anchor(tex)
 		if anchor == null:
 			continue
-		add_building(r, tex, anchor)
+		add_building(r, tex, anchor, sprite_scale(tex))
 		if theme["shadow"].has(tex):
 			add_rendered_shadow(tex, grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5))
 

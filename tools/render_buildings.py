@@ -1081,7 +1081,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 fbox("y", a - 0.035, a + 0.035, 0.34, 0.41, 0, 1.1, timber)
             if K["ladder"]:
                 # T86: a ladder against the eaves of the +u face, its foot 0.4 m out, between two windows
-                lv = (ex[2] + ex[3]) / 2
+                lv = (ex[3] + ex[4]) / 2
                 zt_l = top - 0.55
                 n_at = lambda z: 0.43 - 0.35 * z / zt_l                        # the rail's centre: 0.43 m out at the foot
                 for rv in (lv - 0.22, lv + 0.22):

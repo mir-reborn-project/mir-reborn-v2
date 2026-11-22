@@ -7,8 +7,9 @@ hedges, decals, glows), then this:
 
     python3 tools/gen_tiles.py && python3 tools/fetch_textures.py
 
-Scale: a map tile is about 1.3 m across. Ground textures span "span" tiles
-(set per ground in data/maps.gd "ground_span"); wall and roof photos are
+Scale: a map tile's edge is TILE_EDGE_M = 1.05 m (48 px at 64.5 px/m, turned
+45 degrees). Saltmere's ground photos go in at their real width over that
+(data/maps.gd "ground_span" matches); wall and roof photos are
 scaled so one photo covers 2 tiles (128 px).
 """
 import os
@@ -23,6 +24,12 @@ from gen_tiles import roots  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tiles")
 PX_PER_TILE = 128
+TILE_EDGE_M = 1.05
+GROUND_LAYER_PX = 384   # main.gd: the splat Texture2DArray's layer size
+# Props.SUN's ground direction in the texture's axes (u = grid x, v = grid y, image y down):
+# shadows fall to grid (0.19, -1), so the light comes from (-0.19, +1), 45 degrees up.
+_LH = np.array([-0.186, 0.983]) * np.cos(np.radians(45))
+LIGHT = np.array([_LH[0], _LH[1], np.sin(np.radians(45))])
 
 
 def save(img, theme, name):
@@ -35,6 +42,23 @@ def level(img, target):
     a = np.asarray(img).astype(float) / 255
     lum = (a @ np.array([0.299, 0.587, 0.114])).mean()
     return Image.fromarray(np.clip(a * (target / max(lum, 1e-3)) * 255, 0, 255).astype(np.uint8))
+
+
+def lit_ground(asset, target, rgb=None):
+    """True-size ground photo with the sun baked into its relief: colour x AO x (0.55 + 0.6 max(0, n.L)),
+    levelled to `target`, lightly sharpened, saved at GROUND_LAYER_PX."""
+    n = np.asarray(photo(asset, kind="nor_gl")).astype(float) / 255 * 2 - 1
+    nx, ny, nz = n[..., 0], -n[..., 1], n[..., 2]     # nor_gl's green points up the image; v points down
+    ndl = np.maximum(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / np.maximum(1e-3, np.sqrt(nx**2 + ny**2 + nz**2))
+    ao = np.asarray(photo(asset, kind="AO")).astype(float) / 255
+    col = np.asarray(photo(asset)).astype(float) / 255
+    if rgb is not None:
+        col = col * np.asarray(rgb)[None, None, :]
+    lit = col * ao[..., None] * (0.55 + 0.6 * ndl)[..., None]
+    img = Image.fromarray(np.clip(lit * 255, 0, 255).astype(np.uint8))
+    img = img.resize((GROUND_LAYER_PX, GROUND_LAYER_PX), Image.LANCZOS)
+    img = level(img, target)
+    return img.filter(ImageFilter.UnsharpMask(radius=1, percent=50, threshold=0))
 
 
 def tint(img, rgb):
@@ -111,12 +135,14 @@ def facade(w, h, door=False):
 
 def saltmere():
     T = "saltmere"
-    save(tint(ground("forrest_ground_01", 3, 0.40), (0.86, 1.1, 0.74)), T, "grass.png")
-    save(ground("brown_mud_dry", 3, 0.36), T, "dirt.png")
-    save(ground("cobblestone_floor_04", 2.5, 0.40), T, "cobble.png")
+    # real widths: forrest_ground_01 2.0 m, brown_mud_dry 1.3, cobblestone_floor_04 1.5, farm_soil 2.0,
+    # weathered_planks 2.0 (span = width / TILE_EDGE_M: 1.9, 1.24, 1.43, 1.9, 1.9)
+    save(lit_ground("forrest_ground_01", 0.40, (0.86, 1.1, 0.74)), T, "grass.png")
+    save(lit_ground("brown_mud_dry", 0.36), T, "dirt.png")
+    save(lit_ground("cobblestone_floor_04", 0.40), T, "cobble.png")
     save(ground("coast_sand_01", 3, 0.52), T, "sand.png")
-    save(ground("farm_soil", 3, 0.24), T, "soil.png")
-    save(ground("weathered_planks", 2, 0.34), T, "planks.png")
+    save(lit_ground("farm_soil", 0.24), T, "soil.png")
+    save(lit_ground("weathered_planks", 0.34), T, "planks.png")
     wall = photo("castle_wall_slates")
     save(tiled(wall, 256, 64, target=0.42), T, "stone_side.png")
     save(tiled(wall, 256, 256, target=0.46), T, "stone_top.png")

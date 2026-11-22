@@ -8,13 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green
-  CI check, then merge it (never merge a red one). The Gate 12 review's
-  pull request changes only `.md` files, so it has no check: merge it.
+- **Before starting:** check that T82's pull request has a green CI check,
+  then merge it (never merge a red one).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T82 The ground in detail (true-size ground photos with the sun baked into their relief). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T82b Ragged borders (ground wander and frayed edges). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -292,7 +291,7 @@ Poly Haven's `dimensions` for every photo in use):
 Judge every look in these cards at **1920×1080**, what the phone shows:
 `xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`.
 
-- [ ] **T82 The ground in detail** — model: Sonnet (budget 30) — `final`
+- [x] **T82 The ground in detail** — model: Sonnet (budget 30) — `final`
   - `tools/polyhaven.py`: `photo(asset, res="1k", kind="Diffuse")` also
     fetches `"nor_gl"` and `"AO"` (cached as today).
   - `tools/fetch_textures.py`, Saltmere's grass, dirt, cobble, soil and
@@ -958,5 +957,6 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-22 | T82 | DONE | ~22 | pending | Saltmere's grass, dirt, cobble, soil, planks rebuilt true-size (`lit_ground` in `fetch_textures.py`: colour × AO × (0.55+0.6 n·L), L = Props.SUN in grid axes (-0.186, 0.983)·cos45 + sin45 up; levelled, unsharp 1/50%, 384 px); spans 1.9/1.24/1.43/1.9/1.9; shader: no 37° turn, −0.5 mip bias; `polyhaven.photo(kind=)`. All tests pass locally. `w_merchant` at 1920×1080: cobbles read at life size, stones lit. Sand and other themes untouched. |
 | 2026-11-22 | Gate 12 review | DONE | ~40 | none (`.md` only; main green, run 224) | Top model; no game code. No play notes in the message; six tap questions and three Mir screenshots from the owner: the heroes "a little similar" but fine for the first gear; the townsfolk read as Saltmere's; the Bones and the Drowned read as monsters; levelling not judged (Gate 13 asks); the plaza fails on texture detail (houses, ground and street; any style). Ran the screenshot tour and viewed `w_merchant` and T81's renders at 1:1, and read Poly Haven's `dimensions` for every photo in use: no relief anywhere (de-lit photos), ground drawn 1.6–2.4× and thatch 2.8× larger than life, building photos shrunk to 256 px, and the phone shows 1× sprites at 1.5×. Cards T82 (ground), T83 (the houses' textures), T84 (the houses at 1.5×), then Gate 12b; after the PR, two owner notes: ragged borders (T82b) and Norse houses (open; T83 keeps the village unless the owner picks Norse first); Mir's scale waits for it. Since Gate 11: T75 ~60 of 45 and T77 ~60 of 35 ran over (background renders killed, packs fetched again each session), T80 ~45 of 40, the rest within budget; main's only red run since was the wildlife flake (208), fixed by the 2026-11-22 owner request. Archived the Gate 11 fix, Milestone 13, Gate 12 and their Log rows; CI filled in. |
 | 2026-11-22 | Owner request: runs failing on the hind | DONE | ~36 | green (PR run 223; main run 224) | Not a card. `wildlife` failed about one run in six (CI runs 208, 209 and 219's first attempt; locally 3/24 and 11/60): `wild_flee_goal` could pick a tile on the hero's side, so the hind ran at or past the hero, and a step blocked by another animal (the stag standing between them, a rook on the way home) ended the move on the spot, so it settled 1–5 tiles from the hero for 4 s or idled 5 tiles from home. `main.gd` only: flee goals on the far side (any if cornered), a blocked step re-routes round the animal to the same end, and a run that ends within 6 tiles of the hero runs on. Test unchanged; locally wildlife 100/100 (ends 6–8 tiles away) and run_all all pass. |

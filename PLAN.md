@@ -12,7 +12,9 @@ it unless a card points you there (gate reviews may grep it).
   check, then merge it (never merge a red one). Then merge this review's
   pull request (Gate 12b; it changes only `.md` files, so it has no check).
   The T84 session pushed its branch but opened no pull request; the review
-  opened #104.
+  opened #104. The 1.5× test on the plaza's stalls and props (your request
+  after the review) is its own pull request: look at its build on itch.io,
+  then merge it if it looks better or close it.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
@@ -423,7 +425,10 @@ sees two faces of each house: +v (the one with the door) and +u.
   the phone (the web build on itch.io, or the APK from the `dev` release)
   and looks at the four houses and what stands round them, by day and by
   night, beside the Mir shots sent at Gate 12. Play notes: do the houses
-  pass now (shapes, walls, roofs, the things round them)? If they do, the
+  pass now (shapes, walls, roofs, the things round them)? If the 1.5×
+  stalls and props (the owner's test after Gate 12b) were kept, should the
+  people follow (192 px frames at 1.5×: memory ×2.25 a sprite and several
+  sessions of renders)? If the houses pass, the
   plaza passes, the slice passes, art outside it may be `final`, and Mir's
   scale starts (T59).
 

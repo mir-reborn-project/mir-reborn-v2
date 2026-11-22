@@ -9,13 +9,11 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** check that this session's pull request has a green
-  CI check, then merge it (never merge a red one); one that changes only
-  `.md` files has no check: merge it. Gate 11's review (this one) carries
-  PR #87's commits, so merging it merges #87 too.
-- **Model:** Sonnet
+  CI check, then merge it (never merge a red one).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T81 The plaza's houses. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: GATE 12 (the slice, finished). One task, then stop.
 
 ## How a session works
 
@@ -487,7 +485,7 @@ these descriptions and list the picks in the Log:
   - Files: `tools/render_chars.py`, `sprites/skeleton/`,
     `sprites/drowned/`, `data/sprites.gd`, `tiles/CREDITS.md`.
 
-- [ ] **T81 The plaza's houses** — model: Sonnet (budget 45) — `final`
+- [x] **T81 The plaza's houses** — model: Sonnet (budget 45) — `final`
   - Why: Gate 6 ("too similar and too modern"); Gate 9 put the houses
     after the classes. The slice's four buildings are tidy `timber_house`
     presets: the cottage west of the plaza (`bld_8_58`), the townhouse
@@ -1063,6 +1061,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-22 | T81 The plaza's houses | DONE | ~40 | pending | `render_buildings.py`: presets `village_cottage`, `village_house`, `village_smithy` and `LOOKS` (by top-left tile; (8,45) overrides the second house: no chimney or lean-to, other windows, steeper roof, other daub and thatch). Thatch is a lumpy thick slab with ragged sagging eaves and a ridge roll (`thatch_roof`; Poly Haven `thatch_roof_angled`, `reed_roof_04`); `crooked()` subdivides and warps everything a few degrees; daub with fallen patches over drawn wattle (`clay_plaster`, `rough_plaster_broken`); fieldstone footings (`old_stone_wall_02`, `mossy_stone_wall`); small deep windows. Departure: the smithy's lean-to is the log store on its +u side (the forge stands against the back wall, which the camera can't see). Re-rendered the four `bld_`/`bldshadow_`. All tests pass locally. |
 | 2026-11-22 | T80 The Bones and the Drowned | DONE | ~45 | pending | `skeleton` is sandsound's Boneman (CC0): its .blend has only idle and walk, so `render_chars.py` `md5_*` skins the rig with the `.md5anim` attack and dying files (Blender can't read them); fights bare-handed (no weapon). `drowned` is the Peasant parts + Universal head/hands tinted green-grey; the UAL has no zombie clips, so today's clips stay (Idle_Loop, Walk_Loop, Punch_Cross, Death01). Same set names, 256 px frames, feet. All tests pass locally. |
 | 2026-11-22 | T79 Townsfolk | DONE | ~45 | pending | `sentry` (Ranger coat, pauldron, helmet, bronze sword), `warden` (new, grey beard, coat skirt), `townsfolk`/`townsfolk_f` (new), `farmer` (straw hat), `merchant` (oxblood Ranger parts, hood, pack, purse), `gravedigger` (new, dirt-brown Peasant parts) rendered as Quaternius figures and packed; `NPC_TYPES` `questgiver`/`gravedigger` wear theirs untinted, Fishmonger and Net Mender get `townsfolk_f` (`"women"` list, `spawn_npc`). `render_chars.py` gear functions now take UE bone names (`B()`); `gear_coat` takes a colour. Pack must be re-downloaded into `tools/.cache` (itch.io, see T52). Tolvar is not stooped (no pose hook); the pack has no heavier armour than Ranger. All tests pass. |
 | 2026-11-22 | T78 The hero in play | DONE | ~40 | pending | `inv.hero_gender` (saved; old saves `"m"`), `hero_look.gd` gives `hero_<class>_<g>_<look>` / `hero_w_<g>_<look>`, start screen has Man/Woman tabs and `figure_<class>_<g>` at 1.3×; `start_cast` plays `Cast` facing the target (Cleave and Shoulder Rush carry `"clip": "Attack"`), `damage_hero` plays `Hit` on a standing hero. Old sets `hero*`, `hero_w_*`, `test*` removed (sprites, `sprites.gd`, `render_chars.py` entries, gym); `hero.zip` deleted with its `PACKS` entry, `pack_sprites.py` not re-run (sprites.gd edited to match). Fallback NPC set is `townsfolk`. |

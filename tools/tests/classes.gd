@@ -172,9 +172,11 @@ func _process(delta: float) -> bool:
 	g.damage_hero(3, Color.WHITE)
 	g.update_hero(0.016)
 	check(g.anim == "Hit" and g.get_tex(g.hero_body_set, "Hit", g.facing) != null, "a bite on a standing hero plays Hit (anim %s)" % g.anim)
+	g.hero_hp = g.max_hp()
+	g.hero_dead = false
 	inv.hero_gender = "m"
-	inv.equipped.erase("armour")
-	inv.equipped.erase("weapon")
+	inv.equipped["armour"] = ""
+	inv.equipped["weapon"] = ""
 	g.refresh_hero_look()
 	var hit: int = ch0 - cf["hp"]
 	check(float(cf["rot_t"]) > 3.9, "the foe rots")

@@ -2412,7 +2412,7 @@ func use_ability(id: String) -> bool:
 		if hud != null:
 			hud.flash_ring(id)
 	sound.play("cast")
-	start_cast(id, hits)
+	hero_cast(id, hits)
 	if id == "iron_skin":
 		abilities.skin_t *= pf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
@@ -2459,7 +2459,7 @@ func use_ability(id: String) -> bool:
 # T51 Bind the Drowned: raises thralls beside the hero (one, or two with Two Bound); a new binding
 # replaces the oldest when all slots are taken.
 # T78: a spell plays Cast facing its target; an ability with "clip" in data/talents.gd plays that clip.
-func start_cast(id: String, hits: Array) -> void:
+func hero_cast(id: String, hits: Array) -> void:
 	if hero_dead:
 		return
 	var h0 = hits[0]

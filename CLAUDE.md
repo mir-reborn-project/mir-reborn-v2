@@ -104,7 +104,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
 - `data/classes.gd` — the three classes (Sellsword, Ashcaller, Saltbinder):
   start-screen text and ratings, kill power, base HP and mana.
   `ui_orb.gdshader` — liquid orb and tube gauges for HP and mana.
-- `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` and `inv.hero_gender` (`"m"`/`"f"`, Man and Woman buttons) are the choice; the figure is the set `figure_<class>_<g>`. The hero wears `hero_<class>_<g>_<look>` and `hero_w_<g>_<look>` (`hero_look.gd`); `main.gd` `start_cast` plays `Cast` (or a talent's `"clip"`) facing the target, `damage_hero` plays `Hit` on a standing hero.
+- `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` and `inv.hero_gender` (`"m"`/`"f"`, Man and Woman buttons) are the choice; the figure is the set `figure_<class>_<g>`. The hero wears `hero_<class>_<g>_<look>` and `hero_w_<g>_<look>` (`hero_look.gd`); `main.gd` `hero_cast` plays `Cast` (or a talent's `"clip"`) facing the target, `damage_hero` plays `Hit` on a standing hero.
 - `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).
 - The Tarred Gull's pianist (owner request, 2026-11-20): `pianist` in `NPC_TYPES` (his

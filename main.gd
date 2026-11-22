@@ -1821,10 +1821,24 @@ func update_wild(n: Dictionary, delta: float) -> String:
 			n["w_fps"] = RUN_FPS if running else RUN_FPS * 0.6
 			if arrived:
 				if path.is_empty():
+					# a run that ended within reach of the hero (cut short, or followed): run on
+					if running and not hero_dead and cheb(pos - player) < 6:
+						var goal := wild_flee_goal(n, false)
+						var pf := path_to(pos, goal) if goal != pos else ([] as Array[Vector2i])
+						if pf.size() >= 2:
+							n["path"] = pf.slice(1)
+							return "Run"
 					n["w_state"] = "settle" if running else "idle"
 					n["w_t"] = 4.0 if running else randf_range(3.0, 8.0)
 					return "Idle"
 				var next: Vector2i = path[0]
+				if not tile_free(next) and path.size() > 1:
+					# another animal stepped into the way: go round it to the same end
+					var pr := path_to(pos, path.back())
+					path.clear()
+					path.append_array(pr.slice(1))
+					if not path.is_empty():
+						next = path[0]
 				if tile_free(next):
 					path.remove_at(0)
 					n["face"] = dir_name(next - pos)
@@ -1862,20 +1876,27 @@ func update_wild(n: Dictionary, delta: float) -> String:
 
 
 # A free tile 6-8 tiles from the hero for an animal to run (or fly) to; pos if none.
+# One on the far side from the hero, so it never runs at or past them; a cornered animal
+# (no far-side tile) takes any.
 func wild_flee_goal(n: Dictionary, flies: bool) -> Vector2i:
 	var pos: Vector2i = n["pos"]
+	var away := Vector2(pos - player)
 	var best := pos
-	var best_d := -1
 	for i in 24:
 		var q := pos + Vector2i(randi_range(-9, 9), randi_range(-9, 9))
 		var dh := cheb(q - player)
 		if dh < 6 or dh > 8 or not tile_free(q):
 			continue
+		var far_side := Vector2(q - pos).dot(away) > 0.0
+		if not far_side and best != pos:
+			continue      # a fallback is already found; only a far-side tile beats it
 		if not flies:
 			var p := path_to(pos, q)
 			if p.size() < 2 or p.size() > 18:
 				continue
-		return q
+		if far_side:
+			return q
+		best = q
 	return best
 
 

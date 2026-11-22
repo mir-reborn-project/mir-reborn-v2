@@ -1971,7 +1971,11 @@ func place_buildings(chars: Array[String]) -> Dictionary:
 			continue
 		for t: Vector2i in g["tiles"]:
 			covered[t] = true
-		add_building(r, tex)
+		var ba = Props.ANCHORS.get("%s/%s" % [theme["id"], stem])      # stored scale > 1: see add_building
+		if ba != null:
+			add_building(r, tex, Vector2(ba[0], ba[1]), float(ba[2]))
+		else:
+			add_building(r, tex)
 		# its ground shadow, rendered with it on a larger canvas (tools/render_buildings.py)
 		var sh := try_tex("%sbldshadow_%d_%d.png" % [theme["dir"], r.position.x, r.position.y])
 		var a = Props.ANCHORS.get("%s/bldshadow_%d_%d" % [theme["id"], r.position.x, r.position.y])
@@ -2036,7 +2040,8 @@ func tile_groups(chars: Array[String], defs: Dictionary) -> Array:
 
 # anchor: the pixel of tex at the centre of the footprint, on the ground
 # (default: where tools/render_buildings.py puts it).
-func add_building(r: Rect2i, tex: Texture2D, anchor_px = null) -> void:
+# stored_scale s: the texture is s times the screen size (drawn at 1/s); anchor_px is in texture px.
+func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0) -> void:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -2047,7 +2052,8 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null) -> void:
 	var anchor := Vector2(tex.get_width() * 0.5, tex.get_height() - BLD_BOTTOM - 16 * (w + d))
 	if anchor_px != null:
 		anchor = anchor_px
-	var origin := centre - anchor        # world position of the image's top-left
+	var inv := 1.0 / stored_scale
+	var origin := centre - anchor * inv        # world position of the image's top-left (screen px)
 	# The footprint's front edge: left corner -> bottom corner -> right corner.
 	var lc := grid_to_screen(Vector2(x0 - 0.5, y1 + 0.5))
 	var bc := grid_to_screen(Vector2(x1 + 0.5, y1 + 0.5))
@@ -2061,15 +2067,18 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null) -> void:
 			return lerpf(bc.y, rc.y, (sx - bc.x) / (rc.x - bc.x))
 		return rc.y
 	var slices: Array = []
-	for sx in range(0, tex.get_width(), SLICE_W):
+	var step := roundi(SLICE_W * stored_scale)       # texture px per slice: SLICE_W screen px
+	for tx in range(0, tex.get_width(), step):
+		var sx := tx * inv
 		var spr := Sprite2D.new()
 		spr.texture = tex
 		spr.centered = false
 		spr.region_enabled = true
-		spr.region_rect = Rect2(sx, 0, mini(SLICE_W, tex.get_width() - sx), tex.get_height())
+		spr.region_rect = Rect2(tx, 0, mini(step, tex.get_width() - tx), tex.get_height())
+		spr.scale = Vector2.ONE * inv
 		var cx := origin.x + sx + SLICE_W * 0.5
 		spr.position = Vector2(cx, edge.call(cx) - 1.0)
-		spr.offset = Vector2(origin.x + sx, origin.y) - spr.position
+		spr.offset = (Vector2(origin.x + sx, origin.y) - spr.position) / inv
 		actors.add_child(spr)
 		wall_nodes.append(spr)
 		slices.append(spr)

@@ -138,6 +138,11 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `shadow_*`/`bldshadow_*` sprites also the scale they are stored at. Sprites
   with an anchor are never mirrored or guessed at; hand-drawn ones (haystack,
   scarecrow, ship) still use `PROP_BASE`.
+- Stored scales (T84): the slice's four houses (`LOOKS` in `render_buildings.py`) are rendered at
+  `SCALE = 1.5` and drawn at 1/1.5, so they land 1:1 on the phone. Their `bld_<x>_<y>` entry in
+  `data/props.gd` `ANCHORS` is `[x, y, scale]` (texture px of the footprint centre, stored scale);
+  `place_buildings` passes it to `add_building`, which cuts a slice every `SLICE_W × s` texture px and
+  draws it at 1/s. Buildings with no entry are 1×. Their `bldshadow_` stay at 1× (half size).
 - Sun shadows (maps with `"sun"`, Saltmere), all in one `CanvasGroup`
   (`shadow_root`) faded as a whole so overlaps never double-darken: rendered
   shadow sprites for props, structures and buildings (`add_rendered_shadow`,

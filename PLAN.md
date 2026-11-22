@@ -8,12 +8,13 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T83's pull request has a green CI check,
-  then merge it (never merge a red one).
-- **Model:** Sonnet
+- **Before starting:** check that T84's pull request has a green CI check,
+  then merge it (never merge a red one). The next item is GATE 12b: the owner
+  looks at the build on the phone and sends play notes; no session until then.
+- **Model:** Top model for the gate review
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T84 The plaza's houses at the phone's scale. One task, then open a pull request and stop.
+  > Read PLAN.md. Gate 12b play notes: <the owner's notes>
 
 ## How a session works
 
@@ -381,7 +382,7 @@ Judge every look in these cards at **1920×1080**, what the phone shows:
     change isn't there), the four `tiles/saltmere/bld_*.png` and
     `bldshadow_*.png`.
 
-- [ ] **T84 The plaza's houses at the phone's scale** — model: Sonnet
+- [x] **T84 The plaza's houses at the phone's scale** — model: Sonnet
   (budget 35) — `final`
   - Why: the phone stretches every 1× sprite 1.5× (above). Rendered at
     1.5× and drawn at 1/1.5, the slice's houses land 1:1 on the owner's
@@ -961,4 +962,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-22 | T82 | DONE | ~22 | pending | Saltmere's grass, dirt, cobble, soil, planks rebuilt true-size (`lit_ground` in `fetch_textures.py`: colour × AO × (0.55+0.6 n·L), L = Props.SUN in grid axes (-0.186, 0.983)·cos45 + sin45 up; levelled, unsharp 1/50%, 384 px); spans 1.9/1.24/1.43/1.9/1.9; shader: no 37° turn, −0.5 mip bias; `polyhaven.photo(kind=)`. All tests pass locally. `w_merchant` at 1920×1080: cobbles read at life size, stones lit. Sand and other themes untouched. |
 | 2026-11-22 | T83 | DONE | ~45 | pending | `render_buildings.py` village presets: 1k photos at real size (`REAL_M`/`VILLAGE_M`, thatch 0.54 m, UVs in `thatch_roof`), AO baked into the colour, `nor_gl` Normal Map on every photo, Displacement Bump (3 cm) on thatch and fieldstone plus a sawtooth Wave for thatch courses, grime on walls' bottom 0.5 m, thatch darker to the eaves, soot on chimney tops and the forge, chimneys in fieldstone (own material), daub patches 5-15 cm radius cut from noise (3 a texture) with wattle and flat normal inside, unsharp 1/60% on the colour pass only. `polyhaven.photo` gained `Displacement` and returns None for a missing map. Re-rendered the four (`bld_`, `bldshadow_`, `data/props.gd` anchors). All tests pass. Contact sheet viewed (new beside old at 1.5×): finer grain, relief and grime read; the thatch of (8, 45) has dark blotchy bands from the course Wave (Bump 0.6 × Wave): lower it if the owner dislikes it. Render took 15 min, textures at 1k add no game memory (sprites only). |
 | 2026-11-22 | Gate 12 review | DONE | ~40 | none (`.md` only; main green, run 224) | Top model; no game code. No play notes in the message; six tap questions and three Mir screenshots from the owner: the heroes "a little similar" but fine for the first gear; the townsfolk read as Saltmere's; the Bones and the Drowned read as monsters; levelling not judged (Gate 13 asks); the plaza fails on texture detail (houses, ground and street; any style). Ran the screenshot tour and viewed `w_merchant` and T81's renders at 1:1, and read Poly Haven's `dimensions` for every photo in use: no relief anywhere (de-lit photos), ground drawn 1.6–2.4× and thatch 2.8× larger than life, building photos shrunk to 256 px, and the phone shows 1× sprites at 1.5×. Cards T82 (ground), T83 (the houses' textures), T84 (the houses at 1.5×), then Gate 12b; after the PR, two owner notes: ragged borders (T82b) and Norse houses (open; T83 keeps the village unless the owner picks Norse first); Mir's scale waits for it. Since Gate 11: T75 ~60 of 45 and T77 ~60 of 35 ran over (background renders killed, packs fetched again each session), T80 ~45 of 40, the rest within budget; main's only red run since was the wildlife flake (208), fixed by the 2026-11-22 owner request. Archived the Gate 11 fix, Milestone 13, Gate 12 and their Log rows; CI filled in. |
+| 2026-11-22 | T84 | DONE | ~35 | pending | `render_buildings.py` `SCALE = 1.5` for the village presets (`new_scene(scale)`: same view, 1.5× pixels; shadow passes resized back to 1× and `bldshadow_` left untouched), each house's `ANCHORS` entry `saltmere/bld_<x>_<y>` = `[x, y, 1.5]`. `main.gd` `place_buildings` reads it, `add_building(…, stored_scale)` cuts a slice every `SLICE_W × s` texture px and draws it at 1/s (origin, anchor, front edge in screen px). Re-rendered the four `bld_` (largest 1248×1660). Tests all pass (render_budget worst 334 calls, 54 MB texture memory at the shore/plaza); `w_merchant` viewed: houses sit in place. Renders took ~8 min each (a 30-min background limit killed the first batch after one house; reran the rest). CLAUDE.md has a stored-scales line. |
 | 2026-11-22 | Owner request: runs failing on the hind | DONE | ~36 | green (PR run 223; main run 224) | Not a card. `wildlife` failed about one run in six (CI runs 208, 209 and 219's first attempt; locally 3/24 and 11/60): `wild_flee_goal` could pick a tile on the hero's side, so the hind ran at or past the hero, and a step blocked by another animal (the stag standing between them, a rook on the way home) ended the move on the spot, so it settled 1–5 tiles from the hero for 4 s or idled 5 tiles from home. `main.gd` only: flee goals on the far side (any if cornered), a blocked step re-routes round the animal to the same end, and a run that ends within 6 tiles of the hero runs on. Test unchanged; locally wildlife 100/100 (ends 6–8 tiles away) and run_all all pass. |

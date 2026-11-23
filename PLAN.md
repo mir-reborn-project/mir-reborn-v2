@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge T90's pull request only if its CI check is green.
-- **Model:** top model (T59's card)
+- **Before starting:** check that T59's pull request has a green CI check, then merge it (never merge a red one).
+- **Model:** top model (T60's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T59 The map code in its own file. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T60 Build only near the hero (every block, prop and shadow built per 16×16 sector round the hero, `update_sectors`). One task, then open a pull request and stop.
 
   T64 (The province on paper, Sonnet) may run beside it: see "Side by side".
 
@@ -400,7 +400,7 @@ T90), and their gates are 13 and 14. The engine comes first: it changes nothing 
 T61, T62 and T63 together once T60 is ticked. Gate 12c split T60's
 monsters off into T60b (T60 was the largest card in the queue).
 
-- [ ] **T59 The map code in its own file** — model: top model (budget 40
+- [x] **T59 The map code in its own file** — model: top model (budget 40
   tool calls) — `sketch`
   - Why: the next cards rebuild how maps load, and they can't name their
     functions within the 400-line reading limit while the map code is
@@ -973,8 +973,8 @@ monsters off into T60b (T60 was the largest card in the queue).
   3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12, 3,639 at Gate 12c, 3,659 at Gate 12d) into monsters /
   NPCs / map / UI files (top model, one session, no behaviour change). Do
   it when a card can no longer name its functions within the 400-line
-  reading limit. The map part is T59 (Mir's scale); monsters, NPCs and UI
-  remain.
+  reading limit. The map part is done (T59: `world.gd`, `main.gd` 3,673 → 2,598 lines);
+  monsters, NPCs and UI remain.
 - Deep-floor and new-land monsters (Mir's scale: T66 and T72–T73 use
   today's kinds): kinds of their own, cards at Gate 14. Sources checked at
   Gate 11, all CDmir's on OpenGameArt, CC0, rigged and animated with their
@@ -1026,5 +1026,6 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-23 | T59 The map code in its own file | DONE | ~25 | pending | Sonnet (card says top model). Moved by a script (36 items) into `world.gd` (`extends RefCounted`, `world.game = self`); main's refs become `game.<member>`, only `load_map` needs a wrapper. Also moved `uv_of`/`ground_corners` (used only by map code) and the map-only consts (`CHUNK`, `SPLAT_MAX`, …). `run_all.sh` green locally, draw calls unchanged (Hollow Deep 334). |
 | 2026-11-23 | T90 Door lanterns lit at night | DONE | ~35 | pending | Sonnet. `render_buildings.py` `--lanterns` (46 s, no PNG changes) projects each LOOKS house's lantern glass with the scene camera and writes three `lantern_` anchors to `data/props.gd` (8_45 and 34_58 share one: same house, same door side). `place_buildings` adds `door_lamps`, a glow (`DayNight.build_glow(…, offset)`) and, at night, a light of 200 / 0.7 centred 40 px below the glass. `interior.gd` checks three lamps, each ≤150 px from a door tile (Netmender's is 132), and Chandler's light at midnight, none at noon; `screenshots.gd` has `hn_*` spots. All tests green locally (run_all). Seen at 1920×1080 (`hn_8_45`, `hn_8_58`): the glass glows, a warm pool lights the door and step; by day nothing changed. |
 | 2026-11-23 | Gate 12d review | DONE | ~40 | none (`.md` only); main run 250 green (T89's merge) | Top model; no game code. Step check: `main` at T89's merge, no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: the four houses at 1:1 (the `h_*` spots) and the plaza from Odric's stall, by day and by night at 1920×1080 (a scratch script, not committed), sent to the owner. Seen: the wash off-white, greyer and dirtier than Saltcooper's clean plaster, its worn clay as small even blotches (asked: right as it is); the cracks barely visible; both townhouses read as L shapes (the gable with the door, the valley, the notch with its barrel); the door lanterns still dark at night. Owner: the wash, the cracks and the L shapes right as they are; "pass after a small fix", which a second question named: the door lanterns lit at night. Card T90 (Sonnet, `final`: the renderer writes the three lanterns' pixels without re-rendering, `main.gd` adds a glow and a light at each); the slice passes, so `final` is open to all art (usage rules, The slice, Later); Mir's scale after T90. Since Gate 12c: T88 ~40 of 35, T89 ~45 of 50. Archived Gate 12c's note, T88–T89, Gate 12d and their Log rows; CI filled in. After the review the owner added "the layout of the market is too symmetrical": T64b's rules now re-lay the market with no mirror axis (the four houses keep their renders but may move), T64c builds it, Gate 13 asks. |

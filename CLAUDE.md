@@ -77,6 +77,15 @@ runs carry no screenshots or test logs until it clears: run Godot
 locally to see them. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins); the web build's textures are lossless (sharper than the APK's, about four times its texture memory), so judge look in the browser and speed on the APK. Work happens on a feature branch; don't push to main.
 
 ## Code map (main.gd is the game; data files hold content)
+- `world.gd` (T59) — the map code, split out of `main.gd` (`extends RefCounted`; made in `_ready` as
+  `world`, with `world.game = self`): `load_map`, `load_theme`/`build_decal_atlas`, `build_block`,
+  `build_prop`, `build_door`, `place_buildings`/`place_structures`/`add_building` and their shadows,
+  `build_water`, `build_chunks`/`build_splat`/`draw_ground_splat`, `draw_decals`, the minimap build, and
+  the classes `WallBlock`, `FaceDecal`, `Chunk`, `DoorBeam`, `DoorPost`. Map state stays on main
+  (`wall_nodes`, `props_by_tile`, `theme`, …) and world.gd reaches it as `game.<var>`; `main.load_map`
+  is a one-line wrapper (tests call `g.load_map`; call other map functions as `g.world.<fn>`). Helpers
+  the actors share (`tile_rand`, `diamond`, `make_shadow`, `ttex`, `sprite_anchor`, …) stay in main.
+  The map constants `CHUNK`, `SPLAT_MAX`, `SIDE_SPAN`, … live in world.gd (`TILE_W`/`TILE_H` are in both).
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
   Key functions: `load_map`, `build_chunks`/`build_splat`/`draw_ground_splat`

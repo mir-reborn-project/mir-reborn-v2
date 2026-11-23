@@ -37,6 +37,51 @@ func _process(delta: float) -> bool:
 	g.hero_hp = g.max_hp() / 2
 	h.potion_button.pressed.emit()
 	check(g.inv.potions == 1, "potion ring drinks one (left %d)" % g.inv.potions)
+	# T63: the minimap on a 320x320 map
+	var big: Dictionary = g.Maps.MAPS["saltmere"].duplicate()
+	var rows: Array = []
+	for ty in 4:
+		for r: String in g.Maps.MAPS["saltmere"]["rows"]:
+			var row := r.rpad(80).substr(0, 80).replace("S", ".")
+			rows.append(row.repeat(4))
+	big["rows"] = rows
+	g.load_map("saltmere", "S")
+	var start: Vector2i = g.player
+	g.world.load_map_def("big", big, start + Vector2i(80, 80))
+	var mm = g.minimap
+	check(g.map_w == 320 and mm.windowed(), "320x320 map gets the window minimap")
+	check(mm.view().size == Vector2(64, 64), "window is 64x64 tiles")
+	var v0: Rect2 = mm.view()
+	var p0: Vector2i = g.player
+	check(v0.has_point(Vector2(p0)), "window holds the hero")
+	g.player = p0 + Vector2i(20, 12)
+	g.draw_grid = Vector2(g.player)
+	var v1: Rect2 = mm.view()
+	check(v1.position == v0.position + Vector2(20, 12) and v1.has_point(Vector2(g.player)), "window follows the hero (%s -> %s)" % [v0.position, v1.position])
+	check(mm.coords_text() == "Saltmere %d:%d" % [g.player.x, g.player.y], "coordinates read the hero's tile: " + mm.coords_text())
+	check(mm.dsize.x < 190.0, "window minimap is about today's size (%.0f px)" % mm.dsize.x)
+	check(not g.map_view.visible, "Map tab starts closed")
+	g.toggle_map()
+	check(g.map_view.visible, "Map tab opens")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	g.map_view._gui_input(click)
+	check(not g.map_view.visible, "a tap closes the Map tab")
+	# explored maps show only tiles walked near
+	var ex: Dictionary = big.duplicate()
+	ex["minimap"] = "explored"
+	g.world.load_map_def("big_explored", ex, start + Vector2i(80, 80))
+	mm = g.minimap
+	mm.track(g.player)
+	var at: Vector2i = g.player
+	var far := Vector2i(at.x + 30, at.y)
+	check(mm.show_tile(at) and mm.show_tile(at + Vector2i(5, 0)), "tiles near the hero are shown")
+	check(not mm.show_tile(at + Vector2i(7, 0)) and not mm.show_tile(far), "tiles not walked near are hidden")
+	check(mm.shown.get_pixel(far.x, far.y).a == 0.0, "an unwalked pixel is still blank")
+	g.player = at + Vector2i(0, 6)
+	mm.track(g.player)
+	check(mm.show_tile(at + Vector2i(0, 11)), "walking on reveals more")
 	if fails.is_empty():
 		print("PASS hud")
 	else:

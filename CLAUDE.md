@@ -194,6 +194,14 @@ Rebuild order:
    `"id:mesh_prefix"` picks one model out of a multi-variant file).
    `render_buildings.py` uses the same sun and passes and also writes
    `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
+   The slice's houses (T81–T86): `PRESETS` `village_cottage`, `village_house`,
+   `village_smithy` (and T85's `norse_cottage`, a mock-up only); `LOOKS` gives
+   the four (no two alike); `SHARED` is T85's wear and parts (damp to 0.8 m,
+   streaks, `cracks`, `moss`, door hood, lantern, shutters, sag, woodpile);
+   `thatch_roof` is T86's cut edge, block ridge and spars, `roof_age` its moss
+   on the lowest third; the walls are the `daub` texture (`village_textures`).
+   Round them stand `render_props3d.py`'s `@woodpile`, `@handcart`, `@hurdle`
+   and `@bench` (T87; Saltmere props `A U p t Y`).
    `gen_props.py` now only makes haystack, scarecrow, ship and cave mouth.
 6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (fox.zip and
    renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
@@ -265,9 +273,11 @@ ship, more stall types (fish, cloth, a forge with fire), Warrens clutter
 the heroes, townsfolk, Bones and Drowned all passed. At Gate 12b the
 plaza's ground and ragged borders passed (T82–T82b: true-size photos with
 the sun baked in), and the 1.5× houses looked no sharper on the phone than
-the 1× sprites round them. Weakest art left: the houses ("closer, not
-yet": shapes too plain, walls too clean, roofs off, nothing round them;
-PLAN's T85–T87, with a Norse look to compare). Photos go in at their real size
+the 1× sprites round them. Weakest art left: the houses (Gate 12c:
+"close": a faded whitewash for the coffee-coloured daub, a few cracks for
+T85's net, the two townhouses L-shaped; PLAN's T88–T89, then Gate 12d).
+The people stay 1× (Gate 12c); the plaza's stalls and props stay at 1.5×.
+Photos go in at their real size
 (Poly Haven's API lists `dimensions` in mm; a tile's edge is 1.05 m).
 The owner tested the ground shader on their phone:
 runs well in the APK, and the web build draws it since T42 (Gate 9); the life-size trees and

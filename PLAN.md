@@ -8,12 +8,13 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** this session's pull request (the Gate 12d review)
-  changes only `.md` files, so it has no CI check: merge it.
-- **Model:** Sonnet
+- **Before starting:** merge T90's pull request only if its CI check is green.
+- **Model:** top model (T59's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T90 Door lanterns lit at night (the three daub houses' door lanterns glow and cast a warm pool after dusk). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T59 The map code in its own file. One task, then open a pull request and stop.
+
+  T64 (The province on paper, Sonnet) may run beside it: see "Side by side".
 
 ## How a session works
 
@@ -307,7 +308,7 @@ middle): T64b re-lays the market with the town, and T64c builds it.
 Judge the look at **1920×1080**, what the phone shows (as T88–T89):
 `xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`.
 
-- [ ] **T90 Door lanterns lit at night** — model: Sonnet (budget 35) —
+- [x] **T90 Door lanterns lit at night** — model: Sonnet (budget 35) —
   `final`
   - Why: Gate 12d: the houses pass after one small fix, their door
     lanterns lit after dusk. T85's lantern glass is baked into the day
@@ -1025,4 +1026,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-23 | T90 Door lanterns lit at night | DONE | ~35 | pending | Sonnet. `render_buildings.py` `--lanterns` (46 s, no PNG changes) projects each LOOKS house's lantern glass with the scene camera and writes three `lantern_` anchors to `data/props.gd` (8_45 and 34_58 share one: same house, same door side). `place_buildings` adds `door_lamps`, a glow (`DayNight.build_glow(…, offset)`) and, at night, a light of 200 / 0.7 centred 40 px below the glass. `interior.gd` checks three lamps, each ≤150 px from a door tile (Netmender's is 132), and Chandler's light at midnight, none at noon; `screenshots.gd` has `hn_*` spots. All tests green locally (run_all). Seen at 1920×1080 (`hn_8_45`, `hn_8_58`): the glass glows, a warm pool lights the door and step; by day nothing changed. |
 | 2026-11-23 | Gate 12d review | DONE | ~40 | none (`.md` only); main run 250 green (T89's merge) | Top model; no game code. Step check: `main` at T89's merge, no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: the four houses at 1:1 (the `h_*` spots) and the plaza from Odric's stall, by day and by night at 1920×1080 (a scratch script, not committed), sent to the owner. Seen: the wash off-white, greyer and dirtier than Saltcooper's clean plaster, its worn clay as small even blotches (asked: right as it is); the cracks barely visible; both townhouses read as L shapes (the gable with the door, the valley, the notch with its barrel); the door lanterns still dark at night. Owner: the wash, the cracks and the L shapes right as they are; "pass after a small fix", which a second question named: the door lanterns lit at night. Card T90 (Sonnet, `final`: the renderer writes the three lanterns' pixels without re-rendering, `main.gd` adds a glow and a light at each); the slice passes, so `final` is open to all art (usage rules, The slice, Later); Mir's scale after T90. Since Gate 12c: T88 ~40 of 35, T89 ~45 of 50. Archived Gate 12c's note, T88–T89, Gate 12d and their Log rows; CI filled in. After the review the owner added "the layout of the market is too symmetrical": T64b's rules now re-lay the market with no mirror axis (the four houses keep their renders but may move), T64c builds it, Gate 13 asks. |

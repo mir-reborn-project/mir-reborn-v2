@@ -332,6 +332,7 @@ var wall_nodes: Array = []   # walls and props, freed on map change
 var torches: Array = []
 var map_lights: Array = []   # fixed warm lights a map lists under "lights" (hearth, candles)
 var lamp_glows: Array = []   # glow holders on lantern glass, one per lamppost
+var door_lamps: Array = []   # T90: world positions of the lit door lanterns' glass (day_night maps)
 var lamps: Array = []   # world positions of lampposts and the lighthouse light (day_night maps)
 var daynight = DayNight.new()
 var ground_items: Array = []
@@ -1096,6 +1097,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 	for fire: Dictionary in map_fire_defs():
 		add_fire_glow(fire)
 	lamps.clear()
+	door_lamps.clear()
 	lamp_glows.clear()
 	var lighthouse_tiles: Array[Vector2i] = []
 	var door_tiles := {}
@@ -1984,6 +1986,16 @@ func place_buildings(chars: Array[String]) -> Dictionary:
 			add_building(r, tex, Vector2(ba[0], ba[1]), float(ba[2]), g["tiles"])
 		else:
 			add_building(r, tex, null, 1.0, g["tiles"])
+		var la = Props.ANCHORS.get("%s/lantern_%d_%d" % [theme["id"], r.position.x, r.position.y])
+		if la != null and ba != null:
+			# T90: the door lantern's glass, lit at night: its screen point is the footprint centre's plus the anchors' difference
+			var centre_s := grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
+			var glass := centre_s + (Vector2(la[0], la[1]) - Vector2(ba[0], ba[1])) / float(ba[2])
+			door_lamps.append(glass)
+			var dglow := DayNight.build_glow(glass + Vector2(0, DayNight.LANTERN_HEIGHT), Vector2.ZERO)
+			actors.add_child(dglow)
+			wall_nodes.append(dglow)
+			lamp_glows.append(dglow)
 		# its ground shadow, rendered with it on a larger canvas (tools/render_buildings.py)
 		var sh := try_tex("%sbldshadow_%d_%d.png" % [theme["dir"], r.position.x, r.position.y])
 		var a = Props.ANCHORS.get("%s/bldshadow_%d_%d" % [theme["id"], r.position.x, r.position.y])
@@ -3250,6 +3262,8 @@ func update_lights() -> void:
 	if map_def.get("day_night", false) and daynight.lamps_on():
 		for lp: Vector2 in lamps:
 			add.call(lp, 300.0, 0.9, Color(1.0, 0.75, 0.42))
+		for dl: Vector2 in door_lamps:
+			add.call(dl + Vector2(0, 40), 200.0, 0.7, DayNight.LAMP_COLOUR)
 	for gi: Dictionary in ground_items:
 		var r: String = Inventory.info(gi["id"]).get("rarity", "common")
 		if r != "common":

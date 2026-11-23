@@ -5,7 +5,9 @@
 # south of the door, and leaving puts the hero one tile south of the step (or at "out").
 #
 # LIST fields: kind, name, x0 y0 x1 y1 (footprint, inclusive), door, step (Saltmere tiles),
-# optional "out" (where the hero stands after leaving, when step + (0, 1) is not walkable).
+# optional "out" (where the hero stands after leaving, when step + (0, 1) is not walkable),
+# optional "door_x": the interior's door column when it isn't door x - x0 (T89 moved the L-shaped
+# townhouses' doors one tile left, not their interiors).
 
 const LIST := {
 	"cottage_west": {"kind": "cottage", "name": "Netmender's Cottage", "x0": 8, "y0": 58, "x1": 13, "y1": 64,
@@ -16,9 +18,9 @@ const LIST := {
 	"farmhouse": {"kind": "cottage", "name": "Hollowfield Farmhouse", "x0": 33, "y0": 36, "x1": 38, "y1": 41,
 		"door": Vector2i(35, 41), "step": Vector2i(35, 42), "out": Vector2i(34, 42)},
 	"townhouse_north": {"kind": "townhouse", "name": "Chandler's Townhouse", "x0": 8, "y0": 45, "x1": 14, "y1": 52,
-		"door": Vector2i(11, 52), "step": Vector2i(11, 53)},
+		"door": Vector2i(10, 52), "step": Vector2i(10, 53), "door_x": 3},
 	"townhouse_south": {"kind": "townhouse", "name": "Ropewalker's Townhouse", "x0": 34, "y0": 58, "x1": 40, "y1": 65,
-		"door": Vector2i(37, 65), "step": Vector2i(37, 66)},
+		"door": Vector2i(36, 65), "step": Vector2i(36, 66), "door_x": 3},
 	"warehouse_north": {"kind": "warehouse", "name": "Harbour Warehouse", "x0": 45, "y0": 45, "x1": 54, "y1": 52,
 		"door": Vector2i(49, 52), "step": Vector2i(49, 53)},
 	"warehouse_south": {"kind": "warehouse", "name": "Tallow Store", "x0": 51, "y0": 57, "x1": 55, "y1": 64,
@@ -154,7 +156,8 @@ static func build(id: String) -> Dictionary:
 	var e: Dictionary = LIST[id]
 	var w: int = e["x1"] - e["x0"] + 1
 	var d: int = e["y1"] - e["y0"] + 1
-	var rows := interior_rows(w, d, (e["door"] as Vector2i).x - int(e["x0"]), e["kind"])
+	var door_x: int = e.get("door_x", (e["door"] as Vector2i).x - int(e["x0"]))
+	var rows := interior_rows(w, d, door_x, e["kind"])
 	var def := {
 		"name": e["name"],
 		"ambience": "indoor",
@@ -181,5 +184,5 @@ static func build(id: String) -> Dictionary:
 		},
 		"rows": rows,
 	}
-	def.merge(glow(e["kind"], w, d, (e["door"] as Vector2i).x - int(e["x0"]) + 1), true)
+	def.merge(glow(e["kind"], w, d, door_x + 1), true)
 	return def

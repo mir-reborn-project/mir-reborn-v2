@@ -150,7 +150,7 @@ BUILDINGS = [
     ("O", None, 22, 46, 28, 52, None),
     ("B", "w", 45, 45, 54, 52, (49, 52)),
     ("N", "V", 8, 58, 13, 64, (10, 64)),      # south row: cottage, townhouse, cottage, warehouse
-    ("X", "x", 34, 58, 40, 65, (37, 65)),
+    ("X", "x", 34, 58, 40, 65, (37, 65)),     # both townhouses become L-shaped further down (T89)
     ("N", "V", 43, 58, 48, 64, (45, 64)),
     ("B", "w", 51, 57, 55, 64, (53, 64)),
 ]
@@ -403,6 +403,18 @@ for y in range(RY0, RY1 + 1):
                     put(px, py, ",")
 
 
+# ------------------------------------------------------------------ the townhouses L-shaped (T89)
+# Chandler's (8, 45) and Ropewalker's (34, 58): the main range across the back (7 x 4) and a cross wing at the front
+# left (4 x 4), its gable end to the street with the door in its middle, one tile left of where it was (the step
+# portal with it); the notch at the front right (3 x 4) is open ground, the dirt apron. Done here, after the
+# others, so what was placed round the houses before (the aprons, the ragged borders) stays where it was.
+for x0, y0, portal in ((8, 45, "4"), (34, 58, "5")):
+    rect(x0 + 4, y0 + 4, x0 + 6, y0 + 7, ",")
+    put(x0 + 3, y0 + 7, "X")
+    put(x0 + 2, y0 + 7, "x")
+    put(x0 + 3, y0 + 8, get(x0 + 2, y0 + 8))
+    put(x0 + 2, y0 + 8, portal)
+
 # ------------------------------------------------------------------ things round the houses (T87)
 # Own random sequence after T82b's, ground and prop characters only: A woodpile, U handcart, p hurdle
 # along x, t hurdle along y, Y bench, and today's k (barrels, crates, goods), on the dirt apron tiles
@@ -439,6 +451,7 @@ PLAZA = (18, 56)
 for ch, hx, hy in HOUSES:
     chars = {"N": "NV", "X": "Xx", "O": "O"}[ch]
     x0, y0, x1, y1 = house_box(chars, hx, hy)
+    body = {(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in chars}     # T89: an L too
     doors = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in "Vx"]
     keep = set()                 # a door's tile, the portal in front of it and the tiles either side
     for dx_, dy_ in doors:
@@ -448,48 +461,56 @@ for ch, hx, hy in HOUSES:
     if ch == "O":                # the smithy's open front stays clear
         for x in range(x0 + 1, x1):
             keep.update({(x, y1 + 1), (x, y1 + 2)})
+    touch = lambda x, y: any((x + a, y + b) in body for a in (-1, 0, 1) for b in (-1, 0, 1))
     cand = [(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)
-            if get(x, y) in ",." and not (x0 <= x <= x1 and y0 <= y <= y1) and (x, y) not in keep]
+            if get(x, y) in ",." and not (x0 <= x <= x1 and y0 <= y <= y1) and (x, y) not in keep and touch(x, y)]
+    # T89: an L's notch (inside its box, not the house): 1-2 things against its two inner walls
+    notch = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+             if (x, y) not in body and get(x, y) in ",." and ((x, y - 1) in body or (x - 1, y) in body)]
     base = reach(PLAZA)
-    want = rnd5.randint(3, 5)
-    placed = 0
-    rnd5.shuffle(cand)
-    for x, y in cand:
-        if placed >= want:
-            break
-        south, north = y == y1 + 1, y == y0 - 1
-        west, east = x == x0 - 1, x == x1 + 1
-        opts = ["k", "A", "A", "U"]
-        if south and not west and not east:
-            opts += ["Y"]
-        if north and not west and not east:
-            opts += ["p", "p"]
-        if (west or east) and not north and not south:
-            opts += ["t"]
-        c = rnd5.choice(opts)
-        old = get(x, y)
-        put(x, y, c)
-        after = reach(PLAZA)
-        # nothing the street reached may be cut off, and the way round the house stays open
-        ok = (base - {(x, y)}) <= after
-        if ok:
-            around = [(a, b) for b in range(y0 - 2, y1 + 3) for a in range(x0 - 2, x1 + 3)
-                      if not (x0 <= a <= x1 and y0 <= b <= y1) and (a, b) in after]
-            seen, todo = {around[0]}, [around[0]]
-            while todo:
-                a, b = todo.pop()
-                for dx, dy in N4:
-                    q = (a + dx, b + dy)
-                    if q in around and q not in seen:
-                        seen.add(q)
-                        todo.append(q)
-            ok = len(seen) == len(around)
-        if ok:
-            placed += 1
-            base = after
-        else:
-            put(x, y, old)
-    print("round the house at", (x0, y0), ":", placed, "things")
+    for cand, lo, hi in ((cand, 3, 5), (notch, 1, 2)):
+        if not cand:
+            continue
+        want = rnd5.randint(lo, hi)
+        placed = 0
+        rnd5.shuffle(cand)
+        for x, y in cand:
+            if placed >= want:
+                break
+            # against a front (+v) wall, a back wall, a -u wall, a +u wall: the house's own tiles, so an L's notch too
+            south, north = (x, y - 1) in body, (x, y + 1) in body
+            west, east = (x + 1, y) in body, (x - 1, y) in body
+            opts = ["k", "A", "A", "U"]
+            if south and not west and not east:
+                opts += ["Y"]
+            if north and not west and not east:
+                opts += ["p", "p"]
+            if (west or east) and not north and not south:
+                opts += ["t"]
+            c = rnd5.choice(opts)
+            old = get(x, y)
+            put(x, y, c)
+            after = reach(PLAZA)
+            # nothing the street reached may be cut off, and the way round the house stays open
+            ok = (base - {(x, y)}) <= after
+            if ok:
+                around = [(a, b) for b in range(y0 - 2, y1 + 3) for a in range(x0 - 2, x1 + 3)
+                          if not (x0 <= a <= x1 and y0 <= b <= y1) and (a, b) in after]
+                seen, todo = {around[0]}, [around[0]]
+                while todo:
+                    a, b = todo.pop()
+                    for dx, dy in N4:
+                        q = (a + dx, b + dy)
+                        if q in around and q not in seen:
+                            seen.add(q)
+                            todo.append(q)
+                ok = len(seen) == len(around)
+            if ok:
+                placed += 1
+                base = after
+            else:
+                put(x, y, old)
+        print("round the house at", (x0, y0), "(in the notch)" if cand is notch else "", ":", placed, "things")
 
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]

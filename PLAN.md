@@ -8,12 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the Gate 12c review's pull request (it changes
-  only `.md` files, so it has no check).
-- **Model:** Sonnet
+- **Before starting:** check that T88's pull request has a green CI check,
+  then merge it (never merge a red one).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T88 Faded whitewash (the daub's coffee colour washed to a faded off-white, and the crack net cut to a few cracks). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T89 The townhouses L-shaped (Chandler's and Ropewalker's get a cross wing with its gable end to the street). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -308,7 +308,7 @@ The houses are built by `timber_house` in `tools/render_buildings.py`
 (`PRESETS` and `LOOKS`; T85's `SHARED` wear, T86's `thatch_roof`). The
 camera sees two faces of each house: +v (the one with the door) and +u.
 
-- [ ] **T88 Faded whitewash** — model: Sonnet (budget 35) — `final`
+- [x] **T88 Faded whitewash** — model: Sonnet (budget 35) — `final`
   - Why: Gate 12c: the owner wants "faded white wash the walls instead of
     coffee colour", and T85's cracks form a dense net of polygons (like
     crazy paving) where its card asked for a few hairline cracks.
@@ -1065,4 +1065,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-23 | T88 Faded whitewash | DONE | ~40 | pending | Sonnet. `daub()` lays a limewash (205,200,188 / 200,200,194) before the grime, clay showing through in ragged noise patches (~15%), random-walk cracks 26 → 8; `cracks()` bent by noise, thinner, rarer, grey-brown; three `bld_` re-rendered (their `bldshadow_` and anchors restored); `screenshots.gd` `h_*` spots. Verified at 1920×1080: off-white, worn patches, few cracks. Render of 34_58 had to be rerun alone (30 min background limit); Godot must `--import` after the render. `h_8_58` hero tile (14, 65) was read from the rows. All tests pass locally. |
 | 2026-11-23 | Gate 12c review | DONE | ~53 | none (`.md` only) | Top model; no game code. Step check: `main` at T87's merge (run 245 green), no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: `w_merchant` at 1920×1080 and the four houses at 1:1 by day and by night (a scratch script: the hero past each front corner, `camera.offset` lifted, the HUD hidden; T88 makes it `screenshots.gd`'s `h_*` spots), sent to the owner. Seen: T85–T87's parts all there; the cracks a net of polygons; the wattle holes like stamped ovals; moss like camouflage on the smithy's roof; the door lanterns dark at night. Owner: "close", not yet; faded whitewash for the coffee colour; the cracks fixed (the other three kept); the two townhouses L-shaped (by tap); the people stay 1×; the houses first, nothing beside them. Cards T88 (whitewash, cracks), T89 (the L-shaped townhouses, top model: `add_building` sorts by the real tiles), Gate 12d; T60's monsters split off into T60b; "Side by side" written from the Parking lot. Since Gate 12b: T85 wrote no Log row (added from git), T86 ~60 of 45, T87 ~30 of 40, the 1.5× props ~33 of 40. Archived Gate 12b's note, T85–T87, Gate 12c and their Log rows; CI filled in. After the review the owner asked for the town planned the way a fishing village grows (the harbour, the crossroads market): T64b (the town on paper, beside T59–T63 after T64) and T64c (the town in the game, before T65); the v0.1 box, Later and Gate 13 say so. |

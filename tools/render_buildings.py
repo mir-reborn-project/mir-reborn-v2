@@ -104,7 +104,18 @@ def ragged_mask(size, cx, cy, r, rng):
 DAUB_SAT = 0.6
 
 
-def daub(base, tone, patches, seed, size=1024):
+def wash_wear(size, rng, share=0.15):
+    """T88: where the limewash has worn off: ragged noise patches over about `share` of a tileable texture (1 = clay)."""
+    def field(n):                                         # n x n random grid, wrapped, bicubic to `size` (tileable)
+        g = np.tile(rng.random((n, n)), (3, 3))
+        im = Image.fromarray((g * 255).astype(np.uint8)).resize((3 * size, 3 * size), Image.BICUBIC)
+        return np.asarray(im, float)[size:2 * size, size:2 * size] / 255
+    f = 0.6 * field(6) + 0.3 * field(16) + 0.1 * field(48)
+    t = np.quantile(f, share)
+    return np.clip((t - f) / 0.035 + 0.5, 0, 1)
+
+
+def daub(base, tone, patches, seed, size=1024, wash=(205, 200, 188)):
     """Cracked clay plaster (2 m of photo, `size` px) with small ragged patches fallen off over wattle: the village
     wall texture. Returns the colour and its normal map (flat inside the patches)."""
     rng = np.random.default_rng(seed)
@@ -112,13 +123,19 @@ def daub(base, tone, patches, seed, size=1024):
     clay = tint(level(photo(base), 0.6), tone)
     if ao is not None:
         clay = level(Image.fromarray((np.asarray(clay) * (np.asarray(ao)[..., None] / 255.0)).astype(np.uint8)), 0.6)
+    # T88: a faded limewash over the clay (the photo's light and shade kept), worn off in ragged patches
+    cl = np.asarray(clay).astype(float)
+    shade = (cl.mean(axis=2, keepdims=True) / max(cl.mean(), 1)) ** 0.7
+    lime = np.clip(np.array(wash, float) * shade, 0, 255)
+    worn = wash_wear(size, rng)[..., None]
+    clay = Image.fromarray(np.clip(lime * (1 - worn) + cl * worn, 0, 255).astype(np.uint8))
     grime = photo("rough_plaster_broken").resize((size, size), Image.LANCZOS).convert("L")
     a = np.asarray(clay).astype(float) * (0.55 + 0.45 * np.asarray(grime).astype(float)[..., None] / 255)
     img = np.clip(a, 0, 255)
     nor = np.asarray(photo(base, kind="nor_gl")).astype(float)
     pil = Image.fromarray(img.astype(np.uint8))
     d = ImageDraw.Draw(pil)
-    for _ in range(26):                                   # hairline cracks: short random walks
+    for _ in range(8):                                    # hairline cracks (T88: 26 -> 8): short random walks
         x, y = rng.uniform(0, size, 2)
         ang = rng.uniform(0, math.tau)
         pts = [(x, y)]
@@ -163,9 +180,9 @@ def save_relief(name, asset, height=False):
 def village_textures():
     """T81/T83: dark weathered timber, daub and wattle, fieldstone footings, thatch: 1k photos at real size,
     each with its normal map (thatch and fieldstone also a height map)."""
-    for name, tone, patches, seed in (("daub", (0.98, 0.9, 0.78), [(300, 360, 50), (780, 220, 36), (560, 840, 66)], 81),
-                                      ("daub_b", (0.96, 0.95, 0.9), [(190, 700, 58), (700, 300, 42), (880, 880, 32)], 82)):
-        col, nor = daub("clay_plaster", tone, patches, seed)
+    for name, tone, patches, seed, wash in (("daub", (0.98, 0.9, 0.78), [(300, 360, 50), (780, 220, 36), (560, 840, 66)], 81, (205, 200, 188)),
+                                      ("daub_b", (0.96, 0.95, 0.9), [(190, 700, 58), (700, 300, 42), (880, 880, 32)], 82, (200, 200, 194))):
+        col, nor = daub("clay_plaster", tone, patches, seed, wash=wash)
         col.save(tex_path(name))
         nor.save(tex_path(name + "_n"))
     lit_photo("weathered_brown_planks", 0.09).save(tex_path("timber_dark"))          # T85: darker, older
@@ -375,17 +392,33 @@ def cracks(mat, seed=0):
     vo.feature = "DISTANCE_TO_EDGE"
     vo.inputs["Scale"].default_value = 1.3
     vo.inputs["Scale"].default_value = 1.3 + 0.01 * seed
-    nt.links.new(geo.outputs["Position"], vo.inputs["Vector"])
-    line = _ramp(nt, vo.outputs["Distance"], 0.03, 0.008)           # 1 at the edge, 0 away from it
+    # T88: the edges wander (input moved by noise ~0.15 m), thinner (~1 cm), rarer, a mid grey-brown
+    bend = nt.nodes.new("ShaderNodeTexNoise")
+    bend.inputs["Scale"].default_value = 2.5
+    nt.links.new(geo.outputs["Position"], bend.inputs["Vector"])
+    shift = nt.nodes.new("ShaderNodeVectorMath")
+    shift.operation = "SUBTRACT"
+    shift.inputs[1].default_value = (0.5, 0.5, 0.5)
+    nt.links.new(bend.outputs["Color"], shift.inputs[0])
+    amt = nt.nodes.new("ShaderNodeVectorMath")
+    amt.operation = "SCALE"
+    amt.inputs["Scale"].default_value = 0.3
+    nt.links.new(shift.outputs["Vector"], amt.inputs[0])
+    moved = nt.nodes.new("ShaderNodeVectorMath")
+    moved.operation = "ADD"
+    nt.links.new(geo.outputs["Position"], moved.inputs[0])
+    nt.links.new(amt.outputs["Vector"], moved.inputs[1])
+    nt.links.new(moved.outputs["Vector"], vo.inputs["Vector"])
+    line = _ramp(nt, vo.outputs["Distance"], 0.012, 0.004)          # 1 at the edge, 0 away from it
     nz = nt.nodes.new("ShaderNodeTexNoise")
     nz.inputs["Scale"].default_value = 0.9
     nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
-    sparse = _ramp(nt, nz.outputs["Fac"], 0.52, 0.62)
+    sparse = _ramp(nt, nz.outputs["Fac"], 0.66, 0.72)
     both = nt.nodes.new("ShaderNodeMath")
     both.operation = "MULTIPLY"
     nt.links.new(line, both.inputs[0])
     nt.links.new(sparse, both.inputs[1])
-    _mixcol(mat, both.outputs[0], (0.015, 0.012, 0.01))
+    _mixcol(mat, both.outputs[0], (0.16, 0.12, 0.09))
 
 
 def moss(mat):

@@ -74,8 +74,9 @@ Godot editor): everything they see comes through CI builds.
 Some cards may run in sessions at the same time, so Mir's scale goes
 faster:
 
-- **Which cards.** T64 may run beside any of T59–T63 (it writes only
-  `tools/gen_world.py` and a picture). Once T60 is ticked, T60b, T61, T62
+- **Which cards.** T64, then T64b, may run beside any of T59–T63 (they
+  write only `tools/gen_world.py` and pictures, so not beside each other).
+  Once T60 is ticked, T60b, T61, T62
   and T63 may run side by side (each touches its own functions, mostly in
   `world.gd`). The queue marks these cards; nothing else runs side by
   side unless a gate says so, and no card after a `GATE` starts before
@@ -232,7 +233,9 @@ be as much like Mir as possible"); no new zones.
 - **Content:** Saltmere as a Mir-style province with its interiors (owner,
   2026-11-21: one seamless 256×256 map round the town; hunting grounds that
   toughen with distance, spawn lists that refill, map coordinates and a full
-  map); the Warrens (two floors and Old Ember's den at the base) and the
+  map), its town laid out the way a fishing village grows (owner,
+  2026-11-23: the harbour and the crossroads market; T64b–T64c); the
+  Warrens (two floors and Old Ember's den at the base) and the
   Hollow Deep (three floors and Vael's chamber at the base), with the most
   monsters at the way down and kiting past them part of the game; the
   supply run (potions bought and carried, salts that take you home or out
@@ -443,7 +446,7 @@ Ordered at Gate 11 (owner: characters first): these cards start after
 Milestone 13 and Gate 12 (Gate 12: the plaza first; Gate 12c: the houses
 first, nothing beside them; so after Gate 12d), and their gates are 13 and
 14. The engine comes first: it changes nothing on screen. Side by side
-(owner, 2026-11-22; see "Side by side"): T64 beside T59–T63, and T60b,
+(owner, 2026-11-22; see "Side by side"): T64 and then T64b beside T59–T63, and T60b,
 T61, T62 and T63 together once T60 is ticked. Gate 12c split T60's
 monsters off into T60b (T60 was the largest card in the queue).
 
@@ -628,10 +631,99 @@ monsters off into T60b (T60 was the largest card in the queue).
     PLAN.md and apply these notes to the province picture: …").
   - Files: `tools/gen_world.py`, `tools/mockups/province.png`.
 
+- [ ] **T64b The town on paper** — model: Sonnet (budget 40) — `sketch`
+  - Side by side with T59–T63, after T64 (both edit `tools/gen_world.py`;
+    see "Side by side").
+  - Why: owner, 2026-11-23, after the Gate 12c review: "a plan drawn from
+    above that maps onto how organic fishing villages develop over time:
+    harbour and crossroads/market area". Today's Saltmere is a planned
+    town (a walled rectangle, one straight east–west street, two rows of
+    houses, a square plaza), so Gate 6's "too similar and too modern" is
+    the layout as much as the houses.
+  - `tools/gen_world.py` lays the town out in the order a fishing village
+    grows, each layer on top of the last:
+    1. the landing: a cove or beach where boats were drawn up, the first
+       cottages and fish cellars tight along it, gable end to the sea;
+    2. the road inland, from the landing to the north gate (which stays
+       where it is: T64's road and the playthrough leave through it), with
+       houses along it on narrow plots;
+    3. the crossroads: where the coast road (along the shore, east and
+       west) meets the road inland, the way widens into the market, a
+       funnel or a triangle: today's plaza;
+    4. the harbour: a stone quay, warehouses, net lofts and salting houses
+       with the saltcooper beside them, the lighthouse where it is on the
+       point, and a ropewalk at the town's edge (a long straight strip of
+       open ground with posts);
+    5. infill: yards and outbuildings behind the frontages, lean-tos and
+       L-shaped wings, narrow lanes down between the houses to the shore;
+    6. the wall, built later round the old core, with its gate on the road
+       inland, and a few newer houses (up to 6) outside it along the road.
+  - Rules:
+    - the plaza, its four houses (T81–T89), the stalls, the well and the
+      inn keep their tiles; everything else in the town may move or change
+      size; inside the town the coastline may change (the cove, the quay
+      built out), and the sea stays along the south;
+    - today's building kinds only (cottage, townhouse, inn, smithy,
+      warehouse, lighthouse: the v0.1 fence): a net loft or a salting house
+      is a warehouse or a cottage by another name; every interior keeps its
+      map and goes with its building's door;
+    - buildings stay on the grid (ridges along u or v); the plan looks grown
+      through staggered frontages (set back 0–2 tiles), plots of different
+      widths, streets that widen and narrow, and lanes that step across the
+      grid;
+    - easy to find your way: the harbour front and the road inland at least
+      3 tiles wide end to end; lanes 1–2 tiles; no dead end longer than 6
+      tiles; every door reachable from the market;
+    - outside the town (the north-east wood, the wilds and their foxes, the
+      farmhouse, the shore beyond the harbour) as today.
+  - This session writes only pictures: `python3 tools/gen_world.py --town
+    tools/mockups/town.png` (the 80×80 at 8 px a tile, coloured by ground
+    and kind, each building outlined with its name, the two routes and the
+    wall drawn over, and the A* walking distances market → north gate,
+    market → quay and farthest door → market printed on it), and
+    `tools/mockups/town_growth.png` (six small panels: the town after each
+    layer). `data/world_saltmere.gd` stays as it is.
+  - Test: none (the game doesn't change).
+  - Images: `town.png`, viewed once. The owner looks at both pictures in
+    the pull request (with T64's) before T64c, and sends changes as a
+    tweak session ("Read PLAN.md and apply these notes to the town
+    picture: …").
+  - Files: `tools/gen_world.py`, `tools/mockups/town.png`,
+    `tools/mockups/town_growth.png`.
+
+- [ ] **T64c The town in the game** — model: top model (budget 50) —
+  `sketch`
+  - After the owner approves T64b's picture; on today's 80×80 map, before
+    T65 pastes the town into the province.
+  - `tools/gen_world.py` writes the approved town into
+    `data/world_saltmere.gd` (80×80; outside the town as today, with the
+    same random sequences wherever nothing moved).
+  - Buildings: one that keeps its kind and size keeps its render under its
+    new name (`git mv` its `bld_` and `bldshadow_`, and its anchors' keys in
+    `data/props.gd`); new or resized ones are rendered in today's look for
+    their kind (`render_buildings.py`; the plaza's look on them is Later's
+    line). The slice's four don't change.
+  - Everything fixed in the town moves with what it belongs to: NPC and
+    sentry posts, lamps and their lights (the owner's tweaked numbers
+    kept), fires, sound spots (the smithy's anvil), `ambience_zones`,
+    `start_view`, quest markers, `data/interiors.gd`'s doors and steps, and
+    the town's tiles in the tests and `dev_menu.gd` (grep `Vector2i(` in
+    each file that loads Saltmere). T87's things round the houses are
+    re-placed round the moved houses by its `Random(1213)`.
+  - Test: all tests pass (the playthrough still walks from town to the
+    cave through the north gate); `perf_render`'s town spots under 400
+    draw calls.
+  - Images: one shot of the market from the road inland at 1920×1080,
+    viewed once.
+  - Files: `tools/gen_world.py`, `data/world_saltmere.gd`, `data/maps.gd`,
+    `data/interiors.gd`, `data/props.gd`, `tiles/saltmere/bld_*` and
+    `bldshadow_*`, `tools/render_buildings.py` (only if a kind needs a new
+    size), `tools/tests/*.gd`, `dev_menu.gd`, `CLAUDE.md`.
+
 - [ ] **T65 The province in the game** — model: Sonnet (budget 45) —
   `sketch`
-  - `gen_world.py` writes the approved land into `data/world_saltmere.gd`
-    (256×256).
+  - `gen_world.py` writes the approved land round T64c's town into
+    `data/world_saltmere.gd` (256×256).
   - Every fixed Saltmere tile moves by `TOWN`: `data/maps.gd` gets
     `const TOWN := Vector2i(88, 176)` and writes its Saltmere tiles as
     `Vector2i(x, y) + TOWN` (ambience zones, sound spots, fires, lights,
@@ -718,8 +810,10 @@ monsters off into T60b (T60 was the largest card in the queue).
     `data/sounds.gd`, `data/maps.gd`.
 
 - [ ] **GATE 13** — owner walks the province from a new save on the phone
-  (the dev menu to skip ahead). Play notes: does it feel big, and far from
-  town out there; can you find both dungeon mouths without getting lost
+  (the dev menu to skip ahead). Play notes: does the town read as a
+  fishing village grown over time (the harbour, the market at the
+  crossroads, the lanes), and is it easy to find your way through; does it
+  feel big, and far from town out there; can you find both dungeon mouths without getting lost
   (coordinates, the Map tab); is the walk to them too long or too short;
   do the hunting grounds feel like Mir's (how many monsters, how they
   toughen); any stutter while walking or long loads on the phone; does
@@ -885,7 +979,8 @@ monsters off into T60b (T60 was the largest card in the queue).
   footprint allows, T87's things round them), at 1× (Gate 12b: the 1.5×
   houses look no sharper on the phone than the 1× stalls and people round
   them; the slice's four stay at 1.5×); the current tidy `timber_house`
-  kinds go to the v0.2 city.
+  kinds go to the v0.2 city. After T64c (the town's new plan), so each
+  house is rendered once.
 - Town wall, gates and lighthouse: the same true-size check as the
   houses (the lighthouse is still the old 3x3 render). The slice's street
   ends at a town gate.
@@ -970,4 +1065,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-23 | Gate 12c review | DONE | ~48 | none (`.md` only) | Top model; no game code. Step check: `main` at T87's merge (run 245 green), no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: `w_merchant` at 1920×1080 and the four houses at 1:1 by day and by night (a scratch script: the hero past each front corner, `camera.offset` lifted, the HUD hidden; T88 makes it `screenshots.gd`'s `h_*` spots), sent to the owner. Seen: T85–T87's parts all there; the cracks a net of polygons; the wattle holes like stamped ovals; moss like camouflage on the smithy's roof; the door lanterns dark at night. Owner: "close", not yet; faded whitewash for the coffee colour; the cracks fixed (the other three kept); the two townhouses L-shaped (by tap); the people stay 1×; the houses first, nothing beside them. Cards T88 (whitewash, cracks), T89 (the L-shaped townhouses, top model: `add_building` sorts by the real tiles), Gate 12d; T60's monsters split off into T60b; "Side by side" written from the Parking lot. Since Gate 12b: T85 wrote no Log row (added from git), T86 ~60 of 45, T87 ~30 of 40, the 1.5× props ~33 of 40. Archived Gate 12b's note, T85–T87, Gate 12c and their Log rows; CI filled in. |
+| 2026-11-23 | Gate 12c review | DONE | ~53 | none (`.md` only) | Top model; no game code. Step check: `main` at T87's merge (run 245 green), no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: `w_merchant` at 1920×1080 and the four houses at 1:1 by day and by night (a scratch script: the hero past each front corner, `camera.offset` lifted, the HUD hidden; T88 makes it `screenshots.gd`'s `h_*` spots), sent to the owner. Seen: T85–T87's parts all there; the cracks a net of polygons; the wattle holes like stamped ovals; moss like camouflage on the smithy's roof; the door lanterns dark at night. Owner: "close", not yet; faded whitewash for the coffee colour; the cracks fixed (the other three kept); the two townhouses L-shaped (by tap); the people stay 1×; the houses first, nothing beside them. Cards T88 (whitewash, cracks), T89 (the L-shaped townhouses, top model: `add_building` sorts by the real tiles), Gate 12d; T60's monsters split off into T60b; "Side by side" written from the Parking lot. Since Gate 12b: T85 wrote no Log row (added from git), T86 ~60 of 45, T87 ~30 of 40, the 1.5× props ~33 of 40. Archived Gate 12b's note, T85–T87, Gate 12c and their Log rows; CI filled in. After the review the owner asked for the town planned the way a fishing village grows (the harbour, the crossroads market): T64b (the town on paper, beside T59–T63 after T64) and T64c (the town in the game, before T65); the v0.1 box, Later and Gate 13 say so. |

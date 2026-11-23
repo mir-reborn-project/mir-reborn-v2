@@ -58,7 +58,7 @@ static var _glow_mat: CanvasItemMaterial
 
 # One small additive glow, shared texture and material. A holder just in front
 # of the post (so y-sorting draws it over the post) carries the sprite up to the glass.
-static func build_glow(tile_pos: Vector2) -> Node2D:
+static func build_glow(tile_pos: Vector2, offset := LANTERN_OFFSET) -> Node2D:
 	if _glow_tex == null:
 		var grad := Gradient.new()
 		grad.set_color(0, Color(1, 1, 1, 1))
@@ -78,7 +78,7 @@ static func build_glow(tile_pos: Vector2) -> Node2D:
 	spr.texture = _glow_tex
 	spr.material = _glow_mat
 	spr.modulate = Color(LAMP_COLOUR.r, LAMP_COLOUR.g, LAMP_COLOUR.b, 0.0)
-	spr.position = LANTERN_OFFSET + Vector2(0, -LANTERN_HEIGHT - 2.0)
+	spr.position = offset + Vector2(0, -LANTERN_HEIGHT - 2.0)
 	holder.add_child(spr)
 	holder.visible = false
 	return holder

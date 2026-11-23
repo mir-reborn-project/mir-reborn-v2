@@ -48,6 +48,9 @@ func _process(delta: float) -> bool:
 	var l_ok := l_house_checks()
 	print("PASS interior L houses" if l_ok else "FAIL interior L houses")
 	all_ok = all_ok and l_ok
+	var lamp_ok := door_lamp_checks()
+	print("PASS interior door lamps" if lamp_ok else "FAIL interior door lamps")
+	all_ok = all_ok and lamp_ok
 	print("PASS interior template" if all_ok else "FAIL interior template")
 	quit(0 if all_ok else 1)
 	return false
@@ -149,3 +152,50 @@ func l_house_checks() -> bool:
 		print("%s: in from %s %s, out %s, notch tiles %d, none faded or in front %s" % [id, e["step"], inside, out, tried, notch_ok])
 		all_ok = all_ok and good
 	return all_ok
+
+
+# T90: Saltmere has three door lamps, each within 150 px of its house's door tile; at midnight with the hero on
+# Chandler's step update_lights sends a light at Chandler's lamp (within 2 px of its screen point), at noon none.
+func door_lamp_checks() -> bool:
+	g.load_map("saltmere", "S")
+	var rows: Array = g.map_def["rows"]
+	var near := 0
+	var chandler := Vector2.ZERO
+	var door_tile := Vector2i(-1, -1)
+	for lamp: Vector2 in g.door_lamps:
+		var best := 1e9
+		var bt := Vector2i.ZERO
+		for y in rows.size():
+			for x in (rows[y] as String).length():
+				if "xVwin".contains(rows[y][x]):
+					var d: float = g.grid_to_screen(Vector2(x, y)).distance_to(lamp)
+					if d < best:
+						best = d
+						bt = Vector2i(x, y)
+		print("door lamp at %s: nearest door tile %s, %.0f px" % [lamp, bt, best])
+		if best <= 150.0:
+			near += 1
+		if absi(bt.x - 8) <= 8 and absi(bt.y - 45) <= 8:
+			chandler = lamp
+			door_tile = bt
+	var count_ok: bool = g.door_lamps.size() == 3 and near == 3 and door_tile.x >= 0
+	if not count_ok:
+		return false
+	g.daynight.paused = true
+	g.player = door_tile
+	g.draw_grid = Vector2(door_tile)
+	g.camera.position = chandler
+	g.camera.force_update_scroll()
+	var found := {}
+	for tm: float in [0.0, 0.5]:
+		g.daynight.time = tm
+		g.update_lights()
+		var xf: Transform2D = g.get_viewport().get_canvas_transform()
+		var want: Vector2 = xf * (chandler + Vector2(0, 40))
+		var hit := false
+		for l: Vector4 in g.light_mat.get_shader_parameter("lights"):
+			if l.z == 200.0 and Vector2(l.x, l.y).distance_to(want) <= 2.0:
+				hit = true
+		found[tm] = hit
+	print("Chandler's lamp light at midnight: %s, at noon: %s" % [found[0.0], found[0.5]])
+	return found[0.0] and not found[0.5]

@@ -1138,6 +1138,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                         fbox("y", la - 0.01, la + 0.01, 0.34, 0.36, 2.0, 2.3, iron)
                         fbox("y", la - 0.08, la + 0.08, 0.27, 0.43, 1.96, 1.99, iron)                      # lantern: base, glass, cap
                         fbox("y", la - 0.06, la + 0.06, 0.29, 0.41, 1.99, 2.17, lamp)
+                        LANTERN["glass"] = P(S("y", la, 0.35, 2.08))                                       # T90: the glass's centre, world space
                         fbox("y", la - 0.09, la + 0.09, 0.26, 0.44, 2.17, 2.2, iron)
                         fbox("y", la - 0.05, la + 0.05, 0.3, 0.4, 2.2, 2.26, iron)
                     # a firewood stack beside the door: about 1.2 m long, 1.1 m high, 0.3 m deep, logs end-on
@@ -1448,6 +1449,7 @@ def turf_roof(mat, earth, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
 # T89: the block timber_house() is building, in the house's own metres: its centre, and whether its u and v are
 # swapped (an L's main range, whose ridge runs along u, is built by the code that builds ridges along v).
 BLOCK = dict(o=(0.0, 0.0), swap=False)
+LANTERN = {}                                      # T90: timber_house leaves the door lantern's glass centre here (world space)
 
 
 def P2(p, M):
@@ -1575,7 +1577,7 @@ def components(rows):
     return out
 
 
-def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None):
+def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lanterns=False):
     w, d = x1 - x0 + 1, y1 - y0 + 1
     pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
     tall = 11.0 if kind == "lighthouse" else PRESETS[kind]["tall"] if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
@@ -1599,6 +1601,16 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None):
         timber_house(x0, y0, x1, y1, doors, cx, cy, preset=kind, over=over, door_u=(doors[0][0] - cx) * TILE_M * math.sqrt(2) if doors else 0.0)
     else:
         house(x0, y0, x1, y1, doors, cx, cy)
+    if "glass" in LANTERN:                              # T90: the lantern glass's pixel, as an offset from the footprint centre's
+        from bpy_extras.object_utils import world_to_camera_view
+        def px(v):
+            c = world_to_camera_view(sc, sc.camera, v)
+            return Vector((c.x * sc.render.resolution_x, (1 - c.y) * sc.render.resolution_y))
+        lp, fp = px(LANTERN.pop("glass")), px(Vector((0, 0, 0)))
+        a = [width / 2 * S, anchor_y * S]               # the bld_ anchor (the footprint centre in the stored image)
+        anchors["saltmere/lantern_%d_%d" % (x0, y0)] = [round(a[0] + lp.x - fp.x, 1), round(a[1] + lp.y - fp.y, 1)]
+    if lanterns:
+        return
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     out = mock or os.path.join(OUT, "bld_%d_%d.png" % (x0, y0))
     if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)
@@ -1694,6 +1706,15 @@ if __name__ == "__main__":
             render(look, *comp[1:], tmp, {}, None, mock=outp)
         sys.exit(0)
     anchors = props3d.load_data()
+    if "--lanterns" in sys.argv:    # T90: only the lantern anchors (every LOOKS house with a lantern); no PNG changes
+        with tempfile.TemporaryDirectory() as tmp:
+            for comp in components(rows):
+                if (comp[1], comp[2]) in LOOKS:
+                    preset, over = LOOKS[(comp[1], comp[2])]
+                    LANTERN.clear()
+                    render(preset, *comp[1:], tmp, anchors, over, lanterns=True)
+        props3d.save_data(anchors)
+        sys.exit(0)
     only = set(sys.argv[1:])               # e.g. "inn": render just that kind and touch nothing else
     if not only:
         for k in [k for k in anchors if k.startswith("saltmere/bldshadow_")]:

@@ -26,7 +26,8 @@ its "One look" rule). Finished milestones and older Log rows are in
 - Town plan (owner, 2026-11-23): Saltmere laid out the way a fishing village
   grows over time (the landing, the road inland, the crossroads market, the
   harbour, infill, a later wall), on the tile grid and easy to find your way
-  through (PLAN's T64b–T64c).
+  through (PLAN's T64b–T64c). The market must not be symmetrical (owner,
+  after Gate 12d): no mirrored houses, stalls or lamps.
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.

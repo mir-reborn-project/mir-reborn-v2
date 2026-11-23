@@ -297,7 +297,10 @@ read as L shapes); the fix the owner picked is the door lanterns lit at
 night (dark since T85, kept at Gate 12c): T90, with no gate of its own.
 So the plaza and the slice pass: art outside the slice may be `final`
 from now, held to the slice's look. Mir's scale starts after T90 (T59,
-with T64 beside it).
+with T64 beside it). After the review the owner added: "the layout of the
+market is too symmetrical" (the two townhouses face each other across the
+plaza, the stalls and lamps stand in mirrored pairs, the well in the
+middle): T64b re-lays the market with the town, and T64c builds it.
 
 ### Gate 12d fix — the door lanterns at night
 
@@ -585,7 +588,8 @@ monsters off into T60b (T60 was the largest card in the queue).
     harbour and crossroads/market area". Today's Saltmere is a planned
     town (a walled rectangle, one straight east–west street, two rows of
     houses, a square plaza), so Gate 6's "too similar and too modern" is
-    the layout as much as the houses.
+    the layout as much as the houses. Owner, after Gate 12d: "the layout
+    of the market is too symmetrical".
   - `tools/gen_world.py` lays the town out in the order a fishing village
     grows, each layer on top of the last:
     1. the landing: a cove or beach where boats were drawn up, the first
@@ -605,10 +609,19 @@ monsters off into T60b (T60 was the largest card in the queue).
     6. the wall, built later round the old core, with its gate on the road
        inland, and a few newer houses (up to 6) outside it along the road.
   - Rules:
-    - the plaza, its four houses (T81–T89), the stalls, the well and the
-      inn keep their tiles; everything else in the town may move or change
-      size; inside the town the coastline may change (the cove, the quay
-      built out), and the sea stays along the south;
+    - the inn keeps its tiles; the plaza's four houses (T81–T90) keep
+      their kind, size and render but may move (T64c renames the renders);
+      everything else in the town may move or change size; inside the town
+      the coastline may change (the cove, the quay built out), and the sea
+      stays along the south;
+    - the market has no mirror axis (owner, after Gate 12d): an uneven
+      funnel or triangle, one side longer than the other, widest where the
+      road inland meets the coast road; its houses set back by different
+      amounts and not facing each other in pairs; the stalls (today's 3×1
+      and 1×3, as many as now) at uneven spacings, clustered along the
+      busier side and the frontages, not in rows or mirrored pairs; the
+      well off centre; lamps where the lanes and roads come in, not in
+      pairs;
     - today's building kinds only (cottage, townhouse, inn, smithy,
       warehouse, lighthouse: the v0.1 fence): a net loft or a salting house
       is a warehouse or a cottage by another name; every interior keeps its
@@ -648,7 +661,7 @@ monsters off into T60b (T60 was the largest card in the queue).
     new name (`git mv` its `bld_` and `bldshadow_`, and its anchors' keys in
     `data/props.gd`); new or resized ones are rendered in today's look for
     their kind (`render_buildings.py`; the plaza's look on them is Later's
-    line). The slice's four don't change.
+    line). The slice's four keep their renders (renamed if they moved).
   - Everything fixed in the town moves with what it belongs to: NPC and
     sentry posts, lamps and their lights (the owner's tweaked numbers
     kept), fires, sound spots (the smithy's anvil), `ambience_zones`,
@@ -758,7 +771,8 @@ monsters off into T60b (T60 was the largest card in the queue).
 - [ ] **GATE 13** — owner walks the province from a new save on the phone
   (the dev menu to skip ahead). Play notes: does the town read as a
   fishing village grown over time (the harbour, the market at the
-  crossroads, the lanes), and is it easy to find your way through; does it
+  crossroads, the lanes), is the market no longer symmetrical, and is it
+  easy to find your way through; does it
   feel big, and far from town out there; can you find both dungeon mouths without getting lost
   (coordinates, the Map tab); is the walk to them too long or too short;
   do the hunting grounds feel like Mir's (how many monsters, how they
@@ -1011,4 +1025,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-23 | Gate 12d review | DONE | ~40 | none (`.md` only); main run 250 green (T89's merge) | Top model; no game code. Step check: `main` at T89's merge, no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: the four houses at 1:1 (the `h_*` spots) and the plaza from Odric's stall, by day and by night at 1920×1080 (a scratch script, not committed), sent to the owner. Seen: the wash off-white, greyer and dirtier than Saltcooper's clean plaster, its worn clay as small even blotches (asked: right as it is); the cracks barely visible; both townhouses read as L shapes (the gable with the door, the valley, the notch with its barrel); the door lanterns still dark at night. Owner: the wash, the cracks and the L shapes right as they are; "pass after a small fix", which a second question named: the door lanterns lit at night. Card T90 (Sonnet, `final`: the renderer writes the three lanterns' pixels without re-rendering, `main.gd` adds a glow and a light at each); the slice passes, so `final` is open to all art (usage rules, The slice, Later); Mir's scale after T90. Since Gate 12c: T88 ~40 of 35, T89 ~45 of 50. Archived Gate 12c's note, T88–T89, Gate 12d and their Log rows; CI filled in. |
+| 2026-11-23 | Gate 12d review | DONE | ~40 | none (`.md` only); main run 250 green (T89's merge) | Top model; no game code. Step check: `main` at T89's merge, no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: the four houses at 1:1 (the `h_*` spots) and the plaza from Odric's stall, by day and by night at 1920×1080 (a scratch script, not committed), sent to the owner. Seen: the wash off-white, greyer and dirtier than Saltcooper's clean plaster, its worn clay as small even blotches (asked: right as it is); the cracks barely visible; both townhouses read as L shapes (the gable with the door, the valley, the notch with its barrel); the door lanterns still dark at night. Owner: the wash, the cracks and the L shapes right as they are; "pass after a small fix", which a second question named: the door lanterns lit at night. Card T90 (Sonnet, `final`: the renderer writes the three lanterns' pixels without re-rendering, `main.gd` adds a glow and a light at each); the slice passes, so `final` is open to all art (usage rules, The slice, Later); Mir's scale after T90. Since Gate 12c: T88 ~40 of 35, T89 ~45 of 50. Archived Gate 12c's note, T88–T89, Gate 12d and their Log rows; CI filled in. After the review the owner added "the layout of the market is too symmetrical": T64b's rules now re-lay the market with no mirror axis (the four houses keep their renders but may move), T64c builds it, Gate 13 asks. |

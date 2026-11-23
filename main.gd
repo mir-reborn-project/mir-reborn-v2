@@ -869,10 +869,10 @@ func make_shadow(spr: Sprite2D) -> Sprite2D:
 
 # A hand-drawn prop's shadow (trees, lampposts...): its silhouette laid over on
 # the ground. Only the part above the ground point casts, so nothing pokes out
-# on the sunny side. Freed with the map.
-func add_shadow(spr: Sprite2D) -> void:
+# on the sunny side. Freed with the map (or its sector: world.gd keeps the one returned).
+func add_shadow(spr: Sprite2D) -> Sprite2D:
 	if sun == Vector2.ZERO:
-		return
+		return null
 	var sh := make_shadow(spr)
 	var tex := spr.texture
 	var top := spr.offset.y - tex.get_height() * 0.5       # local y of the image's top edge
@@ -881,6 +881,7 @@ func add_shadow(spr: Sprite2D) -> void:
 	sh.region_enabled = true
 	sh.region_rect = Rect2(0, 0, tex.get_width(), clampf(-top, 1.0, tex.get_height()))
 	wall_nodes.append(sh)
+	return sh
 
 
 # A moving sprite's shadow (hero, NPCs, monsters), copied from it every frame.
@@ -2338,6 +2339,7 @@ func _process(delta: float) -> void:
 	elif not attacking and not moving:
 		decide_hero_action()
 	camera.position = grid_to_screen(draw_grid)
+	world.update_sectors()     # T60: blocks, props and shadows only round the hero
 	update_hero(delta)
 	sync_actor_shadows()
 	update_ui(delta)
@@ -2465,6 +2467,8 @@ func draw_fx(ci: CanvasItem) -> void:
 		if p.get("needs_clear", false) and not cleared:
 			continue
 		var pc := grid_to_screen(Vector2(p["tile"]))
+		if absf(pc.x - centre.x) > 760 or absf(pc.y - centre.y) > 460:
+			continue     # T60: only portals on screen
 		var col: Color = p["color"]
 		for i in 3:
 			var k := fmod(now * 0.8 + i / 3.0, 1.0)
@@ -2536,10 +2540,13 @@ func draw_fx(ci: CanvasItem) -> void:
 
 func _draw_overlay() -> void:
 	var font := ThemeDB.fallback_font
+	var view_c := grid_to_screen(draw_grid)
 	for p: Dictionary in portals:
 		if p.get("needs_clear", false) and not cleared:
 			continue
 		var pc := grid_to_screen(Vector2(p["tile"])) + Vector2(-120, -70)
+		if absf(pc.x + 120 - view_c.x) > 800 or absf(pc.y + 70 - view_c.y) > 500:
+			continue     # T60: only labels on screen
 		overlay.draw_string_outline(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, 6, Color.BLACK)
 		overlay.draw_string(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, p["color"])
 	# Loot names; labels that would overlap are stacked upwards.

@@ -129,6 +129,12 @@ SPRITES = {
         [("@stall", 45, "fruit")], [("@stall", 45, "wares")]]},
     "well": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 220, 330), "scale": SCALE, "variants": [[("@well",)]]},
     "lamppost": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 200, 380), "scale": SCALE, "variants": [[("@lamppost",)]]},
+    # T87: things round the houses, one tile each, at 1.5x like the other plaza props
+    "woodpile": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@woodpile", -45)]]},
+    "handcart": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@handcart", -45)]]},
+    "hurdle_x": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@hurdle", -45)]]},
+    "hurdle_y": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@hurdle", 45)]]},
+    "bench": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@bench", -45)]]},
     "stump": {"theme": "saltmere", "type": "prop", "variants": [
         [P("tree_stump_01", fit=0.9)], [P("tree_stump_02", yaw=90, fit=0.9)]]},
     "rocks": {"theme": "saltmere", "type": "prop", "variants": [
@@ -715,6 +721,107 @@ def lo_box(name, x0, x1, y0, y1, z0, z1, mat, parent):
     return box(name, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), mat, parent)
 
 
+def plank_mat():
+    """The weathered plank photo the stalls and the well use (T87: the houses' village look)."""
+    sys.path.insert(0, HERE)
+    from polyhaven import photo
+    photo("weathered_brown_planks")
+    return image_mat("wood", os.path.join(HERE, ".cache", "weathered_brown_planks_diff_1k.jpg"), 0.85)
+
+
+def cyl(name, centre, radius, depth, mat, parent, rot=(0, 0, 0), verts=8):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=centre, rotation=rot)
+    o = bpy.context.active_object
+    o.name = name
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def prop_root(name, angle):
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(angle))
+    return root
+
+
+def build_woodpile(angle):
+    """Split logs stacked 1.2 m high (0.9 m square) between four stakes, under a plank lid."""
+    wood = plank_mat()
+    bark = flat_mat("bark", (0.05, 0.028, 0.016), 0.95)
+    cut = flat_mat("cut", (0.32, 0.2, 0.1), 0.9)
+    root = prop_root("woodpile", angle)
+    rng = random.Random(87)
+    r = 0.07
+    layers = 8
+    for k in range(layers):
+        z = 0.08 + k * 0.138
+        for i in range(6):
+            x = -0.38 + i * 0.152 + rng.uniform(-0.01, 0.01) + (0.0 if k % 2 else 0.04)
+            rr = r * rng.uniform(0.85, 1.1)
+            cyl("log", (x, 0, z), rr, 0.9 + rng.uniform(-0.05, 0.03), bark, root, (math.pi / 2, 0, 0), 8)
+            for sgn in (-1, 1):                          # the split, pale ends
+                cyl("end", (x, sgn * 0.452, z), rr * 0.9, 0.006, cut, root, (math.pi / 2, 0, 0), 8)
+    for sx in (-0.47, 0.47):
+        for sy in (-0.42, 0.42):
+            box("stake", (sx, sy, 0.55), (0.07, 0.07, 1.1), wood, root)
+    box("lid", (0, 0, 1.2), (1.0, 1.0, 0.05), wood, root)
+    box("lid2", (0.1, 0.05, 1.245), (0.7, 0.6, 0.03), wood, root)
+
+
+def build_handcart(angle):
+    """A two-wheeled handcart 1.2 m long: a plank bed on an axle, low sides, two spoked wheels
+    (0.8 m across) and two shafts resting on the ground."""
+    wood = plank_mat()
+    iron = flat_mat("iron", (0.025, 0.025, 0.03), 0.6)
+    root = prop_root("handcart", angle)
+    bz = 0.5
+    box("bed", (0, 0, bz), (1.0, 0.72, 0.05), wood, root)
+    for sy in (-0.35, 0.35):
+        box("side", (0, sy, bz + 0.13), (1.0, 0.04, 0.2), wood, root)
+    box("back", (-0.48, 0, bz + 0.13), (0.04, 0.72, 0.2), wood, root)
+    box("axle", (0.05, 0, 0.4), (0.06, 1.0, 0.06), wood, root)
+    for sy in (-0.5, 0.5):
+        cyl("tyre", (0.05, sy, 0.4), 0.4, 0.05, iron, root, (math.pi / 2, 0, 0), 20)
+        cyl("tyre_in", (0.05, sy + (0.003 if sy > 0 else -0.003), 0.4), 0.35, 0.056, wood, root, (math.pi / 2, 0, 0), 20)
+        cyl("hub", (0.05, sy, 0.4), 0.06, 0.12, wood, root, (math.pi / 2, 0, 0), 8)
+        for k in range(4):
+            sp = box("spoke", (0.05, sy, 0.4), (0.7, 0.03, 0.04), wood, root)
+            sp.rotation_euler = (0, math.radians(k * 45), 0)
+    for sy in (-0.28, 0.28):                              # the shafts slope to the ground ahead
+        sh = box("shaft", (0.72, sy, 0.28), (1.0, 0.05, 0.05), wood, root)
+        sh.rotation_euler = (0, math.radians(21), 0)
+    box("rail", (0.2, 0, bz + 0.26), (0.04, 0.72, 0.04), wood, root)
+
+
+def build_hurdle(angle):
+    """A wattle fence panel: eight stakes and woven withies, 1.0 m long and 0.95 m high."""
+    wood = plank_mat()
+    withy = flat_mat("withy", (0.11, 0.065, 0.03), 0.95)
+    root = prop_root("hurdle", angle)
+    rng = random.Random(88)
+    for i in range(9):
+        x = -0.48 + i * 0.12
+        box("stake", (x, 0, 0.47), (0.04, 0.04, 0.94 + rng.uniform(-0.04, 0.03)), wood, root)
+    for k in range(9):
+        z = 0.12 + k * 0.095
+        for seg in range(4):
+            x0 = -0.5 + seg * 0.25
+            off = 0.028 if (seg + k) % 2 else -0.028
+            box("withy", (x0 + 0.125, off, z), (0.26, 0.035, 0.08), withy, root)
+    box("top", (0, 0, 0.95), (1.0, 0.06, 0.05), withy, root)
+
+
+def build_bench(angle):
+    """A plank bench 1.0 m long, 0.3 m deep, seat at 0.45 m, on two slab ends."""
+    wood = plank_mat()
+    root = prop_root("bench", angle)
+    box("seat", (0, 0, 0.44), (1.0, 0.32, 0.05), wood, root)
+    for x in (-0.38, 0.38):
+        box("end", (x, 0, 0.21), (0.06, 0.3, 0.42), wood, root)
+    box("rail", (0, 0.0, 0.3), (0.76, 0.04, 0.05), wood, root)
+
+
 def build_hearth(big=False):
     """A stone fireplace against the wall (model +y is the wall): 1.6 m wide, 1.4 m
     to the mantel, an opening 0.9 m wide and high, a chimney breast to 2.6 m, iron
@@ -967,7 +1074,8 @@ def build_piano():
 
 
 BUILDERS = {"stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
-            "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano}
+            "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano,
+            "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench}
 
 
 # ------------------------------------------------------------------ output

@@ -402,6 +402,95 @@ for y in range(RY0, RY1 + 1):
                 if get(px, py) == ".":
                     put(px, py, ",")
 
+
+# ------------------------------------------------------------------ things round the houses (T87)
+# Own random sequence after T82b's, ground and prop characters only: A woodpile, U handcart, p hurdle
+# along x, t hurdle along y, Y bench, and today's k (barrels, crates, goods), on the dirt apron tiles
+# touching each of the four houses.
+rnd5 = random.Random(1213)
+HOUSES = [("N", 8, 58), ("X", 8, 45), ("X", 34, 58), ("O", 22, 46)]       # char, top-left tile
+PASS = set(".,:_=+123456789JDFRfgasz") | set("GvuMQqS")
+SOLID_NEAR = set("XxNVOIiBwHnLWh^TPbolkyZcrjmAUptY~C")
+
+
+def passable(x, y):
+    return 0 <= x < N and 0 <= y < N and get(x, y) in PASS
+
+
+def reach(start):
+    seen, todo = {start}, [start]
+    while todo:
+        x, y = todo.pop()
+        for dx, dy in N4:
+            q = (x + dx, y + dy)
+            if q not in seen and passable(*q):
+                seen.add(q)
+                todo.append(q)
+    return seen
+
+
+def house_box(ch, x0, y0):
+    xs = [x for y in range(N) for x in range(N) if get(x, y) in ch and abs(x - x0) < 9 and abs(y - y0) < 9]
+    ys = [y for y in range(N) for x in range(N) if get(x, y) in ch and abs(x - x0) < 9 and abs(y - y0) < 9]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+PLAZA = (18, 56)
+for ch, hx, hy in HOUSES:
+    chars = {"N": "NV", "X": "Xx", "O": "O"}[ch]
+    x0, y0, x1, y1 = house_box(chars, hx, hy)
+    doors = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in "Vx"]
+    keep = set()                 # a door's tile, the portal in front of it and the tiles either side
+    for dx_, dy_ in doors:
+        for ox in (-1, 0, 1):
+            for oy in (1, 2):
+                keep.add((dx_ + ox, dy_ + oy))
+    if ch == "O":                # the smithy's open front stays clear
+        for x in range(x0 + 1, x1):
+            keep.update({(x, y1 + 1), (x, y1 + 2)})
+    cand = [(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)
+            if get(x, y) in ",." and not (x0 <= x <= x1 and y0 <= y <= y1) and (x, y) not in keep]
+    base = reach(PLAZA)
+    want = rnd5.randint(3, 5)
+    placed = 0
+    rnd5.shuffle(cand)
+    for x, y in cand:
+        if placed >= want:
+            break
+        south, north = y == y1 + 1, y == y0 - 1
+        west, east = x == x0 - 1, x == x1 + 1
+        opts = ["k", "A", "A", "U"]
+        if south and not west and not east:
+            opts += ["Y"]
+        if north and not west and not east:
+            opts += ["p", "p"]
+        if (west or east) and not north and not south:
+            opts += ["t"]
+        c = rnd5.choice(opts)
+        old = get(x, y)
+        put(x, y, c)
+        after = reach(PLAZA)
+        # nothing the street reached may be cut off, and the way round the house stays open
+        ok = (base - {(x, y)}) <= after
+        if ok:
+            around = [(a, b) for b in range(y0 - 2, y1 + 3) for a in range(x0 - 2, x1 + 3)
+                      if not (x0 <= a <= x1 and y0 <= b <= y1) and (a, b) in after]
+            seen, todo = {around[0]}, [around[0]]
+            while todo:
+                a, b = todo.pop()
+                for dx, dy in N4:
+                    q = (a + dx, b + dy)
+                    if q in around and q not in seen:
+                        seen.add(q)
+                        todo.append(q)
+            ok = len(seen) == len(around)
+        if ok:
+            placed += 1
+            base = after
+        else:
+            put(x, y, old)
+    print("round the house at", (x0, y0), ":", placed, "things")
+
 # ------------------------------------------------------------------ output
 rows = ["".join(r) for r in G]
 with open(OUT, "w") as f:

@@ -2538,6 +2538,183 @@ Judge every look in these cards at **1920×1080**, what the phone shows:
   borders and night passed, the houses did not (the review is in the Log);
   the Gate 12b fixes (T85–T87) and Gate 12c follow.
 
+### Gate 12b decisions (the queue's note, moved here at Gate 12c)
+
+Gate 12b, 2026-11-22 (no play notes in the message; seven tap questions):
+the ground "passes" (T82), the borders are "ragged enough" (T82b), the
+plaza "holds up" at night, and the 1.5× houses look no sharper than the 1×
+stalls and people round them ("they match"), so Later's 1.5× line is
+dropped. The houses are "closer, not yet" (T83–T84). Beside the owner's
+Mir shots they lack all four things asked about:
+- the shapes are too plain (wanted: porches, steps, shutters, an
+  overhanging upper floor, lean-tos, sagging lines);
+- the walls are too clean (wanted: stains, cracks, damp, moss, older and
+  darker timber);
+- the roofs look off (the thatch reads as a draped blanket, and one roof
+  has dark blotchy bands);
+- nothing stands round them (wanted: firewood stacks, barrels, ladders,
+  carts, signs, hanging lanterns, fences).
+
+On Gate 12's Norse question the owner asked to see both looks first. So
+the slice doesn't pass yet: T85 renders the cottage both ways and the
+owner picks, T86 builds the chosen look on the four houses, T87 puts
+things round them, then Gate 12c. Mir's scale waits for it.
+
+### Gate 12b fixes — the plaza's houses
+
+Judge every look in these cards at **1920×1080**, what the phone shows:
+`xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`.
+The houses are built by `timber_house` in `tools/render_buildings.py`
+(T81's presets, T83's photos and relief, T84's `SCALE` 1.5). The camera
+sees two faces of each house: +v (the one with the door) and +u.
+
+- [x] **T85 A Norse house beside the village one** — model: Sonnet
+  (budget 45) — `sketch` (a picture for the owner, like T64's; the game
+  doesn't change)
+  - Why: Gate 12b: the houses are "closer, not yet", and the owner wants
+    to see a Norse house beside the village one before choosing their look.
+  - `tools/render_buildings.py`, `timber_house`:
+    - **Every look** (T86 keeps these whichever look wins):
+      - walls (owner: "too clean"): the grime ramp raised to about 0.8 m
+        with its top edge broken by noise (damp rising, not a band); dark
+        streaks running down from every window sill and from under the
+        eaves (noise stretched along z); a few hairline cracks in the daub
+        (Voronoi edges, thin and sparse); moss on the tops of the footing
+        stones; the daub's orange-tan pulled towards grey-buff (saturation
+        about 0.6×); the timber darker and older;
+      - shape (owner: "too plain"):
+        - a hood over every door, above today's step: a small pent roof of
+          planks on two brackets, 0.5 m deep;
+        - shutters on every window (`shutters=True`; T81's presets have
+          them off today);
+        - a lantern on an iron bracket beside every door (the inn's `sign`
+          bracket, with a lantern instead of the board);
+        - ridges and eaves that visibly sag, about 8 cm at mid-span (raise
+          `crook`);
+        - a firewood stack beside the door (the lean-to's logs, about
+          1.2 m long and 1.1 m high);
+      - nothing standing on the ground reaches more than 0.4 m beyond the
+        footprint. Buildings sort by their front edge, so a hero on the
+        next tile is still drawn in front of it.
+    - **Norse**: a new preset `norse_cottage` (an option `norse` in
+      `timber_house`; T81's presets show the pattern):
+      - walls of upright tarred planks between corner posts, a sill beam
+        and a wall plate, no braces, all near-black brown: a `tar` texture
+        in `village_textures`, `planks_v`'s photo darkened to about 0.35×
+        and a little warm;
+      - the fieldstone footing (`field`) as now;
+      - a turf roof at about 30°:
+        - a `turf` texture on the slopes, from the ground's grass photo
+          (`forrest_ground_01`, 2.0 m, with its relief);
+        - a sod edge 0.25 m thick along the eaves and verges, with dark
+          earth on its cut face;
+        - a log along each eave holding the turf, and a few tufts on the
+          ridge;
+      - crossed gable boards: a board along each verge, the two crossing
+        above the ridge by about 0.6 m, their ends cut in a simple curl (no
+        heads, runes or symbols);
+      - the shared parts above.
+  - Render the cottage's footprint (8, 58) twice at `SCALE` 1.5 into
+    `tools/mockups/` only, touching neither `tiles/` nor `data/props.gd`
+    (for example `python3 tools/render_buildings.py 8_58 --look
+    norse_cottage --out tools/mockups/house_norse.png`):
+    - `house_village.png`: `village_cottage` with the shared parts and
+      today's thatch. The roofs' fix comes in T86 if the village wins; say
+      so in the pull request;
+    - `house_norse.png`: `norse_cottage`.
+  - Then `tools/mockups/house_styles.png`: today's
+    `tiles/saltmere/bld_8_58.png`, the village one and the Norse one side
+    by side on mid-grey at 1:1 (as the phone shows them), labelled
+    "today", "village" and "Norse".
+  - Test: none (the game doesn't change).
+  - Images: `house_styles.png`, viewed once. The owner looks at it in the
+    pull request and names the look in T86's message.
+  - Files: `tools/render_buildings.py`,
+    `tools/mockups/house_{village,norse,styles}.png`.
+
+- [x] **T86 The chosen look on the plaza's houses** — model: Sonnet
+  (budget 45) — `final`
+  - The owner's message names the look picked from T85's picture: village
+    or Norse.
+  - `tools/render_buildings.py` `LOOKS`: the four houses, no two alike (as
+    today), all with T85's shared parts. One of them has a ladder against
+    its eaves on the +u face (its foot about 0.4 m out). The smithy has a
+    hanging sign by its door (`sign=True`, a horseshoe on the board).
+    - **Village**: the roofs (owner: "a draped blanket"):
+      - flat slopes with a clean-cut thatch edge 0.35 m thick along the
+        eaves and verges, the cut straw ends showing on its face;
+      - a block-cut ridge 0.5 m tall, its lower edge cut in points, with
+        crossed spars along it;
+      - T83's dark course bands gone (lower its Bump of 0.6 × the Wave
+        until they are);
+      - moss and age darkening the lowest third of each slope;
+      - the smithy's plank roof weathered and mossy.
+    - **Norse**:
+      - (8, 58): T85's `norse_cottage`;
+      - (34, 58): a `norse_house` of two storeys, its upper floor
+        overhanging the two visible faces by 0.6 m as a gallery on posts,
+        with a fieldstone chimney;
+      - (8, 45): a `norse_house` of one and a half storeys, with a steeper
+        turf roof (35°) and a deep porch on two posts over the door;
+      - (22, 46): the smithy, `norse_smithy` (its open front as now), in
+        tarred planks with a tarred plank roof (not turf, over a forge).
+  - Re-render the four (`bld_` and `bldshadow_`: shapes change the
+    shadows).
+  - Test: all tests pass (`w_behind_house`'s window).
+  - Images: one shot of the plaza (`w_merchant`) at 1920×1080, viewed
+    once.
+  - Files: `tools/render_buildings.py`, the four `tiles/saltmere/bld_*.png`
+    and `bldshadow_*.png`, `data/props.gd` (their anchors).
+
+- [x] **T87 Things round the houses** — model: Sonnet (budget 40) — `final`
+  - Why: Gate 12b: there is nothing round the houses (the owner wants
+    firewood stacks, barrels, ladders, carts, signs, hanging lanterns,
+    fences). T85 and T86 already build the lanterns, the signs and a ladder
+    into the houses.
+  - `tools/render_props3d.py`: new props built in code like `"@well"`,
+    real size, with their rendered shadows, one tile each and in the look
+    T86 built (tarred timber if Norse):
+    - `@woodpile`: split logs stacked about 1.2 m high under a plank lid;
+    - `@handcart`: two spoked wheels, shafts resting on the ground, about
+      1.2 m long;
+    - `@hurdle`: a wattle fence panel, as `hurdle_x` and `hurdle_y` for
+      the two grid directions;
+    - `@bench`: a plank bench.
+  - `data/maps.gd`: Saltmere `"props"` characters for them (the existing
+    ones unchanged).
+  - `tools/gen_world.py`, with its own `random.Random(1213)` after T82b's
+    placements:
+    - 3–5 of these, with today's barrels and crates (`k`), on the dirt
+      apron tiles touching each of the four houses (T82b), against the
+      walls and in the corners (Mir's houses kept their clutter close);
+    - never on a door's tile or the tile in front of it, and never closing
+      a way round a house;
+    - hurdles across the gaps between the houses' backs where no path
+      runs.
+    Props make their tiles solid (all props do), so every test's route must
+    still get through.
+  - Test: all tests pass; `git diff data/world_saltmere.gd` shows only
+    prop characters on apron tiles; `perf_render` once, the plaza's draw
+    calls logged (under 400).
+  - Images: one shot of the plaza (`w_merchant`) at 1920×1080, viewed
+    once.
+  - Files: `tools/render_props3d.py`, new `tiles/saltmere/prop_*` and
+    `shadow_*` PNGs, `data/props.gd`, `data/maps.gd`, `tools/gen_world.py`,
+    `data/world_saltmere.gd`.
+
+- [x] **GATE 12c** — the plaza's houses again. The owner opens the build on
+  the phone (the web build on itch.io, or the APK from the `dev` release)
+  and looks at the four houses and what stands round them, by day and by
+  night, beside the Mir shots sent at Gate 12. Play notes: do the houses
+  pass now (shapes, walls, roofs, the things round them)? If the 1.5×
+  stalls and props (the owner's test after Gate 12b) were kept, should the
+  people follow (192 px frames at 1.5×: memory ×2.25 a sprite and several
+  sessions of renders)? If the houses pass, the
+  plaza passes, the slice passes, art outside it may be `final`, and Mir's
+  scale starts (T59). Done 2026-11-23: the houses are "close", not yet
+  (the review is in the Log); the Gate 12c fixes (T88–T89) and Gate 12d
+  follow.
+
 ### Owner setup: itch.io (done; moved here at Gate 9)
 
 About ten minutes from a phone browser (for GitHub's settings pages, switch
@@ -2676,3 +2853,8 @@ APK (a phone browser is slower than the installed app).
 | 2026-11-22 | T82b | DONE | ~16 | green (PR run 227; main run 228) | `ground.gdshader` `warp_large` (noise at g/9, Saltmere 1.2 via `"splat"`, main.gd keys loop); `gen_world.py` own `Random(1212)`: cobble edges drop out (1 in 4) with 1-3 tile tongues, a ragged dirt apron round houses and stalls, dirt paths from doors to the nearest street; slice x 7-30, y 33-67. 130 ground chars changed, nothing else. All tests pass; `w_merchant` at 1920×1080 viewed: edges bulge and bite. |
 | 2026-11-22 | T83 | DONE | ~45 | green (PR runs 229 and 230; main run 231) | `render_buildings.py` village presets: 1k photos at real size (`REAL_M`/`VILLAGE_M`, thatch 0.54 m, UVs in `thatch_roof`), AO baked into the colour, `nor_gl` Normal Map on every photo, Displacement Bump (3 cm) on thatch and fieldstone plus a sawtooth Wave for thatch courses, grime on walls' bottom 0.5 m, thatch darker to the eaves, soot on chimney tops and the forge, chimneys in fieldstone (own material), daub patches 5-15 cm radius cut from noise (3 a texture) with wattle and flat normal inside, unsharp 1/60% on the colour pass only. `polyhaven.photo` gained `Displacement` and returns None for a missing map. Re-rendered the four (`bld_`, `bldshadow_`, `data/props.gd` anchors). All tests pass. Contact sheet viewed (new beside old at 1.5×): finer grain, relief and grime read; the thatch of (8, 45) has dark blotchy bands from the course Wave (Bump 0.6 × Wave): lower it if the owner dislikes it. Render took 15 min, textures at 1k add no game memory (sprites only). |
 | 2026-11-22 | T84 | DONE | ~35 | green (run 232; PR #104 opened by the Gate 12b review: the session opened none) | `render_buildings.py` `SCALE = 1.5` for the village presets (`new_scene(scale)`: same view, 1.5× pixels; shadow passes resized back to 1× and `bldshadow_` left untouched), each house's `ANCHORS` entry `saltmere/bld_<x>_<y>` = `[x, y, 1.5]`. `main.gd` `place_buildings` reads it, `add_building(…, stored_scale)` cuts a slice every `SLICE_W × s` texture px and draws it at 1/s (origin, anchor, front edge in screen px). Re-rendered the four `bld_` (largest 1248×1660). Tests all pass (render_budget worst 334 calls, 54 MB texture memory at the shore/plaza); `w_merchant` viewed: houses sit in place. Renders took ~8 min each (a 30-min background limit killed the first batch after one house; reran the rest). CLAUDE.md has a stored-scales line. |
+| 2026-11-22 | Gate 12b review | DONE | ~50 | none (`.md` only); T84's PR #104 green (run 232) | Top model; no game code. Step check: `main` still showed T84 unticked; its branch (`ccr-76ee7da5-9h6db1`) was done and green (run 232, also the build on itch.io) but its session had opened no pull request, so the review opened #104 and built on it. No play notes in the message; seven tap questions. Viewed at 1920×1080 `w_merchant` (and a 1:1 crop), `w_night` and the four houses at 1:1: cobbles life-size and lit, edges ragged, houses crisp but plain, clean and bare. Owner: the ground passes, the borders are ragged enough, night holds up, the 1.5× houses look no sharper than the 1× stalls and people (Later's 1.5× line dropped); the houses are "closer, not yet", lacking all four things asked about (shapes, walls, roofs, things round them); "show me both first" on Norse. Cards T85 (the cottage both ways, a picture), T86 (the chosen look on the four), T87 (props round them), Gate 12c; Mir's scale after it. Since Gate 12: T82 ~22 of 30, T82b ~16 of 30, T83 ~45 of 40 (a 15-min render), T84 ~35 of 35 but no pull request (end step 4 missed). Archived the Gate 12 fixes, Gate 12b and their Log rows; CI filled in. |
+| 2026-11-22 | Owner request: the plaza's stalls and props at 1.5× | DONE | ~33 | green (run 235; main run 236) | After the Gate 12b review the owner asked to try 1.5× on the stalls anyway, "to see if it improves the look" (scope by tap: the stalls, the well, the lampposts, barrels, crates and goods; its own pull request). `render_props3d.py` `"scale": SCALE` (1.5) on those seven kinds: `new_scene(scale=)` renders the same view at 1.5× the pixels, `cut_scaled` crops the model at 1.5× (anchor `[x, y, 1.5]`) and shrinks its shadow back to 1×; all 15 variants re-rendered (about a minute each; a first run stopped on numpy ints in the anchor and truncated `data/props.gd`, restored from git and rerun). `main.gd` `sprite_scale(tex)`: `build_prop` draws at 1/s, `place_structures` passes s to `add_building`. All tests pass; render budget as before (worst 334 calls, 54 MB; plaza 326 calls, 51 MB). `tools/mockups/props_1x_vs_1_5x.png` (the plaza at 1:1, before and after) viewed: same places and sizes, crisper canvas, wood and stone. |
+| 2026-11-22 | T85 A Norse house beside the village one | DONE | not logged | green (run 237; main run 238) | The session wrote no Log row (end step 2 missed; added at Gate 12c from the git log). `render_buildings.py`: `SHARED` (worn walls: damp to 0.8 m, streaks, `cracks`, `moss`; door hood, lantern, shutters, sag, woodpile) and the `norse_cottage` preset (tarred planks, turf roof, crossed gable boards); `tools/mockups/house_{village,norse,styles}.png`. The owner picked Village (T86). |
+| 2026-11-22 | T86 The chosen look (Village) on the plaza's houses | DONE | ~60 | green (runs 240–242; main run 243) | Owner picked Village. `render_buildings.py`: new `thatch_roof` (flat slopes, 0.35 m cut edge with straw ends, block-cut ridge 0.5 m with toothed lower edge and crossed spars), course-band Bump 0.6→0.1, `roof_age` (age + moss on the lowest third; also the smithy's plank roof), ladder on the cottage's +u face (bay 3), smithy hanging sign with horseshoe (`sign=True`, 0.4 m out) and `worn`/`sag`. The smithy has no hood, lantern or woodpile (open front, a card departure). Four `bld_`/`bldshadow_` re-rendered (other buildings restored: Blender output differs by a few bytes); two shadow PNGs trimmed of a stray-pixel margin and their anchors shifted. All 19 local tests pass; `w_merchant` viewed at 1920×1080. |
+| 2026-11-23 | T87 Things round the houses | DONE | ~30 | green (run 244; main run 245) | `render_props3d.py`: `@woodpile`, `@handcart`, `@hurdle` (x and y) and `@bench`, 1.5× with rendered shadows, in the village look (weathered planks). `gen_world.py` (`Random(1213)`): 4–5 per house on the tiles touching it (dirt `,` and, where the apron is grass, `.`: a card departure), none near a door or the smithy's front, reach from the plaza and the ring round each house kept; the diff is prop characters only. `data/maps.gd` chars A U p t Y. All 19+ tests pass, plaza 334 draw calls (night 310), `w_merchant` viewed at 1920×1080. |

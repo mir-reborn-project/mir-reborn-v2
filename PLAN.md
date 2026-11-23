@@ -8,13 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T87's pull request has a green CI check,
-  then merge it (never merge a red one). Check #104 and the 1.5× props pull
-  request (`ccr-1e962499-props-1-5x`) are merged or closed first.
-- **Model:** top model
+- **Before starting:** merge the Gate 12c review's pull request (it changes
+  only `.md` files, so it has no check).
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 12c review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T88 Faded whitewash (the daub's coffee colour washed to a faded off-white, and the crack net cut to a few cracks). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -33,7 +32,8 @@ it unless a card points you there (gate reviews may grep it).
    `git fetch origin main`, read `PLAN.md` from `origin/main`, and work
    from that commit. The task named in the owner's message must be the
    first unticked item in the queue there (passing over items marked
-   STOPPED or HELD for a gate). If it is not, **stop without
+   STOPPED or HELD for a gate), or a card "Side by side" below lets start
+   now. If it is neither, **stop without
    writing code** and tell the owner in two lines which task `main` says
    is next and that an earlier pull request is probably unmerged or was
    never opened. To list the candidates, fetch every branch first (a fresh
@@ -68,6 +68,36 @@ The owner does not plan tasks or answer design questions mid-task. The cards
 already hold the decisions; where a card is silent, pick the simplest option
 and note it in the log. The owner works from a phone only (no computer, no
 Godot editor): everything they see comes through CI builds.
+
+## Side by side (owner, 2026-11-22; written at Gate 12c)
+
+Some cards may run in sessions at the same time, so Mir's scale goes
+faster:
+
+- **Which cards.** T64, then T64b, may run beside any of T59–T63 (they
+  write only `tools/gen_world.py` and pictures, so not beside each other).
+  Once T60 is ticked, T60b, T61, T62
+  and T63 may run side by side (each touches its own functions, mostly in
+  `world.gd`). The queue marks these cards; nothing else runs side by
+  side unless a gate says so, and no card after a `GATE` starts before
+  that gate's review.
+- **Main line and side.** The first unticked card is the main line; any
+  other card allowed above is a side card. A side session works like any
+  other (tick, Log row, pull request, final message) but leaves "Next
+  session" alone: only a main-line session rewrites it, giving the next
+  main-line message and, under it, one message for each side card that
+  may start. A side session's final message ends with the next side
+  card's message instead (if one is left).
+- **Never twice.** Before a side card starts, check with step 2's lists
+  that no open pull request or unmerged branch's Log line already does it.
+- **One merge at a time.** The owner merges one green pull request at a
+  time. If that leaves another open pull request with a conflict (two Log
+  rows on one line, as a rule), the owner tells its session: "Main moved:
+  merge origin/main into your branch, keep both sides, then push." The
+  session checks out its branch from origin if its copy is gone, runs
+  `git fetch origin main && git merge origin/main` (never a rebase or a
+  force push), keeps both sides' lines, pushes, and reports the new CI
+  check; the owner merges it once that is green.
 
 ## Usage rules (apply to every task)
 
@@ -153,7 +183,8 @@ another approach. The next gate review will resize the task.
    on the pushed commit and read its pass/fail table before the final
    message. If it is red, fix it (this counts toward the 3 verification
    runs and the stop rules); never report DONE on a red or unread run.
-3. Rewrite the "Next session" block at the top for the first unticked item:
+3. Rewrite the "Next session" block at the top for the first unticked item
+   (a side session leaves it alone; see "Side by side"):
    - a task: the model on its card, and a message of the form "Read PLAN.md
      and do the next task: <id and name> (<one clause from the card>). One
      task, then open a pull request and stop.";
@@ -202,7 +233,9 @@ be as much like Mir as possible"); no new zones.
 - **Content:** Saltmere as a Mir-style province with its interiors (owner,
   2026-11-21: one seamless 256×256 map round the town; hunting grounds that
   toughen with distance, spawn lists that refill, map coordinates and a full
-  map); the Warrens (two floors and Old Ember's den at the base) and the
+  map), its town laid out the way a fishing village grows (owner,
+  2026-11-23: the harbour and the crossroads market; T64b–T64c); the
+  Warrens (two floors and Old Ember's den at the base) and the
   Hollow Deep (three floors and Vael's chamber at the base), with the most
   monsters at the way down and kiting past them part of the game; the
   supply run (potions bought and carried, salts that take you home or out
@@ -249,184 +282,133 @@ be checked before merging; the top-left corner shows which build it is
 
 ## Task queue
 
-Milestones 1–13, the Gate 11 fix, Gate 12 and the Gate 12 fixes (T82–T84,
-Gate 12b) are in `PLAN_ARCHIVE.md`.
+Milestones 1–13, the Gate 11 fix, Gate 12 and its fixes (T82–T84), Gate
+12b and its fixes (T85–T87) and Gate 12c are in `PLAN_ARCHIVE.md`.
 T31 (forge glow) is a tweak: the owner sets the light in the dev menu
 (Lights tab) and pastes the Copy lines into a tweak session. T32 (people
 at home) waits in Later until after the slice (owner, Gate 8).
 
-Gate 12b, 2026-11-22 (no play notes in the message; seven tap questions):
-the ground "passes" (T82), the borders are "ragged enough" (T82b), the
-plaza "holds up" at night, and the 1.5× houses look no sharper than the 1×
-stalls and people round them ("they match"), so Later's 1.5× line is
-dropped. The houses are "closer, not yet" (T83–T84). Beside the owner's
-Mir shots they lack all four things asked about:
-- the shapes are too plain (wanted: porches, steps, shutters, an
-  overhanging upper floor, lean-tos, sagging lines);
-- the walls are too clean (wanted: stains, cracks, damp, moss, older and
-  darker timber);
-- the roofs look off (the thatch reads as a draped blanket, and one roof
-  has dark blotchy bands);
-- nothing stands round them (wanted: firewood stacks, barrels, ladders,
-  carts, signs, hanging lanterns, fences).
+Gate 12c, 2026-11-23 (no play notes in the message; five tap questions,
+asked over 1:1 shots of the four houses by day and by night): the houses
+are "close" but don't pass yet. The owner: "faded white wash the walls
+instead of coffee colour", and "some buildings could be L shaped": the two
+townhouses (by tap), each with a cross wing whose gable end faces the
+street. Of four faults pointed out in the shots, only the crack net is to
+go (T85's cracks read as crazy paving); the wattle holes, the smithy's
+mossy roof and the dark door lanterns at night stay as they are. The
+people stay 1× (the 1.5× stalls and props are kept). The houses first:
+Mir's scale waits for Gate 12d (asked whether T59, T60 and T64 could run
+beside the house fixes: "No, houses first").
 
-On Gate 12's Norse question the owner asked to see both looks first. So
-the slice doesn't pass yet: T85 renders the cottage both ways and the
-owner picks, T86 builds the chosen look on the four houses, T87 puts
-things round them, then Gate 12c. Mir's scale waits for it.
-
-### Gate 12b fixes — the plaza's houses
+### Gate 12c fixes — whitewash and L-shaped townhouses
 
 Judge every look in these cards at **1920×1080**, what the phone shows:
 `xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`.
 The houses are built by `timber_house` in `tools/render_buildings.py`
-(T81's presets, T83's photos and relief, T84's `SCALE` 1.5). The camera
-sees two faces of each house: +v (the one with the door) and +u.
+(`PRESETS` and `LOOKS`; T85's `SHARED` wear, T86's `thatch_roof`). The
+camera sees two faces of each house: +v (the one with the door) and +u.
 
-- [x] **T85 A Norse house beside the village one** — model: Sonnet
-  (budget 45) — `sketch` (a picture for the owner, like T64's; the game
-  doesn't change)
-  - Why: Gate 12b: the houses are "closer, not yet", and the owner wants
-    to see a Norse house beside the village one before choosing their look.
-  - `tools/render_buildings.py`, `timber_house`:
-    - **Every look** (T86 keeps these whichever look wins):
-      - walls (owner: "too clean"): the grime ramp raised to about 0.8 m
-        with its top edge broken by noise (damp rising, not a band); dark
-        streaks running down from every window sill and from under the
-        eaves (noise stretched along z); a few hairline cracks in the daub
-        (Voronoi edges, thin and sparse); moss on the tops of the footing
-        stones; the daub's orange-tan pulled towards grey-buff (saturation
-        about 0.6×); the timber darker and older;
-      - shape (owner: "too plain"):
-        - a hood over every door, above today's step: a small pent roof of
-          planks on two brackets, 0.5 m deep;
-        - shutters on every window (`shutters=True`; T81's presets have
-          them off today);
-        - a lantern on an iron bracket beside every door (the inn's `sign`
-          bracket, with a lantern instead of the board);
-        - ridges and eaves that visibly sag, about 8 cm at mid-span (raise
-          `crook`);
-        - a firewood stack beside the door (the lean-to's logs, about
-          1.2 m long and 1.1 m high);
-      - nothing standing on the ground reaches more than 0.4 m beyond the
-        footprint. Buildings sort by their front edge, so a hero on the
-        next tile is still drawn in front of it.
-    - **Norse**: a new preset `norse_cottage` (an option `norse` in
-      `timber_house`; T81's presets show the pattern):
-      - walls of upright tarred planks between corner posts, a sill beam
-        and a wall plate, no braces, all near-black brown: a `tar` texture
-        in `village_textures`, `planks_v`'s photo darkened to about 0.35×
-        and a little warm;
-      - the fieldstone footing (`field`) as now;
-      - a turf roof at about 30°:
-        - a `turf` texture on the slopes, from the ground's grass photo
-          (`forrest_ground_01`, 2.0 m, with its relief);
-        - a sod edge 0.25 m thick along the eaves and verges, with dark
-          earth on its cut face;
-        - a log along each eave holding the turf, and a few tufts on the
-          ridge;
-      - crossed gable boards: a board along each verge, the two crossing
-        above the ridge by about 0.6 m, their ends cut in a simple curl (no
-        heads, runes or symbols);
-      - the shared parts above.
-  - Render the cottage's footprint (8, 58) twice at `SCALE` 1.5 into
-    `tools/mockups/` only, touching neither `tiles/` nor `data/props.gd`
-    (for example `python3 tools/render_buildings.py 8_58 --look
-    norse_cottage --out tools/mockups/house_norse.png`):
-    - `house_village.png`: `village_cottage` with the shared parts and
-      today's thatch. The roofs' fix comes in T86 if the village wins; say
-      so in the pull request;
-    - `house_norse.png`: `norse_cottage`.
-  - Then `tools/mockups/house_styles.png`: today's
-    `tiles/saltmere/bld_8_58.png`, the village one and the Norse one side
-    by side on mid-grey at 1:1 (as the phone shows them), labelled
-    "today", "village" and "Norse".
-  - Test: none (the game doesn't change).
-  - Images: `house_styles.png`, viewed once. The owner looks at it in the
-    pull request and names the look in T86's message.
-  - Files: `tools/render_buildings.py`,
-    `tools/mockups/house_{village,norse,styles}.png`.
+- [ ] **T88 Faded whitewash** — model: Sonnet (budget 35) — `final`
+  - Why: Gate 12c: the owner wants "faded white wash the walls instead of
+    coffee colour", and T85's cracks form a dense net of polygons (like
+    crazy paving) where its card asked for a few hairline cracks.
+  - `tools/render_buildings.py`:
+    - `daub()` (both `daub` and `daub_b` in `village_textures`): a
+      limewash over the clay, a faded off-white of about sRGB
+      (205, 200, 188) on `daub` and a cooler (200, 200, 194) on `daub_b`,
+      laid before the grime photo's multiply (kept, so the wash is dirty,
+      not clean); the clay shows through at today's colour where the wash
+      has worn off, in ragged patches over about 15% of the texture
+      (noise, not round blobs). The wattle holes stay. The texture's
+      random-walk cracks go from 26 to about 8 (they repeat every 2 m).
+    - `cracks()`: a few cracks, not a net. Keep the Voronoi edges but bend
+      them (its input moved by a noise about 0.15 m strong, so the edges
+      wander), thin the line ramp to about (0.012, 0.004) (about 1 cm:
+      1 px on the phone), raise the mask's ramp to about (0.66, 0.72) (a
+      small share of today's), and make them a mid grey-brown, not
+      near-black. On the 1:1 shot: 2–5 cracks a visible wall face, each
+      15–50 px long, none closing into a cell.
+    - Timber, footings, thatch, the damp at the foot, the streaks under
+      sills and eaves: as they are (dark timber on a pale wash is the
+      point).
+  - `tools/tests/screenshots.gd`: four spots for the plaza's houses,
+    `h_8_58`, `h_34_58`, `h_8_45` and `h_22_46`: the hero on the tile past
+    each footprint's front corner (`x1 + 1, y1 + 1`), the HUD hidden and
+    `camera.offset` lifted 230 px so the house fills the shot (the Gate
+    12c review's way); both put back afterwards. `CLAUDE.md`'s screenshot
+    line names them.
+  - Re-render the three daub houses' `bld_` ((8, 58), (34, 58), (8, 45))
+    and their anchors. Their `bldshadow_` don't change (colour only:
+    restore them if Blender rewrites them), nor does the smithy.
+  - Test: all tests pass.
+  - Images: `h_8_58`, `h_34_58` and `h_8_45` at 1920×1080 as one sheet,
+    viewed once. Check: the walls read a faded off-white, lighter than
+    the cobbles and a little greyer and dirtier than the clean plaster of
+    Saltcooper's Cottage beside Ropewalker's (outside the slice), with the
+    timber, the damp and the streaks showing on them.
+  - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_8_58.png`,
+    `bld_34_58.png`, `bld_8_45.png`, `data/props.gd` (their anchors),
+    `tools/tests/screenshots.gd`, `CLAUDE.md`.
 
-- [x] **T86 The chosen look on the plaza's houses** — model: Sonnet
-  (budget 45) — `final`
-  - The owner's message names the look picked from T85's picture: village
-    or Norse.
-  - `tools/render_buildings.py` `LOOKS`: the four houses, no two alike (as
-    today), all with T85's shared parts. One of them has a ladder against
-    its eaves on the +u face (its foot about 0.4 m out). The smithy has a
-    hanging sign by its door (`sign=True`, a horseshoe on the board).
-    - **Village**: the roofs (owner: "a draped blanket"):
-      - flat slopes with a clean-cut thatch edge 0.35 m thick along the
-        eaves and verges, the cut straw ends showing on its face;
-      - a block-cut ridge 0.5 m tall, its lower edge cut in points, with
-        crossed spars along it;
-      - T83's dark course bands gone (lower its Bump of 0.6 × the Wave
-        until they are);
-      - moss and age darkening the lowest third of each slope;
-      - the smithy's plank roof weathered and mossy.
-    - **Norse**:
-      - (8, 58): T85's `norse_cottage`;
-      - (34, 58): a `norse_house` of two storeys, its upper floor
-        overhanging the two visible faces by 0.6 m as a gallery on posts,
-        with a fieldstone chimney;
-      - (8, 45): a `norse_house` of one and a half storeys, with a steeper
-        turf roof (35°) and a deep porch on two posts over the door;
-      - (22, 46): the smithy, `norse_smithy` (its open front as now), in
-        tarred planks with a tarred plank roof (not turf, over a forge).
-  - Re-render the four (`bld_` and `bldshadow_`: shapes change the
-    shadows).
-  - Test: all tests pass (`w_behind_house`'s window).
-  - Images: one shot of the plaza (`w_merchant`) at 1920×1080, viewed
-    once.
-  - Files: `tools/render_buildings.py`, the four `tiles/saltmere/bld_*.png`
-    and `bldshadow_*.png`, `data/props.gd` (their anchors).
+- [ ] **T89 The townhouses L-shaped** — model: top model (budget 50) —
+  `final`
+  - Why: Gate 12c: "some buildings could be L shaped"; the owner picked
+    the two townhouses, Chandler's (8, 45) and Ropewalker's (34, 58): a
+    cross wing with its gable end to the street, the two roofs meeting in
+    a valley.
+  - The footprint (both are 7 × 8 today, `x0..x0+6` × `y0..y0+7`, the
+    door at `(x0+3, y0+7)`):
+    - the main range across the back, `x0..x0+6` × `y0..y0+3` (7 × 4), its
+      ridge along u, its eaves to the front;
+    - the cross wing at the front left, `x0..x0+3` × `y0+4..y0+7` (4 × 4),
+      its ridge along v and its gable end to the street (+v); both spans
+      are 4 tiles, so the ridges meet at one height and the roofs cross in
+      a valley over the inner corner;
+    - the notch, `x0+4..x0+6` × `y0+4..y0+7` (3 × 4), open ground (dirt
+      apron `,`). Both its inner walls face the camera: the wing's +u side
+      and the main range's +v front, with a window or two.
+    - The door moves one tile left to `(x0+2, y0+7)`, the middle of the
+      wing's gable end; its step portal in front (`4`, `5`) and
+      `data/interiors.gd`'s `door` and `step` move with it. The interiors
+      don't change.
+  - `tools/render_buildings.py`: an `l_wing` option on both `LOOKS`
+    entries; `timber_house` builds the main range and the wing as two
+    blocks with today's parts (frame, daub, windows and shutters, footing,
+    the thatch's cut edge and block ridge, T85's wear, the jetty on the
+    faces the camera sees), the wing's back end running into the main
+    range so Blender draws the valleys where the roofs cross (no valley
+    geometry). The door's hood, lantern and woodpile go with the door.
+    The two stay unlike each other, as today.
+  - `tools/gen_world.py`: the two footprints and doors as above; T87's
+    `Random(1213)` placement re-run, with 1–2 things in each notch against
+    the walls (those round the cottage and the smithy may shift as the
+    sequence moves on; that is fine). The diff of
+    `data/world_saltmere.gd` shows only the townhouses' tiles, the two
+    doors and steps, and prop characters.
+  - `main.gd`, a small hook: `add_building` sorts each slice by the front
+    edge of the footprint's own tiles under it (the lowest diamond corner
+    at that x), not the rectangle's; `place_buildings` passes the group's
+    `tiles`. Rectangles sort exactly as today. A hero in the notch is
+    drawn in front of both inner walls and gets no see-through window
+    (check `update_prop_fade`).
+  - Re-render both townhouses, `bld_` and `bldshadow_` (shapes change the
+    shadows), and their anchors.
+  - Test: all tests pass; `tools/tests/interior.gd` also walks in and out
+    of both moved doors, and checks that with the hero on a notch tile no
+    slice of the townhouse is faded or sorted in front of him.
+  - Images: `h_8_45` and `h_34_58` (T88) at 1920×1080, viewed once.
+  - Files: `tools/render_buildings.py`, `tools/gen_world.py`,
+    `data/world_saltmere.gd`, `data/interiors.gd`, `main.gd`
+    (`add_building`, `place_buildings`, `update_prop_fade` if needed),
+    `tiles/saltmere/bld_8_45.png`, `bld_34_58.png`, `bldshadow_8_45.png`,
+    `bldshadow_34_58.png`, `data/props.gd`, `tools/tests/interior.gd`.
 
-- [x] **T87 Things round the houses** — model: Sonnet (budget 40) — `final`
-  - Why: Gate 12b: there is nothing round the houses (the owner wants
-    firewood stacks, barrels, ladders, carts, signs, hanging lanterns,
-    fences). T85 and T86 already build the lanterns, the signs and a ladder
-    into the houses.
-  - `tools/render_props3d.py`: new props built in code like `"@well"`,
-    real size, with their rendered shadows, one tile each and in the look
-    T86 built (tarred timber if Norse):
-    - `@woodpile`: split logs stacked about 1.2 m high under a plank lid;
-    - `@handcart`: two spoked wheels, shafts resting on the ground, about
-      1.2 m long;
-    - `@hurdle`: a wattle fence panel, as `hurdle_x` and `hurdle_y` for
-      the two grid directions;
-    - `@bench`: a plank bench.
-  - `data/maps.gd`: Saltmere `"props"` characters for them (the existing
-    ones unchanged).
-  - `tools/gen_world.py`, with its own `random.Random(1213)` after T82b's
-    placements:
-    - 3–5 of these, with today's barrels and crates (`k`), on the dirt
-      apron tiles touching each of the four houses (T82b), against the
-      walls and in the corners (Mir's houses kept their clutter close);
-    - never on a door's tile or the tile in front of it, and never closing
-      a way round a house;
-    - hurdles across the gaps between the houses' backs where no path
-      runs.
-    Props make their tiles solid (all props do), so every test's route must
-    still get through.
-  - Test: all tests pass; `git diff data/world_saltmere.gd` shows only
-    prop characters on apron tiles; `perf_render` once, the plaza's draw
-    calls logged (under 400).
-  - Images: one shot of the plaza (`w_merchant`) at 1920×1080, viewed
-    once.
-  - Files: `tools/render_props3d.py`, new `tiles/saltmere/prop_*` and
-    `shadow_*` PNGs, `data/props.gd`, `data/maps.gd`, `tools/gen_world.py`,
-    `data/world_saltmere.gd`.
-
-- [ ] **GATE 12c** — the plaza's houses again. The owner opens the build on
-  the phone (the web build on itch.io, or the APK from the `dev` release)
-  and looks at the four houses and what stands round them, by day and by
-  night, beside the Mir shots sent at Gate 12. Play notes: do the houses
-  pass now (shapes, walls, roofs, the things round them)? If the 1.5×
-  stalls and props (the owner's test after Gate 12b) were kept, should the
-  people follow (192 px frames at 1.5×: memory ×2.25 a sprite and several
-  sessions of renders)? If the houses pass, the
-  plaza passes, the slice passes, art outside it may be `final`, and Mir's
-  scale starts (T59).
+- [ ] **GATE 12d** — the plaza's houses again, on the phone (the web
+  build on itch.io, or the APK from the `dev` release), by day and by
+  night. Play notes: do the faded whitewash and the few cracks look
+  right; do the townhouses read as L shapes from the camera; do the houses
+  pass now? If they pass, the plaza passes, the slice passes, art outside
+  it may be `final`, and Mir's scale starts (T59, with T64 beside it).
 
 ### Mir's scale: the engine (owner, 2026-11-21)
 
@@ -461,9 +443,12 @@ Saltmere reloads each time the hero leaves an interior or a dungeon, so its
 load time is felt often.
 
 Ordered at Gate 11 (owner: characters first): these cards start after
-Milestone 13 and Gate 12 (Gate 12: the plaza first, so after Gate 12c), and
-their gates are 13 and 14. The engine comes
-first: it changes nothing on screen.
+Milestone 13 and Gate 12 (Gate 12: the plaza first; Gate 12c: the houses
+first, nothing beside them; so after Gate 12d), and their gates are 13 and
+14. The engine comes first: it changes nothing on screen. Side by side
+(owner, 2026-11-22; see "Side by side"): T64 and then T64b beside T59–T63, and T60b,
+T61, T62 and T63 together once T60 is ticked. Gate 12c split T60's
+monsters off into T60b (T60 was the largest card in the queue).
 
 - [ ] **T59 The map code in its own file** — model: top model (budget 40
   tool calls) — `sketch`
@@ -504,12 +489,7 @@ first: it changes nothing on screen.
   - `update_sectors()`, called from `_process`: build every sector within
     `SECTOR_BUILD` (2) sectors of the hero's (Chebyshev), at most 2 a frame
     (all of them at load); free those beyond `SECTOR_FREE` (3). Small maps
-    build everything at load.
-  - Monsters: spawns are kept per sector; a built sector makes its
-    monsters, a freed one removes them and keeps each one's alive or dead
-    and respawn time left; a sector with an engaged monster isn't freed.
-    NPCs stay map-wide (few, in town); `sync_actor_shadows` and
-    `update_prop_fade` skip anything beyond `AI_SLEEP`.
+    build everything at load. Monsters stay map-wide here (T60b).
   - The two costs found on 2026-11-21: `build_block_shadows` sorts with no
     list search (per sector), and `draw_fx`/`_draw_overlay` draw a
     portal's rings and label only when it is on screen.
@@ -519,17 +499,36 @@ first: it changes nothing on screen.
     and walks plaza → forest for 10 s (as `perf_logic.gd`), timing the load
     and the frames; then the same with Saltmere's rows tiled 4×4 (320×320)
     through `load_map_def`. `PASS big_map` if the big map loads in at most
-    3× and walks in at most 1.5× the small map's times, and props and
-    monsters are built round the hero where the walk ends. All tests pass;
+    3× and walks in at most 1.5× the small map's times, and props are
+    built round the hero where the walk ends. All tests pass;
     `perf_render` within ±10 draw calls of before.
   - Images: one shot while walking over a sector border (nothing missing
     on screen), viewed once.
-  - Files: `world.gd`, `main.gd` (`_process`, `update_monsters`,
-    `sync_actor_shadows`, `update_prop_fade`, `draw_fx`, `_draw_overlay`),
+  - Files: `world.gd`, `main.gd` (`_process`, `draw_fx`, `_draw_overlay`),
     new `tools/tests/big_map.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
+
+- [ ] **T60b Monsters by sector** — model: top model (budget 35) —
+  `sketch`
+  - Side by side, after T60 (see "Side by side").
+  - Why: the province will hold about 350 monsters (T66); updating all of
+    them every frame costs what the static things cost before T60. Split
+    off T60 at Gate 12c.
+  - Spawns are kept per sector (T60's sectors); a built sector makes its
+    monsters, a freed one removes them and keeps each one's alive or dead
+    and respawn time left; a sector with an engaged monster isn't freed.
+    NPCs stay map-wide (few, in town); `sync_actor_shadows` and
+    `update_prop_fade` skip anything beyond `AI_SLEEP`.
+  - Test: `big_map.gd` also checks that monsters are built round the hero
+    where the walk ends and none far from him, and that a monster killed
+    before walking away is still dead, its time counted, on coming back.
+    All tests pass.
+  - Images: none (nothing changes on screen).
+  - Files: `world.gd`, `main.gd` (`update_monsters`, `sync_actor_shadows`,
+    `update_prop_fade`), `tools/tests/big_map.gd`.
 
 - [ ] **T61 Walls in one draw call a block** — model: Sonnet (budget 40) —
   `sketch`
+  - Side by side, after T60 (see "Side by side").
   - Why: every `WallBlock` draws three faces with `draw_polygon`: three
     draw calls a block, which never batch. Walls are 198 of the Hollow
     Deep's 331 (T55); the province's ridge and crags and the tangled floors
@@ -552,6 +551,7 @@ first: it changes nothing on screen.
     `CLAUDE.md` (baseline line), `PLAN.md` (Later's draw-call line).
 
 - [ ] **T62 Twelve grounds a map** — model: Sonnet (budget 30) — `sketch`
+  - Side by side, after T60 (see "Side by side").
   - Why: `ground.gdshader` blends at most 8 grounds a map and Saltmere uses
     7; the province's heath, mud, scree and burnt earth need four more.
   - `SPLAT_MAX` 12: a third weights texture (`weights2`), `mat_info[12]`,
@@ -568,6 +568,7 @@ first: it changes nothing on screen.
 
 - [ ] **T63 Minimap, full map and coordinates** — model: Sonnet (budget
   35) — `sketch`
+  - Side by side, after T60 (see "Side by side").
   - Why: today's minimap draws the whole map at 1.15 px a tile; at 256×256
     it would be 590 px wide. Mir showed where you stand as coordinates, a
     small map round you and a big map.
@@ -593,6 +594,7 @@ first: it changes nothing on screen.
 ### Mir's scale: the Saltmere province
 
 - [ ] **T64 The province on paper** — model: Sonnet (budget 35) — `sketch`
+  - Side by side with T59–T63 (see "Side by side").
   - Why: the owner approves the land's shape before anything is built.
   - `tools/gen_world.py` builds today's 80×80 Saltmere exactly as now (same
     random sequence) and pastes it at `TOWN = (88, 176)` in a 256×256
@@ -629,10 +631,99 @@ first: it changes nothing on screen.
     PLAN.md and apply these notes to the province picture: …").
   - Files: `tools/gen_world.py`, `tools/mockups/province.png`.
 
+- [ ] **T64b The town on paper** — model: Sonnet (budget 40) — `sketch`
+  - Side by side with T59–T63, after T64 (both edit `tools/gen_world.py`;
+    see "Side by side").
+  - Why: owner, 2026-11-23, after the Gate 12c review: "a plan drawn from
+    above that maps onto how organic fishing villages develop over time:
+    harbour and crossroads/market area". Today's Saltmere is a planned
+    town (a walled rectangle, one straight east–west street, two rows of
+    houses, a square plaza), so Gate 6's "too similar and too modern" is
+    the layout as much as the houses.
+  - `tools/gen_world.py` lays the town out in the order a fishing village
+    grows, each layer on top of the last:
+    1. the landing: a cove or beach where boats were drawn up, the first
+       cottages and fish cellars tight along it, gable end to the sea;
+    2. the road inland, from the landing to the north gate (which stays
+       where it is: T64's road and the playthrough leave through it), with
+       houses along it on narrow plots;
+    3. the crossroads: where the coast road (along the shore, east and
+       west) meets the road inland, the way widens into the market, a
+       funnel or a triangle: today's plaza;
+    4. the harbour: a stone quay, warehouses, net lofts and salting houses
+       with the saltcooper beside them, the lighthouse where it is on the
+       point, and a ropewalk at the town's edge (a long straight strip of
+       open ground with posts);
+    5. infill: yards and outbuildings behind the frontages, lean-tos and
+       L-shaped wings, narrow lanes down between the houses to the shore;
+    6. the wall, built later round the old core, with its gate on the road
+       inland, and a few newer houses (up to 6) outside it along the road.
+  - Rules:
+    - the plaza, its four houses (T81–T89), the stalls, the well and the
+      inn keep their tiles; everything else in the town may move or change
+      size; inside the town the coastline may change (the cove, the quay
+      built out), and the sea stays along the south;
+    - today's building kinds only (cottage, townhouse, inn, smithy,
+      warehouse, lighthouse: the v0.1 fence): a net loft or a salting house
+      is a warehouse or a cottage by another name; every interior keeps its
+      map and goes with its building's door;
+    - buildings stay on the grid (ridges along u or v); the plan looks grown
+      through staggered frontages (set back 0–2 tiles), plots of different
+      widths, streets that widen and narrow, and lanes that step across the
+      grid;
+    - easy to find your way: the harbour front and the road inland at least
+      3 tiles wide end to end; lanes 1–2 tiles; no dead end longer than 6
+      tiles; every door reachable from the market;
+    - outside the town (the north-east wood, the wilds and their foxes, the
+      farmhouse, the shore beyond the harbour) as today.
+  - This session writes only pictures: `python3 tools/gen_world.py --town
+    tools/mockups/town.png` (the 80×80 at 8 px a tile, coloured by ground
+    and kind, each building outlined with its name, the two routes and the
+    wall drawn over, and the A* walking distances market → north gate,
+    market → quay and farthest door → market printed on it), and
+    `tools/mockups/town_growth.png` (six small panels: the town after each
+    layer). `data/world_saltmere.gd` stays as it is.
+  - Test: none (the game doesn't change).
+  - Images: `town.png`, viewed once. The owner looks at both pictures in
+    the pull request (with T64's) before T64c, and sends changes as a
+    tweak session ("Read PLAN.md and apply these notes to the town
+    picture: …").
+  - Files: `tools/gen_world.py`, `tools/mockups/town.png`,
+    `tools/mockups/town_growth.png`.
+
+- [ ] **T64c The town in the game** — model: top model (budget 50) —
+  `sketch`
+  - After the owner approves T64b's picture; on today's 80×80 map, before
+    T65 pastes the town into the province.
+  - `tools/gen_world.py` writes the approved town into
+    `data/world_saltmere.gd` (80×80; outside the town as today, with the
+    same random sequences wherever nothing moved).
+  - Buildings: one that keeps its kind and size keeps its render under its
+    new name (`git mv` its `bld_` and `bldshadow_`, and its anchors' keys in
+    `data/props.gd`); new or resized ones are rendered in today's look for
+    their kind (`render_buildings.py`; the plaza's look on them is Later's
+    line). The slice's four don't change.
+  - Everything fixed in the town moves with what it belongs to: NPC and
+    sentry posts, lamps and their lights (the owner's tweaked numbers
+    kept), fires, sound spots (the smithy's anvil), `ambience_zones`,
+    `start_view`, quest markers, `data/interiors.gd`'s doors and steps, and
+    the town's tiles in the tests and `dev_menu.gd` (grep `Vector2i(` in
+    each file that loads Saltmere). T87's things round the houses are
+    re-placed round the moved houses by its `Random(1213)`.
+  - Test: all tests pass (the playthrough still walks from town to the
+    cave through the north gate); `perf_render`'s town spots under 400
+    draw calls.
+  - Images: one shot of the market from the road inland at 1920×1080,
+    viewed once.
+  - Files: `tools/gen_world.py`, `data/world_saltmere.gd`, `data/maps.gd`,
+    `data/interiors.gd`, `data/props.gd`, `tiles/saltmere/bld_*` and
+    `bldshadow_*`, `tools/render_buildings.py` (only if a kind needs a new
+    size), `tools/tests/*.gd`, `dev_menu.gd`, `CLAUDE.md`.
+
 - [ ] **T65 The province in the game** — model: Sonnet (budget 45) —
   `sketch`
-  - `gen_world.py` writes the approved land into `data/world_saltmere.gd`
-    (256×256).
+  - `gen_world.py` writes the approved land round T64c's town into
+    `data/world_saltmere.gd` (256×256).
   - Every fixed Saltmere tile moves by `TOWN`: `data/maps.gd` gets
     `const TOWN := Vector2i(88, 176)` and writes its Saltmere tiles as
     `Vector2i(x, y) + TOWN` (ambience zones, sound spots, fires, lights,
@@ -677,7 +768,7 @@ first: it changes nothing on screen.
     (4–10), elites 15%. About 350 monsters in about 40 lists; the lists
     round each dungeon mouth are the densest (Mir's mouths were busy).
   - Dungeons keep row-character spawns (T70 builds on them). A list's
-    monsters belong to the sectors of the tiles they stand on (T60).
+    monsters belong to the sectors of the tiles they stand on (T60b).
   - Test: new `tools/tests/spawns.gd` (in `run_all.sh`): a list of 8 puts 8
     within `r`; a killed one comes back after its time on another tile in
     its area; nothing spawns within 12 tiles of a town gate.
@@ -719,8 +810,10 @@ first: it changes nothing on screen.
     `data/sounds.gd`, `data/maps.gd`.
 
 - [ ] **GATE 13** — owner walks the province from a new save on the phone
-  (the dev menu to skip ahead). Play notes: does it feel big, and far from
-  town out there; can you find both dungeon mouths without getting lost
+  (the dev menu to skip ahead). Play notes: does the town read as a
+  fishing village grown over time (the harbour, the market at the
+  crossroads, the lanes), and is it easy to find your way through; does it
+  feel big, and far from town out there; can you find both dungeon mouths without getting lost
   (coordinates, the Map tab); is the walk to them too long or too short;
   do the hunting grounds feel like Mir's (how many monsters, how they
   toughen); any stutter while walking or long loads on the phone; does
@@ -880,12 +973,14 @@ first: it changes nothing on screen.
   inside the slice.
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
 - Older, more varied buildings for the rest of Saltmere (owner, Gate 6:
-  "too similar and too modern"): the look picked at T85 on every house
-  outside the slice once Gate 12c passes the plaza's, with T83's relief,
-  T85–T86's details and T87's things round them, at 1× (Gate 12b: the
-  1.5× houses look no sharper on the phone than the 1× stalls and people
-  round them; the slice's four stay at 1.5×); the current tidy
-  `timber_house` kinds go to the v0.2 city.
+  "too similar and too modern"): the plaza's look on every house outside
+  the slice once a gate passes the plaza's (T81's village, T83's relief,
+  T85–T86's details, T88's faded whitewash, L plans like T89's where a
+  footprint allows, T87's things round them), at 1× (Gate 12b: the 1.5×
+  houses look no sharper on the phone than the 1× stalls and people round
+  them; the slice's four stay at 1.5×); the current tidy `timber_house`
+  kinds go to the v0.2 city. After T64c (the town's new plan), so each
+  house is rendered once.
 - Town wall, gates and lighthouse: the same true-size check as the
   houses (the lighthouse is still the old 3x3 render). The slice's street
   ends at a town gate.
@@ -914,7 +1009,7 @@ first: it changes nothing on screen.
 - More draw-call room if a gate needs it (measured 2026-11-21 in the Hollow Deep): the HUD
   layer costs 86 draw calls on every map (T45). (The wall faces' atlas is T61.)
 - Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
-  3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12) into monsters /
+  3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12, 3,639 at Gate 12c) into monsters /
   NPCs / map / UI files (top model, one session, no behaviour change). Do
   it when a card can no longer name its functions within the 400-line
   reading limit. The map part is T59 (Mir's scale); monsters, NPCs and UI
@@ -962,7 +1057,7 @@ first: it changes nothing on screen.
 
 ## Parking lot (one line each; reviewed at gates)
 
-- Parallel sessions (owner, 2026-11-22, for the Gate 12c review): write which cards may run side by side (T64 beside T59–T63; T61, T62 and T63 after T60), loosen the start-of-session check, and merge one pull request at a time.
+Empty (cleared at Gate 12c: the parallel-sessions line became "Side by side").
 
 ## Log
 
@@ -970,7 +1065,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-22 | Gate 12b review | DONE | ~50 | none (`.md` only); T84's PR #104 green (run 232) | Top model; no game code. Step check: `main` still showed T84 unticked; its branch (`ccr-76ee7da5-9h6db1`) was done and green (run 232, also the build on itch.io) but its session had opened no pull request, so the review opened #104 and built on it. No play notes in the message; seven tap questions. Viewed at 1920×1080 `w_merchant` (and a 1:1 crop), `w_night` and the four houses at 1:1: cobbles life-size and lit, edges ragged, houses crisp but plain, clean and bare. Owner: the ground passes, the borders are ragged enough, night holds up, the 1.5× houses look no sharper than the 1× stalls and people (Later's 1.5× line dropped); the houses are "closer, not yet", lacking all four things asked about (shapes, walls, roofs, things round them); "show me both first" on Norse. Cards T85 (the cottage both ways, a picture), T86 (the chosen look on the four), T87 (props round them), Gate 12c; Mir's scale after it. Since Gate 12: T82 ~22 of 30, T82b ~16 of 30, T83 ~45 of 40 (a 15-min render), T84 ~35 of 35 but no pull request (end step 4 missed). Archived the Gate 12 fixes, Gate 12b and their Log rows; CI filled in. |
-| 2026-11-22 | Owner request: the plaza's stalls and props at 1.5× | DONE | ~33 | pending | After the Gate 12b review the owner asked to try 1.5× on the stalls anyway, "to see if it improves the look" (scope by tap: the stalls, the well, the lampposts, barrels, crates and goods; its own pull request). `render_props3d.py` `"scale": SCALE` (1.5) on those seven kinds: `new_scene(scale=)` renders the same view at 1.5× the pixels, `cut_scaled` crops the model at 1.5× (anchor `[x, y, 1.5]`) and shrinks its shadow back to 1×; all 15 variants re-rendered (about a minute each; a first run stopped on numpy ints in the anchor and truncated `data/props.gd`, restored from git and rerun). `main.gd` `sprite_scale(tex)`: `build_prop` draws at 1/s, `place_structures` passes s to `add_building`. All tests pass; render budget as before (worst 334 calls, 54 MB; plaza 326 calls, 51 MB). `tools/mockups/props_1x_vs_1_5x.png` (the plaza at 1:1, before and after) viewed: same places and sizes, crisper canvas, wood and stone. |
-| 2026-11-22 | T86 The chosen look (Village) on the plaza's houses | DONE | ~60 | pending | Owner picked Village. `render_buildings.py`: new `thatch_roof` (flat slopes, 0.35 m cut edge with straw ends, block-cut ridge 0.5 m with toothed lower edge and crossed spars), course-band Bump 0.6→0.1, `roof_age` (age + moss on the lowest third; also the smithy's plank roof), ladder on the cottage's +u face (bay 3), smithy hanging sign with horseshoe (`sign=True`, 0.4 m out) and `worn`/`sag`. The smithy has no hood, lantern or woodpile (open front, a card departure). Four `bld_`/`bldshadow_` re-rendered (other buildings restored: Blender output differs by a few bytes); two shadow PNGs trimmed of a stray-pixel margin and their anchors shifted. All 19 local tests pass; `w_merchant` viewed at 1920×1080. |
-| 2026-11-23 | T87 Things round the houses | DONE | ~30 | pending | `render_props3d.py`: `@woodpile`, `@handcart`, `@hurdle` (x and y) and `@bench`, 1.5× with rendered shadows, in the village look (weathered planks). `gen_world.py` (`Random(1213)`): 4–5 per house on the tiles touching it (dirt `,` and, where the apron is grass, `.`: a card departure), none near a door or the smithy's front, reach from the plaza and the ring round each house kept; the diff is prop characters only. `data/maps.gd` chars A U p t Y. All 19+ tests pass, plaza 334 draw calls (night 310), `w_merchant` viewed at 1920×1080. |
+| 2026-11-23 | Gate 12c review | DONE | ~53 | none (`.md` only) | Top model; no game code. Step check: `main` at T87's merge (run 245 green), no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: `w_merchant` at 1920×1080 and the four houses at 1:1 by day and by night (a scratch script: the hero past each front corner, `camera.offset` lifted, the HUD hidden; T88 makes it `screenshots.gd`'s `h_*` spots), sent to the owner. Seen: T85–T87's parts all there; the cracks a net of polygons; the wattle holes like stamped ovals; moss like camouflage on the smithy's roof; the door lanterns dark at night. Owner: "close", not yet; faded whitewash for the coffee colour; the cracks fixed (the other three kept); the two townhouses L-shaped (by tap); the people stay 1×; the houses first, nothing beside them. Cards T88 (whitewash, cracks), T89 (the L-shaped townhouses, top model: `add_building` sorts by the real tiles), Gate 12d; T60's monsters split off into T60b; "Side by side" written from the Parking lot. Since Gate 12b: T85 wrote no Log row (added from git), T86 ~60 of 45, T87 ~30 of 40, the 1.5× props ~33 of 40. Archived Gate 12b's note, T85–T87, Gate 12c and their Log rows; CI filled in. After the review the owner asked for the town planned the way a fishing village grows (the harbour, the crossroads market): T64b (the town on paper, beside T59–T63 after T64) and T64c (the town in the game, before T65); the v0.1 box, Later and Gate 13 say so. |

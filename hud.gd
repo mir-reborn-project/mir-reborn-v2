@@ -3,7 +3,7 @@ extends Control
 # tools/mockups/ui_preview.gd (T45). Top left: level medallion, HP and mana
 # gauges, XP bar, gold, quest tracker. Bottom left: potion and tonic rings.
 # Bottom right: the skill arc (first owned ability big, the rest small).
-# Right, under the minimap: Bag and Talents tabs. Top centre: the boss bar.
+# Right, under the minimap: Bag, Talents and Map tabs. Top centre: the boss bar.
 # main.gd calls refresh() every frame and rebuild_skills() when talents change.
 
 const Inventory := preload("res://inventory.gd")
@@ -81,14 +81,16 @@ func setup(game) -> void:
 	quest_label = label("", body(), 20, Color(0.93, 0.9, 0.84), Vector2(16, 150), Vector2(520, 60), HORIZONTAL_ALIGNMENT_LEFT, 5)
 	# tabs under the minimap
 	talent_label = null
-	for i in 2:
-		var p := Vector2(1148, 232 + i * 58)
+	for i in 3:
+		var p := Vector2(1148, 246 + i * 58)
 		pic("ui/tab.png", p)
-		var l := label(["BAG", "TALENTS"][i], head(), 17, GOLD, p, Vector2(124, 54), HORIZONTAL_ALIGNMENT_CENTER, 3)
+		var l := label(["BAG", "TALENTS", "MAP"][i], head(), 17, GOLD, p, Vector2(124, 54), HORIZONTAL_ALIGNMENT_CENTER, 3)
 		var b := flat_button(Rect2(p, Vector2(124, 54)))
 		if i == 0:
 			bag_button = b
 			b.pressed.connect(g.toggle_bag)
+		elif i == 2:
+			b.pressed.connect(g.toggle_map)
 		else:
 			talent_button = b
 			talent_label = l

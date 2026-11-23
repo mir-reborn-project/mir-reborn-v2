@@ -42,7 +42,7 @@ const Interiors := preload("res://data/interiors.gd")
 const Maps := preload("res://data/maps.gd")
 const Props := preload("res://data/props.gd")
 const SIDE_SPAN := 4.0      # wall_side.png covers 4 tiles along a wall run
-const SPLAT_MAX := 8
+const SPLAT_MAX := 12
 const TILE_H := 64
 const TILE_W := 96
 const TOP_SPAN := 4.0       # wall_top.png covers 4x4 tiles
@@ -1254,7 +1254,9 @@ func build_splat() -> void:
 	if game.ground_names.size() > SPLAT_MAX:
 		push_error("%s has %d ground types; ground.gdshader blends at most %d" % [game.map_id, game.ground_names.size(), SPLAT_MAX])
 		return
-	var imgs := [Image.create(game.map_w, game.map_h, false, Image.FORMAT_RGBA8), Image.create(game.map_w, game.map_h, false, Image.FORMAT_RGBA8)]
+	var imgs := []
+	for _k in 3:
+		imgs.append(Image.create(game.map_w, game.map_h, false, Image.FORMAT_RGBA8))
 	for y in game.map_h:
 		for x in game.map_w:
 			var g := game.ground[y * game.map_w + x]
@@ -1266,6 +1268,7 @@ func build_splat() -> void:
 	game.splat_mat.shader = GroundShader
 	game.splat_mat.set_shader_parameter("weights0", ImageTexture.create_from_image(imgs[0]))
 	game.splat_mat.set_shader_parameter("weights1", ImageTexture.create_from_image(imgs[1]))
+	game.splat_mat.set_shader_parameter("weights2", ImageTexture.create_from_image(imgs[2]))
 	game.splat_mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
 	game.splat_mat.set_shader_parameter("map_size", Vector2(game.map_w, game.map_h))
 	var relief: Dictionary = cfg.get("relief", {})

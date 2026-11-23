@@ -877,11 +877,9 @@ func build_minimap() -> void:
 			data[k * 4 + 2] = c.b8
 			data[k * 4 + 3] = 255
 	var img := Image.create_from_data(game.map_w, game.map_h, false, Image.FORMAT_RGBA8, data)
-	game.minimap.tex = ImageTexture.create_from_image(img)
-	var k := game.MINIMAP_SCALE
-	game.minimap.size = Vector2((game.map_w + game.map_h) * k, (game.map_w + game.map_h) * k * 0.66)
-	game.minimap.position = Vector2(1270 - game.minimap.size.x, 96)
-	game.minimap.queue_redraw()
+	game.minimap.set_map(img)
+	game.map_view.set_map(img)
+	game.map_view.visible = false
 
 
 func touches_open(t: Vector2i) -> bool:

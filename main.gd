@@ -892,6 +892,7 @@ func add_actor_shadow(spr: Sprite2D) -> void:
 func sync_actor_shadows() -> void:
 	if sun == Vector2.ZERO:
 		return
+	var hc := grid_to_screen(draw_grid) + Vector2(0, GROUND_DROP)
 	var i := 0
 	while i < actor_shadows.size():
 		var spr = actor_shadows[i][0]
@@ -899,6 +900,11 @@ func sync_actor_shadows() -> void:
 		if not is_instance_valid(spr) or spr.is_queued_for_deletion():
 			sh.queue_free()
 			actor_shadows.remove_at(i)
+			continue
+		# T60b: beyond AI_SLEEP (tiles, Chebyshev, read off the screen offset) the actor sleeps and so does its shadow
+		var d: Vector2 = (spr as Sprite2D).position - hc
+		if (absf(d.x) / (TILE_W * 0.5) + absf(d.y) / (TILE_H * 0.5)) * 0.5 > AI_SLEEP:
+			i += 1
 			continue
 		sh.visible = spr.visible
 		sh.texture = spr.texture
@@ -2090,6 +2096,7 @@ func tick_rot(m: Dictionary, delta: float) -> void:
 
 
 func update_monsters(delta: float) -> void:
+	world.clock += delta    # T60b: a freed sector's dead count down by it
 	for m: Dictionary in monsters:
 		var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 		if not m["alive"]:

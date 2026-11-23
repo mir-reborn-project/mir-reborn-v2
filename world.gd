@@ -17,6 +17,9 @@ var built := {}             # Vector2i sector -> {"nodes", "decals", "glows"} fo
 var build_queue: Array[Vector2i] = []
 var hero_sector := Vector2i(-999, -999)
 var all_built := false      # a small map: everything was built at load
+const NO_SECTOR := Vector2i(-999, -999)   # a monster no sector keeps (summoned, dev-menu spawns)
+var held: Array[Vector2i] = []   # T60b: sectors past SECTOR_FREE kept while one of their monsters is engaged
+var clock := 0.0            # game seconds (main's update_monsters): a freed sector's dead count down while away
 var map_chars: Array[String] = []
 var door_tiles := {}        # every 'd' tile on the map (a door frame looks at its neighbours)
 var torch_at := {}          # wall tile -> [offset, outward]: decided map-wide at load so torches come out the same every time
@@ -227,6 +230,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	sectors.clear()
 	built.clear()
 	build_queue.clear()
+	held.clear()
 	hero_sector = Vector2i(-999, -999)
 	door_tiles.clear()
 	torch_at.clear()
@@ -403,8 +407,8 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 				best = g
 		game.ground[t.y * game.map_w + t.x] = best
 
-	# Pass 3: what stands on each floor tile. Portals, monsters and townsfolk are map-wide;
-	# decals and glows are made when their sector is built (build_decor).
+	# Pass 3: what stands on each floor tile. Portals and townsfolk are map-wide; monsters (T60b),
+	# decals and glows are made when their sector is built (build_monsters, build_decor).
 	for t in marked:
 		var ch: String = chars[t.y * game.map_w + t.x]
 		if pdefs.has(ch):
@@ -416,7 +420,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			door_tiles[t] = true
 			sector_data(t)["doors"].append(t)
 		if spawns.has(ch):
-			game.spawn_monster(spawns[ch], t)
+			sector_data(t)["spawns"].append({"type": spawns[ch], "tile": t})
 		if npcdefs.has(ch):
 			game.spawn_npc(npcdefs[ch], t, rng)
 			if game.map_def.get("crowds", false) and npcdefs[ch] in Chatter.GROUP_KINDS:
@@ -485,7 +489,7 @@ func sector_of(t: Vector2i) -> Vector2i:
 func sector_data(t: Vector2i) -> Dictionary:
 	var s := sector_of(t)
 	if not sectors.has(s):
-		sectors[s] = {"blocks": [], "props": [], "doors": [], "lamps": [], "fixed": [], "blds": [], "structs": []}
+		sectors[s] = {"blocks": [], "props": [], "doors": [], "lamps": [], "fixed": [], "blds": [], "structs": [], "spawns": []}
 	return sectors[s]
 
 
@@ -497,15 +501,17 @@ func keep(n: Node) -> void:
 
 # Builds the sectors within SECTOR_BUILD of the hero's, nearest first, at most SECTOR_PER_FRAME
 # a frame (all of them when now), and frees those beyond SECTOR_FREE. Called from main's _process.
+# A sector with an engaged monster isn't freed: it is held and tried again every frame.
 func update_sectors(now := false) -> void:
 	if all_built or game.map_w == 0:
 		return
 	var hs := sector_of(game.player)
 	if hs != hero_sector:
 		hero_sector = hs
+		held.clear()
 		for s: Vector2i in built.keys():
 			if game.cheb(s - hs) > SECTOR_FREE:
-				free_sector(s)
+				held.append(s)
 		build_queue.clear()
 		var last := Vector2i(ceili(game.map_w / float(CHUNK)) - 1, ceili(game.map_h / float(CHUNK)) - 1)
 		for sy in range(maxi(0, hs.y - SECTOR_BUILD), mini(last.y, hs.y + SECTOR_BUILD) + 1):
@@ -513,6 +519,10 @@ func update_sectors(now := false) -> void:
 				if not built.has(Vector2i(sx, sy)):
 					build_queue.append(Vector2i(sx, sy))
 		build_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - hs).length_squared() < (b - hs).length_squared())
+	for i in range(held.size() - 1, -1, -1):
+		if not sector_engaged(held[i]):
+			free_sector(held[i])
+			held.remove_at(i)
 	var n := 0
 	while not build_queue.is_empty() and (now or n < SECTOR_PER_FRAME):
 		var s: Vector2i = build_queue.pop_front()
@@ -572,6 +582,50 @@ func build_sector(s: Vector2i) -> void:
 		game.chunk_nodes.append(ch)
 		cur.append(ch)
 	cur = []
+	build_monsters(s, d)
+
+
+# T60b: the sector's spawns become monsters. One its last freeing kept comes back at home with its
+# state (alive or dead, elite, the respawn time left, less the time it was away); the rest are new.
+func build_monsters(s: Vector2i, d: Dictionary) -> void:
+	var list: Array = d.get("spawns", [])
+	for i in list.size():
+		var sp: Dictionary = list[i]
+		var m = sp.get("m")
+		if m == null:
+			m = game.spawn_monster(sp["type"], sp["tile"])
+		else:
+			sp["m"] = null
+			var gone := clock - float(sp["at"])
+			m["respawn_t"] = float(m["respawn_t"]) - gone
+			m["corpse_t"] = float(m["corpse_t"]) - gone
+			if m["alive"]:
+				m["hp"] = m["maxhp"]
+			m["pos"] = m["home"]
+			m["draw"] = Vector2(m["home"])
+			m["engaged"] = false
+			m["biting"] = false
+			m["tell_t"] = 0.0
+			m["stun_t"] = 0.0
+			m["rot_t"] = 0.0
+			m["cast"] = null
+			var spr := Sprite2D.new()
+			spr.visible = false
+			spr.scale = Vector2.ONE * float(m["scale"])
+			spr.modulate = m["tint"]
+			game.actors.add_child(spr)
+			game.add_actor_shadow(spr)
+			m["spr"] = spr
+			game.monsters.append(m)
+		m["sector"] = s
+		m["spawn_i"] = i
+
+
+func sector_engaged(s: Vector2i) -> bool:
+	for m: Dictionary in game.monsters:
+		if m["engaged"] and m.get("sector", NO_SECTOR) == s:
+			return true
+	return false
 
 
 func free_sector(s: Vector2i) -> void:
@@ -591,6 +645,20 @@ func free_sector(s: Vector2i) -> void:
 	game.decals = game.decals.filter(func(dc: Dictionary) -> bool: return sector_of(dc["tile"]) != s)
 	for t: Vector2i in sectors.get(s, {}).get("props", []):
 		game.props_by_tile.erase(t)
+	# its monsters go, each kept on its spawn as it was (build_monsters brings it back)
+	var list: Array = sectors.get(s, {}).get("spawns", [])
+	for i in range(game.monsters.size() - 1, -1, -1):
+		var m: Dictionary = game.monsters[i]
+		if m.get("sector", NO_SECTOR) != s:
+			continue
+		var sp: Dictionary = list[m["spawn_i"]]
+		sp["m"] = m
+		sp["at"] = clock
+		(m["spr"] as Node).queue_free()
+		m["spr"] = null
+		if is_same(game.attack_target, m):
+			game.attack_target = null
+		game.monsters.remove_at(i)
 
 
 # A floor tile's glow or decals, seeded by the tile so they come out the same every time it is built.

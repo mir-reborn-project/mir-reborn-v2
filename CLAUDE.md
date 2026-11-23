@@ -91,7 +91,10 @@ locally to see them. Every green push also publishes a web build to the owner's 
   minimap) run at load and file what stands on each tile under its 16×16 sector (`sectors`); `build_sector` builds
   a sector's blocks, props, buildings and structures (by their top-left tile), doors, torches (decided map-wide by
   `plan_torch`), lamp glows, decals and glows (seeded by tile: `build_decor`), its ground and decal chunks and its
-  block-shadow mesh, all kept in `built[s]["nodes"]` (and `wall_nodes`). `update_sectors()` (from `_process`) builds
+  block-shadow mesh, all kept in `built[s]["nodes"]` (and `wall_nodes`). Monsters too (T60b): spawns are filed per sector
+  (`sectors[s]["spawns"]`), `build_monsters` makes them, `free_sector` takes them off `monsters` and keeps each
+  one's dict on its spawn (alive or dead, its respawn time less the time away, by `world.clock`); a sector with an
+  engaged monster is `held`, not freed. NPCs stay map-wide; `sync_actor_shadows` skips actors beyond `AI_SLEEP`. `update_sectors()` (from `_process`) builds
   those within `SECTOR_BUILD` (2) of the hero's, 2 a frame, and frees those beyond `SECTOR_FREE` (3); maps no
   bigger than `SMALL_MAP` (96) build every sector at load. Static shadows sit in `shadow_static`, one bin per
   texture (`bin_shadow`), so they batch with no sorting. `tools/tests/big_map.gd` (not in `run_all.sh`) times

@@ -26,7 +26,8 @@ its "One look" rule). Finished milestones and older Log rows are in
 - Town plan (owner, 2026-11-23): Saltmere laid out the way a fishing village
   grows over time (the landing, the road inland, the crossroads market, the
   harbour, infill, a later wall), on the tile grid and easy to find your way
-  through (PLAN's T64b–T64c).
+  through (PLAN's T64b–T64c). The market must not be symmetrical (owner,
+  after Gate 12d): no mirrored houses, stalls or lamps.
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.
@@ -277,9 +278,10 @@ ship, more stall types (fish, cloth, a forge with fire), Warrens clutter
 the heroes, townsfolk, Bones and Drowned all passed. At Gate 12b the
 plaza's ground and ragged borders passed (T82–T82b: true-size photos with
 the sun baked in), and the 1.5× houses looked no sharper on the phone than
-the 1× sprites round them. Weakest art left: the houses (Gate 12c:
-"close": a faded whitewash for the coffee-coloured daub, a few cracks for
-T85's net, the two townhouses L-shaped; PLAN's T88–T89, then Gate 12d).
+the 1× sprites round them. At Gate 12d the houses passed (T88's faded
+whitewash and few cracks, T89's L-shaped townhouses), and with them the
+plaza and the slice: art anywhere may be `final` now, held to the slice's
+look; PLAN's T90 lights the three door lanterns at night.
 The people stay 1× (Gate 12c); the plaza's stalls and props stay at 1.5×.
 Photos go in at their real size
 (Poly Haven's API lists `dimensions` in mm; a tile's edge is 1.05 m).

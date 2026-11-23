@@ -1981,9 +1981,9 @@ func place_buildings(chars: Array[String]) -> Dictionary:
 			covered[t] = true
 		var ba = Props.ANCHORS.get("%s/%s" % [theme["id"], stem])      # stored scale > 1: see add_building
 		if ba != null:
-			add_building(r, tex, Vector2(ba[0], ba[1]), float(ba[2]))
+			add_building(r, tex, Vector2(ba[0], ba[1]), float(ba[2]), g["tiles"])
 		else:
-			add_building(r, tex)
+			add_building(r, tex, null, 1.0, g["tiles"])
 		# its ground shadow, rendered with it on a larger canvas (tools/render_buildings.py)
 		var sh := try_tex("%sbldshadow_%d_%d.png" % [theme["dir"], r.position.x, r.position.y])
 		var a = Props.ANCHORS.get("%s/bldshadow_%d_%d" % [theme["id"], r.position.x, r.position.y])
@@ -2049,7 +2049,9 @@ func tile_groups(chars: Array[String], defs: Dictionary) -> Array:
 # anchor: the pixel of tex at the centre of the footprint, on the ground
 # (default: where tools/render_buildings.py puts it).
 # stored_scale s: the texture is s times the screen size (drawn at 1/s); anchor_px is in texture px.
-func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0) -> void:
+# tiles: the footprint's own tiles (place_buildings). One that doesn't fill its rectangle (T89's L-shaped
+# townhouses) sorts each slice by the front edge of its own tiles there, not the rectangle's.
+func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = []) -> void:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -2066,9 +2068,12 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 	var lc := grid_to_screen(Vector2(x0 - 0.5, y1 + 0.5))
 	var bc := grid_to_screen(Vector2(x1 + 0.5, y1 + 0.5))
 	var rc := grid_to_screen(Vector2(x1 + 0.5, y0 - 0.5))
+	var own: Array = tiles if tiles.size() < w * d else []     # empty for a rectangle: it sorts as before
 	var edge := func(sx: float) -> float:
 		if sx <= lc.x:
 			return lc.y
+		if not own.is_empty() and sx < rc.x:
+			return tiles_front(own, sx)
 		if sx <= bc.x:
 			return lerpf(lc.y, bc.y, (sx - lc.x) / (bc.x - lc.x))
 		if sx <= rc.x:
@@ -2090,7 +2095,18 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 		actors.add_child(spr)
 		wall_nodes.append(spr)
 		slices.append(spr)
-	buildings.append({"rect": r, "slices": slices, "top": origin.y})
+	buildings.append({"rect": r, "slices": slices, "top": origin.y, "tiles": own})
+
+
+# The front edge of a footprint that isn't a rectangle at screen x: the lowest point there of its tiles' diamonds.
+func tiles_front(tiles: Array, sx: float) -> float:
+	var y := -INF
+	for t: Vector2i in tiles:
+		var c := grid_to_screen(Vector2(t))
+		var dx := absf(sx - c.x)
+		if dx <= TILE_W * 0.5:
+			y = maxf(y, c.y + TILE_H * 0.5 * (1.0 - dx / (TILE_W * 0.5)))
+	return y
 
 
 # Stand-in shadow for a building with no rendered one: its footprint, eaves and
@@ -2175,10 +2191,14 @@ func update_prop_fade() -> void:
 		# (columns behind the hero too), so the window is never cut off at a corner
 		var near: Array = []
 		var covers := false
+		# T89: round a footprint that isn't a rectangle only the columns over the hero's body count, so a hero in
+		# an L's notch (in front of both inner walls) gets no window from the wing's front further along
+		var over := SEE_THROUGH_R + SLICE_W if (b.get("tiles", []) as Array).is_empty() else SLICE_W * 0.5 + 24.0
 		for spr: Sprite2D in b["slices"]:
-			if absf(spr.position.x - hc.x) < SEE_THROUGH_R + SLICE_W:
+			var dx := absf(spr.position.x - hc.x)
+			if dx < SEE_THROUGH_R + SLICE_W:
 				near.append(spr)
-				covers = covers or spr.position.y > feet
+				covers = covers or (spr.position.y > feet and dx < over)
 		if covers:
 			for spr: Sprite2D in near:
 				spr.material = see_through_mat

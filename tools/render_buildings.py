@@ -568,6 +568,8 @@ def new_scene(width, height, anchor_y, anchor_x=None, scale=1.0):
 
 
 def add_quad(name, pts, uvs, mat):
+    if BLOCK["swap"]:                  # T89: swapped axes mirror the faces: keep their winding
+        pts, uvs = list(pts)[::-1], list(uvs)[::-1]
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     vs = [bm.verts.new(p) for p in pts]
@@ -679,7 +681,7 @@ PRESETS = {
                 sill_g=1.0, win_h=1.2, u_win=(0, 2), sign=True, door_plain=False, dormer=False, leanto=False,
                 chimney=True, chim_v=1.3, gable=("plaster", "plaster"), gable_timbers=True, hoist=False,
                 win_w=0.9, recess=0.12, plinth=0.5, shutters=True, crook=0.0, sag=0.0, norse=False, worn=False, hood=False,
-                lantern=False, woodpile=False, ladder=False, shutter_col=(0.17, 0.21, 0.17),
+                lantern=False, woodpile=False, ladder=False, l_wing=None, shutter_col=(0.17, 0.21, 0.17),
                 wall="plaster", timber_tex="timber", foot_tex="stone", thatch=None, roof_tex="roof", seed=0),
     "townhouse": dict(foot=(7, 8), sign=False, door_plain=True),
     "cottage": dict(foot=(6, 7), tall=7.0, storeys=1, jetty=0.0, pitch=45, eave=0.4, sill_g=0.95, win_h=1.0,
@@ -712,11 +714,14 @@ PRESETS = {
                            seed=5, worn=True, sag=0.08, sign=True),   # T86: the shared parts that fit an open front, and the sign
 }
 # The four houses of the slice, by their top-left tile: (preset, overrides). No two alike.
+# l_wing (T89, the two townhouses): an L, the main range across the back and a cross wing at the front left with
+# its gable end to the street (see timber_house); gable_win: the windows (of 2 bays) on the main range's +u gable
+# end, wing_win: those (of 2) on the wing's +u side, facing the notch.
 LOOKS = {
     (8, 58): ("village_cottage", dict(ladder=True)),
-    (34, 58): ("village_house", {}),
+    (34, 58): ("village_house", dict(l_wing=dict(gable_win=(1,), wing_win=(0,)))),
     (8, 45): ("village_house", dict(chimney=False, leanto=False, u_win=(1, 3), jetty=0.3, pitch=54, wall="daub",
-                                    foot_tex="field", thatch="thatch", seed=23)),
+                                    foot_tex="field", thatch="thatch", seed=23, l_wing=dict(gable_win=(0, 1), wing_win=(1,)))),
     (22, 46): ("village_smithy", {}),
 }
 
@@ -793,7 +798,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     J = JETTY
 
     def P(p):
-        return g2w(p.x / M, p.y / M, p.z)
+        return P2(p, M)
 
     def poly(pts, mat, uvs=None):
         pts = [Vector(p) for p in pts]
@@ -1005,257 +1010,305 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         box(sx - 0.38, sx + 0.3, sy - 0.12, sy + 0.12, 0.76, 0.86, iron)
         box(sx + 0.3, sx + 0.55, sy - 0.07, sy + 0.07, 0.78, 0.86, iron)
 
-    if layout == "house":
-        # ---- ground plan ----
-        u0, u1, v0, v1 = -hw, hw + (J if storeys > 1 else 0), -hd, hd + (J if storeys > 1 else 0)
-        # volumes behind the faces
-        for s in range(storeys):
-            z0 = s * (STOREY + FLOOR_T)
-            j = J if s > 0 else 0.0
-            box(-hw, hw + j - INSET, -hd, hd + j - INSET, z0 if s == 0 else z0 - FLOOR_T, z0 + STOREY, plaster)
-        # plinth, in two pieces round the door
-        dx = door_u
-        for s0, s1 in ((-hw - PLINTH_OUT, dx - 0.8), (dx + 0.8, hw + PLINTH_OUT)):
-            fbox("y", s0, s1, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
-        fbox("x", -hd - PLINTH_OUT, hd + PLINTH_OUT, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
-        # ---- ground floor faces ----
-        gz0, gz1 = 0.0, STOREY - (FLOOR_T if storeys > 1 else 0.0)
-        wy = [(dx - DOOR_W / 2, dx + DOOR_W / 2, DOOR_SILL, DOOR_SILL + DOOR_H)]
-        # +v face: three bays (door in the middle one), one window on the right
-        ey = [-hw + (2 * hw) * i / 3 for i in range(4)]
-        wc = (ey[2] + ey[3]) / 2
-        wy.append((wc - WIN_W / 2, wc + WIN_W / 2, SILL_G, SILL_G + WIN_H))
-        wall_face("y", -hw, hw, gz0, gz1, 0.0, wy, plaster)
-        frame("y", -hw, hw, PLINTH_H, gz1, 0.0, 3, {2}, door_bay=1)
-        door("y", dx, 0.0)
-        window("y", wc, 0.0, SILL_G)
-        # +u face: four bays, windows in the first and third
-        ex = [-hd + (2 * hd) * i / 4 for i in range(5)]
-        wx = []
-        for i in K["u_win"]:
-            c = (ex[i] + ex[i + 1]) / 2
-            wx.append((c - WIN_W / 2, c + WIN_W / 2, SILL_G, SILL_G + WIN_H))
-        wall_face("x", -hd, hd, gz0, gz1, 0.0, wx, plaster)
-        frame("x", -hd, hd, PLINTH_H, gz1, 0.0, 4, set(K["u_win"]))
-        for i in K["u_win"]:
-            window("x", (ex[i] + ex[i + 1]) / 2, 0.0, SILL_G)
-        # ---- upper storeys, jettied on the two visible faces ----
-        for s in range(1, storeys):
-            z0 = s * (STOREY + FLOOR_T)
-            z1 = z0 + STOREY - (FLOOR_T if s < storeys - 1 else 0)
-            zf = z0 - FLOOR_T
-            # floor structure: rim board and joist ends standing out beneath it
-            box(-hw, hw + J, -hd, hd + J, zf, z0, timber)
-            for a in np.arange(-hw + 0.3, hw + J, 0.55):
-                fbox("y", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
-            for a in np.arange(-hd + 0.3, hd + J, 0.55):
-                fbox("x", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
-            fbox("y", -hw, hw + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)           # bearers under the rim
-            fbox("x", -hd, hd + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)
-            # +v face: window above the right-hand window, three bays
-            A0, A1 = -hw, hw + J
-            ey = [A0 + (A1 - A0) * i / 3 for i in range(4)]
-            c = (ey[1] + ey[2]) / 2
-            wall_face("y", A0, A1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H)], plaster)
-            frame("y", A0, A1, z0, z1, J, 3, {1})
-            window("y", c, J, z0 + SILL_U)
-            # +u face: four bays, windows over the ones below
-            B0, B1 = -hd, hd + J
-            ex = [B0 + (B1 - B0) * i / 4 for i in range(5)]
-            wl = [((ex[i] + ex[i + 1]) / 2) for i in K["u_win"]]
-            wall_face("x", B0, B1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in wl], plaster)
-            frame("x", B0, B1, z0, z1, J, 4, set(K["u_win"]))
-            for c in wl:
-                window("x", c, J, z0 + SILL_U)
-        if K["sign"]:
-            # hanging sign on an iron bracket by the door
-            sa = dx + 1.0
-            fbox("y", sa - 0.03, sa + 0.03, 0.0, 0.85, 2.3, 2.36, iron)
-            fbox("y", sa - 0.02, sa + 0.02, 0.0, 0.1, 2.0, 2.36, iron)
-            fbox("y", sa - 0.02, sa + 0.02, 0.8, 0.84, 2.0, 2.3, iron)
-            fbox("y", sa - 0.03, sa + 0.03, 0.3, 0.8, 1.65, 2.1, board)
-            fbox("y", sa - 0.035, sa + 0.035, 0.28, 0.82, 1.62, 1.66, iron)
-        if K["worn"]:
-            side_free = -1 if wc > dx else 1                     # the door's side away from the window
-            # hood over the door: a pent roof of planks on two brackets, 0.5 m deep
-            zh = 2.75 if J == 0 else 2.5                         # under a jetty it must clear the joists
-            hh = 0.75
-            sprofile("y", dx - hh, dx + hh, [(-0.02, zh), (0.52, zh - 0.2), (0.52, zh - 0.14), (-0.02, zh + 0.06)], planks)
-            for a in (dx - hh + 0.06, dx + hh - 0.12):
-                sprofile("y", a, a + 0.06, [(0.0, zh - 0.02), (0.0, zh - 0.5), (0.45, zh - 0.17)], timber)
-            # lantern on an iron bracket beside the door
-            la = dx + side_free * 0.95
-            if not K["sign"]:
-                fbox("y", la - 0.02, la + 0.02, 0.0, 0.36, 2.28, 2.32, iron)
-                fbox("y", la - 0.02, la + 0.02, 0.0, 0.05, 1.95, 2.32, iron)
-                fbox("y", la - 0.015, la + 0.015, 0.2, 0.36, 2.0, 2.28, iron)
-                fbox("y", la - 0.01, la + 0.01, 0.34, 0.36, 2.0, 2.3, iron)
-                fbox("y", la - 0.08, la + 0.08, 0.27, 0.43, 1.96, 1.99, iron)                      # lantern: base, glass, cap
-                fbox("y", la - 0.06, la + 0.06, 0.29, 0.41, 1.99, 2.17, lamp)
-                fbox("y", la - 0.09, la + 0.09, 0.26, 0.44, 2.17, 2.2, iron)
-                fbox("y", la - 0.05, la + 0.05, 0.3, 0.4, 2.2, 2.26, iron)
-            # a firewood stack beside the door: about 1.2 m long, 1.1 m high, 0.3 m deep, logs end-on
-            pa1 = dx + side_free * 0.85
-            pa0 = pa1 + side_free * 1.2
-            pa0, pa1 = min(pa0, pa1), max(pa0, pa1)
-            gdir = (g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()
-            rot = Vector((0, 0, 1)).rotation_difference(gdir).to_euler()
-            lrng = np.random.default_rng(K["seed"] + 40)
-            for r in range(9):
-                for c in range(9):
-                    if r >= 6 and lrng.random() < 0.3 * (r - 5):
+    # T89: one block, the footprint, for every house but an L (K["l_wing"]): the main range across the back (7 x 4,
+    # its ridge along u: built in its own axes with u and v swapped, see BLOCK) and the cross wing at the front left
+    # (4 x 4, its ridge along v, the door in the middle of its gable end), whose back end runs into the main range up
+    # to its ridge, so Blender draws the valleys where the two roofs cross. The notch at the front right is open.
+    # Per block: hw, hd (half sizes), o (centre, the house's metres), swap, dx (the door; None: no door), back (the
+    # roof's overhang behind), vg (the +v ground floor: bay edges, window bays, door bay), vu (the +v upper storeys:
+    # bays, window bays), ug, uu (the +u face, ground and upper: start, end, bays, window bays), main (the chimney,
+    # the lean-to, the roof's age, the sag).
+    blocks = [dict(hw=hw, hd=hd, o=(0.0, 0.0), swap=False, dx=door_u, back=EAVE, main=True,
+                   vg=([-hw + (2 * hw) * i / 3 for i in range(4)], (2,), 1), vu=(3, (1,)),
+                   ug=(-hd, hd, 4, tuple(K["u_win"])), uu=(-hd, hd + J, 4, tuple(K["u_win"])))]
+    if K["l_wing"] and layout == "house":
+        LW = K["l_wing"]
+        hm = 2 * M - 0.05                                   # both spans are 4 tiles, so the ridges meet at one height
+        ovm = -hd + hm                                      # the main range's centre (v): its back wall is the house's
+        ridge, vis = ovm + J / 2, ovm + hm                  # its ridge and its front wall (v)
+        ouw = -hw + hm                                      # the wing's centre (u): its -u wall is the house's
+        hdw, ovw = (hd - ridge) / 2, (hd + ridge) / 2       # the wing runs back to the main range's ridge
+        dxw = door_u - ouw
+        eg = [-hm, dxw - 0.66, dxw + 0.66, hm]              # the door's bay round it, the window in the wider one
+        blocks = [
+            dict(hw=hm, hd=hw, o=(0.0, ovm), swap=True, dx=None, back=EAVE, main=True,
+                 vg=([-hm, 0.0, hm], tuple(LW["gable_win"]), None), vu=(2, tuple(LW["gable_win"])),
+                 ug=(-hw, hw, 4, (3,)), uu=(-hw, hw + J, 4, (3,))),
+            dict(hw=hm, hd=hdw, o=(ouw, ovw), swap=False, dx=dxw, back=0.0, main=False,
+                 vg=(eg, (0,) if eg[1] - eg[0] >= eg[3] - eg[2] else (2,), 1), vu=(2, (0, 1)),
+                 ug=(vis - ovw, hdw, 2, tuple(LW["wing_win"])), uu=(vis + J - ovw, hdw + J, 2, tuple(LW["wing_win"]))),
+        ]
+    sag = None
+    for blk in blocks:
+        hw, hd, dx = blk["hw"], blk["hd"], blk["dx"]
+        BLOCK.update(o=blk["o"], swap=blk["swap"])
+        wins.clear()
+        if layout == "house":
+            # ---- ground plan ----
+            u0, u1, v0, v1 = -hw, hw + (J if storeys > 1 else 0), -hd, hd + (J if storeys > 1 else 0)
+            # volumes behind the faces
+            for s in range(storeys):
+                z0 = s * (STOREY + FLOOR_T)
+                j = J if s > 0 else 0.0
+                box(-hw, hw + j - INSET, -hd, hd + j - INSET, z0 if s == 0 else z0 - FLOOR_T, z0 + STOREY, plaster)
+            # plinth, in two pieces round the door
+            for s0, s1 in (((-hw - PLINTH_OUT, dx - 0.8), (dx + 0.8, hw + PLINTH_OUT)) if dx is not None
+                           else ((-hw - PLINTH_OUT, hw + PLINTH_OUT),)):
+                fbox("y", s0, s1, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
+            fbox("x", -hd - PLINTH_OUT, hd + PLINTH_OUT, -0.02, PLINTH_OUT, 0, PLINTH_H, stone)
+            # ---- ground floor faces ----
+            gz0, gz1 = 0.0, STOREY - (FLOOR_T if storeys > 1 else 0.0)
+            wy = [(dx - DOOR_W / 2, dx + DOOR_W / 2, DOOR_SILL, DOOR_SILL + DOOR_H)] if dx is not None else []
+            # +v face: three bays (door in the middle one), one window on the right (T89: the block's bays)
+            ey, vwin, dbay = blk["vg"]
+            wcs = [(ey[i] + ey[i + 1]) / 2 for i in vwin]
+            wc = wcs[-1]
+            for c in wcs:
+                wy.append((c - WIN_W / 2, c + WIN_W / 2, SILL_G, SILL_G + WIN_H))
+            wall_face("y", -hw, hw, gz0, gz1, 0.0, wy, plaster)
+            frame("y", -hw, hw, PLINTH_H, gz1, 0.0, len(ey) - 1, set(vwin), door_bay=dbay, edges=ey)
+            if dx is not None:
+                door("y", dx, 0.0)
+            for i, c in zip(vwin, wcs):
+                window("y", c, 0.0, SILL_G, shutters=ey[i + 1] - ey[i] >= 2.0)          # T89: none in a narrow bay
+            # +u face: four bays, windows in the first and third (T89: the block's span, bays and windows)
+            A0, A1, nb, uwin = blk["ug"]
+            ex = [A0 + (A1 - A0) * i / nb for i in range(nb + 1)]
+            wx = []
+            for i in uwin:
+                c = (ex[i] + ex[i + 1]) / 2
+                wx.append((c - WIN_W / 2, c + WIN_W / 2, SILL_G, SILL_G + WIN_H))
+            wall_face("x", -hd, hd, gz0, gz1, 0.0, wx, plaster)
+            frame("x", A0, A1, PLINTH_H, gz1, 0.0, nb, set(uwin))
+            for i in uwin:
+                window("x", (ex[i] + ex[i + 1]) / 2, 0.0, SILL_G)
+            # ---- upper storeys, jettied on the two visible faces ----
+            for s in range(1, storeys):
+                z0 = s * (STOREY + FLOOR_T)
+                z1 = z0 + STOREY - (FLOOR_T if s < storeys - 1 else 0)
+                zf = z0 - FLOOR_T
+                # floor structure: rim board and joist ends standing out beneath it
+                box(-hw, hw + J, -hd, hd + J, zf, z0, timber)
+                for a in np.arange(-hw + 0.3, hw + J, 0.55):
+                    fbox("y", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
+                for a in np.arange(-hd + 0.3, hd + J, 0.55):
+                    fbox("x", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
+                fbox("y", -hw, hw + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)           # bearers under the rim
+                fbox("x", -hd, hd + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)
+                # +v face: window above the right-hand window, three bays (T89: the block's bays)
+                A0, A1 = -hw, hw + J
+                nv, vw = blk["vu"]
+                ey = [A0 + (A1 - A0) * i / nv for i in range(nv + 1)]
+                cs = [(ey[i] + ey[i + 1]) / 2 for i in vw]
+                wall_face("y", A0, A1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in cs], plaster)
+                frame("y", A0, A1, z0, z1, J, nv, set(vw))
+                for c in cs:
+                    window("y", c, J, z0 + SILL_U)
+                # +u face: four bays, windows over the ones below
+                B0, B1, nb, uwin = blk["uu"]
+                ex = [B0 + (B1 - B0) * i / nb for i in range(nb + 1)]
+                wl = [((ex[i] + ex[i + 1]) / 2) for i in uwin]
+                wall_face("x", -hd, B1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in wl], plaster)
+                frame("x", B0, B1, z0, z1, J, nb, set(uwin))
+                for c in wl:
+                    window("x", c, J, z0 + SILL_U)
+            if K["sign"] and dx is not None:
+                # hanging sign on an iron bracket by the door
+                sa = dx + 1.0
+                fbox("y", sa - 0.03, sa + 0.03, 0.0, 0.85, 2.3, 2.36, iron)
+                fbox("y", sa - 0.02, sa + 0.02, 0.0, 0.1, 2.0, 2.36, iron)
+                fbox("y", sa - 0.02, sa + 0.02, 0.8, 0.84, 2.0, 2.3, iron)
+                fbox("y", sa - 0.03, sa + 0.03, 0.3, 0.8, 1.65, 2.1, board)
+                fbox("y", sa - 0.035, sa + 0.035, 0.28, 0.82, 1.62, 1.66, iron)
+            if K["worn"]:
+                if dx is not None:                                       # T89: the hood, lantern and woodpile go with the door
+                    side_free = -1 if wc > dx else 1                     # the door's side away from the window
+                    # hood over the door: a pent roof of planks on two brackets, 0.5 m deep
+                    zh = 2.75 if J == 0 else 2.5                         # under a jetty it must clear the joists
+                    hh = 0.75
+                    sprofile("y", dx - hh, dx + hh, [(-0.02, zh), (0.52, zh - 0.2), (0.52, zh - 0.14), (-0.02, zh + 0.06)], planks)
+                    for a in (dx - hh + 0.06, dx + hh - 0.12):
+                        sprofile("y", a, a + 0.06, [(0.0, zh - 0.02), (0.0, zh - 0.5), (0.45, zh - 0.17)], timber)
+                    # lantern on an iron bracket beside the door
+                    la = dx + side_free * 0.95
+                    if not K["sign"]:
+                        fbox("y", la - 0.02, la + 0.02, 0.0, 0.36, 2.28, 2.32, iron)
+                        fbox("y", la - 0.02, la + 0.02, 0.0, 0.05, 1.95, 2.32, iron)
+                        fbox("y", la - 0.015, la + 0.015, 0.2, 0.36, 2.0, 2.28, iron)
+                        fbox("y", la - 0.01, la + 0.01, 0.34, 0.36, 2.0, 2.3, iron)
+                        fbox("y", la - 0.08, la + 0.08, 0.27, 0.43, 1.96, 1.99, iron)                      # lantern: base, glass, cap
+                        fbox("y", la - 0.06, la + 0.06, 0.29, 0.41, 1.99, 2.17, lamp)
+                        fbox("y", la - 0.09, la + 0.09, 0.26, 0.44, 2.17, 2.2, iron)
+                        fbox("y", la - 0.05, la + 0.05, 0.3, 0.4, 2.2, 2.26, iron)
+                    # a firewood stack beside the door: about 1.2 m long, 1.1 m high, 0.3 m deep, logs end-on
+                    # (T89: shorter where the corner is nearer, as on an L's wing)
+                    pa1 = dx + side_free * 0.85
+                    room = hw - 0.1 - pa1 if side_free > 0 else pa1 + hw - 0.1
+                    pa0 = pa1 + side_free * min(1.2, room)
+                    pa0, pa1 = min(pa0, pa1), max(pa0, pa1)
+                    ncol = round((pa1 - pa0 - 0.14) / 0.1325) + 1
+                    gdir = (g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()
+                    rot = Vector((0, 0, 1)).rotation_difference(gdir).to_euler()
+                    lrng = np.random.default_rng(K["seed"] + 40)
+                    for r in range(9):
+                        for c in range(ncol):
+                            if r >= 6 and lrng.random() < 0.3 * (r - 5):
+                                continue
+                            a = pa0 + 0.07 + c * (pa1 - pa0 - 0.14) / (ncol - 1) + lrng.normal(0, 0.008)
+                            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.062 + lrng.uniform(-0.006, 0.01), depth=0.3 - lrng.uniform(0, 0.04),
+                                                                location=P(Vector((a, hd + 0.24 + lrng.uniform(-0.02, 0.02), 0.07 + r * 0.123 + (0.06 if c % 2 else 0)))),
+                                                                rotation=rot)
+                            bpy.context.active_object.data.materials.append(logs)
+                    for a in (pa0 - 0.03, pa1 + 0.03):                                  # the two stakes
+                        fbox("y", a - 0.035, a + 0.035, 0.34, 0.41, 0, 1.1, timber)
+                if K["ladder"]:
+                    # T86: a ladder against the eaves of the +u face, its foot 0.4 m out, between two windows
+                    lv = (ex[3] + ex[4]) / 2
+                    zt_l = top - 0.55
+                    n_at = lambda z: 0.43 - 0.35 * z / zt_l                        # the rail's centre: 0.43 m out at the foot
+                    for rv in (lv - 0.22, lv + 0.22):
+                        sprofile("x", rv - 0.03, rv + 0.03, [(0.4, 0.0), (0.46, 0.0), (n_at(zt_l) + 0.03, zt_l), (n_at(zt_l) - 0.03, zt_l)], timber)
+                    for k in range(1, int(zt_l / 0.3) + 1):
+                        zz = k * 0.3 - 0.1
+                        fbox("x", lv - 0.22, lv + 0.22, n_at(zz) - 0.025, n_at(zz) + 0.025, zz - 0.02, zz + 0.02, timber)
+                # run-off streaks: under every sill, and from under the eaves
+                for sd, ac, n, sill, ww in wins:
+                    lo = max(sill - 0.07 - 0.95, PLINTH_H + 0.02 if sill < STOREY else STOREY + FLOOR_T + 0.1)
+                    fquad_uv(sd, ac - ww / 2 - 0.06, ac + ww / 2 + 0.06, lo, sill - 0.07, n + 0.012, streak)
+                fquad_uv("y", -hw, hw, top - 1.0, top, J + 0.012, streak)
+                fquad_uv("x", -hd, hd, top - 1.0, top, J + 0.012, streak)
+        elif layout == "warehouse":
+            warehouse_body()
+        else:
+            smithy_body()
+        # ---- roof: ridge along v, gable on the short faces ----
+        z_wall = top
+        ru0, ru1 = -hw, hw + J
+        um = (ru0 + ru1) / 2
+        zr = z_wall + (ru1 - ru0) / 2 * math.tan(PITCH)
+        ze = z_wall - EAVE * math.tan(PITCH)
+        rv0, rv1 = -hd - blk["back"], hd + J + EAVE
+        if blk["main"]:                                                          # the sag follows the main range's ridge
+            sag = ((rv0 + blk["o"][0], rv1 + blk["o"][0]), "u") if blk["swap"] else ((rv0, rv1), "v")
+        if layout == "smithy" and village and K["worn"]:
+            roof_age(roofm, ze, ze + (zr - ze) / 3)                                  # T86: the plank roof weathered and mossy
+        if thatchm:
+            if village and blk["main"]:
+                roof_age(thatchm, ze, ze + (zr - ze) / 3)                            # T86: age and moss on the lowest third
+            thatch_roof(thatchm, K["seed"] + (0 if blk["main"] else 7), ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
+        if turfm:
+            turf_roof(turfm, mat_colour("earth", (0.075, 0.05, 0.035), 1.0), K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
+            eave_log = mat_image("eave_log", K["timber_tex"], rough=0.8)
+            for sg, ue in ((-1, ru0 - EAVE), (1, ru1 + EAVE)):                                   # a log along each eave
+                bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.1, depth=rv1 - rv0 + 0.1,
+                                                    location=P(Vector((ue + sg * 0.1, (rv0 + rv1) / 2, ze - 0.05))))
+                lo = bpy.context.active_object
+                lo.data.materials.append(eave_log)
+                lo.rotation_euler = Vector((0, 0, 1)).rotation_difference((g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()).to_euler()
+        for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
+            prof = [(ue, ze), (um, zr), (um, zr - ROOF_T / math.cos(PITCH)), (ue, ze - ROOF_T / math.cos(PITCH))]
+            extrude([Vector((a, rv0, z)) for a, z in prof], Vector((0, rv1 - rv0, 0)), timber)
+            nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
+            slope = math.hypot(abs(um - ue), zr - ze)
+            pts = [Vector((ue, rv0, ze)), Vector((um, rv0, zr)), Vector((um, rv1, zr)), Vector((ue, rv1, ze))]
+            poly([p + nrm for p in pts], roofm, [(0, 0), (0, slope / 2.1), ((rv1 - rv0) / 2.1, slope / 2.1), ((rv1 - rv0) / 2.1, 0)])
+        if not thatchm and not turfm:
+            box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)           # ridge board
+        for vv, sgn in ((hd + J, 1), (-hd, -1)):                                                    # gable walls
+            tri = [Vector((ru0, vv, z_wall - 0.05)), Vector((ru1, vv, z_wall - 0.05)), Vector((um, vv, zr - 0.3))]
+            extrude(tri, Vector((0, -0.25 * sgn, 0)), gmat[sgn])
+        if K["gable_timbers"]:
+            # gable timbers on the visible end: king post, two struts, collar
+            gh = zr - z_wall
+            fbox("y", um - 0.09, um + 0.09, J, J + BEAM_OUT, z_wall, zr - 0.35, timber)
+            for sgn in (-1, 1):
+                a0, a1 = um + sgn * 1.9, um + sgn * 0.1
+                brace("y", min(a0, a1), z_wall, max(a0, a1), z_wall + gh * 0.5, J, sgn > 0)
+            fbox("y", um - 1.0, um + 1.0, J, J + BEAM_OUT, z_wall + gh * 0.62, z_wall + gh * 0.62 + 0.14, timber)
+        if K["hoist"]:                       # loft hatch and the hoist beam under the gable
+            hz = z_wall + 0.9
+            fbox("y", um - 0.65, um + 0.65, -0.03, 0.08, hz - 0.12, hz + 1.3, timber)
+            fquad("y", um - 0.52, um + 0.52, hz, hz + 1.1, 0.1, planks)
+            fbox("y", um - 0.52, um + 0.52, 0.1, 0.13, hz + 0.5, hz + 0.58, iron)
+            bz = zr - 0.55
+            fbox("y", um - 0.08, um + 0.08, -0.05, 1.5, bz, bz + 0.2, timber)             # the beam
+            brace("y", um - 0.06, bz - 0.7, um + 0.06, bz, 0.0, False, 0.12)
+            fbox("y", um - 0.08, um + 0.08, 1.3, 1.5, bz - 0.14, bz, iron)                # pulley
+            fbox("y", um - 0.012, um + 0.012, 1.39, 1.41, bz - 1.5, bz - 0.14, iron)      # rope
+            fbox("y", um - 0.06, um + 0.06, 1.34, 1.46, bz - 1.65, bz - 1.5, iron)        # hook
+        if K["chimney"] and blk["main"]:
+            # chimney: stone, rising above the ridge at the back (T89: an L's, near its main range's +u gable end)
+            cv = hd - K["chim_v"] if blk["swap"] else -hd + K["chim_v"]
+            if village:
+                weather(chim, zr + CHIM_ABOVE - 0.8, zr + CHIM_ABOVE, 1.0, 0.25)      # soot on the chimney top
+            cm = chim if village else stone
+            box(um - CHIM_W / 2, um + CHIM_W / 2, cv - CHIM_D / 2, cv + CHIM_D / 2, z_wall - 0.5, zr + CHIM_ABOVE, cm)
+            box(um - CHIM_W / 2 - 0.07, um + CHIM_W / 2 + 0.07, cv - CHIM_D / 2 - 0.07, cv + CHIM_D / 2 + 0.07, zr + CHIM_ABOVE - 0.14, zr + CHIM_ABOVE, cm)
+        if K["dormer"] and blk["main"]:      # one dormer on the camera-side (+u) slope
+            tn = math.tan(PITCH)
+            roof_z = lambda u: ze + (ru1 + EAVE - u) * tn
+            ex4 = [-hd + (2 * hd) * i / 4 for i in range(5)]
+            vd, half = (ex4[2] + ex4[3]) / 2, 0.65
+            uf = hw - 0.3
+            zf = roof_z(uf)
+            zeD, zrD = zf + 1.25, zf + 1.7
+            wall_face("x", vd - half, vd + half, zf, zeD, uf - hw, [(vd - 0.3, vd + 0.3, zf + 0.25, zf + 0.95)], plaster)
+            poly([S("x", vd - half, uf - hw, zeD), S("x", vd + half, uf - hw, zeD), S("x", vd, uf - hw, zrD)], plaster, [(0, 0), (1, 0), (0.5, 0.4)])
+            window("x", vd, uf - hw, zf + 0.25, 0.6, 0.7, False)
+            u_eave = ru1 + EAVE - (zeD - ze) / tn
+            u_end = ru1 + EAVE - (zrD - ze) / tn
+            for sg in (-1, 1):
+                poly([Vector((uf, vd + sg * half, zf)), Vector((uf, vd + sg * half, zeD)), Vector((u_eave, vd + sg * half, zeD))], plaster, [(0, 0), (0, 1), (1, 1)])
+                pts = [Vector((uf + 0.15, vd + sg * (half + 0.12), zeD - 0.05)), Vector((u_end, vd + sg * (half + 0.12), zeD - 0.05)),
+                       Vector((u_end, vd, zrD + 0.05)), Vector((uf + 0.15, vd, zrD + 0.05))]
+                poly(pts, roofm, [(0, 0), (1.5, 0), (1.5, 0.6), (0, 0.6)])
+            fbox("x", vd - 0.05, vd + 0.05, uf - hw + 0.15, uf - hw - 0.05, zrD, zrD + 0.08, timber)
+        if K["leanto"] and blk["main"]:      # log store against the +u wall, at the back (T89: an L's main range's +u gable end)
+            ls, half = ("y", hw) if blk["swap"] else ("x", hd)
+            lv0, lv1, dep = -half + 0.15, -half + 2.05, 1.5
+            for a in (lv0, lv1 - 0.14):
+                fbox(ls, a, a + 0.14, dep - 0.14, dep, 0, 1.65, timber)
+            poly([S(ls, lv0 - 0.1, 0, 2.05), S(ls, lv0 - 0.1, dep + 0.2, 1.62), S(ls, lv1 + 0.1, dep + 0.2, 1.62),
+                  S(ls, lv1 + 0.1, 0, 2.05)], planks)
+            rng = np.random.default_rng(7)
+            for r in range(5):
+                for c in range(8):
+                    if r >= 3 and rng.random() < 0.35:
                         continue
-                    a = pa0 + 0.07 + c * (pa1 - pa0 - 0.14) / 8 + lrng.normal(0, 0.008)
-                    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.062 + lrng.uniform(-0.006, 0.01), depth=0.3 - lrng.uniform(0, 0.04),
-                                                        location=P(Vector((a, hd + 0.24 + lrng.uniform(-0.02, 0.02), 0.07 + r * 0.123 + (0.06 if c % 2 else 0)))),
-                                                        rotation=rot)
-                    bpy.context.active_object.data.materials.append(logs)
-            for a in (pa0 - 0.03, pa1 + 0.03):                                  # the two stakes
-                fbox("y", a - 0.035, a + 0.035, 0.34, 0.41, 0, 1.1, timber)
-            if K["ladder"]:
-                # T86: a ladder against the eaves of the +u face, its foot 0.4 m out, between two windows
-                lv = (ex[3] + ex[4]) / 2
-                zt_l = top - 0.55
-                n_at = lambda z: 0.43 - 0.35 * z / zt_l                        # the rail's centre: 0.43 m out at the foot
-                for rv in (lv - 0.22, lv + 0.22):
-                    sprofile("x", rv - 0.03, rv + 0.03, [(0.4, 0.0), (0.46, 0.0), (n_at(zt_l) + 0.03, zt_l), (n_at(zt_l) - 0.03, zt_l)], timber)
-                for k in range(1, int(zt_l / 0.3) + 1):
-                    zz = k * 0.3 - 0.1
-                    fbox("x", lv - 0.22, lv + 0.22, n_at(zz) - 0.025, n_at(zz) + 0.025, zz - 0.02, zz + 0.02, timber)
-            # run-off streaks: under every sill, and from under the eaves
-            for sd, ac, n, sill, ww in wins:
-                lo = max(sill - 0.07 - 0.95, PLINTH_H + 0.02 if sill < STOREY else STOREY + FLOOR_T + 0.1)
-                fquad_uv(sd, ac - ww / 2 - 0.06, ac + ww / 2 + 0.06, lo, sill - 0.07, n + 0.012, streak)
-            fquad_uv("y", -hw, hw, top - 1.0, top, J + 0.012, streak)
-            fquad_uv("x", -hd, hd, top - 1.0, top, J + 0.012, streak)
-    elif layout == "warehouse":
-        warehouse_body()
-    else:
-        smithy_body()
-    # ---- roof: ridge along v, gable on the short faces ----
-    z_wall = top
-    ru0, ru1 = -hw, hw + J
-    um = (ru0 + ru1) / 2
-    zr = z_wall + (ru1 - ru0) / 2 * math.tan(PITCH)
-    ze = z_wall - EAVE * math.tan(PITCH)
-    rv0, rv1 = -hd - EAVE, hd + J + EAVE
-    if layout == "smithy" and village and K["worn"]:
-        roof_age(roofm, ze, ze + (zr - ze) / 3)                                  # T86: the plank roof weathered and mossy
-    if thatchm:
-        if village:
-            roof_age(thatchm, ze, ze + (zr - ze) / 3)                            # T86: age and moss on the lowest third
-        thatch_roof(thatchm, K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
-    if turfm:
-        turf_roof(turfm, mat_colour("earth", (0.075, 0.05, 0.035), 1.0), K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
-        eave_log = mat_image("eave_log", K["timber_tex"], rough=0.8)
-        for sg, ue in ((-1, ru0 - EAVE), (1, ru1 + EAVE)):                                   # a log along each eave
-            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.1, depth=rv1 - rv0 + 0.1,
-                                                location=P(Vector((ue + sg * 0.1, (rv0 + rv1) / 2, ze - 0.05))))
-            lo = bpy.context.active_object
-            lo.data.materials.append(eave_log)
-            lo.rotation_euler = Vector((0, 0, 1)).rotation_difference((g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()).to_euler()
-    for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
-        prof = [(ue, ze), (um, zr), (um, zr - ROOF_T / math.cos(PITCH)), (ue, ze - ROOF_T / math.cos(PITCH))]
-        extrude([Vector((a, rv0, z)) for a, z in prof], Vector((0, rv1 - rv0, 0)), timber)
-        nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
-        slope = math.hypot(abs(um - ue), zr - ze)
-        pts = [Vector((ue, rv0, ze)), Vector((um, rv0, zr)), Vector((um, rv1, zr)), Vector((ue, rv1, ze))]
-        poly([p + nrm for p in pts], roofm, [(0, 0), (0, slope / 2.1), ((rv1 - rv0) / 2.1, slope / 2.1), ((rv1 - rv0) / 2.1, 0)])
-    if not thatchm and not turfm:
-        box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)           # ridge board
-    for vv, sgn in ((hd + J, 1), (-hd, -1)):                                                    # gable walls
-        tri = [Vector((ru0, vv, z_wall - 0.05)), Vector((ru1, vv, z_wall - 0.05)), Vector((um, vv, zr - 0.3))]
-        extrude(tri, Vector((0, -0.25 * sgn, 0)), gmat[sgn])
-    if K["gable_timbers"]:
-        # gable timbers on the visible end: king post, two struts, collar
-        gh = zr - z_wall
-        fbox("y", um - 0.09, um + 0.09, J, J + BEAM_OUT, z_wall, zr - 0.35, timber)
-        for sgn in (-1, 1):
-            a0, a1 = um + sgn * 1.9, um + sgn * 0.1
-            brace("y", min(a0, a1), z_wall, max(a0, a1), z_wall + gh * 0.5, J, sgn > 0)
-        fbox("y", um - 1.0, um + 1.0, J, J + BEAM_OUT, z_wall + gh * 0.62, z_wall + gh * 0.62 + 0.14, timber)
-    if K["hoist"]:                       # loft hatch and the hoist beam under the gable
-        hz = z_wall + 0.9
-        fbox("y", um - 0.65, um + 0.65, -0.03, 0.08, hz - 0.12, hz + 1.3, timber)
-        fquad("y", um - 0.52, um + 0.52, hz, hz + 1.1, 0.1, planks)
-        fbox("y", um - 0.52, um + 0.52, 0.1, 0.13, hz + 0.5, hz + 0.58, iron)
-        bz = zr - 0.55
-        fbox("y", um - 0.08, um + 0.08, -0.05, 1.5, bz, bz + 0.2, timber)             # the beam
-        brace("y", um - 0.06, bz - 0.7, um + 0.06, bz, 0.0, False, 0.12)
-        fbox("y", um - 0.08, um + 0.08, 1.3, 1.5, bz - 0.14, bz, iron)                # pulley
-        fbox("y", um - 0.012, um + 0.012, 1.39, 1.41, bz - 1.5, bz - 0.14, iron)      # rope
-        fbox("y", um - 0.06, um + 0.06, 1.34, 1.46, bz - 1.65, bz - 1.5, iron)        # hook
-    if K["chimney"]:
-        # chimney: stone, rising above the ridge at the back
-        cv = -hd + K["chim_v"]
-        if village:
-            weather(chim, zr + CHIM_ABOVE - 0.8, zr + CHIM_ABOVE, 1.0, 0.25)      # soot on the chimney top
-        cm = chim if village else stone
-        box(um - CHIM_W / 2, um + CHIM_W / 2, cv - CHIM_D / 2, cv + CHIM_D / 2, z_wall - 0.5, zr + CHIM_ABOVE, cm)
-        box(um - CHIM_W / 2 - 0.07, um + CHIM_W / 2 + 0.07, cv - CHIM_D / 2 - 0.07, cv + CHIM_D / 2 + 0.07, zr + CHIM_ABOVE - 0.14, zr + CHIM_ABOVE, cm)
-    if K["dormer"]:                      # one dormer on the camera-side (+u) slope
-        tn = math.tan(PITCH)
-        roof_z = lambda u: ze + (ru1 + EAVE - u) * tn
-        ex4 = [-hd + (2 * hd) * i / 4 for i in range(5)]
-        vd, half = (ex4[2] + ex4[3]) / 2, 0.65
-        uf = hw - 0.3
-        zf = roof_z(uf)
-        zeD, zrD = zf + 1.25, zf + 1.7
-        wall_face("x", vd - half, vd + half, zf, zeD, uf - hw, [(vd - 0.3, vd + 0.3, zf + 0.25, zf + 0.95)], plaster)
-        poly([S("x", vd - half, uf - hw, zeD), S("x", vd + half, uf - hw, zeD), S("x", vd, uf - hw, zrD)], plaster, [(0, 0), (1, 0), (0.5, 0.4)])
-        window("x", vd, uf - hw, zf + 0.25, 0.6, 0.7, False)
-        u_eave = ru1 + EAVE - (zeD - ze) / tn
-        u_end = ru1 + EAVE - (zrD - ze) / tn
-        for sg in (-1, 1):
-            poly([Vector((uf, vd + sg * half, zf)), Vector((uf, vd + sg * half, zeD)), Vector((u_eave, vd + sg * half, zeD))], plaster, [(0, 0), (0, 1), (1, 1)])
-            pts = [Vector((uf + 0.15, vd + sg * (half + 0.12), zeD - 0.05)), Vector((u_end, vd + sg * (half + 0.12), zeD - 0.05)),
-                   Vector((u_end, vd, zrD + 0.05)), Vector((uf + 0.15, vd, zrD + 0.05))]
-            poly(pts, roofm, [(0, 0), (1.5, 0), (1.5, 0.6), (0, 0.6)])
-        fbox("x", vd - 0.05, vd + 0.05, uf - hw + 0.15, uf - hw - 0.05, zrD, zrD + 0.08, timber)
-    if K["leanto"]:                      # log store against the +u wall, at the back
-        lv0, lv1, dep = -hd + 0.15, -hd + 2.05, 1.5
-        for a in (lv0, lv1 - 0.14):
-            fbox("x", a, a + 0.14, dep - 0.14, dep, 0, 1.65, timber)
-        poly([Vector((hw, lv0 - 0.1, 2.05)), Vector((hw + dep + 0.2, lv0 - 0.1, 1.62)), Vector((hw + dep + 0.2, lv1 + 0.1, 1.62)),
-              Vector((hw, lv1 + 0.1, 2.05))], planks)
-        rng = np.random.default_rng(7)
-        for r in range(5):
-            for c in range(8):
-                if r >= 3 and rng.random() < 0.35:
-                    continue
-                v = lv0 + 0.1 + c * 0.22
-                box(hw + 0.08, hw + dep - 0.16, v, v + 0.2, r * 0.23, r * 0.23 + 0.21, logs)
-    if K["norse"]:
-        # crossed gable boards on the visible end: a board along each verge, the two crossing 0.6 m above the ridge,
-        # their ends cut in a simple curl (a spiral, no heads or runes)
-        vn = J + EAVE + 0.01
-        for sg in (-1, 1):
-            ue = um + sg * (um - ru0 + EAVE + 0.04)
-            du, dz = um - ue, zr - ze
-            ln = math.hypot(du, dz)
-            du, dz = du / ln, dz / ln
-            nx, nz = sg * abs(dz), abs(du)                                    # out of the slope
-            off = 0.13                                                        # rides on the sod edge
-            start = (ue - du * 0.05 + nx * off, ze - dz * 0.05 + nz * off)
-            cross = (um + du * 0.6 + nx * off, zr + dz * 0.6 + nz * off)
-            cl = [(start[0] + (cross[0] - start[0]) * k / 6, start[1] + (cross[1] - start[1]) * k / 6) for k in range(7)]
-            ang0 = math.atan2(dz, du)
-            dth = math.radians(250) / 12
-            pos = cross
-            for k in range(1, 13):                                            # the curl, tightening
-                ang = ang0 + sg * k * dth
-                ds = (0.15 - 0.09 * k / 12) * dth
-                pos = (pos[0] + math.cos(ang) * ds * 6, pos[1] + math.sin(ang) * ds * 6)
-                cl.append(pos)
-            for i, (q0, q1) in enumerate(zip(cl, cl[1:])):
-                ex, ez = q1[0] - q0[0], q1[1] - q0[1]
-                el = math.hypot(ex, ez) or 1.0
-                wd0 = 0.1 if i < 6 else 0.1 - 0.05 * (i - 5) / 12
-                px, pz = -ez / el * wd0, ex / el * wd0
-                fslab("y", [(q0[0] + px, q0[1] + pz), (q1[0] + px, q1[1] + pz), (q1[0] - px, q1[1] - pz), (q0[0] - px, q0[1] - pz)],
-                      vn, vn + 0.06, timber)
+                    v = lv0 + 0.1 + c * 0.22
+                    fbox(ls, v, v + 0.2, 0.08, dep - 0.16, r * 0.23, r * 0.23 + 0.21, logs)
+        if K["norse"]:
+            # crossed gable boards on the visible end: a board along each verge, the two crossing 0.6 m above the ridge,
+            # their ends cut in a simple curl (a spiral, no heads or runes)
+            vn = J + EAVE + 0.01
+            for sg in (-1, 1):
+                ue = um + sg * (um - ru0 + EAVE + 0.04)
+                du, dz = um - ue, zr - ze
+                ln = math.hypot(du, dz)
+                du, dz = du / ln, dz / ln
+                nx, nz = sg * abs(dz), abs(du)                                    # out of the slope
+                off = 0.13                                                        # rides on the sod edge
+                start = (ue - du * 0.05 + nx * off, ze - dz * 0.05 + nz * off)
+                cross = (um + du * 0.6 + nx * off, zr + dz * 0.6 + nz * off)
+                cl = [(start[0] + (cross[0] - start[0]) * k / 6, start[1] + (cross[1] - start[1]) * k / 6) for k in range(7)]
+                ang0 = math.atan2(dz, du)
+                dth = math.radians(250) / 12
+                pos = cross
+                for k in range(1, 13):                                            # the curl, tightening
+                    ang = ang0 + sg * k * dth
+                    ds = (0.15 - 0.09 * k / 12) * dth
+                    pos = (pos[0] + math.cos(ang) * ds * 6, pos[1] + math.sin(ang) * ds * 6)
+                    cl.append(pos)
+                for i, (q0, q1) in enumerate(zip(cl, cl[1:])):
+                    ex, ez = q1[0] - q0[0], q1[1] - q0[1]
+                    el = math.hypot(ex, ez) or 1.0
+                    wd0 = 0.1 if i < 6 else 0.1 - 0.05 * (i - 5) / 12
+                    px, pz = -ez / el * wd0, ex / el * wd0
+                    fslab("y", [(q0[0] + px, q0[1] + pz), (q1[0] + px, q1[1] + pz), (q1[0] - px, q1[1] - pz), (q0[0] - px, q0[1] - pz)],
+                          vn, vn + 0.06, timber)
+    BLOCK.update(o=(0.0, 0.0), swap=False)
     if K["crook"]:
-        crooked(K["crook"], K["seed"], K["sag"], (rv0, rv1), ze - 0.3)
+        crooked(K["crook"], K["seed"], K["sag"], sag[0], ze - 0.3, sag[1])
     return zr + CHIM_ABOVE
 
 
@@ -1392,8 +1445,14 @@ def turf_roof(mat, earth, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
             bpy.context.active_object.data.materials.append(grass)
 
 
+# T89: the block timber_house() is building, in the house's own metres: its centre, and whether its u and v are
+# swapped (an L's main range, whose ridge runs along u, is built by the code that builds ridges along v).
+BLOCK = dict(o=(0.0, 0.0), swap=False)
+
+
 def P2(p, M):
-    return g2w(p.x / M, p.y / M, p.z)
+    u, v = (p.y, p.x) if BLOCK["swap"] else (p.x, p.y)
+    return g2w((u + BLOCK["o"][0]) / M, (v + BLOCK["o"][1]) / M, p.z)
 
 
 def mesh_from(name, V, F, mat, uvf):
@@ -1403,6 +1462,7 @@ def mesh_from(name, V, F, mat, uvf):
     uv = bm.loops.layers.uv.new()
     ids = {id(v): i for i, v in enumerate(vs)}
     for f in F:
+        f = tuple(f)[::-1] if BLOCK["swap"] else f      # T89: see add_quad
         face = bm.faces.new([vs[i] for i in f])
         for loop, i in zip(face.loops, f):
             loop[uv].uv = uvf(i)
@@ -1413,7 +1473,7 @@ def mesh_from(name, V, F, mat, uvf):
     return o
 
 
-def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0):
+def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0, axis="v"):
     """Leans and bows everything built so far a few degrees (a smooth warp of world space, so every
     post, beam and board that meets another still meets it). Big flat pieces are cut up first."""
     bpy.context.view_layer.update()          # objects made with rotations need their matrices
@@ -1431,7 +1491,7 @@ def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0):
             t = min(1.0, max(0.0, ((p.dot(gdir)) - ridge[0]) / (ridge[1] - ridge[0])))
             dz -= sag * math.sin(math.pi * t) * min(1.0, max(0.0, (z - z_roof) / 0.6))
         return Vector((p.x + dx, p.y + dy, p.z + dz))
-    gdir = (g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()
+    gdir = ((g2w(1, 0, 0) if axis == "u" else g2w(0, 1, 0)) - g2w(0, 0, 0)).normalized()     # the ridge's axis
     for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
         me = o.data
         if not o.name.startswith(("thatch", "turf")):

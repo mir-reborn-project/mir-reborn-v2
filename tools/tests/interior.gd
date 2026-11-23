@@ -1,6 +1,7 @@
 # Inn interior test: the "inn" map loads, its floor is 7 x 9 tiles, a path leads from the doorway
 # to the far corner of the back room, and the doorway portal returns the hero to Saltmere in front
-# of the inn door (and the door portal leads in).
+# of the inn door (and the door portal leads in). T89: both L-shaped townhouses are walked into and out
+# of through their moved doors, and a hero on a notch tile has no slice of the house faded or in front of him.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 extends SceneTree
 const Interiors := preload("res://data/interiors.gd")
@@ -44,6 +45,9 @@ func _process(delta: float) -> bool:
 	var doors_ok := door_walk_checks()
 	print("PASS interior doors" if doors_ok else "FAIL interior doors")
 	all_ok = all_ok and doors_ok
+	var l_ok := l_house_checks()
+	print("PASS interior L houses" if l_ok else "FAIL interior L houses")
+	all_ok = all_ok and l_ok
 	print("PASS interior template" if all_ok else "FAIL interior template")
 	quit(0 if all_ok else 1)
 	return false
@@ -97,4 +101,51 @@ func door_walk_checks() -> bool:
 		var n: int = g.path_to(start, step).size()
 		print("walk S -> %s step: %d tiles" % [id, n])
 		all_ok = all_ok and n > 0 and n <= 40
+	return all_ok
+
+
+# T89: the L-shaped townhouses. In from the step in front of the moved door and out again; then the hero on every
+# free tile of the notch (x0+4..x0+6, y0+4..y0+7): no slice of the house is faded, and none over him (his body
+# and a slice's width) is sorted in front of him.
+func l_house_checks() -> bool:
+	var all_ok := true
+	for id: String in ["townhouse_north", "townhouse_south"]:
+		var e: Dictionary = Interiors.LIST[id]
+		g.load_map("saltmere", "S")
+		g.player = e["step"]
+		g.check_portal()
+		var inside: bool = g.map_id == id
+		var exit_tile := Vector2i(-1, -1)
+		for p: Dictionary in g.portals:
+			if p["to"] == "saltmere":
+				exit_tile = p["tile"]
+		g.player = exit_tile
+		g.check_portal()
+		var out: bool = g.map_id == "saltmere" and g.player == Interiors.exit_tile(id)
+		var x0: int = e["x0"]
+		var y0: int = e["y0"]
+		var house := {}
+		for b: Dictionary in g.buildings:
+			if b["rect"] == Rect2i(x0, y0, 7, 8):
+				house = b
+		var notch_ok: bool = not house.is_empty() and not (house["tiles"] as Array).is_empty()
+		var tried := 0
+		for y in range(y0 + 4, y0 + 8):
+			for x in range(x0 + 4, x0 + 7):
+				var t := Vector2i(x, y)
+				if not notch_ok or g.astar.is_point_solid(t):
+					continue
+				tried += 1
+				g.player = t
+				g.draw_grid = Vector2(t)
+				g.hero.position = g.grid_to_screen(Vector2(t)) + Vector2(0, 4.0)      # main.gd's GROUND_DROP
+				g.update_prop_fade()
+				for spr: Sprite2D in house["slices"]:
+					var over: bool = absf(spr.position.x - g.hero.position.x) < 8.0 + 24.0
+					if g.faded.has(spr) or (over and spr.position.y >= g.hero.position.y):
+						notch_ok = false
+						print("  %s: slice at %s faded %s / in front of the hero at %s" % [id, spr.position, g.faded.has(spr), t])
+		var good: bool = inside and out and notch_ok and tried >= 8
+		print("%s: in from %s %s, out %s, notch tiles %d, none faded or in front %s" % [id, e["step"], inside, out, tried, notch_ok])
+		all_ok = all_ok and good
 	return all_ok

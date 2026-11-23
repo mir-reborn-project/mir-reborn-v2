@@ -8,12 +8,15 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T88's pull request has a green CI check,
-  then merge it (never merge a red one).
+- **Before starting:** check that T89's pull request has a green CI check,
+  then merge it (never merge a red one). Then open the web build on itch.io
+  (or install the APK from the `dev` release) and play for ten minutes,
+  using the dev menu to reach anything far away: Gate 12d is the plaza's
+  houses by day and by night (its questions are on its line in the queue).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T89 The townhouses L-shaped (Chandler's and Ropewalker's get a cross wing with its gable end to the street). One task, then open a pull request and stop.
+  > Gate 12d review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 ## How a session works
 
@@ -350,7 +353,7 @@ camera sees two faces of each house: +v (the one with the door) and +u.
     `bld_34_58.png`, `bld_8_45.png`, `data/props.gd` (their anchors),
     `tools/tests/screenshots.gd`, `CLAUDE.md`.
 
-- [ ] **T89 The townhouses L-shaped** — model: top model (budget 50) —
+- [x] **T89 The townhouses L-shaped** — model: top model (budget 50) —
   `final`
   - Why: Gate 12c: "some buildings could be L shaped"; the owner picked
     the two townhouses, Chandler's (8, 45) and Ropewalker's (34, 58): a
@@ -1065,5 +1068,6 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-23 | T89 The townhouses L-shaped | DONE | ~45 | run 249 green | Top model. `timber_house` builds an L (`l_wing` on both LOOKS) as two blocks of today's parts: the main range built with u and v swapped (`BLOCK` in `P2`, the faces' winding kept) so its ridge runs along u, the wing running back to that ridge, so the roofs cross in valleys at one height; the hood, lantern and woodpile go with the door (the woodpile shortened to the wing's corner, the gable's ground-floor window without shutters in its 1.9 m bay); Ropewalker's chimney stands near the main range's +u gable, its lean-to behind that gable. `gen_world.py` reshapes the two late, so T82b's aprons and borders keep their tiles; T87 puts 1–2 things in each notch (the smithy's moved, the cottage's didn't). `add_building` sorts slices by `tiles_front`; `update_prop_fade` counts only the columns over the hero for such footprints (the wing's front, 100 px off, gave the notch's inner corner a window). `interiors.gd` `door_x` keeps the interiors; `interior.gd` walks both doors and checks 21 notch tiles. One quick low-sample preview was viewed before the 30-min render (an extra look). 34_58's canvas-edge warning is sub-visible shadow noise; its roof corner touched the canvas before too. Verified at 1920×1080: both read as L shapes. All tests pass locally (332 draw calls, 56 MB). |
 | 2026-11-23 | T88 Faded whitewash | DONE | ~40 | pending | Sonnet. `daub()` lays a limewash (205,200,188 / 200,200,194) before the grime, clay showing through in ragged noise patches (~15%), random-walk cracks 26 → 8; `cracks()` bent by noise, thinner, rarer, grey-brown; three `bld_` re-rendered (their `bldshadow_` and anchors restored); `screenshots.gd` `h_*` spots. Verified at 1920×1080: off-white, worn patches, few cracks. Render of 34_58 had to be rerun alone (30 min background limit); Godot must `--import` after the render. `h_8_58` hero tile (14, 65) was read from the rows. All tests pass locally. |
 | 2026-11-23 | Gate 12c review | DONE | ~53 | none (`.md` only) | Top model; no game code. Step check: `main` at T87's merge (run 245 green), no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: `w_merchant` at 1920×1080 and the four houses at 1:1 by day and by night (a scratch script: the hero past each front corner, `camera.offset` lifted, the HUD hidden; T88 makes it `screenshots.gd`'s `h_*` spots), sent to the owner. Seen: T85–T87's parts all there; the cracks a net of polygons; the wattle holes like stamped ovals; moss like camouflage on the smithy's roof; the door lanterns dark at night. Owner: "close", not yet; faded whitewash for the coffee colour; the cracks fixed (the other three kept); the two townhouses L-shaped (by tap); the people stay 1×; the houses first, nothing beside them. Cards T88 (whitewash, cracks), T89 (the L-shaped townhouses, top model: `add_building` sorts by the real tiles), Gate 12d; T60's monsters split off into T60b; "Side by side" written from the Parking lot. Since Gate 12b: T85 wrote no Log row (added from git), T86 ~60 of 45, T87 ~30 of 40, the 1.5× props ~33 of 40. Archived Gate 12b's note, T85–T87, Gate 12c and their Log rows; CI filled in. After the review the owner asked for the town planned the way a fishing village grows (the harbour, the crossroads market): T64b (the town on paper, beside T59–T63 after T64) and T64c (the town in the game, before T65); the v0.1 box, Later and Gate 13 say so. |

@@ -8,15 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T89's pull request has a green CI check,
-  then merge it (never merge a red one). Then open the web build on itch.io
-  (or install the APK from the `dev` release) and play for ten minutes,
-  using the dev menu to reach anything far away: Gate 12d is the plaza's
-  houses by day and by night (its questions are on its line in the queue).
-- **Model:** top model
+- **Before starting:** this session's pull request (the Gate 12d review)
+  changes only `.md` files, so it has no CI check: merge it.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 12d review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T90 Door lanterns lit at night (the three daub houses' door lanterns glow and cast a warm pool after dusk). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -127,9 +124,9 @@ faster:
 - **Sketch or final.** Every card is marked `sketch` or `final`.
   *Sketch*: existing or placeholder art, or a test a card asks for (a
   render, fetched sounds); expected to change; done when it works and
-  reads. *Final*: only for work inside the slice (see "v0.1"; approved at
-  Gate 8), held to the slice's look. Nothing outside the slice is final
-  until the owner passes the finished slice at a gate.
+  reads. *Final*: held to the slice's look (see "The slice"). Until Gate
+  12d only work inside the slice could be final; the owner passed the
+  slice there, so any art card may be `final` now.
 - **The v0.1 fence.** No new maps, zones, building kinds or game systems
   outside the v0.1 box below (the gyms in T36 are test maps, not content).
   An idea outside it goes to Later under "v0.2", one line.
@@ -272,9 +269,9 @@ redone (Saltmere's houses have had two generations, T22–T26 replaced the
 first, and a third is in Later): the plaza (Odric's stall and the
 buildings round it), one street to a town gate, and a stretch of wilds
 outside it with foxes; day and night; with sound and the new characters.
-It is the look every other area is judged against. Art cards inside it
-may be `final`; all other art stays `sketch` until the owner passes the
-finished slice at a gate.
+It is the look every other area is judged against. Passed at Gate 12d
+(2026-11-23), with T90's lit door lanterns still to come: art cards
+anywhere may be `final` now.
 
 ## Web build on itch.io
 
@@ -286,132 +283,78 @@ be checked before merging; the top-left corner shows which build it is
 ## Task queue
 
 Milestones 1–13, the Gate 11 fix, Gate 12 and its fixes (T82–T84), Gate
-12b and its fixes (T85–T87) and Gate 12c are in `PLAN_ARCHIVE.md`.
+12b and its fixes (T85–T87), Gate 12c and its fixes (T88–T89) and Gate 12d
+are in `PLAN_ARCHIVE.md`.
 T31 (forge glow) is a tweak: the owner sets the light in the dev menu
 (Lights tab) and pastes the Copy lines into a tweak session. T32 (people
 at home) waits in Later until after the slice (owner, Gate 8).
 
-Gate 12c, 2026-11-23 (no play notes in the message; five tap questions,
-asked over 1:1 shots of the four houses by day and by night): the houses
-are "close" but don't pass yet. The owner: "faded white wash the walls
-instead of coffee colour", and "some buildings could be L shaped": the two
-townhouses (by tap), each with a cross wing whose gable end faces the
-street. Of four faults pointed out in the shots, only the crack net is to
-go (T85's cracks read as crazy paving); the wattle holes, the smithy's
-mossy roof and the dark door lanterns at night stay as they are. The
-people stay 1× (the 1.5× stalls and props are kept). The houses first:
-Mir's scale waits for Gate 12d (asked whether T59, T60 and T64 could run
-beside the house fixes: "No, houses first").
+Gate 12d, 2026-11-23 (no play notes in the message; five tap questions,
+asked over 1:1 shots of the four houses and the plaza by day and by
+night): the houses pass, after one small fix. The faded whitewash, the
+few faint cracks and the L-shaped townhouses are right as they are (both
+read as L shapes); the fix the owner picked is the door lanterns lit at
+night (dark since T85, kept at Gate 12c): T90, with no gate of its own.
+So the plaza and the slice pass: art outside the slice may be `final`
+from now, held to the slice's look. Mir's scale starts after T90 (T59,
+with T64 beside it).
 
-### Gate 12c fixes — whitewash and L-shaped townhouses
+### Gate 12d fix — the door lanterns at night
 
-Judge every look in these cards at **1920×1080**, what the phone shows:
+Judge the look at **1920×1080**, what the phone shows (as T88–T89):
 `xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`.
-The houses are built by `timber_house` in `tools/render_buildings.py`
-(`PRESETS` and `LOOKS`; T85's `SHARED` wear, T86's `thatch_roof`). The
-camera sees two faces of each house: +v (the one with the door) and +u.
 
-- [x] **T88 Faded whitewash** — model: Sonnet (budget 35) — `final`
-  - Why: Gate 12c: the owner wants "faded white wash the walls instead of
-    coffee colour", and T85's cracks form a dense net of polygons (like
-    crazy paving) where its card asked for a few hairline cracks.
-  - `tools/render_buildings.py`:
-    - `daub()` (both `daub` and `daub_b` in `village_textures`): a
-      limewash over the clay, a faded off-white of about sRGB
-      (205, 200, 188) on `daub` and a cooler (200, 200, 194) on `daub_b`,
-      laid before the grime photo's multiply (kept, so the wash is dirty,
-      not clean); the clay shows through at today's colour where the wash
-      has worn off, in ragged patches over about 15% of the texture
-      (noise, not round blobs). The wattle holes stay. The texture's
-      random-walk cracks go from 26 to about 8 (they repeat every 2 m).
-    - `cracks()`: a few cracks, not a net. Keep the Voronoi edges but bend
-      them (its input moved by a noise about 0.15 m strong, so the edges
-      wander), thin the line ramp to about (0.012, 0.004) (about 1 cm:
-      1 px on the phone), raise the mask's ramp to about (0.66, 0.72) (a
-      small share of today's), and make them a mid grey-brown, not
-      near-black. On the 1:1 shot: 2–5 cracks a visible wall face, each
-      15–50 px long, none closing into a cell.
-    - Timber, footings, thatch, the damp at the foot, the streaks under
-      sills and eaves: as they are (dark timber on a pale wash is the
-      point).
-  - `tools/tests/screenshots.gd`: four spots for the plaza's houses,
-    `h_8_58`, `h_34_58`, `h_8_45` and `h_22_46`: the hero on the tile past
-    each footprint's front corner (`x1 + 1, y1 + 1`), the HUD hidden and
-    `camera.offset` lifted 230 px so the house fills the shot (the Gate
-    12c review's way); both put back afterwards. `CLAUDE.md`'s screenshot
-    line names them.
-  - Re-render the three daub houses' `bld_` ((8, 58), (34, 58), (8, 45))
-    and their anchors. Their `bldshadow_` don't change (colour only:
-    restore them if Blender rewrites them), nor does the smithy.
-  - Test: all tests pass.
-  - Images: `h_8_58`, `h_34_58` and `h_8_45` at 1920×1080 as one sheet,
-    viewed once. Check: the walls read a faded off-white, lighter than
-    the cobbles and a little greyer and dirtier than the clean plaster of
-    Saltcooper's Cottage beside Ropewalker's (outside the slice), with the
-    timber, the damp and the streaks showing on them.
-  - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_8_58.png`,
-    `bld_34_58.png`, `bld_8_45.png`, `data/props.gd` (their anchors),
-    `tools/tests/screenshots.gd`, `CLAUDE.md`.
-
-- [x] **T89 The townhouses L-shaped** — model: top model (budget 50) —
+- [ ] **T90 Door lanterns lit at night** — model: Sonnet (budget 35) —
   `final`
-  - Why: Gate 12c: "some buildings could be L shaped"; the owner picked
-    the two townhouses, Chandler's (8, 45) and Ropewalker's (34, 58): a
-    cross wing with its gable end to the street, the two roofs meeting in
-    a valley.
-  - The footprint (both are 7 × 8 today, `x0..x0+6` × `y0..y0+7`, the
-    door at `(x0+3, y0+7)`):
-    - the main range across the back, `x0..x0+6` × `y0..y0+3` (7 × 4), its
-      ridge along u, its eaves to the front;
-    - the cross wing at the front left, `x0..x0+3` × `y0+4..y0+7` (4 × 4),
-      its ridge along v and its gable end to the street (+v); both spans
-      are 4 tiles, so the ridges meet at one height and the roofs cross in
-      a valley over the inner corner;
-    - the notch, `x0+4..x0+6` × `y0+4..y0+7` (3 × 4), open ground (dirt
-      apron `,`). Both its inner walls face the camera: the wing's +u side
-      and the main range's +v front, with a window or two.
-    - The door moves one tile left to `(x0+2, y0+7)`, the middle of the
-      wing's gable end; its step portal in front (`4`, `5`) and
-      `data/interiors.gd`'s `door` and `step` move with it. The interiors
-      don't change.
-  - `tools/render_buildings.py`: an `l_wing` option on both `LOOKS`
-    entries; `timber_house` builds the main range and the wing as two
-    blocks with today's parts (frame, daub, windows and shutters, footing,
-    the thatch's cut edge and block ridge, T85's wear, the jetty on the
-    faces the camera sees), the wing's back end running into the main
-    range so Blender draws the valleys where the roofs cross (no valley
-    geometry). The door's hood, lantern and woodpile go with the door.
-    The two stay unlike each other, as today.
-  - `tools/gen_world.py`: the two footprints and doors as above; T87's
-    `Random(1213)` placement re-run, with 1–2 things in each notch against
-    the walls (those round the cottage and the smithy may shift as the
-    sequence moves on; that is fine). The diff of
-    `data/world_saltmere.gd` shows only the townhouses' tiles, the two
-    doors and steps, and prop characters.
-  - `main.gd`, a small hook: `add_building` sorts each slice by the front
-    edge of the footprint's own tiles under it (the lowest diamond corner
-    at that x), not the rectangle's; `place_buildings` passes the group's
-    `tiles`. Rectangles sort exactly as today. A hero in the notch is
-    drawn in front of both inner walls and gets no see-through window
-    (check `update_prop_fade`).
-  - Re-render both townhouses, `bld_` and `bldshadow_` (shapes change the
-    shadows), and their anchors.
-  - Test: all tests pass; `tools/tests/interior.gd` also walks in and out
-    of both moved doors, and checks that with the hero on a notch tile no
-    slice of the townhouse is faded or sorted in front of him.
-  - Images: `h_8_45` and `h_34_58` (T88) at 1920×1080, viewed once.
-  - Files: `tools/render_buildings.py`, `tools/gen_world.py`,
-    `data/world_saltmere.gd`, `data/interiors.gd`, `main.gd`
-    (`add_building`, `place_buildings`, `update_prop_fade` if needed),
-    `tiles/saltmere/bld_8_45.png`, `bld_34_58.png`, `bldshadow_8_45.png`,
-    `bldshadow_34_58.png`, `data/props.gd`, `tools/tests/interior.gd`.
-
-- [ ] **GATE 12d** — the plaza's houses again, on the phone (the web
-  build on itch.io, or the APK from the `dev` release), by day and by
-  night. Play notes: do the faded whitewash and the few cracks look
-  right; do the townhouses read as L shapes from the camera; do the houses
-  pass now? If they pass, the plaza passes, the slice passes, art outside
-  it may be `final`, and Mir's scale starts (T59, with T64 beside it).
+  - Why: Gate 12d: the houses pass after one small fix, their door
+    lanterns lit after dusk. T85's lantern glass is baked into the day
+    render, so at night the lighting pass darkens it with everything else.
+  - Which: the three daub houses, Netmender's Cottage (8, 58), Chandler's
+    (8, 45) and Ropewalker's (34, 58). The smithy (22, 46) has its sign
+    instead (`sign=True`: no lantern).
+  - `tools/render_buildings.py`: `timber_house` keeps the lantern glass's
+    centre (world space) where it builds the lantern (the "lantern on an
+    iron bracket" lines). `render` projects it and the footprint centre
+    (`cx`, `cy`, on the ground) with the scene camera
+    (`bpy_extras.object_utils.world_to_camera_view`) and writes
+    `"saltmere/lantern_<x0>_<y0>": [px, py]` to `ANCHORS`: the `bld_`
+    anchor plus the difference, in the stored texture's pixels (× `S`).
+    A `--lanterns` flag builds each `LOOKS` house's scene, writes only
+    these anchors (merged into `data/props.gd` as a render does) and
+    renders nothing, so no PNG changes. Run it once (`pip install bpy`).
+  - `daynight.gd`: `build_glow(tile_pos, offset := LANTERN_OFFSET)`; the
+    lampposts as today.
+  - `main.gd`, small hooks:
+    - `place_buildings`: a building with a `lantern_` anchor puts its
+      glass at the footprint centre's screen point plus (lantern px −
+      `bld_` anchor px) / stored scale, appends it to a new `door_lamps`
+      (cleared with `lamps`), and adds `DayNight.build_glow(glass +
+      Vector2(0, DayNight.LANTERN_HEIGHT), Vector2.ZERO)` to `actors`,
+      `wall_nodes` and `lamp_glows` (so it fades in and out with the
+      street lamps). Its holder sorts by that foot point, about 0.35 m in
+      front of the wall; if the shot shows the glow cut by a slice's edge,
+      move the holder down and the sprite up by the same amount.
+    - `update_lights`: while `daynight.lamps_on()`, each door lamp is a
+      light of radius 200 and strength 0.7, `DayNight.LAMP_COLOUR`,
+      centred 40 px below the glass so its pool takes in the door and the
+      ground in front (a street lamp is 300 and 0.9; the owner may tweak
+      these later).
+  - `tools/tests/screenshots.gd`: the four `h_*` spots again at midnight,
+    `hn_8_58`, `hn_34_58`, `hn_8_45` and `hn_22_46` (`daynight.time =
+    0.0`, put back to noon after); `CLAUDE.md`'s screenshot line names
+    them.
+  - Test: all tests pass; `tools/tests/interior.gd` also checks that
+    Saltmere has three door lamps, each within 150 px of its house's door
+    tile on screen, and that at midnight with the hero on Chandler's step
+    `update_lights` sends a light at Chandler's lamp (the `lights` uniform
+    holds one within 2 px of its screen point) and at noon none.
+  - Images: `hn_8_45` and `hn_8_58` at 1920×1080 as one sheet, viewed
+    once: the glass glows and a warm pool lights the door and the ground
+    in front; by day nothing has changed.
+  - Files: `tools/render_buildings.py`, `data/props.gd` (three `lantern_`
+    anchors), `daynight.gd`, `main.gd` (`place_buildings`,
+    `update_lights`, the `door_lamps` list), `tools/tests/interior.gd`,
+    `tools/tests/screenshots.gd`, `CLAUDE.md`.
 
 ### Mir's scale: the engine (owner, 2026-11-21)
 
@@ -447,8 +390,8 @@ load time is felt often.
 
 Ordered at Gate 11 (owner: characters first): these cards start after
 Milestone 13 and Gate 12 (Gate 12: the plaza first; Gate 12c: the houses
-first, nothing beside them; so after Gate 12d), and their gates are 13 and
-14. The engine comes first: it changes nothing on screen. Side by side
+first, nothing beside them; Gate 12d: one small house card first; so after
+T90), and their gates are 13 and 14. The engine comes first: it changes nothing on screen. Side by side
 (owner, 2026-11-22; see "Side by side"): T64 and then T64b beside T59–T63, and T60b,
 T61, T62 and T63 together once T60 is ticked. Gate 12c split T60's
 monsters off into T60b (T60 was the largest card in the queue).
@@ -972,14 +915,14 @@ monsters off into T60b (T60 was the largest card in the queue).
 
 - Art after Milestone 13 (owner, Gate 9: the next step for the
   "primitive" feel): ability icons (the HUD's skill rings show names until
-  then) and spell effects, richer stalls. Art cards are `final` only
-  inside the slice.
+  then) and spell effects, richer stalls. Art cards may be `final`
+  anywhere since Gate 12d.
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
 - Older, more varied buildings for the rest of Saltmere (owner, Gate 6:
-  "too similar and too modern"): the plaza's look on every house outside
-  the slice once a gate passes the plaza's (T81's village, T83's relief,
-  T85–T86's details, T88's faded whitewash, L plans like T89's where a
-  footprint allows, T87's things round them), at 1× (Gate 12b: the 1.5×
+  "too similar and too modern"): the plaza's look (passed at Gate 12d:
+  T81's village, T83's relief, T85–T86's details, T88's faded whitewash,
+  L plans like T89's where a footprint allows, T87's things round them,
+  T90's lit door lanterns) on every house outside the slice, at 1× (Gate 12b: the 1.5×
   houses look no sharper on the phone than the 1× stalls and people round
   them; the slice's four stay at 1.5×); the current tidy `timber_house`
   kinds go to the v0.2 city. After T64c (the town's new plan), so each
@@ -1012,7 +955,7 @@ monsters off into T60b (T60 was the largest card in the queue).
 - More draw-call room if a gate needs it (measured 2026-11-21 in the Hollow Deep): the HUD
   layer costs 86 draw calls on every map (T45). (The wall faces' atlas is T61.)
 - Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
-  3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12, 3,639 at Gate 12c) into monsters /
+  3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12, 3,639 at Gate 12c, 3,659 at Gate 12d) into monsters /
   NPCs / map / UI files (top model, one session, no behaviour change). Do
   it when a card can no longer name its functions within the 400-line
   reading limit. The map part is T59 (Mir's scale); monsters, NPCs and UI
@@ -1060,7 +1003,7 @@ monsters off into T60b (T60 was the largest card in the queue).
 
 ## Parking lot (one line each; reviewed at gates)
 
-Empty (cleared at Gate 12c: the parallel-sessions line became "Side by side").
+Empty (nothing was parked between Gate 12c and Gate 12d).
 
 ## Log
 
@@ -1068,6 +1011,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-23 | T89 The townhouses L-shaped | DONE | ~45 | run 249 green | Top model. `timber_house` builds an L (`l_wing` on both LOOKS) as two blocks of today's parts: the main range built with u and v swapped (`BLOCK` in `P2`, the faces' winding kept) so its ridge runs along u, the wing running back to that ridge, so the roofs cross in valleys at one height; the hood, lantern and woodpile go with the door (the woodpile shortened to the wing's corner, the gable's ground-floor window without shutters in its 1.9 m bay); Ropewalker's chimney stands near the main range's +u gable, its lean-to behind that gable. `gen_world.py` reshapes the two late, so T82b's aprons and borders keep their tiles; T87 puts 1–2 things in each notch (the smithy's moved, the cottage's didn't). `add_building` sorts slices by `tiles_front`; `update_prop_fade` counts only the columns over the hero for such footprints (the wing's front, 100 px off, gave the notch's inner corner a window). `interiors.gd` `door_x` keeps the interiors; `interior.gd` walks both doors and checks 21 notch tiles. One quick low-sample preview was viewed before the 30-min render (an extra look). 34_58's canvas-edge warning is sub-visible shadow noise; its roof corner touched the canvas before too. Verified at 1920×1080: both read as L shapes. All tests pass locally (332 draw calls, 56 MB). |
-| 2026-11-23 | T88 Faded whitewash | DONE | ~40 | pending | Sonnet. `daub()` lays a limewash (205,200,188 / 200,200,194) before the grime, clay showing through in ragged noise patches (~15%), random-walk cracks 26 → 8; `cracks()` bent by noise, thinner, rarer, grey-brown; three `bld_` re-rendered (their `bldshadow_` and anchors restored); `screenshots.gd` `h_*` spots. Verified at 1920×1080: off-white, worn patches, few cracks. Render of 34_58 had to be rerun alone (30 min background limit); Godot must `--import` after the render. `h_8_58` hero tile (14, 65) was read from the rows. All tests pass locally. |
-| 2026-11-23 | Gate 12c review | DONE | ~53 | none (`.md` only) | Top model; no game code. Step check: `main` at T87's merge (run 245 green), no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: `w_merchant` at 1920×1080 and the four houses at 1:1 by day and by night (a scratch script: the hero past each front corner, `camera.offset` lifted, the HUD hidden; T88 makes it `screenshots.gd`'s `h_*` spots), sent to the owner. Seen: T85–T87's parts all there; the cracks a net of polygons; the wattle holes like stamped ovals; moss like camouflage on the smithy's roof; the door lanterns dark at night. Owner: "close", not yet; faded whitewash for the coffee colour; the cracks fixed (the other three kept); the two townhouses L-shaped (by tap); the people stay 1×; the houses first, nothing beside them. Cards T88 (whitewash, cracks), T89 (the L-shaped townhouses, top model: `add_building` sorts by the real tiles), Gate 12d; T60's monsters split off into T60b; "Side by side" written from the Parking lot. Since Gate 12b: T85 wrote no Log row (added from git), T86 ~60 of 45, T87 ~30 of 40, the 1.5× props ~33 of 40. Archived Gate 12b's note, T85–T87, Gate 12c and their Log rows; CI filled in. After the review the owner asked for the town planned the way a fishing village grows (the harbour, the crossroads market): T64b (the town on paper, beside T59–T63 after T64) and T64c (the town in the game, before T65); the v0.1 box, Later and Gate 13 say so. |
+| 2026-11-23 | Gate 12d review | DONE | ~40 | none (`.md` only); main run 250 green (T89's merge) | Top model; no game code. Step check: `main` at T89's merge, no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: the four houses at 1:1 (the `h_*` spots) and the plaza from Odric's stall, by day and by night at 1920×1080 (a scratch script, not committed), sent to the owner. Seen: the wash off-white, greyer and dirtier than Saltcooper's clean plaster, its worn clay as small even blotches (asked: right as it is); the cracks barely visible; both townhouses read as L shapes (the gable with the door, the valley, the notch with its barrel); the door lanterns still dark at night. Owner: the wash, the cracks and the L shapes right as they are; "pass after a small fix", which a second question named: the door lanterns lit at night. Card T90 (Sonnet, `final`: the renderer writes the three lanterns' pixels without re-rendering, `main.gd` adds a glow and a light at each); the slice passes, so `final` is open to all art (usage rules, The slice, Later); Mir's scale after T90. Since Gate 12c: T88 ~40 of 35, T89 ~45 of 50. Archived Gate 12c's note, T88–T89, Gate 12d and their Log rows; CI filled in. |

@@ -2715,6 +2715,133 @@ sees two faces of each house: +v (the one with the door) and +u.
   (the review is in the Log); the Gate 12c fixes (T88–T89) and Gate 12d
   follow.
 
+### Gate 12c decisions (the queue's note, moved here at Gate 12d)
+
+Gate 12c, 2026-11-23 (no play notes in the message; five tap questions,
+asked over 1:1 shots of the four houses by day and by night): the houses
+are "close" but don't pass yet. The owner: "faded white wash the walls
+instead of coffee colour", and "some buildings could be L shaped": the two
+townhouses (by tap), each with a cross wing whose gable end faces the
+street. Of four faults pointed out in the shots, only the crack net is to
+go (T85's cracks read as crazy paving); the wattle holes, the smithy's
+mossy roof and the dark door lanterns at night stay as they are. The
+people stay 1× (the 1.5× stalls and props are kept). The houses first:
+Mir's scale waits for Gate 12d (asked whether T59, T60 and T64 could run
+beside the house fixes: "No, houses first").
+
+### Gate 12c fixes — whitewash and L-shaped townhouses
+
+Judge every look in these cards at **1920×1080**, what the phone shows:
+`xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`.
+The houses are built by `timber_house` in `tools/render_buildings.py`
+(`PRESETS` and `LOOKS`; T85's `SHARED` wear, T86's `thatch_roof`). The
+camera sees two faces of each house: +v (the one with the door) and +u.
+
+- [x] **T88 Faded whitewash** — model: Sonnet (budget 35) — `final`
+  - Why: Gate 12c: the owner wants "faded white wash the walls instead of
+    coffee colour", and T85's cracks form a dense net of polygons (like
+    crazy paving) where its card asked for a few hairline cracks.
+  - `tools/render_buildings.py`:
+    - `daub()` (both `daub` and `daub_b` in `village_textures`): a
+      limewash over the clay, a faded off-white of about sRGB
+      (205, 200, 188) on `daub` and a cooler (200, 200, 194) on `daub_b`,
+      laid before the grime photo's multiply (kept, so the wash is dirty,
+      not clean); the clay shows through at today's colour where the wash
+      has worn off, in ragged patches over about 15% of the texture
+      (noise, not round blobs). The wattle holes stay. The texture's
+      random-walk cracks go from 26 to about 8 (they repeat every 2 m).
+    - `cracks()`: a few cracks, not a net. Keep the Voronoi edges but bend
+      them (its input moved by a noise about 0.15 m strong, so the edges
+      wander), thin the line ramp to about (0.012, 0.004) (about 1 cm:
+      1 px on the phone), raise the mask's ramp to about (0.66, 0.72) (a
+      small share of today's), and make them a mid grey-brown, not
+      near-black. On the 1:1 shot: 2–5 cracks a visible wall face, each
+      15–50 px long, none closing into a cell.
+    - Timber, footings, thatch, the damp at the foot, the streaks under
+      sills and eaves: as they are (dark timber on a pale wash is the
+      point).
+  - `tools/tests/screenshots.gd`: four spots for the plaza's houses,
+    `h_8_58`, `h_34_58`, `h_8_45` and `h_22_46`: the hero on the tile past
+    each footprint's front corner (`x1 + 1, y1 + 1`), the HUD hidden and
+    `camera.offset` lifted 230 px so the house fills the shot (the Gate
+    12c review's way); both put back afterwards. `CLAUDE.md`'s screenshot
+    line names them.
+  - Re-render the three daub houses' `bld_` ((8, 58), (34, 58), (8, 45))
+    and their anchors. Their `bldshadow_` don't change (colour only:
+    restore them if Blender rewrites them), nor does the smithy.
+  - Test: all tests pass.
+  - Images: `h_8_58`, `h_34_58` and `h_8_45` at 1920×1080 as one sheet,
+    viewed once. Check: the walls read a faded off-white, lighter than
+    the cobbles and a little greyer and dirtier than the clean plaster of
+    Saltcooper's Cottage beside Ropewalker's (outside the slice), with the
+    timber, the damp and the streaks showing on them.
+  - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_8_58.png`,
+    `bld_34_58.png`, `bld_8_45.png`, `data/props.gd` (their anchors),
+    `tools/tests/screenshots.gd`, `CLAUDE.md`.
+
+- [x] **T89 The townhouses L-shaped** — model: top model (budget 50) —
+  `final`
+  - Why: Gate 12c: "some buildings could be L shaped"; the owner picked
+    the two townhouses, Chandler's (8, 45) and Ropewalker's (34, 58): a
+    cross wing with its gable end to the street, the two roofs meeting in
+    a valley.
+  - The footprint (both are 7 × 8 today, `x0..x0+6` × `y0..y0+7`, the
+    door at `(x0+3, y0+7)`):
+    - the main range across the back, `x0..x0+6` × `y0..y0+3` (7 × 4), its
+      ridge along u, its eaves to the front;
+    - the cross wing at the front left, `x0..x0+3` × `y0+4..y0+7` (4 × 4),
+      its ridge along v and its gable end to the street (+v); both spans
+      are 4 tiles, so the ridges meet at one height and the roofs cross in
+      a valley over the inner corner;
+    - the notch, `x0+4..x0+6` × `y0+4..y0+7` (3 × 4), open ground (dirt
+      apron `,`). Both its inner walls face the camera: the wing's +u side
+      and the main range's +v front, with a window or two.
+    - The door moves one tile left to `(x0+2, y0+7)`, the middle of the
+      wing's gable end; its step portal in front (`4`, `5`) and
+      `data/interiors.gd`'s `door` and `step` move with it. The interiors
+      don't change.
+  - `tools/render_buildings.py`: an `l_wing` option on both `LOOKS`
+    entries; `timber_house` builds the main range and the wing as two
+    blocks with today's parts (frame, daub, windows and shutters, footing,
+    the thatch's cut edge and block ridge, T85's wear, the jetty on the
+    faces the camera sees), the wing's back end running into the main
+    range so Blender draws the valleys where the roofs cross (no valley
+    geometry). The door's hood, lantern and woodpile go with the door.
+    The two stay unlike each other, as today.
+  - `tools/gen_world.py`: the two footprints and doors as above; T87's
+    `Random(1213)` placement re-run, with 1–2 things in each notch against
+    the walls (those round the cottage and the smithy may shift as the
+    sequence moves on; that is fine). The diff of
+    `data/world_saltmere.gd` shows only the townhouses' tiles, the two
+    doors and steps, and prop characters.
+  - `main.gd`, a small hook: `add_building` sorts each slice by the front
+    edge of the footprint's own tiles under it (the lowest diamond corner
+    at that x), not the rectangle's; `place_buildings` passes the group's
+    `tiles`. Rectangles sort exactly as today. A hero in the notch is
+    drawn in front of both inner walls and gets no see-through window
+    (check `update_prop_fade`).
+  - Re-render both townhouses, `bld_` and `bldshadow_` (shapes change the
+    shadows), and their anchors.
+  - Test: all tests pass; `tools/tests/interior.gd` also walks in and out
+    of both moved doors, and checks that with the hero on a notch tile no
+    slice of the townhouse is faded or sorted in front of him.
+  - Images: `h_8_45` and `h_34_58` (T88) at 1920×1080, viewed once.
+  - Files: `tools/render_buildings.py`, `tools/gen_world.py`,
+    `data/world_saltmere.gd`, `data/interiors.gd`, `main.gd`
+    (`add_building`, `place_buildings`, `update_prop_fade` if needed),
+    `tiles/saltmere/bld_8_45.png`, `bld_34_58.png`, `bldshadow_8_45.png`,
+    `bldshadow_34_58.png`, `data/props.gd`, `tools/tests/interior.gd`.
+
+- [x] **GATE 12d** — the plaza's houses again, on the phone (the web
+  build on itch.io, or the APK from the `dev` release), by day and by
+  night. Play notes: do the faded whitewash and the few cracks look
+  right; do the townhouses read as L shapes from the camera; do the houses
+  pass now? If they pass, the plaza passes, the slice passes, art outside
+  it may be `final`, and Mir's scale starts (T59, with T64 beside it).
+  Done 2026-11-23: the houses pass after one small fix, T90 (the door
+  lanterns lit at night; no gate of its own), so the plaza and the slice
+  pass (the review is in the Log).
+
 ### Owner setup: itch.io (done; moved here at Gate 9)
 
 About ten minutes from a phone browser (for GitHub's settings pages, switch
@@ -2858,3 +2985,6 @@ APK (a phone browser is slower than the installed app).
 | 2026-11-22 | T85 A Norse house beside the village one | DONE | not logged | green (run 237; main run 238) | The session wrote no Log row (end step 2 missed; added at Gate 12c from the git log). `render_buildings.py`: `SHARED` (worn walls: damp to 0.8 m, streaks, `cracks`, `moss`; door hood, lantern, shutters, sag, woodpile) and the `norse_cottage` preset (tarred planks, turf roof, crossed gable boards); `tools/mockups/house_{village,norse,styles}.png`. The owner picked Village (T86). |
 | 2026-11-22 | T86 The chosen look (Village) on the plaza's houses | DONE | ~60 | green (runs 240–242; main run 243) | Owner picked Village. `render_buildings.py`: new `thatch_roof` (flat slopes, 0.35 m cut edge with straw ends, block-cut ridge 0.5 m with toothed lower edge and crossed spars), course-band Bump 0.6→0.1, `roof_age` (age + moss on the lowest third; also the smithy's plank roof), ladder on the cottage's +u face (bay 3), smithy hanging sign with horseshoe (`sign=True`, 0.4 m out) and `worn`/`sag`. The smithy has no hood, lantern or woodpile (open front, a card departure). Four `bld_`/`bldshadow_` re-rendered (other buildings restored: Blender output differs by a few bytes); two shadow PNGs trimmed of a stray-pixel margin and their anchors shifted. All 19 local tests pass; `w_merchant` viewed at 1920×1080. |
 | 2026-11-23 | T87 Things round the houses | DONE | ~30 | green (run 244; main run 245) | `render_props3d.py`: `@woodpile`, `@handcart`, `@hurdle` (x and y) and `@bench`, 1.5× with rendered shadows, in the village look (weathered planks). `gen_world.py` (`Random(1213)`): 4–5 per house on the tiles touching it (dirt `,` and, where the apron is grass, `.`: a card departure), none near a door or the smithy's front, reach from the plaza and the ring round each house kept; the diff is prop characters only. `data/maps.gd` chars A U p t Y. All 19+ tests pass, plaza 334 draw calls (night 310), `w_merchant` viewed at 1920×1080. |
+| 2026-11-23 | Gate 12c review | DONE | ~53 | none (`.md` only) | Top model; no game code. Step check: `main` at T87's merge (run 245 green), no open pull requests, only the known stale branches. No play notes in the message; five tap questions. CI keeps no screenshots (the storage quota), so Godot ran here: `w_merchant` at 1920×1080 and the four houses at 1:1 by day and by night (a scratch script: the hero past each front corner, `camera.offset` lifted, the HUD hidden; T88 makes it `screenshots.gd`'s `h_*` spots), sent to the owner. Seen: T85–T87's parts all there; the cracks a net of polygons; the wattle holes like stamped ovals; moss like camouflage on the smithy's roof; the door lanterns dark at night. Owner: "close", not yet; faded whitewash for the coffee colour; the cracks fixed (the other three kept); the two townhouses L-shaped (by tap); the people stay 1×; the houses first, nothing beside them. Cards T88 (whitewash, cracks), T89 (the L-shaped townhouses, top model: `add_building` sorts by the real tiles), Gate 12d; T60's monsters split off into T60b; "Side by side" written from the Parking lot. Since Gate 12b: T85 wrote no Log row (added from git), T86 ~60 of 45, T87 ~30 of 40, the 1.5× props ~33 of 40. Archived Gate 12b's note, T85–T87, Gate 12c and their Log rows; CI filled in. After the review the owner asked for the town planned the way a fishing village grows (the harbour, the crossroads market): T64b (the town on paper, beside T59–T63 after T64) and T64c (the town in the game, before T65); the v0.1 box, Later and Gate 13 say so. |
+| 2026-11-23 | T88 Faded whitewash | DONE | ~40 | green (run 246; main run 247) | Sonnet. `daub()` lays a limewash (205,200,188 / 200,200,194) before the grime, clay showing through in ragged noise patches (~15%), random-walk cracks 26 → 8; `cracks()` bent by noise, thinner, rarer, grey-brown; three `bld_` re-rendered (their `bldshadow_` and anchors restored); `screenshots.gd` `h_*` spots. Verified at 1920×1080: off-white, worn patches, few cracks. Render of 34_58 had to be rerun alone (30 min background limit); Godot must `--import` after the render. `h_8_58` hero tile (14, 65) was read from the rows. All tests pass locally. |
+| 2026-11-23 | T89 The townhouses L-shaped | DONE | ~45 | green (run 249; main run 250) | Top model. `timber_house` builds an L (`l_wing` on both LOOKS) as two blocks of today's parts: the main range built with u and v swapped (`BLOCK` in `P2`, the faces' winding kept) so its ridge runs along u, the wing running back to that ridge, so the roofs cross in valleys at one height; the hood, lantern and woodpile go with the door (the woodpile shortened to the wing's corner, the gable's ground-floor window without shutters in its 1.9 m bay); Ropewalker's chimney stands near the main range's +u gable, its lean-to behind that gable. `gen_world.py` reshapes the two late, so T82b's aprons and borders keep their tiles; T87 puts 1–2 things in each notch (the smithy's moved, the cottage's didn't). `add_building` sorts slices by `tiles_front`; `update_prop_fade` counts only the columns over the hero for such footprints (the wing's front, 100 px off, gave the notch's inner corner a window). `interiors.gd` `door_x` keeps the interiors; `interior.gd` walks both doors and checks 21 notch tiles. One quick low-sample preview was viewed before the 30-min render (an extra look). 34_58's canvas-edge warning is sub-visible shadow noise; its roof corner touched the canvas before too. Verified at 1920×1080: both read as L shapes. All tests pass locally (332 draw calls, 56 MB). |

@@ -666,6 +666,11 @@ monsters off into T60b (T60 was the largest card in the queue).
     `data/props.gd`); new or resized ones are rendered in today's look for
     their kind (`render_buildings.py`; the plaza's look on them is Later's
     line). The slice's four keep their renders (renamed if they moved).
+  - The wall is a small wooden rampart (owner's note on T64b's picture,
+    2026-11-23): Saltmere's `W` block becomes a timber palisade on a low
+    bank, `"h"` about 40 (the stone wall is 56), with new `palisade_top`
+    and `palisade_side` textures made in `tools/gen_tiles.py` (sketch);
+    its gates (`d`) to match.
   - Everything fixed in the town moves with what it belongs to: NPC and
     sentry posts, lamps and their lights (the owner's tweaked numbers
     kept), fires, sound spots (the smithy's anvil), `ambience_zones`,
@@ -681,7 +686,8 @@ monsters off into T60b (T60 was the largest card in the queue).
   - Files: `tools/gen_world.py`, `data/world_saltmere.gd`, `data/maps.gd`,
     `data/interiors.gd`, `data/props.gd`, `tiles/saltmere/bld_*` and
     `bldshadow_*`, `tools/render_buildings.py` (only if a kind needs a new
-    size), `tools/tests/*.gd`, `dev_menu.gd`, `CLAUDE.md`.
+    size), `tools/gen_tiles.py` and `tiles/saltmere/palisade_*` (the
+    rampart), `tools/tests/*.gd`, `dev_menu.gd`, `CLAUDE.md`.
 
 - [ ] **T65 The province in the game** — model: Sonnet (budget 45) —
   `sketch`
@@ -945,8 +951,8 @@ monsters off into T60b (T60 was the largest card in the queue).
   them; the slice's four stay at 1.5×); the current tidy `timber_house`
   kinds go to the v0.2 city. After T64c (the town's new plan), so each
   house is rendered once.
-- Town wall, gates and lighthouse: the same true-size check as the
-  houses (the lighthouse is still the old 3x3 render). The slice's street
+- The rampart (a small wooden rampart since T64b's note), its gates and
+  the lighthouse: the same true-size check as the houses (the lighthouse is still the old 3x3 render). The slice's street
   ends at a town gate.
 - People at home (T32; owner, Gate 8: after the slice): one person in
   every interior, existing sprites. The card is in `PLAN_ARCHIVE.md`,
@@ -1029,6 +1035,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-23 | T64b note: the wall a small wooden rampart | DONE | ~8 | pending | Owner's note on PR #120's picture: "Make the wall a small wooden rampart". Same line round the old core and the same gates; `town.png` and `town_growth.png` draw it as timber stakes on a low bank (the plan keeps `W` tiles; the rule checks are unchanged). "Small" taken as low, not a smaller ring. T64c's card now builds Saltmere's `W` as a timber palisade about 40 px high (stone 56) with new `palisade_*` textures; Later's wall line and CLAUDE.md's town plan line say rampart. Seen once. |
 | 2026-11-23 | T64b The town on paper | DONE | ~20 (plus ~12 on the step check) | pending | Top model, side card. The owner asked for it again after PR #119 (Sonnet's first build), whose plan "still looked a little grid like": this one replaces it, so close #119 unmerged. `python3 tools/gen_world.py --town tools/mockups/town.png` clears today's town and lays it out in six layers (`town_growth.png` shows each): 1 the landing, a cove at x 16–25 with boats drawn up and two fish cellars and Netmender's tight round it; 2 the road inland, bending from the cove to the north gate (where it is), Chandler's and Pilot's Cottage on narrow plots; 3 the market, an uneven funnel (short west side, long east side, widest along the coast road), the four stalls staggered on the busy east side and the frontages, the well off centre to the south-west, one lamp at each road or lane mouth, the smithy's open front on it; 4 the harbour, a stone front, a quay built out with the Harbour Warehouse on it, a timber jetty, the Salting House beside Saltcooper's, the lighthouse where it is, the ropewalk along the east edge; 5 infill, five lanes down to the shore, yards, the Net Loft, a wing on Cove Cottage; 6 the wall, six-sided with diagonal corners (north and farmhouse gates where they are; west, east and harbour gates), Ropewalker's, Gate Cottage and the Tallow Store outside it. 16 buildings (today 9), today's kinds only; every interior goes with its building. Market → north gate 12 tiles, → quay 32, farthest door (Gate Cottage) 38; every door reachable, the road inland and the harbour front 3 wide end to end (3×3 flood), longest dead end 2, no two buildings touching (all checked in the script). Departures: three houses stand against the town wall; the ropewalk's posts are a picture mark (T64c picks a prop); the Tallow Store is 4×8 (was 5×8); the seven new buildings have no interiors; the town's east end (x 47–57) is outside the new wall, open at x 57. Seen once. Not run: the game tests (no game file changed); `data/world_saltmere.gd` and `province.png` are unchanged (checked). |
 | 2026-11-23 | T60 Build only near the hero | STOPPED | ~52 | pending; `run_all.sh` all 19 green locally | Stop rule (the same failure survived two fixes): `big_map.gd` measures the 320×320 map (Saltmere tiled 4×4) at ~4.5× the load and ~1.7× the walk, against limits of 3× and 1.5×. So it is not in `run_all.sh`. The sector build itself is in and works. `load_map_def`; blocks, props, buildings and structures (by their top-left tile), doors, torches (decided map-wide), lamp glows, decals and glows (seeded by tile, so their layout differs from before), chunks and one block-shadow mesh per sector; `update_sectors` (2 a frame, build within 2, free beyond 3); maps ≤96 build all at load. Static shadows go in per-texture bins (no sorting, no list search). Portals' rings and labels are drawn only on screen. Fix 1: the minimap from per-char colours into a byte array (245→59 ms at 320×320). Fix 2: pass 3 and building grouping walk only the tiles that need them. Saltmere now loads in ~110 ms (was ~200) and walks at 1.2 ms/frame (was 1.65). Draw calls fell rather than staying within ±10 (plaza 333→278, forest 255→192, Hollow Deep 331→325; better batching, nothing missing in `w_merchant`/`w_behind_house`). Departure: the test map keeps monsters and townsfolk only in the walked copy (`CROWD_ONE_COPY`; T60b's job). With all 16 towns' worth (672 monsters, 502 NPCs) the walk was 7.8×. No big-map border shot (STOPPED). |
 | 2026-11-23 | T64 The province on paper | DONE | ~15 | pending | Sonnet (side card). `gen_world.py --province tools/mockups/province.png` builds today's town unchanged (no data file written), pastes it at (88, 176) and adds the land from `Random(2026)`: ridge with passes at x 45/150/208, river with bridges at x 150 and 48 and a ford at x 205 (mouth east of the town), the scarp with one Gap (x 188–194, north of the river), the Cold Wall (gate at y 88–96), Ember's heath, the Hollow's barrows and pines, salt marsh with five shrines, oaks, 12 numbered landmarks. A* from the north gate (8 directions): Warrens mouth (198, 82) = 163 tiles (29 s), Hollow Deep mouth (12, 12) = 353 tiles (64 s). Seen once. Not run: the game tests (no game file changed). |

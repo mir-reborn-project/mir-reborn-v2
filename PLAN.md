@@ -8,13 +8,15 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T59's pull request has a green CI check, then merge it (never merge a red one).
-- **Model:** top model (T60's card)
+- **Before starting:** check that T60's pull request has a green CI check, then merge it (never merge a red one). T60 STOPPED (stop rule: two fix attempts): blocks, props and shadows are now built per sector round the hero and every test passes, but its new `tools/tests/big_map.gd` measures the 320×320 map at about 4.5× Saltmere's load (limit 3×) and 1.7× its walk (limit 1.5×). The map-wide passes the card keeps (the char scan, A*, splat weights, water, minimap) grow with the map's area. So `big_map.gd` is not in `run_all.sh`, and T60 is held for Gate 13, whose review resizes its limits.
+- **Model:** top model (T60b's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T60 Build only near the hero (every block, prop and shadow built per 16×16 sector round the hero, `update_sectors`). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T60b Monsters by sector (spawns kept per sector; a built sector makes its monsters, a freed one removes them). One task, then open a pull request and stop.
 
-  T64 (The province on paper, Sonnet) may run beside it: see "Side by side".
+  T64b (The town on paper, Sonnet) may run beside it: see "Side by side". Its message:
+
+  > Read PLAN.md and do the next task: T64b The town on paper (`tools/gen_world.py` lays the town out in the order a fishing village grows). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -423,8 +425,9 @@ monsters off into T60b (T60 was the largest card in the queue).
   - Files: `main.gd`, new `world.gd`, `CLAUDE.md` (code map), `PLAN.md`
     (Later's split line).
 
-- [ ] **T60 Build only near the hero** — model: top model (budget 45) —
-  `sketch`
+- [ ] **T60 Build only near the hero** — STOPPED 2026-11-23, held for Gate 13: do not start
+  (the sector build is in; only `big_map.gd`'s limits fail, see the Log) — model: top model
+  (budget 45) — `sketch`
   - Why: the table above. Today every block, prop, shadow and monster is
     built at load and every list is walked every frame, so a 256×256
     Saltmere would load for seconds on a phone and slow every frame.
@@ -1018,7 +1021,7 @@ monsters off into T60b (T60 was the largest card in the queue).
 
 ## Parking lot (one line each; reviewed at gates)
 
-Empty (nothing was parked between Gate 12c and Gate 12d).
+- T60: the map-wide load passes cost a few µs a tile in GDScript (320×320: the char scan and markers ~110 ms, ground inheritance ~50 ms, splat weights ~50 ms, water mesh ~85 ms, minimap ~60 ms), so a map 16× Saltmere's area loads about 4.5× slower even with everything else built per sector.
 
 ## Log
 
@@ -1026,6 +1029,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-23 | T60 Build only near the hero | STOPPED | ~52 | pending; `run_all.sh` all 19 green locally | Stop rule (the same failure survived two fixes): `big_map.gd` measures the 320×320 map (Saltmere tiled 4×4) at ~4.5× the load and ~1.7× the walk, against limits of 3× and 1.5×. So it is not in `run_all.sh`. The sector build itself is in and works. `load_map_def`; blocks, props, buildings and structures (by their top-left tile), doors, torches (decided map-wide), lamp glows, decals and glows (seeded by tile, so their layout differs from before), chunks and one block-shadow mesh per sector; `update_sectors` (2 a frame, build within 2, free beyond 3); maps ≤96 build all at load. Static shadows go in per-texture bins (no sorting, no list search). Portals' rings and labels are drawn only on screen. Fix 1: the minimap from per-char colours into a byte array (245→59 ms at 320×320). Fix 2: pass 3 and building grouping walk only the tiles that need them. Saltmere now loads in ~110 ms (was ~200) and walks at 1.2 ms/frame (was 1.65). Draw calls fell rather than staying within ±10 (plaza 333→278, forest 255→192, Hollow Deep 331→325; better batching, nothing missing in `w_merchant`/`w_behind_house`). Departure: the test map keeps monsters and townsfolk only in the walked copy (`CROWD_ONE_COPY`; T60b's job). With all 16 towns' worth (672 monsters, 502 NPCs) the walk was 7.8×. No big-map border shot (STOPPED). |
 | 2026-11-23 | T64 The province on paper | DONE | ~15 | pending | Sonnet (side card). `gen_world.py --province tools/mockups/province.png` builds today's town unchanged (no data file written), pastes it at (88, 176) and adds the land from `Random(2026)`: ridge with passes at x 45/150/208, river with bridges at x 150 and 48 and a ford at x 205 (mouth east of the town), the scarp with one Gap (x 188–194, north of the river), the Cold Wall (gate at y 88–96), Ember's heath, the Hollow's barrows and pines, salt marsh with five shrines, oaks, 12 numbered landmarks. A* from the north gate (8 directions): Warrens mouth (198, 82) = 163 tiles (29 s), Hollow Deep mouth (12, 12) = 353 tiles (64 s). Seen once. Not run: the game tests (no game file changed). |
 | 2026-11-23 | T59 The map code in its own file | DONE | ~25 | pending | Sonnet (card says top model). Moved by a script (36 items) into `world.gd` (`extends RefCounted`, `world.game = self`); main's refs become `game.<member>`, only `load_map` needs a wrapper. Also moved `uv_of`/`ground_corners` (used only by map code) and the map-only consts (`CHUNK`, `SPLAT_MAX`, …). `run_all.sh` green locally, draw calls unchanged (Hollow Deep 334). |
 | 2026-11-23 | T90 Door lanterns lit at night | DONE | ~35 | pending | Sonnet. `render_buildings.py` `--lanterns` (46 s, no PNG changes) projects each LOOKS house's lantern glass with the scene camera and writes three `lantern_` anchors to `data/props.gd` (8_45 and 34_58 share one: same house, same door side). `place_buildings` adds `door_lamps`, a glow (`DayNight.build_glow(…, offset)`) and, at night, a light of 200 / 0.7 centred 40 px below the glass. `interior.gd` checks three lamps, each ≤150 px from a door tile (Netmender's is 132), and Chandler's light at midnight, none at noon; `screenshots.gd` has `hn_*` spots. All tests green locally (run_all). Seen at 1920×1080 (`hn_8_45`, `hn_8_58`): the glass glows, a warm pool lights the door and step; by day nothing changed. |

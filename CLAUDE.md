@@ -86,6 +86,16 @@ locally to see them. Every green push also publishes a web build to the owner's 
   is a one-line wrapper (tests call `g.load_map`; call other map functions as `g.world.<fn>`). Helpers
   the actors share (`tile_rand`, `diamond`, `make_shadow`, `ttex`, `sprite_anchor`, …) stay in main.
   The map constants `CHUNK`, `SPLAT_MAX`, `SIDE_SPAN`, … live in world.gd (`TILE_W`/`TILE_H` are in both).
+  Sectors (T60, held at Gate 13): `load_map` looks the map up and calls `load_map_def(id, def, at)` (tests can
+  load made-up maps). The map-wide passes (characters, ground, A*, portals, markers, lamp positions, splat, water,
+  minimap) run at load and file what stands on each tile under its 16×16 sector (`sectors`); `build_sector` builds
+  a sector's blocks, props, buildings and structures (by their top-left tile), doors, torches (decided map-wide by
+  `plan_torch`), lamp glows, decals and glows (seeded by tile: `build_decor`), its ground and decal chunks and its
+  block-shadow mesh, all kept in `built[s]["nodes"]` (and `wall_nodes`). `update_sectors()` (from `_process`) builds
+  those within `SECTOR_BUILD` (2) of the hero's, 2 a frame, and frees those beyond `SECTOR_FREE` (3); maps no
+  bigger than `SMALL_MAP` (96) build every sector at load. Static shadows sit in `shadow_static`, one bin per
+  texture (`bin_shadow`), so they batch with no sorting. `tools/tests/big_map.gd` (not in `run_all.sh`) times
+  Saltmere against its rows tiled 4×4.
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
   Key functions: `load_map`, `build_chunks`/`build_splat`/`draw_ground_splat`

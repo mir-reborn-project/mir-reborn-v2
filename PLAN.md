@@ -8,19 +8,13 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T84's pull request (#104) has a green CI
-  check, then merge it (never merge a red one). Then merge this review's
-  pull request (Gate 12b; it changes only `.md` files, so it has no check).
-  The T84 session pushed its branch but opened no pull request; the review
-  opened #104. The 1.5× test on the plaza's stalls and props (your request
-  after the review) is its own pull request, from `ccr-1e962499-props-1-5x`,
-  merged after #105: look at its build on itch.io (or
-  `tools/mockups/props_1x_vs_1_5x.png` in it), then merge it if it looks
-  better or close it.
-- **Model:** Sonnet
+- **Before starting:** check that T87's pull request has a green CI check,
+  then merge it (never merge a red one). Check #104 and the 1.5× props pull
+  request (`ccr-1e962499-props-1-5x`) are merged or closed first.
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T85 A Norse house beside the village one (the cottage rendered both ways, a picture for the owner to choose the houses' look). One task, then open a pull request and stop.
+  > Gate 12c review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 ## How a session works
 
@@ -387,7 +381,7 @@ sees two faces of each house: +v (the one with the door) and +u.
   - Files: `tools/render_buildings.py`, the four `tiles/saltmere/bld_*.png`
     and `bldshadow_*.png`, `data/props.gd` (their anchors).
 
-- [ ] **T87 Things round the houses** — model: Sonnet (budget 40) — `final`
+- [x] **T87 Things round the houses** — model: Sonnet (budget 40) — `final`
   - Why: Gate 12b: there is nothing round the houses (the owner wants
     firewood stacks, barrels, ladders, carts, signs, hanging lanterns,
     fences). T85 and T86 already build the lanterns, the signs and a ladder
@@ -979,3 +973,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-22 | Gate 12b review | DONE | ~50 | none (`.md` only); T84's PR #104 green (run 232) | Top model; no game code. Step check: `main` still showed T84 unticked; its branch (`ccr-76ee7da5-9h6db1`) was done and green (run 232, also the build on itch.io) but its session had opened no pull request, so the review opened #104 and built on it. No play notes in the message; seven tap questions. Viewed at 1920×1080 `w_merchant` (and a 1:1 crop), `w_night` and the four houses at 1:1: cobbles life-size and lit, edges ragged, houses crisp but plain, clean and bare. Owner: the ground passes, the borders are ragged enough, night holds up, the 1.5× houses look no sharper than the 1× stalls and people (Later's 1.5× line dropped); the houses are "closer, not yet", lacking all four things asked about (shapes, walls, roofs, things round them); "show me both first" on Norse. Cards T85 (the cottage both ways, a picture), T86 (the chosen look on the four), T87 (props round them), Gate 12c; Mir's scale after it. Since Gate 12: T82 ~22 of 30, T82b ~16 of 30, T83 ~45 of 40 (a 15-min render), T84 ~35 of 35 but no pull request (end step 4 missed). Archived the Gate 12 fixes, Gate 12b and their Log rows; CI filled in. |
 | 2026-11-22 | Owner request: the plaza's stalls and props at 1.5× | DONE | ~33 | pending | After the Gate 12b review the owner asked to try 1.5× on the stalls anyway, "to see if it improves the look" (scope by tap: the stalls, the well, the lampposts, barrels, crates and goods; its own pull request). `render_props3d.py` `"scale": SCALE` (1.5) on those seven kinds: `new_scene(scale=)` renders the same view at 1.5× the pixels, `cut_scaled` crops the model at 1.5× (anchor `[x, y, 1.5]`) and shrinks its shadow back to 1×; all 15 variants re-rendered (about a minute each; a first run stopped on numpy ints in the anchor and truncated `data/props.gd`, restored from git and rerun). `main.gd` `sprite_scale(tex)`: `build_prop` draws at 1/s, `place_structures` passes s to `add_building`. All tests pass; render budget as before (worst 334 calls, 54 MB; plaza 326 calls, 51 MB). `tools/mockups/props_1x_vs_1_5x.png` (the plaza at 1:1, before and after) viewed: same places and sizes, crisper canvas, wood and stone. |
 | 2026-11-22 | T86 The chosen look (Village) on the plaza's houses | DONE | ~60 | pending | Owner picked Village. `render_buildings.py`: new `thatch_roof` (flat slopes, 0.35 m cut edge with straw ends, block-cut ridge 0.5 m with toothed lower edge and crossed spars), course-band Bump 0.6→0.1, `roof_age` (age + moss on the lowest third; also the smithy's plank roof), ladder on the cottage's +u face (bay 3), smithy hanging sign with horseshoe (`sign=True`, 0.4 m out) and `worn`/`sag`. The smithy has no hood, lantern or woodpile (open front, a card departure). Four `bld_`/`bldshadow_` re-rendered (other buildings restored: Blender output differs by a few bytes); two shadow PNGs trimmed of a stray-pixel margin and their anchors shifted. All 19 local tests pass; `w_merchant` viewed at 1920×1080. |
+| 2026-11-23 | T87 Things round the houses | DONE | ~30 | pending | `render_props3d.py`: `@woodpile`, `@handcart`, `@hurdle` (x and y) and `@bench`, 1.5× with rendered shadows, in the village look (weathered planks). `gen_world.py` (`Random(1213)`): 4–5 per house on the tiles touching it (dirt `,` and, where the apron is grass, `.`: a card departure), none near a door or the smithy's front, reach from the plaza and the ring round each house kept; the diff is prop characters only. `data/maps.gd` chars A U p t Y. All 19+ tests pass, plaza 334 draw calls (night 310), `w_merchant` viewed at 1920×1080. |

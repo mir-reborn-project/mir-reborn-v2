@@ -134,6 +134,8 @@ const MAPS := {
 			"T": "tree", "P": "pine", "b": "bush", "o": "well", "l": "lamppost",
 			"k": ["barrel", "crates", "goods"], "y": "haystack", "c": "scarecrow", "Z": "ship",
 			"r": "rocks", "j": "stump",
+			# T87, round the houses: woodpile, handcart, hurdles along x and y, bench
+			"A": "woodpile", "U": "handcart", "p": "hurdle_x", "t": "hurdle_y", "Y": "bench",
 		},
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).

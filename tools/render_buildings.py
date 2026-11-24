@@ -708,14 +708,14 @@ PRESETS = {
                           u_win=(0, 2), leanto=True, chimney=True, door_plain=True,
                           gable=("wall", "wall"), gable_timbers=False,
                           win_w=0.65, recess=0.2, plinth=0.62, crook=1.0,
-                          wall="daub_b", timber_tex="timber_dark", foot_tex="field_b", thatch="thatch_b", seed=11, **SHARED),
+                          wall="daub_b", timber_tex="timber_dark", foot_tex="field_b", thatch="thatch", seed=11, **SHARED),
     "village_smithy": dict(layout="smithy", foot=(7, 7), tall=7.2, storeys=1, storey=3.2, jetty=0.0, pitch=32,
-                           eave=0.55, chim_v=0.75, gable=("planks", "stone"), leanto=True,
+                           eave=0.55, chim_v=0.75, gable=("wall", "stone"), leanto=True,
                            shutters=False, crook=0.8, timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v",
                            seed=5, worn=True, sag=0.08, sign=True),   # T86: the shared parts that fit an open front, and the sign
     # T91: a warehouse in the village look (planks and daub, fieldstone footing), for the kit
     "village_warehouse": dict(layout="warehouse", foot=(10, 8), tall=8.4, storeys=1, storey=4.5, jetty=0.0, pitch=30,
-                              eave=0.6, u_win=(0, 2), chimney=False, gable=("planks", "planks"), gable_timbers=False,
+                              eave=0.6, u_win=(0, 2), chimney=False, gable=("wall", "wall"), gable_timbers=False,
                               hoist=True, win_w=0.65, recess=0.2, plinth=0.62, crook=1.0, door_plain=True,
                               wall="daub_b", timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v", seed=7,
                               **{**SHARED, "shutters": False, "woodpile": False}),
@@ -738,14 +738,14 @@ LOOKS = {
 KIT = {
     "shed": ("village_cottage", (4, 5), 1, dict(tall=6.2, chimney=False, leanto=False, ladder=False, thatch=None,
              roof_tex="planks_v", pitch=38, wall="daub_b", foot_tex="field_b", seed=31, lamp=False, woodpile=False)),
-    "cottage_a": ("village_cottage", (6, 7), 3, dict(thatch="thatch_b", wall="daub", seed=41, u_win=(1,))),
+    "cottage_a": ("village_cottage", (6, 7), 3, dict(wall="daub", seed=41, u_win=(1,))),
     "cottage_b": ("village_cottage", (6, 7), 2, dict(wall="daub_b", foot_tex="field_b", chimney=False, pitch=44, seed=47,
                   lamp=False, u_win=(0, 2))),
     "loft": ("village_cottage", (4, 8), 2, dict(tall=7.4, thatch=None, roof_tex="planks_v", pitch=36, wall="daub",
              timber_tex="timber_dark", chimney=False, leanto=False, seed=53, lamp=False, u_win=(1, 3), win_h=0.65)),
-    "townhouse": ("village_house", (7, 8), 3, dict(wall="daub_b", thatch="thatch_b", chimney=True, jetty=0.35, pitch=48,
+    "townhouse": ("village_house", (7, 8), 3, dict(wall="daub_b", chimney=True, jetty=0.35, pitch=48,
                   seed=61, u_win=(0, 1, 3), leanto=False)),
-    "townhouse_l": ("village_house", (7, 8), 2, dict(wall="daub", foot_tex="field_b", thatch="thatch_b", seed=67, jetty=0.4,
+    "townhouse_l": ("village_house", (7, 8), 2, dict(wall="daub", foot_tex="field_b", seed=67, jetty=0.4,
                     pitch=52, l_wing=dict(gable_win=(1,), wing_win=(1,)))),
     "warehouse": ("village_warehouse", (10, 8), 5, dict(lamp=False)),
 }
@@ -755,7 +755,7 @@ KIT_ONE_OFFS = {
              wall="daub", thatch="thatch", foot_tex="field")),
     "farmhouse": ("village_cottage", (6, 6), 2, dict(seed=79, wall="daub_b", lamp=False, foot_tex="field_b")),
 }
-# The slice's four join the kit as rendered (still 1.5x): kit id -> their top-left tile.
+# The slice's four join the kit: kit id -> their top-left tile; rendered from LOOKS at 1x like the rest (kit pass).
 KIT_SLICE = {"netmender": (96, 235), "chandler": (99, 220), "ropewalker": (136, 220), "smithy": (115, 222)}
 
 PRESETS = {k: {**PRESETS["inn"], **v} for k, v in PRESETS.items()}      # every preset is complete
@@ -962,10 +962,11 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         """1 storey of 4.5 m: stone to 1.2 m then planks; double cart door 2.6 x 3.0 m (centre of the +v
         face); two small high windows on the +u face. The hoist is added with the gable, further down."""
         hb = 1.3
-        box(-hw, hw - INSET, -hd, hd - INSET, 0, STOREY, planks)
+        wm = plaster if village else planks                                          # kit: daub between the timbers
+        box(-hw, hw - INSET, -hd, hd - INSET, 0, STOREY, wm)
         door_o = [(-hb, hb, 0.0, 3.0)]
         wall_face("y", -hw, hw, 0.0, 1.2, 0.0, door_o, stone)
-        wall_face("y", -hw, hw, 1.2, STOREY, 0.0, door_o, planks)
+        wall_face("y", -hw, hw, 1.2, STOREY, 0.0, door_o, wm)
         for s0, s1 in ((-hw - 0.06, -hb - 0.2), (hb + 0.2, hw + 0.06)):
             fbox("y", s0, s1, -0.02, 0.06, 0, 1.2, stone)
         fbox("x", -hd - 0.06, hd + 0.06, -0.02, 0.06, 0, 1.2, stone)
@@ -986,7 +987,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         ex = [-hd + (2 * hd) * i / 3 for i in range(4)]
         wins = [(ex[i] + ex[i + 1]) / 2 for i in K["u_win"]]
         wall_face("x", -hd, hd, 0.0, 1.2, 0.0, [], stone)
-        wall_face("x", -hd, hd, 1.2, STOREY, 0.0, [(c - 0.3, c + 0.3, 3.0, 3.6) for c in wins], planks)
+        wall_face("x", -hd, hd, 1.2, STOREY, 0.0, [(c - 0.3, c + 0.3, 3.0, 3.6) for c in wins], wm)
         frame("x", -hd, hd, 1.2, STOREY, 0.0, 3, set(K["u_win"]))
         for c in wins:
             window("x", c, 0.0, 3.0, 0.6, 0.6, False)
@@ -1241,7 +1242,8 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 lo.data.materials.append(eave_log)
                 lo.rotation_euler = Vector((0, 0, 1)).rotation_difference((g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()).to_euler()
         for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
-            prof = [(ue, ze), (um, zr), (um, zr - ROOF_T / math.cos(PITCH)), (ue, ze - ROOF_T / math.cos(PITCH))]
+            rt = 0.05 if boards else ROOF_T                                           # kit: a thin deck, no dark band
+            prof = [(ue, ze), (um, zr), (um, zr - rt / math.cos(PITCH)), (ue, ze - rt / math.cos(PITCH))]
             extrude([Vector((a, rv0, z)) for a, z in prof], Vector((0, rv1 - rv0, 0)), timber)
             nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
             slope = math.hypot(abs(um - ue), zr - ze)
@@ -1801,10 +1803,9 @@ if __name__ == "__main__":
                     render(preset, *comp[1:], tmp, anchors, over, lanterns=True)
         props3d.save_data(anchors)
         sys.exit(0)
-    if "--kit" in sys.argv:          # T91: python3 tools/render_buildings.py --kit [id ...]   (none: all, with the slice's four copied)
+    if "--kit" in sys.argv:          # T91: python3 tools/render_buildings.py --kit [id ...]   (none: all, the slice's four from LOOKS)
         ids = [a for a in sys.argv[sys.argv.index("--kit") + 1:] if not a.startswith("--")]
         every = {**KIT, **KIT_ONE_OFFS}
-        import shutil
         with tempfile.TemporaryDirectory() as tmp:
             for kid, (preset, (w, d), dc, over) in every.items():
                 if ids and kid not in ids:
@@ -1812,14 +1813,15 @@ if __name__ == "__main__":
                 LANTERN.clear()
                 render(preset, 0, 0, w - 1, d - 1, [(dc, d - 1)], tmp, anchors, over, tag="kit_" + kid, scale=1.0)
                 props3d.save_data(anchors)
-        for kid, (x, y) in KIT_SLICE.items():
-            if ids and kid not in ids:
-                continue
-            for pre in ("bld_", "bldshadow_"):
-                shutil.copy(os.path.join(OUT, "%s%d_%d.png" % (pre, x, y)), os.path.join(OUT, "%skit_%s.png" % (pre, kid)))
-                anchors["saltmere/%skit_%s" % (pre, kid)] = anchors["saltmere/%s%d_%d" % (pre, x, y)]
-            if "saltmere/lantern_%d_%d" % (x, y) in anchors:
-                anchors["saltmere/lantern_kit_" + kid] = anchors["saltmere/lantern_%d_%d" % (x, y)]
+            for kid, (x, y) in KIT_SLICE.items():
+                if ids and kid not in ids:
+                    continue
+                comp = [c for c in components(rows) if (c[1], c[2]) == (x, y)][0]
+                preset, over = LOOKS[(x, y)]
+                LANTERN.clear()
+                anchors.pop("saltmere/lantern_kit_" + kid, None)
+                render(preset, *comp[1:], tmp, anchors, over, tag="kit_" + kid, scale=1.0)
+                props3d.save_data(anchors)
         props3d.save_data(anchors)
         sys.exit(0)
     only = set(sys.argv[1:])               # e.g. "inn": render just that kind and touch nothing else

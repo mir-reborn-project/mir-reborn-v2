@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). It carries your rampart note on T64b's picture, which was pushed after PR #120 had merged and so never reached `main`: if the rampart in `tools/mockups/town.png` reads right, that is the approval T64c's card waits for. T60 stays held for Gate 13.
-- **Model:** top model (T64c's card)
+- **Before starting:** check that this session's pull request (T64c, the town in the game) has a green CI check, then merge it (never merge a red one). T60 stays held for Gate 13.
+- **Model:** Sonnet (T65's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T64c The town in the game (`tools/gen_world.py` writes the approved town into `data/world_saltmere.gd`). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T65 The province in the game (`gen_world.py` writes the approved land round T64c's town into `data/world_saltmere.gd`, 256×256). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -651,7 +651,7 @@ monsters off into T60b (T60 was the largest card in the queue).
   - Files: `tools/gen_world.py`, `tools/mockups/town.png`,
     `tools/mockups/town_growth.png`.
 
-- [ ] **T64c The town in the game** — model: top model (budget 50) —
+- [x] **T64c The town in the game** — model: top model (budget 50) —
   `sketch`
   - After the owner approves T64b's picture; on today's 80×80 map, before
     T65 pastes the town into the province.
@@ -690,6 +690,9 @@ monsters off into T60b (T60 was the largest card in the queue).
   `sketch`
   - `gen_world.py` writes the approved land round T64c's town into
     `data/world_saltmere.gd` (256×256).
+  - Since T64c the town is laid over today's map at the end of `gen_world.py`
+    (`if GAME:`), after the province section, which still pastes the old
+    town (`G` as the top section builds it): paste the rows T64c writes.
   - Every fixed Saltmere tile moves by `TOWN`: `data/maps.gd` gets
     `const TOWN := Vector2i(88, 176)` and writes its Saltmere tiles as
     `Vector2i(x, y) + TOWN` (ambience zones, sound spots, fires, lights,
@@ -1033,6 +1036,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-24 | T64c The town in the game | DONE | ~42 | pending; `run_all.sh` all 20 green locally | Top model. `gen_world.py`'s default run now builds today's map (checked: unchanged before the town is laid), lays T64b's plan over it (`if GAME:` at the end of the file) and adds the interiors' steps from the plan's doors, the inn's `J`/`K` where they were, the start, Hale, Tolvar, seven townsfolk, barrels on the quay, then T87's things round the slice's four by its `Random(1213)` (`round_houses`), and checks every step and the tile below it reachable from `S`, the north gate and the cave. Six renders renamed with their anchors (Netmender's 8_59, Chandler's 11_44, Ropewalker's 48_44, the smithy 27_46, Harbour Warehouse 35_68, Saltcooper's 40_57; `LOOKS` keys too); eight rendered in today's look (~25 min): Pilot's, the two fish cellars, Cove Cottage, Gate Cottage, the Salting House, the Net Loft and the Tallow Store (4×8 now, so `bld_51_57` went). `W` is a palisade 40 high (`gen_tiles.py palisade`); the forge, its light and the anvil moved with the smithy (30, 47); the town's ambience rect reaches the quay; `interiors.gd`'s doors and steps; test spots (`h_8_59`…, new `w_market`), `perf_render`/`draw_calls` plaza at (22, 55). Draw calls: town plaza 290→344, night plaza 317, worst texture 69 MB. Seen once: `w_market` at 1920×1080. Departures: Cove Cottage without its back wing (the renderer builds an L only with the wing at the front left: Later's re-render); the ropewalk's posts are hurdles across the walk (`p`, its trestles); T87's way-round test is now "the ring round the house in no more pieces than before" (Chandler's ring has a grass corner outside the rampart; for today's four the same result); the gate frames (`d`) stay timber at 100 px; the east sentries stay where the coast road leaves the town. The `--province` picture still pastes the old town (T65's card says so). |
 | 2026-11-24 | Owner request: card files parked for Gate 13 | DONE | ~20 | pending (`tools/` and pictures only) | The owner asked about a Reddit workflow (an issue tracker per task, a standing orchestrator, specs); its useful part here, one file per card, is in the Parking lot. Step check: the rampart note (`ccr-37a654bf-likokf`) was pushed after PR #120 merged and never reached `main`; merged here, both Log rows kept. `ccr-07ec8c01-8hbsr9` (T64b's first copy, PR #119) added to the stale list. "Next session" still named T61 (merged in #124): rewritten for T64c. |
 | 2026-11-24 | T61 Walls in one draw call a block | DONE | ~25 | pending; playthrough and `perf_render` pass locally | Sonnet. `WallBlock` draws one `ArrayMesh` (3 quads) from `world.gd`'s `build_wall_atlas` (theme's block textures, 2 px wrapped border, white cell 0) with new `wall.gdshader` (`fract(UV)` inside the cell; vertex alpha = cell index into `cells[16]`). The mesh is kept on the block (a local one is freed and draws nothing). Draw calls (`perf_render`, one run): hollow 337→205, warrens 303→205, inn 274→204, plaza 290, forest 195. Cavern shot looked as before. |
 | 2026-11-23 | T62 Twelve grounds a map | DONE | ~22 | pending; `run_all.sh` all 20 green locally | Sonnet, side card. `SPLAT_MAX` 12: `weights2` texture, `mat_info[12]`, a third vec4 group (`sc_xt`, `cr_xt`…) in `ground.gdshader`; the loop runs 12 and still samples only grounds with weight. New `gym_grounds12` (`data/gyms.gd`: twelve stripes, twelve of Saltmere's textures, no repeats) and `tools/tests/grounds12.gd` (in `run_all.sh`; checks 12 grounds, 3 weights textures, 12 layers). One shot viewed: borders as on Saltmere. Not in the dev menu's Go tab. |

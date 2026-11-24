@@ -50,7 +50,7 @@ needed. First import: `godot --headless --path . --import`.
 | `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
-| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_8_58`, `h_34_58`, `h_8_45`, `h_22_46` the plaza's four houses 1:1 with the HUD hidden, and `hn_8_58`, `hn_34_58`, `hn_8_45`, `hn_22_46` the same at midnight, T90), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. `w_market` the market from the road inland, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_8_59`, `h_48_44`, `h_11_44`, `h_27_46` the slice's four houses 1:1 with the HUD hidden, and `hn_8_59`, `hn_48_44`, `hn_11_44`, `hn_27_46` the same at midnight, T90; named by their top-left tiles since T64c), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -154,7 +154,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
 - The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands at the near
-  end of the north-west plaza stall at (18, 51) (behind a stall its roof would
+  end of his stall in the market at (26, 53) (T64c; behind a stall its roof would
   hide him); his sprites are a Blender render
   (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
   "Attack" from the Interact clip).
@@ -206,9 +206,14 @@ locally to see them. Every green push also publishes a web build to the owner's 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
 1. `gen_world.py` → `data/world_saltmere.gd` (80×80 layout from shapes).
-   Placements after existing ones keep earlier spawns stable.
+   Placements after existing ones keep earlier spawns stable. Since T64c the town is
+   T64b's plan (`--town` draws it): the default run builds today's map, lays the town
+   over it in six layers, adds the portal steps, people and T87's things round the
+   slice's four houses (`round_houses`), checks every step is reachable, then writes.
 2. `gen_tiles.py` → procedural textures/decals (water, hedges, decals, glows).
    `gen_noise.py` → `tiles/noise.png` (tileable noise for `ground.gdshader`).
+   `gen_tiles.py palisade` writes only the rampart's `palisade_top`/`palisade_side`
+   (T64c: Saltmere's `W` is a timber palisade on a low bank, 40 px high).
 3. `fetch_textures.py` → CC0 Poly Haven photo textures over the placeholders.
 4. `gen_props.py` → haystack, scarecrow, ship, cave mouth (hand-drawn).
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →

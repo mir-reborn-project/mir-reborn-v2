@@ -4,7 +4,7 @@ extends SceneTree
 var g
 var t := 0.0
 var step := 0
-var spots := [["w_plaza", Vector2i(20, 62)], ["w_docks", Vector2i(16, 66)], ["w_lighthouse", Vector2i(60, 61)], ["w_behind", Vector2i(12, 57)], ["w_shore", Vector2i(62, 67)], ["w_woods", Vector2i(12, 9)], ["w_merchant", Vector2i(19, 56)], ["w_behind_house", Vector2i(25, 45)], ["w_gear", Vector2i(24, 55)], ["w_street", Vector2i(47, 55)], ["w_inn", Vector2i(38, 53)], ["h_8_58", Vector2i(14, 65)], ["h_34_58", Vector2i(41, 66)], ["h_8_45", Vector2i(15, 53)], ["h_22_46", Vector2i(29, 53)], ["hn_8_58", Vector2i(14, 65)], ["hn_34_58", Vector2i(41, 66)], ["hn_8_45", Vector2i(15, 53)], ["hn_22_46", Vector2i(29, 53)]]   # h_*: T88, the plaza's houses 1:1 (hero past the front corner, HUD hidden, camera lifted 230 px)
+var spots := [["w_plaza", Vector2i(22, 55)], ["w_market", Vector2i(20, 49)], ["w_docks", Vector2i(30, 67)], ["w_lighthouse", Vector2i(60, 61)], ["w_behind", Vector2i(12, 58)], ["w_shore", Vector2i(62, 67)], ["w_woods", Vector2i(12, 9)], ["w_merchant", Vector2i(26, 55)], ["w_behind_house", Vector2i(30, 45)], ["w_gear", Vector2i(21, 56)], ["w_street", Vector2i(49, 54)], ["w_inn", Vector2i(38, 53)], ["h_8_59", Vector2i(14, 66)], ["h_48_44", Vector2i(55, 52)], ["h_11_44", Vector2i(18, 52)], ["h_27_46", Vector2i(34, 53)], ["hn_8_59", Vector2i(14, 66)], ["hn_48_44", Vector2i(55, 52)], ["hn_11_44", Vector2i(18, 52)], ["hn_27_46", Vector2i(34, 53)]]   # h_*: T88, the plaza's houses 1:1 (hero past the front corner, HUD hidden, camera lifted 230 px)
 var next_at := 1.0
 var start_screen: Control
 func _initialize() -> void:
@@ -62,7 +62,7 @@ func _process(delta: float) -> bool:
 		# the trade panel, as it opens next to the merchant (w_inn stands on the inn's portal step: come back out)
 		if g.map_id != "saltmere":
 			g.load_map("saltmere", "S")
-		put(Vector2i(19, 56))
+		put(Vector2i(27, 54))
 		for n in g.npcs:
 			if n["kind"] == "merchant":
 				g.open_shop(n)
@@ -112,12 +112,12 @@ func _process(delta: float) -> bool:
 		# midnight in Saltmere, next to the lamppost nearest the plaza
 		g.load_map("saltmere", "S")
 		g.daynight.time = 0.0
-		var best := Vector2i(19, 60)
+		var best := Vector2i(22, 55)
 		var bd := 1e9
 		for y in g.map_h:
 			for x in g.map_w:
-				if g.map_def["rows"][y][x] == "l" and Vector2(x - 19, y - 60).length() < bd:
-					bd = Vector2(x - 19, y - 60).length()
+				if g.map_def["rows"][y][x] == "l" and Vector2(x - 22, y - 55).length() < bd:
+					bd = Vector2(x - 22, y - 55).length()
 					best = Vector2i(x + 1, y + 1)
 		put(best)
 		step += 1

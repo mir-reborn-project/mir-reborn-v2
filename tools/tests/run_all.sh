@@ -38,6 +38,7 @@ run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd
 run mana 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/mana.gd
 run classes 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/classes.gd
 run wildlife 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/wildlife.gd
+run spawns 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/spawns.gd
 run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.gd
 run hud 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/hud.gd
 run dungeon2 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dungeon2.gd

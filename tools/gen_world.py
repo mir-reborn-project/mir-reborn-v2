@@ -1383,35 +1383,6 @@ if GAME:
             for dx in range(-1, 2):
                 big[wy + dy][wx + dx] = ","
         big[wy][wx], big[wy + 3][wx] = mouth, back
-    # monsters by country (today's kinds; T66 replaces them): row characters, 5+ tiles apart, off the roads
-    sr = random.Random(2065)
-    spawned = {}
-    taken = set()
-    for y in range(8, 244):
-        for x in range(6, PN - 6):
-            if big[y][x] != base[y][x] or base[y][x] not in ".=_" or (x, y) in taken:
-                continue
-            if TOWN[0] - 8 <= x < TOWN[0] + N + 8 and TOWN[1] - 8 <= y:
-                continue
-            if any(math.hypot(x - mx, y - my) < 12 for mx, my in (WARR, HOLL)):
-                continue
-            g_ = GD[y][x]
-            if g_ == "heath":
-                ch, p_ = "a", 0.006
-            elif g_ in ("moor", "frost"):
-                ch, p_ = "s", 0.004
-            elif g_ == "marsh":
-                ch, p_ = "z", 0.01
-            elif g_ == "meadow":
-                ch, p_ = ("g" if sr.random() < 0.5 else "f"), 0.004
-            else:
-                ch, p_ = ("f" if sr.random() < 0.6 else "g"), 0.002
-            if sr.random() < p_:
-                big[y][x] = ch
-                spawned[ch] = spawned.get(ch, 0) + 1
-                for a in range(-4, 5):
-                    for b in range(-4, 5):
-                        taken.add((x + a, y + b))
     # the town, as T64c wrote it; its old mouths and rims go
     for y in range(N):
         for x in range(N):
@@ -1427,9 +1398,83 @@ if GAME:
             elif 2 <= y <= 6 and 3 <= x <= 7:
                 c = "."
             big[TOWN[1] + y][TOWN[0] + x] = c
+    # T66: monsters are spawn lists (data/spawns.gd), not row characters. The town stamp's foxes become lists where they
+    # stood; the province's lists come by walking distance from the north gate and by country, from Random(2066).
+    SP = "fgasz"
+    kinds = {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"}
+    stood = {}
+    for y in range(PN):
+        for x in range(PN):
+            if big[y][x] in SP:
+                if TOWN[0] <= x < TOWN[0] + N and TOWN[1] <= y < TOWN[1] + N:   # the stamp's; the heath's fox earths ("a") are lists' work now
+                    stood.setdefault((x // 20, y // 20, big[y][x]), []).append((x, y))
+                big[y][x] = "."
+    lists = []
+    for (_gx, _gy, ch), pts in sorted(stood.items()):
+        mx, my = sum(p[0] for p in pts) // len(pts), sum(p[1] for p in pts) // len(pts)
+        lists.append({"at": (mx, my), "r": 6, "kind": kinds[ch], "count": len(pts), "respawn": 25.0, "elite": 0.06})
+    walk = set(".,:_=+123456789JDFREK") | set("GvuMQqSd")
+    gate = (GATE[0], GATE[1] - 1)
+    dist = {gate: 0}
+    todo = [gate]
+    for cx, cy in todo:
+        for ddx in (-1, 0, 1):
+            for ddy in (-1, 0, 1):
+                n_ = (cx + ddx, cy + ddy)
+                if n_ not in dist and 0 <= n_[0] < PN and 0 <= n_[1] < PN and big[n_[1]][n_[0]] in walk:
+                    dist[n_] = dist[(cx, cy)] + 1
+                    todo.append(n_)
+    gates = [(TOWN[0] + x, TOWN[1] + y) for y in range(N) for x in range(N) if G[y][x] == "d"]
+    gates.append(GATE)
+    spr = random.Random(2066)
+    def band(x, y):
+        d = dist.get((x, y), 0)
+        g_ = GD[y][x]
+        if d <= 60:
+            return ["fox", "bramble"], 6, 25.0, 0.06
+        if g_ == "marsh":
+            return ["drowned"], 8, 30.0, 0.10
+        if g_ in ("moor", "frost"):
+            return ["skeleton", "gloom", "barrow"], 9, 35.0, 0.15
+        return ["ashen", "skeleton"], 8, 30.0, 0.10
+    def lone(x, y, r):    # every tile of the area is floor, walkable, and 12 clear of every town gate
+        return dist.get((x, y)) is not None and all(math.hypot(x - gx_, y - gy_) >= 12 + r for gx_, gy_ in gates) \
+            and all(math.hypot(x - mx, y - my) >= 12 for mx, my in (WARR, HOLL)) and big[y][x] in ".,=_:"
+    # the lists round each mouth are the densest (Mir's mouths were busy)
+    for (mx, my), kk in ((WARR, ["ashen", "skeleton"]), (HOLL, ["gloom", "barrow", "skeleton"])):
+        for i in range(3):
+            for _try in range(400):
+                x, y = mx + spr.randint(-16, 16), my + spr.randint(2, 20)
+                if 0 <= x < PN and 0 <= y < PN and dist.get((x, y)) is not None and big[y][x] in ".,=_:" \
+                        and math.hypot(x - mx, y - my) >= 7 and all(math.hypot(x - l["at"][0], y - l["at"][1]) >= 11 for l in lists):
+                    lists.append({"at": (x, y), "r": 6, "kind": kk[i % len(kk)], "count": 12, "respawn": 30.0, "elite": 0.15})
+                    break
+    for want, test in ((8, lambda d, g_: d <= 60), (14, lambda d, g_: d > 60 and g_ in ("meadow", "heath")),
+                       (6, lambda d, g_: d > 60 and g_ == "marsh"), (8, lambda d, g_: d > 60 and g_ in ("moor", "frost"))):
+        n_ = 0
+        for _try in range(20000):
+            if n_ >= want:
+                break
+            x, y = spr.randrange(8, PN - 8), spr.randrange(8, 244)
+            if not test(dist.get((x, y), 0), GD[y][x]) or not lone(x, y, 6):
+                continue
+            if any(math.hypot(x - l["at"][0], y - l["at"][1]) < 16 for l in lists):
+                continue
+            kk, cnt, resp, el = band(x, y)
+            lists.append({"at": (x, y), "r": 6, "kind": kk[len(lists) % len(kk)], "count": cnt, "respawn": resp, "elite": el})
+            n_ += 1
+    with open(os.path.join(os.path.dirname(OUT), "spawns.gd"), "w") as f:
+        f.write("# Generated by tools/gen_world.py (T66): Saltmere's spawn lists. Each puts `count` monsters on free tiles within\n")
+        f.write("# `r` of `at`; a dead one returns after `respawn` s on another free tile of its area, 12+ tiles from the hero.\n")
+        f.write("const LISTS := {\n\t\"saltmere\": [\n")
+        for l in lists:
+            f.write('\t\t{"at": Vector2i(%d, %d), "r": %d, "kind": "%s", "count": %d, "respawn": %.1f, "elite": %.2f},\n'
+                    % (l["at"][0], l["at"][1], l["r"], l["kind"], l["count"], l["respawn"], l["elite"]))
+        f.write("\t],\n}\n")
+    print("spawn lists:", len(lists), "monsters:", sum(l["count"] for l in lists))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
-    okc = set(".,:_=+123456789JDFREKfgasz") | set("GvuMQqSd")
+    okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd")
     seen, todo = {(sx, sy)}, [(sx, sy)]
     while todo:
         cx, cy = todo.pop()
@@ -1441,7 +1486,7 @@ if GAME:
         at = [(x, y) for y in range(PN) for x in range(PN) if big[y][x] == c]
         assert len(at) == 1 and at[0] in seen, "marker %s %s not reachable from the start" % (c, at)
         print("  marker", c, at[0])
-    print("monsters scattered:", spawned, " trees kept:", sum(r.count("T") + r.count("P") for r in big))
+    print("trees kept:", sum(r.count("T") + r.count("P") for r in big))
     rows = ["".join(r) for r in big]
     with open(OUT, "w") as f:
         f.write("# Generated by tools/gen_world.py: the Saltmere province (256x256; T65). The town is the 80x80 at TOWN (88, 176).\n")

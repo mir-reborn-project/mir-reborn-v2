@@ -17,6 +17,7 @@ var built := {}             # Vector2i sector -> {"nodes", "decals", "glows"} fo
 var build_queue: Array[Vector2i] = []
 var hero_sector := Vector2i(-999, -999)
 var all_built := false      # a small map: everything was built at load
+const Spawns := preload("res://data/spawns.gd")
 const NO_SECTOR := Vector2i(-999, -999)   # a monster no sector keeps (summoned, dev-menu spawns)
 var held: Array[Vector2i] = []   # T60b: sectors past SECTOR_FREE kept while one of their monsters is engaged
 var clock := 0.0            # game seconds (main's update_monsters): a freed sector's dead count down while away
@@ -516,6 +517,28 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			if game.map_def.get("crowds", false) and npcdefs[ch] in Chatter.GROUP_KINDS:
 				game.spawn_group(npcdefs[ch], t)
 
+	# T66: spawn lists (data/spawns.gd, or the map's "spawn_lists"): each puts `count` monsters on free tiles within
+	# `r` of `at`, seeded by list and map so the same every load; they are filed under their sectors like row spawns.
+	var taken := {}
+	for p: Dictionary in game.portals:
+		taken[p["tile"]] = true
+	var lists: Array = game.map_def.get("spawn_lists", Spawns.LISTS.get(game.map_id, []))
+	for li in lists.size():
+		var L: Dictionary = lists[li]
+		var lrng := RandomNumberGenerator.new()
+		lrng.seed = hash(Vector3i(li, L["at"].x, hash(game.map_id)))
+		var placed := 0
+		for _try in int(L["count"]) * 30:
+			if placed >= int(L["count"]):
+				break
+			var r: int = L["r"]
+			var t: Vector2i = L["at"] + Vector2i(lrng.randi_range(-r, r), lrng.randi_range(-r, r))
+			if (t - L["at"]).length() > r or taken.has(t) or door_tiles.has(t) or game.is_solid(t):
+				continue
+			taken[t] = true
+			sector_data(t)["spawns"].append({"type": L["kind"], "tile": t, "list": L})
+			placed += 1
+
 	# Decals a map places by hand (the inn's rug): 3D renders with their shadow baked in.
 	for fd: Dictionary in game.map_def.get("fixed_decals", []):
 		var list: Array = game.theme["decals"].get(fd["kind"], [])
@@ -683,7 +706,9 @@ func build_monsters(s: Vector2i, d: Dictionary) -> void:
 		var sp: Dictionary = list[i]
 		var m = sp.get("m")
 		if m == null:
-			m = game.spawn_monster(sp["type"], sp["tile"])
+			m = game.spawn_monster(sp["type"], sp["tile"], false, false, false, float(sp["list"]["elite"]) if sp.has("list") else -1.0)
+			if sp.has("list"):
+				m["area"] = sp["list"]
 		else:
 			sp["m"] = null
 			var gone := clock - float(sp["at"])
@@ -709,6 +734,17 @@ func build_monsters(s: Vector2i, d: Dictionary) -> void:
 			game.monsters.append(m)
 		m["sector"] = s
 		m["spawn_i"] = i
+
+
+# T66: a free tile in a listed monster's area for its return, 12 or more tiles from the hero; NO_SECTOR if none.
+func pick_area_tile(m: Dictionary) -> Vector2i:
+	var L: Dictionary = m["area"]
+	var r: int = L["r"]
+	for _try in 16:
+		var t: Vector2i = L["at"] + Vector2i(randi_range(-r, r), randi_range(-r, r))
+		if (t - L["at"]).length() <= r and game.tile_free(t) and game.cheb(t - game.player) >= 12 and not door_tiles.has(t):
+			return t
+	return NO_SECTOR
 
 
 func sector_engaged(s: Vector2i) -> bool:

@@ -73,15 +73,15 @@ const MAPS := {
 		"ambient": Color(1, 1, 1),
 		"day_night": true,
 		"respawns": true,
-		# woods and fields outside the wall; inside it (and out along the piers) the town; the beach
+		# woods and fields outside the rampart; inside it, the houses outside it and the quay the town; the beach
 		# by the lighthouse the shore. The smith works by day.
 		"ambience": "wilds_day",
 		"ambience_night": "wilds_night",
 		"ambience_zones": [
-			{"rect": Rect2i(6, 43, 52, 34), "day": "town_day", "night": "town_night"},
+			{"rect": Rect2i(6, 43, 52, 35), "day": "town_day", "night": "town_night"},
 			{"rect": Rect2i(58, 60, 22, 20), "day": "shore_day", "night": "shore_night"},
 		],
-		"sound_spots": [{"id": "anvil", "tile": Vector2i(25, 47), "every": [5.0, 14.0], "day_only": true}],
+		"sound_spots": [{"id": "anvil", "tile": Vector2i(30, 47), "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"default_ground": "grass",
 		"ground": {
@@ -115,7 +115,7 @@ const MAPS := {
 			"cobble": [["weeds", "grass", "stones", "litter", "litter"], 0.3, 0.6],
 		},
 		"blocks": {
-			"W": {"top": "stone_top", "side": "stone_side", "h": 56},
+			"W": {"top": "palisade_top", "side": "palisade_side", "h": 40},     # T64c: a timber palisade on a low bank
 			"H": {"top": "roof_top", "side": "plaster_side", "h": 78},
 			"n": {"top": "roof_top", "side": "plaster_side", "door": "door_side", "h": 78},
 			"h": {"top": "hedge_top", "side": "hedge_side", "h": 28},
@@ -140,10 +140,10 @@ const MAPS := {
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).
 		"structures": {"m": "stall"},
-		# The smithy forge (building 22,46..28,52, hearth against its north wall): burns day and night,
+		# The smithy forge (building 27,46..33,52 since T64c, hearth against its north wall): burns day and night,
 		# so it is a map light, not one of the lamps that switch on at dusk.
-		"fires": [{"at": Vector2(25.0, 46.6), "lift": 40, "size": 1.7}],
-		"lights": [{"tile": Vector2i(25, 47), "lift": 45, "radius": 360.0, "strength": 1.3}],
+		"fires": [{"at": Vector2(30.0, 46.6), "lift": 40, "size": 1.7}],
+		"lights": [{"tile": Vector2i(30, 47), "lift": 45, "radius": 360.0, "strength": 1.3}],
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
 		"crowds": true,
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},

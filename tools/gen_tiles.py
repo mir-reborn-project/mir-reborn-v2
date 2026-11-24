@@ -6,6 +6,7 @@ the same name and size and the game will use it. Re-run this script only to
 regenerate the placeholders (it overwrites them):
 
     python3 tools/gen_tiles.py
+    python3 tools/gen_tiles.py palisade   # only Saltmere's rampart (T64c)
 
 Texture layout (all seamless / tileable):
   floor.png      512x512, spans 8x8 map tiles in grid space (64 px per tile)
@@ -292,6 +293,55 @@ def wood(rng, w=64, h=256, base=(0.42, 0.28, 0.17)):
     return to_img(colour(base, shade))
 
 
+def palisade(rng):
+    """T64c: Saltmere's small wooden rampart (the 'W' block, h 40): a timber palisade on a low bank. Side (256 x 64,
+    4 tiles along the run, the top row at the top of the wall): split stakes of uneven widths, a withy band, damp
+    feet, then the bank's earth and turf. Top (256 x 256, 4 x 4 tiles): the stakes' cut ends, packed, from above."""
+    w, h, bank = 256, 64, 46
+    grain = tile_noise(256, 16, rng)[:h, :w]
+    fine = np.repeat(tile_noise(256, 32, rng)[::4, :w], 4, axis=0)[:h]          # long vertical grain
+    side = np.zeros((h, w, 3))
+    x, ys = 0, np.arange(h)[:, None]
+    while x < w:
+        sw = min(int(rng.integers(10, 16)), w - x) if w - x > 20 else w - x
+        cols = np.arange(sw)[None, :]
+        tint = 0.8 + rng.random() * 0.35
+        top = int(rng.integers(0, 4))                                           # stakes of uneven height
+        shade = tint * (0.5 + 0.5 * np.sin(np.pi * (cols + 0.5) / sw)) * (0.8 + 0.3 * fine[:, x:x + sw]) * np.ones((h, 1))
+        shade = np.where(ys < top, 0.25, shade)                                 # the dark gap above a short stake
+        shade = np.where((ys >= top) & (ys < top + 3), shade * 1.25, shade)     # the cut top catches the light
+        shade[:, :1] *= 0.35                                                    # the gap between stakes
+        shade *= np.clip(1.0 - (ys - 30) / 40.0, 0.62, 1.0)                     # damp feet
+        side[:, x:x + sw] = colour((0.42, 0.31, 0.21), shade)
+        x += sw
+    band = (ys >= 13) & (ys < 17)                                               # the withy band, twisted
+    twist = 0.55 + 0.25 * np.sin((np.arange(w)[None, :] + ys * 3) / 2.2)
+    side = np.where(band[..., None], colour((0.30, 0.24, 0.15), twist * np.ones((h, 1))), side)
+    earth = colour((0.36, 0.30, 0.21), 0.75 + 0.4 * grain)
+    turf = colour((0.24, 0.30, 0.15), 0.75 + 0.45 * grain)
+    mix = np.clip((ys - bank - 6) / 10.0 + (grain - 0.5), 0, 1)[..., None]
+    ground = earth * (1 - mix) + turf * mix
+    ground[bank:bank + 3] *= np.array([0.45, 0.6, 0.8])[:, None, None]         # contact shadow under the stakes
+    side[bank:] = ground[bank:]
+    # top: the cut ends of the stakes, rows offset like packed logs, end grain rings, dark gaps
+    S = 256
+    top = colour((0.12, 0.09, 0.06), 0.8 + 0.4 * tile_noise(S, 8, rng))
+    yy, xx = np.mgrid[0:S, 0:S]
+    n = 20
+    for r in range(n):
+        for c in range(n):
+            cx = (c + 0.5 * (r % 2) + (rng.random() - 0.5) * 0.3) * S / n
+            cy = (r + 0.5 + (rng.random() - 0.5) * 0.3) * S / n
+            rad = S / n * (0.42 + rng.random() * 0.1)
+            dx = (xx - cx + S / 2) % S - S / 2
+            dy = (yy - cy + S / 2) % S - S / 2
+            d = np.hypot(dx, dy)
+            m = d < rad
+            ring = (0.85 + 0.15 * np.sin(d[m] * 2.4)) * (1.0 - 0.35 * (d[m] / rad) ** 3) * (0.8 + rng.random() * 0.35)
+            top[m] = colour((0.50, 0.42, 0.32), ring[None, :])[0]
+    return to_img(top), to_img(side)
+
+
 # ------------------------------------------------------------------ themes
 
 def save(img, theme, name):
@@ -525,6 +575,13 @@ def saltmere():
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["palisade"]:          # T64c: only the rampart's two textures; nothing else is overwritten
+        t, sd = palisade(np.random.default_rng(64))
+        save(t, "saltmere", "palisade_top.png")
+        save(sd, "saltmere", "palisade_side.png")
+        print("wrote tiles/saltmere/palisade_top.png and palisade_side.png")
+        sys.exit(0)
     warrens()
     saltmere()
     for theme in ("warrens", "saltmere"):

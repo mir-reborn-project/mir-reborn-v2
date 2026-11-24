@@ -10,20 +10,20 @@
 # townhouses' doors one tile left, not their interiors).
 
 const LIST := {
-	"cottage_west": {"kind": "cottage", "name": "Netmender's Cottage", "x0": 8, "y0": 58, "x1": 13, "y1": 64,
-		"door": Vector2i(10, 64), "step": Vector2i(10, 65)},
-	"cottage_east": {"kind": "cottage", "name": "Saltcooper's Cottage", "x0": 43, "y0": 58, "x1": 48, "y1": 64,
-		"door": Vector2i(45, 64), "step": Vector2i(45, 65)},
-	# the town wall runs along the tile south of the farmhouse step: leave to the west of it
+	"cottage_west": {"kind": "cottage", "name": "Netmender's Cottage", "x0": 8, "y0": 59, "x1": 13, "y1": 65,
+		"door": Vector2i(10, 65), "step": Vector2i(10, 66)},
+	"cottage_east": {"kind": "cottage", "name": "Saltcooper's Cottage", "x0": 40, "y0": 57, "x1": 45, "y1": 63,
+		"door": Vector2i(42, 63), "step": Vector2i(42, 64)},
+	# the rampart runs along the tile south of the farmhouse step: leave to the west of it
 	"farmhouse": {"kind": "cottage", "name": "Hollowfield Farmhouse", "x0": 33, "y0": 36, "x1": 38, "y1": 41,
 		"door": Vector2i(35, 41), "step": Vector2i(35, 42), "out": Vector2i(34, 42)},
-	"townhouse_north": {"kind": "townhouse", "name": "Chandler's Townhouse", "x0": 8, "y0": 45, "x1": 14, "y1": 52,
-		"door": Vector2i(10, 52), "step": Vector2i(10, 53), "door_x": 3},
-	"townhouse_south": {"kind": "townhouse", "name": "Ropewalker's Townhouse", "x0": 34, "y0": 58, "x1": 40, "y1": 65,
-		"door": Vector2i(36, 65), "step": Vector2i(36, 66), "door_x": 3},
-	"warehouse_north": {"kind": "warehouse", "name": "Harbour Warehouse", "x0": 45, "y0": 45, "x1": 54, "y1": 52,
-		"door": Vector2i(49, 52), "step": Vector2i(49, 53)},
-	"warehouse_south": {"kind": "warehouse", "name": "Tallow Store", "x0": 51, "y0": 57, "x1": 55, "y1": 64,
+	"townhouse_north": {"kind": "townhouse", "name": "Chandler's Townhouse", "x0": 11, "y0": 44, "x1": 17, "y1": 51,
+		"door": Vector2i(13, 51), "step": Vector2i(13, 52), "door_x": 3},
+	"townhouse_south": {"kind": "townhouse", "name": "Ropewalker's Townhouse", "x0": 48, "y0": 44, "x1": 54, "y1": 51,
+		"door": Vector2i(50, 51), "step": Vector2i(50, 52), "door_x": 3},
+	"warehouse_north": {"kind": "warehouse", "name": "Harbour Warehouse", "x0": 35, "y0": 68, "x1": 44, "y1": 75,
+		"door": Vector2i(39, 75), "step": Vector2i(39, 76)},
+	"warehouse_south": {"kind": "warehouse", "name": "Tallow Store", "x0": 52, "y0": 57, "x1": 55, "y1": 64,
 		"door": Vector2i(53, 64), "step": Vector2i(53, 65)},
 }
 

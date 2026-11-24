@@ -11,7 +11,7 @@ const MAX_DRAW_CALLS := 400
 const MAX_TEXTURE_MB := 100.0
 var worst_calls := 0
 var worst_tex := 0.0
-var spots := [["town plaza", Vector2i(20, 62)], ["forest", Vector2i(62, 34)], ["shore", Vector2i(62, 67)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(20, 62)], ["inn", Vector2i(4, 6)]]
+var spots := [["town plaza", Vector2i(22, 55)], ["forest", Vector2i(62, 34)], ["shore", Vector2i(62, 67)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(22, 55)], ["inn", Vector2i(4, 6)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)

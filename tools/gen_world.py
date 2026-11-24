@@ -421,14 +421,16 @@ for x0, y0, portal in ((8, 45, "4"), (34, 58, "5")):
 # Own random sequence after T82b's, ground and prop characters only: A woodpile, U handcart, p hurdle
 # along x, t hurdle along y, Y bench, and today's k (barrels, crates, goods), on the dirt apron tiles
 # touching each of the four houses.
-rnd5 = random.Random(1213)
 HOUSES = [("N", 8, 58), ("X", 8, 45), ("X", 34, 58), ("O", 22, 46)]       # char, top-left tile
 PASS = set(".,:_=+123456789JDFRfgasz") | set("GvuMQqS")
 SOLID_NEAR = set("XxNVOIiBwHnLWh^TPbolkyZcrjmAUptY~C")
 
 
+EXTRA_PASS = ""                  # T64c: "d" too, so the houses outside the new rampart are reached through its gates
+
+
 def passable(x, y):
-    return 0 <= x < N and 0 <= y < N and get(x, y) in PASS
+    return 0 <= x < N and 0 <= y < N and (get(x, y) in PASS or get(x, y) in EXTRA_PASS)
 
 
 def reach(start):
@@ -444,105 +446,100 @@ def reach(start):
 
 
 def house_box(ch, x0, y0):
-    xs = [x for y in range(N) for x in range(N) if get(x, y) in ch and abs(x - x0) < 9 and abs(y - y0) < 9]
-    ys = [y for y in range(N) for x in range(N) if get(x, y) in ch and abs(x - x0) < 9 and abs(y - y0) < 9]
-    return min(xs), min(ys), max(xs), max(ys)
+    """The box round the house whose top-left tile is (x0, y0): its own tiles, flooded (T64c: a neighbour of the same
+    kind, as in the new town, is not counted; for today's four the same box as before)."""
+    seen, todo = {(x0, y0)}, [(x0, y0)]
+    while todo:
+        x, y = todo.pop()
+        for dx, dy in N4:
+            q = (x + dx, y + dy)
+            if q not in seen and get(*q) in ch:
+                seen.add(q)
+                todo.append(q)
+    return min(p[0] for p in seen), min(p[1] for p in seen), max(p[0] for p in seen), max(p[1] for p in seen)
 
 
-PLAZA = (18, 56)
-for ch, hx, hy in HOUSES:
-    chars = {"N": "NV", "X": "Xx", "O": "O"}[ch]
-    x0, y0, x1, y1 = house_box(chars, hx, hy)
-    body = {(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in chars}     # T89: an L too
-    doors = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in "Vx"]
-    keep = set()                 # a door's tile, the portal in front of it and the tiles either side
-    for dx_, dy_ in doors:
-        for ox in (-1, 0, 1):
-            for oy in (1, 2):
-                keep.add((dx_ + ox, dy_ + oy))
-    if ch == "O":                # the smithy's open front stays clear
-        for x in range(x0 + 1, x1):
-            keep.update({(x, y1 + 1), (x, y1 + 2)})
-    touch = lambda x, y: any((x + a, y + b) in body for a in (-1, 0, 1) for b in (-1, 0, 1))
-    cand = [(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)
-            if get(x, y) in ",." and not (x0 <= x <= x1 and y0 <= y <= y1) and (x, y) not in keep and touch(x, y)]
-    # T89: an L's notch (inside its box, not the house): 1-2 things against its two inner walls
-    notch = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
-             if (x, y) not in body and get(x, y) in ",." and ((x, y - 1) in body or (x - 1, y) in body)]
-    base = reach(PLAZA)
-    for cand, lo, hi in ((cand, 3, 5), (notch, 1, 2)):
-        if not cand:
-            continue
-        want = rnd5.randint(lo, hi)
-        placed = 0
-        rnd5.shuffle(cand)
-        for x, y in cand:
-            if placed >= want:
-                break
-            # against a front (+v) wall, a back wall, a -u wall, a +u wall: the house's own tiles, so an L's notch too
-            south, north = (x, y - 1) in body, (x, y + 1) in body
-            west, east = (x + 1, y) in body, (x - 1, y) in body
-            opts = ["k", "A", "A", "U"]
-            if south and not west and not east:
-                opts += ["Y"]
-            if north and not west and not east:
-                opts += ["p", "p"]
-            if (west or east) and not north and not south:
-                opts += ["t"]
-            c = rnd5.choice(opts)
-            old = get(x, y)
-            put(x, y, c)
-            after = reach(PLAZA)
-            # nothing the street reached may be cut off, and the way round the house stays open
-            ok = (base - {(x, y)}) <= after
-            if ok:
-                around = [(a, b) for b in range(y0 - 2, y1 + 3) for a in range(x0 - 2, x1 + 3)
-                          if not (x0 <= a <= x1 and y0 <= b <= y1) and (a, b) in after]
-                seen, todo = {around[0]}, [around[0]]
-                while todo:
-                    a, b = todo.pop()
-                    for dx, dy in N4:
-                        q = (a + dx, b + dy)
-                        if q in around and q not in seen:
-                            seen.add(q)
-                            todo.append(q)
-                ok = len(seen) == len(around)
-            if ok:
-                placed += 1
-                base = after
-            else:
-                put(x, y, old)
-        print("round the house at", (x0, y0), "(in the notch)" if cand is notch else "", ":", placed, "things")
+def pieces(tiles):
+    """How many 4-connected pieces a set of tiles makes."""
+    left, n = set(tiles), 0
+    while left:
+        todo = [left.pop()]
+        n += 1
+        while todo:
+            x, y = todo.pop()
+            for dx, dy in N4:
+                if (x + dx, y + dy) in left:
+                    left.discard((x + dx, y + dy))
+                    todo.append((x + dx, y + dy))
+    return n
 
-# ------------------------------------------------------------------ output
+
+def round_houses(houses, plaza):
+    """T87's things round each house (char, top-left tile) by its Random(1213); plaza: where reach() starts."""
+    rnd5 = random.Random(1213)
+    for ch, hx, hy in houses:
+        chars = {"N": "NV", "X": "Xx", "O": "O"}[ch]
+        x0, y0, x1, y1 = house_box(chars, hx, hy)
+        body = {(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in chars}     # T89: an L too
+        doors = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in "Vx"]
+        keep = set()                 # a door's tile, the portal in front of it and the tiles either side
+        for dx_, dy_ in doors:
+            for ox in (-1, 0, 1):
+                for oy in (1, 2):
+                    keep.add((dx_ + ox, dy_ + oy))
+        if ch == "O":                # the smithy's open front stays clear
+            for x in range(x0 + 1, x1):
+                keep.update({(x, y1 + 1), (x, y1 + 2)})
+        touch = lambda x, y: any((x + a, y + b) in body for a in (-1, 0, 1) for b in (-1, 0, 1))
+        cand = [(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)
+                if get(x, y) in ",." and not (x0 <= x <= x1 and y0 <= y <= y1) and (x, y) not in keep and touch(x, y)]
+        # T89: an L's notch (inside its box, not the house): 1-2 things against its two inner walls
+        notch = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+                 if (x, y) not in body and get(x, y) in ",." and ((x, y - 1) in body or (x - 1, y) in body)]
+        base = reach(plaza)
+        for cand, lo, hi in ((cand, 3, 5), (notch, 1, 2)):
+            if not cand:
+                continue
+            want = rnd5.randint(lo, hi)
+            placed = 0
+            rnd5.shuffle(cand)
+            for x, y in cand:
+                if placed >= want:
+                    break
+                # against a front (+v) wall, a back wall, a -u wall, a +u wall: the house's own tiles, so an L's notch too
+                south, north = (x, y - 1) in body, (x, y + 1) in body
+                west, east = (x + 1, y) in body, (x - 1, y) in body
+                opts = ["k", "A", "A", "U"]
+                if south and not west and not east:
+                    opts += ["Y"]
+                if north and not west and not east:
+                    opts += ["p", "p"]
+                if (west or east) and not north and not south:
+                    opts += ["t"]
+                c = rnd5.choice(opts)
+                old = get(x, y)
+                put(x, y, c)
+                after = reach(plaza)
+                # nothing the street reached may be cut off, and the way round the house stays open
+                ok = (base - {(x, y)}) <= after
+                if ok:      # T64c: the ring round the house in no more pieces than before (today's four: one piece)
+                    ring_of = lambda got: {(a, b) for b in range(y0 - 2, y1 + 3) for a in range(x0 - 2, x1 + 3)
+                                           if not (x0 <= a <= x1 and y0 <= b <= y1) and (a, b) in got}
+                    ok = pieces(ring_of(after)) <= pieces(ring_of(base))
+                if ok:
+                    placed += 1
+                    base = after
+                else:
+                    put(x, y, old)
+            print("round the house at", (x0, y0), "(in the notch)" if cand is notch else "", ":", placed, "things")
+
+
+round_houses(HOUSES, (18, 56))
+
+# ------------------------------------------------------------------ output: at the end of the file (T64c: the town
+# is laid out again by the T64b plan below before the rows are written)
+GAME = not (PROVINCE or TOWNPLAN)
 rows = ["".join(r) for r in G]
-if not (PROVINCE or TOWNPLAN):
-  with open(OUT, "w") as f:
-    f.write("# Generated by tools/gen_world.py: the Saltmere overworld (80x80).\n")
-    f.write("# Legend: see tools/gen_world.py and the \"saltmere\" entry in data/maps.gd.\n")
-    f.write("const ROWS := [\n")
-    for r in rows:
-        f.write('\t"%s",\n' % r)
-    f.write("]\n")
-counts = {}
-for r in rows:
-    for c in r:
-        counts[c] = counts.get(c, 0) + 1
-print("town 80x80 built (no data file written)" if PROVINCE or TOWNPLAN else "wrote", OUT, {k: counts[k] for k in sorted(counts)})
-
-if len(sys.argv) > 1 and not (PROVINCE or TOWNPLAN):
-    from PIL import Image
-    COL = {".": (90, 140, 70), ",": (150, 120, 80), ":": (160, 160, 160), "_": (220, 200, 140), "=": (110, 75, 45),
-           "+": (170, 120, 70), "~": (40, 90, 140), "W": (90, 90, 90), "H": (190, 80, 60), "n": (230, 150, 60),
-           "h": (40, 90, 40), "^": (70, 60, 55), "C": (0, 0, 0), "T": (30, 100, 30), "P": (20, 70, 40),
-           "b": (60, 120, 50), "G": (80, 160, 255), "v": (255, 255, 255), "u": (255, 230, 150), "M": (255, 200, 0), "Q": (200, 120, 255),
-           "f": (255, 120, 40), "g": (200, 255, 80), "a": (255, 60, 60), "S": (255, 0, 255), "D": (255, 0, 0),
-           "R": (255, 180, 255), "d": (200, 180, 140), "Z": (120, 70, 30), "r": (120, 120, 110), "j": (90, 60, 30)}
-    img = Image.new("RGB", (N, N))
-    for y, r in enumerate(rows):
-        for x, c in enumerate(r):
-            img.putpixel((x, y), COL.get(c, (255, 255, 0)))
-    img.resize((N * 8, N * 8), Image.NEAREST).save(sys.argv[1])
 
 
 # ================================================================== T64: the province on paper
@@ -875,7 +872,7 @@ if PROVINCE:
 # 4 the harbour, 5 infill, 6 a small wooden rampart and the newer houses outside it. Picture only: data/world_saltmere.gd
 # stays as it is (T64c writes the approved plan). Every door is on its building's south face (+y), as today's
 # renders and interiors need; buildings stay on the grid and never touch.
-if TOWNPLAN:
+if TOWNPLAN or GAME:                      # T64c: the default run builds the plan too, and writes it
     T = [row[:] for row in G]
     tg = lambda x, y: T[y][x] if 0 <= x < N and 0 <= y < N else "^"
 
@@ -1015,7 +1012,8 @@ if TOWNPLAN:
     # ---- 5. infill: yards and outbuildings behind the frontages, wings grown on, narrow lanes down to the shore
     for x, y0, y1 in ((14, 57, 64), (28, 57, 64), (34, 57, 64), (39, 59, 64), (7, 58, 64)):
         trect(x, y0, x, y1, ",", "._")              # lanes between the houses, down to the strand and the front
-    wing("Cove Cottage", 29, 57, 31, 58)             # a back wing: Cove Cottage becomes an L
+    if TOWNPLAN:                                     # T64c: not in the game yet (an L with its wing at the back left
+        wing("Cove Cottage", 29, 57, 31, 58)         # needs Later's village-look render): a back wing, Cove Cottage an L
     house("Net Loft", "warehouse", 7, 48, 3, 5, door=1, note="against the town wall; a warehouse by another name")
     for x0, y0, x1, y1 in ((35, 57, 38, 57), (42, 45, 45, 51), (27, 44, 33, 45)):   # yards: the salt yard, the inn's, ...
         for x in range(x0, x1 + 1):
@@ -1140,6 +1138,7 @@ if TOWNPLAN:
               "buildings touching: %s" % ("none" if not touching else touching)]
     print("\n".join(CHECKS))
 
+if TOWNPLAN:
     # ---- the pictures: town.png (8 px a tile, names, routes, wall, distances) and town_growth.png (the six layers)
     from PIL import Image, ImageDraw, ImageFont
     GCOL = {".": (88, 130, 66), ",": (166, 134, 88), ":": (172, 170, 160), "_": (222, 205, 150), "=": (112, 78, 48),
@@ -1272,3 +1271,75 @@ if TOWNPLAN:
     growth_png = os.path.join(os.path.dirname(town_png) or ".", "town_growth.png")
     grow.save(growth_png)
     print("wrote", town_png, "and", growth_png)
+
+
+# ================================================================== T64c: the town in the game
+#   python3 tools/gen_world.py            (writes data/world_saltmere.gd: the T64b plan above, with what the game needs)
+# Outside the town everything is today's map from the same random sequences (checked against the old file before it is
+# overwritten). Into the plan go the portal steps of the interiors (data/interiors.gd), the inn's step and return tile,
+# the start, Warden Hale, Tolvar, the townsfolk, a few barrels and crates on the quay, the ropewalk's posts as hurdles
+# across the walk (its trestles), and T87's things round the four slice houses where they stand now, by its Random(1213).
+if GAME:
+    import re as _re
+    try:
+        before = _re.findall(r'^\t"([^"]*)",$', open(OUT).read(), _re.M)
+    except OSError:
+        before = []
+    print("today's map rebuilt unchanged before the town is laid again:", before == rows or "NO (or no old file)")
+    for y in range(N):
+        G[y] = T[y][:]
+    for y in range(N):
+        for x in range(N):
+            if get(x, y) == "|":
+                put(x, y, "p")                       # the ropewalk's posts: hurdles across the walk, like its trestles
+    STEP_CH = {"cottage_west": "1", "cottage_east": "2", "townhouse_north": "4", "townhouse_south": "5",
+               "warehouse_north": "6", "warehouse_south": "7"}
+    for b in BLD:
+        if b["interior"]:
+            put(b["door"][0], b["door"][1] + 1, STEP_CH[b["interior"]])
+    put(38, 53, "J")                                 # the inn's step and return tile, where they were
+    put(38, 54, "K")
+    put(*free_near(22, 57, ":"), "S")                # the start, in the market south of Odric's stall
+    put(*free_near(21, 52, ":"), "Q")                # Warden Hale, by the road inland's mouth
+    put(*free_near(30, 58, ":"), "q")                # Tolvar, 4+ tiles from Hale and Odric, by the lane to the cove
+    for x, y in [(21, 59), (14, 55), (34, 54), (21, 47), (41, 55), (44, 66), (31, 66)]:
+        put(*free_near(x, y, ":,"), "v")
+    for x, y in [(33, 70), (46, 69), (46, 74), (36, 77), (33, 73)]:
+        if get(x, y) in ":+":
+            put(x, y, "k")                           # barrels and crates on the quay
+    EXTRA_PASS = "d"
+    NEW_HOUSES = [("N", 8, 59), ("X", 11, 44), ("X", 48, 44), ("O", 27, 46)]     # the slice's four, in T87's order
+    round_houses(NEW_HOUSES, MKT)
+    # checks on the rows written: from the start, every portal step and the tile its interior leaves you on, the
+    # north gate and the cave
+    got = reach(next((x, y) for y in range(N) for x in range(N) if get(x, y) == "S"))
+    fails = []
+    for c in "124567J3D":
+        at = [(x, y) for y in range(N) for x in range(N) if get(x, y) == c]
+        if len(at) != 1 or at[0] not in got:
+            fails.append("portal %s %s" % (c, at))
+        elif c in "124567" and (at[0][0], at[0][1] + 1) not in got:
+            fails.append("the tile below step %s %s" % (c, at[0]))
+    if (19, 43) not in got:
+        fails.append("north gate")
+    print("game checks:", "all good" if not fails else fails)
+    for b in BLD:
+        if b["interior"]:
+            x0, y0, x1, y1 = b["box"]
+            print('  interior %s: "x0": %d, "y0": %d, "x1": %d, "y1": %d, door %s, step %s' % (
+                b["interior"], x0, y0, x1, y1, b["door"], (b["door"][0], b["door"][1] + 1)))
+    print("  buildings:", [(b["name"], b["kind"], b["box"]) for b in BLD])
+    assert not fails
+    rows = ["".join(r) for r in G]
+    with open(OUT, "w") as f:
+        f.write("# Generated by tools/gen_world.py: the Saltmere overworld (80x80).\n")
+        f.write("# Legend: see tools/gen_world.py and the \"saltmere\" entry in data/maps.gd.\n")
+        f.write("const ROWS := [\n")
+        for r in rows:
+            f.write('\t"%s",\n' % r)
+        f.write("]\n")
+    counts = {}
+    for r in rows:
+        for c in r:
+            counts[c] = counts.get(c, 0) + 1
+    print("wrote", OUT, {k: counts[k] for k in sorted(counts)})

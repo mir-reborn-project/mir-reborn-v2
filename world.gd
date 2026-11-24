@@ -1084,14 +1084,18 @@ func place_buildings(chars: Array[String], cands: Array[Vector2i]) -> Dictionary
 	var covered := {}
 	for g: Dictionary in tile_groups(chars, game.map_def.get("buildings", {}), cands):
 		var r: Rect2i = g["rect"]
-		var stem := "bld_%d_%d" % [r.position.x, r.position.y]
+		# T91: a building in the map's "kit" table (top-left tile -> piece id) draws that piece's render
+		var piece = (game.map_def.get("kit", {}) as Dictionary).get(r.position)
+		var tag := ("kit_%s" % piece) if piece != null else "%d_%d" % [r.position.x, r.position.y]
+		var stem := "bld_" + tag
 		if not ResourceLoader.exists(game.theme["dir"] + stem + ".png"):
 			continue
+		g["tag"] = tag
 		for t: Vector2i in g["tiles"]:
 			covered[t] = true
 		sector_data(r.position)["blds"].append(g)     # T60: built with the sector of its top-left tile
 		var ba = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
-		var la = Props.ANCHORS.get("%s/lantern_%d_%d" % [game.theme["id"], r.position.x, r.position.y])
+		var la = Props.ANCHORS.get("%s/lantern_%s" % [game.theme["id"], tag])
 		if la != null and ba != null:
 			# T90: the door lantern's glass, lit at night: its screen point is the footprint centre's plus the anchors' difference
 			var centre_s := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
@@ -1103,7 +1107,8 @@ func place_buildings(chars: Array[String], cands: Array[Vector2i]) -> Dictionary
 # One building (a group from place_buildings): its slices, door-lantern glow and ground shadow.
 func build_building(g: Dictionary) -> void:
 	var r: Rect2i = g["rect"]
-	var stem := "bld_%d_%d" % [r.position.x, r.position.y]
+	var tag: String = g["tag"]
+	var stem := "bld_" + tag
 	var tex := game.ttex(stem)
 	var ba = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])      # stored scale > 1: see add_building
 	if ba != null:
@@ -1116,8 +1121,8 @@ func build_building(g: Dictionary) -> void:
 		keep(dglow)
 		game.lamp_glows.append(dglow)
 	# its ground shadow, rendered with it on a larger canvas (tools/render_buildings.py)
-	var sh := game.try_tex("%sbldshadow_%d_%d.png" % [game.theme["dir"], r.position.x, r.position.y])
-	var a = Props.ANCHORS.get("%s/bldshadow_%d_%d" % [game.theme["id"], r.position.x, r.position.y])
+	var sh := game.try_tex("%sbldshadow_%s.png" % [game.theme["dir"], tag])
+	var a = Props.ANCHORS.get("%s/bldshadow_%s" % [game.theme["id"], tag])
 	if sh != null and a != null:
 		var centre := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
 		add_ground_shadow(sh, centre, Vector2(a[0], a[1]), 1.0 / float(a[2]))

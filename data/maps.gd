@@ -11,6 +11,9 @@
 #   "buildings" chars whose connected tiles form a pre-rendered building.
 #   "props"    char -> prop sprite name (tiles/<theme>/prop_<name>_<n>.png), or
 #              a list of names to pick from. Props are solid.
+#   "kit"      (T91) top-left tile (Vector2i) of a building -> kit piece id: it draws tiles/<theme>/bld_kit_<id>.png
+#              (and bldshadow_kit_<id>, lantern_kit_<id>) instead of its own bld_<x>_<y>. The footprint must be the
+#              piece's (tools/render_buildings.py KIT); one render serves any number of buildings.
 #   "structures" char -> multi-tile prop: connected tiles of that character are
 #              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).

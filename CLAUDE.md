@@ -60,7 +60,7 @@ that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
 playthrough. Last baseline (CI run 119 at Gate 8, plus T37, T42 and T55): draw calls
-259–334 (the Hollow Deep is the worst; T55 dropped the wall blocks' rim, 397–411 → 331–334), texture memory ~23–44 MB (T42's
+190–290 (T61: each wall block is one mesh from `wall.gdshader`'s atlas, `world.gd` `build_wall_atlas`; the Hollow Deep went 337 → 205), texture memory ~23–44 MB (T42's
 ground arrays added ~6 MB a map), logic ~0.67 ms/frame, Saltmere loads
 ~130 ms, APK 40.8 MB, web build 62 MB (run 151).
 

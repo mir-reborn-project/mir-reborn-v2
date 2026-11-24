@@ -481,7 +481,7 @@ monsters off into T60b (T60 was the largest card in the queue).
   - Files: `world.gd`, `main.gd` (`update_monsters`, `sync_actor_shadows`,
     `update_prop_fade`), `tools/tests/big_map.gd`.
 
-- [ ] **T61 Walls in one draw call a block** — model: Sonnet (budget 40) —
+- [x] **T61 Walls in one draw call a block** — model: Sonnet (budget 40) —
   `sketch`
   - Side by side, after T60 (see "Side by side").
   - Why: every `WallBlock` draws three faces with `draw_polygon`: three
@@ -973,7 +973,7 @@ monsters off into T60b (T60 was the largest card in the queue).
 - Talents: a balance pass only if a later gate reports a best tree
   (Gate 11: the classes are "distinct and fair").
 - More draw-call room if a gate needs it (measured 2026-11-21 in the Hollow Deep): the HUD
-  layer costs 86 draw calls on every map (T45). (The wall faces' atlas is T61.)
+  layer costs 86 draw calls on every map (T45). (T61 put each wall block in one draw call: the Hollow Deep 337 → 205.)
 - Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
   3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12, 3,639 at Gate 12c, 3,659 at Gate 12d) into monsters /
   NPCs / map / UI files (top model, one session, no behaviour change). Do
@@ -1031,6 +1031,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-24 | T61 Walls in one draw call a block | DONE | ~25 | pending; playthrough and `perf_render` pass locally | Sonnet. `WallBlock` draws one `ArrayMesh` (3 quads) from `world.gd`'s `build_wall_atlas` (theme's block textures, 2 px wrapped border, white cell 0) with new `wall.gdshader` (`fract(UV)` inside the cell; vertex alpha = cell index into `cells[16]`). The mesh is kept on the block (a local one is freed and draws nothing). Draw calls (`perf_render`, one run): hollow 337→205, warrens 303→205, inn 274→204, plaza 290, forest 195. Cavern shot looked as before. |
 | 2026-11-23 | T62 Twelve grounds a map | DONE | ~22 | pending; `run_all.sh` all 20 green locally | Sonnet, side card. `SPLAT_MAX` 12: `weights2` texture, `mat_info[12]`, a third vec4 group (`sc_xt`, `cr_xt`…) in `ground.gdshader`; the loop runs 12 and still samples only grounds with weight. New `gym_grounds12` (`data/gyms.gd`: twelve stripes, twelve of Saltmere's textures, no repeats) and `tools/tests/grounds12.gd` (in `run_all.sh`; checks 12 grounds, 3 weights textures, 12 layers). One shot viewed: borders as on Saltmere. Not in the dev menu's Go tab. |
 | 2026-11-23 | T63 Minimap, full map and coordinates | DONE | ~25 | pending; `hud.gd` test passes locally | Side card, Sonnet. `Minimap` (`main.gd`) shows a 64×64-tile window round the hero on maps wider than 96 (`WINDOW_FROM`), drawn at the 80×80 map's size; coordinates "Saltmere x:y" under it on every map; the BAG/TALENTS/MAP tabs moved down 14 px. `map_view` is a second `Minimap` with `full`: the whole map fitted to the screen, dungeon-mouth labels (portals whose target is in `Maps.MAPS`, so no house doors), tap closes it (`toggle_map`, HUD tab). `"minimap": "explored"` reveals tiles within 6 of walked ones (`track`). `tools/tests/hud.gd` checks all of it on a 320×320 map. One shot of the window viewed. Departure: the window is clamped inside the map, so the hero's dot leaves its centre near an edge. |
 | 2026-11-23 | T60b Monsters by sector | DONE | ~32 | pending; `run_all.sh` all 19 green locally | Top model. Pass 3 files each spawn under its sector; `build_sector` ends with `build_monsters` (new, or the kept dict back at home with a fresh sprite, its respawn and corpse times less the time away by `world.clock`, which `update_monsters` advances); `free_sector` takes the sector's monsters off `monsters` and keeps each dict on its spawn; a sector with an engaged monster is `held` and tried again every frame. `sync_actor_shadows` skips actors beyond `AI_SLEEP` (read off the screen offset). Departure: `update_prop_fade` is unchanged, since its view rect (±800×520 px, about 16 tiles) already skips everything beyond `AI_SLEEP`. `big_map.gd` keeps monsters in all 16 copies now (townsfolk still in the walked one) and prints `PASS big_map monsters (T60b)`: 42 monsters in the sectors round the walk's end, none far, every built sector with its spawns' count; a bramble killed there and left for 2.5 s (a jump 80 tiles off frees its sector) is still dead on return, 2.53 s counted. T60's limits still fail as at T60 (load 4.71×, walk 1.78×, with 16 towns' monsters now, against 7.8× with all of them map-wide), so it stays out of `run_all.sh`. `CLAUDE.md`'s sector lines got one sentence. |

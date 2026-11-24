@@ -27,7 +27,7 @@ func show_layer(name: String, vis: bool) -> void:
 					kind = "wall" if c.has_method("_draw") and "h" in c else "other"
 				if c is Sprite2D:
 					kind = "slice" if c.region_enabled else ("prop" if g.props_by_tile.values().has(c) else "character")
-				elif "top_tex" in c:
+				elif "top_cell" in c:
 					kind = "wall"
 				if kind == name:
 					c.visible = vis

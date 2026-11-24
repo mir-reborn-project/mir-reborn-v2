@@ -23,11 +23,16 @@ its "One look" rule). Finished milestones and older Log rows are in
 - Free art for now (CC0 photos, Blender renders of CC0 models, generated
   textures); paid art later as fine-tuning. Every asset is a named PNG slot so
   it can be swapped.
-- Town plan (owner, 2026-11-23): Saltmere laid out the way a fishing village
-  grows over time (the landing, the road inland, the crossroads market, the
-  harbour, infill, a later rampart: a small wooden one, not a stone wall), on the tile grid and easy to find your way
-  through (PLAN's T64b–T64c). The market must not be symmetrical (owner,
-  after Gate 12d): no mirrored houses, stalls or lamps.
+- Town plan (owner, 2026-11-23; Gate 13, 2026-11-24): Saltmere keeps a fishing
+  village's story (the landing, the road inland, the market where it meets the
+  coast road, the harbour, a small wooden rampart), but T64c's town "looks
+  thrown together" (too crowded, props in odd places, mixed house styles, too
+  many name tags), so it is laid out for the camera: "the most crowded section
+  being above the camera so nothing gets in the way. A bit like a dock that
+  have free space on one side." Placed by hand and judged from in-game shots,
+  never a plan picture (PLAN's "Places made for the camera", T91–T93). The
+  market must not be symmetrical (owner, after Gate 12d): no mirrored houses,
+  stalls or lamps.
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.

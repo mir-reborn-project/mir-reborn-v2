@@ -26,7 +26,10 @@ var torch_at := {}          # wall tile -> [offset, outward]: decided map-wide a
 var prop_spots := {}        # every prop tile on the map (the minimap darkens them)
 var cur: Array = []         # nodes of the sector being built (keep)
 var shadow_static: Node2D   # first child of shadow_root: static shadows, binned by texture so they batch with no sorting
-var shadow_bins := {}       # texture -> its bin in shadow_static
+var shadow_bins := {}
+var wall_atlas: Texture2D   # T61: the map's block textures in one image (build_wall_atlas)
+var wall_cells := {}        # texture name -> its cell index in wall_atlas (0: plain white)
+var wall_mat: ShaderMaterial       # texture -> its bin in shadow_static
 
 const ATLAS_W := 2048         # decal/glow atlas width          # ground types ground.gdshader can blend on one map
 const BLD_BOTTOM := 20      # must match BOTTOM in tools/render_buildings.py
@@ -47,18 +50,21 @@ const TILE_H := 64
 const TILE_W := 96
 const TOP_SPAN := 4.0       # wall_top.png covers 4x4 tiles
 const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
+const WallShader := preload("res://wall.gdshader")
 const WaterShader := preload("res://water.gdshader")
 
 # One raised isometric block, y-sorted with the actors so it hides what is behind it.
 class WallBlock extends Node2D:
 	var tile := Vector2i.ZERO
 	var h := 44.0
-	var top_tex: Texture2D
-	var left_tex: Texture2D       # face looking down-left (+y)
-	var right_tex: Texture2D      # face looking down-right (+x)
 	var left_local := false       # true: texture fits this one face (a door), not the wall run
 	var right_local := false
 	var tint := Color.WHITE
+	var atlas: Texture2D          # the map's wall atlas (build_wall_atlas); cells index wall.gdshader's `cells`
+	var top_cell := 0
+	var left_cell := 0
+	var right_cell := 0
+	var mesh: ArrayMesh           # kept here: the canvas item only holds its RID
 
 	func _draw() -> void:
 		var hw := TILE_W * 0.5
@@ -70,21 +76,39 @@ class WallBlock extends Node2D:
 		var w := Vector2(-hw, 0)
 		var x := float(tile.x)
 		var y := float(tile.y)
-		var one := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
 		# Side UVs follow the wall run, so bricks continue from block to block.
-		var lu := one if left_local else PackedVector2Array([
+		var lu := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)] if left_local else [
 			Vector2(x / SIDE_SPAN, 0), Vector2((x + 1) / SIDE_SPAN, 0),
-			Vector2((x + 1) / SIDE_SPAN, 1), Vector2(x / SIDE_SPAN, 1)])
-		var ru := one if right_local else PackedVector2Array([
+			Vector2((x + 1) / SIDE_SPAN, 1), Vector2(x / SIDE_SPAN, 1)]
+		var ru := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)] if right_local else [
 			Vector2(-y / SIDE_SPAN, 0), Vector2((1 - y) / SIDE_SPAN, 0),
-			Vector2((1 - y) / SIDE_SPAN, 1), Vector2(-y / SIDE_SPAN, 1)])
-		var tu := PackedVector2Array([
+			Vector2((1 - y) / SIDE_SPAN, 1), Vector2(-y / SIDE_SPAN, 1)]
+		var tu := [
 			Vector2(x - 0.5, y - 0.5) / TOP_SPAN, Vector2(x + 0.5, y - 0.5) / TOP_SPAN,
-			Vector2(x + 0.5, y + 0.5) / TOP_SPAN, Vector2(x - 0.5, y + 0.5) / TOP_SPAN])
-		draw_polygon(PackedVector2Array([w + up, s + up, s, w]), PackedColorArray([tint * Color(0.82, 0.82, 0.82)]), lu, left_tex)
-		draw_polygon(PackedVector2Array([s + up, e + up, e, s]), PackedColorArray([tint * Color(0.6, 0.6, 0.6)]), ru, right_tex)
-		var top := PackedVector2Array([n + up, e + up, s + up, w + up])
-		draw_polygon(top, PackedColorArray([tint]), tu, top_tex)
+			Vector2(x + 0.5, y + 0.5) / TOP_SPAN, Vector2(x - 0.5, y + 0.5) / TOP_SPAN]
+		var verts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var cols := PackedColorArray()
+		_quad(verts, uvs, cols, [w + up, s + up, s, w], lu, tint * Color(0.82, 0.82, 0.82), left_cell)
+		_quad(verts, uvs, cols, [s + up, e + up, e, s], ru, tint * Color(0.6, 0.6, 0.6), right_cell)
+		_quad(verts, uvs, cols, [n + up, e + up, s + up, w + up], tu, tint, top_cell)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = cols
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		draw_mesh(mesh, atlas)
+
+	# A quad as two triangles; the colour's alpha is the face's cell index (wall.gdshader).
+	static func _quad(verts: PackedVector2Array, uvs: PackedVector2Array, cols: PackedColorArray,
+			p: Array, uv: Array, c: Color, cell: int) -> void:
+		c.a = cell / 255.0
+		for k in [0, 1, 2, 0, 2, 3]:
+			verts.append(p[k])
+			uvs.append(uv[k])
+			cols.append(c)
 
 
 # A texture stretched over a vertical face between two ground points (e.g. a cave mouth).
@@ -170,6 +194,71 @@ func load_theme(theme_id: String) -> void:
 				if sh != null:
 					game.theme["shadow"][tex] = sh
 	build_decal_atlas()
+
+
+# T61: every block texture the map names (top, side, side_alt, door) goes into one atlas, so a
+# WallBlock is one draw call. Each cell sits in a 2 px border of its own wrapped pixels (the
+# shader wraps UVs inside the cell and bilinear filtering reads past its edge).
+func build_wall_atlas() -> void:
+	const PAD := 2
+	const MAX_CELLS := 16
+	var names: Array[String] = []
+	for def: Dictionary in game.map_def.get("blocks", {}).values():
+		for key in ["top", "side", "side_alt", "door"]:
+			var n: String = def.get(key, "")
+			if n != "" and not names.has(n) and game.ttex(n) != null:
+				names.append(n)
+	if names.size() > MAX_CELLS - 1:
+		push_warning("wall atlas: %d textures, %d fit" % [names.size(), MAX_CELLS - 1])
+		names.resize(MAX_CELLS - 1)
+	var white := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	white.fill(Color.WHITE)
+	var imgs: Array[Image] = [white]
+	for n in names:
+		var src := game.ttex(n).get_image()
+		if src.is_compressed():
+			src.decompress()
+		src.convert(Image.FORMAT_RGBA8)
+		imgs.append(src)
+	var places: Array[Vector2i] = []
+	var x := 0
+	var y := 0
+	var row_h := 0
+	for img in imgs:
+		var cw := img.get_width() + PAD * 2
+		if x + cw > ATLAS_W:
+			x = 0
+			y += row_h
+			row_h = 0
+		places.append(Vector2i(x + PAD, y + PAD))
+		x += cw
+		row_h = maxi(row_h, img.get_height() + PAD * 2)
+	var size := Vector2(ATLAS_W, y + row_h)
+	var atlas := Image.create(ATLAS_W, y + row_h, false, Image.FORMAT_RGBA8)
+	var cells := PackedColorArray()
+	cells.resize(MAX_CELLS)
+	wall_cells = {}
+	for k in imgs.size():
+		var img := imgs[k]
+		var w := img.get_width()
+		var h := img.get_height()
+		for j in range(-1, 2):
+			for i in range(-1, 2):    # the wrapped border: neighbouring copies, clipped to this cell's padded box
+				var at := places[k] + Vector2i(i * w, j * h)
+				var box := Rect2i(places[k] - Vector2i.ONE * PAD, Vector2i(w, h) + Vector2i.ONE * PAD * 2)
+				var vis := Rect2i(at, Vector2i(w, h)).intersection(box)
+				if vis.has_area():
+					atlas.blit_rect(img, Rect2i(vis.position - at, vis.size), vis.position)
+		cells[k] = Color(places[k].x / size.x, places[k].y / size.y, w / size.x, h / size.y)
+		if k > 0:
+			wall_cells[names[k - 1]] = k
+	wall_atlas = ImageTexture.create_from_image(atlas)
+	wall_mat = ShaderMaterial.new()
+	wall_mat.shader = WallShader
+	var vecs := PackedVector4Array()
+	for c in cells:
+		vecs.append(Vector4(c.r, c.g, c.b, c.a))
+	wall_mat.set_shader_parameter("cells", vecs)
 
 
 # Packs all decal and glow images into one texture, so they draw in a few batches
@@ -273,6 +362,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.shadow_tint = shade
 	game.tex_cache.clear()   # sheets not used on the new map get freed
 	load_theme(game.map_def.get("theme", id))
+	build_wall_atlas()
 	game.decals.clear()
 	game.glows.clear()
 	game.water_tiles.clear()
@@ -721,23 +811,24 @@ func build_block(t: Vector2i, def: Dictionary) -> WallBlock:
 	var wb := WallBlock.new()
 	wb.tile = t
 	wb.h = float(def.get("h", game.WALL_H))
-	wb.top_tex = game.ttex(def.get("top", ""))
-	var side := game.ttex(def.get("side", ""))
+	wb.top_cell = wall_cells.get(def.get("top", ""), 0)
+	var side: int = wall_cells.get(def.get("side", ""), 0)
 	if def.has("side_alt") and game.tile_rand(t + Vector2i(7, 3)) < WALL_ALT_CHANCE:
-		side = game.ttex(def["side_alt"])
-	wb.left_tex = side
-	wb.right_tex = side
+		side = wall_cells.get(def["side_alt"], 0)
+	wb.left_cell = side
+	wb.right_cell = side
 	if def.has("door"):
 		# The door goes on whichever face looks onto open ground.
 		if not game.is_solid(t + Vector2i(0, 1)):
-			wb.left_tex = game.ttex(def["door"])
+			wb.left_cell = wall_cells.get(def["door"], 0)
 			wb.left_local = true
 		elif not game.is_solid(t + Vector2i(1, 0)):
-			wb.right_tex = game.ttex(def["door"])
+			wb.right_cell = wall_cells.get(def["door"], 0)
 			wb.right_local = true
 	var v := 0.9 + 0.12 * game.tile_rand(t)
 	wb.tint = Color(v, v, v)
-	wb.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	wb.atlas = wall_atlas
+	wb.material = wall_mat
 	wb.position = game.grid_to_screen(Vector2(t))
 	game.actors.add_child(wb)
 	keep(wb)

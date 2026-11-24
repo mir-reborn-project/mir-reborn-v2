@@ -1338,8 +1338,8 @@ if GAME:
     # Then T64c's town is pasted at TOWN, the old mouths go (D F E R C), the new mouths are cut into the crags at WARR
     # and HOLL, and monsters are scattered by country from their own Random(2065).
     GCH = {".": ".", ",": ",", ":": ":", "_": "_", "=": "=", "+": "+", "~": "~", "#": "+", "f": "_",
-           "meadow": ".", "heath": "=", "moor": ".", "frost": "_", "marsh": "."}
-    OCH = {"^": "^", "oak": "T", "burnt": "j", "fpine": "P", "barrow": "r", "stone": "r", "shrine": "r",
+           "meadow": ".", "heath": "%", "moor": "-", "frost": "_", "marsh": "&"}   # T67: heath, mud, frost grass
+    OCH = {"^": "^", "oak": "T", "burnt": "{", "fpine": "P", "barrow": "z", "stone": "?", "shrine": "f",
            "rockfall": "r", "landmark": "r", "earth": "a"}
     base = [[GCH.get(GD[y][x], ".") for x in range(PN)] for y in range(PN)]
     big = [r[:] for r in base]
@@ -1353,6 +1353,17 @@ if GAME:
     for n, x, y in LM:
         if big[y][x] == "r":
             big[y][x] = "Z" if n.startswith(("Wreck", "Last light")) else ("T" if n == "The Lone Oak" else "r")
+        if n == "Ruined watchtower":     # T67: a 2x2 tower on the nearest open ground (its map point is in the crags)
+            spots = sorted(((u, v) for u in range(x - 14, x + 15) for v in range(y - 14, y + 15)
+                            if all(big[v + b][u + a] in ".%-" for a in (-1, 0, 1, 2) for b in (-1, 0, 1, 2))),
+                           key=lambda q: (q[0] - x) ** 2 + (q[1] - y) ** 2)
+            if spots:
+                for a in (0, 1):
+                    for b in (0, 1):
+                        big[spots[0][1] + b][spots[0][0] + a] = ">"
+                print("watchtower at", spots[0])
+        elif "airn" in n and big[y][x] == "r":
+            big[y][x] = "<"
     # the trees are life-size: no two nearer than TREE_GAP (the woods were drawn at 0.3 a tile)
     kept = set()
     for y in range(PN):
@@ -1365,11 +1376,24 @@ if GAME:
     kept = set()                                  # the burnt copses' stumps: 2 tiles apart at least
     for y in range(PN):
         for x in range(PN):
-            if big[y][x] == "j":
+            if big[y][x] == "{":
                 if (x - 1, y) in kept or (x, y - 1) in kept or (x - 1, y - 1) in kept or (x + 1, y - 1) in kept:
                     big[y][x] = base[y][x]
                 else:
                     kept.add((x, y))
+    # T67: scree under the crags' feet, burnt earth round the burnt copses, bare trees on the barrow moor
+    r67 = random.Random(2067)
+    for y in range(2, PN - 2):
+        for x in range(2, PN - 2):
+            b = big[y][x]
+            if base[y][x] in "%-" and b in "%-.":
+                if any(big[y + v][x + u] == "^" for u in range(-2, 3) for v in range(-2, 3)) and nz(x, y, 5) > -0.2:
+                    big[y][x] = base[y][x] = "$"
+                elif any(big[y + v][x + u] == "{" for u in range(-2, 3) for v in range(-2, 3)) and base[y][x] == "%":
+                    big[y][x] = base[y][x] = "*"
+            if base[y][x] in "-_" and b == base[y][x] and r67.random() < 0.012 and not any(
+                    big[y + v][x + u] in "!P" for u in range(-3, 4) for v in range(-3, 4)):
+                big[y][x] = "!"
     # the two mouths: a rock face of four tiles with the cave in it, dirt in front, the return point three tiles south
     for (wx, wy), mouth, back in ((WARR, "D", "R"), (HOLL, "F", "E")):
         for dx in range(-3, 5):
@@ -1405,15 +1429,16 @@ if GAME:
     stood = {}
     for y in range(PN):
         for x in range(PN):
-            if big[y][x] in SP:
-                if TOWN[0] <= x < TOWN[0] + N and TOWN[1] <= y < TOWN[1] + N:   # the stamp's; the heath's fox earths ("a") are lists' work now
+            in_town_ = TOWN[0] <= x < TOWN[0] + N and TOWN[1] <= y < TOWN[1] + N
+            if big[y][x] in SP and (in_town_ or big[y][x] in "gas"):    # outside the town f and z are T67's shrine and barrow
+                if in_town_:   # the stamp's; the heath's fox earths ("a") are lists' work now
                     stood.setdefault((x // 20, y // 20, big[y][x]), []).append((x, y))
                 big[y][x] = "."
     lists = []
     for (_gx, _gy, ch), pts in sorted(stood.items()):
         mx, my = sum(p[0] for p in pts) // len(pts), sum(p[1] for p in pts) // len(pts)
         lists.append({"at": (mx, my), "r": 6, "kind": kinds[ch], "count": len(pts), "respawn": 25.0, "elite": 0.06})
-    walk = set(".,:_=+123456789JDFREK") | set("GvuMQqSd")
+    walk = set(".,:_=+%&$*-123456789JDFREK") | set("GvuMQqSd")
     gate = (GATE[0], GATE[1] - 1)
     dist = {gate: 0}
     todo = [gate]
@@ -1439,13 +1464,13 @@ if GAME:
         return ["ashen", "skeleton"], 8, 30.0, 0.10
     def lone(x, y, r):    # every tile of the area is floor, walkable, and 12 clear of every town gate
         return dist.get((x, y)) is not None and all(math.hypot(x - gx_, y - gy_) >= 12 + r for gx_, gy_ in gates) \
-            and all(math.hypot(x - mx, y - my) >= 12 for mx, my in (WARR, HOLL)) and big[y][x] in ".,=_:"
+            and all(math.hypot(x - mx, y - my) >= 12 for mx, my in (WARR, HOLL)) and big[y][x] in ".,=_:%&$*-"
     # the lists round each mouth are the densest (Mir's mouths were busy)
     for (mx, my), kk in ((WARR, ["ashen", "skeleton"]), (HOLL, ["gloom", "barrow", "skeleton"])):
         for i in range(3):
             for _try in range(400):
                 x, y = mx + spr.randint(-16, 16), my + spr.randint(2, 20)
-                if 0 <= x < PN and 0 <= y < PN and dist.get((x, y)) is not None and big[y][x] in ".,=_:" \
+                if 0 <= x < PN and 0 <= y < PN and dist.get((x, y)) is not None and big[y][x] in ".,=_:%&$*-" \
                         and math.hypot(x - mx, y - my) >= 7 and all(math.hypot(x - l["at"][0], y - l["at"][1]) >= 11 for l in lists):
                     lists.append({"at": (x, y), "r": 6, "kind": kk[i % len(kk)], "count": 12, "respawn": 30.0, "elite": 0.15})
                     break

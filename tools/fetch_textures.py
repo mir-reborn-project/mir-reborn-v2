@@ -154,6 +154,26 @@ def saltmere():
     save(level(photo("wood_planks_dirt").resize((256, 256)).crop((0, 0, 64, 256)), 0.28), T, "wood.png")
 
 
+def province():
+    """T67: the province's four new grounds (heath, mud, scree, burnt earth), real size like the town's.
+    Poly Haven sparse_grass (tinted towards heather and bracken), brown_mud_02, brown_mud_rocks_01 and
+    burned_ground_01 are each about 2 m across (maps.gd "ground_span" 1.9)."""
+    T = "saltmere"
+    for asset, name, target, rgb in (("sparse_grass", "heath", 0.30, (1.12, 0.86, 0.9)),
+                                     ("brown_mud_02", "mud", 0.22, (0.8, 0.85, 0.8)),
+                                     ("brown_mud_rocks_01", "scree", 0.32, (0.95, 0.95, 1.0)),
+                                     ("burned_ground_01", "burnt", 0.20, None)):
+        try:
+            img = lit_ground(asset, target, rgb)
+        except Exception:     # no normal or AO map: the plain photo
+            img = ground(asset, 1.9, target).resize((GROUND_LAYER_PX, GROUND_LAYER_PX), Image.LANCZOS)
+            if rgb:
+                img = tint(img, rgb)
+        save(img, T, name + ".png")
+    # the barrow moor: grass killed back by frost (the 12th ground)
+    save(lit_ground("forrest_ground_01", 0.46, (0.85, 1.0, 1.05)), T, "frostgrass.png")
+
+
 def warrens():
     T = "warrens"
     save(ground("monastery_stone_floor", 3, 0.34), T, "floor.png")
@@ -166,5 +186,6 @@ def warrens():
 
 if __name__ == "__main__":
     saltmere()
+    province()
     warrens()
     print("photo textures written")

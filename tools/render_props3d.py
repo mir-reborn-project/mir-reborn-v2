@@ -213,6 +213,42 @@ SPRITES = {
     "litter": {"theme": "saltmere", "type": "decal", "variants": [
         scatter(["bark_debris_01:bark_debris_01_a", "bark_debris_01:bark_debris_01_b", "stone_01"], 5, 0.3, 9, s=(0.6, 0.9)),
         scatter(["bark_debris_01:bark_debris_01_c", "stone_01", "stone_01"], 4, 0.25, 10, s=(0.5, 0.8))]},
+
+    # ---- T67: the new lands. Dead and burnt trees (the same bare trunks; burnt ones charred), standing
+    # stones, a cairn, and the structures: barrow mound and seal shrine (2x2), the ruined watchtower (2x2).
+    "deadtree": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
+        [P("dead_quiver_trunk", keep_origin=True)],
+        [P("dead_quiver_trunk", yaw=130, s=0.8, keep_origin=True)],
+        [P("dead_quiver_trunk", yaw=250, s=1.2, keep_origin=True)],
+    ]},
+    "burnt": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24,
+              "tint": (0.16, 0.14, 0.13), "variants": [
+        [P("dead_quiver_trunk", yaw=60, s=0.9, keep_origin=True)],
+        [P("dead_quiver_trunk", yaw=200, s=0.7, keep_origin=True)],
+        [P("dead_quiver_trunk", yaw=300, s=1.1, keep_origin=True)],
+    ]},
+    "menhir": {"theme": "saltmere", "type": "prop", "canvas": (384, 512, 192, 330), "variants": [
+        [("@menhir", 2.2, 0, 3)], [("@menhir", 1.7, 40, 8)], [("@menhir", 2.6, 100, 12)]]},
+    "cairn": {"theme": "saltmere", "type": "prop", "variants": [[("@cairn", -45)]]},
+    "barrow2x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@barrow", -45)]]},
+    "shrine2x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@shrine", 0)]]},
+    "tower2x2": {"theme": "saltmere", "type": "prop", "canvas": (1024, 896, 330, 660), "variants": [[("@tower", -45)]]},
+    # decals: heather tufts, marsh reeds, burnt twigs, frost on the barrow grass
+    "heather": {"theme": "saltmere", "type": "decal", "tint": (1.3, 0.8, 1.05), "variants": [
+        scatter(["shrub_sorrel_01:shrub_sorrel_01_a", "wild_rooibos_bush:wild_rooibos_bush_a", G2 + "d"], 5, 0.42, 21, s=(0.8, 1.3)),
+        scatter(["shrub_sorrel_01:shrub_sorrel_01_b", G1 + "mid_a", G2 + "c", G2 + "e"], 8, 0.5, 22, s=(0.9, 1.5)),
+        scatter([G2 + "c", G1 + "small_a", G2 + "b"], 9, 0.5, 23, s=(1.0, 1.6))]},
+    "reeds": {"theme": "saltmere", "type": "decal", "tint": (1.15, 1.0, 0.55), "variants": [
+        scatter([G1 + "large_a", G1 + "large_b", G1 + "large_c"], 7, 0.35, 31, s=(1.5, 2.3), squash=0.9),
+        scatter([G2 + "d", G2 + "e", G1 + "large_b"], 5, 0.3, 32, s=(1.3, 2.0), squash=0.9),
+        scatter([G1 + "large_c", G1 + "large_a", G2 + "d", G2 + "c"], 9, 0.42, 33, s=(1.4, 2.4), squash=0.9)]},
+    "twigs": {"theme": "saltmere", "type": "decal", "tint": (0.22, 0.2, 0.19), "variants": [
+        [P("dry_branches_medium_01:dry_branches_medium_01_a", yaw=70, s=0.8)],
+        [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)]]},
+    "frost": {"theme": "saltmere", "type": "decal", "tint": (1.6, 1.8, 2.0), "variants": [
+        scatter([G2 + "d", G2 + "c", G1 + "mid_a"], 6, 0.45, 41, s=(1.0, 1.6)),
+        scatter([G1 + "large_a", G2 + "e", G1 + "small_a"], 7, 0.5, 42, s=(1.0, 1.6)),
+        scatter(["stone_01", G2 + "b", G1 + "mid_b"], 4, 0.3, 43, s=(0.8, 1.3))]},
     "branches": {"theme": "saltmere", "type": "decal", "variants": [
         [P("dry_branches_medium_01:dry_branches_medium_01_a", yaw=20)],
         [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)]]},
@@ -335,6 +371,31 @@ def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False):
     root.location = Vector((x, y, z))
     bpy.context.view_layer.update()
     return z + (hi.z - centre.z) * k
+
+
+
+def tint_scene(rgb):
+    """Multiplies every material's colour by rgb (burnt wood, frosted grass, heather) with a Mix node."""
+    for m in bpy.data.materials:
+        if not m.use_nodes:
+            continue
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if bsdf is None:
+            continue
+        inp = bsdf.inputs["Base Color"]
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.clamp_result = False
+        mix.inputs[0].default_value = 1.0
+        mix.inputs[7].default_value = (*rgb, 1)
+        if inp.links:
+            src = inp.links[0].from_socket
+            nt.links.new(src, mix.inputs[6])
+        else:
+            mix.inputs[6].default_value = inp.default_value
+        nt.links.new(mix.outputs[2], inp)
 
 
 def build(variant):
@@ -1073,7 +1134,131 @@ def build_piano():
         lo_box("hinge", s - 0.03, s + 0.03, 0.095, 0.105, 0.785, 0.8, brass, root)
 
 
-BUILDERS = {"stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
+
+# ---- T67: the province's props, built in code like the well (stone from Poly Haven's rock photos)
+def rock_mat(name, asset="rock_wall_08", rough=0.95):
+    sys.path.insert(0, HERE)
+    from polyhaven import photo
+    photo(asset)
+    return image_mat(name, os.path.join(HERE, ".cache", "%s_diff_1k.jpg" % asset), rough)
+
+
+def slab(name, centre, size, mat, parent, yaw=0.0, jitter=0.06, seed=1):
+    """A rough-cut stone: a box with its corners pushed about, so no two edges are straight."""
+    o = box(name, centre, size, mat, parent)
+    rng = random.Random(seed)
+    for v in o.data.vertices:
+        v.co.x += rng.uniform(-jitter, jitter)
+        v.co.y += rng.uniform(-jitter, jitter)
+        v.co.z += rng.uniform(-jitter, jitter) * 0.5
+    o.rotation_euler = (0, 0, math.radians(yaw))
+    return o
+
+
+def build_menhir(h=2.2, yaw=0, seed=3):
+    """A standing stone: a leaning, rough slab h metres high."""
+    stone = rock_mat("menhir")
+    root = prop_root("menhir", 0)
+    o = slab("stone", (0, 0, h / 2), (0.75, 0.42, h), stone, root, yaw, 0.09, seed)
+    o.rotation_euler[0] = math.radians(4)
+    for v in o.data.vertices:                       # narrower at the top
+        if v.co.z > 0:
+            v.co.x *= 0.72
+            v.co.y *= 0.8
+
+
+def build_cairn(angle=-45):
+    """A cairn: stones heaped 1.1 m high on a ring of larger ones."""
+    stone = rock_mat("cairn", "rock_wall_08")
+    root = prop_root("cairn", angle)
+    rng = random.Random(11)
+    layers = [(0.62, 8, 0.3, 0.2), (0.46, 6, 0.26, 0.5), (0.3, 5, 0.22, 0.76), (0.12, 3, 0.2, 1.0), (0.0, 1, 0.22, 1.16)]
+    for k, (r, n, size, z) in enumerate(layers):
+        for i in range(n):
+            a = i / max(n, 1) * math.tau + rng.uniform(-0.2, 0.2) + k
+            slab("rock", (r * math.cos(a), r * math.sin(a), z), (size * rng.uniform(1.0, 1.5), size * rng.uniform(0.9, 1.3), size * 0.85),
+                 stone, root, rng.uniform(0, 90), 0.04, rng.randint(1, 999))
+
+
+def build_barrow(angle=-45):
+    """A barrow: a grassy mound 3.3 m across and 1.7 m high, with a dry-stone-framed door (two jambs and a
+    lintel) in the side that faces the camera, and a few stones round its foot."""
+    grass = image_mat("mound", os.path.join(ROOT, "tiles", "saltmere", "frostgrass.png"), 0.95)
+    stone = rock_mat("jamb")
+    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
+    root = prop_root("barrow", angle)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0)
+    m = bpy.context.active_object
+    m.name = "mound"
+    me = m.data
+    rng = random.Random(21)
+    for v in me.vertices:
+        v.co.z = max(v.co.z, -0.05) * 0.55
+        v.co.x *= 1.65
+        v.co.y *= 1.65
+        k = 1 + 0.05 * math.sin(v.co.x * 3.1 + v.co.y * 2.3) + rng.uniform(-0.01, 0.01)
+        v.co.x *= k
+        v.co.y *= k
+    for p in me.polygons:
+        p.use_smooth = True
+    m.data.materials.append(grass)
+    m.parent = root
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.sphere_project()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # the door faces -y (the front): a black opening in the slope between two jambs under a lintel
+    fy = -1.18
+    box("opening", (0, fy + 0.1, 0.5), (0.7, 0.5, 0.95), dark, root)
+    slab("jamb", (-0.5, fy - 0.1, 0.55), (0.28, 0.5, 1.15), stone, root, 0, 0.03, 4)
+    slab("jamb", (0.5, fy - 0.1, 0.55), (0.28, 0.5, 1.15), stone, root, 0, 0.03, 5)
+    slab("lintel", (0, fy - 0.12, 1.2), (1.45, 0.55, 0.3), stone, root, 0, 0.03, 6)
+    for i, (x, y, h) in enumerate([(-1.7, -0.7, 0.5), (1.65, -0.5, 0.42), (1.2, 1.2, 0.6), (-1.3, 1.1, 0.45)]):
+        slab("kerb", (x, y, h / 2), (0.5, 0.4, h), stone, root, rng.uniform(0, 80), 0.05, 7 + i)
+
+
+def build_shrine(angle=0):
+    """A seal shrine: a ring of seven salt-white stones round a flat altar slab, 3 m across."""
+    salt = rock_mat("salt", "marble_rock_02", 0.8)
+    grey = rock_mat("altar")
+    root = prop_root("shrine", angle)
+    for i in range(7):
+        a = i / 7 * math.tau + 0.3
+        h = 1.3 + 0.35 * math.sin(i * 2.1)
+        o = slab("stone", (1.25 * math.cos(a), 1.25 * math.sin(a), h / 2), (0.46, 0.3, h), salt, root, math.degrees(a) + 90, 0.05, 30 + i)
+        for v in o.data.vertices:
+            if v.co.z > 0:
+                v.co.x *= 0.75
+    slab("altar", (0, 0, 0.17), (0.95, 0.7, 0.34), grey, root, 20, 0.04, 40)
+    slab("slab", (0.0, 0.0, 0.37), (0.6, 0.4, 0.07), salt, root, 20, 0.01, 41)
+
+
+def build_tower(angle=-45):
+    """The ruined watchtower: a square keep 2.6 m across, one corner standing 6 m, the rest broken lower,
+    with rubble at its foot."""
+    stone = rock_mat("tower", "castle_wall_slates")
+    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
+    root = prop_root("tower", angle)
+    t = 0.55
+    hs = {"n": 6.0, "e": 4.0, "s": 2.2, "w": 3.6}
+    box("w", (-1.3 + t / 2, 0, hs["w"] / 2), (t, 2.6, hs["w"]), stone, root)
+    box("e", (1.3 - t / 2, 0, hs["e"] / 2), (t, 2.6, hs["e"]), stone, root)
+    box("n", (0, 1.3 - t / 2, hs["n"] / 2), (2.6, t, hs["n"]), stone, root)
+    box("s", (0, -1.3 + t / 2, hs["s"] / 2), (2.6, t, hs["s"]), stone, root)
+    box("floor", (0, 0, 0.1), (2.0, 2.0, 0.2), dark, root)
+    # a window slit on the tall wall and a floor beam stub
+    box("slit", (0, 1.3 - t / 2 - 0.02, 4.3), (0.22, t + 0.05, 0.9), dark, root)
+    rng = random.Random(5)
+    for i in range(14):                                   # fallen blocks
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(1.7, 2.6)
+        h = rng.uniform(0.25, 0.5)
+        slab("block", (r * math.cos(a), r * math.sin(a), h / 2), (rng.uniform(0.3, 0.7), rng.uniform(0.3, 0.6), h),
+             stone, root, rng.uniform(0, 90), 0.04, i)
+
+
+BUILDERS = {"menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
+            "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano,
             "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench}
 
@@ -1132,6 +1317,8 @@ def main():
                 try:
                     sc = new_scene(*canvas, scale=scale)
                     build(variant)
+                    if spec.get("tint"):
+                        tint_scene(spec["tint"])
                     img, shadow = render_passes(sc, tmp, spec.get("samples", 32))
                 except RuntimeError as e:     # a model Blender's glTF importer can't read
                     print("failed:", kind, n, str(e).splitlines()[-1])

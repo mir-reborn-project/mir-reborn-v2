@@ -91,11 +91,15 @@ const MAPS := {
 		"ground": {
 			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",
 			"=": "soil", "+": "planks", "~": "water",
+			# T67: the province's heath, mud, scree, burnt earth and the barrow moor's frosted grass
+			"%": "heath", "&": "mud", "$": "scree", "*": "burnt", "-": "frostgrass",
 		},
 		"impassable_ground": ["~"],
-		"ground_span": {"grass": 1.9, "dirt": 1.24, "cobble": 1.43, "sand": 3.0, "soil": 1.9, "planks": 1.9, "water": 8.0},
+		"ground_span": {"grass": 1.9, "dirt": 1.24, "cobble": 1.43, "sand": 3.0, "soil": 1.9, "planks": 1.9, "water": 8.0,
+			"heath": 1.9, "mud": 1.9, "scree": 1.9, "burnt": 1.9, "frostgrass": 1.9},
 		"splat": {
-			"relief": {"cobble": 0.9, "grass": 0.35, "dirt": 0.25, "sand": 0.2, "soil": 0.3, "water": 0.0},
+			"relief": {"cobble": 0.9, "grass": 0.35, "dirt": 0.25, "sand": 0.2, "soil": 0.3, "water": 0.0,
+				"heath": 0.35, "mud": 0.2, "scree": 0.8, "burnt": 0.3, "frostgrass": 0.35},
 			"rigid": ["planks"],
 			"warp": 0.45,
 			"warp_large": 1.2,
@@ -116,6 +120,12 @@ const MAPS := {
 			"soil": [["sprouts", "wheat"], 0.55],
 			"sand": [["shells", "pebbles", "stones"], 0.15],
 			"dirt": [["stones", "stones", "weeds", "grass", "grass", "litter", "branches"], 0.45, 0.5],
+			# T67: heather tufts on the heath, reeds and pebbles on the mud, twigs on burnt earth, frost on the barrows
+			"heath": [["heather", "heather", "heather", "grass", "stones", "branches"], 1.2, 0.8],
+			"mud": [["reeds", "reeds", "pebbles", "weeds"], 0.7, 0.8],
+			"scree": [["stones", "stones", "pebbles"], 0.8, 0.6],
+			"burnt": [["twigs", "twigs", "litter"], 0.6, 0.7],
+			"frostgrass": [["frost", "frost", "frost", "stones", "branches"], 1.0, 0.8],
 			"cobble": [["weeds", "grass", "stones", "litter", "litter"], 0.3, 0.6],
 		},
 		"blocks": {
@@ -139,18 +149,19 @@ const MAPS := {
 			"k": ["barrel", "crates", "goods"], "y": "haystack", "c": "scarecrow", "Z": "ship",
 			"r": "rocks", "j": "stump",
 			# T87, round the houses: woodpile, handcart, hurdles along x and y, bench
+			"!": "deadtree", "{": "burnt", "?": "menhir", "<": "cairn",
 			"A": "woodpile", "U": "handcart", "p": "hurdle_x", "t": "hurdle_y", "Y": "bench",
 		},
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).
-		"structures": {"m": "stall"},
+		"structures": {"m": "stall", "z": "barrow", "f": "shrine", ">": "tower"},
 		# The smithy forge (building 27,46..33,52 since T64c, hearth against its north wall): burns day and night,
 		# so it is a map light, not one of the lamps that switch on at dusk.
 		"fires": [{"at": Vector2(30.0, 46.6) + Vector2(TOWN), "lift": 40, "size": 1.7}],
 		"lights": [{"tile": Vector2i(30, 47) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3}],
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
 		"crowds": true,
-		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},
+		"spawns": {"g": "bramble", "a": "ashen", "s": "skeleton"},   # f and z are T67's shrine and barrow
 		"portals": {
 			"D": {"to": "warrens", "at": "S", "label": "The Foxfire Warrens", "color": Color(1.0, 0.55, 0.2)},
 			"F": {"to": "hollow", "at": "S", "label": "The Hollow Deep", "color": Color(0.35, 0.9, 0.85)},

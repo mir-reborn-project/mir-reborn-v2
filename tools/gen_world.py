@@ -1464,13 +1464,13 @@ if GAME:
         return ["ashen", "skeleton"], 8, 30.0, 0.10
     def lone(x, y, r):    # every tile of the area is floor, walkable, and 12 clear of every town gate
         return dist.get((x, y)) is not None and all(math.hypot(x - gx_, y - gy_) >= 12 + r for gx_, gy_ in gates) \
-            and all(math.hypot(x - mx, y - my) >= 12 for mx, my in (WARR, HOLL)) and big[y][x] in ".,=_:"
+            and all(math.hypot(x - mx, y - my) >= 12 for mx, my in (WARR, HOLL)) and big[y][x] in ".,=_:%&$*-"
     # the lists round each mouth are the densest (Mir's mouths were busy)
     for (mx, my), kk in ((WARR, ["ashen", "skeleton"]), (HOLL, ["gloom", "barrow", "skeleton"])):
         for i in range(3):
             for _try in range(400):
                 x, y = mx + spr.randint(-16, 16), my + spr.randint(2, 20)
-                if 0 <= x < PN and 0 <= y < PN and dist.get((x, y)) is not None and big[y][x] in ".,=_:" \
+                if 0 <= x < PN and 0 <= y < PN and dist.get((x, y)) is not None and big[y][x] in ".,=_:%&$*-" \
                         and math.hypot(x - mx, y - my) >= 7 and all(math.hypot(x - l["at"][0], y - l["at"][1]) >= 11 for l in lists):
                     lists.append({"at": (x, y), "r": 6, "kind": kk[i % len(kk)], "count": 12, "respawn": 30.0, "elite": 0.15})
                     break

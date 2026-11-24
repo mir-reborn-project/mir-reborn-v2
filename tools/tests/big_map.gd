@@ -43,8 +43,9 @@ func big_def() -> Dictionary:
 	var crowd: Array = (def.get("npcs", {}) as Dictionary).keys()
 	var rows: Array = []
 	for ty in TILES:
-		for r: String in g.Maps.MAPS["saltmere"]["rows"]:
-			var row := r.rpad(80).substr(0, 80)
+		# T65: the tile is the town's 80 x 80 inside the province
+		for r: String in (g.Maps.MAPS["saltmere"]["rows"] as Array).slice(g.Maps.TOWN.y, g.Maps.TOWN.y + 80):
+			var row := r.rpad(256).substr(g.Maps.TOWN.x, 80)
 			var quiet := row
 			if CROWD_ONE_COPY:
 				for ch: String in crowd:
@@ -61,7 +62,7 @@ func big_def() -> Dictionary:
 func load_one(big: bool) -> void:
 	var t0 := Time.get_ticks_usec()
 	if big:
-		g.world.load_map_def("saltmere_big", big_def(), start + COPY)
+		g.world.load_map_def("saltmere_big", big_def(), start - g.Maps.TOWN + COPY)
 	else:
 		g.load_map("saltmere", "S")
 		start = g.player
@@ -84,7 +85,7 @@ func _process(delta: float) -> bool:
 		1, 4:
 			if phase_t > 0.5:
 				frames.clear()
-				g.target = Vector2i(55, 30) + (COPY if phase == 4 else Vector2i.ZERO)
+				g.target = Vector2i(55, 30) + (COPY if phase == 4 else g.Maps.TOWN)
 				next()
 		2, 5:
 			frames.append(dt)

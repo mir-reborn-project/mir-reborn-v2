@@ -545,10 +545,10 @@ rows = ["".join(r) for r in G]
 # ================================================================== T64: the province on paper
 #   python3 tools/gen_world.py --province tools/mockups/province.png
 # 256x256, the town above pasted at TOWN on the south coast, the new land from random.Random(2026).
-# Picture only: nothing here writes data/world_saltmere.gd (T65 builds the real map).
-if PROVINCE:
+# The picture (--province) pastes the old 80x80 town; the default run (T65) builds the same land and pastes T64c's town
+# instead, then writes data/world_saltmere.gd (see the end of this file).
+if PROVINCE or GAME:
     import heapq
-    from PIL import Image, ImageDraw, ImageFont
     PN, TOWN = 256, (88, 176)
     pr = random.Random(2026)
     GD = [["." for _ in range(PN)] for _ in range(PN)]      # ground
@@ -794,75 +794,77 @@ if PROVINCE:
     print("walk from the north gate %s: Warrens mouth %s = %s tiles (%.0f s), Hollow Deep mouth %s = %s tiles (%.0f s)"
           % (start, WARR, dW, (dW or 0) * 0.18, HOLL, dH, (dH or 0) * 0.18))
 
-    # ---- the picture: 3 px a tile, legend on the right
-    GC = {".": (88, 130, 66), ",": (166, 134, 88), ":": (165, 165, 160), "_": (222, 205, 150), "=": (112, 78, 48),
-          "+": (170, 120, 70), "~": (38, 86, 140), "meadow": (112, 154, 80), "heath": (132, 92, 56), "moor": (88, 94, 80),
-          "frost": (150, 172, 172), "marsh": (94, 108, 70), "#": (200, 160, 96), "f": (96, 150, 176)}
-    OC = {"^": (68, 58, 54), "oak": (34, 90, 36), "burnt": (36, 28, 26), "fpine": (60, 96, 100), "barrow": (76, 60, 96),
-          "stone": (210, 210, 220), "pool": (58, 100, 124), "shrine": (240, 220, 120), "rockfall": (130, 104, 80),
-          "landmark": (255, 255, 255), "earth": (70, 34, 22), "mouth": (255, 0, 0),
-          "W": (95, 95, 95), "h": (40, 90, 40), "T": (30, 100, 30), "P": (20, 70, 40)}
-    for ch in "XOBNHIxVwinL":
-        OC[ch] = (160, 78, 58)
-    S = 3
-    img = Image.new("RGB", (PN, PN))
-    for y in range(PN):
-        for x in range(PN):
-            img.putpixel((x, y), OC.get(OB[y][x]) or GC.get(GD[y][x], (255, 0, 255)))
-    W = PN * S + 330
-    pic = Image.new("RGB", (W, PN * S), (24, 22, 20))
-    pic.paste(img.resize((PN * S, PN * S), Image.NEAREST), (0, 0))
-    dr = ImageDraw.Draw(pic)
-    try:
-        f1, f2 = ImageFont.load_default(size=12), ImageFont.load_default(size=10)
-    except TypeError:
-        f1 = f2 = ImageFont.load_default()
-    def label(x, y, t, f=f1, col=(255, 255, 255)):
-        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            dr.text((x + ox, y + oy), t, font=f, fill=(0, 0, 0))
-        dr.text((x, y), t, font=f, fill=col)
-    for path, col in ((pathW, (255, 150, 30)), (pathH, (60, 230, 255))):
-        dr.line([(x * S + 1, y * S + 1) for x, y in path], fill=col, width=2)
-    for i, (n, x, y) in enumerate(LM, 1):
-        dr.ellipse((x * S - 6, y * S - 6, x * S + 6, y * S + 6), outline=(255, 255, 255), fill=(30, 30, 30))
-        label(x * S - 4 if i < 10 else x * S - 7, y * S - 6, str(i), f2)
-    for (x, y), t, col in ((WARR, "THE WARRENS  %s tiles" % dW, (255, 150, 30)), (HOLL, "HOLLOW DEEP  %s tiles" % dH, (60, 230, 255))):
-        dr.rectangle((x * S - 5, y * S - 5, x * S + 5, y * S + 5), fill=(255, 0, 0), outline=(255, 255, 255))
-        label(x * S + 8, y * S - 6, t, f1, col)
-    dr.polygon([(GATE[0] * S, GATE[1] * S - 8), (GATE[0] * S - 5, GATE[1] * S), (GATE[0] * S + 5, GATE[1] * S)], fill=(255, 0, 255))
-    label(GATE[0] * S + 8, GATE[1] * S - 14, "north gate", f1, (255, 150, 255))
-    label(TOWN[0] * S + 80, 236 * S, "SALTMERE", f1, (255, 230, 150))
-    for t, x, y in [("THE SEA", 120, 252), ("the ridge (3 passes)", 20, 172), ("the river", 52, 128), ("the scarp", 14, 96),
-                    ("EMBER'S COUNTRY (heath)", 150, 20), ("THE HOLLOW'S COUNTRY (barrows)", 8, 8), ("the Downs", 66, 60),
-                    ("cold wall", 40, 52), ("OLD OAK WOODS", 10, 200), ("SALT MARSH", 176, 198), ("river meadows", 90, 112),
-                    ("sea cliffs", 4, 232), ("sea cliffs", 234, 232), ("the Gap", 172, 94), ("north crags", 150, 1)]:
-        label(x * S, y * S, t, f2, (240, 240, 200))
-    for t, x, y in [("bridge", B1, RY(B1) + 4), ("bridge", B2, RY(B2) + 4), ("ford", FORD, RY(FORD) + 4)]:
-        label(x * S - 10, y * S, t, f2, (255, 220, 150))
-    lx, ly = PN * S + 12, 10
-    label(lx, ly, "SALTMERE PROVINCE  256 x 256 tiles (T64)", f1); ly += 20
-    label(lx, ly, "1 tile = 3 px; sun, north is up", f2, (200, 200, 200)); ly += 18
-    for t, col in [("grass", GC["."]), ("meadow", GC["meadow"]), ("scorched heath", GC["heath"]), ("barrow moor", GC["moor"]),
-                   ("frost-killed ground", GC["frost"]), ("salt marsh soil", GC["marsh"]), ("sand", GC["_"]), ("road / track", GC[","]),
-                   ("water, sea, river", GC["~"]), ("bridge", GC["#"]), ("ford", GC["f"]), ("crag / cliff / ridge", OC["^"]),
-                   ("oak", OC["oak"]), ("burnt copse tree", OC["burnt"]), ("frost-killed pine", OC["fpine"]),
-                   ("barrow mound", OC["barrow"]), ("standing stone", OC["stone"]), ("marsh pool", OC["pool"]),
-                   ("seal shrine", OC["shrine"]), ("fox earth", OC["earth"]), ("rockfall", OC["rockfall"]),
-                   ("Saltmere town (as built)", OC["W"]), ("dungeon mouth", (255, 0, 0))]:
-        dr.rectangle((lx, ly + 1, lx + 12, ly + 11), fill=col, outline=(0, 0, 0))
-        label(lx + 20, ly, t, f2, (230, 230, 230)); ly += 16
-    ly += 6
-    label(lx, ly, "LANDMARKS (numbered on the map)", f1); ly += 18
-    for i, (n, x, y) in enumerate(LM, 1):
-        label(lx, ly, "%d  %s" % (i, n), f2, (230, 230, 230)); ly += 14
-    ly += 8
-    label(lx, ly, "WALK FROM THE NORTH GATE", f1); ly += 18
-    label(lx, ly, "orange: Warrens %s tiles = %.0f s" % (dW, (dW or 0) * 0.18), f2, (255, 150, 30)); ly += 14
-    label(lx, ly, "cyan: Hollow Deep %s tiles = %.0f s" % (dH, (dH or 0) * 0.18), f2, (60, 230, 255)); ly += 14
-    label(lx, ly, "(8 directions, 0.18 s a tile)", f2, (200, 200, 200))
-    out = [a for a in sys.argv[1:] if not a.startswith("--")]
-    pic.save(out[0] if out else "province.png")
-    print("wrote", out[0] if out else "province.png")
+    if PROVINCE:
+        from PIL import Image, ImageDraw, ImageFont
+        # ---- the picture: 3 px a tile, legend on the right
+        GC = {".": (88, 130, 66), ",": (166, 134, 88), ":": (165, 165, 160), "_": (222, 205, 150), "=": (112, 78, 48),
+              "+": (170, 120, 70), "~": (38, 86, 140), "meadow": (112, 154, 80), "heath": (132, 92, 56), "moor": (88, 94, 80),
+              "frost": (150, 172, 172), "marsh": (94, 108, 70), "#": (200, 160, 96), "f": (96, 150, 176)}
+        OC = {"^": (68, 58, 54), "oak": (34, 90, 36), "burnt": (36, 28, 26), "fpine": (60, 96, 100), "barrow": (76, 60, 96),
+              "stone": (210, 210, 220), "pool": (58, 100, 124), "shrine": (240, 220, 120), "rockfall": (130, 104, 80),
+              "landmark": (255, 255, 255), "earth": (70, 34, 22), "mouth": (255, 0, 0),
+              "W": (95, 95, 95), "h": (40, 90, 40), "T": (30, 100, 30), "P": (20, 70, 40)}
+        for ch in "XOBNHIxVwinL":
+            OC[ch] = (160, 78, 58)
+        S = 3
+        img = Image.new("RGB", (PN, PN))
+        for y in range(PN):
+            for x in range(PN):
+                img.putpixel((x, y), OC.get(OB[y][x]) or GC.get(GD[y][x], (255, 0, 255)))
+        W = PN * S + 330
+        pic = Image.new("RGB", (W, PN * S), (24, 22, 20))
+        pic.paste(img.resize((PN * S, PN * S), Image.NEAREST), (0, 0))
+        dr = ImageDraw.Draw(pic)
+        try:
+            f1, f2 = ImageFont.load_default(size=12), ImageFont.load_default(size=10)
+        except TypeError:
+            f1 = f2 = ImageFont.load_default()
+        def label(x, y, t, f=f1, col=(255, 255, 255)):
+            for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                dr.text((x + ox, y + oy), t, font=f, fill=(0, 0, 0))
+            dr.text((x, y), t, font=f, fill=col)
+        for path, col in ((pathW, (255, 150, 30)), (pathH, (60, 230, 255))):
+            dr.line([(x * S + 1, y * S + 1) for x, y in path], fill=col, width=2)
+        for i, (n, x, y) in enumerate(LM, 1):
+            dr.ellipse((x * S - 6, y * S - 6, x * S + 6, y * S + 6), outline=(255, 255, 255), fill=(30, 30, 30))
+            label(x * S - 4 if i < 10 else x * S - 7, y * S - 6, str(i), f2)
+        for (x, y), t, col in ((WARR, "THE WARRENS  %s tiles" % dW, (255, 150, 30)), (HOLL, "HOLLOW DEEP  %s tiles" % dH, (60, 230, 255))):
+            dr.rectangle((x * S - 5, y * S - 5, x * S + 5, y * S + 5), fill=(255, 0, 0), outline=(255, 255, 255))
+            label(x * S + 8, y * S - 6, t, f1, col)
+        dr.polygon([(GATE[0] * S, GATE[1] * S - 8), (GATE[0] * S - 5, GATE[1] * S), (GATE[0] * S + 5, GATE[1] * S)], fill=(255, 0, 255))
+        label(GATE[0] * S + 8, GATE[1] * S - 14, "north gate", f1, (255, 150, 255))
+        label(TOWN[0] * S + 80, 236 * S, "SALTMERE", f1, (255, 230, 150))
+        for t, x, y in [("THE SEA", 120, 252), ("the ridge (3 passes)", 20, 172), ("the river", 52, 128), ("the scarp", 14, 96),
+                        ("EMBER'S COUNTRY (heath)", 150, 20), ("THE HOLLOW'S COUNTRY (barrows)", 8, 8), ("the Downs", 66, 60),
+                        ("cold wall", 40, 52), ("OLD OAK WOODS", 10, 200), ("SALT MARSH", 176, 198), ("river meadows", 90, 112),
+                        ("sea cliffs", 4, 232), ("sea cliffs", 234, 232), ("the Gap", 172, 94), ("north crags", 150, 1)]:
+            label(x * S, y * S, t, f2, (240, 240, 200))
+        for t, x, y in [("bridge", B1, RY(B1) + 4), ("bridge", B2, RY(B2) + 4), ("ford", FORD, RY(FORD) + 4)]:
+            label(x * S - 10, y * S, t, f2, (255, 220, 150))
+        lx, ly = PN * S + 12, 10
+        label(lx, ly, "SALTMERE PROVINCE  256 x 256 tiles (T64)", f1); ly += 20
+        label(lx, ly, "1 tile = 3 px; sun, north is up", f2, (200, 200, 200)); ly += 18
+        for t, col in [("grass", GC["."]), ("meadow", GC["meadow"]), ("scorched heath", GC["heath"]), ("barrow moor", GC["moor"]),
+                       ("frost-killed ground", GC["frost"]), ("salt marsh soil", GC["marsh"]), ("sand", GC["_"]), ("road / track", GC[","]),
+                       ("water, sea, river", GC["~"]), ("bridge", GC["#"]), ("ford", GC["f"]), ("crag / cliff / ridge", OC["^"]),
+                       ("oak", OC["oak"]), ("burnt copse tree", OC["burnt"]), ("frost-killed pine", OC["fpine"]),
+                       ("barrow mound", OC["barrow"]), ("standing stone", OC["stone"]), ("marsh pool", OC["pool"]),
+                       ("seal shrine", OC["shrine"]), ("fox earth", OC["earth"]), ("rockfall", OC["rockfall"]),
+                       ("Saltmere town (as built)", OC["W"]), ("dungeon mouth", (255, 0, 0))]:
+            dr.rectangle((lx, ly + 1, lx + 12, ly + 11), fill=col, outline=(0, 0, 0))
+            label(lx + 20, ly, t, f2, (230, 230, 230)); ly += 16
+        ly += 6
+        label(lx, ly, "LANDMARKS (numbered on the map)", f1); ly += 18
+        for i, (n, x, y) in enumerate(LM, 1):
+            label(lx, ly, "%d  %s" % (i, n), f2, (230, 230, 230)); ly += 14
+        ly += 8
+        label(lx, ly, "WALK FROM THE NORTH GATE", f1); ly += 18
+        label(lx, ly, "orange: Warrens %s tiles = %.0f s" % (dW, (dW or 0) * 0.18), f2, (255, 150, 30)); ly += 14
+        label(lx, ly, "cyan: Hollow Deep %s tiles = %.0f s" % (dH, (dH or 0) * 0.18), f2, (60, 230, 255)); ly += 14
+        label(lx, ly, "(8 directions, 0.18 s a tile)", f2, (200, 200, 200))
+        out = [a for a in sys.argv[1:] if not a.startswith("--")]
+        pic.save(out[0] if out else "province.png")
+        print("wrote", out[0] if out else "province.png")
 
 
 # ================================================================== T64b: the town on paper
@@ -1285,7 +1287,8 @@ if GAME:
         before = _re.findall(r'^\t"([^"]*)",$', open(OUT).read(), _re.M)
     except OSError:
         before = []
-    print("today's map rebuilt unchanged before the town is laid again:", before == rows or "NO (or no old file)")
+    if len(before) == N:
+        print("today's map rebuilt unchanged before the town is laid again:", before == rows)
     for y in range(N):
         G[y] = T[y][:]
     for y in range(N):
@@ -1330,9 +1333,118 @@ if GAME:
                 b["interior"], x0, y0, x1, y1, b["door"], (b["door"][0], b["door"][1] + 1)))
     print("  buildings:", [(b["name"], b["kind"], b["box"]) for b in BLD])
     assert not fails
-    rows = ["".join(r) for r in G]
+    # ================================================================ T65: the province in the game
+    # The land is T64's (above, same random sequences): ground by name -> today's ground chars, objects -> today's props.
+    # Then T64c's town is pasted at TOWN, the old mouths go (D F E R C), the new mouths are cut into the crags at WARR
+    # and HOLL, and monsters are scattered by country from their own Random(2065).
+    GCH = {".": ".", ",": ",", ":": ":", "_": "_", "=": "=", "+": "+", "~": "~", "#": "+", "f": "_",
+           "meadow": ".", "heath": "=", "moor": ".", "frost": "_", "marsh": "."}
+    OCH = {"^": "^", "oak": "T", "burnt": "j", "fpine": "P", "barrow": "r", "stone": "r", "shrine": "r",
+           "rockfall": "r", "landmark": "r", "earth": "a"}
+    base = [[GCH.get(GD[y][x], ".") for x in range(PN)] for y in range(PN)]
+    big = [r[:] for r in base]
+    for y in range(PN):
+        for x in range(PN):
+            o = OB[y][x]
+            if o == "pool":
+                base[y][x] = big[y][x] = "~"
+            elif o in OCH:
+                big[y][x] = OCH[o]
+    for n, x, y in LM:
+        if big[y][x] == "r":
+            big[y][x] = "Z" if n.startswith(("Wreck", "Last light")) else ("T" if n == "The Lone Oak" else "r")
+    # the trees are life-size: no two nearer than TREE_GAP (the woods were drawn at 0.3 a tile)
+    kept = set()
+    for y in range(PN):
+        for x in range(PN):
+            if big[y][x] in "TP":
+                if any((x + a, y + b) in kept for a in range(-3, 4) for b in range(-3, 4) if a * a + b * b < TREE_GAP ** 2):
+                    big[y][x] = base[y][x]
+                else:
+                    kept.add((x, y))
+    kept = set()                                  # the burnt copses' stumps: 2 tiles apart at least
+    for y in range(PN):
+        for x in range(PN):
+            if big[y][x] == "j":
+                if (x - 1, y) in kept or (x, y - 1) in kept or (x - 1, y - 1) in kept or (x + 1, y - 1) in kept:
+                    big[y][x] = base[y][x]
+                else:
+                    kept.add((x, y))
+    # the two mouths: a rock face of four tiles with the cave in it, dirt in front, the return point three tiles south
+    for (wx, wy), mouth, back in ((WARR, "D", "R"), (HOLL, "F", "E")):
+        for dx in range(-3, 5):
+            for dy in range(-3, 4):
+                if (wx + dx, wy + dy) != (wx, wy) and big[wy + dy][wx + dx] in "^TPrjZ" and dy > -1:
+                    big[wy + dy][wx + dx] = base[wy + dy][wx + dx]
+        for dx in range(-1, 3):
+            big[wy - 1][wx + dx] = "^"
+        big[wy - 1][wx] = "C"
+        for dy in range(0, 4):
+            for dx in range(-1, 2):
+                big[wy + dy][wx + dx] = ","
+        big[wy][wx], big[wy + 3][wx] = mouth, back
+    # monsters by country (today's kinds; T66 replaces them): row characters, 5+ tiles apart, off the roads
+    sr = random.Random(2065)
+    spawned = {}
+    taken = set()
+    for y in range(8, 244):
+        for x in range(6, PN - 6):
+            if big[y][x] != base[y][x] or base[y][x] not in ".=_" or (x, y) in taken:
+                continue
+            if TOWN[0] - 8 <= x < TOWN[0] + N + 8 and TOWN[1] - 8 <= y:
+                continue
+            if any(math.hypot(x - mx, y - my) < 12 for mx, my in (WARR, HOLL)):
+                continue
+            g_ = GD[y][x]
+            if g_ == "heath":
+                ch, p_ = "a", 0.006
+            elif g_ in ("moor", "frost"):
+                ch, p_ = "s", 0.004
+            elif g_ == "marsh":
+                ch, p_ = "z", 0.01
+            elif g_ == "meadow":
+                ch, p_ = ("g" if sr.random() < 0.5 else "f"), 0.004
+            else:
+                ch, p_ = ("f" if sr.random() < 0.6 else "g"), 0.002
+            if sr.random() < p_:
+                big[y][x] = ch
+                spawned[ch] = spawned.get(ch, 0) + 1
+                for a in range(-4, 5):
+                    for b in range(-4, 5):
+                        taken.add((x + a, y + b))
+    # the town, as T64c wrote it; its old mouths and rims go
+    for y in range(N):
+        for x in range(N):
+            c = G[y][x]
+            if y in (0, 1) and 60 <= x <= 64:
+                c = ","
+            elif c in "DFER":
+                c = ","
+            elif c == "C":
+                c = "^"
+            elif y >= 2 and x in (0, 1, N - 2, N - 1) and c == "^":
+                c = "." if y < 60 else "_"
+            elif 2 <= y <= 6 and 3 <= x <= 7:
+                c = "."
+            big[TOWN[1] + y][TOWN[0] + x] = c
+    # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
+    sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
+    okc = set(".,:_=+123456789JDFREKfgasz") | set("GvuMQqSd")
+    seen, todo = {(sx, sy)}, [(sx, sy)]
+    while todo:
+        cx, cy = todo.pop()
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if 0 <= nx < PN and 0 <= ny < PN and (nx, ny) not in seen and big[ny][nx] in okc:
+                seen.add((nx, ny))
+                todo.append((nx, ny))
+    for c in "DFRE":
+        at = [(x, y) for y in range(PN) for x in range(PN) if big[y][x] == c]
+        assert len(at) == 1 and at[0] in seen, "marker %s %s not reachable from the start" % (c, at)
+        print("  marker", c, at[0])
+    print("monsters scattered:", spawned, " trees kept:", sum(r.count("T") + r.count("P") for r in big))
+    rows = ["".join(r) for r in big]
     with open(OUT, "w") as f:
-        f.write("# Generated by tools/gen_world.py: the Saltmere overworld (80x80).\n")
+        f.write("# Generated by tools/gen_world.py: the Saltmere province (256x256; T65). The town is the 80x80 at TOWN (88, 176).\n")
         f.write("# Legend: see tools/gen_world.py and the \"saltmere\" entry in data/maps.gd.\n")
         f.write("const ROWS := [\n")
         for r in rows:

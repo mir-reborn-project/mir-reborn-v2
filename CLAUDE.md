@@ -112,6 +112,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   Trading: `NPC_TYPES` entries with `"shop": true` are clickable (`shop_npc_at`);
   the click sets `trade_with`, `decide_hero_action` walks the hero next to them
   and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.
+- Province (T65): `saltmere` is 256×256; the town is the 80×80 at `Maps.TOWN` (88, 176) (also `Interiors.TOWN`), every fixed Saltmere tile in `maps.gd`, `interiors.gd` and the tests is `Vector2i(x, y) + TOWN`, and `bld_<x>_<y>`/`lantern_`/`bldshadow_` names are the town's tile plus TOWN. `gen_world.py` builds the land (the `--province` picture's code) and pastes T64c's town; `D`/`R` (the Warrens) and `F`/`E` (the Hollow Deep) are in the land's crags. Heath is soil and frost sand until the new art.
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
   the top explain every key. Maps: `saltmere` (overworld, rows from

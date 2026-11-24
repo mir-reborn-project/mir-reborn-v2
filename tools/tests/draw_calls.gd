@@ -1,6 +1,7 @@
 # Draw-call breakdown in the town square: hides one layer at a time and prints
 # what each was costing. Run like perf_render.gd.
 extends SceneTree
+const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
 # Hides one layer at a time at the shore and reports how many draw calls it was costing.
 var g
 var t := 0.0
@@ -34,7 +35,7 @@ func show_layer(name: String, vis: bool) -> void:
 func _process(delta: float) -> bool:
 	t += delta
 	if phase == 0 and t > 1.0:
-		g.player = Vector2i(22, 55); g.draw_grid = Vector2(g.player); g.target = g.player
+		g.player = Vector2i(22, 55) + TOWN; g.draw_grid = Vector2(g.player); g.target = g.player
 		tests = ["water", "ground", "decals", "fx", "wall", "prop", "slice", "character", "overlay", "post"]
 		phase = 1
 	elif phase == 1 and t > 2.5:

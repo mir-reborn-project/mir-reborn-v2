@@ -66,6 +66,10 @@
 
 const World := preload("res://data/world_saltmere.gd")
 
+# T65: Saltmere is a 256 x 256 province and the town (the 80 x 80 of T64c) stands at TOWN in it. Saltmere's fixed
+# tiles below are written in the town's own coordinates plus TOWN.
+const TOWN := Vector2i(88, 176)
+
 const MAPS := {
 	"saltmere": {
 		"name": "Saltmere",
@@ -78,10 +82,10 @@ const MAPS := {
 		"ambience": "wilds_day",
 		"ambience_night": "wilds_night",
 		"ambience_zones": [
-			{"rect": Rect2i(6, 43, 52, 35), "day": "town_day", "night": "town_night"},
-			{"rect": Rect2i(58, 60, 22, 20), "day": "shore_day", "night": "shore_night"},
+			{"rect": Rect2i(Vector2i(6, 43) + TOWN, Vector2i(52, 35)), "day": "town_day", "night": "town_night"},
+			{"rect": Rect2i(Vector2i(58, 60) + TOWN, Vector2i(22, 20)), "day": "shore_day", "night": "shore_night"},
 		],
-		"sound_spots": [{"id": "anvil", "tile": Vector2i(30, 47), "every": [5.0, 14.0], "day_only": true}],
+		"sound_spots": [{"id": "anvil", "tile": Vector2i(30, 47) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"default_ground": "grass",
 		"ground": {
@@ -96,14 +100,14 @@ const MAPS := {
 			"warp": 0.45,
 			"warp_large": 1.2,
 		},
-		"start_view": Vector2i(71, 10),
+		"start_view": Vector2i(71, 10) + TOWN,
 		# T58: the wood's animals, placed by spawn_wildlife (NPC_TYPES kinds with "wild": true)
 		"wildlife": {
-			"stag": [Vector2i(68, 10)],
-			"hind": [Vector2i(66, 10), Vector2i(70, 14)],
-			"boar": [Vector2i(75, 11), Vector2i(75, 12)],
-			"hare": [Vector2i(70, 15), Vector2i(71, 9), Vector2i(73, 9)],
-			"rook": [Vector2i(68, 7), Vector2i(69, 7), Vector2i(68, 8), Vector2i(69, 8)],
+			"stag": [Vector2i(68, 10) + TOWN],
+			"hind": [Vector2i(66, 10) + TOWN, Vector2i(70, 14) + TOWN],
+			"boar": [Vector2i(75, 11) + TOWN, Vector2i(75, 12) + TOWN],
+			"hare": [Vector2i(70, 15) + TOWN, Vector2i(71, 9) + TOWN, Vector2i(73, 9) + TOWN],
+			"rook": [Vector2i(68, 7) + TOWN, Vector2i(69, 7) + TOWN, Vector2i(68, 8) + TOWN, Vector2i(69, 8) + TOWN],
 		},
 		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
 		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
@@ -142,8 +146,8 @@ const MAPS := {
 		"structures": {"m": "stall"},
 		# The smithy forge (building 27,46..33,52 since T64c, hearth against its north wall): burns day and night,
 		# so it is a map light, not one of the lamps that switch on at dusk.
-		"fires": [{"at": Vector2(30.0, 46.6), "lift": 40, "size": 1.7}],
-		"lights": [{"tile": Vector2i(30, 47), "lift": 45, "radius": 360.0, "strength": 1.3}],
+		"fires": [{"at": Vector2(30.0, 46.6) + Vector2(TOWN), "lift": 40, "size": 1.7}],
+		"lights": [{"tile": Vector2i(30, 47) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3}],
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
 		"crowds": true,
 		"spawns": {"f": "fox", "g": "bramble", "a": "ashen", "s": "skeleton", "z": "drowned"},

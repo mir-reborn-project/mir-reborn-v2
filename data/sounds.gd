@@ -34,6 +34,10 @@ const SOUNDS := {
 	"cave": {"files": ["cave_1"], "db": 0.0, "loop": true},
 	"chant": {"files": ["chant_1"], "db": 0.0, "loop": true},
 	"hearth": {"files": ["hearth_1"], "db": 0.0, "loop": true},
+	# the province's countries (T68)
+	"heath": {"files": ["heath_1"], "db": 0.0, "loop": true},
+	"marsh": {"files": ["marsh_1"], "db": 0.0, "loop": true},
+	"barrows": {"files": ["barrows_1"], "db": 0.0, "loop": true},
 	# the inn's pianist: a looping "sound_spots" emitter at the piano, at this "db" (no BED_DB)
 	"piano": {"files": ["piano_1"], "db": -10.0, "loop": true, "pitch": 0.0},
 	# spot sounds (T40): dropped round the listener by an ambience, or by a map's "sound_spots"
@@ -44,6 +48,10 @@ const SOUNDS := {
 	"dog": {"files": ["dog_1", "dog_2"], "db": -18.0},
 	"anvil": {"files": ["anvil_1", "anvil_2", "anvil_3"], "db": -9.0},
 	"drip": {"files": ["drip_1", "drip_2", "drip_3"], "db": -12.0},
+	"lark": {"files": ["lark_1", "lark_2"], "db": -16.0, "pitch": 0.04},
+	"curlew": {"files": ["curlew_1", "curlew_2"], "db": -15.0, "pitch": 0.04},
+	"crow": {"files": ["crow_1", "crow_2", "crow_3"], "db": -14.0},
+	"farbell": {"files": ["bell_1", "bell_2"], "db": -26.0, "pitch": 0.0},
 	"clink": {"files": ["clink_1", "clink_2", "clink_3"], "db": -16.0},
 }
 
@@ -59,6 +67,12 @@ const AMBIENCES := {
 	"wilds_night": {"layers": [["wind", -5.0], ["crickets", -4.0]], "spots": [["owl", 12.0, 32.0]]},
 	"shore_day": {"layers": [["harbour", 2.0], ["wind", -6.0]], "spots": [["gull", 3.0, 9.0]]},
 	"shore_night": {"layers": [["harbour", 2.0], ["wind", -4.0]], "spots": [["owl", 40.0, 90.0]]},
+	"heath_day": {"layers": [["heath", 0.0]], "spots": [["lark", 5.0, 14.0], ["crow", 40.0, 90.0]]},
+	"heath_night": {"layers": [["heath", -2.0], ["crickets", -12.0]], "spots": [["owl", 25.0, 60.0]]},
+	"marsh_day": {"layers": [["marsh", 0.0]], "spots": [["curlew", 6.0, 16.0], ["gull", 20.0, 50.0]]},
+	"marsh_night": {"layers": [["marsh", 1.0]], "spots": [["owl", 30.0, 70.0]]},
+	"barrows_day": {"layers": [["barrows", 0.0]], "spots": [["crow", 8.0, 24.0], ["farbell", 70.0, 150.0]]},
+	"barrows_night": {"layers": [["barrows", 0.0]], "spots": [["owl", 15.0, 40.0], ["farbell", 70.0, 150.0]]},
 	"cave": {"layers": [["cave", 0.0], ["chant", -2.0]], "spots": [["drip", 2.5, 8.0]]},
 	"indoor": {"layers": [["hearth", -2.0]], "spots": []},
 	"tavern": {"layers": [["hearth", 2.0], ["crowd", 0.0]], "spots": [["clink", 3.0, 8.0]]},

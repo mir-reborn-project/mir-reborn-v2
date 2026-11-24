@@ -61,3 +61,9 @@ the Tarred Gull's piano (a `"loop"` sound spot in `data/maps.gd`).
 | Slot files | Source file | Pack / page title | Author | Page |
 |---|---|---|---|---|
 | piano_1 | JRPG Piano.mp3, JRPG2 Piano.mp3 | JRPG Piano; JRPG2 Piano | Joth | https://opengameart.org/content/jrpg-piano, https://opengameart.org/content/jrpg2-piano |
+
+## The province's countries (T68)
+
+All synthesised by `tools/gen_sounds.py` (no recordings): `heath_1` (wind and dry grass), `marsh_1`
+(water in reeds and a frog chorus), `barrows_1` (a cold low wind with a thin whistle), `lark_1–2`,
+`curlew_1–2`, `crow_1–3`. The far bell reuses `bell_1–2` at a low volume (`farbell`).

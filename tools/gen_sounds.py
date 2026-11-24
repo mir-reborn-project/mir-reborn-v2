@@ -545,6 +545,123 @@ def effect(zip_name, member, longest=1.5):
     return peak(fades(x[:int(longest * SR)], 0.002, 0.08), -1.0)
 
 
+
+# ---------------------------------------------------------------- the new lands (T68)
+
+def gusts(rng, L, seconds, n_swell, depth):
+    """Slow loudness swells for a wind bed (smooth, and periodic so the loop is seamless)."""
+    t = np.arange(L) / SR
+    m = np.zeros(L)
+    for k in range(1, n_swell + 1):
+        m += rng.uniform(0.4, 1.0) / k * np.sin(2 * np.pi * k * t / seconds + rng.uniform(0, 6.28))
+    m = m / np.max(np.abs(m))
+    return 1.0 - depth + depth * (0.5 + 0.5 * m) ** 1.5
+
+
+def heath():
+    """Wind over open ground: a broad moving rush with the hiss of dry grass in the gusts."""
+    rng = np.random.default_rng(68)
+    seconds = 40.0
+    L = int(seconds * SR)
+    g = gusts(rng, L, seconds, 5, 0.75)
+    rush = level(circ(lambda v: bp(v, 120, 900, 2), rng.standard_normal(L)), -20)
+    grass = level(circ(lambda v: bp(v, 2200, 5200, 2), rng.standard_normal(L)), -20)
+    return level(rush * g + 0.35 * grass * g ** 3, -20)
+
+
+def barrows():
+    """A cold low wind: a deep slow moan with a thin whistle drifting over it."""
+    rng = np.random.default_rng(69)
+    seconds = 48.0
+    L = int(seconds * SR)
+    t = np.arange(L) / SR
+    g = gusts(rng, L, seconds, 4, 0.8)
+    low = level(circ(lambda v: lp(v, 260, 3), rng.standard_normal(L)), -20)
+    mid = level(circ(lambda v: bp(v, 300, 700, 2), rng.standard_normal(L)), -20)
+    f = 780 + 90 * np.sin(2 * np.pi * 3 * t / seconds) + 40 * np.sin(2 * np.pi * 7 * t / seconds + 1.0)
+    whistle = np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.5 + 0.5 * np.sin(2 * np.pi * 2 * t / seconds - 1.2)) ** 6
+    return level(low * g + 0.35 * mid * g ** 2 + 0.05 * whistle * g, -20)
+
+
+def croak(f0, dur):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    pulse = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (f0 * 0.05 + 28) * t))   # the throat's rattle
+    phi = 2 * np.pi * np.cumsum(f0 * (1 + 0.15 * np.exp(-t / 0.05))) / SR
+    y = (np.sin(phi) + 0.5 * np.sin(2 * phi) + 0.25 * np.sin(3 * phi)) * (0.35 + 0.65 * pulse)
+    return bp(y, 250, 2200) * np.minimum(1.0, t / 0.01) * np.clip((dur - t) / 0.06, 0.0, 1.0)
+
+
+def marsh():
+    """Slow water in reeds, a thin hiss of stems, and a frog chorus far and near."""
+    rng = np.random.default_rng(70)
+    seconds = 36.0
+    L = int(seconds * SR)
+    g = gusts(rng, L, seconds, 4, 0.5)
+    water = level(circ(lambda v: bp(v, 150, 1100, 2), rng.standard_normal(L)), -20)
+    reeds = level(circ(lambda v: bp(v, 3000, 6500, 2), rng.standard_normal(L)), -20)
+    ev, t = [], rng.uniform(0, 1)
+    while t < seconds:
+        f0 = rng.choice([310, 380, 460])
+        for k in range(int(rng.integers(1, 4))):
+            ev.append((t + 0.16 * k, croak(f0 * rng.uniform(0.95, 1.05), rng.uniform(0.08, 0.14)),
+                       10 ** (rng.uniform(-14, -5) / 20)))
+        t += rng.uniform(0.25, 1.4)
+    frogs = fold(place(ev, seconds + 2), L)
+    y = 0.8 * water * (0.6 + 0.4 * g) + 0.2 * reeds * g + 0.55 * level(circ(lambda v: lp(v, 4000), frogs), -20)
+    return level(y, -20)
+
+
+def chirp(f1, f2, dur):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f1 + (f2 - f1) * t / dur
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / dur) ** 0.7
+
+
+def lark(seed):
+    """A skylark: a long run of quick chirps and trills, rising and wandering."""
+    rng = np.random.default_rng(seed)
+    ev, t, base = [], 0.0, 3000.0
+    while t < 3.6:
+        d = rng.uniform(0.03, 0.09)
+        f = base * rng.uniform(0.85, 1.25)
+        ev.append((t, chirp(f, f * rng.uniform(0.8, 1.35), d), rng.uniform(0.5, 1.0)))
+        t += d + rng.uniform(0.005, 0.05)
+        base = min(base + rng.uniform(-60, 90), 4200)
+    return peak(trim(verb(hp(place(ev, t + 0.1), 1500), 1.2, 0.3, seed), -50), -1.0)
+
+
+def curlew(seed):
+    """A curlew: a rising slurred whistle, then the bubbling trill running down."""
+    rng = np.random.default_rng(seed)
+    first = chirp(950, 1350, 0.55) * np.minimum(1.0, np.arange(int(0.55 * SR)) / (0.1 * SR))
+    ev, t = [(0.0, first, 1.0)], 0.7
+    for k in range(18):
+        f = 1550 - 18 * k + rng.uniform(-25, 25)
+        ev.append((t, chirp(f * 0.93, f * 1.07, 0.07), 0.55 + 0.35 * np.sin(np.pi * k / 18)))
+        t += 0.085 - 0.001 * k
+    return peak(trim(verb(lp(place(ev, t + 0.2), 4500), 1.6, 0.35, seed), -50), -1.0)
+
+
+def caw(rng, f0, dur):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 + 0.18 * np.exp(-t / 0.05) - 0.12 * t / dur)
+    saw = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) + 0.35 * rng.standard_normal(n)
+    y = bp(saw, 500, 2400) + 0.5 * bp(saw, 200, 500)
+    return y * np.minimum(1.0, t / 0.02) * np.clip((dur - t) / 0.1, 0.0, 1.0) ** 0.8
+
+
+def crow(seed, caws):
+    rng = np.random.default_rng(seed)
+    ev, t = [], 0.0
+    for f0, d, gap in caws:
+        ev.append((t, caw(rng, f0, d), rng.uniform(0.8, 1.0)))
+        t += d + gap
+    return peak(trim(verb(lp(place(ev, t + 0.1), 3500), 1.4, 0.3, seed), -50), -1.0)
+
+
 RPG = "rpg_sound_pack.zip"
 SFX = "100-CC0-SFX_0.zip"
 # slot -> (builder, Vorbis quality). Beds first.
@@ -572,6 +689,16 @@ def piano():
 
 
 SLOTS = {
+    "heath_1": (heath, 0),
+    "marsh_1": (marsh, 0),
+    "barrows_1": (barrows, 0),
+    "lark_1": (lambda: lark(1), 2),
+    "lark_2": (lambda: lark(2), 2),
+    "curlew_1": (lambda: curlew(1), 2),
+    "curlew_2": (lambda: curlew(2), 2),
+    "crow_1": (lambda: crow(1, [(430, 0.32, 0.18), (410, 0.34, 0.2), (400, 0.4, 0)]), 2),
+    "crow_2": (lambda: crow(2, [(470, 0.28, 0.0)]), 2),
+    "crow_3": (lambda: crow(3, [(380, 0.36, 0.25), (360, 0.45, 0)]), 2),
     "piano_1": (piano, 2),
     "harbour_1": (harbour, 0),
     "murmur_1": (murmur, 1),

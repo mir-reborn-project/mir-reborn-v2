@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (the Gate 13 review) is merged: it changes only `.md` files, so it has no CI check; merge it.
-- **Model:** Sonnet (T91's card)
+- **Before starting:** check that this session's pull request (T91) has a green CI check, then merge it (never merge a red one).
+- **Model:** top model (T92's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T91 The town kit (six to eight building pieces rendered together in the slice's look, shared between buildings). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T92 The town laid out from the kit (a hand-written `tools/town.py` placing T91's pieces, previewed from the camera round by round, the quay straight across the screen). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -390,7 +390,7 @@ Judge the look at **1920×1080**, what the phone shows:
 Follow "Places made for the camera" above. The kit comes first, so the
 layout is judged in its final style.
 
-- [ ] **T91 The town kit** — model: Sonnet (budget 45) — `final`
+- [x] **T91 The town kit** — model: Sonnet (budget 45) — `final`
   - Why: Gate 13's mixed house styles. Mir built its maps from one library
     of pieces made together and reused; Saltmere's town is built the same
     way from a kit rendered in one session (one camera, one sun, the
@@ -812,3 +812,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
 | 2026-11-24 | Gate 13 review | DONE | ~85 | none (`.md` only); PR #130 (T68) green before its merge | Top model; no game code. Step check: `main` at T67's merge, T68's PR #130 open and green: merged on the owner's word (asked first). No play notes: the owner hadn't played and asked for screenshots. Godot ran here: seven shots at 1920×1080 by day (a scratch script, not committed), sent to the owner: the town zoomed out with the game camera, the market from the road inland, the landing, the harbour, the Map tab, and the Warrens' and Hollow Deep's mouths (28 and 32 monsters within 12 tiles of a level-1 hero); seven tap questions. Owner: the town "looks terrible", "a mess", "thrown together" (too crowded, props in odd places, mixed house styles, too many name tags), "the way we are building this needs to change"; the fix "a layout that makes use of our viewpoint", the crowded part above the camera, "a bit like a dock that have free space on one side", before the supply run; the three faults shown (beached ships at the landing, the Map tab's inn label, sand blotches in the harbour) fixed; the distances kept (A* from `S`: the Warrens 162 steps, 29 s; the Hollow Deep 352, 63 s); card files not now. Measured headless on a desktop: Saltmere (256×256) loads in 346 ms and walks at 2.05 ms a frame (p95 3.1 ms); `big_map` passes (load 1.79×, walk 1.24×), so T60 is closed; a walk's one slow frame (27 ms) frees two sectors at once (Later). New: "Places made for the camera" (judged from in-game shots, placed by hand, the viewpoint rules), T91–T93 and Gate 13b, which carries Gate 13's play questions. After the pull request the owner asked how Mir builds its towns; researched (the owner lifted the no-web-search rule for it): Crystal's client code (`MapCode.cs`'s reader of Wemade's map files, `GameScene.cs`'s `DrawFloor`/`DrawObjects`, the `.wil` palette in `WeMadeLibrary.cs`), Korean sources (3D-rendered art, 256 colours) and Chinese map-making guides (objects 48 px wide, any height); medium.com, gamemeca.com and namu.wiki are blocked here, so those came through search excerpts. Owner: build the town Mir's way, "yes, with" the palette test: T91 the kit, T92 the layout from it with a preview loop and the quay across the screen, T93 as before, T94 the palette test; the rules gained a kit, an editor loop and composing for the screen; T71 shows its floors from the camera too. Since Gate 12d: T90 ~35 of 35, T59 ~25 of 40, T60 ~52 of 45 (stopped), T60b ~32 of 35, T61 ~25 of 40, T62 ~22 of 30, T63 ~25 of 35, T64 ~15 of 35, T64b ~32 of 40, T64c ~42 of 50, T65 ~45 of 45, T66 ~40 of 40, T67 ~50 of 50, T68 ~22 of 30. Archived Gate 12d's note, T90, T59–T68, Gate 13 and their Log rows (their CI cells as written, not re-read); the Parking lot cleared. |
+| 2026-11-24 | T91 The town kit | DONE | ~55 | not yet read | Seven new pieces (`shed` 4x5, `cottage_a`, `cottage_b` 6x7, `loft` 4x8, `townhouse` 7x8, `townhouse_l` 7x8, `warehouse` 10x8) at 1x, lanterns on three (`cottage_a`, `townhouse`, `townhouse_l`), the slice's four copied under kit names (still 1.5x) and the Tarred Gull and farmhouse re-rendered in the village look (`render_buildings.py --kit`, about 8 min a piece here, not 3); `world.gd` reads the map's `"kit"` table, `gym_town_kit` and `tools/tests/kit.gd` (in `run_all.sh`), shot in `tools/mockups/town_kit.png`; playthrough passes locally. Departures: the ridge always runs along the footprint's long side (timber_house has no other), the gym has three rows not two (it will not fit one screen otherwise), and a new `lamp=False` switch turns the door lantern off per piece (`lantern` was never a switch). `cottage_a` and `cottage_b` share a silhouette (different roofs, walls, door, windows). |

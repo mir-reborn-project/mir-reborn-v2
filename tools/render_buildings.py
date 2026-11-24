@@ -10,6 +10,7 @@ as the characters (tools/render_chars.py), so scale and angle match.
     pip install bpy
     python3 tools/render_buildings.py          # everything
     python3 tools/render_buildings.py inn      # only the buildings of one kind
+    python3 tools/render_buildings.py --kit [id ...]   # T91: the town kit's pieces (bld_kit_<id>), see KIT
     python3 tools/render_buildings.py --preview sheet.png   # every kind (inn, townhouse, cottage, warehouse,
                                                # smithy) once, with a mannequin, into tools/.cache/; nothing else changes
 
@@ -712,6 +713,12 @@ PRESETS = {
                            eave=0.55, chim_v=0.75, gable=("planks", "stone"), leanto=True,
                            shutters=False, crook=0.8, timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v",
                            seed=5, worn=True, sag=0.08, sign=True),   # T86: the shared parts that fit an open front, and the sign
+    # T91: a warehouse in the village look (planks and daub, fieldstone footing), for the kit
+    "village_warehouse": dict(layout="warehouse", foot=(10, 8), tall=8.4, storeys=1, storey=4.5, jetty=0.0, pitch=30,
+                              eave=0.6, u_win=(0, 2), chimney=False, gable=("planks", "planks"), gable_timbers=False,
+                              hoist=True, win_w=0.65, recess=0.2, plinth=0.62, crook=1.0, door_plain=True,
+                              wall="daub_b", timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v", seed=7,
+                              **{**SHARED, "shutters": False, "woodpile": False}),
 }
 # The four houses of the slice, by their top-left tile (T65: the province's tiles, the town's plus (88, 176)): (preset, overrides). No two alike.
 # l_wing (T89, the two townhouses): an L, the main range across the back and a cross wing at the front left with
@@ -724,6 +731,32 @@ LOOKS = {
                                     foot_tex="field", thatch="thatch", seed=23, l_wing=dict(gable_win=(0, 1), wing_win=(1,)))),
     (115, 222): ("village_smithy", {}),
 }
+
+# T91, the town kit: pieces rendered once, drawn by any building the map's "kit" table names (world.gd place_buildings).
+# id: (preset, (w, d) tiles, door's tile column in the footprint, overrides, lantern). All at 1x (Gate 12b), the ridge
+# along the footprint's long side v (w <= d; the warehouse's 10 x 8 ridge runs along v too), the door on the +v face.
+KIT = {
+    "shed": ("village_cottage", (4, 5), 1, dict(tall=6.2, chimney=False, leanto=False, ladder=False, thatch=None,
+             roof_tex="planks_v", pitch=38, wall="daub_b", foot_tex="field_b", seed=31, lamp=False, woodpile=False)),
+    "cottage_a": ("village_cottage", (6, 7), 3, dict(thatch="thatch_b", wall="daub", seed=41, u_win=(1,))),
+    "cottage_b": ("village_cottage", (6, 7), 2, dict(wall="daub_b", foot_tex="field_b", chimney=False, pitch=44, seed=47,
+                  lamp=False, u_win=(0, 2))),
+    "loft": ("village_cottage", (4, 8), 2, dict(tall=7.4, thatch=None, roof_tex="planks_v", pitch=36, wall="tar",
+             timber_tex="tar_t", chimney=False, leanto=False, seed=53, lamp=False, u_win=(1, 3), win_h=0.65)),
+    "townhouse": ("village_house", (7, 8), 3, dict(wall="daub_b", thatch="thatch_b", chimney=True, jetty=0.35, pitch=48,
+                  seed=61, u_win=(0, 1, 3), leanto=False)),
+    "townhouse_l": ("village_house", (7, 8), 2, dict(wall="daub", foot_tex="field_b", thatch="thatch_b", seed=67, jetty=0.4,
+                    pitch=52, l_wing=dict(gable_win=(1,), wing_win=(1,)))),
+    "warehouse": ("village_warehouse", (10, 8), 5, dict(lamp=False)),
+}
+# One-offs in the same look, at their tiles' footprints (T91): the Tarred Gull (its door as now) and the farmhouse.
+KIT_ONE_OFFS = {
+    "gull": ("village_house", (7, 9), 3, dict(sign=True, door_plain=False, jetty=0.4, pitch=50, seed=71, lamp=False,
+             wall="daub", thatch="thatch", foot_tex="field")),
+    "farmhouse": ("village_cottage", (6, 6), 2, dict(seed=79, wall="daub_b", lamp=False, foot_tex="field_b")),
+}
+# The slice's four join the kit as rendered (still 1.5x): kit id -> their top-left tile.
+KIT_SLICE = {"netmender": (96, 235), "chandler": (99, 220), "ropewalker": (136, 220), "smithy": (115, 222)}
 
 PRESETS = {k: {**PRESETS["inn"], **v} for k, v in PRESETS.items()}      # every preset is complete
 
@@ -1131,7 +1164,7 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                         sprofile("y", a, a + 0.06, [(0.0, zh - 0.02), (0.0, zh - 0.5), (0.45, zh - 0.17)], timber)
                     # lantern on an iron bracket beside the door
                     la = dx + side_free * 0.95
-                    if not K["sign"]:
+                    if not K["sign"] and K.get("lamp", True):          # T91: a kit piece may have no lantern (lamp=False)
                         fbox("y", la - 0.02, la + 0.02, 0.0, 0.36, 2.28, 2.32, iron)
                         fbox("y", la - 0.02, la + 0.02, 0.0, 0.05, 1.95, 2.32, iron)
                         fbox("y", la - 0.015, la + 0.015, 0.2, 0.36, 2.0, 2.28, iron)
@@ -1577,10 +1610,11 @@ def components(rows):
     return out
 
 
-def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lanterns=False):
+def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lanterns=False, tag=None, scale=None):
+    tag = tag or "%d_%d" % (x0, y0)                     # T91: a kit piece's files are bld_kit_<id> ("kit_<id>")
     w, d = x1 - x0 + 1, y1 - y0 + 1
     pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
-    tall = 11.0 if kind == "lighthouse" else PRESETS[kind]["tall"] if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
+    tall = 11.0 if kind == "lighthouse" else (over or {}).get("tall", PRESETS[kind]["tall"]) if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
     width = (w + d) * 48 + 48 + pad
     height = int((w + d) * 32 + tall * PX_PER_M * math.cos(ELEV) + BOTTOM + 30)
     anchor_y = height - BOTTOM - 16 * (w + d)
@@ -1591,7 +1625,7 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
     tall_px = tall * PX_PER_M * math.cos(ELEV)
     ext_l, ext_dn = (260, 220) if kind in PRESETS else (150, 110)       # the inn's wide halo needs more room
     ext_r, ext_up = int(sx * tall_px) + 80 + pad, int(-sy * tall_px) + 40 + pad
-    S = SCALE if kind.startswith(("village", "norse")) else 1.0       # T84: the slice's houses are stored at 1.5x, drawn at 1/1.5
+    S = scale or (SCALE if kind.startswith(("village", "norse")) else 1.0)       # T84: the slice's houses are stored at 1.5x, drawn at 1/1.5
     cw, ch = width + ext_l + ext_r, height + ext_up + ext_dn
     sc = new_scene(cw, ch, anchor_y + ext_up, width / 2 + ext_l, S)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -1608,11 +1642,11 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
             return Vector((c.x * sc.render.resolution_x, (1 - c.y) * sc.render.resolution_y))
         lp, fp = px(LANTERN.pop("glass")), px(Vector((0, 0, 0)))
         a = [width / 2 * S, anchor_y * S]               # the bld_ anchor (the footprint centre in the stored image)
-        anchors["saltmere/lantern_%d_%d" % (x0, y0)] = [round(a[0] + lp.x - fp.x, 1), round(a[1] + lp.y - fp.y, 1)]
+        anchors["saltmere/lantern_" + tag] = [round(a[0] + lp.x - fp.x, 1), round(a[1] + lp.y - fp.y, 1)]
     if lanterns:
         return
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
-    out = mock or os.path.join(OUT, "bld_%d_%d.png" % (x0, y0))
+    out = mock or os.path.join(OUT, "bld_%s.png" % tag)
     if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)
         shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize((cw, ch), Image.BILINEAR))
     img = img.crop((round(ext_l * S), round(ext_up * S), round((ext_l + width) * S), round((ext_up + height) * S)))
@@ -1632,12 +1666,12 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
         print("  warning: the shadow of", (x0, y0), "touches the edge of its canvas")
     sh = props3d.shadow_image(shadow[by0:ys.max() + 2, bx0:xs.max() + 2])
     sh = sh.resize((max(1, sh.width // 2), max(1, sh.height // 2)), Image.LANCZOS)
-    sh.save(os.path.join(OUT, "bldshadow_%d_%d.png" % (x0, y0)), optimize=True)
-    anchors["saltmere/bldshadow_%d_%d" % (x0, y0)] = [round((width / 2 + ext_l - bx0) / 2, 1), round((anchor_y + ext_up - by0) / 2, 1), 0.5]
-    if S != 1.0:    # the building's own anchor (screen px of the stored image's footprint centre) and its stored scale
-        anchors["saltmere/bld_%d_%d" % (x0, y0)] = [round(width / 2 * S, 1), round(anchor_y * S, 1), S]
+    sh.save(os.path.join(OUT, "bldshadow_%s.png" % tag), optimize=True)
+    anchors["saltmere/bldshadow_" + tag] = [round((width / 2 + ext_l - bx0) / 2, 1), round((anchor_y + ext_up - by0) / 2, 1), 0.5]
+    if S != 1.0 or tag.startswith("kit_"):    # the building's own anchor (screen px of the stored image's footprint centre) and its stored scale
+        anchors["saltmere/bld_" + tag] = [round(width / 2 * S, 1), round(anchor_y * S, 1), S]
     else:
-        anchors.pop("saltmere/bld_%d_%d" % (x0, y0), None)
+        anchors.pop("saltmere/bld_" + tag, None)
     print(kind, (x0, y0, x1, y1), "->", os.path.basename(out), "%dx%d" % (width, height), "shadow", sh.size, flush=True)
 
 
@@ -1715,12 +1749,33 @@ if __name__ == "__main__":
                     render(preset, *comp[1:], tmp, anchors, over, lanterns=True)
         props3d.save_data(anchors)
         sys.exit(0)
+    if "--kit" in sys.argv:          # T91: python3 tools/render_buildings.py --kit [id ...]   (none: all, with the slice's four copied)
+        ids = [a for a in sys.argv[sys.argv.index("--kit") + 1:] if not a.startswith("--")]
+        every = {**KIT, **KIT_ONE_OFFS}
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            for kid, (preset, (w, d), dc, over) in every.items():
+                if ids and kid not in ids:
+                    continue
+                LANTERN.clear()
+                render(preset, 0, 0, w - 1, d - 1, [(dc, d - 1)], tmp, anchors, over, tag="kit_" + kid, scale=1.0)
+                props3d.save_data(anchors)
+        for kid, (x, y) in KIT_SLICE.items():
+            if ids and kid not in ids:
+                continue
+            for pre in ("bld_", "bldshadow_"):
+                shutil.copy(os.path.join(OUT, "%s%d_%d.png" % (pre, x, y)), os.path.join(OUT, "%skit_%s.png" % (pre, kid)))
+                anchors["saltmere/%skit_%s" % (pre, kid)] = anchors["saltmere/%s%d_%d" % (pre, x, y)]
+            if "saltmere/lantern_%d_%d" % (x, y) in anchors:
+                anchors["saltmere/lantern_kit_" + kid] = anchors["saltmere/lantern_%d_%d" % (x, y)]
+        props3d.save_data(anchors)
+        sys.exit(0)
     only = set(sys.argv[1:])               # e.g. "inn": render just that kind and touch nothing else
     if not only:
-        for k in [k for k in anchors if k.startswith("saltmere/bldshadow_")]:
+        for k in [k for k in anchors if k.startswith("saltmere/bldshadow_") and not k.startswith("saltmere/bldshadow_kit_")]:
             del anchors[k]                  # buildings may have moved
         for f in os.listdir(OUT):
-            if f.startswith("bldshadow_") and f.endswith(".png"):
+            if f.startswith("bldshadow_") and f.endswith(".png") and not f.startswith("bldshadow_kit_"):
                 os.remove(os.path.join(OUT, f))
     with tempfile.TemporaryDirectory() as tmp:
         for comp in components(rows):

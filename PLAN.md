@@ -8,17 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T60b's pull request has a green CI check, then merge it (never merge a red one). T60 stays held for Gate 13 (its `big_map.gd` limits); T60b's own checks in that test pass.
-- **Model:** Sonnet (T61's card)
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). It carries your rampart note on T64b's picture, which was pushed after PR #120 had merged and so never reached `main`: if the rampart in `tools/mockups/town.png` reads right, that is the approval T64c's card waits for. T60 stays held for Gate 13.
+- **Model:** top model (T64c's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T61 Walls in one draw call a block (each `WallBlock` draws its three faces as one mesh from an atlas of the theme's block textures). One task, then open a pull request and stop.
-
-  T62 and T63 (Sonnet) may run beside it: see "Side by side". Their messages:
-
-  > Read PLAN.md and do the next task: T62 Twelve grounds a map (`ground.gdshader` blends up to 12 grounds a map). One task, then open a pull request and stop.
-
-  > Read PLAN.md and do the next task: T63 Minimap, full map and coordinates (maps wider than 96 tiles show a 64×64-tile window round the hero). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T64c The town in the game (`tools/gen_world.py` writes the approved town into `data/world_saltmere.gd`). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -57,7 +51,8 @@ it unless a card points you there (gate reviews may grep it).
    `claude/draw-call-margin-wall-rim-ls18w4` (T55's CI line, archived at
    Gate 11), `claude/plan-md-t51-updates-5evuev` (T51's first copy, PR
    #83, closed), `ccr-ec649c0a-gdjer8` (T74's branch: its
-  last commit parked the wildlife flake, fixed 2026-11-22), and every
+  last commit parked the wildlife flake, fixed 2026-11-22), `ccr-07ec8c01-8hbsr9` (T64b's first copy, PR #119,
+   closed), and every
    branch with no history in common with `main` (`git merge-base` fails:
    sessions of 2026-11-14 and 15). Never do a task that
    a Log line on any unmerged branch already reports as DONE, or that an
@@ -668,6 +663,11 @@ monsters off into T60b (T60 was the largest card in the queue).
     `data/props.gd`); new or resized ones are rendered in today's look for
     their kind (`render_buildings.py`; the plaza's look on them is Later's
     line). The slice's four keep their renders (renamed if they moved).
+  - The wall is a small wooden rampart (owner's note on T64b's picture,
+    2026-11-23): Saltmere's `W` block becomes a timber palisade on a low
+    bank, `"h"` about 40 (the stone wall is 56), with new `palisade_top`
+    and `palisade_side` textures made in `tools/gen_tiles.py` (sketch);
+    its gates (`d`) to match.
   - Everything fixed in the town moves with what it belongs to: NPC and
     sentry posts, lamps and their lights (the owner's tweaked numbers
     kept), fires, sound spots (the smithy's anvil), `ambience_zones`,
@@ -683,7 +683,8 @@ monsters off into T60b (T60 was the largest card in the queue).
   - Files: `tools/gen_world.py`, `data/world_saltmere.gd`, `data/maps.gd`,
     `data/interiors.gd`, `data/props.gd`, `tiles/saltmere/bld_*` and
     `bldshadow_*`, `tools/render_buildings.py` (only if a kind needs a new
-    size), `tools/tests/*.gd`, `dev_menu.gd`, `CLAUDE.md`.
+    size), `tools/gen_tiles.py` and `tiles/saltmere/palisade_*` (the
+    rampart), `tools/tests/*.gd`, `dev_menu.gd`, `CLAUDE.md`.
 
 - [ ] **T65 The province in the game** — model: Sonnet (budget 45) —
   `sketch`
@@ -947,8 +948,8 @@ monsters off into T60b (T60 was the largest card in the queue).
   them; the slice's four stay at 1.5×); the current tidy `timber_house`
   kinds go to the v0.2 city. After T64c (the town's new plan), so each
   house is rendered once.
-- Town wall, gates and lighthouse: the same true-size check as the
-  houses (the lighthouse is still the old 3x3 render). The slice's street
+- The rampart (a small wooden rampart since T64b's note), its gates and
+  the lighthouse: the same true-size check as the houses (the lighthouse is still the old 3x3 render). The slice's street
   ends at a town gate.
 - People at home (T32; owner, Gate 8: after the slice): one person in
   every interior, existing sprites. The card is in `PLAN_ARCHIVE.md`,
@@ -1024,6 +1025,7 @@ monsters off into T60b (T60 was the largest card in the queue).
 ## Parking lot (one line each; reviewed at gates)
 
 - T60: the map-wide load passes cost a few µs a tile in GDScript (320×320: the char scan and markers ~110 ms, ground inheritance ~50 ms, splat weights ~50 ms, water mesh ~85 ms, minimap ~60 ms), so a map 16× Saltmere's area loads about 4.5× slower even with everything else built per sector.
+- Card files (owner, 2026-11-24, for Gate 13): one file per card (`cards/T65.md`, holding its tick and its Log row), `PLAN.md` keeping the rules and the queue's order. A card session reads all of `PLAN.md` (72 KB, about 18k tokens) but needs only the rules (about 4k) and its own card (under 1k), and side-by-side pull requests would stop clashing on the Log.
 
 ## Log
 
@@ -1031,10 +1033,12 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-24 | Owner request: card files parked for Gate 13 | DONE | ~20 | pending (`tools/` and pictures only) | The owner asked about a Reddit workflow (an issue tracker per task, a standing orchestrator, specs); its useful part here, one file per card, is in the Parking lot. Step check: the rampart note (`ccr-37a654bf-likokf`) was pushed after PR #120 merged and never reached `main`; merged here, both Log rows kept. `ccr-07ec8c01-8hbsr9` (T64b's first copy, PR #119) added to the stale list. "Next session" still named T61 (merged in #124): rewritten for T64c. |
 | 2026-11-24 | T61 Walls in one draw call a block | DONE | ~25 | pending; playthrough and `perf_render` pass locally | Sonnet. `WallBlock` draws one `ArrayMesh` (3 quads) from `world.gd`'s `build_wall_atlas` (theme's block textures, 2 px wrapped border, white cell 0) with new `wall.gdshader` (`fract(UV)` inside the cell; vertex alpha = cell index into `cells[16]`). The mesh is kept on the block (a local one is freed and draws nothing). Draw calls (`perf_render`, one run): hollow 337→205, warrens 303→205, inn 274→204, plaza 290, forest 195. Cavern shot looked as before. |
 | 2026-11-23 | T62 Twelve grounds a map | DONE | ~22 | pending; `run_all.sh` all 20 green locally | Sonnet, side card. `SPLAT_MAX` 12: `weights2` texture, `mat_info[12]`, a third vec4 group (`sc_xt`, `cr_xt`…) in `ground.gdshader`; the loop runs 12 and still samples only grounds with weight. New `gym_grounds12` (`data/gyms.gd`: twelve stripes, twelve of Saltmere's textures, no repeats) and `tools/tests/grounds12.gd` (in `run_all.sh`; checks 12 grounds, 3 weights textures, 12 layers). One shot viewed: borders as on Saltmere. Not in the dev menu's Go tab. |
 | 2026-11-23 | T63 Minimap, full map and coordinates | DONE | ~25 | pending; `hud.gd` test passes locally | Side card, Sonnet. `Minimap` (`main.gd`) shows a 64×64-tile window round the hero on maps wider than 96 (`WINDOW_FROM`), drawn at the 80×80 map's size; coordinates "Saltmere x:y" under it on every map; the BAG/TALENTS/MAP tabs moved down 14 px. `map_view` is a second `Minimap` with `full`: the whole map fitted to the screen, dungeon-mouth labels (portals whose target is in `Maps.MAPS`, so no house doors), tap closes it (`toggle_map`, HUD tab). `"minimap": "explored"` reveals tiles within 6 of walked ones (`track`). `tools/tests/hud.gd` checks all of it on a 320×320 map. One shot of the window viewed. Departure: the window is clamped inside the map, so the hero's dot leaves its centre near an edge. |
 | 2026-11-23 | T60b Monsters by sector | DONE | ~32 | pending; `run_all.sh` all 19 green locally | Top model. Pass 3 files each spawn under its sector; `build_sector` ends with `build_monsters` (new, or the kept dict back at home with a fresh sprite, its respawn and corpse times less the time away by `world.clock`, which `update_monsters` advances); `free_sector` takes the sector's monsters off `monsters` and keeps each dict on its spawn; a sector with an engaged monster is `held` and tried again every frame. `sync_actor_shadows` skips actors beyond `AI_SLEEP` (read off the screen offset). Departure: `update_prop_fade` is unchanged, since its view rect (±800×520 px, about 16 tiles) already skips everything beyond `AI_SLEEP`. `big_map.gd` keeps monsters in all 16 copies now (townsfolk still in the walked one) and prints `PASS big_map monsters (T60b)`: 42 monsters in the sectors round the walk's end, none far, every built sector with its spawns' count; a bramble killed there and left for 2.5 s (a jump 80 tiles off frees its sector) is still dead on return, 2.53 s counted. T60's limits still fail as at T60 (load 4.71×, walk 1.78×, with 16 towns' monsters now, against 7.8× with all of them map-wide), so it stays out of `run_all.sh`. `CLAUDE.md`'s sector lines got one sentence. |
+| 2026-11-23 | T64b note: the wall a small wooden rampart | DONE | ~8 | pending | Owner's note on PR #120's picture: "Make the wall a small wooden rampart". Same line round the old core and the same gates; `town.png` and `town_growth.png` draw it as timber stakes on a low bank (the plan keeps `W` tiles; the rule checks are unchanged). "Small" taken as low, not a smaller ring. T64c's card now builds Saltmere's `W` as a timber palisade about 40 px high (stone 56) with new `palisade_*` textures; Later's wall line and CLAUDE.md's town plan line say rampart. Seen once. |
 | 2026-11-23 | T64b The town on paper | DONE | ~20 (plus ~12 on the step check) | pending | Top model, side card. The owner asked for it again after PR #119 (Sonnet's first build), whose plan "still looked a little grid like": this one replaces it, so close #119 unmerged. `python3 tools/gen_world.py --town tools/mockups/town.png` clears today's town and lays it out in six layers (`town_growth.png` shows each): 1 the landing, a cove at x 16–25 with boats drawn up and two fish cellars and Netmender's tight round it; 2 the road inland, bending from the cove to the north gate (where it is), Chandler's and Pilot's Cottage on narrow plots; 3 the market, an uneven funnel (short west side, long east side, widest along the coast road), the four stalls staggered on the busy east side and the frontages, the well off centre to the south-west, one lamp at each road or lane mouth, the smithy's open front on it; 4 the harbour, a stone front, a quay built out with the Harbour Warehouse on it, a timber jetty, the Salting House beside Saltcooper's, the lighthouse where it is, the ropewalk along the east edge; 5 infill, five lanes down to the shore, yards, the Net Loft, a wing on Cove Cottage; 6 the wall, six-sided with diagonal corners (north and farmhouse gates where they are; west, east and harbour gates), Ropewalker's, Gate Cottage and the Tallow Store outside it. 16 buildings (today 9), today's kinds only; every interior goes with its building. Market → north gate 12 tiles, → quay 32, farthest door (Gate Cottage) 38; every door reachable, the road inland and the harbour front 3 wide end to end (3×3 flood), longest dead end 2, no two buildings touching (all checked in the script). Departures: three houses stand against the town wall; the ropewalk's posts are a picture mark (T64c picks a prop); the Tallow Store is 4×8 (was 5×8); the seven new buildings have no interiors; the town's east end (x 47–57) is outside the new wall, open at x 57. Seen once. Not run: the game tests (no game file changed); `data/world_saltmere.gd` and `province.png` are unchanged (checked). |
 | 2026-11-23 | T60 Build only near the hero | STOPPED | ~52 | pending; `run_all.sh` all 19 green locally | Stop rule (the same failure survived two fixes): `big_map.gd` measures the 320×320 map (Saltmere tiled 4×4) at ~4.5× the load and ~1.7× the walk, against limits of 3× and 1.5×. So it is not in `run_all.sh`. The sector build itself is in and works. `load_map_def`; blocks, props, buildings and structures (by their top-left tile), doors, torches (decided map-wide), lamp glows, decals and glows (seeded by tile, so their layout differs from before), chunks and one block-shadow mesh per sector; `update_sectors` (2 a frame, build within 2, free beyond 3); maps ≤96 build all at load. Static shadows go in per-texture bins (no sorting, no list search). Portals' rings and labels are drawn only on screen. Fix 1: the minimap from per-char colours into a byte array (245→59 ms at 320×320). Fix 2: pass 3 and building grouping walk only the tiles that need them. Saltmere now loads in ~110 ms (was ~200) and walks at 1.2 ms/frame (was 1.65). Draw calls fell rather than staying within ±10 (plaza 333→278, forest 255→192, Hollow Deep 331→325; better batching, nothing missing in `w_merchant`/`w_behind_house`). Departure: the test map keeps monsters and townsfolk only in the walked copy (`CROWD_ONE_COPY`; T60b's job). With all 16 towns' worth (672 monsters, 502 NPCs) the walk was 7.8×. No big-map border shot (STOPPED). |
 | 2026-11-23 | T64 The province on paper | DONE | ~15 | pending | Sonnet (side card). `gen_world.py --province tools/mockups/province.png` builds today's town unchanged (no data file written), pastes it at (88, 176) and adds the land from `Random(2026)`: ridge with passes at x 45/150/208, river with bridges at x 150 and 48 and a ford at x 205 (mouth east of the town), the scarp with one Gap (x 188–194, north of the river), the Cold Wall (gate at y 88–96), Ember's heath, the Hollow's barrows and pines, salt marsh with five shrines, oaks, 12 numbered landmarks. A* from the north gate (8 directions): Warrens mouth (198, 82) = 163 tiles (29 s), Hollow Deep mouth (12, 12) = 353 tiles (64 s). Seen once. Not run: the game tests (no game file changed). |

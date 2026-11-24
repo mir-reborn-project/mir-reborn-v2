@@ -84,6 +84,11 @@ const MAPS := {
 		"ambience_zones": [
 			{"rect": Rect2i(Vector2i(6, 43) + TOWN, Vector2i(52, 35)), "day": "town_day", "night": "town_night"},
 			{"rect": Rect2i(Vector2i(58, 60) + TOWN, Vector2i(22, 20)), "day": "shore_day", "night": "shore_night"},
+			# T68: the province's countries (gen_world.py: heath x >= 112 and y < 100; the barrow moor and
+			# frost wood west of it; the salt marsh y >= 196, x 168-222)
+			{"rect": Rect2i(112, 0, 144, 100), "day": "heath_day", "night": "heath_night"},
+			{"rect": Rect2i(0, 0, 112, 100), "day": "barrows_day", "night": "barrows_night"},
+			{"rect": Rect2i(168, 196, 55, 60), "day": "marsh_day", "night": "marsh_night"},
 		],
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(30, 47) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,

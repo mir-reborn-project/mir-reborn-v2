@@ -41,13 +41,13 @@ func _process(delta: float) -> bool:
 	var big: Dictionary = g.Maps.MAPS["saltmere"].duplicate()
 	var rows: Array = []
 	for ty in 4:
-		for r: String in g.Maps.MAPS["saltmere"]["rows"]:
-			var row := r.rpad(80).substr(0, 80).replace("S", ".")
+		for r: String in (g.Maps.MAPS["saltmere"]["rows"] as Array).slice(g.Maps.TOWN.y, g.Maps.TOWN.y + 80):
+			var row := r.rpad(256).substr(g.Maps.TOWN.x, 80).replace("S", ".")
 			rows.append(row.repeat(4))
 	big["rows"] = rows
 	g.load_map("saltmere", "S")
 	var start: Vector2i = g.player
-	g.world.load_map_def("big", big, start + Vector2i(80, 80))
+	g.world.load_map_def("big", big, start - g.Maps.TOWN + Vector2i(80, 80))
 	var mm = g.minimap
 	check(g.map_w == 320 and mm.windowed(), "320x320 map gets the window minimap")
 	check(mm.view().size == Vector2(64, 64), "window is 64x64 tiles")
@@ -71,7 +71,7 @@ func _process(delta: float) -> bool:
 	# explored maps show only tiles walked near
 	var ex: Dictionary = big.duplicate()
 	ex["minimap"] = "explored"
-	g.world.load_map_def("big_explored", ex, start + Vector2i(80, 80))
+	g.world.load_map_def("big_explored", ex, start - g.Maps.TOWN + Vector2i(80, 80))
 	mm = g.minimap
 	mm.track(g.player)
 	var at: Vector2i = g.player

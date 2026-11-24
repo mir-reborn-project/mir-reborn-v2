@@ -9,22 +9,24 @@
 # optional "door_x": the interior's door column when it isn't door x - x0 (T89 moved the L-shaped
 # townhouses' doors one tile left, not their interiors).
 
+const TOWN := Vector2i(88, 176)      # where the town stands in the province (the same as Maps.TOWN)
+
 const LIST := {
-	"cottage_west": {"kind": "cottage", "name": "Netmender's Cottage", "x0": 8, "y0": 59, "x1": 13, "y1": 65,
-		"door": Vector2i(10, 65), "step": Vector2i(10, 66)},
-	"cottage_east": {"kind": "cottage", "name": "Saltcooper's Cottage", "x0": 40, "y0": 57, "x1": 45, "y1": 63,
-		"door": Vector2i(42, 63), "step": Vector2i(42, 64)},
+	"cottage_west": {"kind": "cottage", "name": "Netmender's Cottage", "x0": 8 + TOWN.x, "y0": 59 + TOWN.y, "x1": 13 + TOWN.x, "y1": 65 + TOWN.y,
+		"door": Vector2i(10, 65) + TOWN, "step": Vector2i(10, 66) + TOWN},
+	"cottage_east": {"kind": "cottage", "name": "Saltcooper's Cottage", "x0": 40 + TOWN.x, "y0": 57 + TOWN.y, "x1": 45 + TOWN.x, "y1": 63 + TOWN.y,
+		"door": Vector2i(42, 63) + TOWN, "step": Vector2i(42, 64) + TOWN},
 	# the rampart runs along the tile south of the farmhouse step: leave to the west of it
-	"farmhouse": {"kind": "cottage", "name": "Hollowfield Farmhouse", "x0": 33, "y0": 36, "x1": 38, "y1": 41,
-		"door": Vector2i(35, 41), "step": Vector2i(35, 42), "out": Vector2i(34, 42)},
-	"townhouse_north": {"kind": "townhouse", "name": "Chandler's Townhouse", "x0": 11, "y0": 44, "x1": 17, "y1": 51,
-		"door": Vector2i(13, 51), "step": Vector2i(13, 52), "door_x": 3},
-	"townhouse_south": {"kind": "townhouse", "name": "Ropewalker's Townhouse", "x0": 48, "y0": 44, "x1": 54, "y1": 51,
-		"door": Vector2i(50, 51), "step": Vector2i(50, 52), "door_x": 3},
-	"warehouse_north": {"kind": "warehouse", "name": "Harbour Warehouse", "x0": 35, "y0": 68, "x1": 44, "y1": 75,
-		"door": Vector2i(39, 75), "step": Vector2i(39, 76)},
-	"warehouse_south": {"kind": "warehouse", "name": "Tallow Store", "x0": 52, "y0": 57, "x1": 55, "y1": 64,
-		"door": Vector2i(53, 64), "step": Vector2i(53, 65)},
+	"farmhouse": {"kind": "cottage", "name": "Hollowfield Farmhouse", "x0": 33 + TOWN.x, "y0": 36 + TOWN.y, "x1": 38 + TOWN.x, "y1": 41 + TOWN.y,
+		"door": Vector2i(35, 41) + TOWN, "step": Vector2i(35, 42) + TOWN, "out": Vector2i(34, 42) + TOWN},
+	"townhouse_north": {"kind": "townhouse", "name": "Chandler's Townhouse", "x0": 11 + TOWN.x, "y0": 44 + TOWN.y, "x1": 17 + TOWN.x, "y1": 51 + TOWN.y,
+		"door": Vector2i(13, 51) + TOWN, "step": Vector2i(13, 52) + TOWN, "door_x": 3},
+	"townhouse_south": {"kind": "townhouse", "name": "Ropewalker's Townhouse", "x0": 48 + TOWN.x, "y0": 44 + TOWN.y, "x1": 54 + TOWN.x, "y1": 51 + TOWN.y,
+		"door": Vector2i(50, 51) + TOWN, "step": Vector2i(50, 52) + TOWN, "door_x": 3},
+	"warehouse_north": {"kind": "warehouse", "name": "Harbour Warehouse", "x0": 35 + TOWN.x, "y0": 68 + TOWN.y, "x1": 44 + TOWN.x, "y1": 75 + TOWN.y,
+		"door": Vector2i(39, 75) + TOWN, "step": Vector2i(39, 76) + TOWN},
+	"warehouse_south": {"kind": "warehouse", "name": "Tallow Store", "x0": 52 + TOWN.x, "y0": 57 + TOWN.y, "x1": 55 + TOWN.x, "y1": 64 + TOWN.y,
+		"door": Vector2i(53, 64) + TOWN, "step": Vector2i(53, 65) + TOWN},
 }
 
 

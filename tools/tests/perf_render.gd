@@ -2,6 +2,7 @@
 # Needs a display (e.g. xvfb-run) and a real renderer:
 #   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -s tools/tests/perf_render.gd
 extends SceneTree
+const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
 var g
 var t := 0.0
 var step := 0
@@ -11,7 +12,7 @@ const MAX_DRAW_CALLS := 400
 const MAX_TEXTURE_MB := 100.0
 var worst_calls := 0
 var worst_tex := 0.0
-var spots := [["town plaza", Vector2i(22, 55)], ["forest", Vector2i(62, 34)], ["shore", Vector2i(62, 67)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(22, 55)], ["inn", Vector2i(4, 6)]]
+var spots := [["town plaza", Vector2i(22, 55) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(22, 55) + TOWN], ["inn", Vector2i(4, 6)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)

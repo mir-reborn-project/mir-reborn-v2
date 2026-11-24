@@ -713,16 +713,16 @@ PRESETS = {
                            shutters=False, crook=0.8, timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v",
                            seed=5, worn=True, sag=0.08, sign=True),   # T86: the shared parts that fit an open front, and the sign
 }
-# The four houses of the slice, by their top-left tile (T64c: where the new town put them): (preset, overrides). No two alike.
+# The four houses of the slice, by their top-left tile (T65: the province's tiles, the town's plus (88, 176)): (preset, overrides). No two alike.
 # l_wing (T89, the two townhouses): an L, the main range across the back and a cross wing at the front left with
 # its gable end to the street (see timber_house); gable_win: the windows (of 2 bays) on the main range's +u gable
 # end, wing_win: those (of 2) on the wing's +u side, facing the notch.
 LOOKS = {
-    (8, 59): ("village_cottage", dict(ladder=True)),
-    (48, 44): ("village_house", dict(l_wing=dict(gable_win=(1,), wing_win=(0,)))),
-    (11, 44): ("village_house", dict(chimney=False, leanto=False, u_win=(1, 3), jetty=0.3, pitch=54, wall="daub",
+    (96, 235): ("village_cottage", dict(ladder=True)),
+    (136, 220): ("village_house", dict(l_wing=dict(gable_win=(1,), wing_win=(0,)))),
+    (99, 220): ("village_house", dict(chimney=False, leanto=False, u_win=(1, 3), jetty=0.3, pitch=54, wall="daub",
                                     foot_tex="field", thatch="thatch", seed=23, l_wing=dict(gable_win=(0, 1), wing_win=(1,)))),
-    (27, 46): ("village_smithy", {}),
+    (115, 222): ("village_smithy", {}),
 }
 
 PRESETS = {k: {**PRESETS["inn"], **v} for k, v in PRESETS.items()}      # every preset is complete

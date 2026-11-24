@@ -2,6 +2,7 @@
 # from the plaza into the forest (headless, so no rendering).
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
 extends SceneTree
+const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
 var g
 var t := 0.0
 var last_us := 0
@@ -25,7 +26,7 @@ func _process(delta: float) -> bool:
 	if not started:
 		started = true
 		frames.clear()
-		g.target = Vector2i(55, 30)
+		g.target = Vector2i(55, 30) + TOWN
 		return false
 	frames.append(dt)
 	if t > 14.0:

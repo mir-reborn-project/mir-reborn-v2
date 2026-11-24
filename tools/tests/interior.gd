@@ -4,6 +4,7 @@
 # of through their moved doors, and a hero on a notch tile has no slice of the house faded or in front of him.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 extends SceneTree
+const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
 const Interiors := preload("res://data/interiors.gd")
 var g
 var t := 0.0
@@ -175,7 +176,7 @@ func door_lamp_checks() -> bool:
 		print("door lamp at %s: nearest door tile %s, %.0f px" % [lamp, bt, best])
 		if best <= 150.0:
 			near += 1
-		if absi(bt.x - 8) <= 8 and absi(bt.y - 45) <= 8:
+		if absi(bt.x - 8 - TOWN.x) <= 8 and absi(bt.y - 45 - TOWN.y) <= 8:
 			chandler = lamp
 			door_tile = bt
 	var count_ok: bool = g.door_lamps.size() == 3 and near == 3 and door_tile.x >= 0

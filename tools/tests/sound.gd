@@ -5,6 +5,7 @@
 # sounds/ stays under 6 MB.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/sound.gd
 extends SceneTree
+const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
 var g
 var t := 0.0
 var started := false
@@ -144,7 +145,7 @@ func _process(delta: float) -> bool:
 		1:
 			amb(g.sound.ambience_id == "town_night", "Saltmere at midnight plays town_night (%s)" % g.sound.ambience_id)
 			amb(g.sound.layers.has("harbour") and g.sound.layers["harbour"]["on"], "the harbour bed is on")
-			put(Vector2i(30, 8))   # the woods north of the fields
+			put(Vector2i(30, 8) + TOWN)   # the woods north of the fields
 		2:
 			amb(g.sound.ambience_id == "wilds_night", "outside the wall at midnight: wilds_night (%s)" % g.sound.ambience_id)
 			g.daynight.time = 0.5  # noon

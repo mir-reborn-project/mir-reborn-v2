@@ -2,6 +2,7 @@
 # hero and drifts home, a fox beside a boar never bites it, and no monster spawns in the wood.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/wildlife.gd
 extends SceneTree
+const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
 var g
 var t := 0.0
 var step := 0
@@ -26,12 +27,12 @@ func _process(delta: float) -> bool:
 	if step == 0:
 		var w := wild()
 		check(w.size() == 12, "twelve animals: %d" % w.size())
-		var inwood := w.filter(func(n): return n["pos"].x >= 64 and n["pos"].x <= 78 and n["pos"].y >= 4 and n["pos"].y <= 21)
+		var inwood := w.filter(func(n): return n["pos"].x >= 64 + TOWN.x and n["pos"].x <= 78 + TOWN.x and n["pos"].y >= 4 + TOWN.y and n["pos"].y <= 21 + TOWN.y)
 		check(inwood.size() == 12, "all in the wood")
 		var bad := 0
 		for m: Dictionary in g.monsters:
 			var p: Vector2i = m["pos"]
-			if p.x >= 64 and p.x <= 78 and p.y >= 4 and p.y <= 21 and m["type"] != "ashen":
+			if p.x >= 64 + TOWN.x and p.x <= 78 + TOWN.x and p.y >= 4 + TOWN.y and p.y <= 21 + TOWN.y and m["type"] != "ashen":
 				bad += 1
 		check(bad == 0, "no invaders in the wood (%d)" % bad)
 		for n: Dictionary in w:

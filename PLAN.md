@@ -8,17 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T60b's pull request has a green CI check, then merge it (never merge a red one). T60 stays held for Gate 13 (its `big_map.gd` limits); T60b's own checks in that test pass.
-- **Model:** Sonnet (T61's card)
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). It carries your rampart note on T64b's picture, which was pushed after PR #120 had merged and so never reached `main`: if the rampart in `tools/mockups/town.png` reads right, that is the approval T64c's card waits for. T60 stays held for Gate 13.
+- **Model:** top model (T64c's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T61 Walls in one draw call a block (each `WallBlock` draws its three faces as one mesh from an atlas of the theme's block textures). One task, then open a pull request and stop.
-
-  T62 and T63 (Sonnet) may run beside it: see "Side by side". Their messages:
-
-  > Read PLAN.md and do the next task: T62 Twelve grounds a map (`ground.gdshader` blends up to 12 grounds a map). One task, then open a pull request and stop.
-
-  > Read PLAN.md and do the next task: T63 Minimap, full map and coordinates (maps wider than 96 tiles show a 64×64-tile window round the hero). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T64c The town in the game (`tools/gen_world.py` writes the approved town into `data/world_saltmere.gd`). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -57,7 +51,8 @@ it unless a card points you there (gate reviews may grep it).
    `claude/draw-call-margin-wall-rim-ls18w4` (T55's CI line, archived at
    Gate 11), `claude/plan-md-t51-updates-5evuev` (T51's first copy, PR
    #83, closed), `ccr-ec649c0a-gdjer8` (T74's branch: its
-  last commit parked the wildlife flake, fixed 2026-11-22), and every
+  last commit parked the wildlife flake, fixed 2026-11-22), `ccr-07ec8c01-8hbsr9` (T64b's first copy, PR #119,
+   closed), and every
    branch with no history in common with `main` (`git merge-base` fails:
    sessions of 2026-11-14 and 15). Never do a task that
    a Log line on any unmerged branch already reports as DONE, or that an
@@ -1030,6 +1025,7 @@ monsters off into T60b (T60 was the largest card in the queue).
 ## Parking lot (one line each; reviewed at gates)
 
 - T60: the map-wide load passes cost a few µs a tile in GDScript (320×320: the char scan and markers ~110 ms, ground inheritance ~50 ms, splat weights ~50 ms, water mesh ~85 ms, minimap ~60 ms), so a map 16× Saltmere's area loads about 4.5× slower even with everything else built per sector.
+- Card files (owner, 2026-11-24, for Gate 13): one file per card (`cards/T65.md`, holding its tick and its Log row), `PLAN.md` keeping the rules and the queue's order. A card session reads all of `PLAN.md` (72 KB, about 18k tokens) but needs only the rules (about 4k) and its own card (under 1k), and side-by-side pull requests would stop clashing on the Log.
 
 ## Log
 
@@ -1037,6 +1033,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-24 | Owner request: card files parked for Gate 13 | DONE | ~20 | pending (`tools/` and pictures only) | The owner asked about a Reddit workflow (an issue tracker per task, a standing orchestrator, specs); its useful part here, one file per card, is in the Parking lot. Step check: the rampart note (`ccr-37a654bf-likokf`) was pushed after PR #120 merged and never reached `main`; merged here, both Log rows kept. `ccr-07ec8c01-8hbsr9` (T64b's first copy, PR #119) added to the stale list. "Next session" still named T61 (merged in #124): rewritten for T64c. |
 | 2026-11-24 | T61 Walls in one draw call a block | DONE | ~25 | pending; playthrough and `perf_render` pass locally | Sonnet. `WallBlock` draws one `ArrayMesh` (3 quads) from `world.gd`'s `build_wall_atlas` (theme's block textures, 2 px wrapped border, white cell 0) with new `wall.gdshader` (`fract(UV)` inside the cell; vertex alpha = cell index into `cells[16]`). The mesh is kept on the block (a local one is freed and draws nothing). Draw calls (`perf_render`, one run): hollow 337→205, warrens 303→205, inn 274→204, plaza 290, forest 195. Cavern shot looked as before. |
 | 2026-11-23 | T62 Twelve grounds a map | DONE | ~22 | pending; `run_all.sh` all 20 green locally | Sonnet, side card. `SPLAT_MAX` 12: `weights2` texture, `mat_info[12]`, a third vec4 group (`sc_xt`, `cr_xt`…) in `ground.gdshader`; the loop runs 12 and still samples only grounds with weight. New `gym_grounds12` (`data/gyms.gd`: twelve stripes, twelve of Saltmere's textures, no repeats) and `tools/tests/grounds12.gd` (in `run_all.sh`; checks 12 grounds, 3 weights textures, 12 layers). One shot viewed: borders as on Saltmere. Not in the dev menu's Go tab. |
 | 2026-11-23 | T63 Minimap, full map and coordinates | DONE | ~25 | pending; `hud.gd` test passes locally | Side card, Sonnet. `Minimap` (`main.gd`) shows a 64×64-tile window round the hero on maps wider than 96 (`WINDOW_FROM`), drawn at the 80×80 map's size; coordinates "Saltmere x:y" under it on every map; the BAG/TALENTS/MAP tabs moved down 14 px. `map_view` is a second `Minimap` with `full`: the whole map fitted to the screen, dungeon-mouth labels (portals whose target is in `Maps.MAPS`, so no house doors), tap closes it (`toggle_map`, HUD tab). `"minimap": "explored"` reveals tiles within 6 of walked ones (`track`). `tools/tests/hud.gd` checks all of it on a 320×320 map. One shot of the window viewed. Departure: the window is clamped inside the map, so the hero's dot leaves its centre near an edge. |

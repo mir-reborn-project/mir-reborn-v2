@@ -872,7 +872,7 @@ if PROVINCE:
 #   python3 tools/gen_world.py --town tools/mockups/town.png     (writes town_growth.png beside it)
 # Everything outside the town is today's map (above). The town is cleared and laid out again in the order a
 # fishing village grows, each layer on the last: 1 the landing, 2 the road inland, 3 the crossroads market,
-# 4 the harbour, 5 infill, 6 the wall and the newer houses outside it. Picture only: data/world_saltmere.gd
+# 4 the harbour, 5 infill, 6 a small wooden rampart and the newer houses outside it. Picture only: data/world_saltmere.gd
 # stays as it is (T64c writes the approved plan). Every door is on its building's south face (+y), as today's
 # renders and interiors need; buildings stay on the grid and never touch.
 if TOWNPLAN:
@@ -1027,7 +1027,8 @@ if TOWNPLAN:
     tp(10, 49, "t")                                  # Chandler's back yard, fenced off the lane beside the Net Loft
     snap("5  infill")
 
-    # ---- 6. the wall, built later round the old core (its gates on the road inland, the coast road both ways, the
+    # ---- 6. a small wooden rampart (owner, 2026-11-23: a timber palisade on a low bank, not a stone wall; 'W' tiles,
+    # drawn as timber), built later round the old core (its gates on the road inland, the coast road both ways, the
     # farmhouse path and the harbour front), and newer houses outside it along the coast road east
     WALL = [(6, 67), (6, 48), (10, 44), (10, 43), (42, 43), (46, 47), (46, 61), (49, 64), (49, 67)]
     for (ax, ay), (bx, by) in zip(WALL, WALL[1:]):
@@ -1053,7 +1054,7 @@ if TOWNPLAN:
           note="slice house, moved; newer, outside the wall by the ropewalk")
     house("Gate Cottage", "cottage", 47, 56, 4, 5, door=1, note="newer, against the wall outside the east gate")
     house("Tallow Store", "warehouse", 52, 57, 4, 8, door=1, interior="warehouse_south", note="newer, outside the wall")
-    snap("6  the wall and the newer houses")
+    snap("6  the wooden rampart and the newer houses")
 
     # ---- checks (printed, and on the picture): every door reachable from the market, the road inland and the
     # harbour front 3 wide end to end, the longest dead end, no two buildings touching
@@ -1142,7 +1143,7 @@ if TOWNPLAN:
     # ---- the pictures: town.png (8 px a tile, names, routes, wall, distances) and town_growth.png (the six layers)
     from PIL import Image, ImageDraw, ImageFont
     GCOL = {".": (88, 130, 66), ",": (166, 134, 88), ":": (172, 170, 160), "_": (222, 205, 150), "=": (112, 78, 48),
-            "+": (176, 124, 72), "~": (38, 86, 140), "W": (62, 62, 68), "d": (214, 190, 140), "h": (40, 90, 40),
+            "+": (176, 124, 72), "~": (38, 86, 140), "W": (124, 116, 72), "d": (214, 190, 140), "h": (40, 90, 40),
             "^": (68, 58, 54), "C": (0, 0, 0), "T": (30, 100, 30), "P": (20, 70, 40), "b": (60, 120, 50),
             "j": (90, 60, 30), "r": (120, 120, 110), "y": (200, 170, 80), "c": (120, 90, 40), "m": (236, 186, 70),
             "M": (255, 236, 0), "o": (70, 160, 230), "l": (255, 244, 150), "|": (70, 44, 26), "Z": (110, 64, 30),
@@ -1163,7 +1164,18 @@ if TOWNPLAN:
         for y in range(y0, y1):
             for x in range(x0, x1):
                 img.putpixel((x - x0, y - y0), tile_col(rows[y][x]))
-        return img.resize(((x1 - x0) * S, (y1 - y0) * S), Image.NEAREST)
+        img = img.resize(((x1 - x0) * S, (y1 - y0) * S), Image.NEAREST)
+        d = ImageDraw.Draw(img)                       # the rampart: a line of timber stakes along its low bank
+        ramp = lambda x, y: x0 <= x < x1 and y0 <= y < y1 and rows[y][x] in "Wd"
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                if rows[y][x] == "W":
+                    cx, cy = (x - x0) * S + S // 2, (y - y0) * S + S // 2
+                    for a, b in ((1, 0), (0, 1)):
+                        if ramp(x + a, y + b) and rows[y + b][x + a] == "W":
+                            d.line([(cx, cy), (cx + a * S, cy + b * S)], fill=(84, 54, 28), width=max(2, S // 3))
+                    d.ellipse((cx - S // 4, cy - S // 4, cx + S // 4, cy + S // 4), fill=(66, 42, 22))
+        return img
 
     try:
         F = {n: ImageFont.load_default(size=n) for n in (9, 10, 11, 13)}
@@ -1216,8 +1228,8 @@ if TOWNPLAN:
     text(dr, lx, ly, "80 x 80 tiles, 8 px a tile, north up; outside the town as today", 9, (200, 200, 200)); ly += 16
     ky = ly                                           # grounds and marks on the left, building kinds on the right
     for t, c in (("grass", "."), ("dirt: lanes, yards, the ropewalk", ","), ("cobbles: streets, market, quay", ":"),
-                 ("sand: the strand and the landing", "_"), ("timber jetty", "+"), ("water", "~"), ("town wall", "W"),
-                 ("gate", "d"), ("market stall (3 x 1, 1 x 3)", "m"), ("Odric", "M"), ("well", "o"), ("lamp", "l"),
+                 ("sand: the strand and the landing", "_"), ("timber jetty", "+"), ("water", "~"), ("wooden rampart, low bank", "W"),
+                 ("rampart gate", "d"), ("market stall (3 x 1, 1 x 3)", "m"), ("Odric", "M"), ("well", "o"), ("lamp", "l"),
                  ("ropewalk post", "|"), ("boat", "Z"), ("hurdle", "t")):
         dr.rectangle((lx, ly + 1, lx + 11, ly + 10), fill=GCOL[c], outline=(0, 0, 0))
         text(dr, lx + 18, ly, t, 9, (230, 230, 230)); ly += 13

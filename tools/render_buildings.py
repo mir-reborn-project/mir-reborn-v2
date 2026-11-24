@@ -1242,8 +1242,10 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 lo.data.materials.append(eave_log)
                 lo.rotation_euler = Vector((0, 0, 1)).rotation_difference((g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()).to_euler()
         for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
-            rt = 0.05 if boards else ROOF_T                                           # kit: a thin deck, no dark band
-            prof = [(ue, ze), (um, zr), (um, zr - rt / math.cos(PITCH)), (ue, ze - rt / math.cos(PITCH))]
+            # kit: under the boards a thin deck 0.1 m down, so crooked()'s warp (coarser on the deck) never pokes it through
+            d0, rt = (0.1, 0.05) if boards else (0.0, ROOF_T)
+            prof = [(ue, ze - d0 / math.cos(PITCH)), (um, zr - d0 / math.cos(PITCH)), (um, zr - (d0 + rt) / math.cos(PITCH)),
+                    (ue, ze - (d0 + rt) / math.cos(PITCH))]
             extrude([Vector((a, rv0, z)) for a, z in prof], Vector((0, rv1 - rv0, 0)), timber)
             nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
             slope = math.hypot(abs(um - ue), zr - ze)

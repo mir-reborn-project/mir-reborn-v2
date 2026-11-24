@@ -1499,7 +1499,7 @@ func update_prop_fade() -> void:
 				faded.append(spr)
 
 
-func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false, force_elite := false) -> Dictionary:
+func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false, force_elite := false, elite_chance := -1.0) -> Dictionary:
 	var mt: Dictionary = MonsterTypes.TYPES[type_id]
 	var spr := Sprite2D.new()
 	spr.visible = false
@@ -1520,6 +1520,8 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 		"tint": mt["tint"], "dmg_mult": 1.0, "xp_mult": 1,
 		"dummy": map_def.get("dummy", false),
 	}
+	if elite_chance >= 0.0:
+		m["elite_chance"] = elite_chance   # T66: a spawn list's own chance
 	if not summoned:
 		roll_elite(m, force_elite)
 	monsters.append(m)
@@ -1531,7 +1533,7 @@ func roll_elite(m: Dictionary, force := false) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var E: Dictionary = MonsterTypes.ELITE
 	var ok: bool = not m["boss"] and not m["summoned"] and not m["dummy"] and cheb(m["home"] - markers.get("S", Vector2i(-999, -999))) >= int(E["min_town"])
-	var elite: bool = force or (ok and randf() < float(E["chance"]))
+	var elite: bool = force or (ok and randf() < float(m.get("elite_chance", E["chance"])))
 	m["elite"] = elite
 	m["maxhp"] = int(round(int(mt["hp"]) * (float(E["hp"]) if elite else 1.0)))
 	m["hp"] = m["maxhp"]
@@ -2034,7 +2036,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 	m["biting"] = false
 	m["cast"] = null
 	m["engaged"] = false
-	m["respawn_t"] = float(mt["respawn"])
+	m["respawn_t"] = float((m["area"] as Dictionary)["respawn"]) if m.has("area") else float(mt["respawn"])
 	m["corpse_t"] = CORPSE_TIME
 	if is_same(attack_target, m):
 		attack_target = null
@@ -2158,6 +2160,12 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 
 func revive_monster(m: Dictionary) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	if m.has("area"):   # T66: a listed monster returns on another free tile of its area, away from the hero
+		var t: Vector2i = world.pick_area_tile(m)
+		if t == world.NO_SECTOR:
+			m["respawn_t"] = 2.0
+			return
+		m["home"] = t
 	m["alive"] = true
 	m["rot_t"] = 0.0
 	roll_elite(m)

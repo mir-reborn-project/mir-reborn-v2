@@ -55,6 +55,12 @@ func big_def() -> Dictionary:
 				line += row if Vector2i(tx, ty) * 80 == COPY or not CROWD_ONE_COPY else quiet
 			rows.append(line)
 	def["rows"] = rows
+	# T66: the monsters are spawn lists, none of Saltmere's near these rows: a pack of foxes every 12 tiles
+	var lists: Array = []
+	for ly in range(6, rows.size() - 6, 12):
+		for lx in range(6, (rows[0] as String).length() - 6, 12):
+			lists.append({"at": Vector2i(lx, ly), "r": 4, "kind": "fox", "count": 2, "respawn": 20.0, "elite": 0.0})
+	def["spawn_lists"] = lists
 	def["theme"] = def.get("theme", "saltmere")
 	return def
 

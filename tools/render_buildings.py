@@ -10,6 +10,7 @@ as the characters (tools/render_chars.py), so scale and angle match.
     pip install bpy
     python3 tools/render_buildings.py          # everything
     python3 tools/render_buildings.py inn      # only the buildings of one kind
+    python3 tools/render_buildings.py --kit [id ...]   # T91: the town kit's pieces (bld_kit_<id>), see KIT
     python3 tools/render_buildings.py --preview sheet.png   # every kind (inn, townhouse, cottage, warehouse,
                                                # smithy) once, with a mannequin, into tools/.cache/; nothing else changes
 

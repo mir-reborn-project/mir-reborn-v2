@@ -44,6 +44,7 @@ run dungeon2 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dung
 run interior 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 run pianist 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/pianist.gd
 run dev_menu 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dev_menu.gd
+run grounds12 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/grounds12.gd
 run sound 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/sound.gd
 run start_screen 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/start_screen.gd
 run daynight 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd

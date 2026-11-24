@@ -199,7 +199,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   cliffs, hedges), large damp/dry patches, anti-tiling second placement. Planks
   are "rigid" (straight edges). Water is transparent there and drawn below,
   including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
-  Up to 8 ground types per map, all in one `Texture2DArray` (`grounds`, RGBA8
+  Up to 12 ground types per map (T62: three weight textures `weights0`–`weights2`, `SPLAT_MAX` 12; `gym_grounds12` shows all twelve), all in one `Texture2DArray` (`grounds`, RGBA8
   384 px layers built in `build_splat`; per-ground numbers in `mat_info`): one
   sampler per ground broke phone browsers' WebGL limits (black ground on itch.io).
 

@@ -4,7 +4,7 @@ shader_type canvas_item;
 //
 // The mesh's UV is the grid position (tile t's centre is at UV = t). Which ground
 // covers each tile is stored in two small weight textures (one texel per tile,
-// RGBA = materials 0-3 and 4-7), read with bilinear filtering so weights fall off
+// RGBA = materials 0-3, 4-7 and 8-11), read with bilinear filtering so weights fall off
 // smoothly between tile centres. At a border:
 //   - the lookup point is nudged by noise, so the line wanders ("warp");
 //   - each material's own brightness acts as its height ("relief"): cobbles rise
@@ -18,10 +18,11 @@ shader_type canvas_item;
 
 uniform sampler2D weights0 : filter_linear, repeat_disable;
 uniform sampler2D weights1 : filter_linear, repeat_disable;
+uniform sampler2D weights2 : filter_linear, repeat_disable;
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec2 map_size = vec2(1.0);
 uniform sampler2DArray grounds : filter_linear_mipmap, repeat_enable;   // one layer per ground
-uniform vec4 mat_info[8];   // x: tiles covered by one copy, y: relief (how much its own
+uniform vec4 mat_info[12];   // x: tiles covered by one copy, y: relief (how much its own
                             // brightness decides borders), z: rigid (1 = no warp, crisp
                             // edge: planks), w: water (1 = transparent, drawn below)
 uniform float warp = 0.4;            // tiles the border may wander
@@ -56,23 +57,26 @@ void fragment() {
 	vec2 uv_s = (g + 0.5) / map_size;
 	vec4 wa = texture(weights0, uv_w);
 	vec4 wb = texture(weights1, uv_w);
+	vec4 wc = texture(weights2, uv_w);
 	vec4 sa = texture(weights0, uv_s);
 	vec4 sb = texture(weights1, uv_s);
+	vec4 sc4 = texture(weights2, uv_s);
 	// No local arrays: some phone browsers' WebGL compilers reject float[8]
-	// ("no default precision"), so per-material values live in vec4 pairs.
+	// ("no default precision"), so per-material values live in vec4 groups (lo 0-3, hi 4-7, xt 8-11).
 	float pick = smoothstep(0.35, 0.65, texture(noise, g / 40.0 + vec2(0.25, 0.6)).b) * antitile;
 
-	vec4 sc_lo = vec4(-10.0), sc_hi = vec4(-10.0);          // score per material
-	vec4 cr_lo = vec4(0.0), cr_hi = vec4(0.0);              // colour, one channel per pair
-	vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0);
-	vec4 cb_lo = vec4(0.0), cb_hi = vec4(0.0);
+	vec4 sc_lo = vec4(-10.0), sc_hi = vec4(-10.0), sc_xt = vec4(-10.0);          // score per material
+	vec4 cr_lo = vec4(0.0), cr_hi = vec4(0.0), cr_xt = vec4(0.0);              // colour, one channel per pair
+	vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0), cg_xt = vec4(0.0);
+	vec4 cb_lo = vec4(0.0), cb_hi = vec4(0.0), cb_xt = vec4(0.0);
 	float top = -10.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 12; i++) {
 		int k = i - (i / 4) * 4;
-		bool hi = i >= 4;
+		bool hi = i >= 4 && i < 8;
+		bool xt = i >= 8;
 		vec4 mi = mat_info[i];
-		float w_w = hi ? wb[k] : wa[k];
-		float w_s = hi ? sb[k] : sa[k];
+		float w_w = xt ? wc[k] : (hi ? wb[k] : wa[k]);
+		float w_s = xt ? sc4[k] : (hi ? sb[k] : sa[k]);
 		float w = mix(w_w, w_s, mi.z);
 		if (mi.z > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
 		if (w > 0.003) {
@@ -85,8 +89,9 @@ void fragment() {
 				float h = dot(c, vec3(0.3, 0.55, 0.15));
 				sc = w + (h - 0.5) * mi.y;
 			}
-			if (hi) { sc_hi[k] = sc; cr_hi[k] = c.r; cg_hi[k] = c.g; cb_hi[k] = c.b; }
-			else    { sc_lo[k] = sc; cr_lo[k] = c.r; cg_lo[k] = c.g; cb_lo[k] = c.b; }
+			if (xt) { sc_xt[k] = sc; cr_xt[k] = c.r; cg_xt[k] = c.g; cb_xt[k] = c.b; }
+			else if (hi) { sc_hi[k] = sc; cr_hi[k] = c.r; cg_hi[k] = c.g; cb_hi[k] = c.b; }
+			else { sc_lo[k] = sc; cr_lo[k] = c.r; cg_lo[k] = c.g; cb_lo[k] = c.b; }
 			top = max(top, sc);
 		}
 	}
@@ -94,14 +99,16 @@ void fragment() {
 	for (int i = 0; i < 4; i++) {
 		if (sc_lo[i] < top) second = max(second, sc_lo[i]);
 		if (sc_hi[i] < top) second = max(second, sc_hi[i]);
+		if (sc_xt[i] < top) second = max(second, sc_xt[i]);
 	}
 	vec4 f_lo = max(sc_lo - top + softness, 0.0);
 	vec4 f_hi = max(sc_hi - top + softness, 0.0);
-	vec3 sum = vec3(dot(cr_lo, f_lo) + dot(cr_hi, f_hi), dot(cg_lo, f_lo) + dot(cg_hi, f_hi), dot(cb_lo, f_lo) + dot(cb_hi, f_hi));
-	float total = dot(f_lo, vec4(1.0)) + dot(f_hi, vec4(1.0));
+	vec4 f_xt = max(sc_xt - top + softness, 0.0);
+	vec3 sum = vec3(dot(cr_lo, f_lo) + dot(cr_hi, f_hi) + dot(cr_xt, f_xt), dot(cg_lo, f_lo) + dot(cg_hi, f_hi) + dot(cg_xt, f_xt), dot(cb_lo, f_lo) + dot(cb_hi, f_hi) + dot(cb_xt, f_xt));
+	float total = dot(f_lo, vec4(1.0)) + dot(f_hi, vec4(1.0)) + dot(f_xt, vec4(1.0));
 	float alpha = 0.0;
 	for (int i = 0; i < 4; i++) {
-		alpha += f_lo[i] * (1.0 - mat_info[i].w) + f_hi[i] * (1.0 - mat_info[i + 4].w);
+		alpha += f_lo[i] * (1.0 - mat_info[i].w) + f_hi[i] * (1.0 - mat_info[i + 4].w) + f_xt[i] * (1.0 - mat_info[i + 8].w);
 	}
 	if (total <= 0.0) discard;
 	vec3 c = sum / total;
@@ -111,7 +118,7 @@ void fragment() {
 	c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (0.6 + 0.8 * grit));
 	// contact shadow: total ground weight drops from 1 to 0.5 across the half tile
 	// next to a wall; the warped lookup makes the edge grimy rather than ruled
-	float present = dot(sa + sb, vec4(1.0)) * 0.6 + dot(wa + wb, vec4(1.0)) * 0.4;
+	float present = dot(sa + sb + sc4, vec4(1.0)) * 0.6 + dot(wa + wb + wc, vec4(1.0)) * 0.4;
 	c *= 1.0 - wall_shadow * (1.0 - smoothstep(0.45, 1.0, present)) * (0.75 + 0.5 * grit);
 	// large damp/dry patches: darker and slightly greener, or paler and warmer
 	float p = (texture(noise, g / 22.0 + vec2(0.13, 0.41)).a - 0.5) * 2.0;

@@ -4,7 +4,32 @@
 #   gym_lineup: NPCs, monsters (dummies) and props in rows at real size, Saltmere look.
 #   gym_arena:  a bare 14 x 14 floor in a wall ring, Warrens look; use the Spawn buttons.
 
+#   gym_grounds12 (T62): twelve stripes of ground, one per texture, for ground.gdshader's 12-ground limit.
+
 const GYMS := {
+	"gym_grounds12": {
+		"name": "Twelve grounds",
+		"theme": "saltmere",
+		"ambient": Color(1, 1, 1),
+		"respawns": false,
+		"default_ground": "grass",
+		"ground": {"a": "grass", "b": "dirt", "c": "cobble", "d": "sand", "e": "soil", "f": "planks", "g": "wood", "h": "rock_top", "i": "stone_top", "j": "roof_top", "k": "rock_side", "l": "plaster_side"},
+		"ground_span": {"grass": 3.0, "dirt": 3.0, "cobble": 2.5, "sand": 3.0, "soil": 3.0, "planks": 2.0, "wood": 2.0, "rock_top": 3.0, "stone_top": 3.0, "roof_top": 2.0, "rock_side": 3.0, "plaster_side": 3.0},
+		"splat": {"relief": {"cobble": 0.9, "grass": 0.35}, "warp": 0.45},
+		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
+		"rows": [
+			"abcdefghijkl",
+			"abcdefghijkl",
+			"abcdefghijkl",
+			"abcdefghijkl",
+			"abcdefghijkl",
+			"abcdefShijkl",
+			"abcdefghijkl",
+			"abcdefghijkl",
+			"abcdefghijkl",
+			"abcdefghijkl",
+		],
+	},
 	"gym_lineup": {
 		"name": "Lineup",
 		"theme": "saltmere",

@@ -9,10 +9,10 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** check that this session's pull request (the Gate 13 review) is merged: it changes only `.md` files, so it has no CI check; merge it.
-- **Model:** top model (T91's card)
+- **Model:** Sonnet (T91's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T91 The town made for the camera (the town re-laid by hand, the crowded part up-screen and the routes open like a dock). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T91 The town kit (six to eight building pieces rendered together in the slice's look, shared between buildings). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -277,7 +277,21 @@ the camera".
 T64b's town was approved as a plan drawn from above and failed in the game
 (Gate 13: "It looks thrown together. The way we are building this needs
 to change."). From Gate 13, a card that lays out a place the player walks
-through (the town above all; dungeon floors as they come) works this way:
+through (the town above all; dungeon floors as they come) works this way.
+
+How Mir did it (researched after Gate 13 in the code of Crystal, the
+open-source Mir 2 client that reads Wemade's own files, and in Korean and
+Chinese sources): the map is a grid of 48×32 px cells in rows straight
+across the screen; each cell holds a large and a small ground tile and one
+object image; buildings, walls and trees are images cut into strips 48 px
+wide and of any height, each standing on its cell; the client draws the
+ground, then row by row each strip and the characters in that row, so tall
+things hide what stands behind them (characters behind them are shown
+half-transparent); the art was rendered from 3D and stored in 256 colours
+from one palette; designers assembled every map by hand from those
+libraries in an editor that shows the map as the game draws it. Our engine
+already draws the same way (renders cut into slices, sorted with the
+characters); what we take from Mir is how it made its maps.
 
 - **Judged from the camera.** The owner approves in-game shots taken with
   the game's camera (the main routes at 1920×1080 and the whole place
@@ -306,9 +320,23 @@ through (the town above all; dungeon floors as they come) works this way:
     street or a square; streets are 3 tiles wide or more, and lanes go
     only where nothing behind them matters.
 - **One look.** Every building in a place in one style (in Saltmere the
-  slice's look); no placeholder among finished art.
+  slice's look, through T91's kit); no placeholder among finished art.
+- **A kit, made together.** Like Mir's object libraries: a place's
+  buildings are pieces rendered in one session (one camera, one sun, one
+  look) and reused, the same piece never next to itself; one-offs only
+  where a place needs one (the inn).
+- **An editor loop.** Placing goes in rounds: place, preview from the game
+  camera (a script that takes about a minute), look, adjust, as Mir's
+  designers placed pieces in an editor that showed the map as the game
+  draws it.
+- **Composed for the screen.** Mir's grid runs straight across the
+  screen; ours has the same tilt (cells two-thirds as tall as
+  they are wide on screen, 41.8° down) turned 45°, so
+  its lines run diagonally on screen. The lines that matter (the quay, a
+  market's open side) run straight across the screen where the land
+  allows, the open side below.
 - **A test.** A route-view test checks that no tile of the main routes is
-  hidden by a building drawn in front of a hero standing on it (T91's
+  hidden by a building drawn in front of a hero standing on it (T92's
   `town_view.gd`).
 
 ## Web build on itch.io
@@ -346,54 +374,101 @@ quay. Kept: the distances to the mouths (from the start, 162 steps or
 Parking lot's line): not now. T60 is closed (its limits pass since T65).
 Gate 13's play questions go to Gate 13b, when the owner plays. So "Places
 made for the camera" (after The slice) says how places are built from
-now on; T91 re-lays the town by hand for the camera, T92 puts every house
-in the slice's look, T93 makes the harbour's boats, lighthouse and shore;
-then Gate 13b, then the supply run (T69).
+now on. After the review the owner asked how Mir builds its towns
+(researched: the note at the top of that section) and chose to build the
+town Mir's way: T91 renders a kit of building pieces together in the
+slice's look; T92 lays the town out by hand from it, previewed from the
+camera round by round, with the quay straight across the screen; T93
+makes the harbour's boats, lighthouse and shore; T94 tests one 256-colour
+palette over the screen ("yes, with"). Then Gate 13b, then the supply run
+(T69).
 
-### Gate 13 fixes — the town made for the camera
+### Gate 13 fixes — the town made for the camera, Mir's way
 
 Judge the look at **1920×1080**, what the phone shows:
 `xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`.
-Follow "Places made for the camera" above.
+Follow "Places made for the camera" above. The kit comes first, so the
+layout is judged in its final style.
 
-- [ ] **T91 The town made for the camera** — model: top model (budget 55)
-  — `final`
+- [ ] **T91 The town kit** — model: Sonnet (budget 45) — `final`
+  - Why: Gate 13's mixed house styles. Mir built its maps from one library
+    of pieces made together and reused; Saltmere's town is built the same
+    way from a kit rendered in one session (one camera, one sun, the
+    slice's look), before the layout (T92).
+  - `tools/render_buildings.py`: a `KIT` of building pieces (id, footprint,
+    ridge direction, door tile and side, `LOOKS`-style settings), each
+    rendered once to `tiles/saltmere/bld_kit_<id>.png` and
+    `bldshadow_kit_<id>.png` with its anchors: six to eight new pieces
+    covering T64c's sizes (a small cottage or shed about 4×5, cottages
+    about 6×7, a long cottage or net loft about 4×8 or 5×8, a townhouse
+    7×8, an L-shaped townhouse, a large warehouse about 10×8), no two
+    alike, at 1× (Gate 12b), a door lantern (`lantern_kit_<id>`, lit as
+    T90's) on at most three. The slice's four (Netmender's, Chandler's,
+    Ropewalker's, the smithy) join the kit as they are (their renders
+    copied under kit names, still 1.5×). One-offs in the same look: the
+    Tarred Gull (its tiles and door as now) and the farmhouse. The
+    lighthouse is T93's. About 3 min a piece, then `--lanterns`.
+  - `world.gd` `place_buildings`: a building listed in the map's `"kit"`
+    table (its top-left tile → a piece id) draws that piece's `bld_kit_`,
+    `bldshadow_kit_` and anchors, so one render serves many buildings;
+    buildings not in the table draw as today (the town keeps today's
+    renders until T92 lays it out).
+  - New gym `gym_town_kit` (`data/gyms.gd`): every piece and one-off on
+    grass in two rows, the hero in front.
+  - Test: new `tools/tests/kit.gd` (in `run_all.sh`): the gym has one
+    building per piece, each drawing its kit texture. All tests pass.
+  - Images: the gym from the game camera at 1920×1080 by day, the whole
+    kit in one shot, viewed once and committed as
+    `tools/mockups/town_kit.png` for the owner.
+  - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_kit_*` and
+    `bldshadow_kit_*`, `data/props.gd`, `world.gd` (`place_buildings`),
+    `data/gyms.gd`, `data/maps.gd` (the `"kit"` key in the comments), new
+    `tools/tests/kit.gd`, `tools/tests/run_all.sh`,
+    `tools/mockups/town_kit.png`, `CLAUDE.md`.
+
+- [ ] **T92 The town laid out from the kit** — model: top model (budget
+  55) — `final`
   - Why: Gate 13: T64c's town "looks thrown together" (too crowded, props
-    in odd places, mixed house styles, too many name tags). The owner:
-    "a layout that makes use of our viewpoint. The most crowded section
-    being above the camera so nothing gets in the way. A bit like a dock
-    that have free space on one side."
-  - The town's 80×80 at `TOWN` is laid out again by hand, keeping its
-    story (the landing, the road inland to the north gate, the market
-    where the road inland meets the coast road, the harbour), in a new
-    hand-written list, `tools/town.py`: each building, stall, lamp, prop,
-    boat and person with its tile and what it is for. `gen_world.py`
-    stamps it in place of T64b's six layers and T87's `round_houses`
-    scatter (both go). Outside the town (the farm, the north-east wood,
-    the wilds, the province) stays as it is, and so does the north gate
-    (T64's road, the playthrough).
-  - Shape: the market an open square of about 10 × 8 tiles on the harbour
-    front, built up along its north and west sides, open to the quay and
-    the water on its south side and to the coast road on its east; the
-    four stalls (today's 3×1 and 1×3) along its built sides at uneven
-    spacings, awnings toward the square; the well off centre; lamps where
-    roads come in, not in pairs (the owner's tweaked numbers kept). The
-    coast road and the quay run along the shore with buildings on their
-    north side only; the road inland (3+ tiles) has its buildings on its
-    west side and an open east side (a yard, a green, the smithy's open
-    front). The crowded part (the oldest cottages, yards, sheds) sits
-    north-west of the market and the road inland, where nothing the player
-    needs is behind it. The rampart (T64c's timber palisade, 40 px)
+    in odd places, too many name tags). The owner: "a layout that makes
+    use of our viewpoint. The most crowded section being above the camera
+    so nothing gets in the way. A bit like a dock that have free space on
+    one side."
+  - The town's 80×80 at `TOWN` is laid out again by hand from T91's kit,
+    keeping its story (the landing, the road inland to the north gate, the
+    market where the road inland meets the coast road, the harbour), in a
+    new hand-written list, `tools/town.py`: each building (a kit piece or
+    a one-off at its top-left tile), stall, lamp, prop, boat and person,
+    with its tile and what it is for. `gen_world.py` stamps it in place of
+    T64b's six layers and T87's `round_houses` scatter (both go) and
+    writes the map's `"kit"` table. Outside the town (the farm, the
+    north-east wood, the wilds, the province) stays as it is, and so does
+    the north gate (T64's road, the playthrough).
+  - The editor loop: new `tools/tests/town_preview.gd` (not in
+    `run_all.sh`) loads Saltmere and saves the town zoomed out with the
+    game camera (every town sector built) and the market, the quay and
+    the road inland at 1920×1080, in about a minute. Place, preview, look,
+    adjust: at least three rounds, each round's overview viewed (an
+    exception to "One look": this card's work is looking).
+  - Shape: a stretch of the harbour front runs straight across the screen
+    (in grid terms the shore runs south-west to north-east, the water to
+    its south-east), the water below it on screen and the town rising
+    behind it: the dock. The market an open square of about 10 × 8 tiles
+    beside it, built up on its up-screen sides and open to the quay and
+    the water; the four stalls (today's 3×1 and 1×3) along its built sides
+    at uneven spacings, awnings toward the square; the well off centre;
+    lamps where roads come in, not in pairs (the owner's tweaked numbers
+    kept). The road inland (3+ tiles) climbs from the market to the north
+    gate. The crowded part (the oldest cottages, yards, sheds) sits
+    up-screen of the market, the quay and the road, where nothing the
+    player needs is behind it. The rampart (T64c's timber palisade, 40 px)
     follows the new core; its north gate stays.
-  - Buildings: about ten, all of today's renders (no Blender run): the
-    seven with interiors (Netmender's, Chandler's, Ropewalker's, the
-    Tarred Gull, Saltcooper's, the Harbour Warehouse, the Tallow Store),
-    the smithy, the lighthouse on the point, and at most two more of
-    T64c's without interiors, up-screen of everything the player uses. A
-    moved building keeps its render under its new name (`git mv` its
-    `bld_`, `bldshadow_` and their anchors in `data/props.gd`, its
-    `lantern_` anchor and `LOOKS` key); dropped ones' files go. Every
-    interior keeps its map and goes with its door; doors face down-screen.
+  - Buildings: about ten, every one a kit piece or a one-off: the seven
+    with interiors (Netmender's, Chandler's, Ropewalker's, the Tarred Gull,
+    Saltcooper's, the Harbour Warehouse, the Tallow Store), the smithy,
+    the lighthouse on the point, and at most two more; the same piece never
+    next to itself. Every interior keeps its map and goes with its door;
+    doors face down-screen. Renders no longer used go (`git rm`, with
+    their anchors).
   - Props by hand, few, each where it belongs (woodpiles against side
     walls, barrels and crates at the warehouse doors and the stalls, the
     handcart by the smithy, a bench by a door, nets on the quay), none in
@@ -415,47 +490,20 @@ Follow "Places made for the camera" above.
     px) lies under opaque pixels of a building or structure drawn in
     front of him. `PASS town_view`. All tests pass (the playthrough leaves
     by the north gate); `perf_render`'s town spots under 400 draw calls.
-  - Images: `screenshots.gd` gets `w_quay`, `w_road` (the road inland)
-    and `w_town` (the town zoomed out with the game camera, every town
-    sector built) beside `w_market`; the four at 1920×1080 by day as one
-    sheet, `tools/mockups/town_view.png`, viewed once. The owner looks at
-    it in the pull request before T92 and sends changes as a notes session
-    ("Read PLAN.md and apply these notes to the town: …", top model).
+  - Images: the last round's overview and routes as one sheet,
+    `tools/mockups/town_view.png` (`screenshots.gd` gets `w_town`,
+    `w_quay` and `w_road` beside `w_market`). The owner looks at it in the
+    pull request before T93 and sends changes as a notes session ("Read
+    PLAN.md and apply these notes to the town: …", top model).
   - Files: new `tools/town.py`, `tools/gen_world.py`,
     `data/world_saltmere.gd`, `data/spawns.gd`, `data/maps.gd`,
     `data/interiors.gd`, `data/props.gd`, `tiles/saltmere/bld_*` and
-    `bldshadow_*`, `tools/render_buildings.py` (`LOOKS` keys), `main.gd`
-    (`NPC_TYPES`' labels, `Minimap`'s labels), new
+    `bldshadow_*` (unused ones go), `main.gd` (`NPC_TYPES`' labels,
+    `Minimap`'s labels), new `tools/tests/town_preview.gd` and
     `tools/tests/town_view.gd`, `tools/tests/run_all.sh`,
     `tools/tests/*.gd` (town tiles), `dev_menu.gd`,
     `tools/mockups/town_view.png`, `CLAUDE.md` (the town lines, the
     screenshot list).
-
-- [ ] **T92 Every house in the slice's look** — model: Sonnet (budget 45)
-  — `final`
-  - Why: Gate 13's mixed house styles: beside the slice's four (T81–T90)
-    stand renders in the old tidy look ("too similar and too modern",
-    Gate 6; Later's line until now). After T91 is approved, so each house
-    is rendered once.
-  - `tools/render_buildings.py`: every building T91 keeps outside the
-    slice's four, and the farmhouse, gets a `LOOKS` entry in the slice's
-    look (the `village_cottage`, `village_house` and `village_smithy`
-    presets, `SHARED`'s wear, T86's thatch, T88's faded whitewash, L plans
-    like T89's where a footprint allows), no two alike; the Tarred Gull a
-    long, low inn in the same look (its tiles and door stay); the Harbour
-    Warehouse and the Tallow Store timber-and-stone stores with the same
-    wear; a door lantern on at most three of them (the inn's among them),
-    lit as T90's. At 1× (Gate 12b); the slice's four stay at 1.5×. The
-    lighthouse is T93's.
-  - Run `render_buildings.py` for them (about 3 min each), then
-    `--lanterns`.
-  - Test: all tests pass (`interior.gd`'s door-lamp count takes the new
-    lanterns); `town_view` passes.
-  - Images: `w_market` and `w_quay` at 1920×1080 by day as one sheet,
-    viewed once.
-  - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_*` and
-    `bldshadow_*`, `data/props.gd`, `tools/tests/interior.gd`,
-    `CLAUDE.md`.
 
 - [ ] **T93 The harbour's boats, lighthouse and shore** — model: Sonnet
   (budget 40) — `final`
@@ -470,7 +518,7 @@ Follow "Places made for the camera" above.
     waterline at the water's surface). `tools/town.py` puts two or three
     rowboats on the landing and one or two fishing boats at the quay and
     the jetty; the hand-drawn `ship` stays only for the province's wrecks.
-  - The lighthouse at true size in the slice's look (`render_buildings.py`:
+  - The lighthouse at true size in the kit's look (`render_buildings.py`:
     whitewashed stone, weathered, a lantern room), lit at night like T90's
     lamps.
   - The town's shore without islands: along the landing and the quay the
@@ -483,18 +531,43 @@ Follow "Places made for the camera" above.
     `tiles/saltmere/` (new files), `data/props.gd`, `data/maps.gd`,
     `tools/town.py`, `tools/gen_world.py`, `data/world_saltmere.gd`.
 
+- [ ] **T94 One palette over the screen (a test)** — model: Sonnet
+  (budget 30) — `sketch`
+  - Why: owner, after Gate 13 ("yes, with"): Mir 2 stored its art in 256
+    colours from one palette, which made everything in it belong together.
+    A test of the same idea over our whole screen, with a palette made
+    from our own shots (never Mir's: CLAUDE.md's original-content rule).
+  - New `tools/gen_palette.py`: 256 colours by median cut over our own
+    in-game shots (the `screenshots.gd` tour: the town by day and night,
+    the wilds, the Warrens, the Hollow Deep), written as a lookup texture
+    `tiles/palette_lut.png` (a 32×32×32 colour cube laid out as 1024×32,
+    each cell the nearest palette colour).
+  - `lighting.gdshader`: after the grade, each pixel takes its colour from
+    the lookup (nearest filtering, so no new colours), with an optional
+    4×4 ordered dither; vec4s only (no local arrays: phone WebGL). Off by
+    default; the dev menu gets a toggle (Palette: off, on, on with
+    dither), kept in the save, so the owner can compare on the phone.
+  - Test: all tests pass; `perf_render` within budget with it on.
+  - Images: the market by day and the Warrens, each off and on side by
+    side as one sheet, viewed once and committed as
+    `tools/mockups/palette.png` for the owner.
+  - Files: new `tools/gen_palette.py`, `tiles/palette_lut.png`,
+    `lighting.gdshader`, `main.gd` (`update_lights`: the uniforms),
+    `dev_menu.gd`, `CLAUDE.md`.
+
 - [ ] **GATE 13b** — owner plays from a new save on the phone (the dev
   menu to skip ahead) and looks at the town in the web build. Play notes:
   does the town look made now, not thrown together (nothing in the way,
-  one style, the market open like a dock); and Gate 13's play questions,
-  answered there from screenshots only: can you find both dungeon mouths
-  without getting lost (coordinates, the Map tab); is the walk to them
-  right (kept at Gate 13: 29 s and 63 s from the start); do the hunting
-  grounds feel like Mir's (how many monsters, how they toughen; the
-  mouths mob a level-1 hero, about 30 within 12 tiles); any stutter while
-  walking or long loads (on a desktop Saltmere loads in 0.35 s, and the
-  one slow frame of a walk, 27 ms, frees two sectors at once); does
-  levelling keep pace (T74)?
+  one style, the market open like a dock); the palette (T94, the dev
+  menu's toggle): off, on, or on with dither; and Gate 13's play
+  questions, answered there from screenshots only: can you find both
+  dungeon mouths without getting lost (coordinates, the Map tab); is the
+  walk to them right (kept at Gate 13: 29 s and 63 s from the start); do
+  the hunting grounds feel like Mir's (how many monsters, how they
+  toughen; the mouths mob a level-1 hero, about 30 within 12 tiles); any
+  stutter while walking or long loads (on a desktop Saltmere loads in
+  0.35 s, and the one slow frame of a walk, 27 ms, frees two sectors at
+  once); does levelling keep pace (T74)?
 
 ### Mir's scale: the supply run
 
@@ -738,4 +811,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-24 | Gate 13 review | DONE | ~55 | none (`.md` only); PR #130 (T68) green before its merge | Top model; no game code. Step check: `main` at T67's merge, T68's PR #130 open and green: merged on the owner's word (asked first). No play notes: the owner hadn't played and asked for screenshots. Godot ran here: seven shots at 1920×1080 by day (a scratch script, not committed), sent to the owner: the town zoomed out with the game camera, the market from the road inland, the landing, the harbour, the Map tab, and the Warrens' and Hollow Deep's mouths (28 and 32 monsters within 12 tiles of a level-1 hero); seven tap questions. Owner: the town "looks terrible", "a mess", "thrown together" (too crowded, props in odd places, mixed house styles, too many name tags), "the way we are building this needs to change"; the fix "a layout that makes use of our viewpoint", the crowded part above the camera, "a bit like a dock that have free space on one side", before the supply run; the three faults shown (beached ships at the landing, the Map tab's inn label, sand blotches in the harbour) fixed; the distances kept (A* from `S`: the Warrens 162 steps, 29 s; the Hollow Deep 352, 63 s); card files not now. Measured headless on a desktop: Saltmere (256×256) loads in 346 ms and walks at 2.05 ms a frame (p95 3.1 ms); `big_map` passes (load 1.79×, walk 1.24×), so T60 is closed; a walk's one slow frame (27 ms) frees two sectors at once (Later). New: "Places made for the camera" (judged from in-game shots, placed by hand, the viewpoint rules), T91–T93 and Gate 13b, which carries Gate 13's play questions; T71 shows its floors from the camera too. Since Gate 12d: T90 ~35 of 35, T59 ~25 of 40, T60 ~52 of 45 (stopped), T60b ~32 of 35, T61 ~25 of 40, T62 ~22 of 30, T63 ~25 of 35, T64 ~15 of 35, T64b ~32 of 40, T64c ~42 of 50, T65 ~45 of 45, T66 ~40 of 40, T67 ~50 of 50, T68 ~22 of 30. Archived Gate 12d's note, T90, T59–T68, Gate 13 and their Log rows (their CI cells as written, not re-read); the Parking lot cleared. |
+| 2026-11-24 | Gate 13 review | DONE | ~85 | none (`.md` only); PR #130 (T68) green before its merge | Top model; no game code. Step check: `main` at T67's merge, T68's PR #130 open and green: merged on the owner's word (asked first). No play notes: the owner hadn't played and asked for screenshots. Godot ran here: seven shots at 1920×1080 by day (a scratch script, not committed), sent to the owner: the town zoomed out with the game camera, the market from the road inland, the landing, the harbour, the Map tab, and the Warrens' and Hollow Deep's mouths (28 and 32 monsters within 12 tiles of a level-1 hero); seven tap questions. Owner: the town "looks terrible", "a mess", "thrown together" (too crowded, props in odd places, mixed house styles, too many name tags), "the way we are building this needs to change"; the fix "a layout that makes use of our viewpoint", the crowded part above the camera, "a bit like a dock that have free space on one side", before the supply run; the three faults shown (beached ships at the landing, the Map tab's inn label, sand blotches in the harbour) fixed; the distances kept (A* from `S`: the Warrens 162 steps, 29 s; the Hollow Deep 352, 63 s); card files not now. Measured headless on a desktop: Saltmere (256×256) loads in 346 ms and walks at 2.05 ms a frame (p95 3.1 ms); `big_map` passes (load 1.79×, walk 1.24×), so T60 is closed; a walk's one slow frame (27 ms) frees two sectors at once (Later). New: "Places made for the camera" (judged from in-game shots, placed by hand, the viewpoint rules), T91–T93 and Gate 13b, which carries Gate 13's play questions. After the pull request the owner asked how Mir builds its towns; researched (the owner lifted the no-web-search rule for it): Crystal's client code (`MapCode.cs`'s reader of Wemade's map files, `GameScene.cs`'s `DrawFloor`/`DrawObjects`, the `.wil` palette in `WeMadeLibrary.cs`), Korean sources (3D-rendered art, 256 colours) and Chinese map-making guides (objects 48 px wide, any height); medium.com, gamemeca.com and namu.wiki are blocked here, so those came through search excerpts. Owner: build the town Mir's way, "yes, with" the palette test: T91 the kit, T92 the layout from it with a preview loop and the quay across the screen, T93 as before, T94 the palette test; the rules gained a kit, an editor loop and composing for the screen; T71 shows its floors from the camera too. Since Gate 12d: T90 ~35 of 35, T59 ~25 of 40, T60 ~52 of 45 (stopped), T60b ~32 of 35, T61 ~25 of 40, T62 ~22 of 30, T63 ~25 of 35, T64 ~15 of 35, T64b ~32 of 40, T64c ~42 of 50, T65 ~45 of 45, T66 ~40 of 40, T67 ~50 of 50, T68 ~22 of 30. Archived Gate 12d's note, T90, T59–T68, Gate 13 and their Log rows (their CI cells as written, not re-read); the Parking lot cleared. |

@@ -29,8 +29,9 @@ its "One look" rule). Finished milestones and older Log rows are in
   thrown together" (too crowded, props in odd places, mixed house styles, too
   many name tags), so it is laid out for the camera: "the most crowded section
   being above the camera so nothing gets in the way. A bit like a dock that
-  have free space on one side." Placed by hand and judged from in-game shots,
-  never a plan picture (PLAN's "Places made for the camera", T91–T93). The
+  have free space on one side." Built Mir's way: a kit of pieces rendered
+  together, placed by hand and judged from in-game shots, never a plan
+  picture (PLAN's "Places made for the camera", T91–T93). The
   market must not be symmetrical (owner, after Gate 12d): no mirrored houses,
   stalls or lamps.
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,

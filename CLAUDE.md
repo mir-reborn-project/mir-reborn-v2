@@ -33,7 +33,8 @@ its "One look" rule). Finished milestones and older Log rows are in
   together, placed by hand and judged from in-game shots, never a plan
   picture (PLAN's "Places made for the camera", T91–T93). The
   market must not be symmetrical (owner, after Gate 12d): no mirrored houses,
-  stalls or lamps.
+  stalls or lamps. T92 laid it out from the kit in `tools/town.py`: the quay across
+  the screen, the market open to it, the houses up-screen (`tools/mockups/town_view.png`).
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.
@@ -56,8 +57,10 @@ needed. First import: `godot --headless --path . --import`.
 | `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
-| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. `w_market` the market from the road inland, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_8_59`, `h_48_44`, `h_11_44`, `h_27_46` the slice's four houses 1:1 with the HUD hidden, and `hn_8_59`, `hn_48_44`, `hn_11_44`, `hn_27_46` the same at midnight, T90; named by their top-left tiles since T64c), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
+| `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
+| `town_view.gd` | T92: no cobbled tile of the market, the quay or the road inland has more than 10% of a hero's rect under a building or stall slice drawn in front of him. |
+| `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, ~20 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
 code 1 on any failure). **CI runs this on every push**: results are on the
@@ -120,7 +123,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.
 - Spawn lists (T66): Saltmere's monsters come from `data/spawns.gd` `LISTS` (written by `gen_world.py`; `{at, r, kind, count, respawn, elite}`), filed per sector by `world.gd` at load; a listed monster has `m["area"]` and `revive_monster` re-homes it (`pick_area_tile`). Dungeons keep row-character spawns.
 - Town kit (T91): `render_buildings.py` `KIT`/`KIT_ONE_OFFS`/`KIT_SLICE` (`--kit [id ...]` renders them; `lamp=False` in a piece's overrides drops its door lantern) make `tiles/saltmere/bld_kit_<id>.png`, `bldshadow_kit_<id>` and `lantern_kit_<id>` (anchors in `data/props.gd`): seven new pieces, the Gull and farmhouse, and the slice's four (rendered from `LOOKS`), all at 1x. One look (owner, after T91): every thatched roof `thatch` (the fine straw; `thatch_b` unused), the work buildings (shed, loft, warehouse, smithy) `board_roof` (modelled boards and battens on a thin deck, moss on the lowest third), daub between dark timbers on every piece. A map's `"kit"` table (top-left tile -> id; `world.gd` `place_buildings`) makes a building draw a piece instead of its own `bld_<x>_<y>`; `gym_town_kit` shows them all, `tools/tests/kit.gd` checks it (shot: `tools/mockups/town_kit.png`).
-- Province (T65): `saltmere` is 256×256; the town is the 80×80 at `Maps.TOWN` (88, 176) (also `Interiors.TOWN`), every fixed Saltmere tile in `maps.gd`, `interiors.gd` and the tests is `Vector2i(x, y) + TOWN`, and `bld_<x>_<y>`/`lantern_`/`bldshadow_` names are the town's tile plus TOWN. `gen_world.py` builds the land (the `--province` picture's code) and pastes T64c's town; `D`/`R` (the Warrens) and `F`/`E` (the Hollow Deep) are in the land's crags. Heath is soil and frost sand until the new art.
+- Province (T65): `saltmere` is 256×256; the town is the 80×80 at `Maps.TOWN` (88, 176) (also `Interiors.TOWN`), every fixed Saltmere tile in `maps.gd`, `interiors.gd` and the tests is `Vector2i(x, y) + TOWN`, and `bld_<x>_<y>`/`lantern_`/`bldshadow_` names are the town's tile plus TOWN. `gen_world.py` builds the land (the `--province` picture's code) and pastes the town from `tools/town.py` (T92); `D`/`R` (the Warrens) and `F`/`E` (the Hollow Deep) are in the land's crags. Heath is soil and frost sand until the new art.
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
   the top explain every key. Maps: `saltmere` (overworld, rows from
@@ -163,7 +166,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
 - The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands at the near
-  end of his stall in the market at (26, 53) (T64c; behind a stall its roof would
+  end of his stall in the market at (37, 52) (T92; behind a stall its roof would
   hide him); his sprites are a Blender render
   (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
   "Attack" from the Interact clip).
@@ -215,10 +218,13 @@ locally to see them. Every green push also publishes a web build to the owner's 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
 1. `gen_world.py` → `data/world_saltmere.gd` (80×80 layout from shapes).
-   Placements after existing ones keep earlier spawns stable. Since T64c the town is
-   T64b's plan (`--town` draws it): the default run builds today's map, lays the town
-   over it in six layers, adds the portal steps, people and T87's things round the
-   slice's four houses (`round_houses`), checks every step is reachable, then writes.
+   Placements after existing ones keep earlier spawns stable. Since T92 the town is
+   `tools/town.py`, a hand-written list (every building a kit piece at its top-left tile,
+   stalls, lamps, props, boats, people, the rampart, each with what it is for; the quay
+   straight across the screen at x + y 96-99, the basin below): `stamp()` lays it over
+   today's map, `gen_world.py` checks every step is reachable and writes the map's `KIT`
+   table. `python3 tools/town.py` prints it with a rough camera check; place, run
+   `gen_world.py`, run `town_preview.gd`, look, adjust.
 2. `gen_tiles.py` → procedural textures/decals (water, hedges, decals, glows).
    `gen_noise.py` → `tiles/noise.png` (tileable noise for `ground.gdshader`).
    `gen_tiles.py palisade` writes only the rampart's `palisade_top`/`palisade_side`

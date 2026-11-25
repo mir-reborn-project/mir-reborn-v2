@@ -1,0 +1,39 @@
+extends SceneTree
+# T92's editor loop (not in run_all.sh): Saltmere's town from the game camera, about a minute. Saves to $SHOT_DIR
+# (default /tmp): town_all (zoomed out, every town sector built), town_market, town_quay and town_road at 1:1.
+#   xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 --rendering-driver opengl3 \
+#     --path . -s tools/tests/town_preview.gd
+# Place in tools/town.py, run tools/gen_world.py, run this, look, adjust.
+const TOWN := preload("res://data/maps.gd").TOWN
+var g
+var t := 0.0
+var step := -1
+var next_at := 2.0
+var shots := [["town_all", Vector2i(34, 54), 0.28], ["town_market", Vector2i(30, 57), 1.0],
+	["town_quay", Vector2i(38, 59), 1.0], ["town_road", Vector2i(21, 50), 1.0]]
+func _initialize() -> void:
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	g.daynight.paused = true
+	g.daynight.time = 0.5
+func _process(delta: float) -> bool:
+	t += delta
+	if step >= 0 and step < shots.size():   # held every frame: the game's first frames set the camera and HUD up
+		g.camera.zoom = Vector2.ONE * shots[step][2]
+		g.hud.visible = shots[step][2] == 1.0
+	if t < next_at:
+		return false
+	if step >= 0:
+		var dir := OS.get_environment("SHOT_DIR")
+		root.get_texture().get_image().save_png((dir if dir != "" else "/tmp").path_join(shots[step][0] + ".png"))
+		print("saved ", shots[step][0], " zoom ", g.camera.zoom, " current ", g.camera.is_current(), " vpcam ", root.get_viewport().get_camera_2d(), " cam ", g.camera)
+	step += 1
+	if step == shots.size():
+		return true
+	var p: Vector2i = shots[step][1] + TOWN
+	g.player = p; g.draw_grid = Vector2(p); g.target = p
+	g.world.update_sectors(true)
+	g.camera.zoom = Vector2.ONE * shots[step][2]
+	g.hud.visible = shots[step][2] == 1.0
+	next_at = t + 1.5
+	return false

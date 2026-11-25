@@ -93,8 +93,9 @@ const MAPS := {
 			{"rect": Rect2i(0, 0, 112, 100), "day": "barrows_day", "night": "barrows_night"},
 			{"rect": Rect2i(168, 196, 55, 60), "day": "marsh_day", "night": "marsh_night"},
 		],
-		"sound_spots": [{"id": "anvil", "tile": Vector2i(30, 47) + TOWN, "every": [5.0, 14.0], "day_only": true}],
+		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
+		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
 		"default_ground": "grass",
 		"ground": {
 			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",
@@ -163,10 +164,10 @@ const MAPS := {
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).
 		"structures": {"m": "stall", "z": "barrow", "f": "shrine", ">": "tower"},
-		# The smithy forge (building 27,46..33,52 since T64c, hearth against its north wall): burns day and night,
+		# The smithy forge (building 38,44..44,50 since T92, hearth against its north wall): burns day and night,
 		# so it is a map light, not one of the lamps that switch on at dusk.
-		"fires": [{"at": Vector2(30.0, 46.6) + Vector2(TOWN), "lift": 40, "size": 1.7}],
-		"lights": [{"tile": Vector2i(30, 47) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3}],
+		"fires": [{"at": Vector2(41.0, 44.6) + Vector2(TOWN), "lift": 40, "size": 1.7}],
+		"lights": [{"tile": Vector2i(41, 45) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3}],
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
 		"crowds": true,
 		"spawns": {"g": "bramble", "a": "ashen", "s": "skeleton"},   # f and z are T67's shrine and barrow

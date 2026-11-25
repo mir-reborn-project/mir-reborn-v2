@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T92, the town laid out from the kit) has a green CI check, then merge it (never merge a red one). Look at `tools/mockups/town_view.png` in it first (T92's card): to change the town, send a notes session before T93 ("Read PLAN.md and apply these notes to the town: …", top model).
+- **Before starting:** check that this session's pull request (T92, the town laid out from the kit, and the rock kit and headland cards) has a green CI check, then merge it (never merge a red one). Look at `tools/mockups/town_view.png` in it first (T92's card): to change the town, send a notes session before T93 ("Read PLAN.md and apply these notes to the town: …", top model).
 - **Model:** Sonnet (T93's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T93 The harbour's boats, lighthouse and shore (`@rowboat` and `@fishing_boat` built in code, the lighthouse at true size, the town's shore in one clean line). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T93 The harbour's boats and shore (`@rowboat` and `@fishing_boat` built in code, the town's shore in one clean line). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -505,31 +505,92 @@ layout is judged in its final style.
     `tools/mockups/town_view.png`, `CLAUDE.md` (the town lines, the
     screenshot list).
 
-- [ ] **T93 The harbour's boats, lighthouse and shore** — model: Sonnet
-  (budget 40) — `final`
+- [ ] **T93 The harbour's boats and shore** — model: Sonnet (budget 40) — `final`
   - Why: Gate 13: the landing's boats were the old hand-drawn two-masted
-    ship, sails set, on the sand and overlapping; the striped lighthouse is
-    the old 3×3 render (Later's true-size line); sand blotches float in
-    the water off the quay and the landing.
+    ship, sails set, on the sand and overlapping; sand blotches float in
+    the water off the quay and the landing. (The lighthouse moved to T93c,
+    owner after T92.)
   - `tools/render_props3d.py`, built in code like `"@well"`, real size with
     their shadows: `@rowboat` (a clinker-built open boat about 5 m long,
     oars shipped, drawn up on the shingle) and `@fishing_boat` (about 8 m,
     one mast stepped, its sail furled, nets in the stern, moored with its
     waterline at the water's surface). `tools/town.py` puts two or three
-    rowboats on the landing and one or two fishing boats at the quay and
-    the jetty; the hand-drawn `ship` stays only for the province's wrecks.
-  - The lighthouse at true size in the kit's look (`render_buildings.py`:
-    whitewashed stone, weathered, a lantern room), lit at night like T90's
-    lamps.
+    rowboats on the landing and one or two fishing boats at the quay; the
+    hand-drawn `ship` stays only for the province's wrecks.
   - The town's shore without islands: along the landing and the quay the
     sand meets the water in one clean, slightly ragged line (Saltmere's
     water border in `"splat"`, or the shore tiles in `tools/town.py`).
   - Test: all tests pass; `town_view` passes.
   - Images: the landing and the quay at 1920×1080 by day as one sheet,
     viewed once.
-  - Files: `tools/render_props3d.py`, `tools/render_buildings.py`,
-    `tiles/saltmere/` (new files), `data/props.gd`, `data/maps.gd`,
-    `tools/town.py`, `tools/gen_world.py`, `data/world_saltmere.gd`.
+  - Files: `tools/render_props3d.py`, `tiles/saltmere/` (new files),
+    `data/props.gd`, `data/maps.gd`, `tools/town.py`, `tools/gen_world.py`,
+    `data/world_saltmere.gd`.
+
+- [ ] **T93b The rock kit** — model: top model (budget 50) — `final`
+  - Why: owner, after T92: elevation "can't be a cube with a texture on
+    each side". Today's `^` (and `C`, the dungeon walls) are blocks: a top
+    texture and two side textures. Mir had no heights at all: the map is
+    one flat plane, and cliffs are pre-rendered objects cut into strips
+    and placed on cells, their faces always toward the camera, the raised
+    ground simply lying up-screen of the face and the cells under the face
+    unwalkable; designers built them from a library of pieces (runs,
+    corners, ends, steps). Path of Exile does the same with 3D modules
+    whose edges match. We render ours, like the town kit (T91).
+  - `tools/render_rocks.py` (new; the sun, camera and passes of
+    `render_buildings.py`): a kit of rock pieces in the kit's look: real
+    displaced rock (a CC0 Poly Haven rock texture and its displacement, or
+    sculpted noise), grass and sea pinks on the top edge, scree at the foot;
+    a land set and a shore set (wet rock, weed and a foam line at the
+    foot, standing in water). Pieces, each facing down-screen, about 2-4 m
+    high: straight runs along x and along y (two lengths each), outer
+    corner, inner corner, two ends, a run of steps (walkable), and two
+    loose boulders. Written as `tiles/saltmere/rock_<id>.png` with
+    `rockshadow_<id>` and anchors in `data/props.gd`; drawn as sliced,
+    depth-sorted structures like buildings (`place_structures`).
+  - A map's `"rocks"` table (top-left tile -> piece id, like `"kit"`):
+    the piece's footprint is solid except its steps.
+  - New gym `gym_rocks` (`data/gyms.gd`): every piece on grass and in
+    water, a small plateau built from them with steps up, the hero on top
+    and below. Test: new `tools/tests/rocks.gd` (in `run_all.sh`): one
+    structure per table entry, each drawing its piece; the steps walkable,
+    the faces not; the hero on the plateau is not hidden (`town_view`'s
+    10% rule). All tests pass.
+  - Images: the gym from the game camera at 1920×1080 by day, viewed
+    once, committed as `tools/mockups/rock_kit.png` for the owner (an
+    owner look before T93c, like T91's kit).
+  - Not in this card: replacing `^` in the province's crags and the
+    dungeons (cards at a gate once the kit passes).
+  - Files: new `tools/render_rocks.py`, `tiles/saltmere/rock_*`,
+    `data/props.gd`, `world.gd` (`place_structures`: the `"rocks"` table),
+    `data/maps.gd` (the key in the comments), `data/gyms.gd`, new
+    `tools/tests/rocks.gd`, `tools/tests/run_all.sh`,
+    `tools/mockups/rock_kit.png`, `CLAUDE.md`.
+
+- [ ] **T93c The headland and the lighthouse** — model: top model (budget
+  50) — `final`
+  - Why: owner, after T92: "where a lighthouse would be placed": on a
+    headland or a rocky island with a causeway, not on the beach. The
+    striped lighthouse is the old 3×3 render (Later's true-size line).
+  - `tools/town.py`: a rocky point closing the harbour basin on its east
+    side, built from T93b's shore pieces, its faces toward the camera
+    (the basin below them); a causeway of set stones from the quay's east
+    end along the point (walkable, 2-3 tiles wide), steps up onto a ledge
+    round the tower; boulders where the point meets the sea. Whether it is
+    a headland or an islet joined by the causeway is decided in the
+    preview rounds (`town_preview.gd`), the one that reads better from the
+    camera; logged.
+  - The lighthouse at true size in the kit's look (`render_buildings.py`:
+    whitewashed stone, weathered, a lantern room), a one-off on the point;
+    its lantern lit at night like T90's lamps. The old
+    `bld_148_239`/`bldshadow_148_239` go.
+  - Test: `town_view` gains the causeway as a route; all tests pass.
+  - Images: the point by day and at night at 1920×1080 and the town
+    zoomed out, one sheet, `tools/mockups/headland.png`, viewed once.
+  - Files: `tools/town.py`, `tools/gen_world.py`, `data/world_saltmere.gd`,
+    `tools/render_buildings.py`, `tiles/saltmere/` (new and gone files),
+    `data/props.gd`, `data/maps.gd`, `tools/tests/town_view.gd`,
+    `tools/mockups/headland.png`.
 
 - [ ] **T94 One palette over the screen (a test)** — model: Sonnet
   (budget 30) — `sketch`
@@ -725,7 +786,7 @@ layout is judged in its final style.
   anywhere since Gate 12d.
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
 - The rampart (a small wooden rampart since T64b's note) and its gates:
-  the same true-size check as the houses (the lighthouse is T93's). The
+  the same true-size check as the houses (the lighthouse is T93c's). The
   slice's street ends at a town gate.
 - If the phone stutters at sector borders (Gate 13b): free at most one
   sector a frame, as builds are (on a desktop, a walk's one slow frame,
@@ -815,3 +876,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-11-24 | T91 The town kit | DONE | ~55 | not yet read | Seven new pieces (`shed` 4x5, `cottage_a`, `cottage_b` 6x7, `loft` 4x8, `townhouse` 7x8, `townhouse_l` 7x8, `warehouse` 10x8) at 1x, lanterns on three (`cottage_a`, `townhouse`, `townhouse_l`), the slice's four copied under kit names (still 1.5x) and the Tarred Gull and farmhouse re-rendered in the village look (`render_buildings.py --kit`, about 8 min a piece here, not 3); `world.gd` reads the map's `"kit"` table, `gym_town_kit` and `tools/tests/kit.gd` (in `run_all.sh`), shot in `tools/mockups/town_kit.png`; playthrough passes locally. Departures: the ridge always runs along the footprint's long side (timber_house has no other), the gym has three rows not two (it will not fit one screen otherwise), and a new `lamp=False` switch turns the door lantern off per piece (`lantern` was never a switch). `cottage_a` and `cottage_b` share a silhouette (different roofs, walls, door, windows). |
 | 2026-11-24 | Owner request: the kit in one look | DONE | ~80 (over the 40 for a request: the owner looked and chose round by round) | not yet read | Owner: the kit's pieces "dont fit a cohesive artistic style"; a contact sheet showed why (two thatch photos 4.6x apart in scale, flat photo board roofs beside modelled thatch, tarred and planked walls, the slice's four at 1.5x and softer). Owner's taps: board roofs for the work buildings, modelled as well as the thatch; the fine thatch (`thatch`) everywhere; daub and timber on every piece; one pilot first (the net loft), then "Yes" to the rest and a thinner eave. New `render_buildings.py` `board_roof` (boards ~0.3 m eave to ridge, ragged feet, a few curled, battens over the joints, `roof_age` moss on the lowest third, a thin deck sunk 0.1 m so the warp never pokes it through); the warehouse's walls and the smithy's gable in daub; the slice's four rendered from `LOOKS` at 1x under their kit names (the town's own `bld_<x>_<y>` untouched until T92). All thirteen re-rendered (~2-4 min a piece here); `kit.gd` and the playthrough pass locally; `tools/mockups/town_kit.png` re-shot and `town_kit_pieces.jpg` added. |
 | 2026-11-25 | T92 The town laid out from the kit | DONE | ~78 (over the 55: the first round's zoom, a spawn list in the market, CI's two fails) | run 298 red: `spawns` (seven of the stamp's own lists within 18 of the new east gate) and `interior doors` (the farmhouse 66 steps away once its gate went); fixed (the lists step away from the gates; the farmhouse gate at (37, 43) by the lane between the warehouse and the smithy, the farmer a step aside), both pass locally; the next run read before the final message | New `tools/town.py`: eight kit buildings and the old lighthouse, four stalls, four lamps, the props, two boats on the water and the people, each a line with what it is for; the quay straight across the screen (x + y 96-99) with the basin below, the road inland from the north gate first south then straight down the screen, the market between the Harbour Warehouse (north) and the Tarred Gull (west) open to the quay and the landing, the work buildings along the north wall on the coast road east, the rampart round them (north, west, east and farmhouse gates; the farmhouse gate moved to the lane between the warehouse and the smithy). `gen_world.py` stamps it (T64b's layers, `round_houses` and the `--town` pictures went) and writes `World.KIT`; 32 unused `bld_`/`bldshadow_` renders and their anchors went. Three rounds with `town_preview.gd`, each overview viewed: round 1 the overview zoom was too close (the window's 1.5 content scale: 0.28 shows the town) and a spawn list stood on the market (lists now keep off the town); round 2 `town_view` failed 6 tiles beside the stall ends (barrels and goods there now); round 3 0 of 360. Departures: the farmhouse draws the kit's `farmhouse` (outside the town, one table line); Saltcooper's is `cottage_b` so the three lit doors stay Netmender's, Chandler's and Ropewalker's (`interior.gd` counts three); the ropewalk went and there is no nets prop (none exists); the lighthouse stays on its tile for T93; the sand blotches on the beach are T93's. |
+| 2026-11-25 | Owner request: elevation and the lighthouse (planning) | DONE | ~3 | none (`.md` only) | Owner, after T92: the lighthouse belongs on a headland or a rocky island with a causeway, and elevation "can't be a cube with a texture on each side"; asked how Mir and Path of Exile do it. Answered (Mir: one flat plane, cliffs are pre-rendered objects in strips from a library of pieces, faces toward the camera, raised ground lying up-screen, cells under the face unwalkable; PoE: 3D modules with matching edges, as far as known from outside). New cards: T93 keeps the boats and shore (the lighthouse moved out), T93b the rock kit, T93c the headland and the lighthouse. |

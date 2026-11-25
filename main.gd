@@ -86,7 +86,8 @@ const EXPLORE_R := 6
 const SLICE_W := 16         # building sprites are cut into columns this wide for depth sorting
 
 const NPC_TYPES := {
-	"sentry": {"names": ["Sentry"], "set": "sentry", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0, "col": Color(0.55, 0.75, 1.0)},
+	"sentry": {"names": ["Sentry"], "set": "sentry", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0, "col": Color(0.55, 0.75, 1.0),
+		"label": false},   # T92: only people with names of their own wear name tags
 	# T51: the Saltbinder's bound Drowned (spawned by Bind the Drowned, never placed by a map)
 	# T58: the wood's animals (update_wild); "wild" ones graze, run from the hero, and nobody harms them
 	"stag": {"names": ["Red Stag"], "set": "stag", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
@@ -101,9 +102,10 @@ const NPC_TYPES := {
 		"col": Color(0.4, 0.45, 0.6), "label": false, "wild": true, "blob": 7.0, "alert": 3, "flies": true},
 	"thrall": {"names": ["Bound Drowned"], "set": "drowned", "tint": Color(0.7, 1.0, 0.8), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.95, 0.8), "label": false},
-	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk",
+	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk", "label": false,
 		"women": ["Fishmonger", "Net Mender"], "tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
-	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6)},
+	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6),
+		"label": false},
 	# "shop": click to trade (shop_ui.gd); "face": fixed facing instead of a random one
 	"merchant": {"names": ["Odric the Pedlar"], "set": "merchant", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(1.0, 0.78, 0.35), "shop": true, "face": "180"},
@@ -277,7 +279,7 @@ class Minimap extends Control:
 					continue
 				var pp := grid_to_mini(Vector2(pt) + Vector2(0.5, 0.5))
 				draw_circle(pp, 3.5, p["color"])
-				if full and Maps.MAPS.has(p["to"]):    # dungeon mouths and stairs, not house doors
+				if full and Maps.MAPS.has(p["to"]) and Maps.MAPS[p["to"]].get("theme") != "saltmere":    # dungeon mouths and stairs, not house doors (T92: nor the inn)
 					var lbl: String = p["label"]
 					var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 					var lp := pp + Vector2(-lw * 0.5, -9)

@@ -5,7 +5,7 @@ const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a provinc
 var g
 var t := 0.0
 var step := 0
-var spots := [["w_plaza", Vector2i(22, 55) + TOWN], ["w_market", Vector2i(20, 49) + TOWN], ["w_docks", Vector2i(30, 67) + TOWN], ["w_lighthouse", Vector2i(60, 61) + TOWN], ["w_behind", Vector2i(12, 58) + TOWN], ["w_shore", Vector2i(62, 67) + TOWN], ["w_woods", Vector2i(12, 9) + TOWN], ["w_merchant", Vector2i(26, 55) + TOWN], ["w_behind_house", Vector2i(30, 45) + TOWN], ["w_gear", Vector2i(21, 56) + TOWN], ["w_street", Vector2i(49, 54) + TOWN], ["w_inn", Vector2i(38, 53) + TOWN], ["h_8_59", Vector2i(14, 66) + TOWN], ["h_48_44", Vector2i(55, 52) + TOWN], ["h_11_44", Vector2i(18, 52) + TOWN], ["h_27_46", Vector2i(34, 53) + TOWN], ["hn_8_59", Vector2i(14, 66) + TOWN], ["hn_48_44", Vector2i(55, 52) + TOWN], ["hn_11_44", Vector2i(18, 52) + TOWN], ["hn_27_46", Vector2i(34, 53) + TOWN]]   # h_*: T88, the plaza's houses 1:1 (hero past the front corner, HUD hidden, camera lifted 230 px)
+var spots := [["w_plaza", Vector2i(30, 57) + TOWN], ["w_town", Vector2i(34, 54) + TOWN], ["w_market", Vector2i(24, 54) + TOWN], ["w_quay", Vector2i(38, 59) + TOWN], ["w_road", Vector2i(20, 46) + TOWN], ["w_docks", Vector2i(34, 63) + TOWN], ["w_lighthouse", Vector2i(60, 61) + TOWN], ["w_behind", Vector2i(10, 55) + TOWN], ["w_shore", Vector2i(62, 67) + TOWN], ["w_woods", Vector2i(12, 9) + TOWN], ["w_merchant", Vector2i(36, 54) + TOWN], ["w_behind_house", Vector2i(14, 52) + TOWN], ["w_gear", Vector2i(28, 56) + TOWN], ["w_street", Vector2i(49, 53) + TOWN], ["w_inn", Vector2i(18, 62) + TOWN], ["h_7_57", Vector2i(13, 64) + TOWN], ["h_46_44", Vector2i(53, 52) + TOWN], ["h_7_44", Vector2i(14, 52) + TOWN], ["h_38_44", Vector2i(45, 51) + TOWN], ["hn_7_57", Vector2i(13, 64) + TOWN], ["hn_46_44", Vector2i(53, 52) + TOWN], ["hn_7_44", Vector2i(14, 52) + TOWN], ["hn_38_44", Vector2i(45, 51) + TOWN]]   # h_*: T88, the plaza's houses 1:1 (hero past the front corner, HUD hidden, camera lifted 230 px)
 var next_at := 1.0
 var start_screen: Control
 func _initialize() -> void:
@@ -46,6 +46,7 @@ func _process(delta: float) -> bool:
 			if spots[step][0].begins_with("h") and g.map_id != "saltmere":
 				g.load_map("saltmere", "S")   # w_inn leaves the hero on the inn's step
 			put(spots[step][1])
+			g.camera.zoom = Vector2.ONE * (0.28 if spots[step][0] == "w_town" else 1.0)   # T92: w_town, the whole town
 			g.daynight.time = 0.0 if spots[step][0].begins_with("hn_") else 0.5   # T90: hn_* are the houses at midnight
 			if spots[step][0].begins_with("h"):
 				g.hud.visible = false
@@ -63,7 +64,7 @@ func _process(delta: float) -> bool:
 		# the trade panel, as it opens next to the merchant (w_inn stands on the inn's portal step: come back out)
 		if g.map_id != "saltmere":
 			g.load_map("saltmere", "S")
-		put(Vector2i(27, 54) + TOWN)
+		put(Vector2i(37, 53) + TOWN)
 		for n in g.npcs:
 			if n["kind"] == "merchant":
 				g.open_shop(n)
@@ -113,12 +114,12 @@ func _process(delta: float) -> bool:
 		# midnight in Saltmere, next to the lamppost nearest the plaza
 		g.load_map("saltmere", "S")
 		g.daynight.time = 0.0
-		var best := Vector2i(22, 55) + TOWN
+		var best := Vector2i(30, 57) + TOWN
 		var bd := 1e9
 		for y in g.map_h:
 			for x in g.map_w:
-				if g.map_def["rows"][y][x] == "l" and Vector2(x - 22 - TOWN.x, y - 55 - TOWN.y).length() < bd:
-					bd = Vector2(x - 22 - TOWN.x, y - 55 - TOWN.y).length()
+				if g.map_def["rows"][y][x] == "l" and Vector2(x - 30 - TOWN.x, y - 57 - TOWN.y).length() < bd:
+					bd = Vector2(x - 30 - TOWN.x, y - 57 - TOWN.y).length()
 					best = Vector2i(x + 1, y + 1)
 		put(best)
 		step += 1

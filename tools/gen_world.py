@@ -31,7 +31,6 @@ import sys
 import random
 
 PROVINCE = "--province" in sys.argv       # T64: draw the 256x256 province on paper, change no data file
-TOWNPLAN = "--town" in sys.argv           # T64b: draw the town re-laid as a fishing village that grew, change no data file
 N = 80
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "world_saltmere.gd")
 rnd = random.Random(1987)
@@ -417,11 +416,8 @@ for x0, y0, portal in ((8, 45, "4"), (34, 58, "5")):
     put(x0 + 3, y0 + 8, get(x0 + 2, y0 + 8))
     put(x0 + 2, y0 + 8, portal)
 
-# ------------------------------------------------------------------ things round the houses (T87)
-# Own random sequence after T82b's, ground and prop characters only: A woodpile, U handcart, p hurdle
-# along x, t hurdle along y, Y bench, and today's k (barrels, crates, goods), on the dirt apron tiles
-# touching each of the four houses.
-HOUSES = [("N", 8, 58), ("X", 8, 45), ("X", 34, 58), ("O", 22, 46)]       # char, top-left tile
+# ------------------------------------------------------------------ walking checks (the things round the houses
+# are tools/town.py's since T92)
 PASS = set(".,:_=+123456789JDFRfgasz") | set("GvuMQqS")
 SOLID_NEAR = set("XxNVOIiBwHnLWh^TPbolkyZcrjmAUptY~C")
 
@@ -445,100 +441,9 @@ def reach(start):
     return seen
 
 
-def house_box(ch, x0, y0):
-    """The box round the house whose top-left tile is (x0, y0): its own tiles, flooded (T64c: a neighbour of the same
-    kind, as in the new town, is not counted; for today's four the same box as before)."""
-    seen, todo = {(x0, y0)}, [(x0, y0)]
-    while todo:
-        x, y = todo.pop()
-        for dx, dy in N4:
-            q = (x + dx, y + dy)
-            if q not in seen and get(*q) in ch:
-                seen.add(q)
-                todo.append(q)
-    return min(p[0] for p in seen), min(p[1] for p in seen), max(p[0] for p in seen), max(p[1] for p in seen)
-
-
-def pieces(tiles):
-    """How many 4-connected pieces a set of tiles makes."""
-    left, n = set(tiles), 0
-    while left:
-        todo = [left.pop()]
-        n += 1
-        while todo:
-            x, y = todo.pop()
-            for dx, dy in N4:
-                if (x + dx, y + dy) in left:
-                    left.discard((x + dx, y + dy))
-                    todo.append((x + dx, y + dy))
-    return n
-
-
-def round_houses(houses, plaza):
-    """T87's things round each house (char, top-left tile) by its Random(1213); plaza: where reach() starts."""
-    rnd5 = random.Random(1213)
-    for ch, hx, hy in houses:
-        chars = {"N": "NV", "X": "Xx", "O": "O"}[ch]
-        x0, y0, x1, y1 = house_box(chars, hx, hy)
-        body = {(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in chars}     # T89: an L too
-        doors = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if get(x, y) in "Vx"]
-        keep = set()                 # a door's tile, the portal in front of it and the tiles either side
-        for dx_, dy_ in doors:
-            for ox in (-1, 0, 1):
-                for oy in (1, 2):
-                    keep.add((dx_ + ox, dy_ + oy))
-        if ch == "O":                # the smithy's open front stays clear
-            for x in range(x0 + 1, x1):
-                keep.update({(x, y1 + 1), (x, y1 + 2)})
-        touch = lambda x, y: any((x + a, y + b) in body for a in (-1, 0, 1) for b in (-1, 0, 1))
-        cand = [(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)
-                if get(x, y) in ",." and not (x0 <= x <= x1 and y0 <= y <= y1) and (x, y) not in keep and touch(x, y)]
-        # T89: an L's notch (inside its box, not the house): 1-2 things against its two inner walls
-        notch = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
-                 if (x, y) not in body and get(x, y) in ",." and ((x, y - 1) in body or (x - 1, y) in body)]
-        base = reach(plaza)
-        for cand, lo, hi in ((cand, 3, 5), (notch, 1, 2)):
-            if not cand:
-                continue
-            want = rnd5.randint(lo, hi)
-            placed = 0
-            rnd5.shuffle(cand)
-            for x, y in cand:
-                if placed >= want:
-                    break
-                # against a front (+v) wall, a back wall, a -u wall, a +u wall: the house's own tiles, so an L's notch too
-                south, north = (x, y - 1) in body, (x, y + 1) in body
-                west, east = (x + 1, y) in body, (x - 1, y) in body
-                opts = ["k", "A", "A", "U"]
-                if south and not west and not east:
-                    opts += ["Y"]
-                if north and not west and not east:
-                    opts += ["p", "p"]
-                if (west or east) and not north and not south:
-                    opts += ["t"]
-                c = rnd5.choice(opts)
-                old = get(x, y)
-                put(x, y, c)
-                after = reach(plaza)
-                # nothing the street reached may be cut off, and the way round the house stays open
-                ok = (base - {(x, y)}) <= after
-                if ok:      # T64c: the ring round the house in no more pieces than before (today's four: one piece)
-                    ring_of = lambda got: {(a, b) for b in range(y0 - 2, y1 + 3) for a in range(x0 - 2, x1 + 3)
-                                           if not (x0 <= a <= x1 and y0 <= b <= y1) and (a, b) in got}
-                    ok = pieces(ring_of(after)) <= pieces(ring_of(base))
-                if ok:
-                    placed += 1
-                    base = after
-                else:
-                    put(x, y, old)
-            print("round the house at", (x0, y0), "(in the notch)" if cand is notch else "", ":", placed, "things")
-
-
-round_houses(HOUSES, (18, 56))
-
-# ------------------------------------------------------------------ output: at the end of the file (T64c: the town
-# is laid out again by the T64b plan below before the rows are written)
-GAME = not (PROVINCE or TOWNPLAN)
+# ------------------------------------------------------------------ output: at the end of the file (T92: the town
+# is laid out again from tools/town.py below before the rows are written)
+GAME = not PROVINCE
 rows = ["".join(r) for r in G]
 
 
@@ -867,420 +772,13 @@ if PROVINCE or GAME:
         print("wrote", out[0] if out else "province.png")
 
 
-# ================================================================== T64b: the town on paper
-#   python3 tools/gen_world.py --town tools/mockups/town.png     (writes town_growth.png beside it)
-# Everything outside the town is today's map (above). The town is cleared and laid out again in the order a
-# fishing village grows, each layer on the last: 1 the landing, 2 the road inland, 3 the crossroads market,
-# 4 the harbour, 5 infill, 6 a small wooden rampart and the newer houses outside it. Picture only: data/world_saltmere.gd
-# stays as it is (T64c writes the approved plan). Every door is on its building's south face (+y), as today's
-# renders and interiors need; buildings stay on the grid and never touch.
-if TOWNPLAN or GAME:                      # T64c: the default run builds the plan too, and writes it
+if GAME:                                  # T92: the town is tools/town.py's hand-written list (T64b's six layers went)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import town as TOWN_LIST
     T = [row[:] for row in G]
-    tg = lambda x, y: T[y][x] if 0 <= x < N and 0 <= y < N else "^"
-
-    def tp(x, y, c, only=None):
-        if 0 <= x < N and 0 <= y < N and (only is None or T[y][x] in only):
-            T[y][x] = c
-
-    def trect(x0, y0, x1, y1, c, only=None):
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                tp(x, y, c, only)
-
-    def street(pts, ws, c=":", only=".,_"):
-        """Paint a street along a polyline; ws: its width at each point (it widens and narrows between them)."""
-        for (a, wa), (b, wb) in zip(zip(pts, ws), zip(pts[1:], ws[1:])):
-            n = int(math.hypot(b[0] - a[0], b[1] - a[1]) * 4) + 1
-            for i in range(n + 1):
-                t = i / n
-                px, py, r = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (wa + (wb - wa) * t) / 2
-                for y in range(int(py - r - 1), int(py + r + 2)):
-                    for x in range(int(px - r - 1), int(px + r + 2)):
-                        if (x - px) ** 2 + (y - py) ** 2 <= r * r + 0.01:
-                            tp(x, y, c, only)
-
-    def inside(px, py, poly):
-        hit = False
-        for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
-            if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
-                hit = not hit
-        return hit
-
-    BLD = []                    # every building of the plan, in the order it was built
-    KINDS = {"cottage": ("N", "V"), "townhouse": ("X", "x"), "warehouse": ("B", "w"), "smithy": ("O", None),
-             "inn": ("I", "i"), "lighthouse": ("L", None)}
-
-    def house(name, kind, x0, y0, w, d, door=None, interior=None, ell=False, note=""):
-        """A building, w x d tiles from (x0, y0); door: its column counted from x0 (on the south face).
-        ell: T89's L (the range across the back w x 4, the wing at the front left 4 wide, the notch open)."""
-        body, dch = KINDS[kind]
-        x1, y1 = x0 + w - 1, y0 + d - 1
-        trect(x0, y0, x1, y1, body)
-        if ell:
-            trect(x0 + 4, y0 + 4, x1, y1, ",")
-        dt = None
-        if dch:
-            dt = (x0 + (door if door is not None else (w - 1) // 2), y1)
-            tp(*dt, dch)
-        BLD.append(dict(name=name, kind=kind, box=(x0, y0, x1, y1), door=dt, interior=interior, note=note,
-                        layer=len(SNAP) + 1))
-
-    def wing(name, x0, y0, x1, y1):
-        """Infill: a lean-to or wing grown onto a building already built (same body char: it stays one building)."""
-        b = next(b for b in BLD if b["name"] == name)
-        trect(x0, y0, x1, y1, KINDS[b["kind"]][0])
-        bx0, by0, bx1, by1 = b["box"]
-        b["box"] = (min(bx0, x0), min(by0, y0), max(bx1, x1), max(by1, y1))
-        b["note"] = (b["note"] + "; " if b["note"] else "") + "wing grown on (layer 5)"
-
-    SNAP = []                   # the town after each layer: (title, rows)
-
-    def snap(title):
-        SNAP.append((title, [r[:] for r in T]))
-
-    # ---- the ground before the village: grass to the strand, sea from y 68 (today's piers, ships and wall gone)
-    trect(6, 43, 57, 64, ".")
-    trect(6, 65, 57, 67, "_")
-    trect(5, 68, 58, 79, "~")
-    trect(60, 63, 62, 65, "_")                       # the lighthouse comes with the harbour (layer 4)
-    COVE = (20.5, 68.5, 4.8, 6.6)                    # the landing: a cove cut into the strand (centre, half-axes)
-    cove = lambda x, y, k=1.0: ((x - COVE[0]) / COVE[2]) ** 2 + ((y - COVE[1]) / COVE[3]) ** 2 <= k * k
-    for y in range(56, 68):
-        for x in range(6, 40):
-            if cove(x, y):
-                tp(x, y, "~")
-            elif cove(x, y, 1.55):
-                tp(x, y, "_")
-
-    # ---- 1. the landing: boats drawn up on the beach, the first cottages and fish cellars tight round it, gable end
-    # to the sea (deeper than wide, door on the sea side)
-    for x, y in ((17, 63), (24, 63), (22, 61)):
-        tp(x, y, "Z", "_")                           # boats drawn up (picture: the ship marks)
-    house("Netmender's Cottage", "cottage", 8, 59, 6, 7, door=2, interior="cottage_west", note="slice house, moved")
-    house("Fish cellar", "cottage", 15, 57, 4, 5, door=1, note="fish cellar (a cottage by another name)")
-    house("Cellar by the cove", "cottage", 24, 57, 4, 5, door=1, note="fish cellar (a cottage by another name)")
-    house("Cove Cottage", "cottage", 29, 59, 5, 6, door=2, note="the oldest house on the east side")
-    snap("1  the landing")
-
-    # ---- 2. the road inland: from the beach up to the north gate (where it is today), swinging east of its line as it
-    # climbs, with houses along it on narrow plots
-    ROAD_IN = [(21, 61), (22.6, 58), (23.6, 55), (22.6, 51.6), (20.4, 49), (19.6, 46.5), (19, 44.2)]
-    street(ROAD_IN, [3, 4, 4.6, 4, 3.2, 3, 3])
-    house("Chandler's Townhouse", "townhouse", 11, 44, 7, 8, door=2, interior="townhouse_north", ell=True,
-          note="slice house, moved; T89's L, its notch to the road")
-    house("Pilot's Cottage", "cottage", 22, 44, 4, 6, door=1, note="a narrow plot by the gate")
-    house("The smithy", "smithy", 27, 46, 7, 7, note="slice house, moved; open front to the market")
-    snap("2  the road inland")
-
-    # ---- 3. the crossroads: the coast road (east and west along the shore) meets the road inland and the way
-    # widens into the market, an uneven funnel: short west side, long east side, widest along the coast road
-    COAST_E = [(21, 56.2), (27, 56.8), (33, 56.2), (38, 54.7), (42.5, 53.6), (46, 53), (50, 53.2), (54, 54.4), (57.6, 55.2)]
-    COAST_W = [(16, 56.4), (11, 56.8), (6, 57.2)]
-    street(COAST_E, [4.6, 4, 3.6, 3.4, 3, 3, 3, 3, 3])
-    street(COAST_W, [4, 3.2, 3])
-    MARKET = [(22.6, 49.4), (12.4, 55.6), (16.2, 58.4), (23.8, 59.4), (34.6, 55.8), (34, 53.2), (27, 52.2)]
-    for y in range(44, 62):
-        for x in range(8, 40):
-            if inside(x, y, MARKET):
-                tp(x, y, ":", ".,_")
-    house("The Tarred Gull", "inn", 35, 44, 7, 9, door=3, note="the inn keeps its tiles")
-    tp(38, 53, ":"); tp(38, 54, ":")                 # its step and return tile stay open
-    STALLS = [((23, 53), (1, 0)), ((31, 55), (1, 0)), ((18, 53), (0, 1)), ((25, 56), (1, 0))]
-    for (sx, sy), (dx, dy) in STALLS:                # today's four (3x1 and 1x3), clustered on the busy east side
-        for i in range(3):
-            tp(sx + dx * i, sy + dy * i, "m")
-    tp(26, 53, "M")                                  # Odric at the near end of his stall
-    tp(19, 57, "o")                                  # the well, off centre towards the south-west corner
-    for x, y in ((18, 51), (35, 53), (12, 54), (20, 59), (33, 57)):
-        tp(x, y, "l")                                # lamps where a road or lane comes in, one each, never in pairs
-    snap("3  the crossroads market")
-
-    # ---- 4. the harbour: a stone front along the strand, a quay built out into the sea with the Harbour Warehouse
-    # on it and a timber jetty, a salting house with the saltcooper beside it, the lighthouse on the point (where it
-    # is), and the ropewalk along the town's east edge (open ground with posts; the coast road crosses it)
-    street([(26.6, 66), (33, 66), (37.5, 65.6), (41.5, 65.6), (47, 66), (52, 65.6), (57.6, 66)], [3, 3.4, 4.6, 4.6, 3.4, 3, 3])
-    trect(33, 68, 46, 77, ":")                       # the quay
-    trect(28, 68, 29, 73, "+")                       # the jetty
-    house("Harbour Warehouse", "warehouse", 35, 68, 10, 8, door=4, interior="warehouse_north", note="on the quay")
-    house("Salting House", "warehouse", 35, 58, 4, 5, door=1, note="a warehouse by another name")
-    house("Saltcooper's Cottage", "cottage", 40, 57, 6, 7, door=2, interior="cottage_east", note="beside the salting house")
-    house("The lighthouse", "lighthouse", 60, 63, 3, 3, note="where it is today, on the point")
-    trect(56, 44, 57, 63, ",", ".")                  # the ropewalk
-    for y in range(45, 64, 3):
-        tp(57, y, "|", ",")                          # its posts (picture mark), along the outer side
-    tp(31, 75, "Z", "~"); tp(48, 74, "Z", "~")       # boats moored
-    snap("4  the harbour")
-
-    # ---- 5. infill: yards and outbuildings behind the frontages, wings grown on, narrow lanes down to the shore
-    for x, y0, y1 in ((14, 57, 64), (28, 57, 64), (34, 57, 64), (39, 59, 64), (7, 58, 64)):
-        trect(x, y0, x, y1, ",", "._")              # lanes between the houses, down to the strand and the front
-    if TOWNPLAN:                                     # T64c: not in the game yet (an L with its wing at the back left
-        wing("Cove Cottage", 29, 57, 31, 58)         # needs Later's village-look render): a back wing, Cove Cottage an L
-    house("Net Loft", "warehouse", 7, 48, 3, 5, door=1, note="against the town wall; a warehouse by another name")
-    for x0, y0, x1, y1 in ((35, 57, 38, 57), (42, 45, 45, 51), (27, 44, 33, 45)):   # yards: the salt yard, the inn's, ...
-        for x in range(x0, x1 + 1):
-            for y in range(y0, y1 + 1):
-                if tg(x, y) in "._":
-                    tp(x, y, ",")
-    trect(35, 57, 38, 57, "p", ",")                  # the salt yard's hurdle along the coast road
-    trect(45, 45, 45, 51, "t", ",")                  # the inn yard's hurdle
-    tp(10, 49, "t")                                  # Chandler's back yard, fenced off the lane beside the Net Loft
-    snap("5  infill")
-
-    # ---- 6. a small wooden rampart (owner, 2026-11-23: a timber palisade on a low bank, not a stone wall; 'W' tiles,
-    # drawn as timber), built later round the old core (its gates on the road inland, the coast road both ways, the
-    # farmhouse path and the harbour front), and newer houses outside it along the coast road east
-    WALL = [(6, 67), (6, 48), (10, 44), (10, 43), (42, 43), (46, 47), (46, 61), (49, 64), (49, 67)]
-    for (ax, ay), (bx, by) in zip(WALL, WALL[1:]):
-        x, y = ax, ay
-        while True:
-            if tg(x, y) not in "NXBOIVxwi":
-                tp(x, y, "W")
-            if (x, y) == (bx, by):
-                break
-            if x != bx and (y == by or abs(bx - x) >= abs(by - y)):
-                x += 1 if bx > x else -1
-            else:
-                y += 1 if by > y else -1
-            if tg(x, y) not in "NXBOIVxwi":     # a staircase stays closed: fill the corner too
-                tp(x, y, "W")
-    GATES = {"north gate": [(18, 43), (19, 43), (20, 43)], "farmhouse gate": [(34, 43)],
-             "west gate": [(6, 56), (6, 57), (6, 58)], "east gate": [(46, 52), (46, 53), (46, 54)],
-             "harbour gate": [(49, 65), (49, 66), (49, 67)]}
-    for tiles in GATES.values():
-        for x, y in tiles:
-            tp(x, y, "d")
-    house("Ropewalker's Townhouse", "townhouse", 48, 44, 7, 8, door=2, interior="townhouse_south", ell=True,
-          note="slice house, moved; newer, outside the wall by the ropewalk")
-    house("Gate Cottage", "cottage", 47, 56, 4, 5, door=1, note="newer, against the wall outside the east gate")
-    house("Tallow Store", "warehouse", 52, 57, 4, 8, door=1, interior="warehouse_south", note="newer, outside the wall")
-    snap("6  the wooden rampart and the newer houses")
-
-    # ---- checks (printed, and on the picture): every door reachable from the market, the road inland and the
-    # harbour front 3 wide end to end, the longest dead end, no two buildings touching
-    import heapq
-    WALKABLE = set(".,:_+d=")
-    walk = lambda x, y: 0 <= x < N and 0 <= y < N and T[y][x] in WALKABLE
-    MKT = (22, 55)                                   # the market's middle, where the distances are measured from
-    N8 = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]
-
-    def astar(a, b):
-        h = lambda p: max(abs(p[0] - b[0]), abs(p[1] - b[1]))
-        pq, gd, prev = [(h(a), 0, a)], {a: 0}, {}
-        while pq:
-            _, d, cur = heapq.heappop(pq)
-            if cur == b:
-                path = [cur]
-                while cur in prev:
-                    cur = prev[cur]; path.append(cur)
-                return d, path[::-1]
-            if d > gd.get(cur, 1e9):
-                continue
-            for dx, dy in N8:
-                n = (cur[0] + dx, cur[1] + dy)
-                if walk(*n) and (not (dx and dy) or (walk(cur[0] + dx, cur[1]) and walk(cur[0], cur[1] + dy))):
-                    if d + 1 < gd.get(n, 1e9):
-                        gd[n] = d + 1; prev[n] = cur
-                        heapq.heappush(pq, (d + 1 + h(n), d + 1, n))
-        return None, []
-
-    def flood(start, ok):
-        seen, todo = {start}, [start]
-        while todo:
-            x, y = todo.pop()
-            for dx, dy in N4:
-                q = (x + dx, y + dy)
-                if q not in seen and ok(*q):
-                    seen.add(q); todo.append(q)
-        return seen
-
-    reach_m = flood(MKT, walk)
-    for b in BLD:                                    # the tile in front of each door (the smithy: its open front)
-        x0, y0, x1, y1 = b["box"]
-        b["front"] = [(b["door"][0], b["door"][1] + 1)] if b["door"] else [(x, y1 + 1) for x in range(x0 + 1, x1)]
-        b["front"] = [f for f in b["front"] if walk(*f)][:1] or b["front"][:1]
-    unreached = [b["name"] for b in BLD if b["kind"] != "lighthouse" and b["front"][0] not in reach_m]
-    wide = lambda x, y: all(walk(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1))
-    wide_m = flood(MKT, wide) if wide(*MKT) else set()
-    road_ok = (19, 44) in wide_m
-    front_ok = (28, 66) in flood((56, 66), wide)
-    deg = lambda x, y: sum(walk(x + a, y + b) for a, b in N4)
-    longest_dead = (0, None)
-    for y in range(43, 68):
-        for x in range(6, 58):
-            if walk(x, y) and deg(x, y) == 1:        # walk back from a lane's blind end to the first junction
-                n, cur, last = 1, (x, y), None
-                while True:
-                    nxt = [(cur[0] + a, cur[1] + b) for a, b in N4 if walk(cur[0] + a, cur[1] + b) and (cur[0] + a, cur[1] + b) != last]
-                    if len(nxt) != 1 or deg(*nxt[0]) > 2:
-                        break
-                    last, cur, n = cur, nxt[0], n + 1
-                longest_dead = max(longest_dead, (n, (x, y)))
-    owner = {}
-    for i, b in enumerate(BLD):
-        x0, y0, x1, y1 = b["box"]
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                if T[y][x] in "NXBOILVxwi":
-                    owner[(x, y)] = i
-    touching = sorted({(BLD[i]["name"], BLD[owner[(x + a, y + b)]]["name"]) for (x, y), i in owner.items()
-                       for a, b in N8 if owner.get((x + a, y + b), i) != i})
-    GATE_T, QUAY_T = (19, 43), (40, 77)
-    d_gate, p_gate = astar(MKT, GATE_T)
-    d_quay, p_quay = astar(MKT, QUAY_T)
-    far = max(((astar(b["front"][0], MKT)[0] or 0, b["name"], b["front"][0]) for b in BLD if b["kind"] != "lighthouse"))
-    d_far, p_far = astar(far[2], MKT)
-    CHECKS = ["market -> north gate: %d tiles (%.1f s)" % (d_gate, d_gate * 0.18),
-              "market -> quay: %d tiles (%.1f s)" % (d_quay, d_quay * 0.18),
-              "farthest door -> market: %d tiles (%s)" % (d_far, far[1]),
-              "doors reachable from the market: %s" % ("all %d" % len(BLD) if not unreached else "NOT " + ", ".join(unreached)),
-              "road inland 3 wide end to end: %s" % ("yes" if road_ok else "NO"),
-              "harbour front 3 wide end to end: %s" % ("yes" if front_ok else "NO"),
-              "longest dead end: %d tiles (from %s)" % longest_dead,
-              "buildings touching: %s" % ("none" if not touching else touching)]
-    print("\n".join(CHECKS))
-
-if TOWNPLAN:
-    # ---- the pictures: town.png (8 px a tile, names, routes, wall, distances) and town_growth.png (the six layers)
-    from PIL import Image, ImageDraw, ImageFont
-    GCOL = {".": (88, 130, 66), ",": (166, 134, 88), ":": (172, 170, 160), "_": (222, 205, 150), "=": (112, 78, 48),
-            "+": (176, 124, 72), "~": (38, 86, 140), "W": (124, 116, 72), "d": (214, 190, 140), "h": (40, 90, 40),
-            "^": (68, 58, 54), "C": (0, 0, 0), "T": (30, 100, 30), "P": (20, 70, 40), "b": (60, 120, 50),
-            "j": (90, 60, 30), "r": (120, 120, 110), "y": (200, 170, 80), "c": (120, 90, 40), "m": (236, 186, 70),
-            "M": (255, 236, 0), "o": (70, 160, 230), "l": (255, 244, 150), "|": (70, 44, 26), "Z": (110, 64, 30),
-            "p": (120, 86, 44), "t": (120, 86, 44), "k": (150, 110, 60)}
-    KCOL = {"cottage": (196, 120, 78), "townhouse": (172, 82, 62), "warehouse": (126, 98, 74), "smithy": (84, 72, 70),
-            "inn": (148, 64, 96), "lighthouse": (236, 236, 236)}
-    BODY = {"N": "cottage", "V": "cottage", "X": "townhouse", "x": "townhouse", "B": "warehouse", "w": "warehouse",
-            "O": "smithy", "I": "inn", "i": "inn", "L": "lighthouse"}
-
-    def tile_col(c):
-        if c in BODY:
-            k = KCOL[BODY[c]]
-            return tuple(v // 2 for v in k) if c in "Vxwi" else k
-        return GCOL.get(c, (88, 130, 66))
-
-    def draw_grid(rows, S, x0=0, y0=0, x1=N, y1=N):
-        img = Image.new("RGB", (x1 - x0, y1 - y0))
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                img.putpixel((x - x0, y - y0), tile_col(rows[y][x]))
-        img = img.resize(((x1 - x0) * S, (y1 - y0) * S), Image.NEAREST)
-        d = ImageDraw.Draw(img)                       # the rampart: a line of timber stakes along its low bank
-        ramp = lambda x, y: x0 <= x < x1 and y0 <= y < y1 and rows[y][x] in "Wd"
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                if rows[y][x] == "W":
-                    cx, cy = (x - x0) * S + S // 2, (y - y0) * S + S // 2
-                    for a, b in ((1, 0), (0, 1)):
-                        if ramp(x + a, y + b) and rows[y + b][x + a] == "W":
-                            d.line([(cx, cy), (cx + a * S, cy + b * S)], fill=(84, 54, 28), width=max(2, S // 3))
-                    d.ellipse((cx - S // 4, cy - S // 4, cx + S // 4, cy + S // 4), fill=(66, 42, 22))
-        return img
-
-    try:
-        F = {n: ImageFont.load_default(size=n) for n in (9, 10, 11, 13)}
-    except TypeError:
-        F = {n: ImageFont.load_default() for n in (9, 10, 11, 13)}
-
-    def text(dr, x, y, t, f=10, col=(255, 255, 255)):
-        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            dr.text((x + ox, y + oy), t, font=F[f], fill=(0, 0, 0))
-        dr.text((x, y), t, font=F[f], fill=col)
-
-    S = 8
-    out = [a for a in sys.argv[1:] if not a.startswith("--")]
-    town_png = out[0] if out else "town.png"
-    LW = 430
-    pic = Image.new("RGB", (N * S + LW, N * S + 200), (24, 22, 20))
-    pic.paste(draw_grid(T, S), (0, 0))
-    dr = ImageDraw.Draw(pic)
-    for path, col, w in ((p_far, (255, 90, 220), 2), (p_gate, (255, 150, 30), 3), (p_quay, (60, 230, 255), 3)):
-        dr.line([(x * S + S // 2, y * S + S // 2) for x, y in path], fill=col, width=w)
-    dr.ellipse((MKT[0] * S - 5, MKT[1] * S - 5, MKT[0] * S + S + 5, MKT[1] * S + S + 5), outline=(255, 255, 255), width=2)
-    SLICE = {"Netmender's Cottage", "Chandler's Townhouse", "Ropewalker's Townhouse", "The smithy"}
-    for i, b in enumerate(BLD, 1):
-        x0, y0, x1, y1 = b["box"]
-        col = (255, 214, 80) if b["name"] in SLICE else (120, 220, 255) if "where it is" in b["note"] or "keeps" in b["note"] else (245, 245, 245)
-        cells = {(x, y) for (x, y), j in owner.items() if j == i - 1}
-        for (x, y) in cells:                          # outline the footprint (an L too)
-            for a, bb, seg in ((0, -1, ((0, 0), (1, 0))), (0, 1, ((0, 1), (1, 1))), (-1, 0, ((0, 0), (0, 1))), (1, 0, ((1, 0), (1, 1)))):
-                if (x + a, y + bb) not in cells:
-                    (u0, v0), (u1, v1) = seg
-                    dr.line([((x + u0) * S, (y + v0) * S), ((x + u1) * S, (y + v1) * S)], fill=col, width=2)
-        words, lines = ("%d %s" % (i, b["name"])).split(), []
-        for wd in words:                              # wrap the name to the footprint's width
-            if lines and dr.textlength(lines[-1] + " " + wd, font=F[9]) <= (x1 - x0 + 1) * S + 6:
-                lines[-1] += " " + wd
-            else:
-                lines.append(wd)
-        for k, ln in enumerate(lines):
-            text(dr, x0 * S + 2, y0 * S + 2 + k * 10, ln, 9, col)
-    for t, (x, y) in (("north gate", (21, 41.6)), ("farmhouse gate", (30, 41.6)), ("west gate", (0.2, 59)),
-                      ("east gate", (42.5, 56.6)), ("harbour gate", (45.5, 68.2)), ("THE MARKET", (12.6, 52.6)),
-                      ("road inland", (11.4, 41.7)), ("coast road", (51, 55.4)), ("coast road", (6.6, 53.2)),
-                      ("harbour front", (52, 67.9)), ("the landing", (16.6, 64.6)), ("the quay", (34.2, 76.2)),
-                      ("jetty", (25.4, 72)), ("ropewalk", (56.6, 40.6)), ("lane", (13.2, 60.2)), ("salt yard", (34.6, 56.4)),
-                      ("inn yard", (41.6, 48.6)), ("THE SEA", (8, 72)), ("the farm (as today)", (24, 37)),
-                      ("the wilds (as today)", (60, 47)), ("the point", (61, 67))):
-        text(dr, int(x * S), int(y * S), t, 10, (255, 246, 210))
-    lx, ly = N * S + 14, 10
-    text(dr, lx, ly, "SALTMERE RE-LAID: A FISHING VILLAGE THAT GREW (T64b)", 11); ly += 18
-    text(dr, lx, ly, "80 x 80 tiles, 8 px a tile, north up; outside the town as today", 9, (200, 200, 200)); ly += 16
-    ky = ly                                           # grounds and marks on the left, building kinds on the right
-    for t, c in (("grass", "."), ("dirt: lanes, yards, the ropewalk", ","), ("cobbles: streets, market, quay", ":"),
-                 ("sand: the strand and the landing", "_"), ("timber jetty", "+"), ("water", "~"), ("wooden rampart, low bank", "W"),
-                 ("rampart gate", "d"), ("market stall (3 x 1, 1 x 3)", "m"), ("Odric", "M"), ("well", "o"), ("lamp", "l"),
-                 ("ropewalk post", "|"), ("boat", "Z"), ("hurdle", "t")):
-        dr.rectangle((lx, ly + 1, lx + 11, ly + 10), fill=GCOL[c], outline=(0, 0, 0))
-        text(dr, lx + 18, ly, t, 9, (230, 230, 230)); ly += 13
-    for k, col in KCOL.items():
-        dr.rectangle((lx + 215, ky + 1, lx + 226, ky + 10), fill=col, outline=(0, 0, 0))
-        text(dr, lx + 233, ky, k, 9, (230, 230, 230)); ky += 26
-    text(dr, lx + 215, ky, "outline: gold slice house (moved),", 9, (255, 214, 80))
-    text(dr, lx + 215, ky + 13, "blue where it is, white new/moved", 9, (120, 220, 255))
-    ly += 6
-    text(dr, lx, ly, "BUILDINGS (layer built; size; interior)", 11); ly += 16
-    for i, b in enumerate(BLD, 1):
-        x0, y0, x1, y1 = b["box"]
-        text(dr, lx, ly, "%2d %s: %s %dx%d, L%d, %s" % (i, b["name"], b["kind"], x1 - x0 + 1, y1 - y0 + 1, b["layer"],
-                                                       b["interior"] or ("its own" if b["kind"] == "inn" else "none")), 9, (230, 230, 230)); ly += 12
-    ly += 6
-    text(dr, lx, ly, "WALKING (A*, 8 directions, 0.18 s a tile)", 11); ly += 16
-    for t, col in ((CHECKS[0], (255, 150, 30)), (CHECKS[1], (60, 230, 255)), (CHECKS[2], (255, 90, 220))):
-        text(dr, lx, ly, t, 9, col); ly += 12
-    ly += 4
-    text(dr, lx, ly, "RULES", 11); ly += 16
-    for t in CHECKS[3:]:
-        text(dr, lx, ly, t, 9, (230, 230, 230)); ly += 12
-    pic = pic.crop((0, 0, pic.width, max(N * S, ly + 10)))
-    pic.save(town_png)
-
-    # the six layers, the town's part of the map (y 38-79) at 4 px a tile, what each layer added outlined in yellow
-    PS, PY0 = 4, 38
-    PW, PH = N * PS, (N - PY0) * PS
-    grow = Image.new("RGB", (2 * PW + 24, 3 * (PH + 22) + 12), (24, 22, 20))
-    gd = ImageDraw.Draw(grow)
-    for k, (title, rows) in enumerate(SNAP):
-        ox, oy = 8 + (k % 2) * (PW + 8), 8 + (k // 2) * (PH + 22)
-        text(gd, ox, oy, title, 11, (255, 236, 180))
-        grow.paste(draw_grid(rows, PS, 0, PY0, N, N), (ox, oy + 16))
-        for b in BLD:
-            if b["layer"] == k + 1:
-                x0, y0, x1, y1 = b["box"]
-                gd.rectangle((ox + x0 * PS, oy + 16 + (y0 - PY0) * PS, ox + (x1 + 1) * PS - 1, oy + 16 + (y1 + 1 - PY0) * PS - 1),
-                             outline=(255, 240, 0), width=1)
-    growth_png = os.path.join(os.path.dirname(town_png) or ".", "town_growth.png")
-    grow.save(growth_png)
-    print("wrote", town_png, "and", growth_png)
+    BLD, KIT = TOWN_LIST.stamp(T)
 
 
-# ================================================================== T64c: the town in the game
-#   python3 tools/gen_world.py            (writes data/world_saltmere.gd: the T64b plan above, with what the game needs)
-# Outside the town everything is today's map from the same random sequences (checked against the old file before it is
-# overwritten). Into the plan go the portal steps of the interiors (data/interiors.gd), the inn's step and return tile,
-# the start, Warden Hale, Tolvar, the townsfolk, a few barrels and crates on the quay, the ropewalk's posts as hurdles
-# across the walk (its trestles), and T87's things round the four slice houses where they stand now, by its Random(1213).
 if GAME:
     import re as _re
     try:
@@ -1291,28 +789,7 @@ if GAME:
         print("today's map rebuilt unchanged before the town is laid again:", before == rows)
     for y in range(N):
         G[y] = T[y][:]
-    for y in range(N):
-        for x in range(N):
-            if get(x, y) == "|":
-                put(x, y, "p")                       # the ropewalk's posts: hurdles across the walk, like its trestles
-    STEP_CH = {"cottage_west": "1", "cottage_east": "2", "townhouse_north": "4", "townhouse_south": "5",
-               "warehouse_north": "6", "warehouse_south": "7"}
-    for b in BLD:
-        if b["interior"]:
-            put(b["door"][0], b["door"][1] + 1, STEP_CH[b["interior"]])
-    put(38, 53, "J")                                 # the inn's step and return tile, where they were
-    put(38, 54, "K")
-    put(*free_near(22, 57, ":"), "S")                # the start, in the market south of Odric's stall
-    put(*free_near(21, 52, ":"), "Q")                # Warden Hale, by the road inland's mouth
-    put(*free_near(30, 58, ":"), "q")                # Tolvar, 4+ tiles from Hale and Odric, by the lane to the cove
-    for x, y in [(21, 59), (14, 55), (34, 54), (21, 47), (41, 55), (44, 66), (31, 66)]:
-        put(*free_near(x, y, ":,"), "v")
-    for x, y in [(33, 70), (46, 69), (46, 74), (36, 77), (33, 73)]:
-        if get(x, y) in ":+":
-            put(x, y, "k")                           # barrels and crates on the quay
     EXTRA_PASS = "d"
-    NEW_HOUSES = [("N", 8, 59), ("X", 11, 44), ("X", 48, 44), ("O", 27, 46)]     # the slice's four, in T87's order
-    round_houses(NEW_HOUSES, MKT)
     # checks on the rows written: from the start, every portal step and the tile its interior leaves you on, the
     # north gate and the cave
     got = reach(next((x, y) for y in range(N) for x in range(N) if get(x, y) == "S"))
@@ -1331,7 +808,7 @@ if GAME:
             x0, y0, x1, y1 = b["box"]
             print('  interior %s: "x0": %d, "y0": %d, "x1": %d, "y1": %d, door %s, step %s' % (
                 b["interior"], x0, y0, x1, y1, b["door"], (b["door"][0], b["door"][1] + 1)))
-    print("  buildings:", [(b["name"], b["kind"], b["box"]) for b in BLD])
+    print("  buildings:", [(b["name"], b["piece"], b["box"]) for b in BLD])
     assert not fails
     # ================================================================ T65: the province in the game
     # The land is T64's (above, same random sequences): ground by name -> today's ground chars, objects -> today's props.
@@ -1451,6 +928,14 @@ if GAME:
                     todo.append(n_)
     gates = [(TOWN[0] + x, TOWN[1] + y) for y in range(N) for x in range(N) if G[y][x] == "d"]
     gates.append(GATE)
+    for l in lists:          # T92: the stamp's own lists step away from the town's gates (the east gate moved to x 58)
+        for _ in range(30):
+            near_g = [q for q in gates if math.hypot(l["at"][0] - q[0], l["at"][1] - q[1]) < 12.5 + l["r"]]
+            if not near_g:
+                break
+            dx = l["at"][0] - near_g[0][0]
+            dy = l["at"][1] - near_g[0][1]
+            l["at"] = (l["at"][0] + (1 if dx > 0 else -1), l["at"][1]) if dx else (l["at"][0], l["at"][1] + (1 if dy >= 0 else -1))
     spr = random.Random(2066)
     def band(x, y):
         d = dist.get((x, y), 0)
@@ -1462,8 +947,8 @@ if GAME:
         if g_ in ("moor", "frost"):
             return ["skeleton", "gloom", "barrow"], 9, 35.0, 0.15
         return ["ashen", "skeleton"], 8, 30.0, 0.10
-    def lone(x, y, r):    # every tile of the area is floor, walkable, and 12 clear of every town gate
-        return dist.get((x, y)) is not None and all(math.hypot(x - gx_, y - gy_) >= 12 + r for gx_, gy_ in gates) \
+    def lone(x, y, r):    # every tile of the area is floor, walkable, 12 clear of every town gate and off the town (T92)
+        return dist.get((x, y)) is not None and not (TOWN[0] - r <= x < TOWN[0] + 60 + r and TOWN[1] + 40 - r <= y) and all(math.hypot(x - gx_, y - gy_) >= 12 + r for gx_, gy_ in gates) \
             and all(math.hypot(x - mx, y - my) >= 12 for mx, my in (WARR, HOLL)) and big[y][x] in ".,=_:%&$*-"
     # the lists round each mouth are the densest (Mir's mouths were busy)
     for (mx, my), kk in ((WARR, ["ashen", "skeleton"]), (HOLL, ["gloom", "barrow", "skeleton"])):
@@ -1520,6 +1005,11 @@ if GAME:
         for r in rows:
             f.write('\t"%s",\n' % r)
         f.write("]\n")
+        f.write("# T92: the town's buildings drawn from T91's kit (tools/town.py), and the farmhouse: top-left tile -> piece\n")
+        f.write("const KIT := {\n")
+        for (kx, ky), piece in sorted(list(KIT.items()) + [((33, 36), "farmhouse")], key=lambda kv: (kv[0][1], kv[0][0])):
+            f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], piece))
+        f.write("}\n")
     counts = {}
     for r in rows:
         for c in r:

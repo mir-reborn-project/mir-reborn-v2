@@ -928,6 +928,14 @@ if GAME:
                     todo.append(n_)
     gates = [(TOWN[0] + x, TOWN[1] + y) for y in range(N) for x in range(N) if G[y][x] == "d"]
     gates.append(GATE)
+    for l in lists:          # T92: the stamp's own lists step away from the town's gates (the east gate moved to x 58)
+        for _ in range(30):
+            near_g = [q for q in gates if math.hypot(l["at"][0] - q[0], l["at"][1] - q[1]) < 12.5 + l["r"]]
+            if not near_g:
+                break
+            dx = l["at"][0] - near_g[0][0]
+            dy = l["at"][1] - near_g[0][1]
+            l["at"] = (l["at"][0] + (1 if dx > 0 else -1), l["at"][1]) if dx else (l["at"][0], l["at"][1] + (1 if dy >= 0 else -1))
     spr = random.Random(2066)
     def band(x, y):
         d = dist.get((x, y), 0)

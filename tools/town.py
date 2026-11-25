@@ -87,10 +87,13 @@ PEOPLE = [
     ((28, 58), "v", "the market"), ((35, 60), "v", "the quay"), ((20, 65), "v", "the landing"),
     ((44, 54), "v", "the coast road east"), ((11, 52), "v", "the lane to the west gate"),
 ]
+# ---- people of today's map moved out of the way (from, to, why)
+MOVED = [((37, 42), (39, 42), "the farmer, a step aside from the farmhouse gate")]
 # ---- the rampart (T64c's timber palisade) round the new core; the north gate where it was
 WALL = [((6, 43), (6, 63)), ((6, 43), (58, 43)), ((58, 43), (58, 59))]
 GATES = [((18, 43), (20, 43), "north gate (T64's road)"), ((6, 51), (6, 53), "west gate"),
-         ((58, 52), (58, 54), "east gate (the coast road east)")]
+         ((58, 52), (58, 54), "east gate (the coast road east)"),
+         ((37, 43), (37, 43), "farmhouse gate: the lane between the warehouse and the smithy, to the farmhouse door")]
 
 # ---- ground
 SEA_Y = 68                                   # the sea from here down (x 5-58)
@@ -184,6 +187,9 @@ def stamp(T):
     for (x, y), _why in BOATS:
         assert T[y][x] == "~", "boat on land at %s" % ((x, y),)
         put(x, y, "Z")
+    for (ax, ay), (bx, by), _why in MOVED:
+        if T[ay][ax] in "GvuMQq" and T[by][bx] in ".,:_":
+            T[by][bx], T[ay][ax] = T[ay][ax], "."
     for (x, y), c, _why in PEOPLE:
         assert T[y][x] in ".,:_", "%s on %s at %s" % (c, T[y][x], (x, y))
         put(x, y, c)

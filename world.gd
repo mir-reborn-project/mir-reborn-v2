@@ -555,6 +555,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	# Pre-rendered buildings replace their blocks (the tiles stay solid).
 	var covered := place_buildings(chars, bld_tiles)
 	place_structures(chars, struct_tiles)
+	place_rocks()
 	# Blocks: only those touching open ground are built; the rest stays as void.
 	var torch_chance: float = game.map_def.get("torch_chance", 0.0)
 	var torch_tiles: Array[Vector2i] = []
@@ -602,7 +603,7 @@ func sector_of(t: Vector2i) -> Vector2i:
 func sector_data(t: Vector2i) -> Dictionary:
 	var s := sector_of(t)
 	if not sectors.has(s):
-		sectors[s] = {"blocks": [], "props": [], "doors": [], "lamps": [], "fixed": [], "blds": [], "structs": [], "spawns": []}
+		sectors[s] = {"blocks": [], "props": [], "doors": [], "lamps": [], "fixed": [], "blds": [], "structs": [], "rocks": [], "spawns": []}
 	return sectors[s]
 
 
@@ -661,6 +662,8 @@ func build_sector(s: Vector2i) -> void:
 		build_building(g)
 	for g: Dictionary in d.get("structs", []):
 		build_structure(g)
+	for g: Dictionary in d.get("rocks", []):
+		build_rock(g)
 	var blocks: Array = []
 	for t: Vector2i in d.get("blocks", []):
 		blocks.append(build_block(t, bdefs[map_chars[t.y * game.map_w + t.x]]))
@@ -1154,6 +1157,49 @@ func build_structure(g: Dictionary) -> void:
 		add_rendered_shadow(tex, game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5))
 
 
+# T93b: the rock kit. A map's "rocks" table (top-left tile -> piece id) places tiles/<theme>/rock_<id>.png
+# (tools/render_rocks.py). Its footprint, data/props.gd rockfoot_<id> = [w, d, mask, ...] (mask: w * d chars row
+# by row, '#' solid, 's' steps, '.' not the piece's), is solid except its steps; the piece draws like a building,
+# sliced and depth-sorted by its own tiles' front edge, and the columns over its steps sort behind whoever
+# stands on them (the hero climbs them). Grouped at load, built with the sector of the top-left tile.
+func place_rocks() -> void:
+	var table: Dictionary = game.map_def.get("rocks", {})
+	for at: Vector2i in table:
+		var id: String = table[at]
+		var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [game.theme["id"], id])
+		if foot == null or not ResourceLoader.exists(game.theme["dir"] + "rock_" + id + ".png"):
+			continue
+		var w: int = foot[0]
+		var mask: String = foot[2]
+		var tiles: Array[Vector2i] = []
+		var steps: Array[Vector2i] = []
+		for k in mask.length():
+			var t := at + Vector2i(k % w, k / w)
+			if mask[k] == "." or t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h:
+				continue
+			tiles.append(t)
+			if mask[k] == "s":
+				steps.append(t)
+			else:
+				game.astar.set_point_solid(t, true)
+		sector_data(at)["rocks"].append({"id": id, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps})
+
+
+func build_rock(g: Dictionary) -> void:
+	var r: Rect2i = g["rect"]
+	var stem: String = "rock_" + g["id"]
+	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
+	if a == null:
+		return
+	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"])
+	game.buildings[-1]["rock"] = g["id"]
+	var sh := game.try_tex("%srockshadow_%s.png" % [game.theme["dir"], g["id"]])
+	var sa = Props.ANCHORS.get("%s/rockshadow_%s" % [game.theme["id"], g["id"]])
+	if sh != null and sa != null:
+		var centre := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
+		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]))
+
+
 # Groups of connected tiles whose character is in defs (char -> kind):
 # [{"kind", "tiles": [Vector2i], "rect": Rect2i}]. cands: every tile with such a char, in row order (T60: no whole-map scan).
 func tile_groups(chars: Array[String], defs: Dictionary, cands: Array[Vector2i]) -> Array:
@@ -1192,7 +1238,8 @@ func tile_groups(chars: Array[String], defs: Dictionary, cands: Array[Vector2i])
 # stored_scale s: the texture is s times the screen size (drawn at 1/s); anchor_px is in texture px.
 # tiles: the footprint's own tiles (place_buildings). One that doesn't fill its rectangle (T89's L-shaped
 # townhouses) sorts each slice by the front edge of its own tiles there, not the rectangle's.
-func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = []) -> void:
+# steps (T93b, a rock piece's step tiles): the slices over them sort behind the footprint, so whoever stands on them is drawn in front.
+func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = [], steps: Array = []) -> void:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -1214,12 +1261,15 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 		if sx <= lc.x:
 			return lc.y
 		if not own.is_empty() and sx < rc.x:
-			return tiles_front(own, sx)
+			var f := tiles_front(own, sx)
+			if f > -INF:      # (a rock's footprint can leave columns with none of its tiles)
+				return f
 		if sx <= bc.x:
 			return lerpf(lc.y, bc.y, (sx - lc.x) / (bc.x - lc.x))
 		if sx <= rc.x:
 			return lerpf(bc.y, rc.y, (sx - bc.x) / (rc.x - bc.x))
 		return rc.y
+	var back := game.grid_to_screen(Vector2(x0 - 0.5, y0 - 0.5)).y       # the footprint's top corner
 	var slices: Array = []
 	var step := roundi(game.SLICE_W * stored_scale)       # texture px per slice: SLICE_W screen px
 	for tx in range(0, tex.get_width(), step):
@@ -1231,7 +1281,7 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 		spr.region_rect = Rect2(tx, 0, mini(step, tex.get_width() - tx), tex.get_height())
 		spr.scale = Vector2.ONE * inv
 		var cx := origin.x + sx + game.SLICE_W * 0.5
-		spr.position = Vector2(cx, edge.call(cx) - 1.0)
+		spr.position = Vector2(cx, (back if over_tiles(steps, cx) else edge.call(cx)) - 1.0)
 		spr.offset = (Vector2(origin.x + sx, origin.y) - spr.position) / inv
 		game.actors.add_child(spr)
 		keep(spr)
@@ -1248,6 +1298,14 @@ func tiles_front(tiles: Array, sx: float) -> float:
 		if dx <= TILE_W * 0.5:
 			y = maxf(y, c.y + TILE_H * 0.5 * (1.0 - dx / (TILE_W * 0.5)))
 	return y
+
+
+# T93b: whether screen x lies over one of these tiles' diamonds.
+func over_tiles(tiles: Array, sx: float) -> bool:
+	for t: Vector2i in tiles:
+		if absf(sx - game.grid_to_screen(Vector2(t)).x) < TILE_W * 0.5:
+			return true
+	return false
 
 
 # Stand-in shadow for a building with no rendered one: its footprint, eaves and

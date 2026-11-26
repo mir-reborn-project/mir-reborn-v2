@@ -14,6 +14,9 @@
 #   "kit"      (T91) top-left tile (Vector2i) of a building -> kit piece id: it draws tiles/<theme>/bld_kit_<id>.png
 #              (and bldshadow_kit_<id>, lantern_kit_<id>) instead of its own bld_<x>_<y>. The footprint must be the
 #              piece's (tools/render_buildings.py KIT); one render serves any number of buildings.
+#   "rocks"    (T93b) top-left tile (Vector2i) of a rock piece's footprint -> piece id (tools/render_rocks.py): it draws
+#              tiles/<theme>/rock_<id>.png and rockshadow_<id>; the footprint (data/props.gd rockfoot_<id>) is solid
+#              except its steps. A cliff's raised ground is the map's own ground up-screen of its face (Mir's way).
 #   "structures" char -> multi-tile prop: connected tiles of that character are
 #              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).

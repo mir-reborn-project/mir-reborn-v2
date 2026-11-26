@@ -48,6 +48,7 @@ run dev_menu 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dev_
 run grounds12 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/grounds12.gd
 run kit 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/kit.gd
 run town_view 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/town_view.gd
+run rocks 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
 run sound 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/sound.gd
 run start_screen 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/start_screen.gd
 run daynight 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd

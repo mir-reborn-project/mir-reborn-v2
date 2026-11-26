@@ -60,6 +60,7 @@ needed. First import: `godot --headless --path . --import`.
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay or the road inland has more than 10% of a hero's rect under a building or stall slice drawn in front of him. |
+| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry, every piece of both sets; faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule). Shot `rock_kit.png` with `$SHOT_DIR` and a display (`tools/mockups/rock_kit.png`). |
 | `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, ~20 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -215,6 +216,19 @@ locally to see them. Every green push also publishes a web build to the owner's 
   384 px layers built in `build_splat`; per-ground numbers in `mat_info`): one
   sampler per ground broke phone browsers' WebGL limits (black ground on itch.io).
 
+- Rock kit (T93b): heights Mir's way, on one flat plane: a cliff is a pre-rendered piece whose face looks down-screen; the
+  raised ground is the map's own ground up-screen of it and the cells under the face are solid. `tools/render_rocks.py` (the
+  buildings' camera, sun and passes) renders a land set (dry `dark_rock_02` rock, grass edge with tufts and sea pinks, scree)
+  and a shore set (`shore_` ids: wet foot, weed, foam, for standing in water): `run_x2/4`, `run_y2/4`, `corner_out`,
+  `corner_in`, `end_l`, `end_r`, `steps` (a 6-long run with a flight of set stones out in front of it), `boulder_a/b`, as
+  `tiles/saltmere/rock_<id>.png` + `rockshadow_<id>`; a face is 128 px (2.66 m), so the ground above its top lies 2 tiles up
+  in x and y from its 3D top. Each piece's footprint comes from casting the camera's rays at the model and sits in
+  `data/props.gd` as `rockfoot_<id>` `[w, d, mask, ox, oy]` ('#' solid, 's' steps, '.' not the piece's; (ox, oy) the
+  footprint's top-left relative to the piece's frame). Pieces chain screen-left to right by `JOINS` (`chain(frame, ids)`
+  gives each frame; the table key is frame + (ox, oy)); texture and strata run on across joins and each face runs 2 cm into
+  its neighbour, so no seam. A map's `"rocks"` table (top-left tile -> id) goes through `world.gd` `place_rocks`/`build_rock`
+  into `add_building`, whose `steps` argument sorts the columns over a stair behind whoever stands on it. `gym_rocks` shows
+  both sets (a plateau with steps up, the shore chain along the sea); not yet used in Saltmere or the dungeons.
 - Harbour (T93): boats are one-tile props whose big sprites overhang their neighbours: `e` rowboat and `@` fishing boat
   (`render_props3d.py` `build_rowboat`/`build_fishing_boat`, lofted clinker hulls; placed in `tools/town.py` `BOATS`).
   The shore: Saltmere's `"splat"` has

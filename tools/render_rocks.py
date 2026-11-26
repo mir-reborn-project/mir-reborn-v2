@@ -104,15 +104,15 @@ PIECES = [p for p in CLIFFS] + [p for p in BOULDERS]
 # T93d: faces built from Poly Haven's CC0 photoscanned rocks (decimated once into tools/.cache), stacked in tiers in
 # front of the displaced sheet, which now stands RECESS behind the base line and wanders inward in plan.
 # Candidates; build_library keeps only meshes shaped like a rock (some "rocks" are 60 m patches of shore).
-SCANS = {"land": ["boulder_01", "rock_07", "rock_09", "mountainside"],
-         "shore": ["coast_rocks_02", "coast_rocks_03", "coast_rocks_04", "coast_rocks_05", "coast_land_rocks_02",
-                   "coast_land_rocks_03", "coast_land_rocks_04", "coastal_cliff_01", "coastal_cliff_02", "coastal_cliff_04"]}
+# (Tried and left out: rock_09 and coast_land_rocks_02-04 are flat; coast_rocks_02/03 and coastal_cliff_01/02/04 are
+# 20-90 m strips of shore; coast_rocks_04 has no files; mountainside is an open shell that shows as shards.)
+SCANS = {"land": ["boulder_01", "rock_07"], "shore": ["coast_rocks_05", "boulder_01", "rock_07"]}
 BOULDER_SCANS = {"land": {"boulder_a": 0.95, "boulder_b": 1.6}, "shore": {"boulder_a": 0.95, "boulder_b": 1.6}}
 RECESS = 0.45            # m behind the base line
 WANDER = 0.4             # tiles: how far the sheet's line may wander inward between joins
 VARIANTS = 3             # renders of every run (rock_<id>_<n>); corners, ends and steps one each
 # tiers along a face: (start, as a share of its height; heights (m); the rock's front relative to the base line (m))
-TIERS = [(0.0, (1.0, 1.6), (-0.2, 0.08)), (0.36, (0.75, 1.15), (-0.35, -0.05)), (0.66, (0.5, 0.9), (-0.5, -0.15))]
+TIERS = [(0.0, (1.2, 1.8), (-0.15, 0.1)), (0.34, (0.9, 1.3), (-0.3, -0.02)), (0.62, (0.6, 1.0), (-0.45, -0.12))]
 # the same three stones at every join (scan index, height m, base z m, front m, turn from the face's direction):
 # each piece keeps its own side of the join plane, so neighbours meet in one stone
 JOIN_STONES = [(0, 1.45, -0.1, -0.05, 0.6), (1, 1.0, 1.0, -0.25, 2.1), (2, 0.75, 1.8, -0.4, 4.0)]
@@ -335,7 +335,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     # colour: lichen patches, rain streaks, the earth and moss under the turf, the foot (dark, or wet and weedy)
     lich = W * np.clip(wsum(waves(rng, 2, 10, 0.5, 1.8, 1.0), TM, Z) * 1.4 - 0.7, 0, 1)
     streak = W * np.clip(wsum(waves(rng, 1, 8, 0.12, 0.5, 1.0), TM) - 0.4, 0, 1) * (Z / H_M)
-    tint = np.ones(Z.shape + (3,)) * 1.12
+    tint = np.ones(Z.shape + (3,)) * 0.85
     tint = tint * (1 + lich[..., None] * (np.array([1.2, 1.16, 0.98]) - 1) * 0.8)
     tint = tint * (1 - 0.28 * streak)[..., None]
     tb = smooth((Z - (h[:, None] - 0.38)) / 0.32)[..., None]
@@ -370,8 +370,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     if shore:
         fk = 5
         fd = np.linspace(0, 1, fk + 1)
-        base = P - N * 0.15
-        FXY = base[:, None, :] + N[:, None, :] * (0.6 * fd)[None, :, None]
+        base = P - N * 0.1
+        FXY = base[:, None, :] + N[:, None, :] * (0.42 * fd)[None, :, None]
         FD = fd[None, :] + 0 * ts[:, None]
         fn = wsum(waves(rng, 2, 10, 0.12, 0.7, 0.35), (ts * U)[:, None] + 0 * FD, FD * 0.44)
         fa = np.clip(1.15 - FD * 1.6 + fn, 0, 1)
@@ -422,18 +422,24 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
             r = max(dx, dy) / 2 * k / U
             tc = t + r * 0.9
             z0 = zf * hat(min(T, tc)) - 0.12 * hgt
+            outcrop = False
             if ti == len(TIERS) - 1 and at(min(T, tc))[2] > 0.9 and rng.random() < 0.3:   # an outcrop above the lip
                 top = hat(tc) + rng.uniform(0.5, 1.4)
                 k2 = (top - z0) / dz
                 if tc + max(dx, dy) / 2 * k2 / U < hi and tc - max(dx, dy) / 2 * k2 / U > lo:
-                    k, r = k2, max(dx, dy) / 2 * k2 / U
+                    k, r, outcrop = k2, max(dx, dy) / 2 * k2 / U, True
+            if not outcrop:                               # an ordinary rock stays under the top edge
+                hgt = min(hgt, hat(min(T, tc)) - z0 - 0.08)
+                k = hgt / dz
             if hgt < 0.3 or tc - r < lo or tc + r > hi or (stair and tc + r > stair[0] and tc - r < stair[1]):
                 t += 0.25
                 continue
             Pc, Nc, _ = at(tc)
             half = (dx + dy) / 4 * k / U
-            parts.rocks.append((nm, Pc + Nc * (rng.uniform(f0, f1) / U - half), z0, k, rng.uniform(0, 2 * math.pi), []))
-            t = tc + r * rng.uniform(0.55, 0.85)
+            back = [(Pc - Nc * (RECESS + 0.15) / U, Nc, True)]      # cut just behind the sheet: relief on the face only
+            parts.rocks.append((nm, Pc + Nc * (rng.uniform(f0, f1) / U - half), z0, k, rng.uniform(0, 2 * math.pi), back,
+                                (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
+            t = tc + r * rng.uniform(0.4, 0.62)          # packed: each overlaps the last
     path = spec["path"]
     for e in (0, 1):
         if free[e]:
@@ -447,7 +453,8 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
             nm = names[si % len(names)]
             dx, dy, dz = dims[nm]
             k = hgt / dz
-            parts.rocks.append((nm, J + n * (front / U - (dx + dy) / 4 * k / U), z0, k, turn + twist, [(J, d, e)]))
+            parts.rocks.append((nm, J + n * (front / U - (dx + dy) / 4 * k / U), z0, k, turn + twist,
+                                [(J, d, e == 0), (J - n * (RECESS + 0.15) / U, n, True)]))
 
 
 def build_stair(parts, rng, xa, xb, n=8):
@@ -742,6 +749,11 @@ def dress(mat, kind):
         mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = c, d
         nt.links.new(v, mr.inputs["Value"])
         return mr.outputs["Result"]
+    hsv = nt.nodes.new("ShaderNodeHueSaturation")        # the scans are brown: Mir's stone is light grey
+    hsv.inputs["Saturation"].default_value = 0.3
+    hsv.inputs["Value"].default_value = 1.45
+    nt.links.new(src, hsv.inputs["Color"])
+    src = hsv.outputs["Color"]
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.inputs["Distance"].default_value = 0.35
     nt.links.new(src, ao.inputs["Color"])
@@ -838,17 +850,19 @@ def make_rocks(parts, kind):
     with bpy.data.libraries.load(blend, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("scan_")]
     lib = {o.name: o for o in dst.objects}
-    for i, (nm, c, z0, k, yaw, cuts) in enumerate(parts.rocks):
+    for i, (nm, c, z0, k, yaw, cuts, *tilt) in enumerate(parts.rocks):
         me = lib[nm].data.copy()
         wx, wy, _ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)
-        me.transform(Matrix.Translation((float(wx), float(wy), z0)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Scale(k, 4))
+        tx, ty = tilt[0] if tilt else (0.0, 0.0)
+        me.transform(Matrix.Translation((float(wx), float(wy), z0)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tx, 4, "X")
+                     @ Matrix.Rotation(ty, 4, "Y") @ Matrix.Scale(k, 4))
         bm = bmesh.new()
         bm.from_mesh(me)
         planes = [((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), True)]                  # nothing below the ground
-        for J, d, e in cuts:
+        for J, d, front in cuts:                     # (grid point, grid normal, keep the side it points to)
             jw = world(np.array(J[0]), np.array(J[1]), np.array(0.0), TILE_M)
             dw = np.array([d[0] - d[1], -(d[0] + d[1]), 0.0])
-            planes.append((tuple(jw), tuple(dw / np.linalg.norm(dw)), e == 0))  # keep this piece's side of the join
+            planes.append((tuple(jw), tuple(dw / np.linalg.norm(dw)), bool(front)))
         for co, no, inner in planes:
             bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no,
                                    clear_inner=inner, clear_outer=not inner)
@@ -869,7 +883,7 @@ def make_rocks(parts, kind):
 def rock_bounds(parts, dims):
     """Rough world corners of the layout's rocks (for the canvas, before the scene exists)."""
     out = []
-    for nm, c, z0, k, yaw, cuts in parts.rocks:
+    for nm, c, z0, k, yaw, cuts, *_ in parts.rocks:
         dx, dy, dz = dims[nm]
         r = max(dx, dy) / 2 * k / parts.unit
         for ex in (-r, r):

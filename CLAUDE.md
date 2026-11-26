@@ -217,7 +217,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
 
 - Harbour (T93): boats are one-tile props whose big sprites overhang their neighbours: `e` rowboat and `@` fishing boat
   (`render_props3d.py` `build_rowboat`/`build_fishing_boat`, lofted clinker hulls; placed in `tools/town.py` `BOATS`).
-  The lighthouse (`bld_148_239`) is 13 m and lit at night by `lantern_148_239`. The shore: Saltmere's `"splat"` has
+  The shore: Saltmere's `"splat"` has
   `shore_calm`/`shore_warp`, so `ground.gdshader` draws the water line from a lookup that hardly wanders (no islands).
   Re-rendering one kind overwrites `data/props.gd` from what it loaded at start: never run two renders at once.
 

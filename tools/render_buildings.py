@@ -255,11 +255,13 @@ def make_textures():
     tiled(photo("castle_wall_slates"), 256, 256, target=0.36).save(tex_path("stone"))
     tiled(photo("rock_face_03"), 256, 256, target=0.3).save(tex_path("rock"))
     village_textures()
-    # lighthouse: whitewash with two red bands
-    lh = tint(tiled(photo("white_rough_plaster"), 256, 512, target=0.7), (0.98, 0.95, 0.88))
+    # lighthouse (T93): faded whitewash in the kit's look, salt-stained and damp towards the foot, no stripes
+    lh = tint(tiled(photo("white_rough_plaster"), 256, 512, target=0.7), (0.9, 0.86, 0.76))
     a = np.asarray(lh).astype(float)
-    for y0, y1 in [(0.30, 0.42), (0.62, 0.74)]:
-        a[int(512 * (1 - y1)):int(512 * (1 - y0))] *= np.array([0.62, 0.22, 0.18]) / 0.7
+    ys = np.linspace(0, 1, 512)[:, None, None]                    # image row 0 is the top of the tower
+    a *= 1.0 - 0.38 * np.clip((ys - 0.7) / 0.3, 0, 1) ** 1.3        # the lowest third: damp and dark
+    streak = np.random.default_rng(93).random((1, 256, 1))
+    a *= 1.0 - 0.14 * (streak > 0.86) * np.clip(ys * 1.4, 0, 1)    # rain streaks running down from the gallery
     Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(tex_path("lighthouse"))
 
 
@@ -1601,45 +1603,67 @@ def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0, axis="v"):
 
 
 def lighthouse(x0, y0, x1, y1, cx, cy):
+    """T93: true size, 13 m: a stone plinth, a whitewashed tapering tower with four slit windows and a door, an
+    iron gallery, the lantern room (lit at night: LANTERN["glass"]) under a slate cap."""
     wallm = mat_image("lh", "lighthouse", rough=0.9)
     rock = mat_image("rock", "rock")
-    iron = mat_colour("iron", (0.12, 0.12, 0.12), 0.5, 0.8)
+    stone = mat_image("stone", "stone")
+    iron = mat_colour("iron", (0.05, 0.05, 0.05), 0.5, 0.8)
     glass = mat_colour("lamp", (1.0, 0.82, 0.45), 0.2, 0.0, emit=4.0)
-    slate = mat_colour("cap", (0.16, 0.16, 0.18), 0.5, 0.3)
-    h = 8.0
-    r0 = (x1 - x0 + 1) * TILE_M * 0.62
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r0, radius2=r0 * 0.68, depth=h, location=(0, 0, h / 2))
+    slate = mat_colour("cap", (0.05, 0.05, 0.06), 0.5, 0.3)
+    dark = mat_colour("slit", (0.012, 0.012, 0.014), 0.8)
+    r0 = (x1 - x0 + 1) * TILE_M * 0.55
+    pl, h = 1.3, 10.0                            # plinth height, tower height above it
+    bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=r0 * 1.12, radius2=r0 * 1.04, depth=pl, location=(0, 0, pl / 2))
+    bpy.context.active_object.data.materials.append(stone)
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r0, radius2=r0 * 0.66, depth=h, location=(0, 0, pl + h / 2))
     tower = bpy.context.active_object
     tower.data.materials.append(wallm)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.uv.cylinder_project(direction="ALIGN_TO_OBJECT", scale_to_bounds=True)
     bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r0 * 0.95, depth=0.15, location=(0, 0, h + 0.05))
-    bpy.context.active_object.data.materials.append(iron)
-    for i in range(16):                       # gallery railing
-        a = i / 16 * math.tau
-        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.03, depth=0.6, location=(math.cos(a) * r0 * 0.92, math.sin(a) * r0 * 0.92, h + 0.4))
+    top = pl + h
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r0 * 0.86, depth=0.22, location=(0, 0, top + 0.05))
+    bpy.context.active_object.data.materials.append(stone)
+    for k, zf in enumerate((0.3, 0.55, 0.8)):          # slit windows, turning round the tower
+        a = math.radians(-45 + 120 * k)
+        rr = r0 * (1 - 0.34 * zf) + 0.02
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(math.cos(a) * rr, math.sin(a) * rr, pl + h * zf))
+        w = bpy.context.active_object
+        w.scale = (0.16, 0.16, 0.7)
+        w.rotation_euler = (0, 0, a)
+        w.data.materials.append(dark)
+    gr = r0 * 0.84
+    for i in range(18):                                  # gallery railing
+        a = i / 18 * math.tau
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.028, depth=0.95, location=(math.cos(a) * gr, math.sin(a) * gr, top + 0.6))
         bpy.context.active_object.data.materials.append(iron)
-    bpy.ops.mesh.primitive_torus_add(major_radius=r0 * 0.92, minor_radius=0.03, location=(0, 0, h + 0.7))
+    bpy.ops.mesh.primitive_torus_add(major_radius=gr, minor_radius=0.03, location=(0, 0, top + 1.08))
     bpy.context.active_object.data.materials.append(iron)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r0 * 0.55, depth=1.2, location=(0, 0, h + 0.7))
+    lr = r0 * 0.5
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=lr, depth=1.6, location=(0, 0, top + 1.0))
     bpy.context.active_object.data.materials.append(glass)
-    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=r0 * 0.66, radius2=0.05, depth=1.1, location=(0, 0, h + 1.85))
+    for i in range(6):                                    # astragals: the iron bars of the lantern room
+        a = i / 6 * math.tau
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.03, depth=1.7, location=(math.cos(a) * lr * 1.01, math.sin(a) * lr * 1.01, top + 1.0))
+        bpy.context.active_object.data.materials.append(iron)
+    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=lr * 1.28, radius2=0.06, depth=1.0, location=(0, 0, top + 2.3))
     bpy.context.active_object.data.materials.append(slate)
+    LANTERN["glass"] = Vector((0, 0, top + 1.0))
     door = mat_image("door", "door")
-    a = Vector((-0.45, -r0 * 0.99, 0))
-    b = Vector((0.45, -r0 * 0.99, 0))
+    a = Vector((-0.5, -r0 * 1.0, pl))
+    b = Vector((0.5, -r0 * 1.0, pl))
     rot = lambda v: Vector((v.x * math.cos(-0.785) - v.y * math.sin(-0.785), v.x * math.sin(-0.785) + v.y * math.cos(-0.785), v.z))
-    add_quad("door", [rot(a), rot(b), rot(b) + Vector((0, 0, 2.0)), rot(a) + Vector((0, 0, 2.0))], [(0, 0), (1, 0), (1, 0.8), (0, 0.8)], door)
+    add_quad("door", [rot(a), rot(b), rot(b) + Vector((0, 0, 2.1)), rot(a) + Vector((0, 0, 2.1))], [(0, 0), (1, 0), (1, 0.8), (0, 0.8)], door)
     rng = np.random.default_rng(4)
     for i in range(9):                       # rocks around the foot
         a = rng.random() * math.tau
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.35 + rng.random() * 0.3,
-                                              location=(math.cos(a) * r0 * 1.05, math.sin(a) * r0 * 1.05, 0.05))
+                                              location=(math.cos(a) * r0 * 1.16, math.sin(a) * r0 * 1.16, 0.05))
         o = bpy.context.active_object
         o.scale = (1.0, 0.8 + rng.random() * 0.4, 0.55)
         o.data.materials.append(rock)
-    return h + 2.5
+    return top + 3.0
 
 
 def components(rows):
@@ -1670,7 +1694,7 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
     tag = tag or "%d_%d" % (x0, y0)                     # T91: a kit piece's files are bld_kit_<id> ("kit_<id>")
     w, d = x1 - x0 + 1, y1 - y0 + 1
     pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
-    tall = 11.0 if kind == "lighthouse" else (over or {}).get("tall", PRESETS[kind]["tall"]) if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
+    tall = 14.5 if kind == "lighthouse" else (over or {}).get("tall", PRESETS[kind]["tall"]) if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
     width = (w + d) * 48 + 48 + pad
     height = int((w + d) * 32 + tall * PX_PER_M * math.cos(ELEV) + BOTTOM + 30)
     anchor_y = height - BOTTOM - 16 * (w + d)

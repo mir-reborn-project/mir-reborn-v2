@@ -112,6 +112,8 @@ const MAPS := {
 			"rigid": ["planks"],
 			"warp": 0.45,
 			"warp_large": 1.2,
+			"shore_calm": 1.0,       # T93: one clean, slightly ragged shore (ground.gdshader)
+			"shore_warp": 0.22,
 		},
 		"start_view": Vector2i(71, 10) + TOWN,
 		# T58: the wood's animals, placed by spawn_wildlife (NPC_TYPES kinds with "wild": true)
@@ -160,6 +162,7 @@ const MAPS := {
 			# T87, round the houses: woodpile, handcart, hurdles along x and y, bench
 			"!": "deadtree", "{": "burnt", "?": "menhir", "<": "cairn",
 			"A": "woodpile", "U": "handcart", "p": "hurdle_x", "t": "hurdle_y", "Y": "bench",
+			"e": "rowboat", "@": "fishing_boat",     # T93: the harbour's boats (tools/town.py BOATS)
 		},
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).

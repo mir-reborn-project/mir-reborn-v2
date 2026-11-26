@@ -76,8 +76,13 @@ PROPS = [
     ((8, 54), "p", "Netmender's yard"), ((9, 54), "p", "Netmender's yard"), ((10, 54), "p", "Netmender's yard"),
     ((23, 46), "t", "the yard behind the warehouse"), ((23, 47), "t", "the yard behind the warehouse"),
 ]
-# ---- boats: only on water (moored in the basin off the quay) until T93's
-BOATS = [((39, 65), "moored off the quay"), ((47, 60), "moored off the quay's east end")]
+# ---- boats (T93), each a single-tile prop whose sprite lies along the screen (8 m / 5 m long, centred on the tile):
+# "@" the fishing boat moored in the basin with her waterline at the surface, "e" a rowboat drawn up on the shingle
+BOATS = [((40, 63), "@", "moored alongside the quay, off the market's beach end"),
+         ((48, 58), "@", "moored off the quay's east end, by the smithy's front"),
+         ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
+         ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
+         ((29, 65), "e", "drawn up by the quay's west end")]
 # ---- people
 PEOPLE = [
     ((33, 56), "S", "the start: the market, south of Odric's stall"),
@@ -184,9 +189,9 @@ def stamp(T):
         put(x, y, "l")
     for (x, y), c, _why in PROPS:
         put(x, y, c)
-    for (x, y), _why in BOATS:
-        assert T[y][x] == "~", "boat on land at %s" % ((x, y),)
-        put(x, y, "Z")
+    for (x, y), c, _why in BOATS:
+        assert T[y][x] == ("~" if c == "@" else "_"), "boat %s on %s at %s" % (c, T[y][x], (x, y))
+        put(x, y, c)
     for (ax, ay), (bx, by), _why in MOVED:
         if T[ay][ax] in "GvuMQq" and T[by][bx] in ".,:_":
             T[by][bx], T[ay][ax] = T[ay][ax], "."

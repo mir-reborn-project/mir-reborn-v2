@@ -1442,7 +1442,7 @@ func build_splat() -> void:
 	grounds.create_from_images(layers)
 	game.splat_mat.set_shader_parameter("grounds", grounds)
 	game.splat_mat.set_shader_parameter("mat_info", info)
-	for k in ["warp", "warp_large", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow"]:
+	for k in ["warp", "warp_large", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow", "shore_calm", "shore_warp"]:
 		if cfg.has(k):
 			game.splat_mat.set_shader_parameter(k, float(cfg[k]))
 

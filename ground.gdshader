@@ -32,6 +32,9 @@ uniform float patch_strength = 0.12; // large light/dark patches
 uniform float antitile = 1.0;
 uniform float edge_grime = 0.6;      // darkening along borders (worn edges, wet shore)
 uniform float edge_width = 0.7;
+uniform float shore_calm = 0.0;      // T93: 1 = a clean shore: the water line is decided by a lookup that hardly wanders, so no sand
+                                     // islands in the water and no pools in the sand; land borders still warp as before
+uniform float shore_warp = 0.2;      // tiles the clean shoreline may wander (slightly ragged)
 uniform float wall_shadow = 0.5;     // darkening where the ground meets a wall/cliff (no ground)
 
 vec4 mat_tex(int i, vec2 uv) {
@@ -65,6 +68,20 @@ void fragment() {
 	// ("no default precision"), so per-material values live in vec4 groups (lo 0-3, hi 4-7, xt 8-11).
 	float pick = smoothstep(0.35, 0.65, texture(noise, g / 40.0 + vec2(0.25, 0.6)).b) * antitile;
 
+	float wat_c = 0.0;
+	if (shore_calm > 0.0) {
+		vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
+		vec2 uv_c = (g + off_s + 0.5) / map_size;
+		vec4 ca = texture(weights0, uv_c);
+		vec4 cb = texture(weights1, uv_c);
+		vec4 cc = texture(weights2, uv_c);
+		vec4 mw0 = vec4(mat_info[0].w, mat_info[1].w, mat_info[2].w, mat_info[3].w);
+		vec4 mw1 = vec4(mat_info[4].w, mat_info[5].w, mat_info[6].w, mat_info[7].w);
+		vec4 mw2 = vec4(mat_info[8].w, mat_info[9].w, mat_info[10].w, mat_info[11].w);
+		wat_c = dot(ca, mw0) + dot(cb, mw1) + dot(cc, mw2);
+		if (wat_c > 0.5) discard;                       // water, drawn below
+		if (dot(wa, mw0) + dot(wb, mw1) + dot(wc, mw2) > 0.25) { wa = ca; wb = cb; wc = cc; }   // the wander landed in water: use the shore's own lookup
+	}
 	vec4 sc_lo = vec4(-10.0), sc_hi = vec4(-10.0), sc_xt = vec4(-10.0);          // score per material
 	vec4 cr_lo = vec4(0.0), cr_hi = vec4(0.0), cr_xt = vec4(0.0);              // colour, one channel per pair
 	vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0), cg_xt = vec4(0.0);
@@ -78,6 +95,7 @@ void fragment() {
 		float w_w = xt ? wc[k] : (hi ? wb[k] : wa[k]);
 		float w_s = xt ? sc4[k] : (hi ? sb[k] : sa[k]);
 		float w = mix(w_w, w_s, mi.z);
+		if (shore_calm > 0.0 && mi.w > 0.5) w = 0.;     // water never competes with the land: the shore line is above
 		if (mi.z > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
 		if (w > 0.003) {
 			float sc;
@@ -116,6 +134,7 @@ void fragment() {
 	float border = 1.0 - smoothstep(0.0, edge_width, top - second);
 	float grit = texture(noise, g / 1.7).r;
 	c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (0.6 + 0.8 * grit));
+	c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit);   // wet sand along the water
 	// contact shadow: total ground weight drops from 1 to 0.5 across the half tile
 	// next to a wall; the warped lookup makes the edge grimy rather than ruled
 	float present = dot(sa + sb + sc4, vec4(1.0)) * 0.6 + dot(wa + wb + wc, vec4(1.0)) * 0.4;

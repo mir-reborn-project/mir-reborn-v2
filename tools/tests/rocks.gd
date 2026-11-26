@@ -81,8 +81,11 @@ func _process(delta: float) -> bool:
 			var id: String = table.get(r.position, "")
 			ids[id] = true
 			check(id == b["rock"], "%s holds the table's piece %s" % [r.position, id])
-			check((b["slices"][0] as Sprite2D).texture == g.ttex("rock_" + id), "%s draws rock_%s" % [r.position, id])
-			check(Props.ANCHORS.has("saltmere/rockshadow_" + id), "%s has its shadow anchor" % id)
+			var file: String = (b["slices"][0] as Sprite2D).texture.resource_path.get_file()
+			check(file.begins_with("rock_%s_" % id) and file.trim_suffix(".png").get_slice("_", file.get_slice_count("_") - 1).is_valid_int(), "%s draws a variant of rock_%s (%s)" % [r.position, id, file])
+			check(Props.ANCHORS.has("saltmere/rockshadow_%s_0" % id), "%s has its shadow anchor" % id)
+			if id.contains("run_"):
+				check(Props.ANCHORS.has("saltmere/rock_%s_2" % id), "%s has three variants" % id)
 			var foot: Array = Props.ANCHORS["saltmere/rockfoot_" + id]
 			var w: int = foot[0]
 			var mask: String = foot[2]

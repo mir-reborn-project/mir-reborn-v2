@@ -1167,7 +1167,11 @@ func place_rocks() -> void:
 	for at: Vector2i in table:
 		var id: String = table[at]
 		var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [game.theme["id"], id])
-		if foot == null or not ResourceLoader.exists(game.theme["dir"] + "rock_" + id + ".png"):
+		var nv := 0      # T93d: variants rock_<id>_<n>, one picked by tile, all sharing the footprint
+		while Props.ANCHORS.has("%s/rock_%s_%d" % [game.theme["id"], id, nv]):
+			nv += 1
+		var stem := ("rock_%s_%d" % [id, int(game.tile_rand(at) * nv) % nv]) if nv > 0 else "rock_" + id
+		if foot == null or not ResourceLoader.exists(game.theme["dir"] + stem + ".png"):
 			continue
 		var w: int = foot[0]
 		var mask: String = foot[2]
@@ -1182,19 +1186,19 @@ func place_rocks() -> void:
 				steps.append(t)
 			else:
 				game.astar.set_point_solid(t, true)
-		sector_data(at)["rocks"].append({"id": id, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps})
+		sector_data(at)["rocks"].append({"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps})
 
 
 func build_rock(g: Dictionary) -> void:
 	var r: Rect2i = g["rect"]
-	var stem: String = "rock_" + g["id"]
+	var stem: String = g["stem"]
 	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
 	if a == null:
 		return
 	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"])
 	game.buildings[-1]["rock"] = g["id"]
-	var sh := game.try_tex("%srockshadow_%s.png" % [game.theme["dir"], g["id"]])
-	var sa = Props.ANCHORS.get("%s/rockshadow_%s" % [game.theme["id"], g["id"]])
+	var sh := game.try_tex("%srockshadow_%s.png" % [game.theme["dir"], stem.substr(5)])
+	var sa = Props.ANCHORS.get("%s/rockshadow_%s" % [game.theme["id"], stem.substr(5)])
 	if sh != null and sa != null:
 		var centre := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
 		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]))

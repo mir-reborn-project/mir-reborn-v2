@@ -851,6 +851,11 @@ def footprint(parts, boulder):
                 cells[(gx, gy)] = "s"
             elif any(first(gx + dx, gy + dy) in ("body", "rock") for dx, dy in samples):
                 cells[(gx, gy)] = "#"
+    steps = [c for c, v in cells.items() if v == "s"]
+    if steps:                                         # T93e: the top step meets the lip: the cells behind it are walkable
+        tx, ty = min(steps, key=lambda c: c[0] + c[1])
+        if cells.get((tx, ty - 1)) == "#":
+            cells[(tx, ty - 1)] = "s"
     return cells
 
 
@@ -1244,9 +1249,9 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
             keep[c0:c0 + 20000] = ((rel * N[i]).sum(1) > 0.0) | ((i == 0) & (along < 0) & free[0]) | ((i == len(P) - 1) & (along > 0) & free[1])
         shadow[ys[~keep], xs[~keep]] = 0.0
     a = np.asarray(img)[..., 3]
-    for x in range(a.shape[1]):                 # no shadow above the rock's top edge: that ground is the raised ground
-        col = np.nonzero(a[:, x] > 128)[0]
-        if len(col):
+    for x in range(a.shape[1]) if not boulder else []:   # no shadow above a cliff's top edge: that ground is the raised
+        col = np.nonzero(a[:, x] > 128)[0]               # ground (T93e: not for boulders and crags, whose scree and shrubs
+        if len(col):                                     # cut the shadow behind them into strips)
             shadow[:max(0, col[0] - 1), x] = 0.0
     bx0, by0, bx1, by1 = img.getbbox()
     bx0, by0 = max(0, bx0 - 1), max(0, by0 - 1)

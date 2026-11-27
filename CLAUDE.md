@@ -245,7 +245,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `searsia_lucida`, `shrub_sorrel_01`, `wild_rooibos_bush`, `fern_02` into `rocks_lib_plants.blend`; low shrubs on the lip,
   bushes and ferns at a land foot), and `drape()` (after the footprint rays, so never solid): creepers down land faces and
   crags, barnacles and wrack on shore faces, laid by level rays on whatever they meet. The sheet is greyed by `dress` like the
-  scans. ~1.5 min a render, ~90 min for all 86.
+  scans. ~1.5 min a render, ~2 h for all 84.
 - Harbour (T93): boats are one-tile props whose big sprites overhang their neighbours: `e` rowboat and `@` fishing boat
   (`render_props3d.py` `build_rowboat`/`build_fishing_boat`, lofted clinker hulls; placed in `tools/town.py` `BOATS`).
   The shore: Saltmere's `"splat"` has

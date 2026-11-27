@@ -178,8 +178,7 @@ func _process(delta: float) -> bool:
 			return false
 		var dir := OS.get_environment("SHOT_DIR")
 		if dir != "" and DisplayServer.get_name() != "headless":
-			await RenderingServer.frame_post_draw
-			shots.append(root.get_texture().get_image())
+			shots.append(root.get_texture().get_image())     # (no await: a coroutine _process ends the main loop)
 			if shots.size() < VIEWS.size():
 				g.camera.offset = g.grid_to_screen(Vector2(VIEWS[shots.size()])) - g.grid_to_screen(Vector2(g.player))
 				t = 0.0

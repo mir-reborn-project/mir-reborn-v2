@@ -2,13 +2,18 @@
 # rock_<id> texture, and every piece of both sets used; every '#' of a footprint solid and every 's' walkable;
 # each land stair climbs over its own steps from the ground in front of it to the ground above it; a hero on the
 # plateau just behind a full-height face is not hidden (town_view's rule: at most 10% of his 40 x 88 px rect under
-# opaque pixels of slices drawn in front of him). With a display and $SHOT_DIR set it saves the gym from the game
-# camera by day (rock_kit.png).
+# opaque pixels of slices drawn in front of him). T93e: the tall set (tall_<id>), the step downs, crags and
+# outcrops too: a hero on the tall plateau is not hidden; the step down is 4 rows deep at its tall end and 2 at its
+# short end; a hero just behind the biggest crag gets the see-through window. With a display and $SHOT_DIR set it
+# saves two views of the gym from the game camera by day, the tall land set with the crags above the tall shore
+# set, as one sheet (rock_kit3.png).
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
 extends SceneTree
 const Props := preload("res://data/props.gd")
 const LIMIT := 0.10
-const VIEW := Vector2i(28, 27)      # the tile the shot centres on
+const VIEWS := [Vector2i(46, 23), Vector2i(43, 46)]     # the tiles the two shots centre on
+const PIECES := 52                  # 22 of T93b, 18 tall, 2 step downs, 6 crags and 4 outcrops
+var shots: Array[Image] = []
 var g
 var t := 0.0
 var step := 0
@@ -75,6 +80,8 @@ func _process(delta: float) -> bool:
 		check(rocks.size() == table.size(), "one structure per table entry (%d of %d)" % [rocks.size(), table.size()])
 		var ids := {}
 		var faces: Array[Vector2i] = []
+		var tall_faces: Array[Vector2i] = []
+		var crag: Dictionary = {}
 		var stairs := 0
 		for b: Dictionary in rocks:
 			var r: Rect2i = b["rect"]
@@ -90,18 +97,33 @@ func _process(delta: float) -> bool:
 			var w: int = foot[0]
 			var mask: String = foot[2]
 			var st: Array[Vector2i] = []
-			var full := not (id.contains("boulder") or id.contains("end_") or id.begins_with("shore_"))
+			var full := not (id.contains("boulder") or id.contains("end_") or id.contains("shore_") or id.begins_with("crag") or id.begins_with("outcrop"))
 			for k in mask.length():
 				var tile: Vector2i = r.position + Vector2i(k % w, k / w)
 				if mask[k] == "#":
 					check(g.astar.is_point_solid(tile), "%s: face tile %s solid" % [id, tile])
 					if full:
 						faces.append(tile)
+						if id.begins_with("tall_"):
+							tall_faces.append(tile)
 				elif mask[k] == "s":
 					st.append(tile)
 					var wet: bool = (g.map_def["rows"][tile.y] as String)[tile.x] in g.map_def.get("impassable_ground", [])
 					check(wet or not g.astar.is_point_solid(tile), "%s: step %s walkable" % [id, tile])     # (a shore stair's foot is in the sea)
-			if not st.is_empty() and not id.begins_with("shore_"):
+			if id.ends_with("step_down"):          # rows behind the face line: two more at its tall end
+				var deep := [0, 0]
+				for k in mask.length():
+					if mask[k] != ".":
+						var back: int = -(int(foot[4]) + k / w)
+						var xf: int = int(foot[3]) + k % w + back
+						if xf <= 0:
+							deep[0] = maxi(deep[0], back + 1)
+						elif xf >= 3:
+							deep[1] = maxi(deep[1], back + 1)
+				check(deep[0] >= 4 and deep[0] - deep[1] >= 2, "%s: 2 rows deeper at its tall end than at its short end (%d, %d)" % [id, deep[0], deep[1]])
+			if id == "crag_f":
+				crag = b
+			if not st.is_empty() and not id.contains("shore_"):
 				stairs += 1
 				st.sort_custom(func(a: Vector2i, c: Vector2i) -> bool: return a.x + a.y < c.x + c.y)
 				var below := open_of(st[-1], [Vector2i(0, 1), Vector2i(1, 0)], st)
@@ -110,7 +132,7 @@ func _process(delta: float) -> bool:
 				check(path.size() > 2 and path.size() <= st.size() + 2, "%s: climbs from %s to %s in %d" % [id, below, above, path.size()])
 				var on := path.filter(func(q: Vector2i) -> bool: return q in st).size()
 				check(on >= 3, "%s: the way up is over its steps (%d of %d)" % [id, on, st.size()])
-		check(ids.size() == 22, "every piece of both sets is used (%d of 22)" % ids.size())
+		check(ids.size() == PIECES, "every piece of both sets is used (%d of %d)" % [ids.size(), PIECES])
 		check(stairs >= 1, "the plateau has steps up")
 		var plateau := {}
 		for f: Vector2i in faces:
@@ -123,9 +145,27 @@ func _process(delta: float) -> bool:
 			if c > LIMIT:
 				bad.append("%s %d%%" % [tile, roundi(c * 100)])
 		check(plateau.size() >= 12 and bad.is_empty(), "the hero on the plateau is not hidden (%d tiles; %s)" % [plateau.size(), bad.slice(0, 8)])
-		print("rocks: %d pieces, %d plateau tiles checked" % [rocks.size(), plateau.size()])
-		g.camera.zoom = Vector2(0.55, 0.55)
-		g.camera.offset = g.grid_to_screen(Vector2(VIEW)) - g.grid_to_screen(Vector2(g.player))
+		var high := tall_faces.filter(func(f: Vector2i) -> bool: return plateau.has(f - Vector2i.ONE)).size()
+		check(high >= 8, "the tall plateau is checked too (%d tiles)" % high)
+		check(not crag.is_empty(), "crag_f stands in the gym")
+		if not crag.is_empty():          # just behind the crag (up-screen of its middle): hidden, so the window opens
+			var r: Rect2i = crag["rect"]
+			var behind := r.get_center() as Vector2i
+			while g.astar.is_point_solid(behind) or behind in crag["tiles"]:
+				behind -= Vector2i.ONE
+			var keep: Vector2i = g.player
+			g.player = behind
+			g.draw_grid = Vector2(behind)
+			var hid := covered(behind)
+			g.update_prop_fade()
+			var see: int = (crag["slices"] as Array).filter(func(spr: Sprite2D) -> bool: return spr in g.faded).size()
+			check(hid > LIMIT and see > 0, "a hero behind crag_f at %s (%d%% hidden) gets the window (%d slices)" % [behind, roundi(hid * 100), see])
+			g.player = keep
+			g.draw_grid = Vector2(keep)
+			g.update_prop_fade()
+		print("rocks: %d pieces, %d plateau tiles checked (%d tall)" % [rocks.size(), plateau.size(), high])
+		g.camera.zoom = Vector2(0.45, 0.45)
+		g.camera.offset = g.grid_to_screen(Vector2(VIEWS[0])) - g.grid_to_screen(Vector2(g.player))
 		t = 0.0
 		return false
 	if step == 1:
@@ -138,8 +178,15 @@ func _process(delta: float) -> bool:
 			return false
 		var dir := OS.get_environment("SHOT_DIR")
 		if dir != "" and DisplayServer.get_name() != "headless":
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png(dir.path_join("rock_kit.png"))
+			shots.append(root.get_texture().get_image())     # (no await: a coroutine _process ends the main loop)
+			if shots.size() < VIEWS.size():
+				g.camera.offset = g.grid_to_screen(Vector2(VIEWS[shots.size()])) - g.grid_to_screen(Vector2(g.player))
+				t = 0.0
+				return false
+			var sheet := Image.create(shots[0].get_width(), shots[0].get_height() * shots.size(), false, shots[0].get_format())
+			for i in shots.size():
+				sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i(0, i * shots[0].get_height()))
+			sheet.save_png(dir.path_join("rock_kit3.png"))
 		if fails.is_empty():
 			print("PASS rocks")
 			quit(0)

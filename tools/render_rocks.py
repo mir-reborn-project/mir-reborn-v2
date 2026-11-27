@@ -59,16 +59,22 @@ JOINS = {
     "run_y2": ((0.5, 1.5), (0.5, -0.5)), "run_y4": ((0.5, 3.5), (0.5, -0.5)),
     "corner_in": ((0.5, 1.5), (2.5, -0.5)),
     "end_r": ((0.5, 1.5), None),
+    "step_down": ((-0.5, 0.5), (3.5, 0.5)),      # T93e: a tall face on the left, a 128 px one on the right
 }
 
 
+def base_of(pid):
+    """The piece's shape: tall_ and shore_ ids share their 128 px land piece's path and joins."""
+    return pid.replace("tall_", "").replace("shore_", "")
+
+
 def chain(frame, ids):
-    """[(id, frame)] for pieces joined left to right, the first one's frame at `frame` (shore_ ids too)."""
+    """[(id, frame)] for pieces joined left to right, the first one's frame at `frame` (shore_ and tall_ ids too)."""
     out, f = [], tuple(frame)
     for i, pid in enumerate(ids):
-        base = pid.replace("shore_", "")
+        base = base_of(pid)
         if i:
-            prev = JOINS[ids[i - 1].replace("shore_", "")][1]
+            prev = JOINS[base_of(ids[i - 1])][1]
             left = JOINS[base][0]
             f = (round(out[-1][1][0] + prev[0] - left[0]), round(out[-1][1][1] + prev[1] - left[1]))
         out.append((pid, f))
@@ -97,6 +103,8 @@ CLIFFS = {
     # the stair stands out in front of the face, rising from its foot at y = .5 + STEP_D to the top edge; it sits
     # at the right of the run so that on screen it stays inside the piece's own columns
     "steps": dict(path=[_line((-.5, .5), (5.5, .5))], stair=(3.6, 5.2)),
+    # T93e: the lip falls from H_TALL to H0 between these distances along the run (tiles): a shoulder, no cross face
+    "step_down": dict(path=[_line((-.5, .5), (3.5, .5))], drop=(1.0, 2.9)),
 }
 BOULDERS = {"boulder_a": dict(size=(0.55, 0.5, 0.6), at=(0.0, 0.0)), "boulder_b": dict(size=(1.05, 0.85, 1.0), at=(0.5, 0.5))}
 PIECES = [p for p in CLIFFS] + [p for p in BOULDERS]
@@ -120,9 +128,30 @@ LIGHTS = {"houses": (3.0, 0.6), "hard": (4.5, 0.35), "harder": (6.0, 0.25)}     
 LIGHT = "hard"           # chosen in the --preview sheet against the slice's cottage
 
 
+# T93e: the tall set, crags and outcrops, dressing
+H0 = H_M                 # the 128 px face (2.66 m); H_M is set per piece in render_variant
+H_TALL = 2 * H0          # 256 px (5.32 m): the raised ground lies 4 tiles up in x and y from the face's 3D top
+TALL = ["tall_" + p for p in CLIFFS if p != "step_down"] + ["tall_shore_" + p for p in CLIFFS if p != "step_down"]
+# free-standing formations from the land scans, stood like boulders: footprint (tiles), height (m), columns
+CRAGS = {
+    "crag_a": dict(size=(2, 2), h=3.2, n=2), "crag_b": dict(size=(3, 3), h=4.4, n=3),
+    "crag_c": dict(size=(4, 3), h=5.4, n=4), "crag_d": dict(size=(4, 4), h=6.4, n=4),
+    "crag_e": dict(size=(5, 5), h=7.2, n=5), "crag_f": dict(size=(6, 6), h=8.0, n=6),
+    "outcrop_a": dict(size=(1, 1), h=1.5, n=1), "outcrop_b": dict(size=(1, 1), h=2.1, n=2),
+    "outcrop_c": dict(size=(2, 1), h=2.5, n=2), "outcrop_d": dict(size=(2, 2), h=3.0, n=3),
+}
+STRETCH = 1.35           # a crag's stone (a scan stood on its long axis) may be stretched upward this much
+# a tall face's tiers: twice as many courses of the 128 px faces' rocks, not bigger rocks
+TIERS_TALL = [(0.0, (1.9, 2.6), (-0.15, 0.1)), (0.2, (1.6, 2.2), (-0.22, 0.04)), (0.38, (1.4, 1.9), (-0.3, -0.02)),
+              (0.56, (1.1, 1.6), (-0.38, -0.08)), (0.74, (0.8, 1.2), (-0.45, -0.12))]
+# CC0 Poly Haven plants (render_props3d.py's bushes, shrubs and ferns), kept in a library like the scans
+PLANT_ASSETS = ["searsia_lucida", "shrub_sorrel_01", "wild_rooibos_bush", "fern_02"]
+PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
+
+
 def nvariants(base):
     return VARIANTS if base.startswith("run_") else 1
-ALL = PIECES + ["shore_" + p for p in PIECES]
+ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
 
 # ------------------------------------------------------------------ noise and sampling (numpy)
@@ -209,6 +238,8 @@ class Parts:
         self.list = []
         self.rocks = []      # scanned rocks: (scan, centre grid xy, base z m, scale, yaw rad, cuts [(join xy, tangent, end)])
         self.extra = []      # their world triangles for the rays: (V, F, cls)
+        self.plants = []     # T93e: library plants: (variant, grid xy, base z m, height m, yaw rad)
+        self.strands = []    # T93e: creepers, wrack and barnacles, laid by drape(): (kind, grid xy, normal, tangent, z, length)
 
     def add(self, name, V, F, mat, uv=None, tint=None, mixw=None, cls=None):
         V = np.asarray(V, dtype=np.float64).reshape(-1, 3)
@@ -312,6 +343,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     phase = ts * (max(2, round(T / 2) * 2) / T)          # texture coordinate along the face: whole repeats per piece
     w = np.ones_like(ts)                                 # this piece's own noise: faded out at every join
     h = np.full_like(ts, H_M)
+    if "drop" in spec:                                   # T93e: the step down's shoulder
+        a, b = spec["drop"]
+        h = H0 + (H_M - H0) * (1 - smooth((ts - a) / (b - a)))
     for end, x in ((0, ts), (1, T - ts)):
         if free[end]:
             h = h * smooth(x / 1.7)
@@ -391,10 +425,55 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     sp = lip[idx] - N[idx] * dd[:, None]
     tufts_and_pinks(parts, rng, world(sp[:, 0], sp[:, 1], h[idx] + 0.02, TILE_M), shore)
     if "stair" in spec:
-        build_stair(parts, rng, *spec["stair"])
+        build_stair(parts, rng, *spec["stair"], n=round(8 * H_M / H0))
     parts.base = (P, N, free)
+    parts.lip_h = (P, h)
     rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims)
+    dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore)
     return parts
+
+
+def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
+    """T93e: low shrubs on the lip (kept under the feet of a hero standing behind it), bushes and ferns at a land
+    face's foot, creepers down the land faces, barnacles and wrack on the shore faces (laid later by drape())."""
+    tg = np.stack([N[:, 1], -N[:, 0]], 1)
+    stair = (spec["stair"][0] + 0.2, spec["stair"][1] + 0.9) if "stair" in spec else None
+    idx = lambda t: min(len(ts) - 1, int(np.searchsorted(ts, t)))
+    clear = lambda t: not (stair and stair[0] < t < stair[1])
+    inner = lambda t: clear(t) and t > (1.0 if free[0] else 0.1) and t < T - (1.0 if free[1] else 0.1)
+    lipk = sorted(k for k in PDIMS if not k.startswith("plant_fern"))
+    footk = sorted(PDIMS)
+    if lipk:
+        t = rng.uniform(0.2, 0.9)
+        while t < T:
+            i = idx(t)
+            if inner(t):
+                parts.plants.append((lipk[int(rng.integers(len(lipk)))], lip[i] - N[i] * rng.uniform(0.0, 0.08),
+                                     h[i] - 0.05, rng.uniform(0.22, 0.4), rng.uniform(0, 2 * math.pi)))
+            t += rng.uniform(0.8, 1.8)
+        t = rng.uniform(0.0, 0.8)
+        while t < T and not shore:
+            i = idx(t)
+            if clear(t) and rng.random() < 0.75:
+                for _ in range(int(rng.integers(1, 4))):
+                    parts.plants.append((footk[int(rng.integers(len(footk)))], P[i] + N[i] * rng.uniform(0.12, 0.5)
+                                         + tg[i] * rng.normal(0, 0.2), 0.0, rng.uniform(0.3, 0.85), rng.uniform(0, 2 * math.pi)))
+            t += rng.uniform(0.9, 2.0)
+    for _ in range(int(T * (2.6 if not shore else 0))):            # creepers from the lip down the face
+        t = rng.uniform(0, T)
+        if inner(t) and rng.random() < 0.75:
+            i = idx(t)
+            parts.strands.append(("creeper", P[i], N[i], tg[i], h[i] - 0.03, rng.uniform(0.5, 0.62 * h[i])))
+    for _ in range(int(T * (14 if shore else 0))):                 # barnacle patches in the splash zone
+        t = rng.uniform(0, T)
+        if clear(t):
+            i = idx(t)
+            parts.strands.append(("barnacle", P[i], N[i], tg[i], rng.uniform(0.25, 0.95), 0.1))
+    for _ in range(int(T * (16 if shore else 0))):                 # wrack hanging at the foot
+        t = rng.uniform(0, T)
+        if clear(t):
+            i = idx(t)
+            parts.strands.append(("weed", P[i], N[i], tg[i], rng.uniform(0.1, 0.62), rng.uniform(0.1, 0.28)))
 
 
 def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
@@ -411,7 +490,8 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
     stair = None
     if "stair" in spec:                              # its x range, as distances along the run (t = x + .5)
         stair = (spec["stair"][0] + 0.5 - 0.3, spec["stair"][1] + 0.5 + 0.3)
-    for ti, (zf, (h0, h1), (f0, f1)) in enumerate(TIERS):
+    tiers = TIERS if H_M == H0 else TIERS_TALL           # T93e
+    for ti, (zf, (h0, h1), (f0, f1)) in enumerate(tiers):
         t = 0.0
         while t < T:
             nm = names[int(rng.integers(len(names)))]
@@ -423,7 +503,7 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
             tc = t + r * 0.9
             z0 = zf * hat(min(T, tc)) - 0.12 * hgt
             outcrop = False
-            if ti == len(TIERS) - 1 and at(min(T, tc))[2] > 0.9 and rng.random() < 0.3:   # an outcrop above the lip
+            if ti == len(tiers) - 1 and at(min(T, tc))[2] > 0.9 and rng.random() < 0.3:   # an outcrop above the lip
                 top = hat(tc) + rng.uniform(0.5, 1.4)
                 k2 = (top - z0) / dz
                 if tc + max(dx, dy) / 2 * k2 / U < hi and tc - max(dx, dy) / 2 * k2 / U > lo:
@@ -439,7 +519,7 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
             back = [(Pc - Nc * (RECESS + 0.15) / U, Nc, True)]      # cut just behind the sheet: relief on the face only
             parts.rocks.append((nm, Pc + Nc * (rng.uniform(f0, f1) / U - half), z0, k, rng.uniform(0, 2 * math.pi), back,
                                 (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
-            t = tc + r * rng.uniform(0.4, 0.62)          # packed: each overlaps the last
+            t = tc + r * (rng.uniform(0.4, 0.62) if H_M == H0 else rng.uniform(0.3, 0.48))   # packed: each overlaps the last
     path = spec["path"]
     for e in (0, 1):
         if free[e]:
@@ -449,22 +529,24 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
         d = (b - a) / np.linalg.norm(b - a)
         J, n = (a if e == 0 else b), np.array([-d[1], d[0]])
         turn = math.atan2(-(d[0] + d[1]), d[0] - d[1])                 # the face's direction in Blender's world
+        sc = (h[0] if e == 0 else h[-1]) / H0                         # T93e: tall joins have the same stones, twice the size
         for si, hgt, z0, front, twist in JOIN_STONES:
             nm = names[si % len(names)]
             dx, dy, dz = dims[nm]
-            k = hgt / dz
-            parts.rocks.append((nm, J + n * (front / U - (dx + dy) / 4 * k / U), z0, k, turn + twist,
+            k = hgt * sc / dz
+            parts.rocks.append((nm, J + n * (front * sc / U - (dx + dy) / 4 * k / U), z0 * sc, k, turn + twist,
                                 [(J, d, e == 0), (J - n * (RECESS + 0.15) / U, n, True)]))
 
 
 def build_stair(parts, rng, xa, xb, n=8):
     """A flight of rough set stones out in front of an x face, rising from y = .5 + STEP_D to its top edge."""
     rise = H_M / n
+    sd = STEP_D * H_M / H0                            # T93e: a tall stair runs twice as far out
     tread_V, tread_F, tread_C, side_V, side_F = [], [], [], [], []
     j = lambda a: rng.uniform(-a, a)
     for k in range(n):
-        yf = 0.5 + STEP_D * (1 - k / n)
-        yb = 0.5 + STEP_D * (1 - (k + 1) / n) if k < n - 1 else 0.5 - 0.35
+        yf = 0.5 + sd * (1 - k / n)
+        yb = 0.5 + sd * (1 - (k + 1) / n) if k < n - 1 else 0.5 - 0.35
         cuts = sorted([xa, xb] + list(rng.uniform(xa + 0.35, xb - 0.35, int(rng.integers(1, 3)))))
         for s0, s1 in zip(cuts[:-1], cuts[1:]):       # each step laid as two or three set stones
             zt = rise * (k + 1) + (0.03 if k == n - 1 else j(0.03))
@@ -540,6 +622,52 @@ def build_boulder(pid, spec, shore, seed, dims=None):
             q = ring[k]
             rock_lump(parts, rng, "scree", (0, 0), 0.07 + 0.08 * rng.random())
             parts.list[-1][1][:, :2] += q            # world xy (rock_lump placed it at the frame origin)
+    return parts
+
+
+def build_crag(pid, spec, seed, dims):
+    """T93e: a free-standing formation: columns of scanned rock (the main one spec["h"] high, the others lower round
+    it, leaning a little), scree, tufts and shrubs at the foot, creepers down the sides the camera sees."""
+    parts = Parts(TILE_M)
+    U = parts.unit
+    rng = np.random.default_rng(seed)
+    w, d = spec["size"]
+    c = np.array([(w - 1) / 2, (d - 1) / 2])
+    m = min(w, d)
+    names = sorted(dims)
+    for j in range(spec["n"]):                        # columns: the main one in the middle, lower ones round it
+        if j == 0:
+            g, Hi, wmax = c + rng.normal(0, 0.05, 2), spec["h"], 0.62 * m * U
+        else:
+            a = math.pi * (1.25 - 1.5 * (j - 1) / max(1, spec["n"] - 1)) + rng.normal(0, 0.25)   # round the back first
+            g = c + np.array([math.cos(a) * (w - 0.5), math.sin(a) * (d - 0.5)]) * rng.uniform(0.22, 0.34)
+            Hi, wmax = spec["h"] * rng.uniform(0.3, 0.68), 0.45 * m * U * rng.uniform(0.75, 1.05)
+        zb = -0.15
+        while Hi - zb > 0.35:                         # a column is one stone or a few stacked, each a scan stood on end
+            nm = names[int(rng.integers(len(names)))] if zb > 0 else "scan_boulder_01_0" if "scan_boulder_01_0" in dims else names[0]
+            dx, dy, dz = dims[nm]
+            sz = rng.uniform(1.0, STRETCH)
+            k = wmax / max(dx, dz)
+            hs = min(Hi - zb, dy * k * sz)
+            k = min(k, hs / (dy * sz))
+            hs = dy * k * sz
+            parts.rocks.append((nm, g + rng.normal(0, 0.06, 2), zb + hs / 2, k, rng.uniform(0, 2 * math.pi), [],
+                                (math.pi / 2 + rng.normal(0, 0.06), rng.normal(0, 0.06)), sz))
+            zb += hs * rng.uniform(0.78, 0.88)
+            wmax *= rng.uniform(0.7, 0.85)
+    ring = [c + np.array([math.cos(a) * w, math.sin(a) * d]) * 0.5 * rng.uniform(0.7, 1.0)
+            for a in rng.uniform(0, 2 * math.pi, 10 + 3 * spec["n"])]
+    tufts_and_pinks(parts, rng, np.array([world(np.array(q[0]), np.array(q[1]), np.array(0.0), TILE_M) for q in ring]), False)
+    for q in ring[:4 + 2 * spec["n"]]:
+        rock_lump(parts, rng, "scree", q, 0.07 + 0.16 * rng.random() ** 2)
+    footk = sorted(PDIMS)
+    for q in ring[: 2 + spec["n"]] if footk else []:
+        parts.plants.append((footk[int(rng.integers(len(footk)))], q, 0.0, rng.uniform(0.35, 0.95), rng.uniform(0, 2 * math.pi)))
+    for _ in range(int(spec["h"] * 1.6)):
+        a = rng.uniform(-0.5, 2.1)                     # the sides facing the camera (grid +x .. +y)
+        n = np.array([math.cos(a), math.sin(a)])
+        parts.strands.append(("creeper", c, n, np.array([n[1], -n[0]]), spec["h"] * rng.uniform(0.45, 0.95),
+                              rng.uniform(0.5, 0.5 * spec["h"])))
     return parts
 
 
@@ -689,8 +817,17 @@ def footprint(parts, boulder):
             loc, nor, i, dist = tr.ray_cast(o, fwd, 61.0)
             if loc is not None and dist < bd:
                 best, bd = cls, dist
-                if cls == "body" and loc.z > H_M - 0.3:      # the rounded lip: a hero behind it stands on the top
+                hl = H_M
+                if hasattr(parts, "lip_h"):                   # T93e: the lip's own height (the step down's falls)
+                    PP, hh = parts.lip_h
+                    q = np.array([(loc.x - loc.y) / TILE_M / 2, (-loc.x - loc.y) / TILE_M / 2])
+                    hl = hh[((PP - q) ** 2).sum(1).argmin()]
+                if cls == "body" and loc.z > hl - 0.3:      # the rounded lip: a hero behind it stands on the top
                     best = "top"
+        if best == "body" and "tread" in trees:       # T93e: a stone's own side a few cm in front of its tread is a step
+            loc, _, _, dist = trees["tread"].ray_cast(o, fwd, 61.0)
+            if loc is not None and dist - bd < 0.15:
+                best = "tread"
         return best
 
     def above(gx, gy):
@@ -714,6 +851,11 @@ def footprint(parts, boulder):
                 cells[(gx, gy)] = "s"
             elif any(first(gx + dx, gy + dy) in ("body", "rock") for dx, dy in samples):
                 cells[(gx, gy)] = "#"
+    steps = [c for c, v in cells.items() if v == "s"]
+    if steps:                                         # T93e: the top step meets the lip: the cells behind it are walkable
+        tx, ty = min(steps, key=lambda c: c[0] + c[1])
+        if cells.get((tx, ty - 1)) == "#":
+            cells[(tx, ty - 1)] = "s"
     return cells
 
 
@@ -854,8 +996,15 @@ def make_rocks(parts, kind):
         me = lib[nm].data.copy()
         wx, wy, _ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)
         tx, ty = tilt[0] if tilt else (0.0, 0.0)
-        me.transform(Matrix.Translation((float(wx), float(wy), z0)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tx, 4, "X")
-                     @ Matrix.Rotation(ty, 4, "Y") @ Matrix.Scale(k, 4))
+        if len(tilt) > 1:         # T93e: a crag's stone: stood on end about its centre (z0), stretched upward, smooth
+            dz = lib[nm].dimensions.z
+            me.transform(Matrix.Translation((float(wx), float(wy), z0)) @ Matrix.Diagonal((1.0, 1.0, tilt[1], 1.0))
+                         @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tx, 4, "X") @ Matrix.Rotation(ty, 4, "Y")
+                         @ Matrix.Scale(k, 4) @ Matrix.Translation((0.0, 0.0, -dz / 2)))
+            me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        else:
+            me.transform(Matrix.Translation((float(wx), float(wy), z0)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tx, 4, "X")
+                         @ Matrix.Rotation(ty, 4, "Y") @ Matrix.Scale(k, 4))
         bm = bmesh.new()
         bm.from_mesh(me)
         planes = [((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), True)]                  # nothing below the ground
@@ -883,14 +1032,161 @@ def make_rocks(parts, kind):
 def rock_bounds(parts, dims):
     """Rough world corners of the layout's rocks (for the canvas, before the scene exists)."""
     out = []
-    for nm, c, z0, k, yaw, cuts, *_ in parts.rocks:
+    for nm, c, z0, k, yaw, cuts, *rest in parts.rocks:
         dx, dy, dz = dims[nm]
         r = max(dx, dy) / 2 * k / parts.unit
+        zs = (max(0.0, z0), z0 + dz * k)
+        if len(rest) > 1:                              # a crag's stone stands on end about z0
+            r, zs = max(dx, dz) / 2 * k / parts.unit * 1.2, (max(0.0, z0 - dy * k * rest[1] / 2), z0 + dy * k * rest[1] / 2)
         for ex in (-r, r):
             for ey in (-r, r):
-                for z in (max(0.0, z0), z0 + dz * k):
+                for z in zs:
+                    out.append(world(np.array(c[0] + ex), np.array(c[1] + ey), np.array(z), TILE_M))
+    for var, c, z0, hgt, yaw in parts.plants:          # T93e
+        dx, dy, dz = PDIMS[var]
+        r = max(dx, dy) / 2 * hgt / dz / parts.unit
+        for ex in (-r, r):
+            for ey in (-r, r):
+                for z in (z0, z0 + hgt):
                     out.append(world(np.array(c[0] + ex), np.array(c[1] + ey), np.array(z), TILE_M))
     return np.array(out).reshape(-1, 3)
+
+
+def build_plants():
+    """T93e: imports the plant models once (full detail), each variant stood on its base at the origin, into
+    tools/.cache (.blend, and their sizes in .json), like build_library."""
+    import json
+    import bpy
+    from mathutils import Matrix
+    import render_props3d as props3d
+    blend, meta = lib_path("plants")
+    if os.path.exists(blend) and os.path.exists(meta):
+        return json.load(open(meta))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    keep, dims = [], {}
+    for asset in PLANT_ASSETS:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=props3d.fetch(asset))
+        new = [o for o in bpy.data.objects if o not in before]
+        bpy.context.view_layer.update()
+        groups = {}
+        for o in new:
+            if o.type == "MESH" and not ("_LOD" in o.name and "_LOD0" not in o.name):
+                rest = o.name[len(asset):]
+                key = asset + (rest[:2] if rest.startswith("_") and len(rest) > 1 and rest[1].isalpha() else "")
+                groups.setdefault(key, []).append(o)
+        for key, obs in groups.items():
+            mes = []
+            for o in obs:
+                me = o.data.copy()
+                me.transform(o.matrix_world)
+                mes.append(me)
+            co = np.concatenate([np.array([v.co[:] for v in me.vertices]) for me in mes])
+            lo_, hi_ = co.min(0), co.max(0)
+            for j, me in enumerate(mes):
+                me.transform(Matrix.Translation((-(lo_[0] + hi_[0]) / 2, -(lo_[1] + hi_[1]) / 2, -lo_[2])))
+                ob = bpy.data.objects.new("plant_%s__%d" % (key, j), me)
+                bpy.context.scene.collection.objects.link(ob)
+                keep.append(ob)
+            dims["plant_" + key] = [float(x) for x in hi_ - lo_]
+            print("plant", key, "%.2f x %.2f x %.2f m" % tuple(hi_ - lo_), flush=True)
+        for o in new:
+            bpy.data.objects.remove(o)
+    bpy.data.libraries.write(blend, set(keep), path_remap="ABSOLUTE", fake_user=True)
+    json.dump(dims, open(meta, "w"))
+    return dims
+
+
+def make_plants(parts):
+    """Stands the piece's library plants in the scene (sharing the library's meshes)."""
+    if not parts.plants:
+        return
+    import bpy
+    from mathutils import Matrix
+    blend, _ = lib_path("plants")
+    with bpy.data.libraries.load(blend, link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("plant_")]
+    lib = {}
+    for o in dst.objects:
+        lib.setdefault(o.name.split("__")[0], []).append(o)
+    for i, (var, c, z0, hgt, yaw) in enumerate(parts.plants):
+        wx, wy, _ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)
+        M = Matrix.Translation((float(wx), float(wy), z0)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Scale(hgt / PDIMS[var][2], 4)
+        for j, so in enumerate(lib[var]):
+            ob = bpy.data.objects.new("plant%d_%d" % (i, j), so.data)
+            ob.matrix_world = M
+            bpy.context.scene.collection.objects.link(ob)
+
+
+def drape(parts, rng):
+    """T93e: creepers, barnacles and wrack laid on whatever a level ray from the camera's side meets first (the
+    scanned rocks or the sheet behind them), as small leaf and blade cards."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    out = Parts(TILE_M)
+    if not parts.strands:
+        return out
+    Vs, Fs, k = [], [], 0
+    for V, F, c in [(V, F, c) for _, V, F, _, _, _, _, c in parts.list] + parts.extra:
+        if c in ("body", "rock"):
+            Vs += V.tolist()
+            Fs += [[i + k for i in f] for f in F]
+            k += len(V)
+    tree = BVHTree.FromPolygons(Vs, Fs)
+
+    def wdir(n):
+        d = np.array([n[0] - n[1], -(n[0] + n[1]), 0.0])
+        return d / np.linalg.norm(d)
+
+    def hit(g, n, z):
+        o = world(np.array(g[0]), np.array(g[1]), np.array(z), TILE_M) + wdir(n) * 9.0
+        loc, nor, _, _ = tree.ray_cast(Vector(o.tolist()), Vector((-wdir(n)).tolist()), 14.0)
+        return (np.array(loc[:]), np.array(nor[:])) if loc is not None else (None, None)
+    LV, LF, LC = [], [], []
+
+    def leaf(p, nor, s, col):
+        u = np.cross(nor, rng.normal(size=3))
+        u /= np.linalg.norm(u) + 1e-9
+        v = np.cross(nor, u)
+        c0 = p + nor * 0.012
+        i = len(LV)
+        LV.extend([c0 - u * s * 0.5, c0 + v * s * 0.32 + nor * s * 0.15, c0 + u * s * 0.5 + nor * s * 0.25,
+                   c0 - v * s * 0.32 + nor * s * 0.15])
+        LF.append([i, i + 1, i + 2, i + 3])
+        LC.extend([list(col) + [0.0]] * 4)
+    for kind, g, n, tg, ztop, L in parts.strands:
+        side = wdir(tg)
+        if kind == "creeper":
+            off, z = 0.0, ztop
+            while z > max(0.05, ztop - L):
+                off += rng.normal(0, 0.012)
+                loc, nor = hit(g + tg * off, n, z)
+                if loc is not None:
+                    near = 1.0 - (ztop - z) / L
+                    for _ in range(int(3 + 4 * near)):
+                        col = np.array([0.075, 0.13, 0.03]) * rng.uniform(0.75, 1.8)
+                        leaf(loc + side * rng.normal(0, 0.05 + 0.07 * near) + np.array([0, 0, rng.normal(0, 0.025)]), nor,
+                             rng.uniform(0.07, 0.13), col)
+                z -= 0.05
+        elif kind == "barnacle":
+            for _ in range(int(rng.integers(14, 28))):
+                loc, nor = hit(g + tg * rng.normal(0, 0.08), n, ztop + rng.normal(0, 0.08))
+                if loc is not None:
+                    leaf(loc, nor, rng.uniform(0.03, 0.05), np.array([0.66, 0.64, 0.58]) * rng.uniform(0.8, 1.15))
+        else:                                          # wrack: blades hanging from where they hold
+            for _ in range(int(rng.integers(4, 8))):
+                loc, nor = hit(g + tg * rng.normal(0, 0.08), n, ztop + rng.normal(0, 0.04))
+                if loc is None:
+                    continue
+                ln, wd = L * rng.uniform(0.6, 1.1), rng.uniform(0.04, 0.07)
+                top, bot = loc + nor * 0.01, loc + nor * 0.035 + np.array([0, 0, -min(ln, loc[2] - 0.01)])
+                i = len(LV)
+                LV.extend([top - side * wd / 2, top + side * wd / 2, bot + side * wd * 0.3, bot - side * wd * 0.3])
+                LF.append([i, i + 1, i + 2, i + 3])
+                LC.extend([list(np.array([0.14, 0.105, 0.025]) * rng.uniform(0.7, 1.3)) + [0.0]] * 4)
+    if LV:
+        out.add("drape", np.array(LV), LF, "plant", tint=np.array(LC))
+    return out
 
 
 def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
@@ -899,13 +1195,19 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
     import bpy
     from render_buildings import new_scene
     import render_props3d as props3d
-    base = pid.replace("shore_", "")
-    shore = pid.startswith("shore_")
+    global H_M
+    base = base_of(pid)
+    shore = "shore_" in pid
     kind = "shore" if shore else "land"
+    H_M = H_TALL if (pid.startswith("tall_") or base == "step_down") else H0     # T93e
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
-    boulder = base in BOULDERS
-    parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind]) if boulder else \
-        build_cliff(base, CLIFFS[base], shore, disp, seed, dims[kind])
+    boulder = base in BOULDERS or base in CRAGS
+    if base in CRAGS:
+        parts = build_crag(base, CRAGS[base], seed, dims["land"])
+    elif boulder:
+        parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind])
+    else:
+        parts = build_cliff(base, CLIFFS[base], shore, disp, seed, dims[kind])
     allv = np.concatenate([V for _, V, *_ in parts.list] + [rock_bounds(parts, dims[kind])])
     sx = allv[:, 0] * PX_PER_M
     sy = -(allv[:, 1] * math.sin(ELEV) + allv[:, 2] * math.cos(ELEV)) * PX_PER_M
@@ -926,9 +1228,12 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
         if mat in ("grass", "plant"):
             tint[:, :3] *= flat
     mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant")}
+    dress(mats["rock"], kind)          # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
     make(parts, mats)
     make_rocks(parts, kind)
     cells = footprint(parts, boulder)
+    make(drape(parts, np.random.default_rng(seed + 11)), mats)       # T93e: after the rays, so none of it is solid
+    make_plants(parts)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     if not boulder:     # a cliff's shadow only on the low ground: in front of its face, or beyond a free end
         P, N, free = parts.base
@@ -944,9 +1249,9 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
             keep[c0:c0 + 20000] = ((rel * N[i]).sum(1) > 0.0) | ((i == 0) & (along < 0) & free[0]) | ((i == len(P) - 1) & (along > 0) & free[1])
         shadow[ys[~keep], xs[~keep]] = 0.0
     a = np.asarray(img)[..., 3]
-    for x in range(a.shape[1]):                 # no shadow above the rock's top edge: that ground is the raised ground
-        col = np.nonzero(a[:, x] > 128)[0]
-        if len(col):
+    for x in range(a.shape[1]) if not boulder else []:   # no shadow above a cliff's top edge: that ground is the raised
+        col = np.nonzero(a[:, x] > 128)[0]               # ground (T93e: not for boulders and crags, whose scree and shrubs
+        if len(col):                                     # cut the shadow behind them into strips)
             shadow[:max(0, col[0] - 1), x] = 0.0
     bx0, by0, bx1, by1 = img.getbbox()
     bx0, by0 = max(0, bx0 - 1), max(0, by0 - 1)
@@ -965,7 +1270,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
 
 def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
-    base = pid.replace("shore_", "")
+    base = base_of(pid)
     infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base))]
     cells = {}
     for inf in infos:
@@ -1026,6 +1331,7 @@ if __name__ == "__main__":
     photo(ROCK, kind="nor_gl")
     disp = sampler(photo(ROCK, kind="Displacement"))
     dims = {k: build_library(k) for k in SCANS}
+    PDIMS.update(build_plants())
     with tempfile.TemporaryDirectory() as tmp:
         if "--preview" in sys.argv:
             preview(sys.argv[sys.argv.index("--preview") + 1], disp, dims, tmp)

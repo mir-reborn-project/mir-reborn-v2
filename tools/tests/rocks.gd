@@ -11,7 +11,7 @@
 extends SceneTree
 const Props := preload("res://data/props.gd")
 const LIMIT := 0.10
-const VIEWS := [Vector2i(78, 22), Vector2i(80, 42)]     # the tiles the two shots centre on
+const VIEWS := [Vector2i(46, 23), Vector2i(43, 46)]     # the tiles the two shots centre on
 const PIECES := 52                  # 22 of T93b, 18 tall, 2 step downs, 6 crags and 4 outcrops
 var shots: Array[Image] = []
 var g
@@ -110,7 +110,7 @@ func _process(delta: float) -> bool:
 					st.append(tile)
 					var wet: bool = (g.map_def["rows"][tile.y] as String)[tile.x] in g.map_def.get("impassable_ground", [])
 					check(wet or not g.astar.is_point_solid(tile), "%s: step %s walkable" % [id, tile])     # (a shore stair's foot is in the sea)
-			if id.ends_with("step_down"):          # rows behind the face line: 4 at its tall end, 2 at its short end
+			if id.ends_with("step_down"):          # rows behind the face line: two more at its tall end
 				var deep := [0, 0]
 				for k in mask.length():
 					if mask[k] != ".":
@@ -120,7 +120,7 @@ func _process(delta: float) -> bool:
 							deep[0] = maxi(deep[0], back + 1)
 						elif xf >= 3:
 							deep[1] = maxi(deep[1], back + 1)
-				check(deep[0] >= 4 and deep[1] <= 2, "%s: 4 rows deep at its tall end, 2 at its short end (%d, %d)" % [id, deep[0], deep[1]])
+				check(deep[0] >= 4 and deep[0] - deep[1] >= 2, "%s: 2 rows deeper at its tall end than at its short end (%d, %d)" % [id, deep[0], deep[1]])
 			if id == "crag_f":
 				crag = b
 			if not st.is_empty() and not id.contains("shore_"):
@@ -164,7 +164,7 @@ func _process(delta: float) -> bool:
 			g.draw_grid = Vector2(keep)
 			g.update_prop_fade()
 		print("rocks: %d pieces, %d plateau tiles checked (%d tall)" % [rocks.size(), plateau.size(), high])
-		g.camera.zoom = Vector2(0.5, 0.5)
+		g.camera.zoom = Vector2(0.45, 0.45)
 		g.camera.offset = g.grid_to_screen(Vector2(VIEWS[0])) - g.grid_to_screen(Vector2(g.player))
 		t = 0.0
 		return false

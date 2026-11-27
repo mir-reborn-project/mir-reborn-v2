@@ -60,7 +60,7 @@ needed. First import: `godot --headless --path . --import`.
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay or the road inland has more than 10% of a hero's rect under a building or stall slice drawn in front of him. |
-| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece of both sets; faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule). Shot `rock_kit.png` with `$SHOT_DIR` and a display (`tools/mockups/rock_kit.png`). |
+| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. Shot `rock_kit3.png` (two views, the tall land set and crags above the tall shore) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit3.png`). |
 | `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, ~20 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -236,6 +236,16 @@ locally to see them. Every green push also publishes a web build to the owner's 
   keeping its own side. Every run has `VARIANTS` (3) renders, `rock_<id>_<n>` (`world.gd` picks one by tile), sharing one
   footprint (their cells' union). `--preview sheet.png` compares `LIGHTS` beside the slice's cottage (`LIGHT` = "hard").
   ~15 min for all 38 renders.
+  T93e: a tall set, `tall_<id>` (`tall_run_x4`, `tall_shore_steps`, ...: every cliff piece at 256 px, `H_TALL` 5.32 m, the raised
+  ground 4 tiles up; same paths and `JOINS`; five `TIERS_TALL` courses of rock; `base_of(pid)` strips `tall_`/`shore_`;
+  `H_M` is set per piece in `render_variant`), `step_down`/`shore_step_down` (a run whose lip falls from 256 to 128 px,
+  `"drop"`; tall at its left join, 128 at its right), `CRAGS`: `crag_a`-`crag_f` (2x2-6x6, 3.2-8 m) and `outcrop_a`-`d`
+  (1x1-2x2, 1.5-3 m), land only, scans stood on end and stacked (`build_crag`; solid by vertical rays, like boulders; the
+  hero behind one gets the see-through window). Dressing on every piece: library plants (`build_plants`:
+  `searsia_lucida`, `shrub_sorrel_01`, `wild_rooibos_bush`, `fern_02` into `rocks_lib_plants.blend`; low shrubs on the lip,
+  bushes and ferns at a land foot), and `drape()` (after the footprint rays, so never solid): creepers down land faces and
+  crags, barnacles and wrack on shore faces, laid by level rays on whatever they meet. The sheet is greyed by `dress` like the
+  scans. ~1.5 min a render, ~90 min for all 86.
 - Harbour (T93): boats are one-tile props whose big sprites overhang their neighbours: `e` rowboat and `@` fishing boat
   (`render_props3d.py` `build_rowboat`/`build_fishing_boat`, lofted clinker hulls; placed in `tools/town.py` `BOATS`).
   The shore: Saltmere's `"splat"` has

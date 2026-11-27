@@ -824,6 +824,10 @@ def footprint(parts, boulder):
                     hl = hh[((PP - q) ** 2).sum(1).argmin()]
                 if cls == "body" and loc.z > hl - 0.3:      # the rounded lip: a hero behind it stands on the top
                     best = "top"
+        if best == "body" and "tread" in trees:       # T93e: a stone's own side a few cm in front of its tread is a step
+            loc, _, _, dist = trees["tread"].ray_cast(o, fwd, 61.0)
+            if loc is not None and dist - bd < 0.15:
+                best = "tread"
         return best
 
     def above(gx, gy):

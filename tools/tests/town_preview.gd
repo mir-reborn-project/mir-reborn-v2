@@ -1,6 +1,6 @@
 extends SceneTree
 # T92's editor loop (not in run_all.sh): Saltmere's town from the game camera, about a minute. Saves to $SHOT_DIR
-# (default /tmp): town_all (zoomed out, every town sector built), town_market, town_quay and town_road at 1:1.
+# (default /tmp): town_all (zoomed out, every town sector built), town_market, town_quay and town_road at 1:1, town_point and town_point_night (T93c).
 #   xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 --rendering-driver opengl3 \
 #     --path . -s tools/tests/town_preview.gd
 # Place in tools/town.py, run tools/gen_world.py, run this, look, adjust.
@@ -10,7 +10,8 @@ var t := 0.0
 var step := -1
 var next_at := 2.0
 var shots := [["town_all", Vector2i(34, 54), 0.28], ["town_market", Vector2i(30, 57), 1.0],
-	["town_quay", Vector2i(38, 59), 1.0], ["town_road", Vector2i(21, 50), 1.0]]
+	["town_quay", Vector2i(38, 59), 1.0], ["town_road", Vector2i(21, 50), 1.0],
+	["town_point", Vector2i(61, 62), 0.48], ["town_point_night", Vector2i(61, 62), 0.48]]   # T93c: the headland by day and at midnight
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -35,5 +36,6 @@ func _process(delta: float) -> bool:
 	g.world.update_sectors(true)
 	g.camera.zoom = Vector2.ONE * shots[step][2]
 	g.hud.visible = shots[step][2] == 1.0
+	g.daynight.time = 0.0 if shots[step][0].ends_with("_night") else 0.5
 	next_at = t + 1.5
 	return false

@@ -1,9 +1,10 @@
 extends SceneTree
 # T92: no tile of the town's main routes is hidden. For every cobbled tile of the market, the quay and the road
-# inland (rects below, the town's own coordinates), a hero standing there (his rect 40 x 88 px, feet on the tile)
+# inland and the causeway (T93c) (rects below, the town's own coordinates), a hero standing there (his rect 40 x 88 px, feet on the tile)
 # has at most 10% of his rect under opaque pixels of a building or structure slice drawn in front of him.
 const TOWN := preload("res://data/maps.gd").TOWN
-const ROUTES := {"market": Rect2i(22, 52, 17, 12), "quay": Rect2i(29, 52, 17, 16), "road inland": Rect2i(18, 44, 10, 10)}
+const ROUTES := {"market": Rect2i(22, 52, 17, 12), "quay": Rect2i(29, 52, 17, 16), "road inland": Rect2i(18, 44, 10, 10),
+	"causeway": Rect2i(40, 54, 29, 20)}     # T93c: the causeway's set stones (the ledge and the stair are not ':')
 const LIMIT := 0.10
 var g
 var t := 0.0

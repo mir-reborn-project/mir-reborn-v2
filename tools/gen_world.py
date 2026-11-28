@@ -911,6 +911,8 @@ if GAME:
                 if in_town_:   # the stamp's; the heath's fox earths ("a") are lists' work now
                     stood.setdefault((x // 20, y // 20, big[y][x]), []).append((x, y))
                 big[y][x] = "."
+    for x, y in TOWN_LIST.KEEP_Z:          # T93c: the drowned marks the point covered keep their list where it was
+        stood.setdefault(((x + TOWN[0]) // 20, (y + TOWN[1]) // 20, "z"), []).append((x + TOWN[0], y + TOWN[1]))
     lists = []
     for (_gx, _gy, ch), pts in sorted(stood.items()):
         mx, my = sum(p[0] for p in pts) // len(pts), sum(p[1] for p in pts) // len(pts)
@@ -1009,6 +1011,11 @@ if GAME:
         f.write("const KIT := {\n")
         for (kx, ky), piece in sorted(list(KIT.items()) + [((33, 36), "farmhouse")], key=lambda kv: (kv[0][1], kv[0][0])):
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], piece))
+        f.write("}\n")
+        f.write("# T93c: the headland's rock pieces (tools/town.py POINT): footprint top-left tile -> piece (tools/render_rocks.py)\n")
+        f.write("const ROCKS := {\n")
+        for (kx, ky), pid in sorted(TOWN_LIST.ROCKS.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+            f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], pid))
         f.write("}\n")
     counts = {}
     for r in rows:

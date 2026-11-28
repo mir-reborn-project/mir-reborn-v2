@@ -16,7 +16,13 @@ Composed for the camera: u = x - y runs across the screen, v = x + y down it (a 
 
     python3 tools/town.py        # prints the town as characters and the camera check (no file changes)
 """
+import json
+import os
+import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render_rocks as RR         # T93c: chain() lines the rock pieces up by their joins (no Blender needed)
 
 # kit piece -> (w, d, door column from x0 (on the south face), L-shaped, body char, door char, height on screen in
 # v units (32 px): what the piece hides up-screen of its back edge)
@@ -27,6 +33,7 @@ PIECES = {
     "chandler": (7, 8, 2, True, "X", "x", 12), "ropewalker": (7, 8, 2, True, "X", "x", 12),
     "townhouse": (7, 8, 3, False, "X", "x", 12), "townhouse_l": (7, 8, 2, True, "X", "x", 12),
     "gull": (7, 9, 3, False, "I", "i", 12), "smithy": (7, 7, None, False, "O", None, 8),
+    "lighthouse": (3, 3, None, False, "L", None, 18),
 }
 
 # ---- buildings: name, kit piece, top-left tile, interior (its portal step char), what it is there for
@@ -45,6 +52,8 @@ BUILDINGS = [
     ("Tallow Store", "loft", (54, 44), ("warehouse_south", "7"), "the last on the coast road east, by the east gate"),
     ("Saltcooper's Cottage", "cottage_b", (52, 55), ("cottage_east", "2"),
      "by the harbour mouth across the basin, nothing behind it but the coast road's far side"),
+    ("The lighthouse", "lighthouse", (63, 63), None,
+     "on the point's ledge above the harbour mouth, its lantern seen from the market across the basin"),
 ]
 INN_RETURN = "K"            # the inn's return tile: one south of its step
 
@@ -78,8 +87,8 @@ PROPS = [
 ]
 # ---- boats (T93), each a single-tile prop whose sprite lies along the screen (8 m / 5 m long, centred on the tile):
 # "@" the fishing boat moored in the basin with her waterline at the surface, "e" a rowboat drawn up on the shingle
-BOATS = [((40, 63), "@", "moored alongside the quay, off the market's beach end"),
-         ((48, 58), "@", "moored off the quay's east end, by the smithy's front"),
+BOATS = [((38, 65), "@", "moored alongside the quay, off the market's beach end"),
+         ((43, 61), "@", "moored off the quay's east end, clear of the causeway (T93c)"),
          ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
          ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
          ((29, 65), "e", "drawn up by the quay's west end")]
@@ -100,13 +109,47 @@ GATES = [((18, 43), (20, 43), "north gate (T64's road)"), ((6, 51), (6, 53), "we
          ((58, 52), (58, 54), "east gate (the coast road east)"),
          ((37, 43), (37, 43), "farmhouse gate: the lane between the warehouse and the smithy, to the farmhouse door")]
 
+# ---- T93c: the headland and the lighthouse. A raised rocky point south of Saltcooper's closes the harbour mouth on its
+# east side: its shore faces (tools/render_rocks.py) stand in the sea toward the camera, the cove east of it and the
+# harbour mouth below. The causeway of set stones runs from the quay's east end straight down the screen along the
+# basin's east side (u -13..-11, the strip and the beach on its right), then along the foot of the
+# point's faces (y 72-73, a row of water between) to the stair, which climbs onto the ledge round the lighthouse.
+# The point's back joins the land behind it (a headland, not an islet: an islet's back would meet the water at the
+# top's own level on screen, with no face).
+POINT = ((62, 70), ["shore_end_l", "shore_steps", "shore_corner_out", "shore_run_y4", "shore_end_r"])   # 1st frame, chain
+ROCK_ONE = [((71, 72), "shore_boulder_a", "where the point's tip meets the sea, past the causeway's end"),
+            ((73, 66), "shore_boulder_b", "in the cove east of the point")]                          # frames
+LEDGE = (62, 62, 66, 67)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 3x3 inside it
+ROCKS = {}                        # filled by stamp(): footprint top-left tile -> piece id (the map's "rocks" table)
+KEEP_Z = []                       # the east shore's drowned marks under the point (gen_world.py keeps their spawn list)
+
+
+def rock_feet():
+    """rockfoot_<id> from data/props.gd: [w, d, mask, ox, oy]."""
+    s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "props.gd")).read()
+    a = json.loads(re.search(r"const ANCHORS := (\{.*?\})\n", s, re.S).group(1))
+    return {k.split("rockfoot_", 1)[1]: v for k, v in a.items() if "/rockfoot_" in k}
+
+
+def causeway(x, y):
+    return (-13 <= x - y <= -11 and x + y >= 96 and y <= 73) or (72 <= y <= 73 and 59 <= x <= 68)
+
+
+def channel(x, y):           # the water in front of the point's faces and the cove east of it
+    return (y == 71 and 61 <= x <= 71) or (72 <= x <= 74 and 62 <= y <= 71)
+
+
+def point_top(x, y):
+    return 60 <= x <= 71 and 61 <= y <= 70 and x - y >= -9
+
+
 # ---- ground
 SEA_Y = 68                                   # the sea from here down (x 5-58)
 STRAND_Y = 64                                # the landing's beach and the shore
 
 
 def basin(x, y):
-    return y < SEA_Y and x + y >= 100 and x - y <= -10
+    return y < SEA_Y and x + y >= 100 and x - y <= -14          # T93c: -10 before the causeway
 
 
 def quay(x, y):
@@ -160,6 +203,25 @@ def stamp(T):
                 put(x, y, ":")
             elif coast_road_east(x, y) or lane(x, y) or (21 <= x <= 26 and 44 <= y <= 50):
                 put(x, y, ",")
+    KEEP_Z.clear()
+    for y in range(43, N):                  # T93c: the causeway, the channel and cove, the point and its ledge
+        for x in range(5, N):
+            if T[y][x] == "z" and (causeway(x, y) or channel(x, y) or point_top(x, y)):
+                KEEP_Z.append((x, y))
+            if causeway(x, y):
+                put(x, y, ":")
+            elif channel(x, y):
+                put(x, y, "~")
+            elif point_top(x, y):
+                put(x, y, "," if LEDGE[0] <= x <= LEDGE[2] and LEDGE[1] <= y <= LEDGE[3] else ".")
+    feet = rock_feet()
+    ROCKS.clear()
+    for pid, (fx, fy) in RR.chain(*POINT) + [(pid, f) for f, pid, _why in ROCK_ONE]:
+        w, d, mask, ox, oy = feet[pid]
+        ROCKS[(fx + ox, fy + oy)] = pid
+        for k, c in enumerate(mask):        # the stair's treads: walkable ground under the flight
+            if c == "s":
+                put(fx + ox + k % w, fy + oy + k // w, ",")
     for (ax, ay), (bx, by) in WALL:
         for y in range(ay, by + 1):
             for x in range(ax, bx + 1):
@@ -208,6 +270,10 @@ def routes():
     for y in range(43, SEA_Y):
         for x in range(6, 59):
             if quay(x, y) or market(x, y) or road_inland(x, y):
+                out.add((x, y))
+    for y in range(43, 80):
+        for x in range(5, 80):
+            if causeway(x, y):
                 out.add((x, y))
     return out
 

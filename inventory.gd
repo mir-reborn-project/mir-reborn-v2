@@ -19,6 +19,7 @@ const DMG_PER_LEVEL := 1
 
 var hero_gender := "m"   # "m" or "f", chosen on the start screen; an old save loads as "m"
 var hero_class := ""   # class id from data/classes.gd; "" until chosen on the start screen
+var palette_mode := 0   # T94: 0 off, 1 one palette over the screen, 2 with dither (dev menu; saved)
 var gold := 0
 var level := 1
 var xp := 0
@@ -244,7 +245,7 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "bag": bag, "equipped": equipped, "palette_mode": palette_mode}))
 
 
 func load_save() -> void:
@@ -256,6 +257,7 @@ func load_save() -> void:
 	hero_class = str(data.get("hero_class", ""))
 	hero_gender = "f" if str(data.get("hero_gender", "m")) == "f" else "m"
 	gold = int(data.get("gold", 0))
+	palette_mode = clampi(int(data.get("palette_mode", 0)), 0, 2)
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)
 	xp = maxi(0, int(data.get("xp", 0)))
 	potions = int(data.get("potions", potions))

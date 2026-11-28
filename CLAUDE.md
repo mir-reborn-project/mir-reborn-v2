@@ -203,6 +203,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   clumping (`patch_noise`: thick patches, bare ground between); the atlas packs
   into rows ≤ 2048 px (`build_decal_atlas`). 3D-rendered decals have their
   shadow baked in.
+- Palette test (T94): `tools/gen_palette.py` (median cut of the `screenshots.gd` shots in `$SHOT_DIR`) writes `tiles/palette_lut.png`, a 32³ colour cube as 1024×32 (`x = b*32+r`, `y = g`) whose cells hold the nearest of 256 colours; its `.import` is committed (lossless; the project default is VRAM-compressed). `lighting.gdshader` `palette_mode` (0 off, 1 on, 2 on with a 4×4 Bayer dither) looks each pixel up after the grade; `inv.palette_mode` is saved and the dev menu's Look tab cycles it. Off by default; owner judges at Gate 13b (`tools/mockups/palette.png`).
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
   grade. `water.gdshader` — water drift/shimmer.
 - `ground.gdshader` — all ground, every map: per-tile weight textures read

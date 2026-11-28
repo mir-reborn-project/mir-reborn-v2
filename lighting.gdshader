@@ -20,6 +20,22 @@ uniform float brightness = 1.0;
 uniform vec3 tint = vec3(1.0);
 uniform float vignette = 0.0;      // 0 = none, 1 = strong dark corners
 
+// T94: one palette over the screen. tiles/palette_lut.png is a 32x32x32 colour cube laid out
+// 1024x32 (x = b*32 + r, y = g), each cell the nearest of 256 colours made from our own shots
+// (tools/gen_palette.py). 0 = off, 1 = every pixel takes its palette colour, 2 = the same with a
+// 4x4 ordered dither first. Nearest filtering, so no colour can appear that is not in the palette.
+uniform int palette_mode = 0;
+uniform sampler2D palette_lut : filter_nearest, repeat_disable;
+
+// 4x4 Bayer value in 0..1 from the pixel's bits (no local arrays: phone WebGL rejects them).
+float bayer4(vec2 fc) {
+	vec2 p = mod(floor(fc), 4.0);
+	vec2 lo = mod(p, 2.0);
+	vec2 hi = floor(p / 2.0);
+	// M4 = 4 * M2(low bits) + M2(high bits), with M2(x, y) = (2x + 3y) mod 4
+	return (4.0 * mod(2.0 * lo.x + 3.0 * lo.y, 4.0) + mod(2.0 * hi.x + 3.0 * hi.y, 4.0)) / 16.0;
+}
+
 void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 	vec2 p = UV * view_size;
@@ -42,5 +58,13 @@ void fragment() {
 	c *= tint * brightness;
 	vec2 q = (UV - 0.5) * vec2(view_size.x / view_size.y, 1.0);
 	c *= 1.0 - vignette * smoothstep(0.35, 1.05, length(q));
-	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
+	c = clamp(c, 0.0, 1.0);
+	if (palette_mode > 0) {
+		if (palette_mode == 2) {
+			c = clamp(c + (bayer4(FRAGCOORD.xy) - 0.46875) / 20.0, 0.0, 1.0);
+		}
+		vec3 i = floor(c * 31.0 + 0.5);
+		c = texture(palette_lut, vec2((i.b * 32.0 + i.r + 0.5) / 1024.0, (i.g + 0.5) / 32.0)).rgb;
+	}
+	COLOR = vec4(c, 1.0);
 }

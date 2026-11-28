@@ -25,6 +25,7 @@ var light_box: VBoxContainer
 var light_note: Label
 var copy_text: TextEdit
 var light_rows := 0
+var palette_button: Button
 var sound_buttons := {}     # SOUNDS id -> its button (shows the file it last played)
 
 
@@ -36,20 +37,21 @@ func setup(game) -> void:
 	bg.size = size
 	add_child(bg)
 	var x := 12.0
-	for id: String in ["go", "time", "hero", "lights", "sound"]:
+	for id: String in ["go", "time", "hero", "lights", "sound", "look"]:
 		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(120, BTN_H), show_tab.bind(id))
 		tab_buttons[id] = b
 		x += 128.0
 	_button("Close", Vector2(size.x - 162, 10), Vector2(150, BTN_H), func() -> void: visible = false)
 	info = Label.new()
-	info.position = Vector2(656, 20)
-	info.add_theme_font_size_override("font_size", 18)
+	info.position = Vector2(772, 10)
+	info.add_theme_font_size_override("font_size", 14)
 	add_child(info)
 	_build_go()
 	_build_time()
 	_build_hero()
 	_build_lights()
 	_build_sound()
+	_build_look()
 	show_tab("go")
 
 
@@ -457,6 +459,23 @@ func _build_sound() -> void:
 		_cell(grid, "Amb: " + id, pin_ambience.bind(id))
 	for id: String in Sounds.SOUNDS:
 		sound_buttons[id] = _cell(grid, id, preview_sound.bind(id))
+
+
+# T94: one palette over the screen (off / on / on with dither), kept in the save.
+func _build_look() -> void:
+	var grid := _page("look", 1)
+	palette_button = _cell(grid, "", cycle_palette)
+	_palette_text()
+
+
+func _palette_text() -> void:
+	palette_button.text = "Palette: " + ["off", "on", "on with dither"][g.inv.palette_mode]
+
+
+func cycle_palette() -> void:
+	g.inv.palette_mode = (g.inv.palette_mode + 1) % 3
+	g.inv.save()
+	_palette_text()
 
 
 func pin_ambience(id: String) -> void:

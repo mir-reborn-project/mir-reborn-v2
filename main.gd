@@ -143,6 +143,7 @@ const NPC_TYPES := {
 const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
 const TRADE_LEAVE := 3       # walking further than this closes it
 const LightingShader := preload("res://lighting.gdshader")
+const PaletteLut := preload("res://tiles/palette_lut.png")   # T94: lossless (its .import is committed)
 
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
 
@@ -669,6 +670,7 @@ func _ready() -> void:
 	light_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	light_mat = ShaderMaterial.new()
 	light_mat.shader = LightingShader
+	light_mat.set_shader_parameter("palette_lut", PaletteLut)
 	light_rect.material = light_mat
 	light_layer.add_child(light_rect)
 	# HP bars and damage numbers: above sprites and darkness, but still in world space
@@ -2518,6 +2520,7 @@ func update_lights() -> void:
 	var gt: Color = grade.get("tint", Color.WHITE)
 	light_mat.set_shader_parameter("tint", Vector3(gt.r, gt.g, gt.b))
 	light_mat.set_shader_parameter("vignette", grade.get("vignette", 0.0))
+	light_mat.set_shader_parameter("palette_mode", inv.palette_mode)
 	daynight.fade_glows(lamp_glows if map_def.get("day_night", false) else [])
 	var daylight := amb.r >= 0.99 and amb.g >= 0.99 and amb.b >= 0.99
 	var xf := get_viewport().get_canvas_transform()

@@ -24,6 +24,7 @@ var level := 1
 var xp := 0
 var potions := 5
 var tonics := 5
+var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
 var bag: Array[String] = []
 var equipped := {"weapon": "", "armour": "", "ring": ""}
 var sold: Array = []   # [{item, price}], newest first, at most BUYBACK_MAX; not saved
@@ -244,7 +245,7 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "bag": bag, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -260,6 +261,7 @@ func load_save() -> void:
 	xp = maxi(0, int(data.get("xp", 0)))
 	potions = int(data.get("potions", potions))
 	tonics = int(data.get("tonics", tonics))
+	palette = clampi(int(data.get("palette", 0)), 0, 2)
 	bag.clear()
 	for id in data.get("bag", []):
 		if Items.ITEMS.has(id):   # skip items removed from the game since saving

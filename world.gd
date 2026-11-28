@@ -420,7 +420,6 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.lamps.clear()
 	game.door_lamps.clear()
 	game.lamp_glows.clear()
-	var lighthouse_tiles: Array[Vector2i] = []
 	var block_tiles: Array[Vector2i] = []
 	var marked: Array[Vector2i] = []     # floor tiles with a char of their own (portals, doors, spawns, townsfolk, markers)
 	var bld_defs: Dictionary = game.map_def.get("buildings", {})
@@ -446,8 +445,6 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 				block_tiles.append(t)
 				if bld_defs.has(ch):
 					inherit.append(t)   # ground under a building shows round its edges
-					if bld_defs[ch] == "lighthouse":
-						lighthouse_tiles.append(t)
 			elif gdefs.has(ch):
 				game.ground[y * game.map_w + x] = gindex[gdefs[ch]]
 				if ch in impassable:
@@ -473,12 +470,6 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 				if ch != "." and ch != "*":
 					game.markers[ch] = t
 					marked.append(t)
-
-	if not lighthouse_tiles.is_empty():
-		var lc := Vector2.ZERO
-		for t: Vector2i in lighthouse_tiles:
-			lc += Vector2(t)
-		game.lamps.append(game.grid_to_screen(lc / lighthouse_tiles.size()) + Vector2(0, -260))
 
 	# Pass 2: markers and props take the most common ground around them.
 	for t in inherit:
@@ -1103,7 +1094,8 @@ func place_buildings(chars: Array[String], cands: Array[Vector2i]) -> Dictionary
 			# T90: the door lantern's glass, lit at night: its screen point is the footprint centre's plus the anchors' difference
 			var centre_s := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
 			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ba[0], ba[1])) / float(ba[2])
-			game.door_lamps.append(g["glass"])
+			# T93c: the lighthouse's lantern room is a lamp (the lampposts' wider light), a door lantern otherwise
+			(game.lamps if g["kind"] == "lighthouse" else game.door_lamps).append(g["glass"])
 	return covered
 
 
@@ -1119,7 +1111,12 @@ func build_building(g: Dictionary) -> void:
 	else:
 		add_building(r, tex, null, 1.0, g["tiles"])
 	if g.has("glass"):
-		var dglow := DayNight.build_glow(g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT), Vector2.ZERO)
+		# T93c: the lighthouse's lantern is far above its footprint, so its glow sorts at the footprint's front corner
+		# (at the glass's own height the tower's slices would hide it); a door lantern's sorts just below its glass
+		var at: Vector2 = g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT)
+		if g["kind"] == "lighthouse":
+			at = game.grid_to_screen(Vector2(r.end))
+		var dglow := DayNight.build_glow(at, g["glass"] - at + Vector2(0, DayNight.LANTERN_HEIGHT))
 		game.actors.add_child(dglow)
 		keep(dglow)
 		game.lamp_glows.append(dglow)

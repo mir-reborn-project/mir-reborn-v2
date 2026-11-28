@@ -99,6 +99,7 @@ const MAPS := {
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
+		"rocks": World.ROCKS,     # T93c: the headland's rock pieces (tools/town.py POINT)
 		"default_ground": "grass",
 		"ground": {
 			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",

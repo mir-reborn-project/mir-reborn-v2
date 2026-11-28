@@ -255,12 +255,14 @@ def make_textures():
     tiled(photo("castle_wall_slates"), 256, 256, target=0.36).save(tex_path("stone"))
     tiled(photo("rock_face_03"), 256, 256, target=0.3).save(tex_path("rock"))
     village_textures()
-    # lighthouse: whitewash with two red bands
-    lh = tint(tiled(photo("white_rough_plaster"), 256, 512, target=0.7), (0.98, 0.95, 0.88))
-    a = np.asarray(lh).astype(float)
-    for y0, y1 in [(0.30, 0.42), (0.62, 0.74)]:
-        a[int(512 * (1 - y1)):int(512 * (1 - y0))] *= np.array([0.62, 0.22, 0.18]) / 0.7
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(tex_path("lighthouse"))
+    # T93c: the lighthouse: rubble stone under a limewash worn thin in patches (T88's wash_wear), the stone showing
+    # (a first try at 22% worn and the stone at 0.34 read as black blotches: the stone shows pale and seldom)
+    st = np.asarray(lit_photo("old_stone_wall_02", 0.5).convert("RGB").resize((1024, 1024), Image.LANCZOS), float)
+    lum = st.mean(axis=2, keepdims=True)
+    lime = np.array([214.0, 210.0, 198.0]) * np.clip(0.55 + 0.45 * lum / lum.mean(), 0, 1.15)
+    wear = 0.7 * wash_wear(1024, np.random.default_rng(93), 0.07)[..., None]
+    Image.fromarray(np.clip(st * wear + lime * (1 - wear), 0, 255).astype(np.uint8)).save(tex_path("lighthouse"))
+    save_relief("lighthouse", "old_stone_wall_02", True)
 
 
 # ------------------------------------------------------------------ scene
@@ -754,6 +756,7 @@ KIT_ONE_OFFS = {
     "gull": ("village_house", (7, 9), 3, dict(sign=True, door_plain=False, jetty=0.4, pitch=50, seed=71, lamp=False,
              wall="daub", thatch="thatch", foot_tex="field")),
     "farmhouse": ("village_cottage", (6, 6), 2, dict(seed=79, wall="daub_b", lamp=False, foot_tex="field_b")),
+    "lighthouse": ("lighthouse", (3, 3), 1, dict()),      # T93c: on the point, true size, its lantern lit at night
 }
 # The slice's four join the kit: kit id -> their top-left tile; rendered from LOOKS at 1x like the rest (kit pass).
 KIT_SLICE = {"netmender": (96, 235), "chandler": (99, 220), "ropewalker": (136, 220), "smithy": (115, 222)}
@@ -1601,45 +1604,104 @@ def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0, axis="v"):
 
 
 def lighthouse(x0, y0, x1, y1, cx, cy):
-    wallm = mat_image("lh", "lighthouse", rough=0.9)
-    rock = mat_image("rock", "rock")
-    iron = mat_colour("iron", (0.12, 0.12, 0.12), 0.5, 0.8)
-    glass = mat_colour("lamp", (1.0, 0.82, 0.45), 0.2, 0.0, emit=4.0)
-    slate = mat_colour("cap", (0.16, 0.16, 0.18), 0.5, 0.3)
-    h = 8.0
-    r0 = (x1 - x0 + 1) * TILE_M * 0.62
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r0, radius2=r0 * 0.68, depth=h, location=(0, 0, h / 2))
-    tower = bpy.context.active_object
-    tower.data.materials.append(wallm)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.uv.cylinder_project(direction="ALIGN_TO_OBJECT", scale_to_bounds=True)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r0 * 0.95, depth=0.15, location=(0, 0, h + 0.05))
-    bpy.context.active_object.data.materials.append(iron)
-    for i in range(16):                       # gallery railing
-        a = i / 16 * math.tau
-        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.03, depth=0.6, location=(math.cos(a) * r0 * 0.92, math.sin(a) * r0 * 0.92, h + 0.4))
-        bpy.context.active_object.data.materials.append(iron)
-    bpy.ops.mesh.primitive_torus_add(major_radius=r0 * 0.92, minor_radius=0.03, location=(0, 0, h + 0.7))
-    bpy.context.active_object.data.materials.append(iron)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r0 * 0.55, depth=1.2, location=(0, 0, h + 0.7))
-    bpy.context.active_object.data.materials.append(glass)
-    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=r0 * 0.66, radius2=0.05, depth=1.1, location=(0, 0, h + 1.85))
-    bpy.context.active_object.data.materials.append(slate)
-    door = mat_image("door", "door")
-    a = Vector((-0.45, -r0 * 0.99, 0))
-    b = Vector((0.45, -r0 * 0.99, 0))
-    rot = lambda v: Vector((v.x * math.cos(-0.785) - v.y * math.sin(-0.785), v.x * math.sin(-0.785) + v.y * math.cos(-0.785), v.z))
-    add_quad("door", [rot(a), rot(b), rot(b) + Vector((0, 0, 2.0)), rot(a) + Vector((0, 0, 2.0))], [(0, 0), (1, 0), (1, 0.8), (0, 0.8)], door)
-    rng = np.random.default_rng(4)
-    for i in range(9):                       # rocks around the foot
-        a = rng.random() * math.tau
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.35 + rng.random() * 0.3,
-                                              location=(math.cos(a) * r0 * 1.05, math.sin(a) * r0 * 1.05, 0.05))
+    """T93c: the harbour light at true size in the kit's look: a round tower of rubble stone under a limewash worn thin
+    (T88's wash), damp rising from the rock and salt grime under the gallery, a stone gallery on a corbel ring with an
+    iron rail, a glazed lantern room under a lead dome; its door, hood and step and two slit windows toward the camera.
+    The lantern's centre goes to LANTERN (lit at night like T90's door lanterns). Returns the height for the canvas."""
+    wallm = mat_image("lh", "lighthouse", rough=0.92)
+    weather(wallm, 0.0, 0.9, 0.42, 1.0, jitter=0.3)
+    weather(wallm, 7.2, 9.1, 1.0, 0.78)
+    cracks(wallm, 93)
+    stone = mat_image("lh_foot", "field", rough=0.95)
+    weather(stone, 0.0, 0.5, 0.45, 1.0)
+    moss(stone)
+    iron = mat_colour("iron", (0.06, 0.06, 0.06), 0.55, 0.7)
+    lead = mat_colour("lead", (0.12, 0.14, 0.14), 0.45, 0.4)
+    glass = mat_colour("glass", (0.09, 0.11, 0.12), 0.08, 0.0)
+    dark = mat_colour("slit", (0.02, 0.02, 0.02), 0.9)
+    door = mat_image("lh_door", "timber_dark", rough=0.8)
+    ZP, H, R0, R1 = 0.5, 8.6, 1.42, 1.06       # plinth top; the tower's height and radii at its foot and under the gallery
+
+    def ring(name, r0, r1, z0, z1, mat, n=32, real=2.0, cap=True):
+        """A tapered cylinder with its photo at real size (`real` m a repeat) running round without a seam."""
+        V = []
+        for k in range(n + 1):
+            a = k / n * math.tau
+            V += [(r0 * math.cos(a), r0 * math.sin(a), z0), (r1 * math.cos(a), r1 * math.sin(a), z1)]
+        F = [(2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1) for k in range(n)]
+        if cap:
+            F.append(tuple(range(1, 2 * n + 1, 2)))
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(V, [], F)
+        me.update()
+        uv = me.uv_layers.new()
+        rm = (r0 + r1) / 2
+        for poly in me.polygons:
+            poly.use_smooth = len(poly.vertices) == 4
+            for li in poly.loop_indices:
+                vi = me.loops[li].vertex_index
+                x, y, z = V[vi]
+                uv.data[li].uv = ((vi // 2) / n * math.tau * rm / real, z / real) if len(poly.vertices) == 4 else (x / real, y / real)
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.data.materials.append(mat)
+        return ob
+
+    def box(name, mat, size, at, ang):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=at, rotation=(0, 0, ang))
         o = bpy.context.active_object
-        o.scale = (1.0, 0.8 + rng.random() * 0.4, 0.55)
-        o.data.materials.append(rock)
-    return h + 2.5
+        o.scale = size
+        o.data.materials.append(mat)
+        return o
+    ring("plinth", 1.58, 1.52, 0.0, ZP, stone, real=1.6)
+    ring("tower", R0, R1, ZP, ZP + H, wallm, cap=False)
+    zg = ZP + H
+    ring("corbel", R1 + 0.02, R1 + 0.34, zg - 0.5, zg, stone, cap=False, real=1.6)
+    ring("gallery", R1 + 0.36, R1 + 0.36, zg, zg + 0.16, stone, real=1.6)
+    zl = zg + 0.16
+    for i in range(20):                       # the gallery rail
+        a = i / 20 * math.tau
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.022, depth=0.95, location=(math.cos(a) * (R1 + 0.3), math.sin(a) * (R1 + 0.3), zl + 0.47))
+        bpy.context.active_object.data.materials.append(iron)
+    for zr in (zl + 0.5, zl + 0.95):
+        bpy.ops.mesh.primitive_torus_add(major_radius=R1 + 0.3, minor_radius=0.025, location=(0, 0, zr))
+        bpy.context.active_object.data.materials.append(iron)
+    ring("lantern_wall", 0.82, 0.82, zl, zl + 0.4, stone, n=12, real=1.6)
+    ring("lantern_glass", 0.8, 0.8, zl + 0.4, zl + 1.55, glass, n=12, cap=False)
+    for i in range(12):                       # the glazing's mullions and the iron rings round it
+        a = (i + 0.5) / 12 * math.tau
+        box("mullion", iron, (0.05, 0.05, 1.15), (math.cos(a) * 0.81, math.sin(a) * 0.81, zl + 0.975), a)
+    for zr in (zl + 0.42, zl + 0.98, zl + 1.55):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.81, minor_radius=0.03, location=(0, 0, zr))
+        bpy.context.active_object.data.materials.append(iron)
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.98, radius2=0.08, depth=0.78, location=(0, 0, zl + 1.55 + 0.39))
+    bpy.context.active_object.data.materials.append(lead)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.13, location=(0, 0, zl + 2.38))
+    bpy.context.active_object.data.materials.append(lead)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.015, depth=0.5, location=(0, 0, zl + 2.7))
+    bpy.context.active_object.data.materials.append(iron)
+    LANTERN["glass"] = Vector((0, 0, zl + 0.98))
+    # toward the camera (the old render's door direction): the door, its stone hood and step, two slit windows
+    face = -0.785 - math.pi / 2
+
+    def on_wall(off, z, r):
+        a = face + off
+        return a, Vector((math.cos(a) * r, math.sin(a) * r, z))
+    rz = lambda z: R0 + (R1 - R0) * (z - ZP) / H
+    a, p = on_wall(0.0, ZP + 1.0, rz(ZP + 1.0) + 0.04)
+    t = Vector((-math.sin(a), math.cos(a), 0))
+    q = [p - t * 0.45 + Vector((0, 0, -1.0)), p + t * 0.45 + Vector((0, 0, -1.0)), p + t * 0.45 + Vector((0, 0, 1.0)), p - t * 0.45 + Vector((0, 0, 1.0))]
+    add_quad("door", q, [(0, 0), (1, 0), (1, 1), (0, 1)], door)
+    a, p = on_wall(0.0, ZP + 2.12, rz(ZP + 2.1) + 0.12)
+    box("hood", stone, (0.28, 1.2, 0.14), p, a)
+    a, p = on_wall(0.0, 0.17, 1.72)
+    box("step", stone, (0.5, 1.05, 0.34), p, a)
+    for off, z in ((0.32, 3.9), (-0.22, 6.5)):
+        a, p = on_wall(off, ZP + z, rz(ZP + z) + 0.015)
+        t = Vector((-math.sin(a), math.cos(a), 0))
+        add_quad("slit", [p - t * 0.1 + Vector((0, 0, -0.32)), p + t * 0.1 + Vector((0, 0, -0.32)), p + t * 0.1 + Vector((0, 0, 0.32)),
+                          p - t * 0.1 + Vector((0, 0, 0.32))], [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
+    return zl + 2.95
 
 
 def components(rows):
@@ -1670,7 +1732,7 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
     tag = tag or "%d_%d" % (x0, y0)                     # T91: a kit piece's files are bld_kit_<id> ("kit_<id>")
     w, d = x1 - x0 + 1, y1 - y0 + 1
     pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
-    tall = 11.0 if kind == "lighthouse" else (over or {}).get("tall", PRESETS[kind]["tall"]) if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
+    tall = 12.6 if kind == "lighthouse" else (over or {}).get("tall", PRESETS[kind]["tall"]) if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
     width = (w + d) * 48 + 48 + pad
     height = int((w + d) * 32 + tall * PX_PER_M * math.cos(ELEV) + BOTTOM + 30)
     anchor_y = height - BOTTOM - 16 * (w + d)

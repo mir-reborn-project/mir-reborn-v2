@@ -20,6 +20,11 @@ uniform float brightness = 1.0;
 uniform vec3 tint = vec3(1.0);
 uniform float vignette = 0.0;      // 0 = none, 1 = strong dark corners
 
+// T94: one 256-colour palette over the screen. palette_lut is a 32x32x32 colour cube laid out
+// 1024x32 (cell x = b * 32 + r, y = g), each cell the nearest palette colour (tools/gen_palette.py).
+uniform sampler2D palette_lut : filter_nearest, repeat_disable;
+uniform int palette = 0;           // 0 off, 1 on, 2 on with a 4x4 ordered dither
+
 void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 	vec2 p = UV * view_size;
@@ -42,5 +47,17 @@ void fragment() {
 	c *= tint * brightness;
 	vec2 q = (UV - 0.5) * vec2(view_size.x / view_size.y, 1.0);
 	c *= 1.0 - vignette * smoothstep(0.35, 1.05, length(q));
-	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
+	c = clamp(c, 0.0, 1.0);
+	if (palette > 0) {
+		if (palette > 1) {
+			// 4x4 Bayer value from the pixel's bits (no arrays), 0..15
+			ivec2 f = ivec2(FRAGCOORD.xy) & ivec2(3);
+			int a = f.x ^ f.y;
+			int bay = ((a & 1) << 3) | ((f.y & 1) << 2) | (a & 2) | ((f.y & 2) >> 1);
+			c = clamp(c + ((float(bay) + 0.5) / 16.0 - 0.5) / 20.0, 0.0, 1.0);
+		}
+		ivec3 q = ivec3(c * 31.0 + 0.5);
+		c = texelFetch(palette_lut, ivec2(q.b * 32 + q.r, q.g), 0).rgb;
+	}
+	COLOR = vec4(c, 1.0);
 }

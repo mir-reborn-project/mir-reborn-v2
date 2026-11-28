@@ -20,6 +20,7 @@ var time_slider: HSlider
 var pause_button: Button
 var time_note: Label
 var elite_button: Button
+var palette_button: Button
 var god_button: Button
 var light_box: VBoxContainer
 var light_note: Label
@@ -68,6 +69,8 @@ func show_tab(id: String) -> void:
 		pause_button.button_pressed = g.daynight.paused
 		var dn: bool = g.map_def.get("day_night", false)
 		time_note.text = "" if dn else "This map has no day and night."
+	if id == "hero":
+		palette_button.text = "Palette: " + ["off", "on", "on + dither"][g.inv.palette]
 	if id == "lights":
 		refresh_lights()
 	var dev_info := "%s %s  L%d" % [g.map_id, g.player, g.inv.level]
@@ -233,11 +236,18 @@ func _build_hero() -> void:
 		god = god_button.button_pressed
 		g.god_mode = god)
 	god_button.toggle_mode = true
+	palette_button = _cell(grid, "Palette: off", cycle_palette)   # T94
 	elite_button = _cell(grid, "Elite spawns", func() -> void: pass)
 	elite_button.toggle_mode = true
 	_cell(grid, "Clear", clear_spawns)
 	for id: String in MonsterTypes.TYPES:
 		_cell(grid, "Spawn " + str(MonsterTypes.TYPES[id]["name"]), spawn.bind(id))
+
+
+func cycle_palette() -> void:
+	g.inv.palette = (g.inv.palette + 1) % 3
+	g.inv.save()
+	palette_button.text = "Palette: " + ["off", "on", "on + dither"][g.inv.palette]
 
 
 func level_change(d: int) -> void:

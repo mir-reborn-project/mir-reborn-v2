@@ -143,6 +143,7 @@ const NPC_TYPES := {
 const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
 const TRADE_LEAVE := 3       # walking further than this closes it
 const LightingShader := preload("res://lighting.gdshader")
+const PALETTE_LUT := "res://tiles/palette_lut.png"
 
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
 
@@ -670,6 +671,8 @@ func _ready() -> void:
 	light_mat = ShaderMaterial.new()
 	light_mat.shader = LightingShader
 	light_rect.material = light_mat
+	if FileAccess.file_exists(PALETTE_LUT):   # T94: the lookup is read raw (VRAM compression would blur the cube)
+		light_mat.set_shader_parameter("palette_lut", ImageTexture.create_from_image(Image.load_from_file(PALETTE_LUT)))
 	light_layer.add_child(light_rect)
 	# HP bars and damage numbers: above sprites and darkness, but still in world space
 	var overlay_layer := CanvasLayer.new()
@@ -2518,6 +2521,7 @@ func update_lights() -> void:
 	var gt: Color = grade.get("tint", Color.WHITE)
 	light_mat.set_shader_parameter("tint", Vector3(gt.r, gt.g, gt.b))
 	light_mat.set_shader_parameter("vignette", grade.get("vignette", 0.0))
+	light_mat.set_shader_parameter("palette", inv.palette)
 	daynight.fade_glows(lamp_glows if map_def.get("day_night", false) else [])
 	var daylight := amb.r >= 0.99 and amb.g >= 0.99 and amb.b >= 0.99
 	var xf := get_viewport().get_canvas_transform()

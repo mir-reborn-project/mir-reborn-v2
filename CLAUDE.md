@@ -35,6 +35,10 @@ its "One look" rule). Finished milestones and older Log rows are in
   market must not be symmetrical (owner, after Gate 12d): no mirrored houses,
   stalls or lamps. T92 laid it out from the kit in `tools/town.py`: the quay across
   the screen, the market open to it, the houses up-screen (`tools/mockups/town_view.png`).
+  Gate 13b (2026-11-28): the buildings' style and placing pass; next the perimeter (a
+  rendered wooden rampart), the quay wall and the water's edge, which ground is cobbled,
+  the rocks' blend and stairs along the face, and a lighthouse twice the size on a real
+  peninsula (PLAN's T95–T100).
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.
@@ -358,6 +362,11 @@ Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
   building; buildings must not touch or they merge.
 - Textures import VRAM-compressed by default (`[importer_defaults]` in
   project.godot); `.import` and `.uid` files are git-ignored.
+- An exported build (itch.io, the APK) holds only the imported version of a PNG (any
+  imported file), never the file itself: `FileAccess`/`Image.load_from_file` on `res://`
+  finds it in the editor and the tests and nothing on the phone (T94's palette lookup never
+  loaded there; Gate 13b, T94b). Load imported files with `load`/`preload`; one that must
+  stay exact gets a committed lossless `.import`.
 
 ## Ideas not yet done
 Look, next steps (owner's references: Path of Exile's lush ruins and long sun

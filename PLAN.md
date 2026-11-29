@@ -9,10 +9,10 @@ it unless a card points you there (gate reviews may grep it).
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** merge this session's pull request (the Gate 13b review): it changes only `.md` files, so it has no check. PR #141, T94's first copy, is closed. From here two sessions may run at once (owner, Gate 13b; see "Side by side"): the main line below and the side card under it. Merge their pull requests one at a time, each only with a green check.
-- **Model:** Sonnet (T94b's card)
+- **Model:** top model (T95's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T94b The palette in exported builds (load the lookup as a lossless imported resource, so the web build and the APK have it). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T95 The town's ground by use. One task, then open a pull request and stop.
 
 - **Side card (may start now, in a second session; model: Sonnet):**
 
@@ -404,7 +404,7 @@ run, where the art cards took 1.2–1.9× theirs (T93e 95 of 50): renders
 and preview rounds are where the calls go, so keep to the rounds a card
 names.
 
-- [ ] **T94b The palette in exported builds** — model: Sonnet (budget 20)
+- [x] **T94b The palette in exported builds** — model: Sonnet (budget 20)
   — `sketch`
   - Why: Gate 13b: the owner "couldn't tell much of a difference" in the
     web build. `main.gd` reads `tiles/palette_lut.png` with
@@ -865,4 +865,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-11-29 | T94b The palette in exported builds | DONE | ~14 | pending | Sonnet. `main.gd` `preload`s `tiles/palette_lut.png` (was `Image.load_from_file`, absent in exports); committed lossless `.import` + `.gitignore` exception; new `tools/tests/palette.gd` (in `run_all.sh`): 1024x32, uncompressed, 8 cells equal the PNG. PASS palette, hud. Next main-line card: T95. |
 | 2026-11-28 | Gate 13b review | DONE | ~40 | none (`.md` only); T94's PR #142 green (run 318) and merged before the session, `main` green (run 319) | Top model; no game code. Step check: `main` at T94's merge; PR #141 open: T94's first copy (pushed 01:22; the copy merged as #142 was pushed at 11:29, its session's step check missing the open pull request), closed on the owner's word, its branch on the stale list. The owner played the web build from a new save (not yet the phone); three rounds of tap questions over T93c's and T94's sheets (sent again). Town: the buildings' style and placing pass, the details good; next a better perimeter (a rendered wooden rampart, chosen), the sea meeting the land (all four offered: the quay's edge, the beach's edge, the water, the black past the map's edge) and which ground is cobbled. Rocks: a good upgrade; a better blend, stairs along the face, and the lighthouse twice the size on a real peninsula or an island with a causeway; so the province's crags wait (Later). Palette: the owner saw little difference, and the code says why: `main.gd` reads the lookup with `FileAccess.file_exists`/`Image.load_from_file`, and an exported build holds only imported PNGs, so it never loaded on itch.io or in the APK (T94b; a gotcha in CLAUDE.md). Play: both mouths found, the walk right; no stutter or long loads in the web build; levelling and the grounds' toughening not judged (Gate 14); the spread "fun but not like mir", PoE packs fine. Recorded: hunting near town with trade quests (Later, inside v0.1), gathering (v0.2). Order (owner): the look fixes on the main line, T69 beside them. New: T94b, T95–T100 and Gate 13c, budgets sized from Gate 13's run; T69 and T70 resized to 50; the stop rule now reads the card's budget. Since Gate 13: T91 ~55 of 45, the kit in one look ~80 (a request, no card), T92 ~78 of 55, T93 ~80 of 40, T93b ~62 of 50, T93d ~38 of 50, T93e ~95 of 50, T93c ~72 of 50, T94 ~45 of 30 (its first copy ~40). Archived Gate 13's note, T91–T94, Gate 13b's line and their Log rows; the Parking lot's line went to Later. |

@@ -208,7 +208,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   into rows ≤ 2048 px (`build_decal_atlas`). 3D-rendered decals have their
   shadow baked in.
 - `lighting.gdshader` — one full-screen pass: darkness + point lights + colour
-  grade, then (T94, off by default) one 256-colour palette: `tools/gen_palette.py <shot dir>` (median cut over our own shots) writes `tiles/palette_lut.png`, a 32³ cube as 1024×32 read with `texelFetch`; `main.gd` loads it raw (not VRAM-compressed) and `update_lights` feeds `inv.palette` (0 off, 1 on, 2 on with 4×4 Bayer dither; saved; Dev menu → Hero → Palette). Side by side: `tools/mockups/palette.png` (off, on, dither; market and Warrens). `water.gdshader` — water drift/shimmer.
+  grade, then (T94, off by default) one 256-colour palette: `tools/gen_palette.py <shot dir>` (median cut over our own shots) writes `tiles/palette_lut.png`, a 32³ cube as 1024×32 read with `texelFetch`; `main.gd` `preload`s it (T94b: an imported resource, never read as a file: an exported build holds no PNG; its committed `tiles/palette_lut.png.import` is lossless, `compress/mode=0`, kept by an exception in `.gitignore`; `tools/tests/palette.gd`) and `update_lights` feeds `inv.palette` (0 off, 1 on, 2 on with 4×4 Bayer dither; saved; Dev menu → Hero → Palette). Side by side: `tools/mockups/palette.png` (off, on, dither; market and Warrens). `water.gdshader` — water drift/shimmer.
 - `ground.gdshader` — all ground, every map: per-tile weight textures read
   bilinearly, borders warped by `tiles/noise.png` and decided by each texture's
   brightness ("relief": cobbles rise over grass, grass fills mortar), grime band

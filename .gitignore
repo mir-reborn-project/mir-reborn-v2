@@ -3,6 +3,7 @@ hero_sprites/
 fox_sprites/
 *.import
 !ui/*.import
+!tiles/palette_lut.png.import
 *.uid
 tools/.cache/
 __pycache__/

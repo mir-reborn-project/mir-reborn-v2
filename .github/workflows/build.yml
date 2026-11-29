@@ -18,47 +18,50 @@ env:
   GODOT_VERSION: "4.7.2"
 
 jobs:
-  # Pushes to main only (about a minute). A merge whose code is exactly its
-  # branch's last commit, which already built and passed, skips the build: the
-  # dev release and itch.io already hold that build. 49 of November's 55 merges
-  # were like that; skipping them saves about a third of the Actions minutes
-  # (2,000 a month on a free private repository; they ran out on 2026-11-29).
+  # Pushes to main only (about a minute). When the game is the same as a recent
+  # commit that already built and passed (a merge brings exactly its branch's
+  # code, perhaps plus docs or tools/ scripts, which can't change a build), the
+  # build is skipped: the dev release and itch.io already hold that build.
+  # 37 of November's 40 builds on main were like that; skipping them saves
+  # about a third of the Actions minutes (2,000 a month on a free private
+  # repository; they ran out on 2026-11-29).
   check:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       skip: ${{ steps.same.outputs.skip }}
     steps:
-      - name: Was this code already built?
+      - name: Was this game already built?
         id: same
-        # Any doubt (an API error, a squash merge, a branch that failed or was
-        # never built, main moved on since the branch) means build.
+        # Any doubt (an API error, no green build among the last 10 commits,
+        # main moved on with another branch's code) means build.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          commit=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA")
-          tree=$(jq -r .tree.sha <<< "$commit")
-          branch=$(jq -r '.parents[1].sha // empty' <<< "$commit")
-          if [ -z "$branch" ]; then
-            echo "not a merge commit: building"
-            exit 0
-          fi
-          branch_tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$branch" --jq .tree.sha)
-          if [ "$tree" != "$branch_tree" ]; then
-            echo "main's code differs from the branch's ${branch:0:7}: building"
-            exit 0
-          fi
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$branch&status=success&per_page=1" \
-            --jq '.workflow_runs[0].run_number // empty')
-          if [ -z "$run" ]; then
-            echo "the branch's ${branch:0:7} has no green build: building"
-            exit 0
-          fi
-          echo "skip=true" >> "$GITHUB_OUTPUT"
-          msg="Build skipped: main's code is the branch's ${branch:0:7}, built and passed in run $run (its APK is on the dev release)."
-          echo "$msg"
-          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          api() { gh api "repos/$GITHUB_REPOSITORY/$1" "${@:2}"; }
+          # Files that can't change a build: docs, and tools/ (Godot ignores
+          # it, the web copy leaves it out) except the tests in tools/tests/.
+          game_files='[.files[].filename
+            | select((test("\\.md$") or (startswith("tools/") and (startswith("tools/tests/") | not))) | not)]
+            | length'
+          for c in $(api "commits?sha=$GITHUB_SHA&per_page=11" --jq '.[1:][].sha'); do
+            run=$(api "actions/workflows/build.yml/runs?head_sha=$c&status=success&per_page=1" \
+              --jq '.workflow_runs[0].run_number // empty')
+            [ -n "$run" ] || continue
+            diff=$(api "compare/$c...$GITHUB_SHA")
+            # The compare API lists at most 300 files: a longer list means build.
+            if [ "$(jq '.files | length' <<< "$diff")" -lt 300 ] && [ "$(jq "$game_files" <<< "$diff")" -eq 0 ]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              msg="Build skipped: the game is the same as ${c:0:7}, built and passed in run $run (its APK is on the dev release)."
+              echo "$msg"
+              echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "${c:0:7} built green in run $run, but game files changed since: trying older"
+          done
+          echo "no green build of the same game among the last 10 commits: building"
 
       # Delete workflow artifacts older than a day. This clears the backlog
       # from before retention-days was set (GitHub doesn't apply it to existing

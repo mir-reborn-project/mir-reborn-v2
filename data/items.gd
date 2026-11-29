@@ -1,7 +1,7 @@
 # Items, rarities and loot tables. Numbers are placeholders to tune by playing.
 #
 # Item fields:
-#   name, slot ("weapon" / "armour" / "ring" / "potion" / "tonic"), rarity
+#   name, slot ("weapon" / "armour" / "ring" / "potion" / "tonic" / "salt"), rarity
 #   dmg [min, max]   added to the hero's base damage
 #   hp               added to max HP
 #   regen            extra HP per second, always on (even in combat)
@@ -30,6 +30,10 @@ const ITEMS := {
 
 	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common", "value": 60},
 	"tonic": {"name": "Mana Tonic", "slot": "tonic", "rarity": "common", "restore_mp": 30, "value": 40},
+	# T69: salts ride the belt (Inventory.salts), read from the HUD's Salts ring (main.use_salt). Names are placeholders.
+	"salt_home": {"name": "Homeward Salt", "slot": "salt", "salt": "home", "rarity": "common", "value": 25, "text": "Takes you to Saltmere's plaza. A hit breaks the spell."},
+	"salt_day": {"name": "Daylight Salt", "slot": "salt", "salt": "day", "rarity": "common", "value": 15, "text": "From a dungeon, to its mouth."},
+	"salt_drift": {"name": "Drifting Salt", "slot": "salt", "salt": "drift", "rarity": "common", "value": 10, "text": "A free tile 30 or more tiles away. Not underground."},
 }
 
 # The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional
@@ -39,6 +43,9 @@ const ITEMS := {
 const SHOP_STOCK := [
 	{"id": "potion"},
 	{"id": "tonic"},
+	{"id": "salt_home"},
+	{"id": "salt_day"},
+	{"id": "salt_drift"},
 	{"id": "rusty_sword"},
 	{"id": "padded_tunic"},
 	{"id": "copper_band"},

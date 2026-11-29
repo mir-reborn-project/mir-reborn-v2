@@ -50,7 +50,8 @@ const HERO_DMG_MAX := 8
 const HERO_RESPAWN := 3.0
 const REGEN_DELAY := 4.0      # seconds without taking damage before regen starts
 const REGEN_RATE := 6.0       # HP per second once regenerating
-const POTIONS_MAX := 5
+const SALT_CAST := 2.0   # T69: seconds to read a salt; a hit breaks it
+const SALT_DRIFT_MIN := 30   # tiles the Drifting Salt carries you at least
 const POTION_HEAL := 25
 const POTION_COOLDOWN := 1.5
 const TONIC_RESTORE := 30
@@ -443,6 +444,8 @@ var dead_time := 0.0
 var since_hit := 99.0
 var regen_acc := 0.0
 var potion_cd := 0.0
+var salt_id := ""         # T69: the salt being read ("" none)
+var salt_t := 0.0         # seconds left of that reading
 var hero_mp := 30
 var mp_acc := 0.0
 var attacking := false
@@ -683,6 +686,7 @@ func _ready() -> void:
 	overlay_layer.add_child(overlay)
 	overlay.draw.connect(_draw_overlay)
 	inv.load_save()
+	inv.where = func() -> Array: return [map_id, player]
 	refresh_hero_look()
 	inv.changed.connect(refresh_hero_look)
 	quests.load_save()
@@ -738,7 +742,8 @@ func show_start_screen() -> Control:
 				hidden[i].visible = was[i]
 		hero.visible = true
 		get_tree().paused = false
-		layer.queue_free())
+		layer.queue_free()
+		resume_position())
 	screen.new_hero.connect(func():
 		get_tree().paused = false
 		if get_tree().current_scene != null:   # tests add the game by hand
@@ -1923,6 +1928,7 @@ func damage_hero(dmg: int, col: Color) -> void:
 		else:
 			paid = 0
 	hero_hp -= dmg
+	cancel_salt("The salt is spilled")
 	if hero_hp > 0 and not attacking and cast_t <= 0.0 and not moving:
 		hit_t = 5.0 / HIT_FPS     # T78: a hit on a standing hero plays Hit once
 		anim = ""
@@ -1946,7 +1952,10 @@ func respawn_hero() -> void:
 	abilities.clear()
 	hero_hp = max_hp()
 	hero_mp = max_mp()
-	refill_potions()
+	salt_id = ""
+	if map_id != "saltmere":   # T69: death anywhere wakes you on Saltmere's plaza; nothing else is lost
+		load_map("saltmere", "S")
+		return
 	player = markers["S"]
 	target = player
 	draw_grid = Vector2(player)
@@ -1973,6 +1982,7 @@ func update_hero(delta: float) -> void:
 	if not hero.has_meta("flash_tween") or not (hero.get_meta("flash_tween") as Tween).is_valid() or not (hero.get_meta("flash_tween") as Tween).is_running():
 		hero.modulate = hero_rest_tint()
 	potion_cd = maxf(0.0, potion_cd - delta)
+	tick_salt(delta)
 	var regen: float = inv.bonus_regen() + talents.bonus_regen() + (REGEN_RATE if since_hit > REGEN_DELAY else 0.0)
 	if not hero_dead and hero_hp < max_hp() and regen > 0.0:
 		regen_acc += regen * delta
@@ -2067,11 +2077,92 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 
 # ---------------------------------------------------------------- loot
 
-func refill_potions() -> void:
-	if inv.potions < POTIONS_MAX or inv.tonics < Inventory.TONIC_MAX:
-		inv.potions = maxi(inv.potions, POTIONS_MAX)
-		inv.tonics = maxi(inv.tonics, Inventory.TONIC_MAX)
-		inv.save()
+# ---------------------------------------------------------------- salts (T69)
+
+# Why the salt cannot be read here ("" if it can).
+func salt_refusal(id: String) -> String:
+	if hero_dead:
+		return "You cannot"
+	if inv.salts.get(id, 0) <= 0:
+		return "None left"
+	if salt_id != "":
+		return "Already reading a salt"
+	var kind: String = Items.ITEMS[id]["salt"]
+	if kind == "day" and not map_def.has("mouth"):
+		return "No dungeon mouth to return to"
+	if kind == "drift" and map_id != "saltmere":
+		return "Nowhere to drift underground"
+	if kind == "drift" and drift_tile() == world.NO_SECTOR:
+		return "No free ground far enough"
+	return ""
+
+
+# A free tile at least SALT_DRIFT_MIN tiles from the hero on this map, or NO_SECTOR.
+func drift_tile() -> Vector2i:
+	for _try in 200:
+		var t := Vector2i(randi_range(0, map_w - 1), randi_range(0, map_h - 1))
+		if (t - player).length() >= SALT_DRIFT_MIN and tile_free(t) and not world.door_tiles.has(t):
+			return t
+	return world.NO_SECTOR
+
+
+# Starts reading a salt (the HUD's Salts ring calls this); it works after SALT_CAST seconds. Returns true if begun.
+func use_salt(id: String) -> bool:
+	var why := salt_refusal(id)
+	if why != "":
+		show_banner(why)
+		return false
+	salt_id = id
+	salt_t = SALT_CAST
+	show_banner("%s…" % Items.ITEMS[id]["name"])
+	return true
+
+
+func cancel_salt(why: String) -> void:
+	if salt_id != "":
+		salt_id = ""
+		show_banner(why)
+
+
+func tick_salt(delta: float) -> void:
+	if salt_id == "":
+		return
+	salt_t -= delta
+	if salt_t > 0.0:
+		return
+	var id := salt_id
+	salt_id = ""
+	var dt: Vector2i = drift_tile() if Items.ITEMS[id]["salt"] == "drift" else world.NO_SECTOR
+	if Items.ITEMS[id]["salt"] == "drift" and dt == world.NO_SECTOR:
+		show_banner("No free ground far enough")
+		return
+	if not inv.use_salt(id):
+		return
+	match Items.ITEMS[id]["salt"]:
+		"home":
+			load_map("saltmere", "S")
+		"day":
+			load_map(map_def["mouth"][0], map_def["mouth"][1])
+		"drift":
+			player = dt
+			target = dt
+			draw_grid = Vector2(dt)
+			moving = false
+			attack_target = null
+			world.update_sectors(true)
+
+
+# T69: a save made out of town loads where it was made (a dungeon: at its entrance stair).
+func resume_position() -> void:
+	var sm: String = inv.saved_map
+	if sm == "" or sm == map_id and inv.saved_tile == player or not Maps.MAPS.has(sm):
+		return
+	if Maps.MAPS[sm].has("mouth"):
+		load_map(sm, "<")
+	elif sm == "saltmere" and not (inv.saved_tile.x < 0 or inv.saved_tile.y < 0):
+		var t: Vector2i = inv.saved_tile
+		if t.x < Maps.MAPS[sm]["rows"][0].length() and t.y < Maps.MAPS[sm]["rows"].size():
+			load_map(sm, t)
 
 
 func drop_loot(m: Dictionary) -> void:

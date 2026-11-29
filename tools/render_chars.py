@@ -28,6 +28,7 @@ import zipfile
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 from PIL import Image
+import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
@@ -332,7 +333,7 @@ def setup_render(frame, feet):
     """Render settings, world, the isometric orthographic camera and the sun, in the current scene."""
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    render_device.use(sc)              # the CPU; every GPU when RENDER_GPU is set (tools/kaggle_render.py)
     sc.cycles.samples = 16
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True

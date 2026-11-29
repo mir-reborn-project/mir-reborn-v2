@@ -8,7 +8,7 @@ on:
 
 permissions:
   contents: write
-  actions: write   # the last step deletes old workflow artifacts
+  actions: write   # the check job deletes old workflow artifacts
 
 concurrency:
   group: build-${{ github.ref }}
@@ -18,7 +18,70 @@ env:
   GODOT_VERSION: "4.7.2"
 
 jobs:
+  # Pushes to main only (about a minute). A merge whose code is exactly its
+  # branch's last commit, which already built and passed, skips the build: the
+  # dev release and itch.io already hold that build. 49 of November's 55 merges
+  # were like that; skipping them saves about a third of the Actions minutes
+  # (2,000 a month on a free private repository; they ran out on 2026-11-29).
+  check:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.same.outputs.skip }}
+    steps:
+      - name: Was this code already built?
+        id: same
+        # Any doubt (an API error, a squash merge, a branch that failed or was
+        # never built, main moved on since the branch) means build.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA")
+          tree=$(jq -r .tree.sha <<< "$commit")
+          branch=$(jq -r '.parents[1].sha // empty' <<< "$commit")
+          if [ -z "$branch" ]; then
+            echo "not a merge commit: building"
+            exit 0
+          fi
+          branch_tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$branch" --jq .tree.sha)
+          if [ "$tree" != "$branch_tree" ]; then
+            echo "main's code differs from the branch's ${branch:0:7}: building"
+            exit 0
+          fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$branch&status=success&per_page=1" \
+            --jq '.workflow_runs[0].run_number // empty')
+          if [ -z "$run" ]; then
+            echo "the branch's ${branch:0:7} has no green build: building"
+            exit 0
+          fi
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+          msg="Build skipped: main's code is the branch's ${branch:0:7}, built and passed in run $run (its APK is on the dev release)."
+          echo "$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+
+      # Delete workflow artifacts older than a day. This clears the backlog
+      # from before retention-days was set (GitHub doesn't apply it to existing
+      # artifacts) and keeps the storage quota from filling again.
+      - name: Delete artifacts older than a day
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id")
+          n=0
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && n=$((n + 1))
+          done
+          echo "Deleted $n workflow artifacts older than $cutoff" | tee -a "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: check
+    # Runs when check was skipped (branches, manual runs) or found no green
+    # build of the same code.
+    if: ${{ !cancelled() && needs.check.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -208,21 +271,3 @@ jobs:
             --title "Mir Reborn v0.0.${{ github.run_number }}" \
             --notes "Build ${{ github.run_number }}" \
             --target "$GITHUB_SHA"
-
-      # On main only: delete workflow artifacts older than a day. This clears
-      # the backlog from before retention-days was set (GitHub doesn't apply it
-      # to existing artifacts) and keeps the storage quota from filling again.
-      - name: Delete artifacts older than a day
-        if: always() && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cutoff=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
-          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id")
-          n=0
-          for id in $ids; do
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && n=$((n + 1))
-          done
-          echo "Deleted $n workflow artifacts older than $cutoff" | tee -a "$GITHUB_STEP_SUMMARY"

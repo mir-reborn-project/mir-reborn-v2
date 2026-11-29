@@ -84,7 +84,11 @@ every green push puts it on the rolling `dev` pre-release (Releases page, last
 push wins), and a numbered *release* is only published on manual "Run
 workflow". Workflow artifacts are kept one day and a failed upload never fails
 the run: the private repo's free Actions storage (500 MB) filled up after
-Gate 8 and blocked every run; on `main` a last step deletes artifacts older than a day. At
+Gate 8 and blocked every run. On `main` a small first job (`check`) deletes artifacts older than a day and
+skips the build when the merge's code is exactly its branch's last commit and that commit already built
+green (49 of November's 55 merges): the free 2,000 Actions minutes a month ran out on 2026-11-29, and
+the skip saves about a third of them. A job that fails in ~2 s with no runner and no log is that
+billing block, not the code. At
 Gate 10 (run 163) uploads still hit the quota though no artifact older
 than a day is left (storage seems to count over the billing month), so
 runs carry no screenshots or test logs until it clears: run Godot

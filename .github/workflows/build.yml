@@ -2,8 +2,14 @@ name: Build Android APK
 
 on:
   push:
-    paths-ignore:
-      - "**.md"
+    # Docs and tools/ (render scripts and mock-ups; Godot ignores tools/ and
+    # the web copy leaves it out) can't change a build; tools/tests/ can.
+    paths:
+      - "**"
+      - ".github/**"
+      - "!**.md"
+      - "!tools/**"
+      - "tools/tests/**"
   workflow_dispatch:
 
 permissions:
@@ -86,10 +92,29 @@ jobs:
     # build of the same code.
     if: ${{ !cancelled() && needs.check.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
+    # A normal build takes 5-8 minutes; without a cap a hung Godot would run
+    # for GitHub's default of 6 hours, a sixth of the month's minutes.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
+      # The APK is built only when asked for: a manual run (Actions -> Run
+      # workflow, on any branch) or "[apk]" in the pushed commit's message.
+      # The owner plays the web build between gates, and the APK export is
+      # about a third of a build. The dev release keeps the last APK built.
+      - name: Build the APK this time?
+        id: want
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || grep -qiF '[apk]' <<< "$MSG"; then
+            echo "apk=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No APK this run (put [apk] in the commit message, or use Run workflow): the web build and the tests only." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - uses: actions/setup-java@v4
+        if: steps.want.outputs.apk == 'true'
         with:
           distribution: temurin
           java-version: "17"
@@ -98,6 +123,7 @@ jobs:
         run: sed -i "s/^const VERSION := .*/const VERSION := \"v0.0.${{ github.run_number }}\"/" main.gd
 
       - name: Install Android SDK parts
+        if: steps.want.outputs.apk == 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
@@ -139,6 +165,7 @@ jobs:
       # copy (~76 MB) onto the phone. Signed with the same fixed key as before,
       # so it installs over earlier builds.
       - name: Export APK
+        if: steps.want.outputs.apk == 'true'
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
@@ -229,7 +256,7 @@ jobs:
       # one rolling "dev" pre-release. Release files don't count against the
       # Actions storage quota, which workflow artifacts filled after Gate 8.
       - name: Publish APK to the dev release
-        if: success()
+        if: success() && steps.want.outputs.apk == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REF_NAME: ${{ github.ref_name }}

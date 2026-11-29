@@ -79,7 +79,9 @@ ground arrays added ~6 MB a map), logic ~0.67 ms/frame, Saltmere loads
 ~130 ms, APK 40.8 MB, web build 62 MB (run 151).
 
 ## CI
-`.github/workflows/build.yml` builds a signed release APK through Gradle on every push;
+`.github/workflows/build.yml` builds the web build and runs the tests on every push that changes the game
+(not docs, not `tools/` outside `tools/tests/`), and a signed release APK through Gradle only on a manual
+"Run workflow" or a commit whose message has `[apk]` (owner, 2026-11-29: the APK isn't played every gate);
 every green push puts it on the rolling `dev` pre-release (Releases page, last
 push wins), and a numbered *release* is only published on manual "Run
 workflow". Workflow artifacts are kept one day and a failed upload never fails

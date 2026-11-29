@@ -193,7 +193,7 @@ another approach. The next gate review will resize the task.
      and do the next task: <id and name> (<one clause from the card>). One
      task, then open a pull request and stop.";
    - a `GATE`: model "top model", "Before starting" tells the owner to open
-     the web build on itch.io (or install the APK from the `dev` release) and play for ten
+     the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for ten
      minutes, using the dev menu to reach anything far away, and the
      message is "Gate <n> review. Read PLAN.md and run the review. Open a
      pull request when done. My play notes: <owner fills in>";
@@ -215,7 +215,7 @@ another approach. The next gate review will resize the task.
 ## Gates (owner oversight)
 
 A `GATE` line in the queue is a hard stop. Do not start the task after it.
-Tell the owner to open the web build (or install the APK from the `dev` release) and play for ten
+Tell the owner to open the web build (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for ten
 minutes. Notes from anyone else who played the web build are welcome too:
 the owner is the only playtester so far, and a nostalgia game is judged by
 other people's memories as well.

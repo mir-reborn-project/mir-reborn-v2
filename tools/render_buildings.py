@@ -39,6 +39,7 @@ sys.path.insert(0, HERE)
 from polyhaven import photo, CACHE  # noqa: E402
 from fetch_textures import tiled, level, tint  # noqa: E402
 import render_props3d as props3d  # noqa: E402  (the shared sun and the shadow passes)
+import render_device  # noqa: E402  (the CPU, or the GPU when RENDER_GPU is set)
 
 WORLD = os.path.join(HERE, "..", "data", "world_saltmere.gd")
 OUT = os.path.join(HERE, "..", "tiles", "saltmere")
@@ -539,7 +540,7 @@ def new_scene(width, height, anchor_y, anchor_x=None, scale=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    render_device.use(sc)              # the CPU; every GPU when RENDER_GPU is set (tools/kaggle_render.py)
     sc.cycles.samples = 32
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True

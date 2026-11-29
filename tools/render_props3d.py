@@ -40,6 +40,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from PIL import Image
+import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -295,7 +296,7 @@ def new_scene(w, h, gx, gy, scale=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    render_device.use(sc)              # the CPU; every GPU when RENDER_GPU is set (tools/kaggle_render.py)
     sc.cycles.samples = 32
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True

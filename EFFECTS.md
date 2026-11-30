@@ -215,8 +215,11 @@ capstone).
 ## 5c. The others: motion, ground, water
 
 Picture: `tools/mockups/effects_others.png` (each ability, then with its
-capstone). No runes and no sigil, so those stay the marks of the other two
-kinds.
+capstone). No runes and no sigil at their ranks, so those stay the marks of
+the other two kinds. A power move (the empowered cast) may wear the class's
+glyphs upright or seared into the floor, never as the flat ring under the
+hero (owner, 2026-11-30: "add some runes to jazz it up, maybe for the power
+move"; drawn for Flashfire).
 
 - **Shoulder Rush:** three faint afterimages of the stride, a dust wake and
   speed lines; a star and a short upright arc where he lands. Battering Ram:
@@ -248,7 +251,16 @@ kinds.
   higher and further:** at first rank 2 tiles, a pillar from 165 px above the
   feet and 46 px wide, a crest 40 px high near the centre and 24 px at the
   reach. With Wide Ring 3 tiles, 235 px, 62 px wide, a 54 → 32 px crest, 12
-  orbs instead of 8. A marked, empowered cast would start higher still.
+  orbs instead of 8.
+
+  **The power move** (the empowered cast, storyboard panels 7–9) is all of
+  this again, bigger, with runes. The pillar starts 300 px up and is 76 px
+  wide. It reaches 3.5 tiles on a 66 → 40 px crest, and its band of fire is
+  deeper. Our Cinders glyphs appear in three places:
+  - round the pillar's top during the call, in place of the orbs;
+  - riding the crest, in place of the orbs;
+  - seared into the floor behind the wave, glowing among the dying flames
+    and fading toward the centre as the fire dies.
 - **Bind the Drowned:** a pool of black water opens on the floor with a soft
   teal rim; the Drowned rises from it, water streaming off. Two Bound: two
   pools, one Drowned further out of the water.
@@ -329,6 +341,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |
 | 2026-11-30 | Flashfire | call, fall, flow × 2 strengths | `tools/mockups/effects_flashfire.png` | Owner: a pillar from above flowing out like liquid, the orbs and lines kept to direct it; stronger is higher and further | |
 | 2026-11-30 | Flashfire | call, wave, reach × 2 strengths | `tools/mockups/effects_flashfire.png` (redrawn) | Owner: pillar straighter and thicker, a direct fall; less fractal; no lines; flows out as a wave; then small flickering flames along the top (done); the hit on each foe a ground-up torch the mob's size, not a radial burst (done); the fire dies back behind the advancing ring, then much more of it (done) | |
+| 2026-11-30 | Flashfire, power move | call, wave, reach | `tools/mockups/effects_flashfire.png` panels 7–9 | Owner: the same again, with runes to jazz it up for the power move | |
 
 ## Sources
 

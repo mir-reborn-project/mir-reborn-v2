@@ -293,10 +293,11 @@ doesn't replace Salt Charm, which stays the class's signature attack.
   taunts.
 - With five skeletons up, hands grab out of the floor at every mob within 3
   tiles of a skeleton: small damage, and a 50% slow.
-- A possible move, **Bone Link**: tendrils that strike anything that
-  crosses them. They run between the skeletons only, and each lashes back
-  and forth between them, up to 10 passes. Two are visible at a time, four
-  in the power move.
+- A possible move, **Bone Link**: a tendril leaves the hero and lashes from
+  skeleton to skeleton, back and forth, up to 10 passes. It travels rather
+  than staying whole, fading out behind after each second connection.
+  Anything within one tile of it takes damage on every global tick. Two are
+  visible at a time, four in the power move.
 - It plays as a build that stacks damage-over-time debuffs, alongside Salt
   Charm's Marsh Rot.
 
@@ -314,19 +315,25 @@ scythe.
 3. **The grasping hands** (five up): bony hands reach from small dark holes
    round each mob near a skeleton. Teal frost on the legs shows the slow;
    small teal flashes show the bites.
-4. **Bone Link** (owner, 2026-11-30: "tendrils between the skeletons, not
-   dots"): each tendril is a writhing cord between two skeletons, sagging and
-   still at its ends. It has a black central cord inside a green glow,
-   brightest toward the skeleton it is lashing to, and a faint afterglow of
-   the pass before shows it bouncing. A mob that crosses one flashes where it
-   is struck. In the power move four lash at once, in the Saltbinder's deep
-   blue (section 6), with the same black cord. The black cord is laid over
-   the glow, the way the dark core of Cleave's wisps was.
+4. **Bone Link** (owner, 2026-11-30): each tendril starts at the hero and
+   lashes skeleton to skeleton. Only its last two connections show: it fades
+   to nothing at its oldest end and is strongest at its head, a knot of dark
+   light. It is a writhing cord, sagging between skeletons and still at its
+   ends, with a black central cord. Anything within a tile of it flashes as
+   the tick strikes. It is gritty, not neon (owner: "more gritty and dirty
+   ... less neon"):
+   - a murky, rotten green glow, broken up by black noise;
+   - a dark smoky haze along it;
+   - specks of black grit round it.
+
+   The power move sends four at once in a dusky deep blue. The black cord,
+   the haze and the grit are laid over the glow, the way the dark core of
+   Cleave's wisps was.
 5. **The stacks:** hands, links and Marsh Rot all land on one mob. A row of
    five small diamonds over its head shows the stack count (a UI suggestion).
 
 Its colours are the Saltbinder's: teal magic, bone white and grave dust,
-and Bone Link's green, the colour of rot, round a black cord. Its power
+and Bone Link's murky green, the colour of rot, round a black cord. Its power
 move takes Tithe's deep blue (section 6).
 
 **Open before any card:**
@@ -387,7 +394,7 @@ gritty.
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
 | Brine Mend | Self-buff | A crystal sigil above the head; teal droplets rising | Salt Circle: a richer sigil, plain white salt on the floor | Drawn in code |
 | Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
-| The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's green tendrils with black cords between the skeletons (two at a time, up to 10 passes; four, deep blue, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
+| The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's tendrils from the hero, skeleton to skeleton, fading two links behind; murky green with a black cord and black grit; a tile round them hurt each tick (two at a time, up to 10 passes; four, dusky blue, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
 
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
 the three in front, not all within a tile. Reaper becomes the full turn,
@@ -469,6 +476,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Cleave, the spikes | 3 (thunder strike, the spikes), 4, 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: back to the cone, bringing lightning spikes up from the ground under the mobs, the same colour as the bolt from above (violet; red in the power move); the wisps dropped. Owner: "Perfect" | The target for Cleave's effects card |
 | 2026-11-30 | The Crypt Keeper (designed) | raising, taunt, hands, Bone Link, stacks | `tools/mockups/effects_crypt_keeper.png` | Owner's design: a Saltbinder familiar raising up to five skeletons, tanking, hands from the floor, Bone Link; a debuff-stacking build. The Keeper is a stand-in | Where it sits, v0.1 or v0.2, its name |
 | 2026-11-30 | Bone Link | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: tendrils between the skeletons, not dots; back and forth up to 10 passes, two seen at a time (four in the power move); green with a black central cord, another colour in the power move (deep blue) | |
+| 2026-11-30 | Bone Link | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: from the hero, travelling and fading after each second connection; damage each global tick within a tile; more gritty and dirty, black noise, less neon | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

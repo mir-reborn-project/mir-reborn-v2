@@ -132,7 +132,7 @@ runes show kill power.
 | 2 | Talent ranks (Kindling, Searing, Sharp Salt…) | A brighter core and more sparks each rank; a faint ring with its runes unlit | 2–3 |
 | 3 | Capstone talent (Wildfire, Wide Ring, Reaper…) | The form changes (section 7); a white-hot core; a decal that stays | 3 |
 | 4 | Kill power (Fury, Cinders, Tithe: 5 stacks) | The marked ability's ring lights **one rune for each stack** | 3–4 |
-| 5 | Empowered cast (5 stacks spent) | A full ring with all runes lit, a second ring turning the other way, a shockwave, a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
+| 5 | Empowered cast (5 stacks spent) | A full ring with all runes lit, a second ring turning the other way, the ring echoed under the target with its shockwave (owner, 2026-11-30: keep it), a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
 | Later (v0.2) | Higher levels, new gear tiers | A colour ladder running hotter (ember → white-gold → blue-white, as Lineage II does); gear glow at set levels (as MU does) | — |
 
 Picture: `tools/mockups/effects_ladder.png` shows Firebolt at each step: a mock-up
@@ -154,7 +154,11 @@ Step 5 is Later's "a distinct animation and effect for the empowered cast"
   spin, colour and power. That costs one draw call, and power is just a
   number.
 - **Size:** the ring's radius is the ability's area; at least 0.75 tile when
-  it sits under the hero.
+  it sits under the hero. The runes fill the ring's band, about 40 px across
+  at true scale (owner, 2026-11-30: "make the runes bigger"), so they read as
+  glyphs, not sparks.
+- **First draft:** the mock-up's five Cinders sigils (a zigzag tongue, a twin
+  fork, a cup, a spiral, a teardrop) are shaped so none reads as a letter.
 - **Where:** under the hero for a cast or a lasting state, under the target
   for a strike.
 
@@ -227,7 +231,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 
 | Date | Skill | Step | Shot | Verdict | Next |
 |---|---|---|---|---|---|
-| 2026-11-30 | Firebolt | 0–5 | `tools/mockups/effects_ladder.png` | The target picture (a mock-up, not the game) | Swirls and slashes first; the ring when kill power gets its effect |
+| 2026-11-30 | Firebolt | 0–5 | `tools/mockups/effects_ladder.png` | The target picture (a mock-up, not the game). Owner: keep the echo ring; runes bigger (done) | Swirls and slashes first; the ring when kill power gets its effect |
 
 ## Sources
 

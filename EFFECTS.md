@@ -224,8 +224,9 @@ kinds.
   1. The call: the pillar falls, with a small ring of orbs at its top and a
      glow on the floor where it will land.
   2. The wave: it lands, and a low curtain of fire rises round it and rolls
-     outward, its lip curling out in a gentle scallop of tongues, orbs riding
-     the crest.
+     outward, its lip curling out in a gentle scallop, small flames
+     flickering all along its top (owner: so it reads as fire, not a glowing
+     ring), orbs riding the crest.
   3. The reach: the crest is lower the further it runs, and leaves a thin
      film of fire behind it. Every foe it passes flares, and the pillar
      dissolves from the top.
@@ -315,7 +316,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |
 | 2026-11-30 | Flashfire | call, fall, flow × 2 strengths | `tools/mockups/effects_flashfire.png` | Owner: a pillar from above flowing out like liquid, the orbs and lines kept to direct it; stronger is higher and further | |
-| 2026-11-30 | Flashfire | call, wave, reach × 2 strengths | `tools/mockups/effects_flashfire.png` (redrawn) | Owner: pillar straighter and thicker, a direct fall; less fractal; no lines; flows out as a wave | |
+| 2026-11-30 | Flashfire | call, wave, reach × 2 strengths | `tools/mockups/effects_flashfire.png` (redrawn) | Owner: pillar straighter and thicker, a direct fall; less fractal; no lines; flows out as a wave; then small flickering flames along the top (done) | |
 
 ## Sources
 

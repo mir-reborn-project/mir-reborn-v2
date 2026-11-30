@@ -320,31 +320,34 @@ scythe.
    no glow and cast no light (owner: ghostly, no fluorescence).
 4. **Bone Link** (owner, 2026-11-30): each tendril starts at the hero and
    lashes skeleton to skeleton. Only its last two connections show: it fades
-   to nothing at its oldest end and is strongest at its head, a knot of dark
-   light. It is a writhing cord, sagging between skeletons and still at its
-   ends, with a black central cord. Anything within a tile of it flashes as
-   the tick strikes. It is gritty, not neon (owner: "more gritty and dirty
-   ... less neon"):
-   - a pale grey-green mist round the cord, broken up by noise; it gives off
-     no light (owner: "ghostly but not any fluorescence");
-   - a dark smoky haze along it;
-   - specks of black grit round it.
+   to nothing at its oldest end and is strongest at its head. Anything within
+   a tile of it is hurt on each tick, and it heals the party.
 
-   A mob it strikes gives off a puff of pale dust, not a flash. Its healing
-   shows as pale motes of mist rising from each ally it runs through (the
-   hero and the skeletons), ghostly like the tendril itself, with no glow. The power
-   move sends four at once, in a pale dusky blue-grey. All of it is laid over
-   the scene as translucent mist and grit, never added as light.
-   **Opacity** (owner, 2026-11-30): the tendrils (mist, cord, haze and grit)
-   and the floor hands (bones, holes, the mist of the slow and the bites) are
-   drawn at 75% opacity, after a try at half, so they read as ghostly rather
-   than solid.
+   **Its look** follows the owner's reference picture of ethereal silk:
+   - **Strands:** each tendril is a bundle of fine, silky strands of smoke
+     braided round one line, sagging between skeletons. The strands share
+     one slow rhythm with staggered phases, so they twist round each other
+     instead of scribbling.
+   - **Layers:** fine filaments over a few wider, softer ribbons, from faint
+     to dense, fanning out loosely at the head with a soft pale bloom.
+   - **Colour:** the reference's pale silver-blue.
+   - **No light:** translucent strands laid over the scene; it gives off no
+     light and casts none (owner: "ghostly but not any fluorescence").
+
+   It replaced, in turn, the green cord with a black core, the grit and the
+   haze. A mob it strikes gives off a puff of pale dust, not a flash. Its
+   healing shows as pale motes rising from each ally it runs through (the
+   hero and the skeletons). The power move sends four at once, in a deeper
+   violet-indigo.
+   **Opacity** (owner, 2026-11-30): the tendrils and the floor hands (bones,
+   holes, the mist of the slow and the bites) are drawn at 75% opacity, after
+   a try at half, so they read as ghostly rather than solid.
 5. **The stacks:** hands, links and Marsh Rot all land on one mob. A row of
    five small diamonds over its head shows the stack count (a UI suggestion).
 
 Its colours are the Saltbinder's: teal magic, bone white and grave dust,
-and Bone Link's pale grey-green mist round a black cord, ghostly, with no
-light of its own. Its power
+and Bone Link's pale silver-blue strands, ghostly, with no light of their
+own (violet-indigo in its power move). Its power
 move takes Tithe's deep blue (section 6).
 
 **Open before any card:**
@@ -405,7 +408,7 @@ gritty.
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
 | Brine Mend | Self-buff | A crystal sigil above the head; teal droplets rising | Salt Circle: a richer sigil, plain white salt on the floor | Drawn in code |
 | Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
-| The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's tendrils from the hero, skeleton to skeleton, fading two links behind; a pale grey-green mist with a black cord and black grit, no glow; a tile round them hurt each tick (two at a time, up to 10 passes; four, pale blue-grey, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
+| The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's tendrils from the hero, skeleton to skeleton, fading two links behind; silky silver-blue strands of smoke, no glow; a tile round them hurt each tick (two at a time, up to 10 passes; four, violet-indigo, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
 
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
 the three in front, not all within a tile. Reaper becomes the full turn,
@@ -491,6 +494,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: the tendrils and the floor hands at half opacity | |
 | 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: ghostly but no fluorescence: pale mist and bone laid over the scene, no glow, no light; dust puffs for hits | The Keeper's raising glow and taunt ring still glow |
 | 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: back up to 75% opacity; the tendrils heal the party for double their damage (numbers later), shown by pale motes rising from each ally they touch | |
+| 2026-11-30 | Bone Link | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner's reference picture, "more like this": silky braided strands of smoke, pale silver-blue, no cord or grit; violet-indigo in the power move | The picture isn't in the repo |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

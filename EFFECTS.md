@@ -20,6 +20,19 @@ footage before copying a detail).
   special attacks drawn bigger.
 - Held to the game's look: dark, gritty and pre-rendered, not cartoony
   (CLAUDE.md); free art for now, every effect a named PNG slot.
+- Variety (after the ladders): **one attack for each class has the same move
+  that scales through the game** (the rune ring, sections 4–5); the other
+  effects complement that style without being too similar. Self-buffs get a
+  glyph above the head, as Mir 2's Taoist buffs show one, made a complex rune
+  (section 5b).
+
+Three kinds of effect, then:
+
+| Kind | Abilities | Its mark |
+|---|---|---|
+| Signature attack | Cleave, Firebolt, Salt Charm | The rune ring under the hero that lights with kill power (sections 4–5) |
+| Self-buff | Iron Skin, Ash Ward, Brine Mend | A sigil above the head and an effect on the body (5b) |
+| The others | Shoulder Rush, Flashfire, Bind the Drowned | Motion, ground or water; no runes (5c) |
 
 ## 2. How similar games do it
 
@@ -163,8 +176,54 @@ Step 5 is Later's "a distinct animation and effect for the empowered cast"
   Cinders: a zigzag tongue, a twin fork, a cup, a spiral, a teardrop. Fury: a
   fang, crossed cuts, a stepped bolt, a broken chevron, a shield. Tithe: a
   crystal, a knot, a crystal spray, a wave, a ring knot.
-- **Where:** under the hero for a cast or a lasting state, under the target
-  for a strike.
+- **Where:** under the hero when a signature attack is cast; its echo under
+  the target (Firebolt, Salt Charm) or a small one under each foe struck
+  (Cleave). Only the three signature attacks have it.
+
+## 5b. Self-buffs: a sigil above the head
+
+Picture: `tools/mockups/effects_buffs.png` (left the buff, right with its
+capstone).
+
+- **The sigil:** a complex rune about 52 px across, glowing above the head
+  for as long as the buff lasts, with a thread of motes falling to the head
+  and its light on the hair and shoulders. It is upright, not laid on the
+  floor, so it never reads as the ring. One for each class, built from that
+  class's glyphs:
+  - Iron Skin: a hexagon shield cut with a fang.
+  - Ash Ward: a flame curling into a spiral, in a circle.
+  - Brine Mend: a knot of brine in a crystal diamond.
+- **Grows with the capstone:** the sigil gets richer (about 66 px): a second
+  hexagon and spokes, flame tongues round the circle, an outer ring with four
+  crystals.
+- **On the body:**
+  - Iron Skin: a pale stone outline round the figure.
+  - Ash Ward: grey ash swirling at the waist.
+  - Brine Mend: teal droplets rising, a cold shimmer from the feet.
+- **Capstones add a second element:**
+  - Unbroken: green healing rising.
+  - Burning Ward: embers in the ash.
+  - Salt Circle: a ring of plain white salt on the floor, with no glyphs.
+- **Fading:** in the last seconds the sigil flickers and dims, so the player
+  sees the buff running out (still to be drawn).
+
+## 5c. The others: motion, ground, water
+
+Picture: `tools/mockups/effects_others.png` (each ability, then with its
+capstone). No runes and no sigil, so those stay the marks of the other two
+kinds.
+
+- **Shoulder Rush:** three faint afterimages of the stride, a dust wake and
+  speed lines; a star and a short upright arc where he lands. Battering Ram:
+  a plain shockwave ring on the floor round the target, and the foes beside
+  it struck.
+- **Flashfire:** a burst from the hero: rough fire streaks burned across the
+  floor out to two tiles, small flames at their ends, a scorch, every foe
+  caught flaring. Wide Ring: three tiles, and a second pulse chasing the
+  first. It is not Wildfire's ring of flame tongues round a target.
+- **Bind the Drowned:** a pool of black water opens on the floor with a soft
+  teal rim; the Drowned rises from it, water streaming off. Two Bound: two
+  pools, one Drowned further out of the water.
 
 ## 6. Elements and colours
 
@@ -179,19 +238,19 @@ effects from his. In a dark world effects are the brightest thing on screen, so
 keep them less saturated than MU's and give them a dark smoky edge to stay
 gritty.
 
-## 7. First ideas for today's abilities
+## 7. Today's abilities
 
-| Ability | Shape | Capstone changes it to | Free source to try |
-|---|---|---|---|
-| Cleave | An arc sweeping all round the hero (1 tile) | Reaper: a double arc with a red edge | Kenney `slash_01–04`; Cethiel's arcs |
-| Iron Skin | A rune ring under the feet; a stone-grey shell that flickers when hit | Unbroken: a gold-green pulse of healing | Kenney `magic_01–02` + our runes |
-| Shoulder Rush | A speed streak and dust, a star burst on impact | Battering Ram: a one-tile shockwave | Kenney `trace_*`, `scorch_01` |
-| Firebolt | A glow at the hands, a bolt with an ember trail, a burst on hit | Wildfire: a one-tile splash and a scorch decal | Fire-and-spell `fireball2`; Viktor Hahn's fireball (CC-BY) |
-| Flashfire | A ring of fire spreading to 2 tiles | Wide Ring: 3 tiles, a second ring | Particle Effects 1, `particlefx_09` |
-| Ash Ward | A grey ash swirl round the hero over a rune ring | Burning Ward: embers burst when bitten | Kenney `twirl_01–03` tinted grey |
-| Salt Charm | A thrown charm glinting, a burst of salt crystals | Marsh Rot: green rot drifting on the foe | Kenney `star_*`, `spark_*` |
-| Brine Mend | A teal ring rising, droplets | Salt Circle: a white salt ring on the ground while it heals | `particlefx_14`; Kenney `light_01` |
-| Bind the Drowned | A summoning circle (our glyphs), dark water rising | Two Bound: two circles | Teleport circle (CC0) for a test only |
+| Ability | Kind | Shape | Capstone changes it to | Free source to try |
+|---|---|---|---|---|
+| Cleave | Signature | An arc sweeping all round the hero (1 tile); the Fury ring | Reaper: a second, wider arc with a red edge | Kenney `slash_01–04`; Cethiel's arcs |
+| Iron Skin | Self-buff | A shield sigil above the head; a stone outline round the body | Unbroken: a richer sigil, green healing rising | Drawn in code |
+| Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
+| Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
+| Flashfire | Other | Fire streaks burned across the floor from the hero, 2 tiles | Wide Ring: 3 tiles, a second pulse | Fire-and-spell `torch`; Kenney `scorch_01` |
+| Ash Ward | Self-buff | A flame sigil above the head; grey ash swirling at the waist | Burning Ward: a richer sigil, embers in the ash | Kenney `smoke_*` tinted grey |
+| Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
+| Brine Mend | Self-buff | A crystal sigil above the head; teal droplets rising | Salt Circle: a richer sigil, plain white salt on the floor | Drawn in code |
+| Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
 
 ## 8. Phone budget
 
@@ -238,6 +297,8 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Firebolt | 0–5 | `tools/mockups/effects_ladder.png` | The target picture (a mock-up, not the game). Owner: keep the echo ring; runes bigger (done) | Swirls and slashes first; the ring when kill power gets its effect |
 | 2026-11-30 | Cleave | 0–5 | `tools/mockups/effects_ladder_cleave.png` | The target picture for the Sellsword (a mock-up) | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
+| 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
+| 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |
 
 ## Sources
 

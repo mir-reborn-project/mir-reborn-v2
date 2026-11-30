@@ -218,21 +218,24 @@ kinds.
   a plain shockwave ring on the floor round the target, and the foes beside
   it struck.
 - **Flashfire** (owner, 2026-11-30; storyboard `tools/mockups/effects_flashfire.png`):
-  called down as a pillar of fire from above the head that hits the floor
-  and flows out like liquid in every direction. It happens in three moments:
-  1. The call: the pillar falls, and a ring of orbs feeds it at its top.
-     Thin bright lines are traced on the floor, with an orb waiting on each.
-  2. The fall: a crown of flame where it lands, and the liquid starts to
-     spread.
-  3. The flow: molten fire (hot veins and dark crust, on the game's
-     `noise.png`) runs out along the lines, each line led by its orb, and
-     every foe it reaches flares; the pillar dissolves from the top.
+  called down as a straight, thick pillar of fire that falls directly to the
+  ground from above the head and rolls out as a wave. It happens in three
+  moments:
+  1. The call: the pillar falls, with a small ring of orbs at its top and a
+     glow on the floor where it will land.
+  2. The wave: it lands, and a low curtain of fire rises round it and rolls
+     outward, its lip curling out in a gentle scallop of tongues, orbs riding
+     the crest.
+  3. The reach: the crest is lower the further it runs, and leaves a thin
+     film of fire behind it. Every foe it passes flares, and the pillar
+     dissolves from the top.
 
-  The orbs and lines are the magic directing the liquid. **Stronger, higher
-  and further:** 2 tiles and a pillar from 165 px above the feet at first
-  rank; with Wide Ring 3 tiles, a pillar from 235 px, wider, with 12 lines
-  instead of 8. A marked, empowered cast would start higher still. It is not
-  Wildfire's ring of flame tongues round a target.
+  Owner's second pass: the pillar straighter and thicker, the flow less
+  fractal (smooth, no crust or veins), no traced lines, a wave. **Stronger,
+  higher and further:** at first rank 2 tiles, a pillar from 165 px above the
+  feet and 46 px wide, a crest 40 px high near the centre and 24 px at the
+  reach. With Wide Ring 3 tiles, 235 px, 62 px wide, a 54 → 32 px crest, 12
+  orbs instead of 8. A marked, empowered cast would start higher still.
 - **Bind the Drowned:** a pool of black water opens on the floor with a soft
   teal rim; the Drowned rises from it, water streaming off. Two Bound: two
   pools, one Drowned further out of the water.
@@ -258,7 +261,7 @@ gritty.
 | Iron Skin | Self-buff | A shield sigil above the head; a stone outline round the body | Unbroken: a richer sigil, green healing rising | Drawn in code |
 | Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
 | Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
-| Flashfire | Other | A pillar called down from above the head; liquid fire flows out 2 tiles along traced lines, led by orbs | Wide Ring: a higher, wider pillar; 3 tiles, more lines | Fire-and-spell `torch`; the game's `noise.png` |
+| Flashfire | Other | A straight, thick pillar falls from above the head and rolls out as a wave of fire, 2 tiles, orbs on its crest | Wide Ring: a higher, thicker pillar; a taller wave, 3 tiles | Drawn in code |
 | Ash Ward | Self-buff | A flame sigil above the head; grey ash swirling at the waist | Burning Ward: a richer sigil, embers in the ash | Kenney `smoke_*` tinted grey |
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
 | Brine Mend | Self-buff | A crystal sigil above the head; teal droplets rising | Salt Circle: a richer sigil, plain white salt on the floor | Drawn in code |
@@ -312,6 +315,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |
 | 2026-11-30 | Flashfire | call, fall, flow × 2 strengths | `tools/mockups/effects_flashfire.png` | Owner: a pillar from above flowing out like liquid, the orbs and lines kept to direct it; stronger is higher and further | |
+| 2026-11-30 | Flashfire | call, wave, reach × 2 strengths | `tools/mockups/effects_flashfire.png` (redrawn) | Owner: pillar straighter and thicker, a direct fall; less fractal; no lines; flows out as a wave | |
 
 ## Sources
 

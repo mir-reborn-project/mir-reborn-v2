@@ -786,7 +786,8 @@ names.
   dungeon theme) only if the owner asks for it after hearing the beds.
   Gate 9: every sound kept as a placeholder ("sounds great"); the owner
   names swaps at a later gate (the Sound tab shows file names).
-- Spell effects (owner, Gate 4: Firebolt's cast): T78 plays the `Cast`
+- Spell effects (owner, Gate 4: Firebolt's cast; 2026-11-30: swirls and slashes first, then
+  runes that grow with power; the yardstick is `EFFECTS.md`): T78 plays the `Cast`
   clip facing the target; an effect at the hands as each spell leaves
   them waits for the art above.
 - Hollow Deep gear tier (owner, Gate 3: wanted, can wait while the feel

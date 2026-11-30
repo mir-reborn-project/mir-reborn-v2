@@ -296,7 +296,9 @@ doesn't replace Salt Charm, which stays the class's signature attack.
 - A possible move, **Bone Link**: a tendril leaves the hero and lashes from
   skeleton to skeleton, back and forth, up to 10 passes. It travels rather
   than staying whole, fading out behind after each second connection.
-  Anything within one tile of it takes damage on every global tick. Two are
+  Anything within one tile of it takes damage on every global tick. It
+  heals the party (hero, Keeper and skeletons) for double the damage it
+  deals, with the numbers balanced later if that proves too strong. Two are
   visible at a time, four in the power move.
 - It plays as a build that stacks damage-over-time debuffs, alongside Salt
   Charm's Marsh Rot.
@@ -328,13 +330,15 @@ scythe.
    - a dark smoky haze along it;
    - specks of black grit round it.
 
-   A mob it strikes gives off a puff of pale dust, not a flash. The power
+   A mob it strikes gives off a puff of pale dust, not a flash. Its healing
+   shows as pale motes of mist rising from each ally it runs through (the
+   hero and the skeletons), ghostly like the tendril itself, with no glow. The power
    move sends four at once, in a pale dusky blue-grey. All of it is laid over
    the scene as translucent mist and grit, never added as light.
-   **Opacity** (owner, 2026-11-30): the tendrils (glow, cord, haze and grit)
-   and the floor hands (bones, glow, holes, the frost of the slow and the
-   bites) are drawn at half opacity, so they read as ghostly rather than
-   solid.
+   **Opacity** (owner, 2026-11-30): the tendrils (mist, cord, haze and grit)
+   and the floor hands (bones, holes, the mist of the slow and the bites) are
+   drawn at 75% opacity, after a try at half, so they read as ghostly rather
+   than solid.
 5. **The stacks:** hands, links and Marsh Rot all land on one mob. A row of
    five small diamonds over its head shows the stack count (a UI suggestion).
 
@@ -486,6 +490,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Bone Link | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: from the hero, travelling and fading after each second connection; damage each global tick within a tile; more gritty and dirty, black noise, less neon | |
 | 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: the tendrils and the floor hands at half opacity | |
 | 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: ghostly but no fluorescence: pale mist and bone laid over the scene, no glow, no light; dust puffs for hits | The Keeper's raising glow and taunt ring still glow |
+| 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: back up to 75% opacity; the tendrils heal the party for double their damage (numbers later), shown by pale motes rising from each ally they touch | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

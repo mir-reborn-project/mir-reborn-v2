@@ -156,8 +156,9 @@ runes show kill power.
 Pictures, one per class, each a mock-up at true scale in the Warrens with the
 real sprites and our own runes (the target, not the game):
 `tools/mockups/effects_ladder.png` (Firebolt, Ashcaller, Cinders),
-`effects_ladder_cleave.png` (Cleave, Sellsword, Fury: the echo is a small ring
-under each foe struck, with no shockwave, as the foes stand within a tile) and
+`effects_ladder_cleave.png` (Cleave, Sellsword, Fury; reworked, see section 7:
+seven panels, the later move in two moments; the echo is a small ring under
+each foe the second strike reaches, with no shockwave) and
 `effects_ladder_salt_charm.png` (Salt Charm, Saltbinder, Tithe).
 
 Step 5 is Later's "a distinct animation and effect for the empowered cast"
@@ -182,8 +183,10 @@ Step 5 is Later's "a distinct animation and effect for the empowered cast"
   fang, crossed cuts, a stepped bolt, a broken chevron, a shield. Tithe: a
   crystal, a knot, a crystal spray, a wave, a ring knot.
 - **Where:** under the hero when a signature attack is cast; its echo under
-  the target (Firebolt, Salt Charm) or a small one under each foe struck
-  (Cleave). Only the three signature attacks have it.
+  the target (Firebolt, Salt Charm) or a small one under each foe the second
+  strike reaches (Cleave). Cleave's first rank splashes a half ring in front
+  (four runes, set between the foes), and its later move closes it into the
+  full ring. Only the three signature attacks have it.
 
 ## 5b. Self-buffs: a sigil above the head
 
@@ -299,7 +302,7 @@ gritty.
 
 | Ability | Kind | Shape | Capstone changes it to | Free source to try |
 |---|---|---|---|---|
-| Cleave | Signature | An arc sweeping all round the hero (1 tile); the Fury ring | Reaper: a second, wider arc with a red edge | Kenney `slash_01–04`; Cethiel's arcs |
+| Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the later move: a full turn striking all within 2 tiles, the ring closing; then a second strike, red-edged, on the three in front, running on as a cone about 4 tiles to the foes behind (the three take double) | Drawn in code |
 | Iron Skin | Self-buff | A shield sigil above the head; a stone outline round the body | Unbroken: a richer sigil, green healing rising | Drawn in code |
 | Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
 | Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
@@ -308,6 +311,12 @@ gritty.
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
 | Brine Mend | Self-buff | A crystal sigil above the head; teal droplets rising | Salt Circle: a richer sigil, plain white salt on the floor | Drawn in code |
 | Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
+
+**Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
+the three in front, not all within a tile, and Reaper becomes the full turn
+and the second strike above. Its text in `data/talents.gd` changes when an
+effects card builds it, and the numbers are balanced later against the other
+abilities.
 
 ## 8. Phone budget
 
@@ -353,6 +362,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 |---|---|---|---|---|---|
 | 2026-11-30 | Firebolt | 0–5 | `tools/mockups/effects_ladder.png` | The target picture (a mock-up, not the game). Owner: keep the echo ring; runes bigger (done) | Swirls and slashes first; the ring when kill power gets its effect |
 | 2026-11-30 | Cleave | 0–5 | `tools/mockups/effects_ladder_cleave.png` | The target picture for the Sellsword (a mock-up) | |
+| 2026-11-30 | Cleave, reworked | 0, 1, 2, 3 (turn, second strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (redrawn) | Owner: a half-moon with a half ring of runes first; later a full turn, then a second strike on the three in front coning out to the foes behind | Talent text and numbers with the card |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

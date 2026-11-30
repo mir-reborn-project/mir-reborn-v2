@@ -846,6 +846,11 @@ names.
 - Gathering (owner, Gate 13b: "Good collection from tree chopping etc."):
   chopping trees and other collecting, for trade; a new system.
 - Talents: a fourth tree or more ranks if the level cap rises.
+- A Saltbinder familiar, the Crypt Keeper (owner, 2026-11-30; working name):
+  raises up to five skeletons and tanks for them, hands grab from the floor
+  with five up, Bone Link; a debuff-stacking build. It needs new systems
+  (managed allies, taunts, debuff stacks), so it sits here unless a gate
+  moves it into v0.1. Design and open questions: `EFFECTS.md` 5d.
 - Kill power beyond damage (owner, 2026-11-20, after T46): small passive
   gains while the runes build (move or attack speed per stack); sound that
   turns more frenetic as the runes fill, like a berserk; armour sets whose

@@ -33,6 +33,7 @@ Three kinds of effect, then:
 | Signature attack | Cleave, Firebolt, Salt Charm | The rune ring under the hero that lights with kill power (sections 4–5) |
 | Self-buff | Iron Skin, Ash Ward, Brine Mend | A sigil above the head and an effect on the body (5b) |
 | The others | Shoulder Rush, Flashfire, Bind the Drowned | Motion, ground or water; no runes (5c) |
+| Familiar | The Crypt Keeper (working name; Saltbinder; designed, not built) | Bone, grave dust and teal: skeletons rising, hands from the floor, cords of vertebrae (5d) |
 
 ## 2. How similar games do it
 
@@ -278,6 +279,64 @@ move"; drawn for Flashfire).
   teal rim; the Drowned rises from it, water streaming off. Two Bound: two
   pools, one Drowned further out of the water.
 
+## 5d. Familiars: the Crypt Keeper (working name)
+
+Storyboard: `tools/mockups/effects_crypt_keeper.png`. **Designed, not built.**
+The Keeper in the pictures is a stand-in: a skeleton with a drawn shroud
+and scythe.
+
+**The owner's design (2026-11-30).** The Saltbinder's familiar manager. It
+doesn't replace Salt Charm, which stays the class's signature attack.
+- It raises a skeleton every few seconds, up to five, and raises a new one at
+  the same pace when one falls.
+- It defends the hero and steers its skeletons' aggro. It tanks, with area
+  taunts.
+- With five skeletons up, hands grab out of the floor at every mob within 3
+  tiles of a skeleton: small damage, and a 50% slow.
+- A possible move, **Bone Link**: tendrils between the party that strike
+  anything that crosses them. The game is single-player, so the party is the
+  hero, the Keeper and the skeletons.
+- It plays as a build that stacks damage-over-time debuffs, alongside Salt
+  Charm's Marsh Rot.
+
+**Its look:** a scythe, and ragged clothes over its bones. Its art would be a
+Blender render like the other characters: a skeleton rig with cloth and a
+scythe.
+
+**Its effects:**
+1. **Raising:** a skeleton claws up out of a dark hole in the floor, with
+   grave dust, bone chips and a teal glow from below. The Keeper's scythe
+   glows as it calls.
+2. **The taunt:** a cold pulse of bone dust and a soft teal ring round the
+   Keeper (feathered, no hard edge). A small teal mark appears over each mob
+   it pulls, and those mobs turn on it.
+3. **The grasping hands** (five up): bony hands reach from small dark holes
+   round each mob near a skeleton. Teal frost on the legs shows the slow;
+   small teal flashes show the bites.
+4. **Bone Link:** sagging cords of vertebrae, glowing teal, between the hero,
+   the Keeper and the skeletons. A mob that crosses one flashes where it is
+   struck.
+5. **The stacks:** hands, links and Marsh Rot all land on one mob. A row of
+   five small diamonds over its head shows the stack count (a UI suggestion).
+
+Its colours are the Saltbinder's: teal magic, bone white and grave dust. Its
+power move, if it can be marked, would take Tithe's deep blue (section 6).
+
+**Open before any card:**
+- **Where it sits:** a fourth Saltbinder tree, Binding's tree turning Bind the
+  Drowned into the Keeper, or a capstone.
+- **v0.1 or v0.2:** it needs new systems. Today the one summon (Bind the
+  Drowned's thrall) strikes beside it and follows the hero, and monsters only
+  ever target the hero. The Keeper needs:
+  - allies the game manages, up to six;
+  - taunts, so monsters can target something other than the hero;
+  - debuffs that stack on a mob.
+- **The name:** "Crypt Keeper" is tied to the host of *Tales from the Crypt*,
+  and the game's names are original (CLAUDE.md). Candidates: the Bone Sexton,
+  the Barrow Warden, the Grave Steward.
+- **The numbers:** the pace of raising, the damage, the stack cap. They come
+  later, as for Cleave.
+
 ## 6. Elements and colours
 
 | Class | Element | Body | Runes | Power move |
@@ -321,6 +380,7 @@ gritty.
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
 | Brine Mend | Self-buff | A crystal sigil above the head; teal droplets rising | Salt Circle: a richer sigil, plain white salt on the floor | Drawn in code |
 | Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
+| The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's cords of vertebrae | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
 
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
 the three in front, not all within a tile. Reaper becomes the full turn,
@@ -400,6 +460,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Cleave, the wisps | 3 (thunder strike, the wisps strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (nine panels) | Owner: three wisps heading out to targets instead of the cone; the cone-colour sheet retired | |
 | 2026-11-30 | Cleave, power move | 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: the wisps red with black centres in the power move | |
 | 2026-11-30 | Cleave, the spikes | 3 (thunder strike, the spikes), 4, 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: back to the cone, bringing lightning spikes up from the ground under the mobs, the same colour as the bolt from above (violet; red in the power move); the wisps dropped. Owner: "Perfect" | The target for Cleave's effects card |
+| 2026-11-30 | The Crypt Keeper (designed) | raising, taunt, hands, Bone Link, stacks | `tools/mockups/effects_crypt_keeper.png` | Owner's design: a Saltbinder familiar raising up to five skeletons, tanking, hands from the floor, Bone Link; a debuff-stacking build. The Keeper is a stand-in | Where it sits, v0.1 or v0.2, its name |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

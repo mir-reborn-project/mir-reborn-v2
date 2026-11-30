@@ -135,10 +135,12 @@ runes show kill power.
 | 5 | Empowered cast (5 stacks spent) | A full ring with all runes lit, a second ring turning the other way, the ring echoed under the target with its shockwave (owner, 2026-11-30: keep it), a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
 | Later (v0.2) | Higher levels, new gear tiers | A colour ladder running hotter (ember → white-gold → blue-white, as Lineage II does); gear glow at set levels (as MU does) | — |
 
-Picture: `tools/mockups/effects_ladder.png` shows Firebolt at each step: a mock-up
-at true scale in the Warrens with the real Ashcaller and Drowned sprites,
-our own Cinders runes, CC0 fire, and light drawn in code. It is the target,
-not the game.
+Pictures, one per class, each a mock-up at true scale in the Warrens with the
+real sprites and our own runes (the target, not the game):
+`tools/mockups/effects_ladder.png` (Firebolt, Ashcaller, Cinders),
+`effects_ladder_cleave.png` (Cleave, Sellsword, Fury: the echo is a small ring
+under each foe struck, with no shockwave, as the foes stand within a tile) and
+`effects_ladder_salt_charm.png` (Salt Charm, Saltbinder, Tithe).
 
 Step 5 is Later's "a distinct animation and effect for the empowered cast"
 (PLAN.md, v0.2: Kill power beyond damage).
@@ -157,8 +159,10 @@ Step 5 is Later's "a distinct animation and effect for the empowered cast"
   it sits under the hero. The runes fill the ring's band, about 40 px across
   at true scale (owner, 2026-11-30: "make the runes bigger"), so they read as
   glyphs, not sparks.
-- **First draft:** the mock-up's five Cinders sigils (a zigzag tongue, a twin
-  fork, a cup, a spiral, a teardrop) are shaped so none reads as a letter.
+- **First draft:** the mock-ups' sigils are shaped so none reads as a letter.
+  Cinders: a zigzag tongue, a twin fork, a cup, a spiral, a teardrop. Fury: a
+  fang, crossed cuts, a stepped bolt, a broken chevron, a shield. Tithe: a
+  crystal, a knot, a crystal spray, a wave, a ring knot.
 - **Where:** under the hero for a cast or a lasting state, under the target
   for a strike.
 
@@ -232,6 +236,8 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | Date | Skill | Step | Shot | Verdict | Next |
 |---|---|---|---|---|---|
 | 2026-11-30 | Firebolt | 0–5 | `tools/mockups/effects_ladder.png` | The target picture (a mock-up, not the game). Owner: keep the echo ring; runes bigger (done) | Swirls and slashes first; the ring when kill power gets its effect |
+| 2026-11-30 | Cleave | 0–5 | `tools/mockups/effects_ladder_cleave.png` | The target picture for the Sellsword (a mock-up) | |
+| 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 
 ## Sources
 

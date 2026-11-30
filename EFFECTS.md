@@ -135,6 +135,9 @@ outlines:
 - a blade's trail is broken up like motion blur, not drawn as a neon line;
 - a hit is a flash and sparks, not drawn cuts.
 
+Spells keep their runes (owner, 2026-11-30): Firebolt's and Salt Charm's
+rings, with their circle lines, stay as they are ("they are spells").
+
 Motion will soften a still further, but a still has to pass first.
 
 **Fire from the ground burns from the feet up** (owner, 2026-11-30): when
@@ -201,8 +204,8 @@ Step 5 is Later's "a distinct animation and effect for the empowered cast"
 
 ## 5b. Self-buffs: a sigil above the head
 
-Picture: `tools/mockups/effects_buffs.png` (left the buff, right with its
-capstone).
+Picture: `tools/mockups/effects_buffs.png`. Second pass, 2026-11-30: each
+row shows the buff, then with its capstone, then its power move.
 
 - **The sigil:** a complex rune about 52 px across, glowing above the head
   for as long as the buff lasts, with a thread of motes falling to the head
@@ -215,14 +218,26 @@ capstone).
 - **Grows with the capstone:** the sigil gets richer (about 66 px): a second
   hexagon and spokes, flame tongues round the circle, an outer ring with four
   crystals.
+- **The sigil glows**, as Mir's Taoist glyphs do, a little quieter than in
+  the first pass. The body effects are physical and give off no light, after
+  what the owner chose for Cleave and Bone Link: no outlines, no neon.
 - **On the body:**
-  - Iron Skin: a pale stone outline round the figure.
-  - Ash Ward: grey ash swirling at the waist.
-  - Brine Mend: teal droplets rising, a cold shimmer from the feet.
+  - Iron Skin: the hero partly turned to pale, weathered stone (the Warrens'
+    wall texture, about 60% over the body), cracked, shedding dust and stone
+    chips. It replaces the pale outline.
+  - Ash Ward: silky grey strands of ash circling the waist, braided like
+    Bone Link's, the far side behind the hero, with flakes of ash drifting.
+  - Brine Mend: drops of brine spiralling up the body (small drops of water
+    with a bright point, no glow), shrinking as they rise, with a soft
+    ripple at the feet.
 - **Capstones add a second element:**
-  - Unbroken: green healing rising.
-  - Burning Ward: embers in the ash.
+  - Unbroken: pale gold-green motes of healing rising, laid over the scene.
+  - Burning Ward: embers caught in the ash.
   - Salt Circle: a ring of plain white salt on the floor, with no glyphs.
+- **The power move** (section 6) is the capstone in the class's power colour:
+  - Iron Skin: the sigil and the cracks in the stone turn crimson.
+  - Ash Ward: the sigil and the embers turn blue-edged white.
+  - Brine Mend: the sigil and the brine turn deep blue; the salt stays white.
 - **Fading:** in the last seconds the sigil flickers and dims, so the player
   sees the buff running out (still to be drawn).
 
@@ -311,9 +326,9 @@ scythe.
 1. **Raising:** a skeleton claws up out of a dark hole in the floor, with
    grave dust, bone chips and a teal glow from below. The Keeper's scythe
    glows as it calls.
-2. **The taunt:** a cold pulse of bone dust and a soft teal ring round the
-   Keeper (feathered, no hard edge). A small teal mark appears over each mob
-   it pulls, and those mobs turn on it.
+2. **The taunt** is invisible (owner, 2026-11-30): no ring, dust or marks.
+   The Keeper beckons with both hands, an animation to make with its render
+   if it fits combat's pace, and every mob near turns on it.
 3. **The grasping hands** (five up): pale, see-through bony hands reach from
    small dark holes round each mob near a skeleton. A cold grey mist round
    the legs shows the slow, and puffs of grave dust show the bites. They have
@@ -400,13 +415,13 @@ gritty.
 | Ability | Kind | Shape | Capstone changes it to | Free source to try |
 |---|---|---|---|---|
 | Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the final form, a thunder strike: a full turn striking all within 2 tiles, the ring closing, while electricity gathers in a column round the hero (wide at the base, thinning to forks above his head, growing through the turn); it ends in a two-handed blow into the floor in front; a bolt of lightning strikes the same spot and runs on through the floor as a cone, and lightning spikes up from the ground under every mob it reaches (the three in front take double) | Drawn in code |
-| Iron Skin | Self-buff | A shield sigil above the head; a stone outline round the body | Unbroken: a richer sigil, green healing rising | Drawn in code |
+| Iron Skin | Self-buff | A shield sigil above the head; the hero partly turned to pale cracked stone, shedding dust | Unbroken: a richer sigil, healing motes rising; power move: the cracks crimson | The Warrens' wall texture; drawn in code |
 | Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
 | Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
 | Flashfire | Other | A straight, thick pillar falls from above the head and rolls out as a wave of fire, 2 tiles, orbs on its crest | Wide Ring: a higher, thicker pillar; a taller wave, 3 tiles | Drawn in code |
-| Ash Ward | Self-buff | A flame sigil above the head; grey ash swirling at the waist | Burning Ward: a richer sigil, embers in the ash | Kenney `smoke_*` tinted grey |
+| Ash Ward | Self-buff | A flame sigil above the head; silky grey strands of ash circling the waist | Burning Ward: a richer sigil, embers in the ash; power move: blue-edged | Drawn in code |
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
-| Brine Mend | Self-buff | A crystal sigil above the head; teal droplets rising | Salt Circle: a richer sigil, plain white salt on the floor | Drawn in code |
+| Brine Mend | Self-buff | A crystal sigil above the head; drops of brine spiralling up the body | Salt Circle: a richer sigil, plain white salt on the floor; power move: deep blue | Drawn in code |
 | Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
 | The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's tendrils from the hero, skeleton to skeleton, fading two links behind; silky silver-blue strands of smoke, no glow; a tile round them hurt each tick (two at a time, up to 10 passes; four, violet-indigo, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
 
@@ -495,6 +510,9 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: ghostly but no fluorescence: pale mist and bone laid over the scene, no glow, no light; dust puffs for hits | The Keeper's raising glow and taunt ring still glow |
 | 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: back up to 75% opacity; the tendrils heal the party for double their damage (numbers later), shown by pale motes rising from each ally they touch | |
 | 2026-11-30 | Bone Link | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner's reference picture, "more like this": silky braided strands of smoke, pale silver-blue, no cord or grit; violet-indigo in the power move | The picture isn't in the repo |
+| 2026-11-30 | Firebolt, Salt Charm | 0–5 | the ladders | Owner: they look OK with the runes; they are spells (no fewer-lines pass) | |
+| 2026-11-30 | The Keeper's taunt | taunt | `tools/mockups/effects_crypt_keeper.png` panel 2 | Owner: invisible; a two-handed beckon if it fits combat | The beckon animation |
+| 2026-11-30 | Self-buffs, second pass | buff, capstone, power move | `tools/mockups/effects_buffs.png` | Physical body effects (stone, silky ash, brine), no outlines or neon; the power move in each class's colour | The fading flicker |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

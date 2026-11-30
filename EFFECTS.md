@@ -312,7 +312,7 @@ gritty.
 
 | Ability | Kind | Shape | Capstone changes it to | Free source to try |
 |---|---|---|---|---|
-| Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the later move and final form: a full turn striking all within 2 tiles, the ring closing, ending in a two-handed blow from above the head into the floor in front that sends out a cone about 4 tiles, pale violet, to the foes behind (the three in front take double) | Drawn in code |
+| Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the final form, a thunder strike: a full turn striking all within 2 tiles, the ring closing, while electricity gathers in a column round the hero (wide at the base, thinning to forks above his head, growing through the turn); it ends in a two-handed blow into the floor in front, a bolt of lightning strikes the same spot, and a pale violet cone runs about 4 tiles to the foes behind (the three in front take double) | Drawn in code |
 | Iron Skin | Self-buff | A shield sigil above the head; a stone outline round the body | Unbroken: a richer sigil, green healing rising | Drawn in code |
 | Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
 | Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
@@ -324,9 +324,13 @@ gritty.
 
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
 the three in front, not all within a tile, and Reaper becomes the full turn
-ending in a two-handed blow that sends out the cone. The blow needs a
+ending in a two-handed blow and a thunder strike that sends out the cone
+(owner: "final form thunder strike"). The blow needs a
 two-handed overhead clip for the Sellsword (`render_chars.py`); the mock-up
 borrows the follow-through of today's one-handed `Attack`.
+**The lightning** (the column and the bolt) shares the cone's violet with a
+white core, so blow, bolt and cone read as one force. It stays violet in the
+power move.
 **The cone's colour** is a pale violet (owner: "a different but
 complementary colour"). It sits opposite the Sellsword's gold and red on the
 colour wheel, so it reads as the force of the blow rather than the blade, and
@@ -383,6 +387,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Cleave | 0–5 | `tools/mockups/effects_ladder_cleave.png` | The target picture for the Sellsword (a mock-up) | |
 | 2026-11-30 | Cleave, reworked | 0, 1, 2, 3 (turn, second strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (redrawn) | Owner: a half-moon with a half ring of runes first; later a full turn, then a second strike on the three in front coning out to the foes behind; then fewer lines (runes alone, soft trails and cone, flashes for hits) | Talent text and numbers with the card; the same pass for Firebolt's and Salt Charm's rings? |
 | 2026-11-30 | Cleave, final form | 3 (turn, finishing strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png`; `effects_cleave_cone_colours.png` | Owner: the turn ending in a two-handed strike that sends out the cone, in a different but complementary colour (pale violet chosen; moonlight white and ochre earth beside it) | A two-handed overhead clip |
+| 2026-11-30 | Cleave, thunder strike | 3 (the turn begins, the turn, the thunder strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (eight panels) | Owner: electricity builds in a column during the turn, wide at the base and forking above the hero, growing; a bolt strikes where the two-handed blow lands | A two-handed overhead clip |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

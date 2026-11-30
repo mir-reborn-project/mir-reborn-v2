@@ -135,6 +135,11 @@ runes show kill power.
 | 5 | Empowered cast (5 stacks spent) | A full ring with all runes lit, a second ring turning the other way, a shockwave, a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
 | Later (v0.2) | Higher levels, new gear tiers | A colour ladder running hotter (ember → white-gold → blue-white, as Lineage II does); gear glow at set levels (as MU does) | — |
 
+Picture: `tools/mockups/effects_ladder.png` shows Firebolt at each step: a mock-up
+at true scale in the Warrens with the real Ashcaller and Drowned sprites,
+our own Cinders runes, CC0 fire, and light drawn in code. It is the target,
+not the game.
+
 Step 5 is Later's "a distinct animation and effect for the empowered cast"
 (PLAN.md, v0.2: Kill power beyond damage).
 
@@ -222,7 +227,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 
 | Date | Skill | Step | Shot | Verdict | Next |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-11-30 | Firebolt | 0–5 | `tools/mockups/effects_ladder.png` | The target picture (a mock-up, not the game) | Swirls and slashes first; the ring when kill power gets its effect |
 
 ## Sources
 

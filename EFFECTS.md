@@ -312,7 +312,7 @@ gritty.
 
 | Ability | Kind | Shape | Capstone changes it to | Free source to try |
 |---|---|---|---|---|
-| Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the final form, a thunder strike: a full turn striking all within 2 tiles, the ring closing, while electricity gathers in a column round the hero (wide at the base, thinning to forks above his head, growing through the turn); it ends in a two-handed blow into the floor in front, a bolt of lightning strikes the same spot, and a pale violet cone runs about 4 tiles to the foes behind (the three in front take double) | Drawn in code |
+| Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the final form, a thunder strike: a full turn striking all within 2 tiles, the ring closing, while electricity gathers in a column round the hero (wide at the base, thinning to forks above his head, growing through the turn); it ends in a two-handed blow into the floor in front; a bolt of lightning strikes the same spot, and up to three violet wisps fly out, one to each foe behind (the three in front take double; no target, no wisp) | Drawn in code |
 | Iron Skin | Self-buff | A shield sigil above the head; a stone outline round the body | Unbroken: a richer sigil, green healing rising | Drawn in code |
 | Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
 | Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
@@ -323,23 +323,26 @@ gritty.
 | Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
 
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
-the three in front, not all within a tile, and Reaper becomes the full turn
-ending in a two-handed blow and a thunder strike that sends out the cone
-(owner: "final form thunder strike"). The blow needs a
-two-handed overhead clip for the Sellsword (`render_chars.py`); the mock-up
-borrows the follow-through of today's one-handed `Attack`.
-**The lightning** (the column and the bolt) shares the cone's violet with a
-white core, so blow, bolt and cone read as one force. In the power move the
-lightning turns red, with a white-pink core and a red flash (owner,
-2026-11-30), while the cone stays violet.
-**The cone's colour** is a pale violet (owner: "a different but
-complementary colour"). It sits opposite the Sellsword's gold and red on the
-colour wheel, so it reads as the force of the blow rather than the blade, and
-it stays clear of the Saltbinder's teal and of steel blue. The power move
-keeps it violet, a little brighter, while the blade turns crimson and the
-lightning red.
-`tools/mockups/effects_cleave_cone_colours.png` sets it beside moonlight
-white and ochre earth. Its text in `data/talents.gd` changes when an
+the three in front, not all within a tile. Reaper becomes the full turn,
+ending in a two-handed blow and a thunder strike (owner: "final form thunder
+strike"). The strike sends out up to three wisps (glowing orbs with comet
+tails and a little crackle), one to each foe behind the three in front, and
+none if there is no target. They replace the cone (owner: "three sprite/orbs
+... heading out if there is a target to hit"). They arc through the air and
+burst on the foe they reach. The blow needs a two-handed overhead clip for
+the Sellsword (`render_chars.py`); the mock-up borrows the follow-through of
+today's one-handed `Attack`.
+
+**The colours.** The lightning (the column and the bolt) and the wisps share
+a pale violet with white cores, so blow, bolt and wisps read as one force.
+Violet sits opposite the Sellsword's gold and red on the colour wheel (owner:
+"a different but complementary colour"), and stays clear of the Saltbinder's
+teal and of steel blue. In the power move the blade turns crimson and the
+lightning red, with a white-pink core and a red flash, while the wisps stay
+violet. (Moonlight white and ochre earth were tried for the cone, which is
+gone, in git history: `effects_cleave_cone_colours.png`.)
+
+Its text in `data/talents.gd` changes when an
 effects card builds it, and the numbers are balanced later against the other
 abilities.
 
@@ -391,6 +394,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Cleave, final form | 3 (turn, finishing strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png`; `effects_cleave_cone_colours.png` | Owner: the turn ending in a two-handed strike that sends out the cone, in a different but complementary colour (pale violet chosen; moonlight white and ochre earth beside it) | A two-handed overhead clip |
 | 2026-11-30 | Cleave, thunder strike | 3 (the turn begins, the turn, the thunder strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (eight panels) | Owner: electricity builds in a column during the turn, wide at the base and forking above the hero, growing; a bolt strikes where the two-handed blow lands | A two-handed overhead clip |
 | 2026-11-30 | Cleave, power move | 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: the lightning red in the power move (the cone stays violet) | |
+| 2026-11-30 | Cleave, the wisps | 3 (thunder strike, the wisps strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (nine panels) | Owner: three wisps heading out to targets instead of the cone; the cone-colour sheet retired | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

@@ -150,7 +150,7 @@ runes show kill power.
 | 2 | Talent ranks (Kindling, Searing, Sharp Salt…) | A brighter core and more sparks each rank; a faint ring with its runes unlit | 2–3 |
 | 3 | Capstone talent (Wildfire, Wide Ring, Reaper…) | The form changes (section 7); a white-hot core; a decal that stays | 3 |
 | 4 | Kill power (Fury, Cinders, Tithe: 5 stacks) | The marked ability's ring lights **one rune for each stack** | 3–4 |
-| 5 | Empowered cast (5 stacks spent) | A full ring with all runes lit, a second ring turning the other way, the ring echoed under the target with its shockwave (owner, 2026-11-30: keep it), a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
+| 5 | Empowered cast (5 stacks spent) | The power colour (section 6); a full ring with all runes lit, a second ring turning the other way, the ring echoed under the target with its shockwave (owner, 2026-11-30: keep it), a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
 | Later (v0.2) | Higher levels, new gear tiers | A colour ladder running hotter (ember → white-gold → blue-white, as Lineage II does); gear glow at set levels (as MU does) | — |
 
 Pictures, one per class, each a mock-up at true scale in the Warrens with the
@@ -267,11 +267,28 @@ move"; drawn for Flashfire).
 
 ## 6. Elements and colours
 
-| Class | Element | Body | Runes |
-|---|---|---|---|
-| Sellsword | Edge and fury | White-gold arcs, dust, sparks (no steel blue) | Deep red-gold |
-| Ashcaller | Fire and ash | Orange core turning white-hot; grey ash smoke; embers | Ember orange |
-| Saltbinder | Salt, brine, the drowned | Pale salt crystals; teal brine; dark-water green for rot and the Drowned | Pale teal |
+| Class | Element | Body | Runes | Power move |
+|---|---|---|---|---|
+| Sellsword | Edge and fury | White-gold arcs, dust, sparks (no steel blue) | Deep red-gold | Bloodier: arcs and runes crimson |
+| Ashcaller | Fire and ash | Orange core turning white-hot; grey ash smoke; embers | Ember orange | Hotter: blue at the flames' edges and halo, as a gas flame; the body orange, the heart white-gold |
+| Saltbinder | Salt, brine, the drowned | Pale salt crystals; teal brine; dark-water green for rot and the Drowned | Pale teal | Deeper: deep-sea blue-indigo, a white salt core |
+
+**The power move's colour** (owner, 2026-11-30: "a slight colour change for
+the special version"; before and after in `tools/mockups/effects_power_colours.png`).
+The rule is the same for every class:
+- **The element one step further:** fire hotter, the blade bloodier, the sea
+  deeper. It stays in the class's family, so the move is still recognisably
+  the same move.
+- **A white core in all three.**
+- **The light follows:** the light the effect throws on the floor and the
+  figures takes the new colour; the world's own colours don't change.
+- **Only the power move:** the colour shift appears only on the empowered
+  cast, so a player learns that it means the power has been spent.
+
+It is one pass over the effect's own layers: their brightness is mapped
+through the class's power ramp. In the mock-ups that pass is `emp.py`, and
+in the game it would be one shader parameter. The fire keeps 30% of its own
+colour, so it still reads as fire; the other two keep 15%.
 
 Monsters keep their own colours (Old Ember, Vael), so a player can tell their
 effects from his. In a dark world effects are the brightest thing on screen, so
@@ -342,6 +359,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Flashfire | call, fall, flow × 2 strengths | `tools/mockups/effects_flashfire.png` | Owner: a pillar from above flowing out like liquid, the orbs and lines kept to direct it; stronger is higher and further | |
 | 2026-11-30 | Flashfire | call, wave, reach × 2 strengths | `tools/mockups/effects_flashfire.png` (redrawn) | Owner: pillar straighter and thicker, a direct fall; less fractal; no lines; flows out as a wave; then small flickering flames along the top (done); the hit on each foe a ground-up torch the mob's size, not a radial burst (done); the fire dies back behind the advancing ring, then much more of it (done) | |
 | 2026-11-30 | Flashfire, power move | call, wave, reach | `tools/mockups/effects_flashfire.png` panels 7–9 | Owner: the same again, with runes to jazz it up for the power move | |
+| 2026-11-30 | The power move's colour | Firebolt, Flashfire, Cleave, Salt Charm | `tools/mockups/effects_power_colours.png`; step 5 of the three ladders and Flashfire's panels 7–9 recoloured | Owner: a slight colour change for the special version, thought through for all four | |
 
 ## Sources
 

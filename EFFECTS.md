@@ -312,7 +312,7 @@ gritty.
 
 | Ability | Kind | Shape | Capstone changes it to | Free source to try |
 |---|---|---|---|---|
-| Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the final form, a thunder strike: a full turn striking all within 2 tiles, the ring closing, while electricity gathers in a column round the hero (wide at the base, thinning to forks above his head, growing through the turn); it ends in a two-handed blow into the floor in front; a bolt of lightning strikes the same spot, and up to three violet wisps fly out, one to each foe behind (the three in front take double; no target, no wisp) | Drawn in code |
+| Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the final form, a thunder strike: a full turn striking all within 2 tiles, the ring closing, while electricity gathers in a column round the hero (wide at the base, thinning to forks above his head, growing through the turn); it ends in a two-handed blow into the floor in front; a bolt of lightning strikes the same spot and runs on through the floor as a cone, and lightning spikes up from the ground under every mob it reaches (the three in front take double) | Drawn in code |
 | Iron Skin | Self-buff | A shield sigil above the head; a stone outline round the body | Unbroken: a richer sigil, green healing rising | Drawn in code |
 | Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
 | Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
@@ -325,24 +325,25 @@ gritty.
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
 the three in front, not all within a tile. Reaper becomes the full turn,
 ending in a two-handed blow and a thunder strike (owner: "final form thunder
-strike"). The strike sends out up to three wisps (glowing orbs with comet
-tails and a little crackle), one to each foe behind the three in front, and
-none if there is no target. They replace the cone (owner: "three sprite/orbs
-... heading out if there is a target to hit"). They arc through the air and
-burst on the foe they reach. The blow needs a two-handed overhead clip for
-the Sellsword (`render_chars.py`); the mock-up borrows the follow-through of
-today's one-handed `Attack`.
+strike"). The bolt runs on through the floor as a cone: lightning crawling
+across the ground. Under every mob the cone reaches, the front three
+included, lightning spikes up from the ground: a few jagged bolts, wide at
+the floor and thinning to forks above the head, like Flashfire's fire from
+the feet up. The owner tried three wisps flying to targets in its place, then
+chose this. The blow needs a two-handed overhead clip for the Sellsword
+(`render_chars.py`); the mock-up borrows the follow-through of today's
+one-handed `Attack`.
 
-**The colours.** The lightning (the column and the bolt) and the wisps share
-a pale violet with white cores, so blow, bolt and wisps read as one force.
+**The colours.** All the lightning (the column, the bolt, the floor and the
+spikes) is one colour, the same from the sky and from the ground (owner): a
+pale violet with white cores, so blow, bolt and spikes read as one force.
 Violet sits opposite the Sellsword's gold and red on the colour wheel (owner:
 "a different but complementary colour"), and stays clear of the Saltbinder's
-teal and of steel blue. In the power move the blade turns crimson and the
-lightning red, with a white-pink core and a red flash, and the wisps turn red
-with black hearts (owner, 2026-11-30): a red corona and tail round a small
-soft black core. Light alone cannot make black, so the core is laid over the
-glow; in the game that means one dark sprite drawn over the additive one. (Moonlight white and ochre earth were tried for the cone, which is
-gone, in git history: `effects_cleave_cone_colours.png`.)
+teal and of steel blue. In the power move the blade turns crimson and all the
+lightning red, with white-pink cores and a red flash. (Moonlight white and
+ochre earth were tried for an earlier cone, in git history as
+`effects_cleave_cone_colours.png`; so were red wisps with black hearts, drawn
+by laying a dark core over the glow.)
 
 Its text in `data/talents.gd` changes when an
 effects card builds it, and the numbers are balanced later against the other
@@ -398,6 +399,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Cleave, power move | 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: the lightning red in the power move (the cone stays violet) | |
 | 2026-11-30 | Cleave, the wisps | 3 (thunder strike, the wisps strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (nine panels) | Owner: three wisps heading out to targets instead of the cone; the cone-colour sheet retired | |
 | 2026-11-30 | Cleave, power move | 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: the wisps red with black centres in the power move | |
+| 2026-11-30 | Cleave, the spikes | 3 (thunder strike, the spikes), 4, 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: back to the cone, bringing lightning spikes up from the ground under the mobs, the same colour as the bolt from above (violet; red in the power move); the wisps dropped | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

@@ -126,6 +126,16 @@ timing). The game adds the smooth part itself: spin, scale, fade.
 Glow is additive; smoke uses normal blending (additive smoke turns the night
 grey).
 
+**Few clean lines** (owner, 2026-11-30, on Cleave: "looks a little digital
+... needs less lines"). Effects are glows, smears, dust and sparks, not
+outlines:
+- runes stand alone on the floor in a soft glow, with no circles round them;
+- every glow is feathered, with no hard edge where it starts or stops;
+- a blade's trail is broken up like motion blur, not drawn as a neon line;
+- a hit is a flash and sparks, not drawn cuts.
+
+Motion will soften a still further, but a still has to pass first.
+
 **Fire from the ground burns from the feet up** (owner, 2026-11-30): when
 fire on the floor reaches a mob, the hit is a short torch of fire rising
 from under it, about the mob's height, not a radial burst at its chest. A
@@ -362,7 +372,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 |---|---|---|---|---|---|
 | 2026-11-30 | Firebolt | 0–5 | `tools/mockups/effects_ladder.png` | The target picture (a mock-up, not the game). Owner: keep the echo ring; runes bigger (done) | Swirls and slashes first; the ring when kill power gets its effect |
 | 2026-11-30 | Cleave | 0–5 | `tools/mockups/effects_ladder_cleave.png` | The target picture for the Sellsword (a mock-up) | |
-| 2026-11-30 | Cleave, reworked | 0, 1, 2, 3 (turn, second strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (redrawn) | Owner: a half-moon with a half ring of runes first; later a full turn, then a second strike on the three in front coning out to the foes behind | Talent text and numbers with the card |
+| 2026-11-30 | Cleave, reworked | 0, 1, 2, 3 (turn, second strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (redrawn) | Owner: a half-moon with a half ring of runes first; later a full turn, then a second strike on the three in front coning out to the foes behind; then fewer lines (runes alone, soft trails and cone, flashes for hits) | Talent text and numbers with the card; the same pass for Firebolt's and Salt Charm's rings? |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

@@ -329,13 +329,15 @@ ending in a two-handed blow and a thunder strike that sends out the cone
 two-handed overhead clip for the Sellsword (`render_chars.py`); the mock-up
 borrows the follow-through of today's one-handed `Attack`.
 **The lightning** (the column and the bolt) shares the cone's violet with a
-white core, so blow, bolt and cone read as one force. It stays violet in the
-power move.
+white core, so blow, bolt and cone read as one force. In the power move the
+lightning turns red, with a white-pink core and a red flash (owner,
+2026-11-30), while the cone stays violet.
 **The cone's colour** is a pale violet (owner: "a different but
 complementary colour"). It sits opposite the Sellsword's gold and red on the
 colour wheel, so it reads as the force of the blow rather than the blade, and
 it stays clear of the Saltbinder's teal and of steel blue. The power move
-keeps it violet, a little brighter, while the blade turns crimson.
+keeps it violet, a little brighter, while the blade turns crimson and the
+lightning red.
 `tools/mockups/effects_cleave_cone_colours.png` sets it beside moonlight
 white and ochre earth. Its text in `data/talents.gd` changes when an
 effects card builds it, and the numbers are balanced later against the other
@@ -388,6 +390,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Cleave, reworked | 0, 1, 2, 3 (turn, second strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (redrawn) | Owner: a half-moon with a half ring of runes first; later a full turn, then a second strike on the three in front coning out to the foes behind; then fewer lines (runes alone, soft trails and cone, flashes for hits) | Talent text and numbers with the card; the same pass for Firebolt's and Salt Charm's rings? |
 | 2026-11-30 | Cleave, final form | 3 (turn, finishing strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png`; `effects_cleave_cone_colours.png` | Owner: the turn ending in a two-handed strike that sends out the cone, in a different but complementary colour (pale violet chosen; moonlight white and ochre earth beside it) | A two-handed overhead clip |
 | 2026-11-30 | Cleave, thunder strike | 3 (the turn begins, the turn, the thunder strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (eight panels) | Owner: electricity builds in a column during the turn, wide at the base and forking above the hero, growing; a bolt strikes where the two-handed blow lands | A two-handed overhead clip |
+| 2026-11-30 | Cleave, power move | 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: the lightning red in the power move (the cone stays violet) | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

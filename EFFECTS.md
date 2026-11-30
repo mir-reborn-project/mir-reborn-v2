@@ -329,6 +329,10 @@ scythe.
    The power move sends four at once in a dusky deep blue. The black cord,
    the haze and the grit are laid over the glow, the way the dark core of
    Cleave's wisps was.
+   **Opacity** (owner, 2026-11-30): the tendrils (glow, cord, haze and grit)
+   and the floor hands (bones, glow, holes, the frost of the slow and the
+   bites) are drawn at half opacity, so they read as ghostly rather than
+   solid.
 5. **The stacks:** hands, links and Marsh Rot all land on one mob. A row of
    five small diamonds over its head shows the stack count (a UI suggestion).
 
@@ -477,6 +481,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | The Crypt Keeper (designed) | raising, taunt, hands, Bone Link, stacks | `tools/mockups/effects_crypt_keeper.png` | Owner's design: a Saltbinder familiar raising up to five skeletons, tanking, hands from the floor, Bone Link; a debuff-stacking build. The Keeper is a stand-in | Where it sits, v0.1 or v0.2, its name |
 | 2026-11-30 | Bone Link | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: tendrils between the skeletons, not dots; back and forth up to 10 passes, two seen at a time (four in the power move); green with a black central cord, another colour in the power move (deep blue) | |
 | 2026-11-30 | Bone Link | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: from the hero, travelling and fading after each second connection; damage each global tick within a tile; more gritty and dirty, black noise, less neon | |
+| 2026-11-30 | Bone Link, the hands | rank, power move | `tools/mockups/effects_crypt_keeper.png` | Owner: the tendrils and the floor hands at half opacity | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

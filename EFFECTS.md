@@ -338,8 +338,10 @@ a pale violet with white cores, so blow, bolt and wisps read as one force.
 Violet sits opposite the Sellsword's gold and red on the colour wheel (owner:
 "a different but complementary colour"), and stays clear of the Saltbinder's
 teal and of steel blue. In the power move the blade turns crimson and the
-lightning red, with a white-pink core and a red flash, while the wisps stay
-violet. (Moonlight white and ochre earth were tried for the cone, which is
+lightning red, with a white-pink core and a red flash, and the wisps turn red
+with black hearts (owner, 2026-11-30): a red corona and tail round a small
+soft black core. Light alone cannot make black, so the core is laid over the
+glow; in the game that means one dark sprite drawn over the additive one. (Moonlight white and ochre earth were tried for the cone, which is
 gone, in git history: `effects_cleave_cone_colours.png`.)
 
 Its text in `data/talents.gd` changes when an
@@ -395,6 +397,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Cleave, thunder strike | 3 (the turn begins, the turn, the thunder strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (eight panels) | Owner: electricity builds in a column during the turn, wide at the base and forking above the hero, growing; a bolt strikes where the two-handed blow lands | A two-handed overhead clip |
 | 2026-11-30 | Cleave, power move | 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: the lightning red in the power move (the cone stays violet) | |
 | 2026-11-30 | Cleave, the wisps | 3 (thunder strike, the wisps strike), 4, 5 | `tools/mockups/effects_ladder_cleave.png` (nine panels) | Owner: three wisps heading out to targets instead of the cone; the cone-colour sheet retired | |
+| 2026-11-30 | Cleave, power move | 5 | `tools/mockups/effects_ladder_cleave.png` | Owner: the wisps red with black centres in the power move | |
 | 2026-11-30 | Salt Charm | 0–5 | `tools/mockups/effects_ladder_salt_charm.png` | The target picture for the Saltbinder (a mock-up) | |
 | 2026-11-30 | Self-buffs | buff, capstone | `tools/mockups/effects_buffs.png` | Owner: a glyph above the head, as Mir 2's Taoist buffs, made a complex rune | The fading flicker is not drawn |
 | 2026-11-30 | Shoulder Rush, Flashfire, Bind the Drowned | rank 1, capstone | `tools/mockups/effects_others.png` | Owner: variety that complements the ring without copying it | |

@@ -143,7 +143,7 @@ const NPC_TYPES := {
 const TRADE_RANGE := 1       # tiles from the merchant at which the trade panel opens
 const TRADE_LEAVE := 3       # walking further than this closes it
 const LightingShader := preload("res://lighting.gdshader")
-const PALETTE_LUT := "res://tiles/palette_lut.png"
+const PaletteLut := preload("res://tiles/palette_lut.png")
 
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
 
@@ -671,8 +671,9 @@ func _ready() -> void:
 	light_mat = ShaderMaterial.new()
 	light_mat.shader = LightingShader
 	light_rect.material = light_mat
-	if FileAccess.file_exists(PALETTE_LUT):   # T94: the lookup is read raw (VRAM compression would blur the cube)
-		light_mat.set_shader_parameter("palette_lut", ImageTexture.create_from_image(Image.load_from_file(PALETTE_LUT)))
+	# T94b: the lookup is an imported resource (its .import is lossless: VRAM compression would blur the cube); an
+	# exported build holds no PNG file to read, only the imported version
+	light_mat.set_shader_parameter("palette_lut", PaletteLut)
 	light_layer.add_child(light_rect)
 	# HP bars and damage numbers: above sprites and darkness, but still in world space
 	var overlay_layer := CanvasLayer.new()

@@ -187,6 +187,9 @@ func _process(delta: float) -> bool:
 		var allok := _test_all_talents(g)
 		var eok := _test_elite(g)
 		_test_tell(g)
+		_calm(g)        # T98: the tests after the first calm can leave the struck monster engaged and mid-tell;
+		for o: Dictionary in g.monsters:    # no wind-up starts while the flash check waits (as _test_tell does)
+			o["atk_t"] = 999.0
 		fb_final = g.inv.level > 1 and g.quests.all_done("hale") and q2ok and tok and aok and allok and eok
 		fb_wait = fb_m != null
 		if not fb_wait:

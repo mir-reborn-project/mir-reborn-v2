@@ -65,6 +65,55 @@ func open_of(tile: Vector2i, dirs: Array, not_in: Array) -> Vector2i:
 		if not g.astar.is_point_solid(tile + d) and not (tile + d in not_in):
 			return tile + d
 	return tile + dirs[0]
+# T97: the quay wall in Saltmere: every piece of the chain placed, its faces solid, the quay walkable to its edge (the
+# row behind the coping), the steps walkable from the quay down to their last tread, with the water below it.
+const QUAY := ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_side2", "quay_end_r"]
+func check_quay() -> void:
+	g.load_map("saltmere", "S")
+	var town: Vector2i = preload("res://data/maps.gd").TOWN
+	var edge_v := 99 + town.x + town.y
+	var table: Dictionary = g.map_def["rocks"]
+	var seen := {}
+	var edge := 0
+	var treads: Array[Vector2i] = []
+	for at: Vector2i in table:
+		var id: String = table[at]
+		if not id.begins_with("quay_"):
+			continue
+		seen[id] = true
+		var foot: Array = Props.ANCHORS["saltmere/rockfoot_" + id]
+		var w: int = foot[0]
+		var mask: String = foot[2]
+		for k in mask.length():
+			var tile: Vector2i = at + Vector2i(k % w, k / w)
+			if mask[k] == "#":
+				check(g.astar.is_point_solid(tile), "%s: face tile %s solid" % [id, tile])
+			elif mask[k] == "s":      # (a side's water column under its coping's edge stays water)
+				var wet: bool = (g.map_def["rows"][tile.y] as String)[tile.x] == "~"
+				check(wet or not g.astar.is_point_solid(tile), "%s: %s walkable" % [id, tile])
+				if tile.x + tile.y == edge_v:
+					edge += 1
+				if id == "quay_steps" and tile.x + tile.y > edge_v:
+					treads.append(tile)
+	check(seen.size() == QUAY.size(), "the quay wall's pieces all placed (%s)" % [seen.keys()])
+	check(edge >= 9, "the quay walkable to its edge (%d tiles on the row behind the coping)" % edge)
+	check(treads.size() >= 3, "the steps have treads below the lip (%d)" % treads.size())
+	if treads.size() >= 3:
+		treads.sort_custom(func(a: Vector2i, c: Vector2i) -> bool: return a.x + a.y < c.x + c.y)
+		var last: Vector2i = treads[-1]
+		var top := open_of(treads[0], [Vector2i(0, -1), Vector2i(-1, 0)], treads)
+		var path: Array = g.astar.get_id_path(top, last)
+		var on := path.filter(func(q: Vector2i) -> bool: return q in treads).size()
+		check(path.size() >= 3 and on >= 3, "the steps go down from the quay %s to their last tread %s over %d treads" % [top, last, on])
+		var wet := 0
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1)]:
+			var q: Vector2i = last + d
+			if (g.map_def["rows"][q.y] as String)[q.x] == "~":
+				wet += 1
+		check(wet >= 1, "the water below the last tread %s" % last)
+	print("quay: %d pieces, %d edge tiles, %d treads" % [seen.size(), edge, treads.size()])
+
+
 func _process(delta: float) -> bool:
 	t += delta
 	if t < 0.3:
@@ -187,6 +236,7 @@ func _process(delta: float) -> bool:
 			for i in shots.size():
 				sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i(0, i * shots[0].get_height()))
 			sheet.save_png(dir.path_join("rock_kit3.png"))
+		check_quay()
 		if fails.is_empty():
 			print("PASS rocks")
 			quit(0)

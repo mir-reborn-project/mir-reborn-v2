@@ -88,7 +88,7 @@ PROPS = [
 ]
 # ---- boats (T93), each a single-tile prop whose sprite lies along the screen (8 m / 5 m long, centred on the tile):
 # "@" the fishing boat moored in the basin with her waterline at the surface, "e" a rowboat drawn up on the shingle
-BOATS = [((37, 67), "@", "moored at the quay's steps, alongside their foot (T97; the run below the market left clear)"),
+BOATS = [((38, 68), "@", "moored just off the quay's steps, clear of them (T97; the run below the market left clear)"),
          ((44, 64), "@", "moored out in the basin, clear of the causeway (T93c)"),
          ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
          ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
@@ -261,8 +261,8 @@ def stamp(T):
         ROCKS[(fx + ox, fy + oy)] = pid
         for k, c in enumerate(mask):
             x, y = fx + ox + k % w, fy + oy + k // w
-            if c == "s":
-                put(x, y, ":")
+            if c == "s" and (pid == "quay_steps" or x + y <= 100):   # the treads and the quay's top (a side's
+                put(x, y, ":")                                       # water column under its coping stays water)
             elif c == "#":
                 put(x, y, ":" if x + y <= 100 else "~")
     for pid, (fx, fy) in RR.chain(*POINT) + [(pid, f) for f, pid, _why in ROCK_ONE]:

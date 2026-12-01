@@ -150,7 +150,7 @@ PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 
 
 def nvariants(base):
-    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side")) else 1
+    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
 
@@ -463,6 +463,481 @@ def granite_image():
         Image.fromarray(c.astype(np.uint8)).save(path)
         print("granite crop", x0, x1, y0, y1)
     return path
+
+
+# ------------------------------------------------------------------ T98: the rampart
+# Split oak stakes on a low earth bank, lashed to two rails, round the town; built with the kit's camera, sun, passes,
+# joins and variants. A rampart is a line, not a face: each piece is a polyline through its tiles' centres (frame grid,
+# tile (0, 0) the frame's), its stakes PER_TILE to a tile so pieces meet without a seam, the bank a ridge along it whose
+# noise fades out at the joins. From this camera a run along x shows its +y face and one along y its +x face; the bank
+# and stakes are alike on both sides, so one set serves every wall (the north and west walls show the town side, the
+# east wall the outside): the rails, the gates' leaves and the lantern are on the face seen. The footprint is the tiles
+# the line crosses ('#' solid) and a gate's opening ('o': walkable, sorted as the piece), not found by rays.
+RAMP_H = 1.8                     # m: the stakes' points over the ground (86 px)
+BANK_H, BANK_W, SKIRT = 0.3, 0.5, 0.16    # the bank: height, half-width at its foot, the grass fading out past it (m)
+PER_TILE = 6                     # stakes per tile
+RAILS = (0.62, 1.34)             # the two rails' heights (m)
+WOOD_TEX = "weathered_brown_planks"     # Poly Haven, CC0 (the town's timber); greyed, its grain is the stakes'
+RAMPART = {
+    "rampart_x2": dict(line=[(-0.5, 0), (1.5, 0)]),
+    "rampart_x4": dict(line=[(-0.5, 0), (3.5, 0)]),
+    "rampart_y2": dict(line=[(0, 1.5), (0, -0.5)]),
+    "rampart_y4": dict(line=[(0, 3.5), (0, -0.5)]),
+    "rampart_corner_in": dict(line=[(0, 1.5), (0, 0), (1.5, 0)]),      # the north-west corner, seen from inside
+    "rampart_corner_out": dict(line=[(-0.5, 0), (1, 0), (1, 0.5)]),    # the north-east: the wall turns down the east side
+    "rampart_end": dict(line=[(0, 1.5), (0, -0.5)], free=True),         # a y run whose +y end stops (at the shore)
+    "rampart_gate_x": dict(line=[(-0.5, 0), (6.5, 0)], gate=(2, 5)),   # the opening between the posts (tiles along)
+    "rampart_gate_y": dict(line=[(0, 6.5), (0, -0.5)], gate=(2, 5)),
+    "rampart_wicket": dict(line=[(-0.5, 0), (1.5, 0)], wicket=(0, 1)),  # the farmhouse gate: one tile and one leaf
+}
+JOINS.update({k: (None if v.get("free") else v["line"][0], None if k == "rampart_corner_out" else v["line"][-1])
+              for k, v in RAMPART.items()})
+RAMPART_DOWN = (1, 0.5)          # rampart_corner_out's second join (frame tiles): the east wall's top
+RAMPART_ALL = list(RAMPART)
+
+
+def wood_image():
+    """WOOD_TEX greyed like oak left out for years (silver, a little brown in the grain), saved once into the cache."""
+    from polyhaven import photo, CACHE
+    path = os.path.join(CACHE, "rampart_wood.png")
+    if not os.path.exists(path):
+        im = np.asarray(photo(WOOD_TEX).convert("RGB"), dtype=np.float32)
+        lum = im.mean(2, keepdims=True)
+        c = (lum * 0.8 + im * 0.2) * np.array([0.97, 1.0, 1.02])
+        c = np.clip((c - c.mean()) * 1.25 + c.mean() * 1.45, 0, 255)
+        Image.fromarray(c.astype(np.uint8)).save(path)
+    return path
+
+
+def ramp_geom(spec):
+    """The line in world metres: corner points (n,3), cumulative length at each, and P(s) -> point, t, n (n: the
+    horizontal normal toward the camera, the face seen)."""
+    G = np.array(spec["line"], float)
+    W = world(G[:, 0], G[:, 1], np.zeros(len(G)), TILE_M)
+    cum = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(W, axis=0), axis=1))])
+
+    def at(s):
+        i = int(np.clip(np.searchsorted(cum, s, side="right") - 1, 0, len(W) - 2))
+        t = (W[i + 1] - W[i]) / (cum[i + 1] - cum[i])
+        n = np.array([-t[1], t[0], 0.0])
+        n = n if n[1] < 0 else -n
+        return W[i] + t * (s - cum[i]), t, n
+    return W, cum, at
+
+
+def ramp_cells(spec):
+    """{(gx, gy): '#' or 'o'}: the tiles the line crosses; an opening's tiles 'o'."""
+    G = np.array(spec["line"], float)
+    op = spec.get("gate") or spec.get("wicket")
+    cells, along = {}, 0.0
+    for a, b in zip(G[:-1], G[1:]):
+        L = float(np.abs(b - a).sum())
+        for k in range(int(round(L / 0.05))):
+            f = (k + 0.5) * 0.05
+            p = a + (b - a) * f / L
+            c = (int(math.floor(p[0] + 0.5)), int(math.floor(p[1] + 0.5)))
+            v = "o" if op and op[0] < along + f < op[1] else "#"
+            cells[c] = "#" if cells.get(c) == "#" else v
+        along += L
+    return cells
+
+
+def wbox(parts, name, c, ax, ay, az, size, tint, mat="wood", uv0=(0.0, 0.0), cls=None):
+    """A box centred on c with axes ax, ay, az (unit vectors) and size (a, b, h) in metres; UVs along its long axis."""
+    a, b, h = size
+    V, UV = [], []
+    for i, j, k in ((-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)):
+        V.append(c + ax * a / 2 * i + ay * b / 2 * j + az * h / 2 * k)
+        long = max(a, b, h)
+        UV.append((uv0[0] + (i * a if long == a else (k * h if long == h else j * b)) / 3.6,
+                   uv0[1] + 0.035 * (j if long != b else i) + 0.035 * (k if long != h else j)))
+    F = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+    if np.dot(np.cross(ax, ay), az) < 0:
+        F = [f[::-1] for f in F]
+    parts.add(name, np.array(V), F, mat, uv=np.array(UV), tint=np.tile(tint, (8, 1)), cls=cls)
+
+
+def stake(parts, rng, p, t, n, h, tint, w=None, d=None, lean=None, point=None, name="stake"):
+    """A split oak stake standing at p (world, on the ground), h metres to its point: an irregular six-sided section
+    (a wedge split from the log), axe-pointed off-centre, damp and darker at the foot."""
+    w = w or rng.uniform(0.17, 0.23)
+    d = d or rng.uniform(0.09, 0.13)
+    rot = rng.uniform(-0.35, 0.35)
+    ang = np.array([0.0, 1.0, 2.2, 3.14, 4.2, 5.3]) + rng.uniform(-0.15, 0.15, 6)
+    rad = np.array([1.0, 0.85, 0.9, 1.0, 0.9, 0.8]) * rng.uniform(0.85, 1.1, 6)
+    sec = [(math.cos(a + rot) * r * w / 2, math.sin(a + rot) * r * d / 2) for a, r in zip(ang, rad)]
+    lean = np.array([rng.normal(0, 0.025), rng.normal(0, 0.025)]) if lean is None else np.asarray(lean)
+    pt = rng.uniform(0.18, 0.3) if point is None else point
+    zs = [-0.15, 0.22, 0.45, h - pt]
+    u0, v0 = rng.uniform(0, 1), rng.uniform(0, 1)
+    V, UV, T = [], [], []
+    per = np.cumsum([0] + [math.hypot(sec[(i + 1) % 6][0] - sec[i][0], sec[(i + 1) % 6][1] - sec[i][1]) for i in range(6)])
+    for z in zs:
+        off = t * lean[0] * z + n * lean[1] * z
+        damp = 0.62 + 0.38 * smooth((z - 0.05) / 0.4)
+        for i in range(7):
+            sx, sy = sec[i % 6]
+            V.append(p + off + t * sx + n * sy + np.array([0, 0, z]))
+            UV.append((u0 + z / 1.8, v0 + per[i] / per[-1] * 0.07))
+            T.append([tint[0] * damp, tint[1] * damp, tint[2] * damp, 0.0])
+    ap = p + t * (lean[0] * h + rng.uniform(-0.35, 0.35) * w / 2) + n * (lean[1] * h) + np.array([0, 0, h])
+    V.append(ap)
+    UV.append((u0 + h / 1.8, v0 + 0.035))
+    T.append(list(tint[:3]) + [0.0])
+    F = [[r * 7 + i, r * 7 + i + 1, (r + 1) * 7 + i + 1, (r + 1) * 7 + i] for r in range(len(zs) - 1) for i in range(6)]
+    top = (len(zs) - 1) * 7
+    F += [[top + i, top + i + 1, len(V) - 1] for i in range(6)]
+    if np.dot(np.cross(t, n), np.array([0, 0, 1.0])) < 0:
+        F = [f[::-1] for f in F]
+    parts.add(name, np.array(V), F, "wood", uv=np.array(UV), tint=np.array(T), cls="body")
+
+
+def pole(parts, rng, p0, p1, r, tint, sides=7, sag=0.0, name="rail"):
+    """A round pole (a rail) from p0 to p1, sagging by `sag` metres in its middle."""
+    ax = p1 - p0
+    L = float(np.linalg.norm(ax))
+    ax = ax / L
+    e1 = np.cross(ax, np.array([0, 0, 1.0]))
+    e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-6 else np.array([1.0, 0, 0])
+    e2 = np.cross(e1, ax)
+    nl = max(2, int(L / 0.25) + 1)
+    u0, v0 = rng.uniform(0, 1), rng.uniform(0, 1)
+    V, UV = [], []
+    for i in range(nl):
+        f = i / (nl - 1)
+        c = p0 + ax * L * f - np.array([0, 0, sag * 4 * f * (1 - f)])
+        for k in range(sides + 1):
+            a = 2 * math.pi * k / sides
+            V.append(c + (e1 * math.cos(a) + e2 * math.sin(a)) * r * (1 + 0.08 * math.sin(3 * a + i)))
+            UV.append((u0 + L * f / 1.8, v0 + 0.07 * k / sides))
+    F = [[i * (sides + 1) + k, i * (sides + 1) + k + 1, (i + 1) * (sides + 1) + k + 1, (i + 1) * (sides + 1) + k]
+         for i in range(nl - 1) for k in range(sides)]
+    parts.add(name, np.array(V), F, "wood", uv=np.array(UV), tint=np.tile(list(tint[:3]) + [0.0], (len(V), 1)))
+
+
+def nettles(parts, rng, p, n_stems):
+    """A clump of nettles at world point p: upright stems, pairs of drooping pointed leaves turning a quarter at each node."""
+    V, F, C = [], [], []
+    for _ in range(n_stems):
+        b = p + np.array([rng.normal(0, 0.07), rng.normal(0, 0.07), 0.0])
+        H = rng.uniform(0.3, 0.72)
+        bend = np.array([rng.normal(0, 0.06), rng.normal(0, 0.06), 0.0])
+        top = b + bend + np.array([0, 0, H])
+        k = len(V)
+        V += [b + np.array([0.006, 0, 0]), b - np.array([0.006, 0, 0]), top]
+        F.append([k, k + 1, k + 2])
+        C += [[0.12, 0.15, 0.05, 0.0]] * 3
+        nn = int(H / 0.085)
+        a0 = rng.uniform(0, math.pi)
+        for j in range(nn):
+            f = 0.25 + 0.75 * j / max(1, nn - 1)
+            q = b + bend * f * f + np.array([0, 0, H * f])
+            L = (0.05 + 0.07 * math.sin(math.pi * min(1.0, f * 1.2))) * rng.uniform(0.8, 1.15)
+            for side in (0, math.pi):
+                a = a0 + j * math.pi / 2 + side + rng.normal(0, 0.2)
+                u = np.array([math.cos(a), math.sin(a), 0.0])
+                v = np.array([-u[1], u[0], 0.0])
+                droop = np.array([0, 0, -rng.uniform(0.35, 0.8)])
+                P = lambda x, y: q + u * x * L + droop * x * x * L + v * y * L
+                k = len(V)
+                V += [P(0, 0), P(0.35, 0.26), P(1.0, 0.0), P(0.35, -0.26), P(0.7, 0.0)]
+                F += [[k, k + 1, k + 4], [k + 1, k + 2, k + 4], [k, k + 4, k + 3], [k + 4, k + 2, k + 3]]
+                g = np.array([0.06, 0.12, 0.03]) * rng.uniform(0.75, 1.3)
+                C += [list(g * (0.8 if i == 0 else 1.0)) + [0.0] for i in range(5)]
+    parts.add("nettles", np.array(V), F, "plant", tint=np.array(C))
+
+
+def bank_tufts(parts, rng, spots):
+    """Rough grass along the bank's feet and up its sides: blades and a few seed heads."""
+    V, F, C = [], [], []
+    for p in spots:
+        for _ in range(rng.integers(5, 10)):
+            b = p + np.array([rng.normal(0, 0.04), rng.normal(0, 0.04), 0.0])
+            a = rng.uniform(0, math.pi)
+            side = np.array([math.cos(a), math.sin(a), 0]) * 0.011
+            tall = rng.uniform(0.06, 0.2) * (2.2 if rng.random() < 0.08 else 1.0)
+            tip = b + np.array([rng.normal(0, 0.05), rng.normal(0, 0.05), tall])
+            k = len(V)
+            V += [b - side, b + side, tip]
+            F.append([k, k + 1, k + 2])
+            g = np.array([0.2, 0.25, 0.08]) * rng.uniform(0.65, 1.25)
+            if tall > 0.25:
+                g = np.array([0.4, 0.36, 0.2]) * rng.uniform(0.8, 1.1)      # a dry seed stalk
+            C += [list(g * 0.7) + [0.0], list(g * 0.7) + [0.0], list(g) + [0.0]]
+    if V:
+        parts.add("tufts", np.array(V), F, "plant", tint=np.array(C))
+
+
+def build_bank(parts, rng, spec, W, cum, at, ends):
+    """The earth bank: a grassed ridge along the line, a strip per segment (overlapping at a corner) whose height comes
+    from the distance to the whole line; ends: (start, end) as 'join', 'free' or None. Openings cut it with sloped ends."""
+    L = cum[-1]
+    op = spec.get("gate") or spec.get("wicket")
+    LT = TILE_M * math.sqrt(2)
+    cuts = [(op[0] * LT, op[1] * LT)] if op else []
+    lumps = waves(rng, 2, 9, 0.25, 1.4, 0.025)
+    hue = waves(rng, 2, 6, 0.4, 2.0, 0.5)
+
+    def height(X, Y):
+        P = np.stack([X, Y], -1)
+        best, sb = np.full(X.shape, 1e9), np.zeros(X.shape)
+        for i in range(len(W) - 1):
+            a, b = W[i][:2], W[i + 1][:2]
+            ab = b - a
+            f = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1)
+            dd = np.linalg.norm(P - (a + f[..., None] * ab), axis=-1)
+            take = dd < best
+            best = np.where(take, dd, best)
+            sb = np.where(take, cum[i] + f * (cum[i + 1] - cum[i]), sb)
+        z = BANK_H * (1 - smooth((best / BANK_W - 0.18) / 0.82))
+        fade = np.ones(X.shape)                       # the noise fades out toward a join, so neighbours meet exactly
+        if ends[0] == "join":
+            fade = fade * smooth(sb / 0.5)
+        if ends[1] == "join":
+            fade = fade * smooth((L - sb) / 0.5)
+        taper = np.ones(X.shape)
+        if ends[0] == "free":
+            taper = taper * smooth((sb - 0.05) / 0.5)
+        for c0, c1 in cuts:                           # a gate's passage: the bank falls away at the posts
+            taper = taper * np.maximum(smooth((c0 + 0.05 - sb) / 0.35), smooth((sb - c1 + 0.05) / 0.35))
+        z = (z + wsum(lumps, X, Y) * fade * (z > 0.02)) * taper
+        return np.maximum(z, 0.0), best, sb, fade
+    for i in range(len(W) - 1):
+        a, b = cum[i], cum[i + 1]
+        ea = (BANK_W + SKIRT) if (i > 0 or ends[0] == "free") else 0.0
+        eb = (BANK_W + SKIRT) if i < len(W) - 2 else 0.0
+        S = np.linspace(a - ea, b + eb, max(4, int((b - a + ea + eb) / 0.045)))
+        D = np.linspace(-(BANK_W + SKIRT), BANK_W + SKIRT, 30)
+        SS, DD = np.meshgrid(S, D, indexing="ij")
+        p0, t, n = at((a + b) / 2)
+        o = W[i] - t * cum[i]
+        P = o + t * SS[..., None] + n * DD[..., None]
+        Z, dist, sb, fade = height(P[..., 0], P[..., 1])
+        P[..., 2] = Z + 0.004
+        edge = smooth((BANK_W + SKIRT - dist) / SKIRT + 0.15 * wsum(hue, P[..., 0] * 3, P[..., 1] * 3))
+        al = np.clip(edge, 0, 1) * (dist < BANK_W + SKIRT)
+        for c0, c1 in cuts:
+            al = al * np.maximum(smooth((c0 - sb) / 0.2), smooth((sb - c1) / 0.2)) ** 0.5
+        crest = 1 - smooth((dist - 0.06) / 0.16)
+        g = 1 + 0.12 * wsum(hue, P[..., 0], P[..., 1]) * fade
+        col = np.stack([g, g, g], -1) * (1 - crest[..., None] * 0.55) + crest[..., None] * np.array([0.62, 0.48, 0.32]) * 0.55
+        side = 1 - 0.18 * smooth(Z / BANK_H)
+        col = col * side[..., None] * 0.8
+        G = np.stack([(P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2, (-P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2], -1)
+        UVs = G.reshape(-1, 2)
+        ns, nd = SS.shape
+        F = [[i_ * nd + j, i_ * nd + j + 1, (i_ + 1) * nd + j + 1, (i_ + 1) * nd + j] for i_ in range(ns - 1) for j in range(nd - 1)
+             if al[i_, j] + al[i_ + 1, j + 1] + al[i_, j + 1] + al[i_ + 1, j] > 0]
+        if np.dot(np.cross(t, n), np.array([0, 0, 1.0])) > 0:
+            F = [f[::-1] for f in F]
+        parts.add("bank", P.reshape(-1, 3), F, "grass", uv=UVs,
+                  tint=np.concatenate([col.reshape(-1, 3), al.reshape(-1, 1)], -1), cls="body")
+    return height
+
+
+def leaf(parts, rng, hinge, u, m, width, z0, z1, tint):
+    """A gate leaf of upright boards from the hinge along u (horizontal), its ledges, brace and strap hinges on the m side."""
+    nb = max(3, int(round(width / 0.24)))
+    bw = width / nb
+    up = np.array([0, 0, 1.0])
+    for k in range(nb):
+        c = hinge + u * (bw * (k + 0.5)) + up * ((z0 + z1) / 2 + rng.uniform(-0.01, 0.01))
+        tn = np.array(tint[:3]) * rng.uniform(0.88, 1.08)
+        wbox(parts, "board", c, u, m, up, (bw - 0.008, 0.035, z1 - z0 + rng.uniform(-0.02, 0.02)), list(tn) + [0.0],
+             uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+    for zl in (z0 + 0.3, z1 - 0.3):
+        wbox(parts, "ledge", hinge + u * width / 2 + m * 0.035 + up * zl, u, m, up, (width - 0.06, 0.035, 0.12),
+             list(np.array(tint[:3]) * 0.92) + [0.0], uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+        wbox(parts, "strap", hinge + u * 0.38 + m * 0.056 + up * zl, u, m, up, (0.72, 0.008, 0.045),
+             [0.05, 0.045, 0.04, 0.0], mat="plant")
+    a, b = hinge + u * 0.12 + up * (z0 + 0.36), hinge + u * (width - 0.12) + up * (z1 - 0.36)
+    dv = (b - a) / np.linalg.norm(b - a)
+    wbox(parts, "brace", (a + b) / 2 + m * 0.035, dv, m, np.cross(dv, m), (float(np.linalg.norm(b - a)), 0.035, 0.11),
+         list(np.array(tint[:3]) * 0.92) + [0.0], uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+
+
+def gate_roof(parts, rng, at, s0, s1):
+    """The lintel's little roof: a gable of shingles along the line, eaves over both sides, barge boards at its ends."""
+    p0, t, n = at((s0 + s1) / 2)
+    up = np.array([0, 0, 1.0])
+    zr, ze, hw = 3.3, 2.98, 0.46
+    L = s1 - s0
+    for sg in (1, -1):                                  # the two slopes, a deck under the shingles
+        dn = n * sg * hw + up * (ze - zr)
+        slope = dn / np.linalg.norm(dn)
+        across = np.cross(slope, t)
+        across = across if across[2] > 0 else -across
+        ridge = p0 + up * zr
+        wbox(parts, "deck", ridge + dn / 2 - across * 0.03, t, slope, across, (L, float(np.linalg.norm(dn)), 0.02),
+             [0.3, 0.27, 0.24, 0.0], uv0=(0.1, 0.5))
+        for c in range(5):                              # courses from the eave up, each lapping the one below
+            f = 1 - (c + 0.5) / 5.4
+            s = -L / 2 - rng.uniform(0, 0.1)
+            while s < L / 2:
+                w = rng.uniform(0.14, 0.22)
+                ww = min(w, L / 2 - s)
+                g = rng.uniform(0.42, 0.68)
+                moss = rng.random() < 0.18
+                tn = [g * (0.62 if moss else 0.8), g * (0.66 if moss else 0.74), g * (0.42 if moss else 0.66), 0.0]
+                cen = ridge + t * (s + ww / 2) + dn * f + across * (0.012 + 0.008 * c) + slope * rng.uniform(-0.02, 0.02)
+                wbox(parts, "shingle", cen, t, slope, across, (ww - 0.012, 0.36, 0.018), tn,
+                     uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+                s += w
+        wbox(parts, "ridge", ridge + dn * 0.06 + across * 0.07, t, slope, across, (L + 0.04, 0.16, 0.03),
+             [0.5, 0.46, 0.42, 0.0], uv0=(0.3, 0.2))
+        for e in (s0, s1):                              # barge boards
+            pe, _, _ = at(e)
+            wbox(parts, "barge", pe + up * zr + dn / 2 + across * 0.02, t, slope, across, (0.03, float(np.linalg.norm(dn)) + 0.06, 0.16),
+                 [0.55, 0.5, 0.45, 0.0], uv0=(0.6, 0.3))
+
+
+def lantern(parts, post, n, t, z):
+    """A lantern hung from an iron bracket on the post's face; returns its glass's centre (world)."""
+    iron = [0.05, 0.045, 0.04, 0.0]
+    up = np.array([0, 0, 1.0])
+    wbox(parts, "bracket", post + n * 0.33 + up * (z + 0.32), n, t, up, (0.4, 0.025, 0.03), iron, mat="plant")
+    a, b = post + n * 0.16 + up * (z + 0.02), post + n * 0.45 + up * (z + 0.32)
+    dv = (b - a) / np.linalg.norm(b - a)
+    wbox(parts, "strut", (a + b) / 2, dv, t, np.cross(dv, t), (float(np.linalg.norm(b - a)), 0.018, 0.018), iron, mat="plant")
+    g = post + n * 0.47 + up * z
+    wbox(parts, "chain", g + up * 0.22, t, n, up, (0.012, 0.012, 0.2), iron, mat="plant")
+    wbox(parts, "cap", g + up * 0.11, t, n, up, (0.17, 0.17, 0.04), iron, mat="plant")
+    wbox(parts, "glass", g, t, n, up, (0.12, 0.12, 0.18), [0.95, 0.72, 0.32, 0.0], mat="plant")
+    for i, j in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        wbox(parts, "frame", g + t * 0.065 * i + n * 0.065 * j, t, n, up, (0.014, 0.014, 0.2), iron, mat="plant")
+    wbox(parts, "base", g - up * 0.105, t, n, up, (0.16, 0.16, 0.03), iron, mat="plant")
+    return g
+
+
+def build_rampart(pid, spec, seed):
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    W, cum, at = ramp_geom(spec)
+    L, LT = cum[-1], TILE_M * math.sqrt(2)
+    up = np.array([0, 0, 1.0])
+    ends = ("free" if spec.get("free") else "join", "join")
+    corners = list(cum[1:-1])
+    op = spec.get("gate") or spec.get("wicket")
+    gate = "gate" in spec
+    if gate:
+        posts = [(op[0] * LT, 0.15, 3.0), (op[1] * LT, 0.15, 3.0)]
+    elif op:
+        posts = [(0.1, 0.09, 2.15), (op[1] * LT, 0.09, 2.15)]
+    else:
+        posts = []
+    if spec.get("free"):
+        posts.append((0.17, 0.11, 2.0))
+    run = base_of(pid) in ("rampart_x2", "rampart_x4", "rampart_y2", "rampart_y4")
+    # the stakes: PER_TILE a tile, from the line's start; none in an opening, beside a post or on a corner
+    nst = int(round(L / (LT / PER_TILE)))
+    patch = (rng.integers(0, nst - 4), rng.integers(3, 6)) if run and rng.random() < 0.7 else (-9, 0)
+    lean_at = [rng.integers(0, nst)] if run and rng.random() < 0.6 else []
+    broken = rng.integers(0, nst) if run and rng.random() < 0.35 else -1
+    gap = rng.integers(0, nst) if run and rng.random() < 0.25 else -1
+    wave = waves(rng, 1, 3, 1.5, 4.0, 0.035)
+    grey = rng.uniform(0.92, 1.05)
+    for k in range(nst):
+        s = (k + 0.5) * LT / PER_TILE
+        if op and op[0] * LT - 0.05 < s < op[1] * LT + 0.05:
+            continue
+        if any(abs(s - c) < 0.2 for c in corners) or any(abs(s - ps) < pw + 0.07 for ps, pw, _ in posts) or k == gap:
+            continue
+        if spec.get("free") and s < 0.17:
+            continue
+        p, t, n = at(s)
+        h = RAMP_H + rng.normal(0, 0.035) + wsum(wave, s)
+        g = grey * rng.uniform(0.86, 1.12)
+        tint = [g, g, g]
+        point = None
+        lean = None
+        if patch[0] <= k < patch[0] + patch[1]:          # a patch of newer stakes, browner and sharper
+            tint = [g * 1.22, g * 1.0, g * 0.74]
+            h += 0.05
+            point = rng.uniform(0.26, 0.34)
+        if k in lean_at:
+            lean = [rng.choice([-1, 1]) * rng.uniform(0.07, 0.13), rng.uniform(-0.04, 0.06)]
+        if k == broken:
+            h = rng.uniform(1.15, 1.35)
+            point = 0.05
+        stake(parts, rng, p, t, n, h, tint, lean=lean, point=point)
+    for c in corners + [ps for ps, _, hh in posts if hh < 2.1]:     # corner posts and the end post: round and stout
+        p, t, n = at(c)
+        stake(parts, rng, p, t, n, 2.02, [0.9, 0.88, 0.85], w=0.24, d=0.22, point=0.22, name="post")
+    for ps, pw, hh in posts if op else []:             # a gate's posts: squared oak
+        p, t, n = at(ps)
+        wbox(parts, "gatepost", p + up * (hh / 2 - 0.1), t, n, up, (2 * pw, 2 * pw, hh + 0.2), [0.72, 0.68, 0.63, 0.0],
+             uv0=(rng.uniform(0, 1), rng.uniform(0, 1)), cls="body")
+    # the rails on the face seen, lashed to every other stake; they stop at a post or an opening and turn at a corner
+    stops = sorted([0.0, L] + corners + [ps for ps, _, _ in posts])
+    for a, b in zip(stops[:-1], stops[1:]):
+        if op and a >= op[0] * LT - 0.2 and b <= op[1] * LT + 0.2:
+            continue
+        if b - a < 0.15 or (spec.get("free") and b < 0.25):
+            continue
+        p0, t, n = at((a + b) / 2)
+        for zr in RAILS:
+            e0 = at(a)[0] + n * 0.1 + up * (zr + rng.normal(0, 0.012))
+            e1 = at(b)[0] + n * 0.1 + up * (zr + rng.normal(0, 0.012))
+            pole(parts, rng, e0, e1, 0.042, [0.8, 0.78, 0.75], sag=rng.uniform(0.0, 0.02))
+            for k in range(int((b - a) / (2 * LT / PER_TILE))):
+                q = at(a + (k + 0.5) * 2 * LT / PER_TILE)[0] + n * 0.1 + up * zr
+                wbox(parts, "withy", q, t, n, up, (0.03, 0.105, 0.1), [0.1, 0.075, 0.045, 0.0], mat="plant")
+    height = build_bank(parts, rng, spec, W, cum, at, ends)
+    # its feet: rough grass, nettles here and there, a few stones; tufts up the sides
+    spots, nettle_at = [], []
+    for k in range(int(L / 0.09)):
+        s = rng.uniform(0, L)
+        if op and op[0] * LT - 0.1 < s < op[1] * LT + 0.1:
+            continue
+        p, t, n = at(s)
+        d = rng.choice([-1, 1]) * rng.uniform(0.15, BANK_W + 0.12)
+        q = p + n * d
+        q[2] = float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
+        spots.append(q)
+    for k in range(int(L / LT * 1.4) + 1):
+        s = rng.uniform(0.1, L - 0.1)
+        if op and op[0] * LT - 0.4 < s < op[1] * LT + 0.4:
+            continue
+        p, t, n = at(s)
+        sd = rng.choice([-1, 1]) if not gate else -1
+        nettles(parts, rng, p + n * sd * rng.uniform(BANK_W - 0.1, BANK_W + 0.12), int(rng.integers(3, 8)))
+    for k in range(int(L / LT * 0.8) + 1):
+        s = rng.uniform(0.1, L - 0.1)
+        if op and op[0] * LT - 0.2 < s < op[1] * LT + 0.2:
+            continue
+        p, t, n = at(s)
+        q = p + n * rng.choice([-1, 1]) * rng.uniform(BANK_W - 0.05, BANK_W + 0.15)
+        gxy = ((q[0] / TILE_M - q[1] / TILE_M) / 2, (-q[0] / TILE_M - q[1] / TILE_M) / 2)
+        rock_lump(parts, rng, "stone", np.array(gxy), rng.uniform(0.07, 0.17), (1, 0.85, 0.55))
+    bank_tufts(parts, rng, spots)
+    if gate:                                            # lintel, knee braces, the roof, the leaves, the lantern
+        s0, s1 = op[0] * LT, op[1] * LT
+        p, t, n = at((s0 + s1) / 2)
+        wbox(parts, "lintel", p + up * 2.74, t, n, up, (s1 - s0 + 0.7, 0.26, 0.28), [0.7, 0.66, 0.62, 0.0], uv0=(0.2, 0.4))
+        for ps, sg in ((s0, 1), (s1, -1)):
+            a, b = at(ps + sg * 0.15)[0] + up * 2.15, at(ps + sg * 0.72)[0] + up * 2.62
+            dv = (b - a) / np.linalg.norm(b - a)
+            wbox(parts, "knee", (a + b) / 2, dv, n, np.cross(dv, n), (float(np.linalg.norm(b - a)), 0.14, 0.12),
+                 [0.7, 0.66, 0.62, 0.0], uv0=(0.5, 0.1))
+        gate_roof(parts, rng, at, s0 - 0.45, s1 + 0.45)
+        wl = (s1 - s0 - 0.3) / 2 - 0.01
+        for ps, sg in ((s0, -1), (s1, 1)):             # hung on the posts, swung open into the face seen, back over the stakes
+            hinge = at(ps - sg * 0.15)[0] + n * 0.17
+            u = t * sg * math.cos(math.radians(20)) + n * math.sin(math.radians(20))
+            m = np.cross(up, u)
+            m = m if np.dot(m, n) > 0 else -m
+            leaf(parts, rng, hinge, u, m, wl, 0.3, 1.92, [0.7, 0.67, 0.64])
+        parts.glass = lantern(parts, at(s1)[0], n, t, 2.12)
+    elif op:                                            # the wicket: one leaf hung on the right post, swung back
+        s1 = op[1] * LT
+        p, t, n = at(s1)
+        hinge = at(s1 - 0.09)[0] + n * 0.12
+        u = t * math.cos(math.radians(20)) + n * math.sin(math.radians(20))
+        m = np.cross(up, u)
+        m = m if np.dot(m, n) > 0 else -m
+        leaf(parts, rng, hinge, u, m, s1 - 0.1 - 0.09 * 2 - 0.02, 0.3, 1.6, [0.78, 0.75, 0.72])
+    parts.ramp_cells = ramp_cells(spec)
+    return parts
 
 
 # ------------------------------------------------------------------ noise and sampling (numpy)
@@ -1096,7 +1571,7 @@ def make(parts, mats):
         ca.data.foreach_set("color", tint.astype(np.float32).ravel())
         cm = me.color_attributes.new("mixw", "FLOAT_COLOR", "POINT")
         cm.data.foreach_set("color", np.repeat(mixw.astype(np.float32)[:, None], 4, 1).ravel())
-        me.polygons.foreach_set("use_smooth", [mat not in ("plant", "stone")] * len(me.polygons))
+        me.polygons.foreach_set("use_smooth", [mat not in ("plant", "stone", "wood")] * len(me.polygons))
         o = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(o)
         me.materials.append(mats[mat])
@@ -1517,7 +1992,10 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
     boulder = base in BOULDERS or base in CRAGS
     quay = base in QUAY
-    if quay:                                          # T97
+    ramp = base in RAMPART                            # T98
+    if ramp:
+        parts = build_rampart(base, RAMPART[base], seed)
+    elif quay:                                        # T97
         H_M = QUAY_H
         parts = build_quay(base, QUAY[base], seed)
     elif base in CRAGS:
@@ -1526,7 +2004,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
         parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind])
     else:
         parts = build_cliff(base, CLIFFS[base], shore, disp, seed, dims[kind])
-    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay else [rock_bounds(parts, dims[kind])]))
+    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])]))
     sx = allv[:, 0] * PX_PER_M
     sy = -(allv[:, 1] * math.sin(ELEV) + allv[:, 2] * math.cos(ELEV)) * PX_PER_M
     hpx = allv[:, 2].max() * PX_PER_M * math.cos(ELEV)
@@ -1548,7 +2026,16 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
         if mat in ("grass", "plant"):
             tint[:, :3] *= flat
     mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant")}
-    if quay:                           # T97: one slab's grain, mirrored, about 0.4 m a repeat
+    if ramp:                           # T98: the stakes' grain from the town's timber photo, greyed; stones of the rock photo
+        from polyhaven import photo
+        photo(WOOD_TEX, kind="nor_gl")
+        texw = dict(tex, diff=bpy.data.images.load(wood_image()),
+                    nor=bpy.data.images.load(os.path.join(CACHE, "%s_nor_gl_1k.jpg" % WOOD_TEX)))
+        texw["nor"].colorspace_settings.name = "Non-Color"
+        mats["wood"] = material("rock", texw)
+        make(parts, mats)
+        cells = dict(parts.ramp_cells)
+    elif quay:                           # T97: one slab's grain, mirrored, about 0.4 m a repeat
         mats["stone"] = mats["box"]
         for nd in mats["box"].node_tree.nodes:
             if nd.type == "TEX_IMAGE":
@@ -1566,7 +2053,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
         make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
         make_plants(parts)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
-    if not boulder:     # a cliff's shadow only on the low ground: in front of its face, or beyond a free end
+    if not boulder and not ramp:     # a cliff's shadow only on the low ground: in front of its face, or beyond a free end
         P, N, free = parts.base
         ys, xs = np.nonzero(shadow > 0)
         gm, gp = (xs + 0.5 - left) / 48.0, (ys + 0.5 - top) / 32.0
@@ -1580,7 +2067,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
             keep[c0:c0 + 20000] = ((rel * N[i]).sum(1) > 0.0) | ((i == 0) & (along < 0) & free[0]) | ((i == len(P) - 1) & (along > 0) & free[1])
         shadow[ys[~keep], xs[~keep]] = 0.0
     a = np.asarray(img)[..., 3]
-    for x in range(a.shape[1]) if not boulder else []:   # no shadow above a cliff's top edge: that ground is the raised
+    for x in range(a.shape[1]) if not (boulder or ramp) else []:   # no shadow above a cliff's top edge: that ground is the raised
         col = np.nonzero(a[:, x] > 128)[0]               # ground (T93e: not for boulders and crags, whose scree and shrubs
         if len(col):                                     # cut the shadow behind them into strips)
             shadow[:max(0, col[0] - 1), x] = 0.0
@@ -1596,7 +2083,12 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
     s0x, s0y = max(0, sxx.min() - 1), max(0, syy.min() - 1)
     props3d.shadow_image(shadow[s0y:syy.max() + 2, s0x:sxx.max() + 2]).save(os.path.join(OUT, "rockshadow_%s_%d.png" % (pid, n)), optimize=True)
     print(pid, n, "%dx%d" % img.size, "%d rocks" % len(parts.rocks), flush=True)
-    return {"cells": cells, "o": (left - bx0, top - by0), "so": (left - s0x, top - s0y)}
+    info = {"cells": cells, "o": (left - bx0, top - by0), "so": (left - s0x, top - s0y)}
+    if hasattr(parts, "glass"):        # T98: the gate lantern's glass, in this image's pixels (lit at night, as T90's)
+        g = parts.glass
+        info["glass"] = (round(left + g[0] * PX_PER_M - bx0, 1),
+                         round(top - (g[1] * math.sin(ELEV) + g[2] * math.cos(ELEV)) * PX_PER_M - by0, 1))
+    return info
 
 
 def render_piece(pid, disp, dims, anchors, tmp):
@@ -1620,6 +2112,8 @@ def render_piece(pid, disp, dims, anchors, tmp):
         anchors["saltmere/rock_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
         ox, oy = inf["so"]
         anchors["saltmere/rockshadow_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
+        if "glass" in inf:
+            anchors["saltmere/rocklantern_%s_%d" % (pid, n)] = list(inf["glass"])
     anchors["saltmere/rockfoot_" + pid] = [w, d, mask, mx0, my0]
     print(pid, "foot %dx%d at %+d,%+d" % (w, d, mx0, my0), flush=True)
     for j in range(d):
@@ -1662,7 +2156,7 @@ if __name__ == "__main__":
     photo(ROCK, kind="nor_gl")
     disp = sampler(photo(ROCK, kind="Displacement"))
     req = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if req and all(base_of(a) in QUAY for a in req):       # T97: the quay kit needs no scans or plants
+    if req and all(base_of(a) in QUAY or a in RAMPART for a in req):   # T97, T98: no scans or plants needed
         dims = {k: None for k in SCANS}
     else:
         dims = {k: build_library(k) for k in SCANS}

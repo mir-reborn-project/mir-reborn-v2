@@ -79,12 +79,18 @@ ground arrays added ~6 MB a map), logic ~0.67 ms/frame, Saltmere loads
 ~130 ms, APK 40.8 MB, web build 62 MB (run 151).
 
 ## CI
-`.github/workflows/build.yml` builds a signed release APK through Gradle on every push;
+`.github/workflows/build.yml` builds the web build and runs the tests on every push that changes the game
+(not docs, not `tools/` outside `tools/tests/`), and a signed release APK through Gradle only on a manual
+"Run workflow" or a commit whose message has `[apk]` (owner, 2026-11-29: the APK isn't played every gate);
 every green push puts it on the rolling `dev` pre-release (Releases page, last
 push wins), and a numbered *release* is only published on manual "Run
 workflow". Workflow artifacts are kept one day and a failed upload never fails
 the run: the private repo's free Actions storage (500 MB) filled up after
-Gate 8 and blocked every run; on `main` a last step deletes artifacts older than a day. At
+Gate 8 and blocked every run. On `main` a small first job (`check`) deletes artifacts older than a day and
+skips the build when, since one of the last 10 commits that built green, only docs and `tools/` outside
+`tools/tests/` changed (37 of November's 40 builds on main): the free 2,000 Actions minutes a month ran
+out on 2026-11-29, and the skip saves about a third of them. A job that fails in ~2 s with no runner and no log is that
+billing block, not the code. At
 Gate 10 (run 163) uploads still hit the quota though no artifact older
 than a day is left (storage seems to count over the billing month), so
 runs carry no screenshots or test logs until it clears: run Godot

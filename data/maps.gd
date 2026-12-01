@@ -154,7 +154,6 @@ const MAPS := {
 			"cobble": [["weeds", "grass", "stones", "litter", "litter"], 0.3, 0.6],
 		},
 		"blocks": {
-			"W": {"top": "palisade_top", "side": "palisade_side", "h": 40},     # T64c: a timber palisade on a low bank
 			"H": {"top": "roof_top", "side": "plaster_side", "h": 78},
 			"n": {"top": "roof_top", "side": "plaster_side", "door": "door_side", "h": 78},
 			"h": {"top": "hedge_top", "side": "hedge_side", "h": 28},

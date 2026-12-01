@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T98's new card, `.md` only: no CI check) is open, then merge it. T98 is redone first (owner, 2026-12-01): the rampart round the outside of the farm, in the houses' dark timber, regular stakes and a gate built like the fence, no blocks left. Its session sends you a draft sheet with one or two tap questions and waits for your answer before the full render (here on the CPU). Then T99, T100 and Gate 13c.
-- **Model:** top model (T98's card)
+- **Before starting:** check that this session's pull request (T98) has a green CI check, then merge it (never a red one). It carries T98's card from PR #154 too (close #154 unmerged). T98 is done after five draft rounds: the rampart round the town and the farm on a small bank with a ditch outside, corner platforms and four gates. T99 has a draft: its session sends you a sheet with one or two tap questions and waits for your answer before the full render.
+- **Model:** top model (T99's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T98 The rampart round the farm (the rendered rampart moved outside the farm area, in the houses' dark timber, regular stakes and a gate built like the fence, a draft sheet first). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T99 Rock kit v3: the blend and stairs along the face (the lip and foot giving way to the map's ground, every stair a flight along the face, a draft sheet first). One task, then open a pull request and stop.
 
 - **No side card for now:** T69 is built and waits in PR #145 for the owner's word (the town first); don't start it again.
 
@@ -534,7 +534,15 @@ once:
     `data/world_saltmere.gd`, `data/gyms.gd`, `tools/tests/rocks.gd`,
     `tools/mockups/quay.png`, `CLAUDE.md`.
 
-- [ ] **T98 The rampart round the farm** — model: top model (budget 70) — `final`
+- [x] **T98 The rampart round the farm** — model: top model (budget 70) — `final`
+  - Draft rounds 2-5 (owner, 2026-12-01, over `tools/mockups/rampart_draft2.png`-`rampart_draft5.png`): round 2 (the
+    line round the farm, dark timber, regular stakes, the gate of stakes and rails): "Would like to see the wall on a
+    small rampart, if there is a dyke it needs to be on the outside. The corners need a rudimentary tower or just a
+    viewing platform. Doesnt need to be tall." Round 3 (a 0.6 m bank, no ditch, corner platforms): "Add a ditch
+    outside" (and, past the budget, "Carry on now"). Round 4 (the ditch outside: behind the north and west walls,
+    toward the camera on the east wall, its own pieces): "Why does the base of the palisade look jagged?" (the stakes'
+    shadow and a dark ditch floor meeting the map's ground in a ragged band). Round 5 (the ditch shallower and
+    lighter, the skirt wider and smooth): "Yes, render it".
   - Why: Gate 13b: "the town needs a better looking perimeter"; the owner chose a wooden rampart, rendered.
     Draft round 1 (2026-12-01, `tools/mockups/rampart_draft.png`: grey split stakes on today's `W` line, a gate with a
     shingled roof and open board leaves): no. Owner: "Too close to the houses and not a consistent design"; asked

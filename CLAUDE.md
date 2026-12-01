@@ -283,11 +283,17 @@ locally to see them. Every green push also publishes a web build to the owner's 
   end. The cells behind the coping are `'s'` (walkable; the slices sort behind whoever stands there). `town.py`
   `QUAY_WALL` chains them; under the face v 100 is cobbled and v 101 water (`basin` starts at 101). ~1 min a render.
   `RENDER_DRAFT=1` renders any script's draft at 8 samples (`render_device.samples`, PLAN's "A draft first").
-- Rampart kit (T98 round 1, re-carded as PLAN's "The rampart round the farm"; nothing rendered or placed yet): `render_rocks.py` `RAMPART`
-  (`build_rampart`): a piece is a polyline through its tiles' centres, stakes `PER_TILE` to a tile, rails and a grassed
-  bank, gates with a lantern (`rocklantern_<id>_<n>` in `data/props.gd`, lit at night by `world.gd` `place_rocks`); its
-  footprint by tile, `'o'` a gate's opening (walkable, sorted as the piece). `town.py` `RAMPART_WN`/`RAMPART_E` chain them
-  (round 1's line; `'|'` under a rendered piece's stakes). The owner's round-1 answers are on PLAN's T98 card.
+- Rampart (T98, PLAN's "The rampart round the farm"): `render_rocks.py` `RAMPART` (`build_rampart`): a piece is a polyline
+  through its tiles' centres; split stakes `PER_TILE` to a tile, every one alike (`stake`, the `SPLIT` section; the owner
+  wanted "regular stakes"), in the houses' dark timber (`wood_image`: `render_buildings.py`'s `timber_dark`), lashed to two
+  rails on a small grassed earth rampart (`BANK_H` 0.6 m) with a dry ditch on its outside (`DITCH_W`/`DITCH_D`; each
+  spec's `ditch` sign: -1 behind, the north and west walls; +1 toward the camera, the east wall's own `rampart_ey2/ey4`,
+  `rampart_end_e`, `rampart_gate_ey`), the ditch stopping at the gates; gates of the same stakes and rails (`GATE_H`
+  squared posts, a plain lintel, the leaves swung wide, a lantern: `rocklantern_<id>_<n>` in `data/props.gd`, lit at night
+  by `world.gd` `place_rocks`); a watch platform at each corner (`platform`). Its footprint by tile, `'o'` a gate's opening
+  (walkable, sorted as the piece). `town.py` `WALL`/`GATES`/`RAMPART_WN`/`RAMPART_E` chain it round the town and the farm
+  north of it (x 4, y 22, x 67; gates north, north-east, west and east; `EAST_ROAD` runs the coast road out to the east
+  wood), no building within 2 tiles (asserted); `'|'` under its stakes. No `W` block is left (`gen_world.py` checks).
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
@@ -302,8 +308,6 @@ Rebuild order:
 2. `gen_tiles.py` → procedural textures/decals (water, hedges, decals, glows).
    `gen_noise.py` → `tiles/noise.png` (tileable noise for `ground.gdshader`).
    `gen_tiles.py tide` writes only T96's tide line, `decal_wrack_0-3` and `decal_shingle_0-2`.
-   `gen_tiles.py palisade` writes only the rampart's `palisade_top`/`palisade_side`
-   (T64c: Saltmere's `W` is a timber palisade on a low bank, 40 px high).
 3. `fetch_textures.py` → CC0 Poly Haven photo textures over the placeholders.
 4. `gen_props.py` → haystack, scarecrow, ship, cave mouth (hand-drawn).
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →

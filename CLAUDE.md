@@ -283,7 +283,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   end. The cells behind the coping are `'s'` (walkable; the slices sort behind whoever stands there). `town.py`
   `QUAY_WALL` chains them; under the face v 100 is cobbled and v 101 water (`basin` starts at 101). ~1 min a render.
   `RENDER_DRAFT=1` renders any script's draft at 8 samples (`render_device.samples`, PLAN's "A draft first").
-- Rampart kit (T98, STOPPED after draft round 1; nothing rendered or placed yet): `render_rocks.py` `RAMPART`
+- Rampart kit (T98 round 1, re-carded as PLAN's "The rampart round the farm"; nothing rendered or placed yet): `render_rocks.py` `RAMPART`
   (`build_rampart`): a piece is a polyline through its tiles' centres, stakes `PER_TILE` to a tile, rails and a grassed
   bank, gates with a lantern (`rocklantern_<id>_<n>` in `data/props.gd`, lit at night by `world.gd` `place_rocks`); its
   footprint by tile, `'o'` a gate's opening (walkable, sorted as the piece). `town.py` `RAMPART_WN`/`RAMPART_E` chain them

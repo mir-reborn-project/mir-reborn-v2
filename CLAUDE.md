@@ -64,7 +64,7 @@ needed. First import: `godot --headless --path . --import`.
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him. |
-| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. Shot `rock_kit3.png` (two views, the tall land set and crags above the tall shore) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit3.png`). |
+| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. Shot `rock_kit3.png` (two views, the tall land set and crags above the tall shore) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit3.png`). |
 | `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48), ~25 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -270,6 +270,19 @@ locally to see them. Every green push also publishes a web build to the owner's 
   round the lighthouse: the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`: whitewashed rubble stone,
   gallery, glazed lantern room; 3x3 at (63, 63)). Its `lantern_kit_lighthouse` is lit at night as a lamp
   (`world.gd` `place_buildings`: `game.lamps`, not `door_lamps`). `town_view.gd` checks the causeway too.
+- Quay wall (T97): `render_rocks.py` `QUAY` (`build_quay`; the kit's camera, sun, passes, rays and `JOINS`): dressed
+  granite (the middle of one slab of Poly Haven's CC0 `granite_tile`, `granite_image`) in three quarry-faced courses under
+  long coping stones, iron rings with rust streaks, a few bollards, weed and barnacles (`wet_band`) and rubble at a wet
+  foot; 1.33 m high (64 px: the lip one tile up in x and y, on the grid), darker and warmer than the first draft (owner).
+  Plan coordinates there are screen units (u = x - y, v = x + y in the piece's frame). Pieces: `quay_run4`, `quay_steps`
+  (a flight along the face and against it, its landing flush with the quay at the left, down to its last tread above
+  the water at the right), `quay_turn` (the front turns down the basin's east side), `quay_side2`/`quay_side4` (seen edge
+  on: the coping and the wet foot), `quay_end_l` (the west end turns to the sea and dies into the landing's sand),
+  `quay_end_r` (the side falls to the sea: the causeway runs on at the water's level); runs and sides have 3 variants.
+  The bond repeats every 4 units, so every join meets the same stones, and a stone belongs to the piece holding its left
+  end. The cells behind the coping are `'s'` (walkable; the slices sort behind whoever stands there). `town.py`
+  `QUAY_WALL` chains them; under the face v 100 is cobbled and v 101 water (`basin` starts at 101). ~1 min a render.
+  `RENDER_DRAFT=1` renders any script's draft at 8 samples (`render_device.samples`, PLAN's "A draft first").
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

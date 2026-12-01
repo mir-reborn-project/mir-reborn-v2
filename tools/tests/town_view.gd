@@ -61,8 +61,8 @@ func _process(delta: float) -> bool:
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				var tile := Vector2i(x, y) + TOWN
-				if (rows[tile.y] as String)[tile.x] != ":":
-					continue
+				if (rows[tile.y] as String)[tile.x] != ":" or g.astar.is_point_solid(tile):
+					continue       # (T97: the cobbles under the quay wall's face are never stood on)
 				count += 1
 				var c := covered(tile)
 				if c > LIMIT:

@@ -88,8 +88,8 @@ PROPS = [
 ]
 # ---- boats (T93), each a single-tile prop whose sprite lies along the screen (8 m / 5 m long, centred on the tile):
 # "@" the fishing boat moored in the basin with her waterline at the surface, "e" a rowboat drawn up on the shingle
-BOATS = [((38, 65), "@", "moored alongside the quay, off the market's beach end"),
-         ((43, 61), "@", "moored off the quay's east end, clear of the causeway (T93c)"),
+BOATS = [((38, 68), "@", "moored just off the quay's steps, clear of them (T97; the run below the market left clear)"),
+         ((44, 64), "@", "moored out in the basin, clear of the causeway (T93c)"),
          ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
          ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
          ((29, 65), "e", "drawn up by the quay's west end")]
@@ -118,6 +118,13 @@ GATES = [((18, 43), (20, 43), "north gate (T64's road)"), ((6, 51), (6, 53), "we
 # The point's back joins the land behind it (a headland, not an islet: an islet's back would meet the water at the
 # top's own level on screen, with no face).
 POINT = ((62, 70), ["shore_end_l", "shore_steps", "shore_corner_out", "shore_run_y4", "shore_end_r"])   # 1st frame, chain
+# ---- T97: the quay wall (tools/render_rocks.py QUAY). The quay stands 1.33 m over the water on dressed granite: its
+# front straight across the screen, the coping's edge where the cobbles end (v 99.5), the face over the cells v 100-101
+# (v 100 cobbled under it, v 101 water), the water below; at its west end the wall turns to the sea and dies into the
+# landing's sand; at its east end it turns down the basin's east side along the causeway (seen edge on) and goes down
+# to the sea past the basin's mouth, where the causeway runs on at the water's level to the point.
+QUAY_WALL = ((32, 67), ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_side2", "quay_side4",
+                        "quay_end_r"])   # the steps where the boats come in, below the market's west half
 ROCK_ONE = [((71, 72), "shore_boulder_a", "where the point's tip meets the sea, past the causeway's end"),
             ((73, 66), "shore_boulder_b", "in the cove east of the point")]                          # frames
 LEDGE = (62, 62, 66, 67)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 3x3 inside it
@@ -150,7 +157,7 @@ STRAND_Y = 64                                # the landing's beach and the shore
 
 
 def basin(x, y):
-    return y < SEA_Y and x + y >= 100 and x - y <= -14          # T93c: -10 before the causeway
+    return y < SEA_Y and x + y >= 101 and x - y <= -14          # T93c: -10 before the causeway; T97: 100 before the wall
 
 
 def quay(x, y):
@@ -247,6 +254,17 @@ def stamp(T):
                 put(x, y, "," if LEDGE[0] <= x <= LEDGE[2] and LEDGE[1] <= y <= LEDGE[3] else ".")
     feet = rock_feet()
     ROCKS.clear()
+    for pid, (fx, fy) in RR.chain(*QUAY_WALL):     # T97: under the face cobbles above its middle, water below
+        if pid not in feet:                        # (a piece not rendered yet: the draft)
+            continue
+        w, d, mask, ox, oy = feet[pid]
+        ROCKS[(fx + ox, fy + oy)] = pid
+        for k, c in enumerate(mask):
+            x, y = fx + ox + k % w, fy + oy + k // w
+            if c == "s" and (pid == "quay_steps" or x + y <= 100):   # the treads and the quay's top (a side's
+                put(x, y, ":")                                       # water column under its coping stays water)
+            elif c == "#":
+                put(x, y, ":" if x + y <= 100 else "~")
     for pid, (fx, fy) in RR.chain(*POINT) + [(pid, f) for f, pid, _why in ROCK_ONE]:
         w, d, mask, ox, oy = feet[pid]
         ROCKS[(fx + ox, fy + oy)] = pid

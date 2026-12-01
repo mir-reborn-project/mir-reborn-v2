@@ -418,6 +418,8 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06):
     the ground, then only their contact darkening (ao_floor: how much of its
     faint outer halo to drop; big things have wide halos). Returns (RGBA image,
     shadow alpha as a float array)."""
+    import render_device
+    samples = render_device.samples(samples)          # 8 for a draft (RENDER_DRAFT=1)
     objs = [o for o in sc.objects if o.type == "MESH"]
     bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, 0))
     ground = bpy.context.active_object

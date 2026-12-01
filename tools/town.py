@@ -2,7 +2,8 @@
 """T92: Saltmere's town, laid out by hand from T91's kit (PLAN "Places made for the camera").
 
 Every building, stall, lamp, prop, boat and person in the town is one line below: its tile (the town's own
-coordinates; the province adds TOWN), what it is, and what it is there for. tools/gen_world.py calls stamp() on
+coordinates; the province adds TOWN), what it is, and what it is there for. So is its ground (T95's GROUND: what
+wears each area). tools/gen_world.py calls stamp() on
 the 80x80 town before it is pasted into the province, and writes the map's "kit" table from KIT.
 
 Composed for the camera: u = x - y runs across the screen, v = x + y down it (a larger v is nearer the viewer).
@@ -160,16 +161,52 @@ def market(x, y):
     return 22 <= x and 52 <= y <= 63 and x + y <= 95 and x - y <= -12
 
 
+def road_upper(x, y):         # from the north gate south, then the first of its turn down the screen
+    return (18 <= x <= 20 and 44 <= y <= 47) or (48 <= y <= 49 and -29 <= x - y <= -26)
+
+
+def road_foot(x, y):          # its last stretch, where it opens into the market
+    return 50 <= y <= 53 and -29 <= x - y <= -26
+
+
 def road_inland(x, y):
-    return (18 <= x <= 20 and 44 <= y <= 47) or (48 <= y <= 53 and -29 <= x - y <= -26)
+    return road_upper(x, y) or road_foot(x, y)
 
 
 def coast_road_east(x, y):
     return 52 <= y <= 54 and 38 <= x <= 57
 
 
-def lane(x, y):
-    return (y == 52 and 7 <= x <= 21) or (13 <= x <= 14 and 53 <= y <= 63)
+def box(x0, y0, x1, y1):
+    return lambda x, y: x0 <= x <= x1 and y0 <= y <= y1
+
+
+# ---- T95: the town's ground by use (Gate 13b: "thought is needed as to what areas would and should be cobbled").
+# Laid in this order over the town inside the rampart down to the sea (x 6-58, y 43-67), each area over the ones before
+# it: cobbles only where carts, barrels and crowds wear the ground hardest; packed earth where feet and the odd cart
+# go, its edges worn into the grass by ground.gdshader's ragged borders; grass where nothing wears it; sand at the
+# landing. Today's grounds only: "." grass, "," dirt (packed earth), ":" cobble, "_" sand, "=" soil.
+GROUND = [
+    (".", lambda x, y: y < STRAND_Y, "grass: behind and between the houses, where nothing wears it"),
+    ("_", lambda x, y: y >= STRAND_Y, "the landing's sand: rowboats drawn up, nets spread to dry"),
+    ("~", basin, "the harbour basin"),
+    (",", box(24, 44, 26, 50), "the warehouse's back yard behind its hurdles (grass between them and the road): "
+                               "carts stand and casks wait there"),
+    (",", box(11, 48, 13, 51), "Chandler's yard, in the L of the house"),
+    (",", box(50, 48, 52, 51), "Ropewalker's yard, in the L of the house, open to the coast road"),
+    ("=", box(7, 55, 12, 56), "Netmender's kitchen plot behind the cottage, hurdles between it and the lane"),
+    (",", road_upper, "the road inland from the north gate: packed earth, as it runs on outside the wall"),
+    (",", coast_road_east, "the coast road east, past the work buildings' doors to the east gate"),
+    (",", lambda x, y: y == 52 and 7 <= x <= 21, "the lane from the west gate past Chandler's door"),
+    (",", box(13, 53, 14, 63), "the lane down to the landing along the Gull's west wall"),
+    (",", box(37, 44, 37, 51), "the path to the farmhouse gate between the warehouse and the smithy"),
+    (",", box(38, 51, 45, 51), "trodden earth before the smithy's open front"),
+    (",", box(17, 62, 21, 63), "the Gull's doorstep, trodden from the market and the beach"),
+    (",", box(52, 62, 54, 63), "Saltcooper's doorstep and its path to the causeway"),
+    (":", road_foot, "the road's last stretch, where the carts turn into the market"),
+    (":", market, "the market: cobbles under the stalls' crowds and the carts"),
+    (":", quay, "the quay where the boats unload: cobbles under the casks and carts"),
+]
 
 
 def body_tiles(piece, x0, y0):
@@ -189,20 +226,14 @@ def stamp(T):
     piece, box, door, step, interior), KIT {(x0, y0): piece} in the town's coordinates."""
     N = len(T)
     put = lambda x, y, c: T[y].__setitem__(x, c) if 0 <= x < N and 0 <= y < N else None
-    for y in range(43, N):
+    for y in range(SEA_Y, N):
         for x in range(5, 59):
-            if y >= SEA_Y:
-                put(x, y, "~")
-            elif x >= 6:
-                put(x, y, "_" if y >= STRAND_Y else ".")
+            put(x, y, "~")
     for y in range(43, SEA_Y):
         for x in range(6, 59):
-            if basin(x, y):
-                put(x, y, "~")
-            elif quay(x, y) or market(x, y) or road_inland(x, y):
-                put(x, y, ":")
-            elif coast_road_east(x, y) or lane(x, y) or (21 <= x <= 26 and 44 <= y <= 50):
-                put(x, y, ",")
+            for c, area, _why in GROUND:
+                if area(x, y):
+                    put(x, y, c)
     KEEP_Z.clear()
     for y in range(43, N):                  # T93c: the causeway, the channel and cove, the point and its ledge
         for x in range(5, N):

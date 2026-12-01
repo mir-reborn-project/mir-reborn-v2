@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T98) has a green CI check, then merge it (never a red one). T98 STOPPED at its budget after your "no" to its draft: you want the rampart round the outside of the farm area, its wood to match the houses, regular stakes, a gate built like the fence and none of the old blocks, a new layout the card didn't cover. It is held for Gate 13c, where it gets a new card (its kit code and game hooks are in). If you'd rather redo it now, say so instead and the next session writes that card first. T99 has a draft: its session sends you a sheet with one or two tap questions and waits for your answer before the full render.
-- **Model:** top model (T99's card)
+- **Before starting:** check that this session's pull request (T98's new card, `.md` only: no CI check) is open, then merge it. T98 is redone first (owner, 2026-12-01): the rampart round the outside of the farm, in the houses' dark timber, regular stakes and a gate built like the fence, no blocks left. Its session sends you a draft sheet with one or two tap questions and waits for your answer before the full render (here on the CPU). Then T99, T100 and Gate 13c.
+- **Model:** top model (T98's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T99 Rock kit v3: the blend and stairs along the face (the lip and foot giving way to the map's ground, every stair a flight along the face, a draft sheet first). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T98 The rampart round the farm (the rendered rampart moved outside the farm area, in the houses' dark timber, regular stakes and a gate built like the fence, a draft sheet first). One task, then open a pull request and stop.
 
 - **No side card for now:** T69 is built and waits in PR #145 for the owner's word (the town first); don't start it again.
 
@@ -534,48 +534,50 @@ once:
     `data/world_saltmere.gd`, `data/gyms.gd`, `tools/tests/rocks.gd`,
     `tools/mockups/quay.png`, `CLAUDE.md`.
 
-- [ ] **T98 The rampart, rendered** — STOPPED 2026-12-01, held for Gate 13c: do not start — model: top model
-  (budget 65) — `final`
-  - Draft round 1 (owner, 2026-12-01, over `tools/mockups/rampart_draft.png`: grey split stakes, a gate with a shingled
-    lintel roof and open board leaves, a lantern): no. "Too close to the houses and not a consistent design"; asked
-    again: the rampart "maybe on the outside of the farm area" (the fields and farmhouse north of town inside it);
-    inconsistent: the wood against the houses (match their dark timber), the stakes too irregular (leaning, broken,
-    patched, uneven), the gate against the fence (build it like the wall), and "no blocks whatsoever" (no `W` left).
-    Built and kept: `render_rocks.py` `RAMPART` (`build_rampart`; stakes, rails, bank, gates, wicket, lantern; its
-    footprint by tile, `'o'` a gate's opening), `world.gd` (`'o'` walkable; `rocklantern_` lit at night), `town.py`
-    `RAMPART_WN`/`RAMPART_E` (round 1's line), `town_preview.gd` `town_gate`/`town_east`/`$SHOTS`. Render here (owner).
-  - Why: Gate 13b: "the town needs a better looking perimeter"; the
-    owner chose a wooden rampart, rendered (over a low stone wall or
-    none). Today's `W` is T64c's palisade drawn as a block: a top and a
-    side texture, 40 px high.
-  - Kit pieces made with the rock kit's machinery, in the town's look:
-    split oak stakes about 1.8 m high (true size, about 86 px), pointed
-    and weathered grey, lashed to two rails, on a low earth bank with
-    grass, nettles and a few stones at its foot, a stake leaning or
-    patched here and there, variants so no two runs alike. Pieces: runs
-    along x and along y (2 and 4 long), outer and inner corners, ends,
-    and a gate (two big posts, a lintel under a small shingled roof, the
-    leaves open, a lantern on a post lit at night as T90's). From this
-    camera a run along x shows its +y face and one along y its +x face,
-    so the north and west walls show the town side and the east wall the
-    outside: the bank is on both sides, so one set serves.
-  - `tools/town.py`: `WALL` and `GATES` (the north gate on T64's road,
-    the west, east and farmhouse gates) chained from the pieces like
-    `POINT`, `stamp()` filling the map's `"rocks"` table (or a `"walls"`
-    key read by the same `place_rocks`); `W` and the `palisade_*`
-    textures go if nothing else uses them.
-  - Draft: a run along x, a run along y and the north gate, in place on
-    the north wall (`tools/mockups/rampart_draft.png`).
-  - Test: the pieces in `gym_rocks` (or a small new gym) checked by
-    `rocks.gd` (runs solid, gates walkable); `town_view` passes; the
-    playthrough leaves by the north gate; all tests pass.
-  - Images: the north gate from the road inland and the town zoomed out
-    at 1920×1080 by day, one sheet `tools/mockups/rampart.png`, viewed
-    once.
-  - Files: `tools/render_rocks.py`, `tiles/saltmere/` (new and gone
-    files), `data/props.gd`, `tools/town.py`, `tools/gen_world.py`,
-    `data/world_saltmere.gd`, `data/maps.gd`, `world.gd` (if the table
-    needs a key), `data/gyms.gd`, `tools/tests/rocks.gd`,
+- [ ] **T98 The rampart round the farm** — model: top model (budget 70) — `final`
+  - Why: Gate 13b: "the town needs a better looking perimeter"; the owner chose a wooden rampart, rendered.
+    Draft round 1 (2026-12-01, `tools/mockups/rampart_draft.png`: grey split stakes on today's `W` line, a gate with a
+    shingled roof and open board leaves): no. Owner: "Too close to the houses and not a consistent design"; asked
+    again: the rampart "maybe on the outside of the farm area"; inconsistent: the wood against the houses, the stakes
+    too irregular, the gate against the fence, and "No blocks whatsoever". Then (owner, 2026-12-01): "Redo T98 next".
+  - Kept from round 1 (PR #153): `render_rocks.py` `RAMPART` (`build_rampart`: stakes `PER_TILE` to a tile, two rails,
+    a grassed bank with nettles, tufts and stones, the noise fading at joins; footprint by tile, `'o'` an opening),
+    `world.gd` (`'o'` walkable and sorted as the piece; `rocklantern_` lit at night as T90's), `town.py`
+    `rampart_pieces()` (the chain), `town_preview.gd` (`town_gate`, `town_east`, `$SHOTS`).
+  - The line (`tools/town.py`): the rampart closes the town **and the farm north of it** (the hedged fields and the
+    farmhouse, town tiles x 4-41, y 22-42) and runs outside them, or in place of their outer hedges: up the west side
+    from the landing's beach, along the north past the fields, down past the fields' east hedge, then round the
+    open strip east of them (x 42-59) and down the east side to the shore. No building within 2 tiles of it (3 where a
+    door faces it). Gates where today's roads cross it, each a line in `GATES` with what it is for: the road inland
+    (the north gate, where it leaves the fields at x 20-24), the lane to the west, the coast road east, and the roads
+    north (y 19-21) and east (x 60-62) where the line meets them (the line may take a road inside rather than cut it).
+    The farmhouse gate and the wicket go (the farmhouse is inside). Today's `W` line (y 43, x 6 and x 58) goes: its
+    tiles become the ground beside them (`GROUND`), so the north row of houses backs onto the farm. "No blocks
+    whatsoever": no `W` left in Saltmere, its block in `data/maps.gd`, the `palisade_*` textures and
+    `gen_tiles.py palisade` go. Spawn lists inside the line move out past it (`gen_world.py`: the fox list at town
+    (29, 24) is in the fields). The editor loop (`town_preview.gd`): at least two rounds, each overview viewed.
+  - The look (`render_rocks.py`): one build, in the town's wood. The stakes, rails, posts and gate in the houses' dark
+    timber (`render_buildings.py`'s `timber_dark`: the town's `weathered_brown_planks` at its darkness, not greyed).
+    Regular stakes: one height (1.8 m), upright, evenly spaced, the same split section and axe point; only the grain
+    and a little tone vary (no leaning, broken, missing or patched stakes); variants differ in grain, tone and the
+    bank's dressing. The gate built like the fence: its posts two taller squared stakes of the same timber, its two
+    leaves panels of the same pointed stakes on the same two rails, swung open, a plain lintel beam of the same
+    timber, no roof; the lantern on its post as before. Pieces: runs along x and y (2 and 4 long, 3 variants),
+    the corners the line needs, ends at the shore, gates along x and y; lengths alternate so no run stands beside
+    itself.
+  - Draft: the whole set at 8 samples (`RENDER_DRAFT=1`, a few minutes here), so no `W` shows, on the new line: the
+    north gate from the road inland, the west gate from the lane, and the town and farm zoomed out, one sheet
+    `tools/mockups/rampart_draft2.png`, sent with one or two tap questions; a "no" means another draft round. Then the
+    full set renders here on the CPU (owner, 2026-12-01: "Render here").
+  - Test: `rocks.gd` `check_rampart` (as `check_quay`): every rampart piece in Saltmere's table placed, `'#'` solid,
+    `'o'` walkable, each gate passed from outside to inside; no `W` in Saltmere's rows; `gen_world.py`'s game checks;
+    `town_view` passes; the playthrough leaves by the north gate (it prints the gate tile it crossed); all tests pass.
+  - Images: the north gate from the road inland and the town and farm zoomed out at 1920x1080 by day, one sheet
+    `tools/mockups/rampart.png`, viewed once.
+  - Files: `tools/render_rocks.py`, `tiles/saltmere/` (new `rock_rampart_*`/`rockshadow_rampart_*`, `palisade_*`
+    gone), `data/props.gd`, `tools/town.py`, `tools/gen_world.py`, `tools/gen_tiles.py` (the palisade goes),
+    `data/world_saltmere.gd`, `data/spawns.gd`, `data/maps.gd`, `world.gd` (if needed), `tools/tests/rocks.gd`,
+    `tools/tests/playthrough.gd`, `tools/tests/town_preview.gd`, `tools/mockups/rampart_draft2.png`,
     `tools/mockups/rampart.png`, `CLAUDE.md`.
 
 - [ ] **T99 Rock kit v3: the blend and stairs along the face** — model:
@@ -917,4 +919,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-12-01 | T95 The town's ground by use | DONE | ~40 | local `run_all.sh`: all 25 pass (`town_view` 433 route tiles, none hidden; `palette` pass); CI on the PR | Top model. Step check: `main` still listed T94b, whose commit reached #149's branch two minutes after #149 merged; on the owner's word this PR carries it (cherry-picked unchanged). `tools/town.py` `GROUND`: the town's ground as 18 hand-written areas laid in order, each with what it is for: cobbles on the quay, the market and the road's last stretch (y 50-53, from the lamp and Warden Hale down); packed earth on the road inland above that, the coast road east, the lanes to the west gate and the landing, the path to the farmhouse gate, the smithy's front, the Gull's and Saltcooper's doorsteps, the warehouse's back yard (from its hurdles, grass between it and the road: round 1 had them as one patch) and the yards in Chandler's and Ropewalker's L; soil for Netmender's kitchen plot; sand at the landing; the causeway and the ledge as before. Two preview rounds, each overview viewed; no border read wrong, so `"splat"` and the decals are unchanged and `gen_world.py` needed no change. `town_view` still checks only cobbled tiles, so the road inland's earthen part (unmoved buildings, passed before) drops out of its count. Sheet `tools/mockups/town_ground.png`. |
 | 2026-12-01 | T96 The water's edge | DONE | ~46 | local `run_all.sh`: all 25 pass (`town_view` 433 route tiles, none hidden; `perf_render` town plaza 249, forest 179, shore 197 draw calls); CI run 332 green on the code commit (6b7952b; the later commits change only `PLAN.md`, which CI skips) | Top model. `world.gd` `build_shore`: a shore field baked at load (per tile, a chamfer distance to the water line through its own kind, 4 tiles inland to 10 out, and how open the sea is from 8-tile cells), one RG8 texture read by both shaders at the same wandered point as the water line: `water.gdshader` lightens the shallows over a sand bed and deepens them to today's sea (the texture's blotches halved toward its mean), and draws a foam line that swells as each wave breaks, a crest rolling in from two tiles out, broken into pieces, faint in the basin; `ground.gdshader` gives `"splat"` `"beach"` grounds (sand) a wet, glossier band and the swash running up it, its foamy edge in step with the waves. `sea_past`: the water mesh runs 64 tiles on past the south edge and round its corners. The tide line: `gen_tiles.py tide` (`decal_wrack_0-3`, `decal_shingle_0-2`), laid by `"tide_line"` along the wet band's top. `town_preview.gd`'s zoomed-out shots now build every sector in view (the black left in its overview was unbuilt land past x 160, not sea). Two preview rounds (round 1's wrack read as sticks: made matted). `build_shore` costs ~120 ms of Saltmere's load (GDScript over 65k tiles; `perf_logic` read 447 ms in all). `pow()` of a negative base is undefined in GLSL, so the foam's falloffs square by hand. Sheet `tools/mockups/shore.png`. |
 | 2026-12-01 | T98 The rampart, rendered | STOPPED | ~80 (over the 65) | local: `rocks`, `town_view` pass (438 route tiles, none hidden); CI run 336 green on the PR (7437dfe) | Top model. Step check: `main` at T97's merge, no other copy. `render_rocks.py` `RAMPART`: split oak stakes (the town's plank photo greyed), six a tile so pieces meet without a seam, lashed to two rails on the face seen, on a grassed earth bank with nettles, tufts and stones, its noise fading at joins; `rampart_x2/x4/y2/y4` (3 variants), `corner_in`/`corner_out`, `end`, `gate_x`/`gate_y` (posts, lintel, knee braces, a shingled roof, both leaves swung back over the stakes, a lantern), `wicket` (the farmhouse gate); the footprint by tile, `'o'` an opening (`world.gd`: walkable, sorted as the piece; `rocklantern_` lit at night like a door lantern). `town.py` chained them round today's wall (the corners and gates fixed the lengths: the east wall one tile longer). Draft (x4, y4, gate_x at 8 samples, ~1 min): the owner said no (the card's draft line holds the answers): round the outside of the farm area, wood like the houses, regular stakes, a gate like the fence, no blocks. That layout is a decision the card didn't cover and the budget was spent, so stopped: the draft renders deleted (the map keeps `W` as before), the code kept. |
+| 2026-12-01 | Owner request: T98's new card | DONE | ~8 | none (`.md` only) | Top model, the T98 session after its PR #153 merged. Owner: "Redo T98 next: write its new card first". T98 re-carded from the owner's round-1 answers ("The rampart round the farm", budget 70): the line round the outside of the farm, no house within 2 tiles, gates where today's roads cross it, the `W` line and its block, textures and script gone, the fox list in the fields moved out; the look in the houses' dark timber, regular stakes, the gate built like the fence (stake leaves on the rails, a plain lintel, no roof, the lantern kept); a draft of the whole set at 8 samples so no `W` shows; rendered here. Queue: T98, T99, T100, Gate 13c. |
 | 2026-12-01 | T97 The quay wall | DONE | ~85 (over the 65: the draft round, a worker restart, two test fixes) | local: `rocks` (7 quay pieces, 12 edge tiles, 5 treads), `town_view` (438 route tiles, none hidden) pass after the fixes (the playthrough re-run under xvfb hit my 600 s timeout, not a failure); the full `run_all.sh` before them: all pass but those two (`playthrough`, `render_budget` worst 259 draw calls); CI run 334 green on the PR | Top model. Step check: `main` showed T96 (PR #151 open, green); the owner merged it, then this session. `render_rocks.py` `QUAY`: dressed granite (CC0 `granite_tile`'s slab middle) in quarry-faced courses, long coping, rings, bollards, weed, barnacles and rubble at the foot; pieces `quay_end_l`, `quay_steps` (a flight along the face, against it), `quay_run4`, `quay_turn`, `quay_side2`/`quay_side4` (edge on), `quay_end_r` (falls to the sea, the causeway on at the water's level); `town.py` `QUAY_WALL` chains them along the front (u -36..-14) and down the basin's east side, the basin starting at v 101. Draft (`tools/mockups/quay_draft.png`, 8 samples, `RENDER_DRAFT=1` in `render_device.samples`, used by `render_buildings.new_scene` and, one line, `render_props3d.render_passes`, which sets its own samples): the owner tapped "darker, warmer" stone and "one boat at the steps, the other out in the basin" (one moored just off the steps' foot, one in the basin). Full set rendered here on the CPU (owner: "render here", no Kaggle): 13 renders in 83 s. Departures: 1.33 m high, not "about 1.2", so the lip lands one tile up on the grid; `quay_run2` dropped (the chain needs none); `town_view.gd` now skips solid tiles (the cobbles under the face are never stood on); the side pieces' water column under the coping is `s` in the mask but stays water. Sheet: `tools/mockups/quay.png`. |

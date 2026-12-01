@@ -47,7 +47,16 @@ R = 0.7                          # corner radius (tiles)
 LEAN = 0.04                      # the face leans back 4 cm per metre
 STRIP = 0.3                      # depth of the grass edge behind the lip (tiles); fades out to the ground
 #   (a hero on the first row behind a face stands ~11 px above its lip on screen: the edge, tufts and sea pinks stay under that)
-STEP_D = 2.8                     # the stair's run (tiles) out in front of its face
+# T99: the blend and the flight along the face
+TURF = (0.1, 0.34)               # m: how far the map's grass hangs over the lip and down the face (ragged)
+LIP_SOIL = (0.08, 0.2)           # m: the soil showing under the turf, below its ragged edge
+FOOT_REACH = (0.5, 1.0)          # tiles: how far the foot's soil, scree and tufts spread onto the lower ground
+FLIGHT_IN, FLIGHT_OUT = 0.75, 0.45     # tiles: a flight's treads run from inside the face to this far in front of it
+LANDING = 0.5                    # tiles: the top tread, flush with the lip, at the flight's left end
+# the rock's tone (T99, chosen in the --preview rows): HSV value and saturation over the scans' brown, and how
+# much the crevices darken (ambient occlusion: its mix and distance m)
+TONES = {"a_today": (1.45, 0.30, 0.85, 0.35), "b_lighter": (1.75, 0.26, 0.95, 0.4), "c_light": (2.05, 0.22, 1.0, 0.55)}
+TONE = "c_light"         # the owner, T99 draft round 1
 
 # Where each piece meets the next, screen-left to screen-right (frame tiles): (left join, right join);
 # None = a free end. A chain: end_l, run_x*/steps, corner_out, run_y*, corner_in, run_x*, ..., run_y*, end_r.
@@ -100,9 +109,9 @@ CLIFFS = {
                             _line((.5 + R, -.5), (2.5, -.5))]),
     "end_l": dict(path=[_line((-.5, .5), (1.5, .5))], free=(True, False)),
     "end_r": dict(path=[_line((.5, 1.5), (.5, -.5))], free=(False, True)),
-    # the stair stands out in front of the face, rising from its foot at y = .5 + STEP_D to the top edge; it sits
-    # at the right of the run so that on screen it stays inside the piece's own columns
-    "steps": dict(path=[_line((-.5, .5), (5.5, .5))], stair=(3.6, 5.2)),
+    # T99: a flight along the face (x from, x to): its landing flush with the lip at the left, down to the right to
+    # its foot on the ground; against the face and cut into it, nothing standing out in front
+    "steps": dict(path=[_line((-.5, .5), (5.5, .5))], stair=(0.2, 4.6)),   # (its foot clear of the next piece's cells)
     # T93e: the lip falls from H_TALL to H0 between these distances along the run (tiles): a shoulder, no cross face
     "step_down": dict(path=[_line((-.5, .5), (3.5, .5))], drop=(1.0, 2.9)),
 }
@@ -120,7 +129,7 @@ RECESS = 0.45            # m behind the base line
 WANDER = 0.4             # tiles: how far the sheet's line may wander inward between joins
 VARIANTS = 3             # renders of every run (rock_<id>_<n>); corners, ends and steps one each
 # tiers along a face: (start, as a share of its height; heights (m); the rock's front relative to the base line (m))
-TIERS = [(0.0, (1.2, 1.8), (-0.15, 0.1)), (0.34, (0.9, 1.3), (-0.3, -0.02)), (0.62, (0.6, 1.0), (-0.45, -0.12))]
+TIERS = [(0.0, (1.2, 1.8), (-0.15, 0.1)), (0.34, (0.9, 1.3), (-0.3, -0.02)), (0.6, (0.8, 1.15), (-0.38, -0.08))]   # T99: the top course up under the turf
 # the same three stones at every join (scan index, height m, base z m, front m, turn from the face's direction):
 # each piece keeps its own side of the join plane, so neighbours meet in one stone
 JOIN_STONES = [(0, 1.45, -0.1, -0.05, 0.6), (1, 1.0, 1.0, -0.25, 2.1), (2, 0.75, 1.8, -0.4, 4.0)]
@@ -143,7 +152,7 @@ CRAGS = {
 STRETCH = 1.35           # a crag's stone (a scan stood on its long axis) may be stretched upward this much
 # a tall face's tiers: twice as many courses of the 128 px faces' rocks, not bigger rocks
 TIERS_TALL = [(0.0, (1.9, 2.6), (-0.15, 0.1)), (0.2, (1.6, 2.2), (-0.22, 0.04)), (0.38, (1.4, 1.9), (-0.3, -0.02)),
-              (0.56, (1.1, 1.6), (-0.38, -0.08)), (0.74, (0.8, 1.2), (-0.45, -0.12))]
+              (0.56, (1.1, 1.6), (-0.38, -0.08)), (0.74, (1.0, 1.4), (-0.38, -0.08))]
 # CC0 Poly Haven plants (render_props3d.py's bushes, shrubs and ferns), kept in a library like the scans
 PLANT_ASSETS = ["searsia_lucida", "shrub_sorrel_01", "wild_rooibos_bush", "fern_02"]
 PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
@@ -1067,11 +1076,24 @@ def rock_lump(parts, rng, name, centre_xy, r, squash=(1.0, 0.8, 0.5), shore=Fals
     parts.add(name, V, F, mat, tint=tint, cls=cls)
 
 
-def tufts_and_pinks(parts, rng, spots, shore):
-    """Grass tufts and sea pinks (thrift) at world points `spots` (n,3) along the top edge."""
+def tufts_and_pinks(parts, rng, spots, shore, pinks=0.24, hang=None):
+    """Grass tufts and sea pinks (thrift) at world points `spots` (n,3) along the top edge. T99: hang (n,3), world
+    outward directions: the blades hang over the lip instead of standing up."""
     V, F, C = [], [], []
-    for p in spots:
-        if rng.random() < 0.24:                      # a sea-pink cushion: green mound, pink heads
+    for si, p in enumerate(spots):
+        if hang is not None:                         # T99: blades hanging over the edge of the turf
+            for _ in range(rng.integers(3, 7)):
+                b = p + np.array([rng.normal(0, 0.03), rng.normal(0, 0.03), rng.uniform(-0.01, 0.02)])
+                a = rng.uniform(0, math.pi)
+                side = np.array([math.cos(a), math.sin(a), 0]) * 0.011
+                tip = b + hang[si] * rng.uniform(0.02, 0.07) + np.array([rng.normal(0, 0.03), rng.normal(0, 0.03),
+                                                                          -rng.uniform(0.06, 0.16)])
+                k = len(V)
+                V += [b - side, b + side, tip]
+                F.append([k, k + 1, k + 2])
+                C += [list(np.array([0.20, 0.27, 0.07]) * rng.uniform(0.7, 1.3)) + [0.0]] * 3
+            continue
+        if rng.random() < pinks:                     # a sea-pink cushion: green mound, pink heads
             for _ in range(rng.integers(5, 9)):
                 q = p + np.array([rng.normal(0, 0.03), rng.normal(0, 0.03), rng.uniform(0.025, 0.055)])
                 k = len(V)
@@ -1130,6 +1152,12 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     bulge = bulge * (1 - smooth((Z - (h[:, None] - 0.6)) / 0.5))     # a clean lip line: the ground behind it is the map's
     wander = -WANDER * U * w * np.clip(0.55 + wsum(waves(rng, 1, 5, 1.2, 4.0, 0.45), ts * U), 0, 1)
     off = -LEAN * Z + strata + tex + W * bulge - RECESS + wander[:, None]
+    if "stair" in spec:                  # T99: under the flight the rock comes forward to its front: the stair is cut
+        xa, xb = spec["stair"]           # into the face, its treads on the rock, nothing standing out beyond it
+        nfl = round(8 * H_M / H0)
+        zl = np.array([flight_z(t, xa, xb, nfl) - 1.25 * H_M / nfl if xa - 0.1 < t - 0.5 < xb + 0.05 else -9.0 for t in ts])
+        fwd = smooth((zl[:, None] - Z) / 0.1 + 0.5)
+        off = off * (1 - fwd) + (FLIGHT_OUT * U - 0.04 - 0.3 * LEAN * Z + 0.6 * tex + 0.5 * strata) * fwd
     off -= 0.08 * smooth((Z - (h[:, None] - 0.15)) / 0.15) ** 2           # the lip rounds over
     XY = P[:, None, :] + N[:, None, :] * (off / U)[..., None]
     V = world(XY[..., 0], XY[..., 1], Z, TILE_M)
@@ -1140,8 +1168,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     tint = np.ones(Z.shape + (3,)) * 0.85
     tint = tint * (1 + lich[..., None] * (np.array([1.2, 1.16, 0.98]) - 1) * 0.8)
     tint = tint * (1 - 0.28 * streak)[..., None]
-    tb = smooth((Z - (h[:, None] - 0.38)) / 0.32)[..., None]
-    tint = tint * (1 - tb) + np.array([0.58, 0.6, 0.38]) * tb
+    # (T99: no band of earth painted on the sheet's top any more: the map's turf and soil hang over it, below)
     wet = np.zeros_like(Z)
     if shore:
         n1 = wsum(waves(rng, 1, 6, 0.4, 1.5, 0.12), TM)
@@ -1168,32 +1195,102 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     parts.add("edge", world(SXY[..., 0], SXY[..., 1], SZ, TILE_M).reshape(-1, 3), grid_faces(len(ts), nk + 1), "grass",
               np.stack([np.repeat(phase[:, None] / 2, nk + 1, 1), -DK * STRIP / 2], -1).reshape(-1, 2),
               np.concatenate([gt, alpha[..., None]], -1).reshape(-1, 4), None, "top")
-    # at the foot: scree on land, a line of foam in water
+    # T99: the turf hangs over the lip and down the face, ragged, the soil under it showing below (the map's own grass
+    # and soil photos): the raised ground gives way over the edge, no band that reads as another ground
+    along = (ts * U)[:, None]
+    rows = len(ts)
+
+    def on_face(zz, out_m):                  # grid xy on the sheet at heights zz (rows, k), out_m in front of it
+        fi = np.clip(zz / h[:, None] * (nv - 1), 0, nv - 1)
+        a0 = np.floor(fi).astype(int)
+        a1, fr = np.minimum(a0 + 1, nv - 1), fi - np.floor(fi)
+        r_ = np.arange(rows)[:, None]
+        o = off[r_, a0] * (1 - fr) + off[r_, a1] * fr + out_m
+        return P[:, None, :] + N[:, None, :] * (o / U)[..., None]
+    d1 = TURF[0] + (TURF[1] - TURF[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 7, 0.25, 1.4, 0.4), ts * U), 0, 1)
+    d2 = d1 + LIP_SOIL[0] + (LIP_SOIL[1] - LIP_SOIL[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 6, 0.2, 1.0, 0.4), ts * U), 0, 1)
+    for name, mat, dd, out_m, shade in (("lipsoil", "soil", d2, 0.012, 0.8), ("turf", "grass", d1, 0.03, 1.0)):
+        fk = np.linspace(0, 1, 9)
+        DEP = (dd[:, None] + 0.06) * fk[None, :]                    # m below the lip
+        ZZ = np.maximum(h[:, None] - DEP, 0.0)
+        TXY = on_face(ZZ, out_m + 0.02 * smooth(1 - fk / 0.3)[None, :])
+        rag = wsum(waves(rng, 2, 12, 0.03, 0.18, 0.5), along + 0 * DEP, DEP)
+        al = np.clip((dd[:, None] - DEP) / 0.05 + 0.4 + rag, 0, 1)
+        tn = np.ones(DEP.shape + (3,)) * shade * (1 - 0.25 * smooth(DEP / 0.3))[..., None]
+        parts.add(name, world(TXY[..., 0], TXY[..., 1], ZZ + 0.012 * (1 - fk[None, :]), TILE_M).reshape(-1, 3),
+                  grid_faces(rows, len(fk)), mat, np.stack([np.repeat(phase[:, None] / 2, len(fk), 1), DEP / U / 2], -1).reshape(-1, 2),
+                  np.concatenate([tn, al[..., None]], -1).reshape(-1, 4), None, None)
+    fl = spec.get("stair")
+    in_flight = (lambda t: fl[0] + 0.5 - 0.3 < t < fl[1] + 0.5 + 0.3) if fl else (lambda t: False)
+    hidx = [i for i in rng.integers(0, rows, int(T * 9)) if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6)]
+    if hidx:
+        hz = h[hidx] - d1[hidx] * rng.uniform(0.6, 1.0, len(hidx))
+        q = P[hidx] + N[hidx] * ((np.array([np.interp(z, Z[i], off[i]) for i, z in zip(hidx, hz)]) + 0.035) / U)[:, None]
+        hw = world(np.array([N[i][0] for i in hidx]), np.array([N[i][1] for i in hidx]), np.zeros(len(hidx)), TILE_M)
+        hw /= np.linalg.norm(hw, axis=1, keepdims=True)
+        tufts_and_pinks(parts, rng, world(q[:, 0], q[:, 1], hz, TILE_M), shore, hang=hw)
+    # T99: the foot: on land soil, scree and tufts spread half a tile to a tile onto the lower ground and fade into it;
+    # in the sea wet stones, a sandy shallow and broken foam. None of it casts a shadow (make(): NOCAST)
+    reach = FOOT_REACH[0] + (FOOT_REACH[1] - FOOT_REACH[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 6, 0.6, 2.5, 0.45), ts * U), 0, 1)
+    endfade = np.ones_like(ts)
+    for end, x in ((0, ts), (1, T - ts)):
+        if free[end]:
+            endfade = endfade * smooth(x / 1.7)
+    sk = np.linspace(0, 1, 9)
+    SD = reach[:, None] * sk[None, :]                                # tiles out from the base line
+    foot = XY[:, 0, :]
+    KXY = foot[:, None, :] + N[:, None, :] * ((P - foot) * N).sum(1)[:, None, None] + N[:, None, :] * SD[..., None]
+    KXY[:, 0, :] = foot                                               # (from under the face's foot)
+    kn = w[:, None] * wsum(waves(rng, 2, 10, 0.1, 0.6, 0.4), along + 0 * SD, SD * U)
+    skirt_uv = np.stack([np.repeat(phase[:, None] / 2, len(sk), 1), SD / 2], -1).reshape(-1, 2)
     if shore:
+        al = np.clip((1 - sk[None, :]) * 1.3 + kn * 0.6 - 0.2, 0, 1) * 0.5 * endfade[:, None]
+        parts.add("shallows", world(KXY[..., 0], KXY[..., 1], 0.003 + 0 * SD, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
+                  "sand", skirt_uv, np.concatenate([np.ones(SD.shape + (3,)) * 0.8, al[..., None]], -1).reshape(-1, 4))
         fk = 5
         fd = np.linspace(0, 1, fk + 1)
         base = P - N * 0.1
-        FXY = base[:, None, :] + N[:, None, :] * (0.42 * fd)[None, :, None]
+        FXY = base[:, None, :] + N[:, None, :] * (0.5 * fd)[None, :, None]
         FD = fd[None, :] + 0 * ts[:, None]
-        fn = wsum(waves(rng, 2, 10, 0.12, 0.7, 0.35), (ts * U)[:, None] + 0 * FD, FD * 0.44)
-        fa = np.clip(1.15 - FD * 1.6 + fn, 0, 1)
+        fn = wsum(waves(rng, 2, 10, 0.12, 0.7, 0.35), along + 0 * FD, FD * 0.5)
+        brk = np.clip(0.35 + wsum(waves(rng, 1, 8, 0.2, 1.1, 0.9), along), 0, 1)       # broken into pieces
+        fa = np.clip(1.1 - FD * 1.7 + fn, 0, 1) * brk * 0.75 * endfade[:, None]
         parts.add("foam", world(FXY[..., 0], FXY[..., 1], 0.012 + 0 * FD, TILE_M).reshape(-1, 3),
-                  grid_faces(len(ts), fk + 1), "foam", None,
+                  grid_faces(rows, fk + 1), "foam", None,
                   np.concatenate([np.ones(FD.shape + (3,)) * 0.9, fa[..., None]], -1).reshape(-1, 4))
+        for k in range(int(T * 4)):                  # wet stones half in the water
+            i = int(rng.integers(0, rows))
+            out = rng.uniform(0, 1) ** 1.5 * reach[i] * 0.7 + 0.05
+            if in_flight(ts[i]) and out < FLIGHT_OUT + 0.2 or rng.random() > endfade[i]:
+                continue
+            r = (0.06 + 0.22 * rng.random() ** 2) * (1 - 0.5 * out / reach[i])
+            rock_lump(parts, rng, "scree", P[i] + N[i] * out + np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05), r,
+                      shore=True)
     else:
-        for k in range(int(T * 5)):
-            i = int(rng.integers(0, len(ts)))
-            r = 0.05 + 0.24 * rng.random() ** 2.4
-            out = abs(rng.normal(0, 0.22)) + 0.02 + r / U * 0.5
-            tang = np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05)
-            rock_lump(parts, rng, "scree", P[i] + N[i] * out + tang, r)
+        al = np.clip((1 - sk[None, :]) * 1.5 + kn - 0.15, 0, 1) ** 1.3 * 0.92 * endfade[:, None]
+        tn = np.ones(SD.shape + (3,)) * (0.72 + 0.28 * smooth(sk))[None, :, None]       # damp and dark under the face
+        parts.add("skirt", world(KXY[..., 0], KXY[..., 1], 0.004 + 0 * SD, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
+                  "soil", skirt_uv, np.concatenate([tn, al[..., None]], -1).reshape(-1, 4))
+        for k in range(int(T * 9)):                  # scree, smaller and sparser further out
+            i = int(rng.integers(0, rows))
+            out = rng.uniform(0, 1) ** 1.6 * reach[i] + 0.02
+            if in_flight(ts[i]) and out < FLIGHT_OUT + 0.15 or rng.random() > endfade[i]:
+                continue
+            r = (0.04 + 0.22 * rng.random() ** 2.4) * (1 - 0.6 * out / reach[i])
+            tg_ = np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05)
+            rock_lump(parts, rng, "scree", P[i] + N[i] * (out + r / U * 0.5) + tg_, r)
+        ti = [i for i in rng.integers(0, rows, int(T * 12)) if rng.random() < endfade[i]]
+        to = np.array([rng.uniform(0.15, 1.0) * reach[i] for i in ti])
+        tp = P[ti] + N[ti] * to[:, None]
+        tufts_and_pinks(parts, rng, world(tp[:, 0], tp[:, 1], np.zeros(len(ti)), TILE_M), shore, pinks=0.0)
     # tufts and sea pinks along the top edge
     idx = rng.integers(0, len(ts), int(T * 16))
     dd = rng.uniform(0.0, 0.07, len(idx))
     sp = lip[idx] - N[idx] * dd[:, None]
     tufts_and_pinks(parts, rng, world(sp[:, 0], sp[:, 1], h[idx] + 0.02, TILE_M), shore)
-    if "stair" in spec:
-        build_stair(parts, rng, *spec["stair"], n=round(8 * H_M / H0))
+    if fl:
+        build_flight(parts, rng, *fl, n=round(8 * H_M / H0))
+        parts.flight = fl[1] - 1.6 * (fl[1] - fl[0] - LANDING) / (round(8 * H_M / H0) - 1)   # x of its lowest steps
     parts.base = (P, N, free)
     parts.lip_h = (P, h)
     rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims)
@@ -1208,7 +1305,8 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
     stair = (spec["stair"][0] + 0.2, spec["stair"][1] + 0.9) if "stair" in spec else None
     idx = lambda t: min(len(ts) - 1, int(np.searchsorted(ts, t)))
     clear = lambda t: not (stair and stair[0] < t < stair[1])
-    inner = lambda t: clear(t) and t > (1.0 if free[0] else 0.1) and t < T - (1.0 if free[1] else 0.1)
+    top = (stair[0] - 0.9, stair[0] + 1.6) if stair else None          # T99: the flight's top, where it meets the lip
+    inner = lambda t: not (top and top[0] < t < top[1]) and t > (1.0 if free[0] else 0.1) and t < T - (1.0 if free[1] else 0.1)
     lipk = sorted(k for k in PDIMS if not k.startswith("plant_fern"))
     footk = sorted(PDIMS)
     if lipk:
@@ -1231,7 +1329,8 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
         t = rng.uniform(0, T)
         if inner(t) and rng.random() < 0.75:
             i = idx(t)
-            parts.strands.append(("creeper", P[i], N[i], tg[i], h[i] - 0.03, rng.uniform(0.5, 0.62 * h[i])))
+            if clear(t):
+                parts.strands.append(("creeper", P[i], N[i], tg[i], h[i] - 0.03, rng.uniform(0.5, 0.62 * h[i])))
     for _ in range(int(T * (14 if shore else 0))):                 # barnacle patches in the splash zone
         t = rng.uniform(0, T)
         if clear(t):
@@ -1258,6 +1357,10 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
     stair = None
     if "stair" in spec:                              # its x range, as distances along the run (t = x + .5)
         stair = (spec["stair"][0] + 0.5 - 0.3, spec["stair"][1] + 0.5 + 0.3)
+        nfl = round(8 * H_M / H0)
+        over = lambda t0, t1: max(flight_z(t, *spec["stair"], nfl) for t in np.linspace(t0 - 0.3, t1 + 0.3, 12)) + 1.9
+        under = lambda t0, t1: min(flight_z(t, *spec["stair"], nfl) if stair[0] < t < stair[1] else 99.0
+                                   for t in np.linspace(t0 - 0.2, t1 + 0.2, 12)) - 1.3 * H_M / nfl
     tiers = TIERS if H_M == H0 else TIERS_TALL           # T93e
     for ti, (zf, (h0, h1), (f0, f1)) in enumerate(tiers):
         t = 0.0
@@ -1279,13 +1382,18 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
             if not outcrop:                               # an ordinary rock stays under the top edge
                 hgt = min(hgt, hat(min(T, tc)) - z0 - 0.08)
                 k = hgt / dz
-            if hgt < 0.3 or tc - r < lo or tc + r > hi or (stair and tc + r > stair[0] and tc - r < stair[1]):
+            fwd = 0.0
+            if stair and tc + r > stair[0] and tc - r < stair[1] and z0 < over(tc - r, tc + r):
+                top = under(tc - r, tc + r)                    # T99: under the flight, brought forward to its front
+                hgt = min(hgt, top - z0)
+                k, fwd = hgt / dz, FLIGHT_OUT * U - 0.12
+            if hgt < 0.3 or tc - r < lo or tc + r > hi:
                 t += 0.25
                 continue
             Pc, Nc, _ = at(tc)
             half = (dx + dy) / 4 * k / U
             back = [(Pc - Nc * (RECESS + 0.15) / U, Nc, True)]      # cut just behind the sheet: relief on the face only
-            parts.rocks.append((nm, Pc + Nc * (rng.uniform(f0, f1) / U - half), z0, k, rng.uniform(0, 2 * math.pi), back,
+            parts.rocks.append((nm, Pc + Nc * ((rng.uniform(f0, f1) + fwd) / U - half), z0, k, rng.uniform(0, 2 * math.pi), back,
                                 (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
             t = tc + r * (rng.uniform(0.4, 0.62) if H_M == H0 else rng.uniform(0.3, 0.48))   # packed: each overlaps the last
     path = spec["path"]
@@ -1306,37 +1414,71 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
                                 [(J, d, e == 0), (J - n * (RECESS + 0.15) / U, n, True)]))
 
 
-def build_stair(parts, rng, xa, xb, n=8):
-    """A flight of rough set stones out in front of an x face, rising from y = .5 + STEP_D to its top edge."""
+def flight_z(t, xa, xb, n):
+    """T99: the tread height (m) over a flight's x range at distance t along its run (t = x + .5); 0 off it."""
+    x = t - 0.5
+    if x < xa or x > xb:
+        return 0.0
+    go = (xb - xa - LANDING) / (n - 1)
+    k = 0 if x < xa + LANDING else min(n - 1, 1 + int((x - xa - LANDING) / go))
+    return H_M * (n - k) / n
+
+
+def set_stone(rng, x0, x1, y0, y1, z0, z1):
+    """T99 round 2: a rough set stone filling a box (grid x, y; z in m): a rounded, chipped block whose top is dressed
+    flat at z1. Returns its world vertices and its faces split by their normal: (the flat top, the rest)."""
+    V0, F = ico(2)
+    V = 0.86 * V0 / np.abs(V0).max(1, keepdims=True) + 0.14 * 1.3 * V0       # a block, its edges worn
+    V = facets(V, rng, 6, (0.72, 0.95)) * (1 + rng.uniform(-0.05, 0.05, (len(V0), 1)))   # chipped, rough-hewn
+    gx = (x0 + x1) / 2 + V[:, 0] * (x1 - x0) / 2
+    gy = (y0 + y1) / 2 + V[:, 1] * (y1 - y0) / 2
+    z = np.minimum((z0 + z1) / 2 + V[:, 2] * (z1 - z0) / 2 * 1.3, z1 + rng.uniform(-0.012, 0.012, len(V)))
+    W = world(gx, gy, np.maximum(z, 0.0), TILE_M)
+    top, side = [], []
+    for f in F:
+        a, b, c = W[f[0]], W[f[1]], W[f[2]]
+        nrm = np.cross(b - a, c - a)
+        up = abs(nrm[2]) / (np.linalg.norm(nrm) + 1e-12)
+        (top if up > 0.8 and min(a[2], b[2], c[2]) > z1 - 0.04 else side).append(list(f))
+    return W, top, side
+
+
+def build_flight(parts, rng, xa, xb, n=8):
+    """T99: a flight along an x face, against it and cut into it: its landing flush with the lip at x = xa (the left),
+    then n - 1 steps down to the right to the last one, a rise above the ground, ending at x = xb. Each step is two or
+    three rough set stones from inside the face (FLIGHT_IN behind the base line) out to FLIGHT_OUT in front of it: its
+    riser faces the right, its outer side a stepped wall of the same stones; nothing stands out beyond it."""
     rise = H_M / n
-    sd = STEP_D * H_M / H0                            # T93e: a tall stair runs twice as far out
-    tread_V, tread_F, tread_C, side_V, side_F = [], [], [], [], []
+    go = (xb - xa - LANDING) / (n - 1)
+    yb, yf = 0.5 - FLIGHT_IN, 0.5 + FLIGHT_OUT
+    tread_V, tread_F, tread_C, side_V, side_F, side_C = [], [], [], [], [], []
     j = lambda a: rng.uniform(-a, a)
     for k in range(n):
-        yf = 0.5 + sd * (1 - k / n)
-        yb = 0.5 + sd * (1 - (k + 1) / n) if k < n - 1 else 0.5 - 0.35
-        cuts = sorted([xa, xb] + list(rng.uniform(xa + 0.35, xb - 0.35, int(rng.integers(1, 3)))))
-        for s0, s1 in zip(cuts[:-1], cuts[1:]):       # each step laid as two or three set stones
-            zt = rise * (k + 1) + (0.03 if k == n - 1 else j(0.03))
-            x0, x1 = s0 + (0.015 if s0 > xa else j(0.03)), s1 - (0.015 if s1 < xb else j(0.03))
-            f = yf + j(0.05)
-            c = [world(np.array(x), np.array(y), np.array(z), TILE_M) for x, y, z in
-                 ((x0, yb, 0), (x1, yb, 0), (x1, f, 0), (x0, f, 0), (x0, yb, zt + j(0.02)), (x1, yb, zt + j(0.02)),
-                  (x1 - 0.03, f + j(0.03), zt - 0.035 + j(0.02)), (x0 + 0.03, f + j(0.03), zt - 0.035 + j(0.02)))]
+        x0 = xa if k == 0 else xa + LANDING + go * (k - 1)
+        x1 = xa + LANDING + go * k
+        zt = H_M - rise * k + (0.0 if k == 0 else j(0.025))
+        cuts = sorted([yb, yf] + list(rng.uniform(yb + 0.35, yf - 0.3, int(rng.integers(1, 3)))))
+        for s0, s1 in zip(cuts[:-1], cuts[1:]):           # set stones across the tread
+            a0, a1 = x0 + j(0.04), x1 + 0.03 + j(0.03)       # each stone runs a little under the next step's
+            b0, b1 = s0 + (0.012 if s0 > yb else 0.0), s1 - (0.012 if s1 < yf else j(0.03))
+            zb = max(0.0, zt - 1.6 * rise)                    # set on the rock under it (build_cliff's buttress)
+            W_, top, side = set_stone(rng, a0, a1, b0, b1, zb, zt + j(0.015))
+            c = [world(np.array(x), np.array(y), np.array(z), TILE_M) for x, y, z in        # the rays meet the step's
+                 ((a0, b0, zb), (a1, b0, zb), (a1, b1, zb), (a0, b1, zb), (a0, b0, zt), (a1, b0, zt), (a1, b1, zt),
+                  (a0, b1, zt))]                                                        # box, not the rough stone
+            parts.extra.append((np.array(c), [[4, 5, 6, 7]], "tread"))
+            parts.extra.append((np.array(c), [[1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [0, 1, 5, 4]], "body"))
+            g = rng.uniform(1.05, 1.4)                        # T99 round 2: lighter, rougher stones (owner)
             k0 = len(tread_V)
-            tread_V += c
-            tread_F += [[k0 + 4, k0 + 7, k0 + 6, k0 + 5], [k0 + 3, k0 + 2, k0 + 6, k0 + 7]]   # top, riser (toward +y)
-            g = rng.uniform(0.9, 1.15)
-            tread_C += [[g * 1.06, g * 1.04, g, 0.0]] * 8
-            tread_F += [[k0 + 0, k0 + 3, k0 + 7, k0 + 4], [k0 + 1, k0 + 5, k0 + 6, k0 + 2]] if s0 > xa and s1 < xb else []
-            if s0 == xa or s1 == xb:                 # the flight's outer sides
-                k1 = len(side_V)
-                side_V += c
-                side_F += [[k1 + 0, k1 + 3, k1 + 7, k1 + 4]] if s0 == xa else []
-                side_F += [[k1 + 1, k1 + 5, k1 + 6, k1 + 2]] if s1 == xb else []
-                side_F.append([k1 + 0, k1 + 4, k1 + 5, k1 + 1])
-    parts.add("treads", np.array(tread_V), tread_F, "box", tint=np.array(tread_C), cls="tread")
-    parts.add("stair_sides", np.array(side_V), side_F, "box", tint=np.tile([0.95, 0.94, 0.9, 0.0], (len(side_V), 1)), cls="body")
+            tread_V += W_.tolist()
+            tread_F += [[k0 + i for i in f] for f in top]
+            tread_C += [[g * 1.05, g * 1.03, g, 0.0]] * len(W_)
+            k1 = len(side_V)
+            side_V += W_.tolist()
+            side_F += [[k1 + i for i in f] for f in side]
+            side_C += [[g * 0.95, g * 0.93, g * 0.9, 0.0]] * len(W_)
+    parts.add("treads", np.array(tread_V), tread_F, "box", tint=np.array(tread_C))
+    parts.add("stair_sides", np.array(side_V), side_F, "box", tint=np.array(side_C))
 
 
 def build_boulder(pid, spec, shore, seed, dims=None):
@@ -1513,11 +1655,11 @@ def material(kind, tex):
         return m
     # "grass" (the top edge, the map's own grass photo) and "foam": faded by the tint's alpha
     out = nt.nodes["Material Output"]
-    if kind == "grass":
+    if kind in ("grass", "soil", "sand"):                 # T99: the map's soil and sand photos too
         uvn = nt.nodes.new("ShaderNodeUVMap")
         uvn.uv_map = "UVMap"
         tg = nt.nodes.new("ShaderNodeTexImage")
-        tg.image = tex["grass"]
+        tg.image = tex[kind]
         nt.links.new(uvn.outputs["UV"], tg.inputs["Vector"])
         mul = nt.nodes.new("ShaderNodeMix")
         mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
@@ -1557,6 +1699,11 @@ def make(parts, mats):
         o = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(o)
         me.materials.append(mats[mat])
+        if name in NOCAST:          # T99: ground layers at the foot: seen, lit and shaded, but they cast nothing
+            o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+
+
+NOCAST = ("skirt", "shallows", "foam")
 
 
 def footprint(parts, boulder):
@@ -1611,11 +1758,13 @@ def footprint(parts, boulder):
     samples = ((0, 0), (0.3, 0), (-0.3, 0), (0, 0.3), (0, -0.3))
     for gy in range(y0, y1 + 1):
         for gx in range(x0, x1 + 1):
+            if getattr(parts, "flight", False) and gy >= 1 and gx >= parts.flight - 0.5 and first(gx, gy) is None:
+                continue        # T99: the ground in front of a flight's lowest steps: the way onto it
             if boulder:
                 if any(above(gx + dx, gy + dy) for dx, dy in samples):
                     cells[(gx, gy)] = "#"
                 continue
-            if first(gx, gy) == "tread" or (getattr(parts, "quay", False) and              # T97: a flight along
+            if first(gx, gy) == "tread" or ((getattr(parts, "quay", False) or getattr(parts, "flight", False) is not False) and  # T97, T99: along
                                             any(first(gx + dx, gy + dy) == "tread" for dx, dy in samples)):   # the face
                 cells[(gx, gy)] = "s"
             elif any(first(gx + dx, gy + dy) in ("body", "rock") for dx, dy in samples):
@@ -1632,6 +1781,19 @@ def footprint(parts, boulder):
 
 def lib_path(kind):
     return os.path.join(HERE, ".cache", "rocks_lib_%s.blend" % kind), os.path.join(HERE, ".cache", "rocks_lib_%s.json" % kind)
+
+
+def set_tone(mat, tone=None):
+    """T99: the rock's grey and its crevices (TONES) on a dressed material: its HSV node and its occlusion's mix."""
+    v, sat, mixf, dist = TONES[tone or TONE]
+    for nd in mat.node_tree.nodes if mat.use_nodes else []:
+        if nd.type == "HUE_SAT":
+            nd.inputs["Saturation"].default_value, nd.inputs["Value"].default_value = sat, v
+        elif nd.type == "AMBIENT_OCCLUSION":
+            nd.inputs["Distance"].default_value = dist
+            for lk in nd.outputs["Color"].links:
+                if lk.to_node.type == "MIX":
+                    sock(lk.to_node.inputs, "Factor_Float").default_value = mixf
 
 
 def dress(mat, kind):
@@ -1960,7 +2122,7 @@ def drape(parts, rng):
     return out
 
 
-def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
+def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=None):
     """Renders variant n of a piece; writes rock_<pid>_<n>.png and rockshadow_<pid>_<n>.png (unless preview) and
     returns its cells and where the piece's frame origin lies in both images."""
     import bpy
@@ -1999,15 +2161,17 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
     sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = sky
     tex = {"diff": bpy.data.images.load(os.path.join(CACHE, "%s_diff_1k.jpg" % ROCK)),
            "nor": bpy.data.images.load(os.path.join(CACHE, "%s_nor_gl_1k.jpg" % ROCK)),
-           "grass": bpy.data.images.load(os.path.join(HERE, "..", "tiles", "saltmere", "grass.png"))}
+           "grass": bpy.data.images.load(os.path.join(HERE, "..", "tiles", "saltmere", "grass.png")),
+           "soil": bpy.data.images.load(os.path.join(HERE, "..", "tiles", "saltmere", "soil.png")),
+           "sand": bpy.data.images.load(os.path.join(HERE, "..", "tiles", "saltmere", "sand.png"))}
     tex["nor"].colorspace_settings.name = "Non-Color"
     if quay:
         tex["diff"] = bpy.data.images.load(granite_image())
     flat = (LIGHTS["houses"][0] * 0.707 + LIGHTS["houses"][1]) / (sun * 0.707 + sky)   # the grass edge lit like the map's grass
     for i, (name, V, F, mat, uv, tint, mixw, cls) in enumerate(parts.list):
-        if mat in ("grass", "plant"):
+        if mat in ("grass", "plant", "soil", "sand"):
             tint[:, :3] *= flat
-    mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant")}
+    mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant", "soil", "sand")}
     if ramp:                           # T98: the stakes' grain from the town's timber photo, greyed; stones of the rock photo
         from polyhaven import photo
         photo(WOOD_TEX, kind="nor_gl")
@@ -2029,12 +2193,20 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
         cells = footprint(parts, boulder)
     else:
         dress(mats["rock"], kind)      # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
+        dress(mats["box"], kind)       # T99: the scree and the flight's stones too
         make(parts, mats)
         make_rocks(parts, kind)
+        for m in bpy.data.materials:   # T99: one tone (TONES) on the sheet, the scans and the stones
+            set_tone(m, tone)
         cells = footprint(parts, boulder)
         make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
         make_plants(parts)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
+    if not quay and not ramp:          # T99: a soft contact shadow (blurred ~4 px)
+        for ax in (0, 1, 0, 1):
+            k = np.ones(5) / 5
+            shadow = np.apply_along_axis(lambda r: np.convolve(r, k, mode="same"), ax, shadow)
+        shadow[shadow < 0.03] = 0.0
     if not boulder and not ramp:     # a cliff's shadow only on the low ground: in front of its face, or beyond a free end
         P, N, free = parts.base
         ys, xs = np.nonzero(shadow > 0)
@@ -2103,24 +2275,27 @@ def render_piece(pid, disp, dims, anchors, tmp):
 
 
 def preview(path, disp, dims, tmp):
-    """A contact sheet: the land and shore run_x4 under each of LIGHTS, beside the slice's cottage, on the map's grass."""
-    tiles = []
-    for light in LIGHTS:
-        for pid in ("run_x4", "shore_run_x4"):
-            tiles.append(("%s  %s" % (pid, light), render_variant(pid, 0, disp, dims, tmp, light, preview=True)))
-    tiles.append(("bld_kit_netmender (the slice's look)", Image.open(os.path.join(OUT, "bld_kit_netmender.png")).convert("RGBA")))
-    cw_, ch_ = max(t.width for _, t in tiles) + 20, max(t.height for _, t in tiles) + 40
-    grass = Image.open(os.path.join(OUT, "grass.png")).convert("RGBA")
-    sheet = Image.new("RGBA", (3 * cw_, ((len(tiles) + 2) // 3) * ch_))
-    for y in range(0, sheet.height, grass.height):
-        for x in range(0, sheet.width, grass.width):
-            sheet.paste(grass, (x, y))
+    """T99: the tone rows: under each of TONES the land run_x4 on the map's grass and the shore run_x4 on its sand,
+    beside the slice's cottage on grass (T93d compared LIGHTS the same way)."""
     from PIL import ImageDraw
+    cot = Image.open(os.path.join(OUT, "bld_kit_netmender.png")).convert("RGBA")
+    rows = [[("run_x4  tone %s" % t, render_variant("run_x4", 0, disp, dims, tmp, preview=True, tone=t), "grass"),
+             ("shore_run_x4  tone %s" % t, render_variant("shore_run_x4", 0, disp, dims, tmp, preview=True, tone=t), "sand"),
+             ("bld_kit_netmender (the slice)", cot, "grass")] for t in TONES]
+    cw_ = max(im.width for r in rows for _, im, _ in r) + 20
+    ch_ = max(im.height for r in rows for _, im, _ in r) + 40
+    sheet = Image.new("RGBA", (3 * cw_, len(rows) * ch_))
     dr = ImageDraw.Draw(sheet)
-    for i, (label, im) in enumerate(tiles):
-        ox, oy = (i % 3) * cw_, (i // 3) * ch_
-        sheet.alpha_composite(im, (ox + (cw_ - im.width) // 2, oy + ch_ - 10 - im.height))
-        dr.text((ox + 10, oy + 8), label, fill=(255, 255, 240, 255))
+    for j, r in enumerate(rows):
+        for i, (label, im, ground) in enumerate(r):
+            g = Image.open(os.path.join(OUT, ground + ".png")).convert("RGBA")
+            ox, oy = i * cw_, j * ch_
+            for y in range(0, ch_, g.height):
+                for x in range(0, cw_, g.width):
+                    sheet.paste(g, (ox + x, oy + y), None)
+            sheet.paste((0, 0, 0, 255), (ox + cw_ - 2, oy, ox + cw_, oy + ch_))
+            sheet.alpha_composite(im, (ox + (cw_ - im.width) // 2, oy + ch_ - 10 - im.height))
+            dr.text((ox + 10, oy + 8), label, fill=(255, 255, 240, 255))
     sheet.convert("RGB").save(path)
     print("wrote", path)
 

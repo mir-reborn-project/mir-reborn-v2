@@ -34,6 +34,12 @@ func _process(delta: float) -> bool:
 	var p: Vector2i = shots[step][1] + TOWN
 	g.player = p; g.draw_grid = Vector2(p); g.target = p
 	g.world.update_sectors(true)
+	if shots[step][2] < 1.0:   # T96: zoomed out, every sector in view is built (the game builds those near the hero), so no black
+		var hs: Vector2i = g.world.sector_of(p)
+		for sy in range(hs.y - 5, hs.y + 3):
+			for sx in range(hs.x - 5, hs.x + 6):
+				if sx >= 0 and sy >= 0 and sx * 16 < g.map_w and sy * 16 < g.map_h and not g.world.built.has(Vector2i(sx, sy)):
+					g.world.build_sector(Vector2i(sx, sy))
 	g.camera.zoom = Vector2.ONE * shots[step][2]
 	g.hud.visible = shots[step][2] == 1.0
 	g.daynight.time = 0.0 if shots[step][0].ends_with("_night") else 0.5

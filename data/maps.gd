@@ -48,7 +48,13 @@
 #                   "rigid" grounds with straight crisp edges, "warp_large" (extra wander, big slow bulges, default 0), "warp" (tiles a
 #                   border may wander), "softness", "patch_strength", "antitile",
 #                   "edge_grime" (darker borders), "wall_shadow" (floor darkening
-#                   at the foot of walls, cliffs and hedges).
+#                   at the foot of walls, cliffs and hedges), "shore_calm" and
+#                   "shore_warp" (T93: a clean water line; with it, T96's
+#                   shallows and foam), "beach" (T96: grounds with a wet band
+#                   and the swash above the water line).
+#   "tide_line"     T96: {"ground": [grounds], "kinds": [decal kinds], "share":
+#                   decals per tile, "at": tiles inland of the water line}: wrack
+#                   and shingle along the top of the wet band.
 #   "start_view"    tile the camera looks at while the start screen is up (Saltmere: the
 #                   north-east wood); without it the view sits on screen (0, 0)
 #   "wildlife"      {NPC kind: [tiles]}: the wood's animals (stag, hind, boar, hare, rook), placed
@@ -118,7 +124,10 @@ const MAPS := {
 			"warp_large": 1.2,
 			"shore_calm": 1.0,       # T93: one clean, slightly ragged shore (ground.gdshader)
 			"shore_warp": 0.22,
+			"beach": ["sand"],       # T96: a wet band and the swash above the water line (ground.gdshader)
 		},
+		# T96: wrack and shingle along the top of the wet band, "at" tiles inland of the water line
+		"tide_line": {"ground": ["sand"], "kinds": ["wrack", "wrack", "shingle"], "share": 1.1, "at": 1.05},
 		"start_view": Vector2i(71, 10) + TOWN,
 		# T58: the wood's animals, placed by spawn_wildlife (NPC_TYPES kinds with "wild": true)
 		"wildlife": {

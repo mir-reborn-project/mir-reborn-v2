@@ -324,6 +324,15 @@ Rebuild order:
 Downloads cache in `tools/.cache/` (git-ignored). Credits: `tiles/CREDITS.md`,
 `sounds/CREDITS.md`.
 
+Rendering on a GPU (owner request, 2026-11-29): `tools/kaggle_render.py` runs one render command on
+Kaggle's free GPU and pushes what changed to a new `kaggle-render-<date>-<time>` branch (its docstring
+holds the owner's one-time setup and the cell they paste; check that branch, then open its pull request).
+`RENDER_GPU=1` makes the render scripts use every GPU Blender finds (`tools/render_device.py`: OptiX, then
+CUDA), the CPU otherwise. A rock variant is 95-97% Cycles time (`run_x4` 38 s, `tall_run_x4` 79 s on the
+cloud's 4 cores, 2026-11-28), so a GPU should make it about 3-8x faster. Tested 2026-12-01: `boulder_a` on
+Kaggle's T4 by OptiX in 4 minutes with the setup (bpy, the clone, the rock library), the same as the CPU's
+render (0.06/255 apart, the same anchors), so a run's fixed cost is a few minutes: give Kaggle whole sets.
+
 ## Hard-won gotchas
 - Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the
   1.83 m mannequin = 88 px tall (matches the hero). Directions are "000"–"315",

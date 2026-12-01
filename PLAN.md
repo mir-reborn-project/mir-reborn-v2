@@ -404,6 +404,31 @@ run, where the art cards took 1.2–1.9× theirs (T93e 95 of 50): renders
 and preview rounds are where the calls go, so keep to the rounds a card
 names.
 
+The town before anything else (owner, 2026-12-01: "Lets finish the town
+before we do other things"): the main line runs T94b–T100 and Gate 13c
+before the dungeons; nothing is moved ahead of it.
+
+**A draft first, then the full set once** (owner, 2026-12-01; T97–T100,
+which render new art). Before its full set a card renders the few pieces
+its "Draft" line names, at 8 samples (`RENDER_DRAFT=1`; 32 otherwise: the
+first card to need it adds the switch to `render_buildings.new_scene`,
+whose scene `render_rocks.py` uses too), places them in the gym or
+the town, and shoots them from the game camera at 1920×1080: one sheet
+`tools/mockups/<card>_draft.png` (the card's one look before its final
+one). The session sends the sheet to the owner with one or two tap
+questions and waits for the answer; the answer goes in the Log. A "no"
+means another draft round, never a full render. Then the full set renders
+once:
+- **on Kaggle's GPU** when `tools/kaggle_render.py` is on `main` (PR #146)
+  and the owner has done its one-time setup: the session commits its
+  scripts and pushes its branch, then gives the owner the two lines to set
+  in the notebook, `COMMAND = "python3 tools/<script> <args>"` and
+  `BRANCH = "<the session's branch>"`; when the owner says it has run, the
+  session fetches the `kaggle-render-*` branch the run's log names, checks
+  its renders and merges it into its own branch. The first card to use it
+  logs Kaggle's time beside the CPU's (`run_x4` 38 s, `tall_run_x4` 79 s);
+- **here on the CPU** as before otherwise, or if the Kaggle run fails.
+
 - [ ] **T94b The palette in exported builds** — model: Sonnet (budget 20)
   — `sketch`
   - Why: Gate 13b: the owner "couldn't tell much of a difference" in the
@@ -499,6 +524,8 @@ names.
   - `tools/town.py`: the quay's front and the basin's sides chained from
     the pieces (the causeway's water side too if it reads better); the
     fishing boats moored against the wall; the landing stays a beach.
+  - Draft: a straight run, the turn down the basin's side and the steps,
+    in place on the quay (`tools/mockups/quay_draft.png`).
   - Test: `rocks.gd` covers the pieces (faces solid, the quay walkable to
     its edge, the steps walkable to their last tread above the water);
     `town_view` passes; all tests pass.
@@ -531,6 +558,8 @@ names.
     `POINT`, `stamp()` filling the map's `"rocks"` table (or a `"walls"`
     key read by the same `place_rocks`); `W` and the `palisade_*`
     textures go if nothing else uses them.
+  - Draft: a run along x, a run along y and the north gate, in place on
+    the north wall (`tools/mockups/rampart_draft.png`).
   - Test: the pieces in `gym_rocks` (or a small new gym) checked by
     `rocks.gd` (runs solid, gates walkable); `town_view` passes; the
     playthrough leaves by the north gate; all tests pass.
@@ -562,7 +591,10 @@ names.
     from the foot at one end to the lip at the other, its treads cut into
     the rock or set against it, nothing standing out in front; walkable
     from foot to top (footprints by raycast, as now).
-  - All pieces re-rendered (~2 h); `gym_rocks` and the headland's chain
+  - Draft: a land run and a shore run with the new lip and foot, and one
+    new stair, in `gym_rocks`, with the `--preview` tone rows on the same
+    sheet (`tools/mockups/rock_kit4_draft.png`).
+  - All pieces re-rendered (~2 h on the CPU); `gym_rocks` and the headland's chain
     (`tools/town.py` `POINT`) re-laid where footprints change.
   - Test: `rocks.gd` passes (the new stairs climb; the 10% rule on the
     plateaus); `town_view` passes; all tests pass.
@@ -590,6 +622,10 @@ names.
     lighthouse`), its lantern lit at night as now. A tower that tall
     hides a strip about 37 steps of x + y up-screen of its base: place it
     so the strip falls on sea or roofs, never on a route (`town_view`).
+  - Draft: the peninsula and the island from the preview rounds side by
+    side, each with the tower at its new size (draft samples), from the
+    town's main view (`tools/mockups/peninsula_draft.png`); the owner's
+    tap answer picks the one kept.
   - Test: `town_view` covers the way out to the tower; all tests pass.
   - Images: the peninsula by day and at midnight at 1920×1080 and the
     town zoomed out, one sheet `tools/mockups/peninsula.png`, viewed
@@ -866,4 +902,6 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
 | 2026-11-28 | Gate 13b review | DONE | ~40 | none (`.md` only); T94's PR #142 green (run 318) and merged before the session, `main` green (run 319) | Top model; no game code. Step check: `main` at T94's merge; PR #141 open: T94's first copy (pushed 01:22; the copy merged as #142 was pushed at 11:29, its session's step check missing the open pull request), closed on the owner's word, its branch on the stale list. The owner played the web build from a new save (not yet the phone); three rounds of tap questions over T93c's and T94's sheets (sent again). Town: the buildings' style and placing pass, the details good; next a better perimeter (a rendered wooden rampart, chosen), the sea meeting the land (all four offered: the quay's edge, the beach's edge, the water, the black past the map's edge) and which ground is cobbled. Rocks: a good upgrade; a better blend, stairs along the face, and the lighthouse twice the size on a real peninsula or an island with a causeway; so the province's crags wait (Later). Palette: the owner saw little difference, and the code says why: `main.gd` reads the lookup with `FileAccess.file_exists`/`Image.load_from_file`, and an exported build holds only imported PNGs, so it never loaded on itch.io or in the APK (T94b; a gotcha in CLAUDE.md). Play: both mouths found, the walk right; no stutter or long loads in the web build; levelling and the grounds' toughening not judged (Gate 14); the spread "fun but not like mir", PoE packs fine. Recorded: hunting near town with trade quests (Later, inside v0.1), gathering (v0.2). Order (owner): the look fixes on the main line, T69 beside them. New: T94b, T95–T100 and Gate 13c, budgets sized from Gate 13's run; T69 and T70 resized to 50; the stop rule now reads the card's budget. Since Gate 13: T91 ~55 of 45, the kit in one look ~80 (a request, no card), T92 ~78 of 55, T93 ~80 of 40, T93b ~62 of 50, T93d ~38 of 50, T93e ~95 of 50, T93c ~72 of 50, T94 ~45 of 30 (its first copy ~40). Archived Gate 13's note, T91–T94, Gate 13b's line and their Log rows; the Parking lot's line went to Later. |
-| 2026-11-29 | Owner request: CI minutes | DONE | ~40 | not run (the month's 2,000 free Actions minutes are used up: runs 320–322 failed in ~2 s with no runner); actionlint clean, the check's script tried on real November merges against a stand-in `gh` | The owner's GitHub Actions minutes ran out; the billing settings aren't in the GitHub app and need a payment method before the Actions budget can be raised (told the owner how, or wait for the monthly reset). `build.yml`: a `check` job on pushes to main skips the build when, since one of the last 10 commits that built green, only docs and `tools/` outside `tools/tests/` changed (37 of November's 40 builds on main; about a third of all minutes; a first version compared trees with the branch head only and missed heads that were a docs-only push with no run); the artifact clean-up moved into it. Going public would make Actions free: every credited asset is CC0/OFL, but `fox.zip` (in the repo) and `hero.zip` (in history since T78) have no licence or source on record: the owner to say where they came from. |
+| 2026-11-29 | Owner request: a Kaggle render page | DONE (CI could not run) | ~33 | red without running: runs 320-322 (#144, #145 and this PR) and a re-run all stopped after ~4 s with no log, so GitHub is not starting jobs (Actions minutes or the spending limit?); re-run once that clears, merge only green | The owner asked what a PC "harness" would add and whether the cloud can do it. Measured here: a rock variant is 95-97% Cycles time (`run_x4` 38 s, `tall_run_x4` 79 s on 4 cores), so a GPU should be about 3-5x faster on a T4 and 5-8x on an RTX 4070-class card; the owner chose Kaggle's free GPU. New `tools/kaggle_render.py` (the owner pastes one cell from its docstring into a Kaggle notebook: a clone with the GitHub token from Kaggle Secrets, Python 3.13 and bpy 5.3.0 by uv, a GPU check, one render command, the changes pushed to `kaggle-render-<date>-<time>`) and `tools/render_device.py` (`RENDER_GPU=1`: OptiX, then CUDA; the CPU otherwise), hooked into `render_buildings`, `render_props3d` and `render_chars`. Tested here end to end against a bare copy of the branch (CPU, one boulder); not yet run on Kaggle itself. |
+| 2026-11-29 | Owner request: CI minutes | DONE | ~55 | runs 320–325 failed in ~2 s with no runner (the month's 2,000 free Actions minutes used up); run 325 green on 1 Dec's re-run (8.5 min: it built the APK, as its commit message has `[apk]`); actionlint clean, the check's script tried on real November merges against a stand-in `gh` | The owner's GitHub Actions minutes ran out; the billing settings aren't in the GitHub app and need a payment method before the Actions budget can be raised (told the owner how, or wait for the monthly reset). `build.yml`: a `check` job on pushes to main skips the build when, since one of the last 10 commits that built green, only docs and `tools/` outside `tools/tests/` changed (37 of November's 40 builds on main; about a third of all minutes; a first version compared trees with the branch head only and missed heads that were a docs-only push with no run); the artifact clean-up moved into it. Going public would make Actions free: every credited asset is CC0/OFL, but `fox.zip` (in the repo) and `hero.zip` (in history since T78) have no licence or source on record: the owner to say where they came from. |
+| 2026-12-01 | Owner request: the town first, drafts and GPU renders | DONE | ~15 | none (`.md` only) | After a project review (4,430 logged calls: 56% look, 16% gameplay, 16% planning and gates; at least 8% on work later replaced), the owner: "Lets finish the town before we do other things": the queue keeps T94b–T100 and Gate 13c ahead of the dungeons (the review's proposal to move T70–T73 ahead declined). Adopted for T97–T100: a draft sheet of the pieces each card's "Draft" line names (8 samples, `RENDER_DRAFT=1`, added by the first card that needs it), the owner's tap answer before the full set, which renders once, on Kaggle's GPU when PR #146 is merged and set up, otherwise on the CPU. Not adopted for now: the pacing bot, a cap on the town, the CLAUDE.md trim, the CI caches. T69 (#145) awaits the owner's word. The Kaggle page carried into PR #149 (#146 conflicted with `main`); tested on Kaggle from #149's branch: `render_rocks.py boulder_a` on the T4 by OptiX, 4 minutes with the setup, the same as the CPU's render (branches `kaggle-render-20261201-1036`/`-1037`: the notebook ran twice). |

@@ -9,6 +9,7 @@ var t := 0.0
 var deaths := 0
 var was_dead := false
 var phase := "warrens"
+var gate_at = null       # T98: the rampart's gate the walk to the cave leaves the town by
 var fb_m = null          # monster struck by the Cleave test
 var fb_base := Color.WHITE
 var fb_flashes := 0
@@ -62,6 +63,9 @@ func _process(delta: float) -> bool:
 			g.quest_ui.accept_button.pressed.emit()
 			print("quest taken: ", g.quests.started("hale"))
 			print("PASS quest window" if shown and not g.quest_ui.visible and g.quests.started("hale") else "FAIL quest window: shown=%s" % shown)
+		if gate_at == null and (g.map_def["rows"][g.player.y] as String)[g.player.x] == "d":
+			gate_at = g.player
+			print("%.1f left the town by the rampart's gate at %s (town %s)" % [t, g.player, g.player - preload("res://data/maps.gd").TOWN])
 		var foe = null
 		if g.quests.started("hale") and not g.quests.is_complete("hale", 0) and g.attack_target == null:
 			var bd2 := 9999.0
@@ -86,6 +90,7 @@ func _process(delta: float) -> bool:
 		return false
 	if phase == "warrens" and g.map_id == "warrens":
 		print("%.1f reached the cave and entered the Warrens (deaths so far %d)" % [t, deaths])
+		print("PASS rampart gate %s" % gate_at if gate_at != null else "FAIL rampart gate: the walk crossed none")
 		phase = "fight"
 		print("entered warrens: monsters=%d props+walls=%d torches=%d decals=%d glows=%d" % [g.monsters.size(), g.wall_nodes.size(), g.torches.size(), g.decals.size(), g.glows.size()])
 	if g.hero_dead and not was_dead:
@@ -182,6 +187,9 @@ func _process(delta: float) -> bool:
 		var allok := _test_all_talents(g)
 		var eok := _test_elite(g)
 		_test_tell(g)
+		_calm(g)        # T98: the tests after the first calm can leave the struck monster engaged and mid-tell;
+		for o: Dictionary in g.monsters:    # no wind-up starts while the flash check waits (as _test_tell does)
+			o["atk_t"] = 999.0
 		fb_final = g.inv.level > 1 and g.quests.all_done("hale") and q2ok and tok and aok and allok and eok
 		fb_wait = fb_m != null
 		if not fb_wait:

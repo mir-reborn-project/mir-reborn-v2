@@ -163,9 +163,11 @@ func door_lamp_checks() -> bool:
 	var near := 0
 	var chandler := Vector2.ZERO
 	var door_tile := Vector2i(-1, -1)
+	var houses := 0
 	for lamp: Vector2 in g.door_lamps:
 		var best := 1e9
 		var bt := Vector2i.ZERO
+		var gate := 1e9
 		for y in rows.size():
 			for x in (rows[y] as String).length():
 				if "xVwin".contains(rows[y][x]):
@@ -173,13 +175,19 @@ func door_lamp_checks() -> bool:
 					if d < best:
 						best = d
 						bt = Vector2i(x, y)
+				elif rows[y][x] == "d":
+					gate = minf(gate, g.grid_to_screen(Vector2(x, y)).distance_to(lamp))
+		if gate < best and gate <= 150.0:     # T98: a rampart gate's lantern, not a house's
+			print("gate lamp at %s: %.0f px from its gate" % [lamp, gate])
+			continue
+		houses += 1
 		print("door lamp at %s: nearest door tile %s, %.0f px" % [lamp, bt, best])
 		if best <= 150.0:
 			near += 1
 		if absi(bt.x - 8 - TOWN.x) <= 8 and absi(bt.y - 45 - TOWN.y) <= 8:
 			chandler = lamp
 			door_tile = bt
-	var count_ok: bool = g.door_lamps.size() == 3 and near == 3 and door_tile.x >= 0
+	var count_ok: bool = houses == 3 and near == 3 and door_tile.x >= 0
 	if not count_ok:
 		return false
 	g.daynight.paused = true

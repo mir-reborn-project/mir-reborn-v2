@@ -419,7 +419,7 @@ for x0, y0, portal in ((8, 45, "4"), (34, 58, "5")):
 # ------------------------------------------------------------------ walking checks (the things round the houses
 # are tools/town.py's since T92)
 PASS = set(".,:_=+123456789JDFRfgasz") | set("GvuMQqS")
-SOLID_NEAR = set("XxNVOIiBwHnLWh^TPbolkyZcrjmAUptY~C|")     # T98: '|' under the rampart's pieces
+SOLID_NEAR = set("XxNVOIiBwHnLh^TPbolkyZcrjmAUptY~C|")      # T98: '|' under the rampart's pieces (no 'W' left)
 
 
 EXTRA_PASS = ""                  # T64c: "d" too, so the houses outside the new rampart are reached through its gates
@@ -800,8 +800,10 @@ if GAME:
             fails.append("portal %s %s" % (c, at))
         elif c in "124567" and (at[0][0], at[0][1] + 1) not in got:
             fails.append("the tile below step %s %s" % (c, at[0]))
-    if (19, 43) not in got:
+    if (23, 22) not in got:                  # T98: the north gate on the farm's north side
         fails.append("north gate")
+    if any("W" in "".join(r) for r in G):     # T98: "No blocks whatsoever": the rampart is all rendered pieces
+        fails.append("a 'W' block left")
     print("game checks:", "all good" if not fails else fails)
     for b in BLD:
         if b["interior"]:
@@ -928,6 +930,10 @@ if GAME:
                 if n_ not in dist and 0 <= n_[0] < PN and 0 <= n_[1] < PN and big[n_[1]][n_[0]] in walk:
                     dist[n_] = dist[(cx, cy)] + 1
                     todo.append(n_)
+    for l in lists:          # T98: the rampart closes the farm too; a fox list inside it moves out past the north wall
+        tx, ty = l["at"][0] - TOWN[0], l["at"][1] - TOWN[1]
+        if l["kind"] in ("fox", "bramble") and 4 <= tx <= 67 and 22 <= ty <= 66:
+            l["at"] = (l["at"][0], TOWN[1] + 22 - l["r"] - 4)
     gates = [(TOWN[0] + x, TOWN[1] + y) for y in range(N) for x in range(N) if G[y][x] == "d"]
     gates.append(GATE)
     for l in lists:          # T92: the stamp's own lists step away from the town's gates (the east gate moved to x 58)

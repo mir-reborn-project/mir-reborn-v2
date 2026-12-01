@@ -103,12 +103,16 @@ PEOPLE = [
     ((44, 54), "v", "the coast road east"), ((11, 52), "v", "the lane to the west gate"),
 ]
 # ---- people of today's map moved out of the way (from, to, why)
-MOVED = [((37, 42), (39, 42), "the farmer, a step aside from the farmhouse gate")]
-# ---- the rampart round the new core (its tiles; T98 draws it from RAMPART below), the north gate where it was
-WALL = [((6, 43), (6, 63)), ((6, 43), (58, 43)), ((58, 43), (58, 60))]
-GATES = [((18, 43), (20, 43), "north gate (T64's road)"), ((6, 51), (6, 53), "west gate"),
-         ((58, 52), (58, 54), "east gate (the coast road east)"),
-         ((37, 43), (37, 43), "farmhouse gate: the lane between the warehouse and the smithy, to the farmhouse door")]
+MOVED = [((37, 42), (39, 42), "the farmer, a step aside from the farmhouse's path")]
+# ---- the rampart (its tiles; T98 draws it from RAMPART below). T98 round 2 (owner: "maybe on the outside of the farm
+# area"): it closes the town and the farm north of it, the fields' outer hedges' line on the west (x 4) and north (y 22),
+# then on past the road north to x 67 and down the east side to above the point; no building within 2 tiles of it.
+WALL = [((4, 22), (4, 66)), ((4, 22), (67, 22)), ((67, 22), (67, 59))]
+GATES = [((22, 22), (24, 22), "north gate: the road inland, where it leaves the fields for the road along y 19-21"),
+         ((61, 22), (63, 22), "north-east gate: the road north (x 61-63) out of the strip east of the fields"),
+         ((4, 52), (4, 54), "west gate: the lane to the west, past Chandler's door"),
+         ((67, 51), (67, 53), "east gate: the coast road east, on to the east wood's road (town x 80)")]
+EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to the map's east wood (x0, y0, x1, y1)
 
 # ---- T93c: the headland and the lighthouse. A raised rocky point south of Saltcooper's closes the harbour mouth on its
 # east side: its shore faces (tools/render_rocks.py) stand in the sea toward the camera, the cove east of it and the
@@ -126,17 +130,16 @@ POINT = ((62, 70), ["shore_end_l", "shore_steps", "shore_corner_out", "shore_run
 QUAY_WALL = ((32, 67), ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_side2", "quay_side4",
                         "quay_end_r"])   # the steps where the boats come in, below the market's west half
 # ---- T98: the rampart, rendered (tools/render_rocks.py RAMPART): split oak stakes lashed to two rails on an earth bank.
-# Chained like POINT: the west wall from its foot by the landing up to the north-west corner, the north wall along to
-# the north-east corner; the east wall from its foot up to that corner's second join (RR.RAMPART_DOWN). The gates where
-# GATES has their openings (the wicket: the farmhouse gate's one tile); lengths of 2 and 4 alternate, so no run stands
-# beside itself. Draft round 1's line (tools/mockups/rampart_draft.png), turned down by the owner: too close to the houses
-# (the wall to go round the outside of the farm area) and the wood, stakes and gate to change (PLAN T98); no piece is
-# rendered now, so stamp() leaves today's 'W'.
-RAMPART_WN = ((6, 62), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_gate_y", "rampart_y4", "rampart_corner_in",
-                        "rampart_x2", "rampart_x4", "rampart_x2", "rampart_gate_x", "rampart_x2", "rampart_x4", "rampart_x2",
-                        "rampart_x4", "rampart_x2", "rampart_wicket", "rampart_x4", "rampart_x2", "rampart_x4",
-                        "rampart_x2", "rampart_x4", "rampart_x2", "rampart_corner_out"])
-RAMPART_E = ["rampart_end", "rampart_y2", "rampart_gate_y", "rampart_y4", "rampart_y2"]
+# Chained like POINT: the west wall from its foot by the landing (y 66) up to the north-west corner, the north wall
+# along to the north-east corner; the east wall from its foot (y 59, above the point) up to that corner's second join
+# (RR.RAMPART_DOWN). The gates where GATES has their openings; lengths of 2 and 4 alternate, so no run stands beside
+# itself. Round 2's line (round 1's, on today's 'W' by the houses, was turned down: PLAN T98). The ditch is on the
+# outside (round 4): behind the north and west walls, toward the camera on the east wall (its own "rampart_e..." pieces).
+_RUNS = lambda a, n: [("rampart_%s2" if k % 2 == 0 else "rampart_%s4") % a for k in range(n)]     # 2, 4, 2, ... 2
+RAMPART_WN = ((4, 65), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_y2", "rampart_gate_y"] + _RUNS("y", 9)
+              + ["rampart_corner_in"] + _RUNS("x", 5) + ["rampart_gate_x"] + _RUNS("x", 11) + ["rampart_gate_x",
+                                                                                            "rampart_corner_out"])
+RAMPART_E = ["rampart_end_e", "rampart_ey2", "rampart_gate_ey"] + _RUNS("ey", 9)   # its ditch toward the camera
 ROCK_ONE = [((71, 72), "shore_boulder_a", "where the point's tip meets the sea, past the causeway's end"),
             ((73, 66), "shore_boulder_b", "in the cove east of the point")]                          # frames
 LEDGE = (62, 62, 66, 67)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 3x3 inside it
@@ -229,7 +232,8 @@ GROUND = [
     (",", coast_road_east, "the coast road east, past the work buildings' doors to the east gate"),
     (",", lambda x, y: y == 52 and 7 <= x <= 21, "the lane from the west gate past Chandler's door"),
     (",", box(13, 53, 14, 63), "the lane down to the landing along the Gull's west wall"),
-    (",", box(37, 44, 37, 51), "the path to the farmhouse gate between the warehouse and the smithy"),
+    (",", box(37, 43, 37, 51), "the path up to the farmhouse between the warehouse and the smithy (T98: no gate now)"),
+    (",", box(35, 43, 36, 43), "the farmhouse's doorstep"),
     (",", box(38, 51, 45, 51), "trodden earth before the smithy's open front"),
     (",", box(17, 62, 21, 63), "the Gull's doorstep, trodden from the market and the beach"),
     (",", box(52, 62, 54, 63), "Saltcooper's doorstep and its path to the causeway"),
@@ -294,14 +298,26 @@ def stamp(T):
         for k, c in enumerate(mask):        # the stair's treads: walkable ground under the flight
             if c == "s":
                 put(fx + ox + k % w, fy + oy + k // w, ",")
-    for (ax, ay), (bx, by) in WALL:
-        for y in range(ay, by + 1):
-            for x in range(ax, bx + 1):
-                put(x, y, "W")
+    line = {(x, y) for (ax, ay), (bx, by) in WALL for y in range(ay, by + 1) for x in range(ax, bx + 1)}
+    for x in range(EAST_ROAD[0], EAST_ROAD[2] + 1):     # T98: the coast road east runs on out of the east gate
+        for y in range(EAST_ROAD[1], EAST_ROAD[3] + 1):
+            put(x, y, ",")
+    for x, y in line:                       # T98: no tree, bush or rock on the line or against it, nor the hedge stubs
+        for dx in range(-2, 3):             # left outside the north-west corner
+            for dy in range(-2, 3):
+                c = T[y + dy][x + dx] if 0 <= x + dx < N and 0 <= y + dy < N else ""
+                if c in "TPj^br" or (c == "h" and abs(dx) <= 1 and abs(dy) <= 1 and (x + dx, y + dy) not in line):
+                    put(x + dx, y + dy, ".")
+    for x, y in line:
+        put(x, y, "W")
     for (ax, ay), (bx, by), _why in GATES:
+        dx, dy = (1, 0) if ax == bx else (0, 1)     # across the wall
         for y in range(ay, by + 1):
             for x in range(ax, bx + 1):
                 put(x, y, "d")
+                for k in (-3, -2, -1, 1, 2, 3):     # trodden earth through it (the people stay where they stand)
+                    if 0 <= x + dx * k < N and 0 <= y + dy * k < N and T[y + dy * k][x + dx * k] not in "GvuMQqSW":
+                        put(x + dx * k, y + dy * k, ",")
     for pid, (fx, fy) in rampart_pieces():    # T98: '|' under a piece's stakes (solid by the "rocks" table; gen_world.py
         if pid not in feet:                   # still walls it off), 'd' in its opening; a piece not rendered yet (the
             continue                          # draft) leaves today's 'W'
@@ -309,6 +325,8 @@ def stamp(T):
         ROCKS[(fx + ox, fy + oy)] = pid
         for k, c in enumerate(mask):
             x, y = fx + ox + k % w, fy + oy + k // w
+            if c == ".":                      # (not the piece's: corner_in's inner corner)
+                continue
             assert T[y][x] == ("d" if c == "o" else "W"), (pid, (x, y), c, T[y][x])
             put(x, y, "|" if c == "#" else "d")
     BLD, KIT = [], {}
@@ -341,6 +359,9 @@ def stamp(T):
     for (x, y), c, _why in PEOPLE:
         assert T[y][x] in ".,:_", "%s on %s at %s" % (c, T[y][x], (x, y))
         put(x, y, c)
+    near = [(x, y) for x, y in line for dx in range(-2, 3) for dy in range(-2, 3)
+            if 0 <= x + dx < N and 0 <= y + dy < N and T[y + dy][x + dx] in "XxNVOIiBwHnL"]
+    assert not near, ("a building within 2 tiles of the rampart", near[:5])
     return BLD, KIT
 
 

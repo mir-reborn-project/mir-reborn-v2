@@ -150,7 +150,7 @@ PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 
 
 def nvariants(base):
-    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y")) else 1
+    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
 
@@ -466,29 +466,44 @@ def granite_image():
 
 
 # ------------------------------------------------------------------ T98: the rampart
-# Split oak stakes on a low earth bank, lashed to two rails, round the town; built with the kit's camera, sun, passes,
+# Split oak stakes on a low earth bank, lashed to two rails, round the town and the farm north of it (T98 round 2: the
+# houses' dark timber, every stake alike, a gate of the same stakes and rails); built with the kit's camera, sun, passes,
 # joins and variants. A rampart is a line, not a face: each piece is a polyline through its tiles' centres (frame grid,
 # tile (0, 0) the frame's), its stakes PER_TILE to a tile so pieces meet without a seam, the bank a ridge along it whose
 # noise fades out at the joins. From this camera a run along x shows its +y face and one along y its +x face; the bank
 # and stakes are alike on both sides, so one set serves every wall (the north and west walls show the town side, the
 # east wall the outside): the rails, the gates' leaves and the lantern are on the face seen. The footprint is the tiles
 # the line crosses ('#' solid) and a gate's opening ('o': walkable, sorted as the piece), not found by rays.
-RAMP_H = 1.8                     # m: the stakes' points over the ground (86 px)
-BANK_H, BANK_W, SKIRT = 0.3, 0.5, 0.16    # the bank: height, half-width at its foot, the grass fading out past it (m)
+RAMP_H = 1.8                     # m: the stakes' points over the bank they stand on (86 px)
+BANK_H, BANK_W, SKIRT = 0.6, 0.95, 0.4    # the rampart (T98 round 3: "the wall on a small rampart"): an earth bank,
+                                          # its height, half-width at its foot, the grass fading out past it (m)
+DITCH_W, DITCH_D = 1.15, 0.3     # the dry ditch on the outside (round 4: "if there is a dyke it needs to be on the
+                                 # outside"), from the bank's foot out: its width and depth (m); the bank is its spoil.
+                                 # Round 5 (owner: "Why does the base of the palisade look jagged?"): shallower, its floor
+                                 # hardly darker than the grass, the skirt wider and its edge smooth, so the stakes' shadow
+                                 # and the picture's edge meet the map's ground without a ragged black band
+GATE_H = 3.0                     # m: a gate post's point (squared, taller than the stakes); the lintel under it
+PLATFORM = 2.55                  # m: a corner's watch platform's floor (T98 round 3: "a rudimentary tower or just a
+                                 # viewing platform. Doesnt need to be tall"), a man's chest over the stakes' points
 PER_TILE = 6                     # stakes per tile
 RAILS = (0.62, 1.34)             # the two rails' heights (m)
-WOOD_TEX = "weathered_brown_planks"     # Poly Haven, CC0 (the town's timber); greyed, its grain is the stakes'
+WOOD_TEX = "weathered_brown_planks"     # Poly Haven, CC0: the houses' dark timber (render_buildings.py timber_dark)
+# ditch: per segment, the side the ditch is on: -1 behind (away from the camera: the north and west walls' outside),
+# +1 the face seen (the east wall's outside, toward the camera: its own pieces, "rampart_e...")
 RAMPART = {
-    "rampart_x2": dict(line=[(-0.5, 0), (1.5, 0)]),
-    "rampart_x4": dict(line=[(-0.5, 0), (3.5, 0)]),
-    "rampart_y2": dict(line=[(0, 1.5), (0, -0.5)]),
-    "rampart_y4": dict(line=[(0, 3.5), (0, -0.5)]),
-    "rampart_corner_in": dict(line=[(0, 1.5), (0, 0), (1.5, 0)]),      # the north-west corner, seen from inside
-    "rampart_corner_out": dict(line=[(-0.5, 0), (1, 0), (1, 0.5)]),    # the north-east: the wall turns down the east side
-    "rampart_end": dict(line=[(0, 1.5), (0, -0.5)], free=True),         # a y run whose +y end stops (at the shore)
-    "rampart_gate_x": dict(line=[(-0.5, 0), (6.5, 0)], gate=(2, 5)),   # the opening between the posts (tiles along)
-    "rampart_gate_y": dict(line=[(0, 6.5), (0, -0.5)], gate=(2, 5)),
-    "rampart_wicket": dict(line=[(-0.5, 0), (1.5, 0)], wicket=(0, 1)),  # the farmhouse gate: one tile and one leaf
+    "rampart_x2": dict(line=[(-0.5, 0), (1.5, 0)], ditch=-1),
+    "rampart_x4": dict(line=[(-0.5, 0), (3.5, 0)], ditch=-1),
+    "rampart_y2": dict(line=[(0, 1.5), (0, -0.5)], ditch=-1),
+    "rampart_y4": dict(line=[(0, 3.5), (0, -0.5)], ditch=-1),
+    "rampart_corner_in": dict(line=[(0, 1.5), (0, 0), (1.5, 0)], ditch=-1),   # the north-west corner, seen from inside
+    "rampart_corner_out": dict(line=[(-0.5, 0), (1, 0), (1, 0.5)], ditch=[-1, 1]),   # the north-east: down the east side
+    "rampart_end": dict(line=[(0, 1.5), (0, -0.5)], free=True, ditch=-1),     # a y run whose +y end stops (at the shore)
+    "rampart_gate_x": dict(line=[(-0.5, 0), (6.5, 0)], gate=(2, 5), ditch=-1),   # the opening between the posts (tiles)
+    "rampart_gate_y": dict(line=[(0, 6.5), (0, -0.5)], gate=(2, 5), ditch=-1),
+    "rampart_ey2": dict(line=[(0, 1.5), (0, -0.5)], ditch=1),                 # the east wall: its ditch toward the camera
+    "rampart_ey4": dict(line=[(0, 3.5), (0, -0.5)], ditch=1),
+    "rampart_end_e": dict(line=[(0, 1.5), (0, -0.5)], free=True, ditch=1),
+    "rampart_gate_ey": dict(line=[(0, 6.5), (0, -0.5)], gate=(2, 5), ditch=1),
 }
 JOINS.update({k: (None if v.get("free") else v["line"][0], None if k == "rampart_corner_out" else v["line"][-1])
               for k, v in RAMPART.items()})
@@ -497,15 +512,13 @@ RAMPART_ALL = list(RAMPART)
 
 
 def wood_image():
-    """WOOD_TEX greyed like oak left out for years (silver, a little brown in the grain), saved once into the cache."""
-    from polyhaven import photo, CACHE
-    path = os.path.join(CACHE, "rampart_wood.png")
+    """The houses' dark timber: WOOD_TEX tinted by its own AO and levelled as render_buildings.py's timber_dark (T85),
+    not greyed (owner, T98 round 1: the wood to match the houses), saved once into the cache."""
+    from polyhaven import CACHE
+    path = os.path.join(CACHE, "rampart_timber_dark.png")
     if not os.path.exists(path):
-        im = np.asarray(photo(WOOD_TEX).convert("RGB"), dtype=np.float32)
-        lum = im.mean(2, keepdims=True)
-        c = (lum * 0.8 + im * 0.2) * np.array([0.97, 1.0, 1.02])
-        c = np.clip((c - c.mean()) * 1.25 + c.mean() * 1.45, 0, 255)
-        Image.fromarray(c.astype(np.uint8)).save(path)
+        from render_buildings import lit_photo
+        lit_photo(WOOD_TEX, 0.09).convert("RGB").save(path)
     return path
 
 
@@ -528,7 +541,7 @@ def ramp_geom(spec):
 def ramp_cells(spec):
     """{(gx, gy): '#' or 'o'}: the tiles the line crosses; an opening's tiles 'o'."""
     G = np.array(spec["line"], float)
-    op = spec.get("gate") or spec.get("wicket")
+    op = spec.get("gate")
     cells, along = {}, 0.0
     for a, b in zip(G[:-1], G[1:]):
         L = float(np.abs(b - a).sum())
@@ -557,36 +570,36 @@ def wbox(parts, name, c, ax, ay, az, size, tint, mat="wood", uv0=(0.0, 0.0), cls
     parts.add(name, np.array(V), F, mat, uv=np.array(UV), tint=np.tile(tint, (8, 1)), cls=cls)
 
 
-def stake(parts, rng, p, t, n, h, tint, w=None, d=None, lean=None, point=None, name="stake"):
-    """A split oak stake standing at p (world, on the ground), h metres to its point: an irregular six-sided section
-    (a wedge split from the log), axe-pointed off-centre, damp and darker at the foot."""
-    w = w or rng.uniform(0.17, 0.23)
-    d = d or rng.uniform(0.09, 0.13)
-    rot = rng.uniform(-0.35, 0.35)
-    ang = np.array([0.0, 1.0, 2.2, 3.14, 4.2, 5.3]) + rng.uniform(-0.15, 0.15, 6)
-    rad = np.array([1.0, 0.85, 0.9, 1.0, 0.9, 0.8]) * rng.uniform(0.85, 1.1, 6)
-    sec = [(math.cos(a + rot) * r * w / 2, math.sin(a + rot) * r * d / 2) for a, r in zip(ang, rad)]
-    lean = np.array([rng.normal(0, 0.025), rng.normal(0, 0.025)]) if lean is None else np.asarray(lean)
-    pt = rng.uniform(0.18, 0.3) if point is None else point
-    zs = [-0.15, 0.22, 0.45, h - pt]
+SPLIT = ([0.0, 1.0, 2.2, 3.14, 4.2, 5.3], [1.0, 0.85, 0.9, 1.0, 0.9, 0.8])    # the one split section (T98 round 2)
+SQUARE = ([0.785, 2.356, 3.927, 5.498], [1.414] * 4)                            # a squared post
+
+
+def stake(parts, rng, p, t, n, h, tint, w=0.2, d=0.11, sec=SPLIT, point=0.26, foot=-0.15, name="stake"):
+    """A split oak stake standing at p (world, on the ground), h metres to its point: every one alike (T98 round 2:
+    "regular stakes"), the same wedge section split from the log, upright, the same axe point; only its grain (where
+    the photo is read) and its tone differ. Damp and darker at the foot. `sec` SQUARE makes a squared post."""
+    ang, rad = sec
+    m = len(ang)
+    sec = [(math.cos(a) * r * w / 2, math.sin(a) * r * d / 2) for a, r in zip(ang, rad)]
+    pt = point
+    zs = [foot, 0.22, 0.45, h - pt]
     u0, v0 = rng.uniform(0, 1), rng.uniform(0, 1)
     V, UV, T = [], [], []
-    per = np.cumsum([0] + [math.hypot(sec[(i + 1) % 6][0] - sec[i][0], sec[(i + 1) % 6][1] - sec[i][1]) for i in range(6)])
+    per = np.cumsum([0] + [math.hypot(sec[(i + 1) % m][0] - sec[i][0], sec[(i + 1) % m][1] - sec[i][1]) for i in range(m)])
     for z in zs:
-        off = t * lean[0] * z + n * lean[1] * z
         damp = 0.62 + 0.38 * smooth((z - 0.05) / 0.4)
-        for i in range(7):
-            sx, sy = sec[i % 6]
-            V.append(p + off + t * sx + n * sy + np.array([0, 0, z]))
+        for i in range(m + 1):
+            sx, sy = sec[i % m]
+            V.append(p + t * sx + n * sy + np.array([0, 0, z]))
             UV.append((u0 + z / 1.8, v0 + per[i] / per[-1] * 0.07))
             T.append([tint[0] * damp, tint[1] * damp, tint[2] * damp, 0.0])
-    ap = p + t * (lean[0] * h + rng.uniform(-0.35, 0.35) * w / 2) + n * (lean[1] * h) + np.array([0, 0, h])
-    V.append(ap)
+    V.append(p + np.array([0, 0, h]))
     UV.append((u0 + h / 1.8, v0 + 0.035))
     T.append(list(tint[:3]) + [0.0])
-    F = [[r * 7 + i, r * 7 + i + 1, (r + 1) * 7 + i + 1, (r + 1) * 7 + i] for r in range(len(zs) - 1) for i in range(6)]
-    top = (len(zs) - 1) * 7
-    F += [[top + i, top + i + 1, len(V) - 1] for i in range(6)]
+    F = [[r * (m + 1) + i, r * (m + 1) + i + 1, (r + 1) * (m + 1) + i + 1, (r + 1) * (m + 1) + i]
+         for r in range(len(zs) - 1) for i in range(m)]
+    top = (len(zs) - 1) * (m + 1)
+    F += [[top + i, top + i + 1, len(V) - 1] for i in range(m)]
     if np.dot(np.cross(t, n), np.array([0, 0, 1.0])) < 0:
         F = [f[::-1] for f in F]
     parts.add(name, np.array(V), F, "wood", uv=np.array(UV), tint=np.array(T), cls="body")
@@ -672,24 +685,32 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
     """The earth bank: a grassed ridge along the line, a strip per segment (overlapping at a corner) whose height comes
     from the distance to the whole line; ends: (start, end) as 'join', 'free' or None. Openings cut it with sloped ends."""
     L = cum[-1]
-    op = spec.get("gate") or spec.get("wicket")
+    op = spec.get("gate")
     LT = TILE_M * math.sqrt(2)
     cuts = [(op[0] * LT, op[1] * LT)] if op else []
     lumps = waves(rng, 2, 9, 0.25, 1.4, 0.025)
     hue = waves(rng, 2, 6, 0.4, 2.0, 0.5)
+    dsign = spec.get("ditch", -1)
+    dsign = dsign if isinstance(dsign, list) else [dsign] * (len(W) - 1)
+    segn = [at((cum[i] + cum[i + 1]) / 2)[2][:2] for i in range(len(W) - 1)]
 
-    def height(X, Y):
+    def height(X, Y, out=None):
         P = np.stack([X, Y], -1)
-        best, sb = np.full(X.shape, 1e9), np.zeros(X.shape)
+        best, sb, side = np.full(X.shape, 1e9), np.zeros(X.shape), np.zeros(X.shape)
         for i in range(len(W) - 1):
             a, b = W[i][:2], W[i + 1][:2]
             ab = b - a
             f = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1)
-            dd = np.linalg.norm(P - (a + f[..., None] * ab), axis=-1)
-            take = dd < best
+            Q = P - (a + f[..., None] * ab)
+            dd = np.linalg.norm(Q, axis=-1)
+            take = dd < best - 1e-9
             best = np.where(take, dd, best)
             sb = np.where(take, cum[i] + f * (cum[i + 1] - cum[i]), sb)
-        z = BANK_H * (1 - smooth((best / BANK_W - 0.18) / 0.82))
+            side = np.where(take, (Q @ segn[i]) * dsign[i], side)
+        z = BANK_H * (1 - smooth((best / BANK_W - 0.3) / 0.7))
+        dig = DITCH_D * smooth(1 - np.abs(best - BANK_W - DITCH_W / 2) / (DITCH_W / 2) * 1.15) * (side > 0)
+        if out is not None:
+            out["side"], out["dig"] = side, dig
         fade = np.ones(X.shape)                       # the noise fades out toward a join, so neighbours meet exactly
         if ends[0] == "join":
             fade = fade * smooth(sb / 0.5)
@@ -699,23 +720,27 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
         if ends[0] == "free":
             taper = taper * smooth((sb - 0.05) / 0.5)
         for c0, c1 in cuts:                           # a gate's passage: the bank falls away at the posts
-            taper = taper * np.maximum(smooth((c0 + 0.05 - sb) / 0.35), smooth((sb - c1 + 0.05) / 0.35))
+            taper = taper * np.maximum(smooth((c0 + 0.05 - sb) / 0.8), smooth((sb - c1 + 0.05) / 0.8))
         z = (z + wsum(lumps, X, Y) * fade * (z > 0.02)) * taper
-        return np.maximum(z, 0.0), best, sb, fade
+        if out is not None:
+            out["dig"] = dig * taper
+        return np.maximum(z, 0.0) - dig * taper, best, sb, fade
     for i in range(len(W) - 1):
         a, b = cum[i], cum[i + 1]
         ea = (BANK_W + SKIRT) if (i > 0 or ends[0] == "free") else 0.0
         eb = (BANK_W + SKIRT) if i < len(W) - 2 else 0.0
         S = np.linspace(a - ea, b + eb, max(4, int((b - a + ea + eb) / 0.045)))
-        D = np.linspace(-(BANK_W + SKIRT), BANK_W + SKIRT, 30)
+        D = np.linspace(-(BANK_W + DITCH_W + SKIRT), BANK_W + DITCH_W + SKIRT, 52)
         SS, DD = np.meshgrid(S, D, indexing="ij")
         p0, t, n = at((a + b) / 2)
         o = W[i] - t * cum[i]
         P = o + t * SS[..., None] + n * DD[..., None]
-        Z, dist, sb, fade = height(P[..., 0], P[..., 1])
+        info = {}
+        Z, dist, sb, fade = height(P[..., 0], P[..., 1], info)
         P[..., 2] = Z + 0.004
-        edge = smooth((BANK_W + SKIRT - dist) / SKIRT + 0.15 * wsum(hue, P[..., 0] * 3, P[..., 1] * 3))
-        al = np.clip(edge, 0, 1) * (dist < BANK_W + SKIRT)
+        reach = BANK_W + SKIRT + DITCH_W * (info["side"] > 0)        # the ditch's side reaches past it
+        edge = smooth((reach - dist) / SKIRT + 0.05 * wsum(hue, P[..., 0] * 3, P[..., 1] * 3))
+        al = np.clip(edge, 0, 1) * (dist < reach)
         for c0, c1 in cuts:
             al = al * np.maximum(smooth((c0 - sb) / 0.2), smooth((sb - c1) / 0.2)) ** 0.5
         crest = 1 - smooth((dist - 0.06) / 0.16)
@@ -723,6 +748,8 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
         col = np.stack([g, g, g], -1) * (1 - crest[..., None] * 0.55) + crest[..., None] * np.array([0.62, 0.48, 0.32]) * 0.55
         side = 1 - 0.18 * smooth(Z / BANK_H)
         col = col * side[..., None] * 0.8
+        wet = info["dig"] / DITCH_D                     # the ditch's floor: darker, peaty, a little damp
+        col = col * (1 - 0.12 * wet[..., None]) + wet[..., None] * np.array([0.3, 0.22, 0.14]) * 0.1
         G = np.stack([(P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2, (-P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2], -1)
         UVs = G.reshape(-1, 2)
         ns, nd = SS.shape
@@ -733,62 +760,6 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
         parts.add("bank", P.reshape(-1, 3), F, "grass", uv=UVs,
                   tint=np.concatenate([col.reshape(-1, 3), al.reshape(-1, 1)], -1), cls="body")
     return height
-
-
-def leaf(parts, rng, hinge, u, m, width, z0, z1, tint):
-    """A gate leaf of upright boards from the hinge along u (horizontal), its ledges, brace and strap hinges on the m side."""
-    nb = max(3, int(round(width / 0.24)))
-    bw = width / nb
-    up = np.array([0, 0, 1.0])
-    for k in range(nb):
-        c = hinge + u * (bw * (k + 0.5)) + up * ((z0 + z1) / 2 + rng.uniform(-0.01, 0.01))
-        tn = np.array(tint[:3]) * rng.uniform(0.88, 1.08)
-        wbox(parts, "board", c, u, m, up, (bw - 0.008, 0.035, z1 - z0 + rng.uniform(-0.02, 0.02)), list(tn) + [0.0],
-             uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
-    for zl in (z0 + 0.3, z1 - 0.3):
-        wbox(parts, "ledge", hinge + u * width / 2 + m * 0.035 + up * zl, u, m, up, (width - 0.06, 0.035, 0.12),
-             list(np.array(tint[:3]) * 0.92) + [0.0], uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
-        wbox(parts, "strap", hinge + u * 0.38 + m * 0.056 + up * zl, u, m, up, (0.72, 0.008, 0.045),
-             [0.05, 0.045, 0.04, 0.0], mat="plant")
-    a, b = hinge + u * 0.12 + up * (z0 + 0.36), hinge + u * (width - 0.12) + up * (z1 - 0.36)
-    dv = (b - a) / np.linalg.norm(b - a)
-    wbox(parts, "brace", (a + b) / 2 + m * 0.035, dv, m, np.cross(dv, m), (float(np.linalg.norm(b - a)), 0.035, 0.11),
-         list(np.array(tint[:3]) * 0.92) + [0.0], uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
-
-
-def gate_roof(parts, rng, at, s0, s1):
-    """The lintel's little roof: a gable of shingles along the line, eaves over both sides, barge boards at its ends."""
-    p0, t, n = at((s0 + s1) / 2)
-    up = np.array([0, 0, 1.0])
-    zr, ze, hw = 3.3, 2.98, 0.46
-    L = s1 - s0
-    for sg in (1, -1):                                  # the two slopes, a deck under the shingles
-        dn = n * sg * hw + up * (ze - zr)
-        slope = dn / np.linalg.norm(dn)
-        across = np.cross(slope, t)
-        across = across if across[2] > 0 else -across
-        ridge = p0 + up * zr
-        wbox(parts, "deck", ridge + dn / 2 - across * 0.03, t, slope, across, (L, float(np.linalg.norm(dn)), 0.02),
-             [0.3, 0.27, 0.24, 0.0], uv0=(0.1, 0.5))
-        for c in range(5):                              # courses from the eave up, each lapping the one below
-            f = 1 - (c + 0.5) / 5.4
-            s = -L / 2 - rng.uniform(0, 0.1)
-            while s < L / 2:
-                w = rng.uniform(0.14, 0.22)
-                ww = min(w, L / 2 - s)
-                g = rng.uniform(0.42, 0.68)
-                moss = rng.random() < 0.18
-                tn = [g * (0.62 if moss else 0.8), g * (0.66 if moss else 0.74), g * (0.42 if moss else 0.66), 0.0]
-                cen = ridge + t * (s + ww / 2) + dn * f + across * (0.012 + 0.008 * c) + slope * rng.uniform(-0.02, 0.02)
-                wbox(parts, "shingle", cen, t, slope, across, (ww - 0.012, 0.36, 0.018), tn,
-                     uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
-                s += w
-        wbox(parts, "ridge", ridge + dn * 0.06 + across * 0.07, t, slope, across, (L + 0.04, 0.16, 0.03),
-             [0.5, 0.46, 0.42, 0.0], uv0=(0.3, 0.2))
-        for e in (s0, s1):                              # barge boards
-            pe, _, _ = at(e)
-            wbox(parts, "barge", pe + up * zr + dn / 2 + across * 0.02, t, slope, across, (0.03, float(np.linalg.norm(dn)) + 0.06, 0.16),
-                 [0.55, 0.5, 0.45, 0.0], uv0=(0.6, 0.3))
 
 
 def lantern(parts, post, n, t, z):
@@ -809,6 +780,43 @@ def lantern(parts, post, n, t, z):
     return g
 
 
+def platform(parts, rng, W, at, c, tone, height):
+    """A corner's watch platform: four squared posts round the corner on the bank, a plank floor at PLATFORM, a
+    breastwork of boards on its two outer sides, a rail, and a ladder up from the town side (the first wall's face
+    seen)."""
+    up = np.array([0, 0, 1.0])
+    P, ta, na = at(c - 0.3)
+    P = at(c)[0]
+    tb = at(c + 0.3)[1]
+    nb = at(c + 0.3)[2]
+    hw = 0.62
+    feet = [P + ta * i * hw + tb * j * hw for i in (-1, 1) for j in (-1, 1)]
+    top = PLATFORM + 1.15
+    for q in feet:
+        z = float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
+        stake(parts, rng, q + up * z, ta, tb, top - z, [tone] * 3, w=0.2, d=0.2, sec=SQUARE, point=0.18, foot=-0.3,
+              name="tower")
+    wbox(parts, "floor", P + up * PLATFORM, ta, tb, up, (2 * hw + 0.3, 2 * hw + 0.3, 0.09), [tone, tone, tone, 0.0],
+         uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+    for k, (ax, sd) in enumerate(((ta, -1), (tb, 1), (ta, 1), (tb, -1))):    # rails all round; boards on the far sides
+        o = (tb if ax is ta else ta) * sd * hw
+        wbox(parts, "rail", P + o + up * (PLATFORM + 0.95), ax, np.cross(up, ax), up, (2 * hw + 0.2, 0.07, 0.08),
+             [tone, tone, tone, 0.0], uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+        if np.dot(o, na + nb) < 0:                      # the sides away from the camera: a breastwork of boards
+            for b in range(4):
+                wbox(parts, "board", P + o + ax * (b - 1.5) * 0.33 + up * (PLATFORM + 0.36), ax, np.cross(up, ax), up,
+                     (0.32, 0.04, 0.62), [tone * rng.uniform(0.92, 1.05)] * 3 + [0.0],
+                     uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+    foot = P + na * (hw + 1.0) - ta * 0.2                # the ladder: two poles and rungs, from the town side
+    for sd in (-1, 1):
+        pole(parts, rng, foot + ta * sd * 0.22, P + na * hw - ta * 0.2 + ta * sd * 0.22 + up * (PLATFORM + 0.5),
+             0.035, [tone] * 3, name="ladder")
+    for r in range(1, 8):
+        f = r / 8.4
+        q = foot * (1 - f) + (P + na * hw - ta * 0.2 + up * (PLATFORM + 0.5)) * f
+        pole(parts, rng, q - ta * 0.22, q + ta * 0.22, 0.022, [tone] * 3, name="rung")
+
+
 def build_rampart(pid, spec, seed):
     parts = Parts(TILE_M)
     rng = np.random.default_rng(seed)
@@ -817,72 +825,53 @@ def build_rampart(pid, spec, seed):
     up = np.array([0, 0, 1.0])
     ends = ("free" if spec.get("free") else "join", "join")
     corners = list(cum[1:-1])
-    op = spec.get("gate") or spec.get("wicket")
-    gate = "gate" in spec
-    if gate:
-        posts = [(op[0] * LT, 0.15, 3.0), (op[1] * LT, 0.15, 3.0)]
-    elif op:
-        posts = [(0.1, 0.09, 2.15), (op[1] * LT, 0.09, 2.15)]
-    else:
-        posts = []
-    if spec.get("free"):
-        posts.append((0.17, 0.11, 2.0))
-    run = base_of(pid) in ("rampart_x2", "rampart_x4", "rampart_y2", "rampart_y4")
+    op = spec.get("gate")
+    posts = [(op[0] * LT, 0.13), (op[1] * LT, 0.13)] if op else []        # a gate's two posts (along, half-width)
+    ends_at = [0.17] if spec.get("free") else []                          # the post a free end stops at
+    tone = rng.uniform(0.94, 1.06)                                        # a variant's tone; each stake's within it
+    height = build_bank(parts, rng, spec, W, cum, at, ends)
+
+    def on_bank(s, d=0.0):                         # the point s along the line (d across, to the face seen), on the bank
+        p, t, n = at(s)
+        q = p + n * d
+        q[2] = float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
+        return q, t, n
     # the stakes: PER_TILE a tile, from the line's start; none in an opening, beside a post or on a corner
     nst = int(round(L / (LT / PER_TILE)))
-    patch = (rng.integers(0, nst - 4), rng.integers(3, 6)) if run and rng.random() < 0.7 else (-9, 0)
-    lean_at = [rng.integers(0, nst)] if run and rng.random() < 0.6 else []
-    broken = rng.integers(0, nst) if run and rng.random() < 0.35 else -1
-    gap = rng.integers(0, nst) if run and rng.random() < 0.25 else -1
-    wave = waves(rng, 1, 3, 1.5, 4.0, 0.035)
-    grey = rng.uniform(0.92, 1.05)
     for k in range(nst):
         s = (k + 0.5) * LT / PER_TILE
         if op and op[0] * LT - 0.05 < s < op[1] * LT + 0.05:
             continue
-        if any(abs(s - c) < 0.2 for c in corners) or any(abs(s - ps) < pw + 0.07 for ps, pw, _ in posts) or k == gap:
+        if any(abs(s - c) < 0.2 for c in corners + ends_at) or any(abs(s - ps) < pw + 0.07 for ps, pw in posts):
             continue
         if spec.get("free") and s < 0.17:
             continue
-        p, t, n = at(s)
-        h = RAMP_H + rng.normal(0, 0.035) + wsum(wave, s)
-        g = grey * rng.uniform(0.86, 1.12)
-        tint = [g, g, g]
-        point = None
-        lean = None
-        if patch[0] <= k < patch[0] + patch[1]:          # a patch of newer stakes, browner and sharper
-            tint = [g * 1.22, g * 1.0, g * 0.74]
-            h += 0.05
-            point = rng.uniform(0.26, 0.34)
-        if k in lean_at:
-            lean = [rng.choice([-1, 1]) * rng.uniform(0.07, 0.13), rng.uniform(-0.04, 0.06)]
-        if k == broken:
-            h = rng.uniform(1.15, 1.35)
-            point = 0.05
-        stake(parts, rng, p, t, n, h, tint, lean=lean, point=point)
-    for c in corners + [ps for ps, _, hh in posts if hh < 2.1]:     # corner posts and the end post: round and stout
-        p, t, n = at(c)
-        stake(parts, rng, p, t, n, 2.02, [0.9, 0.88, 0.85], w=0.24, d=0.22, point=0.22, name="post")
-    for ps, pw, hh in posts if op else []:             # a gate's posts: squared oak
+        p, t, n = on_bank(s)
+        g = tone * rng.uniform(0.96, 1.04)
+        stake(parts, rng, p, t, n, RAMP_H, [g, g, g], foot=-0.3)
+    for c in ends_at:                                  # the end post: squared, a hand over the stakes
+        p, t, n = on_bank(c)
+        stake(parts, rng, p, t, n, RAMP_H + 0.14, [tone] * 3, w=0.22, d=0.22, sec=SQUARE, point=0.2, foot=-0.3, name="post")
+    for c in corners:                                  # a corner's watch platform
+        platform(parts, rng, W, at, c, tone, height)
+    for ps, pw in posts:                               # a gate's posts: two taller squared stakes of the same timber
         p, t, n = at(ps)
-        wbox(parts, "gatepost", p + up * (hh / 2 - 0.1), t, n, up, (2 * pw, 2 * pw, hh + 0.2), [0.72, 0.68, 0.63, 0.0],
-             uv0=(rng.uniform(0, 1), rng.uniform(0, 1)), cls="body")
+        stake(parts, rng, p, t, n, GATE_H, [tone] * 3, w=2 * pw, d=2 * pw, sec=SQUARE, point=0.22, name="gatepost")
     # the rails on the face seen, lashed to every other stake; they stop at a post or an opening and turn at a corner
-    stops = sorted([0.0, L] + corners + [ps for ps, _, _ in posts])
+    stops = sorted([0.0, L] + corners + [ps for ps, _ in posts] + ends_at)
     for a, b in zip(stops[:-1], stops[1:]):
         if op and a >= op[0] * LT - 0.2 and b <= op[1] * LT + 0.2:
             continue
-        if b - a < 0.15 or (spec.get("free") and b < 0.25):
+        if b - a < 0.15:
             continue
         p0, t, n = at((a + b) / 2)
         for zr in RAILS:
-            e0 = at(a)[0] + n * 0.1 + up * (zr + rng.normal(0, 0.012))
-            e1 = at(b)[0] + n * 0.1 + up * (zr + rng.normal(0, 0.012))
-            pole(parts, rng, e0, e1, 0.042, [0.8, 0.78, 0.75], sag=rng.uniform(0.0, 0.02))
+            e0 = at(a)[0] + n * 0.1 + up * (zr + BANK_H)
+            e1 = at(b)[0] + n * 0.1 + up * (zr + BANK_H)
+            pole(parts, rng, e0, e1, 0.042, [tone] * 3)
             for k in range(int((b - a) / (2 * LT / PER_TILE))):
-                q = at(a + (k + 0.5) * 2 * LT / PER_TILE)[0] + n * 0.1 + up * zr
+                q = at(a + (k + 0.5) * 2 * LT / PER_TILE)[0] + n * 0.1 + up * (zr + BANK_H)
                 wbox(parts, "withy", q, t, n, up, (0.03, 0.105, 0.1), [0.1, 0.075, 0.045, 0.0], mat="plant")
-    height = build_bank(parts, rng, spec, W, cum, at, ends)
     # its feet: rough grass, nettles here and there, a few stones; tufts up the sides
     spots, nettle_at = [], []
     for k in range(int(L / 0.09)):
@@ -899,7 +888,7 @@ def build_rampart(pid, spec, seed):
         if op and op[0] * LT - 0.4 < s < op[1] * LT + 0.4:
             continue
         p, t, n = at(s)
-        sd = rng.choice([-1, 1]) if not gate else -1
+        sd = rng.choice([-1, 1]) if not op else -1
         nettles(parts, rng, p + n * sd * rng.uniform(BANK_W - 0.1, BANK_W + 0.12), int(rng.integers(3, 8)))
     for k in range(int(L / LT * 0.8) + 1):
         s = rng.uniform(0.1, L - 0.1)
@@ -910,32 +899,25 @@ def build_rampart(pid, spec, seed):
         gxy = ((q[0] / TILE_M - q[1] / TILE_M) / 2, (-q[0] / TILE_M - q[1] / TILE_M) / 2)
         rock_lump(parts, rng, "stone", np.array(gxy), rng.uniform(0.07, 0.17), (1, 0.85, 0.55))
     bank_tufts(parts, rng, spots)
-    if gate:                                            # lintel, knee braces, the roof, the leaves, the lantern
+    if op:                                              # a plain lintel, the two leaves, the lantern
         s0, s1 = op[0] * LT, op[1] * LT
         p, t, n = at((s0 + s1) / 2)
-        wbox(parts, "lintel", p + up * 2.74, t, n, up, (s1 - s0 + 0.7, 0.26, 0.28), [0.7, 0.66, 0.62, 0.0], uv0=(0.2, 0.4))
-        for ps, sg in ((s0, 1), (s1, -1)):
-            a, b = at(ps + sg * 0.15)[0] + up * 2.15, at(ps + sg * 0.72)[0] + up * 2.62
-            dv = (b - a) / np.linalg.norm(b - a)
-            wbox(parts, "knee", (a + b) / 2, dv, n, np.cross(dv, n), (float(np.linalg.norm(b - a)), 0.14, 0.12),
-                 [0.7, 0.66, 0.62, 0.0], uv0=(0.5, 0.1))
-        gate_roof(parts, rng, at, s0 - 0.45, s1 + 0.45)
-        wl = (s1 - s0 - 0.3) / 2 - 0.01
-        for ps, sg in ((s0, -1), (s1, 1)):             # hung on the posts, swung open into the face seen, back over the stakes
-            hinge = at(ps - sg * 0.15)[0] + n * 0.17
-            u = t * sg * math.cos(math.radians(20)) + n * math.sin(math.radians(20))
+        wbox(parts, "lintel", p + up * (GATE_H - 0.42), t, n, up, (s1 - s0 + 0.62, 0.2, 0.22), [tone, tone, tone, 0.0],
+             uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+        wl = (s1 - s0) / 2 - 0.16
+        for ps, sg in ((s0, -1), (s1, 1)):             # hung on the posts, swung open into the face seen, back over the
+            hinge = at(ps - sg * 0.16)[0] + n * 0.2    # stakes: the fence's own stakes on the fence's own two rails
+            u = t * sg * math.cos(math.radians(75)) + n * math.sin(math.radians(75))     # clear of the bank
             m = np.cross(up, u)
             m = m if np.dot(m, n) > 0 else -m
-            leaf(parts, rng, hinge, u, m, wl, 0.3, 1.92, [0.7, 0.67, 0.64])
+            ns = max(2, int(round(wl / (LT / PER_TILE))))
+            for k in range(ns):
+                q = hinge + u * (wl * (k + 0.5) / ns) + up * 0.08
+                g = tone * rng.uniform(0.96, 1.04)
+                stake(parts, rng, q, u, m, RAMP_H - 0.08, [g, g, g], foot=0.0)
+            for zr in RAILS:
+                pole(parts, rng, hinge + m * 0.1 + up * zr, hinge + u * wl + m * 0.1 + up * zr, 0.042, [tone] * 3)
         parts.glass = lantern(parts, at(s1)[0], n, t, 2.12)
-    elif op:                                            # the wicket: one leaf hung on the right post, swung back
-        s1 = op[1] * LT
-        p, t, n = at(s1)
-        hinge = at(s1 - 0.09)[0] + n * 0.12
-        u = t * math.cos(math.radians(20)) + n * math.sin(math.radians(20))
-        m = np.cross(up, u)
-        m = m if np.dot(m, n) > 0 else -m
-        leaf(parts, rng, hinge, u, m, s1 - 0.1 - 0.09 * 2 - 0.02, 0.3, 1.6, [0.78, 0.75, 0.72])
     parts.ramp_cells = ramp_cells(spec)
     return parts
 

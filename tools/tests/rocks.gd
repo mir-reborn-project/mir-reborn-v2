@@ -6,7 +6,8 @@
 # outcrops too: a hero on the tall plateau is not hidden; the step down is 4 rows deep at its tall end and 2 at its
 # short end; a hero just behind the biggest crag gets the see-through window. With a display and $SHOT_DIR set it
 # saves two views of the gym from the game camera by day, the tall land set with the crags above the tall shore
-# set, as one sheet (rock_kit3.png).
+# set, as one sheet (rock_kit3.png). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
+# every piece placed, its stake tiles solid, its gates' openings walkable and passed from outside to inside, no 'W'.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
 extends SceneTree
 const Props := preload("res://data/props.gd")
@@ -68,6 +69,48 @@ func open_of(tile: Vector2i, dirs: Array, not_in: Array) -> Vector2i:
 # T97: the quay wall in Saltmere: every piece of the chain placed, its faces solid, the quay walkable to its edge (the
 # row behind the coping), the steps walkable from the quay down to their last tread, with the water below it.
 const QUAY := ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_side2", "quay_end_r"]
+const RAMPART := ["rampart_x2", "rampart_x4", "rampart_y2", "rampart_y4", "rampart_corner_in", "rampart_corner_out",
+	"rampart_end", "rampart_gate_x", "rampart_gate_y", "rampart_ey2", "rampart_ey4", "rampart_end_e", "rampart_gate_ey"]
+
+
+func check_rampart() -> void:     # T98 (after check_quay, with Saltmere loaded)
+	var table: Dictionary = g.map_def["rocks"]
+	var seen := {}
+	var gates := 0
+	var solid := 0
+	for at: Vector2i in table:
+		var id: String = table[at]
+		if not id.begins_with("rampart_"):
+			continue
+		seen[id] = true
+		var foot: Array = Props.ANCHORS["saltmere/rockfoot_" + id]
+		var w: int = foot[0]
+		var mask: String = foot[2]
+		var gate: Array[Vector2i] = []
+		for k in mask.length():
+			var tile: Vector2i = at + Vector2i(k % w, k / w)
+			if mask[k] == "#":
+				check(g.astar.is_point_solid(tile), "%s: stake tile %s solid" % [id, tile])
+				solid += 1
+			elif mask[k] == "o":
+				check(not g.astar.is_point_solid(tile), "%s: opening %s walkable" % [id, tile])
+				gate.append(tile)
+		if gate.size() == 3:
+			gates += 1
+			var mid: Vector2i = gate[1]
+			var across := Vector2i(0, 1) if gate[0].y == gate[1].y else Vector2i(1, 0)
+			var path: Array = g.astar.get_id_path(mid - across * 3, mid + across * 3)
+			check(path.size() > 0 and path.size() <= 8 and mid in path,
+				"%s: through the gate %s from outside to inside (%d steps)" % [id, mid, path.size()])
+	check(seen.size() == RAMPART.size(), "the rampart's pieces all placed (%s)" % [seen.keys()])
+	check(gates == 4, "four gates in the rampart (%d)" % gates)
+	var left := 0
+	for r: String in g.map_def["rows"]:
+		left += r.count("W")
+	check(left == 0, "no 'W' block left in Saltmere (%d)" % left)
+	print("rampart: %d pieces, %d stake tiles, %d gates" % [seen.size(), solid, gates])
+
+
 func check_quay() -> void:
 	g.load_map("saltmere", "S")
 	var town: Vector2i = preload("res://data/maps.gd").TOWN
@@ -237,6 +280,7 @@ func _process(delta: float) -> bool:
 				sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i(0, i * shots[0].get_height()))
 			sheet.save_png(dir.path_join("rock_kit3.png"))
 		check_quay()
+		check_rampart()
 		if fails.is_empty():
 			print("PASS rocks")
 			quit(0)

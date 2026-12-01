@@ -1198,7 +1198,8 @@ func build_structure(g: Dictionary) -> void:
 
 # T93b: the rock kit. A map's "rocks" table (top-left tile -> piece id) places tiles/<theme>/rock_<id>.png
 # (tools/render_rocks.py). Its footprint, data/props.gd rockfoot_<id> = [w, d, mask, ...] (mask: w * d chars row
-# by row, '#' solid, 's' steps, '.' not the piece's), is solid except its steps; the piece draws like a building,
+# by row, '#' solid, 's' steps, 'o' a gate's opening (T98: walkable, sorted as the piece), '.' not the piece's), is
+# solid except its steps and openings; the piece draws like a building,
 # sliced and depth-sorted by its own tiles' front edge, and the columns over its steps sort behind whoever
 # stands on them (the hero climbs them). Grouped at load, built with the sector of the top-left tile.
 func place_rocks() -> void:
@@ -1223,9 +1224,18 @@ func place_rocks() -> void:
 			tiles.append(t)
 			if mask[k] == "s":
 				steps.append(t)
-			else:
+			elif mask[k] != "o":
 				game.astar.set_point_solid(t, true)
-		sector_data(at)["rocks"].append({"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps})
+		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps}
+		# T98: a rampart gate's lantern (rocklantern_<stem>: its glass in the image's pixels), lit at night as T90's
+		var la = Props.ANCHORS.get("%s/rocklantern_%s" % [game.theme["id"], stem.substr(5)])
+		var ra = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
+		if la != null and ra != null:
+			var r: Rect2i = g["rect"]
+			var centre_s := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
+			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ra[0], ra[1])) / float(ra[2])
+			game.door_lamps.append(g["glass"])
+		sector_data(at)["rocks"].append(g)
 
 
 func build_rock(g: Dictionary) -> void:
@@ -1236,6 +1246,12 @@ func build_rock(g: Dictionary) -> void:
 		return
 	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"])
 	game.buildings[-1]["rock"] = g["id"]
+	if g.has("glass"):      # T98: the gate lantern's glow, sorted just below its glass (as a door lantern's)
+		var at: Vector2 = g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT)
+		var dglow := DayNight.build_glow(at, g["glass"] - at + Vector2(0, DayNight.LANTERN_HEIGHT))
+		game.actors.add_child(dglow)
+		keep(dglow)
+		game.lamp_glows.append(dglow)
 	var sh := game.try_tex("%srockshadow_%s.png" % [game.theme["dir"], stem.substr(5)])
 	var sa = Props.ANCHORS.get("%s/rockshadow_%s" % [game.theme["id"], stem.substr(5)])
 	if sh != null and sa != null:

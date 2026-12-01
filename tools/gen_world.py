@@ -419,7 +419,7 @@ for x0, y0, portal in ((8, 45, "4"), (34, 58, "5")):
 # ------------------------------------------------------------------ walking checks (the things round the houses
 # are tools/town.py's since T92)
 PASS = set(".,:_=+123456789JDFRfgasz") | set("GvuMQqS")
-SOLID_NEAR = set("XxNVOIiBwHnLWh^TPbolkyZcrjmAUptY~C")
+SOLID_NEAR = set("XxNVOIiBwHnLWh^TPbolkyZcrjmAUptY~C|")     # T98: '|' under the rampart's pieces
 
 
 EXTRA_PASS = ""                  # T64c: "d" too, so the houses outside the new rampart are reached through its gates

@@ -16,7 +16,8 @@
 #              piece's (tools/render_buildings.py KIT); one render serves any number of buildings.
 #   "rocks"    (T93b) top-left tile (Vector2i) of a rock piece's footprint -> piece id (tools/render_rocks.py): it draws
 #              tiles/<theme>/rock_<id>.png and rockshadow_<id>; the footprint (data/props.gd rockfoot_<id>) is solid
-#              except its steps. A cliff's raised ground is the map's own ground up-screen of its face (Mir's way).
+#              except its steps and a gate's opening (T98's rampart: 'o' in the mask). A cliff's raised ground is the
+#              map's own ground up-screen of its face (Mir's way).
 #   "structures" char -> multi-tile prop: connected tiles of that character are
 #              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
@@ -105,7 +106,7 @@ const MAPS := {
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
-		"rocks": World.ROCKS,     # T93c: the headland's rock pieces (tools/town.py POINT)
+		"rocks": World.ROCKS,     # T93c, T97, T98: the headland's rock pieces, the quay wall and the rampart (tools/town.py)
 		"default_ground": "grass",
 		"ground": {
 			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",

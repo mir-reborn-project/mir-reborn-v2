@@ -1,6 +1,7 @@
 extends SceneTree
 # T92's editor loop (not in run_all.sh): Saltmere's town from the game camera, about a minute. Saves to $SHOT_DIR
-# (default /tmp): town_all (zoomed out, every town sector built), town_market, town_quay and town_road at 1:1, town_point and town_point_night (T93c).
+# (default /tmp): town_all (zoomed out, every town sector built), town_market, town_quay and town_road at 1:1, town_point and town_point_night (T93c),
+# town_gate, town_east and town_gate_night (T98: the north gate from the road inland, the east wall); $SHOTS=a,b takes only those.
 #   xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 --rendering-driver opengl3 \
 #     --path . -s tools/tests/town_preview.gd
 # Place in tools/town.py, run tools/gen_world.py, run this, look, adjust.
@@ -11,8 +12,12 @@ var step := -1
 var next_at := 2.0
 var shots := [["town_all", Vector2i(34, 54), 0.28], ["town_market", Vector2i(30, 57), 1.0],
 	["town_quay", Vector2i(38, 59), 1.0], ["town_road", Vector2i(21, 50), 1.0],
-	["town_point", Vector2i(61, 62), 0.48], ["town_point_night", Vector2i(61, 62), 0.48]]   # T93c: the headland by day and at midnight
+	["town_point", Vector2i(61, 62), 0.48], ["town_point_night", Vector2i(61, 62), 0.48],   # T93c: the headland by day and at midnight
+	["town_gate", Vector2i(18, 46), 1.0], ["town_east", Vector2i(58, 50), 1.0], ["town_gate_night", Vector2i(18, 46), 1.0]]   # T98: the rampart
 func _initialize() -> void:
+	var only := OS.get_environment("SHOTS")      # T98: a comma list of names, to take only those
+	if only != "":
+		shots = shots.filter(func(s: Array) -> bool: return s[0] in only.split(","))
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.daynight.paused = true

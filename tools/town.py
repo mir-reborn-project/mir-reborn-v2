@@ -104,8 +104,8 @@ PEOPLE = [
 ]
 # ---- people of today's map moved out of the way (from, to, why)
 MOVED = [((37, 42), (39, 42), "the farmer, a step aside from the farmhouse gate")]
-# ---- the rampart (T64c's timber palisade) round the new core; the north gate where it was
-WALL = [((6, 43), (6, 63)), ((6, 43), (58, 43)), ((58, 43), (58, 59))]
+# ---- the rampart round the new core (its tiles; T98 draws it from RAMPART below), the north gate where it was
+WALL = [((6, 43), (6, 63)), ((6, 43), (58, 43)), ((58, 43), (58, 60))]
 GATES = [((18, 43), (20, 43), "north gate (T64's road)"), ((6, 51), (6, 53), "west gate"),
          ((58, 52), (58, 54), "east gate (the coast road east)"),
          ((37, 43), (37, 43), "farmhouse gate: the lane between the warehouse and the smithy, to the farmhouse door")]
@@ -125,6 +125,18 @@ POINT = ((62, 70), ["shore_end_l", "shore_steps", "shore_corner_out", "shore_run
 # to the sea past the basin's mouth, where the causeway runs on at the water's level to the point.
 QUAY_WALL = ((32, 67), ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_side2", "quay_side4",
                         "quay_end_r"])   # the steps where the boats come in, below the market's west half
+# ---- T98: the rampart, rendered (tools/render_rocks.py RAMPART): split oak stakes lashed to two rails on an earth bank.
+# Chained like POINT: the west wall from its foot by the landing up to the north-west corner, the north wall along to
+# the north-east corner; the east wall from its foot up to that corner's second join (RR.RAMPART_DOWN). The gates where
+# GATES has their openings (the wicket: the farmhouse gate's one tile); lengths of 2 and 4 alternate, so no run stands
+# beside itself. Draft round 1's line (tools/mockups/rampart_draft.png), turned down by the owner: too close to the houses
+# (the wall to go round the outside of the farm area) and the wood, stakes and gate to change (PLAN T98); no piece is
+# rendered now, so stamp() leaves today's 'W'.
+RAMPART_WN = ((6, 62), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_gate_y", "rampart_y4", "rampart_corner_in",
+                        "rampart_x2", "rampart_x4", "rampart_x2", "rampart_gate_x", "rampart_x2", "rampart_x4", "rampart_x2",
+                        "rampart_x4", "rampart_x2", "rampart_wicket", "rampart_x4", "rampart_x2", "rampart_x4",
+                        "rampart_x2", "rampart_x4", "rampart_x2", "rampart_corner_out"])
+RAMPART_E = ["rampart_end", "rampart_y2", "rampart_gate_y", "rampart_y4", "rampart_y2"]
 ROCK_ONE = [((71, 72), "shore_boulder_a", "where the point's tip meets the sea, past the causeway's end"),
             ((73, 66), "shore_boulder_b", "in the cove east of the point")]                          # frames
 LEDGE = (62, 62, 66, 67)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 3x3 inside it
@@ -137,6 +149,17 @@ def rock_feet():
     s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "props.gd")).read()
     a = json.loads(re.search(r"const ANCHORS := (\{.*?\})\n", s, re.S).group(1))
     return {k.split("rockfoot_", 1)[1]: v for k, v in a.items() if "/rockfoot_" in k}
+
+
+def rampart_pieces():
+    """[(piece, frame)]: both chains, the east one shifted so its last join meets the north-east corner's second."""
+    wn = RR.chain(*RAMPART_WN)
+    cx, cy = wn[-1][1]
+    e = RR.chain((0, 0), RAMPART_E)
+    j = RR.JOINS[RAMPART_E[-1]][1]
+    lx, ly = e[-1][1]
+    dx, dy = round(cx + RR.RAMPART_DOWN[0] - lx - j[0]), round(cy + RR.RAMPART_DOWN[1] - ly - j[1])
+    return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
 
 
 def causeway(x, y):
@@ -279,6 +302,15 @@ def stamp(T):
         for y in range(ay, by + 1):
             for x in range(ax, bx + 1):
                 put(x, y, "d")
+    for pid, (fx, fy) in rampart_pieces():    # T98: '|' under a piece's stakes (solid by the "rocks" table; gen_world.py
+        if pid not in feet:                   # still walls it off), 'd' in its opening; a piece not rendered yet (the
+            continue                          # draft) leaves today's 'W'
+        w, d, mask, ox, oy = feet[pid]
+        ROCKS[(fx + ox, fy + oy)] = pid
+        for k, c in enumerate(mask):
+            x, y = fx + ox + k % w, fy + oy + k // w
+            assert T[y][x] == ("d" if c == "o" else "W"), (pid, (x, y), c, T[y][x])
+            put(x, y, "|" if c == "#" else "d")
     BLD, KIT = [], {}
     for name, piece, (x0, y0), interior, why in BUILDINGS:
         w, d, door, ell, body, dch, h = PIECES[piece]

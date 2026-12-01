@@ -541,7 +541,7 @@ def new_scene(width, height, anchor_y, anchor_x=None, scale=1.0):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     render_device.use(sc)              # the CPU; every GPU when RENDER_GPU is set (tools/kaggle_render.py)
-    sc.cycles.samples = 32
+    sc.cycles.samples = render_device.samples(32)     # 8 for a draft (RENDER_DRAFT=1)
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
     sc.render.resolution_x, sc.render.resolution_y = round(width * scale), round(height * scale)    # T84: same view, more pixels

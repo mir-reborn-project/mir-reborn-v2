@@ -7,6 +7,11 @@ import os
 _said = []
 
 
+def samples(n):
+    """Cycles samples: n, or 8 for a draft (RENDER_DRAFT=1, PLAN's "A draft first", T97)."""
+    return 8 if os.environ.get("RENDER_DRAFT") else n
+
+
 def use(sc):
     """Sets sc's Cycles device; returns "CPU" or the GPU backend used."""
     import bpy

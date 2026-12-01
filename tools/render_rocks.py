@@ -150,8 +150,319 @@ PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 
 
 def nvariants(base):
-    return VARIANTS if base.startswith("run_") else 1
+    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
+
+
+# ------------------------------------------------------------------ T97: the quay wall
+# Dressed granite in courses under long coping stones, iron rings and bollards, a wet foot with weed and barnacles;
+# built with the kit's camera, sun, passes, rays and joins. Plan coordinates here are screen units in the piece's frame:
+# u = x - y across the screen, v = x + y down it (one unit is TILE_M along world X, or along -Y). The frame's cell (0, 0)
+# is on the quay's last walkable row (v 0). A front runs straight across the screen: its coping's front edge stands
+# at plan v 2.5, and the wall being QUAY_H (64 px, 2 v) high, it shows at v 0.5, where the map's cobbles end; the cells
+# under the face are v 1 and 2, the water begins below v 2.5. A side (the basin's east side along the causeway) runs
+# down the screen with its face to screen-left at plan u 1: seen edge on, its coping and its wet foot.
+QUAY_H = 64 / (88 / 1.83)        # 1.33 m: the lip lands one tile up in x and y, on the grid
+QUAY_TEX = "granite_tile"        # Poly Haven, CC0: grey granite; one slab's middle (no joints) is the stones' texture
+COPE_D, COPE_T, COPE_OVER = 0.62, 0.26, 0.05        # coping depth, thickness, overhang (m)
+COURSES = [0.0, 0.37, 0.72, QUAY_H - COPE_T]        # course bottoms and the face's top under the coping (m)
+QPERIOD = 4                      # u (or v) units: the bond repeats every 4, so every join meets the same stones
+BOND = [[0.45, 1.75, 2.95], [1.1, 2.35, 3.55], [0.15, 1.4, 2.6]]   # joints in each course, within one period
+COPE_JOINTS = [0.0, 2.0]
+QFRONT_V = 2.5                   # plan v of the front's face
+QSIDE_U = 1.0                    # plan u of a side's face
+QUAY = {
+    "quay_run4": dict(front=(-1, 7)),
+    "quay_steps": dict(front=(-1, 7), stair=(0.6, 4.6)),          # the flight along the face, top at the left
+    "quay_turn": dict(front=(-3, 1), side=(QFRONT_V, 5)),          # the front turns down the basin's side
+    "quay_side2": dict(side=(1, 5)), "quay_side4": dict(side=(1, 9)),
+    "quay_end_l": dict(front=(-0.5, 1), wing=(-4.0, -0.5)),       # the front's west end: the corner, and a face
+    #                       along x (toward +y, to the sea) back to the beach, where the sand rises to the coping
+    "quay_end_r": dict(side=(1, 5), fall=True),                    # the side's end: the causeway goes down to the sea
+}
+JOINS.update({
+    "quay_run4": ((0, 1), (4, -3)), "quay_steps": ((0, 1), (4, -3)),
+    "quay_turn": ((-1, 2), (3, 2)), "quay_side2": ((1, 0), (3, 2)), "quay_side4": ((1, 0), (5, 4)),
+    "quay_end_l": (None, (1, 0)), "quay_end_r": ((1, 0), None),
+})
+QUAY_ALL = list(QUAY)
+
+
+def _uv(u, v, z=0.0):
+    """Plan (screen units) and height -> Blender world."""
+    return np.array([TILE_M * u, -TILE_M * v, z])
+
+
+def qstone(parts, o, t, n, s0, s1, z0, z1, depth, rng, tint, cls="body", chamfer=0.03, out=0.0, z1b=None, rough=0.025):
+    """A dressed stone: its face on the plane through o (world) with outward normal n, from s0 to s1 metres along t,
+    z0 to z1 (z1b: the top at s1 when it slopes), `depth` back from the face; chamfered front arrises."""
+    z1b = z1 if z1b is None else z1b
+    c = min(chamfer, (s1 - s0) / 4, (z1 - z0) / 4)
+    e = out + rng.uniform(-0.008, 0.012)
+    P = lambda s, z, d: o + t * s + n * d + np.array([0, 0, z])
+    zt = lambda s: z1 + (z1b - z1) * (s - s0) / max(1e-6, s1 - s0)
+    V = [P(s0, z0, -depth), P(s1, z0, -depth), P(s1, zt(s1), -depth), P(s0, zt(s0), -depth),          # back
+         P(s0, z0, e - c), P(s1, z0, e - c), P(s1, zt(s1), e - c), P(s0, zt(s0), e - c),                # ring
+         P(s0 + c, z0 + c, e), P(s1 - c, z0 + c, e), P(s1 - c, zt(s1 - c) - c, e), P(s0 + c, zt(s0 + c) - c, e)]
+    F = [[4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [7, 4, 8, 11],
+         [7, 6, 2, 3], [4, 0, 1, 5], [4, 7, 3, 0], [5, 1, 2, 6]]
+    na, nb = max(2, int((s1 - s0) / 0.09) + 1), max(2, int((zt(s0) - z0) / 0.09) + 1)   # the face: pitched, bulging
+    A, B = np.meshgrid(np.linspace(0, 1, na), np.linspace(0, 1, nb), indexing="ij")
+    edge = A == 0
+    edge = edge | (A == 1) | (B == 0) | (B == 1)
+    S_ = s0 + c + A * (s1 - s0 - 2 * c)
+    Z_ = z0 + c + B * (zt(S_) - c - z0 - c)
+    bulge = np.where(edge, 0.0, rough * (0.6 + 0.4 * np.sin(A * math.pi) * np.sin(B * math.pi)) * rng.uniform(0.3, 1.0, A.shape))
+    G = (o + t * S_[..., None] + n * (e + bulge)[..., None] + np.array([0, 0, 1.0]) * Z_[..., None]).reshape(-1, 3)
+    gi = lambda i, j: 12 + i * nb + j
+    for i, j, k in ((0, 0, 8), (na - 1, 0, 9), (na - 1, nb - 1, 10), (0, nb - 1, 11)):
+        G[gi(i, j) - 12] = [P(s0 + c, z0 + c, e), P(s1 - c, z0 + c, e), P(s1 - c, zt(s1 - c) - c, e),
+                            P(s0 + c, zt(s0 + c) - c, e)][k - 8]
+    F += [[gi(i, j), gi(i + 1, j), gi(i + 1, j + 1), gi(i, j + 1)] for i in range(na - 1) for j in range(nb - 1)]
+    F += [[4, 5, gi(na - 1, 0), gi(0, 0)], [5, 6, gi(na - 1, nb - 1), gi(na - 1, 0)],          # chamfers to the grid
+          [6, 7, gi(0, nb - 1), gi(na - 1, nb - 1)], [7, 4, gi(0, 0), gi(0, nb - 1)]]
+    F = F[4:]
+    if np.dot(np.cross(t, np.array([0, 0, 1.0])), n) < 0:         # keep the faces wound outward
+        F = [f[::-1] for f in F]
+    V = np.concatenate([np.array(V), G])
+    mot = 1 + rng.normal(0, 0.06, len(V))                       # mottled grain, and lichen on the older stones
+    lich = np.clip(rng.normal(-0.6, 0.5, len(V)), 0, 1) * (rng.random() < 0.5)
+    T = np.array([wet_tint(z, tint) for z in V[:, 2]])
+    T[:, :3] *= mot[:, None]
+    T[:, :3] = T[:, :3] * (1 - lich[:, None]) + np.array([0.95, 0.9, 0.62]) * lich[:, None] * (V[:, 2:3] > 0.5)
+    parts.add("stone", V, F, "stone", tint=T, mixw=np.full(len(V), rng.uniform(0, 1)), cls=cls)
+
+
+def wet_tint(z, tint):
+    """A stone's colour at height z: dark and wet at the foot, weed-brown at the waterline (alpha: wetness)."""
+    wet = 1 - smooth((z - 0.42) / 0.22)
+    weed = 1 - smooth((z - 0.12) / 0.14)
+    c = np.array(tint[:3]) * (1 - 0.48 * wet)
+    c = c * (1 - weed) + c * np.array([0.5, 0.46, 0.24]) * weed
+    return [*c, max(tint[3], 0.9 * wet)]
+
+
+def stone_tint(rng):
+    g = rng.uniform(0.5, 0.8)                    # owner, T97 draft: darker and warmer, to sit with the cobbles
+    w = rng.uniform(-0.03, 0.1)                  # a warm (pinkish, iron-stained) or cool cast
+    return [g * 1.06 * (1 + w), g * 0.97 * (1 + w * 0.4), g * 0.84 * (1 - w * 0.6), 0.0]
+
+
+def lay_face(parts, rng, o, t, n, s_a, s_b, origin, unit, h=None, zbase=0.0):
+    """Courses of stones on a face from s_a to s_b metres along t; joints from BOND counted from `origin` (m along t),
+    `unit` metres per plan unit. A stone belongs to the piece holding its left end, so it may run past s_b (into the
+    next piece's gap) but never starts before s_a. h(s): the top where the wall comes down (free ends)."""
+    period = QPERIOD * unit
+    for ci in range(len(COURSES) - 1):
+        z0, z1 = COURSES[ci], COURSES[ci + 1]
+        js = sorted(origin + period * k + unit * b for k in range(-4, 12) for b in BOND[ci % len(BOND)])
+        for a2, b2 in zip(js[:-1], js[1:]):
+            if b2 <= s_a + 1e-6 or a2 >= s_b - 1e-6:
+                continue
+            if a2 < s_a - 1e-6:            # starts in the left neighbour: its stone, unless this is a corner or an end
+                if not parts.free_l:
+                    continue
+                a2 = s_a
+            if parts.cut_r:
+                b2 = min(b2, s_b)
+            if b2 - a2 < 0.05:
+                continue
+            top = z1
+            if h is not None:
+                hm = h((a2 + b2) / 2)
+                if hm - COPE_T <= z0 + 0.05:
+                    continue
+                top = min(z1, hm - COPE_T)
+            qstone(parts, o, t, n, a2, b2, z0 + zbase, top + zbase, 0.45, rng, stone_tint(rng))
+
+
+def lay_coping(parts, rng, o, t, n, s_a, s_b, origin, unit, h=None):
+    js = sorted(origin + QPERIOD * unit * k + unit * b for k in range(-4, 12) for b in COPE_JOINTS)
+    cuts = [s_a] + [j for j in js if s_a + 0.2 < j < s_b - 0.2] + [s_b]
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        za, zb = (h(a), h(b)) if h is not None else (QUAY_H, QUAY_H)
+        if max(za, zb) < 0.12:
+            continue
+        tn = stone_tint(rng)
+        tn[:3] = [c * 1.06 for c in tn[:3]]
+        qstone(parts, o, t, n, a, b, min(za, zb) - COPE_T, za, COPE_D, rng, tn, cls="top", chamfer=0.05,
+               out=COPE_OVER, z1b=zb, rough=0.012)
+
+
+def wet_band(parts, rng, o, t, n, s_a, s_b):
+    """Weed at the waterline and barnacles above it: a ragged see-through skin just in front of the face."""
+    ns, nz = max(8, int((s_b - s_a) / 0.025)), 26
+    S, Z = np.meshgrid(np.linspace(s_a, s_b, ns), np.linspace(0.0, 0.62, nz), indexing="ij")
+    weed_top = 0.13 + wsum(waves(rng, 1, 10, 0.05, 0.5, 0.06), S) + rng.normal(0, 0.025, S.shape)
+    weed = (Z < weed_top).astype(float) * np.clip(1.4 - Z / np.maximum(weed_top, 0.05) * 0.5, 0, 1)
+    spk = rng.random(S.shape)
+    barn = ((Z > weed_top - 0.05) & (Z < 0.34 + wsum(waves(rng, 1, 6, 0.1, 0.8, 0.06), S)) & (spk > 0.86)).astype(float)
+    barn *= 0.5 * (1 - smooth((Z - 0.18) / 0.18) * 0.8)
+    col = np.where(weed[..., None] > 0, np.array([0.07, 0.07, 0.03]), np.array([0.42, 0.41, 0.37]))
+    alpha = np.clip(np.maximum(weed * 0.92, barn), 0, 1)
+    V = o + t * S[..., None] + n * 0.012 + np.array([0, 0, 1.0]) * Z[..., None]
+    parts.add("wetband", V.reshape(-1, 3), grid_faces(ns, nz), "foam", None,
+              np.concatenate([col, alpha[..., None]], -1).reshape(-1, 4))
+
+
+def wet_foot(parts, rng, o, t, n, s_a, s_b):
+    """Rounded rubble at the foot, half in the water, weedy."""
+    for k in range(int((s_b - s_a) * 3)):
+        s = rng.uniform(s_a, s_b)
+        w = o + t * s + n * rng.uniform(0.02, 0.22)
+        u, v = w[0] / TILE_M, -w[1] / TILE_M
+        rock_lump(parts, rng, "foot", np.array([(u + v) / 2, (v - u) / 2]), rng.uniform(0.07, 0.16), (1, 0.8, 0.45),
+                  shore=True, cls=None)
+        parts.list[-1][5][:, :3] *= np.array([0.42, 0.4, 0.26])
+
+
+def ring(parts, rng, o, t, n, s, z):
+    """An iron mooring ring hanging on its staple, against the face, and its rust streak."""
+    R, r = 0.085, 0.014
+    a, b = np.meshgrid(np.linspace(0, 2 * math.pi, 18), np.linspace(0, 2 * math.pi, 7), indexing="ij")
+    up = np.array([0, 0, 1.0])
+    tilt = 0.35                                           # it hangs leaning out from the wall a little
+    ax = up * math.cos(tilt) + n * math.sin(tilt)
+    c = o + t * s + n * 0.03 + up * (z - R)
+    V = (c + (R + r * np.cos(b))[..., None] * (np.cos(a)[..., None] * t + np.sin(a)[..., None] * ax)
+         + (r * np.sin(b))[..., None] * np.cross(t, ax))
+    parts.add("ring", V.reshape(-1, 3), grid_faces(18, 7), "plant", tint=np.tile([0.07, 0.05, 0.04, 0.0], (18 * 7, 1)))
+    S, Z = np.meshgrid(np.linspace(s - 0.05, s + 0.05, 6), np.linspace(z - 0.55, z - 2 * R, 10), indexing="ij")
+    al = (1 - np.abs(S - s) / 0.05) * smooth((Z - (z - 0.55)) / 0.4) * 0.55
+    V = o + t * S[..., None] + n * 0.013 + up * Z[..., None]
+    parts.add("rust", V.reshape(-1, 3), grid_faces(6, 10), "foam", None,
+              np.concatenate([np.tile([0.2, 0.09, 0.03], (60, 1)), al.reshape(-1, 1)], -1))
+
+
+def bollard(parts, rng, p):
+    """A squat cast-iron bollard standing on the coping."""
+    prof = [(0.0, 0.13), (0.06, 0.12), (0.32, 0.095), (0.4, 0.12), (0.46, 0.13), (0.5, 0.09), (0.52, 0.0)]
+    na = 14
+    V = []
+    for z, r in prof:
+        for k in range(na):
+            a = 2 * math.pi * k / na
+            V.append(p + np.array([r * math.cos(a), r * math.sin(a), QUAY_H + z]))
+    F = [[i * na + k, i * na + (k + 1) % na, (i + 1) * na + (k + 1) % na, (i + 1) * na + k]
+         for i in range(len(prof) - 1) for k in range(na)]
+    g = rng.uniform(0.8, 1.2)
+    parts.add("bollard", np.array(V), F, "plant", tint=np.tile([0.05 * g, 0.05 * g, 0.055 * g, 0.0], (len(V), 1)))
+
+
+def quay_stair(parts, rng, o, t, n, s_a, s_b):
+    """A flight along the face, against it: a landing flush with the quay at the left, then down to the right to its
+    last tread above the water; its outer side a stepped wall of the same stone."""
+    W = 1.0                                               # how far it stands out from the face (m)
+    land, nst = 0.55, 6
+    rise = (QUAY_H - 0.2) / nst
+    go = (s_b - s_a - land) / nst
+    for k in range(nst + 1):
+        a = s_a if k == 0 else s_a + land + go * (k - 1)
+        b = s_a + land + go * k
+        zt = QUAY_H - rise * k
+        tn = stone_tint(rng)
+        qstone(parts, o + n * W, t, n, a, b, 0.0, zt - 0.12, W - 0.02, rng, tn, cls="body", out=0.0)     # the body
+        tn2 = stone_tint(rng)
+        tn2[:3] = [c * 1.08 for c in tn2[:3]]
+        qstone(parts, o + n * (W + 0.03), t, n, a - 0.01, b + 0.02, zt - 0.12, zt, W - 0.03, rng, tn2, cls="tread",
+               chamfer=0.03)
+    wet_band(parts, rng, o + n * (W + 0.01), t, n, s_a, s_b)
+
+
+def build_quay(pid, spec, seed):
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    unit = TILE_M
+    parts.free_l, parts.cut_r = False, False
+    Ps, Ns, free = [], [], (pid == "quay_end_l", pid == "quay_end_r")
+    if "front" in spec:
+        ua, ub = spec["front"]
+        o = _uv(0, QFRONT_V)
+        t, n = np.array([1.0, 0, 0]), np.array([0, -1.0, 0])
+        parts.free_l = "wing" in spec                       # the corner: stones start at it
+        parts.cut_r = "side" in spec                        # the turn: stones stop at the side's face
+        sa, sb = ua * unit, ub * unit
+        origin = {"quay_turn": -3, "quay_end_l": 1}.get(pid, -1) * unit     # a join: the bond's period starts there
+        lay_face(parts, rng, o, t, n, sa, sb, origin, unit)
+        lay_coping(parts, rng, o, t, n, sa, sb + (COPE_D - COPE_OVER if "side" in spec else 0), origin, unit)
+        if "stair" in spec:
+            quay_stair(parts, rng, o, t, n, spec["stair"][0] * unit, spec["stair"][1] * unit)
+            wet_band(parts, rng, o, t, n, sa, spec["stair"][0] * unit)
+            wet_band(parts, rng, o, t, n, spec["stair"][1] * unit, sb)
+            wet_foot(parts, rng, o, t, n, spec["stair"][1] * unit + 1.1, sb)
+        else:
+            wet_band(parts, rng, o, t, n, sa, sb)
+            wet_foot(parts, rng, o, t, n, sa, sb)
+        span = sb - sa
+        if "side" not in spec and "wing" not in spec:
+            for k in range(max(1, int(span / 2.6))):          # rings in the second course, a bollard on some runs
+                s = sa + span * (k + rng.uniform(0.3, 0.7)) / max(1, int(span / 2.6))
+                if "stair" in spec and spec["stair"][0] * unit - 0.3 < s < spec["stair"][1] * unit + 0.3:
+                    s = sa + 0.6
+                ring(parts, rng, o, t, n, s, COURSES[2] + 0.12)
+            if rng.random() < 0.6 or "stair" in spec:
+                s = sa + rng.uniform(0.25, 0.75) * span
+                if "stair" in spec:
+                    s = spec["stair"][0] * unit - 0.45
+                bollard(parts, rng, o + t * s - n * (COPE_D * 0.5 - COPE_OVER))
+        uu = np.linspace(ua, ub, 40)
+        Ps += [np.stack([(uu + QFRONT_V) / 2, (QFRONT_V - uu) / 2], 1)]
+        Ns += [np.tile([math.sqrt(0.5), math.sqrt(0.5)], (40, 1))]
+    if "wing" in spec:                                      # end_l: along x toward the beach, the sand rising to the top
+        wa, wb = spec["wing"]                               # in u along the wing (it runs (1, 1)/2 per unit of u...)
+        corner = _uv(-0.5, QFRONT_V)
+        t = np.array([1.0, -1.0, 0]) / math.sqrt(2)         # grid +x: screen down-right
+        n = np.array([-1.0, -1.0, 0]) / math.sqrt(2)        # grid +y: toward the sea
+        L = 3.5 * TILE_M * math.sqrt(2)                     # 3.5 tiles from the corner back to the beach
+        o = corner - t * L
+        h = lambda s: QUAY_H * smooth((s - 0.2) / 1.7)
+        parts.free_l, parts.cut_r = True, True
+        lay_face(parts, rng, o, t, n, 0.0, L, L, unit, h=h)
+        lay_coping(parts, rng, o, t, n, 0.25, L, L, unit, h=h)
+        wet_band(parts, rng, o, t, n, 1.0, L)
+        wet_foot(parts, rng, o, t, n, 0.8, L)
+        gs = np.linspace(-2.5, 1.0, 30)
+        Ps.insert(0, np.stack([gs, np.full(30, 1.5)], 1))
+        Ns.insert(0, np.tile([0.0, 1.0], (30, 1)))
+    if "side" in spec:
+        va, vb = spec["side"]
+        o = _uv(QSIDE_U, 0)
+        t, n = np.array([0, -1.0, 0]), np.array([-1.0, 0, 0])
+        h = (lambda s: QUAY_H * (1 - smooth((s - (va + 0.4) * unit) / ((vb - va - 0.4) * unit)))) if spec.get("fall") else None
+        parts.free_l, parts.cut_r = "front" in spec, False
+        lay_face(parts, rng, o, t, n, va * unit, vb * unit, (vb if "front" in spec else va) * unit, unit, h=h)
+        lay_coping(parts, rng, o, t, n, va * unit + (COPE_OVER if "front" in spec else 0), vb * unit,
+                   (vb if "front" in spec else va) * unit, unit, h=h)
+        wet_band(parts, rng, o, t, n, va * unit, vb * unit)
+        wet_foot(parts, rng, o, t, n, va * unit, vb * unit)
+        if not spec.get("fall") and "front" not in spec and rng.random() < 0.7:
+            ring(parts, rng, o, t, n, rng.uniform(va + 0.8, vb - 0.8) * unit, COURSES[2] + 0.12)
+        vv = np.linspace(va, vb, 40)
+        Ps += [np.stack([(QSIDE_U + vv) / 2, (vv - QSIDE_U) / 2], 1)]
+        Ns += [np.tile([-math.sqrt(0.5), math.sqrt(0.5)], (40, 1))]
+    parts.base = (np.concatenate(Ps), np.concatenate(Ns), free)
+    parts.quay = True
+    return parts
+
+
+def granite_image():
+    """The middle of one slab of QUAY_TEX (between its joints), saved once into the cache: the stones' texture."""
+    from polyhaven import photo, CACHE
+    path = os.path.join(CACHE, "%s_stone.png" % QUAY_TEX)
+    if not os.path.exists(path):
+        im = np.asarray(photo(QUAY_TEX).convert("RGB"), dtype=np.float32)
+        g = im.mean(2)
+        box = []
+        for prof in (g.mean(0), g.mean(1)):           # the joints are the darkest lines (one ~every 200 px): the first
+            p = np.convolve(prof, np.ones(5) / 5, "same")      # slab between two of them
+            lows = [i for i in range(60, len(p) - 60) if p[i] == p[i - 60:i + 61].min()]
+            box.append((lows[0] + 14, lows[0] + 160))
+        (x0, x1), (y0, y1) = box
+        c = im[y0:y1, x0:x1]
+        c = np.clip((c - c.mean((0, 1))) * 1.8 + c.mean((0, 1)), 0, 255)
+        Image.fromarray(c.astype(np.uint8)).save(path)
+        print("granite crop", x0, x1, y0, y1)
+    return path
 
 
 # ------------------------------------------------------------------ noise and sampling (numpy)
@@ -785,7 +1096,7 @@ def make(parts, mats):
         ca.data.foreach_set("color", tint.astype(np.float32).ravel())
         cm = me.color_attributes.new("mixw", "FLOAT_COLOR", "POINT")
         cm.data.foreach_set("color", np.repeat(mixw.astype(np.float32)[:, None], 4, 1).ravel())
-        me.polygons.foreach_set("use_smooth", [mat not in ("plant",)] * len(me.polygons))
+        me.polygons.foreach_set("use_smooth", [mat not in ("plant", "stone")] * len(me.polygons))
         o = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(o)
         me.materials.append(mats[mat])
@@ -847,10 +1158,13 @@ def footprint(parts, boulder):
                 if any(above(gx + dx, gy + dy) for dx, dy in samples):
                     cells[(gx, gy)] = "#"
                 continue
-            if first(gx, gy) == "tread":
+            if first(gx, gy) == "tread" or (getattr(parts, "quay", False) and              # T97: a flight along
+                                            any(first(gx + dx, gy + dy) == "tread" for dx, dy in samples)):   # the face
                 cells[(gx, gy)] = "s"
             elif any(first(gx + dx, gy + dy) in ("body", "rock") for dx, dy in samples):
                 cells[(gx, gy)] = "#"
+            elif getattr(parts, "quay", False) and any(first(gx + dx, gy + dy) == "top" for dx, dy in samples):
+                cells[(gx, gy)] = "s"      # T97: the quay's top by the coping (walkable; the slices sort behind a hero)
     steps = [c for c, v in cells.items() if v == "s"]
     if steps:                                         # T93e: the top step meets the lip: the cells behind it are walkable
         tx, ty = min(steps, key=lambda c: c[0] + c[1])
@@ -1202,13 +1516,17 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
     H_M = H_TALL if (pid.startswith("tall_") or base == "step_down") else H0     # T93e
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
     boulder = base in BOULDERS or base in CRAGS
-    if base in CRAGS:
+    quay = base in QUAY
+    if quay:                                          # T97
+        H_M = QUAY_H
+        parts = build_quay(base, QUAY[base], seed)
+    elif base in CRAGS:
         parts = build_crag(base, CRAGS[base], seed, dims["land"])
     elif boulder:
         parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind])
     else:
         parts = build_cliff(base, CLIFFS[base], shore, disp, seed, dims[kind])
-    allv = np.concatenate([V for _, V, *_ in parts.list] + [rock_bounds(parts, dims[kind])])
+    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay else [rock_bounds(parts, dims[kind])]))
     sx = allv[:, 0] * PX_PER_M
     sy = -(allv[:, 1] * math.sin(ELEV) + allv[:, 2] * math.cos(ELEV)) * PX_PER_M
     hpx = allv[:, 2].max() * PX_PER_M * math.cos(ELEV)
@@ -1223,17 +1541,30 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False):
            "nor": bpy.data.images.load(os.path.join(CACHE, "%s_nor_gl_1k.jpg" % ROCK)),
            "grass": bpy.data.images.load(os.path.join(HERE, "..", "tiles", "saltmere", "grass.png"))}
     tex["nor"].colorspace_settings.name = "Non-Color"
+    if quay:
+        tex["diff"] = bpy.data.images.load(granite_image())
     flat = (LIGHTS["houses"][0] * 0.707 + LIGHTS["houses"][1]) / (sun * 0.707 + sky)   # the grass edge lit like the map's grass
     for i, (name, V, F, mat, uv, tint, mixw, cls) in enumerate(parts.list):
         if mat in ("grass", "plant"):
             tint[:, :3] *= flat
     mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant")}
-    dress(mats["rock"], kind)          # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
-    make(parts, mats)
-    make_rocks(parts, kind)
-    cells = footprint(parts, boulder)
-    make(drape(parts, np.random.default_rng(seed + 11)), mats)       # T93e: after the rays, so none of it is solid
-    make_plants(parts)
+    if quay:                           # T97: one slab's grain, mirrored, about 0.4 m a repeat
+        mats["stone"] = mats["box"]
+        for nd in mats["box"].node_tree.nodes:
+            if nd.type == "TEX_IMAGE":
+                nd.extension = "MIRROR"
+                nd.projection_blend = 0.15
+            if nd.type == "MAPPING" and nd.inputs["Scale"].default_value[0] < 0.6:
+                nd.inputs["Scale"].default_value = (1 / 0.42,) * 3
+        make(parts, mats)
+        cells = footprint(parts, boulder)
+    else:
+        dress(mats["rock"], kind)      # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
+        make(parts, mats)
+        make_rocks(parts, kind)
+        cells = footprint(parts, boulder)
+        make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
+        make_plants(parts)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     if not boulder:     # a cliff's shadow only on the low ground: in front of its face, or beyond a free end
         P, N, free = parts.base
@@ -1330,8 +1661,12 @@ if __name__ == "__main__":
     photo(ROCK)
     photo(ROCK, kind="nor_gl")
     disp = sampler(photo(ROCK, kind="Displacement"))
-    dims = {k: build_library(k) for k in SCANS}
-    PDIMS.update(build_plants())
+    req = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if req and all(base_of(a) in QUAY for a in req):       # T97: the quay kit needs no scans or plants
+        dims = {k: None for k in SCANS}
+    else:
+        dims = {k: build_library(k) for k in SCANS}
+        PDIMS.update(build_plants())
     with tempfile.TemporaryDirectory() as tmp:
         if "--preview" in sys.argv:
             preview(sys.argv[sys.argv.index("--preview") + 1], disp, dims, tmp)

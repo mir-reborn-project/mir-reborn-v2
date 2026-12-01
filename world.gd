@@ -31,6 +31,8 @@ var shadow_bins := {}
 var wall_atlas: Texture2D   # T61: the map's block textures in one image (build_wall_atlas)
 var wall_cells := {}        # texture name -> its cell index in wall_atlas (0: plain white)
 var wall_mat: ShaderMaterial       # texture -> its bin in shadow_static
+var shore_dist := PackedInt32Array()   # T96: per tile, half tiles from the water line through its own kind (build_shore)
+var shore_wet := PackedByteArray()     # T96: per tile, 1 = water
 
 const ATLAS_W := 2048         # decal/glow atlas width          # ground types ground.gdshader can blend on one map
 const BLD_BOTTOM := 20      # must match BOTTOM in tools/render_buildings.py
@@ -53,6 +55,13 @@ const TOP_SPAN := 4.0       # wall_top.png covers 4x4 tiles
 const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
 const WallShader := preload("res://wall.gdshader")
 const WaterShader := preload("res://water.gdshader")
+const SEA_PAST := 64        # T96: tiles the sea runs on past a map edge that is sea (no black in the zoomed-out view)
+const SEA_END := 4          # T96: a sea run this close to a corner runs on round it
+const SHORE_SEA := 10.0     # T96: tiles out from the water line the shore field reaches (deeper is open sea)
+const SHORE_LAND := 4.0     # T96: tiles inland it reaches (the wet band, the tide line)
+const SHORE_CELL := 8       # T96: tiles in one cell of the openness grid
+const STEPS8: Array[Vector3i] = [Vector3i(1, 0, 2), Vector3i(-1, 0, 2), Vector3i(0, 1, 2), Vector3i(0, -1, 2),
+	Vector3i(1, 1, 3), Vector3i(-1, 1, 3), Vector3i(1, -1, 3), Vector3i(-1, -1, 3)]   # (dx, dy, half tiles)
 
 # One raised isometric block, y-sorted with the actors so it hides what is behind it.
 class WallBlock extends Node2D:
@@ -812,6 +821,39 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 					dc["anchor"] = da
 					dc["flip"] = false
 				b["decals"].append(dc)
+	tide_line(t, gname, rng, b)
+
+
+# T96: the tide line: wrack and shingle on a map's "tide_line" grounds, laid along the top of the wet band (its
+# "at": tiles inland of the water line) on the tiles that can reach it, each nudged across the shore to it.
+func tide_line(t: Vector2i, gname: String, rng: RandomNumberGenerator, b: Dictionary) -> void:
+	var tide: Dictionary = game.map_def.get("tide_line", {})
+	if tide.is_empty() or shore_dist.is_empty() or not gname in tide["ground"]:
+		return
+	var w: int = game.map_w
+	var i := t.y * w + t.x
+	if shore_wet[i] == 1 or shore_dist[i] > 5:
+		return
+	var s_at := func(x: int, y: int) -> float:
+		var j := clampi(y, 0, game.map_h - 1) * w + clampi(x, 0, w - 1)
+		return float(mini(shore_dist[j], 12)) * 0.5 * (1.0 if shore_wet[j] == 1 else -1.0)
+	var s_t: float = s_at.call(t.x, t.y)
+	var v := Vector2(s_at.call(t.x + 1, t.y) - s_at.call(t.x - 1, t.y), s_at.call(t.x, t.y + 1) - s_at.call(t.x, t.y - 1))
+	if v.length() < 0.01:
+		return
+	v = v.normalized()     # toward the water
+	var share := float(tide["share"])
+	var count := int(share) + (1 if rng.randf() < share - int(share) else 0)
+	for k in count:
+		var s_goal := -float(tide["at"]) + rng.randf_range(-0.25, 0.25)
+		if absf(s_goal - s_t) > 0.8:
+			continue
+		var kind: String = game.pick(tide["kinds"], rng)
+		if not game.theme["decals"].has(kind):
+			continue
+		var off := v * (s_goal - s_t) + Vector2(-v.y, v.x) * rng.randf_range(-0.45, 0.45)
+		b["decals"].append({"tile": t, "tex": game.pick(game.theme["decals"][kind], rng),
+			"off": game.grid_to_screen(off), "flip": rng.randf() < 0.5})
 
 
 # A static shadow sprite into its texture's bin, so same-texture shadows draw together and batch.
@@ -1367,10 +1409,12 @@ func ground_corners(t: Vector2i) -> PackedVector2Array:
 	return PackedVector2Array([Vector2(x - 0.5, y - 0.5), Vector2(x + 0.5, y - 0.5), Vector2(x + 0.5, y + 0.5), Vector2(x - 0.5, y + 0.5)])
 
 
-# All water as one static mesh; water.gdshader animates it on the GPU.
+# All water as one static mesh; water.gdshader animates it on the GPU. T96: the shallows, the foam and the
+# sea past the map's edge (where an edge is sea, the mesh runs on SEA_PAST tiles beyond it).
 func build_water() -> void:
 	for c in game.water_root.get_children():
 		c.queue_free()
+	shore_dist = PackedInt32Array()
 	var g := game.ground_names.find("water")
 	if g < 0 or game.water_tiles.is_empty():
 		return
@@ -1395,6 +1439,11 @@ func build_water() -> void:
 		for k in [0, 1, 2, 0, 2, 3]:
 			verts.append(pts[k])
 			uvs.append(uv_of(gc[k], g))
+	for r: Rect2 in sea_past(g):
+		var gc := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+		for k in [0, 1, 2, 0, 2, 3]:
+			verts.append(game.grid_to_screen(gc[k]))
+			uvs.append(uv_of(gc[k], g))
 	var mi := MeshInstance2D.new()
 	var white := PackedColorArray()
 	white.resize(verts.size())
@@ -1405,6 +1454,161 @@ func build_water() -> void:
 	mat.shader = WaterShader
 	mi.material = mat
 	game.water_root.add_child(mi)
+	var cfg: Dictionary = game.map_def.get("splat", {})
+	if float(cfg.get("shore_calm", 0.0)) <= 0.0:
+		return     # the shallows and foam follow the clean shore line ground.gdshader draws with shore_calm
+	var shore := build_shore(g)
+	mat.set_shader_parameter("shore", shore)
+	mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
+	mat.set_shader_parameter("map_size", Vector2(game.map_w, game.map_h))
+	mat.set_shader_parameter("span", float(game.ground_spans[g]))
+	mat.set_shader_parameter("shore_warp", float(cfg.get("shore_warp", 0.2)))
+	mat.set_shader_parameter("shore_on", 1.0)
+	var bed := game.ground_names.find("sand")
+	if bed >= 0 and game.ttex("sand") != null:
+		mat.set_shader_parameter("bed", game.ttex("sand"))
+		mat.set_shader_parameter("bed_span", float(game.ground_spans[bed]))
+		mat.set_shader_parameter("bed_on", 1.0)
+	if game.splat_mat != null:
+		var beach := [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+		for gname in cfg.get("beach", []):
+			var i := game.ground_names.find(gname)
+			if i >= 0:
+				beach[i / 4][i % 4] = 1.0
+		game.splat_mat.set_shader_parameter("shore", shore)
+		game.splat_mat.set_shader_parameter("shore_on", 1.0)
+		game.splat_mat.set_shader_parameter("beach_lo", beach[0])
+		game.splat_mat.set_shader_parameter("beach_hi", beach[1])
+		game.splat_mat.set_shader_parameter("beach_xt", beach[2])
+
+
+# T96: grid rects past the map's edges where the edge is sea, so the sea runs on instead of stopping at black.
+# A run that comes within SEA_END tiles of a corner runs on round it.
+func sea_past(water: int) -> Array:
+	var out := []
+	var w: int = game.map_w
+	var h: int = game.map_h
+	var e := float(SEA_PAST)
+	for side in 4:
+		var length := w if side < 2 else h
+		var a := -1
+		for i in length + 1:
+			var t := Vector2i(i, 0 if side == 0 else h - 1) if side < 2 else Vector2i(0 if side == 2 else w - 1, i)
+			var wet := i < length and ground_at(t) == water
+			if wet and a < 0:
+				a = i
+			elif not wet and a >= 0:
+				var lo := float(a) - 0.5
+				var hi := float(i) - 0.5
+				if a <= SEA_END:
+					lo = -e - 0.5
+				if i >= length - SEA_END:
+					hi = float(length) - 0.5 + e
+				match side:
+					0: out.append(Rect2(lo, -0.5 - e, hi - lo, e))
+					1: out.append(Rect2(lo, float(h) - 0.5, hi - lo, e))
+					2: out.append(Rect2(-0.5 - e, lo, e, hi - lo))
+					3: out.append(Rect2(float(w) - 0.5, lo, e, hi - lo))
+				a = -1
+	return out
+
+
+# T96: the shore field water.gdshader and ground.gdshader read: per tile, R = how far it is from the water line
+# (+ out to sea, - inland, a chamfer distance through its own kind from SHORE_LAND inland to SHORE_SEA out) and
+# G = how open the sea round it is (the share of water within about 24 tiles; foam is strongest on the open sea).
+# Kept in shore_dist (half tiles) and shore_wet for the tide line (build_decor).
+func build_shore(water: int) -> ImageTexture:
+	var w: int = game.map_w
+	var h: int = game.map_h
+	var n := w * h
+	var cap_sea := int(SHORE_SEA * 2.0)
+	var cap_land := int(SHORE_LAND * 2.0)
+	var cw := (w + SHORE_CELL - 1) / SHORE_CELL
+	var ch := (h + SHORE_CELL - 1) / SHORE_CELL
+	var cells := PackedFloat32Array()
+	cells.resize(cw * ch)
+	shore_wet = PackedByteArray()
+	shore_wet.resize(n)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for y in h:
+		var row := (y / SHORE_CELL) * cw
+		for x in w:
+			var i := y * w + x
+			if game.ground[i] == water:
+				shore_wet[i] = 1
+				cells[row + x / SHORE_CELL] += 1.0
+				data[i * 2] = 255
+				data[i * 2 + 1] = 255
+	for c in cells.size():   # a cell cut short by the map's edge counts what lies past it as sea
+		var cx := c % cw
+		var cy := c / cw
+		var inside := (mini(w, (cx + 1) * SHORE_CELL) - cx * SHORE_CELL) * (mini(h, (cy + 1) * SHORE_CELL) - cy * SHORE_CELL)
+		cells[c] = (cells[c] + float(SHORE_CELL * SHORE_CELL - inside)) / float(SHORE_CELL * SHORE_CELL)
+	# seeds: tiles beside the other kind (straight or diagonal), half a tile from the line
+	shore_dist = PackedInt32Array()
+	shore_dist.resize(n)
+	shore_dist.fill(1 << 20)
+	var buckets := []
+	for k in cap_sea + 4:
+		buckets.append([])
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var me := shore_wet[i]
+			if (x + 1 < w and shore_wet[i + 1] != me) or (y + 1 < h and (shore_wet[i + w] != me
+					or (x + 1 < w and shore_wet[i + w + 1] != me) or (x > 0 and shore_wet[i + w - 1] != me))):
+				for j in [i, i + 1 if x + 1 < w else i, i + w if y + 1 < h else i, i + w + 1 if x + 1 < w and y + 1 < h else i,
+						i + w - 1 if x > 0 and y + 1 < h else i]:
+					if shore_wet[j] != me or j == i:
+						if shore_dist[j] > 1:
+							shore_dist[j] = 1
+							buckets[1].append(j)
+	var visited := PackedInt32Array()
+	for b in range(1, buckets.size()):
+		for i: int in buckets[b]:
+			if shore_dist[i] != b:
+				continue
+			visited.append(i)
+			var me := shore_wet[i]
+			var cap := cap_sea if me == 1 else cap_land
+			var x := i % w
+			var y := i / w
+			for d: Vector3i in STEPS8:
+				var nx := x + d.x
+				var ny := y + d.y
+				if nx < 0 or ny < 0 or nx >= w or ny >= h:
+					continue
+				var j := ny * w + nx
+				var nd := b + d.z
+				if shore_wet[j] == me and nd < shore_dist[j] and nd <= cap:
+					shore_dist[j] = nd
+					buckets[nd].append(j)
+	var span := SHORE_SEA + SHORE_LAND
+	for i in visited:
+		var x := i % w
+		var y := i / w
+		var s := float(shore_dist[i]) * 0.5 * (1.0 if shore_wet[i] == 1 else -1.0)
+		data[i * 2] = int(clampf((s + SHORE_LAND) / span, 0.0, 1.0) * 255.0 + 0.5)
+		# openness: the cells' shares, bilinear, each cell averaged with its eight neighbours (past the edge: sea)
+		var fx := (float(x) + 0.5) / SHORE_CELL - 0.5
+		var fy := (float(y) + 0.5) / SHORE_CELL - 0.5
+		var x0 := int(floor(fx))
+		var y0 := int(floor(fy))
+		var o := 0.0
+		for k in 4:
+			var cxk := x0 + (k & 1)
+			var cyk := y0 + (k >> 1)
+			var wk := (fx - x0 if (k & 1) == 1 else 1.0 - (fx - x0)) * (fy - y0 if k >= 2 else 1.0 - (fy - y0))
+			var sum := 0.0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var ax := cxk + dx
+					var ay := cyk + dy
+					sum += cells[ay * cw + ax] if ax >= 0 and ay >= 0 and ax < cw and ay < ch else 1.0
+			o += wk * sum / 9.0
+		data[i * 2 + 1] = int(clampf(o, 0.0, 1.0) * 255.0 + 0.5)
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, data))
 
 
 # A 2D triangle-list mesh; colors may be empty.

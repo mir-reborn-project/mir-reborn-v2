@@ -7,6 +7,7 @@ regenerate the placeholders (it overwrites them):
 
     python3 tools/gen_tiles.py
     python3 tools/gen_tiles.py palisade   # only Saltmere's rampart (T64c)
+    python3 tools/gen_tiles.py tide       # only the tide line's wrack and shingle (T96)
 
 Texture layout (all seamless / tileable):
   floor.png      512x512, spans 8x8 map tiles in grid space (64 px per tile)
@@ -537,6 +538,85 @@ def shells(rng):
     return img
 
 
+def wrack(rng):
+    """T96: a drift of wrack at the tide line: dark olive and brown weed strands, bladder pods, a pale twig, on a
+    damp patch; drawn at 2x and shrunk, so the strands stay fine. Shadows fall right (the sun is upper left)."""
+    k = 2
+    img = Image.new("RGBA", (96 * k, 64 * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx, cy = 48 * k, 36 * k
+    ang = rng.normal() * 0.3
+    ca, sa = np.cos(ang), np.sin(ang)
+    for _ in range(3):   # damp, darker sand under the drift
+        ex, ey = cx + rng.normal() * 6 * k, cy + rng.normal() * 2 * k
+        rx, ry = (14 + rng.random() * 8) * k, (4 + rng.random() * 2) * k
+        d.ellipse([ex - rx, ey - ry, ex + rx, ey + ry], fill=(40, 34, 24, 26))
+    cols = [(52, 44, 22), (70, 58, 28), (40, 36, 20), (78, 66, 30), (58, 54, 26), (34, 30, 18)]
+    strands = []
+    for _ in range(30 + int(rng.integers(14))):    # short curled blades matted into one drift
+        u0 = rng.normal() * 9 * k
+        v0 = rng.normal() * 2.2 * k
+        length = (3 + rng.random() * 7) * k
+        a = rng.random() * np.pi * 2
+        pts, x, y = [], u0, v0
+        for i in range(5):
+            pts.append((cx + x * ca - y * sa, cy + x * sa + y * ca))
+            a += rng.normal() * 0.7
+            x += np.cos(a) * length / 5
+            y += np.sin(a) * length / 5 * 0.55
+        strands.append((pts, cols[rng.integers(len(cols))], int(1 + rng.integers(2)) * k + int(rng.random() < 0.3) * k))
+    for pts, col, wd in strands:      # shadow first
+        d.line([(x + 1.5 * k, y + 0.5 * k) for x, y in pts], fill=(18, 14, 8, 120), width=wd + k)
+    for pts, col, wd in strands:
+        g = 0.8 + rng.random() * 0.4
+        d.line(pts, fill=tuple(int(c * g) for c in col) + (240,), width=wd, joint="curve")
+        x, y = pts[-1]
+        if rng.random() < 0.35:       # bladder pods
+            r = (0.9 + rng.random() * 0.8) * k
+            d.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.8], fill=tuple(int(c * 0.75) for c in col) + (245,))
+    if rng.random() < 0.25:           # a bleached twig
+        x, y = cx + rng.normal() * 10 * k, cy + rng.normal() * 3 * k
+        dx = (6 + rng.random() * 8) * k
+        d.line([(x + 1.5 * k, y + 1 * k), (x + dx + 1.5 * k, y + 1 * k + rng.normal() * 2 * k)], fill=(30, 24, 16, 100), width=2 * k)
+        d.line([(x, y), (x + dx, y + rng.normal() * 2 * k)], fill=(150, 136, 112, 240), width=int(1.5 * k))
+    return img.resize((96, 64), Image.LANCZOS)
+
+
+def shingle(rng):
+    """T96: a scatter of shingle at the tide line: rounded pebbles, greys and browns, lit from the upper left."""
+    k = 2
+    img = Image.new("RGBA", (96 * k, 64 * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx, cy = 48 * k, 36 * k
+    ang = rng.normal() * 0.3
+    stones = []
+    for _ in range(22 + int(rng.integers(20))):
+        u, v = rng.normal() * 15 * k, rng.normal() * 3.5 * k
+        x, y = cx + u * np.cos(ang) - v * np.sin(ang), cy + u * np.sin(ang) + v * np.cos(ang)
+        r = (1.0 + rng.random() ** 2 * 2.6) * k
+        base = [(128, 124, 116), (110, 102, 92), (146, 138, 124), (96, 92, 88), (132, 118, 98)][rng.integers(5)]
+        stones.append((x, y, r, base))
+    stones.sort(key=lambda s: s[1])
+    for x, y, r, base in stones:
+        d.ellipse([x - r + 0.8 * k, y - r * 0.65 + 0.3 * k, x + r + 1.2 * k, y + r * 0.65 + 0.5 * k], fill=(24, 20, 16, 120))
+    for x, y, r, base in stones:
+        g = 0.8 + rng.random() * 0.35
+        d.ellipse([x - r, y - r * 0.65, x + r, y + r * 0.65], fill=tuple(int(c * g) for c in base) + (250,))
+        hr = r * 0.45
+        d.ellipse([x - r * 0.45 - hr, y - r * 0.3 - hr * 0.6, x - r * 0.45 + hr, y - r * 0.3 + hr * 0.6],
+                  fill=tuple(min(255, int(c * g * 1.25)) for c in base) + (200,))
+    return img.resize((96, 64), Image.LANCZOS)
+
+
+def tide():
+    """T96: only the tide line's decals; nothing else is overwritten."""
+    rng = np.random.default_rng(96)
+    for i in range(4):
+        save(wrack(rng), "saltmere", "decal_wrack_%d.png" % i)
+    for i in range(3):
+        save(shingle(rng), "saltmere", "decal_shingle_%d.png" % i)
+
+
 def saltmere():
     T = "saltmere"
     rng = np.random.default_rng(21)
@@ -576,6 +656,10 @@ def saltmere():
 
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:] == ["tide"]:              # T96: only the tide line's wrack and shingle
+        tide()
+        print("wrote tiles/saltmere/decal_wrack_0-3.png and decal_shingle_0-2.png")
+        sys.exit(0)
     if sys.argv[1:] == ["palisade"]:          # T64c: only the rampart's two textures; nothing else is overwritten
         t, sd = palisade(np.random.default_rng(64))
         save(t, "saltmere", "palisade_top.png")

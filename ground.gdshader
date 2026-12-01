@@ -36,6 +36,14 @@ uniform float shore_calm = 0.0;      // T93: 1 = a clean shore: the water line i
                                      // islands in the water and no pools in the sand; land borders still warp as before
 uniform float shore_warp = 0.2;      // tiles the clean shoreline may wander (slightly ragged)
 uniform float wall_shadow = 0.5;     // darkening where the ground meets a wall/cliff (no ground)
+// T96: the shore field (world.gd build_shore; R: tiles from the water line, -4..+10) and which grounds are a beach
+// ("splat" "beach"): on a beach a wet band above the water line, darker and glossier, and the swash running up it
+// as each wave breaks, its foamy edge at the reach, in step with water.gdshader's foam
+uniform float shore_on = 0.0;
+uniform sampler2D shore : filter_linear, repeat_disable;
+uniform vec4 beach_lo = vec4(0.0);
+uniform vec4 beach_hi = vec4(0.0);
+uniform vec4 beach_xt = vec4(0.0);
 
 vec4 mat_tex(int i, vec2 uv) {
 	return texture(grounds, vec3(uv, float(i)), -0.5);
@@ -48,6 +56,12 @@ vec3 mat_colour(int i, vec2 g, float pick) {
 	if (antitile <= 0.0 || pick < 0.02) return a;
 	vec3 b = mat_tex(i, uv + vec2(0.37, 0.71)).rgb;   // no turn: it would turn the baked light
 	return mix(a, b, pick);
+}
+
+// As water.gdshader's: 0 as a wave breaks on the line, rising to 1 before the next.
+float wave_cycle(vec2 g, float t) {
+	float ph = texture(noise, g / 23.0 + vec2(0.31, 0.17)).b * 2.5 + texture(noise, g / 7.0).a * 0.35;
+	return fract(t / 7.0 + ph);
 }
 
 void fragment() {
@@ -69,9 +83,10 @@ void fragment() {
 	float pick = smoothstep(0.35, 0.65, texture(noise, g / 40.0 + vec2(0.25, 0.6)).b) * antitile;
 
 	float wat_c = 0.0;
+	vec2 uv_c = uv_s;
 	if (shore_calm > 0.0) {
 		vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
-		vec2 uv_c = (g + off_s + 0.5) / map_size;
+		uv_c = (g + off_s + 0.5) / map_size;
 		vec4 ca = texture(weights0, uv_c);
 		vec4 cb = texture(weights1, uv_c);
 		vec4 cc = texture(weights2, uv_c);
@@ -134,7 +149,23 @@ void fragment() {
 	float border = 1.0 - smoothstep(0.0, edge_width, top - second);
 	float grit = texture(noise, g / 1.7).r;
 	c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (0.6 + 0.8 * grit));
-	c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit);   // wet sand along the water
+	float beach = shore_on > 0.5 ? clamp((dot(f_lo, beach_lo) + dot(f_hi, beach_hi) + dot(f_xt, beach_xt)) / total, 0.0, 1.0) : 0.0;
+	c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit) * (1.0 - beach);   // wet edge along the water
+	if (beach > 0.0) {
+		float inland = 4.0 - texture(shore, uv_c).r * 14.0;   // tiles up the beach from the water line
+		float cyc = wave_cycle(g, TIME);
+		float reach = 0.06 + 0.62 * smoothstep(0.0, 0.12, cyc) * exp(-max(cyc - 0.12, 0.0) * 3.0);
+		float top = 0.8 + (texture(noise, g / 4.0 + vec2(0.7, 0.2)).r - 0.5) * 0.35;   // the wet band's top: the highest reach, give or take
+		float wet = (1.0 - smoothstep(top - 0.25, top, inland)) * beach;
+		float gloss = smoothstep(0.35, 0.75, texture(noise, g * 1.3 + vec2(0.2, 0.9)).r);
+		c = mix(c, c * vec3(0.6, 0.6, 0.62) + vec3(0.05, 0.065, 0.075) * (0.5 + gloss), wet);
+		float film = (1.0 - smoothstep(reach - 0.06, reach, inland)) * beach;   // the swash: a thin sheet of sea over the sand
+		c = mix(c, c * vec3(0.78, 0.88, 0.9) + vec3(0.02, 0.04, 0.045), film * 0.7);
+		float lace = texture(noise, g * 0.9 + vec2(TIME * 0.02, 0.0)).r * 0.6 + texture(noise, g * 2.6).g * 0.4;
+		float fk = (inland - reach) / 0.06;
+		float fringe = exp(-fk * fk) * smoothstep(0.3, 0.5, lace + 0.1) * beach * (1.0 - smoothstep(0.75, 1.0, cyc));
+		c = mix(c, vec3(0.84, 0.88, 0.86), fringe * 0.75);
+	}
 	// contact shadow: total ground weight drops from 1 to 0.5 across the half tile
 	// next to a wall; the warped lookup makes the edge grimy rather than ruled
 	float present = dot(sa + sb + sc4, vec4(1.0)) * 0.6 + dot(wa + wb + wc, vec4(1.0)) * 0.4;

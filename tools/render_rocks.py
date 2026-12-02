@@ -192,7 +192,9 @@ def build_wood_stair(parts, rng, xa, xb):
     tn = lambda: [tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]
     g_in, g_out = STAIR_IN, STAIR_IN + STAIR_W                       # the flight's inner and outer edges (gy)
     g_mid = (g_in + g_out) / 2
-    la0, la1 = xa - 0.35, xa + 0.85                                   # the landing (x), flush with the lip
+    la0, la1 = xa - 1.04, xa + 0.48     # the landing (s): draft 5 (owner: "continuity in the way the stairs turn the corner
+    # and meet the house"): as wide as the boardwalk (WALK_W), so on screen the boardwalk's deck runs straight into its
+    # west side and its south rail into the landing's, which turns the corner into the flight's
     lb_in = 0.5 - 1.15                                                # it reaches back over the lip onto the top
     nst = max(4, round((Htop - DECK_Z) / RISE))
     rise = (Htop - DECK_Z) / nst
@@ -255,7 +257,10 @@ def build_wood_stair(parts, rng, xa, xb):
               name="railpost")
     for (xa_, za), (xb_, zb) in zip(rail[:-1], rail[1:]):
         beam(W(xa_, g_out + 0.03, za + 0.95), W(xb_, g_out + 0.03, zb + 0.95), 0.035, "handrail")
-    beam(W(la0 + 0.05, g_out + 0.03, Htop + 0.95), W(la0 + 0.05, lb_in + 0.3, Htop + 0.95), 0.035, "handrail")
+    beam(W(la0 + 0.05, g_out + 0.03, Htop + 0.95), W(la0 + 0.05, lb_in + 0.05, Htop + 0.95), 0.035, "handrail")
+    for o in (lb_in + 0.05, (lb_in + g_out) / 2):    # its south rail's posts, on to the boardwalk's
+        stake(parts, rng, W(la0 + 0.05, o, Htop), ex, ey, 0.98, tn(), w=0.08, d=0.08, sec=SQUARE, point=0.0, foot=-0.1,
+              name="railpost")
     # the jetty: planks across it on two bearers, piles down into the sea, the outer pair standing proud to moor to
     jx0, jx1 = xb, xb + JETTY[0]
     jy0, jy1 = 0.5 + 0.1, 0.5 + JETTY[1]
@@ -628,7 +633,7 @@ RAMPART_DOWN = (1, 0.5)          # rampart_corner_out's second join (frame tiles
 # (owner: "Straight to the door", "Raise it on posts", "Wider, lighter planks"): one straight run along the tower's front,
 # raised WALK_Z on posts with a hand rail on its open side, its planks worn lighter than the frame; the stair's landing
 # raised to the same height, so they meet level.
-WALKS = {"boardwalk_lh": dict(line=[(5.5, 0.25), (0, 0.25)], free=True)}   # the island: from the stair's landing along
+WALKS = {"boardwalk_lh": dict(line=[(3.3, 0.28), (0, 0.28)], free=True)}   # the island: from the stair's landing along
 #                                 the tower's front to its door (town.py ROCK_ONE)
 WALK_W, WALK_Z = 1.6, 0.45       # m: its width and its deck's top over the ground
 WALK_LIGHT = 1.7                 # its planks' tone over the frame's (worn by feet)

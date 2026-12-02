@@ -53,7 +53,7 @@ BUILDINGS = [
     ("Tallow Store", "loft", (54, 44), ("warehouse_south", "7"), "the last on the coast road east, by the east gate"),
     ("Saltcooper's Cottage", "cottage_b", (52, 55), ("cottage_east", "2"),
      "by the harbour mouth across the basin, nothing behind it but the coast road's far side"),
-    ("The lighthouse", "lighthouse", (67, 77), None,
+    ("The lighthouse", "lighthouse", (67, 76), None,
      "T100: on the island out at sea, its door over the stair's landing, ~24.5 m; its strip up-screen falls on the sea"
      " and Saltcooper's south-west corner, nowhere near a route"),
 ]
@@ -162,10 +162,10 @@ ROCK_ONE = [((60, 80), "shore_boulder_b", "off the island's low west shore, towa
             ((62, 82), "outcrop_a", "along the west edge, by the south face's free end"),
             ((64, 71), "shore_boulder_a", "off the north edge"), ((70, 71), "shore_boulder_b", "off the north edge"),
             ((60, 75), "shore_boulder_a", "off the west edge"),
-            ((69, 83), "boardwalk_lh", "T100 drafts 3-4: the boardwalk from the stair's landing straight along the tower's "
-             "front to its door (69, 83), raised on posts"),
+            ((69, 82), "boardwalk_lh", "T100 drafts 3-5: the boardwalk from the stair's landing straight along the tower's "
+             "front to its door (69, 82), raised on posts, level with the landing and its rail running on round it"),
             ((71, 91), "shore_boulder_a", "off the island's tall south face (T100: clear of the east face's stair)")]      # frames
-LEDGE = (66, 76, 73, 84)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it, and on
+LEDGE = (66, 75, 73, 84)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it, and on
 #                                   to the stair's landing in front of it
 ROCKS = {}                        # filled by stamp(): footprint top-left tile -> piece id (the map's "rocks" table)
 KEEP_Z = []                       # the east shore's drowned marks under the point (gen_world.py keeps their spawn list)
@@ -189,7 +189,7 @@ def rampart_pieces():
     return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
 
 
-WAY_OUT = [(66, 83, 73, 84), (73, 77, 82, 85)]   # T100: the ledge in front of the tower and beside it, the stair, the jetty:
+WAY_OUT = [(66, 82, 73, 84), (73, 77, 82, 85)]   # T100: the ledge in front of the tower and beside it, the stair, the jetty:
 #                                   town_view's "to the tower" (every walkable tile in it)
 
 

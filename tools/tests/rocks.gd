@@ -175,6 +175,7 @@ func _process(delta: float) -> bool:
 		var tall_faces: Array[Vector2i] = []
 		var crag: Dictionary = {}
 		var stairs := 0
+		var treads := {}         # T99: every stair tile (a flight along the face; checked by its climb, not as plateau)
 		for b: Dictionary in rocks:
 			var r: Rect2i = b["rect"]
 			var id: String = table.get(r.position, "")
@@ -200,6 +201,7 @@ func _process(delta: float) -> bool:
 							tall_faces.append(tile)
 				elif mask[k] == "s":
 					st.append(tile)
+					treads[tile] = true
 					var wet: bool = (g.map_def["rows"][tile.y] as String)[tile.x] in g.map_def.get("impassable_ground", [])
 					check(wet or not g.astar.is_point_solid(tile), "%s: step %s walkable" % [id, tile])     # (a shore stair's foot is in the sea)
 			if id.ends_with("step_down"):          # rows behind the face line: two more at its tall end
@@ -229,7 +231,7 @@ func _process(delta: float) -> bool:
 		var plateau := {}
 		for f: Vector2i in faces:
 			var up := f - Vector2i.ONE
-			if not g.astar.is_point_solid(up):
+			if not g.astar.is_point_solid(up) and not treads.has(up):
 				plateau[up] = true
 		var bad := []
 		for tile: Vector2i in plateau:

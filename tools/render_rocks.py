@@ -51,7 +51,7 @@ STRIP = 0.3                      # depth of the grass edge behind the lip (tiles
 TURF = (0.1, 0.34)               # m: how far the map's grass hangs over the lip and down the face (ragged)
 LIP_SOIL = (0.08, 0.2)           # m: the soil showing under the turf, below its ragged edge
 FOOT_REACH = (0.5, 1.0)          # tiles: how far the foot's soil, scree and tufts spread onto the lower ground
-FLIGHT_IN, FLIGHT_OUT = 0.75, 0.45     # tiles: a flight's treads run from inside the face to this far in front of it
+FLIGHT_IN, FLIGHT_OUT = 0.55, 0.3      # (round 3: narrower)     # tiles: a flight's treads run from inside the face to this far in front of it
 LANDING = 0.5                    # tiles: the top tread, flush with the lip, at the flight's left end
 # the rock's tone (T99, chosen in the --preview rows): HSV value and saturation over the scans' brown, and how
 # much the crevices darken (ambient occlusion: its mix and distance m)
@@ -111,7 +111,8 @@ CLIFFS = {
     "end_r": dict(path=[_line((.5, 1.5), (.5, -.5))], free=(False, True)),
     # T99: a flight along the face (x from, x to): its landing flush with the lip at the left, down to the right to
     # its foot on the ground; against the face and cut into it, nothing standing out in front
-    "steps": dict(path=[_line((-.5, .5), (5.5, .5))], stair=(0.2, 4.6)),   # (its foot clear of the next piece's cells)
+    "steps": dict(path=[_line((-.5, .5), (5.5, .5))], stair=(1.4, 4.6), stair_tall=(0.2, 4.6)),   # (its foot clear of
+    # the next piece's cells; round 3: shorter, the face showing beside it; a tall face needs the longer run)
     # T93e: the lip falls from H_TALL to H0 between these distances along the run (tiles): a shoulder, no cross face
     "step_down": dict(path=[_line((-.5, .5), (3.5, .5))], drop=(1.0, 2.9)),
 }
@@ -1123,6 +1124,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     parts = Parts(TILE_M)
     U = parts.unit
     rng = np.random.default_rng(seed)
+    if H_M != H0 and "stair_tall" in spec:               # T99: a tall face's flight takes the longer run
+        spec = dict(spec, stair=spec["stair_tall"])
     ts, P, N, T = sample_path(spec["path"])
     free = spec.get("free", (False, False))
     tang = np.stack([N[:, 1], -N[:, 0]], 1)            # along the face, screen-left to right
@@ -1157,11 +1160,12 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         nfl = round(8 * H_M / H0)
         zl = np.array([flight_z(t, xa, xb, nfl) - 1.25 * H_M / nfl if xa - 0.1 < t - 0.5 < xb + 0.05 else -9.0 for t in ts])
         fwd = smooth((zl[:, None] - Z) / 0.1 + 0.5)
-        off = off * (1 - fwd) + (FLIGHT_OUT * U - 0.04 - 0.3 * LEAN * Z + 0.6 * tex + 0.5 * strata) * fwd
+        off = off * (1 - fwd) + (FLIGHT_OUT * U - 0.3 - 0.3 * LEAN * Z + 0.6 * tex + 0.5 * strata) * fwd   # (round 6:
+        # set back, so the boulders rock_layout stands along it make the plinth's front)
     off -= 0.08 * smooth((Z - (h[:, None] - 0.15)) / 0.15) ** 2           # the lip rounds over
     XY = P[:, None, :] + N[:, None, :] * (off / U)[..., None]
     V = world(XY[..., 0], XY[..., 1], Z, TILE_M)
-    uv = np.stack([np.repeat(phase[:, None] / 2, nv, 1), Z / TEX_M], -1)
+    uv = np.stack([np.repeat(phase[:, None], nv, 1), Z / 0.5], -1)      # T99: the scans' stone, ~1 m x 0.5 m a repeat
     # colour: lichen patches, rain streaks, the earth and moss under the turf, the foot (dark, or wet and weedy)
     lich = W * np.clip(wsum(waves(rng, 2, 10, 0.5, 1.8, 1.0), TM, Z) * 1.4 - 0.7, 0, 1)
     streak = W * np.clip(wsum(waves(rng, 1, 8, 0.12, 0.5, 1.0), TM) - 0.4, 0, 1) * (Z / H_M)
@@ -1396,6 +1400,21 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
             parts.rocks.append((nm, Pc + Nc * ((rng.uniform(f0, f1) + fwd) / U - half), z0, k, rng.uniform(0, 2 * math.pi), back,
                                 (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
             t = tc + r * (rng.uniform(0.4, 0.62) if H_M == H0 else rng.uniform(0.3, 0.48))   # packed: each overlaps the last
+    if stair:          # T99 round 6: the plinth under the flight dressed in scanned boulders (owner: "softened")
+        t = stair[0] + 0.15
+        while t < stair[1] - 0.1:
+            top = under(t - 0.2, t + 0.2)
+            z0 = -0.08 if rng.random() < 0.55 else rng.uniform(0.15, 0.45) * max(top, 0.0)
+            hgt = min(rng.uniform(0.55, 1.25), top - z0)
+            if hgt >= 0.3:
+                nm = names[int(rng.integers(len(names)))]
+                dx, dy, dz = dims[nm]
+                k = hgt / dz
+                Pc, Nc, _ = at(t)
+                parts.rocks.append((nm, Pc + Nc * ((FLIGHT_OUT * U + rng.uniform(-0.08, 0.08)) / U - (dx + dy) / 4 * k / U),
+                                    z0, k, rng.uniform(0, 2 * math.pi), [(Pc - Nc * (RECESS + 0.15) / U, Nc, True)],
+                                    (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
+            t += rng.uniform(0.14, 0.28)
     path = spec["path"]
     for e in (0, 1):
         if free[e]:
@@ -1424,61 +1443,113 @@ def flight_z(t, xa, xb, n):
     return H_M * (n - k) / n
 
 
-def set_stone(rng, x0, x1, y0, y1, z0, z1):
-    """T99 round 2: a rough set stone filling a box (grid x, y; z in m): a rounded, chipped block whose top is dressed
-    flat at z1. Returns its world vertices and its faces split by their normal: (the flat top, the rest)."""
-    V0, F = ico(2)
-    V = 0.86 * V0 / np.abs(V0).max(1, keepdims=True) + 0.14 * 1.3 * V0       # a block, its edges worn
-    V = facets(V, rng, 6, (0.72, 0.95)) * (1 + rng.uniform(-0.05, 0.05, (len(V0), 1)))   # chipped, rough-hewn
-    gx = (x0 + x1) / 2 + V[:, 0] * (x1 - x0) / 2
-    gy = (y0 + y1) / 2 + V[:, 1] * (y1 - y0) / 2
-    z = np.minimum((z0 + z1) / 2 + V[:, 2] * (z1 - z0) / 2 * 1.3, z1 + rng.uniform(-0.012, 0.012, len(V)))
-    W = world(gx, gy, np.maximum(z, 0.0), TILE_M)
-    top, side = [], []
-    for f in F:
-        a, b, c = W[f[0]], W[f[1]], W[f[2]]
-        nrm = np.cross(b - a, c - a)
-        up = abs(nrm[2]) / (np.linalg.norm(nrm) + 1e-12)
-        (top if up > 0.8 and min(a[2], b[2], c[2]) > z1 - 0.04 else side).append(list(f))
-    return W, top, side
+def scan_image(kind="diff"):
+    """T99 (owner, draft rounds 4-6: "the same texture as the surrounding rocks", "the rest of the cliff being a
+    continuous dappled texture"): the scans' own stone, a clean stretch of boulder_01's photo (the bottom of its atlas:
+    one run of rock, cracks and lichen, no seams; PATCH_UV), as granite_image() takes the quay's stone from one slab's
+    middle; kind "diff" or "nor_gl". The cliffs' sheet wears it, greyed and toned like the scans by dress/set_tone."""
+    out = os.path.join(HERE, ".cache", "scan_patch_%s.png" % kind)
+    if not os.path.exists(out):
+        src = os.path.join(HERE, ".cache", "ph_models", "boulder_01", "textures", "boulder_01_%s_1k.jpg" % kind)
+        Image.open(src).convert("RGB").crop((20, 650, 820, 1000)).save(out)
+    return out
+
+
+PATCH_UV = (0.03, 0.78, 0.03, 0.36)    # boulder_01's atlas: its clean stretch of rock (u0, u1, v0, v1; scan_image)
+
+
+def make_flight(parts, kind, rng):
+    """T99 round 5: each step of a flight carved from a scan: boulder_01 (its own material, dressed and toned like every
+    scan) stretched over the step's box, cut flat at its tread and its riser, each cut capped and given UVs
+    in a clean stretch of the same scan's photo (PATCH_UV), so the stair is cut from the rock around it. Not in the
+    rays: the footprint walks the steps' boxes (build_flight's parts.extra). The scans' cut outlines are not closed
+    loops (holes, seams), so each cut gets an explicit flat cap of the step's box."""
+    import bpy
+    import bmesh
+    from mathutils import Matrix, Vector
+    blend, _ = lib_path(kind)
+    with bpy.data.libraries.load(blend, link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("scan_boulder_01")]
+    lib = sorted(dst.objects, key=lambda o: -len(o.data.polygons))
+    U, tm = parts.unit, TILE_M
+    a = 1 / math.sqrt(2)
+    R4 = Matrix(((a, -a, 0, 0), (-a, -a, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))   # grid x, y (m) -> Blender world
+    tri = lambda x: 1 - abs((x % 2.0) - 1)
+    u0, u1, v0, v1 = PATCH_UV
+    for i, (x0, x1, y0, y1, z0, z1) in enumerate(parts.flight_boxes):
+        src_ = lib[int(rng.integers(len(lib)))]
+        me = src_.data.copy()
+        me.transform(Matrix.Rotation(int(rng.integers(4)) * math.pi / 2 + rng.uniform(-0.12, 0.12), 4, "Z"))
+        co = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        lo, hi = co.min(0), co.max(0)
+        me.transform(Matrix.Translation(Vector((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))))
+        ext = hi - lo
+        sx, sy = (x1 - x0) * U * 1.35 / ext[0], (y1 - y0) * U * 1.3 / ext[1]
+        sz = 2 * (z1 - z0 + 0.08) / ext[2]                  # its middle (where it is widest) at the tread
+        c = world(np.array((x0 + x1) / 2 - 0.08), np.array((y0 + y1) / 2), np.array(0.0), tm)
+        me.transform(Matrix.Translation(Vector((float(c[0]), float(c[1]), z0 - 0.08))) @ R4
+                     @ Matrix.Diagonal((sx, -sy, sz, 1.0)))          # (the mirror undoes R4's, so normals stay out)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        uvl = bm.loops.layers.uv.active
+        gx_dir = Vector((a, -a, 0.0))
+        gy_dir = Vector((-a, -a, 0.0))
+        yf2 = y1 - 0.03                  # (the outer side is the scan's own rock: only the tread and the riser are cut)
+        for co_, no_ in (((0, 0, z1), (0, 0, 1)), (tuple(world(np.array(x1), np.array(0.0), np.array(0.0), tm)), tuple(gx_dir)),
+                         ((0, 0, 0), (0, 0, -1))):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co_, plane_no=no_,
+                                   clear_outer=True)
+        # the cuts' caps: flat faces of the step's box on each cut plane (the scans' own cut outlines are not closed
+        # loops), in the scan's material, its UVs in the clean stretch of the same photo, mirrored ~1.2 m a repeat
+        zr = max(0.0, z1 - 1.6 * (z1 - z0) / 1.6)
+        for quad, nrm in ((((x0 + 0.02, y0, z1), (x1, y0, z1), (x1, yf2, z1), (x0 + 0.02, yf2, z1)), Vector((0, 0, 1))),
+                          (((x1, y0, zr), (x1, yf2, zr), (x1, yf2, z1), (x1, y0, z1)), gx_dir)):
+            vs = [bm.verts.new(tuple(world(np.array(x), np.array(y), np.array(z), tm))) for x, y, z in quad]
+            f = bm.faces.new(vs)
+            f.normal_update()
+            if f.normal.dot(nrm) < 0:
+                f.normal_flip()
+            f.smooth = False
+            for lp in f.loops:
+                p = lp.vert.co
+                gx, gy = (p.x - p.y) / (2 * tm) * U, (-p.x - p.y) / (2 * tm) * U
+                s_, t_ = (gx, gy) if abs(nrm.z) > 0.5 else ((gx if nrm.dot(gy_dir) > 0.5 else gy), p.z)
+                if uvl is not None:
+                    lp[uvl].uv = (u0 + (u1 - u0) * tri(s_ / 1.2), v0 + (v1 - v0) * tri(t_ / 0.6))
+        caps = sum(1 for f in bm.faces if not f.smooth)
+        bm.to_mesh(me)
+        bm.free()
+        print("flight step %d: %s, %d faces, %d flat (cut)" % (i, src_.name, len(me.polygons), caps), flush=True)
+        ob = bpy.data.objects.new("step%d" % i, me)
+        bpy.context.scene.collection.objects.link(ob)
 
 
 def build_flight(parts, rng, xa, xb, n=8):
-    """T99: a flight along an x face, against it and cut into it: its landing flush with the lip at x = xa (the left),
-    then n - 1 steps down to the right to the last one, a rise above the ground, ending at x = xb. Each step is two or
-    three rough set stones from inside the face (FLIGHT_IN behind the base line) out to FLIGHT_OUT in front of it: its
-    riser faces the right, its outer side a stepped wall of the same stones; nothing stands out beyond it."""
+    """T99: a flight along an x face, cut into it: its landing flush with the lip at x = xa (the left), then n - 1 steps
+    down to the right to the last one, a rise above the ground, ending at x = xb. Each step is carved from a scan by
+    make_flight (draft round 5, owner: "These look placed, not carved"), from inside the face (FLIGHT_IN behind the base
+    line) out to FLIGHT_OUT in front of it; under it the face's buttress (build_cliff), its front scanned boulders
+    (rock_layout, round 6). The rays meet each step's box (parts.extra), so the footprint walks as the flight does.
+    (Round 7's ramp up to the lip was not what the owner meant: round 6 kept.)"""
     rise = H_M / n
     go = (xb - xa - LANDING) / (n - 1)
     yb, yf = 0.5 - FLIGHT_IN, 0.5 + FLIGHT_OUT
-    tread_V, tread_F, tread_C, side_V, side_F, side_C = [], [], [], [], [], []
+    parts.flight_boxes = []
     j = lambda a: rng.uniform(-a, a)
     for k in range(n):
         x0 = xa if k == 0 else xa + LANDING + go * (k - 1)
         x1 = xa + LANDING + go * k
         zt = H_M - rise * k + (0.0 if k == 0 else j(0.025))
-        cuts = sorted([yb, yf] + list(rng.uniform(yb + 0.35, yf - 0.3, int(rng.integers(1, 3)))))
-        for s0, s1 in zip(cuts[:-1], cuts[1:]):           # set stones across the tread
-            a0, a1 = x0 + j(0.04), x1 + 0.03 + j(0.03)       # each stone runs a little under the next step's
-            b0, b1 = s0 + (0.012 if s0 > yb else 0.0), s1 - (0.012 if s1 < yf else j(0.03))
-            zb = max(0.0, zt - 1.6 * rise)                    # set on the rock under it (build_cliff's buttress)
-            W_, top, side = set_stone(rng, a0, a1, b0, b1, zb, zt + j(0.015))
-            c = [world(np.array(x), np.array(y), np.array(z), TILE_M) for x, y, z in        # the rays meet the step's
-                 ((a0, b0, zb), (a1, b0, zb), (a1, b1, zb), (a0, b1, zb), (a0, b0, zt), (a1, b0, zt), (a1, b1, zt),
-                  (a0, b1, zt))]                                                        # box, not the rough stone
-            parts.extra.append((np.array(c), [[4, 5, 6, 7]], "tread"))
-            parts.extra.append((np.array(c), [[1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [0, 1, 5, 4]], "body"))
-            g = rng.uniform(1.05, 1.4)                        # T99 round 2: lighter, rougher stones (owner)
-            k0 = len(tread_V)
-            tread_V += W_.tolist()
-            tread_F += [[k0 + i for i in f] for f in top]
-            tread_C += [[g * 1.05, g * 1.03, g, 0.0]] * len(W_)
-            k1 = len(side_V)
-            side_V += W_.tolist()
-            side_F += [[k1 + i for i in f] for f in side]
-            side_C += [[g * 0.95, g * 0.93, g * 0.9, 0.0]] * len(W_)
-    parts.add("treads", np.array(tread_V), tread_F, "box", tint=np.array(tread_C))
-    parts.add("stair_sides", np.array(side_V), side_F, "box", tint=np.array(side_C))
+        a0, a1 = x0 + j(0.02), x1 + 0.03 + j(0.02)            # each step runs a little under the next one's
+        zb = max(0.0, zt - 1.6 * rise)                        # cut from the rock under it (build_cliff's buttress)
+        c = [world(np.array(x), np.array(y), np.array(z), TILE_M) for x, y, z in        # the rays meet the step's box
+             ((a0, yb, zb), (a1, yb, zb), (a1, yf, zb), (a0, yf, zb), (a0, yb, zt), (a1, yb, zt), (a1, yf, zt),
+              (a0, yf, zt))]
+        parts.extra.append((np.array(c), [[4, 5, 6, 7]], "tread"))
+        parts.extra.append((np.array(c), [[1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [0, 1, 5, 4]], "body"))
+        parts.flight_boxes.append((a0, a1, yb, yf, zb, zt))   # carved from a scan by make_flight
 
 
 def build_boulder(pid, spec, shore, seed, dims=None):
@@ -2192,10 +2263,19 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         make(parts, mats)
         cells = footprint(parts, boulder)
     else:
+        if base in CLIFFS:             # T99 round 6: the sheet in the scans' own dappled stone (scan_image), mirrored
+            texs = dict(tex, diff=bpy.data.images.load(scan_image()), nor=bpy.data.images.load(scan_image("nor_gl")))
+            texs["nor"].colorspace_settings.name = "Non-Color"
+            mats["rock"] = material("rock", texs)
+            for nd in mats["rock"].node_tree.nodes:
+                if nd.type == "TEX_IMAGE":
+                    nd.extension = "MIRROR"
         dress(mats["rock"], kind)      # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
-        dress(mats["box"], kind)       # T99: the scree and the flight's stones too
+        dress(mats["box"], kind)       # T99: the scree too
         make(parts, mats)
         make_rocks(parts, kind)
+        if getattr(parts, "flight_boxes", None):
+            make_flight(parts, kind, np.random.default_rng(seed + 5))      # T99 round 5: steps carved from a scan
         for m in bpy.data.materials:   # T99: one tone (TONES) on the sheet, the scans and the stones
             set_tone(m, tone)
         cells = footprint(parts, boulder)

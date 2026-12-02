@@ -138,6 +138,7 @@ SPRITES = {
     "bench": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@bench", -45)]]},
     # T93: the harbour's boats, real size, one tile each (the sprite overhangs its neighbours like a tree)
     "rowboat": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "variants": [[("@rowboat", -45)], [("@rowboat", 0)]]},
+    "rowboat_y": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "variants": [[("@rowboat", 45)]]},   # T100c: along y, across the island jetty
     "fishing_boat": {"theme": "saltmere", "type": "prop", "canvas": (1280, 1000, 560, 640), "scale": SCALE, "variants": [[("@fishing_boat", 0)]]},
     "stump": {"theme": "saltmere", "type": "prop", "variants": [
         [P("tree_stump_01", fit=0.9)], [P("tree_stump_02", yaw=90, fit=0.9)]]},

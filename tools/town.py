@@ -53,11 +53,12 @@ BUILDINGS = [
     ("Tallow Store", "loft", (54, 44), ("warehouse_south", "7"), "the last on the coast road east, by the east gate"),
     ("Saltcooper's Cottage", "cottage_b", (52, 55), ("cottage_east", "2"),
      "by the harbour mouth across the basin, nothing behind it but the coast road's far side"),
-    ("The lighthouse", "lighthouse", (65, 67), None,
-     "T100: at the island's south-west corner, ~24.5 m; its strip up-screen falls on the channel, the island and"
-     " Saltcooper's roof, and where it reaches the coast road (x 48-55, y 52-54) the road is behind that roof already"),
+    ("The lighthouse", "lighthouse", (67, 76), None,
+     "T100: on the island out at sea, its door over the stair's landing, ~24.5 m; its strip up-screen falls on the sea"
+     " and Saltcooper's south-west corner, nowhere near a route"),
 ]
 INN_RETURN = "K"            # the inn's return tile: one south of its step
+SOUTH = 24                  # T100: rows of sea the province grew south (gen_world.py adds them under the town's 80)
 
 # ---- the market's four stalls (today's 3x1 along x and 1x3 along y), against its built sides, awnings to the square
 STALLS = [
@@ -90,10 +91,14 @@ PROPS = [
 # ---- boats (T93), each a single-tile prop whose sprite lies along the screen (8 m / 5 m long, centred on the tile):
 # "@" the fishing boat moored in the basin with her waterline at the surface, "e" a rowboat drawn up on the shingle
 BOATS = [((38, 68), "@", "moored just off the quay's steps, clear of them (T97; the run below the market left clear)"),
-         ((44, 64), "@", "moored out in the basin, clear of the causeway (T93c)"),
+         ((44, 64), "@", "moored out in the basin (T93c)"),
          ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
          ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
          ((29, 65), "e", "drawn up by the quay's west end")]
+# T100c (owner: "perpendicular to the jetty", then "No the end of the jetty"): the island's rowboat lies along y, across the
+# jetty's far end, afloat, her side to the last planks. Past the town's 80 columns (the jetty runs on to x 81), so
+# gen_world.py sets it after the stamp: (x, y, char, why), the tile must be sea.
+OUT_BOATS = [(82, 80, "(", "the island's rowboat (rowboat_y), moored across the jetty's end beside its boatman (maps.gd \"boatmen\")")]
 # ---- people
 PEOPLE = [
     ((33, 56), "S", "the start: the market, south of Odric's stall"),
@@ -119,22 +124,25 @@ EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to t
 # causeway"; the owner over T100's draft, tools/mockups/peninsula_draft.png: the island, not the peninsula): a rock off
 # the shore east of the harbour mouth, cut from it by a channel, T99's tall shore faces on its south and east sides
 # (the ones the camera sees), the tower (6x6, ~24.5 m) at its south-west, the cove east of it; its north and west
-# sides (away from the camera: no face) a low rocky shore. The causeway runs from the quay's east end down the
-# basin's east side, then onto its west corner in front of the tower (the way out; town_view checks it). Next (T100
-# re-carded, PLAN): the island further out (the province grows south), the causeway gone for a boat, a wooden stair
-# down to a sea-level jetty.
-HEAD = dict(chain=((68, 78), ["tall_shore_end_l", "tall_shore_run_x4", "tall_shore_corner_out", "tall_shore_run_y4",
-                              "tall_shore_run_y2", "tall_shore_end_r"]),
-            top=(64, 65, 71, 74), root=lambda x, y: False, channel=(55, 61, 79, 64))
+# sides (away from the camera: no face) a low rocky shore. T100 re-carded (the owner over round 6's draft: "move the
+# whole thing further out to the sea. Scrap the causeway, we can have a boat row the hero out to the island. There
+# needs to be a wooden stair going down to a sea level jetty on the side"): the province grows south (gen_world.py
+# SOUTH), the island stands ~10 tiles off the shore (10 below Saltcooper's, 7 off the east shore's corner), its east
+# face is render_rocks.py's tall_shore_jetty_y (draft 2, owner: the east face, not the south: a wooden stair from the
+# ledge, which runs on from the tower's front to the island's south-east corner, down along the face to a jetty at the
+# water's level, where T100c's boat comes in), and the causeway is gone: no way out until T100c.
+HEAD = dict(chain=((66, 88), ["tall_shore_end_l", "tall_shore_run_x2", "tall_shore_run_x4", "tall_shore_run_x2",
+                              "tall_shore_corner_out", "tall_shore_jetty_y", "tall_shore_end_r"]),
+            top=(62, 73, 73, 84), root=lambda x, y: False, channel=(55, 61, 79, 64))
 # top: the raised ground as the camera sees it (x0, y0, x1, y1; its faces' cells come from their footprints); root: the
 # low shore it joins (none: an island); channel: the water between the shore and the island
 POINT = HEAD["chain"]                   # 1st frame, chain (the south face, the corner, the east face)
 # ---- T97: the quay wall (tools/render_rocks.py QUAY). The quay stands 1.33 m over the water on dressed granite: its
 # front straight across the screen, the coping's edge where the cobbles end (v 99.5), the face over the cells v 100-101
 # (v 100 cobbled under it, v 101 water), the water below; at its west end the wall turns to the sea and dies into the
-# landing's sand; at its east end it turns down the basin's east side along the causeway (seen edge on) and goes down
-# to the sea past the basin's mouth, where the causeway runs on at the water's level to the point.
-QUAY_WALL = ((32, 67), ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_side2", "quay_side4",
+# landing's sand; at its east end it turns down the basin's east side (seen edge on) along the path to Saltcooper's
+# and goes down to the sea where that land ends (T100: the causeway that ran on to the point is gone).
+QUAY_WALL = ((32, 67), ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4",
                         "quay_end_r"])   # the steps where the boats come in, below the market's west half
 # ---- T98: the rampart, rendered (tools/render_rocks.py RAMPART): split oak stakes lashed to two rails on an earth bank.
 # Chained like POINT: the west wall from its foot by the landing (y 66) up to the north-west corner, the north wall
@@ -147,9 +155,24 @@ RAMPART_WN = ((4, 65), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_y2",
               + ["rampart_corner_in"] + _RUNS("x", 5) + ["rampart_gate_x"] + _RUNS("x", 11) + ["rampart_gate_x",
                                                                                             "rampart_corner_out"])
 RAMPART_E = ["rampart_end_e", "rampart_ey2", "rampart_gate_ey"] + _RUNS("ey", 9)   # its ditch toward the camera
-ROCK_ONE = [((61, 69), "shore_boulder_b", "on the bay's side of the headland, where its low west shore meets the sea"),
-            ((77, 74), "shore_boulder_a", "in the cove east of the headland, off its tall east face")]      # frames
-LEDGE = (64, 66, 70, 74)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it
+ROCK_ONE = [((60, 80), "shore_boulder_b", "off the island's low west shore, toward the town"),
+            # T100 draft 3 (owner: "The back of the island doesnt look right. Scale seems off, no cliff face from
+            # behind"; chosen: a rocky rim, deep dark water behind, data/maps.gd "shore_steep"): its back (north and
+            # west) edge, which no face can show from this camera, rough with outcrops and crags, boulders off it
+            ((62, 73), "crag_a", "the island's north-west corner: its highest rock"),
+            ((65, 73), "outcrop_c", "along the north edge"), ((68, 73), "outcrop_a", "along the north edge"),
+            ((71, 73), "outcrop_b", "along the north edge, by the east face's free end"),
+            ((62, 76), "outcrop_d", "along the west edge"), ((62, 79), "outcrop_b", "along the west edge"),
+            ((62, 82), "outcrop_a", "along the west edge, by the south face's free end"),
+            ((64, 71), "shore_boulder_a", "off the north edge"), ((70, 71), "shore_boulder_b", "off the north edge"),
+            ((60, 75), "shore_boulder_a", "off the west edge"),
+            ((69, 82), "boardwalk_lh", "T100 drafts 3-6: the boardwalk from the stair's landing round the tower's south, west "
+             "and north sides, past its door (69, 82), raised on posts, level with the landing, its rail running on round it"),
+            ((69, 82), "boardwalk_lh_w", "its west and north sides, behind the tower (a piece of their own, so the tower "
+             "sorts between them and the south side)"),
+            ((71, 91), "shore_boulder_a", "off the island's tall south face (T100: clear of the east face's stair)")]      # frames
+LEDGE = (66, 75, 73, 84)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it, and on
+#                                   to the stair's landing in front of it
 ROCKS = {}                        # filled by stamp(): footprint top-left tile -> piece id (the map's "rocks" table)
 KEEP_Z = []                       # the east shore's drowned marks under the point (gen_world.py keeps their spawn list)
 
@@ -172,12 +195,8 @@ def rampart_pieces():
     return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
 
 
-WAY_OUT = [(60, 73, 63, 74), (64, 73, 65, 74), (66, 73, 69, 73)]   # T100: the causeway's tail, the tip's west corner
-#                                     and the ledge in front of the tower (x0, y0, x1, y1): town_view's "to the tower"
-
-
-def causeway(x, y):
-    return (-13 <= x - y <= -11 and x + y >= 96 and y <= 74) or (73 <= y <= 74 and 60 <= x <= 63)
+WAY_OUT = [(66, 82, 73, 84), (73, 77, 82, 85)]   # T100: the ledge in front of the tower and beside it, the stair, the jetty:
+#                                   town_view's "to the tower" (every walkable tile in it)
 
 
 def point_top(x, y):          # the headland: its raised ground (the cells under its faces are added by stamp()) and the
@@ -185,9 +204,9 @@ def point_top(x, y):          # the headland: its raised ground (the cells under
     return x0 <= x <= x1 and y0 <= y <= y1 or HEAD["root"](x, y)
 
 
-def channel(x, y):            # the sea round the headland: the bay west of it, the cove east of it, the island's channel
+def channel(x, y):            # the sea round the island and between it and the shore (T100: where the causeway ran too)
     c = HEAD["channel"]
-    return (y >= 64 and x - y >= -10) or (c is not None and c[0] <= x <= c[2] and c[1] <= y <= c[3])
+    return (y >= 64 and x >= 45) or (c is not None and c[0] <= x <= c[2] and c[1] <= y <= c[3])
 
 
 # ---- ground
@@ -195,8 +214,8 @@ SEA_Y = 68                                   # the sea from here down (x 5-58)
 STRAND_Y = 64                                # the landing's beach and the shore
 
 
-def basin(x, y):
-    return y < SEA_Y and x + y >= 101 and x - y <= -14          # T93c: -10 before the causeway; T97: 100 before the wall
+def basin(x, y):          # T93c: -10 before the causeway; T97: 100 before the wall; T100: open to the sea past the land
+    return y < SEA_Y and x + y >= 101 and (x - y <= -14 or y >= 64)
 
 
 def quay(x, y):
@@ -249,7 +268,9 @@ GROUND = [
     (",", box(35, 43, 36, 43), "the farmhouse's doorstep"),
     (",", box(38, 51, 45, 51), "trodden earth before the smithy's open front"),
     (",", box(17, 62, 21, 63), "the Gull's doorstep, trodden from the market and the beach"),
-    (",", box(52, 62, 54, 63), "Saltcooper's doorstep and its path to the causeway"),
+    (",", box(52, 62, 54, 63), "Saltcooper's doorstep and its path to the quay"),
+    (",", lambda x, y: -13 <= x - y <= -11 and x + y >= 96 and y <= 63, "T100: the path down the basin's east side "
+     "from the quay to Saltcooper's, behind the quay wall's coping (the causeway's set stones gone)"),
     (":", road_foot, "the road's last stretch, where the carts turn into the market"),
     (":", market, "the market: cobbles under the stalls' crowds and the carts"),
     (":", quay, "the quay where the boats unload: cobbles under the casks and carts"),
@@ -271,10 +292,10 @@ def body_tiles(piece, x0, y0):
 def stamp(T):
     """Lay the town over T (80 rows of lists, today's map). Returns (BLD, KIT): BLD the buildings as dicts (name,
     piece, box, door, step, interior), KIT {(x0, y0): piece} in the town's coordinates."""
-    N = len(T)
-    put = lambda x, y, c: T[y].__setitem__(x, c) if 0 <= x < N and 0 <= y < N else None
+    N, NW = len(T), len(T[0])               # T100: rows past the town's 80 (the sea the province grew south)
+    put = lambda x, y, c: T[y].__setitem__(x, c) if 0 <= x < NW and 0 <= y < N else None
     for y in range(SEA_Y, N):
-        for x in range(5, 59):
+        for x in range(5, 59) if y < 80 else range(NW):
             put(x, y, "~")
     for y in range(43, SEA_Y):
         for x in range(6, 59):
@@ -282,19 +303,20 @@ def stamp(T):
                 if area(x, y):
                     put(x, y, c)
     feet = rock_feet()
-    cells = set()                           # T100: the cells under the headland's faces are its ground, the rest sea
-    for pid, (fx, fy) in RR.chain(*POINT):
+    cells = set()                           # T100: the cells under the island's faces are its ground, the rest sea;
+    for pid, (fx, fy) in RR.chain(*POINT):  # the stair's ('p') too where they lie behind its face's base line (gx <= 0),
+        if pid not in feet:                 # not the jetty's out in the sea (a piece not rendered yet: the draft)
+            continue
         w, d, mask, ox, oy = feet[pid]
-        cells |= {(fx + ox + k % w, fy + oy + k // w) for k, c in enumerate(mask) if c != "."}
+        cells |= {(fx + ox + k % w, fy + oy + k // w) for k, c in enumerate(mask)       # (a y face's base line at
+                  if c in "#s" or (c == "p" and ox + k % w <= 0)}                       # x 0.5 in its frame)
     KEEP_Z.clear()
-    for y in range(43, N):                  # T93c: the causeway, the channel and cove, the point and its ledge
-        for x in range(5, N):
+    for y in range(43, N):                  # T93c: the channel and cove, the island and its ledge
+        for x in range(5, NW):
             land = point_top(x, y) or (x, y) in cells
-            if T[y][x] == "z" and (causeway(x, y) or channel(x, y) or land):
+            if T[y][x] == "z" and (channel(x, y) or land):
                 KEEP_Z.append((x, y))
-            if causeway(x, y):
-                put(x, y, ":")
-            elif land:
+            if land:
                 put(x, y, "," if LEDGE[0] <= x <= LEDGE[2] and LEDGE[1] <= y <= LEDGE[3] else ".")
             elif channel(x, y):
                 put(x, y, "~")
@@ -311,6 +333,8 @@ def stamp(T):
             elif c == "#":
                 put(x, y, ":" if x + y <= 100 else "~")
     for pid, (fx, fy) in RR.chain(*POINT) + [(pid, f) for f, pid, _why in ROCK_ONE]:
+        if pid not in feet:
+            continue
         w, d, mask, ox, oy = feet[pid]
         ROCKS[(fx + ox, fy + oy)] = pid
         for k, c in enumerate(mask):        # the stair's treads: walkable ground under the flight
@@ -323,7 +347,7 @@ def stamp(T):
     for x, y in line:                       # T98: no tree, bush or rock on the line or against it, nor the hedge stubs
         for dx in range(-2, 3):             # left outside the north-west corner
             for dy in range(-2, 3):
-                c = T[y + dy][x + dx] if 0 <= x + dx < N and 0 <= y + dy < N else ""
+                c = T[y + dy][x + dx] if 0 <= x + dx < NW and 0 <= y + dy < N else ""
                 if c in "TPj^br" or (c == "h" and abs(dx) <= 1 and abs(dy) <= 1 and (x + dx, y + dy) not in line):
                     put(x + dx, y + dy, ".")
     for x, y in line:
@@ -334,7 +358,7 @@ def stamp(T):
             for x in range(ax, bx + 1):
                 put(x, y, "d")
                 for k in (-3, -2, -1, 1, 2, 3):     # trodden earth through it (the people stay where they stand)
-                    if 0 <= x + dx * k < N and 0 <= y + dy * k < N and T[y + dy * k][x + dx * k] not in "GvuMQqSW":
+                    if 0 <= x + dx * k < NW and 0 <= y + dy * k < N and T[y + dy * k][x + dx * k] not in "GvuMQqSW":
                         put(x + dx * k, y + dy * k, ",")
     for pid, (fx, fy) in rampart_pieces():    # T98: '|' under a piece's stakes (solid by the "rocks" table; gen_world.py
         if pid not in feet:                   # still walls it off), 'd' in its opening; a piece not rendered yet (the
@@ -378,7 +402,7 @@ def stamp(T):
         assert T[y][x] in ".,:_", "%s on %s at %s" % (c, T[y][x], (x, y))
         put(x, y, c)
     near = [(x, y) for x, y in line for dx in range(-2, 3) for dy in range(-2, 3)
-            if 0 <= x + dx < N and 0 <= y + dy < N and T[y + dy][x + dx] in "XxNVOIiBwHnL"]
+            if 0 <= x + dx < NW and 0 <= y + dy < N and T[y + dy][x + dx] in "XxNVOIiBwHnL"]
     assert not near, ("a building within 2 tiles of the rampart", near[:5])
     return BLD, KIT
 
@@ -391,9 +415,9 @@ def routes():
         for x in range(6, 59):
             if quay(x, y) or market(x, y) or road_inland(x, y):
                 out.add((x, y))
-    for y in range(43, 80):
+    for y in range(43, 80 + SOUTH):
         for x in range(5, 80):
-            if causeway(x, y) or any(a <= x <= c and b <= y <= d for a, b, c, d in WAY_OUT):
+            if any(a <= x <= c and b <= y <= d for a, b, c, d in WAY_OUT):
                 out.add((x, y))
     return out
 
@@ -424,12 +448,12 @@ def hidden(x, y, BLD):
 
 
 if __name__ == "__main__":
-    T = [["." for _ in range(80)] for _ in range(80)]
+    T = [["." for _ in range(80)] for _ in range(80)] + [["~"] * 80 for _ in range(SOUTH)]
     BLD, KIT = stamp(T)
     print("    " + "".join(str(i // 10) for i in range(80)))
     print("    " + "".join(str(i % 10) for i in range(80)))
     R = routes()
     bad = sorted((round(hidden(x, y, BLD), 2), (x, y)) for x, y in R if T[y][x] in ":," and hidden(x, y, BLD) > 0.1)
-    for y in range(40, 80):
+    for y in range(40, 80 + SOUTH):
         print("%3d " % y + "".join("#" if any(p == (x, y) for _s, p in bad) else T[y][x] for x in range(80)))
     print("route tiles:", len(R), "hidden > 10%:", len(bad), bad[:12])

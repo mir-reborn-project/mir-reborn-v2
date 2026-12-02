@@ -33,6 +33,7 @@ func read(id: String, secs: float) -> void:
 func run() -> void:
 	var inv = g.inv
 	var I = g.Inventory
+	inv.hero_class = "sellsword"     # (T100: a map load saves only once a hero is chosen, as at the start screen)
 	inv.potions = 2
 	inv.tonics = 1
 	g.load_map("warrens", "S")

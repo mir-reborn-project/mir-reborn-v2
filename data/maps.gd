@@ -80,7 +80,7 @@
 
 const World := preload("res://data/world_saltmere.gd")
 
-# T65: Saltmere is a 256 x 256 province and the town (the 80 x 80 of T64c) stands at TOWN in it. Saltmere's fixed
+# T65: Saltmere is a 256 x 280 province (T100: 24 rows of sea added under its south edge) and the town (the 80 x 80 of T64c) stands at TOWN in it. Saltmere's fixed
 # tiles below are written in the town's own coordinates plus TOWN.
 const TOWN := Vector2i(88, 176)
 
@@ -97,7 +97,7 @@ const MAPS := {
 		"ambience_night": "wilds_night",
 		"ambience_zones": [
 			{"rect": Rect2i(Vector2i(6, 43) + TOWN, Vector2i(52, 35)), "day": "town_day", "night": "town_night"},
-			{"rect": Rect2i(Vector2i(58, 60) + TOWN, Vector2i(22, 20)), "day": "shore_day", "night": "shore_night"},
+			{"rect": Rect2i(Vector2i(58, 60) + TOWN, Vector2i(22, 36)), "day": "shore_day", "night": "shore_night"},   # T100: the island
 			# T68: the province's countries (gen_world.py: heath x >= 112 and y < 100; the barrow moor and
 			# frost wood west of it; the salt marsh y >= 196, x 168-222)
 			{"rect": Rect2i(112, 0, 144, 100), "day": "heath_day", "night": "heath_night"},
@@ -107,6 +107,12 @@ const MAPS := {
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
+		"boatmen": [      # T100c: the quay's steps (their last tread) and the island's jetty; "to" is a tile beside the other
+			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(80, 80) + TOWN,
+				"offer": "The island's jetty is a short pull across the water. Row out?"},
+			{"tile": Vector2i(81, 80) + TOWN, "face": "315", "to": Vector2i(36, 66) + TOWN,
+				"offer": "Back to the quay's steps, then? A short pull."},
+		],
 		"rocks": World.ROCKS,     # T93c, T97, T98: the headland's rock pieces, the quay wall and the rampart (tools/town.py)
 		"default_ground": "grass",
 		"ground": {
@@ -128,6 +134,8 @@ const MAPS := {
 			"shore_warp": 0.22,
 			"beach": ["sand"],       # T96: a wet band and the swash above the water line (ground.gdshader)
 		},
+		# T100: the island's back (north and west), 5 m high with no face the camera sees: deep water from its edge
+		"shore_steep": [Rect2i(Vector2i(56, 72) + TOWN, Vector2i(6, 15)), Rect2i(Vector2i(56, 67) + TOWN, Vector2i(22, 6))],
 		# T96: wrack and shingle along the top of the wet band, "at" tiles inland of the water line
 		"tide_line": {"ground": ["sand"], "kinds": ["wrack", "wrack", "shingle"], "share": 1.1, "at": 1.05},
 		"start_view": Vector2i(71, 10) + TOWN,
@@ -176,7 +184,7 @@ const MAPS := {
 			# T87, round the houses: woodpile, handcart, hurdles along x and y, bench
 			"!": "deadtree", "{": "burnt", "?": "menhir", "<": "cairn",
 			"A": "woodpile", "U": "handcart", "p": "hurdle_x", "t": "hurdle_y", "Y": "bench",
-			"e": "rowboat", "@": "fishing_boat",     # T93: the harbour's boats (tools/town.py BOATS)
+			"e": "rowboat", "@": "fishing_boat", "(": "rowboat_y",     # T93: the harbour's boats (tools/town.py BOATS)
 		},
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).

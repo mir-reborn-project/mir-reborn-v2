@@ -83,11 +83,13 @@ func _process(delta: float) -> bool:
 		for m in g.monsters:
 			if m["alive"] and m["engaged"] and g.cheb(m["pos"] - g.player) <= 3:
 				foe = m
+		if g.hero_hp < 35:      # (T100: on the move or fighting too: since T69 a death costs the whole walk again,
+			if g.inv.potions < 3:       # and the belt is restocked as a player would from Odric)
+				g.inv.potions = g.Inventory.BELT_MAX
+			g.drink_potion()
 		if foe != null:
 			g.attack_target = foe
 		elif g.attack_target == null and not g.moving:
-			if g.hero_hp < 35:
-				g.drink_potion()
 			if g.target != g.markers["D"]:
 				g.target = g.markers["D"]
 			if int(t * 10) % 50 == 0:

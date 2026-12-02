@@ -123,12 +123,13 @@ EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to t
 # sides (away from the camera: no face) a low rocky shore. T100 re-carded (the owner over round 6's draft: "move the
 # whole thing further out to the sea. Scrap the causeway, we can have a boat row the hero out to the island. There
 # needs to be a wooden stair going down to a sea level jetty on the side"): the province grows south (gen_world.py
-# SOUTH), the island stands ~10 tiles off the shore (12 below Saltcooper's, 7 off the east shore's corner), its south
-# face is render_rocks.py's tall_shore_jetty (a wooden stair from the ledge in front of the tower down along the face
-# to a jetty at the water's level, where T100c's boat comes in), and the causeway is gone: no way out until T100c.
-HEAD = dict(chain=((66, 88), ["tall_shore_end_l", "tall_shore_jetty", "tall_shore_corner_out", "tall_shore_run_y4",
-                              "tall_shore_run_y2", "tall_shore_end_r"]),
-            top=(62, 75, 73, 84), root=lambda x, y: False, channel=(55, 61, 79, 64))
+# SOUTH), the island stands ~10 tiles off the shore (10 below Saltcooper's, 7 off the east shore's corner), its east
+# face is render_rocks.py's tall_shore_jetty_y (draft 2, owner: the east face, not the south: a wooden stair from the
+# ledge, which runs on from the tower's front to the island's south-east corner, down along the face to a jetty at the
+# water's level, where T100c's boat comes in), and the causeway is gone: no way out until T100c.
+HEAD = dict(chain=((66, 88), ["tall_shore_end_l", "tall_shore_run_x2", "tall_shore_run_x4", "tall_shore_run_x2",
+                              "tall_shore_corner_out", "tall_shore_jetty_y", "tall_shore_end_r"]),
+            top=(62, 73, 73, 84), root=lambda x, y: False, channel=(55, 61, 79, 64))
 # top: the raised ground as the camera sees it (x0, y0, x1, y1; its faces' cells come from their footprints); root: the
 # low shore it joins (none: an island); channel: the water between the shore and the island
 POINT = HEAD["chain"]                   # 1st frame, chain (the south face, the corner, the east face)
@@ -151,7 +152,7 @@ RAMPART_WN = ((4, 65), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_y2",
                                                                                             "rampart_corner_out"])
 RAMPART_E = ["rampart_end_e", "rampart_ey2", "rampart_gate_ey"] + _RUNS("ey", 9)   # its ditch toward the camera
 ROCK_ONE = [((60, 80), "shore_boulder_b", "off the island's low west shore, toward the town"),
-            ((79, 84), "shore_boulder_a", "off the island's tall east face")]      # frames
+            ((71, 91), "shore_boulder_a", "off the island's tall south face (T100: clear of the east face's stair)")]      # frames
 LEDGE = (66, 76, 73, 84)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it, and on
 #                                   to the stair's landing in front of it
 ROCKS = {}                        # filled by stamp(): footprint top-left tile -> piece id (the map's "rocks" table)
@@ -176,7 +177,7 @@ def rampart_pieces():
     return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
 
 
-WAY_OUT = [(66, 83, 76, 93)]      # T100: the ledge in front of the tower, the stair and the jetty (x0, y0, x1, y1):
+WAY_OUT = [(66, 83, 73, 84), (73, 77, 82, 85)]   # T100: the ledge in front of the tower and beside it, the stair, the jetty:
 #                                   town_view's "to the tower" (every walkable tile in it)
 
 
@@ -285,12 +286,12 @@ def stamp(T):
                     put(x, y, c)
     feet = rock_feet()
     cells = set()                           # T100: the cells under the island's faces are its ground, the rest sea;
-    for pid, (fx, fy) in RR.chain(*POINT):  # the stair's ('p') too where they lie behind its face's base line (gy <= 0),
+    for pid, (fx, fy) in RR.chain(*POINT):  # the stair's ('p') too where they lie behind its face's base line (gx <= 0),
         if pid not in feet:                 # not the jetty's out in the sea (a piece not rendered yet: the draft)
             continue
         w, d, mask, ox, oy = feet[pid]
-        cells |= {(fx + ox + k % w, fy + oy + k // w) for k, c in enumerate(mask)
-                  if c in "#s" or (c == "p" and oy + k // w <= 0)}
+        cells |= {(fx + ox + k % w, fy + oy + k // w) for k, c in enumerate(mask)       # (a y face's base line at
+                  if c in "#s" or (c == "p" and ox + k % w <= 0)}                       # x 0.5 in its frame)
     KEEP_Z.clear()
     for y in range(43, N):                  # T93c: the channel and cove, the island and its ledge
         for x in range(5, NW):

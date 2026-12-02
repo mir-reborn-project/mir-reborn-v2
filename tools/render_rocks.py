@@ -164,14 +164,16 @@ def nvariants(base):
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
 # T100: the island's wooden stair and jetty (the owner over T100's draft: "a wooden stair going down to a sea level
-# jetty on the side"), one piece with the tall shore face it stands against: tall_shore_jetty (not in ALL: rendered by
-# name). The face is a run of 8; in front of it a flight in the houses' dark timber (WOOD_TEX, as T98's rampart) on a
-# trestle of posts in the sea: a landing flush with the lip at the left (x from wood[0]), down to the right along the
-# face (the owner's rule for stairs, Gate 13b) to a plank jetty on piles at the water's level (x from wood[1], JETTY
-# out from the face), where the boat comes in. Its treads, landing and deck are "deck": the rays make their cells 'p'
-# (walkable even over water; world.gd place_rocks), so the footprint walks from the jetty to the lip.
-CLIFFS["jetty"] = dict(path=[_line((-.5, .5), (7.5, .5))], wood=(0.0, 5.7))
-JOINS["jetty"] = ((-0.5, 0.5), (7.5, 0.5))
+# jetty on the side"), one piece with the tall shore face it stands against: tall_shore_jetty_y (not in ALL: rendered
+# by name). The face is a y run of 8 (draft 2, owner: on the island's east face, not its south one); in front of it a
+# flight in the houses' dark timber (WOOD_TEX, as T98's rampart; owner: "Dark, as now") on a trestle of posts in the
+# sea: a landing flush with the lip at the left (the face's south end; s from wood[0], s the distance along the face
+# from its left join less 0.5), down to the right along the face (the owner's rule for stairs, Gate 13b) to a plank
+# jetty on piles at the water's level (s from wood[1], JETTY out from the face), where the boat comes in. Its treads,
+# landing and deck are "deck": the rays make their cells 'p' (walkable even over water; world.gd place_rocks), so the
+# footprint walks from the jetty to the lip.
+CLIFFS["jetty_y"] = dict(path=[_line((.5, 7.5), (.5, -.5))], wood=(0.0, 5.7))
+JOINS["jetty_y"] = ((0.5, 7.5), (0.5, -0.5))
 STAIR_IN, STAIR_W = 0.56, 0.95   # tiles: the flight's inner edge (against the face's rocks) and its width, from gy 0
 DECK_Z = 0.55                    # m: the jetty's deck over the water (z 0)
 JETTY = (1.45, 3.6)              # tiles: the jetty's width along the face and how far out it runs from the base line
@@ -179,10 +181,12 @@ RISE = 0.22                      # m: a step's rise (about 37 degrees down the f
 
 
 def build_wood_stair(parts, rng, xa, xb):
-    """T100: the landing, the flight and the jetty (see CLIFFS["jetty"]), in grid x along the face, gy toward the camera."""
-    ex, ey, up = np.array([1.0, -1.0, 0.0]) / math.sqrt(2), np.array([-1.0, -1.0, 0.0]) / math.sqrt(2), np.array([0, 0, 1.0])
+    """T100: the landing, the flight and the jetty (see CLIFFS["jetty_y"]) in the face's own frame: s along it from
+    screen-left to right (grid -y on a y face, from grid y 7.5 at s = -0.5), o out from it toward the camera (grid x;
+    its base line at o 0.5)."""
+    ex, ey, up = np.array([1.0, 1.0, 0.0]) / math.sqrt(2), np.array([1.0, -1.0, 0.0]) / math.sqrt(2), np.array([0, 0, 1.0])
     U = parts.unit
-    W = lambda gx, gy, z: world(np.array(gx, float), np.array(gy, float), np.array(z, float), TILE_M)
+    W = lambda s, o, z: world(np.array(o, float), 7.0 - np.array(s, float), np.array(z, float), TILE_M)
     tone = rng.uniform(0.94, 1.04)
     tn = lambda: [tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]
     g_in, g_out = STAIR_IN, STAIR_IN + STAIR_W                       # the flight's inner and outer edges (gy)

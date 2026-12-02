@@ -579,7 +579,8 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.ground_items.clear()
 	game.last_pickup_tile = game.player
 	game.salt_id = ""
-	game.inv.save()   # T69: the save notes where the hero stands
+	if game.inv.hero_class != "":   # T69: the save notes where the hero stands (T100: not before a hero is chosen: the
+		game.inv.save()             # start screen offers New hero only when a save exists)
 	build_chunks()
 	all_built = game.map_w <= SMALL_MAP and game.map_h <= SMALL_MAP
 	if all_built:
@@ -1241,8 +1242,16 @@ func place_rocks() -> void:
 			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ra[0], ra[1])) / float(ra[2])
 			game.door_lamps.append(g["glass"])
 		sector_data(at)["rocks"].append(g)
-	for t: Vector2i in planks:     # (after every piece: a stair's planks win over the face behind them)
-		game.astar.set_point_solid(t, false)
+	var plank_set := {}
+	for t: Vector2i in planks:     # (after every piece: a stair's planks win over the face behind them, and that face's
+		game.astar.set_point_solid(t, false)       # columns over them sort behind whoever stands there, as a stair's)
+		plank_set[t] = true
+	if not plank_set.is_empty():
+		for s: Vector2i in sectors:
+			for g: Dictionary in sectors[s].get("rocks", []):
+				for t: Vector2i in g["tiles"]:
+					if plank_set.has(t) and not t in g["steps"]:
+						g["steps"].append(t)
 
 
 func build_rock(g: Dictionary) -> void:

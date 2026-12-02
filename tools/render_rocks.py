@@ -2031,12 +2031,24 @@ def footprint(parts, boulder):
         other = next(comp for comp in comps[1:] if b_ in comp)
         comps = [comps[0] | other | {c for c, v in cells.items() if v == "p"}] + [comp for comp in comps[1:] if comp is not other]
         comps = [comps[0]] + [comp for comp in comps[1:] if not comp & comps[0]]
+    plank_links(cells)
     for v_ in ("s", "p"):
         steps = [c for c, v in cells.items() if v == v_]
         if steps:                                     # T93e: the top step meets the lip: the cells behind it are walkable
             tx, ty = min(steps, key=lambda c: c[0] + c[1])
             if cells.get((tx, ty - 1)) == "#":
                 cells[(tx, ty - 1)] = v_
+    return cells
+
+
+def plank_links(cells):
+    """T100: the game steps diagonally only past two open sides (world.gd: DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES), so
+    every diagonal step between two 'p' cells gets both its side cells as 'p' too (the treads run on beside them)."""
+    pc = [c for c, v in cells.items() if v == "p"]
+    for (x, y) in pc:
+        for dx, dy in ((1, 1), (1, -1)):
+            if cells.get((x + dx, y + dy)) == "p":
+                cells[(x + dx, y)] = cells[(x, y + dy)] = "p"
     return cells
 
 

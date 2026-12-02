@@ -1631,6 +1631,13 @@ func build_shore(water: int) -> ImageTexture:
 					sum += cells[ay * cw + ax] if ax >= 0 and ay >= 0 and ax < cw and ay < ch else 1.0
 			o += wk * sum / 9.0
 		data[i * 2 + 1] = int(clampf(o, 0.0, 1.0) * 255.0 + 0.5)
+	# T100: water under a high shore no face shows (the island's back, map "shore_steep" rects): deep from its edge,
+	# no shallows and no foam, as under a cliff
+	for r: Rect2i in game.map_def.get("shore_steep", []):
+		for y in range(maxi(r.position.y, 0), mini(r.end.y, h)):
+			for x in range(maxi(r.position.x, 0), mini(r.end.x, w)):
+				if shore_wet[y * w + x] == 1:
+					data[(y * w + x) * 2] = 255
 	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, data))
 
 

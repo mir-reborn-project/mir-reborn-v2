@@ -618,6 +618,12 @@ RAMPART = {
 JOINS.update({k: (None if v.get("free") else v["line"][0], None if k == "rampart_corner_out" else v["line"][-1])
               for k, v in RAMPART.items()})
 RAMPART_DOWN = (1, 0.5)          # rampart_corner_out's second join (frame tiles): the east wall's top
+# T100 draft 3 (owner: "Boardwalk is needed to continue passage from top of stairs to front door"): a boardwalk of the
+# same timber on low posts, a polyline through its tiles' centres like a rampart piece; every tile it crosses 'p'.
+WALKS = {"boardwalk_lh": dict(line=[(4, -0.5), (4, 2), (0, 2)], free=True)}     # the island: from the stair's landing
+#                                 down the tower's east side, along its front to its door (town.py HEAD_WALK)
+WALK_W, WALK_Z = 1.25, 0.26      # m: its width and its deck's top over the ground
+JOINS.update({k: (None, None) for k in WALKS})
 RAMPART_ALL = list(RAMPART)
 
 
@@ -925,6 +931,43 @@ def platform(parts, rng, W, at, c, tone, height):
         f = r / 8.4
         q = foot * (1 - f) + (P + na * hw - ta * 0.2 + up * (PLATFORM + 0.5)) * f
         pole(parts, rng, q - ta * 0.22, q + ta * 0.22, 0.022, [tone] * 3, name="rung")
+
+
+def build_boardwalk(pid, spec, seed):
+    """T100: planks across the line on two bearers, squared posts under its edges every ~1.1 m, a kerb along each
+    side; damp and dark at the posts' feet (stake())."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    W, cum, at = ramp_geom(spec)
+    L = cum[-1]
+    up = np.array([0, 0, 1.0])
+    tone = rng.uniform(0.94, 1.04)
+    tn = lambda: [tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]
+    corners = list(cum[1:-1])
+    n = int(L / 0.21)
+    for k in range(n):                                 # the planks, across the line (one more at each corner)
+        s0 = (k + 0.5) * L / n
+        p, t, nn = at(s0)
+        wbox(parts, "plank", p + up * (WALK_Z - 0.025 + rng.uniform(-0.005, 0.005)), nn, t, up,
+             (WALK_W + rng.uniform(-0.04, 0.04), L / n - 0.015, 0.05), tn(), uv0=(rng.uniform(0, 1), rng.uniform(0, 1)),
+             cls="deck")
+    for c in corners:
+        p, t, nn = at(c)
+        wbox(parts, "plank", p + up * (WALK_Z - 0.02), nn, t, up, (WALK_W, WALK_W, 0.05), tn(), cls="deck")
+    stops = [0.0] + corners + [L]
+    for a, b in zip(stops[:-1], stops[1:]):            # bearers and kerbs along each side, posts under them
+        p, t, nn = at((a + b) / 2)
+        for side in (-1, 1):
+            q = p + nn * side * (WALK_W / 2 - 0.08)
+            wbox(parts, "bearer", q + up * (WALK_Z - 0.11), t, nn, up, (b - a + 0.1, 0.1, 0.12), tn())
+            wbox(parts, "kerb", q + nn * side * 0.05 + up * (WALK_Z + 0.03), t, nn, up, (b - a + 0.1, 0.09, 0.08), tn())
+            m = max(1, int(round((b - a) / 1.1)))
+            for k in range(m + 1):
+                pp = at(a + (b - a) * k / m)[0] + nn * side * (WALK_W / 2 - 0.08)
+                stake(parts, rng, pp, t, nn, WALK_Z - 0.06, tn(), w=0.11, d=0.11, sec=SQUARE, point=0.0, foot=-0.2,
+                      name="post")
+    parts.ramp_cells = {c: "p" for c in ramp_cells(spec)}
+    return parts
 
 
 def build_rampart(pid, spec, seed):
@@ -2314,8 +2357,10 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
     boulder = base in BOULDERS or base in CRAGS
     quay = base in QUAY
-    ramp = base in RAMPART                            # T98
-    if ramp:
+    ramp = base in RAMPART or base in WALKS           # T98, T100
+    if base in WALKS:
+        parts = build_boardwalk(base, WALKS[base], seed)
+    elif ramp:
         parts = build_rampart(base, RAMPART[base], seed)
     elif quay:                                        # T97
         H_M = QUAY_H
@@ -2508,7 +2553,7 @@ if __name__ == "__main__":
     photo(ROCK, kind="nor_gl")
     disp = sampler(photo(ROCK, kind="Displacement"))
     req = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if req and all(base_of(a) in QUAY or a in RAMPART for a in req):   # T97, T98: no scans or plants needed
+    if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS for a in req):   # T97, T98, T100: no scans or plants
         dims = {k: None for k in SCANS}
     else:
         dims = {k: build_library(k) for k in SCANS}

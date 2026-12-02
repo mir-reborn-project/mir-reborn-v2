@@ -152,6 +152,18 @@ RAMPART_WN = ((4, 65), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_y2",
                                                                                             "rampart_corner_out"])
 RAMPART_E = ["rampart_end_e", "rampart_ey2", "rampart_gate_ey"] + _RUNS("ey", 9)   # its ditch toward the camera
 ROCK_ONE = [((60, 80), "shore_boulder_b", "off the island's low west shore, toward the town"),
+            # T100 draft 3 (owner: "The back of the island doesnt look right. Scale seems off, no cliff face from
+            # behind"; chosen: a rocky rim, deep dark water behind, data/maps.gd "shore_steep"): its back (north and
+            # west) edge, which no face can show from this camera, rough with outcrops and crags, boulders off it
+            ((62, 73), "crag_a", "the island's north-west corner: its highest rock"),
+            ((65, 73), "outcrop_c", "along the north edge"), ((68, 73), "outcrop_a", "along the north edge"),
+            ((71, 73), "outcrop_b", "along the north edge, by the east face's free end"),
+            ((62, 76), "outcrop_d", "along the west edge"), ((62, 79), "outcrop_b", "along the west edge"),
+            ((62, 82), "outcrop_a", "along the west edge, by the south face's free end"),
+            ((64, 71), "shore_boulder_a", "off the north edge"), ((70, 71), "shore_boulder_b", "off the north edge"),
+            ((60, 75), "shore_boulder_a", "off the west edge"),
+            ((69, 81), "boardwalk_lh", "T100 draft 3: the boardwalk from the stair's landing (73, 80) down the tower's "
+             "east side and along its front to its door (69, 83)"),
             ((71, 91), "shore_boulder_a", "off the island's tall south face (T100: clear of the east face's stair)")]      # frames
 LEDGE = (66, 76, 73, 84)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it, and on
 #                                   to the stair's landing in front of it

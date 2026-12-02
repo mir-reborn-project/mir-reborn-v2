@@ -13,7 +13,7 @@ run ladder.py "$OUT/effects_ladder.png"      # Firebolt (Ashcaller, Cinders)
 run cleave2.py "$OUT"                         # Cleave (Sellsword, Fury), the thunder strike
 run ladders2.py "$OUT" charm                  # Salt Charm (Saltbinder, Tithe)
 run flash.py "$OUT"                           # Flashfire's storyboard
-run others.py "$OUT" others                   # Shoulder Rush, Flashfire's reach, Bind the Drowned
+run others2.py "$OUT"                         # Shoulder Rush, Flashfire's reach, Bind the Drowned
 run buffs2.py "$OUT"                          # the self-buffs
 run keeper.py "$OUT"                          # the Crypt Keeper (designed, not built)
 run compare.py "$OUT"                         # the power moves' colours, before and after

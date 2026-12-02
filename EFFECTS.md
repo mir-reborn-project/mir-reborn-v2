@@ -38,7 +38,7 @@ Three kinds of effect, then:
 |---|---|---|
 | Signature attack | Cleave, Firebolt, Salt Charm | The rune ring under the hero that lights with kill power (sections 4–5) |
 | Self-buff | Iron Skin, Ash Ward, Brine Mend | A sigil above the head and an effect on the body (5b) |
-| The others | Shoulder Rush, Flashfire, Bind the Drowned | Motion, ground or water; no runes (5c) |
+| The others | Shoulder Rush, Flashfire, Bind the Drowned | Motion, ground or water; no runes but the power move's (5c) |
 | Familiar | The Crypt Keeper (working name; Saltbinder; designed, not built) | Bone, grave dust and teal: skeletons rising, hands from the floor, cords of vertebrae (5d) |
 
 ## 2. How similar games do it
@@ -249,17 +249,35 @@ row shows the buff, then with its capstone, then its power move.
 
 ## 5c. The others: motion, ground, water
 
-Picture: `tools/mockups/effects_others.png` (each ability, then with its
-capstone). No runes and no sigil at their ranks, so those stay the marks of
-the other two kinds. A power move (the empowered cast) may wear the class's
+Picture: `tools/mockups/effects_others.png` (Shoulder Rush and Bind the
+Drowned: the ability, its capstone, its power move; Flashfire: the ability and
+its capstone). No runes and no sigil at their ranks, so those stay the marks
+of the other two kinds. A power move (the empowered cast) may wear the class's
 glyphs upright or seared into the floor, never as the flat ring under the
 hero (owner, 2026-11-30: "add some runes to jazz it up, maybe for the power
-move"; drawn for Flashfire).
+move"; drawn for Flashfire, Battering Ram and Two Bound), scattered, never
+set evenly round a circle.
 
-- **Shoulder Rush:** three faint afterimages of the stride, a dust wake and
-  speed lines; a star and a short upright arc where he lands. Battering Ram:
-  a plain shockwave ring on the floor round the target, and the foes beside
-  it struck.
+- **Shoulder Rush** (second pass, 2026-12-02, in the style settled on for
+  Cleave, Bone Link and the self-buffs: few lines, no neon, physical). The
+  charge shows in what it does to the floor and the air, with no lines or
+  tints:
+  - *The rush:* three faint afterimages of the stride, the sprite itself
+    blurred along its path (untinted, giving off no light); a dust wake
+    kicked from his heels, the older puffs bigger, higher and fainter; two
+    skid marks scuffed into the floor where he plants his feet. The hit is a
+    soft flash, a few gold sparks and dust knocked off the foe, who staggers
+    back half a step, blurred. The speed lines, the star and the upright arc
+    are gone.
+  - *Battering Ram:* the floor under the target cracks (the Warrens' crack
+    decals) and a ring of dust rolls out a tile round it, its near half
+    passing in front of the foes' legs, grit thrown past it. The foes beside
+    the target are struck (a smaller flash, sparks, a puff of dust) and
+    pushed aside. The glowing ring is gone.
+  - *The power move:* Battering Ram in the Sellsword's crimson. The cracks
+    burn crimson from inside; five Fury glyphs are seared into the floor
+    between the foes (dark burnt grooves with embers in them); the flash and
+    sparks are crimson and so is the light on the dust. The dust stays dust.
 - **Flashfire** (owner, 2026-11-30; storyboard `tools/mockups/effects_flashfire.png`):
   called down as a straight, thick pillar of fire that falls directly to the
   ground from above the head and rolls out as a wave. It happens in three
@@ -296,9 +314,24 @@ move"; drawn for Flashfire).
   - riding the crest, in place of the orbs;
   - seared into the floor behind the wave, glowing among the dying flames
     and fading toward the centre as the fire dies.
-- **Bind the Drowned:** a pool of black water opens on the floor with a soft
-  teal rim; the Drowned rises from it, water streaming off. Two Bound: two
-  pools, one Drowned further out of the water.
+- **Bind the Drowned** (second pass, 2026-12-02): real water, with no rim
+  drawn and nothing glowing on its surface.
+  - *The binding:* a pool of black water opens on the floor, its edge
+    uneven, the floor round it dark with damp. The light lies in a sheen on
+    its far half, broken by ripples spreading from the Drowned, and a faint
+    cold teal glow lies far down in it (in place of the soft teal rim). The
+    Drowned rises to the thighs: its reflection dark and rippled under it,
+    thin broken streams running down its body, water falling off its arms in
+    drops, a broken ring of foam at the waterline, drops thrown up as it
+    breaks the surface. The caster lets salt trickle from her hand (pale
+    grains, no glow) in place of the teal glow at her hand.
+  - *Two Bound:* two pools; the first Drowned nearly out of the water (to
+    its knees), the second, further off, to its waist.
+  - *The power move:* Two Bound in the Saltbinder's deep blue. The water is
+    deep blue-indigo, the glow in it deeper; a crust of white salt rings each
+    rim, and three Tithe glyphs are crusted in salt on the wet floor by each
+    pool, a deep-blue glow beneath them. Both Drowned stand further out. The
+    salt stays white (section 6's white core).
 
 ## 5d. Familiars: the Crypt Keeper (working name)
 
@@ -395,7 +428,8 @@ move takes Tithe's deep blue (section 6).
 | Saltbinder | Salt, brine, the drowned | Pale salt crystals; teal brine; dark-water green for rot and the Drowned | Pale teal | Deeper: deep-sea blue-indigo, a white salt core |
 
 **The power move's colour** (owner, 2026-11-30: "a slight colour change for
-the special version"; before and after in `tools/mockups/effects_power_colours.png`).
+the special version"; before and after in `tools/mockups/effects_power_colours.png`,
+with Battering Ram and Two Bound added on 2026-12-02).
 The rule is the same for every class:
 - **The element one step further:** fire hotter, the blade bloodier, the sea
   deeper. It stays in the class's family, so the move is still recognisably
@@ -422,13 +456,13 @@ gritty.
 |---|---|---|---|---|
 | Cleave | Signature | A half-moon sweep in front, striking the three in front; a half ring of Fury runes splashes on the floor | Reaper, the final form, a thunder strike: a full turn striking all within 2 tiles, the ring closing, while electricity gathers in a column round the hero (wide at the base, thinning to forks above his head, growing through the turn); it ends in a two-handed blow into the floor in front; a bolt of lightning strikes the same spot and runs on through the floor as a cone, and lightning spikes up from the ground under every mob it reaches (the three in front take double) | Drawn in code |
 | Iron Skin | Self-buff | A shield sigil above the head; the hero partly turned to pale cracked stone, shedding dust | Unbroken: a richer sigil, healing motes rising; power move: the cracks crimson | The Warrens' wall texture; drawn in code |
-| Shoulder Rush | Other | Afterimages, a dust wake, a star where he lands | Battering Ram: a one-tile shockwave on the floor | Kenney `smoke_*`, `trace_*` |
+| Shoulder Rush | Other | Blurred afterimages, a dust wake, skid marks; a flash, sparks and dust on the hit | Battering Ram: a ring of dust rolls out a tile, the floor cracks, the foes beside struck; power move: the cracks crimson, Fury glyphs seared into the floor | Kenney `smoke_*`; the Warrens' crack decals; drawn in code |
 | Firebolt | Signature | A glow at the hands, a bolt with an ember trail, a burst on hit; the Cinders ring | Wildfire: flame tongues round the target, a scorch | Fire-and-spell `fireball2`, `firespell1`, `torch` |
 | Flashfire | Other | A straight, thick pillar falls from above the head and rolls out as a wave of fire, 2 tiles, orbs on its crest | Wide Ring: a higher, thicker pillar; a taller wave, 3 tiles | Drawn in code |
 | Ash Ward | Self-buff | A flame sigil above the head; silky grey strands of ash circling the waist | Burning Ward: a richer sigil, embers in the ash; power move: blue-edged | Drawn in code |
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
 | Brine Mend | Self-buff | A crystal sigil above the head; drops of brine spiralling up the body | Salt Circle: a richer sigil, plain white salt on the floor; power move: deep blue | Drawn in code |
-| Bind the Drowned | Other | Black water opens; the Drowned rises, streaming | Two Bound: two pools | Drawn in code |
+| Bind the Drowned | Other | Black water opens, a cold glow deep in it; the Drowned rises, streaming | Two Bound: two pools, one Drowned further out; power move: deep blue water, white salt on the rims, Tithe glyphs in salt | Drawn in code |
 | The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's tendrils from the hero, skeleton to skeleton, fading two links behind; silky silver-blue strands of smoke, no glow; a tile round them hurt each tick (two at a time, up to 10 passes; four, violet-indigo, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
 
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
@@ -526,6 +560,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Flashfire | call, wave, reach × 2 strengths | `tools/mockups/effects_flashfire.png` (redrawn) | Owner: pillar straighter and thicker, a direct fall; less fractal; no lines; flows out as a wave; then small flickering flames along the top (done); the hit on each foe a ground-up torch the mob's size, not a radial burst (done); the fire dies back behind the advancing ring, then much more of it (done) | |
 | 2026-11-30 | Flashfire, power move | call, wave, reach | `tools/mockups/effects_flashfire.png` panels 7–9 | Owner: the same again, with runes to jazz it up for the power move | |
 | 2026-11-30 | The power move's colour | Firebolt, Flashfire, Cleave, Salt Charm | `tools/mockups/effects_power_colours.png`; step 5 of the three ladders and Flashfire's panels 7–9 recoloured | Owner: a slight colour change for the special version, thought through for all four | |
+| 2026-12-02 | Shoulder Rush, Bind the Drowned, second pass | rank 1, capstone, power move | `tools/mockups/effects_others.png` (panels 1–3 and 6–8); `effects_power_colours.png` (two rows added) | Owner: in the style settled on (few lines, no neon, physical), Battering Ram and Two Bound their capstones, each with its power move in the class's power colour. Gone: the speed lines, the star and arc, the glowing shockwave ring, the teal rims and sparkles. Now: blur, dust, skid marks, cracks, black water, foam, salt; crimson cracks and seared Fury glyphs, deep-blue water and Tithe glyphs in salt | The owner's verdict |
 
 ## Sources
 

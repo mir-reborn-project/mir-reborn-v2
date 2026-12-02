@@ -1243,15 +1243,21 @@ func place_rocks() -> void:
 			game.door_lamps.append(g["glass"])
 		sector_data(at)["rocks"].append(g)
 	var plank_set := {}
-	for t: Vector2i in planks:     # (after every piece: a stair's planks win over the face behind them, and that face's
-		game.astar.set_point_solid(t, false)       # columns over them sort behind whoever stands there, as a stair's)
+	var bdefs: Dictionary = game.map_def.get("blocks", {})
+	var rows: Array = game.map_def["rows"]
+	for t: Vector2i in planks:     # (after every piece: a stair's planks win over the face behind them, never over a
+		if bdefs.has((rows[t.y] as String)[t.x]):     # building's tile)
+			continue
+		game.astar.set_point_solid(t, false)
 		plank_set[t] = true
-	if not plank_set.is_empty():
+	if not plank_set.is_empty():   # every piece's columns over planks sort just behind whoever stands on them
 		for s: Vector2i in sectors:
 			for g: Dictionary in sectors[s].get("rocks", []):
+				var own: Array[Vector2i] = []
 				for t: Vector2i in g["tiles"]:
-					if plank_set.has(t) and not t in g["steps"]:
-						g["steps"].append(t)
+					if plank_set.has(t):
+						own.append(t)
+				g["planks"] = own
 
 
 func build_rock(g: Dictionary) -> void:
@@ -1260,7 +1266,7 @@ func build_rock(g: Dictionary) -> void:
 	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
 	if a == null:
 		return
-	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"])
+	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []))
 	game.buildings[-1]["rock"] = g["id"]
 	if g.has("glass"):      # T98: the gate lantern's glow, sorted just below its glass (as a door lantern's)
 		var at: Vector2 = g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT)
@@ -1314,7 +1320,8 @@ func tile_groups(chars: Array[String], defs: Dictionary, cands: Array[Vector2i])
 # tiles: the footprint's own tiles (place_buildings). One that doesn't fill its rectangle (T89's L-shaped
 # townhouses) sorts each slice by the front edge of its own tiles there, not the rectangle's.
 # steps (T93b, a rock piece's step tiles): the slices over them sort behind the footprint, so whoever stands on them is drawn in front.
-func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = [], steps: Array = []) -> void:
+func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = [], steps: Array = [],
+		planks: Array = []) -> void:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -1356,7 +1363,11 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 		spr.region_rect = Rect2(tx, 0, mini(step, tex.get_width() - tx), tex.get_height())
 		spr.scale = Vector2.ONE * inv
 		var cx := origin.x + sx + game.SLICE_W * 0.5
-		spr.position = Vector2(cx, (back if over_tiles(steps, cx) else edge.call(cx)) - 1.0)
+		var sy: float = back if over_tiles(steps, cx) else edge.call(cx)
+		var py := planks_front(planks, cx)     # T100: over planks, just behind whoever stands on the nearest of them in
+		if py < INF:                           # this column (not the piece's back: a tower behind them sorts before them)
+			sy = py
+		spr.position = Vector2(cx, sy - 1.0)
 		spr.offset = (Vector2(origin.x + sx, origin.y) - spr.position) / inv
 		game.actors.add_child(spr)
 		keep(spr)
@@ -1372,6 +1383,16 @@ func tiles_front(tiles: Array, sx: float) -> float:
 		var dx := absf(sx - c.x)
 		if dx <= TILE_W * 0.5:
 			y = maxf(y, c.y + TILE_H * 0.5 * (1.0 - dx / (TILE_W * 0.5)))
+	return y
+
+
+# T100: the screen y of the highest plank tile's centre (a hero's feet on it) under screen x; INF if none.
+func planks_front(tiles: Array, sx: float) -> float:
+	var y := INF
+	for t: Vector2i in tiles:
+		var c := game.grid_to_screen(Vector2(t))
+		if absf(sx - c.x) < TILE_W * 0.5:
+			y = minf(y, c.y)
 	return y
 
 

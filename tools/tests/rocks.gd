@@ -83,7 +83,7 @@ func check_island() -> void:     # (after check_quay, with Saltmere loaded)
 	var seen := {}
 	for at: Vector2i in table:
 		var id: String = table[at]
-		if id != "tall_shore_jetty_y" and id != "boardwalk_lh":
+		if not id in ["tall_shore_jetty_y", "boardwalk_lh", "boardwalk_lh_w"]:
 			continue
 		seen[id] = true
 		var foot: Array = Props.ANCHORS["saltmere/rockfoot_" + id]
@@ -92,9 +92,11 @@ func check_island() -> void:     # (after check_quay, with Saltmere loaded)
 		for k in mask.length():
 			if mask[k] == "p":
 				var tile: Vector2i = at + Vector2i(k % w, k / w)
+				if g.map_def["blocks"].has((g.map_def["rows"][tile.y] as String)[tile.x]):
+					continue      # (a plank never opens a building's tile: the landing's corner over the tower's)
 				planks.append(tile)
 				check(not g.astar.is_point_solid(tile), "%s: plank tile %s walkable" % [id, tile])
-	check(seen.size() == 2, "the island's stair and boardwalk placed (%s)" % [seen.keys()])
+	check(seen.size() == 3, "the island's stair and boardwalk placed (%s)" % [seen.keys()])
 	if planks.is_empty():
 		return
 	var end: Vector2i = planks[0]

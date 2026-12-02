@@ -291,9 +291,12 @@ locally to see them. Every green push also publishes a web build to the owner's 
   in the rampart's dark timber on a trestle, its landing raised `WALK_Z` over the lip at the face's south end, down
   along the face to a plank jetty on piles at the water's level, out east), and `boardwalk_lh` (`WALKS`,
   `build_boardwalk`: raised on posts, lighter planks, a rail on its outer side) runs from the landing round the
-  tower's south, west and north sides past its door; their treads, landing and decks are `'p'` tiles (walkable over
-  any ground, the sea too: `world.gd` `place_rocks`, applied after every piece; `footprint()` joins a stair's pieces
-  across a cell its rays skip). The ledge (`,`) round the
+  tower's south, west and north sides past its door (two pieces, `boardwalk_lh_w` the west and north sides behind
+  the tower, so no slice holds both sides); their treads, landing and decks are `'p'` tiles (walkable over any ground,
+  the sea too, never a building's tile: `world.gd` `place_rocks`, applied after every piece; any piece's slices over
+  them sort just behind a hero on the highest of them in that column, `planks_front`, not at the piece's back, so the
+  tower behind sorts first (owner: "The step is over the handrail"); `footprint()` joins a stair's pieces across a
+  cell its rays skip and gives every diagonal step both its side cells, as the pathfinder needs). The ledge (`,`) round the
   lighthouse (`WAY_OUT`): the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`, T100: 6x6 at (67, 76),
   ~24.5 m: a square storey on its tiles, corners rounded, the door on its south face, cut back in sloping planes by
   `hull()` to a six-sided tower; six-sided gallery, glazed lantern and lead dome; `LH_TALL`; so its ~37-step strip

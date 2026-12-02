@@ -636,8 +636,11 @@ RAMPART_DOWN = (1, 0.5)          # rampart_corner_out's second join (frame tiles
 # Draft 6 (owner: "it stops to short of the step. It should probably wrap around the entire island. If it overlaps the
 # stairs going up then maybe just three sides"; chosen: hugging the tower): round the tower's south, west and north
 # sides like a veranda, past its door; the rail on the side away from `around` (the tower's centre, frame tiles).
-WALKS = {"boardwalk_lh": dict(line=[(3.3, 0.28), (-3.28, 0.28), (-3.28, -7.28), (3.5, -7.28)], free=True,
-                              around=(0.5, -3.5))}   # the island: from the stair's landing round the tower (town.py ROCK_ONE)
+# In two pieces (owner, after the full render: "The step is over the handrail"): the south side, in front of the tower,
+# and the west and north sides behind it, so no slice holds both and each sorts on its own side of the tower.
+WALKS = {"boardwalk_lh": dict(line=[(3.3, 0.28), (-3.28, 0.28), (-3.28, -0.48)], free=True, around=(0.5, -3.5)),
+         "boardwalk_lh_w": dict(line=[(-3.28, -0.48), (-3.28, -7.28), (3.5, -7.28)], free=True, around=(0.5, -3.5))}
+#                                 the island: from the stair's landing round the tower (town.py ROCK_ONE)
 WALK_W, WALK_Z = 1.6, 0.45       # m: its width and its deck's top over the ground
 WALK_LIGHT = 1.7                 # its planks' tone over the frame's (worn by feet)
 JOINS.update({k: (None, None) for k in WALKS})

@@ -164,6 +164,8 @@ ROCK_ONE = [((60, 80), "shore_boulder_b", "off the island's low west shore, towa
             ((60, 75), "shore_boulder_a", "off the west edge"),
             ((69, 82), "boardwalk_lh", "T100 drafts 3-6: the boardwalk from the stair's landing round the tower's south, west "
              "and north sides, past its door (69, 82), raised on posts, level with the landing, its rail running on round it"),
+            ((69, 82), "boardwalk_lh_w", "its west and north sides, behind the tower (a piece of their own, so the tower "
+             "sorts between them and the south side)"),
             ((71, 91), "shore_boulder_a", "off the island's tall south face (T100: clear of the east face's stair)")]      # frames
 LEDGE = (66, 75, 73, 84)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it, and on
 #                                   to the stair's landing in front of it

@@ -24,15 +24,15 @@ func finish() -> void:
 		print("FAIL boat: ", ", ".join(fails))
 		quit(1)
 # The island's rowboat lies on open water, across the jetty: its tile is sea, its length (along y, about 5 tiles
-# south of the jetty's side) clear of every walkable tile, and it is the rowboat_y piece.
+# across the jetty's end) clear of every walkable tile, and it is the rowboat_y piece.
 func check_rowboat() -> void:
 	var rows: Array = g.map_def["rows"]
-	var boat_tile := Vector2i(79, 83) + town
-	check((rows[boat_tile.y] as String)[boat_tile.x] == "(", "the island's rowboat (rowboat_y) is at (79, 83)")
+	var boat_tile := Vector2i(82, 80) + town
+	check((rows[boat_tile.y] as String)[boat_tile.x] == "(", "the island's rowboat (rowboat_y) is at (82, 80)")
 	check(g.map_def["props"]["("] == "rowboat_y", "its kind is rowboat_y, lying across the jetty")
 	var dry := []
-	for y in range(81, 86):
-		for x in range(79, 81):
+	for y in range(77, 84):
+		for x in range(82, 84):
 			var tl := Vector2i(x, y) + town
 			if not g.astar.is_point_solid(tl) or (rows[tl.y] as String)[tl.x] not in "~(":
 				dry.append(tl - town)

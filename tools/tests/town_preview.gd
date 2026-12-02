@@ -15,7 +15,7 @@ var shots := [["town_all", Vector2i(34, 54), 0.28], ["town_market", Vector2i(30,
 	["town_quay", Vector2i(38, 59), 1.0], ["town_road", Vector2i(21, 50), 1.0],
 	["town_point", Vector2i(62, 77), 0.48], ["town_point_night", Vector2i(62, 77), 0.48],   # T93c: the headland by day and at midnight (T100: the island from the quay's east end)
 	["town_head", Vector2i(58, 72), 0.33],   # T100: the town's main view: the harbour, the island and its lighthouse
-	["town_boat", Vector2i(77, 80), 1.0], ["town_jetty", Vector2i(76, 82), 1.0], ["town_jetty_night", Vector2i(76, 82), 1.0],   # T100: the stair and the jetty 1:1
+	["town_boat", Vector2i(79, 80), 1.0], ["town_jetty", Vector2i(76, 82), 1.0], ["town_jetty_night", Vector2i(76, 82), 1.0],   # T100: the stair and the jetty 1:1
 	["town_gate", Vector2i(20, 28), 1.0], ["town_west", Vector2i(6, 53), 1.0], ["town_east", Vector2i(62, 52), 1.0],
 	["town_farm", Vector2i(30, 38), 0.3], ["town_corner", Vector2i(62, 27), 1.0], ["town_gate_night", Vector2i(20, 28), 1.0]]   # T98: the rampart round the farm
 func _initialize() -> void:

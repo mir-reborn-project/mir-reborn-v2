@@ -108,9 +108,9 @@ const MAPS := {
 		"rows": World.ROWS,
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
 		"boatmen": [      # T100c: the quay's steps (their last tread) and the island's jetty; "to" is a tile beside the other
-			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(78, 80) + TOWN,
+			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(80, 80) + TOWN,
 				"offer": "The island's jetty is a short pull across the water. Row out?"},
-			{"tile": Vector2i(79, 80) + TOWN, "face": "315", "to": Vector2i(36, 66) + TOWN,
+			{"tile": Vector2i(81, 80) + TOWN, "face": "315", "to": Vector2i(36, 66) + TOWN,
 				"offer": "Back to the quay's steps, then? A short pull."},
 		],
 		"rocks": World.ROCKS,     # T93c, T97, T98: the headland's rock pieces, the quay wall and the rampart (tools/town.py)

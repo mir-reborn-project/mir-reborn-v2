@@ -908,6 +908,9 @@ if GAME:
         r[TOWN[0]:TOWN[0] + N] = row
         big.append(r)
     PH = len(big)
+    for ox, oy, oc, _why in TOWN_LIST.OUT_BOATS:      # T100c: past the town's columns, over open sea
+        assert big[TOWN[1] + oy][TOWN[0] + ox] == "~", ("a boat on", big[TOWN[1] + oy][TOWN[0] + ox], (ox, oy))
+        big[TOWN[1] + oy][TOWN[0] + ox] = oc
     # T66: monsters are spawn lists (data/spawns.gd), not row characters. The town stamp's foxes become lists where they
     # stood; the province's lists come by walking distance from the north gate and by country, from Random(2066).
     SP = "fgasz"

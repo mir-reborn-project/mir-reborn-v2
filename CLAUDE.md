@@ -308,7 +308,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `"ferry": true`, a recoloured townsfolk figure, no new art) are at the quay steps' last tread and the island's jetty. A tap
   (`main.gd` `ferry_npc_at`, `ferry_with`, a branch in `decide_hero_action` like the quest-giver's) walks the hero to him;
   `boat.open` offers the trip, `boat.row()` fades (`FADE` 0.45 s, a black `veil`), `land`s the hero on the free tile nearest `to`
-  and fades back: no voyage on screen. The island's rowboat is `rowboat_y` (`render_props3d.py`, the rowboat along y, char `(`) in town.py's BOATS at (79, 83), afloat across the jetty's south side, bow to it; `boat.gd` checks its tile is sea and nothing walkable lies under its length.
+  and fades back: no voyage on screen. The island's rowboat is `rowboat_y` (`render_props3d.py`, the rowboat along y, char `(`), across the jetty's far end (`town.py` `OUT_BOATS` (82, 80), past the town's 80 columns, so `gen_world.py` sets it after the stamp), afloat, her side to the last planks, the island's boatman at the tip (81, 80); `boat.gd` checks its tile is sea and nothing walkable lies under its length.
 - Quay wall (T97): `render_rocks.py` `QUAY` (`build_quay`; the kit's camera, sun, passes, rays and `JOINS`): dressed
   granite (the middle of one slab of Poly Haven's CC0 `granite_tile`, `granite_image`) in three quarry-faced courses under
   long coping stones, iron rings with rust streaks, a few bollards, weed and barnacles (`wet_band`) and rubble at a wet

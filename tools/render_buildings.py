@@ -1613,13 +1613,14 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     rail, a glazed lantern room under a lead dome; its door, hood and step and slit windows toward the camera.
     T100 (Gate 13b: "twice the size"; the owner over its drafts: "square base (slight rounding on the corners) then the
     original lighthouse on top", "a single story high", "the brick transition from square to conicular without a flat
-    deck area"): one wall of masonry, a square storey on the 6x6 tiles (its walls on the footprint's edges, corners
-    rounded) sweeping up into the round tower of the first draft, ~24.5 m in all; the door on the south face (grid +y)
-    over the ledge. The lantern's centre goes to LANTERN (lit at night like T90's door lanterns). Returns the height
-    for the canvas."""
+    deck area", "Make the top section hexagon, focus on the transition"): a square storey on the 6x6 tiles (its walls
+    on the footprint's edges, corners rounded), its masonry cut back above in sloping planes (a spire's broaches) to a
+    six-sided tower, one arris running up its front from the storey's corner to the lantern; hexagonal gallery,
+    lantern and dome; ~24.5 m in all; the door on the south face (grid +y) over the ledge. The lantern's centre goes to
+    LANTERN (lit at night like T90's door lanterns). Returns the height for the canvas."""
     ZP, A0, A1, RC = 0.6, 3.0, 2.96, 0.45      # the plinth's top; the storey's half-sides at its foot and top; its corners
-    zc, zt, zg = 3.6, 6.6, 19.1                # the storey's top, where the sweep into the round ends, the gallery
-    R0, R1 = 2.3, 1.75                         # the round tower's radii where the sweep ends and under the gallery
+    zc, zt, zg = 3.6, 6.0, 19.1                # the storey's top, the broaches' top (the six sides' foot), the gallery
+    H0, H1 = 2.5, 1.95                         # the six-sided tower's corner radii at its foot and under the gallery
     wallm = mat_image("lh", "lighthouse", rough=0.92)
     weather(wallm, 0.0, 1.4, 0.42, 1.0, jitter=0.3)
     weather(wallm, zg - 1.6, zg, 1.0, 0.8)
@@ -1709,41 +1710,78 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
         o.scale = size
         o.data.materials.append(mat)
         return o
-    # ---- the plinth, then one wall: the square storey, the sweep into the round (smoothstep: it leaves the storey
-    # upright and meets the tower upright, no ledge), the round tower up to the gallery
+    def facets(name, polys, mat, real=2.0):
+        """Flat stone faces, each with its photo laid on at real size in its own plane (seams fall on the arrises)."""
+        V, F, UV = [], [], []
+        for poly in polys:
+            pts = [Vector(p) for p in poly]
+            nrm = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+            h = Vector((nrm.x, nrm.y, 0))
+            t = Vector((-h.y, h.x, 0)).normalized() if h.length > 1e-9 else Vector((1, 0, 0))
+            F.append(tuple(range(len(V), len(V) + len(pts))))
+            for p in pts:
+                V.append(tuple(p))
+                UV.append((p.dot(t) / real, p.z / real))
+        return mesh(name, V, F, UV, mat, False)
+
+    def hexagon(r, z):                         # its corners at 30 + 60k degrees: one toward the camera (-90)
+        return [Vector((math.cos(math.radians(30 + 60 * k)) * r, math.sin(math.radians(30 + 60 * k)) * r, z)) for k in range(6)]
+
+    def prism(name, r0, r1, z0, z1, mat, real=2.0, cap=True):
+        b, t = hexagon(r0, z0), hexagon(r1, z1)
+        polys = [[b[k], b[(k + 1) % 6], t[(k + 1) % 6], t[k]] for k in range(6)]
+        return facets(name, polys + ([t] if cap else []), mat, real)
+
+    def hull(B, zb, T, zh):
+        """The planes joining two convex rings (counter-clockwise, B below at zb, T above at zh): every face holds an
+        edge of one ring and the corner of the other that leans out the same way (the broaches)."""
+        def edges(P):
+            return sorted((math.atan2(-(P[(i + 1) % len(P)] - P[i]).x, (P[(i + 1) % len(P)] - P[i]).y) % math.tau, i)
+                          for i in range(len(P)))
+        eb, et = edges(B), edges(T)
+        ib, it = eb[0][1], et[0][1]
+        b3 = lambda i: Vector((B[i % len(B)].x, B[i % len(B)].y, zb))
+        t3 = lambda i: Vector((T[i % len(T)].x, T[i % len(T)].y, zh))
+        polys = []
+        for ang, which, i in sorted([(a, 0, i) for a, i in eb] + [(a, 1, i) for a, i in et]):
+            if which == 0:
+                polys.append([b3(i), b3(i + 1), t3(it)])
+                ib = (i + 1) % len(B)
+            else:
+                polys.append([b3(ib), t3(i + 1), t3(i)])
+                it = (i + 1) % len(T)
+        return polys
+    # ---- the plinth, the square storey, the broaches up to the six sides, the six-sided tower up to the gallery
     pts, ln = square(3.1, RC + 0.08)
     pts2, ln2 = square(3.06, RC + 0.08)
     loft("plinth", [(0.0, pts, ln), (ZP, pts2, ln2)], stone, real=1.6)
-    sq0, sq1, c0, c1 = square(A0), square(A1), circle(R0), circle(R1)
-    rings = [(ZP, *sq0), (zc, *sq1)]
-    for k in range(1, 13):
-        f = k / 12
-        w = f * f * (3 - 2 * f)
-        rings.append((zc + (zt - zc) * f, [p.lerp(q, w) for p, q in zip(sq1[0], c0[0])], sq1[1] + (c0[1] - sq1[1]) * w))
-    rings.append((zg, *c1))
-    loft("tower", rings, wallm)
-    ring("t_corbel", R1 + 0.03, R1 + 0.58, zg - 0.85, zg, stone, cap=False, real=1.6)
-    ring("t_gallery", R1 + 0.62, R1 + 0.62, zg, zg + 0.24, stone, real=1.6)
+    sq0, sq1 = square(A0), square(A1)
+    loft("storey", [(ZP, *sq0), (zc, *sq1)], wallm)
+    facets("broaches", hull([Vector((p.x, p.y)) for p in sq1[0]], zc, [Vector((p.x, p.y)) for p in hexagon(H0, 0)], zt), wallm)
+    prism("tower", H0, H1, zt, zg, wallm, cap=False)
+    prism("t_corbel", H1 + 0.04, H1 + 0.62, zg - 0.85, zg, stone, real=1.6, cap=False)
+    prism("t_gallery", H1 + 0.68, H1 + 0.68, zg, zg + 0.24, stone, real=1.6)
     zl = zg + 0.24
-    RL = R1 + 0.52                                         # the gallery rail: true height (1 m), posts every ~0.4 m
-    for i in range(36):
-        a = i / 36 * math.tau
-        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.024, depth=1.0, location=(math.cos(a) * RL, math.sin(a) * RL, zl + 0.5))
-        bpy.context.active_object.data.materials.append(iron)
-    for zr in (zl + 0.52, zl + 1.0):
-        bpy.ops.mesh.primitive_torus_add(major_radius=RL, minor_radius=0.028, major_segments=64, location=(0, 0, zr))
-        bpy.context.active_object.data.materials.append(iron)
-    RG = 1.42                                              # the lantern room: a stone base, 2.2 m of glazing, the dome
-    ring("lantern_wall", RG + 0.04, RG + 0.04, zl, zl + 0.6, stone, n=16, real=1.6)
-    ring("lantern_glass", RG, RG, zl + 0.6, zl + 2.8, glass, n=16, cap=False)
-    for i in range(16):                       # the glazing's mullions and the iron rings round it
-        a = (i + 0.5) / 16 * math.tau
-        box("mullion", iron, (0.07, 0.07, 2.2), (math.cos(a) * (RG + 0.01), math.sin(a) * (RG + 0.01), zl + 1.7), a)
+    hx = hexagon(H1 + 0.58, 0)                             # the gallery rail: true height (1 m), posts every ~0.4 m
+    for k in range(6):
+        c0, c1 = hx[k], hx[(k + 1) % 6]
+        for i in range(6):
+            p = c0 + (c1 - c0) * (i / 6)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.024, depth=1.0, location=(p.x, p.y, zl + 0.5))
+            bpy.context.active_object.data.materials.append(iron)
+        mid, ang, lng = (c0 + c1) / 2, math.atan2((c1 - c0).y, (c1 - c0).x), (c1 - c0).length
+        for zr in (zl + 0.52, zl + 1.0):
+            box("rail", iron, (lng + 0.05, 0.05, 0.05), (mid.x, mid.y, zr), ang)
+    RG = 1.5                                               # the lantern room: six-sided, a stone base, 2.2 m of glazing
+    prism("lantern_wall", RG + 0.05, RG + 0.05, zl, zl + 0.6, stone, real=1.6)
+    prism("lantern_glass", RG, RG, zl + 0.6, zl + 2.8, glass, cap=False)
+    for k, p in enumerate(hexagon(RG + 0.01, zl + 1.7)):   # the mullions at its corners and the iron bands round it
+        box("mullion", iron, (0.09, 0.09, 2.2), p, math.radians(30 + 60 * k))
     for zr in (zl + 0.62, zl + 1.7, zl + 2.8):
-        bpy.ops.mesh.primitive_torus_add(major_radius=RG + 0.01, minor_radius=0.04, location=(0, 0, zr))
-        bpy.context.active_object.data.materials.append(iron)
-    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=RG + 0.27, radius2=0.13, depth=1.3, location=(0, 0, zl + 2.8 + 0.65))
-    bpy.context.active_object.data.materials.append(lead)
+        prism("band", RG + 0.03, RG + 0.03, zr - 0.04, zr + 0.04, iron, cap=False)
+    dome = hexagon(RG + 0.3, zl + 2.8)                     # the lead dome: six planes up to the finial
+    apex = Vector((0, 0, zl + 4.1))
+    facets("dome", [[dome[k], dome[(k + 1) % 6], apex] for k in range(6)], lead)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.21, location=(0, 0, zl + 4.25))
     bpy.context.active_object.data.materials.append(lead)
     bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.025, depth=0.8, location=(0, 0, zl + 4.75))
@@ -1770,11 +1808,11 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     for face, off, z in ((S, 1.3, 1.6), (E, -0.4, 1.6)):
         nn, t, p = on_face(face, off, ZP + z, 0.015)
         slit(p, t)
-    rz = lambda z: R0 + (R1 - R0) * (z - zt) / (zg - zt)
-    for off, z in ((0.34, 1.6), (-0.26, 4.6), (0.3, 7.6), (-0.2, 10.4)):
-        a = S + off
-        nn = Vector((math.cos(a), math.sin(a), 0))
-        slit(nn * (rz(zt + z) + 0.015) + Vector((0, 0, zt + z)), Vector((-nn.y, nn.x, 0)))
+    inr = lambda z: (H0 + (H1 - H0) * (z - zt) / (zg - zt)) * math.cos(math.pi / 6)
+    for face, off, z in ((-2 * math.pi / 3, 0.25, 1.8), (-math.pi / 3, -0.3, 4.8), (-2 * math.pi / 3, -0.2, 7.8), (-math.pi / 3, 0.25, 10.6)):
+        nn = Vector((math.cos(face), math.sin(face), 0))  # the two faces either side of the front arris
+        t = Vector((-nn.y, nn.x, 0))
+        slit(nn * (inr(zt + z) + 0.015) + t * off + Vector((0, 0, zt + z)), t)
     return zl + 5.15
 
 

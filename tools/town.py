@@ -95,6 +95,10 @@ BOATS = [((38, 68), "@", "moored just off the quay's steps, clear of them (T97; 
          ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
          ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
          ((29, 65), "e", "drawn up by the quay's west end")]
+# T100c (owner: "perpendicular to the jetty", then "No the end of the jetty"): the island's rowboat lies along y, across the
+# jetty's far end, afloat, her side to the last planks. Past the town's 80 columns (the jetty runs on to x 81), so
+# gen_world.py sets it after the stamp: (x, y, char, why), the tile must be sea.
+OUT_BOATS = [(82, 80, "(", "the island's rowboat (rowboat_y), moored across the jetty's end beside its boatman (maps.gd \"boatmen\")")]
 # ---- people
 PEOPLE = [
     ((33, 56), "S", "the start: the market, south of Odric's stall"),

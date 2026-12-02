@@ -37,5 +37,8 @@ Superseded designs are kept in the code but never drawn by default:
   `paths`). So an effects branch never builds or publishes a web build or APK
   over the main line's.
 - One branch and pull request per round. It has no check, and the owner can merge
-  it at any time.
+  it at any time. Start each round on a **new** branch from `main`. Don't reset
+  an old branch to `main`: GitHub would compare its first push with the old
+  tip, see the main line's changes, and run CI, which builds and posts a web
+  build (2026-12-02, PR #158's first push).
 - An effect reaches the game only as a card on the main line, written at a gate.

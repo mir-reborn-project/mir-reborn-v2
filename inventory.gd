@@ -7,8 +7,10 @@ const Items := preload("res://data/items.gd")
 const Monsters := preload("res://data/monster_types.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
-const BELT_MAX := 9
-const TONIC_MAX := 5
+const BELT_MAX := 20    # T69: the belt holds 20 of each
+const TONIC_MAX := 20
+const SALT_MAX := 20    # of each salt
+const SALT_IDS := ["salt_home", "salt_day", "salt_drift"]
 const SLOTS := ["weapon", "armour", "ring"]
 
 const BUYBACK_MAX := 4   # what Odric keeps of this session's sales (not saved)
@@ -24,6 +26,10 @@ var level := 1
 var xp := 0
 var potions := 5
 var tonics := 5
+var salts := {"salt_home": 0, "salt_day": 0, "salt_drift": 0}   # T69: counts on the belt
+var saved_map := ""                 # T69: where the save was made (set by `where`, read by main.resume_position)
+var saved_tile := Vector2i.ZERO
+var where: Callable                 # returns [map id, tile]; main sets it
 var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
 var bag: Array[String] = []
 var equipped := {"weapon": "", "armour": "", "ring": ""}
@@ -48,6 +54,10 @@ func add(id: String) -> bool:
 		if tonics >= TONIC_MAX:
 			return false
 		tonics += 1
+	elif info(id).get("slot", "") == "salt":
+		if salts[id] >= SALT_MAX:
+			return false
+		salts[id] += 1
 	else:
 		if bag.size() >= BAG_SIZE:
 			return false
@@ -72,6 +82,8 @@ func cannot_buy(id: String) -> String:
 		return "Potion belt is full" if potions >= BELT_MAX else ""
 	if info(id).get("slot", "") == "tonic":
 		return "Tonic belt is full" if tonics >= TONIC_MAX else ""
+	if info(id).get("slot", "") == "salt":
+		return "Belt is full of that salt" if salts[id] >= SALT_MAX else ""
 	return "Bag is full" if bag.size() >= BAG_SIZE else ""
 
 
@@ -180,6 +192,21 @@ func use_tonic() -> bool:
 	return true
 
 
+func use_salt(id: String) -> bool:
+	if not salts.has(id) or salts[id] <= 0:
+		return false
+	salts[id] -= 1
+	_changed()
+	return true
+
+
+func salt_total() -> int:
+	var n := 0
+	for id: String in SALT_IDS:
+		n += int(salts[id])
+	return n
+
+
 # Equips bag[index]; whatever was in that slot goes back into the bag in its place.
 func equip(index: int) -> void:
 	if index < 0 or index >= bag.size():
@@ -245,7 +272,11 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "bag": bag, "equipped": equipped}))
+	if where.is_valid():
+		var w: Array = where.call()
+		saved_map = str(w[0])
+		saved_tile = w[1]
+	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "bag": bag, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -261,6 +292,12 @@ func load_save() -> void:
 	xp = maxi(0, int(data.get("xp", 0)))
 	potions = int(data.get("potions", potions))
 	tonics = int(data.get("tonics", tonics))
+	var sv = data.get("salts", {})
+	for id: String in SALT_IDS:
+		salts[id] = clampi(int(sv.get(id, 0)) if sv is Dictionary else 0, 0, SALT_MAX)
+	saved_map = str(data.get("map", ""))
+	var st = data.get("tile", [0, 0])
+	saved_tile = Vector2i(int(st[0]), int(st[1])) if st is Array and st.size() == 2 else Vector2i.ZERO
 	palette = clampi(int(data.get("palette", 0)), 0, 2)
 	bag.clear()
 	for id in data.get("bag", []):

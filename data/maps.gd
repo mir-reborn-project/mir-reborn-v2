@@ -28,6 +28,7 @@
 #   " "        void: impassable, nothing drawn.
 #   d          doorway / gateway: walkable, with a timber frame.
 #   *          ember vent (theme glow decal + light).
+#   "mouth"    [map, marker]: a dungeon (underground); Daylight Salt lands there (T69)
 #   S          start / respawn point.  R  return point for portals.
 # Any other character is walkable and takes the ground of its neighbours.
 #
@@ -255,6 +256,7 @@ const MAPS := {
 		"name": "The Foxfire Warrens",
 		"ambience": "cave",
 		"theme": "warrens",
+		"mouth": ["saltmere", "R"],   # T69: Daylight Salt lands here
 		"ambient": Color(0.22, 0.19, 0.22),
 		"respawns": false,
 		"default_ground": "floor",
@@ -313,6 +315,7 @@ const MAPS := {
 		"name": "The Hollow Deep",
 		"ambience": "cave",
 		"theme": "warrens",
+		"mouth": ["saltmere", "E"],
 		"ambient": Color(0.17, 0.2, 0.25),
 		"respawns": false,
 		"default_ground": "floor",

@@ -578,7 +578,8 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.moving = false
 	game.ground_items.clear()
 	game.last_pickup_tile = game.player
-	game.refill_potions()
+	game.salt_id = ""
+	game.inv.save()   # T69: the save notes where the hero stands
 	build_chunks()
 	all_built = game.map_w <= SMALL_MAP and game.map_h <= SMALL_MAP
 	if all_built:

@@ -20,6 +20,8 @@ var fb_final := false
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
+	g.inv.potions = g.Inventory.BELT_MAX   # T69: no free refills on a map load
+	g.inv.tonics = g.Inventory.TONIC_MAX
 var gear_t := -1.0
 var gear_done := false
 func _process(delta: float) -> bool:
@@ -53,6 +55,9 @@ func _process(delta: float) -> bool:
 		print("PASS feedback" if fok else "FAIL feedback: flashes %s back %s %s vs %s" % [fb_ok, back, fb_m["spr"].modulate, fb_base])
 		quit(0 if fok and fb_final else 1)
 		return false
+	if phase == "fight" and g.map_id == "saltmere" and not g.hero_dead:
+		phase = "warrens"   # T69: a death wakes the hero on the plaza; walk to the cave again
+		g.attack_target = null
 	if phase == "warrens" and g.map_id == "saltmere":
 		# walk from the town square to the cave, fighting whatever engages on the way
 		if not g.quests.started("hale"):

@@ -37,6 +37,11 @@ var potion_count: Label
 var tonic_count: Label
 var potion_art: TextureRect
 var tonic_art: TextureRect
+var salt_button: Button
+var salt_count: Label
+var salt_art: TextureRect
+var salt_panel: Control          # T69: the Salts ring opens it; one button per salt
+var salt_rows := {}              # salt id -> its Button
 var bag_button: Button
 var talent_button: Button
 var talent_label: Label
@@ -112,6 +117,36 @@ func setup(game) -> void:
 			tonic_art = art
 			tonic_count = cnt
 			b.pressed.connect(g.drink_tonic)
+	# T69: the Salts ring and its list
+	var sp := Vector2(12 + 2 * 112, 602)
+	pic("ui/flask_ring.png", sp)
+	salt_art = pic("items/potion.png", sp + Vector2(21, 19), Vector2(64, 64), Color(1.5, 1.4, 1.1))
+	salt_count = label("0", head(), 22, CREAM, sp + Vector2(64, 68), Vector2(30, 30), HORIZONTAL_ALIGNMENT_RIGHT, 5)
+	salt_button = flat_button(Rect2(sp, Vector2(106, 106)))
+	salt_button.pressed.connect(func() -> void: salt_panel.visible = not salt_panel.visible)
+	salt_panel = Control.new()
+	salt_panel.visible = false
+	add_child(salt_panel)
+	var back := ColorRect.new()
+	back.color = Color(0.05, 0.045, 0.05, 0.92)
+	back.position = Vector2(sp.x - 4, 462)
+	back.size = Vector2(300, 134)
+	back.mouse_filter = Control.MOUSE_FILTER_STOP
+	salt_panel.add_child(back)
+	var si := 0
+	for id: String in g.Inventory.SALT_IDS:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", head())
+		b.add_theme_font_size_override("font_size", 20)
+		b.position = Vector2(sp.x, 468 + si * 42)
+		b.size = Vector2(292, 38)
+		b.pressed.connect(func() -> void:
+			if g.use_salt(id):
+				salt_panel.visible = false)
+		salt_panel.add_child(b)
+		salt_rows[id] = b
+		si += 1
 	# skills
 	skill_layer = Control.new()
 	skill_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -232,6 +267,11 @@ func refresh() -> void:
 	talent_label.text = "TALENTS (%d)" % tp if tp > 0 else "TALENTS"
 	potion_count.text = str(inv.potions)
 	tonic_count.text = str(inv.tonics)
+	salt_count.text = str(inv.salt_total())
+	salt_art.modulate = Color(1.5, 1.4, 1.1) if inv.salt_total() > 0 and not g.hero_dead else Color(0.4, 0.4, 0.4, 0.8)
+	for id: String in salt_rows:
+		(salt_rows[id] as Button).text = "%s   x%d" % [g.Inventory.info(id)["name"], inv.salts[id]]
+		(salt_rows[id] as Button).disabled = inv.salts[id] <= 0
 	var busy: bool = g.potion_cd > 0.0 or g.hero_dead
 	potion_art.modulate = Color.WHITE if inv.potions > 0 and not busy else Color(0.4, 0.4, 0.4, 0.8)
 	tonic_art.modulate = Color(0.45, 0.6, 1.6) if inv.tonics > 0 and not busy else Color(0.25, 0.3, 0.4, 0.8)

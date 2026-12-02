@@ -286,7 +286,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   lighthouse (`WAY_OUT`): the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`, T100: 6x6 at (65, 67),
   ~24.5 m: a square storey on its tiles, corners rounded, the door on its south face, cut back in sloping planes by
   `hull()` to a six-sided tower; six-sided gallery, glazed lantern and lead dome; `LH_TALL`; so its ~37-step strip
-  falls on sea, the island and Saltcooper's roof, south of the coast road). Its `lantern_kit_lighthouse` is lit at night as a lamp
+  falls on the channel, the island and Saltcooper's roof, and the coast road it reaches is behind that roof already). Its `lantern_kit_lighthouse` is lit at night as a lamp
   (`world.gd` `place_buildings`: `game.lamps`, not `door_lamps`). `town_view.gd` checks the causeway too.
 - Quay wall (T97): `render_rocks.py` `QUAY` (`build_quay`; the kit's camera, sun, passes, rays and `JOINS`): dressed
   granite (the middle of one slab of Poly Haven's CC0 `granite_tile`, `granite_image`) in three quarry-faced courses under

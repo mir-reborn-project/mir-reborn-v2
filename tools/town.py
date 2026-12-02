@@ -54,8 +54,8 @@ BUILDINGS = [
     ("Saltcooper's Cottage", "cottage_b", (52, 55), ("cottage_east", "2"),
      "by the harbour mouth across the basin, nothing behind it but the coast road's far side"),
     ("The lighthouse", "lighthouse", (65, 67), None,
-     "T100: at the headland's tip, 25 m, its strip up-screen on the sea, the headland and Saltcooper's roof, south of"
-     " the coast road (its lantern from y 70 down would hide that)"),
+     "T100: at the island's south-west corner, ~24.5 m; its strip up-screen falls on the channel, the island and"
+     " Saltcooper's roof, and where it reaches the coast road (x 48-55, y 52-54) the road is behind that roof already"),
 ]
 INN_RETURN = "K"            # the inn's return tile: one south of its step
 

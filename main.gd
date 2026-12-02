@@ -30,6 +30,7 @@ const QuestData := preload("res://data/quests.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
 const Hud := preload("res://hud.gd")
 const ShopUI := preload("res://shop_ui.gd")
+const Boat := preload("res://boat.gd")   # T100c
 const DevMenu := preload("res://dev_menu.gd")
 const QuestUI := preload("res://quest_ui.gd")
 const TalentUI := preload("res://talent_ui.gd")
@@ -110,6 +111,9 @@ const NPC_TYPES := {
 	# "shop": click to trade (shop_ui.gd); "face": fixed facing instead of a random one
 	"merchant": {"names": ["Odric the Pedlar"], "set": "merchant", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(1.0, 0.78, 0.35), "shop": true, "face": "180"},
+	# T100c: "ferry": click to be rowed across (boat.gd); each is placed by the map's "boatmen"
+	"boatman": {"names": ["Boatman Corran"], "set": "townsfolk", "tint": Color(0.82, 0.88, 1.0), "scale": 0.97, "wander": 0,
+		"col": Color(0.6, 0.8, 1.0), "ferry": true, "face": "135"},
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "warden", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
@@ -374,6 +378,8 @@ var talents = Talents.new()
 var quests = Quests.new()
 var quest_with = null        # quest-giver NPC the hero is walking to
 var chat_with = null         # villager the hero tapped to talk to
+var ferry_with = null        # boatman the hero is walking to (T100c)
+var boat: Control            # boat.gd: the crossing's offer and fade
 var trade_with = null        # merchant NPC the hero is walking to / trading with
 var theme := {}
 var decals: Array = []
@@ -828,8 +834,10 @@ func build_ui() -> void:
 		complete_quest(quest_ui.chain)
 		quest_ui.refresh())
 
+	boat = Boat.new()
+	boat.setup(self, layer)
 	var ui_theme: Theme = preload("res://ui_theme.gd").build()   # stone and gold; a Control only inherits from a Control parent, so each panel gets it
-	for p: Control in [bag_ui, talent_ui, shop_ui, quest_ui, chat_ui, dev_menu]:
+	for p: Control in [bag_ui, talent_ui, shop_ui, quest_ui, chat_ui, dev_menu, boat]:
 		if p != null:
 			p.theme = ui_theme
 	bag_ui.drop_requested.connect(func(id: String) -> void:
@@ -874,6 +882,15 @@ func toggle_bag() -> void:
 func shop_npc_at(p: Vector2):
 	for n: Dictionary in npcs:
 		if NPC_TYPES[n["kind"]].get("shop", false):
+			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
+				return n
+	return null
+
+
+# Boatman whose figure is under the screen point p, or null (T100c).
+func ferry_npc_at(p: Vector2):
+	for n: Dictionary in npcs:
+		if NPC_TYPES[n["kind"]].get("ferry", false):
 			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
 				return n
 	return null
@@ -1586,6 +1603,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var p := get_global_mouse_position()
 		attack_target = null
 		chat_with = null
+		ferry_with = ferry_npc_at(p)
+		if ferry_with != null:
+			trade_with = null
+			quest_with = null
+			target = ferry_with["pos"]
+			return
 		trade_with = shop_npc_at(p)
 		if trade_with != null:
 			target = trade_with["pos"]
@@ -1684,6 +1707,23 @@ func decide_hero_action() -> void:
 		var route := path_to(player, target)
 		if route.size() < 2 or not tile_free(route[1]):
 			trade_with = null      # can't get there
+			target = player
+			return
+	elif ferry_with != null:
+		var fw: Dictionary = ferry_with
+		if cheb(fw["pos"] - player) <= TRADE_RANGE:
+			ferry_with = null
+			target = player
+			var fd: Vector2i = fw["pos"] - player
+			facing = dir_name(Vector2i(signi(fd.x), signi(fd.y)))
+			shop_ui.visible = false
+			quest_ui.close()
+			boat.open(fw)
+			return
+		target = fw["pos"]
+		var froute := path_to(player, target)
+		if froute.size() < 2 or not tile_free(froute[1]):
+			ferry_with = null
 			target = player
 			return
 	elif quest_with != null:
@@ -2561,6 +2601,13 @@ func update_ui(delta: float) -> void:
 				near = true
 		if not near or hero_dead:
 			shop_ui.visible = false
+	if boat.visible:
+		var bnear := false
+		for n: Dictionary in npcs:
+			if n == boat.npc and cheb(n["pos"] - player) <= TRADE_LEAVE:
+				bnear = true
+		if not bnear or hero_dead:
+			boat.close()
 	if quest_ui.visible:
 		var qnear := false
 		for n: Dictionary in npcs:

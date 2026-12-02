@@ -517,6 +517,14 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			if game.map_def.get("crowds", false) and npcdefs[ch] in Chatter.GROUP_KINDS:
 				game.spawn_group(npcdefs[ch], t)
 
+	# T100c: the boatmen at each end of a crossing (the map's "boatmen": tile, face, where he lands you, what he offers)
+	for b: Dictionary in game.map_def.get("boatmen", []):
+		game.spawn_npc("boatman", b["tile"], rng)
+		var bn: Dictionary = game.npcs[game.npcs.size() - 1]
+		bn["face"] = b["face"]
+		bn["ferry_to"] = b["to"]
+		bn["offer"] = b["offer"]
+
 	# T66: spawn lists (data/spawns.gd, or the map's "spawn_lists"): each puts `count` monsters on free tiles within
 	# `r` of `at`, seeded by list and map so the same every load; they are filed under their sectors like row spawns.
 	var taken := {}

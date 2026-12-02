@@ -94,7 +94,8 @@ BOATS = [((38, 68), "@", "moored just off the quay's steps, clear of them (T97; 
          ((44, 64), "@", "moored out in the basin (T93c)"),
          ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
          ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
-         ((29, 65), "e", "drawn up by the quay's west end")]
+         ((29, 65), "e", "drawn up by the quay's west end"),
+         ((79, 82), "e", "T100c: the island's rowboat, moored off the jetty beside its boatman (maps.gd \"boatmen\"), afloat")]
 # ---- people
 PEOPLE = [
     ((33, 56), "S", "the start: the market, south of Odric's stall"),
@@ -389,7 +390,7 @@ def stamp(T):
     for (x, y), c, _why in PROPS:
         put(x, y, c)
     for (x, y), c, _why in BOATS:
-        assert T[y][x] == ("~" if c == "@" else "_"), "boat %s on %s at %s" % (c, T[y][x], (x, y))
+        assert T[y][x] == ("~" if c == "@" or (x, y) == (79, 82) else "_"), "boat %s on %s at %s" % (c, T[y][x], (x, y))
         put(x, y, c)
     for (ax, ay), (bx, by), _why in MOVED:
         if T[ay][ax] in "GvuMQq" and T[by][bx] in ".,:_":

@@ -6,7 +6,7 @@
 # outcrops too: a hero on the tall plateau is not hidden; the step down is 4 rows deep at its tall end and 2 at its
 # short end; a hero just behind the biggest crag gets the see-through window. With a display and $SHOT_DIR set it
 # saves two views of the gym from the game camera by day, the tall land set with the crags above the tall shore
-# set, as one sheet (rock_kit3.png). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
+# set, as one sheet (rock_kit4.png, T99). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
 # every piece placed, its stake tiles solid, its gates' openings walkable and passed from outside to inside, no 'W'.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
 extends SceneTree
@@ -175,6 +175,7 @@ func _process(delta: float) -> bool:
 		var tall_faces: Array[Vector2i] = []
 		var crag: Dictionary = {}
 		var stairs := 0
+		var treads := {}         # T99: every stair tile (a flight along the face; checked by its climb, not as plateau)
 		for b: Dictionary in rocks:
 			var r: Rect2i = b["rect"]
 			var id: String = table.get(r.position, "")
@@ -200,6 +201,7 @@ func _process(delta: float) -> bool:
 							tall_faces.append(tile)
 				elif mask[k] == "s":
 					st.append(tile)
+					treads[tile] = true
 					var wet: bool = (g.map_def["rows"][tile.y] as String)[tile.x] in g.map_def.get("impassable_ground", [])
 					check(wet or not g.astar.is_point_solid(tile), "%s: step %s walkable" % [id, tile])     # (a shore stair's foot is in the sea)
 			if id.ends_with("step_down"):          # rows behind the face line: two more at its tall end
@@ -229,7 +231,7 @@ func _process(delta: float) -> bool:
 		var plateau := {}
 		for f: Vector2i in faces:
 			var up := f - Vector2i.ONE
-			if not g.astar.is_point_solid(up):
+			if not g.astar.is_point_solid(up) and not treads.has(up):
 				plateau[up] = true
 		var bad := []
 		for tile: Vector2i in plateau:
@@ -278,7 +280,7 @@ func _process(delta: float) -> bool:
 			var sheet := Image.create(shots[0].get_width(), shots[0].get_height() * shots.size(), false, shots[0].get_format())
 			for i in shots.size():
 				sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i(0, i * shots[0].get_height()))
-			sheet.save_png(dir.path_join("rock_kit3.png"))
+			sheet.save_png(dir.path_join("rock_kit4.png"))
 		check_quay()
 		check_rampart()
 		if fails.is_empty():

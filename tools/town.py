@@ -118,7 +118,8 @@ EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to t
 # east side: its shore faces (tools/render_rocks.py) stand in the sea toward the camera, the cove east of it and the
 # harbour mouth below. The causeway of set stones runs from the quay's east end straight down the screen along the
 # basin's east side (u -13..-11, the strip and the beach on its right), then along the foot of the
-# point's faces (y 72-73, a row of water between) to the stair, which climbs onto the ledge round the lighthouse.
+# point's faces (y 72-73, a row of water between) to the stair (T99: a spur at y 71 to its foot, the flight climbing
+# along the face), which climbs onto the ledge round the lighthouse.
 # The point's back joins the land behind it (a headland, not an islet: an islet's back would meet the water at the
 # top's own level on screen, with no face).
 POINT = ((62, 70), ["shore_end_l", "shore_steps", "shore_corner_out", "shore_run_y4", "shore_end_r"])   # 1st frame, chain
@@ -165,12 +166,17 @@ def rampart_pieces():
     return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
 
 
+STAIR_SPUR = (68, 69)        # T99: the causeway's spur at y 71 to the foot of the flight along the point's face
+
+
 def causeway(x, y):
-    return (-13 <= x - y <= -11 and x + y >= 96 and y <= 73) or (72 <= y <= 73 and 59 <= x <= 68)
+    return ((-13 <= x - y <= -11 and x + y >= 96 and y <= 73) or (72 <= y <= 73 and 59 <= x <= 68)
+            or (y == 71 and STAIR_SPUR[0] <= x <= STAIR_SPUR[1]))
 
 
 def channel(x, y):           # the water in front of the point's faces and the cove east of it
-    return (y == 71 and 61 <= x <= 71) or (72 <= x <= 74 and 62 <= y <= 71)
+    return ((y == 71 and 61 <= x <= 71 and not STAIR_SPUR[0] <= x <= STAIR_SPUR[1])
+            or (72 <= x <= 74 and 62 <= y <= 71))
 
 
 def point_top(x, y):

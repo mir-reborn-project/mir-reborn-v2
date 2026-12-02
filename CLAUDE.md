@@ -64,7 +64,7 @@ needed. First import: `godot --headless --path . --import`.
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him. |
-| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. Shot `rock_kit3.png` (two views, the tall land set and crags above the tall shore) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit3.png`). |
+| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. Shot `rock_kit4.png` (two views, the tall land set and crags above the tall shore; T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit4.png`). |
 | `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48), ~25 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -257,6 +257,19 @@ locally to see them. Every green push also publishes a web build to the owner's 
   bushes and ferns at a land foot), and `drape()` (after the footprint rays, so never solid): creepers down land faces and
   crags, barnacles and wrack on shore faces, laid by level rays on whatever they meet. The sheet is greyed by `dress` like the
   scans. ~1.5 min a render, ~2 h for all 84.
+  T99 (Gate 13b: "a better blend", "stairs following face"; seven draft rounds with the owner,
+  `tools/mockups/rock_kit4_draft*.png`): the lip gives way to the map's ground (`turf`/`lipsoil`: the map's grass and soil
+  photos hang ragged over the edge, `TURF`/`LIP_SOIL`, tufts hanging over it; no band painted on the sheet's top); the
+  foot spreads onto the lower ground (`skirt`: the soil photo, scree and tufts out to `FOOT_REACH`, 0.5-1 tile, fading; in
+  the sea `shallows` of sand, wet stones and broken foam; `NOCAST` layers are seen and shaded but cast nothing) and its
+  contact shadow is blurred ~4 px. The sheet wears the scans' own stone (`scan_image`: a clean stretch of boulder_01's
+  atlas and its normal map, mirrored) and every rock one tone (`TONES`/`TONE` "c_light" by `set_tone` on the sheet, the
+  scans and the scree; `--preview` writes the tones in rows on grass and sand beside the cottage). Stairs follow the face
+  (`build_flight`, `flight_z`; `CLIFFS["steps"]` `stair`/`stair_tall`): a landing flush with the lip at the left, steps
+  down to the right, against the face and cut into it (`FLIGHT_IN`/`FLIGHT_OUT`), each step a boulder_01 scan stretched
+  over the step's box and cut flat at tread and riser (`make_flight`, explicit caps: a scan's cut outline is no closed
+  loop), the plinth under it scanned boulders before a set-back buttress. The rays meet each step's box (`parts.extra`),
+  so the footprint walks as the flight does; the ground in front of its lowest steps stays open.
 - Harbour (T93): boats are one-tile props whose big sprites overhang their neighbours: `e` rowboat and `@` fishing boat
   (`render_props3d.py` `build_rowboat`/`build_fishing_boat`, lofted clinker hulls; placed in `tools/town.py` `BOATS`).
   The shore: Saltmere's `"splat"` has

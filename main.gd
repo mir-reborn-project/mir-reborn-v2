@@ -35,6 +35,7 @@ const QuestUI := preload("res://quest_ui.gd")
 const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
+const Fx := preload("res://fx.gd")   # strike and spell effects in motion (EFFECTS.md)
 const Feedback := preload("res://feedback.gd")
 const World := preload("res://world.gd")
 const Sound := preload("res://sound.gd")
@@ -368,6 +369,7 @@ var chat_quiet := 0.0       # seconds until anyone in town may speak again
 var talent_ui: Control
 var abilities
 var feedback := Feedback.new()
+var fx: Node2D   # fx.gd, made in _ready
 var sound := Sound.new()
 var ability_buttons := {}
 var talents = Talents.new()
@@ -686,6 +688,9 @@ func _ready() -> void:
 	overlay = Node2D.new()
 	overlay_layer.add_child(overlay)
 	overlay.draw.connect(_draw_overlay)
+	fx = Fx.new()
+	add_child(fx)
+	fx.setup(self)
 	inv.load_save()
 	inv.where = func() -> Array: return [map_id, player]
 	refresh_hero_look()
@@ -1774,6 +1779,7 @@ func use_ability(id: String) -> bool:
 	var pmax: int = int(class_data()["power_max"])
 	var empowered: bool = is_marked and abilities.power >= pmax
 	var pf: float = abilities.power_factor(abilities.power, empowered) if is_marked else 1.0
+	var stacks: int = abilities.power
 	if empowered:
 		abilities.power = 0
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -180), "%s!" % class_data()["power"], Color(1.0, 0.85, 0.2), true)
@@ -1781,6 +1787,7 @@ func use_ability(id: String) -> bool:
 			hud.flash_ring(id)
 	sound.play("cast")
 	hero_cast(id, hits)
+	fx.cast(id, hits, stacks, is_marked, empowered)
 	if id == "iron_skin":
 		abilities.skin_t *= pf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
@@ -1803,10 +1810,6 @@ func use_ability(id: String) -> bool:
 		bind_thralls()
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Bind the Drowned", Color(0.6, 0.95, 0.8))
 		return true
-	if id == "salt_charm":
-		bolts.append({"from": grid_to_screen(Vector2(player)) + Vector2(0, -60), "to": grid_to_screen(Vector2(hits[0]["m"]["pos"])) + Vector2(0, -30), "age": 0.0, "col": Color(0.92, 0.95, 0.9)})
-	if id == "flashfire":
-		fire_rings.append({"age": 0.0, "range": talents.flash_range()})
 	if id == "shoulder_rush":
 		rush_to(hits[0]["m"])
 	for h: Dictionary in hits:
@@ -2591,6 +2594,7 @@ func _process(delta: float) -> void:
 	update_hero(delta)
 	sync_actor_shadows()
 	update_ui(delta)
+	fx.tick(delta)
 	update_lights()
 	sound.follow(map_id, map_def, player, map_def.get("day_night", false) and daynight.lamps_on())
 	update_prop_fade()
@@ -2629,6 +2633,7 @@ func update_lights() -> void:
 		cs.append(Vector4(col.r, col.g, col.b, 0.0))
 	# The hero's light first so it is never dropped.
 	add.call(grid_to_screen(draw_grid) + Vector2(0, -20), 360.0, 1.0, Color(1.0, 0.88, 0.7))
+	fx.add_lights(add)
 	for m: Dictionary in monsters:
 		if m["cast"] != null:
 			var c: Dictionary = m["cast"]

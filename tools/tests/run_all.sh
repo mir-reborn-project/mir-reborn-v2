@@ -57,6 +57,7 @@ run daynight 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dayn
 run logic_speed 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
 run render_budget 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/perf_render.gd
 run screenshots 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/screenshots.gd
+run fx 180 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/fx.gd
 
 shots=$(ls "$SHOT_DIR"/*.png 2>/dev/null | wc -l)
 summary+=$'\n'"$shots screenshots saved (download the \"screenshots\" artifact below)."$'\n'

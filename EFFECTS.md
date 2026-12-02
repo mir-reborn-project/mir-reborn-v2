@@ -1,15 +1,20 @@
 # Mir Reborn — effects reference (strikes and spells)
 
 Written for the owner on 2026-11-30, from an online search of how games like ours
-draw their skills. **Nothing here is built.** It is the yardstick for every
-effects card: read it before one, then put the card's screenshot beside the
-ladder in section 4 and add a row to the comparison log at the end.
+draw their skills. It is the yardstick for every effects card: read it before
+one, then put the card's screenshot beside the ladder in section 4 and add a row
+to the comparison log at the end. **A first pass is in the game** (owner,
+2026-12-02: "implement them in motion"): `fx.gd` plays every ability's effect
+from these designs (the Crypt Keeper is not a game system yet); its textures are
+`fx/`, drawn by `tools/fx/gen_fx.py`.
 
 **A side project** (owner, 2026-12-02; PLAN.md "Side project: effects"): effects
 sessions touch only this file, `tools/fx/` (the scripts that draw the
 mock-ups; `bash tools/fx/render_all.sh` redraws them all) and
 `tools/mockups/effects_*.png`. They never edit PLAN.md, CLAUDE.md or the
-game. CI skips their pushes, and their pull requests can be merged any time.
+game. CI skips their pushes, and their pull requests can be merged any time. The first pass into the game (`fx.gd`, `fx/`,
+`tools/tests/fx.gd`) was built on the owner's word in an effects session, so
+that branch runs CI.
 
 Names of other games' skills appear here only to point at a look; none of them,
 and none of their art or glyphs, go into the game (CLAUDE.md: original content
@@ -561,6 +566,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | Flashfire, power move | call, wave, reach | `tools/mockups/effects_flashfire.png` panels 7–9 | Owner: the same again, with runes to jazz it up for the power move | |
 | 2026-11-30 | The power move's colour | Firebolt, Flashfire, Cleave, Salt Charm | `tools/mockups/effects_power_colours.png`; step 5 of the three ladders and Flashfire's panels 7–9 recoloured | Owner: a slight colour change for the special version, thought through for all four | |
 | 2026-12-02 | Shoulder Rush, Bind the Drowned, second pass | rank 1, capstone, power move | `tools/mockups/effects_others.png` (panels 1–3 and 6–8); `effects_power_colours.png` (two rows added) | Owner: in the style settled on (few lines, no neon, physical), Battering Ram and Two Bound their capstones, each with its power move in the class's power colour. Gone: the speed lines, the star and arc, the glowing shockwave ring, the teal rims and sparkles. Now: blur, dust, skid marks, cracks, black water, foam, salt; crimson cracks and seared Fury glyphs, deep-blue water and Tithe glyphs in salt | The owner's verdict |
+| 2026-12-02 | Every ability, in motion in the game | 1–5, capstones, power moves | `tools/tests/fx.gd` (`fx_sheet.png`: two moments of each cast in the Warrens) | Owner: "implement them in motion", all of them, now. First pass: Cleave's sweep and half ring, Reaper's turn, column, thunder strike, cone and spikes; Firebolt's and Salt Charm's rings lighting with kill power, bolt and thrown charm, burst, echo; Wildfire's tongues; Flashfire's pillar, wave, crest and torches; the three sigils (flickering as they run out) with stone dust, ash strands and brine drops; Shoulder Rush and Bind the Drowned as in the second pass. Smooth tweens rather than the 10–15 fps flipbooks of section 3 | The owner's verdict in the web build; then the flipbook atlas (section 8), Iron Skin's stone on the body (a shader), the Drowned rising from its pool (it fades in) |
 
 ## Sources
 

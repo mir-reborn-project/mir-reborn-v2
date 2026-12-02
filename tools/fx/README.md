@@ -21,6 +21,7 @@ the same each time.
 | `buffs2.py` | `effects_buffs.png`: Iron Skin, Ash Ward, Brine Mend, each with capstone and power move |
 | `keeper.py` | `effects_crypt_keeper.png`: the Crypt Keeper (designed, not built) |
 | `compare.py` | `effects_power_colours.png`: each power move before and after its colour |
+| `gen_fx.py` | the game's effect textures, `fx/fx_*.png` (not run by `render_all.sh`): `python3 -I tools/fx/gen_fx.py . tools/.cache/fx fx`; `fx.gd` plays them |
 | `fxlib.py`, `emp.py`, `others.py` | shared drawing code; `emp.py` holds the power colours (EFFECTS.md section 6) |
 
 Superseded designs are kept in the code but never drawn by default:

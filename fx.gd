@@ -1,0 +1,739 @@
+extends Node2D
+# Strike and spell effects in motion (EFFECTS.md; the mock-ups in tools/mockups/effects_*.png).
+# Made in main._ready as `fx` (fx.game = main). main.use_ability calls cast(); _process calls tick();
+# update_lights calls add_lights(). Textures are the named slots in fx/ (tools/fx/gen_fx.py).
+# Three layers: `ground` (flat on the floor, under the actors, lit by the world's light), the
+# actors' own y-sorted node (dust, water, afterimages: physical, so lit), and `glow` (above the
+# lighting pass, additive: runes, sparks, fire, lightning). Each glow throws a point light.
+
+const TEX := {
+	"glow": preload("res://fx/fx_glow.png"), "spark": preload("res://fx/fx_spark.png"),
+	"smoke1": preload("res://fx/fx_smoke_1.png"), "smoke2": preload("res://fx/fx_smoke_2.png"),
+	"smoke3": preload("res://fx/fx_smoke_3.png"), "smoke4": preload("res://fx/fx_smoke_4.png"),
+	"fury": preload("res://fx/fx_runes_fury.png"), "cinders": preload("res://fx/fx_runes_cinders.png"),
+	"tithe": preload("res://fx/fx_runes_tithe.png"), "ring": preload("res://fx/fx_ring.png"),
+	"ring_outer": preload("res://fx/fx_ring_outer.png"), "sweep": preload("res://fx/fx_sweep.png"),
+	"fireball": preload("res://fx/fx_fireball.png"), "burst": preload("res://fx/fx_burst.png"),
+	"torch": preload("res://fx/fx_torch.png"), "pillar": preload("res://fx/fx_pillar.png"),
+	"fire_band": preload("res://fx/fx_fire_band.png"), "burnt": preload("res://fx/fx_burnt.png"),
+	"charm": preload("res://fx/fx_charm.png"), "shards": preload("res://fx/fx_shards.png"),
+	"drop": preload("res://fx/fx_drop.png"), "pool": preload("res://fx/fx_pool.png"),
+	"cracks": preload("res://fx/fx_cracks.png"), "sigils": preload("res://fx/fx_sigils.png"),
+	"ash_back": preload("res://fx/fx_ash_back.png"), "ash_front": preload("res://fx/fx_ash_front.png"),
+	"salt_ring": preload("res://fx/fx_salt_ring.png"),
+}
+const FLAT := 2.0 / 3.0          # the floor's squash (a 96 x 64 tile)
+const TX := 68.0                 # one tile's radius on screen, as the mock-ups measure it
+# Colours (EFFECTS.md section 6): each class's body, its runes, and its power move one step further.
+const GOLD := Color(1.0, 0.72, 0.32)
+const GOLD_CORE := Color(1.0, 0.95, 0.82)
+const FURY := Color(0.95, 0.24, 0.08)
+const CRIMSON := Color(0.95, 0.14, 0.1)
+const CRIMSON_CORE := Color(1.0, 0.82, 0.78)
+const VIOLET := Color(0.62, 0.55, 0.98)      # Reaper's lightning
+const EMBER := Color(1.0, 0.52, 0.16)
+const EMBER_CORE := Color(1.0, 0.9, 0.6)
+const GAS := Color(0.45, 0.58, 1.0)          # the Ashcaller's power move: blue at the flames' edge
+const TEAL := Color(0.32, 0.86, 0.8)
+const TEAL_CORE := Color(0.88, 1.0, 0.97)
+const DEEP := Color(0.36, 0.44, 1.0)          # the Saltbinder's power move: deep-sea blue
+const DUST := Color(0.74, 0.68, 0.58)   # pale: it is seen in the dark by the hero's light
+const SALT := Color(0.92, 0.94, 0.94)
+const WATER := Color(0.62, 0.78, 0.8)
+const CARVED := Color(0.62, 0.48, 0.26, 0.4)
+
+var game
+var ground: Node2D
+var glow: Node2D
+var add_mat := CanvasItemMaterial.new()
+var lights: Array = []           # {pos, r, s, col, t, life}
+var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
+var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
+var made := 0                    # parts made so far (tools/tests/fx.gd)
+
+
+func setup(g) -> void:
+	game = g
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	ground = Node2D.new()
+	game.add_child(ground)
+	game.move_child(ground, game.actors.get_index())
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	layer.follow_viewport_enabled = true
+	game.add_child(layer)
+	glow = Node2D.new()
+	layer.add_child(glow)
+
+
+# ---------------------------------------------------------------- small parts
+func spr(tex: String, parent: Node, at: Vector2, col := Color.WHITE, additive := true) -> Sprite2D:
+	made += 1
+	var s := Sprite2D.new()
+	s.texture = TEX[tex]
+	s.position = at
+	s.modulate = col
+	if additive:
+		s.material = add_mat
+	parent.add_child(s)
+	return s
+
+
+func cell(tex: String, k: int, row: int, size := 64) -> Sprite2D:
+	made += 1
+	var s := Sprite2D.new()
+	s.texture = TEX[tex]
+	s.region_enabled = true
+	s.region_rect = Rect2(k * size, row * size, size, size)
+	return s
+
+
+func flat(parent: Node, at: Vector2) -> Node2D:
+	var n := Node2D.new()
+	n.position = at
+	n.scale = Vector2(1.0, FLAT)
+	parent.add_child(n)
+	return n
+
+
+# Fade a node in, hold, fade out and free it.
+func life(n: CanvasItem, t_in: float, hold: float, t_out: float, peak := 1.0) -> Tween:
+	var a := n.modulate.a * peak
+	n.modulate.a = 0.0
+	var tw := n.create_tween()
+	tw.tween_property(n, "modulate:a", a, maxf(0.01, t_in))
+	tw.tween_interval(hold)
+	tw.tween_property(n, "modulate:a", 0.0, maxf(0.01, t_out))
+	tw.tween_callback(n.queue_free)
+	return tw
+
+
+func later(t: float, f: Callable) -> void:
+	get_tree().create_timer(t, false).timeout.connect(f)
+
+
+func light(pos: Vector2, r: float, s: float, col: Color, t: float) -> void:
+	lights.append({"pos": pos, "r": r, "s": s, "col": col, "t": 0.0, "life": t})
+
+
+func add_lights(add: Callable) -> void:
+	for l: Dictionary in lights:
+		add.call(l["pos"], l["r"], l["s"] * (1.0 - l["t"] / l["life"]), l["col"])
+
+
+# A one-shot spray of particles (sparks, embers, grit, drops, salt).
+func spray(parent: Node, at: Vector2, tex: String, n: int, o: Dictionary) -> CPUParticles2D:
+	made += 1
+	var p := CPUParticles2D.new()
+	p.position = at
+	p.texture = TEX[tex]
+	p.amount = n
+	p.one_shot = bool(o.get("one_shot", true))
+	p.explosiveness = float(o.get("explode", 1.0))
+	p.lifetime = float(o.get("life", 0.45))
+	p.local_coords = bool(o.get("local", false))
+	p.direction = o.get("dir", Vector2(0, -1))
+	p.spread = float(o.get("spread", 180.0))
+	p.initial_velocity_min = float(o.get("v0", 40.0))
+	p.initial_velocity_max = float(o.get("v1", 140.0))
+	p.gravity = o.get("gravity", Vector2(0, 120))
+	p.damping_min = float(o.get("damp", 60.0))
+	p.damping_max = float(o.get("damp", 60.0))
+	p.scale_amount_min = float(o.get("s0", 0.12))
+	p.scale_amount_max = float(o.get("s1", 0.3))
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = float(o.get("radius", 4.0))
+	if o.has("orbit"):
+		p.orbit_velocity_min = float(o["orbit"])
+		p.orbit_velocity_max = float(o["orbit"])
+	var g := Gradient.new()
+	var c: Color = o.get("col", Color.WHITE)
+	g.set_color(0, c)
+	g.set_color(1, Color(c, 0.0))
+	p.color_ramp = g
+	if bool(o.get("add", true)):
+		p.material = add_mat
+	parent.add_child(p)
+	p.emitting = true
+	if p.one_shot:
+		later(p.lifetime + 0.2, p.queue_free)
+	return p
+
+
+func sparks(at: Vector2, col: Color, n := 12, speed := 120.0) -> void:
+	spray(glow, at, "spark", n, {"col": col, "v0": speed * 0.3, "v1": speed, "s0": 0.25, "s1": 0.5, "life": 0.4})
+
+
+func flash(at: Vector2, col: Color, size := 1.0, t := 0.22) -> void:
+	var g := spr("glow", glow, at, col)
+	g.scale = Vector2.ONE * 0.6 * size
+	var tw := life(g, 0.03, 0.02, t)
+	var g2 := spr("glow", glow, at, Color(1, 1, 1, 0.8))
+	g2.scale = Vector2.ONE * 0.2 * size
+	life(g2, 0.02, 0.02, t * 0.7)
+	light(at + Vector2(0, 40), 220.0 * size, 1.2, col, t + 0.1)
+
+
+func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2.ZERO, grow := 1.6) -> void:
+	# a puff of dust (normal blend: it gives off no light), sorted among the actors by its foot
+	var n := Node2D.new()
+	n.position = at
+	game.actors.add_child(n)
+	var s := spr("smoke%d" % (randi() % 4 + 1), n, Vector2(0, -size * 30.0), col, false)
+	s.scale = Vector2(size * 0.55, size * 0.36)
+	s.rotation = randf() * TAU
+	var tw := n.create_tween().set_parallel(true)
+	tw.tween_property(s, "scale", s.scale * grow, t).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "position", at + drift, t).set_ease(Tween.EASE_OUT)
+	life(s, 0.05, t * 0.3, t * 0.7)
+	later(t + 0.1, n.queue_free)
+
+
+# A ring of runes laid on the floor (the signature attacks; EFFECTS.md section 5). `angles` are
+# top-down; `levels` per glyph: 0 carved only, up to 1 burning. Spells keep the circles.
+func rune_ring(at: Vector2, set_: String, ro: float, angles: Array, levels: Array, col: Color, core: Color,
+		circles: bool, hold: float, spin := 0.5, outer := false) -> Node2D:
+	var f := flat(ground, at)
+	var turn := Node2D.new()
+	f.add_child(turn)
+	if circles:
+		var c := spr("ring", turn, Vector2.ZERO, Color(col, 0.75))
+		c.scale = Vector2.ONE * ro / 120.0
+	for k in angles.size():
+		var a: float = angles[k]
+		var lv: float = levels[k]
+		var pos := Vector2(cos(a), sin(a)) * ro * 0.667
+		var sc := ro * 0.483 / 0.76 / 64.0
+		for row in ([0, 1] if lv > 0.0 else [1]):
+			var g := cell(set_, k % 5, row)
+			g.position = pos
+			g.rotation = a + PI / 2.0
+			g.scale = Vector2.ONE * sc
+			if lv <= 0.0:
+				g.modulate = CARVED
+			elif row == 0:
+				g.modulate = Color(col, lv)
+				g.material = add_mat
+			else:
+				g.modulate = Color(core, 0.7 * clampf(lv * 2.0 - 1.0, 0.0, 1.0))
+				g.material = add_mat
+			turn.add_child(g)
+	if outer:   # the empowered cast: a second ring turning the other way
+		var o := Node2D.new()
+		f.add_child(o)
+		var os := spr("ring_outer", o, Vector2.ZERO, Color(col, 0.8))
+		os.scale = Vector2.ONE * ro * 1.12 / 120.0
+		o.create_tween().tween_property(o, "rotation", -spin * 1.4, hold + 0.5)
+	f.scale = Vector2(0.85, 0.85 * FLAT)
+	var tw := f.create_tween().set_parallel(true)
+	tw.tween_property(f, "scale", Vector2(1.0, FLAT), 0.15).set_ease(Tween.EASE_OUT)
+	tw.tween_property(turn, "rotation", spin, hold + 0.5)
+	life(f, 0.06, hold, 0.4)
+	light(at, ro * 2.2, 0.5 + 0.12 * levels.reduce(func(a, b): return a + b, 0.0), col, hold + 0.4)
+	return f
+
+
+func top_angle(v: Vector2) -> float:   # a screen direction's angle on the floor, seen from above
+	return atan2(v.y / FLAT, v.x)
+
+
+func facing_vec() -> Vector2:
+	var a := deg_to_rad(float(game.facing)) - PI / 2.0
+	return Vector2(cos(a), sin(a) * FLAT)
+
+
+func world(m: Dictionary) -> Vector2:
+	return game.grid_to_screen(m["draw"])
+
+
+# ---------------------------------------------------------------- the abilities
+# Called by main.use_ability once the hits are known (before the rush moves the hero).
+func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -> void:
+	var from: Vector2 = game.grid_to_screen(game.draw_grid)
+	var lit := 5 if empowered else (stacks if marked else 0)
+	match id:
+		"cleave":
+			cleave(from, hits, lit, empowered)
+		"firebolt":
+			spell_bolt(from, hits, lit, empowered, "firebolt")
+		"salt_charm":
+			spell_bolt(from, hits, lit, empowered, "salt_charm")
+		"flashfire":
+			flashfire(from, hits, empowered)
+		"shoulder_rush":
+			rush(from, hits, empowered)
+		"bind_drowned":
+			later(0.0, bind.bind(empowered))
+		"iron_skin", "ash_ward", "brine_mend":
+			var kind := {"iron_skin": "iron", "ash_ward": "ash", "brine_mend": "brine"}[id] as String
+			if buffs.has(kind) and buffs[kind]["node"] != null:   # recast: remade next frame with its new colour
+				(buffs[kind]["node"] as Node).queue_free()
+			buffs[kind] = {"node": null, "power": empowered}
+
+
+# Cleave: a half-moon sweep in front, a half ring of Fury runes splashing on the floor; Reaper:
+# the full turn, the ring closed, lightning gathering round him, then the thunder strike.
+func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
+	var reap: bool = game.talents.reaper()
+	var fv := facing_vec()
+	if not hits.is_empty() and hits[0]["m"] is Dictionary:
+		fv = world(hits[0]["m"]) - from
+	var face := top_angle(fv)
+	var arc_col := CRIMSON if emp else GOLD
+	var chest := from + Vector2(0, -38)
+	var f := flat(glow, chest)
+	f.scale = Vector2(1.0, 0.6)
+	var sw := spr("sweep", f, Vector2.ZERO, arc_col)
+	var r := 150.0 if reap else 104.0
+	sw.scale = Vector2.ONE * r / 102.0
+	var turn := TAU - 0.35 if reap else PI + 0.5
+	sw.rotation = face - turn * 0.5
+	var t_swing := 0.3 if reap else 0.16
+	sw.create_tween().tween_property(sw, "rotation", face + turn * 0.5, t_swing).set_ease(Tween.EASE_OUT)
+	life(sw, 0.02, t_swing * 0.6, 0.22)
+	later(t_swing + 0.4, f.queue_free)
+	light(from, 240.0, 0.9, arc_col, t_swing + 0.2)
+	var rune_col := CRIMSON if emp else FURY
+	var core := CRIMSON_CORE if emp else Color(1.0, 0.8, 0.5)
+	if not reap:   # the half ring: four runes in front, set between the foes
+		var angs := [face - 1.25, face - 0.42, face + 0.42, face + 1.25]
+		var lv := []
+		for k in 4:
+			lv.append(1.0 if k < lit else 0.6)
+		rune_ring(from, "fury", 131.0, angs, lv, rune_col, core, false, 0.35, 0.0)
+	else:
+		var angs := []
+		var lv := []
+		for k in 5:
+			angs.append(face + k * TAU / 5.0)
+			lv.append(1.0 if k < lit else 0.35)
+		rune_ring(from, "fury", 99.0, angs, lv, rune_col, core, false, 0.6, 0.6, emp)
+	for h: Dictionary in hits:
+		var m: Dictionary = h["m"]
+		var p := world(m) + Vector2(0, -50)
+		later(t_swing * 0.5, func(): flash(p, GOLD_CORE if not emp else CRIMSON_CORE, 0.5, 0.18); sparks(p, arc_col, 10))
+	if reap:
+		thunder(from, fv, hits, emp)
+
+
+# Reaper's thunder strike: a column of lightning gathers through the turn, then a bolt falls where
+# the blow lands, runs out through the floor as a cone and spikes up under every foe it reaches.
+func thunder(from: Vector2, fv: Vector2, hits: Array, emp: bool) -> void:
+	var col := CRIMSON if emp else VIOLET
+	var core := Color(1.0, 0.88, 0.85) if emp else Color(1.0, 0.98, 1.0)
+	for k in 5:   # the column, growing
+		later(k * 0.05, func():
+			var a := randf() * TAU
+			var base := from + Vector2(cos(a) * 30.0, sin(a) * 11.0)
+			bolt(base, from + Vector2(randf_range(-16, 16), -90.0 - k * 22.0), col, core, 0.18, 0.12))
+	var imp := from + fv.normalized() * 62.0
+	later(0.32, func():
+		bolt(imp + Vector2(randf_range(-40, 40), -420.0), imp, col, core, 0.3, 0.16, 3.0)
+		flash(imp + Vector2(0, -10), Color(col, 1.0), 1.6, 0.35)
+		var dir := top_angle(fv)
+		for i in 6:   # the cone, crawling over the floor
+			var a := dir + randf_range(-0.68, 0.68)
+			var reach := TX * randf_range(2.6, 4.0)
+			bolt(imp, imp + Vector2(cos(a), sin(a) * FLAT) * reach, col, core, 0.35, 0.1, 2.0)
+		for h: Dictionary in hits:   # spikes from the ground under each foe struck
+			var p := world(h["m"])
+			later(randf_range(0.04, 0.14), func():
+				for j in 3:
+					bolt(p + Vector2(randf_range(-12, 12), 2), p + Vector2(randf_range(-20, 20), -randf_range(96, 122)), col, core, 0.25, 0.14)
+				light(p, 150.0, 1.0, col, 0.35)))
+
+
+func bolt(a: Vector2, b: Vector2, col: Color, core: Color, t: float, rough := 0.16, width := 2.5) -> void:
+	var pts := PackedVector2Array([a, b])
+	for depth in 5:
+		var nxt := PackedVector2Array()
+		for i in pts.size() - 1:
+			var p0 := pts[i]
+			var p1 := pts[i + 1]
+			var n := (p1 - p0).orthogonal().normalized()
+			nxt.append(p0)
+			nxt.append((p0 + p1) * 0.5 + n * randf_range(-1.0, 1.0) * rough * p0.distance_to(p1))
+		nxt.append(pts[pts.size() - 1])
+		pts = nxt
+	for pass_ in 2:
+		var l := Line2D.new()
+		l.points = pts
+		l.width = width * (3.0 if pass_ == 0 else 0.8)
+		l.default_color = Color(col, 0.55) if pass_ == 0 else core
+		l.joint_mode = Line2D.LINE_JOINT_ROUND
+		l.material = add_mat
+		glow.add_child(l)
+		life(l, 0.01, t * 0.4, t * 0.6)
+
+
+# Firebolt and Salt Charm: the spell's ring under the caster lighting with kill power, a glow at
+# the hand, the bolt or the thrown charm, a burst on the foe; the ring echoed under it when empowered.
+func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> void:
+	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
+		return
+	var fire := id == "firebolt"
+	var col := (GAS if emp else EMBER) if fire else (DEEP if emp else TEAL)
+	var core := EMBER_CORE if fire else (Color(0.94, 0.96, 1.0) if emp else TEAL_CORE)
+	var set_ := "cinders" if fire else "tithe"
+	var angs := []
+	var lv := []
+	for k in 5:
+		angs.append(-PI / 2.0 + k * TAU / 5.0)
+		lv.append(1.0 if k < lit else 0.0)
+	rune_ring(from, set_, 92.0, angs, lv, col, core, true, 0.5, 0.5, emp)
+	var tgt := world(hits[0]["m"])
+	var hand := from + facing_vec() * 14.0 + Vector2(0, -60)
+	var hg := spr("glow", glow, hand, col)
+	hg.scale = Vector2.ONE * 0.5
+	life(hg, 0.05, 0.08, 0.2)
+	var aim := tgt + Vector2(0, -40)
+	var t := clampf(hand.distance_to(aim) / 1400.0, 0.12, 0.32)
+	var ball := spr("fireball" if fire else "charm", glow, hand, Color.WHITE if fire else Color(core, 1.0))
+	ball.scale = Vector2.ONE * (0.45 if fire else 0.6)
+	var trail := spray(ball, Vector2.ZERO, "spark", 26, {"one_shot": false, "explode": 0.0, "life": 0.35, "v0": 5.0, "v1": 30.0,
+			"gravity": Vector2(0, -20) if fire else Vector2(0, 30), "col": col, "s0": 0.15, "s1": 0.35})
+	var tw := ball.create_tween()
+	if fire:
+		tw.tween_property(ball, "position", aim, t)
+	else:   # the charm glints along an arc
+		var arc := func(k: float) -> void:
+			ball.position = hand.lerp(aim, k) + Vector2(0, -50.0 * sin(PI * k))
+			ball.rotation = k * 9.0
+		tw.tween_method(arc, 0.0, 1.0, t)
+	tw.tween_callback(func():
+		trail.emitting = false
+		ball.texture = null
+		later(0.4, ball.queue_free)
+		for i in hits.size():
+			impact(world(hits[i]["m"]) + Vector2(0, -40), fire, col, core, i == 0)   # Wildfire's splash: smaller
+		if fire and game.talents.wildfire():
+			wildfire(tgt)
+		if emp:
+			rune_ring(tgt, set_, 60.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.35, -0.6, false))
+
+
+func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> void:
+	var s := 1.0 if main_hit else 0.6
+	if fire:
+		var b := spr("burst", glow, p, Color.WHITE if col == EMBER else Color(0.75, 0.8, 1.0))
+		b.hframes = 8
+		b.scale = Vector2.ONE * 0.35 * s
+		var tw := b.create_tween().set_parallel(true)
+		tw.tween_property(b, "scale", Vector2.ONE * 0.75 * s, 0.3).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "frame", 7, 0.35)
+		life(b, 0.02, 0.1, 0.25)
+	else:
+		var sh := spr("shards", glow, p, Color(core, 1.0))
+		sh.scale = Vector2.ONE * 0.3 * s
+		sh.rotation = randf() * TAU
+		sh.create_tween().tween_property(sh, "scale", Vector2.ONE * 0.75 * s, 0.25).set_ease(Tween.EASE_OUT)
+		life(sh, 0.02, 0.05, 0.25)
+	flash(p, col, 0.8 * s, 0.25)
+	sparks(p, col, int(14 * s), 140.0)
+
+
+func torch(parent: Node, at: Vector2, height: float, t: float, col := Color.WHITE) -> Sprite2D:
+	# a short torch of fire rising from the ground, its foot at `at`
+	var s := spr("torch", parent, at, col)
+	s.hframes = 8
+	s.centered = false
+	s.offset = Vector2(-48, -92)
+	s.scale = Vector2(height / 92.0, 0.1)
+	var tw := s.create_tween().set_parallel(true)
+	tw.tween_property(s, "scale", Vector2(height / 92.0, height / 92.0), 0.12).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "frame", 7, t)
+	life(s, 0.02, t * 0.5, t * 0.5)
+	return s
+
+
+func wildfire(tgt: Vector2) -> void:
+	var b := spr("burnt", ground, tgt, Color(1, 1, 1, 0.8), false)
+	b.scale = Vector2(0.6, 0.6 * FLAT)
+	life(b, 0.1, 1.2, 1.2)
+	for k in 8:
+		var a := k * TAU / 8.0 + randf_range(-0.2, 0.2)
+		var near := 0.75 + 0.25 * sin(a)
+		torch(glow, tgt + Vector2(cos(a) * TX, sin(a) * TX * FLAT), 44.0 * near, 0.6)
+	light(tgt, 200.0, 1.0, EMBER, 0.8)
+
+
+# Flashfire: a straight, thick pillar falls from above the head and rolls out as a wave of fire,
+# dying back behind its crest; a torch of fire rises under each foe it passes.
+func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
+	var R := float(game.talents.flash_range())
+	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
+	var w := 76.0 if emp else (62.0 if R >= 3.0 else 46.0)
+	var edge := GAS if emp else EMBER
+	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE if not emp else Color(0.85, 0.9, 1.0))
+	pil.centered = false
+	pil.scale = Vector2(w / 64.0, 0.0)
+	var tw := pil.create_tween()
+	tw.tween_property(pil, "scale", Vector2(w / 64.0, (top + 20.0) / 256.0), 0.14).set_ease(Tween.EASE_IN)
+	tw.tween_interval(0.15)
+	tw.tween_property(pil, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(pil.queue_free)
+	light(from, 260.0, 1.4, edge, 0.9)
+	later(0.14, func():   # it lands
+		flash(from + Vector2(0, -10), EMBER_CORE, 1.2, 0.3)
+		var band := spr("fire_band", ground, from, Color(EMBER, 0.75))   # the body stays orange; the power move's blue is at its edge
+		band.material = add_mat
+		var full := Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT)
+		band.scale = full * 0.15
+		var bt := band.create_tween().set_parallel(true)
+		bt.tween_property(band, "scale", full, 0.5).set_ease(Tween.EASE_OUT)
+		life(band, 0.02, 0.3, 0.45)
+		if emp:   # blue at the flames' edge, as a gas flame
+			var rim := spr("ring", ground, from, Color(GAS, 0.7))
+			rim.scale = full * 0.15 * 118.0 / 120.0
+			rim.create_tween().tween_property(rim, "scale", full * 118.0 / 120.0, 0.5).set_ease(Tween.EASE_OUT)
+			life(rim, 0.02, 0.25, 0.4)
+		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
+		b.scale = full * 0.55
+		life(b, 0.1, 1.4, 1.4)
+		var n := 12 if R >= 3.0 else 8
+		for k in n:   # flames riding the crest
+			var a := k * TAU / n
+			var fl := torch(glow, from, 40.0, 0.55, Color.WHITE if not emp else Color(0.8, 0.85, 1.0))
+			var ride := func(q: float) -> void:   # the crest is lower the further it runs
+				fl.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q
+				fl.scale = Vector2.ONE * lerpf(54.0, 30.0, q) / 92.0
+			fl.create_tween().tween_method(ride, 0.15, 1.0, 0.5).set_ease(Tween.EASE_OUT)
+		if emp:   # Cinders glyphs ride the crest in place of the orbs
+			for k in 5:
+				var a := -PI / 2.0 + k * TAU / 5.0
+				var g := cell("cinders", k, 0)
+				g.material = add_mat
+				g.modulate = GAS
+				g.scale = Vector2.ONE * 0.5
+				glow.add_child(g)
+				var ride_g := func(q: float) -> void:
+					g.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q + Vector2(0, -36)
+				g.create_tween().tween_method(ride_g, 0.15, 1.0, 0.5)
+				life(g, 0.05, 0.4, 0.3)
+		for h: Dictionary in hits:   # the fire from the feet up, as the wave reaches each foe
+			var p := world(h["m"])
+			var d := clampf(from.distance_to(p) / (R * TX), 0.0, 1.0)
+			later(0.5 * d, func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6)))
+
+
+# Shoulder Rush (EFFECTS.md 5c, second pass): blurred afterimages, a dust wake, skid marks; a
+# flash, sparks and dust on the hit. Battering Ram: a ring of dust rolls out a tile, the floor
+# cracks, the foes beside struck. Power move: the cracks burn crimson, Fury glyphs seared in.
+func rush(from: Vector2, hits: Array, emp: bool) -> void:
+	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
+		return
+	var m: Dictionary = hits[0]["m"]
+	var tgt := world(m)
+	var dir := (tgt - from).normalized()
+	var land := tgt - dir * 60.0
+	var hero: Sprite2D = game.hero
+	for k in 3:   # afterimages: the stride copied along the path, fading (no tint, no glow)
+		var q := 0.2 + 0.22 * k
+		var ghost := Sprite2D.new()
+		for prop in ["texture", "region_enabled", "region_rect", "offset", "centered", "flip_h", "hframes", "vframes", "frame"]:
+			ghost.set(prop, hero.get(prop))
+		ghost.position = from.lerp(land, q)
+		ghost.modulate = Color(1, 1, 1, 0.16 + 0.08 * k)
+		game.actors.add_child(ghost)
+		life(ghost, 0.01, 0.05 + 0.03 * k, 0.3)
+	for k in 6:   # the dust wake, kicked from his heels
+		var q := k / 6.0
+		later(0.025 * k, func(): smoke_puff(from.lerp(land, q) + Vector2(0, -2), DUST, 0.9 - 0.3 * q, 0.7, -dir * 10.0))
+	spray(game.actors, land + Vector2(0, -4), "glow", 10, {"col": Color(0.2, 0.17, 0.14), "add": false, "v0": 30.0, "v1": 80.0,
+			"dir": -dir + Vector2(0, -1), "spread": 50.0, "gravity": Vector2(0, 260), "s0": 0.03, "s1": 0.06, "life": 0.5})
+	var ram: bool = game.talents.battering_ram()
+	var col := CRIMSON if emp else GOLD
+	later(0.15, func():   # the hit
+		var hit := tgt + Vector2(-dir.x * 16.0, -54.0)
+		flash(hit, GOLD_CORE if not emp else CRIMSON_CORE, 0.55 if not ram else 0.75, 0.22)
+		sparks(hit, col, 16 if ram else 10, 150.0)
+		smoke_puff(tgt + Vector2(0, -2), DUST, 0.7, 0.6, dir * 12.0)
+		if ram:
+			var cr := spr("cracks", ground, tgt, Color(1, 1, 1, 0.95), false)
+			life(cr, 0.02, 1.2, 0.8)
+			if emp:   # the cracks burn from inside; Fury glyphs seared into the floor
+				var cg := spr("cracks", ground, tgt, Color(CRIMSON, 0.9))
+				life(cg, 0.05, 0.7, 0.8)
+				var f := flat(ground, tgt)
+				for k in 5:
+					var a := -2.2 + k * 1.25
+					var g := cell("fury", k, 0)
+					g.position = Vector2(cos(a), sin(a)) * TX * 0.6
+					g.rotation = a + PI / 2.0
+					g.scale = Vector2.ONE * 0.62
+					g.modulate = CRIMSON
+					g.material = add_mat
+					f.add_child(g)
+				life(f, 0.05, 0.6, 0.8)
+			for k in 14:   # the ring of dust rolling out over the floor
+				var a := k * TAU / 14.0
+				var off := Vector2(cos(a), sin(a) * FLAT) * TX
+				smoke_puff(tgt + off * 0.35, DUST, 0.9, 0.55, off * 0.75, 1.3)
+			for h: Dictionary in hits.slice(1):   # the foes beside it struck
+				var p := world(h["m"])
+				flash(p + Vector2(0, -48), Color(col, 1.0), 0.35, 0.2)
+				sparks(p + Vector2(0, -46), col, 8)
+		light(tgt, 160.0 if not ram else 220.0, 1.0, col, 0.5))
+
+
+# Bind the Drowned (5c, second pass): black water opens on the floor with a faint cold glow deep
+# in it; the Drowned rises, water running off it. Two Bound: two pools. Power move: the water
+# deep blue, white salt crusting the rims, Tithe glyphs in salt.
+func bind(emp: bool) -> void:
+	for n: Dictionary in game.npcs:
+		if n["kind"] != "thrall" or n.get("fx_bound", false):
+			continue
+		n["fx_bound"] = true
+		var at: Vector2 = game.grid_to_screen(n["draw"])
+		var pool := spr("pool", ground, at, Color(0.86, 0.75, 1.6) if emp else Color.WHITE, false)
+		pool.scale = Vector2.ONE * 0.3
+		pool.create_tween().tween_property(pool, "scale", Vector2(0.6, 0.6), 0.3).set_ease(Tween.EASE_OUT)
+		life(pool, 0.05, 1.6, 0.7)
+		var deep := spr("glow", ground, at, Color(DEEP if emp else TEAL, 0.25))
+		deep.scale = Vector2(1.0, 1.0 * FLAT)
+		life(deep, 0.2, 1.2, 0.7)
+		light(at, 140.0, 0.45, DEEP if emp else TEAL, 2.2)
+		var body: Sprite2D = n["spr"]
+		var tint := body.modulate
+		body.modulate = Color(tint, 0.0)
+		var bt := body.create_tween()
+		bt.tween_property(body, "modulate", tint, 0.6)
+		var water := Color(0.42, 0.52, 0.9, 0.7) if emp else Color(WATER, 0.7)
+		spray(game.actors, at + Vector2(0, -50), "drop", 18, {"col": water, "add": false, "explode": 0.2, "life": 0.9,
+				"v0": 5.0, "v1": 30.0, "gravity": Vector2(0, 180), "radius": 12.0, "s0": 0.8, "s1": 1.1})
+		spray(game.actors, at + Vector2(0, 2), "glow", 24, {"col": Color(0.8, 0.86, 0.86, 0.8), "add": false, "life": 0.6,
+				"v0": 10.0, "v1": 40.0, "dir": Vector2(0, -1), "spread": 90.0, "gravity": Vector2(0, 160), "radius": 16.0, "s0": 0.03, "s1": 0.05})
+		if emp:
+			var crust := spr("salt_ring", ground, at, SALT, false)
+			crust.scale = Vector2(0.76, 0.76)
+			life(crust, 0.2, 1.4, 0.7)
+			var f := flat(ground, at)
+			for k in 3:
+				var a := -2.35 + k * 1.25
+				for row in [0, 1]:
+					var g := cell("tithe", k + 1, row)
+					g.position = Vector2(cos(a), sin(a)) * 76.0
+					g.rotation = a + PI / 2.0
+					g.scale = Vector2.ONE * 0.55
+					if row == 0:
+						g.modulate = Color(DEEP, 0.6)
+						g.material = add_mat
+					else:
+						g.modulate = SALT
+					f.add_child(g)
+			life(f, 0.2, 1.4, 0.7)
+
+
+# ---------------------------------------------------------------- every frame
+func tick(delta: float) -> void:
+	for l: Dictionary in lights:
+		l["t"] += delta
+	lights = lights.filter(func(l): return l["t"] < l["life"])
+	var ab = game.abilities
+	var hero_at: Vector2 = game.grid_to_screen(game.draw_grid)
+	var state := {"iron": ab.skin_t, "ash": ab.ward_t, "brine": ab.mend_t}
+	for kind: String in state:
+		var left: float = state[kind]
+		if left <= 0.0 or game.hero_dead:
+			if buffs.has(kind):
+				if buffs[kind]["node"] != null:
+					(buffs[kind]["node"] as Node).queue_free()
+				buffs.erase(kind)
+			continue
+		if not buffs.has(kind):
+			buffs[kind] = {"node": null, "power": false}
+		if buffs[kind]["node"] == null:
+			buffs[kind]["node"] = make_buff(kind, bool(buffs[kind]["power"]))
+		var b: Dictionary = buffs[kind]["node"].get_meta("parts")
+		var flick := 1.0
+		if left < 1.5:   # running out: the sigil flickers and dims
+			flick = (0.35 + 0.65 * left / 1.5) * (0.6 + 0.4 * absf(sin(left * 18.0)))
+		var bob := sin(Time.get_ticks_msec() / 1000.0 * 2.0) * 2.0
+		var sg: Node2D = b["sigil"]
+		sg.position = hero_at + Vector2(0, -128 + bob)
+		sg.modulate.a = flick
+		for key in ["front", "back", "body"]:
+			if b.has(key):
+				var part: Node2D = b[key]
+				part.position = hero_at + Vector2(0, 1 if key == "front" else -1)
+	for m: Dictionary in game.monsters:   # Marsh Rot: green rot drifting on the foe
+		var key: int = (m["spr"] as Object).get_instance_id()
+		var on: bool = m["alive"] and float(m.get("rot_t", 0.0)) > 0.0
+		if on and not rot_fx.has(key):
+			rot_fx[key] = spray(game.actors, world(m), "smoke1", 6, {"one_shot": false, "explode": 0.0, "life": 1.2, "add": false,
+					"col": Color(0.42, 0.62, 0.26, 0.45), "v0": 4.0, "v1": 14.0, "gravity": Vector2(0, -18), "radius": 14.0, "s0": 0.12, "s1": 0.22})
+		if rot_fx.has(key):
+			var e: CPUParticles2D = rot_fx[key]
+			if on:
+				e.position = world(m) + Vector2(0, -24)
+			else:
+				e.emitting = false
+				later(1.3, e.queue_free)
+				rot_fx.erase(key)
+
+
+# A self-buff's lasting parts: the sigil above the head (glowing), the body effect (physical).
+func make_buff(kind: String, emp: bool) -> Node2D:
+	var root := Node2D.new()
+	glow.add_child(root)
+	var parts := {}
+	var rich: bool = {"iron": game.talents.unbroken(), "ash": game.talents.burning_ward(), "brine": game.talents.salt_circle()}[kind]
+	var col: Color = {"iron": GOLD, "ash": EMBER, "brine": TEAL}[kind]
+	if emp:
+		col = {"iron": CRIMSON, "ash": Color(0.62, 0.74, 1.0), "brine": DEEP}[kind]
+	var sig := Node2D.new()
+	root.add_child(sig)
+	var s := Sprite2D.new()
+	s.texture = TEX["sigils"]
+	s.region_enabled = true
+	s.region_rect = Rect2(96 if rich else 0, {"iron": 0, "ash": 96, "brine": 192}[kind], 96, 96)
+	s.modulate = col
+	s.material = add_mat
+	sig.add_child(s)
+	spray(sig, Vector2(0, 20), "glow", 8, {"one_shot": false, "explode": 0.0, "life": 0.6, "v0": 10.0, "v1": 25.0, "dir": Vector2(0, 1),
+			"spread": 10.0, "gravity": Vector2.ZERO, "col": Color(col, 0.6), "s0": 0.03, "s1": 0.05})
+	parts["sigil"] = sig
+	var body := Node2D.new()   # physical parts, among the actors
+	game.actors.add_child(body)
+	root.tree_exiting.connect(body.queue_free)
+	parts["body"] = body
+	match kind:
+		"iron":   # dust and stone chips falling off the shell; Unbroken: healing motes rising
+			spray(body, Vector2(0, -50), "glow", 10, {"one_shot": false, "explode": 0.0, "life": 0.8, "add": false, "radius": 16.0,
+					"v0": 0.0, "v1": 10.0, "gravity": Vector2(0, 90), "col": Color(0.6, 0.58, 0.54, 0.9), "s0": 0.025, "s1": 0.045})
+			if rich:
+				spray(sig, Vector2(0, 128), "glow", 14, {"one_shot": false, "explode": 0.0, "life": 1.2, "radius": 18.0, "v0": 10.0,
+						"v1": 30.0, "gravity": Vector2(0, -20), "col": Color(0.8, 0.9, 0.6, 0.7), "s0": 0.03, "s1": 0.05})
+		"ash":   # silky strands of ash at the waist, the far half behind him; Burning Ward: embers
+			var bk := Node2D.new()
+			game.actors.add_child(bk)
+			root.tree_exiting.connect(bk.queue_free)
+			var bs := spr("ash_back", bk, Vector2(0, -44), Color(0.66, 0.63, 0.6, 0.85), false)
+			var fr := Node2D.new()
+			game.actors.add_child(fr)
+			root.tree_exiting.connect(fr.queue_free)
+			var fs := spr("ash_front", fr, Vector2(0, -46), Color(0.66, 0.63, 0.6, 0.85), false)
+			for sp in [bs, fs]:
+				var tw := (sp as Node).create_tween().set_loops()
+				tw.tween_property(sp, "scale", Vector2(1.06, 0.94), 0.8).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(sp, "scale", Vector2(0.95, 1.05), 0.8).set_trans(Tween.TRANS_SINE)
+			parts["back"] = bk
+			parts["front"] = fr
+			spray(fr, Vector2(0, -46), "glow", 8, {"one_shot": false, "explode": 0.0, "life": 1.0, "add": false, "radius": 30.0,
+					"v0": 4.0, "v1": 12.0, "gravity": Vector2(0, -6), "col": Color(0.7, 0.68, 0.64, 0.7), "s0": 0.02, "s1": 0.04})
+			if rich:
+				spray(sig, Vector2(0, 82), "spark", 10, {"one_shot": false, "explode": 0.0, "life": 0.9, "radius": 34.0, "v0": 6.0,
+						"v1": 20.0, "gravity": Vector2(0, -12), "col": col if emp else EMBER, "s0": 0.15, "s1": 0.3})
+		"brine":   # drops of brine spiralling up the body; Salt Circle: plain white salt on the floor
+			var water := Color(0.32, 0.42, 0.9, 0.8) if emp else Color(0.62, 0.8, 0.88, 0.8)
+			spray(body, Vector2(0, -6), "drop", 14, {"one_shot": false, "explode": 0.0, "life": 1.3, "add": false, "radius": 20.0,
+					"v0": 0.0, "v1": 4.0, "gravity": Vector2(0, -80), "orbit": 0.6, "col": water, "s0": 0.8, "s1": 1.1})
+			if rich:
+				var salt := Node2D.new()
+				ground.add_child(salt)
+				root.tree_exiting.connect(salt.queue_free)
+				var sr := spr("salt_ring", salt, Vector2.ZERO, SALT, false)
+				sr.scale = Vector2(0.85, 0.85)
+				parts["front"] = salt
+	root.set_meta("parts", parts)
+	return root

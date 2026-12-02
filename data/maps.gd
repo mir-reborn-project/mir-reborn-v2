@@ -80,7 +80,7 @@
 
 const World := preload("res://data/world_saltmere.gd")
 
-# T65: Saltmere is a 256 x 256 province and the town (the 80 x 80 of T64c) stands at TOWN in it. Saltmere's fixed
+# T65: Saltmere is a 256 x 280 province (T100: 24 rows of sea added under its south edge) and the town (the 80 x 80 of T64c) stands at TOWN in it. Saltmere's fixed
 # tiles below are written in the town's own coordinates plus TOWN.
 const TOWN := Vector2i(88, 176)
 
@@ -97,7 +97,7 @@ const MAPS := {
 		"ambience_night": "wilds_night",
 		"ambience_zones": [
 			{"rect": Rect2i(Vector2i(6, 43) + TOWN, Vector2i(52, 35)), "day": "town_day", "night": "town_night"},
-			{"rect": Rect2i(Vector2i(58, 60) + TOWN, Vector2i(22, 20)), "day": "shore_day", "night": "shore_night"},
+			{"rect": Rect2i(Vector2i(58, 60) + TOWN, Vector2i(22, 36)), "day": "shore_day", "night": "shore_night"},   # T100: the island
 			# T68: the province's countries (gen_world.py: heath x >= 112 and y < 100; the barrow moor and
 			# frost wood west of it; the salt marsh y >= 196, x 168-222)
 			{"rect": Rect2i(112, 0, 144, 100), "day": "heath_day", "night": "heath_night"},

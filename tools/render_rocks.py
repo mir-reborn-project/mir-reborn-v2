@@ -163,6 +163,102 @@ def nvariants(base):
     return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
+# T100: the island's wooden stair and jetty (the owner over T100's draft: "a wooden stair going down to a sea level
+# jetty on the side"), one piece with the tall shore face it stands against: tall_shore_jetty (not in ALL: rendered by
+# name). The face is a run of 8; in front of it a flight in the houses' dark timber (WOOD_TEX, as T98's rampart) on a
+# trestle of posts in the sea: a landing flush with the lip at the left (x from wood[0]), down to the right along the
+# face (the owner's rule for stairs, Gate 13b) to a plank jetty on piles at the water's level (x from wood[1], JETTY
+# out from the face), where the boat comes in. Its treads, landing and deck are "deck": the rays make their cells 'p'
+# (walkable even over water; world.gd place_rocks), so the footprint walks from the jetty to the lip.
+CLIFFS["jetty"] = dict(path=[_line((-.5, .5), (7.5, .5))], wood=(0.0, 5.7))
+JOINS["jetty"] = ((-0.5, 0.5), (7.5, 0.5))
+STAIR_IN, STAIR_W = 0.56, 0.95   # tiles: the flight's inner edge (against the face's rocks) and its width, from gy 0
+DECK_Z = 0.55                    # m: the jetty's deck over the water (z 0)
+JETTY = (1.45, 3.6)              # tiles: the jetty's width along the face and how far out it runs from the base line
+RISE = 0.22                      # m: a step's rise (about 37 degrees down the face)
+
+
+def build_wood_stair(parts, rng, xa, xb):
+    """T100: the landing, the flight and the jetty (see CLIFFS["jetty"]), in grid x along the face, gy toward the camera."""
+    ex, ey, up = np.array([1.0, -1.0, 0.0]) / math.sqrt(2), np.array([-1.0, -1.0, 0.0]) / math.sqrt(2), np.array([0, 0, 1.0])
+    U = parts.unit
+    W = lambda gx, gy, z: world(np.array(gx, float), np.array(gy, float), np.array(z, float), TILE_M)
+    tone = rng.uniform(0.94, 1.04)
+    tn = lambda: [tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]
+    g_in, g_out = STAIR_IN, STAIR_IN + STAIR_W                       # the flight's inner and outer edges (gy)
+    g_mid = (g_in + g_out) / 2
+    la0, la1 = xa - 0.35, xa + 0.85                                   # the landing (x), flush with the lip
+    lb_in = 0.5 - 1.15                                                # it reaches back over the lip onto the top
+    nst = max(4, round((H_M - DECK_Z) / RISE))
+    rise = (H_M - DECK_Z) / nst
+    go = (xb - la1) / (nst - 1)                                       # the last riser steps down onto the jetty
+    T_ = 0.05                                                         # plank thickness (m)
+
+    def planks(x0, x1, y0, y1, z, along_x, name):                    # a deck of planks between x0..x1, y0..y1 (grid)
+        L = (x1 - x0) if along_x else (y1 - y0)
+        span = (y1 - y0) if along_x else (x1 - x0)
+        n = max(1, round(span * U / 0.21))
+        for k in range(n):
+            a = (y0 if along_x else x0) + span * k / n
+            b = a + span / n - 0.015 / U
+            cx, cy = ((x0 + x1) / 2, (a + b) / 2) if along_x else ((a + b) / 2, (y0 + y1) / 2)
+            wbox(parts, name, W(cx, cy, z - T_ / 2 + rng.uniform(-0.006, 0.006)), ex if along_x else ey,
+                 ey if along_x else ex, up, (L * U, (b - a) * U, T_), tn(), uv0=(rng.uniform(0, 1), rng.uniform(0, 1)),
+                 cls="deck")
+
+    def post(gx, gy, z1, w=0.14, foot=-0.6, name="post"):
+        stake(parts, rng, W(gx, gy, 0.0), ex, ey, z1, tn(), w=w, d=w, sec=SQUARE, point=0.0, foot=foot, name=name)
+
+    def beam(p0, p1, r=0.05, name="beam"):
+        pole(parts, rng, p0, p1, r, tn(), sides=5, name=name)
+    # the landing: planks across the face on bearers, its back on the lip, two posts under its front
+    planks(la0, la1, lb_in, g_out, H_M + 0.02, False, "landing")
+    for gy in (lb_in + 0.15, g_out - 0.08):
+        wbox(parts, "bearer", W((la0 + la1) / 2, gy, H_M - 0.06), ex, ey, up, ((la1 - la0) * U, 0.1, 0.14), tn())
+    for gx in (la0 + 0.08, la1 - 0.08):
+        post(gx, g_out - 0.08, H_M - 0.06, w=0.16)
+        beam(W(gx, g_out - 0.08, 0.6), W(gx, 0.5 + 0.25, H_M - 0.6), 0.045, "brace")
+    # the flight: treads between two stringers, posts under the outer one, braces, a hand rail
+    for k in range(1, nst):
+        x0 = la1 + go * (k - 1)
+        planks(x0 - 0.01, x0 + go + 0.02, g_in, g_out, H_M - rise * k + 0.01, False, "tread")
+    for gy in (g_in + 0.04, g_out - 0.04):
+        wbox(parts, "stringer", W((la1 + xb) / 2, gy, (H_M + DECK_Z) / 2 - 0.12),
+             (ex * (xb - la1) * U - up * (H_M - DECK_Z)) / math.hypot((xb - la1) * U, H_M - DECK_Z), ey,
+             np.cross(ey, (ex * (xb - la1) * U - up * (H_M - DECK_Z)) / math.hypot((xb - la1) * U, H_M - DECK_Z)),
+             (math.hypot((xb - la1) * U, H_M - DECK_Z) + 0.3, 0.07, 0.26), tn())
+    xs = list(np.arange(la1 + 0.9, xb - 0.2, 1.05))
+    for x in xs:                                      # the trestle: a post under the outer stringer, one against the rock
+        z = H_M - (H_M - DECK_Z) * (x - la1) / (xb - la1) - 0.25
+        post(x, g_out - 0.04, z)
+        post(x, g_in + 0.04, z, w=0.12)
+        wbox(parts, "ledger", W(x, g_mid, z - 0.08), ey, ex, up, (STAIR_W * U + 0.1, 0.08, 0.14), tn())
+    for a, b in zip([la0 + 0.08] + xs, xs + [xb]):    # cross braces between the outer posts
+        za = H_M - (H_M - DECK_Z) * max(0.0, a - la1) / (xb - la1) - 0.5
+        zb = H_M - (H_M - DECK_Z) * (b - la1) / (xb - la1) - 0.5
+        beam(W(a, g_out + 0.02, 0.4), W(b, g_out + 0.02, max(0.6, zb)), 0.04, "brace")
+        if za > 1.6:
+            beam(W(a, g_out + 0.02, za), W(b, g_out + 0.02, 0.5), 0.04, "brace")
+    rail = [(la0 + 0.05, H_M), (la1, H_M)] + [(xb - 0.05, DECK_Z + rise)]
+    for x in [la0 + 0.05, la1] + xs + [xb - 0.05]:   # hand rail posts on the outer side
+        z = H_M if x <= la1 else H_M - (H_M - DECK_Z) * (x - la1) / (xb - la1)
+        stake(parts, rng, W(x, g_out + 0.03, z), ex, ey, 0.98, tn(), w=0.08, d=0.08, sec=SQUARE, point=0.0, foot=-0.1,
+              name="railpost")
+    for (xa_, za), (xb_, zb) in zip(rail[:-1], rail[1:]):
+        beam(W(xa_, g_out + 0.03, za + 0.95), W(xb_, g_out + 0.03, zb + 0.95), 0.035, "handrail")
+    beam(W(la0 + 0.05, g_out + 0.03, H_M + 0.95), W(la0 + 0.05, lb_in + 0.3, H_M + 0.95), 0.035, "handrail")
+    # the jetty: planks across it on two bearers, piles down into the sea, the outer pair standing proud to moor to
+    jx0, jx1 = xb, xb + JETTY[0]
+    jy0, jy1 = 0.5 + 0.1, 0.5 + JETTY[1]
+    planks(jx0, jx1, jy0, jy1, DECK_Z, True, "deck")
+    for gx in (jx0 + 0.1, jx1 - 0.1):
+        wbox(parts, "bearer", W(gx, (jy0 + jy1) / 2, DECK_Z - T_ - 0.08), ey, ex, up, ((jy1 - jy0) * U, 0.12, 0.16), tn())
+        for k, gy in enumerate(np.linspace(jy0 + 0.15, jy1 - 0.1, 4)):
+            post(gx, gy, DECK_Z + (0.42 if k == 3 else -0.05), w=0.17, foot=-0.8, name="pile")
+    for k, gy in enumerate(np.linspace(jy0 + 0.15, jy1 - 0.1, 4)[1:]):
+        beam(W(jx0 + 0.1, gy, 0.15), W(jx1 - 0.1, gy, DECK_Z - 0.2), 0.04, "brace")
+    parts.wood = (la0, xb + JETTY[0])
+
 
 # ------------------------------------------------------------------ T97: the quay wall
 # Dressed granite in courses under long coping stones, iron rings and bollards, a wet foot with weed and barnacles;
@@ -1292,6 +1388,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     dd = rng.uniform(0.0, 0.07, len(idx))
     sp = lip[idx] - N[idx] * dd[:, None]
     tufts_and_pinks(parts, rng, world(sp[:, 0], sp[:, 1], h[idx] + 0.02, TILE_M), shore)
+    if "wood" in spec:                   # T100: the wooden stair and the jetty in front of the face
+        build_wood_stair(parts, rng, *spec["wood"])
     if fl:
         build_flight(parts, rng, *fl, n=round(8 * H_M / H0))
         parts.flight = fl[1] - 1.6 * (fl[1] - fl[0] - LANDING) / (round(8 * H_M / H0) - 1)   # x of its lowest steps
@@ -1307,6 +1405,8 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
     face's foot, creepers down the land faces, barnacles and wrack on the shore faces (laid later by drape())."""
     tg = np.stack([N[:, 1], -N[:, 0]], 1)
     stair = (spec["stair"][0] + 0.2, spec["stair"][1] + 0.9) if "stair" in spec else None
+    if "wood" in spec:                   # T100: no shrub on the lip under the wooden landing (nothing else cleared)
+        stair = (spec["wood"][0] + 0.5, spec["wood"][0] + 0.5)
     idx = lambda t: min(len(ts) - 1, int(np.searchsorted(ts, t)))
     clear = lambda t: not (stair and stair[0] < t < stair[1])
     top = (stair[0] - 0.9, stair[0] + 1.6) if stair else None          # T99: the flight's top, where it meets the lip
@@ -1782,7 +1882,7 @@ def footprint(parts, boulder):
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     trees = {}
-    for cls in ("body", "top", "tread", "rock"):
+    for cls in ("body", "top", "tread", "rock", "deck"):
         Vs, Fs, k = [], [], 0
         for name, V, F, mat, uv, tint, mixw, c in parts.list + [(None, V, F, None, None, None, None, c) for V, F, c in parts.extra]:
             if c == cls:
@@ -1835,18 +1935,21 @@ def footprint(parts, boulder):
                 if any(above(gx + dx, gy + dy) for dx, dy in samples):
                     cells[(gx, gy)] = "#"
                 continue
-            if first(gx, gy) == "tread" or ((getattr(parts, "quay", False) or getattr(parts, "flight", False) is not False) and  # T97, T99: along
+            if any(first(gx + dx, gy + dy) == "deck" for dx, dy in samples):
+                cells[(gx, gy)] = "p"      # T100: a wooden tread, landing or deck: walkable, even over the sea
+            elif first(gx, gy) == "tread" or ((getattr(parts, "quay", False) or getattr(parts, "flight", False) is not False) and  # T97, T99: along
                                             any(first(gx + dx, gy + dy) == "tread" for dx, dy in samples)):   # the face
                 cells[(gx, gy)] = "s"
             elif any(first(gx + dx, gy + dy) in ("body", "rock") for dx, dy in samples):
                 cells[(gx, gy)] = "#"
             elif getattr(parts, "quay", False) and any(first(gx + dx, gy + dy) == "top" for dx, dy in samples):
                 cells[(gx, gy)] = "s"      # T97: the quay's top by the coping (walkable; the slices sort behind a hero)
-    steps = [c for c, v in cells.items() if v == "s"]
-    if steps:                                         # T93e: the top step meets the lip: the cells behind it are walkable
-        tx, ty = min(steps, key=lambda c: c[0] + c[1])
-        if cells.get((tx, ty - 1)) == "#":
-            cells[(tx, ty - 1)] = "s"
+    for v_ in ("s", "p"):
+        steps = [c for c, v in cells.items() if v == v_]
+        if steps:                                     # T93e: the top step meets the lip: the cells behind it are walkable
+            tx, ty = min(steps, key=lambda c: c[0] + c[1])
+            if cells.get((tx, ty - 1)) == "#":
+                cells[(tx, ty - 1)] = v_
     return cells
 
 
@@ -2272,12 +2375,20 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
                     nd.extension = "MIRROR"
         dress(mats["rock"], kind)      # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
         dress(mats["box"], kind)       # T99: the scree too
+        if hasattr(parts, "wood"):     # T100: the stair and jetty in the rampart's timber (T98)
+            from polyhaven import photo
+            photo(WOOD_TEX, kind="nor_gl")
+            texw = dict(tex, diff=bpy.data.images.load(wood_image()),
+                        nor=bpy.data.images.load(os.path.join(CACHE, "%s_nor_gl_1k.jpg" % WOOD_TEX)))
+            texw["nor"].colorspace_settings.name = "Non-Color"
+            mats["wood"] = material("rock", texw)
         make(parts, mats)
         make_rocks(parts, kind)
         if getattr(parts, "flight_boxes", None):
             make_flight(parts, kind, np.random.default_rng(seed + 5))      # T99 round 5: steps carved from a scan
         for m in bpy.data.materials:   # T99: one tone (TONES) on the sheet, the scans and the stones
-            set_tone(m, tone)
+            if m is not mats.get("wood"):
+                set_tone(m, tone)
         cells = footprint(parts, boulder)
         make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
         make_plants(parts)

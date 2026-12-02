@@ -1199,12 +1199,14 @@ func build_structure(g: Dictionary) -> void:
 
 # T93b: the rock kit. A map's "rocks" table (top-left tile -> piece id) places tiles/<theme>/rock_<id>.png
 # (tools/render_rocks.py). Its footprint, data/props.gd rockfoot_<id> = [w, d, mask, ...] (mask: w * d chars row
-# by row, '#' solid, 's' steps, 'o' a gate's opening (T98: walkable, sorted as the piece), '.' not the piece's), is
+# by row, '#' solid, 's' steps, 'o' a gate's opening (T98: walkable, sorted as the piece), 'p' a wooden stair or jetty
+# (T100: walkable over any ground, the sea too, sorted as steps), '.' not the piece's), is
 # solid except its steps and openings; the piece draws like a building,
 # sliced and depth-sorted by its own tiles' front edge, and the columns over its steps sort behind whoever
 # stands on them (the hero climbs them). Grouped at load, built with the sector of the top-left tile.
 func place_rocks() -> void:
 	var table: Dictionary = game.map_def.get("rocks", {})
+	var planks: Array[Vector2i] = []
 	for at: Vector2i in table:
 		var id: String = table[at]
 		var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [game.theme["id"], id])
@@ -1223,8 +1225,10 @@ func place_rocks() -> void:
 			if mask[k] == "." or t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h:
 				continue
 			tiles.append(t)
-			if mask[k] == "s":
+			if mask[k] == "s" or mask[k] == "p":
 				steps.append(t)
+				if mask[k] == "p":       # T100: a wooden stair or jetty's planks: walkable even over the sea
+					planks.append(t)
 			elif mask[k] != "o":
 				game.astar.set_point_solid(t, true)
 		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps}
@@ -1237,6 +1241,8 @@ func place_rocks() -> void:
 			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ra[0], ra[1])) / float(ra[2])
 			game.door_lamps.append(g["glass"])
 		sector_data(at)["rocks"].append(g)
+	for t: Vector2i in planks:     # (after every piece: a stair's planks win over the face behind them)
+		game.astar.set_point_solid(t, false)
 
 
 func build_rock(g: Dictionary) -> void:

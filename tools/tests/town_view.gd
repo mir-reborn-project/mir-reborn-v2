@@ -4,7 +4,8 @@ extends SceneTree
 # has at most 10% of his rect under opaque pixels of a building or structure slice drawn in front of him.
 const TOWN := preload("res://data/maps.gd").TOWN
 const ROUTES := {"market": Rect2i(22, 52, 17, 12), "quay": Rect2i(29, 52, 17, 16), "road inland": Rect2i(18, 44, 10, 10),
-	"causeway": Rect2i(40, 54, 29, 20)}     # T93c: the causeway's set stones (the ledge and the stair are not ':')
+	"causeway": Rect2i(40, 54, 29, 20),     # T93c: the causeway's set stones (the ledge and the stair are not ':')
+	"to the tower": Rect2i(60, 73, 10, 2)}  # T100: the way out, the causeway's tail and the ledge in front of the lighthouse
 const LIMIT := 0.10
 var g
 var t := 0.0
@@ -61,7 +62,8 @@ func _process(delta: float) -> bool:
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				var tile := Vector2i(x, y) + TOWN
-				if (rows[tile.y] as String)[tile.x] != ":" or g.astar.is_point_solid(tile):
+				var ch: String = (rows[tile.y] as String)[tile.x]
+				if not (ch == ":" or (name == "to the tower" and ch == ",")) or g.astar.is_point_solid(tile):
 					continue       # (T97: the cobbles under the quay wall's face are never stood on)
 				count += 1
 				var c := covered(tile)

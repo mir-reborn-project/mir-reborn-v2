@@ -116,24 +116,19 @@ GATES = [((22, 22), (24, 22), "north gate: the road inland, where it leaves the 
 EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to the map's east wood (x0, y0, x1, y1)
 
 # ---- T93c: the headland and the lighthouse; T100 (Gate 13b: "on an actual peninsula headland possibly island with
-# causeway"): a tongue of rock running south into the sea east of the harbour mouth, T99's tall shore faces on its
-# tip and its east side (the ones the camera sees), the tower (6x6, 25 m) at its tip, the cove east of it; its west
-# side (away from the camera: no face) a low rocky shore on the bay between it and the causeway. HEADLAND=island cuts
-# it from the shore by a channel. The causeway runs from the quay's east end down the basin's east side, then onto
-# the tip's west corner in front of the tower (the way out; town_view checks it).
-LAYOUT = os.environ.get("HEADLAND", "island")      # the owner, T100's draft: the island
-_TIP = ["tall_shore_end_l", "tall_shore_run_x4", "tall_shore_corner_out", "tall_shore_run_y4"]
-HEADLANDS = {
-    # top: the raised ground as the camera sees it (x0, y0, x1, y1; its faces' cells come from their footprints);
-    # root: the low shore it joins; channel: the water between that shore and an island
-    "peninsula": dict(chain=((68, 78), _TIP + ["tall_shore_run_y4", "tall_shore_run_y2", "tall_shore_end_r"]),
-                      top=(64, 60, 71, 74), root=lambda x, y: (60 <= y <= 63 and x >= 55) or (y == 64 and x >= 64),
-                      channel=None),
-    "island": dict(chain=((68, 78), _TIP + ["tall_shore_run_y2", "tall_shore_end_r"]),
-                   top=(64, 65, 71, 74), root=lambda x, y: False, channel=(55, 61, 79, 64)),
-}
-HEAD = HEADLANDS[LAYOUT]
-POINT = HEAD["chain"]                   # 1st frame, chain (the tip's face, the corner, the east face up to the root)
+# causeway"; the owner over T100's draft, tools/mockups/peninsula_draft.png: the island, not the peninsula): a rock off
+# the shore east of the harbour mouth, cut from it by a channel, T99's tall shore faces on its south and east sides
+# (the ones the camera sees), the tower (6x6, ~24.5 m) at its south-west, the cove east of it; its north and west
+# sides (away from the camera: no face) a low rocky shore. The causeway runs from the quay's east end down the
+# basin's east side, then onto its west corner in front of the tower (the way out; town_view checks it). Next (T100
+# re-carded, PLAN): the island further out (the province grows south), the causeway gone for a boat, a wooden stair
+# down to a sea-level jetty.
+HEAD = dict(chain=((68, 78), ["tall_shore_end_l", "tall_shore_run_x4", "tall_shore_corner_out", "tall_shore_run_y4",
+                              "tall_shore_run_y2", "tall_shore_end_r"]),
+            top=(64, 65, 71, 74), root=lambda x, y: False, channel=(55, 61, 79, 64))
+# top: the raised ground as the camera sees it (x0, y0, x1, y1; its faces' cells come from their footprints); root: the
+# low shore it joins (none: an island); channel: the water between the shore and the island
+POINT = HEAD["chain"]                   # 1st frame, chain (the south face, the corner, the east face)
 # ---- T97: the quay wall (tools/render_rocks.py QUAY). The quay stands 1.33 m over the water on dressed granite: its
 # front straight across the screen, the coping's edge where the cobbles end (v 99.5), the face over the cells v 100-101
 # (v 100 cobbled under it, v 101 water), the water below; at its west end the wall turns to the sea and dies into the

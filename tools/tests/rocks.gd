@@ -8,6 +8,7 @@
 # saves two views of the gym from the game camera by day, the tall land set with the crags above the tall shore
 # set, as one sheet (rock_kit4.png, T99). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
 # every piece placed, its stake tiles solid, its gates' openings walkable and passed from outside to inside, no 'W'.
+# T100: the island's wooden stair, jetty and boardwalk: plank tiles walkable, from the jetty's end over the sea to the door.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
 extends SceneTree
 const Props := preload("res://data/props.gd")
@@ -68,9 +69,44 @@ func open_of(tile: Vector2i, dirs: Array, not_in: Array) -> Vector2i:
 	return tile + dirs[0]
 # T97: the quay wall in Saltmere: every piece of the chain placed, its faces solid, the quay walkable to its edge (the
 # row behind the coping), the steps walkable from the quay down to their last tread, with the water below it.
-const QUAY := ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_side2", "quay_end_r"]
+const QUAY := ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "quay_side4", "quay_end_r"]   # (T100: side2 gone)
 const RAMPART := ["rampart_x2", "rampart_x4", "rampart_y2", "rampart_y4", "rampart_corner_in", "rampart_corner_out",
 	"rampart_end", "rampart_gate_x", "rampart_gate_y", "rampart_ey2", "rampart_ey4", "rampart_end_e", "rampart_gate_ey"]
+
+
+# T100: the island's wooden stair, jetty and boardwalk: both pieces placed, every plank tile ('p') walkable, the jetty's
+# end over the sea, and a way from it up the stair and along the boardwalk to the lighthouse door's step.
+func check_island() -> void:     # (after check_quay, with Saltmere loaded)
+	var town: Vector2i = preload("res://data/maps.gd").TOWN
+	var table: Dictionary = g.map_def["rocks"]
+	var planks: Array[Vector2i] = []
+	var seen := {}
+	for at: Vector2i in table:
+		var id: String = table[at]
+		if id != "tall_shore_jetty_y" and id != "boardwalk_lh":
+			continue
+		seen[id] = true
+		var foot: Array = Props.ANCHORS["saltmere/rockfoot_" + id]
+		var w: int = foot[0]
+		var mask: String = foot[2]
+		for k in mask.length():
+			if mask[k] == "p":
+				var tile: Vector2i = at + Vector2i(k % w, k / w)
+				planks.append(tile)
+				check(not g.astar.is_point_solid(tile), "%s: plank tile %s walkable" % [id, tile])
+	check(seen.size() == 2, "the island's stair and boardwalk placed (%s)" % [seen.keys()])
+	if planks.is_empty():
+		return
+	var end: Vector2i = planks[0]
+	for t2: Vector2i in planks:
+		if t2.x > end.x:
+			end = t2
+	check((g.map_def["rows"][end.y] as String)[end.x] == "~", "the jetty's end %s is over the sea" % end)
+	var door := Vector2i(69, 82) + town
+	var path: Array = g.astar.get_id_path(end, door)
+	check(path.size() > 0 and path.size() < 30, "from the jetty's end %s up the stair to the door %s (%d steps)"
+		% [end - town, door - town, path.size()])
+	print("island: %d plank tiles, jetty end %s to the door in %d steps" % [planks.size(), end - town, path.size()])
 
 
 func check_rampart() -> void:     # T98 (after check_quay, with Saltmere loaded)
@@ -283,6 +319,7 @@ func _process(delta: float) -> bool:
 			sheet.save_png(dir.path_join("rock_kit4.png"))
 		check_quay()
 		check_rampart()
+		check_island()
 		if fails.is_empty():
 			print("PASS rocks")
 			quit(0)

@@ -633,8 +633,22 @@ once:
     `tools/tests/rocks.gd`, `tools/town.py`, `data/world_saltmere.gd`,
     `tools/mockups/rock_kit4.png`, `CLAUDE.md`.
 
-- [ ] **T100 The island out at sea, its jetty and stair** — model: top
+- [x] **T100 The island out at sea, its jetty and stair** — model: top
   model (budget 70) — `final`
+  - Second run DONE 2026-12-02 after six draft rounds (owner, over
+    `tools/mockups/island_draft.png`-`island_draft6.png`): round 1 (the
+    stair down the south face): "Stair on the east face", the timber "Dark,
+    as now". Round 2: "Boardwalk is needed to continue passage from top of
+    stairs to front door. The back of the island doesnt look right. Scale
+    seems off, no cliff face from behind" (asked: a rocky rim and deep water
+    behind, a rendered boardwalk, carry on past the budget). Round 3 (the
+    boardwalk down the tower's side and along its front): "Straight to the
+    door", "Raise it on posts", "Wider, lighter planks". Round 4: "There
+    needs to be some continuity in the way the stairs turn the corner and
+    meet the house". Round 5 (one rail round the corner): "it stops to
+    short of the step. It should probably wrap around the entire island. If
+    it overlaps the stairs going up then maybe just three sides" (asked:
+    hugging the tower). Round 6: "Yes, render it".
   - First run STOPPED 2026-12-02 after six draft rounds (owner, over
     `tools/mockups/peninsula_draft.png`-`peninsula_draft6.png`): round 1
     (a peninsula and an island side by side, a 25 m round tower on T99's
@@ -719,7 +733,7 @@ once:
   model: top model (budget 60) — `final`
   - Why: the owner over T100's draft: "There needs to be a central set of
     stairs in the interior that take you up to the light room."
-  - The lighthouse's door (on its storey's south face, over the ledge) a
+  - The lighthouse's door (on its storey's south face, over T100's boardwalk) a
     portal into an interior like the town's (`data/interiors.gd`): the
     storey's room, square with rounded corners, a stair winding up round a
     central stone column to a portal into the light room (the lamp and its

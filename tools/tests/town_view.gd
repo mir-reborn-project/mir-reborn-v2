@@ -1,11 +1,11 @@
 extends SceneTree
 # T92: no tile of the town's main routes is hidden. For every cobbled tile of the market, the quay and the road
-# inland and the causeway (T93c) (rects below, the town's own coordinates), a hero standing there (his rect 40 x 88 px, feet on the tile)
+# inland (rects below, the town's own coordinates), and every walkable tile of the way up from the island's jetty (T100:
+# the jetty, the stair, its landing, the boardwalk before the door and the ledge), a hero standing there (his rect 40 x 88 px, feet on the tile)
 # has at most 10% of his rect under opaque pixels of a building or structure slice drawn in front of him.
 const TOWN := preload("res://data/maps.gd").TOWN
 const ROUTES := {"market": Rect2i(22, 52, 17, 12), "quay": Rect2i(29, 52, 17, 16), "road inland": Rect2i(18, 44, 10, 10),
-	"causeway": Rect2i(40, 54, 29, 20),     # T93c: the causeway's set stones (the ledge and the stair are not ':')
-	"to the tower": Rect2i(60, 73, 10, 2)}  # T100: the way out, the causeway's tail and the ledge in front of the lighthouse
+	"to the tower": Rect2i(66, 82, 8, 3), "the stair": Rect2i(73, 77, 10, 9)}   # T100 (town.py WAY_OUT; the causeway gone)
 const LIMIT := 0.10
 var g
 var t := 0.0
@@ -51,19 +51,19 @@ func _process(delta: float) -> bool:
 	t += delta
 	if t < 1.0:
 		return false
-	var p: Vector2i = Vector2i(30, 57) + TOWN
-	g.player = p; g.draw_grid = Vector2(p); g.target = p
-	g.world.update_sectors(true)
 	var rows: Array = g.map_def["rows"]
 	var bad := []
 	var count := 0
 	for name: String in ROUTES:
 		var r: Rect2i = ROUTES[name]
+		var p: Vector2i = r.get_center() + TOWN     # T100: the sectors round each route built (the island is far out)
+		g.player = p; g.draw_grid = Vector2(p); g.target = p
+		g.world.update_sectors(true)
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				var tile := Vector2i(x, y) + TOWN
 				var ch: String = (rows[tile.y] as String)[tile.x]
-				if not (ch == ":" or (name == "to the tower" and ch == ",")) or g.astar.is_point_solid(tile):
+				if not (ch == ":" or name in ["to the tower", "the stair"]) or g.astar.is_point_solid(tile):
 					continue       # (T97: the cobbles under the quay wall's face are never stood on)
 				count += 1
 				var c := covered(tile)

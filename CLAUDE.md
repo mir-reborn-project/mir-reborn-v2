@@ -37,9 +37,9 @@ its "One look" rule). Finished milestones and older Log rows are in
   the screen, the market open to it, the houses up-screen (`tools/mockups/town_view.png`).
   Gate 13b (2026-11-28): the buildings' style and placing pass; next the perimeter (a
   rendered wooden rampart), the quay wall and the water's edge, which ground is cobbled,
-  the rocks' blend and stairs along the face, and a lighthouse twice the size (T100's drafts: on an
-  island, a square storey cut back to a six-sided tower; next the island out at sea with a jetty and a wooden
-  stair, a boat out to it, its interior's stair to the light room: PLAN's T100, T100c, T100b).
+  the rocks' blend and stairs along the face, and a lighthouse twice the size (T100: an
+  island ~10 tiles out at sea, a square storey cut back to a six-sided tower, a wooden stair down its east face to
+  a jetty, a boardwalk round the tower; next a boat out to it, its interior's stair to the light room: PLAN's T100c, T100b).
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.
@@ -64,9 +64,9 @@ needed. First import: `godot --headless --path . --import`.
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
-| `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) does a tile of the way out to the lighthouse ("to the tower": the causeway's tail and the ledge). |
-| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. Shot `rock_kit4.png` (two views, the tall land set and crags above the tall shore; T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit4.png`). |
-| `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48, from the causeway since T100), `town_head` (T100: the harbour, the island and the lighthouse, zoom 0.33), ~25 s (needs `xvfb-run`, 1920×1080). |
+| `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) a walkable tile of the way up from the island's jetty ("to the tower", "the stair": the jetty, the stair, its landing, the boardwalk before the door, the ledge); each route builds the sectors round it first. |
+| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. T100: the island's stair and boardwalk placed, every plank tile walkable, from the jetty's end over the sea to the lighthouse door. Shot `rock_kit4.png` (two views, the tall land set and crags above the tall shore; T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit4.png`). |
+| `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48, from the quay's east end since T100), `town_head` (T100: the harbour, the island and the lighthouse, zoom 0.33), `town_jetty*` (T100: the stair, the jetty and the boardwalk 1:1), ~25 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
 code 1 on any failure). **CI runs this on every push**: results are on the
@@ -135,7 +135,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.
 - Spawn lists (T66): Saltmere's monsters come from `data/spawns.gd` `LISTS` (written by `gen_world.py`; `{at, r, kind, count, respawn, elite}`), filed per sector by `world.gd` at load; a listed monster has `m["area"]` and `revive_monster` re-homes it (`pick_area_tile`). Dungeons keep row-character spawns.
 - Town kit (T91): `render_buildings.py` `KIT`/`KIT_ONE_OFFS`/`KIT_SLICE` (`--kit [id ...]` renders them; `lamp=False` in a piece's overrides drops its door lantern) make `tiles/saltmere/bld_kit_<id>.png`, `bldshadow_kit_<id>` and `lantern_kit_<id>` (anchors in `data/props.gd`): seven new pieces, the Gull and farmhouse, and the slice's four (rendered from `LOOKS`), all at 1x. One look (owner, after T91): every thatched roof `thatch` (the fine straw; `thatch_b` unused), the work buildings (shed, loft, warehouse, smithy) `board_roof` (modelled boards and battens on a thin deck, moss on the lowest third), daub between dark timbers on every piece. A map's `"kit"` table (top-left tile -> id; `world.gd` `place_buildings`) makes a building draw a piece instead of its own `bld_<x>_<y>`; `gym_town_kit` shows them all, `tools/tests/kit.gd` checks it (shot: `tools/mockups/town_kit.png`).
-- Province (T65): `saltmere` is 256×256; the town is the 80×80 at `Maps.TOWN` (88, 176) (also `Interiors.TOWN`), every fixed Saltmere tile in `maps.gd`, `interiors.gd` and the tests is `Vector2i(x, y) + TOWN`, and `bld_<x>_<y>`/`lantern_`/`bldshadow_` names are the town's tile plus TOWN. `gen_world.py` builds the land (the `--province` picture's code) and pastes the town from `tools/town.py` (T92); `D`/`R` (the Warrens) and `F`/`E` (the Hollow Deep) are in the land's crags. Heath is soil and frost sand until the new art.
+- Province (T65): `saltmere` is 256 wide and 280 deep (T100: `gen_world.py` adds `town.py` `SOUTH` (24) rows of sea under the old south edge, like its last row, and the town's stamp runs on into them over the town's columns: the island); the town is the 80×80 at `Maps.TOWN` (88, 176) (also `Interiors.TOWN`), every fixed Saltmere tile in `maps.gd`, `interiors.gd` and the tests is `Vector2i(x, y) + TOWN`, and `bld_<x>_<y>`/`lantern_`/`bldshadow_` names are the town's tile plus TOWN. `gen_world.py` builds the land (the `--province` picture's code) and pastes the town from `tools/town.py` (T92); `D`/`R` (the Warrens) and `F`/`E` (the Hollow Deep) are in the land's crags. Heath is soil and frost sand until the new art.
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
   the top explain every key. Maps: `saltmere` (overworld, rows from
@@ -279,16 +279,26 @@ locally to see them. Every green push also publishes a web build to the owner's 
   Re-rendering one kind overwrites `data/props.gd` from what it loaded at start: never run two renders at once.
 - Headland (T93c; T100 made it an island, the owner's pick over a peninsula): `tools/town.py` `HEAD`'s chain
   (`POINT`) lays T99's tall shore pieces (`render_rocks.chain`) along the island's south and east sides, its faces
-  in the sea toward the camera; its north and west sides have no face (the camera can't see them): a low rocky shore;
+  in the sea toward the camera; its north and west sides have no face (the camera can't see them): a rim of outcrops,
+  a crag and boulders (`ROCK_ONE`) over deep water (the map's `"shore_steep"` rects: `world.gd` `build_shore` marks
+  their water far out to sea, so no shallows and no foam; T100 draft 3, the owner: "no cliff face from behind");
   the cells under the faces are its ground, the channel, the bay and the cove round it sea (`point_top`, `channel`); `stamp()` fills `ROCKS` (footprint
   top-left -> piece, from `rockfoot_` in `data/props.gd`), which `gen_world.py` writes as `World.ROCKS` (the map's
-  `"rocks"`); drowned marks the point covers keep their spawn list (`KEEP_Z`). The causeway (`:`) runs from the quay's
-  east end down the basin's east side (u -13..-11) onto the island's west corner, the ledge (`,`) in front of the
-  lighthouse (`WAY_OUT`): the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`, T100: 6x6 at (65, 67),
+  `"rocks"`); drowned marks the point covers keep their spawn list (`KEEP_Z`). T100 (six draft rounds with the owner,
+  `tools/mockups/island_draft*.png`): the island ~10 tiles out (top (62, 73)-(73, 84)), no causeway (a path of
+  earth runs down the basin's east side to Saltcooper's; until T100c's boat no way out); its east face is
+  `tall_shore_jetty_y` (`render_rocks.py` `CLIFFS["jetty_y"]`, `build_wood_stair`: the tall shore face with a flight
+  in the rampart's dark timber on a trestle, its landing raised `WALK_Z` over the lip at the face's south end, down
+  along the face to a plank jetty on piles at the water's level, out east), and `boardwalk_lh` (`WALKS`,
+  `build_boardwalk`: raised on posts, lighter planks, a rail on its outer side) runs from the landing round the
+  tower's south, west and north sides past its door; their treads, landing and decks are `'p'` tiles (walkable over
+  any ground, the sea too: `world.gd` `place_rocks`, applied after every piece; `footprint()` joins a stair's pieces
+  across a cell its rays skip). The ledge (`,`) round the
+  lighthouse (`WAY_OUT`): the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`, T100: 6x6 at (67, 76),
   ~24.5 m: a square storey on its tiles, corners rounded, the door on its south face, cut back in sloping planes by
   `hull()` to a six-sided tower; six-sided gallery, glazed lantern and lead dome; `LH_TALL`; so its ~37-step strip
-  falls on the channel, the island and Saltcooper's roof, and the coast road it reaches is behind that roof already). Its `lantern_kit_lighthouse` is lit at night as a lamp
-  (`world.gd` `place_buildings`: `game.lamps`, not `door_lamps`). `town_view.gd` checks the causeway too.
+  falls on the sea and Saltcooper's roof, nowhere near a route). Its `lantern_kit_lighthouse` is lit at night as a lamp
+  (`world.gd` `place_buildings`: `game.lamps`, not `door_lamps`). `town_view.gd` checks the way up from the jetty too.
 - Quay wall (T97): `render_rocks.py` `QUAY` (`build_quay`; the kit's camera, sun, passes, rays and `JOINS`): dressed
   granite (the middle of one slab of Poly Haven's CC0 `granite_tile`, `granite_image`) in three quarry-faced courses under
   long coping stones, iron rings with rust streaks, a few bollards, weed and barnacles (`wet_band`) and rubble at a wet
@@ -297,7 +307,8 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (a flight along the face and against it, its landing flush with the quay at the left, down to its last tread above
   the water at the right), `quay_turn` (the front turns down the basin's east side), `quay_side2`/`quay_side4` (seen edge
   on: the coping and the wet foot), `quay_end_l` (the west end turns to the sea and dies into the landing's sand),
-  `quay_end_r` (the side falls to the sea: the causeway runs on at the water's level); runs and sides have 3 variants.
+  `quay_end_r` (the side falls to the sea; T100: where the land by Saltcooper's ends, `quay_side2` out of the chain
+  with the causeway); runs and sides have 3 variants.
   The bond repeats every 4 units, so every join meets the same stones, and a stone belongs to the piece holding its left
   end. The cells behind the coping are `'s'` (walkable; the slices sort behind whoever stands there). `town.py`
   `QUAY_WALL` chains them; under the face v 100 is cobbled and v 101 water (`basin` starts at 101). ~1 min a render.

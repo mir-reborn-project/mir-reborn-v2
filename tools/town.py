@@ -121,7 +121,7 @@ EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to t
 # side (away from the camera: no face) a low rocky shore on the bay between it and the causeway. HEADLAND=island cuts
 # it from the shore by a channel. The causeway runs from the quay's east end down the basin's east side, then onto
 # the tip's west corner in front of the tower (the way out; town_view checks it).
-LAYOUT = os.environ.get("HEADLAND", "peninsula")
+LAYOUT = os.environ.get("HEADLAND", "island")      # the owner, T100's draft: the island
 _TIP = ["tall_shore_end_l", "tall_shore_run_x4", "tall_shore_corner_out", "tall_shore_run_y4"]
 HEADLANDS = {
     # top: the raised ground as the camera sees it (x0, y0, x1, y1; its faces' cells come from their footprints);

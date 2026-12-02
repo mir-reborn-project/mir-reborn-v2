@@ -850,7 +850,8 @@ once:
   dungeon theme) only if the owner asks for it after hearing the beds.
   Gate 9: every sound kept as a placeholder ("sounds great"); the owner
   names swaps at a later gate (the Sound tab shows file names).
-- Spell effects (owner, Gate 4: Firebolt's cast): T78 plays the `Cast`
+- Spell effects (owner, Gate 4: Firebolt's cast; 2026-11-30: swirls and slashes first, then
+  runes that grow with power; the yardstick is `EFFECTS.md`): T78 plays the `Cast`
   clip facing the target; an effect at the hands as each spell leaves
   them waits for the art above.
 - Hollow Deep gear tier (owner, Gate 3: wanted, can wait while the feel
@@ -909,6 +910,11 @@ once:
 - Gathering (owner, Gate 13b: "Good collection from tree chopping etc."):
   chopping trees and other collecting, for trade; a new system.
 - Talents: a fourth tree or more ranks if the level cap rises.
+- A Saltbinder familiar, the Crypt Keeper (owner, 2026-11-30; working name):
+  raises up to five skeletons and tanks for them, hands grab from the floor
+  with five up, Bone Link; a debuff-stacking build. It needs new systems
+  (managed allies, taunts, debuff stacks), so it sits here unless a gate
+  moves it into v0.1. Design and open questions: `EFFECTS.md` 5d.
 - Kill power beyond damage (owner, 2026-11-20, after T46): small passive
   gains while the runes build (move or attack speed per stack); sound that
   turns more frenetic as the runes fill, like a berserk; armour sets whose

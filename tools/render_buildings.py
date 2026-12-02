@@ -1612,15 +1612,16 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     (T88's wash), damp rising from the rock and salt grime under the gallery, a stone gallery on a corbel ring with an
     iron rail, a glazed lantern room under a lead dome; its door, hood and step and two slit windows toward the camera.
     T100 (Gate 13b: "twice the size"; the owner over its drafts: "square base (slight rounding on the corners) then the
-    original lighthouse on top"): a square base on the 6x6 tiles (its walls on the footprint's edges, battered a
-    little, corners rounded, a cornice and an iron rail round its roof), its door on the south face (grid +y) over the
-    ledge, and T93c's tower as it was standing on the roof: ~24.4 m in all. The lantern's centre goes to LANTERN (lit at
+    original lighthouse on top"; "The square section need to be a single story high"): a square base one storey high on
+    the 6x6 tiles (its walls on the footprint's edges, corners rounded, a cornice and an iron rail round its roof), its
+    door on the south face (grid +y) over the ledge, and the round tower of the first draft standing on its roof, tall
+    enough for ~24.6 m in all. The lantern's centre goes to LANTERN (lit at
     night like T90's door lanterns). Returns the height for the canvas."""
-    ZP, HB, A0, A1, RC = 0.6, 11.0, 3.0, 2.82, 0.45   # the base: plinth top, shaft height, half-sides foot/top, corners
+    ZP, HB, A0, A1, RC = 0.6, 3.0, 3.0, 2.96, 0.45    # the base: plinth top, wall height (one storey), half-sides, corners
     zc = ZP + HB                                       # the cornice's foot
     ZT = zc + 0.6                                      # the roof, where T93c's tower stands
     walls = []
-    for name, z0, z1, seed in (("lh", zc - 3.0, zc, 93), ("lh_top", ZT + 7.3, ZT + 9.1, 97)):
+    for name, z0, z1, seed in (("lh", zc - 1.6, zc, 93), ("lh_top", 18.0, 19.6, 97)):
         m = mat_image(name, "lighthouse", rough=0.92)
         weather(m, 0.0, 1.4, 0.42, 1.0, jitter=0.3)
         weather(m, z0, z1, 1.0, 0.8)
@@ -1722,58 +1723,51 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     nn, t, p = on_face(S, -0.6, ZP + 2.18, 0.08)
     box("hood", stone, (0.2, 1.3, 0.14), p, S)
     box("step", stone, (0.5, 1.15, 0.34), nn * 3.32 + t * -0.6 + Vector((0, 0, 0.17)), S)
-    for face, off, z in ((S, 1.2, 4.3), (E, -0.4, 6.2), (S, -0.5, 8.4), (E, 0.7, 9.9)):
+    for face, off, z in ((S, 1.3, 1.6), (E, -0.4, 1.6)):
         nn, t, p = on_face(face, off, ZP + z, 0.015)
         add_quad("slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, 0.36)),
                           p - t * 0.11 + Vector((0, 0, 0.36))], [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
-    # ---- T93c's tower, as it was, on the roof
-    zp, H, R0, R1 = ZT + 0.5, 8.6, 1.42, 1.06       # its plinth top; its height and radii at its foot and under the gallery
-    ring("t_plinth", 1.58, 1.52, ZT, zp, stone, real=1.6)
-    ring("t_tower", R0, R1, zp, zp + H, wallt, cap=False)
+    # ---- the round tower of the first draft (T93c's, taller and wider), on the roof
+    zp, H, R0, R1 = ZT + 0.5, 14.4, 2.3, 1.75       # its plinth top; its height and radii at its foot and under the gallery
+    ring("t_plinth", 2.48, 2.42, ZT, zp, stone, n=48, real=1.6)
+    ring("t_tower", R0, R1, zp, zp + H, wallt, n=48, cap=False)
     zg = zp + H
-    ring("t_corbel", R1 + 0.02, R1 + 0.34, zg - 0.5, zg, stone, cap=False, real=1.6)
-    ring("t_gallery", R1 + 0.36, R1 + 0.36, zg, zg + 0.16, stone, real=1.6)
-    zl = zg + 0.16
-    for i in range(20):                       # the gallery rail
-        a = i / 20 * math.tau
-        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.022, depth=0.95, location=(math.cos(a) * (R1 + 0.3), math.sin(a) * (R1 + 0.3), zl + 0.47))
+    ring("t_corbel", R1 + 0.03, R1 + 0.58, zg - 0.85, zg, stone, n=48, cap=False, real=1.6)
+    ring("t_gallery", R1 + 0.62, R1 + 0.62, zg, zg + 0.24, stone, n=48, real=1.6)
+    zl = zg + 0.24
+    RL = R1 + 0.52                                         # the gallery rail: true height (1 m), posts every ~0.4 m
+    for i in range(36):
+        a = i / 36 * math.tau
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.024, depth=1.0, location=(math.cos(a) * RL, math.sin(a) * RL, zl + 0.5))
         bpy.context.active_object.data.materials.append(iron)
-    for zr in (zl + 0.5, zl + 0.95):
-        bpy.ops.mesh.primitive_torus_add(major_radius=R1 + 0.3, minor_radius=0.025, location=(0, 0, zr))
+    for zr in (zl + 0.52, zl + 1.0):
+        bpy.ops.mesh.primitive_torus_add(major_radius=RL, minor_radius=0.028, major_segments=64, location=(0, 0, zr))
         bpy.context.active_object.data.materials.append(iron)
-    ring("lantern_wall", 0.82, 0.82, zl, zl + 0.4, stone, n=12, real=1.6)
-    ring("lantern_glass", 0.8, 0.8, zl + 0.4, zl + 1.55, glass, n=12, cap=False)
-    for i in range(12):                       # the glazing's mullions and the iron rings round it
-        a = (i + 0.5) / 12 * math.tau
-        box("mullion", iron, (0.05, 0.05, 1.15), (math.cos(a) * 0.81, math.sin(a) * 0.81, zl + 0.975), a)
-    for zr in (zl + 0.42, zl + 0.98, zl + 1.55):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.81, minor_radius=0.03, location=(0, 0, zr))
+    RG = 1.42                                              # the lantern room: a stone base, 2.2 m of glazing, the dome
+    ring("lantern_wall", RG + 0.04, RG + 0.04, zl, zl + 0.6, stone, n=16, real=1.6)
+    ring("lantern_glass", RG, RG, zl + 0.6, zl + 2.8, glass, n=16, cap=False)
+    for i in range(16):                       # the glazing's mullions and the iron rings round it
+        a = (i + 0.5) / 16 * math.tau
+        box("mullion", iron, (0.07, 0.07, 2.2), (math.cos(a) * (RG + 0.01), math.sin(a) * (RG + 0.01), zl + 1.7), a)
+    for zr in (zl + 0.62, zl + 1.7, zl + 2.8):
+        bpy.ops.mesh.primitive_torus_add(major_radius=RG + 0.01, minor_radius=0.04, location=(0, 0, zr))
         bpy.context.active_object.data.materials.append(iron)
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.98, radius2=0.08, depth=0.78, location=(0, 0, zl + 1.55 + 0.39))
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=RG + 0.27, radius2=0.13, depth=1.3, location=(0, 0, zl + 2.8 + 0.65))
     bpy.context.active_object.data.materials.append(lead)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.13, location=(0, 0, zl + 2.38))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.21, location=(0, 0, zl + 4.25))
     bpy.context.active_object.data.materials.append(lead)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.015, depth=0.5, location=(0, 0, zl + 2.7))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.025, depth=0.8, location=(0, 0, zl + 4.75))
     bpy.context.active_object.data.materials.append(iron)
-    LANTERN["glass"] = Vector((0, 0, zl + 0.98))
-    face = S                                  # its door onto the roof and two slits, toward the camera as before
-
-    def on_wall(off, z, r):
-        a = face + off
-        return a, Vector((math.cos(a) * r, math.sin(a) * r, z))
+    LANTERN["glass"] = Vector((0, 0, zl + 1.7))
     rz = lambda z: R0 + (R1 - R0) * (z - zp) / H
-    a, p = on_wall(0.0, zp + 1.0, rz(zp + 1.0) + 0.04)
-    t = Vector((-math.sin(a), math.cos(a), 0))
-    add_quad("t_door", [p - t * 0.45 + Vector((0, 0, -1.0)), p + t * 0.45 + Vector((0, 0, -1.0)), p + t * 0.45 + Vector((0, 0, 1.0)),
-                        p - t * 0.45 + Vector((0, 0, 1.0))], [(0, 0), (1, 0), (1, 1), (0, 1)], door)
-    a, p = on_wall(0.0, zp + 2.12, rz(zp + 2.1) + 0.12)
-    box("t_hood", stone, (0.28, 1.2, 0.14), p, a)
-    for off, z in ((0.32, 3.9), (-0.22, 6.5)):
-        a, p = on_wall(off, zp + z, rz(zp + z) + 0.015)
-        t = Vector((-math.sin(a), math.cos(a), 0))
-        add_quad("t_slit", [p - t * 0.1 + Vector((0, 0, -0.32)), p + t * 0.1 + Vector((0, 0, -0.32)), p + t * 0.1 + Vector((0, 0, 0.32)),
-                            p - t * 0.1 + Vector((0, 0, 0.32))], [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
-    return zl + 2.95
+    for off, z in ((0.34, 3.0), (-0.26, 6.2), (0.3, 9.3), (-0.2, 12.2)):     # slit windows up the shaft, toward the camera
+        a = S + off
+        nn = Vector((math.cos(a), math.sin(a), 0))
+        t = Vector((-nn.y, nn.x, 0))
+        p = nn * (rz(zp + z) + 0.015) + Vector((0, 0, zp + z))
+        add_quad("t_slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, 0.36)),
+                            p - t * 0.11 + Vector((0, 0, 0.36))], [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
+    return zl + 5.15
 
 
 def components(rows):

@@ -1608,26 +1608,22 @@ LH_TALL = 25.2          # T100: the lighthouse's canvas height (m): twice T93c's
 
 
 def lighthouse(x0, y0, x1, y1, cx, cy):
-    """T93c: the harbour light at true size in the kit's look: a round tower of rubble stone under a limewash worn thin
-    (T88's wash), damp rising from the rock and salt grime under the gallery, a stone gallery on a corbel ring with an
-    iron rail, a glazed lantern room under a lead dome; its door, hood and step and two slit windows toward the camera.
+    """T93c: the harbour light at true size in the kit's look: a tower of rubble stone under a limewash worn thin
+    (T88's wash), damp rising from the rock and salt grime under the gallery, a stone gallery on corbels with an iron
+    rail, a glazed lantern room under a lead dome; its door, hood and step and slit windows toward the camera.
     T100 (Gate 13b: "twice the size"; the owner over its drafts: "square base (slight rounding on the corners) then the
-    original lighthouse on top"; "The square section need to be a single story high"): a square base one storey high on
-    the 6x6 tiles (its walls on the footprint's edges, corners rounded, a cornice and an iron rail round its roof), its
-    door on the south face (grid +y) over the ledge, and the round tower of the first draft standing on its roof, tall
-    enough for ~24.6 m in all. The lantern's centre goes to LANTERN (lit at
-    night like T90's door lanterns). Returns the height for the canvas."""
-    ZP, HB, A0, A1, RC = 0.6, 3.0, 3.0, 2.96, 0.45    # the base: plinth top, wall height (one storey), half-sides, corners
-    zc = ZP + HB                                       # the cornice's foot
-    ZT = zc + 0.6                                      # the roof, where T93c's tower stands
-    walls = []
-    for name, z0, z1, seed in (("lh", zc - 1.6, zc, 93), ("lh_top", 18.0, 19.6, 97)):
-        m = mat_image(name, "lighthouse", rough=0.92)
-        weather(m, 0.0, 1.4, 0.42, 1.0, jitter=0.3)
-        weather(m, z0, z1, 1.0, 0.8)
-        cracks(m, seed)
-        walls.append(m)
-    wallm, wallt = walls
+    original lighthouse on top", "a single story high", "the brick transition from square to conicular without a flat
+    deck area"): one wall of masonry, a square storey on the 6x6 tiles (its walls on the footprint's edges, corners
+    rounded) sweeping up into the round tower of the first draft, ~24.5 m in all; the door on the south face (grid +y)
+    over the ledge. The lantern's centre goes to LANTERN (lit at night like T90's door lanterns). Returns the height
+    for the canvas."""
+    ZP, A0, A1, RC = 0.6, 3.0, 2.96, 0.45      # the plinth's top; the storey's half-sides at its foot and top; its corners
+    zc, zt, zg = 3.6, 6.6, 19.1                # the storey's top, where the sweep into the round ends, the gallery
+    R0, R1 = 2.3, 1.75                         # the round tower's radii where the sweep ends and under the gallery
+    wallm = mat_image("lh", "lighthouse", rough=0.92)
+    weather(wallm, 0.0, 1.4, 0.42, 1.0, jitter=0.3)
+    weather(wallm, zg - 1.6, zg, 1.0, 0.8)
+    cracks(wallm, 93)
     stone = mat_image("lh_foot", "field", rough=0.95)
     weather(stone, 0.0, 0.6, 0.45, 1.0)
     moss(stone)
@@ -1637,6 +1633,7 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     dark = mat_colour("slit", (0.02, 0.02, 0.02), 0.9)
     door = mat_image("lh_door", "timber_dark", rough=0.8)
     Q = math.sqrt(2)
+    N = 128                                    # columns round the wall, at equal fractions of each ring's length
 
     def mesh(name, V, F, U, mat, smooth):
         me = bpy.data.meshes.new(name)
@@ -1652,7 +1649,48 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
         ob.data.materials.append(mat)
         return ob
 
-    def ring(name, r0, r1, z0, z1, mat, n=32, real=2.0, cap=True):
+    def square(a, rc=RC):
+        """N points round a square on the grid (its sides along grid x and y, as g2w turns them), half-side a, corners
+        rounded to rc, at equal steps along it from its front corner (-90 degrees, toward the camera)."""
+        P = []
+        for k in range(4):
+            c = Vector((math.cos(k * math.pi / 2), math.sin(k * math.pi / 2), 0)) * (a - rc) * Q
+            for j in range(24):
+                t = k * math.pi / 2 - math.pi / 4 + j * math.pi / 2 / 23
+                P.append(c + Vector((math.cos(t), math.sin(t), 0)) * rc)
+        P = P[-36:] + P[:-36]                   # start at the front corner's middle (corner 3, -90 degrees)
+        L = [0.0]
+        for i in range(1, len(P) + 1):
+            L.append(L[-1] + (P[i % len(P)] - P[i - 1]).length)
+        out, j = [], 0
+        for i in range(N):
+            d = L[-1] * i / N
+            while L[j + 1] < d:
+                j += 1
+            f = (d - L[j]) / max(1e-9, L[j + 1] - L[j])
+            out.append(P[j] + (P[(j + 1) % len(P)] - P[j]) * f)
+        return out, L[-1]
+
+    def circle(r):
+        return [Vector((math.cos(-math.pi / 2 + i / N * math.tau), math.sin(-math.pi / 2 + i / N * math.tau), 0)) * r
+                for i in range(N)], math.tau * r
+
+    def loft(name, rings, mat, real=2.0):
+        """One wall through the rings [(z, points, length)]; the photo at real size along each ring, measured from the
+        front, so it runs on up the wall with no seam (it leans a little where the square turns round)."""
+        V, U, F = [], [], []
+        for z, pts, ln in rings:
+            for i in range(N + 1):              # from the back round to the back, so the seam is out of sight
+                p = pts[(i + N // 2) % N]
+                V.append((p.x, p.y, z))
+                U.append(((i / N - 0.5) * ln / real, z / real))
+        for k in range(len(rings) - 1):
+            for i in range(N):
+                a0, b0 = k * (N + 1) + i, (k + 1) * (N + 1) + i
+                F.append((a0, a0 + 1, b0 + 1, b0))
+        return mesh(name, V, F, U, mat, True)
+
+    def ring(name, r0, r1, z0, z1, mat, n=48, real=2.0, cap=True):
         """T93c's tapered cylinder with its photo at real size (`real` m a repeat) running round without a seam."""
         V, U = [], []
         rm = (r0 + r1) / 2
@@ -1665,75 +1703,27 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
             F.append(tuple(range(1, 2 * n + 1, 2)))
         return mesh(name, V, F, U, mat, True)
 
-    def rsq(name, a0, a1, z0, z1, mat, rc=RC, real=2.0, cap=True, m=6):
-        """A square on the grid (its sides along grid x and y, as g2w turns them), half-side a0 at z0 to a1 at z1, its
-        corners rounded to rc, the photo at real size along the walls."""
-        def prof(a):
-            return [Vector(((a - rc) * Q * math.cos(k * math.pi / 2) + rc * math.cos(k * math.pi / 2 - math.pi / 4 + j * math.pi / 2 / m),
-                            (a - rc) * Q * math.sin(k * math.pi / 2) + rc * math.sin(k * math.pi / 2 - math.pi / 4 + j * math.pi / 2 / m), 0))
-                    for k in range(4) for j in range(m + 1)]
-        P0, P1 = prof(a0), prof(a1)
-        n = len(P0)
-        V, U, d = [], [], 0.0
-        for i in range(n + 1):
-            p0, p1 = P0[i % n], P1[i % n]
-            if i:
-                d += ((P0[i % n] - P0[i - 1]).length + (P1[i % n] - P1[i - 1]).length) / 2
-            V += [(p0.x, p0.y, z0), (p1.x, p1.y, z1)]
-            U += [(d / real, z0 / real), (d / real, z1 / real)]
-        F = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]
-        if cap:
-            F.append(tuple(range(1, 2 * n + 1, 2)))
-        return mesh(name, V, F, U, mat, False)
-
     def box(name, mat, size, at, ang):
         bpy.ops.mesh.primitive_cube_add(size=1, location=at, rotation=(0, 0, ang))
         o = bpy.context.active_object
         o.scale = size
         o.data.materials.append(mat)
         return o
-    # ---- the square base
-    rsq("plinth", 3.1, 3.06, 0.0, ZP, stone, rc=RC + 0.08, real=1.6)
-    rsq("base", A0, A1, ZP, zc, wallm, cap=False)
-    rsq("cornice", A1 + 0.02, A1 + 0.24, zc, zc + 0.4, stone, rc=RC + 0.1, real=1.6, cap=False)
-    rsq("roof", A1 + 0.26, A1 + 0.26, zc + 0.4, ZT, stone, rc=RC + 0.12, real=1.6)
-    AR = A1 + 0.12                                    # the roof's iron rail (1 m), along its four straight sides
-    for k in range(4):
-        c0 = Vector((math.cos(k * math.pi / 2 - math.pi / 4), math.sin(k * math.pi / 2 - math.pi / 4), 0)) * AR \
-            + Vector((math.cos(k * math.pi / 2 - math.pi / 4 + math.pi / 2), math.sin(k * math.pi / 2 - math.pi / 4 + math.pi / 2), 0)) * -(AR - RC)
-        c1 = c0 + Vector((math.cos(k * math.pi / 2 + math.pi / 4), math.sin(k * math.pi / 2 + math.pi / 4), 0)) * 2 * (AR - RC)
-        for i in range(11):
-            p = c0 + (c1 - c0) * (i / 10)
-            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.024, depth=1.0, location=(p.x, p.y, ZT + 0.5))
-            bpy.context.active_object.data.materials.append(iron)
-        mid, ang, ln = (c0 + c1) / 2, math.atan2((c1 - c0).y, (c1 - c0).x), (c1 - c0).length
-        for zr in (ZT + 0.52, ZT + 1.0):
-            box("rail", iron, (ln + 0.05, 0.05, 0.05), (mid.x, mid.y, zr), ang)
-    half = lambda z: A0 + (A1 - A0) * (z - ZP) / HB
-
-    def on_face(face, off, z, out):
-        """The base's face toward `face`: the point `off` m along it from its middle, at height z, `out` m off the wall."""
-        nn = Vector((math.cos(face), math.sin(face), 0))
-        t = Vector((-nn.y, nn.x, 0))
-        return nn, t, nn * (half(z) + out) + t * off + Vector((0, 0, z))
-    S, E = -0.75 * math.pi, -0.25 * math.pi           # the faces the camera sees: south (grid +y) and east (grid +x)
-    nn, t, p = on_face(S, -0.6, ZP + 1.0, 0.02)
-    add_quad("door", [p - t * 0.5 + Vector((0, 0, -1.0)), p + t * 0.5 + Vector((0, 0, -1.0)), p + t * 0.5 + Vector((0, 0, 1.05)),
-                      p - t * 0.5 + Vector((0, 0, 1.05))], [(0, 0), (1, 0), (1, 1), (0, 1)], door)
-    nn, t, p = on_face(S, -0.6, ZP + 2.18, 0.08)
-    box("hood", stone, (0.2, 1.3, 0.14), p, S)
-    box("step", stone, (0.5, 1.15, 0.34), nn * 3.32 + t * -0.6 + Vector((0, 0, 0.17)), S)
-    for face, off, z in ((S, 1.3, 1.6), (E, -0.4, 1.6)):
-        nn, t, p = on_face(face, off, ZP + z, 0.015)
-        add_quad("slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, 0.36)),
-                          p - t * 0.11 + Vector((0, 0, 0.36))], [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
-    # ---- the round tower of the first draft (T93c's, taller and wider), on the roof
-    zp, H, R0, R1 = ZT + 0.5, 14.4, 2.3, 1.75       # its plinth top; its height and radii at its foot and under the gallery
-    ring("t_plinth", 2.48, 2.42, ZT, zp, stone, n=48, real=1.6)
-    ring("t_tower", R0, R1, zp, zp + H, wallt, n=48, cap=False)
-    zg = zp + H
-    ring("t_corbel", R1 + 0.03, R1 + 0.58, zg - 0.85, zg, stone, n=48, cap=False, real=1.6)
-    ring("t_gallery", R1 + 0.62, R1 + 0.62, zg, zg + 0.24, stone, n=48, real=1.6)
+    # ---- the plinth, then one wall: the square storey, the sweep into the round (smoothstep: it leaves the storey
+    # upright and meets the tower upright, no ledge), the round tower up to the gallery
+    pts, ln = square(3.1, RC + 0.08)
+    pts2, ln2 = square(3.06, RC + 0.08)
+    loft("plinth", [(0.0, pts, ln), (ZP, pts2, ln2)], stone, real=1.6)
+    sq0, sq1, c0, c1 = square(A0), square(A1), circle(R0), circle(R1)
+    rings = [(ZP, *sq0), (zc, *sq1)]
+    for k in range(1, 13):
+        f = k / 12
+        w = f * f * (3 - 2 * f)
+        rings.append((zc + (zt - zc) * f, [p.lerp(q, w) for p, q in zip(sq1[0], c0[0])], sq1[1] + (c0[1] - sq1[1]) * w))
+    rings.append((zg, *c1))
+    loft("tower", rings, wallm)
+    ring("t_corbel", R1 + 0.03, R1 + 0.58, zg - 0.85, zg, stone, cap=False, real=1.6)
+    ring("t_gallery", R1 + 0.62, R1 + 0.62, zg, zg + 0.24, stone, real=1.6)
     zl = zg + 0.24
     RL = R1 + 0.52                                         # the gallery rail: true height (1 m), posts every ~0.4 m
     for i in range(36):
@@ -1759,14 +1749,32 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.025, depth=0.8, location=(0, 0, zl + 4.75))
     bpy.context.active_object.data.materials.append(iron)
     LANTERN["glass"] = Vector((0, 0, zl + 1.7))
-    rz = lambda z: R0 + (R1 - R0) * (z - zp) / H
-    for off, z in ((0.34, 3.0), (-0.26, 6.2), (0.3, 9.3), (-0.2, 12.2)):     # slit windows up the shaft, toward the camera
+    # ---- on the faces the camera sees (south, grid +y: -135 degrees; east, grid +x: -45 degrees): the door, its
+    # hood and step on the south face, a slit each in the storey; slits up the round tower toward the camera
+    half = lambda z: A0 + (A1 - A0) * (z - ZP) / (zc - ZP)
+    S, E = -0.75 * math.pi, -0.25 * math.pi
+
+    def on_face(face, off, z, out):
+        nn = Vector((math.cos(face), math.sin(face), 0))
+        t = Vector((-nn.y, nn.x, 0))
+        return nn, t, nn * (half(z) + out) + t * off + Vector((0, 0, z))
+    nn, t, p = on_face(S, -0.6, ZP + 1.0, 0.02)
+    add_quad("door", [p - t * 0.5 + Vector((0, 0, -1.0)), p + t * 0.5 + Vector((0, 0, -1.0)), p + t * 0.5 + Vector((0, 0, 1.05)),
+                      p - t * 0.5 + Vector((0, 0, 1.05))], [(0, 0), (1, 0), (1, 1), (0, 1)], door)
+    nn, t, p = on_face(S, -0.6, ZP + 2.18, 0.08)
+    box("hood", stone, (0.2, 1.3, 0.14), p, S)
+    box("step", stone, (0.5, 1.15, 0.34), nn * 3.32 + t * -0.6 + Vector((0, 0, 0.17)), S)
+    slit = lambda p, t: add_quad("slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)),
+                                          p + t * 0.11 + Vector((0, 0, 0.36)), p - t * 0.11 + Vector((0, 0, 0.36))],
+                                 [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
+    for face, off, z in ((S, 1.3, 1.6), (E, -0.4, 1.6)):
+        nn, t, p = on_face(face, off, ZP + z, 0.015)
+        slit(p, t)
+    rz = lambda z: R0 + (R1 - R0) * (z - zt) / (zg - zt)
+    for off, z in ((0.34, 1.6), (-0.26, 4.6), (0.3, 7.6), (-0.2, 10.4)):
         a = S + off
         nn = Vector((math.cos(a), math.sin(a), 0))
-        t = Vector((-nn.y, nn.x, 0))
-        p = nn * (rz(zp + z) + 0.015) + Vector((0, 0, zp + z))
-        add_quad("t_slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, 0.36)),
-                            p - t * 0.11 + Vector((0, 0, 0.36))], [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
+        slit(nn * (rz(zt + z) + 0.015) + Vector((0, 0, zt + z)), Vector((-nn.y, nn.x, 0)))
     return zl + 5.15
 
 

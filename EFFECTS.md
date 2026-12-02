@@ -5,6 +5,12 @@ draw their skills. **Nothing here is built.** It is the yardstick for every
 effects card: read it before one, then put the card's screenshot beside the
 ladder in section 4 and add a row to the comparison log at the end.
 
+**A side project** (owner, 2026-12-02; PLAN.md "Side project: effects"): effects
+sessions touch only this file, `tools/fx/` (the scripts that draw the
+mock-ups; `bash tools/fx/render_all.sh` redraws them all) and
+`tools/mockups/effects_*.png`. They never edit PLAN.md, CLAUDE.md or the
+game. CI skips their pushes, and their pull requests can be merged any time.
+
 Names of other games' skills appear here only to point at a look; none of them,
 and none of their art or glyphs, go into the game (CLAUDE.md: original content
 only).

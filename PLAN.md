@@ -160,6 +160,27 @@ a card's budget, 40 tool calls, and the stop rules; past it, commit what
 works and write the rest as a card (Gate 11 counted the pianist at ~105
 calls with no card, the tavern at ~45).
 
+## Side project: effects (owner, 2026-12-02)
+
+Strike and spell effects are designed beside the main line, in files of their
+own, so the two never conflict:
+
+- **Its files.** An effects session is an owner request that touches only
+  `EFFECTS.md`, `tools/fx/` and `tools/mockups/effects_*.png`. It never edits
+  this file, CLAUDE.md, game code or data. Main-line sessions never edit those
+  three. Its record is EFFECTS.md's comparison log, not this file's Log.
+- **No CI.** CI already skips a push that changes only docs and `tools/`
+  (`build.yml`'s `paths`), so an effects branch never builds or publishes over
+  the main line. Its pull requests have no check; merge them any time, in any
+  order with the main line's. Keep that rule in `build.yml`.
+- **Not main-line work.** Step 2's check passes over effects branches and pull
+  requests, and "Next session" never names one.
+- **Into the game.** An effect reaches the game only as a card in the queue,
+  written at a gate from EFFECTS.md (Later: "Spell effects").
+- **To start one:** "Read PLAN.md and EFFECTS.md, then <what to change>.
+  Effects side project: its files only." `tools/fx/README.md` says how the
+  mock-ups are redrawn.
+
 ## Stop rules (the brake on runaway usage)
 
 Stop work at once if any of these happens:

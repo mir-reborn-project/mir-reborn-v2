@@ -34,7 +34,7 @@ PIECES = {
     "chandler": (7, 8, 2, True, "X", "x", 12), "ropewalker": (7, 8, 2, True, "X", "x", 12),
     "townhouse": (7, 8, 3, False, "X", "x", 12), "townhouse_l": (7, 8, 2, True, "X", "x", 12),
     "gull": (7, 9, 3, False, "I", "i", 12), "smithy": (7, 7, None, False, "O", None, 8),
-    "lighthouse": (3, 3, None, False, "L", None, 18),
+    "lighthouse": (6, 6, None, False, "L", None, 38),
 }
 
 # ---- buildings: name, kit piece, top-left tile, interior (its portal step char), what it is there for
@@ -53,8 +53,9 @@ BUILDINGS = [
     ("Tallow Store", "loft", (54, 44), ("warehouse_south", "7"), "the last on the coast road east, by the east gate"),
     ("Saltcooper's Cottage", "cottage_b", (52, 55), ("cottage_east", "2"),
      "by the harbour mouth across the basin, nothing behind it but the coast road's far side"),
-    ("The lighthouse", "lighthouse", (63, 63), None,
-     "on the point's ledge above the harbour mouth, its lantern seen from the market across the basin"),
+    ("The lighthouse", "lighthouse", (65, 67), None,
+     "T100: at the island's south-west corner, ~24.5 m; its strip up-screen falls on the channel, the island and"
+     " Saltcooper's roof, and where it reaches the coast road (x 48-55, y 52-54) the road is behind that roof already"),
 ]
 INN_RETURN = "K"            # the inn's return tile: one south of its step
 
@@ -114,15 +115,20 @@ GATES = [((22, 22), (24, 22), "north gate: the road inland, where it leaves the 
          ((67, 51), (67, 53), "east gate: the coast road east, on to the east wood's road (town x 80)")]
 EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to the map's east wood (x0, y0, x1, y1)
 
-# ---- T93c: the headland and the lighthouse. A raised rocky point south of Saltcooper's closes the harbour mouth on its
-# east side: its shore faces (tools/render_rocks.py) stand in the sea toward the camera, the cove east of it and the
-# harbour mouth below. The causeway of set stones runs from the quay's east end straight down the screen along the
-# basin's east side (u -13..-11, the strip and the beach on its right), then along the foot of the
-# point's faces (y 72-73, a row of water between) to the stair (T99: a spur at y 71 to its foot, the flight climbing
-# along the face), which climbs onto the ledge round the lighthouse.
-# The point's back joins the land behind it (a headland, not an islet: an islet's back would meet the water at the
-# top's own level on screen, with no face).
-POINT = ((62, 70), ["shore_end_l", "shore_steps", "shore_corner_out", "shore_run_y4", "shore_end_r"])   # 1st frame, chain
+# ---- T93c: the headland and the lighthouse; T100 (Gate 13b: "on an actual peninsula headland possibly island with
+# causeway"; the owner over T100's draft, tools/mockups/peninsula_draft.png: the island, not the peninsula): a rock off
+# the shore east of the harbour mouth, cut from it by a channel, T99's tall shore faces on its south and east sides
+# (the ones the camera sees), the tower (6x6, ~24.5 m) at its south-west, the cove east of it; its north and west
+# sides (away from the camera: no face) a low rocky shore. The causeway runs from the quay's east end down the
+# basin's east side, then onto its west corner in front of the tower (the way out; town_view checks it). Next (T100
+# re-carded, PLAN): the island further out (the province grows south), the causeway gone for a boat, a wooden stair
+# down to a sea-level jetty.
+HEAD = dict(chain=((68, 78), ["tall_shore_end_l", "tall_shore_run_x4", "tall_shore_corner_out", "tall_shore_run_y4",
+                              "tall_shore_run_y2", "tall_shore_end_r"]),
+            top=(64, 65, 71, 74), root=lambda x, y: False, channel=(55, 61, 79, 64))
+# top: the raised ground as the camera sees it (x0, y0, x1, y1; its faces' cells come from their footprints); root: the
+# low shore it joins (none: an island); channel: the water between the shore and the island
+POINT = HEAD["chain"]                   # 1st frame, chain (the south face, the corner, the east face)
 # ---- T97: the quay wall (tools/render_rocks.py QUAY). The quay stands 1.33 m over the water on dressed granite: its
 # front straight across the screen, the coping's edge where the cobbles end (v 99.5), the face over the cells v 100-101
 # (v 100 cobbled under it, v 101 water), the water below; at its west end the wall turns to the sea and dies into the
@@ -141,9 +147,9 @@ RAMPART_WN = ((4, 65), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_y2",
               + ["rampart_corner_in"] + _RUNS("x", 5) + ["rampart_gate_x"] + _RUNS("x", 11) + ["rampart_gate_x",
                                                                                             "rampart_corner_out"])
 RAMPART_E = ["rampart_end_e", "rampart_ey2", "rampart_gate_ey"] + _RUNS("ey", 9)   # its ditch toward the camera
-ROCK_ONE = [((71, 72), "shore_boulder_a", "where the point's tip meets the sea, past the causeway's end"),
-            ((73, 66), "shore_boulder_b", "in the cove east of the point")]                          # frames
-LEDGE = (62, 62, 66, 67)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 3x3 inside it
+ROCK_ONE = [((61, 69), "shore_boulder_b", "on the bay's side of the headland, where its low west shore meets the sea"),
+            ((77, 74), "shore_boulder_a", "in the cove east of the headland, off its tall east face")]      # frames
+LEDGE = (64, 66, 70, 74)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it
 ROCKS = {}                        # filled by stamp(): footprint top-left tile -> piece id (the map's "rocks" table)
 KEEP_Z = []                       # the east shore's drowned marks under the point (gen_world.py keeps their spawn list)
 
@@ -166,21 +172,22 @@ def rampart_pieces():
     return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
 
 
-STAIR_SPUR = (68, 69)        # T99: the causeway's spur at y 71 to the foot of the flight along the point's face
+WAY_OUT = [(60, 73, 63, 74), (64, 73, 65, 74), (66, 73, 69, 73)]   # T100: the causeway's tail, the tip's west corner
+#                                     and the ledge in front of the tower (x0, y0, x1, y1): town_view's "to the tower"
 
 
 def causeway(x, y):
-    return ((-13 <= x - y <= -11 and x + y >= 96 and y <= 73) or (72 <= y <= 73 and 59 <= x <= 68)
-            or (y == 71 and STAIR_SPUR[0] <= x <= STAIR_SPUR[1]))
+    return (-13 <= x - y <= -11 and x + y >= 96 and y <= 74) or (73 <= y <= 74 and 60 <= x <= 63)
 
 
-def channel(x, y):           # the water in front of the point's faces and the cove east of it
-    return ((y == 71 and 61 <= x <= 71 and not STAIR_SPUR[0] <= x <= STAIR_SPUR[1])
-            or (72 <= x <= 74 and 62 <= y <= 71))
+def point_top(x, y):          # the headland: its raised ground (the cells under its faces are added by stamp()) and the
+    x0, y0, x1, y1 = HEAD["top"]                     # shore it joins
+    return x0 <= x <= x1 and y0 <= y <= y1 or HEAD["root"](x, y)
 
 
-def point_top(x, y):
-    return 60 <= x <= 71 and 61 <= y <= 70 and x - y >= -9
+def channel(x, y):            # the sea round the headland: the bay west of it, the cove east of it, the island's channel
+    c = HEAD["channel"]
+    return (y >= 64 and x - y >= -10) or (c is not None and c[0] <= x <= c[2] and c[1] <= y <= c[3])
 
 
 # ---- ground
@@ -274,18 +281,23 @@ def stamp(T):
             for c, area, _why in GROUND:
                 if area(x, y):
                     put(x, y, c)
+    feet = rock_feet()
+    cells = set()                           # T100: the cells under the headland's faces are its ground, the rest sea
+    for pid, (fx, fy) in RR.chain(*POINT):
+        w, d, mask, ox, oy = feet[pid]
+        cells |= {(fx + ox + k % w, fy + oy + k // w) for k, c in enumerate(mask) if c != "."}
     KEEP_Z.clear()
     for y in range(43, N):                  # T93c: the causeway, the channel and cove, the point and its ledge
         for x in range(5, N):
-            if T[y][x] == "z" and (causeway(x, y) or channel(x, y) or point_top(x, y)):
+            land = point_top(x, y) or (x, y) in cells
+            if T[y][x] == "z" and (causeway(x, y) or channel(x, y) or land):
                 KEEP_Z.append((x, y))
             if causeway(x, y):
                 put(x, y, ":")
+            elif land:
+                put(x, y, "," if LEDGE[0] <= x <= LEDGE[2] and LEDGE[1] <= y <= LEDGE[3] else ".")
             elif channel(x, y):
                 put(x, y, "~")
-            elif point_top(x, y):
-                put(x, y, "," if LEDGE[0] <= x <= LEDGE[2] and LEDGE[1] <= y <= LEDGE[3] else ".")
-    feet = rock_feet()
     ROCKS.clear()
     for pid, (fx, fy) in RR.chain(*QUAY_WALL):     # T97: under the face cobbles above its middle, water below
         if pid not in feet:                        # (a piece not rendered yet: the draft)
@@ -381,7 +393,7 @@ def routes():
                 out.add((x, y))
     for y in range(43, 80):
         for x in range(5, 80):
-            if causeway(x, y):
+            if causeway(x, y) or any(a <= x <= c and b <= y <= d for a, b, c, d in WAY_OUT):
                 out.add((x, y))
     return out
 
@@ -417,7 +429,7 @@ if __name__ == "__main__":
     print("    " + "".join(str(i // 10) for i in range(80)))
     print("    " + "".join(str(i % 10) for i in range(80)))
     R = routes()
-    bad = sorted((round(hidden(x, y, BLD), 2), (x, y)) for x, y in R if T[y][x] in ":" and hidden(x, y, BLD) > 0.1)
+    bad = sorted((round(hidden(x, y, BLD), 2), (x, y)) for x, y in R if T[y][x] in ":," and hidden(x, y, BLD) > 0.1)
     for y in range(40, 80):
         print("%3d " % y + "".join("#" if any(p == (x, y) for _s, p in bad) else T[y][x] for x in range(80)))
     print("route tiles:", len(R), "hidden > 10%:", len(bad), bad[:12])

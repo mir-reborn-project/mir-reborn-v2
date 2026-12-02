@@ -37,8 +37,9 @@ its "One look" rule). Finished milestones and older Log rows are in
   the screen, the market open to it, the houses up-screen (`tools/mockups/town_view.png`).
   Gate 13b (2026-11-28): the buildings' style and placing pass; next the perimeter (a
   rendered wooden rampart), the quay wall and the water's edge, which ground is cobbled,
-  the rocks' blend and stairs along the face, and a lighthouse twice the size on a real
-  peninsula (PLAN's T95–T100).
+  the rocks' blend and stairs along the face, and a lighthouse twice the size (T100's drafts: on an
+  island, a square storey cut back to a six-sided tower; next the island out at sea with a jetty and a wooden
+  stair, a boat out to it, its interior's stair to the light room: PLAN's T100, T100c, T100b).
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.
@@ -63,9 +64,9 @@ needed. First import: `godot --headless --path . --import`.
 | `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern`, `d_boss_room`). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
-| `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him. |
+| `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) does a tile of the way out to the lighthouse ("to the tower": the causeway's tail and the ledge). |
 | `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. Shot `rock_kit4.png` (two views, the tall land set and crags above the tall shore; T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit4.png`). |
-| `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48), ~25 s (needs `xvfb-run`, 1920×1080). |
+| `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48, from the causeway since T100), `town_head` (T100: the harbour, the island and the lighthouse, zoom 0.33), ~25 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
 code 1 on any failure). **CI runs this on every push**: results are on the
@@ -276,13 +277,17 @@ locally to see them. Every green push also publishes a web build to the owner's 
   The shore: Saltmere's `"splat"` has
   `shore_calm`/`shore_warp`, so `ground.gdshader` draws the water line from a lookup that hardly wanders (no islands).
   Re-rendering one kind overwrites `data/props.gd` from what it loaded at start: never run two renders at once.
-- Headland (T93c): `tools/town.py` `POINT` chains the shore pieces (`render_rocks.chain`) into a raised point south of
-  Saltcooper's, its faces in the sea toward the camera, a cove east of it (`channel`); `stamp()` fills `ROCKS` (footprint
+- Headland (T93c; T100 made it an island, the owner's pick over a peninsula): `tools/town.py` `HEAD`'s chain
+  (`POINT`) lays T99's tall shore pieces (`render_rocks.chain`) along the island's south and east sides, its faces
+  in the sea toward the camera; its north and west sides have no face (the camera can't see them): a low rocky shore;
+  the cells under the faces are its ground, the channel, the bay and the cove round it sea (`point_top`, `channel`); `stamp()` fills `ROCKS` (footprint
   top-left -> piece, from `rockfoot_` in `data/props.gd`), which `gen_world.py` writes as `World.ROCKS` (the map's
   `"rocks"`); drowned marks the point covers keep their spawn list (`KEEP_Z`). The causeway (`:`) runs from the quay's
-  east end down the basin's east side (u -13..-11) and along the faces' foot to `shore_steps`, up onto the ledge (`,`)
-  round the lighthouse: the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`: whitewashed rubble stone,
-  gallery, glazed lantern room; 3x3 at (63, 63)). Its `lantern_kit_lighthouse` is lit at night as a lamp
+  east end down the basin's east side (u -13..-11) onto the island's west corner, the ledge (`,`) in front of the
+  lighthouse (`WAY_OUT`): the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`, T100: 6x6 at (65, 67),
+  ~24.5 m: a square storey on its tiles, corners rounded, the door on its south face, cut back in sloping planes by
+  `hull()` to a six-sided tower; six-sided gallery, glazed lantern and lead dome; `LH_TALL`; so its ~37-step strip
+  falls on the channel, the island and Saltcooper's roof, and the coast road it reaches is behind that roof already). Its `lantern_kit_lighthouse` is lit at night as a lamp
   (`world.gd` `place_buildings`: `game.lamps`, not `door_lamps`). `town_view.gd` checks the causeway too.
 - Quay wall (T97): `render_rocks.py` `QUAY` (`build_quay`; the kit's camera, sun, passes, rays and `JOINS`): dressed
   granite (the middle of one slab of Poly Haven's CC0 `granite_tile`, `granite_image`) in three quarry-faced courses under

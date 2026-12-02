@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T99) has a green CI check, then merge it (never a red one). T99 is done after six kept draft rounds: the rocks' lip and foot blend into the map's ground, the whole cliff in the scans' dappled stone (tone c), and the stairs carved from the scans along the face. The top step's join to the cliff stays as round 6 (round 7's ramp was not what you meant): if you still want it changed, say how at Gate 13c. T100 has a draft: its session sends you a sheet with one or two tap questions and waits for your answer before the full render.
+- **Before starting:** check that this session's pull request (T100, STOPPED) has a green CI check, then merge it (never a red one). T100 stopped after six draft rounds, on your word: you chose the island, and the tower's form went from round to a square storey cut back in sloping planes to a six-sided tower (round 6). Then you asked to move the island further out to sea (the map grows south), scrap the causeway for a boat, and add a wooden stair down to a sea-level jetty. That is more than T100's card held, so T100 is re-carded and two cards are new: T100c the boat, T100b the lighthouse's interior with its stair to the light room. Until then the island and round 6's tower (at draft quality) are in the game, and the causeway still reaches them. The re-carded T100 sends you a draft sheet with one or two tap questions before its full render.
 - **Model:** top model (T100's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T100 The peninsula and a lighthouse twice the size (a peninsula or an island with a causeway, both tried from the camera, the tower about twice today's size, a draft sheet first). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T100 The island out at sea, its jetty and stair (the province grows south, the island moves out, the causeway goes, a wooden stair down to a sea-level jetty, the lighthouse rendered, a draft sheet first). One task, then open a pull request and stop.
 
 - **No side card for now:** T69 is built and waits in PR #145 for the owner's word (the town first); don't start it again.
 
@@ -80,7 +80,7 @@ faster:
 
 - **Which cards.** At Gate 13b (owner: the look fixes on the main line,
   the supply run beside them): T69 may run beside the Gate 13b fixes
-  (T94b–T100); nothing else. A gate may mark cards that can run side by
+  (T94b–T100c); nothing else. A gate may mark cards that can run side by
   side; no card after a `GATE` starts before that gate's review.
 - **Main line and side.** The first unticked card is the main line; any
   other card allowed above is a side card. A side session works like any
@@ -403,7 +403,7 @@ and preview rounds are where the calls go, so keep to the rounds a card
 names.
 
 The town before anything else (owner, 2026-12-01: "Lets finish the town
-before we do other things"): the main line runs T94b–T100 and Gate 13c
+before we do other things"): the main line runs T94b–T100c and Gate 13c
 before the dungeons; nothing is moved ahead of it.
 
 **A draft first, then the full set once** (owner, 2026-12-01; T97–T100,
@@ -633,36 +633,103 @@ once:
     `tools/tests/rocks.gd`, `tools/town.py`, `data/world_saltmere.gd`,
     `tools/mockups/rock_kit4.png`, `CLAUDE.md`.
 
-- [ ] **T100 The peninsula and a lighthouse twice the size** — model: top
+- [ ] **T100 The island out at sea, its jetty and stair** — model: top
   model (budget 70) — `final`
-  - Why: Gate 13b: "Lighthouse should be twice the [size] and on an
-    actual peninsula headland possibly island with causeway." T93c's
-    point is a raised corner of the shore, its tower 12.6 m on 3×3.
-  - `tools/town.py`: a peninsula with the sea on three sides, about 4–6
-    tiles wide and 10 or more long, its faces from T99's pieces (tall
-    where the camera sees them), or an island off the town joined by a
-    causeway: both tried in the preview rounds (`town_preview.gd`), the
-    one that reads better from the camera kept and logged. South of the
-    town the sea is 12 rows deep (town y 68–79) before the map's edge;
-    T96's sea runs on past it, so the land may reach the edge.
-  - The lighthouse about twice today's size every way (about 25 m on
-    about 6×6), re-rendered in the kit's look (`render_buildings.py --kit
-    lighthouse`), its lantern lit at night as now. A tower that tall
-    hides a strip about 37 steps of x + y up-screen of its base: place it
-    so the strip falls on sea or roofs, never on a route (`town_view`).
-  - Draft: the peninsula and the island from the preview rounds side by
-    side, each with the tower at its new size (draft samples), from the
-    town's main view (`tools/mockups/peninsula_draft.png`); the owner's
-    tap answer picks the one kept.
-  - Test: `town_view` covers the way out to the tower; all tests pass.
-  - Images: the peninsula by day and at midnight at 1920×1080 and the
-    town zoomed out, one sheet `tools/mockups/peninsula.png`, viewed
-    once.
-  - Files: `tools/town.py`, `tools/gen_world.py`, `data/world_saltmere.gd`,
-    `data/spawns.gd` (if lists move), `tools/render_buildings.py`,
-    `tiles/saltmere/` (new and gone files), `data/props.gd`,
-    `data/maps.gd`, `tools/tests/town_view.gd`,
-    `tools/mockups/peninsula.png`, `CLAUDE.md`.
+  - First run STOPPED 2026-12-02 after six draft rounds (owner, over
+    `tools/mockups/peninsula_draft.png`-`peninsula_draft6.png`): round 1
+    (a peninsula and an island side by side, a 25 m round tower on T99's
+    tall shore faces): "B Island", and "If the tower was square would it
+    fit the tile base more accurately?" (yes: a building blocks its square
+    of tiles and sorts by its front corner). Round 2 (a square tower):
+    "square base (slight rounding on the corners) then the original
+    lighthouse on top", and "a central set of stairs in the interior that
+    take you up to the light room" (T100b). Round 3 (a 12 m square base,
+    T93c's tower on its roof): "The square section need to be a single
+    story high". Round 4 (one storey, the round tower on its railed roof):
+    "Have the brick transition from square to conicular without a flat
+    deck area". Round 5 (one wall sweeping from square to round): "Make
+    the top section hexagon, focus on the transition, if it doesn't look
+    right then add details that disguise the transition". Round 6 (the
+    storey cut back in sloping planes, a spire's broaches, to a six-sided
+    tower; six-sided gallery, lantern and lead dome; 24.5 m): "Now move the
+    whole thing further out to the sea. Scrap the causeway, we can have a
+    boat row the hero out to the island. There needs to be a wooden stair
+    going down to a sea level jetty on the side." Asked: "Grow the map
+    south" (over cutting the shore back) and "Stop, write cards".
+  - Kept from the first run: `tools/town.py` `HEAD` (the island: T99's
+    tall shore faces on its south and east sides, its north and west sides
+    a low rocky shore with no face, the channel, the ledge, the lighthouse
+    6x6 at (65, 67), `WAY_OUT`); `render_buildings.py` `lighthouse()`
+    (round 6, `LH_TALL`), rendered at 8 samples; `town_view.gd`'s "to the
+    tower" route; `town_preview.gd`'s `town_head` and `town_point` (from
+    the causeway).
+  - The map grows south (owner): about 24 rows of sea added under the
+    province's south edge (Saltmere 256 wide, ~280 deep), so the island
+    stands about 10 tiles off the shore; `tools/gen_world.py` writes them
+    (sea, with T96's `sea_past` on past the new edge) and `tools/town.py`
+    stamps the island there (the town's stamp reaching below its 80 rows);
+    the minimap and the tests that read the map's size follow.
+  - The island moved out in `tools/town.py` (its tall faces toward the
+    camera; the tower's strip, ~37 steps of x + y up-screen of it, on sea,
+    as now). The causeway goes (its set stones down the basin's east side;
+    the quay wall ends the basin as it needs). Until T100c's boat the
+    island has no way in.
+  - The wooden stair and the jetty (owner): rendered in the houses' dark
+    timber (`render_buildings.py`'s `timber_dark`, as T98's rampart), a
+    stair down the island's side along its face (the owner's rule for
+    stairs, Gate 13b) from the ledge to a plank jetty on posts at the
+    water's level, where the boat comes in; walkable from the jetty to the
+    ledge (footprints by raycast, as the quay's steps).
+  - The lighthouse (round 6) rendered once at full quality, its lantern
+    lit at night as now.
+  - Draft: the island in its new place with the stair and the jetty at 8
+    samples, from the town's main view (`town_head`) and from the quay
+    (`tools/mockups/island_draft.png`), sent with one or two tap questions.
+  - Test: `rocks.gd` (the stair walkable from the jetty to the ledge);
+    `town_view` (the jetty, the stair and the ledge in front of the
+    tower); all tests pass.
+  - Images: the island by day and at midnight at 1920×1080 and the town
+    zoomed out, one sheet `tools/mockups/island.png`, viewed once.
+  - Files: `tools/gen_world.py`, `tools/town.py`, `data/world_saltmere.gd`,
+    `data/spawns.gd` (if lists move), `data/maps.gd`, `world.gd` (if the
+    map's size needs it), `tools/render_rocks.py` or
+    `tools/render_props3d.py` (the stair and the jetty),
+    `tools/render_buildings.py`, `tiles/saltmere/`, `data/props.gd`,
+    `tools/tests/town_view.gd`, `tools/tests/rocks.gd`,
+    `tools/tests/town_preview.gd`, `tools/mockups/island.png`, `CLAUDE.md`.
+
+- [ ] **T100c The boat out to the island** — model: Sonnet (budget 40) —
+  `sketch`
+  - Why: the owner over T100's draft: "Scrap the causeway, we can have a
+    boat row the hero out to the island."
+  - A boatman by the quay's steps (a townsfolk set, clickable like the
+    merchant: `NPC_TYPES` and `shop_npc_at`'s pattern): tapped, the hero
+    walks to him and he offers the trip; yes, the screen fades and the hero
+    stands on the island's jetty beside the moored rowboat; the boatman on
+    the jetty rows him back the same way. Mir's way: no voyage on screen.
+  - Test: new `tools/tests/boat.gd` (in `run_all.sh`): tap the boatman,
+    out to the jetty, back to the quay; `PASS boat`. All tests pass.
+  - Images: none beyond the boatman and the boat at the jetty in one shot.
+  - Files: `main.gd` (small hooks), new `boat.gd`, `data/maps.gd`,
+    `tools/town.py` (the boatman, the boat at the jetty),
+    `data/world_saltmere.gd`, new `tools/tests/boat.gd`,
+    `tools/tests/run_all.sh`, `CLAUDE.md`.
+
+- [ ] **T100b The lighthouse's interior: a stair to the light room** —
+  model: top model (budget 60) — `final`
+  - Why: the owner over T100's draft: "There needs to be a central set of
+    stairs in the interior that take you up to the light room."
+  - The lighthouse's door (on its storey's south face, over the ledge) a
+    portal into an interior like the town's (`data/interiors.gd`): the
+    storey's room, square with rounded corners, a stair winding up round a
+    central stone column to a portal into the light room (the lamp and its
+    lens in the middle, the glazing round it); each in the interiors' look.
+  - Draft first, as T97–T100.
+  - Test: `tools/tests/interior.gd` covers both rooms (in and out, up and
+    down); all tests pass.
+  - Files: `data/interiors.gd`, `data/maps.gd`, `tools/town.py` (the
+    portal step), the interiors' art scripts, `tools/tests/interior.gd`,
+    `CLAUDE.md`.
 
 ### Mir's scale: the supply run (beside the Gate 13b fixes)
 
@@ -701,8 +768,8 @@ once:
 
 - [ ] **GATE 13c** — the owner looks at the town in the web build again:
   the rampart, the quay wall, the water's edge and the black past the
-  map, the ground by use, the rocks' blend and new stairs, the peninsula
-  and the lighthouse; tries the palette (T94b; Dev menu, Hero tab,
+  map, the ground by use, the rocks' blend and new stairs, the island,
+  the lighthouse, the boat out to it and its stair to the light room; tries the palette (T94b; Dev menu, Hero tab,
   Palette: off, on, on with dither); and, if T69 is in, buys potions and
   salts from Odric and reads one home. Play notes: does the town pass now
   (its edges, the shore, the rocks); which palette; do the salts read and
@@ -950,3 +1017,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-12-01 | T98 The rampart round the farm | DONE | ~115 (over the 70: five draft rounds, two test fixes; the owner said "Carry on now" at the budget) | local `run_all.sh`: all pass but `playthrough` and `interior`, then both fixed and passing alone (`rocks`: 13 pieces, 133 stake tiles, 4 gates; `town_view` 438 route tiles, none hidden); CI run 338 green on the PR (2cefebb) | Top model. Step check: `main` still listed T99 next, PR #154 (this card) unmerged; on the owner's word this PR carries it (merged unchanged). `town.py`: the rampart round the town and the farm (x 4, y 22, x 67; corners NW and NE, the west foot at the landing, the east foot above the point), gates north (the road inland), north-east (the road north), west (the lane) and east (the coast road, run on by `EAST_ROAD` to the east wood's road at x 80); trees, bushes and rocks cleared beside it; no building within 2 tiles (asserted); the old `W` line, its block, `palisade_*` and `gen_tiles.py palisade` gone (`gen_world.py` fails on a `W`); the fox lists inside it moved past the north wall. `render_rocks.py`: the houses' dark timber, every stake alike, gates of the same stakes and rails (squared posts, a plain lintel, leaves swung wide, the lantern), a 0.6 m grassed bank with a dry ditch on its outside (the east wall's toward the camera: its own `rampart_ey2/ey4`, `rampart_end_e`, `rampart_gate_ey`), a watch platform at each corner. Draft rounds 2-5 on the card; full set rendered here (13 pieces, 21 renders, ~20 min at 32 samples). The playthrough leaves by the west gate, not the north (it hunts the nearest fox first): it prints the gate and passes on any. Test fixes: `interior.gd` counted the gate lanterns as door lamps (now skipped); `playthrough.gd`'s flash check caught the struck monster mid-tell (the route changed which monsters live): calmed again and no wind-up during its second. |
 | 2026-12-01 | T97 The quay wall | DONE | ~85 (over the 65: the draft round, a worker restart, two test fixes) | local: `rocks` (7 quay pieces, 12 edge tiles, 5 treads), `town_view` (438 route tiles, none hidden) pass after the fixes (the playthrough re-run under xvfb hit my 600 s timeout, not a failure); the full `run_all.sh` before them: all pass but those two (`playthrough`, `render_budget` worst 259 draw calls); CI run 334 green on the PR | Top model. Step check: `main` showed T96 (PR #151 open, green); the owner merged it, then this session. `render_rocks.py` `QUAY`: dressed granite (CC0 `granite_tile`'s slab middle) in quarry-faced courses, long coping, rings, bollards, weed, barnacles and rubble at the foot; pieces `quay_end_l`, `quay_steps` (a flight along the face, against it), `quay_run4`, `quay_turn`, `quay_side2`/`quay_side4` (edge on), `quay_end_r` (falls to the sea, the causeway on at the water's level); `town.py` `QUAY_WALL` chains them along the front (u -36..-14) and down the basin's east side, the basin starting at v 101. Draft (`tools/mockups/quay_draft.png`, 8 samples, `RENDER_DRAFT=1` in `render_device.samples`, used by `render_buildings.new_scene` and, one line, `render_props3d.render_passes`, which sets its own samples): the owner tapped "darker, warmer" stone and "one boat at the steps, the other out in the basin" (one moored just off the steps' foot, one in the basin). Full set rendered here on the CPU (owner: "render here", no Kaggle): 13 renders in 83 s. Departures: 1.33 m high, not "about 1.2", so the lip lands one tile up on the grid; `quay_run2` dropped (the chain needs none); `town_view.gd` now skips solid tiles (the cobbles under the face are never stood on); the side pieces' water column under the coping is `s` in the mask but stays water. Sheet: `tools/mockups/quay.png`. |
 | 2026-12-02 | T99 Rock kit v3: the blend and stairs along the face | DONE | ~175 (over the 75: seven draft rounds, two worker restarts; the owner said "Carry on, render here" at the budget) | local `run_all.sh`: all 25 pass (`rocks` 65 pieces, 64 plateau tiles, 27 tall; `town_view` 440 route tiles, none hidden; `render_budget` worst 249 draw calls, 68 MB); CI run 340 green on the PR (f1f4e0d) | Top model. Step check: `main` at T98's merge (#155), no other copy. `render_rocks.py`: the lip gives way to the map's ground (its grass and soil photos hang ragged over the edge, tufts hanging; the sheet's dark top band gone); the foot spreads soil, scree and tufts 0.5-1 tile onto the ground (at sea a sandy shallow, wet stones, broken foam), casting nothing, the contact shadow blurred; `TONES` compared in `--preview` rows on grass and sand beside the cottage (owner: tone c); the sheet in the scans' own stone (`scan_image`, boulder_01's clean stretch). Stairs follow the face: a landing at the lip, steps down along it, each carved from a boulder_01 scan (flat caps on tread and riser), scanned boulders along the plinth; the rays walk the steps' boxes, the ground in front of the lowest open. Draft rounds on the card (round 7's ramp not kept: "Go back"). Full set rendered here: 52 pieces, 84 renders, 68 min at 32 samples. Every footprint's corner is unchanged, so `gym_rocks` keeps its keys; on the headland `shore_steps` climbs along the face, its foot reached by a causeway spur at y 71 (`town.py` `STAIR_SPUR`). `rocks.gd`: stair tiles are not counted as plateau (a tall tread was 13% under its own columns); its shot is `rock_kit4.png`. Departure: the land flight runs x 1.4-4.6 (owner: shorter), the tall one 0.2-4.6. |
+| 2026-12-02 | T100 The peninsula and a lighthouse twice the size | STOPPED (on the owner's word; re-carded) | ~125 (over the 70: six draft rounds, two worker restarts; the owner said "Carry on" at the budget) | local `run_all.sh`: all 25 pass (`town_view` 442 route tiles, none hidden, with the new "to the tower"; `rocks` 65 pieces; `render_budget` worst 249 draw calls, 70 MB); CI run 343 on the PR (bc7f8d7): CI_RESULT | Top model. Step check: `main` at T99's merge (#156), no other copy. Built both layouts from T99's tall shore pieces (`tools/town.py`, `HEADLAND`): the tower stands at y 67-72 so its ~37-step strip clears the routes (the coast road it reaches is behind Saltcooper's roof already), and the tip's tall face fills y 74-78 in front of it. The owner over six draft rounds (on the card): the island; the tower square on its tiles, then a one-storey square base, then masonry running from square to round with no deck, then six-sided (round 6: `render_buildings.py` `lighthouse()`, the storey a loft, the broaches `hull()`, hexagonal prisms above). Then the owner asked for the island further out to sea, the causeway gone for a boat, and a wooden stair down to a sea-level jetty: beyond the card and its budget, so, asked, the owner chose "Grow the map south" and "Stop, write cards": T100 re-carded, T100c (the boat) and T100b (the interior's stair to the light room, asked in round 2) new. Kept: the island (the peninsula's code dropped), round 6's lighthouse at 8 samples, `town_view.gd`'s "to the tower", `town_preview.gd`'s `town_head`. Gotcha: after a render, re-run `--import` before Godot shots (the first sheet drew the old texture at the new anchor). |

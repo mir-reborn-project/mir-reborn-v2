@@ -633,8 +633,11 @@ RAMPART_DOWN = (1, 0.5)          # rampart_corner_out's second join (frame tiles
 # (owner: "Straight to the door", "Raise it on posts", "Wider, lighter planks"): one straight run along the tower's front,
 # raised WALK_Z on posts with a hand rail on its open side, its planks worn lighter than the frame; the stair's landing
 # raised to the same height, so they meet level.
-WALKS = {"boardwalk_lh": dict(line=[(3.3, 0.28), (0, 0.28)], free=True)}   # the island: from the stair's landing along
-#                                 the tower's front to its door (town.py ROCK_ONE)
+# Draft 6 (owner: "it stops to short of the step. It should probably wrap around the entire island. If it overlaps the
+# stairs going up then maybe just three sides"; chosen: hugging the tower): round the tower's south, west and north
+# sides like a veranda, past its door; the rail on the side away from `around` (the tower's centre, frame tiles).
+WALKS = {"boardwalk_lh": dict(line=[(3.3, 0.28), (-3.28, 0.28), (-3.28, -7.28), (3.5, -7.28)], free=True,
+                              around=(0.5, -3.5))}   # the island: from the stair's landing round the tower (town.py ROCK_ONE)
 WALK_W, WALK_Z = 1.6, 0.45       # m: its width and its deck's top over the ground
 WALK_LIGHT = 1.7                 # its planks' tone over the frame's (worn by feet)
 JOINS.update({k: (None, None) for k in WALKS})
@@ -970,8 +973,10 @@ def build_boardwalk(pid, spec, seed):
         p, t, nn = at(c)
         wbox(parts, "plank", p + up * (WALK_Z - 0.02), nn, t, up, (WALK_W, WALK_W, 0.05), tn(), cls="deck")
     stops = [0.0] + corners + [L]
+    C = world(np.array(spec["around"][0]), np.array(spec["around"][1]), np.array(0.0), TILE_M) if "around" in spec else None
     for a, b in zip(stops[:-1], stops[1:]):            # bearers and kerbs along each side, posts under them
         p, t, nn = at((a + b) / 2)
+        rs = 1 if C is None or np.dot(nn, p - C) > 0 else -1     # the rail's side: toward the camera, or away from `around`
         for side in (-1, 1):
             q = p + nn * side * (WALK_W / 2 - 0.08)
             wbox(parts, "bearer", q + up * (WALK_Z - 0.11), t, nn, up, (b - a + 0.1, 0.1, 0.12), tn())
@@ -981,11 +986,11 @@ def build_boardwalk(pid, spec, seed):
                 pp = at(a + (b - a) * k / m)[0] + nn * side * (WALK_W / 2 - 0.08)
                 stake(parts, rng, pp, t, nn, WALK_Z - 0.06, tn(), w=0.13, d=0.13, sec=SQUARE, point=0.0, foot=-0.2,
                       name="post")
-                if side == 1:                          # the hand rail on the open side (toward the camera)
-                    stake(parts, rng, pp + nn * 0.04 + up * WALK_Z, t, nn, 0.95, tn(), w=0.08, d=0.08, sec=SQUARE,
+                if side == rs:                         # the hand rail on the open side
+                    stake(parts, rng, pp + nn * side * 0.04 + up * WALK_Z, t, nn, 0.95, tn(), w=0.08, d=0.08, sec=SQUARE,
                           point=0.0, foot=-0.05, name="railpost")
-            if side == 1:
-                q = p + nn * (WALK_W / 2 - 0.04) + up * (WALK_Z + 0.93)
+            if side == rs:
+                q = p + nn * side * (WALK_W / 2 - 0.04) + up * (WALK_Z + 0.93)
                 pole(parts, rng, q - t * (b - a) / 2, q + t * (b - a) / 2, 0.035, tn(), sides=5, name="handrail")
     parts.ramp_cells = {c: "p" for c in ramp_cells(spec)}
     return parts

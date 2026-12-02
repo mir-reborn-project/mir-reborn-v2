@@ -23,6 +23,20 @@ func finish() -> void:
 	else:
 		print("FAIL boat: ", ", ".join(fails))
 		quit(1)
+# The island's rowboat lies on open water, across the jetty: its tile is sea, its length (along y, about 5 tiles
+# south of the jetty's side) clear of every walkable tile, and it is the rowboat_y piece.
+func check_rowboat() -> void:
+	var rows: Array = g.map_def["rows"]
+	var boat_tile := Vector2i(79, 83) + town
+	check((rows[boat_tile.y] as String)[boat_tile.x] == "(", "the island's rowboat (rowboat_y) is at (79, 83)")
+	check(g.map_def["props"]["("] == "rowboat_y", "its kind is rowboat_y, lying across the jetty")
+	var dry := []
+	for y in range(81, 86):
+		for x in range(79, 81):
+			var tl := Vector2i(x, y) + town
+			if not g.astar.is_point_solid(tl) or (rows[tl.y] as String)[tl.x] not in "~(":
+				dry.append(tl - town)
+	check(dry.is_empty(), "the rowboat's length is over open water, no jetty or land under it (%s)" % [dry])
 func tap(n) -> void:
 	var p: Vector2 = g.grid_to_screen(n["draw"]) + Vector2(0, -45)
 	check(is_same(g.ferry_npc_at(p), n), "tapping %s's figure picks him" % n["name"])
@@ -50,7 +64,7 @@ func _process(delta: float) -> bool:
 				finish()
 				return false
 			check(quay_man["pos"] == Vector2i(37, 66) + town, "the quay's boatman stands on the steps' last tread")
-			check(((g.map_def["rows"][82 + town.y] as String)[79 + town.x]) == "e", "the rowboat is moored beside the island's boatman")
+			check_rowboat()
 			check(not g.boat.visible, "no offer yet")
 			tap(quay_man)
 			step = "walk_quay"

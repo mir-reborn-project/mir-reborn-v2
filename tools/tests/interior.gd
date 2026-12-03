@@ -84,7 +84,9 @@ func template_checks() -> bool:
 					floor_ok = false
 				if not g.astar.is_point_solid(Vector2i(x, y)):
 					free += 1
-		var far := Vector2i(1, 1) if not g.astar.is_point_solid(Vector2i(1, 1)) else Vector2i(2, 1)    # T100b: a cut corner
+		var far := Vector2i(1, 1)      # T100b: the back row's first free tile (the lighthouse's corner is cut, a cask beside it)
+		while far.x < w and g.astar.is_point_solid(far):
+			far.x += 1
 		var path: PackedVector2Array = g.astar.get_point_path(g.player, far)
 		var exit_tile := Vector2i(-1, -1)
 		for p: Dictionary in g.portals:

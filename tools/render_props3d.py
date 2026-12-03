@@ -93,6 +93,23 @@ def scatter(assets, n, radius, seed, s=(0.8, 1.2), squash=0.75):
     return out
 
 
+def rows(assets, n_rows, per_row, gap, step, seed, s=(0.8, 1.2)):
+    """T103: models in crop rows along grid x (world (1, -1)/sqrt 2), n_rows gap metres apart, per_row step apart,
+    jittered, the ends ragged, so a patch reads as a piece of a sown field."""
+    rng = random.Random(seed)
+    gx, gy = (0.7071, -0.7071), (-0.7071, -0.7071)
+    out = []
+    for r in range(n_rows):
+        v = (r - (n_rows - 1) / 2) * gap
+        k0 = rng.randint(0, 1)
+        for k in range(k0, per_row - rng.randint(0, 1)):
+            u = (k - (per_row - 1) / 2) * step + rng.uniform(-0.03, 0.03)
+            vv = v + rng.uniform(-0.02, 0.02)
+            out.append(P(assets[(r + k) % len(assets)], u * gx[0] + vv * gy[0], u * gx[1] + vv * gy[1],
+                         rng.uniform(0, 360), rng.uniform(*s)))
+    return out
+
+
 KEG = "wine_barrel_01"
 G1, G2 = "grass_medium_01:grass_medium_01_", "grass_medium_02:grass_medium_02_"
 
@@ -262,6 +279,27 @@ SPRITES = {
     "branches": {"theme": "saltmere", "type": "decal", "variants": [
         [P("dry_branches_medium_01:dry_branches_medium_01_a", yaw=20)],
         [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)]]},
+
+    # ---- T103: the ground decals that gen_tiles.py painted, rendered (STYLE.md rule 1). Same ids and variant counts,
+    # so data/maps.gd is untouched: the farm's crops in rows along grid x (ripe wheat built from the thatch photo's
+    # straw, young sprouts from the grass models), the heath's low tufts of a flowering shrub with its pink faded,
+    # the grass's wildflowers small and few among the blades.
+    "wheat": {"theme": "saltmere", "type": "decal", "tint": (2.1, 1.72, 1.0), "samples": 64, "variants": [
+        [("@crop", 31)], [("@crop", 32)]]},
+    "sprouts": {"theme": "saltmere", "type": "decal", "tint": (0.95, 1.05, 0.78), "variants": [
+        rows([G2 + "b", G1 + "small_a", G2 + "c"], 5, 9, 0.19, 0.11, 51, s=(0.6, 0.8)) + rows([G1 + "small_a", G2 + "c"], 5, 9, 0.19, 0.11, 53, s=(0.5, 0.7)),
+        rows([G1 + "small_a", G2 + "b", G1 + "mid_b"], 5, 8, 0.19, 0.12, 52, s=(0.55, 0.75)) + rows([G2 + "b", G2 + "e"], 5, 8, 0.19, 0.12, 54, s=(0.45, 0.6))]},
+    "tuft": {"theme": "saltmere", "type": "decal", "tint": (0.84, 0.95, 0.82), "variants": [
+        [P("leipoldtia_schultzei:leipoldtia_schultzei_Medium", 0, 0, 0, fit=0.42), P(G2 + "c", 0.2, -0.08, 40, 0.8), P(G2 + "b", -0.18, -0.1, 0, 0.7)],
+        [P("leipoldtia_schultzei:leipoldtia_schultzei_Small", 0, 0, 60, fit=0.45), P(G1 + "small_a", -0.2, -0.06, 0, 0.9)],
+        [P("leipoldtia_schultzei:leipoldtia_schultzei_Large", -0.04, 0.02, 120, fit=0.5), P(G2 + "d", -0.24, -0.1, 0, 0.6),
+         P(G1 + "small_a", 0.24, -0.08, 0, 0.7)]]},
+    "flowers": {"theme": "saltmere", "type": "decal", "variants": [
+        [P(G2 + "d", 0.0, 0.08, 0, 0.9), P("flower_heliophila:flower_heliophila_medium", -0.04, 0.02, 0, fit=0.5), P(G2 + "c", 0.2, -0.06, 30, 0.8), P(G1 + "small_a", -0.22, -0.1, 0, 0.8)],
+        [P(G2 + "d", 0.04, 0.1, 60, 0.9), P("flower_empodium:flower_empodium_a", 0, 0, 0), P("flower_empodium:flower_empodium_c", 0.16, -0.08, 90), P("flower_empodium:flower_empodium_e", -0.12, -0.1, 200),
+         P(G2 + "b", -0.2, 0.06, 0, 0.8), P(G2 + "c", 0.24, 0.04, 0, 0.7)],
+        [P(G2 + "e", -0.02, 0.1, 0, 0.9), P("celandine_01:celandine_01_a", 0, 0, 0, 0.9), P("celandine_01:celandine_01_c", 0.2, -0.1, 140, 0.8),
+         P(G1 + "small_a", -0.2, -0.08, 0, 0.8)]]},
 }
 
 
@@ -1024,39 +1062,190 @@ def build_rack():
 
 
 def rug_cloth():
-    path = os.path.join(CACHE, "rug_inn.png")
+    """T103: a worn knotted rug from a CC0 carpet scan (Poly Haven dirty_carpet, its luminance as the pile): the field
+    faded madder, a border of dull indigo-brown and grey-cream bands and a lozenge in the middle, each band's edge
+    broken by the pile; trodden pale across the middle, dusty at its edges, frayed fringes at the short ends (alpha).
+    1.9 x 1.25 m plus 6 cm of fringe at each end, 400 px a metre. Cached."""
+    path = os.path.join(CACHE, "rug_t103.png")
     if os.path.exists(path):
         return path
+    sys.path.insert(0, HERE)
+    from polyhaven import photo
     os.makedirs(CACHE, exist_ok=True)
-    rng = random.Random(7)
-    w, h = 400, 260
-    img = Image.new("RGB", (w, h))
-    px = img.load()
-    for x in range(w):
-        for y in range(h):
-            e = min(x, y, w - 1 - x, h - 1 - y)
-            if e < 12:
-                c = (92, 70, 40)
-            elif e < 20:
-                c = (56, 24, 20)
-            elif e < 26:
-                c = (96, 76, 46)
-            else:
-                c = (74, 28, 24) if ((x // 20 + y // 20) % 2 == 0) else (66, 24, 22)
-            n = rng.uniform(0.72, 1.0) * (0.8 + 0.2 * (1 - abs(x - w / 2) / (w / 2)))
-            px[x, y] = tuple(int(v * n) for v in c)
-    img.save(path)
+    rng = np.random.default_rng(103)
+    k, fr = 400, 24
+    w, h = int(1.9 * k) + 2 * fr, int(1.25 * k)
+    pile = np.asarray(photo("dirty_carpet").convert("L").resize((k, k)), dtype=np.float32) / 255.0
+    pile = np.tile(pile, (h // k + 1, w // k + 1))[:h, :w]
+    pile = (pile - pile.mean()) / (pile.std() + 1e-6)
+    soft = np.asarray(Image.fromarray(np.uint8(np.clip(rng.random((h // 20 + 1, w // 20 + 1)) * 255, 0, 255)))
+                      .resize((w, h), Image.BICUBIC), dtype=np.float32) / 255.0
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    x = xx - fr
+    e = np.minimum(np.minimum(x, w - 2 * fr - 1 - x), np.minimum(yy, h - 1 - yy))   # px in from the woven edge
+    wob = np.asarray(Image.fromarray(np.uint8(rng.random((h // 60 + 2, w // 60 + 2)) * 255)).resize((w, h), Image.BICUBIC),
+                     dtype=np.float32) / 255.0
+    e = e + pile * 2.5 + (soft - 0.5) * 6 + (wob - 0.5) * 14                          # broken by the pile, wandering
+    madder, dark, cream, deep = (np.array(c, np.float32) / 255 for c in
+                                 ((112, 58, 48), (56, 48, 50), (150, 134, 108), (78, 42, 38)))
+    col = np.empty((h, w, 3), np.float32)
+    col[:] = madder
+    col[e < 64] = deep
+    col[e < 52] = dark
+    col[(e >= 30) & (e < 38)] = cream
+    col[e < 22] = dark
+    cx, cy = (w - 1) / 2, (h - 1) / 2
+    lz = np.abs(xx - cx) / 150 + np.abs(yy - cy) / 95 + (pile * 0.02) + (soft - 0.5) * 0.06   # the lozenge
+    col[lz < 1.0] = dark
+    col[lz < 0.82] = deep
+    col[lz < 0.28] = cream
+    abrash = np.repeat(rng.uniform(0.9, 1.1, w // 14 + 1), 14)[:w][None, :]     # dye lots, band by band
+    col *= (abrash * (1 + 0.3 * pile + 0.22 * (soft - 0.5)))[..., None]
+    dust = np.array((128, 116, 98), np.float32) / 255
+    tread = np.exp(-((yy - cy) / (h * 0.32)) ** 2) * (0.25 + 0.3 * soft)      # trodden across the middle
+    col = col * (1 - tread[..., None]) + (col * 0.4 + dust * 0.6) * tread[..., None]
+    edge = np.clip(1 - np.clip(e, 0, None) / 40, 0, 1) * np.clip(wob * 1.6 - 0.35, 0, 1) * (0.5 + 0.5 * soft)   # dust, in patches
+    col = col * (1 - edge[..., None]) + dust * edge[..., None]
+    side = np.minimum(yy, h - 1 - yy) - (wob - 0.5) * 8 - (soft - 0.5) * 3     # the long sides' selvedge, uneven
+    alpha = (side > 2).astype(np.float32)
+    alpha[(x < 0) | (x > w - 2 * fr - 1)] = 0.0
+    thread = np.array((146, 134, 112), np.float32) / 255
+    for x0 in range(0, h, 5):                   # the warp's ends: a thread every 5 px, frayed to random lengths
+        ln = int(rng.uniform(0.3, 1.0) * fr) if rng.random() > 0.12 else 0
+        for side in (0, 1):
+            ln2 = int(ln * rng.uniform(0.6, 1.0))
+            xs = slice(fr - ln2, fr) if side == 0 else slice(w - fr, w - fr + ln2)
+            alpha[x0:x0 + 2, xs] = 1.0
+            col[x0:x0 + 2, xs] = thread * (0.75 + 0.2 * rng.random())
+    rgba = np.dstack([np.clip(col, 0, 1), alpha])
+    Image.fromarray(np.uint8(rgba * 255), "RGBA").save(path)
     return path
 
 
 def build_rug():
-    """A worn woven rug, 1.9 x 1.25 m, lying flat; long side along model x."""
-    mat = image_mat("rug", rug_cloth(), 1.0)
+    """T103: the rug, 1.9 x 1.25 m and its fringes, lying on the floor: a grid with a little ruck across it and one
+    corner lifted, so the sun picks out the lie of the cloth; the pile's luminance as a bump. Long side along model x."""
+    mat = image_mat("rug", rug_cloth(), 0.95)
+    nt = mat.node_tree
+    tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
+    bsdf = nt.nodes["Principled BSDF"]
+    nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.6
+    bump.inputs["Distance"].default_value = 0.002
+    nt.links.new(tex.outputs["Color"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     root = bpy.data.objects.new("rug", None)
     bpy.context.scene.collection.objects.link(root)
     root.rotation_euler = (0, 0, math.radians(45))
-    a, b, z = 0.95, 0.625, 0.012
-    quad("rugtop", [(-a, -b, z), (a, -b, z), (a, b, z), (-a, b, z)], [(0, 0), (1, 0), (1, 1), (0, 1)], mat, root)
+    a, b, nx, ny = 1.01, 0.625, 48, 30
+    V, F, UV = [], [], []
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            u, v = i / nx, j / ny
+            x, y = -a + 2 * a * u, -b + 2 * b * v
+            z = 0.006 + 0.012 * math.exp(-((x - 0.3) / 0.12) ** 2) * (0.6 + 0.4 * math.sin(3 * v))   # a ruck
+            z += 0.03 * max(0.0, 1 - math.hypot(x - a, y + b) / 0.3) ** 2                           # a corner lifts
+            z += 0.006 * math.sin(x * 9 + 1.3) * max(0.0, 1 - (b - abs(y)) / 0.15)                   # the edges ripple
+            V.append((x, y, z))
+            UV.append((u, v))
+    for j in range(ny):
+        for i in range(nx):
+            q = j * (nx + 1) + i
+            F.append((q, q + 1, q + nx + 2, q + nx + 1))
+    me = bpy.data.meshes.new("rugtop")
+    me.from_pydata(V, [], F)
+    uv = me.uv_layers.new()
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            uv.data[li].uv = UV[me.loops[li].vertex_index]
+    me.materials.append(mat)
+    o = bpy.data.objects.new("rugtop", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.parent = root
+    for poly in me.polygons:
+        poly.use_smooth = True
+
+
+def build_crop(seed):
+    """T103: a patch of ripe wheat, about a tile, in six rows along grid x 17 cm apart: stalks 0.5-0.75 m leaning a
+    little with the wind, each with a leaf or two and a drooping ear (two crossed tapering cards), all cut from the
+    thatch photo's straw (a narrow strip each, so no two alike); thinner and shorter towards a ragged edge. One mesh."""
+    rng = random.Random(seed)
+    mat = photo_mat("straw", "thatch_roof_angled", 0.7)
+    ear = photo_mat("ear", "thatch_roof_angled", 0.6)        # the ears a shade paler than the straw, so they read
+    nt = ear.node_tree
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    mix.inputs[7].default_value = (1.45, 1.3, 1.05, 1)
+    nt.links.new([n for n in nt.nodes if n.type == "TEX_IMAGE"][0].outputs["Color"], mix.inputs[6])
+    nt.links.new(mix.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    V, F, UV, ears = [], [], [], []
+    gx, gy = Vector((0.7071, -0.7071, 0)), Vector((-0.7071, -0.7071, 0))
+    wind = Vector((0.5, 0.3, 0)).normalized()
+
+    def strip(pts, widths, side, u0, v0, vl):
+        base = len(V)
+        for i, p in enumerate(pts):
+            t = i / (len(pts) - 1)
+            V.append(p - side * widths[i] / 2)
+            V.append(p + side * widths[i] / 2)
+            UV.extend(((u0, v0 + vl * t), (u0 + 0.01, v0 + vl * t)))
+        for i in range(len(pts) - 1):
+            q = base + 2 * i
+            F.append((q, q + 1, q + 3, q + 2))
+
+    def card_side(d):
+        s = d.cross(Vector((0, 0, 1)))
+        return s.normalized() if s.length > 1e-4 else Vector((1, 0, 0))
+
+    for r in range(5):
+        v = (r - 2) * 0.2
+        ends = (-0.5 + rng.uniform(-0.03, 0.05), 0.5 + rng.uniform(-0.05, 0.03))   # a squared stand, rows to its ends
+        u = ends[0]
+        while u < ends[1]:
+            u += rng.uniform(0.016, 0.034)
+            vv = v + rng.uniform(-0.012, 0.012)
+            fall = 1.0
+            hgt = rng.uniform(0.62, 0.74) * fall
+            p0 = gx * u + gy * vv
+            lean = wind * rng.uniform(0.02, 0.09) + Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0))
+            pts = [p0 + lean * (t * t) + Vector((0, 0, hgt * t)) for t in (0.0, 0.35, 0.7, 1.0)]
+            d = (pts[-1] - pts[-2]).normalized()
+            yaw = rng.uniform(0, math.pi)
+            side = Vector((math.cos(yaw), math.sin(yaw), 0))
+            strip(pts, [0.005, 0.0045, 0.004, 0.0035], side, rng.random() * 0.98, rng.random() * 0.6, 0.35)
+            for _ in range(rng.choice((1, 1, 2))):                  # a leaf, arching out and down
+                t0 = rng.uniform(0.15, 0.5)
+                a0 = pts[0] + (pts[-1] - pts[0]) * t0
+                out = Vector((math.cos(yaw + 1.6), math.sin(yaw + 1.6), 0)) * rng.choice((-1, 1))
+                ln = rng.uniform(0.1, 0.18)
+                lp = [a0 + out * ln * t + Vector((0, 0, ln * (0.5 * t - 0.75 * t * t))) for t in (0, 0.33, 0.66, 1.0)]
+                strip(lp, [0.004, 0.011, 0.009, 0.001], Vector((0, 0, 0)) + side, rng.random() * 0.98, rng.random() * 0.7, 0.2)
+            droop = (d + wind * rng.uniform(0.2, 0.6) - Vector((0, 0, rng.uniform(0.0, 0.35)))).normalized()
+            ln = rng.uniform(0.1, 0.13)
+            ep = [pts[-1] + droop * ln * t for t in (0, 0.25, 0.5, 0.75, 1.0)]
+            prof = [0.012, 0.026, 0.028, 0.022, 0.005]
+            s1 = card_side(droop)
+            s2 = droop.cross(s1).normalized()
+            u0, v0 = rng.random() * 0.98, rng.random() * 0.9
+            e0 = len(F)
+            strip(ep, prof, s1, u0, v0, 0.08)
+            strip(ep, prof, s2, u0, v0, 0.08)
+            ears.extend(range(e0, len(F)))
+    me = bpy.data.meshes.new("wheat")
+    me.from_pydata([tuple(p) for p in V], [], F)
+    uv = me.uv_layers.new()
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            uv.data[li].uv = UV[me.loops[li].vertex_index]
+    me.materials.append(mat)
+    me.materials.append(ear)
+    for fi in ears:
+        me.polygons[fi].material_index = 1
+    o = bpy.data.objects.new("wheat", me)
+    bpy.context.scene.collection.objects.link(o)
 
 
 def wood_mat(name, dark, light, rough=0.4):
@@ -1579,7 +1768,7 @@ def build_hatch():
 BUILDERS = {"lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
             "menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
             "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
-            "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano,
+            "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano, "crop": build_crop,
             "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench,
             "rowboat": build_rowboat, "fishing_boat": build_fishing_boat}
 

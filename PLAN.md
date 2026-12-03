@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (T102). It changes only docs, `tools/` and a mock-up, so CI skips it and it has no check. Then the next card is T103.
-- **Model:** top model (T103's card)
+- **Before starting:** check that this session's pull request (T103) has a green CI check, then merge it (never a red one); its "Style check" step on the summary page should read "all in range" or list only what the push changed. Then the next card is T104.
+- **Model:** top model (T104's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T103 The ground decals, rendered (the crops, heather tufts, flowers and rug as 3D decals). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T104 The haystack, the scarecrow and the ship, rendered (Blender props in `render_props3d.py` in place of `gen_props.py`'s drawings). One task, then open a pull request and stop.
 
 - **No side card for now:** T69 is in (PR #145).
 
@@ -893,7 +893,7 @@ question), the art lead (PASS, or one revise round), then the owner's tap answer
 once. Budgets from T97–T100's run (85–185 calls for budgets of 65–75, mostly draft rounds): these are
 smaller pieces with no route tests, so 60, and at most three draft rounds before the owner's word.
 
-- [ ] **T103 The ground decals, rendered** — model: top model (budget 60) — `final`
+- [x] **T103 The ground decals, rendered** — model: top model (budget 60) — `final`
   - Why: the painted crops (`decal_wheat_*`, `decal_sprouts_*`: flat 91-100%, pure colour 100%), the
     heath's `decal_tuft_*` (pure colour 69%), the grass's `decal_flowers_*` (white dots, flat 97%) and
     the rug (`decal_rug_0`, a clean drawn rectangle, flat 67%).
@@ -1242,6 +1242,7 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
 
 ## Parking lot (one line each; reviewed at gates)
 
+- T103: no map lists `"tuft"` (the heath's list has `"heather"`, Saltmere's other grounds none), so the rendered `decal_tuft_*` show nowhere; add `"tuft"` to the heath's or the grass's decals at a gate if wanted.
 - T96's `build_shore` adds ~120 ms to Saltmere's load (a GDScript pass over 65k tiles); if the phone's load feels slow at Gate 13c or 14, bake the shore field in `gen_world.py` instead.
 
 ## Log

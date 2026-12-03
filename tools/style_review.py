@@ -58,10 +58,24 @@ def status(strict=False):
     if strict and todo: sys.exit(1)
 
 
+_LAYOUT = None
+
+
+def sprite_layout():
+    global _LAYOUT
+    if _LAYOUT is None:
+        t = open("data/sprites.gd").read()
+        _LAYOUT = json.loads(t[t.index(":=") + 2:].strip().split("\n")[0])
+    return _LAYOUT
+
+
 def cell(files, label, verdict):
     pick = next((f for f in files if "Idle_180" in f or "Idle_135" in f), files[0])
     im = Image.open(pick).convert("RGBA")
     if "hedge" in pick: im = im.crop((0, 0, 128, 64))
+    if pick.startswith("sprites/"):  # a strip of frames: show the first, at up to 2x (data/sprites.gd's frame size)
+        lay = sprite_layout().get(pick.split("/")[1], {}).get(os.path.basename(pick)[:-4])
+        if lay: im = im.crop((0, 0, lay[0], lay[1]))
     k = min((CW - 16) / im.width, (CH - 52) / im.height, 2.0)
     im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
     bg = Image.new("RGBA", (CW, CH), (58, 54, 46, 255))
@@ -129,4 +143,5 @@ def main(av):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    try: main(sys.argv[1:])
+    except BrokenPipeError: pass

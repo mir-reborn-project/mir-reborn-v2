@@ -28,7 +28,7 @@ EXCEPT = [
     (r"rock_quay_(side|end|turn)", "seen edge-on or end-on, the quay's granite is one flat face"),
     (r"prop_(bench|hurdle|lens)", "plain sawn boards, woven hurdle and glass lens are broad even surfaces"),
     (r"prop_crates", "passed at Gate 12b; scrubbed deal boards read warm"),
-    (r"sprites/hero_w_", "weapon sprites: small, metal-tinted; T102 audits them"),
+    (r"sprites/hero_w_[fm]_rusty", "the rusty blade: dull rust passed by the art lead (T102 review)"),
 ]
 
 # Not measured: light, photos graded by the shader, water, UI, items (STYLE.md "Not measured").

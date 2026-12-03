@@ -1,4 +1,124 @@
 {
+ "sprites/barkeep": {
+  "date": "2026-12-03",
+  "hash": "64d113c856d4",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/boar": {
+  "date": "2026-12-03",
+  "hash": "f2ec219d7cbf",
+  "note": "rule 3: one even near-black, no bristle, crest, paler snout or mud; a dark silhouette (flat 55%)",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_bar": {
+  "date": "2026-12-03",
+  "hash": "52c357b97a65",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_bar2": {
+  "date": "2026-12-03",
+  "hash": "0135ba66c3db",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_e": {
+  "date": "2026-12-03",
+  "hash": "1a7751998306",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_stand": {
+  "date": "2026-12-03",
+  "hash": "c66ab8c991b4",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/drinker_w": {
+  "date": "2026-12-03",
+  "hash": "0235fbcea14a",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_w2": {
+  "date": "2026-12-03",
+  "hash": "cbfab9c015fa",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drowned": {
+  "date": "2026-12-03",
+  "hash": "1431a25a0a9d",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/farmer": {
+  "date": "2026-12-03",
+  "hash": "faf5325eaa12",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_ashcaller_f": {
+  "date": "2026-12-03",
+  "hash": "67a138c48048",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_ashcaller_m": {
+  "date": "2026-12-03",
+  "hash": "00ce8f57a9a1",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_saltbinder_f": {
+  "date": "2026-12-03",
+  "hash": "4af04d382785",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_saltbinder_m": {
+  "date": "2026-12-03",
+  "hash": "ce24ec559618",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_sellsword_f": {
+  "date": "2026-12-03",
+  "hash": "3559a1a8fc53",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_sellsword_m": {
+  "date": "2026-12-03",
+  "hash": "cbbd141b86e2",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/fox": {
+  "date": "2026-12-03",
+  "hash": "4d3d8a63b7c2",
+  "note": "rules 1,4: bought pack in another style (fox.zip), glossy candy-red many-tailed fox; the board's No row",
+  "verdict": "REVISE"
+ },
+ "sprites/gravedigger": {
+  "date": "2026-12-03",
+  "hash": "4a293aee0571",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hare": {
+  "date": "2026-12-03",
+  "hash": "8e3fe01ce282",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_f_bare": {
+  "date": "2026-12-03",
+  "hash": "2210369ef565",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
  "sprites/hero_ashcaller_f_ember": {
   "date": "2026-12-03",
   "hash": "d5f742996e63",
@@ -117,6 +237,126 @@
   "date": "2026-12-03",
   "hash": "56983ed2710b",
   "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_ember": {
+  "date": "2026-12-03",
+  "hash": "30890a975af7",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_leather": {
+  "date": "2026-12-03",
+  "hash": "544486887214",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_padded": {
+  "date": "2026-12-03",
+  "hash": "cb44c0c436ac",
+  "note": "rule 4: loud mustard-gold quilted jacket (pure colour 18%), not faded cloth",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_f_bronze": {
+  "date": "2026-12-03",
+  "hash": "5d3eeda8aedb",
+  "note": "rules 3,4: clean glossy even orange blade (sat 0.63); needs dull patinated bronze, worn edges; WEAPONS[bronze] also arms the sentry",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_f_fang": {
+  "date": "2026-12-03",
+  "hash": "5cc71649bcb6",
+  "note": "rules 2,5: flat dark-red blade fill (46% flat), five identical evenly spaced cone teeth",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_f_rusty": {
+  "date": "2026-12-03",
+  "hash": "14f8f89dcd12",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_w_f_sabre": {
+  "date": "2026-12-03",
+  "hash": "a8cd07b88532",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_w_m_bronze": {
+  "date": "2026-12-03",
+  "hash": "df04427f7601",
+  "note": "rules 3,4: clean glossy even orange blade (sat 0.63); needs dull patinated bronze, worn edges; WEAPONS[bronze] also arms the sentry",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_m_fang": {
+  "date": "2026-12-03",
+  "hash": "ec05183b1302",
+  "note": "rules 2,5: flat dark-red blade fill (46% flat), five identical evenly spaced cone teeth",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_m_rusty": {
+  "date": "2026-12-03",
+  "hash": "f54f9236e8f1",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_w_m_sabre": {
+  "date": "2026-12-03",
+  "hash": "dbc3e48a2edf",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hind": {
+  "date": "2026-12-03",
+  "hash": "80e85d8bb063",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/merchant": {
+  "date": "2026-12-03",
+  "hash": "a4cfd53d4bf5",
+  "note": "rule 5: his pack is a bare box, square corners, one flat colour, no straps or sag (back views)",
+  "verdict": "REVISE"
+ },
+ "sprites/pianist": {
+  "date": "2026-12-03",
+  "hash": "73b658e15a36",
+  "note": "rules 2,5: his bench is a flat-brown slab on four square legs",
+  "verdict": "REVISE"
+ },
+ "sprites/rook": {
+  "date": "2026-12-03",
+  "hash": "e8d2e35d0cb8",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/sentry": {
+  "date": "2026-12-03",
+  "hash": "2a21e8749c90",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/skeleton": {
+  "date": "2026-12-03",
+  "hash": "fb212426e539",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/stag": {
+  "date": "2026-12-03",
+  "hash": "6f1834ceaa13",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/townsfolk": {
+  "date": "2026-12-03",
+  "hash": "bacd4cc10cde",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/townsfolk_f": {
+  "date": "2026-12-03",
+  "hash": "4e7041d89c71",
+  "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
  "sprites/warden": {

@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T100b) has a green CI check, then merge it (never a red one). T100b is done: the lighthouse's door is a portal into its storey, where a slim iron stair winds round a stone column; its foot takes you up to the light room (the big lens, glazing round it, a hatch back down). Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for ten minutes, using the dev menu to reach anything far away: the town's rampart, quay wall, shore and rocks, the boat out to the island, the lighthouse and its stair to the light room, the palette (Dev menu, Hero tab), and Odric's potions and salts.
-- **Model:** top model
+- **Before starting:** merge this session's pull request (#164, the style gate: `.md` files, `tools/style_board.py` and the board, so no check; merge it). T100b (#162) is already on `main`. This session wrote STYLE.md and its board (approved by the owner as drawn, the stall awnings on the replace list, the art lead adopted) and the two cards before Gate 13c.
+- **Model:** Sonnet (T101's card)
 - **Paste this as the first message:**
 
-  > Gate 13c review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T101 The art check and the art lead (`tools/style_check.py` measures art against STYLE.md's ranges, CI lists what falls outside, `.claude/agents/art-lead.md` reviews every draft sheet before the owner sees it). One task, then open a pull request and stop.
 
 - **No side card for now:** T69 is in (PR #145).
 
@@ -125,13 +125,16 @@ faster:
 - **Sketch or final.** Every card is marked `sketch` or `final`.
   *Sketch*: existing or placeholder art, or a test a card asks for (a
   render, fetched sounds); expected to change; done when it works and
-  reads. *Final*: held to the slice's look (see "The slice"). Until Gate
+  reads. *Final*: held to the slice's look (see "The slice"). Both are
+  held to STYLE.md (see "Style"). Until Gate
   12d only work inside the slice could be final; the owner passed the
   slice there, so any art card may be `final` now.
 - **The v0.1 fence.** No new maps, zones, building kinds or game systems
   outside the v0.1 box below (the gyms in T36 are test maps, not content).
   An idea outside it goes to Later under "v0.2", one line.
 - **No subagents, no web search, no artifacts, no long explanations.**
+  One exception (owner, 2026-12-03): the art lead, once per draft sheet,
+  as "Style" says.
 - **Verifying.** Either run the headless playthrough locally with the output
   cut short (`… -s tools/tests/playthrough.gd 2>&1 | tail -15`), or push and
   read the CI pass/fail table. At most **3** verification runs per task.
@@ -299,6 +302,28 @@ It is the look every other area is judged against. Passed at Gate 12d
 `final` now, and since Gate 13 places are also held to "Places made for
 the camera".
 
+## Style (owner, 2026-12-03)
+
+`STYLE.md` and its board (`tools/mockups/style_board.png`, approved by the
+owner as drawn) are the look every piece of world art is held to: rendered
+in Blender from photographed materials, worn and muted, one sun, real size;
+nothing painted in code or drawn by hand. Owner: "a whole lot of work
+happens before I see its not right", so from T101 every sheet of new art
+passes two checks before it is sent to the owner:
+
+1. **The art check.** `python3 tools/style_check.py <the new PNGs>` against
+   STYLE.md's ranges; an OUT piece is fixed or named in the sheet's tap
+   question, never sent silently. CI lists what a push puts out of range on
+   its summary page ("Style check"; it never fails the run).
+2. **The art lead.** The `art-lead` agent (`.claude/agents/art-lead.md`)
+   gets the sheet, which shows the board's Yes row beside the draft, and
+   answers PASS or REVISE with at most five fixes, each naming a STYLE.md
+   rule. On REVISE the session fixes them in one more draft round and
+   sends that to the owner whatever the second verdict (one send-back at
+   most, so it never loops). Both verdicts go in the Log beside the
+   owner's answer. It judges look only, never the card's choices; the
+   owner has the final say.
+
 ## Places made for the camera (owner, Gate 13)
 
 T64b's town was approved as a plan drawn from above and failed in the game
@@ -424,8 +449,9 @@ and preview rounds are where the calls go, so keep to the rounds a card
 names.
 
 The town before anything else (owner, 2026-12-01: "Lets finish the town
-before we do other things"): the main line runs T94b–T100c and Gate 13c
-before the dungeons; nothing is moved ahead of it.
+before we do other things"): the main line runs T94b–T100c, the style
+gate (T101–T102, owner, 2026-12-03: "Before") and Gate 13c before the
+dungeons; nothing is moved ahead of it.
 
 **A draft first, then the full set once** (owner, 2026-12-01; T97–T100,
 which render new art). Before its full set a card renders the few pieces
@@ -434,7 +460,8 @@ first card to need it adds the switch to `render_buildings.new_scene`,
 whose scene `render_rocks.py` uses too), places them in the gym or
 the town, and shoots them from the game camera at 1920×1080: one sheet
 `tools/mockups/<card>_draft.png` (the card's one look before its final
-one). The session sends the sheet to the owner with one or two tap
+one). From T101 the sheet passes the art check and the art lead first
+("Style"). The session sends the sheet to the owner with one or two tap
 questions and waits for the answer; the answer goes in the Log. A "no"
 means another draft round, never a full render. Then the full set renders
 once:
@@ -766,6 +793,94 @@ once:
     portal step), the interiors' art scripts, `tools/tests/interior.gd`,
     `CLAUDE.md`.
 
+### The style gate (owner, 2026-12-03)
+
+Owner: "Some of the renders come out cartoon like and other look like the
+rough pixel art of the 2000s which is what im going for"; "Before we
+attempt massive upgrade, how can we generate consistency. Especially if im
+the final say and a whole lot of work happens before I see its not right."
+The answer: STYLE.md and its board (approved 2026-12-03), a check by
+numbers and an art lead before any sheet reaches the owner ("Style"), and
+an audit of what is already in the game. Asked where: "Before" T100b,
+which PR #162 had already built, so straight after it. No new art here:
+the replacements are cards T102 writes.
+
+- [ ] **T101 The art check and the art lead** — model: Sonnet (budget
+  30) — `sketch`
+  - `tools/style_check.py` (numpy and Pillow; `stats` from
+    `tools/style_board.py`): `style_check.py <png ...>` prints each file's
+    kind, numbers and `PASS`/`OUT` (which range) against STYLE.md's table;
+    `--changed <base>` the PNGs added or changed since `<base>`
+    (`origin/main` by default); `--all` every art file. One line per
+    asset, not per frame: a character set's frames are measured together
+    (`sprites/<set>/`), as are a piece's variants. Kinds by path as in
+    STYLE.md's table; the "Not measured" paths are skipped.
+  - Calibrate: set the ranges so every piece in `style_board.py` `YES`
+    and the slice's passed art (the kit's buildings, `rock_*`, the
+    plaza's props, the heroes and townsfolk) passes and every `NO` and
+    `NO_TOO` piece is OUT, except the ship, which the numbers can't see
+    (STYLE.md says why). A passed piece that still measures out goes in
+    `EXCEPT` (a path pattern and one line of why: the quay's side pieces,
+    seen edge-on, are flat granite). Write the final ranges into
+    STYLE.md's table.
+  - CI: `build.yml`'s build job gains a step after the tests
+    (`if: always()`, `continue-on-error: true`) that installs numpy and
+    Pillow, runs `--changed` against the push's base and writes the OUT
+    lines to the run's summary page under "Style check" ("all in range"
+    when none).
+  - The art lead: `.claude/agents/art-lead.md` (tools: Read, Glob, Bash
+    for `style_check.py` only; no edits). Its brief: it is given a sheet
+    (a PNG path), the card's name and the new PNGs; it reads STYLE.md and
+    the board, views the sheet, runs the art check on the PNGs, and
+    answers `PASS` or `REVISE` with at most five fixes, each naming the
+    STYLE.md rule it breaks and where on the sheet; it judges look only
+    (materials, wear, colour, scale, light, "would it sit beside the
+    cottage"), never layout, gameplay or what the card chose, and
+    answers in under 200 words.
+  - Test: `python3 tools/style_check.py --all` lists every `NO`/`NO_TOO`
+    piece but the ship as OUT and no `YES` piece; one run of the art lead
+    on `tools/mockups/rampart.png` (T98's final sheet) and one on a sheet
+    of the board's No row cut from `style_board.png` (it should say
+    REVISE); both verdicts in the Log. CI's "Style check" seen on the
+    pull request's run.
+  - Images: none.
+  - Files: new `tools/style_check.py`, `tools/style_board.py`, new
+    `.claude/agents/art-lead.md`, `.github/workflows/build.yml`,
+    `STYLE.md`, `CLAUDE.md` (the art check and the art lead, one line
+    each).
+
+- [ ] **T102 The style audit** — model: top model (budget 25) — `sketch`
+  - Why: raise the floor before more detail. Every piece already in the
+    game below the board becomes a card, in the owner's order, instead
+    of a surprise at a gate.
+  - `style_check.py --all`; one sheet `tools/mockups/style_audit.png`
+    (`style_board.py --audit`): the board's Yes row along the top, then
+    every OUT asset (one cell an asset, worst first, grouped: decals,
+    block textures, props, characters), its numbers under it. The art
+    lead reviews the sheet first (its first real use: where does it
+    disagree with the numbers? Log it).
+  - Already known (the board): the crops (`decal_wheat_*`,
+    `decal_sprouts_*`) and `decal_tuft_*`, the hedges, the haystack,
+    scarecrow, ship and cave mouth, the fox, the stall awnings. Worth a
+    look from this session's survey: `decal_flowers_*` (flat white dots),
+    `decal_rug_0`, the hero's weapons (`hero_w_*_bronze` saturation 0.62,
+    `hero_w_*_fang` flat 70-77%), the rook (flat 57%), the boar (little
+    detail), `items/` (saturated icons; the UI's call).
+  - Sends the sheet to the owner with tap questions: which go, and when
+    (before Gate 13c, after it, or with the dungeons). The answer goes in
+    the Log.
+  - Writes one card per group in the owner's order, each saying how it is
+    made under STYLE.md (crops and tufts as 3D decals by
+    `render_props3d.py`, like the ferns; hedges as rendered pieces in
+    `render_rocks.py`'s way, like the rampart; the haystack, scarecrow,
+    ship and cave mouth as Blender props; the fox by `render_chars.py`,
+    like the deer and boar; the awnings from a photographed canvas in
+    `awning_cloth`), each with "Draft first", the art check and the art
+    lead; budgets from T97–T100's run. No game code.
+  - Images: the audit sheet, sent to the owner.
+  - Files: `PLAN.md`, `tools/style_board.py`,
+    `tools/mockups/style_audit.png`, `STYLE.md` (the off-style list).
+
 ### Mir's scale: the supply run (beside the Gate 13b fixes)
 
 - [x] **T69 Potions you carry, salts that take you home** — model: Sonnet
@@ -1058,3 +1173,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-12-02 | Owner request: every ability's effect in motion (effects side project into the game) | DONE (first pass) | ~45 | local `run_all.sh` (see the pull request) | Owner, after the Shoulder Rush / Bind the Drowned mock-ups: "implement them in motion", all designed effects, build now (overriding "Side project: effects"' cards-at-a-gate rule for this once). New `fx.gd` (three layers: floor, among the actors, above the light), `fx/` textures from `tools/fx/gen_fx.py`, hooks in `main.gd` (`use_ability`, `_process`, `update_lights`, `_ready`), `tools/tests/fx.gd` in `run_all.sh`. Rules unchanged (Reaper still 1 tile). Not done: the flipbook atlas, Iron Skin's stone shader, the Drowned rising out of the water (it fades in); the owner judges the motion in the web build. |
 | 2026-12-03 | Owner request: the Saltbinder against its mock-ups; the Drowned Captain (first playable) | DONE | ~60 | local `run_all.sh` (see the pull request) | Owner: the Saltbinder's abilities "did not work as we planned" (the familiar raising five skeletons was designed, never built); then "do this": the gap fixes, and a first playable familiar: the Binding tree became his (Bind the Drowned gone), named the Drowned Captain with his drowned sailors (owner). New `crew.gd`, `rise.gdshader`, `tools/fx/vs_game.py`; hooks in `main.gd` (monsters can now hit allies: `aim_for`, `crew.bite`, the hands' slow); `data/talents.gd` Binding rewritten (Grasping Deep for Two Bound); `fx.gd` fixes. Not done: Bone Link, debuff stacks, the Captain's render, balance. |
 | 2026-12-03 | T100b The lighthouse's interior: a stair to the light room | DONE | ~85 (budget 60; two draft rounds, the owner said carry on at 63) | local `run_all.sh`: all pass (interior's template check fixed after the first run: its fallback far tile held a cask) | The door (69, 81) is portal `8` on the boardwalk (`town.py` PIECES gives the lighthouse its door) into `data/interiors.gd` "lighthouse": the 6x6 storey, its corner tiles wall (rounded corners), a 3x3 stair `lhstair3x3` round a central stone column (`render_props3d.py` `build_lh_stair`) whose foot `U` (a portal, Mir's way: no climb on screen) leads to `light_room()` ("lighthouse_top": a 5x5 floor with cut corners, the far walls glazing from `gen_tiles.py lantern`, the lens `build_lens` in the middle, the hatch decal `build_hatch` as portal `D` down to `Q` beside the stair's foot). Draft 1 (`tools/mockups/lighthouse_draft.png`), owner: "Slimmer, open" stair, "Lens bigger"; draft 2 (`lighthouse_draft2.png`): yes, treads a shade lighter. Departure: a one-line hook in `world.gd` `build_structure` (a map's `"free_standing"` kinds get the L-houses' narrow see-through rule), since the buildings' rule faded the whole stair whenever the hero stood level with its front corner (the door's tile, the stair's foot). |
+| 2026-12-03 | Owner request: quality control, an art lead (the style gate) | DONE (planning; cards T101–T102) | ~35 | none (`.md` files, `tools/style_board.py` and a mock-up: CI skips) | Step check: `main` at #159's merge; PR #162 (T100b, green, run 358) open, so this branch merged it and the cards go straight after T100b (owner asked "Before" T100b). Measured every art file (saturation, flat fill, pure colour, detail; `tools/style_board.py` `stats`): Blender renders of photographed materials measure saturation 0.22–0.36, flat 1–23%, pure colour 0%; what reads cartoon was painted in code (`gen_tiles.py` crops, tufts, hedges: up to 100% flat and pure colour), drawn by hand (`gen_props.py`) or bought (`fox.zip`, saturation 0.79). Board `tools/mockups/style_board.png` (Yes, No, the awnings, colours, T98's shot, five rules); the owner's three taps: the split as drawn, the stall awnings replaced, the art lead adopted (one send-back at most). New: STYLE.md, PLAN.md's "Style" section, the subagent exception, T101 (the check, CI's summary line, `.claude/agents/art-lead.md`), T102 (the audit, the replacement cards in the owner's order). The numbers miss shape (the drawn ship passes them), so the art lead's eye stays. |

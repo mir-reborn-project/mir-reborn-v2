@@ -125,6 +125,12 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/cave_mouth.png": {
+  "date": "2026-12-03",
+  "hash": "4cb4f26367c7",
+  "note": "rule 1: the board's No row: a hand-drawn hole with a flat gradient",
+  "verdict": "REVISE"
+ },
  "tiles/saltmere/decal_branches.png": {
   "date": "2026-12-03",
   "hash": "63ae651f2cd0",
@@ -243,6 +249,132 @@
   "date": "2026-12-03",
   "hash": "d0e014ef4312",
   "note": "rule 1: drawn in code, line strands and dot pods; should be a 3D decal",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/hedge_side.png": {
+  "date": "2026-12-03",
+  "hash": "81e75717b0e0",
+  "note": "rules 1,2,5: the board's No hedge: flat green stamped with hex dots; a bare green box, square lid, nothing over the lip",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/hedge_top.png": {
+  "date": "2026-12-03",
+  "hash": "f2b6919fdc83",
+  "note": "rules 1,2,5: the board's No hedge: flat green stamped with hex dots; a bare green box, square lid, nothing over the lip",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bar1x2.png": {
+  "date": "2026-12-03",
+  "hash": "4660e42bf22a",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bar2x1.png": {
+  "date": "2026-12-03",
+  "hash": "3e370ea52130",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_barrel.png": {
+  "date": "2026-12-03",
+  "hash": "d716ef2c39b6",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_barrow2x2.png": {
+  "date": "2026-12-03",
+  "hash": "8ddf7b7254da",
+  "note": "rules 5,2: plain grey cuboid stones, the mound's grass texture smeared and stretched",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bed2x1.png": {
+  "date": "2026-12-03",
+  "hash": "aeb4e2862d95",
+  "note": "rules 3,4: clean bright white sheet and pillow, reads new",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bench.png": {
+  "date": "2026-12-03",
+  "hash": "151ce294e543",
+  "note": "rule 5: three bare square slabs, no bevel, wear or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bench1x2.png": {
+  "date": "2026-12-03",
+  "hash": "22c474513090",
+  "note": "rules 5,3: flat evenly painted maroon panels, square edges, no chips (flat 64%)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_burnt.png": {
+  "date": "2026-12-03",
+  "hash": "9c210d100458",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_bush.png": {
+  "date": "2026-12-03",
+  "hash": "cff67cc4286b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_cairn.png": {
+  "date": "2026-12-03",
+  "hash": "39ca954ca320",
+  "note": "rule 5: a heap of identical grey cubes",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_chair.png": {
+  "date": "2026-12-03",
+  "hash": "b84899dbb213",
+  "note": "rules 3,4: spotless bright-white paint",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_chest.png": {
+  "date": "2026-12-03",
+  "hash": "bf4a1daad894",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_counter1x2.png": {
+  "date": "2026-12-03",
+  "hash": "5e994a6382ca",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_counter2x1.png": {
+  "date": "2026-12-03",
+  "hash": "3b6dcf5865ae",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_crates.png": {
+  "date": "2026-12-03",
+  "hash": "9a90a7a3be33",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_deadtree.png": {
+  "date": "2026-12-03",
+  "hash": "e42293034073",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_fishing_boat.png": {
+  "date": "2026-12-03",
+  "hash": "508509717b57",
+  "note": "rules 2,5: untextured primitives: smooth tan sail cylinder, flat slab net with cube floats, plain frames, clean cream gunwale",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_goods.png": {
+  "date": "2026-12-03",
+  "hash": "d3cb46397a37",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_handcart.png": {
+  "date": "2026-12-03",
+  "hash": "ae2a4d2105e2",
+  "note": "rule 5: dead-straight square planks, square shafts and legs, dark disc wheels; nothing worn",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_stall3x1.png": {
@@ -419,6 +551,18 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_side.png": {
+  "date": "2026-12-03",
+  "hash": "0731f43c9cfe",
+  "note": "rules 5,3: repeats at half its width on a bare box face, no lip, ledge or damp foot; brown, unlike the Yes row's grey rock",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_top.png": {
+  "date": "2026-12-03",
+  "hash": "36d3f3ffdadc",
+  "note": "rules 4,2,5: mustard olive (sat 0.74), smeared blotches, no grain; a flat lid",
+  "verdict": "REVISE"
+ },
  "tiles/warrens/decal_ash.png": {
   "date": "2026-12-03",
   "hash": "1848ca7d7c23",
@@ -435,6 +579,18 @@
   "date": "2026-12-03",
   "hash": "43c9bf915563",
   "note": "rules 1-2: even 2 px pen stroke with twig branches (gen_tiles.py crack), no broken lip or grit; reads as a twig",
+  "verdict": "REVISE"
+ },
+ "tiles/warrens/wall_side.png": {
+  "date": "2026-12-03",
+  "hash": "e3acea5406da",
+  "note": "rules 5,3: straight even brick courses, one strip repeated block to block; corridors read as long boxes; no damp at the foot",
+  "verdict": "REVISE"
+ },
+ "tiles/warrens/wall_top.png": {
+  "date": "2026-12-03",
+  "hash": "54a83f13fb3f",
+  "note": "rules 4,5: orange-red flecks (sat 0.50), a uniform streaked lid with square edges",
   "verdict": "REVISE"
  }
 }

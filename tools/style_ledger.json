@@ -179,6 +179,126 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_quay_run4.png": {
+  "date": "2026-12-03",
+  "hash": "70a6245d00d3",
+  "note": "rule 5 (3): three even courses of square-edged blocks, identical coping, ruler-straight top; no chipped arrises, weed in joints or damp band",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_side2.png": {
+  "date": "2026-12-03",
+  "hash": "3fc7ca450a3f",
+  "note": "rule 5: coping seen from above is one unbroken grey bar with square ends; no joints, chips, weed or wet stain",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_side4.png": {
+  "date": "2026-12-03",
+  "hash": "c3b97730f691",
+  "note": "rule 5: coping seen from above is one unbroken grey bar with square ends; no joints, chips, weed or wet stain",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_steps.png": {
+  "date": "2026-12-03",
+  "hash": "a31556f658ef",
+  "note": "rule 5: voxel stair, identical square treads and risers, no worn nosings or chips",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_turn.png": {
+  "date": "2026-12-03",
+  "hash": "48624cb760b0",
+  "note": "rule 5: square box corner, side leg a plain grey slab",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "1f950742347d",
+  "note": "rule 5: watch platform a cage of identical square posts and rails; no lean, braces, lashings or worn ends",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "3dae53a16764",
+  "note": "rule 5: watch platform a cage of identical square posts and rails; no lean, braces, lashings or worn ends",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_end.png": {
+  "date": "2026-12-03",
+  "hash": "64c4f8c203ef",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_end_e.png": {
+  "date": "2026-12-03",
+  "hash": "7d0cb64f3ff2",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_ey2.png": {
+  "date": "2026-12-03",
+  "hash": "26afab35f0df",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_ey4.png": {
+  "date": "2026-12-03",
+  "hash": "4dba93b366cc",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_gate_ey.png": {
+  "date": "2026-12-03",
+  "hash": "2c8d238c09f2",
+  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_gate_x.png": {
+  "date": "2026-12-03",
+  "hash": "688fcd6fc3ac",
+  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_gate_y.png": {
+  "date": "2026-12-03",
+  "hash": "c209d342ad4a",
+  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_x2.png": {
+  "date": "2026-12-03",
+  "hash": "156d2097f72d",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_x4.png": {
+  "date": "2026-12-03",
+  "hash": "cd2761f23818",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_y2.png": {
+  "date": "2026-12-03",
+  "hash": "008d51f6f9d2",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_y4.png": {
+  "date": "2026-12-03",
+  "hash": "da13a0620b63",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "f662d541d23d",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "edcf31ef9d01",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
  "tiles/warrens/decal_ash.png": {
   "date": "2026-12-03",
   "hash": "1848ca7d7c23",

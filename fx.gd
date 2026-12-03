@@ -20,8 +20,9 @@ const TEX := {
 	"drop": preload("res://fx/fx_drop.png"), "pool": preload("res://fx/fx_pool.png"),
 	"cracks": preload("res://fx/fx_cracks.png"), "sigils": preload("res://fx/fx_sigils.png"),
 	"ash_back": preload("res://fx/fx_ash_back.png"), "ash_front": preload("res://fx/fx_ash_front.png"),
-	"salt_ring": preload("res://fx/fx_salt_ring.png"),
+	"salt_ring": preload("res://fx/fx_salt_ring.png"), "hand": preload("res://fx/fx_hand.png"),
 }
+const RiseShader := preload("res://rise.gdshader")
 const FLAT := 2.0 / 3.0          # the floor's squash (a 96 x 64 tile)
 const TX := 68.0                 # one tile's radius on screen, as the mock-ups measure it
 # Colours (EFFECTS.md section 6): each class's body, its runes, and its power move one step further.
@@ -119,6 +120,11 @@ func light(pos: Vector2, r: float, s: float, col: Color, t: float) -> void:
 func add_lights(add: Callable) -> void:
 	for l: Dictionary in lights:
 		add.call(l["pos"], l["r"], l["s"] * (1.0 - l["t"] / l["life"]), l["col"])
+	if buffs.has("brine"):   # the drops of brine catch a faint cold light, so they read in the dark
+		add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -40), 120.0, 0.45, TEAL)
+	for m: Dictionary in game.monsters:   # Marsh Rot: a faint sickly glow on the rotting foe
+		if rot_fx.has((m["spr"] as Object).get_instance_id()):
+			add.call(world(m) + Vector2(0, -30), 90.0, 0.5, Color(0.5, 0.85, 0.3))
 
 
 # A one-shot spray of particles (sparks, embers, grit, drops, salt).
@@ -263,7 +269,7 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 		"shoulder_rush":
 			rush(from, hits, empowered)
 		"bind_drowned":
-			later(0.0, bind.bind(empowered))
+			pass   # the Drowned Captain and his crew come up through rise() (crew.gd)
 		"iron_skin", "ash_ward", "brine_mend":
 			var kind := {"iron_skin": "iron", "ash_ward": "ash", "brine_mend": "brine"}[id] as String
 			if buffs.has(kind) and buffs[kind]["node"] != null:   # recast: remade next frame with its new colour
@@ -380,18 +386,23 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 	for k in 5:
 		angs.append(-PI / 2.0 + k * TAU / 5.0)
 		lv.append(1.0 if k < lit else 0.0)
-	rune_ring(from, set_, 92.0, angs, lv, col, core, true, 0.5, 0.5, emp)
+	if lit > 0 or emp or game.talents.rank("kindling" if fire else "sharp_salt") > 0:   # EFFECTS.md 4: no ring at rank 1
+		rune_ring(from, set_, 92.0, angs, lv, col, core, true, 0.5, 0.5, emp)
 	var tgt := world(hits[0]["m"])
 	var hand := from + facing_vec() * 14.0 + Vector2(0, -60)
 	var hg := spr("glow", glow, hand, col)
 	hg.scale = Vector2.ONE * 0.5
 	life(hg, 0.05, 0.08, 0.2)
 	var aim := tgt + Vector2(0, -40)
-	var t := clampf(hand.distance_to(aim) / 1400.0, 0.12, 0.32)
+	var t := clampf(hand.distance_to(aim) / (1400.0 if fire else 900.0), 0.12 if fire else 0.28, 0.32 if fire else 0.45)
 	var ball := spr("fireball" if fire else "charm", glow, hand, Color.WHITE if fire else Color(core, 1.0))
-	ball.scale = Vector2.ONE * (0.45 if fire else 0.6)
-	var trail := spray(ball, Vector2.ZERO, "spark", 26, {"one_shot": false, "explode": 0.0, "life": 0.35, "v0": 5.0, "v1": 30.0,
-			"gravity": Vector2(0, -20) if fire else Vector2(0, 30), "col": col, "s0": 0.15, "s1": 0.35})
+	ball.scale = Vector2.ONE * (0.45 if fire else 1.0)
+	if not fire:   # the charm glints as it turns: a small star at its heart (it is the same white as the burst)
+		var gl := spr("spark", ball, Vector2.ZERO, Color(1, 1, 1, 0.9))
+		gl.scale = Vector2.ONE * 0.9
+	var trail := spray(ball, Vector2.ZERO, "spark", 26 if fire else 34, {"one_shot": false, "explode": 0.0, "life": 0.35 if fire else 0.5,
+			"v0": 5.0, "v1": 30.0, "gravity": Vector2(0, -20) if fire else Vector2(0, 30), "col": col, "s0": 0.15 if fire else 0.25,
+			"s1": 0.35 if fire else 0.5})
 	var tw := ball.create_tween()
 	if fire:
 		tw.tween_property(ball, "position", aim, t)
@@ -576,52 +587,92 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 		light(tgt, 160.0 if not ram else 220.0, 1.0, col, 0.5))
 
 
-# Bind the Drowned (5c, second pass): black water opens on the floor with a faint cold glow deep
-# in it; the Drowned rises, water running off it. Two Bound: two pools. Power move: the water
-# deep blue, white salt crusting the rims, Tithe glyphs in salt.
-func bind(emp: bool) -> void:
-	for n: Dictionary in game.npcs:
-		if n["kind"] != "thrall" or n.get("fx_bound", false):
-			continue
-		n["fx_bound"] = true
-		var at: Vector2 = game.grid_to_screen(n["draw"])
-		var pool := spr("pool", ground, at, Color(0.86, 0.75, 1.6) if emp else Color.WHITE, false)
-		pool.scale = Vector2.ONE * 0.3
-		pool.create_tween().tween_property(pool, "scale", Vector2(0.6, 0.6), 0.3).set_ease(Tween.EASE_OUT)
-		life(pool, 0.05, 1.6, 0.7)
-		var deep := spr("glow", ground, at, Color(DEEP if emp else TEAL, 0.25))
-		deep.scale = Vector2(1.0, 1.0 * FLAT)
-		life(deep, 0.2, 1.2, 0.7)
-		light(at, 140.0, 0.45, DEEP if emp else TEAL, 2.2)
-		var body: Sprite2D = n["spr"]
-		var tint := body.modulate
-		body.modulate = Color(tint, 0.0)
-		var bt := body.create_tween()
-		bt.tween_property(body, "modulate", tint, 0.6)
-		var water := Color(0.42, 0.52, 0.9, 0.7) if emp else Color(WATER, 0.7)
-		spray(game.actors, at + Vector2(0, -50), "drop", 18, {"col": water, "add": false, "explode": 0.2, "life": 0.9,
-				"v0": 5.0, "v1": 30.0, "gravity": Vector2(0, 180), "radius": 12.0, "s0": 0.8, "s1": 1.1})
-		spray(game.actors, at + Vector2(0, 2), "glow", 24, {"col": Color(0.8, 0.86, 0.86, 0.8), "add": false, "life": 0.6,
-				"v0": 10.0, "v1": 40.0, "dir": Vector2(0, -1), "spread": 90.0, "gravity": Vector2(0, 160), "radius": 16.0, "s0": 0.03, "s1": 0.05})
-		if emp:
-			var crust := spr("salt_ring", ground, at, SALT, false)
-			crust.scale = Vector2(0.76, 0.76)
-			life(crust, 0.2, 1.4, 0.7)
-			var f := flat(ground, at)
-			for k in 3:
-				var a := -2.35 + k * 1.25
-				for row in [0, 1]:
-					var g := cell("tithe", k + 1, row)
-					g.position = Vector2(cos(a), sin(a)) * 76.0
-					g.rotation = a + PI / 2.0
-					g.scale = Vector2.ONE * 0.55
-					if row == 0:
-						g.modulate = Color(DEEP, 0.6)
-						g.material = add_mat
-					else:
-						g.modulate = SALT
-					f.add_child(g)
-			life(f, 0.2, 1.4, 0.7)
+# The Drowned Captain and his crew (crew.gd; EFFECTS.md 5c's black water and 5d's raising): each comes up out
+# of a pool of black water the size of a tile (the Captain's a little bigger), cut at the water line by
+# rise.gdshader as he climbs, water running off him, foam at the line. Power move: the water deep blue, and
+# round the Captain's a crust of white salt and Tithe glyphs in salt.
+func rise(n: Dictionary, big: bool, emp: bool) -> void:
+	var at: Vector2 = game.grid_to_screen(n["draw"])
+	var size := 0.52 if big else 0.42
+	var pool := spr("pool", ground, at, Color(0.86, 0.75, 1.6) if emp else Color.WHITE, false)
+	pool.scale = Vector2.ONE * size * 0.4
+	pool.create_tween().tween_property(pool, "scale", Vector2.ONE * size, 0.25).set_ease(Tween.EASE_OUT)
+	life(pool, 0.05, 1.5 if big else 1.2, 0.7)
+	var deep := spr("glow", ground, at, Color(DEEP if emp else TEAL, 0.25))
+	deep.scale = Vector2(size * 1.6, size * 1.6 * FLAT)
+	life(deep, 0.2, 1.1, 0.7)
+	light(at, 140.0, 0.45, DEEP if emp else TEAL, 2.0)
+	var body: Sprite2D = n["spr"]   # cut at the water line, climbing out as `sink` falls to 0
+	var mat := ShaderMaterial.new()
+	mat.shader = RiseShader
+	var depth := 110.0 if big else 90.0
+	mat.set_shader_parameter("sink", depth)
+	body.material = mat
+	var climb := func(v: float) -> void:
+		mat.set_shader_parameter("sink", v)
+	var tw := body.create_tween()
+	tw.tween_interval(0.15)
+	tw.tween_method(climb, depth, 0.0, 0.9 if big else 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func(): body.material = null)   # back to the plain sprite, so it batches again
+	var water := Color(0.42, 0.52, 0.9, 0.75) if emp else Color(WATER, 0.75)
+	for k in 3:   # water running off him as he climbs, falling back into the pool
+		later(0.25 + 0.2 * k, func():
+			spray(game.actors, at + Vector2(0, -40 - 14 * k), "drop", 10, {"col": water, "add": false, "explode": 0.3, "life": 0.7,
+					"v0": 4.0, "v1": 22.0, "gravity": Vector2(0, 200), "radius": 10.0, "s0": 1.0, "s1": 1.4}))
+	spray(game.actors, at + Vector2(0, 2), "glow", 26, {"col": Color(0.82, 0.88, 0.88, 0.85), "add": false, "life": 0.7,
+			"v0": 8.0, "v1": 36.0, "dir": Vector2(0, -1), "spread": 90.0, "gravity": Vector2(0, 150), "radius": 14.0, "s0": 0.03, "s1": 0.05})
+	if emp and big:
+		var crust := spr("salt_ring", ground, at, SALT, false)
+		crust.scale = Vector2.ONE * size * 1.3
+		life(crust, 0.2, 1.3, 0.7)
+		var f := flat(ground, at)
+		for k in 3:
+			var a := -2.35 + k * 1.25
+			for row in [0, 1]:
+				var g := cell("tithe", k + 1, row)
+				g.position = Vector2(cos(a), sin(a)) * 66.0
+				g.rotation = a + PI / 2.0
+				g.scale = Vector2.ONE * 0.5
+				if row == 0:
+					g.modulate = Color(DEEP, 0.6)
+					g.material = add_mat
+				else:
+					g.modulate = SALT
+				f.add_child(g)
+		life(f, 0.2, 1.3, 0.7)
+
+
+# A crew member falls: he goes down in a splash of dark water and grave dust, bone chips scattering.
+func sink(n: Dictionary) -> void:
+	var at: Vector2 = game.grid_to_screen(n["draw"])
+	smoke_puff(at, Color(0.5, 0.52, 0.48), 0.9, 0.8, Vector2(0, -6))
+	spray(game.actors, at + Vector2(0, -30), "glow", 14, {"col": Color(0.86, 0.82, 0.72, 0.9), "add": false, "life": 0.6,
+			"v0": 30.0, "v1": 90.0, "dir": Vector2(0, -1), "spread": 70.0, "gravity": Vector2(0, 300), "radius": 10.0, "s0": 0.03, "s1": 0.06})
+	spray(game.actors, at + Vector2(0, -20), "drop", 10, {"col": Color(WATER, 0.7), "add": false, "life": 0.6,
+			"v0": 20.0, "v1": 60.0, "dir": Vector2(0, -1), "spread": 80.0, "gravity": Vector2(0, 260), "radius": 8.0, "s0": 1.0, "s1": 1.3})
+
+
+# Grasping Deep: pale bony hands reach out of small dark holes round the foe, a cold grey mist round its
+# legs (the slow), at 75% opacity, no glow and no light (EFFECTS.md 5d, the owner: ghostly, no fluorescence).
+func hands(m: Dictionary) -> void:
+	var at := world(m)
+	var n := Node2D.new()
+	n.position = at + Vector2(0, 3)
+	n.modulate.a = 0.75
+	game.actors.add_child(n)
+	for k in 3:
+		var off := Vector2(randf_range(-22, 22), randf_range(-7, 9))
+		var hole := spr("glow", n, off, Color(0.02, 0.02, 0.02, 0.9), false)
+		hole.scale = Vector2(0.42, 0.42 * FLAT)
+		var h := spr("hand", n, off + Vector2(0, -2), Color(1, 1, 1), false)
+		h.centered = false
+		h.offset = Vector2(-22, -43)
+		h.flip_h = k % 2 == 1
+		h.scale = Vector2(0.9, 0.05)
+		h.create_tween().tween_property(h, "scale", Vector2(0.9, 0.9), 0.3).set_delay(0.06 * k).set_ease(Tween.EASE_OUT)
+	for k in 3:
+		smoke_puff(at + Vector2(randf_range(-16, 16), randf_range(-4, 4)), Color(0.62, 0.68, 0.7), 0.7, 1.0, Vector2(0, -8), 1.3)
+	life(n, 0.05, 0.7, 0.4, 0.75)
 
 
 # ---------------------------------------------------------------- every frame
@@ -652,24 +703,48 @@ func tick(delta: float) -> void:
 		var sg: Node2D = b["sigil"]
 		sg.position = hero_at + Vector2(0, -128 + bob)
 		sg.modulate.a = flick
-		for key in ["front", "back", "body"]:
+		for key in ["front", "back", "body", "over"]:
 			if b.has(key):
 				var part: Node2D = b[key]
-				part.position = hero_at + Vector2(0, 1 if key == "front" else -1)
+				part.position = hero_at + Vector2(0, 1 if key in ["front", "over"] else -1)
+		if b.has("over"):   # Brine Mend: a drop every 0.09 s on the spiral up the body
+			buffs[kind]["drop_t"] = float(buffs[kind].get("drop_t", 0.0)) - delta
+			if buffs[kind]["drop_t"] <= 0.0:
+				buffs[kind]["drop_t"] = 0.09
+				brine_drop(b["over"], b["water"])
 	for m: Dictionary in game.monsters:   # Marsh Rot: green rot drifting on the foe
 		var key: int = (m["spr"] as Object).get_instance_id()
 		var on: bool = m["alive"] and float(m.get("rot_t", 0.0)) > 0.0
 		if on and not rot_fx.has(key):
-			rot_fx[key] = spray(game.actors, world(m), "smoke1", 6, {"one_shot": false, "explode": 0.0, "life": 1.2, "add": false,
-					"col": Color(0.42, 0.62, 0.26, 0.45), "v0": 4.0, "v1": 14.0, "gravity": Vector2(0, -18), "radius": 14.0, "s0": 0.12, "s1": 0.22})
+			var holder := Node2D.new()   # at the foe's feet + a little, so the rot sorts in front of him
+			holder.position = world(m) + Vector2(0, 6)
+			game.actors.add_child(holder)
+			spray(holder, Vector2(0, -34), "smoke1", 10, {"one_shot": false, "explode": 0.0, "life": 1.6, "add": false,
+					"col": Color(0.5, 0.78, 0.3, 0.6), "v0": 4.0, "v1": 12.0, "gravity": Vector2(0, -14), "radius": 16.0, "s0": 0.25, "s1": 0.45})
+			rot_fx[key] = holder
 		if rot_fx.has(key):
-			var e: CPUParticles2D = rot_fx[key]
+			var e: Node2D = rot_fx[key]
 			if on:
-				e.position = world(m) + Vector2(0, -24)
+				e.position = world(m) + Vector2(0, 6)
 			else:
-				e.emitting = false
-				later(1.3, e.queue_free)
+				(e.get_child(0) as CPUParticles2D).emitting = false
+				later(1.7, e.queue_free)
 				rot_fx.erase(key)
+
+
+# One drop of brine on the spiral up the body: round and up from the feet, shrinking as it rises, dimmer on the
+# body's far side (Brine Mend, EFFECTS.md 5b).
+func brine_drop(parent: Node2D, col: Color) -> void:
+	var d := spr("drop", parent, Vector2(0, -6), col, false)
+	var a0 := randf() * TAU
+	var spin := func(q: float) -> void:
+		var a := a0 + q * TAU * 1.3
+		var r := lerpf(24.0, 12.0, q)
+		d.position = Vector2(cos(a) * r, -6.0 - q * 104.0 + sin(a) * r * 0.35)
+		d.modulate.a = (0.95 if sin(a) > 0.0 else 0.35) * (1.0 - q * 0.5)
+		d.scale = Vector2.ONE * lerpf(2.2, 1.0, q)
+	d.create_tween().tween_method(spin, 0.0, 1.0, 1.5)
+	later(1.55, d.queue_free)
 
 
 # A self-buff's lasting parts: the sigil above the head (glowing), the body effect (physical).
@@ -725,9 +800,11 @@ func make_buff(kind: String, emp: bool) -> Node2D:
 				spray(sig, Vector2(0, 82), "spark", 10, {"one_shot": false, "explode": 0.0, "life": 0.9, "radius": 34.0, "v0": 6.0,
 						"v1": 20.0, "gravity": Vector2(0, -12), "col": col if emp else EMBER, "s0": 0.15, "s1": 0.3})
 		"brine":   # drops of brine spiralling up the body; Salt Circle: plain white salt on the floor
-			var water := Color(0.32, 0.42, 0.9, 0.8) if emp else Color(0.62, 0.8, 0.88, 0.8)
-			spray(body, Vector2(0, -6), "drop", 14, {"one_shot": false, "explode": 0.0, "life": 1.3, "add": false, "radius": 20.0,
-					"v0": 0.0, "v1": 4.0, "gravity": Vector2(0, -80), "orbit": 0.6, "col": water, "s0": 0.8, "s1": 1.1})
+			var over := Node2D.new()   # the drops pass in front of the body (dimmer on its far side)
+			game.actors.add_child(over)
+			root.tree_exiting.connect(over.queue_free)
+			parts["over"] = over
+			parts["water"] = Color(0.5, 0.62, 1.0) if emp else Color(0.8, 0.94, 1.0)
 			if rich:
 				var salt := Node2D.new()
 				ground.add_child(salt)

@@ -338,11 +338,37 @@ set evenly round a circle.
     pool, a deep-blue glow beneath them. Both Drowned stand further out. The
     salt stays white (section 6's white core).
 
-## 5d. Familiars: the Crypt Keeper (working name)
+## 5d. Familiars: the Drowned Captain (was the Crypt Keeper)
 
-Storyboard: `tools/mockups/effects_crypt_keeper.png`. **Designed, not built.**
-The Keeper in the pictures is a stand-in: a skeleton with a drawn shroud
-and scythe.
+Storyboard: `tools/mockups/effects_crypt_keeper.png` (drawn as "the Crypt Keeper",
+a stand-in: a skeleton with a drawn shroud and scythe).
+
+**A first playable is in the game** (owner, 2026-12-03, `crew.gd`): the
+Binding tree became the familiar's, and Bind the Drowned left the game. The
+familiar is **the Drowned Captain**, and his skeletons are **his drowned
+sailors** (owner: "drowned captain, they can be his sailors"). Built so far:
+- the ability (id still `bind_drowned`, so saves keep it) raises the Captain
+  out of black water two tiles from the hero, for 40 s (Long Binding adds
+  10 s a rank); he follows the hero and strikes;
+- a sailor rises round him every 4 s, up to five, and a new one when one
+  falls; they go for the foes near the hero; they wear the Warrens' skeleton
+  sprites, tinted sea-green so they never read as the enemy's;
+- every 6 s he roars (no effect, the owner's invisible taunt) and every foe
+  within 3 tiles turns on him for 3 s. Monsters now hit the crew: a taunted
+  one goes for the Captain, one with a crew member beside it and the hero out
+  of reach bites that one. If the Captain falls, his crew sinks with him;
+- **Grasping Deep** (the capstone, in Two Bound's place): with all five up,
+  the hands grab at every foe within 3 tiles of a sailor each second, small
+  damage and half speed;
+- the power move raises three sailors with him, the water deep blue with salt
+  and Tithe glyphs round his pool;
+- each rises out of its pool of black water, cut at the water line as he
+  climbs (`rise.gdshader`), water running off him; one who falls goes down in
+  dark water and grave dust.
+
+Not yet built: Bone Link, the debuff stacks and their pips, the Captain's own
+render (he wears the Drowned's sprite, a little larger), a beckon for the
+taunt, and the numbers' balance.
 
 **The owner's design (2026-11-30).** The Saltbinder's familiar manager. It
 doesn't replace Salt Charm, which stays the class's signature attack.
@@ -409,20 +435,15 @@ and Bone Link's pale silver-blue strands, ghostly, with no light of their
 own (violet-indigo in its power move). Its power
 move takes Tithe's deep blue (section 6).
 
-**Open before any card:**
-- **Where it sits:** a fourth Saltbinder tree, Binding's tree turning Bind the
-  Drowned into the Keeper, or a capstone.
-- **v0.1 or v0.2:** it needs new systems. Today the one summon (Bind the
-  Drowned's thrall) strikes beside it and follows the hero, and monsters only
-  ever target the hero. The Keeper needs:
-  - allies the game manages, up to six;
-  - taunts, so monsters can target something other than the hero;
-  - debuffs that stack on a mob.
-- **The name:** "Crypt Keeper" is tied to the host of *Tales from the Crypt*,
-  and the game's names are original (CLAUDE.md). Candidates: the Bone Sexton,
-  the Barrow Warden, the Grave Steward.
-- **The numbers:** the pace of raising, the damage, the stack cap. They come
-  later, as for Cleave.
+**Decided (owner, 2026-12-03):**
+- **Where it sits:** the Binding tree became the familiar's; Bind the Drowned
+  left the game.
+- **When:** a first playable now (above): allies the game manages (up to six)
+  and a taunt are built; stacking debuffs wait for Bone Link's round.
+- **The name:** the Drowned Captain and his drowned sailors.
+
+**Still open:** the numbers (the pace of raising, the damage, the stack cap),
+balanced later, as for Cleave.
 
 ## 6. Elements and colours
 
@@ -468,7 +489,7 @@ gritty.
 | Salt Charm | Signature | A thrown charm glinting on its arc, a burst of salt crystals; the Tithe ring | Marsh Rot: green rot drifting on the foe | Drawn in code; Kenney `smoke_*` |
 | Brine Mend | Self-buff | A crystal sigil above the head; drops of brine spiralling up the body | Salt Circle: a richer sigil, plain white salt on the floor; power move: deep blue | Drawn in code |
 | Bind the Drowned | Other | Black water opens, a cold glow deep in it; the Drowned rises, streaming | Two Bound: two pools, one Drowned further out; power move: deep blue water, white salt on the rims, Tithe glyphs in salt | Drawn in code |
-| The Crypt Keeper (designed) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's tendrils from the hero, skeleton to skeleton, fading two links behind; silky silver-blue strands of smoke, no glow; a tile round them hurt each tick (two at a time, up to 10 passes; four, violet-indigo, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
+| The Drowned Captain (first playable; designed as the Crypt Keeper) | Familiar | Skeletons clawing up from the floor; a taunt of bone dust; hands from the floor (five up); Bone Link's tendrils from the hero, skeleton to skeleton, fading two links behind; silky silver-blue strands of smoke, no glow; a tile round them hurt each tick (two at a time, up to 10 passes; four, violet-indigo, in the power move) | Not set (section 5d) | Skeleton sprites; Kenney dust; drawn in code |
 
 **Cleave's rules change with its look** (owner, 2026-11-30): first rank strikes
 the three in front, not all within a tile. Reaper becomes the full turn,
@@ -567,6 +588,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-11-30 | The power move's colour | Firebolt, Flashfire, Cleave, Salt Charm | `tools/mockups/effects_power_colours.png`; step 5 of the three ladders and Flashfire's panels 7–9 recoloured | Owner: a slight colour change for the special version, thought through for all four | |
 | 2026-12-02 | Shoulder Rush, Bind the Drowned, second pass | rank 1, capstone, power move | `tools/mockups/effects_others.png` (panels 1–3 and 6–8); `effects_power_colours.png` (two rows added) | Owner: in the style settled on (few lines, no neon, physical), Battering Ram and Two Bound their capstones, each with its power move in the class's power colour. Gone: the speed lines, the star and arc, the glowing shockwave ring, the teal rims and sparkles. Now: blur, dust, skid marks, cracks, black water, foam, salt; crimson cracks and seared Fury glyphs, deep-blue water and Tithe glyphs in salt | The owner's verdict |
 | 2026-12-02 | Every ability, in motion in the game | 1–5, capstones, power moves | `tools/tests/fx.gd` (`fx_sheet.png`: two moments of each cast in the Warrens) | Owner: "implement them in motion", all of them, now. First pass: Cleave's sweep and half ring, Reaper's turn, column, thunder strike, cone and spikes; Firebolt's and Salt Charm's rings lighting with kill power, bolt and thrown charm, burst, echo; Wildfire's tongues; Flashfire's pillar, wave, crest and torches; the three sigils (flickering as they run out) with stone dust, ash strands and brine drops; Shoulder Rush and Bind the Drowned as in the second pass. Smooth tweens rather than the 10–15 fps flipbooks of section 3 | The owner's verdict in the web build; then the flipbook atlas (section 8), Iron Skin's stone on the body (a shader), the Drowned rising from its pool (it fades in) |
+| 2026-12-03 | The Saltbinder in the game; the Drowned Captain | gaps against the mock-ups; a first playable familiar | `tools/mockups/effects_vs_game.png` (every cast beside its mock-up, `tools/fx/vs_game.py`) | Owner: the Saltbinder's abilities "did not work as we planned" (the Crypt Keeper and his five skeletons were never built). Fixed: Brine Mend's drops on a real spiral with a faint light, a bigger thrown charm with a glint, Marsh Rot drifting in front of the foe with a sickly glow, the spell rings by the ladder (none at first rank). Built: the Drowned Captain and his sailors (owner's name; the Binding tree is his), rising out of black water two tiles out, a sailor every 4 s up to five, the taunt, monsters able to hit the crew, Grasping Deep's hands | Bone Link and the debuff stacks; the Captain's own render; the numbers |
 
 ## Sources
 

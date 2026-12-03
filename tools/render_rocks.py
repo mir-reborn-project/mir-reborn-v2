@@ -661,7 +661,10 @@ HEDGE_SHRUBS = ["plant_searsia_lucida_a", "plant_searsia_lucida_b", "plant_sears
 HEDGE_FOOT = ["plant_wild_rooibos_bush_a", "plant_wild_rooibos_bush_b", "plant_fern_02_b", "plant_fern_02_c"]
 HEDGE_PER_TILE = 4               # shrubs a tile along the line
 HEDGE_DEAD = 0.42                # the dead patches' share of a hedge's length (where its slow wave runs low)
-HEDGE_SAT = 0.72                 # the leaves' saturation (worn and muted: STYLE.md)
+HEDGE_LEAF = (0.47, 0.9, 0.78)   # the leaves' hue shift (0.5 none: toward olive), saturation and value (art lead, draft 1:
+                                 # "lavender", "frosted": matte now, no metallic or sheen from the model's packed map)
+HEDGE_DEAD_TINT = (0.5, 0.36, 0.2)      # a dead shrub's leaves: their grey times this brown
+HEDGE_TONE = (0.72, 0.5)         # the bank's grass: its tone, and how dark at the hedge's foot (damp, shaded)
 HEDGE = {
     "hedge_x2": dict(line=[(-0.5, 0), (1.5, 0)]), "hedge_x3": dict(line=[(-0.5, 0), (2.5, 0)]),
     "hedge_x4": dict(line=[(-0.5, 0), (3.5, 0)]),
@@ -695,7 +698,7 @@ def build_hedge(pid, spec, seed):
     L, LT = cum[-1], TILE_M * math.sqrt(2)
     up = np.array([0, 0, 1.0])
     free = bool(spec.get("free"))
-    height = build_bank(parts, rng, dict(spec, ditch=0, bank=HEDGE_BANK[:2], skirt=HEDGE_BANK[2]), W, cum, at, ("free" if free else "join", "join"))
+    height = build_bank(parts, rng, dict(spec, ditch=0, bank=HEDGE_BANK[:2], skirt=HEDGE_BANK[2], tone=HEDGE_TONE), W, cum, at, ("free" if free else "join", "join"))
     op = spec.get("gate")
     cut = (op[0] * LT, op[1] * LT) if op else None
     corners = list(cum[1:-1])
@@ -730,6 +733,10 @@ def build_hedge(pid, spec, seed):
             p, t, nn = at(ss)
             q = p + nn * rng.normal(0, 0.07)
             dead = slow(ss) < dead_at
+            if dead and rng.random() < 0.3:                   # a hole: the twigs alone
+                hole = True
+            else:
+                hole = False
             hgt = rng.uniform(*HEDGE_H) * (0.86 + 0.14 * quick(ss)) * taper(ss) * (0.78 if dead else 1.0) * (0.8 if extra else 1.0)
             var = HEDGE_SHRUBS[int(rng.integers(3))]          # the body: the larger, fuller shrubs
             if dead and rng.random() < 0.5:                   # thin places: a smaller shrub
@@ -738,14 +745,15 @@ def build_hedge(pid, spec, seed):
             sc = hgt / dz
             k = min(1.0, HEDGE_W / (max(dx, dy) * sc)) * rng.uniform(0.85, 1.1)      # squashed across the line
             yaw_line = math.atan2(t[1], t[0])
-            parts.hedge.append((var, q, ground(q) - 0.06, hgt, yaw_line, k, rng.uniform(0, 2 * math.pi), dead))
+            if not hole:
+                parts.hedge.append((var, q, ground(q) - 0.06, hgt, yaw_line, k, rng.uniform(0, 2 * math.pi), dead))
             r = max(dx, dy) * sc / 2
             for e in (-r, r):
                 for z in (0.0, hgt + 0.1):
                     bounds.append(q + t * e + up * z)
                     bounds.append(q + nn * e + up * z)
             if dead:                                          # bare twigs through the browned leaves
-                for _ in range(int(rng.integers(2, 5))):
+                for _ in range(int(rng.integers(4, 8))):
                     b = q + t * rng.normal(0, 0.2) + nn * rng.normal(0, 0.12)
                     b[2] = ground(b) - 0.05
                     tip = b + t * rng.normal(0, 0.25) + nn * rng.normal(0, 0.18) + up * hgt * rng.uniform(0.75, 1.1)
@@ -761,12 +769,28 @@ def build_hedge(pid, spec, seed):
         q[2] = ground(q)
         spots.append(q)
     bank_tufts(parts, rng, spots)
-    for _ in range(int(L / LT * 1.2) + 1):
+    for _ in range(int(L / LT * 2.4) + 1):
         s = rng.uniform(0.1, L - 0.1)
         if cut and cut[0] - 0.3 < s < cut[1] + 0.3:
             continue
         p, t, nn = at(s)
-        nettles(parts, rng, p + nn * rng.choice([-1, 1]) * rng.uniform(0.4, 0.75), int(rng.integers(3, 7)))
+        nettles(parts, rng, p + nn * rng.choice([-1, 1]) * rng.uniform(0.35, 0.7), int(rng.integers(3, 8)))
+    LV, LF, LC = [], [], []                            # leaf litter on the damp soil under it
+    for _ in range(int(L / LT * 260)):
+        s = rng.uniform(0, L)
+        if cut and cut[0] < s < cut[1]:
+            continue
+        p, t, nn = at(s)
+        q = p + nn * rng.normal(0, 0.22)
+        q[2] = ground(q) + 0.008
+        a = rng.uniform(0, math.pi)
+        u, v = np.array([math.cos(a), math.sin(a), 0.0]) * 0.03, np.array([-math.sin(a), math.cos(a), 0.0]) * 0.018
+        i = len(LV)
+        LV += [q - u, q + v, q + u, q - v]
+        LF.append([i, i + 1, i + 2, i + 3])
+        c = np.array([0.2, 0.14, 0.08]) * rng.uniform(0.5, 1.2) if rng.random() < 0.8 else np.array([0.12, 0.13, 0.07])
+        LC += [list(c) + [0.0]] * 4
+    parts.add("litter", np.array(LV), LF, "plant", tint=np.array(LC))
     for _ in range(int(L / LT * 0.7) + 1):
         s = rng.uniform(0.1, L - 0.1)
         if cut and cut[0] - 0.2 < s < cut[1] + 0.2:
@@ -776,10 +800,10 @@ def build_hedge(pid, spec, seed):
         var = HEDGE_FOOT[int(rng.integers(len(HEDGE_FOOT)))]
         hgt = rng.uniform(0.3, 0.55)
         parts.hedge.append((var, q, ground(q) - 0.03, hgt, 0.0, 1.0, rng.uniform(0, 2 * math.pi), False))
-    for _ in range(int(L / LT * 0.8) + 1):
+    for _ in range(int(L / LT * 1.6) + 1):
         s = rng.uniform(0.1, L - 0.1)
         p, t, nn = at(s)
-        q = p + nn * rng.choice([-1, 1]) * rng.uniform(0.45, 0.8)
+        q = p + nn * rng.choice([-1, 1]) * rng.uniform(0.3, 0.75)
         gxy = ((q[0] / TILE_M - q[1] / TILE_M) / 2, (-q[0] / TILE_M - q[1] / TILE_M) / 2)
         rock_lump(parts, rng, "stone", np.array(gxy), rng.uniform(0.06, 0.13), (1, 0.85, 0.55))
     parts.hedge_bounds = np.array(bounds)
@@ -811,7 +835,7 @@ def make_hedge(parts):
 
 
 def hedge_leaves():
-    """The library plants' own materials: leaves muted (HEDGE_SAT), a dead plant's browned and paler, and everything
+    """The library plants' own materials: leaves matte and toward olive (HEDGE_LEAF), a dead plant's browned and paler, and everything
     darker in the lowest third (the shade inside a hedge), by the world height."""
     import bpy
     mats = {m for o in bpy.data.objects if o.name.startswith("plant") for m in o.data.materials if m and m.use_nodes}
@@ -827,28 +851,35 @@ def hedge_leaves():
             rgb = nt.nodes.new("ShaderNodeRGB")
             rgb.outputs[0].default_value = inp.default_value
             src = rgb.outputs[0]
+        for name, v in (("Metallic", 0.0), ("Roughness", 0.85), ("Specular IOR Level", 0.25)):    # matte (draft 1)
+            for ln in list(bsdf.inputs[name].links):
+                nt.links.remove(ln)
+            bsdf.inputs[name].default_value = v
         live = nt.nodes.new("ShaderNodeHueSaturation")
-        live.inputs["Saturation"].default_value = HEDGE_SAT
+        live.inputs["Hue"].default_value, live.inputs["Saturation"].default_value, live.inputs["Value"].default_value = HEDGE_LEAF
         nt.links.new(src, live.inputs["Color"])
-        dead = nt.nodes.new("ShaderNodeHueSaturation")
-        dead.inputs["Hue"].default_value = 0.4
-        dead.inputs["Saturation"].default_value = 0.5
-        dead.inputs["Value"].default_value = 1.12
-        nt.links.new(src, dead.inputs["Color"])
+        grey = nt.nodes.new("ShaderNodeHueSaturation")
+        grey.inputs["Saturation"].default_value, grey.inputs["Value"].default_value = 0.0, 1.5
+        nt.links.new(src, grey.inputs["Color"])
+        dead = nt.nodes.new("ShaderNodeMix")
+        dead.data_type, dead.blend_type = "RGBA", "MULTIPLY"
+        sock(dead.inputs, "Factor_Float").default_value = 1.0
+        nt.links.new(grey.outputs["Color"], sock(dead.inputs, "A_Color"))
+        sock(dead.inputs, "B_Color").default_value = list(HEDGE_DEAD_TINT) + [1.0]
         da = nt.nodes.new("ShaderNodeAttribute")
         da.attribute_type, da.attribute_name = "OBJECT", "dead"
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         nt.links.new(da.outputs["Fac"], sock(mix.inputs, "Factor_Float"))
         nt.links.new(live.outputs["Color"], sock(mix.inputs, "A_Color"))
-        nt.links.new(dead.outputs["Color"], sock(mix.inputs, "B_Color"))
+        nt.links.new(sock(dead.outputs, "Result_Color"), sock(mix.inputs, "B_Color"))
         geo = nt.nodes.new("ShaderNodeNewGeometry")
         sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
         mr = nt.nodes.new("ShaderNodeMapRange")
         mr.interpolation_type = "SMOOTHSTEP"
         mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.05, HEDGE_H[0] / 3 + 0.1
-        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.4, 1.0
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.32, 1.0
         nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
         mul = nt.nodes.new("ShaderNodeMix")
         mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
@@ -1097,6 +1128,9 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
         col = np.stack([g, g, g], -1) * (1 - crest[..., None] * 0.55) + crest[..., None] * np.array([0.62, 0.48, 0.32]) * 0.55
         side = 1 - 0.18 * smooth(Z / bh)
         col = col * side[..., None] * 0.8
+        if "tone" in spec:                             # T105: a hedge's bank darker overall and darkest at its foot
+            tn, ft = spec["tone"]
+            col = col * (tn * (ft + (1 - ft) * smooth(dist / (bw + sk))))[..., None]
         wet = info["dig"] / DITCH_D                     # the ditch's floor: darker, peaty, a little damp
         col = col * (1 - 0.12 * wet[..., None]) + wet[..., None] * np.array([0.3, 0.22, 0.14]) * 0.1
         G = np.stack([(P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2, (-P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2], -1)

@@ -81,7 +81,7 @@ def sheets(outdir, only):
         if only and state(key, files, led) not in ("new", "changed"): continue
         files = sorted(files)
         m = sc.measure(files)
-        v, why = sc.verdict(key, sc.kind_of(files[0]), m) if m else ("PASS", "")
+        v, why = sc.verdict(key, sc.kind_of(files[0]), m) if m else ("not measured", "(too thin)")
         items.append((sc.kind_of(files[0]), key, files, v + (" " + why if why else "")))
     made = []
     for kind in sorted({i[0] for i in items}):

@@ -701,6 +701,126 @@
   "note": "rule 5: dead-straight square planks, square shafts and legs, dark disc wheels; nothing worn",
   "verdict": "REVISE"
  },
+ "tiles/saltmere/prop_haystack.png": {
+  "date": "2026-12-03",
+  "hash": "b9c25a528e51",
+  "note": "rules 1,4: the board's No row: drawn flat shapes (sat 0.56, 0.51)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_hearth1x2.png": {
+  "date": "2026-12-03",
+  "hash": "4a59f87b1bf1",
+  "note": "rule 5: breast, jambs and mantel bare square boxes; flat orange firebox",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_hearth1x3.png": {
+  "date": "2026-12-03",
+  "hash": "74bc32f57a40",
+  "note": "rule 5: breast, jambs and mantel bare square boxes; flat orange firebox",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_hurdle_x.png": {
+  "date": "2026-12-03",
+  "hash": "b5c9733dad0b",
+  "note": "rules 5,2: even grid of box stakes, flat-colour withies, rectangular outline",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_hurdle_y.png": {
+  "date": "2026-12-03",
+  "hash": "47fc5438d437",
+  "note": "rules 5,2: even grid of box stakes, flat-colour withies, rectangular outline",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_lamppost.png": {
+  "date": "2026-12-03",
+  "hash": "981ca52f8647",
+  "note": "rule 5: bare box post and footing; its brace lies loose on the ground, lower right",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_lens.png": {
+  "date": "2026-12-03",
+  "hash": "324de6a7eef0",
+  "note": "rule 2: flat white and grey bands, evenly spaced and clean; no prisms",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_lhstair3x3.png": {
+  "date": "2026-12-03",
+  "hash": "49b8513b59ee",
+  "note": "rules 2,3: treads flat untextured grey plates, no rust or wear",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_menhir.png": {
+  "date": "2026-12-03",
+  "hash": "e167bd9ba765",
+  "note": "rule 5: jittered boxes, flat faces, straight edges, no rounding or lichen",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_piano1x2.png": {
+  "date": "2026-12-03",
+  "hash": "5d46de5cd592",
+  "note": "rules 2,5: procedural wave grain stripes the lid; square-cornered box case",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_pine.png": {
+  "date": "2026-12-03",
+  "hash": "cab2582c0858",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_rack.png": {
+  "date": "2026-12-03",
+  "hash": "2699c60d9924",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_rocks.png": {
+  "date": "2026-12-03",
+  "hash": "71d0bd331ae4",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_rowboat.png": {
+  "date": "2026-12-03",
+  "hash": "e120b5b9cd1d",
+  "note": "rule 2: flat tan oars with blades floating apart from them; flat green strakes",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_rowboat_y.png": {
+  "date": "2026-12-03",
+  "hash": "52550c9d56f4",
+  "note": "rule 2: flat tan oars with blades floating apart from them; flat green strakes",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_scarecrow.png": {
+  "date": "2026-12-03",
+  "hash": "89eb13ba8955",
+  "note": "rules 1,4: the board's No row: drawn flat shapes (sat 0.56, 0.51)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_shelf.png": {
+  "date": "2026-12-03",
+  "hash": "5b3290f59c36",
+  "note": "rule 5: empty evenly spaced shelves in a plain box, outline unbroken",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_ship.png": {
+  "date": "2026-12-03",
+  "hash": "6cd2c66ce1cb",
+  "note": "rules 1,5: the board's No row: drawn slab hull, flat sails, grey ellipse shadow",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_shrine2x2.png": {
+  "date": "2026-12-03",
+  "hash": "72e377d75df3",
+  "note": "rules 5,3: clean pale jittered boxes round a brick-patterned box",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_stall1x3.png": {
+  "date": "2026-12-03",
+  "hash": "cc5b36d298f1",
+  "note": "rule 2: awning a code-made flat stripe (flat 55%); the board's No, too row",
+  "verdict": "REVISE"
+ },
  "tiles/saltmere/prop_stall3x1.png": {
   "date": "2026-12-03",
   "hash": "762c712ce781",
@@ -754,6 +874,126 @@
   "hash": "5cab28dd5619",
   "note": "art lead, T102 full review",
   "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_boardwalk_lh.png": {
+  "date": "2026-12-03",
+  "hash": "ba47a4c49cc9",
+  "note": "rules 5,3: ruler-straight evenly spaced planks on square posts and rails, no sag or chipped ends, one even near-black tone, a bare square rail frame",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_boardwalk_lh_w.png": {
+  "date": "2026-12-03",
+  "hash": "0f1ad9a30d99",
+  "note": "rules 5,3: ruler-straight evenly spaced planks on square posts and rails, no sag or chipped ends, one even near-black tone, a bare square rail frame",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_boulder_a.png": {
+  "date": "2026-12-03",
+  "hash": "cc06fea4d283",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_boulder_b.png": {
+  "date": "2026-12-03",
+  "hash": "cec17ab05c03",
+  "note": "rule 3: one even pale speckle, no damp, moss or tufts at its foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "e67eec889177",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "cb2600b35b03",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_a.png": {
+  "date": "2026-12-03",
+  "hash": "27fcfec92abb",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_b.png": {
+  "date": "2026-12-03",
+  "hash": "a6efeb551a92",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_c.png": {
+  "date": "2026-12-03",
+  "hash": "210bd0432120",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_d.png": {
+  "date": "2026-12-03",
+  "hash": "ae63c9a5c68e",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_e.png": {
+  "date": "2026-12-03",
+  "hash": "8673e2328332",
+  "note": "rule 2: big flat triangles with hard bright edges, lower right, read as crumpled foil",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_crag_f.png": {
+  "date": "2026-12-03",
+  "hash": "d95195742a4e",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "cff7209f0eef",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "80e3218c4e69",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_outcrop_a.png": {
+  "date": "2026-12-03",
+  "hash": "0919c724d206",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_outcrop_b.png": {
+  "date": "2026-12-03",
+  "hash": "c69f81ed628b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_outcrop_c.png": {
+  "date": "2026-12-03",
+  "hash": "5ab4b11ff2f1",
+  "note": "one sun: the shrub on its sunlit left renders near-black, a cut-out blot (the same shrub at crag_e's foot)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_outcrop_d.png": {
+  "date": "2026-12-03",
+  "hash": "ee2290c3ae79",
+  "note": "real size: its fern's leaves ~1.5 m, twice the Yes face's fern, swamping the outcrop",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "3e82d9a5f8ea",
+  "note": "rule 5: square slabs stacked in voxel-like steps, a pure-black unlit cut triangle above them, flat slab coping",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "9a8a5f3c23ed",
+  "note": "rule 5: seen end-on a flat grey rectangle, square corners, one plain face",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_quay_run4.png": {
   "date": "2026-12-03",

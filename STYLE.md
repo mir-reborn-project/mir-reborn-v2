@@ -52,9 +52,9 @@ materials, faded cloth. The UI has its own target, the mock-up in `tools/mockups
 0.79 saturation, 55% pure colour.
 
 Final ranges by kind (T101, `tools/style_check.py`: every board Yes piece, the slice's buildings, rock
-kit, plaza props and the heroes and townsfolk pass; every No piece but the ship is out). A passed
-piece that still measures out is in `style_check.py`'s `EXCEPT` with its reason (the quay's side
-pieces, the bench, hurdle and lens, the crates, the rusty blade). Frames of a set and a piece's
+kit, plaza props and the heroes and townsfolk pass; every No piece but the ship is out). A piece passed
+at a gate and by the art lead that still measures out is in `style_check.py`'s `EXCEPT` with its
+reason (the crates, the rusty blade); one the art lead sent back keeps its OUT line until it is fixed. Frames of a set and a piece's
 variants are measured together.
 
 | Kind (path) | saturation ≤ | flat ≤ | pure colour ≤ |

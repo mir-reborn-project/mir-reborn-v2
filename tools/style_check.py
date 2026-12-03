@@ -23,10 +23,9 @@ RANGES = {
     "character": (0.45, None, 0.20),
 }
 
-# Passed art whose numbers fall outside its kind's range: (path pattern, why).
+# Art passed at a gate AND by the art lead (T102 review) whose numbers fall outside its kind's range:
+# (path pattern, why). A piece the art lead sends back is not excepted: its OUT line stays until it is fixed.
 EXCEPT = [
-    (r"rock_quay_(side|end|turn)", "seen edge-on or end-on, the quay's granite is one flat face"),
-    (r"prop_(bench|hurdle|lens)", "plain sawn boards, woven hurdle and glass lens are broad even surfaces"),
     (r"prop_crates", "passed at Gate 12b; scrubbed deal boards read warm"),
     (r"sprites/hero_w_[fm]_rusty", "the rusty blade: dull rust passed by the art lead (T102 review)"),
 ]

@@ -1001,6 +1001,96 @@
   "note": "rule 5: pale banded straight-edged slab at the foot; a flat-topped black block low on the right",
   "verdict": "REVISE"
  },
+ "tiles/saltmere/rock_tall_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "af7dfd1f4e7b",
+  "note": "art lead, T102 full review; note: the land runs' soil foot shows faint parallel strips, as does the Yes rock face",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "960316c71c3b",
+  "note": "art lead, T102 full review; note: the land runs' soil foot shows faint parallel strips, as does the Yes rock face",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "e1c8324f9b97",
+  "note": "rule 5: a flat dark slab of one texture with evenly notched edges, nothing standing out of the face",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "24d3ffec0a8d",
+  "note": "art lead, T102 full review; note: the land runs' soil foot shows faint parallel strips, as does the Yes rock face",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_shore_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "52f164f7fb3f",
+  "note": "rule 5: one smooth even half-pipe face; shallows fan out in even strips",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "7db3f5b4c83b",
+  "note": "rule 5: evenly spaced horizontal layers with a regular sawtooth edge read as stacked slabs; the shore foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "af0ca1b94221",
+  "note": "rule 5: a flat black wedge or knife-thin blade with a dead-straight bare sloped lip; the shore foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "1263a01bee60",
+  "note": "rule 5: a flat black wedge or knife-thin blade with a dead-straight bare sloped lip; the shore foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_jetty_y.png": {
+  "date": "2026-12-03",
+  "hash": "fb33038a0fd0",
+  "note": "rules 5,3: square unbevelled timbers too dark for grain; identical evenly spaced piles, treads and planks, rectangular deck; no sag, no wet band or weed on the piles",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "b75939695d8b",
+  "note": "rule 5: shallows cut into evenly spaced parallel pale strips, a dashed row of slabs at the waterline in game (island.png); weed an even row of strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "199fd81075c7",
+  "note": "rule 5: shallows cut into evenly spaced parallel pale strips, a dashed row of slabs at the waterline in game (island.png); weed an even row of strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "352f1abe3fa9",
+  "note": "rule 5: a flat dark slab of one texture with evenly notched edges, nothing standing out of the face",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "ef37814eece2",
+  "note": "rule 5: shallows cut into evenly spaced parallel pale strips, a dashed row of slabs at the waterline in game (island.png); weed an even row of strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_steps.png": {
+  "date": "2026-12-03",
+  "hash": "894b1d6fcbc1",
+  "note": "rule 5 (3): ~16 identical square-edged blocks at one pitch, clean flat treads (voxel stair); vary stones, chip edges, wear hollows and moss",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_steps.png": {
+  "date": "2026-12-03",
+  "hash": "63154f36d378",
+  "note": "rule 5 (3): ~16 identical square-edged blocks at one pitch, clean flat treads (voxel stair); vary stones, chip edges, wear hollows and moss",
+  "verdict": "REVISE"
+ },
  "tiles/saltmere/rock_top.png": {
   "date": "2026-12-03",
   "hash": "36d3f3ffdadc",

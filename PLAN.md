@@ -8,7 +8,7 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T100b's pull request (#162) has a green CI check (run 358 was green), then merge it (never a red one); then merge this session's pull request (the style gate: `.md` files, `tools/style_board.py` and the board, so no check; it also holds #162's two commits, so either order is safe). T100b is done: the lighthouse's door is a portal into its storey, where a slim iron stair winds round a stone column up to the light room. This session wrote STYLE.md and its board (approved by the owner as drawn, the stall awnings on the replace list, the art lead adopted) and the two cards before Gate 13c.
+- **Before starting:** merge this session's pull request (#164, the style gate: `.md` files, `tools/style_board.py` and the board, so no check; merge it). T100b (#162) is already on `main`. This session wrote STYLE.md and its board (approved by the owner as drawn, the stall awnings on the replace list, the art lead adopted) and the two cards before Gate 13c.
 - **Model:** Sonnet (T101's card)
 - **Paste this as the first message:**
 

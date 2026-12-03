@@ -1,4 +1,124 @@
 {
+ "sprites/hero_ashcaller_f_ember": {
+  "date": "2026-12-03",
+  "hash": "d5f742996e63",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_f_leather": {
+  "date": "2026-12-03",
+  "hash": "eded4b7c7183",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_f_padded": {
+  "date": "2026-12-03",
+  "hash": "10c0e7391f49",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_bare": {
+  "date": "2026-12-03",
+  "hash": "2bfc155d196f",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_ember": {
+  "date": "2026-12-03",
+  "hash": "a32b3ba22b3b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_leather": {
+  "date": "2026-12-03",
+  "hash": "871a5677d83b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_padded": {
+  "date": "2026-12-03",
+  "hash": "b75848cb696b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_bare": {
+  "date": "2026-12-03",
+  "hash": "59ef33f7d7ce",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_ember": {
+  "date": "2026-12-03",
+  "hash": "607ee9d661ea",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_leather": {
+  "date": "2026-12-03",
+  "hash": "c0d4768885e4",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_padded": {
+  "date": "2026-12-03",
+  "hash": "805d95b8dd24",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_bare": {
+  "date": "2026-12-03",
+  "hash": "4ca8acef09da",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_ember": {
+  "date": "2026-12-03",
+  "hash": "54a90025af04",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_leather": {
+  "date": "2026-12-03",
+  "hash": "f84669f150da",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_padded": {
+  "date": "2026-12-03",
+  "hash": "87bf889a27fb",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_bare": {
+  "date": "2026-12-03",
+  "hash": "d8ead61f1eb7",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_ember": {
+  "date": "2026-12-03",
+  "hash": "93cb527eea5e",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_leather": {
+  "date": "2026-12-03",
+  "hash": "300ec8fcba2c",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_padded": {
+  "date": "2026-12-03",
+  "hash": "abe4c624fbf2",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_bare": {
+  "date": "2026-12-03",
+  "hash": "56983ed2710b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
  "sprites/warden": {
   "date": "2026-12-03",
   "hash": "292d6534cf08",

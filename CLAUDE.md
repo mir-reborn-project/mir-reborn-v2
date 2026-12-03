@@ -40,6 +40,11 @@ its "One look" rule). Finished milestones and older Log rows are in
   the rocks' blend and stairs along the face, and a lighthouse twice the size (T100: an
   island ~10 tiles out at sea, a square storey cut back to a six-sided tower, a wooden stair down its east face to
   a jetty, a boardwalk round the tower; T100c a boat out to it, T100b its interior's stair to the light room).
+- Style (owner, 2026-12-03): `STYLE.md` and its board `tools/mockups/style_board.png`
+  (`tools/style_board.py`) are the look all world art is held to: rendered in Blender
+  from photographed materials, worn and muted, one sun, real size; nothing painted in
+  code or drawn by hand (those read cartoon). From T101 a draft sheet passes the art
+  check and the art lead before the owner sees it (PLAN's "Style").
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.

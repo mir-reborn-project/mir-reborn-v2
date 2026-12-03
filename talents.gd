@@ -222,8 +222,8 @@ func thrall_time() -> float:
 	return float(Data.find("bind_drowned")["duration"]) + total("thrall_time")
 
 
-func thrall_count() -> int:
-	return 2 if has("two_bound") else 1
+func grasping_deep() -> bool:   # the Drowned Captain's capstone (crew.gd)
+	return has("grasping_deep")
 
 
 func marsh_rot() -> bool:

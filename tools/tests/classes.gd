@@ -222,7 +222,7 @@ func _process(delta: float) -> bool:
 	g.damage_hero(10, Color.WHITE)
 	check(g.hero_hp == 40, "no Mend: full hit")
 	tal.reset()
-	# T51 Bind the Drowned: rises, follows 5 tiles, kills a fox, sinks
+	# The Drowned Captain (owner, 2026-12-03; crew.gd): rises two tiles out, raises his crew, taunts, falls
 	tal.ranks = {"bind_drowned": 1, "thrall_might": 1, "long_binding": 1}
 	tal.changed.emit()
 	g.abilities.clear()
@@ -231,52 +231,72 @@ func _process(delta: float) -> bool:
 	g.player = spot
 	g.hero_mp = 30
 	g.clear_thralls()
-	check(g.use_ability("bind_drowned") and g.hero_mp == 10, "Bind the Drowned used for 20 mana")
-	var th: Array = g.npcs.filter(func(n): return n["kind"] == "thrall")
-	check(th.size() == 1 and absf(float(th[0]["life"]) - 50.0) < 0.1, "one thrall rises for 50 s (%d)" % th.size())
-	check(is_equal_approx(g.talents.thrall_mult(), 0.75), "thrall damage 60%% +25%% = %.2f" % g.talents.thrall_mult())
-	var walk_to: Vector2i = spot
-	for d in [Vector2i(5, 0), Vector2i(-5, 0), Vector2i(0, 5), Vector2i(0, -5), Vector2i(4, 4), Vector2i(-4, -4)]:
-		if g.tile_free(spot + d) and g.tile_free(spot + d + Vector2i(signi(d.x), signi(d.y))):
-			walk_to = spot + d
-			break
-	g.player = walk_to
-	for i in 120:
+	check(g.use_ability("bind_drowned") and g.hero_mp == 10, "the Drowned Captain called for 20 mana")
+	var cap = g.crew.captain()
+	check(cap != null and absf(float(cap["life"]) - 50.0) < 0.1, "the Captain rises for 50 s")
+	check(cap != null and g.cheb(cap["pos"] - g.player) >= 1 and g.cheb(cap["pos"] - g.player) <= 3, "his water opens clear of the caster (dist %d)" % g.cheb(cap["pos"] - g.player))
+	check(is_equal_approx(g.talents.thrall_mult(), 0.75), "crew damage 60%% +25%% = %.2f" % g.talents.thrall_mult())
+	for i in 240:
 		g.update_npcs(0.1)
-	check(g.cheb(th[0]["pos"] - g.player) <= 2, "the thrall followed 5 tiles (dist %d)" % g.cheb(th[0]["pos"] - g.player))
+	check(g.crew.sailors().size() == 5, "five sailors rise in 24 s (%d)" % g.crew.sailors().size())
+	check(g.cheb(cap["pos"] - g.player) <= 3, "the Captain keeps by the hero (dist %d)" % g.cheb(cap["pos"] - g.player))
+	g.crew.hurt(g.crew.sailors()[0], 100000)
+	check(g.crew.sailors().size() == 4, "a sailor falls")
+	for i in 45:
+		g.update_npcs(0.1)
+	check(g.crew.sailors().size() == 5, "a new one rises in his place (%d)" % g.crew.sailors().size())
+	# the taunt: a fox near the Captain (the hero out of its reach) turns on him and bites him
 	var fx: Dictionary = {}
-	for dy in range(-2, 3):
-		for dx in range(-2, 3):
-			var q: Vector2i = th[0]["pos"] + Vector2i(dx, dy)
-			if fx.is_empty() and maxi(absi(dx), absi(dy)) == 1 and g.tile_free(q):
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var q: Vector2i = cap["pos"] + Vector2i(dx, dy)
+			if fx.is_empty() and (dx != 0 or dy != 0) and g.tile_free(q) and g.cheb(q - g.player) > 1:
 				fx = g.spawn_monster("fox", q)
-	check(not fx.is_empty(), "spawned a fox beside the thrall")
+	check(not fx.is_empty(), "spawned a fox beside the Captain")
+	fx["hp"] = 100000
+	g.crew.taunt_t = 0.0
+	g.update_npcs(0.05)
+	check(float(fx.get("taunt_t", 0.0)) > 0.0 and is_same(g.crew.aim_for(fx), cap), "the Captain's roar turns the fox on him")
+	var cap_hp0: int = cap["hp"]
+	var hero0: int = g.hero_hp
+	fx["aim"] = g.crew.aim_for(fx)
+	g.resolve_tell(fx)
+	check(int(cap["hp"]) < cap_hp0 and g.hero_hp == hero0, "the fox bites the Captain, not the hero (%d -> %d)" % [cap_hp0, int(cap["hp"])])
+	# Grasping Deep: with five up, hands slow and hurt a foe near a sailor
+	tal.ranks["grasping_deep"] = 1
+	fx["slow_t"] = 0.0
+	var by_sailor := false
+	for sl: Dictionary in g.crew.sailors():
+		by_sailor = by_sailor or g.cheb(sl["pos"] - fx["pos"]) <= 3
+	var fhp: int = fx["hp"]
+	g.crew.hands_t = 0.0
+	g.update_npcs(0.05)
+	check(not by_sailor or (float(fx.get("slow_t", 0.0)) > 0.0 and int(fx["hp"]) < fhp), "Grasping Deep: the hands slow and hurt the fox")
+	# the crew kills a weak fox and the hero gets the XP
 	fx["hp"] = 5
-	fx["engaged"] = false
 	var xp1: int = inv.xp
-	for i in 40:
+	for i in 60:
 		g.update_npcs(0.1)
-	check(not fx["alive"] and inv.xp > xp1, "the thrall killed the fox and the hero got the XP")
+	check(not fx["alive"] and inv.xp > xp1, "the crew killed the fox and the hero got the XP")
+	g.crew.hurt(cap, 100000)
+	check(g.crew.list.is_empty() and g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the Captain falls and his crew sinks with him")
+	g.hero_mp = 30
+	g.abilities.clear()
+	g.use_ability("bind_drowned")
 	g.update_npcs(51.0)
-	check(g.npcs.filter(func(n): return n["kind"] == "thrall").is_empty(), "the thrall sank after its time")
-	g.use_ability("bind_drowned")
+	g.update_npcs(0.1)
+	check(g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the crew sinks after its time")
 	g.hero_mp = 30
 	g.abilities.clear()
 	g.use_ability("bind_drowned")
-	check(g.npcs.filter(func(n): return n["kind"] == "thrall").size() == 1, "binding again keeps one thrall")
-	tal.ranks = {"bind_drowned": 1, "two_bound": 1}
-	g.abilities.clear()
-	g.hero_mp = 30
-	g.use_ability("bind_drowned")
-	check(g.npcs.filter(func(n): return n["kind"] == "thrall").size() == 2, "Two Bound raises two")
 	g.god_mode = false
 	g.damage_hero(100000, Color.WHITE)
-	check(g.npcs.filter(func(n): return n["kind"] == "thrall").is_empty(), "thralls sink when the hero dies")
+	check(g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the crew sinks when the hero dies")
 	g.hero_dead = false
 	g.hero_hp = 50
 	tal.reset()
 	if fails.is_empty():
-		print("PASS thrall")
+		print("PASS captain")
 	if fails.is_empty():
 		print("PASS saltbinder")
 	if fails.is_empty():

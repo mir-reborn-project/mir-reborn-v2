@@ -37,6 +37,7 @@ const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
 const Fx := preload("res://fx.gd")   # strike and spell effects in motion (EFFECTS.md)
+const Crew := preload("res://crew.gd")   # the Drowned Captain and his crew (owner, 2026-12-03)
 const Feedback := preload("res://feedback.gd")
 const World := preload("res://world.gd")
 const Sound := preload("res://sound.gd")
@@ -103,8 +104,11 @@ const NPC_TYPES := {
 		"col": Color(0.8, 0.7, 0.5), "label": false, "wild": true, "blob": 8.0, "alert": 3},
 	"rook": {"names": ["Rook"], "set": "rook", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(0.4, 0.45, 0.6), "label": false, "wild": true, "blob": 7.0, "alert": 3, "flies": true},
-	"thrall": {"names": ["Bound Drowned"], "set": "drowned", "tint": Color(0.7, 1.0, 0.8), "scale": 1.0, "wander": 0,
-		"col": Color(0.6, 0.95, 0.8), "label": false},
+	# The Drowned Captain and his sailors (crew.gd; owner, 2026-12-03): the Binding tree's familiar and his crew
+	"captain": {"names": ["The Drowned Captain"], "set": "drowned", "tint": Color(0.72, 0.9, 0.95), "scale": 1.1, "wander": 0,
+		"col": Color(0.6, 0.95, 0.85)},
+	"sailor": {"names": ["Drowned Sailor"], "set": "skeleton", "tint": Color(0.5, 0.8, 0.76), "scale": 0.95, "wander": 0,   # sea-green: not the Warrens' own skeletons
+		"col": Color(0.6, 0.95, 0.85), "label": false},
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk", "label": false,
 		"women": ["Fishmonger", "Net Mender"], "tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
 	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6),
@@ -296,7 +300,7 @@ class Minimap extends Control:
 			var nt: Vector2 = n["draw"]
 			if not v.has_point(nt + Vector2(0.5, 0.5)) or not show_tile(Vector2i(nt)):
 				continue
-			if n["kind"] == "sentry" or n["kind"] == "thrall":
+			if n["kind"] == "sentry" or n["kind"] in Crew.KINDS:
 				draw_circle(grid_to_mini(nt + Vector2(0.5, 0.5)), 1.8, Color(0.5, 0.75, 1.0))
 			elif NPC_TYPES[n["kind"]].get("shop", false):
 				draw_circle(grid_to_mini(nt + Vector2(0.5, 0.5)), 3.0, Color(1.0, 0.78, 0.35))
@@ -374,6 +378,7 @@ var talent_ui: Control
 var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
+var crew = Crew.new(self)   # crew.gd
 var sound := Sound.new()
 var ability_buttons := {}
 var talents = Talents.new()
@@ -1146,6 +1151,7 @@ func chat_npc_at(p: Vector2):
 
 func update_npcs(delta: float) -> void:
 	chat_quiet -= delta
+	crew.tick(delta)
 	for n: Dictionary in npcs:
 		var pos: Vector2i = n["pos"]
 		if cheb(pos - player) > AI_SLEEP:
@@ -1175,7 +1181,7 @@ func update_npcs(delta: float) -> void:
 				chat_ui.say(n["name"], Chatter.pick(n["kind"]), nt["col"], n["spr"])
 				n["chat_t"] = randf_range(Chatter.GAP.x, Chatter.GAP.y)
 				chat_quiet = Chatter.QUIET
-		if n["kind"] == "thrall":
+		if n["kind"] in Crew.KINDS:
 			n["life"] -= delta
 			if n["life"] <= 0.0 or hero_dead:
 				remove_npc(n)
@@ -1261,12 +1267,12 @@ func update_npcs(delta: float) -> void:
 			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
 		if n["greet"] and prog >= 1.0:
 			n["greet"] = false
-		if n["busy"] and n["kind"] == "thrall":
+		if n["busy"] and n["kind"] in Crew.KINDS:
 			var tv = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:
 				n["hit_done"] = true
 				if tv != null and tv["alive"]:
-					var r := hero_roll(talents.thrall_mult())
+					var r := hero_roll(talents.thrall_mult() * float(n.get("mult", 1.0)))
 					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
 					hurt_monster(tv, r[0], r[1], Color(0.6, 0.95, 0.8))
 			if prog >= 1.0:
@@ -1454,16 +1460,25 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 	var path: Array = n["path"]
 	if arrived:
 		if path.is_empty():
-			if cheb(player - pos) > 2:
-				var goal := player
+			var anchor := player      # the Captain keeps by the hero; his sailors go for the foes near him
+			var keep := 2
+			if n["kind"] == "sailor":
+				var fd := 99
+				for m: Dictionary in monsters:
+					if m["alive"] and not m["dummy"] and cheb(m["pos"] - player) <= 4 and cheb(m["pos"] - pos) < fd:
+						fd = cheb(m["pos"] - pos)
+						anchor = m["pos"]
+						keep = 1
+			if cheb(anchor - pos) > keep:
+				var goal := anchor
 				var bd := 999
 				for dy in range(-1, 2):
 					for dx in range(-1, 2):
-						var t := player + Vector2i(dx, dy)
+						var t := anchor + Vector2i(dx, dy)
 						if (dx != 0 or dy != 0) and tile_free(t) and cheb(t - pos) < bd:
 							bd = cheb(t - pos)
 							goal = t
-				if goal != player:
+				if goal != anchor:
 					var p := path_to(pos, goal)
 					if p.size() >= 2 and p.size() <= 40:
 						path.assign(p.slice(1))
@@ -1847,8 +1862,8 @@ func use_ability(id: String) -> bool:
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Brine Mend", Color(0.6, 0.9, 0.8))
 		return true
 	if id == "bind_drowned":
-		bind_thralls()
-		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Bind the Drowned", Color(0.6, 0.95, 0.8))
+		crew.call_captain(empowered)
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "The Drowned Captain", Color(0.6, 0.95, 0.8))
 		return true
 	if id == "shoulder_rush":
 		rush_to(hits[0]["m"])
@@ -1885,40 +1900,13 @@ func hero_cast(id: String, hits: Array) -> void:
 	hit_t = 0.0
 
 
-func bind_thralls() -> void:
-	var want: int = talents.thrall_count()
-	var spots: Array[Vector2i] = []
-	for r in range(1, 4):
-		for dy in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				var t := player + Vector2i(dx, dy)
-				if maxi(absi(dx), absi(dy)) == r and tile_free(t):
-					spots.append(t)
-	var made := 0
-	while made < want:
-		var mine := npcs.filter(func(n): return n["kind"] == "thrall")
-		if mine.size() >= want:
-			remove_npc(mine[0])
-		if spots.is_empty():
-			break
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		spawn_npc("thrall", spots.pop_front(), rng)
-		var th: Dictionary = npcs[npcs.size() - 1]
-		th["life"] = talents.thrall_time()
-		th["shot_t"] = 0.5
-		th["face"] = "180"
-		made += 1
-
-
 func remove_npc(n: Dictionary) -> void:
 	(n["spr"] as Node).queue_free()
 	npcs.erase(n)
 
 
-func clear_thralls() -> void:
-	for n in npcs.filter(func(x): return x["kind"] == "thrall"):
-		remove_npc(n)
+func clear_thralls() -> void:   # the Captain and his crew sink (crew.gd)
+	crew.clear()
 
 
 # Shoulder Rush: the hero slides to the free tile next to the foe over 0.15 s.
@@ -2349,6 +2337,9 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 func resolve_tell(m: Dictionary) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0)
+	if m.get("aim") != null:
+		crew.bite(m)     # a crew member took the blow (crew.gd)
+		return
 	if not hero_dead and cheb(player - m["pos"]) <= 1:
 		monster_bite(m)
 	elif not hero_dead:
@@ -2409,8 +2400,14 @@ func update_monsters(delta: float) -> void:
 			continue
 		m["move_t"] -= delta
 		m["atk_t"] -= delta
+		if float(m.get("taunt_t", 0.0)) > 0.0:
+			m["taunt_t"] -= delta
+		if float(m.get("slow_t", 0.0)) > 0.0:
+			m["slow_t"] -= delta
 		var pos: Vector2i = m["pos"]
-		var d: Vector2i = player - pos
+		m["aim"] = crew.aim_for(m)    # the Captain's taunt, or a crew member in reach (crew.gd); else the hero
+		var at: Vector2i = player if m["aim"] == null else m["aim"]["pos"]
+		var d: Vector2i = at - pos
 		var dist := cheb(d)
 		if m["tell_t"] > 0.0:
 			m["tell_t"] -= delta
@@ -2439,16 +2436,17 @@ func update_monsters(delta: float) -> void:
 				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
 					m["engaged"] = true
 					sound.play("cry_" + str(m["type"]), pos)
-			var goal: Vector2i = player if m["engaged"] else m["home"]
+			var goal: Vector2i = at if m["engaged"] else m["home"]
 			if m["move_t"] <= 0.0 and pos != goal:
-				m["move_t"] = float(mt["move"])
+				var mv := float(mt["move"]) * (2.0 if float(m.get("slow_t", 0.0)) > 0.0 else 1.0)   # the hands' slow
+				m["move_t"] = mv
 				var path := path_to(pos, goal)
 				if path.size() >= 2 and tile_free(path[1]):
 					var s: Vector2i = path[1] - pos
 					m["face"] = dir_name(s)
 					m["pos"] = path[1]
 					# Diagonal steps are ~1.41 tiles; scale speed so every step takes the same time
-					m["speed"] = Vector2(s).length() / float(mt["move"])
+					m["speed"] = Vector2(s).length() / mv
 		update_monster_anim(m, delta)
 	for i in range(monsters.size() - 1, -1, -1):
 		if monsters[i]["remove"]:

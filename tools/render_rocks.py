@@ -757,7 +757,10 @@ def build_hedge(pid, spec, seed):
                     b = q + t * rng.normal(0, 0.2) + nn * rng.normal(0, 0.12)
                     b[2] = ground(b) - 0.05
                     tip = b + t * rng.normal(0, 0.25) + nn * rng.normal(0, 0.18) + up * hgt * rng.uniform(0.75, 1.1)
-                    pole(parts, rng, b, tip, rng.uniform(0.008, 0.016), [0.11, 0.095, 0.08], sides=4, name="twig")
+                    mid = b + (tip - b) * rng.uniform(0.35, 0.6) + t * rng.normal(0, 0.1) + nn * rng.normal(0, 0.08)
+                    r = rng.uniform(0.008, 0.016)          # crooked, not reeds (the art lead, draft 2)
+                    pole(parts, rng, b, mid, r, [0.11, 0.095, 0.08], sides=4, name="twig")
+                    pole(parts, rng, mid, tip + (tip - mid) * 0.02, r * 0.7, [0.11, 0.095, 0.08], sides=4, name="twig")
     # its foot: tufts, nettles, a fern or a low bush now and then, a few stones
     spots = []
     for _ in range(int(L / 0.08)):

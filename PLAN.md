@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T104) has a green CI check, then merge it (never a red one); its "Style check" step on the summary page should read "all in range" or list only what the push changed. Then the next card is T105.
-- **Model:** top model (T105's card)
+- **Before starting:** check that this session's pull request (T105) has a green CI check, then merge it (never a red one); its "Style check" step on the summary page should read "all in range" or list only what the push changed. Then the next card is T106.
+- **Model:** top model (T106's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T105 The hedges, rendered (rendered pieces in `render_rocks.py`'s way, like the rampart). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T106 The stall awnings and the fox (`awning_cloth` from a photographed canvas, the fox rendered like the deer and boar). One task, then open a pull request and stop.
 
 - **No side card for now:** T69 is in (PR #145).
 
@@ -926,7 +926,7 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
     (the `PROP_BASE` hook), `tiles/saltmere/prop_{haystack,scarecrow,ship}_*.png` and their `shadow_`,
     `tools/mockups/t104_*.png`.
 
-- [ ] **T105 The hedges, rendered** — model: top model (budget 60) — `final`
+- [x] **T105 The hedges, rendered** — model: top model (budget 60) — `final`
   - Why: `hedge_side`/`hedge_top` are a stamped leaf fill on blocks (saturation 0.51-0.53, flat 52-56%).
   - How: rendered pieces in `render_rocks.py`'s way, like the rampart: a piece is a polyline through
     its tiles' centres, a hedge of CC0 shrub models (the rock library's `searsia_lucida`,
@@ -1242,6 +1242,7 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
 
 ## Parking lot (one line each; reviewed at gates)
 
+- T105: `style_board.py`'s NO row reads `hedge_side.png`, deleted in T105 (the painted hedge), so a rerun of the board stops there; point the row at a saved copy or drop the cell at a gate.
 - T104: the ship (12 m) stands on one tile like the boats, so the hero walks through her hull (the see-through window shows him); solid tiles under her would need a footprint, like the rock kit's.
 - T103: no map lists `"tuft"` (the heath's list has `"heather"`, Saltmere's other grounds none), so the rendered `decal_tuft_*` show nowhere; add `"tuft"` to the heath's or the grass's decals at a gate if wanted.
 - T96's `build_shore` adds ~120 ms to Saltmere's load (a GDScript pass over 65k tiles); if the phone's load feels slow at Gate 13c or 14, bake the shore field in `gen_world.py` instead.

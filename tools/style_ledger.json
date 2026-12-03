@@ -1,4 +1,10 @@
 {
+ "sprites/warden": {
+  "date": "2026-12-03",
+  "hash": "292d6534cf08",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
  "tiles/warrens/decal_ash.png": {
   "date": "2026-12-03",
   "hash": "1848ca7d7c23",

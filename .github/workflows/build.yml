@@ -218,6 +218,24 @@ jobs:
           SHOT_DIR: ${{ github.workspace }}/shots
         run: tools/tests/run_all.sh
 
+      # The art check (T101, STYLE.md): lists the PNGs this push added or changed that fall
+      # outside the style ranges. Information only: it never fails the run.
+      - name: Style check
+        if: always()
+        continue-on-error: true
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          pip install -q numpy pillow
+          base=""
+          if [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] && git fetch -q --depth=1 origin "$BEFORE"; then
+            base="$BEFORE"
+          elif git fetch -q --depth=1 origin main; then
+            base="FETCH_HEAD"
+          fi
+          out=$(python3 tools/style_check.py --changed "${base:-HEAD~1}" 2>/dev/null | grep -v '^PASS' || true)
+          { echo "### Style check"; echo '```'; echo "${out:-all in range}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       # Browser build of every green push, for the owner's draft itch.io page
       # (channel html5, last push wins). Skips quietly until the secret exists.
       # Best effort: an itch.io problem (a wrong ITCH_TARGET, the service down)

@@ -45,18 +45,23 @@ materials, faded cloth. The UI has its own target, the mock-up in `tools/mockups
 0.22–0.36, flat 1–23%, pure colour 0%; the painted pieces 0.51–0.63, up to 100% and 100%; the fox
 0.79 saturation, 55% pure colour.
 
-First ranges by kind. T101 sets the final ones, so every Yes piece and every slice piece passed
-at a gate is in and every No piece is out, and writes them here; a passed piece that measures
-out goes in its `EXCEPT` list with the reason.
+Final ranges by kind (T101, `tools/style_check.py`: every board Yes piece, the slice's buildings, rock
+kit, plaza props and the heroes and townsfolk pass; every No piece but the ship is out). A passed
+piece that still measures out is in `style_check.py`'s `EXCEPT` with its reason (the quay's side
+pieces, the bench, hurdle and lens, the crates, the weapon sprites). Frames of a set and a piece's
+variants are measured together.
 
 | Kind (path) | saturation ≤ | flat ≤ | pure colour ≤ |
 |---|---|---|---|
-| building (`bld_*`) | 0.32 | 30% | 1% |
-| kit piece (`rock_*`: rocks, quay, rampart, stairs) | 0.32 | 45% | 1% |
-| prop (`prop_*`) | 0.45 | 35% | 1% |
+| building (`bld_*`) | 0.32 | 35% | 1% |
+| kit piece (`rock_*`: rocks, quay, rampart, stairs) | 0.40 | 45% | 2% |
+| prop (`prop_*`, `cave_mouth`) | 0.45 | 35% | 6% (fires) |
 | decal (`decal_*`) | — | 30% | 10% |
 | block texture (`*_side`, `*_top`, `hedge_*`) | 0.45 | 35% | 1% |
 | character (`sprites/`) | 0.45 | — | 20% |
+
+Still out on `--all` for T102's audit to settle (not on the board): `decal_flowers`, `decal_rug`,
+Warrens `decal_bones` and `wall_top`, and the old `rock_top`.
 
 Not measured: shadows, lanterns, glows and `fx/` (light), the ground photos (`grass`, `soil`,
 `sand`, …: graded by `ground.gdshader`, judged in the game), water, `ui/`, `items/` (until a card

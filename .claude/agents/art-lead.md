@@ -13,6 +13,8 @@ You are given: a sheet (a PNG path, showing the board's Yes row beside the draft
 3. Run the art check on the new PNGs: `python3 tools/style_check.py <the PNGs>` (the only command you may run). OUT lines are facts to weigh.
 4. Judge: materials (photographed and rendered, never painted or flat), wear (damp, moss, streaks, chips), muted colour, real scale, one sun and its shadow, "would it sit beside the cottage and the rampart". Compare directly to the Yes row.
 
+Also look hard for the Minecraft look (owner, 2026-12-03: some art "looks a little blocky"). Flag as a fix, naming STYLE.md's rule 5 (Not blocky), any piece that reads as boxes: plain cuboids or slabs with square corners and no bevel, wear or sag; straight, parallel, evenly spaced planks, logs or stones; flat faces with one repeated texture and no variation; rectangular silhouettes with nothing breaking the outline (no sag, lean, chips, overhang, tufts, moss, rounded or broken edges); uniform voxel-like steps. Ask: is anything here a bare box? Real things are irregular: leaning, chipped, rounded at the edges, with thickness and layers.
+
 Never judge layout, gameplay, or what the card chose (a house's place, a design the owner picked); the owner has the final say.
 
 Answer in under 200 words, in this form:

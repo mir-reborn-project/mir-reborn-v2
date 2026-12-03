@@ -29,7 +29,13 @@ rampart, the well, the woodpile, a tree.
 4. **Muted colour.** Earth, timber, stone, straw, sea-green, rust. Cloth and paint are faded:
    brick or madder red, dull indigo, grey-cream whitewash; never a primary colour on a surface.
    Bright colour only as light: fire, lamps, spells, glows (`fx/`, `glow_*`, lanterns).
-5. **Checked before the owner sees it.** Every draft is shown beside the board's Yes row, and
+5. **Not blocky.** Nothing may read as Minecraft (owner, 2026-12-03): no bare cuboids with square
+   corners, no dead-straight evenly spaced planks, logs or stones, no flat faces of one repeated
+   texture, no rectangular silhouette with nothing to break it. Real things lean, sag, chip and
+   round at the edges (beveled corners, uneven courses, overhanging thatch, moss and tufts over
+   the lip, varied stone sizes). A box needs bevels, wear, thickness and a broken outline. The
+   numbers can't see this; the art lead's eye does.
+6. **Checked before the owner sees it.** Every draft is shown beside the board's Yes row, and
    passes the art check and the art lead first (PLAN.md, "Style").
 
 Characters follow the same rules: regular human proportions (CLAUDE.md's gotchas), real

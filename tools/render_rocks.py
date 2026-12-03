@@ -160,7 +160,8 @@ PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 
 
 def nvariants(base):
-    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey")) else 1
+    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey", "hedge_x",
+                                        "hedge_y")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
 # T100: the island's wooden stair and jetty (the owner over T100's draft: "a wooden stair going down to a sea level
@@ -645,6 +646,250 @@ WALK_W, WALK_Z = 1.6, 0.45       # m: its width and its deck's top over the grou
 WALK_LIGHT = 1.7                 # its planks' tone over the frame's (worn by feet)
 JOINS.update({k: (None, None) for k in WALKS})
 RAMPART_ALL = list(RAMPART)
+# T105: the fields' hedges, rendered like the rampart (a piece is a polyline through its tiles' centres, frame grid): CC0
+# shrubs from the plant library (searsia_lucida, its larger variants) stood close along the line on a low earth bank,
+# squashed across it to a hedge's width; its height wanders, with thin places and dead patches (the leaves browned and
+# sparse, bare twigs showing), the lowest third darker (the shade inside a hedge); nettles, tufts, ferns and stones at
+# its foot. Runs along x and y (2, 3, 4 tiles, VARIANTS each), free ends (the free end first in the line), one-tile
+# corners (an arm's half tile each way, so no slice holds two arms far apart), and a gap where a path crosses (one
+# tile of hedge, two open 'o', one of hedge). Footprint: the tiles the line crosses '#', the gap's 'o'.
+HEDGE_H = (1.25, 1.6)            # m: a shrub's height (a hedge about chest high on a man)
+HEDGE_W = 1.0                    # m: its width across the line (the shrubs squashed to it)
+HEDGE_BANK = (0.22, 0.5, 0.18)   # m: the bank's height, half-width at its foot, and the grass fading out past it
+HEDGE_SHRUBS = ["plant_searsia_lucida_a", "plant_searsia_lucida_b", "plant_searsia_lucida_c", "plant_searsia_lucida_d",
+                "plant_searsia_lucida_e"]
+HEDGE_FOOT = ["plant_wild_rooibos_bush_a", "plant_wild_rooibos_bush_b", "plant_fern_02_b", "plant_fern_02_c"]
+HEDGE_PER_TILE = 4               # shrubs a tile along the line
+HEDGE_DEAD = 0.42                # the dead patches' share of a hedge's length (where its slow wave runs low)
+HEDGE_LEAF = (0.47, 0.9, 0.78)   # the leaves' hue shift (0.5 none: toward olive), saturation and value (art lead, draft 1:
+                                 # "lavender", "frosted": matte now, no metallic or sheen from the model's packed map)
+HEDGE_DEAD_TINT = (0.5, 0.36, 0.2)      # a dead shrub's leaves: their grey times this brown
+HEDGE_TONE = (0.72, 0.5)         # the bank's grass: its tone, and how dark at the hedge's foot (damp, shaded)
+HEDGE = {
+    "hedge_x2": dict(line=[(-0.5, 0), (1.5, 0)]), "hedge_x3": dict(line=[(-0.5, 0), (2.5, 0)]),
+    "hedge_x4": dict(line=[(-0.5, 0), (3.5, 0)]),
+    "hedge_y2": dict(line=[(0, 1.5), (0, -0.5)]), "hedge_y3": dict(line=[(0, 2.5), (0, -0.5)]),
+    "hedge_y4": dict(line=[(0, 3.5), (0, -0.5)]),
+    "hedge_end_w": dict(line=[(-0.15, 0), (1.5, 0)], free=True),      # an x run's west end
+    "hedge_end_n": dict(line=[(0, -0.15), (0, 1.5)], free=True),      # a y run's north end
+    "hedge_end_s": dict(line=[(0, 1.15), (0, -0.5)], free=True),      # a y run's south end
+    "hedge_corner_ne": dict(line=[(-0.5, 0), (0, 0), (0, 0.5)]),      # >   (the arms: west and south)
+    "hedge_corner_se": dict(line=[(-0.5, 0), (0, 0), (0, -0.5)]),     # V   (west and north)
+    "hedge_corner_sw": dict(line=[(0.5, 0), (0, 0), (0, -0.5)]),      # <   (east and north)
+    "hedge_corner_nw": dict(line=[(0, 0.5), (0, 0), (0.5, 0)]),       # /\  (south and east)
+    "hedge_gap_y": dict(line=[(0, 3.5), (0, -0.5)], gate=(1, 3)),     # a y run of 4: its middle two open (a path)
+}
+JOINS.update({"hedge_end_w": (None, (1.5, 0)), "hedge_end_n": ((0, 1.5), None), "hedge_end_s": (None, (0, -0.5)),
+              "hedge_corner_ne": ((-0.5, 0), (0, 0.5)), "hedge_corner_se": ((-0.5, 0), (0, -0.5)),
+              "hedge_corner_sw": ((0, -0.5), (0.5, 0)), "hedge_corner_nw": ((0, 0.5), (0.5, 0))})
+JOINS.update({k: (v["line"][0], v["line"][-1]) for k, v in HEDGE.items() if k not in JOINS})
+HEDGE_ALL = list(HEDGE)
+
+
+def hedge_cells(pid):
+    """The piece's footprint by tile without rendering it ({(gx, gy): '#' or 'o'}): town.py lays the draft with it."""
+    return ramp_cells(HEDGE[pid])
+
+
+def build_hedge(pid, spec, seed):
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    W, cum, at = ramp_geom(spec)
+    L, LT = cum[-1], TILE_M * math.sqrt(2)
+    up = np.array([0, 0, 1.0])
+    free = bool(spec.get("free"))
+    height = build_bank(parts, rng, dict(spec, ditch=0, bank=HEDGE_BANK[:2], skirt=HEDGE_BANK[2], tone=HEDGE_TONE), W, cum, at, ("free" if free else "join", "join"))
+    op = spec.get("gate")
+    cut = (op[0] * LT, op[1] * LT) if op else None
+    corners = list(cum[1:-1])
+    # the slow wave along the line: where it runs low, a dead patch; a second, quicker one makes the top wander. Both
+    # are read at the line's own distance from its join, so a dead patch can carry on into the next piece only by chance
+    ph = rng.uniform(0, 2 * math.pi, 4)
+    lam = rng.uniform(2.2, 3.6)
+    slow = lambda s: 0.6 * math.sin(2 * math.pi * s / lam + ph[0]) + 0.4 * math.sin(2 * math.pi * s / (lam * 0.47) + ph[1])
+    quick = lambda s: math.sin(2 * math.pi * s / 0.9 + ph[2]) * 0.5 + math.sin(2 * math.pi * s / 0.53 + ph[3]) * 0.5
+    dead_at = np.quantile([slow(s) for s in np.linspace(0, L, 64)], HEDGE_DEAD) if rng.random() < 0.85 else -9
+
+    def ground(q):
+        return float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
+
+    def taper(s):                  # lower toward a free end and into a gap
+        f = 1.0
+        if free:
+            f *= 0.45 + 0.55 * smooth((s - 0.05) / 0.9)
+        if cut:
+            f *= 0.4 + 0.6 * max(smooth((cut[0] - s) / 0.6), smooth((s - cut[1]) / 0.6))
+        return f
+    parts.hedge, bounds = [], []
+    n = int(round(L / (LT / HEDGE_PER_TILE)))
+    stops = [((k + 0.5) * L / n) for k in range(n)] + corners
+    for s in stops:
+        if cut and cut[0] - 0.12 < s < cut[1] + 0.12:
+            continue
+        if free and s < 0.12:
+            continue
+        for extra in range(2 if rng.random() < 0.35 else 1):
+            ss = float(np.clip(s + rng.normal(0, 0.06), 0.02, L - 0.02))
+            p, t, nn = at(ss)
+            q = p + nn * rng.normal(0, 0.07)
+            dead = slow(ss) < dead_at
+            if dead and rng.random() < 0.3:                   # a hole: the twigs alone
+                hole = True
+            else:
+                hole = False
+            hgt = rng.uniform(*HEDGE_H) * (0.86 + 0.14 * quick(ss)) * taper(ss) * (0.78 if dead else 1.0) * (0.8 if extra else 1.0)
+            var = HEDGE_SHRUBS[int(rng.integers(3))]          # the body: the larger, fuller shrubs
+            if dead and rng.random() < 0.5:                   # thin places: a smaller shrub
+                var = HEDGE_SHRUBS[int(rng.integers(2, len(HEDGE_SHRUBS)))]
+            dx, dy, dz = PDIMS[var]
+            sc = hgt / dz
+            k = min(1.0, HEDGE_W / (max(dx, dy) * sc)) * rng.uniform(0.85, 1.1)      # squashed across the line
+            yaw_line = math.atan2(t[1], t[0])
+            if not hole:
+                parts.hedge.append((var, q, ground(q) - 0.06, hgt, yaw_line, k, rng.uniform(0, 2 * math.pi), dead))
+            r = max(dx, dy) * sc / 2
+            for e in (-r, r):
+                for z in (0.0, hgt + 0.1):
+                    bounds.append(q + t * e + up * z)
+                    bounds.append(q + nn * e + up * z)
+            if dead:                                          # bare twigs through the browned leaves
+                for _ in range(int(rng.integers(4, 8))):
+                    b = q + t * rng.normal(0, 0.2) + nn * rng.normal(0, 0.12)
+                    b[2] = ground(b) - 0.05
+                    tip = b + t * rng.normal(0, 0.25) + nn * rng.normal(0, 0.18) + up * hgt * rng.uniform(0.75, 1.1)
+                    mid = b + (tip - b) * rng.uniform(0.35, 0.6) + t * rng.normal(0, 0.1) + nn * rng.normal(0, 0.08)
+                    r = rng.uniform(0.008, 0.016)          # crooked, not reeds (the art lead, draft 2)
+                    pole(parts, rng, b, mid, r, [0.11, 0.095, 0.08], sides=4, name="twig")
+                    pole(parts, rng, mid, tip + (tip - mid) * 0.02, r * 0.7, [0.11, 0.095, 0.08], sides=4, name="twig")
+    # its foot: tufts, nettles, a fern or a low bush now and then, a few stones
+    spots = []
+    for _ in range(int(L / 0.08)):
+        s = rng.uniform(0, L)
+        if cut and cut[0] - 0.05 < s < cut[1] + 0.05:
+            continue
+        p, t, nn = at(s)
+        q = p + nn * rng.choice([-1, 1]) * rng.uniform(0.3, HEDGE_BANK[1] + 0.15)
+        q[2] = ground(q)
+        spots.append(q)
+    bank_tufts(parts, rng, spots)
+    for _ in range(int(L / LT * 2.4) + 1):
+        s = rng.uniform(0.1, L - 0.1)
+        if cut and cut[0] - 0.3 < s < cut[1] + 0.3:
+            continue
+        p, t, nn = at(s)
+        nettles(parts, rng, p + nn * rng.choice([-1, 1]) * rng.uniform(0.35, 0.7), int(rng.integers(3, 8)))
+    LV, LF, LC = [], [], []                            # leaf litter on the damp soil under it
+    for _ in range(int(L / LT * 260)):
+        s = rng.uniform(0, L)
+        if cut and cut[0] < s < cut[1]:
+            continue
+        p, t, nn = at(s)
+        q = p + nn * rng.normal(0, 0.22)
+        q[2] = ground(q) + 0.008
+        a = rng.uniform(0, math.pi)
+        u, v = np.array([math.cos(a), math.sin(a), 0.0]) * 0.03, np.array([-math.sin(a), math.cos(a), 0.0]) * 0.018
+        i = len(LV)
+        LV += [q - u, q + v, q + u, q - v]
+        LF.append([i, i + 1, i + 2, i + 3])
+        c = np.array([0.2, 0.14, 0.08]) * rng.uniform(0.5, 1.2) if rng.random() < 0.8 else np.array([0.12, 0.13, 0.07])
+        LC += [list(c) + [0.0]] * 4
+    parts.add("litter", np.array(LV), LF, "plant", tint=np.array(LC))
+    for _ in range(int(L / LT * 0.7) + 1):
+        s = rng.uniform(0.1, L - 0.1)
+        if cut and cut[0] - 0.2 < s < cut[1] + 0.2:
+            continue
+        p, t, nn = at(s)
+        q = p + nn * rng.choice([-1, 1]) * rng.uniform(0.4, 0.7)
+        var = HEDGE_FOOT[int(rng.integers(len(HEDGE_FOOT)))]
+        hgt = rng.uniform(0.3, 0.55)
+        parts.hedge.append((var, q, ground(q) - 0.03, hgt, 0.0, 1.0, rng.uniform(0, 2 * math.pi), False))
+    for _ in range(int(L / LT * 1.6) + 1):
+        s = rng.uniform(0.1, L - 0.1)
+        p, t, nn = at(s)
+        q = p + nn * rng.choice([-1, 1]) * rng.uniform(0.3, 0.75)
+        gxy = ((q[0] / TILE_M - q[1] / TILE_M) / 2, (-q[0] / TILE_M - q[1] / TILE_M) / 2)
+        rock_lump(parts, rng, "stone", np.array(gxy), rng.uniform(0.06, 0.13), (1, 0.85, 0.55))
+    parts.hedge_bounds = np.array(bounds)
+    parts.ramp_cells = ramp_cells(spec)
+    return parts
+
+
+def make_hedge(parts):
+    """Stands the hedge's library plants in the scene, each squashed across the line (k) and marked dead or not (an
+    object attribute read by hedge_leaves)."""
+    import bpy
+    from mathutils import Matrix
+    blend, _ = lib_path("plants")
+    with bpy.data.libraries.load(blend, link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("plant_")]
+    lib = {}
+    for o in dst.objects:
+        lib.setdefault(o.name.split("__")[0], []).append(o)
+    for i, (var, q, z0, hgt, yaw_line, k, yaw, dead) in enumerate(parts.hedge):
+        s = hgt / PDIMS[var][2]
+        M = (Matrix.Translation((float(q[0]), float(q[1]), z0)) @ Matrix.Rotation(yaw_line, 4, "Z")
+             @ Matrix.Diagonal((s, s * k, s, 1.0)) @ Matrix.Rotation(yaw, 4, "Z"))
+        for j, so in enumerate(lib[var]):
+            ob = bpy.data.objects.new("plant%d_%d" % (i, j), so.data)
+            ob.matrix_world = M
+            ob["dead"] = 1.0 if dead else 0.0
+            bpy.context.scene.collection.objects.link(ob)
+    hedge_leaves()
+
+
+def hedge_leaves():
+    """The library plants' own materials: leaves matte and toward olive (HEDGE_LEAF), a dead plant's browned and paler, and everything
+    darker in the lowest third (the shade inside a hedge), by the world height."""
+    import bpy
+    mats = {m for o in bpy.data.objects if o.name.startswith("plant") for m in o.data.materials if m and m.use_nodes}
+    for m in mats:
+        nt = m.node_tree
+        bsdf = next((nd for nd in nt.nodes if nd.type == "BSDF_PRINCIPLED"), None)
+        if bsdf is None:
+            continue
+        inp = bsdf.inputs["Base Color"]
+        if inp.is_linked:
+            src = inp.links[0].from_socket
+        else:
+            rgb = nt.nodes.new("ShaderNodeRGB")
+            rgb.outputs[0].default_value = inp.default_value
+            src = rgb.outputs[0]
+        for name, v in (("Metallic", 0.0), ("Roughness", 0.85), ("Specular IOR Level", 0.25)):    # matte (draft 1)
+            for ln in list(bsdf.inputs[name].links):
+                nt.links.remove(ln)
+            bsdf.inputs[name].default_value = v
+        live = nt.nodes.new("ShaderNodeHueSaturation")
+        live.inputs["Hue"].default_value, live.inputs["Saturation"].default_value, live.inputs["Value"].default_value = HEDGE_LEAF
+        nt.links.new(src, live.inputs["Color"])
+        grey = nt.nodes.new("ShaderNodeHueSaturation")
+        grey.inputs["Saturation"].default_value, grey.inputs["Value"].default_value = 0.0, 1.5
+        nt.links.new(src, grey.inputs["Color"])
+        dead = nt.nodes.new("ShaderNodeMix")
+        dead.data_type, dead.blend_type = "RGBA", "MULTIPLY"
+        sock(dead.inputs, "Factor_Float").default_value = 1.0
+        nt.links.new(grey.outputs["Color"], sock(dead.inputs, "A_Color"))
+        sock(dead.inputs, "B_Color").default_value = list(HEDGE_DEAD_TINT) + [1.0]
+        da = nt.nodes.new("ShaderNodeAttribute")
+        da.attribute_type, da.attribute_name = "OBJECT", "dead"
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(da.outputs["Fac"], sock(mix.inputs, "Factor_Float"))
+        nt.links.new(live.outputs["Color"], sock(mix.inputs, "A_Color"))
+        nt.links.new(sock(dead.outputs, "Result_Color"), sock(mix.inputs, "B_Color"))
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.interpolation_type = "SMOOTHSTEP"
+        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.05, HEDGE_H[0] / 3 + 0.1
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.32, 1.0
+        nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+        sock(mul.inputs, "Factor_Float").default_value = 1.0
+        nt.links.new(sock(mix.outputs, "Result_Color"), sock(mul.inputs, "A_Color"))
+        nt.links.new(mr.outputs["Result"], sock(mul.inputs, "B_Color"))
+        nt.links.new(sock(mul.outputs, "Result_Color"), inp)
 
 
 def wood_image():
@@ -820,6 +1065,8 @@ def bank_tufts(parts, rng, spots):
 def build_bank(parts, rng, spec, W, cum, at, ends):
     """The earth bank: a grassed ridge along the line, a strip per segment (overlapping at a corner) whose height comes
     from the distance to the whole line; ends: (start, end) as 'join', 'free' or None. Openings cut it with sloped ends."""
+    bh, bw = spec.get("bank", (BANK_H, BANK_W))       # T105: a hedge's bank is lower and narrower
+    sk = spec.get("skirt", SKIRT)
     L = cum[-1]
     op = spec.get("gate")
     LT = TILE_M * math.sqrt(2)
@@ -843,8 +1090,8 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
             best = np.where(take, dd, best)
             sb = np.where(take, cum[i] + f * (cum[i + 1] - cum[i]), sb)
             side = np.where(take, (Q @ segn[i]) * dsign[i], side)
-        z = BANK_H * (1 - smooth((best / BANK_W - 0.3) / 0.7))
-        dig = DITCH_D * smooth(1 - np.abs(best - BANK_W - DITCH_W / 2) / (DITCH_W / 2) * 1.15) * (side > 0)
+        z = bh * (1 - smooth((best / bw - 0.3) / 0.7))
+        dig = DITCH_D * smooth(1 - np.abs(best - bw - DITCH_W / 2) / (DITCH_W / 2) * 1.15) * (side > 0)
         if out is not None:
             out["side"], out["dig"] = side, dig
         fade = np.ones(X.shape)                       # the noise fades out toward a join, so neighbours meet exactly
@@ -863,10 +1110,10 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
         return np.maximum(z, 0.0) - dig * taper, best, sb, fade
     for i in range(len(W) - 1):
         a, b = cum[i], cum[i + 1]
-        ea = (BANK_W + SKIRT) if (i > 0 or ends[0] == "free") else 0.0
-        eb = (BANK_W + SKIRT) if i < len(W) - 2 else 0.0
+        ea = (bw + sk) if (i > 0 or ends[0] == "free") else 0.0
+        eb = (bw + sk) if i < len(W) - 2 else 0.0
         S = np.linspace(a - ea, b + eb, max(4, int((b - a + ea + eb) / 0.045)))
-        D = np.linspace(-(BANK_W + DITCH_W + SKIRT), BANK_W + DITCH_W + SKIRT, 52)
+        D = np.linspace(-(bw + DITCH_W + sk), bw + DITCH_W + sk, 52)
         SS, DD = np.meshgrid(S, D, indexing="ij")
         p0, t, n = at((a + b) / 2)
         o = W[i] - t * cum[i]
@@ -874,16 +1121,19 @@ def build_bank(parts, rng, spec, W, cum, at, ends):
         info = {}
         Z, dist, sb, fade = height(P[..., 0], P[..., 1], info)
         P[..., 2] = Z + 0.004
-        reach = BANK_W + SKIRT + DITCH_W * (info["side"] > 0)        # the ditch's side reaches past it
-        edge = smooth((reach - dist) / SKIRT + 0.05 * wsum(hue, P[..., 0] * 3, P[..., 1] * 3))
+        reach = bw + sk + DITCH_W * (info["side"] > 0)        # the ditch's side reaches past it
+        edge = smooth((reach - dist) / sk + 0.05 * wsum(hue, P[..., 0] * 3, P[..., 1] * 3))
         al = np.clip(edge, 0, 1) * (dist < reach)
         for c0, c1 in cuts:
             al = al * np.maximum(smooth((c0 - sb) / 0.2), smooth((sb - c1) / 0.2)) ** 0.5
         crest = 1 - smooth((dist - 0.06) / 0.16)
         g = 1 + 0.12 * wsum(hue, P[..., 0], P[..., 1]) * fade
         col = np.stack([g, g, g], -1) * (1 - crest[..., None] * 0.55) + crest[..., None] * np.array([0.62, 0.48, 0.32]) * 0.55
-        side = 1 - 0.18 * smooth(Z / BANK_H)
+        side = 1 - 0.18 * smooth(Z / bh)
         col = col * side[..., None] * 0.8
+        if "tone" in spec:                             # T105: a hedge's bank darker overall and darkest at its foot
+            tn, ft = spec["tone"]
+            col = col * (tn * (ft + (1 - ft) * smooth(dist / (bw + sk))))[..., None]
         wet = info["dig"] / DITCH_D                     # the ditch's floor: darker, peaty, a little damp
         col = col * (1 - 0.12 * wet[..., None]) + wet[..., None] * np.array([0.3, 0.22, 0.14]) * 0.1
         G = np.stack([(P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2, (-P[..., 0] / TILE_M - P[..., 1] / TILE_M) / 2], -1)
@@ -2412,8 +2662,11 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
     boulder = base in BOULDERS or base in CRAGS
     quay = base in QUAY
-    ramp = base in RAMPART or base in WALKS           # T98, T100
-    if base in WALKS:
+    hedge = base in HEDGE                             # T105
+    ramp = base in RAMPART or base in WALKS or hedge  # T98, T100
+    if hedge:
+        parts = build_hedge(base, HEDGE[base], seed)
+    elif base in WALKS:
         parts = build_boardwalk(base, WALKS[base], seed)
     elif ramp:
         parts = build_rampart(base, RAMPART[base], seed)
@@ -2426,7 +2679,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind])
     else:
         parts = build_cliff(base, CLIFFS[base], shore, disp, seed, dims[kind])
-    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])]))
+    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
+                          + ([parts.hedge_bounds] if hedge else []))
     sx = allv[:, 0] * PX_PER_M
     sy = -(allv[:, 1] * math.sin(ELEV) + allv[:, 2] * math.cos(ELEV)) * PX_PER_M
     hpx = allv[:, 2].max() * PX_PER_M * math.cos(ELEV)
@@ -2458,6 +2712,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         texw["nor"].colorspace_settings.name = "Non-Color"
         mats["wood"] = material("rock", texw)
         make(parts, mats)
+        if hedge:                      # T105: the shrubs from the plant library
+            make_hedge(parts)
         cells = dict(parts.ramp_cells)
     elif quay:                           # T97: one slab's grain, mirrored, about 0.4 m a repeat
         mats["stone"] = mats["box"]
@@ -2607,9 +2863,11 @@ if __name__ == "__main__":
     photo(ROCK)
     photo(ROCK, kind="nor_gl")
     disp = sampler(photo(ROCK, kind="Displacement"))
-    req = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS for a in req):   # T97, T98, T100: no scans or plants
-        dims = {k: None for k in SCANS}
+    req = [a for a in sys.argv[1:] if not a.startswith("--")] or (HEDGE_ALL if "--hedges" in sys.argv else [])
+    if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS or a in HEDGE for a in req):   # T97, T98, T100, T105:
+        dims = {k: None for k in SCANS}                                                            # no scans
+        if any(a in HEDGE for a in req):
+            PDIMS.update(build_plants())                                                           # (T105: the plants)
     else:
         dims = {k: build_library(k) for k in SCANS}
         PDIMS.update(build_plants())
@@ -2617,7 +2875,7 @@ if __name__ == "__main__":
         if "--preview" in sys.argv:
             preview(sys.argv[sys.argv.index("--preview") + 1], disp, dims, tmp)
             sys.exit(0)
-        ids = [a for a in sys.argv[1:] if not a.startswith("--")] or ALL
+        ids = req or ALL                      # (--hedges: every hedge piece, T105)
         anchors = props3d.load_data()
         for pid in ids:
             render_piece(pid, disp, dims, anchors, tmp)

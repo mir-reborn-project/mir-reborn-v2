@@ -804,6 +804,8 @@ if GAME:
         fails.append("north gate")
     if any("W" in "".join(r) for r in G):     # T98: "No blocks whatsoever": the rampart is all rendered pieces
         fails.append("a 'W' block left")
+    if any("h" in "".join(r) for r in G):     # T105: the hedges are rendered pieces too
+        fails.append("an 'h' block left")
     print("game checks:", "all good" if not fails else fails)
     for b in BLD:
         if b["interior"]:

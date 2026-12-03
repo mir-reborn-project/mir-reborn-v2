@@ -113,7 +113,7 @@ const MAPS := {
 			{"tile": Vector2i(81, 80) + TOWN, "face": "315", "to": Vector2i(36, 66) + TOWN,
 				"offer": "Back to the quay's steps, then? A short pull."},
 		],
-		"rocks": World.ROCKS,     # T93c, T97, T98: the headland's rock pieces, the quay wall and the rampart (tools/town.py)
+		"rocks": World.ROCKS,     # T93c, T97, T98, T105: the headland's rock pieces, the quay wall, the rampart and the hedges (tools/town.py)
 		"default_ground": "grass",
 		"ground": {
 			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",
@@ -165,7 +165,6 @@ const MAPS := {
 		"blocks": {
 			"H": {"top": "roof_top", "side": "plaster_side", "h": 78},
 			"n": {"top": "roof_top", "side": "plaster_side", "door": "door_side", "h": 78},
-			"h": {"top": "hedge_top", "side": "hedge_side", "h": 28},
 			"^": {"top": "rock_top", "side": "rock_side", "h": 96},
 			"C": {"top": "rock_top", "side": "rock_side", "h": 96, "cave": "cave_mouth"},
 			"L": {"top": "stone_top", "side": "stone_side", "h": 70},

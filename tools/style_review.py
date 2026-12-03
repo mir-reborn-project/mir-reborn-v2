@@ -5,6 +5,8 @@ ledger (tools/style_ledger.json) remembers which, so nothing is skipped and a ch
   python3 tools/style_review.py --sheets <dir> [--only] contact sheets of every asset (--only: just the unreviewed),
                                                       each under the board's Yes row, with the art check's verdict
   python3 tools/style_review.py --record PASS|REVISE <key ...> [-- note]   file the art lead's verdict for assets
+  python3 tools/style_review.py --record HELD <key ...> -- "<the owner's words>"   the owner keeps a piece the art
+                                                      lead sent back (listed apart; it goes round again if it changes)
   python3 tools/style_review.py --record PASS|REVISE --sheet <dir>/<sheet>.png   ... for every asset on a sheet
 
 An asset is a `style_check.py` key (a piece with its variants, a character set). Its hash covers all its files.
@@ -54,7 +56,7 @@ def status(strict=False):
     todo = sorted(k for k, v in st.items() if v in ("new", "changed"))
     for k in todo: print(f"  {st[k].upper():8} {k}")
     for k, v in sorted(st.items()):
-        if v == "REVISE": print(f"  REVISE   {k}  ({led[k].get('note', '')})")
+        if v in ("REVISE", "HELD"): print(f"  {v:8} {k}  ({led[k].get('note', '')})")
     if strict and todo: sys.exit(1)
 
 

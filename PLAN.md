@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T101) has a green CI check, then merge it (never a red one); its "Style check" step on the summary page should read "all in range" or list only what the push changed. Then the next card is T102.
-- **Model:** top model (T102's card)
+- **Before starting:** merge this session's pull request (#165: T101, the review of every asset and the re-render cards; CI green on run 366, and the later commits change only `tools/` and `.md` files, so no new check). Then the next card is T103, the first of the re-renders (T103-T112 before Gate 13c, T113 with the dungeons).
+- **Model:** top model (T103's card)
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T102 The style audit. One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T103 Fields rendered: crops, tufts, flowers and the shore's small things. One task, then open a pull request and stop.
 
 - **No side card for now:** T69 is in (PR #145).
 
@@ -323,6 +323,11 @@ passes two checks before it is sent to the owner:
    most, so it never loops). Both verdicts go in the Log beside the
    owner's answer. It judges look only, never the card's choices; the
    owner has the final say.
+
+**The art lead runs on Sonnet** (its file's `model`, whatever the
+session's model): the first full review (15 sheets, 2026-12-03) ran on
+Opus and cost about 1.4M tokens; a card's own sheet is one review of a few
+pieces, and it stays on the sheet (at most five other files opened).
 
 **Everything is reviewed** (owner, 2026-12-03: "set it up so everything is systematically reviewed"): `tools/style_review.py` keeps a ledger of the art lead's verdict per asset; a card that adds or changes art records its sheet's verdict (`--record`), and T102 runs the first pass over everything already in the game (`--sheets`, one art-lead run a sheet, `--record`). `--status` lists what is unreviewed or changed.
 
@@ -805,7 +810,7 @@ The answer: STYLE.md and its board (approved 2026-12-03), a check by
 numbers and an art lead before any sheet reaches the owner ("Style"), and
 an audit of what is already in the game. Asked where: "Before" T100b,
 which PR #162 had already built, so straight after it. No new art here:
-the replacements are cards T102 writes.
+the replacements are the re-render cards below (T103-T113).
 
 - [x] **T101 The art check and the art lead** — model: Sonnet (budget
   30) — `sketch`
@@ -851,45 +856,288 @@ the replacements are cards T102 writes.
     `STYLE.md`, `CLAUDE.md` (the art check and the art lead, one line
     each).
 
-- [ ] **T102 The style audit** — model: top model (budget 25) — `sketch`
-  - Why: raise the floor before more detail. Every piece already in the
-    game below the board becomes a card, in the owner's order, instead
-    of a surprise at a gate.
-  - `style_check.py --all`; one sheet `tools/mockups/style_audit.png`
-    (`style_board.py --audit`): the board's Yes row along the top, then
-    every OUT asset (one cell an asset, worst first, grouped: decals,
-    block textures, props, characters), its numbers under it. The art
-    lead reviews the sheet first (its first real use: where does it
-    disagree with the numbers? Log it).
-  - The full review is done (owner, 2026-12-03, in T101's session): the
-    `art-lead` agent reviewed all 15 `style_review.py --sheets` sheets and
-    `tools/style_ledger.json` holds a verdict for every one of the 228
-    assets: 107 PASS, 121 REVISE (`style_review.py --status` lists the
-    REVISE ones with their notes). This card's sheet to the owner is
-    built from that list (with the art check's OUT lines), grouped by
-    fault, not re-reviewed. The owner has the final say on pieces passed
-    at a gate (the quay wall, the rampart's gates, the T99 rock kit).
-  - Already known (the board): the crops (`decal_wheat_*`,
-    `decal_sprouts_*`) and `decal_tuft_*`, the hedges, the haystack,
-    scarecrow, ship and cave mouth, the fox, the stall awnings. Worth a
-    look from this session's survey: `decal_flowers_*` (flat white dots),
-    `decal_rug_0`, the hero's weapons (`hero_w_*_bronze` saturation 0.62,
-    `hero_w_*_fang` flat 70-77%), the rook (flat 57%), the boar (little
-    detail), `items/` (saturated icons; the UI's call).
-  - Sends the sheet to the owner with tap questions: which go, and when
-    (before Gate 13c, after it, or with the dungeons). The answer goes in
-    the Log.
-  - Writes one card per group in the owner's order, each saying how it is
-    made under STYLE.md (crops and tufts as 3D decals by
-    `render_props3d.py`, like the ferns; hedges as rendered pieces in
-    `render_rocks.py`'s way, like the rampart; the haystack, scarecrow,
-    ship and cave mouth as Blender props; the fox by `render_chars.py`,
-    like the deer and boar; the awnings from a photographed canvas in
-    `awning_cloth`), each with "Draft first", the art check and the art
-    lead; budgets from T97–T100's run. No game code.
-  - Images: the audit sheet, sent to the owner.
-  - Files: `PLAN.md`, `tools/style_board.py`,
-    `tools/mockups/style_audit.png`, `STYLE.md` (the off-style list).
+- [x] **T102 The style audit** — model: top model (budget 25) — `sketch`
+  - Done in T101's session on the owner's word (2026-12-03): the `art-lead`
+    agent reviewed every asset in the game (`style_review.py --sheets`, 15
+    sheets) and `tools/style_ledger.json` holds 107 PASS and 121 REVISE,
+    each with its reason; the owner: "If you feel that it could be improved
+    with a re-render then add it to the list. The art is a huge part of a
+    game." So no audit sheet and no tap question: the re-render cards are
+    below, and each card's draft shows the owner its own pieces.
+
+### Re-renders: the art lead's list (owner, 2026-12-03)
+
+Every asset the art lead sent back is on one card below, grouped by the
+script that makes it: the board's No row first (the owner's own picks),
+then the art lead's other finds, then the heroes, whom it passed with
+notes. They come before Gate 13c, so the gate judges the town
+re-rendered; the owner can move the gate up to play first. The province's
+crag blocks (`rock_side`, `rock_top`: `^` and `C`) stay with Later's crag
+line, as Gate 13b decided; the Warrens' decals and walls (T113) go with
+the dungeon cards. Every card:
+
+- keeps what the owner chose at a gate or in a draft round (the card names
+  it) and fixes how it is made: photographed materials, wear, bevels,
+  broken outlines, one sun (STYLE.md's rules 1-5; each asset's reason is
+  its note in `style_review.py --status`);
+- renders a draft first (8 samples, here on the CPU), runs the art check
+  and the art lead on its sheet, then sends it to the owner ("A draft
+  first");
+- renders the full set once on Kaggle (the notebook; here on the CPU only
+  if a run fails), then runs `style_review.py --sheets <dir> --only` for
+  its assets, the art lead once more and `--record`. It is done when
+  `--status` lists none of its assets as REVISE or changed (a piece the
+  owner keeps as it is: `--record HELD <key> -- "<their words>"`);
+- has a budget that assumes one or two draft rounds (T97-T100 took five to
+  seven, before the art lead).
+
+- [ ] **T103 Fields rendered: crops, tufts, flowers and the shore's small
+  things** — model: top model (budget 55) — `final`
+  - Why: the board's No row (`decal_wheat`, `decal_sprouts`, `decal_tuft`:
+    painted) and the art lead: `decal_flowers`, `decal_pebbles`,
+    `decal_shells`, `decal_shingle`, `decal_wrack` (painted dots, ovals and
+    strokes, no shadow), `decal_rug` (a flat slab), `decal_hatch` (a clean
+    square frame).
+  - All ten as 3D decals by `render_props3d.py`, like the ferns and weeds
+    (model, its sun shadow baked in, real size): wheat and sprouts as rows
+    of stalks and seedlings in a photographed texture, the tufts as grass
+    clumps, the flowers as small clumps with real petals (CC0 plant models
+    where Poly Haven has them), pebbles and shingle from the rock
+    library's scans, shells modelled, wrack as wet kelp strands, the rug a
+    rumpled photographed weave with a fringe, the hatch in the planks'
+    photo with worn edges. Same slots and variant counts, so no map
+    changes; `gen_tiles.py` stops painting them (`tide` keeps the tide
+    line).
+  - Draft: wheat, a tuft, flowers and wrack on the farm and the beach
+    (`tools/mockups/fields_draft.png`).
+  - Test: all tests pass; `style_check.py` passes the ten.
+  - Images: `tools/mockups/fields.png` (the farm and the beach), viewed once.
+  - Files: `tools/render_props3d.py`, `tools/gen_tiles.py`,
+    `tiles/saltmere/decal_*`, `data/props.gd`, `tools/style_ledger.json`,
+    `tools/mockups/fields*.png`, `CLAUDE.md`.
+
+- [ ] **T104 Hedges rendered** — model: top model (budget 60) — `final`
+  - Why: the board's No row: `hedge_side`, `hedge_top` (painted hex dots on
+    a bare green box).
+  - The `h` blocks become rendered hedge pieces, chained like the rampart
+    (a new `tools/render_hedges.py` on `render_rocks.py`'s camera, sun,
+    passes, rays and `JOINS`): CC0 shrub and leaf models trimmed to a
+    hedge's profile, an uneven top, gaps, woody stems and tufts at the
+    foot; runs, corners and ends; footprints solid, as the blocks were.
+    `gen_world.py` lays them along today's `h` runs; no `h` block is left
+    in Saltmere.
+  - Draft: a straight run, a corner and an end by the farm
+    (`tools/mockups/hedges_draft.png`).
+  - Test: a hedges check in `rocks.gd` (every piece placed, its tiles
+    solid, no `h` left); `town_view`; all tests pass.
+  - Images: `tools/mockups/hedges.png`, viewed once.
+  - Files: new `tools/render_hedges.py`, `tiles/saltmere/rock_hedge_*`
+    (and shadows), `data/props.gd`, `tools/gen_world.py`, `tools/town.py`,
+    `data/maps.gd`, `data/world_saltmere.gd`, `world.gd` (only if the
+    pieces need a hook), `tools/tests/rocks.gd`, `tools/style_ledger.json`,
+    `CLAUDE.md`.
+
+- [ ] **T105 The drawn four in 3D: haystack, scarecrow, ship, cave mouth**
+  — model: Sonnet (budget 45) — `final`
+  - Why: the board's No row: `prop_haystack`, `prop_scarecrow`,
+    `prop_ship`, `cave_mouth` (drawn by `gen_props.py`).
+  - Built in `render_props3d.py` (the haystack a domed stack wearing the
+    thatch's straw, loose straw at its foot; the scarecrow a cross of
+    hewn poles in photographed sacking and a straw hat; the ship a hull
+    like `build_fishing_boat`'s at the ship's size, canvas sails with
+    folds, rigging) with anchors and true shadows, so they stop using
+    `PROP_BASE`; the cave mouth a render of the rock library's scans round
+    a dark opening, in the same slot and size, so `C` blocks draw it as
+    now. `gen_props.py` is retired.
+  - Draft: the four from the game camera beside the cottage
+    (`tools/mockups/drawn_four_draft.png`).
+  - Test: all tests pass.
+  - Images: `tools/mockups/drawn_four.png`, viewed once.
+  - Files: `tools/render_props3d.py`, `tools/gen_props.py`,
+    `tiles/saltmere/prop_haystack*`, `prop_scarecrow*`, `prop_ship*`,
+    `cave_mouth.png` and their shadows, `data/props.gd`, `main.gd` (only
+    `PROP_BASE`'s list), `tools/style_ledger.json`, `CLAUDE.md`.
+
+- [ ] **T106 The market's awnings and the outdoor props** — model: Sonnet
+  (budget 55) — `final`
+  - Why: the board's No, too row (`prop_stall3x1`, `prop_stall1x3`: a flat,
+    clean stripe on a dead-flat slab) and the art lead: `prop_menhir`,
+    `prop_cairn`, `prop_barrow2x2`, `prop_shrine2x2`, `prop_tower2x2`
+    (jittered boxes), `prop_handcart`, `prop_lamppost` (bare box post; its
+    brace lies loose on the ground), `prop_hurdle_x`, `prop_hurdle_y` (a
+    grid of box stakes), `prop_rowboat`, `prop_rowboat_y` (oars apart from
+    their blades, flat strakes), `prop_fishing_boat` (untextured
+    primitives).
+  - Awnings from a photographed canvas (`awning_cloth`), faded and stained,
+    sagging between the poles, a ragged hem; the stones (menhir, cairn,
+    barrow, shrine, tower) from the rock library's scans and the well's
+    rubble stone, never boxes; the handcart, lamppost and hurdles in hewn,
+    worn timber and woven withies (the lamppost's brace joined to it); the
+    boats' oars whole, their strakes in weathered paint, the fishing
+    boat's sail a furled canvas, its net a mesh. Shapes, places and sizes
+    as now.
+  - Draft: a stall, the tower, the handcart and the fishing boat
+    (`tools/mockups/outdoor_props_draft.png`).
+  - Test: all tests pass; `town_view` passes (the stalls).
+  - Images: `tools/mockups/outdoor_props.png`, viewed once.
+  - Files: `tools/render_props3d.py`, `tiles/saltmere/prop_*` and
+    `shadow_*` of those pieces, `data/props.gd`, `tools/style_ledger.json`.
+
+- [ ] **T107 Rock kit v4: the shallows, the foot and the odd pieces** —
+  model: top model (budget 60) — `final`
+  - Why: the art lead (checked by eye): rows of pale, hard-edged squares in
+    every shore piece's shallows (`rock_shore_*`, `rock_tall_shore_*`); the
+    foot's shadow breaks into even stripes like floorboards
+    (`rock_run_y2`, `rock_run_y4`, `rock_step_down`); `corner_out`s with a
+    slab ledge across them, ends as flat wedges or knife-thin blades, the
+    `y2` runs flat slabs (`rock_tall_corner_out`, `rock_tall_end_l/r`,
+    `rock_tall_run_y2`, `rock_tall_shore_corner_in/out`,
+    `rock_tall_shore_end_l/r`, `rock_tall_shore_run_y2`); a drawn white
+    foam ring round `rock_shore_boulder_a/b`; `rock_boulder_b` unworn;
+    foil-like facets on `rock_crag_e`; a black shrub on `rock_outcrop_c`'s
+    sunlit side; a fern twice real size on `rock_outcrop_d`; the stairs
+    read as voxel steps (`rock_steps`, `rock_shore_steps`,
+    `rock_tall_steps`, `rock_tall_shore_steps`).
+  - Keeps T99's choices: the tone, the lip and the foot, the flight along
+    the face (round 6, "leave it like that"): its steps only lose their
+    sameness (heights and widths vary a little, nosings chipped and
+    rounded, hollows and moss on the treads), and the owner judges that
+    at the draft.
+  - The shallows' sand, stones and foam broken and blended (no hard-edged
+    patch); the foot's contact shadow smooth; corners and ends break
+    their lines with ledges, fallen stone and turf; the `y2` runs get the
+    `y4`s' boulders and recesses; shore boulders a ragged foam and a wet
+    line with weed; the shrub lit by the sun, the fern at its size.
+  - Draft: a shore run, a land `y4` run, a `corner_out` and a stair in
+    `gym_rocks` (`tools/mockups/rock_kit5_draft.png`).
+  - Full set on Kaggle (~2 h here on the CPU); `gym_rocks` and the
+    island's chain re-laid only where footprints change.
+  - Test: `rocks.gd` and `town_view` pass; all tests pass.
+  - Images: `tools/mockups/rock_kit5.png` (`rock_kit4.png`'s two views),
+    viewed once.
+  - Files: `tools/render_rocks.py`, `tiles/saltmere/rock_*` and
+    `rockshadow_*`, `data/props.gd`, `tools/tests/rocks.gd`,
+    `tools/town.py`, `data/world_saltmere.gd`, `tools/style_ledger.json`,
+    `tools/mockups/rock_kit5*.png`, `CLAUDE.md`.
+
+- [ ] **T108 The quay, the gates and the island's timber** — model: top
+  model (budget 55) — `final`
+  - Why: the art lead: the quay wall reads as stacked boxes (even
+    square-edged courses, ruler-straight coping, a voxel stair, the
+    edge-on sides one grey bar, `quay_end_l`'s unlit black triangle:
+    `rock_quay_*`, 7 pieces); the rampart's gates have bare cuboid posts
+    and lintels (`rock_rampart_gate_x/y/ey`), its watch platforms are
+    cages of identical sticks (`rock_rampart_corner_in/out`); the
+    boardwalk and the jetty are ruler-straight, even, near-black and
+    unworn (`rock_boardwalk_lh`, `rock_boardwalk_lh_w`,
+    `rock_tall_shore_jetty_y`).
+  - Keeps T97's granite, courses and colour ("darker and warmer"), T98's
+    regular stakes and T100's layout: the quay's arrises chipped, its
+    coping stones of varied length and set, weed in the joints and a damp
+    band, the steps' nosings worn; the gates' posts and lintel hewn and
+    chamfered, checked, a slight sag; the platforms braced and lashed,
+    their ends worn, a slight lean; the boardwalk's and the jetty's planks
+    of varied width and tone, a sag between posts, worn ends, the grain
+    showing, the piles wet and weedy at the water.
+  - Draft: a quay run with its steps, a gate and the jetty
+    (`tools/mockups/timber_draft.png`).
+  - Full set on Kaggle.
+  - Test: `rocks.gd` (the quay, the rampart, the island's planks) and
+    `town_view` pass; `boat.gd` passes; all tests pass.
+  - Images: `tools/mockups/timber.png`, viewed once.
+  - Files: `tools/render_rocks.py`, `tiles/saltmere/rock_quay_*`,
+    `rock_rampart_*`, `rock_boardwalk_*`, `rock_tall_shore_jetty_y*`, their
+    shadows and lanterns, `data/props.gd`, `tools/style_ledger.json`,
+    `CLAUDE.md`.
+
+- [ ] **T109 Board roofs and the lighthouse** — model: Sonnet (budget 45)
+  — `final`
+  - Why: the art lead: the board roofs of `bld_kit_loft`, `bld_kit_shed`,
+    `bld_kit_smithy` and `bld_kit_warehouse` are one width, dead straight
+    and evenly spaced, moss sprinkled to the ridge (the smithy's forge
+    front plain square posts; the warehouse a long box on an even
+    plinth); `bld_kit_lighthouse` looks new (no damp, salt or weed at its
+    sea-washed foot, no rust under the gallery, flat black holes for
+    windows, razor corners).
+  - `board_roof`: boards of varied width, a few slipped or patched, a
+    ragged eave, moss gathering low; the forge front's posts hewn; the
+    warehouse's plinth and walls broken by wear and patching; the
+    lighthouse weathered at its foot, rust streaks under the gallery,
+    windows and door set in reveals, corners softened. Shapes as T100's.
+  - Draft: the smithy and the lighthouse from the game camera
+    (`tools/mockups/roofs_draft.png`).
+  - Test: `kit.gd`, `town_view` and all tests pass.
+  - Images: `tools/mockups/roofs.png`, viewed once.
+  - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_kit_*`,
+    `bldshadow_kit_*`, `lantern_kit_*` of those five, `data/props.gd`,
+    `tools/style_ledger.json`.
+
+- [ ] **T110 The tavern's and the lighthouse's furniture** — model: Sonnet
+  (budget 55) — `final`
+  - Why: the art lead: bare cuboids with one texture on every face
+    (`prop_bar1x2`, `prop_bar2x1`, `prop_counter1x2`, `prop_counter2x1`,
+    `prop_bench`, `prop_shelf`), flat paint (`prop_bench1x2`,
+    `prop_wallshelf`), box hearths with a flat orange firebox
+    (`prop_hearth1x2`, `prop_hearth1x3`), a striped procedural grain on a
+    box piano (`prop_piano1x2`), new-looking wood and a spotless cloth
+    (`prop_table1x2`), clean bright white (`prop_bed2x1`, `prop_chair`),
+    flat bands for the lens (`prop_lens`) and untextured treads
+    (`prop_lhstair3x3`).
+  - Bevelled edges, worn tops and scuffed feet, planks of varied width,
+    the grain from the planks' photo; the shelves stocked; faded, chipped
+    paint; the hearths in soot-stained stone with a fire that is light,
+    not a flat fill; linen and paint dulled; the lens in modelled prism
+    rings; the stair's iron rusted and worn on its treads. Shapes and
+    places as now (`build_counter`, `build_inglenook`, `build_piano`,
+    `build_lens`, `build_lh_stair`).
+  - Draft: the bar, the hearth and the piano inside the Tarred Gull
+    (`tools/mockups/furniture_draft.png`).
+  - Test: `interior.gd` and all tests pass.
+  - Images: `tools/mockups/furniture.png`, viewed once.
+  - Files: `tools/render_props3d.py`, `tiles/saltmere/prop_*` and
+    `shadow_*` of those pieces, `data/props.gd`,
+    `tools/style_ledger.json`.
+
+- [ ] **T111 Stools, the merchant's pack, the boar, the fox and two
+  blades** — model: top model (budget 55) — `final`
+  - Why: the board's No row (`sprites/fox`: a bought pack in another
+    style) and the art lead: the stools rendered under the drinkers and
+    the pianist are plain cubes (`sprites/drinker_bar`, `drinker_bar2`,
+    `drinker_e`, `drinker_w`, `drinker_w2`, `pianist`); the merchant's
+    pack is a bare box (`sprites/merchant`); the boar is one flat
+    near-black (`sprites/boar`); the bronze blade is glossy orange and the
+    fang blade a flat red with comb teeth (`sprites/hero_w_f_bronze`,
+    `hero_w_m_bronze`, `hero_w_f_fang`, `hero_w_m_fang`).
+  - `render_chars.py`: the stools from `prop_stool`'s CC0 model
+    (`drink_stage`, `piano_stage`); the pack in leather with straps, a
+    flap and a sag; the boar's bristled coat, a paler snout, mud on its
+    legs; the fox rendered from a CC0 model like the deer and boar,
+    `fox.zip` retired (its clips kept by name); the bronze dull and
+    patinated with worn edges (the sentry carries it too), the fang a
+    toothed blade in a photographed bone. Full sets on Kaggle.
+  - Draft: a drinker, the merchant, the boar and the fox, one direction
+    each (`tools/mockups/chars_draft.png`).
+  - Test: all tests pass (`playthrough`, `shop`, `pianist`, `wildlife`).
+  - Images: `tools/mockups/chars.png`, viewed once.
+  - Files: `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/`
+    of those sets and `sprites/sentry`, `data/sprites.gd`, `fox.zip`
+    (removed), `tools/style_ledger.json`, `CLAUDE.md`.
+
+- [ ] **T112 The heroes' wear** — model: Sonnet (budget 40) — `final`
+  - Why: the art lead passed the heroes with notes: the padded tunic is
+    the most saturated cloth (the Sellsword's, male, sent back:
+    `sprites/hero_sellsword_m_padded`, a loud mustard), the ember looks
+    read almost black, every outfit is clean at hems and boots.
+  - Every hero set and start-screen figure re-rendered with grime at the
+    hems and boots and wear on the cloth, the padded tunics in a duller
+    dye, the ember look's material readable; proportions, rig and clips as
+    now. Full sets on Kaggle.
+  - Draft: the Sellsword (male, padded) and the Ashcaller (female, ember),
+    four directions each (`tools/mockups/heroes_draft.png`).
+  - Test: all tests pass (`classes`, `playthrough`).
+  - Images: `tools/mockups/heroes.png`, viewed once.
+  - Files: `tools/render_chars.py`, `sprites/hero_*`, `sprites/figure_*`,
+    `data/sprites.gd`, `tools/style_ledger.json`.
 
 ### Mir's scale: the supply run (beside the Gate 13b fixes)
 
@@ -996,6 +1244,27 @@ the replacements are cards T102 writes.
   - Files: new `tools/gen_dungeon.py`, new `data/dungeons.gd`, `world.gd`
     (the merge), `tools/mockups/floor_*.png`, `tools/tests/floors.gd`.
 
+- [ ] **T113 The Warrens' floor and walls rendered** — model: Sonnet
+  (budget 45) — `final`
+  - Why: the art lead: `decal_ash` (blurred grey ellipses), `decal_bones`
+    (a cartoon skull and crossbones), `decal_crack` (an even pen stroke),
+    `wall_side` (straight even brick courses repeated block to block, no
+    damp at the foot), `wall_top` (orange-red flecks) in `tiles/warrens/`.
+    A re-render card from the art lead's list (see "Re-renders"), here so
+    T72 lays the Warrens' floors on the new art.
+  - The three decals as 3D decals by `render_props3d.py` (ash and cinders
+    with a scatter of charred bits; scanned bones; a crack cut into the
+    floor's own photo with a lit, broken lip); the walls from a
+    photographed stone with broken courses, damp and grime at the foot,
+    in `wall.gdshader`'s atlas as now. Draft first, the art check and the
+    art lead, then the owner, as "Re-renders" says.
+  - Draft: the cavern from the game camera (`tools/mockups/warrens_draft.png`).
+  - Test: all tests pass (`playthrough` through the Warrens).
+  - Images: `tools/mockups/warrens.png`, viewed once.
+  - Files: `tools/render_props3d.py`, `tools/gen_tiles.py`,
+    `tools/fetch_textures.py` (the stone), `tiles/warrens/*`,
+    `data/props.gd`, `tools/style_ledger.json`.
+
 - [ ] **T72 The Warrens go down** — model: Sonnet (budget 40) — `sketch`
   - Floor 1, **the Upper Runs** (keeps the id `warrens`): today's map
     without its boss hall (the den and the long hall), `>` where the hall's
@@ -1062,7 +1331,9 @@ the replacements are cards T102 writes.
   this card"): the province's crags (`^`) from the kit's faces, crags and
   outcrops, the dungeon mouths set into them, and the dungeons' walls the
   same way; cards at the gate after T99, once its blend passes (Gate 13b:
-  "needs more work for a more seamless look").
+  "needs more work for a more seamless look") The crag blocks' painted faces
+  (`rock_side`, `rock_top`) are on the art lead's REVISE list (2026-12-03)
+  and go with this.
 - Wild ground in Mir 3's mix (the Parking lot's line; owner's Mir 3 shots,
   2026-11-26): darker olive grass with bare earth and stones between and
   leafy shrub clumps, not an even lawn (`gym_rocks`'s bright grass shows
@@ -1186,3 +1457,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-12-03 | Owner request: quality control, an art lead (the style gate) | DONE (planning; cards T101–T102) | ~35 | none (`.md` files, `tools/style_board.py` and a mock-up: CI skips) | Step check: `main` at #159's merge; PR #162 (T100b, green, run 358) open, so this branch merged it and the cards go straight after T100b (owner asked "Before" T100b). Measured every art file (saturation, flat fill, pure colour, detail; `tools/style_board.py` `stats`): Blender renders of photographed materials measure saturation 0.22–0.36, flat 1–23%, pure colour 0%; what reads cartoon was painted in code (`gen_tiles.py` crops, tufts, hedges: up to 100% flat and pure colour), drawn by hand (`gen_props.py`) or bought (`fox.zip`, saturation 0.79). Board `tools/mockups/style_board.png` (Yes, No, the awnings, colours, T98's shot, five rules); the owner's three taps: the split as drawn, the stall awnings replaced, the art lead adopted (one send-back at most). New: STYLE.md, PLAN.md's "Style" section, the subagent exception, T101 (the check, CI's summary line, `.claude/agents/art-lead.md`), T102 (the audit, the replacement cards in the owner's order). The numbers miss shape (the drawn ship passes them), so the art lead's eye stays. |
 | 2026-12-03 | T101 The art check and the art lead | DONE | ~30 | `style_check.py --all` run locally: every board Yes and slice piece passes, every No and No-too piece but the ship is OUT (16 OUT in all: the board's, plus `decal_flowers`, `decal_rug`, Warrens `decal_bones` and `wall_top`, old `rock_top`, left to T102); CI "Style check" step to be seen on this PR's run | Sonnet. `tools/style_check.py` (stats from `style_board.py`; one line per asset, sets and variants pooled), final ranges in STYLE.md's table (kit pieces sat 0.40, buildings flat 35%, props pure 6% for fires), `EXCEPT` for the quay's edge-on pieces, bench/hurdle/lens, crates, weapon sprites. CI step `Style check` (`if: always()`, `continue-on-error`, the push's `before` as base). `.claude/agents/art-lead.md`. Art lead, run through general-purpose subagents given the file's brief (a new agent file is not registered until the next session): T98's `rampart.png` **PASS** (nit: more streaking and damp at the stakes' foot; it named `rock_rampart_end.png`, which does not exist, the file is `_end_0`); the board's No row **REVISE** (no Yes row beside it, the old painted pieces named, rules 1, 2, 4, 5). Note: the check names a piece without its variant number (`prop_ship_0.png` is `prop_ship.png`). |
 | 2026-12-03 | Owner request: the art lead over everything | DONE | ~25 | none run (tools and ledger only; CI's Style check lists the ledger) | Opus. Owner: "Some of the art looks a little blocky" (STYLE.md rule 5, Not blocky; the art lead looks for it), "set it up so that everything is systematically reviewed" (`tools/style_review.py`: the ledger `tools/style_ledger.json`, `--status`, `--sheets`, `--record`; the art lead's "Review sheets" mode), then "run the art lead over all 15 sheets". 228 assets: 107 PASS, 121 REVISE. Passed: the nine thatched houses, the heroes (all but the Sellsword's male padded jacket), townsfolk, warden, sentry, skeleton, Drowned, deer and hare, the land cliff runs and crags (most), the rampart's runs, the well, woodpile, trees, barrel, crates, goods. REVISE, by fault: painted in code or drawn (every `gen_tiles.py` decal: crops, tufts, flowers, pebbles, shells, shingle, wrack, rug, the Warrens' ash, bones and crack; hedges; old `rock_side`/`rock_top`, Warrens walls; haystack, scarecrow, ship, cave mouth, fox); bare boxes (bars, counters, benches, shelf, hearths, menhir, shrine, tower, cairn, barrow, handcart, lamppost, piano case, the drinkers' and pianist's stools, the merchant's pack; the board roofs of the loft, shed, smithy and warehouse; the quay wall, the rampart's gates and watch platforms, the boardwalk and jetty, every stair: voxel steps); render faults in the shore pieces' shallows (rows of pale hard-edged squares, checked by eye) and banded foot shadows on some land runs (one reviewer passed the same strips on the Yes face: the owner decides); clean or bright (bed, chair, wall shelf, table, lighthouse, boar flat black, bronze and fang blades); off-scale or off-sun dressing on `outcrop_c`/`outcrop_d`, foil-like facets on `crag_e`. `EXCEPT` now keeps only what the art lead passed too (crates, the rusty blade): `--all` 28 OUT. Review sheets show one sprite frame at up to 2x and mark too-thin assets "not measured". T102 sends the owner the sheet from the ledger. |
+| 2026-12-03 | Owner request: the re-render list, and Kaggle | DONE (planning; cards T103-T113) | ~20 | none (`.md` files, `tools/` and the agent file) | Opus. Owner: "If you feel that it could be improved with a re-render then add it to the list. The art is a huge part of a game." T102 ticked (the review did its audit; no tap question). Every REVISE asset is on a card, by the script that makes it: T103 fields (decals), T104 hedges, T105 the drawn four, T106 awnings and outdoor props, T107 rock kit v4, T108 quay, gates and the island's timber, T109 board roofs and the lighthouse, T110 furniture, T111 stools, the merchant's pack, the boar, the fox and two blades, T112 the heroes' wear (passed with notes), all before Gate 13c (budgets ~525 calls); T113 the Warrens before T72; the crag blocks' `rock_side`/`rock_top` with Later's crag line. Each keeps the owner's choices (T97's granite, T98's regular stakes, T99's flight: its steps only lose their sameness) and renders its full set on Kaggle. Owner: "Can we bring down some of the usage by using kaggle?" Answer: Kaggle saves hours of rendering and a session's waiting, little of the usage (the render costs no tokens; draft rounds and restarts do: T98-T100 took 115-185 calls over five to seven rounds); so the art lead now runs on Sonnet (`model: sonnet`, at most five files beyond its sheet: the 15-sheet review cost ~1.4M tokens on Opus), and every card's full set goes to Kaggle. `style_review.py`: `HELD` for a piece the owner keeps as it is. |

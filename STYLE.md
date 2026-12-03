@@ -85,7 +85,8 @@ Nothing is exempt from review, old or new. `tools/style_review.py` keeps a ledge
 `--sheets <dir>` makes contact sheets of them, each under the board's Yes row with the art check's
 verdict; the `art-lead` agent reviews each sheet; `--record PASS|REVISE --sheet <sheet>` (or
 `<key ...>`) files the verdicts; a changed file is `changed` and goes round again. A REVISE asset
-stays on the list until a card replaces or fixes it. T102 runs the first full pass.
+stays on the list until a card replaces or fixes it, or the owner keeps it as it is: `--record HELD
+<key> -- "<their words>"`. T102 runs the first full pass.
 
 ## Off-style pieces (to replace)
 

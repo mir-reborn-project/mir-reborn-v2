@@ -38,7 +38,7 @@ import urllib.request
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image
 import render_device
 
@@ -1973,6 +1973,34 @@ def build_scarecrow():
     straws("straw", lines, straw, root, rng, width=(0.012, 0.02))
 
 
+def boards(name, items, mat, parent, rng, span=1.8):
+    """Boards as one mesh (T104, the ship's deckhouse and hatch; owner, ship draft 3: "the cabin on the deck looks
+    too monolithic"): each item (centre, size, yaw[, tilt]) a cuboid in the parent's frame, size along its own x, y, z
+    before it turns by yaw about z (after tilting by tilt about x); its faces carry the photo at real size, the grain
+    (photo u) along the board's longest side, each board at its own place in the photo."""
+    V, F, UV = [], [], []
+    for it in items:
+        c, sz, yaw = it[0], it[1], it[2]
+        m = Matrix.Rotation(math.radians(yaw), 3, "Z") @ Matrix.Rotation(math.radians(it[3] if len(it) > 3 else 0.0), 3, "X")
+        h = [sz[0] / 2, sz[1] / 2, sz[2] / 2]
+        long = max(range(3), key=lambda i: sz[i])
+        du, dv = rng.random(), rng.random()
+        for n in range(3):
+            a, b = [i for i in range(3) if i != n]
+            ua, va = (a, b) if a == long or (b != long and sz[a] >= sz[b]) else (b, a)
+            cyclic = (ua, va, n) in ((0, 1, 2), (1, 2, 0), (2, 0, 1))
+            for sg in (-1, 1):
+                q = []
+                for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    loc = [0.0, 0.0, 0.0]
+                    loc[n], loc[ua], loc[va] = sg * h[n], su * h[ua], sv * h[va]
+                    q.append(len(V))
+                    V.append(Vector(c) + m @ Vector(loc))
+                    UV.append((loc[ua] / span + du, loc[va] / span + dv))
+                F.append(tuple(q) if cyclic == (sg > 0) else tuple(reversed(q)))
+    return mesh_obj(name, V, F, UV, mat, parent)
+
+
 def build_ship(angle, heel):
     """T104: a two-masted clinker trader 12 m long, 3.8 m in the beam, run aground and heeled over: tarred
     strakes from the weathered plank photo (each strake one board of it), weed and damp below her old waterline, a
@@ -2035,12 +2063,97 @@ def build_ship(angle, heel):
     rope_line("sternpost", [(-L / 2 + 0.9, 0, -0.1), (-L / 2 + 0.1, 0, 0.8), (-L / 2 - 0.08, 0, top + 0.25)], 0.09, wood, root)
     box("rudder", (-L / 2 - 0.32, 0, 1.0), (0.55, 0.09, 1.9), wood, root)
     spar("tiller", (-L / 2 - 0.15, 0, top + 0.05), (-L / 2 + 1.3, 0, top - 0.1), 0.05, 0.035, spar_m, root)
-    # deckhouse aft, a hatch, barrels and a coil of rope
-    zd = deck_z(-3.7)
-    box("house", (-3.7, 0, zd + 0.42), (2.0, 1.9, 0.84), wood, root)
-    box("house_roof", (-3.7, 0, zd + 0.88), (2.2, 2.1, 0.08), deck_m, root)
-    box("hatch", (0.9, 0, deck_z(0.9) + 0.18), (1.5, 1.4, 0.36), wood, root)
-    box("hatch_lid", (0.9, 0, deck_z(0.9) + 0.38), (1.55, 1.45, 0.05), deck_m, root)
+    # the deckhouse aft, built board by board like the hull (owner, draft 3: "too monolithic"): corner posts, a sill and
+    # a plate, its boards upright, each its own width and a hair proud or shy of its neighbours, a ledged door forward,
+    # a port each side, a roof of boards cambered over the beam with an overhang, a stovepipe; grimed at its foot
+    house_m = tinted_mat("house", "weathered_brown_planks", (0.8, 0.76, 0.7), 0.85, grey=0.3, stain=0.45, stain_scale=4.0)
+    iron = flat_mat("iron", (0.05, 0.04, 0.034), 0.7)
+    dark = flat_mat("dark", (0.012, 0.011, 0.01), 1.0)
+    cx, HX, HY, HH = -3.7, 1.05, 0.9, 1.05
+    z0 = deck_z(cx) - 0.04
+    it = []
+
+    def wall(n, sg, gap_at=None):                    # n = 0: the wall at x = cx + sg * HX, running along y; n = 1: along x
+        half = HY if n == 0 else HX
+        p = -half + 0.05
+        while p < half - 0.06:
+            w = min(rng.uniform(0.15, 0.22), half - 0.05 - p)
+            q = p + w / 2
+            out = (HX if n == 0 else HY) - 0.015 + rng.uniform(-0.004, 0.008)
+            hb = HH + rng.uniform(-0.015, 0.01)
+            if gap_at and abs(q) < gap_at[0] + w / 2:  # over the door: short boards above its head
+                zb = z0 + gap_at[1]
+                hb = HH - gap_at[1]
+            else:
+                zb = z0
+            c = (cx + sg * out, q, zb + hb / 2) if n == 0 else (cx + q, sg * out, zb + hb / 2)
+            it.append((c, (0.03, w - 0.008, hb) if n == 0 else (w - 0.008, 0.03, hb), 0))
+            p += w
+    wall(0, 1, (0.34, 0.97))
+    wall(0, -1)
+    wall(1, 1)
+    wall(1, -1)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            it.append(((cx + sx * HX, sy * HY, z0 + HH / 2 + 0.02), (0.1, 0.1, HH + 0.04), 0))
+    for zz, hh, pr in ((z0 + 0.05, 0.1, 0.035), (z0 + HH - 0.04, 0.08, 0.03)):     # the sill and the plate
+        it.append(((cx, -HY - pr, zz), (2 * HX, 0.05, hh), 0))
+        it.append(((cx, HY + pr, zz), (2 * HX, 0.05, hh), 0))
+        it.append(((cx - HX - pr, 0, zz), (0.05, 2 * HY, hh), 0))
+        it.append(((cx + HX + pr, 0.19, zz), (0.05, 2 * HY - 0.74, hh), 0) if zz < z0 + 0.5 else
+                  ((cx + HX + pr, 0, zz), (0.05, 2 * HY, hh), 0))
+    dx = cx + HX                                       # the door: its frame, four boards set back, two ledges and a brace
+    for sy in (-1, 1):
+        it.append(((dx + 0.01, sy * 0.36, z0 + 0.49), (0.07, 0.06, 0.98), 0))
+    it.append(((dx + 0.01, 0, z0 + 0.99), (0.07, 0.8, 0.07), 0))
+    for j in range(4):
+        it.append(((dx - 0.035, -0.24 + j * 0.16, z0 + 0.48), (0.03, 0.155, 0.92 + rng.uniform(-0.01, 0.01)), 0))
+    for zz in (0.2, 0.76):
+        it.append(((dx - 0.01, 0, z0 + zz), (0.025, 0.6, 0.09), 0))
+    it.append(((dx - 0.012, 0, z0 + 0.48), (0.022, 0.08, 0.68), 0, 42))
+    for sg in (-1, 1):                                 # a port each side: a frame of battens round a dark pane
+        px, pz = cx - 0.3, z0 + 0.64
+        for du, dz, w, h in ((0, 0.19, 0.42, 0.06), (0, -0.19, 0.42, 0.06), (-0.18, 0, 0.06, 0.32), (0.18, 0, 0.06, 0.32)):
+            it.append(((px + du, sg * (HY + 0.012), pz + dz), (w, 0.03, h), 0))
+    # the roof: boards fore and aft, each set at the camber's slope where it lies, an overhang all round
+    RY, RX, camber = HY + 0.14, HX + 0.13, 0.09
+    top = z0 + HH + 0.02
+    p = -RY
+    while p < RY - 0.02:
+        w = min(rng.uniform(0.17, 0.23), RY - p)
+        q = p + w / 2
+        z = top + camber * (1 - (q / RY) ** 2) + rng.uniform(-0.004, 0.004)
+        tilt = math.degrees(math.atan(-2 * camber * q / RY ** 2))
+        it.append(((cx + rng.uniform(-0.02, 0.02), q, z), (2 * RX + rng.uniform(-0.03, 0.03), w - 0.01, 0.035), 0, tilt))
+        p += w
+    boards("deckhouse", it, house_m, root, rng)
+    for sg in (-1, 1):
+        box("port", (cx - 0.3, sg * (HY + 0.004), z0 + 0.64), (0.3, 0.012, 0.26), dark, root)
+    zr = top + camber * (1 - (0.45 / RY) ** 2)
+    cyl("stovepipe", (cx + 0.55, 0.45, zr + 0.26), 0.06, 0.52, iron, root, verts=12)
+    cyl("stovecap", (cx + 0.55, 0.45, zr + 0.54), 0.09, 0.05, iron, root, verts=12)
+    # the hatch: a coaming of four boards, a lid of planks across it on two battens, one plank gone and one shoved askew
+    hx, HXh, HYh = 0.9, 0.75, 0.7
+    zh = deck_z(hx) - 0.02
+    ht = []
+    for sg in (-1, 1):
+        ht.append(((hx + sg * HXh, 0, zh + 0.17), (0.07, 2 * HYh + 0.07, 0.34), 0))
+        ht.append(((hx, sg * HYh, zh + 0.17), (2 * HXh - 0.07, 0.07, 0.34), 0))
+        ht.append(((hx, sg * 0.45, zh + 0.37), (2 * HXh + 0.04, 0.09, 0.05), 0))
+    xs, x = [], -HXh - 0.02
+    while x < HXh:
+        w = rng.uniform(0.19, 0.25)
+        xs.append((x + w / 2, w))
+        x += w
+    for j, (q, w) in enumerate(xs):
+        if j == 2:
+            continue                                   # gone: the hold shows dark under it
+        if j == 4:
+            ht.append(((hx + q + 0.05, 0.08, zh + 0.43), (w - 0.012, 2 * HYh + 0.12, 0.04), 9))
+        else:
+            ht.append(((hx + q, rng.uniform(-0.01, 0.01), zh + 0.415), (w - 0.012, 2 * HYh + 0.12, 0.04), 0))
+    boards("hatch", ht, house_m, root, rng)
+    box("hold", (hx, 0, zh + 0.12), (2 * HXh - 0.1, 2 * HYh - 0.1, 0.01), dark, root)
     for x, y, yaw, s in ((-1.6, 0.85, 20, 0.62), (-2.1, 0.95, 70, 0.6), (3.6, -0.7, 10, 0.55)):
         before = set(bpy.data.objects)
         place(KEG, 0, 0, yaw, s)

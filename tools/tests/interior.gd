@@ -1,7 +1,8 @@
 # Inn interior test: the "inn" map loads, its floor is 7 x 9 tiles, a path leads from the doorway
 # to the far corner of the back room, and the doorway portal returns the hero to Saltmere in front
 # of the inn door (and the door portal leads in). T89: both L-shaped townhouses are walked into and out
-# of through their moved doors, and a hero on a notch tile has no slice of the house faded or in front of him.
+# of through their moved doors, and a hero on a notch tile has no slice of the house faded or in front of him. T100b: the
+# lighthouse, from the boat's landing in, up its stair to the light room, down through the hatch and out.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 extends SceneTree
 const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
@@ -52,6 +53,9 @@ func _process(delta: float) -> bool:
 	var lamp_ok := door_lamp_checks()
 	print("PASS interior door lamps" if lamp_ok else "FAIL interior door lamps")
 	all_ok = all_ok and lamp_ok
+	var lh_ok := lighthouse_checks()
+	print("PASS interior lighthouse" if lh_ok else "FAIL interior lighthouse")
+	all_ok = all_ok and lh_ok
 	print("PASS interior template" if all_ok else "FAIL interior template")
 	quit(0 if all_ok else 1)
 	return false
@@ -80,7 +84,10 @@ func template_checks() -> bool:
 					floor_ok = false
 				if not g.astar.is_point_solid(Vector2i(x, y)):
 					free += 1
-		var path: PackedVector2Array = g.astar.get_point_path(g.player, Vector2i(1, 1))
+		var far := Vector2i(1, 1)      # T100b: the back row's first free tile (the lighthouse's corner is cut, a cask beside it)
+		while far.x < w and g.astar.is_point_solid(far):
+			far.x += 1
+		var path: PackedVector2Array = g.astar.get_point_path(g.player, far)
 		var exit_tile := Vector2i(-1, -1)
 		for p: Dictionary in g.portals:
 			if p["to"] == "saltmere":
@@ -101,6 +108,8 @@ func door_walk_checks() -> bool:
 	g.load_map("saltmere", "S")
 	var start: Vector2i = g.markers["S"]
 	for id: String in Interiors.LIST:
+		if Interiors.LIST[id].get("island", false):     # T100b: the lighthouse is reached by boat (lighthouse_checks)
+			continue
 		var step: Vector2i = Interiors.LIST[id]["step"]
 		var n: int = g.path_to(start, step).size()
 		print("walk S -> %s step: %d tiles" % [id, n])
@@ -208,3 +217,54 @@ func door_lamp_checks() -> bool:
 		found[tm] = hit
 	print("Chandler's lamp light at midnight: %s, at noon: %s" % [found[0.0], found[0.5]])
 	return found[0.0] and not found[0.5]
+
+
+# T100b: the lighthouse. Its step and the tile you leave on are walked to from where the boat lands you on the island's
+# jetty (maps.gd "boatmen"); in through the door, the stair (the 3x3 structure) stands in the storey and its foot is a
+# walk away; up to the light room, the lens on its middle tile, the hatch a walk away; down, beside the stair's foot
+# ("Q"); out through the door to the tile in front of it, walkable.
+func lighthouse_checks() -> bool:
+	var e: Dictionary = Interiors.LIST["lighthouse"]
+	g.load_map("saltmere", "S")
+	var landing: Vector2i = Vector2i(80, 80) + TOWN
+	var walk: int = g.path_to(landing, e["step"]).size()
+	var walk_out: int = g.path_to(landing, Interiors.exit_tile("lighthouse")).size()
+	var portal := false
+	for p: Dictionary in g.portals:
+		portal = portal or (p["to"] == "lighthouse" and p["tile"] == e["step"])
+	g.player = e["step"]
+	g.check_portal()
+	var inside: bool = g.map_id == "lighthouse"
+	var up := Vector2i(-1, -1)
+	var door := Vector2i(-1, -1)
+	for p: Dictionary in g.portals:
+		if p["to"] == "lighthouse_top":
+			up = p["tile"]
+		elif p["to"] == "saltmere":
+			door = p["tile"]
+	var stair := false
+	for b: Dictionary in g.buildings:
+		stair = stair or b["rect"] == Rect2i(2, 2, 3, 3)
+	var to_stair: int = g.path_to(g.player, up).size() if up.x >= 0 else 0
+	g.player = up
+	g.check_portal()
+	var top: bool = g.map_id == "lighthouse_top"
+	var lens: bool = top and g.props_by_tile.has(Vector2i(3, 3))
+	var down := Vector2i(-1, -1)
+	for p: Dictionary in g.portals:
+		if p["to"] == "lighthouse":
+			down = p["tile"]
+	var to_hatch: int = g.path_to(g.player, down).size() if down.x >= 0 else 0
+	g.player = down
+	g.check_portal()
+	var back_down: bool = g.map_id == "lighthouse" and g.player == g.markers.get("Q", Vector2i(-2, -2))
+	var to_door: int = g.path_to(g.player, door).size() if door.x >= 0 else 0
+	g.player = door
+	g.check_portal()
+	var out: bool = g.map_id == "saltmere" and g.player == Interiors.exit_tile("lighthouse") and not g.astar.is_point_solid(g.player)
+	print("lighthouse: from the landing to its step %d, to the tile out %d, portal %s, in %s, stair %s, to its foot %d, "
+		% [walk, walk_out, portal, inside, stair, to_stair]
+		+ "up %s, lens %s, to the hatch %d, down beside the stair %s, to the door %d, out at %s %s" % [top, lens, to_hatch,
+		back_down, to_door, g.player, out])
+	return walk > 0 and walk_out > 0 and portal and inside and stair and to_stair > 0 and top and lens and to_hatch > 0 \
+		and back_down and to_door > 0 and out

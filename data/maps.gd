@@ -207,6 +207,7 @@ const MAPS := {
 			"5": {"to": "townhouse_south", "at": "S", "label": "Ropewalker's Townhouse", "color": Color(1.0, 0.75, 0.4)},
 			"6": {"to": "warehouse_north", "at": "S", "label": "Harbour Warehouse", "color": Color(1.0, 0.75, 0.4)},
 			"7": {"to": "warehouse_south", "at": "S", "label": "Tallow Store", "color": Color(1.0, 0.75, 0.4)},
+			"8": {"to": "lighthouse", "at": "S", "label": "The Lighthouse", "color": Color(1.0, 0.75, 0.4)},     # T100b
 		},
 	},
 	# The Tarred Gull, inside: 7 x 9 tiles of floor (the building's footprint) in a ring of walls.

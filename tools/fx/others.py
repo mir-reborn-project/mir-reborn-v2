@@ -329,7 +329,7 @@ def sheet(name, title, sub, panels, credits):
 R = lambda s: random.Random(s)
 if __name__ == "__main__":
     import flash
-    which = sys.argv[4:] or ["others"]
+    which = sys.argv[4:]   # superseded sheets only; others2.py draws effects_others.png
     if "buffs_first_pass" in which:   # superseded by buffs2.py; never the default
         sheet("effects_buffs_first_pass.png", "Self-buffs: a sigil above the head",
               "EFFECTS.md section 5b. Left: the buff. Right: with its capstone (a richer sigil).", [
@@ -340,8 +340,8 @@ if __name__ == "__main__":
                   ("Brine Mend  ·  Salt Circle", "A crystal sigil; droplets rise. Salt Circle: white salt on the floor.",
                    lambda: buff_panel("brine", R(3))),
               ], ("Heroes: our sprites. Ash: Kenney smoke (CC0).", "Sigils, shells, droplets, salt and light: drawn in code."))
-    if "others" in which:
-        sheet("effects_others.png", "The others: motion, ground, water",
+    if "others_first_pass" in which:   # superseded by others2.py; never the default
+        sheet("effects_others_first_pass.png", "The others: motion, ground, water",
               "EFFECTS.md section 5c. No runes, so the ring stays the signature attack's.", [
                   ("Shoulder Rush", "Afterimages and a dust wake; a star and a short arc where he lands.",
                    lambda: rush_panel(False, R(4))),

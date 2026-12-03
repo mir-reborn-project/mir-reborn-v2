@@ -10,6 +10,7 @@ import fxlib as F
 import ladders2 as L2    # Cleave, Salt Charm
 import flash             # Flashfire
 import cleave2           # Cleave, reworked
+import others2           # Battering Ram, Two Bound
 
 OUT = sys.argv[3]
 def img(a): return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
@@ -19,12 +20,16 @@ def cleave(): return cleave2.panel(5, random.Random(16))
 def charm():
     F.HERO_X = 120; return L2.charm_panel(5, random.Random(16))
 def flashfire(): return flash.flash_panel("reach", "power", 22)
+def ram(): return others2.rush(2, random.Random(6))
+def bound(): return others2.bind(2, random.Random(10))
 
 ROWS = [
     ("Firebolt", "Ashcaller: hotter. Like a gas flame, blue at its edges; the body stays orange.", fire, (40, 270)),
     ("Flashfire", "The same fire for the Ashcaller's other power move.", flashfire, (40, 470)),
     ("Cleave", "Sellsword: bloodier. The gold arcs and red-gold runes turn crimson.", cleave, (60, 320)),
+    ("Battering Ram", "The charge: cracks, glyphs and sparks crimson; the dust stays dust.", ram, (70, 290)),
     ("Salt Charm", "Saltbinder: deeper. The teal turns to deep-sea blue, a white salt core.", charm, (40, 270)),
+    ("Two Bound", "The Drowned: the black water turns deep blue; the salt stays white.", bound, (100, 300)),
 ]
 fH = ImageFont.truetype(F.REPO + "/fonts/MarcellusSC.ttf", 24)
 fT = ImageFont.truetype(F.REPO + "/fonts/Spectral-Medium.ttf", 17)

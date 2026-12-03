@@ -365,6 +365,90 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/bld_kit_chandler.png": {
+  "date": "2026-12-03",
+  "hash": "eb9191fc6d8c",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_cottage_a.png": {
+  "date": "2026-12-03",
+  "hash": "51378a2425f0",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_cottage_b.png": {
+  "date": "2026-12-03",
+  "hash": "f8367ed7d5a3",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_farmhouse.png": {
+  "date": "2026-12-03",
+  "hash": "78c03d311935",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_gull.png": {
+  "date": "2026-12-03",
+  "hash": "3f419d9f7838",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_lighthouse.png": {
+  "date": "2026-12-03",
+  "hash": "7e054c3b37ca",
+  "note": "rules 3,5: looks new, even grey blotches plinth to gallery, no damp, salt or weed at the foot, no rust under the gallery; razor corners, flat black holes for windows and door",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_loft.png": {
+  "date": "2026-12-03",
+  "hash": "92ba521d10c0",
+  "note": "rule 5: board roof of one width, dead straight and evenly spaced, moss sprinkled evenly; vary widths, slip or patch boards, ragged eave",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_netmender.png": {
+  "date": "2026-12-03",
+  "hash": "257500f57718",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_ropewalker.png": {
+  "date": "2026-12-03",
+  "hash": "65c399d58a7b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_shed.png": {
+  "date": "2026-12-03",
+  "hash": "79467018485c",
+  "note": "rule 5: board roof of one width, dead straight and evenly spaced, moss sprinkled evenly; vary widths, slip or patch boards, ragged eave",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_smithy.png": {
+  "date": "2026-12-03",
+  "hash": "a46d700f9ad7",
+  "note": "rule 5: the same board roof; the open forge front is plain square posts on a flat slab",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_townhouse.png": {
+  "date": "2026-12-03",
+  "hash": "1768448d62ec",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_townhouse_l.png": {
+  "date": "2026-12-03",
+  "hash": "d2d092e73f3f",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_warehouse.png": {
+  "date": "2026-12-03",
+  "hash": "0a177f3e94cb",
+  "note": "rule 5: the same board roof, moss to the ridge; long straight walls on an even plinth band read as a box",
+  "verdict": "REVISE"
+ },
  "tiles/saltmere/cave_mouth.png": {
   "date": "2026-12-03",
   "hash": "4cb4f26367c7",

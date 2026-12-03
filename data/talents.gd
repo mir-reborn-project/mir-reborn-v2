@@ -56,11 +56,16 @@ const TREES := [
 			{"id": "still_water", "name": "Still Water", "stat": "mp_regen", "per": 1.0, "max": 3, "text": "+1 mana/s per rank."},
 			{"id": "salt_circle", "name": "Salt Circle", "max": 1, "taken": 0.7, "text": "While Brine Mend heals, take 30% less damage."},
 		]},
+		# The Drowned Captain (owner, 2026-12-03: Binding becomes the familiar's; crew.gd). The ability keeps the id
+		# "bind_drowned" so saves and the HUD keep it; Grasping Deep took Two Bound's place (saved ranks in it come back).
 		{"id": "binding", "name": "Binding", "class": "saltbinder", "talents": [
-			{"id": "bind_drowned", "name": "Bind the Drowned", "ability": true, "max": 1, "mana": 20, "cooldown": 45.0, "duration": 40.0, "mult": 0.6, "text": "Ability: a Drowned rises beside you for 40 s, follows you and strikes foes beside it for 60% of your damage. 45 s cooldown."},
-			{"id": "thrall_might", "name": "Thrall Might", "stat": "thrall_dmg", "per": 25, "max": 3, "text": "+25% thrall damage per rank."},
-			{"id": "long_binding", "name": "Long Binding", "stat": "thrall_time", "per": 10, "max": 3, "text": "+10 s thrall duration per rank."},
-			{"id": "two_bound", "name": "Two Bound", "max": 1, "text": "Bind two of the Drowned at once."},
+			{"id": "bind_drowned", "name": "Drowned Captain", "ability": true, "max": 1, "mana": 20, "cooldown": 45.0, "duration": 40.0, "mult": 0.6,
+				"captain_hp": 0.6, "sailor_hp": 0.15, "sailor_mult": 0.4, "crew_max": 5, "raise_every": 4.0,
+				"taunt_every": 6.0, "taunt_range": 3, "taunt_time": 3.0,
+				"text": "Ability: the Drowned Captain rises from black water for 40 s, follows you and strikes for 60% of your damage. Every 4 s one of his drowned sailors rises (up to five; a new one when one falls), each striking for 40% of his. Every 6 s he roars: foes within 3 tiles turn on him. If he falls, his crew sinks with him. 45 s cooldown."},
+			{"id": "thrall_might", "name": "Crew's Might", "stat": "thrall_dmg", "per": 25, "max": 3, "text": "+25% damage for the Captain and his crew per rank."},
+			{"id": "long_binding", "name": "Long Binding", "stat": "thrall_time", "per": 10, "max": 3, "text": "+10 s for the Captain per rank."},
+			{"id": "grasping_deep", "name": "Grasping Deep", "max": 1, "mult": 0.2, "range": 3, "slow_time": 1.2, "text": "With all five sailors up, drowned hands grab from the floor at every foe within 3 tiles of a sailor: 20% of your damage each second, and half speed."},
 		]},
 ]
 

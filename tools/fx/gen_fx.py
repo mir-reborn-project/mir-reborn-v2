@@ -213,6 +213,21 @@ def salt_ring(px=160):
         out = np.maximum(out, np.clip(1 - np.sqrt((xs - x) ** 2 + (ys - y) ** 2) / (rr + 0.6), 0, 1) * rng.uniform(0.6, 1.0))
     return out
 
+def hand(px=44):
+    """A bony hand reaching up out of the floor, fingers curled to grab (the Captain's Grasping Deep; from
+    keeper.py's hand), bone-coloured, its wrist at the bottom."""
+    S = 4; im = Image.new("RGBA", (px * S, px * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    c = px * S / 2; base_y = px * S * 0.98; s = px / 44
+    def P(x, y): return (c + x * s * S, base_y - y * s * S)
+    bone = (220, 210, 186, 255); lw = max(2, int(2.2 * s * S))
+    d.line([P(-3, 0), P(-2, 14)], fill=bone, width=lw); d.line([P(3, 0), P(3, 14)], fill=bone, width=lw)
+    d.polygon([P(-5, 14), P(6, 14), P(8, 21), P(-6, 21)], fill=bone)
+    for i, fx_ in enumerate((-5, -1.5, 2, 5.5)):
+        k = 1 + 0.15 * (i % 2)
+        d.line([P(fx_, 21), P(fx_ + 1.5, 28 * k), P(fx_ + 6, 31 * k)], fill=bone, width=max(2, int(1.7 * s * S)), joint="curve")
+    d.line([P(-6, 17), P(-11, 22), P(-10, 27)], fill=bone, width=max(2, int(1.8 * s * S)), joint="curve")
+    return arr(im.resize((px, px), Image.LANCZOS))
+
 if __name__ == "__main__":
     save("fx_glow", glow())
     save("fx_spark", spark())
@@ -238,3 +253,4 @@ if __name__ == "__main__":
     save("fx_ash_back", ash(front=False))
     save("fx_ash_front", ash(front=True))
     save("fx_salt_ring", salt_ring())
+    save("fx_hand", hand())

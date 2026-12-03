@@ -24,7 +24,7 @@ const CASES := [
 	["ashcaller", "ash_ward", ["burning_ward"], 0, [], "Ash Ward, Burning Ward"],
 	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(4, -4)], "Salt Charm, power move"],
 	["saltbinder", "brine_mend", ["salt_circle"], 0, [], "Brine Mend, Salt Circle"],
-	["saltbinder", "bind_drowned", ["two_bound"], 5, [], "Two Bound, power move"],
+	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
 ]
 const MOMENTS := [0.1, 0.32]
 

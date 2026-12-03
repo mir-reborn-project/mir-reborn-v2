@@ -5,6 +5,60 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/prop_stall3x1.png": {
+  "date": "2026-12-03",
+  "hash": "762c712ce781",
+  "note": "rules 2,3,5: awning a flat clean two-colour stripe on a dead-flat slab, straight hem; re-render from a faded, stained, sagging photographed canvas",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_stool.png": {
+  "date": "2026-12-03",
+  "hash": "adf93b34c135",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_stump.png": {
+  "date": "2026-12-03",
+  "hash": "cdacfc759982",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_table1x2.png": {
+  "date": "2026-12-03",
+  "hash": "cd3034d49ca4",
+  "note": "rules 3-4: bright honey-orange new wood at the folded end (5% pure colour), spotless checked cloth; weather the wood, stain the cloth",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_tower2x2.png": {
+  "date": "2026-12-03",
+  "hash": "4076146ab34c",
+  "note": "rule 5 (blocky), 2-3: bare square slabs, flat-cut top, cube rubble, box arrow slit, one speckled texture, no courses, damp or moss; rebuild in the well's rubble stone",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_tree.png": {
+  "date": "2026-12-03",
+  "hash": "077a9be040a3",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_wallshelf.png": {
+  "date": "2026-12-03",
+  "hash": "14180df1a70f",
+  "note": "rules 3-4: clean even off-white paint, no chips or grime, glaring white jug",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_well.png": {
+  "date": "2026-12-03",
+  "hash": "dd22930632e0",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_woodpile.png": {
+  "date": "2026-12-03",
+  "hash": "5cab28dd5619",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
  "tiles/warrens/decal_ash.png": {
   "date": "2026-12-03",
   "hash": "1848ca7d7c23",

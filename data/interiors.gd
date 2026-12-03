@@ -7,7 +7,14 @@
 # LIST fields: kind, name, x0 y0 x1 y1 (footprint, inclusive), door, step (Saltmere tiles),
 # optional "out" (where the hero stands after leaving, when step + (0, 1) is not walkable),
 # optional "door_x": the interior's door column when it isn't door x - x0 (T89 moved the L-shaped
-# townhouses' doors one tile left, not their interiors).
+# townhouses' doors one tile left, not their interiors); optional "island": no way to its step on foot (T100b: the
+# lighthouse, reached by T100c's boat).
+#
+# T100b: the lighthouse. Its door is a portal into its storey, the tower's own 6 x 6, square with rounded corners (its
+# corner tiles are wall), where a stair winds up round a central stone column ("Z", the 3x3 structure lhstair from
+# tools/render_props3d.py) from its foot on the east walk ("U", a portal) into the light room (light_room(), the map
+# "lighthouse_top"): the lamp and its lens in the middle, the glazing round it (gen_tiles.py lantern), the hatch the
+# stair comes up through ("D", a portal down to "Q", beside the stair's foot). Mir's way: no climb on screen.
 
 const TOWN := Vector2i(88, 176)      # where the town stands in the province (the same as Maps.TOWN)
 
@@ -27,6 +34,8 @@ const LIST := {
 		"door": Vector2i(32, 51) + TOWN, "step": Vector2i(32, 52) + TOWN},
 	"warehouse_south": {"kind": "warehouse", "name": "Tallow Store", "x0": 54 + TOWN.x, "y0": 44 + TOWN.y, "x1": 57 + TOWN.x, "y1": 51 + TOWN.y,
 		"door": Vector2i(56, 51) + TOWN, "step": Vector2i(56, 52) + TOWN},
+	"lighthouse": {"kind": "lighthouse", "name": "The Lighthouse", "x0": 67 + TOWN.x, "y0": 76 + TOWN.y, "x1": 72 + TOWN.x, "y1": 81 + TOWN.y,
+		"door": Vector2i(69, 81) + TOWN, "step": Vector2i(69, 82) + TOWN, "island": true},
 }
 
 
@@ -61,6 +70,8 @@ static func interior_rows(w: int, d: int, door_x: int, kind: String) -> Array:
 		_furnish_townhouse(grid, w, d, dx)
 	elif kind == "warehouse":
 		_furnish_warehouse(grid, w, d, dx)
+	elif kind == "lighthouse":
+		_furnish_lighthouse(grid, w, d)
 	var rows: Array = []
 	for r: Array in grid:
 		rows.append("".join(r))
@@ -79,6 +90,12 @@ static func glow(kind: String, w: int, d: int, door_x: int = 0) -> Dictionary:
 				{"tile": Vector2i(6, 2), "lift": 52, "radius": 140.0, "strength": 0.45},         # a candle in the back room
 			],
 		}
+	if kind == "lighthouse":
+		# a lantern on the wall by the stair's foot, grey daylight from a slit window at the back
+		return {"lights": [
+			{"tile": Vector2i(5, 3), "lift": 90, "radius": 400.0, "strength": 1.15},
+			{"tile": Vector2i(2, 1), "lift": 80, "radius": 220.0, "strength": 0.4},
+		]}
 	if kind == "warehouse":
 		# one dim lantern beside the door
 		return {"lights": [{"tile": Vector2i(door_x + 2, d - 1), "lift": 50, "radius": 220.0, "strength": 0.55}]}
@@ -154,7 +171,68 @@ static func _furnish_warehouse(grid: Array, w: int, d: int, dx: int) -> void:
 			grid[y][w] = "k"
 
 
+# T100b: the lighthouse's storey. Its corner tiles are wall (the tower's rounded corners); the stair's 3x3 stands in the
+# middle (half a tile back from it: the walk in front is two tiles wide), its foot on the east walk ("U"), "Q" beside it
+# where the hero comes down; casks of lamp oil against the back walls.
+static func _furnish_lighthouse(grid: Array, w: int, d: int) -> void:
+	grid[1][1] = "P"
+	grid[1][w] = "P"
+	grid[d][1] = "P"
+	grid[d][w] = "e"
+	for y in range(2, 5):
+		for x in range(2, 5):
+			grid[y][x] = "Z"
+	grid[3][5] = "U"
+	grid[4][5] = "Q"
+	grid[1][2] = "b"
+	grid[2][1] = "b"
+
+
+# T100b: the light room at the top of the tower: a 5 x 5 floor, its corners cut (the lantern is six-sided), glazing
+# round it (the far walls tall, the near ones its iron parapet alone, as every interior's near walls are low), the lamp
+# and its lens on their pedestal in the middle ("L"), the hatch the stair comes up through in front ("D").
+static func light_room() -> Dictionary:
+	var rows := [
+		"PPPPPPP",
+		"PP...Pe",
+		"P.....e",
+		"P..L..e",
+		"P.....e",
+		"PPDS.ee",
+		"Peeeeee",
+	]
+	return {
+		"name": "The Light Room",
+		"ambience": "shore_day",
+		"ambience_night": "shore_night",
+		"theme": "saltmere",
+		"ambient": Color(0.5, 0.52, 0.56),
+		"respawns": false,
+		"default_ground": "planks",
+		"ground": {".": "planks"},
+		"ground_span": {"planks": 2.0},
+		"splat": {"relief": {"planks": 0.2}, "rigid": ["planks"], "wall_shadow": 0.6},
+		"grade": {"saturation": 0.85, "contrast": 1.1, "brightness": 1.0, "tint": Color(0.98, 1.0, 1.04), "vignette": 0.5},
+		"blocks": {
+			"P": {"top": "stone_top", "side": "glazing_side", "h": 125},
+			"e": {"top": "stone_top", "side": "lantern_low", "h": 16},
+		},
+		"props": {"L": "lens"},
+		"structures": {},
+		"npcs": {},
+		"fixed_decals": [{"kind": "hatch", "at": Vector2(2, 5)}],
+		"fires": [{"at": Vector2(3, 3), "lift": 78, "size": 0.7}],
+		"lights": [{"tile": Vector2i(3, 3), "lift": 80, "radius": 420.0, "strength": 1.5}],
+		"portals": {
+			"D": {"to": "lighthouse", "at": "Q", "label": "The stair down", "color": Color(1.0, 0.8, 0.45)},
+		},
+		"rows": rows,
+	}
+
+
 static func build(id: String) -> Dictionary:
+	if id == "lighthouse_top":
+		return light_room()
 	var e: Dictionary = LIST[id]
 	var w: int = e["x1"] - e["x0"] + 1
 	var d: int = e["y1"] - e["y0"] + 1
@@ -186,5 +264,10 @@ static func build(id: String) -> Dictionary:
 		},
 		"rows": rows,
 	}
+	if e["kind"] == "lighthouse":
+		def["props"]["b"] = "barrel"
+		def["structures"]["Z"] = "lhstair"
+		def["free_standing"] = ["lhstair"]     # the stair fades only where it is over the hero (world.gd build_structure)
+		def["portals"]["U"] = {"to": "lighthouse_top", "at": "S", "label": "The light room", "color": Color(1.0, 0.8, 0.45)}
 	def.merge(glow(e["kind"], w, d, door_x + 1), true)
 	return def

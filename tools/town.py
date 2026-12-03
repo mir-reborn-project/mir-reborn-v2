@@ -34,7 +34,7 @@ PIECES = {
     "chandler": (7, 8, 2, True, "X", "x", 12), "ropewalker": (7, 8, 2, True, "X", "x", 12),
     "townhouse": (7, 8, 3, False, "X", "x", 12), "townhouse_l": (7, 8, 2, True, "X", "x", 12),
     "gull": (7, 9, 3, False, "I", "i", 12), "smithy": (7, 7, None, False, "O", None, 8),
-    "lighthouse": (6, 6, None, False, "L", None, 38),
+    "lighthouse": (6, 6, 2, False, "L", "L", 38),        # T100b: its door (69, 81) a portal into its storey
 }
 
 # ---- buildings: name, kit piece, top-left tile, interior (its portal step char), what it is there for
@@ -53,7 +53,7 @@ BUILDINGS = [
     ("Tallow Store", "loft", (54, 44), ("warehouse_south", "7"), "the last on the coast road east, by the east gate"),
     ("Saltcooper's Cottage", "cottage_b", (52, 55), ("cottage_east", "2"),
      "by the harbour mouth across the basin, nothing behind it but the coast road's far side"),
-    ("The lighthouse", "lighthouse", (67, 76), None,
+    ("The lighthouse", "lighthouse", (67, 76), ("lighthouse", "8"),
      "T100: on the island out at sea, its door over the stair's landing, ~24.5 m; its strip up-screen falls on the sea"
      " and Saltcooper's south-west corner, nowhere near a route"),
 ]

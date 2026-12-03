@@ -39,7 +39,7 @@ its "One look" rule). Finished milestones and older Log rows are in
   rendered wooden rampart), the quay wall and the water's edge, which ground is cobbled,
   the rocks' blend and stairs along the face, and a lighthouse twice the size (T100: an
   island ~10 tiles out at sea, a square storey cut back to a six-sided tower, a wooden stair down its east face to
-  a jetty, a boardwalk round the tower; next a boat out to it, its interior's stair to the light room: PLAN's T100c, T100b).
+  a jetty, a boardwalk round the tower; T100c a boat out to it, T100b its interior's stair to the light room).
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.
@@ -319,6 +319,16 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (`main.gd` `ferry_npc_at`, `ferry_with`, a branch in `decide_hero_action` like the quest-giver's) walks the hero to him;
   `boat.open` offers the trip, `boat.row()` fades (`FADE` 0.45 s, a black `veil`), `land`s the hero on the free tile nearest `to`
   and fades back: no voyage on screen. The island's rowboat is `rowboat_y` (`render_props3d.py`, the rowboat along y, char `(`), across the jetty's far end (`town.py` `OUT_BOATS` (82, 80), past the town's 80 columns, so `gen_world.py` sets it after the stamp), afloat, her side to the last planks, the island's boatman at the tip (81, 80); `boat.gd` checks its tile is sea and nothing walkable lies under its length.
+- The lighthouse's interior (T100b, `data/interiors.gd`): its door (69, 81) + TOWN (`town.py` PIECES) is portal `8` on the
+  boardwalk into "lighthouse", the tower's 6x6 storey (corner tiles wall: rounded corners; `"island": true`, so
+  `interior.gd`'s walk from the start skips it and `lighthouse_checks` walks from the boat's landing). A slim cast-iron stair
+  winds round a central stone column (`lhstair3x3`, `render_props3d.py` `build_lh_stair`: thin treads, open risers, a rail;
+  owner, draft 1: "slimmer, open") as a 3x3 structure; the map's `"free_standing": ["lhstair"]` gives it the L-houses' narrow
+  see-through rule (`world.gd` `build_structure`). Its foot `U` (east walk) is a portal up, Mir's way (no climb on screen),
+  to `light_room()` ("lighthouse_top"): a 5x5 floor with cut corners, the far walls `glazing_side` (`gen_tiles.py lantern`:
+  helical astragals, the sky and sea through them; `lantern_low` the near walls' parapet), the lens (`build_lens`, 1.5 m
+  across: owner, "Lens bigger") on its middle tile with a map light and a glow, the hatch (`build_hatch`, a decal drawn with
+  a holdout floor) as portal `D` down to `Q` beside the stair's foot. Drafts: `tools/mockups/lighthouse_draft*.png`.
 - Quay wall (T97): `render_rocks.py` `QUAY` (`build_quay`; the kit's camera, sun, passes, rays and `JOINS`): dressed
   granite (the middle of one slab of Poly Haven's CC0 `granite_tile`, `granite_image`) in three quarry-faced courses under
   long coping stones, iron rings with rust streaks, a few bollards, weed and barnacles (`wet_band`) and rubble at a wet

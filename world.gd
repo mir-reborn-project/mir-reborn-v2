@@ -1202,6 +1202,12 @@ func build_structure(g: Dictionary) -> void:
 	if anchor == null:
 		return
 	add_building(r, tex, anchor, game.sprite_scale(tex))
+	if g["kind"] in game.map_def.get("free_standing", []):     # T100b: see-through only where it is over the hero
+		var cells: Array = []
+		for y in r.size.y:
+			for x in r.size.x:
+				cells.append(r.position + Vector2i(x, y))
+		game.buildings[game.buildings.size() - 1]["tiles"] = cells
 	if game.theme["shadow"].has(tex):
 		add_rendered_shadow(tex, game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5))
 

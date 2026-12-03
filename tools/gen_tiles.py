@@ -7,6 +7,7 @@ regenerate the placeholders (it overwrites them):
 
     python3 tools/gen_tiles.py
     python3 tools/gen_tiles.py tide       # only the tide line's wrack and shingle (T96)
+    python3 tools/gen_tiles.py lantern    # only the light room's glazing (T100b)
 
 Texture layout (all seamless / tileable):
   floor.png      512x512, spans 8x8 map tiles in grid space (64 px per tile)
@@ -567,6 +568,48 @@ def tide():
         save(shingle(rng), "saltmere", "decal_shingle_%d.png" % i)
 
 
+def glazing(rng, w=256, h=168):
+    """T100b: the light room's glazing, a wall block's side (its whole height on the block, 4 tiles along a run): an
+    iron parapet at the foot, then panes between the lantern's crossing (helical) astragals and a mullion at every
+    tile, the sky and the sea's horizon seen through them, salt-dimmed glass and a few soft reflections; the top bar
+    under the roof."""
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    PAR, TOP = 34, 8                                   # the parapet's height and the top bar's (px)
+    gy = (ys - TOP) / (h - PAR - TOP)                  # 0 at the glass's top, 1 at its foot
+    sky = np.array([0.40, 0.45, 0.50]) * (1 - gy[..., None] * 0.35) + np.array([0.62, 0.62, 0.60]) * (gy[..., None] * 0.35)
+    sea = np.array([0.15, 0.21, 0.24]) * (1.0 - 0.25 * (gy[..., None] - 0.55))
+    view = np.where((gy > 0.55)[..., None], sea, sky)
+    n = tile_noise(256, 8, rng)[:h, :w]
+    view = view * (0.9 + 0.12 * n[..., None])
+    glint = np.clip(np.sin((xs + ys * 0.8) / w * np.pi * 6) * 3 - 2.2, 0, 1) * 0.12
+    view = view + glint[..., None]
+    view = view * (1 - 0.25 * np.clip(gy - 0.6, 0, 1)[..., None])          # salt and grime at the foot of the panes
+    img = view
+    d1 = np.abs(((xs + ys) % 64) - 32)                 # the two sets of astragals, crossing in diamonds
+    d2 = np.abs(((xs - ys) % 64) - 32)
+    bar = (np.minimum(d1, d2) > 30.4) | ((xs % 64) < 4) | ((xs % 64) > 61)
+    iron = np.array([0.07, 0.07, 0.075])
+    img = np.where(bar[..., None], iron * (0.9 + 0.3 * n[..., None]), img)
+    img[:TOP] = iron * 1.1
+    img[TOP - 2:TOP] = iron * 1.8
+    par = np.array([0.10, 0.10, 0.11]) * (0.85 + 0.3 * n[..., None])
+    img = np.where((ys >= h - PAR)[..., None], par, img)
+    img[h - PAR:h - PAR + 3] = iron * 2.2                                    # the parapet's top rail
+    img[h - PAR + 3:h - PAR + 5] = iron * 0.6
+    for x0 in range(0, w, 64):                                               # its panels, one a tile
+        img[h - PAR + 8:h - 4, x0 + 6:x0 + 8] = iron * 0.6
+        img[h - PAR + 8:h - 4, x0 + 56:x0 + 58] = iron * 1.6
+    return to_img(np.clip(img, 0, 1))
+
+
+def lantern():
+    """T100b: only the light room's glazing and its low front wall (the parapet alone); nothing else is overwritten."""
+    rng = np.random.default_rng(100)
+    save(glazing(rng), "saltmere", "glazing_side.png")
+    g = np.asarray(glazing(rng), dtype=np.float32) / 255.0
+    save(to_img(g[-34:-2]), "saltmere", "lantern_low.png")
+
+
 def saltmere():
     T = "saltmere"
     rng = np.random.default_rng(21)
@@ -606,6 +649,10 @@ def saltmere():
 
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:] == ["lantern"]:           # T100b: only the light room's glazing
+        lantern()
+        print("wrote tiles/saltmere/glazing_side.png and lantern_low.png")
+        sys.exit(0)
     if sys.argv[1:] == ["tide"]:              # T96: only the tide line's wrack and shingle
         tide()
         print("wrote tiles/saltmere/decal_wrack_0-3.png and decal_shingle_0-2.png")

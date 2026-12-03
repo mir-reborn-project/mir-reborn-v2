@@ -176,6 +176,11 @@ SPRITES = {
     "wallshelf": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [
         [P("painted_wooden_cabinet", yaw=0, fit=1.0), P("jug_01", -0.18, 0.0, 20, 1.0, on=True)]]},
     "rug": {"theme": "saltmere", "type": "decal", "canvas": (512, 384, 256, 192), "variants": [[("@rug",)]]},
+    # ---- T100b: the lighthouse's interior. Its stair winds up round a central stone column (a 3x3 structure in the
+    # storey room), the lamp and its lens stand in the middle of the light room, the hatch is where the stair comes up
+    "lhstair3x3": {"theme": "saltmere", "type": "prop", "canvas": (768, 640, 384, 430), "variants": [[("@lhstair",)]]},
+    "lens": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 400), "variants": [[("@lens",)]]},
+    "hatch": {"theme": "saltmere", "type": "decal", "canvas": (512, 384, 256, 192), "variants": [[("@hatch",)]]},
     # ---- trees at life size (6-8 m): the trunk stands on the tile, the crown spreads over its neighbours
     "tree": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
         [P("tree_small_02", s=1.5, keep_origin=True)],
@@ -1393,7 +1398,186 @@ def build_fishing_boat(angle):
     cyl("anchor_rope", (2.6, 0.0, 0.7), 0.24, 0.1, rope, root, verts=12)
 
 
-BUILDERS = {"menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
+
+# ---- T100b: the lighthouse's interior (data/interiors.gd). In these scenes grid +x is world -45 degrees and grid +y
+# world +45 (the hearth's and the stalls' turn); the camera looks from world +x.
+def solid(name, V, F, mat, parent, at=(0, 0, 0)):
+    """A closed mesh from its vertices and faces, normals made outward, its photo cube-projected like box()'s."""
+    for ob in list(bpy.context.selected_objects):
+        ob.select_set(False)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(V, [], F)
+    me.validate()
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = at
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.uv.cube_project(cube_size=0.8)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    o.select_set(False)
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def wedge(name, r0, r1, a0, a1, z0, z1, mat, parent, k=4, at=(0, 0, 0)):
+    """A ring segment from radius r0 to r1 and angle a0 to a1 (radians), z0 to z1: a step of a winding stair, or (r0 0,
+    a full turn) a column; r1 may be (r1 at z0, r1 at z1) for a frustum."""
+    rb, rt = r1 if isinstance(r1, tuple) else (r1, r1)
+    V, F = [], []
+    for i in range(k + 1):
+        a = a0 + (a1 - a0) * i / k
+        c, s = math.cos(a), math.sin(a)
+        V += [(r0 * c, r0 * s, z0), (rb * c, rb * s, z0), (rt * c, rt * s, z1), (r0 * c, r0 * s, z1)]
+    for i in range(k):
+        b, n = 4 * i, 4 * (i + 1)
+        F += [(b + 3, b + 2, n + 2, n + 3), (b, n, n + 1, b + 1), (b + 1, n + 1, n + 2, b + 2), (b, b + 3, n + 3, n)]
+    F += [(0, 1, 2, 3), (4 * k + 3, 4 * k + 2, 4 * k + 1, 4 * k)]
+    if r0 == 0 and abs(a1 - a0 - math.tau) < 1e-6:          # a full solid of turn: no inner face, no end caps
+        V = [(0, 0, z0), (0, 0, z1)]
+        for i in range(k):
+            a = a0 + math.tau * i / k
+            V += [(rb * math.cos(a), rb * math.sin(a), z0), (rt * math.cos(a), rt * math.sin(a), z1)]
+        F = []
+        for i in range(k):
+            p, q = 2 + 2 * i, 2 + 2 * ((i + 1) % k)
+            F += [(p, q, q + 1, p + 1), (0, q, p), (1, p + 1, q + 1)]
+    return solid(name, V, F, mat, parent, at)
+
+
+def glass_mat(name, rgb, glow, rough=0.08):
+    m = flat_mat(name, rgb, rough)
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = (1.0, 0.8, 0.5, 1)
+    b.inputs["Emission Strength"].default_value = glow
+    return m
+
+
+def build_lh_stair():
+    """T100b: the lighthouse's stair, a newel stair standing free in the storey room: a stone column 0.6 m across and
+    2.8 m up (the walls' cut), thirteen cast-iron treads 0.85 m long winding up round it nearly a full turn, 0.19 m a
+    rise, each a thin plate cantilevered from the column with open risers (round 2, the owner: "slimmer, open"), an
+    iron handrail on balusters round their outer edge. The lowest step faces grid +x (the room's east walk, where the portal is), the stair climbs away
+    from the camera round the column's front, left and back, and goes on up through the storey's ceiling."""
+    stone = image_mat("lhstone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
+    tread = image_mat("lhtread", os.path.join(ROOT, "tiles", "saltmere", "stone_top.png"), 0.9)
+    iron = flat_mat("lhiron", (0.03, 0.03, 0.032), 0.5)
+    plate = flat_mat("lhplate", (0.14, 0.135, 0.13), 0.5)      # lighter than the rail, so each tread reads (owner)
+    root = bpy.data.objects.new("lhstair", None)
+    bpy.context.scene.collection.objects.link(root)
+    R0, R1, RISE, N, A = 0.28, 1.15, 0.19, 13, math.radians(26)
+    foot = math.radians(-45)
+    wedge("plinth", 0, (0.42, 0.38), 0, math.tau, 0.0, 0.2, stone, root, k=28)
+    wedge("column", 0, 0.3, 0, math.tau, 0.2, 2.8, stone, root, k=28)
+    for i in range(N):
+        a0 = foot + (i - 0.5) * A
+        z1 = (i + 1) * RISE
+        wedge("step%d" % i, R0, R1, a0 + 0.02, a0 + A - 0.05, z1 - 0.045, z1, plate, root)
+        wedge("rib%d" % i, R0, R1 - 0.1, a0 + A * 0.45, a0 + A * 0.55, z1 - 0.13, z1 - 0.045, iron, root, k=1)
+    cu = bpy.data.curves.new("rail", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = 0.022
+    cu.bevel_resolution = 2
+    sp = cu.splines.new("POLY")
+    n = N * 4
+    sp.points.add(n)
+    RR = R1 - 0.05
+    for j in range(n + 1):
+        t = j / n
+        phi = foot - 0.5 * A + t * N * A
+        sp.points[j].co = (RR * math.cos(phi), RR * math.sin(phi), RISE * (0.5 + t * N) + 0.92, 1)
+    rail = bpy.data.objects.new("rail", cu)
+    bpy.context.scene.collection.objects.link(rail)
+    rail.data.materials.append(iron)
+    rail.parent = root
+    for i in range(N):
+        phi = foot + i * A
+        z1 = (i + 1) * RISE
+        wedge("baluster%d" % i, 0, 0.014, 0, math.tau, z1, RISE * (1 + i) + 0.92, iron, root, k=6,
+              at=(RR * math.cos(phi), RR * math.sin(phi), 0))
+
+
+def build_lens():
+    """T100b: the lamp and its lens in the middle of the light room: a cast-iron pedestal (the clockwork that turns
+    it), the lens on it, a beehive of glass prism rings in brass frames, the
+    belt round its middle catching the lamp inside, a brass cap and the lamp's chimney over it. Round 2 (the owner:
+    "Lens bigger"): a first-order lens's size, 1.5 m across and 1.7 m high on a 0.8 m pedestal, 3 m to the chimney's top. The lamp's light is
+    the game's own (a map light and a glow); the glass holds a little of it."""
+    iron = flat_mat("lniron", (0.035, 0.036, 0.04), 0.45)
+    brass = flat_mat("brass", (0.36, 0.22, 0.07), 0.3)
+    brass.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
+    hi = glass_mat("lens_hi", (0.22, 0.3, 0.28), 0.3)
+    lo = glass_mat("lens_lo", (0.07, 0.11, 0.11), 0.04, 0.05)
+    root = bpy.data.objects.new("lens", None)
+    bpy.context.scene.collection.objects.link(root)
+    wedge("foot", 0, (0.52, 0.48), 0, math.tau, 0.0, 0.12, iron, root, k=8)
+    wedge("pedestal", 0, (0.36, 0.32), 0, math.tau, 0.12, 0.72, iron, root, k=8)
+    wedge("table", 0, 0.62, 0, math.tau, 0.72, 0.82, iron, root, k=8)
+    bands = [(0.82, 0.98, 0.34, 0.5), (0.98, 1.14, 0.5, 0.64), (1.14, 1.28, 0.64, 0.72)]          # the lower prisms
+    bands += [(1.28 + 0.12 * i, 1.4 + 0.12 * i, 0.74, 0.74) for i in range(6)]                   # the belt
+    bands += [(2.0, 2.14, 0.72, 0.64), (2.14, 2.28, 0.64, 0.5), (2.28, 2.4, 0.5, 0.34), (2.4, 2.5, 0.34, 0.18)]
+    for i, (z0, z1, r0, r1) in enumerate(bands):
+        wedge("band%d" % i, 0, (r0, r1), 0, math.tau, z0, z1, hi if i % 2 == 0 else lo, root, k=40)
+    for z in (1.27, 2.01):
+        wedge("hoop", 0, 0.765, 0, math.tau, z - 0.02, z + 0.02, brass, root, k=40)
+    for i in range(10):
+        a = i * math.tau / 10
+        wedge("bar%d" % i, 0, 0.018, 0, math.tau, 0.84, 2.46, brass, root, k=6,
+              at=(0.745 * math.cos(a), 0.745 * math.sin(a), 0))
+    wedge("cap", 0, (0.2, 0.07), 0, math.tau, 2.5, 2.64, brass, root, k=16)
+    wedge("chimney", 0, 0.04, 0, math.tau, 2.64, 3.0, iron, root, k=8)
+
+
+def build_hatch():
+    """T100b: where the stair comes up into the light room: a square opening 0.9 m across in the floor, framed in
+    timber, its top treads going down away from the camera into the dark, lit faintly from the room below. The
+    floor round it is a holdout (the game's own floor shows); the scene's hidden ground plane keeps the sun out of
+    the well, so only the light below reaches the treads."""
+    hold = bpy.data.materials.new("holdout")
+    hold.use_nodes = True
+    nt = hold.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], out.inputs["Surface"])
+    wood = plank_mat()
+    well = flat_mat("well", (0.03, 0.028, 0.025), 0.95)
+    tread = image_mat("htread", os.path.join(ROOT, "tiles", "saltmere", "stone_top.png"), 0.9)
+    root = bpy.data.objects.new("hatch", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(45))
+    H, F, Z = 0.45, 1.8, 0.001
+    uv = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    for nm, pts in (("hs", [(-F, -F), (F, -F), (F, -H), (-F, -H)]), ("hn", [(-F, H), (F, H), (F, F), (-F, F)]),
+                    ("hw", [(-F, -H), (-H, -H), (-H, H), (-F, H)]), ("he", [(H, -H), (F, -H), (F, H), (H, H)])):
+        o = quad(nm, [(x, y, Z) for x, y in pts], uv, hold, root)
+        o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+    T = 0.09
+    lo_box("trim_s", -H - T, H + T, -H - T, -H, 0.0, 0.03, wood, root)
+    lo_box("trim_n", -H - T, H + T, H, H + T, 0.0, 0.03, wood, root)
+    lo_box("trim_w", -H - T, -H, -H, H, 0.0, 0.03, wood, root)
+    lo_box("trim_e", H, H + T, -H, H, 0.0, 0.03, wood, root)
+    for nm, b in (("ws", (-H, H, -H - 0.05, -H)), ("wn", (-H, H, H, H + 0.05)),
+                  ("ww", (-H - 0.05, -H, -H, H)), ("we", (H, H + 0.05, -H, H))):
+        lo_box(nm, *b, -1.8, 0.0, well, root)
+    for k in range(3):                 # 0.15 m a rise, 0.3 m a tread: shallower than the camera, so all three show
+        lo_box("tread%d" % k, -H, H, -H + 0.3 * k, -H + 0.3 * (k + 1), -1.8, -0.15 * (k + 1), tread, root)
+    li = bpy.data.lights.new("below", "POINT")
+    li.energy = 6.0
+    li.color = (1.0, 0.72, 0.42)
+    lo = bpy.data.objects.new("below", li)
+    bpy.context.scene.collection.objects.link(lo)
+    lo.parent = root
+    lo.location = (0.0, H - 0.05, -0.3)
+
+
+BUILDERS = {"lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
+            "menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
             "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano,
             "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench,

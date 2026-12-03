@@ -83,8 +83,8 @@ taken by the owner), in the order they are re-made (PLAN.md's cards):
   the numbers but is drawn): Blender props.
 - **T105, before Gate 13c:** the hedges (`hedge_top`/`hedge_side` on blocks): rendered pieces like the
   rampart.
-- **T106, before Gate 13c:** the stall awnings (`awning_cloth`, the canvas only) and the fox
-  (`fox.zip`).
+- **T106, before Gate 13c:** the stall awnings (`awning_cloth`, the canvas only). The fox (`fox.zip`)
+  stays (owner, T106: the many-tailed fox is a dungeon mob, not a wild animal; excepted in `style_check.py`).
 - **T107, with the dungeons:** the drawn cave mouth, the crags' `rock_top`, the Warrens' `decal_bones`;
   the Warrens' `wall_top` (a real photo, a little warm) is regraded, not replaced.
 

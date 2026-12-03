@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generates the hand-drawn prop sprites (haystack, scarecrow, ship, cave
-mouth) into tiles/<theme>/prop_<name>_<n>.png. Everything else is
-rendered from 3D models by tools/render_props3d.py.
+"""Generates the last hand-drawn sprite, the cave mouth (tiles/saltmere/cave_mouth.png;
+T107 replaces it). Everything else is rendered from 3D models by
+tools/render_props3d.py (T104: the haystack, scarecrow and ship too).
 
 Painterly, outline-free placeholders: foliage is shaded from noise and fake
 normals (light from the upper left), and wood/stone/roof surfaces are mapped
@@ -458,8 +458,8 @@ def cave_mouth(rng):
 if __name__ == "__main__":
     T = "saltmere"
     rng = np.random.default_rng(5)
-    # Trees, pines, bushes, the well, lampposts, stalls, barrels and crates are now rendered from 3D
-    # models with their true shadows (tools/render_props3d.py). Their old
+    # Trees, pines, bushes, the well, lampposts, stalls, barrels and crates, and since T104 the haystacks,
+    # scarecrow and ship, are now rendered from 3D models with their true shadows (tools/render_props3d.py). Their old
     # generators still run, unsaved, so the random sequence - and with it the look
     # of the props below - stays the same.
     for i in range(3):
@@ -467,14 +467,14 @@ if __name__ == "__main__":
     for i in range(2):
         pine(rng)
         bush(rng)
-        haystack(rng).save(T, "prop_haystack_%d" % i)
-    scarecrow(rng).save(T, "prop_scarecrow_0")
+        haystack(rng)
+    scarecrow(rng)
     well(rng)
     lamppost(rng)
     stall(rng, (0.40, 0.14, 0.11))
     stall(rng, (0.18, 0.24, 0.32))
     barrel(rng)
     crates(rng)
-    ship(rng).save(T, "prop_ship_0")
+    ship(rng)
     cave_mouth(rng)
     print("props written")

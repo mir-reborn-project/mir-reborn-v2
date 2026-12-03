@@ -157,6 +157,12 @@ SPRITES = {
     "rowboat": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "variants": [[("@rowboat", -45)], [("@rowboat", 0)]]},
     "rowboat_y": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "variants": [[("@rowboat", 45)]]},   # T100c: along y, across the island jetty
     "fishing_boat": {"theme": "saltmere", "type": "prop", "canvas": (1280, 1000, 560, 640), "scale": SCALE, "variants": [[("@fishing_boat", 0)]]},
+    # T104: the farm's ricks and scarecrows (1.5x like the things round the houses) and the wrecks' ship (1x: two of them,
+    # out on the south shore's sand, and big), built in code from photographs in place of gen_props.py's drawings
+    "haystack": {"theme": "saltmere", "type": "prop", "canvas": (576, 480, 230, 330), "scale": SCALE, "variants": [
+        [("@haystack", 0)], [("@haystack", 1)]]},
+    "scarecrow": {"theme": "saltmere", "type": "prop", "canvas": (384, 384, 160, 300), "scale": SCALE, "variants": [[("@scarecrow",)]]},
+    "ship": {"theme": "saltmere", "type": "prop", "canvas": (1760, 1000, 560, 760), "variants": [[("@ship", -30, -14)]]},
     "stump": {"theme": "saltmere", "type": "prop", "variants": [
         [P("tree_stump_01", fit=0.9)], [P("tree_stump_02", yaw=90, fit=0.9)]]},
     "rocks": {"theme": "saltmere", "type": "prop", "variants": [
@@ -1587,6 +1593,496 @@ def build_fishing_boat(angle):
     cyl("anchor_rope", (2.6, 0.0, 0.7), 0.24, 0.1, rope, root, verts=12)
 
 
+# ---- T104: the farm's haystacks and scarecrows and the wrecks' ship, built in code from photographed straw, sacking,
+# wool, canvas and planks (STYLE.md rules 1-3) in place of gen_props.py's drawings. The camera looks from world -y.
+def tinted_mat(name, asset, tint=(1.0, 1.0, 1.0), rough=0.9, grey=0.0, bands=(), stain=0.0, stain_scale=5.0):
+    """A CC0 photo (tools/polyhaven.py) multiplied by tint and faded `grey` of the way to its own grey, stained in
+    patches about 1 / stain_scale m across (noise-masked, up to `stain` darker and browner: a fine photo such as the wool's weave
+    is below a pixel at game size and would read as a flat fill), then worn by
+    height: each band (z0, z1, rgb, how, wander) comes in from none at z0 to all at z1 (the object's own z), its edge
+    wandered by noise up to `wander` m; how "mul" multiplies rgb in (damp, weed, grime), "grey" fades the colour to its
+    own grey times rgb (rain-greyed straw, sun-faded wool)."""
+    m = photo_mat(name, asset, rough)
+    nt = m.node_tree
+    tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
+
+    def mix(a, b, fac, blend):
+        n = nt.nodes.new("ShaderNodeMix")
+        n.data_type, n.blend_type, n.clamp_result = "RGBA", blend, False
+        if isinstance(fac, float):
+            n.inputs[0].default_value = fac
+        else:
+            nt.links.new(fac, n.inputs[0])
+        nt.links.new(a, n.inputs[6])
+        if isinstance(b, tuple):
+            n.inputs[7].default_value = (*b, 1)
+        else:
+            nt.links.new(b, n.inputs[7])
+        return n.outputs[2]
+
+    def greyed(c, rgb):
+        hs = nt.nodes.new("ShaderNodeHueSaturation")
+        hs.inputs["Saturation"].default_value = 0.12
+        nt.links.new(c, hs.inputs["Color"])
+        return mix(hs.outputs["Color"], rgb, 1.0, "MULTIPLY")
+
+    col = mix(tex.outputs["Color"], tuple(tint), 1.0, "MULTIPLY")
+    if grey:
+        col = mix(col, greyed(col, (1.0, 1.0, 1.0)), float(grey), "MIX")
+    if stain:
+        co = nt.nodes.new("ShaderNodeTexCoord")
+        sn = nt.nodes.new("ShaderNodeTexNoise")
+        sn.inputs["Scale"].default_value = stain_scale
+        sn.inputs["Detail"].default_value = 8.0
+        sn.inputs["Roughness"].default_value = 0.65
+        nt.links.new(co.outputs["Object"], sn.inputs["Vector"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.clamp = True
+        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.38, 0.68
+        nt.links.new(sn.outputs["Fac"], mr.inputs["Value"])
+        col = mix(col, (1 - stain, 1 - stain * 0.93, 1 - stain * 0.8), mr.outputs["Result"], "MULTIPLY")
+    if bands:
+        co = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(co.outputs["Object"], sep.inputs[0])
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 2.5
+        noise.inputs["Detail"].default_value = 6.0
+        nt.links.new(co.outputs["Object"], noise.inputs["Vector"])
+        for z0, z1, rgb, how, wander in bands:
+            sub = nt.nodes.new("ShaderNodeMath")
+            sub.operation = "SUBTRACT"
+            nt.links.new(noise.outputs["Fac"], sub.inputs[0])
+            sub.inputs[1].default_value = 0.5
+            zz = nt.nodes.new("ShaderNodeMath")
+            zz.operation = "MULTIPLY_ADD"
+            nt.links.new(sub.outputs[0], zz.inputs[0])
+            zz.inputs[1].default_value = 2 * wander
+            nt.links.new(sep.outputs["Z"], zz.inputs[2])
+            mr = nt.nodes.new("ShaderNodeMapRange")
+            mr.clamp = True
+            mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = z0, z1
+            nt.links.new(zz.outputs[0], mr.inputs["Value"])
+            col = mix(col, rgb, mr.outputs["Result"], "MULTIPLY") if how == "mul" else \
+                mix(col, greyed(col, rgb), mr.outputs["Result"], "MIX")
+    nt.links.new(col, nt.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+def mesh_obj(name, V, F, UV, mat, parent):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(p) for p in V], [], F)
+    uv = me.uv_layers.new()
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            uv.data[li].uv = UV[me.loops[li].vertex_index]
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def loft(name, rings, mat, parent, closed=True, tex_m=0.5, u0=0.0, v0=0.0):
+    """A skin through rings of points (all the same count; closed loops unless told), its photo at real size
+    (tex_m metres a repeat): u round each ring, v along the rings."""
+    n = len(rings[0])
+    m = n + (1 if closed else 0)
+    V, F, UV = [], [], []
+    vcum = [0.0] * m
+    for j, ring in enumerate(rings):
+        pts = [Vector(p) for p in ring] + ([Vector(ring[0])] if closed else [])
+        prev = [Vector(p) for p in rings[j - 1]] + ([Vector(rings[j - 1][0])] if closed else []) if j else None
+        ucum = 0.0
+        for i, p in enumerate(pts):
+            if i:
+                ucum += (p - pts[i - 1]).length
+            if j:
+                vcum[i] += (p - prev[i]).length
+            V.append(p)
+            UV.append((u0 + ucum / tex_m, v0 + vcum[i] / tex_m))
+    for j in range(len(rings) - 1):
+        for i in range(m - 1):
+            a = j * m + i
+            F.append((a, a + 1, a + 1 + m, a + m))
+    return mesh_obj(name, V, F, UV, mat, parent)
+
+
+def rope_line(name, pts, r, mat, parent, cyclic=False):
+    """A rope (or a post) along a polyline: a curve with a round bevel, made a mesh (render_passes hides only meshes
+    from the camera in its shadow passes)."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = r
+    cu.bevel_resolution = 1
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for p, q in zip(sp.points, pts):
+        p.co = (q[0], q[1], q[2], 1)
+    sp.use_cyclic_u = cyclic
+    c = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(c)
+    me = bpy.data.meshes.new_from_object(c.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(c)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.clear()
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def spar(name, p0, p1, r0, r1, mat, parent, verts=8):
+    """A round spar (mast, yard, stay) from p0 (radius r0) to p1 (radius r1)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r0, radius2=r1, depth=d.length, location=(p0 + p1) / 2)
+    o = bpy.context.active_object
+    o.name = name
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = d.normalized().to_track_quat("Z", "Y")
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def straws(name, lines, mat, parent, rng, width=(0.008, 0.016)):
+    """Straws as thin strips along polylines (each cut from a narrow strip of the photo, so no two alike), one mesh."""
+    V, F, UV = [], [], []
+    for pts in lines:
+        pts = [Vector(p) for p in pts]
+        d = (pts[-1] - pts[0])
+        side = d.cross(Vector((0, 0, 1)))
+        if side.length < 1e-4:
+            side = Vector((1, 0, 0))
+        side = (side.normalized() + Vector((0, 0, rng.uniform(-0.6, 0.6)))).normalized()
+        w = rng.uniform(*width)
+        u0, v0 = rng.random() * 0.98, rng.random() * 0.7
+        base = len(V)
+        for i, p in enumerate(pts):
+            t = i / (len(pts) - 1)
+            k = w * (1.0 - 0.6 * t)
+            V.extend((p - side * k / 2, p + side * k / 2))
+            UV.extend(((u0, v0 + 0.3 * t), (u0 + 0.012, v0 + 0.3 * t)))
+        for i in range(len(pts) - 1):
+            q = base + 2 * i
+            F.append((q, q + 1, q + 3, q + 2))
+    return mesh_obj(name, V, F, UV, mat, parent)
+
+
+def hay_mat(name, weather, foot=True):
+    """The thatch photo's straw warmed to hay, greyed by the rain above `weather` m, damp and darker at the foot."""
+    return tinted_mat(name, "thatch_roof_angled", (2.05, 1.72, 1.02), 0.85, stain=0.22, bands=(
+        (weather - 0.35, weather + 0.35, (0.86, 0.84, 0.8), "grey", 0.3),) + (
+        ((0.4, 0.0, (0.6, 0.55, 0.45), "mul", 0.1),) if foot else ()))
+
+
+def build_haystack(variant):
+    """T104: a hay rick at real size, its straw combed down its sides (the thatch photo's fibres run down the stack),
+    the top rain-greyed, damp at the foot, loose hay at its base. 0: a round rick 2.5 m across and 2.9 m high,
+    roped over the top, stones hung on the ropes' ends against the wind; 1: an older, lower one, leaning, its girdle
+    rope sunk into it and a stack pole through its top."""
+    rng = random.Random(41 + variant)
+    R, H, belly, lean, weather = ((1.22, 2.9, 0.07, 0.05, 2.35), (1.12, 2.35, 0.05, 0.13, 1.75))[variant]
+    root = prop_root("haystack", rng.uniform(0, 360))
+    hay = hay_mat("hay", weather)
+    waves = [(rng.uniform(0.015, 0.035), rng.randint(2, 6), rng.uniform(0, math.tau), rng.uniform(1.0, 4.0), rng.uniform(0, math.tau))
+             for _ in range(6)]
+
+    def surf(theta, t, out=0.0):
+        """The stack's surface at angle theta and height share t, pushed `out` m outward."""
+        dome = 1.0 if t < 0.42 else max(0.0, 1 - ((t - 0.42) / 0.58) ** 2) ** 0.62
+        r = R * (1 + belly * math.sin(math.pi * min(t / 0.5, 1.0))) * dome * (0.92 + 0.08 * min(t / 0.07, 1.0))
+        r *= 1 + sum(a * math.sin(k * theta + p + f * t * math.pi + q) for a, k, p, f, q in waves) * min(1.0, dome * 3)
+        r *= 1 + (0.006 * math.sin(41 * theta + 2.2 * math.sin(3 * theta + 5 * t) + comb[0])     # combed down, unevenly
+                  + 0.005 * math.sin(67 * theta + 3.1 * math.sin(2 * theta + 7 * t) + comb[1])) * min(1.0, dome * 2)
+        r += out
+        z = H * t
+        x = r * math.cos(theta) + lean * H * t * t
+        return (x, r * math.sin(theta), z)
+
+    comb = (rng.uniform(0, math.tau), rng.uniform(0, math.tau))
+    NT, NZ = 128, 34
+    ts = [1 - (1 - i / NZ) ** 1.25 for i in range(NZ + 1)]
+    rings = [[surf(math.tau * j / NT, t) for j in range(NT)] for t in ts]
+    loft("stack", rings, hay, root, tex_m=0.54)
+    rope = flat_mat("rope", (0.075, 0.06, 0.042), 0.95)
+    stone = rock_mat("stone")
+    if variant == 0:
+        for k in range(4):                                   # ropes over the top, a stone hung on each end
+            th = math.radians(45 + 90 * k + rng.uniform(-12, 12))
+            pts = [surf(th, t, 0.015) for t in (0.999, 0.95, 0.88, 0.8, 0.72, 0.64, 0.56, 0.5, 0.45)]
+            rope_line("rope", pts, 0.014, rope, root)
+            ex, ey, ez = surf(th, 0.42, 0.13)
+            before = set(bpy.data.objects)
+            place("stone_01", 0, 0, rng.uniform(0, 360), fit=0.3)
+            for o in set(bpy.data.objects) - before:
+                if o.type == "MESH":
+                    o.data.materials.clear()
+                    o.data.materials.append(stone)
+            st = [o for o in bpy.data.objects if o.name.startswith("grp_stone_01") and o.parent is None][-1]
+            st.location = (ex, ey, ez - 0.32)
+            st.parent = root
+            rope_line("tie", [pts[-1], (ex, ey, ez - 0.12)], 0.012, rope, root)
+    else:
+        rope_line("girdle", [surf(math.tau * j / 40, 0.62, -0.01) for j in range(40)], 0.016, rope, root, cyclic=True)
+        spar("pole", (lean * H, 0, H - 0.4), (lean * H * 1.05, 0.02, H + 0.5), 0.045, 0.03, plank_mat(), root)
+    # loose hay: strands lying at the foot, tufts pulled out of the stack's lowest course
+    lines = []
+    for _ in range(700 if variant == 0 else 900):
+        th = rng.uniform(0, math.tau)
+        r = R * (0.92 + rng.random() ** 2.2 * (0.45 + 0.2 * variant))
+        a = rng.uniform(0, math.tau)
+        ln = rng.uniform(0.08, 0.22)
+        p = Vector((r * math.cos(th), r * math.sin(th), rng.uniform(0.004, 0.03)))
+        d = Vector((math.cos(a), math.sin(a), rng.uniform(-0.02, 0.06)))
+        lines.append([p, p + d * ln * 0.5 + Vector((0, 0, 0.015)), p + d * ln])
+    for _ in range(160):
+        th = rng.uniform(0, math.tau)
+        t = rng.uniform(0.02, 0.2)
+        p = Vector(surf(th, t, -0.03))
+        out = Vector((math.cos(th), math.sin(th), 0))
+        ln = rng.uniform(0.15, 0.35)
+        lines.append([p, p + out * ln * 0.5 - Vector((0, 0, ln * 0.25)), p + out * ln * 0.9 - Vector((0, 0, ln * 0.6))])
+    for ln in lines:
+        for q in ln:
+            q.z = max(q.z, 0.003)
+    straws("loose", lines, hay_mat("loose", 9.0, foot=False), root, rng, width=(0.016, 0.03))
+
+
+def build_scarecrow():
+    """T104: a scarecrow at real size: a cross of old timber 2 m high, a hessian sack stuffed for a head and tied at
+    the neck with twine, a battered felt hat, a faded wool coat hung on the cross-bar (sun-faded on the shoulders,
+    grimed at a ragged hem, a rope for a belt), straw out of the cuffs, the collar and the hem."""
+    rng = random.Random(77)
+    root = prop_root("scarecrow", -18)
+    root.rotation_euler = (math.radians(2.5), math.radians(-2), math.radians(-18))       # driven in a little askew
+    wood = tinted_mat("timber", "weathered_brown_planks", (0.95, 0.93, 0.9), 0.9, grey=0.35, stain=0.3,
+                      bands=((0.4, 0.0, (0.5, 0.46, 0.38), "mul", 0.08),))
+    spar("post", (0, 0, -0.05), (0, 0, 2.0), 0.05, 0.042, wood, root, verts=7)
+    spar("bar", (-0.74, 0.03, 1.5), (0.74, 0.03, 1.52), 0.034, 0.03, wood, root, verts=7)
+    sack = tinted_mat("sack", "hessian_230", (0.82, 0.76, 0.66), 0.95, grey=0.2, stain=0.35,
+                      bands=((1.78, 1.6, (0.62, 0.56, 0.46), "mul", 0.04),))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.15, location=(0, 0, 1.79))
+    head = bpy.context.active_object
+    head.name = "head"
+    for v in head.data.vertices:                              # stuffed lumpy, sagging to one side
+        c = v.co
+        k = 1 + 0.07 * math.sin(3 * c.x / 0.15 + 1.3) * math.cos(2 * c.z / 0.15) + 0.05 * math.sin(4 * c.y / 0.15)
+        v.co = Vector((c.x * k * 1.02, c.y * k * 0.92, c.z * k * 1.08 - 0.02 * (c.x / 0.15)))
+    head.data.materials.append(sack)
+    head.parent = root
+    loft("neck", [[(r * math.cos(a) * (1 + 0.18 * math.sin(9 * a)), r * math.sin(a) * (1 + 0.18 * math.sin(9 * a)), z)
+                   for a in (math.tau * j / 28 for j in range(28))] for r, z in ((0.06, 1.67), (0.085, 1.62), (0.12, 1.57))],
+         sack, root, tex_m=0.27)
+    rope = flat_mat("twine", (0.1, 0.08, 0.05), 0.95)
+    rope_line("twine", [(0.068 * math.cos(a), 0.068 * math.sin(a), 1.665) for a in (math.tau * j / 16 for j in range(16))],
+              0.009, rope, root, cyclic=True)
+    felt = tinted_mat("felt", "poly_wool_herringbone", (0.5, 0.42, 0.33), 0.95, grey=0.2, stain=0.35)
+    tilt = math.radians(10)
+
+    def hat(x, y, z):
+        y2, z2 = y * math.cos(tilt) - (z - 1.9) * math.sin(tilt), y * math.sin(tilt) + (z - 1.9) * math.cos(tilt) + 1.9
+        return (x + 0.01, y2 - 0.01, z2)
+    ring = [math.tau * j / 32 for j in range(32)]
+    brim = []
+    for r, dz in ((0.125, 0.0), (0.2, -0.012), (0.27, -0.03)):
+        brim.append([hat(r * math.cos(a), r * math.sin(a), 1.915 + dz - (0.035 * (r / 0.27) ** 2) * max(0, math.sin(a + 0.6))
+                         + 0.012 * math.sin(5 * a)) for a in ring])
+    loft("brim", brim, felt, root, tex_m=0.27)
+    crown = [[hat(r * math.cos(a), r * math.sin(a), z - (0.03 * max(0, math.cos(2 * a)) if z > 2.0 else 0)) for a in ring]
+             for r, z in ((0.125, 1.915), (0.12, 1.99), (0.105, 2.05), (0.06, 2.062), (0.001, 2.05))]
+    loft("crown", crown, felt, root, tex_m=0.27)
+    loft("band", [[hat(r * math.cos(a), r * math.sin(a), z) for a in ring] for r, z in ((0.128, 1.92), (0.126, 1.95))],
+         flat_mat("hatband", (0.035, 0.03, 0.025), 0.9), root)
+    coat = tinted_mat("coat", "poly_wool_herringbone", (0.66, 0.68, 0.84), 0.95, grey=0.2, stain=0.45, stain_scale=14.0, bands=(
+        (1.35, 1.6, (1.12, 1.1, 1.04), "grey", 0.08),            # faded by the sun on the shoulders
+        (1.0, 0.78, (0.58, 0.52, 0.42), "mul", 0.06)))           # grimed at the hem
+    body = []
+    key = ((1.62, 0.09, 0.075), (1.575, 0.2, 0.1), (1.53, 0.25, 0.125), (1.4, 0.245, 0.135), (1.22, 0.235, 0.14),
+           (1.1, 0.23, 0.14), (0.96, 0.27, 0.16), (0.8, 0.3, 0.175))
+    levels = []
+    for (za, wa, da), (zb, wb, db) in zip(key, key[1:]):
+        n = 1 if za > 1.5 else 3
+        levels += [(za + (zb - za) * i / n, wa + (wb - wa) * i / n, da + (db - da) * i / n) for i in range(n)]
+    levels.append(key[-1])
+    crease = [(rng.uniform(0.008, 0.016), rng.randint(9, 23), rng.uniform(0, math.tau), rng.uniform(8, 30)) for _ in range(5)]
+    for z, hw, hd in levels:
+        row = []
+        for j in range(72):
+            a = math.tau * j / 72
+            k = 1 + 0.06 * math.sin(7 * a + z * 9) + 0.07 * (1.6 - z) * max(0.0, math.sin(5 * a + 0.7)) ** 3 \
+                + (0.04 * math.sin(11 * a) if z < 1.0 else 0) \
+                + sum(c * math.sin(f * a + ph + fz * z) for c, f, ph, fz in crease)   # folds from the bar, creases
+            zz = z + (rng.uniform(-0.055, 0.03) if z < 0.85 else 0)
+            row.append((hw * k * math.cos(a), hd * k * math.sin(a), zz))
+        body.append(row)
+    loft("coat", body, coat, root, tex_m=0.27)
+    for sx in (-1, 1):                                       # sleeves along the bar, sagging, ragged at the cuff
+        rows = []
+        for s in (0.0, 0.25, 0.5, 0.75, 0.92, 1.0):
+            x = sx * (0.19 + 0.47 * s)
+            r = 0.09 - 0.012 * s
+            zc = 1.51 - r * 0.62 - 0.025 * s
+            row = []
+            for j in range(20):
+                a = math.tau * j / 20
+                rr = r * (1 + 0.06 * math.sin(5 * a + s * 7)) * (1.08 if math.sin(a) < 0 else 1.0)
+                row.append((x + (sx * rng.uniform(-0.03, 0.025) if s == 1.0 else 0), 0.03 + rr * math.cos(a), zc + rr * math.sin(a)))
+            rows.append(row)
+        loft("sleeve", rows, coat, root, tex_m=0.27)
+    rope_line("belt", [(0.24 * math.cos(a), 0.148 * math.sin(a), 1.1) for a in (math.tau * j / 24 for j in range(24))],
+              0.013, rope, root, cyclic=True)
+    for a0, z0, w, h in ((-1.9, 1.25, 0.11, 0.12), (-1.25, 0.95, 0.09, 0.08)):     # hessian patches sewn on its front
+        rows = [[(0.255 * k * math.cos(a0 + da), 0.148 * k * math.sin(a0 + da), z) for da in (-w, -w / 2, 0, w / 2, w)]
+                for z, k in ((z0 - h / 2, 1.07), (z0, 1.07), (z0 + h / 2, 1.06))]
+        loft("patch", rows, sack, root, closed=False, tex_m=0.27)
+    straw = hay_mat("straw", 9.0)
+    lines = []
+
+    def bundle(o, d, n, ln, spread, droop):
+        o, d = Vector(o), Vector(d).normalized()
+        for _ in range(n):
+            dd = (d + Vector((rng.uniform(-spread, spread) for _ in range(3)))).normalized()
+            p0 = o + Vector((rng.uniform(-0.03, 0.03) for _ in range(3)))
+            L = ln * rng.uniform(0.6, 1.2)
+            lines.append([p0 + dd * L * t - Vector((0, 0, droop * L * t * t)) for t in (0.0, 0.5, 1.0)])
+    for sx in (-1, 1):
+        bundle((sx * 0.64, 0.03, 1.45), (sx, 0, -0.25), 34, 0.22, 0.7, 0.35)
+    bundle((0, 0, 1.63), (0, -0.3, 0.4), 22, 0.12, 0.9, 0.1)
+    bundle((0, 0, 0.83), (0, 0, -1), 56, 0.2, 0.5, 0.0)
+    straws("straw", lines, straw, root, rng, width=(0.012, 0.02))
+
+
+def build_ship(angle, heel):
+    """T104: a two-masted clinker trader 12 m long, 3.8 m in the beam, run aground and heeled over: tarred
+    strakes from the weathered plank photo (each strake one board of it), weed and damp below her old waterline, a
+    faded ochre sheer strake, a salt-bleached deck with a deckhouse aft, a hatch and a few barrels, stem and stern posts,
+    a rudder, a bowsprit; two masts with their sails furled on the yards (the photographed canvas, faded and grimed),
+    shrouds, stays and a few slack lines."""
+    rng = random.Random(104)
+    root = prop_root("ship", 0)
+    L, B, H0, sheer, tuck, nst, clinker = 12.0, 3.8, 1.7, 0.95, 0.28, 11, 0.03
+    hull = tinted_mat("hull", "weathered_brown_planks", (0.46, 0.43, 0.39), 0.8, grey=0.3, stain=0.25, bands=(
+        (1.1, 0.55, (0.62, 0.66, 0.5), "mul", 0.2), (0.5, 0.0, (0.62, 0.6, 0.55), "mul", 0.1)))
+    sheer_m = tinted_mat("sheer", "weathered_brown_planks", (1.2, 0.78, 0.58), 0.8, grey=0.35)
+    wood = tinted_mat("wood", "weathered_brown_planks", (0.9, 0.88, 0.85), 0.85, grey=0.3)
+    deck_m = tinted_mat("deck", "weathered_brown_planks", (0.74, 0.7, 0.64), 0.9, grey=0.3, stain=0.3)
+    rope = flat_mat("rope", (0.07, 0.058, 0.042), 0.95)
+    for k in range(nst):
+        t0, t1 = k / nst, (k + 1) / nst
+        off = clinker * (k + 1) / nst
+
+        def fn(f, t, side, off=off, t0=t0, t1=t1):
+            x, y, z = hull_point(L, B, H0, sheer, tuck, (f - 0.5) * L, t, side)
+            return (x, y + side * (off + clinker * 0.6 * (t - t0) / (t1 - t0)), z)
+        o = hull_strip("strake", fn, 32, t0, t1 * 1.01, sheer_m if k == nst - 2 else hull, root, uvscale=(L / 1.8, 0.11))
+        du, dv = rng.random(), rng.random()
+        for d in o.data.uv_layers.active.data:
+            d.uv = (d.uv[0] + du, d.uv[1] + dv)
+
+    def inside(f, t, side):
+        x, y, z = hull_point(L, B - 0.1, H0 - 0.03, sheer, tuck, (f - 0.5) * L, t, side)
+        return (x, y, z + 0.03)
+    hull_strip("inner", inside, 32, 0.5, 1.0, wood, root, flip=True, uvscale=(L / 1.8, 0.3))
+
+    def rail(f, t, side):
+        x, y, z = hull_point(L, B + 0.06, H0, sheer, tuck, (f - 0.5) * L, 1.0, side)
+        return (x, y - side * (0.0 if t > 0.5 else 0.14), z + 0.01)
+    hull_strip("gunwale", rail, 32, 0.0, 1.0, wood, root, uvscale=(L / 1.8, 0.08))
+
+    def deck_z(x):
+        return H0 - 0.38 + sheer * (2 * x / L) ** 2 * 0.85
+    V, F, UV = [], [], []
+    for i in range(33):
+        x = (i / 32 - 0.5) * L * 0.985
+        u = abs(2 * x / L)
+        hw = hull_point(L, B, H0, sheer, tuck, x, deck_z(x) / (H0 + sheer * u * u), 1)[1] - 0.03
+        for sy in (-1, 1):
+            V.append((x, sy * hw, deck_z(x)))
+            UV.append((x / 1.8, sy * hw / 1.8 + 0.37))
+    for i in range(32):
+        F.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
+    mesh_obj("deck", V, F, UV, deck_m, root)
+    box("keel", (0, 0, -0.06), (L - 1.4, 0.18, 0.2), wood, root)
+    top = H0 + sheer
+    rope_line("stem", [(L / 2 - 0.9, 0, -0.1), (L / 2 - 0.15, 0, 0.7), (L / 2 + 0.06, 0, top - 0.3), (L / 2 + 0.12, 0, top + 0.35),
+                       (L / 2 + 0.02, 0, top + 0.6)], 0.09, wood, root)
+    rope_line("sternpost", [(-L / 2 + 0.9, 0, -0.1), (-L / 2 + 0.1, 0, 0.8), (-L / 2 - 0.08, 0, top + 0.25)], 0.09, wood, root)
+    box("rudder", (-L / 2 - 0.32, 0, 1.0), (0.55, 0.09, 1.9), wood, root)
+    spar("tiller", (-L / 2 - 0.15, 0, top + 0.05), (-L / 2 + 1.3, 0, top - 0.1), 0.05, 0.035, wood, root)
+    # deckhouse aft, a hatch, barrels and a coil of rope
+    zd = deck_z(-3.7)
+    box("house", (-3.7, 0, zd + 0.42), (2.0, 1.9, 0.84), wood, root)
+    box("house_roof", (-3.7, 0, zd + 0.88), (2.2, 2.1, 0.08), deck_m, root)
+    box("hatch", (0.9, 0, deck_z(0.9) + 0.18), (1.5, 1.4, 0.36), wood, root)
+    box("hatch_lid", (0.9, 0, deck_z(0.9) + 0.38), (1.55, 1.45, 0.05), deck_m, root)
+    for x, y, yaw, s in ((-1.6, 0.85, 20, 0.62), (-2.1, 0.95, 70, 0.6), (3.6, -0.7, 10, 0.55)):
+        before = set(bpy.data.objects)
+        place(KEG, 0, 0, yaw, s)
+        g = [o for o in bpy.data.objects if o not in before and o.name.startswith("grp_")][0]
+        g.location = (x, y, deck_z(x))
+        g.parent = root
+    rope_line("coil", [(2.2 + 0.28 * math.cos(a), 0.9 + 0.28 * math.sin(a), deck_z(2.2) + 0.03 + 0.012 * a)
+                       for a in (j * 0.35 for j in range(60))], 0.02, rope, root)
+    # masts, yards, furled sails, rigging
+    sail = tinted_mat("sail", "hessian_380", (0.8, 0.79, 0.76), 0.95, grey=0.55, stain=0.35, bands=(
+        (11.0, 8.4, (0.72, 0.67, 0.58), "mul", 0.7),))
+    for mx, mh, yl in ((2.6, 8.6, 5.2), (-0.9, 10.2, 6.4)):
+        z0 = deck_z(mx)
+        spar("mast", (mx, 0, 0.3), (mx, 0, z0 + mh), 0.15, 0.085, wood, root, verts=10)
+        cyl("cap", (mx, 0, z0 + mh + 0.05), 0.11, 0.12, wood, root, verts=10)
+        yz = z0 + mh - 1.5
+        spar("yard", (mx, -yl / 2, yz), (mx, yl / 2, yz), 0.075, 0.075, wood, root)
+        rows = []
+        n = 15
+        for i in range(n + 1):
+            y = (i / n - 0.5) * yl * 0.92
+            g = abs(math.sin(math.pi * i / 3.0))                  # bellies between the gaskets
+            r = 0.13 + 0.09 * g * (1 - abs(y) / yl)
+            zc = yz - 0.08 - r - 0.05 * g
+            rows.append([(mx + r * 1.15 * math.cos(a) * (1 + 0.08 * math.sin(3 * a + i)), y, zc + r * math.sin(a))
+                         for a in (math.tau * j / 18 for j in range(18))])
+        loft("sail", rows, sail, root, tex_m=0.27)
+        for i in range(0, n + 1, 3):
+            y = (i / n - 0.5) * yl * 0.92
+            rope_line("gasket", [(mx + 0.2 * math.cos(a), y, yz - 0.2 + 0.19 * math.sin(a)) for a in (math.tau * j / 12 for j in range(12))],
+                      0.014, rope, root, cyclic=True)
+        for sy in (-1, 1):                                          # shrouds to the rail
+            gz = hull_point(L, B, H0, sheer, tuck, mx, 1.0, 1)
+            for dx in (-0.9, -0.3, 0.3):
+                spar("shroud", (mx, sy * 0.1, z0 + mh - 1.2), (mx + dx, sy * (gz[1] + 0.02), gz[2]), 0.016, 0.016, rope, root, 5)
+        # a brace hanging slack from the yard's end to the rail
+        y_end = yl / 2 * rng.choice((-1, 1))
+        pts = []
+        for i in range(9):
+            t = i / 8
+            pts.append((mx - 1.2 * t, y_end * (1 - 0.55 * t), yz * (1 - t) + (deck_z(mx - 1.2) + 0.4) * t - 1.4 * math.sin(math.pi * t)))
+        rope_line("brace", pts, 0.015, rope, root)
+    bow = (L / 2 + 0.05, 0, top + 0.2)
+    tip = (L / 2 + 3.0, 0, top + 1.1)
+    spar("bowsprit", (L / 2 - 1.2, 0, top - 0.15), tip, 0.11, 0.06, wood, root)
+    spar("forestay", (2.6, 0, deck_z(2.6) + 8.4), tip, 0.02, 0.02, rope, root, 5)
+    spar("stay", (-0.9, 0, deck_z(-0.9) + 10.0), (2.6, 0, deck_z(2.6) + 8.3), 0.018, 0.018, rope, root, 5)
+    spar("backstay", (-0.9, 0, deck_z(-0.9) + 10.0), (-L / 2 + 0.2, 0, top + 0.1), 0.018, 0.018, rope, root, 5)
+    spar("bobstay", tip, (bow[0], 0, 0.6), 0.016, 0.016, rope, root, 5)
+    # aground: heeled over away from the camera, her bottom sunk 0.35 m into the ground; a holdout floor (camera only, like
+    # the hatch's) hides what is under it, so the game's own ground shows round her
+    root.rotation_euler = (math.radians(heel), 0, math.radians(angle))
+    bpy.context.view_layer.update()
+    low = min((o.matrix_world @ v.co).z for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("strake", "keel"))
+              for v in o.data.vertices)
+    root.location = (0, 0, -low - 0.35)
+    hold = bpy.data.materials.new("holdout")
+    hold.use_nodes = True
+    nt = hold.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    o = quad("floor", [(-30, -30, 0.002), (30, -30, 0.002), (30, 30, 0.002), (-30, 30, 0.002)], [(0, 0), (1, 0), (1, 1), (0, 1)], hold, None)
+    o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+
+
 
 # ---- T100b: the lighthouse's interior (data/interiors.gd). In these scenes grid +x is world -45 degrees and grid +y
 # world +45 (the hearth's and the stalls' turn); the camera looks from world +x.
@@ -1770,7 +2266,8 @@ BUILDERS = {"lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
             "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano, "crop": build_crop,
             "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench,
-            "rowboat": build_rowboat, "fishing_boat": build_fishing_boat}
+            "rowboat": build_rowboat, "fishing_boat": build_fishing_boat,
+            "haystack": build_haystack, "scarecrow": build_scarecrow, "ship": build_ship}
 
 
 # ------------------------------------------------------------------ output

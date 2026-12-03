@@ -1000,8 +1000,10 @@ func build_prop(t: Vector2i, def) -> void:
 		top_left = -anchor
 		spr.scale /= game.sprite_scale(tex)
 	else:
+		# T104: every prop is rendered now (the haystack, scarecrow and ship were the last drawn ones); a sprite with no
+		# anchor (a placeholder dropped in) stands PROP_BASE px above its bottom edge, mirrored at random
 		spr.offset = Vector2(0, -size.y * 0.5 + game.PROP_BASE)
-		spr.flip_h = game.tile_rand(t + Vector2i(5, 1)) < 0.5 and kind != "ship"
+		spr.flip_h = game.tile_rand(t + Vector2i(5, 1)) < 0.5
 		top_left = spr.offset - size * 0.5
 	spr.position = game.grid_to_screen(Vector2(t))
 	game.actors.add_child(spr)
@@ -1011,7 +1013,7 @@ func build_prop(t: Vector2i, def) -> void:
 		game.tall_props.append([spr, Rect2(spr.position + top_left * spr.scale, size * spr.scale)])
 	if game.theme["shadow"].has(tex):
 		add_rendered_shadow(tex, spr.position, spr.scale.x * game.sprite_scale(tex))    # true shape, touching its base
-	elif kind != "ship":
+	else:
 		var sh: Sprite2D = game.add_shadow(spr)
 		if sh != null:
 			cur.append(sh)

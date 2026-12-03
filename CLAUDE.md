@@ -215,8 +215,10 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `data/props.gd` (generated) holds `SUN` (shadow direction) and `ANCHORS`: the
   pixel of each 3D-rendered sprite that sits on the tile centre, and for
   `shadow_*`/`bldshadow_*` sprites also the scale they are stored at. Sprites
-  with an anchor are never mirrored or guessed at; hand-drawn ones (haystack,
-  scarecrow, ship) still use `PROP_BASE`.
+  with an anchor are never mirrored or guessed at; since T104 every prop has one (a placeholder PNG with
+  none falls back to `PROP_BASE`). T104's `@haystack` (2 variants), `@scarecrow` (both 1.5x) and `@ship`
+  (1x, the two wrecks on the south shore, run aground and heeled) are built in code from CC0 photos
+  (`tinted_mat`: tint, grey, noise-masked stains, wear bands by height; `loft`, `rope_line`, `spar`, `straws`).
 - Stored scales (T84): the slice's four houses (`LOOKS` in `render_buildings.py`) are rendered at
   `SCALE = 1.5` and drawn at 1/1.5, so they land 1:1 on the phone. Their `bld_<x>_<y>` entry in
   `data/props.gd` `ANCHORS` is `[x, y, scale]` (texture px of the footprint centre, stored scale);
@@ -384,7 +386,7 @@ Rebuild order:
    `gen_noise.py` → `tiles/noise.png` (tileable noise for `ground.gdshader`).
    `gen_tiles.py tide` writes only T96's tide line, `decal_wrack_0-3` and `decal_shingle_0-2`.
 3. `fetch_textures.py` → CC0 Poly Haven photo textures over the placeholders.
-4. `gen_props.py` → haystack, scarecrow, ship, cave mouth (hand-drawn).
+4. `gen_props.py` → the cave mouth (hand-drawn; T107 replaces it).
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →
    `tools/.cache/chars_raw`), `render_buildings.py` (→ `tiles/saltmere/bld_<x0>_<y0>.png`,
    re-run after moving buildings), `render_items.py` (→ `items/`),
@@ -404,7 +406,7 @@ Rebuild order:
    on the lowest third; the walls are the `daub` texture (`village_textures`).
    Round them stand `render_props3d.py`'s `@woodpile`, `@handcart`, `@hurdle`
    and `@bench` (T87; Saltmere props `A U p t Y`).
-   `gen_props.py` now only makes haystack, scarecrow, ship and cave mouth.
+   `gen_props.py` now only makes the cave mouth.
 6. `pack_sprites.py` → `sprites/` + `data/sprites.gd` (fox.zip and
    renders: 8 directions, used anims only, cropped, ≤2048 px wide). Sets with
    no raw renders in `tools/.cache/chars_raw` keep their committed layout, so
@@ -483,8 +485,7 @@ render (0.06/255 apart, the same anchors), so a run's fixed cost is a few minute
 
 ## Ideas not yet done
 Look, next steps (owner's references: Path of Exile's lush ruins and long sun
-shadows; a dense pre-rendered Asian-MMO market town): 3D haystack/scarecrow/
-ship, more stall types (fish, cloth, a forge with fire), Warrens clutter
+shadows; a dense pre-rendered Asian-MMO market town): more stall types (fish, cloth, a forge with fire), Warrens clutter
 (rubble, bones in 3D). The mannequins are gone (Milestone 13): at Gate 12
 the heroes, townsfolk, Bones and Drowned all passed. At Gate 12b the
 plaza's ground and ragged borders passed (T82–T82b: true-size photos with

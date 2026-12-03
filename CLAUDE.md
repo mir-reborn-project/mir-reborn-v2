@@ -431,6 +431,8 @@ CUDA), the CPU otherwise. A rock variant is 95-97% Cycles time (`run_x4` 38 s, `
 cloud's 4 cores, 2026-11-28), so a GPU should make it about 3-8x faster. Tested 2026-12-01: `boulder_a` on
 Kaggle's T4 by OptiX in 4 minutes with the setup (bpy, the clone, the rock library), the same as the CPU's
 render (0.06/255 apart, the same anchors), so a run's fixed cost is a few minutes: give Kaggle whole sets.
+Where a render runs is a rule in PLAN.md's "A draft first": drafts here; a full set estimated over 20 minutes
+here goes to Kaggle (its table holds one render's time here, by kind; each re-render card a "Full set" line).
 
 ## Hard-won gotchas
 - Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the

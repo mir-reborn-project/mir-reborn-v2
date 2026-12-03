@@ -471,16 +471,38 @@ one). From T101 the sheet passes the art check and the art lead first
 ("Style"). The session sends the sheet to the owner with one or two tap
 questions and waits for the answer; the answer goes in the Log. A "no"
 means another draft round, never a full render. Then the full set renders
-once:
-- **on Kaggle's GPU** when `tools/kaggle_render.py` is on `main` (PR #149)
-  and the owner has done its one-time setup: the session commits its
-  scripts and pushes its branch, then gives the owner the two lines to set
-  in the notebook, `COMMAND = "python3 tools/<script> <args>"` and
-  `BRANCH = "<the session's branch>"`; when the owner says it has run, the
-  session fetches the `kaggle-render-*` branch the run's log names, checks
-  its renders and merges it into its own branch. The first card to use it
-  logs Kaggle's time beside the CPU's (`run_x4` 38 s, `tall_run_x4` 79 s);
-- **here on the CPU** as before otherwise, or if the Kaggle run fails.
+once, where its time here says (owner, 2026-12-03: "Can this be coded
+in as procedure please"; Kaggle saves hours of waiting, not usage: a
+render costs no tokens, and Kaggle costs the owner a step and ~4 minutes
+of setup a run). Drafts always render here.
+- **Estimate** the full set's time here: renders (each variant counts; a
+  character set counts once) × the time one takes here, at full samples
+  on this cloud's 4 cores. A kind with no time in the table: render one
+  piece of the set here first, time it and put the time in the table.
+
+  | Kind (script) | One render here |
+  |---|---|
+  | rock face, 128 px (`render_rocks.py`) | ~40 s (`run_x4` 38 s) |
+  | rock face, tall (`render_rocks.py`) | ~80 s (`tall_run_x4` 79 s) |
+  | quay, rampart, timber (`render_rocks.py`) | ~1 min |
+  | building (`render_buildings.py`) | ~1 min (the 14 kit pieces ~12 min) |
+  | tree (`render_props3d.py`) | ~1.5 min |
+  | prop, decal (`render_props3d.py`) | not timed yet |
+  | character set (`render_chars.py`, every clip and direction) | not timed yet |
+
+- **Over 20 minutes: Kaggle.** The session commits its scripts, pushes
+  its branch and gives the owner the two lines to set in the notebook,
+  `COMMAND = "python3 tools/<script> <args>"` and `BRANCH = "<the
+  session's branch>"`; when the owner says it has run, the session
+  fetches the `kaggle-render-*` branch the run's log names, checks its
+  renders (the art check, one look) and merges it into its own branch.
+  An estimate over 10 hours is split into commands under 10 hours each
+  (Kaggle stops a run at 12 and gives ~30 GPU hours a week). The Log row
+  gives Kaggle's time beside the estimate.
+- **20 minutes or less: here**, as a background command (a foreground
+  one stops at 10 minutes).
+- **Here anyway** if a Kaggle run fails once, or the owner says "render
+  here".
 
 - [x] **T94b The palette in exported builds** — model: Sonnet (budget 20)
   — `sketch`
@@ -883,9 +905,9 @@ the dungeon cards. Every card:
 - renders a draft first (8 samples, here on the CPU), runs the art check
   and the art lead on its sheet, then sends it to the owner ("A draft
   first");
-- renders the full set once on Kaggle (the notebook; here on the CPU only
-  if a run fails), then runs `style_review.py --sheets <dir> --only` for
-  its assets, the art lead once more and `--record`. It is done when
+- renders the full set once where "A draft first" says (its "Full set"
+  line: Kaggle over 20 minutes here), then runs `style_review.py --sheets
+  <dir> --only` for its assets, the art lead once more and `--record`. It is done when
   `--status` lists none of its assets as REVISE or changed (a piece the
   owner keeps as it is: `--record HELD <key> -- "<their words>"`);
 - has a budget that assumes one or two draft rounds (T97-T100 took five to
@@ -910,6 +932,8 @@ the dungeon cards. Every card:
     line).
   - Draft: wheat, a tuft, flowers and wrack on the farm and the beach
     (`tools/mockups/fields_draft.png`).
+  - Full set: 23 renders; decals not timed yet (time the first). At ~1
+    min each, ~23 minutes: Kaggle.
   - Test: all tests pass; `style_check.py` passes the ten.
   - Images: `tools/mockups/fields.png` (the farm and the beach), viewed once.
   - Files: `tools/render_props3d.py`, `tools/gen_tiles.py`,
@@ -928,6 +952,9 @@ the dungeon cards. Every card:
     in Saltmere.
   - Draft: a straight run, a corner and an end by the farm
     (`tools/mockups/hedges_draft.png`).
+  - Full set: ~30 renders (runs, corners and ends, 3 variants each); a
+    new kind, not timed yet (time the first). At ~1 min each, ~30
+    minutes: Kaggle.
   - Test: a hedges check in `rocks.gd` (every piece placed, its tiles
     solid, no `h` left); `town_view`; all tests pass.
   - Images: `tools/mockups/hedges.png`, viewed once.
@@ -951,6 +978,7 @@ the dungeon cards. Every card:
     now. `gen_props.py` is retired.
   - Draft: the four from the game camera beside the cottage
     (`tools/mockups/drawn_four_draft.png`).
+  - Full set: 5 renders, minutes: here.
   - Test: all tests pass.
   - Images: `tools/mockups/drawn_four.png`, viewed once.
   - Files: `tools/render_props3d.py`, `tools/gen_props.py`,
@@ -978,6 +1006,8 @@ the dungeon cards. Every card:
     as now.
   - Draft: a stall, the tower, the handcart and the fishing boat
     (`tools/mockups/outdoor_props_draft.png`).
+  - Full set: 19 renders; props not timed yet (time the first). At ~1
+    min each, ~19 minutes: here (over 20 once timed: Kaggle).
   - Test: all tests pass; `town_view` passes (the stalls).
   - Images: `tools/mockups/outdoor_props.png`, viewed once.
   - Files: `tools/render_props3d.py`, `tiles/saltmere/prop_*` and
@@ -1010,8 +1040,8 @@ the dungeon cards. Every card:
     line with weed; the shrub lit by the sun, the fern at its size.
   - Draft: a shore run, a land `y4` run, a `corner_out` and a stair in
     `gym_rocks` (`tools/mockups/rock_kit5_draft.png`).
-  - Full set on Kaggle (~2 h here on the CPU); `gym_rocks` and the
-    island's chain re-laid only where footprints change.
+  - Full set: ~85 renders at 40-80 s, ~1.5-2 hours: Kaggle. `gym_rocks`
+    and the island's chain re-laid only where footprints change.
   - Test: `rocks.gd` and `town_view` pass; all tests pass.
   - Images: `tools/mockups/rock_kit5.png` (`rock_kit4.png`'s two views),
     viewed once.
@@ -1041,7 +1071,7 @@ the dungeon cards. Every card:
     showing, the piles wet and weedy at the water.
   - Draft: a quay run with its steps, a gate and the jetty
     (`tools/mockups/timber_draft.png`).
-  - Full set on Kaggle.
+  - Full set: 21 renders at ~1 min, ~21 minutes: Kaggle.
   - Test: `rocks.gd` (the quay, the rampart, the island's planks) and
     `town_view` pass; `boat.gd` passes; all tests pass.
   - Images: `tools/mockups/timber.png`, viewed once.
@@ -1066,6 +1096,7 @@ the dungeon cards. Every card:
     windows and door set in reveals, corners softened. Shapes as T100's.
   - Draft: the smithy and the lighthouse from the game camera
     (`tools/mockups/roofs_draft.png`).
+  - Full set: 5 buildings, ~5-10 minutes: here.
   - Test: `kit.gd`, `town_view` and all tests pass.
   - Images: `tools/mockups/roofs.png`, viewed once.
   - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_kit_*`,
@@ -1092,6 +1123,8 @@ the dungeon cards. Every card:
     `build_lens`, `build_lh_stair`).
   - Draft: the bar, the hearth and the piano inside the Tarred Gull
     (`tools/mockups/furniture_draft.png`).
+  - Full set: 16 renders; props not timed yet (time the first). At ~1
+    min each, ~16 minutes: here (over 20 once timed: Kaggle).
   - Test: `interior.gd` and all tests pass.
   - Images: `tools/mockups/furniture.png`, viewed once.
   - Files: `tools/render_props3d.py`, `tiles/saltmere/prop_*` and
@@ -1114,9 +1147,14 @@ the dungeon cards. Every card:
     legs; the fox rendered from a CC0 model like the deer and boar,
     `fox.zip` retired (its clips kept by name); the bronze dull and
     patinated with worn edges (the sentry carries it too), the fang a
-    toothed blade in a photographed bone. Full sets on Kaggle.
+    toothed blade in a photographed bone.
   - Draft: a drinker, the merchant, the boar and the fox, one direction
     each (`tools/mockups/chars_draft.png`).
+  - Full set: the drinkers and the pianist (one sheet each, a clip in one
+    direction): here. The merchant (16 sheets), the boar (32), the fox
+    (~40), the sentry (16) and the blades (4 sets of 48): character sets
+    are not timed yet, so time the merchant's here first, then the rule
+    decides the rest (likely Kaggle).
   - Test: all tests pass (`playthrough`, `shop`, `pianist`, `wildlife`).
   - Images: `tools/mockups/chars.png`, viewed once.
   - Files: `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/`
@@ -1131,9 +1169,12 @@ the dungeon cards. Every card:
   - Every hero set and start-screen figure re-rendered with grime at the
     hems and boots and wear on the cloth, the padded tunics in a duller
     dye, the ember look's material readable; proportions, rig and clips as
-    now. Full sets on Kaggle.
+    now.
   - Draft: the Sellsword (male, padded) and the Ashcaller (female, ember),
     four directions each (`tools/mockups/heroes_draft.png`).
+  - Full set: 24 hero sets (three classes, two genders, four looks; 48
+    sheets each) and 6 figures, estimated from T111's timed set: Kaggle,
+    split into runs under 10 hours.
   - Test: all tests pass (`classes`, `playthrough`).
   - Images: `tools/mockups/heroes.png`, viewed once.
   - Files: `tools/render_chars.py`, `sprites/hero_*`, `sprites/figure_*`,
@@ -1259,6 +1300,7 @@ the dungeon cards. Every card:
     in `wall.gdshader`'s atlas as now. Draft first, the art check and the
     art lead, then the owner, as "Re-renders" says.
   - Draft: the cavern from the game camera (`tools/mockups/warrens_draft.png`).
+  - Full set: 7 decal renders and two textures, minutes: here.
   - Test: all tests pass (`playthrough` through the Warrens).
   - Images: `tools/mockups/warrens.png`, viewed once.
   - Files: `tools/render_props3d.py`, `tools/gen_tiles.py`,
@@ -1458,3 +1500,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-12-03 | T101 The art check and the art lead | DONE | ~30 | `style_check.py --all` run locally: every board Yes and slice piece passes, every No and No-too piece but the ship is OUT (16 OUT in all: the board's, plus `decal_flowers`, `decal_rug`, Warrens `decal_bones` and `wall_top`, old `rock_top`, left to T102); CI "Style check" step to be seen on this PR's run | Sonnet. `tools/style_check.py` (stats from `style_board.py`; one line per asset, sets and variants pooled), final ranges in STYLE.md's table (kit pieces sat 0.40, buildings flat 35%, props pure 6% for fires), `EXCEPT` for the quay's edge-on pieces, bench/hurdle/lens, crates, weapon sprites. CI step `Style check` (`if: always()`, `continue-on-error`, the push's `before` as base). `.claude/agents/art-lead.md`. Art lead, run through general-purpose subagents given the file's brief (a new agent file is not registered until the next session): T98's `rampart.png` **PASS** (nit: more streaking and damp at the stakes' foot; it named `rock_rampart_end.png`, which does not exist, the file is `_end_0`); the board's No row **REVISE** (no Yes row beside it, the old painted pieces named, rules 1, 2, 4, 5). Note: the check names a piece without its variant number (`prop_ship_0.png` is `prop_ship.png`). |
 | 2026-12-03 | Owner request: the art lead over everything | DONE | ~25 | none run (tools and ledger only; CI's Style check lists the ledger) | Opus. Owner: "Some of the art looks a little blocky" (STYLE.md rule 5, Not blocky; the art lead looks for it), "set it up so that everything is systematically reviewed" (`tools/style_review.py`: the ledger `tools/style_ledger.json`, `--status`, `--sheets`, `--record`; the art lead's "Review sheets" mode), then "run the art lead over all 15 sheets". 228 assets: 107 PASS, 121 REVISE. Passed: the nine thatched houses, the heroes (all but the Sellsword's male padded jacket), townsfolk, warden, sentry, skeleton, Drowned, deer and hare, the land cliff runs and crags (most), the rampart's runs, the well, woodpile, trees, barrel, crates, goods. REVISE, by fault: painted in code or drawn (every `gen_tiles.py` decal: crops, tufts, flowers, pebbles, shells, shingle, wrack, rug, the Warrens' ash, bones and crack; hedges; old `rock_side`/`rock_top`, Warrens walls; haystack, scarecrow, ship, cave mouth, fox); bare boxes (bars, counters, benches, shelf, hearths, menhir, shrine, tower, cairn, barrow, handcart, lamppost, piano case, the drinkers' and pianist's stools, the merchant's pack; the board roofs of the loft, shed, smithy and warehouse; the quay wall, the rampart's gates and watch platforms, the boardwalk and jetty, every stair: voxel steps); render faults in the shore pieces' shallows (rows of pale hard-edged squares, checked by eye) and banded foot shadows on some land runs (one reviewer passed the same strips on the Yes face: the owner decides); clean or bright (bed, chair, wall shelf, table, lighthouse, boar flat black, bronze and fang blades); off-scale or off-sun dressing on `outcrop_c`/`outcrop_d`, foil-like facets on `crag_e`. `EXCEPT` now keeps only what the art lead passed too (crates, the rusty blade): `--all` 28 OUT. Review sheets show one sprite frame at up to 2x and mark too-thin assets "not measured". T102 sends the owner the sheet from the ledger. |
 | 2026-12-03 | Owner request: the re-render list, and Kaggle | DONE (planning; cards T103-T113) | ~20 | none (`.md` files, `tools/` and the agent file) | Opus. Owner: "If you feel that it could be improved with a re-render then add it to the list. The art is a huge part of a game." T102 ticked (the review did its audit; no tap question). Every REVISE asset is on a card, by the script that makes it: T103 fields (decals), T104 hedges, T105 the drawn four, T106 awnings and outdoor props, T107 rock kit v4, T108 quay, gates and the island's timber, T109 board roofs and the lighthouse, T110 furniture, T111 stools, the merchant's pack, the boar, the fox and two blades, T112 the heroes' wear (passed with notes), all before Gate 13c (budgets ~525 calls); T113 the Warrens before T72; the crag blocks' `rock_side`/`rock_top` with Later's crag line. Each keeps the owner's choices (T97's granite, T98's regular stakes, T99's flight: its steps only lose their sameness) and renders its full set on Kaggle. Owner: "Can we bring down some of the usage by using kaggle?" Answer: Kaggle saves hours of rendering and a session's waiting, little of the usage (the render costs no tokens; draft rounds and restarts do: T98-T100 took 115-185 calls over five to seven rounds); so the art lead now runs on Sonnet (`model: sonnet`, at most five files beyond its sheet: the 15-sheet review cost ~1.4M tokens on Opus), and every card's full set goes to Kaggle. `style_review.py`: `HELD` for a piece the owner keeps as it is. |
+| 2026-12-03 | Owner request: where renders run, as procedure | DONE (planning) | ~10 | none (`.md` files only) | Opus. Owner: "Briefly, the pros and cons of using kaggle vs Claude for renders", then "Can this be coded in as procedure please." "A draft first" now holds the rule: drafts always here; a full set is estimated as renders × one render's time here (a table by kind: rock 128 px ~40 s, tall ~80 s, quay/rampart/timber ~1 min, building ~1 min, tree ~1.5 min; props, decals and character sets not timed yet, so the first card of each kind times one and fills the table); over 20 minutes goes to Kaggle (the owner's two notebook lines, split under 10 hours), 20 or less here as a background command, here anyway if Kaggle fails once or the owner says so. Kaggle saves waiting, not usage (a render costs no tokens); the usage saving was the art lead on Sonnet. Every re-render card T103-T113 has a "Full set" line with its estimate and where: Kaggle T103, T104, T107, T108, T112 (and T111's sets once timed); here T105, T106, T109, T110, T113 and T111's drinkers and pianist. CLAUDE.md's "Rendering on a GPU" points to it. |

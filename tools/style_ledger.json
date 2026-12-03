@@ -875,10 +875,130 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "427e11958491",
+  "note": "rule 5: the foot's ground shadow breaks into parallel even stripes like floorboards (checked by eye: real banding)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "95eb27ccd6f4",
+  "note": "rule 5: the foot's ground shadow breaks into parallel even stripes like floorboards (checked by eye: real banding)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_boulder_a.png": {
+  "date": "2026-12-03",
+  "hash": "5c895144d733",
+  "note": "rules 1,3: an even crisp white foam ring like a drawn halo; smooth near-black, no wet line or weed",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_boulder_b.png": {
+  "date": "2026-12-03",
+  "hash": "e0e59d9c5f01",
+  "note": "rules 1,3: an even crisp white foam ring like a drawn halo; smooth near-black, no wet line or weed",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "d0005cc5acbd",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "819fce1c08e7",
+  "note": "rule 5: a squared pillar with a flat slab ledge across its middle like a shelf",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "5f16c226370d",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "1d44c12dd3be",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "b419e2e8b6ce",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "f1bd62fa5eff",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "03d89e028c74",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "609f1286758b",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_step_down.png": {
+  "date": "2026-12-03",
+  "hash": "d4873cd2e437",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_steps.png": {
+  "date": "2026-12-03",
+  "hash": "7b1a1f0262bf",
+  "note": "rule 5: identical sharp-edged box steps, even rise, clean edges (voxel stair); chip and round edges, vary size and lean",
+  "verdict": "REVISE"
+ },
  "tiles/saltmere/rock_side.png": {
   "date": "2026-12-03",
   "hash": "0731f43c9cfe",
   "note": "rules 5,3: repeats at half its width on a bare box face, no lip, ledge or damp foot; brown, unlike the Yes row's grey rock",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_step_down.png": {
+  "date": "2026-12-03",
+  "hash": "c36a9a0f2e78",
+  "note": "rule 5: the foot's ground shadow breaks into parallel even stripes like floorboards (checked by eye: real banding)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_steps.png": {
+  "date": "2026-12-03",
+  "hash": "2a808fea0488",
+  "note": "rule 5: identical sharp-edged box steps, even rise, clean edges (voxel stair); chip and round edges, vary size and lean",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "df3464ea8d45",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "94a99851be20",
+  "note": "rule 5: a squared pillar with a flat slab ledge across its middle like a shelf",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "4c341b39d15c",
+  "note": "rule 5: pale banded straight-edged slab at the foot; a flat-topped black block low on the right",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "1287094de230",
+  "note": "rule 5: pale banded straight-edged slab at the foot; a flat-topped black block low on the right",
   "verdict": "REVISE"
  },
  "tiles/saltmere/rock_top.png": {

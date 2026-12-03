@@ -1683,9 +1683,10 @@ def mesh_obj(name, V, F, UV, mat, parent):
     return o
 
 
-def loft(name, rings, mat, parent, closed=True, tex_m=0.5, u0=0.0, v0=0.0):
+def loft(name, rings, mat, parent, closed=True, tex_m=0.5, u0=0.0, v0=0.0, swap=False):
     """A skin through rings of points (all the same count; closed loops unless told), its photo at real size
-    (tex_m metres a repeat): u round each ring, v along the rings."""
+    (tex_m metres a repeat): u round each ring, v along the rings (swapped: the photo's u along the rings, so a
+    plank photo's grain runs down a mast)."""
     n = len(rings[0])
     m = n + (1 if closed else 0)
     V, F, UV = [], [], []
@@ -1700,7 +1701,8 @@ def loft(name, rings, mat, parent, closed=True, tex_m=0.5, u0=0.0, v0=0.0):
             if j:
                 vcum[i] += (p - prev[i]).length
             V.append(p)
-            UV.append((u0 + ucum / tex_m, v0 + vcum[i] / tex_m))
+            uv = (u0 + ucum / tex_m, v0 + vcum[i] / tex_m)
+            UV.append((uv[1], uv[0]) if swap else uv)
     for j in range(len(rings) - 1):
         for i in range(m - 1):
             a = j * m + i
@@ -1733,17 +1735,16 @@ def rope_line(name, pts, r, mat, parent, cyclic=False):
 
 
 def spar(name, p0, p1, r0, r1, mat, parent, verts=8):
-    """A round spar (mast, yard, stay) from p0 (radius r0) to p1 (radius r1)."""
+    """A round spar (mast, yard, post, stay) from p0 (radius r0) to p1 (radius r1), the photo's grain along it."""
     p0, p1 = Vector(p0), Vector(p1)
     d = p1 - p0
-    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r0, radius2=r1, depth=d.length, location=(p0 + p1) / 2)
-    o = bpy.context.active_object
-    o.name = name
-    o.rotation_mode = "QUATERNION"
-    o.rotation_quaternion = d.normalized().to_track_quat("Z", "Y")
-    o.data.materials.append(mat)
-    o.parent = parent
-    return o
+    a = d.cross(Vector((0, 0, 1)) if abs(d.normalized().z) < 0.9 else Vector((1, 0, 0))).normalized()
+    b = d.cross(a).normalized()
+    rings = []
+    for t in (0.0, 0.5, 1.0):
+        c, r = p0 + d * t, r0 + (r1 - r0) * t
+        rings.append([c + (a * math.cos(k * math.tau / verts) + b * math.sin(k * math.tau / verts)) * r for k in range(verts)])
+    return loft(name, rings, mat, parent, tex_m=1.8, u0=random.random(), swap=True)
 
 
 def straws(name, lines, mat, parent, rng, width=(0.008, 0.016)):
@@ -1773,8 +1774,8 @@ def straws(name, lines, mat, parent, rng, width=(0.008, 0.016)):
 def hay_mat(name, weather, foot=True):
     """The thatch photo's straw warmed to hay, greyed by the rain above `weather` m, damp and darker at the foot."""
     return tinted_mat(name, "thatch_roof_angled", (2.05, 1.72, 1.02), 0.85, stain=0.22, bands=(
-        (weather - 0.35, weather + 0.35, (0.86, 0.84, 0.8), "grey", 0.3),) + (
-        ((0.4, 0.0, (0.6, 0.55, 0.45), "mul", 0.1),) if foot else ()))
+        (weather - 0.35, weather + 0.35, (1.12, 0.98, 0.78), "grey", 0.3),) + (     # a brown grey, like the cottage's thatch
+        ((0.55, 0.0, (0.42, 0.38, 0.3), "mul", 0.12),) if foot else ()))
 
 
 def build_haystack(variant):
@@ -1786,7 +1787,7 @@ def build_haystack(variant):
     R, H, belly, lean, weather = ((1.22, 2.9, 0.07, 0.05, 2.35), (1.12, 2.35, 0.05, 0.13, 1.75))[variant]
     root = prop_root("haystack", rng.uniform(0, 360))
     hay = hay_mat("hay", weather)
-    waves = [(rng.uniform(0.015, 0.035), rng.randint(2, 6), rng.uniform(0, math.tau), rng.uniform(1.0, 4.0), rng.uniform(0, math.tau))
+    waves = [(rng.uniform(0.01, 0.022), rng.randint(2, 6), rng.uniform(0, math.tau), rng.uniform(1.0, 4.0), rng.uniform(0, math.tau))
              for _ in range(6)]
 
     def surf(theta, t, out=0.0):
@@ -1794,15 +1795,12 @@ def build_haystack(variant):
         dome = 1.0 if t < 0.42 else max(0.0, 1 - ((t - 0.42) / 0.58) ** 2) ** 0.62
         r = R * (1 + belly * math.sin(math.pi * min(t / 0.5, 1.0))) * dome * (0.92 + 0.08 * min(t / 0.07, 1.0))
         r *= 1 + sum(a * math.sin(k * theta + p + f * t * math.pi + q) for a, k, p, f, q in waves) * min(1.0, dome * 3)
-        r *= 1 + (0.006 * math.sin(41 * theta + 2.2 * math.sin(3 * theta + 5 * t) + comb[0])     # combed down, unevenly
-                  + 0.005 * math.sin(67 * theta + 3.1 * math.sin(2 * theta + 7 * t) + comb[1])) * min(1.0, dome * 2)
         r += out
         z = H * t
         x = r * math.cos(theta) + lean * H * t * t
         return (x, r * math.sin(theta), z)
 
-    comb = (rng.uniform(0, math.tau), rng.uniform(0, math.tau))
-    NT, NZ = 128, 34
+    NT, NZ = 64, 34
     ts = [1 - (1 - i / NZ) ** 1.25 for i in range(NZ + 1)]
     rings = [[surf(math.tau * j / NT, t) for j in range(NT)] for t in ts]
     loft("stack", rings, hay, root, tex_m=0.54)
@@ -1827,27 +1825,42 @@ def build_haystack(variant):
     else:
         rope_line("girdle", [surf(math.tau * j / 40, 0.62, -0.01) for j in range(40)], 0.016, rope, root, cyclic=True)
         spar("pole", (lean * H, 0, H - 0.4), (lean * H * 1.05, 0.02, H + 0.5), 0.045, 0.03, plank_mat(), root)
-    # loose hay: strands lying at the foot, tufts pulled out of the stack's lowest course
-    lines = []
-    for _ in range(700 if variant == 0 else 900):
+    # straw ends combed down the sides, ragged at the outline and the top
+    ends = []
+    for _ in range(2600):
         th = rng.uniform(0, math.tau)
-        r = R * (0.92 + rng.random() ** 2.2 * (0.45 + 0.2 * variant))
-        a = rng.uniform(0, math.tau)
-        ln = rng.uniform(0.08, 0.22)
-        p = Vector((r * math.cos(th), r * math.sin(th), rng.uniform(0.004, 0.03)))
-        d = Vector((math.cos(a), math.sin(a), rng.uniform(-0.02, 0.06)))
-        lines.append([p, p + d * ln * 0.5 + Vector((0, 0, 0.015)), p + d * ln])
-    for _ in range(160):
-        th = rng.uniform(0, math.tau)
-        t = rng.uniform(0.02, 0.2)
-        p = Vector(surf(th, t, -0.03))
+        t = rng.random() ** 0.8 * 0.985
+        p = Vector(surf(th, t, 0.004))
+        down = (Vector(surf(th, max(0.0, t - 0.04))) - p).normalized()
         out = Vector((math.cos(th), math.sin(th), 0))
-        ln = rng.uniform(0.15, 0.35)
-        lines.append([p, p + out * ln * 0.5 - Vector((0, 0, ln * 0.25)), p + out * ln * 0.9 - Vector((0, 0, ln * 0.6))])
+        d = (down * (0.4 if t > 0.9 else 0.85) + out * rng.uniform(0.08, 0.5)
+             + Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), rng.uniform(-0.1, 0.35 if t > 0.9 else 0.05)))).normalized()
+        L = rng.uniform(0.06, 0.17)
+        ends.append([p, p + d * L * 0.5, p + d * L - Vector((0, 0, 0.02 * L))])
+    straws("ends", ends, hay, root, rng, width=(0.01, 0.018))
+    # loose hay at the foot: trodden clumps, darker than the stack
+    lines = []
+    for _ in range(26 if variant == 0 else 32):
+        th = rng.uniform(0, math.tau)
+        r = R * (0.96 + rng.random() ** 1.6 * (0.45 + 0.2 * variant))
+        c = Vector((r * math.cos(th), r * math.sin(th), 0))
+        for _ in range(rng.randint(10, 34)):
+            a = rng.uniform(0, math.tau)
+            ln = rng.uniform(0.07, 0.2)
+            p = c + Vector((rng.gauss(0, 0.09), rng.gauss(0, 0.09), rng.uniform(0.004, 0.035)))
+            d = Vector((math.cos(a), math.sin(a), rng.uniform(-0.05, 0.05)))
+            lines.append([p, p + d * ln * 0.5 + Vector((0, 0, 0.01)), p + d * ln])
+    for _ in range(70):                                       # pulled from the lowest course, fallen over
+        th = rng.uniform(0, math.tau)
+        p = Vector(surf(th, rng.uniform(0.01, 0.08), -0.02))
+        out = Vector((math.cos(th), math.sin(th), 0))
+        ln = rng.uniform(0.15, 0.3)
+        lines.append([p, p + out * ln * 0.5 - Vector((0, 0, p.z * 0.6)), p + out * ln - Vector((0, 0, p.z))])
     for ln in lines:
         for q in ln:
             q.z = max(q.z, 0.003)
-    straws("loose", lines, hay_mat("loose", 9.0, foot=False), root, rng, width=(0.016, 0.03))
+    trodden = tinted_mat("trodden", "thatch_roof_angled", (1.45, 1.22, 0.8), 0.9, stain=0.4, stain_scale=3.0)
+    straws("loose", lines, trodden, root, rng, width=(0.014, 0.026))
 
 
 def build_scarecrow():
@@ -1895,9 +1908,13 @@ def build_scarecrow():
     loft("crown", crown, felt, root, tex_m=0.27)
     loft("band", [[hat(r * math.cos(a), r * math.sin(a), z) for a in ring] for r, z in ((0.128, 1.92), (0.126, 1.95))],
          flat_mat("hatband", (0.035, 0.03, 0.025), 0.9), root)
-    coat = tinted_mat("coat", "poly_wool_herringbone", (0.66, 0.68, 0.84), 0.95, grey=0.2, stain=0.45, stain_scale=14.0, bands=(
-        (1.35, 1.6, (1.12, 1.1, 1.04), "grey", 0.08),            # faded by the sun on the shoulders
-        (1.0, 0.78, (0.58, 0.52, 0.42), "mul", 0.06)))           # grimed at the hem
+    def coat_mat(name, k):
+        return tinted_mat(name, "poly_wool_herringbone", (1.05 * k, 0.86 * k, 0.64 * k), 0.95, grey=0.15, stain=0.5,
+                          stain_scale=9.0, bands=(
+                              (1.3, 1.62, (1.15, 1.08, 0.98), "grey", 0.1),           # faded by the sun on the shoulders
+                              (1.05, 0.78, (0.5, 0.45, 0.36), "mul", 0.07)))          # grimed at the hem
+    coat = coat_mat("coat", 1.0)
+    cuff = coat_mat("cuff", 0.6)
     body = []
     key = ((1.62, 0.09, 0.075), (1.575, 0.2, 0.1), (1.53, 0.25, 0.125), (1.4, 0.245, 0.135), (1.22, 0.235, 0.14),
            (1.1, 0.23, 0.14), (0.96, 0.27, 0.16), (0.8, 0.3, 0.175))
@@ -1930,13 +1947,15 @@ def build_scarecrow():
                 rr = r * (1 + 0.06 * math.sin(5 * a + s * 7)) * (1.08 if math.sin(a) < 0 else 1.0)
                 row.append((x + (sx * rng.uniform(-0.03, 0.025) if s == 1.0 else 0), 0.03 + rr * math.cos(a), zc + rr * math.sin(a)))
             rows.append(row)
-        loft("sleeve", rows, coat, root, tex_m=0.27)
+        loft("sleeve", rows[:5], coat, root, tex_m=0.27)
+        loft("cuff", rows[4:], cuff, root, tex_m=0.27)
     rope_line("belt", [(0.24 * math.cos(a), 0.148 * math.sin(a), 1.1) for a in (math.tau * j / 24 for j in range(24))],
               0.013, rope, root, cyclic=True)
-    for a0, z0, w, h in ((-1.9, 1.25, 0.11, 0.12), (-1.25, 0.95, 0.09, 0.08)):     # hessian patches sewn on its front
-        rows = [[(0.255 * k * math.cos(a0 + da), 0.148 * k * math.sin(a0 + da), z) for da in (-w, -w / 2, 0, w / 2, w)]
-                for z, k in ((z0 - h / 2, 1.07), (z0, 1.07), (z0 + h / 2, 1.06))]
-        loft("patch", rows, sack, root, closed=False, tex_m=0.27)
+    madder = tinted_mat("madder", "poly_wool_herringbone", (1.15, 0.62, 0.5), 0.95, grey=0.3, stain=0.4, stain_scale=12.0)
+    for a0, z0, w, h, m in ((-1.95, 1.27, 0.2, 0.16, madder), (-1.2, 0.95, 0.16, 0.13, sack)):   # patches of other cloth
+        rows = [[(0.255 * k * math.cos(a0 + da), 0.15 * k * math.sin(a0 + da), z) for da in (-w, -w / 2, 0, w / 2, w)]
+                for z, k in ((z0 - h / 2, 1.08), (z0, 1.08), (z0 + h / 2, 1.07))]
+        loft("patch", rows, m, root, closed=False, tex_m=0.27)
     straw = hay_mat("straw", 9.0)
     lines = []
 
@@ -1962,12 +1981,15 @@ def build_ship(angle, heel):
     shrouds, stays and a few slack lines."""
     rng = random.Random(104)
     root = prop_root("ship", 0)
-    L, B, H0, sheer, tuck, nst, clinker = 12.0, 3.8, 1.7, 0.95, 0.28, 11, 0.03
-    hull = tinted_mat("hull", "weathered_brown_planks", (0.46, 0.43, 0.39), 0.8, grey=0.3, stain=0.25, bands=(
-        (1.1, 0.55, (0.62, 0.66, 0.5), "mul", 0.2), (0.5, 0.0, (0.62, 0.6, 0.55), "mul", 0.1)))
+    L, B, H0, sheer, tuck, nst, clinker = 12.0, 3.8, 1.7, 0.95, 0.28, 11, 0.02
+    hull = tinted_mat("hull", "weathered_brown_planks", (0.62, 0.57, 0.5), 0.8, grey=0.3, stain=0.35, bands=(
+        (1.6, 1.32, (1.4, 1.37, 1.28), "mul", 0.1),             # salt-bleached to her old waterline
+        (1.32, 1.12, (0.4, 0.46, 0.31), "mul", 0.14),           # weed below it
+        (0.7, 0.15, (0.7, 0.66, 0.58), "mul", 0.12)))           # damp where she lies
     sheer_m = tinted_mat("sheer", "weathered_brown_planks", (1.2, 0.78, 0.58), 0.8, grey=0.35)
     wood = tinted_mat("wood", "weathered_brown_planks", (0.9, 0.88, 0.85), 0.85, grey=0.3)
-    deck_m = tinted_mat("deck", "weathered_brown_planks", (0.74, 0.7, 0.64), 0.9, grey=0.3, stain=0.3)
+    deck_m = tinted_mat("deck", "weathered_brown_planks", (0.74, 0.7, 0.64), 0.9, grey=0.3, stain=0.55, stain_scale=3.0)
+    spar_m = tinted_mat("spar", "weathered_brown_planks", (0.72, 0.67, 0.6), 0.85, grey=0.35, stain=0.35)
     rope = flat_mat("rope", (0.07, 0.058, 0.042), 0.95)
     for k in range(nst):
         t0, t1 = k / nst, (k + 1) / nst
@@ -2010,7 +2032,7 @@ def build_ship(angle, heel):
                        (L / 2 + 0.02, 0, top + 0.6)], 0.09, wood, root)
     rope_line("sternpost", [(-L / 2 + 0.9, 0, -0.1), (-L / 2 + 0.1, 0, 0.8), (-L / 2 - 0.08, 0, top + 0.25)], 0.09, wood, root)
     box("rudder", (-L / 2 - 0.32, 0, 1.0), (0.55, 0.09, 1.9), wood, root)
-    spar("tiller", (-L / 2 - 0.15, 0, top + 0.05), (-L / 2 + 1.3, 0, top - 0.1), 0.05, 0.035, wood, root)
+    spar("tiller", (-L / 2 - 0.15, 0, top + 0.05), (-L / 2 + 1.3, 0, top - 0.1), 0.05, 0.035, spar_m, root)
     # deckhouse aft, a hatch, barrels and a coil of rope
     zd = deck_z(-3.7)
     box("house", (-3.7, 0, zd + 0.42), (2.0, 1.9, 0.84), wood, root)
@@ -2030,10 +2052,10 @@ def build_ship(angle, heel):
         (11.0, 8.4, (0.72, 0.67, 0.58), "mul", 0.7),))
     for mx, mh, yl in ((2.6, 8.6, 5.2), (-0.9, 10.2, 6.4)):
         z0 = deck_z(mx)
-        spar("mast", (mx, 0, 0.3), (mx, 0, z0 + mh), 0.15, 0.085, wood, root, verts=10)
-        cyl("cap", (mx, 0, z0 + mh + 0.05), 0.11, 0.12, wood, root, verts=10)
+        spar("mast", (mx, 0, 0.3), (mx, 0, z0 + mh), 0.15, 0.085, spar_m, root, verts=10)
+        cyl("cap", (mx, 0, z0 + mh + 0.05), 0.11, 0.12, spar_m, root, verts=10)
         yz = z0 + mh - 1.5
-        spar("yard", (mx, -yl / 2, yz), (mx, yl / 2, yz), 0.075, 0.075, wood, root)
+        spar("yard", (mx, -yl / 2, yz), (mx, yl / 2, yz), 0.075, 0.075, spar_m, root)
         rows = []
         n = 15
         for i in range(n + 1):
@@ -2061,7 +2083,7 @@ def build_ship(angle, heel):
         rope_line("brace", pts, 0.015, rope, root)
     bow = (L / 2 + 0.05, 0, top + 0.2)
     tip = (L / 2 + 3.0, 0, top + 1.1)
-    spar("bowsprit", (L / 2 - 1.2, 0, top - 0.15), tip, 0.11, 0.06, wood, root)
+    spar("bowsprit", (L / 2 - 1.2, 0, top - 0.15), tip, 0.11, 0.06, spar_m, root)
     spar("forestay", (2.6, 0, deck_z(2.6) + 8.4), tip, 0.02, 0.02, rope, root, 5)
     spar("stay", (-0.9, 0, deck_z(-0.9) + 10.0), (2.6, 0, deck_z(2.6) + 8.3), 0.018, 0.018, rope, root, 5)
     spar("backstay", (-0.9, 0, deck_z(-0.9) + 10.0), (-L / 2 + 0.2, 0, top + 0.1), 0.018, 0.018, rope, root, 5)
@@ -2081,6 +2103,37 @@ def build_ship(angle, heel):
     nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
     o = quad("floor", [(-30, -30, 0.002), (30, -30, 0.002), (30, 30, 0.002), (-30, 30, 0.002)], [(0, 0), (1, 0), (1, 1), (0, 1)], hold, None)
     o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+    # sand heaped against her where she lies (the game's own sand photo, at its span), rising out of the ground
+    bpy.context.view_layer.update()
+    near = [o.matrix_world @ v.co for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("strake")
+            for v in o.data.vertices]
+    near = [p for p in near if abs(p.z) < 0.12]
+    c = sum(near, Vector()) / len(near)
+    c.z = 0
+    bins = {}
+    for p in near:
+        k = int((math.atan2(p.y - c.y, p.x - c.x) + math.pi) / math.tau * 72) % 72
+        q = Vector((p.x, p.y, 0))
+        if k not in bins or (q - c).length > (bins[k] - c).length:
+            bins[k] = q
+    edge = [bins[k] for k in sorted(bins)]
+    rings = []
+    for out, z in ((-0.12, -0.03), (0.06, 0.16), (0.28, 0.12), (0.5, 0.04), (0.75, -0.01)):
+        ring = []
+        for i, q in enumerate(edge):
+            n = (q - c).normalized()
+            w = 1 + 0.35 * math.sin(i * 0.9) * math.sin(i * 0.37 + 1)
+            ring.append(q + n * out * w + Vector((0, 0, z * w)))
+        rings.append(ring)
+    sand = image_mat("sand", os.path.join(ROOT, "tiles", "saltmere", "sand.png"), 0.95)
+    nt = sand.node_tree                                  # damp and darker, as the game's ground shader shows sand
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type, mx.blend_type, mx.clamp_result = "RGBA", "MULTIPLY", False
+    mx.inputs[0].default_value = 1.0
+    mx.inputs[7].default_value = (0.5, 0.47, 0.41, 1)
+    nt.links.new([n for n in nt.nodes if n.type == "TEX_IMAGE"][0].outputs["Color"], mx.inputs[6])
+    nt.links.new(mx.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    loft("sand", rings, sand, None, tex_m=3.15)
 
 
 

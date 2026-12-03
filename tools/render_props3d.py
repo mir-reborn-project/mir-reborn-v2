@@ -162,7 +162,7 @@ SPRITES = {
     "haystack": {"theme": "saltmere", "type": "prop", "canvas": (576, 480, 230, 330), "scale": SCALE, "variants": [
         [("@haystack", 0)], [("@haystack", 1)]]},
     "scarecrow": {"theme": "saltmere", "type": "prop", "canvas": (384, 384, 160, 300), "scale": SCALE, "variants": [[("@scarecrow",)]]},
-    "ship": {"theme": "saltmere", "type": "prop", "canvas": (1760, 1000, 560, 760), "variants": [[("@ship", -30, -14)]]},
+    "ship": {"theme": "saltmere", "type": "prop", "canvas": (1760, 1100, 560, 760), "variants": [[("@ship", -30, -14)]]},
     "stump": {"theme": "saltmere", "type": "prop", "variants": [
         [P("tree_stump_01", fit=0.9)], [P("tree_stump_02", yaw=90, fit=0.9)]]},
     "rocks": {"theme": "saltmere", "type": "prop", "variants": [
@@ -525,6 +525,9 @@ def cut(img, shadow, canvas, together):
     that sits on the ground point."""
     w, h, gx, gy = canvas
     solid = np.asarray(img)[..., 3] > 8
+    lone = shadow > 0                                  # a lone speck with no neighbour (T104: one at the top of the ship's
+    near = sum(np.roll(np.roll(lone, i, 0), j, 1) for i in (-1, 0, 1) for j in (-1, 0, 1))   # canvas) is dropped,
+    shadow = np.where(lone & (near <= 1), 0, shadow)  # not cropped round
     dark = shadow > 0
     bo = bbox(solid | dark if together else solid, w, h, "sprite")
     if bo is None:

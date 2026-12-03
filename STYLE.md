@@ -60,8 +60,8 @@ variants are measured together.
 | block texture (`*_side`, `*_top`, `hedge_*`) | 0.45 | 35% | 1% |
 | character (`sprites/`) | 0.45 | — | 20% |
 
-Still out on `--all` for T102's audit to settle (not on the board): `decal_flowers`, `decal_rug`,
-Warrens `decal_bones` and `wall_top`, and the old `rock_top`.
+T102's audit settled the rest (`tools/mockups/style_audit.png`, `style_board.py --audit`): see
+below.
 
 Not measured: shadows, lanterns, glows and `fx/` (light), the ground photos (`grass`, `soil`,
 `sand`, …: graded by `ground.gdshader`, judged in the game), water, `ui/`, `items/` (until a card
@@ -73,11 +73,23 @@ scale and "would it sit beside the cottage" are the art lead's eye, then the own
 
 ## Off-style pieces (to replace)
 
-On the board (owner, 2026-12-03): the painted crops `decal_wheat_*` and `decal_sprouts_*`, the
-painted `decal_tuft_*`, the hedges (`hedge_top`/`hedge_side` on blocks), the drawn haystack,
-scarecrow, ship and cave mouth, the fox (`fox.zip`), and the stall awnings (`awning_cloth`,
-passed at Gate 12 but the flattest colour in the market). T102's audit measures everything
-else and the owner orders the replacements.
+On the board (owner, 2026-12-03), and from T102's audit (16 assets out on `--all`, the art lead's list,
+taken by the owner), in the order they are re-made (PLAN.md's cards):
+
+- **T103, before Gate 13c:** the painted crops `decal_wheat_*` and `decal_sprouts_*`, the heath's
+  `decal_tuft_*`, the grass's `decal_flowers_*` (white dots), the rug `decal_rug_0` (a clean drawn
+  rectangle): 3D decals by `render_props3d.py`.
+- **T104, before Gate 13c:** the drawn haystack, scarecrow and ship (`gen_props.py`; the ship passes
+  the numbers but is drawn): Blender props.
+- **T105, before Gate 13c:** the hedges (`hedge_top`/`hedge_side` on blocks): rendered pieces like the
+  rampart.
+- **T106, before Gate 13c:** the stall awnings (`awning_cloth`, the canvas only) and the fox
+  (`fox.zip`).
+- **T107, with the dungeons:** the drawn cave mouth, the crags' `rock_top`, the Warrens' `decal_bones`;
+  the Warrens' `wall_top` (a real photo, a little warm) is regraded, not replaced.
+
+Kept after the audit, though the eye was asked: the rook and the boar (flat 55-58% at 1:1, yet proper
+renders), the hero's bronze and fang blades (dull metal at game size; excepted in `style_check.py`).
 
 ## Later: detail
 

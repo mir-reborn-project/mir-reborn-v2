@@ -586,9 +586,10 @@ def saltmere():
     save(shingles(256, rng), T, "roof_top.png")
     save(plaster(rng=rng), T, "plaster_side.png")
     save(plaster(64, 96, rng=rng, door=True), T, "door_side.png")
-    # hedges and cliffs
-    save(leaves(256, 256, rng), T, "hedge_top.png")
-    save(leaves(256, 64, rng, base=(0.12, 0.18, 0.09)), T, "hedge_side.png")
+    # cliffs (T105: the hedges are rendered pieces, render_rocks.py HEDGE; their leaves are still drawn, unsaved, so
+    # the random stream after them is unchanged)
+    leaves(256, 256, rng)
+    leaves(256, 64, rng, base=(0.12, 0.18, 0.09))
     top = stones(256, 5, (0.48, 0.45, 0.40), rng, mortar=3, var=0.2)
     g = tile_noise(256, 4, rng)
     t = np.clip((g - 0.5) * 3, 0, 1)[..., None]

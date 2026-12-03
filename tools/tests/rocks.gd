@@ -9,6 +9,7 @@
 # set, as one sheet (rock_kit4.png, T99). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
 # every piece placed, its stake tiles solid, its gates' openings walkable and passed from outside to inside, no 'W'.
 # T100: the island's wooden stair, jetty and boardwalk: plank tiles walkable, from the jetty's end over the sea to the door.
+# T105: the fields' hedges: every hedge piece placed, its hedge tiles solid, each gap walkable and passed across, no 'h'.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
 extends SceneTree
 const Props := preload("res://data/props.gd")
@@ -76,6 +77,46 @@ const RAMPART := ["rampart_x2", "rampart_x4", "rampart_y2", "rampart_y4", "rampa
 
 # T100: the island's wooden stair, jetty and boardwalk: both pieces placed, every plank tile ('p') walkable, the jetty's
 # end over the sea, and a way from it up the stair and along the boardwalk to the lighthouse door's step.
+const HEDGE := ["hedge_x2", "hedge_x3", "hedge_x4", "hedge_y2", "hedge_y3", "hedge_y4", "hedge_end_w", "hedge_end_n",
+	"hedge_end_s", "hedge_corner_ne", "hedge_corner_se", "hedge_corner_sw", "hedge_corner_nw", "hedge_gap_y"]
+
+
+func check_hedges() -> void:     # T105 (with Saltmere loaded)
+	var table: Dictionary = g.map_def["rocks"]
+	var seen := {}
+	var gaps := 0
+	var solid := 0
+	for at: Vector2i in table:
+		var id: String = table[at]
+		if not id.begins_with("hedge_"):
+			continue
+		seen[id] = true
+		var foot: Array = Props.ANCHORS["saltmere/rockfoot_" + id]
+		var w: int = foot[0]
+		var mask: String = foot[2]
+		var gap: Array[Vector2i] = []
+		for k in mask.length():
+			var tile: Vector2i = at + Vector2i(k % w, k / w)
+			if mask[k] == "#":
+				check(g.astar.is_point_solid(tile), "%s: hedge tile %s solid" % [id, tile])
+				solid += 1
+			elif mask[k] == "o":
+				check(not g.astar.is_point_solid(tile), "%s: gap %s walkable" % [id, tile])
+				gap.append(tile)
+		if gap.size() == 2:
+			gaps += 1
+			var path: Array = g.astar.get_id_path(gap[0] - Vector2i(2, 0), gap[0] + Vector2i(2, 0))
+			check(path.size() > 0 and path.size() <= 6 and gap[0] in path,
+				"%s: across the gap at %s (%d steps)" % [id, gap[0], path.size()])
+	check(seen.size() == HEDGE.size(), "the hedges' pieces all placed (%s)" % [seen.keys()])
+	check(gaps == 5, "five gaps in the hedges (%d)" % gaps)
+	var left := 0
+	for r: String in g.map_def["rows"]:
+		left += r.count("h")
+	check(left == 0, "no 'h' block left in Saltmere (%d)" % left)
+	print("hedges: %d pieces, %d hedge tiles, %d gaps" % [seen.size(), solid, gaps])
+
+
 func check_island() -> void:     # (after check_quay, with Saltmere loaded)
 	var town: Vector2i = preload("res://data/maps.gd").TOWN
 	var table: Dictionary = g.map_def["rocks"]
@@ -322,6 +363,7 @@ func _process(delta: float) -> bool:
 		check_quay()
 		check_rampart()
 		check_island()
+		check_hedges()
 		if fails.is_empty():
 			print("PASS rocks")
 			quit(0)

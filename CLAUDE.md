@@ -371,6 +371,15 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (walkable, sorted as the piece). `town.py` `WALL`/`GATES`/`RAMPART_WN`/`RAMPART_E` chain it round the town and the farm
   north of it (x 4, y 22, x 67; gates north, north-east, west and east; `EAST_ROAD` runs the coast road out to the east
   wood), no building within 2 tiles (asserted); `'|'` under its stakes. No `W` block is left (`gen_world.py` checks).
+- Hedges (T105): `render_rocks.py` `HEDGE` (`build_hedge`, `make_hedge`, `hedge_leaves`), the rampart's way: a piece is a
+  polyline through its tiles' centres; CC0 `searsia_lucida` shrubs from the plant library (`build_plants`) stood
+  `HEDGE_PER_TILE` to a tile on a low bank (`build_bank`'s `bank`/`skirt`, no ditch), squashed across the line to `HEDGE_W`,
+  their height wandering; dead patches (`HEDGE_DEAD`: an object attribute browns a shrub's leaves, bare twigs) and the
+  lowest third darker (both in the library's own leaf materials, `hedge_leaves`). Pieces: `hedge_x2/3/4`, `hedge_y2/3/4`
+  (3 variants), `hedge_end_w/n/s` (a free end), one-tile corners `hedge_corner_ne/se/sw/nw` (so no slice holds two arms
+  far apart) and `hedge_gap_y` (its middle two tiles `'o'`, where a path crosses); `--hedges` renders them all.
+  `town.py` `HEDGES` (each field side a `chain`) and `HEDGE_CORNERS` replace the `h` blocks (`'|'` under them, `','` in a
+  gap); `rocks.gd` checks them.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

@@ -173,6 +173,34 @@ ROCK_ONE = [((60, 80), "shore_boulder_b", "off the island's low west shore, towa
             ((71, 91), "shore_boulder_a", "off the island's tall south face (T100: clear of the east face's stair)")]      # frames
 LEDGE = (66, 75, 73, 84)          # packed ground round the tower (x0, y0, x1, y1), the lighthouse's 6x6 inside it, and on
 #                                   to the stair's landing in front of it
+# ---- T105: the fields' hedges, rendered (tools/render_rocks.py HEDGE): shrubs on a low bank, replacing today's 'h'
+# blocks on the same lines (gen_world.py FIELDS' rings and the farm's east hedge at x 41). Each straight side is a chain
+# (render_rocks.chain: x sides from the west, y sides from the south, so the first frame is the southmost piece's top
+# tile), lengths mixed so no piece stands beside itself; the corners one tile each. The gaps where the paths cross into
+# the fields (hedge_gap_y: its middle two tiles open) where today's are, but the lower fields' (y 38-39) a tile south
+# (39-40), so one gap piece serves every side.
+_X, _Y = ["hedge_end_w", "hedge_x2", "hedge_x4", "hedge_x2"], ["hedge_end_w", "hedge_x3", "hedge_x2", "hedge_x3"]
+HEDGES = [((6, 25), _X, "the west field's north side, from the rampart's corner (a tile clear of it) to its corner"),
+          ((6, 34), _Y, "the west field's south side"), ((6, 35), _X, "the south-west field's north side, beside it"),
+          ((6, 42), _Y, "the south-west field's south side, above the town's north row"),
+          ((25, 25), _X, "the middle field's north side, from the road's bend by the north gate"),
+          ((24, 34), ["hedge_x4", "hedge_x3", "hedge_x4"], "the middle field's south side"),
+          ((24, 35), ["hedge_x2", "hedge_x4"], "the south field's north side, beside it"),
+          ((24, 42), ["hedge_x4", "hedge_x2"], "the south field's south side, above the farmhouse's yard"),
+          ((16, 32), ["hedge_y2", "hedge_gap_y", "hedge_y2"], "the west field's east side, its gate (29-30) onto the road"),
+          ((16, 38), ["hedge_gap_y", "hedge_y2"], "the south-west field's east side, its gate (39-40) onto the road"),
+          ((35, 32), ["hedge_y2", "hedge_y4", "hedge_y2"], "the middle field's east side"),
+          ((23, 32), ["hedge_y2", "hedge_gap_y", "hedge_end_n"], "the middle field's west side, its gate (29-30) onto "
+           "the road; its north end free where the road bends to the north gate"),
+          ((30, 38), ["hedge_y4", "hedge_y2"], "the south field's east side, toward the farmhouse"),
+          ((23, 38), ["hedge_gap_y", "hedge_y2"], "the south field's west side, its gate (39-40) onto the road"),
+          ((41, 41), ["hedge_end_s", "hedge_y4", "hedge_y3", "hedge_gap_y", "hedge_y4", "hedge_end_n"],
+           "the farm's east hedge (x 41), from above the town's north row to a tile below the rampart; its gap (31-32) "
+           "onto the strip east of the fields")]
+HEDGE_CORNERS = [((16, 25), "hedge_corner_ne"), ((16, 34), "hedge_corner_se"), ((16, 35), "hedge_corner_ne"),
+                 ((16, 42), "hedge_corner_se"), ((35, 25), "hedge_corner_ne"), ((35, 34), "hedge_corner_se"),
+                 ((23, 34), "hedge_corner_sw"), ((23, 35), "hedge_corner_nw"), ((30, 35), "hedge_corner_ne"),
+                 ((30, 42), "hedge_corner_se"), ((23, 42), "hedge_corner_sw")]      # (frames: the corner's tile)
 ROCKS = {}                        # filled by stamp(): footprint top-left tile -> piece id (the map's "rocks" table)
 KEEP_Z = []                       # the east shore's drowned marks under the point (gen_world.py keeps their spawn list)
 
@@ -193,6 +221,12 @@ def rampart_pieces():
     lx, ly = e[-1][1]
     dx, dy = round(cx + RR.RAMPART_DOWN[0] - lx - j[0]), round(cy + RR.RAMPART_DOWN[1] - ly - j[1])
     return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
+
+
+def hedge_pieces():
+    """[(piece, frame)]: every side's chain and the corners."""
+    out = [pc for f, ids, _why in HEDGES for pc in RR.chain(f, ids)]
+    return out + [(pid, f) for f, pid in HEDGE_CORNERS]
 
 
 WAY_OUT = [(66, 82, 73, 84), (73, 77, 82, 85)]   # T100: the ledge in front of the tower and beside it, the stair, the jetty:
@@ -371,7 +405,21 @@ def stamp(T):
                 continue
             assert T[y][x] == ("d" if c == "o" else "W"), (pid, (x, y), c, T[y][x])
             put(x, y, "|" if c == "#" else "d")
-    BLD, KIT = [], {}
+    for y in range(N):                        # T105: today's hedge blocks go; the rendered pieces take their lines
+        for x in range(NW):
+            if T[y][x] == "h":
+                put(x, y, ".")
+    for pid, (fx, fy) in hedge_pieces():
+        if pid in feet:
+            w, d, mask, ox, oy = feet[pid]
+            ROCKS[(fx + ox, fy + oy)] = pid
+            cells = {(fx + ox + k % w, fy + oy + k // w): c for k, c in enumerate(mask) if c != "."}
+        else:                                 # a piece not rendered yet (the draft) leaves today's 'h'
+            cells = {(fx + x, fy + y): c for (x, y), c in RR.hedge_cells(pid).items()}
+        for (x, y), c in cells.items():
+            assert T[y][x] in ".,=", (pid, (x, y), c, T[y][x])
+            put(x, y, ("|" if pid in feet else "h") if c == "#" else ",")     # '|' solid by the "rocks" table; a
+    BLD, KIT = [], {}                                                         # gap's tiles trodden earth
     for name, piece, (x0, y0), interior, why in BUILDINGS:
         w, d, door, ell, body, dch, h = PIECES[piece]
         for (x, y), c in body_tiles(piece, x0, y0).items():

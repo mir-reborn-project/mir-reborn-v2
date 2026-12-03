@@ -1998,7 +1998,9 @@ def build_ship(angle, heel):
         def fn(f, t, side, off=off, t0=t0, t1=t1):
             x, y, z = hull_point(L, B, H0, sheer, tuck, (f - 0.5) * L, t, side)
             return (x, y + side * (off + clinker * 0.6 * (t - t0) / (t1 - t0)), z)
-        o = hull_strip("strake", fn, 32, t0, t1 * 1.01, sheer_m if k == nst - 2 else hull, root, uvscale=(L / 1.8, 0.11))
+        # each strake laps down over the outside of the one below (no gap for the light to show through)
+        o = hull_strip("strake", fn, 32, max(0.0, t0 - 0.35 / nst), t1 * 1.01, sheer_m if k == nst - 2 else hull, root,
+                       uvscale=(L / 1.8, 0.11))
         du, dv = rng.random(), rng.random()
         for d in o.data.uv_layers.active.data:
             d.uv = (d.uv[0] + du, d.uv[1] + dv)
@@ -2006,7 +2008,7 @@ def build_ship(angle, heel):
     def inside(f, t, side):
         x, y, z = hull_point(L, B - 0.1, H0 - 0.03, sheer, tuck, (f - 0.5) * L, t, side)
         return (x, y, z + 0.03)
-    hull_strip("inner", inside, 32, 0.5, 1.0, wood, root, flip=True, uvscale=(L / 1.8, 0.3))
+    hull_strip("inner", inside, 32, 0.0, 1.0, wood, root, flip=True, uvscale=(L / 1.8, 0.3))
 
     def rail(f, t, side):
         x, y, z = hull_point(L, B + 0.06, H0, sheer, tuck, (f - 0.5) * L, 1.0, side)
@@ -2103,37 +2105,87 @@ def build_ship(angle, heel):
     nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
     o = quad("floor", [(-30, -30, 0.002), (30, -30, 0.002), (30, 30, 0.002), (-30, 30, 0.002)], [(0, 0), (1, 0), (1, 1), (0, 1)], hold, None)
     o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
-    # sand heaped against her where she lies (the game's own sand photo, at its span), rising out of the ground
+    # sand heaped against her where she lies (the game's own sand photo, at its span): wet and dark at the hull, fading
+    # out ragged into the ground like the rock kit's skirt (its outer ring sinks under the holdout floor), shingle and
+    # wrack along it
     bpy.context.view_layer.update()
     near = [o.matrix_world @ v.co for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("strake")
             for v in o.data.vertices]
     near = [p for p in near if abs(p.z) < 0.12]
     c = sum(near, Vector()) / len(near)
     c.z = 0
-    bins = {}
+    NB = 96
+    rad = {}
     for p in near:
-        k = int((math.atan2(p.y - c.y, p.x - c.x) + math.pi) / math.tau * 72) % 72
-        q = Vector((p.x, p.y, 0))
-        if k not in bins or (q - c).length > (bins[k] - c).length:
-            bins[k] = q
-    edge = [bins[k] for k in sorted(bins)]
-    rings = []
-    for out, z in ((-0.12, -0.03), (0.06, 0.16), (0.28, 0.12), (0.5, 0.04), (0.75, -0.01)):
+        k = int((math.atan2(p.y - c.y, p.x - c.x) + math.pi) / math.tau * NB) % NB
+        rad[k] = max(rad.get(k, 0.0), (Vector((p.x, p.y, 0)) - c).length)
+    have = sorted(rad)
+    edge = []
+    for k in range(NB):
+        if k not in rad:                                      # between the bins the hull's points reach, the radius runs on
+            a = max([h for h in have if h < k] or [have[-1] - NB])
+            b = min([h for h in have if h > k] or [have[0] + NB])
+            ra, rb = rad[a % NB], rad[b % NB]
+            rad[k] = ra + (rb - ra) * (k - a) / (b - a)
+        th = (k + 0.5) / NB * math.tau - math.pi
+        edge.append(c + Vector((math.cos(th), math.sin(th), 0)) * rad[k])
+    ph = [rng.uniform(0, math.tau) for _ in range(3)]
+    wob = [1 + 0.4 * math.sin(k * 0.29 + ph[0]) * math.sin(k * 0.11 + ph[1]) + 0.2 * math.sin(k * 0.7 + ph[2]) for k in range(NB)]
+    raw = [rng.uniform(0.5, 1.5) for _ in range(NB)]           # ragged, not saw-toothed: each bin leans on its neighbours
+    jag = [(raw[k - 2] + 2 * raw[k - 1] + 3 * raw[k] + 2 * raw[(k + 1) % NB] + raw[(k + 2) % NB]) / 9 for k in range(NB)]
+    rings, wet = [], (1.0, 1.0, 0.55, 0.15, 0.0)
+    for r_i, (out, z) in enumerate(((-0.12, -0.03), (0.05, 0.15), (0.22, 0.11), (0.42, 0.045), (0.66, -0.02))):
         ring = []
-        for i, q in enumerate(edge):
+        for k, q in enumerate(edge):
             n = (q - c).normalized()
-            w = 1 + 0.35 * math.sin(i * 0.9) * math.sin(i * 0.37 + 1)
-            ring.append(q + n * out * w + Vector((0, 0, z * w)))
+            w = wob[k] * (jag[k] if r_i == 4 else (0.5 + 0.5 * jag[k]) if r_i == 3 else 1.0)
+            ring.append(q + n * out * w + Vector((0, 0, z if r_i == 4 else z * min(w, 1.3))))
         rings.append(ring)
     sand = image_mat("sand", os.path.join(ROOT, "tiles", "saltmere", "sand.png"), 0.95)
-    nt = sand.node_tree                                  # damp and darker, as the game's ground shader shows sand
+    nt = sand.node_tree                                  # darker, as the game's ground shader shows sand; wetter at the hull
     mx = nt.nodes.new("ShaderNodeMix")
     mx.data_type, mx.blend_type, mx.clamp_result = "RGBA", "MULTIPLY", False
     mx.inputs[0].default_value = 1.0
     mx.inputs[7].default_value = (0.5, 0.47, 0.41, 1)
     nt.links.new([n for n in nt.nodes if n.type == "TEX_IMAGE"][0].outputs["Color"], mx.inputs[6])
-    nt.links.new(mx.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
-    loft("sand", rings, sand, None, tex_m=3.15)
+    attr = nt.nodes.new("ShaderNodeAttribute")
+    attr.attribute_name = "wet"
+    mw = nt.nodes.new("ShaderNodeMix")
+    mw.data_type, mw.blend_type, mw.clamp_result = "RGBA", "MULTIPLY", False
+    nt.links.new(attr.outputs["Fac"], mw.inputs[0])
+    nt.links.new(mx.outputs[2], mw.inputs[6])
+    mw.inputs[7].default_value = (0.5, 0.49, 0.46, 1)
+    nt.links.new(mw.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    heap = loft("sand", rings, sand, None, tex_m=3.15)
+    ca = heap.data.attributes.new("wet", "FLOAT", "POINT")
+    for j in range(len(rings)):
+        for i in range(NB + 1):
+            ca.data[j * (NB + 1) + i].value = wet[j]
+    stone = rock_mat("pebble")
+    for _ in range(16):                                    # shingle on the heap
+        k = rng.randrange(NB)
+        t = rng.uniform(0.3, 0.9)
+        p = rings[2][k].lerp(rings[3][k], t)
+        before = set(bpy.data.objects)
+        place("stone_01", 0, 0, rng.uniform(0, 360), fit=rng.uniform(0.05, 0.12))
+        for o in set(bpy.data.objects) - before:
+            if o.type == "MESH":
+                o.data.materials.clear()
+                o.data.materials.append(stone)
+        g = [o for o in set(bpy.data.objects) - before if o.name.startswith("grp_")][0]
+        g.location = (p.x, p.y, p.z - 0.015)
+    wrack_m = tinted_mat("wrack", "thatch_roof_angled", (0.5, 0.5, 0.28), 0.6, stain=0.4, stain_scale=6.0)
+    lines = []
+    for _ in range(9):                                     # wrack left along the heap's outer slope
+        k = rng.randrange(NB)
+        a, b = rings[3][k], rings[3][(k + 3) % NB]
+        tang = (b - a).normalized()
+        for _ in range(rng.randint(10, 22)):
+            p = a.lerp(rings[2][k], rng.uniform(0, 0.6)) + tang * rng.uniform(-0.25, 0.25)
+            d = (tang + Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 0))).normalized()
+            ln = rng.uniform(0.12, 0.3)
+            lines.append([p + Vector((0, 0, 0.01)), p + d * ln * 0.5 + Vector((0, 0, 0.02)), p + d * ln + Vector((0, 0, 0.008))])
+    straws("wrack", lines, wrack_m, None, rng, width=(0.02, 0.04))
 
 
 

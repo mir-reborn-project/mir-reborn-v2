@@ -223,22 +223,6 @@ def pile(rng, col, n=40, spread=(22, 12)):
     return img.filter(ImageFilter.GaussianBlur(0.6))
 
 
-def tuft(rng):
-    img = blank(96, 64)
-    d = ImageDraw.Draw(img)
-    cx, cy = 48 + rng.normal() * 8, 38
-    for _ in range(14):
-        x = cx + rng.normal() * 6
-        g = 0.8 + rng.random() * 0.5
-        d.line([(x, cy), (x + rng.normal() * 4, cy - 6 - rng.random() * 9)],
-               fill=(int(70 * g), int(120 * g), int(45 * g), 255), width=2)
-    if rng.random() < 0.6:
-        for _ in range(3):
-            x, y = cx + rng.normal() * 9, cy - 4 - rng.random() * 6
-            col = [(235, 225, 120), (220, 120, 160), (240, 240, 240)][rng.integers(3)]
-            d.ellipse([x - 2, y - 1.5, x + 2, y + 1.5], fill=col + (255,))
-    return img
-
 
 def pebbles(rng):
     return pile(rng, (120, 115, 105), n=7, spread=(30, 16))
@@ -453,31 +437,6 @@ def shingles(size, rng, base=(0.55, 0.24, 0.17)):
     return to_img(img)
 
 
-def flowers(rng):
-    img = blank(96, 64)
-    d = ImageDraw.Draw(img)
-    col = [(196, 180, 104), (168, 112, 118), (200, 196, 184), (138, 128, 160)][rng.integers(4)]
-    for _ in range(9):
-        x, y = 48 + rng.normal() * 14, 34 + rng.normal() * 7
-        d.line([(x, y), (x, y + 5)], fill=(52, 72, 38, 255), width=1)
-        d.ellipse([x - 2, y - 1.5, x + 2, y + 1.5], fill=col + (230,))
-    return img
-
-
-def crop(rng, ripe=False):
-    img = blank(96, 64)
-    d = ImageDraw.Draw(img)
-    for row in range(3):
-        for k in range(5):
-            x = 16 + k * 16 + row * 8 + rng.normal() * 1.5
-            y = 20 + row * 12 + rng.normal() * 1.0
-            if ripe:
-                d.line([(x, y + 6), (x + rng.normal(), y - 10)], fill=(200, 170, 70, 255), width=2)
-                d.ellipse([x - 2, y - 14, x + 2, y - 7], fill=(225, 190, 90, 255))
-            else:
-                for dx in (-3, 0, 3):
-                    d.line([(x, y + 4), (x + dx, y - 4)], fill=(80, 150, 55, 255), width=2)
-    return img
 
 
 def shells(rng):
@@ -636,14 +595,10 @@ def saltmere():
     save(to_img(top * (1 - t) + np.array([0.26, 0.36, 0.2]) * (0.8 + 0.3 * g[..., None]) * t), T, "rock_top.png")
     save(rock_face(256, 128, rng), T, "rock_side.png")
     save(wood(rng), T, "wood.png")
-    # decals: decal_<kind>_<n>.png; maps choose kinds per terrain
-    for i in range(3):
-        save(tuft(rng), T, "decal_tuft_%d.png" % i)
-        save(flowers(rng), T, "decal_flowers_%d.png" % i)
+    # decals: decal_<kind>_<n>.png; maps choose kinds per terrain. T103: the tufts, flowers, sprouts and wheat are
+    # rendered now (render_props3d.py), not painted here (STYLE.md rule 1)
     for i in range(2):
         save(pebbles(rng), T, "decal_pebbles_%d.png" % i)
-        save(crop(rng), T, "decal_sprouts_%d.png" % i)
-        save(crop(rng, ripe=True), T, "decal_wheat_%d.png" % i)
         save(shells(rng), T, "decal_shells_%d.png" % i)
 
 

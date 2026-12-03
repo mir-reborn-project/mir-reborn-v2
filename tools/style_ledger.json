@@ -125,6 +125,126 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/decal_branches.png": {
+  "date": "2026-12-03",
+  "hash": "63ae651f2cd0",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_fern.png": {
+  "date": "2026-12-03",
+  "hash": "10af0c92fe6f",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_flowers.png": {
+  "date": "2026-12-03",
+  "hash": "89758a275844",
+  "note": "rule 1: painted round dots on 1 px stalks, no form or shadow",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_frost.png": {
+  "date": "2026-12-03",
+  "hash": "ab6c1ff0ce10",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_grass.png": {
+  "date": "2026-12-03",
+  "hash": "5d4c3b6edf29",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_hatch.png": {
+  "date": "2026-12-03",
+  "hash": "2d41ad891a73",
+  "note": "rules 3,5: clean square frame of one even tone, sharp corners, no grain or grime; a stray black V below the opening",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_heather.png": {
+  "date": "2026-12-03",
+  "hash": "395e746455e3",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_litter.png": {
+  "date": "2026-12-03",
+  "hash": "cf9feb1837d1",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_pebbles.png": {
+  "date": "2026-12-03",
+  "hash": "70fb51cb4445",
+  "note": "rule 1: painted grey ovals, no form or sun shadow; reads as dots beside decal_stones",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_reeds.png": {
+  "date": "2026-12-03",
+  "hash": "4721fb80009b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_rug.png": {
+  "date": "2026-12-03",
+  "hash": "8f6c1b4da53b",
+  "note": "rules 5,3: flat rectangular slab, square corners, one even fill; no rumple, curl, fringe or wear",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_shells.png": {
+  "date": "2026-12-03",
+  "hash": "e6439a0d4674",
+  "note": "rule 1: painted cream ovals with a drawn outline, no shadow",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_shingle.png": {
+  "date": "2026-12-03",
+  "hash": "187f999ec595",
+  "note": "rule 1: painted ovals, the same stamped highlight on each",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_sprouts.png": {
+  "date": "2026-12-03",
+  "hash": "1320878514ba",
+  "note": "rules 1,4,5: the board's No row: identical candy-green Vs on an even grid",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_stones.png": {
+  "date": "2026-12-03",
+  "hash": "8f8cdd22a915",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_tuft.png": {
+  "date": "2026-12-03",
+  "hash": "120114d2d19b",
+  "note": "rules 1,4: the board's No row: stroke blades, candy-pink dots",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_twigs.png": {
+  "date": "2026-12-03",
+  "hash": "9f78f9011ed8",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_weeds.png": {
+  "date": "2026-12-03",
+  "hash": "d2d12063bf39",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_wheat.png": {
+  "date": "2026-12-03",
+  "hash": "622a576d532d",
+  "note": "rules 1,4,5: the board's No row: identical yellow lollipops, evenly spaced",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_wrack.png": {
+  "date": "2026-12-03",
+  "hash": "d0e014ef4312",
+  "note": "rule 1: drawn in code, line strands and dot pods; should be a 3D decal",
+  "verdict": "REVISE"
+ },
  "tiles/saltmere/prop_stall3x1.png": {
   "date": "2026-12-03",
   "hash": "762c712ce781",

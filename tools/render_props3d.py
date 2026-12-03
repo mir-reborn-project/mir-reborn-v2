@@ -585,23 +585,120 @@ def image_mat(name, path, rough=0.85):
 
 
 def awning_cloth(colour):
-    """Faded, grimy striped canvas, generated (cached)."""
-    path = os.path.join(CACHE, "awning2_%s.png" % colour)
+    """T106: the awning's canvas from a photographed weave (Poly Haven's CC0 `hessian_380`, laid at its real size,
+    0.27 m a repeat), its stripes dyed into it: faded madder (the fruit stall) or dull indigo (the other) on a
+    grey-cream ground, the dye uneven and bled at the stripes' edges, sun-faded toward the ridge, water stains with
+    darker rims, mildew specks, grime gathering toward the hem, and the hem frayed (alpha). The image spans the
+    roof's 2.84 m across and the canvas (roof and valance) from the ridge (top) to the hem (bottom). Cached."""
+    path = os.path.join(CACHE, "awning6_%s.png" % colour)
     if os.path.exists(path):
         return path
+    sys.path.insert(0, HERE)
+    from polyhaven import photo
+    W, H, PX_M = 1024, 640, 1024 / 2.84
+    rng = np.random.default_rng(7 if colour == "red" else 11)
+    weave = photo("hessian_380")
+    k = max(8, round(0.274 * PX_M))
+    weave = np.asarray(weave.resize((k, k), Image.LANCZOS), dtype=np.float32) / 255.0
+    lum = weave @ np.array([0.3, 0.59, 0.11], dtype=np.float32)
+    lum = np.tile(lum, (H // k + 2, W // k + 2))[:H, :W]
+    detail = 1.0 + 0.85 * (lum / lum.mean() - 1.0)                 # the weave's light and shade, around 1
+
+    def noise(scale, seed):
+        """Smooth value noise, 0..1, features about `scale` px."""
+        g = np.random.default_rng(seed).random((H // scale + 3, W // scale + 3)).astype(np.float32)
+        im = Image.fromarray((g * 255).astype(np.uint8)).resize(((W // scale + 3) * scale, (H // scale + 3) * scale), Image.BICUBIC)
+        return np.asarray(im, dtype=np.float32)[:H, :W] / 255.0
+
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    # stripes 1/8 of the width, their edges wandering with the weave and the dye bled out a little
+    wob = 3.0 * (noise(40, 1) - 0.5) + 1.5 * (noise(6, 2) - 0.5)
+    ph = ((xs + wob) % 256.0) / 256.0
+    edge = np.minimum(np.abs(ph - 0.0), np.minimum(np.abs(ph - 0.5), np.abs(ph - 1.0))) * 256.0   # px to a stripe edge
+    inside = (ph < 0.5)
+    sharp = np.clip(edge / 2.5, 0, 1)
+    dye_amt = np.where(inside, 0.5 + 0.5 * sharp, 0.5 - 0.5 * sharp)
+    dye_amt = np.maximum(dye_amt, np.where(inside, 0, 0.22 * np.exp(-edge / 5.0)))     # the bleed into the cream
+    dye_amt *= 0.72 + 0.28 * noise(70, 3)                                             # uneven dyeing
+    dye_amt *= 1.0 - 0.32 * np.clip(1.0 - ys / (0.7 * H), 0, 1) * (0.6 + 0.4 * noise(90, 4))  # sun-faded toward the ridge
+    dye = {"red": (122, 62, 50), "blue": (58, 66, 80)}[colour]
+    cream = (150, 142, 122)
+    rgb = np.empty((H, W, 3), dtype=np.float32)
+    for c in range(3):
+        rgb[..., c] = cream[c] + (dye[c] - cream[c]) * dye_amt
+    rgb *= detail[..., None]
+    # the canvas's grain at game size: slubs (thicker threads, a few px long), cm-scale mottling of the fading
+    slub = np.ones((H, W), dtype=np.float32)
+    for _ in range(3000):
+        y0, x0, n, t = int(rng.integers(0, H)), int(rng.integers(0, W)), int(rng.integers(8, 40)), int(rng.integers(1, 3))
+        if rng.random() < 0.5:
+            slub[y0:y0 + t, x0:x0 + n] *= rng.uniform(0.86, 1.1)
+        else:
+            slub[y0:y0 + n, x0:x0 + t] *= rng.uniform(0.86, 1.1)
+    rgb *= (slub * (1.0 + 0.16 * (noise(7, 12) - 0.5) + 0.12 * (noise(14, 13) - 0.5)))[..., None]
+    # water stains: blotches a little darker and browner, a darker tide mark at the rim
+    st = noise(110, 5) * 0.75 + noise(22, 6) * 0.25
+    blot = np.clip((st - 0.70) / 0.05, 0, 1)
+    rim = np.exp(-((st - 0.705) / 0.01) ** 2)
+    stain = 1.0 - 0.06 * blot - 0.12 * rim
+    rgb *= stain[..., None]
+    rgb[..., 2] *= 1.0 - 0.06 * blot
+    # two or three large tide-marks where rain stood in the sag: a faint brown fill, a dark ragged rim (art lead)
+    for _ in range(int(rng.integers(2, 4))):
+        cx, cy, R = rng.uniform(0.1, 0.9) * W, rng.uniform(0.25, 0.75) * H, rng.uniform(60, 130)
+        r = np.hypot((xs - cx) / R, (ys - cy) / (R * 0.75)) + 0.22 * (noise(24, int(rng.integers(99))) - 0.5)
+        fill = np.clip((1.0 - r) / 0.08, 0, 1)
+        ring = np.exp(-((r - 1.0) / 0.035) ** 2)
+        rgb *= (1.0 - 0.07 * fill - 0.2 * ring)[..., None]
+        rgb[..., 2] *= 1.0 - 0.05 * fill - 0.08 * ring
+    # mildew specks and grime: more toward the hem and the roof's low edge
+    low = np.clip((ys / H - 0.45) / 0.55, 0, 1) ** 1.5
+    speck = (rng.random((H, W)) < 0.004 + 0.02 * low) * rng.uniform(0.6, 0.85, (H, W)).astype(np.float32)
+    rgb *= np.where(speck > 0, speck, 1.0)[..., None]
+    grime = 1.0 - (0.38 * low + 0.12) * (0.55 + 0.45 * noise(30, 7))
+    # the damp band along the roof's low edge and the valance: darker, its top edge ragged, splashed (art lead)
+    band = np.clip((ys / H - (0.72 + 0.06 * (noise(20, 14) - 0.5))) / 0.06, 0, 1)
+    grime *= 1.0 - band * (0.28 + 0.18 * noise(8, 15))
+    grime *= np.where(ys > 0.86 * H, 0.78 - 0.14 * noise(5, 16), 1.0)                 # the valance: rain-splashed, handled
+    rgb *= grime[..., None]
+    rgb[..., 0] *= 1.0 + 0.04 * low                                # dirt is brown, not grey
+    # the frayed hem: the last few px of the valance ragged, loose threads hanging lower here and there
+    fray = 8 + 22 * noise(9, 8)[0] ** 2 + (rng.random(W) < 0.08) * rng.uniform(0, 18, W)      # ragged, a few loose threads
+    for _ in range(5):                                                               # torn notches
+        c, w2 = int(rng.integers(0, W)), int(rng.integers(6, 22))
+        fray[max(0, c - w2):c + w2] += rng.uniform(12, 30) * np.hanning(len(fray[max(0, c - w2):c + w2]))
+    alpha = np.where(ys < H - fray[None, :], 1.0, 0.0)
+    alpha[(ys >= H - fray[None, :] - 3) & (alpha > 0)] *= 0.85
+    out = np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
     os.makedirs(CACHE, exist_ok=True)
-    base = {"red": (104, 36, 30), "blue": (44, 58, 78)}[colour]
-    cream = (164, 150, 118)
-    rng = random.Random(colour)
-    img = Image.new("RGB", (512, 256))
-    px = img.load()
-    for x in range(512):
-        c = base if (x // 64) % 2 == 0 else cream
-        for y in range(256):
-            n = rng.uniform(0.8, 1.0) * (0.7 + 0.3 * (1 - y / 255))   # grime gathers at the hem
-            px[x, y] = tuple(int(v * n) for v in c)
-    img.save(path)
+    Image.fromarray(out, "RGBA").save(path)
     return path
+
+
+def cloth_sheet(name, nu, nv, at, mat, parent):
+    """T106: a sheet of cloth, nu x nv quads; at(s, t) -> ((x, y, z), (u, v)) for s, t in 0..1. Smooth shaded."""
+    me = bpy.data.meshes.new(name)
+    pts, uvs, faces = [], [], []
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            p, uv = at(i / nu, j / nv)
+            pts.append(p)
+            uvs.append(uv)
+    for j in range(nv):
+        for i in range(nu):
+            a = j * (nu + 1) + i
+            faces.append((a, a + 1, a + nu + 2, a + nu + 1))
+    me.from_pydata(pts, [], faces)
+    uv = me.uv_layers.new()
+    for l in me.loops:
+        uv.data[l.index].uv = uvs[l.vertex_index]
+    for f in me.polygons:
+        f.use_smooth = True
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
 
 
 def box(name, centre, size, mat, parent):
@@ -644,6 +741,8 @@ def build_stall(angle, wares):
     photo("weathered_brown_planks")                 # cached diffuse map
     wood = image_mat("wood", os.path.join(HERE, ".cache", "weathered_brown_planks_diff_1k.jpg"))
     cloth = image_mat("cloth", awning_cloth("red" if wares == "fruit" else "blue"), 0.95)
+    nt = cloth.node_tree                               # T106: the frayed hem is cut by the canvas's alpha
+    nt.links.new(nt.nodes["Image Texture"].outputs["Alpha"], nt.nodes["Principled BSDF"].inputs["Alpha"])
     root = bpy.data.objects.new("stall", None)
     bpy.context.scene.collection.objects.link(root)
     root.rotation_euler = (0, 0, math.radians(angle))
@@ -661,10 +760,29 @@ def build_stall(angle, wares):
         box("post", (u, -0.58, 2.2 / 2), (0.09, 0.09, 2.2), wood, root)
     box("beam", (0, 0.62, 2.55), (2.68, 0.08, 0.1), wood, root)
     box("beam", (0, -0.58, 2.2), (2.68, 0.08, 0.1), wood, root)
-    quad("roof", [(-1.42, 0.8, 2.66), (1.42, 0.8, 2.66), (1.42, -0.72, 2.22), (-1.42, -0.72, 2.22)],
-         [(0, 1), (1, 1), (1, 0.14), (0, 0.14)], cloth, root)
-    quad("valance", [(-1.42, -0.72, 2.22), (1.42, -0.72, 2.22), (1.42, -0.735, 2.04), (-1.42, -0.735, 2.04)],
-         [(0, 0.14), (1, 0.14), (1, 0), (0, 0)], cloth, root)
+    # T106: the canvas sags between the beams (most in the middle, where no post holds it), droops past them, and
+    # the valance hangs from the front edge in loose waves; the same corners and UVs as before.
+    ridge = random.Random(wares + "cloth")
+    ripple = [ridge.uniform(0, math.tau) for _ in range(3)]
+    t0, t1 = 0.18 / 1.52, 1.38 / 1.52                 # the back and front beams' lines on the roof
+
+    def roof_at(s, t):
+        x, y, z = -1.42 + 2.84 * s, 0.8 - 1.52 * t, 2.675 - 0.44 * t      # 1.5 cm over the beams: none shows through
+        if t0 < t < t1:
+            z -= 0.065 * math.sin(math.pi * (t - t0) / (t1 - t0)) * (0.55 + 0.45 * math.sin(math.pi * s))
+        z -= 0.035 * (max(0.0, t - t1) / (1 - t1)) ** 2 + 0.02 * (max(0.0, t0 - t) / t0) ** 2
+        z += 0.006 * math.sin(math.tau * 6 * s + ripple[0]) * math.sin(math.pi * t)
+        z += 0.007 * math.sin(math.tau * (15 * s + 2 * t) + ripple[2]) * math.sin(math.pi * t) ** 2   # creases where it was folded
+        return (x, y, z), (s, 1.0 - 0.86 * t)
+
+    def valance_at(s, t):
+        (x, y, z), _ = roof_at(s, 1.0)
+        wave = 0.5 + 0.5 * math.sin(math.tau * 5 * s + ripple[1])
+        dip = 0.025 * abs(math.sin(math.pi * 4 * s + ripple[2]))                      # hanging in loops between ties
+        return (x, y - 0.006 - 0.02 * t * wave, z - 0.18 * t - dip * t), (s, 0.14 * (1 - t))
+
+    cloth_sheet("roof", 96, 24, roof_at, cloth, root)
+    cloth_sheet("valance", 48, 4, valance_at, cloth, root)
     bpy.context.view_layer.update()
 
     def put(asset, u, v, z=top, yaw=0.0, k=1.0):

@@ -2,7 +2,8 @@ extends SceneTree
 # T92's editor loop (not in run_all.sh): Saltmere's town from the game camera, about a minute. Saves to $SHOT_DIR
 # (default /tmp): town_all (zoomed out, every town sector built), town_market, town_quay and town_road at 1:1, town_point and town_point_night (T93c), town_head, town_boat (T100c: the island's boatman and his rowboat), town_jetty and town_jetty_night (T100),
 # town_gate, town_west, town_east, town_farm, town_corner and town_gate_night (T98: the north gate from the road inland, the west gate from
-# the lane, the east gate, the town and farm zoomed out, the north-east corner's platform); $SHOTS=a,b takes only those.
+# the lane, the east gate, the town and farm zoomed out, the north-east corner's platform), town_stall (T106: the
+# market's stalls 1:1); $SHOTS=a,b takes only those.
 #   xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 --rendering-driver opengl3 \
 #     --path . -s tools/tests/town_preview.gd
 # Place in tools/town.py, run tools/gen_world.py, run this, look, adjust.
@@ -18,7 +19,8 @@ var shots := [["town_all", Vector2i(34, 54), 0.28], ["town_market", Vector2i(30,
 	["town_boat", Vector2i(79, 80), 1.0], ["town_jetty", Vector2i(76, 82), 1.0], ["town_jetty_night", Vector2i(76, 82), 1.0],   # T100: the stair and the jetty 1:1
 	["town_gate", Vector2i(20, 28), 1.0], ["town_west", Vector2i(6, 53), 1.0], ["town_east", Vector2i(62, 52), 1.0],
 	["town_farm", Vector2i(30, 38), 0.3], ["town_corner", Vector2i(62, 27), 1.0], ["town_gate_night", Vector2i(20, 28), 1.0],   # T98: the rampart round the farm
-	["town_hedge", Vector2i(12, 28), 1.0], ["town_fields", Vector2i(23, 33), 0.55]]   # T105: the west field's north side 1:1, the fields
+	["town_hedge", Vector2i(12, 28), 1.0], ["town_fields", Vector2i(23, 33), 0.55],   # T105: the west field's north side 1:1, the fields
+	["town_stall", Vector2i(31, 55), 1.0]]   # T106: the market's stalls 1:1
 func _initialize() -> void:
 	var only := OS.get_environment("SHOTS")      # T98: a comma list of names, to take only those
 	if only != "":

@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T105) has a green CI check, then merge it (never a red one); its "Style check" step on the summary page should read "all in range" or list only what the push changed. Then the next card is T106.
-- **Model:** top model (T106's card)
+- **Before starting:** check that this session's pull request (T106) has a green CI check, then merge it (never a red one); its "Style check" step on the summary page should read "all in range" or list only what the push changed. Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for ten minutes, using the dev menu to reach anything far away: Gate 13c's line in the queue says what to look at.
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T106 The stall awnings and the fox (`awning_cloth` from a photographed canvas, the fox rendered like the deer and boar). One task, then open a pull request and stop.
+  > Gate 13c review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 - **No side card for now:** T69 is in (PR #145).
 
@@ -942,7 +942,10 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
     `data/maps.gd`, `data/props.gd`, `tools/tests/rocks.gd`, `tiles/saltmere/rock_hedge_*.png`,
     `tools/mockups/t105_*.png`; delete `hedge_side.png`/`hedge_top.png`.
 
-- [ ] **T106 The stall awnings and the fox** — model: top model (budget 60) — `final`
+- [x] **T106 The stall awnings and the fox** — model: top model (budget 60) — `final`
+  - Owner (draft 2): the awnings yes; the fox is not replaced ("a completely different shape"; the many-tailed
+    fox "works too well as a dungeon mob"), but the rendered fox "can be kept as a normal fox similar to the other
+    indigenous creatures": Later, "The wild fox".
   - Why: the awnings' clean stripe is the flattest colour in the market (flat 50-55%; the frame and
     the goods pass: canvas only); the fox from `fox.zip` is another game's look (saturation 0.81,
     pure colour 54%).
@@ -998,7 +1001,7 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
   the rampart, the quay wall, the water's edge and the black past the
   map, the ground by use, the rocks' blend and new stairs, the island,
   the lighthouse, the boat out to it and its stair to the light room, the
-  re-made crops, heath and flowers, haystack, scarecrow, ship, hedges, awnings and fox (T103–T106); tries the palette (T94b; Dev menu, Hero tab,
+  re-made crops, heath and flowers, haystack, scarecrow, ship, hedges and awnings (T103–T106; the many-tailed fox stays); tries the palette (T94b; Dev menu, Hero tab,
   Palette: off, on, on with dither); and, if T69 is in, buys potions and
   salts from Odric and reads one home. Play notes: does the town pass now
   (its edges, the shore, the rocks); which palette; do the salts read and
@@ -1144,6 +1147,10 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
   then) and spell effects, richer stalls. Art cards may be `final`
   anywhere since Gate 12d.
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
+- The wild fox (owner, T106: "It can be kept as a normal fox similar to the other indigenous creatures"): T106's
+  rendered CC0 fox (`render_chars.py` `redfox`: Idle, Eat from its digging clip, Walk, Run; not packed yet) among
+  the north-east wood's animals, grazing and running from you like the deer and hares; the many-tailed `fox` stays
+  the monster. A small card at a gate (the animals' list, a spawn list, the wildlife test).
 - The rock kit in the province and the dungeons (T93b–T93e's "not in
   this card"): the province's crags (`^`) from the kit's faces, crags and
   outcrops, the dungeon mouths set into them, and the dungeons' walls the

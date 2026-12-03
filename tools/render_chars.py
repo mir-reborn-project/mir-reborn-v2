@@ -334,7 +334,7 @@ def setup_render(frame, feet):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     render_device.use(sc)              # the CPU; every GPU when RENDER_GPU is set (tools/kaggle_render.py)
-    sc.cycles.samples = 16
+    sc.cycles.samples = render_device.samples(16)      # 8 for a draft (RENDER_DRAFT=1)
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
     sc.render.resolution_x = sc.render.resolution_y = frame
@@ -1251,6 +1251,108 @@ ANIMALS["skeleton"] = {
 }
 
 
+# T106: br-n518's "Fox" (CC0, OpenGameArt "Fox": 342 triangles, its own rig, idle, walk, run, bite, digging and death
+# clips), drafted to replace fox.zip. Owner (T106): not as the monster (the many-tailed fox stays, "a completely
+# different shape", a dungeon mob), but kept as an ordinary wild fox for the wood's animals (a later card), so it has
+# the wildlife clips. Its painted orange coat is regraded to a muted brown ("grade": hue shift, saturation, value), its
+# lower legs, ear tips and saddle darkened like a red fox's ("dark": by the mesh's rest coordinates, so the marks ride
+# the rig), a photographed pile's grain over it ("fur"), smoothed by a subdivision after the armature. 1.05 m nose to
+# tail. Not packed into the game yet.
+ANIMALS["redfox"] = {
+    "blend": "fox/fox.blend", "zip": "fox_source_v3.zip", "ref": (["Fox"], "y", 1.05), "fwd": (0, -1),
+    "tex": {"MAT-Fox": "fox_diffuse.png"}, "grade": (0.495, 0.66, 0.5), "smooth": 1,
+    "dark": {"below": (0.17, 0.27), "above": (0.88, 0.95), "rgb": (0.06, 0.047, 0.04),
+             "saddle": {"z": (0.48, 0.66), "y": (0.26, 0.38, 0.6, 0.72), "k": 0.62}},
+    "fur": ("curly_teddy_natural", 4.0, 0.9),       # a photographed pile's grain over the coat (art lead, draft 1)
+    "anims": {"Idle": {"clip": "IDLE", "step": 1}, "Eat": {"clip": "DIGGING", "step": 1},
+              "Walk": {"clip": "WALK", "step": 1}, "Run": {"clip": "RUN", "step": 1}},
+}
+
+
+def coat_grade(meshes, grade, dark, fur=None):
+    """T106: the coat's texture through Hue/Saturation/Value, then darkened below and above given rest heights
+    (Generated z, 0 at the paws, 1 at the ear tips: generated coordinates ignore the armature), a darker saddle over
+    the back (Generated y: 0 at the nose), and a photographed pile's grain laid over it ("fur": its luminance about
+    its mean, overlay and bump)."""
+    h, s, v = grade
+    for o in meshes:
+        for slot in o.material_slots:
+            nt = slot.material.node_tree
+            img = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+            bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+            hsv = nt.nodes.new("ShaderNodeHueSaturation")
+            hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = h, s, v
+            nt.links.new(img.outputs["Color"], hsv.inputs["Color"])
+            out = hsv.outputs["Color"]
+            if dark:
+                tc = nt.nodes.new("ShaderNodeTexCoord")
+                sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+                nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+                lo = nt.nodes.new("ShaderNodeMapRange")          # 1 at the paws, 0 above the stockings
+                lo.inputs["From Min"].default_value, lo.inputs["From Max"].default_value = dark["below"][1], dark["below"][0]
+                hi = nt.nodes.new("ShaderNodeMapRange")          # 1 at the ear tips
+                hi.inputs["From Min"].default_value, hi.inputs["From Max"].default_value = dark["above"]
+                for n in (lo, hi):
+                    n.interpolation_type = "SMOOTHSTEP"
+                    nt.links.new(sep.outputs["Z"], n.inputs["Value"])
+                add = nt.nodes.new("ShaderNodeMath")
+                add.operation, add.use_clamp = "ADD", True
+                nt.links.new(lo.outputs["Result"], add.inputs[0])
+                nt.links.new(hi.outputs["Result"], add.inputs[1])
+                mix = nt.nodes.new("ShaderNodeMix")
+                mix.data_type = "RGBA"
+                mix.inputs["B"].default_value = (*[c ** 2.2 for c in dark["rgb"]], 1)
+                nt.links.new(add.outputs["Value"], mix.inputs["Factor"])
+                nt.links.new(out, mix.inputs["A"])
+                out = mix.outputs["Result"]
+                if "saddle" in dark:
+                    sd = dark["saddle"]
+                    sep_y = []
+                    for a0, a1, comp in ((sd["z"][0], sd["z"][1], "Z"), (sd["y"][0], sd["y"][1], "Y"), (sd["y"][3], sd["y"][2], "Y")):
+                        n = nt.nodes.new("ShaderNodeMapRange")
+                        n.interpolation_type = "SMOOTHSTEP"
+                        n.inputs["From Min"].default_value, n.inputs["From Max"].default_value = a0, a1
+                        nt.links.new(sep.outputs[comp], n.inputs["Value"])
+                        sep_y.append(n)
+                    m1 = nt.nodes.new("ShaderNodeMath"); m1.operation = "MULTIPLY"
+                    m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"
+                    nt.links.new(sep_y[0].outputs["Result"], m1.inputs[0]); nt.links.new(sep_y[1].outputs["Result"], m1.inputs[1])
+                    nt.links.new(m1.outputs["Value"], m2.inputs[0]); nt.links.new(sep_y[2].outputs["Result"], m2.inputs[1])
+                    mul = nt.nodes.new("ShaderNodeMix")
+                    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+                    mul.inputs["B"].default_value = (sd["k"],) * 3 + (1,)
+                    nt.links.new(m2.outputs["Value"], mul.inputs["Factor"])
+                    nt.links.new(out, mul.inputs["A"])
+                    out = mul.outputs["Result"]
+            if fur:
+                asset, scale, k = fur
+                det = nt.nodes.new("ShaderNodeTexImage")
+                det.image = bpy.data.images.load(fur_detail(asset))
+                det.image.colorspace_settings.name = "Non-Color"
+                uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "UVMap"
+                mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (scale, scale, 1)
+                nt.links.new(uv.outputs["UV"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], det.inputs["Vector"])
+                ov = nt.nodes.new("ShaderNodeMix")
+                ov.data_type, ov.blend_type = "RGBA", "OVERLAY"
+                ov.inputs["Factor"].default_value = k
+                nt.links.new(out, ov.inputs["A"]); nt.links.new(det.outputs["Color"], ov.inputs["B"])
+                out = ov.outputs["Result"]
+                bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35
+                nt.links.new(det.outputs["Color"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+            nt.links.new(out, bsdf.inputs["Base Color"])
+
+
+def fur_detail(asset):
+    """A CC0 Poly Haven pile's luminance about its mean (0.5 = no change), cached as a PNG for an overlay."""
+    path = os.path.join(CACHE, "furdetail_%s.png" % asset)
+    if not os.path.exists(path):
+        from polyhaven import photo
+        import numpy as np
+        lum = np.asarray(photo(asset).convert("L"), dtype=np.float32) / 255.0
+        Image.fromarray(np.clip(0.5 + 1.2 * (lum - lum.mean()), 0, 1).__mul__(255).astype(np.uint8)).save(path)
+    return path
+
+
 def md5_quat(x, y, z):
     t = 1.0 - x * x - y * y - z * z
     return Quaternion((-math.sqrt(t) if t > 0 else 0.0, x, y, z))
@@ -1335,6 +1437,14 @@ def fetch_animals():
     for spec in ANIMALS.values():
         path = os.path.join(ANIMAL_DIR, spec["blend"])
         if spec["blend"] == "boneman.blend":
+            continue
+        if "zip" in spec and not os.path.exists(path):      # T106: the fox comes zipped with its textures
+            z = os.path.join(ANIMAL_DIR, spec["zip"])
+            req = urllib.request.Request(OGA + spec["zip"], headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=300) as r, open(z, "wb") as f:
+                f.write(r.read())
+            with zipfile.ZipFile(z) as zf:
+                zf.extractall(os.path.dirname(path), [n for n in zf.namelist() if n.endswith((".blend", ".png"))])
             continue
         if not os.path.exists(path):
             req = urllib.request.Request(OGA + spec["blend"], headers={"User-Agent": "Mozilla/5.0"})
@@ -1452,6 +1562,11 @@ def render_animal(name, spec, tmp):
     apply_textures(spec["tex"])
     if "tint" in spec:
         tint_materials(meshes, spec["tint"])
+    if "grade" in spec:
+        coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"))
+    for o in meshes if spec.get("smooth") else []:        # after the armature: the low-poly body rounded
+        sub = o.modifiers.new("smooth", "SUBSURF")
+        sub.levels = sub.render_levels = spec["smooth"]
     pivot = bpy.data.objects.new("pivot", None)          # turned per direction; the animal's middle is its origin
     bpy.context.scene.collection.objects.link(pivot)
     rig.parent = pivot
@@ -1500,6 +1615,12 @@ def render_animal(name, spec, tmp):
         else:
             frames = [f0 + k * a["step"] for k in range(max(1, int((f1 - f0) / a["step"])))]
             frames = frames[:a.get("count", len(frames))]
+            if a.get("to_end"):         # T106: a clip that does not loop ends on its last key
+                frames.append(f1)
+            if a.get("reverse"):
+                frames.reverse()
+            if a.get("hold"):
+                frames += [frames[-1]] * a["hold"]
         for d in dirs:
             pivot.rotation_euler = (0, 0, off - math.radians(d))
             strip = Image.new("RGBA", (frame * len(frames), frame))

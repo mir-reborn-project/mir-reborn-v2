@@ -77,6 +77,16 @@ says).
 passes all three (saturation 0.28, flat 8%, pure colour 0%) and is plainly drawn. Shape, wear,
 scale and "would it sit beside the cottage" are the art lead's eye, then the owner's.
 
+## Review of everything (T101b)
+
+Nothing is exempt from review, old or new. `tools/style_review.py` keeps a ledger
+(`tools/style_ledger.json`: each asset's hash, the art lead's verdict, the date, the note):
+`--status` lists assets with no verdict or changed since one (CI shows this under "Style check");
+`--sheets <dir>` makes contact sheets of them, each under the board's Yes row with the art check's
+verdict; the `art-lead` agent reviews each sheet; `--record PASS|REVISE --sheet <sheet>` (or
+`<key ...>`) files the verdicts; a changed file is `changed` and goes round again. A REVISE asset
+stays on the list until a card replaces or fixes it. T102 runs the first full pass.
+
 ## Off-style pieces (to replace)
 
 On the board (owner, 2026-12-03): the painted crops `decal_wheat_*` and `decal_sprouts_*`, the

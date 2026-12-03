@@ -324,6 +324,8 @@ passes two checks before it is sent to the owner:
    owner's answer. It judges look only, never the card's choices; the
    owner has the final say.
 
+**Everything is reviewed** (owner, 2026-12-03: "set it up so everything is systematically reviewed"): `tools/style_review.py` keeps a ledger of the art lead's verdict per asset; a card that adds or changes art records its sheet's verdict (`--record`), and T102 runs the first pass over everything already in the game (`--sheets`, one art-lead run a sheet, `--record`). `--status` lists what is unreviewed or changed.
+
 ## Places made for the camera (owner, Gate 13)
 
 T64b's town was approved as a plan drawn from above and failed in the game
@@ -859,6 +861,13 @@ the replacements are cards T102 writes.
     block textures, props, characters), its numbers under it. The art
     lead reviews the sheet first (its first real use: where does it
     disagree with the numbers? Log it).
+  - The full review (owner, 2026-12-03): also `style_review.py --sheets
+    <dir>` for every asset in the game (~15 sheets); the `art-lead`
+    agent reviews each sheet (its "Review sheets" mode: REVISE lists
+    the failing assets, in particular the blocky ones, rule 5);
+    `--record` files each verdict in `tools/style_ledger.json`
+    (commit it). The sheet to the owner holds the REVISE assets and the
+    OUT ones together.
   - Already known (the board): the crops (`decal_wheat_*`,
     `decal_sprouts_*`) and `decal_tuft_*`, the hedges, the haystack,
     scarecrow, ship and cave mouth, the fox, the stall awnings. Worth a

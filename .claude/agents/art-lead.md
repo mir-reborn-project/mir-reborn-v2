@@ -20,3 +20,5 @@ Never judge layout, gameplay, or what the card chose (a house's place, a design 
 Answer in under 200 words, in this form:
 
 `PASS` or `REVISE`, then (REVISE only) at most five fixes, each as: the STYLE.md rule it breaks (number or name), what is wrong, and where on the sheet. Add one line on the art check's result. Be specific and concrete; no praise padding.
+
+**Review sheets (the systematic review).** If the sheet is one of `tools/style_review.py --sheets`' contact sheets (a Yes row on top, a grid of labelled assets, each with the art check's verdict), judge every asset on it, not a draft. Answer `REVISE: <asset names>` listing only the assets that fail, each with one line (the STYLE.md rule, what is wrong), at most 25 lines in all; every asset you do not list passes. Say `ALL PASS` if none fail. The session then files the result with `style_review.py --record`.

@@ -1571,6 +1571,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         else:
             w = w * smooth(x / 0.6)
     h = np.maximum(h, 0.02)
+    gf = smooth((h - 1.0) / 1.0) if shore else np.ones_like(h)   # T108 (owner, draft 2: "where a cliff or any texture
+    # meets salt water the texture cannot be grass"): a shore face's grass and soil end where its lip comes down to the sea
     nv = int(H_M / 0.035) + 1
     Z = h[:, None] * np.linspace(0, 1, nv)[None, :]
     TM = (ts * U)[:, None] + 0 * Z
@@ -1622,7 +1624,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     DK = dk[None, :] + 0 * ts[:, None]
     SZ = h[:, None] + 0.025 * smooth(DK / 0.3) - 0.04 * (1 - DK) ** 6
     an = wsum(waves(rng, 2, 8, 0.15, 0.6, 0.25), (ts * U)[:, None] + 0 * DK, DK * STRIP * U)
-    alpha = np.clip(1 - DK * 2.2 + w[:, None] * an * 0.6, 0, 1)
+    alpha = np.clip(1 - DK * 2.2 + w[:, None] * an * 0.6, 0, 1) * gf[:, None]
     gt = np.ones(DK.shape + (3,)) * np.array([1.0, 1.0, 0.95])
     parts.add("edge", world(SXY[..., 0], SXY[..., 1], SZ, TILE_M).reshape(-1, 3), grid_faces(len(ts), nk + 1), "grass",
               np.stack([np.repeat(phase[:, None] / 2, nk + 1, 1), -DK * STRIP / 2], -1).reshape(-1, 2),
@@ -1647,14 +1649,14 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         ZZ = np.maximum(h[:, None] - DEP, 0.0)
         TXY = on_face(ZZ, out_m + 0.02 * smooth(1 - fk / 0.3)[None, :])
         rag = wsum(waves(rng, 2, 12, 0.03, 0.18, 0.5), along + 0 * DEP, DEP)
-        al = np.clip((dd[:, None] - DEP) / 0.05 + 0.4 + rag, 0, 1)
+        al = np.clip((dd[:, None] - DEP) / 0.05 + 0.4 + rag, 0, 1) * gf[:, None]
         tn = np.ones(DEP.shape + (3,)) * shade * (1 - 0.25 * smooth(DEP / 0.3))[..., None]
         parts.add(name, world(TXY[..., 0], TXY[..., 1], ZZ + 0.012 * (1 - fk[None, :]), TILE_M).reshape(-1, 3),
                   grid_faces(rows, len(fk)), mat, np.stack([np.repeat(phase[:, None] / 2, len(fk), 1), DEP / U / 2], -1).reshape(-1, 2),
                   np.concatenate([tn, al[..., None]], -1).reshape(-1, 4), None, None)
     fl = spec.get("stair")
     in_flight = (lambda t: fl[0] + 0.5 - 0.3 < t < fl[1] + 0.5 + 0.3) if fl else (lambda t: False)
-    hidx = [i for i in rng.integers(0, rows, int(T * 9)) if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6)]
+    hidx = [i for i in rng.integers(0, rows, int(T * 9)) if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6) and gf[i] > 0.5]
     if hidx:
         hz = h[hidx] - d1[hidx] * rng.uniform(0.6, 1.0, len(hidx))
         q = P[hidx] + N[hidx] * ((np.array([np.interp(z, Z[i], off[i]) for i, z in zip(hidx, hz)]) + 0.035) / U)[:, None]
@@ -1718,6 +1720,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     # tufts and sea pinks along the top edge
     idx = rng.integers(0, len(ts), int(T * 16))
     dd = rng.uniform(0.0, 0.07, len(idx))
+    dd, idx = dd[gf[idx] > 0.5], idx[gf[idx] > 0.5]                  # T108
     sp = lip[idx] - N[idx] * dd[:, None]
     tufts_and_pinks(parts, rng, world(sp[:, 0], sp[:, 1], h[idx] + 0.02, TILE_M), shore)
     if "wood" in spec:                   # T100: the wooden stair and the jetty in front of the face
@@ -1750,7 +1753,7 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
         t = rng.uniform(0.2, 0.9)
         while t < T:
             i = idx(t)
-            if inner(t):
+            if inner(t) and (not shore or h[i] > 2.0):          # T108: no shrub where a shore lip meets the sea
                 parts.plants.append((lipk[int(rng.integers(len(lipk)))], lip[i] - N[i] * rng.uniform(0.0, 0.08),
                                      h[i] - 0.05, rng.uniform(0.22, 0.4), rng.uniform(0, 2 * math.pi)))
             t += rng.uniform(0.8, 1.8)

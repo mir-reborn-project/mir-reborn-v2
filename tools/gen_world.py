@@ -1002,6 +1002,21 @@ if GAME:
                     % (l["at"][0], l["at"][1], l["r"], l["kind"], l["count"], l["respawn"], l["elite"]))
         f.write("\t],\n}\n")
     print("spawn lists:", len(lists), "monsters:", sum(l["count"] for l in lists))
+    # T108 (owner: "where a cliff or any texture meets salt water the texture cannot be grass"): grass, frost grass and
+    # heath that touch the sea (the water joined to the map's south edge) turn to sand
+    sea, todo = set(), [(x, PH - 1) for x in range(PN) if big[PH - 1][x] == "~"]
+    sea.update(todo)
+    while todo:
+        cx, cy = todo.pop()
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if 0 <= nx < PN and 0 <= ny < PH and (nx, ny) not in sea and big[ny][nx] == "~":
+                sea.add((nx, ny))
+                todo.append((nx, ny))
+    coast = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in ".-%" and
+             any((x + i, y + j) in sea for i in (-1, 0, 1) for j in (-1, 0, 1))]
+    for x, y in coast:
+        big[y][x] = "_"
+    print("coast: %d tiles of grass by the sea now sand" % len(coast))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
     okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd")

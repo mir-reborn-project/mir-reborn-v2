@@ -1,0 +1,111 @@
+{
+ "card": "T109",
+ "run": 392,
+ "date": "2026-12-04",
+ "areas": {
+  "town plaza": {
+   "calls": 254,
+   "tex": 76.0
+  },
+  "forest": {
+   "calls": 182,
+   "tex": 78.0
+  },
+  "shore": {
+   "calls": 200,
+   "tex": 79.0
+  },
+  "heath": {
+   "calls": 103,
+   "tex": 79.0
+  },
+  "barrows": {
+   "calls": 203,
+   "tex": 80.0
+  },
+  "warrens": {
+   "calls": 207,
+   "tex": 35.0
+  },
+  "hollow": {
+   "calls": 212,
+   "tex": 36.0
+  },
+  "night plaza": {
+   "calls": 232,
+   "tex": 76.0
+  },
+  "inn": {
+   "calls": 206,
+   "tex": 53.0
+  }
+ },
+ "logic": 0.64,
+ "load": 309.4,
+ "web": 106,
+ "history": [
+  {
+   "card": "T99",
+   "run": null,
+   "date": "2026-12-02",
+   "calls": 249,
+   "tex": 68,
+   "from": "the Log"
+  },
+  {
+   "card": "T100",
+   "run": null,
+   "date": "2026-12-02",
+   "calls": 251,
+   "tex": 72,
+   "from": "the Log"
+  },
+  {
+   "card": "T103",
+   "run": null,
+   "date": "2026-12-03",
+   "calls": 255,
+   "tex": 74,
+   "from": "the Log"
+  },
+  {
+   "card": "T104",
+   "run": null,
+   "date": "2026-12-03",
+   "calls": 255,
+   "tex": 77,
+   "from": "the Log"
+  },
+  {
+   "card": "T105",
+   "run": null,
+   "date": "2026-12-03",
+   "calls": 253,
+   "tex": 78,
+   "from": "the Log"
+  },
+  {
+   "card": "T106",
+   "run": null,
+   "date": "2026-12-03",
+   "calls": 255,
+   "tex": 79,
+   "from": "the Log"
+  },
+  {
+   "card": "T108",
+   "run": 390,
+   "date": "2026-12-04",
+   "calls": 255,
+   "tex": 79,
+   "from": "the Log"
+  },
+  {
+   "card": "T109",
+   "run": 392,
+   "date": "2026-12-04",
+   "calls": 254,
+   "tex": 80.0
+  }
+ ]
+}

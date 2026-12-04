@@ -237,6 +237,14 @@ jobs:
           { echo "### Style check"; echo '```'; echo "${out:-all in range}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           { echo "Art review ledger:"; echo '```'; python3 tools/style_review.py --status 2>/dev/null | grep -v '^  NEW \|^  CHANGED' | head -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # The Quartermaster (owner request, 2026-12-04; PLAN.md "Reviewers"): the phone budget per
+      # area, how far it moved since the last recorded card (tools/budget.json), a warning at 80%
+      # of a limit. Information only: render_budget fails a run past a limit; this never does.
+      - name: Budget
+        if: always()
+        continue-on-error: true
+        run: python3 tools/budget.py test_logs/render_budget.log test_logs/logic_speed.log --web build/web --md >> "$GITHUB_STEP_SUMMARY"
+
       # Browser build of every green push, for the owner's draft itch.io page
       # (channel html5, last push wins). Skips quietly until the secret exists.
       # Best effort: an itch.io problem (a wrong ITCH_TARGET, the service down)

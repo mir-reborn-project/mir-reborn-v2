@@ -1543,7 +1543,7 @@ def board_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
 
         def shade():
             """A board's colour: the same brown, a little greyer or warmer, lighter or darker (weathered unevenly)."""
-            v = rng.uniform(0.72, 1.18)
+            v = rng.uniform(0.88, 1.3)
             grey = rng.uniform(0.0, 0.35)
             return (v * (1 - grey * 0.1), v * (1 - grey * 0.02), v * (1 + grey * 0.12), 1.0)
 
@@ -1600,7 +1600,7 @@ def board_age(mat):
     bsdf = nt.nodes["Principled BSDF"]
     src = bsdf.inputs["Base Color"].links[0].from_socket
     hs = nt.nodes.new("ShaderNodeHueSaturation")
-    hs.inputs["Saturation"].default_value = 0.6                                   # no green of the photo's own
+    hs.inputs["Saturation"].default_value = 0.75                                  # no green of the photo's own
     nt.links.new(src, hs.inputs["Color"])
     nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
     tone = nt.nodes.new("ShaderNodeAttribute")
@@ -1621,9 +1621,10 @@ def board_age(mat):
     fine.inputs["Scale"].default_value = 22
     nt.links.new(geo.outputs["Position"], fine.inputs["Vector"])
     add = nt.nodes.new("ShaderNodeMath")
-    add.operation = "ADD"
-    nt.links.new(nz.outputs["Fac"], add.inputs[0])
-    nt.links.new(sq.outputs[0], add.inputs[1])
+    add.operation = "MULTIPLY_ADD"                                                # noise + 0.55 low: clumps, not a band
+    nt.links.new(sq.outputs[0], add.inputs[0])
+    add.inputs[1].default_value = 0.55
+    nt.links.new(nz.outputs["Fac"], add.inputs[2])
     add2 = nt.nodes.new("ShaderNodeMath")
     add2.operation = "MULTIPLY_ADD"
     nt.links.new(fine.outputs["Fac"], add2.inputs[0])
@@ -1631,7 +1632,7 @@ def board_age(mat):
     nt.links.new(add.outputs[0], add2.inputs[2])
     moss_f = _ramp(nt, add2.outputs[0], 1.02, 1.2)                                 # clumps where noise + low is high
     age = nt.nodes.new("ShaderNodeMath")
-    age.operation, age.inputs[1].default_value = "MULTIPLY", 0.45
+    age.operation, age.inputs[1].default_value = "MULTIPLY", 0.25
     nt.links.new(sq.outputs[0], age.inputs[0])
     _mixcol(mat, age.outputs[0], (0.03, 0.028, 0.022))                             # damp and dark at the eave
     _mixcol(mat, moss_f, (0.05, 0.07, 0.025))                                      # moss, dull olive
@@ -1816,16 +1817,16 @@ def rundown(mat):
     big = nt.nodes.new("ShaderNodeTexNoise")
     big.inputs["Scale"].default_value = 0.25
     nt.links.new(geo.outputs["Position"], big.inputs["Vector"])
-    st = _ramp(nt, nz.outputs["Fac"], 0.5, 0.72)
-    bg = _ramp(nt, big.outputs["Fac"], 0.35, 0.65)
+    st = _ramp(nt, nz.outputs["Fac"], 0.45, 0.7)
+    bg = _ramp(nt, big.outputs["Fac"], 0.25, 0.6)
     m = nt.nodes.new("ShaderNodeMath")
     m.operation = "MULTIPLY"
     nt.links.new(st, m.inputs[0])
     nt.links.new(bg, m.inputs[1])
     k = nt.nodes.new("ShaderNodeMath")
-    k.operation, k.inputs[1].default_value = "MULTIPLY", 0.4
+    k.operation, k.inputs[1].default_value = "MULTIPLY", 0.6
     nt.links.new(m.outputs[0], k.inputs[0])
-    _mixcol(mat, k.outputs[0], (0.2, 0.19, 0.17))
+    _mixcol(mat, k.outputs[0], (0.16, 0.15, 0.135))
 
 
 def hewn(name, p0, p1, e1, w, h, mat, rng, chamf=0.025, jit=0.01, sag=0.0, worn=0.015, real=1.8):
@@ -1898,11 +1899,12 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     sea_foot(wallm, 1.0)                       # T110 (Gate 13c's art lead: "looks new"): the sea-washed foot,
     sea_foot(stone, 0.7)                       # run-down streaks over the wash
     rundown(wallm)
+    weather(wallm, 0.0, 30.0, 0.86, 0.86)      # the wash muted (worn and muted, STYLE.md)
     iron = mat_colour("iron", (0.075, 0.058, 0.048), 0.62, 0.5)
     lead = mat_colour("lead", (0.12, 0.14, 0.14), 0.45, 0.4)
     glass = mat_colour("glass", (0.09, 0.11, 0.12), 0.08, 0.0)
     dark = mat_colour("slit", (0.045, 0.05, 0.055), 0.12)   # T110: glazed, deep in its reveal (no flat black hole)
-    rust = streak_mat((0.11, 0.036, 0.012), 0.75, "rust")
+    rust = streak_mat((0.15, 0.048, 0.014), 0.9, "rust")
     drip = streak_mat()
     door = mat_image("lh_door", "timber_dark", rough=0.8)
     Q = math.sqrt(2)
@@ -2129,10 +2131,10 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     for face in (math.pi, -2 * math.pi / 3, -math.pi / 3, 0.0):
         nn = Vector((math.cos(face), math.sin(face), 0))
         t = Vector((-nn.y, nn.x, 0))
-        for _ in range(4):
+        for _ in range(6):
             z1 = zg - 0.86
-            z0 = z1 - lrng.uniform(1.2, 4.5)
-            w_ = lrng.uniform(0.15, 0.5)
+            z0 = z1 - lrng.uniform(1.5, 5.5)
+            w_ = lrng.uniform(0.2, 0.7)
             off = lrng.uniform(-0.6, 0.6)
             pts = [nn * (inr(z0) + 0.012) + t * (off - w_ / 2) + Vector((0, 0, z0)),
                    nn * (inr(z0) + 0.012) + t * (off + w_ / 2) + Vector((0, 0, z0)),

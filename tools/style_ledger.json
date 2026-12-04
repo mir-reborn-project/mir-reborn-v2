@@ -396,16 +396,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_lighthouse.png": {
-  "date": "2026-12-03",
-  "hash": "7e054c3b37ca",
-  "note": "rules 3,5: looks new, even grey blotches plinth to gallery, no damp, salt or weed at the foot, no rust under the gallery; razor corners, flat black holes for windows and door",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "63746d61161b",
+  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_loft.png": {
-  "date": "2026-12-03",
-  "hash": "92ba521d10c0",
-  "note": "rule 5: board roof of one width, dead straight and evenly spaced, moss sprinkled evenly; vary widths, slip or patch boards, ragged eave",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "f0eae8bcfa51",
+  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_netmender.png": {
   "date": "2026-12-03",
@@ -420,16 +420,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_shed.png": {
-  "date": "2026-12-03",
-  "hash": "79467018485c",
-  "note": "rule 5: board roof of one width, dead straight and evenly spaced, moss sprinkled evenly; vary widths, slip or patch boards, ragged eave",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "ca967696e258",
+  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_smithy.png": {
-  "date": "2026-12-03",
-  "hash": "a46d700f9ad7",
-  "note": "rule 5: the same board roof; the open forge front is plain square posts on a flat slab",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "71779ed81e63",
+  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_townhouse.png": {
   "date": "2026-12-03",
@@ -444,10 +444,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_warehouse.png": {
-  "date": "2026-12-03",
-  "hash": "0a177f3e94cb",
-  "note": "rule 5: the same board roof, moss to the ridge; long straight walls on an even plinth band read as a box",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "8716787f709f",
+  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "verdict": "PASS"
  },
  "tiles/saltmere/cave_mouth.png": {
   "date": "2026-12-03",

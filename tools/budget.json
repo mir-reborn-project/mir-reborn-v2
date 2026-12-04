@@ -1,6 +1,6 @@
 {
- "card": "T109",
- "run": 392,
+ "card": "T110",
+ "run": 410,
  "date": "2026-12-04",
  "areas": {
   "town plaza": {
@@ -20,16 +20,16 @@
    "tex": 79.0
   },
   "barrows": {
-   "calls": 203,
-   "tex": 80.0
+   "calls": 213,
+   "tex": 79.0
   },
   "warrens": {
    "calls": 207,
    "tex": 35.0
   },
   "hollow": {
-   "calls": 212,
-   "tex": 36.0
+   "calls": 210,
+   "tex": 35.0
   },
   "night plaza": {
    "calls": 232,
@@ -40,8 +40,8 @@
    "tex": 53.0
   }
  },
- "logic": 0.64,
- "load": 309.4,
+ "logic": 1.16,
+ "load": 528.5,
  "web": 106,
  "history": [
   {
@@ -106,6 +106,13 @@
    "date": "2026-12-04",
    "calls": 254,
    "tex": 80.0
+  },
+  {
+   "card": "T110",
+   "run": 410,
+   "date": "2026-12-04",
+   "calls": 254,
+   "tex": 79.0
   }
  ]
 }

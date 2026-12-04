@@ -22,6 +22,7 @@ const Props := preload("res://data/props.gd")
 const Maps := preload("res://data/maps.gd")
 const Interiors := preload("res://data/interiors.gd")
 const Gyms := preload("res://data/gyms.gd")
+const Elevation := preload("res://elevation.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Items := preload("res://data/items.gd")
 const Inventory := preload("res://inventory.gd")
@@ -430,6 +431,7 @@ var player := Vector2i.ZERO
 var target := Vector2i.ZERO
 var moving := false
 var draw_grid := Vector2.ZERO
+var elev = null      # heights on a map with "heights" (elevation.gd; a test, owner request 2026-12-04), else null
 var camera: Camera2D
 var actors: Node2D
 var overlay: Node2D
@@ -472,13 +474,28 @@ var flashes: Array = []
 # ---------------------------------------------------------------- helpers
 
 func grid_to_screen(g: Vector2) -> Vector2:
-	return Vector2((g.x - g.y) * TILE_W * 0.5, (g.x + g.y) * TILE_H * 0.5)
+	var p := Vector2((g.x - g.y) * TILE_W * 0.5, (g.x + g.y) * TILE_H * 0.5)
+	return p if elev == null else p - Vector2(0, elev.lift(g))
 
 
 func screen_to_grid(p: Vector2) -> Vector2i:
-	var gx := (p.x / (TILE_W * 0.5) + p.y / (TILE_H * 0.5)) * 0.5
-	var gy := (p.y / (TILE_H * 0.5) - p.x / (TILE_W * 0.5)) * 0.5
-	return Vector2i(roundi(gx), roundi(gy))
+	var g := flat_grid(p)
+	if elev != null:      # heights only lift: u (x - y) is p's, and the ground's screen y grows with v (x + y) (elevation.gd's
+		var u := g.x - g.y    # cap), so search v from the flat guess down-screen for the lifted ground under p
+		var lo := g.x + g.y
+		var hi := lo + 80.0
+		for _i in 22:
+			var mid := (lo + hi) * 0.5
+			if mid * TILE_H * 0.5 - elev.lift(Vector2((u + mid) * 0.5, (mid - u) * 0.5)) < p.y:
+				lo = mid
+			else:
+				hi = mid
+		g = Vector2((u + lo) * 0.5, (lo - u) * 0.5)
+	return Vector2i(roundi(g.x), roundi(g.y))
+
+
+func flat_grid(p: Vector2) -> Vector2:
+	return Vector2((p.x / (TILE_W * 0.5) + p.y / (TILE_H * 0.5)) * 0.5, (p.y / (TILE_H * 0.5) - p.x / (TILE_W * 0.5)) * 0.5)
 
 
 func cheb(d: Vector2i) -> int:
@@ -486,7 +503,7 @@ func cheb(d: Vector2i) -> int:
 
 
 func dir_name(step: Vector2i) -> String:
-	var v := grid_to_screen(Vector2(step))
+	var v := Vector2((step.x - step.y) * TILE_W * 0.5, (step.x + step.y) * TILE_H * 0.5)   # a step, never lifted
 	var ang := rad_to_deg(atan2(v.x, -v.y))
 	var idx := roundi(ang / 45.0)
 	return "%03d" % (posmod(idx, 8) * 45)

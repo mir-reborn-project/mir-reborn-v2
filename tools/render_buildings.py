@@ -1508,7 +1508,7 @@ def board_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
     rng = np.random.default_rng(seed + 101)
     M = TILE_M * math.sqrt(2)
     rm = mat.get("real_m", 2.0)
-    BT, BAT_W, BAT_T, LIFT = 0.025, 0.09, 0.035, 0.006
+    BT, BAT_W, BAT_T, LIFT = 0.025, 0.09, 0.024, 0.006        # draft 3 (owner: "too stripy and busy"): low battens
     span = rv1 - rv0
     for sgn, ue in ((-1, ru0 - eave), (1, ru1 + eave)):
         n = Vector((sgn * math.sin(pitch), 0.0, math.cos(pitch)))
@@ -1542,35 +1542,35 @@ def board_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
             F.append((e + 1, e + 2, e + 3, e) if sgn > 0 else (e, e + 3, e + 2, e + 1))
 
         def shade():
-            """A board's colour: the same brown, a little greyer or warmer, lighter or darker (weathered unevenly)."""
-            v = rng.uniform(0.88, 1.3)
-            grey = rng.uniform(0.0, 0.35)
-            return (v * (1 - grey * 0.1), v * (1 - grey * 0.02), v * (1 + grey * 0.12), 1.0)
+            """A board's colour: the same warm brown, a little lighter or darker (owner, draft 2: "too dark and grey")."""
+            v = rng.uniform(0.95, 1.18)
+            warm = rng.uniform(0.0, 0.08)
+            return (v * (1.06 + warm), v, v * (0.9 - warm), 1.0)
 
         widths = []                                                               # boards of varied width
         while sum(widths) < span:
-            widths.append(rng.uniform(0.2, 0.42))
+            widths.append(rng.uniform(0.24, 0.4))
         widths = [w * span / sum(widths) for w in widths]
         edges = [rv0 + sum(widths[:i]) for i in range(len(widths) + 1)]
         for i in range(len(widths)):                                              # the boards
-            va, vb = edges[i] + rng.uniform(0.008, 0.02), edges[i + 1] - rng.uniform(0.008, 0.02)
-            curl = rng.uniform(0.01, 0.04) if rng.random() < 0.2 else 0.0
+            va, vb = edges[i] + rng.uniform(0.004, 0.01), edges[i + 1] - rng.uniform(0.004, 0.01)
+            curl = rng.uniform(0.01, 0.03) if rng.random() < 0.15 else 0.0
             tone = shade()
-            bow = rng.normal(0, 0.012)
+            bow = rng.normal(0, 0.008)
             r = rng.random()
-            s0, s1 = -rng.uniform(0.0, 0.17), L - 0.01                            # a ragged eave
-            if r < 0.09 and 0 < i < len(widths) - 1:                              # slipped: down the slope, askew
-                sl = rng.uniform(0.14, 0.32)
+            s0, s1 = -rng.uniform(0.0, 0.14), L - 0.01                            # a ragged eave
+            if r < 0.035 and 0 < i < len(widths) - 1:                             # slipped: down the slope, askew
+                sl = rng.uniform(0.08, 0.18)                                      # (owner, draft 2: "too broken")
                 s0, s1 = s0 - sl, s1 - sl
                 bow += rng.normal(0, 0.02)
                 skew = rng.choice((-1, 1)) * rng.uniform(0.02, 0.05)
-                tone = tuple(c * 0.85 for c in tone[:3]) + (1.0,)
+                tone = tuple(c * 0.92 for c in tone[:3]) + (1.0,)
             else:
                 skew = 0.0
-                if r < 0.2:                                                       # broken short at the eave
-                    s0 = rng.uniform(0.12, 0.45)
+                if r < 0.075:                                                     # broken short at the eave
+                    s0 = rng.uniform(0.08, 0.22)
             strip(va, vb, s0, s1, LIFT, BT, curl, rng.uniform(0, 0.9), 0.08, rng.uniform(0, 1), tone, bow, skew)
-            if rng.random() < 0.12:                                               # a patch: a fresher piece nailed over
+            if rng.random() < 0.06:                                               # a patch: a fresher piece nailed over
                 p0 = rng.uniform(0.3, L * 0.6)
                 fresh = (rng.uniform(1.15, 1.35), rng.uniform(1.05, 1.2), rng.uniform(0.85, 0.95), 1.0)
                 strip(va - 0.03, vb + 0.03, p0, min(L - 0.2, p0 + rng.uniform(0.5, 1.1)), LIFT + BT, 0.02, 0.0,
@@ -1578,10 +1578,10 @@ def board_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
         for i, vc in enumerate(edges):                                            # battens over the joints, verges wider
             hw_ = 0.07 if i in (0, len(widths)) else BAT_W / 2 * rng.uniform(0.8, 1.2)
             s0 = -rng.uniform(0.0, 0.12)
-            if 0 < i < len(widths) and rng.random() < 0.15:                       # a broken batten
+            if 0 < i < len(widths) and rng.random() < 0.04:                       # a broken batten
                 s0 = rng.uniform(0.3, 1.2)
             strip(vc - hw_, vc + hw_, s0, L - 0.01, LIFT + BT, BAT_T, 0.0, rng.uniform(0, 0.95), 0.04,
-                  rng.uniform(0, 1), shade(), rng.normal(0, 0.015) if 0 < i < len(widths) else 0.0)
+                  rng.uniform(0, 1), shade(), rng.normal(0, 0.01) if 0 < i < len(widths) else 0.0)
         o = mesh_from("roofboards", V, F, mat, lambda k: UV[k])
         ta = o.data.color_attributes.new("tone", "FLOAT_COLOR", "POINT")
         ta.data.foreach_set("color", [c for t in TONE for c in t])
@@ -1600,7 +1600,7 @@ def board_age(mat):
     bsdf = nt.nodes["Principled BSDF"]
     src = bsdf.inputs["Base Color"].links[0].from_socket
     hs = nt.nodes.new("ShaderNodeHueSaturation")
-    hs.inputs["Saturation"].default_value = 0.75                                  # no green of the photo's own
+    hs.inputs["Saturation"].default_value = 0.95                                  # draft 3: the photo's own brown
     nt.links.new(src, hs.inputs["Color"])
     nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
     tone = nt.nodes.new("ShaderNodeAttribute")
@@ -1632,7 +1632,7 @@ def board_age(mat):
     nt.links.new(add.outputs[0], add2.inputs[2])
     moss_f = _ramp(nt, add2.outputs[0], 1.02, 1.2)                                 # clumps where noise + low is high
     age = nt.nodes.new("ShaderNodeMath")
-    age.operation, age.inputs[1].default_value = "MULTIPLY", 0.25
+    age.operation, age.inputs[1].default_value = "MULTIPLY", 0.15
     nt.links.new(sq.outputs[0], age.inputs[0])
     _mixcol(mat, age.outputs[0], (0.03, 0.028, 0.022))                             # damp and dark at the eave
     _mixcol(mat, moss_f, (0.05, 0.07, 0.025))                                      # moss, dull olive
@@ -1966,8 +1966,9 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     flake(wallm, "field", 2.0 / 2.09)          # draft 2 (the art lead): the wash flaked back to stone in patches,
     weather(wallm, 0.0, 7.0, 0.62, 1.0, jitter=0.8)   # grime denser low, the wash lower in value and warmer
     tint_mul(wallm, (0.8, 0.75, 0.66))
+    weather(wallm, 0.0, 1.3, 0.4, 1.0, jitter=0.25)   # draft 3 (the art lead): the lowest metre dark and damp
     iron = aged_metal("iron", (0.07, 0.055, 0.045), (0.36, 0.16, 0.06), 0.62, 0.5)
-    lead = aged_metal("lead", (0.2, 0.21, 0.21), (0.32, 0.42, 0.37), 0.4, 0.35, (5.0, 5.0, 0.4))   # verdigris runs
+    lead = aged_metal("lead", (0.2, 0.21, 0.21), (0.3, 0.34, 0.31), 0.4, 0.35, (5.0, 5.0, 0.4))   # verdigris runs, muted
     glass = mat_colour("glass", (0.09, 0.11, 0.12), 0.08, 0.0)
     dark = mat_colour("slit", (0.16, 0.18, 0.19), 0.1, 0.0)   # T110: glazed (it shows the sky), deep in its reveal
     rust = streak_mat((0.2, 0.065, 0.018), 1.0, "rust")

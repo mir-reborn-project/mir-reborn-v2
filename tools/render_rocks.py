@@ -1566,7 +1566,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
             rg = np.random.default_rng(seed + 31 + end)
             brk = (0.17 * np.sin(x * 2 * math.pi / rg.uniform(0.5, 0.75) + rg.uniform(0, 6.3))
                    + 0.09 * np.sin(x * 2 * math.pi / rg.uniform(0.22, 0.35) + rg.uniform(0, 6.3)))
-            h = h * np.clip(smooth(x / 1.7) * (1 + brk * (1 - smooth(x / 1.9))), 0.0, 1.0)
+            L_ = 1.7 if H_M == H0 else 1.95
+            h = h * np.clip(smooth(x / L_) * (1 + brk * (H_M / H0) * (1 - smooth(x / (L_ + 0.2)))), 0.0, 1.0)
         else:
             w = w * smooth(x / 0.6)
     h = np.maximum(h, 0.02)
@@ -1580,6 +1581,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     bulge = bulge * (1 - smooth((Z - (h[:, None] - 0.6)) / 0.5))     # a clean lip line: the ground behind it is the map's
     wander = -WANDER * U * w * np.clip(0.55 + wsum(waves(rng, 1, 5, 1.2, 4.0, 0.45), ts * U), 0, 1)
     off = -LEAN * Z + strata + tex + W * bulge - RECESS + wander[:, None]
+    off = off + W * RECESS * 0.85 * (1 - smooth(Z / (0.55 * H_M / H0)))   # T108 (art lead:
+    # the undercut read as a black slot): the foot runs out over the ground under the first course
     if "stair" in spec:                  # T99: under the flight the rock comes forward to its front: the stair is cut
         xa, xb = spec["stair"]           # into the face, its treads on the rock, nothing standing out beyond it
         nfl = round(8 * H_M / H0)
@@ -1904,14 +1907,25 @@ def end_heaps(parts, rng, spec, ts, P, N, T, h, free, dims, shore):
             hgt = rng.uniform(0.3, 0.72) * sc * (1.25 if 0.3 < d < 1.2 else 0.8)
             out = rng.uniform(-0.05, 0.45) + (dx + dy) / 4 * hgt / dz / U * 0.6
             stones.append((P[i0] + din * d + Ne * out, Ne, hgt, d > 0.15))
+        for _ in range(int(rng.integers(3, 5)) if H_M != H0 else 2):   # lodged up the slope, standing proud of it
+            d = rng.uniform(0.25, 1.5)
+            i = int(np.clip(np.searchsorted(ts, (d if end == 0 else T - d)), 0, len(ts) - 1))
+            z0 = float(h[i]) * rng.uniform(0.25, 0.6)
+            hgt = max(0.3, float(h[i]) * 1.08 - z0) * rng.uniform(0.85, 1.1)
+            stones.append((P[i0] + din * d + Ne * ((dx + dy) / 4 * hgt / dz / U * 0.35), Ne, hgt, True, z0))
     for a, b in arc_ranges(spec):
+        for q in range(3 if H_M != H0 else 1):        # T108 (art lead: a chimney): stones up the corner, the top one
+            i = int(np.clip(np.searchsorted(ts, rng.uniform(a + 0.2 * (b - a), b - 0.2 * (b - a))), 0, len(ts) - 1))
+            z0 = float(h[i]) * (0.18 + 0.3 * q) + rng.uniform(-0.15, 0.15)            # over the lip, leaning out
+            hgt = (float(h[i]) * 1.06 - z0 if q == 2 else rng.uniform(1.0, 1.5) * sc) * rng.uniform(0.95, 1.12)
+            stones.append((P[i] + N[i] * ((dx + dy) / 4 * hgt / dz / U * 0.3 - 0.05 * q), N[i], hgt, True, z0))
         for _ in range(int(rng.integers(2, 4))):
             i = int(np.clip(np.searchsorted(ts, rng.uniform(a, b)), 0, len(ts) - 1))
             hgt = rng.uniform(0.3, 0.62) * sc
             stones.append((P[i] + N[i] * (rng.uniform(0.15, 0.5) + (dx + dy) / 4 * hgt / dz / U * 0.6), N[i], hgt, True))
-    for c, n, hgt, cut in stones:
+    for c, n, hgt, cut, *zb in stones:
         back = [(c - n * ((dx + dy) / 4 * hgt / dz / U + (RECESS + 0.15) / U), n, True)] if cut else []
-        parts.rocks.append((roundest, c, -0.12 * hgt, hgt / dz, rng.uniform(0, 2 * math.pi), back,
+        parts.rocks.append((roundest, c, zb[0] if zb else -0.12 * hgt, hgt / dz, rng.uniform(0, 2 * math.pi), back,
                             (rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35))))
         tg = np.array([n[1], -n[0]])
         if shore:
@@ -2001,8 +2015,8 @@ def make_flight(parts, kind, rng):
         ny, yy = 9, np.linspace(0, 1, 9)
         ph = rng.uniform(0, 6.3, 3)
         rn = 0.035 + 0.04 * (0.5 + 0.5 * np.sin(yy * rng.uniform(4, 9) + ph[0]))
-        chip = 0.03 * np.clip(np.sin(yy * rng.uniform(6, 16) + ph[1]) * 2.2 - 1.2, 0, 1)
-        slope = rng.uniform(0.0, 0.022)                  # the tread worn lower at its front (m)
+        chip = (0.045 if rng.random() < 0.45 else 0.025) * np.clip(np.sin(yy * rng.uniform(5, 14) + ph[1]) * 2.2 - 1.0, 0, 1)
+        slope = rng.uniform(0.0, 0.04)                  # the tread worn lower at its front (m)
         grid = []
         for jy in range(ny):
             y, r_ = y0 + (yf2 - y0) * yy[jy], rn[jy] / U
@@ -2070,7 +2084,7 @@ def build_flight(parts, rng, xa, xb, n=8):
         parts.extra.append((np.array(c), [[4, 5, 6, 7]], "tread"))
         parts.extra.append((np.array(c), [[1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [0, 1, 5, 4]], "body"))
         parts.flight_boxes.append((a0 + rj.uniform(-0.025, 0.025), a1 + rj.uniform(-0.025, 0.025), yb,
-                                   yf + rj.uniform(-0.09, 0.05), zb, zt))   # carved from a scan by make_flight
+                                   yf + rj.uniform(-0.16, 0.05), zb, zt))   # carved from a scan by make_flight
         mx, my = np.linspace(a0 + 0.03, a1 - 0.06, 7), np.linspace(yb + 0.02, yb + 0.7 * (yf - yb), 5)   # T108: soil and
         GX, GY = np.meshgrid(mx, my, indexing="ij")          # moss in the tread's back corner, out of the way of feet
         env = np.clip(np.maximum(1 - (GY - yb) / (0.7 * (yf - yb)), 1 - (GX - a0) / 0.35), 0, 1)
@@ -2193,10 +2207,21 @@ def build_crag(pid, spec, seed, dims):
             hs = min(Hi - zb, dy * k * sz)
             k = min(k, hs / (dy * sz))
             hs = dy * k * sz
-            parts.rocks.append((nm, g + rng.normal(0, 0.06, 2), zb + hs / 2, k, rng.uniform(0, 2 * math.pi), [],
-                                (math.pi / 2 + rng.normal(0, 0.06), rng.normal(0, 0.06)), sz))
+            parts.rocks.append((nm, g + rng.normal(0, 0.06, 2) * 2.0, zb + hs / 2, k, rng.uniform(0, 2 * math.pi), [],
+                                (math.pi / 2 + rng.normal(0, 0.06) * 2.2, rng.normal(0, 0.06) * 2.2), sz))   # T108: less even
             zb += hs * rng.uniform(0.78, 0.88)
             wmax *= rng.uniform(0.7, 0.85)
+    r3 = np.random.default_rng(seed + 61)            # T108 (art lead: totems): lying boulders round the base, damp soil
+    rnd = max(names, key=lambda n: min(dims[n]) / max(dims[n]))
+    for _ in range(3 + 2 * spec["n"]):
+        a = r3.uniform(0, 2 * math.pi)
+        q = c + np.array([math.cos(a) * (w - 0.6), math.sin(a) * (d - 0.6)]) * 0.5 * r3.uniform(0.35, 0.85)
+        hgt = spec["h"] * r3.uniform(0.12, 0.3)
+        parts.rocks.append((rnd, q, -0.1 * hgt, hgt / dims[rnd][2], r3.uniform(0, 2 * math.pi), [],
+                            (r3.uniform(-0.3, 0.3), r3.uniform(-0.3, 0.3))))
+    cw_ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)
+    rs = np.linspace(0.3, 1.0, 8)
+    disc(parts, "skirt", "skirt", cw_, w * TILE_M * 0.75, d * TILE_M * 0.75, rs, np.clip(1 - (rs - 0.3) / 0.7, 0, 1), 0.72, 0.004)
     ring = [c + np.array([math.cos(a) * w, math.sin(a) * d]) * 0.5 * rng.uniform(0.7, 1.0)
             for a in rng.uniform(0, 2 * math.pi, 10 + 3 * spec["n"])]
     tufts_and_pinks(parts, rng, np.array([world(np.array(q[0]), np.array(q[1]), np.array(0.0), TILE_M) for q in ring]), False)

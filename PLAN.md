@@ -140,13 +140,18 @@ faster:
   outside the v0.1 box below (the gyms in T36 are test maps, not content).
   An idea outside it goes to Later under "v0.2", one line.
 - **No subagents, no web search, no artifacts, no long explanations.**
-  One exception (owner, 2026-12-03): the art lead, once per draft sheet,
-  as "Style" says.
+  Two exceptions (owner): Weatherby, the art lead, once per draft sheet,
+  as "Style" says (2026-12-03), and the Surveyor, once per draft of a
+  place, as "Places made for the camera" says (2026-12-04); see
+  "Reviewers".
 - **Verifying.** Either run the headless playthrough locally with the output
   cut short (`… -s tools/tests/playthrough.gd 2>&1 | tail -15`), or push and
   read the CI pass/fail table. At most **3** verification runs per task.
-- **Performance is frozen.** It is well inside budget; do not measure or tune
-  it unless CI's render_budget test fails.
+- **Performance is frozen.** Do not measure or tune it unless CI's
+  render_budget test fails or a card says so. The Quartermaster
+  (`tools/budget.py`, on CI's summary page under "Budget") watches it:
+  a WARN or GREW there is one Parking lot line for the next gate, never
+  a fix inside the card.
 
 ## Tweaks (numbers the owner sets by eye)
 
@@ -216,6 +221,9 @@ another approach. The next gate review will resize the task.
    on the pushed commit and read its pass/fail table before the final
    message. If it is red, fix it (this counts toward the 3 verification
    runs and the stop rules); never report DONE on a red or unread run.
+   On a green run, record the budget with the Log row ("Reviewers"):
+   `python3 tools/budget.py --run <n> --record <card>`; a WARN or GREW
+   in its report is one Parking lot line.
 3. Rewrite the "Next session" block at the top for the first unticked item
    (a side session leaves it alone; see "Side by side"):
    - a task: the model on its card, and a message of the form "Read PLAN.md
@@ -322,7 +330,7 @@ passes two checks before it is sent to the owner:
    STYLE.md's ranges; an OUT piece is fixed or named in the sheet's tap
    question, never sent silently. CI lists what a push puts out of range on
    its summary page ("Style check"; it never fails the run).
-2. **The art lead.** The `art-lead` agent (`.claude/agents/art-lead.md`)
+2. **The art lead.** Weatherby, the `art-lead` agent (`.claude/agents/art-lead.md`)
    gets the sheet, which shows the board's Yes row beside the draft, and
    answers PASS or REVISE with at most five fixes, each naming a STYLE.md
    rule. On REVISE the session fixes them in one more draft round and
@@ -344,6 +352,42 @@ sheet's verdict (`--record`); `--status` lists what is sent back,
 unreviewed or changed (CI's summary shows it under "Style check"). The
 first pass over everything ran on 2026-12-03 (121 of 228 sent back);
 Gate 13c filed T103–T106's pieces as passed.
+
+## Reviewers (owner, 2026-12-04)
+
+The art lead showed that a cheap check before the owner sees a draft
+saves whole rounds of their time, so the team has a few more, each
+judging one thing only. Every reviewer answers in a fixed short form
+(PASS or REVISE, at most five fixes, each naming its rule), never edits
+files, runs on Sonnet (its file's `model`) and sends a draft back once at
+most; the session fixes and sends the next draft to the owner whatever
+the second verdict. Verdicts go in the Log beside the owner's answer. The
+owner has the final say.
+
+| Reviewer | Judges | Form | When |
+|---|---|---|---|
+| **Weatherby**, the art lead | the look of new world art, against STYLE.md | agent `art-lead` | every draft sheet of art ("Style") |
+| **The Surveyor** | a place's layout from the game camera | agent `surveyor` | every draft of a place ("Places made for the camera") |
+| **The Quartermaster** | the phone budget: draw calls, texture memory, logic, texture sizes, the web build | script `tools/budget.py` | every CI run (summary page, "Budget"); recorded at the end of every card (below) |
+
+The Quartermaster warns at 80% of a limit (WARN) and when a number moved
+more than 20 draw calls or 5 MB since the last recorded card (GREW); a
+WARN or GREW is one Parking lot line for the next gate. At the end of a
+card whose CI run is green, record it as the new baseline with the Log
+row: `python3 tools/budget.py --run <CI run number> --record <card>`
+(reads the run's job log through `gh`; commit `tools/budget.json` with
+the Log row). Its history shows which recorded card moved texture memory
+most.
+
+To come, written as cards at a gate when their work starts (Later):
+**the Notary** (originality and licences: every new PNG and OGG credited
+CC0 or OFL in its `CREDITS.md`, a script; new names, NPC lines and item
+text free of Mir's and other games', an agent), **the Gilder** (the HUD
+and panels against the mock-up at phone size, with the UI cards),
+**the Regular** (a player's eye on the bot's shots and the effects
+sheets: tells, HP bars, the way out; with the dungeons' polish), and a
+gotchas lint (CLAUDE.md's "Hard-won gotchas" as a CI script: local
+arrays in shaders, `mat2` uniforms, `FileAccess` on `res://`).
 
 ## Places made for the camera (owner, Gate 13)
 
@@ -411,6 +455,12 @@ characters); what we take from Mir is how it made its maps.
 - **A test.** A route-view test checks that no tile of the main routes is
   hidden by a building drawn in front of a hero standing on it (T92's
   `town_view.gd`).
+- **The Surveyor** (owner, 2026-12-04). Before the owner sees a draft of
+  a place, the `surveyor` agent (`.claude/agents/surveyor.md`) gets the
+  sheet of in-game shots, the card's name and one line on what the place
+  is for, and answers PASS or REVISE against this section, as the art
+  lead does for the look ("Reviewers"). A card that also makes new art
+  sends its art sheet to Weatherby as well.
 
 ## Web build on itch.io
 
@@ -1026,6 +1076,8 @@ setup a run):
 
 ## Parking lot (one line each; reviewed at gates)
 
+- Budget (the Quartermaster's first report, CI run 392, T109): texture memory 79-80 MB in the province's barrows, about 80% of the 100 MB limit (WARN at run 392; 68 MB at T99, a step of 1-4 MB with each re-render card since); Saltmere loads in ~310 ms (CLAUDE.md: ~130); web build 106 MB (62 at run 151): for Gate 13d.
+
 - Rock kit (T108, filed HELD): the art lead's points still open at draft 2 (the tall `y2`, corner and end read as slab, chimney and blade; the crags as thin spires; a dark strip along the foot) and the dark scalloped rings in the water under every shore piece in `rock_kit5.png`: for Gate 13d.
 - Quay and timber (T109, filed HELD): the art lead's points still open at draft 2 (the jetty's and boardwalk's planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); `timber.png`'s north gate and north-east platform crops missed the pieces (seen in `timber_draft2.png`): for Gate 13d.
 
@@ -1035,6 +1087,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-04 | Reviewers (owner request) | DONE | ~30 | CI run 400 green on the PR (39d0e04): all tests pass; the new Budget step on the summary page (worst 254 draw calls, 79 MB) | Top model. Owner: name the art lead and add other review roles ("All of this sounds great, proceed"). The art lead is Weatherby (`art-lead.md`, the id unchanged); the Surveyor (`.claude/agents/surveyor.md`: a place's layout from the game camera, PASS or REVISE against "Places made for the camera"); the Quartermaster (`tools/budget.py`, a CI step "Budget": draw calls, texture memory, logic, load time, web build and texture sizes against the limits, WARN at 80%, the change since the last recorded card in `tools/budget.json`, seeded from run 392 and the Log's T99-T108 figures). A "Reviewers" section; the Notary, the Gilder, the Regular and a gotchas lint to come as cards at a gate. Its first report: texture memory at 80% (Parking lot). Next session unchanged (T110). |
 | 2026-12-04 | T109 The quay, the gates and the island's timber | DONE | ~100 of 70 | CI run 392 green on the PR (36c3753): all 28 tests pass, `rocks`, `town_view` and `boat` too; worst draw calls 254, texture memory 80 MB | Top model. `render_rocks.py` `block()` sweeps a chamfered, chipped, checked, sagging section along every timber and stone (`hewn_post`, `lashing`, `pile_weed`, `joint_weed`): the quay's stones on tilted beds, some split, a damp band, weed in the joints, its coping varied and set unevenly with moss over the lip, its stair coursed under worn dished treads; the gates hewn, pegged and strapped, a brace a leaf; the platforms leaning, X-braced and lashed; the boardwalk's and jetty's planks of varied width and tone, sagging between leaning, wet, weedy piles. Four drafts (`timber_draft*.png`): the art lead REVISE on drafts 1 and 2 (open points to the Parking lot); the owner on draft 2: "The texture of the boardwalk is different to the stairs and jetty" (the jetty's planks lifted to the boardwalk's tone, `JETTY_LIFT`); on draft 3: "The quay needs more work, only one side has been re-rendered" (draft 4 the whole quay); on draft 4: "Yes, render on Kaggle". Kaggle stayed queued over an hour; the owner: "Still queued, render here": the 21 renders here in 10 min (estimated ~21). Footprints as before (`KEEP_FOOT` keeps the quay's and the jetty's where the new rays differ by a cell). Art check: all 21 PASS. Ledger: the 15 pieces filed HELD (the art lead's last word REVISE, the owner's pass). Over budget: four draft rounds, two art-lead rounds, the Kaggle setup and wait. |
 | 2026-12-04 | T108 Rock kit v4 | DONE | ~135 of 80 | CI run 390 green on the PR (b927f6a): all tests pass, `rocks` and `town_view` too; worst draw calls 255, texture memory 79 MB | Top model. The ground layers at the foot (skirt, shallows, foam, a tread's moss) are their own material kinds: the stripes and pale squares came from a few sine waves in vertex alpha, now a smooth envelope broken per pixel by fBm noise in the material; ends get fallen stone (`end_heaps`), short runs' stones shrink to fit, crags stand on lying boulders, plants capped at 1.15x real size and no sorrel, wrack as clumps of blades, boulders their own foam, sand, weed and soil, the flight's steps vary under one cap each (chipped round nosing, a hollow, a slope, moss). Three drafts (`rock_kit5_draft*.png`): the art lead REVISE on drafts 1 and 2 (open points to the Parking lot); the owner on draft 2: "Nearly done, where a cliff or any texture meets salt water the texture cannot be grass" (draft 3: a shore face's grass ends where its lip meets the sea, `gen_world.py` turns grass touching the sea to sand, 247 tiles, and `gym_rocks` too). Full set on Kaggle (~70 min against 1.5-2 h estimated; branch `kaggle-render-20261204-0945` merged; footprints as at draft 3, `gym_rocks` re-keyed for the crags' and tall ends' new offsets). Art check: only T109's quay pieces OUT. Ledger: the 52 pieces filed HELD (owner, asked: "HELD as they are"; recording them PASS was refused by this session's permission check). Over budget: three draft rounds, two art-lead rounds, the owner's Kaggle setup (a ConcurrencyViolation, the full cell) and the 70-minute wait. |
 | 2026-12-04 | Gate 13c review | DONE | ~45 | none run (no game code); CI run 383 green on the PR (032631e: it changes `build.yml`'s summary step); `main` green (run 382, T106's merge) | Top model. Step check: `main` at T106's merge (#170), no open pull request. The owner's message carried the template's "<owner fills in>", so two rounds of tap questions. Town: "Need more work" on the rocks, stairs and quay and on the island and lighthouse (no detail typed). Salts: "Yes, as they are". Palette: "No perceived change" again; it loads (T94b's test), but built from our own shots it moves `palette.png` by 3-6/255 on average: off for good (owner), its code to Later. Unmerged branches: T101's session went on after PR #165 merged (2026-12-03, on the owner's word: STYLE.md's rule 5 "Not blocky", `tools/style_review.py` and its ledger, the art lead over all 228 assets, 107 PASS and 121 REVISE, re-render cards T103-T113, the art lead on Sonnet, where renders run) and never had a pull request, while T102's shorter list ran on `main` as T103-T106. Asked, the owner: "Bring in, before dungeons"; the boar, blades and fox kept at T102 and T106: "Re-render them too". Merged here (`style_check.py`'s `EXCEPT` keeps only the art lead's: the crates, the rusty blade); T103-T106's 24 pieces filed PASS in the ledger (109 REVISE left); the branch's cards re-written as T108-T114 (the owner's two areas first), then GATE 13d, before the dungeons; the crag blocks and the Warrens' art joined T107. T104's branch held T104b (owner request, low priority): in the queue after Gate 14, with T104's Parking lot line (the hull walkable). Other branches' Log rows (T100's CI runs, T104's run 373, T105's) folded into the archived rows; those branches, T94b's two copies, the Kaggle page's first copy and Kaggle's test branches on the stale list. Since Gate 13b: T94b ~14 of 20, T95 ~40 of 50, T96 ~46 of 60, T97 ~85 of 65, T98 ~80 (stopped) and ~115 of 70, T99 ~175 of 75, T100 ~125 (stopped) and ~185 of 70, T100c ~30 of 40, T100b ~85 of 60, T101 ~30 of 30, T102 ~27 of 25, T103 ~75 of 60, T104 ~120 of 60, T105 ~75 of 60, T106 ~85 of 60, T69 ~45 of 50: ~1,440 calls on ~855 of budget; the code cards kept theirs, the art cards ran 1.2-2.6x (the owner's draft rounds, the art lead's revise rounds, the renders' waits), so T108-T114 are budgeted 50-80. Parking lot cleared: the hull into T104b, the unused tufts into T111, T96's load time into Gate 14, `style_board.py`'s No row to Later. Archived Gate 13b's note and fixes, the style gate and fixes, T69, Gate 13c's line and their Log rows. |

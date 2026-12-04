@@ -12,6 +12,8 @@ const TILE_M := 1.05                   # a tile's edge
 const CAP_M := 0.6                     # the steepest rise toward the viewer along x or y (32 px a step would fold)
 # toward the light: against Props.SUN's shadow (grid -y), 45 degrees up
 const LIGHT := Vector3(-0.134, 0.693, 0.708)
+const RELIEF := 2.2                    # slopes shaded as if this much steeper (the Surveyor, draft 1: the valley and the
+#                                        moor's rise didn't read at 1:1 or zoomed out)
 
 var w := 0
 var h := 0
@@ -54,6 +56,6 @@ func lift(g: Vector2) -> float:
 func shade(g: Vector2) -> Color:
 	var dx := (metres(g + Vector2(0.5, 0)) - metres(g - Vector2(0.5, 0))) / TILE_M
 	var dy := (metres(g + Vector2(0, 0.5)) - metres(g - Vector2(0, 0.5))) / TILE_M
-	var n := Vector3(-dx, -dy, 1.0).normalized()
-	var k := clampf(n.dot(LIGHT) / LIGHT.z, 0.42, 1.3)
+	var n := Vector3(-dx * RELIEF, -dy * RELIEF, 1.0).normalized()
+	var k := clampf(n.dot(LIGHT) / LIGHT.z, 0.3, 1.45)
 	return Color(k, k, k, 1.0)

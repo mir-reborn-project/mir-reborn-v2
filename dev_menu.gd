@@ -130,6 +130,7 @@ func _build_go() -> void:
 		{"label": "Gym: Rocks", "map": "gym_rocks", "ch": "S", "dist": 0},
 		{"label": "Gym: Cove (scale)", "map": "gym_cove", "ch": "S", "dist": 0},
 		{"label": "Gym: Hills (heights)", "map": "gym_hills", "ch": "S", "dist": 0},
+		{"label": "Gym: Blend (heights + rocks)", "map": "gym_blend", "ch": "S", "dist": 0},
 		{"label": "Odric", "map": "saltmere", "ch": "M", "dist": 1},
 		{"label": "Warden Hale", "map": "saltmere", "ch": "Q", "dist": 1},
 		{"label": "Tolvar", "map": "saltmere", "ch": "q", "dist": 1},

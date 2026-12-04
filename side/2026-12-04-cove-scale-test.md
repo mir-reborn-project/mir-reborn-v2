@@ -12,3 +12,18 @@ Parking lot:
 - 2026-12-04 · dev_menu.gd's Go tab is a fixed list and held no gym_rocks, gym_cove or gym_hills, so the owner couldn't
   reach the test maps in the web build: added "Gym: Rocks", "Gym: Cove (scale)", "Gym: Hills (heights)" (checked
   headless: each lands the hero on its map's S).
+
+- 2026-12-04 · gym_blend draft 1 (owner: "Can I see a blend of that with our rendered rocks?"): `tools/gym_blend.py` →
+  `data/gym_blend.gd`, Dev menu → Go → "Gym: Blend (heights + rocks)", shots `GYM=gym_blend` hills_preview.gd, sheet
+  `tools/mockups/blend_test.jpg`. gym_hills's land with the kit's shore faces along the coast (tall west, stepping down
+  to 2.66 m before the cove; the east coast 2.66 m with a flight), tors, outcrops and a tall band with a flight inland;
+  every piece on a flat pad (footprint + 1 tile, blended over 11; a pad never moves: land down-screen of it is capped
+  to it, land up-screen too low for it raised). Taps pass, no folds, every route reached. Surveyor: REVISE.
+- Parking lot, gym_blend draft 2 (the Surveyor's five): break the west cliffs' even rhythm (one hump and a long run,
+  or two close, a different variant, one a tile up-screen); the cove's walls not a mirrored V (the east wall shorter or
+  lower, another corner, or ending in boulders); the band on a slope rising to a ridge (land up-screen 1-2 tiles
+  higher, the pad's blend wider down-screen, scree at its foot, outcrops capping its ends); tors and outcrops in
+  clusters on slope shoulders (outcrops and boulders at each foot), not single on the lawn; the land behind the tall
+  faces rising in its first 3-4 tiles so a ridge shows above the cliff. Also open: the soft dark patches are
+  elevation.gd's shade (RELIEF 2.2, light mostly from +y) on steep ground falling toward +x: a softer floor than 0.3
+  would change gym_hills too (the owner's call).

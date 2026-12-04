@@ -44,6 +44,8 @@ const FLOOR_SPAN := 8.0     # floor.png covers 8x8 tiles
 const GROUND_LAYER_PX := 384   # ground texture size in the splat Texture2DArray
 const GroundShader := preload("res://ground.gdshader")
 const Gyms := preload("res://data/gyms.gd")
+const Elevation := preload("res://elevation.gd")
+const CORNER := [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]   # a diamond's, in grid units
 const Interiors := preload("res://data/interiors.gd")
 const Maps := preload("res://data/maps.gd")
 const Props := preload("res://data/props.gd")
@@ -312,6 +314,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 
 # T60: a map from its definition, so tests can load made-up maps (big_map.gd tiles Saltmere 4x4).
 func load_map_def(id: String, def: Dictionary, at) -> void:
+	game.elev = Elevation.new(def["heights"]) if def.has("heights") else null
 	for m: Dictionary in game.monsters:
 		(m["spr"] as Node).queue_free()
 	game.monsters.clear()
@@ -1506,7 +1509,7 @@ func build_water() -> void:
 		var pts := game.diamond(game.grid_to_screen(Vector2(t)))
 		var gc := ground_corners(t)
 		for k in [0, 1, 2, 0, 2, 3]:
-			verts.append(pts[k])
+			verts.append(pts[k] if game.elev == null else pts[k] + Vector2(0, game.elev.lift(Vector2(t)) - game.elev.lift(Vector2(t) + CORNER[k])))
 			uvs.append(uv_of(gc[k], g))
 	for r: Rect2 in sea_past(g):
 		var gc := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
@@ -1803,6 +1806,7 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 	var water := game.ground_names.find("water")
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()
+	var shades := PackedColorArray()
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var t := Vector2i(x, y)
@@ -1811,14 +1815,22 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 				continue
 			var pts := game.diamond(game.grid_to_screen(Vector2(t)))
 			var gc := ground_corners(t)
+			if game.elev != null:      # each corner at its own height, shaded by its slope (elevation.gd)
+				var c0: float = game.elev.lift(Vector2(t))
+				for k in [0, 1, 2, 0, 2, 3]:
+					verts.append(pts[k] + Vector2(0, c0 - game.elev.lift(gc[k])))
+					uvs.append(gc[k])
+					shades.append(game.elev.shade(gc[k]))
+				continue
 			for k in [0, 1, 2, 0, 2, 3]:
 				verts.append(pts[k])
 				uvs.append(gc[k])
 	if verts.is_empty():
 		return
-	var white := PackedColorArray()
-	white.resize(verts.size())
-	white.fill(Color.WHITE)
+	var white := shades
+	if white.is_empty():
+		white.resize(verts.size())
+		white.fill(Color.WHITE)
 	var m := make_mesh(verts, white, uvs)
 	var chunk := ci as Chunk
 	chunk.meshes = [m]

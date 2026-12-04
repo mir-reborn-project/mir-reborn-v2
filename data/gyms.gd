@@ -4,9 +4,16 @@
 #   gym_lineup: NPCs, monsters (dummies) and props in rows at real size, Saltmere look.
 #   gym_town_kit (T91): every town kit piece and one-off, rendered together, in three rows.
 #   gym_rocks (T93b): the rock kit, a plateau on grass and the shore set along the sea (tools/render_rocks.py).
+#   gym_cove (owner request, 2026-12-04): a north-Cornish coast at Mir's scale from today's rock kit, a test
+#     (tools/gym_cove.py; shots tools/tests/cove_preview.gd): sea cliffs, a cove, a valley, three tiers.
+#   gym_hills (owner request, 2026-12-04): the same coast with the land's own heights (elevation.gd), a test
+#     (tools/gym_hills.py; shots tools/tests/hills_preview.gd): cliffs that rise and fall, a valley down to a cove.
 #   gym_arena:  a bare 14 x 14 floor in a wall ring, Warrens look; use the Spawn buttons.
 
 #   gym_grounds12 (T62): twelve stripes of ground, one per texture, for ground.gdshader's 12-ground limit.
+
+const Cove := preload("res://data/gym_cove.gd")
+const Hills := preload("res://data/gym_hills.gd")
 
 const GYMS := {
 	"gym_grounds12": {
@@ -224,6 +231,45 @@ const GYMS := {
 			"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 			"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 		],
+	},
+	# A cove at the foot of a valley, sea cliffs either side and two more tiers of tall faces up to a moor with tors:
+	# the rows and rocks come from tools/gym_cove.py.
+	"gym_cove": {
+		"name": "Cove (scale test)",
+		"theme": "saltmere",
+		"ambient": Color(1, 1, 1),
+		"respawns": false,
+		"default_ground": "grass",
+		"ground": {".": "grass", ",": "dirt", "_": "sand", "~": "water"},
+		"impassable_ground": ["~"],
+		"ground_span": {"grass": 1.9, "dirt": 1.24, "sand": 3.0, "water": 8.0},
+		"splat": {"relief": {"grass": 0.35, "dirt": 0.25, "sand": 0.2, "water": 0.0}, "warp": 0.45,
+			"warp_large": 1.2, "shore_calm": 1.0, "shore_warp": 0.22, "beach": ["sand"]},
+		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
+		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
+		"props": {"T": "tree", "b": "bush"},
+		"npcs": {"G": "sentry"},
+		"rocks": Cove.ROCKS,
+		"rows": Cove.ROWS,
+	},
+	# Heights on the flat plane (elevation.gd): the rows, heights and shot tiles come from tools/gym_hills.py.
+	"gym_hills": {
+		"name": "Hills (heights test)",
+		"theme": "saltmere",
+		"ambient": Color(1, 1, 1),
+		"respawns": false,
+		"default_ground": "grass",
+		"ground": {".": "grass", ",": "dirt", "_": "sand", "~": "water", "r": "rock_side", "k": "rock_top"},
+		"impassable_ground": ["~"],
+		"ground_span": {"grass": 1.9, "dirt": 1.24, "sand": 3.0, "water": 8.0, "rock_side": 3.0, "rock_top": 3.0},
+		"splat": {"relief": {"grass": 0.35, "dirt": 0.25, "sand": 0.2, "water": 0.0, "rock_side": 0.6, "rock_top": 0.6},
+			"warp": 0.45, "warp_large": 1.2, "shore_calm": 1.0, "shore_warp": 0.22, "beach": ["sand"]},
+		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
+		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
+		"props": {"T": "tree", "b": "bush"},
+		"npcs": {"G": "sentry"},
+		"heights": Hills.HEIGHTS,
+		"rows": Hills.ROWS,
 	},
 	"gym_arena": {
 		"name": "Arena",

@@ -639,11 +639,11 @@ def lay_face(parts, rng, o, t, n, s_a, s_b, origin, unit, h=None, zbase=0.0):
                 up = np.array([0, 0, 1.0])
                 ln = (z1 - z0) * rng.uniform(0.5, 1.0)
                 joint_weed(parts, o + t * a2 + n * 0.018 + up * (z0 + zbase), up, t, ln, rng.uniform(0.05, 0.09),
-                           [0.32, 0.33, 0.16] if ci == 0 else [0.42, 0.46, 0.24])
+                           [0.26, 0.27, 0.14] if ci == 0 else [0.29, 0.31, 0.17])
             if ci == 1 and rng.random() < 0.35:                               # and along a bed joint
                 ln = (b2 - a2) * rng.uniform(0.3, 0.8)
                 joint_weed(parts, o + t * (a2 + rng.uniform(0, b2 - a2 - ln)) + n * 0.018 + np.array([0, 0, z0 + zbase]),
-                           t, np.array([0, 0, 1.0]), ln, rng.uniform(0.04, 0.07), [0.36, 0.38, 0.18])
+                           t, np.array([0, 0, 1.0]), ln, rng.uniform(0.04, 0.07), [0.27, 0.28, 0.15])
 
 
 def lay_coping(parts, rng, o, t, n, s_a, s_b, origin, unit, h=None):
@@ -665,20 +665,20 @@ def lay_coping(parts, rng, o, t, n, s_a, s_b, origin, unit, h=None):
         bot = (lambda f, top=top: max(0.0, top(f) - COPE_T))
         qstone(parts, o, t, n, a + g0, b - g1, None, None, COPE_D, rng, tn, cls="top", chamfer=0.04, out=COPE_OVER,
                zlo=bot, ztop=top, rough=0.01, ends=0.025, chip=0.085, cracks=(1,) if rng.random() < 0.3 else ())
-        if float(hh((a + b) / 2)) > 0.5 and rng.random() < 0.55:       # moss over the lip, on the top and down the front
+        if float(hh((a + b) / 2)) > 0.5 and rng.random() < 0.35:       # moss over the lip, on the top and down the front
             x0_ = rng.uniform(a, max(a, b - 0.3))
             ln = rng.uniform(0.2, min(0.8, b - x0_ + 0.01))
             wm = rng.uniform(0.1, 0.22)
             zt0 = top((x0_ - a) / (b - a))
-            joint_weed(parts, o + t * x0_ + n * (COPE_OVER - wm / 2) + up * (zt0 + 0.006), t, n, ln, wm, [0.44, 0.48, 0.24])
+            joint_weed(parts, o + t * x0_ + n * (COPE_OVER - wm / 2) + up * (zt0 + 0.006), t, n, ln, wm, [0.27, 0.29, 0.16])
             dr = rng.uniform(0.06, 0.18)
             joint_weed(parts, o + t * (x0_ + ln / 2) + n * (COPE_OVER + 0.014) + up * (zt0 - dr), up, t, dr,
-                       ln * rng.uniform(0.4, 0.8), [0.4, 0.44, 0.22])
+                       ln * rng.uniform(0.4, 0.8), [0.25, 0.27, 0.15])
         if b < s_b - 1e-6 and float(hh(b)) > 0.5:
             if rng.random() < 0.45:
                 ln = rng.uniform(0.12, COPE_T + 0.1)
                 joint_weed(parts, o + t * b + n * (COPE_OVER + 0.02) + up * (float(hh(b)) - ln + 0.01), up, t, ln,
-                           rng.uniform(0.04, 0.07), [0.42, 0.46, 0.24])
+                           rng.uniform(0.04, 0.07), [0.27, 0.29, 0.16])
             if rng.random() < 0.35:
                 bank_tufts(parts, rng, [o + t * b + n * rng.uniform(-COPE_D + 0.12, -0.05) + up * float(hh(b))])
 

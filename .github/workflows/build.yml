@@ -235,6 +235,7 @@ jobs:
           fi
           out=$(python3 tools/style_check.py --changed "${base:-HEAD~1}" 2>/dev/null | grep -v '^PASS' || true)
           { echo "### Style check"; echo '```'; echo "${out:-all in range}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "Art review ledger:"; echo '```'; python3 tools/style_review.py --status 2>/dev/null | grep -v '^  NEW \|^  CHANGED' | head -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # Browser build of every green push, for the owner's draft itch.io page
       # (channel html5, last push wins). Skips quietly until the secret exists.

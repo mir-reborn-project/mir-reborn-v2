@@ -8,13 +8,13 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T106) has a green CI check, then merge it (never a red one); its "Style check" step on the summary page should read "all in range" or list only what the push changed. Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for ten minutes, using the dev menu to reach anything far away: Gate 13c's line in the queue says what to look at.
+- **Before starting:** check that this session's pull request (the Gate 13c review) has a green CI check, then merge it (never a red one); it changes `build.yml`'s summary step, so it has a check, and that run's "Style check" also lists the art review's ledger. No need to play: the next gate is 13d, after T108–T114.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Gate 13c review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T108 Rock kit v4: the shallows, the foot and the stairs (every rock piece the art lead sent back, T99's choices kept). One task, then open a pull request and stop.
 
-- **No side card for now:** T69 is in (PR #145).
+- **No side card for now:** the re-render cards run one at a time.
 
 ## How a session works
 
@@ -55,7 +55,14 @@ it unless a card points you there (gate reviews may grep it).
    #83, closed), `ccr-ec649c0a-gdjer8` (T74's branch: its
   last commit parked the wildlife flake, fixed 2026-11-22), `ccr-07ec8c01-8hbsr9` (T64b's first copy, PR #119,
    closed), `ccr-9f1aacbd-tk8w7d` (T94's first copy, PR #141, closed at
-   Gate 13b), and every
+   Gate 13b), `ccr-b09a8148-7f0pjz` (the Kaggle page's first copy,
+   carried into PR #149), `ccr-b195f615-kosvoj` and
+   `claude/palette-exported-builds-ycxsxk` (T94b's copies; T94b reached
+   `main` with T95), `ccr-5e1ea272-djz1sq`,
+   `claude/island-jetty-stair-n518rq`, `ccr-3f7c3b85-4x7kct` and
+   `ccr-2bdc2b30-y63x7s` (Log rows' CI results and T104b, folded in at
+   Gate 13c), `kaggle-render-20261201-1036` and `-1037` (Kaggle's first
+   test), and every
    branch with no history in common with `main` (`git merge-base` fails:
    sessions of 2026-11-14 and 15). Never do a task that
    a Log line on any unmerged branch already reports as DONE, or that an
@@ -78,10 +85,10 @@ Godot editor): everything they see comes through CI builds.
 Some cards may run in sessions at the same time, so Mir's scale goes
 faster:
 
-- **Which cards.** At Gate 13b (owner: the look fixes on the main line,
-  the supply run beside them): T69 may run beside the Gate 13b fixes
-  (T94b–T100c); nothing else. A gate may mark cards that can run side by
-  side; no card after a `GATE` starts before that gate's review.
+- **Which cards.** At Gate 13c: none (the re-render cards T108–T114 each
+  wait on the owner's taps, and two renders at once overwrite
+  `data/props.gd`). A gate may mark cards that can run side by side; no
+  card after a `GATE` starts before that gate's review.
 - **Main line and side.** The first unticked card is the main line; any
   other card allowed above is a side card. A side session works like any
   other (tick, Log row, pull request, final message) but leaves "Next
@@ -324,6 +331,20 @@ passes two checks before it is sent to the owner:
    owner's answer. It judges look only, never the card's choices; the
    owner has the final say.
 
+**The art lead runs on Sonnet** (its file's `model`, whatever the
+session's model): the first full review (15 sheets, 2026-12-03) ran on
+Opus and cost about 1.4M tokens; a card's own sheet is one review of a few
+pieces, and it stays on the sheet (at most five other files opened).
+
+**Everything is reviewed** (owner, 2026-12-03: "set it up so everything
+is systematically reviewed"; brought to `main` at Gate 13c):
+`tools/style_review.py` keeps the art lead's verdict per asset in
+`tools/style_ledger.json`; a card that adds or changes art files its
+sheet's verdict (`--record`); `--status` lists what is sent back,
+unreviewed or changed (CI's summary shows it under "Style check"). The
+first pass over everything ran on 2026-12-03 (121 of 228 sent back);
+Gate 13c filed T103–T106's pieces as passed.
+
 ## Places made for the camera (owner, Gate 13)
 
 T64b's town was approved as a plan drawn from above and failed in the game
@@ -403,609 +424,328 @@ be checked before merging; the top-left corner shows which build it is
 Milestones 1–13, the Gate 11 fix, Gate 12 and its fixes (T82–T84), Gate
 12b and its fixes (T85–T87), Gate 12c and its fixes (T88–T89), Gate 12d
 and its fix (T90), Mir's scale's engine and province (T59–T68), Gate 13
-and its fixes (T91–T94) are in `PLAN_ARCHIVE.md`.
+and its fixes (T91–T94), Gate 13b and its fixes (T94b–T100b), the style
+gate and its fixes (T101–T106), the supply run (T69) and Gate 13c's line
+are in `PLAN_ARCHIVE.md`.
 T31 (forge glow) is a tweak: the owner sets the light in the dev menu
 (Lights tab) and pastes the Copy lines into a tweak session. T32 (people
 at home) waits in Later until after the slice (owner, Gate 8).
 
-Gate 13b, 2026-11-28 (the owner played the web build from a new save,
-not yet the phone; three rounds of tap questions over T93c's and T94's
-sheets): the town's buildings pass. Owner: "Building style and
-positioning is great"; "Details good". Three things next: "the town needs
-a better looking perimeter" (a wooden rampart, rendered, chosen over a
-low stone wall or none); "The sea meeting the land need a lot more
-attention" (all four offered: the quay's edge, the beach's edge, the
-water itself, the black past the map's edge); "The cobbles are great but
-thought is needed as to what areas would and should be cobbled". The
-rocks: "Good upgrade, needs more work for a more seamless look. Im not
-after perfection in an isometric game but a better blend"; "Rock stairs
-need to be done again, stairs following face not as if carved from
-protrusion"; "Lighthouse should be twice the [size] and on an actual
-peninsula headland possibly island with causeway". So the province's
-crags wait for the blend (Later). The palette: "Couldnt tell much of [a]
-difference. Possible user issue": not the owner's; the merged T94 reads
-its lookup from the PNG file, which an exported build doesn't hold, so on
-itch.io and in the APK it never loaded (T94b). Play: both mouths found,
-the walk right (kept); no stutter or long loads in the web build;
-levelling and how the grounds toughen not judged (not played up from
-level 1: Gate 14); the spread of monsters "feels fun but not like mir. I
-dont mind the poe packs" (kept). Recorded, "No rush to implement this but
-needs to be recorded": native creatures near town to level the first few
-levels on, repeatable trade quests for their meat and skins, and
-gathering such as tree chopping (Later). Order (owner): the look fixes on
-the main line and the supply run (T69) beside them, then Gate 13c, then
-the dungeons (T70–T73). PR #141 (T94's first copy) closed on the owner's
-word.
+Gate 13c, 2026-12-04 (the owner's message carried the template's "<owner
+fills in>", so the review asked with two rounds of tap questions): the
+town does not pass yet. Owner: "Need more work", on "Rocks, stairs,
+quay" and "Island and lighthouse" (no detail typed: the cards below take
+the art lead's reasons). Salts: "Yes, as they are". The palette: "No
+perceived change" again. It loads (T94b's test), but built from our own
+shots it moves the picture very little (on `palette.png`, 3-6/255 on
+average, 12-13% of pixels more than 8/255): off for good (owner), its
+code out in Later. The art lead's review of every asset (owner,
+2026-12-03, made on T101's branch after PR #165 had merged: 121 assets
+sent back, re-render cards T103-T113) never reached `main`, where T102's
+shorter list ran as T103-T106; brought in here with its ledger, its cards
+re-written below, all before the dungeons (owner: "Bring in, before
+dungeons"). The boar, the bronze and fang blades and the many-tailed fox,
+kept at T102 and T106, are re-rendered too (owner: "Re-render them too";
+the fox keeps its tails; the rook passed the review). T104b (the wrecks'
+sand, owner after T104's pull request, low priority) sat on T104's
+branch, unmerged: in the queue after Gate 14.
 
-### Gate 13b fixes — the town's edges and the rocks
+### Gate 13c fixes — the art lead's list
 
-Judge the look at **1920×1080**:
-`xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`,
-and follow "Places made for the camera". The main line runs in this
-order (T100 needs T96's sea past the map's edge and T99's pieces); T69
-may run beside it ("Side by side"). Budgets are sized from Gate 13's
-run, where the art cards took 1.2–1.9× theirs (T93e 95 of 50): renders
-and preview rounds are where the calls go, so keep to the rounds a card
-names.
+Every asset the art lead sent back is on one card below
+(`python3 tools/style_review.py --status`: 109 REVISE at Gate 13c, each
+with its reason), grouped by the script that makes it: the owner's two
+areas first (the rocks, stairs and quay; the island and the lighthouse),
+then the rest of the town, then the people. The province's crag blocks
+(`rock_side`, `rock_top`: `^` and `C`) and the Warrens' art go with the
+dungeons (T107). Judge the look at **1920×1080**
+(`xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`)
+and follow "Places made for the camera". One card at a time: each waits
+on the owner's taps, and two renders at once overwrite `data/props.gd`.
+Every card:
 
-The town before anything else (owner, 2026-12-01: "Lets finish the town
-before we do other things"): the main line runs T94b–T100c, the style
-gate (T101–T102, owner, 2026-12-03: "Before") and Gate 13c before the
-dungeons; nothing is moved ahead of it.
+- keeps what the owner chose at a gate or in a draft round (the card
+  names it) and fixes how it is made: photographed materials, wear,
+  bevels, broken outlines, one sun (STYLE.md's rules 1-5; each asset's
+  reason is its line in `--status`);
+- renders a draft first, runs the art check and the art lead on its
+  sheet, then sends it to the owner ("A draft first", below); at most
+  three draft rounds before the owner's word;
+- renders the full set once, where "A draft first" says, then files the
+  verdicts: `style_review.py --record PASS <keys> -- "<card>: art lead
+  PASS on draft <n>; owner: <their words>"`, or `--record HELD <key> --
+  "<their words>"` for a piece the owner keeps as it is. It is done when
+  `--status` lists none of its assets as REVISE or changed;
+- has a budget from T103-T106's run (75-120 calls for budgets of 60:
+  draft rounds, the art lead's revise rounds and the renders' waits).
 
-**A draft first, then the full set once** (owner, 2026-12-01; T97–T100,
-which render new art). Before its full set a card renders the few pieces
-its "Draft" line names, at 8 samples (`RENDER_DRAFT=1`; 32 otherwise: the
-first card to need it adds the switch to `render_buildings.new_scene`,
-whose scene `render_rocks.py` uses too), places them in the gym or
-the town, and shoots them from the game camera at 1920×1080: one sheet
-`tools/mockups/<card>_draft.png` (the card's one look before its final
-one). From T101 the sheet passes the art check and the art lead first
-("Style"). The session sends the sheet to the owner with one or two tap
-questions and waits for the answer; the answer goes in the Log. A "no"
-means another draft round, never a full render. Then the full set renders
-once:
-- **on Kaggle's GPU** when `tools/kaggle_render.py` is on `main` (PR #149)
-  and the owner has done its one-time setup: the session commits its
-  scripts and pushes its branch, then gives the owner the two lines to set
-  in the notebook, `COMMAND = "python3 tools/<script> <args>"` and
-  `BRANCH = "<the session's branch>"`; when the owner says it has run, the
-  session fetches the `kaggle-render-*` branch the run's log names, checks
-  its renders and merges it into its own branch. The first card to use it
-  logs Kaggle's time beside the CPU's (`run_x4` 38 s, `tall_run_x4` 79 s);
-- **here on the CPU** as before otherwise, or if the Kaggle run fails.
+**A draft first, then the full set once** (owner, 2026-12-01; the render's
+place, owner, 2026-12-03: "Can this be coded in as procedure please").
+Before its full set a card renders the few pieces its "Draft" line names
+at 8 samples (`RENDER_DRAFT=1`; 32 otherwise), here, places them in the
+gym or the town and shoots them from the game camera at 1920×1080: one
+sheet `tools/mockups/<card>_draft.png` (the card's one look before its
+final one). The sheet passes the art check and the art lead first
+("Style"); the session sends it to the owner with one or two tap
+questions and waits; the answer goes in the Log. A "no" means another
+draft round, never a full render. Then the full set renders once, where
+its time here says (Kaggle saves hours of waiting, not usage: a render
+costs no tokens, and Kaggle costs the owner a step and ~4 minutes of
+setup a run):
+- **Estimate** the full set's time here: renders (each variant counts; a
+  character set counts once) × the time one takes here, at full samples
+  on this cloud's 4 cores. A kind with no time in the table: render one
+  piece of the set here first, time it and put the time in the table.
 
-- [x] **T94b The palette in exported builds** — model: Sonnet (budget 20)
-  — `sketch`
-  - Why: Gate 13b: the owner "couldn't tell much of a difference" in the
-    web build. `main.gd` reads `tiles/palette_lut.png` with
-    `FileAccess.file_exists` and `Image.load_from_file`, and an exported
-    build holds only a PNG's imported version, never the file, so on
-    itch.io and in the APK the lookup is never set.
-  - Load it as a resource (`preload`), its `.import` committed lossless
-    (`compress/mode=0`, no mipmaps) and kept by an exception in
-    `.gitignore` (`!tiles/palette_lut.png.import`), as PR #141 did. CI's
-    web job deletes every `.import` and imports again with its lossless
-    defaults, so the web build stays exact too.
-  - Test: new `tools/tests/palette.gd` (in `run_all.sh`): the preloaded
-    texture's image is 1024×32 and uncompressed, and eight cells equal
-    the PNG's own pixels (read with `Image.load_from_file`, which works
-    where the tests run). `PASS palette`. All tests pass.
-  - Images: none (nothing new on screen; the owner tries the toggle in
-    the web build at Gate 13c).
-  - Files: `main.gd` (the lookup's lines), `tiles/palette_lut.png.import`,
-    `.gitignore`, new `tools/tests/palette.gd`, `tools/tests/run_all.sh`,
-    `CLAUDE.md` (the `lighting.gdshader` line).
+  | Kind (script) | One render here |
+  |---|---|
+  | rock face, 128 px (`render_rocks.py`) | ~40 s (`run_x4` 38 s) |
+  | rock face, tall (`render_rocks.py`) | ~80 s (`tall_run_x4` 79 s) |
+  | quay, rampart, timber (`render_rocks.py`) | ~1 min |
+  | hedge (`render_rocks.py`) | ~50 s (T105) |
+  | building (`render_buildings.py`) | ~1 min (the 14 kit pieces ~12 min) |
+  | tree (`render_props3d.py`) | ~1.5 min |
+  | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
+  | decal (`render_props3d.py`) | not timed yet |
+  | character set (`render_chars.py`, every clip and direction) | not timed yet |
 
-- [x] **T95 The town's ground by use** — model: top model (budget 50) —
-  `final`
-  - Why: Gate 13b: "The cobbles are great but thought is needed as to
-    what areas would and should be cobbled." Today `tools/town.py`
-    cobbles the market, the quay, the whole road inland and the causeway;
-    the coast road east and two lanes are dirt, the rest grass and the
-    landing's sand.
-  - `tools/town.py`: the town's ground as a hand-written list of areas,
-    each with what it is for, like the buildings: cobbles only where
-    carts, barrels and crowds wear the ground hardest (the quay where the
-    boats unload, the market, the road's last stretch into it); packed
-    earth for the road inland above that, the coast road and the lanes,
-    worn to grass at their edges; a trodden path from each door to its
-    street; earth or soil in the yards and before the smithy; sand at the
-    landing; the causeway's set stones as now. Today's grounds only
-    (grass, dirt, cobble, sand, soil); `"splat"` and the decals tuned
-    where a border reads wrong.
-  - The editor loop (`town_preview.gd`): at least two rounds, each
-    overview viewed (as T92).
-  - Test: `town_view` passes; all tests pass.
-  - Images: the town zoomed out and the market and the road inland at
-    1920×1080 by day, one sheet `tools/mockups/town_ground.png`, viewed
-    once.
-  - Files: `tools/town.py`, `tools/gen_world.py`, `data/world_saltmere.gd`,
-    `data/maps.gd` (`"splat"`, `"decals"`), `tools/mockups/town_ground.png`.
+- **Over 20 minutes: Kaggle** (`tools/kaggle_render.py`). The session
+  commits its scripts, pushes its branch and gives the owner the two
+  lines to set in the notebook, `COMMAND = "python3 tools/<script>
+  <args>"` and `BRANCH = "<the session's branch>"`; when the owner says it
+  has run, the session fetches the `kaggle-render-*` branch the run's log
+  names, checks its renders (the art check, one look) and merges it into
+  its own branch. An estimate over 10 hours is split into commands under
+  10 hours each (Kaggle stops a run at 12 and gives ~30 GPU hours a
+  week). The Log row gives Kaggle's time beside the estimate.
+- **20 minutes or less: here**, as a background command (a foreground
+  one stops at 10 minutes).
+- **Here anyway** if a Kaggle run fails once, or the owner says "render
+  here".
 
-- [x] **T96 The water's edge** — model: top model (budget 60) — `final`
-  - Why: Gate 13b: "The sea meeting the land need a lot more attention."
-    The owner picked all four offered: the beach's edge (sand meets the
-    water in a flat line), the water itself (one dark colour with
-    blotches, no shallows), the black past the map (zoomed out, the sea
-    stops at the province's south edge), and the quay's edge (T97).
-  - The water (`water.gdshader`, `world.gd` `build_water`): shallows
-    lighter and clearer over sand near land, deepening to today's dark
-    further out (the distance to land baked at load, into the water
-    mesh's vertex colours or a small texture); a foam line along every
-    shore that laps in and out slowly and breaks into pieces, strongest
-    on the open sea, faint in the basin; today's blotches go if they are
-    what reads as blotches. The sand (`ground.gdshader`): a wet band above
-    the water line, darker and glossier, its top following the foam's
-    reach. The tide line: wrack and shingle along the landing and the
-    strand, as decals (rendered like T93e's dressing, or `gen_tiles.py`).
-  - Past the map: the water mesh runs on past the province's edges where
-    they are sea (the south edge and the sea's ends), far enough that no
-    black shows in `town_preview.gd`'s zoomed-out overview.
-  - Test: all tests pass; `perf_render`'s town spots under 400 draw
-    calls.
-  - Images: the landing and the basin at 1920×1080 by day and at
-    midnight and the town zoomed out, one sheet `tools/mockups/shore.png`,
+- [ ] **T108 Rock kit v4: the shallows, the foot and the stairs** —
+  model: top model (budget 80) — `final`
+  - Why: Gate 13c: the rocks and stairs "need more work" (owner). The art
+    lead (checked by eye): rows of pale, hard-edged squares in every
+    shore piece's shallows (`rock_shore_*`, `rock_tall_shore_*`); the
+    foot's shadow breaks into even stripes like floorboards
+    (`rock_run_y2`, `rock_run_y4`, `rock_step_down`); `corner_out`s with a
+    slab ledge across them, ends as flat wedges or knife-thin blades, the
+    `y2` runs flat slabs (`rock_tall_corner_out`, `rock_tall_end_l/r`,
+    `rock_tall_run_y2`, `rock_tall_shore_corner_in/out`,
+    `rock_tall_shore_end_l/r`, `rock_tall_shore_run_y2`); a drawn white
+    foam ring round `rock_shore_boulder_a/b`; `rock_boulder_b` unworn;
+    foil-like facets on `rock_crag_e`; a black shrub on `rock_outcrop_c`'s
+    sunlit side; a fern twice real size on `rock_outcrop_d`; the stairs
+    read as voxel steps (`rock_steps`, `rock_shore_steps`,
+    `rock_tall_steps`, `rock_tall_shore_steps`).
+  - Keeps T99's choices: the tone, the lip and the foot, the flight along
+    the face (round 6, "leave it like that"): its steps only lose their
+    sameness (heights and widths vary a little, nosings chipped and
+    rounded, hollows and moss on the treads), and the owner judges that
+    at the draft.
+  - The shallows' sand, stones and foam broken and blended (no hard-edged
+    patch); the foot's contact shadow smooth; corners and ends break
+    their lines with ledges, fallen stone and turf; the `y2` runs get the
+    `y4`s' boulders and recesses; shore boulders a ragged foam and a wet
+    line with weed; the shrub lit by the sun, the fern at its size.
+  - Draft: a shore run, a land `y4` run, a `corner_out` and a stair in
+    `gym_rocks`, and the island's faces from `town_preview.gd`'s
+    `town_head` (`tools/mockups/rock_kit5_draft.png`).
+  - Full set: ~85 renders at 40-80 s, ~1.5-2 hours: Kaggle. `gym_rocks`
+    and the island's chain re-laid only where footprints change.
+  - Test: `rocks.gd` and `town_view` pass; all tests pass.
+  - Images: `tools/mockups/rock_kit5.png` (`rock_kit4.png`'s two views),
     viewed once.
-  - Files: `water.gdshader`, `ground.gdshader`, `world.gd`
-    (`build_water`), `data/maps.gd` (`"splat"`, decals),
-    `tools/gen_tiles.py` or `tools/render_props3d.py` (the tide line),
-    `tiles/`, `tools/mockups/shore.png`, `CLAUDE.md`.
-
-- [x] **T97 The quay wall** — model: top model (budget 65) — `final`
-  - Why: Gate 13b: the quay's edge: its cobbles run straight into the
-    water. A harbour's quay stands on a wall of dressed stone, its face
-    to the water, which here is toward the camera.
-  - Kit pieces made with the rock kit's machinery (`tools/render_rocks.py`:
-    its camera, sun and passes, footprints by raycast, `JOINS`/`chain()`,
-    variants) in the town's look: courses of dressed granite (a CC0 Poly
-    Haven stone texture or scan), long coping stones along the top, iron
-    mooring rings and a few bollards, a dark wet band with weed and
-    barnacles at the waterline; the top about 1.2 m over the water.
-    Pieces: runs straight across the screen along the quay's line (x + y
-    constant: the rock kit's runs along x or y would zigzag there), the
-    turn down the basin's east side (seen edge on from this camera: a
-    coping and a wet foot), ends, and a flight of steps down to the water
-    that follows the face (the owner's rule for stairs, Gate 13b).
-  - `tools/town.py`: the quay's front and the basin's sides chained from
-    the pieces (the causeway's water side too if it reads better); the
-    fishing boats moored against the wall; the landing stays a beach.
-  - Draft: a straight run, the turn down the basin's side and the steps,
-    in place on the quay (`tools/mockups/quay_draft.png`).
-  - Test: `rocks.gd` covers the pieces (faces solid, the quay walkable to
-    its edge, the steps walkable to their last tread above the water);
-    `town_view` passes; all tests pass.
-  - Images: the quay from the market and the basin at 1920×1080 by day,
-    one sheet `tools/mockups/quay.png`, viewed once.
-  - Files: `tools/render_rocks.py`, `tiles/saltmere/` (new files),
-    `data/props.gd`, `tools/town.py`, `tools/gen_world.py`,
-    `data/world_saltmere.gd`, `data/gyms.gd`, `tools/tests/rocks.gd`,
-    `tools/mockups/quay.png`, `CLAUDE.md`.
-
-- [x] **T98 The rampart round the farm** — model: top model (budget 70) — `final`
-  - Draft rounds 2-5 (owner, 2026-12-01, over `tools/mockups/rampart_draft2.png`-`rampart_draft5.png`): round 2 (the
-    line round the farm, dark timber, regular stakes, the gate of stakes and rails): "Would like to see the wall on a
-    small rampart, if there is a dyke it needs to be on the outside. The corners need a rudimentary tower or just a
-    viewing platform. Doesnt need to be tall." Round 3 (a 0.6 m bank, no ditch, corner platforms): "Add a ditch
-    outside" (and, past the budget, "Carry on now"). Round 4 (the ditch outside: behind the north and west walls,
-    toward the camera on the east wall, its own pieces): "Why does the base of the palisade look jagged?" (the stakes'
-    shadow and a dark ditch floor meeting the map's ground in a ragged band). Round 5 (the ditch shallower and
-    lighter, the skirt wider and smooth): "Yes, render it".
-  - Why: Gate 13b: "the town needs a better looking perimeter"; the owner chose a wooden rampart, rendered.
-    Draft round 1 (2026-12-01, `tools/mockups/rampart_draft.png`: grey split stakes on today's `W` line, a gate with a
-    shingled roof and open board leaves): no. Owner: "Too close to the houses and not a consistent design"; asked
-    again: the rampart "maybe on the outside of the farm area"; inconsistent: the wood against the houses, the stakes
-    too irregular, the gate against the fence, and "No blocks whatsoever". Then (owner, 2026-12-01): "Redo T98 next".
-  - Kept from round 1 (PR #153): `render_rocks.py` `RAMPART` (`build_rampart`: stakes `PER_TILE` to a tile, two rails,
-    a grassed bank with nettles, tufts and stones, the noise fading at joins; footprint by tile, `'o'` an opening),
-    `world.gd` (`'o'` walkable and sorted as the piece; `rocklantern_` lit at night as T90's), `town.py`
-    `rampart_pieces()` (the chain), `town_preview.gd` (`town_gate`, `town_east`, `$SHOTS`).
-  - The line (`tools/town.py`): the rampart closes the town **and the farm north of it** (the hedged fields and the
-    farmhouse, town tiles x 4-41, y 22-42) and runs outside them, or in place of their outer hedges: up the west side
-    from the landing's beach, along the north past the fields, down past the fields' east hedge, then round the
-    open strip east of them (x 42-59) and down the east side to the shore. No building within 2 tiles of it (3 where a
-    door faces it). Gates where today's roads cross it, each a line in `GATES` with what it is for: the road inland
-    (the north gate, where it leaves the fields at x 20-24), the lane to the west, the coast road east, and the roads
-    north (y 19-21) and east (x 60-62) where the line meets them (the line may take a road inside rather than cut it).
-    The farmhouse gate and the wicket go (the farmhouse is inside). Today's `W` line (y 43, x 6 and x 58) goes: its
-    tiles become the ground beside them (`GROUND`), so the north row of houses backs onto the farm. "No blocks
-    whatsoever": no `W` left in Saltmere, its block in `data/maps.gd`, the `palisade_*` textures and
-    `gen_tiles.py palisade` go. Spawn lists inside the line move out past it (`gen_world.py`: the fox list at town
-    (29, 24) is in the fields). The editor loop (`town_preview.gd`): at least two rounds, each overview viewed.
-  - The look (`render_rocks.py`): one build, in the town's wood. The stakes, rails, posts and gate in the houses' dark
-    timber (`render_buildings.py`'s `timber_dark`: the town's `weathered_brown_planks` at its darkness, not greyed).
-    Regular stakes: one height (1.8 m), upright, evenly spaced, the same split section and axe point; only the grain
-    and a little tone vary (no leaning, broken, missing or patched stakes); variants differ in grain, tone and the
-    bank's dressing. The gate built like the fence: its posts two taller squared stakes of the same timber, its two
-    leaves panels of the same pointed stakes on the same two rails, swung open, a plain lintel beam of the same
-    timber, no roof; the lantern on its post as before. Pieces: runs along x and y (2 and 4 long, 3 variants),
-    the corners the line needs, ends at the shore, gates along x and y; lengths alternate so no run stands beside
-    itself.
-  - Draft: the whole set at 8 samples (`RENDER_DRAFT=1`, a few minutes here), so no `W` shows, on the new line: the
-    north gate from the road inland, the west gate from the lane, and the town and farm zoomed out, one sheet
-    `tools/mockups/rampart_draft2.png`, sent with one or two tap questions; a "no" means another draft round. Then the
-    full set renders here on the CPU (owner, 2026-12-01: "Render here").
-  - Test: `rocks.gd` `check_rampart` (as `check_quay`): every rampart piece in Saltmere's table placed, `'#'` solid,
-    `'o'` walkable, each gate passed from outside to inside; no `W` in Saltmere's rows; `gen_world.py`'s game checks;
-    `town_view` passes; the playthrough leaves by the north gate (it prints the gate tile it crossed); all tests pass.
-  - Images: the north gate from the road inland and the town and farm zoomed out at 1920x1080 by day, one sheet
-    `tools/mockups/rampart.png`, viewed once.
-  - Files: `tools/render_rocks.py`, `tiles/saltmere/` (new `rock_rampart_*`/`rockshadow_rampart_*`, `palisade_*`
-    gone), `data/props.gd`, `tools/town.py`, `tools/gen_world.py`, `tools/gen_tiles.py` (the palisade goes),
-    `data/world_saltmere.gd`, `data/spawns.gd`, `data/maps.gd`, `world.gd` (if needed), `tools/tests/rocks.gd`,
-    `tools/tests/playthrough.gd`, `tools/tests/town_preview.gd`, `tools/mockups/rampart_draft2.png`,
-    `tools/mockups/rampart.png`, `CLAUDE.md`.
-
-- [x] **T99 Rock kit v3: the blend and stairs along the face** — model:
-  top model (budget 75) — `final`
-  - Draft rounds (owner, 2026-12-01/02, over `tools/mockups/rock_kit4_draft.png`-`rock_kit4_draft6.png`; round 7 not
-    kept): round 1 (the lip's turf, the foot's skirt, a flight along the face of set stones; the tone rows): "Stairs:
-    rougher stone", tone c. Round 2 (rough set stones): no; asked: carve them from the face, fewer bigger slabs, a
-    shorter and narrower flight, less contrast (all four). Round 3 (one slab a step in the face's rock): "Nearly there,
-    now it needs the same texture as the surrounding rocks". Round 4 (the scans' photo on the slabs): "These look
-    placed, not carved. Why is the texture not matching?" (the rocks round them are photoscans; code-built slabs can
-    only wear a flat patch of that photo). Round 5 (each step carved from a scan): "Now the plinth that the stair sit on
-    needs to be softened", with boulders or the cliff "a continuous dappled texture". Round 6 (both: boulders along the
-    plinth, the sheet in the scans' stone): "The top step needs to return to the cliff in a more natural way, a long
-    shallow gradient". Round 7 (a ramp from the top step up to the lip): "Go back one that is not what I meant at all.
-    Go back to the previous render and leave it like that." Rendered as round 6, here on the CPU (owner: "Carry on,
-    render here", past the budget).
-  - Why: Gate 13b: "Good upgrade, needs more work for a more seamless
-    look. Im not after perfection in an isometric game but a better
-    blend." "Rock stairs need to be done again, stairs following face not
-    as if carved from protrusion."
-  - The blend where a piece meets the map: at its lip the raised ground
-    is the map's own, so the piece's top gives way to it (soil and tufts
-    over the edge, no band that reads as another ground: T93d's dark band
-    of sheet gone everywhere); at its foot scree, soil and grass spread
-    half a tile to a tile onto the lower ground and fade into it, the
-    contact shadow soft; its tone (the rock's grey and its crevices)
-    chosen in `--preview` rows beside the slice's cottage on the map's own
-    grass and sand.
-  - Stairs: every `steps` piece (land, shore, tall, tall shore) again as
-    a flight that follows the face: it climbs sideways along the face
-    from the foot at one end to the lip at the other, its treads cut into
-    the rock or set against it, nothing standing out in front; walkable
-    from foot to top (footprints by raycast, as now).
-  - Draft: a land run and a shore run with the new lip and foot, and one
-    new stair, in `gym_rocks`, with the `--preview` tone rows on the same
-    sheet (`tools/mockups/rock_kit4_draft.png`).
-  - All pieces re-rendered (~2 h on the CPU); `gym_rocks` and the headland's chain
-    (`tools/town.py` `POINT`) re-laid where footprints change.
-  - Test: `rocks.gd` passes (the new stairs climb; the 10% rule on the
-    plateaus); `town_view` passes; all tests pass.
-  - Images: `tools/mockups/rock_kit4.png`, the gym from `rock_kit3.png`'s
-    two views, viewed once.
   - Files: `tools/render_rocks.py`, `tiles/saltmere/rock_*` and
-    `rockshadow_*`, `data/props.gd`, `data/gyms.gd`,
-    `tools/tests/rocks.gd`, `tools/town.py`, `data/world_saltmere.gd`,
-    `tools/mockups/rock_kit4.png`, `CLAUDE.md`.
+    `rockshadow_*`, `data/props.gd`, `tools/tests/rocks.gd`,
+    `tools/town.py`, `data/world_saltmere.gd`, `tools/style_ledger.json`,
+    `tools/mockups/rock_kit5*.png`, `CLAUDE.md`.
 
-- [x] **T100 The island out at sea, its jetty and stair** — model: top
+- [ ] **T109 The quay, the gates and the island's timber** — model: top
   model (budget 70) — `final`
-  - Second run DONE 2026-12-02 after six draft rounds (owner, over
-    `tools/mockups/island_draft.png`-`island_draft6.png`): round 1 (the
-    stair down the south face): "Stair on the east face", the timber "Dark,
-    as now". Round 2: "Boardwalk is needed to continue passage from top of
-    stairs to front door. The back of the island doesnt look right. Scale
-    seems off, no cliff face from behind" (asked: a rocky rim and deep water
-    behind, a rendered boardwalk, carry on past the budget). Round 3 (the
-    boardwalk down the tower's side and along its front): "Straight to the
-    door", "Raise it on posts", "Wider, lighter planks". Round 4: "There
-    needs to be some continuity in the way the stairs turn the corner and
-    meet the house". Round 5 (one rail round the corner): "it stops to
-    short of the step. It should probably wrap around the entire island. If
-    it overlaps the stairs going up then maybe just three sides" (asked:
-    hugging the tower). Round 6: "Yes, render it".
-  - First run STOPPED 2026-12-02 after six draft rounds (owner, over
-    `tools/mockups/peninsula_draft.png`-`peninsula_draft6.png`): round 1
-    (a peninsula and an island side by side, a 25 m round tower on T99's
-    tall shore faces): "B Island", and "If the tower was square would it
-    fit the tile base more accurately?" (yes: a building blocks its square
-    of tiles and sorts by its front corner). Round 2 (a square tower):
-    "square base (slight rounding on the corners) then the original
-    lighthouse on top", and "a central set of stairs in the interior that
-    take you up to the light room" (T100b). Round 3 (a 12 m square base,
-    T93c's tower on its roof): "The square section need to be a single
-    story high". Round 4 (one storey, the round tower on its railed roof):
-    "Have the brick transition from square to conicular without a flat
-    deck area". Round 5 (one wall sweeping from square to round): "Make
-    the top section hexagon, focus on the transition, if it doesn't look
-    right then add details that disguise the transition". Round 6 (the
-    storey cut back in sloping planes, a spire's broaches, to a six-sided
-    tower; six-sided gallery, lantern and lead dome; 24.5 m): "Now move the
-    whole thing further out to the sea. Scrap the causeway, we can have a
-    boat row the hero out to the island. There needs to be a wooden stair
-    going down to a sea level jetty on the side." Asked: "Grow the map
-    south" (over cutting the shore back) and "Stop, write cards".
-  - Kept from the first run: `tools/town.py` `HEAD` (the island: T99's
-    tall shore faces on its south and east sides, its north and west sides
-    a low rocky shore with no face, the channel, the ledge, the lighthouse
-    6x6 at (65, 67), `WAY_OUT`); `render_buildings.py` `lighthouse()`
-    (round 6, `LH_TALL`), rendered at 8 samples; `town_view.gd`'s "to the
-    tower" route; `town_preview.gd`'s `town_head` and `town_point` (from
-    the causeway).
-  - The map grows south (owner): about 24 rows of sea added under the
-    province's south edge (Saltmere 256 wide, ~280 deep), so the island
-    stands about 10 tiles off the shore; `tools/gen_world.py` writes them
-    (sea, with T96's `sea_past` on past the new edge) and `tools/town.py`
-    stamps the island there (the town's stamp reaching below its 80 rows);
-    the minimap and the tests that read the map's size follow.
-  - The island moved out in `tools/town.py` (its tall faces toward the
-    camera; the tower's strip, ~37 steps of x + y up-screen of it, on sea,
-    as now). The causeway goes (its set stones down the basin's east side;
-    the quay wall ends the basin as it needs). Until T100c's boat the
-    island has no way in.
-  - The wooden stair and the jetty (owner): rendered in the houses' dark
-    timber (`render_buildings.py`'s `timber_dark`, as T98's rampart), a
-    stair down the island's side along its face (the owner's rule for
-    stairs, Gate 13b) from the ledge to a plank jetty on posts at the
-    water's level, where the boat comes in; walkable from the jetty to the
-    ledge (footprints by raycast, as the quay's steps).
-  - The lighthouse (round 6) rendered once at full quality, its lantern
-    lit at night as now.
-  - Draft: the island in its new place with the stair and the jetty at 8
-    samples, from the town's main view (`town_head`) and from the quay
-    (`tools/mockups/island_draft.png`), sent with one or two tap questions.
-  - Test: `rocks.gd` (the stair walkable from the jetty to the ledge);
-    `town_view` (the jetty, the stair and the ledge in front of the
-    tower); all tests pass.
-  - Images: the island by day and at midnight at 1920×1080 and the town
-    zoomed out, one sheet `tools/mockups/island.png`, viewed once.
-  - Files: `tools/gen_world.py`, `tools/town.py`, `data/world_saltmere.gd`,
-    `data/spawns.gd` (if lists move), `data/maps.gd`, `world.gd` (if the
-    map's size needs it), `tools/render_rocks.py` or
-    `tools/render_props3d.py` (the stair and the jetty),
-    `tools/render_buildings.py`, `tiles/saltmere/`, `data/props.gd`,
-    `tools/tests/town_view.gd`, `tools/tests/rocks.gd`,
-    `tools/tests/town_preview.gd`, `tools/mockups/island.png`, `CLAUDE.md`.
-
-- [x] **T100c The boat out to the island** — model: Sonnet (budget 40) —
-  `sketch`
-  - Why: the owner over T100's draft: "Scrap the causeway, we can have a
-    boat row the hero out to the island."
-  - A boatman by the quay's steps (a townsfolk set, clickable like the
-    merchant: `NPC_TYPES` and `shop_npc_at`'s pattern): tapped, the hero
-    walks to him and he offers the trip; yes, the screen fades and the hero
-    stands on the island's jetty beside the moored rowboat; the boatman on
-    the jetty rows him back the same way. Mir's way: no voyage on screen.
-  - Test: new `tools/tests/boat.gd` (in `run_all.sh`): tap the boatman,
-    out to the jetty, back to the quay; `PASS boat`. All tests pass.
-  - Images: none beyond the boatman and the boat at the jetty in one shot.
-  - Files: `main.gd` (small hooks), new `boat.gd`, `data/maps.gd`,
-    `tools/town.py` (the boatman, the boat at the jetty),
-    `data/world_saltmere.gd`, new `tools/tests/boat.gd`,
-    `tools/tests/run_all.sh`, `CLAUDE.md`.
-
-- [x] **T100b The lighthouse's interior: a stair to the light room** —
-  model: top model (budget 60) — `final`
-  - Why: the owner over T100's draft: "There needs to be a central set of
-    stairs in the interior that take you up to the light room."
-  - The lighthouse's door (on its storey's south face, over T100's boardwalk) a
-    portal into an interior like the town's (`data/interiors.gd`): the
-    storey's room, square with rounded corners, a stair winding up round a
-    central stone column to a portal into the light room (the lamp and its
-    lens in the middle, the glazing round it); each in the interiors' look.
-  - Draft first, as T97–T100.
-  - Test: `tools/tests/interior.gd` covers both rooms (in and out, up and
-    down); all tests pass.
-  - Files: `data/interiors.gd`, `data/maps.gd`, `tools/town.py` (the
-    portal step), the interiors' art scripts, `tools/tests/interior.gd`,
+  - Why: Gate 13c: the quay and the island "need more work" (owner). The
+    art lead: the quay wall reads as stacked boxes (even square-edged
+    courses, ruler-straight coping, a voxel stair, the edge-on sides one
+    grey bar, `quay_end_l`'s unlit black triangle: `rock_quay_*`, 7
+    pieces); the rampart's gates have bare cuboid posts and lintels
+    (`rock_rampart_gate_x/y/ey`), its watch platforms are cages of
+    identical sticks (`rock_rampart_corner_in/out`); the boardwalk and the
+    jetty are ruler-straight, even, near-black and unworn
+    (`rock_boardwalk_lh`, `rock_boardwalk_lh_w`, `rock_tall_shore_jetty_y`).
+  - Keeps T97's granite, courses and colour ("darker and warmer"), T98's
+    regular stakes and T100's layout (the stair on the east face, dark
+    timber, the boardwalk raised, wider, lighter and round three sides):
+    the quay's arrises chipped, its coping stones of varied length and
+    set, weed in the joints and a damp band, the steps' nosings worn; the
+    gates' posts and lintel hewn and chamfered, checked, a slight sag; the
+    platforms braced and lashed, their ends worn, a slight lean; the
+    boardwalk's and the jetty's planks of varied width and tone, a sag
+    between posts, worn ends, the grain showing, the piles wet and weedy
+    at the water.
+  - Draft: a quay run with its steps, a gate and the jetty with its stair
+    (`tools/mockups/timber_draft.png`).
+  - Full set: 21 renders at ~1 min, ~21 minutes: Kaggle.
+  - Test: `rocks.gd` (the quay, the rampart, the island's planks),
+    `town_view` and `boat.gd` pass; all tests pass.
+  - Images: `tools/mockups/timber.png`, viewed once.
+  - Files: `tools/render_rocks.py`, `tiles/saltmere/rock_quay_*`,
+    `rock_rampart_*`, `rock_boardwalk_*`, `rock_tall_shore_jetty_y*`, their
+    shadows and lanterns, `data/props.gd`, `tools/style_ledger.json`,
     `CLAUDE.md`.
 
-### The style gate (owner, 2026-12-03)
+- [ ] **T110 Board roofs and the lighthouse** — model: Sonnet (budget 55)
+  — `final`
+  - Why: Gate 13c: the lighthouse "needs more work" (owner). The art lead:
+    `bld_kit_lighthouse` looks new (no damp, salt or weed at its
+    sea-washed foot, no rust under the gallery, flat black holes for
+    windows, razor corners); the board roofs of `bld_kit_loft`,
+    `bld_kit_shed`, `bld_kit_smithy` and `bld_kit_warehouse` are one
+    width, dead straight and evenly spaced, moss sprinkled to the ridge
+    (the smithy's forge front plain square posts; the warehouse a long box
+    on an even plinth).
+  - The lighthouse weathered at its foot, rust streaks under the gallery,
+    windows and door set in reveals, corners softened; its shape as T100's
+    round 6 (the square storey cut back to six sides, the gallery, the
+    lantern, the dome). `board_roof`: boards of varied width, a few
+    slipped or patched, a ragged eave, moss gathering low; the forge
+    front's posts hewn; the warehouse's plinth and walls broken by wear and
+    patching.
+  - Draft: the lighthouse and the smithy from the game camera
+    (`tools/mockups/roofs_draft.png`).
+  - Full set: 5 buildings, ~5-10 minutes: here.
+  - Test: `kit.gd`, `town_view` and all tests pass.
+  - Images: `tools/mockups/roofs.png`, viewed once.
+  - Files: `tools/render_buildings.py`, `tiles/saltmere/bld_kit_*`,
+    `bldshadow_kit_*`, `lantern_kit_*` of those five, `data/props.gd`,
+    `tools/style_ledger.json`.
 
-Owner: "Some of the renders come out cartoon like and other look like the
-rough pixel art of the 2000s which is what im going for"; "Before we
-attempt massive upgrade, how can we generate consistency. Especially if im
-the final say and a whole lot of work happens before I see its not right."
-The answer: STYLE.md and its board (approved 2026-12-03), a check by
-numbers and an art lead before any sheet reaches the owner ("Style"), and
-an audit of what is already in the game. Asked where: "Before" T100b,
-which PR #162 had already built, so straight after it. No new art here:
-the replacements are cards T102 writes.
+- [ ] **T111 The shore's small things and the outdoor props** — model:
+  Sonnet (budget 70) — `final`
+  - Why: the art lead: `decal_pebbles`, `decal_shells`, `decal_shingle`,
+    `decal_wrack` (painted dots, ovals and strokes, no shadow; the last
+    two T96's tide line) and `decal_hatch` (a clean square frame, T100b's
+    light room); `prop_menhir`, `prop_cairn`, `prop_barrow2x2`,
+    `prop_shrine2x2`, `prop_tower2x2` (jittered boxes), `prop_handcart`,
+    `prop_lamppost` (a bare box post; its brace lies loose on the ground),
+    `prop_hurdle_x`, `prop_hurdle_y` (a grid of box stakes),
+    `prop_rowboat`, `prop_rowboat_y` (oars apart from their blades, flat
+    strakes), `prop_fishing_boat` (untextured primitives).
+  - The decals as T103's (3D by `render_props3d.py`, the sun's shadow
+    baked in, real size): pebbles and shingle from the rock library's
+    scans, shells modelled, wrack as wet kelp strands, the hatch in the
+    planks' photo with worn edges; same slots and variant counts, so no
+    map changes; `gen_tiles.py` stops painting them. The stones (menhir,
+    cairn, barrow, shrine, tower) from the rock library's scans and the
+    well's rubble stone, never boxes; the handcart, lamppost and hurdles
+    in hewn, worn timber and woven withies (the lamppost's brace joined to
+    it); the boats' oars whole, their strakes in weathered paint, the
+    fishing boat's sail a furled canvas, its net a mesh. Shapes, places
+    and sizes as now. And T103's rendered `tuft` decals go on the heath
+    (`data/maps.gd`: no map listed them, so they showed nowhere).
+  - Draft: wrack and shingle on the landing, the tower, the handcart and
+    the fishing boat (`tools/mockups/outdoor_draft.png`).
+  - Full set: ~19 prop renders at ~1-4 min and ~16 decals (time the
+    first): Kaggle.
+  - Test: all tests pass (`town_view`, `boat.gd`, `interior.gd`).
+  - Images: `tools/mockups/outdoor.png`, viewed once.
+  - Files: `tools/render_props3d.py`, `tools/gen_tiles.py`,
+    `tiles/saltmere/decal_{pebbles,shells,shingle,wrack,hatch}_*`, the
+    `prop_*` and `shadow_*` of those pieces, `data/props.gd`,
+    `data/maps.gd` (the heath's `tuft`), `tools/style_ledger.json`.
 
-- [x] **T101 The art check and the art lead** — model: Sonnet (budget
-  30) — `sketch`
-  - `tools/style_check.py` (numpy and Pillow; `stats` from
-    `tools/style_board.py`): `style_check.py <png ...>` prints each file's
-    kind, numbers and `PASS`/`OUT` (which range) against STYLE.md's table;
-    `--changed <base>` the PNGs added or changed since `<base>`
-    (`origin/main` by default); `--all` every art file. One line per
-    asset, not per frame: a character set's frames are measured together
-    (`sprites/<set>/`), as are a piece's variants. Kinds by path as in
-    STYLE.md's table; the "Not measured" paths are skipped.
-  - Calibrate: set the ranges so every piece in `style_board.py` `YES`
-    and the slice's passed art (the kit's buildings, `rock_*`, the
-    plaza's props, the heroes and townsfolk) passes and every `NO` and
-    `NO_TOO` piece is OUT, except the ship, which the numbers can't see
-    (STYLE.md says why). A passed piece that still measures out goes in
-    `EXCEPT` (a path pattern and one line of why: the quay's side pieces,
-    seen edge-on, are flat granite). Write the final ranges into
-    STYLE.md's table.
-  - CI: `build.yml`'s build job gains a step after the tests
-    (`if: always()`, `continue-on-error: true`) that installs numpy and
-    Pillow, runs `--changed` against the push's base and writes the OUT
-    lines to the run's summary page under "Style check" ("all in range"
-    when none).
-  - The art lead: `.claude/agents/art-lead.md` (tools: Read, Glob, Bash
-    for `style_check.py` only; no edits). Its brief: it is given a sheet
-    (a PNG path), the card's name and the new PNGs; it reads STYLE.md and
-    the board, views the sheet, runs the art check on the PNGs, and
-    answers `PASS` or `REVISE` with at most five fixes, each naming the
-    STYLE.md rule it breaks and where on the sheet; it judges look only
-    (materials, wear, colour, scale, light, "would it sit beside the
-    cottage"), never layout, gameplay or what the card chose, and
-    answers in under 200 words.
-  - Test: `python3 tools/style_check.py --all` lists every `NO`/`NO_TOO`
-    piece but the ship as OUT and no `YES` piece; one run of the art lead
-    on `tools/mockups/rampart.png` (T98's final sheet) and one on a sheet
-    of the board's No row cut from `style_board.png` (it should say
-    REVISE); both verdicts in the Log. CI's "Style check" seen on the
-    pull request's run.
-  - Images: none.
-  - Files: new `tools/style_check.py`, `tools/style_board.py`, new
-    `.claude/agents/art-lead.md`, `.github/workflows/build.yml`,
-    `STYLE.md`, `CLAUDE.md` (the art check and the art lead, one line
-    each).
+- [ ] **T112 The tavern's and the lighthouse's furniture** — model: Sonnet
+  (budget 65) — `final`
+  - Why: the art lead: bare cuboids with one texture on every face
+    (`prop_bar1x2`, `prop_bar2x1`, `prop_counter1x2`, `prop_counter2x1`,
+    `prop_bench`, `prop_shelf`), flat paint (`prop_bench1x2`,
+    `prop_wallshelf`), box hearths with a flat orange firebox
+    (`prop_hearth1x2`, `prop_hearth1x3`), a striped procedural grain on a
+    box piano (`prop_piano1x2`), new-looking wood and a spotless cloth
+    (`prop_table1x2`), clean bright white (`prop_bed2x1`, `prop_chair`),
+    flat bands for the lens (`prop_lens`) and untextured treads
+    (`prop_lhstair3x3`).
+  - Bevelled edges, worn tops and scuffed feet, planks of varied width,
+    the grain from the planks' photo; the shelves stocked; faded, chipped
+    paint; the hearths in soot-stained stone with a fire that is light,
+    not a flat fill; linen and paint dulled; the lens in modelled prism
+    rings (T100b: "Lens bigger", kept); the stair's iron rusted and worn
+    on its treads ("slimmer, open", kept). Shapes and places as now
+    (`build_counter`, `build_inglenook`, `build_piano`, `build_lens`,
+    `build_lh_stair`).
+  - Draft: the bar, the hearth and the piano inside the Tarred Gull, and
+    the lighthouse's stair (`tools/mockups/furniture_draft.png`).
+  - Full set: 16 renders at ~1-4 min: Kaggle if the estimate is over 20
+    minutes.
+  - Test: `interior.gd` and all tests pass.
+  - Images: `tools/mockups/furniture.png`, viewed once.
+  - Files: `tools/render_props3d.py`, `tiles/saltmere/prop_*` and
+    `shadow_*` of those pieces, `data/props.gd`,
+    `tools/style_ledger.json`.
 
-- [x] **T102 The style audit** — model: top model (budget 25) — `sketch`
-  - Why: raise the floor before more detail. Every piece already in the
-    game below the board becomes a card, in the owner's order, instead
-    of a surprise at a gate.
-  - `style_check.py --all`; one sheet `tools/mockups/style_audit.png`
-    (`style_board.py --audit`): the board's Yes row along the top, then
-    every OUT asset (one cell an asset, worst first, grouped: decals,
-    block textures, props, characters), its numbers under it. The art
-    lead reviews the sheet first (its first real use: where does it
-    disagree with the numbers? Log it).
-  - Already known (the board): the crops (`decal_wheat_*`,
-    `decal_sprouts_*`) and `decal_tuft_*`, the hedges, the haystack,
-    scarecrow, ship and cave mouth, the fox, the stall awnings. Worth a
-    look from this session's survey: `decal_flowers_*` (flat white dots),
-    `decal_rug_0`, the hero's weapons (`hero_w_*_bronze` saturation 0.62,
-    `hero_w_*_fang` flat 70-77%), the rook (flat 57%), the boar (little
-    detail), `items/` (saturated icons; the UI's call).
-  - Sends the sheet to the owner with tap questions: which go, and when
-    (before Gate 13c, after it, or with the dungeons). The answer goes in
-    the Log.
-  - Writes one card per group in the owner's order, each saying how it is
-    made under STYLE.md (crops and tufts as 3D decals by
-    `render_props3d.py`, like the ferns; hedges as rendered pieces in
-    `render_rocks.py`'s way, like the rampart; the haystack, scarecrow,
-    ship and cave mouth as Blender props; the fox by `render_chars.py`,
-    like the deer and boar; the awnings from a photographed canvas in
-    `awning_cloth`), each with "Draft first", the art check and the art
-    lead; budgets from T97–T100's run. No game code.
-  - Images: the audit sheet, sent to the owner.
-  - Files: `PLAN.md`, `tools/style_board.py`,
-    `tools/mockups/style_audit.png`, `STYLE.md` (the off-style list).
+- [ ] **T113 Stools, the merchant's pack, the boar, the fox and the
+  blades** — model: top model (budget 80) — `final`
+  - Why: the art lead: the stools rendered under the drinkers and the
+    pianist are plain cubes (`sprites/drinker_bar`, `drinker_bar2`,
+    `drinker_e`, `drinker_w`, `drinker_w2`, `pianist`); the merchant's
+    pack is a bare box (`sprites/merchant`); the boar is one flat
+    near-black (`sprites/boar`); the bronze blade is glossy orange and the
+    fang blade a flat red with comb teeth (`sprites/hero_w_f_bronze`,
+    `hero_w_m_bronze`, `hero_w_f_fang`, `hero_w_m_fang`); the many-tailed
+    fox is a bought pack in another style (`sprites/fox`, the board's No
+    row). Kept at T102 and T106, re-rendered on the owner's word at Gate
+    13c.
+  - `render_chars.py`: the stools from `prop_stool`'s CC0 model
+    (`drink_stage`, `piano_stage`); the pack in leather with straps, a
+    flap and a sag; the boar's bristled coat, a paler snout, mud on its
+    legs; the bronze dull and patinated with worn edges (the sentry
+    carries it too), the fang a toothed blade in a photographed bone. The
+    fox stays the many-tailed dungeon mob (owner, T106: the plain fox was
+    "a completely different shape"): T106's CC0 rig (`redfox`) with
+    `fox.zip`'s tails modelled on and fanned as its sprite shows, its
+    coat muted, the clips the game plays kept by name; `fox.zip` retired
+    once the owner passes it (it has no licence on record).
+  - Draft: a drinker, the merchant, the boar and the fox, one direction
+    each (`tools/mockups/chars_draft.png`).
+  - Full set: the drinkers and the pianist (one sheet each, a clip in one
+    direction): here. The merchant (16 sheets), the boar (32), the fox
+    (~40), the sentry (16) and the blades (4 sets of 48): character sets
+    are not timed yet, so time the merchant's here first, then the rule
+    decides the rest (likely Kaggle).
+  - Test: all tests pass (`playthrough`, `shop`, `pianist`, `wildlife`).
+  - Images: `tools/mockups/chars.png`, viewed once.
+  - Files: `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/`
+    of those sets and `sprites/sentry`, `data/sprites.gd`, `fox.zip`
+    (removed), `tools/style_check.py` (no exception left for the fox),
+    `tools/style_ledger.json`, `CLAUDE.md`.
 
-### The style fixes (T102's audit, owner, 2026-12-03)
+- [ ] **T114 The heroes' wear** — model: Sonnet (budget 50) — `final`
+  - Why: the art lead passed the heroes with notes: the padded tunic is
+    the most saturated cloth (the Sellsword's, male, sent back:
+    `sprites/hero_sellsword_m_padded`, a loud mustard), the ember looks
+    read almost black, every outfit is clean at hems and boots.
+  - Every hero set and start-screen figure re-rendered with grime at the
+    hems and boots and wear on the cloth, the padded tunics in a duller
+    dye, the ember look's material readable; proportions, rig and clips as
+    now.
+  - Draft: the Sellsword (male, padded) and the Ashcaller (female, ember),
+    four directions each (`tools/mockups/heroes_draft.png`).
+  - Full set: 24 hero sets (three classes, two genders, four looks; 48
+    sheets each) and 6 figures, estimated from T113's timed set: Kaggle,
+    split into runs under 10 hours.
+  - Test: all tests pass (`classes`, `playthrough`).
+  - Images: `tools/mockups/heroes.png`, viewed once.
+  - Files: `tools/render_chars.py`, `sprites/hero_*`, `sprites/figure_*`,
+    `data/sprites.gd`, `tools/style_ledger.json`.
 
-The audit sheet (`tools/mockups/style_audit.png`, `style_board.py --audit`): 16 assets out of
-STYLE.md's range. The owner took the art lead's list: replace all 16 and the drawn ship, except the
-Warrens' `wall_top`, which is a real photo a little warm and is only regraded; keep the rook, the boar
-and the bronze and fang blades (at 1:1 they read as renders and dull metal). The town's pieces go
-before Gate 13c, the dungeons' with the dungeons (T107). Every card here: "A draft first" (8 samples,
-the sheet beside the board's Yes row), the art check on its PNGs (all `PASS` or named in the tap
-question), the art lead (PASS, or one revise round), then the owner's tap answer, then the full set
-once. Budgets from T97–T100's run (85–185 calls for budgets of 65–75, mostly draft rounds): these are
-smaller pieces with no route tests, so 60, and at most three draft rounds before the owner's word.
-
-- [x] **T103 The ground decals, rendered** — model: top model (budget 60) — `final`
-  - Why: the painted crops (`decal_wheat_*`, `decal_sprouts_*`: flat 91-100%, pure colour 100%), the
-    heath's `decal_tuft_*` (pure colour 69%), the grass's `decal_flowers_*` (white dots, flat 97%) and
-    the rug (`decal_rug_0`, a clean drawn rectangle, flat 67%).
-  - How: 3D decals by `render_props3d.py`, like the ferns and weeds (baked shadow, the shared sun and
-    passes): wheat and sprouts from CC0 plant models or photographed blades on cards, muted straw and
-    green; heather as low tufts of a CC0 shrub, its pink faded; wildflowers small and few among the
-    grass; the rug a photographed weave (a CC0 fabric scan) in faded madder, frayed, trodden, dusty at
-    its edges. Same ids and variant counts, so `data/maps.gd` is untouched; `gen_tiles.py` stops
-    painting them.
-  - Draft: one of each at 8 samples in the farm's field, the heath and the Gull, from the game camera
-    at 1920×1080: `tools/mockups/t103_draft.png`.
-  - Test: `style_check.py` on the new decals all `PASS`; `run_all.sh` passes.
-  - Images: the draft sheet; the final shot of the field and the Gull.
-  - Files: `tools/render_props3d.py`, `tools/gen_tiles.py`, `tiles/saltmere/decal_{wheat,sprouts,tuft,flowers,rug}_*.png`,
-    `tools/mockups/t103_*.png`.
-
-- [x] **T104 The haystack, the scarecrow and the ship, rendered** — model: top model (budget 60) — `final`
-  - Why: drawn by hand in `gen_props.py` (haystack saturation 0.56, scarecrow 0.51; the ship passes
-    the numbers but is plainly drawn).
-  - How: Blender props in `render_props3d.py` (`@haystack`, `@scarecrow`, `@ship`, built in code like
-    `@stall` and the boats): the haystack from the thatch photo, combed and weathered grey on top; the
-    scarecrow in sacking and old timber, a faded coat; the ship a larger lofted clinker hull like
-    `build_fishing_boat`'s, masts, rigging and furled or faded sails from a photographed canvas. Each
-    gets its anchor and rendered shadow in `data/props.gd` and leaves `PROP_BASE` (a small hook in
-    `world.gd`/`main.gd`); `gen_props.py` keeps only the cave mouth (T107).
-  - Draft: the three at 8 samples in the farm and the harbour: `tools/mockups/t104_draft.png`.
-  - Test: `style_check.py` all `PASS`; `run_all.sh` passes.
-  - Images: the draft sheet; the final shot of the farm and the harbour.
-  - Files: `tools/render_props3d.py`, `tools/gen_props.py`, `data/props.gd`, `world.gd` or `main.gd`
-    (the `PROP_BASE` hook), `tiles/saltmere/prop_{haystack,scarecrow,ship}_*.png` and their `shadow_`,
-    `tools/mockups/t104_*.png`.
-
-- [x] **T105 The hedges, rendered** — model: top model (budget 60) — `final`
-  - Why: `hedge_side`/`hedge_top` are a stamped leaf fill on blocks (saturation 0.51-0.53, flat 52-56%).
-  - How: rendered pieces in `render_rocks.py`'s way, like the rampart: a piece is a polyline through
-    its tiles' centres, a hedge of CC0 shrub models (the rock library's `searsia_lucida`,
-    `shrub_sorrel_01` or a Poly Haven hedge plant) on a low earth bank, gaps and dead patches, the
-    lowest third darker; runs, corners, ends and a gap where a path crosses, chained by `JOINS`, 3
-    variants; footprint `'#'` under the hedge. The hedge char in Saltmere's legend becomes a
-    `"rocks"` table entry through `town.py`/`gen_world.py`; its block textures and legend go.
-  - Draft: a run, a corner and an end at 8 samples by the farm's field: `tools/mockups/t105_draft.png`.
-  - Test: `style_check.py` all `PASS`; `rocks.gd` checks every hedge piece placed and solid;
-    `run_all.sh` passes.
-  - Images: the draft sheet; the final shot of the fields.
-  - Files: `tools/render_rocks.py`, `tools/town.py`, `tools/gen_world.py`, `data/world_saltmere.gd`,
-    `data/maps.gd`, `data/props.gd`, `tools/tests/rocks.gd`, `tiles/saltmere/rock_hedge_*.png`,
-    `tools/mockups/t105_*.png`; delete `hedge_side.png`/`hedge_top.png`.
-
-- [x] **T106 The stall awnings and the fox** — model: top model (budget 60) — `final`
-  - Owner (draft 2): the awnings yes; the fox is not replaced ("a completely different shape"; the many-tailed
-    fox "works too well as a dungeon mob"), but the rendered fox "can be kept as a normal fox similar to the other
-    indigenous creatures": Later, "The wild fox".
-  - Why: the awnings' clean stripe is the flattest colour in the market (flat 50-55%; the frame and
-    the goods pass: canvas only); the fox from `fox.zip` is another game's look (saturation 0.81,
-    pure colour 54%).
-  - How: `awning_cloth` from a photographed canvas (a CC0 fabric scan), the stripes dyed into it in
-    faded madder and grey-cream, sag, stains and a frayed hem; both stall pieces re-rendered, nothing
-    else on them changed. The fox by `render_chars.py`, like the deer and boar (T56–T58): a CC0
-    rigged fox from the same pack if it holds one, otherwise the nearest CC0 canid, a muted rust coat;
-    its clips mapped to the ones the game plays (`Appear`, `Idle`, `Walk`, `Attack`, `Death`, …),
-    `pack_sprites.py`; `fox.zip` goes.
-  - Draft: one stall and the fox's Idle and Walk at 8 samples, in the market and the wilds:
-    `tools/mockups/t106_draft.png`.
-  - Test: `style_check.py` all `PASS`; `run_all.sh` passes.
-  - Images: the draft sheet; the final shot of the market and a fox.
-  - Files: `tools/render_props3d.py`, `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/fox/`,
-    `data/sprites.gd`, `tiles/saltmere/prop_stall*_*.png` and their `shadow_`, `tools/mockups/t106_*.png`.
-
-### Mir's scale: the supply run (beside the Gate 13b fixes)
-
-- [x] **T69 Potions you carry, salts that take you home** — model: Sonnet
-  (budget 50; a side card since Gate 13b) — `sketch`
-  - Why: Mir's loop: buy potions, go out, hunt until they run low or the
-    bag is full, read a scroll home. Today potions refill free whenever a
-    map loads and when you die, so distance costs nothing.
-  - `refill_potions` is no longer called from `load_map` or
-    `respawn_hero`; a new save starts with 5 potions and 5 tonics as now.
-    The belt holds 20 of each (`BELT_MAX`, `TONIC_MAX`); Odric already
-    sells both.
-  - Three salts (on the belt, sold by Odric; the names are placeholders):
-    **Homeward Salt** (25 gold: after a 2 s cast, broken by a hit, you
-    stand on Saltmere's plaza), **Daylight Salt** (15 gold: from a dungeon
-    to its mouth; dungeon maps get `"mouth": ["saltmere", "R"]`),
-    **Drifting Salt** (10 gold: a random free tile on the same map at
-    least 30 tiles away; not underground). A third HUD ring, Salts, opens
-    the three with their counts; tap one to use it.
-  - Death anywhere wakes you on Saltmere's plaza, as in Mir (today: the
-    map's start); nothing else is lost.
-  - The save keeps the map and tile you stand on and loading puts you
-    there (in a dungeon, on that floor's `<`; in a boss chamber, on the
-    floor above's `<`).
-  - Test: new `tools/tests/supply.gd` (in `run_all.sh`): no refill on a
-    map load or a death; the 21st potion is refused; Homeward Salt from
-    the heath lands on the plaza and a hit during the cast cancels it;
-    Daylight Salt from the Warrens lands at its mouth; Drifting Salt is
-    refused underground; dying in the Hollow Deep wakes you in Saltmere; a
-    save on the heath loads on the heath. `PASS supply`. Other tests that
-    counted on free refills get potions at their start.
-  - Images: one shot of the Salts ring open, viewed once.
-  - Files: `data/items.gd`, `inventory.gd`, `hud.gd`, `main.gd`
-    (`respawn_hero`, new `use_salt`), `world.gd` (the refill line), new
-    test, `run_all.sh`, numbers in `shop.gd`/`economy.gd` if needed.
-
-- [ ] **GATE 13c** — the owner looks at the town in the web build again:
-  the rampart, the quay wall, the water's edge and the black past the
-  map, the ground by use, the rocks' blend and new stairs, the island,
-  the lighthouse, the boat out to it and its stair to the light room, the
-  re-made crops, heath and flowers, haystack, scarecrow, ship, hedges and awnings (T103–T106; the many-tailed fox stays); tries the palette (T94b; Dev menu, Hero tab,
-  Palette: off, on, on with dither); and, if T69 is in, buys potions and
-  salts from Odric and reads one home. Play notes: does the town pass now
-  (its edges, the shore, the rocks); which palette; do the salts read and
-  work?
+- [ ] **GATE 13d** — the owner looks at the town in the web build again
+  (T108-T114): the rocks, their shallows and stairs; the quay wall and its
+  steps; the rampart's gates and platforms; the island's jetty, stair and
+  boardwalk; the lighthouse and the board roofs; the props, boats and
+  shore decals; the Tarred Gull's and the lighthouse's furniture; the
+  people, the boar and the many-tailed fox. Play notes: does the town
+  pass now (if so the dungeons are next; if not, which part, and what
+  reads wrong)?
 
 ### Mir's scale: the dungeons go down
 
@@ -1109,22 +849,29 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
   - Files: `data/maps.gd`, `data/dungeons.gd`, `tools/gen_dungeon.py`,
     `tools/tests/dungeon2.gd`, `tools/tests/perf_render.gd`.
 
-- [ ] **T107 The dungeons' pieces** — model: top model (budget 60) — `final` (owner, T102: "with the
-  dungeons"; runs after T73)
-  - Why: T102's audit: the cave mouth drawn by hand (saturation 0.49, flat 90%), the crags' `rock_top`
-    mustard noise with no stone grain (saturation 0.74), the Warrens' `decal_bones` a skull-and-
-    crossbones icon (flat 51%), its `wall_top` a real photo a little warm (saturation 0.50, pure 4%).
+- [ ] **T107 The dungeons' pieces** — model: top model (budget 70) — `final` (owner, T102: "with the
+  dungeons"; runs after T73; Gate 13c added the art lead's other dungeon finds)
+  - Why: T102's audit and the art lead's review (`style_review.py --status`): the cave mouth drawn by
+    hand (saturation 0.49, flat 90%); the crags' `rock_side` (a bare box face repeating at half its
+    width, brown) and `rock_top` (mustard noise with no stone grain, saturation 0.74); the Warrens'
+    `decal_bones` (a skull-and-crossbones icon), `decal_ash` (blurred grey ellipses), `decal_crack` (an
+    even pen stroke), `wall_side` (straight even brick courses repeated block to block, no damp at the
+    foot) and `wall_top` (a real photo, orange-red flecks, a uniform lid).
   - How: the cave mouth as a rendered piece in `render_rocks.py` (a dark opening cut into a tall land
-    face, so it joins the crags' look); `rock_top` from a photographed stone (a Poly Haven rock texture
-    at real size); the bones as 3D decals by `render_props3d.py` (scattered, half-buried, in the floor's
-    dust); `wall_top` only regraded (its saturation under 0.45), not replaced.
-  - Draft: the mouth, a crag top and the bones at 8 samples at both mouths and in the Warrens:
-    `tools/mockups/t107_draft.png`.
-  - Test: `style_check.py --all` lists nothing `OUT`; `run_all.sh` passes.
+    face, so it joins the crags' look); `rock_side`/`rock_top` from a photographed stone (a Poly Haven
+    rock texture at real size) until Later's crag line replaces the blocks; the bones, ash and crack as
+    3D decals by `render_props3d.py` (bones scattered, half-buried, in the floor's dust; ash and cinders
+    with charred bits; a crack cut into the floor's own photo with a broken lip); the Warrens' walls
+    from a photographed stone with broken courses, damp and grime at the foot, in `wall.gdshader`'s
+    atlas as now; `wall_top` regraded (its saturation under 0.45) and its edge broken.
+  - Draft: the mouth, a crag and the Warrens' cavern at 8 samples: `tools/mockups/t107_draft.png`.
+  - Test: `style_check.py --all` lists nothing `OUT`; `style_review.py --status` lists none of these as
+    REVISE; `run_all.sh` passes.
   - Images: the draft sheet; the final shot of a mouth and the Warrens.
   - Files: `tools/render_rocks.py`, `tools/render_props3d.py`, `tools/gen_props.py`, `tools/gen_tiles.py`,
-    `tiles/saltmere/{cave_mouth,rock_top}.png`, `tiles/warrens/{decal_bones_*,wall_top}.png`,
-    `data/maps.gd` (if the mouth becomes a piece), `tools/mockups/t107_*.png`.
+    `tools/fetch_textures.py` (the stones), `tiles/saltmere/{cave_mouth,rock_side,rock_top}.png`,
+    `tiles/warrens/*`, `data/props.gd`, `data/maps.gd` (if the mouth becomes a piece),
+    `tools/style_ledger.json`, `tools/mockups/t107_*.png`.
 
 - [ ] **GATE 14** — owner plays both dungeons to the base from a new save
   on the phone (the dev menu to skip ahead). Play notes: does getting
@@ -1134,9 +881,31 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
   too short or too tangled; are potions and salts too dear or too cheap; is
   dying back to town too harsh; do the hunting grounds toughen right and
   does levelling keep pace, played up from level 1 (not judged at Gate
-  13b); any stutter on the phone (none in the web build at Gate 13b); how
+  13b); any stutter or slow load on the phone (none in the web build at Gate 13b;
+  T96's shore field adds ~120 ms to Saltmere's load: if it feels slow,
+  bake it in `gen_world.py`); how
   long from a new save to both bosses dead and both chains done (this sets
   v0.1's length)?
+
+- [ ] **T104b The wrecks' sand, blended into the ground** — model: top model (budget 30) — `final` — low
+  priority (owner, after T104's pull request: "blend the sand under the boat to the texture on the floor";
+  on T104's branch until Gate 13c brought it in)
+  - Why: T104's ship sprite carries its own heap of sand (the game's `sand.png`, darkened), so at each
+    wreck a band of rendered sand lies on the map's grass and shore with an edge of its own, not the
+    ground shader's. And the ship (12 m) stands on one tile like the boats, so the hero walks through her
+    hull (the see-through window shows him).
+  - How: the ground does the blending. `gen_world.py` lays the map's sand (`_`) in a ragged patch round
+    each wreck (`Z` at (58, 243) and (226, 243)), so `ground.gdshader`'s warped, relief-decided borders
+    run sand into the grass as they do everywhere else; `build_ship`'s heap keeps only its wet, darker
+    rings against the hull and fades to nothing (a holdout by the same per-ring attribute as `wet`)
+    before its edge, so the sprite's sand dies into the game's own sand; shingle and wrack stay on the
+    part that is drawn. The tiles under her hull solid (`gen_world.py`), so no one walks through her.
+  - Draft: the ship at 8 samples at both wrecks, from the game camera at 1920×1080:
+    `tools/mockups/t104b_draft.png`.
+  - Test: `style_check.py` all `PASS`; `run_all.sh` passes.
+  - Images: the draft sheet; the final shot of both wrecks.
+  - Files: `tools/render_props3d.py`, `tools/gen_world.py`, `data/world_saltmere.gd`, `data/props.gd`,
+    `tiles/saltmere/prop_ship_0.png` and its `shadow_`, `tools/style_ledger.json`, `tools/mockups/t104b_*.png`.
 
 ### Later (decided at a gate, not before)
 
@@ -1154,8 +923,8 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
 - The rock kit in the province and the dungeons (T93b–T93e's "not in
   this card"): the province's crags (`^`) from the kit's faces, crags and
   outcrops, the dungeon mouths set into them, and the dungeons' walls the
-  same way; cards at the gate after T99, once its blend passes (Gate 13b:
-  "needs more work for a more seamless look").
+  same way; cards once T108's pieces pass (Gate 13b: "needs more work for
+  a more seamless look"; Gate 13c: the rocks "need more work").
 - Wild ground in Mir 3's mix (the Parking lot's line; owner's Mir 3 shots,
   2026-11-26): darker olive grass with bare earth and stones between and
   leafy shrub clumps, not an even lawn (`gym_rocks`'s bright grass shows
@@ -1193,6 +962,14 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
   (Gate 11: the classes are "distinct and fair").
 - More draw-call room if a gate needs it (measured 2026-11-21 in the Hollow Deep): the HUD
   layer costs 86 draw calls on every map (T45). (T61 put each wall block in one draw call: the Hollow Deep 337 → 205.)
+- The palette out (owner, Gate 13c: "No perceived change", twice; off for
+  good): `lighting.gdshader`'s palette pass, `tiles/palette_lut.png` and its
+  `.import`, `tools/gen_palette.py`, `tools/tests/palette.gd`, the Dev
+  menu's toggle and `inv.palette`; with the `main.gd` split, or any card
+  that touches `update_lights`.
+- `tools/style_board.py`'s No row reads `hedge_side.png`, deleted in T105,
+  so redrawing the board stops there: point it at a saved copy when the
+  board is next redrawn (T105's Parking lot line, Gate 13c).
 - Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
   3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12, 3,639 at Gate 12c, 3,659 at Gate 12d) into monsters /
   NPCs / map / UI files (top model, one session, no behaviour change). Do
@@ -1249,40 +1026,10 @@ smaller pieces with no route tests, so 60, and at most three draft rounds before
 
 ## Parking lot (one line each; reviewed at gates)
 
-- T105: `style_board.py`'s NO row reads `hedge_side.png`, deleted in T105 (the painted hedge), so a rerun of the board stops there; point the row at a saved copy or drop the cell at a gate.
-- T104: the ship (12 m) stands on one tile like the boats, so the hero walks through her hull (the see-through window shows him); solid tiles under her would need a footprint, like the rock kit's.
-- T103: no map lists `"tuft"` (the heath's list has `"heather"`, Saltmere's other grounds none), so the rendered `decal_tuft_*` show nowhere; add `"tuft"` to the heath's or the grass's decals at a gate if wanted.
-- T96's `build_shore` adds ~120 ms to Saltmere's load (a GDScript pass over 65k tiles); if the phone's load feels slow at Gate 13c or 14, bake the shore field in `gen_world.py` instead.
-
 ## Log
 
 Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-11-29 | T69 Potions you carry, salts that take you home (side card) | DONE | ~45 | local: supply, shop, hud, mana, dungeon2, classes, power, playthrough pass; CI pending | No refill on a map load or a death; belt 20/20; three salts (`salt_home` 25g, `salt_day` 15g, `salt_drift` 10g; belt of 20 each, `Inventory.salts`) read from a third HUD ring (`hud.salt_panel`, `main.use_salt`/`tick_salt`, 2 s cast for all three, spent when it works, a hit cancels and spends nothing); death wakes you on the plaza; the save keeps map and tile (`resume_position`, run after the start screen; a dungeon loads at its `<` until T70's floors); `"mouth"` on both dungeons. Salts have no icon yet (the ring reuses the tinted potion). `playthrough.gd` gets full belts and walks back to the cave after a death (a level-1 run now dies ~3 times and takes ~630 s of the 1200). |
-| 2026-11-28 | Gate 13b review | DONE | ~40 | none (`.md` only); T94's PR #142 green (run 318) and merged before the session, `main` green (run 319) | Top model; no game code. Step check: `main` at T94's merge; PR #141 open: T94's first copy (pushed 01:22; the copy merged as #142 was pushed at 11:29, its session's step check missing the open pull request), closed on the owner's word, its branch on the stale list. The owner played the web build from a new save (not yet the phone); three rounds of tap questions over T93c's and T94's sheets (sent again). Town: the buildings' style and placing pass, the details good; next a better perimeter (a rendered wooden rampart, chosen), the sea meeting the land (all four offered: the quay's edge, the beach's edge, the water, the black past the map's edge) and which ground is cobbled. Rocks: a good upgrade; a better blend, stairs along the face, and the lighthouse twice the size on a real peninsula or an island with a causeway; so the province's crags wait (Later). Palette: the owner saw little difference, and the code says why: `main.gd` reads the lookup with `FileAccess.file_exists`/`Image.load_from_file`, and an exported build holds only imported PNGs, so it never loaded on itch.io or in the APK (T94b; a gotcha in CLAUDE.md). Play: both mouths found, the walk right; no stutter or long loads in the web build; levelling and the grounds' toughening not judged (Gate 14); the spread "fun but not like mir", PoE packs fine. Recorded: hunting near town with trade quests (Later, inside v0.1), gathering (v0.2). Order (owner): the look fixes on the main line, T69 beside them. New: T94b, T95–T100 and Gate 13c, budgets sized from Gate 13's run; T69 and T70 resized to 50; the stop rule now reads the card's budget. Since Gate 13: T91 ~55 of 45, the kit in one look ~80 (a request, no card), T92 ~78 of 55, T93 ~80 of 40, T93b ~62 of 50, T93d ~38 of 50, T93e ~95 of 50, T93c ~72 of 50, T94 ~45 of 30 (its first copy ~40). Archived Gate 13's note, T91–T94, Gate 13b's line and their Log rows; the Parking lot's line went to Later. |
-| 2026-11-29 | T94b The palette in exported builds | DONE | ~14 | pending | Sonnet. `main.gd` `preload`s `tiles/palette_lut.png` (was `Image.load_from_file`, absent in exports); committed lossless `.import` + `.gitignore` exception; new `tools/tests/palette.gd` (in `run_all.sh`): 1024x32, uncompressed, 8 cells equal the PNG. PASS palette, hud. Next main-line card: T95. |
-| 2026-11-29 | Owner request: a Kaggle render page | DONE (CI could not run) | ~33 | red without running: runs 320-322 (#144, #145 and this PR) and a re-run all stopped after ~4 s with no log, so GitHub is not starting jobs (Actions minutes or the spending limit?); re-run once that clears, merge only green | The owner asked what a PC "harness" would add and whether the cloud can do it. Measured here: a rock variant is 95-97% Cycles time (`run_x4` 38 s, `tall_run_x4` 79 s on 4 cores), so a GPU should be about 3-5x faster on a T4 and 5-8x on an RTX 4070-class card; the owner chose Kaggle's free GPU. New `tools/kaggle_render.py` (the owner pastes one cell from its docstring into a Kaggle notebook: a clone with the GitHub token from Kaggle Secrets, Python 3.13 and bpy 5.3.0 by uv, a GPU check, one render command, the changes pushed to `kaggle-render-<date>-<time>`) and `tools/render_device.py` (`RENDER_GPU=1`: OptiX, then CUDA; the CPU otherwise), hooked into `render_buildings`, `render_props3d` and `render_chars`. Tested here end to end against a bare copy of the branch (CPU, one boulder); not yet run on Kaggle itself. |
-| 2026-11-29 | Owner request: CI minutes | DONE | ~55 | runs 320–325 failed in ~2 s with no runner (the month's 2,000 free Actions minutes used up); run 325 green on 1 Dec's re-run (8.5 min: it built the APK, as its commit message has `[apk]`); actionlint clean, the check's script tried on real November merges against a stand-in `gh` | The owner's GitHub Actions minutes ran out; the billing settings aren't in the GitHub app and need a payment method before the Actions budget can be raised (told the owner how, or wait for the monthly reset). `build.yml`: a `check` job on pushes to main skips the build when, since one of the last 10 commits that built green, only docs and `tools/` outside `tools/tests/` changed (37 of November's 40 builds on main; about a third of all minutes; a first version compared trees with the branch head only and missed heads that were a docs-only push with no run); the artifact clean-up moved into it. Going public would make Actions free: every credited asset is CC0/OFL, but `fox.zip` (in the repo) and `hero.zip` (in history since T78) have no licence or source on record: the owner to say where they came from. |
-| 2026-12-01 | Owner request: the town first, drafts and GPU renders | DONE | ~15 | none (`.md` only) | After a project review (4,430 logged calls: 56% look, 16% gameplay, 16% planning and gates; at least 8% on work later replaced), the owner: "Lets finish the town before we do other things": the queue keeps T94b–T100 and Gate 13c ahead of the dungeons (the review's proposal to move T70–T73 ahead declined). Adopted for T97–T100: a draft sheet of the pieces each card's "Draft" line names (8 samples, `RENDER_DRAFT=1`, added by the first card that needs it), the owner's tap answer before the full set, which renders once, on Kaggle's GPU when PR #146 is merged and set up, otherwise on the CPU. Not adopted for now: the pacing bot, a cap on the town, the CLAUDE.md trim, the CI caches. T69 (#145) awaits the owner's word. The Kaggle page carried into PR #149 (#146 conflicted with `main`); tested on Kaggle from #149's branch: `render_rocks.py boulder_a` on the T4 by OptiX, 4 minutes with the setup, the same as the CPU's render (branches `kaggle-render-20261201-1036`/`-1037`: the notebook ran twice). |
-| 2026-12-01 | T95 The town's ground by use | DONE | ~40 | local `run_all.sh`: all 25 pass (`town_view` 433 route tiles, none hidden; `palette` pass); CI on the PR | Top model. Step check: `main` still listed T94b, whose commit reached #149's branch two minutes after #149 merged; on the owner's word this PR carries it (cherry-picked unchanged). `tools/town.py` `GROUND`: the town's ground as 18 hand-written areas laid in order, each with what it is for: cobbles on the quay, the market and the road's last stretch (y 50-53, from the lamp and Warden Hale down); packed earth on the road inland above that, the coast road east, the lanes to the west gate and the landing, the path to the farmhouse gate, the smithy's front, the Gull's and Saltcooper's doorsteps, the warehouse's back yard (from its hurdles, grass between it and the road: round 1 had them as one patch) and the yards in Chandler's and Ropewalker's L; soil for Netmender's kitchen plot; sand at the landing; the causeway and the ledge as before. Two preview rounds, each overview viewed; no border read wrong, so `"splat"` and the decals are unchanged and `gen_world.py` needed no change. `town_view` still checks only cobbled tiles, so the road inland's earthen part (unmoved buildings, passed before) drops out of its count. Sheet `tools/mockups/town_ground.png`. |
-| 2026-12-01 | T96 The water's edge | DONE | ~46 | local `run_all.sh`: all 25 pass (`town_view` 433 route tiles, none hidden; `perf_render` town plaza 249, forest 179, shore 197 draw calls); CI run 332 green on the code commit (6b7952b; the later commits change only `PLAN.md`, which CI skips) | Top model. `world.gd` `build_shore`: a shore field baked at load (per tile, a chamfer distance to the water line through its own kind, 4 tiles inland to 10 out, and how open the sea is from 8-tile cells), one RG8 texture read by both shaders at the same wandered point as the water line: `water.gdshader` lightens the shallows over a sand bed and deepens them to today's sea (the texture's blotches halved toward its mean), and draws a foam line that swells as each wave breaks, a crest rolling in from two tiles out, broken into pieces, faint in the basin; `ground.gdshader` gives `"splat"` `"beach"` grounds (sand) a wet, glossier band and the swash running up it, its foamy edge in step with the waves. `sea_past`: the water mesh runs 64 tiles on past the south edge and round its corners. The tide line: `gen_tiles.py tide` (`decal_wrack_0-3`, `decal_shingle_0-2`), laid by `"tide_line"` along the wet band's top. `town_preview.gd`'s zoomed-out shots now build every sector in view (the black left in its overview was unbuilt land past x 160, not sea). Two preview rounds (round 1's wrack read as sticks: made matted). `build_shore` costs ~120 ms of Saltmere's load (GDScript over 65k tiles; `perf_logic` read 447 ms in all). `pow()` of a negative base is undefined in GLSL, so the foam's falloffs square by hand. Sheet `tools/mockups/shore.png`. |
-| 2026-12-01 | T98 The rampart, rendered | STOPPED | ~80 (over the 65) | local: `rocks`, `town_view` pass (438 route tiles, none hidden); CI run 336 green on the PR (7437dfe) | Top model. Step check: `main` at T97's merge, no other copy. `render_rocks.py` `RAMPART`: split oak stakes (the town's plank photo greyed), six a tile so pieces meet without a seam, lashed to two rails on the face seen, on a grassed earth bank with nettles, tufts and stones, its noise fading at joins; `rampart_x2/x4/y2/y4` (3 variants), `corner_in`/`corner_out`, `end`, `gate_x`/`gate_y` (posts, lintel, knee braces, a shingled roof, both leaves swung back over the stakes, a lantern), `wicket` (the farmhouse gate); the footprint by tile, `'o'` an opening (`world.gd`: walkable, sorted as the piece; `rocklantern_` lit at night like a door lantern). `town.py` chained them round today's wall (the corners and gates fixed the lengths: the east wall one tile longer). Draft (x4, y4, gate_x at 8 samples, ~1 min): the owner said no (the card's draft line holds the answers): round the outside of the farm area, wood like the houses, regular stakes, a gate like the fence, no blocks. That layout is a decision the card didn't cover and the budget was spent, so stopped: the draft renders deleted (the map keeps `W` as before), the code kept. |
-| 2026-12-01 | Owner request: T98's new card | DONE | ~8 | none (`.md` only) | Top model, the T98 session after its PR #153 merged. Owner: "Redo T98 next: write its new card first". T98 re-carded from the owner's round-1 answers ("The rampart round the farm", budget 70): the line round the outside of the farm, no house within 2 tiles, gates where today's roads cross it, the `W` line and its block, textures and script gone, the fox list in the fields moved out; the look in the houses' dark timber, regular stakes, the gate built like the fence (stake leaves on the rails, a plain lintel, no roof, the lantern kept); a draft of the whole set at 8 samples so no `W` shows; rendered here. Queue: T98, T99, T100, Gate 13c. |
-| 2026-12-01 | T98 The rampart round the farm | DONE | ~115 (over the 70: five draft rounds, two test fixes; the owner said "Carry on now" at the budget) | local `run_all.sh`: all pass but `playthrough` and `interior`, then both fixed and passing alone (`rocks`: 13 pieces, 133 stake tiles, 4 gates; `town_view` 438 route tiles, none hidden); CI run 338 green on the PR (2cefebb) | Top model. Step check: `main` still listed T99 next, PR #154 (this card) unmerged; on the owner's word this PR carries it (merged unchanged). `town.py`: the rampart round the town and the farm (x 4, y 22, x 67; corners NW and NE, the west foot at the landing, the east foot above the point), gates north (the road inland), north-east (the road north), west (the lane) and east (the coast road, run on by `EAST_ROAD` to the east wood's road at x 80); trees, bushes and rocks cleared beside it; no building within 2 tiles (asserted); the old `W` line, its block, `palisade_*` and `gen_tiles.py palisade` gone (`gen_world.py` fails on a `W`); the fox lists inside it moved past the north wall. `render_rocks.py`: the houses' dark timber, every stake alike, gates of the same stakes and rails (squared posts, a plain lintel, leaves swung wide, the lantern), a 0.6 m grassed bank with a dry ditch on its outside (the east wall's toward the camera: its own `rampart_ey2/ey4`, `rampart_end_e`, `rampart_gate_ey`), a watch platform at each corner. Draft rounds 2-5 on the card; full set rendered here (13 pieces, 21 renders, ~20 min at 32 samples). The playthrough leaves by the west gate, not the north (it hunts the nearest fox first): it prints the gate and passes on any. Test fixes: `interior.gd` counted the gate lanterns as door lamps (now skipped); `playthrough.gd`'s flash check caught the struck monster mid-tell (the route changed which monsters live): calmed again and no wind-up during its second. |
-| 2026-12-01 | T97 The quay wall | DONE | ~85 (over the 65: the draft round, a worker restart, two test fixes) | local: `rocks` (7 quay pieces, 12 edge tiles, 5 treads), `town_view` (438 route tiles, none hidden) pass after the fixes (the playthrough re-run under xvfb hit my 600 s timeout, not a failure); the full `run_all.sh` before them: all pass but those two (`playthrough`, `render_budget` worst 259 draw calls); CI run 334 green on the PR | Top model. Step check: `main` showed T96 (PR #151 open, green); the owner merged it, then this session. `render_rocks.py` `QUAY`: dressed granite (CC0 `granite_tile`'s slab middle) in quarry-faced courses, long coping, rings, bollards, weed, barnacles and rubble at the foot; pieces `quay_end_l`, `quay_steps` (a flight along the face, against it), `quay_run4`, `quay_turn`, `quay_side2`/`quay_side4` (edge on), `quay_end_r` (falls to the sea, the causeway on at the water's level); `town.py` `QUAY_WALL` chains them along the front (u -36..-14) and down the basin's east side, the basin starting at v 101. Draft (`tools/mockups/quay_draft.png`, 8 samples, `RENDER_DRAFT=1` in `render_device.samples`, used by `render_buildings.new_scene` and, one line, `render_props3d.render_passes`, which sets its own samples): the owner tapped "darker, warmer" stone and "one boat at the steps, the other out in the basin" (one moored just off the steps' foot, one in the basin). Full set rendered here on the CPU (owner: "render here", no Kaggle): 13 renders in 83 s. Departures: 1.33 m high, not "about 1.2", so the lip lands one tile up on the grid; `quay_run2` dropped (the chain needs none); `town_view.gd` now skips solid tiles (the cobbles under the face are never stood on); the side pieces' water column under the coping is `s` in the mask but stays water. Sheet: `tools/mockups/quay.png`. |
-| 2026-12-02 | T99 Rock kit v3: the blend and stairs along the face | DONE | ~175 (over the 75: seven draft rounds, two worker restarts; the owner said "Carry on, render here" at the budget) | local `run_all.sh`: all 25 pass (`rocks` 65 pieces, 64 plateau tiles, 27 tall; `town_view` 440 route tiles, none hidden; `render_budget` worst 249 draw calls, 68 MB); CI run 340 green on the PR (f1f4e0d) | Top model. Step check: `main` at T98's merge (#155), no other copy. `render_rocks.py`: the lip gives way to the map's ground (its grass and soil photos hang ragged over the edge, tufts hanging; the sheet's dark top band gone); the foot spreads soil, scree and tufts 0.5-1 tile onto the ground (at sea a sandy shallow, wet stones, broken foam), casting nothing, the contact shadow blurred; `TONES` compared in `--preview` rows on grass and sand beside the cottage (owner: tone c); the sheet in the scans' own stone (`scan_image`, boulder_01's clean stretch). Stairs follow the face: a landing at the lip, steps down along it, each carved from a boulder_01 scan (flat caps on tread and riser), scanned boulders along the plinth; the rays walk the steps' boxes, the ground in front of the lowest open. Draft rounds on the card (round 7's ramp not kept: "Go back"). Full set rendered here: 52 pieces, 84 renders, 68 min at 32 samples. Every footprint's corner is unchanged, so `gym_rocks` keeps its keys; on the headland `shore_steps` climbs along the face, its foot reached by a causeway spur at y 71 (`town.py` `STAIR_SPUR`). `rocks.gd`: stair tiles are not counted as plateau (a tall tread was 13% under its own columns); its shot is `rock_kit4.png`. Departure: the land flight runs x 1.4-4.6 (owner: shorter), the tall one 0.2-4.6. |
-| 2026-12-02 | T100 The peninsula and a lighthouse twice the size | STOPPED (on the owner's word; re-carded) | ~125 (over the 70: six draft rounds, two worker restarts; the owner said "Carry on" at the budget) | local `run_all.sh`: all 25 pass (`town_view` 442 route tiles, none hidden, with the new "to the tower"; `rocks` 65 pieces; `render_budget` worst 249 draw calls, 70 MB); CI run 343 green on the PR (bc7f8d7; the later commit changes only `.md` files and a comment in `tools/town.py`, which CI skips) | Top model. Step check: `main` at T99's merge (#156), no other copy. Built both layouts from T99's tall shore pieces (`tools/town.py`, `HEADLAND`): the tower stands at y 67-72 so its ~37-step strip clears the routes (the coast road it reaches is behind Saltcooper's roof already), and the tip's tall face fills y 74-78 in front of it. The owner over six draft rounds (on the card): the island; the tower square on its tiles, then a one-storey square base, then masonry running from square to round with no deck, then six-sided (round 6: `render_buildings.py` `lighthouse()`, the storey a loft, the broaches `hull()`, hexagonal prisms above). Then the owner asked for the island further out to sea, the causeway gone for a boat, and a wooden stair down to a sea-level jetty: beyond the card and its budget, so, asked, the owner chose "Grow the map south" and "Stop, write cards": T100 re-carded, T100c (the boat) and T100b (the interior's stair to the light room, asked in round 2) new. Kept: the island (the peninsula's code dropped), round 6's lighthouse at 8 samples, `town_view.gd`'s "to the tower", `town_preview.gd`'s `town_head`. Gotcha: after a render, re-run `--import` before Godot shots (the first sheet drew the old texture at the new anchor). |
-| 2026-12-02 | T100 The island out at sea, its jetty and stair (second run) | DONE | ~185 (over the 70: six draft rounds with the owner, five worker restarts, a fix after the pull request; the owner said "Carry on" past the budget) | local `run_all.sh`: all 26 pass after the fixes below (`town_view` 384 route tiles, none hidden, with "to the tower" and "the stair"; `rocks` with the island: 46 plank tiles, the jetty's end to the door in 13 steps; `render_budget` worst 251 draw calls, 72 MB; `playthrough` passed twice); CI: green on the PR (`build` passed; the commit that records this changes only `.md` files) | Top model. Step check: `main` at T100's first run (#157), T69 merged (#145), no other copy; PR #158 (effects) merged into the branch midway. The province grows 24 rows south (`gen_world.py`, `town.py` `SOUTH`); the island moved (+2, +10) to ~10 tiles off the shore; the causeway gone (a path of earth down the basin's east side, the quay wall's chain one side piece shorter); the island unreachable until T100c. New `render_rocks.py` pieces: `tall_shore_jetty_y` (a tall shore face with a flight in the rampart's dark timber on a trestle, from a landing raised over the lip down to a jetty on piles; `build_wood_stair`) and `boardwalk_lh` (`WALKS`, `build_boardwalk`); their walkable cells a new mask char `'p'` (walkable over the sea too; `world.gd` `place_rocks` applies them after every piece and sorts any piece's columns over them as steps; `footprint()` joins a flight's pieces and adds a diagonal's side cells, as the pathfinder steps diagonally only past two open sides). The owner over `tools/mockups/island_draft.png`-`island_draft6.png` (on the card): the east face, not the south; the timber dark; a boardwalk to the door, raised, wider, lighter, straight, continuous round the corner, then round the tower's three sides; the back "no cliff face from behind": a rim of outcrops, a crag and boulders, and deep water there (`"shore_steep"`, a hook in `world.gd` `build_shore`). Deliberate departures: `world.gd` beyond the map's size (the `'p'` tiles, `shore_steep`, and T69's save: a map load saves only once a hero is chosen, which fixed `start_screen`, red on `main` since #145; `supply.gd` picks a class first), and `playthrough.gd` drinks whenever low and restocks its belt (it timed out on `main` since #145, dying on the walk). Rendered here on the CPU, not Kaggle (two small sets: the stair and jetty 32 samples with the boardwalk 194 s, the lighthouse 275 s; Kaggle's fixed cost is a few minutes). After the pull request, the owner: "The step is over the handrail" (the boardwalk's slices sorted at the piece's back, behind the tower): slices over planks now sort just behind a hero on them (`world.gd` `planks_front`), the boardwalk is two pieces (its south side apart from the west and north), and a plank never opens a building's tile (the landing's corner fell on the tower's). |
-| 2026-12-02 | T100c The boat out to the island | DONE | ~30 | local `run_all.sh`: all pass (`dev_menu` first failed: the lineup holds one NPC per kind, so it got a boatman); CI: green on the PR (`build` passed; the commit that records this changes only `.md` files) | Sonnet. Step check: `main` at T100's merge (#160), no other copy. New `boat.gd` (offer window + black veil fade + landing), `boatman` NPC kind (`"ferry": true`, recoloured townsfolk figure, no new art), taps handled like the quest-giver's (`ferry_npc_at`, `ferry_with`, a branch in `decide_hero_action`, the window closes beyond `TRADE_LEAVE`). Deliberate departure: the two boatmen are a map table `"boatmen"` in `data/maps.gd` (not people in `tools/town.py`: a jetty tile is sea in the map's rows, and a person character would turn it to ground); `town.py` holds the island's rowboat (BOATS, (79, 82), afloat; (79, 81) drew it over the jetty planks; then the owner: "perpendicular to the jetty" and "the end of the jetty": a new `rowboat_y` sprite (the rowboat at 45, char `(`) at (82, 80), across the jetty's end over open water (`town.py` `OUT_BOATS`: past the town's columns), the island's boatman moved to the tip (81, 80), and `boat.gd` checks it: its tile is sea, nothing walkable under its length). `tools/tests/boat.gd` in `run_all.sh`: tap, walk, out, tap, back. One look: `town_preview.gd`'s new `town_boat`. |
-| 2026-12-02 | Owner request: every ability's effect in motion (effects side project into the game) | DONE (first pass) | ~45 | local `run_all.sh` (see the pull request) | Owner, after the Shoulder Rush / Bind the Drowned mock-ups: "implement them in motion", all designed effects, build now (overriding "Side project: effects"' cards-at-a-gate rule for this once). New `fx.gd` (three layers: floor, among the actors, above the light), `fx/` textures from `tools/fx/gen_fx.py`, hooks in `main.gd` (`use_ability`, `_process`, `update_lights`, `_ready`), `tools/tests/fx.gd` in `run_all.sh`. Rules unchanged (Reaper still 1 tile). Not done: the flipbook atlas, Iron Skin's stone shader, the Drowned rising out of the water (it fades in); the owner judges the motion in the web build. |
-| 2026-12-03 | Owner request: the Saltbinder against its mock-ups; the Drowned Captain (first playable) | DONE | ~60 | local `run_all.sh` (see the pull request) | Owner: the Saltbinder's abilities "did not work as we planned" (the familiar raising five skeletons was designed, never built); then "do this": the gap fixes, and a first playable familiar: the Binding tree became his (Bind the Drowned gone), named the Drowned Captain with his drowned sailors (owner). New `crew.gd`, `rise.gdshader`, `tools/fx/vs_game.py`; hooks in `main.gd` (monsters can now hit allies: `aim_for`, `crew.bite`, the hands' slow); `data/talents.gd` Binding rewritten (Grasping Deep for Two Bound); `fx.gd` fixes. Not done: Bone Link, debuff stacks, the Captain's render, balance. |
-| 2026-12-03 | T100b The lighthouse's interior: a stair to the light room | DONE | ~85 (budget 60; two draft rounds, the owner said carry on at 63) | local `run_all.sh`: all pass (interior's template check fixed after the first run: its fallback far tile held a cask) | The door (69, 81) is portal `8` on the boardwalk (`town.py` PIECES gives the lighthouse its door) into `data/interiors.gd` "lighthouse": the 6x6 storey, its corner tiles wall (rounded corners), a 3x3 stair `lhstair3x3` round a central stone column (`render_props3d.py` `build_lh_stair`) whose foot `U` (a portal, Mir's way: no climb on screen) leads to `light_room()` ("lighthouse_top": a 5x5 floor with cut corners, the far walls glazing from `gen_tiles.py lantern`, the lens `build_lens` in the middle, the hatch decal `build_hatch` as portal `D` down to `Q` beside the stair's foot). Draft 1 (`tools/mockups/lighthouse_draft.png`), owner: "Slimmer, open" stair, "Lens bigger"; draft 2 (`lighthouse_draft2.png`): yes, treads a shade lighter. Departure: a one-line hook in `world.gd` `build_structure` (a map's `"free_standing"` kinds get the L-houses' narrow see-through rule), since the buildings' rule faded the whole stair whenever the hero stood level with its front corner (the door's tile, the stair's foot). |
-| 2026-12-03 | Owner request: quality control, an art lead (the style gate) | DONE (planning; cards T101–T102) | ~35 | none (`.md` files, `tools/style_board.py` and a mock-up: CI skips) | Step check: `main` at #159's merge; PR #162 (T100b, green, run 358) open, so this branch merged it and the cards go straight after T100b (owner asked "Before" T100b). Measured every art file (saturation, flat fill, pure colour, detail; `tools/style_board.py` `stats`): Blender renders of photographed materials measure saturation 0.22–0.36, flat 1–23%, pure colour 0%; what reads cartoon was painted in code (`gen_tiles.py` crops, tufts, hedges: up to 100% flat and pure colour), drawn by hand (`gen_props.py`) or bought (`fox.zip`, saturation 0.79). Board `tools/mockups/style_board.png` (Yes, No, the awnings, colours, T98's shot, five rules); the owner's three taps: the split as drawn, the stall awnings replaced, the art lead adopted (one send-back at most). New: STYLE.md, PLAN.md's "Style" section, the subagent exception, T101 (the check, CI's summary line, `.claude/agents/art-lead.md`), T102 (the audit, the replacement cards in the owner's order). The numbers miss shape (the drawn ship passes them), so the art lead's eye stays. |
-| 2026-12-03 | T101 The art check and the art lead | DONE | ~30 | `style_check.py --all` run locally: every board Yes and slice piece passes, every No and No-too piece but the ship is OUT (16 OUT in all: the board's, plus `decal_flowers`, `decal_rug`, Warrens `decal_bones` and `wall_top`, old `rock_top`, left to T102); CI "Style check" step to be seen on this PR's run | Sonnet. `tools/style_check.py` (stats from `style_board.py`; one line per asset, sets and variants pooled), final ranges in STYLE.md's table (kit pieces sat 0.40, buildings flat 35%, props pure 6% for fires), `EXCEPT` for the quay's edge-on pieces, bench/hurdle/lens, crates, weapon sprites. CI step `Style check` (`if: always()`, `continue-on-error`, the push's `before` as base). `.claude/agents/art-lead.md`. Art lead, run through general-purpose subagents given the file's brief (a new agent file is not registered until the next session): T98's `rampart.png` **PASS** (nit: more streaking and damp at the stakes' foot; it named `rock_rampart_end.png`, which does not exist, the file is `_end_0`); the board's No row **REVISE** (no Yes row beside it, the old painted pieces named, rules 1, 2, 4, 5). Note: the check names a piece without its variant number (`prop_ship_0.png` is `prop_ship.png`). |
-| 2026-12-03 | T102 The style audit | DONE | ~27 (budget 25: the owner's message read "Gate 13", one question to settle it; a revise round) | none (`tools/` and `.md` only: CI skips) | Top model. Step check: `main` at T101's merge (#165), no open pull request, no branch doing T102; the owner's message "Gate 13" did not name the next card, and asked, they chose T102 before Gate 13c. `style_check.py --all`: 16 OUT (6 decals, 4 block textures, 5 props, the fox); `style_board.py --audit` writes `tools/mockups/style_audit.png` (the Yes row, the 16 grouped worst first with where each is seen, then "Worth a look": the ship, rook, boar, bronze and fang blades). Art lead, first real use: REVISE (show the watch row at 1:1 beside a hero, not blown up into smudges; mark the stalls "awning canvas only"); where it disagrees with the numbers: the Warrens' `wall_top` is a real photo, regrade, don't replace; the ship (in range) is drawn, replace; the rook and boar (flat 55-58%) and the excepted blades are fine at game size. Second round: PASS. Owner (tap): the art lead's list; the town's pieces before Gate 13c, the dungeons' with the dungeons; "All" to which group first, read as no preference, so the cards keep the sheet's order. Cards T103–T106 (before Gate 13c) and T107 (after T73), budget 60 each; STYLE.md's off-style list rewritten. `style_check.py`'s `EXCEPT` still says "T102 audits them" of the blades (outside this card's files; harmless). |
-| 2026-12-03 | T103 The ground decals, rendered | DONE | ~75 (budget 60: two draft rounds and the art lead's revise round) | local `run_all.sh`: all 29 pass (`render_budget` worst 255 draw calls, 74 MB); CI on the PR below | Top model. Step check: `main` at T102's merge (#166; the first try of this session stopped until it was merged). `render_props3d.py`: `wheat` built in code (`build_crop`: five rows along grid x, stalks, leaves and drooping ears cut from the thatch photo's straw, the ears a shade paler; 64 samples), `sprouts` rows of the grass models (`rows()`), `tuft` CC0 `leipoldtia_schultzei` with grass, its pink faded by the tint, `flowers` CC0 heliophila, empodium and celandine among grass, the rug from a CC0 carpet scan (`dirty_carpet`: madder field, bands, lozenge, abrash, trodden middle, patchy dust, wandering edges, frayed short ends, a ruck and a lifted corner); same ids and counts, `data/maps.gd` untouched; `gen_tiles.py` paints only pebbles and shells now (a rerun redraws them from a shorter random stream). Art check: all five PASS (flowers and sprouts first measured nothing: under 50 solid pixels or no inner ones, so each got fuller clumps). Art lead: draft 1 (`t103_draft.png`) REVISE (the rug's even pale band and straight edges; the wheat round tussocks with unreadable ears, hazy at 8 samples), draft 2 (`t103_draft2.png`) PASS (a nit: the rug's outer band a little bright in the dim Gull). Owner: "Yes, render all". Final shot `tools/mockups/t103_final.png`. Departure: `data/props.gd` (the decals' anchors, generated) is not in the card's files. No map lists `tuft` (Parking lot). |
-| 2026-12-03 | T104 The haystack, the scarecrow and the ship, rendered | DONE | ~120 (budget 60: four draft rounds, the art lead's two, a worker restart) | local `run_all.sh`: all 29 pass (`render_budget` worst 255 draw calls, 77 MB); CI on the PR | Top model. `render_props3d.py` builds the three in code from CC0 photos (`tinted_mat`: tint, grey, noise-masked stains, wear bands by height; `loft`, `rope_line`, `spar`, `straws`, `boards`): `@haystack` two ricks (straw combed down their sides from the thatch photo, ragged ends, a brown-grey weathered top, ropes and hanging stones or a girdle and stack pole, trodden hay round the foot), `@scarecrow` (timber post and bar, a hessian head and felt hat, a faded herringbone coat with creases, a grimed hem, patches and a rope belt, straw at the cuffs), `@ship` (a 12 m two-masted clinker trader at 1x, run aground and heeled 14°, sunk 0.35 m behind a holdout floor: tarred strakes lapping over the one below, salt, weed and damp bands, an ochre sheer strake, a deckhouse and hatch board by board, furled sails, shrouds and stays, sand heaped against her, wet at the hull, ragged at its edge, with shingle and wrack). Art check: ricks sat 0.30 flat 11%, scarecrow 0.19/27%, ship 0.24/27%, all PASS. Art lead: draft 1 (`t104_draft.png`) REVISE (five fixes), draft 2 (`t104_draft2.png`) REVISE for the ship only (the sand an even slab; the lap edges bright dashes), the ricks and scarecrow pass. Owner: "Ricks and scarecrow yes, ship again"; draft 3 (`t104_draft3.png`): "the cabin on the deck looks too monolithic"; draft 4 (`t104_draft4.png`): yes. Final shot `tools/mockups/t104_final.png`. Departures: the ship shot at the west wreck, not the harbour (both ships are the south shore's wrecks); `cut()` drops a lone shadow speck (one at the top of the ship's canvas); CLAUDE.md's lines on `gen_props.py` and the props updated; `gen_props.py` still runs its old generators unsaved, so the cave mouth's random stream is unchanged. |
-| 2026-12-03 | T105 The hedges, rendered | DONE | ~75 (budget 60: the art lead's revise round, the full render's wait) | local `run_all.sh`: all 29 pass (`rocks`: 14 hedge pieces, 135 hedge tiles, 5 gaps passed; `render_budget` worst 253 draw calls, 78 MB); CI on the PR | Top model. Step check: `main` at T104's merge (#168), no open pull request, no branch doing T105. `render_rocks.py` `HEDGE` (`build_hedge`, `make_hedge`, `hedge_leaves`), the rampart's way: a polyline through its tiles' centres, CC0 `searsia_lucida` shrubs from the plant library (4 a tile, squashed across the line to 1 m, 1.25-1.6 m high, the top wandering) on a low bank (`build_bank` takes a `bank`, `skirt` and `tone`, no ditch), dead patches (an object attribute browns a shrub's leaves; holes with crooked bare twigs), the lowest third darker (both in the library's own leaf materials), leaf litter, nettles, tufts, ferns and stones at the foot. 14 pieces: `hedge_x2/3/4`, `hedge_y2/3/4` (3 variants), `hedge_end_w/n/s`, one-tile corners `hedge_corner_ne/se/sw/nw` (so no slice holds two arms far apart) and `hedge_gap_y`; 26 renders (~50 s each on the CPU at 32 samples; Kaggle not used); `--hedges` renders them all. `town.py` `HEDGES` (each field side a `chain`, by JOINS) and `HEDGE_CORNERS` replace the 136 `h` blocks (`'|'` under them, `','` in a gap); `gen_world.py` checks no `h` is left; the block's legend and `hedge_side`/`hedge_top` go. Art check: all 14 PASS (sat 0.34-0.39, flat 0-10%). Art lead: draft 1 (`t105_draft.png`) REVISE (leaves lavender and frosted: the model's packed metallic/roughness map, dropped; dead patches unseen; a bright clean bank; a pale skirt), draft 2 (`t105_draft2.png`) PASS (notes: the twigs too straight, now crooked). Owner: "Yes, render all". Final shot `tools/mockups/t105_final.png`. Departures: the lower fields' gates (y 38-39) a tile south (39-40), so one gap piece serves every side; the double hedges between the fields (y 34 and 35) kept; `gen_tiles.py` still draws the hedge leaves unsaved (the random stream after them unchanged); `town_preview.gd` gets `town_hedge` and `town_fields`; `style_board.py`'s NO row reads the deleted `hedge_side` (Parking lot). |
-| 2026-12-03 | T106 The stall awnings and the fox | DONE (the fox not replaced: owner) | ~85 (budget 60: the art lead's revise round, the owner's answer undoing the fox, the full render's and the tests' waits) | local `run_all.sh`: all pass (`render_budget` worst 255 draw calls, 79 MB); CI on the PR | Top model. Step check: `main` at T105's merge (#169), no open pull request; `ccr-d8964b2d-m73jhw` (a re-plan after #165, never merged) does no card on `main`. `render_props3d.py` `awning_cloth`: Poly Haven's CC0 `hessian_380` laid at real size as the canvas, stripes dyed in (faded madder on the fruit stall, dull indigo on the wares stall, on grey-cream: STYLE.md's cloth), uneven dye bled at the edges, sun-faded toward the ridge, slubs and cm-scale mottling (the weave alone is sub-pixel: the first draft still measured flat 50-52%), small stains and two or three large tide-marks, mildew specks, a ragged damp band at the low edge, the valance darker and splashed, the hem frayed with torn notches (alpha); `cloth_sheet` makes the roof sag between the beams with creases and the valance hang in loops; frame and goods unchanged. Art check: stall3x1 sat 0.29 flat 29%, stall1x3 sat 0.30 flat 34%, PASS (before: flat 50% OUT). The fox: br-n518's CC0 rigged "Fox" (OpenGameArt: idle, walk, run, bite, digging, death) rendered by `render_chars.py` like the deer and boar (real size, 1.05 m; coat regraded in the shader, dark stockings, saddle, Poly Haven `curly_teddy_natural`'s grain, a subdivision; Appear the fall played back). Art lead: draft 1 (`t106_draft.png`) REVISE (the fox salmon and smooth, sat 0.41; the canvas even and its hem clean), draft 2 (`t106_draft2.png`) PASS (fox sat 0.28). Owner: "Keep the stall and scrap the fox, its a completely different shape"; "It can be kept as a normal fox similar to the other indigenous creatures. It cannot replace the fox with multiple tails that works to well as a dungeon mob." So `fox.zip`, `sprites/fox` and `pack_sprites.py` are unchanged; the render is kept as `redfox` with the wildlife clips (Idle, Eat, Walk, Run), not packed (Later: "The wild fox"); `style_check.py` excepts `sprites/fox` and STYLE.md's list says so (both outside the card's files). Full set: 4 renders at 32 samples here (~15 min). Final shot `tools/mockups/t106_final.png` (the warehouse's stalls and the Gull's). `town_preview.gd` gets `town_stall`; `render_chars.py` takes `RENDER_DRAFT`. |
+| 2026-12-04 | Gate 13c review | DONE | ~45 | none run (no game code); this PR changes `build.yml`'s summary step, so it has a check; `main` green (run 382, T106's merge) | Top model. Step check: `main` at T106's merge (#170), no open pull request. The owner's message carried the template's "<owner fills in>", so two rounds of tap questions. Town: "Need more work" on the rocks, stairs and quay and on the island and lighthouse (no detail typed). Salts: "Yes, as they are". Palette: "No perceived change" again; it loads (T94b's test), but built from our own shots it moves `palette.png` by 3-6/255 on average: off for good (owner), its code to Later. Unmerged branches: T101's session went on after PR #165 merged (2026-12-03, on the owner's word: STYLE.md's rule 5 "Not blocky", `tools/style_review.py` and its ledger, the art lead over all 228 assets, 107 PASS and 121 REVISE, re-render cards T103-T113, the art lead on Sonnet, where renders run) and never had a pull request, while T102's shorter list ran on `main` as T103-T106. Asked, the owner: "Bring in, before dungeons"; the boar, blades and fox kept at T102 and T106: "Re-render them too". Merged here (`style_check.py`'s `EXCEPT` keeps only the art lead's: the crates, the rusty blade); T103-T106's 24 pieces filed PASS in the ledger (109 REVISE left); the branch's cards re-written as T108-T114 (the owner's two areas first), then GATE 13d, before the dungeons; the crag blocks and the Warrens' art joined T107. T104's branch held T104b (owner request, low priority): in the queue after Gate 14, with T104's Parking lot line (the hull walkable). Other branches' Log rows (T100's CI runs, T104's run 373, T105's) folded into the archived rows; those branches, T94b's two copies, the Kaggle page's first copy and Kaggle's test branches on the stale list. Since Gate 13b: T94b ~14 of 20, T95 ~40 of 50, T96 ~46 of 60, T97 ~85 of 65, T98 ~80 (stopped) and ~115 of 70, T99 ~175 of 75, T100 ~125 (stopped) and ~185 of 70, T100c ~30 of 40, T100b ~85 of 60, T101 ~30 of 30, T102 ~27 of 25, T103 ~75 of 60, T104 ~120 of 60, T105 ~75 of 60, T106 ~85 of 60, T69 ~45 of 50: ~1,440 calls on ~855 of budget; the code cards kept theirs, the art cards ran 1.2-2.6x (the owner's draft rounds, the art lead's revise rounds, the renders' waits), so T108-T114 are budgeted 50-80. Parking lot cleared: the hull into T104b, the unused tufts into T111, T96's load time into Gate 14, `style_board.py`'s No row to Later. Archived Gate 13b's note and fixes, the style gate and fixes, T69, Gate 13c's line and their Log rows. |

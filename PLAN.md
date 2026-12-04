@@ -8,7 +8,7 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T111) has a green CI check, then merge it (never a red one). No need to play: the next gate is 13d, after T108–T114.
+- **Before starting:** T111's pull request (#176) is merged. Merge the mill's cards' pull request (T115–T116 after Gate 13d; `PLAN.md` and a picture only, so it has no CI check). No need to play: the next gate is 13d, after T108–T114.
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
@@ -324,8 +324,9 @@ be as much like Mir as possible"); no new zones.
   or a woman (Gate 11); both quest chains; levels 1–15 (T54 set the cap,
   T74 the XP table); the
   north-east wood's native animals (owner, 2026-11-21: deer, boar, hares
-  and rooks that graze and run from you; T56–T58). Cards: "Mir's scale"
-  in the queue.
+  and rooks that graze and run from you; T56–T58); a river valley from
+  the town to a watermill with a clay-tiled roof, about 30 s up it
+  (owner, 2026-12-04: T115–T116). Cards: "Mir's scale" in the queue.
 - **Length:** set at Gate 14 by timing a new save to both bosses dead and
   both chains done (a first guess: about four hours; it was two before the
   province and the floors).
@@ -833,6 +834,120 @@ setup a run):
   pass now (if so the dungeons are next; if not, which part, and what
   reads wrong)?
 
+### The river valley and the mill (owner request, 2026-12-04)
+
+Owner: "I would like to add a tiled roof mill further up a river valley,
+the river could change path to be closer to the town if needed but the
+mill should be about 30 seconds walk up stream from the town." Asked with
+`tools/mockups/mill_plan.png` (two ways, both moving the river's last
+stretch past the east gate: A, the mill in the river meadows, 30 s up the
+river path but 14 s by the road north; B, up a new glen through the
+scarp, ~28 s by any way): "Im happy for anything beyond the town to be
+completely changed to accommodate this. The green area around the town
+can be expanded if necessary." Roof: "Clay pantiles". When: "After Gate
+13d" (the re-render cards first). What the map holds today (measured on
+`data/world_saltmere.gd`, 8 directions, 0.18 s a tile): the river is
+9-19 s from the gates and meets the sea at x 220, 50 tiles east of the
+town; the road north reaches the river meadows in ~60 tiles, so no point
+in them is 30 s away; the Warrens' mouth is 163 tiles (29 s). Gate 13d's
+review may re-order these two against the dungeons.
+
+- [ ] **T115 The river valley** — model: top model (budget 60) —
+  `sketch`
+  - Why: the owner's request above: the mill ~30 s up a river valley
+    from the town, the land beyond the town free to change.
+  - `gen_world.py`'s province code re-lays the land beyond the town round
+    one river (the town's 80 columns, with the north-east wood, the
+    island and the rows south of the town, unchanged; so is `town.py`):
+    - the river meets the sea beside the town, past the east gate: the
+      coast road (`EAST_ROAD`, on to the east track) crosses it on a
+      bridge of plank ground (`#`, as today's two) just past the town's
+      east edge (x ≥ 168, so the stamp is untouched); its old mouth at
+      x 220 and the ford go;
+    - its valley runs inland from there, green (the meadow country round
+      the town widened up it, owner), its sides the ridge's and the
+      scarp's crags (`^`: the rock kit comes to the province later), so
+      the upper valley is shut off from the meadows and the roads: the
+      only way to its head is up the valley. The mill's site at the head
+      is **~165 tiles (30 s) from the nearest gate by A\*, whichever way
+      you walk**, printed on the picture with the mouths' walks;
+    - a path up the valley on the river's bank (`,`, the river path); at
+      the site a weir across the river and a mill race (water tiles) along
+      the mill's down-screen side, the yard and the path in front of it
+      open ("Places made for the camera");
+    - keeps: the Warrens' mouth ~29 s and the Hollow Deep's ~64 s from
+      the north gate; the countries (Ember's heath, the Hollow's moor and
+      barrows, the salt marsh, the oak woods); the landmarks (moved with
+      the land, none in the valley's path); the hunting grounds toughening
+      with distance (`spawns.gd` from the walk, as now; a list in the
+      valley like the meadows'); the road north, the passes and the Gap
+      (moved if the valley needs it). One river: the meadows' branch may
+      stay as a tributary, its bridges with it.
+    - One way to start (not a decision): the river rises in the east
+      where the ridge and the scarp close in (x ~235-245), flows west down
+      the meadows' east end, turns south through a gorge in the ridge at
+      x ~176 and runs down the town's east side; walls from the ridge's
+      east arm to the scarp close the upper valley off from the road
+      north and the east track. The sketch on `mill_plan.png` (the
+      gorge, the bridge) measured 30 s up such a river path.
+  - Draft: `gen_world.py --province tools/mockups/valley_draft.png` (the
+    river, the valley, the site, the walks), sent to the owner with one
+    tap question; at most two rounds. Then the game's rows.
+  - Test: `gen_world.py`'s checks print the walks (the mill's site
+    165 ± 15 tiles by any way); `run_all.sh` passes (`playthrough`,
+    `supply`, `wildlife`, `screenshots`; `big_map.gd` times the load).
+  - Images: the draft picture; one in-game shot of the bridge by the east
+    gate and one of the valley's head (1920×1080), viewed once.
+  - Files: `tools/gen_world.py`, `data/world_saltmere.gd`,
+    `data/spawns.gd`, `tools/mockups/province.png` (redrawn),
+    `tools/mockups/valley*.png`, `data/maps.gd` (only if an ambience
+    zone or a portal moves), `CLAUDE.md` (the province paragraph).
+
+- [ ] **T116 The mill** — model: top model (budget 80) — `final`
+  - Why: the owner's request above: "a tiled roof mill"; the roof "Clay
+    pantiles".
+  - `render_buildings.py` kit one-off `mill` (`--kit mill`; the kit's
+    camera, sun and passes, `KIT_ONE_OFFS`), at 1x: a watermill of two
+    storeys, its ground storey on the water side in rubble stone (the
+    well's), the upper storey the town's daub between dark timbers (one
+    look); a new roof, `pantile_roof`: modelled S-shaped clay pantiles in
+    courses (a CC0 Poly Haven clay roof-tile photo for colour and wear,
+    fetched by `fetch_textures.py`; the session picks it from the API's
+    list), sizes and set varying a little, a few slipped, cracked or
+    patched, the ridge in half-round tiles bedded in mortar, a ragged
+    eave, lichen and moss on the lowest third (`roof_age`), muted and
+    worn (STYLE.md); a wooden waterwheel ~4 m across on its down-screen
+    wall over the race (wet, weedy and dark at the water), its sluice and
+    launder; the door on the yard (south or east wall), its lantern
+    (`lantern_kit_mill`, lit at night). The weir a `render_rocks.py`
+    piece (`weir`) in the quay's worn stone (`block()`), water over its
+    lip as the map's water. Round it the existing props (sacks as
+    `goods`, `crates`, `@handcart`, `barrel`) and a leaning millstone
+    (`@millstone` in `render_props3d.py`, the well's stone), placed by
+    hand.
+  - `gen_world.py` lays its footprint (body and door chars, `PIECES`' way)
+    and its `KIT` entry, and the weir's `ROCKS` entry, at T115's site.
+  - The wheel stands still (a turning wheel is a new system: Later).
+  - Draft: the mill and the weir at 8 samples on the site from the game
+    camera at 1920×1080, by day and at midnight
+    (`tools/mockups/mill_draft.png`): the art check, Weatherby and the
+    Surveyor, then the owner (tap questions: the roof, the wheel's side).
+  - Full set: the mill, the weir and the millstone (~4 + 1 + 2 min):
+    here.
+  - Test: `kit.gd` (the mill in `gym_town_kit`), a route check that the
+    river path and the yard keep no tile under the mill drawn in front of
+    a hero (`town_view.gd`'s 10% rule, a "to the mill" route); all tests
+    pass.
+  - Images: `tools/mockups/mill.png`, viewed once.
+  - Files: `tools/render_buildings.py`, `tools/render_rocks.py`,
+    `tools/render_props3d.py`, `tools/fetch_textures.py`,
+    `tiles/saltmere/bld_kit_mill.png`, `bldshadow_kit_mill`,
+    `lantern_kit_mill`, `rock_weir*`, `prop_millstone*` and their
+    shadows, `data/props.gd`, `tools/gen_world.py`,
+    `data/world_saltmere.gd`, `tools/tests/kit.gd`,
+    `tools/tests/town_view.gd`, `tools/style_ledger.json`,
+    `tiles/CREDITS.md`, `CLAUDE.md`.
+
 ### Mir's scale: the dungeons go down
 
 - [ ] **T70 Floors, the way down and kiting** — model: Sonnet (budget 50)
@@ -971,7 +1086,9 @@ setup a run):
   T96's shore field adds ~120 ms to Saltmere's load: if it feels slow,
   bake it in `gen_world.py`); how
   long from a new save to both bosses dead and both chains done (this sets
-  v0.1's length)?
+  v0.1's length)? And the river valley and the mill (T115–T116), if they
+  came before it: is the walk up the valley about right, does the mill
+  read?
 
 - [ ] **T104b The wrecks' sand, blended into the ground** — model: top model (budget 30) — `final` — low
   priority (owner, after T104's pull request: "blend the sand under the boat to the texture on the floor";
@@ -1002,6 +1119,11 @@ setup a run):
   then) and spell effects, richer stalls. Art cards may be `final`
   anywhere since Gate 12d.
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
+- The mill after T116 (owner request, 2026-12-04; not in its card): the
+  wheel turning (an animated piece: a new system), its splash and creak as
+  a looping sound spot (`gen_sounds.py`, a CC0 recording), a miller in the
+  yard (an existing figure recoloured, as the boatman), the river's
+  ambience along the valley.
 - The wild fox (owner, T106: "It can be kept as a normal fox similar to the other indigenous creatures"): T106's
   rendered CC0 fox (`render_chars.py` `redfox`: Idle, Eat from its digging clip, Walk, Run; not packed yet) among
   the north-east wood's animals, grazing and running from you like the deer and hares; the many-tailed `fox` stays
@@ -1124,6 +1246,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-04 | The river valley and the mill (owner request) | DONE (planned) | ~30 | none run (no game code; `PLAN.md` and a picture only) | Top model. Owner: a tiled-roof mill ~30 s up a river valley, the river moved nearer the town if needed. Measured on today's rows (8 directions, 0.18 s a tile): the river is 9-19 s from the gates and meets the sea 50 tiles east of the town; the road north reaches the meadows in ~60 tiles, so nothing in them is 30 s out. Sent `tools/mockups/mill_plan.png` (both ways move the river's last stretch past the east gate: A in the meadows, 30 s up the river path but 14 s by road; B up a new glen through the scarp, ~28 s by any way) and asked: "anything beyond the town" may change completely, the green country round the town may grow; roof "Clay pantiles"; "After Gate 13d". Cards T115 (the river valley, `gen_world.py`: the river by the east gate on a bridge, a valley shut off from the roads, the site 165 tiles by any way; drafted on paper) and T116 (the `mill` kit one-off with a new `pantile_roof`, a still waterwheel, a weir piece, a millstone) after Gate 13d; the turning wheel, its sound and a miller to Later; the v0.1 box and Gate 14's notes name them. Merged `main` (T111, #176) first. |
 | 2026-12-04 | T110 Board roofs and the lighthouse | DONE | ~145 of 55 | CI run 410 green on the PR (3c6f46f): all tests pass, `kit`, `town_view`, `rocks`, `boat` and `interior` too; worst draw calls 254, texture memory 79 MB; the Quartermaster recorded (`budget.py --run 410 --record T110`) | Opus (a larger model than the card's Sonnet). `render_buildings.py`: `board_roof` boards of varied width (0.24-0.4 m) in a warm tone each, bowed a little, a few slipped down the slope, broken short at the eave or patched with a fresher piece, a ragged eave over a deck set back 0.2 m, low wandering battens, a few broken; `board_age` (per-vertex `tone` and `up`): the photo's brown, its grain in contrast pivoting on its own mean, damp and moss in clumps only low on the slope. `hewn()` sweeps a chamfered, chipped, uneven, sagging section: the smithy's forge front (posts, footings, plate) and a floor of worn flags; the warehouse's plinth a course of stones of every length and projection with an uneven top, fresher daub patches and boards over a hole. The lighthouse: arrises bevelled, the wash muted and warmed and flaked back to the stone (`flake`), grime denser low (`rundown`), a damp weedy foot (`sea_foot`), rust run under the gallery (`streak_mat` tinted), aged lead with muted verdigris and a rusty, bent rail (`aged_metal`), windows and door in dressed-stone surrounds with sills and drips, glazing that shows the sky, a planked door, a worn step; shape as T100. `KIT_SLICE` falls back to the slice's footprints (`SLICE_FOOT`, town.py's) since T92 moved the town (the smithy could not render). `town_preview.gd` gains `town_roofs` and `town_light` (outside the card's files, for the sheet). Drafts (`roofs_draft*.png`): the art lead PASS on the smithy, REVISE on the lighthouse at draft 1 (not sent: foot, value, lead and iron, openings), PASS on draft 2 (two optional notes, taken at draft 3) and draft 3; the owner on draft 2: "Roof needs more work: too dark and grey, too broken, too stripy and busy"; on draft 3: "Yes, render the full set". Full set here in 20.5 min (the card estimated 5-10). Art check: all five PASS (lighthouse sat 0.20 flat 14%, smithy 0.30/24%, warehouse 0.25/19%, loft 0.28/22%, shed 0.26/20%); the art lead PASS on all five at full samples; ledger filed PASS. Over budget: three draft rounds, four art-lead looks, a flat-check fix (Blender's contrast node crushed the dark photo) and the renders' waits. |
 | 2026-12-04 | Reviewers (owner request) | DONE | ~30 | CI run 400 green on the PR (39d0e04): all tests pass; the new Budget step on the summary page (worst 254 draw calls, 79 MB) | Top model. Owner: name the art lead and add other review roles ("All of this sounds great, proceed"). The art lead is Weatherby (`art-lead.md`, the id unchanged); the Surveyor (`.claude/agents/surveyor.md`: a place's layout from the game camera, PASS or REVISE against "Places made for the camera"); the Quartermaster (`tools/budget.py`, a CI step "Budget": draw calls, texture memory, logic, load time, web build and texture sizes against the limits, WARN at 80%, the change since the last recorded card in `tools/budget.json`, seeded from run 392 and the Log's T99-T108 figures). A "Reviewers" section; the Notary, the Gilder, the Regular and a gotchas lint to come as cards at a gate. Its first report: texture memory at 80% (Parking lot). Next session unchanged (T110). |
 | 2026-12-04 | T109 The quay, the gates and the island's timber | DONE | ~100 of 70 | CI run 392 green on the PR (36c3753): all 28 tests pass, `rocks`, `town_view` and `boat` too; worst draw calls 254, texture memory 80 MB | Top model. `render_rocks.py` `block()` sweeps a chamfered, chipped, checked, sagging section along every timber and stone (`hewn_post`, `lashing`, `pile_weed`, `joint_weed`): the quay's stones on tilted beds, some split, a damp band, weed in the joints, its coping varied and set unevenly with moss over the lip, its stair coursed under worn dished treads; the gates hewn, pegged and strapped, a brace a leaf; the platforms leaning, X-braced and lashed; the boardwalk's and jetty's planks of varied width and tone, sagging between leaning, wet, weedy piles. Four drafts (`timber_draft*.png`): the art lead REVISE on drafts 1 and 2 (open points to the Parking lot); the owner on draft 2: "The texture of the boardwalk is different to the stairs and jetty" (the jetty's planks lifted to the boardwalk's tone, `JETTY_LIFT`); on draft 3: "The quay needs more work, only one side has been re-rendered" (draft 4 the whole quay); on draft 4: "Yes, render on Kaggle". Kaggle stayed queued over an hour; the owner: "Still queued, render here": the 21 renders here in 10 min (estimated ~21). Footprints as before (`KEEP_FOOT` keeps the quay's and the jetty's where the new rays differ by a cell). Art check: all 21 PASS. Ledger: the 15 pieces filed HELD (the art lead's last word REVISE, the owner's pass). Over budget: four draft rounds, two art-lead rounds, the Kaggle setup and wait. |

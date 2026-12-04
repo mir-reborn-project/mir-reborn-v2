@@ -1602,7 +1602,10 @@ def board_age(mat):
     hs = nt.nodes.new("ShaderNodeHueSaturation")
     hs.inputs["Saturation"].default_value = 0.95                                  # draft 3: the photo's own brown
     nt.links.new(src, hs.inputs["Color"])
-    nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+    bc = nt.nodes.new("ShaderNodeBrightContrast")                                 # draft 3: the grain shows (calm boards,
+    bc.inputs["Contrast"].default_value = 0.45                                    # not flat ones: the art check's "flat")
+    nt.links.new(hs.outputs["Color"], bc.inputs["Color"])
+    nt.links.new(bc.outputs["Color"], bsdf.inputs["Base Color"])
     tone = nt.nodes.new("ShaderNodeAttribute")
     tone.attribute_name = "tone"
     _mixcol(mat, _ramp(nt, tone.outputs["Alpha"], 0.0, 1.0), tone.outputs["Color"], "MULTIPLY")

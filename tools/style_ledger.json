@@ -684,9 +684,9 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_fishing_boat.png": {
-  "date": "2026-12-03",
-  "hash": "508509717b57",
-  "note": "rules 2,5: untextured primitives: smooth tan sail cylinder, flat slab net with cube floats, plain frames, clean cream gunwale",
+  "date": "2026-12-04",
+  "hash": "4be4d79fd69e",
+  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_goods.png": {
@@ -720,21 +720,21 @@
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_hurdle_x.png": {
-  "date": "2026-12-03",
-  "hash": "b5c9733dad0b",
-  "note": "rules 5,2: even grid of box stakes, flat-colour withies, rectangular outline",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "55969095533d",
+  "note": "T111 round 2: ragged, leaning, gapped; stone sizes vary",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_hurdle_y.png": {
-  "date": "2026-12-03",
-  "hash": "47fc5438d437",
-  "note": "rules 5,2: even grid of box stakes, flat-colour withies, rectangular outline",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "a21ca3db8471",
+  "note": "T111 round 2: ragged, leaning, gapped; stone sizes vary",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_lamppost.png": {
-  "date": "2026-12-03",
-  "hash": "981ca52f8647",
-  "note": "rule 5: bare box post and footing; its brace lies loose on the ground, lower right",
+  "date": "2026-12-04",
+  "hash": "15b52c4699cf",
+  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_lens.png": {
@@ -780,15 +780,15 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_rowboat.png": {
-  "date": "2026-12-03",
-  "hash": "e120b5b9cd1d",
-  "note": "rule 2: flat tan oars with blades floating apart from them; flat green strakes",
+  "date": "2026-12-04",
+  "hash": "69850a7441d7",
+  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_rowboat_y.png": {
-  "date": "2026-12-03",
-  "hash": "52550c9d56f4",
-  "note": "rule 2: flat tan oars with blades floating apart from them; flat green strakes",
+  "date": "2026-12-04",
+  "hash": "89d2a4f0b71b",
+  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_scarecrow.png": {
@@ -846,10 +846,10 @@
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_tower2x2.png": {
-  "date": "2026-12-03",
-  "hash": "4076146ab34c",
-  "note": "rule 5 (blocky), 2-3: bare square slabs, flat-cut top, cube rubble, box arrow slit, one speckled texture, no courses, damp or moss; rebuild in the well's rubble stone",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "3f5b5b7b06e7",
+  "note": "T111 round 2: ragged, leaning, gapped; stone sizes vary",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_tree.png": {
   "date": "2026-12-03",

@@ -306,6 +306,11 @@ SPRITES = {
          P(G2 + "b", -0.2, 0.06, 0, 0.8), P(G2 + "c", 0.24, 0.04, 0, 0.7)],
         [P(G2 + "e", -0.02, 0.1, 0, 0.9), P("celandine_01:celandine_01_a", 0, 0, 0, 0.9), P("celandine_01:celandine_01_c", 0.2, -0.1, 140, 0.8),
          P(G1 + "small_a", -0.2, -0.08, 0, 0.8)]]},
+    # ---- T111: the shore's small things, rendered (they were painted by gen_tiles.py). Same ids and variant counts.
+    "pebbles": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@pebbles", 1)], [("@pebbles", 2)]]},
+    "shells": {"theme": "saltmere", "type": "decal", "variants": [[("@shells", 1)], [("@shells", 2)]]},
+    "shingle": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@shingle", 1)], [("@shingle", 2)], [("@shingle", 3)]]},
+    "wrack": {"theme": "saltmere", "type": "decal", "variants": [[("@wrack", 1)], [("@wrack", 2)], [("@wrack", 3)], [("@wrack", 4)]]},
 }
 
 
@@ -919,29 +924,6 @@ def build_well():
     place("wooden_bucket_01", -0.55, -0.72, 70, 0.9)
 
 
-def build_lamppost():
-    """A street lantern: a squared timber post on a stone footing, with a braced
-    arm and an iron-bound lantern hanging from it, about 2.8 m tall."""
-    stone = image_mat("stone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
-    wood = photo_mat("wood", "weathered_brown_planks", 0.85)
-    root = bpy.data.objects.new("lamppost", None)
-    bpy.context.scene.collection.objects.link(root)
-    root.rotation_euler = (0, 0, math.radians(-45))      # the arm points down-left on screen
-    box("foot", (0, 0, 0.11), (0.34, 0.34, 0.22), stone, root)
-    box("post", (0, 0, 1.45), (0.13, 0.13, 2.7), wood, root)
-    box("cap", (0, 0, 2.83), (0.2, 0.2, 0.06), wood, root)
-    box("arm", (0.3, 0, 2.55), (0.62, 0.07, 0.07), wood, root)
-    brace = box("brace", (0.2, 0, 2.33), (0.5, 0.05, 0.05), wood, root)
-    brace.rotation_euler = (0, math.radians(45), 0)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.008, depth=0.14, location=(0.52, 0, 2.45))
-    chain = bpy.context.active_object
-    chain.data.materials.append(wood)
-    chain.parent = root
-    bpy.context.view_layer.update()
-    a = math.radians(-45)
-    place("wooden_lantern_01", 0.52 * math.cos(a), 0.52 * math.sin(a), 20, 1.25, None, 1.88)
-
-
 def flat_mat(name, rgb, rough=0.8, glow=None):
     """Plain colour (linear rgb), optionally with a faint ember glow."""
     m = bpy.data.materials.new(name)
@@ -1005,49 +987,6 @@ def build_woodpile(angle):
             box("stake", (sx, sy, 0.55), (0.07, 0.07, 1.1), wood, root)
     box("lid", (0, 0, 1.2), (1.0, 1.0, 0.05), wood, root)
     box("lid2", (0.1, 0.05, 1.245), (0.7, 0.6, 0.03), wood, root)
-
-
-def build_handcart(angle):
-    """A two-wheeled handcart 1.2 m long: a plank bed on an axle, low sides, two spoked wheels
-    (0.8 m across) and two shafts resting on the ground."""
-    wood = plank_mat()
-    iron = flat_mat("iron", (0.025, 0.025, 0.03), 0.6)
-    root = prop_root("handcart", angle)
-    bz = 0.5
-    box("bed", (0, 0, bz), (1.0, 0.72, 0.05), wood, root)
-    for sy in (-0.35, 0.35):
-        box("side", (0, sy, bz + 0.13), (1.0, 0.04, 0.2), wood, root)
-    box("back", (-0.48, 0, bz + 0.13), (0.04, 0.72, 0.2), wood, root)
-    box("axle", (0.05, 0, 0.4), (0.06, 1.0, 0.06), wood, root)
-    for sy in (-0.5, 0.5):
-        cyl("tyre", (0.05, sy, 0.4), 0.4, 0.05, iron, root, (math.pi / 2, 0, 0), 20)
-        cyl("tyre_in", (0.05, sy + (0.003 if sy > 0 else -0.003), 0.4), 0.35, 0.056, wood, root, (math.pi / 2, 0, 0), 20)
-        cyl("hub", (0.05, sy, 0.4), 0.06, 0.12, wood, root, (math.pi / 2, 0, 0), 8)
-        for k in range(4):
-            sp = box("spoke", (0.05, sy, 0.4), (0.7, 0.03, 0.04), wood, root)
-            sp.rotation_euler = (0, math.radians(k * 45), 0)
-    for sy in (-0.28, 0.28):                              # the shafts slope to the ground ahead
-        sh = box("shaft", (0.72, sy, 0.28), (1.0, 0.05, 0.05), wood, root)
-        sh.rotation_euler = (0, math.radians(21), 0)
-    box("rail", (0.2, 0, bz + 0.26), (0.04, 0.72, 0.04), wood, root)
-
-
-def build_hurdle(angle):
-    """A wattle fence panel: eight stakes and woven withies, 1.0 m long and 0.95 m high."""
-    wood = plank_mat()
-    withy = flat_mat("withy", (0.11, 0.065, 0.03), 0.95)
-    root = prop_root("hurdle", angle)
-    rng = random.Random(88)
-    for i in range(9):
-        x = -0.48 + i * 0.12
-        box("stake", (x, 0, 0.47), (0.04, 0.04, 0.94 + rng.uniform(-0.04, 0.03)), wood, root)
-    for k in range(9):
-        z = 0.12 + k * 0.095
-        for seg in range(4):
-            x0 = -0.5 + seg * 0.25
-            off = 0.028 if (seg + k) % 2 else -0.028
-            box("withy", (x0 + 0.125, off, z), (0.26, 0.035, 0.08), withy, root)
-    box("top", (0, 0, 0.95), (1.0, 0.06, 0.05), withy, root)
 
 
 def build_bench(angle):
@@ -1483,108 +1422,6 @@ def slab(name, centre, size, mat, parent, yaw=0.0, jitter=0.06, seed=1):
     return o
 
 
-def build_menhir(h=2.2, yaw=0, seed=3):
-    """A standing stone: a leaning, rough slab h metres high."""
-    stone = rock_mat("menhir")
-    root = prop_root("menhir", 0)
-    o = slab("stone", (0, 0, h / 2), (0.75, 0.42, h), stone, root, yaw, 0.09, seed)
-    o.rotation_euler[0] = math.radians(4)
-    for v in o.data.vertices:                       # narrower at the top
-        if v.co.z > 0:
-            v.co.x *= 0.72
-            v.co.y *= 0.8
-
-
-def build_cairn(angle=-45):
-    """A cairn: stones heaped 1.1 m high on a ring of larger ones."""
-    stone = rock_mat("cairn", "rock_wall_08")
-    root = prop_root("cairn", angle)
-    rng = random.Random(11)
-    layers = [(0.62, 8, 0.3, 0.2), (0.46, 6, 0.26, 0.5), (0.3, 5, 0.22, 0.76), (0.12, 3, 0.2, 1.0), (0.0, 1, 0.22, 1.16)]
-    for k, (r, n, size, z) in enumerate(layers):
-        for i in range(n):
-            a = i / max(n, 1) * math.tau + rng.uniform(-0.2, 0.2) + k
-            slab("rock", (r * math.cos(a), r * math.sin(a), z), (size * rng.uniform(1.0, 1.5), size * rng.uniform(0.9, 1.3), size * 0.85),
-                 stone, root, rng.uniform(0, 90), 0.04, rng.randint(1, 999))
-
-
-def build_barrow(angle=-45):
-    """A barrow: a grassy mound 3.3 m across and 1.7 m high, with a dry-stone-framed door (two jambs and a
-    lintel) in the side that faces the camera, and a few stones round its foot."""
-    grass = image_mat("mound", os.path.join(ROOT, "tiles", "saltmere", "frostgrass.png"), 0.95)
-    stone = rock_mat("jamb")
-    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
-    root = prop_root("barrow", angle)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0)
-    m = bpy.context.active_object
-    m.name = "mound"
-    me = m.data
-    rng = random.Random(21)
-    for v in me.vertices:
-        v.co.z = max(v.co.z, -0.05) * 0.55
-        v.co.x *= 1.65
-        v.co.y *= 1.65
-        k = 1 + 0.05 * math.sin(v.co.x * 3.1 + v.co.y * 2.3) + rng.uniform(-0.01, 0.01)
-        v.co.x *= k
-        v.co.y *= k
-    for p in me.polygons:
-        p.use_smooth = True
-    m.data.materials.append(grass)
-    m.parent = root
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.sphere_project()
-    bpy.ops.object.mode_set(mode="OBJECT")
-    # the door faces -y (the front): a black opening in the slope between two jambs under a lintel
-    fy = -1.18
-    box("opening", (0, fy + 0.1, 0.5), (0.7, 0.5, 0.95), dark, root)
-    slab("jamb", (-0.5, fy - 0.1, 0.55), (0.28, 0.5, 1.15), stone, root, 0, 0.03, 4)
-    slab("jamb", (0.5, fy - 0.1, 0.55), (0.28, 0.5, 1.15), stone, root, 0, 0.03, 5)
-    slab("lintel", (0, fy - 0.12, 1.2), (1.45, 0.55, 0.3), stone, root, 0, 0.03, 6)
-    for i, (x, y, h) in enumerate([(-1.7, -0.7, 0.5), (1.65, -0.5, 0.42), (1.2, 1.2, 0.6), (-1.3, 1.1, 0.45)]):
-        slab("kerb", (x, y, h / 2), (0.5, 0.4, h), stone, root, rng.uniform(0, 80), 0.05, 7 + i)
-
-
-def build_shrine(angle=0):
-    """A seal shrine: a ring of seven salt-white stones round a flat altar slab, 3 m across."""
-    salt = rock_mat("salt", "marble_rock_02", 0.8)
-    grey = rock_mat("altar")
-    root = prop_root("shrine", angle)
-    for i in range(7):
-        a = i / 7 * math.tau + 0.3
-        h = 1.3 + 0.35 * math.sin(i * 2.1)
-        o = slab("stone", (1.25 * math.cos(a), 1.25 * math.sin(a), h / 2), (0.46, 0.3, h), salt, root, math.degrees(a) + 90, 0.05, 30 + i)
-        for v in o.data.vertices:
-            if v.co.z > 0:
-                v.co.x *= 0.75
-    slab("altar", (0, 0, 0.17), (0.95, 0.7, 0.34), grey, root, 20, 0.04, 40)
-    slab("slab", (0.0, 0.0, 0.37), (0.6, 0.4, 0.07), salt, root, 20, 0.01, 41)
-
-
-def build_tower(angle=-45):
-    """The ruined watchtower: a square keep 2.6 m across, one corner standing 6 m, the rest broken lower,
-    with rubble at its foot."""
-    stone = rock_mat("tower", "castle_wall_slates")
-    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
-    root = prop_root("tower", angle)
-    t = 0.55
-    hs = {"n": 6.0, "e": 4.0, "s": 2.2, "w": 3.6}
-    box("w", (-1.3 + t / 2, 0, hs["w"] / 2), (t, 2.6, hs["w"]), stone, root)
-    box("e", (1.3 - t / 2, 0, hs["e"] / 2), (t, 2.6, hs["e"]), stone, root)
-    box("n", (0, 1.3 - t / 2, hs["n"] / 2), (2.6, t, hs["n"]), stone, root)
-    box("s", (0, -1.3 + t / 2, hs["s"] / 2), (2.6, t, hs["s"]), stone, root)
-    box("floor", (0, 0, 0.1), (2.0, 2.0, 0.2), dark, root)
-    # a window slit on the tall wall and a floor beam stub
-    box("slit", (0, 1.3 - t / 2 - 0.02, 4.3), (0.22, t + 0.05, 0.9), dark, root)
-    rng = random.Random(5)
-    for i in range(14):                                   # fallen blocks
-        a = rng.uniform(0, math.tau)
-        r = rng.uniform(1.7, 2.6)
-        h = rng.uniform(0.25, 0.5)
-        slab("block", (r * math.cos(a), r * math.sin(a), h / 2), (rng.uniform(0.3, 0.7), rng.uniform(0.3, 0.6), h),
-             stone, root, rng.uniform(0, 90), 0.04, i)
-
-
 # ---- T93: boats, built in code. A hull is a lofted surface: x along the keel, t from the keel (0) to the sheer (1).
 def hull_point(L, B, H0, sheer, tuck, x, t, side):
     """(x, y, z) of a hull point: L long, B wide (beam), H0 deep amidships, the sheer lifting `sheer` m at the
@@ -1640,78 +1477,6 @@ def lap_hull(root, L, B, H0, sheer, tuck, strakes, outer, inner, z0=0.0, clinker
         x, y, z = hull_point(L, B + 0.03, H0, sheer, tuck, (f - 0.5) * L, 1.0, side)
         return (x, y - side * (0.0 if t > 0.5 else 0.09), z + z0 + 0.005)
     hull_strip("gunwale", rail, nx, 0.0, 1.0, wale or outer, root, uvscale=(L / 1.2, 0.2))
-
-
-def build_rowboat(angle):
-    """A clinker-built open boat 5 m long, 1.7 m in the beam, drawn up on the shingle: stem and stern posts,
-    three thwarts, a floor, a pair of oars shipped across the thwarts, a painter coiled in the bow."""
-    wood = plank_mat()
-    tar = flat_mat("tarred", (0.012, 0.011, 0.01), 0.85)
-    paint = flat_mat("paint", (0.05, 0.1, 0.09), 0.7)           # weathered sea-green strakes
-    pale = flat_mat("oar", (0.28, 0.2, 0.11), 0.8)
-    rope = flat_mat("rope", (0.22, 0.17, 0.09), 0.95)
-    root = prop_root("rowboat", angle)
-    L, B, H0, sheer = 5.0, 1.7, 0.55, 0.28
-    tuck = 0.18
-    lap_hull(root, L, B, H0, sheer, tuck, 5, paint, wood, z0=0.07, wale=tar)
-    box("keel", (0, 0, 0.04), (L - 0.5, 0.1, 0.1), tar, root)
-    box("floor", (0, 0, 0.15), (3.8, 0.55, 0.04), wood, root)
-    for x, w in ((-1.15, 1.46), (0.0, 1.62), (1.15, 1.42)):    # thwarts
-        box("thwart", (x, 0, 0.45), (0.3, w, 0.05), wood, root)
-        for sy in (-1, 1):
-            box("knee", (x, sy * (w / 2 - 0.05), 0.38), (0.1, 0.06, 0.14), wood, root)
-    for sy in (-1, 1):                                    # oars lie across the thwarts, blades out past the rail
-        a = box("oar", (-0.55, sy * 0.15, 0.5), (0.05, 2.9, 0.04), pale, root)
-        a.rotation_euler = (0, 0, math.radians(sy * 14))
-        a.location = (-0.55, sy * 0.4, 0.5)
-        bl = box("blade", (-0.55 + sy * 0.32, sy * 1.75, 0.5), (0.2, 0.55, 0.025), pale, root)
-        bl.rotation_euler = (0, 0, math.radians(sy * 14))
-    cyl("painter", (2.0, 0.0, 0.26), 0.22, 0.07, rope, root, verts=12)
-    box("stern_seat", (-2.0, 0, 0.5), (0.35, 1.0, 0.04), wood, root)
-
-
-def build_fishing_boat(angle):
-    """A clinker fishing boat 8 m long, 2.7 m in the beam, moored with her waterline at the surface: dark tarred
-    topsides, a white wale, a half deck forward, one mast stepped with a furled sail on its yard, nets heaped
-    in the stern, a tiller. The hull is open below z = 0 (the water hides it)."""
-    wood = plank_mat()
-    tar = flat_mat("tarred", (0.011, 0.01, 0.009), 0.8)
-    paint = flat_mat("paint", (0.025, 0.05, 0.075), 0.7)        # dark weathered blue topsides
-    wale = flat_mat("wale", (0.3, 0.27, 0.2), 0.8)
-    sail = flat_mat("sail", (0.34, 0.28, 0.18), 0.95)
-    net = flat_mat("net", (0.045, 0.04, 0.03), 1.0)
-    cork = flat_mat("cork", (0.18, 0.12, 0.05), 0.9)
-    rope = flat_mat("rope", (0.2, 0.15, 0.08), 0.95)
-    root = prop_root("fishing_boat", angle)
-    L, B, H0, sheer = 8.0, 2.7, 0.55, 0.55
-    tuck = 0.55
-    lap_hull(root, L, B, H0, sheer, tuck, 6, paint, wood, z0=0.0, clinker=0.018, wale=wale)
-    box("floor", (0, 0, 0.12), (6.0, 1.3, 0.04), wood, root)
-    box("deck", (2.55, 0, 0.62), (1.9, 1.5, 0.05), wood, root)       # half deck in the bow
-    box("coaming", (1.6, 0, 0.75), (0.06, 1.5, 0.24), wood, root)
-    for x in (0.6, -0.9):                                              # thwarts
-        box("thwart", (x, 0, 0.42), (0.34, 2.1, 0.06), wood, root)
-    # the mast stepped by the forward thwart, a furled sail on its yard laid up the mast
-    cyl("mast", (1.2, 0, 2.25), 0.07, 4.4, wood, root, verts=10)
-    cyl("yard", (1.2, 0, 3.3), 0.045, 5.0, wood, root, (0, math.pi / 2, math.radians(0)), 8)
-    bpy.context.active_object.rotation_euler = (0, math.radians(90 - 14), 0)
-    cyl("sail", (1.2, 0, 3.2), 0.16, 4.7, sail, root, (0, math.radians(90 - 14), 0), 10)
-    for dx in (-1.5, -0.4, 0.7, 1.7):                                  # gaskets binding the furl
-        cyl("gasket", (1.2 + dx, 0, 3.3 + dx * 0.25 - 0.1), 0.175, 0.05, rope, root, (0, math.radians(90 - 14), 0), 10)
-    for sgn in (-1, 1):                                                # shrouds to the rail
-        for sx in (0.9, 1.5):
-            r = cyl("shroud", (1.2 + (sx - 1.2) * 0.5, sgn * 0.66, 1.8), 0.01, 3.7, rope, root, (0, 0, 0), 5)
-            r.rotation_euler = (math.radians(-sgn * 21), math.radians((sx - 1.2) * 12), 0)
-    # nets heaped in the stern, floats on them, a tiller
-    rng = random.Random(93)
-    for i in range(9):
-        a = rng.uniform(0, math.tau)
-        cyl("net", (-2.4 + 0.45 * math.cos(a), 0.35 * math.sin(a), 0.32 + i * 0.045), rng.uniform(0.38, 0.6), 0.1, net, root,
-            (0, 0, 0), 10)
-    for i in range(6):
-        cyl("float", (-2.5 + rng.uniform(-0.5, 0.5), rng.uniform(-0.4, 0.4), 0.72 + rng.uniform(0, 0.06)), 0.07, 0.14, cork, root, verts=8)
-    box("tiller", (-3.7, 0.0, 0.85), (1.1, 0.05, 0.05), wood, root)
-    cyl("anchor_rope", (2.6, 0.0, 0.7), 0.24, 0.1, rope, root, verts=12)
 
 
 # ---- T104: the farm's haystacks and scarecrows and the wrecks' ship, built in code from photographed straw, sacking,
@@ -2557,6 +2322,10 @@ def build_lens():
     wedge("chimney", 0, 0.04, 0, math.tau, 2.64, 3.0, iron, root, k=8)
 
 
+def rng_w(k):
+    return (0.92, 1.0, 0.96, 1.04)[k % 4]
+
+
 def build_hatch():
     """T100b: where the stair comes up into the light room: a square opening 0.9 m across in the floor, framed in
     timber, its top treads going down away from the camera into the dark, lit faintly from the room below. The
@@ -2582,10 +2351,9 @@ def build_hatch():
         o = quad(nm, [(x, y, Z) for x, y in pts], uv, hold, root)
         o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
     T = 0.09
-    lo_box("trim_s", -H - T, H + T, -H - T, -H, 0.0, 0.03, wood, root)
-    lo_box("trim_n", -H - T, H + T, H, H + T, 0.0, 0.03, wood, root)
-    lo_box("trim_w", -H - T, -H, -H, H, 0.0, 0.03, wood, root)
-    lo_box("trim_e", H, H + T, -H, H, 0.0, 0.03, wood, root)
+    for k, (nm, p0, p1, w) in enumerate((("trim_s", (-H - T, -H - T / 2), (H + T, -H - T / 2), T), ("trim_n", (-H - T, H + T / 2), (H + T, H + T / 2), T),
+                                         ("trim_w", (-H - T / 2, -H), (-H - T / 2, H), T), ("trim_e", (H + T / 2, -H), (H + T / 2, H), T))):
+        beam(nm, (*p0, 0.0125), (*p1, 0.0125), w * rng_w(k), 0.05, wood, root, seed=70 + k, bevel=0.012, jit=0.006, cuts=5)
     for nm, b in (("ws", (-H, H, -H - 0.05, -H)), ("wn", (-H, H, H, H + 0.05)),
                   ("ww", (-H - 0.05, -H, -H, H)), ("we", (H, H + 0.05, -H, H))):
         lo_box(nm, *b, -1.8, 0.0, well, root)
@@ -2600,7 +2368,656 @@ def build_hatch():
     lo.location = (0.0, H - 0.05, -0.3)
 
 
-BUILDERS = {"lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
+# ---- T111: the outdoor props and the shore's small things, rebuilt from worn photographed timber and CC0 rock scans
+# (STYLE.md rules 1 and 5: nothing a bare box). `rough_block` is the one hewn piece: a bevelled, uneven block whose
+# vertices are in the prop's own frame (so tinted_mat's height bands read the prop's z), planks' grain along its length.
+import bmesh
+from mathutils import noise as mnoise
+
+
+def old_timber(name="timber", tint=(0.8, 0.76, 0.7), grey=0.35, stain=0.32, damp=0.45):
+    """The planks' photo, silvered and stained, damp and darker at the foot."""
+    return tinted_mat(name, "weathered_brown_planks", tint, 0.88, grey=grey, stain=stain,
+                      bands=((damp, 0.0, (0.5, 0.46, 0.4), "mul", 0.1), (0.5, 0.0, (0.42, 0.68, 0.34), "mul", 0.1)))
+
+
+def rough_block(name, centre, size, mat, parent, basis=None, seed=1, bevel=0.012, jit=0.004, cuts=2, taper=None,
+                tex_m=0.9):
+    """A hewn block `size` (x, y, z in its own axes) at `centre`, its axes the columns of `basis` (a 3x3 Matrix):
+    arrises chamfered `bevel`, faces and corners pushed about by `jit` (low-frequency noise and a little jitter),
+    `taper(f)` -> scale of its section at f 0..1 along z; the photo's grain runs along its longest side."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= size[0]
+        v.co.y *= size[1]
+        v.co.z *= size[2]
+    if bevel > 0:
+        b = min(bevel, min(size) * 0.3)
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=b, segments=1, affect="EDGES")
+    if cuts:
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    off = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
+    for v in bm.verts:
+        p = v.co.copy()
+        if taper:
+            k = taper(p.z / size[2] + 0.5)
+            v.co.x *= k
+            v.co.y *= k
+        n = Vector((mnoise.noise(p * 3.1 + off), mnoise.noise(p * 3.1 + off + Vector((9, 0, 0))),
+                    mnoise.noise(p * 3.1 + off + Vector((0, 9, 0)))))
+        v.co += n * jit * 1.6 + Vector((rng.uniform(-jit, jit), rng.uniform(-jit, jit), rng.uniform(-jit, jit))) * 0.5
+    bm.normal_update()
+    uvl = bm.loops.layers.uv.new("UV")
+    long = max(range(3), key=lambda i: size[i])
+    du, dv = rng.random(), rng.random()
+    for f in bm.faces:
+        n = f.normal
+        dom = max(range(3), key=lambda i: abs(n[i]))
+        a, b2 = [i for i in range(3) if i != dom]
+        ua, va = (a, b2) if (a == long or (b2 != long and size[a] >= size[b2])) else (b2, a)
+        for l in f.loops:
+            l[uvl].uv = (l.vert.co[ua] / tex_m + du, l.vert.co[va] / tex_m + dv)
+    m3 = basis if basis is not None else Matrix.Identity(3)
+    c = Vector(centre)
+    for v in bm.verts:
+        v.co = m3 @ v.co + c
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = False
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def beam(name, p0, p1, w, d, mat, parent, seed=1, up=(0, 0, 1), **kw):
+    """A hewn timber from p0 to p1 (w across, d deep)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    ex = (p1 - p0).normalized()
+    ey = Vector(up).cross(ex)
+    if ey.length < 1e-3:
+        ey = Vector((1, 0, 0)).cross(ex)
+    ey.normalize()
+    ez = ex.cross(ey)
+    basis = Matrix(((ex.x, ey.x, ez.x), (ex.y, ey.y, ez.y), (ex.z, ey.z, ez.z)))
+    return rough_block(name, (p0 + p1) / 2, ((p1 - p0).length, w, d), mat, parent, basis, seed, **kw)
+
+
+def post(name, foot, h, w, mat, parent, seed=1, tip=0.0, lean=0.0, **kw):
+    """An upright hewn post of section w x w from foot (x, y, z) up h metres; `tip` narrows its last fraction."""
+    taper = (lambda f: 1.0 if f < 1 - tip else max(0.35, 1 - 0.65 * (f - (1 - tip)) / tip)) if tip else None
+    basis = Matrix.Rotation(math.radians(lean), 3, "Y") @ Matrix.Rotation(math.radians(lean * 0.6), 3, "X") if lean else None
+    return rough_block(name, (foot[0], foot[1], foot[2] + h / 2), (w, w, h), mat, parent, basis, seed=seed, taper=taper, **kw)
+
+
+def worn_iron(name="iron"):
+    return tinted_mat(name, "weathered_brown_planks", (0.1, 0.075, 0.06), 0.55, stain=0.5, stain_scale=9.0)
+
+
+_SCANS = {}
+
+
+def scan(asset, size, at, root, yaw=0.0, tilt=(0.0, 0.0), mat=None, sink=0.0):
+    """A CC0 Poly Haven rock scan stretched to `size` (x, y, z m: its own axes, its base on z), stood at `at` in
+    root's frame, turned yaw degrees about z and tilted (degrees about x, y); the first of an asset is imported,
+    the rest copy its meshes. `mat` replaces its material. Returns the group's empty."""
+    grp = None
+    t = _SCANS.get(asset)
+    try:
+        if t is not None and bpy.data.objects.get(t.name) is t:
+            grp = bpy.data.objects.new("grp_" + asset, None)
+            bpy.context.scene.collection.objects.link(grp)
+
+            def cp(o, par):
+                for ch in o.children:
+                    c2 = ch.copy()
+                    c2.parent = par
+                    c2.matrix_parent_inverse = ch.matrix_parent_inverse.copy()
+                    bpy.context.scene.collection.objects.link(c2)
+                    cp(ch, c2)
+            cp(t, grp)
+            dims = _SCANS[asset + "#d"]
+        else:
+            raise ReferenceError
+    except ReferenceError:
+        place(asset, 0, 0, 0, 1.0)
+        grp = [o for o in bpy.data.objects if o.name.startswith("grp_" + asset) and o.parent is None][-1]
+        grp.rotation_euler = (0, 0, 0)
+        bpy.context.view_layer.update()
+        ms = [o for o in bpy.data.objects if o.type == "MESH" and o.parent is not None]
+        mine = [o for o in ms if o.parent is grp or (o.parent and o.parent.parent is grp)]
+        pts = [o.matrix_world @ Vector(c) for o in mine for c in o.bound_box]
+        dims = (max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts),
+                max(p.z for p in pts) - min(p.z for p in pts))
+        _SCANS[asset], _SCANS[asset + "#d"] = grp, dims
+        for o in mine:                                   # the scans' reds calmed to grey-brown stone
+            for sl in o.material_slots:
+                nt = sl.material.node_tree if sl.material else None
+                bsdf = nt and nt.nodes.get("Principled BSDF")
+                if bsdf and bsdf.inputs["Base Color"].links:
+                    src = bsdf.inputs["Base Color"].links[0].from_socket
+                    hs = nt.nodes.new("ShaderNodeHueSaturation")
+                    hs.inputs["Saturation"].default_value = 0.3
+                    hs.inputs["Value"].default_value = 1.55
+                    nt.links.new(src, hs.inputs["Color"])
+                    nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+        t = None
+    grp.parent = root
+    grp.scale = (size[0] / dims[0], size[1] / dims[1], size[2] / dims[2])
+    grp.rotation_euler = (math.radians(tilt[0]), math.radians(tilt[1]), math.radians(yaw))
+    grp.location = (at[0], at[1], at[2] - sink)
+    if mat is not None:
+        for o in bpy.data.objects:
+            if o.type == "MESH" and o.parent is not None and (o.parent is grp or o.parent.parent is grp):
+                o.data = o.data.copy()
+                o.data.materials.clear()
+                o.data.materials.append(mat)
+    bpy.context.view_layer.update()
+    return grp
+
+
+STONES = ("boulder_01", "rock_07", "coast_rocks_05")
+
+
+def rubble(root, rng, n, r0, r1, size, seed_assets=("boulder_01", "rock_07"), mat=None, z=0.0):
+    """n scanned stones scattered between radii r0 and r1, each size[0]..size[1] long, squat and set into the ground."""
+    for i in range(n):
+        a, r = rng.uniform(0, math.tau), rng.uniform(r0, r1)
+        s = rng.uniform(*size)
+        scan(rng.choice(seed_assets), (s, s * rng.uniform(0.7, 1.1), s * rng.uniform(0.45, 0.8)),
+             (r * math.cos(a), r * math.sin(a), z), root, rng.uniform(0, 360), (rng.uniform(-8, 8), rng.uniform(-8, 8)),
+             mat, sink=s * 0.12)
+
+
+def salt_mat():
+    return tinted_mat("salt", "marble_rock_02", (1.0, 0.97, 0.92), 0.8, grey=0.2, stain=0.3, bands=(
+        (0.4, 0.0, (0.55, 0.58, 0.5), "mul", 0.1),))
+
+
+def build_menhir(h=2.2, yaw=0, seed=3):
+    """A standing stone: a scanned boulder drawn up to h metres, leaning, a few fallen stones at its foot."""
+    root = prop_root("menhir", 0)
+    rng = random.Random(seed)
+    scan("rock_07", (0.8, 0.5, h), (0, 0, 0), root, yaw + seed * 20, (4, rng.uniform(-3, 3)), sink=0.06)
+    rubble(root, rng, 5, 0.45, 0.8, (0.14, 0.3))
+
+
+def build_cairn(angle=-45):
+    """A cairn: scanned stones heaped 1.1 m high on a ring of larger ones."""
+    root = prop_root("cairn", angle)
+    rng = random.Random(11)
+    layers = [(0.6, 7, 0.4, 0.04), (0.4, 5, 0.34, 0.26), (0.24, 4, 0.3, 0.5), (0.08, 3, 0.28, 0.72), (0.0, 1, 0.3, 0.9)]
+    for k, (r, n, size, z) in enumerate(layers):
+        for i in range(n):
+            a = i / n * math.tau + rng.uniform(-0.2, 0.2) + k
+            s = size * rng.uniform(0.9, 1.3)
+            scan(rng.choice(("boulder_01", "rock_07")), (s * 1.2, s, s * 0.7), (r * math.cos(a), r * math.sin(a), z), root,
+                 rng.uniform(0, 360), (rng.uniform(-10, 10), rng.uniform(-10, 10)))
+    rubble(root, rng, 4, 0.75, 1.0, (0.12, 0.25))
+
+
+def build_barrow(angle=-45):
+    """A barrow: a grassy mound 3.3 m across and 1.7 m high, a dry-stone door (scanned jambs and a lintel) in the
+    side that faces the camera, stones round its foot."""
+    grass = image_mat("mound", os.path.join(ROOT, "tiles", "saltmere", "frostgrass.png"), 0.95)
+    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
+    root = prop_root("barrow", angle)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0)
+    m = bpy.context.active_object
+    m.name = "mound"
+    rng = random.Random(21)
+    for v in m.data.vertices:
+        v.co.z = max(v.co.z, -0.05) * 0.55
+        v.co.x *= 1.65
+        v.co.y *= 1.65
+        k = 1 + 0.05 * math.sin(v.co.x * 3.1 + v.co.y * 2.3) + rng.uniform(-0.01, 0.01)
+        v.co.x *= k
+        v.co.y *= k
+    for p in m.data.polygons:
+        p.use_smooth = True
+    m.data.materials.append(grass)
+    m.parent = root
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.sphere_project()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    fy = -1.18
+    box("opening", (0, fy + 0.1, 0.5), (0.7, 0.5, 0.95), dark, root)
+    scan("rock_07", (0.3, 0.5, 1.15), (-0.5, fy - 0.1, 0), root, 3, (0, 0), sink=0.05)
+    scan("rock_07", (0.3, 0.5, 1.15), (0.5, fy - 0.1, 0), root, 170, (0, 0), sink=0.05)
+    scan("boulder_01", (1.5, 0.55, 0.32), (0, fy - 0.12, 1.12), root, 0, (0, 0))
+    for i, (x, y, h) in enumerate([(-1.7, -0.7, 0.5), (1.65, -0.5, 0.42), (1.2, 1.2, 0.6), (-1.3, 1.1, 0.45), (-0.5, -1.45, 0.3)]):
+        scan("boulder_01", (0.55, 0.45, h), (x, y, 0), root, rng.uniform(0, 360), (rng.uniform(-6, 6), rng.uniform(-6, 6)), sink=0.05)
+    rubble(root, rng, 5, 1.7, 2.1, (0.12, 0.25))
+
+
+def build_shrine(angle=0):
+    """A seal shrine: a ring of seven salt-white scanned stones round an altar of grey stone, 3 m across."""
+    salt = salt_mat()
+    root = prop_root("shrine", angle)
+    for i in range(7):
+        a = i / 7 * math.tau + 0.3
+        h = 1.3 + 0.35 * math.sin(i * 2.1)
+        scan("rock_07", (0.5, 0.34, h), (1.25 * math.cos(a), 1.25 * math.sin(a), 0), root, math.degrees(a) + 90 + 12 * i,
+             (math.sin(i) * 3, math.cos(i) * 3), salt, sink=0.06)
+    scan("boulder_01", (1.0, 0.75, 0.36), (0, 0, 0), root, 20, (0, 0), sink=0.04)
+    scan("boulder_01", (0.62, 0.42, 0.1), (0, 0, 0.34), root, 20, (0, 0), salt)
+    rubble(root, random.Random(41), 4, 1.7, 2.0, (0.12, 0.22))
+
+
+def build_tower(angle=-45):
+    """The ruined watchtower: a square keep 2.6 m across built of hewn courses, one corner standing 6 m, the rest
+    broken lower, a window slit, scanned blocks and rubble at its foot."""
+    stone = tinted_mat("tower", "castle_wall_slates", (0.78, 0.76, 0.72), 0.95, grey=0.3, stain=0.45, stain_scale=3.0, bands=(
+        (1.6, 0.0, (0.38, 0.6, 0.3), "mul", 0.25),))
+    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
+    root = prop_root("tower", angle)
+    rng = random.Random(5)
+    t, S = 0.55, 2.6
+    hs = {"n": 6.0, "e": 4.0, "s": 2.2, "w": 3.6}
+    # one wall: courses 0.26-0.34 m, each broken into stones of varying length, kept only below the wall's broken top
+    def wall(key, p0, ax, ay):
+        L = S if key in "ns" else S
+        top = lambda u: hs[key] * (1 - 0.18 * abs(math.sin(u * 5.0 + len(key) + ord(key)))) - (0.9 * max(0, u - 0.7) if key in "ew" else 0)
+        z = 0.0
+        row = 0
+        while z < hs[key]:
+            ch = rng.uniform(0.2, 0.42)
+            x = -L / 2 + (0.0 if row % 2 else 0.25)
+            while x < L / 2 - 0.05:
+                ln = min(rng.uniform(0.28, 0.95), L / 2 - x)
+                if z + ch * 0.6 < top((x + L / 2) / L):
+                    c = (p0[0] + ax[0] * (x + ln / 2) , p0[1] + ax[1] * (x + ln / 2), z + ch / 2)
+                    sz = (ln if ax[0] else t, t if ax[0] else ln, ch * rng.uniform(0.9, 1.0))
+                    rough_block("stone", c, sz, stone, root, seed=rng.randint(1, 9999), bevel=0.035, jit=0.02, cuts=1, tex_m=1.2)
+                x += ln
+            z += ch
+            row += 1
+    wall("s", (0, -1.3 + t / 2), (1, 0), None)
+    wall("n", (0, 1.3 - t / 2), (1, 0), None)
+    rough_block("w0", (0, 0, 0.1), (2.0, 2.0, 0.2), dark, root, bevel=0.0, cuts=0)
+    # the east and west walls run along y: built as the north and south ones, offset
+    for key, xx in (("w", -1.3 + t / 2), ("e", 1.3 - t / 2)):
+        z, row = 0.0, 0
+        while z < hs[key]:
+            ch = rng.uniform(0.2, 0.42)
+            y = -S / 2 + t + (0.0 if row % 2 else 0.25)
+            while y < S / 2 - t - 0.05:
+                ln = min(rng.uniform(0.28, 0.95), S / 2 - t - y)
+                u = (y + S / 2) / S
+                topz = hs[key] * (1 - 0.18 * abs(math.sin(u * 4.0 + ord(key)))) - (0.9 * max(0, 1 - u - 0.7) if key == "w" else 0)
+                if z + ch * 0.6 < topz:
+                    rough_block("stone", (xx, y + ln / 2, z + ch / 2), (t, ln, ch * rng.uniform(0.9, 1.0)), stone, root,
+                                seed=rng.randint(1, 9999), bevel=0.035, jit=0.02, cuts=1, tex_m=1.2)
+                y += ln
+            z += ch
+            row += 1
+    rough_block("slit", (0, 1.3 - t / 2 - 0.02, 4.3), (0.22, t + 0.05, 0.9), dark, root, bevel=0.0, cuts=0)
+    for i in range(10):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(1.7, 2.6)
+        s = rng.uniform(0.3, 0.6)
+        scan("rock_07", (s * 1.2, s, s * 0.7), (r * math.cos(a), r * math.sin(a), 0), root, rng.uniform(0, 360),
+             (rng.uniform(-10, 10), rng.uniform(-10, 10)), sink=0.05)
+    rubble(root, rng, 6, 1.7, 2.8, (0.1, 0.22))
+
+
+# ---- the timber props
+def build_lamppost():
+    """A street lantern: a hewn timber post on a footing of scanned stones, a braced arm morticed to it with an
+    iron-bound lantern hanging from it, about 2.8 m tall."""
+    wood = old_timber("post", (0.82, 0.78, 0.72), 0.3, 0.32, 0.5)
+    iron = worn_iron()
+    mossy = tinted_mat("footing", "rock_wall_08", (0.5, 0.52, 0.45), 0.95, stain=0.5, bands=((0.3, 0.0, (0.42, 0.68, 0.34), "mul", 0.08),))
+    root = bpy.data.objects.new("lamppost", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(-45))
+    rng = random.Random(61)
+    for i in range(5):
+        a = i / 5 * math.tau + 0.4
+        scan("boulder_01", (0.3, 0.26, 0.2), (0.15 * math.cos(a), 0.15 * math.sin(a), 0), root, rng.uniform(0, 360),
+             (rng.uniform(-6, 6), rng.uniform(-6, 6)), mossy, sink=0.03)
+    post("post", (0, 0, 0.08), 2.72, 0.15, wood, root, seed=4, tip=0.0, lean=3.0, bevel=0.022, jit=0.008, cuts=6)
+    rough_block("cap", (0, 0, 2.82), (0.22, 0.22, 0.07), wood, root, seed=5, bevel=0.014, cuts=2)
+    beam("arm", (-0.1, 0, 2.56), (0.64, 0, 2.56), 0.08, 0.08, wood, root, seed=6, bevel=0.012, cuts=4)
+    beam("brace", (0.0, 0, 2.02), (0.4, 0, 2.52), 0.06, 0.06, wood, root, seed=7, bevel=0.01, cuts=3)
+    for z in (0.5, 1.3, 2.3):
+        rough_block("strap", (0, 0, z), (0.17, 0.17, 0.035), iron, root, seed=int(z * 10), bevel=0.005, jit=0.002, cuts=1)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.008, depth=0.14, location=(0.52, 0, 2.45))
+    chain = bpy.context.active_object
+    chain.data.materials.append(iron)
+    chain.parent = root
+    bpy.context.view_layer.update()
+    a = math.radians(-45)
+    place("wooden_lantern_01", 0.52 * math.cos(a), 0.52 * math.sin(a), 20, 1.25, None, 1.88)
+
+
+def build_handcart(angle):
+    """A two-wheeled handcart: a bed of hewn planks on an axle, low sides, two spoked wheels (0.8 m across, felloes,
+    an iron tyre) and two shafts sloping to the ground."""
+    wood = old_timber("cart", (0.84, 0.8, 0.74), 0.3, 0.35, 0.5)
+    iron = worn_iron()
+    root = prop_root("handcart", angle)
+    bz = 0.5
+    for i in range(6):                                             # the bed, planks across
+        beam("bed", (-0.5, -0.36 + 0.12 * i + 0.06, bz), (0.5, -0.36 + 0.12 * i + 0.06, bz), 0.113, 0.045, wood, root, seed=20 + i, cuts=3)
+    for i, sy in enumerate((-0.36, 0.36)):
+        for k, z in enumerate((bz + 0.07, bz + 0.17)):
+            beam("side", (-0.5, sy, z), (0.5, sy, z), 0.04, 0.09, wood, root, seed=30 + 2 * i + k, cuts=3)
+    for k, z in enumerate((bz + 0.07, bz + 0.17)):
+        beam("back", (-0.5, -0.36, z), (-0.5, 0.36, z), 0.04, 0.09, wood, root, seed=36 + k, cuts=3)
+    for x in (-0.3, 0.3):                                          # two bearers under the bed
+        beam("bearer", (x, -0.4, bz - 0.06), (x, 0.4, bz - 0.06), 0.06, 0.07, wood, root, seed=int(40 + x * 10), cuts=3)
+    spar("axle", (0.05, -0.56, 0.4), (0.05, 0.56, 0.4), 0.035, 0.035, wood, root)
+    for sy in (-0.5, 0.5):
+        cx = Vector((0.05, sy, 0.4))
+        for k in range(10):                                        # felloes: ten short timbers round the wheel
+            a0, a1 = k / 10 * math.tau, (k + 1) / 10 * math.tau
+            p0 = cx + Vector((0.36 * math.cos(a0), 0, 0.36 * math.sin(a0)))
+            p1 = cx + Vector((0.36 * math.cos(a1), 0, 0.36 * math.sin(a1)))
+            beam("felloe", p0, p1, 0.065, 0.05, wood, root, seed=50 + k, up=(0, 1, 0), bevel=0.008, cuts=1)
+        for k in range(8):
+            a = k / 8 * math.tau + 0.2
+            d = Vector((math.cos(a), 0, math.sin(a)))
+            beam("spoke", cx + d * 0.04, cx + d * 0.35, 0.03, 0.036, wood, root, seed=70 + k, up=(0, 1, 0), bevel=0.006, cuts=2)
+        spar("hub", cx + Vector((0, -0.07, 0)), cx + Vector((0, 0.07, 0)), 0.062, 0.062, wood, root, verts=10)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.395, minor_radius=0.014, major_segments=40, minor_segments=6,
+                                         location=cx, rotation=(math.pi / 2, 0, 0))
+        tyre = bpy.context.active_object
+        tyre.scale = (1, 1, 2.4)
+        tyre.data.materials.append(iron)
+        tyre.parent = root
+    for i, sy in enumerate((-0.28, 0.28)):                         # shafts, tapering to the hand
+        beam("shaft", (-0.25, sy, bz - 0.02), (1.25, sy, 0.1), 0.05, 0.05, wood, root, seed=90 + i, cuts=5)
+    beam("rail", (1.0, -0.28, 0.17), (1.0, 0.28, 0.17), 0.04, 0.04, wood, root, seed=95, cuts=3)
+
+
+def build_hurdle(angle):
+    """A wattle fence panel: nine hewn stakes pointed at the top, withies woven in and out between them, a twisted
+    top rail, 1.0 m long and 0.95 m high."""
+    wood = old_timber("stake", (0.78, 0.74, 0.68), 0.35, 0.4, 0.3)
+    withy = tinted_mat("withy", "weathered_brown_planks", (1.0, 0.66, 0.42), 0.9, grey=0.2, stain=0.45, stain_scale=9.0)
+    root = prop_root("hurdle", angle)
+    rng = random.Random(88)
+    xs = [-0.48 + i * 0.12 for i in range(9)]
+    for i, x in enumerate(xs):
+        h = 0.94 + rng.uniform(-0.09, 0.03) - (0.3 if i == 6 else 0.0)
+        post("stake", (x + rng.uniform(-0.016, 0.016), rng.uniform(-0.01, 0.01), 0.0), h, rng.uniform(0.04, 0.055), wood, root, seed=100 + i,
+             tip=0.12, lean=rng.uniform(-4, 4), bevel=0.01, jit=0.005, cuts=3)
+    for k in range(10):
+        z = 0.11 + k * 0.088
+        pts = []
+        for i, x in enumerate(xs):
+            side = 1 if (i + k) % 2 == 0 else -1
+            pts.append((x, side * 0.03, z + rng.uniform(-0.006, 0.006)))
+            if i < len(xs) - 1:
+                pts.append((x + 0.06, -side * 0.01, z + 0.01))
+        a0 = rng.choice((0, 0, 2, 4))
+        b0 = len(pts) - rng.choice((0, 0, 3, 6))
+        if k in (4, 5):
+            b0 = len(pts) // 2 + rng.randint(0, 3)
+        pts = pts[2 * a0 if a0 else 0:b0]
+        if len(pts) < 3:
+            continue
+        rope_line("withy", pts, rng.uniform(0.013, 0.019), withy, root)
+    for s in (-1, 1):                                              # the top's two twisted strands
+        pts = [(-0.5 + 0.04 * i, s * 0.022 * math.sin(i * 0.9), 0.935 + 0.02 * math.cos(i * 0.9) * s) for i in range(26)]
+        rope_line("top", pts, 0.022, withy, root)
+
+
+# ---- boats
+def build_oar(p0, d, root, wood, rope, reach=2.9):
+    """A whole oar: a round loom from its handle p0 along unit d (xy), a leather collar, a spoon blade."""
+    p0, d = Vector(p0), Vector((d[0], d[1], 0.0)).normalized()
+    loom = reach - 0.7
+    spar("loom", p0, p0 + d * loom, 0.026, 0.03, wood, root)
+    spar("grip", p0, p0 + d * 0.22, 0.032, 0.032, wood, root)
+    spar("collar", p0 + d * (loom * 0.45), p0 + d * (loom * 0.45 + 0.1), 0.04, 0.04, rope, root, verts=8)
+    beam("blade", p0 + d * (loom - 0.02), p0 + d * reach, 0.19, 0.022, wood, root, seed=int(p0.y * 100) + 7, bevel=0.008, cuts=3,
+         taper=None)
+
+
+def build_rowboat(angle):
+    """A clinker-built open boat 5 m long, 1.7 m in the beam, drawn up on the shingle: stem and stern posts, three
+    thwarts, a floor, a pair of whole oars shipped across the thwarts, a painter coiled in the bow; her strakes in
+    paint weathered through to the grain."""
+    wood = old_timber("boat_wood", (0.78, 0.74, 0.68), 0.3, 0.85, 0.35)
+    tar = flat_mat("tarred", (0.012, 0.011, 0.01), 0.85)
+    paint = tinted_mat("paint", "weathered_brown_planks", (0.14, 0.42, 0.34), 0.7, grey=0.1, stain=0.7, stain_scale=7.0, bands=(
+        (0.8, 0.12, (0.3, 0.55, 0.28), "mul", 0.1),))
+    rope = flat_mat("rope", (0.22, 0.17, 0.09), 0.95)
+    root = prop_root("rowboat", angle)
+    L, B, H0, sheer = 5.0, 1.7, 0.55, 0.28
+    lap_hull(root, L, B, H0, sheer, 0.18, 5, paint, wood, z0=0.07, wale=tar)
+    beam("keel", (-2.2, 0, 0.04), (2.2, 0, 0.04), 0.1, 0.1, tar, root, seed=1, cuts=6)
+    for i in range(5):
+        beam("floor", (-1.9, -0.22 + 0.11 * i, 0.15), (1.9, -0.22 + 0.11 * i, 0.15), 0.105, 0.035, wood, root, seed=10 + i, cuts=4)
+    for x, w in ((-1.15, 1.46), (0.0, 1.62), (1.15, 1.42)):
+        beam("thwart", (x, -w / 2, 0.47 + 0.05 * x), (x, w / 2, 0.42 - 0.05 * x), 0.28 + 0.03 * x, 0.04 + 0.015 * abs(x), wood, root, seed=int(30 + x * 10), cuts=5, up=(1, 0, 0))
+        for sy in (-1, 1):
+            beam("knee", (x, sy * (w / 2 - 0.05), 0.3), (x, sy * (w / 2 - 0.05), 0.43), 0.1, 0.06, wood, root, seed=40, cuts=1)
+    for sy in (-1, 1):                                            # the oars lie across the thwarts, blades out past the rail
+        build_oar((-0.55 + sy * -0.0, sy * 0.3, 0.51 + 0.03 * (sy > 0)), (0.24, sy), root, wood, rope)
+    cyl("painter", (2.0, 0.0, 0.26), 0.22, 0.07, rope, root, verts=12)
+    beam("stern_seat", (-2.0, -0.5, 0.5), (-2.0, 0.5, 0.5), 0.33, 0.045, wood, root, seed=50, cuts=4, up=(1, 0, 0))
+
+
+def build_fishing_boat(angle):
+    """A clinker fishing boat 8 m long, 2.7 m in the beam, moored with her waterline at the surface: tarred and
+    weathered-blue topsides, a pale wale, a half deck forward, a mast stepped with a canvas sail furled on its yard,
+    a net of knotted mesh heaped in the stern, floats, a tiller."""
+    wood = old_timber("boat_wood", (0.78, 0.74, 0.68), 0.3, 0.85, 0.35)
+    paint = tinted_mat("paint", "weathered_brown_planks", (0.1, 0.22, 0.34), 0.7, grey=0.12, stain=0.55, stain_scale=6.0, bands=(
+        (0.85, 0.1, (0.3, 0.55, 0.28), "mul", 0.1),))
+    wale = tinted_mat("wale", "weathered_brown_planks", (0.9, 0.82, 0.62), 0.8, grey=0.35, stain=0.4)
+    sail = tinted_mat("sail", "hessian_380", (0.8, 0.74, 0.62), 0.95, grey=0.4, stain=0.4)
+    net = flat_mat("net", (0.05, 0.045, 0.035), 1.0)
+    cork = flat_mat("cork", (0.18, 0.12, 0.05), 0.9)
+    rope = flat_mat("rope", (0.2, 0.15, 0.08), 0.95)
+    root = prop_root("fishing_boat", angle)
+    L, B, H0, sheer = 8.0, 2.7, 0.55, 0.55
+    lap_hull(root, L, B, H0, sheer, 0.55, 6, paint, wood, z0=0.0, clinker=0.018, wale=wale)
+    for i in range(10):
+        beam("floor", (-2.9, -0.6 + 0.13 * i, 0.12), (2.9, -0.6 + 0.13 * i, 0.12), 0.125, 0.04, wood, root, seed=10 + i, cuts=5)
+    for i in range(8):
+        beam("deck", (1.6, -0.74 + 0.2 * i + 0.1, 0.62), (3.5, -0.74 + 0.2 * i + 0.1, 0.62), 0.195, 0.05, wood, root, seed=20 + i, cuts=3)
+    beam("coaming", (1.6, -0.75, 0.75), (1.6, 0.75, 0.75), 0.06, 0.24, wood, root, seed=30, cuts=4)
+    for k, x in enumerate((0.6, -0.9)):
+        beam("thwart", (x, -1.05, 0.44 + 0.03 * k), (x, 1.05, 0.4 - 0.02 * k), 0.32, 0.06, wood, root, seed=31 + k, cuts=5, up=(1, 0, 0))
+    tilt = math.radians(14)
+    spar("mast", (1.2, 0, 0.05), (1.2, 0, 4.4), 0.085, 0.055, wood, root, verts=10)
+    spar("yard", (1.2 - 2.4 * math.cos(tilt), 0, 3.3 + 2.4 * math.sin(tilt) * 0.0 - 0.6), (1.2 + 2.4 * math.cos(tilt), 0, 3.3 + 0.6), 0.05, 0.035, wood, root, verts=8)
+    # the furled sail: a canvas sausage rolled along the yard, its section lobed by folds, sagging and swelling mid-yard
+    p0, p1 = Vector((1.2 - 2.3 * math.cos(tilt), 0, 3.3 - 0.58)), Vector((1.2 + 2.3 * math.cos(tilt), 0, 3.3 + 0.55))
+    d = (p1 - p0).normalized()
+    a = d.cross(Vector((0, 1, 0))).normalized()
+    b = d.cross(a).normalized()
+    rng = random.Random(7)
+    rings = []
+    for j in range(24):
+        t = j / 23
+        c = p0 + (p1 - p0) * t + Vector((0, 0, -0.08 * math.sin(t * math.pi)))
+        r0 = 0.15 + 0.07 * math.sin(t * math.pi) ** 0.6
+        ring = []
+        for k in range(18):
+            ang = k / 18 * math.tau
+            r = r0 * (1 + 0.28 * math.sin(5 * ang + t * 4 + 1.0) + 0.1 * math.sin(11 * ang - t * 7)) + 0.012 * rng.uniform(-1, 1)
+            ring.append(c + (a * math.cos(ang) + b * math.sin(ang)) * r)
+        rings.append(ring)
+    loft("sail", rings, sail, root, tex_m=0.35)
+    for t in (0.1, 0.27, 0.45, 0.63, 0.8, 0.92):                  # the gaskets binding the furl
+        c = p0 + (p1 - p0) * t + Vector((0, 0, -0.08 * math.sin(t * math.pi)))
+        r = 0.2 + 0.07 * math.sin(t * math.pi) ** 0.6
+        rope_line("gasket", [c + (a * math.cos(k / 14 * math.tau) + b * math.sin(k / 14 * math.tau)) * r for k in range(14)], 0.012, rope, root, cyclic=True)
+    for sgn in (-1, 1):                                            # shrouds to the rail
+        for sx in (0.9, 1.5):
+            rope_line("shroud", [(1.2, 0, 3.6), (sx, sgn * 1.2, 0.7)], 0.01, rope, root)
+    # the net: a mesh of knotted lines draped over a heap in the stern
+    def heap(x, y):
+        return 0.3 + 0.34 * math.exp(-((x + 2.4) ** 2 / 0.55 + y ** 2 / 0.22))
+    for iy in range(-6, 7):
+        y = iy * 0.085
+        rope_line("net", [(-3.1 + 0.1 * i, y, heap(-3.1 + 0.1 * i, y) + 0.01) for i in range(15)], 0.006, net, root)
+    for ix in range(15):
+        x = -3.1 + ix * 0.1
+        rope_line("net", [(x, -0.51 + 0.085 * i, heap(x, -0.51 + 0.085 * i) + 0.01) for i in range(13)], 0.006, net, root)
+    for i in range(6):
+        cyl("float", (-2.5 + rng.uniform(-0.5, 0.5), rng.uniform(-0.4, 0.4), 0.7 + rng.uniform(0, 0.06)), 0.07, 0.14, cork, root, verts=8)
+    beam("tiller", (-3.7, 0, 0.85), (-2.6, 0, 0.85), 0.05, 0.05, wood, root, seed=60, cuts=4)
+    cyl("anchor_rope", (2.6, 0.0, 0.7), 0.24, 0.1, rope, root, verts=12)
+
+
+# ---- the shore's small things (decals: one tile, real size)
+def pebbles_decal(seed, n, spread, lo, hi, flat=0.6):
+    """Scanned stones strewn over a tile: n of lo..hi metres, squashed `flat` high, set into the ground."""
+    root = prop_root("pebbles", 0)
+    rng = random.Random(seed)
+    for i in range(n):
+        a, r = rng.uniform(0, math.tau), spread * math.sqrt(rng.random())
+        s = rng.uniform(lo, hi)
+        scan(rng.choice(("boulder_01", "rock_07")), (s * rng.uniform(1.0, 1.4), s, s * flat),
+             (r * math.cos(a) * 1.1, r * math.sin(a) * 0.8, 0), root, rng.uniform(0, 360), (rng.uniform(-8, 8), rng.uniform(-8, 8)),
+             sink=s * 0.2)
+
+
+def shell_fan(root, at, r, yaw, mat, rng):
+    """A scallop: a fan of ribbed shell, hinge ears, cupped a little."""
+    V, F = [], []
+    N, M = 14, 6
+    for j in range(M + 1):
+        for i in range(N + 1):
+            th = (i / N - 0.5) * 2.1
+            rr = r * (j / M)
+            x, y = rr * math.sin(th), rr * math.cos(th) * 0.95
+            z = 0.006 + 0.012 * (j / M) * (1 - (i / N - 0.5) ** 2 * 2) + 0.0035 * math.sin(th * 18) * (j / M)
+            V.append((x, y, z))
+    for j in range(M):
+        for i in range(N):
+            a = j * (N + 1) + i
+            F.append((a, a + 1, a + N + 2, a + N + 1))
+    UV = [(v[0] / 0.05 + 0.5, v[1] / 0.05) for v in V]
+    o = mesh_obj("scallop", V, F, UV, mat, root)
+    o.location, o.rotation_euler = (at[0], at[1], 0.0), (0.12, 0.05, math.radians(yaw))
+    return o
+
+
+def shell_whelk(root, at, r, yaw, mat):
+    """A whelk: a spiral cone of whorls round an axis lying nearly flat, the mouth open at the wide end."""
+    rings = []
+    for j in range(26):
+        t = j / 25
+        rad = r * (0.18 + 0.82 * t ** 0.8) * (1 + 0.08 * math.sin(t * 22))
+        c = (t * r * 3.0, 0.0, rad * 0.9)
+        ring = []
+        for k in range(14):
+            a = k / 14 * math.tau
+            ring.append((c[0] + 0.02 * math.sin(a) * rad, c[1] + rad * math.sin(a) * 0.9, c[2] + rad * math.cos(a) * 0.9))
+        rings.append(ring)
+    o = loft("whelk", rings, mat, root, tex_m=0.04)
+    o.location, o.rotation_euler = (at[0], at[1], 0.0), (0.0, 0.0, math.radians(yaw))
+    return o
+
+
+def shell_mussel(root, at, r, yaw, mat):
+    V, F = [], []
+    N, M = 12, 8
+    for j in range(M + 1):
+        for i in range(N + 1):
+            u, v = j / M, i / N
+            x = (u - 0.5) * r * 2.4
+            w = r * 0.8 * math.sin(math.pi * u ** 0.8) * (1.0 - 0.3 * u)
+            y = (v - 0.5) * 2 * w
+            z = 0.012 * math.sin(math.pi * v) * (0.4 + math.sin(math.pi * u)) + 0.002 * math.sin(u * 30)
+            V.append((x, y, z + 0.004))
+    for j in range(M):
+        for i in range(N):
+            a = j * (N + 1) + i
+            F.append((a, a + 1, a + N + 2, a + N + 1))
+    o = mesh_obj("mussel", V, F, [(p[0] / 0.05, p[1] / 0.05) for p in V], mat, root)
+    o.location, o.rotation_euler = (at[0], at[1], 0.0), (0.0, 0.0, math.radians(yaw))
+    return o
+
+
+def shells_decal(seed):
+    """Modelled shells on the sand: scallops (pale, banded), whelks, blue-black mussel halves, a few scanned pebbles."""
+    root = prop_root("shells", 0)
+    rng = random.Random(seed)
+    scal = flat_mat("scallop", (0.62, 0.45, 0.34), 0.45)
+    scal2 = flat_mat("scallop2", (0.7, 0.62, 0.5), 0.45)
+    whelk = flat_mat("whelk", (0.5, 0.4, 0.3), 0.5)
+    muss = flat_mat("mussel", (0.035, 0.04, 0.07), 0.3)
+    for i in range(7):
+        a, r = rng.uniform(0, math.tau), 0.4 * math.sqrt(rng.random())
+        at = (r * math.cos(a), r * math.sin(a) * 0.8)
+        k = i % 3
+        if k == 0:
+            shell_fan(root, at, rng.uniform(0.035, 0.06), rng.uniform(0, 360), rng.choice((scal, scal2)), rng)
+        elif k == 1:
+            shell_whelk(root, at, rng.uniform(0.014, 0.022), rng.uniform(0, 360), whelk)
+        else:
+            shell_mussel(root, at, rng.uniform(0.025, 0.04), rng.uniform(0, 360), muss)
+    pebbles_decal(seed + 100, 5, 0.4, 0.03, 0.06)
+
+
+def ribbon(name, pts, widths, mat, parent, rng):
+    """A flat strand of weed along pts (a polyline), width widths[i], twisting a little, frilled at its edge."""
+    V, F, UV = [], [], []
+    for i, p in enumerate(pts):
+        p = Vector(p)
+        t = (Vector(pts[min(i + 1, len(pts) - 1)]) - Vector(pts[max(i - 1, 0)])).normalized()
+        s = t.cross(Vector((0, 0, 1)))
+        s = s.normalized() if s.length > 1e-4 else Vector((1, 0, 0))
+        s = (s + Vector((0, 0, 0.6 * math.sin(i * 1.3 + rng.random())))).normalized()
+        w = widths[i] * (1 + 0.25 * math.sin(i * 2.9 + rng.random()))
+        V.extend((p - s * w / 2, p + s * w / 2))
+        UV.extend(((0, i * 0.2), (1, i * 0.2)))
+    for i in range(len(pts) - 1):
+        q = 2 * i
+        F.append((q, q + 1, q + 3, q + 2))
+    return mesh_obj(name, V, F, UV, mat, parent)
+
+
+def wrack_decal(seed):
+    """A drift of wet kelp: strands laid in a loose wave across the tile, a few bladder pods, a pale twig."""
+    root = prop_root("wrack", 0)
+    rng = random.Random(seed)
+    kelp = [flat_mat("kelp%d" % i, c, 0.28) for i, c in enumerate(((0.05, 0.065, 0.02), (0.1, 0.075, 0.025), (0.04, 0.05, 0.02)))]
+    pod = flat_mat("pod", (0.12, 0.1, 0.03), 0.25)
+    twig = flat_mat("twig", (0.5, 0.45, 0.36), 0.8)
+    for i in range(rng.randint(5, 7)):
+        x0, y0 = rng.uniform(-0.45, -0.2), rng.uniform(-0.25, 0.25)
+        L = rng.uniform(0.45, 0.8)
+        ang = rng.uniform(-0.35, 0.35)
+        pts, ws = [], []
+        for j in range(12):
+            t = j / 11
+            pts.append((x0 + L * t * math.cos(ang) + 0.04 * math.sin(t * 9 + i), y0 + L * t * math.sin(ang) * 0.6 + 0.05 * math.sin(t * 6 + i * 2),
+                        0.008 + 0.006 * math.sin(t * 20 + i) + 0.01 * (1 - t) ** 3))
+            ws.append(0.03 * (1 - 0.6 * t) * rng.uniform(0.8, 1.2) + 0.012)
+        ribbon("kelp", pts, ws, rng.choice(kelp), root, rng)
+    for i in range(rng.randint(3, 6)):
+        r = 0.016 * rng.uniform(0.8, 1.3)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r, location=(rng.uniform(-0.4, 0.4), rng.uniform(-0.2, 0.2), r * 0.7))
+        p = bpy.context.active_object
+        p.data.materials.append(pod)
+        p.parent = root
+    spar("twig", (rng.uniform(-0.3, 0), rng.uniform(-0.2, 0.2), 0.012), (rng.uniform(0.1, 0.4), rng.uniform(-0.2, 0.2), 0.016), 0.006, 0.004, twig, root, verts=5)
+
+
+def shingle_decal(seed):
+    """Shingle at the tide line: rounded pebbles of the rock library's scans, many and small, greys and browns."""
+    pebbles_decal(seed, 34, 0.42, 0.02, 0.05, flat=0.55)
+
+
+BUILDERS = {
+    "pebbles": lambda seed: pebbles_decal(seed, 9, 0.4, 0.04, 0.09), "shells": shells_decal, "wrack": wrack_decal,
+    "shingle": shingle_decal,
+   "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
             "menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
             "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano, "crop": build_crop,

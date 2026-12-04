@@ -519,12 +519,8 @@ def shingle(rng):
 
 
 def tide():
-    """T96: only the tide line's decals; nothing else is overwritten."""
-    rng = np.random.default_rng(96)
-    for i in range(4):
-        save(wrack(rng), "saltmere", "decal_wrack_%d.png" % i)
-    for i in range(3):
-        save(shingle(rng), "saltmere", "decal_shingle_%d.png" % i)
+    """T96's tide line, T111: wrack and shingle are rendered now (render_props3d.py wrack shingle), not painted."""
+    print("decal_wrack and decal_shingle: python3 tools/render_props3d.py wrack shingle")
 
 
 def glazing(rng, w=256, h=168):
@@ -599,8 +595,7 @@ def saltmere():
     # decals: decal_<kind>_<n>.png; maps choose kinds per terrain. T103: the tufts, flowers, sprouts and wheat are
     # rendered now (render_props3d.py), not painted here (STYLE.md rule 1)
     for i in range(2):
-        save(pebbles(rng), T, "decal_pebbles_%d.png" % i)
-        save(shells(rng), T, "decal_shells_%d.png" % i)
+        pass        # T111: pebbles, shells, shingle and wrack are rendered (render_props3d.py), not painted
 
 
 if __name__ == "__main__":
@@ -611,7 +606,7 @@ if __name__ == "__main__":
         sys.exit(0)
     if sys.argv[1:] == ["tide"]:              # T96: only the tide line's wrack and shingle
         tide()
-        print("wrote tiles/saltmere/decal_wrack_0-3.png and decal_shingle_0-2.png")
+        pass
         sys.exit(0)
     warrens()
     saltmere()

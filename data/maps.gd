@@ -155,7 +155,7 @@ const MAPS := {
 			"sand": [["shells", "pebbles", "stones"], 0.15],
 			"dirt": [["stones", "stones", "weeds", "grass", "grass", "litter", "branches"], 0.45, 0.5],
 			# T67: heather tufts on the heath, reeds and pebbles on the mud, twigs on burnt earth, frost on the barrows
-			"heath": [["heather", "heather", "heather", "grass", "stones", "branches"], 1.2, 0.8],
+			"heath": [["heather", "heather", "heather", "tuft", "tuft", "grass", "stones", "branches"], 1.2, 0.8],
 			"mud": [["reeds", "reeds", "pebbles", "weeds"], 0.7, 0.8],
 			"scree": [["stones", "stones", "pebbles"], 0.8, 0.6],
 			"burnt": [["twigs", "twigs", "litter"], 0.6, 0.7],

@@ -75,7 +75,7 @@ needed. First import: `godot --headless --path . --import`.
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) a walkable tile of the way up from the island's jetty ("to the tower", "the stair": the jetty, the stair, its landing, the boardwalk before the door, the ledge); each route builds the sectors round it first. |
 | `boat.gd` | T100c: taps the boatman on the quay steps' last tread, walks to him, "Row out" fades and lands the hero beside the island's boatman on the jetty (the rowboat moored beside him), taps him, "Row back" lands the hero at the quay; `PASS boat`. |
-| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. T100: the island's stair and boardwalk placed, every plank tile walkable, from the jetty's end over the sea to the lighthouse door. Shot `rock_kit4.png` (two views, the tall land set and crags above the tall shore; T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit4.png`). |
+| `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. T100: the island's stair and boardwalk placed, every plank tile walkable, from the jetty's end over the sea to the lighthouse door. Shot `rock_kit5.png` (two views, the tall land set and crags above the tall shore; T108, `rock_kit4.png` at T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit5.png`). |
 | `fx.gd` | Effects in motion (owner request, 2026-12-02): every ability cast in the Warrens' cavern with its capstone or power move; checks each makes its effect and that they clear away. `FX_EACH=1` saves each moment; `fx_sheet.png` two moments a cast (needs `xvfb-run`). With `FX_EACH=1`, `python3 -I tools/fx/vs_game.py . $SHOT_DIR tools/mockups/effects_vs_game.png` puts every cast beside its mock-up panel. |
 | `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48, from the quay's east end since T100), `town_head` (T100: the harbour, the island and the lighthouse, zoom 0.33), `town_jetty*` (T100: the stair, the jetty and the boardwalk 1:1), `town_boat` (T100c: the island's boatman and rowboat 1:1), ~25 s (needs `xvfb-run`, 1920×1080). |
 
@@ -303,6 +303,21 @@ locally to see them. Every green push also publishes a web build to the owner's 
   over the step's box and cut flat at tread and riser (`make_flight`, explicit caps: a scan's cut outline is no closed
   loop), the plinth under it scanned boulders before a set-back buttress. The rays meet each step's box (`parts.extra`),
   so the footprint walks as the flight does; the ground in front of its lowest steps stays open.
+  T108 (Gate 13c, the art lead's list; drafts `tools/mockups/rock_kit5_draft*.png`): the ground layers at the foot
+  (`skirt`, `shallows`, `foam`, a tread's `moss`) are their own material kinds (`BREAKUP`): the vertex alpha is only a
+  smooth envelope and fBm noise in the material breaks its edge per pixel (a few sine waves in vertex alpha over 9
+  columns made stripes and pale squares). Wrack is clumps of tapering, swaying blades; short runs' stones shrink to fit
+  (the y2s were bare slabs); a corner takes only the round scan; `end_heaps` lays fallen stone down a free end's
+  broken slope, lodged up it and at a corner's foot (own rng: the rest of a piece is unchanged); the sheet's foot runs
+  out under the first course (no black slot); plants never over `PLANT_UP` (1.15x) their real size and no sorrel (its
+  ~5 cm leaves blown up black); crags never stretch the small flat scan and stand on lying boulders and damp soil;
+  every scan its own shade round the tone (`dress`, Object Info); a damp foot on land, a ragged wet line at sea;
+  shore boulders a ragged foam, sand, wrack and barnacles, land boulders soil, a plant and creepers. A flight's steps
+  vary a little (own rng: the rays' boxes unchanged) under one cap each (`make_flight`): nosing rounded and chipped,
+  a worn hollow, a forward slope, soil and moss at the back. Owner (draft 2): "where a cliff or any texture meets salt
+  water the texture cannot be grass": a shore face's grass and soil end where its lip comes down to the sea (`gf`),
+  and `gen_world.py` turns grass, frost grass and heath touching the sea (water joined to the south edge) to sand
+  (`gym_rocks` too).
 - Harbour (T93): boats are one-tile props whose big sprites overhang their neighbours: `e` rowboat and `@` fishing boat
   (`render_props3d.py` `build_rowboat`/`build_fishing_boat`, lofted clinker hulls; placed in `tools/town.py` `BOATS`).
   The shore: Saltmere's `"splat"` has

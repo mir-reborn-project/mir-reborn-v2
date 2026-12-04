@@ -1777,7 +1777,7 @@ def sea_foot(mat, strength=1.0):
     nt.links.new(nz.outputs["Fac"], zj.inputs[0])
     zj.inputs[1].default_value = 0.7
     nt.links.new(sep.outputs["Z"], zj.inputs[2])                                 # z + 0.7 noise: a broken line
-    weed = _ramp(nt, zj.outputs[0], 1.25, 0.85)
+    weed = _ramp(nt, zj.outputs[0], 1.5, 1.0)
     patch = nt.nodes.new("ShaderNodeTexNoise")
     patch.inputs["Scale"].default_value = 9.0
     nt.links.new(geo.outputs["Position"], patch.inputs["Vector"])
@@ -1800,6 +1800,70 @@ def sea_foot(mat, strength=1.0):
     wk.operation, wk.inputs[1].default_value = "MULTIPLY", 0.9 * strength
     nt.links.new(weed, wk.inputs[0])
     _mixcol(mat, wk.outputs[0], (0.028, 0.036, 0.016))                           # weed, dark olive
+
+
+def tint_mul(mat, rgb):
+    """T110: multiplies the material's colour by rgb (muting and warming a wash)."""
+    v = mat.node_tree.nodes.new("ShaderNodeValue")
+    v.outputs[0].default_value = 1.0
+    _mixcol(mat, v.outputs[0], rgb, "MULTIPLY")
+
+
+def flake(mat, img, real_ratio=1.0, low=6.0):
+    """T110: lime-wash flaked back to the stone in broad patches (a second photo, `img`, shown through a large noise
+    mask with a crisp, broken edge), more of them toward the foot (below `low` m)."""
+    nt = mat.node_tree
+    st = nt.nodes.new("ShaderNodeTexImage")
+    st.image = bpy.data.images.load(tex_path(img))
+    uv = nt.nodes.new("ShaderNodeTexCoord")
+    sc = nt.nodes.new("ShaderNodeVectorMath")
+    sc.operation, sc.inputs["Scale"].default_value = "SCALE", real_ratio
+    nt.links.new(uv.outputs["UV"], sc.inputs[0])
+    nt.links.new(sc.outputs["Vector"], st.inputs["Vector"])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 0.9
+    nz.inputs["Detail"].default_value = 10
+    nz.inputs["Roughness"].default_value = 0.65
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    lowb = _ramp(nt, sep.outputs["Z"], low, 0.0)
+    b = nt.nodes.new("ShaderNodeMath")
+    b.operation = "MULTIPLY_ADD"
+    nt.links.new(lowb, b.inputs[0])
+    b.inputs[1].default_value = 0.12
+    nt.links.new(nz.outputs["Fac"], b.inputs[2])
+    _mixcol(mat, _ramp(nt, b.outputs[0], 0.6, 0.63), st.outputs["Color"])
+
+
+def aged_metal(name, rgb, stain, rough=0.45, metal=0.5, scale=(6.0, 6.0, 0.5)):
+    """T110: lead or iron that has weathered: its colour broken by run-down streaks of `stain` (verdigris on lead,
+    rust on iron), noise stretched along z, and a mottle."""
+    m = mat_colour(name, rgb, rough, metal)
+    nt = m.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = scale
+    nt.links.new(geo.outputs["Position"], mp.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.0
+    nz.inputs["Detail"].default_value = 6
+    nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+    mot = nt.nodes.new("ShaderNodeTexNoise")
+    mot.inputs["Scale"].default_value = 14
+    nt.links.new(geo.outputs["Position"], mot.inputs["Vector"])
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "MULTIPLY_ADD"
+    nt.links.new(mot.outputs["Fac"], add.inputs[0])
+    add.inputs[1].default_value = 0.4
+    nt.links.new(nz.outputs["Fac"], add.inputs[2])
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*(c ** 2.2 for c in rgb), 1)
+    col = nt.nodes.new("ShaderNodeRGB")
+    col.outputs[0].default_value = (*(c ** 2.2 for c in rgb), 1)
+    nt.links.new(col.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    _mixcol(m, _ramp(nt, add.outputs[0], 0.62, 0.85), tuple(c ** 2.2 for c in stain))
+    return m
 
 
 def rundown(mat):
@@ -1899,14 +1963,20 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     sea_foot(wallm, 1.0)                       # T110 (Gate 13c's art lead: "looks new"): the sea-washed foot,
     sea_foot(stone, 0.7)                       # run-down streaks over the wash
     rundown(wallm)
-    weather(wallm, 0.0, 30.0, 0.86, 0.86)      # the wash muted (worn and muted, STYLE.md)
-    iron = mat_colour("iron", (0.075, 0.058, 0.048), 0.62, 0.5)
-    lead = mat_colour("lead", (0.12, 0.14, 0.14), 0.45, 0.4)
+    flake(wallm, "field", 2.0 / 2.09)          # draft 2 (the art lead): the wash flaked back to stone in patches,
+    weather(wallm, 0.0, 7.0, 0.62, 1.0, jitter=0.8)   # grime denser low, the wash lower in value and warmer
+    tint_mul(wallm, (0.8, 0.75, 0.66))
+    iron = aged_metal("iron", (0.07, 0.055, 0.045), (0.36, 0.16, 0.06), 0.62, 0.5)
+    lead = aged_metal("lead", (0.2, 0.21, 0.21), (0.32, 0.42, 0.37), 0.4, 0.35, (5.0, 5.0, 0.4))   # verdigris runs
     glass = mat_colour("glass", (0.09, 0.11, 0.12), 0.08, 0.0)
-    dark = mat_colour("slit", (0.045, 0.05, 0.055), 0.12)   # T110: glazed, deep in its reveal (no flat black hole)
-    rust = streak_mat((0.15, 0.048, 0.014), 0.9, "rust")
+    dark = mat_colour("slit", (0.16, 0.18, 0.19), 0.1, 0.0)   # T110: glazed (it shows the sky), deep in its reveal
+    rust = streak_mat((0.2, 0.065, 0.018), 1.0, "rust")
     drip = streak_mat()
-    door = mat_image("lh_door", "timber_dark", rough=0.8)
+    door = mat_image("lh_door", "planks_v", rough=0.8)                 # draft 2: weathered planks, not a dark slab
+    weather(door, 0.0, 0.8, 0.6, 1.0, jitter=0.2)
+    dressed = mat_image("lh_dressed", "field", rough=0.9)             # the surrounds: lighter dressed stone
+    tint_mul(dressed, (1.45, 1.4, 1.3))
+    weather(dressed, 0.0, 1.2, 0.55, 1.0, jitter=0.3)
     Q = math.sqrt(2)
     N = 128                                    # columns round the wall, at equal fractions of each ring's length
 
@@ -2042,21 +2112,24 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     sq0, sq1 = square(A0), square(A1)
     loft("storey", [(ZP, *sq0), (zc, *sq1)], wallm)
     facets("broaches", hull([Vector((p.x, p.y)) for p in sq1[0]], zc, [Vector((p.x, p.y)) for p in hexagon(H0, 0)], zt), wallm,
-           bevel=0.08)
-    prism("tower", H0, H1, zt, zg, wallm, cap=False, bevel=0.09)
+           bevel=0.16)
+    prism("tower", H0, H1, zt, zg, wallm, cap=False, bevel=0.18)
     prism("t_corbel", H1 + 0.04, H1 + 0.62, zg - 0.85, zg, stone, real=1.6, cap=False, bevel=0.05)
     prism("t_gallery", H1 + 0.68, H1 + 0.68, zg, zg + 0.24, stone, real=1.6, bevel=0.04)
     zl = zg + 0.24
+    rrng = np.random.default_rng(111)
     hx = hexagon(H1 + 0.58, 0)                             # the gallery rail: true height (1 m), posts every ~0.4 m
     for k in range(6):
         c0, c1 = hx[k], hx[(k + 1) % 6]
         for i in range(6):
             p = c0 + (c1 - c0) * (i / 6)
-            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.024, depth=1.0, location=(p.x, p.y, zl + 0.5))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.024, depth=1.0, location=(p.x, p.y, zl + 0.5),
+                                                rotation=(rrng.normal(0, 0.03), rrng.normal(0, 0.03), 0))   # draft 2: bent
             bpy.context.active_object.data.materials.append(iron)
         mid, ang, lng = (c0 + c1) / 2, math.atan2((c1 - c0).y, (c1 - c0).x), (c1 - c0).length
         for zr in (zl + 0.52, zl + 1.0):
-            box("rail", iron, (lng + 0.05, 0.05, 0.05), (mid.x, mid.y, zr), ang)
+            o = box("rail", iron, (lng + 0.05, 0.05, 0.05), (mid.x, mid.y, zr - abs(rrng.normal(0, 0.02))), ang)
+            o.rotation_euler.x = rrng.normal(0, 0.012)
     RG = 1.5                                               # the lantern room: six-sided, a stone base, 2.2 m of glazing
     prism("lantern_wall", RG + 0.05, RG + 0.05, zl, zl + 0.6, stone, real=1.6, bevel=0.04)
     prism("lantern_glass", RG, RG, zl + 0.6, zl + 2.8, glass, cap=False)
@@ -2066,7 +2139,7 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
         prism("band", RG + 0.03, RG + 0.03, zr - 0.04, zr + 0.04, iron, cap=False)
     dome = hexagon(RG + 0.3, zl + 2.8)                     # the lead dome: six planes up to the finial
     apex = Vector((0, 0, zl + 4.1))
-    facets("dome", [[dome[k], dome[(k + 1) % 6], apex] for k in range(6)], lead)
+    facets("dome", [[dome[k], dome[(k + 1) % 6], apex] for k in range(6)], lead, bevel=0.05)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.21, location=(0, 0, zl + 4.25))
     bpy.context.active_object.data.materials.append(lead)
     bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.025, depth=0.8, location=(0, 0, zl + 4.75))
@@ -2091,15 +2164,15 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
         c = nn * (depth / 2 - 0.04)
         for sg in (-1, 1):
             q = p + t * sg * (w / 2 + jw / 2) + c
-            hewn("jamb", q - up * (h / 2 + 0.02), q + up * (h / 2 + lh * 0.3), t, jw / 2, depth / 2 + 0.04, stone, lrng,
+            hewn("jamb", q - up * (h / 2 + 0.02), q + up * (h / 2 + lh * 0.3), t, jw / 2, depth / 2 + 0.04, dressed, lrng,
                  chamf=0.025, jit=0.008, worn=0.01, real=1.6)
         q = p + up * (h / 2 + lh / 2) + c
-        hewn("lintel", q - t * (w / 2 + jw + 0.04), q + t * (w / 2 + jw + 0.04), up, lh / 2, depth / 2 + 0.04, stone, lrng,
+        hewn("lintel", q - t * (w / 2 + jw + 0.04), q + t * (w / 2 + jw + 0.04), up, lh / 2, depth / 2 + 0.04, dressed, lrng,
              chamf=0.03, jit=0.008, worn=0.015, real=1.6)
         if sill_out:
             q = p - up * (h / 2 + 0.05) + nn * (depth / 2 + sill_out / 2 - 0.04)
             hewn("sill", q - t * (w / 2 + jw + 0.02), q + t * (w / 2 + jw + 0.02), up, 0.05, depth / 2 + sill_out / 2 + 0.04,
-                 stone, lrng, chamf=0.02, jit=0.006, worn=0.01, real=1.6)
+                 dressed, lrng, chamf=0.02, jit=0.006, worn=0.01, real=1.6)
             b = p - up * (h / 2 + 0.1) + nn * 0.012                               # its run-off below
             ln = lrng.uniform(0.7, 1.4)
             add_quad("drip", [b - t * (w / 2 + 0.12) - up * ln, b + t * (w / 2 + 0.12) - up * ln, b + t * (w / 2 + 0.12),
@@ -2112,18 +2185,20 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     surround(nn, t, p, 1.0, 2.05, 0.2, 0.22, 0.3, 0.0)
     nn, t, p = on_face(S, -0.6, ZP + 2.5, 0.2)
     box("hood", stone, (0.2, 1.6, 0.14), p, S)
-    box("step", stone, (0.5, 1.15, 0.34), nn * 3.32 + t * -0.6 + Vector((0, 0, 0.17)), S)
+    q = nn * 3.32 + t * -0.6                                             # draft 2: a worn step, its arrises rounded
+    hewn("step", q - Vector((0, 0, 0.05)), q + Vector((0, 0, 0.34)), t, 0.58, 0.25, dressed, lrng, chamf=0.07, jit=0.015,
+         worn=0.03, real=1.6)
 
     def slit(p, t, nn):
         add_quad("slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)),
                           p + t * 0.11 + Vector((0, 0, 0.36)), p - t * 0.11 + Vector((0, 0, 0.36))],
                  [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
-        surround(nn, t, p - nn * 0.015, 0.22, 0.72, 0.13, 0.13, 0.17, 0.06)
+        surround(nn, t, p - nn * 0.015, 0.22, 0.72, 0.15, 0.18, 0.22, 0.07)
     for face, off, z in ((S, 1.3, 1.6), (E, -0.4, 1.6)):
         nn, t, p = on_face(face, off, ZP + z, 0.015)
         slit(p, t, nn)
     inr = lambda z: (H0 + (H1 - H0) * (z - zt) / (zg - zt)) * math.cos(math.pi / 6)
-    for face, off, z in ((-2 * math.pi / 3, 0.25, 1.8), (-math.pi / 3, -0.3, 4.8), (-2 * math.pi / 3, -0.2, 7.8), (-math.pi / 3, 0.25, 10.6)):
+    for face, off, z in ((-2 * math.pi / 3, 0.25, 1.6), (-math.pi / 3, -0.3, 5.1), (-2 * math.pi / 3, -0.1, 7.6), (-math.pi / 3, 0.3, 11.1)):
         nn = Vector((math.cos(face), math.sin(face), 0))  # the two faces either side of the front arris
         t = Vector((-nn.y, nn.x, 0))
         slit(nn * (inr(zt + z) + 0.015) + t * off + Vector((0, 0, zt + z)), t, nn)

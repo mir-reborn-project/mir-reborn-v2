@@ -21,7 +21,7 @@ var shots := [["town_all", Vector2i(34, 54), 0.28], ["town_market", Vector2i(30,
 	["town_farm", Vector2i(30, 38), 0.3], ["town_corner", Vector2i(62, 27), 1.0], ["town_gate_night", Vector2i(20, 28), 1.0],   # T98: the rampart round the farm
 	["town_hedge", Vector2i(12, 28), 1.0], ["town_fields", Vector2i(23, 33), 0.55],   # T105: the west field's north side 1:1, the fields
 	["town_stall", Vector2i(31, 55), 1.0],   # T106: the market's stalls 1:1
-	["town_roofs", Vector2i(39, 48), 0.6], ["town_light", Vector2i(65, 73), 0.5]]   # T110: the board roofs (warehouse, smithy, loft) and the lighthouse
+	["town_roofs", Vector2i(39, 48), 0.6], ["town_light", Vector2i(62, 70), 0.5]]   # T110: the board roofs (warehouse, smithy, loft) and the lighthouse
 func _initialize() -> void:
 	var only := OS.get_environment("SHOTS")      # T98: a comma list of names, to take only those
 	if only != "":

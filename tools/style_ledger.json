@@ -876,16 +876,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/rock_boardwalk_lh.png": {
-  "date": "2026-12-03",
-  "hash": "ba47a4c49cc9",
-  "note": "rules 5,3: ruler-straight evenly spaced planks on square posts and rails, no sag or chipped ends, one even near-black tone, a bare square rail frame",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "934b7c498481",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_boardwalk_lh_w.png": {
-  "date": "2026-12-03",
-  "hash": "0f1ad9a30d99",
-  "note": "rules 5,3: ruler-straight evenly spaced planks on square posts and rails, no sag or chipped ends, one even near-black tone, a bare square rail frame",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "013573c35311",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_boulder_a.png": {
   "date": "2026-12-04",
@@ -1068,58 +1068,58 @@
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_end_l.png": {
-  "date": "2026-12-03",
-  "hash": "3e82d9a5f8ea",
-  "note": "rule 5: square slabs stacked in voxel-like steps, a pure-black unlit cut triangle above them, flat slab coping",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "4d84b8ab57c1",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_end_r.png": {
-  "date": "2026-12-03",
-  "hash": "9a8a5f3c23ed",
-  "note": "rule 5: seen end-on a flat grey rectangle, square corners, one plain face",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "0b42258ca50c",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_run4.png": {
-  "date": "2026-12-03",
-  "hash": "70a6245d00d3",
-  "note": "rule 5 (3): three even courses of square-edged blocks, identical coping, ruler-straight top; no chipped arrises, weed in joints or damp band",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "392928e119ab",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_side2.png": {
-  "date": "2026-12-03",
-  "hash": "3fc7ca450a3f",
-  "note": "rule 5: coping seen from above is one unbroken grey bar with square ends; no joints, chips, weed or wet stain",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "a4997e61cbac",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_side4.png": {
-  "date": "2026-12-03",
-  "hash": "c3b97730f691",
-  "note": "rule 5: coping seen from above is one unbroken grey bar with square ends; no joints, chips, weed or wet stain",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "4a340e7848eb",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_steps.png": {
-  "date": "2026-12-03",
-  "hash": "a31556f658ef",
-  "note": "rule 5: voxel stair, identical square treads and risers, no worn nosings or chips",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "b353831c42f5",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_turn.png": {
-  "date": "2026-12-03",
-  "hash": "48624cb760b0",
-  "note": "rule 5: square box corner, side leg a plain grey slab",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "9f3024405fa2",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_rampart_corner_in.png": {
-  "date": "2026-12-03",
-  "hash": "1f950742347d",
-  "note": "rule 5: watch platform a cage of identical square posts and rails; no lean, braces, lashings or worn ends",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "4918e3a67bd1",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_rampart_corner_out.png": {
-  "date": "2026-12-03",
-  "hash": "3dae53a16764",
-  "note": "rule 5: watch platform a cage of identical square posts and rails; no lean, braces, lashings or worn ends",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "824a91e85cab",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_rampart_end.png": {
   "date": "2026-12-03",
@@ -1146,22 +1146,22 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/rock_rampart_gate_ey.png": {
-  "date": "2026-12-03",
-  "hash": "2c8d238c09f2",
-  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "df030f0cc219",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_rampart_gate_x.png": {
-  "date": "2026-12-03",
-  "hash": "688fcd6fc3ac",
-  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "63fc633adb64",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_rampart_gate_y.png": {
-  "date": "2026-12-03",
-  "hash": "c209d342ad4a",
-  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "f26b414607f4",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_rampart_x2.png": {
   "date": "2026-12-03",
@@ -1374,10 +1374,10 @@
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_jetty_y.png": {
-  "date": "2026-12-03",
-  "hash": "fb33038a0fd0",
-  "note": "rules 5,3: square unbevelled timbers too dark for grain; identical evenly spaced piles, treads and planks, rectangular deck; no sag, no wet band or weed on the piles",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "8aa16536bc88",
+  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_run_x2.png": {
   "date": "2026-12-04",

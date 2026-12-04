@@ -179,6 +179,8 @@ STAIR_IN, STAIR_W = 0.56, 0.95   # tiles: the flight's inner edge (against the f
 DECK_Z = 0.55                    # m: the jetty's deck over the water (z 0)
 JETTY = (1.45, 3.6)              # tiles: the jetty's width along the face and how far out it runs from the base line
 RISE = 0.22                      # m: a step's rise (about 37 degrees down the face)
+JETTY_LIFT = 1.35                # T109: the frame (posts, stringers, rails) as the boardwalk's; the treads, landing and deck
+#                                  in the boardwalk's planks (owner, draft 2: "The texture of the boardwalk is different")
 
 
 def build_wood_stair(parts, rng, xa, xb):
@@ -189,7 +191,7 @@ def build_wood_stair(parts, rng, xa, xb):
     U = parts.unit
     Htop = H_M + WALK_Z                                               # draft 4: the landing level with the boardwalk
     W = lambda s, o, z: world(np.array(o, float), 7.0 - np.array(s, float), np.array(z, float), TILE_M)
-    tone = rng.uniform(0.94, 1.04)
+    tone = rng.uniform(0.94, 1.04) * JETTY_LIFT
     tn = lambda: [tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]
     g_in, g_out = STAIR_IN, STAIR_IN + STAIR_W                       # the flight's inner and outer edges (gy)
     g_mid = (g_in + g_out) / 2
@@ -202,49 +204,68 @@ def build_wood_stair(parts, rng, xa, xb):
     go = (xb - la1) / (nst - 1)                                       # the last riser steps down onto the jetty
     T_ = 0.05                                                         # plank thickness (m)
 
-    def planks(x0, x1, y0, y1, z, along_x, name):                    # a deck of planks between x0..x1, y0..y1 (grid)
+    def planks(x0, x1, y0, y1, z, along_x, name, sag=0.01, nose=False):
+        """T109: a deck of planks of varied width and tone between x0..x1, y0..y1 (grid), sagging between their
+        bearers, their ends ragged and worn, a check here and there; `nose`: the last one's front arris worn round."""
         L = (x1 - x0) if along_x else (y1 - y0)
-        span = (y1 - y0) if along_x else (x1 - x0)
-        n = max(1, round(span * U / 0.21))
-        for k in range(n):
-            a = (y0 if along_x else x0) + span * k / n
-            b = a + span / n - 0.015 / U
+        span = ((y1 - y0) if along_x else (x1 - x0)) * U
+        cuts = [0.0]
+        while cuts[-1] < span - 0.1:
+            cuts.append(cuts[-1] + rng.uniform(0.16, 0.27))
+        cuts[-1] = span
+        a0 = (y0 if along_x else x0)
+        for k, (ca, cb) in enumerate(zip(cuts[:-1], cuts[1:])):
+            a, b = a0 + ca / U, a0 + cb / U
             cx, cy = ((x0 + x1) / 2, (a + b) / 2) if along_x else ((a + b) / 2, (y0 + y1) / 2)
-            wbox(parts, name, W(cx, cy, z - T_ / 2 + rng.uniform(-0.006, 0.006)), ex if along_x else ey,
-                 ey if along_x else ex, up, (L * U, (b - a) * U, T_), tn(), uv0=(rng.uniform(0, 1), rng.uniform(0, 1)),
-                 cls="deck")
+            g = tone / JETTY_LIFT * WALK_LIGHT * rng.uniform(0.75, 1.25) * (0.7 if rng.random() < 0.08 else 1.0)
+            last = nose and k == len(cuts) - 2
+            block(parts, rng, name, W(cx, cy, z + rng.uniform(-0.005, 0.005)), ex if along_x else ey, ey if along_x else ex,
+                  up, -L * U / 2 + rng.uniform(0.0, 0.035), L * U / 2 - rng.uniform(0.0, 0.035),
+                  -(cb - ca) / 2 + rng.uniform(0.003, 0.012), (cb - ca) / 2 - rng.uniform(0.003, 0.012), -T_, 0.0,
+                  [g * 0.92, g * 0.96, g, 0.0], cls="deck", bulge={1: -0.004},
+                  chamf=[0.008, 0.03, 0.008, 0.008] if last else 0.008, chip=0.03 if last else 0.012, rough=0.0015,
+                  sag=sag * rng.uniform(0.6, 1.3), cracks=(1,) if rng.random() < 0.35 else (), ends=0.016, step=0.1,
+                  chips_m=1.5)
 
-    def post(gx, gy, z1, w=0.14, foot=-0.6, name="post"):
-        stake(parts, rng, W(gx, gy, 0.0), ex, ey, z1, tn(), w=w, d=w, sec=SQUARE, point=0.0, foot=foot, name=name)
+    def post(gx, gy, z1, w=0.14, foot=-0.6, name="post", pile=False):
+        hewn_post(parts, rng, W(gx, gy, 0.0), ex, z1, w * rng.uniform(0.85, 1.15), w * rng.uniform(0.85, 1.15), tn(),
+                  foot=foot, name=name, wet=0.55, chamf=0.3 * w if pile else 0.025, cracks=(0,),
+                  lean=np.array([rng.normal(0, 0.035), rng.normal(0, 0.035), 0.0]))
+        if pile or rng.random() < 0.6:
+            pile_weed(parts, rng, W(gx, gy, 0.0), w * (0.45 if pile else 0.5))
 
-    def beam(p0, p1, r=0.05, name="beam"):
-        pole(parts, rng, p0, p1, r, tn(), sides=5, name=name)
+    def beam(p0, p1, r=0.05, name="beam", sag=0.0):
+        pole(parts, rng, p0, p1, r, tn(), sides=7, sag=sag, name=name)
+
+    def hew(name, c, ax, e1, e2, L, w, d, sag=0.0):
+        block(parts, rng, name, c, ax, e1, e2, -L / 2 + rng.uniform(-0.02, 0.02), L / 2 + rng.uniform(-0.02, 0.02),
+              -w / 2, w / 2, -d / 2, d / 2, tn(), chamf=0.015, chip=0.02, rough=0.003, sag=sag, cracks=(0,), ends=0.02,
+              step=0.1)
     # the landing: planks across the face on bearers, its back on the lip, two posts under its front
     planks(la0, la1, lb_in, g_out, Htop + 0.02, False, "landing")
     for gy in (lb_in + 0.15,):                        # (its back on short posts on the top)
         for gx in (la0 + 0.08, (la0 + la1) / 2, la1 - 0.08):
-            stake(parts, rng, W(gx, gy, H_M), ex, ey, WALK_Z - 0.06, tn(), w=0.14, d=0.14, sec=SQUARE, point=0.0,
-                  foot=-0.2, name="post")
+            hewn_post(parts, rng, W(gx, gy, H_M), ex, WALK_Z - 0.06, 0.14, 0.14, tn(), foot=-0.2, cracks=(0,))
     for gy in (lb_in + 0.15, g_out - 0.08):
-        wbox(parts, "bearer", W((la0 + la1) / 2, gy, Htop - 0.06), ex, ey, up, ((la1 - la0) * U, 0.1, 0.14), tn())
+        hew("bearer", W((la0 + la1) / 2, gy, Htop - 0.06), ex, ey, up, (la1 - la0) * U, 0.1, 0.14)
     for gx in (la0 + 0.08, la1 - 0.08):
         post(gx, g_out - 0.08, Htop - 0.06, w=0.16)
         beam(W(gx, g_out - 0.08, 0.6), W(gx, 0.5 + 0.25, Htop - 0.6), 0.045, "brace")
     # the flight: treads between two stringers, posts under the outer one, braces, a hand rail
     for k in range(1, nst):
         x0 = la1 + go * (k - 1)
-        planks(x0 - 0.01, x0 + go + 0.02, g_in, g_out, Htop - rise * k + 0.01, False, "tread")
+        planks(x0 - 0.01, x0 + go + 0.02, g_in, g_out, Htop - rise * k + 0.01 + rng.uniform(-0.012, 0.012), False,
+               "tread", sag=0.004, nose=True)
+    dv = (ex * (xb - la1) * U - up * (Htop - DECK_Z)) / math.hypot((xb - la1) * U, Htop - DECK_Z)
     for gy in (g_in + 0.04, g_out - 0.04):
-        wbox(parts, "stringer", W((la1 + xb) / 2, gy, (Htop + DECK_Z) / 2 - 0.12),
-             (ex * (xb - la1) * U - up * (Htop - DECK_Z)) / math.hypot((xb - la1) * U, Htop - DECK_Z), ey,
-             np.cross(ey, (ex * (xb - la1) * U - up * (Htop - DECK_Z)) / math.hypot((xb - la1) * U, Htop - DECK_Z)),
-             (math.hypot((xb - la1) * U, Htop - DECK_Z) + 0.3, 0.07, 0.26), tn())
+        hew("stringer", W((la1 + xb) / 2, gy, (Htop + DECK_Z) / 2 - 0.12), dv, ey, np.cross(ey, dv),
+            math.hypot((xb - la1) * U, Htop - DECK_Z) + 0.3, 0.07, 0.26)
     xs = list(np.arange(la1 + 0.9, xb - 0.2, 1.05))
     for x in xs:                                      # the trestle: a post under the outer stringer, one against the rock
         z = Htop - (Htop - DECK_Z) * (x - la1) / (xb - la1) - 0.25
         post(x, g_out - 0.04, z)
         post(x, g_in + 0.04, z, w=0.12)
-        wbox(parts, "ledger", W(x, g_mid, z - 0.08), ey, ex, up, (STAIR_W * U + 0.1, 0.08, 0.14), tn())
+        hew("ledger", W(x, g_mid, z - 0.08), ey, ex, up, STAIR_W * U + 0.1, 0.08, 0.14)
     for a, b in zip([la0 + 0.08] + xs, xs + [xb]):    # cross braces between the outer posts
         za = Htop - (Htop - DECK_Z) * max(0.0, a - la1) / (xb - la1) - 0.5
         zb = Htop - (Htop - DECK_Z) * (b - la1) / (xb - la1) - 0.5
@@ -254,25 +275,238 @@ def build_wood_stair(parts, rng, xa, xb):
     rail = [(la0 + 0.05, Htop), (la1, Htop)] + [(xb - 0.05, DECK_Z + rise)]
     for x in [la0 + 0.05, la1] + xs + [xb - 0.05]:   # hand rail posts on the outer side
         z = Htop if x <= la1 else Htop - (Htop - DECK_Z) * (x - la1) / (xb - la1)
-        stake(parts, rng, W(x, g_out + 0.03, z), ex, ey, 0.98, tn(), w=0.08, d=0.08, sec=SQUARE, point=0.0, foot=-0.1,
-              name="railpost")
+        hewn_post(parts, rng, W(x, g_out + 0.03, z), ex, 0.98, 0.08, 0.08, tn(), foot=-0.1, name="railpost",
+                  chamf=0.012, cracks=(0,))
     for (xa_, za), (xb_, zb) in zip(rail[:-1], rail[1:]):
-        beam(W(xa_, g_out + 0.03, za + 0.95), W(xb_, g_out + 0.03, zb + 0.95), 0.035, "handrail")
-    beam(W(la0 + 0.05, g_out + 0.03, Htop + 0.95), W(la0 + 0.05, lb_in + 0.05, Htop + 0.95), 0.035, "handrail")
+        beam(W(xa_, g_out + 0.03, za + 0.95), W(xb_, g_out + 0.03, zb + 0.95), 0.035, "handrail", sag=0.015)
+    beam(W(la0 + 0.05, g_out + 0.03, Htop + 0.95), W(la0 + 0.05, lb_in + 0.05, Htop + 0.95), 0.035, "handrail", sag=0.01)
     for o in (lb_in + 0.05, (lb_in + g_out) / 2):    # its south rail's posts, on to the boardwalk's
-        stake(parts, rng, W(la0 + 0.05, o, Htop), ex, ey, 0.98, tn(), w=0.08, d=0.08, sec=SQUARE, point=0.0, foot=-0.1,
-              name="railpost")
+        hewn_post(parts, rng, W(la0 + 0.05, o, Htop), ex, 0.98, 0.08, 0.08, tn(), foot=-0.1, name="railpost",
+                  chamf=0.012, cracks=(0,))
     # the jetty: planks across it on two bearers, piles down into the sea, the outer pair standing proud to moor to
     jx0, jx1 = xb, xb + JETTY[0]
     jy0, jy1 = 0.5 + 0.1, 0.5 + JETTY[1]
-    planks(jx0, jx1, jy0, jy1, DECK_Z, True, "deck")
+    planks(jx0, jx1, jy0, jy1, DECK_Z, True, "deck", sag=0.014)
     for gx in (jx0 + 0.1, jx1 - 0.1):
-        wbox(parts, "bearer", W(gx, (jy0 + jy1) / 2, DECK_Z - T_ - 0.08), ey, ex, up, ((jy1 - jy0) * U, 0.12, 0.16), tn())
+        hew("bearer", W(gx, (jy0 + jy1) / 2, DECK_Z - T_ - 0.08), ey, ex, up, (jy1 - jy0) * U, 0.12, 0.16, sag=0.012)
         for k, gy in enumerate(np.linspace(jy0 + 0.15, jy1 - 0.1, 4)):
-            post(gx, gy, DECK_Z + (0.42 if k == 3 else -0.05), w=0.17, foot=-0.8, name="pile")
+            post(gx + rng.uniform(-0.02, 0.02), gy + rng.uniform(-0.03, 0.03), DECK_Z + (0.42 if k == 3 else -0.05),
+                 w=0.17 * rng.uniform(0.9, 1.1), foot=-0.8, name="pile", pile=True)
     for k, gy in enumerate(np.linspace(jy0 + 0.15, jy1 - 0.1, 4)[1:]):
         beam(W(jx0 + 0.1, gy, 0.15), W(jx1 - 0.1, gy, DECK_Z - 0.2), 0.04, "brace")
     parts.wood = (la0, xb + JETTY[0])
+
+
+# ------------------------------------------------------------------ T109: hewn timber and dressed stone, worn
+# Gate 13c's art lead: the quay read as stacked boxes, the gates' posts and lintel and the platforms' sticks as bare
+# cuboids, the boardwalk and the jetty as ruler-straight, even, near-black planks. block() sweeps a rectangle's section
+# along a timber or a stone: its arrises chamfered and chipped, its faces uneven or pillowed, a check along a face, a
+# sag, its ends worn back. The quay's stones, coping and treads, the gates, the platforms, the boardwalk and the jetty
+# are made of it.
+NRM4 = [np.array([1.0, 0.0]), np.array([0.0, 1.0]), np.array([-1.0, 0.0]), np.array([0.0, -1.0])]
+
+
+def block(parts, rng, name, o, t, e1, e2, s0, s1, a0, a1, b0, b1, tint, mat="wood", cls=None, chamf=0.02, chip=0.015,
+          rough=0.003, bulge=None, sag=0.0, cracks=(), ends=0.012, step=0.07, mixw=0.0, uvs=1.8, scale=None,
+          chips_m=2.5):
+    """T109: a block swept along t from s0 to s1 m past o, its section a0..a1 along e1 by b0..b1 along e2 (b0 and b1
+    may be functions of f, 0..1 along it: a sloping top). Every arris chamfered about `chamf` (or a list, one a corner:
+    0 +e1/-e2, 1 +e1/+e2, 2 -e1/+e2, 3 -e1/-e2) and chipped deeper in places (up to `chip`, `chips_m` chips a metre);
+    its faces uneven by `rough` and pillowed or hollowed by `bulge` {side: m} (sides 0 +e1, 1 +e2, 2 -e1, 3 -e2);
+    sagging `sag` m along -e2 at mid-length; a check (a dark groove) along each side in `cracks`; its ends worn back
+    about `ends`; scale(f) -> (sa, sb) narrows the section (a post's point). tint: [r, g, b(, a)] or tint(V) -> (n, 4)."""
+    t, e1, e2, o = (np.asarray(x, float) for x in (t, e1, e2, o))
+    L = float(s1 - s0)
+    if L < 0.01:
+        return
+    lo = b0 if callable(b0) else (lambda f: b0)
+    hi = b1 if callable(b1) else (lambda f: b1)
+    ee = min(ends, L / 5)
+    n_in = max(2, int(math.ceil(L / step)) + 1)
+    if ee > 1e-4:
+        fs = [0.0, ee / L] + [f for f in np.linspace(0, 1, n_in) if ee / L + 1e-3 < f < 1 - ee / L - 1e-3] + [1 - ee / L, 1.0]
+    else:
+        fs = list(np.linspace(0, 1, n_in))
+    ch = list(chamf) if isinstance(chamf, (list, tuple)) else [chamf] * 4
+    cw = [(c * rng.uniform(0.75, 1.25), waves(rng, 1, 3, 0.15, 1.5, 0.3 * c)) for c in ch]
+    chips = [[(rng.uniform(s0, s1), rng.uniform(0.02, 0.08), rng.uniform(0.3, 1.0) * chip)
+              for _ in range(rng.poisson(chips_m * L))] for _ in range(4)]
+    rw = [[waves(rng, 1, 2, 0.2, 1.2, rough) for _ in range(7)] for _ in range(4)]
+    mids = [rng.uniform(0.35, 0.65) for _ in range(4)]
+    crk = {}
+    for k in cracks:
+        fa = rng.uniform(0.0, 0.45)
+        crk[k] = (fa, min(1.0, fa + rng.uniform(0.3, 0.7)), rng.uniform(0.006, 0.014))
+    u0, v0 = rng.uniform(0, 1), rng.uniform(0, 1)
+    V, UV, M, ctrs = [], [], [], []
+    for i, f in enumerate(fs):
+        s = s0 + f * L
+        lb = float(lo(f))
+        hb = max(float(hi(f)), lb + 0.01)
+        C = [np.array(p, float) for p in ((a1, lb), (a1, hb), (a0, hb), (a0, lb))]
+        lens = [hb - lb, a1 - a0, hb - lb, a1 - a0]
+        cap = 0.42 * min(lens)
+        cc, fresh = [], []
+        for k in range(4):
+            dch = max([d * max(0.0, 1 - ((s - sc) / w) ** 2) for sc, w, d in chips[k]] + [0.0])
+            cc.append(float(np.clip(cw[k][0] + wsum(cw[k][1], s) + dch, 0.002, cap)))
+            fresh.append(min(1.0, dch / max(chip, 1e-6)))
+        ctr = np.array([(a0 + a1) / 2, (lb + hb) / 2])
+        sa, sb = scale(f) if scale else (1.0, 1.0)
+        endf = (i == 0 or i == len(fs) - 1) and ee > 1e-4
+        dz = sag * 4 * f * (1 - f)
+        ctrs.append(o + t * s + e1 * ctr[0] + e2 * (ctr[1] - dz))
+        for k in range(4):
+            A, B = C[k], C[(k + 1) % 4]
+            d = (B - A) / lens[k]
+            p0, p1 = A + d * cc[k], B - d * cc[(k + 1) % 4]
+            span = max(1e-6, lens[k] - cc[k] - cc[(k + 1) % 4])
+            dl = min(0.007, span * 0.1) / span
+            for j, q in enumerate((0.0, 0.22, mids[k] - dl, mids[k], mids[k] + dl, 0.78, 1.0)):
+                P = p0 + (p1 - p0) * q
+                off, m = 0.0, 1.0
+                if 0 < j < 6:
+                    off += float(wsum(rw[k][j], s))
+                    if bulge and k in bulge:
+                        off += bulge[k] * math.sin(math.pi * f) * math.sin(math.pi * q)
+                else:                                   # an arris: worn paler, a fresh chip paler still
+                    m = 1.07 + 0.2 * fresh[k if j == 0 else (k + 1) % 4]
+                if j == 3 and k in crk and crk[k][0] < f < crk[k][1]:
+                    fa, fb, dep = crk[k]
+                    off -= dep * math.sin(math.pi * (f - fa) / (fb - fa))
+                    m = 0.35
+                P = P + NRM4[k] * off
+                P = ctr + (P - ctr) * np.array([sa, sb])
+                if endf:                                # the worn end: its rim pulled in and rounded
+                    dd = float(np.linalg.norm(ctr - P))
+                    P = P + (ctr - P) * min(0.45, ee * rng.uniform(0.5, 1.5) / max(dd, 1e-6))
+                    m *= 0.82
+                V.append(o + t * s + e1 * P[0] + e2 * (P[1] - dz))
+                UV.append((u0 + s / uvs, v0 + 0.07 * (k + q) / 4))
+                M.append(m)
+    R, ns = 28, len(fs)
+    for i in (0, ns - 1):                               # the end caps: fans from the section's centre, end grain darker
+        V.append(ctrs[i])
+        UV.append((u0 + (s0 + fs[i] * L) / uvs, v0 + 0.035))
+        M.append(0.7)
+    F = [[i * R + j, i * R + (j + 1) % R, (i + 1) * R + (j + 1) % R, (i + 1) * R + j] for i in range(ns - 1) for j in range(R)]
+    F += [[ns * R, (j + 1) % R, j] for j in range(R)]
+    F += [[ns * R + 1, (ns - 1) * R + j, (ns - 1) * R + (j + 1) % R] for j in range(R)]
+    if np.dot(np.cross(e1, e2), t) < 0:
+        F = [f_[::-1] for f_ in F]
+    V = np.array(V)
+    if callable(tint):
+        T = np.array(tint(V), float)
+    else:
+        T = np.tile((list(tint[:4]) + [0.0])[:4] if len(tint) >= 3 else [1, 1, 1, 0], (len(V), 1)).astype(float)
+    T[:, :3] *= np.array(M)[:, None]
+    parts.add(name, V, F, mat, uv=np.array(UV), tint=T, mixw=np.full(len(V), mixw), cls=cls)
+
+
+def damp_foot(tint, z0, reach=0.4, bleach=0.0):
+    """A timber's colour: damp and darker for `reach` m over the ground at z0 (as stake()); `bleach`: silvered by the
+    sun and the salt toward its top (T109)."""
+    def col(V):
+        z = V[:, 2] - z0
+        T = np.tile(np.array(list(tint[:3]) + [0.0], float), (len(V), 1))
+        T[:, :3] *= (0.62 + 0.38 * smooth((z - 0.05) / reach))[:, None]
+        if bleach:
+            k = (bleach * smooth((z - 0.7) / 1.4))[:, None]
+            T[:, :3] = T[:, :3] * (1 - k) + T[:, :3].mean(1, keepdims=True) * np.array([1.25, 1.3, 1.38]) * k
+        return T
+    return col
+
+
+def wet_pile(tint, rng, top=0.55):
+    """A pile's colour in the sea (the water at z 0): wet and dark up to about `top`, weed-green at the waterline,
+    pale barnacles scattered between (T109: "the piles wet and weedy at the water")."""
+    ws = waves(rng, 2, 4, 0.15, 0.8, 0.06)
+
+    def col(V):
+        z = V[:, 2] - wsum(ws, V[:, 0], V[:, 1])
+        T = np.tile(np.array(list(tint[:3]) + [0.0], float), (len(V), 1))
+        wet = 1 - smooth((z - top) / 0.18)
+        weed = 1 - smooth((z - 0.2) / 0.12)
+        T[:, :3] *= (1 - 0.45 * wet)[:, None]
+        T[:, :3] = T[:, :3] * (1 - weed[:, None]) + np.array([0.06, 0.065, 0.03]) * weed[:, None]
+        barn = (rng.random(len(V)) < 0.22) & (z > 0.18) & (z < top - 0.05)
+        T[barn, :3] = np.array([0.36, 0.35, 0.31]) * rng.uniform(0.7, 1.1, (int(barn.sum()), 1))
+        T[:, 3] = 0.85 * wet
+        return T
+    return col
+
+
+def hewn_post(parts, rng, p, ta, h, w, d, tint, foot=-0.3, point=0.0, lean=None, cracks=(0, 1), name="post",
+              cls="body", chamf=0.025, wet=None, ends=0.02, bleach=0.0):
+    """T109: an upright hewn post from `foot` to h m over p (world, on the ground), its faces across ta, chamfered,
+    chipped and checked; a blunt, worn point over its last `point` m; `lean`: its top's offset (world, m); damp at the
+    foot, or (wet: the top of the wet band) wet, weedy and barnacled in the sea."""
+    up = np.array([0, 0, 1.0])
+    ta = np.asarray(ta, float) / np.linalg.norm(ta)
+    top = p + up * h + (np.zeros(3) if lean is None else np.asarray(lean, float))
+    bot = p + up * foot
+    Lp = float(np.linalg.norm(top - bot))
+    ax = (top - bot) / Lp
+    e1 = ta - ax * np.dot(ta, ax)
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(ax, e1)
+    sc = None
+    if point > 0:
+        fp = 1 - point / Lp
+        sc = lambda f: (1.0, 1.0) if f < fp else (max(0.12, 1 - 0.88 * (f - fp) / (1 - fp)),) * 2
+    col = wet_pile(tint, rng, wet) if wet is not None else damp_foot(tint, p[2], bleach=bleach)
+    block(parts, rng, name, bot, ax, e1, e2, 0.0, Lp, -w / 2, w / 2, -d / 2, d / 2, col, cls=cls, chamf=chamf, chip=0.02,
+          rough=0.004, cracks=cracks, ends=0.008 if point > 0 else ends, scale=sc, step=0.09)
+
+
+def lashing(parts, rng, p, ax, r, turns=4, rope=0.009):
+    """T109: rope wound `turns` times round a pole of radius r at p (world), along its axis ax."""
+    ax = np.asarray(ax, float) / np.linalg.norm(ax)
+    e1 = np.cross(ax, np.array([0, 0, 1.0]))
+    e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-6 else np.array([1.0, 0, 0])
+    e2 = np.cross(ax, e1)
+    col = np.array([0.16, 0.13, 0.085]) * rng.uniform(0.8, 1.1)
+    a, b = np.meshgrid(np.linspace(0, 2 * math.pi, 14), np.linspace(0, 2 * math.pi, 5), indexing="ij")
+    for k in range(turns):
+        c = p + ax * (k - (turns - 1) / 2) * rope * 2.1
+        tl = rng.normal(0, 0.12)
+        Rr = r + rope
+        V = (c + (Rr + rope * np.cos(b))[..., None] * (np.cos(a)[..., None] * e1 + np.sin(a)[..., None] * (e2 + ax * tl))
+             + (rope * np.sin(b))[..., None] * ax)
+        parts.add("lashing", V.reshape(-1, 3), grid_faces(14, 5), "plant",
+                  tint=np.tile(list(col * rng.uniform(0.85, 1.1)) + [0.0], (70, 1)))
+
+
+def pile_weed(parts, rng, p, r, top=0.34):
+    """T109: weed hanging round a pile at the waterline (the sea at z 0): dark, tapering blades lying down its sides."""
+    V, F, C = [], [], []
+    for k in range(int(rng.integers(9, 16))):
+        a = rng.uniform(0, 2 * math.pi)
+        rd = np.array([math.cos(a), math.sin(a), 0.0])
+        sd = np.array([-rd[1], rd[0], 0.0])
+        z0 = rng.uniform(0.12, top)
+        ln = rng.uniform(0.12, 0.3)
+        w = rng.uniform(0.012, 0.025)
+        base = p + rd * (r + 0.004) + np.array([0, 0, z0])
+        tip = p + rd * (r + rng.uniform(0.02, 0.07)) + sd * rng.normal(0, 0.03) + np.array([0, 0, max(0.0, z0 - ln)])
+        mid = (base + tip) / 2 + rd * 0.015
+        i = len(V)
+        V += [base - sd * w, base + sd * w, mid + sd * w * 0.7, mid - sd * w * 0.7, tip]
+        F += [[i, i + 1, i + 2, i + 3], [i + 3, i + 2, i + 4]]
+        g = np.array([0.07, 0.075, 0.03]) * rng.uniform(0.7, 1.3)
+        C += [list(g * 0.8) + [0.0]] * 2 + [list(g) + [0.0]] * 2 + [list(g * 1.2) + [0.0]]
+    parts.add("pileweed", np.array(V), F, "plant", tint=np.array(C))
+
+
+def joint_weed(parts, A, D, X, ln, w, col):
+    """T109: moss or weed in a joint: a strip from A (world, just in front of the face) along D for ln m, w m wide
+    across X, its edge broken by the moss material's noise."""
+    nl, nx = max(3, int(ln / 0.03) + 1), 5
+    L_, Xx = np.meshgrid(np.linspace(0, ln, nl), np.linspace(-w / 2, w / 2, nx), indexing="ij")
+    V = A + D * L_[..., None] + X * Xx[..., None]
+    al = (1 - np.abs(Xx) / (w / 2)) * np.minimum(1.0, np.minimum(L_, ln - L_) / max(0.02, ln * 0.2) + 0.15)
+    T = np.concatenate([np.tile(col, (nl, nx, 1)), np.clip(al, 0, 1)[..., None]], -1)
+    parts.add("moss", V.reshape(-1, 3), grid_faces(nl, nx), "moss", tint=T.reshape(-1, 4))
 
 
 # ------------------------------------------------------------------ T97: the quay wall
@@ -289,7 +523,7 @@ COPE_D, COPE_T, COPE_OVER = 0.62, 0.26, 0.05        # coping depth, thickness, o
 COURSES = [0.0, 0.37, 0.72, QUAY_H - COPE_T]        # course bottoms and the face's top under the coping (m)
 QPERIOD = 4                      # u (or v) units: the bond repeats every 4, so every join meets the same stones
 BOND = [[0.45, 1.75, 2.95], [1.1, 2.35, 3.55], [0.15, 1.4, 2.6]]   # joints in each course, within one period
-COPE_JOINTS = [0.0, 2.0]
+COPE_JOINTS = [0.0, 1.25, 2.1, 3.3]   # T109: stones of varied length (the period still 4)
 QFRONT_V = 2.5                   # plan v of the front's face
 QSIDE_U = 1.0                    # plan u of a side's face
 QUAY = {
@@ -314,57 +548,52 @@ def _uv(u, v, z=0.0):
     return np.array([TILE_M * u, -TILE_M * v, z])
 
 
-def qstone(parts, o, t, n, s0, s1, z0, z1, depth, rng, tint, cls="body", chamfer=0.03, out=0.0, z1b=None, rough=0.025):
+def qstone(parts, o, t, n, s0, s1, z0, z1, depth, rng, tint, cls="body", chamfer=0.045, out=0.0, z1b=None, rough=0.035,
+           zlo=None, ztop=None, hollow=0.0, ends=0.015, chip=0.05, cracks=()):
     """A dressed stone: its face on the plane through o (world) with outward normal n, from s0 to s1 metres along t,
-    z0 to z1 (z1b: the top at s1 when it slopes), `depth` back from the face; chamfered front arrises."""
-    z1b = z1 if z1b is None else z1b
-    c = min(chamfer, (s1 - s0) / 4, (z1 - z0) / 4)
-    e = out + rng.uniform(-0.008, 0.012)
-    P = lambda s, z, d: o + t * s + n * d + np.array([0, 0, z])
-    zt = lambda s: z1 + (z1b - z1) * (s - s0) / max(1e-6, s1 - s0)
-    V = [P(s0, z0, -depth), P(s1, z0, -depth), P(s1, zt(s1), -depth), P(s0, zt(s0), -depth),          # back
-         P(s0, z0, e - c), P(s1, z0, e - c), P(s1, zt(s1), e - c), P(s0, zt(s0), e - c),                # ring
-         P(s0 + c, z0 + c, e), P(s1 - c, z0 + c, e), P(s1 - c, zt(s1 - c) - c, e), P(s0 + c, zt(s0 + c) - c, e)]
-    F = [[4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [7, 4, 8, 11],
-         [7, 6, 2, 3], [4, 0, 1, 5], [4, 7, 3, 0], [5, 1, 2, 6]]
-    na, nb = max(2, int((s1 - s0) / 0.09) + 1), max(2, int((zt(s0) - z0) / 0.09) + 1)   # the face: pitched, bulging
-    A, B = np.meshgrid(np.linspace(0, 1, na), np.linspace(0, 1, nb), indexing="ij")
-    edge = A == 0
-    edge = edge | (A == 1) | (B == 0) | (B == 1)
-    S_ = s0 + c + A * (s1 - s0 - 2 * c)
-    Z_ = z0 + c + B * (zt(S_) - c - z0 - c)
-    bulge = np.where(edge, 0.0, rough * (0.6 + 0.4 * np.sin(A * math.pi) * np.sin(B * math.pi)) * rng.uniform(0.3, 1.0, A.shape))
-    G = (o + t * S_[..., None] + n * (e + bulge)[..., None] + np.array([0, 0, 1.0]) * Z_[..., None]).reshape(-1, 3)
-    gi = lambda i, j: 12 + i * nb + j
-    for i, j, k in ((0, 0, 8), (na - 1, 0, 9), (na - 1, nb - 1, 10), (0, nb - 1, 11)):
-        G[gi(i, j) - 12] = [P(s0 + c, z0 + c, e), P(s1 - c, z0 + c, e), P(s1 - c, zt(s1 - c) - c, e),
-                            P(s0 + c, zt(s0 + c) - c, e)][k - 8]
-    F += [[gi(i, j), gi(i + 1, j), gi(i + 1, j + 1), gi(i, j + 1)] for i in range(na - 1) for j in range(nb - 1)]
-    F += [[4, 5, gi(na - 1, 0), gi(0, 0)], [5, 6, gi(na - 1, nb - 1), gi(na - 1, 0)],          # chamfers to the grid
-          [6, 7, gi(0, nb - 1), gi(na - 1, nb - 1)], [7, 4, gi(0, 0), gi(0, nb - 1)]]
-    F = F[4:]
-    if np.dot(np.cross(t, np.array([0, 0, 1.0])), n) < 0:         # keep the faces wound outward
-        F = [f[::-1] for f in F]
-    V = np.concatenate([np.array(V), G])
-    mot = 1 + rng.normal(0, 0.06, len(V))                       # mottled grain, and lichen on the older stones
-    lich = np.clip(rng.normal(-0.6, 0.5, len(V)), 0, 1) * (rng.random() < 0.5)
-    T = np.array([wet_tint(z, tint) for z in V[:, 2]])
-    T[:, :3] *= mot[:, None]
-    T[:, :3] = T[:, :3] * (1 - lich[:, None]) + np.array([0.95, 0.9, 0.62]) * lich[:, None] * (V[:, 2:3] > 0.5)
-    parts.add("stone", V, F, "stone", tint=T, mixw=np.full(len(V), rng.uniform(0, 1)), cls=cls)
+    z0 to z1 (z1b: the top at s1 when it slopes; zlo, ztop: its bottom and top as functions of f, 0..1 along it),
+    `depth` back from the face. T109 (block()): its arrises chamfered and chipped, its face pitched and pillowed by
+    `rough`, its top dished by `hollow` (a tread), its ends worn; mottled, lichened, damp in a ragged band (qtint)."""
+    e = out + rng.uniform(-0.01, 0.016)
+    hi = ztop if ztop is not None else ((lambda f: z1 + (z1b - z1) * f) if z1b is not None else z1)
+    lo = zlo if zlo is not None else z0
+    ws = waves(rng, 3, 5, 0.12, 0.7, 1.0)
+    lich = rng.random() < (0.8 if cls == "top" else 0.45)
+
+    def col(V):
+        T = qtint(parts, V, tint)
+        g = wsum(ws, V[:, 0], V[:, 1], V[:, 2])
+        T[:, :3] *= (1 + 0.07 * g)[:, None]                              # mottled
+        if cls == "top":                                                 # damp patches on the coping and treads
+            T[:, :3] *= (1 - 0.18 * smooth((g - 0.3) / 0.8))[:, None]
+        if lich:
+            lc = 0.6 * smooth((-g - 0.8) / 0.5) * (V[:, 2] > 0.55)
+            T[:, :3] = T[:, :3] * (1 - lc[:, None]) + np.array([0.74, 0.71, 0.53]) * lc[:, None]
+        return T
+    bl = {0: rough}
+    if hollow:
+        bl[1] = hollow
+    block(parts, rng, "stone", o, t, n, np.array([0, 0, 1.0]), s0, s1, -depth, e, lo, hi, col, mat="stone", cls=cls,
+          chamf=chamfer, chip=chip, rough=0.004, bulge=bl, ends=ends, step=0.06, mixw=rng.uniform(0, 1), chips_m=3.0,
+          cracks=cracks)
 
 
-def wet_tint(z, tint):
-    """A stone's colour at height z: dark and wet at the foot, weed-brown at the waterline (alpha: wetness)."""
-    wet = 1 - smooth((z - 0.42) / 0.22)
-    weed = 1 - smooth((z - 0.12) / 0.14)
-    c = np.array(tint[:3]) * (1 - 0.48 * wet)
-    c = c * (1 - weed) + c * np.array([0.5, 0.46, 0.24]) * weed
-    return [*c, max(tint[3], 0.9 * wet)]
+def qtint(parts, V, tint):
+    """T109: a quay stone's colour at its vertices: dark and wet at the foot under a damp band whose top wanders
+    (parts.damp), greener in the band, weed-brown at the waterline (alpha: wetness)."""
+    x, y, z = V[:, 0], V[:, 1], V[:, 2]
+    top = 0.52 + wsum(parts.damp, x, y)
+    wet = 1 - smooth((z - top) / 0.2)
+    weed = 1 - smooth((z - 0.1 - 0.6 * wsum(parts.damp, y, x)) / 0.14)
+    c = np.tile(np.array(tint[:3], float), (len(V), 1)) * (1 - 0.46 * wet)[:, None]
+    c *= 1 + (wet * (1 - weed))[:, None] * (np.array([0.96, 1.02, 0.92]) - 1)
+    c = c * (1 - weed)[:, None] + c * np.array([0.5, 0.46, 0.24]) * weed[:, None]
+    return np.concatenate([c, np.maximum(tint[3], 0.9 * wet)[:, None]], 1)
 
 
 def stone_tint(rng):
-    g = rng.uniform(0.5, 0.8)                    # owner, T97 draft: darker and warmer, to sit with the cobbles
+    g = rng.uniform(0.56, 0.88)                  # owner, T97 draft: darker and warmer, to sit with the cobbles (T109:
+    #                                              a little lifted: the art lead found it near black in the game)
     w = rng.uniform(-0.03, 0.1)                  # a warm (pinkish, iron-stained) or cool cast
     return [g * 1.06 * (1 + w), g * 0.97 * (1 + w * 0.4), g * 0.84 * (1 - w * 0.6), 0.0]
 
@@ -388,26 +617,70 @@ def lay_face(parts, rng, o, t, n, s_a, s_b, origin, unit, h=None, zbase=0.0):
                 b2 = min(b2, s_b)
             if b2 - a2 < 0.05:
                 continue
-            top = z1
-            if h is not None:
-                hm = h((a2 + b2) / 2)
-                if hm - COPE_T <= z0 + 0.05:
+            ztop = None
+            if h is not None:                  # T109: the stones' tops slope down with the coping (no voxel steps);
+                if float(h((a2 + b2) / 2)) - COPE_T <= z0 + 0.05:      # which stones stand is T97's rule (the footprint)
                     continue
-                top = min(z1, hm - COPE_T)
-            qstone(parts, o, t, n, a2, b2, z0 + zbase, top + zbase, 0.45, rng, stone_tint(rng))
+                ztop = (lambda f, a2=a2, b2=b2, z0=z0, z1=z1: zbase + min(z1, float(h(a2 + (b2 - a2) * f)) - COPE_T))
+            cut = [a2, b2]
+            if b2 - a2 > 0.75 and rng.random() < 0.4:        # T109: some stones split in two of unequal length
+                cut = [a2, a2 + (b2 - a2) * rng.uniform(0.3, 0.7), b2]
+            for c0, c1 in zip(cut[:-1], cut[1:]):
+                l0, l1 = rng.uniform(0.0, 0.02, 2)                 # each stone's bed and top a little tilted, so no
+                h0, h1 = rng.uniform(-0.03, 0.022, 2)              # course runs dead straight (art lead, draft 1)
+                zl = (lambda f, l0=l0, l1=l1, z0=z0: z0 + zbase + l0 + (l1 - l0) * f)
+                if ztop is None:
+                    zt_ = (lambda f, h0=h0, h1=h1, z1=z1: z1 + zbase + h0 + (h1 - h0) * f)
+                else:
+                    zt_ = (lambda f, c0=c0, c1=c1, a2=a2, b2=b2: ztop((c0 + (c1 - c0) * f - a2) / (b2 - a2)))
+                qstone(parts, o, t, n, c0, c1, z0, z1, 0.45, rng, stone_tint(rng), zlo=zl, ztop=zt_,
+                       cracks=(0,) if rng.random() < 0.15 else ())
+            if ci < 2 and a2 > s_a + 0.02 and rng.random() < (0.6 if ci == 0 else 0.4):     # weed in the lower joints
+                up = np.array([0, 0, 1.0])
+                ln = (z1 - z0) * rng.uniform(0.5, 1.0)
+                joint_weed(parts, o + t * a2 + n * 0.018 + up * (z0 + zbase), up, t, ln, rng.uniform(0.05, 0.09),
+                           [0.26, 0.27, 0.14] if ci == 0 else [0.29, 0.31, 0.17])
+            if ci == 1 and rng.random() < 0.35:                               # and along a bed joint
+                ln = (b2 - a2) * rng.uniform(0.3, 0.8)
+                joint_weed(parts, o + t * (a2 + rng.uniform(0, b2 - a2 - ln)) + n * 0.018 + np.array([0, 0, z0 + zbase]),
+                           t, np.array([0, 0, 1.0]), ln, rng.uniform(0.04, 0.07), [0.27, 0.28, 0.15])
 
 
 def lay_coping(parts, rng, o, t, n, s_a, s_b, origin, unit, h=None):
+    """T109: coping stones of varied length (COPE_JOINTS), each set a little high or low and tilted, open joints with
+    moss down the front and a tuft on top here and there; following h where the wall comes down."""
     js = sorted(origin + QPERIOD * unit * k + unit * b for k in range(-4, 12) for b in COPE_JOINTS)
     cuts = [s_a] + [j for j in js if s_a + 0.2 < j < s_b - 0.2] + [s_b]
+    hh = h if h is not None else (lambda x_: QUAY_H)
+    up = np.array([0, 0, 1.0])
     for a, b in zip(cuts[:-1], cuts[1:]):
-        za, zb = (h(a), h(b)) if h is not None else (QUAY_H, QUAY_H)
-        if max(za, zb) < 0.12:
+        if max(float(hh(a)), float(hh(b))) < 0.12:
             continue
         tn = stone_tint(rng)
         tn[:3] = [c * 1.06 for c in tn[:3]]
-        qstone(parts, o, t, n, a, b, min(za, zb) - COPE_T, za, COPE_D, rng, tn, cls="top", chamfer=0.05,
-               out=COPE_OVER, z1b=zb, rough=0.012)
+        g0 = rng.uniform(0.004, 0.012) if a > s_a + 1e-6 else 0.0
+        g1 = rng.uniform(0.004, 0.012) if b < s_b - 1e-6 else 0.0
+        d0, d1 = rng.uniform(-0.03, 0.015), rng.uniform(-0.03, 0.015)
+        top = (lambda f, a=a, b=b, d0=d0, d1=d1: max(0.02, float(hh(a + (b - a) * f)) + d0 + (d1 - d0) * f))
+        bot = (lambda f, top=top: max(0.0, top(f) - COPE_T))
+        qstone(parts, o, t, n, a + g0, b - g1, None, None, COPE_D, rng, tn, cls="top", chamfer=0.04, out=COPE_OVER,
+               zlo=bot, ztop=top, rough=0.01, ends=0.025, chip=0.085, cracks=(1,) if rng.random() < 0.3 else ())
+        if float(hh((a + b) / 2)) > 0.5 and rng.random() < 0.35:       # moss over the lip, on the top and down the front
+            x0_ = rng.uniform(a, max(a, b - 0.3))
+            ln = rng.uniform(0.2, min(0.8, b - x0_ + 0.01))
+            wm = rng.uniform(0.1, 0.22)
+            zt0 = top((x0_ - a) / (b - a))
+            joint_weed(parts, o + t * x0_ + n * (COPE_OVER - wm / 2) + up * (zt0 + 0.006), t, n, ln, wm, [0.27, 0.29, 0.16])
+            dr = rng.uniform(0.06, 0.18)
+            joint_weed(parts, o + t * (x0_ + ln / 2) + n * (COPE_OVER + 0.014) + up * (zt0 - dr), up, t, dr,
+                       ln * rng.uniform(0.4, 0.8), [0.25, 0.27, 0.15])
+        if b < s_b - 1e-6 and float(hh(b)) > 0.5:
+            if rng.random() < 0.45:
+                ln = rng.uniform(0.12, COPE_T + 0.1)
+                joint_weed(parts, o + t * b + n * (COPE_OVER + 0.02) + up * (float(hh(b)) - ln + 0.01), up, t, ln,
+                           rng.uniform(0.04, 0.07), [0.27, 0.29, 0.16])
+            if rng.random() < 0.35:
+                bank_tufts(parts, rng, [o + t * b + n * rng.uniform(-COPE_D + 0.12, -0.05) + up * float(hh(b))])
 
 
 def wet_band(parts, rng, o, t, n, s_a, s_b):
@@ -472,27 +745,40 @@ def bollard(parts, rng, p):
 
 def quay_stair(parts, rng, o, t, n, s_a, s_b):
     """A flight along the face, against it: a landing flush with the quay at the left, then down to the right to its
-    last tread above the water; its outer side a stepped wall of the same stone."""
+    last tread above the water; its outer side a stepped wall of the same stone. T109: the treads vary a little in
+    going and rise, their nosings worn round and falling away, their tops dished where feet go."""
     W = 1.0                                               # how far it stands out from the face (m)
     land, nst = 0.55, 6
     rise = (QUAY_H - 0.2) / nst
-    go = (s_b - s_a - land) / nst
+    gos = rng.uniform(0.92, 1.08, nst)
+    gos *= (s_b - s_a - land) / gos.sum()
+    edges = [s_a, s_a + land] + list(s_a + land + np.cumsum(gos))
+    zts = [QUAY_H - rise * k + (rng.uniform(-0.025, 0.02) if 0 < k < nst else 0.0) for k in range(nst + 1)]
+    hstep = lambda x_: zts[min(nst, max(0, int(np.searchsorted(edges, x_, side="right")) - 1))] - 0.12 + COPE_T
+    fl, cr = parts.free_l, parts.cut_r                    # T109: its outer side coursed like the wall, under the treads
+    parts.free_l, parts.cut_r = True, True
     for k in range(nst + 1):
-        a = s_a if k == 0 else s_a + land + go * (k - 1)
-        b = s_a + land + go * k
-        zt = QUAY_H - rise * k
-        tn = stone_tint(rng)
-        qstone(parts, o + n * W, t, n, a, b, 0.0, zt - 0.12, W - 0.02, rng, tn, cls="body", out=0.0)     # the body
+        qstone(parts, o + n * (W - 0.12), t, n, edges[k], edges[k + 1], 0.0, zts[k] - 0.12, W - 0.15, rng,
+               stone_tint(rng), cls="body", out=0.0, chamfer=0.01, rough=0.0)
+    lay_face(parts, rng, o + n * W, t, n, s_a, s_b, s_a, TILE_M, h=hstep)
+    parts.free_l, parts.cut_r = fl, cr
+    for k in range(nst + 1):
+        a, b = edges[k], edges[k + 1]
+        zt = zts[k]
         tn2 = stone_tint(rng)
         tn2[:3] = [c * 1.08 for c in tn2[:3]]
-        qstone(parts, o + n * (W + 0.03), t, n, a - 0.01, b + 0.02, zt - 0.12, zt, W - 0.03, rng, tn2, cls="tread",
-               chamfer=0.03)
+        nose = rng.uniform(0.035, 0.065) if k < nst else 0.0
+        tilt = rng.uniform(-0.012, 0.012)
+        qstone(parts, o + n * (W + 0.04), t, n, a - 0.01, b + 0.04, zt - 0.12, zt, W - 0.03, rng, tn2, cls="tread",
+               chamfer=0.05, ztop=(lambda f, zt=zt, nose=nose, tilt=tilt: zt + tilt * f - nose * f ** 2), hollow=-0.022,
+               ends=0.055, chip=0.07, rough=0.012, cracks=(1,) if rng.random() < 0.4 else ())
     wet_band(parts, rng, o + n * (W + 0.01), t, n, s_a, s_b)
 
 
 def build_quay(pid, spec, seed):
     parts = Parts(TILE_M)
     rng = np.random.default_rng(seed)
+    parts.damp = waves(np.random.default_rng(seed + 97), 2, 6, 0.25, 2.2, 0.08)    # T109: the damp band's ragged top
     unit = TILE_M
     parts.free_l, parts.cut_r = False, False
     Ps, Ns, free = [], [], (pid == "quay_end_l", pid == "quay_end_r")
@@ -643,7 +929,7 @@ WALKS = {"boardwalk_lh": dict(line=[(3.3, 0.28), (-3.28, 0.28), (-3.28, -0.48)],
          "boardwalk_lh_w": dict(line=[(-3.28, -0.48), (-3.28, -7.28), (3.5, -7.28)], free=True, around=(0.5, -3.5))}
 #                                 the island: from the stair's landing round the tower (town.py ROCK_ONE)
 WALK_W, WALK_Z = 1.6, 0.45       # m: its width and its deck's top over the ground
-WALK_LIGHT = 1.7                 # its planks' tone over the frame's (worn by feet)
+WALK_LIGHT = 3.3                 # its planks' tone over the frame's (worn by feet; T109: lighter, silvered: the art lead)
 JOINS.update({k: (None, None) for k in WALKS})
 RAMPART_ALL = list(RAMPART)
 # T105: the fields' hedges, rendered like the rampart (a piece is a polyline through its tiles' centres, frame grid): CC0
@@ -1169,82 +1455,144 @@ def lantern(parts, post, n, t, z):
 def platform(parts, rng, W, at, c, tone, height):
     """A corner's watch platform: four squared posts round the corner on the bank, a plank floor at PLATFORM, a
     breastwork of boards on its two outer sides, a rail, and a ladder up from the town side (the first wall's face
-    seen)."""
+    seen). T109 (the art lead: "a cage of identical square posts and rails"): the posts hewn, splayed at the foot,
+    the frame leaning a little; X braces and the rail round poles lashed to the posts; the floor and the breastwork
+    planks of varied width with ragged, worn ends; the ladder's rungs lashed."""
     up = np.array([0, 0, 1.0])
     P, ta, na = at(c - 0.3)
     P = at(c)[0]
     tb = at(c + 0.3)[1]
     nb = at(c + 0.3)[2]
     hw = 0.62
-    feet = [P + ta * i * hw + tb * j * hw for i in (-1, 1) for j in (-1, 1)]
     top = PLATFORM + 1.15
-    for q in feet:
-        z = float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
-        stake(parts, rng, q + up * z, ta, tb, top - z, [tone] * 3, w=0.2, d=0.2, sec=SQUARE, point=0.18, foot=-0.3,
-              name="tower")
-    wbox(parts, "floor", P + up * PLATFORM, ta, tb, up, (2 * hw + 0.3, 2 * hw + 0.3, 0.09), [tone, tone, tone, 0.0],
-         uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
-    for k, (ax, sd) in enumerate(((ta, -1), (tb, 1), (ta, 1), (tb, -1))):    # rails all round; boards on the far sides
-        o = (tb if ax is ta else ta) * sd * hw
-        wbox(parts, "rail", P + o + up * (PLATFORM + 0.95), ax, np.cross(up, ax), up, (2 * hw + 0.2, 0.07, 0.08),
-             [tone, tone, tone, 0.0], uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
-        if np.dot(o, na + nb) < 0:                      # the sides away from the camera: a breastwork of boards
-            for b in range(4):
-                wbox(parts, "board", P + o + ax * (b - 1.5) * 0.33 + up * (PLATFORM + 0.36), ax, np.cross(up, ax), up,
-                     (0.32, 0.04, 0.62), [tone * rng.uniform(0.92, 1.05)] * 3 + [0.0],
-                     uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+    lv = ta * rng.uniform(-1, 1) + tb * rng.uniform(-1, 1)
+    lv = lv / np.linalg.norm(lv) * rng.uniform(0.1, 0.16)             # the whole frame leans a little
+    hz = lambda q: float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
+    legs = {}
+    for i in (-1, 1):
+        for j in (-1, 1):
+            q = P + ta * i * (hw + 0.05) + tb * j * (hw + 0.05)       # the feet splayed out a little
+            z = hz(q)
+            tq = P + ta * i * hw + tb * j * hw + lv
+            tt = top + rng.uniform(-0.12, 0.08)
+            hewn_post(parts, rng, q + up * z, ta, tt - z, rng.uniform(0.17, 0.24), rng.uniform(0.17, 0.24),
+                      [tone * rng.uniform(0.9, 1.08)] * 3, foot=-0.3, lean=(tq - q) * tt / top, name="tower", chamf=0.035,
+                      cracks=(0, 1), ends=0.035, bleach=0.3)
+            legs[(i, j)] = (q + up * (z - 0.3), tq + up * top)
+
+    def leg_at(k, zz):                                  # the point of leg k at height zz, and its axis
+        f, t_ = legs[k]
+        return f + (t_ - f) * (zz - f[2]) / (t_[2] - f[2]), (t_ - f) / np.linalg.norm(t_ - f)
+    fz = PLATFORM
+    cen = P + lv * fz / top
+    for jj in (-1, 1):                                  # the floor: two bearers, planks across them
+        block(parts, rng, "floor", cen + tb * jj * (hw - 0.02) + up * (fz - 0.1), ta, tb, up, -(hw + 0.2), hw + 0.2,
+              -0.05, 0.05, -0.06, 0.06, [tone] * 3, chamf=0.015, chip=0.02, cracks=(1,), ends=0.025, step=0.1)
+    x, xe = -(hw + 0.22), hw + 0.22
+    while x < xe - 0.05:
+        x1 = min(xe, x + rng.uniform(0.14, 0.28))
+        x1 = xe if xe - x1 < 0.08 else x1
+        g = tone * rng.uniform(0.85, 1.15)
+        block(parts, rng, "floor", cen + ta * (x + x1) / 2 + up * fz, tb, ta, up, -(hw + 0.24) + rng.uniform(-0.08, 0.04),
+              hw + 0.24 + rng.uniform(-0.04, 0.08), -(x1 - x) / 2 + rng.uniform(0.004, 0.015), (x1 - x) / 2 - 0.006,
+              -0.045, 0.0, [g] * 3, chamf=0.01, chip=0.02, cracks=(1,) if rng.random() < 0.5 else (), ends=0.025,
+              step=0.12, sag=rng.uniform(-0.01, 0.025), bulge={1: -0.005})
+        x = x1
+    sides = [((-1, -1), (1, -1), -tb), ((-1, 1), (1, 1), tb), ((-1, -1), (-1, 1), -ta), ((1, -1), (1, 1), ta)]
+    for k, (la, lb, out) in enumerate(sides):
+        pa, axa = leg_at(la, fz + 0.95)
+        pb, axb = leg_at(lb, fz + 0.95)
+        d = (pb - pa) / np.linalg.norm(pb - pa)
+        pole(parts, rng, pa - d * rng.uniform(0.08, 0.16) + out * 0.13, pb + d * rng.uniform(0.08, 0.16) + out * 0.13,
+             rng.uniform(0.032, 0.048), [tone * rng.uniform(0.9, 1.15)] * 3, sides=7, sag=rng.uniform(0.025, 0.05),
+             name="rail")
+        lashing(parts, rng, pa + out * 0.11, axa, 0.1, turns=3)
+        lashing(parts, rng, pb + out * 0.11, axb, 0.1, turns=3)
+        lo_, hi_ = (la, lb) if k % 2 == 0 else (lb, la)       # an X brace's one pole, the other way round on each side
+        p0, ax0 = leg_at(lo_, legs[lo_][0][2] + 0.75)
+        p1, ax1 = leg_at(hi_, fz - 0.22)
+        pole(parts, rng, p0 + out * 0.13, p1 + out * 0.13, rng.uniform(0.035, 0.055), [tone * rng.uniform(0.85, 1.1)] * 3,
+             sides=7, sag=rng.uniform(0.0, 0.02), name="brace")
+        lashing(parts, rng, p0 + out * 0.11, ax0, 0.1, turns=3)
+        lashing(parts, rng, p1 + out * 0.11, ax1, 0.1, turns=3)
+        if np.dot(out, na + nb) < 0:                    # the sides away from the camera: a breastwork of boards
+            pm = (pa + pb) / 2 - up * 0.95 + out * 0.12
+            x, xe = -(hw + 0.08), hw + 0.08
+            while x < xe - 0.05:
+                x1 = min(xe, x + rng.uniform(0.22, 0.36))
+                x1 = xe if xe - x1 < 0.1 else x1
+                ht = rng.uniform(0.55, 0.7)
+                block(parts, rng, "board", pm + d * (x + x1) / 2 + up * 0.04, up, d, out, 0.0, ht, -(x1 - x) / 2 + 0.008,
+                      (x1 - x) / 2 - 0.008, -0.02, 0.02, [tone * rng.uniform(0.88, 1.08)] * 3, chamf=0.008, chip=0.02,
+                      cracks=(0,) if rng.random() < 0.5 else (), ends=0.02, step=0.12)
+                x = x1
     foot = P + na * (hw + 1.0) - ta * 0.2                # the ladder: two poles and rungs, from the town side
+    head = P + na * hw - ta * 0.2 + up * (PLATFORM + 0.5) + lv * 0.9
     for sd in (-1, 1):
-        pole(parts, rng, foot + ta * sd * 0.22, P + na * hw - ta * 0.2 + ta * sd * 0.22 + up * (PLATFORM + 0.5),
-             0.035, [tone] * 3, name="ladder")
+        pole(parts, rng, foot + ta * sd * 0.22, head + ta * sd * 0.22, 0.035, [tone] * 3, name="ladder")
+    axl = (head - foot) / np.linalg.norm(head - foot)
     for r in range(1, 8):
         f = r / 8.4
-        q = foot * (1 - f) + (P + na * hw - ta * 0.2 + up * (PLATFORM + 0.5)) * f
-        pole(parts, rng, q - ta * 0.22, q + ta * 0.22, 0.022, [tone] * 3, name="rung")
+        q = foot * (1 - f) + head * f + up * rng.uniform(-0.03, 0.03)
+        pole(parts, rng, q - ta * 0.26, q + ta * 0.26, 0.022, [tone * rng.uniform(0.85, 1.1)] * 3, name="rung")
+        for sd in (-1, 1):
+            lashing(parts, rng, q + ta * sd * 0.22, axl, 0.035, turns=2, rope=0.007)
 
 
 def build_boardwalk(pid, spec, seed):
-    """T100: planks across the line on two bearers, squared posts under its edges every ~1.1 m, a kerb along each
-    side; damp and dark at the posts' feet (stake())."""
+    """T100: planks across the line on two bearers, squared posts under its edges every ~1.1 m, the hand rail on its
+    open side; damp and dark at the posts' feet. T109 (block()): planks of varied width and tone, a few darker patched
+    ones, sagging between the posts, their ends ragged and worn (no kerb over them); posts, bearers and the rail hewn,
+    chamfered and checked, the rail sagging."""
     parts = Parts(TILE_M)
     rng = np.random.default_rng(seed)
     W, cum, at = ramp_geom(spec)
-    L = cum[-1]
     up = np.array([0, 0, 1.0])
-    tone = rng.uniform(0.94, 1.04)
-    tn = lambda: [tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]
-    corners = list(cum[1:-1])
-    n = int(L / 0.21)
-    for k in range(n):                                 # the planks, across the line (one more at each corner)
-        s0 = (k + 0.5) * L / n
-        p, t, nn = at(s0)
-        g = tone * WALK_LIGHT * rng.uniform(0.85, 1.15)
-        wbox(parts, "plank", p + up * (WALK_Z - 0.025 + rng.uniform(-0.006, 0.006)), nn, t, up,
-             (WALK_W + rng.uniform(-0.04, 0.04), L / n - 0.03, 0.05), [g, g, g, 0.0], uv0=(rng.uniform(0, 1), rng.uniform(0, 1)),
-             cls="deck")
-    for c in corners:
-        p, t, nn = at(c)
-        wbox(parts, "plank", p + up * (WALK_Z - 0.02), nn, t, up, (WALK_W, WALK_W, 0.05), tn(), cls="deck")
-    stops = [0.0] + corners + [L]
+    tone = rng.uniform(0.94, 1.04) * 1.35
+    tn = lambda: [tone * rng.uniform(0.88, 1.12)] * 3 + [0.0]
+    nseg = len(W) - 1
     C = world(np.array(spec["around"][0]), np.array(spec["around"][1]), np.array(0.0), TILE_M) if "around" in spec else None
-    for a, b in zip(stops[:-1], stops[1:]):            # bearers and kerbs along each side, posts under them
-        p, t, nn = at((a + b) / 2)
-        rs = 1 if C is None or np.dot(nn, p - C) > 0 else -1     # the rail's side: toward the camera, or away from `around`
+    for i in range(nseg):
+        a, b = cum[i], cum[i + 1]
+        t = (W[i + 1] - W[i]) / (b - a)
+        nn = at((a + b) / 2)[2]
+        Pt = lambda x_, i=i, t=t: W[i] + t * (x_ - cum[i])
+        m = max(1, int(round((b - a) / 1.1)))
+        posts = [a + (b - a) * k / m for k in range(m + 1)]
+        sa = a + (WALK_W / 2 if i > 0 else 0.0)         # a corner's square: the planks of the arm before it run on over it
+        sb = b + (WALK_W / 2 if i < nseg - 1 else 0.0)
+        x = sa
+        while x < sb - 0.04:
+            x1 = min(sb, x + rng.uniform(0.15, 0.27))
+            x1 = sb if sb - x1 < 0.1 else x1
+            mid = (x + x1) / 2
+            k = min(m - 1, max(0, int((mid - a) / ((b - a) / m))))
+            fr = min(1.0, max(0.0, (mid - posts[k]) / (posts[k + 1] - posts[k])))
+            dz = -0.02 * math.sin(math.pi * fr) if mid <= b else 0.0
+            g = tone / 1.35 * WALK_LIGHT * rng.uniform(0.75, 1.25) * (0.7 if rng.random() < 0.08 else 1.0)
+            off = rng.uniform(-0.025, 0.025)
+            block(parts, rng, "plank", Pt(mid) + up * (WALK_Z + dz), nn, t, up, -WALK_W / 2 + off + rng.uniform(-0.04, 0.01),
+                  WALK_W / 2 + off + rng.uniform(-0.01, 0.04), -(x1 - x) / 2 + rng.uniform(0.003, 0.012),
+                  (x1 - x) / 2 - rng.uniform(0.003, 0.012), -0.05, rng.uniform(-0.006, 0.006), [g * 0.92, g * 0.96, g, 0.0],
+                  cls="deck", chamf=0.01, chip=0.02, rough=0.002, sag=rng.uniform(-0.012, 0.016), bulge={1: -0.005},
+                  cracks=(1,) if rng.random() < 0.5 else (), ends=0.022, step=0.12, chips_m=2.5)
+            x = x1
+        p_ = Pt((a + b) / 2)
+        rs = 1 if C is None or np.dot(nn, p_ - C) > 0 else -1     # the rail's side: toward the camera, or away from `around`
         for side in (-1, 1):
-            q = p + nn * side * (WALK_W / 2 - 0.08)
-            wbox(parts, "bearer", q + up * (WALK_Z - 0.11), t, nn, up, (b - a + 0.1, 0.1, 0.12), tn())
-            wbox(parts, "kerb", q + nn * side * 0.05 + up * (WALK_Z + 0.03), t, nn, up, (b - a + 0.1, 0.09, 0.08), tn())
-            m = max(1, int(round((b - a) / 1.1)))
+            q = nn * side * (WALK_W / 2 - 0.08)
+            block(parts, rng, "bearer", Pt(a) + q + up * (WALK_Z - 0.11), t, nn, up, -0.05, b - a + 0.05, -0.05, 0.05,
+                  -0.06, 0.06, tn(), chamf=0.015, chip=0.02, cracks=(0,), ends=0.02, step=0.1)
             for k in range(m + 1):
-                pp = at(a + (b - a) * k / m)[0] + nn * side * (WALK_W / 2 - 0.08)
-                stake(parts, rng, pp, t, nn, WALK_Z - 0.06, tn(), w=0.13, d=0.13, sec=SQUARE, point=0.0, foot=-0.2,
-                      name="post")
+                pp = Pt(posts[k]) + q
+                hewn_post(parts, rng, pp, t, WALK_Z - 0.06, 0.13, 0.13, tn(), foot=-0.2, cracks=(0,))
                 if side == rs:                         # the hand rail on the open side
-                    stake(parts, rng, pp + nn * side * 0.04 + up * WALK_Z, t, nn, 0.95, tn(), w=0.08, d=0.08, sec=SQUARE,
-                          point=0.0, foot=-0.05, name="railpost")
+                    hewn_post(parts, rng, pp + nn * side * 0.04 + up * WALK_Z, t, 0.95, 0.08, 0.08, tn(), foot=-0.05,
+                              name="railpost", chamf=0.012, cracks=(0,))
             if side == rs:
-                q = p + nn * side * (WALK_W / 2 - 0.04) + up * (WALK_Z + 0.93)
-                pole(parts, rng, q - t * (b - a) / 2, q + t * (b - a) / 2, 0.035, tn(), sides=5, name="handrail")
+                q2 = Pt(a) + nn * side * (WALK_W / 2 - 0.04) + up * (WALK_Z + 0.93)
+                block(parts, rng, "handrail", q2, t, nn, up, -0.04, b - a + 0.04, -0.035, 0.035, -0.03, 0.03, tn(),
+                      chamf=0.018, chip=0.015, sag=0.02, cracks=(1,), ends=0.02, step=0.1)
     parts.ramp_cells = {c: "p" for c in ramp_cells(spec)}
     return parts
 
@@ -1286,9 +1634,11 @@ def build_rampart(pid, spec, seed):
         stake(parts, rng, p, t, n, RAMP_H + 0.14, [tone] * 3, w=0.22, d=0.22, sec=SQUARE, point=0.2, foot=-0.3, name="post")
     for c in corners:                                  # a corner's watch platform
         platform(parts, rng, W, at, c, tone, height)
-    for ps, pw in posts:                               # a gate's posts: two taller squared stakes of the same timber
-        p, t, n = at(ps)
-        stake(parts, rng, p, t, n, GATE_H, [tone] * 3, w=2 * pw, d=2 * pw, sec=SQUARE, point=0.22, name="gatepost")
+    for ps, pw in posts:                               # a gate's posts: two taller posts of the same timber (T109: hewn,
+        p, t, n = at(ps)                               # chamfered and checked, a blunt worn point, a slight lean)
+        hewn_post(parts, rng, p, t, GATE_H, 2 * pw * rng.uniform(0.95, 1.12), 2 * pw, [tone] * 3, foot=-0.15, point=0.22,
+                  lean=t * rng.uniform(0.03, 0.06) * rng.choice([-1, 1]) + n * rng.normal(0, 0.03), name="gatepost",
+                  chamf=0.045, cracks=(0, 1), bleach=0.35)
     # the rails on the face seen, lashed to every other stake; they stop at a post or an opening and turn at a corner
     stops = sorted([0.0, L] + corners + [ps for ps, _ in posts] + ends_at)
     for a, b in zip(stops[:-1], stops[1:]):
@@ -1334,8 +1684,24 @@ def build_rampart(pid, spec, seed):
     if op:                                              # a plain lintel, the two leaves, the lantern
         s0, s1 = op[0] * LT, op[1] * LT
         p, t, n = at((s0 + s1) / 2)
-        wbox(parts, "lintel", p + up * (GATE_H - 0.42), t, n, up, (s1 - s0 + 0.62, 0.2, 0.22), [tone, tone, tone, 0.0],
-             uv0=(rng.uniform(0, 1), rng.uniform(0, 1)))
+        Ll = s1 - s0 + 0.62                             # T109: the lintel hewn, chamfered, checked, sagging a little,
+        l0 = -Ll / 2 + rng.uniform(-0.04, 0.02)         # pegged to the posts
+        l1 = Ll / 2 + rng.uniform(-0.02, 0.04)
+        block(parts, rng, "lintel", p + up * (GATE_H - 0.42), t, n, up, l0, l1, -0.1, 0.1, -0.11, 0.11,
+              [tone * rng.uniform(0.95, 1.05)] * 3, chamf=0.03, chip=0.03, rough=0.005, sag=0.035, cracks=(0, 1),
+              ends=0.03, step=0.08)
+        for ps_ in (s0, s1):
+            f = (ps_ - (s0 + s1) / 2 - l0) / (l1 - l0)
+            for dzp in (-0.05, 0.05):
+                q = at(ps_)[0] + n * 0.098 + up * (GATE_H - 0.42 - 0.035 * 4 * f * (1 - f) + dzp)
+                pole(parts, rng, q, q + n * 0.025, 0.017, [tone * 0.75] * 3, sides=6, name="peg")
+            iron = [0.085, 0.06, 0.045, 0.0]                # an iron strap down the post from over the lintel
+            zl = GATE_H - 0.42 - 0.035 * 4 * f * (1 - f)
+            q = at(ps_)[0] + n * 0.104
+            block(parts, rng, "strap", q + up * (zl + 0.12), -up, t, n, 0.0, 0.62, -0.03, 0.03, -0.004, 0.004, iron,
+                  mat="plant", chamf=0.002, chip=0.004, rough=0.001, ends=0.004, step=0.1)
+            block(parts, rng, "strap", q + up * (zl + 0.03), t, -up, n, -0.32, 0.32, -0.025, 0.025, -0.004, 0.004, iron,
+                  mat="plant", chamf=0.002, chip=0.004, rough=0.001, ends=0.004, step=0.1)
         wl = (s1 - s0) / 2 - 0.16
         for ps, sg in ((s0, -1), (s1, 1)):             # hung on the posts, swung open into the face seen, back over the
             hinge = at(ps - sg * 0.16)[0] + n * 0.2    # stakes: the fence's own stakes on the fence's own two rails
@@ -1349,6 +1715,9 @@ def build_rampart(pid, spec, seed):
                 stake(parts, rng, q, u, m, RAMP_H - 0.08, [g, g, g], foot=0.0)
             for zr in RAILS:
                 pole(parts, rng, hinge + m * 0.1 + up * zr, hinge + u * wl + m * 0.1 + up * zr, 0.042, [tone] * 3)
+            b0_, b1_ = hinge + m * 0.12 + up * (RAILS[0] - 0.05), hinge + u * wl * 0.92 + m * 0.12 + up * (RAILS[1] + 0.05)
+            pole(parts, rng, b0_, b1_, 0.038, [tone * 1.05] * 3, name="brace")    # T109: a brace up from the hinge
+            lashing(parts, rng, b0_ + up * 0.06, b1_ - b0_, 0.04, turns=3)
         parts.glass = lantern(parts, at(s1)[0], n, t, 2.12)
     parts.ramp_cells = ramp_cells(spec)
     return parts
@@ -3023,6 +3392,10 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     return info
 
 
+KEEP_FOOT = set(QUAY) | {"jetty_y"}    # T109: wear only, so the quay's and the jetty's cells stay as T97 and T100
+#                                     laid them (the rays found a cell or two more or less as the stones tilt and split)
+
+
 def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
     base = base_of(pid)
@@ -3034,6 +3407,11 @@ def render_piece(pid, disp, dims, anchors, tmp):
     xs, ys = [c[0] for c in cells], [c[1] for c in cells]
     mx0, my0, w, d = min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
     mask = "".join(cells.get((mx0 + i, my0 + j), ".") for j in range(d) for i in range(w))
+    old = anchors.get("saltmere/rockfoot_" + pid)
+    if base in KEEP_FOOT and old and old[:2] == [w, d] and old[3:] == [mx0, my0] and old[2] != mask:
+        print(pid, "keeps its footprint; the rays differ at", [(mx0 + i % w, my0 + i // w, a, b) for i, (a, b)
+                                                           in enumerate(zip(old[2], mask)) if a != b], flush=True)
+        mask = old[2]
     cx, cy = mx0 + (w - 1) / 2, my0 + (d - 1) / 2
     for k in [k for k in anchors if k in ("saltmere/rock_" + pid, "saltmere/rockshadow_" + pid)
               or k.startswith(("saltmere/rock_%s_" % pid, "saltmere/rockshadow_%s_" % pid))]:

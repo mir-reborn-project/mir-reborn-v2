@@ -398,6 +398,15 @@ locally to see them. Every green push also publishes a web build to the owner's 
   far apart) and `hedge_gap_y` (its middle two tiles `'o'`, where a path crosses); `--hedges` renders them all.
   `town.py` `HEDGES` (each field side a `chain`) and `HEDGE_CORNERS` replace the `h` blocks (`'|'` under them, `','` in a
   gap); `rocks.gd` checks them.
+- Worn timber and stone (T109, Gate 13c's art lead): `render_rocks.py` `block()` sweeps a rectangle's section along a
+  timber or a stone (its arrises chamfered and chipped, faces uneven or pillowed, `bulge` a pillow or a dished tread,
+  `sag`, a check along a face, worn ends, `scale` for a post's point; tint a colour or a function of the vertices);
+  `hewn_post` (damp at the foot, `bleach` silvered toward the top, `wet` a pile's wet band, weed and barnacles),
+  `lashing`, `pile_weed`, `joint_weed` (a moss strip, the `moss` material). The quay's stones (`qstone`: tilted beds,
+  some split, damp band `qtint`), its coping (`COPE_JOINTS` varied, set unevenly, moss over the lip, tufts), its stair
+  (coursed under worn, dished treads), the gates' posts and lintel (pegged, iron straps, a brace on each leaf), the
+  platforms (leaning, lashed X braces, plank floor), the boardwalk (`WALK_LIGHT` 3.3, no kerb) and the jetty
+  (`JETTY_LIFT`, piles leaning) are made of it. The rampart's runs and stakes (`stake`) are T98's, unchanged.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

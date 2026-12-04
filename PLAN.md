@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T108) has a green CI check, then merge it (never a red one). No need to play: the next gate is 13d, after T108–T114.
-- **Model:** top model
+- **Before starting:** check that this session's pull request (T109) has a green CI check, then merge it (never a red one). No need to play: the next gate is 13d, after T108–T114.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T109 The quay, the gates and the island's timber (every quay, gate, platform, boardwalk and jetty piece the art lead sent back, T97–T100's choices kept). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T110 Board roofs and the lighthouse (the lighthouse weathered at its foot, its windows set in reveals; the board roofs varied, a few boards slipped or patched, moss gathering low). One task, then open a pull request and stop.
 
 - **No side card for now:** the re-render cards run one at a time.
 
@@ -501,7 +501,7 @@ setup a run):
   |---|---|
   | rock face, 128 px (`render_rocks.py`) | ~40 s (`run_x4` 38 s) |
   | rock face, tall (`render_rocks.py`) | ~80 s (`tall_run_x4` 79 s) |
-  | quay, rampart, timber (`render_rocks.py`) | ~1 min |
+  | quay, rampart, timber (`render_rocks.py`) | ~30 s (T109: the 21 renders 10 min) |
   | hedge (`render_rocks.py`) | ~50 s (T105) |
   | building (`render_buildings.py`) | ~1 min (the 14 kit pieces ~12 min) |
   | tree (`render_props3d.py`) | ~1.5 min |
@@ -562,7 +562,7 @@ setup a run):
     `tools/town.py`, `data/world_saltmere.gd`, `tools/style_ledger.json`,
     `tools/mockups/rock_kit5*.png`, `CLAUDE.md`.
 
-- [ ] **T109 The quay, the gates and the island's timber** — model: top
+- [x] **T109 The quay, the gates and the island's timber** — model: top
   model (budget 70) — `final`
   - Why: Gate 13c: the quay and the island "need more work" (owner). The
     art lead: the quay wall reads as stacked boxes (even square-edged
@@ -1027,6 +1027,7 @@ setup a run):
 ## Parking lot (one line each; reviewed at gates)
 
 - Rock kit (T108, filed HELD): the art lead's points still open at draft 2 (the tall `y2`, corner and end read as slab, chimney and blade; the crags as thin spires; a dark strip along the foot) and the dark scalloped rings in the water under every shore piece in `rock_kit5.png`: for Gate 13d.
+- Quay and timber (T109, filed HELD): the art lead's points still open at draft 2 (the jetty's and boardwalk's planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); `timber.png`'s north gate and north-east platform crops missed the pieces (seen in `timber_draft2.png`): for Gate 13d.
 
 ## Log
 
@@ -1034,5 +1035,6 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-04 | T109 The quay, the gates and the island's timber | DONE | ~100 of 70 | CI run 392 green on the PR (36c3753): all 28 tests pass, `rocks`, `town_view` and `boat` too; worst draw calls 254, texture memory 80 MB | Top model. `render_rocks.py` `block()` sweeps a chamfered, chipped, checked, sagging section along every timber and stone (`hewn_post`, `lashing`, `pile_weed`, `joint_weed`): the quay's stones on tilted beds, some split, a damp band, weed in the joints, its coping varied and set unevenly with moss over the lip, its stair coursed under worn dished treads; the gates hewn, pegged and strapped, a brace a leaf; the platforms leaning, X-braced and lashed; the boardwalk's and jetty's planks of varied width and tone, sagging between leaning, wet, weedy piles. Four drafts (`timber_draft*.png`): the art lead REVISE on drafts 1 and 2 (open points to the Parking lot); the owner on draft 2: "The texture of the boardwalk is different to the stairs and jetty" (the jetty's planks lifted to the boardwalk's tone, `JETTY_LIFT`); on draft 3: "The quay needs more work, only one side has been re-rendered" (draft 4 the whole quay); on draft 4: "Yes, render on Kaggle". Kaggle stayed queued over an hour; the owner: "Still queued, render here": the 21 renders here in 10 min (estimated ~21). Footprints as before (`KEEP_FOOT` keeps the quay's and the jetty's where the new rays differ by a cell). Art check: all 21 PASS. Ledger: the 15 pieces filed HELD (the art lead's last word REVISE, the owner's pass). Over budget: four draft rounds, two art-lead rounds, the Kaggle setup and wait. |
 | 2026-12-04 | T108 Rock kit v4 | DONE | ~135 of 80 | CI run 390 green on the PR (b927f6a): all tests pass, `rocks` and `town_view` too; worst draw calls 255, texture memory 79 MB | Top model. The ground layers at the foot (skirt, shallows, foam, a tread's moss) are their own material kinds: the stripes and pale squares came from a few sine waves in vertex alpha, now a smooth envelope broken per pixel by fBm noise in the material; ends get fallen stone (`end_heaps`), short runs' stones shrink to fit, crags stand on lying boulders, plants capped at 1.15x real size and no sorrel, wrack as clumps of blades, boulders their own foam, sand, weed and soil, the flight's steps vary under one cap each (chipped round nosing, a hollow, a slope, moss). Three drafts (`rock_kit5_draft*.png`): the art lead REVISE on drafts 1 and 2 (open points to the Parking lot); the owner on draft 2: "Nearly done, where a cliff or any texture meets salt water the texture cannot be grass" (draft 3: a shore face's grass ends where its lip meets the sea, `gen_world.py` turns grass touching the sea to sand, 247 tiles, and `gym_rocks` too). Full set on Kaggle (~70 min against 1.5-2 h estimated; branch `kaggle-render-20261204-0945` merged; footprints as at draft 3, `gym_rocks` re-keyed for the crags' and tall ends' new offsets). Art check: only T109's quay pieces OUT. Ledger: the 52 pieces filed HELD (owner, asked: "HELD as they are"; recording them PASS was refused by this session's permission check). Over budget: three draft rounds, two art-lead rounds, the owner's Kaggle setup (a ConcurrencyViolation, the full cell) and the 70-minute wait. |
 | 2026-12-04 | Gate 13c review | DONE | ~45 | none run (no game code); CI run 383 green on the PR (032631e: it changes `build.yml`'s summary step); `main` green (run 382, T106's merge) | Top model. Step check: `main` at T106's merge (#170), no open pull request. The owner's message carried the template's "<owner fills in>", so two rounds of tap questions. Town: "Need more work" on the rocks, stairs and quay and on the island and lighthouse (no detail typed). Salts: "Yes, as they are". Palette: "No perceived change" again; it loads (T94b's test), but built from our own shots it moves `palette.png` by 3-6/255 on average: off for good (owner), its code to Later. Unmerged branches: T101's session went on after PR #165 merged (2026-12-03, on the owner's word: STYLE.md's rule 5 "Not blocky", `tools/style_review.py` and its ledger, the art lead over all 228 assets, 107 PASS and 121 REVISE, re-render cards T103-T113, the art lead on Sonnet, where renders run) and never had a pull request, while T102's shorter list ran on `main` as T103-T106. Asked, the owner: "Bring in, before dungeons"; the boar, blades and fox kept at T102 and T106: "Re-render them too". Merged here (`style_check.py`'s `EXCEPT` keeps only the art lead's: the crates, the rusty blade); T103-T106's 24 pieces filed PASS in the ledger (109 REVISE left); the branch's cards re-written as T108-T114 (the owner's two areas first), then GATE 13d, before the dungeons; the crag blocks and the Warrens' art joined T107. T104's branch held T104b (owner request, low priority): in the queue after Gate 14, with T104's Parking lot line (the hull walkable). Other branches' Log rows (T100's CI runs, T104's run 373, T105's) folded into the archived rows; those branches, T94b's two copies, the Kaggle page's first copy and Kaggle's test branches on the stale list. Since Gate 13b: T94b ~14 of 20, T95 ~40 of 50, T96 ~46 of 60, T97 ~85 of 65, T98 ~80 (stopped) and ~115 of 70, T99 ~175 of 75, T100 ~125 (stopped) and ~185 of 70, T100c ~30 of 40, T100b ~85 of 60, T101 ~30 of 30, T102 ~27 of 25, T103 ~75 of 60, T104 ~120 of 60, T105 ~75 of 60, T106 ~85 of 60, T69 ~45 of 50: ~1,440 calls on ~855 of budget; the code cards kept theirs, the art cards ran 1.2-2.6x (the owner's draft rounds, the art lead's revise rounds, the renders' waits), so T108-T114 are budgeted 50-80. Parking lot cleared: the hull into T104b, the unused tufts into T111, T96's load time into Gate 14, `style_board.py`'s No row to Later. Archived Gate 13b's note and fixes, the style gate and fixes, T69, Gate 13c's line and their Log rows. |

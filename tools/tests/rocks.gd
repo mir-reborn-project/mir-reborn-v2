@@ -6,7 +6,7 @@
 # outcrops too: a hero on the tall plateau is not hidden; the step down is 4 rows deep at its tall end and 2 at its
 # short end; a hero just behind the biggest crag gets the see-through window. With a display and $SHOT_DIR set it
 # saves two views of the gym from the game camera by day, the tall land set with the crags above the tall shore
-# set, as one sheet (rock_kit4.png, T99). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
+# set, as one sheet (rock_kit5.png, T108; rock_kit4.png at T99). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
 # every piece placed, its stake tiles solid, its gates' openings walkable and passed from outside to inside, no 'W'.
 # T100: the island's wooden stair, jetty and boardwalk: plank tiles walkable, from the jetty's end over the sea to the door.
 # T105: the fields' hedges: every hedge piece placed, its hedge tiles solid, each gap walkable and passed across, no 'h'.
@@ -359,7 +359,7 @@ func _process(delta: float) -> bool:
 			var sheet := Image.create(shots[0].get_width(), shots[0].get_height() * shots.size(), false, shots[0].get_format())
 			for i in shots.size():
 				sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i(0, i * shots[0].get_height()))
-			sheet.save_png(dir.path_join("rock_kit4.png"))
+			sheet.save_png(dir.path_join("rock_kit5.png"))
 		check_quay()
 		check_rampart()
 		check_island()

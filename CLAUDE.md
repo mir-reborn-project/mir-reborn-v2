@@ -78,6 +78,8 @@ needed. First import: `godot --headless --path . --import`.
 | `boat.gd` | T100c: taps the boatman on the quay steps' last tread, walks to him, "Row out" fades and lands the hero beside the island's boatman on the jetty (the rowboat moored beside him), taps him, "Row back" lands the hero at the quay; `PASS boat`. |
 | `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. T100: the island's stair and boardwalk placed, every plank tile walkable, from the jetty's end over the sea to the lighthouse door. Shot `rock_kit5.png` (two views, the tall land set and crags above the tall shore; T108, `rock_kit4.png` at T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit5.png`). |
 | `fx.gd` | Effects in motion (owner request, 2026-12-02): every ability cast in the Warrens' cavern with its capstone or power move; checks each makes its effect and that they clear away. `FX_EACH=1` saves each moment; `fx_sheet.png` two moments a cast (needs `xvfb-run`). With `FX_EACH=1`, `python3 -I tools/fx/vs_game.py . $SHOT_DIR tools/mockups/effects_vs_game.png` puts every cast beside its mock-up panel. |
+| `cove_preview.gd` | `gym_cove`'s shots (owner request, 2026-12-04; not in `run_all.sh`): a north-Cornish coast at Mir's scale from today's rock kit, laid by `tools/gym_cove.py` (`data/gym_cove.gd`); eight shots, the sheet `tools/mockups/cove_test.jpg` (needs `xvfb-run`, 1920×1080). |
+| `hills_preview.gd` | `gym_hills`'s shots (owner request, 2026-12-04; not in `run_all.sh`): the land's own heights (`elevation.gd`) on a north-Cornish coast laid by `tools/gym_hills.py` (`data/gym_hills.gd`: rows, heights, shot tiles); checks a tap finds the tile under it through the heights ("PASS taps"); the sheet `tools/mockups/hills_test.jpg` (needs `xvfb-run`, 1920×1080). |
 | `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48, from the quay's east end since T100), `town_head` (T100: the harbour, the island and the lighthouse, zoom 0.33), `town_jetty*` (T100: the stair, the jetty and the boardwalk 1:1), `town_boat` (T100c: the island's boatman and rowboat 1:1), ~25 s (needs `xvfb-run`, 1920×1080). |
 
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
@@ -133,6 +135,14 @@ locally to see them. Every green push also publishes a web build to the owner's 
   bigger than `SMALL_MAP` (96) build every sector at load. Static shadows sit in `shadow_static`, one bin per
   texture (`bin_shadow`), so they batch with no sorting. `tools/tests/big_map.gd` (not in `run_all.sh`) times
   Saltmere against its rows tiled 4×4.
+- `elevation.gd` (owner request, 2026-12-04; a test, only `gym_hills` uses it) — heights on the flat plane, as Ultima Online and
+  Age of Empires II did it: a map with `"heights"` (two characters a tile, centimetres) gets `main.elev`; `grid_to_screen` lifts
+  every position by the height under it (so actors, props, shadows and lights follow), `world.draw_ground_splat` and
+  `build_water` lift each corner (the ground shaded by its slope through the vertex colour, which `ground.gdshader` already
+  multiplies), `screen_to_grid` searches down-screen for the lifted ground under a tap (u is exact), `dir_name` stays flat.
+  The map must keep tiles beside the sea at 0 m and every rise toward +x or +y under `CAP_M` (0.6 m) a tile: steeper, a slope
+  facing away would fold over the ground behind it and break the y-sort (`tools/gym_hills.py` enforces both). Maps without
+  `"heights"` are unchanged. Not done: a raised map edge shows the void past it; steep faces are the ground photos stretched.
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
   Key functions: `load_map`, `build_chunks`/`build_splat`/`draw_ground_splat`

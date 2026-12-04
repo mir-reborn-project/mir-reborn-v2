@@ -65,7 +65,8 @@ it unless a card points you there (gate reviews may grep it).
    test), and every
    branch with no history in common with `main` (`git merge-base` fails:
    sessions of 2026-11-14 and 15). Never do a task that
-   a Log line on any unmerged branch already reports as DONE, or that an
+   a Log line or a side record (`side/`, on `main` or any unmerged branch;
+   "Side records") already reports as DONE, or that an
    open pull request already does: tell the owner to merge it (T51 was
    built twice on 2026-11-21 while its first pull request waited, and T94
    twice on 2026-11-28 while PR #141 waited).
@@ -91,13 +92,15 @@ faster:
   card after a `GATE` starts before that gate's review.
 - **Main line and side.** The first unticked card is the main line; any
   other card allowed above is a side card. A side session works like any
-  other (tick, Log row, pull request, final message) but leaves "Next
+  other (pull request, final message) but keeps its record out of this
+  file ("Side records") and leaves "Next
   session" alone: only a main-line session rewrites it, giving the next
   main-line message and, under it, one message for each side card that
   may start. A side session's final message ends with the next side
   card's message instead (if one is left).
 - **Never twice.** Before a side card starts, check with step 2's lists
-  that no open pull request or unmerged branch's Log line already does it.
+  that no open pull request, unmerged branch's Log line or side record
+  already does it.
 - **One merge at a time.** The owner merges one green pull request at a
   time. If that leaves another open pull request with a conflict (two Log
   rows on one line, as a rule), the owner tells its session: "Main moved:
@@ -106,6 +109,35 @@ faster:
   `git fetch origin main && git merge origin/main` (never a rebase or a
   force push), keeps both sides' lines, pushes, and reports the new CI
   check; the owner merges it once that is green.
+
+## Side records (owner, 2026-12-04)
+
+Two sessions writing this file at once caused nearly every merge conflict:
+of 192 merges (2026-11-12 to 12-04), 21 conflicted, 19 of them over Log rows
+and ticks in this file (one in `main.gd`, one in `build.yml`). The effects
+side project keeps its record in a file of its own and never had one. So:
+
+- **Only the main line writes this file's Log**: the session doing the first
+  unticked card, and a gate review. Every other session (a side card, a
+  tweak, an owner request) writes its record in a new file of its own,
+  `side/<date>-<card or topic>.md`, and never edits this file's Log, ticks,
+  Parking lot or "Next session", nor `tools/budget.json` (the main line's
+  next record covers its CI run).
+- **A record holds** its Log row in the Log's columns, `Tick: <id>` if it
+  finished a card, and any Parking lot lines under `Parking lot:`. Nothing
+  else: it is folded in and deleted. CI skips `.md` pushes, so a record
+  alone builds nothing.
+- **Planning requests** (new cards, a rule) still edit this file's cards and
+  rules, as they must, but their Log row is a side record too: the top of
+  the Log is where two sessions collide.
+- **Folding in.** A main-line session, first thing at its end-of-session
+  steps, moves every record in `side/` on `origin/main` into this file (Log
+  rows in date order, ticks, Parking lot lines) and deletes those files in
+  the same commit. Records on branches not yet merged wait for the next one.
+  A side session only adds its own file, so folding never conflicts.
+- CLAUDE.md, code and data are edited as before; if one conflicts, "One
+  merge at a time" applies. The effects side project keeps EFFECTS.md as
+  its record.
 
 ## Usage rules (apply to every task)
 
@@ -163,7 +195,7 @@ phone, taps **Copy**, and pastes the lines into a session:
 
 A tweak session edits only the data lines it is given (`data/maps.gd`,
 `data/items.gd`, …), runs the playthrough once, takes no images, has a
-budget of **10** tool calls, and adds one Log line. Several tweaks go in
+budget of **10** tool calls, and writes a side record ("Side records"). Several tweaks go in
 one session. It does not tick or rewrite queue items, and leaves "Next
 session" as it is.
 
@@ -173,7 +205,8 @@ A request that is neither a card nor a tweak either plans or builds.
 Planning ends in cards (the draw-call margin took ~12 calls). Building has
 a card's budget, 40 tool calls, and the stop rules; past it, commit what
 works and write the rest as a card (Gate 11 counted the pianist at ~105
-calls with no card, the tavern at ~45).
+calls with no card, the tavern at ~45). Either way its Log row is a side
+record ("Side records").
 
 ## Side project: effects (owner, 2026-12-02)
 
@@ -214,7 +247,10 @@ another approach. The next gate review will resize the task.
 
 ## End-of-session steps
 
-1. Tick the task in the queue (`[x]`).
+A session that is not the main line skips steps 1–3: it writes its side
+record ("Side records"), reading CI as step 2 says, then goes on at step 4.
+
+1. Fold in `side/` ("Side records"), then tick the task in the queue (`[x]`).
 2. Add one Log line: date, task, DONE/STOPPED, approximate tool calls, CI
    result, one sentence of notes. If Godot was not run locally, CI is the
    only check: after opening the pull request (step 4), wait for the CI run

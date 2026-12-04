@@ -845,11 +845,12 @@ def gear_pack(rig):
     import bmesh
     b = rig.data.bones[B(rig, "DEF-spine.003")]
     c = rig.matrix_world @ b.head_local + Vector((0, 0.2, -0.08))
-    hide = photo_mat("pack", "brown_leather", 5.0, (0.5, 0.7, 0.62), 0.7, 0.0, 0.25)
-    dark = photo_mat("strap", "brown_leather", 11.0, (0.5, 0.6, 0.38), 0.6, 0.0, 0.2)
-    cloth = photo_mat("roll", "hessian_230", 7.0, (0.5, 0.55, 0.72), 0.95, 0.0, 0.4)
+    hide = photo_mat("pack", "brown_leather", 5.0, (0.5, 0.75, 0.9), 0.7, 0.0, 0.3)
+    dark = photo_mat("strap", "brown_leather", 11.0, (0.5, 0.6, 0.3), 0.6, 0.0, 0.2)
+    cloth = photo_mat("roll", "hessian_230", 7.0, (0.5, 0.5, 0.85), 0.95, 0.0, 0.5)
     iron = material("buckle", (0.26, 0.24, 0.22), 0.6, 0.8, noise=0.4)
-    W, D, H = 0.34, 0.2, 0.42
+    W, D, H = 0.4, 0.25, 0.5
+    c = c + Vector((0, 0.03, -0.02))
 
     def surf(x, z, out=0.0):
         """The body's outer (back) face at x across and z up (-0.5..0.5 of its size), pushed out by out."""
@@ -912,12 +913,12 @@ def gear_pack(rig):
         bk.scale = (0.045, 0.012, 0.04)
         bk.data.materials.append(iron)
         parts.append(bk)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.075, depth=0.46, location=(0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.085, depth=0.52, location=(0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
     roll = bpy.context.active_object
     roll.data.materials.append(cloth)
     parts.append(roll)
     for x0 in (-0.14, 0.14):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.079, minor_radius=0.007, location=(x0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.089, minor_radius=0.007, location=(x0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
         tie = bpy.context.active_object
         tie.data.materials.append(dark)
         parts.append(tie)
@@ -1219,6 +1220,28 @@ def stool(seat, at, a):
     sz = seat / (hi.z - lo.z)
     for v in o.data.vertices:
         v.co = Vector((v.co.x - (lo.x + hi.x) / 2, v.co.y - (lo.y + hi.y) / 2, (v.co.z - lo.z) * sz))
+    for slot in o.material_slots:        # its wood darker with use, grime and damp up the feet
+        nt = slot.material.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        link = bsdf.inputs["Base Color"].links
+        tc, sp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Generated"], sp.inputs["Vector"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.0, 0.3
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.25, 0.42
+        nt.links.new(sp.outputs["Z"], mr.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        if link:
+            nt.links.new(link[0].from_socket, mul.inputs["A"])
+        else:
+            mul.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
+        cm = nt.nodes.new("ShaderNodeCombineColor")
+        for ch in ("Red", "Green", "Blue"):
+            nt.links.new(mr.outputs["Result"], cm.inputs[ch])
+        nt.links.new(cm.outputs["Color"], mul.inputs["B"])
+        nt.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
     o.location = at
     o.rotation_euler = (0.0, 0.0, -a)
     return o
@@ -1464,7 +1487,7 @@ ANIMALS = {
              # T113: the near-black coat lifted to a grizzled grey-brown, a paler snout, mud up the legs, a dark
              # broken crest along the spine, a photographed pile's coarse grain (the art lead: "one flat near-black";
              # particle hair tried and dropped: at 45 px a crest of it reads as a fin)
-             "grade": (0.5, 0.75, 2.2), "fur": ("curly_teddy_natural", 9.0, 1.0),
+             "grade": (0.5, 0.75, 3.0), "fur": ("curly_teddy_natural", 9.0, 1.0),
              "marks": [("Y", 0.84, 0.95, (0.45, 0.37, 0.33), 0.8, 0), ("Z", 0.32, 0.06, (0.24, 0.18, 0.12), 1.0, 7.0),
                        ("Z", 0.78, 0.97, (0.1, 0.085, 0.07), 0.75, 11.0)],
              "anims": {"Idle": {"clip": "default", "n": 16, "pose": {"rot": {"head": ((1, 0, 0), -4)}, "wave": "breathe"}},
@@ -1522,9 +1545,9 @@ ANIMALS["redfox"] = {
 # modelled tails fanned behind (fox.zip's sprite), the coat a muted red, the game's clips by name: Idle, Run,
 # Attack (BITE), Death, Appear (Idle fading in through embers). 256 px frames like the other monsters.
 ANIMALS["fox"] = dict(
-    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 3.0), grade=(0.48, 0.72, 0.5),
+    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 3.0), grade=(0.49, 0.8, 0.3), fur=("curly_teddy_natural", 7.0, 1.0),
     tails={"n": 7, "length": 1.5, "radius": 0.21, "spread": 130, "rise": (22, 85), "sway": 5,
-           "root": (0.37, 0.24, 0.16), "coat": (0.47, 0.29, 0.18), "band": (0.28, 0.19, 0.13), "tip": (0.68, 0.63, 0.55)},
+           "root": (0.43, 0.28, 0.18), "coat": (0.47, 0.29, 0.18), "band": (0.3, 0.2, 0.14), "tip": (0.68, 0.63, 0.55)},
     anims={"Idle": {"clip": "IDLE", "step": 2}, "Run": {"clip": "RUN", "step": 1},
            "Attack": {"clip": "BITE", "step": 1, "to_end": True}, "Death": {"clip": "DEATH", "step": 2, "to_end": True, "hold": 3},
            "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
@@ -1891,15 +1914,17 @@ def tails(rig, spec, meshes):
     n, out = t["n"], []
     for k in range(n):
         f = k / (n - 1) - 0.5                          # -0.5 .. 0.5 across the fan
-        az = math.radians(t["spread"]) * f
-        L = t["length"] * (1.0 - 0.35 * abs(f)) * rng.uniform(0.92, 1.06)
-        R = t["radius"] * rng.uniform(0.9, 1.08)
+        az = math.radians(t["spread"]) * f + math.radians(rng.uniform(-9, 9))
+        L = t["length"] * (1.0 - 0.3 * abs(f)) * rng.uniform(0.72, 1.08)
+        R = t["radius"] * rng.uniform(0.8, 1.12)
+        curl = rng.uniform(0.1, 0.32) * (1 if f >= 0 else -1)     # each tip curls out its own way
 
         def dirn(el, a):
             return ((side * math.sin(a) + back * math.cos(a)) * math.cos(el) + up * math.sin(el)).normalized()
-        d0, d1 = dirn(math.radians(t["rise"][0]), az * 0.55), dirn(math.radians(t["rise"][1] - 25 * abs(f)), az)
+        d0 = dirn(math.radians(t["rise"][0] + rng.uniform(-6, 8)), az * 0.55)
+        d1 = dirn(math.radians(t["rise"][1] - 25 * abs(f) + rng.uniform(-12, 6)), az)
         P0, P1 = root, root + d0 * L * 0.5
-        P2 = P1 + d1 * L * 0.5 + side * (L * 0.18 * f * 2)
+        P2 = P1 + d1 * L * 0.5 + side * (L * curl) - back * (L * rng.uniform(0.0, 0.15))
         rings, seg = 22, 10
         verts, faces, al = [], [], []
         for i in range(rings + 1):
@@ -1958,7 +1983,7 @@ def dissolve(objs):
             val = nt.nodes.new("ShaderNodeValue")
             val.outputs[0].default_value = 9.0
             tc, nz = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise")
-            nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 5.0, 3.0
+            nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 16.0, 5.0
             nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"])      # each object's own box: one grain on all
             d = nt.nodes.new("ShaderNodeMath")
             d.operation = "SUBTRACT"
@@ -1970,7 +1995,7 @@ def dissolve(objs):
             nt.links.new(d.outputs[0], seen.inputs[0])
             rim = nt.nodes.new("ShaderNodeMath")
             rim.operation = "LESS_THAN"
-            rim.inputs[1].default_value = 0.02
+            rim.inputs[1].default_value = 0.012
             nt.links.new(d.outputs[0], rim.inputs[0])
             both = nt.nodes.new("ShaderNodeMath")
             both.operation = "MULTIPLY"
@@ -1978,7 +2003,7 @@ def dissolve(objs):
             nt.links.new(rim.outputs[0], both.inputs[1])
             em = nt.nodes.new("ShaderNodeEmission")
             em.inputs["Color"].default_value = (0.8, 0.3, 0.1, 1)
-            em.inputs["Strength"].default_value = 1.5
+            em.inputs["Strength"].default_value = 1.0
             glow = nt.nodes.new("ShaderNodeMixShader")
             nt.links.new(both.outputs[0], glow.inputs[0])
             nt.links.new(src, glow.inputs[1])

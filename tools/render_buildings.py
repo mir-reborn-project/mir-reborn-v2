@@ -470,14 +470,14 @@ def roof_age(mat, z0, z1):
     _mixcol(mat, both.outputs[0], (0.07, 0.11, 0.03))                  # moss
 
 
-def streak_mat():
+def streak_mat(rgb=(0.012, 0.01, 0.008), strength=0.7, name="streak"):
     """T85: a dark run-off stain, a quad hung below a sill or the eaves: darkest at its top, broken into vertical
-    streaks by noise stretched along z, tapering at the sides."""
-    m = bpy.data.materials.new("streak")
+    streaks by noise stretched along z, tapering at the sides. T110: `rgb` (linear) and `strength`, for rust."""
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.012, 0.01, 0.008, 1)
+    b.inputs["Base Color"].default_value = (*rgb, 1)
     b.inputs["Roughness"].default_value = 1.0
     uv = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
@@ -512,7 +512,7 @@ def streak_mat():
     nt.links.new(a1.outputs[0], a2.inputs[0])
     nt.links.new(e4.outputs[0], a2.inputs[1])
     a3 = nt.nodes.new("ShaderNodeMath")
-    a3.operation, a3.inputs[1].default_value = "MULTIPLY", 0.7
+    a3.operation, a3.inputs[1].default_value = "MULTIPLY", strength
     nt.links.new(a2.outputs[0], a3.inputs[0])
     nt.links.new(a3.outputs[0], b.inputs["Alpha"])
     return m
@@ -971,9 +971,40 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         door_o = [(-hb, hb, 0.0, 3.0)]
         wall_face("y", -hw, hw, 0.0, 1.2, 0.0, door_o, stone)
         wall_face("y", -hw, hw, 1.2, STOREY, 0.0, door_o, wm)
-        for s0, s1 in ((-hw - 0.06, -hb - 0.2), (hb + 0.2, hw + 0.06)):
-            fbox("y", s0, s1, -0.02, 0.06, 0, 1.2, stone)
-        fbox("x", -hd - 0.06, hd + 0.06, -0.02, 0.06, 0, 1.2, stone)
+        wrng = np.random.default_rng(K["seed"] + 120)
+        if village:
+            # T110 (Gate 13c's art lead: "long straight walls on an even plinth band read as a box"): the plinth's
+            # face a course of stones of every length, standing proud by different amounts, its top uneven
+            for side, runs in (("y", ((-hw - 0.06, -hb - 0.2), (hb + 0.2, hw + 0.06))), ("x", ((-hd - 0.06, hd + 0.06),))):
+                along = P(S(side, 1, 0, 0)) - P(S(side, 0, 0, 0))
+                for s0, s1 in runs:
+                    a = s0
+                    while a < s1 - 0.05:
+                        ln = min(s1 - a, wrng.uniform(0.35, 0.95))
+                        zt_ = 1.2 + wrng.uniform(-0.12, 0.1)
+                        out = wrng.uniform(0.03, 0.1)
+                        hewn("plinth", P(S(side, a + ln / 2, out / 2 - 0.02, -0.05)), P(S(side, a + ln / 2, out / 2 - 0.02, zt_)),
+                             along, ln / 2 - 0.01, out / 2 + 0.03, stone, wrng, chamf=0.05, jit=0.015, worn=0.0, real=1.5)
+                        a += ln
+            # patched: fresher daub over old holes, and a few boards nailed over one
+            patch = mat_image("daub_patch", K["wall"])
+            weather(patch, 0.0, 10.0, 1.22, 1.22)
+            scale[patch.name] = scale[wm.name]
+            for side, ac, z0, w_, h_ in (("y", -hw * 0.62, 1.7, 0.7, 0.55), ("y", hw * 0.55, 2.6, 0.5, 0.8),
+                                         ("x", -hd * 0.45, 1.5, 0.9, 0.6), ("x", hd * 0.15, 2.2, 0.55, 0.45)):
+                pts = [(ac - w_ / 2 + wrng.uniform(-0.06, 0.06), z0 + wrng.uniform(-0.05, 0.05)),
+                       (ac + w_ / 2 + wrng.uniform(-0.06, 0.06), z0 + wrng.uniform(-0.05, 0.05)),
+                       (ac + w_ / 2 + wrng.uniform(-0.06, 0.06), z0 + h_ + wrng.uniform(-0.05, 0.05)),
+                       (ac - w_ / 2 + wrng.uniform(-0.06, 0.06), z0 + h_ + wrng.uniform(-0.05, 0.05))]
+                poly([S(side, a_, 0.008, z_) for a_, z_ in pts], patch)
+            for k in range(3):                                                        # boards over a hole
+                bz = 1.55 + k * 0.17
+                fbox("x", hd * 0.62 + wrng.uniform(-0.05, 0.05), hd * 0.62 + 0.85 + wrng.uniform(-0.05, 0.05),
+                     0.0, 0.025, bz, bz + 0.15, planks)
+        else:
+            for s0, s1 in ((-hw - 0.06, -hb - 0.2), (hb + 0.2, hw + 0.06)):
+                fbox("y", s0, s1, -0.02, 0.06, 0, 1.2, stone)
+            fbox("x", -hd - 0.06, hd + 0.06, -0.02, 0.06, 0, 1.2, stone)
         frame("y", -hw, hw, 1.2, STOREY, 0.0, 3, set(), door_bay=1, edges=[-hw, -hb, hb, hw])
         reveal("y", -hb, hb, 0.0, 3.0, 0.0, 0.15, timber)
         fquad("y", -hb, hb, 0.0, 3.0, -0.14, planks)
@@ -999,13 +1030,41 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     def smithy_body():
         """Open-fronted on the camera side: posts carry the roof; stone back walls (-u and -v), a stone forge
         with a hood against the -v wall, an anvil on a stump. No painted fire: the glow is a light in the map."""
-        box(-hw, hw, -hd, hd, 0, 0.1, stone)                                           # floor
+        hrng = np.random.default_rng(K["seed"] + 110)
+        if village:                                       # T110: a floor of worn flags of every size, not one slab
+            vv = -hd
+            while vv < hd - 0.05:
+                dv = min(hd - vv, hrng.uniform(0.45, 0.85))
+                uu = -hw + hrng.uniform(-0.3, 0.0)
+                while uu < hw - 0.05:
+                    du = min(hw - uu, hrng.uniform(0.5, 1.0))
+                    zt_ = hrng.uniform(0.05, 0.1)
+                    hewn("flag", P(Vector((uu + du / 2, vv + dv / 2, -0.06))), P(Vector((uu + du / 2, vv + dv / 2, zt_))),
+                         P(Vector((1, 0, 0))) - P(Vector((0, 0, 0))), du / 2 - 0.012, dv / 2 - 0.012, stone, hrng,
+                         chamf=0.03, jit=0.01, worn=0.0, real=1.5)
+                    uu += du
+                vv += dv
+        else:
+            box(-hw, hw, -hd, hd, 0, 0.1, stone)                                       # floor
         box(-hw, -hw + 0.45, -hd, hd, 0, STOREY, stone)
         box(-hw, hw, -hd, -hd + 0.45, 0, STOREY, stone)
         for side, half, other in (("y", hw, hd), ("x", hd, hw)):
             posts = [-half + 0.2, -half / 3, half / 3, half - 0.2]
-            fbox(side, -half, half, -0.34, -0.04, STOREY - 0.3, STOREY, timber)        # wall plate
-            for a in posts:
+            if village:                                   # T110: the forge front hewn (Gate 13c's art lead: "plain square posts")
+                along = P(S(side, 1, 0, 0)) - P(S(side, 0, 0, 0))
+                hewn("plate", P(S(side, -half - 0.02, -0.19, STOREY - 0.15)), P(S(side, half + 0.02, -0.19, STOREY - 0.15)),
+                     Vector((0, 0, 1)), 0.15, 0.15, timber, hrng, chamf=0.035, jit=0.012, sag=0.035, worn=0.02)
+                for a in posts:
+                    hewn("footing", P(S(side, a + hrng.normal(0, 0.03), -0.18, -0.08)), P(S(side, a, -0.18, hrng.uniform(0.24, 0.32))),
+                         along, hrng.uniform(0.19, 0.24), hrng.uniform(0.18, 0.23), stone, hrng, chamf=0.07, jit=0.025,
+                         worn=0.03, real=1.5)
+                    lean = Vector((hrng.normal(0, 0.03), hrng.normal(0, 0.03), 0))
+                    hewn("post", P(S(side, a, -0.19, 0.26)), P(S(side, a, -0.19, STOREY - 0.28)) + lean, along,
+                         0.11 + hrng.uniform(-0.01, 0.01), 0.11 + hrng.uniform(-0.01, 0.01), timber, hrng,
+                         chamf=0.03, jit=0.01, worn=0.02)
+            else:
+                fbox(side, -half, half, -0.34, -0.04, STOREY - 0.3, STOREY, timber)    # wall plate
+            for a in (posts if not village else ()):
                 fbox(side, a - 0.2, a + 0.2, -0.38, 0.02, 0, 0.3, stone)               # footing
                 fbox(side, a - 0.11, a + 0.11, -0.3, -0.08, 0.3, STOREY - 0.3, timber)
             for a0, a1 in zip(posts, posts[1:]):                                       # knee braces both ends
@@ -1230,7 +1289,9 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         if blk["main"]:                                                          # the sag follows the main range's ridge
             sag = ((rv0 + blk["o"][0], rv1 + blk["o"][0]), "u") if blk["swap"] else ((rv0, rv1), "v")
         boards = village and not thatchm and not turfm                            # kit pilot: modelled boards
-        if (layout == "smithy" or boards) and village and K["worn"]:
+        if boards and village:
+            board_age(roofm)                                                         # T110: per board tone, moss low
+        elif layout == "smithy" and village and K["worn"]:
             roof_age(roofm, ze, ze + (zr - ze) / 3)                                  # T86: the plank roof weathered and mossy
         if thatchm:
             if village and blk["main"]:
@@ -1248,8 +1309,10 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
             # kit: under the boards a thin deck 0.1 m down, so crooked()'s warp (coarser on the deck) never pokes it through
             d0, rt = (0.1, 0.05) if boards else (0.0, ROOF_T)
-            prof = [(ue, ze - d0 / math.cos(PITCH)), (um, zr - d0 / math.cos(PITCH)), (um, zr - (d0 + rt) / math.cos(PITCH)),
-                    (ue, ze - (d0 + rt) / math.cos(PITCH))]
+            back = 0.2 if boards else 0.0                                         # T110: the deck stops short of the
+            ud, zd = ue - sgn * back * math.cos(PITCH), ze + back * math.sin(PITCH)  # ragged eave, out of sight under it
+            prof = [(ud, zd - d0 / math.cos(PITCH)), (um, zr - d0 / math.cos(PITCH)), (um, zr - (d0 + rt) / math.cos(PITCH)),
+                    (ud, zd - (d0 + rt) / math.cos(PITCH))]
             extrude([Vector((a, rv0, z)) for a, z in prof], Vector((0, rv1 - rv0, 0)), timber)
             nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
             slope = math.hypot(abs(um - ue), zr - ze)
@@ -1434,51 +1497,143 @@ def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
 
 
 def board_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
-    """Kit pilot (after T91): a board-and-batten roof, as modelled as the thatch. Boards about 0.3 m wide run from the
-    eave to the ridge on the deck, their feet ragged and a few curling up; a batten over every joint and a wider one
-    along each verge. Each board shows one plank of the photo (its grain down the slope). Same coordinates as
-    thatch_roof(); the ridge board and the deck are timber_house()'s."""
+    """Kit pilot (after T91): a board-and-batten roof, as modelled as the thatch. Boards run from the eave to the
+    ridge on the deck, a batten over every joint and a wider one along each verge. Each board shows one plank of the
+    photo (its grain down the slope). Same coordinates as thatch_roof(); the ridge board and the deck are
+    timber_house()'s. T110 (Gate 13c's art lead: "one width, dead straight and evenly spaced"): boards of varied width
+    (0.2-0.42 m) and tone, bowed a little along the slope; a few slipped down (the deck dark at their heads), broken
+    short at the eave, or patched with a fresher piece; the eave ragged; battens wandering and a few broken. Every
+    vertex carries `tone` (the board's colour) and `up` (0 at the eave, 1 at the ridge) for board_age()."""
     rng = np.random.default_rng(seed + 101)
     M = TILE_M * math.sqrt(2)
     rm = mat.get("real_m", 2.0)
     BT, BAT_W, BAT_T, LIFT = 0.025, 0.09, 0.035, 0.006
     span = rv1 - rv0
-    nb = max(2, round(span / 0.33))
-    pb = span / nb
     for sgn, ue in ((-1, ru0 - eave), (1, ru1 + eave)):
         n = Vector((sgn * math.sin(pitch), 0.0, math.cos(pitch)))
         up = Vector((um - ue, 0.0, zr - ze))
         L = up.length
         up /= L
-        V, F, UV = [], [], []
+        V, F, UV, TONE, UP = [], [], [], [], []
 
-        def strip(va, vb, s0, s1, h0, t, curl, u0, ut, v0):
+        def strip(va, vb, s0, s1, h0, t, curl, u0, ut, v0, tone, bow=0.0, skew=0.0):
             """One board or batten: a box along the slope from s0 to s1 (m from the eave), across va..vb, from h0 to
-            h0 + t above the deck; its foot lifted by `curl`. Top, both sides and the foot's end."""
-            nseg = max(2, int((s1 - s0) / 0.5))
+            h0 + t above the deck; its foot lifted by `curl`; bowed across by `bow` mid-slope, sheared by `skew` over
+            its length. Top, both sides and both ends."""
+            nseg = max(3, int((s1 - s0) / 0.4))
             first = len(V)
             for k in range(nseg + 1):
-                s = s0 + (s1 - s0) * k / nseg
+                f = k / nseg
+                s = s0 + (s1 - s0) * f
                 c = curl * max(0.0, 1.0 - (s - s0) / 0.8) ** 2
+                dv = bow * math.sin(math.pi * f) + skew * f
                 for vv, h in ((va, 0.0), (va, t), (vb, t), (vb, 0.0)):
-                    V.append(P2(Vector((ue, vv, ze)) + up * s + n * (h0 + h + c), M))
+                    V.append(P2(Vector((ue, vv + dv, ze)) + up * s + n * (h0 + h + c), M))
                     UV.append((u0 + (vv - va) / max(vb - va, 1e-3) * ut, v0 + s / rm))
+                    TONE.append(tone)
+                    UP.append(min(1.0, max(0.0, s / L)))
             for k in range(nseg):
                 a, b = first + 4 * k, first + 4 * (k + 1)
                 quads = ((a + 1, a + 2, b + 2, b + 1), (a, a + 1, b + 1, b), (a + 2, a + 3, b + 3, b + 2))
                 F.extend(q if sgn > 0 else q[::-1] for q in quads)
+            e = first + 4 * nseg
             F.append((first, first + 3, first + 2, first + 1) if sgn > 0 else (first + 1, first + 2, first + 3, first))
+            F.append((e + 1, e + 2, e + 3, e) if sgn > 0 else (e, e + 3, e + 2, e + 1))
 
-        for i in range(nb):                                                        # the boards
-            va, vb = rv0 + i * pb + 0.015, rv0 + (i + 1) * pb - 0.015
-            curl = rng.uniform(0.01, 0.035) if rng.random() < 0.18 else 0.0
-            strip(va, vb, -rng.uniform(0.02, 0.1), L - 0.01, LIFT, BT, curl, rng.uniform(0, 0.9), 0.08, rng.uniform(0, 1))
-        for i in range(nb + 1):                                                    # battens over the joints, verges wider
-            vc = rv0 + i * pb
-            hw_ = 0.07 if i in (0, nb) else BAT_W / 2
-            strip(vc - hw_, vc + hw_, -rng.uniform(0.0, 0.06), L - 0.01, LIFT + BT, BAT_T, 0.0, rng.uniform(0, 0.95),
-                  0.04, rng.uniform(0, 1))
-        mesh_from("roofboards", V, F, mat, lambda k: UV[k])
+        def shade():
+            """A board's colour: the same brown, a little greyer or warmer, lighter or darker (weathered unevenly)."""
+            v = rng.uniform(0.72, 1.18)
+            grey = rng.uniform(0.0, 0.35)
+            return (v * (1 - grey * 0.1), v * (1 - grey * 0.02), v * (1 + grey * 0.12), 1.0)
+
+        widths = []                                                               # boards of varied width
+        while sum(widths) < span:
+            widths.append(rng.uniform(0.2, 0.42))
+        widths = [w * span / sum(widths) for w in widths]
+        edges = [rv0 + sum(widths[:i]) for i in range(len(widths) + 1)]
+        for i in range(len(widths)):                                              # the boards
+            va, vb = edges[i] + rng.uniform(0.008, 0.02), edges[i + 1] - rng.uniform(0.008, 0.02)
+            curl = rng.uniform(0.01, 0.04) if rng.random() < 0.2 else 0.0
+            tone = shade()
+            bow = rng.normal(0, 0.012)
+            r = rng.random()
+            s0, s1 = -rng.uniform(0.0, 0.17), L - 0.01                            # a ragged eave
+            if r < 0.09 and 0 < i < len(widths) - 1:                              # slipped: down the slope, askew
+                sl = rng.uniform(0.14, 0.32)
+                s0, s1 = s0 - sl, s1 - sl
+                bow += rng.normal(0, 0.02)
+                skew = rng.choice((-1, 1)) * rng.uniform(0.02, 0.05)
+                tone = tuple(c * 0.85 for c in tone[:3]) + (1.0,)
+            else:
+                skew = 0.0
+                if r < 0.2:                                                       # broken short at the eave
+                    s0 = rng.uniform(0.12, 0.45)
+            strip(va, vb, s0, s1, LIFT, BT, curl, rng.uniform(0, 0.9), 0.08, rng.uniform(0, 1), tone, bow, skew)
+            if rng.random() < 0.12:                                               # a patch: a fresher piece nailed over
+                p0 = rng.uniform(0.3, L * 0.6)
+                fresh = (rng.uniform(1.15, 1.35), rng.uniform(1.05, 1.2), rng.uniform(0.85, 0.95), 1.0)
+                strip(va - 0.03, vb + 0.03, p0, min(L - 0.2, p0 + rng.uniform(0.5, 1.1)), LIFT + BT, 0.02, 0.0,
+                      rng.uniform(0, 0.9), 0.08, rng.uniform(0, 1), fresh, 0.0, rng.normal(0, 0.03))
+        for i, vc in enumerate(edges):                                            # battens over the joints, verges wider
+            hw_ = 0.07 if i in (0, len(widths)) else BAT_W / 2 * rng.uniform(0.8, 1.2)
+            s0 = -rng.uniform(0.0, 0.12)
+            if 0 < i < len(widths) and rng.random() < 0.15:                       # a broken batten
+                s0 = rng.uniform(0.3, 1.2)
+            strip(vc - hw_, vc + hw_, s0, L - 0.01, LIFT + BT, BAT_T, 0.0, rng.uniform(0, 0.95), 0.04,
+                  rng.uniform(0, 1), shade(), rng.normal(0, 0.015) if 0 < i < len(widths) else 0.0)
+        o = mesh_from("roofboards", V, F, mat, lambda k: UV[k])
+        ta = o.data.color_attributes.new("tone", "FLOAT_COLOR", "POINT")
+        ta.data.foreach_set("color", [c for t in TONE for c in t])
+        ua = o.data.attributes.new("up", "FLOAT", "POINT")
+        ua.data.foreach_set("value", UP)
+
+
+def board_age(mat):
+    """T110: the board roof's colour: the photo muted, each board its own tone (`tone`), darker and mossy only low
+    on the slope (`up` from board_roof): moss in clumps at the eave thinning to none by half way up, never at the
+    ridge."""
+    if mat.get("aged"):
+        return
+    mat["aged"] = 1
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Saturation"].default_value = 0.6                                   # no green of the photo's own
+    nt.links.new(src, hs.inputs["Color"])
+    nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+    tone = nt.nodes.new("ShaderNodeAttribute")
+    tone.attribute_name = "tone"
+    _mixcol(mat, _ramp(nt, tone.outputs["Alpha"], 0.0, 1.0), tone.outputs["Color"], "MULTIPLY")
+    up = nt.nodes.new("ShaderNodeAttribute")
+    up.attribute_name = "up"
+    low = _ramp(nt, up.outputs["Fac"], 0.5, 0.0)                                  # 1 at the eave, 0 half way up
+    sq = nt.nodes.new("ShaderNodeMath")
+    sq.operation, sq.inputs[1].default_value = "POWER", 1.6
+    nt.links.new(low, sq.inputs[0])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 3.0
+    nz.inputs["Detail"].default_value = 8
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    fine = nt.nodes.new("ShaderNodeTexNoise")
+    fine.inputs["Scale"].default_value = 22
+    nt.links.new(geo.outputs["Position"], fine.inputs["Vector"])
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "ADD"
+    nt.links.new(nz.outputs["Fac"], add.inputs[0])
+    nt.links.new(sq.outputs[0], add.inputs[1])
+    add2 = nt.nodes.new("ShaderNodeMath")
+    add2.operation = "MULTIPLY_ADD"
+    nt.links.new(fine.outputs["Fac"], add2.inputs[0])
+    add2.inputs[1].default_value = 0.25
+    nt.links.new(add.outputs[0], add2.inputs[2])
+    moss_f = _ramp(nt, add2.outputs[0], 1.02, 1.2)                                 # clumps where noise + low is high
+    age = nt.nodes.new("ShaderNodeMath")
+    age.operation, age.inputs[1].default_value = "MULTIPLY", 0.45
+    nt.links.new(sq.outputs[0], age.inputs[0])
+    _mixcol(mat, age.outputs[0], (0.03, 0.028, 0.022))                             # damp and dark at the eave
+    _mixcol(mat, moss_f, (0.05, 0.07, 0.025))                                      # moss, dull olive
 
 
 def turf_roof(mat, earth, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
@@ -1604,6 +1759,116 @@ def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0, axis="v"):
         me.update()
 
 
+def sea_foot(mat, strength=1.0):
+    """T110: a sea-washed foot: dark olive weed up to ~0.8 m (its top edge broken), and above it a patchy white salt
+    crust fading out by ~2.6 m."""
+    nt = mat.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 4.0
+    nz.inputs["Detail"].default_value = 6
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    zj = nt.nodes.new("ShaderNodeMath")
+    zj.operation = "MULTIPLY_ADD"
+    nt.links.new(nz.outputs["Fac"], zj.inputs[0])
+    zj.inputs[1].default_value = 0.7
+    nt.links.new(sep.outputs["Z"], zj.inputs[2])                                 # z + 0.7 noise: a broken line
+    weed = _ramp(nt, zj.outputs[0], 1.25, 0.85)
+    patch = nt.nodes.new("ShaderNodeTexNoise")
+    patch.inputs["Scale"].default_value = 9.0
+    nt.links.new(geo.outputs["Position"], patch.inputs["Vector"])
+    salt_p = _ramp(nt, patch.outputs["Fac"], 0.5, 0.66)
+    rise = _ramp(nt, zj.outputs[0], 1.2, 1.6)
+    fall = _ramp(nt, zj.outputs[0], 3.1, 2.3)
+    band = nt.nodes.new("ShaderNodeMath")
+    band.operation = "MULTIPLY"
+    nt.links.new(rise, band.inputs[0])
+    nt.links.new(fall, band.inputs[1])
+    salt = nt.nodes.new("ShaderNodeMath")
+    salt.operation = "MULTIPLY"
+    nt.links.new(band.outputs[0], salt.inputs[0])
+    nt.links.new(salt_p, salt.inputs[1])
+    sk = nt.nodes.new("ShaderNodeMath")
+    sk.operation, sk.inputs[1].default_value = "MULTIPLY", 0.55 * strength
+    nt.links.new(salt.outputs[0], sk.inputs[0])
+    _mixcol(mat, sk.outputs[0], (0.62, 0.62, 0.58))                              # salt
+    wk = nt.nodes.new("ShaderNodeMath")
+    wk.operation, wk.inputs[1].default_value = "MULTIPLY", 0.9 * strength
+    nt.links.new(weed, wk.inputs[0])
+    _mixcol(mat, wk.outputs[0], (0.028, 0.036, 0.016))                           # weed, dark olive
+
+
+def rundown(mat):
+    """T110: rain run down a tall wall: long vertical streaks of grime (noise stretched along z), uneven over the wall,
+    so the wash is not one even blotch from foot to top."""
+    nt = mat.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (5.0, 5.0, 0.35)
+    nt.links.new(geo.outputs["Position"], mp.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 1.6
+    nz.inputs["Detail"].default_value = 4
+    nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+    big = nt.nodes.new("ShaderNodeTexNoise")
+    big.inputs["Scale"].default_value = 0.25
+    nt.links.new(geo.outputs["Position"], big.inputs["Vector"])
+    st = _ramp(nt, nz.outputs["Fac"], 0.5, 0.72)
+    bg = _ramp(nt, big.outputs["Fac"], 0.35, 0.65)
+    m = nt.nodes.new("ShaderNodeMath")
+    m.operation = "MULTIPLY"
+    nt.links.new(st, m.inputs[0])
+    nt.links.new(bg, m.inputs[1])
+    k = nt.nodes.new("ShaderNodeMath")
+    k.operation, k.inputs[1].default_value = "MULTIPLY", 0.4
+    nt.links.new(m.outputs[0], k.inputs[0])
+    _mixcol(mat, k.outputs[0], (0.2, 0.19, 0.17))
+
+
+def hewn(name, p0, p1, e1, w, h, mat, rng, chamf=0.025, jit=0.01, sag=0.0, worn=0.015, real=1.8):
+    """T110: a hewn timber or a dressed stone, swept along p0 -> p1 (world points): its section a rectangle of half
+    sizes w (along e1, across the axis) by h, its arrises chamfered by ~`chamf` and chipped here and there (the cut
+    wanders along the length), its faces uneven by ~`jit` (each side its own slow wave), its ends worn smaller, a
+    `sag` (m) down at mid-length. The photo runs along the length at real size. Gate 13c's art lead: "plain square
+    posts", "an even plinth band"."""
+    a = p1 - p0
+    L = a.length
+    a = a / L
+    e1 = (e1 - a * e1.dot(a)).normalized()
+    e2 = a.cross(e1)
+    nseg = max(2, int(L / 0.22))
+    ph = rng.uniform(0, math.tau, (4, 2))
+    amp = rng.uniform(0.4, 1.0, (4, 2)) * jit
+    kc = rng.uniform(0.6, 1.5, 4)
+    V, F, UV = [], [], []
+    for k in range(nseg + 1):
+        t = k / nseg
+        side = [amp[i, 0] * math.sin(ph[i, 0] + t * L * 2.1) + amp[i, 1] * math.sin(ph[i, 1] + t * L * 5.3) for i in range(4)]
+        c = [chamf * kc[i] * (1.0 + (rng.uniform(0.5, 1.8) if rng.random() < 0.18 else 0.0)) for i in range(4)]
+        end = worn if k in (0, nseg) else 0.0
+        W = [w + side[0] - end, h + side[1] - end, w + side[2] - end, h + side[3] - end]    # +e1, +e2, -e1, -e2
+        ring = [(W[0] - c[0], W[1]), (-W[2] + c[1], W[1]), (-W[2], W[1] - c[1]), (-W[2], -W[3] + c[2]),
+                (-W[2] + c[2], -W[3]), (W[0] - c[3], -W[3]), (W[0], -W[3] + c[3]), (W[0], W[1] - c[0])]
+        ctr = p0 + a * (t * L) - Vector((0, 0, sag * math.sin(math.pi * t)))
+        per = 0.0
+        for i in range(9):
+            x, y = ring[i % 8]
+            if i:
+                per += math.hypot(x - ring[i - 1][0], y - ring[i - 1][1])
+            V.append(ctr + e1 * x + e2 * y)
+            UV.append((per / real, t * L / real))
+    for k in range(nseg):
+        for i in range(8):
+            a0, b0 = k * 9 + i, (k + 1) * 9 + i
+            F.append((a0, a0 + 1, b0 + 1, b0))
+    F.append(tuple(range(7, -1, -1)))
+    F.append(tuple(nseg * 9 + i for i in range(8)))
+    off = rng.uniform(0, 1, 2)
+    return mesh_from(name, V, F, mat, lambda k: (UV[k][0] + off[0], UV[k][1] + off[1]))
+
+
 LH_TALL = 25.2          # T100: the lighthouse's canvas height (m): twice T93c's 12.6, its top at ~24.9 m
 
 
@@ -1618,6 +1883,7 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     six-sided tower, one arris running up its front from the storey's corner to the lantern; hexagonal gallery,
     lantern and dome; ~24.5 m in all; the door on the south face (grid +y) over the ledge. The lantern's centre goes to
     LANTERN (lit at night like T90's door lanterns). Returns the height for the canvas."""
+    BLOCK.update(o=(0.0, 0.0), swap=False)      # T110: hewn() and add_quad() read it; a kit run may leave an L's here
     ZP, A0, A1, RC = 0.6, 3.0, 2.96, 0.45      # the plinth's top; the storey's half-sides at its foot and top; its corners
     zc, zt, zg = 3.6, 6.0, 19.1                # the storey's top, the broaches' top (the six sides' foot), the gallery
     H0, H1 = 2.5, 1.95                         # the six-sided tower's corner radii at its foot and under the gallery
@@ -1628,10 +1894,15 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     stone = mat_image("lh_foot", "field", rough=0.95)
     weather(stone, 0.0, 0.6, 0.45, 1.0)
     moss(stone)
-    iron = mat_colour("iron", (0.06, 0.06, 0.06), 0.55, 0.7)
+    sea_foot(wallm, 1.0)                       # T110 (Gate 13c's art lead: "looks new"): the sea-washed foot,
+    sea_foot(stone, 0.7)                       # run-down streaks over the wash
+    rundown(wallm)
+    iron = mat_colour("iron", (0.075, 0.058, 0.048), 0.62, 0.5)
     lead = mat_colour("lead", (0.12, 0.14, 0.14), 0.45, 0.4)
     glass = mat_colour("glass", (0.09, 0.11, 0.12), 0.08, 0.0)
-    dark = mat_colour("slit", (0.02, 0.02, 0.02), 0.9)
+    dark = mat_colour("slit", (0.045, 0.05, 0.055), 0.12)   # T110: glazed, deep in its reveal (no flat black hole)
+    rust = streak_mat((0.11, 0.036, 0.012), 0.75, "rust")
+    drip = streak_mat()
     door = mat_image("lh_door", "timber_dark", rough=0.8)
     Q = math.sqrt(2)
     N = 128                                    # columns round the wall, at equal fractions of each ring's length
@@ -1710,8 +1981,9 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
         o.scale = size
         o.data.materials.append(mat)
         return o
-    def facets(name, polys, mat, real=2.0):
-        """Flat stone faces, each with its photo laid on at real size in its own plane (seams fall on the arrises)."""
+    def facets(name, polys, mat, real=2.0, bevel=0.0):
+        """Flat stone faces, each with its photo laid on at real size in its own plane (seams fall on the arrises).
+        T110: `bevel` softens the arrises (m; Gate 13c's art lead: "razor corners")."""
         V, F, UV = [], [], []
         for poly in polys:
             pts = [Vector(p) for p in poly]
@@ -1722,15 +1994,24 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
             for p in pts:
                 V.append(tuple(p))
                 UV.append((p.dot(t) / real, p.z / real))
-        return mesh(name, V, F, UV, mat, False)
+        ob = mesh(name, V, F, UV, mat, False)
+        if bevel:
+            bm = bmesh.new()
+            bm.from_mesh(ob.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+            eds = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(14)]
+            bmesh.ops.bevel(bm, geom=eds, offset=bevel, segments=3, profile=0.5, affect="EDGES", clamp_overlap=True)
+            bm.to_mesh(ob.data)
+            bm.free()
+        return ob
 
     def hexagon(r, z):                         # its corners at 30 + 60k degrees: one toward the camera (-90)
         return [Vector((math.cos(math.radians(30 + 60 * k)) * r, math.sin(math.radians(30 + 60 * k)) * r, z)) for k in range(6)]
 
-    def prism(name, r0, r1, z0, z1, mat, real=2.0, cap=True):
+    def prism(name, r0, r1, z0, z1, mat, real=2.0, cap=True, bevel=0.0):
         b, t = hexagon(r0, z0), hexagon(r1, z1)
         polys = [[b[k], b[(k + 1) % 6], t[(k + 1) % 6], t[k]] for k in range(6)]
-        return facets(name, polys + ([t] if cap else []), mat, real)
+        return facets(name, polys + ([t] if cap else []), mat, real, bevel)
 
     def hull(B, zb, T, zh):
         """The planes joining two convex rings (counter-clockwise, B below at zb, T above at zh): every face holds an
@@ -1757,10 +2038,11 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     loft("plinth", [(0.0, pts, ln), (ZP, pts2, ln2)], stone, real=1.6)
     sq0, sq1 = square(A0), square(A1)
     loft("storey", [(ZP, *sq0), (zc, *sq1)], wallm)
-    facets("broaches", hull([Vector((p.x, p.y)) for p in sq1[0]], zc, [Vector((p.x, p.y)) for p in hexagon(H0, 0)], zt), wallm)
-    prism("tower", H0, H1, zt, zg, wallm, cap=False)
-    prism("t_corbel", H1 + 0.04, H1 + 0.62, zg - 0.85, zg, stone, real=1.6, cap=False)
-    prism("t_gallery", H1 + 0.68, H1 + 0.68, zg, zg + 0.24, stone, real=1.6)
+    facets("broaches", hull([Vector((p.x, p.y)) for p in sq1[0]], zc, [Vector((p.x, p.y)) for p in hexagon(H0, 0)], zt), wallm,
+           bevel=0.08)
+    prism("tower", H0, H1, zt, zg, wallm, cap=False, bevel=0.09)
+    prism("t_corbel", H1 + 0.04, H1 + 0.62, zg - 0.85, zg, stone, real=1.6, cap=False, bevel=0.05)
+    prism("t_gallery", H1 + 0.68, H1 + 0.68, zg, zg + 0.24, stone, real=1.6, bevel=0.04)
     zl = zg + 0.24
     hx = hexagon(H1 + 0.58, 0)                             # the gallery rail: true height (1 m), posts every ~0.4 m
     for k in range(6):
@@ -1773,7 +2055,7 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
         for zr in (zl + 0.52, zl + 1.0):
             box("rail", iron, (lng + 0.05, 0.05, 0.05), (mid.x, mid.y, zr), ang)
     RG = 1.5                                               # the lantern room: six-sided, a stone base, 2.2 m of glazing
-    prism("lantern_wall", RG + 0.05, RG + 0.05, zl, zl + 0.6, stone, real=1.6)
+    prism("lantern_wall", RG + 0.05, RG + 0.05, zl, zl + 0.6, stone, real=1.6, bevel=0.04)
     prism("lantern_glass", RG, RG, zl + 0.6, zl + 2.8, glass, cap=False)
     for k, p in enumerate(hexagon(RG + 0.01, zl + 1.7)):   # the mullions at its corners and the iron bands round it
         box("mullion", iron, (0.09, 0.09, 2.2), p, math.radians(30 + 60 * k))
@@ -1796,23 +2078,66 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
         nn = Vector((math.cos(face), math.sin(face), 0))
         t = Vector((-nn.y, nn.x, 0))
         return nn, t, nn * (half(z) + out) + t * off + Vector((0, 0, z))
+    lrng = np.random.default_rng(110)
+
+    def surround(nn, t, p, w, h, depth, jw, lh, sill_out):
+        """T110: an opening set in a reveal (Gate 13c's art lead: "flat black holes"): dressed jambs, a lintel and a
+        sill standing `depth` m proud of the wall at p (the opening's centre on the wall's face), chamfered and worn;
+        the opening itself stays on the wall's face, so its sides and sill show their depth."""
+        up = Vector((0, 0, 1))
+        c = nn * (depth / 2 - 0.04)
+        for sg in (-1, 1):
+            q = p + t * sg * (w / 2 + jw / 2) + c
+            hewn("jamb", q - up * (h / 2 + 0.02), q + up * (h / 2 + lh * 0.3), t, jw / 2, depth / 2 + 0.04, stone, lrng,
+                 chamf=0.025, jit=0.008, worn=0.01, real=1.6)
+        q = p + up * (h / 2 + lh / 2) + c
+        hewn("lintel", q - t * (w / 2 + jw + 0.04), q + t * (w / 2 + jw + 0.04), up, lh / 2, depth / 2 + 0.04, stone, lrng,
+             chamf=0.03, jit=0.008, worn=0.015, real=1.6)
+        if sill_out:
+            q = p - up * (h / 2 + 0.05) + nn * (depth / 2 + sill_out / 2 - 0.04)
+            hewn("sill", q - t * (w / 2 + jw + 0.02), q + t * (w / 2 + jw + 0.02), up, 0.05, depth / 2 + sill_out / 2 + 0.04,
+                 stone, lrng, chamf=0.02, jit=0.006, worn=0.01, real=1.6)
+            b = p - up * (h / 2 + 0.1) + nn * 0.012                               # its run-off below
+            ln = lrng.uniform(0.7, 1.4)
+            add_quad("drip", [b - t * (w / 2 + 0.12) - up * ln, b + t * (w / 2 + 0.12) - up * ln, b + t * (w / 2 + 0.12),
+                              b - t * (w / 2 + 0.12)], [(0, 0), (1, 0), (1, 1), (0, 1)], drip)
+
     nn, t, p = on_face(S, -0.6, ZP + 1.0, 0.02)
     add_quad("door", [p - t * 0.5 + Vector((0, 0, -1.0)), p + t * 0.5 + Vector((0, 0, -1.0)), p + t * 0.5 + Vector((0, 0, 1.05)),
                       p - t * 0.5 + Vector((0, 0, 1.05))], [(0, 0), (1, 0), (1, 1), (0, 1)], door)
-    nn, t, p = on_face(S, -0.6, ZP + 2.18, 0.08)
-    box("hood", stone, (0.2, 1.3, 0.14), p, S)
+    nn, t, p = on_face(S, -0.6, ZP + 1.02, 0.0)
+    surround(nn, t, p, 1.0, 2.05, 0.2, 0.22, 0.3, 0.0)
+    nn, t, p = on_face(S, -0.6, ZP + 2.5, 0.2)
+    box("hood", stone, (0.2, 1.6, 0.14), p, S)
     box("step", stone, (0.5, 1.15, 0.34), nn * 3.32 + t * -0.6 + Vector((0, 0, 0.17)), S)
-    slit = lambda p, t: add_quad("slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)),
-                                          p + t * 0.11 + Vector((0, 0, 0.36)), p - t * 0.11 + Vector((0, 0, 0.36))],
-                                 [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
+
+    def slit(p, t, nn):
+        add_quad("slit", [p - t * 0.11 + Vector((0, 0, -0.36)), p + t * 0.11 + Vector((0, 0, -0.36)),
+                          p + t * 0.11 + Vector((0, 0, 0.36)), p - t * 0.11 + Vector((0, 0, 0.36))],
+                 [(0, 0), (1, 0), (1, 1), (0, 1)], dark)
+        surround(nn, t, p - nn * 0.015, 0.22, 0.72, 0.13, 0.13, 0.17, 0.06)
     for face, off, z in ((S, 1.3, 1.6), (E, -0.4, 1.6)):
         nn, t, p = on_face(face, off, ZP + z, 0.015)
-        slit(p, t)
+        slit(p, t, nn)
     inr = lambda z: (H0 + (H1 - H0) * (z - zt) / (zg - zt)) * math.cos(math.pi / 6)
     for face, off, z in ((-2 * math.pi / 3, 0.25, 1.8), (-math.pi / 3, -0.3, 4.8), (-2 * math.pi / 3, -0.2, 7.8), (-math.pi / 3, 0.25, 10.6)):
         nn = Vector((math.cos(face), math.sin(face), 0))  # the two faces either side of the front arris
         t = Vector((-nn.y, nn.x, 0))
-        slit(nn * (inr(zt + z) + 0.015) + t * off + Vector((0, 0, zt + z)), t)
+        slit(nn * (inr(zt + z) + 0.015) + t * off + Vector((0, 0, zt + z)), t, nn)
+    # T110: rust run down from the gallery's iron over the tower's faces the camera sees (Gate 13c's art lead)
+    for face in (math.pi, -2 * math.pi / 3, -math.pi / 3, 0.0):
+        nn = Vector((math.cos(face), math.sin(face), 0))
+        t = Vector((-nn.y, nn.x, 0))
+        for _ in range(4):
+            z1 = zg - 0.86
+            z0 = z1 - lrng.uniform(1.2, 4.5)
+            w_ = lrng.uniform(0.15, 0.5)
+            off = lrng.uniform(-0.6, 0.6)
+            pts = [nn * (inr(z0) + 0.012) + t * (off - w_ / 2) + Vector((0, 0, z0)),
+                   nn * (inr(z0) + 0.012) + t * (off + w_ / 2) + Vector((0, 0, z0)),
+                   nn * (inr(z1) + 0.012) + t * (off + w_ / 2) + Vector((0, 0, z1)),
+                   nn * (inr(z1) + 0.012) + t * (off - w_ / 2) + Vector((0, 0, z1))]
+            add_quad("rust", pts, [(0, 0), (1, 0), (1, 1), (0, 1)], rust)
     return zl + 5.15
 
 

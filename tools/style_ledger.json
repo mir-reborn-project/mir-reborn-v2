@@ -1,0 +1,1454 @@
+{
+ "sprites/barkeep": {
+  "date": "2026-12-03",
+  "hash": "64d113c856d4",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/boar": {
+  "date": "2026-12-03",
+  "hash": "f2ec219d7cbf",
+  "note": "rule 3: one even near-black, no bristle, crest, paler snout or mud; a dark silhouette (flat 55%)",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_bar": {
+  "date": "2026-12-03",
+  "hash": "52c357b97a65",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_bar2": {
+  "date": "2026-12-03",
+  "hash": "0135ba66c3db",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_e": {
+  "date": "2026-12-03",
+  "hash": "1a7751998306",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_stand": {
+  "date": "2026-12-03",
+  "hash": "c66ab8c991b4",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/drinker_w": {
+  "date": "2026-12-03",
+  "hash": "0235fbcea14a",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drinker_w2": {
+  "date": "2026-12-03",
+  "hash": "cbfab9c015fa",
+  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
+  "verdict": "REVISE"
+ },
+ "sprites/drowned": {
+  "date": "2026-12-03",
+  "hash": "1431a25a0a9d",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/farmer": {
+  "date": "2026-12-03",
+  "hash": "faf5325eaa12",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_ashcaller_f": {
+  "date": "2026-12-03",
+  "hash": "67a138c48048",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_ashcaller_m": {
+  "date": "2026-12-03",
+  "hash": "00ce8f57a9a1",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_saltbinder_f": {
+  "date": "2026-12-03",
+  "hash": "4af04d382785",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_saltbinder_m": {
+  "date": "2026-12-03",
+  "hash": "ce24ec559618",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_sellsword_f": {
+  "date": "2026-12-03",
+  "hash": "3559a1a8fc53",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/figure_sellsword_m": {
+  "date": "2026-12-03",
+  "hash": "cbbd141b86e2",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/fox": {
+  "date": "2026-12-03",
+  "hash": "4d3d8a63b7c2",
+  "note": "rules 1,4: bought pack in another style (fox.zip), glossy candy-red many-tailed fox; the board's No row",
+  "verdict": "REVISE"
+ },
+ "sprites/gravedigger": {
+  "date": "2026-12-03",
+  "hash": "4a293aee0571",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hare": {
+  "date": "2026-12-03",
+  "hash": "8e3fe01ce282",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_f_bare": {
+  "date": "2026-12-03",
+  "hash": "2210369ef565",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_f_ember": {
+  "date": "2026-12-03",
+  "hash": "d5f742996e63",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_f_leather": {
+  "date": "2026-12-03",
+  "hash": "eded4b7c7183",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_f_padded": {
+  "date": "2026-12-03",
+  "hash": "10c0e7391f49",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_bare": {
+  "date": "2026-12-03",
+  "hash": "2bfc155d196f",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_ember": {
+  "date": "2026-12-03",
+  "hash": "a32b3ba22b3b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_leather": {
+  "date": "2026-12-03",
+  "hash": "871a5677d83b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_ashcaller_m_padded": {
+  "date": "2026-12-03",
+  "hash": "b75848cb696b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_bare": {
+  "date": "2026-12-03",
+  "hash": "59ef33f7d7ce",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_ember": {
+  "date": "2026-12-03",
+  "hash": "607ee9d661ea",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_leather": {
+  "date": "2026-12-03",
+  "hash": "c0d4768885e4",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_f_padded": {
+  "date": "2026-12-03",
+  "hash": "805d95b8dd24",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_bare": {
+  "date": "2026-12-03",
+  "hash": "4ca8acef09da",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_ember": {
+  "date": "2026-12-03",
+  "hash": "54a90025af04",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_leather": {
+  "date": "2026-12-03",
+  "hash": "f84669f150da",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_saltbinder_m_padded": {
+  "date": "2026-12-03",
+  "hash": "87bf889a27fb",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_bare": {
+  "date": "2026-12-03",
+  "hash": "d8ead61f1eb7",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_ember": {
+  "date": "2026-12-03",
+  "hash": "93cb527eea5e",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_leather": {
+  "date": "2026-12-03",
+  "hash": "300ec8fcba2c",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_f_padded": {
+  "date": "2026-12-03",
+  "hash": "abe4c624fbf2",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_bare": {
+  "date": "2026-12-03",
+  "hash": "56983ed2710b",
+  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_ember": {
+  "date": "2026-12-03",
+  "hash": "30890a975af7",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_leather": {
+  "date": "2026-12-03",
+  "hash": "544486887214",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_sellsword_m_padded": {
+  "date": "2026-12-03",
+  "hash": "cb44c0c436ac",
+  "note": "rule 4: loud mustard-gold quilted jacket (pure colour 18%), not faded cloth",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_f_bronze": {
+  "date": "2026-12-03",
+  "hash": "5d3eeda8aedb",
+  "note": "rules 3,4: clean glossy even orange blade (sat 0.63); needs dull patinated bronze, worn edges; WEAPONS[bronze] also arms the sentry",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_f_fang": {
+  "date": "2026-12-03",
+  "hash": "5cc71649bcb6",
+  "note": "rules 2,5: flat dark-red blade fill (46% flat), five identical evenly spaced cone teeth",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_f_rusty": {
+  "date": "2026-12-03",
+  "hash": "14f8f89dcd12",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_w_f_sabre": {
+  "date": "2026-12-03",
+  "hash": "a8cd07b88532",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_w_m_bronze": {
+  "date": "2026-12-03",
+  "hash": "df04427f7601",
+  "note": "rules 3,4: clean glossy even orange blade (sat 0.63); needs dull patinated bronze, worn edges; WEAPONS[bronze] also arms the sentry",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_m_fang": {
+  "date": "2026-12-03",
+  "hash": "ec05183b1302",
+  "note": "rules 2,5: flat dark-red blade fill (46% flat), five identical evenly spaced cone teeth",
+  "verdict": "REVISE"
+ },
+ "sprites/hero_w_m_rusty": {
+  "date": "2026-12-03",
+  "hash": "f54f9236e8f1",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hero_w_m_sabre": {
+  "date": "2026-12-03",
+  "hash": "dbc3e48a2edf",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/hind": {
+  "date": "2026-12-03",
+  "hash": "80e85d8bb063",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/merchant": {
+  "date": "2026-12-03",
+  "hash": "a4cfd53d4bf5",
+  "note": "rule 5: his pack is a bare box, square corners, one flat colour, no straps or sag (back views)",
+  "verdict": "REVISE"
+ },
+ "sprites/pianist": {
+  "date": "2026-12-03",
+  "hash": "73b658e15a36",
+  "note": "rules 2,5: his bench is a flat-brown slab on four square legs",
+  "verdict": "REVISE"
+ },
+ "sprites/rook": {
+  "date": "2026-12-03",
+  "hash": "e8d2e35d0cb8",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/sentry": {
+  "date": "2026-12-03",
+  "hash": "2a21e8749c90",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/skeleton": {
+  "date": "2026-12-03",
+  "hash": "fb212426e539",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/stag": {
+  "date": "2026-12-03",
+  "hash": "6f1834ceaa13",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/townsfolk": {
+  "date": "2026-12-03",
+  "hash": "bacd4cc10cde",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/townsfolk_f": {
+  "date": "2026-12-03",
+  "hash": "4e7041d89c71",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "sprites/warden": {
+  "date": "2026-12-03",
+  "hash": "292d6534cf08",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_chandler.png": {
+  "date": "2026-12-03",
+  "hash": "eb9191fc6d8c",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_cottage_a.png": {
+  "date": "2026-12-03",
+  "hash": "51378a2425f0",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_cottage_b.png": {
+  "date": "2026-12-03",
+  "hash": "f8367ed7d5a3",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_farmhouse.png": {
+  "date": "2026-12-03",
+  "hash": "78c03d311935",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_gull.png": {
+  "date": "2026-12-03",
+  "hash": "3f419d9f7838",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_lighthouse.png": {
+  "date": "2026-12-03",
+  "hash": "7e054c3b37ca",
+  "note": "rules 3,5: looks new, even grey blotches plinth to gallery, no damp, salt or weed at the foot, no rust under the gallery; razor corners, flat black holes for windows and door",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_loft.png": {
+  "date": "2026-12-03",
+  "hash": "92ba521d10c0",
+  "note": "rule 5: board roof of one width, dead straight and evenly spaced, moss sprinkled evenly; vary widths, slip or patch boards, ragged eave",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_netmender.png": {
+  "date": "2026-12-03",
+  "hash": "257500f57718",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_ropewalker.png": {
+  "date": "2026-12-03",
+  "hash": "65c399d58a7b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_shed.png": {
+  "date": "2026-12-03",
+  "hash": "79467018485c",
+  "note": "rule 5: board roof of one width, dead straight and evenly spaced, moss sprinkled evenly; vary widths, slip or patch boards, ragged eave",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_smithy.png": {
+  "date": "2026-12-03",
+  "hash": "a46d700f9ad7",
+  "note": "rule 5: the same board roof; the open forge front is plain square posts on a flat slab",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/bld_kit_townhouse.png": {
+  "date": "2026-12-03",
+  "hash": "1768448d62ec",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_townhouse_l.png": {
+  "date": "2026-12-03",
+  "hash": "d2d092e73f3f",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/bld_kit_warehouse.png": {
+  "date": "2026-12-03",
+  "hash": "0a177f3e94cb",
+  "note": "rule 5: the same board roof, moss to the ridge; long straight walls on an even plinth band read as a box",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/cave_mouth.png": {
+  "date": "2026-12-03",
+  "hash": "4cb4f26367c7",
+  "note": "rule 1: the board's No row: a hand-drawn hole with a flat gradient",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_branches.png": {
+  "date": "2026-12-03",
+  "hash": "63ae651f2cd0",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_fern.png": {
+  "date": "2026-12-03",
+  "hash": "10af0c92fe6f",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_flowers.png": {
+  "date": "2026-12-03",
+  "hash": "15572aef5a40",
+  "note": "T103: art lead PASS on draft 2 (t103_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_frost.png": {
+  "date": "2026-12-03",
+  "hash": "ab6c1ff0ce10",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_grass.png": {
+  "date": "2026-12-03",
+  "hash": "5d4c3b6edf29",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_hatch.png": {
+  "date": "2026-12-03",
+  "hash": "2d41ad891a73",
+  "note": "rules 3,5: clean square frame of one even tone, sharp corners, no grain or grime; a stray black V below the opening",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_heather.png": {
+  "date": "2026-12-03",
+  "hash": "395e746455e3",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_litter.png": {
+  "date": "2026-12-03",
+  "hash": "cf9feb1837d1",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_pebbles.png": {
+  "date": "2026-12-03",
+  "hash": "70fb51cb4445",
+  "note": "rule 1: painted grey ovals, no form or sun shadow; reads as dots beside decal_stones",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_reeds.png": {
+  "date": "2026-12-03",
+  "hash": "4721fb80009b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_rug.png": {
+  "date": "2026-12-03",
+  "hash": "6d035cc6dbfd",
+  "note": "T103: art lead PASS on draft 2 (t103_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_shells.png": {
+  "date": "2026-12-03",
+  "hash": "e6439a0d4674",
+  "note": "rule 1: painted cream ovals with a drawn outline, no shadow",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_shingle.png": {
+  "date": "2026-12-03",
+  "hash": "187f999ec595",
+  "note": "rule 1: painted ovals, the same stamped highlight on each",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/decal_sprouts.png": {
+  "date": "2026-12-03",
+  "hash": "b84328c1ac25",
+  "note": "T103: art lead PASS on draft 2 (t103_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_stones.png": {
+  "date": "2026-12-03",
+  "hash": "8f8cdd22a915",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_tuft.png": {
+  "date": "2026-12-03",
+  "hash": "a3e27b9ad40c",
+  "note": "T103: art lead PASS on draft 2 (t103_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_twigs.png": {
+  "date": "2026-12-03",
+  "hash": "9f78f9011ed8",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_weeds.png": {
+  "date": "2026-12-03",
+  "hash": "d2d12063bf39",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_wheat.png": {
+  "date": "2026-12-03",
+  "hash": "d14ab0c81176",
+  "note": "T103: art lead PASS on draft 2 (t103_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/decal_wrack.png": {
+  "date": "2026-12-03",
+  "hash": "d0e014ef4312",
+  "note": "rule 1: drawn in code, line strands and dot pods; should be a 3D decal",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/hedge_side.png": {
+  "date": "2026-12-03",
+  "hash": "81e75717b0e0",
+  "note": "rules 1,2,5: the board's No hedge: flat green stamped with hex dots; a bare green box, square lid, nothing over the lip",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/hedge_top.png": {
+  "date": "2026-12-03",
+  "hash": "f2b6919fdc83",
+  "note": "rules 1,2,5: the board's No hedge: flat green stamped with hex dots; a bare green box, square lid, nothing over the lip",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bar1x2.png": {
+  "date": "2026-12-03",
+  "hash": "4660e42bf22a",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bar2x1.png": {
+  "date": "2026-12-03",
+  "hash": "3e370ea52130",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_barrel.png": {
+  "date": "2026-12-03",
+  "hash": "d716ef2c39b6",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_barrow2x2.png": {
+  "date": "2026-12-03",
+  "hash": "8ddf7b7254da",
+  "note": "rules 5,2: plain grey cuboid stones, the mound's grass texture smeared and stretched",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bed2x1.png": {
+  "date": "2026-12-03",
+  "hash": "aeb4e2862d95",
+  "note": "rules 3,4: clean bright white sheet and pillow, reads new",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bench.png": {
+  "date": "2026-12-03",
+  "hash": "151ce294e543",
+  "note": "rule 5: three bare square slabs, no bevel, wear or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_bench1x2.png": {
+  "date": "2026-12-03",
+  "hash": "22c474513090",
+  "note": "rules 5,3: flat evenly painted maroon panels, square edges, no chips (flat 64%)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_burnt.png": {
+  "date": "2026-12-03",
+  "hash": "9c210d100458",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_bush.png": {
+  "date": "2026-12-03",
+  "hash": "cff67cc4286b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_cairn.png": {
+  "date": "2026-12-03",
+  "hash": "39ca954ca320",
+  "note": "rule 5: a heap of identical grey cubes",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_chair.png": {
+  "date": "2026-12-03",
+  "hash": "b84899dbb213",
+  "note": "rules 3,4: spotless bright-white paint",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_chest.png": {
+  "date": "2026-12-03",
+  "hash": "bf4a1daad894",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_counter1x2.png": {
+  "date": "2026-12-03",
+  "hash": "5e994a6382ca",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_counter2x1.png": {
+  "date": "2026-12-03",
+  "hash": "3b6dcf5865ae",
+  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_crates.png": {
+  "date": "2026-12-03",
+  "hash": "9a90a7a3be33",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_deadtree.png": {
+  "date": "2026-12-03",
+  "hash": "e42293034073",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_fishing_boat.png": {
+  "date": "2026-12-03",
+  "hash": "508509717b57",
+  "note": "rules 2,5: untextured primitives: smooth tan sail cylinder, flat slab net with cube floats, plain frames, clean cream gunwale",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_goods.png": {
+  "date": "2026-12-03",
+  "hash": "d3cb46397a37",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_handcart.png": {
+  "date": "2026-12-03",
+  "hash": "ae2a4d2105e2",
+  "note": "rule 5: dead-straight square planks, square shafts and legs, dark disc wheels; nothing worn",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_haystack.png": {
+  "date": "2026-12-03",
+  "hash": "c3cee8642a66",
+  "note": "T104: art lead PASS on the ricks and scarecrow (draft 2), the ship by the owner at draft 4",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_hearth1x2.png": {
+  "date": "2026-12-03",
+  "hash": "4a59f87b1bf1",
+  "note": "rule 5: breast, jambs and mantel bare square boxes; flat orange firebox",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_hearth1x3.png": {
+  "date": "2026-12-03",
+  "hash": "74bc32f57a40",
+  "note": "rule 5: breast, jambs and mantel bare square boxes; flat orange firebox",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_hurdle_x.png": {
+  "date": "2026-12-03",
+  "hash": "b5c9733dad0b",
+  "note": "rules 5,2: even grid of box stakes, flat-colour withies, rectangular outline",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_hurdle_y.png": {
+  "date": "2026-12-03",
+  "hash": "47fc5438d437",
+  "note": "rules 5,2: even grid of box stakes, flat-colour withies, rectangular outline",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_lamppost.png": {
+  "date": "2026-12-03",
+  "hash": "981ca52f8647",
+  "note": "rule 5: bare box post and footing; its brace lies loose on the ground, lower right",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_lens.png": {
+  "date": "2026-12-03",
+  "hash": "324de6a7eef0",
+  "note": "rule 2: flat white and grey bands, evenly spaced and clean; no prisms",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_lhstair3x3.png": {
+  "date": "2026-12-03",
+  "hash": "49b8513b59ee",
+  "note": "rules 2,3: treads flat untextured grey plates, no rust or wear",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_menhir.png": {
+  "date": "2026-12-03",
+  "hash": "e167bd9ba765",
+  "note": "rule 5: jittered boxes, flat faces, straight edges, no rounding or lichen",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_piano1x2.png": {
+  "date": "2026-12-03",
+  "hash": "5d46de5cd592",
+  "note": "rules 2,5: procedural wave grain stripes the lid; square-cornered box case",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_pine.png": {
+  "date": "2026-12-03",
+  "hash": "cab2582c0858",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_rack.png": {
+  "date": "2026-12-03",
+  "hash": "2699c60d9924",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_rocks.png": {
+  "date": "2026-12-03",
+  "hash": "71d0bd331ae4",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_rowboat.png": {
+  "date": "2026-12-03",
+  "hash": "e120b5b9cd1d",
+  "note": "rule 2: flat tan oars with blades floating apart from them; flat green strakes",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_rowboat_y.png": {
+  "date": "2026-12-03",
+  "hash": "52550c9d56f4",
+  "note": "rule 2: flat tan oars with blades floating apart from them; flat green strakes",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_scarecrow.png": {
+  "date": "2026-12-03",
+  "hash": "e81174b4dbd3",
+  "note": "T104: art lead PASS on the ricks and scarecrow (draft 2), the ship by the owner at draft 4",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_shelf.png": {
+  "date": "2026-12-03",
+  "hash": "5b3290f59c36",
+  "note": "rule 5: empty evenly spaced shelves in a plain box, outline unbroken",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_ship.png": {
+  "date": "2026-12-03",
+  "hash": "e303ee0c0fe6",
+  "note": "T104: art lead PASS on the ricks and scarecrow (draft 2), the ship by the owner at draft 4",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_shrine2x2.png": {
+  "date": "2026-12-03",
+  "hash": "72e377d75df3",
+  "note": "rules 5,3: clean pale jittered boxes round a brick-patterned box",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_stall1x3.png": {
+  "date": "2026-12-03",
+  "hash": "224a6186331b",
+  "note": "T106: art lead PASS on draft 2 (t106_draft2.png); owner: keep the stall",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_stall3x1.png": {
+  "date": "2026-12-03",
+  "hash": "ae814273ee37",
+  "note": "T106: art lead PASS on draft 2 (t106_draft2.png); owner: keep the stall",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_stool.png": {
+  "date": "2026-12-03",
+  "hash": "adf93b34c135",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_stump.png": {
+  "date": "2026-12-03",
+  "hash": "cdacfc759982",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_table1x2.png": {
+  "date": "2026-12-03",
+  "hash": "cd3034d49ca4",
+  "note": "rules 3-4: bright honey-orange new wood at the folded end (5% pure colour), spotless checked cloth; weather the wood, stain the cloth",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_tower2x2.png": {
+  "date": "2026-12-03",
+  "hash": "4076146ab34c",
+  "note": "rule 5 (blocky), 2-3: bare square slabs, flat-cut top, cube rubble, box arrow slit, one speckled texture, no courses, damp or moss; rebuild in the well's rubble stone",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_tree.png": {
+  "date": "2026-12-03",
+  "hash": "077a9be040a3",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_wallshelf.png": {
+  "date": "2026-12-03",
+  "hash": "14180df1a70f",
+  "note": "rules 3-4: clean even off-white paint, no chips or grime, glaring white jug",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/prop_well.png": {
+  "date": "2026-12-03",
+  "hash": "dd22930632e0",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_woodpile.png": {
+  "date": "2026-12-03",
+  "hash": "5cab28dd5619",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_boardwalk_lh.png": {
+  "date": "2026-12-03",
+  "hash": "ba47a4c49cc9",
+  "note": "rules 5,3: ruler-straight evenly spaced planks on square posts and rails, no sag or chipped ends, one even near-black tone, a bare square rail frame",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_boardwalk_lh_w.png": {
+  "date": "2026-12-03",
+  "hash": "0f1ad9a30d99",
+  "note": "rules 5,3: ruler-straight evenly spaced planks on square posts and rails, no sag or chipped ends, one even near-black tone, a bare square rail frame",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_boulder_a.png": {
+  "date": "2026-12-03",
+  "hash": "cc06fea4d283",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_boulder_b.png": {
+  "date": "2026-12-03",
+  "hash": "cec17ab05c03",
+  "note": "rule 3: one even pale speckle, no damp, moss or tufts at its foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "e67eec889177",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "cb2600b35b03",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_a.png": {
+  "date": "2026-12-03",
+  "hash": "27fcfec92abb",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_b.png": {
+  "date": "2026-12-03",
+  "hash": "a6efeb551a92",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_c.png": {
+  "date": "2026-12-03",
+  "hash": "210bd0432120",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_d.png": {
+  "date": "2026-12-03",
+  "hash": "ae63c9a5c68e",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_crag_e.png": {
+  "date": "2026-12-03",
+  "hash": "8673e2328332",
+  "note": "rule 2: big flat triangles with hard bright edges, lower right, read as crumpled foil",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_crag_f.png": {
+  "date": "2026-12-03",
+  "hash": "d95195742a4e",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "cff7209f0eef",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "80e3218c4e69",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_corner_ne.png": {
+  "date": "2026-12-03",
+  "hash": "73d00a71c9c4",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_corner_nw.png": {
+  "date": "2026-12-03",
+  "hash": "3e0d793c4a26",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_corner_se.png": {
+  "date": "2026-12-03",
+  "hash": "7b9268ce7266",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_corner_sw.png": {
+  "date": "2026-12-03",
+  "hash": "54a6eecc201c",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_end_n.png": {
+  "date": "2026-12-03",
+  "hash": "755474ec9977",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_end_s.png": {
+  "date": "2026-12-03",
+  "hash": "093d4f7bbca8",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_end_w.png": {
+  "date": "2026-12-03",
+  "hash": "84aabc17a9a4",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_gap_y.png": {
+  "date": "2026-12-03",
+  "hash": "ba2723492175",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_x2.png": {
+  "date": "2026-12-03",
+  "hash": "28db60a20570",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_x3.png": {
+  "date": "2026-12-03",
+  "hash": "a09f2415c118",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_x4.png": {
+  "date": "2026-12-03",
+  "hash": "c4109513c381",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_y2.png": {
+  "date": "2026-12-03",
+  "hash": "9ca8c041d6e1",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_y3.png": {
+  "date": "2026-12-03",
+  "hash": "83e2ac967295",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_hedge_y4.png": {
+  "date": "2026-12-03",
+  "hash": "3526f308c212",
+  "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_outcrop_a.png": {
+  "date": "2026-12-03",
+  "hash": "0919c724d206",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_outcrop_b.png": {
+  "date": "2026-12-03",
+  "hash": "c69f81ed628b",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_outcrop_c.png": {
+  "date": "2026-12-03",
+  "hash": "5ab4b11ff2f1",
+  "note": "one sun: the shrub on its sunlit left renders near-black, a cut-out blot (the same shrub at crag_e's foot)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_outcrop_d.png": {
+  "date": "2026-12-03",
+  "hash": "ee2290c3ae79",
+  "note": "real size: its fern's leaves ~1.5 m, twice the Yes face's fern, swamping the outcrop",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "3e82d9a5f8ea",
+  "note": "rule 5: square slabs stacked in voxel-like steps, a pure-black unlit cut triangle above them, flat slab coping",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "9a8a5f3c23ed",
+  "note": "rule 5: seen end-on a flat grey rectangle, square corners, one plain face",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_run4.png": {
+  "date": "2026-12-03",
+  "hash": "70a6245d00d3",
+  "note": "rule 5 (3): three even courses of square-edged blocks, identical coping, ruler-straight top; no chipped arrises, weed in joints or damp band",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_side2.png": {
+  "date": "2026-12-03",
+  "hash": "3fc7ca450a3f",
+  "note": "rule 5: coping seen from above is one unbroken grey bar with square ends; no joints, chips, weed or wet stain",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_side4.png": {
+  "date": "2026-12-03",
+  "hash": "c3b97730f691",
+  "note": "rule 5: coping seen from above is one unbroken grey bar with square ends; no joints, chips, weed or wet stain",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_steps.png": {
+  "date": "2026-12-03",
+  "hash": "a31556f658ef",
+  "note": "rule 5: voxel stair, identical square treads and risers, no worn nosings or chips",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_quay_turn.png": {
+  "date": "2026-12-03",
+  "hash": "48624cb760b0",
+  "note": "rule 5: square box corner, side leg a plain grey slab",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "1f950742347d",
+  "note": "rule 5: watch platform a cage of identical square posts and rails; no lean, braces, lashings or worn ends",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "3dae53a16764",
+  "note": "rule 5: watch platform a cage of identical square posts and rails; no lean, braces, lashings or worn ends",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_end.png": {
+  "date": "2026-12-03",
+  "hash": "64c4f8c203ef",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_end_e.png": {
+  "date": "2026-12-03",
+  "hash": "7d0cb64f3ff2",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_ey2.png": {
+  "date": "2026-12-03",
+  "hash": "26afab35f0df",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_ey4.png": {
+  "date": "2026-12-03",
+  "hash": "4dba93b366cc",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_gate_ey.png": {
+  "date": "2026-12-03",
+  "hash": "2c8d238c09f2",
+  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_gate_x.png": {
+  "date": "2026-12-03",
+  "hash": "688fcd6fc3ac",
+  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_gate_y.png": {
+  "date": "2026-12-03",
+  "hash": "c209d342ad4a",
+  "note": "rule 5: lintel and squared posts are bare black cuboids with block caps; no chamfer, hewing, checks or sag",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_rampart_x2.png": {
+  "date": "2026-12-03",
+  "hash": "156d2097f72d",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_x4.png": {
+  "date": "2026-12-03",
+  "hash": "cd2761f23818",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_y2.png": {
+  "date": "2026-12-03",
+  "hash": "008d51f6f9d2",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_rampart_y4.png": {
+  "date": "2026-12-03",
+  "hash": "da13a0620b63",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "f662d541d23d",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "edcf31ef9d01",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "427e11958491",
+  "note": "rule 5: the foot's ground shadow breaks into parallel even stripes like floorboards (checked by eye: real banding)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "95eb27ccd6f4",
+  "note": "rule 5: the foot's ground shadow breaks into parallel even stripes like floorboards (checked by eye: real banding)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_boulder_a.png": {
+  "date": "2026-12-03",
+  "hash": "5c895144d733",
+  "note": "rules 1,3: an even crisp white foam ring like a drawn halo; smooth near-black, no wet line or weed",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_boulder_b.png": {
+  "date": "2026-12-03",
+  "hash": "e0e59d9c5f01",
+  "note": "rules 1,3: an even crisp white foam ring like a drawn halo; smooth near-black, no wet line or weed",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "d0005cc5acbd",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "819fce1c08e7",
+  "note": "rule 5: a squared pillar with a flat slab ledge across its middle like a shelf",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "5f16c226370d",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "1d44c12dd3be",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "b419e2e8b6ce",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "f1bd62fa5eff",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "03d89e028c74",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "609f1286758b",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_step_down.png": {
+  "date": "2026-12-03",
+  "hash": "d4873cd2e437",
+  "note": "rule 5: rows of pale hard-edged squares in the shallows at the foot (checked by eye on plain ground: real); weed a comb of even strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_shore_steps.png": {
+  "date": "2026-12-03",
+  "hash": "7b1a1f0262bf",
+  "note": "rule 5: identical sharp-edged box steps, even rise, clean edges (voxel stair); chip and round edges, vary size and lean",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_side.png": {
+  "date": "2026-12-03",
+  "hash": "0731f43c9cfe",
+  "note": "rules 5,3: repeats at half its width on a bare box face, no lip, ledge or damp foot; brown, unlike the Yes row's grey rock",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_step_down.png": {
+  "date": "2026-12-03",
+  "hash": "c36a9a0f2e78",
+  "note": "rule 5: the foot's ground shadow breaks into parallel even stripes like floorboards (checked by eye: real banding)",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_steps.png": {
+  "date": "2026-12-03",
+  "hash": "2a808fea0488",
+  "note": "rule 5: identical sharp-edged box steps, even rise, clean edges (voxel stair); chip and round edges, vary size and lean",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "df3464ea8d45",
+  "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "94a99851be20",
+  "note": "rule 5: a squared pillar with a flat slab ledge across its middle like a shelf",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "4c341b39d15c",
+  "note": "rule 5: pale banded straight-edged slab at the foot; a flat-topped black block low on the right",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "1287094de230",
+  "note": "rule 5: pale banded straight-edged slab at the foot; a flat-topped black block low on the right",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "af7dfd1f4e7b",
+  "note": "art lead, T102 full review; note: the land runs' soil foot shows faint parallel strips, as does the Yes rock face",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "960316c71c3b",
+  "note": "art lead, T102 full review; note: the land runs' soil foot shows faint parallel strips, as does the Yes rock face",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "e1c8324f9b97",
+  "note": "rule 5: a flat dark slab of one texture with evenly notched edges, nothing standing out of the face",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "24d3ffec0a8d",
+  "note": "art lead, T102 full review; note: the land runs' soil foot shows faint parallel strips, as does the Yes rock face",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_tall_shore_corner_in.png": {
+  "date": "2026-12-03",
+  "hash": "52f164f7fb3f",
+  "note": "rule 5: one smooth even half-pipe face; shallows fan out in even strips",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_corner_out.png": {
+  "date": "2026-12-03",
+  "hash": "7db3f5b4c83b",
+  "note": "rule 5: evenly spaced horizontal layers with a regular sawtooth edge read as stacked slabs; the shore foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_end_l.png": {
+  "date": "2026-12-03",
+  "hash": "af0ca1b94221",
+  "note": "rule 5: a flat black wedge or knife-thin blade with a dead-straight bare sloped lip; the shore foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_end_r.png": {
+  "date": "2026-12-03",
+  "hash": "1263a01bee60",
+  "note": "rule 5: a flat black wedge or knife-thin blade with a dead-straight bare sloped lip; the shore foot",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_jetty_y.png": {
+  "date": "2026-12-03",
+  "hash": "fb33038a0fd0",
+  "note": "rules 5,3: square unbevelled timbers too dark for grain; identical evenly spaced piles, treads and planks, rectangular deck; no sag, no wet band or weed on the piles",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_x2.png": {
+  "date": "2026-12-03",
+  "hash": "b75939695d8b",
+  "note": "rule 5: shallows cut into evenly spaced parallel pale strips, a dashed row of slabs at the waterline in game (island.png); weed an even row of strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_x4.png": {
+  "date": "2026-12-03",
+  "hash": "199fd81075c7",
+  "note": "rule 5: shallows cut into evenly spaced parallel pale strips, a dashed row of slabs at the waterline in game (island.png); weed an even row of strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_y2.png": {
+  "date": "2026-12-03",
+  "hash": "352f1abe3fa9",
+  "note": "rule 5: a flat dark slab of one texture with evenly notched edges, nothing standing out of the face",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_run_y4.png": {
+  "date": "2026-12-03",
+  "hash": "ef37814eece2",
+  "note": "rule 5: shallows cut into evenly spaced parallel pale strips, a dashed row of slabs at the waterline in game (island.png); weed an even row of strands",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_shore_steps.png": {
+  "date": "2026-12-03",
+  "hash": "894b1d6fcbc1",
+  "note": "rule 5 (3): ~16 identical square-edged blocks at one pitch, clean flat treads (voxel stair); vary stones, chip edges, wear hollows and moss",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_tall_steps.png": {
+  "date": "2026-12-03",
+  "hash": "63154f36d378",
+  "note": "rule 5 (3): ~16 identical square-edged blocks at one pitch, clean flat treads (voxel stair); vary stones, chip edges, wear hollows and moss",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_top.png": {
+  "date": "2026-12-03",
+  "hash": "36d3f3ffdadc",
+  "note": "rules 4,2,5: mustard olive (sat 0.74), smeared blotches, no grain; a flat lid",
+  "verdict": "REVISE"
+ },
+ "tiles/warrens/decal_ash.png": {
+  "date": "2026-12-03",
+  "hash": "1848ca7d7c23",
+  "note": "rules 1-2: blurred grey ellipses stamped in code (gen_tiles.py pile), no grain, cinders or shadow; reads as smoke",
+  "verdict": "REVISE"
+ },
+ "tiles/warrens/decal_bones.png": {
+  "date": "2026-12-03",
+  "hash": "bd48761e7fc7",
+  "note": "rules 1,3,5: cartoon skull-and-crossbones icon, flat cream, dot eyes, straight equal rods, no shadow",
+  "verdict": "REVISE"
+ },
+ "tiles/warrens/decal_crack.png": {
+  "date": "2026-12-03",
+  "hash": "43c9bf915563",
+  "note": "rules 1-2: even 2 px pen stroke with twig branches (gen_tiles.py crack), no broken lip or grit; reads as a twig",
+  "verdict": "REVISE"
+ },
+ "tiles/warrens/wall_side.png": {
+  "date": "2026-12-03",
+  "hash": "e3acea5406da",
+  "note": "rules 5,3: straight even brick courses, one strip repeated block to block; corridors read as long boxes; no damp at the foot",
+  "verdict": "REVISE"
+ },
+ "tiles/warrens/wall_top.png": {
+  "date": "2026-12-03",
+  "hash": "54a83f13fb3f",
+  "note": "rules 4,5: orange-red flecks (sat 0.50), a uniform streaked lid with square edges",
+  "verdict": "REVISE"
+ }
+}

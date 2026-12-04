@@ -29,7 +29,13 @@ rampart, the well, the woodpile, a tree.
 4. **Muted colour.** Earth, timber, stone, straw, sea-green, rust. Cloth and paint are faded:
    brick or madder red, dull indigo, grey-cream whitewash; never a primary colour on a surface.
    Bright colour only as light: fire, lamps, spells, glows (`fx/`, `glow_*`, lanterns).
-5. **Checked before the owner sees it.** Every draft is shown beside the board's Yes row, and
+5. **Not blocky.** Nothing may read as Minecraft (owner, 2026-12-03): no bare cuboids with square
+   corners, no dead-straight evenly spaced planks, logs or stones, no flat faces of one repeated
+   texture, no rectangular silhouette with nothing to break it. Real things lean, sag, chip and
+   round at the edges (beveled corners, uneven courses, overhanging thatch, moss and tufts over
+   the lip, varied stone sizes). A box needs bevels, wear, thickness and a broken outline. The
+   numbers can't see this; the art lead's eye does.
+6. **Checked before the owner sees it.** Every draft is shown beside the board's Yes row, and
    passes the art check and the art lead first (PLAN.md, "Style").
 
 Characters follow the same rules: regular human proportions (CLAUDE.md's gotchas), real
@@ -46,9 +52,9 @@ materials, faded cloth. The UI has its own target, the mock-up in `tools/mockups
 0.79 saturation, 55% pure colour.
 
 Final ranges by kind (T101, `tools/style_check.py`: every board Yes piece, the slice's buildings, rock
-kit, plaza props and the heroes and townsfolk pass; every No piece but the ship is out). A passed
-piece that still measures out is in `style_check.py`'s `EXCEPT` with its reason (the quay's side
-pieces, the bench, hurdle and lens, the crates, the weapon sprites). Frames of a set and a piece's
+kit, plaza props and the heroes and townsfolk pass; every No piece but the ship is out). A piece passed
+at a gate and by the art lead that still measures out is in `style_check.py`'s `EXCEPT` with its
+reason (the crates, the rusty blade); one the art lead sent back keeps its OUT line until it is fixed. Frames of a set and a piece's
 variants are measured together.
 
 | Kind (path) | saturation ≤ | flat ≤ | pure colour ≤ |
@@ -71,25 +77,37 @@ says).
 passes all three (saturation 0.28, flat 8%, pure colour 0%) and is plainly drawn. Shape, wear,
 scale and "would it sit beside the cottage" are the art lead's eye, then the owner's.
 
+## Review of everything (T101b)
+
+Nothing is exempt from review, old or new. `tools/style_review.py` keeps a ledger
+(`tools/style_ledger.json`: each asset's hash, the art lead's verdict, the date, the note):
+`--status` lists assets with no verdict or changed since one (CI shows this under "Style check");
+`--sheets <dir>` makes contact sheets of them, each under the board's Yes row with the art check's
+verdict; the `art-lead` agent reviews each sheet; `--record PASS|REVISE --sheet <sheet>` (or
+`<key ...>`) files the verdicts; a changed file is `changed` and goes round again. A REVISE asset
+stays on the list until a card replaces or fixes it, or the owner keeps it as it is: `--record HELD
+<key> -- "<their words>"`. The first full pass ran on 2026-12-03 (T101's session); Gate 13c
+brought it to `main`.
+
 ## Off-style pieces (to replace)
 
-On the board (owner, 2026-12-03), and from T102's audit (16 assets out on `--all`, the art lead's list,
-taken by the owner), in the order they are re-made (PLAN.md's cards):
+Done before Gate 13c (T102's audit, the board's No row): the crops, tufts, flowers and rug (T103), the
+haystack, scarecrow and ship (T104), the hedges (T105), the stall awnings (T106).
 
-- **T103, before Gate 13c:** the painted crops `decal_wheat_*` and `decal_sprouts_*`, the heath's
-  `decal_tuft_*`, the grass's `decal_flowers_*` (white dots), the rug `decal_rug_0` (a clean drawn
-  rectangle): 3D decals by `render_props3d.py`.
-- **T104, before Gate 13c:** the drawn haystack, scarecrow and ship (`gen_props.py`; the ship passes
-  the numbers but is drawn): Blender props.
-- **T105, before Gate 13c:** the hedges (`hedge_top`/`hedge_side` on blocks): rendered pieces like the
-  rampart.
-- **T106, before Gate 13c:** the stall awnings (`awning_cloth`, the canvas only). The fox (`fox.zip`)
-  stays (owner, T106: the many-tailed fox is a dungeon mob, not a wild animal; excepted in `style_check.py`).
-- **T107, with the dungeons:** the drawn cave mouth, the crags' `rock_top`, the Warrens' `decal_bones`;
-  the Warrens' `wall_top` (a real photo, a little warm) is regraded, not replaced.
+The rest is the art lead's review (`python3 tools/style_review.py --status`: 109 sent back at Gate 13c,
+each with its reason), on PLAN.md's cards, in the owner's order (Gate 13c: before the dungeons):
 
-Kept after the audit, though the eye was asked: the rook and the boar (flat 55-58% at 1:1, yet proper
-renders), the hero's bronze and fang blades (dull metal at game size; excepted in `style_check.py`).
+- **T108:** the rock kit's shallows, foot shadows, corners, ends, shore boulders and stairs.
+- **T109:** the quay wall, the rampart's gates and watch platforms, the island's boardwalk and jetty.
+- **T110:** the lighthouse and the board roofs (loft, shed, smithy, warehouse).
+- **T111:** the shore's decals (pebbles, shells, shingle, wrack, the hatch), the stones (menhir, cairn,
+  barrow, shrine, tower), the handcart, lamppost, hurdles and boats.
+- **T112:** the Tarred Gull's and the lighthouse's furniture.
+- **T113:** the drinkers' and the pianist's stools, the merchant's pack, the boar, the bronze and fang
+  blades, and the many-tailed fox (`fox.zip`), which keeps its tails (owner, T106 and Gate 13c).
+- **T114:** the heroes' wear (the Sellsword's padded tunic sent back; the rest passed with notes).
+- **T107, with the dungeons:** the cave mouth, the crags' `rock_side`/`rock_top`, the Warrens' decals
+  and walls.
 
 ## Later: detail
 

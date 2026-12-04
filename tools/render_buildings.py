@@ -1602,10 +1602,22 @@ def board_age(mat):
     hs = nt.nodes.new("ShaderNodeHueSaturation")
     hs.inputs["Saturation"].default_value = 0.95                                  # draft 3: the photo's own brown
     nt.links.new(src, hs.inputs["Color"])
-    bc = nt.nodes.new("ShaderNodeBrightContrast")                                 # draft 3: the grain shows (calm boards,
-    bc.inputs["Contrast"].default_value = 0.45                                    # not flat ones: the art check's "flat")
-    nt.links.new(hs.outputs["Color"], bc.inputs["Color"])
-    nt.links.new(bc.outputs["Color"], bsdf.inputs["Base Color"])
+    # draft 3: the grain shows (calm boards, not flat ones: the art check's "flat"): the colour times (lum / the
+    # photo's mean)^0.7, a contrast pivoting on the photo's own mean, so its darks never crush to black
+    bw = nt.nodes.new("ShaderNodeRGBToBW")
+    nt.links.new(hs.outputs["Color"], bw.inputs["Color"])
+    rel = nt.nodes.new("ShaderNodeMath")
+    rel.operation, rel.inputs[1].default_value = "DIVIDE", 0.034               # planks_v's geometric mean (linear)
+    nt.links.new(bw.outputs["Val"], rel.inputs[0])
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation, pw.inputs[1].default_value = "POWER", 0.7
+    nt.links.new(rel.outputs[0], pw.inputs[0])
+    gain = nt.nodes.new("ShaderNodeMix")
+    gain.data_type, gain.blend_type = "RGBA", "MULTIPLY"
+    gain.inputs["Factor"].default_value = 1.0
+    nt.links.new(hs.outputs["Color"], gain.inputs["A"])
+    nt.links.new(pw.outputs[0], gain.inputs["B"])
+    nt.links.new(gain.outputs["Result"], bsdf.inputs["Base Color"])
     tone = nt.nodes.new("ShaderNodeAttribute")
     tone.attribute_name = "tone"
     _mixcol(mat, _ramp(nt, tone.outputs["Alpha"], 0.0, 1.0), tone.outputs["Color"], "MULTIPLY")

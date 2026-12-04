@@ -761,6 +761,7 @@ KIT_ONE_OFFS = {
 }
 # The slice's four join the kit: kit id -> their top-left tile; rendered from LOOKS at 1x like the rest (kit pass).
 KIT_SLICE = {"netmender": (96, 235), "chandler": (99, 220), "ropewalker": (136, 220), "smithy": (115, 222)}
+SLICE_FOOT = {"netmender": (6, 7, 2), "chandler": (7, 8, 2), "ropewalker": (7, 8, 2), "smithy": (7, 7, None)}   # w, d, door (town.py PIECES)
 
 PRESETS = {k: {**PRESETS["inn"], **v} for k, v in PRESETS.items()}      # every preset is complete
 
@@ -2317,7 +2318,10 @@ if __name__ == "__main__":
             for kid, (x, y) in KIT_SLICE.items():
                 if ids and kid not in ids:
                     continue
-                comp = [c for c in components(rows) if (c[1], c[2]) == (x, y)][0]
+                comp = ([c for c in components(rows) if (c[1], c[2]) == (x, y)] or [None])[0]
+                if comp is None:     # T110: the town moved (T92), so the slice's tile is empty: its footprint from town.py PIECES
+                    w, d, dc = SLICE_FOOT[kid]
+                    comp = (None, 0, 0, w - 1, d - 1, [] if dc is None else [(dc, d - 1)])
                 preset, over = LOOKS[(x, y)]
                 LANTERN.clear()
                 anchors.pop("saltmere/lantern_kit_" + kid, None)

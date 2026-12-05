@@ -1640,21 +1640,24 @@ ANIMALS["redfox"] = {
 # Its metres halved (3.0 to 1.5 m nose to the old tail's tip, the tails 0.85 m): T113 drafted it at fox.blend's 50%
 # render size, so this keeps the drafted size now that every render is at 100% (`setup_render`).
 ANIMALS["fox"] = dict(
-    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 1.5), grade=(0.475, 0.86, 0.28),
-    fur=("curly_teddy_natural", (0.45, 0.2), 1.0, 2.6), smooth=2, ruff=(0.022, 0.03),
-    shape={"ears": (0.8, 1.5), "bulk": [(0.3, 0.1, 1.3, 1.25), (0.6, 0.09, 1.22, 1.12)]},
-    dark={"below": (0.15, 0.33), "above": (0.86, 0.95), "rgb": (0.05, 0.042, 0.038),
-          "saddle": {"z": (0.48, 0.66), "y": (0.26, 0.38, 0.6, 0.72), "k": 0.6}},
-    marks=[("Y", 0.2, 0.06, (0.07, 0.05, 0.042), 0.9, 0), ("N", 0.35, -0.45, (0.1, 0.075, 0.06), 0.8, 0)],
-    tails={"n": 7, "radius": 0.085, "sway": 5,
-           # (length m, azimuths of the three spans from straight back, elevations): two high, one curled forward over
-           # the back, two arcing out to the sides and down, one trailing on the ground with its tip up, one short and low
-           "pose": [(1.15, (-15, -30, -45), (45, 75, 55)), (0.95, (15, 25, 55), (40, 80, 50)),
-                    (0.8, (0, 5, 175), (55, 85, 5)), (0.95, (-40, -75, -100), (25, 30, -15)),
-                    (0.7, (35, 80, 105), (20, 35, -10)), (1.1, (5, 10, -25), (5, -22, 20)),
-                    (0.6, (60, 110, 135), (10, 0, 15))],
-           "root": (0.3, 0.2, 0.15), "coat": (0.45, 0.31, 0.21), "tip": (0.72, 0.66, 0.56),
-           "under": (0.1, 0.075, 0.06), "grain": (0.6, 0.6)},
+    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 2.25), grade=(0.515, 0.9, 0.45),
+    fur=("curly_teddy_natural", (0.45, 0.2), 0.85, 2.0), smooth=2, ruff=(0.045, 0.03),
+    shape={"ears": (0.8, 2.2), "legs": (0.34, 1.35, 0.03), "head": (0.3, 0.15, 0.14), "bulk": [(0.3, 0.1, 1.35, 1.4), (0.45, 0.07, 0.75, 0.8), (0.6, 0.09, 1.18, 1.1)]},
+    dark={"below": (0.24, 0.4), "above": (0.88, 0.97), "rgb": (0.05, 0.042, 0.038),
+          "saddle": {"z": (0.48, 0.66), "y": (0.26, 0.38, 0.6, 0.72), "k": 0.78}},
+    marks=[("Y", 0.06, 0.015, (0.04, 0.03, 0.028), 1.0, 0),
+           ("Y", 0.3, 0.2, (0.78, 0.71, 0.6), 0.8, 0, ("Z", 0.66, 0.5)), ("N", 0.6, 0.05, (0.2, 0.1, 0.05), 0.45, 0),
+           ("N", -0.15, -0.55, (0.68, 0.6, 0.48), 0.75, 0)],
+    tails={"n": 7, "radius": 0.12, "sway": 5, "spread": (0.11, 0.06),
+           # (length m, azimuths of the three spans from straight back, elevations): T113b draft 3 (the art lead: "stubby
+           # cones out of one knot", "none straight up"), fox.zip's size: longer, each rising at its own angle and arcing
+           # out and back, none over 55 degrees; one trailing on the ground with its tip up, two low to the sides
+           "pose": [(1.4, (-18, -50, -85), (38, 22, 40)), (1.3, (22, 55, 90), (36, 20, 38)),
+                    (1.2, (-8, 25, 60), (30, 34, 10)), (1.35, (-55, -95, -130), (16, 8, 30)),
+                    (1.25, (55, 95, 130), (14, 6, 28)), (1.45, (-12, 15, 45), (4, -8, 22)),
+                    (1.1, (-80, -120, -155), (6, 2, 24))],
+           "root": (0.36, 0.24, 0.16), "coat": (0.5, 0.34, 0.21), "tip": (0.84, 0.78, 0.66),
+           "under": (0.2, 0.12, 0.08), "grain": (0.6, 0.6), "brush": True},
     anims={"Idle": {"clip": "IDLE", "step": 2}, "Run": {"clip": "RUN", "step": 1},
            "Attack": {"clip": "BITE", "step": 1, "to_end": True}, "Death": {"clip": "DEATH", "step": 2, "to_end": True, "hold": 3},
            "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
@@ -1664,7 +1667,8 @@ def reshape(meshes, shape):
     """T113b: the low-poly fox given a fox's shape before the rig moves it (rest coordinates, 0-1 over the mesh's
     bounds like Generated): "ears" (from, k) stretches everything above a height upward; "bulk" [(y, half width,
     kx, kz)] widens the body round a place along it (the chest, the haunch) and deepens it below the spine, never
-    the legs."""
+    the legs. T113b draft 3: "legs" (top, k) draws the legs out below a height; "head" (from, to, lift) raises the
+    head and neck in front of a place along the body, above the legs."""
     for o in meshes:
         vs = o.data.vertices
         lo = [min(v.co[i] for v in vs) for i in range(3)]
@@ -1672,6 +1676,14 @@ def reshape(meshes, shape):
         zs = lo[2] + 0.56 * (hi[2] - lo[2])           # the spine's height
         for v in vs:
             g = [(v.co[i] - lo[i]) / (hi[i] - lo[i]) for i in range(3)]
+            if "head" in shape:       # draft 3: the head held up on a neck (the art lead: "a log body")
+                y0, y1, k = shape["head"]
+                v.co.z += k * (hi[2] - lo[2]) * (1 - _smooth(g[1], y1, y0)) * _smooth(g[2], 0.36, 0.5)
+            if "legs" in shape and g[2] < shape["legs"][0]:     # draft 3: longer legs, fox.zip's stance
+                if len(shape["legs"]) > 2:      # draft 4: thicker, along each vertex's normal
+                    v.co += v.normal * shape["legs"][2] * (hi[2] - lo[2]) * (1 - _smooth(g[2], 0.26, shape["legs"][0]))
+                z0 = lo[2] + shape["legs"][0] * (hi[2] - lo[2])
+                v.co.z = z0 - (z0 - v.co.z) * shape["legs"][1]
             if "ears" in shape and g[2] > shape["ears"][0]:
                 z0 = lo[2] + shape["ears"][0] * (hi[2] - lo[2])
                 v.co.z = z0 + (v.co.z - z0) * shape["ears"][1]
@@ -1739,7 +1751,7 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
                     nt.links.new(m2.outputs["Value"], mul.inputs["Factor"])
                     nt.links.new(out, mul.inputs["A"])
                     out = mul.outputs["Result"]
-            for comp, a0, a1, rgb, k, ns in marks or []:    # T113: (axis, from, to, colour, strength, noise scale)
+            for comp, a0, a1, rgb, k, ns, *also in marks or []:    # T113: (axis, from, to, colour, strength, noise scale)
                 tc2, sp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
                 nt.links.new(tc2.outputs["Generated"], sp.inputs["Vector"])
                 if comp == "N":     # T113b: the normal's z (world space), so an underside darkens however it moves
@@ -1752,6 +1764,15 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
                 mr.inputs["To Max"].default_value = k
                 nt.links.new(sp.outputs[comp], mr.inputs["Value"])
                 fac = mr.outputs["Result"]
+                for c2, b0, b1 in also:     # T113b draft 4: and a second axis (the chest: in front and low)
+                    m2 = nt.nodes.new("ShaderNodeMapRange")
+                    m2.interpolation_type = "SMOOTHSTEP"
+                    m2.inputs["From Min"].default_value, m2.inputs["From Max"].default_value = b0, b1
+                    nt.links.new(sp.outputs[c2], m2.inputs["Value"])
+                    both = nt.nodes.new("ShaderNodeMath")
+                    both.operation = "MULTIPLY"
+                    nt.links.new(fac, both.inputs[0]); nt.links.new(m2.outputs["Result"], both.inputs[1])
+                    fac = both.outputs["Value"]
                 if ns:      # broken up by noise, so a mark is patches, not a band
                     nz = nt.nodes.new("ShaderNodeTexNoise")
                     nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = ns, 4.0
@@ -2082,7 +2103,8 @@ def tails(rig, spec, meshes):
         fat = rng.uniform(0.85, 1.2)                   # some plumes fuller than others
         d0, d1, d2 = (dirn(math.radians(e + rng.uniform(-6, 6)), math.radians(a + rng.uniform(-8, 8)))
                       for a, e in zip(azs, els))
-        P0 = root + side * rng.uniform(-0.035, 0.035) + up * rng.uniform(-0.02, 0.03) - back * rng.uniform(0.0, 0.04)
+        sx, sz = t.get("spread", (0.035, 0.025))      # T113b: the roots spread over the rump, not one knot
+        P0 = root + side * rng.uniform(-sx, sx) + up * rng.uniform(-0.4 * sz, sz) - back * rng.uniform(0.0, 0.04)
         P1 = P0 + d0 * L * 0.35                        # the roots spread over the rump, not one point
         P2 = P1 + d1 * L * 0.4
         P3 = P2 + d2 * L * 0.35
@@ -2096,14 +2118,20 @@ def tails(rig, spec, meshes):
             ny = tan.cross(nx).normalized()
             low = up - tan * tan.dot(up)               # the ring's side facing down is its underside
             low = low.normalized() if low.length > 0.2 else -back
-            if u < 0.42:                               # thin at the root, fullest past a third, drawn to a soft point
+            if t.get("brush"):                         # draft 3: a fox's brush, bushy from the root, rounded off
+                s = 0.5 + 0.5 * math.sin(math.pi / 2 * min(1.0, u / 0.45)) if u < 0.45 else \
+                    max(0.0, 1 - ((u - 0.45) / 0.55) ** 1.4) ** 0.9      # draft 4: to a point
+            elif u < 0.42:                             # thin at the root, fullest past a third, drawn to a soft point
                 s = 0.3 + 0.7 * math.sin(math.pi / 2 * u / 0.42)
             else:
                 s = max(0.0, 1 - ((u - 0.42) / 0.58) ** 1.7) ** 0.75
             r = R * fat * s
             for j in range(seg + 1):                   # a seam column, so the UVs wrap cleanly
-                a = 2 * math.pi * (j % seg) / seg + 0.45 * i
-                tuft = (1.26 if (j + i) % 2 == 0 else 0.82) * rng.uniform(0.88, 1.12)
+                a = 2 * math.pi * (j % seg) / seg + (0.1 if t.get("brush") else 0.45) * i
+                if t.get("brush"):                     # ragged hair all round, no rows of scales
+                    tuft = rng.uniform(0.78, 1.25) if u < 0.7 else rng.uniform(0.55, 1.6)    # tufted tip
+                else:
+                    tuft = (1.26 if (j + i) % 2 == 0 else 0.82) * rng.uniform(0.88, 1.12)
                 off = nx * math.cos(a) + ny * math.sin(a)
                 q = p + off * r * tuft + tan * (r * 0.25 if tuft > 1 else 0.0)    # tufts swept toward the tip
                 verts.append(tuple(q))

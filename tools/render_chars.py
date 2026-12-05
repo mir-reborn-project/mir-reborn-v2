@@ -39,11 +39,14 @@ UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "An
 RPG_URL = "https://opengameart.org/sites/default/files/rpg_characters_-_nov_2020.zip"
 RPG_DIR = os.path.join(CACHE, "rpg", "RPG Characters - Nov 2020")
 
-# T52: Quaternius "Universal Base Characters" + "Modular Character Outfits - Fantasy" (CC0,
-# itch.io downloads unpacked by hand into tools/.cache/q_ubc and q_mco; see tiles/CREDITS.md).
-# They use Unreal-style bone names, so the mannequin's clips are retargeted onto them.
-Q_UBC = os.path.join(CACHE, "q_ubc", "Universal Base Characters[Standard]")
-Q_MCO = os.path.join(CACHE, "q_mco", "Modular Character Outfits - Fantasy[Standard]")
+# T52: Quaternius "Universal Base Characters" + "Modular Character Outfits - Fantasy" (CC0, itch.io downloads
+# unpacked into tools/.cache/q_ubc and q_mco; see tiles/CREDITS.md; T114: fetched by fetch_quaternius, so a fresh
+# clone, the Kaggle page among them, renders them). Unreal-style bone names: the mannequin's clips are retargeted.
+Q_PACKS = {"q_ubc": ("https://quaternius.itch.io/universal-base-characters", "Universal Base Characters[Standard]"),
+           "q_mco": ("https://quaternius.itch.io/modular-character-outfits-fantasy",
+                     "Modular Character Outfits - Fantasy[Standard]")}
+Q_UBC = os.path.join(CACHE, "q_ubc", Q_PACKS["q_ubc"][1])
+Q_MCO = os.path.join(CACHE, "q_mco", Q_PACKS["q_mco"][1])
 Q_OUTFIT = os.path.join(Q_MCO, "Exports", "glTF (Godot-Unreal)", "Outfits")
 Q_HAIR = os.path.join(Q_UBC, "Hairstyles", "Rigged to Head Bone", "glTF (Godot -Unreal)")
 Q_BODY = os.path.join(Q_UBC, "Base Characters", "Godot - UE", "Superhero_Male_FullBody.gltf")
@@ -272,6 +275,18 @@ def fetch_ual():
         f.write(r.read())
     with zipfile.ZipFile(z) as zf:
         zf.extractall(os.path.join(CACHE, "ual"))
+
+
+def fetch_quaternius():
+    """T114: downloads and unpacks the two itch.io packs the first time (tools/itch.py)."""
+    from itch import download
+    for d, (page, name) in Q_PACKS.items():
+        if os.path.isdir(os.path.join(CACHE, d, name)):
+            continue
+        z = download(page, name + ".zip", os.path.join(CACHE, d + ".zip"))
+        with zipfile.ZipFile(z) as zf:
+            zf.extractall(os.path.join(CACHE, d))
+        os.remove(z)
 
 
 def fetch_model(spec):
@@ -2746,6 +2761,8 @@ if __name__ == "__main__":
         fetch_animals()
     if "--test" in sys.argv or any(n in CHARS and "model" not in CHARS[n] for n in names):
         fetch_ual()
+    if any(n in CHARS and "ue" in CHARS[n] for n in names):
+        fetch_quaternius()
     for n in names:
         if n in CHARS and "model" in CHARS[n]:
             fetch_model(CHARS[n])

@@ -509,6 +509,9 @@ here goes to Kaggle (its table holds one render's time here, by kind; each re-re
 - Fading whole trees when monsters stand behind them left the woods full of
   ghost trees; only the hero gets the see-through window (HP bars show monsters).
 - Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
+- Blender: a `.blend` opened with `open_mainfile` keeps its own render settings: `fox.blend`'s 50% resolution drew
+  T113's draft fox at half size in the frame's corner (feet ~80 px above where the game puts them); `render_chars.py`
+  `setup_render` sets 100% (T113b).
 - Blender: an object's `matrix_world` is stale until `bpy.context.view_layer.update()`; `render_chars.py`
   `attach()` reads it, so move an object, update, then attach (T113's pack first rendered at the hip).
 - Particle hair on an animal at sprite size (the boar is ~45 px) reads as a solid fin, and its length does not

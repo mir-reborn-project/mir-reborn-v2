@@ -201,7 +201,7 @@ HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye 
     "bare": {"kind": "Peasant", "tint": None},
     "padded": {"kind": "Peasant", "tint": (0.62, 0.55, 0.4)},      # quilted, T114: a duller dye (the ochre was a loud mustard)
     "leather": {"kind": "Ranger", "tint": (0.85, 0.62, 0.45), "extra": ["pauldron"]},                           # the most leathered torso
-    "ember": {"kind": "Ranger", "tint": (1.0, 0.45, 0.27)},                             # T114: a red-brown hide that reads (was near black)
+    "ember": {"kind": "Ranger", "tint": (1.7, 0.82, 0.46)},                             # T114 draft 3: a lighter red-brown hide that reads (was near black)
 }
 HERO_CLASSES = {
     "sellsword": {      # a blade for hire: cropped hair (the woman's tied back), soldier's trousers, boots
@@ -621,7 +621,7 @@ def grime_attr(meshes):
     for o in meshes:
         zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
         z0 = min(zs)
-        band = 0.34 if "Feet" in o.name else 0.22
+        band = 0.42 if "Feet" in o.name else 0.3
         a = o.data.color_attributes.new("grime", "FLOAT_COLOR", "POINT")
         for v, z in zip(o.data.vertices, zs):
             t = max(0.0, min(1.0, 1.0 - (z - z0) / band))
@@ -672,15 +672,15 @@ def wear_nodes(nt, col):
         return n.outputs["Fac"]
     broad, fine = noise(5.0, 4.0), noise(34.0, 8.0)
     # scuffs: where the fine grain is high, the dye rubs back toward pale thread
-    rub = math("MULTIPLY", math("SUBTRACT", fine, 0.56, False), 2.2)
-    col = mix(math("MULTIPLY", rub, 0.8), col, (0.34, 0.3, 0.22, 1.0))
+    rub = math("MULTIPLY", math("SUBTRACT", fine, 0.5, False), 2.6)     # draft 3: rubs through more of the cloth, paler thread
+    col = mix(math("MULTIPLY", rub, 0.95), col, (0.46, 0.4, 0.3, 1.0))
     # stains: broad dark patches
     dark = math("MULTIPLY", math("SUBTRACT", broad, 0.58, False), 3.0)
     col = mix(math("MULTIPLY", dark, 0.8), col, (0.015, 0.012, 0.009, 1.0))
     # hems and boots: the grime attribute, broken up by the fine noise, mud-brown to soot
     at = node("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="grime")
-    g = math("MULTIPLY", math("ADD", at.outputs["Fac"], math("SUBTRACT", fine, 0.5, False), False), 1.6)
-    col = mix(math("MULTIPLY", g, 0.9), col, (0.07, 0.052, 0.036, 1.0))
+    g = math("MULTIPLY", math("ADD", at.outputs["Fac"], math("SUBTRACT", fine, 0.5, False), False), 2.0)
+    col = mix(math("MULTIPLY", g, 1.0), col, (0.07, 0.052, 0.036, 1.0))
     # a darker damp band wider than the mud, and streaks running down from it
     damp = math("MULTIPLY", at.outputs["Fac"], 0.0 + 1.0)
     col = mix(math("MULTIPLY", math("SUBTRACT", damp, math("SUBTRACT", 0.5, fine, False), False), 0.5), col, (0.03, 0.026, 0.02, 1.0))

@@ -10,6 +10,7 @@ Needs Blender as a Python module:  pip install bpy
 
     python3 tools/render_chars.py                 # all characters
     python3 tools/render_chars.py sentry farmer   # just these
+    python3 tools/render_chars.py heroes          # a group (GROUPS): the 24 hero sets and 6 start-screen figures
     python3 tools/render_chars.py --test          # calibration sheet only
 
 Output: tools/.cache/chars_raw/<name>/<Anim>_Body_<dir>.png (then run
@@ -2754,9 +2755,13 @@ def render_animal(name, spec, tmp):
         print(name, anim, "%d frames x %d dirs" % (len(frames), len(dirs)), flush=True)
 
 
+# T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
+GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")]}
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    names = args or list(CHARS) + list(ANIMALS)
+    names = [m for a in args for m in GROUPS.get(a, [a])] or list(CHARS) + list(ANIMALS)
     if any(n in ANIMALS for n in names):
         fetch_animals()
     if "--test" in sys.argv or any(n in CHARS and "model" not in CHARS[n] for n in names):

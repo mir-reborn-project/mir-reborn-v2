@@ -594,7 +594,7 @@ setup a run):
   | tree (`render_props3d.py`) | ~1.5 min |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
   | decal (`render_props3d.py`) | not timed yet |
-  | character set (`render_chars.py`, every clip and direction) | ~0.6 s a 128 px frame (T113: the merchant's ~4 min; the 13 sets ~1 hour here: Kaggle's script cannot fetch the itch.io character packs) |
+  | character set (`render_chars.py`, every clip and direction) | ~0.6-0.75 s a frame (T113: the merchant's ~4 min, the 13 sets ~1 hour here; T114: a hero set is 776 frames, ~10 min; since T114 a fresh clone, Kaggle's too, fetches the itch.io character packs, `tools/itch.py`) |
 
 - **Over 20 minutes: Kaggle** (`tools/kaggle_render.py`). The session
   commits its scripts, pushes its branch and gives the owner the two
@@ -807,7 +807,7 @@ setup a run):
     (removed), `tools/style_check.py` (no exception left for the fox),
     `tools/style_ledger.json`, `CLAUDE.md`.
 
-- [ ] **T114 The heroes' wear** — model: Sonnet (budget 50) — `final` — draft 2 on `claude/heroes-wear-details-4qcml5` (PR #182): `render_chars.py` has the wear code; draft 3 (2026-12-05, `tools/mockups/heroes_draft.png`: wear stronger at hems, boots and cloth, ember tint (1.7, 0.82, 0.46) reads rust) art lead PASS (notes: the Ashcaller near a black-brown silhouette on dark green, the padding with little quilting relief; lighting's, not fixes); NEXT: the Kaggle full set (24 sets + 6 figures, split under 10 h runs; needs the owner's notebook, `COMMAND = "python3 tools/render_chars.py hero_sellsword_m_bare ..."` per run, then `pack_sprites.py`, ledger, tests)
+- [ ] **T114 The heroes' wear** — model: Sonnet (budget 50) — `final` — draft 2 on `claude/heroes-wear-details-4qcml5` (PR #182): `render_chars.py` has the wear code; draft 3 (2026-12-05, `tools/mockups/heroes_draft.png`: wear stronger at hems, boots and cloth, ember tint (1.7, 0.82, 0.46) reads rust) art lead PASS (notes: the Ashcaller near a black-brown silhouette on dark green, the padding with little quilting relief; lighting's, not fixes); Kaggle set up (2026-12-05, branch `ccr-a180988b-8xlumu`: `render_chars.py` `fetch_quaternius` downloads the two itch.io packs, `tools/itch.py`; the `heroes` group; a dress rehearsal through `kaggle_render.py` from a fresh clone rendered and packed `figure_sellsword_m`); NEXT the owner's run, one: `COMMAND = "python3 tools/render_chars.py heroes && python3 tools/pack_sprites.py"`, `BRANCH = "ccr-a180988b-8xlumu"`; then fetch the `kaggle-render-*` branch its log names, the art check, one look, merge it, ledger, tests, pull request
   - Why: the art lead passed the heroes with notes: the padded tunic is
     the most saturated cloth (the Sellsword's, male, sent back:
     `sprites/hero_sellsword_m_padded`, a loud mustard), the ember looks
@@ -819,8 +819,8 @@ setup a run):
   - Draft: the Sellsword (male, padded) and the Ashcaller (female, ember),
     four directions each (`tools/mockups/heroes_draft.png`).
   - Full set: 24 hero sets (three classes, two genders, four looks; 48
-    sheets each) and 6 figures, estimated from T113's timed set: Kaggle,
-    split into runs under 10 hours.
+    sheets, 776 frames each) and 6 figures: ~4 hours here (~0.75 s a
+    frame), so Kaggle, one run.
   - Test: all tests pass (`classes`, `playthrough`).
   - Images: `tools/mockups/heroes.png`, viewed once.
   - Files: `tools/render_chars.py`, `sprites/hero_*`, `sprites/figure_*`,

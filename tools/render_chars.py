@@ -199,9 +199,9 @@ ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("
               "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("Hit_Chest", 2), "Death": ("Death01", 2)}
 HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye (None: the class's bare dye)
     "bare": {"kind": "Peasant", "tint": None},
-    "padded": {"kind": "Peasant", "tint": (1.0, 0.78, 0.42)},      # quilted ochre
+    "padded": {"kind": "Peasant", "tint": (0.8, 0.64, 0.44)},      # quilted, T114: a duller dye (the ochre was a loud mustard)
     "leather": {"kind": "Ranger", "tint": (0.85, 0.62, 0.45), "extra": ["pauldron"]},                           # the most leathered torso
-    "ember": {"kind": "Ranger", "tint": (0.42, 0.15, 0.11)},                             # black-red hide
+    "ember": {"kind": "Ranger", "tint": (1.0, 0.45, 0.27)},                             # T114: a red-brown hide that reads (was near black)
 }
 HERO_CLASSES = {
     "sellsword": {      # a blade for hire: cropped hair (the woman's tied back), soldier's trousers, boots
@@ -238,7 +238,7 @@ def hero_spec(cls, g, look):
         parts.append((G + "_Ranger_Head_Hood", c["hood"]))
     if g == "f":    # the woman's Peasant rig rests in another pose than her Ranger legs: the rig comes from the legs
         parts = parts[2:] + parts[:2]
-    ue = {"parts": parts, "tex": HERO_TEX, **c[g]}
+    ue = {"parts": parts, "tex": HERO_TEX, "wear": True, **c[g]}
     if g == "f":
         ue.update(body="female", height=1.7)
     return {"ue": ue, "mute": (0.8, 0.9), "anims": ANIMS_HERO}
@@ -590,15 +590,87 @@ def setup_ue(spec):
                 nt.links.new(hsv.outputs["Color"], mul.inputs[6])
                 mul.inputs[7].default_value = (*[c ** 2.2 for c in tint], 1.0)
                 nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+            if u.get("wear") and m.name in ptint:       # T114: the heroes' cloth is worn, grimed at the hems
+                out = tint_out = (mul.outputs[2] if tint else hsv.outputs["Color"])
+                nt.links.new(wear_nodes(nt, out), bsdf.inputs["Base Color"])
             for k in list(bsdf.inputs["Normal"].links):
                 nt.links.remove(k)
             bsdf.inputs["Roughness"].default_value = 0.85
             bsdf.inputs["Metallic"].default_value = 0.0
+    if u.get("wear"):
+        grime_attr([o for o in meshes if any(sl.material and sl.material.name in ptint for sl in o.material_slots)])
     bpy.context.view_layer.update()
     top = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
     trg.scale = (u.get("height", 1.83) / top,) * 3
     bpy.context.view_layer.update()
     return trg, meshes, src
+
+
+def grime_attr(meshes):
+    """T114: a point attribute "grime" on each worn piece: 1 at its lowest point (hem, cuff, boot sole), falling to 0
+    over HEM_BAND metres of the rest pose; it rides the skin, so the dirt stays on the cloth as the hero moves."""
+    bpy.context.view_layer.update()
+    for o in meshes:
+        zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
+        z0 = min(zs)
+        band = 0.34 if "Feet" in o.name else 0.22
+        a = o.data.color_attributes.new("grime", "FLOAT_COLOR", "POINT")
+        for v, z in zip(o.data.vertices, zs):
+            t = max(0.0, min(1.0, 1.0 - (z - z0) / band))
+            t = t * t * (3 - 2 * t)
+            a.data[v.index].color = (t, t, t, 1.0)
+
+
+def wear_nodes(nt, col):
+    """T114: wear on a dyed cloth colour socket: scuffed pale where it rubs, stained dark in patches, mud and soot at
+    the hems (the "grime" attribute broken up by noise). Returns the new colour socket."""
+    def node(kind, **kw):
+        n = nt.nodes.new(kind)
+        for k, v in kw.items():
+            setattr(n, k, v)
+        return n
+
+    def mix(fac, a, b):
+        n = node("ShaderNodeMix", data_type="RGBA")
+        if isinstance(fac, (int, float)):
+            n.inputs[0].default_value = fac
+        else:
+            nt.links.new(fac, n.inputs[0])
+        for i, x in ((6, a), (7, b)):
+            if isinstance(x, tuple):
+                n.inputs[i].default_value = x
+            else:
+                nt.links.new(x, n.inputs[i])
+        return n.outputs[2]
+
+    def math(op, a, b=0.0, clamp=True):
+        n = node("ShaderNodeMath", operation=op, use_clamp=clamp)
+        nt.links.new(a, n.inputs[0])
+        if isinstance(b, float):
+            n.inputs[1].default_value = b
+        else:
+            nt.links.new(b, n.inputs[1])
+        return n.outputs[0]
+
+    def noise(scale, detail=6.0, rough=0.62):
+        n = node("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = rough
+        nt.links.new(node("ShaderNodeTexCoord").outputs["Generated"], n.inputs["Vector"])
+        return n.outputs["Fac"]
+    broad, fine = noise(5.0, 4.0), noise(34.0, 8.0)
+    # scuffs: where the fine grain is high, the dye rubs back toward pale thread
+    rub = math("MULTIPLY", math("SUBTRACT", fine, 0.56, False), 2.2)
+    col = mix(math("MULTIPLY", rub, 0.55), col, (0.30, 0.26, 0.2, 1.0))
+    # stains: broad dark patches
+    dark = math("MULTIPLY", math("SUBTRACT", broad, 0.58, False), 3.0)
+    col = mix(math("MULTIPLY", dark, 0.55), col, (0.02, 0.016, 0.012, 1.0))
+    # hems and boots: the grime attribute, broken up by the fine noise, mud-brown to soot
+    at = node("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="grime")
+    g = math("MULTIPLY", math("ADD", at.outputs["Fac"], math("SUBTRACT", fine, 0.5, False), False), 1.6)
+    col = mix(math("MULTIPLY", g, 0.85), col, (0.07, 0.052, 0.036, 1.0))
+    return col
 
 
 def retarget(src, trg):

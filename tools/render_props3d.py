@@ -173,13 +173,13 @@ SPRITES = {
     # ---- inn furniture (T23), real size. "table1x2" runs along grid y, "bed2x1" along grid x;
     # models are assumed long along their own x and facing -y.
     "table1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 300), "variants": [
-        [P("dining_table", yaw=0, fit=1.9)]]},
+        [("@table",)]]},
     "bench1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 300), "variants": [
-        [P("painted_wooden_bench", yaw=0, fit=1.7)]]},
+        [("@settle",)]]},
     "bed2x1": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 300), "variants": [
-        [P("vintage_day_bed", yaw=0, fit=2.0)]]},
+        [("@bed",)]]},
     "shelf": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [
-        [P("wooden_bookshelf_worn", yaw=0, fit=1.0)]]},
+        [("@shelf",)]]},
     # ---- inn furnishing kit (T24), real size. Structures: "hearth1x2" and "counter1x2" run along
     # grid y (front to the lower right), "counter2x1" along grid x (front to the lower left).
     "hearth1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [[("@hearth",)]]},
@@ -193,11 +193,11 @@ SPRITES = {
     # the Tarred Gull's upright piano (owner request, 2026-11-20): runs along grid y like the hearth
     "piano1x2": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [[("@piano",)]]},
     "stool": {"theme": "saltmere", "type": "prop", "variants": [[P("wooden_stool_01", yaw=30)]]},
-    "chair": {"theme": "saltmere", "type": "prop", "variants": [[P("painted_wooden_chair_01", yaw=180)]]},
+    "chair": {"theme": "saltmere", "type": "prop", "variants": [[("@chair",)]]},
     "chest": {"theme": "saltmere", "type": "prop", "variants": [[P("treasure_chest", yaw=0, fit=0.9)]]},
     "rack": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 330), "variants": [[("@rack",)]]},
     "wallshelf": {"theme": "saltmere", "type": "prop", "canvas": (512, 512, 256, 340), "variants": [
-        [P("painted_wooden_cabinet", yaw=0, fit=1.0), P("jug_01", -0.18, 0.0, 20, 1.0, on=True)]]},
+        [("@wallshelf",)]]},
     "rug": {"theme": "saltmere", "type": "decal", "canvas": (512, 384, 256, 192), "variants": [[("@rug",)]]},
     # ---- T100b: the lighthouse's interior. Its stair winds up round a central stone column (a 3x3 structure in the
     # storey room), the lamp and its lens stand in the middle of the light room, the hatch is where the stair comes up
@@ -989,78 +989,6 @@ def build_woodpile(angle):
     box("lid2", (0.1, 0.05, 1.245), (0.7, 0.6, 0.03), wood, root)
 
 
-def build_bench(angle):
-    """A plank bench 1.0 m long, 0.3 m deep, seat at 0.45 m, on two slab ends."""
-    wood = plank_mat()
-    root = prop_root("bench", angle)
-    box("seat", (0, 0, 0.44), (1.0, 0.32, 0.05), wood, root)
-    for x in (-0.38, 0.38):
-        box("end", (x, 0, 0.21), (0.06, 0.3, 0.42), wood, root)
-    box("rail", (0, 0.0, 0.3), (0.76, 0.04, 0.05), wood, root)
-
-
-def build_hearth(big=False):
-    """A stone fireplace against the wall (model +y is the wall): 1.6 m wide, 1.4 m
-    to the mantel, an opening 0.9 m wide and high, a chimney breast to 2.6 m, iron
-    fire-dogs and logs. The flames are the game's own glow, not part of the sprite.
-    big: the tavern's inglenook over three tiles, 2.9 m wide, an opening 1.5 m wide and
-    1.15 m high, the mantel at 1.65 m, the breast to 3 m, a heap of logs."""
-    if big:
-        return build_inglenook()
-    stone = image_mat("hstone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
-    wood = photo_mat("hwood", "weathered_brown_planks", 0.85)
-    soot = flat_mat("soot", (0.012, 0.011, 0.01), 1.0)
-    iron = flat_mat("iron", (0.03, 0.03, 0.032), 0.5)
-    log = flat_mat("log", (0.05, 0.028, 0.014), 0.9, glow=(0.9, 0.22, 0.04))
-    root = bpy.data.objects.new("hearth", None)
-    bpy.context.scene.collection.objects.link(root)
-    root.rotation_euler = (0, 0, math.radians(45))
-    lo_box("slab", -0.95, 0.95, -0.2, 0.7, 0.0, 0.07, stone, root)
-    lo_box("jl", -0.8, -0.45, 0.1, 0.7, 0.07, 1.4, stone, root)
-    lo_box("jr", 0.45, 0.8, 0.1, 0.7, 0.07, 1.4, stone, root)
-    lo_box("lintel", -0.8, 0.8, 0.1, 0.7, 0.97, 1.4, stone, root)
-    lo_box("back", -0.45, 0.45, 0.64, 0.7, 0.07, 0.97, soot, root)
-    lo_box("mantel", -0.95, 0.95, 0.02, 0.7, 1.4, 1.47, wood, root)
-    lo_box("breast", -0.65, 0.65, 0.25, 0.7, 1.47, 2.6, stone, root)
-    for sx in (-0.3, 0.3):
-        lo_box("dog", sx - 0.025, sx + 0.025, 0.28, 0.33, 0.07, 0.4, iron, root)
-        lo_box("dogfoot", sx - 0.025, sx + 0.025, 0.28, 0.58, 0.07, 0.1, iron, root)
-    for i, (z, r) in enumerate(((0.16, 0.07), (0.16, 0.06), (0.3, 0.065))):
-        y = 0.36 + 0.1 * (i % 2) if i < 2 else 0.4
-        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=r, depth=0.72, location=(0, y, z))
-        c = bpy.context.active_object
-        c.rotation_euler = (0, math.pi / 2, 0)
-        c.data.materials.append(log)
-        c.parent = root
-
-
-def build_inglenook():
-    stone = image_mat("hstone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
-    wood = photo_mat("hwood", "weathered_brown_planks", 0.85)
-    soot = flat_mat("soot", (0.012, 0.011, 0.01), 1.0)
-    iron = flat_mat("iron", (0.03, 0.03, 0.032), 0.5)
-    log = flat_mat("log", (0.05, 0.028, 0.014), 0.9, glow=(0.9, 0.22, 0.04))
-    root = bpy.data.objects.new("hearth", None)
-    bpy.context.scene.collection.objects.link(root)
-    root.rotation_euler = (0, 0, math.radians(45))
-    lo_box("slab", -1.45, 1.45, -0.35, 0.7, 0.0, 0.08, stone, root)
-    lo_box("jl", -1.3, -0.75, 0.05, 0.7, 0.08, 1.65, stone, root)
-    lo_box("jr", 0.75, 1.3, 0.05, 0.7, 0.08, 1.65, stone, root)
-    lo_box("lintel", -1.3, 1.3, 0.05, 0.7, 1.15, 1.65, stone, root)
-    lo_box("back", -0.75, 0.75, 0.62, 0.7, 0.08, 1.15, soot, root)
-    lo_box("mantel", -1.45, 1.45, -0.04, 0.7, 1.65, 1.74, wood, root)
-    lo_box("breast", -1.0, 1.0, 0.2, 0.7, 1.74, 3.0, stone, root)
-    for sx in (-0.45, 0.45):
-        lo_box("dog", sx - 0.03, sx + 0.03, 0.2, 0.26, 0.08, 0.5, iron, root)
-        lo_box("dogfoot", sx - 0.03, sx + 0.03, 0.2, 0.55, 0.08, 0.12, iron, root)
-    for i, (y, z, r) in enumerate(((0.3, 0.2, 0.09), (0.45, 0.2, 0.08), (0.36, 0.36, 0.085), (0.52, 0.34, 0.07), (0.42, 0.5, 0.075))):
-        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=r, depth=1.15 - 0.08 * i, location=(0.05 * (i % 2), y, z))
-        c = bpy.context.active_object
-        c.rotation_euler = (0.05 * i, math.pi / 2, 0)
-        c.data.materials.append(log)
-        c.parent = root
-
-
 def tavern_mug(x, y, z, parent, pewter, wood, foam):
     """A banded tankard of ale, 0.15 m tall, standing at (x, y, z) in the parent's frame."""
     def cyl(r, h, zc, m):
@@ -1072,41 +1000,6 @@ def tavern_mug(x, y, z, parent, pewter, wood, foam):
     for zz in (z + 0.025, z + 0.125):
         cyl(0.048, 0.012, zz, pewter)
     cyl(0.04, 0.01, z + 0.15, foam)
-
-
-def build_counter(angle, mugs=False):
-    """A serving counter 2.6 m long, 0.6 m deep, plank top at 1.05 m (the hero's hip),
-    plank front, a foot rail, a jug on top. Front is model -y. mugs: the tavern's bar, with
-    tankards of ale and bottles on it too."""
-    wood = photo_mat("cwood", "weathered_brown_planks", 0.85)
-    dark = flat_mat("cdark", (0.04, 0.025, 0.015), 0.8)
-    iron = flat_mat("ciron", (0.03, 0.03, 0.032), 0.5)
-    root = bpy.data.objects.new("counter", None)
-    bpy.context.scene.collection.objects.link(root)
-    root.rotation_euler = (0, 0, math.radians(angle))
-    lo_box("body", -1.3, 1.3, -0.28, 0.28, 0.0, 0.95, wood, root)
-    lo_box("plinth", -1.3, 1.3, -0.3, 0.3, 0.0, 0.1, dark, root)
-    lo_box("top", -1.38, 1.38, -0.4, 0.34, 0.95, 1.05, wood, root)
-    lo_box("rail", -1.25, 1.25, -0.4, -0.35, 0.18, 0.23, iron, root)
-    if mugs:
-        pewter = flat_mat("pewter", (0.18, 0.18, 0.19), 0.35)
-        mwood = flat_mat("mwood", (0.16, 0.08, 0.035), 0.6)
-        foam = flat_mat("foam", (0.78, 0.7, 0.5), 0.9)
-        glass = flat_mat("glass", (0.012, 0.05, 0.02), 0.15)
-        for x, y in ((-0.95, -0.12), (-0.78, 0.02), (0.15, -0.1), (0.42, 0.05)):
-            tavern_mug(x, y, 1.05, root, pewter, mwood, foam)
-        for x, y in ((-0.35, 0.12), (-0.24, 0.16)):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.035, depth=0.2, location=(x, y, 1.15))
-            b = bpy.context.active_object
-            b.data.materials.append(glass)
-            b.parent = root
-            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.013, depth=0.09, location=(x, y, 1.29))
-            n = bpy.context.active_object
-            n.data.materials.append(glass)
-            n.parent = root
-    bpy.context.view_layer.update()
-    a = math.radians(angle)
-    place("jug_01", 0.8 * math.cos(a), 0.8 * math.sin(a), 70, 1.0, None, 1.05)
 
 
 def build_rack():
@@ -1352,54 +1245,6 @@ def piano_keys():
                     px[x, y] = c
         img.save(path)
     return path
-
-
-def build_piano():
-    """An old upright piano against the wall (model +y is the wall), real size: 1.48 m wide,
-    1.25 m tall, the keys at 0.72 m and 0.27 m deep in front of the case; music desk with a
-    sheet, legs under the key arms, brass pedals. Front is model -y."""
-    wood = wood_mat("pwood", (0.03, 0.013, 0.007), (0.075, 0.034, 0.016))
-    dark = flat_mat("pdark", (0.012, 0.007, 0.005), 0.5)
-    ebony = flat_mat("pebony", (0.008, 0.008, 0.009), 0.35)
-    brass = flat_mat("pbrass", (0.42, 0.26, 0.07), 0.35)
-    paper = flat_mat("ppaper", (0.52, 0.46, 0.33), 0.9)
-    keys = image_mat("pkeys", piano_keys(), 0.45)
-    root = bpy.data.objects.new("piano", None)
-    bpy.context.scene.collection.objects.link(root)
-    root.rotation_euler = (0, 0, math.radians(45))
-    lo_box("plinth", -0.74, 0.74, 0.12, 0.5, 0.0, 0.07, dark, root)
-    lo_box("body", -0.68, 0.68, 0.16, 0.5, 0.07, 1.2, wood, root)
-    for s in (-1, 1):
-        lo_box("side", 0.68 * s if s > 0 else -0.74, 0.74 if s > 0 else -0.68, 0.14, 0.5, 0.0, 1.2, wood, root)
-        x0, x1 = (0.66, 0.74) if s > 0 else (-0.74, -0.66)
-        lo_box("arm", x0, x1, -0.14, 0.16, 0.62, 0.78, wood, root)
-        lo_box("leg", x0 + 0.01, x1 - 0.01, -0.12, -0.05, 0.07, 0.62, wood, root)
-        lo_box("toe", x0 - 0.01, x1 + 0.01, -0.15, 0.16, 0.0, 0.07, dark, root)
-    lo_box("panel", -0.66, 0.66, 0.13, 0.16, 0.8, 1.17, wood, root)
-    lo_box("moulding", -0.75, 0.75, 0.11, 0.17, 1.16, 1.2, dark, root)
-    lo_box("lid", -0.77, 0.77, 0.1, 0.52, 1.2, 1.25, wood, root)
-    lo_box("kneeboard", -0.66, 0.66, 0.12, 0.16, 0.07, 0.62, wood, root)
-    lo_box("keybed", -0.66, 0.66, -0.14, 0.16, 0.62, 0.69, dark, root)
-    lo_box("keyslip", -0.66, 0.66, -0.15, -0.13, 0.63, 0.705, wood, root)
-    lo_box("nameboard", -0.66, 0.66, 0.1, 0.14, 0.69, 0.8, wood, root)
-    z = 0.715
-    quad("keys", [(-0.62, -0.13, z), (0.62, -0.13, z), (0.62, 0.1, z), (-0.62, 0.1, z)],
-         [(0, 0), (1, 0), (1, 1), (0, 1)], keys, root)
-    lo_box("keyfronts", -0.62, 0.62, -0.135, -0.13, 0.69, z, keys, root)
-    wk = 1.24 / 52
-    for k in range(51):              # a black key after A, C, D, F and G (the keyboard starts on A)
-        if "ABCDEFG"[k % 7] in "ACDFG":
-            cx = -0.62 + (k + 1) * wk
-            lo_box("black", cx - 0.3 * wk, cx + 0.3 * wk, -0.03, 0.1, z, z + 0.02, ebony, root)
-    desk = lo_box("desk", -0.36, 0.36, 0.07, 0.1, 0.83, 1.03, wood, root)
-    desk.rotation_euler = (math.radians(-12), 0, 0)
-    sheet = lo_box("sheet", -0.24, 0.24, 0.062, 0.07, 0.86, 1.02, paper, root)
-    sheet.rotation_euler = (math.radians(-12), 0, 0)
-    for px_ in (-0.07, 0.0, 0.07):
-        lo_box("pedal", px_ - 0.018, px_ + 0.018, -0.02, 0.12, 0.05, 0.065, brass, root)
-    for s in (-0.5, 0.5):
-        lo_box("hinge", s - 0.03, s + 0.03, 0.095, 0.105, 0.785, 0.8, brass, root)
-
 
 
 # ---- T67: the province's props, built in code like the well (stone from Poly Haven's rock photos)
@@ -2247,26 +2092,455 @@ def glass_mat(name, rgb, glow, rough=0.08):
     return m
 
 
+# ---- T112: the tavern's and the lighthouse's furniture, hewn and worn (T109's `rough_block`: bevelled arrises, uneven faces)
+_WSEED = [100]
+
+
+def wbox(name, x0, x1, y0, y1, z0, z1, mat, parent, bevel=0.01, jit=0.003, cuts=1):
+    """lo_box's signature, a worn block: arrises chamfered, faces a little uneven, its own seed each."""
+    _WSEED[0] += 1
+    return rough_block(name, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), mat, parent,
+                       None, _WSEED[0], bevel=bevel, jit=jit, cuts=cuts)
+
+
+def furn_root(name, angle):
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    root.rotation_euler = (0, 0, math.radians(angle))
+    return root
+
+
+def boards_run(root, x0, x1, y0, y1, z0, z1, axis, mat, seed, lo=0.13, hi=0.27, bevel=0.008):
+    """A panel of separate boards of varied width: axis "z" stands them upright side by side along x (the front, in the
+    y0-y1 thickness), axis "x" lays them along x side by side across y (a top)."""
+    rng = random.Random(seed)
+    p = x0 if axis == "z" else y0
+    end = x1 if axis == "z" else y1
+    while p < end - 0.02:
+        w = min(rng.uniform(lo, hi), end - p)
+        if end - p - w < 0.07:
+            w = end - p
+        g = 0.004
+        if axis == "z":
+            wbox("board", p + g, p + w - g, y0 + rng.uniform(-0.004, 0.004), y1, z0 + rng.uniform(0, 0.015), z1 - rng.uniform(0, 0.02),
+                 mat, root, bevel=bevel)
+        else:
+            wbox("board", x0 + rng.uniform(0, 0.01), x1 - rng.uniform(0, 0.01), p + g, p + w - g, z0, z1, mat, root, bevel=bevel + 0.004)
+        p += w
+
+
+def course_block(root, x0, x1, y0, y1, z0, z1, mat, seed, h=(0.14, 0.24), w=(0.2, 0.42)):
+    """Dressed masonry: a wall panel laid in courses of stones of varied height and length, each its own hewn block."""
+    rng = random.Random(seed)
+    z = z0
+    row = 0
+    while z < z1 - 0.02:
+        hh = min(rng.uniform(*h), z1 - z)
+        if z1 - z - hh < 0.08:
+            hh = z1 - z
+        x = x0 - (0.0 if row % 2 else rng.uniform(0.05, 0.15))
+        while x < x1 - 0.02:
+            ww = rng.uniform(*w)
+            a, b = max(x, x0), min(x + ww, x1)
+            if x1 - b < 0.1:
+                b = x1
+            if b - a > 0.06:
+                wbox("stone", a + 0.004, b - 0.004, y0 + rng.uniform(-0.012, 0.006), y1, z + 0.004, z + hh - 0.004, mat, root,
+                     bevel=0.014, jit=0.006)
+            x = b
+        z += hh
+        row += 1
+
+
+def patina_mat(name, base, wear, rough=0.45, metal=0.9, scale=14.0):
+    """Metal that has lived: `base` colour with patches of `wear` (verdigris, rust) by noise, rough where worn."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    co = nt.nodes.new("ShaderNodeTexCoord")
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = 9.0
+    n.inputs["Roughness"].default_value = 0.7
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = 0.42, 0.62
+    r.color_ramp.elements[0].color = (*base, 1)
+    r.color_ramp.elements[1].color = (*wear, 1)
+    nt.links.new(co.outputs["Object"], n.inputs["Vector"])
+    nt.links.new(n.outputs["Fac"], r.inputs["Fac"])
+    nt.links.new(r.outputs["Color"], b.inputs["Base Color"])
+    rr = nt.nodes.new("ShaderNodeMapRange")
+    rr.inputs["To Min"].default_value, rr.inputs["To Max"].default_value = rough, min(1.0, rough + 0.4)
+    nt.links.new(n.outputs["Fac"], rr.inputs["Value"])
+    nt.links.new(rr.outputs["Result"], b.inputs["Roughness"])
+    b.inputs["Metallic"].default_value = metal
+    return m
+
+
+def ember_mat(name, heat=1.0):
+    """Charred wood with embers glowing in its cracks (Voronoi edges), not a flat orange fill."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    co = nt.nodes.new("ShaderNodeTexCoord")
+    v = nt.nodes.new("ShaderNodeTexVoronoi")
+    v.feature = "DISTANCE_TO_EDGE"
+    v.inputs["Scale"].default_value = 14.0
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 5.0
+    nz.inputs["Detail"].default_value = 6.0
+    nt.links.new(co.outputs["Object"], v.inputs["Vector"])
+    nt.links.new(co.outputs["Object"], nz.inputs["Vector"])
+    inv = nt.nodes.new("ShaderNodeMapRange")                  # small edge distance -> glowing crack
+    inv.inputs["From Min"].default_value, inv.inputs["From Max"].default_value = 0.0, 0.05
+    inv.inputs["To Min"].default_value, inv.inputs["To Max"].default_value = 1.0, 0.0
+    inv.clamp = True
+    nt.links.new(v.outputs["Distance"], inv.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(inv.outputs["Result"], mul.inputs[0])
+    nt.links.new(nz.outputs["Fac"], mul.inputs[1])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1)
+    ramp.color_ramp.elements[1].color = (1.0, 0.16, 0.02, 1)
+    nt.links.new(mul.outputs[0], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 1.1 * heat
+    b.inputs["Base Color"].default_value = (0.012, 0.01, 0.009, 1)
+    b.inputs["Roughness"].default_value = 0.95
+    return m
+
+
+def grainy(name, tint, stain=0.65, scale=13.0):
+    """T112 round 2: the planks' photo with fine stains and little greying, so it never reads as a flat fill."""
+    return tinted_mat(name, "weathered_brown_planks", tint, 0.85, grey=0.05, stain=stain, stain_scale=scale,
+                      bands=((0.3, 0.0, (0.5, 0.46, 0.4), "mul", 0.1),))
+
+
+def tav_wood(name="tw", dark=False):
+    return grainy(name, (0.8, 0.66, 0.54) if dark else (1.15, 0.95, 0.78), 0.6)
+
+
+def tav_stone(name="ts"):
+    return tinted_mat(name, "rock_wall_08", (1.5, 1.4, 1.28), 0.95, grey=0.15, stain=0.4, stain_scale=6.0,
+                      bands=((0.6, 1.5, (0.62, 0.58, 0.55), "mul", 0.12),))
+
+
+def paint_mat(name, rgb, stain=0.55):
+    """Faded, chipped paint over timber: the planks' photo under a dull colour, stained in patches."""
+    return tinted_mat(name, "weathered_brown_planks", rgb, 0.8, grey=0.35, stain=stain, stain_scale=7.0,
+                      bands=((0.25, 0.0, (0.55, 0.52, 0.48), "mul", 0.08),))
+
+
+def build_bench(angle):
+    """A plank bench 1.0 m long, 0.3 m deep, seat at 0.45 m, on two slab ends (bevelled, worn on its seat, scuffed feet)."""
+    wood = grainy("bench", (0.95, 0.88, 0.8))
+    root = furn_root("bench", angle)
+    wbox("seat", -0.5, 0.5, -0.16, 0.16, 0.405, 0.455, wood, root, bevel=0.012, cuts=3)
+    for x in (-0.38, 0.38):
+        wbox("end", x - 0.03, x + 0.03, -0.15, 0.15, 0.0, 0.41, wood, root, bevel=0.012)
+    wbox("rail", -0.38, 0.38, -0.02, 0.02, 0.27, 0.32, wood, root, bevel=0.008)
+
+
+def build_hearth(big=False):
+    """A stone fireplace against the wall (model +y is the wall): coursed, soot-stained stone, an oak mantel, iron
+    fire-dogs and charred logs with embers. 1.6 m wide, 1.4 m to the mantel; big: the tavern's inglenook over three
+    tiles (2.9 m, mantel at 1.65 m, the breast to 3 m). The flames are the game's own glow."""
+    stone = tav_stone()
+    sooty = tinted_mat("soot_stone", "rock_wall_08", (0.3, 0.28, 0.26), 1.0, stain=0.3)
+    ash = flat_mat("ash", (0.05, 0.045, 0.04), 1.0)
+    wood = tav_wood("hm", True)
+    iron = patina_mat("hiron", (0.03, 0.03, 0.032), (0.16, 0.07, 0.035), 0.55, 0.7)
+    ember = ember_mat("ember")
+    root = furn_root("hearth", 45)
+    if big:
+        j, wd, mz, bz, bw, bt = 0.75, 1.3, 1.65, 3.0, 1.0, 1.15
+        x0, y0, sl = 1.45, -0.35, 0.08
+        logs = ((0.3, 0.2, 0.09, 1.15), (0.45, 0.2, 0.08, 1.07), (0.36, 0.36, 0.085, 0.99), (0.52, 0.34, 0.07, 0.91), (0.42, 0.5, 0.075, 0.83))
+        dogs = (-0.45, 0.45)
+        dz, dy, dh = 0.5, 0.2, 0.12
+    else:
+        j, wd, mz, bz, bw, bt = 0.45, 0.8, 1.4, 2.6, 0.65, 0.97
+        x0, y0, sl = 0.95, -0.2, 0.07
+        logs = ((0.36, 0.16, 0.07, 0.72), (0.46, 0.16, 0.06, 0.72), (0.4, 0.3, 0.065, 0.72))
+        dogs = (-0.3, 0.3)
+        dz, dy, dh = 0.4, 0.28, 0.1
+    wbox("slab", -x0, x0, y0, 0.7, 0.0, sl, stone, root, bevel=0.02, jit=0.006)
+    course_block(root, -wd, -j, 0.05 if big else 0.1, 0.7, sl, mz, stone, 11)
+    course_block(root, j, wd, 0.05 if big else 0.1, 0.7, sl, mz, stone, 12)
+    wbox("lintel", -wd, wd, 0.05 if big else 0.1, 0.7, bt, mz, stone, root, bevel=0.02, jit=0.006, cuts=3)
+    wbox("back", -j, j, 0.62, 0.7, sl, bt, sooty, root, bevel=0.01, jit=0.006)
+    wbox("hearthstone", -j, j, 0.1, 0.62, sl, sl + 0.03, sooty, root, bevel=0.01)
+    wbox("ashbed", -j * 0.8, j * 0.8, 0.22, 0.6, sl + 0.03, sl + 0.07, ash, root, bevel=0.02, jit=0.01)
+    wbox("mantel", -x0, x0, 0.0 if big else 0.02, 0.7, mz, mz + 0.09, wood, root, bevel=0.016, cuts=3)
+    course_block(root, -bw, bw, 0.2 if big else 0.25, 0.7, mz + 0.09, bz, stone, 13, h=(0.2, 0.34), w=(0.3, 0.55))
+    for sx in dogs:
+        wbox("dog", sx - 0.03, sx + 0.03, dy, dy + 0.06, sl, dz, iron, root, bevel=0.008)
+        wbox("dogfoot", sx - 0.03, sx + 0.03, dy, dy + 0.35, sl, sl + dh * 0.4, iron, root, bevel=0.008)
+    for i, (y, z, r, ln) in enumerate(logs):
+        z = z + sl * 0.5
+        c = rough_block("log", (0.05 * (i % 2), y, z), (ln, r * 2, r * 2), ember, root,
+                        Matrix.Rotation(0.05 * i, 3, "X"), 40 + i, bevel=r * 0.5, jit=0.012, cuts=4)
+
+
+def build_counter(angle, mugs=False):
+    """A serving counter 2.6 m long, 0.6 m deep, plank top at 1.05 m (the hero's hip): a front of separate upright boards
+    of varied width, a darker scuffed plinth, a top of laid boards with a worn, dished edge, a foot rail of worn iron, a jug on
+    top. Front is model -y. mugs: the tavern's bar, with tankards and bottles on it too."""
+    wood = tav_wood("cwood")
+    dark = tav_wood("cdark", True)
+    iron = patina_mat("ciron", (0.03, 0.03, 0.032), (0.17, 0.08, 0.04), 0.5, 0.7)
+    root = furn_root("counter", angle)
+    wbox("frame", -1.3, 1.3, -0.24, 0.28, 0.06, 0.95, dark, root, bevel=0.01)
+    boards_run(root, -1.3, 1.3, -0.285, -0.24, 0.07, 0.95, "z", wood, 21, 0.1, 0.3, bevel=0.012)
+    wbox("plinth", -1.3, 1.3, -0.31, -0.24, 0.0, 0.1, dark, root, bevel=0.016, jit=0.005, cuts=4)    # scuffed, kicked
+    for x in (-1.3, 1.3):
+        wbox("post", x - 0.03, x + 0.03, -0.29, 0.29, 0.0, 0.96, dark, root, bevel=0.012)
+    boards_run(root, -1.38, 1.38, -0.4, 0.34, 0.95, 1.05, "x", wood, 22, 0.14, 0.25, bevel=0.01)
+    wbox("lip", -1.38, 1.38, -0.405, -0.38, 0.93, 0.95, dark, root, bevel=0.008)
+    wbox("rail", -1.25, 1.25, -0.4, -0.355, 0.18, 0.225, iron, root, bevel=0.01)
+    if mugs:
+        pewter = patina_mat("pewter", (0.2, 0.2, 0.21), (0.1, 0.1, 0.1), 0.4, 0.9)
+        mwood = flat_mat("mwood", (0.16, 0.08, 0.035), 0.6)
+        foam = flat_mat("foam", (0.6, 0.52, 0.36), 0.9)
+        glass = flat_mat("glass", (0.012, 0.05, 0.02), 0.15)
+        for x, y in ((-0.95, -0.12), (-0.78, 0.02), (0.15, -0.1), (0.42, 0.05)):
+            tavern_mug(x, y, 1.05, root, pewter, mwood, foam)
+        for x, y in ((-0.35, 0.12), (-0.24, 0.16)):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.035, depth=0.2, location=(x, y, 1.15))
+            b = bpy.context.active_object
+            b.data.materials.append(glass)
+            b.parent = root
+            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.013, depth=0.09, location=(x, y, 1.29))
+            n = bpy.context.active_object
+            n.data.materials.append(glass)
+            n.parent = root
+    bpy.context.view_layer.update()
+    a = math.radians(angle)
+    place("jug_01", 0.8 * math.cos(a), 0.8 * math.sin(a), 70, 1.0, None, 1.05)
+
+
+def build_piano():
+    """An old upright piano against the wall (model +y is the wall), real size: 1.48 m wide, 1.25 m tall, the keys at
+    0.72 m: a darkened, worn case of bevelled panels (the planks' grain, scuffed at the foot and the lid's corners),
+    ivory keys, a sheet on the desk, dulled brass pedals. Front is model -y."""
+    wood = grainy("pwood", (0.7, 0.48, 0.34), 0.7, 16.0)
+    dark = grainy("pdark", (0.4, 0.29, 0.22), 0.6, 16.0)
+    ebony = flat_mat("pebony", (0.008, 0.008, 0.009), 0.35)
+    brass = patina_mat("pbrass", (0.3, 0.19, 0.06), (0.1, 0.12, 0.07), 0.4, 0.9)
+    paper = flat_mat("ppaper", (0.42, 0.37, 0.27), 0.9)
+    keys = image_mat("pkeys", piano_keys(), 0.45)
+    root = furn_root("piano", 45)
+    wbox("plinth", -0.74, 0.74, 0.12, 0.5, 0.0, 0.07, dark, root, bevel=0.012, jit=0.004)
+    wbox("body", -0.68, 0.68, 0.16, 0.5, 0.07, 1.2, wood, root, bevel=0.012, cuts=4)
+    for s in (-1, 1):
+        wbox("side", 0.68 if s > 0 else -0.74, 0.74 if s > 0 else -0.68, 0.14, 0.5, 0.0, 1.2, wood, root, bevel=0.012, cuts=4)
+        x0, x1 = (0.66, 0.74) if s > 0 else (-0.74, -0.66)
+        wbox("arm", x0, x1, -0.14, 0.16, 0.62, 0.78, wood, root, bevel=0.01)
+        wbox("leg", x0 + 0.01, x1 - 0.01, -0.12, -0.05, 0.07, 0.62, wood, root, bevel=0.01)
+        wbox("toe", x0 - 0.01, x1 + 0.01, -0.15, 0.16, 0.0, 0.07, dark, root, bevel=0.012, jit=0.005)
+    wbox("panel", -0.66, 0.66, 0.1, 0.16, 0.8, 1.17, wood, root, bevel=0.012)
+    for sx in (-0.33, 0.33):          # two raised panels
+        wbox("fielded", sx - 0.28, sx + 0.28, 0.085, 0.11, 0.86, 1.12, dark, root, bevel=0.01)
+    wbox("moulding", -0.75, 0.75, 0.11, 0.17, 1.16, 1.2, dark, root, bevel=0.012)
+    wbox("lid", -0.77, 0.77, 0.1, 0.52, 1.2, 1.25, wood, root, bevel=0.012, cuts=4)
+    wbox("kneeboard", -0.66, 0.66, 0.12, 0.16, 0.07, 0.62, wood, root, bevel=0.01)
+    wbox("keybed", -0.66, 0.66, -0.14, 0.16, 0.62, 0.69, dark, root, bevel=0.01)
+    wbox("keyslip", -0.66, 0.66, -0.15, -0.13, 0.63, 0.705, wood, root, bevel=0.008)
+    wbox("nameboard", -0.66, 0.66, 0.1, 0.14, 0.69, 0.8, wood, root, bevel=0.01)
+    z = 0.715
+    quad("keys", [(-0.62, -0.13, z), (0.62, -0.13, z), (0.62, 0.1, z), (-0.62, 0.1, z)],
+         [(0, 0), (1, 0), (1, 1), (0, 1)], keys, root)
+    lo_box("keyfronts", -0.62, 0.62, -0.135, -0.13, 0.69, z, keys, root)
+    wk = 1.24 / 52
+    for k in range(51):
+        if "ABCDEFG"[k % 7] in "ACDFG":
+            cx = -0.62 + (k + 1) * wk
+            lo_box("black", cx - 0.3 * wk, cx + 0.3 * wk, -0.03, 0.1, z, z + 0.02, ebony, root)
+    desk = wbox("desk", -0.36, 0.36, 0.07, 0.1, 0.83, 1.03, wood, root, bevel=0.006)
+    desk.rotation_euler = (math.radians(-12), 0, 0)
+    sheet = lo_box("sheet", -0.24, 0.24, 0.062, 0.07, 0.86, 1.02, paper, root)
+    sheet.rotation_euler = (math.radians(-12), 0, 0)
+    for px_ in (-0.07, 0.0, 0.07):
+        wbox("pedal", px_ - 0.018, px_ + 0.018, -0.02, 0.12, 0.05, 0.065, brass, root, bevel=0.006)
+    for s in (-0.5, 0.5):
+        wbox("hinge", s - 0.03, s + 0.03, 0.095, 0.105, 0.785, 0.8, brass, root, bevel=0.004)
+
+
+def stock_shelves(root, x0, x1, y0, y1, zs, seed, depth_front):
+    """Things on shelves: crocks, jars, bottles, a few books, small sacks, each row different."""
+    rng = random.Random(seed)
+    clay = tinted_mat("crock", "weathered_brown_planks", (0.9, 0.5, 0.3), 0.7, stain=0.5)
+    glass = flat_mat("sglass", (0.015, 0.04, 0.02), 0.15)
+    cloth = tinted_mat("scloth", "hessian_230", (0.7, 0.62, 0.5), 0.95, grey=0.2, stain=0.4)
+    bookm = [paint_mat("book%d" % i, c, 0.4) for i, c in enumerate(((0.45, 0.18, 0.15), (0.22, 0.3, 0.2), (0.3, 0.24, 0.16), (0.2, 0.22, 0.32)))]
+    for zi, z in enumerate(zs):
+        x = x0 + 0.05
+        while x < x1 - 0.08:
+            y = (y0 + y1) / 2 + rng.uniform(-0.02, 0.02)
+            kind = rng.choice(("crock", "bottle", "books", "jar", "sack", "gap"))
+            if kind == "crock":
+                r, h = rng.uniform(0.045, 0.07), rng.uniform(0.1, 0.17)
+                cyl("crock", (x + r, y, z + h / 2), r, h, clay, root, verts=12)
+                x += 2 * r + 0.03
+            elif kind == "bottle":
+                r, h = rng.uniform(0.028, 0.038), rng.uniform(0.18, 0.26)
+                cyl("bottle", (x + r, y, z + h / 2), r, h, glass, root, verts=10)
+                cyl("neck", (x + r, y, z + h + 0.03), r * 0.4, 0.07, glass, root, verts=8)
+                x += 2 * r + 0.02
+            elif kind == "books":
+                for _ in range(rng.randint(2, 4)):
+                    w, h = rng.uniform(0.03, 0.055), rng.uniform(0.16, 0.24)
+                    wbox("book", x, x + w, y - 0.09, y + 0.09, z, z + h, rng.choice(bookm), root, bevel=0.004, jit=0.001, cuts=0)
+                    x += w + 0.003
+                x += 0.02
+            elif kind == "jar":
+                r, h = rng.uniform(0.04, 0.055), rng.uniform(0.09, 0.14)
+                cyl("jar", (x + r, y, z + h / 2), r, h, glass, root, verts=12)
+                cyl("lid", (x + r, y, z + h + 0.01), r * 1.05, 0.02, clay, root, verts=12)
+                x += 2 * r + 0.03
+            elif kind == "sack":
+                w, h = rng.uniform(0.12, 0.2), rng.uniform(0.1, 0.16)
+                wbox("sack", x, x + w, y - 0.1, y + 0.1, z, z + h, cloth, root, bevel=0.035, jit=0.008, cuts=2)
+                x += w + 0.02
+            else:
+                x += rng.uniform(0.06, 0.14)
+
+
+def build_shelf_unit(root, w, d, h, shelves, wood, seed):
+    for sx in (-w / 2, w / 2 - 0.03):
+        wbox("side", sx, sx + 0.03, -d / 2, d / 2, 0.0, h, wood, root, bevel=0.008)
+    for z in shelves:
+        wbox("shelf", -w / 2, w / 2, -d / 2 + 0.01, d / 2, z, z + 0.025, wood, root, bevel=0.007, cuts=2)
+    wbox("back", -w / 2, w / 2, d / 2 - 0.015, d / 2, 0.0, h, wood, root, bevel=0.004, cuts=0)
+    wbox("top", -w / 2 - 0.02, w / 2 + 0.02, -d / 2 - 0.02, d / 2 + 0.01, h, h + 0.03, wood, root, bevel=0.01, cuts=2)
+
+
+def build_shelf():
+    """T112: a worn open bookcase, 1.0 m wide, 0.35 m deep, 1.8 m tall, its shelves stocked (crocks, jars, bottles, books, sacks)."""
+    wood = old_timber("shelf", (0.72, 0.62, 0.54), 0.25, 0.4, 0.35)
+    root = furn_root("shelf", -45)
+    build_shelf_unit(root, 1.0, 0.35, 1.8, (0.12, 0.5, 0.88, 1.26, 1.62), wood, 31)
+    stock_shelves(root, -0.47, 0.47, -0.17, 0.17, (0.145, 0.525, 0.905, 1.285, 1.645), 32, 0.17)
+
+
+def build_wallshelf():
+    """T112: a painted cupboard 1.0 m wide, 0.4 m deep, 1.1 m tall: faded chipped paint, two doors with iron strap hinges, worn
+    plinth and top, an open shelf above stocked with a few crocks and a jug."""
+    paint = paint_mat("cab", (0.7, 0.74, 0.68), 0.6)
+    wood = old_timber("cabw", (0.7, 0.6, 0.5), 0.25, 0.45, 0.3)
+    iron = patina_mat("cabiron", (0.03, 0.03, 0.032), (0.16, 0.07, 0.035), 0.55, 0.7)
+    root = furn_root("wallshelf", -45)
+    wbox("carcase", -0.5, 0.5, -0.17, 0.2, 0.08, 1.0, paint, root, bevel=0.01, cuts=3)
+    wbox("plinth", -0.51, 0.51, -0.18, 0.2, 0.0, 0.1, wood, root, bevel=0.012, jit=0.005)
+    wbox("top", -0.53, 0.53, -0.2, 0.21, 1.0, 1.045, wood, root, bevel=0.012, cuts=3)
+    for sx in (-0.245, 0.245):
+        wbox("door", sx - 0.225, sx + 0.225, -0.2, -0.17, 0.14, 0.94, paint, root, bevel=0.012, cuts=2)
+        wbox("panel", sx - 0.15, sx + 0.15, -0.215, -0.2, 0.26, 0.82, paint, root, bevel=0.012, cuts=1)
+        for z in (0.3, 0.78):
+            wbox("strap", sx - 0.2 if sx < 0 else sx - 0.02, sx + 0.02 if sx < 0 else sx + 0.2, -0.218, -0.2, z - 0.015, z + 0.015, iron, root, bevel=0.004, cuts=0)
+        wbox("knob", sx + (0.19 if sx < 0 else -0.19) - 0.015, sx + (0.19 if sx < 0 else -0.19) + 0.015, -0.23, -0.215, 0.5, 0.56, iron, root, bevel=0.006, cuts=0)
+    clay = tinted_mat("wcrock", "weathered_brown_planks", (0.9, 0.5, 0.3), 0.7, stain=0.5)
+    cyl("crock", (0.3, 0.0, 1.045 + 0.07), 0.07, 0.14, clay, root, verts=12)
+    cyl("crock2", (0.12, 0.05, 1.045 + 0.05), 0.05, 0.1, clay, root, verts=12)
+    bpy.context.view_layer.update()
+    a = math.radians(-45)
+    place("jug_01", -0.18 * math.cos(a), -0.18 * math.sin(a), 20, 1.0, None, 1.045)
+
+
+def build_table():
+    """T112: the inn's table, 1.9 m long, 0.9 m across, 0.76 m high: laid planks of varied width, worn dished top with ring
+    stains, scuffed feet, a stretcher; a coarse linen runner, dulled and stained, along it. Long along model x."""
+    wood = old_timber("tbl", (0.62, 0.54, 0.47), 0.3, 0.45, 0.3)
+    cloth = tinted_mat("linen", "poly_wool_herringbone", (0.62, 0.58, 0.5), 0.95, grey=0.4, stain=0.55, stain_scale=9.0)
+    root = furn_root("table", 45)
+    boards_run(root, -0.95, 0.95, -0.45, 0.45, 0.72, 0.76, "x", wood, 41, 0.14, 0.24, bevel=0.01)
+    for x in (-0.8, 0.8):
+        wbox("cleat", x - 0.04, x + 0.04, -0.4, 0.4, 0.66, 0.72, wood, root, bevel=0.01)
+        for y in (-0.38, 0.38):
+            wbox("leg", x - 0.045, x + 0.045, y - 0.045, y + 0.045, 0.0, 0.7, wood, root, bevel=0.012, jit=0.004, cuts=3)
+    wbox("stretcher", -0.8, 0.8, -0.025, 0.025, 0.2, 0.26, wood, root, bevel=0.01)
+    wbox("runner", -0.7, 0.7, -0.17, 0.17, 0.76, 0.768, cloth, root, bevel=0.003, jit=0.003, cuts=6)
+
+
+def build_bench_settle():
+    """T112: the inn's painted settle, 1.7 m long, 0.45 m deep, seat at 0.45 m, a high back: faded chipped paint worn through to
+    the wood where it is sat on. Long along model x, back toward +y."""
+    paint = tinted_mat("settle", "weathered_brown_planks", (0.7, 0.55, 0.45), 0.8, grey=0.0, stain=0.95, stain_scale=15.0,
+                       bands=((0.35, 0.0, (0.45, 0.42, 0.38), "mul", 0.1),))
+    wood = grainy("settlew", (0.95, 0.82, 0.7))
+    root = furn_root("settle", 45)
+    wbox("seat", -0.85, 0.85, -0.22, 0.22, 0.42, 0.47, wood, root, bevel=0.012, cuts=4)
+    boards_run(root, -0.85, 0.85, 0.2, 0.23, 0.47, 1.0, "z", paint, 51, 0.1, 0.24, bevel=0.012)
+    for x in (-0.84, 0.84):
+        wbox("arm", x - 0.03, x + 0.03, -0.24, 0.24, 0.0, 0.7, paint, root, bevel=0.012, cuts=3)
+    wbox("rail", -0.85, 0.85, -0.2, -0.16, 0.2, 0.25, paint, root, bevel=0.01)
+    wbox("cap", -0.88, 0.88, 0.17, 0.25, 0.97, 1.01, wood, root, bevel=0.012)
+
+
+def build_bed():
+    """T112: a day bed 2.0 m long, 1.0 m wide: a hewn frame with turned-look posts and a low head and foot, a straw-ticking
+    mattress and a coarse blanket, dulled and stained, a bolster. Long along model x, head toward +x."""
+    wood = grainy("bed", (0.85, 0.7, 0.58))
+    tick = tinted_mat("ticking", "hessian_230", (0.95, 0.85, 0.66), 0.95, grey=0.05, stain=0.7, stain_scale=16.0)
+    wool = tinted_mat("blanket", "poly_wool_herringbone", (0.62, 0.36, 0.26), 0.95, grey=0.05, stain=0.7, stain_scale=18.0)
+    linen = tinted_mat("bolster", "hessian_230", (0.9, 0.84, 0.7), 0.95, grey=0.1, stain=0.65, stain_scale=14.0)
+    root = furn_root("bed", -45)
+    wbox("rail_f", -1.0, 1.0, -0.5, -0.46, 0.2, 0.42, wood, root, bevel=0.012, cuts=3)
+    wbox("rail_b", -1.0, 1.0, 0.46, 0.5, 0.2, 0.42, wood, root, bevel=0.012, cuts=3)
+    for x in (-0.97, 0.97):
+        for y in (-0.47, 0.47):
+            wbox("post", x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0.0, 0.8 if x > 0 else 0.62, wood, root, bevel=0.014, jit=0.004, cuts=3)
+    wbox("head", 0.93, 1.01, -0.5, 0.5, 0.45, 0.82, wood, root, bevel=0.012, cuts=3)
+    wbox("foot", -1.01, -0.93, -0.5, 0.5, 0.42, 0.64, wood, root, bevel=0.012, cuts=3)
+    wbox("mattress", -0.92, 0.92, -0.46, 0.46, 0.36, 0.5, tick, root, bevel=0.05, jit=0.012, cuts=5)
+    wbox("blanket", -0.9, 0.35, -0.48, 0.48, 0.5, 0.55, wool, root, bevel=0.02, jit=0.01, cuts=6)
+    for k, (bx, by, bw) in enumerate(((-0.6, -0.1, 0.3), (-0.2, 0.15, 0.25), (-0.45, 0.3, 0.2))):     # the blanket's creases and folds
+        wbox("fold", bx - bw / 2, bx + bw / 2, by - 0.12, by + 0.12, 0.55, 0.585, wool, root, bevel=0.012, jit=0.008, cuts=3)
+    wbox("bolster", 0.45, 0.88, -0.3, 0.3, 0.5, 0.62, linen, root, bevel=0.06, jit=0.012, cuts=5)
+
+
+def build_chair():
+    """T112: a plain ladder-back chair 0.45 m square, seat at 0.46 m, back to 0.95 m: chipped faded paint, a worn seat. Faces model -y."""
+    paint = paint_mat("chair", (0.6, 0.62, 0.58), 0.6)
+    wood = old_timber("chairw", (0.72, 0.62, 0.52), 0.25, 0.45, 0.3)
+    root = furn_root("chair", -45)
+    for x in (-0.19, 0.19):
+        wbox("legf", x - 0.025, x + 0.025, -0.2 - 0.025, -0.2 + 0.025, 0.0, 0.45, paint, root, bevel=0.008, cuts=2)
+        wbox("legb", x - 0.025, x + 0.025, 0.2 - 0.025, 0.2 + 0.025, 0.0, 0.95, paint, root, bevel=0.008, cuts=3)
+    wbox("seat", -0.23, 0.23, -0.24, 0.23, 0.43, 0.47, wood, root, bevel=0.01, cuts=3)
+    for z in (0.64, 0.78, 0.9):
+        wbox("slat", -0.19, 0.19, 0.185, 0.215, z - 0.03, z + 0.03, paint, root, bevel=0.006, cuts=2)
+    wbox("rung", -0.19, 0.19, -0.2 - 0.012, -0.2 + 0.012, 0.2, 0.23, paint, root, bevel=0.005, cuts=1)
+
+
 def build_lh_stair():
-    """T100b: the lighthouse's stair, a newel stair standing free in the storey room: a stone column 0.6 m across and
-    2.8 m up (the walls' cut), thirteen cast-iron treads 0.85 m long winding up round it nearly a full turn, 0.19 m a
-    rise, each a thin plate cantilevered from the column with open risers (round 2, the owner: "slimmer, open"), an
-    iron handrail on balusters round their outer edge. The lowest step faces grid +x (the room's east walk, where the portal is), the stair climbs away
-    from the camera round the column's front, left and back, and goes on up through the storey's ceiling."""
-    stone = image_mat("lhstone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
-    tread = image_mat("lhtread", os.path.join(ROOT, "tiles", "saltmere", "stone_top.png"), 0.9)
-    iron = flat_mat("lhiron", (0.03, 0.03, 0.032), 0.5)
-    plate = flat_mat("lhplate", (0.14, 0.135, 0.13), 0.5)      # lighter than the rail, so each tread reads (owner)
+    """T100b, T112: the lighthouse's newel stair standing free in the storey room: a stone column 0.6 m across and 2.8 m up
+    (the walls' cut), thirteen cast-iron treads 0.85 m long winding up round it nearly a full turn, 0.19 m a rise, each a thin
+    plate cantilevered from the column with open risers ("slimmer, open", kept), an iron handrail on balusters round their outer
+    edge. T112: the iron rusted, the treads worn bright where feet fall, the column coursed damp stone. The lowest step faces grid
+    +x (the room's east walk, where the portal is); the stair climbs away from the camera and goes on up through the storey's ceiling."""
+    stone = tav_stone("lhstone")
+    iron = patina_mat("lhiron", (0.035, 0.035, 0.04), (0.2, 0.085, 0.04), 0.65, 0.6, 11.0)
+    plate = patina_mat("lhplate", (0.12, 0.115, 0.11), (0.24, 0.1, 0.05), 0.55, 0.6, 7.0)
+    bright = flat_mat("lhworn", (0.2, 0.19, 0.18), 0.35)
+    bright.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.8
     root = bpy.data.objects.new("lhstair", None)
     bpy.context.scene.collection.objects.link(root)
     R0, R1, RISE, N, A = 0.28, 1.15, 0.19, 13, math.radians(26)
     foot = math.radians(-45)
     wedge("plinth", 0, (0.42, 0.38), 0, math.tau, 0.0, 0.2, stone, root, k=28)
     wedge("column", 0, 0.3, 0, math.tau, 0.2, 2.8, stone, root, k=28)
+    for zc in (0.5, 0.9, 1.3, 1.7, 2.1, 2.5):                    # course lines: a slightly proud ring at each bed
+        wedge("course", 0, 0.312, 0, math.tau, zc - 0.012, zc + 0.012, stone, root, k=28)
+    rng = random.Random(7)
     for i in range(N):
         a0 = foot + (i - 0.5) * A
         z1 = (i + 1) * RISE
-        wedge("step%d" % i, R0, R1, a0 + 0.02, a0 + A - 0.05, z1 - 0.045, z1, plate, root)
+        wedge("step%d" % i, R0, R1, a0 + 0.02, a0 + A - 0.05, z1 - 0.045, z1, plate, root, k=3)
+        wedge("worn%d" % i, 0.5 + rng.uniform(0, 0.06), 1.0 - rng.uniform(0, 0.1), a0 + 0.05, a0 + A - 0.08, z1 - 0.001, z1 + 0.003, bright, root, k=3)
         wedge("rib%d" % i, R0, R1 - 0.1, a0 + A * 0.45, a0 + A * 0.55, z1 - 0.13, z1 - 0.045, iron, root, k=1)
     cu = bpy.data.curves.new("rail", "CURVE")
     cu.dimensions = "3D"
@@ -2292,33 +2566,40 @@ def build_lh_stair():
 
 
 def build_lens():
-    """T100b: the lamp and its lens in the middle of the light room: a cast-iron pedestal (the clockwork that turns
-    it), the lens on it, a beehive of glass prism rings in brass frames, the
-    belt round its middle catching the lamp inside, a brass cap and the lamp's chimney over it. Round 2 (the owner:
-    "Lens bigger"): a first-order lens's size, 1.5 m across and 1.7 m high on a 0.8 m pedestal, 3 m to the chimney's top. The lamp's light is
-    the game's own (a map light and a glow); the glass holds a little of it."""
-    iron = flat_mat("lniron", (0.035, 0.036, 0.04), 0.45)
-    brass = flat_mat("brass", (0.36, 0.22, 0.07), 0.3)
-    brass.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
-    hi = glass_mat("lens_hi", (0.22, 0.3, 0.28), 0.3)
+    """T100b, T112: the lamp and its lens in the middle of the light room: a cast-iron pedestal, the lens on it, a beehive of
+    glass prism rings in brass frames, the belt round its middle, a brass cap and the lamp's chimney. 1.5 m across, 1.7 m high
+    on a 0.8 m pedestal, 3 m to the chimney's top ("Lens bigger", kept). T112: each band is a stack of stepped prism rings
+    (a Fresnel's sawtooth), the brass dulled and greened, the iron rusted at the foot. The lamp's light is the game's own."""
+    iron = patina_mat("lniron", (0.035, 0.036, 0.04), (0.18, 0.08, 0.04), 0.6, 0.6, 9.0)
+    brass = patina_mat("brass", (0.3, 0.19, 0.06), (0.1, 0.16, 0.1), 0.38, 0.9, 16.0)
+    hi = glass_mat("lens_hi", (0.2, 0.28, 0.26), 0.3)
     lo = glass_mat("lens_lo", (0.07, 0.11, 0.11), 0.04, 0.05)
     root = bpy.data.objects.new("lens", None)
     bpy.context.scene.collection.objects.link(root)
-    wedge("foot", 0, (0.52, 0.48), 0, math.tau, 0.0, 0.12, iron, root, k=8)
-    wedge("pedestal", 0, (0.36, 0.32), 0, math.tau, 0.12, 0.72, iron, root, k=8)
-    wedge("table", 0, 0.62, 0, math.tau, 0.72, 0.82, iron, root, k=8)
-    bands = [(0.82, 0.98, 0.34, 0.5), (0.98, 1.14, 0.5, 0.64), (1.14, 1.28, 0.64, 0.72)]          # the lower prisms
-    bands += [(1.28 + 0.12 * i, 1.4 + 0.12 * i, 0.74, 0.74) for i in range(6)]                   # the belt
+    wedge("foot", 0, (0.52, 0.48), 0, math.tau, 0.0, 0.12, iron, root, k=16)
+    wedge("pedestal", 0, (0.36, 0.32), 0, math.tau, 0.12, 0.72, iron, root, k=16)
+    wedge("pedring", 0, 0.38, 0, math.tau, 0.4, 0.44, iron, root, k=16)
+    wedge("table", 0, 0.62, 0, math.tau, 0.72, 0.82, iron, root, k=16)
+    wedge("rim", 0, 0.64, 0, math.tau, 0.8, 0.84, brass, root, k=24)
+    bands = [(0.84, 0.98, 0.34, 0.5), (0.98, 1.14, 0.5, 0.64), (1.14, 1.28, 0.64, 0.72)]
+    bands += [(1.28 + 0.12 * i, 1.4 + 0.12 * i, 0.74, 0.74) for i in range(6)]
     bands += [(2.0, 2.14, 0.72, 0.64), (2.14, 2.28, 0.64, 0.5), (2.28, 2.4, 0.5, 0.34), (2.4, 2.5, 0.34, 0.18)]
     for i, (z0, z1, r0, r1) in enumerate(bands):
-        wedge("band%d" % i, 0, (r0, r1), 0, math.tau, z0, z1, hi if i % 2 == 0 else lo, root, k=40)
+        steps = 4                                               # stepped prism rings: each a short sawtooth
+        for s in range(steps):
+            za = z0 + (z1 - z0) * s / steps
+            zb = z0 + (z1 - z0) * (s + 1) / steps - 0.006
+            ra = r0 + (r1 - r0) * s / steps
+            rb = r0 + (r1 - r0) * (s + 1) / steps
+            sag = 0.012 if r0 != r1 else 0.0
+            wedge("prism%d_%d" % (i, s), 0, (ra, rb + sag), 0, math.tau, za, zb, hi if (i + s) % 2 == 0 else lo, root, k=40)
     for z in (1.27, 2.01):
-        wedge("hoop", 0, 0.765, 0, math.tau, z - 0.02, z + 0.02, brass, root, k=40)
+        wedge("hoop", 0, 0.775, 0, math.tau, z - 0.025, z + 0.025, brass, root, k=40)
     for i in range(10):
         a = i * math.tau / 10
-        wedge("bar%d" % i, 0, 0.018, 0, math.tau, 0.84, 2.46, brass, root, k=6,
-              at=(0.745 * math.cos(a), 0.745 * math.sin(a), 0))
-    wedge("cap", 0, (0.2, 0.07), 0, math.tau, 2.5, 2.64, brass, root, k=16)
+        wedge("bar%d" % i, 0, 0.02, 0, math.tau, 0.84, 2.46, brass, root, k=6, at=(0.752 * math.cos(a), 0.752 * math.sin(a), 0))
+    wedge("capring", 0, 0.3, 0, math.tau, 2.5, 2.52, brass, root, k=24)
+    wedge("cap", 0, (0.2, 0.07), 0, math.tau, 2.52, 2.64, brass, root, k=16)
     wedge("chimney", 0, 0.04, 0, math.tau, 2.64, 3.0, iron, root, k=8)
 
 
@@ -3019,7 +3300,8 @@ BUILDERS = {
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
             "menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
-            "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth,
+            "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth, "shelf": build_shelf, "wallshelf": build_wallshelf, "table": build_table,
+            "settle": build_bench_settle, "bed": build_bed, "chair": build_chair,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano, "crop": build_crop,
             "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench,
             "rowboat": build_rowboat, "fishing_boat": build_fishing_boat,

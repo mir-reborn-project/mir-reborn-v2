@@ -96,10 +96,10 @@
   "verdict": "PASS"
  },
  "sprites/fox": {
-  "date": "2026-12-03",
+  "date": "2026-12-05",
   "hash": "4d3d8a63b7c2",
-  "note": "rules 1,4: bought pack in another style (fox.zip), glossy candy-red many-tailed fox; the board's No row",
-  "verdict": "REVISE"
+  "note": "T113b: owner on draft 8 (art lead PASS): Stop, keep fox.zip",
+  "verdict": "HELD"
  },
  "sprites/gravedigger": {
   "date": "2026-12-03",

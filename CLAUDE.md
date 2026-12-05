@@ -519,6 +519,10 @@ here goes to Kaggle (its table holds one render's time here, by kind; each re-re
   `render_chars.py` `render_animal` sets 64 when it dissolves (T113b).
 - Particle hair on an animal at sprite size (the boar is ~45 px) reads as a solid fin, and its length does not
   follow the model's units under a scaled rig (T113): fur is a photographed pile's grain (`coat_grade`'s `fur`).
+- Hair (T113b, the fox's draft 8): Blender's particle `hair_length` is 4x `normal_factor` (one field: setting one
+  overwrites the other), and a particle hair's radius is in the emitter's own scaled units (lengths are not); particle
+  hair reads the emitter's UVs at its root, not its Generated or normal, so bake a coat's marks to the UVs
+  (`render_chars.py` `bake_coat`); Cycles' denoiser smooths strands back into a solid tube (render hair without it).
 - The blades (T113): `WEAPONS` entries with a `profile` are one swept mesh (`blade_mesh`: a ridge, thin edges,
   nicks; the fang's back serrated), `bronze_mat` (patina in patches, edges worn bright by the `edge` attribute)
   and `bone_mat` (Poly Haven has no bone scan: `lambis_shell`'s photo); the rusty blade and the sabre keep the old

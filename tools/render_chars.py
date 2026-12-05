@@ -1642,30 +1642,48 @@ ANIMALS["redfox"] = {
 # Drafts 5-6 (the art lead: "a star of straight tails", "a tube body", "tan, not rust"): the tails arcs (`tails`
 # "pose"), the forequarters lifted ("lift"), a pointed muzzle ("muzzle") and ears ("ear_point"), eyes (`eyes`), the
 # hue toward rust, patches, matting and mud. Owner on draft 6: its coat may pass the 0.45 character limit.
+# Drafts 7-8 (the art lead: "smooth clay tubes", "the grain unseen at 1x"): hair strands on the tails (`tail_hair`), fur on
+# the body (`body_fur`, the coat baked to its UVs), no denoiser, embers in Appear (`embers`); art lead PASS on draft 8.
+# Owner on draft 8: "Stop, keep fox.zip": never packed (PLAN's T113b says how to use it later).
 ANIMALS["fox"] = dict(
-    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 2.25), grade=(0.485, 0.66, 0.5),
-    fur=("curly_teddy_natural", (1.5, 0.8), 0.85, 2.0), smooth=2, ruff=(0.06, 0.03), eyes=(0.5, 0.03, 0.032),
+    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 2.25), grade=(0.49, 1.0, 0.64),
+    fur=("curly_teddy_natural", (1.5, 0.8), 0.45, 1.4), smooth=2, ruff=(0.06, 0.03), eyes=(0.5, 0.03, 0.032),
     shape={"ears": (0.8, 1.75), "ear_point": 0.7, "legs": (0.34, 1.4, 0.02), "lift": (0.4, 0.08),
            "head": (0.3, 0.15, 0.16), "muzzle": (0.15, 0.3, 0.17, 1.12),
            "bulk": [(0.22, 0.05, 0.7, 0.9), (0.33, 0.08, 1.25, 1.6), (0.47, 0.07, 0.6, 0.65), (0.6, 0.08, 0.95, 0.95)]},
-    dark={"below": (0.24, 0.4), "above": (0.9, 0.98), "rgb": (0.05, 0.042, 0.038),
+    dark={"below": (0.24, 0.4), "above": (0.9, 0.98), "rgb": (0.08, 0.06, 0.05),
           "saddle": {"z": (0.48, 0.66), "y": (0.26, 0.38, 0.6, 0.72), "k": 0.85}},
     marks=[("Y", 0.06, 0.015, (0.04, 0.03, 0.028), 1.0, 0),
-           ("Y", 0.3, 0.2, (0.78, 0.71, 0.6), 0.8, 0, ("Z", 0.66, 0.5), ("Y", 0.1, 0.18)),
+           ("Y", 0.3, 0.2, (0.86, 0.8, 0.7), 1.0, 0, ("Z", 0.66, 0.5), ("Y", 0.1, 0.18)),
+           ("Y", 0.16, 0.08, (0.86, 0.8, 0.7), 0.75, 0, ("Z", 0.62, 0.5)),
            ("N", 0.6, 0.05, (0.2, 0.11, 0.07), 0.55, 0), ("N", -0.15, -0.55, (0.62, 0.55, 0.44), 0.8, 0),
            ("Z", -1.0, 0.0, (0.24, 0.14, 0.09), 0.35, 5.0), ("Z", 0.12, 0.01, (0.36, 0.3, 0.23), 0.85, 8.0),
            ("Z", 0.48, 0.32, (0.14, 0.09, 0.06), 0.55, 14.0)],
-    tails={"n": 7, "radius": 0.11, "sway": 5, "spread": (0.18, 0.07),
+    tails={"n": 7, "radius": 0.11, "sway": 5, "spread": (0.26, 0.1),
            # draft 6 (the art lead on draft 5: "a star of fat fingers", "let a few droop or trail"): (length m, azimuth
            # at root and tip from straight back, elevation at root and tip, girth, S wave): longer arcs tapering to a
            # soft hairy point, two drooping to trail behind, roots spread over the rump; none straight up
-           "pose": [(1.75, (12, 42), (68, 2), 1.15, 0), (1.55, (-8, -46), (60, -2), 1.0, -6),
-                    (1.45, (34, 86), (50, -10), 0.9, 8), (1.6, (-30, -82), (52, -8), 1.05, -8),
-                    (1.5, (8, 30), (30, -28), 0.85, 0), (1.35, (-50, -100), (36, -20), 0.8, 5),
-                    (1.65, (60, 110), (24, -30), 0.95, 0)],
-           "root": (0.34, 0.19, 0.12), "coat": (0.53, 0.31, 0.18), "tip": (0.85, 0.79, 0.68),
-           "ramp": ((0.3, "coat"), (0.6, "coat"), (0.8, "mid"), (0.93, "tip")),
-           "under": (0.24, 0.13, 0.07), "grain": 1.5, "contrast": 1.3},
+           # draft 7 (the art lead on draft 6: "fanned at near-equal angles"): lengths, girths and curls varied
+           # more, the fifth sweeping across the second and fourth, the sixth and seventh trailing low
+           "pose": [(1.8, (10, 55), (70, 5), 1.25, 0), (1.3, (-5, -30), (62, 10), 0.8, -10),
+                    (1.55, (40, 70), (45, -15), 1.0, 12), (1.7, (-25, -95), (55, -12), 1.15, -6),
+                    (1.25, (24, -22), (38, -25), 0.75, 8), (1.45, (-55, -80), (30, -30), 0.9, 0),
+                    (1.6, (65, 125), (22, -28), 1.0, -8)],
+           "root": (0.34, 0.17, 0.08), "coat": (0.7, 0.38, 0.16), "tip": (0.9, 0.84, 0.72),
+           "ramp": ((0.25, "coat"), (0.55, "coat"), (0.72, "mid"), (0.86, "tip")),
+           "under": (0.2, 0.1, 0.05), "grain": 1.5, "contrast": 1.3,
+           # draft 7 (the art lead on draft 6: "smooth clay tubes"): a slimmer, darker core under hair strands
+           "core": (0.5, 0.75), "core_r": 0.7,
+           "hair": {"count": 3000, "per_lock": 10, "lock_r": 0.025, "clump": 0.75, "points": 6,
+                    "len": (0.45, 0.24), "lift": (15, 40), "tip_lift": (2, 9), "fly_lift": (35, 75), "brush": 0.86,
+                    "tip_k": 1.2, "fly": 0.08, "fly_k": 1.4, "jit": 0.12, "lay": 0.22, "droop": 0.08,
+                    "radius": 0.005, "depth": (0.55, 1.35), "tone": (0.78, 1.2), "rough": 0.5, "cream": 0.8}},
+    samples=32,
+    # draft 7: the body's coat as hair (`body_fur`): metres, weights by region, the lie back and down
+    coat_hair={"count": 3500, "children": 10, "length": 0.2, "flank": 0.5, "head": 0.55, "ear": 0.3, "paw": 0.15,
+               "thigh": 0.6, "down": 0.3, "normal": 0.75, "lay": 0.8, "random": 0.2, "clump": 0.45,
+               "rough": 0.006, "fly": 0.015, "radius": 0.005, "depth": (0.66, 1.35), "tone": (0.84, 1.15)},
+    embers=(70, 0.014, 0.5),
     anims={"Idle": {"clip": "IDLE", "step": 2}, "Run": {"clip": "RUN", "step": 1},
            "Attack": {"clip": "BITE", "step": 1, "to_end": True}, "Death": {"clip": "DEATH", "step": 2, "to_end": True, "hold": 3},
            "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
@@ -2123,7 +2141,7 @@ def tails(rig, spec, meshes):
     nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], nz.inputs["Vector"])     # metres: no rings
     pat = nt.nodes.new("ShaderNodeMapRange")
     pat.inputs["From Min"].default_value, pat.inputs["From Max"].default_value = 0.3, 0.7
-    pat.inputs["To Min"].default_value, pat.inputs["To Max"].default_value = 0.78, 1.12
+    pat.inputs["To Min"].default_value, pat.inputs["To Max"].default_value = t.get("core", (0.78, 1.12))   # T113b: darker under hair
     nt.links.new(nz.outputs["Fac"], pat.inputs["Value"])
     pm = nt.nodes.new("ShaderNodeMix")
     pm.data_type, pm.blend_type = "RGBA", "MULTIPLY"
@@ -2144,6 +2162,7 @@ def tails(rig, spec, meshes):
     rng = random.Random(7)
     n, out = t["n"], []
     rings, seg = 56, 14
+    hm = hair_mat(t) if "hair" in t else None
 
     def dirn(el, a):
         return ((side * math.sin(a) + back * math.cos(a)) * math.cos(el) + up * math.sin(el)).normalized()
@@ -2157,7 +2176,7 @@ def tails(rig, spec, meshes):
             tans.append(dirn(math.radians(e0 + (e1 - e0) * u + wv * math.sin(2 * math.pi * u)), math.radians(a0 + (a1 - a0) * u)))
             if i < rings:
                 pts.append(pts[-1] + tans[-1] * L / rings)
-        verts, faces, al, und, uvs = [], [], [], [], []
+        verts, faces, al, und, uvs, frames = [], [], [], [], [], []
         clump = [(rng.uniform(2.5, 5), rng.uniform(0, 1), rng.uniform(0.6, 1.4)) for j in range(seg)]   # per column
         for i in range(rings + 1):
             u = i / rings
@@ -2172,7 +2191,8 @@ def tails(rig, spec, meshes):
                 s = 1.0
             else:
                 s = max(0.0, 1 - ((u - 0.5) / 0.5) ** 1.6) ** 0.8
-            r = R * s
+            r = R * s * t.get("core_r", 1.0)
+            frames.append((p, tan, nx, ny, r, low))
             tf = [1 + (0.1 + 1.1 * u ** 3) * a * max(0.0, math.sin(2 * math.pi * (fq * u + ph0))) ** 2
                   for fq, ph0, a in clump]             # clumps of hair along each column, staggered: no rings
             ph = 0.0
@@ -2219,7 +2239,286 @@ def tails(rig, spec, meshes):
             piv.rotation_euler = (base.x + amp * math.sin(w), base.y + amp * 0.6 * math.cos(w), base.z)
         TICKS.append(tick)
         out.append(o)
+        if hm:
+            out.append(tail_hair(o, frames, R, L, t["hair"], hm, random.Random(31 + k)))
     return out
+
+
+def hair_mat(t):
+    """T113b draft 7 (the art lead on draft 6: "smooth clay tubes in one flat brown"): the tails' hair strands, coloured
+    along the tail as the core is ("along", the strand's root), darker on the underside ("under"), each strand darker
+    at its root and lighter at its tip (Hair Info's Intercept: depth in the pile) and its own tone (Random)."""
+    m = bpy.data.materials.new("tailhair")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    along, under = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeAttribute")
+    along.attribute_name, under.attribute_name = "along", "under"
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    els[0].position, els[0].color = 0.0, _lin(t["root"])
+    els[1].position, els[1].color = 1.0, _lin(t["tip"])
+    mid = tuple((a + b) / 2 for a, b in zip(t["coat"], t["tip"]))
+    for pos, rgb in t["ramp"]:
+        els.new(pos).color = _lin(mid if rgb == "mid" else t[rgb])
+    nt.links.new(along.outputs["Fac"], ramp.inputs["Fac"])
+    dk = nt.nodes.new("ShaderNodeMix")
+    dk.data_type = "RGBA"
+    dk.inputs["B"].default_value = _lin(t["under"])
+    nt.links.new(under.outputs["Fac"], dk.inputs["Factor"])
+    nt.links.new(ramp.outputs["Color"], dk.inputs["A"])
+    info = nt.nodes.new("ShaderNodeHairInfo")
+    lock = nt.nodes.new("ShaderNodeAttribute")
+    lock.attribute_name = "lock"
+    out = dk.outputs["Result"]
+    # draft 8 (the art lead on draft 7: "a few cream or white-tipped locks"): some locks pale toward their ends
+    ck, ci = nt.nodes.new("ShaderNodeMapRange"), nt.nodes.new("ShaderNodeMapRange")
+    ck.inputs["From Min"].default_value, ck.inputs["From Max"].default_value = t["hair"]["cream"], t["hair"]["cream"] + 0.08
+    ci.inputs["From Min"].default_value, ci.inputs["From Max"].default_value = 0.4, 1.0
+    nt.links.new(lock.outputs["Fac"], ck.inputs["Value"])
+    nt.links.new(info.outputs["Intercept"], ci.inputs["Value"])
+    cf = nt.nodes.new("ShaderNodeMath")
+    cf.operation = "MULTIPLY"
+    nt.links.new(ck.outputs["Result"], cf.inputs[0]); nt.links.new(ci.outputs["Result"], cf.inputs[1])
+    cm = nt.nodes.new("ShaderNodeMix")
+    cm.data_type = "RGBA"
+    cm.inputs["B"].default_value = _lin(t["tip"])
+    nt.links.new(cf.outputs["Value"], cm.inputs["Factor"]); nt.links.new(out, cm.inputs["A"])
+    out = cm.outputs["Result"]
+    for sock, lo, hi in ((info.outputs["Intercept"], *t["hair"]["depth"]), (lock.outputs["Fac"], *t["hair"]["tone"]),
+                         (info.outputs["Random"], 0.88, 1.12)):
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, hi
+        nt.links.new(sock, mr.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(out, mul.inputs["A"])
+        nt.links.new(mr.outputs["Result"], mul.inputs["B"])
+        out = mul.outputs["Result"]
+    nt.links.new(out, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = t["hair"].get("rough", 0.6)
+    return m
+
+
+def tail_hair(o, frames, R, L, h, mat, rng):
+    """T113b draft 7: a tail's pile as hair strands (a Curves object on the tail, swaying with it), in locks so they
+    read at 1x: each lock a guide rooted in the core, lying toward the tip at a lift, bending toward the tail's line
+    and drooping a little, longer toward the tip and a brush past it; its strands start spread round the guide's root
+    and draw in toward its tip ("clump"). Some locks are a few flyaway strands standing off at the edges. "along",
+    "under" and "lock" (the lock's own tone) for the colour."""
+    up = Vector((0.0, 0.0, 1.0))
+    n = len(frames) - 1
+    seg = h["points"] - 1
+    pts, alongs, unders, locks, rads = [], [], [], [], []
+    made = 0
+    while made < h["count"]:
+        u = rng.random()
+        p, tan, nx, ny, r, low = frames[min(n, int(u * n + 0.5))]
+        if rng.random() > r / R + 0.25:            # fewer locks where the tail is thin
+            continue
+        a = rng.uniform(0, 2 * math.pi)
+        off = nx * math.cos(a) + ny * math.sin(a)
+        fly = rng.random() < h["fly"]
+        tipz = u > h["brush"]
+        lift = math.radians(rng.uniform(*(h["fly_lift"] if fly else (h["tip_lift"] if tipz else h["lift"]))))
+        ln = h["len"][1] * (h["len"][0] + (1 - h["len"][0]) * math.sin(math.pi * min(1.0, u * 1.15)))   # tapering
+        ln *= rng.uniform(*((0.5, 1.6) if tipz else (0.7, 1.3))) * (h["fly_k"] if fly else 1.0) * (h["tip_k"] if tipz else 1.0)
+        q = p + off * r * 0.8
+        d = (tan * math.cos(lift) + off * math.sin(lift)).normalized()
+        guide = [q.copy()]
+        for j in range(seg):
+            jit = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))) * (h["jit"] * (2.5 if fly else 1.0))
+            d = (d + tan * h["lay"] - up * h["droop"] + jit).normalized()
+            q = q + d * ln / seg
+            guide.append(q.copy())
+        side = d.cross(off).normalized()
+        tone = rng.random()
+        for _ in range(rng.randint(1, 3) if fly else h["per_lock"]):
+            ra, rr = rng.uniform(0, 2 * math.pi), h["lock_r"] * math.sqrt(rng.random())
+            o0 = (side * math.cos(ra) + off * math.sin(ra)) * rr
+            drift = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))) * h["lock_r"] * 0.3
+            pts.append([g + o0 * (1 - h["clump"] * j / seg) + drift * (j / seg) for j, g in enumerate(guide)])
+            alongs.append(u)
+            unders.append(min(1.0, max(0.0, -off.dot(low) * 1.3)))
+            locks.append(tone)
+            rads.append(h["radius"] * (0.6 if fly else rng.uniform(0.8, 1.2)))
+            made += 1
+    hc = bpy.data.hair_curves.new("tailhair")
+    hc.add_curves([h["points"]] * len(pts))
+    hc.position_data.foreach_set("vector", [c for st in pts for q in st for c in q])
+    rad = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT")
+    rad.data.foreach_set("value", [rr * (1 - 0.8 * j / seg) for rr in rads for j in range(h["points"])])
+    for name, vals in (("along", alongs), ("under", unders), ("lock", locks)):
+        hc.attributes.new(name, "FLOAT", "CURVE").data.foreach_set("value", vals)
+    hc.materials.append(mat)
+    ho = bpy.data.objects.new("tailhair", hc)
+    bpy.context.scene.collection.objects.link(ho)
+    bpy.context.view_layer.update()       # o's matrix_world is stale until then (it read the rig's scale)
+    ho.parent = o          # the strands are in world coordinates, like the tail's verts at its making
+    ho.matrix_parent_inverse = o.matrix_world.inverted()
+    return ho
+
+
+def body_fur(spec, meshes):
+    """T113b draft 7 (the art lead on draft 6: "the grain unseen at 1x", "legs straight rods", "a plain wedge"): the
+    body's coat as particle hair after the rig, the subdivision and the ruff (so it follows every clip), coloured by
+    the coat's own material (the emitter's UVs: stockings, muzzle, marks), lying back and a little down; its length
+    by a weight from the rest shape: a shaggy ruff at the neck and chest, fuller cheeks, flanks and thighs, short on
+    the muzzle and the lower legs, ragged on the ears; clumped (matting) with flyaway ends. Metres are the
+    world's: under the scaled rig a hair setting is not in the mesh's own units (the gotcha)."""
+    f = spec["coat_hair"]
+    for o in meshes:
+        s = 1.0       # lengths and roughness are world metres under the scaled rig (drafted); the radius is not
+        vs = o.data.vertices
+        lo = [min(v.co[i] for v in vs) for i in range(3)]
+        hi = [max(v.co[i] for v in vs) for i in range(3)]
+        vg = o.vertex_groups.new(name="furlen")
+        for v in vs:
+            y, z = [(v.co[i] - lo[i]) / (hi[i] - lo[i]) for i in (1, 2)]
+            ruff = max(0.0, 1 - ((y - 0.22) / 0.12) ** 2) * _smooth(z, 0.3, 0.45)
+            w = f["flank"] + (1 - f["flank"]) * ruff
+            head = 1 - _smooth(y, 0.07, 0.15)
+            w += (f["head"] * (0.3 + 0.7 * _smooth(y, 0.02, 0.09)) - w) * head
+            w += (f["ear"] - w) * _smooth(z, 0.8, 0.86)
+            leg = 1 - _smooth(z, 0.24, 0.36)
+            w += (f["paw"] + (f["thigh"] - f["paw"]) * _smooth(z, 0.06, 0.3) - w) * leg
+            w *= 1 - _smooth(y, 0.66, 0.72)       # the model's own tail, folded away under the new ones
+            vg.add([v.index], max(0.0, min(1.0, w)), "REPLACE")
+        hm = coat_hair_mat(bake_coat(o), f)      # draft 8: the coat's marks don't reach hair strands: bake them
+        o.data.materials.append(hm)
+        inv = o.matrix_world.inverted().to_3x3()
+        fx, fy = spec["fwd"]
+        lay = (inv @ Vector((-fx, -fy, -f["down"]))).normalized()
+        mod = o.modifiers.new("fur", "PARTICLE_SYSTEM")
+        ps = mod.particle_system
+        st = ps.settings
+        st.type, st.count = "HAIR", f["count"]
+        st.use_modifier_stack = True
+        st.emit_from, st.distribution = "FACE", "RAND"
+        st.use_advanced_hair = True       # hair_length is 4 x normal_factor (one field): the lengths go in the factors
+        q = f["length"] / 4 / s
+        st.normal_factor = q * f["normal"]
+        st.object_align_factor = tuple(lay * q * f["lay"])
+        st.factor_random = q * f["random"]
+        st.child_type = "INTERPOLATED"
+        st.child_percent, st.rendered_child_count = 1, f["children"]
+        st.clump_factor, st.clump_shape = f["clump"], 0.3
+        st.roughness_1, st.roughness_1_size = f["rough"] / s, 1.0
+        st.roughness_endpoint, st.roughness_end_shape = f["fly"] / s, 1.0
+        st.roughness_2, st.roughness_2_threshold, st.roughness_2_size = f["fly"] * 2 / s, 0.85, 1.0
+        sx = o.matrix_world.to_scale().x      # Cycles keeps a hair's radius in the mesh's own (scaled) units
+        st.root_radius, st.tip_radius, st.radius_scale = 1.0, 0.2, 2 * f["radius"] / sx
+        st.render_step = 3
+        st.material_slot = hm.name
+        ps.vertex_group_length = "furlen"
+
+
+def bake_coat(o, size=512):
+    """T113b draft 8: the coat's colour (texture, grade, stockings, marks by place and by normal) baked to an image in
+    the body's UVs, so its hair (which reads the emitter's UVs at each root, not its Generated or its normal) wears it."""
+    sc = bpy.context.scene
+    img = bpy.data.images.new("coat_" + o.name, size, size)
+    made = []
+    for slot in o.material_slots:
+        nt = slot.material.node_tree
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = img
+        nt.nodes.active = n
+        made.append((nt, n))
+    for ob in bpy.context.view_layer.objects:
+        ob.select_set(False)
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    keep = sc.cycles.samples
+    sc.cycles.samples = 4
+    sc.render.bake.margin = 4
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, use_clear=True)
+    sc.cycles.samples = keep
+    for nt, n in made:
+        nt.nodes.remove(n)
+    return img
+
+
+def coat_hair_mat(img, f):
+    """T113b draft 8: the body's hair: the baked coat at each root, darker deep in the pile and lighter at the tips
+    (Hair Info's Intercept: value contrast and the pile's shadow), each strand its own tone."""
+    m = bpy.data.materials.new("coathair")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "UVMap"
+    tx = nt.nodes.new("ShaderNodeTexImage")
+    tx.image = img
+    nt.links.new(uv.outputs["UV"], tx.inputs["Vector"])
+    info = nt.nodes.new("ShaderNodeHairInfo")
+    out = tx.outputs["Color"]
+    for sock, (lo, hi) in (("Intercept", f["depth"]), ("Random", f["tone"])):
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, hi
+        nt.links.new(info.outputs[sock], mr.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(out, mul.inputs["A"]); nt.links.new(mr.outputs["Result"], mul.inputs["B"])
+        out = mul.outputs["Result"]
+    nt.links.new(out, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.5
+    return m
+
+
+def embers(rig, spec, objs):
+    """T113b draft 8 (the art lead on draft 7: "the embers are missing"): sparks round the forming fox in Appear, glowing
+    and flickering on and off frame to frame (4D noise on the dissolve's value), gone once it is whole (value 9).
+    One mesh of small spheres, parented to the rig so it turns with each direction; casts no shadow. Returns the
+    Value node, set with the dissolve's."""
+    import bmesh, random
+    n, r, rise = spec["embers"]
+    rng = random.Random(5)
+    lo, hi = world_bbox([o for o in objs if o.type == "MESH"])
+    bm = bmesh.new()
+    for _ in range(n):
+        c = Vector((rng.uniform(lo.x, hi.x), rng.uniform(lo.y, hi.y), rng.uniform(lo.z, hi.z + rise)))
+        sp = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r * rng.uniform(0.6, 1.4))
+        bmesh.ops.translate(bm, verts=sp["verts"], vec=c)
+    me = bpy.data.meshes.new("embers")
+    bm.to_mesh(me)
+    bm.free()
+    m = bpy.data.materials.new("embers")
+    m.use_nodes = True
+    nt = m.node_tree
+    outn = next(x for x in nt.nodes if x.type == "OUTPUT_MATERIAL")
+    val = nt.nodes.new("ShaderNodeValue")
+    val.outputs[0].default_value = 9.0
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.noise_dimensions = "4D"
+    nz.inputs["Scale"].default_value = 3.0
+    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], nz.inputs["Vector"])
+    w = nt.nodes.new("ShaderNodeMath"); w.operation = "MULTIPLY"; w.inputs[1].default_value = 9.0
+    nt.links.new(val.outputs[0], w.inputs[0]); nt.links.new(w.outputs[0], nz.inputs["W"])
+    on = nt.nodes.new("ShaderNodeMath"); on.operation = "GREATER_THAN"; on.inputs[1].default_value = 0.52
+    nt.links.new(nz.outputs["Fac"], on.inputs[0])
+    live = nt.nodes.new("ShaderNodeMath"); live.operation = "LESS_THAN"; live.inputs[1].default_value = 1.0
+    nt.links.new(val.outputs[0], live.inputs[0])
+    both = nt.nodes.new("ShaderNodeMath"); both.operation = "MULTIPLY"
+    nt.links.new(on.outputs[0], both.inputs[0]); nt.links.new(live.outputs[0], both.inputs[1])
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (1.0, 0.36, 0.08, 1)
+    em.inputs["Strength"].default_value = 8.0
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(both.outputs[0], mix.inputs[0])
+    nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], outn.inputs["Surface"])
+    me.materials.append(m)
+    o = bpy.data.objects.new("embers", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.visible_shadow = False
+    bpy.context.view_layer.update()
+    o.parent = rig
+    o.matrix_parent_inverse = rig.matrix_world.inverted()
+    return val
 
 
 def eyes(rig, spec, meshes):
@@ -2295,8 +2594,8 @@ def dissolve(objs):
             nt.links.new(seen.outputs[0], both.inputs[0])
             nt.links.new(rim.outputs[0], both.inputs[1])
             em = nt.nodes.new("ShaderNodeEmission")
-            em.inputs["Color"].default_value = (0.8, 0.3, 0.1, 1)
-            em.inputs["Strength"].default_value = 1.0
+            em.inputs["Color"].default_value = (1.0, 0.36, 0.08, 1)
+            em.inputs["Strength"].default_value = 3.0      # T113b draft 8: an ember's glow, not a pale rim
             glow = nt.nodes.new("ShaderNodeMixShader")
             nt.links.new(both.outputs[0], glow.inputs[0])
             nt.links.new(src, glow.inputs[1])
@@ -2368,13 +2667,19 @@ def render_animal(name, spec, tmp):
             dm = o.modifiers.new("ruff", "DISPLACE")
             dm.texture, dm.texture_coords, dm.mid_level = tex, "UV", 0.3
             dm.strength = spec["ruff"][0] / rig.scale.x
+    if "coat_hair" in spec:
+        body_fur(spec, meshes)
     if "tails" in spec:
         meshes = meshes + tails(rig, spec, meshes)
     if "eyes" in spec:
         meshes = meshes + eyes(rig, spec, meshes)
     vals = dissolve(meshes) if any(a.get("appear") for a in spec["anims"].values()) else []
+    if vals and "embers" in spec:
+        vals.append(embers(rig, spec, meshes))
+    if "samples" in spec:      # T113b draft 7: hair, no denoiser (it smoothed the strands back into tubes)
+        bpy.context.scene.cycles.samples, bpy.context.scene.cycles.use_denoising = spec["samples"], False
     if vals:        # T113b: seven tails and a body overlapped pass Cycles' 8 transparent bounces: black blots
-        bpy.context.scene.cycles.transparent_max_bounces = 64
+        bpy.context.scene.cycles.transparent_max_bounces = 64 if "coat_hair" not in spec else 256
     fx, fy = spec["fwd"]
     off = math.atan2(fx, fy)
     out_dir = os.path.join(OUT, name)

@@ -436,6 +436,7 @@ def setup_render(frame, feet):
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
     sc.render.resolution_x = sc.render.resolution_y = frame
+    sc.render.resolution_percentage = 100      # T113b: fox.blend's own 50% drew the fox at half size in the frame's corner
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
     sc.view_settings.view_transform = "Standard"
@@ -1629,13 +1630,58 @@ ANIMALS["redfox"] = {
 # T113: the many-tailed fox, the dungeon mob (fox.zip retired), on T106's rig: its own tail folded away, seven
 # modelled tails fanned behind (fox.zip's sprite), the coat a muted red, the game's clips by name: Idle, Run,
 # Attack (BITE), Death, Appear (Idle fading in through embers). 256 px frames like the other monsters.
+# T113b (the art lead on T113's draft 2: "one flat tan, no fur grain"; "a stiff, paddle-like fan"): the coat darker,
+# the pile's grain coarser and stronger so it reads at sprite size, black stockings up to the knee, a dark muzzle and
+# a darker underside (by the normal: "N"); the tails reworked (`tails`: tapering, tufted, crossing, darker below).
+# Draft 2 (the art lead on draft 1: "a splayed hand", "no fur grain", "muddy", "a plain sausage"): each tail its own
+# pose and length ("pose"), the roots spread over the rump; tufts bigger; the body's outline ragged ("ruff": a UV
+# Voronoi displacement, metres and cell size) over a finer subdivision; the coat lighter and warmer, the stockings to
+# the elbow, a larger dark muzzle; the ears taller and the chest and haunch fuller (`reshape`, before the rig).
+# Its metres halved (3.0 to 1.5 m nose to the old tail's tip, the tails 0.85 m): T113 drafted it at fox.blend's 50%
+# render size, so this keeps the drafted size now that every render is at 100% (`setup_render`).
 ANIMALS["fox"] = dict(
-    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 3.0), grade=(0.49, 0.8, 0.3), fur=("curly_teddy_natural", 7.0, 1.0),
-    tails={"n": 7, "length": 1.5, "radius": 0.21, "spread": 130, "rise": (22, 85), "sway": 5,
-           "root": (0.43, 0.28, 0.18), "coat": (0.47, 0.29, 0.18), "band": (0.3, 0.2, 0.14), "tip": (0.68, 0.63, 0.55)},
+    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 1.5), grade=(0.475, 0.86, 0.28),
+    fur=("curly_teddy_natural", (0.45, 0.2), 1.0, 2.6), smooth=2, ruff=(0.022, 0.03),
+    shape={"ears": (0.8, 1.5), "bulk": [(0.3, 0.1, 1.3, 1.25), (0.6, 0.09, 1.22, 1.12)]},
+    dark={"below": (0.15, 0.33), "above": (0.86, 0.95), "rgb": (0.05, 0.042, 0.038),
+          "saddle": {"z": (0.48, 0.66), "y": (0.26, 0.38, 0.6, 0.72), "k": 0.6}},
+    marks=[("Y", 0.2, 0.06, (0.07, 0.05, 0.042), 0.9, 0), ("N", 0.35, -0.45, (0.1, 0.075, 0.06), 0.8, 0)],
+    tails={"n": 7, "radius": 0.085, "sway": 5,
+           # (length m, azimuths of the three spans from straight back, elevations): two high, one curled forward over
+           # the back, two arcing out to the sides and down, one trailing on the ground with its tip up, one short and low
+           "pose": [(1.15, (-15, -30, -45), (45, 75, 55)), (0.95, (15, 25, 55), (40, 80, 50)),
+                    (0.8, (0, 5, 175), (55, 85, 5)), (0.95, (-40, -75, -100), (25, 30, -15)),
+                    (0.7, (35, 80, 105), (20, 35, -10)), (1.1, (5, 10, -25), (5, -22, 20)),
+                    (0.6, (60, 110, 135), (10, 0, 15))],
+           "root": (0.3, 0.2, 0.15), "coat": (0.45, 0.31, 0.21), "tip": (0.72, 0.66, 0.56),
+           "under": (0.1, 0.075, 0.06), "grain": (0.6, 0.6)},
     anims={"Idle": {"clip": "IDLE", "step": 2}, "Run": {"clip": "RUN", "step": 1},
            "Attack": {"clip": "BITE", "step": 1, "to_end": True}, "Death": {"clip": "DEATH", "step": 2, "to_end": True, "hold": 3},
            "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
+
+
+def reshape(meshes, shape):
+    """T113b: the low-poly fox given a fox's shape before the rig moves it (rest coordinates, 0-1 over the mesh's
+    bounds like Generated): "ears" (from, k) stretches everything above a height upward; "bulk" [(y, half width,
+    kx, kz)] widens the body round a place along it (the chest, the haunch) and deepens it below the spine, never
+    the legs."""
+    for o in meshes:
+        vs = o.data.vertices
+        lo = [min(v.co[i] for v in vs) for i in range(3)]
+        hi = [max(v.co[i] for v in vs) for i in range(3)]
+        zs = lo[2] + 0.56 * (hi[2] - lo[2])           # the spine's height
+        for v in vs:
+            g = [(v.co[i] - lo[i]) / (hi[i] - lo[i]) for i in range(3)]
+            if "ears" in shape and g[2] > shape["ears"][0]:
+                z0 = lo[2] + shape["ears"][0] * (hi[2] - lo[2])
+                v.co.z = z0 + (v.co.z - z0) * shape["ears"][1]
+            for y, hw, kx, kz in shape.get("bulk", []):
+                w = max(0.0, 1 - ((g[1] - y) / hw) ** 2) * _smooth(g[2], 0.28, 0.4)
+                if w > 0 and g[2] < 0.75:
+                    v.co.x *= 1 + (kx - 1) * w
+                    if v.co.z < zs:
+                        v.co.z = zs + (v.co.z - zs) * (1 + (kz - 1) * w)
+        o.data.update()
 
 
 def coat_grade(meshes, grade, dark, fur=None, marks=None):
@@ -1696,6 +1742,10 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
             for comp, a0, a1, rgb, k, ns in marks or []:    # T113: (axis, from, to, colour, strength, noise scale)
                 tc2, sp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
                 nt.links.new(tc2.outputs["Generated"], sp.inputs["Vector"])
+                if comp == "N":     # T113b: the normal's z (world space), so an underside darkens however it moves
+                    geo, sp = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeSeparateXYZ")
+                    nt.links.new(geo.outputs["Normal"], sp.inputs["Vector"])
+                    comp = "Z"
                 mr = nt.nodes.new("ShaderNodeMapRange")
                 mr.interpolation_type = "SMOOTHSTEP"
                 mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = a0, a1
@@ -1721,21 +1771,34 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
                 nt.links.new(out, mx.inputs["A"])
                 out = mx.outputs["Result"]
             if fur:
-                asset, scale, k = fur
+                asset, scale, k, *more = fur        # T113b: a 4th number steepens the grain (contrast about its mean)
                 det = nt.nodes.new("ShaderNodeTexImage")
                 det.image = bpy.data.images.load(fur_detail(asset))
                 det.image.colorspace_settings.name = "Non-Color"
                 uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "UVMap"
-                mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (scale, scale, 1)
+                sx, sy = scale if isinstance(scale, tuple) else (scale, scale)     # T113b: (u, v): drawn out along v
+                mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (sx, sy, 1)
                 nt.links.new(uv.outputs["UV"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], det.inputs["Vector"])
+                grain = grain_contrast(nt, det.outputs["Color"], more[0] if more else 1.0)
                 ov = nt.nodes.new("ShaderNodeMix")
                 ov.data_type, ov.blend_type = "RGBA", "OVERLAY"
                 ov.inputs["Factor"].default_value = k
-                nt.links.new(out, ov.inputs["A"]); nt.links.new(det.outputs["Color"], ov.inputs["B"])
+                nt.links.new(out, ov.inputs["A"]); nt.links.new(grain, ov.inputs["B"])
                 out = ov.outputs["Result"]
-                bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35
-                nt.links.new(det.outputs["Color"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+                bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35 if not more else 0.6
+                nt.links.new(grain, bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
             nt.links.new(out, bsdf.inputs["Base Color"])
+
+
+def grain_contrast(nt, sock, c):
+    """T113b: a grain socket (0.5 = no change) with its contrast about 0.5 multiplied by c, clamped."""
+    if c == 1.0:
+        return sock
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.clamp = True
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.5 - 0.5 / c, 0.5 + 0.5 / c
+    nt.links.new(sock, mr.inputs["Value"])
+    return mr.outputs["Result"]
 
 
 def fur_detail(asset):
@@ -1948,9 +2011,15 @@ def _smooth(v, a, b):
 
 def tails(rig, spec, meshes):
     """T113: the many-tailed fox's tails, modelled on (fox.zip's sprite: a fan rising behind it). Each a lofted tube
-    on a curve from the rump, back and up then fanned out, fluffed (each ring's points jittered), the coat's colour
-    with a dark band and a cream tip, the pile's grain; bone-parented to the tail's root through an empty that
-    sways a little each frame (TICKS). The model's own tail is folded away (a Limit Scale on its bone)."""
+    on a curve from the rump, back and up then fanned out, the coat's colour with a dark band and a cream tip, the
+    pile's grain; bone-parented to the tail's root through an empty that sways a little each frame (TICKS). The
+    model's own tail is folded away (a Limit Scale on its bone).
+    T113b (the art lead: "a stiff, paddle-like fan of near-identical lobes on one flat shape"): each tail its own
+    plume on an S-curve, thin at the root, fullest past a third and drawn to a soft cream point, its edge tufted (alternate points of every
+    ring out and in, turning ring to ring, swept toward the tip like lying hair); the fan wider and no longer one
+    sheet: each tail leaves the rump bunched and low ("rise") and turns to its own height ("lift", shuffled across
+    the fan), so they cross and overlap; the pile's grain laid along each tail by its own UVs ("grain": repeats
+    round and along); a darker underside ("under", from each ring's side facing down)."""
     import random
     t = spec["tails"]
     c = rig.pose.bones["TAIL"].constraints.new("LIMIT_SCALE")
@@ -1972,64 +2041,86 @@ def tails(rig, spec, meshes):
     els = ramp.color_ramp.elements
     els[0].position, els[0].color = 0.0, _lin(t["root"])
     els[1].position, els[1].color = 1.0, _lin(t["tip"])
-    for pos, rgb in ((0.5, t["coat"]), (0.8, t["band"]), (0.93, t["tip"])):
+    mid = tuple((a + b) / 2 for a, b in zip(t["coat"], t["tip"]))
+    for pos, rgb in ((0.35, t["coat"]), (0.66, t["coat"]), (0.84, mid), (0.95, t["tip"])):     # a soft fade to cream
         e = els.new(pos)
         e.color = _lin(rgb)
     nt.links.new(along.outputs["Fac"], ramp.inputs["Fac"])
+    under = nt.nodes.new("ShaderNodeAttribute")
+    under.attribute_name = "under"
+    dk = nt.nodes.new("ShaderNodeMix")
+    dk.data_type = "RGBA"
+    dk.inputs["B"].default_value = _lin(t["under"])
+    nt.links.new(under.outputs["Fac"], dk.inputs["Factor"])
+    nt.links.new(ramp.outputs["Color"], dk.inputs["A"])
     det = nt.nodes.new("ShaderNodeTexImage")
     det.image = bpy.data.images.load(fur_detail(spec["fur"][0]))
     det.image.colorspace_settings.name = "Non-Color"
-    det.projection, det.projection_blend = "BOX", 0.4
-    tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (6.0,) * 3
-    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-    nt.links.new(mp.outputs["Vector"], det.inputs["Vector"])
+    uvn = nt.nodes.new("ShaderNodeUVMap")
+    uvn.uv_map = "UVMap"
+    nt.links.new(uvn.outputs["UV"], det.inputs["Vector"])
+    grain = grain_contrast(nt, det.outputs["Color"], spec["fur"][3] if len(spec["fur"]) > 3 else 1.0)
     ov = nt.nodes.new("ShaderNodeMix")
     ov.data_type, ov.blend_type = "RGBA", "OVERLAY"
     ov.inputs["Factor"].default_value = 0.9
-    nt.links.new(ramp.outputs["Color"], ov.inputs["A"])
-    nt.links.new(det.outputs["Color"], ov.inputs["B"])
+    nt.links.new(dk.outputs["Result"], ov.inputs["A"])
+    nt.links.new(grain, ov.inputs["B"])
     nt.links.new(ov.outputs["Result"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.5
-    nt.links.new(det.outputs["Color"], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.6
+    nt.links.new(grain, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     rng = random.Random(7)
     n, out = t["n"], []
-    for k in range(n):
-        f = k / (n - 1) - 0.5                          # -0.5 .. 0.5 across the fan
-        az = math.radians(t["spread"]) * f + math.radians(rng.uniform(-9, 9))
-        L = t["length"] * (1.0 - 0.3 * abs(f)) * rng.uniform(0.72, 1.08)
-        R = t["radius"] * rng.uniform(0.8, 1.12)
-        curl = rng.uniform(0.1, 0.32) * (1 if f >= 0 else -1)     # each tip curls out its own way
+    rings, seg = 40, 10
 
-        def dirn(el, a):
-            return ((side * math.sin(a) + back * math.cos(a)) * math.cos(el) + up * math.sin(el)).normalized()
-        d0 = dirn(math.radians(t["rise"][0] + rng.uniform(-6, 8)), az * 0.55)
-        d1 = dirn(math.radians(t["rise"][1] - 25 * abs(f) + rng.uniform(-12, 6)), az)
-        P0, P1 = root, root + d0 * L * 0.5
-        P2 = P1 + d1 * L * 0.5 + side * (L * curl) - back * (L * rng.uniform(0.0, 0.15))
-        rings, seg = 22, 10
-        verts, faces, al = [], [], []
+    def dirn(el, a):
+        return ((side * math.sin(a) + back * math.cos(a)) * math.cos(el) + up * math.sin(el)).normalized()
+    for k, (L, azs, els) in enumerate(t["pose"]):
+        R = t["radius"] * rng.uniform(0.85, 1.15)
+        fat = rng.uniform(0.85, 1.2)                   # some plumes fuller than others
+        d0, d1, d2 = (dirn(math.radians(e + rng.uniform(-6, 6)), math.radians(a + rng.uniform(-8, 8)))
+                      for a, e in zip(azs, els))
+        P0 = root + side * rng.uniform(-0.035, 0.035) + up * rng.uniform(-0.02, 0.03) - back * rng.uniform(0.0, 0.04)
+        P1 = P0 + d0 * L * 0.35                        # the roots spread over the rump, not one point
+        P2 = P1 + d1 * L * 0.4
+        P3 = P2 + d2 * L * 0.35
+        verts, faces, al, und, uvs = [], [], [], [], []
         for i in range(rings + 1):
             u = i / rings
-            p = P0 * (1 - u) ** 2 + P1 * 2 * (1 - u) * u + P2 * u * u
-            tan = ((P1 - P0) * 2 * (1 - u) + (P2 - P1) * 2 * u).normalized()
+            w = (1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u * u, u ** 3
+            p = P0 * w[0] + P1 * w[1] + P2 * w[2] + P3 * w[3]
+            tan = ((P1 - P0) * (1 - u) ** 2 + (P2 - P1) * 2 * (1 - u) * u + (P3 - P2) * u * u).normalized()
             nx = tan.cross(up if abs(tan.dot(up)) < 0.95 else side).normalized()
             ny = tan.cross(nx).normalized()
-            r = R * (0.3 + 0.7 * math.sin(math.pi * min(1.0, u / 0.55) / 2)) * (1 - u ** 1.6)
-            for j in range(seg):
-                a = 2 * math.pi * j / seg
-                rr = r * rng.uniform(0.8, 1.22)
-                verts.append(tuple(p + (nx * math.cos(a) + ny * math.sin(a)) * rr))
+            low = up - tan * tan.dot(up)               # the ring's side facing down is its underside
+            low = low.normalized() if low.length > 0.2 else -back
+            if u < 0.42:                               # thin at the root, fullest past a third, drawn to a soft point
+                s = 0.3 + 0.7 * math.sin(math.pi / 2 * u / 0.42)
+            else:
+                s = max(0.0, 1 - ((u - 0.42) / 0.58) ** 1.7) ** 0.75
+            r = R * fat * s
+            for j in range(seg + 1):                   # a seam column, so the UVs wrap cleanly
+                a = 2 * math.pi * (j % seg) / seg + 0.45 * i
+                tuft = (1.26 if (j + i) % 2 == 0 else 0.82) * rng.uniform(0.88, 1.12)
+                off = nx * math.cos(a) + ny * math.sin(a)
+                q = p + off * r * tuft + tan * (r * 0.25 if tuft > 1 else 0.0)    # tufts swept toward the tip
+                verts.append(tuple(q))
                 al.append(u)
+                und.append(min(1.0, max(0.0, -off.dot(low) * 1.3)))
+                uvs.append((t["grain"][0] * j / seg, t["grain"][1] * u * L))
         for i in range(rings):
             for j in range(seg):
-                faces.append((i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j))
+                a0, a1 = i * (seg + 1) + j, (i + 1) * (seg + 1) + j
+                faces.append((a0, a0 + 1, a1 + 1, a1))
         me = bpy.data.meshes.new("tail%d" % k)
         me.from_pydata(verts, [], faces)
         me.attributes.new("along", "FLOAT", "POINT").data.foreach_set("value", al)
+        me.attributes.new("under", "FLOAT", "POINT").data.foreach_set("value", und)
+        uvl = me.uv_layers.new(name="UVMap")
+        for lp in me.loops:
+            uvl.data[lp.index].uv = uvs[lp.vertex_index]
         me.materials.append(m)
         for pg in me.polygons:
             pg.use_smooth = True
@@ -2046,7 +2137,7 @@ def tails(rig, spec, meshes):
         bpy.context.view_layer.update()
         piv.matrix_world = mw
         base = piv.rotation_euler.copy()
-        ph, amp = k / n, math.radians(t["sway"])
+        ph, amp = k / len(t["pose"]), math.radians(t["sway"])
 
         def tick(i, count, piv=piv, base=base, ph=ph, amp=amp):
             w = 2 * math.pi * (i / max(1, count) + ph)
@@ -2126,6 +2217,8 @@ def render_animal(name, spec, tmp):
     if "grade" in spec:
         coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"), spec.get("marks"))
     TICKS.clear()
+    if "shape" in spec:
+        reshape(meshes, spec["shape"])
     for o in meshes if spec.get("smooth") else []:        # after the armature: the low-poly body rounded
         sub = o.modifiers.new("smooth", "SUBSURF")
         sub.levels = sub.render_levels = spec["smooth"]
@@ -2151,6 +2244,13 @@ def render_animal(name, spec, tmp):
     lo, hi = world_bbox(meshes)
     rig.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
     bpy.context.view_layer.update()
+    if "ruff" in spec:          # T113b: a ragged outline, fur standing off the low-poly body (after the rig's scale)
+        tex = bpy.data.textures.new("ruff", "VORONOI")
+        tex.noise_scale = spec["ruff"][1]
+        for o in meshes:
+            dm = o.modifiers.new("ruff", "DISPLACE")
+            dm.texture, dm.texture_coords, dm.mid_level = tex, "UV", 0.3
+            dm.strength = spec["ruff"][0] / rig.scale.x
     if "tails" in spec:
         meshes = meshes + tails(rig, spec, meshes)
     vals = dissolve(meshes) if any(a.get("appear") for a in spec["anims"].values()) else []

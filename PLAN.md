@@ -807,7 +807,7 @@ setup a run):
     (removed), `tools/style_check.py` (no exception left for the fox),
     `tools/style_ledger.json`, `CLAUDE.md`.
 
-- [ ] **T114 The heroes' wear** — model: Sonnet (budget 50) — `final` — draft 2 on `claude/heroes-wear-details-4qcml5` (PR #182): `render_chars.py` has the wear code; next stronger wear and a lighter ember hide, the art lead's PASS, then the Kaggle full set
+- [ ] **T114 The heroes' wear** — model: Sonnet (budget 50) — `final` — draft 2 on `claude/heroes-wear-details-4qcml5` (PR #182): `render_chars.py` has the wear code; draft 3 (2026-12-05, `tools/mockups/heroes_draft.png`: wear stronger at hems, boots and cloth, ember tint (1.7, 0.82, 0.46) reads rust) awaits the art lead's verdict; then the Kaggle full set (the owner's notebook)
   - Why: the art lead passed the heroes with notes: the padded tunic is
     the most saturated cloth (the Sellsword's, male, sent back:
     `sprites/hero_sellsword_m_padded`, a loud mustard), the ember looks

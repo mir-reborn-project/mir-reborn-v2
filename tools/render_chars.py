@@ -1640,24 +1640,28 @@ ANIMALS["redfox"] = {
 # Its metres halved (3.0 to 1.5 m nose to the old tail's tip, the tails 0.85 m): T113 drafted it at fox.blend's 50%
 # render size, so this keeps the drafted size now that every render is at 100% (`setup_render`).
 ANIMALS["fox"] = dict(
-    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 2.25), grade=(0.515, 0.9, 0.45),
-    fur=("curly_teddy_natural", (0.45, 0.2), 0.85, 2.0), smooth=2, ruff=(0.045, 0.03),
-    shape={"ears": (0.8, 2.2), "legs": (0.34, 1.35, 0.03), "head": (0.3, 0.15, 0.14), "bulk": [(0.3, 0.1, 1.35, 1.4), (0.45, 0.07, 0.75, 0.8), (0.6, 0.09, 1.18, 1.1)]},
-    dark={"below": (0.24, 0.4), "above": (0.88, 0.97), "rgb": (0.05, 0.042, 0.038),
-          "saddle": {"z": (0.48, 0.66), "y": (0.26, 0.38, 0.6, 0.72), "k": 0.78}},
+    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 2.25), grade=(0.5, 0.75, 0.5),
+    fur=("curly_teddy_natural", (0.45, 0.2), 0.85, 1.7), smooth=2, ruff=(0.06, 0.03), eyes=(0.5, 0.03, 0.032),
+    shape={"ears": (0.8, 1.75), "legs": (0.34, 1.3, 0.015), "lift": (0.4, 0.07), "head": (0.3, 0.15, 0.12),
+           "muzzle": (0.12, 0.42, 0.16, 1.15),
+           "bulk": [(0.21, 0.04, 0.8, 1.0), (0.33, 0.08, 1.45, 1.65), (0.47, 0.07, 0.6, 0.65), (0.6, 0.08, 1.05, 0.95)]},
+    dark={"below": (0.24, 0.4), "above": (0.9, 0.98), "rgb": (0.05, 0.042, 0.038),
+          "saddle": {"z": (0.48, 0.66), "y": (0.26, 0.38, 0.6, 0.72), "k": 0.85}},
     marks=[("Y", 0.06, 0.015, (0.04, 0.03, 0.028), 1.0, 0),
-           ("Y", 0.3, 0.2, (0.78, 0.71, 0.6), 0.8, 0, ("Z", 0.66, 0.5)), ("N", 0.6, 0.05, (0.2, 0.1, 0.05), 0.45, 0),
-           ("N", -0.15, -0.55, (0.68, 0.6, 0.48), 0.75, 0)],
-    tails={"n": 7, "radius": 0.12, "sway": 5, "spread": (0.11, 0.06),
-           # (length m, azimuths of the three spans from straight back, elevations): T113b draft 3 (the art lead: "stubby
-           # cones out of one knot", "none straight up"), fox.zip's size: longer, each rising at its own angle and arcing
-           # out and back, none over 55 degrees; one trailing on the ground with its tip up, two low to the sides
-           "pose": [(1.4, (-18, -50, -85), (38, 22, 40)), (1.3, (22, 55, 90), (36, 20, 38)),
-                    (1.2, (-8, 25, 60), (30, 34, 10)), (1.35, (-55, -95, -130), (16, 8, 30)),
-                    (1.25, (55, 95, 130), (14, 6, 28)), (1.45, (-12, 15, 45), (4, -8, 22)),
-                    (1.1, (-80, -120, -155), (6, 2, 24))],
-           "root": (0.36, 0.24, 0.16), "coat": (0.5, 0.34, 0.21), "tip": (0.84, 0.78, 0.66),
-           "under": (0.2, 0.12, 0.08), "grain": (0.6, 0.6), "brush": True},
+           ("Y", 0.3, 0.2, (0.78, 0.71, 0.6), 0.8, 0, ("Z", 0.66, 0.5), ("Y", 0.1, 0.18)),
+           ("N", 0.6, 0.05, (0.22, 0.1, 0.05), 0.55, 0), ("N", -0.15, -0.55, (0.7, 0.62, 0.5), 0.8, 0),
+           ("Z", 0.08, 0.01, (0.28, 0.23, 0.18), 0.8, 8.0), ("Z", 0.48, 0.32, (0.15, 0.09, 0.06), 0.4, 14.0)],
+    tails={"n": 7, "radius": 0.125, "sway": 5, "spread": (0.13, 0.06),
+           # draft 5 (the art lead on draft 4: "a star of straight tails"): (length m, azimuth at root and tip from
+           # straight back, elevation at root and tip, girth, S wave): each an arc rising and falling away, both sides,
+           # so some fall behind the body; the tallest arcs back, never straight up
+           "pose": [(1.5, (14, 40), (70, 4), 1.15, 0), (1.3, (-6, -44), (62, 6), 1.05, -6),
+                    (1.2, (34, 84), (52, -6), 0.95, 8), (1.35, (-28, -80), (56, -4), 1.0, -8),
+                    (1.0, (58, 112), (40, -10), 0.85, 0), (1.15, (-50, -104), (38, -2), 0.9, 5),
+                    (1.4, (4, 22), (74, 20), 1.1, 10)],
+           "root": (0.36, 0.2, 0.12), "coat": (0.52, 0.31, 0.18), "tip": (0.85, 0.79, 0.68),
+           "ramp": ((0.3, "coat"), (0.64, "coat"), (0.78, "mid"), (0.88, "tip")),
+           "under": (0.24, 0.13, 0.07), "grain": 1.5, "contrast": 1.3},
     anims={"Idle": {"clip": "IDLE", "step": 2}, "Run": {"clip": "RUN", "step": 1},
            "Attack": {"clip": "BITE", "step": 1, "to_end": True}, "Death": {"clip": "DEATH", "step": 2, "to_end": True, "hold": 3},
            "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
@@ -1668,7 +1672,9 @@ def reshape(meshes, shape):
     bounds like Generated): "ears" (from, k) stretches everything above a height upward; "bulk" [(y, half width,
     kx, kz)] widens the body round a place along it (the chest, the haunch) and deepens it below the spine, never
     the legs. T113b draft 3: "legs" (top, k) draws the legs out below a height; "head" (from, to, lift) raises the
-    head and neck in front of a place along the body, above the legs."""
+    head and neck in front of a place along the body, above the legs. Draft 5: "lift" (y, k) raises the forequarters
+    in front of y, the legs drawn out under them (the paws stay); "muzzle" (to, k at the nose, cheeks' y, k) narrows
+    the snout to a point and fills the cheeks behind it."""
     for o in meshes:
         vs = o.data.vertices
         lo = [min(v.co[i] for v in vs) for i in range(3)]
@@ -1684,6 +1690,13 @@ def reshape(meshes, shape):
                     v.co += v.normal * shape["legs"][2] * (hi[2] - lo[2]) * (1 - _smooth(g[2], 0.26, shape["legs"][0]))
                 z0 = lo[2] + shape["legs"][0] * (hi[2] - lo[2])
                 v.co.z = z0 - (z0 - v.co.z) * shape["legs"][1]
+            if "lift" in shape:       # draft 5: longer front legs: the chest and head raised over paws that stay put
+                y1, k = shape["lift"]
+                top = lo[2] + shape["legs"][0] * (hi[2] - lo[2]) if "legs" in shape else zs
+                v.co.z += k * (hi[2] - lo[2]) * (1 - _smooth(g[1], y1 - 0.1, y1 + 0.05)) * min(1.0, max(0.0, (v.co.z - lo[2]) / (top - lo[2])))
+            if "muzzle" in shape and g[2] > 0.4:      # draft 5: a pointed muzzle, fuller cheeks behind it
+                ye, kt, yc, kc = shape["muzzle"]
+                v.co.x *= (kt + (1 - kt) * _smooth(g[1], 0.0, ye)) * (1 + (kc - 1) * max(0.0, 1 - ((g[1] - yc) / 0.05) ** 2))
             if "ears" in shape and g[2] > shape["ears"][0]:
                 z0 = lo[2] + shape["ears"][0] * (hi[2] - lo[2])
                 v.co.z = z0 + (v.co.z - z0) * shape["ears"][1]
@@ -2040,7 +2053,11 @@ def tails(rig, spec, meshes):
     ring out and in, turning ring to ring, swept toward the tip like lying hair); the fan wider and no longer one
     sheet: each tail leaves the rump bunched and low ("rise") and turns to its own height ("lift", shuffled across
     the fan), so they cross and overlap; the pile's grain laid along each tail by its own UVs ("grain": repeats
-    round and along); a darker underside ("under", from each ring's side facing down)."""
+    round and along); a darker underside ("under", from each ring's side facing down).
+    Draft 5 (the art lead on draft 4: "a star of straight tails"): each tail an arc, its heading turning steadily from
+    the root ("pose": length, azimuths and elevations at root and tip, girth, an S "wave" in degrees), full from the
+    root, fattest in the middle, wispy at the tip; tufts stand off it, more toward the tip; the grain in metres both
+    ways ("grain", repeats a metre) under patches of lighter and darker pile."""
     import random
     t = spec["tails"]
     c = rig.pose.bones["TAIL"].constraints.new("LIMIT_SCALE")
@@ -2063,7 +2080,8 @@ def tails(rig, spec, meshes):
     els[0].position, els[0].color = 0.0, _lin(t["root"])
     els[1].position, els[1].color = 1.0, _lin(t["tip"])
     mid = tuple((a + b) / 2 for a, b in zip(t["coat"], t["tip"]))
-    for pos, rgb in ((0.35, t["coat"]), (0.66, t["coat"]), (0.84, mid), (0.95, t["tip"])):     # a soft fade to cream
+    for pos, rgb in t.get("ramp", ((0.35, "coat"), (0.66, "coat"), (0.84, "mid"), (0.95, "tip"))):     # a soft fade to cream
+        rgb = mid if rgb == "mid" else t[rgb]
         e = els.new(pos)
         e.color = _lin(rgb)
     nt.links.new(along.outputs["Fac"], ramp.inputs["Fac"])
@@ -2080,11 +2098,22 @@ def tails(rig, spec, meshes):
     uvn = nt.nodes.new("ShaderNodeUVMap")
     uvn.uv_map = "UVMap"
     nt.links.new(uvn.outputs["UV"], det.inputs["Vector"])
-    grain = grain_contrast(nt, det.outputs["Color"], spec["fur"][3] if len(spec["fur"]) > 3 else 1.0)
+    grain = grain_contrast(nt, det.outputs["Color"], t.get("contrast", 1.0))
+    nz = nt.nodes.new("ShaderNodeTexNoise")        # draft 5: the pile lighter and darker in patches, not combed
+    nz.inputs["Scale"].default_value = 3.0
+    pat = nt.nodes.new("ShaderNodeMapRange")
+    pat.inputs["From Min"].default_value, pat.inputs["From Max"].default_value = 0.3, 0.7
+    pat.inputs["To Min"].default_value, pat.inputs["To Max"].default_value = 0.78, 1.12
+    nt.links.new(nz.outputs["Fac"], pat.inputs["Value"])
+    pm = nt.nodes.new("ShaderNodeMix")
+    pm.data_type, pm.blend_type = "RGBA", "MULTIPLY"
+    pm.inputs["Factor"].default_value = 1.0
+    nt.links.new(dk.outputs["Result"], pm.inputs["A"])
+    nt.links.new(pat.outputs["Result"], pm.inputs["B"])
     ov = nt.nodes.new("ShaderNodeMix")
     ov.data_type, ov.blend_type = "RGBA", "OVERLAY"
-    ov.inputs["Factor"].default_value = 0.9
-    nt.links.new(dk.outputs["Result"], ov.inputs["A"])
+    ov.inputs["Factor"].default_value = 0.7
+    nt.links.new(pm.outputs["Result"], ov.inputs["A"])
     nt.links.new(grain, ov.inputs["B"])
     nt.links.new(ov.outputs["Result"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
@@ -2094,50 +2123,48 @@ def tails(rig, spec, meshes):
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     rng = random.Random(7)
     n, out = t["n"], []
-    rings, seg = 40, 10
+    rings, seg = 56, 14
 
     def dirn(el, a):
         return ((side * math.sin(a) + back * math.cos(a)) * math.cos(el) + up * math.sin(el)).normalized()
-    for k, (L, azs, els) in enumerate(t["pose"]):
-        R = t["radius"] * rng.uniform(0.85, 1.15)
-        fat = rng.uniform(0.85, 1.2)                   # some plumes fuller than others
-        d0, d1, d2 = (dirn(math.radians(e + rng.uniform(-6, 6)), math.radians(a + rng.uniform(-8, 8)))
-                      for a, e in zip(azs, els))
-        sx, sz = t.get("spread", (0.035, 0.025))      # T113b: the roots spread over the rump, not one knot
-        P0 = root + side * rng.uniform(-sx, sx) + up * rng.uniform(-0.4 * sz, sz) - back * rng.uniform(0.0, 0.04)
-        P1 = P0 + d0 * L * 0.35                        # the roots spread over the rump, not one point
-        P2 = P1 + d1 * L * 0.4
-        P3 = P2 + d2 * L * 0.35
-        verts, faces, al, und, uvs = [], [], [], [], []
+    for k, (L, (a0, a1), (e0, e1), kr, wv) in enumerate(t["pose"]):
+        R = t["radius"] * kr
+        sx, sz = t["spread"]           # the roots spread over the rump and sunk into it, not one knot
+        P0 = root + side * rng.uniform(-sx, sx) + up * rng.uniform(-0.4 * sz, sz) + back * rng.uniform(-0.06, 0.0)
+        pts, tans = [P0], []           # draft 5: an arc: the heading turns steadily along the tail (and an S: "wave")
         for i in range(rings + 1):
             u = i / rings
-            w = (1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u * u, u ** 3
-            p = P0 * w[0] + P1 * w[1] + P2 * w[2] + P3 * w[3]
-            tan = ((P1 - P0) * (1 - u) ** 2 + (P2 - P1) * 2 * (1 - u) * u + (P3 - P2) * u * u).normalized()
+            tans.append(dirn(math.radians(e0 + (e1 - e0) * u + wv * math.sin(2 * math.pi * u)), math.radians(a0 + (a1 - a0) * u)))
+            if i < rings:
+                pts.append(pts[-1] + tans[-1] * L / rings)
+        verts, faces, al, und, uvs = [], [], [], [], []
+        clump = [(rng.uniform(5, 11), rng.uniform(0, 1), rng.uniform(0.6, 1.4)) for j in range(seg)]   # per column
+        for i in range(rings + 1):
+            u = i / rings
+            p, tan = pts[i], tans[i]
             nx = tan.cross(up if abs(tan.dot(up)) < 0.95 else side).normalized()
             ny = tan.cross(nx).normalized()
             low = up - tan * tan.dot(up)               # the ring's side facing down is its underside
             low = low.normalized() if low.length > 0.2 else -back
-            if t.get("brush"):                         # draft 3: a fox's brush, bushy from the root, rounded off
-                s = 0.5 + 0.5 * math.sin(math.pi / 2 * min(1.0, u / 0.45)) if u < 0.45 else \
-                    max(0.0, 1 - ((u - 0.45) / 0.55) ** 1.4) ** 0.9      # draft 4: to a point
-            elif u < 0.42:                             # thin at the root, fullest past a third, drawn to a soft point
-                s = 0.3 + 0.7 * math.sin(math.pi / 2 * u / 0.42)
-            else:
-                s = max(0.0, 1 - ((u - 0.42) / 0.58) ** 1.7) ** 0.75
-            r = R * fat * s
+            if u < 0.35:                               # full from the root, fattest in the middle, a wispy point
+                s = 0.4 + 0.6 * math.sin(math.pi / 2 * u / 0.35)
+            elif u < 0.68:
+                s = 1.0
+            else:                                      # a brush's end: rounded off, the hair long and loose there
+                s = max(0.0, 1 - ((u - 0.68) / 0.32) ** 2) ** 0.5
+            r = R * s
+            tf = [1 + (0.12 + 0.9 * u ** 3) * a * max(0.0, math.sin(2 * math.pi * (fq * u + ph0))) ** 3
+                  for fq, ph0, a in clump]             # clumps of hair along each column, staggered: no rings
+            ph = 0.0
             for j in range(seg + 1):                   # a seam column, so the UVs wrap cleanly
-                a = 2 * math.pi * (j % seg) / seg + (0.1 if t.get("brush") else 0.45) * i
-                if t.get("brush"):                     # ragged hair all round, no rows of scales
-                    tuft = rng.uniform(0.78, 1.25) if u < 0.7 else rng.uniform(0.55, 1.6)    # tufted tip
-                else:
-                    tuft = (1.26 if (j + i) % 2 == 0 else 0.82) * rng.uniform(0.88, 1.12)
+                a = 2 * math.pi * (j % seg) / seg + ph
+                tuft = tf[j % seg]
                 off = nx * math.cos(a) + ny * math.sin(a)
-                q = p + off * r * tuft + tan * (r * 0.25 if tuft > 1 else 0.0)    # tufts swept toward the tip
+                q = p + off * r * tuft + tan * (r * 0.5 * (tuft - 1) if tuft > 1 else 0.0)    # swept toward the tip
                 verts.append(tuple(q))
                 al.append(u)
                 und.append(min(1.0, max(0.0, -off.dot(low) * 1.3)))
-                uvs.append((t["grain"][0] * j / seg, t["grain"][1] * u * L))
+                uvs.append((t["grain"] * 2 * math.pi * R * j / seg, t["grain"] * u * L))     # the grain in metres both ways
         for i in range(rings):
             for j in range(seg):
                 a0, a1 = i * (seg + 1) + j, (i + 1) * (seg + 1) + j
@@ -2171,6 +2198,48 @@ def tails(rig, spec, meshes):
             w = 2 * math.pi * (i / max(1, count) + ph)
             piv.rotation_euler = (base.x + amp * math.sin(w), base.y + amp * 0.6 * math.cos(w), base.z)
         TICKS.append(tick)
+        out.append(o)
+    return out
+
+
+def eyes(rig, spec, meshes):
+    """T113b draft 5: two dark glossy eyes on the head bone ("eyes": fraction along it, height above it and radius,
+    metres), each set into the head's surface where a ray from inside the skull meets it."""
+    import bmesh
+    f, h, r = spec["eyes"]
+    bone = rig.pose.bones["root.004"]
+    a, b = rig.matrix_world @ bone.head, rig.matrix_world @ bone.tail
+    ax = (b - a).normalized()
+    up = Vector((0.0, 0.0, 1.0))
+    up = (up - ax * ax.dot(up)).normalized()
+    side = ax.cross(up)
+    c = a + (b - a) * f + up * h
+    m = bpy.data.materials.new("eye")
+    m.use_nodes = True
+    bs = m.node_tree.nodes["Principled BSDF"]
+    bs.inputs["Base Color"].default_value = (0.012, 0.008, 0.006, 1)
+    bs.inputs["Roughness"].default_value = 0.2
+    body = next(o for o in meshes if o.name == spec["ref"][0][0]).evaluated_get(bpy.context.evaluated_depsgraph_get())
+    inv = body.matrix_world.inverted()
+    out = []
+    for sgn in (1, -1):
+        d = (side * sgn * 0.8 + up * 0.35 + ax * 0.45).normalized()
+        ok, loc, _, _ = body.ray_cast(inv @ c, (inv.to_3x3() @ d).normalized())
+        p = body.matrix_world @ loc if ok else c + d * 0.05
+        me = bpy.data.meshes.new("eye")
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=r)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(m)
+        o = bpy.data.objects.new("eye", me)
+        bpy.context.scene.collection.objects.link(o)
+        o.location = p + d * r * 0.2
+        bpy.context.view_layer.update()
+        mw = o.matrix_world.copy()
+        o.parent, o.parent_type, o.parent_bone = rig, "BONE", "root.004"
+        bpy.context.view_layer.update()
+        o.matrix_world = mw
         out.append(o)
     return out
 
@@ -2281,7 +2350,11 @@ def render_animal(name, spec, tmp):
             dm.strength = spec["ruff"][0] / rig.scale.x
     if "tails" in spec:
         meshes = meshes + tails(rig, spec, meshes)
+    if "eyes" in spec:
+        meshes = meshes + eyes(rig, spec, meshes)
     vals = dissolve(meshes) if any(a.get("appear") for a in spec["anims"].values()) else []
+    if vals:        # T113b: seven tails and a body overlapped pass Cycles' 8 transparent bounces: black blots
+        bpy.context.scene.cycles.transparent_max_bounces = 64
     fx, fy = spec["fwd"]
     off = math.atan2(fx, fy)
     out_dir = os.path.join(OUT, name)
@@ -2331,7 +2404,7 @@ def render_animal(name, spec, tmp):
                 for tk in TICKS:
                     tk(k, len(frames))
                 for v in vals:          # T113: Appear fades in through the noise; every other clip whole
-                    v.outputs[0].default_value = (0.22 + 0.62 * k / max(1, len(frames) - 3)) if a.get("appear") else 9.0
+                    v.outputs[0].default_value = (0.15 + 0.69 * k / max(1, len(frames) - 3)) if a.get("appear") else 9.0
                 bpy.context.view_layer.update()
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)

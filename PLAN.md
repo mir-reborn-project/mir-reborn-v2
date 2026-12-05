@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (T113b's drafts 5-6; it changes only `tools/` and docs, so it has no CI check). T113b STOPPED at draft 6 on the owner's word ("Stop, lift the limit"), not held: it is still the next task, from draft 6 with the art lead's four open fixes, and the fox's coat may now go past the 0.45 saturation limit. T114 stays a draft before Gate 13d, after T113b.
-- **Model:** top model
+- **Before starting:** merge this session's pull request (T113b closed at draft 8 on the owner's word, "Stop, keep fox.zip"; it changes only `tools/` and docs, so it has no CI check). T114 is next: its draft 2's code reached `main` with PR #182.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T113b The many-tailed fox (from draft 6: hairy tails with flyaway strands, a shaggy coat that reads at 1x, a warm rust past the 0.45 limit, the sun's shading). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T114 The heroes' wear (from draft 2: stronger wear at hems and boots and a lighter ember hide, the art lead's PASS, then the Kaggle full set). One task, then open a pull request and stop.
 
 - **No side card for now:** the re-render cards run one at a time.
 
@@ -826,8 +826,18 @@ setup a run):
   - Files: `tools/render_chars.py`, `sprites/hero_*`, `sprites/figure_*`,
     `data/sprites.gd`, `tools/style_ledger.json`.
 
-- [ ] **T113b The many-tailed fox** — model: top model (budget 60) —
-  `final` — draft 6 STOPPED 2026-12-05 (owner: "Stop, lift the limit"; not held)
+- [x] **T113b The many-tailed fox** — model: top model (budget 60) —
+  `final` — closed 2026-12-05 at draft 8 by the owner: "Stop, keep fox.zip" (fox.zip stays in the game, filed HELD
+  in the ledger; draft 8's code stays in `render_chars.py`, never packed)
+  - Draft 8 (2026-12-05, `tools/mockups/fox_draft8.png`; draft 7 `fox_draft7.png`): the tails' pile is hair strands
+    (`tail_hair`: a Curves object per tail, in locks that draw in toward their tips, tapering to a pointed brush,
+    flyaways, cream-tipped locks; `hair_mat`), the body's coat particle hair (`body_fur`: lengths by a weight from the
+    rest shape, a ruff and cheeks, short on the muzzle and paws) coloured by the coat baked to its UVs (`bake_coat`,
+    `coat_hair_mat`), no denoiser (`samples` 32), ember sparks in Appear (`embers`), a warm rust (sat 0.55, pure colour
+    19%). The art lead: REVISE on draft 7 (a broom of brown tails, an even rust body, flat value, no embers), PASS on
+    draft 8 (notes: the body squirrel-like at 1x, a short snout; the fur edge noisy on dark ground). To use it later:
+    `render_chars.py fox` here (~10 min), `pack_sprites.py` with `PACKS` empty, `(r"sprites/fox/", ...)` in
+    `style_check.py` `EXCEPT`, `fox.zip` removed.
   - Draft 6 (2026-12-05, `tools/mockups/fox_draft6.png`; draft 5 `fox_draft5.png`): `tails` `"pose"` is now (length,
     azimuths at root and tip from straight back, elevations at root and tip, girth, an S wave): the heading turns
     steadily root to tip, so each tail is an arc; 1.35-1.75 m, from a thin root to a fat middle and a soft point,
@@ -1314,6 +1324,7 @@ review may re-order these two against the dungeons.
 
 ## Parking lot (one line each; reviewed at gates)
 
+- The many-tailed fox (T113b, closed with fox.zip kept): draft 8's code passed the art lead and renders the full set here in ~10 min (the card's last bullet); fox.zip has no licence on record: for Gate 13d.
 - Budget (the Quartermaster's first report, CI run 392, T109): texture memory 79-80 MB in the province's barrows, about 80% of the 100 MB limit (WARN at run 392; 68 MB at T99, a step of 1-4 MB with each re-render card since); Saltmere loads in ~310 ms (CLAUDE.md: ~130); web build 106 MB (62 at run 151): for Gate 13d.
 
 - Rock kit (T108, filed HELD): the art lead's points still open at draft 2 (the tall `y2`, corner and end read as slab, chimney and blade; the crags as thin spires; a dark strip along the foot) and the dark scalloped rings in the water under every shore piece in `rock_kit5.png`: for Gate 13d.
@@ -1330,6 +1341,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-05 | T113b The many-tailed fox | DONE (closed by the owner at draft 8: "Stop, keep fox.zip") | ~55 of 60 | none (only `tools/` and docs change: no check) | Top model. Step check passed (no open pull requests, no side records). Draft 7 (`fox_draft7.png`): real hair, Curves strands on the tails in locks and particle fur on the body (fixes on the way: Blender's `hair_length` is 4x `normal_factor`, one field; a particle hair's radius is in the mesh's scaled units; the denoiser smoothed strands back into tubes; a stale `matrix_world` drew the tails' hair 5.8x too big); sat 0.55 past the lifted limit, pure colour 11%; art lead REVISE (a broom of brown tails, the body an even rust, flat value, Appear without embers). Draft 8 (`fox_draft8.png`): tapering locks to a brush, cream-tipped locks, the coat baked to its UVs so the fur wears its marks, ember sparks; sat 0.55, pure 19%; art lead PASS (notes: squirrel-like at 1x, noisy edge on dark ground). The owner asked why the fox cost so much (fox.zip can't be copied: no licence on record and against STYLE.md; no many-tailed model to render, built in code from a 342-triangle fox; the 0.45 limit until draft 6; render snags; per-session overhead), then: "Stop, keep fox.zip". `sprites/fox` filed HELD; not packed. |
 | 2026-12-04 | T113 Stools, the merchant's pack, the boar, the fox and the blades | DONE (the fox split out to T113b, owner) | ~100 of 80 | all 28 local tests pass (Godot 4.7.2: `playthrough`, `shop`, `pianist`, `wildlife`, `classes`, `interior` too; worst draw calls 254, texture memory 79 MB); CI run 426 green on the PR (16e4380, after merging T112's #179); the Quartermaster recorded (`budget.py --run 426 --record T113`: 254 draw calls, 79 MB, no WARN or GREW) | Top model. Step check: T112 (first unticked on `main`) was done in open PR #179, unmergeable (a `PLAN.md` conflict after #178); asked, the owner: "Do T113 now". `render_chars.py`: `photo_mat` (CC0 Poly Haven photos box-projected in the object's own coordinates); `stool` (`prop_stool`'s `wooden_stool_01`, its legs drawn out to the seat, darkened, grime up the feet) under the drinkers and the pianist (no more bench of boxes); `gear_pack` (a sagging body in `brown_leather`, a flap, straps and iron buckles, a `hessian_230` roll, tied), the purse in leather; `blade_mesh` (one swept mesh: ridge, thin edges, nicks; the bronze a cast leaf, the fang curved with a serrated back) with `bronze_mat` (patina in patches, edges worn bright) and `bone_mat` (`lambis_shell`'s photo: Poly Haven has no bone); the boar's coat lifted from near-black (`coat_grade` `marks`: a pale snout, mud up the legs, a dark broken crest; the pile's grain; particle-hair bristles tried and dropped, a fin at 45 px); the many-tailed fox on T106's rig (`ANIMALS["fox"]`: its own tail folded by a Limit Scale, seven lofted tails fanned and swaying, `TICKS`; Appear a fine speckle in through embers, `dissolve`), drafted, not packed. Draft 1 (`chars_draft1.png`): art lead REVISE (the fox pink and smooth with comb tails, Appear blotches, the pack too small, the stool pale and clean, the boar dark); draft 2 (`chars_draft2.png`): REVISE on the fox only (flat tan body, paddle tails), the boar a minor note, the rest passed. Owner on draft 2: "Render all but the fox": T113b (before Gate 13d), `fox.zip` stays. Full set here: 13 sets in 44 min (the merchant's frames ~0.6 s each; Kaggle's script cannot fetch the itch.io character packs, unpacked by hand into `tools/.cache/q_ubc` and `q_mco`); `chars.png`. Art check: all in range. Ledger: the 13 sets PASS. Folded in the side records (the side-records row, `gym_cove`, `gym_hills` and their Parking lot lines). Over budget: two art-lead rounds, the step check, the itch.io downloads and the fox's four looks. |
 | 2026-12-04 | T112 The tavern's and the lighthouse's furniture | DONE | ~45 of 65 | all 28 local tests pass (Godot 4.7.2 headless: `interior`, `kit`, `town_view`, `rocks`, `boat` too); worst draw calls 254, texture memory 79 MB; CI on the PR not yet read | Rendered here (16 props, 3.5 min: Kaggle not needed). `render_props3d.py`: `wbox` (T109's `rough_block`: bevelled, uneven), boards of varied width (`boards_run`), coursed soot-stained stone (`course_block`), embers glowing in the logs' cracks (`ember_mat`, no flat fill), `patina_mat` (rusted iron, greened brass, pewter), stocked shelves, creased bedding; the table, settle, bed, shelf, cabinet and chair are built in code in place of the CC0 models (same sizes and places); the stair's treads worn bright, its iron rusted; the lens in stepped prism rings. Art lead REVISE on draft 1 (flat bed, benches, piano; boxy bars and hearths); one fix round (grainier stain, creased blanket, rounder edges); art check then passes for 15 of 16, `prop_bench1x2` flat 36% against 35%. Not done: the owner's tap round on the draft, a second art-lead look, and the ledger verdicts (`style_review.py --record`): file them at the owner's word; `--status` lists these as changed until then. |
 | 2026-12-04 | Side records (owner request) | DONE | ~25 | none (`.md` only) | Top model; no game code. The owner asked what opening several sessions at once costs. Replayed all 192 merges (2026-11-12 to 12-04): 21 conflicted, 19 over Log rows and ticks in PLAN.md (one `main.gd`, one `build.yml`); ~19 mid-branch merges rebuilt CI (~100 Actions minutes); the expensive case was duplicate cards (T18, T23 on 2026-11-16), gone since "Never twice". Owner: "Yes" to the effects side project's way for all side work: PLAN.md's "Side records" (only the main line writes the Log; others write `side/<date>-<topic>.md`, folded in by the next main-line session). This row is the first such record. |

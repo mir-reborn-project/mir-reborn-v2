@@ -514,6 +514,9 @@ here goes to Kaggle (its table holds one render's time here, by kind; each re-re
   `setup_render` sets 100% (T113b).
 - Blender: an object's `matrix_world` is stale until `bpy.context.view_layer.update()`; `render_chars.py`
   `attach()` reads it, so move an object, update, then attach (T113's pack first rendered at the hip).
+- Cycles draws black where a ray crosses more than `transparent_max_bounces` (8) transparent surfaces: the fox's
+  Appear (seven tails and the body dissolving through Transparent BSDFs) showed black blots where they overlap;
+  `render_chars.py` `render_animal` sets 64 when it dissolves (T113b).
 - Particle hair on an animal at sprite size (the boar is ~45 px) reads as a solid fin, and its length does not
   follow the model's units under a scaled rig (T113): fur is a photographed pile's grain (`coat_grade`'s `fur`).
 - The blades (T113): `WEAPONS` entries with a `profile` are one swept mesh (`blade_mesh`: a ridge, thin edges,

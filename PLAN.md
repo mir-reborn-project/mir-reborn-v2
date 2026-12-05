@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (T113b's drafts 3-4; it changes only `tools/` and docs, so it has no CI check). T113b STOPPED at draft 4 on the owner's word ("Stop, next session"), not held: it is still the next task, from draft 4 with the art lead's four open fixes. T114 stays a draft before Gate 13d, after T113b.
+- **Before starting:** merge this session's pull request (T113b's drafts 5-6; it changes only `tools/` and docs, so it has no CI check). T113b STOPPED at draft 6 on the owner's word ("Stop, lift the limit"), not held: it is still the next task, from draft 6 with the art lead's four open fixes, and the fox's coat may now go past the 0.45 saturation limit. T114 stays a draft before Gate 13d, after T113b.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T113b The many-tailed fox (from draft 4: curved tails spread in depth, a waisted torso and neck, a warm rust coat with fur tufts and dirty paws). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T113b The many-tailed fox (from draft 6: hairy tails with flyaway strands, a shaggy coat that reads at 1x, a warm rust past the 0.45 limit, the sun's shading). One task, then open a pull request and stop.
 
 - **No side card for now:** the re-render cards run one at a time.
 
@@ -827,21 +827,43 @@ setup a run):
     `data/sprites.gd`, `tools/style_ledger.json`.
 
 - [ ] **T113b The many-tailed fox** — model: top model (budget 60) —
-  `final` — draft 4 STOPPED 2026-12-05 (owner: "Stop, next session"; not held)
+  `final` — draft 6 STOPPED 2026-12-05 (owner: "Stop, lift the limit"; not held)
+  - Draft 6 (2026-12-05, `tools/mockups/fox_draft6.png`; draft 5 `fox_draft5.png`): `tails` `"pose"` is now (length,
+    azimuths at root and tip from straight back, elevations at root and tip, girth, an S wave): the heading turns
+    steadily root to tip, so each tail is an arc; 1.35-1.75 m, from a thin root to a fat middle and a soft point,
+    hair clumps along each column (more toward the tip), two drooping to trail, roots spread over the rump; the grain
+    in metres both ways under patches (Object coordinates: no rings). `reshape` `"lift"` (longer front legs, the paws
+    kept), `"muzzle"` (a second pass: the snout narrowed and lowered to a point, fuller cheeks), `"ear_point"`; `eyes`
+    (two glossy spheres on `root.004`, set into the head by a ray). Grade (0.485, 0.66, 0.5): the hue toward rust,
+    saturation 0.45 (the limit); patches, matting, mud on the paws. Appear's black blots were Cycles' 8 transparent
+    bounces (64 when dissolving). Every direction fits the 256 px frame (13 px spare). The art lead: REVISE on draft 5
+    (a star of fat fingers, a sausage body, a plastic coat, grey-brown) and on draft 6. **Owner on draft 6: "Stop,
+    lift the limit"**: the fox's coat may go past the character limit 0.45 (pure colour still under 20%); add
+    `(r"sprites/fox/", ...)` to `style_check.py` `EXCEPT` when the new fox is packed (not before: fox.zip's art sits
+    there). **Next, the art lead's draft 6 fixes:** (1) the tails smooth clay tubes in one flat brown, fanned at
+    near-equal angles: fur clumps and flyaway strands at the edges, length, girth and curve varied more, two or three
+    crossing; (2) the coat's grain and patches unseen at 1x and 2x, the legs straight rods, the head a plain wedge: a
+    shaggy ruff, matted flanks, ragged ears, the grain in the silhouette; (3) still grey-mauve, the tails and body one
+    colour: a warm muted rust-ochre on the tails and back (now allowed past 0.45), a paler underside and tail tips;
+    (4) flat light: a contact shadow where the tails cross the body, a sun-side highlight. The draft is made by
+    `fox_draft.py` (scratchpad, not committed; rebuilt this session as below).
   - Draft 4 (2026-12-05, `tools/mockups/fox_draft4.png`; draft 3 `fox_draft3.png`): at fox.zip's size (`ref` 2.25 m,
     the tails 1.1-1.45 m; fox.zip's Idle 135 stands ~55 px feet to ears, draft 2 ~35); `reshape` `"legs"` (longer,
     thicker along the normal) and `"head"` (raised on a neck), a waist pinch in `"bulk"`; grade (0.515, 0.9, 0.45)
     (draft 2's value 0.28 made it chocolate; saturation 0.43 PASS); a mark may take a second axis (the cream chest);
     `tails` `"brush"` (bushy from the root to a pointed, tufted cream tip, ragged hair, no scale rows) and `"spread"`
-    (roots over the rump). The art lead: REVISE on draft 3 and on draft 4. **Next, its draft 4 fixes:** (1) the tails
+    (roots over the rump). The art lead: REVISE on draft 3 and on draft 4. Its draft 4 fixes (worked on in drafts 5-6): (1) the tails
     still read as straight stiff spokes from one knot (a star): each a real S or arc, a fat middle and a wispy tip,
     spread in depth with some falling behind the body, thickness varied, gaps, some overlap with the rump, none
     straight up at 135; (2) the torso still a tube: taper deep chest to narrow haunch, a neck, a shaped muzzle and
     cheeks with a readable nose and eye, the front legs longer (dark stumps); (3) the coat still tan-brown: a warmer
     rust on the back and tails, darker flanks, a cream belly, the tails' fur pile not combed hatching, fur tufts
     breaking the outline at the tail edges and haunches; (4) damp or dirt at the paws, some matting. The draft is
-    made by `fox_draft.py` (scratchpad, not committed: renders Idle and Appear at 135 with `RENDER_DRAFT=1`,
-    ~5 s, then a sheet beside fox.zip in 176x184 windows).
+    made by `fox_draft.py` (scratchpad, not committed: imports `render_chars` and calls `render_animal("fox", ...)`
+    with `RENDER_DRAFT=1`, `ANIM_DIRS=135`, `ANIM_ONLY=Idle,Appear`, ~8 s; then from the repo root a sheet: the
+    board's Yes row (`style_review.YES`, `board_path`), fox.zip's and the draft's frames over `tiles/saltmere/grass.png`
+    in 176x184 windows cropped at (40, 36) of the 256 px frame, 1x and 2x; then `style_check.py` on the strips copied
+    as `sprites/fox/Idle_135.png` and `Appear_135.png`).
   - Since T113 (2026-12-05, drafts `tools/mockups/fox_draft.png`, `fox_draft2.png`): T113's draft was
     rendered at half size in the frame's corner (`fox.blend`'s own 50% render size; `setup_render` now sets
     100%, and the fox's metres were halved, `ref` 1.5 m, so it kept the drafted size). In `render_chars.py`:
@@ -1322,4 +1344,5 @@ Older rows are in `PLAN_ARCHIVE.md`.
 | 2026-12-04 | T111 The shore's small things and the outdoor props | DONE | ~55 of 70 | town_view, boat, interior, rocks, kit pass locally (Godot 4.7.2 headless); CI on the PR not yet read | Rendered here (all 17 kinds ~8 min: Kaggle not needed). Decals pebbles/shingle (scanned `boulder_01`/`rock_07`, tinted), shells (modelled scallop/whelk/mussel), wrack (kelp ribbons, pods), hatch (hewn worn trim); stones (menhir, cairn, barrow, shrine, tower: scans, the tower hewn courses); handcart, lamppost, hurdles (`rough_block`/`beam`/`post`: bevelled, uneven hewn timber, woven withies); boats' oars whole, weathered paint, canvas furled sail, mesh net. `coast_rocks_05` is over 300k polygons so is not used. gen_tiles.py stops painting them; heath gets `tuft`. Art lead: round 1 REVISE, round 2 PASS hurdles, tower; REVISE lamppost, rowboats, fishing boat (still too clean). Round 3 (moss, green hull, stains, lean, tilted thwarts) was not re-reviewed (budget): those four are REVISE in the ledger, the other 21 assets unreviewed. Parking lot: re-review round for T111's boats and lamppost; the decals' sheet is too small for the art lead to judge. |
 | 2026-12-05 | T113b The many-tailed fox | STOPPED (owner at draft 2: "Bigger, next session") | ~55 of 60 | none run (no game code or sprites changed) | Top model. Step check: T114 STOPPED; its branch's unmerged last commit named T113b next (merged here). Found T113's draft fox rendered at half size (`fox.blend`'s 50% render size): `setup_render` sets 100%, `ref` halved to keep the drafted size. Draft 1 (`fox_draft.png`, art check sat 0.50 OUT, toned to 0.44 PASS): art lead REVISE (a splayed hand of tails, no grain, muddy, a sausage body). Draft 2 (`fox_draft2.png`, sat 0.43 PASS): each tail its own pose and length, ragged outline, ears taller, chest and haunch fuller; art lead REVISE again (a log body, stubby tails from one knot, flat chocolate, ears lost). Owner: bigger, next session (the card holds the size and the four fixes). Not packed; `fox.zip` stays. |
 | 2026-12-05 | T113b The many-tailed fox | STOPPED (owner at draft 4: "Stop, next session") | ~58 of 60 | none run (no game code or sprites changed; Godot imported, unused) | Top model. Step check passed (no open pull requests). Measured fox.zip against draft 2: the same frame extent, but its fox stands ~55 px feet to ears against ~35, so `ref` 1.5 to 2.25 m and the tails with it. Draft 3 (`fox_draft3.png`; art check sat 0.52 OUT, toned to 0.43 PASS): longer legs, the head on a neck, a waist, bushy brush tails, a lighter warmer grade; art lead REVISE (sausage tails like a hand, a tube body, grey-brown, small ears). Draft 4 (`fox_draft4.png`, sat 0.43 PASS): pointed tufted cream tips arcing sideways, ears taller and dark, thicker stockinged legs, a dark nose, a cream chest, stronger grain and ruff; art lead REVISE again (star of straight tails, tube body, tan not rust, no tufts or dirt). Owner: "Stop, next session". Not packed; `fox.zip` stays. |
+| 2026-12-05 | T113b The many-tailed fox | STOPPED (owner at draft 6: "Stop, lift the limit") | ~52 of 60 | none run (no game code or sprites changed; Godot imported, unused) | Top model. Step check passed (no open pull requests, no side records). Rebuilt `fox_draft.py` (scratchpad). Draft 5 (`fox_draft5.png`, five rounds here; sat 0.43 PASS): tails as arcs ending in rounded cream brushes, the forequarters lifted, a pointed muzzle, eyes, the hue toward rust, dirt and matting; Appear's black blots were Cycles' transparent bounces; art lead REVISE (a star of fat fingers, a sausage body, a plastic coat, grey-brown; a black strip that was the sheet's crop). Draft 6 (`fox_draft6.png`, sat 0.45 PASS at the limit): longer tapering tails, two trailing, pointed ears and muzzle, finer grain, patches; art lead REVISE again (clay tubes with no hair, the grain unseen, grey-mauve, flat light; Appear passed). Owner: "Stop, lift the limit" (the fox's coat may pass 0.45). Not packed; `fox.zip` stays. |
 | 2026-12-05 | T114 The heroes' wear | STOPPED | ~40 of 50 | none run (no game code or sprites changed) | Sonnet. `render_chars.py` `grime_attr`/`wear_nodes` (grime at hems, cuffs, boots; scuffs, stains, cloth bump), padded dye (0.62, 0.55, 0.4), ember dye (1.0, 0.45, 0.27), Ashcaller soot lifted. Art lead REVISE on draft 1 (flat mustard, ember near black, no visible grain); draft 2 (`tools/mockups/heroes_draft.png`) is muted olive-brown but the wear still reads faint at 2x and the ember still dark: not re-reviewed. Full set (24 sets + 6 figures) not rendered; the Q packs are in `tools/.cache` only for this session. |

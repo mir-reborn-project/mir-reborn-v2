@@ -199,7 +199,7 @@ ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("
               "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("Hit_Chest", 2), "Death": ("Death01", 2)}
 HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye (None: the class's bare dye)
     "bare": {"kind": "Peasant", "tint": None},
-    "padded": {"kind": "Peasant", "tint": (0.8, 0.64, 0.44)},      # quilted, T114: a duller dye (the ochre was a loud mustard)
+    "padded": {"kind": "Peasant", "tint": (0.62, 0.55, 0.4)},      # quilted, T114: a duller dye (the ochre was a loud mustard)
     "leather": {"kind": "Ranger", "tint": (0.85, 0.62, 0.45), "extra": ["pauldron"]},                           # the most leathered torso
     "ember": {"kind": "Ranger", "tint": (1.0, 0.45, 0.27)},                             # T114: a red-brown hide that reads (was near black)
 }
@@ -212,8 +212,8 @@ HERO_CLASSES = {
     },
     "ashcaller": {      # who calls fire: a hood, a long coat (the Ranger torso), soot and ash
         "bare": (0.5, 0.48, 0.46),                       # an ash grey shirt and jerkin
-        "legs": (0.3, 0.29, 0.3), "feet": (0.16, 0.14, 0.13),    # soot black
-        "hood": (0.2, 0.17, 0.16),
+        "legs": (0.42, 0.4, 0.4), "feet": (0.26, 0.21, 0.18),    # soot black
+        "hood": (0.3, 0.25, 0.23),
         "m": {"hair": []},
         "f": {"hair": []},
     },
@@ -592,9 +592,16 @@ def setup_ue(spec):
                 nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
             if u.get("wear") and m.name in ptint:       # T114: the heroes' cloth is worn, grimed at the hems
                 out = tint_out = (mul.outputs[2] if tint else hsv.outputs["Color"])
-                nt.links.new(wear_nodes(nt, out), bsdf.inputs["Base Color"])
-            for k in list(bsdf.inputs["Normal"].links):
-                nt.links.remove(k)
+                wcol, fine = wear_nodes(nt, out)
+                nt.links.new(wcol, bsdf.inputs["Base Color"])
+                bmp = nt.nodes.new("ShaderNodeBump")      # cloth relief: a fibrous bump from the fine grain
+                bmp.inputs["Strength"].default_value = 0.9
+                bmp.inputs["Distance"].default_value = 0.02
+                nt.links.new(fine, bmp.inputs["Height"])
+                nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+            if not (u.get("wear") and m.name in ptint):
+                for k in list(bsdf.inputs["Normal"].links):
+                    nt.links.remove(k)
             bsdf.inputs["Roughness"].default_value = 0.85
             bsdf.inputs["Metallic"].default_value = 0.0
     if u.get("wear"):
@@ -645,7 +652,10 @@ def wear_nodes(nt, col):
 
     def math(op, a, b=0.0, clamp=True):
         n = node("ShaderNodeMath", operation=op, use_clamp=clamp)
-        nt.links.new(a, n.inputs[0])
+        if isinstance(a, float):
+            n.inputs[0].default_value = a
+        else:
+            nt.links.new(a, n.inputs[0])
         if isinstance(b, float):
             n.inputs[1].default_value = b
         else:
@@ -662,15 +672,18 @@ def wear_nodes(nt, col):
     broad, fine = noise(5.0, 4.0), noise(34.0, 8.0)
     # scuffs: where the fine grain is high, the dye rubs back toward pale thread
     rub = math("MULTIPLY", math("SUBTRACT", fine, 0.56, False), 2.2)
-    col = mix(math("MULTIPLY", rub, 0.55), col, (0.30, 0.26, 0.2, 1.0))
+    col = mix(math("MULTIPLY", rub, 0.8), col, (0.34, 0.3, 0.22, 1.0))
     # stains: broad dark patches
     dark = math("MULTIPLY", math("SUBTRACT", broad, 0.58, False), 3.0)
-    col = mix(math("MULTIPLY", dark, 0.55), col, (0.02, 0.016, 0.012, 1.0))
+    col = mix(math("MULTIPLY", dark, 0.8), col, (0.015, 0.012, 0.009, 1.0))
     # hems and boots: the grime attribute, broken up by the fine noise, mud-brown to soot
     at = node("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="grime")
     g = math("MULTIPLY", math("ADD", at.outputs["Fac"], math("SUBTRACT", fine, 0.5, False), False), 1.6)
-    col = mix(math("MULTIPLY", g, 0.85), col, (0.07, 0.052, 0.036, 1.0))
-    return col
+    col = mix(math("MULTIPLY", g, 0.9), col, (0.07, 0.052, 0.036, 1.0))
+    # a darker damp band wider than the mud, and streaks running down from it
+    damp = math("MULTIPLY", at.outputs["Fac"], 0.0 + 1.0)
+    col = mix(math("MULTIPLY", math("SUBTRACT", damp, math("SUBTRACT", 0.5, fine, False), False), 0.5), col, (0.03, 0.026, 0.02, 1.0))
+    return col, fine
 
 
 def retarget(src, trg):

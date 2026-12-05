@@ -313,6 +313,104 @@ def material(name, rgb, rough, metal, noise=0.0):
     return m
 
 
+# ---- T113: photographed materials (CC0 Poly Haven), box-projected in the object's own coordinates, so they ride the rig
+
+def photo_image(asset):
+    from polyhaven import photo
+    photo(asset)                                    # downloaded once into tools/.cache
+    return bpy.data.images.load(os.path.join(CACHE, "%s_diff_1k.jpg" % asset), check_existing=True)
+
+
+def photo_mat(name, asset, scale=4.0, hsv=(0.5, 1.0, 1.0), rough=0.8, metal=0.0, bump=0.3):
+    """A material on a photo, graded through Hue/Saturation/Value, its luminance a bump."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale,) * 3
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    img = nt.nodes.new("ShaderNodeTexImage")
+    img.image = photo_image(asset)
+    img.projection, img.projection_blend = "BOX", 0.35
+    nt.links.new(mp.outputs["Vector"], img.inputs["Vector"])
+    hsvn = nt.nodes.new("ShaderNodeHueSaturation")
+    for k, v in zip(("Hue", "Saturation", "Value"), hsv):
+        hsvn.inputs[k].default_value = v
+    nt.links.new(img.outputs["Color"], hsvn.inputs["Color"])
+    nt.links.new(hsvn.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = bump
+    nt.links.new(img.outputs["Color"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def _lin(c):
+    return (*[x ** 2.2 for x in c], 1)
+
+
+def bronze_mat():
+    """T113: cast bronze, dull and patinated: brown-gold metal under a grey-green patina in patches (noise), which
+    the edges (the blade's "edge" attribute, 1 at its edges) have worn back to brighter metal."""
+    m = bpy.data.materials.new("bronze")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    edge = nt.nodes.new("ShaderNodeAttribute")
+    edge.attribute_name = "edge"
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 45.0, 6.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    pat = nt.nodes.new("ShaderNodeMapRange")
+    pat.inputs["From Min"].default_value, pat.inputs["From Max"].default_value = 0.4, 0.62
+    nt.links.new(nz.outputs["Fac"], pat.inputs["Value"])
+    keep = nt.nodes.new("ShaderNodeMath")              # patina, less where the edge is worn
+    keep.operation, keep.use_clamp = "SUBTRACT", True
+    nt.links.new(pat.outputs["Result"], keep.inputs[0])
+    nt.links.new(edge.outputs["Fac"], keep.inputs[1])
+    worn = nt.nodes.new("ShaderNodeMix")
+    worn.data_type = "RGBA"
+    worn.inputs["A"].default_value, worn.inputs["B"].default_value = _lin((0.40, 0.29, 0.17)), _lin((0.6, 0.46, 0.29))
+    nt.links.new(edge.outputs["Fac"], worn.inputs["Factor"])
+    col = nt.nodes.new("ShaderNodeMix")
+    col.data_type = "RGBA"
+    col.inputs["B"].default_value = _lin((0.31, 0.35, 0.29))
+    nt.links.new(worn.outputs["Result"], col.inputs["A"])
+    nt.links.new(keep.outputs["Value"], col.inputs["Factor"])
+    nt.links.new(col.outputs["Result"], bsdf.inputs["Base Color"])
+    for socket, lo, hi in (("Metallic", 0.85, 0.1), ("Roughness", 0.5, 0.85)):
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, hi
+        nt.links.new(keep.outputs["Value"], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], bsdf.inputs[socket])
+    return m
+
+
+def bone_mat():
+    """T113: the fang's bone: a photographed shell's pale, mottled surface (Poly Haven has no bone scan), greyed,
+    stained darker away from the edges."""
+    m = photo_mat("bone", "lambis_shell", 9.0, (0.5, 0.3, 0.9), 0.55, 0.0, 0.4)
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    edge = nt.nodes.new("ShaderNodeAttribute")
+    edge.attribute_name = "edge"
+    inv = nt.nodes.new("ShaderNodeMapRange")
+    inv.inputs["To Min"].default_value, inv.inputs["To Max"].default_value = 0.45, 0.0
+    nt.links.new(edge.outputs["Fac"], inv.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["B"].default_value = _lin((0.62, 0.55, 0.45))
+    nt.links.new(inv.outputs["Result"], mul.inputs["Factor"])
+    nt.links.new(src, mul.inputs["A"])
+    nt.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
+    return m
+
+
 def region_of(bone, z):
     if "head" in bone or "neck" in bone:
         return "head"
@@ -741,15 +839,96 @@ def gear_hood(rig):
 
 
 def gear_pack(rig):
-    """Trader's pack on the back: a laden box with a rolled blanket on top."""
+    """T113: the trader's pack in photographed leather: a body that sags under its load (wider and bulging low,
+    its top dipping), a flap over the top and down its back, two straps with iron buckles, a hessian blanket rolled
+    on top and tied. Built round the origin, then moved onto the back."""
+    import bmesh
     b = rig.data.bones[B(rig, "DEF-spine.003")]
-    top = rig.matrix_world @ b.head_local
-    wood = material("pack", (0.28, 0.20, 0.13), 0.85, 0.0, noise=0.5)
-    roll = material("roll", (0.30, 0.27, 0.20), 0.95, 0.0, noise=0.5)
-    box = add_mesh("pack", lambda: bpy.ops.mesh.primitive_cube_add(size=1, location=top + Vector((0, 0.2, -0.08))), wood)
-    box.scale = (0.34, 0.2, 0.42)
-    bed = add_mesh("roll", lambda: bpy.ops.mesh.primitive_cylinder_add(radius=0.07, depth=0.4, location=top + Vector((0, 0.2, 0.2)), rotation=(0, math.pi / 2, 0)), roll)
-    for o in (box, bed):
+    c = rig.matrix_world @ b.head_local + Vector((0, 0.2, -0.08))
+    hide = photo_mat("pack", "brown_leather", 5.0, (0.5, 0.75, 0.9), 0.7, 0.0, 0.3)
+    dark = photo_mat("strap", "brown_leather", 11.0, (0.5, 0.6, 0.3), 0.6, 0.0, 0.2)
+    cloth = photo_mat("roll", "hessian_230", 7.0, (0.5, 0.5, 0.85), 0.95, 0.0, 0.5)
+    iron = material("buckle", (0.26, 0.24, 0.22), 0.6, 0.8, noise=0.4)
+    W, D, H = 0.4, 0.25, 0.5
+    c = c + Vector((0, 0.03, -0.02))
+
+    def surf(x, z, out=0.0):
+        """The body's outer (back) face at x across and z up (-0.5..0.5 of its size), pushed out by out."""
+        u, low = 1 - (2 * x) ** 2, 0.5 - z
+        return Vector((x * W * (1 + 0.1 * low), D / 2 * (1 + 0.45 * u * low) + out, z * H - 0.035 * u * (z + 0.5) ** 2))
+
+    def sheet(name, xs, pts, mat, thick):
+        """A strip of leather through rows of points (pts(x, row)), thickened."""
+        rows = len(pts)
+        verts = [tuple(f(x)) for f in pts for x in xs]
+        n = len(xs)
+        faces = [(r * n + i, r * n + i + 1, (r + 1) * n + i + 1, (r + 1) * n + i) for r in range(rows - 1) for i in range(n - 1)]
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(verts, [], faces)
+        o = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(o)
+        me.materials.append(mat)
+        o.modifiers.new("thick", "SOLIDIFY").thickness = thick
+        sub = o.modifiers.new("round", "SUBSURF")
+        sub.levels = sub.render_levels = 1
+        for p in me.polygons:
+            p.use_smooth = True
+        return o
+
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    body = bpy.context.active_object
+    body.name = "pack"
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
+    bm.to_mesh(body.data)
+    bm.free()
+    for v in body.data.vertices:
+        x, y, z = v.co
+        u, low = 1 - (2 * x) ** 2, 0.5 - z
+        v.co = Vector((x * W * (1 + 0.1 * low), y * D * (1 + (0.45 * low if y > 0 else 0.05) * u), z * H - 0.035 * u * (z + 0.5) ** 2))
+    body.data.materials.append(hide)
+    sub = body.modifiers.new("round", "SUBSURF")
+    sub.levels = sub.render_levels = 2
+    for p in body.data.polygons:
+        p.use_smooth = True
+    parts = [body]
+
+    def over(s0, s1, drop, out, n=12):
+        """Rows over the top (s 0..1, inner edge to outer) and down the outer face (s 1..2, drop of its height)."""
+        rows = []
+        for k in range(n + 1):
+            sv = s0 + (s1 - s0) * k / n
+            if sv <= 1.0:
+                rows.append(lambda x, sv=sv: Vector((x * W, -D / 2 + sv * D, H / 2 - 0.035 * (1 - (2 * x) ** 2) + out)))
+            else:
+                rows.append(lambda x, sv=sv: surf(x, 0.5 - (sv - 1) * drop * (1 - 0.3 * (2 * x) ** 4), out))
+        return rows
+
+    parts.append(sheet("flap", [-0.53, -0.4, -0.25, -0.1, 0.05, 0.2, 0.35, 0.53], over(0.0, 2.0, 0.42, 0.012), hide, 0.008))
+    for x0 in (-0.27, 0.27):
+        parts.append(sheet("strap", [x0 - 0.05, x0 + 0.05], over(0.8, 2.0, 0.95, 0.024, 16), dark, 0.005))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=surf(x0, 0.03, 0.032))
+        bk = bpy.context.active_object
+        bk.scale = (0.045, 0.012, 0.04)
+        bk.data.materials.append(iron)
+        parts.append(bk)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.085, depth=0.52, location=(0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
+    roll = bpy.context.active_object
+    roll.data.materials.append(cloth)
+    parts.append(roll)
+    for x0 in (-0.14, 0.14):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.089, minor_radius=0.007, location=(x0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
+        tie = bpy.context.active_object
+        tie.data.materials.append(dark)
+        parts.append(tie)
+    for o in parts:
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.shade_smooth()
+        o.location = o.location + c
+        bpy.context.view_layer.update()       # attach() reads matrix_world
         attach(o, rig, "DEF-spine.003")
 
 
@@ -767,7 +946,7 @@ def gear_purse(rig):
     """Coin purse hanging at the hip."""
     b = rig.data.bones[B(rig, "DEF-spine.001")]
     hip = rig.matrix_world @ b.head_local
-    leather = material("purse", (0.35, 0.24, 0.12), 0.7, 0.0, noise=0.4)
+    leather = photo_mat("purse", "brown_leather", 14.0, (0.5, 0.7, 0.55), 0.7, 0.0, 0.25)    # T113
     o = add_mesh("purse", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06, location=hip + Vector((0.25, -0.06, -0.08))), leather)
     o.scale = (0.8, 0.6, 1.1)
     attach(o, rig, "DEF-spine.001")
@@ -832,10 +1011,64 @@ def gear_armour(rig, kind):
 WEAPONS = {
     # length m, half-width m, curve (total bend, rad), blade rgb/rough/metal, guard rgb, grip rgb, teeth, red glow
     "rusty": dict(length=0.55, width=0.032, curve=0.0, blade=((0.34, 0.21, 0.13), 0.9, 0.3), guard=(0.28, 0.17, 0.11), grip=(0.12, 0.08, 0.05)),
-    "bronze": dict(length=0.72, width=0.04, curve=0.0, blade=((0.62, 0.42, 0.18), 0.4, 0.85), guard=(0.55, 0.37, 0.16), grip=(0.10, 0.07, 0.05)),
+    # T113: the bronze a cast leaf blade, dull and patinated; the fang a curved tooth of bone, its back serrated
+    "bronze": dict(length=0.72, width=0.04, curve=0.0, profile="leaf", guard=(0.55, 0.37, 0.16), grip=(0.10, 0.07, 0.05)),
     "sabre": dict(length=0.95, width=0.03, curve=0.55, blade=((0.72, 0.73, 0.75), 0.3, 0.9), guard=(0.50, 0.38, 0.24), grip=(0.42, 0.32, 0.20)),
-    "fang": dict(length=0.85, width=0.045, curve=0.2, blade=((0.16, 0.06, 0.06), 0.5, 0.5), guard=(0.12, 0.08, 0.07), grip=(0.07, 0.05, 0.05), teeth=5, glow=True),
+    "fang": dict(length=0.85, width=0.045, curve=0.2, profile="fang", guard=(0.12, 0.08, 0.07), grip=(0.07, 0.05, 0.05), teeth=7),
 }
+
+
+def blade_profile(w, t, teeth):
+    """T113: half-widths (cutting edge, back) at t along a blade, 0 at the hilt, 1 at the tip."""
+    W = w["width"]
+    if w["profile"] == "leaf":       # waisted above the hilt, widest two-thirds up, then the point
+        h = W * (0.72 + 0.42 * math.sin(math.pi * min(1.0, t / 0.9) * 0.75)) * min(1.0, (1.0 - t) / 0.22) ** 0.8
+        return h, h
+    front = W * 1.1 * (1 - t) ** 0.55          # the fang: one curved cutting edge, the back serrated
+    back = W * 0.55 * (1 - t) ** 0.8
+    for t0, t1, amp in teeth:                  # a tooth rises from t0 and falls sheer at t1
+        if t0 <= t < t1:
+            back += amp * (t - t0) / (t1 - t0) * (1 - 0.6 * t)
+    return front, back
+
+
+def blade_mesh(kind, w, grip, z, y, x, mat):
+    """T113: a blade as one mesh, its outline swept along its length: a ridge down the middle, thin edges, nicks
+    worn in them; a point attribute "edge" (1 at the edges) for the material's wear."""
+    import random
+    rng = random.Random(kind)
+    teeth = []
+    if w["profile"] == "fang":
+        t = 0.1
+        for _ in range(w["teeth"]):
+            ln = rng.uniform(0.06, 0.1)
+            teeth.append((t, t + ln, rng.uniform(0.018, 0.034)))
+            t += ln + rng.uniform(0.0, 0.025)
+    n = 64
+    nicks = {rng.randrange(6, n - 8): rng.uniform(0.002, 0.005) for _ in range(5)}
+    seg = w["length"] / n
+    pos = grip + z * 0.07
+    verts, edge = [], []
+    for i in range(n + 1):
+        t = i / n
+        ang = w["curve"] * t
+        d = (z * math.cos(ang) + y * math.sin(ang)).normalized()
+        across = x.cross(d).normalized()
+        f, bk = blade_profile(w, t, teeth)
+        f = max(0.0, f - nicks.get(i, 0.0))
+        th = 0.007 * (1 - 0.7 * t) + 0.0012
+        verts += [tuple(pos + across * f), tuple(pos + x * th), tuple(pos - across * bk), tuple(pos - x * th)]
+        edge += [1.0, 0.0, 1.0, 0.0]
+        pos = pos + d * seg
+    faces = [(0, 1, 2, 3)] + [(4 * i + k, 4 * i + (k + 1) % 4, 4 * (i + 1) + (k + 1) % 4, 4 * (i + 1) + k)
+                              for i in range(n) for k in range(4)]
+    me = bpy.data.meshes.new("blade_" + kind)
+    me.from_pydata(verts, [], faces)
+    me.attributes.new("edge", "FLOAT", "POINT").data.foreach_set("value", edge)
+    me.materials.append(mat)
+    o = bpy.data.objects.new("blade_" + kind, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
 
 
 def gear_weapon(rig, kind):
@@ -851,14 +1084,21 @@ def gear_weapon(rig, kind):
     z = (m3 @ Vector((0, 0, 1))).normalized()       # blade direction (out of the fist)
     y = (m3 @ Vector((0, 1, 0))).normalized()       # across the blade (its width)
     x = z.cross(y).normalized()                     # blade thickness
-    (rgb, rough, metal) = w["blade"]
-    blade_m = material("blade_" + kind, rgb, rough, metal, noise=0.3 if kind == "rusty" else 0.2)
+    prof = w.get("profile")
+    if prof:
+        blade_m = bronze_mat() if prof == "leaf" else bone_mat()
+    else:
+        (rgb, rough, metal) = w["blade"]
+        blade_m = material("blade_" + kind, rgb, rough, metal, noise=0.3 if kind == "rusty" else 0.2)
     if w.get("glow"):
         bsdf = blade_m.node_tree.nodes["Principled BSDF"]
         bsdf.inputs["Emission Color"].default_value = (0.25, 0.015, 0.01, 1)
         bsdf.inputs["Emission Strength"].default_value = 0.12
     guard_m = material("guard_" + kind, w["guard"], 0.7, 0.3, noise=0.3)
     grip_m = material("grip_" + kind, w["grip"], 0.8, 0.0, noise=0.2)
+    if prof:      # T113: the bronze's guard and pommel cast with it; a grip wrapped in leather
+        guard_m = blade_m if prof == "leaf" else material("guard_" + kind, w["guard"], 0.75, 0.0, noise=0.3)
+        grip_m = photo_mat("grip_" + kind, "brown_leather", 30.0, (0.5, 0.6, 0.4), 0.65, 0.0, 0.4)
     parts = []
 
     def place(o, centre, zdir, ydir):
@@ -871,9 +1111,11 @@ def gear_weapon(rig, kind):
         o.location = centre
         parts.append(o)
 
-    n = 6
-    seg = w["length"] / n
+    n = 0 if prof else 6
+    seg = w["length"] / 6
     pos = grip + z * 0.07
+    if prof:
+        parts.append(blade_mesh(kind, w, grip, z, y, x, blade_m))
     for i in range(n):
         a = w["curve"] * (i + 0.5) / n                    # bend towards the width axis
         d = (z * math.cos(a) + y * math.sin(a)).normalized()
@@ -954,6 +1196,57 @@ def turn_bone(rig, name, axis, angle):
     bpy.context.view_layer.update()
 
 
+def stool(seat, at, a):
+    """T113: prop_stool's CC0 model (Poly Haven's wooden_stool_01, render_props3d.py's "stool") under a seated
+    figure, its legs drawn out to the seat's height (a bar stool's), its top as modelled."""
+    from render_props3d import fetch
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=fetch("wooden_stool_01"))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for e in new:
+        if e is not o and e.name in bpy.data.objects and e.type != "MESH":
+            bpy.data.objects.remove(e)
+    lo, hi = world_bbox([o])
+    sz = seat / (hi.z - lo.z)
+    for v in o.data.vertices:
+        v.co = Vector((v.co.x - (lo.x + hi.x) / 2, v.co.y - (lo.y + hi.y) / 2, (v.co.z - lo.z) * sz))
+    for slot in o.material_slots:        # its wood darker with use, grime and damp up the feet
+        nt = slot.material.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        link = bsdf.inputs["Base Color"].links
+        tc, sp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Generated"], sp.inputs["Vector"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.0, 0.3
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.25, 0.42
+        nt.links.new(sp.outputs["Z"], mr.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        if link:
+            nt.links.new(link[0].from_socket, mul.inputs["A"])
+        else:
+            mul.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
+        cm = nt.nodes.new("ShaderNodeCombineColor")
+        for ch in ("Red", "Green", "Blue"):
+            nt.links.new(mr.outputs["Result"], cm.inputs[ch])
+        nt.links.new(cm.outputs["Color"], mul.inputs["B"])
+        nt.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
+    o.location = at
+    o.rotation_euler = (0.0, 0.0, -a)
+    return o
+
+
 def piano_stage(rig, src, d, f0):
     """A bench under the seated figure, his hips moved over the sprite's anchor (so the game draws
     him in front of the piano), and IK on both forearms towards targets on the keys."""
@@ -967,20 +1260,7 @@ def piano_stage(rig, src, d, f0):
     a = math.radians(d)
     fwd, right = Vector((math.sin(a), math.cos(a), 0.0)), Vector((math.cos(a), -math.sin(a), 0.0))
     seat = hips.z - 0.1
-    wood = material("bench", (0.2, 0.12, 0.07), 0.5, 0.0)
-
-    def part(along, ahead, z, size):
-        bpy.ops.mesh.primitive_cube_add(size=1)
-        o = bpy.context.active_object
-        o.scale = size
-        o.location = right * along + fwd * (ahead - 0.06) + Vector((0.0, 0.0, z))
-        o.rotation_euler = (0.0, 0.0, -a)
-        o.data.materials.append(wood)
-
-    part(0.0, 0.0, seat - 0.025, (0.9, 0.36, 0.05))
-    for sx in (-0.4, 0.4):
-        for sy in (-0.14, 0.14):
-            part(sx, sy, (seat - 0.05) / 2, (0.05, 0.05, seat - 0.05))
+    stool(seat, fwd * -0.06, a)             # T113: the CC0 stool, not a bench of boxes
     targets = {}
     for side in ("l", "r"):
         e = bpy.data.objects.new("ik_" + side, None)
@@ -1056,22 +1336,7 @@ def drink_stage(rig, src, d, f0, spec):
     a = math.radians(d)
     fwd, right = Vector((math.sin(a), math.cos(a), 0.0)), Vector((math.cos(a), -math.sin(a), 0.0))
     if seat:
-        wood = material("stool", (0.24, 0.15, 0.09), 0.6, 0.0)
-
-        def part(along, ahead, z0, z1, w, dp):
-            bpy.ops.mesh.primitive_cube_add(size=1)
-            o = bpy.context.active_object
-            o.scale = (w, dp, z1 - z0)
-            o.location = right * along + fwd * ahead + Vector((0.0, 0.0, (z0 + z1) / 2))
-            o.rotation_euler = (0.0, 0.0, -a)
-            o.data.materials.append(wood)
-        c = -0.06
-        part(0.0, c, seat - 0.04, seat, 0.34, 0.34)
-        for sx in (-0.13, 0.13):
-            for sy in (-0.13, 0.13):
-                part(sx, c + sy, 0.0, seat - 0.04, 0.04, 0.04)
-        if seat > 0.6:
-            part(0.0, c - 0.13, 0.26, 0.29, 0.3, 0.035)        # a bar stool's foot rail
+        stool(seat, fwd * -0.06, a)         # T113: the CC0 stool, not boxes
     targets = {}
     for side in ("l", "r"):
         e = bpy.data.objects.new("ik_" + side, None)
@@ -1150,7 +1415,8 @@ def render_char(name, spec, tmp):
         f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
         frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
         frames = frames * spec.get("passes", 1)
-        for d in spec.get("dirs", DIRS):
+        dirs = [int(v) for v in os.environ["ANIM_DIRS"].split(",")] if "ANIM_DIRS" in os.environ else spec.get("dirs", DIRS)
+        for d in dirs:
             rig.rotation_euler = (0, 0, off - math.radians(d))
             stage = piano_stage(rig, src, d, frames[0]) if spec.get("piano") else None
             if "stage" in spec:
@@ -1171,7 +1437,7 @@ def render_char(name, spec, tmp):
             # 256-colour PNG: ~5x smaller, visually the same at sprite size
             strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
             strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)
-        print(name, anim, "%d frames x %d dirs" % (len(frames), len(spec.get("dirs", DIRS))), flush=True)
+        print(name, anim, "%d frames x %d dirs" % (len(frames), len(dirs)), flush=True)
 
 
 def test_sheet(tmp):
@@ -1218,6 +1484,12 @@ ANIMALS = {
                        "Walk": {"clip": "Run", "step": 0.5}, "Run": {"clip": "Run", "step": 1}}},
     "boar": {"blend": "boar_0.blend", "ref": (None, "z", 0.9), "fwd": (0, 1),         # 0.9 m
              "tex": {"Material": "boar"},
+             # T113: the near-black coat lifted to a grizzled grey-brown, a paler snout, mud up the legs, a dark
+             # broken crest along the spine, a photographed pile's coarse grain (the art lead: "one flat near-black";
+             # particle hair tried and dropped: at 45 px a crest of it reads as a fin)
+             "grade": (0.5, 0.75, 3.0), "fur": ("curly_teddy_natural", 9.0, 1.0),
+             "marks": [("Y", 0.84, 0.95, (0.45, 0.37, 0.33), 0.8, 0), ("Z", 0.32, 0.06, (0.24, 0.18, 0.12), 1.0, 7.0),
+                       ("Z", 0.78, 0.97, (0.1, 0.085, 0.07), 0.75, 11.0)],
              "anims": {"Idle": {"clip": "default", "n": 16, "pose": {"rot": {"head": ((1, 0, 0), -4)}, "wave": "breathe"}},
                        "Eat": {"clip": "default", "n": 16, "pose": {"rot": {"head": ((1, 0, 0), -38), "body.002": ((1, 0, 0), -12)},
                                                                     "wave": "nod"}},
@@ -1269,7 +1541,19 @@ ANIMALS["redfox"] = {
 }
 
 
-def coat_grade(meshes, grade, dark, fur=None):
+# T113: the many-tailed fox, the dungeon mob (fox.zip retired), on T106's rig: its own tail folded away, seven
+# modelled tails fanned behind (fox.zip's sprite), the coat a muted red, the game's clips by name: Idle, Run,
+# Attack (BITE), Death, Appear (Idle fading in through embers). 256 px frames like the other monsters.
+ANIMALS["fox"] = dict(
+    ANIMALS["redfox"], frame=256, feet=160, ref=(["Fox"], "y", 3.0), grade=(0.49, 0.8, 0.3), fur=("curly_teddy_natural", 7.0, 1.0),
+    tails={"n": 7, "length": 1.5, "radius": 0.21, "spread": 130, "rise": (22, 85), "sway": 5,
+           "root": (0.43, 0.28, 0.18), "coat": (0.47, 0.29, 0.18), "band": (0.3, 0.2, 0.14), "tip": (0.68, 0.63, 0.55)},
+    anims={"Idle": {"clip": "IDLE", "step": 2}, "Run": {"clip": "RUN", "step": 1},
+           "Attack": {"clip": "BITE", "step": 1, "to_end": True}, "Death": {"clip": "DEATH", "step": 2, "to_end": True, "hold": 3},
+           "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
+
+
+def coat_grade(meshes, grade, dark, fur=None, marks=None):
     """T106: the coat's texture through Hue/Saturation/Value, then darkened below and above given rest heights
     (Generated z, 0 at the paws, 1 at the ear tips: generated coordinates ignore the armature), a darker saddle over
     the back (Generated y: 0 at the nose), and a photographed pile's grain laid over it ("fur": its luminance about
@@ -1324,6 +1608,33 @@ def coat_grade(meshes, grade, dark, fur=None):
                     nt.links.new(m2.outputs["Value"], mul.inputs["Factor"])
                     nt.links.new(out, mul.inputs["A"])
                     out = mul.outputs["Result"]
+            for comp, a0, a1, rgb, k, ns in marks or []:    # T113: (axis, from, to, colour, strength, noise scale)
+                tc2, sp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
+                nt.links.new(tc2.outputs["Generated"], sp.inputs["Vector"])
+                mr = nt.nodes.new("ShaderNodeMapRange")
+                mr.interpolation_type = "SMOOTHSTEP"
+                mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = a0, a1
+                mr.inputs["To Max"].default_value = k
+                nt.links.new(sp.outputs[comp], mr.inputs["Value"])
+                fac = mr.outputs["Result"]
+                if ns:      # broken up by noise, so a mark is patches, not a band
+                    nz = nt.nodes.new("ShaderNodeTexNoise")
+                    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = ns, 4.0
+                    nt.links.new(tc2.outputs["Generated"], nz.inputs["Vector"])
+                    br = nt.nodes.new("ShaderNodeMapRange")
+                    br.inputs["From Min"].default_value, br.inputs["From Max"].default_value = 0.35, 0.6
+                    nt.links.new(nz.outputs["Fac"], br.inputs["Value"])
+                    mm = nt.nodes.new("ShaderNodeMath")
+                    mm.operation, mm.use_clamp = "MULTIPLY", True
+                    nt.links.new(fac, mm.inputs[0])
+                    nt.links.new(br.outputs["Result"], mm.inputs[1])
+                    fac = mm.outputs["Value"]
+                mx = nt.nodes.new("ShaderNodeMix")
+                mx.data_type = "RGBA"
+                mx.inputs["B"].default_value = _lin(rgb)
+                nt.links.new(fac, mx.inputs["Factor"])
+                nt.links.new(out, mx.inputs["A"])
+                out = mx.outputs["Result"]
             if fur:
                 asset, scale, k = fur
                 det = nt.nodes.new("ShaderNodeTexImage")
@@ -1542,6 +1853,171 @@ def reset_pose(rig):
         pb.scale = (1, 1, 1)
 
 
+TICKS = []        # T113: per-frame hooks (the fox's tails sway), called with (frame index, frame count)
+
+
+def _smooth(v, a, b):
+    t = min(1.0, max(0.0, (v - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def tails(rig, spec, meshes):
+    """T113: the many-tailed fox's tails, modelled on (fox.zip's sprite: a fan rising behind it). Each a lofted tube
+    on a curve from the rump, back and up then fanned out, fluffed (each ring's points jittered), the coat's colour
+    with a dark band and a cream tip, the pile's grain; bone-parented to the tail's root through an empty that
+    sways a little each frame (TICKS). The model's own tail is folded away (a Limit Scale on its bone)."""
+    import random
+    t = spec["tails"]
+    c = rig.pose.bones["TAIL"].constraints.new("LIMIT_SCALE")
+    for ax in "xyz":
+        setattr(c, "use_max_" + ax, True)
+        setattr(c, "max_" + ax, 0.05)
+    bpy.context.view_layer.update()
+    root = rig.matrix_world @ rig.pose.bones["TAIL"].head
+    fx, fy = spec["fwd"]
+    back, up = -Vector((fx, fy, 0.0)), Vector((0.0, 0.0, 1.0))
+    side = up.cross(back)
+    m = bpy.data.materials.new("tails")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    along = nt.nodes.new("ShaderNodeAttribute")
+    along.attribute_name = "along"
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    els[0].position, els[0].color = 0.0, _lin(t["root"])
+    els[1].position, els[1].color = 1.0, _lin(t["tip"])
+    for pos, rgb in ((0.5, t["coat"]), (0.8, t["band"]), (0.93, t["tip"])):
+        e = els.new(pos)
+        e.color = _lin(rgb)
+    nt.links.new(along.outputs["Fac"], ramp.inputs["Fac"])
+    det = nt.nodes.new("ShaderNodeTexImage")
+    det.image = bpy.data.images.load(fur_detail(spec["fur"][0]))
+    det.image.colorspace_settings.name = "Non-Color"
+    det.projection, det.projection_blend = "BOX", 0.4
+    tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (6.0,) * 3
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], det.inputs["Vector"])
+    ov = nt.nodes.new("ShaderNodeMix")
+    ov.data_type, ov.blend_type = "RGBA", "OVERLAY"
+    ov.inputs["Factor"].default_value = 0.9
+    nt.links.new(ramp.outputs["Color"], ov.inputs["A"])
+    nt.links.new(det.outputs["Color"], ov.inputs["B"])
+    nt.links.new(ov.outputs["Result"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.85
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.5
+    nt.links.new(det.outputs["Color"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    rng = random.Random(7)
+    n, out = t["n"], []
+    for k in range(n):
+        f = k / (n - 1) - 0.5                          # -0.5 .. 0.5 across the fan
+        az = math.radians(t["spread"]) * f + math.radians(rng.uniform(-9, 9))
+        L = t["length"] * (1.0 - 0.3 * abs(f)) * rng.uniform(0.72, 1.08)
+        R = t["radius"] * rng.uniform(0.8, 1.12)
+        curl = rng.uniform(0.1, 0.32) * (1 if f >= 0 else -1)     # each tip curls out its own way
+
+        def dirn(el, a):
+            return ((side * math.sin(a) + back * math.cos(a)) * math.cos(el) + up * math.sin(el)).normalized()
+        d0 = dirn(math.radians(t["rise"][0] + rng.uniform(-6, 8)), az * 0.55)
+        d1 = dirn(math.radians(t["rise"][1] - 25 * abs(f) + rng.uniform(-12, 6)), az)
+        P0, P1 = root, root + d0 * L * 0.5
+        P2 = P1 + d1 * L * 0.5 + side * (L * curl) - back * (L * rng.uniform(0.0, 0.15))
+        rings, seg = 22, 10
+        verts, faces, al = [], [], []
+        for i in range(rings + 1):
+            u = i / rings
+            p = P0 * (1 - u) ** 2 + P1 * 2 * (1 - u) * u + P2 * u * u
+            tan = ((P1 - P0) * 2 * (1 - u) + (P2 - P1) * 2 * u).normalized()
+            nx = tan.cross(up if abs(tan.dot(up)) < 0.95 else side).normalized()
+            ny = tan.cross(nx).normalized()
+            r = R * (0.3 + 0.7 * math.sin(math.pi * min(1.0, u / 0.55) / 2)) * (1 - u ** 1.6)
+            for j in range(seg):
+                a = 2 * math.pi * j / seg
+                rr = r * rng.uniform(0.8, 1.22)
+                verts.append(tuple(p + (nx * math.cos(a) + ny * math.sin(a)) * rr))
+                al.append(u)
+        for i in range(rings):
+            for j in range(seg):
+                faces.append((i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j))
+        me = bpy.data.meshes.new("tail%d" % k)
+        me.from_pydata(verts, [], faces)
+        me.attributes.new("along", "FLOAT", "POINT").data.foreach_set("value", al)
+        me.materials.append(m)
+        for pg in me.polygons:
+            pg.use_smooth = True
+        o = bpy.data.objects.new("tail%d" % k, me)
+        bpy.context.scene.collection.objects.link(o)
+        piv = bpy.data.objects.new("tailpiv%d" % k, None)
+        bpy.context.scene.collection.objects.link(piv)
+        piv.location = root
+        bpy.context.view_layer.update()       # matrix_world is read below
+        o.parent = piv
+        o.location = o.location - root
+        mw = piv.matrix_world.copy()
+        piv.parent, piv.parent_type, piv.parent_bone = rig, "BONE", "tailbone"
+        bpy.context.view_layer.update()
+        piv.matrix_world = mw
+        base = piv.rotation_euler.copy()
+        ph, amp = k / n, math.radians(t["sway"])
+
+        def tick(i, count, piv=piv, base=base, ph=ph, amp=amp):
+            w = 2 * math.pi * (i / max(1, count) + ph)
+            piv.rotation_euler = (base.x + amp * math.sin(w), base.y + amp * 0.6 * math.cos(w), base.z)
+        TICKS.append(tick)
+        out.append(o)
+    return out
+
+
+def dissolve(objs):
+    """T113: the fox's Appear: every material comes in through noise from nothing, embers at the edge; returns the
+    Value nodes to set per frame (1.2 or more: whole)."""
+    vals = []
+    for o in objs:
+        for slot in o.material_slots:
+            nt = slot.material.node_tree
+            outn = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+            src = outn.inputs["Surface"].links[0].from_socket
+            val = nt.nodes.new("ShaderNodeValue")
+            val.outputs[0].default_value = 9.0
+            tc, nz = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise")
+            nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 16.0, 5.0
+            nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"])      # each object's own box: one grain on all
+            d = nt.nodes.new("ShaderNodeMath")
+            d.operation = "SUBTRACT"
+            nt.links.new(val.outputs[0], d.inputs[0])
+            nt.links.new(nz.outputs["Fac"], d.inputs[1])
+            seen = nt.nodes.new("ShaderNodeMath")
+            seen.operation = "GREATER_THAN"
+            seen.inputs[1].default_value = 0.0
+            nt.links.new(d.outputs[0], seen.inputs[0])
+            rim = nt.nodes.new("ShaderNodeMath")
+            rim.operation = "LESS_THAN"
+            rim.inputs[1].default_value = 0.012
+            nt.links.new(d.outputs[0], rim.inputs[0])
+            both = nt.nodes.new("ShaderNodeMath")
+            both.operation = "MULTIPLY"
+            nt.links.new(seen.outputs[0], both.inputs[0])
+            nt.links.new(rim.outputs[0], both.inputs[1])
+            em = nt.nodes.new("ShaderNodeEmission")
+            em.inputs["Color"].default_value = (0.8, 0.3, 0.1, 1)
+            em.inputs["Strength"].default_value = 1.0
+            glow = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(both.outputs[0], glow.inputs[0])
+            nt.links.new(src, glow.inputs[1])
+            nt.links.new(em.outputs[0], glow.inputs[2])
+            tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+            mix = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(seen.outputs[0], mix.inputs[0])
+            nt.links.new(tr.outputs[0], mix.inputs[1])
+            nt.links.new(glow.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], outn.inputs["Surface"])
+            vals.append(val)
+    return vals
+
+
 def render_animal(name, spec, tmp):
     """T57: one animal from its own .blend, every clip in 8 directions, at real size."""
     frame, feet = spec.get("frame", FRAME), spec.get("feet", FEET)
@@ -1563,7 +2039,8 @@ def render_animal(name, spec, tmp):
     if "tint" in spec:
         tint_materials(meshes, spec["tint"])
     if "grade" in spec:
-        coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"))
+        coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"), spec.get("marks"))
+    TICKS.clear()
     for o in meshes if spec.get("smooth") else []:        # after the armature: the low-poly body rounded
         sub = o.modifiers.new("smooth", "SUBSURF")
         sub.levels = sub.render_levels = spec["smooth"]
@@ -1589,6 +2066,9 @@ def render_animal(name, spec, tmp):
     lo, hi = world_bbox(meshes)
     rig.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
     bpy.context.view_layer.update()
+    if "tails" in spec:
+        meshes = meshes + tails(rig, spec, meshes)
+    vals = dissolve(meshes) if any(a.get("appear") for a in spec["anims"].values()) else []
     fx, fy = spec["fwd"]
     off = math.atan2(fx, fy)
     out_dir = os.path.join(OUT, name)
@@ -1635,6 +2115,11 @@ def render_animal(name, spec, tmp):
                 if "pose" in a:
                     rig.animation_data.action = None      # keep the clip's pose, but let the code pose win over its keys
                     animal_pose(rig, a["pose"], k / len(frames))
+                for tk in TICKS:
+                    tk(k, len(frames))
+                for v in vals:          # T113: Appear fades in through the noise; every other clip whole
+                    v.outputs[0].default_value = (0.22 + 0.62 * k / max(1, len(frames) - 3)) if a.get("appear") else 9.0
+                bpy.context.view_layer.update()
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
                 strip.paste(Image.open(p), (k * frame, 0))

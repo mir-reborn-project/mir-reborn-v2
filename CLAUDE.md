@@ -211,7 +211,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   counter with tankards and bottles, `build_counter(angle, True)`), keg racks behind it, the
   inglenook `hearth1x3` (`build_inglenook`) with a big fire, Marta (`barkeep` set) polishing a
   tankard behind the bar, six regulars (`drinker_*` in `NPC_TYPES`, chat lines `"drinker"`):
-  one pose and direction each, the stool rendered under them and a tankard they drink from
+  one pose and direction each, the stool rendered under them (T113: `prop_stool`'s CC0 model, `render_chars.py` `stool`, its legs drawn out to the seat; the pianist sits on one too) and a tankard they drink from
   (`render_chars.py` `drink_stage`/`drink_pose`; female bodies and tinted hair in `setup_ue`).
   `"label": false` hides an NPC's name tag. The hubbub is its own bed, `crowd` (the town's
   synthesised murmur layered three times and dulled: up close the murmur sounded buzzy). A
@@ -222,7 +222,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
 - The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands at the near
   end of his stall in the market at (37, 52) (T92; behind a stall its roof would
   hide him); his sprites are a Blender render
-  (`render_chars.py merchant`: hood, long coat, pack, purse; Idle + a beckoning
+  (`render_chars.py merchant`: hood, long coat, pack, purse; T113: `gear_pack` a sagging pack in photographed leather with a flap, straps and a hessian roll, `photo_mat` a Poly Haven photo box-projected in the object's own coordinates; Idle + a beckoning
   "Attack" from the Interact clip).
 - Scale and grounding rule: **everything is real size** (1.83 m = 88 px) and
   comes with its **true shadow rendered in Blender**; nothing is enlarged "to
@@ -509,6 +509,14 @@ here goes to Kaggle (its table holds one render's time here, by kind; each re-re
 - Fading whole trees when monsters stand behind them left the woods full of
   ghost trees; only the hero gets the see-through window (HP bars show monsters).
 - Shader uniforms can't be named `mat2`/`mat3`/`mat4` (GLSL types).
+- Blender: an object's `matrix_world` is stale until `bpy.context.view_layer.update()`; `render_chars.py`
+  `attach()` reads it, so move an object, update, then attach (T113's pack first rendered at the hip).
+- Particle hair on an animal at sprite size (the boar is ~45 px) reads as a solid fin, and its length does not
+  follow the model's units under a scaled rig (T113): fur is a photographed pile's grain (`coat_grade`'s `fur`).
+- The blades (T113): `WEAPONS` entries with a `profile` are one swept mesh (`blade_mesh`: a ridge, thin edges,
+  nicks; the fang's back serrated), `bronze_mat` (patina in patches, edges worn bright by the `edge` attribute)
+  and `bone_mat` (Poly Haven has no bone scan: `lambis_shell`'s photo); the rusty blade and the sabre keep the old
+  segments until they are re-rendered.
 - No local arrays in shaders (`float x[8]`, `float[8](...)`): phone browsers'
   WebGL (ANGLE on Mali) rejects them and the whole shader draws nothing. Use
   vec4s. `web_errors.gd` (removed in T47,

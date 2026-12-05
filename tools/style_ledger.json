@@ -6,28 +6,28 @@
   "verdict": "PASS"
  },
  "sprites/boar": {
-  "date": "2026-12-03",
-  "hash": "f2ec219d7cbf",
-  "note": "rule 3: one even near-black, no bristle, crest, paler snout or mud; a dark silhouette (flat 55%)",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "619e8de6ee17",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/drinker_bar": {
-  "date": "2026-12-03",
-  "hash": "52c357b97a65",
-  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "2a2088262b46",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/drinker_bar2": {
-  "date": "2026-12-03",
-  "hash": "0135ba66c3db",
-  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "54bff504c5aa",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/drinker_e": {
-  "date": "2026-12-03",
-  "hash": "1a7751998306",
-  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "0b83dda2858d",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/drinker_stand": {
   "date": "2026-12-03",
@@ -36,16 +36,16 @@
   "verdict": "PASS"
  },
  "sprites/drinker_w": {
-  "date": "2026-12-03",
-  "hash": "0235fbcea14a",
-  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "3c792fab2024",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/drinker_w2": {
-  "date": "2026-12-03",
-  "hash": "cbfab9c015fa",
-  "note": "rule 5: the stool rendered under them is bare boxes (render_chars.py drink_stage: plain cubes, one flat brown); use prop_stool's photographed model",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "0583ef71fc5e",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/drowned": {
   "date": "2026-12-03",
@@ -258,16 +258,16 @@
   "verdict": "REVISE"
  },
  "sprites/hero_w_f_bronze": {
-  "date": "2026-12-03",
-  "hash": "5d3eeda8aedb",
-  "note": "rules 3,4: clean glossy even orange blade (sat 0.63); needs dull patinated bronze, worn edges; WEAPONS[bronze] also arms the sentry",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "b68d2896fe5c",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/hero_w_f_fang": {
-  "date": "2026-12-03",
-  "hash": "5cc71649bcb6",
-  "note": "rules 2,5: flat dark-red blade fill (46% flat), five identical evenly spaced cone teeth",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "86f2575c9c01",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/hero_w_f_rusty": {
   "date": "2026-12-03",
@@ -282,16 +282,16 @@
   "verdict": "PASS"
  },
  "sprites/hero_w_m_bronze": {
-  "date": "2026-12-03",
-  "hash": "df04427f7601",
-  "note": "rules 3,4: clean glossy even orange blade (sat 0.63); needs dull patinated bronze, worn edges; WEAPONS[bronze] also arms the sentry",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "f8e8da4019e0",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/hero_w_m_fang": {
-  "date": "2026-12-03",
-  "hash": "ec05183b1302",
-  "note": "rules 2,5: flat dark-red blade fill (46% flat), five identical evenly spaced cone teeth",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "4feb3ba6d6ac",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/hero_w_m_rusty": {
   "date": "2026-12-03",
@@ -312,16 +312,16 @@
   "verdict": "PASS"
  },
  "sprites/merchant": {
-  "date": "2026-12-03",
-  "hash": "a4cfd53d4bf5",
-  "note": "rule 5: his pack is a bare box, square corners, one flat colour, no straps or sag (back views)",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "4cd1db0fa832",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/pianist": {
-  "date": "2026-12-03",
-  "hash": "73b658e15a36",
-  "note": "rules 2,5: his bench is a flat-brown slab on four square legs",
-  "verdict": "REVISE"
+  "date": "2026-12-04",
+  "hash": "9751b9e21c40",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "verdict": "PASS"
  },
  "sprites/rook": {
   "date": "2026-12-03",
@@ -330,9 +330,9 @@
   "verdict": "PASS"
  },
  "sprites/sentry": {
-  "date": "2026-12-03",
-  "hash": "2a21e8749c90",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-04",
+  "hash": "4c17d8e85f99",
+  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
   "verdict": "PASS"
  },
  "sprites/skeleton": {

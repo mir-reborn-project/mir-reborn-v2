@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T113) has a green CI check, then merge it (never a red one). No need to play: the next gate is 13d, after T114 and T113b.
-- **Model:** Sonnet
+- **Before starting:** check that this session's pull request (T114's draft, #182) is merged (it has no CI check), and that T113's merged green. T114 is a draft only (STOPPED at its budget, not held): it stays in the queue before Gate 13d, after T113b.
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T114 The heroes' wear (grime at the hems and boots, wear on the cloth, duller padded tunics, the ember look readable; proportions, rig and clips as now). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T113b The many-tailed fox (the coat's fur grain and darker legs, muzzle and belly; separate tapering tails). One task, then open a pull request and stop.
 
 - **No side card for now:** the re-render cards run one at a time.
 
@@ -807,7 +807,7 @@ setup a run):
     (removed), `tools/style_check.py` (no exception left for the fox),
     `tools/style_ledger.json`, `CLAUDE.md`.
 
-- [ ] **T114 The heroes' wear** — model: Sonnet (budget 50) — `final` — STOPPED 2026-12-05, held for Gate 13d: do not start (draft 2 needs stronger wear and a lighter ember hide, then the art lead, then a Kaggle full set)
+- [ ] **T114 The heroes' wear** — model: Sonnet (budget 50) — `final` — draft 2 on `claude/heroes-wear-details-4qcml5` (PR #182): `render_chars.py` has the wear code; next stronger wear and a lighter ember hide, the art lead's PASS, then the Kaggle full set
   - Why: the art lead passed the heroes with notes: the padded tunic is
     the most saturated cloth (the Sellsword's, male, sent back:
     `sprites/hero_sellsword_m_padded`, a loud mustard), the ember looks

@@ -73,27 +73,27 @@
  },
  "sprites/figure_saltbinder_f": {
   "date": "2026-12-06",
-  "hash": "013374c4a620",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "hash": "38e45353711f",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
   "verdict": "PASS"
  },
  "sprites/figure_saltbinder_m": {
   "date": "2026-12-06",
-  "hash": "12fd71f1cad8",
-  "note": "T114 full set: the shirt a flat pale olive field, no wear or grain, far cleaner than the trousers and boots",
-  "verdict": "REVISE"
+  "hash": "476cf38d0b04",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "verdict": "PASS"
  },
  "sprites/figure_sellsword_f": {
   "date": "2026-12-06",
-  "hash": "910f8097c5c3",
-  "note": "T114 full set: the red bodice a flat clean patch, too saturated and clean beside the worn legs",
-  "verdict": "REVISE"
+  "hash": "18349449543b",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "verdict": "PASS"
  },
  "sprites/figure_sellsword_m": {
   "date": "2026-12-06",
-  "hash": "556165c36eb6",
-  "note": "T114 full set: the red shirt flat, bright and unworn, no dye fade or hem dirt",
-  "verdict": "REVISE"
+  "hash": "0606da71155d",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "verdict": "PASS"
  },
  "sprites/fox": {
   "date": "2026-12-05",
@@ -163,8 +163,8 @@
  },
  "sprites/hero_saltbinder_f_bare": {
   "date": "2026-12-06",
-  "hash": "47b6ae935a30",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "hash": "fe66eab1d348",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_ember": {
@@ -187,9 +187,9 @@
  },
  "sprites/hero_saltbinder_m_bare": {
   "date": "2026-12-06",
-  "hash": "40f2c369e7e5",
-  "note": "T114 full set: the olive tunic one flat posterised panel, no grime, creases or quilting; the cleanest, brightest cloth",
-  "verdict": "REVISE"
+  "hash": "520b44be603c",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_ember": {
   "date": "2026-12-06",
@@ -211,8 +211,8 @@
  },
  "sprites/hero_sellsword_f_bare": {
   "date": "2026-12-06",
-  "hash": "ded4b35ff8a3",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "hash": "1f728e58e45f",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_ember": {
@@ -235,9 +235,9 @@
  },
  "sprites/hero_sellsword_m_bare": {
   "date": "2026-12-06",
-  "hash": "348f7a621fee",
-  "note": "T114 full set: the red tunic a flat saturated block, not muted or worn, no hem grime or cloth relief",
-  "verdict": "REVISE"
+  "hash": "16bd39adb9a9",
+  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_ember": {
   "date": "2026-12-06",

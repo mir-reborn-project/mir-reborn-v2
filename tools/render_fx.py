@@ -449,7 +449,7 @@ def jag(a, b, rough, depth, rng):
 def bolt_tree(a, b, r, rng, branches=3, rough=0.2, depth=5, reach=(0.15, 0.35)):
     """A bolt from a to b with forks: [(points, radius at start, at end, brightness)]."""
     main = jag(a, b, rough, depth, rng)
-    out = [(main, r, r * 0.55, 1.0)]
+    out = [(main, r, r * 0.4, 1.0)]
     d = b - a
     for _ in range(branches):
         k = rng.randint(len(main) // 6, len(main) * 5 // 6)
@@ -501,7 +501,7 @@ def fx_bolt(samples):
     """Reaper's thunder strike: the bolt from the sky (4 variants, 80 x 440, the foot 8 px above the bottom)."""
     def make(rng, k):
         a = Vector((across(rng.uniform(-14, 14)), 0, up(428)))
-        return bolt_tree(a, Vector((0, 0, 0)), across(1.5), rng, branches=6, rough=0.21, depth=6)
+        return bolt_tree(Vector((0, 0, 0)), a, across(2.3), rng, branches=6, rough=0.21, depth=6)
     return bolt_rows(80, 440, (40, 432), make, 4, 1, samples)
 
 
@@ -583,7 +583,7 @@ def fx_sweep(samples):
         streak = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "POWER", nz.outputs["Fac"], 2.6), 1.6), 0.08)
         s = math_node(nt, "MULTIPLY", math_node(nt, "ADD", math_node(nt, "POWER", along, 1.6), 0.06), streak)
         s = math_node(nt, "MULTIPLY", s, math_node(nt, "ADD", math_node(nt, "MULTIPLY", edge, 14.0), 0.6))
-        s = math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", s, wsep.outputs[0]), 2.8)
+        s = math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", s, wsep.outputs[0]), 3.2)
         em = nt.nodes.new("ShaderNodeEmission")
         em.inputs["Color"].default_value = (*lin((1.0, 0.9, 0.74)), 1)
         nt.links.new(s, em.inputs["Strength"])
@@ -592,7 +592,7 @@ def fx_sweep(samples):
         nt.links.new(tr.outputs[0], add.inputs[0])
         nt.links.new(em.outputs[0], add.inputs[1])
         nt.links.new(add.outputs[0], out.inputs["Surface"])
-        me = blade_mesh(0.5, 1.36, 0.075)
+        me = blade_mesh(0.5, 1.36, 0.11)
         me.materials.append(m)
         head = SWEEP_ARC / 2 - SWEEP_ARC * t
         trail = min(2.1, (t + 0.06) * SWEEP_ARC)
@@ -601,7 +601,7 @@ def fx_sweep(samples):
             q = i / (n - 1)
             ob = link(bpy.data.objects.new("b%d" % i, me))
             ob.rotation_euler = (0.25, 0, head + q * trail)
-            w = (1 - q) ** 2.6 * fd
+            w = (1 - q) ** 1.8 * fd
             ob.color = (w, w, w, 1)
         frames.append(as_light(render(sc, "sweep_%d" % k)))
     return hstack(frames)
@@ -617,7 +617,7 @@ def flat_glyphs(cells, cell_px, strokes_of, r_px, samples, glow_row=True, rough=
         sc = scene(W, H, "top", light=True, samples=samples, denoise=False)
         mats = [(glow_mat("stroke", 1.6 if rough else 1.3, soft=0.7, grained=rough), 1.0)]
         if row == 0:   # the heat bloom round it
-            mats.append((glow_mat("halo", 0.3, soft=2.2, see_through=True, grained=rough), 6.0 if rough else 4.5))
+            mats.append((glow_mat("halo", 0.42 if rough else 0.3, soft=2.0, see_through=True, grained=rough), 7.5 if rough else 4.5))
         for k in range(cells):
             def to_world(u, v, k=k):
                 return px_to_world(k * cell_px + u * cell_px, v * cell_px, W, H, "top", 0.0)
@@ -629,7 +629,7 @@ def flat_glyphs(cells, cell_px, strokes_of, r_px, samples, glow_row=True, rough=
 def fx_runes_fury(samples):
     """The Fury runes (ladders2.py's FURY): five 64 px cells, row 0 with its glow, row 1 the core."""
     strokes = rune_strokes("FURY")
-    return flat_glyphs(5, 64, lambda k: strokes[k], 1.5, samples, rough=True)
+    return flat_glyphs(5, 64, lambda k: strokes[k], 1.9, samples, rough=True)
 
 
 def fx_ring(samples):
@@ -759,28 +759,32 @@ def fx_stone(samples):
     # plates: cells round seeds, each raised and tilted on its own, bevelled down into the seams between them; the
     # plates kept (about 60%) chosen by a smooth noise, their outer edges chipped; dust in the seams, moss in a few
     X, Z = np.meshgrid(xs, zs)
-    seeds = rng.uniform(-1, 1, (30, 2)) * (W / 2 / PX_PER_M)
+    NP = 13
+    seeds = rng.uniform(-1, 1, (NP, 2)) * (W / 2 / PX_PER_M)
     dist = np.stack([np.hypot(X - sx, Z - sz) for sx, sz in seeds], -1)
     order = np.argsort(dist, -1)
     cell = order[..., 0]
     d = np.take_along_axis(dist, order[..., :2], -1)
     edge = d[..., 1] - d[..., 0]
-    seam = np.clip(1 - edge / 0.016, 0, 1)
-    bevel = np.clip(edge / 0.03, 0, 1) ** 0.6
-    lift = rng.uniform(0.012, 0.026, 30)[cell]
-    tx, tz = rng.uniform(-0.12, 0.12, (2, 30))
+    seam = np.clip(1 - edge / 0.022, 0, 1)
+    bevel = np.clip(edge / 0.035, 0, 1) ** 0.6
+    lift = rng.uniform(0.016, 0.03, NP)[cell]
+    tx, tz = rng.uniform(-0.12, 0.12, (2, NP))
     tilt = tx[cell] * (X - seeds[cell, 0]) + tz[cell] * (Z - seeds[cell, 1])
     fine = sum(np.sin(X * a + Z * b + c) for a, b, c in rng.uniform(-60, 60, (8, 3))) / 8
-    kept = (np.sin(seeds[:, 0] * 7.1 + 1.3) + np.cos(seeds[:, 1] * 6.3 - 0.4) + rng.uniform(-0.6, 0.6, 30)) > -0.35
+    kept = (np.sin(seeds[:, 0] * 7.1 + 1.3) + np.cos(seeds[:, 1] * 6.3 - 0.4) + rng.uniform(-0.6, 0.6, NP)) > -0.5
     cover = np.where(kept[cell], 1.0, 0.0)
     cover = np.clip(cover * (1.0 - 0.9 * seam * (fine > 0.1)), 0, 1)   # chipped where a kept plate meets a lost one
-    crack = np.clip(1 - edge / 0.006, 0, 1)
-    depth = (lift + tilt) * bevel - crack * 0.01
+    crack = np.clip(1 - edge / 0.011, 0, 1)
+    depth = (lift + tilt) * bevel - crack * 0.014
+    gz = np.gradient(depth, axis=0) / (zs[1] - zs[0])        # rising toward the top of the frame: a lit top edge
+    edge_light = 1 + 0.55 * np.clip(-gz * 1.6, 0, 1) - 0.45 * np.clip(gz * 1.6, 0, 1)
+    feet = 0.68 + 0.32 * np.clip((Z - Z.min()) / (Z.max() - Z.min()) * 1.6, 0, 1)   # darker and damper at the feet
     moss = (np.sin(X * 23 + 2) * np.cos(Z * 19) > 0.55) * seam
     col = np.ones((n, n, 4))
     tint = np.array((1.0, 1.0, 1.0)) * (1 - seam[..., None]) + np.array((1.0, 0.86, 0.68)) * seam[..., None]
     tint = tint * (1 - moss[..., None]) + np.array((0.55, 0.64, 0.42)) * moss[..., None]
-    col[..., :3] = tint * (1 - 0.8 * crack)[..., None]
+    col[..., :3] = tint * ((1 - 0.88 * crack) * (1 - 0.35 * seam) * edge_light * feet)[..., None]
     col[..., 3] = cover
     out = []
     for mode in ("stone", "cracks"):

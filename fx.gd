@@ -206,7 +206,7 @@ func sparks(at: Vector2, col: Color, n := 12, speed := 120.0) -> void:
 # Grit and stone chips knocked loose (fx_grit: four rendered chips), falling among the actors.
 func grit(at: Vector2, n: int, col := Color(0.86, 0.82, 0.76), dir := Vector2(0, -1), spread := 70.0) -> void:
 	spray(game.actors, at, "grit", n, {"frames": 4, "add": false, "col": col, "v0": 40.0, "v1": 120.0, "dir": dir,
-			"spread": spread, "gravity": Vector2(0, 340), "damp": 20.0, "s0": 0.4, "s1": 0.7, "life": 0.6})
+			"spread": spread, "gravity": Vector2(0, 340), "damp": 20.0, "s0": 0.55, "s1": 0.9, "life": 0.65})
 
 
 func flash(at: Vector2, col: Color, size := 1.0, t := 0.22) -> void:
@@ -243,7 +243,7 @@ func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2
 # A ring of runes laid on the floor (the signature attacks; EFFECTS.md section 5). `angles` are
 # top-down; `levels` per glyph: 0 carved only, up to 1 burning. Spells keep the circles.
 func rune_ring(at: Vector2, set_: String, ro: float, angles: Array, levels: Array, col: Color, core: Color,
-		circles: bool, hold: float, spin := 0.5, outer := false) -> Node2D:
+		circles: bool, hold: float, spin := 0.5, outer := false, glyph := 1.0) -> Node2D:
 	var f := flat(ground, at)
 	var turn := Node2D.new()
 	f.add_child(turn)
@@ -254,7 +254,7 @@ func rune_ring(at: Vector2, set_: String, ro: float, angles: Array, levels: Arra
 		var a: float = angles[k]
 		var lv: float = levels[k]
 		var pos := Vector2(cos(a), sin(a)) * ro * 0.667
-		var sc := ro * 0.483 / 0.76 / 64.0
+		var sc := ro * 0.483 / 0.76 / 64.0 * glyph
 		for row in ([0, 1] if lv > 0.0 else [1]):
 			var g := cell(set_, k % 5, row)
 			g.position = pos
@@ -355,14 +355,14 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 		var lv := []
 		for k in 4:
 			lv.append(1.0 if k < lit else 0.6)
-		rune_ring(from, "fury", 131.0, angs, lv, rune_col, core, false, 0.35, 0.0)
+		rune_ring(from, "fury", 131.0, angs, lv, rune_col, core, false, 0.35, 0.0, false, 1.5)
 	else:
 		var angs := []
 		var lv := []
 		for k in 5:
 			angs.append(face + k * TAU / 5.0)
 			lv.append(1.0 if k < lit else 0.35)
-		rune_ring(from, "fury", 99.0, angs, lv, rune_col, core, false, 0.6, 0.6, emp)
+		rune_ring(from, "fury", 99.0, angs, lv, rune_col, core, false, 0.6, 0.6, emp, 1.4)
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
 		var p := world(m) + Vector2(0, -50)
@@ -380,7 +380,7 @@ func thunder(from: Vector2, fv: Vector2, hits: Array, emp: bool) -> void:
 	cg.position = from
 	glow.add_child(cg)
 	for row in 2:
-		var c := spr("column", cg, Vector2.ZERO, Color(col, 0.9) if row == 0 else core)
+		var c := spr("column", cg, Vector2.ZERO, Color(col, 0.6) if row == 0 else Color(core, 0.8))
 		c.hframes = 8
 		c.vframes = 2
 		c.frame = row * 8
@@ -391,7 +391,7 @@ func thunder(from: Vector2, fv: Vector2, hits: Array, emp: bool) -> void:
 	light(from + Vector2(0, -60), 160.0, 0.8, col, 0.4)
 	var imp := from + fv.normalized() * 62.0
 	later(0.32, func():
-		bolt(imp, imp + Vector2(randf_range(-40, 40), -420.0), col, core, 0.3)
+		bolt(imp, imp + Vector2(randf_range(-40, 40), -420.0), col, core, 0.3, 1.2)
 		flash(imp + Vector2(0, -10), Color(col, 1.0), 1.6, 0.35)
 		grit(imp, 10)
 		var dir := top_angle(fv)
@@ -399,7 +399,12 @@ func thunder(from: Vector2, fv: Vector2, hits: Array, emp: bool) -> void:
 			var a := dir + randf_range(-0.68, 0.68)
 			var reach := TX * randf_range(2.6, 4.0)
 			var tip := imp + Vector2(cos(a), sin(a) * FLAT) * reach
-			bolt(imp, tip, col, core, 0.35, 0.85)
+			bolt(imp, tip, col, core, 0.35, 1.3)
+			var under := flat(ground, imp.lerp(tip, 0.5))   # its light on the floor along it
+			var gl := spr("glow", under, Vector2.ZERO, Color(col, 0.45))
+			gl.rotation = top_angle(tip - imp)
+			gl.scale = Vector2(reach / 40.0, 0.7)
+			life(under, 0.01, 0.12, 0.25)
 			later(0.05, func(): sparks(tip, col, 5, 90.0))   # where it runs out, it spits sparks
 		for h: Dictionary in hits:   # spikes from the ground under each foe struck
 			var p := world(h["m"])
@@ -416,7 +421,7 @@ func bolt(foot: Vector2, tip: Vector2, col: Color, core: Color, t: float, thin :
 	n.position = foot
 	n.rotation = atan2(d.y, d.x) + PI / 2.0
 	var stretch := d.length() / 432.0
-	n.scale = Vector2(clampf(stretch * 1.5, 0.7, 1.0) * thin, stretch)
+	n.scale = Vector2(clampf(stretch * 1.5, 0.85, 1.0) * thin, stretch)
 	glow.add_child(n)
 	strip_flicker(n, "bolt", 4, Vector2(-40, -432), col, core, t)
 	life(n, 0.01, t * 0.4, t * 0.6)
@@ -652,7 +657,7 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 					var g := cell("fury", k, 0)
 					g.position = Vector2(cos(a), sin(a)) * TX * 0.6
 					g.rotation = a + PI / 2.0
-					g.scale = Vector2.ONE * 0.62
+					g.scale = Vector2.ONE * 0.9
 					g.modulate = CRIMSON
 					g.material = add_mat
 					f.add_child(g)

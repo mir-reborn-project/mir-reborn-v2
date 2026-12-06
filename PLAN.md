@@ -8,15 +8,15 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (the Gate 13d review) has a green CI check, then merge it (never merge a red one).
+- **Before starting:** check that this session's pull request (T117) has a green CI check, then merge it (never merge a red one). Look at `tools/mockups/fx_sellsword.png` (today's effects left, the rendered ones right) or play the web build: the Sellsword's effects are round 3 of the draft, after your "One more round first".
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T117 The effects renderer, and the Sellsword (the abilities' effects rendered in Blender, not painted in Python: Cleave, Reaper, Iron Skin, Shoulder Rush). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T118 The Ashcaller's effects, rendered (fire from a Blender simulation for Firebolt, Wildfire, Flashfire and Ash Ward, in place of the CC0 fire pack). One task, then open a pull request and stop.
 
-- **Side card, if you want the dungeons to start meanwhile** (a second session at the same time; model: Sonnet):
+- **Side card, if you want the dungeons to go on meanwhile** (a second session at the same time; model: Sonnet):
 
-  > Read PLAN.md and do the side card T70 Floors, the way down and kiting (stairs between floors, floors that remember, the gauntlet at the way down). Side card: write a side record, then open a pull request and stop.
+  > Read PLAN.md and do the side card T71 Floor layouts. Side card: write a side record, then open a pull request and stop.
 
 ## How a session works
 
@@ -486,7 +486,7 @@ setup a run):
   | tree (`render_props3d.py`) | ~1.5 min |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
   | decal (`render_props3d.py`) | not timed yet |
-  | effect strip (`render_fx.py`, T117) | not timed yet (a fire or smoke simulation's strip slower: time the first) |
+  | effect strip (`render_fx.py`, T117) | ~1-6 s a strip (T117: the Sellsword's 15 slots 61 s at 32 samples, its two dust strips of volume noise ~50 s of it; a fire simulation not timed yet) |
   | character set (`render_chars.py`, every clip and direction) | ~0.6-0.75 s a frame (T113: the merchant's ~4 min, the 13 sets ~1 hour here; T114: a hero set is 776 frames, ~10 min; since T114 a fresh clone, Kaggle's too, fetches the itch.io character packs, `tools/itch.py`). **Here, never Kaggle**: T114's 30 sets took 709 min on Kaggle's T4s, ~3x this cloud (a small frame is mostly Blender's per-frame work, not Cycles); over 2 hours, split into background commands under 2 hours |
 
 - **Over 20 minutes: Kaggle** (`tools/kaggle_render.py`; not character sets, which render here: the table). The session
@@ -665,7 +665,7 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
   files listed, never `main.gd` or `world.gd` (T70 and T71 may run beside
   these cards: "Side by side").
 
-- [ ] **T117 The effects renderer, and the Sellsword** — model: top model
+- [x] **T117 The effects renderer, and the Sellsword** — model: top model
   (budget 90) — `final`
   - `tools/render_fx.py` (above): its camera, the strip writer, the two
     passes (emission on black, the physical layer with alpha and the
@@ -783,7 +783,7 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
 
 ### Mir's scale: the dungeons go down
 
-- [ ] **T70 Floors, the way down and kiting** — model: Sonnet (budget 50)
+- [x] **T70 Floors, the way down and kiting** — model: Sonnet (budget 50)
   — `sketch`
   - Why: the owner, above: floors with a boss chamber at the base; the
     most monsters at the entrance to the next floor; kiting past them.
@@ -1231,7 +1231,9 @@ in them is 30 s away; the Warrens' mouth is 163 tiles (29 s).
 
 ## Parking lot (one line each; reviewed at gates)
 
-Cleared at Gate 13d.
+- T70: the stair decal is drawn in `main.gd` `draw_fx` as four stepped diamonds; T71-T73 may want a rendered stair piece.
+- T117: the owner marked all four of the Sellsword's effects still wrong on draft 2 ("One more round first"); round 3 (`tools/mockups/fx_sellsword.png`) is the look to judge at Gate 14; Weatherby said REVISE on drafts 1 and 2.
+- T117: `fx_bolt` renders foot-first (a thick trunk at the floor), so the sky bolt's forks rise from where it lands; the cone lays the same bolts along the floor with a glow under each: a strip of its own if the owner wants forks falling from the sky.
 
 ## Log
 
@@ -1239,4 +1241,6 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-06 | T117 The effects renderer, and the Sellsword | DONE | ~88 of 90 | `fx` PASS locally (Godot 4.7.2, 1920x1080, three times); CI on the PR below | Top model. `tools/render_fx.py`: the game's camera, top-down (what fx.gd lays flat and turns) and level (the sigil) at 1.83 m = 88 px; a light pass (emission on black, stored as colour with alpha = brightness) and a solid pass (the sun, alpha); strips with `--only`, `--draft`, `--sheet`. Fifteen slots: `fx_sweep` (8 frames), `fx_runes_fury`, `fx_ring`, `fx_ring_outer`, `fx_bolt` (4), `fx_column` (8), `fx_spikes` (6), `fx_glow`, `fx_spark`, `fx_grit` (4), Iron Skin's row of `fx_sigils`, `fx_stone`, `fx_dust` (8 x 2, Kenney's `fx_smoke_*` deleted), `fx_cracks` (2), `fx_skid`; the full set 61 s here at 32 samples, so no Kaggle. `fx.gd`: the sweep and dust play as flipbooks, `bolt()`/`spikes()` are sprites (a glow row and a core row, flickering to a second shape) in place of `Line2D`, sparks fly aligned, `grit()` throws rendered chips, Iron Skin's stone is a copy of the hero's frame every tick through `STONE_CODE` (crimson cracks in the power move), skid marks under the rush, the cone's light on the floor, Cleave's runes 1.5x. Departures: Cycles' motion blur moves a turning blade along a straight chord (grain), so each smear frame adds 96 steps of the swing, older ones fainter; the owner's glyphs are read by parsing `tools/fx/` (its modules need the downloads to import); the cone reuses `fx_bolt` along the floor (no strip of its own); the Ashcaller's and Saltbinder's sigil rows wait for T118-T119; `fx/` is 8.1 MB as raw RGBA, all three classes (~2 MB compressed). Draft 1 (`fx_sellsword_draft.png`): Weatherby REVISE (runes flat as stickers, the stone a flat mask, lightning uniform hairlines, grit and dust invisible); draft 2 (`_draft2`): REVISE (the stone still flat at game size, the cone thin, the runes small); owner on draft 2: "One more round first", still wrong: Cleave's smear, Reaper's lightning, Iron Skin's stone, the Fury runes; round 3 fixed those (bigger plates with dark seams, lit top edges, darker feet; thick-trunked bolts, a floor glow; runes 1.5x, a stronger bloom; a wider, fuller smear, bigger grit) and finished without asking again, as the owner chose. Over budget in calls by the three rounds. |
+| 2026-12-06 | T70 Floors, the way down and kiting (side card) | DONE | ~35 of 50 | all 29 local tests pass (Godot 4.7.2 `run_all.sh`, `floors` included); CI on the PR not yet read | Sonnet. A map with `"floor_respawn"` (seconds: 180 underground) is a floor: its non-boss kinds respawn at that rate (`main.gd` `respawn_secs`), leaving it files its monsters by map id for `FLOOR_MEMORY` 600 s (`remember_floor`; `world.gd` `build_monsters` calls `recall_monster`; the clock is `floor_clock()`, real seconds plus `floor_skew` for tests). Portals with `"stair": true` (`"down": false` for `<`) draw stepped diamonds in place of rings and name themselves within 3 tiles; arrival markers `u` (by a `<`) and `v` (by a `>`) are the landings, since a marker on the portal tile would bounce you back. `world.gd` `floor_rules()` at load: no spawn within 6 of a `<`; `"gauntlet": {"kinds", "count"}` adds that many within 10 of `>` and an elite guardian of the toughest kind on the free tile beside it nearest the `<`; a map's `"boss_respawn"` (s) keeps its boss away and `cleared` true while the saved kill (`inv.boss_kills`, in `save.json`) is younger. `"leash"` per map (default 10). Gyms `gym_floor1`, `gym_floor2`, `gym_chamber` (`data/gyms.gd`), `tools/tests/floors.gd` (`PASS floors`, in `run_all.sh`). Departures: the existing Warrens and Hollow Deep keep their old respawn rules until T72-T73 give them `floor_respawn`; "a hero tapping past a pack gets through" is checked as a free-tile path from `<` to `>` round the pack, not a tap with bites; no screenshot taken (the stair's look is a stepped placeholder). |
 | 2026-12-06 | Gate 13d review | DONE | ~65 | CI run 432 green on the PR (the review's commit): all tests pass, `wildlife` with its new wait too; no Godot run here (no game code) | Top model. Step check: `main` at T114's merge (#188), no open pull request; one unmerged branch not on the stale list, `ccr-fc22ff54-kr8yt5` (the test maps' Go buttons and `gym_blend`, 2026-12-04, never a pull request). The owner's message was "Gate 13d" with no notes: two rounds of tap questions. Town: "Yes, it passes". Next: "I would like to re-render the abilities. I think they are created in python"; asked, "Effects and HUD icons", then "Dungeons": cards T117 (`tools/render_fx.py` and the Sellsword), T118 (the Ashcaller), T119 (the Saltbinder), T120 (the abilities' icons in the HUD's rings), then T70–T73 and T107 to Gate 14, the valley and the mill (T115–T116) after it; T70 and T71 may run beside the effects cards. The test maps: "Bring in, park the rest": the branch merged (its side record folded in), heights and the Cornish coast to Later, v0.2. T111's and T112's 30 pieces (never filed): "Art lead looks once": 25 PASS, 5 REVISE (`prop_bench1x2`, `prop_bar1x2`, `prop_counter1x2`, `prop_shrine2x2`, `prop_fishing_boat`), filed, to Later's Town polish with T108-T110's open points. `wildlife.gd` waits for the hind's run to end (up to 8 s; CI run 430's flake). Gate 13c's cards ran: T108 ~135 of 80, T109 ~100 of 70, T110 ~145 of 55, T111 ~55 of 70, T112 ~45 of 65, T113 ~100 of 80, T113b ~220 over four sessions of 60 (closed at draft 8, `fox.zip` kept), T114 ~145 over two of 50: ~950 calls on ~530 of budget, the draft rounds, the art lead's rounds and the renders' waits again, so the new art cards have 55–90. "A draft first" and the card rules are now a standing section, "Art cards". Parking lot cleared: the fox's licence to Later (before any public release), the budget's WARN to Later (texture memory) and Gate 14, the rock kit's, timber's and roofs' points to Town polish, the coast and heights to v0.2. Archived Gate 13c's note and fixes, Gate 13d's line and their Log rows. |

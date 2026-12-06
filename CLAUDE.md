@@ -459,7 +459,7 @@ Rebuild order:
    `render_fx.py` (T117) → `fx/fx_<id>.png`, the abilities' effects as strips of frames: the game's camera, or
    top-down for what fx.gd lays flat, or level for the sigils; a light pass (emission on black, stored as alpha) and
    a solid pass (sun-lit, alpha); the owner's glyphs read from `tools/fx/` by parsing (`recorded`); `--only <ids>`,
-   `--draft`, `--sheet out.png`. The Sellsword's set took ~1 min here at 8 samples.
+   `--draft`, `--sheet out.png`. The Sellsword's 15 slots take ~1 min here at 32 samples.
    `render_buildings.py` uses the same sun and passes and also writes
    `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
    The slice's houses (T81–T86): `PRESETS` `village_cottage`, `village_house`,

@@ -10,6 +10,7 @@ Needs Blender as a Python module:  pip install bpy
 
     python3 tools/render_chars.py                 # all characters
     python3 tools/render_chars.py sentry farmer   # just these
+    python3 tools/render_chars.py heroes          # a group (GROUPS): the 24 hero sets and 6 start-screen figures
     python3 tools/render_chars.py --test          # calibration sheet only
 
 Output: tools/.cache/chars_raw/<name>/<Anim>_Body_<dir>.png (then run
@@ -39,11 +40,14 @@ UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "An
 RPG_URL = "https://opengameart.org/sites/default/files/rpg_characters_-_nov_2020.zip"
 RPG_DIR = os.path.join(CACHE, "rpg", "RPG Characters - Nov 2020")
 
-# T52: Quaternius "Universal Base Characters" + "Modular Character Outfits - Fantasy" (CC0,
-# itch.io downloads unpacked by hand into tools/.cache/q_ubc and q_mco; see tiles/CREDITS.md).
-# They use Unreal-style bone names, so the mannequin's clips are retargeted onto them.
-Q_UBC = os.path.join(CACHE, "q_ubc", "Universal Base Characters[Standard]")
-Q_MCO = os.path.join(CACHE, "q_mco", "Modular Character Outfits - Fantasy[Standard]")
+# T52: Quaternius "Universal Base Characters" + "Modular Character Outfits - Fantasy" (CC0, itch.io downloads
+# unpacked into tools/.cache/q_ubc and q_mco; see tiles/CREDITS.md; T114: fetched by fetch_quaternius, so a fresh
+# clone, the Kaggle page among them, renders them). Unreal-style bone names: the mannequin's clips are retargeted.
+Q_PACKS = {"q_ubc": ("https://quaternius.itch.io/universal-base-characters", "Universal Base Characters[Standard]"),
+           "q_mco": ("https://quaternius.itch.io/modular-character-outfits-fantasy",
+                     "Modular Character Outfits - Fantasy[Standard]")}
+Q_UBC = os.path.join(CACHE, "q_ubc", Q_PACKS["q_ubc"][1])
+Q_MCO = os.path.join(CACHE, "q_mco", Q_PACKS["q_mco"][1])
 Q_OUTFIT = os.path.join(Q_MCO, "Exports", "glTF (Godot-Unreal)", "Outfits")
 Q_HAIR = os.path.join(Q_UBC, "Hairstyles", "Rigged to Head Bone", "glTF (Godot -Unreal)")
 Q_BODY = os.path.join(Q_UBC, "Base Characters", "Godot - UE", "Superhero_Male_FullBody.gltf")
@@ -205,7 +209,7 @@ HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye 
 }
 HERO_CLASSES = {
     "sellsword": {      # a blade for hire: cropped hair (the woman's tied back), soldier's trousers, boots
-        "bare": (0.95, 0.52, 0.46),                      # a faded red shirt and jerkin
+        "bare": (0.64, 0.41, 0.35),                      # a faded red shirt and jerkin (T114 full set: was (0.95, 0.52, 0.46), a flat saturated block)
         "legs": (0.62, 0.64, 0.7), "feet": (0.55, 0.38, 0.26),   # iron grey, worn brown leather
         "m": {"hair": "Hair_Buzzed", "hair_tint": (0.2, 0.15, 0.11)},
         "f": {"hair": "Hair_Buns", "hair_tint": (0.3, 0.2, 0.13)},
@@ -218,7 +222,7 @@ HERO_CLASSES = {
         "f": {"hair": []},
     },
     "saltbinder": {     # a salt mystic of the coast: a long coat (the Ranger torso), bleached salt-white and sea grey-green
-        "bare": (0.84, 0.86, 0.82),                      # a salt-white shirt and coat
+        "bare": (0.66, 0.68, 0.64),                      # a salt-white shirt and coat (T114 full set: was (0.84, 0.86, 0.82), too clean for the wear to show)
         "legs": (0.32, 0.44, 0.4), "feet": (0.2, 0.28, 0.26),    # sea grey-green
         "m": {"hair": ["Hair_SimpleParted", "Hair_Beard"], "hair_tint": (0.7, 0.7, 0.68)},   # older, grey and bearded
         "f": {"hair": "Hair_Long", "hair_tint": (0.55, 0.53, 0.5)},                           # long hair streaked grey
@@ -272,6 +276,18 @@ def fetch_ual():
         f.write(r.read())
     with zipfile.ZipFile(z) as zf:
         zf.extractall(os.path.join(CACHE, "ual"))
+
+
+def fetch_quaternius():
+    """T114: downloads and unpacks the two itch.io packs the first time (tools/itch.py)."""
+    from itch import download
+    for d, (page, name) in Q_PACKS.items():
+        if os.path.isdir(os.path.join(CACHE, d, name)):
+            continue
+        z = download(page, name + ".zip", os.path.join(CACHE, d + ".zip"))
+        with zipfile.ZipFile(z) as zf:
+            zf.extractall(os.path.join(CACHE, d))
+        os.remove(z)
 
 
 def fetch_model(spec):
@@ -2739,13 +2755,19 @@ def render_animal(name, spec, tmp):
         print(name, anim, "%d frames x %d dirs" % (len(frames), len(dirs)), flush=True)
 
 
+# T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
+GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")]}
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    names = args or list(CHARS) + list(ANIMALS)
+    names = [m for a in args for m in GROUPS.get(a, [a])] or list(CHARS) + list(ANIMALS)
     if any(n in ANIMALS for n in names):
         fetch_animals()
     if "--test" in sys.argv or any(n in CHARS and "model" not in CHARS[n] for n in names):
         fetch_ual()
+    if any(n in CHARS and "ue" in CHARS[n] for n in names):
+        fetch_quaternius()
     for n in names:
         if n in CHARS and "model" in CHARS[n]:
             fetch_model(CHARS[n])

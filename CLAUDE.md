@@ -482,6 +482,8 @@ Kaggle's T4 by OptiX in 4 minutes with the setup (bpy, the clone, the rock libra
 render (0.06/255 apart, the same anchors), so a run's fixed cost is a few minutes: give Kaggle whole sets.
 Where a render runs is a rule in PLAN.md's "A draft first": drafts here; a full set estimated over 20 minutes
 here goes to Kaggle (its table holds one render's time here, by kind; each re-render card a "Full set" line).
+Character sets are the exception (T114): the 30 hero sets took 709 min on Kaggle's T4s by OptiX, ~3x this cloud's
+CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, not Cycles: render characters here.
 
 ## Hard-won gotchas
 - Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the
@@ -540,7 +542,10 @@ here goes to Kaggle (its table holds one render's time here, by kind; each re-re
   environment. A free itch.io download (T52): the page's `csrf_token`, POST
   `<page>/download_url`, GET that link, then POST `<page>/file/<upload id>?source=view_game`
   (under the game's page, not the site root; the download page writes its attributes in any
-  order). itch.io answers 429 to bursts: one request at a time.
+  order). itch.io answers 429 to bursts: one request at a time. T114: `tools/itch.py` `download` does all this;
+  `render_chars.py` `fetch_quaternius` fetches the two Quaternius packs into `tools/.cache/q_ubc` and `q_mco` when a set
+  needs them (~25 s), so a fresh clone and the Kaggle page render characters (their glTF names two normal maps the pack
+  ships under other names, `*_Normal_png.png`: Blender's "Failed to load 2 image files" is harmless).
 - Buildings: connected tiles of H/n (house) or L (lighthouse) form one
   building; buildings must not touch or they merge.
 - Textures import VRAM-compressed by default (`[importer_defaults]` in

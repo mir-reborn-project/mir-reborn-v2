@@ -207,7 +207,10 @@ locally to see them. Every green push also publishes a web build to the owner's 
   frames of 288 x 256 from the game camera, the feet at (144, 152), the crest 112 px out: the crest a curtain of uneven tongues, the band
   behind it one flame to a Voronoi cell, dying inward to embers, a glow on the floor; `flashfire()` plays frames 0-6
   as the crest runs out, scaled between them by `wave_reach`, then 7-9 as it dies; each foe's torch waits `wave_time`;
-  the power move's blue is a faint copy 4.5% wider; `fx_fire_band` and the 28 crest torches are gone),
+  the power move's blue is a faint copy 4.5% wider; the 28 crest torches are gone). Two sessions restarted T118, so until
+  the owner picks, `fx.flash_look` ("b", this look) switches Flashfire and Wildfire to look A, the other session's draft 4
+  (`flashfire_a`, `wildfire_a`, `wave_sprite_a`: its `fx_fire_band`, 10 frames of 320 x 248 at 0.55 of real size, and
+  `fx_pillar_a`): Dev menu → Hero → "Fire look"; the loser's code and strips go when he picks,
   `fx_burnt` (soot, charcoal and ash with charred lumps, sun-lit), `fx_ash_front`/`fx_ash_back` (strands of ash, sun-lit,
   drawn near-white), `fx_runes_cinders` and `fx_sigils`' second row. Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
   sentries' shots; `fire_rings` is no longer filled). Rules unchanged: Reaper still strikes within 1 tile, as `data/talents.gd` says.

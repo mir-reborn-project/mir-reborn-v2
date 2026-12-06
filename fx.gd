@@ -19,6 +19,9 @@ const TEX := {
 	"fireball": preload("res://fx/fx_fireball.png"), "burst": preload("res://fx/fx_burst.png"),
 	"torch": preload("res://fx/fx_torch.png"), "pillar": preload("res://fx/fx_pillar.png"),
 	"wave": preload("res://fx/fx_wave.png"), "burnt": preload("res://fx/fx_burnt.png"),
+	# Flashfire's look A, the other T118 restart session's draft 4 (owner: "make it viewable via the dev window so I can
+	# test which version came out best"); the Dev menu's Hero tab switches `flash_look`; the loser goes when he picks
+	"fire_band": preload("res://fx/fx_fire_band.png"), "pillar_a": preload("res://fx/fx_pillar_a.png"),
 	"charm": preload("res://fx/fx_charm.png"), "shards": preload("res://fx/fx_shards.png"),
 	"drop": preload("res://fx/fx_drop.png"), "pool": preload("res://fx/fx_pool.png"),
 	"cracks": preload("res://fx/fx_cracks.png"), "sigils": preload("res://fx/fx_sigils.png"),
@@ -69,6 +72,7 @@ var game
 var ground: Node2D
 var glow: Node2D
 var add_mat := CanvasItemMaterial.new()
+var flash_look := "b"          # Flashfire and Wildfire: "a" the other session's draft 4, "b" this one's draft 5
 var lights: Array = []           # {pos, r, s, col, t, life}
 var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
@@ -550,6 +554,9 @@ func torch(parent: Node, at: Vector2, height: float, t: float, col := Color.WHIT
 
 
 func wildfire(tgt: Vector2) -> void:
+	if flash_look == "a":
+		wildfire_a(tgt)
+		return
 	var b := spr("burnt", ground, tgt, Color(1, 1, 1, 0.8), false)
 	b.scale = Vector2(0.6, 0.6 * FLAT)
 	life(b, 0.1, 1.2, 1.2)
@@ -582,6 +589,9 @@ func wave_time(d: float) -> float:    # when the crest reaches d (of R)
 # dying back behind its crest; a torch of fire rises under each foe it passes. The wave is one
 # rendered strip (fx_wave, T118 restart): the crest's curtain, the band of flames behind it, embers.
 func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
+	if flash_look == "a":
+		flashfire_a(from, hits, emp)
+		return
 	var R := float(game.talents.flash_range())
 	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
 	var w := 150.0 if emp else (136.0 if R >= 3.0 else 120.0)   # fx_pillar's frame: its fire ~1.5x the hero's width
@@ -647,6 +657,91 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 			var p := world(h["m"])
 			var d := clampf(from.distance_to(p) / (R * TX), 0.0, 1.0)
 			later(wave_time(d), func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6)))
+
+
+# ---- Look A: the other T118 restart session's draft 4 (branch ccr-ad4d2e15-xlh253, commit f03c589), as it drew them
+const A_WAVE_REACH := 3.5        # its fx_fire_band is rendered at the power move's reach, 3.5 tiles ...
+const A_WAVE_STORED := 0.55      # ... at 0.55 of real size
+
+
+func wildfire_a(tgt: Vector2) -> void:
+	var b := spr("burnt", ground, tgt, Color(1, 1, 1, 0.8), false)
+	b.scale = Vector2(0.6, 0.6 * FLAT)
+	life(b, 0.1, 1.2, 1.2)
+	var pn := flat(glow, tgt)   # a warm pool of light on the floor under the tongues
+	var pool := spr("glow", pn, Vector2.ZERO, Color(EMBER, 0.35))
+	pool.scale = Vector2.ONE * TX * 2.3 / 64.0
+	life(pn, 0.08, 0.35, 0.5)
+	for k in 18:   # small tongues round the target, ragged: no two at one distance, height or moment
+		var a := (k + randf_range(-0.3, 0.3)) * TAU / 18.0
+		var d := randf_range(0.72, 1.05)
+		var near := 0.75 + 0.25 * sin(a)
+		later(randf() * 0.1, func(): torch(glow, tgt + Vector2(cos(a), sin(a) * FLAT) * TX * d, randf_range(18.0, 30.0) * near, 0.6))
+	light(tgt, 200.0, 1.0, EMBER, 0.8)
+
+
+func flashfire_a(from: Vector2, hits: Array, emp: bool) -> void:
+	var R := float(game.talents.flash_range())
+	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
+	var w := 130.0 if emp else (112.0 if R >= 3.0 else 92.0)
+	var edge := GAS if emp else EMBER
+	var pil := spr("pillar_a", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE)
+	pil.centered = false
+	pil.hframes = 4
+	pil.scale = Vector2(w / 64.0, 0.0)
+	pil.create_tween().tween_property(pil, "frame", 3, 0.64)
+	var tw := pil.create_tween()
+	tw.tween_property(pil, "scale", Vector2(w / 64.0, (top + 20.0) / 256.0), 0.14).set_ease(Tween.EASE_IN)
+	tw.tween_interval(0.15)
+	tw.tween_property(pil, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(pil.queue_free)
+	var halo := spr("glow", glow, from + Vector2(0, -top * 0.45), Color(edge, 0.45))
+	halo.scale = Vector2(w * 2.6 / 64.0, (top + 40.0) / 64.0)
+	life(halo, 0.12, 0.17, 0.35)
+	light(from, 260.0, 1.4, EMBER, 0.9)
+	later(0.14, func():
+		flash(from + Vector2(0, -10), EMBER_CORE, 1.4, 0.35)
+		var full := Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT)
+		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
+		b.scale = full * 0.55
+		life(b, 0.1, 1.4, 1.4)
+		var k := (R / A_WAVE_REACH) / A_WAVE_STORED
+		wave_sprite_a(from, k, Color.WHITE if not emp else Color(1.25, 1.2, 1.2))
+		if emp:
+			var rim := wave_sprite_a(from, k * 1.035, Color(GAS, 0.5))
+			rim.z_index = -1
+		light(from, maxf(260.0, R * TX * 2.0), 1.6, EMBER, 1.0)
+		if emp:
+			for j in 5:
+				var a := -PI / 2.0 + j * TAU / 5.0
+				var g := cell("cinders", j, 0)
+				g.material = add_mat
+				g.modulate = Color(0.85, 0.82, 1.0, 0.6)
+				g.scale = Vector2.ONE * 0.45
+				glow.add_child(g)
+				var ride_g := func(q: float) -> void:
+					g.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q + Vector2(0, -40)
+				g.create_tween().tween_method(ride_g, 0.15, 1.0, 0.5)
+				life(g, 0.05, 0.4, 0.3)
+		for h: Dictionary in hits:
+			var p := world(h["m"])
+			var d := clampf(from.distance_to(p) / (R * TX), 0.0, 1.0)
+			later(0.5 * d, func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6)))
+
+
+func wave_sprite_a(at: Vector2, k: float, col: Color) -> Sprite2D:
+	# its fx_fire_band played through: 7 frames rolling out over 0.5 s, 3 dying back over 0.45 s
+	var s := spr("fire_band", glow, at, col)
+	s.hframes = 5
+	s.vframes = 2
+	s.offset = Vector2(0, -16)
+	s.scale = Vector2.ONE * k
+	var tw := s.create_tween()
+	tw.tween_property(s, "frame", 6, 0.5)
+	tw.tween_property(s, "frame", 9, 0.45)
+	tw.tween_property(s, "modulate:a", 0.0, 0.15)
+	tw.tween_callback(s.queue_free)
+	return s
 
 
 # Shoulder Rush (EFFECTS.md 5c, second pass): blurred afterimages, a dust wake, skid marks; a

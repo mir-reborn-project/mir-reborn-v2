@@ -587,9 +587,10 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 		band.material = add_mat
 		var full := Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT)
 		band.scale = full * 0.15
+		band.modulate.a = 1.0   # owner, T118 draft 2: a solid ring of fire
 		var bt := band.create_tween().set_parallel(true)
 		bt.tween_property(band, "scale", full, 0.5).set_ease(Tween.EASE_OUT)
-		life(band, 0.02, 0.3, 0.45)
+		life(band, 0.02, 0.4, 0.45)
 		if emp:   # blue at the flames' edge, as a gas flame
 			var rim := spr("ring", ground, from, Color(GAS, 0.7))
 			rim.scale = full * 0.15 * 118.0 / 120.0
@@ -598,9 +599,9 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
 		b.scale = full * 0.55
 		life(b, 0.1, 1.4, 1.4)
-		var n := 12 if R >= 3.0 else 8
-		for k in n:   # flames riding the crest
-			var a := k * TAU / n
+		var n := 28 if R >= 3.0 else 20   # flames riding the crest, close enough to overlap: a solid ring of fire (owner, T118)
+		for k in n:
+			var a := (k + randf_range(-0.25, 0.25)) * TAU / n
 			var fl := torch(glow, from, 40.0, 0.55, Color.WHITE if not emp else Color(0.8, 0.85, 1.0))
 			var ride := func(q: float) -> void:   # the crest is lower the further it runs
 				fl.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q

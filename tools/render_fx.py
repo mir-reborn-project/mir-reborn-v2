@@ -1171,11 +1171,12 @@ def fx_fire_band(samples):
         rn = M("ADD", M("DIVIDE", r, edge), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.22))
         band = M("POWER", M("DIVIDE", M("SUBTRACT", rn, 0.42), 0.58, clamp=True), 1.5)
         inside = M("LESS_THAN", rn, 1.0)
-        crest = M("EXPONENT", M("MULTIPLY", M("POWER", M("DIVIDE", M("SUBTRACT", rn, 0.97), 0.05), 2.0), -1.0))
-        f = M("ADD", M("MULTIPLY", band, inside), M("MULTIPLY", crest, 0.55))
+        crest = M("EXPONENT", M("MULTIPLY", M("POWER", M("DIVIDE", M("SUBTRACT", rn, 0.95), 0.075), 2.0), -1.0))
+        f = M("MULTIPLY", band, inside)
         f = M("MULTIPLY", f, M("ADD", M("MULTIPLY", M("POWER", n2, 2.2), 3.2), 0.12))
         n3 = fnoise(nt, p, 26.0, 3.0, (0, 0, 0), 1.0, 3.0, 0.7)
         f = M("MULTIPLY", f, M("MULTIPLY", M("SUBTRACT", n3, 0.18), 1.5, clamp=True))     # grain: ash and sparks in it
+        f = M("ADD", f, M("MULTIPLY", crest, M("ADD", M("MULTIPLY", n2, 0.5), 0.75)))   # owner, draft 2: a solid ring of fire
         return M("MULTIPLY", f, M("SUBTRACT", 1.0, M("ABSOLUTE", z), clamp=True))
     sc = scene(256, 256, "top", light=True, samples=samples, denoise=False)
     fire_domain(fire_mat("band", field, 2.6), (128 / PX_PER_M, 128 / PX_PER_M, 0.2), (0, 0, 0))

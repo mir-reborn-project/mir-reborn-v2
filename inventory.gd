@@ -30,6 +30,7 @@ var salts := {"salt_home": 0, "salt_day": 0, "salt_drift": 0}   # T69: counts on
 var saved_map := ""                 # T69: where the save was made (set by `where`, read by main.resume_position)
 var saved_tile := Vector2i.ZERO
 var where: Callable                 # returns [map id, tile]; main sets it
+var boss_kills := {}     # T70: map id -> floor_clock() of its boss's death (a chamber's "boss_respawn" runs from it)
 var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
 var bag: Array[String] = []
 var equipped := {"weapon": "", "armour": "", "ring": ""}
@@ -276,7 +277,7 @@ func save() -> void:
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "boss_kills": boss_kills, "bag": bag, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -286,6 +287,8 @@ func load_save() -> void:
 	if not data is Dictionary:
 		return
 	hero_class = str(data.get("hero_class", ""))
+	var bk = data.get("boss_kills", {})
+	boss_kills = bk if bk is Dictionary else {}
 	hero_gender = "f" if str(data.get("hero_gender", "m")) == "f" else "m"
 	gold = int(data.get("gold", 0))
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)

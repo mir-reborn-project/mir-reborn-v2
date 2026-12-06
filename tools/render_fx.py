@@ -165,7 +165,35 @@ def math_node(nt, op, a, b=None, clamp=False):
     return n.outputs[0]
 
 
-def glow_mat(name, strength=1.0, col=(1, 1, 1), soft=0.0, see_through=False):
+def resample(pts, step, jitter, rng):
+    """Points every `step` metres along a polyline, each pushed sideways up to `jitter` (a cut, not a ruled line)."""
+    out = [pts[0]]
+    for p, q in zip(pts, pts[1:]):
+        d = q - p
+        n = max(1, int(d.length / step))
+        side = Vector((-d.y, d.x, 0)).normalized() if d.length > 0 else Vector((0, 0, 0))
+        for i in range(1, n + 1):
+            out.append(p + d * (i / n) + (side * rng.uniform(-jitter, jitter) if i < n else Vector((0, 0, 0))))
+    return out
+
+
+def grain(nt, strength, scale=40.0, breaks=7.0):
+    """A stroke's grain: brightness broken by noise and by the cracks of a Voronoi pattern (the floor through it)."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = scale
+    nz.inputs["Detail"].default_value = 4.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.feature = "DISTANCE_TO_EDGE"
+    vo.inputs["Scale"].default_value = breaks
+    nt.links.new(tc.outputs["Object"], vo.inputs["Vector"])
+    gaps = math_node(nt, "MULTIPLY", vo.outputs["Distance"], 1 / 0.035, clamp=True)
+    g = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "POWER", nz.outputs["Fac"], 1.8), 1.5), 0.25)
+    return math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", g, gaps), strength)
+
+
+def glow_mat(name, strength=1.0, col=(1, 1, 1), soft=0.0, see_through=False, grained=False):
     """Emission. soft > 0: brightest where the surface faces the camera, falling to nothing at a tube's edge
     (so a stroke reads bevelled and a halo feathers out). see_through: adds its light over what is behind it."""
     m, nt, out = nodes(name)
@@ -177,6 +205,8 @@ def glow_mat(name, strength=1.0, col=(1, 1, 1), soft=0.0, see_through=False):
         lw.inputs["Blend"].default_value = 0.5
         f = math_node(nt, "SUBTRACT", 1.0, lw.outputs["Facing"], clamp=True)
         s = math_node(nt, "MULTIPLY", math_node(nt, "POWER", f, soft), strength)
+    if grained:
+        s = grain(nt, s) if isinstance(s, float) else math_node(nt, "MULTIPLY", s, grain(nt, 1.0))
     if isinstance(s, float):
         em.inputs["Strength"].default_value = s
     else:
@@ -197,8 +227,10 @@ def link(ob):
     return ob
 
 
-def tube(pts, r, mat, r_end=None, name="t"):
-    """A poly curve through world points with a round section of radius r (tapering to r_end)."""
+def tube(pts, r, mat, r_end=None, name="t", wobble=0.0, seed=0):
+    """A poly curve through world points with a round section of radius r (tapering to r_end); wobble varies the
+    radius point to point (a stroke's uneven weight)."""
+    wr = random.Random(seed)
     cu = bpy.data.curves.new(name, "CURVE")
     cu.dimensions = "3D"
     cu.bevel_depth = r
@@ -209,7 +241,7 @@ def tube(pts, r, mat, r_end=None, name="t"):
     re = r if r_end is None else r_end
     for i, p in enumerate(pts):
         sp.points[i].co = (p[0], p[1], p[2], 1)
-        sp.points[i].radius = 1.0 + (re / r - 1.0) * i / max(1, len(pts) - 1)
+        sp.points[i].radius = (1.0 + (re / r - 1.0) * i / max(1, len(pts) - 1)) * (1.0 + wobble * wr.uniform(-1, 1))
     ob = bpy.data.objects.new(name, cu)
     cu.materials.append(mat)
     return link(ob)
@@ -375,7 +407,7 @@ def rune_strokes(set_name):
     return [[("line", [(x * 0.76 + 0.12, y * 0.76 + 0.12) for x, y in st], 0.085) for st in g] for g in glyphs]
 
 
-def build_strokes(ops, to_world, r, mats, scale_px):
+def build_strokes(ops, to_world, r, mats, scale_px, rough=False):
     """Tubes for recorded strokes; to_world maps unit (u, v) to the world; r in px; mats [(mat, r factor)]."""
     for op in ops:
         for mat, k in mats:
@@ -386,7 +418,10 @@ def build_strokes(ops, to_world, r, mats, scale_px):
                 if (pts[0] - pts[-1]).length < 0.02 * scale_px / PX_PER_M and len(pts) == 2:
                     ball(pts[0], rb, mat)
                     continue
-                tube(pts, rr, mat)
+                cut = rough and k == 1.0   # the stroke cut and burnt in: uneven edges and weight; its glow stays soft
+                if cut:
+                    pts = resample(pts, 1.6 / PX_PER_M, 0.45 / PX_PER_M, random.Random(len(pts) * 7 + int(pts[0].x * 1e3)))
+                tube(pts, rr, mat, wobble=0.4 if cut else 0.0, seed=len(pts))
             elif op[0] == "ring":
                 cu, cv, rad = op[1]
                 pts = [to_world(cu + math.cos(a) * rad, cv + math.sin(a) * rad) for a in np.linspace(0, TAU, 97)]
@@ -431,11 +466,11 @@ def draw_bolts(parts, which):
         key = round(br, 2)
         if key not in mats:
             mats[key] = (glow_mat("core%s" % key, 1.6 * br, soft=0.6) if which == "core"
-                         else glow_mat("halo%s" % key, 0.11 * br, soft=2.4, see_through=True))
+                         else glow_mat("halo%s" % key, 0.16 * br, soft=2.2, see_through=True))
         if which == "core":
-            tube(pts, r0, mats[key], r1)
+            tube(pts, r0, mats[key], r1, wobble=0.55, seed=len(pts))
         else:
-            tube(pts, r0 * 5.0, mats[key], r1 * 5.0)
+            tube(pts, r0 * 5.0, mats[key], r1 * 5.0, wobble=0.55, seed=len(pts))
 
 
 def bolt_rows(w, h, foot, make, n, seed, samples=32):
@@ -466,7 +501,7 @@ def fx_bolt(samples):
     """Reaper's thunder strike: the bolt from the sky (4 variants, 80 x 440, the foot 8 px above the bottom)."""
     def make(rng, k):
         a = Vector((across(rng.uniform(-14, 14)), 0, up(428)))
-        return bolt_tree(a, Vector((0, 0, 0)), across(1.3), rng, branches=4, rough=0.16, depth=6)
+        return bolt_tree(a, Vector((0, 0, 0)), across(1.5), rng, branches=6, rough=0.21, depth=6)
     return bolt_rows(80, 440, (40, 432), make, 4, 1, samples)
 
 
@@ -481,7 +516,7 @@ def fx_column(samples):
             base = Vector((math.cos(a) * across(30), math.sin(a) * 0.45, 0))
             top_h = up(70 + 120 * q * rng.uniform(0.85, 1.0))
             top = Vector((across(rng.uniform(-8, 8)), 0, top_h))
-            parts += bolt_tree(base, top, across(0.8 + 0.5 * q), rng, branches=1, rough=0.13, depth=5, reach=(0.15, 0.3))
+            parts += bolt_tree(base, top, across(0.9 + 0.6 * q), rng, branches=2, rough=0.2, depth=6, reach=(0.15, 0.35))
         return parts
     return bolt_rows(96, 208, (48, 200), make, 8, 2, samples)
 
@@ -494,7 +529,7 @@ def fx_spikes(samples):
         for i in range(3):
             base = Vector((across(rng.uniform(-12, 12)), rng.uniform(-0.15, 0.15), 0))
             top = Vector((across(rng.uniform(-20, 20)), 0, up(rng.uniform(96, 124))))
-            parts += bolt_tree(base, top, across(1.3), rng, branches=1, rough=0.12, depth=5, reach=(0.12, 0.25))
+            parts += bolt_tree(base, top, across(1.5), rng, branches=2, rough=0.18, depth=6, reach=(0.12, 0.3))
         return parts
     return bolt_rows(64, 144, (32, 138), make, 6, 3, samples)
 
@@ -573,20 +608,20 @@ def fx_sweep(samples):
 
 
 # ---------------------------------------------------------------- runes, rings, sigils
-def flat_glyphs(cells, cell_px, strokes_of, r_px, samples, glow_row=True):
+def flat_glyphs(cells, cell_px, strokes_of, r_px, samples, glow_row=True, rough=False):
     """Glyphs laid on the floor, one per cell of cell_px, top-down: row 0 the glyph in its feathered glow (tint it),
     row 1 the stroke alone (its white core); as gen_fx.py's layout."""
     W, H = cell_px * cells, cell_px
     rows = []
     for row in ((0, 1) if glow_row else (1,)):
         sc = scene(W, H, "top", light=True, samples=samples, denoise=False)
-        mats = [(glow_mat("stroke", 1.3, soft=0.7), 1.0)]
-        if row == 0:
-            mats.append((glow_mat("halo", 0.32, soft=1.8, see_through=True), 4.5))
+        mats = [(glow_mat("stroke", 1.6 if rough else 1.3, soft=0.7, grained=rough), 1.0)]
+        if row == 0:   # the heat bloom round it
+            mats.append((glow_mat("halo", 0.3, soft=2.2, see_through=True, grained=rough), 6.0 if rough else 4.5))
         for k in range(cells):
             def to_world(u, v, k=k):
                 return px_to_world(k * cell_px + u * cell_px, v * cell_px, W, H, "top", 0.0)
-            build_strokes(strokes_of(k), to_world, r_px, mats, cell_px)
+            build_strokes(strokes_of(k), to_world, r_px, mats, cell_px, rough)
         rows.append(as_light(render(sc, "glyphs_%d" % row)))
     return np.concatenate(rows, 0)
 
@@ -594,7 +629,7 @@ def flat_glyphs(cells, cell_px, strokes_of, r_px, samples, glow_row=True):
 def fx_runes_fury(samples):
     """The Fury runes (ladders2.py's FURY): five 64 px cells, row 0 with its glow, row 1 the core."""
     strokes = rune_strokes("FURY")
-    return flat_glyphs(5, 64, lambda k: strokes[k], 1.4, samples)
+    return flat_glyphs(5, 64, lambda k: strokes[k], 1.5, samples, rough=True)
 
 
 def fx_ring(samples):
@@ -721,28 +756,40 @@ def fx_stone(samples):
     xs = np.linspace(-W / 2, W / 2, n) / PX_PER_M
     zs = np.linspace(-W / 2, W / 2, n) / PX_PER_M
     rng = np.random.default_rng(7)
-    # patches: smooth noise, about 60% over; cracks: the edges of cells (distance to the second-nearest seed)
+    # plates: cells round seeds, each raised and tilted on its own, bevelled down into the seams between them; the
+    # plates kept (about 60%) chosen by a smooth noise, their outer edges chipped; dust in the seams, moss in a few
     X, Z = np.meshgrid(xs, zs)
-    seeds = rng.uniform(-1, 1, (26, 2)) * (W / 2 / PX_PER_M)
-    d = np.sort(np.stack([np.hypot(X - sx, Z - sz) for sx, sz in seeds], -1), -1)
+    seeds = rng.uniform(-1, 1, (30, 2)) * (W / 2 / PX_PER_M)
+    dist = np.stack([np.hypot(X - sx, Z - sz) for sx, sz in seeds], -1)
+    order = np.argsort(dist, -1)
+    cell = order[..., 0]
+    d = np.take_along_axis(dist, order[..., :2], -1)
     edge = d[..., 1] - d[..., 0]
-    crack = np.clip(1 - edge / 0.022, 0, 1) ** 1.5
-    f = sum(np.sin(X * a + Z * b + c) for a, b, c in rng.uniform(-9, 9, (7, 3))) / 7
-    f += 0.35 * sum(np.sin(X * a + Z * b + c) for a, b, c in rng.uniform(-30, 30, (9, 3))) / 9
-    cover = np.clip((f + 0.18) * 5.0, 0, 1)
-    depth = -crack * 0.012 + cover * 0.004
+    seam = np.clip(1 - edge / 0.016, 0, 1)
+    bevel = np.clip(edge / 0.03, 0, 1) ** 0.6
+    lift = rng.uniform(0.012, 0.026, 30)[cell]
+    tx, tz = rng.uniform(-0.12, 0.12, (2, 30))
+    tilt = tx[cell] * (X - seeds[cell, 0]) + tz[cell] * (Z - seeds[cell, 1])
+    fine = sum(np.sin(X * a + Z * b + c) for a, b, c in rng.uniform(-60, 60, (8, 3))) / 8
+    kept = (np.sin(seeds[:, 0] * 7.1 + 1.3) + np.cos(seeds[:, 1] * 6.3 - 0.4) + rng.uniform(-0.6, 0.6, 30)) > -0.35
+    cover = np.where(kept[cell], 1.0, 0.0)
+    cover = np.clip(cover * (1.0 - 0.9 * seam * (fine > 0.1)), 0, 1)   # chipped where a kept plate meets a lost one
+    crack = np.clip(1 - edge / 0.006, 0, 1)
+    depth = (lift + tilt) * bevel - crack * 0.01
+    moss = (np.sin(X * 23 + 2) * np.cos(Z * 19) > 0.55) * seam
     col = np.ones((n, n, 4))
-    col[..., :3] = (1 - 0.75 * crack)[..., None]
+    tint = np.array((1.0, 1.0, 1.0)) * (1 - seam[..., None]) + np.array((1.0, 0.86, 0.68)) * seam[..., None]
+    tint = tint * (1 - moss[..., None]) + np.array((0.55, 0.64, 0.42)) * moss[..., None]
+    col[..., :3] = tint * (1 - 0.8 * crack)[..., None]
     col[..., 3] = cover
     out = []
     for mode in ("stone", "cracks"):
         sc = scene(W, W, "front", light=mode == "cracks", samples=samples)
-        verts_z = depth
-        ob = grid_mesh("skin", xs, zs, verts_z, col if mode == "stone" else
+        ob = grid_mesh("skin", xs, zs, depth, col if mode == "stone" else
                        np.dstack([np.ones((n, n, 3)), (crack * cover)[..., None]]))
         ob.rotation_euler = (math.pi / 2, 0, 0)    # the grid's y is up, its z toward the camera
         if mode == "stone":
-            ob.data.materials.append(masked_photo_mat("pale", rock_photo(), 1.4, (0.25, 1.45)))
+            ob.data.materials.append(masked_photo_mat("pale", rock_photo(), 1.4, (0.22, 1.7)))
         else:
             m, nt, o = nodes("crackglow")
             vc = nt.nodes.new("ShaderNodeVertexColor")

@@ -42,7 +42,7 @@ void fragment() {
 	vec2 q = clamp(vec2(lp.x / 128.0 + 0.5, lp.y / 120.0 + 1.0), vec2(0.004), vec2(0.996));
 	vec4 s = texture(stone, vec2(q.x * 0.5, q.y));
 	float c = texture(stone, vec2(0.5 + q.x * 0.5, q.y)).a;
-	COLOR = lit > 0.5 ? vec4(tint.rgb, c * s.a * body * tint.a) : vec4(s.rgb, s.a * body * 0.92);
+	COLOR = lit > 0.5 ? vec4(tint.rgb, c * s.a * body * tint.a) : vec4(s.rgb, s.a * body);
 }
 """
 const FLAT := 2.0 / 3.0          # the floor's squash (a 96 x 64 tile)
@@ -206,7 +206,7 @@ func sparks(at: Vector2, col: Color, n := 12, speed := 120.0) -> void:
 # Grit and stone chips knocked loose (fx_grit: four rendered chips), falling among the actors.
 func grit(at: Vector2, n: int, col := Color(0.86, 0.82, 0.76), dir := Vector2(0, -1), spread := 70.0) -> void:
 	spray(game.actors, at, "grit", n, {"frames": 4, "add": false, "col": col, "v0": 40.0, "v1": 120.0, "dir": dir,
-			"spread": spread, "gravity": Vector2(0, 340), "damp": 20.0, "s0": 0.25, "s1": 0.42, "life": 0.55})
+			"spread": spread, "gravity": Vector2(0, 340), "damp": 20.0, "s0": 0.4, "s1": 0.7, "life": 0.6})
 
 
 func flash(at: Vector2, col: Color, size := 1.0, t := 0.22) -> void:
@@ -366,7 +366,7 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
 		var p := world(m) + Vector2(0, -50)
-		later(t_swing * 0.5, func(): flash(p, GOLD_CORE if not emp else CRIMSON_CORE, 0.5, 0.18); sparks(p, arc_col, 10); grit(p + Vector2(0, 12), 5))
+		later(t_swing * 0.5, func(): flash(p, GOLD_CORE if not emp else CRIMSON_CORE, 0.5, 0.18); sparks(p, arc_col, 10); grit(p + Vector2(0, 12), 8); smoke_puff(p + Vector2(0, 50), DUST, 0.45, 0.5))
 	if reap:
 		thunder(from, fv, hits, emp)
 
@@ -398,7 +398,9 @@ func thunder(from: Vector2, fv: Vector2, hits: Array, emp: bool) -> void:
 		for i in 6:   # the cone, crawling over the floor
 			var a := dir + randf_range(-0.68, 0.68)
 			var reach := TX * randf_range(2.6, 4.0)
-			bolt(imp, imp + Vector2(cos(a), sin(a) * FLAT) * reach, col, core, 0.35, 0.55)
+			var tip := imp + Vector2(cos(a), sin(a) * FLAT) * reach
+			bolt(imp, tip, col, core, 0.35, 0.85)
+			later(0.05, func(): sparks(tip, col, 5, 90.0))   # where it runs out, it spits sparks
 		for h: Dictionary in hits:   # spikes from the ground under each foe struck
 			var p := world(h["m"])
 			later(randf_range(0.04, 0.14), func():
@@ -414,7 +416,7 @@ func bolt(foot: Vector2, tip: Vector2, col: Color, core: Color, t: float, thin :
 	n.position = foot
 	n.rotation = atan2(d.y, d.x) + PI / 2.0
 	var stretch := d.length() / 432.0
-	n.scale = Vector2(clampf(stretch * 1.5, 0.45, 1.0) * thin, stretch)
+	n.scale = Vector2(clampf(stretch * 1.5, 0.7, 1.0) * thin, stretch)
 	glow.add_child(n)
 	strip_flicker(n, "bolt", 4, Vector2(-40, -432), col, core, t)
 	life(n, 0.01, t * 0.4, t * 0.6)
@@ -869,9 +871,9 @@ func make_buff(kind: String, emp: bool) -> Node2D:
 				glow.add_child(sg)
 				parts["stone_glow"] = sg
 			spray(body, Vector2(0, -50), "grit", 8, {"one_shot": false, "explode": 0.0, "life": 0.8, "add": false, "frames": 4,
-					"radius": 16.0, "v0": 0.0, "v1": 10.0, "gravity": Vector2(0, 90), "col": Color(0.86, 0.84, 0.8), "s0": 0.18, "s1": 0.3})
-			spray(body, Vector2(0, -24), "dust", 3, {"one_shot": false, "explode": 0.0, "life": 1.2, "add": false, "frames": 8,
-					"vframes": 2, "radius": 14.0, "v0": 2.0, "v1": 8.0, "gravity": Vector2(0, 6), "col": Color(0.8, 0.76, 0.7, 0.45),
+					"radius": 16.0, "v0": 0.0, "v1": 10.0, "gravity": Vector2(0, 90), "col": Color(0.9, 0.88, 0.84), "s0": 0.35, "s1": 0.55})
+			spray(body, Vector2(0, -24), "dust", 5, {"one_shot": false, "explode": 0.0, "life": 1.2, "add": false, "frames": 8,
+					"vframes": 2, "radius": 14.0, "v0": 2.0, "v1": 8.0, "gravity": Vector2(0, 6), "col": Color(0.8, 0.76, 0.7, 0.75),
 					"s0": 0.25, "s1": 0.4})
 			if rich:
 				spray(sig, Vector2(0, 128), "glow", 14, {"one_shot": false, "explode": 0.0, "life": 1.2, "radius": 18.0, "v0": 10.0,

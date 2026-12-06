@@ -1,11 +1,10 @@
-"""Ashcaller two (owner, 2026-12-06): two sessions made T118's draft 4 at once, and the owner asked to "render it but
-make it viewable via the dev window so I can test which version came out best. This can be ashcaller two". This is
-one session's draft 4, kept apart from the other's so the game can switch between them (Dev menu -> Hero ->
-"Ashcaller two"; `fx_ash2.gd`). Its slots go to fx/ash2/: Flashfire's wave rendered whole (`fx_fire_band`: 10 frames
-from the game's camera), the pillar wide with a white core and a rounded cap (`fx_pillar`), and the rest of the
-Ashcaller's strips from render_fx.py's own builders (T118's draft 3, as merged in PR #192).
-    python3 tools/render_fx_ash2.py [--only <slots>] [--sheet out.png] [--samples 32]
-Whichever version the owner does not keep is deleted, this file with it."""
+"""T118's look A (owner, 2026-12-06: two sessions made T118's draft 4 at once; "make it viewable via the dev window so I
+can test which version came out best"): the two strips only look A has, which fx.gd plays while `flash_look` is "a"
+(Dev menu -> Hero -> "Fire look"): Flashfire's wave rendered whole from the game's camera (`fx_fire_band`: 10 frames
+of 320 x 248 at 0.55 of real size, `wave_sprite_a`) and the pillar wide with a white core and a rounded cap
+(`fx_pillar_a`). Everything else the Ashcaller draws is render_fx.py's, the same in both looks.
+    python3 tools/render_fx_look_a.py [--only fire_band pillar_a] [--sheet out.png] [--samples 32]
+Whichever look the owner does not keep is deleted; if it is B, fold these builders into render_fx.py."""
 import argparse
 import os
 import sys
@@ -16,10 +15,7 @@ sys.path.insert(0, HERE)
 import render_fx as R  # noqa: E402
 from render_fx import FIRE, PX_PER_M, as_fire, fire_domain, fire_mat, fnoise, np, radial, render, scene  # noqa: E402
 
-R.OUT = os.path.join(HERE, "..", "fx", "ash2")
-
-
-def fx_pillar(samples):
+def fx_pillar_a(samples):
     """Flashfire's pillar: a straight, thick column of fire falling (its grain streaming down), a white-hot core,
     dissolving at the top; 4 frames of 64 x 256 seen level (fx.gd stretches it from above the head to the feet)."""
     frames = []
@@ -156,17 +152,9 @@ def fire_by_brightness(a, mix=0.75, lift=2.2):
 
 
 
-FX = {   # slot -> builder
-    "fireball": R.fx_fireball,
-    "burst": R.fx_burst,
-    "torch": R.fx_torch,
-    "pillar": fx_pillar,
+FX = {   # slot -> builder: fx/fx_<slot>.png
     "fire_band": fx_fire_band,
-    "burnt": R.fx_burnt,
-    "ash_front": R.fx_ash_front,
-    "ash_back": R.fx_ash_back,
-    "runes_cinders": R.fx_runes_cinders,
-    "sigils": R.fx_sigils,   # both rows (Iron Skin's, Ash Ward's); Ashcaller two reads Ash Ward's
+    "pillar_a": fx_pillar_a,
 }
 
 
@@ -176,7 +164,6 @@ def main():
     ap.add_argument("--sheet")
     ap.add_argument("--samples", type=int, default=32)
     a = ap.parse_args()
-    os.makedirs(R.OUT, exist_ok=True)
     paths = []
     t_all = time.time()
     for slot in [k for k in FX if not a.only or k in a.only]:

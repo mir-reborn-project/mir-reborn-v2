@@ -82,7 +82,7 @@ needed. First import: `godot --headless --path . --import`.
 | `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) a walkable tile of the way up from the island's jetty ("to the tower", "the stair": the jetty, the stair, its landing, the boardwalk before the door, the ledge); each route builds the sectors round it first. |
 | `boat.gd` | T100c: taps the boatman on the quay steps' last tread, walks to him, "Row out" fades and lands the hero beside the island's boatman on the jetty (the rowboat moored beside him), taps him, "Row back" lands the hero at the quay; `PASS boat`. |
 | `rocks.gd` | T93b: `gym_rocks` has one rock piece per `"rocks"` entry (a variant of it, T93d), every piece (52, T93e); faces solid, steps walkable and the land stair climbs; a hero on the plateau behind a face is not hidden (10% rule), the tall plateau too (T93e); the step down is deeper at its tall end; a hero behind `crag_f` gets the see-through window. T97: Saltmere's quay wall, every piece placed, faces solid, the quay walkable to its edge, the steps down to their last tread above the water. T98: the rampart, every piece placed, stakes solid, its four gates passed from outside to inside, no `W` left. T100: the island's stair and boardwalk placed, every plank tile walkable, from the jetty's end over the sea to the lighthouse door. Shot `rock_kit5.png` (two views, the tall land set and crags above the tall shore; T108, `rock_kit4.png` at T99) with `$SHOT_DIR` and a display (`tools/mockups/rock_kit5.png`). |
-| `fx.gd` | Effects in motion (owner request, 2026-12-02): every ability cast in the Warrens' cavern with its capstone or power move; checks each makes its effect and that they clear away. `FX_EACH=1` saves each moment; `fx_sheet.png` two moments a cast (needs `xvfb-run`). With `FX_EACH=1`, `python3 -I tools/fx/vs_game.py . $SHOT_DIR tools/mockups/effects_vs_game.png` puts every cast beside its mock-up panel. |
+| `fx.gd` | Effects in motion (owner request, 2026-12-02): every ability cast in the Warrens' cavern with its capstone or power move; checks each makes its effect and that they clear away. `FX_EACH=1` saves each moment, `FX_MOMENTS=0.45,0.7` shoots two other moments; `fx_sheet.png` two moments a cast (needs `xvfb-run`). With `FX_EACH=1`, `python3 -I tools/fx/vs_game.py . $SHOT_DIR tools/mockups/effects_vs_game.png` puts every cast beside its mock-up panel. |
 | `cove_preview.gd` | `gym_cove`'s shots (owner request, 2026-12-04; not in `run_all.sh`): a north-Cornish coast at Mir's scale from today's rock kit, laid by `tools/gym_cove.py` (`data/gym_cove.gd`); eight shots, the sheet `tools/mockups/cove_test.jpg` (needs `xvfb-run`, 1920×1080). |
 | `hills_preview.gd` | `gym_hills`'s shots (owner request, 2026-12-04; not in `run_all.sh`): the land's own heights (`elevation.gd`) on a north-Cornish coast laid by `tools/gym_hills.py` (`data/gym_hills.gd`: rows, heights, shot tiles); checks a tap finds the tile under it through the heights ("PASS taps"); the sheet `tools/mockups/hills_test.jpg` (needs `xvfb-run`, 1920×1080). `GYM=gym_blend` shoots `gym_blend` instead (owner request, 2026-12-04: the same land with the rock kit's faces, tors and a band, each piece on a flat pad; `tools/gym_blend.py`, sheet `tools/mockups/blend_test.jpg`). |
 | `town_preview.gd` | T92's editor loop (not in `run_all.sh`): the town zoomed out and its three routes from the game camera, and the headland by day and at midnight (T93c, `town_point*`, zoom 0.48, from the quay's east end since T100), `town_head` (T100: the harbour, the island and the lighthouse, zoom 0.33), `town_jetty*` (T100: the stair, the jetty and the boardwalk 1:1), `town_boat` (T100c: the island's boatman and rowboat 1:1), ~25 s (needs `xvfb-run`, 1920×1080). |
@@ -191,15 +191,28 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `update_lights` `fx.add_lights(add)`. Three layers: `fx.ground` (flat on the floor under the actors: rune rings,
   pools, cracks, fire band), the actors' y-sorted node (dust, afterimages, drops: physical), `fx.glow` (a CanvasLayer
   above the lighting pass, additive: sparks, fire, lightning, sigils); glows throw point lights. Tweens and one-shot
-  `CPUParticles2D`. Textures are named slots in `fx/` (credits in `fx/CREDITS.md`): T117 renders the Sellsword's in
-  Blender (`tools/render_fx.py`; never repaint them with `tools/fx/gen_fx.py`, which still makes the other two classes'
-  until T118-T119) as strips played by `hframes`/`vframes`: `fx_sweep` (Cleave's smear, 8 frames through `SWEEP_ARC`,
+  `CPUParticles2D`. Textures are named slots in `fx/` (credits in `fx/CREDITS.md`): T117 renders the Sellsword's and T118 the
+  Ashcaller's in Blender (`tools/render_fx.py`; never repaint them with `tools/fx/gen_fx.py`, which still makes the
+  Saltbinder's until T119) as strips played by `hframes`/`vframes`: `fx_sweep` (Cleave's smear, 8 frames through `SWEEP_ARC`,
   Reaper turns it on round the full turn), `fx_bolt`/`fx_column`/`fx_spikes` (a glow row over a core row; `bolt()` and
   `spikes()` draw them as sprites stretched foot to tip, flickering to a second shape: no `Line2D`), `fx_dust` (8 frames,
   two variants: `smoke_puff`; Kenney's smoke is gone), `fx_grit` (`grit()`; `spray`'s `"frames"` gives each particle a
   frame, `"align"` turns sparks along their flight), `fx_cracks` (stone, then glow), `fx_skid` and `fx_stone` (Iron Skin:
   `stone_ghost` copies the hero's frame every tick, `HERO_LOOK`, and `STONE_CODE` maps the stone on it, his feet at its
-  foot; the power move's crimson cracks a second ghost in `glow`). Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
+  foot; the power move's crimson cracks a second ghost in `glow`). T118's fire is one flame shader for every flame
+  (`render_fx.py` `fire_mat`: a heat field of 4D volume noise through the `FIRE` ramp, emission on black; Mantaflow fails
+  in the pip bpy 5.3 build): `fx_fireball` (8 frames, the heart 20 px under the middle, turned so its flame trails the
+  flight), `fx_burst` (8), `fx_torch` (8 frames x 2 variant rows, `torch()` picks a row and flips it at random),
+  `fx_pillar` (4 frames of 96 x 256: wide and soft, a white core), `fx_wave` (T118's restart: Flashfire's wave whole, 10
+  frames of 288 x 256 from the game camera, the feet at (144, 152), the crest 112 px out: the crest a curtain of uneven tongues, the band
+  behind it one flame to a Voronoi cell, dying inward to embers, a glow on the floor; `flashfire()` plays frames 0-6
+  as the crest runs out, scaled between them by `wave_reach`, then 7-9 as it dies; each foe's torch waits `wave_time`;
+  the power move's blue is a faint copy 4.5% wider; the 28 crest torches are gone). Two sessions restarted T118, so until
+  the owner picks, `fx.flash_look` ("b", this look) switches Flashfire and Wildfire to look A, the other session's draft 4
+  (`flashfire_a`, `wildfire_a`, `wave_sprite_a`: its `fx_fire_band`, 10 frames of 320 x 248 at 0.55 of real size, and
+  `fx_pillar_a`, both rendered by `tools/render_fx_look_a.py`; `tools/tests/fx.gd` casts them with `flash_look` "a"): Dev menu → Hero → "Fire look"; the loser's code and strips go when he picks,
+  `fx_burnt` (soot, charcoal and ash with charred lumps, sun-lit), `fx_ash_front`/`fx_ash_back` (strands of ash, sun-lit,
+  drawn near-white), `fx_runes_cinders` and `fx_sigils`' second row. Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
   sentries' shots; `fire_rings` is no longer filled). Rules unchanged: Reaper still strikes within 1 tile, as `data/talents.gd` says.
 - `crew.gd` (owner request, 2026-12-03) — the Drowned Captain and his sailors, the Binding tree's familiar (EFFECTS.md 5d;
   Bind the Drowned is gone; the ability keeps the id `bind_drowned`, Grasping Deep replaced Two Bound). `main._ready` makes
@@ -210,12 +223,6 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `resolve_tell` hands the blow to `crew.bite`; `slow_t` doubles a monster's step time (the hands). `fx.rise` brings each
   out of black water through `rise.gdshader`; `fx.sink`, `fx.hands`. `clear_thralls` sinks the crew. Numbers in
   `data/talents.gd` (`bind_drowned`, `grasping_deep`); tested in `tools/tests/classes.gd` ("PASS captain").
-- `fx_ash2.gd` (owner, 2026-12-06: two sessions made T118's draft 4 at once; "make it viewable via the dev window so I
-  can test which version came out best. This can be ashcaller two") — one session's draft 4, kept apart: Dev menu -> Hero ->
-  "Ashcaller two" sets `fx.ash2.on`, and then `fx.cast` hands Firebolt and Flashfire to it and `fx.make_buff` Ash Ward's
-  buff (five one-line hooks in `fx.gd`). Its slots are `fx/ash2/` (`tools/render_fx_ash2.py`: Flashfire's wave whole as one
-  10-frame flipbook from the game's camera, `fx_fire_band`; the pillar wide and capped; the rest from `render_fx.py`'s
-  builders at PR #192); `tools/tests/fx.gd` casts the three with it on. The version the owner does not keep is deleted.
 - `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map.
 - Supply (T69): potions and tonics are carried (belt 20 each, `Inventory.BELT_MAX`/`TONIC_MAX`), never refilled by a map load or a death; Odric sells three salts (`salt_home`, `salt_day`, `salt_drift`; `Inventory.salts`, `SALT_MAX` 20) read from the HUD's Salts ring (`hud.salt_panel`; `main.use_salt`, 2 s `SALT_CAST`, a hit cancels). Death wakes you on Saltmere's plaza (`respawn_hero`). Dungeon maps carry `"mouth": [map, marker]`. The save keeps `map`/`tile` (`inv.where`); `main.resume_position` loads them after the start screen. `tools/tests/supply.gd`.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).
@@ -465,7 +472,8 @@ Rebuild order:
    `render_fx.py` (T117) → `fx/fx_<id>.png`, the abilities' effects as strips of frames: the game's camera, or
    top-down for what fx.gd lays flat, or level for the sigils; a light pass (emission on black, stored as alpha) and
    a solid pass (sun-lit, alpha); the owner's glyphs read from `tools/fx/` by parsing (`recorded`); `--only <ids>`,
-   `--draft`, `--sheet out.png`. The Sellsword's 15 slots take ~1 min here at 32 samples.
+   `--draft`, `--sheet out.png`. The Sellsword's 15 slots take ~1 min here at 32 samples; the Ashcaller's fire
+   (volume noise, T118) is the slow part, see PLAN's table.
    `render_buildings.py` uses the same sun and passes and also writes
    `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
    The slice's houses (T81–T86): `PRESETS` `village_cottage`, `village_house`,

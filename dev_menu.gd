@@ -21,6 +21,7 @@ var pause_button: Button
 var time_note: Label
 var elite_button: Button
 var palette_button: Button
+var fire_button: Button
 var god_button: Button
 var light_box: VBoxContainer
 var light_note: Label
@@ -241,6 +242,7 @@ func _build_hero() -> void:
 		g.god_mode = god)
 	god_button.toggle_mode = true
 	palette_button = _cell(grid, "Palette: off", cycle_palette)   # T94
+	fire_button = _cell(grid, "Fire look: B", cycle_fire)   # T118: Flashfire and Wildfire, A or B
 	elite_button = _cell(grid, "Elite spawns", func() -> void: pass)
 	elite_button.toggle_mode = true
 	_cell(grid, "Clear", clear_spawns)
@@ -252,6 +254,11 @@ func cycle_palette() -> void:
 	g.inv.palette = (g.inv.palette + 1) % 3
 	g.inv.save()
 	palette_button.text = "Palette: " + ["off", "on", "on + dither"][g.inv.palette]
+
+
+func cycle_fire() -> void:   # T118: two sessions restarted it; the owner compares A (draft 4) and B (draft 5) in play
+	g.fx.flash_look = "a" if g.fx.flash_look == "b" else "b"
+	fire_button.text = "Fire look: " + g.fx.flash_look.to_upper()
 
 
 func level_change(d: int) -> void:

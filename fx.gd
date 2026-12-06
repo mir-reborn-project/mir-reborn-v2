@@ -1,8 +1,8 @@
 extends Node2D
 # Strike and spell effects in motion (EFFECTS.md; the mock-ups in tools/mockups/effects_*.png).
 # Made in main._ready as `fx` (fx.game = main). main.use_ability calls cast(); _process calls tick();
-# update_lights calls add_lights(). Textures are the named slots in fx/: the Sellsword's and the Ashcaller's rendered
-# in Blender (tools/render_fx.py, T117-T118: strips of frames, hframes), the Saltbinder's from tools/fx/gen_fx.py until T119.
+# update_lights calls add_lights(). Textures are the named slots in fx/: the Sellsword's rendered in Blender
+# (tools/render_fx.py, T117: strips of frames, hframes), the rest still from tools/fx/gen_fx.py until T118-T119.
 # Three layers: `ground` (flat on the floor, under the actors, lit by the world's light), the
 # actors' own y-sorted node (dust, water, afterimages: physical, so lit), and `glow` (above the
 # lighting pass, additive: runes, sparks, fire, lightning). Each glow throws a point light.
@@ -26,6 +26,7 @@ const TEX := {
 	"salt_ring": preload("res://fx/fx_salt_ring.png"), "hand": preload("res://fx/fx_hand.png"),
 }
 const RiseShader := preload("res://rise.gdshader")
+const Ash2 := preload("res://fx_ash2.gd")   # Ashcaller two (owner, 2026-12-06): Dev menu -> Hero
 const SWEEP_R := 84.0            # the smear's radius in fx_sweep's frames (render_fx.py: the blade's point at 88 px)
 const SWEEP_ARC := PI + 0.5      # the swing one strip of fx_sweep shows; Reaper turns it on round the rest
 const HERO_LOOK := ["texture", "region_enabled", "region_rect", "offset", "centered", "flip_h", "hframes", "vframes", "frame", "scale"]
@@ -74,6 +75,7 @@ var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
 var made := 0                    # parts made so far (tools/tests/fx.gd)
 var stone_shader: Shader
+var ash2                         # fx_ash2.gd: Ashcaller two, while its `on`
 
 
 func setup(g) -> void:
@@ -88,6 +90,7 @@ func setup(g) -> void:
 	game.add_child(layer)
 	glow = Node2D.new()
 	layer.add_child(glow)
+	ash2 = Ash2.new(self)
 
 
 # ---------------------------------------------------------------- small parts
@@ -302,6 +305,8 @@ func world(m: Dictionary) -> Vector2:
 func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -> void:
 	var from: Vector2 = game.grid_to_screen(game.draw_grid)
 	var lit := 5 if empowered else (stacks if marked else 0)
+	if ash2.on and ash2.cast(id, from, hits, lit, empowered):   # Ashcaller two (Dev menu)
+		return
 	match id:
 		"cleave":
 			cleave(from, hits, lit, empowered)
@@ -475,10 +480,7 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 	var aim := tgt + Vector2(0, -40)
 	var t := clampf(hand.distance_to(aim) / (1400.0 if fire else 900.0), 0.12 if fire else 0.28, 0.32 if fire else 0.45)
 	var ball := spr("fireball" if fire else "charm", glow, hand, Color.WHITE if fire else Color(core, 1.0))
-	if fire:   # fx_fireball: 8 frames at real size, the heart 20 px under the middle, its flame streaming behind
-		ball.hframes = 8
-		ball.offset = Vector2(0, -20)
-		ball.rotation = atan2(hand.x - aim.x, aim.y - hand.y)
+	ball.scale = Vector2.ONE * (0.45 if fire else 1.0)
 	if not fire:   # the charm glints as it turns: a small star at its heart (it is the same white as the burst)
 		var gl := spr("spark", ball, Vector2.ZERO, Color(1, 1, 1, 0.9))
 		gl.scale = Vector2.ONE * 0.9
@@ -488,7 +490,6 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 	var tw := ball.create_tween()
 	if fire:
 		tw.tween_property(ball, "position", aim, t)
-		tw.parallel().tween_property(ball, "frame", 7, t)
 	else:   # the charm glints along an arc
 		var arc := func(k: float) -> void:
 			ball.position = hand.lerp(aim, k) + Vector2(0, -50.0 * sin(PI * k))
@@ -529,22 +530,13 @@ func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> 
 func torch(parent: Node, at: Vector2, height: float, t: float, col := Color.WHITE) -> Sprite2D:
 	# a short torch of fire rising from the ground, its foot at `at`
 	var s := spr("torch", parent, at, col)
-	var k := randf_range(0.75, 1.15)   # no two alike: size, lean and pace
-	height *= k
-	t *= randf_range(0.85, 1.15)
-	s.rotation = randf_range(-0.14, 0.14)
-	s.set_meta("k", k)
 	s.hframes = 8
-	s.vframes = 2   # fx_torch: two rendered flames (rows), either way round, so a ring of them never repeats one
-	var row := randi() % 2
-	s.frame = row * 8
-	s.flip_h = randf() < 0.5
 	s.centered = false
 	s.offset = Vector2(-48, -92)
 	s.scale = Vector2(height / 92.0, 0.1)
 	var tw := s.create_tween().set_parallel(true)
 	tw.tween_property(s, "scale", Vector2(height / 92.0, height / 92.0), 0.12).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s, "frame", row * 8 + 7, t)
+	tw.tween_property(s, "frame", 7, t)
 	life(s, 0.02, t * 0.5, t * 0.5)
 	return s
 
@@ -553,87 +545,70 @@ func wildfire(tgt: Vector2) -> void:
 	var b := spr("burnt", ground, tgt, Color(1, 1, 1, 0.8), false)
 	b.scale = Vector2(0.6, 0.6 * FLAT)
 	life(b, 0.1, 1.2, 1.2)
-	var pn := flat(glow, tgt)   # a warm pool of light on the floor under the tongues (the mock-up's)
-	var pool := spr("glow", pn, Vector2.ZERO, Color(EMBER, 0.35))
-	pool.scale = Vector2.ONE * TX * 2.3 / 64.0
-	life(pn, 0.08, 0.35, 0.5)
-	for k in 18:   # small tongues round the target, ragged: no two at one distance, height or moment
-		var a := (k + randf_range(-0.3, 0.3)) * TAU / 18.0
-		var d := randf_range(0.72, 1.05)
-		var near := 0.75 + 0.25 * sin(a)   # the near side bigger
-		later(randf() * 0.1, func(): torch(glow, tgt + Vector2(cos(a), sin(a) * FLAT) * TX * d, randf_range(18.0, 30.0) * near, 0.6))
+	for k in 8:
+		var a := k * TAU / 8.0 + randf_range(-0.2, 0.2)
+		var near := 0.75 + 0.25 * sin(a)
+		torch(glow, tgt + Vector2(cos(a) * TX, sin(a) * TX * FLAT), 44.0 * near, 0.6)
 	light(tgt, 200.0, 1.0, EMBER, 0.8)
 
 
 # Flashfire: a straight, thick pillar falls from above the head and rolls out as a wave of fire,
-# dying back behind its crest; a torch of fire rises under each foe it passes. The wave is one rendered
-# flipbook (fx_fire_band, T118 draft 4: a body of fire, its crest a curtain, embers on a scorched middle).
-const WAVE_REACH := 3.5          # fx_fire_band is rendered at the power move's reach, 3.5 tiles ...
-const WAVE_STORED := 0.55        # ... at 0.55 of real size (render_fx.py WAVE_R, WAVE_K)
-
-
+# dying back behind its crest; a torch of fire rises under each foe it passes.
 func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	var R := float(game.talents.flash_range())
 	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
-	var w := 130.0 if emp else (112.0 if R >= 3.0 else 92.0)   # wide and soft, about 1.5x the hero (the mock-up's)
+	var w := 76.0 if emp else (62.0 if R >= 3.0 else 46.0)
 	var edge := GAS if emp else EMBER
-	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE)
+	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE if not emp else Color(0.85, 0.9, 1.0))
 	pil.centered = false
-	pil.hframes = 4   # fx_pillar: four frames of its flame streaming down
 	pil.scale = Vector2(w / 64.0, 0.0)
-	pil.create_tween().tween_property(pil, "frame", 3, 0.64)
 	var tw := pil.create_tween()
 	tw.tween_property(pil, "scale", Vector2(w / 64.0, (top + 20.0) / 256.0), 0.14).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.15)
 	tw.tween_property(pil, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(pil.queue_free)
-	var halo := spr("glow", glow, from + Vector2(0, -top * 0.45), Color(edge, 0.45))   # its soft heat round it (the power move's violet)
-	halo.scale = Vector2(w * 2.6 / 64.0, (top + 40.0) / 64.0)
-	life(halo, 0.12, 0.17, 0.35)
-	light(from, 260.0, 1.4, EMBER, 0.9)
+	light(from, 260.0, 1.4, edge, 0.9)
 	later(0.14, func():   # it lands
-		flash(from + Vector2(0, -10), EMBER_CORE, 1.4, 0.35)
+		flash(from + Vector2(0, -10), EMBER_CORE, 1.2, 0.3)
+		var band := spr("fire_band", ground, from, Color(EMBER, 0.75))   # the body stays orange; the power move's blue is at its edge
+		band.material = add_mat
 		var full := Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT)
+		band.scale = full * 0.15
+		var bt := band.create_tween().set_parallel(true)
+		bt.tween_property(band, "scale", full, 0.5).set_ease(Tween.EASE_OUT)
+		life(band, 0.02, 0.3, 0.45)
+		if emp:   # blue at the flames' edge, as a gas flame
+			var rim := spr("ring", ground, from, Color(GAS, 0.7))
+			rim.scale = full * 0.15 * 118.0 / 120.0
+			rim.create_tween().tween_property(rim, "scale", full * 118.0 / 120.0, 0.5).set_ease(Tween.EASE_OUT)
+			life(rim, 0.02, 0.25, 0.4)
 		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
 		b.scale = full * 0.55
 		life(b, 0.1, 1.4, 1.4)
-		var k := (R / WAVE_REACH) / WAVE_STORED
-		wave_sprite(from, k, Color.WHITE if not emp else Color(1.25, 1.2, 1.2))   # the power move hotter, whiter
-		if emp:   # and blue only at the flames' very edge, as a gas flame (the mock-up's thin violet fringe)
-			var rim := wave_sprite(from, k * 1.035, Color(GAS, 0.5))
-			rim.z_index = -1
-		light(from, maxf(260.0, R * TX * 2.0), 1.6, EMBER, 1.0)   # a wide warm glow on the floor
-		if emp:   # Cinders glyphs ride the crest in place of the orbs, dim
-			for j in 5:
-				var a := -PI / 2.0 + j * TAU / 5.0
-				var g := cell("cinders", j, 0)
+		var n := 12 if R >= 3.0 else 8
+		for k in n:   # flames riding the crest
+			var a := k * TAU / n
+			var fl := torch(glow, from, 40.0, 0.55, Color.WHITE if not emp else Color(0.8, 0.85, 1.0))
+			var ride := func(q: float) -> void:   # the crest is lower the further it runs
+				fl.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q
+				fl.scale = Vector2.ONE * lerpf(54.0, 30.0, q) / 92.0
+			fl.create_tween().tween_method(ride, 0.15, 1.0, 0.5).set_ease(Tween.EASE_OUT)
+		if emp:   # Cinders glyphs ride the crest in place of the orbs
+			for k in 5:
+				var a := -PI / 2.0 + k * TAU / 5.0
+				var g := cell("cinders", k, 0)
 				g.material = add_mat
-				g.modulate = Color(0.85, 0.82, 1.0, 0.6)   # pale, a violet cast (the mock-up's)
-				g.scale = Vector2.ONE * 0.45
+				g.modulate = GAS
+				g.scale = Vector2.ONE * 0.5
 				glow.add_child(g)
 				var ride_g := func(q: float) -> void:
-					g.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q + Vector2(0, -40)
+					g.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q + Vector2(0, -36)
 				g.create_tween().tween_method(ride_g, 0.15, 1.0, 0.5)
 				life(g, 0.05, 0.4, 0.3)
 		for h: Dictionary in hits:   # the fire from the feet up, as the wave reaches each foe
 			var p := world(h["m"])
 			var d := clampf(from.distance_to(p) / (R * TX), 0.0, 1.0)
 			later(0.5 * d, func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6)))
-
-
-func wave_sprite(at: Vector2, k: float, col: Color) -> Sprite2D:
-	# fx_fire_band played through: 7 frames rolling out over 0.5 s, 3 dying back over 0.45 s
-	var s := spr("fire_band", glow, at, col)
-	s.hframes = 5
-	s.vframes = 2
-	s.offset = Vector2(0, -16)   # the ring's middle sits 16 px under the frame's (render_fx.py WAVE_Y)
-	s.scale = Vector2.ONE * k
-	var tw := s.create_tween()
-	tw.tween_property(s, "frame", 6, 0.5)
-	tw.tween_property(s, "frame", 9, 0.45)
-	tw.tween_property(s, "modulate:a", 0.0, 0.15)
-	tw.tween_callback(s.queue_free)
-	return s
 
 
 # Shoulder Rush (EFFECTS.md 5c, second pass): blurred afterimages, a dust wake, skid marks; a
@@ -872,6 +847,8 @@ func brine_drop(parent: Node2D, col: Color) -> void:
 
 # A self-buff's lasting parts: the sigil above the head (glowing), the body effect (physical).
 func make_buff(kind: String, emp: bool) -> Node2D:
+	if kind == "ash" and ash2.on:   # Ashcaller two (Dev menu)
+		return ash2.make_buff(emp)
 	var root := Node2D.new()
 	glow.add_child(root)
 	var parts := {}
@@ -917,11 +894,11 @@ func make_buff(kind: String, emp: bool) -> Node2D:
 			var bk := Node2D.new()
 			game.actors.add_child(bk)
 			root.tree_exiting.connect(bk.queue_free)
-			var bs := spr("ash_back", bk, Vector2(0, -44), Color(0.9, 0.88, 0.85, 0.9), false)   # rendered grey, lit by the sun
+			var bs := spr("ash_back", bk, Vector2(0, -44), Color(0.66, 0.63, 0.6, 0.85), false)
 			var fr := Node2D.new()
 			game.actors.add_child(fr)
 			root.tree_exiting.connect(fr.queue_free)
-			var fs := spr("ash_front", fr, Vector2(0, -46), Color(0.9, 0.88, 0.85, 0.9), false)
+			var fs := spr("ash_front", fr, Vector2(0, -46), Color(0.66, 0.63, 0.6, 0.85), false)
 			for sp in [bs, fs]:
 				var tw := (sp as Node).create_tween().set_loops()
 				tw.tween_property(sp, "scale", Vector2(1.06, 0.94), 0.8).set_trans(Tween.TRANS_SINE)

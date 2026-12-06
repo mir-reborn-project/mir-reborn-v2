@@ -19,15 +19,19 @@ const CASES := [
 	["sellsword", "shoulder_rush", [], 0, [Vector2i(3, -3)], "Shoulder Rush"],
 	["sellsword", "shoulder_rush", ["battering_ram"], 5, [Vector2i(3, -3), Vector2i(4, -3), Vector2i(3, -4)], "Battering Ram, power move"],
 	["sellsword", "iron_skin", ["unbroken"], 0, [], "Iron Skin, Unbroken"],
-	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Firebolt, Wildfire, Cinders 3"],   # on the cavern floor (T118 draft 4: they stood in the wall)
+	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(4, -4), Vector2i(5, -4), Vector2i(4, -5)], "Firebolt, Wildfire, Cinders 3"],
 	["ashcaller", "flashfire", ["wide_ring"], 5, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Flashfire, Wide Ring, power move"],
 	["ashcaller", "ash_ward", ["burning_ward"], 0, [], "Ash Ward, Burning Ward"],
 	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(4, -4)], "Salt Charm, power move"],
 	["saltbinder", "brine_mend", ["salt_circle"], 0, [], "Brine Mend, Salt Circle"],
 	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
+	# Ashcaller two (owner, 2026-12-06; fx_ash2.gd): the other version of T118's fire, as the Dev menu switches it on
+	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Ashcaller two: Firebolt, Wildfire, Cinders 3", "ash2"],
+	["ashcaller", "flashfire", ["wide_ring"], 5, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Ashcaller two: Flashfire, Wide Ring, power move", "ash2"],
+	["ashcaller", "ash_ward", ["burning_ward"], 0, [], "Ashcaller two: Ash Ward, Burning Ward", "ash2"],
 ]
 const MOMENTS := [0.1, 0.32]
-var moments: Array = MOMENTS     # FX_MOMENTS=0.32,0.6 shoots two other moments (a wave at its reach)
+var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments (a wave at its reach)
 
 
 func _initialize() -> void:
@@ -54,6 +58,7 @@ func setup(c: Array) -> void:
 	g.target = AT
 	g.facing = "090"
 	g.inv.hero_class = c[0]
+	g.fx.ash2.on = c.size() > 6 and c[6] == "ash2"
 	g.talents.ranks.clear()
 	g.talents.ranks[c[1]] = 1
 	for x in c[2]:

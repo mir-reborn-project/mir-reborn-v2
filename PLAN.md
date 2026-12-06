@@ -8,7 +8,7 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** **T118 draft 4 awaits your verdict** (you asked "Do draft 4"; sheet `tools/mockups/fx_ashcaller_draft4.png`, Weatherby PASS on its second look). The pull request (T118) now carries draft 4's fire in the game (`fx/`, `fx.gd`): don't merge it until you have answered in that session. If it passes, that session finishes T118 (the rest of the Ashcaller's strips at full quality, `fx_ashcaller.png`, the card ticked) and pushes; if not, say what still looks wrong. Merge only on a green CI check.
+- **Before starting:** check that this session's pull request (T118) has a green CI check, then merge it (never merge a red one); it changes only `tools/`, `tools/mockups/` and this file, so CI may skip it and show no check: then merge it. **T118 STOPPED** after its three draft rounds (your answer on draft 3: "Closer to the mock-up"): the game keeps today's fire; the renderer and the drafts (`tools/mockups/fx_ashcaller_draft*.png`) are kept, and Gate 14 decides what to take from the mock-ups.
 - **Model:** top model
 - **Paste this as the first message:**
 
@@ -703,7 +703,7 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
     the pipeline list, the table of render times in PLAN's "Art cards").
 
 - [ ] **T118 The Ashcaller's effects, rendered** — model: top model
-  (budget 75) — `final` — **STOPPED 2026-12-06; restarted on the owner's "Do draft 4": draft 4 awaits the owner's verdict**
+  (budget 75) — `final` — **STOPPED 2026-12-06, held for Gate 14: do not start**
   (three draft rounds; owner on draft 3: "Closer to the mock-up". The drafts are
   `tools/mockups/fx_ashcaller_draft*.png`; the strips and `fx.gd` of draft 3 are
   in commit `e48dd68` on branch `ccr-ad4d2e15-xlh253`, the builders in

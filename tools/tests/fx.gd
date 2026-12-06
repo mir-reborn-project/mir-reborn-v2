@@ -19,7 +19,7 @@ const CASES := [
 	["sellsword", "shoulder_rush", [], 0, [Vector2i(3, -3)], "Shoulder Rush"],
 	["sellsword", "shoulder_rush", ["battering_ram"], 5, [Vector2i(3, -3), Vector2i(4, -3), Vector2i(3, -4)], "Battering Ram, power move"],
 	["sellsword", "iron_skin", ["unbroken"], 0, [], "Iron Skin, Unbroken"],
-	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(4, -4), Vector2i(5, -4), Vector2i(4, -5)], "Firebolt, Wildfire, Cinders 3"],
+	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Firebolt, Wildfire, Cinders 3"],   # on the cavern floor (T118 draft 4: they stood in the wall)
 	["ashcaller", "flashfire", ["wide_ring"], 5, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Flashfire, Wide Ring, power move"],
 	["ashcaller", "ash_ward", ["burning_ward"], 0, [], "Ash Ward, Burning Ward"],
 	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(4, -4)], "Salt Charm, power move"],
@@ -27,9 +27,12 @@ const CASES := [
 	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
 ]
 const MOMENTS := [0.1, 0.32]
+var moments: Array = MOMENTS     # FX_MOMENTS=0.32,0.6 shoots two other moments (a wave at its reach)
 
 
 func _initialize() -> void:
+	if not OS.get_environment("FX_MOMENTS").is_empty():
+		moments = Array(OS.get_environment("FX_MOMENTS").split(",")).map(func(v: String) -> float: return float(v))
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 
@@ -97,14 +100,14 @@ func _process(delta: float) -> bool:
 			var ok: bool = g.use_ability(c[1])
 			check(ok, "%s: cast" % c[5])
 			phase = 2
-			next_at = t + MOMENTS[0]
+			next_at = t + moments[0]
 		elif phase == 2:
 			check(g.fx.made > made, "%s: effect made (%d parts)" % [c[5], g.fx.made - made])
-			snap("%s  %.2f s" % [c[5], MOMENTS[0]])
+			snap("%s  %.2f s" % [c[5], moments[0]])
 			phase = 3
-			next_at = t + MOMENTS[1] - MOMENTS[0]
+			next_at = t + moments[1] - moments[0]
 		else:
-			snap("%s  %.2f s" % [c[5], MOMENTS[1]])
+			snap("%s  %.2f s" % [c[5], moments[1]])
 			step += 1
 			phase = 0
 			next_at = t + 2.6

@@ -4,12 +4,14 @@ extends SceneTree
 # Also checks a tap finds the tile under it on the slopes (screen_to_grid through the heights): "PASS taps".
 #   xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 --rendering-driver opengl3 \
 #     --path . -s tools/tests/hills_preview.gd
-# Shape the land in tools/gym_hills.py, run it, run this, look, adjust.
+# Shape the land in tools/gym_hills.py, run it, run this, look, adjust. GYM=gym_blend shoots tools/gym_blend.py's map
+# (the hills with the rock kit) from its own SHOTS.
 var g
 var t := 0.0
 var step := -1
 var next_at := 2.5
-var shots: Array = preload("res://data/gym_hills.gd").SHOTS.duplicate()
+var gym := OS.get_environment("GYM") if OS.get_environment("GYM") != "" else "gym_hills"
+var shots: Array = load("res://data/%s.gd" % gym).SHOTS.duplicate()
 func _initialize() -> void:
 	var only := OS.get_environment("SHOTS")
 	if only != "":
@@ -18,10 +20,10 @@ func _initialize() -> void:
 	root.add_child(g)
 func _process(delta: float) -> bool:
 	t += delta
-	if step == -1 and t > 1.0 and g.map_id != "gym_hills":
+	if step == -1 and t > 1.0 and g.map_id != gym:
 		g.daynight.paused = true
 		g.daynight.time = 0.5
-		g.load_map("gym_hills", "S")
+		g.load_map(gym, "S")
 		for sy in range(ceili(g.map_h / 16.0)):      # every sector, so the zoomed-out shots have no black
 			for sx in range(ceili(g.map_w / 16.0)):
 				if not g.world.built.has(Vector2i(sx, sy)):

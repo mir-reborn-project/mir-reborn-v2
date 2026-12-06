@@ -15,6 +15,7 @@
 
 const Cove := preload("res://data/gym_cove.gd")
 const Hills := preload("res://data/gym_hills.gd")
+const Blend := preload("res://data/gym_blend.gd")
 
 const GYMS := {
 	"gym_grounds12": {
@@ -271,6 +272,27 @@ const GYMS := {
 		"npcs": {"G": "sentry"},
 		"heights": Hills.HEIGHTS,
 		"rows": Hills.ROWS,
+	},
+	# The hills' heights with the rock kit's faces (sea cliffs, a band, tors), each piece on a flat pad: the rows, heights,
+	# rocks and shot tiles come from tools/gym_blend.py.
+	"gym_blend": {
+		"name": "Blend (heights + rocks)",
+		"theme": "saltmere",
+		"ambient": Color(1, 1, 1),
+		"respawns": false,
+		"default_ground": "grass",
+		"ground": {".": "grass", ",": "dirt", "_": "sand", "~": "water", "r": "rock_side"},
+		"impassable_ground": ["~"],
+		"ground_span": {"grass": 1.9, "dirt": 1.24, "sand": 3.0, "water": 8.0, "rock_side": 3.0},
+		"splat": {"relief": {"grass": 0.35, "dirt": 0.25, "sand": 0.2, "water": 0.0, "rock_side": 0.6},
+			"warp": 0.45, "warp_large": 1.2, "shore_calm": 1.0, "shore_warp": 0.22, "beach": ["sand"]},
+		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
+		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
+		"props": {"T": "tree", "b": "bush"},
+		"npcs": {"G": "sentry"},
+		"heights": Blend.HEIGHTS,
+		"rocks": Blend.ROCKS,
+		"rows": Blend.ROWS,
 	},
 	"gym_arena": {
 		"name": "Arena",

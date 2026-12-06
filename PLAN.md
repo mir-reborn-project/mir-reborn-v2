@@ -1324,6 +1324,7 @@ review may re-order these two against the dungeons.
 
 ## Parking lot (one line each; reviewed at gates)
 
+- `wildlife` flaked on CI (run 430, T114: "the hind ran from the hero: 5 tiles away, state flee") on a commit that changed only hero PNGs; it passed on run 429, in the local full run and 3 of 3 times here on the same commit; the failed job re-run: for Gate 13d (a timing margin in `wildlife.gd`).
 - The many-tailed fox (T113b, closed with fox.zip kept): draft 8's code passed the art lead and renders the full set here in ~10 min (the card's last bullet); fox.zip has no licence on record: for Gate 13d.
 - Budget (the Quartermaster's first report, CI run 392, T109): texture memory 79-80 MB in the province's barrows, about 80% of the 100 MB limit (WARN at run 392; 68 MB at T99, a step of 1-4 MB with each re-render card since); Saltmere loads in ~310 ms (CLAUDE.md: ~130); web build 106 MB (62 at run 151): for Gate 13d.
 

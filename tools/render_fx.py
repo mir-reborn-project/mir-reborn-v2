@@ -1130,57 +1130,146 @@ def fx_burst(samples):
 
 
 def fx_pillar(samples):
-    """Flashfire's pillar: a straight, thick column of fire falling (its grain streaming down), a white-hot core,
-    dissolving at the top; 4 frames of 64 x 256 seen level (fx.gd stretches it from above the head to the feet)."""
+    """Flashfire's pillar (T118 restart, owner: wide and soft, not a beam): a thick column of fire falling, about 1.5x
+    the hero's width, soft at its sides, white-hot down its core, its grain streaming down, dissolving at the top;
+    4 frames of 96 x 256 seen level (fx.gd stretches it from above the head to the feet)."""
     frames = []
     top, bot = 128 / PX_PER_M, -128 / PX_PER_M
     for k in range(4):
         q = k / 4
 
         def field(nt, M, p, x, y, z, q=q):
-            n1 = fnoise(nt, p, 2.6, 4.1 + q * 0.8, (0, 0, q * 1.8), 0.22, 4.0)
-            n2 = fnoise(nt, p, 6.5, 8.3 + q * 1.1, (0, 0, q * 2.6), 0.3, 5.0, 0.4)
-            r = M("ADD", M("DIVIDE", radial(M, x, y), 0.36), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.85))
-            f = M("ADD", M("SUBTRACT", 1.0, r), M("MULTIPLY", M("SUBTRACT", n2, 0.5), 1.2))
-            f = M("MULTIPLY", f, M("ADD", M("MULTIPLY", M("POWER", n2, 2.0), 2.2), 0.35))   # brighter and darker streaks
-            ends = M("MULTIPLY", M("MINIMUM", M("MULTIPLY", M("SUBTRACT", top, z), 1.6), 1.0),
+            n1 = fnoise(nt, p, 2.0, 4.1 + q * 0.8, (0, 0, q * 1.8), 0.3, 4.0)
+            n2 = fnoise(nt, p, 5.0, 8.3 + q * 1.1, (0, 0, q * 2.6), 0.35, 5.0, 0.5)
+            rr = radial(M, x, y)
+            r = M("ADD", M("POWER", M("DIVIDE", rr, 0.47), 1.4), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.45))
+            f = M("ADD", M("SUBTRACT", 1.0, r), M("MULTIPLY", M("SUBTRACT", n2, 0.5), 0.55))
+            f = M("MULTIPLY", f, M("ADD", M("MULTIPLY", n2, 0.6), 0.7))            # a soft grain, not streaks
+            core = M("SUBTRACT", 1.0, M("DIVIDE", rr, 0.17), clamp=True)
+            ends = M("MULTIPLY", M("MINIMUM", M("MULTIPLY", M("SUBTRACT", top, z), 1.4), 1.0),
                      M("MINIMUM", M("MULTIPLY", M("SUBTRACT", z, bot), 6.0), 1.0))
-            core = M("SUBTRACT", 1.0, M("DIVIDE", radial(M, x, y), 0.08), clamp=True)
-            ends = M("MULTIPLY", ends, M("MULTIPLY", M("SUBTRACT", 0.5, M("ABSOLUTE", x)), 7.0, clamp=True))
-            return M("MULTIPLY", M("ADD", M("MINIMUM", M("MULTIPLY", f, 0.95), 1.0), M("MULTIPLY", core, 0.0)),
+            ends = M("MULTIPLY", ends, M("MULTIPLY", M("SUBTRACT", 0.74, M("ABSOLUTE", x)), 6.0, clamp=True))
+            return M("MULTIPLY", M("ADD", M("MINIMUM", M("MULTIPLY", f, 0.85), 1.0), M("MULTIPLY", core, 0.45)),
                      M("MAXIMUM", ends, 0.0))
-        sc = scene(64, 256, "front", light=True, samples=samples, denoise=False)
-        fire_domain(fire_mat("pillar", field, 6.0), (0.5, 0.5, 2.0), (0, 0, 0), metres=True)
-        frames.append(render(sc, "pillar_%d" % k))
+        sc = scene(96, 256, "front", light=True, samples=samples, denoise=False)
+        fire_domain(fire_mat("pillar", field, 6.0), (0.75, 0.6, 2.0), (0, 0, 0), metres=True)
+        frames.append(burn(render(sc, "pillar_%d" % k), 0.85))
     return as_fire(frames, 0.99)
 
 
-def fx_fire_band(samples):
-    """Flashfire's wave seen from above: a band of fire bright at its crest and dying back toward the middle, the
-    crest's lip in a gentle scallop; 256 px top-down (fx.gd lays it 2:3 and grows it outward)."""
-    def field(nt, M, p, x, y, z):
-        r = radial(M, x, y)
-        th = M("ARCTAN2", y, x)
-        edge = M("MULTIPLY", M("ADD", M("MULTIPLY", M("SINE", M("MULTIPLY", th, 9.0)), 0.015), 1.0), 0.9)
-        n1 = fnoise(nt, p, 3.0, 2.0, (0, 0, 0), 1.0, 5.0, 0.6, 0.3)
-        pol = nt.nodes.new("ShaderNodeCombineXYZ")      # (angle, radius, height): tongues stretched outward
-        nt.links.new(M("MULTIPLY", th, 4.0), pol.inputs[0])
-        nt.links.new(M("MULTIPLY", r, 1.2), pol.inputs[1])
-        nt.links.new(z, pol.inputs[2])
-        n2 = fnoise(nt, pol.outputs[0], 3.0, 6.0, (0, 0, 0), 1.0, 5.0, 0.62, 0.4)
-        rn = M("ADD", M("DIVIDE", r, edge), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.22))
-        band = M("POWER", M("DIVIDE", M("SUBTRACT", rn, 0.42), 0.58, clamp=True), 1.5)
-        inside = M("LESS_THAN", rn, 1.0)
-        crest = M("EXPONENT", M("MULTIPLY", M("POWER", M("DIVIDE", M("SUBTRACT", rn, 0.95), 0.075), 2.0), -1.0))
-        f = M("MULTIPLY", band, inside)
-        f = M("MULTIPLY", f, M("ADD", M("MULTIPLY", M("POWER", n2, 2.2), 3.2), 0.12))
-        n3 = fnoise(nt, p, 26.0, 3.0, (0, 0, 0), 1.0, 3.0, 0.7)
-        f = M("MULTIPLY", f, M("MULTIPLY", M("SUBTRACT", n3, 0.18), 1.5, clamp=True))     # grain: ash and sparks in it
-        f = M("ADD", f, M("MULTIPLY", crest, M("ADD", M("MULTIPLY", n2, 0.5), 0.75)))   # owner, draft 2: a solid ring of fire
-        return M("MULTIPLY", f, M("SUBTRACT", 1.0, M("ABSOLUTE", z), clamp=True))
-    sc = scene(256, 256, "top", light=True, samples=samples, denoise=False)
-    fire_domain(fire_mat("band", field, 2.6), (128 / PX_PER_M, 128 / PX_PER_M, 0.2), (0, 0, 0))
-    return as_fire([render(sc, "band")], 0.98)
+WAVE_W, WAVE_H, WAVE_O = 288, 240, 140    # fx_wave's frame and its centre's row (the hero's feet at (144, 140))
+WAVE_R = 128 / PX_PER_M                   # the crest at full reach: 128 px across the screen (fx.gd scales it to R tiles)
+# per frame: the crest's reach (of WAVE_R), the flames' life (height and heat), how far the fire has died behind it
+WAVE_LIFE = [(0.2, 0.8, 0.0), (0.42, 1.0, 0.0), (0.6, 1.0, 0.0), (0.74, 1.0, 0.05), (0.85, 1.0, 0.1), (0.93, 0.95, 0.18),
+             (0.98, 0.88, 0.3), (1.0, 0.7, 0.5), (1.02, 0.48, 0.72), (1.03, 0.26, 0.9)]
+
+
+def burn(a, white=0.6):
+    """Overexposure: where the fire is thickest its colour runs to white-hot (film burns out), before as_fire."""
+    b = a[..., :3].max(-1, keepdims=True)
+    hot = np.clip((b - 0.8) / 1.0, 0, 1) * white
+    wh = np.array(lin(FIRE[-1][1]), np.float32)
+    a = a.copy()
+    a[..., :3] = a[..., :3] * (1 - hot) + wh * b * hot
+    return a
+
+
+def fx_wave(samples):
+    """Flashfire's wave (T118 restart, owner: "a ring burner on a stove"; the mock-up's body of fire): 10 frames of
+    288 x 240 from the game's camera, the hero's feet at (144, 140). One volume: the crest a continuous curtain of
+    uneven height, its lip leaning out, white-hot at its foot; behind it a band about a third of the reach deep, packed
+    with flames of every size, shrinking and scattering inward to embers on a scorched middle; a warm glow on the floor
+    under it and a little past it. The crest runs out over frames 0-6 (fx.gd scales between them) and dies over 7-9."""
+    frames = []
+    for k, (reach, life, dead) in enumerate(WAVE_LIFE):
+        q = k / 9
+        Rc = WAVE_R * reach
+        D = max(0.42 * Rc, 0.22)                 # the band's depth behind the crest
+        H0 = 0.95 * life                         # the crest's flames, at their tallest (a hero is 1.83 m)
+
+        def field(nt, M, p, x, y, z, Rc=Rc, D=D, H0=H0, q=q, life=life, dead=dead):
+            r = radial(M, x, y)
+            n_w = fnoise(nt, p, 1.6, 2.2 + q * 0.9, (0, 0, 0), 1.0, 3.0)
+            re = M("ADD", M("SUBTRACT", r, M("MULTIPLY", z, 0.24)), M("MULTIPLY", M("SUBTRACT", n_w, 0.5), 0.14))
+            s = M("DIVIDE", M("SUBTRACT", Rc, re), D)                        # 0 at the crest, 1 at the band's inner edge
+            sc = M("MINIMUM", M("MAXIMUM", s, 0.0), 1.0)
+            ins = M("SUBTRACT", 1.0, M("DIVIDE", M("SUBTRACT", re, Rc), 0.05), clamp=True)
+            ru = M("MAXIMUM", r, 0.05)                                       # the direction round the ring alone
+            ang = nt.nodes.new("ShaderNodeCombineXYZ")
+            nt.links.new(M("MULTIPLY", M("DIVIDE", x, ru), 2.6), ang.inputs[0])
+            nt.links.new(M("MULTIPLY", M("DIVIDE", y, ru), 2.6), ang.inputs[1])
+            n_a = fnoise(nt, ang.outputs[0], 1.0, 4.1 + q * 0.6, (0, 0, 0), 1.0, 3.0, 0.6)
+            hvar = M("ADD", M("MULTIPLY", n_a, 1.4), -0.1)                   # uneven heights along the crest
+            # licks: every point pushed sideways by noise, more the higher it is
+            wn = nt.nodes.new("ShaderNodeTexNoise")
+            wn.noise_dimensions = "4D"
+            wn.inputs["Scale"].default_value = 3.2
+            wn.inputs["Detail"].default_value = 3.0
+            wn.inputs["W"].default_value = 11.0 + q * 2.6
+            mp = nt.nodes.new("ShaderNodeMapping")
+            mp.inputs["Location"].default_value = (0, 0, -q * 3.0)
+            mp.inputs["Scale"].default_value = (1.0, 1.0, 0.5)
+            nt.links.new(p, mp.inputs["Vector"])
+            nt.links.new(mp.outputs[0], wn.inputs["Vector"])
+            off = nt.nodes.new("ShaderNodeVectorMath")
+            off.operation = "SUBTRACT"
+            nt.links.new(wn.outputs["Color"], off.inputs[0])
+            off.inputs[1].default_value = (0.5, 0.5, 0.5)
+            sc_off = nt.nodes.new("ShaderNodeVectorMath")
+            sc_off.operation = "SCALE"
+            nt.links.new(off.outputs[0], sc_off.inputs[0])
+            nt.links.new(M("ADD", M("MULTIPLY", z, 0.5), 0.02), sc_off.inputs["Scale"])
+            wv = nt.nodes.new("ShaderNodeVectorMath")
+            wv.operation = "ADD"
+            nt.links.new(p, wv.inputs[0])
+            nt.links.new(sc_off.outputs[0], wv.inputs[1])
+            n2 = fnoise(nt, p, 4.0, 8.7 + q * 2.3, (0, 0, -q * 3.4), 0.36, 5.0, 0.62)
+            # the crest: a continuous curtain, tallest and thickest at the crest's line
+            cr = M("EXPONENT", M("MULTIPLY", M("POWER", M("DIVIDE", M("MAXIMUM", s, 0.0), 0.22), 2.0), -1.0))
+            Hc = M("MAXIMUM", M("MULTIPLY", M("MULTIPLY", hvar, M("ADD", M("MULTIPLY", cr, 0.75), 0.25)), H0 * 1.15), 0.02)
+            hc = M("DIVIDE", z, Hc)
+            fc = M("ADD", M("SUBTRACT", 1.0, hc), M("MULTIPLY", M("SUBTRACT", n2, 0.5), M("ADD", M("MULTIPLY", hc, 2.6), 0.2)))
+            fc = M("MULTIPLY", M("MULTIPLY", M("MINIMUM", M("MULTIPLY", fc, 1.5), 1.0), M("ADD", M("MULTIPLY", cr, 0.8), 0.2)),
+                   M("SUBTRACT", 1.0, M("MULTIPLY", M("MINIMUM", hc, 1.0), 0.55)))
+            # behind it, flames of every size, one to a cell: dense at the crest, fewer and smaller inward
+            vo = nt.nodes.new("ShaderNodeTexVoronoi")
+            vo.voronoi_dimensions = "2D"
+            vo.inputs["Scale"].default_value = 7.5
+            nt.links.new(wv.outputs[0], vo.inputs["Vector"])
+            sepc = nt.nodes.new("ShaderNodeSeparateColor")
+            nt.links.new(vo.outputs["Color"], sepc.inputs[0])
+            rnd, rnd2 = sepc.outputs[0], sepc.outputs[1]
+            dens = M("SUBTRACT", 1.0 - 0.35 * dead, M("MULTIPLY", sc, 0.62))
+            here = M("MULTIPLY", M("LESS_THAN", rnd2, dens), M("LESS_THAN", s, 1.15))
+            Hf = M("MULTIPLY", M("MULTIPLY", M("POWER", M("SUBTRACT", 1.0, sc), 1.0), M("ADD", M("MULTIPLY", rnd, 0.95), 0.25)), H0 * 0.85)
+            Hf = M("MAXIMUM", Hf, 0.02)
+            hf = M("DIVIDE", z, Hf)
+            wf = M("MULTIPLY", M("MULTIPLY", Hf, 0.3), M("POWER", M("SUBTRACT", 1.0, hf, clamp=True), 0.7))
+            ff = M("SUBTRACT", 1.0, M("DIVIDE", M("DIVIDE", vo.outputs["Distance"], 7.5), M("MAXIMUM", wf, 0.002)))
+            ff = M("ADD", ff, M("MULTIPLY", M("SUBTRACT", n2, 0.5), 0.6))
+            ff = M("MULTIPLY", M("MULTIPLY", M("MINIMUM", M("MULTIPLY", ff, 2.4), 1.0), here),
+                   M("SUBTRACT", 1.0, M("ADD", M("MULTIPLY", M("MINIMUM", hf, 1.0), 0.45), M("MULTIPLY", sc, 0.1)), clamp=True))
+            heat = M("MULTIPLY", M("MAXIMUM", fc, ff), M("MULTIPLY", ins, life))
+            heat = M("MULTIPLY", heat, M("GREATER_THAN", z, 0.0))
+            # the floor's glow: under the band and a little past the crest, a thin layer of hot air
+            past = M("EXPONENT", M("MULTIPLY", M("POWER", M("DIVIDE", M("MAXIMUM", M("SUBTRACT", r, Rc), 0.0), 0.45), 2.0), -1.0))
+            under = M("SUBTRACT", 1.0, M("MULTIPLY", M("MAXIMUM", M("SUBTRACT", s, 0.35), 0.0), 1.4), clamp=True)
+            layer = M("MULTIPLY", M("EXPONENT", M("MULTIPLY", M("ABSOLUTE", z), -12.0)), M("MINIMUM", past, under))
+            heat = M("MAXIMUM", heat, M("MULTIPLY", layer, 0.26 * (0.4 + 0.6 * life)))
+            # embers on the scorched middle and in the dying band
+            n_e = fnoise(nt, p, 6.0, 3.3 + q * 4.0, (0, 0, 0), 1.0, 2.0, 0.5)
+            emb = M("MULTIPLY", M("MULTIPLY", M("SUBTRACT", n_e, 0.64), 6.0, clamp=True),
+                    M("EXPONENT", M("MULTIPLY", M("ABSOLUTE", z), -30.0)))
+            emb = M("MULTIPLY", emb, M("MULTIPLY", M("LESS_THAN", re, Rc), M("MINIMUM", M("MULTIPLY", sc, 1.5), 1.0)))
+            return M("MAXIMUM", heat, M("MULTIPLY", emb, 0.85 * (0.5 + 0.5 * life)))
+        sc = scene(WAVE_W, WAVE_H, "game", light=True, samples=samples, denoise=False)
+        sc.camera.data.shift_y = (WAVE_O - WAVE_H / 2) / WAVE_W
+        half = WAVE_R * 1.12 + 0.25
+        fire_domain(fire_mat("wave", field, 7.0), (half, half, 0.7), (0, 0, 0.6), metres=True)
+        bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)   # object coordinates are the world's
+        frames.append(burn(render(sc, "wave_%d" % k)))
+    a = as_fire(frames, 0.995)
+    return np.concatenate([a[:, :WAVE_W * 5], a[:, WAVE_W * 5:]], 0)
 
 
 def blur_noise(shape, sigma, rng):
@@ -1352,15 +1441,15 @@ FX = {   # slot -> (builder, in the card's draft)
     "burst": (fx_burst, True),
     "torch": (fx_torch, True),
     "pillar": (fx_pillar, True),
-    "fire_band": (fx_fire_band, True),
+    "wave": (fx_wave, True),
     "burnt": (fx_burnt, True),
     "ash_front": (fx_ash_front, True),
     "ash_back": (fx_ash_back, True),
     "runes_cinders": (fx_runes_cinders, True),
 }
 LIGHT = {"sweep", "runes_fury", "bolt", "column", "spikes", "glow", "spark", "sigils", "ring", "ring_outer",
-         "fireball", "burst", "torch", "pillar", "fire_band", "runes_cinders"}
-ASHCALLER = ["fireball", "burst", "torch", "pillar", "fire_band", "burnt", "ash_front", "ash_back", "runes_cinders", "sigils"]
+         "fireball", "burst", "torch", "pillar", "wave", "runes_cinders"}
+ASHCALLER = ["fireball", "burst", "torch", "pillar", "wave", "burnt", "ash_front", "ash_back", "runes_cinders", "sigils"]
 
 
 def contact_sheet(paths, out):

@@ -12,10 +12,15 @@ same size and frame count.
   `fx_stone` and `fx_grit` wear Poly Haven's `boulder_01` scan's photo (CC0, https://polyhaven.com/a/boulder_01);
   `fx_cracks` and `fx_skid` the Warrens' own floor photo (`tiles/warrens/floor.png`, see `tiles/CREDITS.md`).
 
-**Still from `tools/fx/gen_fx.py`** until T118 (the Ashcaller) and T119 (the Saltbinder) render them:
+- The Ashcaller's (T118): `fx_torch` (8 x 2 variants), `fx_fireball` (8), `fx_burst` (8), `fx_pillar` (4),
+  `fx_wave` (10, Flashfire's wave whole), `fx_runes_cinders` (the owner's Cinders glyphs, `fxlib.py`'s `GLYPHS`) and the second row of
+  `fx_sigils` (Ash Ward): light. Every flame is volume noise through one flame shader (`fire_mat`, the `FIRE` ramp).
+  `fx_burnt` (soot, crazed charcoal, a ring of ash and charred lumps wearing `boulder_01`'s photo, blackened),
+  `fx_ash_front`, `fx_ash_back` (strands of ash): the physical layer, lit by the game's sun.
 
-- `fx_fireball`, `fx_burst`, `fx_torch`: "Fire and spell animations" (CC0), https://opengameart.org/content/fire-and-spell-animations
-- the Ashcaller's and the Saltbinder's rows of `fx_sigils`, `fx_runes_cinders`, `fx_runes_tithe`, the pillar, the fire
-  band, `fx_burnt`, the charm, shards, drop, pool, ash, salt ring and hand: drawn in code.
+**Still from `tools/fx/gen_fx.py`** until T119 (the Saltbinder) renders them:
 
-Kenney's Particle Pack (`fx_smoke_*`) is gone: `fx_dust` replaced it (T117).
+- the Saltbinder's row of `fx_sigils`, `fx_runes_tithe`, the charm, shards, drop, pool, salt ring and hand: drawn in code.
+
+Kenney's Particle Pack (`fx_smoke_*`) is gone: `fx_dust` replaced it (T117). OpenGameArt's "Fire and spell animations"
+(`fx_fireball`, `fx_burst`, `fx_torch`) is gone: rendered in its place (T118).

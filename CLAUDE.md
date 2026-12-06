@@ -191,8 +191,15 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `update_lights` `fx.add_lights(add)`. Three layers: `fx.ground` (flat on the floor under the actors: rune rings,
   pools, cracks, fire band), the actors' y-sorted node (dust, afterimages, drops: physical), `fx.glow` (a CanvasLayer
   above the lighting pass, additive: sparks, fire, lightning, sigils); glows throw point lights. Tweens and one-shot
-  `CPUParticles2D`, no flipbook atlas yet. Textures are named slots in `fx/` (`tools/fx/gen_fx.py`, from the mock-ups'
-  code; credits in `fx/CREDITS.md`). Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
+  `CPUParticles2D`. Textures are named slots in `fx/` (credits in `fx/CREDITS.md`): T117 renders the Sellsword's in
+  Blender (`tools/render_fx.py`; never repaint them with `tools/fx/gen_fx.py`, which still makes the other two classes'
+  until T118-T119) as strips played by `hframes`/`vframes`: `fx_sweep` (Cleave's smear, 8 frames through `SWEEP_ARC`,
+  Reaper turns it on round the full turn), `fx_bolt`/`fx_column`/`fx_spikes` (a glow row over a core row; `bolt()` and
+  `spikes()` draw them as sprites stretched foot to tip, flickering to a second shape: no `Line2D`), `fx_dust` (8 frames,
+  two variants: `smoke_puff`; Kenney's smoke is gone), `fx_grit` (`grit()`; `spray`'s `"frames"` gives each particle a
+  frame, `"align"` turns sparks along their flight), `fx_cracks` (stone, then glow), `fx_skid` and `fx_stone` (Iron Skin:
+  `stone_ghost` copies the hero's frame every tick, `HERO_LOOK`, and `STONE_CODE` maps the stone on it, his feet at its
+  foot; the power move's crimson cracks a second ghost in `glow`). Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
   sentries' shots; `fire_rings` is no longer filled). Rules unchanged: Reaper still strikes within 1 tile, as `data/talents.gd` says.
 - `crew.gd` (owner request, 2026-12-03) — the Drowned Captain and his sailors, the Binding tree's familiar (EFFECTS.md 5d;
   Bind the Drowned is gone; the ability keeps the id `bind_drowned`, Grasping Deep replaced Two Bound). `main._ready` makes
@@ -449,6 +456,10 @@ Rebuild order:
    in code. Each sprite is rendered three times: model, sun shadow, contact
    darkening. `--sheet out.png` writes a contact sheet for checking sizes.
    `"id:mesh_prefix"` picks one model out of a multi-variant file).
+   `render_fx.py` (T117) → `fx/fx_<id>.png`, the abilities' effects as strips of frames: the game's camera, or
+   top-down for what fx.gd lays flat, or level for the sigils; a light pass (emission on black, stored as alpha) and
+   a solid pass (sun-lit, alpha); the owner's glyphs read from `tools/fx/` by parsing (`recorded`); `--only <ids>`,
+   `--draft`, `--sheet out.png`. The Sellsword's set took ~1 min here at 8 samples.
    `render_buildings.py` uses the same sun and passes and also writes
    `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
    The slice's houses (T81–T86): `PRESETS` `village_cottage`, `village_house`,

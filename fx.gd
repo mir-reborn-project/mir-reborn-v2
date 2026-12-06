@@ -1,15 +1,18 @@
 extends Node2D
 # Strike and spell effects in motion (EFFECTS.md; the mock-ups in tools/mockups/effects_*.png).
 # Made in main._ready as `fx` (fx.game = main). main.use_ability calls cast(); _process calls tick();
-# update_lights calls add_lights(). Textures are the named slots in fx/ (tools/fx/gen_fx.py).
+# update_lights calls add_lights(). Textures are the named slots in fx/: the Sellsword's rendered in Blender
+# (tools/render_fx.py, T117: strips of frames, hframes), the rest still from tools/fx/gen_fx.py until T118-T119.
 # Three layers: `ground` (flat on the floor, under the actors, lit by the world's light), the
 # actors' own y-sorted node (dust, water, afterimages: physical, so lit), and `glow` (above the
 # lighting pass, additive: runes, sparks, fire, lightning). Each glow throws a point light.
 
 const TEX := {
 	"glow": preload("res://fx/fx_glow.png"), "spark": preload("res://fx/fx_spark.png"),
-	"smoke1": preload("res://fx/fx_smoke_1.png"), "smoke2": preload("res://fx/fx_smoke_2.png"),
-	"smoke3": preload("res://fx/fx_smoke_3.png"), "smoke4": preload("res://fx/fx_smoke_4.png"),
+	"dust": preload("res://fx/fx_dust.png"), "grit": preload("res://fx/fx_grit.png"),
+	"bolt": preload("res://fx/fx_bolt.png"), "column": preload("res://fx/fx_column.png"),
+	"spikes": preload("res://fx/fx_spikes.png"), "stone": preload("res://fx/fx_stone.png"),
+	"skid": preload("res://fx/fx_skid.png"),
 	"fury": preload("res://fx/fx_runes_fury.png"), "cinders": preload("res://fx/fx_runes_cinders.png"),
 	"tithe": preload("res://fx/fx_runes_tithe.png"), "ring": preload("res://fx/fx_ring.png"),
 	"ring_outer": preload("res://fx/fx_ring_outer.png"), "sweep": preload("res://fx/fx_sweep.png"),
@@ -23,6 +26,25 @@ const TEX := {
 	"salt_ring": preload("res://fx/fx_salt_ring.png"), "hand": preload("res://fx/fx_hand.png"),
 }
 const RiseShader := preload("res://rise.gdshader")
+const SWEEP_R := 84.0            # the smear's radius in fx_sweep's frames (render_fx.py: the blade's point at 88 px)
+const SWEEP_ARC := PI + 0.5      # the swing one strip of fx_sweep shows; Reaper turns it on round the rest
+const HERO_LOOK := ["texture", "region_enabled", "region_rect", "offset", "centered", "flip_h", "hframes", "vframes", "frame", "scale"]
+# Iron Skin's stone over the body (fx_stone: the stone, then its cracks alone) mapped on the hero's own frame, his
+# feet at the stone's bottom edge; `lit` draws only the cracks, in `tint` (the power move's crimson).
+const STONE_CODE := """shader_type canvas_item;
+uniform sampler2D stone : source_color, filter_linear;
+uniform float lit = 0.0;
+uniform vec4 tint : source_color = vec4(1.0);
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float body = texture(TEXTURE, UV).a;
+	vec2 q = clamp(vec2(lp.x / 128.0 + 0.5, lp.y / 120.0 + 1.0), vec2(0.004), vec2(0.996));
+	vec4 s = texture(stone, vec2(q.x * 0.5, q.y));
+	float c = texture(stone, vec2(0.5 + q.x * 0.5, q.y)).a;
+	COLOR = lit > 0.5 ? vec4(tint.rgb, c * s.a * body * tint.a) : vec4(s.rgb, s.a * body * 0.92);
+}
+"""
 const FLAT := 2.0 / 3.0          # the floor's squash (a 96 x 64 tile)
 const TX := 68.0                 # one tile's radius on screen, as the mock-ups measure it
 # Colours (EFFECTS.md section 6): each class's body, its runes, and its power move one step further.
@@ -51,6 +73,7 @@ var lights: Array = []           # {pos, r, s, col, t, life}
 var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
 var made := 0                    # parts made so far (tools/tests/fx.gd)
+var stone_shader: Shader
 
 
 func setup(g) -> void:
@@ -157,8 +180,18 @@ func spray(parent: Node, at: Vector2, tex: String, n: int, o: Dictionary) -> CPU
 	g.set_color(0, c)
 	g.set_color(1, Color(c, 0.0))
 	p.color_ramp = g
-	if bool(o.get("add", true)):
+	if o.has("frames"):   # a rendered strip: each particle shows one of its frames
+		var mat := CanvasItemMaterial.new()
+		mat.particles_animation = true
+		mat.particles_anim_h_frames = int(o["frames"])
+		mat.particles_anim_v_frames = int(o.get("vframes", 1))
+		if bool(o.get("add", true)):
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = mat
+		p.anim_offset_max = 1.0
+	elif bool(o.get("add", true)):
 		p.material = add_mat
+	p.particle_flag_align_y = bool(o.get("align", false))
 	parent.add_child(p)
 	p.emitting = true
 	if p.one_shot:
@@ -167,7 +200,13 @@ func spray(parent: Node, at: Vector2, tex: String, n: int, o: Dictionary) -> CPU
 
 
 func sparks(at: Vector2, col: Color, n := 12, speed := 120.0) -> void:
-	spray(glow, at, "spark", n, {"col": col, "v0": speed * 0.3, "v1": speed, "s0": 0.25, "s1": 0.5, "life": 0.4})
+	spray(glow, at, "spark", n, {"col": col, "v0": speed * 0.3, "v1": speed, "s0": 0.45, "s1": 0.8, "life": 0.4, "align": true})
+
+
+# Grit and stone chips knocked loose (fx_grit: four rendered chips), falling among the actors.
+func grit(at: Vector2, n: int, col := Color(0.86, 0.82, 0.76), dir := Vector2(0, -1), spread := 70.0) -> void:
+	spray(game.actors, at, "grit", n, {"frames": 4, "add": false, "col": col, "v0": 40.0, "v1": 120.0, "dir": dir,
+			"spread": spread, "gravity": Vector2(0, 340), "damp": 20.0, "s0": 0.25, "s1": 0.42, "life": 0.55})
 
 
 func flash(at: Vector2, col: Color, size := 1.0, t := 0.22) -> void:
@@ -185,11 +224,17 @@ func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2
 	var n := Node2D.new()
 	n.position = at
 	game.actors.add_child(n)
-	var s := spr("smoke%d" % (randi() % 4 + 1), n, Vector2(0, -size * 30.0), col, false)
-	s.scale = Vector2(size * 0.55, size * 0.36)
-	s.rotation = randf() * TAU
+	var s := spr("dust", n, Vector2.ZERO, col, false)   # fx_dust: 8 frames billowing out, two variants (rows)
+	s.hframes = 8
+	s.vframes = 2
+	var row := randi() % 2
+	s.frame = row * 8
+	s.centered = false
+	s.offset = Vector2(-64, -104)
+	s.scale = Vector2.ONE * size * 0.72
 	var tw := n.create_tween().set_parallel(true)
-	tw.tween_property(s, "scale", s.scale * grow, t).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "scale", s.scale * (1.0 + (grow - 1.0) * 0.4), t).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "frame", row * 8 + 7, t)
 	tw.tween_property(n, "position", at + drift, t).set_ease(Tween.EASE_OUT)
 	life(s, 0.05, t * 0.3, t * 0.7)
 	later(t + 0.1, n.queue_free)
@@ -289,14 +334,18 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 	var chest := from + Vector2(0, -38)
 	var f := flat(glow, chest)
 	f.scale = Vector2(1.0, 0.6)
-	var sw := spr("sweep", f, Vector2.ZERO, arc_col)
+	var sw := spr("sweep", f, Vector2.ZERO, arc_col)   # fx_sweep: the blade's smear, 8 frames through SWEEP_ARC
+	sw.hframes = 8
 	var r := 150.0 if reap else 104.0
-	sw.scale = Vector2.ONE * r / 102.0
-	var turn := TAU - 0.35 if reap else PI + 0.5
-	sw.rotation = face - turn * 0.5
+	sw.scale = Vector2.ONE * r / SWEEP_R
+	var turn := TAU - 0.35 if reap else SWEEP_ARC
+	sw.rotation = face - (turn - SWEEP_ARC) * 0.5
 	var t_swing := 0.3 if reap else 0.16
-	sw.create_tween().tween_property(sw, "rotation", face + turn * 0.5, t_swing).set_ease(Tween.EASE_OUT)
-	life(sw, 0.02, t_swing * 0.6, 0.22)
+	var tw := sw.create_tween().set_parallel(true)
+	tw.tween_property(sw, "frame", 7, t_swing + 0.14)
+	if reap:   # the full turn: the strip turns on round the rest of it
+		tw.tween_property(sw, "rotation", face + (turn - SWEEP_ARC) * 0.5, t_swing + 0.14)
+	life(sw, 0.02, t_swing + 0.06, 0.12)
 	later(t_swing + 0.4, f.queue_free)
 	light(from, 240.0, 0.9, arc_col, t_swing + 0.2)
 	var rune_col := CRIMSON if emp else FURY
@@ -317,7 +366,7 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
 		var p := world(m) + Vector2(0, -50)
-		later(t_swing * 0.5, func(): flash(p, GOLD_CORE if not emp else CRIMSON_CORE, 0.5, 0.18); sparks(p, arc_col, 10))
+		later(t_swing * 0.5, func(): flash(p, GOLD_CORE if not emp else CRIMSON_CORE, 0.5, 0.18); sparks(p, arc_col, 10); grit(p + Vector2(0, 12), 5))
 	if reap:
 		thunder(from, fv, hits, emp)
 
@@ -327,49 +376,72 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 func thunder(from: Vector2, fv: Vector2, hits: Array, emp: bool) -> void:
 	var col := CRIMSON if emp else VIOLET
 	var core := Color(1.0, 0.88, 0.85) if emp else Color(1.0, 0.98, 1.0)
-	for k in 5:   # the column, growing
-		later(k * 0.05, func():
-			var a := randf() * TAU
-			var base := from + Vector2(cos(a) * 30.0, sin(a) * 11.0)
-			bolt(base, from + Vector2(randf_range(-16, 16), -90.0 - k * 22.0), col, core, 0.18, 0.12))
+	var cg := Node2D.new()   # the column (fx_column: 8 frames), gathering round him through the turn
+	cg.position = from
+	glow.add_child(cg)
+	for row in 2:
+		var c := spr("column", cg, Vector2.ZERO, Color(col, 0.9) if row == 0 else core)
+		c.hframes = 8
+		c.vframes = 2
+		c.frame = row * 8
+		c.centered = false
+		c.offset = Vector2(-48, -200)
+		c.create_tween().tween_property(c, "frame", row * 8 + 7, 0.3)
+	life(cg, 0.02, 0.27, 0.1)
+	light(from + Vector2(0, -60), 160.0, 0.8, col, 0.4)
 	var imp := from + fv.normalized() * 62.0
 	later(0.32, func():
-		bolt(imp + Vector2(randf_range(-40, 40), -420.0), imp, col, core, 0.3, 0.16, 3.0)
+		bolt(imp, imp + Vector2(randf_range(-40, 40), -420.0), col, core, 0.3)
 		flash(imp + Vector2(0, -10), Color(col, 1.0), 1.6, 0.35)
+		grit(imp, 10)
 		var dir := top_angle(fv)
 		for i in 6:   # the cone, crawling over the floor
 			var a := dir + randf_range(-0.68, 0.68)
 			var reach := TX * randf_range(2.6, 4.0)
-			bolt(imp, imp + Vector2(cos(a), sin(a) * FLAT) * reach, col, core, 0.35, 0.1, 2.0)
+			bolt(imp, imp + Vector2(cos(a), sin(a) * FLAT) * reach, col, core, 0.35, 0.55)
 		for h: Dictionary in hits:   # spikes from the ground under each foe struck
 			var p := world(h["m"])
 			later(randf_range(0.04, 0.14), func():
-				for j in 3:
-					bolt(p + Vector2(randf_range(-12, 12), 2), p + Vector2(randf_range(-20, 20), -randf_range(96, 122)), col, core, 0.25, 0.14)
+				spikes(p, col, core, 0.25)
 				light(p, 150.0, 1.0, col, 0.35)))
 
 
-func bolt(a: Vector2, b: Vector2, col: Color, core: Color, t: float, rough := 0.16, width := 2.5) -> void:
-	var pts := PackedVector2Array([a, b])
-	for depth in 5:
-		var nxt := PackedVector2Array()
-		for i in pts.size() - 1:
-			var p0 := pts[i]
-			var p1 := pts[i + 1]
-			var n := (p1 - p0).orthogonal().normalized()
-			nxt.append(p0)
-			nxt.append((p0 + p1) * 0.5 + n * randf_range(-1.0, 1.0) * rough * p0.distance_to(p1))
-		nxt.append(pts[pts.size() - 1])
-		pts = nxt
-	for pass_ in 2:
-		var l := Line2D.new()
-		l.points = pts
-		l.width = width * (3.0 if pass_ == 0 else 0.8)
-		l.default_color = Color(col, 0.55) if pass_ == 0 else core
-		l.joint_mode = Line2D.LINE_JOINT_ROUND
-		l.material = add_mat
-		glow.add_child(l)
-		life(l, 0.01, t * 0.4, t * 0.6)
+# One bolt (fx_bolt: four shapes, a glow row over a core row), drawn up from `foot`, turned and stretched to reach
+# `tip`; it jumps to another shape halfway, as lightning flickers.
+func bolt(foot: Vector2, tip: Vector2, col: Color, core: Color, t: float, thin := 1.0) -> void:
+	var d := tip - foot
+	var n := Node2D.new()
+	n.position = foot
+	n.rotation = atan2(d.y, d.x) + PI / 2.0
+	var stretch := d.length() / 432.0
+	n.scale = Vector2(clampf(stretch * 1.5, 0.45, 1.0) * thin, stretch)
+	glow.add_child(n)
+	strip_flicker(n, "bolt", 4, Vector2(-40, -432), col, core, t)
+	life(n, 0.01, t * 0.4, t * 0.6)
+
+
+# Lightning spiking up from the floor under a foe (fx_spikes: six clusters of three jagged bolts).
+func spikes(p: Vector2, col: Color, core: Color, t: float) -> void:
+	var n := Node2D.new()
+	n.position = p + Vector2(0, 2)
+	glow.add_child(n)
+	strip_flicker(n, "spikes", 6, Vector2(-32, -138), col, core, t)
+	life(n, 0.01, t * 0.5, t * 0.5)
+
+
+func strip_flicker(n: Node2D, tex: String, count: int, off: Vector2, col: Color, core: Color, t: float) -> void:
+	var k := randi() % count
+	var k2 := (k + 1 + randi() % (count - 1)) % count
+	for row in 2:
+		var b := spr(tex, n, Vector2.ZERO, Color(col, 0.85) if row == 0 else core)
+		b.hframes = count
+		b.vframes = 2
+		b.frame = row * count + k
+		b.centered = false
+		b.offset = off
+		var tw := b.create_tween()
+		tw.tween_interval(t * 0.35)
+		tw.tween_callback(func(): b.frame = row * count + k2)
 
 
 # Firebolt and Salt Charm: the spell's ring under the caster lighting with kill power, a glow at
@@ -550,20 +622,27 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 	for k in 6:   # the dust wake, kicked from his heels
 		var q := k / 6.0
 		later(0.025 * k, func(): smoke_puff(from.lerp(land, q) + Vector2(0, -2), DUST, 0.9 - 0.3 * q, 0.7, -dir * 10.0))
-	spray(game.actors, land + Vector2(0, -4), "glow", 10, {"col": Color(0.2, 0.17, 0.14), "add": false, "v0": 30.0, "v1": 80.0,
-			"dir": -dir + Vector2(0, -1), "spread": 50.0, "gravity": Vector2(0, 260), "s0": 0.03, "s1": 0.06, "life": 0.5})
+	grit(land + Vector2(0, -4), 10, Color(0.8, 0.76, 0.7), -dir + Vector2(0, -1), 50.0)
+	var sk := flat(ground, land - dir * 40.0)   # two skid marks where he plants his feet (fx_skid, laid along +x)
+	var skid := spr("skid", sk, Vector2.ZERO, Color.WHITE, false)
+	skid.rotation = top_angle(dir)
+	life(sk, 0.03, 1.0, 0.8)
 	var ram: bool = game.talents.battering_ram()
 	var col := CRIMSON if emp else GOLD
 	later(0.15, func():   # the hit
 		var hit := tgt + Vector2(-dir.x * 16.0, -54.0)
 		flash(hit, GOLD_CORE if not emp else CRIMSON_CORE, 0.55 if not ram else 0.75, 0.22)
 		sparks(hit, col, 16 if ram else 10, 150.0)
+		grit(hit + Vector2(0, 30), 8 if ram else 5)
 		smoke_puff(tgt + Vector2(0, -2), DUST, 0.7, 0.6, dir * 12.0)
 		if ram:
-			var cr := spr("cracks", ground, tgt, Color(1, 1, 1, 0.95), false)
+			var cr := spr("cracks", ground, tgt, Color(1, 1, 1, 0.95), false)   # fx_cracks: the stone, then its glow
+			cr.hframes = 2
 			life(cr, 0.02, 1.2, 0.8)
 			if emp:   # the cracks burn from inside; Fury glyphs seared into the floor
 				var cg := spr("cracks", ground, tgt, Color(CRIMSON, 0.9))
+				cg.hframes = 2
+				cg.frame = 1
 				life(cg, 0.05, 0.7, 0.8)
 				var f := flat(ground, tgt)
 				for k in 5:
@@ -707,6 +786,13 @@ func tick(delta: float) -> void:
 			if b.has(key):
 				var part: Node2D = b[key]
 				part.position = hero_at + Vector2(0, 1 if key in ["front", "over"] else -1)
+		for key in ["stone", "stone_glow"]:
+			if b.has(key):
+				var ghost: Sprite2D = b[key]
+				for prop in HERO_LOOK:
+					ghost.set(prop, game.hero.get(prop))
+				ghost.global_position = game.hero.global_position + Vector2(0, 0.01)   # sorted just after him
+				ghost.modulate.a = flick if key == "stone_glow" else 1.0
 		if b.has("over"):   # Brine Mend: a drop every 0.09 s on the spiral up the body
 			buffs[kind]["drop_t"] = float(buffs[kind].get("drop_t", 0.0)) - delta
 			if buffs[kind]["drop_t"] <= 0.0:
@@ -719,7 +805,7 @@ func tick(delta: float) -> void:
 			var holder := Node2D.new()   # at the foe's feet + a little, so the rot sorts in front of him
 			holder.position = world(m) + Vector2(0, 6)
 			game.actors.add_child(holder)
-			spray(holder, Vector2(0, -34), "smoke1", 10, {"one_shot": false, "explode": 0.0, "life": 1.6, "add": false,
+			spray(holder, Vector2(0, -34), "dust", 10, {"one_shot": false, "explode": 0.0, "life": 1.6, "add": false, "frames": 8, "vframes": 2,
 					"col": Color(0.5, 0.78, 0.3, 0.6), "v0": 4.0, "v1": 12.0, "gravity": Vector2(0, -14), "radius": 16.0, "s0": 0.25, "s1": 0.45})
 			rot_fx[key] = holder
 		if rot_fx.has(key):
@@ -773,9 +859,20 @@ func make_buff(kind: String, emp: bool) -> Node2D:
 	root.tree_exiting.connect(body.queue_free)
 	parts["body"] = body
 	match kind:
-		"iron":   # dust and stone chips falling off the shell; Unbroken: healing motes rising
-			spray(body, Vector2(0, -50), "glow", 10, {"one_shot": false, "explode": 0.0, "life": 0.8, "add": false, "radius": 16.0,
-					"v0": 0.0, "v1": 10.0, "gravity": Vector2(0, 90), "col": Color(0.6, 0.58, 0.54, 0.9), "s0": 0.025, "s1": 0.045})
+		"iron":   # pale cracked stone over the body, shedding grit and dust; Unbroken: healing motes rising
+			var st := stone_ghost(false, Color.WHITE)
+			game.actors.add_child(st)
+			root.tree_exiting.connect(st.queue_free)
+			parts["stone"] = st
+			if emp:   # the power move: the cracks burn crimson
+				var sg := stone_ghost(true, CRIMSON)
+				glow.add_child(sg)
+				parts["stone_glow"] = sg
+			spray(body, Vector2(0, -50), "grit", 8, {"one_shot": false, "explode": 0.0, "life": 0.8, "add": false, "frames": 4,
+					"radius": 16.0, "v0": 0.0, "v1": 10.0, "gravity": Vector2(0, 90), "col": Color(0.86, 0.84, 0.8), "s0": 0.18, "s1": 0.3})
+			spray(body, Vector2(0, -24), "dust", 3, {"one_shot": false, "explode": 0.0, "life": 1.2, "add": false, "frames": 8,
+					"vframes": 2, "radius": 14.0, "v0": 2.0, "v1": 8.0, "gravity": Vector2(0, 6), "col": Color(0.8, 0.76, 0.7, 0.45),
+					"s0": 0.25, "s1": 0.4})
 			if rich:
 				spray(sig, Vector2(0, 128), "glow", 14, {"one_shot": false, "explode": 0.0, "life": 1.2, "radius": 18.0, "v0": 10.0,
 						"v1": 30.0, "gravity": Vector2(0, -20), "col": Color(0.8, 0.9, 0.6, 0.7), "s0": 0.03, "s1": 0.05})
@@ -814,3 +911,18 @@ func make_buff(kind: String, emp: bool) -> Node2D:
 				parts["front"] = salt
 	root.set_meta("parts", parts)
 	return root
+
+
+func stone_ghost(lit: bool, tint: Color) -> Sprite2D:
+	if stone_shader == null:
+		stone_shader = Shader.new()
+		stone_shader.code = STONE_CODE
+	made += 1
+	var g := Sprite2D.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = stone_shader
+	mat.set_shader_parameter("stone", TEX["stone"])
+	mat.set_shader_parameter("lit", 1.0 if lit else 0.0)
+	mat.set_shader_parameter("tint", tint)
+	g.material = mat
+	return g

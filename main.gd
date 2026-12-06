@@ -63,6 +63,8 @@ const MP_REGEN_BASE := 0.5    # mana per second, plus MP_REGEN_PCT of max
 const MP_REGEN_PCT := 0.02
 const CORPSE_TIME := 2.5
 const LEASH := 10             # tiles a monster will chase from home before giving up
+const FLOOR_MEMORY := 600.0   # T70: seconds a dungeon floor keeps its monsters after you leave it
+const STAIR_LABEL := 3        # T70: a stair's label shows only within this many tiles
 
 const BOSS_CAST_TIME := 1.6
 const BOSS_FIRST_CAST := 5.0
@@ -356,6 +358,8 @@ var floor_tiles: Array[Vector2i] = []
 var markers := {}
 var portals: Array = []
 var cleared := false
+var floor_memory := {}       # T70: map id -> {"t": when left, "mons": {spawn tile: the monster's state}}
+var floor_skew := 0.0        # T70: seconds added to the floors' clock (tests)
 var wall_nodes: Array = []   # walls and props, freed on map change
 var torches: Array = []
 var map_lights: Array = []   # fixed warm lights a map lists under "lights" (hearth, candles)
@@ -2100,7 +2104,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 	m["biting"] = false
 	m["cast"] = null
 	m["engaged"] = false
-	m["respawn_t"] = float((m["area"] as Dictionary)["respawn"]) if m.has("area") else float(mt["respawn"])
+	m["respawn_t"] = respawn_secs(m)
 	m["corpse_t"] = CORPSE_TIME
 	if is_same(attack_target, m):
 		attack_target = null
@@ -2121,6 +2125,9 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 			sound.play("level_up")
 	if m["boss"]:
 		cleared = true
+		if map_def.has("boss_respawn"):    # T70: the kill time is saved; the chamber stays empty until it is up
+			inv.boss_kills[map_id] = floor_clock()
+			inv.save()
 		show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
 
 
@@ -2303,6 +2310,56 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 		shown += 1
 
 
+# T70: seconds until a killed monster returns: a listed one its list's; a boss never (-1); a floor's own number
+# ("floor_respawn": 180 s underground) for the rest; else its kind's.
+func respawn_secs(m: Dictionary) -> float:
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	if m.has("area"):
+		return float((m["area"] as Dictionary)["respawn"])
+	if m["boss"]:
+		return -1.0
+	return float(map_def.get("floor_respawn", mt["respawn"]))
+
+
+# T70: the clock the floors and boss chambers keep (real seconds; `floor_skew` moves it in tests).
+func floor_clock() -> float:
+	return Time.get_unix_time_from_system() + floor_skew
+
+
+# T70: leaving a floor files its monsters by map id (alive or dead, time left) for FLOOR_MEMORY seconds.
+func remember_floor() -> void:
+	if not map_def.has("floor_respawn"):
+		return
+	var mons := {}
+	for m: Dictionary in monsters:
+		if m.has("spawn_tile") and not m["summoned"]:
+			var c := m.duplicate()
+			c.erase("spr")
+			mons[m["spawn_tile"]] = c
+	floor_memory[map_id] = {"t": floor_clock(), "mons": mons}
+
+
+# T70: a monster made at its spawn tile takes what the floor remembered of it (world.gd build_monsters).
+func recall_monster(m: Dictionary, tile: Vector2i) -> void:
+	var mem: Dictionary = floor_memory.get(map_id, {})
+	if mem.is_empty():
+		return
+	var away: float = floor_clock() - float(mem["t"])
+	if away > FLOOR_MEMORY:
+		floor_memory.erase(map_id)
+		return
+	if not (mem["mons"] as Dictionary).has(tile):
+		return
+	var old: Dictionary = mem["mons"][tile]
+	for k in ["elite", "maxhp", "hp", "tint", "scale", "xp_mult", "dmg_mult", "alive"]:
+		m[k] = old[k]
+	m["respawn_t"] = float(old["respawn_t"]) - away
+	m["corpse_t"] = float(old["corpse_t"]) - away
+	var spr: Sprite2D = m["spr"]
+	spr.scale = Vector2.ONE * float(m["scale"])
+	spr.modulate = m["tint"]
+
+
 func revive_monster(m: Dictionary) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	if m.has("area"):   # T66: a listed monster returns on another free tile of its area, away from the hero
@@ -2397,7 +2454,7 @@ func update_monsters(delta: float) -> void:
 			if m["summoned"] or m.get("dev", false):   # dev-menu spawns (T38) never revive
 				if m["corpse_t"] <= 0.0:
 					m["remove"] = true
-			elif map_def.get("respawns", true) and mt["respawn"] >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]):
+			elif map_def.get("respawns", true) and respawn_secs(m) >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]):
 				revive_monster(m)
 			m["tell_t"] = 0.0
 			update_monster_anim(m, delta)
@@ -2436,7 +2493,7 @@ func update_monsters(delta: float) -> void:
 			m["stun_t"] -= delta   # stunned (a wind-up already begun finishes)
 			update_monster_anim(m, delta)
 			continue
-		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > LEASH or dist > int(mt["aggro"]) + 6):
+		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > int(map_def.get("leash", LEASH)) or dist > int(mt["aggro"]) + 6):
 			disengage(m)
 		if m["boss"] and update_boss(m, delta):
 			update_monster_anim(m, delta)
@@ -2790,6 +2847,11 @@ func draw_fx(ci: CanvasItem) -> void:
 		if absf(pc.x - centre.x) > 760 or absf(pc.y - centre.y) > 460:
 			continue     # T60: only portals on screen
 		var col: Color = p["color"]
+		if p.get("stair", false):    # T70: no ring; a flight of steps going down (>) or up (<)
+			for i in 4:
+				var sp := diamond(pc + Vector2(0, (6 * i - 10) * (1 if p.get("down", true) else -1)), 0.5 - 0.09 * i)
+				ci.draw_colored_polygon(sp, Color(col, 0.30 + 0.12 * i))
+			continue
 		for i in 3:
 			var k := fmod(now * 0.8 + i / 3.0, 1.0)
 			var ring := col
@@ -2864,6 +2926,8 @@ func _draw_overlay() -> void:
 	for p: Dictionary in portals:
 		if p.get("needs_clear", false) and not cleared:
 			continue
+		if p.get("stair", false) and cheb(p["tile"] - player) > STAIR_LABEL:
+			continue     # T70: a stair names itself only close by
 		var pc := grid_to_screen(Vector2(p["tile"])) + Vector2(-120, -70)
 		if absf(pc.x + 120 - view_c.x) > 800 or absf(pc.y + 70 - view_c.y) > 500:
 			continue     # T60: only labels on screen

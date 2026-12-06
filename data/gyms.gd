@@ -8,6 +8,7 @@
 #     (tools/gym_cove.py; shots tools/tests/cove_preview.gd): sea cliffs, a cove, a valley, three tiers.
 #   gym_hills (owner request, 2026-12-04): the same coast with the land's own heights (elevation.gd), a test
 #     (tools/gym_hills.py; shots tools/tests/hills_preview.gd): cliffs that rise and fall, a valley down to a cove.
+#   gym_floor1, gym_floor2, gym_chamber (T70): two floors joined by stairs and a boss chamber below (tools/tests/floors.gd).
 #   gym_arena:  a bare 14 x 14 floor in a wall ring, Warrens look; use the Spawn buttons.
 
 #   gym_grounds12 (T62): twelve stripes of ground, one per texture, for ground.gdshader's 12-ground limit.
@@ -300,6 +301,101 @@ const GYMS := {
 			"#..............#",
 			"#..............#",
 			"################",
+		],
+	},
+	# T70: a two-floor gym and a boss chamber for tools/tests/floors.gd: u = where a stair up lands you, v = where one down does.
+	"gym_floor1": {
+		"name": "Floor 1",
+		"theme": "warrens",
+		"ambient": Color(0.22, 0.19, 0.22),
+		"default_ground": "floor",
+		"ground": {".": "floor"},
+		"ground_span": {"floor": 3.0},
+		"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
+		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
+		"torch_chance": 0.35,
+		"blocks": {"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44}},
+		"minimap": "explored",
+		"floor_respawn": 180.0,   # T70: 180 s underground
+		"leash": 18,              # T70: a pack follows far enough to be drawn off
+		"spawns": {"a": "ashen"},
+		"portals": {
+			">": {"to": "gym_floor2", "at": "u", "label": "Down", "color": Color(1.0, 0.8, 0.45), "stair": true, "down": true},
+		},
+		"rows": [
+			"########################################",
+			"#......................................#",
+			"#...........a.............a............#",
+			"#......................................#",
+			"#..S................a..............v>..#",
+			"#......................................#",
+			"#.............a.............a..........#",
+			"#......................................#",
+			"########################################",
+		],
+	},
+	"gym_floor2": {
+		"name": "Floor 2",
+		"theme": "warrens",
+		"ambient": Color(0.22, 0.19, 0.22),
+		"default_ground": "floor",
+		"ground": {".": "floor"},
+		"ground_span": {"floor": 3.0},
+		"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
+		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
+		"torch_chance": 0.35,
+		"blocks": {"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44}},
+		"minimap": "explored",
+		"floor_respawn": 180.0,   # T70: 180 s underground
+		"leash": 18,              # T70: a pack follows far enough to be drawn off
+		"spawns": {"a": "ashen"},
+		"gauntlet": {"kinds": ["ashen", "cub"], "count": 6},
+		"portals": {
+			"<": {"to": "gym_floor1", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},
+			">": {"to": "gym_chamber", "at": "u", "label": "Down", "color": Color(1.0, 0.8, 0.45), "stair": true, "down": true},
+		},
+		"rows": [
+			"########################################",
+			"#S..........################...........#",
+			"#....a............a...........a........#",
+			"#.u<.....a..........a.a............>...#",
+			"#.....a...........a............a...v...#",
+			"#...........################...........#",
+			"########################################",
+		],
+	},
+	"gym_chamber": {
+		"name": "Boss chamber",
+		"theme": "warrens",
+		"ambient": Color(0.22, 0.19, 0.22),
+		"default_ground": "floor",
+		"ground": {".": "floor"},
+		"ground_span": {"floor": 3.0},
+		"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
+		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
+		"torch_chance": 0.35,
+		"blocks": {"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44}},
+		"minimap": "explored",
+		"floor_respawn": 180.0,   # T70: 180 s underground
+		"leash": 18,              # T70: a pack follows far enough to be drawn off
+		"boss_respawn": 1800,   # T70: s the boss stays dead after a kill
+		"spawns": {"B": "ember"},
+		"portals": {
+			"<": {"to": "gym_floor2", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},
+			"X": {"to": "saltmere", "at": "R", "label": "Leave", "color": Color(1.0, 0.85, 0.3), "needs_clear": true},
+		},
+		"rows": [
+			"##############",
+			"#S...........#",
+			"#...........X#",
+			"#............#",
+			"#............#",
+			"#<u.......B..#",
+			"#............#",
+			"#............#",
+			"#............#",
+			"#............#",
+			"##############",
 		],
 	},
 }

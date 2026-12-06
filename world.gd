@@ -18,6 +18,7 @@ var build_queue: Array[Vector2i] = []
 var hero_sector := Vector2i(-999, -999)
 var all_built := false      # a small map: everything was built at load
 const Spawns := preload("res://data/spawns.gd")
+const MonsterTypes := preload("res://data/monster_types.gd")
 const NO_SECTOR := Vector2i(-999, -999)   # a monster no sector keeps (summoned, dev-menu spawns)
 var held: Array[Vector2i] = []   # T60b: sectors past SECTOR_FREE kept while one of their monsters is engaged
 var clock := 0.0            # game seconds (main's update_monsters): a freed sector's dead count down while away
@@ -314,6 +315,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 
 # T60: a map from its definition, so tests can load made-up maps (big_map.gd tiles Saltmere 4x4).
 func load_map_def(id: String, def: Dictionary, at) -> void:
+	game.remember_floor()    # T70
 	game.elev = Elevation.new(def["heights"]) if def.has("heights") else null
 	for m: Dictionary in game.monsters:
 		(m["spr"] as Node).queue_free()
@@ -550,6 +552,8 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			sector_data(t)["spawns"].append({"type": L["kind"], "tile": t, "list": L})
 			placed += 1
 
+	floor_rules()
+
 	# Decals a map places by hand (the inn's rug): 3D renders with their shadow baked in.
 	for fd: Dictionary in game.map_def.get("fixed_decals", []):
 		var list: Array = game.theme["decals"].get(fd["kind"], [])
@@ -722,9 +726,11 @@ func build_monsters(s: Vector2i, d: Dictionary) -> void:
 		var sp: Dictionary = list[i]
 		var m = sp.get("m")
 		if m == null:
-			m = game.spawn_monster(sp["type"], sp["tile"], false, false, false, float(sp["list"]["elite"]) if sp.has("list") else -1.0)
+			m = game.spawn_monster(sp["type"], sp["tile"], false, false, sp.get("guard", false), float(sp["list"]["elite"]) if sp.has("list") else -1.0)
 			if sp.has("list"):
 				m["area"] = sp["list"]
+			m["spawn_tile"] = sp["tile"]
+			game.recall_monster(m, sp["tile"])
 		else:
 			sp["m"] = null
 			var gone := clock - float(sp["at"])
@@ -750,6 +756,78 @@ func build_monsters(s: Vector2i, d: Dictionary) -> void:
 			game.monsters.append(m)
 		m["sector"] = s
 		m["spawn_i"] = i
+
+
+# T70: the rules of a dungeon floor, applied to the spawns filed at load: nothing within 6 tiles of a `<` (you never
+# arrive into a crowd); the map's "gauntlet" {"kinds", "count"} puts that many more monsters within 10 tiles of `>` and
+# a guardian (the toughest kind, always an elite) on the free tile in front of it; a boss chamber ("boss_respawn")
+# keeps its boss away, and its exit open, until the saved kill is that old.
+func floor_rules() -> void:
+	var ups: Array[Vector2i] = []
+	var downs: Array[Vector2i] = []
+	for p: Dictionary in game.portals:
+		if p.get("stair", false):
+			(downs if p.get("down", true) else ups).append(p["tile"])
+	if ups.is_empty() and downs.is_empty() and not game.map_def.has("boss_respawn"):
+		return
+	var boss_gone := false
+	if game.map_def.has("boss_respawn"):
+		var at: float = float(game.inv.boss_kills.get(game.map_id, -1e12))
+		boss_gone = game.floor_clock() - at < float(game.map_def["boss_respawn"])
+		game.cleared = boss_gone
+	for s: Vector2i in sectors.keys():
+		var kept: Array = []
+		for sp: Dictionary in sectors[s]["spawns"]:
+			var near := false
+			for u in ups:
+				near = near or game.cheb(sp["tile"] - u) < 6
+			var is_boss: bool = MonsterTypes.TYPES[sp["type"]].get("boss", false)
+			if not near and not (boss_gone and is_boss):
+				kept.append(sp)
+		sectors[s]["spawns"] = kept
+	var gaunt: Dictionary = game.map_def.get("gauntlet", {})
+	if gaunt.is_empty() or downs.is_empty():
+		return
+	var kinds: Array = gaunt["kinds"]
+	var gt: Vector2i = downs[0]
+	var grng := RandomNumberGenerator.new()
+	grng.seed = hash(game.map_id)
+	var taken := {}
+	for p: Dictionary in game.portals:
+		taken[p["tile"]] = true
+	for s: Vector2i in sectors.keys():
+		for sp: Dictionary in sectors[s]["spawns"]:
+			taken[sp["tile"]] = true
+	var placed := 0
+	for _try in int(gaunt["count"]) * 40:
+		if placed >= int(gaunt["count"]):
+			break
+		var t := gt + Vector2i(grng.randi_range(-10, 10), grng.randi_range(-10, 10))
+		var near_up := false
+		for u in ups:
+			near_up = near_up or game.cheb(t - u) < 6
+		if game.cheb(t - gt) < 3 or near_up or taken.has(t) or door_tiles.has(t) or game.is_solid(t):
+			continue
+		taken[t] = true
+		sector_data(t)["spawns"].append({"type": kinds[placed % kinds.size()], "tile": t})
+		placed += 1
+	var toughest: String = kinds[0]
+	for k: String in kinds:
+		if int(MonsterTypes.TYPES[k]["hp"]) > int(MonsterTypes.TYPES[toughest]["hp"]):
+			toughest = k
+	var front := Vector2i(-1, -1)
+	var best := 1 << 30
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var t := gt + Vector2i(dx, dy)
+			if t == gt or taken.has(t) or game.is_solid(t):
+				continue
+			var far := 0 if ups.is_empty() else game.cheb(t - ups[0])
+			if front.x < 0 or far < best:     # the side you come from
+				front = t
+				best = far
+	if front.x >= 0:
+		sector_data(front)["spawns"].append({"type": toughest, "tile": front, "guard": true})
 
 
 # T66: a free tile in a listed monster's area for its return, 12 or more tiles from the hero; NO_SECTOR if none.

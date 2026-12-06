@@ -1110,7 +1110,7 @@ def fx_burst(samples):
     frames = []
     for k in range(8):
         q = k / 7
-        R = 0.16 + 0.66 * q ** 0.5
+        R = 0.3 + 0.55 * q ** 0.5
 
         def field(nt, M, p, x, y, z, q=q, R=R):
             cz = 0.28 * q ** 1.3
@@ -1122,7 +1122,7 @@ def fx_burst(samples):
             f = M("SUBTRACT", f, M("MULTIPLY", n2, 0.15 + 1.05 * q))     # it breaks into tatters as it cools
             n3 = fnoise(nt, p, 3.2, 4.4 + q * 1.8, (0, 0, -q * 3.0), 0.4, 4.0, 0.5)
             f = M("ADD", f, M("MULTIPLY", M("SUBTRACT", n3, 0.45), M("MULTIPLY", M("MAXIMUM", z, 0.0), 1.4 * q)))
-            return M("MULTIPLY", M("MINIMUM", M("MULTIPLY", f, 1.6), 1.0), 1.15 - 0.92 * q ** 0.8)
+            return M("MULTIPLY", M("MINIMUM", M("MULTIPLY", f, 1.6), 1.0), max(0.12, 1.35 - 1.15 * q ** 0.8))
         sc = scene(128, 128, "front", light=True, samples=samples, denoise=False)
         fire_domain(fire_mat("burst", field, 9.0), (0.99, 0.6, 0.99), (0, 0, 0))
         frames.append(render(sc, "burst_%d" % k))
@@ -1140,13 +1140,14 @@ def fx_pillar(samples):
         def field(nt, M, p, x, y, z, q=q):
             n1 = fnoise(nt, p, 2.6, 4.1 + q * 0.8, (0, 0, q * 1.8), 0.22, 4.0)
             n2 = fnoise(nt, p, 6.5, 8.3 + q * 1.1, (0, 0, q * 2.6), 0.3, 5.0, 0.4)
-            r = M("ADD", M("DIVIDE", radial(M, x, y), 0.32), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.45))
+            r = M("ADD", M("DIVIDE", radial(M, x, y), 0.36), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.85))
             f = M("ADD", M("SUBTRACT", 1.0, r), M("MULTIPLY", M("SUBTRACT", n2, 0.5), 1.2))
             f = M("MULTIPLY", f, M("ADD", M("MULTIPLY", M("POWER", n2, 2.0), 2.2), 0.35))   # brighter and darker streaks
             ends = M("MULTIPLY", M("MINIMUM", M("MULTIPLY", M("SUBTRACT", top, z), 1.6), 1.0),
                      M("MINIMUM", M("MULTIPLY", M("SUBTRACT", z, bot), 6.0), 1.0))
             core = M("SUBTRACT", 1.0, M("DIVIDE", radial(M, x, y), 0.08), clamp=True)
-            return M("MULTIPLY", M("ADD", M("MINIMUM", M("MULTIPLY", f, 1.1), 1.0), M("MULTIPLY", core, 0.12)),
+            ends = M("MULTIPLY", ends, M("MULTIPLY", M("SUBTRACT", 0.5, M("ABSOLUTE", x)), 7.0, clamp=True))
+            return M("MULTIPLY", M("ADD", M("MINIMUM", M("MULTIPLY", f, 0.95), 1.0), M("MULTIPLY", core, 0.0)),
                      M("MAXIMUM", ends, 0.0))
         sc = scene(64, 256, "front", light=True, samples=samples, denoise=False)
         fire_domain(fire_mat("pillar", field, 6.0), (0.5, 0.5, 2.0), (0, 0, 0), metres=True)
@@ -1167,15 +1168,17 @@ def fx_fire_band(samples):
         nt.links.new(M("MULTIPLY", r, 1.2), pol.inputs[1])
         nt.links.new(z, pol.inputs[2])
         n2 = fnoise(nt, pol.outputs[0], 3.0, 6.0, (0, 0, 0), 1.0, 5.0, 0.62, 0.4)
-        rn = M("ADD", M("DIVIDE", r, edge), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.12))
+        rn = M("ADD", M("DIVIDE", r, edge), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.22))
         band = M("POWER", M("DIVIDE", M("SUBTRACT", rn, 0.42), 0.58, clamp=True), 1.5)
         inside = M("LESS_THAN", rn, 1.0)
         crest = M("EXPONENT", M("MULTIPLY", M("POWER", M("DIVIDE", M("SUBTRACT", rn, 0.97), 0.05), 2.0), -1.0))
         f = M("ADD", M("MULTIPLY", band, inside), M("MULTIPLY", crest, 0.55))
         f = M("MULTIPLY", f, M("ADD", M("MULTIPLY", M("POWER", n2, 2.2), 3.2), 0.12))
+        n3 = fnoise(nt, p, 26.0, 3.0, (0, 0, 0), 1.0, 3.0, 0.7)
+        f = M("MULTIPLY", f, M("MULTIPLY", M("SUBTRACT", n3, 0.18), 1.5, clamp=True))     # grain: ash and sparks in it
         return M("MULTIPLY", f, M("SUBTRACT", 1.0, M("ABSOLUTE", z), clamp=True))
     sc = scene(256, 256, "top", light=True, samples=samples, denoise=False)
-    fire_domain(fire_mat("band", field, 3.2), (128 / PX_PER_M, 128 / PX_PER_M, 0.2), (0, 0, 0))
+    fire_domain(fire_mat("band", field, 2.6), (128 / PX_PER_M, 128 / PX_PER_M, 0.2), (0, 0, 0))
     return as_fire([render(sc, "band")], 0.98)
 
 
@@ -1226,8 +1229,8 @@ def fx_burnt(samples):
     nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
-    mix.inputs[6].default_value = (*lin((0.04, 0.032, 0.027)), 1)     # soot
-    mix.inputs[7].default_value = (*lin((0.52, 0.5, 0.47)), 1)        # ash
+    mix.inputs[6].default_value = (*lin((0.014, 0.012, 0.011)), 1)    # soot
+    mix.inputs[7].default_value = (*lin((0.34, 0.32, 0.3)), 1)        # ash
     nt.links.new(math_node(nt, "MULTIPLY", sv.outputs[0], math_node(nt, "ADD", nz.outputs["Fac"], 0.3)), mix.inputs[0])
     dark = nt.nodes.new("ShaderNodeMix")
     dark.data_type = "RGBA"
@@ -1262,18 +1265,24 @@ def fx_ash(front, samples):
     sc = scene(128, 64, "game", light=False, samples=samples)
     rng = random.Random(2)
     mats = {}
-    for k in range(30):
+    for k in range(36):
         a0, span = rng.uniform(0, TAU), rng.uniform(2.6, 4.6)
         A, fq, ph = rng.uniform(0.02, 0.07), rng.uniform(1.2, 2.2), rng.uniform(0, TAU)
-        rr, wid, al = rng.uniform(0.58, 0.74), rng.uniform(0.012, 0.03), round(rng.uniform(0.45, 0.85), 1)
+        rr, wid, al = rng.uniform(0.58, 0.74), rng.uniform(0.012, 0.03), round(rng.uniform(0.6, 1.0), 1)
         if al not in mats:
             m, nt, out = nodes("ash%.1f" % al)
             bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
-            bs.inputs["Base Color"].default_value = (*lin((0.8, 0.78, 0.75)), 1)
+            bs.inputs["Base Color"].default_value = (*lin((0.6, 0.58, 0.55)), 1)
             bs.inputs["Roughness"].default_value = 1.0
             lw = nt.nodes.new("ShaderNodeLayerWeight")
             lw.inputs["Blend"].default_value = 0.5
             soft = math_node(nt, "MULTIPLY", math_node(nt, "POWER", math_node(nt, "SUBTRACT", 1.0, lw.outputs["Facing"], clamp=True), 1.5), al)
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            gz = nt.nodes.new("ShaderNodeTexNoise")       # grit: the strand broken into flakes
+            gz.inputs["Scale"].default_value = 90.0
+            gz.inputs["Detail"].default_value = 2.0
+            nt.links.new(tc.outputs["Object"], gz.inputs["Vector"])
+            soft = math_node(nt, "MULTIPLY", soft, math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", gz.outputs["Fac"], 0.3), 2.5, clamp=True))
             tr = nt.nodes.new("ShaderNodeBsdfTransparent")
             mx = nt.nodes.new("ShaderNodeMixShader")
             nt.links.new(soft, mx.inputs[0])

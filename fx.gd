@@ -529,6 +529,11 @@ func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> 
 func torch(parent: Node, at: Vector2, height: float, t: float, col := Color.WHITE) -> Sprite2D:
 	# a short torch of fire rising from the ground, its foot at `at`
 	var s := spr("torch", parent, at, col)
+	var k := randf_range(0.75, 1.15)   # no two alike: size, lean and pace
+	height *= k
+	t *= randf_range(0.85, 1.15)
+	s.rotation = randf_range(-0.14, 0.14)
+	s.set_meta("k", k)
 	s.hframes = 8
 	s.vframes = 2   # fx_torch: two rendered flames (rows), either way round, so a ring of them never repeats one
 	var row := randi() % 2
@@ -552,6 +557,9 @@ func wildfire(tgt: Vector2) -> void:
 		var a := k * TAU / 8.0 + randf_range(-0.2, 0.2)
 		var near := 0.75 + 0.25 * sin(a)
 		torch(glow, tgt + Vector2(cos(a) * TX, sin(a) * TX * FLAT), 44.0 * near, 0.6)
+	for k in 6:   # low, ragged licks between the tongues
+		var a := (k + 0.5) * TAU / 6.0 + randf_range(-0.3, 0.3)
+		torch(glow, tgt + Vector2(cos(a), sin(a) * FLAT) * TX * randf_range(0.45, 0.9), randf_range(14.0, 24.0), 0.5)
 	light(tgt, 200.0, 1.0, EMBER, 0.8)
 
 
@@ -596,7 +604,7 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 			var fl := torch(glow, from, 40.0, 0.55, Color.WHITE if not emp else Color(0.8, 0.85, 1.0))
 			var ride := func(q: float) -> void:   # the crest is lower the further it runs
 				fl.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * q
-				fl.scale = Vector2.ONE * lerpf(54.0, 30.0, q) / 92.0
+				fl.scale = Vector2.ONE * lerpf(54.0, 30.0, q) / 92.0 * float(fl.get_meta("k"))
 			fl.create_tween().tween_method(ride, 0.15, 1.0, 0.5).set_ease(Tween.EASE_OUT)
 		if emp:   # Cinders glyphs ride the crest in place of the orbs
 			for k in 5:

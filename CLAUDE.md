@@ -41,7 +41,12 @@ its "One look" rule). Finished milestones and older Log rows are in
   island ~10 tiles out at sea, a square storey cut back to a six-sided tower, a wooden stair down its east face to
   a jetty, a boardwalk round the tower; T100c a boat out to it, T100b its interior's stair to the light room).
   Gate 13c (2026-12-04): not yet; the rocks, stairs and quay and the island and lighthouse
-  "need more work": PLAN's T108–T114 re-render what the art lead sent back, then Gate 13d.
+  "need more work": PLAN's T108–T114 re-rendered what the art lead sent back. Gate 13d (2026-12-06):
+  the town passes; the art lead's open points wait in PLAN's Later ("Town polish").
+- Effects (owner, Gate 13d: "I would like to re-render the abilities. I think they are created in
+  python"): the strike and spell effects in `fx/` are rendered in Blender (`tools/render_fx.py`, PLAN's
+  T117–T119), not painted in numpy by `tools/fx/gen_fx.py`, keeping every choice in EFFECTS.md; and the
+  HUD's skill rings get rendered icons (T120).
 - Style (owner, 2026-12-03): `STYLE.md` and its board `tools/mockups/style_board.png`
   (`tools/style_board.py`) are the look all world art is held to: rendered in Blender
   from photographed materials, worn and muted, one sun, real size; nothing painted in

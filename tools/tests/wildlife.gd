@@ -50,7 +50,9 @@ func _process(delta: float) -> bool:
 		mark = t
 		step = 1
 		return false
-	if step == 1 and t - mark > 3.0:
+	# Gate 13d: measure once the hind stops fleeing (its goal is 6-8 tiles away by a random path of up to 18 steps,
+	# so a long run is still going at 3 s: CI run 430), at most 8 s after the hero came.
+	if step == 1 and t - mark > 3.0 and (hind.get("w_state") != "flee" or t - mark > 8.0):
 		var d: int = g.cheb((hind["pos"] as Vector2i) - g.player)
 		check(d >= 6, "the hind ran from the hero: %d tiles away, state %s pos %s hero %s path %s" % [d, hind.get("w_state"), hind["pos"], g.player, hind["path"]])
 		check(boar["alive"] if boar.has("alive") else true, "boar still there")

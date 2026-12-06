@@ -486,10 +486,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/decal_hatch.png": {
-  "date": "2026-12-03",
-  "hash": "2d41ad891a73",
-  "note": "rules 3,5: clean square frame of one even tone, sharp corners, no grain or grime; a stray black V below the opening",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "a6ef7a801632",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/decal_heather.png": {
   "date": "2026-12-03",
@@ -504,10 +504,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/decal_pebbles.png": {
-  "date": "2026-12-03",
-  "hash": "70fb51cb4445",
-  "note": "rule 1: painted grey ovals, no form or sun shadow; reads as dots beside decal_stones",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "3f382b4c59c6",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/decal_reeds.png": {
   "date": "2026-12-03",
@@ -522,16 +522,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/decal_shells.png": {
-  "date": "2026-12-03",
-  "hash": "e6439a0d4674",
-  "note": "rule 1: painted cream ovals with a drawn outline, no shadow",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "b1adcd709a0a",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/decal_shingle.png": {
-  "date": "2026-12-03",
-  "hash": "187f999ec595",
-  "note": "rule 1: painted ovals, the same stamped highlight on each",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "91dd55da12d1",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/decal_sprouts.png": {
   "date": "2026-12-03",
@@ -570,10 +570,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/decal_wrack.png": {
-  "date": "2026-12-03",
-  "hash": "d0e014ef4312",
-  "note": "rule 1: drawn in code, line strands and dot pods; should be a 3D decal",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "c7e0e2b336ba",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/hedge_side.png": {
   "date": "2026-12-03",
@@ -588,16 +588,16 @@
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_bar1x2.png": {
-  "date": "2026-12-03",
-  "hash": "4660e42bf22a",
-  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "date": "2026-12-06",
+  "hash": "8f16dd5765c3",
+  "note": "Gate 13d, rule 5: bare boxes, straight even boards, square corners (bench1x2 also flat 36% over 35%; bar1x2 and counter1x2 a polish note); the owner passed the town: Later's town polish",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_bar2x1.png": {
-  "date": "2026-12-03",
-  "hash": "3e370ea52130",
-  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "14f97737354e",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_barrel.png": {
   "date": "2026-12-03",
@@ -606,27 +606,27 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_barrow2x2.png": {
-  "date": "2026-12-03",
-  "hash": "8ddf7b7254da",
-  "note": "rules 5,2: plain grey cuboid stones, the mound's grass texture smeared and stretched",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "62597431bc0c",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_bed2x1.png": {
-  "date": "2026-12-03",
-  "hash": "aeb4e2862d95",
-  "note": "rules 3,4: clean bright white sheet and pillow, reads new",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "3834087e8f60",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_bench.png": {
-  "date": "2026-12-03",
-  "hash": "151ce294e543",
-  "note": "rule 5: three bare square slabs, no bevel, wear or sag",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "40274dbbf31b",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_bench1x2.png": {
-  "date": "2026-12-03",
-  "hash": "22c474513090",
-  "note": "rules 5,3: flat evenly painted maroon panels, square edges, no chips (flat 64%)",
+  "date": "2026-12-06",
+  "hash": "7b6bdbcaae2f",
+  "note": "Gate 13d, rule 5: bare boxes, straight even boards, square corners (bench1x2 also flat 36% over 35%; bar1x2 and counter1x2 a polish note); the owner passed the town: Later's town polish",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_burnt.png": {
@@ -642,16 +642,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_cairn.png": {
-  "date": "2026-12-03",
-  "hash": "39ca954ca320",
-  "note": "rule 5: a heap of identical grey cubes",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "246e7cf70af7",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_chair.png": {
-  "date": "2026-12-03",
-  "hash": "b84899dbb213",
-  "note": "rules 3,4: spotless bright-white paint",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "79f28f9df10b",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_chest.png": {
   "date": "2026-12-03",
@@ -660,16 +660,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_counter1x2.png": {
-  "date": "2026-12-03",
-  "hash": "5e994a6382ca",
-  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
+  "date": "2026-12-06",
+  "hash": "9780f643e7da",
+  "note": "Gate 13d, rule 5: bare boxes, straight even boards, square corners (bench1x2 also flat 36% over 35%; bar1x2 and counter1x2 a polish note); the owner passed the town: Later's town polish",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_counter2x1.png": {
-  "date": "2026-12-03",
-  "hash": "3b6dcf5865ae",
-  "note": "rule 5: a bare cuboid, square corners, one texture on every face; no bevel, chips or sag",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "9d17731ccf3d",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_crates.png": {
   "date": "2026-12-03",
@@ -684,9 +684,9 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_fishing_boat.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-06",
   "hash": "4be4d79fd69e",
-  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
+  "note": "Gate 13d, rules 3 and 5: flat 35% (OUT), the hull's inside an even dark fill, the spar a thin clean stick, a smooth hull side with no moss or lean; Later's town polish",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_goods.png": {
@@ -696,10 +696,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_handcart.png": {
-  "date": "2026-12-03",
-  "hash": "ae2a4d2105e2",
-  "note": "rule 5: dead-straight square planks, square shafts and legs, dark disc wheels; nothing worn",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "d7ee974be86e",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_haystack.png": {
   "date": "2026-12-03",
@@ -708,16 +708,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_hearth1x2.png": {
-  "date": "2026-12-03",
-  "hash": "4a59f87b1bf1",
-  "note": "rule 5: breast, jambs and mantel bare square boxes; flat orange firebox",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "6f447fcae897",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_hearth1x3.png": {
-  "date": "2026-12-03",
-  "hash": "74bc32f57a40",
-  "note": "rule 5: breast, jambs and mantel bare square boxes; flat orange firebox",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "da161929083d",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_hurdle_x.png": {
   "date": "2026-12-04",
@@ -732,34 +732,34 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_lamppost.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-06",
   "hash": "15b52c4699cf",
-  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
-  "verdict": "REVISE"
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_lens.png": {
-  "date": "2026-12-03",
-  "hash": "324de6a7eef0",
-  "note": "rule 2: flat white and grey bands, evenly spaced and clean; no prisms",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "c646978bf67b",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_lhstair3x3.png": {
-  "date": "2026-12-03",
-  "hash": "49b8513b59ee",
-  "note": "rules 2,3: treads flat untextured grey plates, no rust or wear",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "59d4cc87a4c9",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_menhir.png": {
-  "date": "2026-12-03",
-  "hash": "e167bd9ba765",
-  "note": "rule 5: jittered boxes, flat faces, straight edges, no rounding or lichen",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "c162fc309560",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_piano1x2.png": {
-  "date": "2026-12-03",
-  "hash": "5d46de5cd592",
-  "note": "rules 2,5: procedural wave grain stripes the lid; square-cornered box case",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "7e759c3a3b1e",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_pine.png": {
   "date": "2026-12-03",
@@ -780,16 +780,16 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_rowboat.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-06",
   "hash": "69850a7441d7",
-  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
-  "verdict": "REVISE"
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_rowboat_y.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-06",
   "hash": "89d2a4f0b71b",
-  "note": "T111 round 2: lamppost still near-vertical square post, rubble too pale; thwarts straight; hull damp green faint (round 3 pushed moss, green, stains and tilt: not re-reviewed)",
-  "verdict": "REVISE"
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_scarecrow.png": {
   "date": "2026-12-03",
@@ -798,10 +798,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_shelf.png": {
-  "date": "2026-12-03",
-  "hash": "5b3290f59c36",
-  "note": "rule 5: empty evenly spaced shelves in a plain box, outline unbroken",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "d741f405a69f",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_ship.png": {
   "date": "2026-12-03",
@@ -810,9 +810,9 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_shrine2x2.png": {
-  "date": "2026-12-03",
-  "hash": "72e377d75df3",
-  "note": "rules 5,3: clean pale jittered boxes round a brick-patterned box",
+  "date": "2026-12-06",
+  "hash": "0ea8d1c007b6",
+  "note": "Gate 13d, rules 3-4: the standing stones pale cream, clean, even, no moss, damp or streaks at the foot, brighter than the menhir and cairn; Later's town polish",
   "verdict": "REVISE"
  },
  "tiles/saltmere/prop_stall1x3.png": {
@@ -840,10 +840,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_table1x2.png": {
-  "date": "2026-12-03",
-  "hash": "cd3034d49ca4",
-  "note": "rules 3-4: bright honey-orange new wood at the folded end (5% pure colour), spotless checked cloth; weather the wood, stain the cloth",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "ebad0c086336",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_tower2x2.png": {
   "date": "2026-12-04",
@@ -858,10 +858,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_wallshelf.png": {
-  "date": "2026-12-03",
-  "hash": "14180df1a70f",
-  "note": "rules 3-4: clean even off-white paint, no chips or grime, glaring white jug",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "fd63e1a6d26d",
+  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_well.png": {
   "date": "2026-12-03",

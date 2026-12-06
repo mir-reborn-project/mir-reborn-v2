@@ -584,7 +584,7 @@ func wave_time(d: float) -> float:    # when the crest reaches d (of R)
 func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	var R := float(game.talents.flash_range())
 	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
-	var w := 128.0 if emp else (112.0 if R >= 3.0 else 96.0)   # fx_pillar's frame: its fire ~1.5x the hero's width
+	var w := 150.0 if emp else (136.0 if R >= 3.0 else 120.0)   # fx_pillar's frame: its fire ~1.5x the hero's width
 	var edge := GAS if emp else EMBER
 	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE if not emp else Color(0.9, 0.93, 1.0))
 	pil.centered = false
@@ -602,7 +602,7 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
 		b.scale = Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT) * 0.55
 		life(b, 0.1, 1.4, 1.4)
-		var full := R * TX / 128.0   # fx_wave's crest is 128 px out at full reach
+		var full := R * TX / 112.0   # fx_wave's crest is 112 px out at full reach
 		var waves: Array = [spr("wave", glow, from, Color(1, 1, 1, 0.9))]
 		if emp:   # the power move's blue: only a thin edge outside the crest, as a gas flame
 			waves.append(spr("wave", glow, from, Color(GAS, 0.32)))
@@ -611,7 +611,7 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 			wv.centered = false
 			wv.hframes = 5
 			wv.vframes = 2
-			wv.offset = Vector2(-144, -140)
+			wv.offset = Vector2(-144, -152)
 			var grow := 1.0 if i == 0 else 1.045
 			var run := func(t: float) -> void:   # the nearest frame, scaled to the crest's reach between frames
 				var r := wave_reach(t)

@@ -204,7 +204,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   in the pip bpy 5.3 build): `fx_fireball` (8 frames, the heart 20 px under the middle, turned so its flame trails the
   flight), `fx_burst` (8), `fx_torch` (8 frames x 2 variant rows, `torch()` picks a row and flips it at random),
   `fx_pillar` (4 frames of 96 x 256: wide and soft, a white core), `fx_wave` (T118's restart: Flashfire's wave whole, 10
-  frames of 288 x 240 from the game camera, the feet at (144, 140): the crest a curtain of uneven tongues, the band
+  frames of 288 x 256 from the game camera, the feet at (144, 152), the crest 112 px out: the crest a curtain of uneven tongues, the band
   behind it one flame to a Voronoi cell, dying inward to embers, a glow on the floor; `flashfire()` plays frames 0-6
   as the crest runs out, scaled between them by `wave_reach`, then 7-9 as it dies; each foe's torch waits `wave_time`;
   the power move's blue is a faint copy 4.5% wider; `fx_fire_band` and the 28 crest torches are gone),

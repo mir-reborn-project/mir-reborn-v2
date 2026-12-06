@@ -482,6 +482,8 @@ Kaggle's T4 by OptiX in 4 minutes with the setup (bpy, the clone, the rock libra
 render (0.06/255 apart, the same anchors), so a run's fixed cost is a few minutes: give Kaggle whole sets.
 Where a render runs is a rule in PLAN.md's "A draft first": drafts here; a full set estimated over 20 minutes
 here goes to Kaggle (its table holds one render's time here, by kind; each re-render card a "Full set" line).
+Character sets are the exception (T114): the 30 hero sets took 709 min on Kaggle's T4s by OptiX, ~3x this cloud's
+CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, not Cycles: render characters here.
 
 ## Hard-won gotchas
 - Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the

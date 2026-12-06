@@ -209,7 +209,7 @@ HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye 
 }
 HERO_CLASSES = {
     "sellsword": {      # a blade for hire: cropped hair (the woman's tied back), soldier's trousers, boots
-        "bare": (0.95, 0.52, 0.46),                      # a faded red shirt and jerkin
+        "bare": (0.64, 0.41, 0.35),                      # a faded red shirt and jerkin (T114 full set: was (0.95, 0.52, 0.46), a flat saturated block)
         "legs": (0.62, 0.64, 0.7), "feet": (0.55, 0.38, 0.26),   # iron grey, worn brown leather
         "m": {"hair": "Hair_Buzzed", "hair_tint": (0.2, 0.15, 0.11)},
         "f": {"hair": "Hair_Buns", "hair_tint": (0.3, 0.2, 0.13)},
@@ -222,7 +222,7 @@ HERO_CLASSES = {
         "f": {"hair": []},
     },
     "saltbinder": {     # a salt mystic of the coast: a long coat (the Ranger torso), bleached salt-white and sea grey-green
-        "bare": (0.84, 0.86, 0.82),                      # a salt-white shirt and coat
+        "bare": (0.66, 0.68, 0.64),                      # a salt-white shirt and coat (T114 full set: was (0.84, 0.86, 0.82), too clean for the wear to show)
         "legs": (0.32, 0.44, 0.4), "feet": (0.2, 0.28, 0.26),    # sea grey-green
         "m": {"hair": ["Hair_SimpleParted", "Hair_Beard"], "hair_tint": (0.7, 0.7, 0.68)},   # older, grey and bearded
         "f": {"hair": "Hair_Long", "hair_tint": (0.55, 0.53, 0.5)},                           # long hair streaked grey

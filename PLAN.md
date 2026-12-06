@@ -594,9 +594,9 @@ setup a run):
   | tree (`render_props3d.py`) | ~1.5 min |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
   | decal (`render_props3d.py`) | not timed yet |
-  | character set (`render_chars.py`, every clip and direction) | ~0.6-0.75 s a frame (T113: the merchant's ~4 min, the 13 sets ~1 hour here; T114: a hero set is 776 frames, ~10 min; since T114 a fresh clone, Kaggle's too, fetches the itch.io character packs, `tools/itch.py`) |
+  | character set (`render_chars.py`, every clip and direction) | ~0.6-0.75 s a frame (T113: the merchant's ~4 min, the 13 sets ~1 hour here; T114: a hero set is 776 frames, ~10 min; since T114 a fresh clone, Kaggle's too, fetches the itch.io character packs, `tools/itch.py`). **Here, never Kaggle**: T114's 30 sets took 709 min on Kaggle's T4s, ~3x this cloud (a small frame is mostly Blender's per-frame work, not Cycles); over 2 hours, split into background commands under 2 hours |
 
-- **Over 20 minutes: Kaggle** (`tools/kaggle_render.py`). The session
+- **Over 20 minutes: Kaggle** (`tools/kaggle_render.py`; not character sets, which render here: the table). The session
   commits its scripts, pushes its branch and gives the owner the two
   lines to set in the notebook, `COMMAND = "python3 tools/<script>
   <args>"` and `BRANCH = "<the session's branch>"`; when the owner says it

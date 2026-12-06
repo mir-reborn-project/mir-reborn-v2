@@ -1,0 +1,1030 @@
+"""T117: the abilities' effects rendered in Blender (PLAN's "Gate 13d fixes"; EFFECTS.md), in place of the
+textures tools/fx/gen_fx.py painted in numpy. Every output is a named slot in fx/ (fx_<id>.png) played by fx.gd.
+
+    python3 tools/render_fx.py                       # every slot in FX
+    python3 tools/render_fx.py --only sweep bolt     # just these
+    python3 tools/render_fx.py --draft               # the card's draft slots only (with RENDER_DRAFT=1: 8 samples)
+    python3 tools/render_fx.py --sheet out.png ...   # also a contact sheet of what was rendered, on dark stone grey
+
+Two passes (EFFECTS.md section 3):
+  light  emission on black, no glare (the game's lights add the bloom): glows, the blade's sheen, lightning, sparks,
+         runes, sigils. Stored as its colour at full strength with alpha = its brightness, so fx.gd adds it
+         (BLEND_MODE_ADD: rgb * a) and tints it with modulate.
+  solid  the physical layer with alpha, lit by the game's one sun: dust, stone, grit, the floor's cracks, skid marks.
+Cameras, all orthographic at the game's scale (1.83 m = 88 px):
+  game   the game's own (pitch asin(64/96)): what stands up or lies where it falls (bolts, dust, the floor's cracks);
+  top    straight down: what lies flat and fx.gd turns and squashes 2:3 (the sweep, runes, rings, skid marks);
+  front  level: what stands upright facing the viewer (the sigils, the stone over the body).
+A slot is a strip of frames side by side (fx.gd's hframes), some with a second row (vframes: a glow under its core,
+or a variant). The owner's glyphs (runes, rings, sigils) are read from tools/fx/ by parsing its source (ast: their
+drawing calls are recorded, the files are never run or edited) and built as thin bevelled emissive tubes.
+"""
+import argparse
+import ast
+import math
+import os
+import random
+import sys
+import tempfile
+import time
+import types
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import render_device  # noqa: E402
+
+ROOT = os.path.join(HERE, "..")
+OUT = os.path.join(ROOT, "fx")
+FXSRC = os.path.join(HERE, "fx")
+ELEV = math.asin(64 / 96)
+PX_PER_M = 88 / (1.83 * math.cos(ELEV))       # on the image plane; a vertical metre is 48 px on screen
+VPX = PX_PER_M * math.cos(ELEV)                 # screen px per vertical metre (game camera)
+SUN_AZ = math.degrees(math.atan2(0.7026, 0.479))   # as render_props3d.py: the game's one sun
+SUN_EL = 45.0
+TMP = tempfile.mkdtemp(prefix="fx_")
+TAU = 2 * math.pi
+
+
+def lin(c):
+    return tuple(x ** 2.2 for x in c)
+
+
+# ---------------------------------------------------------------- the scene
+def scene(w, h, cam="game", light=True, samples=32, denoise=None):
+    """An empty scene rendering w x h px; the world origin lands in the middle of the image."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    render_device.use(sc)
+    sc.cycles.samples = render_device.samples(samples)
+    sc.cycles.use_denoising = (not light) if denoise is None else denoise
+    sc.cycles.transparent_max_bounces = 64
+    sc.render.film_transparent = not light
+    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.render.resolution_percentage = 100
+    sc.view_settings.view_transform = "Standard"
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0, 0, 0, 1) if light else (0.32, 0.32, 0.34, 1)
+    bg.inputs["Strength"].default_value = 0.0 if light else 0.6
+    sc.world = world
+    cd = bpy.data.cameras.new("cam")
+    cd.type = "ORTHO"
+    cd.ortho_scale = max(w, h) / PX_PER_M
+    cd.clip_end = 200
+    co = bpy.data.objects.new("cam", cd)
+    if cam == "game":
+        co.location = Vector((0, -math.cos(ELEV), math.sin(ELEV))) * 60
+        co.rotation_euler = (math.pi / 2 - ELEV, 0, 0)
+    elif cam == "top":
+        co.location = (0, 0, 60)
+        co.rotation_euler = (0, 0, 0)
+    else:
+        co.location = (0, -60, 0)
+        co.rotation_euler = (math.pi / 2, 0, 0)
+    sc.collection.objects.link(co)
+    sc.camera = co
+    if not light:
+        sd = bpy.data.lights.new("sun", "SUN")
+        sd.energy = 3.0
+        sd.angle = math.radians(3.0)
+        so = bpy.data.objects.new("sun", sd)
+        az, el = math.radians(SUN_AZ), math.radians(SUN_EL)
+        d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), -math.sin(el)))
+        so.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+        sc.collection.objects.link(so)
+    return sc
+
+
+def px_to_world(u, v, w, h, cam, depth=0.0):
+    """Pixel (u, v) of a w x h image to the world point under it (on the floor for top, z for front: depth)."""
+    x = (u - w / 2) / PX_PER_M
+    up = (h / 2 - v) / PX_PER_M
+    if cam == "top":
+        return Vector((x, up, depth))
+    if cam == "front":
+        return Vector((x, depth, up))
+    return Vector((x, up / math.sin(ELEV), 0.0))   # game camera: on the floor
+
+
+def render(sc, name):
+    sc.render.filepath = os.path.join(TMP, name + ".png")
+    bpy.ops.render.render(write_still=True)
+    return np.asarray(Image.open(sc.render.filepath).convert("RGBA"), np.float32) / 255
+
+
+def as_light(a, norm=False):
+    """An emission render on black -> its colour at full strength, alpha = brightness (unpremultiplied)."""
+    rgb = a[..., :3]
+    al = rgb.max(-1)
+    if norm and al.max() > 0:
+        rgb = rgb / al.max()
+        al = al / al.max()
+    col = rgb / np.maximum(al, 1e-4)[..., None]
+    col[al < 1e-4] = 1.0
+    return np.concatenate([np.clip(col, 0, 1), al[..., None]], -1)
+
+
+def hstack(frames):
+    return np.concatenate(frames, 1)
+
+
+def save(slot, a):
+    path = os.path.join(OUT, "fx_%s.png" % slot)
+    Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(path)
+    print("  fx_%s.png %d x %d" % (slot, a.shape[1], a.shape[0]), flush=True)
+    return path
+
+
+# ---------------------------------------------------------------- materials
+def nodes(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    return m, nt, nt.nodes.new("ShaderNodeOutputMaterial")
+
+
+def math_node(nt, op, a, b=None, clamp=False):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    n.use_clamp = clamp
+    for i, x in enumerate((a, b)):
+        if x is None:
+            continue
+        if isinstance(x, (int, float)):
+            n.inputs[i].default_value = x
+        else:
+            nt.links.new(x, n.inputs[i])
+    return n.outputs[0]
+
+
+def resample(pts, step, jitter, rng):
+    """Points every `step` metres along a polyline, each pushed sideways up to `jitter` (a cut, not a ruled line)."""
+    out = [pts[0]]
+    for p, q in zip(pts, pts[1:]):
+        d = q - p
+        n = max(1, int(d.length / step))
+        side = Vector((-d.y, d.x, 0)).normalized() if d.length > 0 else Vector((0, 0, 0))
+        for i in range(1, n + 1):
+            out.append(p + d * (i / n) + (side * rng.uniform(-jitter, jitter) if i < n else Vector((0, 0, 0))))
+    return out
+
+
+def grain(nt, strength, scale=40.0, breaks=7.0):
+    """A stroke's grain: brightness broken by noise and by the cracks of a Voronoi pattern (the floor through it)."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = scale
+    nz.inputs["Detail"].default_value = 4.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.feature = "DISTANCE_TO_EDGE"
+    vo.inputs["Scale"].default_value = breaks
+    nt.links.new(tc.outputs["Object"], vo.inputs["Vector"])
+    gaps = math_node(nt, "MULTIPLY", vo.outputs["Distance"], 1 / 0.035, clamp=True)
+    g = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "POWER", nz.outputs["Fac"], 1.8), 1.5), 0.25)
+    return math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", g, gaps), strength)
+
+
+def glow_mat(name, strength=1.0, col=(1, 1, 1), soft=0.0, see_through=False, grained=False):
+    """Emission. soft > 0: brightest where the surface faces the camera, falling to nothing at a tube's edge
+    (so a stroke reads bevelled and a halo feathers out). see_through: adds its light over what is behind it."""
+    m, nt, out = nodes(name)
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*lin(col), 1)
+    s = strength
+    if soft:
+        lw = nt.nodes.new("ShaderNodeLayerWeight")
+        lw.inputs["Blend"].default_value = 0.5
+        f = math_node(nt, "SUBTRACT", 1.0, lw.outputs["Facing"], clamp=True)
+        s = math_node(nt, "MULTIPLY", math_node(nt, "POWER", f, soft), strength)
+    if grained:
+        s = grain(nt, s) if isinstance(s, float) else math_node(nt, "MULTIPLY", s, grain(nt, 1.0))
+    if isinstance(s, float):
+        em.inputs["Strength"].default_value = s
+    else:
+        nt.links.new(s, em.inputs["Strength"])
+    sh = em.outputs[0]
+    if see_through:
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(tr.outputs[0], add.inputs[0])
+        nt.links.new(sh, add.inputs[1])
+        sh = add.outputs[0]
+    nt.links.new(sh, out.inputs["Surface"])
+    return m
+
+
+def link(ob):
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def tube(pts, r, mat, r_end=None, name="t", wobble=0.0, seed=0):
+    """A poly curve through world points with a round section of radius r (tapering to r_end); wobble varies the
+    radius point to point (a stroke's uneven weight)."""
+    wr = random.Random(seed)
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = r
+    cu.bevel_resolution = 3
+    cu.use_fill_caps = True
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    re = r if r_end is None else r_end
+    for i, p in enumerate(pts):
+        sp.points[i].co = (p[0], p[1], p[2], 1)
+        sp.points[i].radius = (1.0 + (re / r - 1.0) * i / max(1, len(pts) - 1)) * (1.0 + wobble * wr.uniform(-1, 1))
+    ob = bpy.data.objects.new(name, cu)
+    cu.materials.append(mat)
+    return link(ob)
+
+
+def ball(at, r, mat, name="b"):
+    me = bpy.data.meshes.new(name)
+    ob = bpy.data.objects.new(name, me)
+    link(ob)
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=r)
+    bm.to_mesh(me)
+    bm.free()
+    ob.location = at
+    me.materials.append(mat)
+    return ob
+
+
+def grid_mesh(name, xs, ys, z, col):
+    """A grid of vertices over xs x ys (1-D arrays, metres) with heights z and an RGBA colour per vertex."""
+    nx, ny = len(xs), len(ys)
+    X, Y = np.meshgrid(xs, ys)
+    verts = np.stack([X.ravel(), Y.ravel(), z.ravel()], -1)
+    idx = np.arange(nx * ny).reshape(ny, nx)
+    q = np.stack([idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel()], -1)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts.tolist(), [], q.tolist())
+    ca = me.color_attributes.new("m", "FLOAT_COLOR", "POINT")
+    ca.data.foreach_set("color", col.reshape(-1, 4).astype(np.float32).ravel())
+    for p in me.polygons:
+        p.use_smooth = True
+    return link(bpy.data.objects.new(name, me))
+
+
+def image_node(nt, path, coord=None, scale=1.0, extend="REPEAT"):
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path, check_existing=True)
+    tex.extension = extend
+    if coord is not None:
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (scale, scale, scale)
+        nt.links.new(coord, mp.inputs["Vector"])
+        nt.links.new(mp.outputs[0], tex.inputs["Vector"])
+    return tex
+
+
+def masked_photo_mat(name, photo, scale, tone=None, rough=0.95):
+    """The photo laid by object XY, alpha from the vertex colour's alpha (the decal's own mask), lit by the sun."""
+    m, nt, out = nodes(name)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tex = image_node(nt, photo, tc.outputs["Object"], scale)
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "m"
+    bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bs.inputs["Roughness"].default_value = rough
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    nt.links.new(tex.outputs["Color"], mix.inputs[6])
+    nt.links.new(vc.outputs["Color"], mix.inputs[7])
+    col = mix.outputs[2]
+    if tone:
+        hsv = nt.nodes.new("ShaderNodeHueSaturation")
+        hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = tone
+        nt.links.new(col, hsv.inputs["Color"])
+        col = hsv.outputs[0]
+    nt.links.new(col, bs.inputs["Base Color"])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(vc.outputs["Alpha"], mx.inputs[0])
+    nt.links.new(tr.outputs[0], mx.inputs[1])
+    nt.links.new(bs.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def photo(asset, fallback):
+    """A Poly Haven photo (tools/polyhaven.py, CC0) saved where Blender can load it, or a committed texture."""
+    try:
+        import polyhaven
+        im = polyhaven.photo(asset)
+        if im is not None:
+            p = os.path.join(TMP, asset + ".png")
+            im.save(p)
+            return p
+    except Exception as e:  # offline: the committed texture
+        print("  (no %s: %s; using %s)" % (asset, e, fallback))
+    return os.path.join(ROOT, fallback)
+
+
+FLOOR = os.path.join(ROOT, "tiles", "warrens", "floor.png")   # the Warrens' own floor photo
+
+
+# ---------------------------------------------------------------- the owner's glyphs, read from tools/fx/
+class _Stop(Exception):
+    pass
+
+
+class _Rec:
+    def __init__(self):
+        self.ops = []
+
+    def line(self, pts, fill=None, width=1, joint=None):
+        self.ops.append(("line", [tuple(map(float, p)) for p in pts], float(width)))
+
+    def ellipse(self, box, outline=None, fill=None, width=1):
+        self.ops.append(("ring" if fill is None else "dot", tuple(map(float, box)), float(width)))
+
+
+class _Im:
+    def __init__(self, size):
+        self.size = size
+
+    def resize(self, *a, **k):
+        raise _Stop
+
+    filter = resize
+
+
+def _fn(path, name):
+    tree = ast.parse(open(path).read())
+    for n in tree.body:
+        if isinstance(n, ast.FunctionDef) and n.name == name:
+            return n
+        if isinstance(n, ast.Assign) and any(getattr(t, "id", None) == name for t in n.targets):
+            return ast.literal_eval(n.value)
+    raise KeyError(name)
+
+
+def recorded(path, name, *args):
+    """Runs one drawing function of tools/fx/ against a recorder: its strokes in units of its canvas (0-1)."""
+    rec = _Rec()
+    size = {}
+
+    def new(mode, sz, c=0):
+        size["S"] = sz[0]
+        return _Im(sz)
+    ns = {"math": math, "TAU": TAU, "np": np, "SS": 4,
+          "Image": types.SimpleNamespace(new=new, LANCZOS=1),
+          "ImageDraw": types.SimpleNamespace(Draw=lambda im: rec),
+          "ImageFilter": types.SimpleNamespace(GaussianBlur=lambda r: None), "arr": lambda x: x, "blur": lambda *a: None}
+    exec(compile(ast.Module([_fn(path, name)], []), path, "exec"), ns)
+    try:
+        ns[name](*args)
+    except _Stop:
+        pass
+    S = size["S"]
+    out = []
+    for op in rec.ops:
+        if op[0] == "line":
+            out.append(("line", [(x / S, y / S) for x, y in op[1]], op[2] / S))
+        else:
+            x0, y0, x1, y1 = op[1]
+            out.append((op[0], ((x0 + x1) / 2 / S, (y0 + y1) / 2 / S, (x1 - x0) / 2 / S), op[2] / S))
+    return out
+
+
+def rune_strokes(set_name):
+    """ladders2.py's glyph sets, as gen_fx.py's `lines` lays them in a cell (box 0.12 + 0.76)."""
+    glyphs = _fn(os.path.join(FXSRC, "ladders2.py"), set_name)
+    return [[("line", [(x * 0.76 + 0.12, y * 0.76 + 0.12) for x, y in st], 0.085) for st in g] for g in glyphs]
+
+
+def build_strokes(ops, to_world, r, mats, scale_px, rough=False):
+    """Tubes for recorded strokes; to_world maps unit (u, v) to the world; r in px; mats [(mat, r factor)]."""
+    for op in ops:
+        for mat, k in mats:
+            rr = r * k / PX_PER_M
+            rb = r * 1.5 / PX_PER_M * (1.0 if k == 1.0 else 2.2)      # a dot, and its glow
+            if op[0] == "line":
+                pts = [to_world(u, v) for u, v in op[1]]
+                if (pts[0] - pts[-1]).length < 0.02 * scale_px / PX_PER_M and len(pts) == 2:
+                    ball(pts[0], rb, mat)
+                    continue
+                cut = rough and k == 1.0   # the stroke cut and burnt in: uneven edges and weight; its glow stays soft
+                if cut:
+                    pts = resample(pts, 1.6 / PX_PER_M, 0.45 / PX_PER_M, random.Random(len(pts) * 7 + int(pts[0].x * 1e3)))
+                tube(pts, rr, mat, wobble=0.4 if cut else 0.0, seed=len(pts))
+            elif op[0] == "ring":
+                cu, cv, rad = op[1]
+                pts = [to_world(cu + math.cos(a) * rad, cv + math.sin(a) * rad) for a in np.linspace(0, TAU, 97)]
+                tube(pts, rr, mat)
+            else:
+                cu, cv, rad = op[1]
+                ball(to_world(cu, cv), max(rb, rad * scale_px / PX_PER_M * (1.0 if k == 1.0 else 2.2)), mat)
+
+
+# ---------------------------------------------------------------- lightning
+def jag(a, b, rough, depth, rng):
+    pts = [a, b]
+    for _ in range(depth):
+        nxt = []
+        for p, q in zip(pts, pts[1:]):
+            d = q - p
+            off = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
+            off -= off.project(d)
+            nxt += [p, (p + q) / 2 + off * rough * d.length]
+        nxt.append(pts[-1])
+        pts = nxt
+    return pts
+
+
+def bolt_tree(a, b, r, rng, branches=3, rough=0.2, depth=5, reach=(0.15, 0.35)):
+    """A bolt from a to b with forks: [(points, radius at start, at end, brightness)]."""
+    main = jag(a, b, rough, depth, rng)
+    out = [(main, r, r * 0.4, 1.0)]
+    d = b - a
+    for _ in range(branches):
+        k = rng.randint(len(main) // 6, len(main) * 5 // 6)
+        side = Vector((rng.uniform(-1, 1), rng.uniform(-0.4, 0.4), rng.uniform(-0.5, 0.5)))
+        tip = main[k] + (d.normalized() + side * 1.1).normalized() * d.length * rng.uniform(*reach)
+        out.append((jag(main[k], tip, rough * 1.1, depth - 1, rng), r * 0.55, r * 0.12, 0.6))
+    return out
+
+
+def draw_bolts(parts, which):
+    """which: "core" (white, bevelled) or "halo" (a feathered glow round it, seen through)."""
+    mats = {}
+    for pts, r0, r1, br in parts:
+        key = round(br, 2)
+        if key not in mats:
+            mats[key] = (glow_mat("core%s" % key, 1.6 * br, soft=0.6) if which == "core"
+                         else glow_mat("halo%s" % key, 0.16 * br, soft=2.2, see_through=True))
+        if which == "core":
+            tube(pts, r0, mats[key], r1, wobble=0.55, seed=len(pts))
+        else:
+            tube(pts, r0 * 5.0, mats[key], r1 * 5.0, wobble=0.55, seed=len(pts))
+
+
+def bolt_rows(w, h, foot, make, n, seed, samples=32):
+    """n variants (frames) of a lightning picture from the game camera, two rows: 0 the glow, 1 the core.
+    foot: the pixel of the world origin; make(rng, k) -> parts."""
+    rows = [[], []]
+    for k in range(n):
+        rng = random.Random(seed * 100 + k)
+        parts = make(rng, k)
+        for row, which in enumerate(("halo", "core")):
+            sc = scene(w, h, "game", light=True, samples=samples, denoise=False)
+            sc.camera.data.shift_x = (w / 2 - foot[0]) / max(w, h)
+            sc.camera.data.shift_y = (foot[1] - h / 2) / max(w, h)
+            draw_bolts(parts, which)
+            rows[row].append(as_light(render(sc, "bolt_%d_%d" % (k, row))))
+    return np.concatenate([hstack(rows[0]), hstack(rows[1])], 0)
+
+
+def up(px):            # screen px above the floor -> metres (game camera)
+    return px / VPX
+
+
+def across(px):        # screen px sideways -> metres
+    return px / PX_PER_M
+
+
+def fx_bolt(samples):
+    """Reaper's thunder strike: the bolt from the sky (4 variants, 80 x 440, the foot 8 px above the bottom)."""
+    def make(rng, k):
+        a = Vector((across(rng.uniform(-14, 14)), 0, up(428)))
+        return bolt_tree(Vector((0, 0, 0)), a, across(2.3), rng, branches=6, rough=0.21, depth=6)
+    return bolt_rows(80, 440, (40, 432), make, 4, 1, samples)
+
+
+def fx_column(samples):
+    """The column gathering round the hero through the turn: 8 frames, wide at the base, forking above the head,
+    growing (96 x 208, his feet 8 px above the bottom)."""
+    def make(rng, k):
+        q = (k + 1) / 8
+        parts = []
+        for i in range(4):
+            a = i * TAU / 4 + rng.uniform(-0.5, 0.5)
+            base = Vector((math.cos(a) * across(30), math.sin(a) * 0.45, 0))
+            top_h = up(70 + 120 * q * rng.uniform(0.85, 1.0))
+            top = Vector((across(rng.uniform(-8, 8)), 0, top_h))
+            parts += bolt_tree(base, top, across(0.9 + 0.6 * q), rng, branches=2, rough=0.2, depth=6, reach=(0.15, 0.35))
+        return parts
+    return bolt_rows(96, 208, (48, 200), make, 8, 2, samples)
+
+
+def fx_spikes(samples):
+    """Lightning spiking up from the floor under a foe: three jagged bolts, wide at the floor, forking above
+    his head (6 variants, 64 x 144, the foot 6 px above the bottom)."""
+    def make(rng, k):
+        parts = []
+        for i in range(3):
+            base = Vector((across(rng.uniform(-12, 12)), rng.uniform(-0.15, 0.15), 0))
+            top = Vector((across(rng.uniform(-20, 20)), 0, up(rng.uniform(96, 124))))
+            parts += bolt_tree(base, top, across(1.5), rng, branches=2, rough=0.18, depth=6, reach=(0.12, 0.3))
+        return parts
+    return bolt_rows(64, 144, (32, 138), make, 6, 3, samples)
+
+
+# ---------------------------------------------------------------- Cleave's swing
+SWEEP_PX = 192
+SWEEP_ARC = math.pi + 0.5    # fx.gd: Cleave's half moon; Reaper turns the strip on round the full turn
+
+
+def blade_mesh(r0, r1, w):
+    """A flat leaf blade along +x from r0 to r1 metres, w wide at its widest, a ridge down the middle."""
+    n = 24
+    verts, faces = [], []
+    for i in range(n + 1):
+        t = i / n
+        x = r0 + (r1 - r0) * t
+        half = w * (0.55 + 0.45 * math.sin(math.pi * min(1, t * 1.3))) * (1 - t ** 3) / 2 + 0.002
+        verts += [(x, -half, 0.0), (x, 0.0, 0.006), (x, half, 0.0)]
+    for i in range(n):
+        a = i * 3
+        faces += [(a, a + 3, a + 4, a + 1), (a + 1, a + 4, a + 5, a + 2)]
+    me = bpy.data.meshes.new("blade")
+    me.from_pydata(verts, [], faces)
+    return me
+
+
+def fx_sweep(samples):
+    """Cleave: the blade's arc smeared by its motion (8 frames, top-down; fx.gd lays it flat 2:3 and turns it to face
+    the swing). Each frame integrates the swing over 96 steps of the shutter, the older ones fainter (a rolling
+    shutter's curve): Cycles' own motion blur moves an object along a straight chord between frames, so a turning
+    blade came out as grain. The bronze's sheen is the light: bright along the edge and toward the point, streaked by
+    its nicks; the head moves clockwise on screen through SWEEP_ARC, centred on +x, then runs on and fades."""
+    W = SWEEP_PX
+    plan = [(0.2, 1.0), (0.39, 1.0), (0.56, 1.0), (0.72, 1.0), (0.87, 1.0), (1.0, 0.85), (1.1, 0.5), (1.16, 0.22)]
+    frames = []
+    for k, (t, fd) in enumerate(plan):
+        sc = scene(W, W, "top", light=True, samples=samples, denoise=False)
+        m, nt, out = nodes("bronze_sheen")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = 22.0
+        nz.inputs["Detail"].default_value = 3.0
+        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+        info = nt.nodes.new("ShaderNodeObjectInfo")
+        wsep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(info.outputs["Color"], wsep.inputs[0])
+        along = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", sep.outputs[0], 0.45), 1.0 / 0.95, clamp=True)
+        edge = math_node(nt, "ABSOLUTE", sep.outputs[1])
+        streak = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "POWER", nz.outputs["Fac"], 2.6), 1.6), 0.08)
+        s = math_node(nt, "MULTIPLY", math_node(nt, "ADD", math_node(nt, "POWER", along, 1.6), 0.06), streak)
+        s = math_node(nt, "MULTIPLY", s, math_node(nt, "ADD", math_node(nt, "MULTIPLY", edge, 14.0), 0.6))
+        s = math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", s, wsep.outputs[0]), 3.2)
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (*lin((1.0, 0.9, 0.74)), 1)
+        nt.links.new(s, em.inputs["Strength"])
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(tr.outputs[0], add.inputs[0])
+        nt.links.new(em.outputs[0], add.inputs[1])
+        nt.links.new(add.outputs[0], out.inputs["Surface"])
+        me = blade_mesh(0.5, 1.36, 0.11)
+        me.materials.append(m)
+        head = SWEEP_ARC / 2 - SWEEP_ARC * t
+        trail = min(2.1, (t + 0.06) * SWEEP_ARC)
+        n = 96
+        for i in range(n):
+            q = i / (n - 1)
+            ob = link(bpy.data.objects.new("b%d" % i, me))
+            ob.rotation_euler = (0.25, 0, head + q * trail)
+            w = (1 - q) ** 1.8 * fd
+            ob.color = (w, w, w, 1)
+        frames.append(as_light(render(sc, "sweep_%d" % k)))
+    return hstack(frames)
+
+
+# ---------------------------------------------------------------- runes, rings, sigils
+def flat_glyphs(cells, cell_px, strokes_of, r_px, samples, glow_row=True, rough=False):
+    """Glyphs laid on the floor, one per cell of cell_px, top-down: row 0 the glyph in its feathered glow (tint it),
+    row 1 the stroke alone (its white core); as gen_fx.py's layout."""
+    W, H = cell_px * cells, cell_px
+    rows = []
+    for row in ((0, 1) if glow_row else (1,)):
+        sc = scene(W, H, "top", light=True, samples=samples, denoise=False)
+        mats = [(glow_mat("stroke", 1.6 if rough else 1.3, soft=0.7, grained=rough), 1.0)]
+        if row == 0:   # the heat bloom round it
+            mats.append((glow_mat("halo", 0.42 if rough else 0.3, soft=2.0, see_through=True, grained=rough), 7.5 if rough else 4.5))
+        for k in range(cells):
+            def to_world(u, v, k=k):
+                return px_to_world(k * cell_px + u * cell_px, v * cell_px, W, H, "top", 0.0)
+            build_strokes(strokes_of(k), to_world, r_px, mats, cell_px, rough)
+        rows.append(as_light(render(sc, "glyphs_%d" % row)))
+    return np.concatenate(rows, 0)
+
+
+def fx_runes_fury(samples):
+    """The Fury runes (ladders2.py's FURY): five 64 px cells, row 0 with its glow, row 1 the core."""
+    strokes = rune_strokes("FURY")
+    return flat_glyphs(5, 64, lambda k: strokes[k], 1.9, samples, rough=True)
+
+
+def fx_ring(samples):
+    """The spell ring's circles (gen_fx.py's `ring`), top-down, 256 px, their light on the floor."""
+    ops = recorded(os.path.join(FXSRC, "gen_fx.py"), "ring", 256)
+    return flat_glyphs(1, 256, lambda k: ops, 1.2, samples)[:256]
+
+
+def fx_ring_outer(samples):
+    """The counter-turning outer ring (fxlib.py's `outer_ring`): a band of small cut marks."""
+    ops = recorded(os.path.join(FXSRC, "fxlib.py"), "outer_ring", 256)
+    return flat_glyphs(1, 256, lambda k: ops, 1.0, samples)[:256]
+
+
+def fx_sigils(samples):
+    """Iron Skin's shield sigil (others.py's `sigil`), plain (52 px) and with Unbroken (66 px), upright, in fx_sigils'
+    first row of 96 px cells; the Ashcaller's and the Saltbinder's rows are kept until T118 and T119."""
+    sheet = np.asarray(Image.open(os.path.join(OUT, "fx_sigils.png")).convert("RGBA"), np.float32) / 255
+    for j, (rich, size) in enumerate(((False, 52), (True, 66))):
+        ops = recorded(os.path.join(FXSRC, "others.py"), "sigil", "iron", size, rich)
+        sc = scene(96, 96, "front", light=True, samples=samples, denoise=False)
+        core = glow_mat("sig", 1.3, soft=0.7)
+        halo = glow_mat("sig_halo", 0.2, soft=2.0, see_through=True)
+
+        def to_world(u, v):
+            return px_to_world(48 + (u - 0.5) * size, 48 + (v - 0.5) * size, 96, 96, "front", 0.0)
+        build_strokes(ops, to_world, 0.9, [(core, 1.0), (halo, 3.5)], size)
+        sheet[:96, j * 96:(j + 1) * 96] = as_light(render(sc, "sigil_%d" % j))
+    return sheet
+
+
+# ---------------------------------------------------------------- the hit: glow, spark, grit
+def fx_glow(samples):
+    """A soft round glow: a ball of glowing haze (volume emission, densest at its heart), 64 px."""
+    sc = scene(64, 64, "front", light=True, samples=max(samples, 32), denoise=True)
+    m, nt, out = nodes("haze")
+    gr = nt.nodes.new("ShaderNodeTexGradient")
+    gr.gradient_type = "SPHERICAL"
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nt.links.new(tc.outputs["Object"], gr.inputs["Vector"])
+    vol = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(math_node(nt, "MULTIPLY", math_node(nt, "POWER", gr.outputs["Fac"], 2.0), 4.0), vol.inputs["Strength"])
+    nt.links.new(vol.outputs[0], out.inputs["Volume"])
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=48, ring_count=24)
+    o = bpy.context.active_object
+    o.scale = (0.49, 0.49, 0.49)
+    o.data.materials.append(m)
+    return as_light(render(sc, "glow"), norm=True)
+
+
+def fx_spark(samples):
+    """A hot fleck flying: a tiny white ball smeared by motion blur, its head at the bottom (fx.gd aligns a spark's
+    y axis with its flight), 32 px."""
+    sc = scene(32, 32, "front", light=True, samples=samples, denoise=False)
+    sc.render.use_motion_blur = True
+    sc.render.motion_blur_shutter = 1.0
+    for host in (sc.render, sc.cycles):
+        if hasattr(host, "motion_blur_position"):
+            host.motion_blur_position = "END"
+    b = ball(Vector((0, 0, 0)), across(2.2), glow_mat("hot", 3.0, col=(1.0, 0.96, 0.88), soft=0.4))
+    for f, z in ((1, across(13)), (2, across(-11))):
+        b.location = (0, 0, z)
+        b.keyframe_insert("location", frame=f)
+    sc.frame_set(2)
+    return as_light(render(sc, "spark"))
+
+
+def chip_mesh(rng, r):
+    import bmesh
+    me = bpy.data.meshes.new("chip")
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * rng.uniform(0.6, 1.3), v.co.y * rng.uniform(0.6, 1.3), v.co.z * rng.uniform(0.4, 0.9)))
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
+def stone_mat(name, path, tone=(0.35, 1.15)):
+    m, nt, out = nodes(name)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tex = image_node(nt, path, tc.outputs["Object"], 1.6)
+    hsv = nt.nodes.new("ShaderNodeHueSaturation")
+    hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = tone
+    nt.links.new(tex.outputs["Color"], hsv.inputs["Color"])
+    bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bs.inputs["Roughness"].default_value = 0.9
+    nt.links.new(hsv.outputs[0], bs.inputs["Base Color"])
+    nt.links.new(bs.outputs[0], out.inputs["Surface"])
+    return m
+
+
+ROCK_PHOTO = []
+
+
+def rock_photo():
+    if not ROCK_PHOTO:
+        ROCK_PHOTO.append(photo("boulder_01", os.path.join("tiles", "warrens", "wall_side.png")))
+    return ROCK_PHOTO[0]
+
+
+def fx_grit(samples):
+    """Grit and stone chips knocked loose (four variants of 16 px, the sun on them; fx.gd's sprays pick one)."""
+    frames = []
+    for k in range(4):
+        sc = scene(16, 16, "game", light=False, samples=samples)
+        rng = random.Random(40 + k)
+        ob = link(bpy.data.objects.new("chip", chip_mesh(rng, across(6.2))))
+        ob.rotation_euler = (rng.uniform(0, 3), rng.uniform(0, 3), rng.uniform(0, 3))
+        ob.location = (0, 0, 0)
+        ob.data.materials.append(stone_mat("chip", rock_photo(), (0.5, 1.2)))
+        frames.append(render(sc, "grit_%d" % k))
+    return hstack(frames)
+
+
+# ---------------------------------------------------------------- Iron Skin's stone
+def fx_stone(samples):
+    """Iron Skin: pale, weathered stone over about 60% of the body, cracked (128 x 128 over the hero's frame:
+    fx.gd maps it on his sprite, his feet at the bottom edge), and beside it the cracks alone as light (the power
+    move's crimson). The rock library's scan (boulder_01's photo), lit by the sun, seen level."""
+    W = 128
+    n = 129
+    xs = np.linspace(-W / 2, W / 2, n) / PX_PER_M
+    zs = np.linspace(-W / 2, W / 2, n) / PX_PER_M
+    rng = np.random.default_rng(7)
+    # plates: cells round seeds, each raised and tilted on its own, bevelled down into the seams between them; the
+    # plates kept (about 60%) chosen by a smooth noise, their outer edges chipped; dust in the seams, moss in a few
+    X, Z = np.meshgrid(xs, zs)
+    NP = 13
+    seeds = rng.uniform(-1, 1, (NP, 2)) * (W / 2 / PX_PER_M)
+    dist = np.stack([np.hypot(X - sx, Z - sz) for sx, sz in seeds], -1)
+    order = np.argsort(dist, -1)
+    cell = order[..., 0]
+    d = np.take_along_axis(dist, order[..., :2], -1)
+    edge = d[..., 1] - d[..., 0]
+    seam = np.clip(1 - edge / 0.022, 0, 1)
+    bevel = np.clip(edge / 0.035, 0, 1) ** 0.6
+    lift = rng.uniform(0.016, 0.03, NP)[cell]
+    tx, tz = rng.uniform(-0.12, 0.12, (2, NP))
+    tilt = tx[cell] * (X - seeds[cell, 0]) + tz[cell] * (Z - seeds[cell, 1])
+    fine = sum(np.sin(X * a + Z * b + c) for a, b, c in rng.uniform(-60, 60, (8, 3))) / 8
+    kept = (np.sin(seeds[:, 0] * 7.1 + 1.3) + np.cos(seeds[:, 1] * 6.3 - 0.4) + rng.uniform(-0.6, 0.6, NP)) > -0.5
+    cover = np.where(kept[cell], 1.0, 0.0)
+    cover = np.clip(cover * (1.0 - 0.9 * seam * (fine > 0.1)), 0, 1)   # chipped where a kept plate meets a lost one
+    crack = np.clip(1 - edge / 0.011, 0, 1)
+    depth = (lift + tilt) * bevel - crack * 0.014
+    gz = np.gradient(depth, axis=0) / (zs[1] - zs[0])        # rising toward the top of the frame: a lit top edge
+    edge_light = 1 + 0.55 * np.clip(-gz * 1.6, 0, 1) - 0.45 * np.clip(gz * 1.6, 0, 1)
+    feet = 0.68 + 0.32 * np.clip((Z - Z.min()) / (Z.max() - Z.min()) * 1.6, 0, 1)   # darker and damper at the feet
+    moss = (np.sin(X * 23 + 2) * np.cos(Z * 19) > 0.55) * seam
+    col = np.ones((n, n, 4))
+    tint = np.array((1.0, 1.0, 1.0)) * (1 - seam[..., None]) + np.array((1.0, 0.86, 0.68)) * seam[..., None]
+    tint = tint * (1 - moss[..., None]) + np.array((0.55, 0.64, 0.42)) * moss[..., None]
+    col[..., :3] = tint * ((1 - 0.88 * crack) * (1 - 0.35 * seam) * edge_light * feet)[..., None]
+    col[..., 3] = cover
+    out = []
+    for mode in ("stone", "cracks"):
+        sc = scene(W, W, "front", light=mode == "cracks", samples=samples)
+        ob = grid_mesh("skin", xs, zs, depth, col if mode == "stone" else
+                       np.dstack([np.ones((n, n, 3)), (crack * cover)[..., None]]))
+        ob.rotation_euler = (math.pi / 2, 0, 0)    # the grid's y is up, its z toward the camera
+        if mode == "stone":
+            ob.data.materials.append(masked_photo_mat("pale", rock_photo(), 1.4, (0.22, 1.7)))
+        else:
+            m, nt, o = nodes("crackglow")
+            vc = nt.nodes.new("ShaderNodeVertexColor")
+            vc.layer_name = "m"
+            em = nt.nodes.new("ShaderNodeEmission")
+            nt.links.new(math_node(nt, "MULTIPLY", vc.outputs["Alpha"], 1.4), em.inputs["Strength"])
+            nt.links.new(em.outputs[0], o.inputs["Surface"])
+            ob.data.materials.append(m)
+        a = render(sc, "stone_" + mode)
+        out.append(a if mode == "stone" else as_light(a))
+    return hstack(out)
+
+
+# ---------------------------------------------------------------- dust (Shoulder Rush, Iron Skin, the ring)
+def fx_dust(samples):
+    """A puff of dust kicked from the floor: volume noise billowing out, settling and thinning over 8 frames, lit
+    by the sun from the game's camera (128 x 128, its foot at (64, 104)); two variants (rows)."""
+    rows = []
+    for var in range(2):
+        frames = []
+        for k in range(8):
+            q = k / 7
+            sc = scene(128, 128, "game", light=False, samples=samples)
+            sc.camera.data.shift_y = (104 - 64) / 128
+            R = 0.26 + 0.52 * q ** 0.6
+            bpy.ops.mesh.primitive_cube_add(size=2.0)
+            dom = bpy.context.active_object
+            dom.scale = (R * 1.25, R * 1.25, R * 0.95)
+            dom.location = (0, 0, R * 0.62 + 0.06 * q)
+            m, nt, out = nodes("dust")
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            nz = nt.nodes.new("ShaderNodeTexNoise")
+            nz.noise_dimensions = "4D"
+            nz.inputs["Scale"].default_value = 2.2
+            nz.inputs["Detail"].default_value = 5.0
+            nz.inputs["Roughness"].default_value = 0.6
+            nz.inputs["W"].default_value = var * 7.3 + q * 0.9
+            nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+            ln = nt.nodes.new("ShaderNodeVectorMath")
+            ln.operation = "LENGTH"
+            nt.links.new(tc.outputs["Object"], ln.inputs[0])
+            fall = math_node(nt, "SUBTRACT", 1.0, ln.outputs["Value"])
+            dens = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", nz.outputs["Fac"], 0.5), 2.2),
+                             math_node(nt, "MULTIPLY", fall, 1.3))
+            dens = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", dens, 0.25, clamp=True), 26.0 * (1 - q) ** 1.3 + 1.5)
+            vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+            vol.inputs["Color"].default_value = (*lin((0.86, 0.82, 0.76)), 1)
+            vol.inputs["Anisotropy"].default_value = 0.25
+            nt.links.new(dens, vol.inputs["Density"])
+            nt.links.new(vol.outputs[0], out.inputs["Volume"])
+            dom.data.materials.append(m)
+            frames.append(render(sc, "dust_%d_%d" % (var, k)))
+        rows.append(hstack(frames))
+    return np.concatenate(rows, 0)
+
+
+# ---------------------------------------------------------------- the floor: cracks, skid marks
+def crack_field(X, Y, rng, arms=7, reach=1.15):
+    """Cracks running out from the middle (wandering, forking): distance to the nearest crack, in metres."""
+    segs = []
+    for i in range(arms):
+        a = i * TAU / arms + rng.uniform(-0.3, 0.3)
+        p = np.array((0.0, 0.0))
+        L = reach * rng.uniform(0.55, 1.0)
+        for s in range(10):
+            a += rng.uniform(-0.45, 0.45)
+            q = p + np.array((math.cos(a), math.sin(a))) * L / 10
+            segs.append((p, q))
+            if rng.random() < 0.22:
+                b = a + rng.choice((-1, 1)) * rng.uniform(0.6, 1.1)
+                pp = p
+                for _ in range(rng.integers(2, 5)):
+                    b += rng.uniform(-0.4, 0.4)
+                    qq = pp + np.array((math.cos(b), math.sin(b))) * L / 12
+                    segs.append((pp, qq))
+                    pp = qq
+            p = q
+    d = np.full(X.shape, 9.0)
+    for p, q in segs:
+        v = q - p
+        t = np.clip(((X - p[0]) * v[0] + (Y - p[1]) * v[1]) / (v @ v + 1e-9), 0, 1)
+        d = np.minimum(d, np.hypot(X - (p[0] + t * v[0]), Y - (p[1] + t * v[1])))
+    return d
+
+
+def fx_cracks(samples):
+    """Battering Ram's floor cracking: the Warrens' own floor photo split by cracks running out a tile, their lips
+    broken and lifted, grit in them; from the game's camera (192 x 128, the impact in the middle). Frame 0 the stone
+    (sun-lit, alpha), frame 1 the cracks alone as light (the power move: burning crimson from inside)."""
+    W, H = 192, 128
+    rng = np.random.default_rng(11)
+    xs = np.linspace(-1.55, 1.55, 220)
+    ys = np.linspace(-1.55, 1.55, 220)
+    X, Y = np.meshgrid(xs, ys)
+    d = crack_field(X, Y, rng)
+    r = np.hypot(X, Y)
+    width = 0.022 * np.clip(1.25 - r / 1.2, 0.35, 1.25)
+    inside = np.clip(1 - d / width, 0, 1)
+    lip = np.exp(-((d - width * 1.4) / (width * 0.9)) ** 2)
+    plates = np.sin(X * 9.3 + 1.7) * np.sin(Y * 8.1 - 0.4)
+    z = -inside * 0.035 + lip * 0.006 * (1 + 0.6 * plates) + np.where(r < 0.45, -0.012 * (1 - r / 0.45), 0)
+    near = np.clip(1 - d / (width * 4.5), 0, 1)
+    alpha = np.clip(near * 1.3 + np.clip(1 - r / 0.55, 0, 1) * 0.7, 0, 1) * np.clip((1.3 - r) / 0.35, 0, 1)
+    col = np.ones(X.shape + (4,))
+    col[..., :3] = (1 - 0.82 * inside)[..., None]
+    col[..., 3] = alpha
+    out = []
+    for mode in ("stone", "glow"):
+        sc = scene(W, H, "game", light=mode == "glow", samples=samples)
+        if mode == "stone":
+            ob = grid_mesh("crack", xs, ys, z, col)
+            ob.data.materials.append(masked_photo_mat("floor", FLOOR, 1 / 2.1, (0.9, 1.0)))
+            prng = random.Random(5)
+            chipm = stone_mat("grit", FLOOR, (0.8, 0.9))
+            for i in range(40):     # grit thrown up along the cracks
+                a, rr = prng.uniform(0, TAU), prng.uniform(0.15, 1.0)
+                c = link(bpy.data.objects.new("g", chip_mesh(prng, prng.uniform(0.012, 0.03))))
+                c.location = (math.cos(a) * rr, math.sin(a) * rr, 0.005)
+                c.rotation_euler = (prng.uniform(0, 3), prng.uniform(0, 3), prng.uniform(0, 3))
+                c.data.materials.append(chipm)
+        else:
+            glow = np.dstack([np.ones(X.shape + (3,)), (inside ** 0.7 * np.clip(1.2 - r / 1.1, 0, 1))[..., None]])
+            ob = grid_mesh("crack", xs, ys, z + 0.002, glow)
+            m, nt, o = nodes("crackglow")
+            vc = nt.nodes.new("ShaderNodeVertexColor")
+            vc.layer_name = "m"
+            em = nt.nodes.new("ShaderNodeEmission")
+            nt.links.new(math_node(nt, "MULTIPLY", vc.outputs["Alpha"], 1.6), em.inputs["Strength"])
+            nt.links.new(em.outputs[0], o.inputs["Surface"])
+            ob.data.materials.append(m)
+        a = render(sc, "cracks_" + mode)
+        out.append(a if mode == "stone" else as_light(a))
+    return hstack(out)
+
+
+def fx_skid(samples):
+    """Shoulder Rush: two skid marks scuffed into the floor where he plants his feet, grit pushed up at their ends;
+    top-down, along +x (fx.gd lays it flat 2:3 and turns it to the rush), 128 x 64."""
+    W, H = 128, 64
+    xs = np.linspace(-W / 2, W / 2, 200) / PX_PER_M
+    ys = np.linspace(-H / 2, H / 2, 100) / PX_PER_M
+    X, Y = np.meshgrid(xs, ys)
+    rng = np.random.default_rng(3)
+    z = np.zeros(X.shape)
+    a = np.zeros(X.shape)
+    shade = np.ones(X.shape)
+    for k, (y0, x0, x1) in enumerate(((-0.13, -0.78, 0.62), (0.12, -0.62, 0.78))):
+        t = np.clip((X - x0) / (x1 - x0), 0, 1)
+        yc = y0 + 0.03 * np.sin(t * 3 + k)
+        w = 0.05 * (0.4 + 0.6 * t)
+        on = (X > x0) & (X < x1)
+        g = np.exp(-((Y - yc) / w) ** 2) * on * np.clip(t * 4, 0, 1)
+        scratch = 0.6 + 0.4 * np.sin(Y * 260 + rng.uniform(0, 6))
+        z -= g * 0.008 * scratch
+        heap = np.exp(-(((X - x1 - 0.04) / 0.07) ** 2 + ((Y - yc) / (w * 1.4)) ** 2))
+        z += heap * 0.02
+        shade *= 1 - 0.35 * g * scratch
+        a = np.maximum(a, np.clip(g * 1.6 + heap * 1.5, 0, 1))
+    col = np.ones(X.shape + (4,))
+    col[..., :3] = np.clip(shade, 0, 1)[..., None] * np.array((1.05, 1.0, 0.95))
+    col[..., 3] = np.clip(a, 0, 0.92)
+    sc = scene(W, H, "top", light=False, samples=samples)
+    ob = grid_mesh("skid", xs, ys, z, col)
+    ob.data.materials.append(masked_photo_mat("floor", FLOOR, 1 / 2.1, (0.8, 1.15)))
+    return render(sc, "skid")
+
+
+# ---------------------------------------------------------------- the slots
+FX = {   # slot -> (builder, in the card's draft)
+    "sweep": (fx_sweep, True),
+    "runes_fury": (fx_runes_fury, True),
+    "bolt": (fx_bolt, True),
+    "column": (fx_column, True),
+    "spikes": (fx_spikes, True),
+    "glow": (fx_glow, True),
+    "spark": (fx_spark, True),
+    "grit": (fx_grit, True),
+    "sigils": (fx_sigils, True),
+    "stone": (fx_stone, True),
+    "dust": (fx_dust, True),
+    "ring": (fx_ring, False),
+    "ring_outer": (fx_ring_outer, False),
+    "cracks": (fx_cracks, False),
+    "skid": (fx_skid, False),
+}
+LIGHT = {"sweep", "runes_fury", "bolt", "column", "spikes", "glow", "spark", "sigils", "ring", "ring_outer"}
+
+
+def contact_sheet(paths, out):
+    ims = [Image.open(p).convert("RGBA") for p in paths]
+    W = max(im.width for im in ims) + 16
+    Hs = sum(im.height + 22 for im in ims) + 8
+    sheet = Image.new("RGBA", (W, Hs), (34, 32, 30, 255))
+    y = 8
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(sheet)
+    for p, im in zip(paths, ims):
+        d.text((8, y), os.path.basename(p), fill=(200, 190, 170, 255))
+        y += 14
+        a = np.asarray(im, np.float32) / 255
+        bg = np.asarray(sheet.crop((8, y, 8 + im.width, y + im.height)), np.float32) / 255
+        slot = os.path.basename(p)[3:-4]
+        if slot in LIGHT:
+            rgb = bg[..., :3] + a[..., :3] * a[..., 3:]
+        else:
+            rgb = bg[..., :3] * (1 - a[..., 3:]) + a[..., :3] * a[..., 3:]
+        sheet.paste(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).convert("RGBA"), (8, y))
+        y += im.height + 8
+    sheet.save(out)
+    print("sheet:", out)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", nargs="*")
+    ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--sheet")
+    ap.add_argument("--samples", type=int, default=32)
+    a = ap.parse_args()
+    todo = [k for k, (fn, dr) in FX.items() if (not a.only or k in a.only) and (not a.draft or dr)]
+    paths = []
+    t_all = time.time()
+    for slot in todo:
+        t0 = time.time()
+        print("fx_%s ..." % slot, flush=True)
+        paths.append(save(slot, FX[slot][0](a.samples)))
+        print("  %.1f s" % (time.time() - t0), flush=True)
+    print("all: %.1f s" % (time.time() - t_all))
+    if a.sheet:
+        contact_sheet(paths, a.sheet)
+
+
+if __name__ == "__main__":
+    main()

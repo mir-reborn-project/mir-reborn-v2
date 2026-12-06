@@ -60,40 +60,40 @@
   "verdict": "PASS"
  },
  "sprites/figure_ashcaller_f": {
-  "date": "2026-12-03",
-  "hash": "67a138c48048",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-06",
+  "hash": "d3e5431d4edc",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/figure_ashcaller_m": {
-  "date": "2026-12-03",
-  "hash": "00ce8f57a9a1",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-06",
+  "hash": "169747cc075f",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/figure_saltbinder_f": {
-  "date": "2026-12-03",
-  "hash": "4af04d382785",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-06",
+  "hash": "013374c4a620",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/figure_saltbinder_m": {
-  "date": "2026-12-03",
-  "hash": "ce24ec559618",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "date": "2026-12-06",
+  "hash": "12fd71f1cad8",
+  "note": "T114 full set: the shirt a flat pale olive field, no wear or grain, far cleaner than the trousers and boots",
+  "verdict": "REVISE"
  },
  "sprites/figure_sellsword_f": {
-  "date": "2026-12-03",
-  "hash": "3559a1a8fc53",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "date": "2026-12-06",
+  "hash": "910f8097c5c3",
+  "note": "T114 full set: the red bodice a flat clean patch, too saturated and clean beside the worn legs",
+  "verdict": "REVISE"
  },
  "sprites/figure_sellsword_m": {
-  "date": "2026-12-03",
-  "hash": "cbbd141b86e2",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "date": "2026-12-06",
+  "hash": "556165c36eb6",
+  "note": "T114 full set: the red shirt flat, bright and unworn, no dye fade or hem dirt",
+  "verdict": "REVISE"
  },
  "sprites/fox": {
   "date": "2026-12-05",
@@ -114,148 +114,148 @@
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_bare": {
-  "date": "2026-12-03",
-  "hash": "2210369ef565",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-06",
+  "hash": "90bb1ebcee65",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_ember": {
-  "date": "2026-12-03",
-  "hash": "d5f742996e63",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "a949fe2a4dd8",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_leather": {
-  "date": "2026-12-03",
-  "hash": "eded4b7c7183",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "8a5c873b6a54",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_padded": {
-  "date": "2026-12-03",
-  "hash": "10c0e7391f49",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "6d6422baf4b5",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_bare": {
-  "date": "2026-12-03",
-  "hash": "2bfc155d196f",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "af7caa152d8f",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_ember": {
-  "date": "2026-12-03",
-  "hash": "a32b3ba22b3b",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "9e9f9233d543",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_leather": {
-  "date": "2026-12-03",
-  "hash": "871a5677d83b",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "4665ff185a45",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_padded": {
-  "date": "2026-12-03",
-  "hash": "b75848cb696b",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "80458390402a",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_bare": {
-  "date": "2026-12-03",
-  "hash": "59ef33f7d7ce",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "47b6ae935a30",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_ember": {
-  "date": "2026-12-03",
-  "hash": "607ee9d661ea",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "d5b0e59289f6",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_leather": {
-  "date": "2026-12-03",
-  "hash": "c0d4768885e4",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "5fd9882cb148",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_padded": {
-  "date": "2026-12-03",
-  "hash": "805d95b8dd24",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "3a9f5f4d5f18",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_bare": {
-  "date": "2026-12-03",
-  "hash": "4ca8acef09da",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
-  "verdict": "PASS"
+  "date": "2026-12-06",
+  "hash": "40f2c369e7e5",
+  "note": "T114 full set: the olive tunic one flat posterised panel, no grime, creases or quilting; the cleanest, brightest cloth",
+  "verdict": "REVISE"
  },
  "sprites/hero_saltbinder_m_ember": {
-  "date": "2026-12-03",
-  "hash": "54a90025af04",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "82b777b8354d",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_leather": {
-  "date": "2026-12-03",
-  "hash": "f84669f150da",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "0a591fdff8ec",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_padded": {
-  "date": "2026-12-03",
-  "hash": "87bf889a27fb",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "bd1c5db77fb3",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_bare": {
-  "date": "2026-12-03",
-  "hash": "d8ead61f1eb7",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "ded4b35ff8a3",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_ember": {
-  "date": "2026-12-03",
-  "hash": "93cb527eea5e",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "62cf079f5348",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_leather": {
-  "date": "2026-12-03",
-  "hash": "300ec8fcba2c",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "d76dd4cf7c66",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_padded": {
-  "date": "2026-12-03",
-  "hash": "abe4c624fbf2",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
+  "date": "2026-12-06",
+  "hash": "6ad4a54f674c",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_bare": {
-  "date": "2026-12-03",
-  "hash": "56983ed2710b",
-  "note": "art lead, T102 full review; watch: padded tunic the most saturated cloth, ember looks near black, outfits clean at hems and boots",
-  "verdict": "PASS"
+  "date": "2026-12-06",
+  "hash": "348f7a621fee",
+  "note": "T114 full set: the red tunic a flat saturated block, not muted or worn, no hem grime or cloth relief",
+  "verdict": "REVISE"
  },
  "sprites/hero_sellsword_m_ember": {
-  "date": "2026-12-03",
-  "hash": "30890a975af7",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-06",
+  "hash": "b0606626d15a",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_leather": {
-  "date": "2026-12-03",
-  "hash": "544486887214",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-06",
+  "hash": "82cea7f4949b",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_padded": {
-  "date": "2026-12-03",
-  "hash": "cb44c0c436ac",
-  "note": "rule 4: loud mustard-gold quilted jacket (pure colour 18%), not faded cloth",
-  "verdict": "REVISE"
+  "date": "2026-12-06",
+  "hash": "a21855dae08d",
+  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "verdict": "PASS"
  },
  "sprites/hero_w_f_bronze": {
   "date": "2026-12-04",

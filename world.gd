@@ -45,6 +45,7 @@ const FLOOR_SPAN := 8.0     # floor.png covers 8x8 tiles
 const GROUND_LAYER_PX := 384   # ground texture size in the splat Texture2DArray
 const GroundShader := preload("res://ground.gdshader")
 const Gyms := preload("res://data/gyms.gd")
+const Dungeons := preload("res://data/dungeons.gd")   # T71: generated floors (tools/gen_dungeon.py)
 const Elevation := preload("res://elevation.gd")
 const CORNER := [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]   # a diamond's, in grid units
 const Interiors := preload("res://data/interiors.gd")
@@ -310,7 +311,7 @@ func build_decal_atlas() -> void:
 
 
 func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i tile to stand on
-	load_map_def(id, Maps.MAPS[id] if Maps.MAPS.has(id) else (Gyms.GYMS[id] if Gyms.GYMS.has(id) else Interiors.build(id)), at)
+	load_map_def(id, Maps.MAPS[id] if Maps.MAPS.has(id) else (Gyms.GYMS[id] if Gyms.GYMS.has(id) else (Dungeons.FLOORS[id] if Dungeons.FLOORS.has(id) else Interiors.build(id))), at)
 
 
 # T60: a map from its definition, so tests can load made-up maps (big_map.gd tiles Saltmere 4x4).

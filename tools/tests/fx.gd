@@ -25,9 +25,6 @@ const CASES := [
 	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(4, -4)], "Salt Charm, power move"],
 	["saltbinder", "brine_mend", ["salt_circle"], 0, [], "Brine Mend, Salt Circle"],
 	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
-	# T118's look A (fx.flash_look "a", Dev menu -> Hero -> "Fire look"; owner, 2026-12-06): Wildfire and Flashfire
-	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(4, -4), Vector2i(5, -4), Vector2i(4, -5)], "Look A: Firebolt, Wildfire, Cinders 3", "a"],
-	["ashcaller", "flashfire", ["wide_ring"], 5, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Look A: Flashfire, Wide Ring, power move", "a"],
 ]
 const MOMENTS := [0.1, 0.32]
 var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments (a wave at its reach)
@@ -57,7 +54,6 @@ func setup(c: Array) -> void:
 	g.target = AT
 	g.facing = "090"
 	g.inv.hero_class = c[0]
-	g.fx.flash_look = c[6] if c.size() > 6 else "b"
 	g.talents.ranks.clear()
 	g.talents.ranks[c[1]] = 1
 	for x in c[2]:

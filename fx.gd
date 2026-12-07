@@ -18,10 +18,7 @@ const TEX := {
 	"ring_outer": preload("res://fx/fx_ring_outer.png"), "sweep": preload("res://fx/fx_sweep.png"),
 	"fireball": preload("res://fx/fx_fireball.png"), "burst": preload("res://fx/fx_burst.png"),
 	"torch": preload("res://fx/fx_torch.png"), "pillar": preload("res://fx/fx_pillar.png"),
-	"wave": preload("res://fx/fx_wave.png"), "burnt": preload("res://fx/fx_burnt.png"),
-	# Flashfire's look A, the other T118 restart session's draft 4 (owner: "make it viewable via the dev window so I can
-	# test which version came out best"); the Dev menu's Hero tab switches `flash_look`; the loser goes when he picks
-	"fire_band": preload("res://fx/fx_fire_band.png"), "pillar_a": preload("res://fx/fx_pillar_a.png"),
+	"fire_band": preload("res://fx/fx_fire_band.png"), "burnt": preload("res://fx/fx_burnt.png"),
 	"charm": preload("res://fx/fx_charm.png"), "shards": preload("res://fx/fx_shards.png"),
 	"drop": preload("res://fx/fx_drop.png"), "pool": preload("res://fx/fx_pool.png"),
 	"cracks": preload("res://fx/fx_cracks.png"), "sigils": preload("res://fx/fx_sigils.png"),
@@ -72,7 +69,6 @@ var game
 var ground: Node2D
 var glow: Node2D
 var add_mat := CanvasItemMaterial.new()
-var flash_look := "b"          # Flashfire and Wildfire: "a" the other session's draft 4, "b" this one's draft 5
 var lights: Array = []           # {pos, r, s, col, t, life}
 var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
@@ -553,118 +549,11 @@ func torch(parent: Node, at: Vector2, height: float, t: float, col := Color.WHIT
 	return s
 
 
+const WAVE_REACH := 3.5          # fx_fire_band is rendered at the power move's reach, 3.5 tiles ...
+const WAVE_STORED := 0.55        # ... at 0.55 of real size
+
+
 func wildfire(tgt: Vector2) -> void:
-	if flash_look == "a":
-		wildfire_a(tgt)
-		return
-	var b := spr("burnt", ground, tgt, Color(1, 1, 1, 0.8), false)
-	b.scale = Vector2(0.6, 0.6 * FLAT)
-	life(b, 0.1, 1.2, 1.2)
-	for k in 9:   # tongues of every size, scattered round and in, never a neat ring (T118 restart: "a stove")
-		var a := (k + randf_range(-0.45, 0.45)) * TAU / 9.0
-		var rr := TX * randf_range(0.3, 1.0)
-		var near := 0.8 + 0.2 * sin(a)
-		torch(glow, tgt + Vector2(cos(a), sin(a) * FLAT) * rr, randf_range(24.0, 58.0) * near, randf_range(0.5, 0.75))
-	for k in 5:   # low, ragged licks between them
-		var a := randf() * TAU
-		torch(glow, tgt + Vector2(cos(a), sin(a) * FLAT) * TX * randf_range(0.2, 0.9), randf_range(12.0, 22.0), 0.45)
-	light(tgt, 200.0, 1.0, EMBER, 0.8)
-
-
-const WAVE_REACH := [0.2, 0.42, 0.6, 0.74, 0.85, 0.93, 0.98, 1.0, 1.02, 1.03]   # render_fx.py WAVE_LIFE: the crest per frame
-const WAVE_RUN := 0.5     # the crest runs out over frames 0-6
-const WAVE_DIE := 0.5     # and dies over 7-9
-
-
-func wave_reach(t: float) -> float:   # the crest's reach (of R) after t seconds: fast, then slowing
-	var u := clampf(t / WAVE_RUN, 0.0, 1.0)
-	return 0.2 + 0.8 * (1.0 - (1.0 - u) * (1.0 - u))
-
-
-func wave_time(d: float) -> float:    # when the crest reaches d (of R)
-	return WAVE_RUN * (1.0 - sqrt(clampf(1.0 - (d - 0.2) / 0.8, 0.0, 1.0)))
-
-
-# Flashfire: a straight, thick pillar falls from above the head and rolls out as a wave of fire,
-# dying back behind its crest; a torch of fire rises under each foe it passes. The wave is one
-# rendered strip (fx_wave, T118 restart): the crest's curtain, the band of flames behind it, embers.
-func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
-	if flash_look == "a":
-		flashfire_a(from, hits, emp)
-		return
-	var R := float(game.talents.flash_range())
-	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
-	var w := 150.0 if emp else (136.0 if R >= 3.0 else 120.0)   # fx_pillar's frame: its fire ~1.5x the hero's width
-	var edge := GAS if emp else EMBER
-	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE if not emp else Color(0.9, 0.93, 1.0))
-	pil.centered = false
-	pil.hframes = 4   # fx_pillar: four frames of its flame streaming down
-	pil.scale = Vector2(w / 96.0, 0.0)
-	pil.create_tween().tween_property(pil, "frame", 3, 0.64)
-	var tw := pil.create_tween()
-	tw.tween_property(pil, "scale", Vector2(w / 96.0, (top + 20.0) / 256.0), 0.14).set_ease(Tween.EASE_IN)
-	tw.tween_interval(0.15)
-	tw.tween_property(pil, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(pil.queue_free)
-	light(from, R * TX * 1.3, 1.1, edge, 1.0)
-	later(0.14, func():   # it lands
-		flash(from + Vector2(0, -10), EMBER_CORE, 1.2, 0.3)
-		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
-		b.scale = Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT) * 0.55
-		life(b, 0.1, 1.4, 1.4)
-		var full := R * TX / 112.0   # fx_wave's crest is 112 px out at full reach
-		var waves: Array = [spr("wave", glow, from, Color(1, 1, 1, 0.9))]
-		if emp:   # the power move's blue: only a thin edge outside the crest, as a gas flame
-			waves.append(spr("wave", glow, from, Color(GAS, 0.32)))
-		for i in waves.size():
-			var wv: Sprite2D = waves[i]
-			wv.centered = false
-			wv.hframes = 5
-			wv.vframes = 2
-			wv.offset = Vector2(-144, -152)
-			var grow := 1.0 if i == 0 else 1.045
-			var run := func(t: float) -> void:   # the nearest frame, scaled to the crest's reach between frames
-				var r := wave_reach(t)
-				var k := 0
-				for j in 7:
-					if absf(WAVE_REACH[j] - r) < absf(WAVE_REACH[k] - r):
-						k = j
-				wv.frame = k
-				wv.scale = Vector2.ONE * full * grow * r / WAVE_REACH[k]
-			run.call(0.0)
-			var wt := wv.create_tween()
-			wt.tween_method(run, 0.0, WAVE_RUN, WAVE_RUN)
-			wt.tween_property(wv, "frame", 9, WAVE_DIE)
-			wt.parallel().tween_property(wv, "scale", Vector2.ONE * full * grow, 0.05)
-			wt.parallel().tween_property(wv, "modulate:a", 0.0, WAVE_DIE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-			wt.tween_callback(wv.queue_free)
-		for k in 6:   # the floor lit warm as the crest passes
-			var a := (k + randf_range(-0.2, 0.2)) * TAU / 6.0
-			later(wave_time(0.7), func(): light(from + Vector2(cos(a), sin(a) * FLAT) * R * TX * 0.8, 110.0, 0.9, EMBER, 0.6))
-		if emp:   # Cinders glyphs ride the crest in place of the orbs (dimmer, owner: T118 restart)
-			for k in 5:
-				var a := -PI / 2.0 + k * TAU / 5.0
-				var g := cell("cinders", k, 0)
-				g.material = add_mat
-				g.modulate = Color(GAS, 0.55)
-				g.scale = Vector2.ONE * 0.45
-				glow.add_child(g)
-				var ride_g := func(t: float) -> void:
-					g.position = from + Vector2(cos(a), sin(a) * FLAT) * R * TX * wave_reach(t) + Vector2(0, -36)
-				g.create_tween().tween_method(ride_g, 0.0, WAVE_RUN, WAVE_RUN)
-				life(g, 0.05, 0.4, 0.3)
-		for h: Dictionary in hits:   # the fire from the feet up, as the wave reaches each foe
-			var p := world(h["m"])
-			var d := clampf(from.distance_to(p) / (R * TX), 0.0, 1.0)
-			later(wave_time(d), func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6)))
-
-
-# ---- Look A: the other T118 restart session's draft 4 (branch ccr-ad4d2e15-xlh253, commit f03c589), as it drew them
-const A_WAVE_REACH := 3.5        # its fx_fire_band is rendered at the power move's reach, 3.5 tiles ...
-const A_WAVE_STORED := 0.55      # ... at 0.55 of real size
-
-
-func wildfire_a(tgt: Vector2) -> void:
 	var b := spr("burnt", ground, tgt, Color(1, 1, 1, 0.8), false)
 	b.scale = Vector2(0.6, 0.6 * FLAT)
 	life(b, 0.1, 1.2, 1.2)
@@ -680,12 +569,15 @@ func wildfire_a(tgt: Vector2) -> void:
 	light(tgt, 200.0, 1.0, EMBER, 0.8)
 
 
-func flashfire_a(from: Vector2, hits: Array, emp: bool) -> void:
+# Flashfire: a straight, thick pillar falls from above the head and rolls out as a wave of fire, dying back behind
+# its crest; a torch of fire rises under each foe it reaches. The wave is one rendered strip (fx_fire_band, T118): a
+# band of flames over a curtain at the crest, a few tall tongues, embers to a scorched middle, dying in clumps.
+func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	var R := float(game.talents.flash_range())
 	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
 	var w := 130.0 if emp else (112.0 if R >= 3.0 else 92.0)
 	var edge := GAS if emp else EMBER
-	var pil := spr("pillar_a", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE)
+	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE)
 	pil.centered = false
 	pil.hframes = 4
 	pil.scale = Vector2(w / 64.0, 0.0)
@@ -705,10 +597,10 @@ func flashfire_a(from: Vector2, hits: Array, emp: bool) -> void:
 		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
 		b.scale = full * 0.55
 		life(b, 0.1, 1.4, 1.4)
-		var k := (R / A_WAVE_REACH) / A_WAVE_STORED
-		wave_sprite_a(from, k, Color.WHITE if not emp else Color(1.25, 1.2, 1.2))
+		var k := (R / WAVE_REACH) / WAVE_STORED
+		wave_sprite(from, k, Color.WHITE if not emp else Color(1.25, 1.2, 1.2))
 		if emp:
-			var rim := wave_sprite_a(from, k * 1.035, Color(GAS, 0.5))
+			var rim := wave_sprite(from, k * 1.035, Color(GAS, 0.5))
 			rim.z_index = -1
 		light(from, maxf(260.0, R * TX * 2.0), 1.6, EMBER, 1.0)
 		if emp:
@@ -729,7 +621,7 @@ func flashfire_a(from: Vector2, hits: Array, emp: bool) -> void:
 			later(0.5 * d, func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6)))
 
 
-func wave_sprite_a(at: Vector2, k: float, col: Color) -> Sprite2D:
+func wave_sprite(at: Vector2, k: float, col: Color) -> Sprite2D:
 	# its fx_fire_band played through: 7 frames rolling out over 0.5 s, 3 dying back over 0.45 s
 	var s := spr("fire_band", glow, at, col)
 	s.hframes = 5

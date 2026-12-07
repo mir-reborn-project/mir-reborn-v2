@@ -158,3 +158,21 @@ func run() -> void:
 		found = found or m["boss"]
 	check(found and not g.cleared, "after 1800 s the boss is back")
 	g.inv.boss_kills.erase("gym_chamber")
+	generated_floors()
+
+# T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
+func generated_floors() -> void:
+	g.god_mode = true
+	for id: String in g.world.Dungeons.FLOORS:
+		g.load_map(id, "S")
+		var up: Vector2i = stair(false)["tile"]
+		var down: Vector2i = stair(true)["tile"]
+		var path: Array[Vector2i] = g.path_to(g.player, down)
+		check(not path.is_empty() and g.cheb(path[path.size() - 1] - down) <= 1, "%s: a way from the start to the stair down (%d steps)" % [id, path.size()])
+		var near := 0
+		for m: Dictionary in g.monsters:
+			if g.cheb(m["home"] - up) < 6:
+				near += 1
+		check(near == 0 and g.monsters.size() > 0, "%s: no spawn within 6 of the stair up (%d monsters)" % [id, g.monsters.size()])
+		# (its neighbours are T72/T73's maps, not there yet: the stair's target is only named here)
+		check(String(stair(true)["to"]) != id and String(stair(false)["to"]) != id, "%s: its stairs lead off the floor" % id)

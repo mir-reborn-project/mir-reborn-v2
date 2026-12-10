@@ -1602,7 +1602,7 @@ func roll_elite(m: Dictionary, force := false) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var E: Dictionary = MonsterTypes.ELITE
 	var ok: bool = not m["boss"] and not m["summoned"] and not m["dummy"] and cheb(m["home"] - markers.get("S", Vector2i(-999, -999))) >= int(E["min_town"])
-	var elite: bool = force or (ok and randf() < float(m.get("elite_chance", E["chance"])))
+	var elite: bool = force or (ok and randf() < float(m.get("elite_chance", map_def.get("elite_chance", E["chance"]))))   # T73: a floor's own
 	m["elite"] = elite
 	m["maxhp"] = int(round(int(mt["hp"]) * (float(E["hp"]) if elite else 1.0)))
 	m["hp"] = m["maxhp"]

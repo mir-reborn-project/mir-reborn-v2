@@ -258,7 +258,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `resolve_tell` hands the blow to `crew.bite`; `slow_t` doubles a monster's step time (the hands). `fx.rise` brings each
   out of black water through `rise.gdshader`; `fx.sink`, `fx.hands`. `clear_thralls` sinks the crew. Numbers in
   `data/talents.gd` (`bind_drowned`, `grasping_deep`); tested in `tools/tests/classes.gd` ("PASS captain").
-- `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map.
+- `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map. T120: each ring shows its ability's rune, `ui/icon_<id>.png` (`tools/render_icons.py`), over 0.74 of the ring (the cooldown sweep's square), in place of its name (the name stays for an ability with no icon); the Talents panel keeps the names.
 - Supply (T69): potions and tonics are carried (belt 20 each, `Inventory.BELT_MAX`/`TONIC_MAX`), never refilled by a map load or a death; Odric sells three salts (`salt_home`, `salt_day`, `salt_drift`; `Inventory.salts`, `SALT_MAX` 20) read from the HUD's Salts ring (`hud.salt_panel`; `main.use_salt`, 2 s `SALT_CAST`, a hit cancels). Death wakes you on Saltmere's plaza (`respawn_hero`). Dungeon maps carry `"mouth": [map, marker]`. The save keeps `map`/`tile` (`inv.where`); `main.resume_position` loads them after the start screen. `tools/tests/supply.gd`.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).
 - The Tarred Gull's pianist (owner request, 2026-11-20): `pianist` in `NPC_TYPES` (his
@@ -527,6 +527,7 @@ Rebuild order:
 7. `gen_ui.py` → `ui/` (UI art in stone and gold, procedural ornaments;
    sizes match `tools/mockups/ui_preview.gd`). Fonts in `fonts/`
    (Marcellus SC, Spectral; OFL licences beside them).
+   `render_icons.py` (T120, Blender) → `ui/icon_<id>.png`, the nine abilities' runes (owner: "rune art that shows pictorial representation of the ability"): each rune's strokes (`ICONS`) cut as a groove into a disc of dark stone (Poly Haven's `rock_face_03` photo and displacement) and inlaid with worn gold, one sun from the upper left, the groove's floor faintly lit in the class's colour; 224 px (2x the big ring's 111 px icon), ~5 s an icon at 64 samples; `--only <ids>`, `--sheet out.png` (each in the big and the small ring); `S(..., hollow=True)` cuts a stroke's inside deep and dark (the skull's sockets); the Drowned Captain's rune is `CAPTAIN_HAT` ("tricorn", "patch", "none": still open with the owner, PLAN's Parking lot).
 
 7. `gen_sounds.py` → `sounds/` beds, spot sounds and town effects (T40): CC0 OpenGameArt
    recordings made into seamless loops, plus bells, owls, the dungeon chant, the town's

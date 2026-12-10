@@ -13,7 +13,7 @@ same size and frame count.
   `fx_cracks` and `fx_skid` the Warrens' own floor photo (`tiles/warrens/floor.png`, see `tiles/CREDITS.md`).
 
 - The Ashcaller's (T118): `fx_torch` (8 x 2 variants), `fx_fireball` (8), `fx_burst` (8), `fx_pillar` (4),
-  `fx_fire_band` (10, Flashfire's wave whole), `fx_runes_cinders` (the owner's Cinders glyphs, `fxlib.py`'s `GLYPHS`) and the second row of
+  `fx_fire_band` (10, Flashfire's wave whole), `fx_wildfire` (10, Firebolt's splash whole; T118b), `fx_runes_cinders` (the owner's Cinders glyphs, `fxlib.py`'s `GLYPHS`) and the second row of
   `fx_sigils` (Ash Ward): light. Every flame is volume noise through one flame shader (`fire_mat`, the `FIRE` ramp).
   `fx_burnt` (soot, crazed charcoal, a ring of ash and charred lumps wearing `boulder_01`'s photo, blackened),
   `fx_ash_front`, `fx_ash_back` (strands of ash): the physical layer, lit by the game's sun.

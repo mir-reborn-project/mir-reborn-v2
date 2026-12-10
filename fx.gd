@@ -19,6 +19,7 @@ const TEX := {
 	"fireball": preload("res://fx/fx_fireball.png"), "burst": preload("res://fx/fx_burst.png"),
 	"torch": preload("res://fx/fx_torch.png"), "pillar": preload("res://fx/fx_pillar.png"),
 	"fire_band": preload("res://fx/fx_fire_band.png"), "burnt": preload("res://fx/fx_burnt.png"),
+	"wildfire": preload("res://fx/fx_wildfire.png"),
 	"charm": preload("res://fx/fx_charm.png"), "shards": preload("res://fx/fx_shards.png"),
 	"drop": preload("res://fx/fx_drop.png"), "pool": preload("res://fx/fx_pool.png"),
 	"cracks": preload("res://fx/fx_cracks.png"), "sigils": preload("res://fx/fx_sigils.png"),
@@ -26,6 +27,24 @@ const TEX := {
 	"salt_ring": preload("res://fx/fx_salt_ring.png"), "hand": preload("res://fx/fx_hand.png"),
 }
 const RiseShader := preload("res://rise.gdshader")
+const PowerShader := preload("res://power.gdshader")
+# The power move's colour (T119b; EFFECTS.md section 6, tools/fx/emp.py RAMPS, AMOUNT and LIGHT): each class's element
+# one step further, by the brightness of each light part: fire hotter (blue at its edges, orange body, white-gold heart),
+# the blade bloodier, the sea deeper; the light it throws follows; the physical layer keeps its colours. emp.py's stops
+# read the screen's summed brightness; one part here is dimmer, so fire's stops sit lower (only its faint edges go blue,
+# its body stays orange) and the sea's run deeper and higher (its body blue, only the heart white); both at gain 1.0
+# (their parts overlap thickly: 1.3 whited Flashfire out and paled the sea to lilac). A power part's own colour is
+# the normal one where the ramp makes the power colour (fire): a blue input bleached its orange.
+const POWER := {
+	"fury": {"at": [0.0, 0.4, 0.8, 1.2, 2.2], "amount": 0.85, "gain": 1.3, "light": Color(1.0, 0.3, 0.24),
+		"cols": [Vector3(0.55, 0.03, 0.03), Vector3(0.95, 0.15, 0.1), Vector3(1.0, 0.5, 0.42), Vector3(1.0, 0.9, 0.86), Vector3(1.0, 0.9, 0.86)]},
+	"cinders": {"at": [0.0, 0.22, 0.42, 0.85, 1.35], "amount": 0.7, "gain": 1.0, "light": Color(1.0, 0.82, 0.8),
+		"cols": [Vector3(0.28, 0.5, 1.0), Vector3(0.42, 0.55, 1.0), Vector3(1.0, 0.46, 0.16), Vector3(1.0, 0.64, 0.3), Vector3(1.0, 0.86, 0.62)]},
+	"tithe": {"at": [0.0, 0.4, 0.85, 1.25, 1.6], "amount": 0.85, "gain": 1.0, "light": Color(0.5, 0.58, 1.0),
+		"cols": [Vector3(0.1, 0.14, 0.55), Vector3(0.18, 0.3, 0.95), Vector3(0.4, 0.55, 1.0), Vector3(0.85, 0.92, 1.0), Vector3(0.96, 0.97, 1.0)]},
+}
+const POWER_OF := {"cleave": "fury", "shoulder_rush": "fury", "iron_skin": "fury", "firebolt": "cinders",
+	"flashfire": "cinders", "ash_ward": "cinders", "salt_charm": "tithe", "brine_mend": "tithe", "bind_drowned": "tithe"}
 const SWEEP_R := 84.0            # the smear's radius in fx_sweep's frames (render_fx.py: the blade's point at 88 px)
 const SWEEP_ARC := PI + 0.5      # the swing one strip of fx_sweep shows; Reaper turns it on round the rest
 const HERO_LOOK := ["texture", "region_enabled", "region_rect", "offset", "centered", "flip_h", "hframes", "vframes", "frame", "scale"]
@@ -69,6 +88,8 @@ var game
 var ground: Node2D
 var glow: Node2D
 var add_mat := CanvasItemMaterial.new()
+var power := ""                   # while an empowered cast makes its parts: its class's ramp (POWER), else ""
+var power_mats := {}              # ramp -> its ShaderMaterial (power.gdshader), one a class so its parts batch
 var lights: Array = []           # {pos, r, s, col, t, life}
 var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
@@ -79,6 +100,17 @@ var stone_shader: Shader
 func setup(g) -> void:
 	game = g
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for key: String in POWER:
+		var pm := ShaderMaterial.new()
+		pm.shader = PowerShader
+		var at: Array = POWER[key]["at"]
+		pm.set_shader_parameter("at", Vector4(at[0], at[1], at[2], at[3]))
+		pm.set_shader_parameter("at5", at[4])
+		for k in 5:
+			pm.set_shader_parameter("c%d" % k, POWER[key]["cols"][k])
+		pm.set_shader_parameter("amount", POWER[key]["amount"])
+		pm.set_shader_parameter("gain", POWER[key]["gain"])   # fire's parts overlap thickly: 1.0 keeps its body orange
+		power_mats[key] = pm
 	ground = Node2D.new()
 	game.add_child(ground)
 	game.move_child(ground, game.actors.get_index())
@@ -98,7 +130,7 @@ func spr(tex: String, parent: Node, at: Vector2, col := Color.WHITE, additive :=
 	s.position = at
 	s.modulate = col
 	if additive:
-		s.material = add_mat
+		s.material = addm()
 	parent.add_child(s)
 	return s
 
@@ -132,11 +164,30 @@ func life(n: CanvasItem, t_in: float, hold: float, t_out: float, peak := 1.0) ->
 	return tw
 
 
+# The material for a light part: the power move's while an empowered cast makes its parts (T119b).
+func addm() -> Material:
+	return power_mats[power] if power != "" else add_mat
+
+
+# A callback made now and run later makes its parts as the cast that made it does (its power colour or none).
+func keep(f: Callable) -> Callable:
+	var p := power
+	return func() -> void:
+		if not f.is_valid():   # its node already freed (a timer's own connection would have dropped it)
+			return
+		var was := power
+		power = p
+		f.call()
+		power = was
+
+
 func later(t: float, f: Callable) -> void:
-	get_tree().create_timer(t, false).timeout.connect(f)
+	get_tree().create_timer(t, false).timeout.connect(keep(f))
 
 
 func light(pos: Vector2, r: float, s: float, col: Color, t: float) -> void:
+	if power != "":   # the light follows the power move's colour
+		col = col.lerp(POWER[power]["light"], 0.8)
 	lights.append({"pos": pos, "r": r, "s": s, "col": col, "t": 0.0, "life": t})
 
 
@@ -190,7 +241,7 @@ func spray(parent: Node, at: Vector2, tex: String, n: int, o: Dictionary) -> CPU
 		p.material = mat
 		p.anim_offset_max = 1.0
 	elif bool(o.get("add", true)):
-		p.material = add_mat
+		p.material = addm()
 	p.particle_flag_align_y = bool(o.get("align", false))
 	parent.add_child(p)
 	p.emitting = true
@@ -264,10 +315,10 @@ func rune_ring(at: Vector2, set_: String, ro: float, angles: Array, levels: Arra
 				g.modulate = CARVED
 			elif row == 0:
 				g.modulate = Color(col, lv)
-				g.material = add_mat
+				g.material = addm()
 			else:
 				g.modulate = Color(core, 0.7 * clampf(lv * 2.0 - 1.0, 0.0, 1.0))
-				g.material = add_mat
+				g.material = addm()
 			turn.add_child(g)
 	if outer:   # the empowered cast: a second ring turning the other way
 		var o := Node2D.new()
@@ -302,6 +353,7 @@ func world(m: Dictionary) -> Vector2:
 func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -> void:
 	var from: Vector2 = game.grid_to_screen(game.draw_grid)
 	var lit := 5 if empowered else (stacks if marked else 0)
+	power = POWER_OF.get(id, "") if empowered else ""   # every light part this cast makes takes its class's ramp
 	match id:
 		"cleave":
 			cleave(from, hits, lit, empowered)
@@ -320,6 +372,7 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 			if buffs.has(kind) and buffs[kind]["node"] != null:   # recast: remade next frame with its new colour
 				(buffs[kind]["node"] as Node).queue_free()
 			buffs[kind] = {"node": null, "power": empowered}
+	power = ""
 
 
 # Cleave: a half-moon sweep in front, a half ring of Fury runes splashing on the floor; Reaper:
@@ -457,7 +510,7 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
 		return
 	var fire := id == "firebolt"
-	var col := (GAS if emp else EMBER) if fire else (DEEP if emp else TEAL)
+	var col := EMBER if fire else (DEEP if emp else TEAL)   # fire's power colour is the ramp's (an input in blue bleached it)
 	var core := EMBER_CORE if fire else (Color(0.94, 0.96, 1.0) if emp else TEAL_CORE)
 	var set_ := "cinders" if fire else "tithe"
 	var angs := []
@@ -494,7 +547,7 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 			ball.position = hand.lerp(aim, k) + Vector2(0, -50.0 * sin(PI * k))
 			ball.rotation = k * 9.0
 		tw.tween_method(arc, 0.0, 1.0, t)
-	tw.tween_callback(func():
+	tw.tween_callback(keep(func():
 		trail.emitting = false
 		ball.texture = null
 		later(0.4, ball.queue_free)
@@ -503,7 +556,7 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 		if fire and game.talents.wildfire():
 			wildfire(tgt)
 		if emp:
-			rune_ring(tgt, set_, 60.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.35, -0.6, false))
+			rune_ring(tgt, set_, 60.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.35, -0.6, false)))
 
 
 func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> void:
@@ -553,19 +606,32 @@ const WAVE_REACH := 3.5          # fx_fire_band is rendered at the power move's 
 const WAVE_STORED := 0.55        # ... at 0.55 of real size
 
 
+const WILD_H := 200.0             # fx_wildfire's frame is 224 x 200 (render_fx.py WILD_*), the target at (112, 136)
+const WILD_Y := 136.0
+
+
+# Wildfire, Firebolt's splash (T118b; owner: "It needs to lose the ring burner look for its aoe"): one rendered strip
+# (fx_wildfire), a body of fire filling the ground round the target, tallest at its heart, scattered toward a ragged
+# edge: out over frames 0-4, sinking to embers over 5-9; the scorch it leaves, a warm pool of light under it.
 func wildfire(tgt: Vector2) -> void:
-	var b := spr("burnt", ground, tgt, Color(1, 1, 1, 0.8), false)
-	b.scale = Vector2(0.6, 0.6 * FLAT)
-	life(b, 0.1, 1.2, 1.2)
-	var pn := flat(glow, tgt)   # a warm pool of light on the floor under the tongues
+	var b := spr("burnt", ground, tgt, Color.WHITE, false)   # a scorch that stays (EFFECTS.md), as wide as the fire
+	b.scale = Vector2(0.8, 0.8 * FLAT)
+	b.flip_h = randf() < 0.5
+	life(b, 0.15, 2.0, 1.5)
+	var pn := flat(glow, tgt)
 	var pool := spr("glow", pn, Vector2.ZERO, Color(EMBER, 0.35))
 	pool.scale = Vector2.ONE * TX * 2.3 / 64.0
 	life(pn, 0.08, 0.35, 0.5)
-	for k in 18:   # small tongues round the target, ragged: no two at one distance, height or moment
-		var a := (k + randf_range(-0.3, 0.3)) * TAU / 18.0
-		var d := randf_range(0.72, 1.05)
-		var near := 0.75 + 0.25 * sin(a)
-		later(randf() * 0.1, func(): torch(glow, tgt + Vector2(cos(a), sin(a) * FLAT) * TX * d, randf_range(18.0, 30.0) * near, 0.6))
+	var s := spr("wildfire", glow, tgt, Color.WHITE)
+	s.hframes = 5
+	s.vframes = 2
+	s.offset = Vector2(0, WILD_H * 0.5 - WILD_Y)
+	s.flip_h = randf() < 0.5   # never the same splash twice in a row
+	var tw := s.create_tween()
+	tw.tween_property(s, "frame", 4, 0.3)
+	tw.tween_property(s, "frame", 9, 0.9)   # the ember bed holds as the flames sink
+	tw.tween_property(s, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(s.queue_free)
 	light(tgt, 200.0, 1.0, EMBER, 0.8)
 
 
@@ -587,7 +653,7 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	tw.tween_interval(0.15)
 	tw.tween_property(pil, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(pil.queue_free)
-	var halo := spr("glow", glow, from + Vector2(0, -top * 0.45), Color(edge, 0.45))
+	var halo := spr("glow", glow, from + Vector2(0, -top * 0.45), Color(edge, 0.25 if emp else 0.45))   # dim enough for the ramp's blue
 	halo.scale = Vector2(w * 2.6 / 64.0, (top + 40.0) / 64.0)
 	life(halo, 0.12, 0.17, 0.35)
 	light(from, 260.0, 1.4, EMBER, 0.9)
@@ -598,16 +664,16 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 		b.scale = full * 0.55
 		life(b, 0.1, 1.4, 1.4)
 		var k := (R / WAVE_REACH) / WAVE_STORED
-		wave_sprite(from, k, Color.WHITE if not emp else Color(1.25, 1.2, 1.2))
-		if emp:
-			var rim := wave_sprite(from, k * 1.035, Color(GAS, 0.5))
+		wave_sprite(from, k, Color.WHITE)
+		if emp:   # the power move: a faint, wider copy, dim enough that the ramp turns it blue: the gas flame's edge
+			var rim := wave_sprite(from, k * 1.05, Color(1, 1, 1, 0.25))
 			rim.z_index = -1
 		light(from, maxf(260.0, R * TX * 2.0), 1.6, EMBER, 1.0)
 		if emp:
 			for j in 5:
 				var a := -PI / 2.0 + j * TAU / 5.0
 				var g := cell("cinders", j, 0)
-				g.material = add_mat
+				g.material = addm()
 				g.modulate = Color(0.85, 0.82, 1.0, 0.6)
 				g.scale = Vector2.ONE * 0.45
 				glow.add_child(g)
@@ -689,7 +755,7 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 					g.rotation = a + PI / 2.0
 					g.scale = Vector2.ONE * 0.9
 					g.modulate = CRIMSON
-					g.material = add_mat
+					g.material = addm()
 					f.add_child(g)
 				life(f, 0.05, 0.6, 0.8)
 			for k in 14:   # the ring of dust rolling out over the floor
@@ -708,6 +774,13 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 # rise.gdshader as he climbs, water running off him, foam at the line. Power move: the water deep blue, and
 # round the Captain's a crust of white salt and Tithe glyphs in salt.
 func rise(n: Dictionary, big: bool, emp: bool) -> void:
+	var was := power
+	power = "tithe" if emp else ""   # the Drowned's power move: the sea deeper (T119b)
+	raise_up(n, big, emp)
+	power = was
+
+
+func raise_up(n: Dictionary, big: bool, emp: bool) -> void:
 	var at: Vector2 = game.grid_to_screen(n["draw"])
 	var size := 0.52 if big else 0.42
 	var pool := spr("pool", ground, at, Color(0.86, 0.75, 1.6) if emp else Color.WHITE, false)
@@ -751,7 +824,7 @@ func rise(n: Dictionary, big: bool, emp: bool) -> void:
 				g.scale = Vector2.ONE * 0.5
 				if row == 0:
 					g.modulate = Color(DEEP, 0.6)
-					g.material = add_mat
+					g.material = addm()
 				else:
 					g.modulate = SALT
 				f.add_child(g)
@@ -872,21 +945,32 @@ func brine_drop(parent: Node2D, col: Color) -> void:
 
 # A self-buff's lasting parts: the sigil above the head (glowing), the body effect (physical).
 func make_buff(kind: String, emp: bool) -> Node2D:
+	var was := power
+	power = {"iron": "fury", "ash": "cinders", "brine": "tithe"}[kind] if emp else ""   # T119b
+	var root := build_buff(kind, emp)
+	power = was
+	return root
+
+
+func build_buff(kind: String, emp: bool) -> Node2D:
 	var root := Node2D.new()
 	glow.add_child(root)
 	var parts := {}
 	var rich: bool = {"iron": game.talents.unbroken(), "ash": game.talents.burning_ward(), "brine": game.talents.salt_circle()}[kind]
 	var col: Color = {"iron": GOLD, "ash": EMBER, "brine": TEAL}[kind]
 	if emp:
-		col = {"iron": CRIMSON, "ash": Color(0.62, 0.74, 1.0), "brine": DEEP}[kind]
+		col = {"iron": CRIMSON, "ash": EMBER, "brine": DEEP}[kind]   # the ash ward's power colour is the ramp's
 	var sig := Node2D.new()
 	root.add_child(sig)
+	if emp and kind == "ash":   # the power move: a dim halo the ramp keeps blue, the gas flame's edge (T119b)
+		var halo := spr("glow", sig, Vector2.ZERO, Color(GAS, 0.22))
+		halo.scale = Vector2.ONE * 2.4
 	var s := Sprite2D.new()
 	s.texture = TEX["sigils"]
 	s.region_enabled = true
 	s.region_rect = Rect2(96 if rich else 0, {"iron": 0, "ash": 96, "brine": 192}[kind], 96, 96)
 	s.modulate = col
-	s.material = add_mat
+	s.material = addm()
 	sig.add_child(s)
 	spray(sig, Vector2(0, 20), "glow", 8, {"one_shot": false, "explode": 0.0, "life": 0.6, "v0": 10.0, "v1": 25.0, "dir": Vector2(0, 1),
 			"spread": 10.0, "gravity": Vector2.ZERO, "col": Color(col, 0.6), "s0": 0.03, "s1": 0.05})

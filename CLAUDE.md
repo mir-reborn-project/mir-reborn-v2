@@ -218,10 +218,30 @@ locally to see them. Every green push also publishes a web build to the owner's 
   the game camera at 0.55 of real size and the power move's reach, 3.5 tiles: a band of flames over a curtain at the
   crest, a few tall tongues, embers to a scorched middle, dying in clumps; `render_fx.py` `wave_frame`, coloured by
   brightness through `FIRE`, `fire_by_brightness`; `fx.gd` `wave_sprite` plays frames 0-6 as it rolls out, 7-9 as it
-  dies, scaled to `flash_range()` by `WAVE_REACH`/`WAVE_STORED`; the power move's blue a faint copy 3.5% wider),
+  dies, scaled to `flash_range()` by `WAVE_REACH`/`WAVE_STORED`; the power move's colour `power.gdshader`'s, T119b, its edge a faint copy 5% wider),
+  `fx_wildfire` (T118b, owner: "It needs to lose the ring burner look for its aoe": Firebolt's splash rendered whole
+  in place of 18 small torches in a ring, 10 frames of 224 x 200 at real size, the target at (112, 136): separate
+  tongues narrowing to tips, tallest at its heart (about the target's height), darker patches, cooler toward a ragged edge, sinking to an
+  ember bed thickest at its heart; `render_fx.py` `wild_frame`; `wildfire()` plays 0-4 out in 0.3 s, 5-9 down in 0.9 s,
+  over `fx_burnt` as wide as the fire, which stays 2 s more),
   `fx_burnt` (soot, charcoal and ash with charred lumps, sun-lit), `fx_ash_front`/`fx_ash_back` (strands of ash, sun-lit,
   drawn near-white), `fx_runes_cinders` and `fx_sigils`' second row. Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
   sentries' shots; `fire_rings` is no longer filled). Rules unchanged: Reaper still strikes within 1 tile, as `data/talents.gd` says.
+  The power move's colour (T119b, owner: "I don't think there is a current colour change for the special version of each
+  move"; EFFECTS.md section 6): `power.gdshader` maps a light part's brightness (max channel x alpha) through its class's
+  ramp (`fx.gd` `POWER`, from `tools/fx/emp.py`'s `RAMPS`/`AMOUNT`/`LIGHT`: `fury` crimson, `cinders` blue edges to a
+  white-gold heart, `tithe` deep blue), normalised to keep the brightness, `gain` (1.3 for the blade, so one part reaches the white top; 1.0 for fire and
+  the sea, whose parts overlap thickly enough to reach it: 1.3 whited Flashfire out and paled the sea to lilac);
+  emp.py's stops read the screen's summed brightness, one part is dimmer, so `cinders`' stops sit lower (only faint
+  edges go blue, the body stays orange) and `tithe`'s run deeper and higher (the body blue, only the heart white);
+  fire's power parts take the normal ember colour as input (the ramp makes their power colour: a blue input
+  bleached the orange); Flashfire's power wave has a faint copy 5% wider, dim enough that the ramp turns it blue;
+  `fx.cast` sets `power` for an empowered cast (`POWER_OF`), `make_buff` and `rise` for theirs, and every light part
+  made meanwhile takes `addm()` (the class's shared `power_mats` entry, additive) in place of `add_mat`; `later()`
+  and `keep()` carry the cast's `power` into its delayed parts; `light()` leans 80% to the ramp's light colour. The
+  physical layer (dust, ash, stone, water) keeps its colours. `tools/tests/fx.gd` checks a power move's parts wear it
+  and a normal cast's none, at either moment (each power move beside its normal cast; the rush's and Firebolt's foes
+  stand on the floor, so their cracks and splash show). Flashfire's ad-hoc tint (the wave brightened) is gone.
 - `crew.gd` (owner request, 2026-12-03) — the Drowned Captain and his sailors, the Binding tree's familiar (EFFECTS.md 5d;
   Bind the Drowned is gone; the ability keeps the id `bind_drowned`, Grasping Deep replaced Two Bound). `main._ready` makes
   `crew` (`Crew.new(self)`); `use_ability` calls `crew.call_captain`; `update_npcs` calls `crew.tick` (a sailor every

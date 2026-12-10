@@ -1,7 +1,7 @@
 {
- "card": "T118",
- "run": 453,
- "date": "2026-12-07",
+ "card": "T119b",
+ "run": 458,
+ "date": "2026-12-10",
  "areas": {
   "town plaza": {
    "calls": 254,
@@ -13,35 +13,35 @@
   },
   "shore": {
    "calls": 199,
-   "tex": 81.0
+   "tex": 82.0
   },
   "heath": {
    "calls": 103,
-   "tex": 81.0
+   "tex": 82.0
   },
   "barrows": {
-   "calls": 198,
+   "calls": 211,
    "tex": 82.0
   },
   "warrens": {
    "calls": 207,
-   "tex": 38.0
+   "tex": 39.0
   },
   "hollow": {
    "calls": 207,
-   "tex": 38.0
+   "tex": 39.0
   },
   "night plaza": {
    "calls": 232,
-   "tex": 79.0
+   "tex": 80.0
   },
   "inn": {
    "calls": 205,
-   "tex": 55.0
+   "tex": 56.0
   }
  },
- "logic": 0.83,
- "load": 391.2,
+ "logic": 1.14,
+ "load": 518.2,
  "web": 110,
  "history": [
   {
@@ -139,6 +139,13 @@
    "card": "T118",
    "run": 453,
    "date": "2026-12-07",
+   "calls": 254,
+   "tex": 82.0
+  },
+  {
+   "card": "T119b",
+   "run": 458,
+   "date": "2026-12-10",
    "calls": 254,
    "tex": 82.0
   }

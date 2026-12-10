@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T118 restart, both looks) has a green CI check, then merge it (never merge a red one). Two sessions restarted T118 at once; this pull request carries **both** of their looks in the game, so merge only this one of the two (the other session's branch, `ccr-ad4d2e15-xlh253`, is look A, already in here). Then open the web build, start an Ashcaller (Dev menu → Hero → Level +1 for talent points; Flashfire with Wide Ring, Firebolt with Wildfire), and switch Dev menu → Hero → **"Fire look"** between **A** (the other session's draft 4) and **B** (this session's draft 5); pick one. Everything else of the Ashcaller is shared and already at full quality.
+- **Before starting:** check that this session's pull request (T118 finished with look A) has a green CI check, then merge it (never merge a red one).
 - **Model:** top model
-- **Paste this as the first message** (put your pick in place of A or B):
+- **Paste this as the first message:**
 
-  > Read PLAN.md and finish T118 with fire look A or B (keep that look, delete the other look's strips and code, tick the card). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T118b Wildfire as a body of fire (Firebolt's splash rendered whole as one strip, in place of its ring of small torches). One task, then open a pull request and stop.
 
 - **Side card, if you want the dungeons to go on meanwhile** (a second session at the same time; model: Sonnet):
 
@@ -488,7 +488,7 @@ setup a run):
   | tree (`render_props3d.py`) | ~1.5 min |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
   | decal (`render_props3d.py`) | not timed yet |
-  | effect strip (`render_fx.py`, T117) | ~1-6 s a strip (T117: the Sellsword's 15 slots 61 s at 32 samples, its two dust strips of volume noise ~50 s of it); fire of volume noise ~3-6 s a 96-128 px frame at 8 samples (T118: the Ashcaller's 10 slots 237 s at 8 samples; at 32 samples its eight shared slots 220 s, `fx_wave` (10 frames of 288 x 256) 174 s and `fx_pillar` 25 s; Mantaflow fails in the pip bpy 5.3 build) |
+  | effect strip (`render_fx.py`, T117) | ~1-6 s a strip (T117: the Sellsword's 15 slots 61 s at 32 samples, its two dust strips of volume noise ~50 s of it); fire of volume noise ~3-6 s a 96-128 px frame at 8 samples (T118: the Ashcaller's 10 slots 237 s at 8 samples; at 32 samples its eight shared slots 220 s, `fx_fire_band` (10 frames of 320 x 248 at twice the samples) 332 s and `fx_pillar` 43 s; Mantaflow fails in the pip bpy 5.3 build) |
   | character set (`render_chars.py`, every clip and direction) | ~0.6-0.75 s a frame (T113: the merchant's ~4 min, the 13 sets ~1 hour here; T114: a hero set is 776 frames, ~10 min; since T114 a fresh clone, Kaggle's too, fetches the itch.io character packs, `tools/itch.py`). **Here, never Kaggle**: T114's 30 sets took 709 min on Kaggle's T4s, ~3x this cloud (a small frame is mostly Blender's per-frame work, not Cycles); over 2 hours, split into background commands under 2 hours |
 
 - **Over 20 minutes: Kaggle** (`tools/kaggle_render.py`; not character sets, which render here: the table). The session
@@ -704,9 +704,9 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
     `tools/mockups/fx_sellsword*.png`, `CLAUDE.md` (`fx.gd`'s paragraph,
     the pipeline list, the table of render times in PLAN's "Art cards").
 
-- [ ] **T118 The Ashcaller's effects, rendered** — model: top model
-  (budget 75) — `final` — **restarted 2026-12-06 in two sessions at once: both looks are in the game until the owner
-  picks (Dev menu → Hero → "Fire look"); finish it with his pick (below)**
+- [x] **T118 The Ashcaller's effects, rendered** — model: top model
+  (budget 75) — `final` — **finished 2026-12-07 with look A** (owner: "The effect looks better when A is showing in
+  the Dev menu"); restarted 2026-12-06 in two sessions at once, both looks in the game until the pick
   (three draft rounds; owner on draft 3: "Closer to the mock-up". The drafts are
   `tools/mockups/fx_ashcaller_draft*.png`; the strips and `fx.gd` of draft 3 are
   in commit `e48dd68` on branch `ccr-ad4d2e15-xlh253`, the builders in
@@ -757,6 +757,27 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
   - Test, Images (`tools/mockups/fx_ashcaller.png`) and Files as T117
     (`fx_ashcaller*.png`).
 
+- [ ] **T118b Wildfire as a body of fire** — model: top model (budget 45) — `final`
+  - Why: the owner, 2026-12-07, picking T118's look A: "A future card is needed for fireball. It needs to lose the
+    ring burner look for its aoe." Firebolt's area, Wildfire (`fx.gd` `wildfire()`), is 18 small torches stood in a
+    ring 0.72-1.05 tiles round the target over a floor glow: the "ring burner on a stove" the owner sent Flashfire back
+    for (T118), and Weatherby's note on T118's draft 2 (the tongues in a fairly even line).
+  - Render it whole, as Flashfire's wave was: a new game-camera strip `fx_wildfire` (8-10 frames, `render_fx.py`,
+    `fire_mat` and `fire_by_brightness` as `fx_fire_band`): the fireball's fire splashing out from the target over
+    about a tile and falling back, a filled patch of flames of every size (tallest at its heart, low and scattered
+    toward a ragged edge, no rim of like flames), turning to embers and a little smoke over `fx_burnt`. `wildfire()`
+    plays it over the target in place of the 18 torches (the floor glow and the light stay).
+  - A fallback: look B's Wildfire (tongues scattered round and inside the target at mixed sizes; owner on B's draft 5:
+    "Reads as fire") is `wildfire()` at commit `8eef5c0`, before T118's finish.
+  - The test's Firebolt case (`tools/tests/fx.gd`) stands its foes across the cavern's wall, so the splash lands on
+    the wall's top: move them onto the floor in front of the hero (e.g. (5, 0), (6, 0), (5, 1)).
+  - Draft: Firebolt with Wildfire at 0.1, 0.32, 0.45 and 0.7 s (`FX_EACH=1`, `FX_MOMENTS`), today's beside the draft:
+    `tools/mockups/fx_wildfire_draft.png`; Weatherby judges it against `effects_ladder.png`'s Wildfire panel and the
+    owner's "ring burner" (not only STYLE.md), then the owner; at most two draft rounds.
+  - Test: `fx.gd` and all tests pass; `perf_render.gd` (the strip ~1 MB of texture memory at most).
+  - Files: `tools/render_fx.py`, `fx/fx_wildfire.png`, `fx/CREDITS.md`, `fx.gd` (`wildfire`), `tools/tests/fx.gd`,
+    `tools/mockups/fx_wildfire*.png`, CLAUDE.md (`fx.gd`'s paragraph).
+
 - [ ] **T119 The Saltbinder's effects, rendered** — model: top model
   (budget 75) — `final`
   - Salt Charm: the thrown charm glinting on its arc (`fx_charm`, a
@@ -779,6 +800,32 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
   - Test: as T117, and `tools/tests/classes.gd` ("PASS captain").
     Images: `tools/mockups/fx_saltbinder.png`. Files as T117, and
     `crew.gd` (only a texture's name).
+
+- [ ] **T119b The power moves' colours** — model: top model (budget 50) — `final` — after T119
+  - Why: the owner, 2026-12-07: "I don't think there is a current colour change for the special version of each
+    move." Right: EFFECTS.md section 6's rule (the owner's "a slight colour change for the special version",
+    2026-11-30: the element one step further, a white core, the light follows, only on the power move;
+    `effects_power_colours.png`) was never built as the one pass it describes. `fx.gd` tints a few sprites by
+    `modulate` (look A's Flashfire: the wave `Color(1.25, 1.2, 1.2)` and a faint copy in `GAS` at half alpha), and a
+    rendered strip keeps its own colours under a tint, so on screen a power move reads as the normal cast.
+  - The pass: a new `power.gdshader` (canvas_item) maps each texel's brightness through the class's ramp and mixes
+    it with its own colour, normalised to keep its brightness (the heart stays white), as `tools/fx/emp.py` `recolor`
+    does with its `RAMPS` and `AMOUNT` (fire keeps 30% of its colour, `cinders`; the blade and the sea 15%, `fury`,
+    `tithe`); one material a class, additive in `fx.glow`, shared so it batches. `fx.cast(..., empowered)` puts it
+    on every light part the cast makes (sprites, particles, rune rings, the wave, the pillar, torches, bolts), and
+    the cast's `light()`s take the ramp's light colour (`emp.py` `LIGHT`); the physical layer (dust, ash, stone,
+    water) keeps its colours. The ad-hoc tints it replaces go.
+  - Every power move in `fx.gd` and `crew.gd`: Cleave and Reaper, Battering Ram, Iron Skin (crimson, `fury`);
+    Firebolt, Flashfire, Ash Ward (blue at the flames' edges, `cinders`); Salt Charm, Brine Mend, the Drowned Captain
+    (deep blue, `tithe`). Where one already has its own colour (Reaper's red lightning, Iron Skin's crimson cracks),
+    check it against the ramp rather than doubling it.
+  - Draft: each power move beside its normal cast at its peak (`tools/tests/fx.gd`'s shots; a normal case beside
+    each power move where the test has none): `tools/mockups/fx_power_draft.png`, beside `effects_power_colours.png`;
+    Weatherby, then the owner; at most two draft rounds.
+  - Test: `fx.gd` (a power move's light parts carry its class's material, a normal cast's none), `classes.gd`, all
+    tests pass; `perf_render.gd` (draw calls in the busiest cast).
+  - Files: new `power.gdshader`, `fx.gd`, `crew.gd` (the material only), `tools/tests/fx.gd`,
+    `tools/mockups/fx_power*.png`, CLAUDE.md (`fx.gd`'s paragraph).
 
 - [ ] **T120 The abilities' icons** — model: top model (budget 55) —
   `final`
@@ -1745,10 +1792,12 @@ that review:
 - T117: `fx_bolt` renders foot-first (a thick trunk at the floor), so the sky bolt's forks rise from where it lands; the cone lays the same bolts along the floor with a glow under each: a strip of its own if the owner wants forks falling from the sky.
 - T118: owner on draft 3, "Closer to the mock-up", then "it looks like a ring burner on a stove" (Weatherby's PASS on draft 2 missed it); the differences from `effects_flashfire.png` are T118's restart brief. Weatherby's verdicts on effects want a check against the mock-up panel itself, not only STYLE.md.
 - T118: Mantaflow (the card's fire simulation) fails in the pip `bpy` 5.3 build (its embedded scripts raise: `fluid_data_dict_final_s2`, `LevelsetGrid.setConst`), with the REPLAY and ALL caches alike; every flame is volume noise through one shader (`render_fx.py` `fire_mat`). A Kaggle run with Blender's own build might simulate.
-- T118: two sessions ran its restart at once (the owner's slip); both looks ship until his pick, so `fx/` holds both (A's `fx_fire_band` 1600 x 496 and `fx_pillar_a` beside B's `fx_wave` and `fx_pillar`): texture memory worst 83 MB locally (`perf_render.gd`, +2 MB since T117, WARN); the loser's strips go at the finish.
+- T118: fire on the glow layer draws over a wall's top when one stands near (Wildfire's tongues along the cavern wall in `tools/mockups/fx_ashcaller.png`; T118b moves the test's foes onto the floor).
+- `classes.gd` failed once locally ("the crew killed the fox and the hero got the XP") while a Blender render held the CPU, and passed on the rerun (T118's finish): a timing flake to watch in CI.
 - T118 restart (B): Weatherby's REVISE on draft 4 was judged against the mock-up panel on the sheet itself, as the Parking lot line above asks; it caught the band's depth and the pillar's width the owner had named.
 - T118: Weatherby's two notes on draft 2 (PASS): Wildfire's tongues still stand in a fairly even line along a wall top (more spacing variation); the power move's blue Cinders glyphs round Flashfire are the most saturated thing on the sheet (dim them a little?).
 - Budget (T117, run 438): WARN texture memory 80-81 MB on the shore, the heath and the barrows (+1-2 MB a map, the new `fx/` strips); Saltmere loads in 523 ms (+184 since T114; runner noise or the strips' preload, to check at Gate 14).
+- Budget (T118, run 453): WARN texture memory 79-82 MB on the forest, the shore, the heath and the barrows (+1-2 MB a map since T117: the Ashcaller's fire strips; look B's gone); Saltmere loads in 391 ms (-132).
 
 ## Log
 
@@ -1756,6 +1805,8 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-07 | T118 finished with look A (the owner's pick) | DONE | ~45 (the finish; T118 in all ~400 over four sessions and two at once, of 75) | CI run 453 green (all tests pass; web build v0.0.453 on itch.io); budget recorded (WARN 79-82 MB texture memory, worst 254 draw calls); locally (Godot 4.7.2) `fx` PASS (1920x1080, twice), `classes` PASS on its rerun (one flake under a Blender render's load, Parking lot), `perf_render` worst 252 draw calls, texture memory 102 MB here (the local import's count, above CI's: the Quartermaster's numbers are CI's) | Top model. Owner: "The effect looks better when A is showing in the Dev menu". Kept look A, deleted B: `fx.gd`'s `flashfire`/`wildfire`/`wave_sprite` are A's (`WAVE_REACH`/`WAVE_STORED`), B's `flashfire`, `wildfire`, `wave_reach`, `wave_time` and `fx_wave` gone, A's `fx_pillar_a` is `fx_pillar` (B's gone), `fx.flash_look` and the Dev menu's "Fire look" button gone; `tools/render_fx.py` holds A's `fx_pillar` and `fx_fire_band` (`wave_stages`, `wave_frame`, `fire_by_brightness`) in place of B's `fx_wave`, `fx_pillar` and `burn` (re-rendered: both 0.000/255 from the committed strips; 43 s and 332 s here), `tools/render_fx_look_a.py` deleted, `tools/tests/fx.gd` drops its two look-A cases (keeps `FX_MOMENTS`). Image: `tools/mockups/fx_ashcaller.png` (the three casts at 0.1, 0.32, 0.45 and 0.7 s). The owner's two notes on it became cards: T118b (Wildfire loses its ring of torches: "It needs to lose the ring burner look for its aoe") and T119b (the power moves' colour pass EFFECTS.md section 6 describes and the game never built: "I don't think there is a current colour change for the special version of each move"). |
+| 2026-12-06 | Look A's sources (owner request: two sessions made T118's draft 4; "make it viewable via the dev window so I can test which version came out best") | DONE | ~100 (with draft 4) | see the pull request's CI; `fx` PASS locally (Godot 4.7.2) with look A's two casts | This session's draft 4 (Weatherby REVISE, then PASS on its one send-back) first came as "Ashcaller two" (its own `fx_ash2.gd`, `fx/ash2/`, a Dev toggle); PR #193 then put it on main as look A (`fx.flash_look` "a", Dev menu -> Hero -> "Fire look", the strips byte for byte the same), so Ashcaller two is gone and what is left is what main lacked: `tools/render_fx_look_a.py`, the source of `fx_fire_band` and `fx_pillar_a` (re-rendered here: the pillar 0.00/255 from the committed strip); `tools/tests/fx.gd` casts Wildfire and Flashfire in look A and gains `FX_MOMENTS`; draft 4's sheet `tools/mockups/fx_ashcaller_a_draft4.png`. |
 | 2026-12-06 | T118 restart, look B (a second session restarted it too: look A) | HELD for the owner's pick | ~105 (over 75: two draft rounds, the art lead's send-back, both looks in one build) | CI run 448 green (all tests pass; web build v0.0.448 on itch.io); budget WARN 80-83 MB texture memory (+2-3 MB: both looks' strips), not recorded until the finish; locally (Godot 4.7.2, 1920x1080) `fx` PASS (both looks), `classes` PASS, `playthrough` ran to its end, `perf_render` PASS (worst 258 draw calls, 83 MB) | Top model, from the restart brief. Merged #192 first (it was already merged). `tools/render_fx.py` `fx_wave` (in place of `fx_fire_band` and the 28 crest torches): Flashfire's wave whole, 10 frames of 288 x 256 from the game camera, one volume through `fire_mat`: the crest a curtain of uneven tongues leaning out (`lip`), the band behind it ~0.6 of the reach deep with one flame to a Voronoi cell, shrinking inward to embers and sparks on a warm wash; `burn()` runs the thickest fire to white-hot; `fx.gd` plays frames 0-6 as the crest runs out, scaled between them (`wave_reach`), 7-9 as it dies, and each foe's torch waits `wave_time`; six floor lights ride the crest. `fx_pillar` 96 x 256, soft to its edges with a broad white core, drawn 120-150 px wide. The power move's blue is a faint copy of the wave 4.5% wider (no rim ring); the Cinders glyphs dimmer. Wildfire's tongues scattered round and inside the target at mixed sizes. Draft 4 (`tools/mockups/fx_ashcaller_b_draft4.png`): Weatherby REVISE (the band a tenth of the radius, not a third; a picket of tongues, no lip; the floor glow hugging the ring; the pillar narrow; Wildfire and the blue edge fine); draft 5 (`_b_draft5`) fixed the four and went to the owner. Owner on draft 5: "I have accidentally run two sessions asking for this, can you render it but make it viewable via the dev window so I can test which version came out best"; Wildfire: "Reads as fire". So: the Ashcaller's shared strips rendered at full quality here (220 s; with the wave and pillar ~7 min, under Kaggle's 20), and the other session's draft 4 (branch `ccr-ad4d2e15-xlh253`, commit `f03c589`: its `fx_fire_band` and pillar as `fx_pillar_a`, its code as `flashfire_a`/`wildfire_a`/`wave_sprite_a`) brought in as look A beside B, switched by `fx.flash_look` from the Dev menu (Hero → "Fire look"); both looks side by side: `tools/mockups/fx_ashcaller.png`. My drafts are named `_b_` so the two branches' `fx_ashcaller_draft4.png` don't collide. Not ticked: the finish waits on the pick (T118's "Finish"). |
 | 2026-12-06 | T118 The Ashcaller's effects, rendered | STOPPED | ~77 of 75 | No game change in the pull request (CI skips it); `fx` PASS locally on every draft (Godot 4.7.2, 1920x1080) | Top model. Stopped at the card's three draft rounds: owner on draft 3, "Closer to the mock-up". `tools/render_fx.py` gained the Ashcaller's builders: one flame shader (`fire_mat`, the `FIRE` ramp; a heat field of 4D volume noise, emission on black) for `fx_torch` (8 x 2 variants), `fx_fireball` (8), `fx_burst` (8), `fx_pillar` (4), `fx_fire_band`; `fx_burnt` (near-black soot, crazed charcoal, ash, charred lumps), `fx_ash_front`/`_back` (gritty strands), `fx_runes_cinders`, Ash Ward's row of `fx_sigils`. Departure: Mantaflow fails in the pip bpy 5.3 build, so volume noise (the card's fallback). Draft 1 (`fx_ashcaller_draft.png`): Weatherby REVISE (the burst lost behind the sparks, torches copies of one flame, the pillar a laser, the wave a pale disc, scorch and ash invisible); draft 2 (`_draft2`, the strips at its foot): Weatherby PASS (two notes, Parking lot); owner: "Doesn't look like a solid ring of fire, am I missing something?" (and "One more round first", which the form dropped); draft 3 (`_draft3`, Flashfire: 28 overlapping flames on the crest, a solid crest): owner asked for the concept art, then "Closer to the mock-up"; after the stop: "it looks like a ring burner on a stove" (restart brief on T118's card). The pull request keeps `fx/`, `fx.gd` and CLAUDE.md as on `main` (draft 3 is commit `e48dd68`: torches picked from two rows, flipped, sized, leaned; the bolt turned along its flight; low licks round Wildfire's target). Over budget by the third round and a restart. |
 | 2026-12-06 | T117 The effects renderer, and the Sellsword | DONE | ~92 of 90 | CI run 438 green (all tests pass); `fx` PASS locally (Godot 4.7.2, 1920x1080, three times); budget recorded (WARN 80-81 MB) | Top model. `tools/render_fx.py`: the game's camera, top-down (what fx.gd lays flat and turns) and level (the sigil) at 1.83 m = 88 px; a light pass (emission on black, stored as colour with alpha = brightness) and a solid pass (the sun, alpha); strips with `--only`, `--draft`, `--sheet`. Fifteen slots: `fx_sweep` (8 frames), `fx_runes_fury`, `fx_ring`, `fx_ring_outer`, `fx_bolt` (4), `fx_column` (8), `fx_spikes` (6), `fx_glow`, `fx_spark`, `fx_grit` (4), Iron Skin's row of `fx_sigils`, `fx_stone`, `fx_dust` (8 x 2, Kenney's `fx_smoke_*` deleted), `fx_cracks` (2), `fx_skid`; the full set 61 s here at 32 samples, so no Kaggle. `fx.gd`: the sweep and dust play as flipbooks, `bolt()`/`spikes()` are sprites (a glow row and a core row, flickering to a second shape) in place of `Line2D`, sparks fly aligned, `grit()` throws rendered chips, Iron Skin's stone is a copy of the hero's frame every tick through `STONE_CODE` (crimson cracks in the power move), skid marks under the rush, the cone's light on the floor, Cleave's runes 1.5x. Departures: Cycles' motion blur moves a turning blade along a straight chord (grain), so each smear frame adds 96 steps of the swing, older ones fainter; the owner's glyphs are read by parsing `tools/fx/` (its modules need the downloads to import); the cone reuses `fx_bolt` along the floor (no strip of its own); the Ashcaller's and Saltbinder's sigil rows wait for T118-T119; `fx/` is 8.1 MB as raw RGBA, all three classes (~2 MB compressed). Draft 1 (`fx_sellsword_draft.png`): Weatherby REVISE (runes flat as stickers, the stone a flat mask, lightning uniform hairlines, grit and dust invisible); draft 2 (`_draft2`): REVISE (the stone still flat at game size, the cone thin, the runes small); owner on draft 2: "One more round first", still wrong: Cleave's smear, Reaper's lightning, Iron Skin's stone, the Fury runes; round 3 fixed those (bigger plates with dark seams, lit top edges, darker feet; thick-trunked bolts, a floor glow; runes 1.5x, a stronger bloom; a wider, fuller smear, bigger grit) and finished without asking again, as the owner chose. Over budget in calls by the three rounds. |

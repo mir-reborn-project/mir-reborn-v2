@@ -16,17 +16,28 @@ const AT := Vector2i(20, 14)
 const CASES := [
 	["sellsword", "cleave", [], 3, [Vector2i(1, -1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 1)], "Cleave, Fury 3"],
 	["sellsword", "cleave", ["reaper"], 5, [Vector2i(1, -1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)], "Reaper, power move"],
-	["sellsword", "shoulder_rush", [], 0, [Vector2i(3, -3)], "Shoulder Rush"],
-	["sellsword", "shoulder_rush", ["battering_ram"], 5, [Vector2i(3, -3), Vector2i(4, -3), Vector2i(3, -4)], "Battering Ram, power move"],
+	["sellsword", "shoulder_rush", [], 0, [Vector2i(3, 0)], "Shoulder Rush"],   # T119b: on the floor, so the Ram's cracks show
+	["sellsword", "shoulder_rush", ["battering_ram"], 5, [Vector2i(3, 0), Vector2i(4, 0), Vector2i(3, 1)], "Battering Ram, power move"],
 	["sellsword", "iron_skin", ["unbroken"], 0, [], "Iron Skin, Unbroken"],
-	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(4, -4), Vector2i(5, -4), Vector2i(4, -5)], "Firebolt, Wildfire, Cinders 3"],
+	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Firebolt, Wildfire, Cinders 3"],   # T118b: on the floor, so the splash lands on it
 	["ashcaller", "flashfire", ["wide_ring"], 5, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Flashfire, Wide Ring, power move"],
 	["ashcaller", "ash_ward", ["burning_ward"], 0, [], "Ash Ward, Burning Ward"],
 	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(4, -4)], "Salt Charm, power move"],
 	["saltbinder", "brine_mend", ["salt_circle"], 0, [], "Brine Mend, Salt Circle"],
 	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
+	# T119b: each power move beside its normal cast (the power colour only on the empowered cast)
+	["sellsword", "cleave", ["reaper"], 3, [Vector2i(1, -1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)], "Reaper"],
+	["sellsword", "shoulder_rush", ["battering_ram"], 3, [Vector2i(3, 0), Vector2i(4, 0), Vector2i(3, 1)], "Battering Ram"],
+	["sellsword", "iron_skin", ["unbroken"], 5, [], "Iron Skin, Unbroken, power move"],
+	["ashcaller", "firebolt", ["wildfire"], 5, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Firebolt, Wildfire, power move"],
+	["ashcaller", "flashfire", ["wide_ring"], 3, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Flashfire, Wide Ring"],
+	["ashcaller", "ash_ward", ["burning_ward"], 5, [], "Ash Ward, Burning Ward, power move"],
+	["saltbinder", "salt_charm", ["marsh_rot"], 3, [Vector2i(4, -4)], "Salt Charm"],
+	["saltbinder", "brine_mend", ["salt_circle"], 5, [], "Brine Mend, Salt Circle, power move"],
+	["saltbinder", "bind_drowned", ["grasping_deep"], 0, [], "Drowned Captain"],
 ]
 const MOMENTS := [0.1, 0.32]
+var pw_seen := 0               # parts in the power colour at the first moment
 var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments (a wave at its reach)
 
 
@@ -71,6 +82,15 @@ func setup(c: Array) -> void:
 			g.attack_target = m
 
 
+func powered(n: Node) -> int:   # light parts under n that wear a power move's material (fx.gd power_mats)
+	var k := 0
+	for ch: Node in n.get_children():
+		if ch is CanvasItem and (ch as CanvasItem).material != null and g.fx.power_mats.values().has((ch as CanvasItem).material):
+			k += 1
+		k += powered(ch)
+	return k
+
+
 func snap(label: String) -> void:
 	var img: Image = root.get_texture().get_image()
 	var c := Vector2i(img.get_width() / 2, img.get_height() / 2)
@@ -103,10 +123,16 @@ func _process(delta: float) -> bool:
 			next_at = t + moments[0]
 		elif phase == 2:
 			check(g.fx.made > made, "%s: effect made (%d parts)" % [c[5], g.fx.made - made])
+			pw_seen = powered(g.fx.glow) + powered(g.fx.ground)   # T119b: the power colour on the power move only
 			snap("%s  %.2f s" % [c[5], moments[0]])
 			phase = 3
 			next_at = t + moments[1] - moments[0]
 		else:
+			var pw: int = maxi(pw_seen, powered(g.fx.glow) + powered(g.fx.ground))   # at either moment (a rush hits late)
+			if c[3] >= 5:
+				check(pw > 0, "%s: in the power colour (%d parts)" % [c[5], pw])
+			else:
+				check(pw == 0, "%s: in its own colour (%d parts in the power colour)" % [c[5], pw])
 			snap("%s  %.2f s" % [c[5], moments[1]])
 			step += 1
 			phase = 0

@@ -1264,6 +1264,93 @@ def fire_by_brightness(a, mix=0.75, lift=2.2):
     return out
 
 
+
+WILD_R = 1.25 * 68 / PX_PER_M     # Wildfire's splash at its widest: 1.25 tiles round the target (fx.gd TX = 68 px)
+WILD_W, WILD_H, WILD_Y = 224, 200, 136   # a frame, and the target's point in it (real size)
+
+
+def wild_stages():
+    """(radius, flame height, life) for each frame: the fireball's fire splashes out over the first three frames and
+    stands up tallest at its heart, then sinks over the rest, breaking into clumps and embers (T118b)."""
+    out = []
+    for k in range(10):
+        t = k / 9
+        u = min(t / 0.3, 1.0)
+        rad = WILD_R * (0.35 + 0.65 * (1 - (1 - u) ** 2))
+        hgt = 1.35 * min(1.0, 0.45 + t * 2.4) * (1.0 if t < 0.4 else max(0.18, 1 - (t - 0.4) * 1.45))
+        lf = 1.0 if t < 0.5 else max(0.15, 1 - (t - 0.5) * 1.7)
+        out.append((rad, hgt, lf))
+    return out
+
+
+def wild_frame(k, stage, samples):
+    """One frame of Wildfire: a filled patch of flames of every size round the target (no ring): a mass at its heart,
+    columns of uneven height (2D noise) thinning to small scattered licks toward a ragged edge, turbulence rising
+    through them; embers and sparks on the scorched floor as it dies."""
+    rad, hgt, lf = stage
+    q = k / 9
+
+    def field(nt, M, p, x, y, z):
+        r = radial(M, x, y)
+        nw = fnoise(nt, p, 1.4, 17.0 + q * 0.3, (0, 0, 0), 0.0, 2.0)            # the edge wanders: no circle
+        s = M("DIVIDE", M("ADD", r, M("MULTIPLY", M("SUBTRACT", nw, 0.5), 0.55 * rad)), rad)   # 0 the heart, 1 the edge
+        sc = M("SUBTRACT", 1.0, s, clamp=True)                                  # 1 at the heart, 0 past the edge
+        cols = fnoise(nt, p, 1.9, 2.0 + q * 0.8, (0, 0, 0), 0.0, 2.0, 0.5)     # tongues: a column's height
+        tall = M("MULTIPLY", M("SUBTRACT", cols, 0.45), 1 / 0.3, clamp=True)
+        cols3 = fnoise(nt, p, 1.2, 31.0 + q * 0.5, (0, 0, 0), 0.0, 2.0, 0.5)
+        big = M("MULTIPLY", M("SUBTRACT", cols3, 0.6), 1 / 0.12, clamp=True)   # a few tongues much taller
+        # separate tongues with dark gaps between them (a filled disc seen from this high reads as a cloud): a column
+        # burns only where its noise beats a threshold that rises outward, so the edge is scattered licks, never a rim
+        m = M("SUBTRACT", cols, M("SUBTRACT", 0.56, M("MULTIPLY", sc, 0.14)))   # > 0 inside a tongue, most at its middle
+        keep = M("MULTIPLY", m, 1 / 0.05, clamp=True)
+        h = M("MULTIPLY", M("ADD", M("MULTIPLY", M("POWER", sc, 1.2), 0.75), 0.25),
+              M("ADD", M("ADD", M("MULTIPLY", tall, 1.1), M("MULTIPLY", big, 0.7)), 0.25))
+        h = M("MAXIMUM", M("MULTIPLY", M("MULTIPLY", h, hgt), keep), 0.01)
+        zh = M("DIVIDE", z, h)
+        taper = M("MULTIPLY", M("SUBTRACT", m, M("MULTIPLY", zh, 0.1)), 1 / 0.025, clamp=True)   # narrowing to a tip
+        n2 = fnoise(nt, p, 6.0, 7.1 + q * 2.0, (0, 0, -q * 5.0), 0.55, 5.0, 0.55)
+        n1 = fnoise(nt, p, 2.0, 3.3 + q * 1.5, (0, 0, -q * 3.0), 0.5, 3.0)
+        f = M("ADD", M("SUBTRACT", 1.0, zh), M("MULTIPLY", M("SUBTRACT", n2, 0.5), M("ADD", M("MULTIPLY", zh, 2.2), 0.3)))
+        f = M("ADD", f, M("MULTIPLY", M("SUBTRACT", n1, 0.5), 0.5))
+        heat = M("MULTIPLY", M("MINIMUM", M("MAXIMUM", f, 0.0), 1.0), M("ADD", M("MULTIPLY", M("POWER", sc, 1.2), 0.7), 0.3))
+        heat = M("MULTIPLY", heat, M("MULTIPLY", M("GREATER_THAN", sc, 0.0), taper))
+        core = M("MULTIPLY", M("EXPONENT", M("MULTIPLY", M("POWER", M("DIVIDE", s, 0.3), 2.0), -1.0)),
+                 M("SUBTRACT", 1.0, M("DIVIDE", z, 0.2 * hgt + 0.04), clamp=True))   # white-hot low at the heart, soft
+        core = M("MULTIPLY", core, M("ADD", M("MULTIPLY", M("SUBTRACT", n1, 0.5), 1.4), 0.8))
+        heat = M("MAXIMUM", heat, M("MULTIPLY", M("MULTIPLY", core, keep), 0.45 * lf * lf))
+        npatch = fnoise(nt, p, 3.2, 53.0 + q * 0.6, (0, 0, -q * 2.0), 0.3, 2.0, 0.5)   # darker red-brown patches in the body
+        heat = M("MULTIPLY", heat, M("ADD", M("MULTIPLY", M("MULTIPLY", M("SUBTRACT", npatch, 0.35), 1 / 0.3, clamp=True), 0.35), 0.65))
+        cl = fnoise(nt, p, 2.6, 41.0, (0, 0, 0), 0.0, 2.0, 0.5)                 # dying, it breaks into clumps
+        heat = M("MULTIPLY", heat, M("MULTIPLY", M("SUBTRACT", cl, 0.18 + (1 - lf) * 0.62), 1 / 0.18, clamp=True))
+        # embers and sparks on the scorched floor, more as it dies
+        n4 = fnoise(nt, p, 6.0, 11.0 + q, (0, 0, 0), 0.0, 1.0)
+        ember = M("MULTIPLY", M("MULTIPLY", M("SUBTRACT", n4, 0.62 - (1 - lf) * 0.1), 8.0, clamp=True),
+                  M("SUBTRACT", 1.0, M("DIVIDE", z, 0.06), clamp=True))
+        n5 = fnoise(nt, p, 8.0, 13.0 + q * 3.0, (0, 0, -q * 2.0), 1.0, 1.0)
+        spark = M("MULTIPLY", M("MULTIPLY", M("SUBTRACT", n5, 0.75), 1 / 0.05, clamp=True),
+                  M("SUBTRACT", 1.0, M("DIVIDE", z, 0.6 * hgt + 0.2), clamp=True))
+        bed = M("MULTIPLY", M("MULTIPLY", sc, 0.2), M("SUBTRACT", 1.0, M("DIVIDE", z, 0.1), clamp=True))
+        mid = M("MAXIMUM", M("MAXIMUM", M("MULTIPLY", ember, 4.0), M("MULTIPLY", spark, 1.4 * lf)), bed)
+        mid = M("MULTIPLY", mid, M("MULTIPLY", M("MULTIPLY", M("GREATER_THAN", sc, 0.0), M("ADD", M("MULTIPLY", sc, 0.75), 0.25)),
+                                   0.55 + 0.45 * lf))   # thicker toward the heart, never an even oval of specks
+        heat = M("MAXIMUM", M("MULTIPLY", heat, lf), mid)
+        return M("MULTIPLY", heat, M("MULTIPLY", z, 60.0, clamp=True))
+    sc = scene(WILD_W, WILD_H, "game", light=True, samples=samples, denoise=False)
+    sc.camera.data.shift_y = (WILD_Y - WILD_H / 2) / max(WILD_W, WILD_H)
+    fire_domain(fire_mat("wildfire", field, 1.3), (WILD_R * 1.5 + 0.3, WILD_R * 1.5 + 0.3, 1.6), (0, 0, 0), metres=True)
+    return render(sc, "wildfire_%d" % k)
+
+
+def fx_wildfire(samples):
+    """Wildfire, Firebolt's splash (T118b; owner: "It needs to lose the ring burner look for its aoe"): rendered whole
+    from the game's camera like Flashfire's wave, a body of fire filling the ground round the target, tallest at its
+    heart, scattered and ragged toward its edge, sinking to embers; 10 frames of 224 x 200 in a 5 x 2 grid at real
+    size, the target at (112, 136)."""
+    frames = [wild_frame(k, st, samples * 2) for k, st in enumerate(wild_stages())]
+    a = fire_by_brightness(as_fire(frames, 0.999))
+    return np.concatenate([a[:, :WILD_W * 5], a[:, WILD_W * 5:]], 0)
+
+
 def blur_noise(shape, sigma, rng):
     from PIL import ImageFilter
     im = Image.fromarray((rng.random(shape) * 255).astype(np.uint8))
@@ -1434,14 +1521,15 @@ FX = {   # slot -> (builder, in the card's draft)
     "torch": (fx_torch, True),
     "pillar": (fx_pillar, True),
     "fire_band": (fx_fire_band, True),
+    "wildfire": (fx_wildfire, True),
     "burnt": (fx_burnt, True),
     "ash_front": (fx_ash_front, True),
     "ash_back": (fx_ash_back, True),
     "runes_cinders": (fx_runes_cinders, True),
 }
 LIGHT = {"sweep", "runes_fury", "bolt", "column", "spikes", "glow", "spark", "sigils", "ring", "ring_outer",
-         "fireball", "burst", "torch", "pillar", "fire_band", "runes_cinders"}
-ASHCALLER = ["fireball", "burst", "torch", "pillar", "fire_band", "burnt", "ash_front", "ash_back", "runes_cinders", "sigils"]
+         "fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "runes_cinders"}
+ASHCALLER = ["fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "burnt", "ash_front", "ash_back", "runes_cinders", "sigils"]
 
 
 def contact_sheet(paths, out):

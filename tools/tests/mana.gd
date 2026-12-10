@@ -31,11 +31,11 @@ func _process(delta: float) -> bool:
 	inv.level = 1
 	inv.hero_class = "sellsword"
 	# a cast spends its cost
-	g.talents.ranks["cleave"] = 1
+	g.skills.forget()   # T121: Cleave is known from level 1
 	g.abilities.clear()
 	g.hero_mp = 30
 	check(g.use_ability("iron_skin") == false, "ability not owned is refused")
-	g.talents.ranks["iron_skin"] = 1
+	g.skills.teach(["iron_skin"])
 	check(g.use_ability("iron_skin"), "Iron Skin casts with mana")
 	check(g.hero_mp == 20, "Iron Skin spent 10 mana (mp %d)" % g.hero_mp)
 	# short of mana: refused, no cooldown spent

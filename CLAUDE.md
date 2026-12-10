@@ -92,6 +92,7 @@ needed. First import: `godot --headless --path . --import`.
 | `tools/style_review.py` (T101b) | The systematic review: `tools/style_ledger.json` holds the art lead's verdict per asset (hash, PASS/REVISE, note); `--status` lists assets unreviewed or changed, `--sheets <dir>` makes contact sheets under the board's Yes row, `--record PASS\|REVISE --sheet <png>` files the verdicts. Every asset is reviewed, old and new; a changed file goes round again (STYLE.md "Review of everything"). |
 | `tools/budget.py` (the Quartermaster) | The phone budget per area (draw calls, texture memory), logic, Saltmere's load time, the web build and textures over 2048 px, against the limits: WARN at 80%, GREW past +20 calls or +5 MB since the last recorded card (`tools/budget.json`), and which card moved texture memory most. CI shows it under "Budget" (never fails); `--run <n> --record <card>` at the end of a card (PLAN.md "Reviewers"). |
 | `tools/balance.py` (the Weighmaster) | `SKILLS.md`'s balance model: the nine builds fought by a bot in Python (a boss, a pack) and weighed for toughness at level 15, in basic hits; prints each build's power and `fair`/`OUT` (±15%, and each must lead its class on its axis); `--md` for `SKILLS.md`'s table. Change a number here first (PLAN's T121–T127). |
+| `skills.gd` | T121: a lesson bought at Brennick (tapped, walked to, the Training panel's Learn); refused below its level, without the gold, at another class's trainer; ranks from points (and the level they wait for); each of the nine passives moves its number; lessons, points, ranks and the mark survive a save; an old `talents.json` holding abilities migrates. `SHOT_DIR` (and a display) saves `train_panel.png`. |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) a walkable tile of the way up from the island's jetty ("to the tower", "the stair": the jetty, the stair, its landing, the boardwalk before the door, the ledge); each route builds the sectors round it first. |
 | `boat.gd` | T100c: taps the boatman on the quay steps' last tread, walks to him, "Row out" fades and lands the hero beside the island's boatman on the jetty (the rowboat moored beside him), taps him, "Row back" lands the hero at the quay; `PASS boat`. |
@@ -264,6 +265,25 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `resolve_tell` hands the blow to `crew.bite`; `slow_t` doubles a monster's step time (the hands). `fx.rise` brings each
   out of black water through `rise.gdshader`; `fx.sink`, `fx.hands`. `clear_thralls` sinks the crew. Numbers in
   `data/talents.gd` (`bind_drowned`, `grasping_deep`); tested in `tools/tests/classes.gd` ("PASS captain").
+- Skills (T121, `SKILLS.md` sections 3-5): `data/skills.gd` holds `ABILITIES` (the nine abilities' rows, moved out of
+  `data/talents.gd` `TREES`, whose trees lost their ability row), `LESSONS` per class (level, gold; the level-1 lesson is
+  known from the start; the level-10 abilities wait for T122), the nine `PASSIVES`, `RANKS` (120 and 400 points, the
+  lesson's level + 2 and + 5, +10% and +20% to the main number) and `REFUSE` (another class's trainer's line).
+  `skills.gd` (`main.skills`, saved to `user://skills.json`): `learned`, `points`, `ranks`, `marked` (kill power's
+  ability, marked in the Training panel); `knows`, `ability_ids()` (the HUD's rings, in lesson order), `marked_id`,
+  `factor(id)` (the rank's bonus: `use_ability` multiplies damage, Iron Skin's and Ash Ward's time, Brine Mend's heal;
+  `talents.thrall_mult` the Captain's share), `train(id, level)` (each cast that hits or takes effect earns its base
+  cooldown; a rank-up emits `ranked`: a banner and the level-up sound), `learn(id, inv)`, `learn_free(level)`,
+  `learn_all()` (Dev menu → Hero → Learn all), `teach`/`forget` (tests). `talents.gd` `has(<ability>)` asks it; an old
+  `talents.json` holding an ability refunds every point and learns every lesson the level allows, free (`load_save`
+  returns true; `main._ready` shows a banner). The trainers are `NPC_TYPES` `trainer_<class>` (`"train"`), recoloured
+  sets: Brennick (`0`) in the smithy's open front, Wenna (`9`) by Chandler's door, Elowen (`;`) by Saltcooper's
+  (`tools/town.py` `PEOPLE`); a tap (`train_npc_at`, `train_with`, `open_trainer`) walks the hero over and opens
+  `train_ui.gd` (built like `shop_ui.gd`). The passives' hooks in `main.gd`: Heavy Hand `hero_hit_monster`
+  (`abilities.strikes`), Hold the Line and Ashen Hide `damage_hero` (`abilities.ashen_t`), Spoils of War and Tithe of
+  the Dead `kill_monster` (`m["dot_kill"]` from `tick_rot`), Flame Script and Far Burning `use_ability`/`hero_roll`
+  (`spell`), Lingering Salt `m["rot_t"]` (`skills.dot_factor`), Brine Blood Brine Mend and potions
+  (`skills.heal_factor`).
 - `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map. T120: each ring shows its ability's rune, `ui/icon_<id>.png` (`tools/render_icons.py`), over 0.74 of the ring (the cooldown sweep's square), in place of its name (the name stays for an ability with no icon); the Talents panel keeps the names.
 - Supply (T69): potions and tonics are carried (belt 20 each, `Inventory.BELT_MAX`/`TONIC_MAX`), never refilled by a map load or a death; Odric sells three salts (`salt_home`, `salt_day`, `salt_drift`; `Inventory.salts`, `SALT_MAX` 20) read from the HUD's Salts ring (`hud.salt_panel`; `main.use_salt`, 2 s `SALT_CAST`, a hit cancels). Death wakes you on Saltmere's plaza (`respawn_hero`). Dungeon maps carry `"mouth": [map, marker]`. The save keeps `map`/`tile` (`inv.where`); `main.resume_position` loads them after the start screen. `tools/tests/supply.gd`.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).

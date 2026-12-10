@@ -13,7 +13,7 @@ signal new_hero
 const Classes := preload("res://data/classes.gd")
 const GOLD := Color(0.95, 0.78, 0.45)
 const CREAM := Color(0.9, 0.87, 0.8)
-const SAVE_FILES := ["user://save.json", "user://talents.json", "user://quests.json"]
+const SAVE_FILES := ["user://save.json", "user://talents.json", "user://quests.json", "user://skills.json"]
 
 var g                       # main.gd: its sprite sheets draw the class figures
 var sel := 0

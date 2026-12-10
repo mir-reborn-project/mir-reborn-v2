@@ -68,10 +68,11 @@ func setup(c: Array) -> void:
 	g.facing = "090"
 	g.inv.hero_class = c[0]
 	g.talents.ranks.clear()
-	g.talents.ranks[c[1]] = 1
+	g.skills.forget()
+	g.skills.teach([c[1]])   # T121: abilities are learned
 	for x in c[2]:
 		g.talents.ranks[x] = 1
-	g.talents.mark(c[1])
+	g.skills.mark(c[1])
 	g.abilities.power = c[3]
 	g.hero_mp = 999
 	g.hero_hp = g.max_hp()

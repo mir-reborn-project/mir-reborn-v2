@@ -31,17 +31,17 @@ func _process(delta: float) -> bool:
 	check(is_equal_approx(float(g.class_data()["dmg_mult"]), 0.6), "Ashcaller basic attacks are weaker")
 	# ranks in another class's trees are refunded on load
 	inv.hero_class = "sellsword"
-	tal.ranks = {"cleave": 1, "firebolt": 1, "kindling": 2}
-	tal.marked = "firebolt"
+	tal.ranks = {"keen_edge": 1, "kindling": 2}
 	tal.save()
 	tal.ranks = {}
 	tal.load_save(10)
-	check(tal.rank("cleave") == 1 and tal.rank("firebolt") == 0 and tal.rank("kindling") == 0, "Ember ranks refunded for a Sellsword")
+	check(tal.rank("keen_edge") == 1 and tal.rank("kindling") == 0, "Ember ranks refunded for a Sellsword")
 	check(tal.available(10) == 8, "points back: %d" % tal.available(10))
 	tal.reset()
 	# Shoulder Rush
 	inv.hero_class = "sellsword"
-	tal.ranks = {"shoulder_rush": 1}
+	tal.ranks = {}
+	g.skills.teach(["shoulder_rush"])   # T121: learned, not bought
 	tal.changed.emit()
 	g.abilities.clear()
 	g.hero_dead = false
@@ -79,7 +79,8 @@ func _process(delta: float) -> bool:
 	# T49 Ashcaller: Flashfire, Ash Ward, Burning Ward
 	inv.hero_class = "ashcaller"
 	check(ids(tal.trees()) == ["ember", "flame", "ward"], "Ashcaller sees Ember, Flame, Ward: %s" % [ids(tal.trees())])
-	tal.ranks = {"flashfire": 1, "ash_ward": 1, "burning_ward": 1}
+	g.skills.teach(["flashfire", "ash_ward"])
+	tal.ranks = {"burning_ward": 1}
 	tal.changed.emit()
 	g.abilities.clear()
 	g.hero_dead = false
@@ -126,7 +127,8 @@ func _process(delta: float) -> bool:
 	g.damage_hero(10, Color.WHITE)
 	check(g.hero_hp == 40, "no mana: full hit")
 	# the old Firebolt still works
-	tal.ranks = {"firebolt": 1}
+	tal.ranks = {}
+	g.skills.teach(["firebolt"])
 	tal.changed.emit()
 	g.abilities.clear()
 	g.hero_mp = 30
@@ -137,7 +139,8 @@ func _process(delta: float) -> bool:
 	# T50 Saltbinder: Salt Charm, Marsh Rot, Brine Mend, Salt Circle
 	inv.hero_class = "saltbinder"
 	check(ids(tal.trees()) == ["charms", "mending", "binding"], "Saltbinder sees Charms, Mending, Binding: %s" % [ids(tal.trees())])
-	tal.ranks = {"salt_charm": 1, "marsh_rot": 1, "brine_mend": 1, "salt_circle": 1}
+	g.skills.teach(["brine_mend"])
+	tal.ranks = {"marsh_rot": 1, "salt_circle": 1}
 	tal.changed.emit()
 	g.abilities.clear()
 	g.hero_dead = false
@@ -223,7 +226,8 @@ func _process(delta: float) -> bool:
 	check(g.hero_hp == 40, "no Mend: full hit")
 	tal.reset()
 	# The Drowned Captain (owner, 2026-12-03; crew.gd): rises two tiles out, raises his crew, taunts, falls
-	tal.ranks = {"bind_drowned": 1, "thrall_might": 1, "long_binding": 1}
+	g.skills.teach(["bind_drowned"])
+	tal.ranks = {"thrall_might": 1, "long_binding": 1}
 	tal.changed.emit()
 	g.abilities.clear()
 	g.hero_dead = false

@@ -31,6 +31,8 @@ const QuestData := preload("res://data/quests.gd")
 const InventoryUI := preload("res://inventory_ui.gd")
 const Hud := preload("res://hud.gd")
 const ShopUI := preload("res://shop_ui.gd")
+const Skills := preload("res://skills.gd")      # T121: lessons, ranks, passives
+const TrainUI := preload("res://train_ui.gd")  # T121: the trainer's panel
 const Boat := preload("res://boat.gd")   # T100c
 const DevMenu := preload("res://dev_menu.gd")
 const QuestUI := preload("res://quest_ui.gd")
@@ -150,6 +152,13 @@ const NPC_TYPES := {
 		"col": Color(0.85, 0.8, 0.95), "face": "315", "nudge": Vector2(-0.43, -0.5)},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "gravedigger", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
+	# T121: the trainers (SKILLS.md section 4; "train": the class taught, train_ui.gd), existing sets recoloured
+	"trainer_sellsword": {"names": ["Brennick, the Old Blade"], "set": "warden", "tint": Color(0.86, 0.8, 0.74), "scale": 1.05, "wander": 0,
+		"col": Color(0.95, 0.7, 0.55), "train": "sellsword", "face": "180"},
+	"trainer_ashcaller": {"names": ["Wenna the Chandler"], "set": "barkeep", "tint": Color(1.0, 0.86, 0.72), "scale": 1.0, "wander": 0,
+		"col": Color(1.0, 0.6, 0.35), "train": "ashcaller", "face": "180"},
+	"trainer_saltbinder": {"names": ["Elowen the Saltcooper"], "set": "gravedigger", "tint": Color(0.84, 0.92, 1.0), "scale": 1.0, "wander": 0,
+		"col": Color(0.6, 0.9, 0.95), "train": "saltbinder", "face": "180"},
 	# T41: a CC0 test character for Gate 9 to judge (only in the Lineup gym)
 	# T52: the same test, Quaternius's Regular male in a villager's and a fighter's outfit
 }
@@ -374,6 +383,7 @@ var last_pickup_tile := Vector2i(-1, -1)
 var inv = Inventory.new()
 var bag_ui: Control
 var shop_ui: Control
+var train_ui: Control
 var dev_menu: Control
 var god_mode := false   # dev menu: damage_hero does nothing
 var quest_ui: Control
@@ -387,11 +397,13 @@ var crew = Crew.new(self)   # crew.gd
 var sound := Sound.new()
 var ability_buttons := {}
 var talents = Talents.new()
+var skills = Skills.new()
 var quests = Quests.new()
 var quest_with = null        # quest-giver NPC the hero is walking to
 var chat_with = null         # villager the hero tapped to talk to
 var ferry_with = null        # boatman the hero is walking to (T100c)
 var boat: Control            # boat.gd: the crossing's offer and fade
+var train_with = null        # trainer NPC the hero is walking to (T121)
 var trade_with = null        # merchant NPC the hero is walking to / trading with
 var theme := {}
 var decals: Array = []
@@ -729,14 +741,25 @@ func _ready() -> void:
 	inv.changed.connect(refresh_hero_look)
 	quests.load_save()
 	talents.class_of = func() -> String: return inv.hero_class
-	talents.load_save(inv.level)
+	skills.class_of = func() -> String: return inv.hero_class
+	skills.load_save()
+	talents.skills = skills
+	var migrated: bool = talents.load_save(inv.level)   # T121: an old save's abilities become lessons, free
+	if migrated:
+		skills.learn_free(inv.level)
 	abilities = Abilities.new(talents)
 	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()); hero_mp = mini(hero_mp, max_mp()))
 	talents.changed.connect(rebuild_ability_row)
+	skills.changed.connect(rebuild_ability_row)
+	skills.ranked.connect(func(id: String, r: int) -> void:
+		show_banner("%s reaches rank %d" % [skills.Data.find(id)["name"], r])
+		sound.play("level_up"))
 	inv.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()); hero_mp = mini(hero_mp, max_mp()))
 	hero_hp = max_hp()
 	hero_mp = max_mp()
 	build_ui()
+	if migrated:
+		show_banner("Your talent points are back: abilities are taught by your trainer now")
 	load_map("saltmere", "S")
 	if get_tree().get_script() == null:   # test scripts run the game without the start screen
 		show_start_screen()
@@ -841,6 +864,11 @@ func build_ui() -> void:
 	layer.add_child(shop_ui)
 	shop_ui.setup(inv)
 	shop_ui.sound = sound
+	train_ui = TrainUI.new()
+	train_ui.visible = false
+	layer.add_child(train_ui)
+	train_ui.setup(skills, inv)
+	train_ui.sound = sound
 	if DEV_MENU:
 		dev_menu = DevMenu.new()
 		dev_menu.visible = false
@@ -868,7 +896,7 @@ func build_ui() -> void:
 	boat = Boat.new()
 	boat.setup(self, layer)
 	var ui_theme: Theme = preload("res://ui_theme.gd").build()   # stone and gold; a Control only inherits from a Control parent, so each panel gets it
-	for p: Control in [bag_ui, talent_ui, shop_ui, quest_ui, chat_ui, dev_menu, boat]:
+	for p: Control in [bag_ui, talent_ui, shop_ui, train_ui, quest_ui, chat_ui, dev_menu, boat]:
 		if p != null:
 			p.theme = ui_theme
 	bag_ui.drop_requested.connect(func(id: String) -> void:
@@ -881,6 +909,7 @@ func toggle_talents() -> void:
 	var was: bool = talent_ui.visible
 	bag_ui.visible = false
 	shop_ui.visible = false
+	train_ui.visible = false
 	quest_ui.close()
 	if was:
 		talent_ui.close()
@@ -894,6 +923,7 @@ func toggle_map() -> void:
 		bag_ui.visible = false
 		talent_ui.close()
 		shop_ui.visible = false
+		train_ui.visible = false
 		quest_ui.close()
 		map_view.configure()
 		map_view.queue_redraw()
@@ -904,6 +934,7 @@ func toggle_bag() -> void:
 	talent_ui.close()
 	bag_ui.visible = not bag_ui.visible
 	shop_ui.visible = false
+	train_ui.visible = false
 	quest_ui.close()
 	if bag_ui.visible:
 		bag_ui.refresh()
@@ -916,6 +947,32 @@ func shop_npc_at(p: Vector2):
 			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
 				return n
 	return null
+
+
+# Trainer whose figure is under the screen point p, or null (T121).
+func train_npc_at(p: Vector2):
+	for n: Dictionary in npcs:
+		if NPC_TYPES[n["kind"]].get("train", "") != "":
+			if (grid_to_screen(n["draw"]) + Vector2(0, -45)).distance_to(p) < 55.0:
+				return n
+	return null
+
+
+# At a trainer: the Training panel (train_ui.gd) for his class's hero; another class hears one line (T121).
+func open_trainer(n: Dictionary) -> void:
+	var d: Vector2i = n["pos"] - player
+	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
+	n["greet"] = true
+	n["anim_t"] = 0.0
+	var teaches: String = NPC_TYPES[n["kind"]]["train"]
+	if teaches != inv.hero_class:
+		show_banner("%s: \"%s\"" % [n["name"], skills.Data.REFUSE[teaches]])
+		return
+	bag_ui.visible = false
+	talent_ui.close()
+	quest_ui.close()
+	shop_ui.visible = false
+	train_ui.open(n["name"])
 
 
 # Boatman whose figure is under the screen point p, or null (T100c).
@@ -945,6 +1002,7 @@ func talk_to_giver(n: Dictionary) -> void:
 	bag_ui.visible = false
 	talent_ui.close()
 	shop_ui.visible = false
+	train_ui.visible = false
 	quest_ui.open(NPC_TYPES[n["kind"]]["quest"])
 
 
@@ -986,6 +1044,7 @@ func open_shop(n: Dictionary) -> void:
 	bag_ui.visible = false
 	talent_ui.close()
 	quest_ui.close()
+	train_ui.visible = false
 	shop_ui.open(n["name"])
 
 
@@ -1636,6 +1695,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.keycode == KEY_ESCAPE:
 			shop_ui.visible = false
+			train_ui.visible = false
 			quest_ui.close()
 			bag_ui.visible = false
 			talent_ui.close()
@@ -1644,6 +1704,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var p := get_global_mouse_position()
 		attack_target = null
 		chat_with = null
+		train_with = null
 		ferry_with = ferry_npc_at(p)
 		if ferry_with != null:
 			trade_with = null
@@ -1653,6 +1714,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		trade_with = shop_npc_at(p)
 		if trade_with != null:
 			target = trade_with["pos"]
+			return
+		train_with = train_npc_at(p)
+		if train_with != null:
+			target = train_with["pos"]
 			return
 		quest_with = quest_npc_at(p)
 		if quest_with != null:
@@ -1686,7 +1751,7 @@ func drink_potion() -> void:
 		return
 	inv.use_potion()
 	potion_cd = POTION_COOLDOWN
-	var healed := mini(POTION_HEAL, max_hp() - hero_hp)
+	var healed := mini(roundi(POTION_HEAL * skills.heal_factor()), max_hp() - hero_hp)   # Brine Blood
 	hero_hp += healed
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "+%d" % healed, Color(0.4, 1.0, 0.4))
 
@@ -1750,6 +1815,19 @@ func decide_hero_action() -> void:
 			trade_with = null      # can't get there
 			target = player
 			return
+	elif train_with != null:
+		var trw: Dictionary = train_with
+		if cheb(trw["pos"] - player) <= TRADE_RANGE:
+			train_with = null
+			target = player
+			open_trainer(trw)
+			return
+		target = trw["pos"]
+		var troute := path_to(player, target)
+		if troute.size() < 2 or not tile_free(troute[1]):
+			train_with = null
+			target = player
+			return
 	elif ferry_with != null:
 		var fw: Dictionary = ferry_with
 		if cheb(fw["pos"] - player) <= TRADE_RANGE:
@@ -1758,6 +1836,7 @@ func decide_hero_action() -> void:
 			var fd: Vector2i = fw["pos"] - player
 			facing = dir_name(Vector2i(signi(fd.x), signi(fd.y)))
 			shop_ui.visible = false
+			train_ui.visible = false
 			quest_ui.close()
 			boat.open(fw)
 			return
@@ -1808,18 +1887,29 @@ func hero_hit_monster() -> void:
 	if not m["alive"]:
 		return
 	var r := hero_roll(float(class_data()["dmg_mult"]))
+	if skills.knows("heavy_hand"):   # T121: a mana a Strike; every 4th lands for double and stokes a power stack
+		var hh: Dictionary = skills.Data.find("heavy_hand")
+		hero_mp = mini(max_mp(), hero_mp + int(hh["mana"]))
+		abilities.strikes += 1
+		if abilities.strikes % int(hh["every"]) == 0:
+			r[0] = roundi(int(r[0]) * float(hh["mult"]))
+			abilities.add_power(int(class_data()["power_max"]))
 	if int(r[0]) > 0:
 		sound.play("hit")
 	feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
 	hurt_monster(m, r[0], r[1])
 
 
-# Damage roll for a hit worth `mult` of a normal one; returns [dmg, crit].
-func hero_roll(mult: float) -> Array:
+# Damage roll for a hit worth `mult` of a normal one; returns [dmg, crit]. A spell (an ability's hit) adds
+# Flame Script's crit (T121).
+func hero_roll(mult: float, spell := false) -> Array:
 	var bd: Vector2i = inv.bonus_dmg()
 	var dmg := randi_range(HERO_DMG_MIN + bd.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + bd.y + (inv.level_dmg() + talents.bonus_dmg()))
 	dmg = maxi(1, roundi(dmg * mult))
-	var crit := randf() < talents.crit_chance()
+	var cc: float = talents.crit_chance()
+	if spell and skills.knows("flame_script"):
+		cc += float(skills.Data.find("flame_script")["crit"])
+	var crit := randf() < cc
 	if crit:
 		dmg *= 2
 	return [dmg, crit]
@@ -1850,8 +1940,10 @@ func use_ability(id: String) -> bool:
 	if hits.is_empty():
 		return false
 	hero_mp -= cost
+	var rf: float = skills.factor(id)   # T121: the rank's +10% / +20% to the main number
+	skills.train(id, inv.level)
 	# kill power (T46): the marked ability gets +10% a stack; at the maximum it is empowered
-	var is_marked: bool = id == talents.marked_id()
+	var is_marked: bool = id == skills.marked_id()
 	var pmax: int = int(class_data()["power_max"])
 	var empowered: bool = is_marked and abilities.power >= pmax
 	var pf: float = abilities.power_factor(abilities.power, empowered) if is_marked else 1.0
@@ -1865,7 +1957,7 @@ func use_ability(id: String) -> bool:
 	hero_cast(id, hits)
 	fx.cast(id, hits, stacks, is_marked, empowered)
 	if id == "iron_skin":
-		abilities.skin_t *= pf
+		abilities.skin_t *= pf * rf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
 		if talents.unbroken():
 			var heal := int(max_hp() * float(talents.Data.find("unbroken")["heal"]) * pf)
@@ -1873,12 +1965,12 @@ func use_ability(id: String) -> bool:
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "+%d" % heal, Color(0.4, 1.0, 0.4))
 		return true
 	if id == "ash_ward":
-		abilities.ward_t *= pf
+		abilities.ward_t *= pf * rf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Ash Ward", Color(0.8, 0.6, 0.4))
 		return true
 	if id == "brine_mend":
 		abilities.mend_t *= pf
-		mend_left = max_hp() * float(talents.Data.find("brine_mend")["heal"]) * pf
+		mend_left = max_hp() * float(skills.Data.find("brine_mend")["heal"]) * pf * rf * skills.heal_factor()
 		mend_rate = mend_left / abilities.mend_t
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Brine Mend", Color(0.6, 0.9, 0.8))
 		return true
@@ -1888,17 +1980,25 @@ func use_ability(id: String) -> bool:
 		return true
 	if id == "shoulder_rush":
 		rush_to(hits[0]["m"])
+	var refunded := false
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
 		if id == "shoulder_rush":
-			m["stun_t"] = float(talents.Data.find("shoulder_rush")["stun"])
-		var r := hero_roll(h["mult"] * pf)
+			m["stun_t"] = float(skills.Data.find("shoulder_rush")["stun"])
+		var far := 1.0
+		if skills.knows("far_burning"):   # T121: +2% a tile between the hero and the foe hit
+			var fb: Dictionary = skills.Data.find("far_burning")
+			far += minf(float(fb["cap"]), float(fb["per_tile"]) * cheb(m["pos"] - player))
+		var r := hero_roll(h["mult"] * pf * rf * far, true)
+		if r[1] and not refunded and skills.knows("flame_script"):   # a spell crit pays half its mana back
+			refunded = true
+			hero_mp = mini(max_mp(), hero_mp + ceili(cost * float(skills.Data.find("flame_script")["refund"])))
 		var flash := Color(1.6, 0.8, 0.3) if id in ["firebolt", "flashfire"] else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
 		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
 		if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
 			var rd: Dictionary = talents.Data.find("marsh_rot")
-			m["rot_t"] = float(rd["rot_time"])
+			m["rot_t"] = float(rd["rot_time"]) * skills.dot_factor()   # Lingering Salt: a quarter longer
 			m["rot_dps"] = r[0] * float(rd["rot"]) / float(rd["rot_time"])
 	return true
 
@@ -1914,7 +2014,7 @@ func hero_cast(id: String, hits: Array) -> void:
 		var d: Vector2i = h0["m"]["pos"] - player
 		if d != Vector2i.ZERO:
 			facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	var td = talents.Data.find(id)
+	var td = skills.Data.find(id)
 	cast_clip = str(td.get("clip", "Cast")) if td is Dictionary else "Cast"
 	cast_t = (19.0 / ATTACK_FPS) if cast_clip == "Attack" else (7.0 / CAST_FPS)
 	anim = ""    # restart the clip even when it is already showing
@@ -1969,18 +2069,31 @@ func damage_hero(dmg: int, col: Color) -> void:
 	if hero_dead or god_mode:
 		return
 	if abilities.skin_active():
-		dmg = maxi(1, roundi(dmg * float(talents.Data.find("iron_skin")["taken"])))
+		dmg = maxi(1, roundi(dmg * float(skills.Data.find("iron_skin")["taken"])))
 	if abilities.mend_active() and talents.salt_circle():
 		dmg = maxi(1, roundi(dmg * float(talents.Data.find("salt_circle")["taken"])))
+	if skills.knows("hold_the_line"):   # T121: 5% less a foe within 1 tile, at most 25%
+		var hl: Dictionary = skills.Data.find("hold_the_line")
+		var near := 0
+		for o: Dictionary in monsters:
+			if o["alive"] and cheb(o["pos"] - player) <= 1:
+				near += 1
+		dmg = maxi(1, roundi(dmg * (1.0 - minf(float(hl["cap"]), float(hl["per_foe"]) * near))))
 	if abilities.ward_active() and hero_mp > 0:
 		var half := dmg / 2
-		var paid := mini(half, hero_mp / int(talents.Data.find("ash_ward")["per_mana"]))
+		var paid := mini(half, hero_mp / int(skills.Data.find("ash_ward")["per_mana"]))
 		if paid > 0:
-			hero_mp -= paid * int(talents.Data.find("ash_ward")["per_mana"])
+			hero_mp -= paid * int(skills.Data.find("ash_ward")["per_mana"])
 			dmg -= paid
 		else:
 			paid = 0
 	hero_hp -= dmg
+	if hero_hp > 0 and skills.knows("ashen_hide") and abilities.ashen_t <= 0.0 and not abilities.ward_active():
+		var ah: Dictionary = skills.Data.find("ashen_hide")
+		if hero_hp <= max_hp() * float(ah["below"]):   # T121: Ash Ward raises itself, free
+			abilities.ward_t = float(skills.Data.find("ash_ward")["duration"]) * skills.factor("ash_ward")
+			abilities.ashen_t = float(ah["every"])
+			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "Ashen Hide", Color(0.8, 0.6, 0.4))
 	cancel_salt("The salt is spilled")
 	if hero_hp > 0 and not attacking and cast_t <= 0.0 and not moving:
 		hit_t = 5.0 / HIT_FPS     # T78: a hit on a standing hero plays Hit once
@@ -2101,6 +2214,12 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 	m["alive"] = false
 	if loot and not hero_dead:
 		abilities.add_power(int(class_data()["power_max"]))
+		if skills.knows("spoils_of_war"):   # T121: a kill heals 4% of max HP
+			hero_hp = mini(max_hp(), hero_hp + roundi(max_hp() * float(skills.Data.find("spoils_of_war")["heal"])))
+		if skills.knows("tithe_of_the_dead") and (m.get("dot_kill", false) or float(m.get("rot_t", 0.0)) > 0.0 or float(m.get("mark_t", 0.0)) > 0.0):
+			var tod: Dictionary = skills.Data.find("tithe_of_the_dead")   # T121: dead under rot or the mark
+			hero_hp = mini(max_hp(), hero_hp + roundi(max_hp() * float(tod["hp"])))
+			hero_mp = mini(max_mp(), hero_mp + int(tod["mp"]))
 	m["biting"] = false
 	m["cast"] = null
 	m["engaged"] = false
@@ -2439,7 +2558,9 @@ func tick_rot(m: Dictionary, delta: float) -> void:
 	var whole := int(m["rot_acc"])
 	m["rot_acc"] -= whole
 	if whole > 0:
+		m["dot_kill"] = true    # Tithe of the Dead reads it in kill_monster (T121)
 		hurt_monster(m, whole, false, Color(0.5, 0.85, 0.35))
+		m["dot_kill"] = false
 	if m["alive"]:
 		m["spr"].modulate = monster_tint(m) * Color(0.7, 1.0, 0.6) if m["rot_t"] > 0.0 else monster_tint(m)
 
@@ -2676,6 +2797,13 @@ func update_ui(delta: float) -> void:
 				near = true
 		if not near or hero_dead:
 			shop_ui.visible = false
+	if train_ui.visible:
+		var tnear := false
+		for n: Dictionary in npcs:
+			if NPC_TYPES[n["kind"]].get("train", "") != "" and cheb(n["pos"] - player) <= TRADE_LEAVE:
+				tnear = true
+		if not tnear or hero_dead:
+			train_ui.visible = false
 	if boat.visible:
 		var bnear := false
 		for n: Dictionary in npcs:

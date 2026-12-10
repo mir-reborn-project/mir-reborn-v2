@@ -36,17 +36,17 @@ func _process(delta: float) -> bool:
 	g.inv.hero_class = "sellsword"
 	g.inv.level = 1
 	g.talents.ranks.clear()
-	g.talents.marked = ""
-	g.talents.ranks["cleave"] = 1
-	g.talents.ranks["iron_skin"] = 1
-	check(g.talents.marked_id() == "cleave", "first owned ability is marked")
-	g.talents.mark("iron_skin")
-	check(g.talents.marked_id() == "iron_skin", "Mark moves the mark")
-	g.talents.mark("cleave")
+	g.skills.forget()
+	g.skills.teach(["cleave"])
+	g.skills.teach(["iron_skin"])
+	check(g.skills.marked_id() == "cleave", "first owned ability is marked")
+	g.skills.mark("iron_skin")
+	check(g.skills.marked_id() == "iron_skin", "Mark moves the mark")
+	g.skills.mark("cleave")
 	g.abilities.clear()
 	seed(1)
 	# no fixed-roll hook: compare with the crit chance at zero and a wide enough sample
-	g.talents.ranks["cleave"] = 1
+	g.skills.teach(["cleave"])
 	var base := cast_dmg()
 	check(g.abilities.power == 0 and base > 0, "base cast deals damage (%d)" % base)
 	for i in 5:

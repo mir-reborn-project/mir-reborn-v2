@@ -105,6 +105,10 @@ PEOPLE = [
     ((37, 52), "M", "Odric the Pedlar, at the near end of his stall"),
     ((21, 50), "Q", "Warden Hale, at the road inland's foot"),
     ((26, 62), "q", "Tolvar, by the beach, 4+ tiles from Hale and Odric"),
+    # T121: the trainers (SKILLS.md section 4; main.gd NPC_TYPES "train")
+    ((41, 51), "0", "Brennick, the Sellsword's trainer, in the smithy's open front"),
+    ((10, 53), "9", "Wenna, the Ashcaller's trainer, at Chandler's Townhouse's door"),
+    ((53, 63), ";", "Elowen, the Saltbinder's trainer, at Saltcooper's Cottage's door"),
     ((28, 58), "v", "the market"), ((35, 60), "v", "the quay"), ((20, 65), "v", "the landing"),
     ((44, 54), "v", "the coast road east"), ((11, 52), "v", "the lane to the west gate"),
 ]
@@ -444,7 +448,7 @@ def stamp(T):
         assert T[y][x] == ("~" if c == "@" else "_"), "boat %s on %s at %s" % (c, T[y][x], (x, y))
         put(x, y, c)
     for (ax, ay), (bx, by), _why in MOVED:
-        if T[ay][ax] in "GvuMQq" and T[by][bx] in ".,:_":
+        if T[ay][ax] in "GvuMQq09;" and T[by][bx] in ".,:_":
             T[by][bx], T[ay][ax] = T[ay][ax], "."
     for (x, y), c, _why in PEOPLE:
         assert T[y][x] in ".,:_", "%s on %s at %s" % (c, T[y][x], (x, y))

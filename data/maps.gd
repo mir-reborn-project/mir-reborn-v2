@@ -192,7 +192,8 @@ const MAPS := {
 		# so it is a map light, not one of the lamps that switch on at dusk.
 		"fires": [{"at": Vector2(41.0, 44.6) + Vector2(TOWN), "lift": 40, "size": 1.7}],
 		"lights": [{"tile": Vector2i(41, 45) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3}],
-		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger"},
+		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger",
+			"0": "trainer_sellsword", "9": "trainer_ashcaller", ";": "trainer_saltbinder"},   # T121: the trainers
 		"crowds": true,
 		"spawns": {"g": "bramble", "a": "ashen", "s": "skeleton"},   # f and z are T67's shrine and barrow
 		"portals": {

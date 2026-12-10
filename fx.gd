@@ -2,7 +2,7 @@ extends Node2D
 # Strike and spell effects in motion (EFFECTS.md; the mock-ups in tools/mockups/effects_*.png).
 # Made in main._ready as `fx` (fx.game = main). main.use_ability calls cast(); _process calls tick();
 # update_lights calls add_lights(). Textures are the named slots in fx/: the Sellsword's and the Ashcaller's rendered
-# in Blender (tools/render_fx.py, T117-T118: strips of frames, hframes), the Saltbinder's from tools/fx/gen_fx.py until T119.
+# in Blender (tools/render_fx.py, T117-T119: strips of frames, hframes), all three classes.
 # Three layers: `ground` (flat on the floor, under the actors, lit by the world's light), the
 # actors' own y-sorted node (dust, water, afterimages: physical, so lit), and `glow` (above the
 # lighting pass, additive: runes, sparks, fire, lightning). Each glow throws a point light.
@@ -25,6 +25,7 @@ const TEX := {
 	"cracks": preload("res://fx/fx_cracks.png"), "sigils": preload("res://fx/fx_sigils.png"),
 	"ash_back": preload("res://fx/fx_ash_back.png"), "ash_front": preload("res://fx/fx_ash_front.png"),
 	"salt_ring": preload("res://fx/fx_salt_ring.png"), "hand": preload("res://fx/fx_hand.png"),
+	"rot": preload("res://fx/fx_rot.png"),
 }
 const RiseShader := preload("res://rise.gdshader")
 const PowerShader := preload("res://power.gdshader")
@@ -532,9 +533,9 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 		ball.hframes = 8
 		ball.offset = Vector2(0, -20)
 		ball.rotation = atan2(hand.x - aim.x, aim.y - hand.y)
-	if not fire:   # the charm glints as it turns: a small star at its heart (it is the same white as the burst)
-		var gl := spr("spark", ball, Vector2.ZERO, Color(1, 1, 1, 0.9))
-		gl.scale = Vector2.ONE * 0.9
+	if not fire:   # fx_charm: 8 frames of the salt crystal turning through one turn of its facets, glinting (T119)
+		ball.hframes = 8
+		ball.scale = Vector2.ONE * 1.3
 	var trail := spray(ball, Vector2.ZERO, "spark", 26 if fire else 34, {"one_shot": false, "explode": 0.0, "life": 0.35 if fire else 0.5,
 			"v0": 5.0, "v1": 30.0, "gravity": Vector2(0, -20) if fire else Vector2(0, 30), "col": col, "s0": 0.15 if fire else 0.25,
 			"s1": 0.35 if fire else 0.5})
@@ -545,7 +546,8 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 	else:   # the charm glints along an arc
 		var arc := func(k: float) -> void:
 			ball.position = hand.lerp(aim, k) + Vector2(0, -50.0 * sin(PI * k))
-			ball.rotation = k * 9.0
+			ball.frame = int(k * 24.0) % 8   # three turns on the way, its facets flashing
+			ball.rotation = k * 2.5          # and tumbling end over end
 		tw.tween_method(arc, 0.0, 1.0, t)
 	tw.tween_callback(keep(func():
 		trail.emitting = false
@@ -569,12 +571,17 @@ func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> 
 		tw.tween_property(b, "scale", Vector2.ONE * 0.75 * s, 0.3).set_ease(Tween.EASE_OUT)
 		tw.tween_property(b, "frame", 7, 0.35)
 		life(b, 0.02, 0.1, 0.25)
-	else:
-		var sh := spr("shards", glow, p, Color(core, 1.0))
-		sh.scale = Vector2.ONE * 0.3 * s
-		sh.rotation = randf() * TAU
-		sh.create_tween().tween_property(sh, "scale", Vector2.ONE * 0.75 * s, 0.25).set_ease(Tween.EASE_OUT)
-		life(sh, 0.02, 0.05, 0.25)
+	else:   # fx_shards: 8 frames of salt crystals flung out and falling, sun-lit: physical, among the actors (T119)
+		var holder := Node2D.new()
+		holder.position = p + Vector2(0, 44)   # at the foe's feet, so it sorts in front of him
+		game.actors.add_child(holder)
+		var sh := spr("shards", holder, Vector2(0, -44), Color.WHITE, false)
+		sh.hframes = 8
+		sh.scale = Vector2.ONE * 1.1 * s
+		sh.flip_h = randf() < 0.5
+		sh.create_tween().tween_property(sh, "frame", 7, 0.42)
+		life(sh, 0.02, 0.22, 0.24)
+		later(0.6, holder.queue_free)
 	flash(p, col, 0.8 * s, 0.25)
 	sparks(p, col, int(14 * s), 140.0)
 
@@ -784,6 +791,8 @@ func raise_up(n: Dictionary, big: bool, emp: bool) -> void:
 	var at: Vector2 = game.grid_to_screen(n["draw"])
 	var size := 0.52 if big else 0.42
 	var pool := spr("pool", ground, at, Color(0.86, 0.75, 1.6) if emp else Color.WHITE, false)
+	pool.hframes = 6   # fx_pool: the ripples spreading from where he climbs out (T119)
+	pool.create_tween().tween_property(pool, "frame", 5, 1.7 if big else 1.4)
 	pool.scale = Vector2.ONE * size * 0.4
 	pool.create_tween().tween_property(pool, "scale", Vector2.ONE * size, 0.25).set_ease(Tween.EASE_OUT)
 	life(pool, 0.05, 1.5 if big else 1.2, 0.7)
@@ -854,11 +863,15 @@ func hands(m: Dictionary) -> void:
 		var hole := spr("glow", n, off, Color(0.02, 0.02, 0.02, 0.9), false)
 		hole.scale = Vector2(0.42, 0.42 * FLAT)
 		var h := spr("hand", n, off + Vector2(0, -2), Color(1, 1, 1), false)
+		h.hframes = 6   # fx_hand: 6 frames rising out of the floor, streaming, closing to grab (T119)
 		h.centered = false
-		h.offset = Vector2(-22, -43)
+		h.offset = Vector2(-32, -58)
+		h.scale = Vector2.ONE * 1.2
 		h.flip_h = k % 2 == 1
-		h.scale = Vector2(0.9, 0.05)
-		h.create_tween().tween_property(h, "scale", Vector2(0.9, 0.9), 0.3).set_delay(0.06 * k).set_ease(Tween.EASE_OUT)
+		h.create_tween().tween_property(h, "frame", 5, 0.42).set_delay(0.06 * k)
+		later(0.12 + 0.06 * k, func():   # the water running off it as it comes up
+			spray(n, off + Vector2(0, -18), "drop", 5, {"col": Color(WATER, 0.7), "add": false, "life": 0.5, "v0": 4.0,
+					"v1": 16.0, "gravity": Vector2(0, 220), "radius": 6.0, "s0": 0.8, "s1": 1.1}))
 	for k in 3:
 		smoke_puff(at + Vector2(randf_range(-16, 16), randf_range(-4, 4)), Color(0.62, 0.68, 0.7), 0.7, 1.0, Vector2(0, -8), 1.3)
 	life(n, 0.05, 0.7, 0.4, 0.75)
@@ -915,8 +928,8 @@ func tick(delta: float) -> void:
 			var holder := Node2D.new()   # at the foe's feet + a little, so the rot sorts in front of him
 			holder.position = world(m) + Vector2(0, 6)
 			game.actors.add_child(holder)
-			spray(holder, Vector2(0, -34), "dust", 10, {"one_shot": false, "explode": 0.0, "life": 1.6, "add": false, "frames": 8, "vframes": 2,
-					"col": Color(0.5, 0.78, 0.3, 0.6), "v0": 4.0, "v1": 12.0, "gravity": Vector2(0, -14), "radius": 16.0, "s0": 0.25, "s1": 0.45})
+			spray(holder, Vector2(0, -30), "rot", 9, {"one_shot": false, "explode": 0.0, "life": 1.6, "add": false, "frames": 8,
+					"col": Color(0.85, 1.0, 0.75, 0.85), "v0": 4.0, "v1": 12.0, "gravity": Vector2(0, -14), "radius": 14.0, "s0": 0.55, "s1": 0.9})
 			rot_fx[key] = holder
 		if rot_fx.has(key):
 			var e: Node2D = rot_fx[key]

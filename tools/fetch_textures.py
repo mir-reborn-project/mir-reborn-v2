@@ -149,8 +149,7 @@ def saltmere():
     save(tiled(photo("grey_roof_tiles"), 256, 256, target=0.30), T, "roof_top.png")
     save(facade(256, 96), T, "plaster_side.png")
     save(facade(64, 96, door=True), T, "door_side.png")
-    save(tiled(photo("rock_face_03"), 256, 128, target=0.36), T, "rock_side.png")
-    save(tint(tiled(photo("aerial_grass_rock"), 256, 256, target=0.36), (0.85, 0.88, 0.72)), T, "rock_top.png")
+    # (rock_side, rock_top: crag_faces(), T107)
     save(level(photo("wood_planks_dirt").resize((256, 256)).crop((0, 0, 64, 256)), 0.28), T, "wood.png")
 
 
@@ -177,15 +176,123 @@ def province():
 def warrens():
     T = "warrens"
     save(ground("monastery_stone_floor", 3, 0.34), T, "floor.png")
-    side = tiled(photo("rock_wall_07"), 256, 64, target=0.34)
-    save(side, T, "wall_side.png")
-    save(roots(side, np.random.default_rng(111)), T, "wall_side_1.png")
-    save(tiled(photo("stacked_stone_wall"), 256, 256, target=0.3), T, "wall_top.png")
+    # (wall_side, wall_side_1, wall_top: warrens_walls(), T107)
     save(level(photo("wood_planks_dirt").resize((256, 256)).crop((0, 0, 64, 256)), 0.24), T, "wood.png")
 
 
+# ---- T107: the crags' block faces and the Warrens' walls from photographed stone at about real size, worn (STYLE.md
+# rules 2, 3, 5): two tilings of one photo, the second shifted, mixed by a slow noise that wraps with the texture, so a
+# face never shows the photo's repeat; then the wear painted from photos and noise (a damp foot, grime, streaks, lichen;
+# the crag's turf and soil hanging over its lip). (rock_side/rock_top until Later's crag line replaces the blocks.)
+def _wrap_noise(w, h, rng, octaves=((2, 1.0), (4, 0.5), (8, 0.25))):
+    """Smooth noise in 0..1 that wraps at w x h (sums of whole-period waves)."""
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    n = np.zeros((h, w))
+    for k, amp in octaves:
+        for _ in range(3):
+            fx, fy = int(rng.integers(0, k + 1)), int(rng.integers(0, max(1, k * h // w) + 1))
+            if fx == 0 and fy == 0:
+                fx = 1
+            n += amp * np.sin(2 * np.pi * (fx * x / w + fy * y / h) + rng.uniform(0, 6.3))
+    return (n - n.min()) / max(1e-6, n.max() - n.min())
+
+
+def _shifted_mix(tile, w, h, rng, shift=(0.5, 0.37), soft=0.18):
+    """tile (a seamless photo, H x W x 3, 0..1) repeated over w x h, mixed with a copy shifted by `shift` (of the tile)."""
+    th, tw = tile.shape[:2]
+    reps = np.tile(tile, (h // th + 2, w // tw + 2, 1))
+    a = reps[:h, :w]
+    oy, ox = int(th * shift[1]), int(tw * shift[0])
+    b = reps[oy:oy + h, ox:ox + w]
+    m = np.clip((_wrap_noise(w, h, rng) - 0.5) / soft + 0.5, 0, 1)[..., None]
+    return a * (1 - m) + b * m
+
+
+def _photo(asset, size, rgb=None, grey=0.0):
+    img = np.asarray(photo(asset).resize(size, Image.LANCZOS)).astype(float) / 255
+    if grey:
+        img = img * (1 - grey) + img.mean(-1, keepdims=True) * grey
+    return img * np.asarray(rgb) if rgb is not None else img
+
+
+def _out(a, target):
+    return level(Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)), target)
+
+
+def crag_faces():
+    """rock_side (256 x 128: 4 tiles along the face, 4.2 m, by its 2 m height): the rock kit's own stratified rock
+    (dark_rock_02, 2.0 m: 2 repeats, 5% over real size), greyed; the map's turf and soil hanging ragged over the lip,
+    lichen, rain streaks from the lip, a damp dark foot with a ragged edge. rock_top (256 x 256, 4x4 tiles): gray_rocks
+    (1.8 m, sun baked into its relief like the ground photos) with the map's grass in its hollows."""
+    T = "saltmere"
+    rng = np.random.default_rng(107)
+    w, h = 256, 128
+    a = _shifted_mix(_photo(ROCK_KIT, (128, 128), grey=0.45), w, h, rng)
+    y = np.arange(h)[:, None] / h
+    n1, n2 = _wrap_noise(w, h, rng, ((8, 1.0), (16, 0.6), (32, 0.3))), _wrap_noise(w, h, rng, ((16, 1.0), (32, 0.5)))
+    streak = np.clip(_wrap_noise(w, h, rng, ((24, 1.0), (48, 0.6)))[:1] * 1.6 - 0.7, 0, 1) * np.exp(-y * 2.2)
+    a = a * (1 - 0.35 * streak)[..., None]                                          # rain streaks down from the lip
+    foot = np.clip((y - (0.72 + 0.1 * (n1 - 0.5))) / 0.12, 0, 1)
+    a = a * (1 - 0.42 * foot)[..., None] * (1 - 0.12 * foot[..., None] * np.array([0.0, -0.15, 0.3]))   # damp foot
+    grass = np.asarray(Image.open(os.path.join(ROOT, T, "grass.png")).convert("RGB").resize((192, 192))).astype(float) / 255
+    soil = np.asarray(Image.open(os.path.join(ROOT, T, "soil.png")).convert("RGB").resize((192, 192))).astype(float) / 255
+    grass = grass * 0.6 + grass.mean(-1, keepdims=True) * 0.4                     # (no pure green: rule 4)
+    gr, so = np.tile(grass, (1, 2, 1))[:h, :w], np.tile(soil, (1, 2, 1))[:h, :w]
+    turf = 0.05 + 0.06 * n1 + 0.03 * np.sin(np.arange(w) / w * 2 * np.pi * 9)[None, :] * n2   # ragged edge, wraps
+    dirt = turf + 0.04 + 0.04 * n2
+    mt = np.clip((turf - y) / 0.012, 0, 1)[..., None]
+    md = np.clip((dirt - y) / 0.015, 0, 1)[..., None] * (1 - mt)
+    a = a * (1 - md) + so * 0.75 * md
+    a = a * (1 - mt) + gr * (0.85 - 0.25 * np.clip((y - turf + 0.05) / 0.05, 0, 1))[..., None] * mt
+    a = a * (1 - 0.25 * np.clip(1 - np.abs(y - dirt) / 0.02, 0, 1))[..., None]      # the shadow under the overhang
+    save(_out(a, 0.34), T, "rock_side.png")
+    top = np.asarray(lit_ground("gray_rocks", 0.36).resize((128, 128), Image.LANCZOS)).astype(float) / 255
+    top = top * 0.6 + top.mean(-1, keepdims=True) * 0.4
+    t = _shifted_mix(top, 256, 256, rng)
+    g = np.tile(np.asarray(Image.open(os.path.join(ROOT, T, "grass.png")).convert("RGB").resize((122, 122))).astype(float) / 255, (3, 3, 1))[:256, :256]
+    g = g * 0.55 + g.mean(-1, keepdims=True) * 0.45
+    lum = t.mean(-1)
+    mg = np.clip((_wrap_noise(256, 256, rng, ((4, 1.0), (8, 0.6), (16, 0.3))) * 0.8 + (0.45 - lum) * 1.2 - 0.55) / 0.08, 0, 1)[..., None]
+    save(_out(t * (1 - mg) + g * 0.9 * mg, 0.36), T, "rock_top.png")
+
+
+def warrens_walls():
+    """wall_side (256 x 64: 4 tiles, 4.2 m, by the wall's 0.92 m): WALL_STONE (2.0 m) at real size in two shifted
+    tilings, greyed and darkened, grime and damp rising unevenly from the foot, dust settled on the ledges; wall_side_1
+    the same overgrown with roots. wall_top: stacked_stone_wall regraded (saturation halved, grime in patches)."""
+    T = "warrens"
+    rng = np.random.default_rng(1070)
+    w, h = 256, 64
+    tile = _photo(WALL_STONE, (128, 128), grey=0.5)
+    a = _shifted_mix(tile[:64], w, h, rng, shift=(0.43, 0.0)) * 0.6 + _shifted_mix(tile[64:], w, h, rng, shift=(0.21, 0.0)) * 0.4
+    y = np.arange(h)[:, None] / h
+    n1 = _wrap_noise(w, h, rng, ((8, 1.0), (16, 0.6), (32, 0.3)))
+    damp = np.clip((y - (0.55 + 0.2 * (n1 - 0.5))) / 0.3, 0, 1)
+    a = a * (1 - 0.5 * damp)[..., None] * (1 + 0.08 * damp[..., None] * np.array([0.0, 0.05, -0.1]))
+    streak = np.clip(_wrap_noise(w, h, rng, ((24, 1.0), (48, 0.6)))[:1] * 1.6 - 0.75, 0, 1)
+    a = a * (1 - 0.12 * streak)[..., None]
+    side = _out(a, 0.3)
+    save(side, T, "wall_side.png")
+    save(roots(side, np.random.default_rng(111)), T, "wall_side_1.png")
+    top = np.asarray(photo("stacked_stone_wall").resize((256, 256), Image.LANCZOS)).astype(float) / 255
+    top = top * 0.25 + top.mean(-1, keepdims=True) * 0.75
+    g = _wrap_noise(256, 256, rng, ((4, 1.0), (8, 0.5), (16, 0.25)))[..., None]
+    top = top * (0.72 + 0.4 * g) * np.array([0.98, 0.98, 1.0])
+    save(_out(top, 0.28), T, "wall_top.png")
+
+
+ROCK_KIT = "dark_rock_02"         # render_rocks.py ROCK: the kit's faces
+WALL_STONE = "rock_wall_08"       # T107: the Warrens' walls
+
+
 if __name__ == "__main__":
+    if "--t107" in sys.argv:          # only T107's textures (the rest unchanged)
+        crag_faces()
+        warrens_walls()
+        sys.exit(0)
     saltmere()
     province()
     warrens()
+    crag_faces()
+    warrens_walls()
     print("photo textures written")

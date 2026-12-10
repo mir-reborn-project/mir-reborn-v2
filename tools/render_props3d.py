@@ -311,6 +311,10 @@ SPRITES = {
     "shells": {"theme": "saltmere", "type": "decal", "variants": [[("@shells", 1)], [("@shells", 2)]]},
     "shingle": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@shingle", 1)], [("@shingle", 2)], [("@shingle", 3)]]},
     "wrack": {"theme": "saltmere", "type": "decal", "variants": [[("@wrack", 1)], [("@wrack", 2)], [("@wrack", 3)], [("@wrack", 4)]]},
+    # ---- T107: the Warrens' floor clutter, rendered (gen_tiles.py painted them: an icon, ellipses, a pen stroke)
+    "bones": {"theme": "warrens", "type": "decal", "variants": [[("@bones", 1)], [("@bones", 2)]]},
+    "ash": {"theme": "warrens", "type": "decal", "variants": [[("@ash", 1)], [("@ash", 2)]]},
+    "crack": {"theme": "warrens", "type": "decal", "variants": [[("@crack", 1)], [("@crack", 2)], [("@crack", 3)]]},
 }
 
 
@@ -3295,7 +3299,251 @@ def shingle_decal(seed):
     pebbles_decal(seed, 34, 0.42, 0.02, 0.05, flat=0.55)
 
 
+# ---- T107: the Warrens' floor clutter as 3D decals (STYLE.md rule 1; were gen_tiles.py's painted icon, ellipses and
+# pen stroke): bones half-buried in the floor's dust, ash and cinders with charred bits, a crack cut into the floor with
+# a broken lip. "Half-buried": a bone's vertices under the floor are pressed up onto it, and the dust lies over it; the
+# crack is a hole in a holdout floor (the game's own floor shows round it) over the dark below, which the scene's hidden
+# ground plane keeps out of the sun (as T100b's hatch).
+FLOOR_PHOTO = "monastery_stone_floor"     # the Warrens' floor (fetch_textures.py warrens)
+
+
+def fade_edge(m, r0, r1, wander=0.08, scale=7.0):
+    """The material's alpha falls from 1 at r0 to 0 at r1 m from its object's z axis, the edge wandered by noise."""
+    nt = m.node_tree
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    flat = nt.nodes.new("ShaderNodeVectorMath")
+    flat.operation = "MULTIPLY"
+    flat.inputs[1].default_value = (1.0, 1.0, 0.0)
+    nt.links.new(tc.outputs["Object"], flat.inputs[0])
+    ln = nt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    nt.links.new(flat.outputs[0], ln.inputs[0])
+    noi = nt.nodes.new("ShaderNodeTexNoise")
+    noi.inputs["Scale"].default_value = scale
+    noi.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], noi.inputs["Vector"])
+    ad = nt.nodes.new("ShaderNodeMath")
+    ad.operation = "MULTIPLY_ADD"
+    nt.links.new(noi.outputs["Fac"], ad.inputs[0])
+    ad.inputs[1].default_value = 2 * wander
+    nt.links.new(ln.outputs["Value"], ad.inputs[2])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.clamp = True
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = r0 + wander, r1 + wander
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 1.0, 0.0
+    nt.links.new(ad.outputs[0], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], nt.nodes["Principled BSDF"].inputs["Alpha"])
+    return m
+
+
+def mound(name, root, mat, rng, R, h, rough=0.5, tex_m=1.8):
+    """A low heap R m round, h m high at its heart, its surface lumpy (noise), flat to the floor at its rim."""
+    nr, na = 16, 40
+    ox, oy = rng.uniform(0, 50), rng.uniform(0, 50)
+    V, F = [(0.0, 0.0, h)], []
+    for k in range(1, nr + 1):
+        for i in range(na):
+            a = i / na * math.tau
+            r = R * k / nr
+            x, y = r * math.cos(a), r * math.sin(a)
+            lump = 1 + rough * mnoise.noise(Vector((x * 9 + ox, y * 9 + oy, 0.3)))
+            V.append((x, y, max(0.0005, h * (1 - (r / R) ** 2) ** 1.6 * lump)))
+    for i in range(na):
+        F.append((0, 1 + i, 1 + (i + 1) % na))
+    for k in range(1, nr):
+        for i in range(na):
+            a0, a1 = 1 + (k - 1) * na + i, 1 + (k - 1) * na + (i + 1) % na
+            F.append((a0, a0 + na, a1 + na, a1))
+    o = mesh_obj(name, V, F, [(v[0] / tex_m, v[1] / tex_m) for v in V], mat, root)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return lambda x, y: max(0.0, h * (1 - min(1.0, (x * x + y * y) / R / R)) ** 1.6)
+
+
+def tube(name, pts, radii, mat, root, sides=8, flat=0.85, floor=0.0, tex_m=0.06):
+    """A bone (or a stick): rings round a path of points, its ends closed small; nothing under `floor` (buried)."""
+    rings = []
+    for k, (p, r) in enumerate(zip(pts, radii)):
+        p = Vector(p)
+        t = (Vector(pts[min(k + 1, len(pts) - 1)]) - Vector(pts[max(k - 1, 0)])).normalized()
+        side = t.cross(Vector((0, 0, 1)))
+        side = side.normalized() if side.length > 1e-4 else Vector((1, 0, 0))
+        up = side.cross(t).normalized()
+        ring = []
+        for q in range(sides):
+            a = q / sides * math.tau
+            v = p + side * (r * math.cos(a)) + up * (r * flat * math.sin(a))
+            ring.append((v.x, v.y, max(floor, v.z)))
+        rings.append(ring)
+    return loft(name, rings, mat, root, tex_m=tex_m)
+
+
+def long_bone(root, mat, rng, at, length, yaw, sink, r=0.014, bend=0.04):
+    """A limb bone: a shaft swelling to knuckled ends, a little bowed, tilted and sunk into the floor."""
+    n = 16
+    c, s_ = math.cos(yaw), math.sin(yaw)
+    tilt = rng.uniform(-0.12, 0.12)
+    pts, radii = [], []
+    for j in range(n + 1):
+        t = j / n
+        end = max(0.0, 1 - min(t, 1 - t) / 0.17)
+        x = (t - 0.5) * length
+        yb = bend * length * math.sin(math.pi * t) * 0.3
+        z = r * 0.7 - sink + tilt * x
+        pts.append((at[0] + x * c - yb * s_, at[1] + x * s_ + yb * c, z))
+        radii.append(r * (0.62 + 0.8 * end ** 2) * (0.35 if j in (0, n) else 1.0) * rng.uniform(0.95, 1.05))
+    return tube("bone", pts, radii, mat, root, floor=0.0004)
+
+
+def rib(root, mat, rng, at, R, yaw, sink):
+    """A rib: a thin flat curve lying on its side, one end lifted."""
+    a0 = rng.uniform(0, math.tau)
+    pts, radii = [], []
+    for j in range(13):
+        a = a0 + j / 12 * 1.9
+        pts.append((at[0] + R * math.cos(a), at[1] + R * 0.8 * math.sin(a), 0.006 - sink + 0.02 * (j / 12) ** 2))
+        radii.append(0.0065 * (1 - 0.45 * j / 12))
+    return tube("rib", pts, radii, mat, root, sides=6, flat=0.45, floor=0.0004)
+
+
+def bone_mat():
+    return tinted_mat("bone", "lambis_shell", (1.25, 1.16, 0.98), 0.75, grey=0.5, stain=0.4, stain_scale=28,
+                      bands=((0.012, 0.0, (0.55, 0.5, 0.42), "mul", 0.006),))
+
+
+def bones_decal(seed):
+    """Bones in the floor's dust: two or three limb bones, ribs, a skull's dome or a jaw, broken bits; pale, stained
+    and dirty where they meet the floor, half sunk into a low drift of dust."""
+    root = prop_root("bones", 0)
+    rng = random.Random(seed)
+    nrng = np.random.default_rng(seed)
+    dust = fade_edge(tinted_mat("dust", FLOOR_PHOTO, (1.12, 1.08, 1.02), 0.95, grey=0.5, stain=0.35, stain_scale=9), 0.04, 0.3, 0.1)
+    mound("dust", root, dust, nrng, 0.4, 0.008, 0.9)
+    bone = bone_mat()
+    for k in range(rng.randint(2, 3)):
+        long_bone(root, bone, nrng, (rng.uniform(-0.18, 0.18), rng.uniform(-0.14, 0.14)), rng.uniform(0.28, 0.44),
+                  rng.uniform(0, math.tau), rng.uniform(0.003, 0.009), r=rng.uniform(0.011, 0.015))
+    for k in range(rng.randint(3, 5)):
+        rib(root, bone, rng, (rng.uniform(-0.2, 0.2), rng.uniform(-0.16, 0.16)), rng.uniform(0.09, 0.13),
+            rng.uniform(0, math.tau), rng.uniform(0.0, 0.004))
+    if seed % 2:                         # a skull's dome, most of it under the dust
+        x0, y0, yaw = rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.05), rng.uniform(0, math.tau)
+        pts = [(x0 + 0.09 * (j / 10 - 0.5) * 2 * math.cos(yaw), y0 + 0.09 * (j / 10 - 0.5) * 2 * math.sin(yaw), 0.012)
+               for j in range(11)]
+        radii = [max(0.004, 0.07 * math.sqrt(max(0.0, 1 - (j / 10 - 0.5) ** 2 * 4))) for j in range(11)]
+        tube("skull", pts, radii, bone, root, sides=14, flat=0.8, floor=0.0004)
+    else:                                # a jaw
+        a0 = rng.uniform(0, math.tau)
+        x0, y0 = rng.uniform(-0.12, 0.12), rng.uniform(-0.1, 0.1)
+        pts = [(x0 + 0.05 * math.cos(a0 + j / 8 * math.pi), y0 + 0.045 * math.sin(a0 + j / 8 * math.pi), 0.004) for j in range(9)]
+        tube("jaw", pts, [0.008] * 9, bone, root, sides=6, flat=0.9, floor=0.0004)
+    for k in range(rng.randint(5, 9)):   # broken bits
+        x, y, yaw, L = rng.uniform(-0.3, 0.3), rng.uniform(-0.22, 0.22), rng.uniform(0, math.tau), rng.uniform(0.03, 0.08)
+        tube("bit", [(x - L / 2 * math.cos(yaw), y - L / 2 * math.sin(yaw), 0.002), (x, y, 0.004),
+                     (x + L / 2 * math.cos(yaw), y + L / 2 * math.sin(yaw), 0.002)], [0.004, 0.007, 0.004], bone, root,
+             sides=6, floor=0.0004)
+
+
+def ash_decal(seed):
+    """A spent fire: a low heap of pale ash, greyer and finer at its rim, charred sticks half in it, a few cinders
+    still glowing, sooty stones round it."""
+    root = prop_root("ash", 0)
+    rng = random.Random(seed)
+    nrng = np.random.default_rng(seed)
+    ash = fade_edge(tinted_mat("ash", FLOOR_PHOTO, (1.55, 1.52, 1.48), 0.95, grey=0.92, stain=0.55, stain_scale=14), 0.1, 0.4, 0.1)
+    R = rng.uniform(0.3, 0.38)
+    hgt = mound("ash", root, ash, nrng, R, rng.uniform(0.03, 0.045), 0.7)
+    char = tinted_mat("char", "weathered_brown_planks", (0.09, 0.08, 0.075), 0.9, grey=0.5, stain=0.3, stain_scale=20)
+    for k in range(rng.randint(5, 8)):
+        r, a = R * 0.75 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+        x, y = r * math.cos(a), r * math.sin(a)
+        L, wd = rng.uniform(0.06, 0.2), rng.uniform(0.018, 0.035)
+        basis = Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(rng.uniform(-0.25, 0.25), 3, "Y")
+        rough_block("char%d" % k, Vector((x, y, hgt(x, y) + wd * 0.15)), (L, wd, wd * 0.8), char, root, basis=basis,
+                    seed=seed * 10 + k, bevel=0.005, jit=0.004, cuts=4)
+    glow = flat_mat("cinder", (0.06, 0.03, 0.02), 0.9, glow=(1.0, 0.32, 0.06))
+    glow.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 3.0
+    for k in range(rng.randint(4, 8)):
+        r, a = R * 0.55 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+        x, y = r * math.cos(a), r * math.sin(a)
+        rough_block("cinder%d" % k, Vector((x, y, hgt(x, y) + 0.002)), (rng.uniform(0.008, 0.016),) * 2 + (0.006,),
+                    glow, root, seed=seed * 20 + k, bevel=0.002, jit=0.002, cuts=1)
+    soot = tinted_mat("soot", FLOOR_PHOTO, (0.42, 0.4, 0.38), 0.9, grey=0.6)
+    for k in range(rng.randint(3, 6)):
+        a = rng.uniform(0, math.tau)
+        s = rng.uniform(0.04, 0.09)
+        scan(rng.choice(("boulder_01", "rock_07")), (s * 1.3, s, s * 0.6), ((R + 0.02) * math.cos(a), (R + 0.02) * math.sin(a) * 0.9, 0),
+             root, rng.uniform(0, 360), (rng.uniform(-8, 8), rng.uniform(-8, 8)), mat=soot, sink=s * 0.2)
+
+
+def crack_decal(seed):
+    """A crack cut into the floor: a jagged opening (wide in the middle, thin at its ends, a branch) through a holdout
+    floor into the dark, its lip broken: flakes of the floor lifted and tilted along it, grit and dust spilled."""
+    root = prop_root("crack", 0)
+    rng = random.Random(seed)
+    segs = []
+
+    def walk(p, ang, n, w0):
+        for j in range(n):
+            ang += rng.uniform(-0.55, 0.55)
+            q = (p[0] + 0.035 * math.cos(ang), p[1] + 0.035 * math.sin(ang))
+            segs.append((p, q, w0 * math.sin(math.pi * (j + 0.5) / n) ** 0.7 + 0.002))
+            p = q
+        return p
+    a = rng.uniform(0, math.pi)
+    start = (-0.36 * math.cos(a), -0.3 * math.sin(a))
+    walk(start, a, rng.randint(18, 24), rng.uniform(0.016, 0.024))
+    for _ in range(rng.randint(0, 1)):
+        p0, q0, _w = segs[rng.randint(5, len(segs) - 6)]
+        walk(q0, a + rng.choice((-1, 1)) * rng.uniform(0.5, 0.9), rng.randint(3, 5), 0.007)
+
+    def dist(x, y):
+        best = (9.0, 0.0)
+        for (ax, ay), (bx, by), wd in segs:
+            dx, dy = bx - ax, by - ay
+            t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+            d = math.hypot(x - ax - t * dx, y - ay - t * dy)
+            if d - wd < best[0] - best[1]:
+                best = (d, wd)
+        return best
+    hold = bpy.data.materials.new("holdout")
+    hold.use_nodes = True
+    nt = hold.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    n, F = 150, 0.6
+    V = [(-F + 2 * F * i / n, -F + 2 * F * j / n, 0.0005) for j in range(n + 1) for i in range(n + 1)]
+    Fc = []
+    for j in range(n):
+        for i in range(n):
+            d, wd = dist(-F + 2 * F * (i + 0.5) / n, -F + 2 * F * (j + 0.5) / n)
+            if d > wd:
+                Fc.append((j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i))
+    o = mesh_obj("holdout", V, Fc, [(v[0], v[1]) for v in V], hold, root)
+    o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+    deep = tinted_mat("deep", FLOOR_PHOTO, (0.2, 0.19, 0.18), 0.95)
+    E = F - 0.1                                  # (inside the holdout as the camera sees it: no strip at its edge)
+    quad("deep", [(-E, -E, -0.04), (E, -E, -0.04), (E, E, -0.04), (-E, E, -0.04)], [(0, 0), (1, 0), (1, 1), (0, 1)], deep, root)
+    flake = tinted_mat("flake", FLOOR_PHOTO, (1.05, 1.05, 1.05), 0.9, grey=0.6, stain=0.3, stain_scale=30)
+    for k in range(rng.randint(9, 14)):          # the broken lip
+        (ax, ay), (bx, by), wd = segs[rng.randrange(len(segs))]
+        side = rng.choice((-1, 1))
+        nx, ny = -(by - ay), bx - ax
+        ln = math.hypot(nx, ny)
+        s = rng.uniform(0.018, 0.045)
+        cx, cy = (ax + bx) / 2 + side * nx / ln * (wd + s * 0.5), (ay + by) / 2 + side * ny / ln * (wd + s * 0.5)
+        scan(rng.choice(("boulder_01", "rock_07")), (s * 1.4, s, s * 0.35), (cx, cy, 0.0), root,
+             math.degrees(math.atan2(by - ay, bx - ax)), (side * rng.uniform(8, 22), rng.uniform(-6, 6)), mat=flake, sink=s * 0.1)
+    for k in range(rng.randint(14, 22)):         # grit spilled from it
+        (ax, ay), (bx, by), wd = segs[rng.randrange(len(segs))]
+        s = rng.uniform(0.004, 0.012)
+        scan(rng.choice(("boulder_01", "rock_07")), (s, s, s * 0.6), (ax + rng.gauss(0, 0.04), ay + rng.gauss(0, 0.04), 0.0), root,
+             rng.uniform(0, 360), mat=flake, sink=s * 0.2)
+
+
 BUILDERS = {
+    "bones": bones_decal, "ash": ash_decal, "crack": crack_decal,      # T107
     "pebbles": lambda seed: pebbles_decal(seed, 9, 0.4, 0.04, 0.09), "shells": shells_decal, "wrack": wrack_decal,
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,

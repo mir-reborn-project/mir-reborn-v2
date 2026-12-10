@@ -30,6 +30,8 @@ import os
 import sys
 import random
 
+MOUTHS = {}     # T107: the dungeons' mouths, render_rocks.py tall_cave: footprint top-left tile -> piece (written into ROCKS)
+
 PROVINCE = "--province" in sys.argv       # T64: draw the 256x256 province on paper, change no data file
 N = 80
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "world_saltmere.gd")
@@ -875,15 +877,27 @@ if GAME:
             if base[y][x] in "-_" and b == base[y][x] and r67.random() < 0.012 and not any(
                     big[y + v][x + u] in "!P" for u in range(-3, 4) for v in range(-3, 4)):
                 big[y][x] = "!"
-    # the two mouths: a rock face of four tiles with the cave in it, dirt in front, the return point three tiles south
+    # the two mouths: a rock face with the cave in it, dirt in front, the return point three tiles south. T107: the face
+    # is render_rocks.py's tall_cave (8 tiles, the opening over its frame tile 4, one row up from the portal); the land
+    # under it is its own ground (no crag block, tree or prop), the piece goes in the map's ROCKS (MOUTHS)
+    cave = TOWN_LIST.rock_feet().get("tall_cave")
     for (wx, wy), mouth, back in ((WARR, "D", "R"), (HOLL, "F", "E")):
         for dx in range(-3, 5):
             for dy in range(-3, 4):
                 if (wx + dx, wy + dy) != (wx, wy) and big[wy + dy][wx + dx] in "^TPrjZ" and dy > -1:
                     big[wy + dy][wx + dx] = base[wy + dy][wx + dx]
-        for dx in range(-1, 3):
-            big[wy - 1][wx + dx] = "^"
-        big[wy - 1][wx] = "C"
+        if cave:
+            w, d, mask, ox, oy = cave
+            fx, fy = wx - 4, wy - 1
+            for k, c in enumerate(mask):
+                x, y = fx + ox + k % w, fy + oy + k // w
+                if c != "." and big[y][x] not in ",DFRE":
+                    big[y][x] = base[y][x] if base[y][x] not in "^" else "-"
+            MOUTHS[(fx + ox, fy + oy)] = "tall_cave"
+        else:                            # (the piece not rendered yet: T64's blocks)
+            for dx in range(-1, 3):
+                big[wy - 1][wx + dx] = "^"
+            big[wy - 1][wx] = "C"
         for dy in range(0, 4):
             for dx in range(-1, 2):
                 big[wy + dy][wx + dx] = ","
@@ -1049,6 +1063,8 @@ if GAME:
         f.write("const ROCKS := {\n")
         for (kx, ky), pid in sorted(TOWN_LIST.ROCKS.items(), key=lambda kv: (kv[0][1], kv[0][0])):
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], pid))
+        for (kx, ky), pid in sorted(MOUTHS.items()):       # T107: the dungeons' mouths (province tiles)
+            f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, pid))
         f.write("}\n")
     counts = {}
     for r in rows:

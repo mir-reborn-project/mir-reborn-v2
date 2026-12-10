@@ -4,6 +4,7 @@ extends Control
 # Tabs of big buttons; no polish. Not part of the game proper: it only pokes main.gd's variables.
 
 const Maps := preload("res://data/maps.gd")
+const Dungeons := preload("res://data/dungeons.gd")   # T71
 const Interiors := preload("res://data/interiors.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Sounds := preload("res://data/sounds.gd")
@@ -131,6 +132,12 @@ func _build_go() -> void:
 		{"label": "Gym: Cove (scale)", "map": "gym_cove", "ch": "S", "dist": 0},
 		{"label": "Gym: Hills (heights)", "map": "gym_hills", "ch": "S", "dist": 0},
 		{"label": "Gym: Blend (heights + rocks)", "map": "gym_blend", "ch": "S", "dist": 0},
+		{"label": "Floor: Deep Runs", "map": "warrens_2", "ch": "S", "dist": 0},
+		{"label": "Floor: Ossuary", "map": "hollow_2", "ch": "S", "dist": 0},
+		{"label": "Floor: Drowned Crypts", "map": "hollow_3", "ch": "S", "dist": 0},
+		{"label": "Deep Runs gauntlet", "map": "warrens_2", "ch": ">", "dist": 6},
+		{"label": "Ossuary gauntlet", "map": "hollow_2", "ch": ">", "dist": 6},
+		{"label": "Crypts gauntlet", "map": "hollow_3", "ch": ">", "dist": 6},
 		{"label": "Odric", "map": "saltmere", "ch": "M", "dist": 1},
 		{"label": "Warden Hale", "map": "saltmere", "ch": "Q", "dist": 1},
 		{"label": "Tolvar", "map": "saltmere", "ch": "q", "dist": 1},
@@ -146,7 +153,7 @@ func _build_go() -> void:
 
 # First tile of char ch in the map rows, or (-1, -1).
 func find_char(map: String, ch: String) -> Vector2i:
-	var rows: Array = Maps.MAPS[map]["rows"]
+	var rows: Array = Maps.MAPS[map]["rows"] if Maps.MAPS.has(map) else Dungeons.FLOORS[map]["rows"]
 	for y in rows.size():
 		var x: int = (rows[y] as String).find(ch)
 		if x >= 0:

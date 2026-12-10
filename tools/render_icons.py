@@ -42,7 +42,7 @@ WALL = 0.012             # the groove's sloped wall
 DEPTH = 0.024            # how deep the groove is cut
 N = 361                  # stone grid vertices a side
 FLAT = 0.55               # the inlay's height over its width: set flat into the groove, not round piping
-CAPTAIN_HAT = os.environ.get("CAPTAIN_HAT", "tricorn")   # the Captain: "tricorn" (the owner's picture), "patch" or "none"
+CAPTAIN_HAT = os.environ.get("CAPTAIN_HAT", "patch")   # the Captain: "patch" (Gate 14, the owner's pick), "tricorn" (the owner's picture) or "none"
 WEIGHT = 1.4             # every stroke's radius, so the small rings still read
 SELL, ASH, SALT = (0.75, 0.05, 0.05), (1.0, 0.44, 0.08), (0.14, 0.43, 0.52)   # fury, cinders, tithe
 

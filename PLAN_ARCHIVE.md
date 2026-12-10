@@ -4649,6 +4649,421 @@ Every card:
   pass now (if so the dungeons are next; if not, which part, and what
   reads wrong)? Reviewed 2026-12-06: the town passes (owner: "Yes, it passes"); next the abilities rendered (T117–T120), then the dungeons; Gate 13d's note and fixes are in PLAN.md until the next gate.
 
+### Gate 13d decisions (the queue's note, moved here at Gate 14)
+
+Gate 13d, 2026-12-06 (the owner's message was "Gate 13d", no notes, so
+the review asked with two rounds of tap questions): **the town passes**
+("Yes, it passes"): Saltmere's town is done for v0.1; the art lead's
+points still open on its pieces are Later's "Town polish". Next (owner):
+"I would like to re-render the abilities. I think they are created in
+python", the effects and the HUD's icons (asked: "Effects and HUD
+icons"): T117–T120 below; then **the dungeons** (owner: "Dungeons"),
+T70–T73 and T107 to Gate 14; the river valley and the mill (T115–T116)
+after Gate 14. The test maps' branch (the Dev menu's Go buttons for
+`gym_rocks`, `gym_cove`, `gym_hills` and `gym_blend`, an owner request of
+2026-12-04 that never had a pull request) is brought in; heights and a
+Cornish coast for the province are parked in Later, v0.2 ("Bring in,
+park the rest"). T111's and T112's 30 pieces, never filed, had the art
+lead's one look (owner: "Art lead looks once"): 25 PASS, 5 REVISE (Town
+polish). The wildlife test's flake is fixed (it waits for the hind's run
+to end). The many-tailed fox keeps `fox.zip` (T113b) until before any
+public release (Later).
+
+### Gate 13d fixes — the abilities rendered (owner, Gate 13d)
+
+Owner: "I would like to re-render the abilities. I think they are created
+in python" (the effects and the HUD's icons, asked). Today `fx/` holds 30
+textures for `fx.gd`: most painted in numpy and PIL by
+`tools/fx/gen_fx.py` from the effects mock-ups' code (runes, rings,
+sigils, Cleave's sweep, the fire pillar and band, pools, ash, salt, the
+hands), the lightning drawn as `Line2D` polylines (`fx.gd` `bolt`), and
+two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
+
+- **keeps every choice the owner made in EFFECTS.md** (sections 3-7 and
+  5b-5d: the moves, shapes, sizes, timings, colours, the power moves'
+  colours, "few clean lines", fire from the feet up, the runes that
+  light with kill power, spells keeping their ring lines) and `fx.gd`'s
+  choreography: only the pictures change, and an effect that was a
+  tween of a still becomes a short flipbook where the card says so;
+- **renders them in Blender** with a new `tools/render_fx.py`: the
+  game's camera (pitch asin(64/96), real size: a tile 96 px, the hero
+  88 px; `RENDER_DRAFT=1`), each effect a strip of 8-12 frames at
+  128-256 px (`fx.gd` already plays 8-frame strips, `hframes`); light
+  (glows, fire, lightning, sigils, runes) rendered as emission on black
+  for additive blending, no glare (the game's lights add the bloom);
+  the physical layer (dust, smoke, stone, ash, salt, water, rot) with
+  alpha, shaded by the game's one sun, in normal blending (EFFECTS.md
+  section 3); smoke, dust and fire from Blender's own simulations or
+  volume noise, solids from photographed materials (the rock library's
+  scans, the Poly Haven photos the props use); the runes and sigils are
+  the owner's glyphs (read from `tools/fx/` by import, never edited
+  there) as thin bevelled emissive strokes; no shape drawn in 2D;
+- **keeps the slot names** (`fx/fx_<id>.png`; a new strip is
+  `fx_<id>.png` with its frame count in `fx.gd`); `fx/CREDITS.md` says
+  which script makes each slot; `tools/fx/` (the effects side project's
+  files: EFFECTS.md, its scripts and `effects_*.png`) is not edited, and
+  `gen_fx.py` is not run over the rendered slots again (the card's line
+  in CLAUDE.md says so);
+- **the phone budget** (EFFECTS.md section 8): every strip no wider than
+  2048 px; `fx/` in all under **8 MB of texture memory** when the three
+  classes are done (about a third each), so the Quartermaster's worst
+  area (79 MB at T114, WARN) stays under 85 MB; draw calls under 400 in
+  `fx.gd`'s busiest cast (`perf_render.gd`);
+- **is judged in motion**: the draft is `tools/tests/fx.gd`'s shots
+  (`FX_EACH=1`, the Warrens' cavern, 1920×1080) of the class's casts,
+  two moments each, today's beside the draft, as one sheet
+  `tools/mockups/fx_<class>_draft.png`; the art lead judges it against
+  STYLE.md (light may be bright, the physical layer muted and worn;
+  `fx/` is not in the ledger, so its verdict goes in the Log), then the
+  owner (tap questions: which reads better, what still looks painted);
+  at most three draft rounds; the full set where "Art cards" says;
+- touches `fx.gd`, `crew.gd` (only where it names a texture) and the
+  files listed, never `main.gd` or `world.gd` (T70 and T71 may run beside
+  these cards: "Side by side").
+
+- [x] **T117 The effects renderer, and the Sellsword** — model: top model
+  (budget 90) — `final`
+  - `tools/render_fx.py` (above): its camera, the strip writer, the two
+    passes (emission on black, the physical layer with alpha and the
+    sun), `--only <ids>`, `--sheet`; then the Sellsword's effects.
+  - Cleave: the half-moon sweep a motion-blurred smear of the blade's arc
+    (Cycles' motion blur along the swing, the bronze's sheen), broken up
+    like motion blur, not a neon line; the Fury half ring of runes on the
+    floor (`fx_runes_fury`, `fx_ring`). Reaper: the turn's smear, the
+    violet column of electricity (wide at the base, forking above the
+    head, growing through the turn), the thunder strike's bolt, the cone
+    crawling over the floor and the spikes up from under each mob: the
+    lightning as rendered strips of branched bolts (a few variants each:
+    `fx_bolt`, `fx_column`, `fx_spikes`), white, tinted violet (red in
+    the power move) as now; `fx.gd` `bolt` and `thunder` draw them as
+    sprites in place of `Line2D`. The hit: a flash and rendered sparks
+    and grit (`fx_spark`, `fx_glow`).
+  - Iron Skin: the shield sigil above the head (`fx_sigils`' shield
+    cell); the cracked pale stone over the body and the dust it sheds,
+    from the rock library's scan (`fx_cracks`, a dust strip); Unbroken's
+    healing motes; the power move's crimson cracks.
+  - Shoulder Rush: the dust wake and skid marks (a dust strip rendered
+    from a smoke simulation, `fx_smoke_*` replaced: Kenney's pack goes),
+    the floor cracking (`fx_cracks` from the Warrens' own floor photo,
+    with a broken lip and grit), Battering Ram's ring of dust; the
+    afterimages stay the hero's own sprite (as now).
+  - Draft: Cleave (rank 1), Reaper's thunder strike and Iron Skin:
+    `tools/mockups/fx_sellsword_draft.png`.
+  - Full set: the Sellsword's strips (time the first; "Art cards").
+  - Test: `tools/tests/fx.gd` (each cast makes its effect and clears
+    away) and all tests pass; `perf_render.gd` under budget.
+  - Images: `tools/mockups/fx_sellsword.png`, viewed once.
+  - Files: new `tools/render_fx.py`, `fx.gd`, `fx/` (the slots above,
+    `CREDITS.md`), `tools/tests/fx.gd` (a slot's name or frame count),
+    `tools/mockups/fx_sellsword*.png`, `CLAUDE.md` (`fx.gd`'s paragraph,
+    the pipeline list, the table of render times in PLAN's "Art cards").
+
+- [x] **T118 The Ashcaller's effects, rendered** — model: top model
+  (budget 75) — `final` — **finished 2026-12-07 with look A** (owner: "The effect looks better when A is showing in
+  the Dev menu"); restarted 2026-12-06 in two sessions at once, both looks in the game until the pick
+  (three draft rounds; owner on draft 3: "Closer to the mock-up". The drafts are
+  `tools/mockups/fx_ashcaller_draft*.png`; the strips and `fx.gd` of draft 3 are
+  in commit `e48dd68` on branch `ccr-ad4d2e15-xlh253`, the builders in
+  `tools/render_fx.py`; the game keeps today's fire.)
+  - **Restart brief** (owner after the stop: draft 3's Flashfire "looks like a ring burner
+    on a stove"; he had chosen "One more round first" on draft 2, the form dropped it; "I will
+    tell you if you can't tell the difference yourself"). Against `effects_flashfire.png`'s
+    wave and reach: (1) the wave is a **body of fire**, a band about a third of the radius
+    deep packed with flames of every size, tallest at the crest, shrinking, scattering and
+    turning to embers toward a scorched middle, not one row of like flames; (2) the crest a
+    **continuous curtain** with a lip curling out and uneven heights, not repeated cones;
+    (3) **hot and bright**: white-hot where it is thickest, orange at its edge, a wide warm
+    glow on the floor (draft 3 dim and thin); (4) the **pillar wide and soft** (about 1.5x
+    the hero's width, a white core), not a beam; (5) the power move's blue only a **thin
+    edge**: no blue rim ring, the Cinders glyphs dimmer. So render the wave whole: a new
+    game-camera strip of the band expanding (8-12 frames, the crest and the dying fire
+    behind it in one volume, `fire_mat`), in place of `fx_fire_band` plus a row of torches;
+    keep torches for the fire under each foe and Wildfire. Check the same "stove" read on
+    Wildfire's ring of tongues. Then the art lead, then the owner.
+  - **Finish** (with the owner's pick of look A or B; the rest of the Ashcaller's strips are
+    shared and rendered at full quality): keep the picked look, delete the other's strips and
+    code (A: `fx_fire_band`, `fx_pillar_a`, `flashfire_a`, `wildfire_a`, `wave_sprite_a`; B:
+    `fx_wave`, B's `fx_pillar`, `wave_reach`, `wave_time` and B's `flashfire`/`wildfire`),
+    `fx.flash_look` and the Dev menu's "Fire look" button. If A wins: rename `fx_pillar_a` to
+    `fx_pillar`, and bring its builders (`fx_fire_band`, `fx_pillar` in `tools/render_fx.py`) from
+    commit `f03c589` on `ccr-ad4d2e15-xlh253` in place of B's `fx_wave` and `fx_pillar`. Then
+    CLAUDE.md's `fx.gd` paragraph, `fx/CREDITS.md`, the Log row, the budget, the tick.
+  - Fire from a Blender fire simulation (Mantaflow, or volume noise if a
+    simulation is too slow here), rendered as strips in place of the CC0
+    fire pack (`fx_fireball`, `fx_burst`, `fx_torch`): one look for every
+    flame in the game's effects.
+  - Firebolt: the glow at the hands, the bolt and its ember trail, the
+    burst on the hit; the Cinders ring (`fx_runes_cinders`). Wildfire:
+    flame tongues round the target and a scorch that stays (`fx_burnt`, a
+    charred patch rendered like T103's decals, its shadow baked in).
+  - Flashfire: the straight, thick pillar falling from above the head
+    (`fx_pillar`), rolling out as a wave of fire with small flames along
+    its crest (`fx_fire_band`), the torch of fire rising from under each
+    foe it reaches (fire from the feet up); Wide Ring higher and further;
+    the power move's runes.
+  - Ash Ward: silky grey strands of ash circling the waist (`fx_ash_back`,
+    `fx_ash_front`: curves of thin smoke, rendered), the flame sigil;
+    Burning Ward's embers; the power move's blue edge.
+  - Draft: Firebolt with its burst, Flashfire's fall and wave, Ash Ward:
+    `tools/mockups/fx_ashcaller_draft.png`.
+  - Full set: the Ashcaller's strips: fire simulations are slow on a CPU,
+    so likely Kaggle ("Art cards").
+  - Test, Images (`tools/mockups/fx_ashcaller.png`) and Files as T117
+    (`fx_ashcaller*.png`).
+
+- [x] **T118b Wildfire as a body of fire** — model: top model (budget 45) — `final`
+  - Why: the owner, 2026-12-07, picking T118's look A: "A future card is needed for fireball. It needs to lose the
+    ring burner look for its aoe." Firebolt's area, Wildfire (`fx.gd` `wildfire()`), is 18 small torches stood in a
+    ring 0.72-1.05 tiles round the target over a floor glow: the "ring burner on a stove" the owner sent Flashfire back
+    for (T118), and Weatherby's note on T118's draft 2 (the tongues in a fairly even line).
+  - Render it whole, as Flashfire's wave was: a new game-camera strip `fx_wildfire` (8-10 frames, `render_fx.py`,
+    `fire_mat` and `fire_by_brightness` as `fx_fire_band`): the fireball's fire splashing out from the target over
+    about a tile and falling back, a filled patch of flames of every size (tallest at its heart, low and scattered
+    toward a ragged edge, no rim of like flames), turning to embers and a little smoke over `fx_burnt`. `wildfire()`
+    plays it over the target in place of the 18 torches (the floor glow and the light stay).
+  - A fallback: look B's Wildfire (tongues scattered round and inside the target at mixed sizes; owner on B's draft 5:
+    "Reads as fire") is `wildfire()` at commit `8eef5c0`, before T118's finish.
+  - The test's Firebolt case (`tools/tests/fx.gd`) stands its foes across the cavern's wall, so the splash lands on
+    the wall's top: move them onto the floor in front of the hero (e.g. (5, 0), (6, 0), (5, 1)).
+  - Draft: Firebolt with Wildfire at 0.1, 0.32, 0.45 and 0.7 s (`FX_EACH=1`, `FX_MOMENTS`), today's beside the draft:
+    `tools/mockups/fx_wildfire_draft.png`; Weatherby judges it against `effects_ladder.png`'s Wildfire panel and the
+    owner's "ring burner" (not only STYLE.md), then the owner; at most two draft rounds.
+  - Test: `fx.gd` and all tests pass; `perf_render.gd` (the strip ~1 MB of texture memory at most).
+  - Files: `tools/render_fx.py`, `fx/fx_wildfire.png`, `fx/CREDITS.md`, `fx.gd` (`wildfire`), `tools/tests/fx.gd`,
+    `tools/mockups/fx_wildfire*.png`, CLAUDE.md (`fx.gd`'s paragraph).
+
+- [x] **T119 The Saltbinder's effects, rendered** — model: top model
+  (budget 75) — `final`
+  - Salt Charm: the thrown charm glinting on its arc (`fx_charm`, a
+    modelled charm turning), the burst of salt crystals (`fx_shards`,
+    modelled crystals with the sun on them); the Tithe ring
+    (`fx_runes_tithe`). Marsh Rot: green rot drifting on the foe (a
+    thin, dull smoke strip).
+  - Brine Mend: drops of brine spiralling up the body (`fx_drop`,
+    rendered water drops); the crystal sigil; Salt Circle's white salt on
+    the floor (`fx_salt_ring`, rendered grains on the floor's photo); the
+    power move's deep blue.
+  - The Drowned Captain and Grasping Deep (`crew.gd`, EFFECTS.md 5d):
+    the black water opening (`fx_pool`: rendered dark water with a cold
+    glow deep in it and salt on its rim; `rise.gdshader` stays), the hands
+    from the floor (`fx_hand`: modelled, wet, grey-green hands, from the
+    character pack's hand rig if it reads), streaming water as they rise.
+  - Draft: Salt Charm with its burst, the Captain rising, the hands:
+    `tools/mockups/fx_saltbinder_draft.png`.
+  - Full set: the Saltbinder's strips ("Art cards").
+  - Test: as T117, and `tools/tests/classes.gd` ("PASS captain").
+    Images: `tools/mockups/fx_saltbinder.png`. Files as T117, and
+    `crew.gd` (only a texture's name).
+
+- [x] **T119b The power moves' colours** — model: top model (budget 50) — `final` — after T119 (done before it, with
+  T118b, at the owner's word, 2026-12-10: "Fix all of the above please"; T119's new Saltbinder strips take the pass
+  as they are made: check its power pairs in `tools/mockups/fx_power_draft.png`'s way)
+  - Why: the owner, 2026-12-07: "I don't think there is a current colour change for the special version of each
+    move." Right: EFFECTS.md section 6's rule (the owner's "a slight colour change for the special version",
+    2026-11-30: the element one step further, a white core, the light follows, only on the power move;
+    `effects_power_colours.png`) was never built as the one pass it describes. `fx.gd` tints a few sprites by
+    `modulate` (look A's Flashfire: the wave `Color(1.25, 1.2, 1.2)` and a faint copy in `GAS` at half alpha), and a
+    rendered strip keeps its own colours under a tint, so on screen a power move reads as the normal cast.
+  - The pass: a new `power.gdshader` (canvas_item) maps each texel's brightness through the class's ramp and mixes
+    it with its own colour, normalised to keep its brightness (the heart stays white), as `tools/fx/emp.py` `recolor`
+    does with its `RAMPS` and `AMOUNT` (fire keeps 30% of its colour, `cinders`; the blade and the sea 15%, `fury`,
+    `tithe`); one material a class, additive in `fx.glow`, shared so it batches. `fx.cast(..., empowered)` puts it
+    on every light part the cast makes (sprites, particles, rune rings, the wave, the pillar, torches, bolts), and
+    the cast's `light()`s take the ramp's light colour (`emp.py` `LIGHT`); the physical layer (dust, ash, stone,
+    water) keeps its colours. The ad-hoc tints it replaces go.
+  - Every power move in `fx.gd` and `crew.gd`: Cleave and Reaper, Battering Ram, Iron Skin (crimson, `fury`);
+    Firebolt, Flashfire, Ash Ward (blue at the flames' edges, `cinders`); Salt Charm, Brine Mend, the Drowned Captain
+    (deep blue, `tithe`). Where one already has its own colour (Reaper's red lightning, Iron Skin's crimson cracks),
+    check it against the ramp rather than doubling it.
+  - Draft: each power move beside its normal cast at its peak (`tools/tests/fx.gd`'s shots; a normal case beside
+    each power move where the test has none): `tools/mockups/fx_power_draft.png`, beside `effects_power_colours.png`;
+    Weatherby, then the owner; at most two draft rounds.
+  - Test: `fx.gd` (a power move's light parts carry its class's material, a normal cast's none), `classes.gd`, all
+    tests pass; `perf_render.gd` (draw calls in the busiest cast).
+  - Files: new `power.gdshader`, `fx.gd`, `crew.gd` (the material only), `tools/tests/fx.gd`,
+    `tools/mockups/fx_power*.png`, CLAUDE.md (`fx.gd`'s paragraph).
+
+- [x] **T120 The abilities' icons** — model: top model (budget 55) —
+  `final` — STOPPED 2026-12-10; **done at Gate 14** (the owner kept the eyepatched skull over crossbones, `CAPTAIN_HAT` "patch", rendered at the review). The nine icons are in the game
+  (`tools/render_icons.py`, `ui/icon_<id>.png`, `hud.gd`; `tools/mockups/icons.png`); the owner asked for
+  "rune art that shows pictorial representation of the ability" and passed eight on draft 2; the Drowned
+  Captain's (owner: "a skull with a pirate hat", then a reference picture) is still "wrong" after five redraws
+  (Parking lot); at the gate: redraw it from a clearer brief, or keep one of `CAPTAIN_HAT`'s three.
+  - Why: the owner, Gate 13d ("Effects and HUD icons"); Later had them
+    since Gate 9 ("the HUD's skill rings show names until then").
+  - New `tools/render_icons.py` (Blender) renders one icon for each of
+    the nine abilities (`data/talents.gd` rows with `"ability": true`):
+    `ui/icon_<id>.png`, sized to the ring's inner disc (the big ring 150
+    px, the others 104: `hud.gd` `rebuild_skills`; rendered at 2x for the
+    phone's screen), each a still of its own effect from T117-T119's
+    scenes at its peak, with the class's weapon or the hero's hand where
+    it helps it read (the bronze blade's arc for Cleave, the charm in a
+    hand for Salt Charm), set on the carved dark stone of the HUD
+    (`gen_ui.py`'s `stone_ring` look) under one light; muted, worn,
+    nothing drawn flat; the nine told apart at a glance by shape first,
+    colour second.
+  - `hud.gd` `rebuild_skills`: the icon inside the ring in place of the
+    name; the name in the Talents panel as now. The cooldown sweep, the
+    kill-power runes and the empowered flash over the icon as they are
+    over the name today.
+  - Draft: the HUD with three icons (one a class) at 1920×1080 and at a
+    phone's size (`tools/mockups/icons_draft.png`); the art lead, then the
+    owner (tap questions: do they read; which to redo).
+  - Full set: nine icons, here.
+  - Test: all tests pass (`classes`, `playthrough`); `perf_render.gd`'s
+    HUD stays within its draw calls (the icons share one atlas or one
+    texture each, no more than today's labels cost).
+  - Images: `tools/mockups/icons.png`, viewed once.
+  - Files: new `tools/render_icons.py`, `ui/icon_*.png`, `hud.gd`,
+    `tools/mockups/icons*.png`, `CLAUDE.md` (the HUD's line, the pipeline
+    list).
+
+### Mir's scale: the dungeons go down
+
+- [x] **T70 Floors, the way down and kiting** — model: Sonnet (budget 50)
+  — `sketch`
+  - Why: the owner, above: floors with a boss chamber at the base; the
+    most monsters at the entrance to the next floor; kiting past them.
+  - Stairs are portals with `"stair": true`: no ring, a stair decal, the
+    label only within 3 tiles. A floor's `>` leads to the next floor's `<`
+    and back.
+  - Floors remember: leaving one keeps its monsters (alive or dead, time
+    left) by map id; back within `FLOOR_MEMORY` (600 s) you find them as
+    you left them, with the time away counted; later the floor is fresh.
+    Dungeon kinds get a respawn (today −1): 180 s underground (Mir's
+    dungeons refill). Bosses keep −1: a boss chamber map has
+    `"boss_respawn": 1800` (s), the kill time is saved, and until then the
+    chamber is empty and its exit open.
+  - The way down: no spawn within 6 tiles of a floor's `<` (you never
+    arrive into a crowd); the floor's densest pack within 10 tiles of `>`,
+    and a guardian (`force_elite`, the floor's toughest kind) on the tile
+    in front of it. Floors say so with `"gauntlet": {"kinds": [...],
+    "count": n}`, placed round `>` at load.
+  - Kiting: dungeon maps set `"leash": 18` (today `LEASH` is 10
+    everywhere), so a pack follows far enough to be drawn off the way down
+    and lost round a loop. Monsters stay slower than the hero (0.4–0.9 s a
+    step against the hero's 0.18 s); body blocking and the bite tells stay as
+    they are; monsters never follow through a stair. A monster standing on
+    `>` has to be drawn off it.
+  - Floors set `"minimap": "explored"` (T63).
+  - Test: new `tools/tests/floors.gd` (in `run_all.sh`) on a two-floor gym
+    and a chamber (`data/gyms.gd`): the stair goes down and back; kills
+    stay dead on a quick return and are back after `FLOOR_MEMORY`; nothing
+    within 6 of `<`; the guardian stands at `>`; a pack drawn 14 tiles
+    from home still chases and gives up past 18; a hero tapping a tile
+    past a pack in a 3-wide run gets through to `>`; a killed boss stays
+    dead across a save and load until its time is up. `PASS floors`.
+  - Images: one shot of a gauntlet round a stair in the gym, viewed once.
+  - Files: `main.gd` (`update_monsters`, `check_portal`, `draw_fx`,
+    `_draw_overlay`), `world.gd`, `data/monster_types.gd`, `inventory.gd`
+    (boss times), `data/gyms.gd`, new test, `run_all.sh`.
+
+- [x] **T71 Floor layouts** — model: Sonnet (budget 40) — `sketch`
+  - New `tools/gen_dungeon.py` writes floors into new `data/dungeons.gd`
+    (`FLOORS`, merged into the maps `load_map` knows) from a seed and a few
+    numbers per floor: size; rooms (count, sizes); runs 1–3 tiles wide
+    (Mir's narrow passages); loops (a share of extra links, so a pack can
+    be led round and lost); dead ends; side dens; `<` and `>` far apart (a
+    path-length target); the last 25 tiles before `>` widened for the
+    gauntlet; spawn characters thin near `<` and thicker towards `>`;
+    torches thinning with depth. It lists T72–T73's floors with first-draft
+    numbers and writes a preview per floor (`tools/mockups/floor_<id>.png`).
+  - It checks every floor: all floor tiles connected, `<` to `>` within its
+    target, nothing within 6 of `<`. Boss chambers stay hand-made in
+    `data/maps.gd`.
+  - Test: `floors.gd` also loads each floor in `data/dungeons.gd` and walks
+    `<` → `>` in god mode.
+  - Images: one contact sheet of the floor previews and an in-game shot
+    of each floor zoomed out with the game camera ("Places made for the
+    camera"), viewed once.
+  - Files: new `tools/gen_dungeon.py`, new `data/dungeons.gd`, `world.gd`
+    (the merge), `tools/mockups/floor_*.png`, `tools/tests/floors.gd`.
+
+- [x] **T72 The Warrens go down** — model: Sonnet (budget 40) — `sketch`
+  - Floor 1, **the Upper Runs** (keeps the id `warrens`): today's map
+    without its boss hall (the den and the long hall), `>` where the hall's
+    door was; ashen foxes and cubs.
+  - Floor 2, **the Deep Runs** (`warrens_2`): from `gen_dungeon.py`, about
+    70×70: tangled narrow runs, side dens, ember vents; ashen foxes, cubs
+    and elites; the gauntlet and guardian before `>`. Its last room before
+    `>` is the chamber before the boss (`STORY.md`, beat 4; the text comes
+    later).
+  - The base, **Old Ember's Den** (`warrens_den`): today's boss hall;
+    `boss_respawn` 1800; its exit returns to Saltmere (`needs_clear` as
+    now).
+  - Portals: Saltmere `D` → floor 1 `S`; floor 1 `>` → floor 2 `<`; floor 2
+    `>` → the den's `<`; the den's `X` → Saltmere `R`.
+  - Test: the playthrough goes down all three; `perf_render` gets a floor-2
+    spot; `screenshots.gd` adds `d_deep` (floor 2). All tests pass.
+  - Images: one shot of floor 2's gauntlet, viewed once.
+  - Files: `data/maps.gd`, `data/dungeons.gd`, `tools/gen_dungeon.py`,
+    `tools/tests/playthrough.gd`, `tools/tests/perf_render.gd`,
+    `tools/tests/screenshots.gd`, `CLAUDE.md` (the screenshot list).
+
+- [x] **T73 The Hollow Deep goes down** — model: Sonnet (budget 40) —
+  `sketch`
+  - Floor 1, **the Barrow Passage** (keeps the id `hollow`): today's
+    winding passage and side chambers, `>` where the boss room's door was;
+    Gloomfoxes and Hollow Pups.
+  - Floor 2, **the Ossuary** (`hollow_2`): rooms of niches and bone-lined
+    runs from `gen_dungeon.py`, about 80×80; Barrow Bones and Gloomfoxes.
+  - Floor 3, **the Drowned Crypts** (`hollow_3`): flooded galleries (water
+    tiles to go round), the darkest floor with the fewest torches; Barrow
+    Bones and Gloomfoxes, more of them elite.
+  - The base, **Vael's Chamber** (`hollow_chamber`): today's boss room;
+    `boss_respawn` 1800.
+  - Deeper kinds wait in Later ("Deep-floor and new-land monsters");
+    until then the floors use today's.
+  - Test: `dungeon2.gd` follows the floors down; `perf_render` gets a
+    floor-3 spot. All tests pass.
+  - Images: one shot of the Drowned Crypts, viewed once.
+  - Files: `data/maps.gd`, `data/dungeons.gd`, `tools/gen_dungeon.py`,
+    `tools/tests/dungeon2.gd`, `tools/tests/perf_render.gd`.
+
+- [x] **T107 The dungeons' pieces** — STOPPED 2026-12-10; Gate 14 (owner): "Finish it after Gate 15", carried on as T107b (its walls dropped for T134–T135) (its code is in; draft 1
+  `tools/mockups/t107_draft.png` not yet sent to the art lead or the owner: see the Log) — model: top model (budget 70) — `final` (owner, T102: "with the
+  dungeons"; runs after T73; Gate 13c added the art lead's other dungeon finds)
+  - Why: T102's audit and the art lead's review (`style_review.py --status`): the cave mouth drawn by
+    hand (saturation 0.49, flat 90%); the crags' `rock_side` (a bare box face repeating at half its
+    width, brown) and `rock_top` (mustard noise with no stone grain, saturation 0.74); the Warrens'
+    `decal_bones` (a skull-and-crossbones icon), `decal_ash` (blurred grey ellipses), `decal_crack` (an
+    even pen stroke), `wall_side` (straight even brick courses repeated block to block, no damp at the
+    foot) and `wall_top` (a real photo, orange-red flecks, a uniform lid).
+  - How: the cave mouth as a rendered piece in `render_rocks.py` (a dark opening cut into a tall land
+    face, so it joins the crags' look); `rock_side`/`rock_top` from a photographed stone (a Poly Haven
+    rock texture at real size) until Later's crag line replaces the blocks; the bones, ash and crack as
+    3D decals by `render_props3d.py` (bones scattered, half-buried, in the floor's dust; ash and cinders
+    with charred bits; a crack cut into the floor's own photo with a broken lip); the Warrens' walls
+    from a photographed stone with broken courses, damp and grime at the foot, in `wall.gdshader`'s
+    atlas as now; `wall_top` regraded (its saturation under 0.45) and its edge broken.
+  - Draft: the mouth, a crag and the Warrens' cavern at 8 samples: `tools/mockups/t107_draft.png`.
+  - Test: `style_check.py --all` lists nothing `OUT`; `style_review.py --status` lists none of these as
+    REVISE; `run_all.sh` passes.
+  - Images: the draft sheet; the final shot of a mouth and the Warrens.
+  - Files: `tools/render_rocks.py`, `tools/render_props3d.py`, `tools/gen_props.py`, `tools/gen_tiles.py`,
+    `tools/fetch_textures.py` (the stones), `tiles/saltmere/{cave_mouth,rock_side,rock_top}.png`,
+    `tiles/warrens/*`, `data/props.gd`, `data/maps.gd` (if the mouth becomes a piece),
+    `tools/style_ledger.json`, `tools/mockups/t107_*.png`.
+
+- [x] **GATE 14** — owner plays both dungeons to the base from a new save
+  on the phone (the dev menu to skip ahead). Play notes: does getting
+  through feel like Mir's dungeons (kiting past packs, the crowd at the way
+  down); is running past a pack too easy (if so, the next fix: a monster
+  already winding up bites a hero who passes); are the floors too long,
+  too short or too tangled; are potions and salts too dear or too cheap; is
+  dying back to town too harsh; do the hunting grounds toughen right and
+  does levelling keep pace, played up from level 1 (not judged at Gate
+  13b); any stutter or slow load on the phone (none in the web build at Gate 13b;
+  T96's shore field adds ~120 ms to Saltmere's load: if it feels slow,
+  bake it in `gen_world.py`); how
+  long from a new save to both bosses dead and both chains done (this sets
+  v0.1's length)? And the abilities (T117–T120): do the rendered effects
+  and the rings' icons read in a fight, and does anything still look
+  painted; texture memory (Later's line: the phone in the town)? Then the
+  owner's four ideas (T121–T124, "The owner's four ideas" below): the
+  review asks their open points, checks each against the v0.1 box and
+  gives each its place in the queue. Reviewed 2026-12-10: the effects and the HUD's runes pass; the Captain's rune the eyepatched skull; the dungeons rebuilt after Gate 15 (floors ~150×150 with a floor more each and runs twice as wide, rendered walls, each floor its own look, clutter, landmark rooms, their own monsters, room in memory first: T132–T138, T107b, Gate 16); the owner's four ideas all into v0.1 (T128–T131, after the valley); v0.1's length timed at Gate 16. See PLAN.md's Gate 14 note in the queue and its Log row.
+
 ### Owner setup: itch.io (done; moved here at Gate 9)
 
 About ten minutes from a phone browser (for GitHub's settings pages, switch
@@ -4873,3 +5288,17 @@ APK (a phone browser is slower than the installed app).
 | 2026-12-05 | T113b The many-tailed fox | DONE (closed by the owner at draft 8: "Stop, keep fox.zip") | ~55 of 60 | none (only `tools/` and docs change: no check) | Top model. Step check passed (no open pull requests, no side records). Draft 7 (`fox_draft7.png`): real hair, Curves strands on the tails in locks and particle fur on the body (fixes on the way: Blender's `hair_length` is 4x `normal_factor`, one field; a particle hair's radius is in the mesh's scaled units; the denoiser smoothed strands back into tubes; a stale `matrix_world` drew the tails' hair 5.8x too big); sat 0.55 past the lifted limit, pure colour 11%; art lead REVISE (a broom of brown tails, the body an even rust, flat value, Appear without embers). Draft 8 (`fox_draft8.png`): tapering locks to a brush, cream-tipped locks, the coat baked to its UVs so the fur wears its marks, ember sparks; sat 0.55, pure 19%; art lead PASS (notes: squirrel-like at 1x, noisy edge on dark ground). The owner asked why the fox cost so much (fox.zip can't be copied: no licence on record and against STYLE.md; no many-tailed model to render, built in code from a 342-triangle fox; the 0.45 limit until draft 6; render snags; per-session overhead), then: "Stop, keep fox.zip". `sprites/fox` filed HELD; not packed. |
 | 2026-12-05 | T114 The heroes' wear | STOPPED | ~40 of 50 | none run (no game code or sprites changed) | Sonnet. `render_chars.py` `grime_attr`/`wear_nodes` (grime at hems, cuffs, boots; scuffs, stains, cloth bump), padded dye (0.62, 0.55, 0.4), ember dye (1.0, 0.45, 0.27), Ashcaller soot lifted. Art lead REVISE on draft 1 (flat mustard, ember near black, no visible grain); draft 2 (`tools/mockups/heroes_draft.png`) is muted olive-brown but the wear still reads faint at 2x and the ember still dark: not re-reviewed. Full set (24 sets + 6 figures) not rendered; the Q packs are in `tools/.cache` only for this session. |
 | 2026-12-06 | T114 The heroes' wear | DONE | ~105 of 50 | all 28 local tests pass on the Kaggle renders (Godot 4.7.2); `classes` and `playthrough` again after the fix round; CI run 430 green on the PR (8e47014) after one re-run of its failed job (`wildlife`: the test's fixed 3 s wait, Parking lot); the Quartermaster recorded (`budget.py --run 430 --record T114`: 254 draw calls, 79 MB, no WARN or GREW) | Top model (the owner's session). Kaggle could not render characters: the Quaternius packs were unpacked by hand, so `tools/itch.py` downloads a free itch.io file and `render_chars.py` `fetch_quaternius` fetches both packs when a set needs them (~25 s); the `heroes` group keeps the notebook's COMMAND one line; a dress rehearsal through `kaggle_render.py` from a fresh clone passed. The owner's first run replaced the whole cell with the two lines (15 s, nothing ran); the full cell again. Kaggle: 30 sets in 709 min by OptiX on the T4s against ~4 h estimated here, ~3x slower (a small frame is Blender's per-frame work): character sets now render here (the table, CLAUDE.md). Art check: all 30 in range. The art lead on the full set (asked to, after this session's permission check refused filing draft 3's PASS for it): 25 PASS, 5 REVISE (`hero_sellsword_m_bare`, `hero_saltbinder_m_bare`, three figures: the bare shirts flat, bright, clean); the owner: "Fix them now": the Sellsword's bare dye (0.95, 0.52, 0.46) -> (0.64, 0.41, 0.35), the Saltbinder's (0.84, 0.86, 0.82) -> (0.66, 0.68, 0.64), their 4 bare sets and 4 figures re-rendered here (~8 min a set): ALL PASS on the second look. Ledger: the 30 sets PASS. Over budget: the Kaggle setup, the itch.io fetch, two art-lead rounds and the fix render. |
+| 2026-12-06 | Gate 13d review | DONE | ~65 | CI run 432 green on the PR (the review's commit): all tests pass, `wildlife` with its new wait too; no Godot run here (no game code) | Top model. Step check: `main` at T114's merge (#188), no open pull request; one unmerged branch not on the stale list, `ccr-fc22ff54-kr8yt5` (the test maps' Go buttons and `gym_blend`, 2026-12-04, never a pull request). The owner's message was "Gate 13d" with no notes: two rounds of tap questions. Town: "Yes, it passes". Next: "I would like to re-render the abilities. I think they are created in python"; asked, "Effects and HUD icons", then "Dungeons": cards T117 (`tools/render_fx.py` and the Sellsword), T118 (the Ashcaller), T119 (the Saltbinder), T120 (the abilities' icons in the HUD's rings), then T70–T73 and T107 to Gate 14, the valley and the mill (T115–T116) after it; T70 and T71 may run beside the effects cards. The test maps: "Bring in, park the rest": the branch merged (its side record folded in), heights and the Cornish coast to Later, v0.2. T111's and T112's 30 pieces (never filed): "Art lead looks once": 25 PASS, 5 REVISE (`prop_bench1x2`, `prop_bar1x2`, `prop_counter1x2`, `prop_shrine2x2`, `prop_fishing_boat`), filed, to Later's Town polish with T108-T110's open points. `wildlife.gd` waits for the hind's run to end (up to 8 s; CI run 430's flake). Gate 13c's cards ran: T108 ~135 of 80, T109 ~100 of 70, T110 ~145 of 55, T111 ~55 of 70, T112 ~45 of 65, T113 ~100 of 80, T113b ~220 over four sessions of 60 (closed at draft 8, `fox.zip` kept), T114 ~145 over two of 50: ~950 calls on ~530 of budget, the draft rounds, the art lead's rounds and the renders' waits again, so the new art cards have 55–90. "A draft first" and the card rules are now a standing section, "Art cards". Parking lot cleared: the fox's licence to Later (before any public release), the budget's WARN to Later (texture memory) and Gate 14, the rock kit's, timber's and roofs' points to Town polish, the coast and heights to v0.2. Archived Gate 13c's note and fixes, Gate 13d's line and their Log rows. |
+| 2026-12-06 | T70 Floors, the way down and kiting (side card) | DONE | ~35 of 50 | all 29 local tests pass (Godot 4.7.2 `run_all.sh`, `floors` included); CI on the PR not yet read | Sonnet. A map with `"floor_respawn"` (seconds: 180 underground) is a floor: its non-boss kinds respawn at that rate (`main.gd` `respawn_secs`), leaving it files its monsters by map id for `FLOOR_MEMORY` 600 s (`remember_floor`; `world.gd` `build_monsters` calls `recall_monster`; the clock is `floor_clock()`, real seconds plus `floor_skew` for tests). Portals with `"stair": true` (`"down": false` for `<`) draw stepped diamonds in place of rings and name themselves within 3 tiles; arrival markers `u` (by a `<`) and `v` (by a `>`) are the landings, since a marker on the portal tile would bounce you back. `world.gd` `floor_rules()` at load: no spawn within 6 of a `<`; `"gauntlet": {"kinds", "count"}` adds that many within 10 of `>` and an elite guardian of the toughest kind on the free tile beside it nearest the `<`; a map's `"boss_respawn"` (s) keeps its boss away and `cleared` true while the saved kill (`inv.boss_kills`, in `save.json`) is younger. `"leash"` per map (default 10). Gyms `gym_floor1`, `gym_floor2`, `gym_chamber` (`data/gyms.gd`), `tools/tests/floors.gd` (`PASS floors`, in `run_all.sh`). Departures: the existing Warrens and Hollow Deep keep their old respawn rules until T72-T73 give them `floor_respawn`; "a hero tapping past a pack gets through" is checked as a free-tile path from `<` to `>` round the pack, not a tap with bites; no screenshot taken (the stair's look is a stepped placeholder). |
+| 2026-12-06 | T117 The effects renderer, and the Sellsword | DONE | ~92 of 90 | CI run 438 green (all tests pass); `fx` PASS locally (Godot 4.7.2, 1920x1080, three times); budget recorded (WARN 80-81 MB) | Top model. `tools/render_fx.py`: the game's camera, top-down (what fx.gd lays flat and turns) and level (the sigil) at 1.83 m = 88 px; a light pass (emission on black, stored as colour with alpha = brightness) and a solid pass (the sun, alpha); strips with `--only`, `--draft`, `--sheet`. Fifteen slots: `fx_sweep` (8 frames), `fx_runes_fury`, `fx_ring`, `fx_ring_outer`, `fx_bolt` (4), `fx_column` (8), `fx_spikes` (6), `fx_glow`, `fx_spark`, `fx_grit` (4), Iron Skin's row of `fx_sigils`, `fx_stone`, `fx_dust` (8 x 2, Kenney's `fx_smoke_*` deleted), `fx_cracks` (2), `fx_skid`; the full set 61 s here at 32 samples, so no Kaggle. `fx.gd`: the sweep and dust play as flipbooks, `bolt()`/`spikes()` are sprites (a glow row and a core row, flickering to a second shape) in place of `Line2D`, sparks fly aligned, `grit()` throws rendered chips, Iron Skin's stone is a copy of the hero's frame every tick through `STONE_CODE` (crimson cracks in the power move), skid marks under the rush, the cone's light on the floor, Cleave's runes 1.5x. Departures: Cycles' motion blur moves a turning blade along a straight chord (grain), so each smear frame adds 96 steps of the swing, older ones fainter; the owner's glyphs are read by parsing `tools/fx/` (its modules need the downloads to import); the cone reuses `fx_bolt` along the floor (no strip of its own); the Ashcaller's and Saltbinder's sigil rows wait for T118-T119; `fx/` is 8.1 MB as raw RGBA, all three classes (~2 MB compressed). Draft 1 (`fx_sellsword_draft.png`): Weatherby REVISE (runes flat as stickers, the stone a flat mask, lightning uniform hairlines, grit and dust invisible); draft 2 (`_draft2`): REVISE (the stone still flat at game size, the cone thin, the runes small); owner on draft 2: "One more round first", still wrong: Cleave's smear, Reaper's lightning, Iron Skin's stone, the Fury runes; round 3 fixed those (bigger plates with dark seams, lit top edges, darker feet; thick-trunked bolts, a floor glow; runes 1.5x, a stronger bloom; a wider, fuller smear, bigger grit) and finished without asking again, as the owner chose. Over budget in calls by the three rounds. |
+| 2026-12-06 | T118 The Ashcaller's effects, rendered | STOPPED | ~77 of 75 | No game change in the pull request (CI skips it); `fx` PASS locally on every draft (Godot 4.7.2, 1920x1080) | Top model. Stopped at the card's three draft rounds: owner on draft 3, "Closer to the mock-up". `tools/render_fx.py` gained the Ashcaller's builders: one flame shader (`fire_mat`, the `FIRE` ramp; a heat field of 4D volume noise, emission on black) for `fx_torch` (8 x 2 variants), `fx_fireball` (8), `fx_burst` (8), `fx_pillar` (4), `fx_fire_band`; `fx_burnt` (near-black soot, crazed charcoal, ash, charred lumps), `fx_ash_front`/`_back` (gritty strands), `fx_runes_cinders`, Ash Ward's row of `fx_sigils`. Departure: Mantaflow fails in the pip bpy 5.3 build, so volume noise (the card's fallback). Draft 1 (`fx_ashcaller_draft.png`): Weatherby REVISE (the burst lost behind the sparks, torches copies of one flame, the pillar a laser, the wave a pale disc, scorch and ash invisible); draft 2 (`_draft2`, the strips at its foot): Weatherby PASS (two notes, Parking lot); owner: "Doesn't look like a solid ring of fire, am I missing something?" (and "One more round first", which the form dropped); draft 3 (`_draft3`, Flashfire: 28 overlapping flames on the crest, a solid crest): owner asked for the concept art, then "Closer to the mock-up"; after the stop: "it looks like a ring burner on a stove" (restart brief on T118's card). The pull request keeps `fx/`, `fx.gd` and CLAUDE.md as on `main` (draft 3 is commit `e48dd68`: torches picked from two rows, flipped, sized, leaned; the bolt turned along its flight; low licks round Wildfire's target). Over budget by the third round and a restart. |
+| 2026-12-06 | T118 restart, look B (a second session restarted it too: look A) | HELD for the owner's pick | ~105 (over 75: two draft rounds, the art lead's send-back, both looks in one build) | CI run 448 green (all tests pass; web build v0.0.448 on itch.io); budget WARN 80-83 MB texture memory (+2-3 MB: both looks' strips), not recorded until the finish; locally (Godot 4.7.2, 1920x1080) `fx` PASS (both looks), `classes` PASS, `playthrough` ran to its end, `perf_render` PASS (worst 258 draw calls, 83 MB) | Top model, from the restart brief. Merged #192 first (it was already merged). `tools/render_fx.py` `fx_wave` (in place of `fx_fire_band` and the 28 crest torches): Flashfire's wave whole, 10 frames of 288 x 256 from the game camera, one volume through `fire_mat`: the crest a curtain of uneven tongues leaning out (`lip`), the band behind it ~0.6 of the reach deep with one flame to a Voronoi cell, shrinking inward to embers and sparks on a warm wash; `burn()` runs the thickest fire to white-hot; `fx.gd` plays frames 0-6 as the crest runs out, scaled between them (`wave_reach`), 7-9 as it dies, and each foe's torch waits `wave_time`; six floor lights ride the crest. `fx_pillar` 96 x 256, soft to its edges with a broad white core, drawn 120-150 px wide. The power move's blue is a faint copy of the wave 4.5% wider (no rim ring); the Cinders glyphs dimmer. Wildfire's tongues scattered round and inside the target at mixed sizes. Draft 4 (`tools/mockups/fx_ashcaller_b_draft4.png`): Weatherby REVISE (the band a tenth of the radius, not a third; a picket of tongues, no lip; the floor glow hugging the ring; the pillar narrow; Wildfire and the blue edge fine); draft 5 (`_b_draft5`) fixed the four and went to the owner. Owner on draft 5: "I have accidentally run two sessions asking for this, can you render it but make it viewable via the dev window so I can test which version came out best"; Wildfire: "Reads as fire". So: the Ashcaller's shared strips rendered at full quality here (220 s; with the wave and pillar ~7 min, under Kaggle's 20), and the other session's draft 4 (branch `ccr-ad4d2e15-xlh253`, commit `f03c589`: its `fx_fire_band` and pillar as `fx_pillar_a`, its code as `flashfire_a`/`wildfire_a`/`wave_sprite_a`) brought in as look A beside B, switched by `fx.flash_look` from the Dev menu (Hero → "Fire look"); both looks side by side: `tools/mockups/fx_ashcaller.png`. My drafts are named `_b_` so the two branches' `fx_ashcaller_draft4.png` don't collide. Not ticked: the finish waits on the pick (T118's "Finish"). |
+| 2026-12-06 | Look A's sources (owner request: two sessions made T118's draft 4; "make it viewable via the dev window so I can test which version came out best") | DONE | ~100 (with draft 4) | see the pull request's CI; `fx` PASS locally (Godot 4.7.2) with look A's two casts | This session's draft 4 (Weatherby REVISE, then PASS on its one send-back) first came as "Ashcaller two" (its own `fx_ash2.gd`, `fx/ash2/`, a Dev toggle); PR #193 then put it on main as look A (`fx.flash_look` "a", Dev menu -> Hero -> "Fire look", the strips byte for byte the same), so Ashcaller two is gone and what is left is what main lacked: `tools/render_fx_look_a.py`, the source of `fx_fire_band` and `fx_pillar_a` (re-rendered here: the pillar 0.00/255 from the committed strip); `tools/tests/fx.gd` casts Wildfire and Flashfire in look A and gains `FX_MOMENTS`; draft 4's sheet `tools/mockups/fx_ashcaller_a_draft4.png`. |
+| 2026-12-07 | T71 Floor layouts (side card) | DONE | ~30 of 40 | `floors` PASS locally (Godot 4.7.2: T70's checks plus each generated floor); see the pull request's CI | `tools/gen_dungeon.py` writes `data/dungeons.gd` (`warrens_2` 70x70, `hollow_2` and `hollow_3` 80x80: rooms, runs 1-3 wide, loops, dens, dead ends, `<`/`>` path target 90-150, 25 widened tiles before `>`, spawns thin to thick, torches thinning with depth, `~` pools in the Crypts) and `tools/mockups/floors.png` (+ `floor_<id>.png`); each floor is checked and re-seeded until it passes; `world.gd` looks `Dungeons.FLOORS` up in `load_map`. `floors.gd` loads each, finds a path start -> `>`, checks no spawn within 6 of `<`. Departures: portals name the neighbours T72/T73 will make (`warrens`/`warrens_den`, `hollow`/`hollow_chamber`, `at` `u`/`v`), so the test names the stair's target and does not take it; the "walk in god mode" is the pathfinder from the start over free tiles; added `tools/tests/floor_shots.gd` for the in-game look (viewed once, the Crypts: water, walls, torches read; its zoom did not take, so it is 1:1). |
+| 2026-12-07 | T118 finished with look A (the owner's pick) | DONE | ~45 (the finish; T118 in all ~400 over four sessions and two at once, of 75) | CI run 453 green (all tests pass; web build v0.0.453 on itch.io); budget recorded (WARN 79-82 MB texture memory, worst 254 draw calls); locally (Godot 4.7.2) `fx` PASS (1920x1080, twice), `classes` PASS on its rerun (one flake under a Blender render's load, Parking lot), `perf_render` worst 252 draw calls, texture memory 102 MB here (the local import's count, above CI's: the Quartermaster's numbers are CI's) | Top model. Owner: "The effect looks better when A is showing in the Dev menu". Kept look A, deleted B: `fx.gd`'s `flashfire`/`wildfire`/`wave_sprite` are A's (`WAVE_REACH`/`WAVE_STORED`), B's `flashfire`, `wildfire`, `wave_reach`, `wave_time` and `fx_wave` gone, A's `fx_pillar_a` is `fx_pillar` (B's gone), `fx.flash_look` and the Dev menu's "Fire look" button gone; `tools/render_fx.py` holds A's `fx_pillar` and `fx_fire_band` (`wave_stages`, `wave_frame`, `fire_by_brightness`) in place of B's `fx_wave`, `fx_pillar` and `burn` (re-rendered: both 0.000/255 from the committed strips; 43 s and 332 s here), `tools/render_fx_look_a.py` deleted, `tools/tests/fx.gd` drops its two look-A cases (keeps `FX_MOMENTS`). Image: `tools/mockups/fx_ashcaller.png` (the three casts at 0.1, 0.32, 0.45 and 0.7 s). The owner's two notes on it became cards: T118b (Wildfire loses its ring of torches: "It needs to lose the ring burner look for its aoe") and T119b (the power moves' colour pass EFFECTS.md section 6 describes and the game never built: "I don't think there is a current colour change for the special version of each move"). |
+| 2026-12-10 | T118b Wildfire as a body of fire, and T119b The power moves' colours (both at the owner's word: "Fix all of the above please") | DONE | ~120 (of 45 + 50) | CI run 458 green (all tests pass; web build v0.0.458 on itch.io); budget recorded (WARN 80-82 MB texture memory, worst 254 draw calls); locally (Godot 4.7.2) `fx` PASS on every run (1920x1080, seven runs: the new power checks too), `classes` PASS, `perf_render` PASS (worst 254 draw calls, 83 MB) | Top model. T118b: Firebolt's splash is one rendered strip, `fx/fx_wildfire.png` (`render_fx.py` `wild_stages`/`wild_frame`/`fx_wildfire`: 10 frames of 224 x 200 at real size, volume fire through `fire_mat` and `fire_by_brightness`, separate tongues narrowing to tips, tallest at its heart, darker patches, cooler toward a ragged edge, sinking to an ember bed; ~220 s at 32 samples here), in place of the 18 torches in a ring; `fx.gd` `wildfire()` plays 0-4 out in 0.3 s and 5-9 down in 0.9 s over `fx_burnt` as wide as the fire, held 2 s; the test's Firebolt foes on the floor. Weatherby: REVISE on draft 1 (`tools/mockups/fx_wildfire_draft.png`: "reads as an explosion", no scorch), PASS on draft 2 (`fx_wildfire_draft2.png`); image `tools/mockups/fx_wildfire.png`. T119b: new `power.gdshader` maps each light part's brightness through its class's ramp (`fx.gd` `POWER`, from `tools/fx/emp.py`; `POWER_OF`), one shared additive material a class (`power_mats`, `addm()`), set by `fx.cast` for an empowered cast, by `make_buff` and `rise` for theirs, carried into delayed parts by `keep()`/`later()` (which now skip a call whose node is freed); `light()` leans to the ramp's light; fire's and the sea's stops retuned for one part's brightness (emp.py read the summed screen), fire's power parts fed the normal ember colour, Flashfire's wave brightening gone (a faint wider copy turns blue), Ash Ward's power sigil a dim blue halo; `tools/tests/fx.gd` has each power move beside its normal cast and checks a power move's parts wear its material and a normal cast's none. Weatherby: REVISE on draft 1 (`fx_power_draft.png`: the sea lilac, fire bleached pink), PASS on draft 2 (`fx_power_draft2.png`). T119b ran before T119: T119's new strips take the pass. Folded in `side/`: T71 (ticked), the four ideas, the skills plan. |
+| 2026-12-10 | T119 The Saltbinder's effects, rendered | DONE | ~85 of 75 | CI run 460 green (all tests pass; web build v0.0.460 on itch.io); budget recorded (WARN 80-83 MB texture memory, worst 254 draw calls); locally (Godot 4.7.2) `fx` PASS three times (1920x1080, the new hands case too), `classes` PASS ("PASS captain"), `perf_render` PASS (worst 254 draw calls, 83 MB) | Top model. `tools/render_fx.py` renders the Saltbinder's nine slots (`SALTBINDER`; 48 s here at 32 samples, so no Kaggle): `fx_charm` (8 frames: a six-sided salt crystal bound with a cord, turning through one turn of its facets, glinting in two hard lights; light), `fx_shards` (8: salt crystals, cubes of halite, flung out and falling, motion-blurred, sun-lit; `impact` draws them among the actors at the foe's feet, normal blend, in place of the painted star in `glow`), `fx_pool` (6: black water in the Warrens' damp floor photo, ripples spreading, a faint cold teal glow far down, the cave's light in a sheen on its far half, salt grains on the rim; `raise_up` steps it), `fx_hand` (6: a pale grey-green, wet, gaunt hand rising through a holdout floor, fingers wide, closing to grab, streams and drops of water; `hands()` steps it at 1.2, drops spraying off), `fx_rot` (new, 8: Marsh Rot's wet green wisp of volume noise, one a particle, in place of the tinted dust), `fx_salt_ring` (grains of salt in a ring thickest in the floor photo's joints, their shadows by a shadow catcher), `fx_drop` (a teardrop of water from a 4x render), `fx_runes_tithe` (the owner's Tithe glyphs, clean strokes) and `fx_sigils`' third row (Brine Mend; rows 0-1 re-rendered 0.0/255 from main). Departures: the hands are 1.7x a man's (`HAND_S`: at real size ~20 px, lost under the foe), grey-green as the card says, not EFFECTS.md 5d's bone; the charm's painted spark star is gone (its frames glint); `tools/tests/fx.gd` gains a Grasping Deep's hands case (calls `fx.hands` on two foes) and stands Salt Charm's foe on the floor at (5, 0) (across the wall its burst landed on the wall's top). No `gen_fx.py` slot is left. Weatherby: PASS on draft 1 (`tools/mockups/fx_saltbinder_draft.png`; art check 0 out of range; notes: the rot a pale speckle, the hands too faint to judge), draft 2 (`_draft2`: the hands paler and larger, the rot a darker wetter green, the burst on the floor) to the owner: "Draft, as it is". Image `tools/mockups/fx_saltbinder.png` (today left, final right). |
+| 2026-12-10 | T120 The abilities' icons | STOPPED | ~125 of 55 | CI run 462 green (budget recorded: 254 calls, 83 MB at worst, as at T119); locally (Godot 4.7.2) `playthrough` PASS ("back in Saltmere"), `hud` PASS, `classes` PASS | Top model. Owner at the start: "I would like some rune art that shows pictorial representation of the ability", so each icon is a rune that pictures its ability in place of the card's "still of its own effect" (a departure). New `tools/render_icons.py` (Blender, ~5 s an icon at 64 samples here): the rune's strokes cut as a groove into a disc of dark stone (Poly Haven `rock_face_03` photo and displacement: pitted, stained, two cracks, a chipped rim) and inlaid with worn gold (flat in the groove, its width wandering, patina, dents), one sun from the upper left, the groove's floor faintly lit in the class colour (seen only by the camera, so the gold stays gold); 224 px, drawn by `hud.gd` over 0.74 of the ring in place of the name (kept for an ability with no icon), lossless like the rest of `ui/`. Cleave a blade and its arc, Iron Skin a cracked shield, Shoulder Rush chevrons, Firebolt a comet, Flashfire a ring of flames, Ash Ward a flame in a whirl of ash, Salt Charm a bound crystal, Brine Mend a drop. Weatherby: REVISE on draft 1 (stone too clean, gold like wire, crimson and ember both copper, strokes thin at 77 px), PASS on draft 2 (`tools/mockups/icons_draft.png`; notes: wear faint at 104 px, the teal a notch down, done). Owner on draft 2: "One more round", the Captain "a skull with a pirate hat" (the anchor out); then the hat: two tricorns ("looks like a cowboy hat"), a bicorne ("looks asian"), Weatherby's advice (a plain arc never reads at 77 px; a tall gabled hat with a badge, or an eyepatch), then the owner's reference picture (a skull under a big tricorn, crossed cutlasses; a licensed stock image, used only as a reference, not copied or committed), drawn as `CAPTAIN_HAT` "tricorn": "Its still wrong, are you capable of copying? This is using far to many tokens." Stopped there (same failure past two fixes, budget long passed); the tricorn stays in the game until the gate. No perf run (four TextureRects replace four Labels). |
+| 2026-12-10 | T72 The Warrens go down | DONE | ~45 of 40 | see the pull request's CI; locally (Godot 4.7.2) `playthrough` PASS incl. `PASS descent` | `warrens` is the Upper Runs (rows 0-17, `>` at the long room's south wall, `v` above it, `u` beside `<`, `floor_respawn` 180, `leash` 18; no boss), `warrens_2` (T71's Deep Runs) and new `warrens_den` (Old Ember's Den: today's hall, `<` at its north-west so the boss (20, 5) is not within 6 of it, `u`, an `S` for the dev menu, `boss_respawn` 1800, `X` to Saltmere `R`, `needs_clear`). Only floor 1 keeps `"mouth"`. `playthrough.gd` walks each floor to its `>` fighting what engages. `perf_render` has a "deep runs" spot, `screenshots.gd` `d_deep`; dev menu: Deep Runs start, boss now in the den. Departure: floor 2's ember vents/elites are as T71 generated them. |
+| 2026-12-10 | T73 The Hollow Deep goes down | DONE | ~50 of 40 | CI run 466 green (all tests pass); budget recorded (worst 267 draw calls, 83 MB); locally (Godot 4.7.2) `run_all.sh` all 30 pass, `PASS descent`, `PASS dungeon2` | `hollow` is the Barrow Passage (rows 0-36 of today's map, `>` at (29, 37) where the boss room's door was, `v` above it, `u` beside `<`, `floor_respawn` 180, `leash` 18; its Barrow Bones became Gloomfoxes and Hollow Pups, alternating, as the card's kinds; no boss, no `X`), T71's `hollow_2` (the Ossuary) and `hollow_3` (the Drowned Crypts) as generated, and new `hollow_chamber` (Vael's Chamber: today's boss room, its door's run kept as a short way in with `<`, `u` and an `S` at its top, so the boss is 9 from `<`; `boss_respawn` 1800, `X` to Saltmere `E`, `needs_clear`). The Crypts are the darkest: `gen_dungeon.py` `CRYPTS_LOOK` (ambient 0.12/0.14/0.19 against the Ossuary's 0.17/0.2/0.25, fewer glows; torches 0.12 as T71 set) and "more of them elite": a floor's `"elite"` writes `"elite_chance"` (0.15 against `ELITE`'s 0.06), read by a one-line hook in `main.gd` `roll_elite` (the rows regenerate byte for byte). `dungeon2.gd` follows the four levels down (each stair's target and landing, the kinds, a path to every `>`, the boss and the exit), `perf_render` gets "drowned crypts" (50, 44) among the pools, "vael chamber" (the old "hollow" spot's room) and "hollow" now on floor 1; dev menu: Hollow Deep boss in the chamber. Image `tools/mockups/t73_crypts.png` (viewed once: dark, pools to go round, an elite Bones, a torch). No Surveyor (T71 laid the floors; T72 sent none either). |
+| 2026-12-10 | T107 The dungeons' pieces | STOPPED | ~70 of 70 | no CI (only `tools/` and docs change; the game is as it was); draft renders and shots run locally (Godot 4.7.2, 1920x1080) | Stopped at the budget during draft round 1, before the art lead and the owner: the code is in, its renders are not. `render_rocks.py` `CLIFFS["cave"]` (`tall_cave`: a tall land face of 8 tiles, both ends sloping down, a ragged arch over frame tile 4 whose sheet runs `CAVE_DEEP` 3.4 m back into the hill and darkens to black over a dark earth floor; no tier stone, fallen stone, scree, bush or creeper across it; its footprint leaves the portal tile and the one before it open); `gen_world.py` lays it at both mouths in place of the `^C^^` blocks (`MOUTHS`, written into `ROCKS`) once `rockfoot_tall_cave` is in `data/props.gd`, else keeps the blocks (a departure: the card lists `data/maps.gd`, but the mouths' rows come from `gen_world.py`); `render_props3d.py` `bones`/`ash`/`crack` for the `warrens` theme (`bones_decal`: limb bones, ribs, a skull's dome or a jaw, bits, pressed onto the floor and half under a drift of the floor's dust, `fade_edge`; `ash_decal`: a lumpy heap of pale ash, charred sticks, glowing cinders, sooty scanned stones; `crack_decal`: a jagged hole in a holdout floor over the dark, flakes of the floor tilted up along it, grit); `fetch_textures.py --t107` (`crag_faces`: `rock_side` from the kit's own `dark_rock_02` in two shifted tilings mixed by wrapping noise, greyed, the map's turf and soil hanging ragged over the lip, rain streaks, a damp foot; `rock_top` `gray_rocks` sun-baked with the map's grass, greyed, in its hollows; `warrens_walls`: `wall_side` from `rock_wall_08` at real size, damp and grime rising from the foot, `wall_side_1` its roots, `wall_top` regraded to saturation 0.14). The art check passed all of it at draft 1 (none OUT). The sheet `tools/mockups/t107_draft.png` (the board's Yes row, four in-game shots, the decals, today's art) was not sent to the art lead or the owner. My own look at the draft: the mouth reads as a cave in a rock face, but the arch's bare sheet is smooth beside the scanned stones; the bones are small and faint on their dust; the crack is cleaner than the twig but still thin; the Warrens' wall reads as streaky stone, not broken courses; `wall_top`'s broken edge needs `wall.gdshader` (not in the card). Left: the art lead and the owner on draft 1 (or a draft 2), the full set at 32 samples here (the cave ~2 min, the seven decals ~2 min), `gen_world.py`, `run_all.sh`, the ledger and CLAUDE.md. Tool calls went on reading the 3,500-line render scripts and on two cave renders that hid the opening (end heaps and tier stones in front of it). |

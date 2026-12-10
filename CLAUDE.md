@@ -47,6 +47,13 @@ its "One look" rule). Finished milestones and older Log rows are in
   python"): the strike and spell effects in `fx/` are rendered in Blender (`tools/render_fx.py`, PLAN's
   T117–T119), not painted in numpy by `tools/fx/gen_fx.py`, keeping every choice in EFFECTS.md; and the
   HUD's skill rings get rendered icons (T120).
+- Skills (owner, 2026-12-07: "Passive abilities. Each class needs a trainer. Abilities need to be learned
+  and not selected. Talent trees need to improve the abilities", stones that add poison, freeze and scorch,
+  self-healing from damage "without it being an entire talent tree", balanced, "unique playing styles for
+  each class/build"): `SKILLS.md` is the design (a trainer each, four abilities and three passives learned
+  for gold at a level and ranked by use, trees with a fork in every one, six stones set into abilities, a
+  leech cap, nine named builds); `tools/balance.py` weighs the builds. PLAN's T121–T127 and Gate 15, after
+  Gate 14 (owner, 2026-12-10).
 - Style (owner, 2026-12-03): `STYLE.md` and its board `tools/mockups/style_board.png`
   (`tools/style_board.py`) are the look all world art is held to: rendered in Blender
   from photographed materials, worn and muted, one sun, real size; nothing painted in
@@ -78,6 +85,7 @@ needed. First import: `godot --headless --path . --import`.
 | `tools/style_check.py` (T101) | The art check: measures PNGs against STYLE.md's ranges (`<png ...>`, `--changed [base]`, `--all`), `PASS`/`OUT` per asset; CI lists what a push puts out ("Style check", never fails). Run it on every draft's PNGs, then send the sheet to Weatherby, the `art-lead` agent (`.claude/agents/art-lead.md`: PASS or REVISE, at most five fixes) before the owner sees it; a place's layout goes to the `surveyor` agent the same way (PLAN.md "Reviewers"). |
 | `tools/style_review.py` (T101b) | The systematic review: `tools/style_ledger.json` holds the art lead's verdict per asset (hash, PASS/REVISE, note); `--status` lists assets unreviewed or changed, `--sheets <dir>` makes contact sheets under the board's Yes row, `--record PASS\|REVISE --sheet <png>` files the verdicts. Every asset is reviewed, old and new; a changed file goes round again (STYLE.md "Review of everything"). |
 | `tools/budget.py` (the Quartermaster) | The phone budget per area (draw calls, texture memory), logic, Saltmere's load time, the web build and textures over 2048 px, against the limits: WARN at 80%, GREW past +20 calls or +5 MB since the last recorded card (`tools/budget.json`), and which card moved texture memory most. CI shows it under "Budget" (never fails); `--run <n> --record <card>` at the end of a card (PLAN.md "Reviewers"). |
+| `tools/balance.py` (the Weighmaster) | `SKILLS.md`'s balance model: the nine builds fought by a bot in Python (a boss, a pack) and weighed for toughness at level 15, in basic hits; prints each build's power and `fair`/`OUT` (±15%, and each must lead its class on its axis); `--md` for `SKILLS.md`'s table. Change a number here first (PLAN's T121–T127). |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) a walkable tile of the way up from the island's jetty ("to the tower", "the stair": the jetty, the stair, its landing, the boardwalk before the door, the ledge); each route builds the sectors round it first. |
 | `boat.gd` | T100c: taps the boatman on the quay steps' last tread, walks to him, "Row out" fades and lands the hero beside the island's boatman on the jetty (the rowboat moored beside him), taps him, "Row back" lands the hero at the quay; `PASS boat`. |

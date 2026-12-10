@@ -175,6 +175,13 @@ ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 # footprint walks from the jetty to the lip.
 CLIFFS["jetty_y"] = dict(path=[_line((.5, 7.5), (.5, -.5))], wood=(0.0, 5.7))
 JOINS["jetty_y"] = ((0.5, 7.5), (0.5, -0.5))
+# T107: the dungeons' mouths (the Warrens', the Hollow Deep's): a tall land face of 8 tiles standing in open land, both
+# ends sloping down, a cave cut into it: inside a ragged arch (t from, t to, its height in m) the sheet runs back into
+# the hill CAVE_DEEP and darkens to black; a dark earth floor under it. Its opening lies in front of frame tile 4 (the
+# portal tile, one row down); rendered by name (`tall_cave`, not in ALL); gen_world.py places it at both mouths.
+CLIFFS["cave"] = dict(path=[_line((-.5, .5), (7.5, .5))], free=(True, True), cave=(3.45, 5.55, 2.75))
+JOINS["cave"] = (None, None)
+CAVE_DEEP = 3.4          # m: how far the opening runs back into the hill
 STAIR_IN, STAIR_W = 0.56, 0.95   # tiles: the flight's inner edge (against the face's rocks) and its width, from gy 0
 DECK_Z = 0.55                    # m: the jetty's deck over the water (z 0)
 JETTY = (1.45, 3.6)              # tiles: the jetty's width along the face and how far out it runs from the base line
@@ -1946,6 +1953,12 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     Z = h[:, None] * np.linspace(0, 1, nv)[None, :]
     TM = (ts * U)[:, None] + 0 * Z
     W = w[:, None]
+    cave = spec.get("cave")
+    if cave:                             # T107: the mouth's arch (ragged), 0 outside it, 1 at its heart
+        xm = (ts[:, None] - (cave[0] + cave[1]) / 2) * U + wsum(waves(rng, 2, 8, 0.12, 0.6, 0.06), TM, Z)
+        za = Z * (1 + wsum(waves(rng, 1, 6, 0.25, 1.0, 0.07), TM))
+        q = (np.abs(xm) / ((cave[1] - cave[0]) / 2 * U)) ** 2.6 + (za / cave[2]) ** 2.2
+        inside = smooth((1 - q) / 0.6)
     bulge = wsum(waves(rng, 2, 14, 0.7, 3.2, 0.085), TM, Z) + wsum(waves(rng, 2, 12, 0.18, 0.6, 0.028), TM, Z)
     strata = -0.05 * ((Z / 0.46 + 0.12 * np.sin(Z * 3.1)) % 1.0) ** 1.5
     tex = (disp(phase[:, None] / 2, Z / TEX_M) - 0.5) * 0.16
@@ -1962,6 +1975,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         off = off * (1 - fwd) + (FLIGHT_OUT * U - 0.3 - 0.3 * LEAN * Z + 0.6 * tex + 0.5 * strata) * fwd   # (round 6:
         # set back, so the boulders rock_layout stands along it make the plinth's front)
     off -= 0.08 * smooth((Z - (h[:, None] - 0.15)) / 0.15) ** 2           # the lip rounds over
+    if cave:                             # T107: walls, roof and back of the cave: the sheet pushed into the hill
+        off = off - CAVE_DEEP * inside
     XY = P[:, None, :] + N[:, None, :] * (off / U)[..., None]
     V = world(XY[..., 0], XY[..., 1], Z, TILE_M)
     uv = np.stack([np.repeat(phase[:, None], nv, 1), Z / 0.5], -1)      # T99: the scans' stone, ~1 m x 0.5 m a repeat
@@ -1981,10 +1996,21 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         tint = tint * (1 - weed) + tint * np.array([0.42, 0.38, 0.16]) * weed
     else:
         tint = tint * (1 - 0.22 * (1 - smooth(Z / 0.35)))[..., None]
+    if cave:                             # T107: darker the further in, near black at the back
+        tint = tint * (0.06 + 0.94 * (1 - inside) ** 2.2)[..., None]
     mixw = W * np.clip(wsum(waves(rng, 2, 8, 0.8, 2.5, 1.0), TM, Z) + 0.5, 0, 1)
     parts.add("face", V.reshape(-1, 3), grid_faces(len(ts), nv), "rock", uv.reshape(-1, 2),
               np.concatenate([tint, wet[..., None]], -1).reshape(-1, 4), mixw.ravel(), "body")
 
+    if cave:                             # T107: the cave's floor, dark earth running in under the arch
+        fi = np.nonzero((ts > cave[0] - 0.15) & (ts < cave[1] + 0.15))[0]
+        dk = np.linspace(0, 1, 12)
+        FXY = P[fi][:, None, :] + N[fi][:, None, :] * ((0.08 - (CAVE_DEEP + 0.5) * dk) / U)[None, :, None]
+        ft = np.ones((len(fi), len(dk), 3)) * (0.4 * (1 - dk) ** 2 + 0.03)[None, :, None]
+        parts.add("cavefloor", world(FXY[..., 0], FXY[..., 1], 0.006 + 0 * FXY[..., 0], TILE_M).reshape(-1, 3),
+                  grid_faces(len(fi), len(dk)), "soil",
+                  np.stack([np.repeat(phase[fi][:, None] / 2, len(dk), 1), dk[None, :] * (CAVE_DEEP + 0.5) / U / 2 + 0 * phase[fi][:, None]], -1).reshape(-1, 2),
+                  np.concatenate([ft, np.ones((len(fi), len(dk), 1))], -1).reshape(-1, 4), None, "body")
     # the grass edge on top, from the lip back STRIP tiles, fading out to the map's own ground
     lip = XY[:, -1, :] + N * (0.04 / U)
     nk = 8
@@ -2025,6 +2051,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
                   np.concatenate([tn, al[..., None]], -1).reshape(-1, 4), None, None)
     fl = spec.get("stair")
     in_flight = (lambda t: fl[0] + 0.5 - 0.3 < t < fl[1] + 0.5 + 0.3) if fl else (lambda t: False)
+    if cave:                             # T107: nothing in front of the mouth (the way in)
+        in_flight = lambda t: cave[0] - 0.25 < t < cave[1] + 0.25
     hidx = [i for i in rng.integers(0, rows, int(T * 9)) if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6) and gf[i] > 0.5]
     if hidx:
         hz = h[hidx] - d1[hidx] * rng.uniform(0.6, 1.0, len(hidx))
@@ -2077,12 +2105,12 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         for k in range(int(T * 9)):                  # scree, smaller and sparser further out
             i = int(rng.integers(0, rows))
             out = rng.uniform(0, 1) ** 1.6 * reach[i] + 0.02
-            if in_flight(ts[i]) and out < FLIGHT_OUT + 0.15 or rng.random() > endfade[i]:
+            if in_flight(ts[i]) and (out < FLIGHT_OUT + 0.15 or cave) or rng.random() > endfade[i]:
                 continue
             r = (0.04 + 0.22 * rng.random() ** 2.4) * (1 - 0.6 * out / reach[i])
             tg_ = np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05)
             rock_lump(parts, rng, "scree", P[i] + N[i] * (out + r / U * 0.5) + tg_, r)
-        ti = [i for i in rng.integers(0, rows, int(T * 12)) if rng.random() < endfade[i]]
+        ti = [i for i in rng.integers(0, rows, int(T * 12)) if rng.random() < endfade[i] and not (cave and in_flight(ts[i]))]
         to = np.array([rng.uniform(0.15, 1.0) * reach[i] for i in ti])
         tp = P[ti] + N[ti] * to[:, None]
         tufts_and_pinks(parts, rng, world(tp[:, 0], tp[:, 1], np.zeros(len(ti)), TILE_M), shore, pinks=0.0)
@@ -2112,6 +2140,8 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
     stair = (spec["stair"][0] + 0.2, spec["stair"][1] + 0.9) if "stair" in spec else None
     if "wood" in spec:                   # T100: no shrub on the lip under the wooden landing (nothing else cleared)
         stair = (spec["wood"][0] + 0.5, spec["wood"][0] + 0.5)
+    if "cave" in spec:                   # T107: no bush or creeper across the mouth
+        stair = (spec["cave"][0] - 0.3, spec["cave"][1] + 0.3)
     idx = lambda t: min(len(ts) - 1, int(np.searchsorted(ts, t)))
     clear = lambda t: not (stair and stair[0] < t < stair[1])
     top = (stair[0] - 0.9, stair[0] + 1.6) if stair else None          # T99: the flight's top, where it meets the lip
@@ -2171,6 +2201,7 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
         under = lambda t0, t1: min(flight_z(t, *spec["stair"], nfl) if stair[0] < t < stair[1] else 99.0
                                    for t in np.linspace(t0 - 0.2, t1 + 0.2, 12)) - 1.3 * H_M / nfl
     tiers = TIERS if H_M == H0 else TIERS_TALL           # T93e
+    cave = spec.get("cave")
     arcs = arc_ranges(spec)                              # T108: in a corner only the round scan, no wider than 0.55
     in_arc = lambda t: any(a - 0.5 < t < b + 0.5 for a, b in arcs)   # tiles (rock_07 there made a slab shelf)
     roundest = max(names, key=lambda n: min(dims[n]) / max(dims[n]))
@@ -2207,7 +2238,8 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
                 q = (hi - t) / 1.9 / r                                                           # stones fit it
                 k, hgt, r = k * q, hgt * q, r * q
                 tc = t + r * 0.9
-            if hgt < 0.3 or tc - r < lo or tc + r > hi:
+            if hgt < 0.3 or tc - r < lo or tc + r > hi or (cave and tc + 0.55 * r > cave[0] and tc - 0.55 * r < cave[1]
+                                                           and z0 < cave[2] - 0.35):    # T107: the arch kept open
                 t += 0.25
                 continue
             Pc, Nc, _ = at(tc)
@@ -2295,7 +2327,12 @@ def end_heaps(parts, rng, spec, ts, P, N, T, h, free, dims, shore):
             i = int(np.clip(np.searchsorted(ts, rng.uniform(a, b)), 0, len(ts) - 1))
             hgt = rng.uniform(0.3, 0.62) * sc
             stones.append((P[i] + N[i] * (rng.uniform(0.15, 0.5) + (dx + dy) / 4 * hgt / dz / U * 0.6), N[i], hgt, True))
+    cave = spec.get("cave")
     for c, n, hgt, cut, *zb in stones:
+        if cave:                                         # T107: no fallen stone across the mouth
+            tc, rad = float(np.dot(c - P[0], [N[0][1], -N[0][0]])), (dx + dy) / 4 * hgt / dz / U
+            if tc + rad > cave[0] - 0.2 and tc - rad < cave[1] + 0.2:
+                continue
         back = [(c - n * ((dx + dy) / 4 * hgt / dz / U + (RECESS + 0.15) / U), n, True)] if cut else []
         parts.rocks.append((roundest, c, zb[0] if zb else -0.12 * hgt, hgt / dz, rng.uniform(0, 2 * math.pi), back,
                             (rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35))))

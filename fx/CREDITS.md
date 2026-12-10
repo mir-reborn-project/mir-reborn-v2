@@ -18,9 +18,14 @@ same size and frame count.
   `fx_burnt` (soot, crazed charcoal, a ring of ash and charred lumps wearing `boulder_01`'s photo, blackened),
   `fx_ash_front`, `fx_ash_back` (strands of ash): the physical layer, lit by the game's sun.
 
-**Still from `tools/fx/gen_fx.py`** until T119 (the Saltbinder) renders them:
+- The Saltbinder's (T119): `fx_charm` (8 frames: a crystal of salt bound with a cord, turning, its facets glinting),
+  `fx_runes_tithe` (the owner's Tithe glyphs, `ladders2.py`'s `TITHE`) and the third row of `fx_sigils` (Brine Mend): light.
+  `fx_shards` (8, salt crystals flung out and falling), `fx_salt_ring` (grains of salt in a ring with their shadows, thickest
+  in the Warrens' floor photo's joints), `fx_drop` (a drop of water), `fx_pool` (6, black water in damp floor, the Warrens'
+  floor photo, ripples spreading, a cold glow far down, salt on the rim), `fx_hand` (6, a drowned hand rising out of the
+  floor and grabbing, wet) and `fx_rot` (8, Marsh Rot's wisp of volume noise): the physical layer, lit by the game's sun.
 
-- the Saltbinder's row of `fx_sigils`, `fx_runes_tithe`, the charm, shards, drop, pool, salt ring and hand: drawn in code.
+Nothing is left from `tools/fx/gen_fx.py`: every slot is rendered.
 
 Kenney's Particle Pack (`fx_smoke_*`) is gone: `fx_dust` replaced it (T117). OpenGameArt's "Fire and spell animations"
 (`fx_fireball`, `fx_burst`, `fx_torch`) is gone: rendered in its place (T118).

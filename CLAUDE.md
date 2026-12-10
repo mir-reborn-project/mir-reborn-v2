@@ -201,9 +201,9 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `update_lights` `fx.add_lights(add)`. Three layers: `fx.ground` (flat on the floor under the actors: rune rings,
   pools, cracks, fire band), the actors' y-sorted node (dust, afterimages, drops: physical), `fx.glow` (a CanvasLayer
   above the lighting pass, additive: sparks, fire, lightning, sigils); glows throw point lights. Tweens and one-shot
-  `CPUParticles2D`. Textures are named slots in `fx/` (credits in `fx/CREDITS.md`): T117 renders the Sellsword's and T118 the
-  Ashcaller's in Blender (`tools/render_fx.py`; never repaint them with `tools/fx/gen_fx.py`, which still makes the
-  Saltbinder's until T119) as strips played by `hframes`/`vframes`: `fx_sweep` (Cleave's smear, 8 frames through `SWEEP_ARC`,
+  `CPUParticles2D`. Textures are named slots in `fx/` (credits in `fx/CREDITS.md`): T117 renders the Sellsword's, T118 the
+  Ashcaller's and T119 the Saltbinder's in Blender (`tools/render_fx.py`; never repaint them with `tools/fx/gen_fx.py`)
+  as strips played by `hframes`/`vframes`: `fx_sweep` (Cleave's smear, 8 frames through `SWEEP_ARC`,
   Reaper turns it on round the full turn), `fx_bolt`/`fx_column`/`fx_spikes` (a glow row over a core row; `bolt()` and
   `spikes()` draw them as sprites stretched foot to tip, flickering to a second shape: no `Line2D`), `fx_dust` (8 frames,
   two variants: `smoke_puff`; Kenney's smoke is gone), `fx_grit` (`grit()`; `spray`'s `"frames"` gives each particle a
@@ -225,7 +225,14 @@ locally to see them. Every green push also publishes a web build to the owner's 
   ember bed thickest at its heart; `render_fx.py` `wild_frame`; `wildfire()` plays 0-4 out in 0.3 s, 5-9 down in 0.9 s,
   over `fx_burnt` as wide as the fire, which stays 2 s more),
   `fx_burnt` (soot, charcoal and ash with charred lumps, sun-lit), `fx_ash_front`/`fx_ash_back` (strands of ash, sun-lit,
-  drawn near-white), `fx_runes_cinders` and `fx_sigils`' second row. Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
+  drawn near-white), `fx_runes_cinders` and `fx_sigils`' second row. T119, the Saltbinder's: `fx_charm` (8 frames, a salt
+  crystal bound with a cord turning, light: `spell_bolt` steps its frame three turns along the arc), `fx_shards` (8, salt
+  crystals flung out and falling, sun-lit: `impact` draws them among the actors at the foe's feet, normal blend), `fx_pool`
+  (6, black water in damp floor, ripples spreading, a cold glow far down, salt on its rim: `raise_up` plays it as he climbs),
+  `fx_hand` (6, a pale grey-green wet drowned hand rising through a holdout floor and grabbing, 1.7x a man's: `hands()`
+  steps it, drops spraying off), `fx_rot` (8, Marsh Rot's wet green wisp, one a particle), `fx_salt_ring` (grains with
+  their shadows, a shadow catcher), `fx_drop` (water, 8 x 12 from a 4x render), `fx_runes_tithe` and `fx_sigils`' third
+  row. Salt Charm's line and Flashfire's diamond outline are gone (`bolts` stays for the
   sentries' shots; `fire_rings` is no longer filled). Rules unchanged: Reaper still strikes within 1 tile, as `data/talents.gd` says.
   The power move's colour (T119b, owner: "I don't think there is a current colour change for the special version of each
   move"; EFFECTS.md section 6): `power.gdshader` maps a light part's brightness (max channel x alpha) through its class's
@@ -501,7 +508,7 @@ Rebuild order:
    top-down for what fx.gd lays flat, or level for the sigils; a light pass (emission on black, stored as alpha) and
    a solid pass (sun-lit, alpha); the owner's glyphs read from `tools/fx/` by parsing (`recorded`); `--only <ids>`,
    `--draft`, `--sheet out.png`. The Sellsword's 15 slots take ~1 min here at 32 samples; the Ashcaller's fire
-   (volume noise, T118) is the slow part, see PLAN's table.
+   (volume noise, T118) is the slow part, see PLAN's table; the Saltbinder's 9 slots (T119, `SALTBINDER`) ~1 min.
    `render_buildings.py` uses the same sun and passes and also writes
    `bldshadow_*`. Trees take ~1.5 min each, all buildings ~12 min.
    The slice's houses (T81–T86): `PRESETS` `village_cottage`, `village_house`,

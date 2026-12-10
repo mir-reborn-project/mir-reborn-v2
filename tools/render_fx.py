@@ -647,7 +647,7 @@ def fx_ring_outer(samples):
 
 def fx_sigils(samples):
     """The self-buffs' sigils (others.py's `sigil`), plain (52 px) and with the capstone (66 px), upright, in 96 px
-    cells: row 0 Iron Skin's shield (T117), row 1 Ash Ward's flame (T118); the Saltbinder's row is kept until T119."""
+    cells: row 0 Iron Skin's shield (T117), row 1 Ash Ward's flame (T118), row 2 Brine Mend's knot in a diamond (T119)."""
     sheet = np.asarray(Image.open(os.path.join(OUT, "fx_sigils.png")).convert("RGBA"), np.float32) / 255
     for i, kind in SIGIL_ROWS:
         for j, (rich, size) in enumerate(((False, 52), (True, 66))):
@@ -663,7 +663,7 @@ def fx_sigils(samples):
     return sheet
 
 
-SIGIL_ROWS = ((0, "iron"), (1, "ash"))
+SIGIL_ROWS = ((0, "iron"), (1, "ash"), (2, "brine"))
 
 
 # ---------------------------------------------------------------- the hit: glow, spark, grit
@@ -1498,6 +1498,498 @@ def fx_runes_cinders(samples):
     return flat_glyphs(5, 64, lambda k: strokes[k], 1.9, samples, rough=True)
 
 
+# ---------------------------------------------------------------- the Saltbinder (T119)
+SALT_COL = (0.9, 0.91, 0.88)
+
+
+def principled(nt, base, rough, **k):
+    """A Principled BSDF node with its inputs set by name where this Blender has them (coat, subsurface, ...)."""
+    bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bs.inputs["Base Color"].default_value = (*lin(base), 1)
+    bs.inputs["Roughness"].default_value = rough
+    for name, v in k.items():
+        name = name.replace("_", " ")
+        if name in bs.inputs:
+            bs.inputs[name].default_value = v
+    return bs
+
+
+def salt_mat(name="salt", tone=1.0):
+    m, nt, out = nodes(name)
+    bs = principled(nt, tuple(c * tone for c in SALT_COL), 0.32, Subsurface_Weight=0.1, Subsurface_Scale=0.004)
+    nt.links.new(bs.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def water_mat(name="water", base=(0.55, 0.68, 0.72), clear=0.6):
+    """Water seen against nothing: clear in its middle, its rim and the sun's point bright (Fresnel decides)."""
+    m, nt, out = nodes(name)
+    bs = principled(nt, base, 0.04, IOR=1.33)
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.35
+    fac = math_node(nt, "ADD", math_node(nt, "MULTIPLY", lw.outputs["Fresnel"], clear), 1.0 - clear, clamp=True)
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fac, mx.inputs[0])
+    nt.links.new(tr.outputs[0], mx.inputs[1])
+    nt.links.new(bs.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def turned(rng):
+    from mathutils import Euler
+    return np.array(Euler(tuple(rng.uniform(0, TAU, 3))).to_matrix())
+
+
+CUBE_V = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
+CUBE_F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+
+
+def grains(name, pts, sizes, rng, mat, rots=None, stretch=(0.7, 1.25)):
+    """Grains of salt in one mesh: salt is cubic (halite), each grain a cube a little uneven, turned its own way."""
+    verts, faces = [], []
+    for i, (p, s) in enumerate(zip(pts, sizes)):
+        R = rots[i] if rots is not None else turned(rng)
+        v = (CUBE_V * rng.uniform(*stretch, 3) * s) @ R.T + np.asarray(p)
+        b = len(verts)
+        verts.extend(v.tolist())
+        faces.extend([tuple(b + j for j in f) for f in CUBE_F])
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.materials.append(mat)
+    return link(bpy.data.objects.new(name, me))
+
+
+def shadow_floor(size=8.0):
+    """A floor that shows only the shadows cast on it (Cycles' shadow catcher: written to alpha on a clear film)."""
+    bpy.ops.mesh.primitive_plane_add(size=size)
+    fl = bpy.context.active_object
+    fl.is_shadow_catcher = True
+    return fl
+
+
+def holdout_floor(size=8.0):
+    """A floor that hides what is under it and leaves nothing of itself (alpha 0): things rise through it."""
+    bpy.ops.mesh.primitive_plane_add(size=size)
+    fl = bpy.context.active_object
+    m, nt, out = nodes("holdout")
+    nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], out.inputs["Surface"])
+    fl.data.materials.append(m)
+    return fl
+
+
+def shrink(a, size):
+    """Bring a render down to `size` (w, h) premultiplied, so its edge keeps no fringe."""
+    pm = np.concatenate([a[..., :3] * a[..., 3:], a[..., 3:]], -1)
+    chans = [np.asarray(Image.fromarray(pm[..., c].astype(np.float32), "F").resize(size, Image.LANCZOS)) for c in range(4)]
+    out = np.stack(chans, -1)
+    al = np.clip(out[..., 3:], 0, 1)
+    rgb = np.where(al > 1e-4, out[..., :3] / np.maximum(al, 1e-4), 1.0)
+    return np.concatenate([np.clip(rgb, 0, 1), al], -1)
+
+
+def crystal_mesh(name, length, r, sides=6):
+    """A long crystal, six-sided, pointed at both ends (its points a third of its length each)."""
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    tip_a = bm.verts.new((0, 0, length / 2))
+    tip_b = bm.verts.new((0, 0, -length / 2))
+    rings = []
+    for z in (length / 6, -length / 6):
+        rings.append([bm.verts.new((math.cos(k * TAU / sides) * r, math.sin(k * TAU / sides) * r, z)) for k in range(sides)])
+    for k in range(sides):
+        j = (k + 1) % sides
+        bm.faces.new((rings[0][k], rings[0][j], tip_a))
+        bm.faces.new((rings[1][j], rings[1][k], tip_b))
+        bm.faces.new((rings[0][j], rings[0][k], rings[1][k], rings[1][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
+CHARM_FRAMES = 8
+
+
+def fx_charm(samples):
+    """Salt Charm's charm: a long crystal of salt bound at its waist with a dark cord, thrown, turning about its
+    length through one turn of its six facets (8 frames, so the strip loops), each facet flashing as it meets a
+    hard light, a faint glow in the stone; light pass, level, 32 px a frame (fx.gd tints it its core colour)."""
+    frames = []
+    for k in range(CHARM_FRAMES):
+        sc = scene(32, 32, "front", light=True, samples=samples, denoise=False)
+        m, nt, out = nodes("crystal")
+        gl = nt.nodes.new("ShaderNodeBsdfGlossy")
+        gl.inputs["Roughness"].default_value = 0.05
+        em = nt.nodes.new("ShaderNodeEmission")
+        lw = nt.nodes.new("ShaderNodeLayerWeight")
+        lw.inputs["Blend"].default_value = 0.4
+        nt.links.new(math_node(nt, "ADD", math_node(nt, "MULTIPLY", lw.outputs["Facing"], 0.35), 0.08), em.inputs["Strength"])
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(gl.outputs[0], add.inputs[0])
+        nt.links.new(em.outputs[0], add.inputs[1])
+        nt.links.new(add.outputs[0], out.inputs["Surface"])
+        ob = link(bpy.data.objects.new("charm", crystal_mesh("charm", across(19), across(4.2))))
+        ob.data.materials.append(m)
+        ob.rotation_mode = "XYZ"
+        ob.rotation_euler = (0.9, 0.62, k / CHARM_FRAMES * TAU / 6)
+        cord, ct, co = nodes("cord")
+        ct.links.new(principled(ct, (0.05, 0.04, 0.03), 0.8).outputs[0], co.inputs["Surface"])
+        for dz in (-0.006, 0.006):    # two turns of cord at its waist, following the stone round
+            ring = [Vector((math.cos(a) * across(4.6), math.sin(a) * across(4.6), dz)) for a in np.linspace(0, TAU, 19)]
+            t = tube([ob.matrix_basis @ p for p in ring], across(0.8), cord, name="cord")
+        for at, e, size in (((-1.2, -2.0, 1.4), 90.0, 0.25), ((1.4, -1.6, -0.4), 40.0, 0.15)):   # a key and a rim
+            ld = bpy.data.lights.new("l", "AREA")
+            ld.energy, ld.size = e, size
+            lo = link(bpy.data.objects.new("l", ld))
+            lo.location = at
+            lo.rotation_euler = (-Vector(at)).to_track_quat("-Z", "Y").to_euler()
+        frames.append(as_light(render(sc, "charm_%d" % k)))
+    return hstack(frames)
+
+
+SHARD_FRAMES = 8
+
+
+def fx_shards(samples):
+    """Salt Charm's burst: crystals of salt flung out from the hit and falling, tumbling, a spray of finer grains
+    beyond them, lit by the sun (the physical layer: fx.gd draws it among the actors); motion blur along each one's
+    flight; 8 frames of 96 px from the game's camera, the hit in the middle."""
+    rng = np.random.default_rng(23)
+    n_big, n_fine = 26, 70
+    dirs = rng.normal(0, 1, (n_big + n_fine, 3))
+    dirs[:, 2] = np.abs(dirs[:, 2]) * 0.8 + 0.15
+    dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
+    speed = np.concatenate([rng.uniform(0.25, 0.55, n_big), rng.uniform(0.45, 0.8, n_fine)])
+    size = np.concatenate([rng.uniform(across(1.1), across(2.4), n_big), rng.uniform(across(0.45), across(0.8), n_fine)])
+    rot0 = [turned(rng) for _ in range(n_big + n_fine)]
+    spin = rng.uniform(-6, 6, (n_big + n_fine, 3))
+
+    def at(q):
+        d = 1 - (1 - q) ** 2.2
+        return dirs * (speed * d)[:, None] + np.array((0, 0, -0.32)) * q ** 2
+
+    def rots(q):
+        from mathutils import Euler
+        return [R @ np.array(Euler(tuple(w * q)).to_matrix()) for R, w in zip(rot0, spin)]
+    frames = []
+    for k in range(SHARD_FRAMES):
+        q1 = (k + 1) / SHARD_FRAMES
+        q0 = max(0.0, q1 - 0.6 / SHARD_FRAMES)
+        sc = scene(96, 96, "game", light=False, samples=samples)
+        sc.render.use_motion_blur = True
+        sc.render.motion_blur_shutter = 1.0
+        for host in (sc.render, sc.cycles):
+            if hasattr(host, "motion_blur_position"):
+                host.motion_blur_position = "END"
+        mat = salt_mat("salt", 1.05)
+        objs = []
+        for i, p in enumerate(at(q1)):   # one object a crystal, so each blurs along its own flight
+            o = grains("s%d" % i, [(0, 0, 0)], [size[i]], rng, mat, rots=[rots(q1)[i]],
+                       stretch=(0.8, 1.2) if i < n_big else (0.9, 1.1))
+            objs.append(o)
+        p0, p1 = at(q0), at(q1)
+        for o, a, b in zip(objs, p0, p1):
+            o.location = Vector(a)
+            o.keyframe_insert("location", frame=1)
+            o.location = Vector(b)
+            o.keyframe_insert("location", frame=2)
+        sc.frame_set(2)
+        frames.append(render(sc, "shards_%d" % k))
+    return hstack(frames)
+
+
+def fx_drop(samples):
+    """A drop of brine (Brine Mend's spiral, the water off the Drowned): a teardrop of water, clear in its middle,
+    its rim and the sun's point bright; rendered at 4x, brought down to 8 x 12."""
+    sc = scene(32, 48, "front", light=False, samples=samples)
+    import bmesh
+    me = bpy.data.meshes.new("drop")
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=1.0)
+    for v in bm.verts:
+        if v.co.z > 0:   # drawn up to a point
+            z = v.co.z
+            v.co.x *= (1 - z) ** 0.9
+            v.co.y *= (1 - z) ** 0.9
+            v.co.z = z * 1.9
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = link(bpy.data.objects.new("drop", me))
+    ob.scale = (across(13),) * 3
+    ob.location = (0, 0, -across(8))
+    me.materials.append(water_mat())
+    return shrink(render(sc, "drop"), (8, 12))
+
+
+def fx_salt_ring(samples):
+    """Salt Circle: a ring of plain white salt laid on the floor, no glyphs: grains of salt thickest along the ring
+    and in the floor photo's joints, in clumps, a few strays, their shadows on the floor (a shadow catcher), lit by
+    the sun, from the game's camera (so already 2:3), 160 x 107."""
+    W, H = 160, 107
+    sc = scene(W, H, "game", light=False, samples=samples)
+    rng = np.random.default_rng(11)
+    floor = np.asarray(Image.open(FLOOR).convert("L"), np.float32) / 255
+    per_m = floor.shape[1] / 1.05              # the photo covers one tile
+    R = 0.86 * (W / 2) / PX_PER_M
+    clump = rng.uniform(0, TAU, 3)
+    pts, sizes = [], []
+    while len(pts) < 2400:
+        a = rng.uniform(0, TAU)
+        stray = rng.random() < 0.08
+        r = R * (1 + rng.normal(0, 0.09 if stray else 0.035) + 0.015 * math.sin(3 * a + 1))
+        x, y = math.cos(a) * r, math.sin(a) * r
+        f = floor[int(y * per_m) % floor.shape[0], int(x * per_m) % floor.shape[1]]
+        dense = 0.55 + 0.45 * math.cos(2 * a + clump[0]) * math.sin(3 * a + clump[1])
+        if rng.random() > np.clip((1.25 - f) * dense, 0.12, 1.0):
+            continue
+        pts.append((x, y, 0.0))
+        sizes.append(rng.uniform(0.004, 0.011) * (0.7 if stray else 1.0))
+    pts = np.array(pts)
+    pts[:, 2] = np.array(sizes) * 0.8
+    grains("salt", pts, sizes, rng, salt_mat())
+    shadow_floor()
+    return render(sc, "salt_ring")
+
+
+POOL_FRAMES = 6
+
+
+def fx_pool(samples):
+    """The black water the Drowned rise from (EFFECTS.md 5c): a pool with an uneven edge in a ring of damp floor
+    (the Warrens' photo, wet and dark), its far half a sheen broken by ripples spreading from the middle, a faint
+    cold teal glow far down in it, a few grains of salt on its rim; from the game's camera (already 2:3), 6 frames of
+    192 x 128 as the ripples spread (fx.gd plays them as he climbs out)."""
+    W, H = 192, 128
+    R = 0.36 * W / PX_PER_M
+    rng = np.random.default_rng(5)
+    n = 181
+    xs = np.linspace(-1.42 * R, 1.42 * R, n)
+    X, Y = np.meshgrid(xs, xs)
+    rho = np.hypot(X, Y)
+    th = np.arctan2(Y, X)
+    lump = blur_noise((n, n), 7, rng)
+    edge = R * (1 + 0.04 * np.sin(3 * th + 1.3) + 0.03 * np.sin(7 * th + 2.6) + 0.025 * lump)
+    rr = rho / edge
+    inside = np.clip((1 - rr) / 0.04, 0, 1)
+    damp = np.clip((1.38 - rr) / 0.36, 0, 1) ** 0.8 * np.clip(0.6 + 0.35 * blur_noise((n, n), 3, rng), 0, 1)
+    a_s = rng.uniform(0, TAU, 260)
+    ex = 1 + 0.04 * np.sin(3 * a_s + 1.3) + 0.03 * np.sin(7 * a_s + 2.6)
+    rs = R * ex * rng.normal(1.04, 0.035, a_s.size)
+    s_sizes = rng.uniform(0.004, 0.009, a_s.size)
+    s_pts = np.stack([np.cos(a_s) * rs, np.sin(a_s) * rs, s_sizes * 0.8], -1)
+    s_rots = [turned(rng) for _ in a_s]
+    frames = []
+    for k in range(POOL_FRAMES):
+        q = k / (POOL_FRAMES - 1)
+        sc = scene(W, H, "game", light=False, samples=samples)
+        lam = 0.11
+        front = R * (0.3 + 0.75 * q)
+        env = np.clip((front - rho) / (0.25 * R), 0, 1) * np.exp(-rho / (0.9 * R)) * (1 - 0.5 * q)
+        z = 0.0032 * np.sin(TAU * (rho / lam - q * 2.2) + 0.8 * lump) * env * inside
+        col = np.zeros((n, n, 4))
+        col[..., 0] = np.clip(1 - rr * 1.15, 0, 1) ** 2.6 * (0.7 + 0.3 * lump.clip(-1, 1))   # the glow far down
+        col[..., 3] = inside
+        wo = grid_mesh("water", xs, xs, z, col)
+        m, nt, out = nodes("blackwater")
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = "m"
+        sv = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(vc.outputs["Color"], sv.inputs[0])
+        bs = principled(nt, (0.012, 0.018, 0.02), 0.04, IOR=1.33)
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (*lin((0.3, 0.78, 0.74)), 1)
+        nt.links.new(math_node(nt, "MULTIPLY", sv.outputs[0], 0.07), em.inputs["Strength"])
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(bs.outputs[0], add.inputs[0])
+        nt.links.new(em.outputs[0], add.inputs[1])
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mx = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(vc.outputs["Alpha"], mx.inputs[0])
+        nt.links.new(tr.outputs[0], mx.inputs[1])
+        nt.links.new(add.outputs[0], mx.inputs[2])
+        nt.links.new(mx.outputs[0], out.inputs["Surface"])
+        wo.data.materials.append(m)
+        dc = np.zeros((n, n, 4))
+        dc[..., :3] = 0.55
+        dc[..., 3] = damp * (1 - inside) * 0.85
+        do = grid_mesh("damp", xs, xs, np.full((n, n), -0.002), dc)
+        do.data.materials.append(masked_photo_mat("wet", FLOOR, 1 / 1.05, (0.55, 0.32), rough=0.45))
+        grains("rim", s_pts, s_sizes, rng, salt_mat("salt", 0.92), rots=s_rots)
+        sky, st, so = nodes("sky")      # the cave's light seen in the water's far half (glossy rays only)
+        e = st.nodes.new("ShaderNodeEmission")
+        e.inputs["Color"].default_value = (*lin((0.78, 0.82, 0.84)), 1)
+        gc = st.nodes.new("ShaderNodeTexCoord")
+        gs = st.nodes.new("ShaderNodeSeparateXYZ")
+        st.links.new(gc.outputs["Generated"], gs.inputs[0])
+        d = math_node(st, "MULTIPLY", math_node(st, "SUBTRACT", 1.0, gs.outputs["Y"]), 4.0 / (1.2 * R), clamp=True)
+        sheen = math_node(st, "ADD", math_node(st, "MULTIPLY", math_node(st, "POWER", d, 1.6), 0.9), 0.33)   # the world's grey at its edge
+        st.links.new(sheen, e.inputs["Strength"])   # so the near half shows no edge
+        st.links.new(e.outputs[0], so.inputs["Surface"])
+        bpy.ops.mesh.primitive_plane_add(size=1.0)
+        sp = bpy.context.active_object
+        sp.scale = (8, 4, 1)
+        sp.location = (0, 2.0 / math.tan(ELEV) + 2.0, 2.0)
+        sp.rotation_euler = (math.pi, 0, 0)
+        sp.data.materials.append(sky)
+        sp.visible_camera = sp.visible_diffuse = sp.visible_shadow = False
+        frames.append(render(sc, "pool_%d" % k))
+    return hstack(frames)
+
+
+HAND_FRAMES = 6
+HAND_FOOT = (32, 58)                 # where the hand leaves the floor in its 64 px frame
+HAND_S = 1.7                         # the deep's hands are larger than a man's
+
+
+def skin_mat():
+    """A drowned man's skin, grey-green and mottled, wet: a film of water over it, streaked where it runs down."""
+    m, nt, out = nodes("drowned")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 22.0
+    nz.inputs["Detail"].default_value = 4.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", nz.outputs["Fac"], 0.35, clamp=True), 2.2), mix.inputs[0])
+    mix.inputs[6].default_value = (*lin((0.58, 0.63, 0.55)), 1)   # pale, bloodless
+    mix.inputs[7].default_value = (*lin((0.36, 0.42, 0.36)), 1)   # grey-green in the folds
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (70, 70, 6)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    st = nt.nodes.new("ShaderNodeTexNoise")
+    st.inputs["Scale"].default_value = 1.0
+    nt.links.new(mp.outputs[0], st.inputs["Vector"])
+    rough = math_node(nt, "ADD", math_node(nt, "MULTIPLY", st.outputs["Fac"], 0.5), -0.1, clamp=True)
+    bs = principled(nt, (0.3, 0.35, 0.3), 0.2, Coat_Weight=0.7, Coat_Roughness=0.04, Specular_IOR_Level=0.6)
+    nt.links.new(mix.outputs[2], bs.inputs["Base Color"])
+    nt.links.new(rough, bs.inputs["Roughness"])
+    nt.links.new(bs.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def hand_parts(curl, rng):
+    """A gaunt hand and forearm (metres, the wrist at the origin, the palm toward the camera, -y): its tubes as
+    (points, radius at the start, at the end), the knuckles as (point, radius)."""
+    S = HAND_S
+    tubes, knobs = [], []
+    tubes.append(([Vector((0, 0.05, -0.5)) * S, Vector((0, 0.01, -0.16)) * S, Vector((0, 0, 0))], 0.026 * S, 0.02 * S))
+    tubes.append(([Vector((0, 0, 0)), Vector((0, -0.004, 0.05)) * S, Vector((0, -0.004, 0.085)) * S], 0.026 * S, 0.03 * S))
+    for i, (x, sp, ln) in enumerate(((-0.03, -0.34, 1.0), (-0.011, -0.11, 1.12), (0.011, 0.11, 1.08), (0.03, 0.34, 0.9))):
+        p = Vector((x * S, -0.004 * S, 0.09 * S))
+        d = Vector((math.sin(sp), 0, math.cos(sp)))
+        pts = [p.copy()]
+        bend = 0.0
+        for j, seg in enumerate((0.05, 0.034, 0.027)):
+            bend += curl * (0.5, 0.62, 0.5)[j] * math.pi / 2 + rng.uniform(-0.06, 0.06)
+            dj = Vector((d.x, -math.sin(bend), d.z * math.cos(bend))).normalized()
+            p = p + dj * seg * ln * S
+            pts.append(p.copy())
+            if j < 2:
+                knobs.append((p.copy(), 0.0082 * S))
+        tubes.append((pts, 0.0085 * S, 0.0055 * S))
+    p = Vector((0.03, -0.008, 0.028)) * S       # the thumb, out to the side and folding across the palm
+    pts = [p.copy()]
+    for j, seg in enumerate((0.04, 0.03)):
+        a = 0.7 - curl * (0.5 + 0.4 * j)
+        p = p + Vector((math.cos(a) * 0.8, -0.45 - 0.3 * curl, math.sin(a) * 0.8)).normalized() * seg * S
+        pts.append(p.copy())
+    tubes.append((pts, 0.0105 * S, 0.0065 * S))
+    return tubes, knobs
+
+
+def fx_hand(samples):
+    """Grasping Deep's hands (EFFECTS.md 5d; the card's grey-green and wet): a gaunt drowned hand and forearm rising
+    out of the floor (a holdout floor cuts it at the floor), fingers wide as it comes, closing to grab; water
+    streaming down the arm and falling in drops; lit by the sun from the game's camera; 6 frames of 64 px, where it
+    leaves the floor at HAND_FOOT. Half again a man's hand (HAND_S): these are the deep's."""
+    rise = (0.18, 0.48, 0.76, 0.94, 1.0, 1.0)
+    curl = (0.38, 0.22, 0.12, 0.2, 0.55, 0.92)
+    tilt = -0.32                                   # the arm leans toward the camera as it reaches
+    frames = []
+    for k in range(HAND_FRAMES):
+        rng = random.Random(3)                     # the same hand every frame
+        sc = scene(64, 64, "game", light=False, samples=samples)
+        sc.camera.data.shift_y = (HAND_FOOT[1] - 32) / 64
+        skin, wet = skin_mat(), water_mat("stream", clear=0.45)
+        from mathutils import Matrix
+        top = 0.12 * HAND_S
+        M = Matrix.Translation((0, 0, top - (1 - rise[k]) * (top + 0.2 * HAND_S))) @ Matrix.Rotation(tilt, 4, "X")
+        tubes, knobs = hand_parts(curl[k], rng)
+        for i, (pts, r0, r1) in enumerate(tubes):
+            tube([M @ p for p in pts], r0, skin, r_end=r1, name="h%d" % i, wobble=0.12, seed=i)
+        for i, (p, r) in enumerate(knobs):
+            ball(M @ p, r, skin, name="k%d" % i)
+        for i, x in enumerate((-0.014, 0.016)):    # streams of water running down the arm
+            pts = [M @ Vector(((x + 0.006 * math.sin(z * 40 + i)) * HAND_S, -0.03 * HAND_S, z * HAND_S))
+                   for z in np.linspace(0.05, -0.5, 14)]
+            tube(pts, 0.0022 * HAND_S, wet, r_end=0.0014 * HAND_S, name="w%d" % i)
+        drng = random.Random(10 + k)
+        for i in range(4):                          # drops falling off it
+            p = M @ Vector((drng.uniform(-0.04, 0.04) * HAND_S, -0.04 * HAND_S, drng.uniform(-0.25, 0.08) * HAND_S))
+            if p.z > 0.01:
+                ball(p, 0.006 * HAND_S, wet, name="d%d" % i)
+        holdout_floor()
+        frames.append(render(sc, "hand_%d" % k))
+    return hstack(frames)
+
+
+def fx_rot(samples):
+    """Marsh Rot: a thin, dull green-grey wisp drifting up off the rotting foe (volume noise stretched upward,
+    curling and thinning over 8 frames), lit by the sun from the game's camera; 64 px, its foot at (32, 52)."""
+    frames = []
+    for k in range(8):
+        q = k / 7
+        sc = scene(64, 64, "game", light=False, samples=samples)
+        sc.camera.data.shift_y = (52 - 32) / 64
+        R = 0.22 + 0.14 * q
+        bpy.ops.mesh.primitive_cube_add(size=2.0)
+        dom = bpy.context.active_object
+        dom.scale = (R, R, R * 2.0)
+        dom.location = (0, 0, R * 1.6 + 0.12 * q)
+        m, nt, out = nodes("rot")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (1.0, 1.0, 0.45)
+        mp.inputs["Rotation"].default_value = (0, 0, q * 1.2)
+        nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.noise_dimensions = "4D"
+        nz.inputs["Scale"].default_value = 2.6
+        nz.inputs["Detail"].default_value = 6.0
+        nz.inputs["Roughness"].default_value = 0.62
+        nz.inputs["Distortion"].default_value = 0.6
+        nz.inputs["W"].default_value = 3.1 + q * 0.8
+        nt.links.new(mp.outputs[0], nz.inputs["Vector"])
+        ln = nt.nodes.new("ShaderNodeVectorMath")
+        ln.operation = "LENGTH"
+        nt.links.new(tc.outputs["Object"], ln.inputs[0])
+        fall = math_node(nt, "SUBTRACT", 1.0, ln.outputs["Value"])
+        dens = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", nz.outputs["Fac"], 0.52), 3.0),
+                         math_node(nt, "MULTIPLY", fall, 0.9))
+        dens = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", dens, 0.15, clamp=True), 30.0 * (1 - q) ** 1.2 + 4.0)
+        vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+        vol.inputs["Color"].default_value = (*lin((0.3, 0.42, 0.2)), 1)   # a wet marsh green, dull
+        vol.inputs["Anisotropy"].default_value = 0.2
+        nt.links.new(dens, vol.inputs["Density"])
+        nt.links.new(vol.outputs[0], out.inputs["Volume"])
+        dom.data.materials.append(m)
+        frames.append(render(sc, "rot_%d" % k))
+    return hstack(frames)
+
+
+def fx_runes_tithe(samples):
+    """The Tithe runes (ladders2.py's TITHE: crystals and knots): five 64 px cells, row 0 with its glow, row 1 the
+    core (as Fury's), the stroke clean (no grain: salt, not heat)."""
+    strokes = rune_strokes("TITHE")
+    return flat_glyphs(5, 64, lambda k: strokes[k], 1.9, samples)
+
+
 # ---------------------------------------------------------------- the slots
 FX = {   # slot -> (builder, in the card's draft)
     "sweep": (fx_sweep, True),
@@ -1526,10 +2018,20 @@ FX = {   # slot -> (builder, in the card's draft)
     "ash_front": (fx_ash_front, True),
     "ash_back": (fx_ash_back, True),
     "runes_cinders": (fx_runes_cinders, True),
+    # the Saltbinder (T119); the draft: Salt Charm with its burst, the Captain rising, the hands (all of them)
+    "charm": (fx_charm, True),
+    "shards": (fx_shards, True),
+    "runes_tithe": (fx_runes_tithe, True),
+    "rot": (fx_rot, True),
+    "drop": (fx_drop, True),
+    "salt_ring": (fx_salt_ring, True),
+    "pool": (fx_pool, True),
+    "hand": (fx_hand, True),
 }
 LIGHT = {"sweep", "runes_fury", "bolt", "column", "spikes", "glow", "spark", "sigils", "ring", "ring_outer",
-         "fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "runes_cinders"}
+         "fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "runes_cinders", "charm", "runes_tithe"}
 ASHCALLER = ["fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "burnt", "ash_front", "ash_back", "runes_cinders", "sigils"]
+SALTBINDER = ["charm", "shards", "runes_tithe", "rot", "drop", "salt_ring", "pool", "hand", "sigils"]
 
 
 def contact_sheet(paths, out):

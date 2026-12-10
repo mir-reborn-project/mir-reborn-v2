@@ -22,7 +22,7 @@ const CASES := [
 	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Firebolt, Wildfire, Cinders 3"],   # T118b: on the floor, so the splash lands on it
 	["ashcaller", "flashfire", ["wide_ring"], 5, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Flashfire, Wide Ring, power move"],
 	["ashcaller", "ash_ward", ["burning_ward"], 0, [], "Ash Ward, Burning Ward"],
-	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(4, -4)], "Salt Charm, power move"],
+	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(5, 0)], "Salt Charm, power move"],   # T119: on the floor, so the burst shows
 	["saltbinder", "brine_mend", ["salt_circle"], 0, [], "Brine Mend, Salt Circle"],
 	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
 	# T119b: each power move beside its normal cast (the power colour only on the empowered cast)
@@ -32,9 +32,11 @@ const CASES := [
 	["ashcaller", "firebolt", ["wildfire"], 5, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Firebolt, Wildfire, power move"],
 	["ashcaller", "flashfire", ["wide_ring"], 3, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Flashfire, Wide Ring"],
 	["ashcaller", "ash_ward", ["burning_ward"], 5, [], "Ash Ward, Burning Ward, power move"],
-	["saltbinder", "salt_charm", ["marsh_rot"], 3, [Vector2i(4, -4)], "Salt Charm"],
+	["saltbinder", "salt_charm", ["marsh_rot"], 3, [Vector2i(5, 0)], "Salt Charm"],
 	["saltbinder", "brine_mend", ["salt_circle"], 5, [], "Brine Mend, Salt Circle, power move"],
 	["saltbinder", "bind_drowned", ["grasping_deep"], 0, [], "Drowned Captain"],
+	# T119: Grasping Deep's hands (crew.gd grabs once five sailors are up; here fx.hands is called on each foe)
+	["saltbinder", "hands", ["grasping_deep"], 0, [Vector2i(2, 0), Vector2i(3, 1)], "Grasping Deep's hands"],
 ]
 const MOMENTS := [0.1, 0.32]
 var pw_seen := 0               # parts in the power colour at the first moment
@@ -117,7 +119,13 @@ func _process(delta: float) -> bool:
 			next_at = t + 0.4
 		elif phase == 1:
 			made = g.fx.made
-			var ok: bool = g.use_ability(c[1])
+			var ok: bool = true
+			if c[1] == "hands":
+				for m: Dictionary in g.monsters:
+					if m["alive"] and g.cheb(m["pos"] - AT) <= 4:
+						g.fx.hands(m)
+			else:
+				ok = g.use_ability(c[1])
 			check(ok, "%s: cast" % c[5])
 			phase = 2
 			next_at = t + moments[0]

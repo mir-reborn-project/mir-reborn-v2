@@ -1,15 +1,15 @@
 {
- "card": "T119b",
- "run": 458,
+ "card": "T119",
+ "run": 460,
  "date": "2026-12-10",
  "areas": {
   "town plaza": {
    "calls": 254,
-   "tex": 79.0
+   "tex": 80.0
   },
   "forest": {
    "calls": 182,
-   "tex": 81.0
+   "tex": 82.0
   },
   "shore": {
    "calls": 199,
@@ -20,8 +20,8 @@
    "tex": 82.0
   },
   "barrows": {
-   "calls": 211,
-   "tex": 82.0
+   "calls": 201,
+   "tex": 83.0
   },
   "warrens": {
    "calls": 207,
@@ -40,8 +40,8 @@
    "tex": 56.0
   }
  },
- "logic": 1.14,
- "load": 518.2,
+ "logic": 1.05,
+ "load": 494.5,
  "web": 110,
  "history": [
   {
@@ -148,6 +148,13 @@
    "date": "2026-12-10",
    "calls": 254,
    "tex": 82.0
+  },
+  {
+   "card": "T119",
+   "run": 460,
+   "date": "2026-12-10",
+   "calls": 254,
+   "tex": 83.0
   }
  ]
 }

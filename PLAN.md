@@ -326,7 +326,9 @@ be as much like Mir as possible"); no new zones.
   of a dungeon, death sends you to town); three classes chosen on a start
   screen (owner, 2026-11-19: Sellsword, Ashcaller, Saltbinder, each with
   three talent trees, mana and a kill power; Milestones 11–12), each as a man
-  or a woman (Gate 11); both quest chains; levels 1–15 (T54 set the cap,
+  or a woman (Gate 11), each with a trainer in Saltmere who teaches four
+  abilities and three passives, talent trees that reshape them and stones
+  set into them (owner, 2026-12-07: `SKILLS.md`, T121–T127); both quest chains; levels 1–15 (T54 set the cap,
   T74 the XP table); the
   north-east wood's native animals (owner, 2026-11-21: deer, boar, hares
   and rooks that graze and run from you; T56–T58); a river valley from
@@ -951,6 +953,226 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
   and the rings' icons read in a fight, and does anything still look
   painted; texture memory (Later's line: the phone in the town)?
 
+### Skills: trainers, passives, talents and stones (owner request, 2026-12-07)
+
+Owner: "Passive abilities. Each class needs a trainer. Abilities need to be
+learned and not selected. Talent trees need to improve the abilities. Some
+kind of non ip infringing gem system should be used to augment the
+abilities so that they add things like poison/freeze/scorch. Damage done
+turning into self healing should be possible without it being an entire
+talent tree. Thought needs to be given to balance these out and create
+unique playing styles for each class/build." The design is `SKILLS.md`
+(written 2026-12-10, the spec for every card here); its numbers are
+weighed by `tools/balance.py` (nine builds, all within ±15% of each
+other). Asked (2026-12-10): "After Gate 14" (before the river valley and
+the mill), and a fourth ability for each class, "Yes, all three". So the
+v0.1 box grows by this system (below). Every card here:
+
+- takes its names and numbers from `SKILLS.md`; a deliberate change is
+  made in `SKILLS.md` and `tools/balance.py` first, and the card's Log row
+  carries `python3 tools/balance.py`'s verdicts (an OUT is fixed in the
+  card or is one Parking lot line);
+- keeps every ability's look and choreography in `fx.gd` (T117–T119's
+  renders) until T126–T127 render the new ones; new effects in T121–T125
+  are today's strips, tinted or reused (`sketch`);
+- runs in order, one at a time (each needs the one before).
+
+- [ ] **T121 Trainers and lessons** — model: top model (budget 60) —
+  `sketch`
+  - Why: the owner's points 1–3 (`SKILLS.md` sections 3–4).
+  - New `data/skills.gd`: `ABILITIES` (the nine abilities' rows move here
+    from `data/talents.gd` `TREES`, the same fields; `main.gd`'s
+    `talents.Data.find(<ability>)` calls follow them), `LESSONS` per class
+    (section 4's table; the three new abilities wait for T122), `PASSIVES`
+    (the nine, section 5's numbers), `RANKS` (120 and 400 points, the
+    lesson's level + 2 and + 5, +10% and +20% to the main number).
+  - New `skills.gd` (like `talents.gd`): lessons learned, training points
+    and rank per ability (points = the ability's base cooldown in seconds
+    for each cast that hits or takes effect, in `use_ability`), the main
+    number's factor, `ability_ids()` in lesson order (the HUD's rings, the
+    marked ability for kill power move here from `talents.gd`), saved to
+    `user://skills.json`. A rank-up is a banner and the level-up sound.
+  - The trainers: three `NPC_TYPES` kinds (`"train": <class>`), existing
+    sets recoloured as the boatman was; Brennick in the smithy's open
+    front, Wenna at the Chandler's Townhouse's door, Elowen at
+    Saltcooper's Cottage's door (`tools/town.py` `PEOPLE`, then
+    `python3 tools/gen_world.py`). A tap (`train_npc_at`, like
+    `shop_npc_at`) walks the hero over and opens new `train_ui.gd` (built
+    like `shop_ui.gd`): the lessons in level order, learned (rank, a bar
+    of points, "Mark for <power>"), learnable (price, Learn), locked
+    ("Level 8"); another class's trainer says one line and opens nothing.
+  - The passives in `main.gd` hooks: Heavy Hand (`hero_hit_monster`),
+    Hold the Line and Ashen Hide (`damage_hero`), Spoils of War and Tithe
+    of the Dead (`kill_monster`), Flame Script and Far Burning
+    (`use_ability`, `hero_roll`), Lingering Salt (`m["rot_t"]`), Brine
+    Blood (Brine Mend's rate, potions).
+  - `data/talents.gd`: each tree loses its ability row (today's rows 2–4
+    stay until T123); `talents.gd` `has(<ability>)` asks `skills`.
+  - Saves: a `talents.json` holding an ability id refunds every point and
+    learns, free, every lesson the hero's level allows, with a banner.
+  - Dev menu → Hero → "Learn all" (every lesson, rank 3).
+  - Test: new `tools/tests/skills.gd` (in `run_all.sh`): a lesson bought
+    at the trainer; refused below its level, without the gold, at another
+    class's trainer; a rank from points; each passive moves its number
+    (one check each); lessons and ranks survive a save and load; an old
+    `talents.json` migrates. `playthrough.gd` and `classes.gd` learn in
+    place of buying ability talents. All tests pass.
+  - Images: the Training panel open beside Brennick, viewed once.
+  - Files: new `data/skills.gd`, `skills.gd`, `train_ui.gd`,
+    `tools/tests/skills.gd`; `data/talents.gd`, `talents.gd`,
+    `abilities.gd`, `talent_ui.gd`, `hud.gd` (`rebuild_skills`' list),
+    `main.gd` (the hooks above, `decide_hero_action`), `tools/town.py`,
+    `data/world_saltmere.gd` (generated), `dev_menu.gd`,
+    `tools/tests/` (`playthrough.gd`, `classes.gd`, `run_all.sh`),
+    `CLAUDE.md` (the code map).
+
+- [ ] **T122 The three new abilities** — model: Sonnet (budget 45) —
+  `sketch`
+  - Sunder, Cinder Step and Bitter Mark (`SKILLS.md` section 5) in
+    `data/skills.gd` (`ABILITIES`, `LESSONS` at level 10), `abilities.gd`
+    `use` and `main.gd` `use_ability`: Sunder plays the Attack clip on one
+    foe in reach, double under 30% HP; Cinder Step picks the free tile up
+    to its reach away from the nearest foes and lands the hero there (no
+    walk), the tile left smoulders 3 s; Bitter Mark sets `m["mark_t"]`,
+    `hurt_monster` adds 20% from every source while it lasts (the crew's
+    blows too) and the salt ticks 25% a second.
+  - `fx.gd`, today's strips: Sunder Cleave's sparks and `fx_cracks`;
+    Cinder Step `fx_dust` greyed and the ash strands at both ends,
+    `fx_burnt` under the smoulder; Bitter Mark a glyph of `fx_runes_tithe`
+    over the foe. The HUD's fourth ring (its spot exists).
+  - Test: `classes.gd`: each hits, moves or marks as written, the mark
+    raises a crew blow; all tests pass.
+  - Images: Bitter Mark on a foe with the four rings, viewed once.
+  - Files: `data/skills.gd`, `abilities.gd`, `main.gd` (`use_ability`,
+    `hurt_monster`), `fx.gd`, `tools/tests/classes.gd`.
+
+- [ ] **T123 The talent trees** — model: Sonnet (budget 45) — `sketch`
+  - `data/talents.gd`: `SKILLS.md` section 5's nine trees, four rows; row
+    2 is a fork (two talents with `"fork"`; buying one locks the other
+    until a Reset, `talents.gd` `can_buy`); `talent_ui.gd` draws a fork
+    side by side, the locked one dimmed.
+  - Each talent's change where its ability is decided (`abilities.gd`,
+    `main.gd`, `crew.gd` for the Binding tree), named getters as today
+    (`reaper()`, `wildfire()`, …). Monsters' damage over time becomes one
+    list (`m["dots"]`: kind, damage a second, time left), Marsh Rot's
+    `rot_t` with it, for Deep Cut, Searing Mark and Burning Ground.
+    Cleave strikes the three in front (EFFECTS.md), Reaper every foe
+    within 2. Iron Call turns the foes within 3 on the hero (engaged, a
+    path to him); Backdraft moves each foe hit one tile away if free.
+  - The numbers of section 9's "What moved" (`data/classes.gd`
+    `hp_per_level`, `main.gd` `max_hp`; the abilities in `data/skills.gd`).
+  - Test: `classes.gd`: a fork locks its pair; each row 4 changes what it
+    says (one check each). All tests pass.
+  - Images: the talent panel with a fork taken, viewed once.
+  - Files: `data/talents.gd`, `talents.gd`, `talent_ui.gd`,
+    `abilities.gd`, `main.gd`, `crew.gd`, `data/classes.gd`,
+    `data/skills.gd`, `tools/tests/classes.gd`.
+
+- [ ] **T124 Stones** — model: top model (budget 70) — `sketch`
+  - Why: the owner's points 5–6 (`SKILLS.md` sections 6–7).
+  - New `data/stones.gd` (the six, three grades, section 6's numbers; the
+    leech cap) and 18 items in `data/items.gd` (`slot: "stone"`, `stone`,
+    `grade`, `value` 40 / 120 / 300); Den Mother's Fang `"leech": 0.04`.
+  - Sockets in `skills.gd` (`settings`: ability or `"strike"` → stone
+    items; one at ranks 1–2, two at 3, one on the Strike; one of a kind a
+    ring; saved). The talent panel's top row: the four rings and the
+    Strike with their gold settings; tap one, pick a stone from the bag;
+    out of combat only.
+  - New `stones.gd`: `on_hit(source, m, dmg)` for every ability hit, the
+    Strike, the crew's blows and the mark's salt; `on_cast` (Hagstone's
+    barrier, taken first in `damage_hero`); poison doses (5 at most),
+    scorch and its burst at death (`kill_monster`), chill (`slow_t`, bites
+    slower too) and freeze (`stun_t`; never a boss), shock's arc, leech
+    within the cap. `data/monster_types.gd` `"resist"` (section 6's
+    table).
+  - Drops: `data/items.gd` `LOOT` (section 6's rates; Old Ember a cut,
+    Vael a polished; an elite's extra roll may be a stone one grade up);
+    `data/quests.gd`: Hale's "Into the Warrens" a rough Bloodstone,
+    Tolvar's "Cold Lights" a rough Rime Pearl.
+  - Looks (`sketch`): the statuses as tints in `monster_tint` and today's
+    strips; the HUD's rings show their stones as small cabochons on the
+    rim (`hud.gd`); the six icons rendered in Blender
+    (`tools/render_items.py`, as every item icon is; a grade is the
+    stone's size and finish).
+  - Test: new `tools/tests/stones.gd` (in `run_all.sh`): each rider on a
+    gym dummy within 1 of section 6's numbers; one of a kind; sockets by
+    rank; the leech cap; a resist; no freeze on a boss; settings survive a
+    save; a forced loot roll drops a stone. All tests pass.
+  - Images: the talent panel with stones set beside a frozen, poisoned
+    foe, viewed once.
+  - Files: new `data/stones.gd`, `stones.gd`, `tools/tests/stones.gd`;
+    `data/items.gd`, `data/monster_types.gd`, `data/quests.gd`,
+    `skills.gd`, `talent_ui.gd`, `hud.gd`, `inventory.gd`, `main.gd`
+    (hooks), `crew.gd`, `fx.gd` (tints), `items/`,
+    `tools/render_items.py`, `tools/tests/run_all.sh`, `CLAUDE.md`.
+
+- [ ] **T125 Builds: the Dev menu's nine and their test** — model: Sonnet
+  (budget 40) — `sketch`
+  - New `data/builds.gd`: `SKILLS.md` section 8's nine builds at level 15
+    and at 8 (one tree to row 3, rough stones, the lessons and ranks the
+    level allows).
+  - Dev menu → Hero → Build: one of the nine at 8 or 15 sets the class
+    (and its look), level, lessons, ranks, talents and stones (given and
+    set), so the owner can play each from the phone.
+  - New `tools/tests/builds.gd` (in `run_all.sh`, under a minute
+    headless): a bot plays each build in a gym (`data/gyms.gd`: six foes
+    of 12 H round the hero, a boss of 200 H that bites, H the build's own
+    average hit), casting in its order and swinging between; prints Boss
+    s, Pack s and HP lost for each, at 8 and 15; fails if a build dies or
+    a fight takes three times the median. Where it and `tools/balance.py`
+    differ by more than 25%, one Parking lot line.
+  - Images: the Dev menu's Build list, viewed once.
+  - Files: new `data/builds.gd`, `tools/tests/builds.gd`; `dev_menu.gd`,
+    `data/gyms.gd`, `tools/tests/run_all.sh`, `tools/balance.py` (if a
+    number moved), `CLAUDE.md` (the test table).
+
+- [ ] **T126 The new abilities' effects, rendered** — model: top model
+  (budget 80) — `final`
+  - After T119 (`tools/render_fx.py` has all three classes). Gate 13d's
+    rules for T117–T119 hold (above: Blender, the game's camera, light as
+    emission on black, the physical layer with the sun, the slot names,
+    `fx/` under 8 MB in all, judged in motion, the art lead then the
+    owner, at most three draft rounds, "Art cards").
+  - Sunder: a heavier smear than Cleave's, straight down, and the floor
+    breaking under it (`fx_cracks`' stone, deeper); Cinder Step: the hero
+    collapsing into ash and blooming out of it (`fx_ash_*`'s strands, a
+    rendered ash burst), the smouldering patch; Bitter Mark: a Tithe glyph
+    in salt over the foe and a salt crust creeping on it. The new forks
+    and capstones where today's strip does not fit: Iron Call's roar
+    (Battering Ram's ring, bigger), Leaping Flame's leap, Burning
+    Ground's floor of fire, Backdraft's push, Salt Shards' burst, Creeping
+    Blight's creep, Deep Cut's bleed, Thorned Skin.
+  - Draft: Sunder, Cinder Step, Bitter Mark: `tools/mockups/fx_new_draft.png`.
+  - Test, Images (`tools/mockups/fx_new.png`) and Files as T117.
+
+- [ ] **T127 The statuses' effects and the new icons** — model: top model
+  (budget 60) — `final`
+  - The six statuses of `SKILLS.md` section 6 rendered (`render_fx.py`):
+    poison's drips and sheen, scorch's embers, chill's rime, the frozen
+    shell (Iron Skin's `stone_ghost` with ice in place of stone, its own
+    `ICE_CODE`), shock's arc, leech's motes, Hagstone's sigil (a row of
+    `fx_sigils`), bleed's drops; each reads on a fox, a Bones and a boss.
+  - Icons as T120's (`tools/render_icons.py`): the three new abilities
+    and the nine passives (the passives in a smaller round frame in the
+    Training panel, never on the HUD).
+  - Draft: the statuses on three foes and the twelve icons in the HUD and
+    the Training panel: `tools/mockups/status_draft.png`; the art lead,
+    then the owner.
+  - Test: `stones.gd`, `fx.gd` pass; `perf_render.gd` under budget.
+  - Images: `tools/mockups/statuses.png`, viewed once.
+  - Files: `tools/render_fx.py`, `tools/render_icons.py`, `fx/`, `ui/`,
+    `fx.gd`, `hud.gd`, `train_ui.gd`, `tools/mockups/status*.png`.
+
+- [ ] **GATE 15** — owner plays the three classes on the phone: from a new
+  save to level 8 or so (do the trainer's visits, the prices and the ranks
+  feel like Mir's; does each class play differently from level 1), then
+  the nine builds from the Dev menu (Hero → Build) in the Warrens and the
+  Hollow Deep. Play notes: which builds feel strongest and weakest (the
+  model says all within ±15%); does each play the way `SKILLS.md` section 8
+  says; do stones drop often enough and is swapping them worth it; is
+  leech too strong or too weak; do the statuses and the new effects read
+  in a fight.
+
 ### The river valley and the mill (owner request, 2026-12-04)
 
 Owner: "I would like to add a tiled roof mill further up a river valley,
@@ -963,7 +1185,8 @@ scarp, ~28 s by any way): "Im happy for anything beyond the town to be
 completely changed to accommodate this. The green area around the town
 can be expanded if necessary." Roof: "Clay pantiles". When: "After Gate
 13d" (the re-render cards first); Gate 13d (owner): the abilities and
-the dungeons first, so after Gate 14. What the map holds today (measured on
+the dungeons first, so after Gate 14; 2026-12-10 (owner): the skills
+(T121–T127) first, so after Gate 15. What the map holds today (measured on
 `data/world_saltmere.gd`, 8 directions, 0.18 s a tile): the river is
 9-19 s from the gates and meets the sea at x 220, 50 tiles east of the
 town; the road north reaches the river meadows in ~60 tiles, so no point
@@ -1166,8 +1389,9 @@ in them is 30 s away; the Warrens' mouth is 163 tiles (29 s).
   first few levels on, their meat and skins taken in repeatable trade
   quests (the "bring me N" kind above). Today's packs keep their spread
   ("distribution feels fun but not like mir. I dont mind the poe packs").
-- Talents: a balance pass only if a later gate reports a best tree
-  (Gate 11: the classes are "distinct and fair").
+- Talents: `SKILLS.md`'s model (`tools/balance.py`) and T125's
+  `builds.gd` keep the nine builds fair; a balance pass only if a gate
+  reports a best build (Gate 11: the classes are "distinct and fair").
 - More draw-call room if a gate needs it (measured 2026-11-21 in the Hollow Deep): the HUD
   layer costs 86 draw calls on every map (T45). (T61 put each wall block in one draw call: the Hollow Deep 337 → 205.)
 - The palette out (owner, Gate 13c: "No perceived change", twice; off for
@@ -1240,6 +1464,10 @@ in them is 30 s away; the Warrens' mouth is 163 tiles (29 s).
 - Gathering (owner, Gate 13b: "Good collection from tree chopping etc."):
   chopping trees and other collecting, for trade; a new system.
 - Talents: a fourth tree or more ranks if the level cap rises.
+- Stones (`SKILLS.md` section 11): cutting three into one of the next
+  grade (a jeweller in town); stones set into gear; monsters' statuses on
+  the hero (a poisoning bite) and what cures them; a trainer's own render
+  and lines (STORY.md's voice).
 - A Saltbinder familiar, the Crypt Keeper (owner, 2026-11-30; working name):
   raises up to five skeletons and tanks for them, hands grab from the floor
   with five up, Bone Link; a debuff-stacking build. It needs new systems

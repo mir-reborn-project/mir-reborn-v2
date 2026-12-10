@@ -949,7 +949,10 @@ two CC0 packs (Kenney's smoke, OpenGameArt's fire). Every card here:
   long from a new save to both bosses dead and both chains done (this sets
   v0.1's length)? And the abilities (T117–T120): do the rendered effects
   and the rings' icons read in a fight, and does anything still look
-  painted; texture memory (Later's line: the phone in the town)?
+  painted; texture memory (Later's line: the phone in the town)? Then the
+  owner's four ideas (T121–T124, "The owner's four ideas" below): the
+  review asks their open points, checks each against the v0.1 box and
+  gives each its place in the queue.
 
 ### The river valley and the mill (owner request, 2026-12-04)
 
@@ -1084,6 +1087,256 @@ in them is 30 s away; the Warrens' mouth is 163 tiles (29 s).
   - Images: the draft sheet; the final shot of both wrecks.
   - Files: `tools/render_props3d.py`, `tools/gen_world.py`, `data/world_saltmere.gd`, `data/props.gd`,
     `tiles/saltmere/prop_ship_0.png` and its `shadow_`, `tools/style_ledger.json`, `tools/mockups/t104b_*.png`.
+
+### The owner's four ideas (owner, 2026-12-10; placed in order at Gate 14)
+
+Owner (2026-12-10): "Three cards to be further discussed and placed in
+order to be decided" (four came). Each is written as a card and is
+**HELD for Gate 14: do not start**. The review asks the owner the card's
+open points (each has a recommended answer, "rec."), checks it against
+the v0.1 box and gives it its place in the queue. Suggested order for
+that review:
+
+1. **T121** first: small, stands alone, no new art.
+2. **T124**, with Gate 14's deep-floor monster cards (Later).
+3. **T123**, which needs three things first: T119's rise and hands, real
+   gauntlets to calibrate on (T72–T73), and T124's arms, so a turned
+   Bones keeps its blade.
+4. **T122** last: outside the box as it stands. If it comes in, it goes
+   after the valley and the mill (T115–T116), since all three reopen the
+   town's edge and the province.
+
+- [ ] **T121 The town seen from inside** — model: Sonnet (budget 45) — `final` — HELD for Gate 14: do not start
+  - Owner: "When inside a building the external view without animation
+    is shown around the outside with reduced opacity."
+  - What: in Saltmere's interiors (the eight rooms of `data/interiors.gd`
+    `LIST` and the Tarred Gull), the town round the building is drawn
+    round the room, still and dimmed, so the hero sees where he is. Today
+    the room floats on black.
+  - How (rec.: a still taken at the door): when `check_portal` takes a
+    portal into an interior, hold off `load_map` for one frame and hide
+    the HUD, the hero, and the building's own slices, shadow and lantern
+    (rec.: its walls go, so the room stands in the gap they leave). Wait
+    for `RenderingServer.frame_post_draw`, read the frame
+    (`get_viewport().get_texture().get_image()`, halved: ~2 MB) with the
+    camera's position, then load the room. A new `outside_view.gd` (a
+    Node2D, built in code like `boat.gd`) keeps the still while the map
+    is an interior:
+    - drawn under the room's ground, placed by the footprint's top-left
+      (`LIST`'s `x0`, `y0`; the inn's from `maps.gd`), so the room's walls
+      stand where the building's did;
+    - at `OUTSIDE_ALPHA` 0.4 over black (a tweak in the Dev menu);
+    - lit once only: it was lit when it was taken, so it stays out of the
+      lighting pass's darkness (or that darkness is taken off it).
+
+    Nothing in it moves. Leaving frees it.
+  - Not chosen: keeping the town built under the room (`world.gd` holds
+    one map); each house's surroundings rendered offline as PNG slots (a
+    day and a night still for nine rooms: art and memory). A save resumed
+    inside a room (`resume_position`) has no still: rec. black, as today
+    (it is rare).
+  - Test: `tools/tests/inside_view.gd` enters a cottage and the inn and
+    checks that the still exists, is placed by the footprint and is freed
+    on leaving; `run_all.sh` passes; draw calls +1 at most.
+  - Images: one shot inside the Netmender's Cottage by day.
+  - Files: `outside_view.gd` (new), `main.gd` (`check_portal`, a hook),
+    `world.gd` (`load_map_def`, a hook), `data/interiors.gd`,
+    `tools/tests/inside_view.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
+  - Open (Gate 14):
+    - how dim: rec. 0.4, then by eye;
+    - the building's own walls: hidden in the still (rec.), or kept as a
+      ghost;
+    - the lighthouse's light room: rec. black, since a still from its door
+      is not the view from the top.
+
+- [ ] **T122 The trade road, its patrols and the barracks** — three cards when it starts — HELD for Gate 14: do not start
+  - Owner: "Some kind of trade route, not too busy, going from the fishing
+    village towards an exit on the map. Guards patrol infrequently. A
+    barracks at the edge of the town that heroes can't enter without
+    permission. Barracks to be in its own fenced-off area abutting the
+    town."
+  - The fence: outside the v0.1 box as it stands. It adds a new building
+    kind, a compound beside a town that passed at Gate 13d, and people
+    walking the province. Gate 14 either moves it in or sends it to v0.2
+    with the coastal road it leads to.
+  - **T122a The road and who walks it** — Sonnet (budget 45) — `sketch`:
+    - The way out (rec.): the Rockfall pass (128, 10). It is the
+      province's one way out already drawn, on the full map too, and
+      today's roads reach it (`gen_world.py` `ROADS`: the road north, the
+      Hollow track, the track to the rockfall). The fall is cleared to a
+      cart-wide gap between the fallen stones, with the map's edge past it
+      (where v0.2 joins the next zone). The other way out: the coast road
+      east (`town.py` `EAST_ROAD`) on to the province's east edge, the
+      start of v0.2's coastal road; it needs a new road through the east's
+      sea cliffs.
+    - The route: a waypoint list (`data/routes.gd`, new, written by
+      `gen_world.py` from `ROADS`) from the market out of the north-east
+      gate to the pass, ~280 tiles.
+    - Traders: two at a time, a pedlar and a carrier: townsfolk figures
+      recoloured, with Odric's pack, like the boatman (no new art). A pair
+      sets off every `TRADE_EVERY` 240 s, one way or the other, at a
+      walking pace. They come out of the Harbour Warehouse's door and fade
+      at the pass. Monsters let them be (scenery, like the villagers; no
+      escort quest). A tap gives a line.
+    - Patrols: two sentries leave the barracks every `PATROL_EVERY` 360 s,
+      walk the road out to the crossroads gibbet (164, 114) and back, and
+      kill monsters within 3 tiles of the road the way the gate sentries
+      do (`update_npcs`). NPCs are map-wide; far from the hero they walk
+      on along their list without drawing (`AI_SLEEP`), and a monster in
+      an unbuilt sector isn't there, so they only fight near the hero.
+    - Test: `tools/tests/trade_road.gd`: a trader runs the route end to
+      end, a patrol leaves and comes back, and a monster by the road dies
+      to a passing patrol.
+  - **T122b The barracks and its yard** — top model (budget 80) —
+    `final`, an art card ("Art cards": the Surveyor, then Weatherby):
+    - Where (rec.): outside the north-east gate, against the rampart's
+      outside west of the road north, so the patrols set out on the road
+      inland and the yard abuts the town; about 14 × 10 tiles.
+    - Inside its fence: the fence is the rampart's own stakes and rails
+      (`render_rocks.py` `RAMPART`), with one gate (a `rampart_gate_*`
+      piece) and a sentry at it. The barracks is a new kit piece
+      (`render_buildings.py` `KIT`: a long timber hall, `board_roof` like
+      the work buildings, daub between dark timbers: one look). Round it,
+      a drill yard with a pell and a weapons rack (`render_props3d.py`)
+      and a trough.
+    - Files: `tools/town.py`, `tools/gen_world.py`; `town_view.gd` and
+      `rocks.gd` extended.
+  - **T122c Leave to enter** — Sonnet (budget 30) — `sketch`:
+    - Until the hero has leave, the yard's gate refuses him: its tile is
+      blocked for him only, and the sentry says "No one passes without the
+      Captain's leave."
+    - Leave comes with (rec.) the end of the Warrens' quest chain.
+    - Inside stands the guard's captain, a new NPC in the sentry's set;
+      what he offers is an open point.
+  - Open (Gate 14):
+    - v0.1 or v0.2: rec. v0.2. If the owner wants the province busier now,
+      T122a alone, the cheapest and with no new art.
+    - which way out: rec. the Rockfall pass;
+    - where the barracks stands: rec. outside the north-east gate;
+    - what leave is for, i.e. what inside is worth the hero's while:
+      bounties on the road's monsters (Later's "Hunting near town", the
+      "bring me N" kind), a trainer, a guarded chest, or nothing yet with
+      the gate closed until v0.2. Rec. the bounties, with Later's quests.
+    - how often traders and patrols go: rec. 4 and 6 min, then by eye.
+
+- [ ] **T123 Press Gang: the crew turn the dead** (working name) — model: Sonnet (budget 50) — `sketch` (the monsters' own sprites, tinted: no new art) — HELD for Gate 14: do not start; after T119, T72–T73 and T124
+  - Owner: "Drowned captain's skeletons with a talent point can turn
+    anything (except elites) to their side at the mob's death. Mobs become
+    zombie versions. Slower and with a sliver of life. This needs to be
+    calibrated so that in a gauntlet it can clear the room like a wave
+    without burning through an entire floor of a dungeon. Health bar
+    changes colour to show new undead lifebar."
+  - The talent: a fifth in the Binding tree (`data/talents.gd`
+    `binding`, after `grasping_deep`), `press_gang`, max 1, needs
+    `bind_drowned`.
+  - The rule: a monster that isn't an elite or a boss, killed by a sailor
+    (the owner's words; rec. the Captain's own kills and the turned's too:
+    the wave), rises where it fell 0.8 s later as a turned one. It is an
+    NPC of kind `turned` in `crew.gd`, run by `update_thrall` like the
+    sailors, in the monster's own set, scale and clips, drained to
+    `TURNED_TINT` (grey-green), out of `fx.rise`'s black water.
+    - Slower: it steps at twice the monster's step time and attacks at
+      1.3x its attack time.
+    - A sliver of life: `turned_hp` is 0.3 of the monster's max HP and
+      drains to nothing over `turned_life` 12 s, so its bar runs down as
+      you watch.
+    - Its blows: `turned_mult` 0.5 of the monster's own damage.
+  - The brake (a gauntlet goes, a floor doesn't):
+    - at most `turned_max` 6 are up; a seventh crumbles the oldest;
+    - none strays past `turned_leash` 6 tiles from the Captain: they stop
+      and turn back;
+    - all crumble when the Captain sinks. He lasts 40 s on a 45 s
+      cooldown, so the wave can't outlast him, and he has to be walked to
+      the room;
+    - elites (the gauntlet's guardian), bosses and the crew never turn.
+  - What it doesn't change: the monster's loot and XP come at its first
+    death, as now; the turned one drops nothing and gives nothing. Its
+    respawn and T70's floor memory run from that first death. The turned
+    don't count as sailors for Grasping Deep.
+  - The bar: a turned one's HP bar is drawn in `TURNED_BAR` (rec. the
+    crew's sea-green, Color(0.45, 0.8, 0.72), clear of the hero's green
+    and the monsters' red), with its name in the same colour; a tweak in
+    the Dev menu.
+  - Calibration: `tools/tests/classes.gd` "PASS press gang", in T70's
+    `gym_floor2` gauntlet. The Captain, called at the room's edge with
+    five sailors up:
+    - clears the gauntlet (all but its guardian) within his 40 s;
+    - touches no monster farther than 16 tiles from `>`;
+    - never has a turned one more than 6 tiles from him;
+    - leaves none of them standing once he sinks;
+    - and the floor's respawn timers run from the first deaths.
+
+    The numbers above move until the test passes; after that the owner
+    tunes them by eye (Tweaks).
+  - Images: one shot of a wave mid-gauntlet.
+  - Files: `crew.gd`, `data/talents.gd`, `main.gd` (the kill hook, the
+    bar's colour), `fx.gd` (a crumble, if `sink` won't do),
+    `tools/tests/classes.gd`, `CLAUDE.md`.
+  - Open (Gate 14):
+    - do the turned's own kills turn too: rec. yes, since that is the wave,
+      and the cap and the leash bound it;
+    - how long they last: rec. 12 s;
+    - the bar's colour: rec. sea-green;
+    - the name: working name Press Gang.
+
+- [ ] **T124 Bones with their own arms** — model: top model (budget 70) — `final`, an art card ("Art cards"; character sets render here, ~10 min a set) — HELD for Gate 14: do not start
+  - Owner: "Skeletons need some individuality: sword and shield, axe,
+    greatsword etc. Slightly different hit rates but DPS levelling out.
+    Perhaps some other way of distinguishing them, like a hat, some cuffs.
+    Not fully clothed though."
+  - Who: the three users of the `skeleton` set: the Warrens' Restless
+    Bones, the Hollow Deep's Barrow Bones, and (rec.) the Captain's
+    sailors.
+  - Arms: `data/monster_types.gd` `ARMS`; a kind's `"arms"` lists which.
+    Each spawn picks one by its tile's seed and keeps it on its dict, so
+    it is the same Bones when its sector is rebuilt or its floor
+    remembered. DPS (mean damage ÷ attack time) stays within 5% of the
+    kind's:
+
+    | Arms | Attack | Damage |
+    |---|---|---|
+    | sword and shield | 1.5 s (the kind's) | ×1.0 |
+    | axe | 1.8 s | ×1.2 |
+    | greatsword, two hands | 2.4 s | ×1.6, a longer tell |
+
+    The greatsword's long wind-up is the one to step away from; the sword
+    is the steady one. Rec.: the shield doesn't block, since a block would
+    break "DPS levelling out".
+  - Looks:
+    - the blade from `render_chars.py` `WEAPONS` (T113's swept
+      `blade_mesh`, iron and bronze worn bright at the edges) in the rig's
+      right hand (`attach()`); the shield (wood, a rotted rim) on the left
+      forearm;
+    - at most two worn things each, never a full outfit. The Bones wear
+      grave goods: a dented open helm or a leather cap, iron cuffs, a
+      rotted belt with a rag of cloth. Rec. for the sailors, the sea's: a
+      knotted head-scarf or a rotted tricorn, rusted manacles, a cutlass,
+      a boat hook;
+    - photographed materials, sun-lit (STYLE.md).
+  - Clips: the boneman's own (Idle, Run, Attack, Death). In the draft the
+    greatsword swings in his one-handed Attack at 0.6 speed (rec.); a
+    two-handed swing keyed on his rig comes only if the owner or Weatherby
+    sends it back.
+  - Memory (texture memory is at WARN, 80 MB). Rec.: layers like the
+    hero's (`hero_look.gd`: a body set with a weapon set drawn over it):
+    the boneman once, and each arms-and-garb as an overlay set (mostly
+    empty, cropped). Whole sets per variant would cost ~4 MB each in
+    VRAM. Only the variants an area spawns load.
+  - Draft: the three looks (six with the sailors') beside today's Bones,
+    from the game camera: `tools/mockups/t124_draft*.png`. Then the art
+    check, Weatherby, the owner.
+  - Test: a check in `tools/tests/` that each kind's arms hold DPS within
+    5% and that a floor spawns a mix; `run_all.sh` passes; `perf_render.gd`
+    within budget.
+  - Files: `tools/render_chars.py`, `tools/pack_sprites.py`,
+    `sprites/skeleton*`, `data/sprites.gd`, `data/monster_types.gd`,
+    `main.gd` (the overlay layer, as the hero's), `crew.gd` (the sailors'
+    arms), `tools/style_ledger.json`, `CLAUDE.md`.
+  - Open (Gate 14):
+    - which arms: rec. the three; a spear or paired knives as a fourth?
+    - the sailors too: rec. yes;
+    - names: rec. one name a kind, the arms say the rest;
+    - the greatsword's swing: rec. the draft's slow swing first.
 
 ### Later (decided at a gate, not before)
 

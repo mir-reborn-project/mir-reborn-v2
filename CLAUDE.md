@@ -54,6 +54,12 @@ its "One look" rule). Finished milestones and older Log rows are in
   for gold at a level and ranked by use, trees with a fork in every one, six stones set into abilities, a
   leech cap, nine named builds); `tools/balance.py` weighs the builds. PLAN's T121–T127 and Gate 15, after
   Gate 14 (owner, 2026-12-10).
+- Dungeons (owner, Gate 14: "Floors arnt big enough. Walls need a proper texture ... Not enough character"):
+  floors of about 150×150 with runs twice as wide and one more floor in each dungeon. The walls become rendered
+  pieces like the rock kit; Weatherby found today's to be 0.9 m code-drawn boxes with a flat lid, "a low garden
+  brick wall". Each floor gets its own look, clutter, landmark rooms and monsters of its own. Room in memory and
+  the build comes first. PLAN's T132–T138 and T107b, after Gate 15; Gate 16 times v0.1's length. Then the river
+  valley, then the owner's four ideas (all in v0.1: PLAN's T128–T131, Gate 17).
 - Style (owner, 2026-12-03): `STYLE.md` and its board `tools/mockups/style_board.png`
   (`tools/style_board.py`) are the look all world art is held to: rendered in Blender
   from photographed materials, worn and muted, one sun, real size; nothing painted in
@@ -527,7 +533,7 @@ Rebuild order:
 7. `gen_ui.py` → `ui/` (UI art in stone and gold, procedural ornaments;
    sizes match `tools/mockups/ui_preview.gd`). Fonts in `fonts/`
    (Marcellus SC, Spectral; OFL licences beside them).
-   `render_icons.py` (T120, Blender) → `ui/icon_<id>.png`, the nine abilities' runes (owner: "rune art that shows pictorial representation of the ability"): each rune's strokes (`ICONS`) cut as a groove into a disc of dark stone (Poly Haven's `rock_face_03` photo and displacement) and inlaid with worn gold, one sun from the upper left, the groove's floor faintly lit in the class's colour; 224 px (2x the big ring's 111 px icon), ~5 s an icon at 64 samples; `--only <ids>`, `--sheet out.png` (each in the big and the small ring); `S(..., hollow=True)` cuts a stroke's inside deep and dark (the skull's sockets); the Drowned Captain's rune is `CAPTAIN_HAT` ("tricorn", "patch", "none": still open with the owner, PLAN's Parking lot).
+   `render_icons.py` (T120, Blender) → `ui/icon_<id>.png`, the nine abilities' runes (owner: "rune art that shows pictorial representation of the ability"): each rune's strokes (`ICONS`) cut as a groove into a disc of dark stone (Poly Haven's `rock_face_03` photo and displacement) and inlaid with worn gold, one sun from the upper left, the groove's floor faintly lit in the class's colour; 224 px (2x the big ring's 111 px icon), ~5 s an icon at 64 samples; `--only <ids>`, `--sheet out.png` (each in the big and the small ring); `S(..., hollow=True)` cuts a stroke's inside deep and dark (the skull's sockets); the Drowned Captain's rune is `CAPTAIN_HAT` "patch" (an eyepatched skull over crossbones, the owner's pick at Gate 14; "tricorn" and "none" kept).
 
 7. `gen_sounds.py` → `sounds/` beds, spot sounds and town effects (T40): CC0 OpenGameArt
    recordings made into seamless loops, plus bells, owls, the dungeon chant, the town's

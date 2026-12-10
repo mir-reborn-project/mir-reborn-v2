@@ -9,6 +9,8 @@ var t := 0.0
 var deaths := 0
 var was_dead := false
 var phase := "warrens"
+var last_log := 0.0
+var descended: Array = []   # T72: the floors the bot has walked down
 var gate_at = null       # T98: the rampart's gate the walk to the cave leaves the town by
 var fb_m = null          # monster struck by the Cleave test
 var fb_base := Color.WHITE
@@ -105,6 +107,30 @@ func _process(delta: float) -> bool:
 	was_dead = g.hero_dead
 	if g.hero_dead:
 		return false
+	if phase == "fight" and g.map_id in ["warrens", "warrens_2"]:
+		# T72: the Warrens go down: walk each floor to its stair down, fighting what engages on the way
+		if not descended.has(g.map_id):
+			descended.append(g.map_id)
+			print("%.1f on %s (deaths so far %d)" % [t, g.map_id, deaths])
+		if g.hero_hp < 35:
+			if g.inv.potions < 3:
+				g.inv.potions = g.Inventory.BELT_MAX
+			g.drink_potion()
+		var near = null
+		for m in g.monsters:
+			if m["alive"] and m["engaged"] and g.cheb(m["pos"] - g.player) <= 3:
+				near = m
+		if t - last_log > 20.0:
+			last_log = t
+			print("%.1f floor %s at %s hp %d moving %s target %s foe %s" % [t, g.map_id, g.player, g.hero_hp, g.moving, g.target, near != null])
+		if near != null:
+			g.attack_target = near
+		elif g.attack_target == null or not g.attack_target["alive"]:
+			g.attack_target = null
+			for p: Dictionary in g.portals:
+				if p.get("stair", false) and p.get("down", true) and g.target != p["tile"]:
+					g.target = p["tile"]
+		return false
 	var boss = null
 	for m in g.monsters:
 		if m["boss"]:
@@ -167,6 +193,7 @@ func _process(delta: float) -> bool:
 			g.target = left[0]["tile"]
 	if phase == "exit" and g.map_id == "saltmere":
 		print("%.1f back in Saltmere at %s (return point %s)" % [t, g.player, g.markers["R"]])
+		print("PASS descent" if descended == ["warrens", "warrens_2"] else "FAIL descent: %s" % [descended])
 		print("PASS playthrough")
 		for n in g.npcs:
 			if g.NPC_TYPES[n["kind"]].get("quest", "") == "hale":

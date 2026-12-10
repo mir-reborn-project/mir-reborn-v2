@@ -36,6 +36,8 @@ HOLLOW_LOOK = {
     "grade": '{"saturation": 0.8, "contrast": 1.08, "brightness": 1.0, "tint": Color(0.88, 1.0, 1.02), "vignette": 0.58}',
     "glow_chance": 0.02,
 }
+CRYPTS_LOOK = dict(HOLLOW_LOOK, ambient=(0.12, 0.14, 0.19), glow_chance=0.012)   # T73: the darkest floor
+ELITE_CHANCE = 0.06    # MonsterTypes.ELITE["chance"]; a floor's "elite" overrides it ("elite_chance")
 
 FLOORS = [
     {   # T72 floor 2: tangled narrow runs, side dens, ember vents; the chamber before the boss holds `>`
@@ -55,7 +57,7 @@ FLOORS = [
         "up": ("hollow", "v"), "down": ("hollow_3", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # T73 floor 3: flooded galleries (`~` water to go round), the darkest, more elites at the way down
-        "id": "hollow_3", "name": "The Drowned Crypts", "look": HOLLOW_LOOK, "seed": 7302,
+        "id": "hollow_3", "name": "The Drowned Crypts", "look": CRYPTS_LOOK, "seed": 7302, "elite": 0.15,
         "size": (80, 80), "rooms": 12, "room_w": (7, 13), "room_h": (6, 11),
         "run_w": (1, 3), "loops": 0.40, "dead_ends": 6, "dens": 5, "vents": 0, "pools": 9,
         "target": (85, 150), "spawn": (0.012, 0.055), "torch": 0.12,
@@ -432,6 +434,7 @@ def gd_floor(f):
         '\t\t"minimap": "explored",',
         '\t\t"floor_respawn": 180.0,',
         '\t\t"leash": 18,',
+        ('\t\t"elite_chance": %s,' % s["elite"]) if s.get("elite", ELITE_CHANCE) != ELITE_CHANCE else None,
         '\t\t"spawns": {%s},' % spawns,
         '\t\t"gauntlet": {"kinds": [%s], "count": %d},' % (", ".join('"%s"' % k for k in s["gauntlet"]), s["gauntlet_n"]),
         '\t\t"portals": {',

@@ -12,7 +12,7 @@ const MAX_DRAW_CALLS := 400
 const MAX_TEXTURE_MB := 100.0
 var worst_calls := 0
 var worst_tex := 0.0
-var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 14)], ["deep runs", Vector2i(-1, -1)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
+var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 14)], ["deep runs", Vector2i(-1, -1)], ["hollow", Vector2i(22, 27)], ["drowned crypts", Vector2i(50, 44)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -45,6 +45,10 @@ func _process(delta: float) -> bool:
 			spots[step][1] = g.player
 		elif spots[step][0] == "hollow":
 			g.load_map("hollow", "S")
+		elif spots[step][0] == "drowned crypts":    # T73: floor 3 among its pools
+			g.load_map("hollow_3", "S")
+		elif spots[step][0] == "vael chamber":    # T73: the Hollow Deep's base (the old "hollow" spot's room)
+			g.load_map("hollow_chamber", "S")
 		elif spots[step][0] == "inn":
 			g.load_map("inn", "S")
 		elif spots[step][0] == "night plaza":

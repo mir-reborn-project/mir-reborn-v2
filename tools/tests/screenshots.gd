@@ -19,6 +19,7 @@ func snap(name: String) -> void:
 		dir = "/tmp"
 	root.get_texture().get_image().save_png(dir.path_join(name + ".png"))
 	print("saved ", name, " npcs=", g.npcs.size(), " monsters=", g.monsters.size(), " walls+props=", g.wall_nodes.size(), " fps=", Engine.get_frames_per_second())
+var deep_spot := Vector2i(-1, -1)
 func put(p: Vector2i) -> void:
 	g.player = p; g.draw_grid = Vector2(p); g.target = p
 func _process(delta: float) -> bool:
@@ -99,9 +100,18 @@ func _process(delta: float) -> bool:
 		next_at = t + 1.2
 		return false
 	# the Warrens: entrance hall, central cavern, boss chamber
-	var dungeon := [["d_entrance", Vector2i(5, 3)], ["d_cavern", Vector2i(20, 14)], ["d_boss_room", Vector2i(20, 27)]]
+	var dungeon := [["d_entrance", Vector2i(5, 3), "warrens"], ["d_cavern", Vector2i(20, 14), "warrens"], ["d_deep", Vector2i(-1, -1), "warrens_2"], ["d_boss_room", Vector2i(20, 8), "warrens_den"]]
 	var k: int = step - spots.size() - 4
 	if k < dungeon.size():
+		if g.map_id != dungeon[k][2]:    # T72: the Warrens go down; d_deep stands before floor 2's `>` (its gauntlet)
+			g.load_map(dungeon[k][2], "S" if dungeon[k][2] == "warrens" else "u")
+			if dungeon[k][2] == "warrens_2":
+				deep_spot = _before_stair(g)
+				print("d_deep spot ", deep_spot)
+			next_at = t + 1.2
+			return false
+		if dungeon[k][2] == "warrens_2":
+			dungeon[k][1] = deep_spot
 		if g.player != dungeon[k][1]:
 			put(dungeon[k][1])
 			next_at = t + 1.2
@@ -153,3 +163,16 @@ func _process(delta: float) -> bool:
 		return false
 	quit()
 	return false
+
+
+# T72: a free tile a few steps from floor 2's `>`, inside the gauntlet's ring
+func _before_stair(g) -> Vector2i:
+	for p: Dictionary in g.portals:
+		if p.get("stair", false) and p.get("down", true):
+			var best := Vector2i(-1, -1)
+			for ft in g.floor_tiles:
+				var d: int = g.cheb(ft - p["tile"])
+				if d >= 4 and d <= 5 and g.tile_free(ft) and (best.x < 0 or g.astar.get_point_path(ft, p["tile"]).size() < g.astar.get_point_path(best, p["tile"]).size()):
+					best = ft
+			return best
+	return Vector2i(-1, -1)

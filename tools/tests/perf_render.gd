@@ -12,7 +12,7 @@ const MAX_DRAW_CALLS := 400
 const MAX_TEXTURE_MB := 100.0
 var worst_calls := 0
 var worst_tex := 0.0
-var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 25)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
+var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 14)], ["deep runs", Vector2i(-1, -1)], ["hollow", Vector2i(30, 43)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -40,6 +40,9 @@ func _process(delta: float) -> bool:
 	if pending < 0 and t > 1.5 + step * 2.0:
 		if spots[step][0] == "warrens":
 			g.load_map("warrens", "S")
+		elif spots[step][0] == "deep runs":    # T72: floor 2's first room, from its start
+			g.load_map("warrens_2", "S")
+			spots[step][1] = g.player
 		elif spots[step][0] == "hollow":
 			g.load_map("hollow", "S")
 		elif spots[step][0] == "inn":

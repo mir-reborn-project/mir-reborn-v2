@@ -134,7 +134,7 @@ func _build_go() -> void:
 		{"label": "Odric", "map": "saltmere", "ch": "M", "dist": 1},
 		{"label": "Warden Hale", "map": "saltmere", "ch": "Q", "dist": 1},
 		{"label": "Tolvar", "map": "saltmere", "ch": "q", "dist": 1},
-		{"label": "Warrens boss", "map": "warrens", "ch": "B", "dist": 2},
+		{"label": "Warrens boss", "map": "warrens_den", "ch": "B", "dist": 2},
 		{"label": "Hollow Deep boss", "map": "hollow", "ch": "B", "dist": 2},
 	]
 	var portals: Dictionary = Maps.MAPS["saltmere"]["portals"]

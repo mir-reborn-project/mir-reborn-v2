@@ -205,10 +205,16 @@ func rebuild_skills() -> void:
 		var ring := pic("ui/skill_ring.png", p, Vector2(sz, sz))
 		ring.reparent(holder, false)
 		ring.position = p
-		var nm := label(str(g.talents.Data.find(id)["name"]).to_upper().replace(" ", "\n"), head(), 18 if big else 14, GOLD,
-				p + Vector2(12, 12), Vector2(sz - 24, sz - 24), HORIZONTAL_ALIGNMENT_CENTER, 3)
-		nm.reparent(holder, false)
-		nm.position = p + Vector2(12, 12)
+		# T120: the ability's rune (tools/render_icons.py) over the ring's inner disc; its name if it has none
+		if ResourceLoader.exists("res://ui/icon_%s.png" % id):
+			var ic := pic("ui/icon_%s.png" % id, p + Vector2(sz, sz) * 0.13, Vector2(sz, sz) * 0.74)
+			ic.reparent(holder, false)
+			ic.position = p + Vector2(sz, sz) * 0.13
+		else:
+			var nm := label(str(g.talents.Data.find(id)["name"]).to_upper().replace(" ", "\n"), head(), 18 if big else 14, GOLD,
+					p + Vector2(12, 12), Vector2(sz - 24, sz - 24), HORIZONTAL_ALIGNMENT_CENTER, 3)
+			nm.reparent(holder, false)
+			nm.position = p + Vector2(12, 12)
 		var sw := TextureProgressBar.new()
 		sw.texture_progress = load("res://ui/cd_round.png")
 		sw.fill_mode = TextureProgressBar.FILL_COUNTER_CLOCKWISE

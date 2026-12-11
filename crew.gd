@@ -20,6 +20,8 @@ var list: Array = []        # the crew standing now (refreshed on every change),
 var raise_t := 0.0
 var taunt_t := 0.0
 var hands_t := 0.0
+var call_age := 99.0        # seconds since the Captain was called (the blink window)
+const BLINK_WINDOW := 3.0
 
 
 func _init(g) -> void:
@@ -66,12 +68,33 @@ func call_captain(empowered: bool) -> void:
 	var s := spec()
 	var at := free_tile_near(game.player, 2)    # two tiles out, so his water opens clear of the caster
 	spawn("captain", at, game.talents.thrall_time(), float(s["captain_hp"]) * game.max_hp(), 1.0, empowered)
+	call_age = 0.0
 	raise_t = float(s["raise_every"]) * 0.5
 	taunt_t = 1.0
 	hands_t = 0.0
 	if empowered:   # the power move: three of his crew rise with him
 		for i in 3:
 			raise_sailor(true)
+
+
+# Pressing the ability again within BLINK_WINDOW of the call: the hero sinks where he stands and rises out of the
+# floor beside the Captain (free, no cooldown). False when the window is shut or the Captain is gone.
+func can_blink() -> bool:
+	return call_age <= BLINK_WINDOW and captain() != null and not game.hero_dead
+
+
+func blink() -> void:
+	var cap = captain()
+	var to := free_tile_near(cap["pos"], 1)
+	if to == cap["pos"] or to == game.player:
+		return
+	call_age = 99.0   # once only
+	game.fx.sink({"draw": game.draw_grid})
+	game.player = to
+	game.target = to
+	game.moving = false
+	game.draw_grid = Vector2(to)
+	game.fx.rise({"draw": game.draw_grid, "spr": game.hero}, false, false)
 
 
 func spawn(kind: String, at: Vector2i, life: float, hp: float, mult: float, empowered: bool) -> Dictionary:
@@ -108,6 +131,7 @@ func clear() -> void:
 
 # Called by main.update_npcs every frame.
 func tick(delta: float) -> void:
+	call_age += delta
 	if list.is_empty():
 		return
 	refresh()

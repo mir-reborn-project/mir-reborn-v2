@@ -371,6 +371,22 @@ func _process(delta: float) -> bool:
 	check(foe["hp"] < before_hp and float(foe["mark_t"]) > 5.0, "the salt eats the marked foe")
 	g.god_mode = false
 	g.clear_thralls()
+	# the Captain's blink: a second press within 3 s puts the hero beside him
+	g.skills.teach(["bind_drowned"])
+	g.abilities.clear()
+	g.hero_mp = 100
+	g.player = spot
+	check(g.use_ability("bind_drowned"), "the Captain called")
+	var capn = g.crew.captain()
+	check(capn != null, "the Captain stands")
+	var mp1: int = g.hero_mp
+	var cd1: float = g.abilities.left("bind_drowned")
+	check(g.use_ability("bind_drowned"), "second press used")
+	check(g.player != spot and g.cheb(g.player - capn["pos"]) == 1, "the hero is beside the Captain")
+	check(g.hero_mp == mp1 and is_equal_approx(g.abilities.left("bind_drowned"), cd1), "the blink costs no mana and no new cooldown")
+	g.crew.call_age = 4.0
+	check(not g.use_ability("bind_drowned"), "after 3 s the press is the cooldown again")
+	g.clear_thralls()
 	tal.reset()
 	if fails.is_empty():
 		print("PASS captain")

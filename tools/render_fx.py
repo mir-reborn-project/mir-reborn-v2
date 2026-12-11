@@ -666,7 +666,7 @@ def fx_sigils(samples):
         for j, (rich, size) in enumerate(((False, 52), (True, 66))):
             ops = hag_sigil(rich) if kind == "hag" else recorded(os.path.join(FXSRC, "others.py"), "sigil", kind, size, rich)
             sc = scene(96, 96, "front", light=True, samples=samples, denoise=False)
-            core = glow_mat("sig", 1.3, soft=0.7)
+            core = glow_mat("sig", 1.3, soft=0.7, grained=kind == "hag")   # Hagstone's worn like stone
             halo = glow_mat("sig_halo", 0.2, soft=2.0, see_through=True)
 
             def to_world(u, v, size=size):
@@ -2371,14 +2371,16 @@ def coat_cell(kind, samples):
     if kind == "poison":       # a wet film of yellow-green ooze, pooled low, running down in rivulets, bubbles in it
         f = fbm(n, rng, 3)
         runs = fbm(n, rng, 5, 3, (1, 0.25))
-        cover = np.clip(sstep(0.52, 0.62, f + 0.22 * (1 - up_)) + sstep(0.62, 0.7, runs) * 0.9, 0, 1)
+        f = fbm(n, rng, 7)
+        cover = np.clip(sstep(0.45, 0.58, f + 0.15 * (1 - up_)) + sstep(0.62, 0.72, runs) * 0.8, 0, 1)
         tone = fbm(n, rng, 6)
-        base = np.array((0.42, 0.5, 0.08)) * (0.55 + 0.6 * tone[..., None]) + np.array((0.1, 0.06, 0.0)) * (1 - up_[..., None])
+        base = np.array((0.045, 0.06, 0.008)) * (0.6 + 0.5 * tone[..., None]) + np.array((0.015, 0.008, 0.0)) * (1 - up_[..., None])
+        # (linear: Blender's sun lifts it; a dark wet olive whose gloss, not its colour, reads)
         col[..., :3] = base
-        col[..., 3] = cover * 0.92
+        col[..., 3] = cover * 0.45
         depth = cover * 0.004 + sstep(0.7, 0.9, fbm(n, rng, 14, 2)) * cover * 0.006
-        glow[..., :3] = (0.55, 0.85, 0.12)
-        glow[..., 3] = cover * (0.12 + 0.3 * tone)
+        glow[..., :3] = (0.8, 0.95, 0.45)
+        glow[..., 3] = cover * sstep(0.72, 0.92, fbm(n, rng, 16, 2)) * 0.7   # the wet film's glints
         for _ in range(26):                          # bubbles standing on the film
             i, j = rng.integers(6, n - 6, 2)
             if cover[i, j] > 0.6:
@@ -2388,7 +2390,7 @@ def coat_cell(kind, samples):
         f = fbm(n, rng, 3)
         cover = sstep(0.4, 0.52, f)
         cell, edge, _ = plates(X, Z, rng, 22, half)
-        crack = np.clip(1 - edge / 0.008, 0, 1) * sstep(0.5, 0.65, f)
+        crack = np.clip(1 - edge / 0.016, 0, 1) * sstep(0.45, 0.6, f)
         ash = sstep(0.62, 0.8, fbm(n, rng, 9))
         rim = cover * (1 - sstep(0.45, 0.6, f))     # the scorched brown round a patch
         c = np.array((0.035, 0.028, 0.022)) * (1 - ash[..., None]) + np.array((0.3, 0.28, 0.26)) * ash[..., None]
@@ -2398,7 +2400,7 @@ def coat_cell(kind, samples):
         depth = cover * 0.003 + fbm(n, rng, 10, 2) * cover * 0.004 - crack * 0.003
         heat = fbm(n, rng, 4)
         glow[..., :3] = np.array((1.0, 0.42, 0.08)) * (0.8 + 0.2 * heat[..., None])
-        glow[..., 3] = np.clip(crack * (0.4 + 0.9 * heat) + 0.25 * rim * heat, 0, 1)
+        glow[..., 3] = np.clip(crack * (0.3 + 0.7 * sstep(0.4, 0.8, heat)), 0, 1)   # embers along the cracks, hottest in some
         mat = lambda: vc_mat("char", 0.85)
     elif kind == "rime":       # frost feathers: needles branching from seeds, densest low and at the sides
         segs = []
@@ -2409,23 +2411,23 @@ def coat_cell(kind, samples):
             ln = r0.uniform(5, 13) / PX_PER_M
             d = np.array((math.cos(ang), 0.0, math.sin(ang)))
             p0 = np.array((x, -0.004, z))
-            segs.append((p0, p0 + d * ln, 0.011))
+            segs.append((p0, p0 + d * ln, 0.007))
             for t in np.linspace(0.15, 0.85, 4):     # the side needles, both ways, shorter toward the tip
                 for s in (-1, 1):
                     a2 = ang + s * math.radians(55)
                     d2 = np.array((math.cos(a2), 0.0, math.sin(a2)))
                     q = p0 + d * ln * t
-                    segs.append((q, q + d2 * ln * 0.4 * (1 - t * 0.7), 0.0075))
+                    segs.append((q, q + d2 * ln * 0.4 * (1 - t * 0.7), 0.005))
         pts, sizes = [], []
         for _ in range(1600):                       # fine hoar between them
             x, z = rng.uniform(-half, half, 2)
             if rng.random() < 0.25 + 0.6 * (1 - (z + half) / (2 * half)):
                 pts.append((x, -0.003, z))
-                sizes.append(rng.uniform(0.006, 0.013))
+                sizes.append(rng.uniform(0.003, 0.007))
 
         def rime():
             frost = salt_mat("frost")
-            frost.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*lin((0.84, 0.91, 0.98)), 1)
+            frost.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*lin((0.74, 0.84, 0.94)), 1)
             needles("rime", segs, frost)
             grains("hoar", pts, sizes, np.random.default_rng(5), frost)
         glow[..., :3] = (0.75, 0.9, 1.0)
@@ -2438,14 +2440,14 @@ def coat_cell(kind, samples):
         crack = np.clip(1 - edge / 0.006, 0, 1)
         fine = fbm(n, rng, 8)
         shade = rng.uniform(0.82, 1.1, 11)[cell]
-        c = np.array((0.6, 0.76, 0.88)) * shade[..., None] * (0.9 + 0.2 * fine[..., None])
+        c = np.array((0.72, 0.85, 0.95)) * shade[..., None] * (0.9 + 0.2 * fine[..., None])
         c = c * (1 - crack[..., None]) + np.array((0.92, 0.96, 1.0)) * crack[..., None]
         col[..., :3] = c
         col[..., 3] = np.clip(0.96 - 0.5 * sstep(0.75, 0.95, fbm(n, rng, 5)) * (1 - up_), 0, 1)
         depth = 0.012 + tilt * 0.12 - crack * 0.003
         glow[..., :3] = (0.82, 0.94, 1.0)
         glow[..., 3] = np.clip(crack * 0.9 + sstep(0.85, 1.0, fine) * 0.3, 0, 1)
-        mat = lambda: vc_mat("ice", 0.05, coat=1.0, sss=0.15)
+        mat = lambda: vc_mat("ice", 0.22, coat=0.5, sss=0.25)
     out = []
     for mode in ("solid", "light"):
         sc = scene(COAT, COAT, "front", light=mode == "light", samples=samples)
@@ -2527,17 +2529,18 @@ def fx_blood(samples):
 
 def fx_mote(samples):
     """Leech's motes (Bloodstone, Den Mother's Fang): a bead of blood-light drawn to the hero, smeared by its
-    flight, its head at the bottom (fx.gd turns it along its flight); 4 frames of 24 px, light on black."""
+    flight, its head at the bottom (fx.gd turns it along its flight); 4 frames of 32 px, light on black: a muted core in
+    a soft falloff, its trail fading behind it."""
     frames = []
-    for k, (tail, r) in enumerate(((10, 2.6), (14, 2.2), (7, 3.0), (12, 2.4))):
-        sc = scene(24, 24, "front", light=True, samples=samples, denoise=False)
+    for k, (tail, r) in enumerate(((13, 2.4), (16, 2.0), (10, 2.8), (14, 2.2))):
+        sc = scene(32, 32, "front", light=True, samples=samples, denoise=False)
         sc.render.use_motion_blur = True
         sc.render.motion_blur_shutter = 1.0
         for host in (sc.render, sc.cycles):
             if hasattr(host, "motion_blur_position"):
                 host.motion_blur_position = "END"
-        b = ball(Vector((0, 0, 0)), across(r), glow_mat("blood_light", 2.4, col=(1.0, 0.16, 0.1), soft=0.6))
-        h = ball(Vector((0, 0, 0)), across(r * 2.4), glow_mat("blood_halo", 0.25, col=(0.9, 0.08, 0.05), soft=2.0, see_through=True))
+        b = ball(Vector((0, 0, 0)), across(r), glow_mat("blood_light", 1.8, col=(0.95, 0.32, 0.24), soft=0.9))
+        h = ball(Vector((0, 0, 0)), across(r * 3.2), glow_mat("blood_halo", 0.3, col=(0.7, 0.12, 0.08), soft=3.0, see_through=True))
         for o in (b, h):
             for f, z in ((1, across(tail)), (2, across(-7))):
                 o.location = (0, 0, z)
@@ -2548,12 +2551,12 @@ def fx_mote(samples):
 
 
 def fx_arc(samples):
-    """Thunder Egg's shock: the arc leaping from foe to foe, jagged and forking, 4 variants of 64 x 192 (glow row,
+    """Thunder Egg's shock: the arc leaping from foe to foe, jagged and forking, 4 variants of 112 x 192 (glow row,
     core row as fx_bolt; fx.gd stretches it foot to tip, so it lies between any two foes)."""
     def make(rng, k):
         a = Vector((across(rng.uniform(-6, 6)), 0, up(176)))
-        return bolt_tree(Vector((0, 0, 0)), a, across(1.6), rng, branches=7, rough=0.3, depth=6, reach=(0.08, 0.22))
-    return bolt_rows(64, 192, (32, 184), make, 4, 7, samples)
+        return bolt_tree(Vector((0, 0, 0)), a, across(1.6), rng, branches=6, rough=0.22, depth=6, reach=(0.05, 0.13))
+    return bolt_rows(112, 192, (56, 184), make, 4, 7, samples)
 
 
 def hag_sigil(rich):
@@ -2563,12 +2566,12 @@ def hag_sigil(rich):
     for t in np.linspace(0, TAU, 60):
         r = 0.31 + 0.025 * math.sin(3 * t + 0.6) + 0.018 * math.sin(5 * t + 2.0)
         pts.append((0.5 + r * math.cos(t) * 1.05, 0.56 + r * math.sin(t) * 0.92))
-    ops = [("line", pts, 0.03), ("ring", (0.56, 0.5, 0.085), 0.03),
-           ("line", [(0.56, 0.415), (0.535, 0.3), (0.5, 0.17), (0.47, 0.08)], 0.02),
-           ("line", [(0.56, 0.415), (0.6, 0.3), (0.56, 0.17), (0.47, 0.08)], 0.02),
-           ("ellipse", (0.38, 0.68, 0.025), 0.02)]
+    ops = [("line", pts, 0.055), ("ring", (0.56, 0.5, 0.085), 0.045),   # thick, worn (the art lead, draft 2)
+           ("line", [(0.56, 0.415), (0.535, 0.3), (0.5, 0.17), (0.47, 0.08)], 0.03),
+           ("line", [(0.56, 0.415), (0.6, 0.3), (0.56, 0.17), (0.47, 0.08)], 0.03),
+           ("ellipse", (0.38, 0.68, 0.03), 0.03)]
     if rich:
-        ops.append(("ring", (0.5, 0.52, 0.46), 0.02))
+        ops.append(("ring", (0.5, 0.52, 0.46), 0.035))
     return ops
 
 

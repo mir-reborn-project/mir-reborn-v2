@@ -31,6 +31,12 @@ same size and frame count.
   flakes, billowing out), `fx_salt_glyph` (the first Tithe glyph written in salt grains, standing; under it its strokes as
   light) and `fx_crust` (a crust of salt grains and crystals, mapped on the marked foe): the physical layer, lit by the sun.
 
+- The statuses' (T127): `fx_coats` (four 128 px cells mapped over the foe's own frame, row 0 solid and row 1 its light:
+  poison's wet film, scorch's char cracked over embers, chill's rime of needles and hoar, the frozen ice; voronoi plates
+  and fBm noise, vertex-coloured), `fx_venom` and `fx_blood` (4 frames: a drop hanging, falling, landing, a splat) and
+  the physical layer's; `fx_mote` (4, a bead of blood light trailing behind it), `fx_arc` (shock, a glow row over a
+  core row) and `fx_sigils`' fourth row (Hagstone's holed stone on its cord): light.
+
 Nothing is left from `tools/fx/gen_fx.py`: every slot is rendered.
 
 Kenney's Particle Pack (`fx_smoke_*`) is gone: `fx_dust` replaced it (T117). OpenGameArt's "Fire and spell animations"

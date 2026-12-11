@@ -95,6 +95,7 @@ needed. First import: `godot --headless --path . --import`.
 | `skills.gd` | T121: a lesson bought at Brennick (tapped, walked to, the Training panel's Learn); refused below its level, without the gold, at another class's trainer; ranks from points (and the level they wait for); each of the nine passives moves its number; lessons, points, ranks and the mark survive a save; an old `talents.json` holding abilities migrates. `SHOT_DIR` (and a display) saves `train_panel.png`. |
 | `stones.gd` | T124: each stone's rider on a hit of 100 within 1 of `SKILLS.md` section 6 (poison and its 5 doses, scorch and its burst, chill and freeze, shock's arc, leech, Hagstone's barrier, kill power's double); one of a kind a ring; the self-buffs and the Strike; sockets by rank; out of combat only; the leech cap and Den Mother's Fang; the dead immune to poison; no freeze on a boss; settings survive a save; forced loot rolls drop stones (the bosses, an elite); the HUD's cabochons. `SHOT_DIR` (and a display) saves `stones_panel.png`. |
 | `builds.gd` | T125: a bot plays the nine builds of `data/builds.gd` (`SKILLS.md` section 8, the same `Builds.apply` as Dev menu → Hero → Build) at levels 8 and 15 in `gym_arena` (`Gyms.FIGHT`: a boss of 200 H that bites, six foes of 12 H, H the build's own average hit); prints Boss s, Pack s and HP lost; fails if a build dies, a fight stalls or takes three times the median. ~30 s. |
+| `status_preview.gd` | T127's shots (not in `run_all.sh`; `xvfb-run`, 1920×1080): a fox, a Bones and Old Ember in the Warrens' cavern under each status in turn (poison, scorch, chill, frozen, shock, bleed, leech with Hagstone's ward), `st_<status>.png`; then each class at level 15 with every lesson by its trainer in Saltmere, the HUD's rings and the Training panel, `st_ui_<class>.png`; `PASS status_preview`. |
 | `draw_calls.gd` | Which layer costs how many draw calls. |
 | `town_view.gd` | T92: no cobbled tile of the market, the quay, the road inland or the causeway (T93c) has more than 10% of a hero's rect under a building or stall slice drawn in front of him; nor (T100) a walkable tile of the way up from the island's jetty ("to the tower", "the stair": the jetty, the stair, its landing, the boardwalk before the door, the ledge); each route builds the sectors round it first. |
 | `boat.gd` | T100c: taps the boatman on the quay steps' last tread, walks to him, "Row out" fades and lands the hero beside the island's boatman on the jetty (the rowboat moored beside him), taps him, "Row back" lands the hero at the quay; `PASS boat`. |
@@ -275,6 +276,18 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `backdraft` (a skid, dust and a gust of flame where each foe stood), `creep` (Marsh Rot's wisps crawling from the dead
   foe to each it passes to; `main.creep` calls it). `tools/tests/fx.gd` casts each (`FX_ONLY=Sunder,Cinder Step` shoots
   only the cases whose label starts so).
+- T127, the statuses' effects (`render_fx.py` `STATUS`; `fx.gd` `tick_statuses` from `tick`): `status_of(m)` reads
+  a foe's statuses (frozen over chill; poison by its doses; scorch; bleed) and `status_parts` makes each one's ghosts of
+  his own frame, copied every tick like `stone_ghost` (`HERO_LOOK`), their `foot` uniform the frame's bottom middle
+  (monsters' frames are centred): `COAT_CODE` maps a `fx_coats` cell (poison 0, scorch 1, rime 2, ice 3; `tint`: bleed
+  wears the poison film in blood) over him, a solid ghost among the actors and a light one in `glow`; `ICE_CODE` is
+  the frozen shell, thickness from his outline's alpha gradient (lit from the upper left, palest at the rim,
+  translucent), and with `rime` 1 chill's frost on the rims that face up. Poison and bleed drip (`drip`: `fx_venom`/
+  `fx_blood` drops falling from his body to his feet, each leaving a `stain` that fades); scorch throws sparks; poison
+  and scorch pulse. `stones.gd`'s leech calls `motes(m)` (beads of blood light curving to the hero, throttled), its arc
+  `shock(a, b)` (`fx_arc`); `tick_ward` hangs Hagstone's holed stone (`fx_sigils` row 3) over the hero while the
+  barrier holds. The Training panel (`train_ui.gd`) shows each lesson's rune: an ability's in the HUD's ring at 56 px, a
+  passive's at 44 (passives never go on the HUD); `render_icons.py` `PASSIVE_ICONS` are the nine passives' runes.
 - `crew.gd` (owner request, 2026-12-03) — the Drowned Captain and his sailors, the Binding tree's familiar (EFFECTS.md 5d;
   Bind the Drowned is gone; the ability keeps the id `bind_drowned`, Grasping Deep replaced Two Bound). `main._ready` makes
   `crew` (`Crew.new(self)`); `use_ability` calls `crew.call_captain`; `update_npcs` calls `crew.tick` (a sailor every

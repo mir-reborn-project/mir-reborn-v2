@@ -1,7 +1,7 @@
 {
- "card": "T121",
- "run": 470,
- "date": "2026-12-10",
+ "card": "T123",
+ "run": 475,
+ "date": "2026-12-11",
  "areas": {
   "town plaza": {
    "calls": 258,
@@ -20,8 +20,8 @@
    "tex": 83.0
   },
   "barrows": {
-   "calls": 214,
-   "tex": 83.0
+   "calls": 200,
+   "tex": 84.0
   },
   "warrens": {
    "calls": 224,
@@ -32,11 +32,11 @@
    "tex": 39.0
   },
   "hollow": {
-   "calls": 276,
+   "calls": 273,
    "tex": 40.0
   },
   "drowned crypts": {
-   "calls": 216,
+   "calls": 210,
    "tex": 40.0
   },
   "vael chamber": {
@@ -49,11 +49,11 @@
   },
   "inn": {
    "calls": 208,
-   "tex": 57.0
+   "tex": 56.0
   }
  },
- "logic": 0.7,
- "load": 326.4,
+ "logic": 0.74,
+ "load": 332.4,
  "web": 110,
  "history": [
   {
@@ -188,6 +188,13 @@
    "date": "2026-12-10",
    "calls": 276,
    "tex": 83.0
+  },
+  {
+   "card": "T123",
+   "run": 475,
+   "date": "2026-12-11",
+   "calls": 273,
+   "tex": 84.0
   }
  ]
 }

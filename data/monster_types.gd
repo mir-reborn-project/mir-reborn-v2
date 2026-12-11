@@ -9,6 +9,9 @@
 #   level                monster level, scales XP (XP_LEVEL)
 #   xp                   experience for a kill (default: hp / 2)
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
+#   resist               T124 (SKILLS.md section 6): a multiplier per status, missing = 1. "poison", "bleed",
+#                        "scorch" the damage (0 = immune); "chill" how much slower; "chill_time" how long;
+#                        "freeze" 0 = never freezes (bosses never do, whatever this says)
 
 # Elites: ordinary monsters (never bosses) that roll tougher on spawn.
 #   chance   per spawn / respawn      min_town  tiles from the start point
@@ -40,22 +43,27 @@ const TYPES := {
 	"skeleton": {
 		"level": 4, "name": "Restless Bones", "set": "skeleton", "hp": 44, "dmg": [3, 6], "move": 0.7, "attack": 1.5,
 		"aggro": 5, "respawn": 14.0, "scale": 1.0, "tint": Color(1, 1, 1),
+		"resist": {"poison": 0.0, "bleed": 0.0},
 	},
 	"drowned": {
 		"level": 5, "name": "The Drowned", "set": "drowned", "hp": 52, "dmg": [3, 7], "move": 0.9, "attack": 1.7,
 		"aggro": 4, "respawn": 16.0, "scale": 1.0, "tint": Color(1, 1, 1),
+		"resist": {"poison": 0.0, "bleed": 0.0},
 	},
 	"cub": {
 		"level": 3, "name": "Ember Cub", "hp": 14, "dmg": [1, 2], "move": 0.4, "attack": 1.0,
 		"aggro": 4, "respawn": 25.0, "scale": 0.7, "tint": Color(1.0, 0.72, 0.5),
+		"resist": {"scorch": 0.5, "chill_time": 1.5},
 	},
 	"ashen": {
 		"level": 3, "name": "Ashen Fox", "hp": 40, "dmg": [2, 4], "move": 0.5, "attack": 1.5,
 		"aggro": 3, "respawn": 30.0, "scale": 1.15, "tint": Color(0.68, 0.68, 0.78),
+		"resist": {"scorch": 0.5, "chill_time": 1.5},
 	},
 	"ember": {
 		"level": 6, "name": "Old Ember, the Den Mother", "hp": 300, "dmg": [2, 5], "move": 0.7, "attack": 1.6,
 		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(1.0, 0.5, 0.35), "boss": true,
+		"resist": {"scorch": 0.5, "chill_time": 1.5, "chill": 0.5, "freeze": 0.0},
 	},
 	# The Hollow Deep: about 1.6x HP and damage, tinted blue-green, more XP.
 	"gloom": {
@@ -65,6 +73,7 @@ const TYPES := {
 	"barrow": {
 		"level": 10, "name": "Barrow Bones", "set": "skeleton", "hp": 70, "dmg": [5, 10], "move": 0.7, "attack": 1.5, "xp": 45,
 		"aggro": 5, "respawn": -1.0, "scale": 1.05, "tint": Color(0.6, 0.85, 0.9),
+		"resist": {"poison": 0.0, "bleed": 0.0},
 	},
 	"pup": {
 		"level": 7, "name": "Hollow Pup", "hp": 24, "dmg": [2, 3], "move": 0.4, "attack": 1.0, "xp": 20,
@@ -73,5 +82,6 @@ const TYPES := {
 	"hollow_mother": {
 		"level": 12, "name": "Vael, the Hollow Mother", "hp": 450, "dmg": [3, 8], "move": 0.7, "attack": 1.6, "xp": 400,
 		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(0.35, 0.85, 0.8), "boss": true,
+		"resist": {"chill": 0.5, "freeze": 0.0},
 	},
 }

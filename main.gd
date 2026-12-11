@@ -41,6 +41,7 @@ const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
 const Fx := preload("res://fx.gd")   # strike and spell effects in motion (EFFECTS.md)
 const Crew := preload("res://crew.gd")   # the Drowned Captain and his crew (owner, 2026-12-03)
+const Stones := preload("res://stones.gd")   # T124: the stones' riders
 const Feedback := preload("res://feedback.gd")
 const World := preload("res://world.gd")
 const Sound := preload("res://sound.gd")
@@ -396,6 +397,7 @@ var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
 var crew = Crew.new(self)   # crew.gd
+var stones = Stones.new(self)   # stones.gd (T124)
 var sound := Sound.new()
 var ability_buttons := {}
 var talents = Talents.new()
@@ -744,6 +746,7 @@ func _ready() -> void:
 	quests.load_save()
 	talents.class_of = func() -> String: return inv.hero_class
 	skills.class_of = func() -> String: return inv.hero_class
+	skills.in_combat = stones.in_combat   # T124: stones are set out of combat
 	skills.load_save()
 	talents.skills = skills
 	var migrated: bool = talents.load_save(inv.level)   # T121: an old save's abilities become lessons, free
@@ -1357,7 +1360,7 @@ func update_npcs(delta: float) -> void:
 				if tv != null and tv["alive"]:
 					var r := hero_roll(talents.thrall_mult() * float(n.get("mult", 1.0)))
 					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
-					hurt_monster(tv, r[0], r[1], Color(0.6, 0.95, 0.8))
+					stones.on_hit("bind_drowned", tv, hurt_monster(tv, r[0], r[1], Color(0.6, 0.95, 0.8)))   # T124: the Captain's ring
 			if prog >= 1.0:
 				n["busy"] = false
 				n["victim"] = null
@@ -1900,7 +1903,9 @@ func hero_hit_monster() -> void:
 	if int(r[0]) > 0:
 		sound.play("hit")
 	feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
-	hurt_monster(m, r[0], r[1])
+	var dealt := hurt_monster(m, r[0], r[1])
+	stones.on_hit("strike", m, dealt)   # T124: the Strike's stone; Den Mother's Fang leeches
+	stones.leech(dealt * float(Items.ITEMS.get(inv.equipped["weapon"], {}).get("leech", 0.0)))
 
 
 # Damage roll for a hit worth `mult` of a normal one; returns [dmg, crit]. A spell (an ability's hit) adds
@@ -1920,9 +1925,9 @@ func hero_roll(mult: float, spell := false) -> Array:
 	return [dmg, crit]
 
 
-func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3), pop := false) -> void:
+func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3), pop := false) -> int:
 	if not m["alive"]:
-		return
+		return 0
 	if float(m.get("mark_t", 0.0)) > 0.0 and not m.get("raw", false):   # Bitter Mark (T122): more from every source
 		dmg = maxi(1, roundi(dmg * (1.0 + float(m["mark_more"]))))
 	if float(m.get("mark_t", 0.0)) > 0.0 and talents.blood_tithe() and not hero_dead:   # T123: the marked foe's blood heals you
@@ -1940,6 +1945,7 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 		if attack_target == m:
 			attack_target = null
 			target = player
+	return dmg   # what was dealt (T124: the stones ride it)
 
 
 func use_ability(id: String) -> bool:
@@ -1969,6 +1975,7 @@ func use_ability(id: String) -> bool:
 	sound.play("cast")
 	hero_cast(id, hits)
 	fx.cast(id, hits, stacks, is_marked, empowered)
+	stones.on_cast(id, empowered)   # T124: a Hagstone's barrier
 	if id == "iron_skin":
 		abilities.skin_t *= pf * rf
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Iron Skin", Color(0.7, 0.8, 0.95))
@@ -2035,7 +2042,8 @@ func use_ability(id: String) -> bool:
 			hero_mp = mini(max_mp(), hero_mp + ceili(cost * float(skills.Data.find("flame_script")["refund"])))
 		var flash := Color(1.6, 0.8, 0.3) if id in ["firebolt", "flashfire"] else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
-		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
+		var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
+		stones.on_hit(id, m, dealt, Stones.Data.POWER if empowered else 1.0)   # T124: the ring's stones ride every hit
 		if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
 			var rd: Dictionary = talents.Data.find("marsh_rot")
 			add_dot(m, "rot", r[0] * float(rd["rot"]), float(rd["rot_time"]))
@@ -2182,6 +2190,11 @@ func damage_hero(dmg: int, col: Color) -> void:
 		if abilities.skin_active() and talents.iron_call():   # T123: each counts twice while Iron Skin lasts
 			near *= int(talents.Data.find("iron_call")["count"])
 		dmg = maxi(1, roundi(dmg * (1.0 - minf(talents.hold_cap(), talents.hold_per() * near))))
+	dmg = stones.absorb(dmg)   # T124: Hagstone's barrier is taken first
+	if dmg <= 0:
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "barrier", Color(0.8, 0.78, 0.7))
+		since_hit = 0.0
+		return
 	if abilities.ward_active() and hero_mp > 0:
 		var pm: float = talents.ward_per_mana()   # Dense Ash (T123)
 		var paid := mini(dmg / 2, int(hero_mp / pm))
@@ -2315,12 +2328,14 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	sound.play("death_" + str(m["type"]), m["pos"])
 	m["alive"] = false
+	stones.clear(m)   # T124: no chill or tint on a corpse
 	if loot and not hero_dead:
 		abilities.add_power(int(class_data()["power_max"]))
 		if skills.knows("spoils_of_war"):   # T121: a kill heals 4% of max HP
 			hero_hp = mini(max_hp(), hero_hp + roundi(max_hp() * float(skills.Data.find("spoils_of_war")["heal"])))
 		if talents.creeping_blight() and has_dot(m):   # T123: what was left of its dots creeps on
 			creep(m)
+		stones.burst(m)   # T124: a scorched foe bursts
 		if skills.knows("tithe_of_the_dead") and (m.get("dot_kill", false) or has_dot(m) or float(m.get("mark_t", 0.0)) > 0.0):
 			var tod: Dictionary = skills.Data.find("tithe_of_the_dead")   # T121: dead under rot or the mark
 			hero_hp = mini(max_hp(), hero_hp + roundi(max_hp() * float(tod["hp"])))
@@ -2457,7 +2472,12 @@ func drop_loot(m: Dictionary) -> void:
 		elif e.has("one_of"):
 			var pool: Array = e["one_of"]
 			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
-	if m["elite"]:
+		elif e.has("stone"):   # T124: one of the six at that grade
+			drops.append({"id": stones.roll(str(e["stone"])), "gold": 0})
+	var sg: int = stones.elite_grade(m["type"]) if m["elite"] else -1
+	if sg >= 0 and randf() < Stones.Data.ELITE_STONE:   # T124: an elite's extra roll may be a stone, one grade up
+		drops.append({"id": stones.roll(Stones.Data.GRADES[sg]), "gold": 0})
+	elif m["elite"]:
 		var order: Array = ["common", "magic", "rare"]
 		var low := 2
 		for e: Dictionary in Items.LOOT.get(m["type"], []):
@@ -2467,7 +2487,7 @@ func drop_loot(m: Dictionary) -> void:
 		var tier: String = order[mini(low + 1, 2)]
 		var pool: Array = []
 		for id: String in Items.ITEMS:
-			if Items.ITEMS[id]["rarity"] == tier and Items.ITEMS[id]["slot"] not in ["potion", "tonic"]:
+			if Items.ITEMS[id]["rarity"] == tier and Items.ITEMS[id]["slot"] not in ["potion", "tonic", "stone"]:
 				pool.append(id)
 		if not pool.is_empty():
 			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
@@ -2595,6 +2615,7 @@ func revive_monster(m: Dictionary) -> void:
 	m["alive"] = true
 	m["dots"] = []
 	m["mark_t"] = 0.0
+	stones.clear(m)
 	roll_elite(m)
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
@@ -2635,7 +2656,7 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 
 func resolve_tell(m: Dictionary) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
-	m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0)
+	m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0) * stones.slow(m)   # T124: chill
 	if m.get("aim") != null:
 		crew.bite(m)     # a crew member took the blow (crew.gd)
 		return
@@ -2669,8 +2690,14 @@ func tick_mark(m: Dictionary, delta: float) -> void:
 	m["mark_acc"] -= whole
 	if whole > 0:
 		m["raw"] = true
-		hurt_monster(m, whole, false, Color(0.5, 0.75, 1.0))
+		m["salt_ride"] = int(m.get("salt_ride", 0)) + hurt_monster(m, whole, false, Color(0.5, 0.75, 1.0))
 		m["raw"] = false
+	m["salt_ride_t"] = float(m.get("salt_ride_t", 0.0)) + delta
+	if float(m["salt_ride_t"]) >= 1.0:   # T124: the ring's stones ride the salt once a second
+		m["salt_ride_t"] = 0.0
+		var ride := int(m.get("salt_ride", 0))
+		m["salt_ride"] = 0
+		stones.on_hit("bitter_mark", m, ride)
 
 
 # Cinder Step's floor (T122): foes standing on a smouldering tile take a quarter of a hit a second.
@@ -2701,10 +2728,14 @@ func tick_smoulders(delta: float) -> void:
 
 # Damage over time (T123): one list a monster, m["dots"] = [{kind, dps, t, acc}]: Marsh Rot's rot (T50), Deep
 # Cut's bleed, Searing Mark's burn. Lingering Salt makes each last a quarter longer at the same damage a second.
-const DOT_COLOURS := {"rot": Color(0.5, 0.85, 0.35), "bleed": Color(0.85, 0.2, 0.2), "burn": Color(1.0, 0.5, 0.15)}
+const DOT_COLOURS := {"rot": Color(0.5, 0.85, 0.35), "bleed": Color(0.85, 0.2, 0.2), "burn": Color(1.0, 0.5, 0.15),
+	"poison": Color(0.75, 0.9, 0.25), "scorch": Color(1.0, 0.42, 0.1)}   # T124: the stones' poison and scorch
 
 
 func add_dot(m: Dictionary, kind: String, total: float, secs: float) -> void:
+	total *= stones.resist(m, kind)   # T124: the dead never poison or bleed; fire beasts scorch half
+	if total <= 0.0:
+		return
 	if not m.has("dots"):
 		m["dots"] = []
 	m["dots"].append({"kind": kind, "dps": total / secs, "t": secs * skills.dot_factor(), "acc": 0.0})
@@ -2754,6 +2785,7 @@ func creep(m: Dictionary) -> void:
 
 func update_monsters(delta: float) -> void:
 	tick_smoulders(delta)
+	stones.tick(delta)   # T124: the barrier, the leech cap
 	world.clock += delta    # T60b: a freed sector's dead count down by it
 	for m: Dictionary in monsters:
 		var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
@@ -2768,6 +2800,7 @@ func update_monsters(delta: float) -> void:
 			m["tell_t"] = 0.0
 			update_monster_anim(m, delta)
 			continue
+		stones.tick_monster(m, delta)   # T124: chill and freeze clocks, the statuses' tint
 		if m["dummy"]:
 			update_monster_anim(m, delta)   # gym dummies only stand
 			continue
@@ -2825,7 +2858,7 @@ func update_monsters(delta: float) -> void:
 					sound.play("cry_" + str(m["type"]), pos)
 			var goal: Vector2i = at if m["engaged"] else m["home"]
 			if m["move_t"] <= 0.0 and pos != goal:
-				var mv := float(mt["move"]) * (2.0 if float(m.get("slow_t", 0.0)) > 0.0 else 1.0)   # the hands' slow
+				var mv := float(mt["move"]) * (2.0 if float(m.get("slow_t", 0.0)) > 0.0 else 1.0) * stones.slow(m)   # the hands' slow; chill (T124)
 				m["move_t"] = mv
 				var path := path_to(pos, goal)
 				if path.size() >= 2 and tile_free(path[1]):

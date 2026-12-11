@@ -4,6 +4,7 @@ extends RefCounted
 # user://skills.json. The class's level-1 lesson is always known. Content is data/skills.gd.
 
 const Data := preload("res://data/skills.gd")
+const StoneData := preload("res://data/stones.gd")   # T124
 const SAVE_PATH := "user://skills.json"
 const SAVE_EVERY_MS := 10000   # points are saved at most this often (and at every rank and lesson)
 
@@ -15,6 +16,8 @@ var points := {}            # ability id -> training points in all
 var ranks := {}             # ability id -> rank (1-3)
 var marked := ""            # the ability kill power feeds (T46); "" = the first known
 var class_of := Callable()  # returns the hero's class id; set by main.gd
+var settings := {}          # T124: ability id or "strike" -> stone item ids by socket ("" = empty); saved
+var in_combat := Callable() # T124: true while fighting (stones are set out of combat only); set by main.gd
 var _saved_ms := 0
 
 
@@ -172,7 +175,81 @@ func forget() -> void:
 	points.clear()
 	ranks.clear()
 	marked = ""
+	settings.clear()
 	_changed()
+
+
+# Stones' settings (T124, SKILLS.md section 6) --------------------------------
+# Sockets: one in every known ability at ranks 1-2, two at rank 3; one on the Strike from level 1.
+func sockets(slot: String) -> int:
+	if slot == "strike":
+		return 1
+	var r := rank(slot)
+	return 0 if r == 0 else (2 if r >= 3 else 1)
+
+
+func stone_at(slot: String, i: int) -> String:
+	var row: Array = settings.get(slot, [])
+	return str(row[i]) if i >= 0 and i < row.size() else ""
+
+
+# The stones that ride a ring now (its sockets' worth, empties skipped).
+func stones_in(slot: String) -> Array:
+	var out := []
+	for i in sockets(slot):
+		if stone_at(slot, i) != "":
+			out.append(stone_at(slot, i))
+	return out
+
+
+# Why item_id can't go into socket i of slot ("" = it can).
+func why_not_set(slot: String, i: int, item_id: String) -> String:
+	var k := StoneData.kind_of(item_id)
+	if k == "":
+		return "Not a stone"
+	if in_combat.is_valid() and in_combat.call():
+		return "Not in a fight"
+	if i < 0 or i >= sockets(slot):
+		return "No socket"
+	if slot in StoneData.SELF_BUFFS and not k in StoneData.ONLY_HAGSTONE:
+		return "Only a Hagstone"
+	if slot == "strike" and k in StoneData.ONLY_HAGSTONE:
+		return "Not on the Strike"
+	for j in sockets(slot):
+		if j != i and StoneData.kind_of(stone_at(slot, j)) == k:
+			return "One %s a ring" % StoneData.STONES[k]["name"]
+	return ""
+
+
+# Sets the bag's stone at index into socket i of slot; what was there goes back to the bag. "" if set, else why not.
+func set_stone(slot: String, i: int, index: int, inv) -> String:
+	if index < 0 or index >= inv.bag.size():
+		return "Nothing there"
+	var id: String = inv.bag[index]
+	var why := why_not_set(slot, i, id)
+	if why != "":
+		return why
+	var row: Array = (settings.get(slot, []) as Array).duplicate()
+	while row.size() <= i:
+		row.append("")
+	var old := str(row[i])
+	inv.remove(index)
+	if old != "":
+		inv.add(old)   # the stone just taken out of the bag left room
+	row[i] = id
+	settings[slot] = row
+	_changed()
+	return ""
+
+
+# Takes the stone in socket i of slot back to the bag (out of combat, with room). True if taken.
+func take_out(slot: String, i: int, inv) -> bool:
+	var id := stone_at(slot, i)
+	if id == "" or (in_combat.is_valid() and in_combat.call()) or not inv.add(id):
+		return false
+	settings[slot][i] = ""
+	_changed()
+	return true
 
 
 # Passive numbers ----------------------------------------------------------
@@ -193,7 +270,7 @@ func save() -> void:
 	_saved_ms = Time.get_ticks_msec()
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"learned": learned, "points": points, "ranks": ranks, "marked": marked}))
+		f.store_string(JSON.stringify({"learned": learned, "points": points, "ranks": ranks, "marked": marked, "settings": settings}))
 
 
 func load_save() -> void:
@@ -201,6 +278,7 @@ func load_save() -> void:
 	points.clear()
 	ranks.clear()
 	marked = ""
+	settings.clear()
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
@@ -214,3 +292,8 @@ func load_save() -> void:
 	for id in d.get("ranks", {}):
 		ranks[str(id)] = clampi(int(d["ranks"][id]), 1, Data.RANKS.size())
 	marked = str(d.get("marked", ""))
+	var st = d.get("settings", {})
+	if st is Dictionary:
+		for slot in st:
+			if st[slot] is Array:
+				settings[str(slot)] = (st[slot] as Array).map(func(x): return str(x) if StoneData.kind_of(str(x)) != "" else "")

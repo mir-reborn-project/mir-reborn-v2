@@ -15,7 +15,7 @@ const CHAINS := {
 			"done_text": "Good work. The farmers sleep easier.", "gold": 30, "xp": 20},
 		{"title": "Into the Warrens", "kind": "reach", "target": "warrens", "n": 1, "objective": "Foxfire Warrens entered",
 			"text": "The beasts nest in the Foxfire Warrens, in the cave to the north. Go in and see for yourself.",
-			"done_text": "You went in and came back. Few do.", "gold": 50, "xp": 30},
+			"done_text": "You went in and came back. Few do. Take this stone: set it in a ring and it feeds you.", "gold": 50, "xp": 30, "item": "bloodstone_rough"},
 		{"title": "The Old Ember", "kind": "boss", "target": "ember", "n": 1, "objective": "Old Ember slain",
 			"text": "Their leader, Old Ember, burns in the deepest chamber. End it.",
 			"done_text": "Old Ember is dead. Saltmere owes you. Take this.", "gold": 120, "xp": 60, "item": "mending_ring"},
@@ -23,7 +23,7 @@ const CHAINS := {
 	"tolvar": {"giver": "Tolvar the Gravedigger", "farewell": "The dead rest. So do I. Go well.", "quests": [
 		{"title": "Cold Lights", "kind": "reach", "target": "hollow", "n": 1, "objective": "Hollow Deep entered",
 			"text": "Cold lights burn under the north-west hills. The dead are restless. Go down and look.",
-			"done_text": "You saw them too. Then I am not mad.", "gold": 60, "xp": 40},
+			"done_text": "You saw them too. Then I am not mad. Here, a cold stone for cold work.", "gold": 60, "xp": 40, "item": "rime_pearl_rough"},
 		{"title": "Restless Barrows", "kind": "kill", "target": "barrow", "n": 4, "objective": "Barrow dwellers slain",
 			"text": "The barrow dwellers walk again. Put four back in the ground.",
 			"done_text": "Four less. My spade rests a little.", "gold": 90, "xp": 60},

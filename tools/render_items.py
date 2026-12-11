@@ -6,7 +6,8 @@ cut from the CC0 Quaternius mannequin's torso (tools/render_chars.py downloads
 it) so garments have a real shape. Item ids must match data/items.gd.
 
     pip install bpy
-    python3 tools/render_items.py
+    python3 tools/render_items.py            (every icon)
+    python3 tools/render_items.py --stones   (T124: only the 18 stones, ~1 min)
 """
 import math
 import os
@@ -118,8 +119,12 @@ def frame_all(sc, pad=1.12):
     cam.shift_y = (min(ys) + max(ys)) / 2 / span
 
 
-def save(sc, item, tmp):
-    frame_all(sc)
+def save(sc, item, tmp, fit=True):
+    if fit:
+        frame_all(sc)
+    else:   # T124's stones: one fixed frame, so a grade's size shows
+        sc.camera.data.ortho_scale = STONE_FRAME
+        sc.camera.data.shift_x = sc.camera.data.shift_y = 0.0
     p = os.path.join(tmp, "i.png")
     sc.render.filepath = p
     bpy.ops.render.render(write_still=True)
@@ -283,6 +288,86 @@ def gold():
     return sc
 
 
+# ------------------------------------------------------------------ stones (T124)
+# data/stones.gd's six, in three grades: a grade is the stone's size and finish (rough: a small lumpy pebble,
+# matte; cut: faceted, satin; polished: a big glossy cabochon). All in one fixed frame (STONE_FRAME).
+STONE_FRAME = 2.3
+STONES = {   # base colour, fleck colour, fleck share, transmission, ember glow
+    "toadstone": ((0.40, 0.34, 0.19), (0.66, 0.60, 0.32), 0.45, 0.0, 0.0),
+    "coal_garnet": ((0.42, 0.04, 0.03), (0.16, 0.02, 0.02), 0.5, 0.45, 0.5),
+    "rime_pearl": ((0.84, 0.89, 0.95), (0.70, 0.78, 0.88), 0.5, 0.0, 0.0),
+    "thunder_egg": ((0.40, 0.31, 0.56), (0.22, 0.18, 0.30), 0.5, 0.15, 0.0),
+    "bloodstone": ((0.07, 0.20, 0.12), (0.62, 0.07, 0.04), 0.28, 0.0, 0.0),
+    "hagstone": ((0.52, 0.50, 0.47), (0.36, 0.35, 0.33), 0.5, 0.0, 0.0),
+}
+GRADES = {"rough": (0.62, 0.85), "cut": (0.78, 0.32), "polished": (0.95, 0.07)}   # size, roughness
+
+
+def stone_mat(kind, grade):
+    base, fleck, share, trans, glow = STONES[kind]
+    m = mat("%s_%s" % (kind, grade), base, GRADES[grade][1], 0.0, transmission=trans if grade != "rough" else 0.0)
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tex = nt.nodes.new("ShaderNodeTexNoise")
+    tex.inputs["Scale"].default_value = 9.0 if kind != "bloodstone" else 22.0
+    tex.inputs["Detail"].default_value = 6.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT" if kind == "bloodstone" else "EASE"
+    ramp.color_ramp.elements[0].color = (*lin(base), 1)
+    ramp.color_ramp.elements[1].position = 1.0 - share
+    ramp.color_ramp.elements[1].color = (*lin(fleck), 1)
+    nt.links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    if grade == "polished":
+        b.inputs["Coat Weight"].default_value = 0.8
+        b.inputs["Coat Roughness"].default_value = 0.03
+    if kind == "rime_pearl":
+        b.inputs["Sheen Weight"].default_value = 0.6
+    if glow and grade != "rough":
+        b.inputs["Emission Color"].default_value = (*lin((1.0, 0.32, 0.06)), 1)
+        b.inputs["Emission Strength"].default_value = glow * (1.6 if grade == "polished" else 1.0)
+    return m
+
+
+def stone(kind, grade):
+    sc = scene()
+    size = GRADES[grade][0]
+    if kind == "hagstone":   # the holed stone
+        seg = (8, 6) if grade == "cut" else (48, 18)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.55, minor_radius=0.3, major_segments=seg[0], minor_segments=seg[1])
+        o = bpy.context.active_object
+        o.rotation_euler = (math.radians(62), 0, math.radians(15))
+        o.scale = (size, size, size * 0.8)
+    elif grade == "polished":   # a cabochon
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.62, segments=48, ring_count=24)
+        o = bpy.context.active_object
+        o.scale = (size, size * 0.9, size * 0.6)
+    else:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1 if grade == "cut" else 4, radius=0.62)
+        o = bpy.context.active_object
+        o.scale = (size, size * 0.88, size * 0.72)
+        o.rotation_euler = (0.3, 0.2, 0.5)
+    if grade == "rough":   # lumpy and pitted
+        t = bpy.data.textures.new("lumps_" + kind, "CLOUDS")
+        t.noise_scale = 0.35
+        d = o.modifiers.new("lumps", "DISPLACE")
+        d.texture = t
+        d.strength = 0.16
+        d.mid_level = 0.5
+    o.data.materials.append(stone_mat(kind, grade))
+    if grade == "cut":
+        bpy.ops.object.shade_flat()
+    else:
+        bpy.ops.object.shade_smooth()
+    return sc
+
+
+def build_stones(tmp):
+    for kind in STONES:
+        for grade in GRADES:
+            save(stone(kind, grade), "%s_%s" % (kind, grade), tmp, fit=False)
+
+
 # ------------------------------------------------------------------ all icons
 
 def build_all(tmp):
@@ -305,8 +390,13 @@ def build_all(tmp):
     save(ring("cinder_ring", mat("blackiron", (0.18, 0.16, 0.15), 0.5, 1.0), mat("cinder", (1.0, 0.45, 0.1), 0.2, emit=3.0)), "cinder_ring", tmp)
     save(potion(), "potion", tmp)
     save(gold(), "gold", tmp)
+    build_stones(tmp)
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        build_all(tmp)
+        if "--stones" in sys.argv:   # T124: only the 18 stones
+            scene()
+            build_stones(tmp)
+        else:
+            build_all(tmp)

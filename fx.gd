@@ -29,6 +29,8 @@ const TEX := {
 	"sunder": preload("res://fx/fx_sunder.png"), "cleft": preload("res://fx/fx_cleft.png"),
 	"ash_burst": preload("res://fx/fx_ash_burst.png"), "embers": preload("res://fx/fx_embers.png"),
 	"salt_glyph": preload("res://fx/fx_salt_glyph.png"), "crust": preload("res://fx/fx_crust.png"),
+	"coats": preload("res://fx/fx_coats.png"), "venom": preload("res://fx/fx_venom.png"),
+	"blood": preload("res://fx/fx_blood.png"), "mote": preload("res://fx/fx_mote.png"), "arc": preload("res://fx/fx_arc.png"),
 }
 const NOISE := preload("res://tiles/noise.png")
 const RiseShader := preload("res://rise.gdshader")
@@ -105,6 +107,48 @@ void fragment() {
 	COLOR = vec4(s.rgb, s.a * body * smoothstep(0.0, 6.0, edge));
 }
 """
+# T127: a status's coat (fx_coats: four cells of 128 px, row 0 the solid, row 1 its light) mapped over the foe's own
+# frame, his feet at the cell's bottom edge; `amount` fades it in and out (and pulses the light). %s: the blend.
+const COAT_CODE := """shader_type canvas_item;
+%s
+uniform sampler2D coat : source_color, filter_linear;
+uniform float cell = 0.0;
+uniform float lit = 0.0;
+uniform float amount = 1.0;
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float body = texture(TEXTURE, UV).a;
+	vec2 q = clamp(vec2(lp.x / 128.0 + 0.5, lp.y / 128.0 + 1.0), vec2(0.004), vec2(0.996));
+	vec4 s = texture(coat, vec2((cell + q.x) * 0.25, (q.y + lit) * 0.5));
+	COLOR = vec4(s.rgb, s.a * body * amount);
+}
+"""
+# The frozen shell: Iron Skin's stone ghost with ice (fx_coats' fourth cell) over all of him, thickest and palest at
+# his outline (where his frame's alpha ends within 3 px), its cracks and that rim glinting in the light pass.
+const ICE_CODE := """shader_type canvas_item;
+%s
+uniform sampler2D coat : source_color, filter_linear;
+uniform float cell = 3.0;
+uniform float lit = 0.0;
+uniform float amount = 1.0;
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float body = texture(TEXTURE, UV).a;
+	vec2 px = TEXTURE_PIXEL_SIZE * 3.0;
+	float around = min(min(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
+		min(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));
+	float rim = clamp(body - around, 0.0, 1.0);
+	vec2 q = clamp(vec2(lp.x / 128.0 + 0.5, lp.y / 128.0 + 1.0), vec2(0.004), vec2(0.996));
+	vec4 s = texture(coat, vec2((cell + q.x) * 0.25, (q.y + lit) * 0.5));
+	if (lit > 0.5) {
+		COLOR = vec4(s.rgb, clamp(s.a * 0.8 + rim * 0.5, 0.0, 1.0) * body * amount);
+	} else {
+		COLOR = vec4(mix(s.rgb, vec3(0.88, 0.95, 1.0), rim * 0.6), max(s.a * 0.86, rim) * body * amount);
+	}
+}
+"""
 const FLAT := 2.0 / 3.0          # the floor's squash (a 96 x 64 tile)
 const TX := 68.0                 # one tile's radius on screen, as the mock-ups measure it
 # Colours (EFFECTS.md section 6): each class's body, its runes, and its power move one step further.
@@ -140,6 +184,10 @@ var stone_shader: Shader
 var ash_shader: Shader
 var crust_shader: Shader
 var marks: Array = []            # Bitter Mark: {m, node (the glyph), ghost (the crust), t, life}
+var statuses := {}               # T127: a foe's sprite id -> status kind -> {a (shown), solid, lit, low, high}
+var coat_shaders := {}
+var ward: Node2D                  # Hagstone's sigil over the hero while the barrier holds
+var mote_live := 0
 
 
 func setup(g) -> void:
@@ -643,9 +691,9 @@ func bleed(p: Vector2, dir: Vector2) -> void:
 	var holder := Node2D.new()
 	holder.position = p + Vector2(0, 2)
 	game.actors.add_child(holder)
-	spray(holder, Vector2(0, -46), "drop", 10, {"add": false, "col": Color(0.42, 0.03, 0.03), "v0": 50.0, "v1": 130.0,
-			"dir": (dir + Vector2(0, -0.7)).normalized(), "spread": 40.0, "gravity": Vector2(0, 420), "damp": 10.0, "s0": 0.5,
-			"s1": 0.9, "life": 0.55, "align": true})
+	spray(holder, Vector2(0, -46), "blood", 10, {"add": false, "frames": 4, "col": Color.WHITE, "v0": 50.0, "v1": 130.0,
+			"dir": (dir + Vector2(0, -0.7)).normalized(), "spread": 40.0, "gravity": Vector2(0, 420), "damp": 10.0, "s0": 0.35,
+			"s1": 0.6, "life": 0.55, "align": true})
 	later(0.8, holder.queue_free)
 
 
@@ -1253,6 +1301,7 @@ func hands(m: Dictionary) -> void:
 # ---------------------------------------------------------------- every frame
 func tick(delta: float) -> void:
 	tick_marks(delta)
+	tick_statuses(delta)
 	for l: Dictionary in lights:
 		l["t"] += delta
 	lights = lights.filter(func(l): return l["t"] < l["life"])
@@ -1434,3 +1483,226 @@ func stone_ghost(lit: bool, tint: Color) -> Sprite2D:
 	mat.set_shader_parameter("tint", tint)
 	g.material = mat
 	return g
+
+
+# ---------------------------------------------------------------- T127: the statuses (SKILLS.md section 6)
+# Each lasts on the foe while it does: a coat of fx_coats mapped over his own frame (as Iron Skin's stone is), its
+# light above the lighting pass, and what falls or rises off him. Poison: a wet yellow-green sheen, pulsing, and
+# drips (fx_venom); scorch: char, embers glowing in its cracks, sparks rising; chill: rime (the sprite's pale tint
+# stays, stones.gd); frozen: an ice shell (ICE_CODE, fx_coats' fourth cell, its rim thickest at his outline); bleed:
+# dark drops (fx_blood). On the hero: leech's motes drawn to him (motes), Hagstone's holed stone over his head
+# (fx_sigils' fourth row) while the barrier holds; shock's arc between two foes (shock, fx_arc).
+func status_of(m: Dictionary) -> Dictionary:
+	var on := {}
+	if not m["alive"]:
+		return on
+	if float(m.get("frozen_t", 0.0)) > 0.0:
+		on["frozen"] = 1.0
+	elif float(m.get("chill_t", 0.0)) > 0.0:
+		on["chill"] = clampf(0.55 + float(m.get("chill", 0.3)), 0.0, 1.0)
+	if m.has("dots"):
+		if game.has_dot(m, "poison"):
+			on["poison"] = clampf(0.5 + 0.1 * game.stones.doses(m), 0.0, 1.0)
+		if game.has_dot(m, "scorch"):
+			on["scorch"] = 1.0
+		if game.has_dot(m, "bleed"):
+			on["bleed"] = 1.0
+	return on
+
+
+func coat_ghost(cell: int, lit: bool, ice := false) -> Sprite2D:
+	var key := "ice" if ice else ("coat_add" if lit else "coat")
+	if not coat_shaders.has(key):
+		var sh := Shader.new()
+		sh.code = (ICE_CODE if ice else COAT_CODE) % ("render_mode blend_add;" if lit else "")
+		coat_shaders[key] = sh
+	made += 1
+	var g := Sprite2D.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = coat_shaders[key]
+	mat.set_shader_parameter("coat", TEX["coats"])
+	mat.set_shader_parameter("cell", float(cell))
+	mat.set_shader_parameter("lit", 1.0 if lit else 0.0)
+	g.material = mat
+	(glow if lit else game.actors).add_child(g)
+	return g
+
+
+func status_parts(kind: String, m: Dictionary) -> Dictionary:
+	var p := {"a": 0.0}
+	var src: Sprite2D = m["spr"]
+	var w: float = src.get_rect().size.x * absf(src.scale.x)
+	match kind:
+		"poison":
+			p["solid"] = coat_ghost(0, false)
+			p["lit"] = coat_ghost(0, true)
+			p["low"] = spray(Node2D.new(), Vector2.ZERO, "venom", 3, {"one_shot": false, "explode": 0.0, "life": 0.75,
+					"add": false, "frames": 4, "v0": 0.0, "v1": 8.0, "dir": Vector2(0, 1), "spread": 10.0,
+					"gravity": Vector2(0, 240), "damp": 0.0, "radius": w * 0.28, "s0": 0.45, "s1": 0.7, "col": Color(1, 1, 1, 0.95)})
+		"scorch":
+			p["solid"] = coat_ghost(1, false)
+			p["lit"] = coat_ghost(1, true)
+			p["high"] = spray(Node2D.new(), Vector2.ZERO, "spark", 5, {"one_shot": false, "explode": 0.0, "life": 0.9,
+					"v0": 8.0, "v1": 26.0, "spread": 25.0, "gravity": Vector2(0, -30), "damp": 4.0, "radius": w * 0.3,
+					"col": EMBER, "s0": 0.22, "s1": 0.4, "align": true})
+		"chill":
+			p["solid"] = coat_ghost(2, false)
+			p["lit"] = coat_ghost(2, true)
+		"frozen":
+			p["solid"] = coat_ghost(3, false, true)
+			p["lit"] = coat_ghost(3, true, true)
+		"bleed":
+			p["low"] = spray(Node2D.new(), Vector2.ZERO, "blood", 3, {"one_shot": false, "explode": 0.0, "life": 0.6,
+					"add": false, "frames": 4, "v0": 0.0, "v1": 10.0, "dir": Vector2(0, 1), "spread": 15.0,
+					"gravity": Vector2(0, 300), "damp": 0.0, "radius": w * 0.25, "s0": 0.4, "s1": 0.6, "col": Color.WHITE})
+	for key in ["low", "high"]:   # the particles' holders: drips sort in front of him, sparks glow
+		if p.has(key):
+			var e: CPUParticles2D = p[key]
+			var holder: Node2D = e.get_parent()
+			(game.actors if key == "low" else glow).add_child(holder)
+	return p
+
+
+func free_parts(p: Dictionary) -> void:
+	for key in ["solid", "lit"]:
+		if p.has(key) and is_instance_valid(p[key]):
+			(p[key] as Node).queue_free()
+	for key in ["low", "high"]:
+		if p.has(key) and is_instance_valid(p[key]):
+			var e: CPUParticles2D = p[key]
+			e.emitting = false
+			var holder := e.get_parent()
+			later(1.0, func(): if is_instance_valid(holder): holder.queue_free())
+
+
+func tick_statuses(delta: float) -> void:
+	var seen := {}
+	for m: Dictionary in game.monsters:
+		var src = m.get("spr")
+		if src == null or not is_instance_valid(src):
+			continue
+		var key: int = (src as Object).get_instance_id()
+		var on := status_of(m)
+		if on.is_empty() and not statuses.has(key):
+			continue
+		seen[key] = true
+		if not statuses.has(key):
+			statuses[key] = {}
+		var have: Dictionary = statuses[key]
+		var sp: Sprite2D = src
+		var tall: float = -sp.get_rect().position.y * absf(sp.scale.y)
+		var feet := world(m)
+		for kind: String in on.keys() + have.keys():
+			if on.has(kind) and not have.has(kind):
+				have[kind] = status_parts(kind, m)
+			if not have.has(kind):
+				continue
+			var p: Dictionary = have[kind]
+			var want: float = on.get(kind, 0.0)
+			p["a"] = move_toward(float(p["a"]), want, delta * 4.0)
+			if p["a"] <= 0.0 and want <= 0.0:
+				free_parts(p)
+				have.erase(kind)
+				continue
+			var pulse := 1.0
+			if kind == "poison":   # the sickly pulse
+				pulse = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 1000.0 * 4.2)
+			elif kind == "scorch":
+				pulse = 0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 9.0 + key)
+			for part in ["solid", "lit"]:
+				if p.has(part):
+					var gh: Sprite2D = p[part]
+					for prop in HERO_LOOK:
+						gh.set(prop, sp.get(prop))
+					gh.global_position = sp.global_position + Vector2(0, 0.01)   # sorted just after him
+					(gh.material as ShaderMaterial).set_shader_parameter("amount", float(p["a"]) * (pulse if part == "lit" else 1.0))
+			if p.has("low"):
+				(p["low"] as CPUParticles2D).get_parent().position = feet + Vector2(0, 3)
+				(p["low"] as CPUParticles2D).position = Vector2(0, -tall * 0.5)
+			if p.has("high"):
+				(p["high"] as CPUParticles2D).get_parent().position = feet
+				(p["high"] as CPUParticles2D).position = Vector2(0, -tall * 0.55)
+	for key: int in statuses.keys():
+		if not seen.has(key):
+			for p: Dictionary in (statuses[key] as Dictionary).values():
+				free_parts(p)
+			statuses.erase(key)
+	tick_ward(delta)
+
+
+# Hagstone's barrier: its holed stone hung over the hero's head while the barrier holds, dimming as it is spent.
+func tick_ward(_delta: float) -> void:
+	var st = game.stones
+	var up: bool = st.barrier >= 1.0 and st.barrier_t > 0.0 and not game.hero_dead
+	if not up:
+		if ward != null:
+			ward.queue_free()
+			ward = null
+		return
+	if ward == null:
+		ward = Node2D.new()
+		glow.add_child(ward)
+		var s := Sprite2D.new()
+		s.texture = TEX["sigils"]
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 288, 96, 96)
+		s.modulate = Color(0.86, 0.82, 0.72)
+		s.material = add_mat
+		ward.add_child(s)
+		ward.set_meta("full", st.barrier)
+		ward.scale = Vector2.ONE * 0.4
+		ward.create_tween().tween_property(ward, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	ward.set_meta("full", maxf(float(ward.get_meta("full")), st.barrier))
+	var bob := sin(Time.get_ticks_msec() / 1000.0 * 1.6) * 2.0
+	var high := -176.0 if not buffs.is_empty() else -128.0   # above a self-buff's sigil
+	ward.position = game.grid_to_screen(game.draw_grid) + Vector2(0, high + bob)
+	ward.modulate.a = (0.35 + 0.65 * st.barrier / maxf(1.0, float(ward.get_meta("full")))) * clampf(st.barrier_t / 0.8, 0.0, 1.0)
+
+
+# Leech (stones.gd): beads of blood-light drawn off the foe to the hero, at most a few at once.
+func motes(m: Dictionary) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(m.get("mote_at", -9.0)) < 0.3 or mote_live >= 24 or game.hero_dead:
+		return
+	m["mote_at"] = now
+	var sp = m.get("spr")
+	var tall := 40.0
+	if sp != null and is_instance_valid(sp):
+		tall = -(sp as Sprite2D).get_rect().position.y * absf((sp as Sprite2D).scale.y)
+	var a: Vector2 = world(m) + Vector2(0, -tall * 0.55)
+	for k in 2:
+		var s := spr("mote", glow, a, Color(1.0, 0.22, 0.16, 0.95))
+		s.hframes = 4
+		s.frame = randi() % 4
+		mote_live += 1
+		var side := Vector2(randf_range(-40.0, 40.0), randf_range(-50.0, -20.0))
+		var t := randf_range(0.45, 0.6)
+		var fly := func(q: float) -> void:
+			var b: Vector2 = game.grid_to_screen(game.draw_grid) + Vector2(0, -52)
+			var c := (a + b) * 0.5 + side
+			var p := a.lerp(c, q).lerp(c.lerp(b, q), q)
+			var v := (c.lerp(b, q) - a.lerp(c, q))
+			s.position = p
+			s.rotation = atan2(v.y, v.x) - PI / 2.0   # its head at the bottom of the frame leads
+			s.scale = Vector2.ONE * lerpf(1.0, 0.6, q)
+		var tw := s.create_tween()
+		tw.tween_interval(0.06 * k)
+		tw.tween_method(fly, 0.0, 1.0, t).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func(): mote_live -= 1; s.queue_free())
+
+
+# Thunder Egg: the arc from the foe hit to the next (fx_arc, stretched foot to tip), a crackle where it lands.
+func shock(a: Vector2, b: Vector2) -> void:
+	var col := Color(0.6, 0.45, 1.0)
+	var d := b - a
+	var n := Node2D.new()
+	n.position = a
+	n.rotation = atan2(d.y, d.x) + PI / 2.0
+	var stretch := d.length() / 176.0
+	n.scale = Vector2(clampf(stretch, 0.7, 1.1), stretch)
+	glow.add_child(n)
+	strip_flicker(n, "arc", 4, Vector2(-32, -184), col, Color(0.92, 0.88, 1.0), 0.3)
+	life(n, 0.01, 0.12, 0.18)
+	flash(b, Color(0.85, 0.8, 1.0), 0.35, 0.18)
+	sparks(b, col, 8, 110.0)
+	light(b, 140.0, 0.9, col, 0.3)

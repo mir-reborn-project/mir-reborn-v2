@@ -357,6 +357,14 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `"label": false` hides an NPC's name tag. The hubbub is its own bed, `crowd` (the town's
   synthesised murmur layered three times and dulled: up close the murmur sounded buzzy). A
   tapped NPC turns to the hero only if its set has that direction.
+- `tap_tip.gd` (owner request, 2026-12-11: "the first press bring up a floating description box and the second
+  press activate it") — a stone-and-gold box (`ui/panel.png`) a panel adds as its last child; an option's handler
+  calls `tip.tap(key, button, title, text, hint)`: the first tap shows it above the option and returns false, a
+  second tap of the same option returns true (act). Used by the talent tree (`talent_ui.gd` `_talent`: talents are
+  never disabled now, only dimmed, and a closed one says why, `why_not`), the stone picker and Reset, the Training
+  panel's name, Learn and Mark (`train_ui.gd` `_read`/`_act`) and the HUD's salts (`hud.gd`); a tap on a panel's
+  back or closing it hides the box. The bag and the shop already select then act; the HUD's rings and potions act
+  at once (combat). `tools/tests/skills.gd` presses twice.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).

@@ -17,6 +17,11 @@ const Cove := preload("res://data/gym_cove.gd")
 const Hills := preload("res://data/gym_hills.gd")
 const Blend := preload("res://data/gym_blend.gd")
 
+# T125 (tools/tests/builds.gd): the fights each build is played in, on gym_arena. Every number is in H, the build's own
+# average basic hit: a pack of six foes of 12 H round the hero, a boss of 200 H that bites (a fox set up as one: bites
+# are a share of H, so every level and class is fought alike). Time runs at `scale` (the logic takes bigger steps).
+const FIGHT := {"pack_n": 6, "pack_hp": 12.0, "boss_hp": 200.0, "pack_bite": 0.12, "boss_bite": 0.15, "scale": 4.0, "limit": 400.0}
+
 const GYMS := {
 	"gym_grounds12": {
 		"name": "Twelve grounds",

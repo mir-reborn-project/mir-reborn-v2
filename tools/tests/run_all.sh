@@ -40,6 +40,7 @@ run mana 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/mana.gd
 run classes 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/classes.gd
 run skills 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/skills.gd
 run stones 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/stones.gd
+run builds 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/builds.gd
 run wildlife 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/wildlife.gd
 run spawns 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/spawns.gd
 run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.gd

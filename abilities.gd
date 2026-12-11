@@ -3,12 +3,15 @@ extends RefCounted
 # to hit; main.gd applies the damage.
 
 const Data := preload("res://data/talents.gd")
+const SkillData := preload("res://data/skills.gd")   # T121: the abilities' rows
 
 var talents
 var cd := {}          # id -> seconds left
 var skin_t := 0.0     # Iron Skin seconds left
 var ward_t := 0.0     # Ash Ward seconds left
 var mend_t := 0.0     # Brine Mend seconds left (T50)
+var ashen_t := 0.0    # Ashen Hide's wait (T121)
+var strikes := 0      # Strikes landed, for Heavy Hand's every 4th (T121)
 var power := 0        # kill-power stacks (T46)
 var power_idle := 0.0 # seconds since the last kill / last stack lost
 const POWER_HOLD := 8.0
@@ -26,6 +29,7 @@ func tick(delta: float) -> void:
 	skin_t = maxf(0.0, skin_t - delta)
 	ward_t = maxf(0.0, ward_t - delta)
 	mend_t = maxf(0.0, mend_t - delta)
+	ashen_t = maxf(0.0, ashen_t - delta)
 	if power > 0:
 		power_idle += delta
 		if power_idle >= POWER_HOLD:
@@ -48,7 +52,7 @@ func left(id: String) -> float:
 
 
 func mana_cost(id: String) -> int:
-	return int(Data.find(id).get("mana", 0))
+	return int(_row(id).get("mana", 0))
 
 
 func can_use(id: String) -> bool:
@@ -72,6 +76,8 @@ func clear() -> void:
 	skin_t = 0.0
 	ward_t = 0.0
 	mend_t = 0.0
+	ashen_t = 0.0
+	strikes = 0
 	power = 0
 	power_idle = 0.0
 
@@ -79,12 +85,18 @@ func clear() -> void:
 func cooldown_of(id: String) -> float:
 	match id:
 		"cleave":
-			return float(Data.find("reaper" if talents.reaper() else "cleave")["cooldown"])
+			return float(_row("reaper" if talents.reaper() else "cleave")["cooldown"])
 		"firebolt":
 			return talents.firebolt_cooldown()
 		"salt_charm":
 			return talents.charm_cooldown()
-	return float(Data.find(id)["cooldown"])
+	return float(_row(id)["cooldown"])
+
+
+# An ability's row (data/skills.gd) or a talent's (data/talents.gd).
+static func _row(id: String) -> Dictionary:
+	var r: Dictionary = SkillData.find(id)
+	return r if not r.is_empty() else Data.find(id)
 
 
 static func _dist(a, b) -> int:
@@ -99,14 +111,14 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 	var hits := []
 	match id:
 		"cleave":
-			var mult := float(Data.find("reaper" if talents.reaper() else "cleave")["mult"])
-			var r := int(Data.find("cleave")["range"])
+			var mult := float(_row("reaper" if talents.reaper() else "cleave")["mult"])
+			var r := int(_row("cleave")["range"])
 			for m: Dictionary in monsters:
 				if m["alive"] and _dist(m["pos"], player) <= r:
 					hits.append({"m": m, "mult": mult, "kind": id})
 		"firebolt":
 			var tgt = null
-			var rng := int(Data.find("firebolt")["range"])
+			var rng := int(_row("firebolt")["range"])
 			if target != null and target["alive"] and _dist(target["pos"], player) <= rng:
 				tgt = target
 			else:
@@ -120,13 +132,13 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 				var mult: float = talents.firebolt_mult()
 				hits.append({"m": tgt, "mult": mult, "kind": id})
 				if talents.wildfire():
-					var sp := float(Data.find("wildfire")["splash"])
+					var sp := float(_row("wildfire")["splash"])
 					for m: Dictionary in monsters:
 						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
 							hits.append({"m": m, "mult": mult * sp, "kind": id})
 		"salt_charm":
 			var tgt = null
-			var rng := int(Data.find("salt_charm")["range"])
+			var rng := int(_row("salt_charm")["range"])
 			if target != null and target["alive"] and _dist(target["pos"], player) <= rng:
 				tgt = target
 			else:
@@ -139,7 +151,7 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 			if tgt != null:
 				hits.append({"m": tgt, "mult": talents.charm_mult(), "kind": id})
 		"brine_mend":
-			mend_t = float(Data.find("brine_mend")["duration"])
+			mend_t = float(_row("brine_mend")["duration"])
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"flashfire":
 			var fr: int = talents.flash_range()
@@ -147,11 +159,11 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 				if m["alive"] and _dist(m["pos"], player) <= fr:
 					hits.append({"m": m, "mult": talents.flash_mult(), "kind": id})
 		"ash_ward":
-			ward_t = float(Data.find("ash_ward")["duration"])
+			ward_t = float(_row("ash_ward")["duration"])
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"shoulder_rush":
 			var tgt = null
-			var rng := int(Data.find("shoulder_rush")["range"])
+			var rng := int(_row("shoulder_rush")["range"])
 			if target != null and target["alive"] and _dist(target["pos"], player) <= rng:
 				tgt = target
 			else:
@@ -171,7 +183,7 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 		"bind_drowned":
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"iron_skin":
-			skin_t = float(Data.find("iron_skin")["duration"])
+			skin_t = float(_row("iron_skin")["duration"])
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 	if not hits.is_empty():
 		cd[id] = cooldown_of(id)

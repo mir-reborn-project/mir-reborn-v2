@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 : "${GODOT:?set GODOT to the Godot binary}"
 export SHOT_DIR="${SHOT_DIR:-$PWD/shots}"
 mkdir -p "$SHOT_DIR" test_logs
-rm -f "$HOME/.local/share/godot/app_userdata/Mir Reborn/save.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/quests.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/talents.json"
+rm -f "$HOME/.local/share/godot/app_userdata/Mir Reborn/save.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/quests.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/talents.json" "$HOME/.local/share/godot/app_userdata/Mir Reborn/skills.json"
 XVFB=(xvfb-run -a -s "-screen 0 1280x720x24")
 RENDER=(--rendering-driver opengl3 --resolution 1280x720)
 failed=0
@@ -38,6 +38,7 @@ run boat 200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/boat.gd
 run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd
 run mana 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/mana.gd
 run classes 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/classes.gd
+run skills 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/skills.gd
 run wildlife 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/wildlife.gd
 run spawns 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/spawns.gd
 run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.gd

@@ -188,8 +188,8 @@ func rebuild_skills() -> void:
 	var spots := [MAIN_POS, MAIN_POS + Vector2(-138, 18), MAIN_POS + Vector2(-106, -102), MAIN_POS + Vector2(4, -144)]
 	var i := 0
 	runes.clear()
-	var order: Array = g.talents.ability_ids()
-	var mk: String = g.talents.marked_id()
+	var order: Array = g.skills.ability_ids()
+	var mk: String = g.skills.marked_id()
 	if mk != "":
 		order.erase(mk)
 		order.push_front(mk)
@@ -211,7 +211,7 @@ func rebuild_skills() -> void:
 			ic.reparent(holder, false)
 			ic.position = p + Vector2(sz, sz) * 0.13
 		else:
-			var nm := label(str(g.talents.Data.find(id)["name"]).to_upper().replace(" ", "\n"), head(), 18 if big else 14, GOLD,
+			var nm := label(str(g.skills.Data.find(id)["name"]).to_upper().replace(" ", "\n"), head(), 18 if big else 14, GOLD,
 					p + Vector2(12, 12), Vector2(sz - 24, sz - 24), HORIZONTAL_ALIGNMENT_CENTER, 3)
 			nm.reparent(holder, false)
 			nm.position = p + Vector2(12, 12)

@@ -11,6 +11,7 @@ extends RefCounted
 # falling ends the binding: his crew sinks with him. Bone Link and stacking debuffs are the next round.
 
 const Data := preload("res://data/talents.gd")
+const SkillData := preload("res://data/skills.gd")   # T121: the Captain's row
 const KINDS := ["captain", "sailor"]
 const MonsterTypes := preload("res://data/monster_types.gd")
 
@@ -26,7 +27,7 @@ func _init(g) -> void:
 
 
 func spec() -> Dictionary:
-	return Data.find("bind_drowned")
+	return SkillData.find("bind_drowned")
 
 
 func refresh() -> void:

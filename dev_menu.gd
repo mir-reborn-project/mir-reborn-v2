@@ -243,6 +243,7 @@ func _build_hero() -> void:
 	_cell(grid, "Gold +100", add_gold.bind(100))
 	_cell(grid, "Gold +1000", add_gold.bind(1000))
 	_cell(grid, "Full heal", func() -> void: g.hero_hp = g.max_hp())
+	_cell(grid, "Learn all", func() -> void: g.skills.learn_all())   # T121: every lesson, rank 3
 	god_button = _cell(grid, "God mode", func() -> void:
 		god = god_button.button_pressed
 		g.god_mode = god)

@@ -420,7 +420,7 @@ for x0, y0, portal in ((8, 45, "4"), (34, 58, "5")):
 
 # ------------------------------------------------------------------ walking checks (the things round the houses
 # are tools/town.py's since T92)
-PASS = set(".,:_=+123456789JDFRfgasz") | set("GvuMQqS")
+PASS = set(".,:_=+123456789JDFRfgasz") | set("GvuMQqS09;")
 SOLID_NEAR = set("XxNVOIiBwHnLh^TPbolkyZcrjmAUptY~C|")      # T98: '|' under the rampart's pieces (no 'W' left)
 
 
@@ -945,7 +945,7 @@ if GAME:
     for (_gx, _gy, ch), pts in sorted(stood.items()):
         mx, my = sum(p[0] for p in pts) // len(pts), sum(p[1] for p in pts) // len(pts)
         lists.append({"at": (mx, my), "r": 6, "kind": kinds[ch], "count": len(pts), "respawn": 25.0, "elite": 0.06})
-    walk = set(".,:_=+%&$*-123456789JDFREK") | set("GvuMQqSd")
+    walk = set(".,:_=+%&$*-123456789JDFREK") | set("GvuMQqSd09;")
     gate = (GATE[0], GATE[1] - 1)
     dist = {gate: 0}
     todo = [gate]
@@ -1033,7 +1033,7 @@ if GAME:
     print("coast: %d tiles of grass by the sea now sand" % len(coast))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
-    okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd")
+    okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd09;")
     seen, todo = {(sx, sy)}, [(sx, sy)]
     while todo:
         cx, cy = todo.pop()

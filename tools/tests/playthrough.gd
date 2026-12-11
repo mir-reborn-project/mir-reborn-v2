@@ -208,8 +208,8 @@ func _process(delta: float) -> bool:
 		var hp0: int = g.max_hp()
 		g.toggle_talents()
 		var shown_t: bool = g.talent_ui.visible
-		var b1: bool = g.talents.buy("iron_skin", g.inv.level)
-		var b2: bool = g.talents.buy("toughness", g.inv.level)
+		var b1: bool = g.talents.buy("toughness", g.inv.level)
+		var b2: bool = g.talents.buy("second_wind", g.inv.level)
 		var rose: bool = g.max_hp() == hp0 + 15
 		g.talents.reset()
 		var tok: bool = pts >= 2 and shown_t and b1 and b2 and rose and g.talents.available(g.inv.level) == pts
@@ -270,7 +270,8 @@ func _calm(g) -> void:
 func _test_abilities(g) -> bool:
 	calm_spot = g.player
 	g.inv.hero_class = "sellsword"
-	g.talents.ranks = {"cleave": 1, "iron_skin": 1}
+	g.talents.ranks = {}
+	g.skills.teach(["iron_skin"])   # T121: learned from the trainer; Cleave is known from level 1
 	g.talents.changed.emit()
 	g.abilities.clear()
 	var ok: bool = g.ability_buttons.has("cleave") and g.ability_buttons.has("iron_skin")
@@ -305,6 +306,7 @@ func _test_abilities(g) -> bool:
 	_calm(g)
 	print("PASS abilities" if ok else "FAIL abilities")
 	g.talents.reset()
+	g.skills.forget()
 	return ok
 
 
@@ -314,6 +316,7 @@ func _test_abilities(g) -> bool:
 func _test_all_talents(g) -> bool:
 	var saved: Dictionary = g.talents.ranks.duplicate()
 	g.inv.hero_class = "sellsword"
+	g.skills.teach(["shoulder_rush", "iron_skin"])
 	for tree: Dictionary in g.talents.trees():
 		for tl: Dictionary in tree["talents"]:
 			g.talents.ranks[tl["id"]] = int(tl["max"])
@@ -351,6 +354,7 @@ func _test_all_talents(g) -> bool:
 	g.abilities.clear()
 	g.talents.ranks = saved
 	g.talents.changed.emit()
+	g.skills.forget()
 	_calm(g)
 	print("PASS all talents" if ok else "FAIL all talents: %s" % str(res))
 	return ok

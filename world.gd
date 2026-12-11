@@ -361,8 +361,10 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.attacking = false
 	game.chat_with = null
 	game.trade_with = null
+	game.train_with = null   # T121
 	if game.shop_ui != null:
 		game.shop_ui.visible = false
+		game.train_ui.visible = false
 		game.talent_ui.close()
 		game.quest_ui.close()
 

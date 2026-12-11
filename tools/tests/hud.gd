@@ -24,7 +24,7 @@ func _process(delta: float) -> bool:
 	g.update_ui(0.016)
 	var fill: float = h.hp_mat.get_shader_parameter("fill")
 	check(absf(fill - float(g.hero_hp) / g.max_hp()) < 0.001, "HP gauge fill is hp / max (%.3f)" % fill)
-	g.talents.ranks["iron_skin"] = 1
+	g.skills.teach(["iron_skin"])
 	g.rebuild_ability_row()
 	g.abilities.clear()
 	g.hero_mp = g.max_mp()

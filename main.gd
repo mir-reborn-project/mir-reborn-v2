@@ -390,6 +390,7 @@ var quest_ui: Control
 var chat_ui: Control
 var chat_quiet := 0.0       # seconds until anyone in town may speak again
 var talent_ui: Control
+var smoulders := []   # Cinder Step: {tile, t, acc} (T122)
 var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
@@ -748,6 +749,7 @@ func _ready() -> void:
 	if migrated:
 		skills.learn_free(inv.level)
 	abilities = Abilities.new(talents)
+	abilities.free_tile = tile_free
 	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()); hero_mp = mini(hero_mp, max_mp()))
 	talents.changed.connect(rebuild_ability_row)
 	skills.changed.connect(rebuild_ability_row)
@@ -1918,6 +1920,8 @@ func hero_roll(mult: float, spell := false) -> Array:
 func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3), pop := false) -> void:
 	if not m["alive"]:
 		return
+	if float(m.get("mark_t", 0.0)) > 0.0 and not m.get("raw", false):   # Bitter Mark (T122): more from every source
+		dmg = maxi(1, roundi(dmg * (1.0 + float(m["mark_more"]))))
 	m["hp"] -= dmg
 	m["engaged"] = true
 	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d%s" % [dmg, "!" if crit else ""],
@@ -1977,6 +1981,24 @@ func use_ability(id: String) -> bool:
 	if id == "bind_drowned":
 		crew.call_captain(empowered)
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "The Drowned Captain", Color(0.6, 0.95, 0.8))
+		return true
+	if id == "cinder_step":
+		var sd: Dictionary = skills.Data.find("cinder_step")
+		var left: Vector2i = player
+		smoulders.append({"tile": left, "t": float(sd["smoulder"]), "acc": 0.0})
+		step_to(hits[0]["to"])
+		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Cinder Step", Color(0.9, 0.6, 0.3))
+		return true
+	if id == "bitter_mark":
+		var bm: Dictionary = skills.Data.find("bitter_mark")
+		var bt: Dictionary = hits[0]["m"]
+		bt["mark_t"] = float(bm["duration"]) * pf
+		bt["mark_more"] = float(bm["more"]) * rf
+		var br := hero_roll(float(bm["dot"]) * rf, true)
+		bt["mark_dps"] = float(br[0]) * (0.5 if br[1] else 1.0)
+		bt["mark_acc"] = 0.0
+		bt["engaged"] = true
+		add_floater(grid_to_screen(Vector2(bt["pos"])) + Vector2(0, -120), "Marked", Color(0.5, 0.8, 1.0), true)
 		return true
 	if id == "shoulder_rush":
 		rush_to(hits[0]["m"])
@@ -2049,6 +2071,15 @@ func rush_to(m: Dictionary) -> void:
 	moving = false
 	var tw := create_tween()
 	tw.tween_property(self, "draw_grid", Vector2(player), 0.15)
+
+
+# Cinder Step (T122): the hero is simply on the new tile (no walk), as a rush slides him there.
+func step_to(t: Vector2i) -> void:
+	player = t
+	target = player
+	moving = false
+	var tw := create_tween()
+	tw.tween_property(self, "draw_grid", Vector2(player), 0.12)
 
 
 func rebuild_ability_row() -> void:
@@ -2489,6 +2520,7 @@ func revive_monster(m: Dictionary) -> void:
 		m["home"] = t
 	m["alive"] = true
 	m["rot_t"] = 0.0
+	m["mark_t"] = 0.0
 	roll_elite(m)
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
@@ -2550,6 +2582,45 @@ func monster_bite(m: Dictionary) -> void:
 		hurt_monster(m, fire, false, Color(1.0, 0.5, 0.15))
 
 
+# Bitter Mark's salt (T122): a quarter of a hit a second while the mark lasts; its blows are not marked twice.
+func tick_mark(m: Dictionary, delta: float) -> void:
+	var dt := minf(delta, float(m["mark_t"]))
+	m["mark_t"] -= delta
+	m["mark_acc"] = float(m.get("mark_acc", 0.0)) + float(m["mark_dps"]) * dt
+	var whole := int(m["mark_acc"])
+	m["mark_acc"] -= whole
+	if whole > 0:
+		m["raw"] = true
+		hurt_monster(m, whole, false, Color(0.5, 0.75, 1.0))
+		m["raw"] = false
+
+
+# Cinder Step's floor (T122): foes standing on a smouldering tile take a quarter of a hit a second.
+func tick_smoulders(delta: float) -> void:
+	var dps := 0.0
+	if not smoulders.is_empty():
+		dps = float(hero_roll(float(skills.Data.find("cinder_step")["dot"]), true)[0])
+	for s: Dictionary in smoulders:
+		var dt := minf(delta, float(s["t"]))
+		s["t"] -= delta
+		s["acc"] += dps * dt
+	var keep := []
+	for s: Dictionary in smoulders:
+		if float(s["t"]) > 0.0:
+			keep.append(s)
+	for s: Dictionary in smoulders:
+		var whole := int(s["acc"])
+		if whole <= 0:
+			continue
+		s["acc"] -= whole
+		for m: Dictionary in monsters:
+			if m["alive"] and m["pos"] == s["tile"]:
+				m["raw"] = true
+				hurt_monster(m, whole, false, Color(1.0, 0.5, 0.15))
+				m["raw"] = false
+	smoulders = keep
+
+
 # Marsh Rot (T50): damage over time; a rot kill is the hero's (hurt_monster -> kill_monster).
 func tick_rot(m: Dictionary, delta: float) -> void:
 	var dt := minf(delta, float(m["rot_t"]))
@@ -2566,6 +2637,7 @@ func tick_rot(m: Dictionary, delta: float) -> void:
 
 
 func update_monsters(delta: float) -> void:
+	tick_smoulders(delta)
 	world.clock += delta    # T60b: a freed sector's dead count down by it
 	for m: Dictionary in monsters:
 		var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
@@ -2585,6 +2657,10 @@ func update_monsters(delta: float) -> void:
 			continue
 		if float(m.get("rot_t", 0.0)) > 0.0:
 			tick_rot(m, delta)
+			if not m["alive"]:
+				continue
+		if float(m.get("mark_t", 0.0)) > 0.0:
+			tick_mark(m, delta)
 			if not m["alive"]:
 				continue
 		if not m["engaged"] and cheb(m["pos"] - player) > AI_SLEEP:

@@ -299,6 +299,79 @@ func _process(delta: float) -> bool:
 	g.hero_dead = false
 	g.hero_hp = 50
 	tal.reset()
+	# T122: Sunder, Cinder Step, Bitter Mark
+	tal.reset()
+	g.hero_dead = false
+	g.god_mode = true
+	g.abilities.clear()
+	g.hero_mp = 100
+	g.player = spot
+	var tgts: Array = []
+	for dy in range(-6, 7):
+		for dx in range(-6, 7):
+			var p: Vector2i = spot + Vector2i(dx, dy)
+			var d := maxi(absi(dx), absi(dy))
+			if g.tile_free(p) and tgts.size() < 3 and ((d == 1 and tgts.size() == 0) or (d == 1 and tgts.size() == 1 and p != tgts[0]["pos"]) or (d == 5 and tgts.size() == 2)):
+				tgts.append(g.spawn_monster("fox", p))
+	check(tgts.size() == 3, "spawned two foes at 1 tile and one at 5")
+	for m in tgts:
+		m["hp"] = 100000
+		m["maxhp"] = 100000
+		m["engaged"] = false
+	inv.hero_class = "sellsword"
+	g.skills.teach(["sunder"])
+	g.attack_target = tgts[0]
+	var hs: int = tgts[0]["hp"]
+	check(g.use_ability("sunder") and tgts[0]["hp"] < hs, "Sunder hit its foe")
+	check(tgts[1]["hp"] == 100000, "Sunder struck only one foe")
+	check(g.hero_mp == 90, "Sunder cost 10 mana (mp %d)" % g.hero_mp)
+	g.abilities.clear()
+	var full: Array = g.abilities.use("sunder", g.player, g.monsters, tgts[0])
+	g.abilities.clear()
+	tgts[0]["hp"] = 20000
+	var low: Array = g.abilities.use("sunder", g.player, g.monsters, tgts[0])
+	check(is_equal_approx(float(full[0]["mult"]), 3.0) and is_equal_approx(float(low[0]["mult"]), 6.0), "Sunder is 300%%, double under 30%% HP (%s, %s)" % [full[0]["mult"], low[0]["mult"]])
+	inv.hero_class = "ashcaller"
+	g.skills.teach(["cinder_step"])
+	g.abilities.clear()
+	g.player = spot
+	var near0: int = g.abilities._near(spot, [tgts[0]["pos"], tgts[1]["pos"]])
+	check(g.use_ability("cinder_step"), "Cinder Step used")
+	check(g.player != spot and g.cheb(g.player - spot) <= 4, "Cinder Step moved the hero within 4 tiles")
+	check(g.abilities._near(g.player, [tgts[0]["pos"], tgts[1]["pos"]]) > near0, "farther from the nearest foes")
+	check(g.smoulders.size() == 1 and g.smoulders[0]["tile"] == spot, "the tile left smoulders")
+	tgts[2]["pos"] = spot
+	var sh: int = tgts[2]["hp"]
+	for i in 40:
+		tgts[2]["pos"] = spot   # a foe standing on it
+		g.update_monsters(0.1)
+	check(tgts[2]["hp"] < sh and g.smoulders.is_empty(), "the smoulder burned a foe for its 3 s then went out")
+	inv.hero_class = "saltbinder"
+	g.skills.teach(["bitter_mark"])
+	g.abilities.clear()
+	g.player = spot
+	tgts[2]["pos"] = spot + Vector2i(0, 5) if g.tile_free(spot + Vector2i(0, 5)) else tgts[2]["pos"]
+	g.attack_target = tgts[2]
+	tgts[2]["hp"] = 100000
+	var foe: Dictionary = tgts[2]
+	check(g.cheb(foe["pos"] - spot) <= 6 and g.use_ability("bitter_mark"), "Bitter Mark used on a foe within 6")
+	check(float(foe["mark_t"]) > 7.0, "the mark lasts ~8 s")
+	var before_hp: int = foe["hp"]
+	g.hurt_monster(foe, 100, false)
+	check(before_hp - int(foe["hp"]) == 120, "a marked foe takes 20%% more (took %d)" % (before_hp - int(foe["hp"])))
+	g.crew.call_captain(false)
+	before_hp = foe["hp"]
+	if not g.crew.list.is_empty():
+		g.crew.list[0]["pos"] = foe["pos"]
+	g.hurt_monster(foe, 50, false)   # the crew's blows go through hurt_monster too
+	check(before_hp - int(foe["hp"]) == 60, "a crew-size blow is raised too")
+	before_hp = foe["hp"]
+	for i in 20:
+		g.update_monsters(0.1)
+	check(foe["hp"] < before_hp and float(foe["mark_t"]) > 5.0, "the salt eats the marked foe")
+	g.god_mode = false
+	g.clear_thralls()
+	tal.reset()
 	if fails.is_empty():
 		print("PASS captain")
 	if fails.is_empty():

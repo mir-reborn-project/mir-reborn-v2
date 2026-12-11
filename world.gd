@@ -317,6 +317,7 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 # T60: a map from its definition, so tests can load made-up maps (big_map.gd tiles Saltmere 4x4).
 func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.remember_floor()    # T70
+	game.smoulders.clear()
 	game.elev = Elevation.new(def["heights"]) if def.has("heights") else null
 	for m: Dictionary in game.monsters:
 		(m["spr"] as Node).queue_free()

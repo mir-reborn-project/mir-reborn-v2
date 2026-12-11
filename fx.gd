@@ -45,7 +45,7 @@ const POWER := {
 		"cols": [Vector3(0.1, 0.14, 0.55), Vector3(0.18, 0.3, 0.95), Vector3(0.4, 0.55, 1.0), Vector3(0.85, 0.92, 1.0), Vector3(0.96, 0.97, 1.0)]},
 }
 const POWER_OF := {"cleave": "fury", "shoulder_rush": "fury", "iron_skin": "fury", "firebolt": "cinders",
-	"flashfire": "cinders", "ash_ward": "cinders", "salt_charm": "tithe", "brine_mend": "tithe", "bind_drowned": "tithe"}
+	"flashfire": "cinders", "ash_ward": "cinders", "salt_charm": "tithe", "brine_mend": "tithe", "bind_drowned": "tithe", "sunder": "fury", "cinder_step": "cinders", "bitter_mark": "tithe"}
 const SWEEP_R := 84.0            # the smear's radius in fx_sweep's frames (render_fx.py: the blade's point at 88 px)
 const SWEEP_ARC := PI + 0.5      # the swing one strip of fx_sweep shows; Reaper turns it on round the rest
 const HERO_LOOK := ["texture", "region_enabled", "region_rect", "offset", "centered", "flip_h", "hframes", "vframes", "frame", "scale"]
@@ -366,6 +366,12 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 			flashfire(from, hits, empowered)
 		"shoulder_rush":
 			rush(from, hits, empowered)
+		"sunder":
+			sunder(from, hits, empowered)
+		"cinder_step":
+			cinder_step(from, hits, empowered)
+		"bitter_mark":
+			bitter_mark(hits, empowered)
 		"bind_drowned":
 			pass   # the Drowned Captain and his crew come up through rise() (crew.gd)
 		"iron_skin", "ash_ward", "brine_mend":
@@ -374,6 +380,66 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 				(buffs[kind]["node"] as Node).queue_free()
 			buffs[kind] = {"node": null, "power": empowered}
 	power = ""
+
+
+# T122 (today's strips): Sunder is Cleave's smear and sparks on the one foe, with the stone's cracks under it.
+func sunder(from: Vector2, hits: Array, emp: bool) -> void:
+	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
+		return
+	var tgt := world(hits[0]["m"])
+	var col := CRIMSON if emp else GOLD
+	var sw := spr("sweep", flat(glow, from + Vector2(0, -38)), Vector2.ZERO, col)
+	sw.hframes = 8
+	sw.scale = Vector2.ONE * 96.0 / SWEEP_R
+	sw.rotation = top_angle(tgt - from) - SWEEP_ARC * 0.5
+	var tw := sw.create_tween()
+	tw.tween_property(sw, "frame", 7, 0.3)
+	life(sw, 0.02, 0.2, 0.12)
+	later(0.2, func():
+		flash(tgt + Vector2(0, -50), GOLD_CORE if not emp else CRIMSON_CORE, 0.8, 0.25)
+		sparks(tgt + Vector2(0, -50), col, 18, 170.0)
+		grit(tgt + Vector2(0, -20), 8)
+		var cr := spr("cracks", ground, tgt, Color(1, 1, 1, 0.95), false)
+		cr.hframes = 2
+		life(cr, 0.02, 1.0, 0.7))
+
+
+# Cinder Step: the hero greys out in dust and ash strands where he stood and steps out in them at the new tile; the
+# floor he left is a scorch.
+func cinder_step(from: Vector2, hits: Array, emp: bool) -> void:
+	var to: Vector2 = game.grid_to_screen(Vector2(hits[0]["to"]))
+	for at: Vector2 in [from, to]:
+		smoke_puff(at, Color(0.55, 0.53, 0.5), 1.1, 0.7, Vector2(0, -10))
+		var a := spr("ash_front", game.actors, at + Vector2(0, -46), Color(0.9, 0.88, 0.85, 0.9), false)
+		life(a, 0.05, 0.25, 0.5)
+		spray(game.actors, at + Vector2(0, -40), "spark", 10, {"col": EMBER, "v0": 30.0, "v1": 90.0, "s0": 0.2, "s1": 0.4, "life": 0.6})
+	var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
+	b.scale = Vector2(0.6, 0.6 * FLAT)
+	life(b, 0.1, 2.6, 0.6)
+	light(from, 160.0, 0.6, EMBER, 1.0)
+
+
+# Bitter Mark: a salt glyph (fx_runes_tithe) turning over the foe, and a pale blue flash; it stays while the mark does.
+func bitter_mark(hits: Array, emp: bool) -> void:
+	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
+		return
+	var m: Dictionary = hits[0]["m"]
+	var t: float = float(game.skills.Data.find("bitter_mark")["duration"])
+	var n := Node2D.new()
+	glow.add_child(n)
+	n.position = world(m) + Vector2(0, -120)
+	var g := cell("tithe", 0, 0)
+	g.scale = Vector2.ONE * 0.9
+	g.material = addm()
+	g.modulate = DEEP if emp else TEAL
+	n.add_child(g)
+	flash(world(m) + Vector2(0, -50), TEAL_CORE, 0.6, 0.25)
+	var tw := n.create_tween().set_loops()
+	tw.tween_property(g, "rotation", 0.25, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(g, "rotation", -0.25, 0.7).set_trans(Tween.TRANS_SINE)
+	var track := n.create_tween().set_loops()
+	track.tween_callback(func(): if m["alive"]: n.position = world(m) + Vector2(0, -120)).set_delay(0.05)
+	later(t, n.queue_free)
 
 
 # Cleave: a half-moon sweep in front, a half ring of Fury runes splashing on the floor; Reaper:

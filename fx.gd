@@ -115,37 +115,56 @@ uniform sampler2D coat : source_color, filter_linear;
 uniform float cell = 0.0;
 uniform float lit = 0.0;
 uniform float amount = 1.0;
+uniform vec2 foot = vec2(0.0);   // the frame's foot (bottom middle) in the sprite's own px: monsters' frames are centred
+uniform vec4 tint : source_color = vec4(1.0);   // bleed wears the ooze's wet film in blood
 varying vec2 lp;
 void vertex() { lp = VERTEX; }
 void fragment() {
 	float body = texture(TEXTURE, UV).a;
-	vec2 q = clamp(vec2(lp.x / 128.0 + 0.5, lp.y / 128.0 + 1.0), vec2(0.004), vec2(0.996));
+	vec2 q = clamp(vec2((lp.x - foot.x) / 128.0 + 0.5, (lp.y - foot.y) / 128.0 + 1.0), vec2(0.004), vec2(0.996));
 	vec4 s = texture(coat, vec2((cell + q.x) * 0.25, (q.y + lit) * 0.5));
-	COLOR = vec4(s.rgb, s.a * body * amount);
+	COLOR = vec4(s.rgb * tint.rgb, s.a * body * amount * tint.a);
 }
 """
-# The frozen shell: Iron Skin's stone ghost with ice (fx_coats' fourth cell) over all of him, thickest and palest at
-# his outline (where his frame's alpha ends within 3 px), its cracks and that rim glinting in the light pass.
+# The frozen shell: Iron Skin's stone ghost with ice (fx_coats' fourth cell) over all of him, given thickness by his
+# own outline: the frame's alpha gradient is the shell's slope, lit from the sun's side (upper left) and shadowed on
+# the other, thicker and paler at the edge; the light pass its cracks and the edge that faces the sun.
 const ICE_CODE := """shader_type canvas_item;
 %s
 uniform sampler2D coat : source_color, filter_linear;
 uniform float cell = 3.0;
 uniform float lit = 0.0;
 uniform float amount = 1.0;
+uniform float rime = 0.0;   // 1: chill's rime, frost on the rims that face up and the cell's needles faint over him
+uniform vec2 foot = vec2(0.0);
+uniform vec4 tint : source_color = vec4(1.0);
 varying vec2 lp;
 void vertex() { lp = VERTEX; }
 void fragment() {
 	float body = texture(TEXTURE, UV).a;
 	vec2 px = TEXTURE_PIXEL_SIZE * 3.0;
-	float around = min(min(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
-		min(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));
-	float rim = clamp(body - around, 0.0, 1.0);
-	vec2 q = clamp(vec2(lp.x / 128.0 + 0.5, lp.y / 128.0 + 1.0), vec2(0.004), vec2(0.996));
+	vec2 n = -vec2(texture(TEXTURE, UV + vec2(px.x, 0.0)).a - texture(TEXTURE, UV - vec2(px.x, 0.0)).a,
+		texture(TEXTURE, UV + vec2(0.0, px.y)).a - texture(TEXTURE, UV - vec2(0.0, px.y)).a);
+	float edge = clamp(length(n), 0.0, 1.0);
+	float sun = dot(n / max(length(n), 1e-4), vec2(-0.7071, -0.7071)) * edge;
+	float side = clamp(-(lp.x - foot.x) / 50.0, -1.0, 1.0);
+	vec2 q = clamp(vec2((lp.x - foot.x) / 128.0 + 0.5, (lp.y - foot.y) / 128.0 + 1.0), vec2(0.004), vec2(0.996));
 	vec4 s = texture(coat, vec2((cell + q.x) * 0.25, (q.y + lit) * 0.5));
-	if (lit > 0.5) {
-		COLOR = vec4(s.rgb, clamp(s.a * 0.8 + rim * 0.5, 0.0, 1.0) * body * amount);
+	float up = clamp(-n.y / max(length(n), 1e-4), 0.0, 1.0) * edge;
+	if (rime > 0.5) {
+		float frost = clamp(min(s.a, 0.5) * 0.6 + up * 0.9 + edge * 0.25, 0.0, 1.0);
+		if (lit > 0.5) {
+			COLOR = vec4(vec3(0.8, 0.9, 1.0), clamp(up * 0.35 + max(sun, 0.0) * 0.3, 0.0, 1.0) * body * amount);
+		} else {
+			COLOR = vec4(vec3(0.76, 0.85, 0.94) * (1.0 + 0.3 * sun), frost * 0.85 * body * amount);
+		}
+	} else if (lit > 0.5) {
+		COLOR = vec4(s.rgb, clamp(0.1 + s.a * 0.35 + max(sun, 0.0) * 0.6, 0.0, 1.0) * body * amount);   // a glaze, the lit rim
 	} else {
-		COLOR = vec4(mix(s.rgb, vec3(0.88, 0.95, 1.0), rim * 0.6), max(s.a * 0.86, rim) * body * amount);
+		vec3 c = mix(s.rgb, vec3(0.6, 0.76, 0.9), 0.4);
+		c *= 1.0 + 0.55 * sun + 0.18 * side;
+		c = mix(c, vec3(0.9, 0.96, 1.0), edge * 0.5);
+		COLOR = vec4(c, (0.6 + 0.35 * edge) * max(s.a, 0.6) * body * amount);   // he shows through the ice
 	}
 }
 """
@@ -692,8 +711,8 @@ func bleed(p: Vector2, dir: Vector2) -> void:
 	holder.position = p + Vector2(0, 2)
 	game.actors.add_child(holder)
 	spray(holder, Vector2(0, -46), "blood", 10, {"add": false, "frames": 4, "col": Color.WHITE, "v0": 50.0, "v1": 130.0,
-			"dir": (dir + Vector2(0, -0.7)).normalized(), "spread": 40.0, "gravity": Vector2(0, 420), "damp": 10.0, "s0": 0.35,
-			"s1": 0.6, "life": 0.55, "align": true})
+			"dir": (dir + Vector2(0, -0.7)).normalized(), "spread": 40.0, "gravity": Vector2(0, 420), "damp": 10.0, "s0": 1.1,
+			"s1": 1.7, "life": 0.55, "align": true})
 	later(0.8, holder.queue_free)
 
 
@@ -1511,7 +1530,7 @@ func status_of(m: Dictionary) -> Dictionary:
 
 
 func coat_ghost(cell: int, lit: bool, ice := false) -> Sprite2D:
-	var key := "ice" if ice else ("coat_add" if lit else "coat")
+	var key := ("ice" if ice else "coat") + ("_add" if lit else "")
 	if not coat_shaders.has(key):
 		var sh := Shader.new()
 		sh.code = (ICE_CODE if ice else COAT_CODE) % ("render_mode blend_add;" if lit else "")
@@ -1536,25 +1555,30 @@ func status_parts(kind: String, m: Dictionary) -> Dictionary:
 		"poison":
 			p["solid"] = coat_ghost(0, false)
 			p["lit"] = coat_ghost(0, true)
-			p["low"] = spray(Node2D.new(), Vector2.ZERO, "venom", 3, {"one_shot": false, "explode": 0.0, "life": 0.75,
-					"add": false, "frames": 4, "v0": 0.0, "v1": 8.0, "dir": Vector2(0, 1), "spread": 10.0,
-					"gravity": Vector2(0, 240), "damp": 0.0, "radius": w * 0.28, "s0": 0.45, "s1": 0.7, "col": Color(1, 1, 1, 0.95)})
+			p["drip"] = "venom"
 		"scorch":
 			p["solid"] = coat_ghost(1, false)
 			p["lit"] = coat_ghost(1, true)
 			p["high"] = spray(Node2D.new(), Vector2.ZERO, "spark", 5, {"one_shot": false, "explode": 0.0, "life": 0.9,
 					"v0": 8.0, "v1": 26.0, "spread": 25.0, "gravity": Vector2(0, -30), "damp": 4.0, "radius": w * 0.3,
 					"col": EMBER, "s0": 0.22, "s1": 0.4, "align": true})
-		"chill":
-			p["solid"] = coat_ghost(2, false)
-			p["lit"] = coat_ghost(2, true)
+		"chill":   # the rime: the ice shell's shader in its frost mode over the rime cell
+			p["solid"] = coat_ghost(2, false, true)
+			p["lit"] = coat_ghost(2, true, true)
+			for part in ["solid", "lit"]:
+				(p[part].material as ShaderMaterial).set_shader_parameter("rime", 1.0)
 		"frozen":
 			p["solid"] = coat_ghost(3, false, true)
 			p["lit"] = coat_ghost(3, true, true)
 		"bleed":
-			p["low"] = spray(Node2D.new(), Vector2.ZERO, "blood", 3, {"one_shot": false, "explode": 0.0, "life": 0.6,
-					"add": false, "frames": 4, "v0": 0.0, "v1": 10.0, "dir": Vector2(0, 1), "spread": 15.0,
-					"gravity": Vector2(0, 300), "damp": 0.0, "radius": w * 0.25, "s0": 0.4, "s1": 0.6, "col": Color.WHITE})
+			p["drip"] = "blood"
+			p["solid"] = coat_ghost(0, false)
+			(p["solid"].material as ShaderMaterial).set_shader_parameter("tint", Color(2.3, 0.32, 0.26, 0.95))
+			p["lit"] = coat_ghost(0, true)   # the wet film's glints, so the blood reads on a red coat (the art lead)
+			(p["lit"].material as ShaderMaterial).set_shader_parameter("tint", Color(1.0, 0.36, 0.3, 1.0))
+	if p.has("drip"):   # the drops hang off him and fall to his feet: drawn in a holder there, so in front of him
+		p["holder"] = Node2D.new()
+		game.actors.add_child(p["holder"])
 	for key in ["low", "high"]:   # the particles' holders: drips sort in front of him, sparks glow
 		if p.has(key):
 			var e: CPUParticles2D = p[key]
@@ -1567,6 +1591,9 @@ func free_parts(p: Dictionary) -> void:
 	for key in ["solid", "lit"]:
 		if p.has(key) and is_instance_valid(p[key]):
 			(p[key] as Node).queue_free()
+	if p.has("holder") and is_instance_valid(p["holder"]):
+		var hd: Node2D = p["holder"]
+		later(0.9, func(): if is_instance_valid(hd): hd.queue_free())
 	for key in ["low", "high"]:
 		if p.has(key) and is_instance_valid(p[key]):
 			var e: CPUParticles2D = p[key]
@@ -1590,7 +1617,7 @@ func tick_statuses(delta: float) -> void:
 			statuses[key] = {}
 		var have: Dictionary = statuses[key]
 		var sp: Sprite2D = src
-		var tall: float = -sp.get_rect().position.y * absf(sp.scale.y)
+		var tall: float = sp.get_rect().size.y * absf(sp.scale.y)
 		var feet := world(m)
 		for kind: String in on.keys() + have.keys():
 			if on.has(kind) and not have.has(kind):
@@ -1608,17 +1635,23 @@ func tick_statuses(delta: float) -> void:
 			if kind == "poison":   # the sickly pulse
 				pulse = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 1000.0 * 4.2)
 			elif kind == "scorch":
-				pulse = 0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 9.0 + key)
+				pulse = 0.8 + 0.35 * sin(Time.get_ticks_msec() / 1000.0 * 9.0 + key)
 			for part in ["solid", "lit"]:
 				if p.has(part):
 					var gh: Sprite2D = p[part]
 					for prop in HERO_LOOK:
 						gh.set(prop, sp.get(prop))
 					gh.global_position = sp.global_position + Vector2(0, 0.01)   # sorted just after him
-					(gh.material as ShaderMaterial).set_shader_parameter("amount", float(p["a"]) * (pulse if part == "lit" else 1.0))
-			if p.has("low"):
-				(p["low"] as CPUParticles2D).get_parent().position = feet + Vector2(0, 3)
-				(p["low"] as CPUParticles2D).position = Vector2(0, -tall * 0.5)
+					var rc := sp.get_rect()
+					var sm := gh.material as ShaderMaterial
+					sm.set_shader_parameter("amount", float(p["a"]) * (pulse if part == "lit" else 1.0))
+					sm.set_shader_parameter("foot", Vector2(rc.get_center().x, rc.end.y))
+			if p.has("drip"):
+				(p["holder"] as Node2D).position = feet + Vector2(0, 3)
+				p["drip_t"] = float(p.get("drip_t", 0.0)) - delta
+				if p["drip_t"] <= 0.0 and float(p["a"]) > 0.5:
+					p["drip_t"] = randf_range(0.08, 0.2) if kind == "bleed" else randf_range(0.2, 0.45)
+					drip(p["holder"], p["drip"], sp.get_rect().size.x * absf(sp.scale.x), tall)
 			if p.has("high"):
 				(p["high"] as CPUParticles2D).get_parent().position = feet
 				(p["high"] as CPUParticles2D).position = Vector2(0, -tall * 0.55)
@@ -1628,6 +1661,39 @@ func tick_statuses(delta: float) -> void:
 				free_parts(p)
 			statuses.erase(key)
 	tick_ward(delta)
+
+
+# One drop (fx_venom, fx_blood: hanging, drawn long, round, a droplet) swelling on him, falling to the floor at his feet
+# and splashing there; both are lifted (modulate over 1), since a wet drop is seen by the hero's light on a dark floor.
+func drip(hold: Node2D, tex: String, w: float, tall: float) -> void:
+	var at := Vector2(randf_range(-0.2, 0.2) * w, -tall * randf_range(0.25, 0.5))
+	var d := spr(tex, hold, at, Color(2.8, 1.6, 1.6) if tex == "blood" else Color(2.2, 2.2, 1.7), false)
+	d.hframes = 4
+	d.frame = 0
+	d.scale = Vector2.ONE * (randf_range(2.2, 2.8) if tex == "blood" else randf_range(1.9, 2.5))
+	var fall := -at.y
+	var tw := d.create_tween()
+	tw.tween_interval(randf_range(0.12, 0.3))
+	tw.tween_callback(func(): d.frame = 1)
+	tw.tween_property(d, "position:y", 0.0, sqrt(fall / 400.0)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func(): d.frame = 3; d.scale = Vector2(d.scale.x * 1.4, d.scale.y * 0.45); stain(d, tex))
+	tw.tween_property(d, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(d.queue_free)
+
+
+# Where a drop lands it leaves a stain on the floor that lingers and fades: a bleeding or poisoned foe stands in a
+# spatter of his own blood or venom.
+func stain(d: Sprite2D, tex: String) -> void:
+	var st := spr(tex, ground, ground.to_local(d.global_position) + Vector2(randf_range(-6, 6), randf_range(-3, 3)),
+			Color(1.7, 0.95, 0.95, 0.95) if tex == "blood" else Color(1.3, 1.3, 1.05, 0.7), false)
+	st.hframes = 4
+	st.frame = 3
+	st.set_meta("stain", true)
+	st.scale = Vector2(d.scale.x * randf_range(1.0, 1.4), d.scale.y * randf_range(0.8, 1.1))
+	var tw := st.create_tween()
+	tw.tween_interval(randf_range(2.5, 4.0))
+	tw.tween_property(st, "modulate:a", 0.0, 2.0)
+	tw.tween_callback(st.queue_free)
 
 
 # Hagstone's barrier: its holed stone hung over the hero's head while the barrier holds, dimming as it is spent.
@@ -1668,12 +1734,14 @@ func motes(m: Dictionary) -> void:
 	var sp = m.get("spr")
 	var tall := 40.0
 	if sp != null and is_instance_valid(sp):
-		tall = -(sp as Sprite2D).get_rect().position.y * absf((sp as Sprite2D).scale.y)
+		tall = (sp as Sprite2D).get_rect().size.y * absf((sp as Sprite2D).scale.y)
 	var a: Vector2 = world(m) + Vector2(0, -tall * 0.55)
 	for k in 2:
-		var s := spr("mote", glow, a, Color(1.0, 0.22, 0.16, 0.95))
+		var s := spr("mote", glow, a, Color(0.95, 0.4, 0.32, 0.9))
 		s.hframes = 4
 		s.frame = randi() % 4
+		var halo := spr("glow", s, Vector2(0, 4), Color(0.75, 0.16, 0.1, 0.3))   # its light falling off round it
+		halo.scale = Vector2.ONE * 0.45
 		mote_live += 1
 		var side := Vector2(randf_range(-40.0, 40.0), randf_range(-50.0, -20.0))
 		var t := randf_range(0.45, 0.6)
@@ -1701,7 +1769,7 @@ func shock(a: Vector2, b: Vector2) -> void:
 	var stretch := d.length() / 176.0
 	n.scale = Vector2(clampf(stretch, 0.7, 1.1), stretch)
 	glow.add_child(n)
-	strip_flicker(n, "arc", 4, Vector2(-32, -184), col, Color(0.92, 0.88, 1.0), 0.3)
+	strip_flicker(n, "arc", 4, Vector2(-56, -184), col, Color(0.92, 0.88, 1.0), 0.3)
 	life(n, 0.01, 0.12, 0.18)
 	flash(b, Color(0.85, 0.8, 1.0), 0.35, 0.18)
 	sparks(b, col, 8, 110.0)

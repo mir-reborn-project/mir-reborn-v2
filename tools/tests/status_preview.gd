@@ -35,11 +35,11 @@ func screen_of(p: Vector2) -> Vector2:
 
 
 func crop(name: String, tall: bool) -> void:
-	# the camera centres on the hero (AT + (2, 2)); the foes' middle is 3 tiles up both ways, 192 px up-screen
+	# the camera centres on the hero (AT + (1, 1)); the foes' middle is 2 tiles up both ways, 128 px up-screen
 	var img: Image = root.get_texture().get_image()
 	var k := img.get_width() / 1280.0
-	var c := Vector2(img.get_width() / 2.0, img.get_height() / 2.0 - 192.0 * k)
-	var r := Rect2i(int(c.x) - 480, int(c.y) - 250, 960, 600 if tall else 440)
+	var c := Vector2(img.get_width() / 2.0, img.get_height() / 2.0 - 128.0 * k)
+	var r := Rect2i(int(c.x) - 480, int(c.y) - 330, 960, 540)
 	r = r.intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
 	shot("st_" + name, img.get_region(r))
 
@@ -49,7 +49,7 @@ func place(row: String) -> void:
 		for m: Dictionary in g.monsters:
 			if m["alive"] and g.cheb(m["pos"] - AT) < 12:
 				g.kill_monster(m, false)
-		g.player = AT + Vector2i(2, 2)
+		g.player = AT + Vector2i(1, 1)
 		g.draw_grid = Vector2(g.player)
 		g.facing = "000"
 		g.attack_target = null
@@ -60,6 +60,9 @@ func place(row: String) -> void:
 			m["maxhp"] = 100000
 			m["engaged"] = false
 			made.append(m)
+	for c in g.fx.ground.get_children():   # the last row's stains
+		if c.has_meta("stain"):
+			c.queue_free()
 	for m: Dictionary in made:
 		m["dots"] = []
 		g.stones.clear(m)
@@ -86,10 +89,15 @@ func place(row: String) -> void:
 
 func _process(delta: float) -> bool:
 	t += delta
+	if step >= 0 and step < ROWS.size() and not made.is_empty():   # the hero stays put (his last target would walk him off)
+		g.player = AT + Vector2i(1, 1)
+		g.draw_grid = Vector2(g.player)
+		g.target = g.player
+		g.hud.visible = false   # its bars would cover the foes
 	if step >= 0 and step < ROWS.size() and ROWS[step] in ["shock", "leech"]:
 		pulse -= delta
 		if pulse <= 0.0:
-			pulse = 0.3
+			pulse = 0.1 if ROWS[step] == "shock" else 0.3   # an arc lives 0.3 s: often enough that the shot holds one
 			var lift := Vector2(0, -48)
 			for k in 3:
 				var m: Dictionary = made[k]
@@ -127,6 +135,7 @@ func _process(delta: float) -> bool:
 		if k < CLASSES.size():
 			if k == 0:
 				made.clear()
+				g.hud.visible = true
 				g.stones.barrier = 0.0
 				g.load_map("saltmere", "S")
 			g.inv.hero_class = CLASSES[k]

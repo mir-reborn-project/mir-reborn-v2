@@ -37,7 +37,24 @@ const CASES := [
 	["saltbinder", "bind_drowned", ["grasping_deep"], 0, [], "Drowned Captain"],
 	# T119: Grasping Deep's hands (crew.gd grabs once five sailors are up; here fx.hands is called on each foe)
 	["saltbinder", "hands", ["grasping_deep"], 0, [Vector2i(2, 0), Vector2i(3, 1)], "Grasping Deep's hands"],
+	# T126: the three new abilities, each beside its power move, and the new forks and capstones
+	["sellsword", "sunder", [], 0, [Vector2i(1, 0)], "Sunder"],
+	["sellsword", "sunder", [], 5, [Vector2i(1, 0)], "Sunder, power move"],
+	["ashcaller", "cinder_step", [], 0, [Vector2i(1, 0), Vector2i(1, 1)], "Cinder Step"],
+	["ashcaller", "cinder_step", [], 5, [Vector2i(1, 0), Vector2i(1, 1)], "Cinder Step, power move"],
+	["saltbinder", "bitter_mark", [], 0, [Vector2i(3, 0)], "Bitter Mark"],
+	["saltbinder", "bitter_mark", [], 5, [Vector2i(3, 0)], "Bitter Mark, power move"],
+	["sellsword", "iron_skin", ["iron_call"], 0, [Vector2i(2, 1), Vector2i(-2, 0), Vector2i(1, -2)], "Iron Skin, Iron Call"],
+	["sellsword", "cleave", ["deep_cut"], 0, [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1)], "Cleave, Deep Cut"],
+	["sellsword", "thorns", ["thorned_skin"], 0, [Vector2i(1, 0)], "Thorned Skin"],
+	["ashcaller", "firebolt", ["leaping_flame"], 0, [Vector2i(5, 0), Vector2i(6, 2), Vector2i(4, -2)], "Firebolt, Leaping Flame"],
+	["ashcaller", "flashfire", ["burning_ground", "backdraft"], 0, [Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)], "Flashfire, Burning Ground, Backdraft"],
+	["saltbinder", "salt_charm", ["salt_shards"], 0, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1), Vector2i(6, -1)], "Salt Charm, Salt Shards"],
+	["saltbinder", "creep", ["creeping_blight"], 0, [Vector2i(3, 0), Vector2i(4, 1), Vector2i(4, -1)], "Creeping Blight"],
+	# last: its floor burns 4 s in the power colour, past the next case's check
+	["ashcaller", "flashfire", ["burning_ground", "backdraft"], 5, [Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)], "Flashfire, Burning Ground, Backdraft, power move"],
 ]
+var cases: Array = CASES       # FX_ONLY=Sunder,Cinder Step shoots only the cases whose label starts with one of them
 const MOMENTS := [0.1, 0.32]
 var pw_seen := 0               # parts in the power colour at the first moment
 var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments (a wave at its reach)
@@ -46,6 +63,9 @@ var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments 
 func _initialize() -> void:
 	if not OS.get_environment("FX_MOMENTS").is_empty():
 		moments = Array(OS.get_environment("FX_MOMENTS").split(",")).map(func(v: String) -> float: return float(v))
+	var only := OS.get_environment("FX_ONLY")
+	if not only.is_empty():
+		cases = CASES.filter(func(c: Array) -> bool: return Array(only.split(",")).any(func(o: String) -> bool: return (c[5] as String).begins_with(o)))
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 
@@ -112,8 +132,8 @@ func _process(delta: float) -> bool:
 		phase = 0
 		next_at = t + 1.0
 		return false
-	if step < CASES.size():
-		var c: Array = CASES[step]
+	if step < cases.size():
+		var c: Array = cases[step]
 		if phase == 0:
 			setup(c)
 			phase = 1
@@ -125,6 +145,12 @@ func _process(delta: float) -> bool:
 				for m: Dictionary in g.monsters:
 					if m["alive"] and g.cheb(m["pos"] - AT) <= 4:
 						g.fx.hands(m)
+			elif c[1] == "thorns":   # T126: Thorned Skin's blow back on a biter (main.gd calls it from the bite)
+				g.use_ability("iron_skin")
+				g.fx.thorns(g.attack_target)
+			elif c[1] == "creep":    # T126: Creeping Blight's rot creeping from a dead foe to the two nearest
+				var near: Array = g.monsters.filter(func(o): return o["alive"] and o != g.attack_target and g.cheb(o["pos"] - AT) <= 6)
+				g.fx.creep(g.attack_target, near)
 			else:
 				ok = g.use_ability(c[1])
 			check(ok, "%s: cast" % c[5])
@@ -147,7 +173,10 @@ func _process(delta: float) -> bool:
 			phase = 0
 			next_at = t + 2.6
 		return false
-	# all cast: the effects clear away (buffs last their time, so drop them first)
+	# all cast: the effects clear away (buffs last their time, so drop them first; Bitter Mark's with its foe)
+	for m: Dictionary in g.monsters:
+		if m["alive"] and g.cheb(m["pos"] - AT) < 9:
+			g.kill_monster(m, false)
 	g.abilities.clear()
 	g.clear_thralls()
 	if phase == 0:

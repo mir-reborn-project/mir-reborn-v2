@@ -24,6 +24,12 @@ same size and frame count.
   in the Warrens' floor photo's joints), `fx_drop` (a drop of water), `fx_pool` (6, black water in damp floor, the Warrens'
   floor photo, ripples spreading, a cold glow far down, salt on the rim), `fx_hand` (6, a drowned hand rising out of the
   floor and grabbing, wet) and `fx_rot` (8, Marsh Rot's wisp of volume noise): the physical layer, lit by the game's sun.
+- The new abilities' (T126): `fx_sunder` (8 frames: Sunder's blow straight down, the blade's bronze sheen smeared along
+  its arc, seen side on) and `fx_embers` (6 looping frames: low flames over embers, T118's flame shader; Burning Ground's
+  floor and Cinder Step's smoulder): light. `fx_cleft` (5: the Warrens' floor photo breaking in a crater, wide cracks,
+  heaved slabs and grit, then the cracks alone as light), `fx_ash_burst` (8, a man's height of ash, volume noise and
+  flakes, billowing out), `fx_salt_glyph` (the first Tithe glyph written in salt grains, standing; under it its strokes as
+  light) and `fx_crust` (a crust of salt grains and crystals, mapped on the marked foe): the physical layer, lit by the sun.
 
 Nothing is left from `tools/fx/gen_fx.py`: every slot is rendered.
 

@@ -26,7 +26,11 @@ const TEX := {
 	"ash_back": preload("res://fx/fx_ash_back.png"), "ash_front": preload("res://fx/fx_ash_front.png"),
 	"salt_ring": preload("res://fx/fx_salt_ring.png"), "hand": preload("res://fx/fx_hand.png"),
 	"rot": preload("res://fx/fx_rot.png"),
+	"sunder": preload("res://fx/fx_sunder.png"), "cleft": preload("res://fx/fx_cleft.png"),
+	"ash_burst": preload("res://fx/fx_ash_burst.png"), "embers": preload("res://fx/fx_embers.png"),
+	"salt_glyph": preload("res://fx/fx_salt_glyph.png"), "crust": preload("res://fx/fx_crust.png"),
 }
+const NOISE := preload("res://tiles/noise.png")
 const RiseShader := preload("res://rise.gdshader")
 const PowerShader := preload("res://power.gdshader")
 # The power move's colour (T119b; EFFECTS.md section 6, tools/fx/emp.py RAMPS, AMOUNT and LIGHT): each class's element
@@ -65,6 +69,42 @@ void fragment() {
 	COLOR = lit > 0.5 ? vec4(tint.rgb, c * s.a * body * tint.a) : vec4(s.rgb, s.a * body);
 }
 """
+# T126: the new abilities' strips (tools/render_fx.py): fx_sunder's frame (176 px) holds the hero's foot and the point
+# where the blade strikes the floor; fx_embers' (192 x 144) the patch's middle; fx_salt_glyph's cells are 96 px.
+const SUNDER_FOOT := Vector2(56, 160)
+const SUNDER_STRIKE := Vector2(103, 152)
+const EMBER_MID := Vector2(96, 90)
+const GLYPH_PX := 96
+# Cinder Step: the hero's own frame crumbling into ash from the head down (cut 0 whole, 1 gone), its edge greyed.
+const ASH_CODE := """shader_type canvas_item;
+uniform sampler2D noise : filter_linear, repeat_enable;
+uniform float cut = 0.0;
+uniform vec4 ash : source_color = vec4(0.55, 0.53, 0.5, 1.0);
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float h = clamp(-lp.y / 96.0, 0.0, 1.0);
+	float v = (1.0 - h) * 0.62 + texture(noise, lp / 48.0).r * 0.38;
+	float k = cut * 1.12 - 0.06;
+	vec3 col = mix(c.rgb, ash.rgb, smoothstep(0.16, 0.0, v - k));
+	COLOR = vec4(col, c.a * smoothstep(k - 0.04, k + 0.04, v));
+}
+"""
+# Bitter Mark: fx_crust (salt grains and crystals) mapped on the foe's own frame as Iron Skin's stone is, up to
+# `rise` px above his feet, its top edge ragged where the crust is thin.
+const CRUST_CODE := """shader_type canvas_item;
+uniform sampler2D crust : source_color, filter_linear, repeat_enable;
+uniform float rise = 0.0;
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float body = texture(TEXTURE, UV).a;
+	vec4 s = texture(crust, vec2(lp.x / 128.0 + 0.5, lp.y / 128.0));
+	float edge = rise + lp.y + 14.0 * (s.a - 0.5);
+	COLOR = vec4(s.rgb, s.a * body * smoothstep(0.0, 6.0, edge));
+}
+"""
 const FLAT := 2.0 / 3.0          # the floor's squash (a 96 x 64 tile)
 const TX := 68.0                 # one tile's radius on screen, as the mock-ups measure it
 # Colours (EFFECTS.md section 6): each class's body, its runes, and its power move one step further.
@@ -80,6 +120,7 @@ const GAS := Color(0.45, 0.58, 1.0)          # the Ashcaller's power move: blue 
 const TEAL := Color(0.32, 0.86, 0.8)
 const TEAL_CORE := Color(0.88, 1.0, 0.97)
 const DEEP := Color(0.36, 0.44, 1.0)          # the Saltbinder's power move: deep-sea blue
+const BRONZE := Color(0.9, 0.74, 0.5)        # Sunder's smear: the blade's dull bronze, not Cleave's gold
 const DUST := Color(0.74, 0.68, 0.58)   # pale: it is seen in the dark by the hero's light
 const SALT := Color(0.92, 0.94, 0.94)
 const WATER := Color(0.62, 0.78, 0.8)
@@ -96,6 +137,9 @@ var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
 var made := 0                    # parts made so far (tools/tests/fx.gd)
 var stone_shader: Shader
+var ash_shader: Shader
+var crust_shader: Shader
+var marks: Array = []            # Bitter Mark: {m, node (the glyph), ghost (the crust), t, life}
 
 
 func setup(g) -> void:
@@ -375,6 +419,8 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 		"bind_drowned":
 			pass   # the Drowned Captain and his crew come up through rise() (crew.gd)
 		"iron_skin", "ash_ward", "brine_mend":
+			if id == "iron_skin" and game.talents.iron_call():
+				roar(from, empowered)
 			var kind := {"iron_skin": "iron", "ash_ward": "ash", "brine_mend": "brine"}[id] as String
 			if buffs.has(kind) and buffs[kind]["node"] != null:   # recast: remade next frame with its new colour
 				(buffs[kind]["node"] as Node).queue_free()
@@ -382,44 +428,136 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 	power = ""
 
 
-# T122 (today's strips): Sunder is Cleave's smear and sparks on the one foe, with the stone's cracks under it.
+# Sunder (T126): a two-handed blow straight down (fx_sunder: the blade's arc smeared, in the plane of the swing seen
+# side on, flipped for a foe to the left, squashed across for one up or down the screen), its point striking the
+# floor at the foe's feet, and the floor breaking under it (fx_cleft: the crater and the cracks running out; the
+# power move's burn crimson from inside).
 func sunder(from: Vector2, hits: Array, emp: bool) -> void:
 	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
 		return
 	var tgt := world(hits[0]["m"])
 	var col := CRIMSON if emp else GOLD
-	var sw := spr("sweep", flat(glow, from + Vector2(0, -38)), Vector2.ZERO, col)
+	var sx := clampf((tgt.x - from.x) / (SUNDER_STRIKE.x - SUNDER_FOOT.x), -1.15, 1.15)
+	if absf(sx) < 0.4:
+		sx = 0.4 if sx >= 0.0 else -0.4
+	var sw := spr("sunder", glow, tgt + Vector2(0, -4), CRIMSON if emp else BRONZE)
 	sw.hframes = 8
-	sw.scale = Vector2.ONE * 96.0 / SWEEP_R
-	sw.rotation = top_angle(tgt - from) - SWEEP_ARC * 0.5
-	var tw := sw.create_tween()
-	tw.tween_property(sw, "frame", 7, 0.3)
-	life(sw, 0.02, 0.2, 0.12)
+	sw.centered = false
+	sw.offset = -SUNDER_STRIKE
+	sw.scale = Vector2(sx, 1.0)
+	sw.create_tween().tween_property(sw, "frame", 7, 0.36)   # strikes at frame 4, ~0.2 s
+	life(sw, 0.02, 0.24, 0.12)
+	light(from, 200.0, 0.8, col, 0.4)
 	later(0.2, func():
-		flash(tgt + Vector2(0, -50), GOLD_CORE if not emp else CRIMSON_CORE, 0.8, 0.25)
-		sparks(tgt + Vector2(0, -50), col, 18, 170.0)
-		grit(tgt + Vector2(0, -20), 8)
-		var cr := spr("cracks", ground, tgt, Color(1, 1, 1, 0.95), false)
-		cr.hframes = 2
-		life(cr, 0.02, 1.0, 0.7))
+		flash(tgt + Vector2(0, -24), CRIMSON_CORE if emp else GOLD_CORE, 0.9, 0.25)
+		sparks(tgt + Vector2(0, -12), col, 20, 190.0)
+		grit(tgt + Vector2(0, -6), 14, Color(0.86, 0.82, 0.76), Vector2(0, -1), 110.0)
+		smoke_puff(tgt + Vector2(0, 4), DUST, 0.9, 0.7, Vector2(0, -6))
+		var cl := spr("cleft", ground, tgt + Vector2(0, 2), Color(0.85, 0.83, 0.8), false)   # frames 0-3 the stone breaking
+		cl.hframes = 5
+		cl.scale = Vector2.ONE * 1.35
+		cl.create_tween().tween_property(cl, "frame", 3, 0.14)
+		life(cl, 0.02, 2.6, 1.2)   # the break stays
+		if emp:   # frame 4: the cracks alone, burning from inside
+			var cg := spr("cleft", ground, tgt + Vector2(0, 2), Color(CRIMSON, 0.9))
+			cg.hframes = 5
+			cg.frame = 4
+			cg.scale = Vector2.ONE * 1.35
+			life(cg, 0.08, 0.9, 1.0)
+		light(tgt, 200.0, 1.1, col, 0.5))
 
 
-# Cinder Step: the hero greys out in dust and ash strands where he stood and steps out in them at the new tile; the
-# floor he left is a scorch.
+# Cinder Step (T126): he breaks into ash where he stood (his own frame crumbling from the head down, fx_ash_burst
+# billowing out, Ash Ward's strands) and gathers out of it where he steps (the burst played backward, his frame
+# coming back from the feet up); the floor he left smoulders (fx_burnt under fx_embers) as long as main.gd's does.
 func cinder_step(from: Vector2, hits: Array, emp: bool) -> void:
 	var to: Vector2 = game.grid_to_screen(Vector2(hits[0]["to"]))
-	for at: Vector2 in [from, to]:
-		smoke_puff(at, Color(0.55, 0.53, 0.5), 1.1, 0.7, Vector2(0, -10))
-		var a := spr("ash_front", game.actors, at + Vector2(0, -46), Color(0.9, 0.88, 0.85, 0.9), false)
-		life(a, 0.05, 0.25, 0.5)
-		spray(game.actors, at + Vector2(0, -40), "spark", 10, {"col": EMBER, "v0": 30.0, "v1": 90.0, "s0": 0.2, "s1": 0.4, "life": 0.6})
-	var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
-	b.scale = Vector2(0.6, 0.6 * FLAT)
-	life(b, 0.1, 2.6, 0.6)
+	var hero: Sprite2D = game.hero
+	var off: Vector2 = hero.global_position - from
+	var gone := ash_ghost(from + off, 0.0)
+	var tw := gone.create_tween()
+	tw.tween_method(func(c: float): (gone.material as ShaderMaterial).set_shader_parameter("cut", c), 0.0, 1.0, 0.32)
+	tw.tween_callback(gone.queue_free)
+	ash_burst(from, false)
+	var a := spr("ash_front", game.actors, from + Vector2(0, -46), Color(0.9, 0.88, 0.85, 0.9), false)
+	life(a, 0.05, 0.25, 0.5)
+	spray(game.actors, from + Vector2(0, -40), "spark", 12, {"col": EMBER, "v0": 30.0, "v1": 90.0, "s0": 0.2, "s1": 0.4, "life": 0.6})
+	hero.self_modulate.a = 0.0   # hidden where he lands until the ash closes on him
+	var back := hero.create_tween()
+	back.tween_interval(0.62)
+	back.tween_property(hero, "self_modulate:a", 1.0, 0.01)
+	later(0.12, func(): ash_burst(to, true))
+	later(0.34, func():
+		var come := ash_ghost(to + off, 1.0)
+		var tc := come.create_tween()
+		tc.tween_method(func(c: float): (come.material as ShaderMaterial).set_shader_parameter("cut", c), 1.0, 0.0, 0.28)
+		tc.tween_callback(come.queue_free)
+		spray(game.actors, to + Vector2(0, -30), "spark", 8, {"col": EMBER, "v0": 20.0, "v1": 60.0, "s0": 0.2, "s1": 0.35, "life": 0.5}))
+	var b := spr("burnt", ground, from, Color(1, 1, 1, 0.95), false)   # a soot stain wider than the embers on it
+	b.scale = Vector2(0.95, 0.95 * FLAT)
+	life(b, 0.1, 2.8, 0.8)
+	var e := embers(from, 0.85, 3.0, 0.7)
+	e.scale.y *= 0.8   # low, smouldering
+	e.modulate = Color(0.9, 0.55, 0.42, 0.7)
 	light(from, 160.0, 0.6, EMBER, 1.0)
 
 
-# Bitter Mark: a salt glyph (fx_runes_tithe) turning over the foe, and a pale blue flash; it stays while the mark does.
+# The hero's frame as it is now, under ASH_CODE (`cut` 0 whole, 1 crumbled away).
+func ash_ghost(at: Vector2, cut: float) -> Sprite2D:
+	if ash_shader == null:
+		ash_shader = Shader.new()
+		ash_shader.code = ASH_CODE
+	made += 1
+	var g := Sprite2D.new()
+	for prop in HERO_LOOK:
+		g.set(prop, game.hero.get(prop))
+	var mat := ShaderMaterial.new()
+	mat.shader = ash_shader
+	mat.set_shader_parameter("noise", NOISE)
+	mat.set_shader_parameter("cut", cut)
+	g.material = mat
+	game.actors.add_child(g)
+	g.global_position = at + Vector2(0, 0.01)
+	return g
+
+
+# fx_ash_burst (8 frames of 128 px, the foot at (64, 104)) at a foot: billowing out, or backward, gathering in.
+func ash_burst(at: Vector2, back: bool) -> void:
+	var n := Node2D.new()
+	n.position = at + Vector2(0, 2)   # sorted just in front of him
+	game.actors.add_child(n)
+	var s := spr("ash_burst", n, Vector2.ZERO, Color(0.95, 0.93, 0.9), false)
+	s.hframes = 8
+	s.centered = false
+	s.offset = Vector2(-64, -104)
+	s.scale = Vector2.ONE * 1.15
+	s.frame = 7 if back else 0
+	var t := 0.36 if back else 0.6
+	s.create_tween().tween_property(s, "frame", 0 if back else 7, t)
+	if back:
+		life(s, 0.12, t - 0.1, 0.18)
+	else:
+		life(s, 0.02, t * 0.5, t * 0.5)
+	later(t + 0.3, n.queue_free)
+
+
+# fx_embers (6 frames looping, the patch's middle at EMBER_MID): a patch of low flames over embers, burning t s.
+func embers(at: Vector2, k: float, t: float, a := 1.0) -> Sprite2D:
+	var s := spr("embers", glow, at, Color(1, 1, 1, a))
+	s.hframes = 6
+	s.centered = false
+	s.offset = -EMBER_MID
+	s.scale = Vector2.ONE * k
+	s.flip_h = randf() < 0.5
+	s.frame = randi() % 6
+	var loop := s.create_tween().set_loops(int(ceil(t / 0.1)) + 4)
+	loop.tween_callback(func(): s.frame = (s.frame + 1) % 6).set_delay(0.1)
+	life(s, 0.2, maxf(0.0, t - 0.6), 0.4)
+	return s
+
+
+# Bitter Mark (T126): a Tithe glyph written in salt standing over the foe (fx_salt_glyph: the salt over its faint
+# cold light), and a crust of salt creeping up him from the feet (fx_crust on his own frame), while the mark lasts.
 func bitter_mark(hits: Array, emp: bool) -> void:
 	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
 		return
@@ -427,19 +565,175 @@ func bitter_mark(hits: Array, emp: bool) -> void:
 	var t: float = float(game.skills.Data.find("bitter_mark")["duration"])
 	var n := Node2D.new()
 	glow.add_child(n)
-	n.position = world(m) + Vector2(0, -120)
-	var g := cell("tithe", 0, 0)
-	g.scale = Vector2.ONE * 0.9
-	g.material = addm()
-	g.modulate = DEEP if emp else TEAL
-	n.add_child(g)
+	n.position = world(m) + Vector2(0, -104)
+	var lit := cell("salt_glyph", 0, 1, GLYPH_PX)   # a weak cold glow under the salt (the art lead: no icon)
+	lit.material = addm()
+	lit.modulate = Color(DEEP if emp else TEAL, 0.3)
+	n.add_child(lit)
+	var salt := cell("salt_glyph", 0, 0, GLYPH_PX)   # pale grey salt, sun-lit on its upper left
+	salt.modulate = Color(0.78, 0.8, 0.82)
+	n.add_child(salt)
+	n.scale = Vector2.ONE * 0.3
+	n.create_tween().tween_property(n, "scale", Vector2.ONE * 0.9, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	flash(world(m) + Vector2(0, -50), TEAL_CORE, 0.6, 0.25)
 	var tw := n.create_tween().set_loops()
-	tw.tween_property(g, "rotation", 0.25, 0.7).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(g, "rotation", -0.25, 0.7).set_trans(Tween.TRANS_SINE)
-	var track := n.create_tween().set_loops()
-	track.tween_callback(func(): if m["alive"]: n.position = world(m) + Vector2(0, -120)).set_delay(0.05)
-	later(t, n.queue_free)
+	tw.tween_property(n, "rotation", 0.18, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(n, "rotation", -0.18, 0.8).set_trans(Tween.TRANS_SINE)
+	if crust_shader == null:
+		crust_shader = Shader.new()
+		crust_shader.code = CRUST_CODE
+	made += 1
+	var gh := Sprite2D.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = crust_shader
+	mat.set_shader_parameter("crust", TEX["crust"])
+	gh.material = mat
+	game.actors.add_child(gh)
+	for mk: Dictionary in marks:   # a mark cast again on the same foe replaces the old one
+		if is_same(mk["m"], m):
+			mk["t"] = mk["life"]
+	marks.append({"m": m, "node": n, "ghost": gh, "t": 0.0, "life": t})
+	tick_marks(0.0)
+
+
+func tick_marks(delta: float) -> void:
+	for k in range(marks.size() - 1, -1, -1):
+		var mk: Dictionary = marks[k]
+		var m: Dictionary = mk["m"]
+		mk["t"] += delta
+		var n: Node2D = mk["node"]
+		var gh: Sprite2D = mk["ghost"]
+		var src = m["spr"]
+		if not m["alive"] or mk["t"] >= mk["life"] or not is_instance_valid(src) or not is_instance_valid(gh):
+			if is_instance_valid(n):
+				n.queue_free()
+			if is_instance_valid(gh):
+				gh.queue_free()
+			marks.remove_at(k)
+			continue
+		var left: float = mk["life"] - mk["t"]
+		var fade := clampf(left / 0.8, 0.0, 1.0)
+		n.position = world(m) + Vector2(0, -104)   # over his head, under the "Marked" label
+		n.modulate.a = fade
+		for prop in HERO_LOOK:
+			gh.set(prop, (src as Sprite2D).get(prop))
+		gh.global_position = (src as Sprite2D).global_position + Vector2(0, 0.01)   # sorted just after him
+		gh.modulate = Color(0.86, 0.93, 1.0, fade)   # cold salt, so it reads on pale bone too
+		var tall: float = -(src as Sprite2D).get_rect().position.y
+		(gh.material as ShaderMaterial).set_shader_parameter("rise", tall * 0.75 * clampf(mk["t"] / (mk["life"] * 0.3), 0.12, 1.0))
+
+
+# Iron Call (T126): Iron Skin roars: a flash at his chest and Battering Ram's ring of dust, bigger, rolling out to the
+# foes he calls (3 tiles).
+func roar(from: Vector2, emp: bool) -> void:
+	var col := CRIMSON if emp else GOLD
+	flash(from + Vector2(0, -60), CRIMSON_CORE if emp else GOLD_CORE, 1.0, 0.3)
+	sparks(from + Vector2(0, -60), col, 16, 160.0)
+	var reach := float(game.talents.Data.find("iron_call").get("range", 3)) * TX
+	for k in 22:
+		var a := k * TAU / 22.0
+		var off := Vector2(cos(a), sin(a) * FLAT)
+		later(0.02 * (k % 3), func(): smoke_puff(from + off * TX * 0.5, DUST, 1.1, 0.8, off * (reach - TX * 0.5), 1.4))
+	grit(from + Vector2(0, -8), 12, Color(0.8, 0.76, 0.7), Vector2(0, -1), 160.0)
+	light(from, 300.0, 1.2, col, 0.6)
+
+
+# Deep Cut (T126): blood thrown from the cut (fx_drop, darkened), among the actors at the foe's feet.
+func bleed(p: Vector2, dir: Vector2) -> void:
+	var holder := Node2D.new()
+	holder.position = p + Vector2(0, 2)
+	game.actors.add_child(holder)
+	spray(holder, Vector2(0, -46), "drop", 10, {"add": false, "col": Color(0.42, 0.03, 0.03), "v0": 50.0, "v1": 130.0,
+			"dir": (dir + Vector2(0, -0.7)).normalized(), "spread": 40.0, "gravity": Vector2(0, 420), "damp": 10.0, "s0": 0.5,
+			"s1": 0.9, "life": 0.55, "align": true})
+	later(0.8, holder.queue_free)
+
+
+# Thorned Skin (T126): the biter's blow thrown back off the stone: grit off the hero's skin toward it, sparks at it.
+func thorns(m: Dictionary) -> void:
+	var p := world(m)
+	var hero_at: Vector2 = game.grid_to_screen(game.draw_grid)
+	var dir := (p - hero_at).normalized()
+	flash(p + Vector2(0, -46), GOLD_CORE, 0.45, 0.16)
+	sparks(p + Vector2(0, -46), GOLD, 10, 150.0)
+	grit(hero_at + dir * 20.0 + Vector2(0, -44), 8, Color(0.8, 0.8, 0.78), (dir + Vector2(0, -0.4)).normalized(), 30.0)
+
+
+# Leaping Flame and Salt Shards (T126): from the target the bolt leaps on (a smaller fireball) or the charm bursts
+# (its crystal flung on) to each further foe, which takes its own smaller impact.
+func leap(a: Vector2, b: Vector2, fire: bool, col: Color, core: Color) -> void:
+	var s := spr("fireball" if fire else "charm", glow, a, Color.WHITE if fire else Color(core, 1.0))
+	s.hframes = 8
+	if fire:
+		s.offset = Vector2(0, -20)
+		s.scale = Vector2.ONE * 0.6
+		s.rotation = atan2(a.x - b.x, b.y - a.y)
+	else:
+		s.scale = Vector2.ONE * 0.8
+	var t := clampf(a.distance_to(b) / (900.0 if fire else 700.0), 0.12, 0.3)
+	var hop := func(k: float) -> void:
+		s.position = a.lerp(b, k) + Vector2(0, -(40.0 if fire else 30.0) * sin(PI * k))
+		s.frame = int(k * (7.0 if fire else 16.0)) % 8
+	var tw := s.create_tween()
+	tw.tween_method(hop, 0.0, 1.0, t)
+	tw.tween_callback(keep(func(): s.queue_free(); impact(b, fire, col, core, false)))
+
+
+# Backdraft (T126): the foe thrown a tile back from the blast: a gust of flame at it, a skid and dust behind it.
+func backdraft(from: Vector2, p: Vector2) -> void:
+	var dir := (p - from).normalized()
+	var sk := flat(ground, p + dir * 30.0)
+	var skid := spr("skid", sk, Vector2.ZERO, Color(0.8, 0.75, 0.7), false)
+	skid.rotation = top_angle(dir)
+	life(sk, 0.03, 0.9, 0.7)
+	smoke_puff(p + Vector2(0, -2), DUST, 0.8, 0.6, dir * 30.0)
+	grit(p + Vector2(0, -6), 6, Color(0.8, 0.76, 0.7), (dir + Vector2(0, -1)).normalized(), 50.0)
+	var b := spr("burst", glow, p + Vector2(0, -36) - dir * 10.0, Color.WHITE)
+	b.hframes = 8
+	b.scale = Vector2.ONE * 0.45
+	b.create_tween().tween_property(b, "frame", 7, 0.3)
+	life(b, 0.02, 0.08, 0.22)
+
+
+# Burning Ground (T126): the ring's floor burns on as long as main.gd's smoulders do: fx_embers' patches over the
+# whole of it (each its own frame and side; none on a wall or under the hero), lit as the wave reaches them, over a
+# scorch as wide as the ring.
+func burning_ground(at: Vector2, r: int) -> void:
+	var t := float(game.talents.Data.find("burning_ground")["time"])
+	var b := spr("burnt", ground, at, Color(1, 1, 1, 0.8), false)
+	var w := (2 * r + 1) * 96.0 / 256.0   # fx_burnt is 256 px: as wide as the ring
+	b.scale = Vector2(w, w * FLAT)
+	life(b, 0.1, t - 0.5, 0.6)
+	var tile: Vector2i = game.player
+	for gy in range(-r, r + 1, 2):
+		for gx in range(-r, r + 1, 2):
+			if (gx == 0 and gy == 0) or game.is_solid(tile + Vector2i(gx, gy)):
+				continue
+			var j := Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3))
+			var p := at + Vector2((gx - gy + j.x - j.y) * 48.0, (gx + gy + j.x + j.y) * 32.0)
+			var d := clampf(Vector2(gx, gy).length() / float(r), 0.0, 1.0)
+			later(0.35 * d, func():   # cooled and low, as Cinder Step's smoulder (the art lead: no hot blobs)
+				var e := embers(p, randf_range(1.05, 1.25), t - 0.35 * d, 0.75)
+				e.scale.y *= 0.85
+				e.modulate = Color(1.0, 0.68, 0.52, 0.75))
+	light(at, (r + 1) * 96.0, 1.1, EMBER, t)
+
+
+# Creeping Blight (T126): what was left of the dead foe's rot creeps along the floor to each foe it passes on to.
+func creep(m: Dictionary, to: Array) -> void:
+	var a := world(m)
+	for o: Dictionary in to:
+		var b := world(o)
+		var holder := Node2D.new()
+		holder.position = a + Vector2(0, 4)
+		game.actors.add_child(holder)
+		var e := spray(holder, Vector2(0, -12), "rot", 14, {"one_shot": false, "explode": 0.0, "life": 0.9, "add": false, "frames": 8,
+				"col": Color(0.85, 1.0, 0.75, 0.85), "v0": 3.0, "v1": 10.0, "gravity": Vector2(0, -10), "radius": 8.0, "s0": 0.4, "s1": 0.7})
+		var tw := holder.create_tween()
+		tw.tween_property(holder, "position", b + Vector2(0, 4), clampf(a.distance_to(b) / 160.0, 0.35, 0.9)).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func(): e.emitting = false)
+		tw.tween_interval(1.0)
+		tw.tween_callback(holder.queue_free)
 
 
 # Cleave: a half-moon sweep in front, a half ring of Fury runes splashing on the floor; Reaper:
@@ -487,6 +781,9 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 		var m: Dictionary = h["m"]
 		var p := world(m) + Vector2(0, -50)
 		later(t_swing * 0.5, func(): flash(p, GOLD_CORE if not emp else CRIMSON_CORE, 0.5, 0.18); sparks(p, arc_col, 10); grit(p + Vector2(0, 12), 8); smoke_puff(p + Vector2(0, 50), DUST, 0.45, 0.5))
+		if game.talents.deep_cut():
+			var dir := (world(m) - from).normalized()
+			later(t_swing * 0.5, func(): bleed(world(m), dir))
 	if reap:
 		thunder(from, fv, hits, emp)
 
@@ -620,7 +917,11 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 		ball.texture = null
 		later(0.4, ball.queue_free)
 		for i in hits.size():
-			impact(world(hits[i]["m"]) + Vector2(0, -40), fire, col, core, i == 0)   # Wildfire's splash: smaller
+			var hp := world(hits[i]["m"]) + Vector2(0, -40)
+			if bool(hits[i].get("leap", false)) or (not fire and i > 0):   # T126: Leaping Flame, Salt Shards
+				leap(aim, hp, fire, col, core)
+			else:
+				impact(hp, fire, col, core, i == 0)   # Wildfire's splash: smaller
 		if fire and game.talents.wildfire():
 			wildfire(tgt)
 		if emp:
@@ -713,6 +1014,7 @@ func wildfire(tgt: Vector2) -> void:
 # band of flames over a curtain at the crest, a few tall tongues, embers to a scorched middle, dying in clumps.
 func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	var R := float(game.talents.flash_range())
+	var was := hits.map(func(h): return world(h["m"]))   # where the foes stood (Backdraft throws them back)
 	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
 	var w := 130.0 if emp else (112.0 if R >= 3.0 else 92.0)
 	var edge := GAS if emp else EMBER
@@ -757,7 +1059,12 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 		for h: Dictionary in hits:
 			var p := world(h["m"])
 			var d := clampf(from.distance_to(p) / (R * TX), 0.0, 1.0)
-			later(0.5 * d, func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6)))
+			later(0.5 * d, func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6))
+		if game.talents.backdraft():
+			for p: Vector2 in was:
+				backdraft(from, p)
+		if game.talents.burning_ground():
+			burning_ground(from, int(R)))
 
 
 func wave_sprite(at: Vector2, k: float, col: Color) -> Sprite2D:
@@ -945,6 +1252,7 @@ func hands(m: Dictionary) -> void:
 
 # ---------------------------------------------------------------- every frame
 func tick(delta: float) -> void:
+	tick_marks(delta)
 	for l: Dictionary in lights:
 		l["t"] += delta
 	lights = lights.filter(func(l): return l["t"] < l["life"])

@@ -15,6 +15,7 @@ const CREAM := Color(0.9, 0.87, 0.8)
 const MAIN_POS := Vector2(1186, 628)
 const BOSS_X := 360.0
 const BOSS_W := 560.0
+const TapTip := preload("res://tap_tip.gd")
 
 var g                              # main.gd
 var ability_buttons := {}          # id -> the ring's Button (shared with main.gd)
@@ -41,6 +42,7 @@ var salt_button: Button
 var salt_count: Label
 var salt_art: TextureRect
 var salt_panel: Control          # T69: the Salts ring opens it; one button per salt
+var tip: Control                   # owner request (2026-12-11): a salt reads on the first tap, is used on the second
 var salt_rows := {}              # salt id -> its Button
 var bag_button: Button
 var talent_button: Button
@@ -123,7 +125,9 @@ func setup(game) -> void:
 	salt_art = pic("items/potion.png", sp + Vector2(21, 19), Vector2(64, 64), Color(1.5, 1.4, 1.1))
 	salt_count = label("0", head(), 22, CREAM, sp + Vector2(64, 68), Vector2(30, 30), HORIZONTAL_ALIGNMENT_RIGHT, 5)
 	salt_button = flat_button(Rect2(sp, Vector2(106, 106)))
-	salt_button.pressed.connect(func() -> void: salt_panel.visible = not salt_panel.visible)
+	salt_button.pressed.connect(func() -> void:
+		salt_panel.visible = not salt_panel.visible
+		tip.dismiss())
 	salt_panel = Control.new()
 	salt_panel.visible = false
 	add_child(salt_panel)
@@ -142,6 +146,9 @@ func setup(game) -> void:
 		b.position = Vector2(sp.x, 468 + si * 42)
 		b.size = Vector2(292, 38)
 		b.pressed.connect(func() -> void:
+			var it: Dictionary = g.Inventory.info(id)
+			if not tip.tap(id, b, it["name"], str(it.get("text", "")), "Tap again to read it (%.0f s; a hit breaks it)." % g.SALT_CAST):
+				return
 			if g.use_salt(id):
 				salt_panel.visible = false)
 		salt_panel.add_child(b)
@@ -176,6 +183,8 @@ func setup(game) -> void:
 	frame.position = Vector2(BOSS_X, 70)
 	frame.size = Vector2(BOSS_W, 36)
 	boss_box.add_child(frame)
+	tip = TapTip.new()
+	add_child(tip)
 
 
 # The ability rings: the first owned ability big, the rest small round it.

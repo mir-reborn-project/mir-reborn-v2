@@ -123,11 +123,16 @@ func _process(delta: float) -> bool:
 		step = 3
 		var inv = g.inv
 		var sk = g.skills
-		# Heavy Hand is the second lesson: the row's Learn button buys it
+		# Heavy Hand is the second lesson: the row's Learn button reads it on the first tap and buys it on the second
+		# (owner request, 2026-12-11: tap_tip.gd)
 		var row: Dictionary = g.train_ui.rows[1]
 		row["button"].pressed.emit()
-		check(sk.knows("heavy_hand") and inv.gold == 60, "Heavy Hand bought at the trainer for 40 gold (gold %d)" % inv.gold)
+		check(not sk.knows("heavy_hand") and g.train_ui.tip.visible and "Heavy Hand" in g.train_ui.tip.title_label.text,
+			"the first tap on Learn shows Heavy Hand's box and buys nothing")
+		row["button"].pressed.emit()
+		check(sk.knows("heavy_hand") and inv.gold == 60 and not g.train_ui.tip.visible, "Heavy Hand bought at the trainer for 40 gold (gold %d)" % inv.gold)
 		g.train_ui.close()
+		_talent_taps()
 		_ranks()
 		_passives()
 		_save_and_migrate()
@@ -153,6 +158,32 @@ func _shot_hold() -> void:
 	var img: Image = root.get_texture().get_image()
 	if img != null:
 		img.save_png(OS.get_environment("SHOT_DIR").path_join("train_panel.png"))
+
+
+# Owner request (2026-12-11): a talent reads in the floating box on the first tap, even one that cannot be bought
+# yet, and takes a point on the second.
+func _talent_taps() -> void:
+	var lv: int = g.inv.level
+	g.inv.level = 2
+	g.talents.reset()
+	g.toggle_talents()
+	var ui = g.talent_ui
+	var reaper: Button = ui.buttons["reaper"]
+	reaper.pressed.emit()
+	reaper.pressed.emit()
+	check(ui.tip.visible and "Reaper" in ui.tip.title_label.text and "full turn" in ui.tip.text_label.text
+		and "row above" in ui.tip.hint_label.text and g.talents.rank("reaper") == 0,
+		"a closed talent (Reaper) reads twice over and says why: %s" % ui.tip.hint_label.text)
+	var keen: Button = ui.buttons["keen_edge"]
+	keen.pressed.emit()
+	check(ui.tip.visible and "Keen Edge" in ui.tip.title_label.text and g.talents.rank("keen_edge") == 0,
+		"the first tap on Keen Edge reads it and spends nothing")
+	keen.pressed.emit()
+	check(g.talents.rank("keen_edge") == 1 and not ui.tip.visible, "the second tap on Keen Edge spends a point")
+	ui.close()
+	check(not ui.visible and not ui.tip.visible, "closing the talent panel hides its box")
+	g.talents.reset()
+	g.inv.level = lv
 
 
 func _ranks() -> void:

@@ -2,7 +2,8 @@ extends Control
 # The trainer's Training panel (T121, SKILLS.md section 4), built in code like the trade panel (shop_ui.gd):
 # the class's lessons in level order. Learned: an ability's rank and a bar of its training points toward the
 # next rank, and "Mark for <power>" (the ability kill power feeds); a passive "Learned". Learnable: its price
-# and Learn. Locked: the level it needs. Tap a lesson's name to read it.
+# and Learn. Locked: the level it needs. Tap a lesson's name to read it. Owner request (2026-12-11): the name,
+# Learn and Mark show the lesson in a floating box on the first tap (tap_tip.gd); Learn and Mark act on the second.
 
 const Classes := preload("res://data/classes.gd")
 const GOLD := Color(1.0, 0.82, 0.35)
@@ -14,6 +15,7 @@ const ROW_STEP := 62
 const BAR_W := 190.0
 const RING := preload("res://ui/skill_ring.png")
 const ICON_BOX := 56.0   # T127: an ability's rune in the HUD's ring at 56 px; a passive's in a smaller one (44 px)
+const TapTip := preload("res://tap_tip.gd")
 
 var skills
 var inv
@@ -22,6 +24,7 @@ var title_label: Label
 var gold_label: Label
 var info_label: Label
 var rows := []      # per row: {"lv", "frame", "icon", "name", "state", "bar_bg", "bar", "button"}
+var tip: Control    # the floating description box
 
 
 func setup(s, i) -> void:
@@ -34,13 +37,16 @@ func setup(s, i) -> void:
 
 func open(trainer_name: String) -> void:
 	title_label.text = trainer_name
-	info_label.text = "Tap a lesson to read it."
+	info_label.text = "Tap a lesson to read it; tap Learn twice to learn it."
+	tip.dismiss()
 	visible = true
 	refresh()
 
 
 func close() -> void:
 	visible = false
+	if tip != null:
+		tip.dismiss()
 
 
 func _label(text: String, pos: Vector2, font_size := 22, col := CREAM) -> Label:
@@ -82,6 +88,9 @@ func _build() -> void:
 	size = Vector2(800, 560)
 	var bg := Panel.new()
 	bg.size = size
+	bg.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			tip.dismiss())
 	add_child(bg)
 	title_label = _label("", Vector2(24, 12), 30, GOLD)
 	gold_label = _label("", Vector2(560, 18), 24, GOLD)
@@ -112,6 +121,8 @@ func _build() -> void:
 	info_label.size = Vector2(560, 60)
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_button("Close", Vector2(596, 496), Vector2(180, 52), close)
+	tip = TapTip.new()
+	add_child(tip)
 
 
 func _lesson(k: int) -> Dictionary:
@@ -119,20 +130,38 @@ func _lesson(k: int) -> Dictionary:
 	return ls[k] if k < ls.size() else {}
 
 
+# The lesson's name and what it does, for the floating box.
+func _about(id: String) -> Array:
+	var row: Dictionary = skills.Data.find(id)
+	return ["%s (%s)" % [row["name"], "ability" if skills.Data.is_ability(id) else "passive"], str(row["text"])]
+
+
+# The name tapped: the box reads the lesson (a second tap hides it).
 func _read(k: int) -> void:
 	var l := _lesson(k)
 	if l.is_empty():
 		return
-	var row: Dictionary = skills.Data.find(l["id"])
-	info_label.text = "%s (%s): %s" % [row["name"], "ability" if skills.Data.is_ability(l["id"]) else "passive", row["text"]]
+	var a := _about(l["id"])
+	tip.tap("read%d" % k, rows[k]["name"], a[0], a[1], "")
 
 
-# The row's button: Learn a lesson, or Mark a learned ability for kill power.
+# The row's button: Learn a lesson, or Mark a learned ability for kill power. The first tap reads it in the
+# floating box, the second acts.
 func _act(k: int) -> void:
 	var l := _lesson(k)
 	if l.is_empty():
 		return
 	var id: String = l["id"]
+	var b: Button = rows[k]["button"]
+	var a := _about(id)
+	var hint := "Tap again to learn it for %d gold." % int(l["gold"])
+	if skills.knows(id):
+		var cls: Dictionary = Classes.find(skills.cls())
+		a = ["Mark for %s" % cls.get("power", "power"), "%s It feeds %s." % [cls.get("power_text", ""), a[0].get_slice(" (", 0)]]
+		hint = "Tap again to mark it." if skills.marked_id() != id else "It is marked now."
+	if not tip.tap("act%d" % k, b, a[0], a[1], hint):
+		refresh()   # a Mark toggle's look follows the mark, not the tap
+		return
 	if skills.knows(id):
 		skills.mark(id)
 	elif skills.learn(id, inv):

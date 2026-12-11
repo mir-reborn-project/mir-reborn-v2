@@ -240,6 +240,131 @@ ICONS = {   # ability id -> (rune, class colour)
 
 
 # ---------------------------------------------------------------- the groove
+
+# ---------------------------------------------------------------- T127: the three new abilities and the nine passives
+def rune_sunder():
+    """The blade driven straight down into the floor, the floor breaking out from its point."""
+    return [S([(0.5, 0.17), (0.5, 0.60)], 0.026, 0.012), S([(0.39, 0.25), (0.61, 0.25)], 0.020),
+            S([(0.5, 0.25), (0.5, 0.13)], 0.017), dot(0.5, 0.115, 0.024),
+            S([(0.20, 0.66), (0.42, 0.66)], 0.016, 0.008), S([(0.58, 0.66), (0.80, 0.66)], 0.008, 0.016),
+            S([(0.5, 0.62), (0.43, 0.72), (0.37, 0.80)], 0.016, 0.006), S([(0.5, 0.62), (0.55, 0.73), (0.64, 0.79)], 0.016, 0.006),
+            S([(0.5, 0.63), (0.5, 0.75), (0.49, 0.84)], 0.013, 0.006)]
+
+
+def rune_cinder_step():
+    """The step through ash: a figure's arc leaping right, ash falling where it left, a flame where it lands."""
+    leap = bez((0.25, 0.68), (0.34, 0.30), (0.62, 0.26), (0.70, 0.55))
+    return [S(leap, 0.010, 0.022), S(flame(0.71, 0.75, 0.53, 0.085, 0.02), 0.020, closed=True),
+            dot(0.22, 0.72, 0.024), dot(0.29, 0.79, 0.018), dot(0.18, 0.62, 0.016), dot(0.21, 0.84, 0.014), dot(0.33, 0.70, 0.013)]
+
+
+def rune_bitter_mark():
+    """The mark: a ring of salt round a crystal, four cuts closing on it (a foe singled out for every blow)."""
+    hexa = [(0.5 + 0.085 * math.cos(math.radians(a)), 0.5 + 0.11 * math.sin(math.radians(a))) for a in range(-90, 270, 60)]
+    out = [S(arc(0.5, 0.5, 0.25, 0, 360, 72), 0.019, closed=True), S(hexa, 0.016, closed=True)]
+    for a in (45, 135, 225, 315):
+        c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+        out.append(S([(0.5 + 0.39 * c, 0.5 + 0.39 * sn), (0.5 + 0.30 * c, 0.5 + 0.30 * sn)], 0.020, 0.009))
+    return out
+
+
+def rune_heavy_hand():
+    """Every fourth blow doubled: three cuts and a fourth, heavy, with its burst."""
+    out = [S([(x, 0.40), (x, 0.66)], 0.016, 0.008) for x in (0.24, 0.34, 0.44)]
+    out += [S([(0.62, 0.28), (0.62, 0.74)], 0.030, 0.014)]
+    for a in (200, 240, 300, 340):
+        c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+        out.append(S([(0.62 + 0.10 * c, 0.27 + 0.10 * sn), (0.62 + 0.17 * c, 0.27 + 0.17 * sn)], 0.012, 0.005))
+    return out
+
+
+def rune_hold_the_line():
+    """The line held: a wall of three shields, and the press of foes against it (chevrons)."""
+    out = [S([(0.18, 0.62), (0.82, 0.62)], 0.020)]
+    for x in (0.30, 0.5, 0.70):
+        out.append(S([(x - 0.075, 0.47), (x + 0.075, 0.47), (x + 0.07, 0.62), (x, 0.70), (x - 0.07, 0.62)], 0.014, closed=True))
+    out += [S([(x - 0.06, 0.25), (x, 0.33), (x + 0.06, 0.25)], 0.014) for x in (0.32, 0.5, 0.68)]
+    return out
+
+
+def rune_spoils_of_war():
+    """A kill's due: a drop of blood over a laid blade, a cross of mending in the drop."""
+    drop = []
+    for t in np.linspace(0, 2 * math.pi, 64):
+        drop.append((0.5 + 0.14 * math.sin(t) * math.sin(t / 2) ** 0.9, 0.18 + 0.40 * (1 - math.cos(t)) / 2))
+    return [S(drop[:-1], 0.020, closed=True), S([(0.5, 0.40), (0.5, 0.52)], 0.011), S([(0.445, 0.46), (0.555, 0.46)], 0.011),
+            S([(0.20, 0.72), (0.70, 0.72)], 0.020, 0.008), S([(0.70, 0.72), (0.80, 0.72)], 0.008, 0.004),
+            S([(0.26, 0.66), (0.26, 0.78)], 0.014), dot(0.17, 0.72, 0.020)]
+
+
+def rune_flame_script():
+    """A scroll held open, a flame written on it."""
+    top = bez((0.24, 0.30), (0.40, 0.25), (0.60, 0.35), (0.76, 0.30))
+    low = bez((0.24, 0.72), (0.40, 0.67), (0.60, 0.77), (0.76, 0.72))
+    return [S(top, 0.018), S(low, 0.018), S(arc(0.24, 0.335, 0.035, 90, 400, 24), 0.012),
+            S(arc(0.76, 0.685, 0.035, 270, 580, 24), 0.012), S([(0.27, 0.32), (0.27, 0.69)], 0.010),
+            S([(0.73, 0.32), (0.73, 0.69)], 0.010), S(flame(0.5, 0.64, 0.38, 0.075, 0.015), 0.016, closed=True)]
+
+
+def rune_far_burning():
+    """A spell's reach: rings going out from the hand, the flame far off at their edge."""
+    return [dot(0.24, 0.74, 0.030), S(arc(0.24, 0.74, 0.20, 278, 352, 24), 0.012, 0.012),
+            S(arc(0.24, 0.74, 0.33, 280, 350, 32), 0.012), S(arc(0.24, 0.74, 0.46, 284, 346, 40), 0.012),
+            S(flame(0.70, 0.40, 0.17, 0.075, 0.02), 0.019, closed=True)]
+
+
+def rune_ashen_hide():
+    """A shield of ash in broken strands, an ember held in it."""
+    right = bez((0.5, 0.24), (0.62, 0.28), (0.70, 0.26), (0.71, 0.30)) + bez((0.71, 0.30), (0.72, 0.52), (0.64, 0.68), (0.5, 0.77))[1:]
+    left = [(1 - u, v) for u, v in reversed(right)]
+    out = []
+    pts = right + left[1:]
+    for a in range(0, len(pts) - 6, 9):
+        out.append(S(pts[a:a + 7], 0.015, 0.009))
+    out += [S(flame(0.5, 0.60, 0.40, 0.06, 0.01), 0.014, closed=True)]
+    return out
+
+
+def rune_lingering_salt():
+    """An hourglass, its salt slow to run."""
+    return [S([(0.32, 0.22), (0.68, 0.22)], 0.020), S([(0.32, 0.80), (0.68, 0.80)], 0.020),
+            S(bez((0.36, 0.23), (0.36, 0.42), (0.47, 0.46), (0.485, 0.51)), 0.014),
+            S(bez((0.64, 0.23), (0.64, 0.42), (0.53, 0.46), (0.515, 0.51)), 0.014),
+            S(bez((0.485, 0.51), (0.47, 0.56), (0.36, 0.60), (0.36, 0.79)), 0.014),
+            S(bez((0.515, 0.51), (0.53, 0.56), (0.64, 0.60), (0.64, 0.79)), 0.014),
+            dot(0.44, 0.33, 0.014), dot(0.5, 0.36, 0.016), dot(0.56, 0.33, 0.014), dot(0.5, 0.57, 0.010),
+            dot(0.5, 0.63, 0.010), dot(0.44, 0.74, 0.016), dot(0.5, 0.71, 0.018), dot(0.56, 0.74, 0.016)]
+
+
+def rune_brine_blood():
+    """A heart with the sea's wave in it."""
+    side = bez((0.5, 0.36), (0.42, 0.22), (0.20, 0.26), (0.22, 0.45)) + bez((0.22, 0.45), (0.24, 0.58), (0.40, 0.68), (0.5, 0.78))[1:]
+    heart = side + mirror(list(reversed(side)))[1:-1]
+    wave = [(u, 0.50 + 0.03 * math.sin((u - 0.33) / 0.34 * 3 * math.pi)) for u in np.linspace(0.33, 0.67, 30)]
+    return [S(heart, 0.022, closed=True), S(wave, 0.013)]
+
+
+def rune_tithe_of_the_dead():
+    """A skull, and what it pays rising off it: three motes."""
+    face = (bez((0.36, 0.48), (0.34, 0.55), (0.36, 0.62), (0.41, 0.66)) + bez((0.41, 0.66), (0.42, 0.72), (0.46, 0.76), (0.5, 0.76))[1:])
+    face = face + mirror(list(reversed(face)))[1:]
+    dome = bez((0.36, 0.48), (0.32, 0.36), (0.41, 0.30), (0.5, 0.30))
+    dome = dome + mirror(list(reversed(dome)))[1:]
+    eyes = [S(ellipse(0.44, 0.55, 0.04, 0.035, -0.2), 0.010, hollow=True), S(ellipse(0.56, 0.55, 0.04, 0.035, 0.2), 0.010, hollow=True)]
+    return [S(dome + list(reversed(face))[1:-1], 0.018, closed=True)] + eyes + [
+        S([(0.47, 0.70), (0.53, 0.70)], 0.008), dot(0.5, 0.21, 0.020), dot(0.42, 0.15, 0.014), dot(0.58, 0.13, 0.012)]
+
+
+PASSIVE_ICONS = {   # passive id -> (rune, class colour): drawn in train_ui.gd's smaller round frame, never on the HUD
+    "heavy_hand": (rune_heavy_hand, SELL), "hold_the_line": (rune_hold_the_line, SELL), "spoils_of_war": (rune_spoils_of_war, SELL),
+    "flame_script": (rune_flame_script, ASH), "far_burning": (rune_far_burning, ASH), "ashen_hide": (rune_ashen_hide, ASH),
+    "lingering_salt": (rune_lingering_salt, SALT), "brine_blood": (rune_brine_blood, SALT),
+    "tithe_of_the_dead": (rune_tithe_of_the_dead, SALT),
+}
+ICONS.update({"sunder": (rune_sunder, SELL), "cinder_step": (rune_cinder_step, ASH), "bitter_mark": (rune_bitter_mark, SALT)})
+ICONS.update(PASSIVE_ICONS)
+
+
 def segments(strokes, step=0.004):
     """Every stroke resampled into segments (a, b, radius), unit coords."""
     out = []

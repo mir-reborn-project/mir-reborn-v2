@@ -51,6 +51,7 @@ func on_hit(slot: String, m: Dictionary, dmg: int, power := 1.0) -> void:
 		match str(Data.STONES[Data.kind_of(id)]["status"]):
 			"leech":
 				leech(dmg * a)
+				game.fx.motes(m)   # T127
 			"poison":
 				if m["alive"]:
 					poison(m, dmg * a)
@@ -144,8 +145,7 @@ func arc(m: Dictionary, dmg: int) -> void:
 	if best == null:
 		return
 	var lift := Vector2(0, -48)
-	game.fx.bolt(game.grid_to_screen(Vector2(m["pos"])) + lift, game.grid_to_screen(Vector2(best["pos"])) + lift,
-		Color(0.6, 0.45, 1.0), Color(0.92, 0.88, 1.0), 0.3, 0.5)
+	game.fx.shock(game.grid_to_screen(Vector2(m["pos"])) + lift, game.grid_to_screen(Vector2(best["pos"])) + lift)   # T127
 	game.hurt_monster(best, maxi(1, roundi(dmg * float(st["arc"]))), false, Color(0.72, 0.6, 1.0))
 
 

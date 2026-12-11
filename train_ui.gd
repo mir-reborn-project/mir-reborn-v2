@@ -12,6 +12,8 @@ const ROWS := 7          # T122 adds the level-10 ability
 const ROW_Y := 60
 const ROW_STEP := 62
 const BAR_W := 190.0
+const RING := preload("res://ui/skill_ring.png")
+const ICON_BOX := 56.0   # T127: an ability's rune in the HUD's ring at 56 px; a passive's in a smaller one (44 px)
 
 var skills
 var inv
@@ -19,7 +21,7 @@ var sound: Node
 var title_label: Label
 var gold_label: Label
 var info_label: Label
-var rows := []      # per row: {"lv", "name", "state", "bar_bg", "bar", "button"}
+var rows := []      # per row: {"lv", "frame", "icon", "name", "state", "bar_bg", "bar", "button"}
 
 
 func setup(s, i) -> void:
@@ -87,7 +89,16 @@ func _build() -> void:
 		var y := ROW_Y + k * ROW_STEP
 		var row := {}
 		row["lv"] = _label("", Vector2(24, y + 14), 20, DIM)
-		var nb := _button("", Vector2(96, y), Vector2(260, 56), _read.bind(k))
+		for key in ["frame", "icon"]:   # T127: the lesson's rune (tools/render_icons.py) in its round frame
+			var tr := TextureRect.new()
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_SCALE
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if key == "frame":
+				tr.texture = RING
+			add_child(tr)
+			row[key] = tr
+		var nb := _button("", Vector2(150, y), Vector2(214, 56), _read.bind(k))
 		nb.flat = true
 		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		nb.add_theme_font_size_override("font_size", 24)
@@ -148,6 +159,15 @@ func refresh() -> void:
 		var b: Button = row["button"]
 		row["lv"].text = "Lv %d" % int(l["level"])
 		row["name"].text = str(skills.Data.find(id)["name"])
+		var big := ICON_BOX if is_ab else 44.0   # a passive: the smaller frame (never on the HUD)
+		var at := Vector2(86.0, ROW_Y + k * ROW_STEP) + Vector2.ONE * (ICON_BOX - big) * 0.5
+		row["frame"].position = at
+		row["frame"].size = Vector2(big, big)
+		var path := "res://ui/icon_%s.png" % id
+		row["icon"].texture = load(path) if ResourceLoader.exists(path) else null
+		row["icon"].position = at + Vector2(big, big) * 0.13
+		row["icon"].size = Vector2(big, big) * 0.74
+		row["icon"].modulate = Color.WHITE if known else Color(0.5, 0.48, 0.46)
 		row["name"].add_theme_color_override("font_color", GOLD if known else (CREAM if inv.level >= int(l["level"]) else DIM))
 		row["bar_bg"].visible = known and is_ab
 		row["bar"].visible = known and is_ab

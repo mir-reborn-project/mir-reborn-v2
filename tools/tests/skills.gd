@@ -263,13 +263,14 @@ func _passives() -> void:
 	g.attack_target = f
 	g.hero_mp = 100
 	g.use_ability("salt_charm")
-	check(absf(float(f.get("rot_t", 0.0)) - 5.0) < 0.05, "Lingering Salt: rot for %.2f s" % float(f.get("rot_t", 0.0)))
+	var rot_t: float = float(f["dots"][0]["t"]) if not f.get("dots", []).is_empty() else 0.0   # T123: m["dots"]
+	check(absf(rot_t - 5.0) < 0.05, "Lingering Salt: rot for %.2f s" % rot_t)
 	g.talents.ranks.clear()
 	# Tithe of the Dead: a foe dying under rot gives 3% HP and 3 mana
 	sk.teach(["tithe_of_the_dead"])
 	g.hero_hp = 50
 	g.hero_mp = 0
-	f["rot_t"] = 2.0
+	f["dots"] = [{"kind": "rot", "dps": 1.0, "t": 2.0, "acc": 0.0}]
 	g.kill_monster(f)
 	check(g.hero_hp == 50 + roundi(g.max_hp() * 0.03) and g.hero_mp == 3, "Tithe of the Dead: HP 50 -> %d, mana %d" % [g.hero_hp, g.hero_mp])
 	# Brine Blood: a potion heals 25 x 1.2

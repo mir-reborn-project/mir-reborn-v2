@@ -748,7 +748,7 @@ func build_monsters(s: Vector2i, d: Dictionary) -> void:
 			m["biting"] = false
 			m["tell_t"] = 0.0
 			m["stun_t"] = 0.0
-			m["rot_t"] = 0.0
+			m["dots"] = []
 			m["cast"] = null
 			var spr := Sprite2D.new()
 			spr.visible = false

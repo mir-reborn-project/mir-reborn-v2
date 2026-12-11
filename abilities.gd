@@ -13,6 +13,7 @@ var skin_t := 0.0     # Iron Skin seconds left
 var ward_t := 0.0     # Ash Ward seconds left
 var mend_t := 0.0     # Brine Mend seconds left (T50)
 var ashen_t := 0.0    # Ashen Hide's wait (T121)
+var rekindle_t := 0.0 # Rekindle's wait (T123)
 var strikes := 0      # Strikes landed, for Heavy Hand's every 4th (T121)
 var power := 0        # kill-power stacks (T46)
 var power_idle := 0.0 # seconds since the last kill / last stack lost
@@ -32,6 +33,7 @@ func tick(delta: float) -> void:
 	ward_t = maxf(0.0, ward_t - delta)
 	mend_t = maxf(0.0, mend_t - delta)
 	ashen_t = maxf(0.0, ashen_t - delta)
+	rekindle_t = maxf(0.0, rekindle_t - delta)
 	if power > 0:
 		power_idle += delta
 		if power_idle >= POWER_HOLD:
@@ -79,6 +81,7 @@ func clear() -> void:
 	ward_t = 0.0
 	mend_t = 0.0
 	ashen_t = 0.0
+	rekindle_t = 0.0
 	strikes = 0
 	power = 0
 	power_idle = 0.0
@@ -87,11 +90,15 @@ func clear() -> void:
 func cooldown_of(id: String) -> float:
 	match id:
 		"cleave":
-			return float(_row("reaper" if talents.reaper() else "cleave")["cooldown"])
+			return talents.cleave_cooldown()
 		"firebolt":
 			return talents.firebolt_cooldown()
 		"salt_charm":
 			return talents.charm_cooldown()
+		"brine_mend":
+			return talents.mend_cooldown()
+		"cinder_step":   # Cinder Veil
+			return float(_row(id)["cooldown"]) - (float(Data.find("cinder_veil")["cooldown"]) if talents.cinder_veil() else 0.0)
 	return float(_row(id)["cooldown"])
 
 
@@ -112,12 +119,20 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 		return []
 	var hits := []
 	match id:
-		"cleave":
-			var mult := float(_row("reaper" if talents.reaper() else "cleave")["mult"])
-			var r := int(_row("cleave")["range"])
-			for m: Dictionary in monsters:
-				if m["alive"] and _dist(m["pos"], player) <= r:
-					hits.append({"m": m, "mult": mult, "kind": id})
+		"cleave":   # T123: the three in front (EFFECTS.md); Wide Arc every foe within 1, Reaper within 2
+			var mult: float = talents.cleave_mult()
+			if talents.cleave_all():
+				var r: int = talents.cleave_range()
+				for m: Dictionary in monsters:
+					if m["alive"] and _dist(m["pos"], player) <= r:
+						hits.append({"m": m, "mult": mult, "kind": id})
+			else:
+				var tgt = _pick(target, player, monsters, 1)
+				if tgt != null:
+					var front := front_tiles(player, tgt["pos"])
+					for m: Dictionary in monsters:
+						if m["alive"] and m["pos"] in front:
+							hits.append({"m": m, "mult": mult, "kind": id})
 		"firebolt":
 			var tgt = null
 			var rng := int(_row("firebolt")["range"])
@@ -132,12 +147,16 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 						tgt = m
 			if tgt != null:
 				var mult: float = talents.firebolt_mult()
-				hits.append({"m": tgt, "mult": mult, "kind": id})
+				hits.append({"m": tgt, "mult": mult, "kind": id, "main": true})
 				if talents.wildfire():
 					var sp := float(_row("wildfire")["splash"])
 					for m: Dictionary in monsters:
 						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
 							hits.append({"m": m, "mult": mult * sp, "kind": id})
+				if talents.leaping_flame():   # T123: on to the two nearest other foes within 3 of the target
+					var lf := _row("leaping_flame")
+					for m in _nearest(tgt, monsters, hits, int(lf["range"]), int(lf["count"])):
+						hits.append({"m": m, "mult": mult * float(lf["mult"]), "kind": id, "leap": true})
 		"salt_charm":
 			var tgt = null
 			var rng := int(_row("salt_charm")["range"])
@@ -151,9 +170,13 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 						best = d
 						tgt = m
 			if tgt != null:
-				hits.append({"m": tgt, "mult": talents.charm_mult(), "kind": id})
+				hits.append({"m": tgt, "mult": talents.charm_mult(), "kind": id, "main": true})
+				if talents.salt_shards():   # T123: three foes beside the target take 60%
+					var ss := _row("salt_shards")
+					for m in _nearest(tgt, monsters, hits, 1, int(ss["count"])):
+						hits.append({"m": m, "mult": talents.charm_mult() * float(ss["mult"]), "kind": id})
 		"brine_mend":
-			mend_t = float(_row("brine_mend")["duration"])
+			mend_t = talents.mend_time()
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"flashfire":
 			var fr: int = talents.flash_range()
@@ -165,7 +188,7 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"shoulder_rush":
 			var tgt = null
-			var rng := int(_row("shoulder_rush")["range"])
+			var rng: int = talents.rush_range()
 			if target != null and target["alive"] and _dist(target["pos"], player) <= rng:
 				tgt = target
 			else:
@@ -197,7 +220,7 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 			if tgt != null:
 				var sd := _row("sunder")
 				var mult := float(sd["mult"])
-				if float(tgt["hp"]) < float(sd["low"]) * float(tgt["maxhp"]):
+				if float(tgt["hp"]) < talents.sunder_low() * float(tgt["maxhp"]):
 					mult *= float(sd["low_mult"])
 				hits.append({"m": tgt, "mult": mult, "kind": id})
 		"cinder_step":
@@ -222,11 +245,43 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 		"bind_drowned":
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"iron_skin":
-			skin_t = float(_row("iron_skin")["duration"])
+			skin_t = talents.skin_time()
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 	if not hits.is_empty():
 		cd[id] = cooldown_of(id)
 	return hits
+
+
+# The target if alive and within r, else the nearest live foe within r (null if none).
+static func _pick(target, player: Vector2i, monsters: Array, r: int):
+	if target != null and target["alive"] and _dist(target["pos"], player) <= r:
+		return target
+	var tgt = null
+	var best := 999
+	for m: Dictionary in monsters:
+		var d := _dist(m["pos"], player)
+		if m["alive"] and d <= r and d < best:
+			best = d
+			tgt = m
+	return tgt
+
+
+# Cleave's three in front (T123, EFFECTS.md): the tile toward the foe and the two beside it on the ring.
+const RING := [Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1)]
+static func front_tiles(player: Vector2i, toward: Vector2i) -> Array:
+	var d := Vector2i(signi(toward.x - player.x), signi(toward.y - player.y))
+	var i := RING.find(d)
+	if i < 0:
+		return []
+	return [player + RING[(i + 7) % 8], player + RING[i], player + RING[(i + 1) % 8]]
+
+
+# The `count` nearest live foes within r of `of`, not `of` and not already hit.
+static func _nearest(of: Dictionary, monsters: Array, hits: Array, r: int, count: int) -> Array:
+	var hit := hits.map(func(h): return h["m"])
+	var near := monsters.filter(func(m): return m["alive"] and m != of and not m in hit and _dist(m["pos"], of["pos"]) <= r)
+	near.sort_custom(func(a, b): return _dist(a["pos"], of["pos"]) < _dist(b["pos"], of["pos"]))
+	return near.slice(0, count)
 
 
 # Cinder Step (T122): the free tile within its reach that lies farthest from the nearest foe (ties: the nearer

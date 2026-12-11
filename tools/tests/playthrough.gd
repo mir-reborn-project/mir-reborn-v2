@@ -208,9 +208,9 @@ func _process(delta: float) -> bool:
 		var hp0: int = g.max_hp()
 		g.toggle_talents()
 		var shown_t: bool = g.talent_ui.visible
-		var b1: bool = g.talents.buy("toughness", g.inv.level)
-		var b2: bool = g.talents.buy("second_wind", g.inv.level)
-		var rose: bool = g.max_hp() == hp0 + 15
+		var b1: bool = g.talents.buy("keen_edge", g.inv.level)   # T123: row 1, then a fork that locks its pair
+		var b2: bool = g.talents.buy("wide_arc", g.inv.level)
+		var rose: bool = g.talents.locked("deep_cut") and g.max_hp() == hp0
 		g.talents.reset()
 		var tok: bool = pts >= 2 and shown_t and b1 and b2 and rose and g.talents.available(g.inv.level) == pts
 		print("PASS talents" if tok else "FAIL talents: pts %d shown %s %s %s hp %d->%d" % [pts, shown_t, b1, b2, hp0, g.max_hp()])

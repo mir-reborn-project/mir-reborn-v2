@@ -65,8 +65,8 @@ func call_captain(empowered: bool) -> void:
 	clear()
 	var s := spec()
 	var at := free_tile_near(game.player, 2)    # two tiles out, so his water opens clear of the caster
-	spawn("captain", at, game.talents.thrall_time(), float(s["captain_hp"]) * game.max_hp(), 1.0, empowered)
-	raise_t = float(s["raise_every"]) * 0.5
+	spawn("captain", at, game.talents.thrall_time(), float(s["captain_hp"]) * game.max_hp() * game.talents.crew_hp(), 1.0, empowered)
+	raise_t = game.talents.raise_every() * 0.5
 	taunt_t = 1.0
 	hands_t = 0.0
 	if empowered:   # the power move: three of his crew rise with him
@@ -97,7 +97,7 @@ func raise_sailor(empowered: bool) -> void:
 	var at := free_tile_near(cap["pos"], 1)
 	if at == cap["pos"]:
 		return
-	spawn("sailor", at, float(cap["life"]), float(s["sailor_hp"]) * game.max_hp(), float(s["sailor_mult"]), empowered)
+	spawn("sailor", at, float(cap["life"]), float(s["sailor_hp"]) * game.max_hp() * game.talents.crew_hp(), float(s["sailor_mult"]), empowered)
 
 
 func clear() -> void:
@@ -118,11 +118,11 @@ func tick(delta: float) -> void:
 	var s := spec()
 	raise_t -= delta
 	if raise_t <= 0.0:
-		raise_t = float(s["raise_every"])
+		raise_t = game.talents.raise_every()   # Swift Tide (T123)
 		raise_sailor(false)
 	taunt_t -= delta
 	if taunt_t <= 0.0:
-		taunt_t = float(s["taunt_every"])
+		taunt_t = game.talents.taunt_every()   # Hard Crew roars every 4 s (T123)
 		for m: Dictionary in game.monsters:
 			if m["alive"] and not m["dummy"] and game.cheb(m["pos"] - cap["pos"]) <= int(s["taunt_range"]):
 				m["taunt_t"] = float(s["taunt_time"])

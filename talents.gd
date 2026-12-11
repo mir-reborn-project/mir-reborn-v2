@@ -44,8 +44,24 @@ func can_buy(id: String, level: int) -> bool:
 	var t := Data.find(id)
 	if t.is_empty() or not t.has("max") or rank(id) >= int(t["max"]) or available(level) <= 0:
 		return false
-	var up := Data.above(id)
-	return up.is_empty() or rank(up["id"]) >= 1
+	return opened(id) and not locked(id)
+
+
+# One rank in a talent of the row above (T123).
+func opened(id: String) -> bool:
+	var up := Data.row_above(id)
+	if up.is_empty():
+		return true
+	for tl: Dictionary in up:
+		if rank(tl["id"]) >= 1:
+			return true
+	return false
+
+
+# A row-2 fork whose other half is bought: locked until a Reset (T123).
+func locked(id: String) -> bool:
+	var other := Data.fork_of(id)
+	return other != "" and rank(other) > 0
 
 
 func buy(id: String, level: int) -> bool:
@@ -122,9 +138,17 @@ func load_save(level: int) -> bool:
 		if not t.is_empty():
 			ranks[str(id)] = clampi(int(d["ranks"][id]), 0, int(t["max"]))
 	refund_other_classes()
-	if spent() > maxi(0, level - 1):
-		ranks.clear()
+	if spent() > maxi(0, level - 1) or not valid():
+		ranks.clear()   # T123: ranks from the old trees that no longer fit the rows and forks come back as points
 	return false
+
+
+# Every ranked talent has its row above opened and no fork holds both halves.
+func valid() -> bool:
+	for id in ranks:
+		if rank(id) > 0 and (not opened(id) or locked(id)):
+			return false
+	return true
 
 
 # Ranks in another class's trees are refunded (the points come back).
@@ -138,7 +162,7 @@ func refund_other_classes() -> void:
 			ranks.erase(id)
 
 
-# ---- T9 getters for abilities (numbers from data/skills.gd and data/talents.gd)
+# ---- getters for abilities (numbers from data/skills.gd and data/talents.gd; T123: SKILLS.md section 5)
 # An ability is known from the trainer (skills.gd); a talent by its rank here.
 func has(id: String) -> bool:
 	if SkillData.is_ability(id):
@@ -146,18 +170,90 @@ func has(id: String) -> bool:
 	return rank(id) > 0
 
 
+func num(id: String, key: String) -> float:
+	return float(Data.find(id)[key])
+
+
+func spell_crit() -> float:   # Spark Eye
+	return total("spell_crit") / 100.0
+
+
+# Sellsword
 func reaper() -> bool:
 	return has("reaper")
+
+
+func cleave_all() -> bool:   # Wide Arc or Reaper: every foe in reach, not the three in front
+	return has("wide_arc") or reaper()
+
+
+func cleave_range() -> int:
+	return int(num("reaper", "range")) if reaper() else int(SkillData.find("cleave")["range"])
+
+
+func cleave_mult() -> float:
+	var base: float = num("reaper", "mult") if reaper() else float(SkillData.find("cleave")["mult"])
+	return base * (1.0 + total("cleave_dmg") / 100.0)
+
+
+func cleave_cooldown() -> float:
+	var base: float = num("reaper", "cooldown") if reaper() else float(SkillData.find("cleave")["cooldown"])
+	return maxf(0.5, base - total("cleave_cd"))
+
+
+func deep_cut() -> bool:
+	return has("deep_cut")
+
+
+func skin_time() -> float:
+	return float(SkillData.find("iron_skin")["duration"]) + total("skin_time")
 
 
 func unbroken() -> bool:
 	return has("unbroken")
 
 
-func wildfire() -> bool:
-	return has("wildfire")
+func thorned_skin() -> bool:
+	return has("thorned_skin")
 
 
+func hold_per() -> float:   # Hold the Line's share a foe, with Hold Fast
+	return float(SkillData.find("hold_the_line")["per_foe"]) + num("hold_fast", "per_foe") * rank("hold_fast")
+
+
+func hold_cap() -> float:
+	return float(SkillData.find("hold_the_line")["cap"]) + num("hold_fast", "cap") * rank("hold_fast")
+
+
+func iron_call() -> bool:
+	return has("iron_call")
+
+
+func rush_mult() -> float:
+	return float(SkillData.find("shoulder_rush")["mult"]) * (1.0 + total("rush_dmg") / 100.0)
+
+
+func rush_range() -> int:
+	return int(num("long_charge", "range")) if has("long_charge") else int(SkillData.find("shoulder_rush")["range"])
+
+
+func rush_stun() -> float:
+	return num("long_charge", "stun") if has("long_charge") else float(SkillData.find("shoulder_rush")["stun"])
+
+
+func battering_ram() -> bool:
+	return has("battering_ram")
+
+
+func sunder_low() -> float:   # Headsman
+	return float(SkillData.find("sunder")["low"]) + total("sunder_low") / 100.0
+
+
+func relentless() -> bool:
+	return has("relentless")
+
+
+# Ashcaller
 func firebolt_mult() -> float:
 	return float(SkillData.find("firebolt")["mult"]) * (1.0 + total("firebolt_dmg") / 100.0)
 
@@ -166,12 +262,16 @@ func firebolt_cooldown() -> float:
 	return maxf(0.5, float(SkillData.find("firebolt")["cooldown"]) - total("firebolt_cd"))
 
 
-func rush_mult() -> float:
-	return float(SkillData.find("shoulder_rush")["mult"]) * (1.0 + total("rush_dmg") / 100.0)
+func wildfire() -> bool:
+	return has("wildfire")
 
 
-func battering_ram() -> bool:
-	return has("battering_ram")
+func searing_mark() -> bool:
+	return has("searing_mark")
+
+
+func leaping_flame() -> bool:
+	return has("leaping_flame")
 
 
 func flash_mult() -> float:
@@ -182,10 +282,31 @@ func flash_range() -> int:
 	return int(Data.find("wide_ring")["range"]) if has("wide_ring") else int(SkillData.find("flashfire")["range"])
 
 
+func burning_ground() -> bool:
+	return has("burning_ground")
+
+
+func backdraft() -> bool:
+	return has("backdraft")
+
+
+func ward_per_mana() -> float:   # Dense Ash
+	return float(SkillData.find("ash_ward")["per_mana"]) - total("ward_mana")
+
+
 func burning_ward() -> bool:
 	return has("burning_ward")
 
 
+func cinder_veil() -> bool:
+	return has("cinder_veil")
+
+
+func rekindle() -> bool:
+	return has("rekindle")
+
+
+# Saltbinder
 func charm_mult() -> float:
 	return float(SkillData.find("salt_charm")["mult"]) * (1.0 + total("charm_dmg") / 100.0)
 
@@ -194,22 +315,62 @@ func charm_cooldown() -> float:
 	return maxf(0.5, float(SkillData.find("salt_charm")["cooldown"]) - total("charm_cd"))
 
 
+func marsh_rot() -> bool:
+	return has("marsh_rot")
+
+
+func salt_shards() -> bool:
+	return has("salt_shards")
+
+
+func creeping_blight() -> bool:
+	return has("creeping_blight")
+
+
+func mend_heal() -> float:   # Deep Brine
+	return float(SkillData.find("brine_mend")["heal"]) + total("mend_heal") / 100.0
+
+
+func mend_time() -> float:   # Quick Mend
+	return num("quick_mend", "duration") if has("quick_mend") else float(SkillData.find("brine_mend")["duration"])
+
+
+func mend_cooldown() -> float:
+	return float(SkillData.find("brine_mend")["cooldown"]) - (num("quick_mend", "cooldown") if has("quick_mend") else 0.0)
+
+
+func salt_circle() -> bool:
+	return has("salt_circle")
+
+
+func mark_more() -> float:   # Bitterness
+	return float(SkillData.find("bitter_mark")["more"]) + total("mark_more") / 100.0
+
+
+func blood_tithe() -> bool:
+	return has("blood_tithe")
+
+
 func thrall_mult() -> float:
 	var rf: float = skills.factor("bind_drowned") if skills != null else 1.0   # the Captain's share by rank
 	return float(SkillData.find("bind_drowned")["mult"]) * (1.0 + total("thrall_dmg") / 100.0) * rf
 
 
-func thrall_time() -> float:
-	return float(SkillData.find("bind_drowned")["duration"]) + total("thrall_time")
+func thrall_time() -> float:   # Long Binding
+	return float(SkillData.find("bind_drowned")["duration"]) + (num("long_binding", "time") if has("long_binding") else 0.0)
+
+
+func crew_hp() -> float:   # Hard Crew
+	return num("hard_crew", "hp") if has("hard_crew") else 1.0
+
+
+func taunt_every() -> float:
+	return num("hard_crew", "taunt_every") if has("hard_crew") else float(SkillData.find("bind_drowned")["taunt_every"])
+
+
+func raise_every() -> float:   # Swift Tide
+	return maxf(1.0, float(SkillData.find("bind_drowned")["raise_every"]) - total("raise_sooner"))
 
 
 func grasping_deep() -> bool:   # the Drowned Captain's capstone (crew.gd)
 	return has("grasping_deep")
-
-
-func marsh_rot() -> bool:
-	return has("marsh_rot")
-
-
-func salt_circle() -> bool:
-	return has("salt_circle")

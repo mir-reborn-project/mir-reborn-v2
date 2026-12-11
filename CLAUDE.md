@@ -285,6 +285,15 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (`spell`), Lingering Salt `m["rot_t"]` (`skills.dot_factor`), Brine Blood Brine Mend and potions
   (`skills.heal_factor`).
 - T122, the level-10 abilities: `sunder` (one foe, 300%, double under 30% HP), `cinder_step` (`abilities.cinder_tile`: the free tile within 4 farthest from the nearest foe; `main.step_to`; the tile left is in `main.smoulders`, ticked by `tick_smoulders`) and `bitter_mark` (`m["mark_t"]`/`mark_more`/`mark_dps`; `hurt_monster` adds `mark_more` to every source, the crew's too; `tick_mark` the salt, `m["raw"]` marks a tick that is not raised again); `fx.gd` `sunder`/`cinder_step`/`bitter_mark` from today's strips. Test: `classes.gd`.
+- T123, the talent trees (`SKILLS.md` section 5): `data/talents.gd` `TREES`, nine trees of four rows (`"row"`), row 2 a
+  fork (`"fork": true`; `row_above`, `fork_of`); `talents.gd` `can_buy` is `opened` (a rank in the row above) and not
+  `locked` (the fork's other half bought, until a Reset); `load_save` refunds ranks that no longer fit (`valid`); a getter per
+  talent (`cleave_mult`, `rush_range`, `mend_time`, `raise_every`, ...). `talent_ui.gd` draws a fork side by side, the
+  locked half dimmed. Monsters' damage over time is one list, `m["dots"]` (`kind`, `dps`, `t`, `acc`; `main.gd`
+  `add_dot`/`has_dot`/`tick_dots`: Marsh Rot's rot, Deep Cut's bleed, Searing Mark's burn; Creeping Blight's `creep`);
+  Burning Ground's floor joins Cinder Step's in `smoulders` (each with its `dot`); `throw_back` (Backdraft), `burn_ground`,
+  `rekindle`; Cleave strikes `abilities.front_tiles` (the three in front) unless Wide Arc or Reaper; HP a level is the
+  class's `hp_per_level` (`data/classes.gd`). Test: `classes.gd` `_t123`.
 - `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map. T120: each ring shows its ability's rune, `ui/icon_<id>.png` (`tools/render_icons.py`), over 0.74 of the ring (the cooldown sweep's square), in place of its name (the name stays for an ability with no icon); the Talents panel keeps the names.
 - Supply (T69): potions and tonics are carried (belt 20 each, `Inventory.BELT_MAX`/`TONIC_MAX`), never refilled by a map load or a death; Odric sells three salts (`salt_home`, `salt_day`, `salt_drift`; `Inventory.salts`, `SALT_MAX` 20) read from the HUD's Salts ring (`hud.salt_panel`; `main.use_salt`, 2 s `SALT_CAST`, a hit cancels). Death wakes you on Saltmere's plaza (`respawn_hero`). Dungeon maps carry `"mouth": [map, marker]`. The save keeps `map`/`tile` (`inv.where`); `main.resume_position` loads them after the start screen. `tools/tests/supply.gd`.
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).

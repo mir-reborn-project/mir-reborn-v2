@@ -208,7 +208,7 @@ func tint(m: Dictionary) -> Color:
 	elif float(m.get("chill_t", 0.0)) > 0.0:
 		c *= Color(0.78, 0.9, 1.3)
 	if game.has_dot(m, "poison"):
-		c *= Color(0.85, 1.15, 0.45)
+		c *= Color(0.86, 1.02, 0.62)   # T127: the whole body sickly; the sheen, its glints and the drips are rendered (fx.gd)
 	if game.has_dot(m, "scorch"):
 		c *= Color(0.9, 0.55, 0.4)
 	return c

@@ -8,11 +8,11 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T125 Builds) has a green CI check, then merge it (never merge a red one). One commit sits on T122's branch (`ccr-7f2eeadf-ympp9f`) with no pull request: the Drowned Captain's blink (a second press within 3 s sinks the hero and raises him beside the Captain), pushed after PR #207 merged; open its pull request if you want it, or leave it.
+- **Before starting:** check that this session's pull request (T126 The new abilities' effects) has a green CI check, then merge it (never merge a red one). The Drowned Captain's blink still sits on T122's branch (`ccr-7f2eeadf-ympp9f`) with no pull request; open one if you want it, or leave it.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T126 The new abilities' effects, rendered (Sunder, Cinder Step and Bitter Mark in Blender, and the new forks and capstones where today's strip does not fit). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T127 The statuses' effects and the new icons (the six statuses rendered on a fox, a Bones and a boss, and runes for the three new abilities and the nine passives). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -498,7 +498,7 @@ setup a run):
   | tree (`render_props3d.py`) | ~1.5 min |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
   | decal (`render_props3d.py`) | not timed yet |
-  | effect strip (`render_fx.py`, T117) | ~1-6 s a strip (T117: the Sellsword's 15 slots 61 s at 32 samples, its two dust strips of volume noise ~50 s of it); fire of volume noise ~3-6 s a 96-128 px frame at 8 samples (T118: the Ashcaller's 10 slots 237 s at 8 samples; at 32 samples its eight shared slots 220 s, `fx_fire_band` (10 frames of 320 x 248 at twice the samples) 332 s and `fx_pillar` 43 s; T118b: `fx_wildfire` (10 frames of 224 x 200 at twice the samples) ~140 s at 8 samples, ~220 s at 32 (beside a Godot test); Mantaflow fails in the pip bpy 5.3 build; T119: the Saltbinder's 9 slots 48 s at 32 samples, `fx_rot`'s volume 40 s of it, the same at 8) |
+  | effect strip (`render_fx.py`, T117) | ~1-6 s a strip (T117: the Sellsword's 15 slots 61 s at 32 samples, its two dust strips of volume noise ~50 s of it); fire of volume noise ~3-6 s a 96-128 px frame at 8 samples (T118: the Ashcaller's 10 slots 237 s at 8 samples; at 32 samples its eight shared slots 220 s, `fx_fire_band` (10 frames of 320 x 248 at twice the samples) 332 s and `fx_pillar` 43 s; T118b: `fx_wildfire` (10 frames of 224 x 200 at twice the samples) ~140 s at 8 samples, ~220 s at 32 (beside a Godot test); Mantaflow fails in the pip bpy 5.3 build; T119: the Saltbinder's 9 slots 48 s at 32 samples, `fx_rot`'s volume 40 s of it, the same at 8; T126: the six new strips 84 s at 32 samples, `fx_embers`' and `fx_ash_burst`'s volumes 69 s of it, ~75 s at 8) |
   | character set (`render_chars.py`, every clip and direction) | ~0.6-0.75 s a frame (T113: the merchant's ~4 min, the 13 sets ~1 hour here; T114: a hero set is 776 frames, ~10 min; since T114 a fresh clone, Kaggle's too, fetches the itch.io character packs, `tools/itch.py`). **Here, never Kaggle**: T114's 30 sets took 709 min on Kaggle's T4s, ~3x this cloud (a small frame is mostly Blender's per-frame work, not Cycles); over 2 hours, split into background commands under 2 hours |
 
 - **Over 20 minutes: Kaggle** (`tools/kaggle_render.py`; not character sets, which render here: the table). The session
@@ -809,7 +809,7 @@ v0.1 box grows by this system (below). Every card here:
     `data/gyms.gd`, `tools/tests/run_all.sh`, `tools/balance.py` (if a
     number moved), `CLAUDE.md` (the test table).
 
-- [ ] **T126 The new abilities' effects, rendered** — model: top model
+- [x] **T126 The new abilities' effects, rendered** — model: top model
   (budget 80) — `final`
   - After T119 (`tools/render_fx.py` has all three classes). Gate 13d's
     rules for T117–T119 hold (above: Blender, the game's camera, light as
@@ -831,6 +831,7 @@ v0.1 box grows by this system (below). Every card here:
     `tools/fx/emp.py`'s, since the mock-ups recoloured the summed screen
     and the game recolours each part (T119b).
   - Test, Images (`tools/mockups/fx_new.png`) and Files as T117.
+  - Full set: the six new strips 84 s here at 32 samples (T126).
 
 - [ ] **T127 The statuses' effects and the new icons** — model: top model
   (budget 60) — `final`
@@ -1647,6 +1648,7 @@ Cleared at Gate 14. Its lines went to cards or Later, or were closed:
 - T121: the Training panel's Mark toggle has no pressed look in the stone theme, so the marked ability isn't plain at a glance (the HUD's big ring still shows it).
 - T124: stones take a bag slot each (the bag holds ids, not stacks; `SKILLS.md` says they stack), so 15-25 a run fill a 20-slot bag; the picker groups them, the bag does not.
 - T124: the leech motes, the barrier's sigil and the arc's violet are tints and today's bolt; T127 renders them.
+- T126: Bitter Mark's salt crust shows little on the pale Bones (salt on bone); on a fox or a boss it reads. Cinder Step's collapse at 0.10 s is half out of shot, since the camera follows the hero to where he lands.
 - T125: `builds.gd` against `tools/balance.py` at 15 (run 2026-12-11): all within 25% but the Drowned Lord's boss (52-67 s in game, 46.8 in the model: the crew's ramp-up and the foe walking to the Captain); the bot never kites, so the Sniper and Blight get no 15% allowance and Far Burning no range; at 8 the Tidewarden is the slowest pack clear (42 s) and the Battle-mage the slowest boss (98 s).
 
 ## Log

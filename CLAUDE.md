@@ -258,6 +258,23 @@ locally to see them. Every green push also publishes a web build to the owner's 
   physical layer (dust, ash, stone, water) keeps its colours. `tools/tests/fx.gd` checks a power move's parts wear it
   and a normal cast's none, at either moment (each power move beside its normal cast; the rush's and Firebolt's foes
   stand on the floor, so their cracks and splash show). Flashfire's ad-hoc tint (the wave brightened) is gone.
+- T126, the new abilities' effects (`render_fx.py` `NEW`): `fx_sunder` (8 frames, the blow straight down seen side on from
+  the game camera, the hero's foot at `SUNDER_FOOT` and the point striking the floor at `SUNDER_STRIKE`: `fx.gd` `sunder`
+  anchors the strike at the foe's feet, flips it for a foe to the left and squashes it across, min 0.4, for one up or down
+  the screen; tinted `BRONZE`, crimson in the power move), `fx_cleft` (frames 0-3 the floor breaking out from a crater,
+  4 its cracks as light: the power move's), `fx_ash_burst` (Cinder Step: `ash_burst` forward where he stood, backward
+  where he lands; `ash_ghost` copies his frame under `ASH_CODE`, crumbling from the head down, re-forming from the feet;
+  the hero's `self_modulate.a` is 0 for 0.62 s), `fx_embers` (6 looping frames of low flames over embers, `EMBER_MID`;
+  `embers()`: Cinder Step's smoulder, cooled and squashed, and Burning Ground's floor, `burning_ground` laying patches
+  2 tiles apart over the ring, none under the hero or on a wall, lit as the wave reaches them; `main.burn_ground` no
+  longer draws), `fx_salt_glyph` (96 px: row 0 the first Tithe glyph in salt grains, row 1 its strokes as light, added
+  under it), `fx_crust` (mapped on the marked foe's own frame by `CRUST_CODE`, rising to 3/4 of him in 30% of the mark;
+  `marks`, `tick_marks`). Forks and capstones from today's strips: Iron Call's `roar` (Battering Ram's dust ring out to
+  3 tiles), Deep Cut's `bleed` (`fx_drop` darkened), `thorns` (from `main.gd`'s bite), Leaping Flame and Salt Shards'
+  `leap` (a smaller fireball or the charm's crystal hopping from the target to each further foe, then its impact),
+  `backdraft` (a skid, dust and a gust of flame where each foe stood), `creep` (Marsh Rot's wisps crawling from the dead
+  foe to each it passes to; `main.creep` calls it). `tools/tests/fx.gd` casts each (`FX_ONLY=Sunder,Cinder Step` shoots
+  only the cases whose label starts so).
 - `crew.gd` (owner request, 2026-12-03) — the Drowned Captain and his sailors, the Binding tree's familiar (EFFECTS.md 5d;
   Bind the Drowned is gone; the ability keeps the id `bind_drowned`, Grasping Deep replaced Two Bound). `main._ready` makes
   `crew` (`Crew.new(self)`); `use_ability` calls `crew.call_captain`; `update_npcs` calls `crew.tick` (a sailor every
@@ -286,7 +303,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   the Dead `kill_monster` (`m["dot_kill"]` from `tick_rot`), Flame Script and Far Burning `use_ability`/`hero_roll`
   (`spell`), Lingering Salt `m["rot_t"]` (`skills.dot_factor`), Brine Blood Brine Mend and potions
   (`skills.heal_factor`).
-- T122, the level-10 abilities: `sunder` (one foe, 300%, double under 30% HP), `cinder_step` (`abilities.cinder_tile`: the free tile within 4 farthest from the nearest foe; `main.step_to`; the tile left is in `main.smoulders`, ticked by `tick_smoulders`) and `bitter_mark` (`m["mark_t"]`/`mark_more`/`mark_dps`; `hurt_monster` adds `mark_more` to every source, the crew's too; `tick_mark` the salt, `m["raw"]` marks a tick that is not raised again); `fx.gd` `sunder`/`cinder_step`/`bitter_mark` from today's strips. Test: `classes.gd`.
+- T122, the level-10 abilities: `sunder` (one foe, 300%, double under 30% HP), `cinder_step` (`abilities.cinder_tile`: the free tile within 4 farthest from the nearest foe; `main.step_to`; the tile left is in `main.smoulders`, ticked by `tick_smoulders`) and `bitter_mark` (`m["mark_t"]`/`mark_more`/`mark_dps`; `hurt_monster` adds `mark_more` to every source, the crew's too; `tick_mark` the salt, `m["raw"]` marks a tick that is not raised again); `fx.gd` `sunder`/`cinder_step`/`bitter_mark` (rendered at T126, below). Test: `classes.gd`.
 - T123, the talent trees (`SKILLS.md` section 5): `data/talents.gd` `TREES`, nine trees of four rows (`"row"`), row 2 a
   fork (`"fork": true`; `row_above`, `fork_of`); `talents.gd` `can_buy` is `opened` (a rank in the row above) and not
   `locked` (the fork's other half bought, until a Reset); `load_save` refunds ranks that no longer fit (`valid`); a getter per

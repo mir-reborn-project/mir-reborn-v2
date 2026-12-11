@@ -2082,10 +2082,7 @@ func burn_ground() -> void:
 			var t: Vector2i = player + Vector2i(dx, dy)
 			if t != player and not is_solid(t):
 				smoulders.append({"tile": t, "t": float(bg["time"]), "acc": 0.0, "dot": float(bg["dot"])})
-	var b: Sprite2D = fx.spr("burnt", fx.ground, grid_to_screen(Vector2(player)), Color(1, 1, 1, 0.8), false)
-	var w: float = (2 * r + 1) * TILE_W / 256.0   # fx_burnt is 256 px: as wide as the ring
-	b.scale = Vector2(w, w * 2.0 / 3.0)
-	fx.life(b, 0.1, float(bg["time"]) - 0.5, 0.6)
+	# its floor of fire is fx.gd's (flashfire: burning_ground, T126)
 
 
 # Rekindle (T123): a blow that would kill leaves 1 HP, casts Cinder Step free and gives back 30% mana.
@@ -2674,6 +2671,7 @@ func monster_bite(m: Dictionary) -> void:
 	damage_hero(bite, Color(1.0, 0.3, 0.3))
 	if abilities.skin_active() and talents.thorned_skin() and m["alive"]:   # T123: half the bite back
 		feedback.flash(m["spr"], Color(1.6, 1.6, 1.8), monster_tint(m))
+		fx.thorns(m)   # T126
 		hurt_monster(m, maxi(1, roundi(bite * float(talents.Data.find("thorned_skin")["back"]))), false, Color(0.75, 0.8, 0.9))
 	if abilities.ward_active() and talents.burning_ward() and m["alive"]:
 		var fire := int(hero_roll(float(talents.Data.find("burning_ward")["fire"]))[0])   # T123: 30% of a hit
@@ -2774,6 +2772,7 @@ func creep(m: Dictionary) -> void:
 	var cb: Dictionary = talents.Data.find("creeping_blight")
 	var near := monsters.filter(func(o): return o["alive"] and not is_same(o, m) and cheb(o["pos"] - m["pos"]) <= int(cb["range"]))
 	near.sort_custom(func(a, b): return cheb(a["pos"] - m["pos"]) < cheb(b["pos"] - m["pos"]))
+	fx.creep(m, near.slice(0, int(cb["count"])))   # T126: the rot creeping on
 	for o: Dictionary in near.slice(0, int(cb["count"])):
 		if not o.has("dots"):
 			o["dots"] = []

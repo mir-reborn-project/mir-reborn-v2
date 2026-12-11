@@ -557,6 +557,37 @@ def blade_mesh(r0, r1, w):
     return me
 
 
+def sheen_mat(name="bronze_sheen", gain=3.2):
+    """The bronze's sheen as light (fx_sweep's, T117): bright along the edge and toward the point, streaked by its
+    nicks; each copy of the blade weighs by its object colour (older steps of the shutter fainter)."""
+    m, nt, out = nodes(name)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 22.0
+    nz.inputs["Detail"].default_value = 3.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    info = nt.nodes.new("ShaderNodeObjectInfo")
+    wsep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(info.outputs["Color"], wsep.inputs[0])
+    along = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", sep.outputs[0], 0.45), 1.0 / 0.95, clamp=True)
+    edge = math_node(nt, "ABSOLUTE", sep.outputs[1])
+    streak = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "POWER", nz.outputs["Fac"], 2.6), 1.6), 0.08)
+    s = math_node(nt, "MULTIPLY", math_node(nt, "ADD", math_node(nt, "POWER", along, 1.6), 0.06), streak)
+    s = math_node(nt, "MULTIPLY", s, math_node(nt, "ADD", math_node(nt, "MULTIPLY", edge, 14.0), 0.6))
+    s = math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", s, wsep.outputs[0]), gain)
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*lin((1.0, 0.9, 0.74)), 1)
+    nt.links.new(s, em.inputs["Strength"])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    add = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(tr.outputs[0], add.inputs[0])
+    nt.links.new(em.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], out.inputs["Surface"])
+    return m
+
+
 def fx_sweep(samples):
     """Cleave: the blade's arc smeared by its motion (8 frames, top-down; fx.gd lays it flat 2:3 and turns it to face
     the swing). Each frame integrates the swing over 96 steps of the shutter, the older ones fainter (a rolling
@@ -568,31 +599,7 @@ def fx_sweep(samples):
     frames = []
     for k, (t, fd) in enumerate(plan):
         sc = scene(W, W, "top", light=True, samples=samples, denoise=False)
-        m, nt, out = nodes("bronze_sheen")
-        tc = nt.nodes.new("ShaderNodeTexCoord")
-        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-        nt.links.new(tc.outputs["Object"], sep.inputs[0])
-        nz = nt.nodes.new("ShaderNodeTexNoise")
-        nz.inputs["Scale"].default_value = 22.0
-        nz.inputs["Detail"].default_value = 3.0
-        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
-        info = nt.nodes.new("ShaderNodeObjectInfo")
-        wsep = nt.nodes.new("ShaderNodeSeparateColor")
-        nt.links.new(info.outputs["Color"], wsep.inputs[0])
-        along = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", sep.outputs[0], 0.45), 1.0 / 0.95, clamp=True)
-        edge = math_node(nt, "ABSOLUTE", sep.outputs[1])
-        streak = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "POWER", nz.outputs["Fac"], 2.6), 1.6), 0.08)
-        s = math_node(nt, "MULTIPLY", math_node(nt, "ADD", math_node(nt, "POWER", along, 1.6), 0.06), streak)
-        s = math_node(nt, "MULTIPLY", s, math_node(nt, "ADD", math_node(nt, "MULTIPLY", edge, 14.0), 0.6))
-        s = math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", s, wsep.outputs[0]), 3.2)
-        em = nt.nodes.new("ShaderNodeEmission")
-        em.inputs["Color"].default_value = (*lin((1.0, 0.9, 0.74)), 1)
-        nt.links.new(s, em.inputs["Strength"])
-        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-        add = nt.nodes.new("ShaderNodeAddShader")
-        nt.links.new(tr.outputs[0], add.inputs[0])
-        nt.links.new(em.outputs[0], add.inputs[1])
-        nt.links.new(add.outputs[0], out.inputs["Surface"])
+        m = sheen_mat()
         me = blade_mesh(0.5, 1.36, 0.11)
         me.materials.append(m)
         head = SWEEP_ARC / 2 - SWEEP_ARC * t
@@ -1989,6 +1996,282 @@ def fx_runes_tithe(samples):
     strokes = rune_strokes("TITHE")
     return flat_glyphs(5, 64, lambda k: strokes[k], 1.9, samples)
 
+# ---------------------------------------------------------------- the new abilities (T126)
+SUNDER_W = 176
+SUNDER_FOOT = (56, 160)                                  # the hero's foot in the frame (fx.gd SUNDER_FOOT)
+SUNDER_PIVOT = (0.05, 1.45)                              # the shoulders: forward, up (metres)
+SUNDER_ARC = (math.radians(105), math.radians(-62))      # overhead, a little behind -> into the floor before him
+SUNDER_LEN = 1.45                                        # arms and a two-handed blade
+
+
+def fx_sunder(samples):
+    """Sunder: a two-handed blow straight down, heavier than Cleave's sweep: the blade's arc from overhead into the
+    floor, smeared by its motion as fx_sweep's is (each frame integrates the swing, older steps fainter), in the plane
+    of the swing seen side-on from the game's camera; fx.gd flips it for a blow to the left and squashes it across for
+    one up or down the screen. 8 frames of 176 px: falling faster and faster, striking at frame 4, fading. The hero's
+    foot at SUNDER_FOOT; the point strikes the floor at (103, 152)."""
+    W = SUNDER_W
+    a0, a1 = SUNDER_ARC
+    plan = [(0.12, 1.0), (0.32, 1.0), (0.55, 1.0), (0.78, 1.0), (1.0, 1.0), (1.0, 0.72), (1.0, 0.42), (1.0, 0.18)]
+    frames = []
+    for k, (t, fd) in enumerate(plan):
+        sc = scene(W, W, "game", light=True, samples=samples, denoise=False)
+        sc.camera.data.shift_x = (W / 2 - SUNDER_FOOT[0]) / W
+        sc.camera.data.shift_y = (SUNDER_FOOT[1] - W / 2) / W
+        m = sheen_mat("sunder_sheen", 1.1)
+        me = blade_mesh(0.42, SUNDER_LEN, 0.17)
+        me.materials.append(m)
+        head = a0 + (a1 - a0) * t ** 1.5
+        trail = min(a0 - head, 1.7) + 0.06
+        n = 120
+        for i in range(n):
+            q = i / (n - 1)
+            ob = link(bpy.data.objects.new("b%d" % i, me))
+            ob.location = (SUNDER_PIVOT[0], 0.0, SUNDER_PIVOT[1])
+            ob.rotation_euler = (math.pi / 2, -(head + q * trail), 0)
+            w = ((1 - q) ** 3.4 + 1.4 * max(0.0, 1 - q / 0.08)) * fd   # a hot core at the blade, the tail falling away
+            ob.color = (w, w, w, 1)
+        frames.append(as_light(render(sc, "sunder_%d" % k)))
+    return hstack(frames)
+
+
+def fx_cleft(samples):
+    """Sunder's floor breaking under the blow, deeper than fx_cracks: the Warrens' floor photo sunk in a crater at the
+    blow, split by wide cracks running out from it, their lips heaved up in tilted plates, broken slabs and grit
+    thrown round it, from the game's camera (192 x 128, the blow in the middle). Frames 0-3 the stone as the breaking
+    runs out (sun-lit, alpha); frame 4 the cracks alone as light (the power move: burning from inside)."""
+    W, H = 192, 128
+    rng = np.random.default_rng(23)
+    xs = np.linspace(-1.55, 1.55, 260)
+    X, Y = np.meshgrid(xs, xs)
+    d = crack_field(X, Y, rng, arms=6, reach=1.3)
+    r = np.hypot(X, Y)
+    width = 0.044 * np.clip(1.5 - r, 0.45, 1.5)
+    inside = np.clip(1 - d / width, 0, 1)
+    lip = np.exp(-((d - width * 1.5) / width) ** 2)
+    plates = np.sin(X * 7.1 + 0.6) * np.sin(Y * 6.3 - 1.1) + 0.5 * np.sin(X * 13.7 - Y * 11.3)
+    crater = np.clip(1 - r / 0.42, 0, 1)
+    z = (-inside * 0.09 + lip * 0.014 * (1 + 0.8 * plates) - 0.05 * crater ** 1.5
+         + 0.012 * np.exp(-((r - 0.46) / 0.08) ** 2))
+    near = np.clip(1 - d / (width * 5.0), 0, 1)
+    base = np.clip(near * 1.3 + np.clip(1 - r / 0.62, 0, 1) * 0.85, 0, 1) * np.clip((1.45 - r) / 0.35, 0, 1)
+    shade = 1 - 0.92 * inside - 0.42 * crater - 0.25 * np.clip(1 - d / (width * 3.0), 0, 1)   # soot-dark breaks
+    prng = random.Random(9)
+    pieces = []          # (x, y, size, flat, tilt): slabs lifted round the crater, grit along the cracks
+    for i in range(16):
+        a, rr = prng.uniform(0, TAU), prng.uniform(0.28, 0.85)
+        pieces.append((math.cos(a) * rr, math.sin(a) * rr, prng.uniform(0.045, 0.095), 0.45, prng.uniform(0.25, 0.7)))
+    for i in range(60):
+        a, rr = prng.uniform(0, TAU), prng.uniform(0.1, 1.25)
+        pieces.append((math.cos(a) * rr, math.sin(a) * rr, prng.uniform(0.012, 0.032), 1.0, prng.uniform(0, 3)))
+    out = []
+    for k, R in enumerate((0.5, 0.85, 1.15, 1.7, None)):
+        lit = R is None
+        sc = scene(W, H, "game", light=lit, samples=samples)
+        if not lit:
+            col = np.ones(X.shape + (4,))
+            col[..., :3] = shade[..., None]
+            col[..., 3] = base * np.clip((R - r) / 0.18, 0, 1)
+            ob = grid_mesh("cleft", xs, xs, z, col)
+            ob.data.materials.append(masked_photo_mat("floor", FLOOR, 1 / 2.1, (0.9, 1.0)))
+            chipm = stone_mat("grit", FLOOR, (0.8, 0.85))
+            for i, (x, y, sz, fl, tilt) in enumerate(pieces):
+                if math.hypot(x, y) > R * 0.95:
+                    continue
+                cr = random.Random(1000 + i)      # each piece its own shape, the same in every frame
+                c = link(bpy.data.objects.new("g", chip_mesh(cr, sz)))
+                c.location = (x, y, sz * 0.25)
+                c.scale = (1, 1, fl)
+                c.rotation_euler = (tilt, cr.uniform(-0.4, 0.4), cr.uniform(0, TAU))
+                c.data.materials.append(chipm)
+            out.append(render(sc, "cleft_%d" % k))
+        else:
+            glow = np.dstack([np.ones(X.shape + (3,)),
+                              (np.maximum(inside ** 0.7, crater * 0.4) * np.clip(1.3 - r / 1.2, 0, 1))[..., None]])
+            ob = grid_mesh("cleft", xs, xs, z + 0.002, glow)
+            m, nt, o = nodes("cleftglow")
+            vc = nt.nodes.new("ShaderNodeVertexColor")
+            vc.layer_name = "m"
+            em = nt.nodes.new("ShaderNodeEmission")
+            nt.links.new(math_node(nt, "MULTIPLY", vc.outputs["Alpha"], 1.6), em.inputs["Strength"])
+            nt.links.new(em.outputs[0], o.inputs["Surface"])
+            ob.data.materials.append(m)
+            out.append(as_light(render(sc, "cleft_glow")))
+    return hstack(out)
+
+
+def flakes(name, pts, sizes, rng, mat):
+    """Flakes of ash in one mesh: thin uneven plates, each turned its own way."""
+    verts, faces = [], []
+    for p, s in zip(pts, sizes):
+        v = (CUBE_V * np.array([rng.uniform(0.7, 1.3), rng.uniform(0.5, 1.0), 0.12]) * s) @ turned(rng).T + np.asarray(p)
+        b = len(verts)
+        verts.extend(v.tolist())
+        faces.extend([tuple(b + j for j in f) for f in CUBE_F])
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.materials.append(mat)
+    return link(bpy.data.objects.new(name, me))
+
+
+ASH_COL = (0.72, 0.69, 0.65)
+
+
+def fx_ash_burst(samples):
+    """Cinder Step: the hero breaking into ash (fx.gd plays it backward where he gathers out of it): a column of pale
+    ash a man's height billowing out, sinking and thinning, flakes of ash flung out and drifting down; volume noise
+    and flakes lit by the sun from the game's camera, 8 frames of 128 x 128, the foot at (64, 104)."""
+    rng = np.random.default_rng(31)
+    nf = 460
+    a = rng.uniform(0, TAU, nf)
+    rr = rng.uniform(0.0, 0.22, nf)
+    p0 = np.stack([np.cos(a) * rr, np.sin(a) * rr, rng.uniform(0.15, 1.75, nf)], -1)
+    v = np.stack([np.cos(a), np.sin(a), np.zeros(nf)], -1) * rng.uniform(0.4, 1.4, nf)[:, None]
+    v[:, 2] = rng.uniform(-0.1, 0.8, nf)
+    fsz = rng.uniform(0.016, 0.034, nf)
+    keep = rng.random(nf)
+    frames = []
+    for k in range(8):
+        q = k / 7
+        sc = scene(128, 128, "game", light=False, samples=samples)
+        sc.camera.data.shift_y = (104 - 64) / 128
+        R, Hh = 0.3 + 0.48 * q ** 0.7, 0.95 + 0.15 * q
+        bpy.ops.mesh.primitive_cube_add(size=2.0)
+        dom = bpy.context.active_object
+        dom.scale = (R, R, Hh)
+        dom.location = (0, 0, Hh - 0.05 - 0.3 * q)
+        m, nt, out = nodes("ash")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.noise_dimensions = "4D"
+        nz.inputs["Scale"].default_value = 2.6
+        nz.inputs["Detail"].default_value = 5.0
+        nz.inputs["Roughness"].default_value = 0.62
+        nz.inputs["W"].default_value = 3.1 + q * 0.9
+        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+        ln = nt.nodes.new("ShaderNodeVectorMath")
+        ln.operation = "LENGTH"
+        nt.links.new(tc.outputs["Object"], ln.inputs[0])
+        fall = math_node(nt, "SUBTRACT", 1.0, ln.outputs["Value"])
+        dens = math_node(nt, "ADD", math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", nz.outputs["Fac"], 0.5), 2.4),
+                         math_node(nt, "MULTIPLY", fall, 1.2))
+        dens = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", dens, 0.2, clamp=True), 42.0 * (1 - q) ** 1.4 + 2.0)
+        vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+        vol.inputs["Color"].default_value = (*lin(ASH_COL), 1)
+        vol.inputs["Anisotropy"].default_value = 0.2
+        nt.links.new(dens, vol.inputs["Density"])
+        nt.links.new(vol.outputs[0], out.inputs["Volume"])
+        dom.data.materials.append(m)
+        T = q * 0.75
+        p = p0 + v * T
+        p[:, 2] = np.maximum(p[:, 2] - 0.9 * T * T, 0.004)
+        on = keep > q * 0.55
+        fm, fnt, fout = nodes("flake")
+        fnt.links.new(principled(fnt, (0.66, 0.63, 0.59), 1.0).outputs[0], fout.inputs["Surface"])
+        flakes("flakes", p[on], fsz[on], rng, fm)
+        frames.append(render(sc, "ash_burst_%d" % k))
+    return hstack(frames)
+
+
+EMBER_W, EMBER_H = 192, 144
+EMBER_MID = (96, 90)                     # the patch's middle on the floor (fx.gd EMBER_MID)
+
+
+def fx_embers(samples):
+    """A floor of fire (Burning Ground's, and the patch Cinder Step leaves smouldering): low tongues of flame licking
+    over a bed of embers about a tile and a half across, from the game's camera, 6 frames of 192 x 144 that loop (the
+    noise travels one closed circle), the patch's middle at EMBER_MID; T118's flame shader (fire_mat), light."""
+    frames = []
+    half = 1.15
+    for k in range(6):
+        ang = k / 6 * TAU
+
+        def field(nt, M, p, x, y, z, ang=ang):
+            h = M("MULTIPLY", M("ADD", z, 1.0), 0.5)                    # 0 at the floor, 1 at the domain's top
+            r = radial(M, x, y)
+            n1 = fnoise(nt, p, 2.4, 3.0 + 0.45 * math.sin(ang), (0.32 * math.cos(ang), 0.32 * math.sin(ang), 0.0), 0.4, 4.0)
+            n2 = fnoise(nt, p, 7.0, 9.0 + 0.45 * math.cos(ang), (0.22 * math.sin(ang), 0.22 * math.cos(ang), 0.0), 1.0, 5.0, 0.6)
+            n3 = fnoise(nt, p, 1.3, 21.0, (0, 0, 0), 1.0, 2.0)          # where the bed burns thick or thin (still)
+            edge = M("MULTIPLY", M("ADD", M("SUBTRACT", 0.92, r), M("MULTIPLY", M("SUBTRACT", n3, 0.5), 0.5)), 3.0, clamp=True)
+            tongue = M("SUBTRACT", M("MULTIPLY", n1, 2.5), M("ADD", 0.9, M("MULTIPLY", h, 1.9)))
+            tongue = M("ADD", tongue, M("MULTIPLY", M("SUBTRACT", n2, 0.5), 0.6))
+            bed = M("MULTIPLY", M("SUBTRACT", 1.0, M("MULTIPLY", h, 14.0), clamp=True),
+                    M("MULTIPLY", M("SUBTRACT", n2, 0.42), 2.6, clamp=True))
+            heat = M("ADD", M("MINIMUM", M("MAXIMUM", tongue, 0.0), 0.6), M("MULTIPLY", bed, 0.5))
+            return M("MULTIPLY", heat, edge)
+        sc = scene(EMBER_W, EMBER_H, "game", light=True, samples=samples, denoise=False)
+        sc.camera.data.shift_x = (EMBER_W / 2 - EMBER_MID[0]) / EMBER_W
+        sc.camera.data.shift_y = (EMBER_MID[1] - EMBER_H / 2) / EMBER_W
+        fire_domain(fire_mat("embers", field, 7.0), (half, half, 0.4), (0, 0, 0.4))
+        frames.append(render(sc, "embers_%d" % k))
+    return as_fire(frames, 0.999)
+
+
+GLYPH_PX = 96
+
+
+def fx_salt_glyph(samples):
+    """Bitter Mark: a Tithe glyph (ladders2.py's TITHE, its first, as T122's sketch) written in grains of salt that
+    stand over the foe facing the viewer: row 0 the salt (sun-lit, alpha, the level camera), row 1 its strokes as a
+    faint cold light that fx.gd adds under the salt, so it reads in the dark; 96 px."""
+    C = GLYPH_PX
+    ops = rune_strokes("TITHE")[0]
+
+    def to_world(u, v):
+        return px_to_world(u * C, v * C, C, C, "front", 0.0)
+    sc = scene(C, C, "front", light=False, samples=samples)
+    rng = np.random.default_rng(41)
+    pts, sizes = [], []
+    for op in ops:
+        P = [to_world(u, v) for u, v in op[1]]
+        for a, b in zip(P, P[1:]):
+            for i in range(max(2, int((b - a).length * 1100))):
+                c = a.lerp(b, rng.random())
+                o = rng.normal(0, (0.02, 0.01, 0.02))
+                pts.append((c.x + o[0], c.y + o[1], c.z + o[2]))
+                sizes.append(rng.uniform(0.009, 0.02))
+    for i in range(len(pts) // 25):     # a few grains falling from it
+        c = pts[rng.integers(len(pts))]
+        pts.append((c[0] + rng.normal(0, 0.02), c[1], c[2] - rng.uniform(0.03, 0.25)))
+        sizes.append(rng.uniform(0.005, 0.01))
+    grains("salt", pts, sizes, rng, salt_mat())
+    rows = [render(sc, "glyph_salt")]
+    sc = scene(C, C, "front", light=True, samples=samples, denoise=False)
+    mats = [(glow_mat("stroke", 0.9, soft=0.7), 1.0), (glow_mat("halo", 0.25, soft=2.0, see_through=True), 4.5)]
+    build_strokes(ops, to_world, 2.0, mats, C)
+    rows.append(as_light(render(sc, "glyph_glow")))
+    return np.concatenate(rows, 0)
+
+
+def fx_crust(samples):
+    """Bitter Mark's salt crust creeping over the foe: grains of salt and small crystals in clumps, the gaps between
+    them open, facing the viewer, lit by the sun (128 px, alpha); fx.gd maps it over the foe's own frame as Iron
+    Skin's stone is, rising from the feet while the mark lasts."""
+    C = 128
+    sc = scene(C, C, "front", light=False, samples=samples)
+    rng = np.random.default_rng(43)
+    half = C / 2 / PX_PER_M
+    blobs = rng.uniform(-half, half, (26, 2))
+    bw = rng.uniform(0.08, 0.22, 26)
+
+    def dense(x, z):
+        return 0.45 + sum(math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / (w * w)) for (bx, bz), w in zip(blobs, bw))
+    pts, sizes = [], []
+    while len(pts) < 9000:
+        x, z = rng.uniform(-half * 1.05, half * 1.05, 2)
+        if rng.random() < min(1.0, dense(x, z)):
+            pts.append((x, rng.normal(0, 0.006), z))
+            sizes.append(rng.uniform(0.007, 0.016))
+    salt = salt_mat()
+    grains("crust", pts, sizes, rng, salt)
+    for (bx, bz), w in zip(blobs, bw):     # small crystals where the crust is thick
+        for i in range(rng.integers(1, 4)):
+            c = link(bpy.data.objects.new("x", crystal_mesh("x", rng.uniform(0.035, 0.075), rng.uniform(0.008, 0.016))))
+            c.location = (bx + rng.normal(0, w * 0.4), -0.01, bz + rng.normal(0, w * 0.4))
+            c.rotation_euler = tuple(rng.uniform(0, TAU, 3))
+            c.data.materials.append(salt)
+    return render(sc, "crust")
+
 
 # ---------------------------------------------------------------- the slots
 FX = {   # slot -> (builder, in the card's draft)
@@ -2027,9 +2310,18 @@ FX = {   # slot -> (builder, in the card's draft)
     "salt_ring": (fx_salt_ring, True),
     "pool": (fx_pool, True),
     "hand": (fx_hand, True),
+    # the new abilities (T126); the draft: Sunder, Cinder Step, Bitter Mark (all six)
+    "sunder": (fx_sunder, True),
+    "cleft": (fx_cleft, True),
+    "ash_burst": (fx_ash_burst, True),
+    "embers": (fx_embers, True),
+    "salt_glyph": (fx_salt_glyph, True),
+    "crust": (fx_crust, True),
 }
 LIGHT = {"sweep", "runes_fury", "bolt", "column", "spikes", "glow", "spark", "sigils", "ring", "ring_outer",
-         "fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "runes_cinders", "charm", "runes_tithe"}
+         "fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "runes_cinders", "charm", "runes_tithe",
+         "sunder", "embers"}
+NEW = ["sunder", "cleft", "ash_burst", "embers", "salt_glyph", "crust"]   # T126
 ASHCALLER = ["fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "burnt", "ash_front", "ash_back", "runes_cinders", "sigils"]
 SALTBINDER = ["charm", "shards", "runes_tithe", "rot", "drop", "salt_ring", "pool", "hand", "sigils"]
 

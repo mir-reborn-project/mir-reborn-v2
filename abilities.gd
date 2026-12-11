@@ -6,6 +6,8 @@ const Data := preload("res://data/talents.gd")
 const SkillData := preload("res://data/skills.gd")   # T121: the abilities' rows
 
 var talents
+var free_tile := Callable()   # main.tile_free, for Cinder Step (T122)
+var step_to := Vector2i.ZERO   # the tile Cinder Step chose
 var cd := {}          # id -> seconds left
 var skin_t := 0.0     # Iron Skin seconds left
 var ward_t := 0.0     # Ash Ward seconds left
@@ -180,6 +182,43 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 					for m: Dictionary in monsters:
 						if m != tgt and m["alive"] and _dist(m["pos"], tgt["pos"]) <= 1:
 							hits.append({"m": m, "mult": mult, "kind": id})
+		"sunder":
+			var tgt = null
+			var best := 999
+			var sr := int(_row("sunder")["range"])
+			if target != null and target["alive"] and _dist(target["pos"], player) <= sr:
+				tgt = target
+			else:
+				for m: Dictionary in monsters:
+					var d := _dist(m["pos"], player)
+					if m["alive"] and d <= sr and d < best:
+						best = d
+						tgt = m
+			if tgt != null:
+				var sd := _row("sunder")
+				var mult := float(sd["mult"])
+				if float(tgt["hp"]) < float(sd["low"]) * float(tgt["maxhp"]):
+					mult *= float(sd["low_mult"])
+				hits.append({"m": tgt, "mult": mult, "kind": id})
+		"cinder_step":
+			var to := cinder_tile(player, monsters)
+			if to != player:
+				step_to = to
+				hits.append({"m": null, "mult": 0.0, "kind": id, "to": to})
+		"bitter_mark":
+			var tgt = null
+			var best := 999
+			var br := int(_row("bitter_mark")["range"])
+			if target != null and target["alive"] and _dist(target["pos"], player) <= br:
+				tgt = target
+			else:
+				for m: Dictionary in monsters:
+					var d := _dist(m["pos"], player)
+					if m["alive"] and d <= br and d < best:
+						best = d
+						tgt = m
+			if tgt != null:
+				hits.append({"m": tgt, "mult": 0.0, "kind": id})
 		"bind_drowned":
 			hits.append({"m": null, "mult": 0.0, "kind": id})
 		"iron_skin":
@@ -188,3 +227,34 @@ func use(id: String, player: Vector2i, monsters: Array, target) -> Array:
 	if not hits.is_empty():
 		cd[id] = cooldown_of(id)
 	return hits
+
+
+# Cinder Step (T122): the free tile within its reach that lies farthest from the nearest foe (ties: the nearer
+# step). `player` itself when no foe is within 8 tiles or no tile does better than where he stands.
+func cinder_tile(player: Vector2i, monsters: Array) -> Vector2i:
+	var foes := []
+	for m: Dictionary in monsters:
+		if m["alive"] and _dist(m["pos"], player) <= 8:
+			foes.append(m["pos"])
+	if foes.is_empty() or not free_tile.is_valid():
+		return player
+	var reach := int(_row("cinder_step")["reach"])
+	var best := player
+	var best_d := _near(player, foes)
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var t := player + Vector2i(dx, dy)
+			if t == player or not free_tile.call(t):
+				continue
+			var d := _near(t, foes)
+			if d > best_d or (d == best_d and best != player and _dist(t, player) < _dist(best, player)):
+				best = t
+				best_d = d
+	return best
+
+
+static func _near(t: Vector2i, foes: Array) -> int:
+	var d := 999
+	for f in foes:
+		d = mini(d, _dist(t, f))
+	return d

@@ -14,6 +14,14 @@ const ABILITIES := [
 	{"id": "ash_ward", "name": "Ash Ward", "class": "ashcaller", "mana": 10, "cooldown": 20.0, "duration": 10.0, "per_mana": 2, "text": "For 10 s half of each hit is paid from mana (2 mana a point) while mana lasts. 20 s cooldown."},
 	{"id": "salt_charm", "name": "Salt Charm", "class": "saltbinder", "mana": 5, "cooldown": 2.0, "mult": 1.6, "range": 6, "text": "Throw a charm at your target or the nearest foe within 6 tiles for 160%. 2 s cooldown."},
 	{"id": "brine_mend", "name": "Brine Mend", "class": "saltbinder", "mana": 12, "cooldown": 12.0, "duration": 5.0, "heal": 0.35, "text": "Heal 35% of max HP over 5 s. 12 s cooldown."},
+	# T122 (SKILLS.md section 5): the level-10 abilities, one a class.
+	{"id": "sunder", "name": "Sunder", "class": "sellsword", "clip": "Attack", "mana": 10, "cooldown": 10.0, "mult": 3.0, "range": 1,
+		"low": 0.30, "low_mult": 2.0,
+		"text": "A two-handed blow on one foe in reach for 300%; a foe under 30% HP takes double. 10 s cooldown."},
+	{"id": "cinder_step", "name": "Cinder Step", "class": "ashcaller", "mana": 8, "cooldown": 15.0, "reach": 4, "smoulder": 3.0, "dot": 0.25,
+		"text": "Vanish in ash and step out up to 4 tiles away from the nearest foes; the floor you left smoulders for 3 s (25% of a hit a second). 15 s cooldown."},
+	{"id": "bitter_mark", "name": "Bitter Mark", "class": "saltbinder", "mana": 10, "cooldown": 12.0, "range": 6, "duration": 8.0, "more": 0.20, "dot": 0.25,
+		"text": "Mark a foe within 6 tiles for 8 s: it takes 20% more from every source (you, your crew) and the salt eats it, 25% of a hit a second. 12 s cooldown."},
 	# The Drowned Captain (owner, 2026-12-03; crew.gd): the id stays "bind_drowned" so saves and the HUD keep it.
 	{"id": "bind_drowned", "name": "Drowned Captain", "class": "saltbinder", "mana": 20, "cooldown": 45.0, "duration": 40.0, "mult": 0.6,
 		"captain_hp": 0.6, "sailor_hp": 0.15, "sailor_mult": 0.4, "crew_max": 5, "raise_every": 4.0,
@@ -43,21 +51,21 @@ const PASSIVES := [
 		"text": "A foe that dies under your damage over time or your mark gives back 3% HP and 3 mana."},
 ]
 
-# What each class's trainer teaches, in level order (SKILLS.md section 4; the level-10 abilities wait for T122).
+# What each class's trainer teaches, in level order (SKILLS.md section 4; T122 added the level-10 abilities).
 # The level-1 lesson is known from the start (gold 0).
 const LESSONS := {
 	"sellsword": [
 		{"id": "cleave", "level": 1, "gold": 0}, {"id": "heavy_hand", "level": 2, "gold": 40},
 		{"id": "shoulder_rush", "level": 4, "gold": 80}, {"id": "iron_skin", "level": 6, "gold": 150},
-		{"id": "hold_the_line", "level": 8, "gold": 220}, {"id": "spoils_of_war", "level": 12, "gold": 450}],
+		{"id": "hold_the_line", "level": 8, "gold": 220}, {"id": "sunder", "level": 10, "gold": 320}, {"id": "spoils_of_war", "level": 12, "gold": 450}],
 	"ashcaller": [
 		{"id": "firebolt", "level": 1, "gold": 0}, {"id": "flame_script", "level": 2, "gold": 40},
 		{"id": "flashfire", "level": 4, "gold": 80}, {"id": "ash_ward", "level": 6, "gold": 150},
-		{"id": "far_burning", "level": 8, "gold": 220}, {"id": "ashen_hide", "level": 12, "gold": 450}],
+		{"id": "far_burning", "level": 8, "gold": 220}, {"id": "cinder_step", "level": 10, "gold": 320}, {"id": "ashen_hide", "level": 12, "gold": 450}],
 	"saltbinder": [
 		{"id": "salt_charm", "level": 1, "gold": 0}, {"id": "lingering_salt", "level": 2, "gold": 40},
 		{"id": "brine_mend", "level": 4, "gold": 80}, {"id": "bind_drowned", "level": 6, "gold": 150},
-		{"id": "brine_blood", "level": 8, "gold": 220}, {"id": "tithe_of_the_dead", "level": 12, "gold": 450}],
+		{"id": "brine_blood", "level": 8, "gold": 220}, {"id": "bitter_mark", "level": 10, "gold": 320}, {"id": "tithe_of_the_dead", "level": 12, "gold": 450}],
 }
 
 # Ranks by use (Mir's training): a cast that hits or takes effect earns its base cooldown in points.

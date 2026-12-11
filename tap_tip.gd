@@ -12,6 +12,7 @@ const CREAM := Color(0.88, 0.83, 0.74)
 const DIM := Color(0.62, 0.58, 0.52)
 const WIDTH := 420.0
 const GAP := 6.0
+const PAD := Vector2(30, 24)   # inside the frame, clear of its corner scrolls (panel.png's 40 px corners)
 
 var key = null           # the option shown, or null
 var anchor: Control
@@ -27,7 +28,10 @@ func _init() -> void:
 	var sb := StyleBoxTexture.new()
 	sb.texture = load("res://ui/panel.png")
 	sb.set_texture_margin_all(40)
-	sb.set_content_margin_all(20)
+	sb.content_margin_left = PAD.x
+	sb.content_margin_right = PAD.x
+	sb.content_margin_top = PAD.y
+	sb.content_margin_bottom = PAD.y
 	add_theme_stylebox_override("panel", sb)
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -45,7 +49,7 @@ func _line(col: Control, font: String, fs: int, c: Color) -> Label:
 	l.add_theme_color_override("font_color", c)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = WIDTH - 40.0
+	l.custom_minimum_size.x = WIDTH - 2.0 * PAD.x
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(l)
 	return l

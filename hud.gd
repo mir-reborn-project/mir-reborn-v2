@@ -233,6 +233,20 @@ func rebuild_skills() -> void:
 		ability_buttons[id] = b
 		sweeps[id] = sw
 		rings[id] = holder
+		# T124: the ring's stones as small cabochons in a gold bezel on its lower rim (left, then right)
+		var set_in: Array = g.skills.stones_in(id)
+		for k in set_in.size():
+			if not ResourceLoader.exists("res://items/%s.png" % set_in[k]):
+				continue
+			var cs := 30.0 if big else 24.0
+			var a := deg_to_rad(200.0 - 40.0 * k)
+			var cp: Vector2 = spots[i] + Vector2(sin(a), -cos(a)) * (sz / 2 - cs * 0.25)
+			var bz := pic("ui/skill_ring.png", cp - Vector2(cs, cs) * 0.68, Vector2(cs, cs) * 1.36)
+			bz.reparent(holder, false)
+			bz.position = cp - Vector2(cs, cs) * 0.68
+			var cb := pic("items/%s.png" % set_in[k], cp - Vector2(cs, cs) / 2, Vector2(cs, cs))
+			cb.reparent(holder, false)
+			cb.position = cp - Vector2(cs, cs) / 2
 		if big:
 			# kill-power runes in an arc over the big ring (lit = a stack)
 			var n: int = int(g.class_data()["power_max"])

@@ -8,6 +8,7 @@ const Dungeons := preload("res://data/dungeons.gd")   # T71
 const Interiors := preload("res://data/interiors.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Sounds := preload("res://data/sounds.gd")
+const Builds := preload("res://data/builds.gd")   # T125
 const BTN_H := 64
 
 var g                       # main.gd
@@ -23,6 +24,8 @@ var time_note: Label
 var elite_button: Button
 var palette_button: Button
 var god_button: Button
+var build_level := 15       # T125: the level Hero -> Build loads at (8 or 15)
+var build_level_button: Button
 var light_box: VBoxContainer
 var light_note: Label
 var copy_text: TextEdit
@@ -244,6 +247,12 @@ func _build_hero() -> void:
 	_cell(grid, "Gold +1000", add_gold.bind(1000))
 	_cell(grid, "Full heal", func() -> void: g.hero_hp = g.max_hp())
 	_cell(grid, "Learn all", func() -> void: g.skills.learn_all())   # T121: every lesson, rank 3
+	build_level_button = _cell(grid, "Build level: 15", func() -> void:   # T125: the nine builds, SKILLS.md section 8
+		build_level = Builds.LEVELS[(Builds.LEVELS.find(build_level) + 1) % Builds.LEVELS.size()]
+		build_level_button.text = "Build level: %d" % build_level)
+	for id: String in Builds.BUILDS:
+		var b: Dictionary = Builds.BUILDS[id]
+		_cell(grid, "Build: %s" % b["name"], load_build.bind(id))
 	god_button = _cell(grid, "God mode", func() -> void:
 		god = god_button.button_pressed
 		g.god_mode = god)
@@ -254,6 +263,13 @@ func _build_hero() -> void:
 	_cell(grid, "Clear", clear_spawns)
 	for id: String in MonsterTypes.TYPES:
 		_cell(grid, "Spawn " + str(MonsterTypes.TYPES[id]["name"]), spawn.bind(id))
+
+
+# Loads a build at the chosen level: class, level, lessons, ranks, talents and stones (data/builds.gd).
+func load_build(id: String) -> void:
+	var set := Builds.apply(g, id, build_level)
+	show_tab(tab)
+	info.text = "%s at %d: %d stones set" % [Builds.BUILDS[id]["name"], build_level, set]
 
 
 func cycle_palette() -> void:

@@ -390,7 +390,8 @@ var quest_ui: Control
 var chat_ui: Control
 var chat_quiet := 0.0       # seconds until anyone in town may speak again
 var talent_ui: Control
-var smoulders := []   # Cinder Step: {tile, t, acc} (T122)
+var smoulders := []   # Cinder Step: {tile, t, acc, dot} (T122); Burning Ground's floor too (T123)
+var tithe_acc := 0.0   # Blood Tithe's heal, carried between blows (T123)
 var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
@@ -1072,7 +1073,7 @@ func mp_regen() -> float:
 
 
 func max_hp() -> int:
-	return int(class_data()["hp"]) + inv.bonus_hp() + inv.level_hp() + talents.bonus_hp()
+	return int(class_data()["hp"]) + inv.bonus_hp() + int(class_data().get("hp_per_level", 10)) * (inv.level - 1) + talents.bonus_hp()   # T123: HP a level by class
 
 
 # The dev menu's edited copies of a map's "lights" and "fires" (T35); not saved.
@@ -1911,6 +1912,8 @@ func hero_roll(mult: float, spell := false) -> Array:
 	var cc: float = talents.crit_chance()
 	if spell and skills.knows("flame_script"):
 		cc += float(skills.Data.find("flame_script")["crit"])
+	if spell:
+		cc += talents.spell_crit()   # Spark Eye (T123)
 	var crit := randf() < cc
 	if crit:
 		dmg *= 2
@@ -1922,6 +1925,12 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 		return
 	if float(m.get("mark_t", 0.0)) > 0.0 and not m.get("raw", false):   # Bitter Mark (T122): more from every source
 		dmg = maxi(1, roundi(dmg * (1.0 + float(m["mark_more"]))))
+	if float(m.get("mark_t", 0.0)) > 0.0 and talents.blood_tithe() and not hero_dead:   # T123: the marked foe's blood heals you
+		tithe_acc += dmg * float(talents.Data.find("blood_tithe")["heal"]) * skills.heal_factor()
+		var healed := int(tithe_acc)
+		if healed > 0:
+			tithe_acc -= healed
+			hero_hp = mini(max_hp(), hero_hp + healed)
 	m["hp"] -= dmg
 	m["engaged"] = true
 	add_floater(grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d%s" % [dmg, "!" if crit else ""],
@@ -1967,6 +1976,13 @@ func use_ability(id: String) -> bool:
 			var heal := int(max_hp() * float(talents.Data.find("unbroken")["heal"]) * pf)
 			hero_hp = mini(max_hp(), hero_hp + heal)
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "+%d" % heal, Color(0.4, 1.0, 0.4))
+		if talents.iron_call():   # T123: every foe within 3 turns on the hero and steps in
+			var ic: Dictionary = talents.Data.find("iron_call")
+			for o: Dictionary in monsters:
+				if o["alive"] and not o["dummy"] and cheb(o["pos"] - player) <= int(ic["range"]):
+					o["engaged"] = true
+					o["taunt_t"] = 0.0
+			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -180), "Iron Call", Color(0.85, 0.8, 0.7), true)
 		return true
 	if id == "ash_ward":
 		abilities.ward_t *= pf * rf
@@ -1974,7 +1990,7 @@ func use_ability(id: String) -> bool:
 		return true
 	if id == "brine_mend":
 		abilities.mend_t *= pf
-		mend_left = max_hp() * float(skills.Data.find("brine_mend")["heal"]) * pf * rf * skills.heal_factor()
+		mend_left = max_hp() * talents.mend_heal() * pf * rf * skills.heal_factor()
 		mend_rate = mend_left / abilities.mend_t
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Brine Mend", Color(0.6, 0.9, 0.8))
 		return true
@@ -1985,15 +2001,17 @@ func use_ability(id: String) -> bool:
 	if id == "cinder_step":
 		var sd: Dictionary = skills.Data.find("cinder_step")
 		var left: Vector2i = player
-		smoulders.append({"tile": left, "t": float(sd["smoulder"]), "acc": 0.0})
+		smoulders.append({"tile": left, "t": float(sd["smoulder"]), "acc": 0.0, "dot": float(sd["dot"])})
 		step_to(hits[0]["to"])
+		if talents.cinder_veil():   # T123: it leaves Ash Ward up for 4 s
+			abilities.ward_t = maxf(abilities.ward_t, float(talents.Data.find("cinder_veil")["ward"]))
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Cinder Step", Color(0.9, 0.6, 0.3))
 		return true
 	if id == "bitter_mark":
 		var bm: Dictionary = skills.Data.find("bitter_mark")
 		var bt: Dictionary = hits[0]["m"]
 		bt["mark_t"] = float(bm["duration"]) * pf
-		bt["mark_more"] = float(bm["more"]) * rf
+		bt["mark_more"] = talents.mark_more() * rf   # Bitterness (T123)
 		var br := hero_roll(float(bm["dot"]) * rf, true)
 		bt["mark_dps"] = float(br[0]) * (0.5 if br[1] else 1.0)
 		bt["mark_acc"] = 0.0
@@ -2006,7 +2024,7 @@ func use_ability(id: String) -> bool:
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
 		if id == "shoulder_rush":
-			m["stun_t"] = float(skills.Data.find("shoulder_rush")["stun"])
+			m["stun_t"] = talents.rush_stun()   # Long Charge (T123)
 		var far := 1.0
 		if skills.knows("far_burning"):   # T121: +2% a tile between the hero and the foe hit
 			var fb: Dictionary = skills.Data.find("far_burning")
@@ -2020,9 +2038,62 @@ func use_ability(id: String) -> bool:
 		hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
 		if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
 			var rd: Dictionary = talents.Data.find("marsh_rot")
-			m["rot_t"] = float(rd["rot_time"]) * skills.dot_factor()   # Lingering Salt: a quarter longer
-			m["rot_dps"] = r[0] * float(rd["rot"]) / float(rd["rot_time"])
+			add_dot(m, "rot", r[0] * float(rd["rot"]), float(rd["rot_time"]))
+		if id == "cleave" and talents.deep_cut() and m["alive"]:   # T123: the riders on a hit
+			var dc: Dictionary = talents.Data.find("deep_cut")
+			add_dot(m, "bleed", r[0] * float(dc["dot"]), float(dc["time"]))
+		if id == "firebolt" and h.get("main", false) and talents.searing_mark() and m["alive"]:
+			var sm: Dictionary = talents.Data.find("searing_mark")
+			add_dot(m, "burn", r[0] * float(sm["dot"]), float(sm["time"]))
+		if id == "flashfire" and talents.backdraft() and m["alive"]:
+			throw_back(m)
+		if id == "sunder" and not m["alive"] and talents.relentless():   # Relentless: a Sunder kill readies the rush
+			abilities.cd["shoulder_rush"] = 0.0
+	if id == "shoulder_rush" and talents.relentless():   # Relentless: the rush readies Sunder
+		abilities.cd["sunder"] = 0.0
+	if id == "flashfire" and talents.burning_ground():
+		burn_ground()
 	return true
+
+
+# Backdraft (T123): a foe Flashfire hits is thrown a tile away from the hero (if that tile is free) and dazed.
+func throw_back(m: Dictionary) -> void:
+	var d: Vector2i = m["pos"] - player
+	var to: Vector2i = m["pos"] + Vector2i(signi(d.x), signi(d.y))
+	if d != Vector2i.ZERO and tile_free(to):
+		m["pos"] = to
+	m["stun_t"] = maxf(float(m.get("stun_t", 0.0)), float(talents.Data.find("backdraft")["stun"]))
+
+
+# Burning Ground (T123): Flashfire's floor burns for 4 s, a quarter of a hit a second to foes on it (smoulders).
+func burn_ground() -> void:
+	var bg: Dictionary = talents.Data.find("burning_ground")
+	var r: int = talents.flash_range()
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t: Vector2i = player + Vector2i(dx, dy)
+			if t != player and not is_solid(t):
+				smoulders.append({"tile": t, "t": float(bg["time"]), "acc": 0.0, "dot": float(bg["dot"])})
+	var b: Sprite2D = fx.spr("burnt", fx.ground, grid_to_screen(Vector2(player)), Color(1, 1, 1, 0.8), false)
+	var w: float = (2 * r + 1) * TILE_W / 256.0   # fx_burnt is 256 px: as wide as the ring
+	b.scale = Vector2(w, w * 2.0 / 3.0)
+	fx.life(b, 0.1, float(bg["time"]) - 0.5, 0.6)
+
+
+# Rekindle (T123): a blow that would kill leaves 1 HP, casts Cinder Step free and gives back 30% mana.
+func rekindle() -> void:
+	var rk: Dictionary = talents.Data.find("rekindle")
+	hero_hp = 1
+	abilities.rekindle_t = float(rk["every"])
+	hero_mp = mini(max_mp(), hero_mp + roundi(max_mp() * float(rk["mana"])))
+	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -170), "Rekindle", Color(1.0, 0.6, 0.25), true)
+	var to: Vector2i = abilities.cinder_tile(player, monsters)
+	if to == player:
+		return
+	var sd: Dictionary = skills.Data.find("cinder_step")
+	fx.cast("cinder_step", [{"m": null, "mult": 0.0, "kind": "cinder_step", "to": to}], 0, false, false)
+	smoulders.append({"tile": player, "t": float(sd["smoulder"]), "acc": 0.0, "dot": float(sd["dot"])})
+	step_to(to)
 
 
 # T51 Bind the Drowned: raises thralls beside the hero (one, or two with Two Bound); a new binding
@@ -2103,22 +2174,23 @@ func damage_hero(dmg: int, col: Color) -> void:
 		dmg = maxi(1, roundi(dmg * float(skills.Data.find("iron_skin")["taken"])))
 	if abilities.mend_active() and talents.salt_circle():
 		dmg = maxi(1, roundi(dmg * float(talents.Data.find("salt_circle")["taken"])))
-	if skills.knows("hold_the_line"):   # T121: 5% less a foe within 1 tile, at most 25%
-		var hl: Dictionary = skills.Data.find("hold_the_line")
+	if skills.knows("hold_the_line"):   # T121: 5% less a foe within 1 tile, at most 25% (Hold Fast more, T123)
 		var near := 0
 		for o: Dictionary in monsters:
 			if o["alive"] and cheb(o["pos"] - player) <= 1:
 				near += 1
-		dmg = maxi(1, roundi(dmg * (1.0 - minf(float(hl["cap"]), float(hl["per_foe"]) * near))))
+		if abilities.skin_active() and talents.iron_call():   # T123: each counts twice while Iron Skin lasts
+			near *= int(talents.Data.find("iron_call")["count"])
+		dmg = maxi(1, roundi(dmg * (1.0 - minf(talents.hold_cap(), talents.hold_per() * near))))
 	if abilities.ward_active() and hero_mp > 0:
-		var half := dmg / 2
-		var paid := mini(half, hero_mp / int(skills.Data.find("ash_ward")["per_mana"]))
+		var pm: float = talents.ward_per_mana()   # Dense Ash (T123)
+		var paid := mini(dmg / 2, int(hero_mp / pm))
 		if paid > 0:
-			hero_mp -= paid * int(skills.Data.find("ash_ward")["per_mana"])
+			hero_mp = maxi(0, hero_mp - ceili(paid * pm))
 			dmg -= paid
-		else:
-			paid = 0
 	hero_hp -= dmg
+	if hero_hp <= 0 and talents.rekindle() and abilities.rekindle_t <= 0.0:
+		rekindle()
 	if hero_hp > 0 and skills.knows("ashen_hide") and abilities.ashen_t <= 0.0 and not abilities.ward_active():
 		var ah: Dictionary = skills.Data.find("ashen_hide")
 		if hero_hp <= max_hp() * float(ah["below"]):   # T121: Ash Ward raises itself, free
@@ -2247,7 +2319,9 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		abilities.add_power(int(class_data()["power_max"]))
 		if skills.knows("spoils_of_war"):   # T121: a kill heals 4% of max HP
 			hero_hp = mini(max_hp(), hero_hp + roundi(max_hp() * float(skills.Data.find("spoils_of_war")["heal"])))
-		if skills.knows("tithe_of_the_dead") and (m.get("dot_kill", false) or float(m.get("rot_t", 0.0)) > 0.0 or float(m.get("mark_t", 0.0)) > 0.0):
+		if talents.creeping_blight() and has_dot(m):   # T123: what was left of its dots creeps on
+			creep(m)
+		if skills.knows("tithe_of_the_dead") and (m.get("dot_kill", false) or has_dot(m) or float(m.get("mark_t", 0.0)) > 0.0):
 			var tod: Dictionary = skills.Data.find("tithe_of_the_dead")   # T121: dead under rot or the mark
 			hero_hp = mini(max_hp(), hero_hp + roundi(max_hp() * float(tod["hp"])))
 			hero_mp = mini(max_mp(), hero_mp + int(tod["mp"]))
@@ -2519,7 +2593,7 @@ func revive_monster(m: Dictionary) -> void:
 			return
 		m["home"] = t
 	m["alive"] = true
-	m["rot_t"] = 0.0
+	m["dots"] = []
 	m["mark_t"] = 0.0
 	roll_elite(m)
 	m["pos"] = m["home"]
@@ -2575,9 +2649,13 @@ func monster_bite(m: Dictionary) -> void:
 	if hero_dead or cheb(player - m["pos"]) > 1:
 		return
 	var dmg: Array = MonsterTypes.TYPES[m["type"]]["dmg"]
-	damage_hero(int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"]))), Color(1.0, 0.3, 0.3))
+	var bite := int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"])))
+	damage_hero(bite, Color(1.0, 0.3, 0.3))
+	if abilities.skin_active() and talents.thorned_skin() and m["alive"]:   # T123: half the bite back
+		feedback.flash(m["spr"], Color(1.6, 1.6, 1.8), monster_tint(m))
+		hurt_monster(m, maxi(1, roundi(bite * float(talents.Data.find("thorned_skin")["back"]))), false, Color(0.75, 0.8, 0.9))
 	if abilities.ward_active() and talents.burning_ward() and m["alive"]:
-		var fire := int(talents.Data.find("burning_ward")["fire"])
+		var fire := int(hero_roll(float(talents.Data.find("burning_ward")["fire"]))[0])   # T123: 30% of a hit
 		feedback.flash(m["spr"], Color(1.6, 0.8, 0.3), monster_tint(m))
 		hurt_monster(m, fire, false, Color(1.0, 0.5, 0.15))
 
@@ -2597,13 +2675,13 @@ func tick_mark(m: Dictionary, delta: float) -> void:
 
 # Cinder Step's floor (T122): foes standing on a smouldering tile take a quarter of a hit a second.
 func tick_smoulders(delta: float) -> void:
-	var dps := 0.0
+	var hit := 0.0   # one hit, rolled once a frame; each floor burns its share of it ("dot")
 	if not smoulders.is_empty():
-		dps = float(hero_roll(float(skills.Data.find("cinder_step")["dot"]), true)[0])
+		hit = float(hero_roll(1.0, true)[0])
 	for s: Dictionary in smoulders:
 		var dt := minf(delta, float(s["t"]))
 		s["t"] -= delta
-		s["acc"] += dps * dt
+		s["acc"] += hit * float(s.get("dot", 0.25)) * dt
 	var keep := []
 	for s: Dictionary in smoulders:
 		if float(s["t"]) > 0.0:
@@ -2621,19 +2699,57 @@ func tick_smoulders(delta: float) -> void:
 	smoulders = keep
 
 
-# Marsh Rot (T50): damage over time; a rot kill is the hero's (hurt_monster -> kill_monster).
-func tick_rot(m: Dictionary, delta: float) -> void:
-	var dt := minf(delta, float(m["rot_t"]))
-	m["rot_t"] -= delta
-	m["rot_acc"] = float(m.get("rot_acc", 0.0)) + float(m["rot_dps"]) * dt
-	var whole := int(m["rot_acc"])
-	m["rot_acc"] -= whole
-	if whole > 0:
-		m["dot_kill"] = true    # Tithe of the Dead reads it in kill_monster (T121)
-		hurt_monster(m, whole, false, Color(0.5, 0.85, 0.35))
-		m["dot_kill"] = false
+# Damage over time (T123): one list a monster, m["dots"] = [{kind, dps, t, acc}]: Marsh Rot's rot (T50), Deep
+# Cut's bleed, Searing Mark's burn. Lingering Salt makes each last a quarter longer at the same damage a second.
+const DOT_COLOURS := {"rot": Color(0.5, 0.85, 0.35), "bleed": Color(0.85, 0.2, 0.2), "burn": Color(1.0, 0.5, 0.15)}
+
+
+func add_dot(m: Dictionary, kind: String, total: float, secs: float) -> void:
+	if not m.has("dots"):
+		m["dots"] = []
+	m["dots"].append({"kind": kind, "dps": total / secs, "t": secs * skills.dot_factor(), "acc": 0.0})
+
+
+func has_dot(m: Dictionary, kind := "") -> bool:
+	for d: Dictionary in m.get("dots", []):
+		if float(d["t"]) > 0.0 and (kind == "" or d["kind"] == kind):
+			return true
+	return false
+
+
+# A dot kill is the hero's (hurt_monster -> kill_monster).
+func tick_dots(m: Dictionary, delta: float) -> void:
+	var dots: Array = m["dots"]
+	for d: Dictionary in dots.duplicate():
+		if not m["alive"]:
+			break
+		var dt := minf(delta, float(d["t"]))
+		d["t"] = float(d["t"]) - delta
+		d["acc"] = float(d["acc"]) + float(d["dps"]) * dt
+		var whole := int(d["acc"])
+		d["acc"] = float(d["acc"]) - whole
+		if whole > 0:
+			m["dot_kill"] = true    # Tithe of the Dead reads it in kill_monster (T121)
+			hurt_monster(m, whole, false, DOT_COLOURS.get(d["kind"], DOT_COLOURS["rot"]))
+			m["dot_kill"] = false
 	if m["alive"]:
-		m["spr"].modulate = monster_tint(m) * Color(0.7, 1.0, 0.6) if m["rot_t"] > 0.0 else monster_tint(m)
+		m["dots"] = dots.filter(func(d): return float(d["t"]) > 0.0)
+		m["spr"].modulate = monster_tint(m) * Color(0.7, 1.0, 0.6) if has_dot(m, "rot") else monster_tint(m)
+
+
+# Creeping Blight (T123): a foe dying under your damage over time passes what was left of it to the two nearest
+# foes within 2 tiles.
+func creep(m: Dictionary) -> void:
+	var cb: Dictionary = talents.Data.find("creeping_blight")
+	var near := monsters.filter(func(o): return o["alive"] and not is_same(o, m) and cheb(o["pos"] - m["pos"]) <= int(cb["range"]))
+	near.sort_custom(func(a, b): return cheb(a["pos"] - m["pos"]) < cheb(b["pos"] - m["pos"]))
+	for o: Dictionary in near.slice(0, int(cb["count"])):
+		if not o.has("dots"):
+			o["dots"] = []
+		for d: Dictionary in m["dots"]:
+			if float(d["t"]) > 0.0:
+				o["dots"].append({"kind": d["kind"], "dps": d["dps"], "t": d["t"], "acc": 0.0})
+		o["engaged"] = true
 
 
 func update_monsters(delta: float) -> void:
@@ -2655,8 +2771,8 @@ func update_monsters(delta: float) -> void:
 		if m["dummy"]:
 			update_monster_anim(m, delta)   # gym dummies only stand
 			continue
-		if float(m.get("rot_t", 0.0)) > 0.0:
-			tick_rot(m, delta)
+		if not (m.get("dots", []) as Array).is_empty():
+			tick_dots(m, delta)
 			if not m["alive"]:
 				continue
 		if float(m.get("mark_t", 0.0)) > 0.0:

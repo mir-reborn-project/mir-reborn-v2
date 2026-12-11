@@ -1,7 +1,8 @@
 extends Control
-# Talents panel (bag-panel position and size): three columns, one per tree; tap a
+# Talents panel (bag-panel position and size): three columns, one per tree, four rows; tap a
 # talent to spend a point. Description of the last talent tapped along the bottom. T121: abilities are
-# learned from the trainer and marked in the Training panel (train_ui.gd).
+# learned from the trainer and marked in the Training panel (train_ui.gd). T123: row 2 is a fork, its two
+# talents side by side; buying one dims the other until a Reset.
 
 const Data := preload("res://data/talents.gd")
 const GOLD := Color(1.0, 0.82, 0.35)
@@ -70,12 +71,22 @@ func _build() -> void:
 		var x := 20 + (ti % 3) * 260
 		var head := _label(tree["name"], Vector2(x, 56), 26, GOLD)
 		tree_nodes[tree["id"]] = [head]
+		var forked := 0
 		for i in tree["talents"].size():
 			var tl: Dictionary = tree["talents"][i]
-			var tb := _button("", Vector2(x, 96 + i * 76), Vector2(240, 68), func() -> void:
+			var pos := Vector2(x, 96 + (int(tl["row"]) - 1) * 76)
+			var sz := Vector2(240, 68)
+			if tl.get("fork", false):   # the two halves of a fork side by side
+				pos.x += forked * 124
+				sz.x = 116
+				forked += 1
+			var tb := _button("", pos, sz, func() -> void:
 				info_label.text = "%s: %s" % [tl["name"], tl["text"]]
 				talents.buy(tl["id"], inv.level)
 				refresh())
+			if tl.get("fork", false):
+				tb.add_theme_font_size_override("font_size", 16)
+				tb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			buttons[tl["id"]] = tb
 			tree_nodes[tree["id"]].append(tb)
 	info_label = _label("Tap a talent to spend a point.", Vector2(20, 410), 20)
@@ -113,3 +124,4 @@ func refresh() -> void:
 			var b: Button = buttons[tl["id"]]
 			b.text = "%s %d/%d" % [tl["name"], talents.rank(tl["id"]), tl["max"]]
 			b.disabled = not talents.can_buy(tl["id"], inv.level) and talents.rank(tl["id"]) == 0
+			b.modulate = Color(0.45, 0.43, 0.4) if talents.locked(tl["id"]) else Color.WHITE   # the fork not taken

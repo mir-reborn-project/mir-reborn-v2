@@ -27,7 +27,7 @@ func _process(delta: float) -> bool:
 	check(ids(tal.trees()) == ["blade", "bulwark", "vanguard"], "Sellsword sees Blade, Bulwark, Vanguard: %s" % [ids(tal.trees())])
 	inv.hero_class = "ashcaller"
 	check(ids(tal.trees()) == ["ember", "flame", "ward"], "Ashcaller sees Ember, Flame, Ward: %s" % [ids(tal.trees())])
-	check(g.max_hp() == 55 + inv.level_hp() + inv.bonus_hp() + tal.bonus_hp(), "Ashcaller base HP 55")
+	check(g.max_hp() == 55 + 7 * (inv.level - 1) + inv.bonus_hp() + tal.bonus_hp(), "Ashcaller base HP 55, +7 a level (T123)")
 	check(is_equal_approx(float(g.class_data()["dmg_mult"]), 0.6), "Ashcaller basic attacks are weaker")
 	# ranks in another class's trees are refunded on load
 	inv.hero_class = "sellsword"
@@ -115,12 +115,12 @@ func _process(delta: float) -> bool:
 	g.hero_hp = 50
 	g.damage_hero(10, Color.WHITE)
 	check(g.hero_hp == 45 and g.hero_mp == 10, "Ash Ward: 10 hit = 5 hp, 10 mana (hp %d, mp %d)" % [g.hero_hp, g.hero_mp])
-	# Burning Ward: a biting monster takes 6 fire
+	# Burning Ward: a biting monster takes 30% of a hit as fire (T123)
 	var biter: Dictionary = near[0]
 	biter["pos"] = g.player + Vector2i(1, 0)
 	biter["hp"] = 1000
 	g.monster_bite(biter)
-	check(biter["hp"] <= 994, "Burning Ward burned the biter (hp %d)" % biter["hp"])
+	check(biter["hp"] < 1000, "Burning Ward burned the biter (hp %d)" % biter["hp"])
 	# mana runs dry: the hit lands in full beyond what mana can pay
 	g.hero_mp = 0
 	g.hero_hp = 50
@@ -182,24 +182,23 @@ func _process(delta: float) -> bool:
 	inv.equipped["weapon"] = ""
 	g.refresh_hero_look()
 	var hit: int = ch0 - cf["hp"]
-	check(float(cf["rot_t"]) > 3.9, "the foe rots")
-	var total: float = float(cf["rot_dps"]) * 4.0
-	check(absf(total - hit * 0.6) < 1.0, "rot total %.1f is 60%% of the hit %d" % [total, hit])
+	check(g.has_dot(cf, "rot") and float(cf["dots"][0]["t"]) > 3.9, "the foe rots")
+	var total: float = float(cf["dots"][0]["dps"]) * 4.0
+	check(absf(total - hit * 0.25) < 1.0, "rot total %.1f is 25%% of the hit %d" % [total, hit])
 	var r0: int = cf["hp"]
 	cf["engaged"] = true
 	for i in 50:
 		g.update_monsters(0.1)
 	var rotted: int = r0 - cf["hp"]
-	check(absi(rotted - roundi(total)) <= 1 and float(cf["rot_t"]) <= 0.0, "rot ticked to its total (%d of %.1f)" % [rotted, total])
+	check(absi(rotted - roundi(total)) <= 1 and not g.has_dot(cf), "rot ticked to its total (%d of %.1f)" % [rotted, total])
 	# a rot kill is the hero's
 	cf["hp"] = 3
-	cf["rot_t"] = 2.0
-	cf["rot_dps"] = 5.0
+	cf["dots"] = [{"kind": "rot", "dps": 5.0, "t": 2.0, "acc": 0.0}]
 	var xp0: int = inv.xp
 	for i in 20:
 		g.update_monsters(0.1)
 	check(not cf["alive"] and inv.xp > xp0, "a rot kill gave XP")
-	# Brine Mend heals 35% over 5 s
+	# Brine Mend heals 25% over 5 s (T123)
 	g.hero_dead = false   # the engaged foxes may have bitten while the rot ticked
 	g.abilities.clear()
 	g.hero_hp = 10
@@ -211,15 +210,15 @@ func _process(delta: float) -> bool:
 	for i in 25:
 		g.update_hero(0.1)
 	var half_heal: int = g.hero_hp - 10
-	check(half_heal > maxh * 0.35 * 0.4 and half_heal < maxh * 0.35 * 0.6, "half-way heal %d" % half_heal)
+	check(half_heal > maxh * 0.25 * 0.4 and half_heal < maxh * 0.25 * 0.6, "half-way heal %d" % half_heal)
 	for i in 30:
 		g.update_hero(0.1)
-	check(absi((g.hero_hp - 10) - roundi(maxh * 0.35)) <= 1, "healed 35%% of %d (+%d)" % [maxh, g.hero_hp - 10])
-	# Salt Circle: -30% while mending
+	check(absi((g.hero_hp - 10) - roundi(maxh * 0.25)) <= 1, "healed 25%% of %d (+%d)" % [maxh, g.hero_hp - 10])
+	# Salt Circle: -40% while mending (T123)
 	g.abilities.mend_t = 3.0
 	g.hero_hp = 50
 	g.damage_hero(10, Color.WHITE)
-	check(g.hero_hp == 43, "Salt Circle: 10 hit = 7 (hp %d)" % g.hero_hp)
+	check(g.hero_hp == 44, "Salt Circle: 10 hit = 6 (hp %d)" % g.hero_hp)
 	g.abilities.mend_t = 0.0
 	g.hero_hp = 50
 	g.damage_hero(10, Color.WHITE)
@@ -227,7 +226,7 @@ func _process(delta: float) -> bool:
 	tal.reset()
 	# The Drowned Captain (owner, 2026-12-03; crew.gd): rises two tiles out, raises his crew, taunts, falls
 	g.skills.teach(["bind_drowned"])
-	tal.ranks = {"thrall_might": 1, "long_binding": 1}
+	tal.ranks = {"crews_might": 1, "long_binding": 1}
 	tal.changed.emit()
 	g.abilities.clear()
 	g.hero_dead = false
@@ -237,9 +236,9 @@ func _process(delta: float) -> bool:
 	g.clear_thralls()
 	check(g.use_ability("bind_drowned") and g.hero_mp == 10, "the Drowned Captain called for 20 mana")
 	var cap = g.crew.captain()
-	check(cap != null and absf(float(cap["life"]) - 50.0) < 0.1, "the Captain rises for 50 s")
+	check(cap != null and absf(float(cap["life"]) - 60.0) < 0.1, "the Captain rises for 60 s (Long Binding)")
 	check(cap != null and g.cheb(cap["pos"] - g.player) >= 1 and g.cheb(cap["pos"] - g.player) <= 3, "his water opens clear of the caster (dist %d)" % g.cheb(cap["pos"] - g.player))
-	check(is_equal_approx(g.talents.thrall_mult(), 0.75), "crew damage 60%% +25%% = %.2f" % g.talents.thrall_mult())
+	check(is_equal_approx(g.talents.thrall_mult(), 0.55), "crew damage 50%% +10%% = %.2f" % g.talents.thrall_mult())
 	for i in 240:
 		g.update_npcs(0.1)
 	check(g.crew.sailors().size() == 5, "five sailors rise in 24 s (%d)" % g.crew.sailors().size())
@@ -287,7 +286,7 @@ func _process(delta: float) -> bool:
 	g.hero_mp = 30
 	g.abilities.clear()
 	g.use_ability("bind_drowned")
-	g.update_npcs(51.0)
+	g.update_npcs(61.0)
 	g.update_npcs(0.1)
 	check(g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the crew sinks after its time")
 	g.hero_mp = 30
@@ -372,6 +371,7 @@ func _process(delta: float) -> bool:
 	g.god_mode = false
 	g.clear_thralls()
 	tal.reset()
+	_t123(spot)
 	if fails.is_empty():
 		print("PASS captain")
 	if fails.is_empty():
@@ -387,3 +387,134 @@ func _process(delta: float) -> bool:
 		print("FAIL classes: ", ", ".join(fails))
 		quit(1)
 	return false
+
+
+# T123: the talent trees. A fork locks its pair until a Reset; each row 4 does what it says (Grasping Deep above).
+func _t123(spot: Vector2i) -> void:
+	var tal = g.talents
+	var inv = g.inv
+	inv.hero_class = "sellsword"
+	tal.ranks = {}
+	check(not tal.can_buy("wide_arc", 10), "row 2 is shut until row 1 has a rank")
+	check(tal.buy("keen_edge", 10) and tal.buy("wide_arc", 10), "Keen Edge, then Wide Arc")
+	check(not tal.can_buy("deep_cut", 10) and tal.locked("deep_cut"), "Wide Arc locks Deep Cut")
+	check(tal.can_buy("whirling_steel", 10), "row 3 opens")
+	tal.reset()
+	check(tal.can_buy("keen_edge", 10) and not tal.locked("deep_cut"), "a Reset frees the fork")
+	tal.ranks = {"keen_edge": 1, "wide_arc": 1, "deep_cut": 1}
+	tal.save()
+	tal.load_save(10)
+	check(tal.spent() == 0, "a save holding both halves of a fork comes back as points")
+	# five foes: the one in front, the two beside it, one behind, one two tiles out
+	for m: Dictionary in g.monsters:
+		m["alive"] = false
+		m["respawn_t"] = 1.0e9
+	g.player = spot
+	g.hero_dead = false
+	var foes := []
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+		var side := Vector2i(d.y, d.x)
+		var at := [spot + d, spot + d + side, spot + d - side, spot - d, spot + d * 2]
+		if at.all(func(p): return g.tile_free(p)) and g.tile_free(spot + d * 3):
+			for p: Vector2i in at:
+				foes.append(g.spawn_monster("fox", p))
+			break
+	check(foes.size() == 5, "spawned five foes round the hero")
+	if foes.size() < 5:
+		return
+	for m: Dictionary in foes:
+		m["hp"] = 100000
+		m["maxhp"] = 100000
+		m["engaged"] = false
+	var front: Dictionary = foes[0]
+	var back: Dictionary = foes[3]
+	var two: Dictionary = foes[4]
+	g.skills.teach(["cleave", "shoulder_rush", "iron_skin", "sunder", "hold_the_line"])
+	g.abilities.clear()
+	var hits: Array = g.abilities.use("cleave", spot, g.monsters, front)
+	var struck := hits.map(func(h): return h["m"])
+	check(hits.size() == 3 and not back in struck and not two in struck, "Cleave strikes the three in front (%d)" % hits.size())
+	tal.ranks = {"keen_edge": 1, "wide_arc": 1, "whirling_steel": 1, "reaper": 1}
+	g.abilities.clear()
+	hits = g.abilities.use("cleave", spot, g.monsters, front)
+	check(hits.size() == 5 and is_equal_approx(float(hits[0]["mult"]), 1.4 * 1.1) and is_equal_approx(g.abilities.left("cleave"), 4.2),
+		"Reaper: every foe within 2 for 140%%, 4.5 s less Whirling Steel (%d, %.2f, %.2f)" % [hits.size(), float(hits[0]["mult"]), g.abilities.left("cleave")])
+	# Iron Call: the foes within 3 turn on the hero; Hold the Line counts each twice while Iron Skin lasts
+	tal.ranks = {"toughened": 1, "unbroken": 1, "hold_fast": 1, "iron_call": 1}
+	g.abilities.clear()
+	for m: Dictionary in foes:
+		m["taunt_t"] = 2.0
+	g.hero_mp = 100
+	g.god_mode = false
+	check(g.use_ability("iron_skin") and foes.all(func(m): return m["engaged"] and float(m["taunt_t"]) == 0.0), "Iron Call: every foe within 3 turns on the hero")
+	g.hero_hp = 10000
+	g.damage_hero(1000, Color.WHITE)   # half (Iron Skin), then four foes counted twice x 7% = 56%, capped at 30%
+	check(g.hero_hp == 10000 - 350, "Iron Call: Hold the Line counts each foe twice (took %d)" % (10000 - g.hero_hp))
+	# Relentless: the rush readies Sunder; a Sunder kill readies the rush
+	tal.ranks = {"rush_force": 1, "battering_ram": 1, "headsman": 1, "relentless": 1}
+	g.abilities.clear()
+	g.abilities.cd["sunder"] = 9.0
+	g.attack_target = two
+	g.hero_mp = 100
+	check(g.use_ability("shoulder_rush") and g.abilities.left("sunder") == 0.0, "Relentless: the rush readies Sunder")
+	two["hp"] = 1
+	g.attack_target = two
+	check(g.use_ability("sunder") and not two["alive"] and g.abilities.left("shoulder_rush") == 0.0, "Relentless: a Sunder kill readies the rush")
+	# Leaping Flame: Firebolt leaps on to two more foes for half
+	inv.hero_class = "ashcaller"
+	g.skills.teach(["firebolt", "flashfire", "cinder_step"])
+	g.player = spot
+	tal.ranks = {"kindling": 1, "searing_mark": 1, "quick_spark": 1, "leaping_flame": 1}
+	g.abilities.clear()
+	hits = g.abilities.use("firebolt", spot, g.monsters, front)
+	var leaps := hits.filter(func(h): return h.get("leap", false))
+	check(leaps.size() == 2 and is_equal_approx(float(leaps[0]["mult"]), float(hits[0]["mult"]) * 0.5), "Leaping Flame: two more foes for 50%% (%d)" % leaps.size())
+	# Backdraft: Flashfire throws the foes a tile back and dazes them; Burning Ground's floor burns
+	tal.ranks = {"searing": 1, "burning_ground": 1, "spark_eye": 1, "backdraft": 1}
+	g.abilities.clear()
+	g.smoulders.clear()
+	g.hero_mp = 100
+	check(g.use_ability("flashfire") and front["pos"] == spot + (front["pos"] - spot).sign() * 2 and g.cheb(front["pos"] - spot) == 2 and float(front["stun_t"]) > 0.75,
+		"Backdraft: the foe in front thrown a tile back and dazed (dist %d)" % g.cheb(front["pos"] - spot))
+	check(not g.smoulders.is_empty(), "Burning Ground: the ring's floor burns")
+	g.smoulders.clear()
+	# Rekindle: a killing blow leaves 1 HP, steps away and gives back 30% mana; once every 90 s
+	tal.ranks = {"dense_ash": 1, "cinder_veil": 1, "deep_well": 1, "rekindle": 1}
+	g.abilities.clear()
+	g.player = spot
+	g.hero_hp = 10
+	g.hero_mp = 0
+	g.damage_hero(1000, Color.WHITE)
+	check(not g.hero_dead and g.hero_hp == 1 and g.hero_mp == roundi(g.max_mp() * 0.3) and g.player != spot, "Rekindle: 1 HP, Cinder Step, 30%% mana (hp %d, mp %d)" % [g.hero_hp, g.hero_mp])
+	g.damage_hero(1000, Color.WHITE)
+	check(g.hero_dead, "Rekindle waits its 90 s")
+	g.hero_dead = false
+	g.hero_hp = 50
+	g.smoulders.clear()
+	# Creeping Blight: a foe dying under rot passes it to the nearest foes within 2
+	inv.hero_class = "saltbinder"
+	tal.ranks = {"sharp_salt": 1, "marsh_rot": 1, "quick_hand": 1, "creeping_blight": 1}
+	var live := foes.filter(func(m): return m["alive"])
+	for m: Dictionary in live:
+		m["dots"] = []
+	var dying: Dictionary = live[0]
+	var by := live.filter(func(m): return not is_same(m, dying) and g.cheb(m["pos"] - dying["pos"]) <= 2)
+	dying["dots"] = [{"kind": "rot", "dps": 2.0, "t": 3.0, "acc": 0.0}]
+	dying["hp"] = 1
+	g.kill_monster(dying)
+	var caught := live.filter(func(m): return m["alive"] and g.has_dot(m, "rot"))
+	check(not by.is_empty() and caught.size() == mini(2, by.size()), "Creeping Blight: the rot creeps on to %d of %d near" % [caught.size(), by.size()])
+	# Blood Tithe: 10% of the damage to the marked foe heals the hero
+	tal.ranks = {"deep_brine": 1, "salt_circle": 1, "bitterness": 1, "blood_tithe": 1}
+	var marked: Dictionary = caught[0] if not caught.is_empty() else front
+	marked["mark_t"] = 5.0
+	marked["mark_more"] = 0.25
+	g.hero_hp = 20
+	g.tithe_acc = 0.0
+	g.hurt_monster(marked, 100, false)
+	check(g.hero_hp >= 32, "Blood Tithe: 125 to the marked foe heals 12 (hp %d)" % g.hero_hp)
+	marked["mark_t"] = 0.0
+	for m: Dictionary in foes:
+		m["alive"] = false
+		m["dots"] = []
+	tal.reset()

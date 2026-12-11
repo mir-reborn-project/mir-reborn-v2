@@ -3,17 +3,17 @@ extends RefCounted
 # Saltmere for gold at a level (LESSONS); abilities rank up by use (RANKS); passives belong to no tree.
 # ABILITIES are the nine abilities' rows, moved here from data/talents.gd TREES with the same fields
 # ("mana" = cost, "cooldown" in seconds, "clip" the hero's clip, numbers read by abilities.gd and main.gd).
-# T122 adds Sunder, Cinder Step and Bitter Mark (level 10); T123 moves the numbers to SKILLS.md section 9's.
+# T122 adds Sunder, Cinder Step and Bitter Mark (level 10); T123 moved the numbers to SKILLS.md section 9's.
 
 const ABILITIES := [
-	{"id": "cleave", "name": "Cleave", "class": "sellsword", "clip": "Attack", "mana": 8, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Strike all foes within 1 tile for 150%. 6 s cooldown."},
+	{"id": "cleave", "name": "Cleave", "class": "sellsword", "clip": "Attack", "mana": 8, "cooldown": 6.0, "mult": 1.5, "range": 1, "text": "Strike the three foes in front for 150%. 6 s cooldown."},
 	{"id": "iron_skin", "name": "Iron Skin", "class": "sellsword", "mana": 10, "cooldown": 20.0, "duration": 5.0, "taken": 0.5, "text": "Take half damage for 5 s. 20 s cooldown."},
 	{"id": "shoulder_rush", "name": "Shoulder Rush", "class": "sellsword", "clip": "Attack", "mana": 6, "cooldown": 8.0, "mult": 1.2, "range": 4, "stun": 1.0, "text": "Dash to your target or the nearest foe within 4 tiles, strike it for 120% and stun it for 1 s. 8 s cooldown."},
 	{"id": "firebolt", "name": "Firebolt", "class": "ashcaller", "mana": 6, "cooldown": 4.0, "mult": 2.0, "range": 6, "text": "A bolt of fire for 200% at your target or the nearest foe within 6 tiles. 4 s cooldown."},
-	{"id": "flashfire", "name": "Flashfire", "class": "ashcaller", "mana": 12, "cooldown": 8.0, "mult": 1.3, "range": 2, "text": "A ring of fire burns every foe within 2 tiles for 130%. 8 s cooldown."},
+	{"id": "flashfire", "name": "Flashfire", "class": "ashcaller", "mana": 12, "cooldown": 6.0, "mult": 1.5, "range": 2, "text": "A ring of fire burns every foe within 2 tiles for 150%. 6 s cooldown."},
 	{"id": "ash_ward", "name": "Ash Ward", "class": "ashcaller", "mana": 10, "cooldown": 20.0, "duration": 10.0, "per_mana": 2, "text": "For 10 s half of each hit is paid from mana (2 mana a point) while mana lasts. 20 s cooldown."},
-	{"id": "salt_charm", "name": "Salt Charm", "class": "saltbinder", "mana": 5, "cooldown": 2.0, "mult": 1.6, "range": 6, "text": "Throw a charm at your target or the nearest foe within 6 tiles for 160%. 2 s cooldown."},
-	{"id": "brine_mend", "name": "Brine Mend", "class": "saltbinder", "mana": 12, "cooldown": 12.0, "duration": 5.0, "heal": 0.35, "text": "Heal 35% of max HP over 5 s. 12 s cooldown."},
+	{"id": "salt_charm", "name": "Salt Charm", "class": "saltbinder", "mana": 5, "cooldown": 2.0, "mult": 1.2, "range": 6, "text": "Throw a charm at your target or the nearest foe within 6 tiles for 120%. 2 s cooldown."},
+	{"id": "brine_mend", "name": "Brine Mend", "class": "saltbinder", "mana": 12, "cooldown": 15.0, "duration": 5.0, "heal": 0.25, "text": "Heal 25% of max HP over 5 s. 15 s cooldown."},
 	# T122 (SKILLS.md section 5): the level-10 abilities, one a class.
 	{"id": "sunder", "name": "Sunder", "class": "sellsword", "clip": "Attack", "mana": 10, "cooldown": 10.0, "mult": 3.0, "range": 1,
 		"low": 0.30, "low_mult": 2.0,
@@ -23,10 +23,10 @@ const ABILITIES := [
 	{"id": "bitter_mark", "name": "Bitter Mark", "class": "saltbinder", "mana": 10, "cooldown": 12.0, "range": 6, "duration": 8.0, "more": 0.20, "dot": 0.25,
 		"text": "Mark a foe within 6 tiles for 8 s: it takes 20% more from every source (you, your crew) and the salt eats it, 25% of a hit a second. 12 s cooldown."},
 	# The Drowned Captain (owner, 2026-12-03; crew.gd): the id stays "bind_drowned" so saves and the HUD keep it.
-	{"id": "bind_drowned", "name": "Drowned Captain", "class": "saltbinder", "mana": 20, "cooldown": 45.0, "duration": 40.0, "mult": 0.6,
-		"captain_hp": 0.6, "sailor_hp": 0.15, "sailor_mult": 0.4, "crew_max": 5, "raise_every": 4.0,
+	{"id": "bind_drowned", "name": "Drowned Captain", "class": "saltbinder", "mana": 20, "cooldown": 45.0, "duration": 40.0, "mult": 0.5,
+		"captain_hp": 0.6, "sailor_hp": 0.15, "sailor_mult": 0.35, "crew_max": 5, "raise_every": 4.0,
 		"taunt_every": 6.0, "taunt_range": 3, "taunt_time": 3.0,
-		"text": "The Drowned Captain rises from black water for 40 s, follows you and strikes for 60% of your damage. Every 4 s one of his drowned sailors rises (up to five; a new one when one falls), each striking for 40% of his. Every 6 s he roars: foes within 3 tiles turn on him. If he falls, his crew sinks with him. 45 s cooldown."},
+		"text": "The Drowned Captain rises from black water for 40 s, follows you and strikes for 50% of your damage. Every 4 s one of his drowned sailors rises (up to five; a new one when one falls), each striking for 35% of his. Every 6 s he roars: foes within 3 tiles turn on him. If he falls, his crew sinks with him. 45 s cooldown."},
 ]
 
 # The nine passives (SKILLS.md section 5's numbers). Each is a hook in main.gd.

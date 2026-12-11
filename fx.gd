@@ -989,7 +989,7 @@ func tick(delta: float) -> void:
 				brine_drop(b["over"], b["water"])
 	for m: Dictionary in game.monsters:   # Marsh Rot: green rot drifting on the foe
 		var key: int = (m["spr"] as Object).get_instance_id()
-		var on: bool = m["alive"] and float(m.get("rot_t", 0.0)) > 0.0
+		var on: bool = m["alive"] and game.has_dot(m, "rot")   # T123: rot is in m["dots"]
 		if on and not rot_fx.has(key):
 			var holder := Node2D.new()   # at the foe's feet + a little, so the rot sorts in front of him
 			holder.position = world(m) + Vector2(0, 6)

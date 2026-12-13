@@ -52,13 +52,15 @@ its "One look" rule). Finished milestones and older Log rows are in
   self-healing from damage "without it being an entire talent tree", balanced, "unique playing styles for
   each class/build"): `SKILLS.md` is the design (a trainer each, four abilities and three passives learned
   for gold at a level and ranked by use, trees with a fork in every one, six stones set into abilities, a
-  leech cap, nine named builds); `tools/balance.py` weighs the builds. PLAN's T121–T127 and Gate 15, after
-  Gate 14 (owner, 2026-12-10).
+  leech cap, nine named builds); `tools/balance.py` weighs the builds. PLAN's T121–T127, after Gate 14 (owner, 2026-12-10). Gate 15
+  (2026-12-13): the trainers, builds and effects pass; leech too weak (T139: cap 3%, Bloodstone 9/14/18%),
+  stones stack in the bag (T140), and the Drowned Captain's pool (T139: a second press jumps the hero back
+  to where he was summoned, "like castling").
 - Dungeons (owner, Gate 14: "Floors arnt big enough. Walls need a proper texture ... Not enough character"):
   floors of about 150×150 with runs twice as wide and one more floor in each dungeon. The walls become rendered
   pieces like the rock kit; Weatherby found today's to be 0.9 m code-drawn boxes with a flat lid, "a low garden
   brick wall". Each floor gets its own look, clutter, landmark rooms and monsters of its own. Room in memory and
-  the build comes first. PLAN's T132–T138 and T107b, after Gate 15; Gate 16 times v0.1's length. Then the river
+  the build comes first. PLAN's T132–T138 and T107b, after Gate 15's fixes; Gate 16 times v0.1's length. Then the river
   valley, then the owner's four ideas (all in v0.1: PLAN's T128–T131, Gate 17).
 - Style (owner, 2026-12-03): `STYLE.md` and its board `tools/mockups/style_board.png`
   (`tools/style_board.py`) are the look all world art is held to: rendered in Blender

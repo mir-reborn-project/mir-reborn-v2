@@ -22,14 +22,14 @@ const STONES := {
 		"colour": Color(0.75, 0.88, 1.0), "text": "A foe's steps and bites %d%% slower for 3 s; chilled three times within 3 s, it freezes."},
 	"thunder_egg": {"name": "Thunder Egg", "status": "shock", "grade": [0.20, 0.30, 0.40], "arc": 0.60, "range": 2,
 		"colour": Color(0.65, 0.5, 0.95), "text": "A %d%% chance a hit arcs 60%% of itself to another foe within 2 tiles."},
-	"bloodstone": {"name": "Bloodstone", "status": "leech", "grade": [0.06, 0.09, 0.12],
-		"colour": Color(0.25, 0.45, 0.3), "text": "%d%% of the damage dealt heals you (all leech together at most 2%% of max HP a second)."},
+	"bloodstone": {"name": "Bloodstone", "status": "leech", "grade": [0.09, 0.14, 0.18],
+		"colour": Color(0.25, 0.45, 0.3), "text": "%d%% of the damage dealt heals you (all leech together at most 3%% of max HP a second)."},
 	"hagstone": {"name": "Hagstone", "status": "ward", "grade": [0.05, 0.08, 0.12], "time": 5.0, "every": 6.0,
 		"colour": Color(0.7, 0.68, 0.62), "text": "Casting raises a barrier of %d%% of max HP for 5 s, at most once every 6 s."},
 }
 
 # Section 7: all leech together (Bloodstones and Den Mother's Fang) heals at most this share of max HP a second.
-const LEECH_CAP := 0.02
+const LEECH_CAP := 0.03
 
 # The self-buffs take only a Hagstone; the Strike takes any stone but a Hagstone (it is never cast).
 const SELF_BUFFS := ["iron_skin", "ash_ward", "brine_mend", "cinder_step"]

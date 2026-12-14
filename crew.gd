@@ -20,6 +20,9 @@ var list: Array = []        # the crew standing now (refreshed on every change),
 var raise_t := 0.0
 var taunt_t := 0.0
 var hands_t := 0.0
+var pool_t := 0.0           # T139: seconds his pool stays open (the hero's way back to it)
+var pool_tile := Vector2i.ZERO
+const POOL_OPEN := 3.0
 
 
 func _init(g) -> void:
@@ -64,14 +67,37 @@ func free_tile_near(c: Vector2i, r: int) -> Vector2i:
 func call_captain(empowered: bool) -> void:
 	clear()
 	var s := spec()
-	var at := free_tile_near(game.player, 2)    # two tiles out, so his water opens clear of the caster
+	var at := free_tile_near(game.player, 1)    # T139: the nearest free tile; his pool stays open 3 s
 	spawn("captain", at, game.talents.thrall_time(), float(s["captain_hp"]) * game.max_hp() * game.talents.crew_hp(), 1.0, empowered)
+	pool_tile = at
+	pool_t = POOL_OPEN
+	game.fx.hold_pool(at, POOL_OPEN)
 	raise_t = game.talents.raise_every() * 0.5
 	taunt_t = 1.0
 	hands_t = 0.0
 	if empowered:   # the power move: three of his crew rise with him
 		for i in 3:
 			raise_sailor(true)
+
+
+# A second press of the ring while the pool is open (T139, owner: "more like castling in chess"): the hero
+# sinks where he stands and rises from the pool, on the nearest free tile if the Captain holds it. Free: no
+# mana, no cooldown. Once a call.
+func can_jump() -> bool:
+	return pool_t > 0.0 and captain() != null and not game.hero_dead
+
+
+func jump() -> void:
+	var to := pool_tile if game.tile_free(pool_tile) else free_tile_near(pool_tile, 1)
+	if to == pool_tile and not game.tile_free(to):
+		return
+	pool_t = 0.0
+	game.fx.sink({"draw": game.draw_grid})
+	game.player = to
+	game.target = to
+	game.moving = false
+	game.draw_grid = Vector2(to)
+	game.fx.rise({"draw": game.draw_grid, "spr": game.hero}, false, false)
 
 
 func spawn(kind: String, at: Vector2i, life: float, hp: float, mult: float, empowered: bool) -> Dictionary:
@@ -104,10 +130,12 @@ func clear() -> void:
 	for n: Dictionary in game.npcs.filter(func(x): return x["kind"] in KINDS):
 		game.remove_npc(n)
 	list.clear()
+	pool_t = 0.0
 
 
 # Called by main.update_npcs every frame.
 func tick(delta: float) -> void:
+	pool_t = maxf(0.0, pool_t - delta)
 	if list.is_empty():
 		return
 	refresh()

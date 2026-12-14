@@ -292,7 +292,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   passive's at 44 (passives never go on the HUD); `render_icons.py` `PASSIVE_ICONS` are the nine passives' runes.
 - `crew.gd` (owner request, 2026-12-03) — the Drowned Captain and his sailors, the Binding tree's familiar (EFFECTS.md 5d;
   Bind the Drowned is gone; the ability keeps the id `bind_drowned`, Grasping Deep replaced Two Bound). `main._ready` makes
-  `crew` (`Crew.new(self)`); `use_ability` calls `crew.call_captain`; `update_npcs` calls `crew.tick` (a sailor every
+  `crew` (`Crew.new(self)`); `use_ability` calls `crew.call_captain` (T139: he rises on the nearest free tile and his pool stays open 3 s, `pool_t`; a second press, `crew.can_jump()`/`jump()`, is free and sinks the hero to rise from the pool, once a call); `update_npcs` calls `crew.tick` (a sailor every
   `raise_every` s up to `crew_max`, the taunt, the hands); NPC kinds `captain` (the Drowned's set) and `sailor` (the
   skeleton set, sea-green) run `update_thrall`. Monsters can now hit allies: `update_monsters` sets `m["aim"] =
   crew.aim_for(m)` (the Captain while `taunt_t`, a crew member beside it when the hero is out of reach) and walks to it;

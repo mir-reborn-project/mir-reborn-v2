@@ -33,8 +33,66 @@ var where: Callable                 # returns [map id, tile]; main sets it
 var boss_kills := {}     # T70: map id -> floor_clock() of its boss's death (a chamber's "boss_respawn" runs from it)
 var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
 var bag: Array[String] = []
+var counts: Array[int] = []   # T140: counts[i] stones in bag[i]'s slot (1 for gear); stones of one id share a slot
 var equipped := {"weapon": "", "armour": "", "ring": ""}
 var sold: Array = []   # [{item, price}], newest first, at most BUYBACK_MAX; not saved
+
+
+static func stackable(id: String) -> bool:
+	return info(id).get("slot", "") == "stone"
+
+
+func count_at(i: int) -> int:
+	return counts[i] if i < counts.size() else 1
+
+
+func count_of(id: String) -> int:
+	var n := 0
+	for i in bag.size():
+		if bag[i] == id:
+			n += count_at(i)
+	return n
+
+
+func clear_bag() -> void:
+	bag.clear()
+	counts.clear()
+
+
+# Keeps counts as long as bag (a caller may have changed bag alone).
+func _sync() -> void:
+	while counts.size() < bag.size():
+		counts.append(1)
+	counts.resize(bag.size())
+
+
+# Puts one of id in the bag: onto its stack if it is a stone, else a new slot.
+func _stow(id: String, at: int = -1) -> void:
+	_sync()
+	if stackable(id):
+		var k := bag.find(id)
+		if k >= 0:
+			counts[k] += 1
+			return
+	if at < 0 or at > bag.size():
+		at = bag.size()
+	bag.insert(at, id)
+	counts.insert(at, 1)
+
+
+# Takes one of bag[index] out: a stone from its stack (the slot goes with the last), gear whole.
+func _take(index: int) -> void:
+	_sync()
+	if counts[index] > 1:
+		counts[index] -= 1
+	else:
+		bag.remove_at(index)
+		counts.remove_at(index)
+
+
+# Room for one more of id.
+func has_room(id: String) -> bool:
+	return bag.size() < BAG_SIZE or (stackable(id) and bag.has(id))
 
 
 static func info(id: String) -> Dictionary:
@@ -60,9 +118,9 @@ func add(id: String) -> bool:
 			return false
 		salts[id] += 1
 	else:
-		if bag.size() >= BAG_SIZE:
+		if not has_room(id):
 			return false
-		bag.append(id)
+		_stow(id)
 	_changed()
 	return true
 
@@ -85,7 +143,7 @@ func cannot_buy(id: String) -> String:
 		return "Tonic belt is full" if tonics >= TONIC_MAX else ""
 	if info(id).get("slot", "") == "salt":
 		return "Belt is full of that salt" if salts[id] >= SALT_MAX else ""
-	return "Bag is full" if bag.size() >= BAG_SIZE else ""
+	return "" if has_room(id) else "Bag is full"
 
 
 func buy(id: String) -> bool:
@@ -101,7 +159,7 @@ func sell(index: int) -> int:
 		return 0
 	var id := bag[index]
 	var price := sell_price(id)
-	bag.remove_at(index)
+	_take(index)
 	gold += price
 	sold.push_front({"item": id, "price": price})
 	if sold.size() > BUYBACK_MAX:
@@ -116,7 +174,7 @@ func cannot_buy_back(index: int) -> String:
 		return "Nothing to buy back"
 	if gold < int(sold[index]["price"]):
 		return "Not enough gold"
-	return "Bag is full" if bag.size() >= BAG_SIZE else ""
+	return "" if has_room(str(sold[index]["item"])) else "Bag is full"
 
 
 # Buys sold[index] back for what he paid. Returns false if it cannot be bought back.
@@ -126,7 +184,7 @@ func buy_back(index: int) -> bool:
 	var entry: Dictionary = sold[index]
 	gold -= int(entry["price"])
 	sold.remove_at(index)
-	bag.append(entry["item"])
+	_stow(entry["item"])
 	_changed()
 	return true
 
@@ -217,9 +275,9 @@ func equip(index: int) -> void:
 	if slot not in SLOTS:
 		return
 	var old: String = equipped[slot]
-	bag.remove_at(index)
+	_take(index)
 	if old != "":
-		bag.insert(index, old)
+		_stow(old, index)
 	equipped[slot] = id
 	_changed()
 
@@ -227,7 +285,7 @@ func equip(index: int) -> void:
 func unequip(slot: String) -> bool:
 	if equipped.get(slot, "") == "" or bag.size() >= BAG_SIZE:
 		return false
-	bag.append(equipped[slot])
+	_stow(equipped[slot])
 	equipped[slot] = ""
 	_changed()
 	return true
@@ -237,7 +295,7 @@ func remove(index: int) -> String:
 	if index < 0 or index >= bag.size():
 		return ""
 	var id := bag[index]
-	bag.remove_at(index)
+	_take(index)
 	_changed()
 	return id
 
@@ -277,7 +335,7 @@ func save() -> void:
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "boss_kills": boss_kills, "bag": bag, "equipped": equipped}))
+	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "boss_kills": boss_kills, "bag": bag, "counts": counts, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -302,10 +360,18 @@ func load_save() -> void:
 	var st = data.get("tile", [0, 0])
 	saved_tile = Vector2i(int(st[0]), int(st[1])) if st is Array and st.size() == 2 else Vector2i.ZERO
 	palette = clampi(int(data.get("palette", 0)), 0, 2)
-	bag.clear()
-	for id in data.get("bag", []):
-		if Items.ITEMS.has(id):   # skip items removed from the game since saving
-			bag.append(id)
+	clear_bag()
+	var saved_counts = data.get("counts", [])
+	var ids: Array = data.get("bag", [])
+	for k in ids.size():
+		var id: String = str(ids[k])
+		if not Items.ITEMS.has(id):   # skip items removed from the game since saving
+			continue
+		var n := 1
+		if stackable(id) and saved_counts is Array and k < saved_counts.size():
+			n = maxi(1, int(saved_counts[k]))
+		for _j in n:   # an old save's loose stones fold into stacks here
+			_stow(id)
 	var eq: Dictionary = data.get("equipped", {})
 	for slot in SLOTS:
 		var id: String = str(eq.get(slot, ""))

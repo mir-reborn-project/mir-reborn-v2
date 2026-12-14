@@ -367,6 +367,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   panel's name, Learn and Mark (`train_ui.gd` `_read`/`_act`) and the HUD's salts (`hud.gd`); a tap on a panel's
   back or closing it hides the box. The bag and the shop already select then act; the HUD's rings and potions act
   at once (combat). `tools/tests/skills.gd` presses twice.
+- T140: stones of one id share a bag slot: `inv.counts` runs beside `bag` (`count_at(i)`, `count_of(id)`, `has_room(id)`, `clear_bag()`; `add`/`remove`/`sell`/`buy_back`/`equip` move one at a time through `_stow`/`_take`; `bag` stays one id a slot), the save keeps `counts` and folds an old save's loose stones into stacks; the bag and shop draw the count in the slot's corner (`InventoryUI.count_mark`); `skills.set_stone` takes one from a stack.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).

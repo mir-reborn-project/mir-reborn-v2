@@ -240,9 +240,10 @@ func _tap(slot: String, i: int) -> void:
 	info_label.text = "%s, socket %d: %s" % [_ring_name(slot), i + 1,
 		StoneData.describe(held) if held != "" else "pick a stone from your bag."]
 	var seen := {}
-	for id: String in inv.bag:
-		if StoneData.kind_of(id) != "":
-			seen[id] = int(seen.get(id, 0)) + 1
+	for k in inv.bag.size():
+		var sid: String = inv.bag[k]
+		if StoneData.kind_of(sid) != "":
+			seen[sid] = int(seen.get(sid, 0)) + inv.count_at(k)
 	var ids: Array = seen.keys()
 	ids.sort_custom(func(a, b): return int(Items.ITEMS[a]["value"]) > int(Items.ITEMS[b]["value"]))
 	var x := 20

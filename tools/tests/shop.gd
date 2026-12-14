@@ -59,7 +59,7 @@ func _process(delta: float) -> bool:
 			var I = g.Inventory
 			inv.gold = 200
 			inv.potions = 2
-			inv.bag.clear()
+			inv.clear_bag()
 			inv.add("ashwood_sabre")
 			var ui = g.shop_ui
 			ui._select({"buy": I.Items.ware_ids(inv.level).find("potion")})
@@ -110,7 +110,7 @@ func _process(delta: float) -> bool:
 			check(inv.cannot_buy("potion") != "", "refuses potions when the belt is full")
 			inv.potions = 5
 			inv.gold = 0
-			inv.bag.clear()
+			inv.clear_bag()
 			inv.save()
 			g.target = g.markers["S"]
 			step = "leave"

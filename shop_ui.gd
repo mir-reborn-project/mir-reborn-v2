@@ -187,7 +187,7 @@ func refresh() -> void:
 			_style(stock_buttons[k], list[k], selected.get("buy", -1) == k)
 	for k in bag_buttons.size():
 		var id: String = inv.bag[k] if k < inv.bag.size() else ""
-		_style(bag_buttons[k], id, selected.get("sell", -1) == k)
+		_style(bag_buttons[k], id, selected.get("sell", -1) == k, inv.count_at(k) if id != "" else 1)
 	status_label.text = ""
 	var id := selected_id()
 	if id == "":
@@ -223,7 +223,8 @@ func refresh() -> void:
 	details.text = text
 
 
-func _style(b: Button, id: String, is_selected: bool) -> void:
+func _style(b: Button, id: String, is_selected: bool, n: int = 1) -> void:
+	InventoryUI.count_mark(b, n)
 	b.icon = InventoryUI.icon_of(id)
 	var col := Inventory.rarity_color(id) if id != "" else Color(0.3, 0.26, 0.22)
 	if is_selected:

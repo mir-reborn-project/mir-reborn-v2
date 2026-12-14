@@ -161,7 +161,7 @@ func refresh() -> void:
 		_style(slot_buttons[slot], id, selected.get("slot", "") == slot)
 	for k in bag_buttons.size():
 		var id: String = inv.bag[k] if k < inv.bag.size() else ""
-		_style(bag_buttons[k], id, selected.has("bag") and selected["bag"] == k)
+		_style(bag_buttons[k], id, selected.has("bag") and selected["bag"] == k, inv.count_at(k) if id != "" else 1)
 	var id := selected_id()
 	if id == "":
 		selected = {}
@@ -181,12 +181,34 @@ func refresh() -> void:
 		drop_button.disabled = false
 	else:
 		action_button.text = "Unequip"
-		action_button.disabled = inv.bag.size() >= Inventory.BAG_SIZE
+		action_button.disabled = not inv.has_room(id)
 		drop_button.disabled = true
 	details.text = text
 
 
-func _style(b: Button, id: String, is_selected: bool) -> void:
+# T140: a stack's count in the slot's bottom-right corner (hidden for 1).
+static func count_mark(b: Button, n: int) -> void:
+	var l: Label = b.get_node_or_null("Count")
+	if l == null:
+		if n <= 1:
+			return
+		l = Label.new()
+		l.name = "Count"
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.add_theme_font_size_override("font_size", 16)
+		l.add_theme_color_override("font_color", Color(0.9, 0.78, 0.45))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		l.add_theme_constant_override("outline_size", 4)
+		b.add_child(l)
+	l.visible = n > 1
+	l.text = str(n)
+
+
+func _style(b: Button, id: String, is_selected: bool, n: int = 1) -> void:
+	count_mark(b, n)
 	b.icon = icon(id)
 	var col := Inventory.rarity_color(id) if id != "" else Color(0.3, 0.26, 0.22)
 	if is_selected:

@@ -131,9 +131,9 @@ CLIFFS = {
 # brightness, `damp` how wet the lower 0.8 m reads (roughness), `streak` the mineral streaks' colour.
 DW_H = 2.3
 DW_SET = ["run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r"]
-DW_TOP = 0.5                     # tiles: how far the rock's broken top reaches back before it fades to black
+DW_TOP = 0.8                     # tiles: how far the rock's broken top reaches back before it fades to black
 DWALL = {
-    "warrens": dict(grade=(1.0, 0.8, 0.58), value=0.95, damp=0.35, streak=(0.55, 0.3, 0.16), scree=(0.62, 0.5, 0.38)),
+    "warrens": dict(grade=(1.0, 0.74, 0.5), value=0.8, damp=0.35, streak=(0.55, 0.3, 0.16), scree=(0.62, 0.5, 0.38)),
     "hollow": dict(grade=(0.66, 0.82, 0.76), value=0.92, damp=0.75, streak=(0.1, 0.2, 0.17), scree=(0.34, 0.4, 0.38)),
 }
 DW_NAMES = [("dwall_%s_%s" % (d, p)) for d in DWALL for p in DW_SET]
@@ -1836,6 +1836,7 @@ class Parts:
         self.rocks = []      # scanned rocks: (scan, centre grid xy, base z m, scale, yaw rad, cuts [(join xy, tangent, end)])
         self.extra = []      # their world triangles for the rays: (V, F, cls)
         self.plants = []     # T93e: library plants: (variant, grid xy, base z m, height m, yaw rad)
+        self.rubble = []     # T134: stones fallen on a dungeon wall's broken top: (grid xy, lip height m, size m)
         self.strands = []    # T93e: creepers, wrack and barnacles, laid by drape(): (kind, grid xy, normal, tangent, z, length)
 
     def add(self, name, V, F, mat, uv=None, tint=None, mixw=None, cls=None):
@@ -1971,8 +1972,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     if dw:                               # T134: a broken top: chipped away in steps, never a level lip
         rgw = np.random.default_rng(seed + 77)
         chip = np.clip(wsum(waves(rgw, 1, 7, 0.3, 1.3, 1.0), ts * TILE_M / 1.0) - 0.15, 0, 1)
-        step_ = np.floor(chip * 4) / 4
-        h = np.where(w > 0.5, h - 0.2 * step_ * (np.minimum(ts, T - ts) > 0.6), h)
+        step_ = np.floor(chip * 5) / 5
+        gap = smooth((wsum(waves(rgw, 1, 3, 1.6, 3.0, 1.0), ts * TILE_M) - 0.55) / 0.2)       # a collapsed gap here and there
+        h = np.where(w > 0.5, h - (0.42 * step_ + 0.5 * gap) * (np.minimum(ts, T - ts) > 0.6), h)
     h = np.maximum(h, 0.02)
     gf = smooth((h - 1.0) / 1.0) if shore else np.ones_like(h)   # T108 (owner, draft 2: "where a cliff or any texture
     # meets salt water the texture cannot be grass"): a shore face's grass and soil end where its lip comes down to the sea
@@ -2023,10 +2025,12 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         tint = tint * (1 - weed) + tint * np.array([0.42, 0.38, 0.16]) * weed
     elif dw:                             # T134: damp to 0.8 m (dark, glossy, mineral streaks run up it)
         damp = (1 - smooth(Z / 0.8)) * (0.6 + 0.4 * W * np.clip(wsum(waves(rng, 1, 6, 0.3, 1.2, 1.0), TM) + 0.5, 0, 1))
-        tint = tint * (1 - 0.4 * damp)[..., None]
+        tint = tint * (1 - 0.55 * damp)[..., None]
+        mossy = np.clip(1 - Z / 0.55, 0, 1) * W * np.clip(wsum(waves(rng, 2, 8, 0.2, 0.8, 1.0), TM, Z) + 0.4, 0, 1)
+        tint = tint * (1 - 0.6 * dw["damp"] * mossy[..., None]) + tint * np.array([0.45, 0.75, 0.35]) * 0.6 * dw["damp"] * mossy[..., None]
         minr = W * np.clip(wsum(waves(rng, 2, 9, 0.1, 0.45, 1.0), TM, Z) - 0.25, 0, 1) * np.clip(1.3 - Z / 1.6, 0, 1)
         sk = np.array(dw["streak"]) / 0.85
-        tint = tint * (1 - 0.7 * minr[..., None]) + tint * sk * 0.7 * minr[..., None]
+        tint = tint * (1 - 0.9 * minr[..., None]) + tint * sk * 0.9 * minr[..., None]
         wet = damp * dw["damp"]
     else:
         tint = tint * (1 - 0.22 * (1 - smooth(Z / 0.35)))[..., None]
@@ -2057,8 +2061,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     alpha = np.clip(1 - DK * 2.2 + w[:, None] * an * 0.6, 0, 1) * gf[:, None]
     gt = np.ones(DK.shape + (3,)) * np.array([1.0, 1.0, 0.95])
     if dw:                               # T134: the rock's top, dark and broken, fading into the black beyond it
-        gt = np.ones(DK.shape + (3,)) * (0.3 * (1 - 0.8 * DK))[..., None] * np.array(dw["grade"])
-        alpha = np.clip(1 - DK * 1.3 + w[:, None] * an * 0.8, 0, 1) ** 1.5
+        gt = np.ones(DK.shape + (3,)) * (0.11 * (1 - 0.85 * DK))[..., None] * np.array(dw["grade"])
+        alpha = np.clip(1 - DK * 1.1 + w[:, None] * an * 1.6, 0, 1) ** 1.5 * np.clip(0.55 + 2.0 * an, 0, 1)   # broken, never a band
     parts.add("edge", world(SXY[..., 0], SXY[..., 1], SZ, TILE_M).reshape(-1, 3), grid_faces(len(ts), nk + 1),
               "soil" if dw else "grass",
               np.stack([np.repeat(phase[:, None] / 2, nk + 1, 1), -DK * strip / 2], -1).reshape(-1, 2),
@@ -2171,6 +2175,11 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims)
     end_heaps(parts, np.random.default_rng(seed + 53), spec, ts, P, N, T, h, free, dims, shore)     # T108 (own rng)
     dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore)
+    for xy, hz, r in parts.rubble:                  # T134: lumps on the lip (lifted from the floor to the top)
+        n0 = len(parts.list)
+        rock_lump(parts, rng, "rubble", xy, r)
+        for e in parts.list[n0:]:
+            e[1][:, 2] += hz
     return parts
 
 
@@ -2208,13 +2217,17 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
                     parts.plants.append((footk[int(rng.integers(len(footk)))], P[i] + N[i] * rng.uniform(0.12, 0.5)
                                          + tg[i] * rng.normal(0, 0.2), 0.0, rng.uniform(0.3, 0.85), rng.uniform(0, 2 * math.pi)))
             t += rng.uniform(0.9, 2.0)
-    for _ in range(int(T * (2.6 if not shore else 0) * (0.5 if dwk else 1.0))):            # creepers from the lip down the face
+    for _ in range(int(T * (2.6 if not shore else 0) * (1.0 if dwk else 1.0))):            # creepers from the lip down the face
         t = rng.uniform(0, T)
         if inner(t) and rng.random() < 0.75:
             i = idx(t)
             if clear(t):
                 parts.strands.append(("root" if dwk else "creeper", P[i], N[i], tg[i], h[i] - 0.03,
                                       rng.uniform(0.5, 0.62 * h[i]) * (1.3 if dwk else 1.0)))
+    for _ in range(int(T * 3) if dwk else 0):                      # T134: rubble fallen on the lip, over the broken top
+        t = rng.uniform(0.7, max(0.8, T - 0.7))
+        i = idx(t)
+        parts.rubble.append((lip[i] - N[i] * rng.uniform(0.02, 0.3), h[i], rng.uniform(0.05, 0.15)))
     for _ in range(int(T * (14 if shore else 0))):                 # barnacle patches in the splash zone
         t = rng.uniform(0, T)
         if clear(t):
@@ -3291,7 +3304,7 @@ def drape(parts, rng):
                     for _ in range(int(3 + 4 * near)):
                         col = np.array([0.075, 0.13, 0.03]) * rng.uniform(0.75, 1.8)
                         if kind == "root":                     # T134: a root: pale brown, thin, dark in the shade
-                            col = np.array([0.03, 0.022, 0.014]) * rng.uniform(0.6, 1.3)
+                            col = np.array([0.07, 0.05, 0.032]) * rng.uniform(0.6, 1.3)
                         leaf(loc + side * rng.normal(0, 0.05 + 0.07 * near) + np.array([0, 0, rng.normal(0, 0.025)]), nor,
                              rng.uniform(0.07, 0.13), col)
                 z -= 0.05
@@ -3518,7 +3531,7 @@ def grade_stone(mat, dw):
         nt.links.new(rough.links[0].from_socket, mx.inputs[0])
     else:
         mx.inputs[0].default_value = rough.default_value
-    mx.inputs[1].default_value = 0.92 - 0.4 * dw["damp"]
+    mx.inputs[1].default_value = 0.92 - 0.6 * dw["damp"]
     nt.links.new(mx.outputs[0], rough)
 
 

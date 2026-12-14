@@ -71,6 +71,7 @@ func _process(delta: float) -> bool:
 		return false
 	if step == 0:
 		step = 1
+		_stacks()
 		_rules()
 		_riders()
 		_leech()
@@ -87,9 +88,31 @@ func _process(delta: float) -> bool:
 			if img != null:
 				img.save_png(OS.get_environment("SHOT_DIR").path_join("stones_panel.png"))
 		g.talent_ui.close()
+		if shooting():   # T140: the bag with stacks
+			g.inv.clear_bag()
+			for id: String in ["toadstone_rough", "toadstone_rough", "toadstone_rough", "toadstone_rough", "toadstone_rough",
+					"coal_garnet_cut", "coal_garnet_cut", "hagstone_rough", "ashwood_sabre", "rime_pearl_polished"]:
+				g.inv.add(id)
+			g.bag_ui.visible = true
+			g.bag_ui.refresh()
+			step = 3
+			wait = 0.0
+			return false
 		clear_all()
 		g.skills.forget()
-		g.inv.bag.clear()
+		g.inv.clear_bag()
+		g.inv.save()
+		print("PASS stones" if fails.is_empty() else "FAIL stones: %s" % [fails])
+		quit(0 if fails.is_empty() else 1)
+	if step == 3:
+		wait += delta
+		if wait < 0.8:
+			return false
+		root.get_texture().get_image().save_png(OS.get_environment("SHOT_DIR").path_join("bag_stacks.png"))
+		g.bag_ui.visible = false
+		clear_all()
+		g.skills.forget()
+		g.inv.clear_bag()
 		g.inv.save()
 		print("PASS stones" if fails.is_empty() else "FAIL stones: %s" % [fails])
 		quit(0 if fails.is_empty() else 1)
@@ -100,6 +123,42 @@ func shooting() -> bool:
 	return OS.get_environment("SHOT_DIR") != "" and DisplayServer.get_name() != "headless"
 
 
+# T140: stones of one id share a slot.
+func _stacks() -> void:
+	var sk = g.skills
+	var inv = g.inv
+	inv.clear_bag()
+	sk.forget()
+	sk.learn_all()
+	g.since_hit = 99.0
+	for _i in 5:
+		inv.add("toadstone_rough")
+	inv.add("ashwood_sabre")
+	check(inv.bag.size() == 2 and inv.count_of("toadstone_rough") == 5 and inv.count_at(0) == 5, "five rough Toadstones in one slot")
+	check(sk.set_stone("cleave", 0, bag_index("toadstone_rough"), inv) == "" and inv.count_of("toadstone_rough") == 4 and bag_index("toadstone_rough") >= 0, "set one, four are left")
+	check(sk.take_out("cleave", 0, inv) and inv.count_of("toadstone_rough") == 5 and inv.bag.size() == 2, "taken out, five again")
+	var gold: int = inv.gold
+	inv.sell(bag_index("toadstone_rough"))
+	check(inv.count_of("toadstone_rough") == 4 and inv.gold == gold + inv.sell_price("toadstone_rough"), "sell one at a time")
+	check(inv.buy_back(0) and inv.count_of("toadstone_rough") == 5 and inv.bag.size() == 2, "buy back joins the stack")
+	check(inv.remove(bag_index("toadstone_rough")) == "toadstone_rough" and inv.count_of("toadstone_rough") == 4, "remove takes one")
+	inv.save()
+	inv.clear_bag()
+	inv.load_save()
+	check(inv.count_of("toadstone_rough") == 4 and inv.bag.size() == 2, "counts survive a save")
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"bag": ["toadstone_rough", "ashwood_sabre", "toadstone_rough", "toadstone_rough"], "equipped": {}}))
+	f.close()
+	inv.load_save()
+	check(inv.bag.size() == 2 and inv.count_of("toadstone_rough") == 3, "an old save's loose stones load as a stack")
+	inv.clear_bag()
+	for k in inv.BAG_SIZE:
+		inv.bag.append("ashwood_sabre")
+	check(not inv.add("hagstone_rough") and inv.has_room("ashwood_sabre") == false, "a full bag takes no new stack")
+	inv.clear_bag()
+	inv.save()
+
+
 func _rules() -> void:
 	var sk = g.skills
 	var inv = g.inv
@@ -107,7 +166,7 @@ func _rules() -> void:
 	inv.level = 1
 	sk.forget()
 	g.talents.reset()
-	inv.bag.clear()
+	inv.clear_bag()
 	g.since_hit = 99.0
 	check(sk.sockets("cleave") == 1 and sk.sockets("strike") == 1 and sk.sockets("sunder") == 0,
 		"sockets: one at rank 1, one on the Strike, none in an unknown ability")

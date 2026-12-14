@@ -181,7 +181,7 @@ func _finish() -> void:
 			check(float(r["pack"]) < 3.0 * mp, "%s %d: the pack fight took three times the median" % [id, lv])
 	g.skills.forget()
 	g.talents.reset()
-	g.inv.bag.clear()
+	g.inv.clear_bag()
 	g.inv.level = 1
 	g.inv.xp = 0
 	g.inv.hero_class = ""

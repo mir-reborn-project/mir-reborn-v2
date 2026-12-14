@@ -233,6 +233,8 @@ func set_stone(slot: String, i: int, index: int, inv) -> String:
 	while row.size() <= i:
 		row.append("")
 	var old := str(row[i])
+	if old != "" and inv.count_at(index) > 1 and not inv.has_room(old):
+		return "Bag is full"   # the stack keeps its slot, so the old stone has none
 	inv.remove(index)
 	if old != "":
 		inv.add(old)   # the stone just taken out of the bag left room

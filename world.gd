@@ -29,6 +29,7 @@ var prop_spots := {}        # every prop tile on the map (the minimap darkens th
 var cur: Array = []         # nodes of the sector being built (keep)
 var shadow_static: Node2D   # first child of shadow_root: static shadows, binned by texture so they batch with no sorting
 var shadow_bins := {}
+var release_due := false   # T132: set by free_sector and load_map_def; update_sectors then calls release_unused
 var wall_atlas: Texture2D   # T61: the map's block textures in one image (build_wall_atlas)
 var wall_cells := {}        # texture name -> its cell index in wall_atlas (0: plain white)
 var wall_mat: ShaderMaterial       # texture -> its bin in shadow_static
@@ -185,7 +186,7 @@ class DoorBeam extends Node2D:
 # are grouped by kind from their file names (decal_<kind>_<n>.png etc.).
 func load_theme(theme_id: String) -> void:
 	var dir := "res://tiles/%s/" % theme_id
-	game.theme = {"dir": dir, "id": theme_id, "tex": {}, "decals": {}, "glows": [], "props": {}, "avg": {}, "stem": {}, "shadow": {}}
+	game.theme = {"dir": dir, "id": theme_id, "tex": {}, "decals": {}, "glows": [], "props": {}, "avg": {}, "stem": {}, "shadow": {}, "prop_files": {}}
 	var files := Array(ResourceLoader.list_directory(dir))
 	files.sort()
 	for f: String in files:
@@ -200,14 +201,31 @@ func load_theme(theme_id: String) -> void:
 			kind = kind.substr(0, kind.rfind("_"))
 			if not game.theme[group].has(kind):
 				game.theme[group][kind] = []
+			if group == "props":     # T132: loaded the first time the map builds one (theme_props)
+				game.theme["prop_files"][kind] = game.theme["prop_files"].get(kind, []) + [stem]
+				continue
 			var tex: Texture2D = load(dir + f)
 			game.theme[group][kind].append(tex)
 			game.theme["stem"][tex] = stem
-			if group == "props":     # its ground shadow, rendered with it (tools/render_props3d.py)
-				var sh := game.try_tex(dir + "shadow_" + stem.substr(5) + ".png")
-				if sh != null:
-					game.theme["shadow"][tex] = sh
+	game.theme["props"] = {}
 	build_decal_atlas()
+
+
+# T132: a prop kind's sprites and their ground shadows (rendered with them, tools/render_props3d.py),
+# loaded the first time the map builds one, so a map holds only the kinds it draws (the inn not the harbour's).
+func theme_props(kind: String) -> Array:
+	var props: Dictionary = game.theme["props"]
+	if not props.has(kind):
+		var list := []
+		for stem: String in game.theme["prop_files"].get(kind, []):
+			var tex: Texture2D = load(game.theme["dir"] + stem + ".png")
+			list.append(tex)
+			game.theme["stem"][tex] = stem
+			var sh := game.try_tex(game.theme["dir"] + "shadow_" + stem.substr(5) + ".png")
+			if sh != null:
+				game.theme["shadow"][tex] = sh
+		props[kind] = list
+	return props[kind]
 
 
 # T61: every block texture the map names (top, side, side_alt, door) goes into one atlas, so a
@@ -281,6 +299,7 @@ func build_decal_atlas() -> void:
 	var texs: Array = game.theme["glows"].duplicate()
 	for kind in game.theme["decals"]:
 		texs.append_array(game.theme["decals"][kind])
+	texs.sort_custom(func(a: Texture2D, b: Texture2D) -> bool: return a.get_height() > b.get_height())   # T132: rows pack tighter
 	game.theme["region"] = {}
 	game.theme["atlas"] = null
 	if texs.is_empty():
@@ -609,6 +628,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	else:
 		update_sectors(true)
 	build_minimap()
+	release_due = true    # T132: the ground photos and wall faces, now in the ground array and the wall atlas
 	game.title_label.text = "Mir Reborn %s  —  %s" % [game.VERSION, game.map_def["name"]]
 	game.show_banner(game.map_def["name"])
 	game.spawn_wildlife()
@@ -638,6 +658,8 @@ func keep(n: Node) -> void:
 # a frame (all of them when now), and frees those beyond SECTOR_FREE. Called from main's _process.
 # A sector with an engaged monster isn't freed: it is held and tried again every frame.
 func update_sectors(now := false) -> void:
+	if release_due:
+		release_unused()
 	if all_built or game.map_w == 0:
 		return
 	var hs := sector_of(game.player)
@@ -852,7 +874,30 @@ func sector_engaged(s: Vector2i) -> bool:
 	return false
 
 
+# T132: textures nothing draws any more, a frame after they were left (queue_free has run): the shadow
+# bins a freed sector emptied, then ttex's entries nothing else holds (a freed sector's buildings, rocks
+# and shadows; the ground photos and wall faces once copied into the ground array and the wall atlas).
+# ttex loads one again if a sector needs it; anything kept elsewhere (a dictionary key) is never dropped.
+func release_unused() -> void:
+	release_due = false
+	for tex in shadow_bins.keys():
+		var bin: Node2D = shadow_bins[tex]
+		if bin.get_child_count() == 0:
+			bin.queue_free()
+			shadow_bins.erase(tex)
+	release_cache.call_deferred()
+
+
+func release_cache() -> void:
+	var cache: Dictionary = game.theme["tex"]
+	for k: String in cache.keys():
+		var t = cache[k]
+		if t != null and (t as Texture2D).get_reference_count() <= 2:    # the cache's and t's
+			cache.erase(k)
+
+
 func free_sector(s: Vector2i) -> void:
+	release_due = true
 	var b: Dictionary = built[s]
 	built.erase(s)
 	for n: Node in b["nodes"]:
@@ -1065,7 +1110,7 @@ func add_fire_glow(fire: Dictionary) -> void:
 func build_prop(t: Vector2i, def) -> void:
 	var names: Array = def if def is Array else [def]
 	var kind: String = names[int(game.tile_rand(t + Vector2i(3, 9)) * names.size()) % names.size()]
-	var list: Array = game.theme["props"].get(kind, [])
+	var list: Array = theme_props(kind)
 	if list.is_empty():
 		return
 	var tex: Texture2D = list[int(game.tile_rand(t) * list.size()) % list.size()]
@@ -1281,7 +1326,7 @@ func place_structures(chars: Array[String], cands: Array[Vector2i]) -> void:
 
 func build_structure(g: Dictionary) -> void:
 	var r: Rect2i = g["rect"]
-	var list: Array = game.theme["props"].get("%s%dx%d" % [g["kind"], r.size.x, r.size.y], [])
+	var list: Array = theme_props("%s%dx%d" % [g["kind"], r.size.x, r.size.y])
 	if list.is_empty():
 		return
 	var tex: Texture2D = list[int(game.tile_rand(r.position) * list.size()) % list.size()]
@@ -1851,7 +1896,8 @@ func build_splat() -> void:
 			img.generate_mipmaps()
 		else:
 			img = null
-		layers.append(img)
+		if i < game.ground_names.size():    # T132: no layers past the map's grounds (never sampled: weight 0)
+			layers.append(img)
 	var fallback: Image = null
 	for img in layers:
 		if img != null:

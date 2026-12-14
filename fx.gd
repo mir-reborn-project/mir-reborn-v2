@@ -7,31 +7,39 @@ extends Node2D
 # actors' own y-sorted node (dust, water, afterimages: physical, so lit), and `glow` (above the
 # lighting pass, additive: runes, sparks, fire, lightning). Each glow throws a point light.
 
-const TEX := {
-	"glow": preload("res://fx/fx_glow.png"), "spark": preload("res://fx/fx_spark.png"),
-	"dust": preload("res://fx/fx_dust.png"), "grit": preload("res://fx/fx_grit.png"),
-	"bolt": preload("res://fx/fx_bolt.png"), "column": preload("res://fx/fx_column.png"),
-	"spikes": preload("res://fx/fx_spikes.png"), "stone": preload("res://fx/fx_stone.png"),
-	"skid": preload("res://fx/fx_skid.png"),
-	"fury": preload("res://fx/fx_runes_fury.png"), "cinders": preload("res://fx/fx_runes_cinders.png"),
-	"tithe": preload("res://fx/fx_runes_tithe.png"), "ring": preload("res://fx/fx_ring.png"),
-	"ring_outer": preload("res://fx/fx_ring_outer.png"), "sweep": preload("res://fx/fx_sweep.png"),
-	"fireball": preload("res://fx/fx_fireball.png"), "burst": preload("res://fx/fx_burst.png"),
-	"torch": preload("res://fx/fx_torch.png"), "pillar": preload("res://fx/fx_pillar.png"),
-	"fire_band": preload("res://fx/fx_fire_band.png"), "burnt": preload("res://fx/fx_burnt.png"),
-	"wildfire": preload("res://fx/fx_wildfire.png"),
-	"charm": preload("res://fx/fx_charm.png"), "shards": preload("res://fx/fx_shards.png"),
-	"drop": preload("res://fx/fx_drop.png"), "pool": preload("res://fx/fx_pool.png"),
-	"cracks": preload("res://fx/fx_cracks.png"), "sigils": preload("res://fx/fx_sigils.png"),
-	"ash_back": preload("res://fx/fx_ash_back.png"), "ash_front": preload("res://fx/fx_ash_front.png"),
-	"salt_ring": preload("res://fx/fx_salt_ring.png"), "hand": preload("res://fx/fx_hand.png"),
-	"rot": preload("res://fx/fx_rot.png"),
-	"sunder": preload("res://fx/fx_sunder.png"), "cleft": preload("res://fx/fx_cleft.png"),
-	"ash_burst": preload("res://fx/fx_ash_burst.png"), "embers": preload("res://fx/fx_embers.png"),
-	"salt_glyph": preload("res://fx/fx_salt_glyph.png"), "crust": preload("res://fx/fx_crust.png"),
-	"coats": preload("res://fx/fx_coats.png"), "venom": preload("res://fx/fx_venom.png"),
-	"blood": preload("res://fx/fx_blood.png"), "mote": preload("res://fx/fx_mote.png"), "arc": preload("res://fx/fx_arc.png"),
+# T132: paths, not preloads: a strip loads the first time a cast uses it (tx), so only the hero's
+# class's strips and the crew's ever take memory, never every class's on every map.
+const TEX_PATH := {
+	"glow": "res://fx/fx_glow.png", "spark": "res://fx/fx_spark.png",
+	"dust": "res://fx/fx_dust.png", "grit": "res://fx/fx_grit.png",
+	"bolt": "res://fx/fx_bolt.png", "column": "res://fx/fx_column.png",
+	"spikes": "res://fx/fx_spikes.png", "stone": "res://fx/fx_stone.png",
+	"skid": "res://fx/fx_skid.png",
+	"fury": "res://fx/fx_runes_fury.png", "cinders": "res://fx/fx_runes_cinders.png",
+	"tithe": "res://fx/fx_runes_tithe.png", "ring": "res://fx/fx_ring.png",
+	"ring_outer": "res://fx/fx_ring_outer.png", "sweep": "res://fx/fx_sweep.png",
+	"fireball": "res://fx/fx_fireball.png", "burst": "res://fx/fx_burst.png",
+	"torch": "res://fx/fx_torch.png", "pillar": "res://fx/fx_pillar.png",
+	"fire_band": "res://fx/fx_fire_band.png", "burnt": "res://fx/fx_burnt.png",
+	"wildfire": "res://fx/fx_wildfire.png",
+	"charm": "res://fx/fx_charm.png", "shards": "res://fx/fx_shards.png",
+	"drop": "res://fx/fx_drop.png", "pool": "res://fx/fx_pool.png",
+	"cracks": "res://fx/fx_cracks.png", "sigils": "res://fx/fx_sigils.png",
+	"ash_back": "res://fx/fx_ash_back.png", "ash_front": "res://fx/fx_ash_front.png",
+	"salt_ring": "res://fx/fx_salt_ring.png", "hand": "res://fx/fx_hand.png",
+	"rot": "res://fx/fx_rot.png",
+	"sunder": "res://fx/fx_sunder.png", "cleft": "res://fx/fx_cleft.png",
+	"ash_burst": "res://fx/fx_ash_burst.png", "embers": "res://fx/fx_embers.png",
+	"salt_glyph": "res://fx/fx_salt_glyph.png", "crust": "res://fx/fx_crust.png",
+	"coats": "res://fx/fx_coats.png", "venom": "res://fx/fx_venom.png",
+	"blood": "res://fx/fx_blood.png", "mote": "res://fx/fx_mote.png", "arc": "res://fx/fx_arc.png",
 }
+var tex_loaded := {}
+
+func tx(id: String) -> Texture2D:
+	if not tex_loaded.has(id):
+		tex_loaded[id] = load(TEX_PATH[id])
+	return tex_loaded[id]
 const NOISE := preload("res://tiles/noise.png")
 const RiseShader := preload("res://rise.gdshader")
 const PowerShader := preload("res://power.gdshader")
@@ -238,7 +246,7 @@ func setup(g) -> void:
 func spr(tex: String, parent: Node, at: Vector2, col := Color.WHITE, additive := true) -> Sprite2D:
 	made += 1
 	var s := Sprite2D.new()
-	s.texture = TEX[tex]
+	s.texture = tx(tex)
 	s.position = at
 	s.modulate = col
 	if additive:
@@ -250,7 +258,7 @@ func spr(tex: String, parent: Node, at: Vector2, col := Color.WHITE, additive :=
 func cell(tex: String, k: int, row: int, size := 64) -> Sprite2D:
 	made += 1
 	var s := Sprite2D.new()
-	s.texture = TEX[tex]
+	s.texture = tx(tex)
 	s.region_enabled = true
 	s.region_rect = Rect2(k * size, row * size, size, size)
 	return s
@@ -318,7 +326,7 @@ func spray(parent: Node, at: Vector2, tex: String, n: int, o: Dictionary) -> CPU
 	made += 1
 	var p := CPUParticles2D.new()
 	p.position = at
-	p.texture = TEX[tex]
+	p.texture = tx(tex)
 	p.amount = n
 	p.one_shot = bool(o.get("one_shot", true))
 	p.explosiveness = float(o.get("explode", 1.0))
@@ -653,7 +661,7 @@ func bitter_mark(hits: Array, emp: bool) -> void:
 	var gh := Sprite2D.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = crust_shader
-	mat.set_shader_parameter("crust", TEX["crust"])
+	mat.set_shader_parameter("crust", tx("crust"))
 	gh.material = mat
 	game.actors.add_child(gh)
 	for mk: Dictionary in marks:   # a mark cast again on the same foe replaces the old one
@@ -1431,7 +1439,7 @@ func build_buff(kind: String, emp: bool) -> Node2D:
 		var halo := spr("glow", sig, Vector2.ZERO, Color(GAS, 0.22))
 		halo.scale = Vector2.ONE * 2.4
 	var s := Sprite2D.new()
-	s.texture = TEX["sigils"]
+	s.texture = tx("sigils")
 	s.region_enabled = true
 	s.region_rect = Rect2(96 if rich else 0, {"iron": 0, "ash": 96, "brine": 192}[kind], 96, 96)
 	s.modulate = col
@@ -1507,7 +1515,7 @@ func stone_ghost(lit: bool, tint: Color) -> Sprite2D:
 	var g := Sprite2D.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = stone_shader
-	mat.set_shader_parameter("stone", TEX["stone"])
+	mat.set_shader_parameter("stone", tx("stone"))
 	mat.set_shader_parameter("lit", 1.0 if lit else 0.0)
 	mat.set_shader_parameter("tint", tint)
 	g.material = mat
@@ -1549,7 +1557,7 @@ func coat_ghost(cell: int, lit: bool, ice := false) -> Sprite2D:
 	var g := Sprite2D.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = coat_shaders[key]
-	mat.set_shader_parameter("coat", TEX["coats"])
+	mat.set_shader_parameter("coat", tx("coats"))
 	mat.set_shader_parameter("cell", float(cell))
 	mat.set_shader_parameter("lit", 1.0 if lit else 0.0)
 	g.material = mat
@@ -1719,7 +1727,7 @@ func tick_ward(_delta: float) -> void:
 		ward = Node2D.new()
 		glow.add_child(ward)
 		var s := Sprite2D.new()
-		s.texture = TEX["sigils"]
+		s.texture = tx("sigils")
 		s.region_enabled = true
 		s.region_rect = Rect2(0, 288, 96, 96)
 		s.modulate = Color(0.86, 0.82, 0.72)

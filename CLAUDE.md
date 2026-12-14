@@ -88,7 +88,7 @@ needed. First import: `godot --headless --path . --import`.
 | `playthrough.gd` | Bot: town → cave → the Warrens' three floors (T72: Upper Runs, Deep Runs, Old Ember's Den) → Old Ember → loot/equip/save → exit. Must end "back in Saltmere"; `PASS descent`. |
 | `shop.gd` | Clicks the merchant, walks over, buys/sells, checks prices, refusals, save, panel closing. |
 | `perf_logic.gd` | Map load time and per-frame logic cost (headless). |
-| `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`). |
+| `perf_render.gd` | Draw calls and memory per area (needs `xvfb-run` + `--rendering-driver opengl3`); T132: each area's 15 largest textures (MB in VRAM, what loads them, "not on a node" if nothing draws it) and a sum by loader beside Godot's monitor (`top_textures`: every cached `res://` PNG, textures on nodes, materials and script variables, font glyph caches, ~3.3 screens of buffers; the rest, ~5 MB in a dungeon and ~13 in Saltmere, is untraced). |
 | `screenshots.gd` | Screenshot tour; PNGs to `$SHOT_DIR`: `s_start` (the start screen over the north-east wood), Saltmere (incl. T92's `w_town` the whole town zoomed out, `w_market` the market from the road's foot, `w_quay`, `w_road`, `w_merchant`, `w_behind_house` see-through window, trade panel `w_shop`; `h_7_57`, `h_46_44`, `h_7_44`, `h_38_44` the slice's four houses 1:1 with the HUD hidden, and `hn_7_57`, `hn_46_44`, `hn_7_44`, `hn_38_44` the same at midnight, T90; named by their top-left tiles), then the Warrens (`d_entrance`, `d_cavern` on the Upper Runs, T72's `d_deep` floor 2 before its `>`, `d_boss_room` Old Ember's Den). |
 | `tools/style_check.py` (T101) | The art check: measures PNGs against STYLE.md's ranges (`<png ...>`, `--changed [base]`, `--all`), `PASS`/`OUT` per asset; CI lists what a push puts out ("Style check", never fails). Run it on every draft's PNGs, then send the sheet to Weatherby, the `art-lead` agent (`.claude/agents/art-lead.md`: PASS or REVISE, at most five fixes) before the owner sees it; a place's layout goes to the `surveyor` agent the same way (PLAN.md "Reviewers"). |
 | `tools/style_review.py` (T101b) | The systematic review: `tools/style_ledger.json` holds the art lead's verdict per asset (hash, PASS/REVISE, note); `--status` lists assets unreviewed or changed, `--sheets <dir>` makes contact sheets under the board's Yes row, `--record PASS\|REVISE --sheet <png>` files the verdicts. Every asset is reviewed, old and new; a changed file goes round again (STYLE.md "Review of everything"). |
@@ -114,8 +114,8 @@ run's summary page, with "screenshots" and "test-logs" artifacts (kept one day),
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: `tools/budget.json` (the Quartermaster's; at T109, run 392: draw calls 103–254, texture
-memory 35–80 MB, logic 0.64 ms/frame, Saltmere loads ~310 ms, web build 106 MB). Before it (CI run 119 at Gate 8, plus T37, T42 and T55): draw calls
+playthrough. Last baseline: `tools/budget.json` (the Quartermaster's; at T132: draw calls 111–274, texture memory 26–71 MB
+(82–85 in Saltmere, 40–42 in the dungeons before it), logic ~1.1 ms/frame, web build ~112 MB). Before it (CI run 119 at Gate 8, plus T37, T42 and T55): draw calls
 190–290 (T61: each wall block is one mesh from `wall.gdshader`'s atlas, `world.gd` `build_wall_atlas`; the Hollow Deep went 337 → 205), texture memory ~23–44 MB (T42's
 ground arrays added ~6 MB a map), logic ~0.67 ms/frame, Saltmere loads
 ~130 ms, APK 40.8 MB, web build 62 MB (run 151).
@@ -150,7 +150,10 @@ locally to see them. Every green push also publishes a web build to the owner's 
   The map constants `CHUNK`, `SPLAT_MAX`, `SIDE_SPAN`, … live in world.gd (`TILE_W`/`TILE_H` are in both).
   Sectors (T60, held at Gate 13): `load_map` looks the map up and calls `load_map_def(id, def, at)` (tests can
   load made-up maps). The map-wide passes (characters, ground, A*, portals, markers, lamp positions, splat, water,
-  minimap) run at load and file what stands on each tile under its 16×16 sector (`sectors`); `build_sector` builds
+  minimap) run at load and file what stands on each tile under its 16×16 sector (`sectors`); T132: a theme's props load per kind the first time a sector builds one (`theme_props`; the
+  inn no longer holds the harbour's), and `release_unused` (from `update_sectors`, a frame after `free_sector` or a load)
+  drops empty shadow bins and every `ttex` entry nothing else holds (a freed sector's buildings and rocks, the ground
+  photos once in the ground array), which `ttex` loads again if needed; `build_sector` builds
   a sector's blocks, props, buildings and structures (by their top-left tile), doors, torches (decided map-wide by
   `plan_torch`), lamp glows, decals and glows (seeded by tile: `build_decor`), its ground and decal chunks and its
   block-shadow mesh, all kept in `built[s]["nodes"]` (and `wall_nodes`). Monsters too (T60b): spawns are filed per sector
@@ -213,7 +216,8 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `update_lights` `fx.add_lights(add)`. Three layers: `fx.ground` (flat on the floor under the actors: rune rings,
   pools, cracks, fire band), the actors' y-sorted node (dust, afterimages, drops: physical), `fx.glow` (a CanvasLayer
   above the lighting pass, additive: sparks, fire, lightning, sigils); glows throw point lights. Tweens and one-shot
-  `CPUParticles2D`. Textures are named slots in `fx/` (credits in `fx/CREDITS.md`): T117 renders the Sellsword's, T118 the
+  `CPUParticles2D`. Textures are named slots in `fx/` (T132: `TEX_PATH`, each loaded on first use by `tx(id)`, so only
+  the strips a hero casts take memory) (credits in `fx/CREDITS.md`): T117 renders the Sellsword's, T118 the
   Ashcaller's and T119 the Saltbinder's in Blender (`tools/render_fx.py`; never repaint them with `tools/fx/gen_fx.py`)
   as strips played by `hframes`/`vframes`: `fx_sweep` (Cleave's smear, 8 frames through `SWEEP_ARC`,
   Reaper turns it on round the full turn), `fx_bolt`/`fx_column`/`fx_spikes` (a glow row over a core row; `bolt()` and
@@ -644,6 +648,10 @@ Character sets are the exception (T114): the 30 hero sets took 709 min on Kaggle
 CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, not Cycles: render characters here.
 
 ## Hard-won gotchas
+- Texture memory counts the screen (T132): the window's two buffers and the lighting pass's screen copy
+  (mipmapped) are ~3.3 screens of RGBA8, 12 MB at CI's 1280×720, 26 MB at 1920×1080, ~35 MB on a 2400×1080
+  phone. The ground array, the wall atlas and the decal atlas are made at run time, so they are RGBA8, never
+  compressed (export templates can't compress): one 384 px ground layer is 0.75 MB.
 - Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the
   1.83 m mannequin = 88 px tall (matches the hero). Directions are "000"–"315",
   clockwise from screen-up.

@@ -9,6 +9,7 @@
 #   gym_hills (owner request, 2026-12-04): the same coast with the land's own heights (elevation.gd), a test
 #     (tools/gym_hills.py; shots tools/tests/hills_preview.gd): cliffs that rise and fall, a valley down to a cove.
 #   gym_floor1, gym_floor2, gym_chamber (T70): two floors joined by stairs and a boss chamber below (tools/tests/floors.gd).
+#   gym_dwall (T134): the dungeons' wall kits beside today's walls, a test (tools/gym_dwall.py; shots hills_preview.gd).
 #   gym_arena:  a bare 14 x 14 floor in a wall ring, Warrens look; use the Spawn buttons.
 
 #   gym_grounds12 (T62): twelve stripes of ground, one per texture, for ground.gdshader's 12-ground limit.
@@ -16,6 +17,7 @@
 const Cove := preload("res://data/gym_cove.gd")
 const Hills := preload("res://data/gym_hills.gd")
 const Blend := preload("res://data/gym_blend.gd")
+const DWall := preload("res://data/gym_dwall.gd")
 
 # T125 (tools/tests/builds.gd): the fights each build is played in, on gym_arena. Every number is in H, the build's own
 # average basic hit: a pack of six foes of 12 H round the hero, a boss of 200 H that bites (a fox set up as one: bites
@@ -23,6 +25,21 @@ const Blend := preload("res://data/gym_blend.gd")
 const FIGHT := {"pack_n": 6, "pack_hp": 12.0, "boss_hp": 200.0, "pack_bite": 0.12, "boss_bite": 0.15, "scale": 4.0, "limit": 400.0}
 
 const GYMS := {
+	# T134: the dungeons' wall kits (a run, a corner and an end of each) in a Warrens-look floor, today's `#` walls below.
+	"gym_dwall": {
+		"name": "Dungeon wall kit",
+		"theme": "warrens",
+		"ambient": Color(0.82, 0.78, 0.76),
+		"respawns": false,
+		"default_ground": "floor",
+		"ground": {".": "floor"},
+		"ground_span": {"floor": 3.0},
+		"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
+		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
+		"blocks": {"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44}},
+		"rocks": DWall.ROCKS,
+		"rows": DWall.ROWS,
+	},
 	"gym_grounds12": {
 		"name": "Twelve grounds",
 		"theme": "saltmere",

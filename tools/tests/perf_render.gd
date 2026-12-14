@@ -17,6 +17,7 @@ var worst_tex := 0.0
 # 15 largest an area, with what loads them, and the total beside Godot's own monitor.
 const TOP := 15
 var pngs: Array[String] = []
+var area_lines: Array[String] = []   # repeated before the verdict: CI's job log keeps a test's last 25 lines (tools/budget.py reads them)
 var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 14)], ["deep runs", Vector2i(-1, -1)], ["hollow", Vector2i(22, 27)], ["drowned crypts", Vector2i(50, 44)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
@@ -177,12 +178,13 @@ func top_textures(area: String) -> void:
 func _process(delta: float) -> bool:
 	t += delta
 	if pending >= 0 and t > 1.5 + pending * 2.0 + 1.0:
-		print("%-11s draw calls %4d  objects drawn %5d  nodes %5d  video mem %4.0f MB  texture mem %4.0f MB  cached sheets %d" % [spots[pending][0],
+		area_lines.append("%-11s draw calls %4d  objects drawn %5d  nodes %5d  video mem %4.0f MB  texture mem %4.0f MB  cached sheets %d" % [spots[pending][0],
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 			Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, g.tex_cache.size()])
+		print(area_lines[-1])
 		top_textures(spots[pending][0])
 		worst_calls = maxi(worst_calls, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		worst_tex = maxf(worst_tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
@@ -190,6 +192,8 @@ func _process(delta: float) -> bool:
 		pending = -1
 		step += 1
 	if step >= spots.size():
+		for line in area_lines:
+			print(line)
 		var ok := worst_calls <= MAX_DRAW_CALLS and worst_tex <= MAX_TEXTURE_MB
 		print("%s render budget: worst draw calls %d (limit %d), worst texture memory %.0f MB (limit %.0f)" % [
 			"PASS" if ok else "FAIL", worst_calls, MAX_DRAW_CALLS, worst_tex, MAX_TEXTURE_MB])

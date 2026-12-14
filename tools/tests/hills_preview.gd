@@ -51,5 +51,5 @@ func _process(delta: float) -> bool:
 	g.player = p; g.draw_grid = Vector2(p); g.target = p
 	g.camera.zoom = Vector2.ONE * shots[step][2]
 	g.hud.visible = shots[step][2] == 1.0
-	next_at = t + 1.5
+	next_at = t + (float(OS.get_environment("SHOT_WAIT")) if OS.get_environment("SHOT_WAIT") != "" else 1.5)   # (T134: the camera lags a long hop)
 	return false

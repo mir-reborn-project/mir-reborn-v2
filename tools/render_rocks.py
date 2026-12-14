@@ -73,8 +73,16 @@ JOINS = {
 
 
 def base_of(pid):
-    """The piece's shape: tall_ and shore_ ids share their 128 px land piece's path and joins."""
+    """The piece's shape: tall_ and shore_ ids share their 128 px land piece's path and joins; T134: so do
+    dwall_<dungeon>_ ids (the dungeons' wall kit)."""
+    for d in DWALL:
+        pid = pid.replace("dwall_%s_" % d, "")
     return pid.replace("tall_", "").replace("shore_", "")
+
+
+def dwall_of(pid):
+    """T134: the dungeon a `dwall_<dungeon>_<id>` piece belongs to, or None."""
+    return next((d for d in DWALL if pid.startswith("dwall_%s_" % d)), None)
 
 
 def chain(frame, ids):
@@ -116,6 +124,19 @@ CLIFFS = {
     # T93e: the lip falls from H_TALL to H0 between these distances along the run (tiles): a shoulder, no cross face
     "step_down": dict(path=[_line((-.5, .5), (3.5, .5))], drop=(1.0, 2.9)),
 }
+# T134 (owner, Gate 14: "Walls need a proper texture ... Not enough character"): the dungeons' wall kit, `dwall_<dungeon>_<id>`,
+# built by build_cliff with spec["dw"] set: the rock kit's face, camera, sun and joins, 2.3 m (110 px) tall, with no turf: the
+# broken top fades to the black beyond (as Mir's dungeons draw it), roots hang from the lip, rubble and scree lie at the foot,
+# damp and mineral streaks climb to ~0.8 m. The stone is graded per dungeon: `grade` multiplies the scans' grey, `value` its
+# brightness, `damp` how wet the lower 0.8 m reads (roughness), `streak` the mineral streaks' colour.
+DW_H = 2.3
+DW_SET = ["run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r"]
+DW_TOP = 0.5                     # tiles: how far the rock's broken top reaches back before it fades to black
+DWALL = {
+    "warrens": dict(grade=(1.0, 0.8, 0.58), value=0.95, damp=0.35, streak=(0.55, 0.3, 0.16), scree=(0.62, 0.5, 0.38)),
+    "hollow": dict(grade=(0.66, 0.82, 0.76), value=0.92, damp=0.75, streak=(0.1, 0.2, 0.17), scree=(0.34, 0.4, 0.38)),
+}
+DW_NAMES = [("dwall_%s_%s" % (d, p)) for d in DWALL for p in DW_SET]
 BOULDERS = {"boulder_a": dict(size=(0.55, 0.5, 0.6), at=(0.0, 0.0)), "boulder_b": dict(size=(1.05, 0.85, 1.0), at=(0.5, 0.5))}
 PIECES = [p for p in CLIFFS] + [p for p in BOULDERS]
 
@@ -1926,6 +1947,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         spec = dict(spec, stair=spec["stair_tall"])
     ts, P, N, T = sample_path(spec["path"])
     free = spec.get("free", (False, False))
+    dw = DWALL.get(spec.get("dw"))                      # T134: a dungeon's wall
     tang = np.stack([N[:, 1], -N[:, 0]], 1)            # along the face, screen-left to right
     if not free[0]:                                     # each face runs 2 cm into its neighbours: no seam line between them
         P[0] = P[0] - tang[0] * 0.06
@@ -1946,6 +1968,11 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
             h = h * np.clip(smooth(x / L_) * (1 + brk * (H_M / H0) * (1 - smooth(x / (L_ + 0.2)))), 0.0, 1.0)
         else:
             w = w * smooth(x / 0.6)
+    if dw:                               # T134: a broken top: chipped away in steps, never a level lip
+        rgw = np.random.default_rng(seed + 77)
+        chip = np.clip(wsum(waves(rgw, 1, 7, 0.3, 1.3, 1.0), ts * TILE_M / 1.0) - 0.15, 0, 1)
+        step_ = np.floor(chip * 4) / 4
+        h = np.where(w > 0.5, h - 0.2 * step_ * (np.minimum(ts, T - ts) > 0.6), h)
     h = np.maximum(h, 0.02)
     gf = smooth((h - 1.0) / 1.0) if shore else np.ones_like(h)   # T108 (owner, draft 2: "where a cliff or any texture
     # meets salt water the texture cannot be grass"): a shore face's grass and soil end where its lip comes down to the sea
@@ -1994,6 +2021,13 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         tint = tint * (1 - 0.45 * wet)[..., None]
         weed = (1 - smooth((Z - (0.32 + W * n1 * 0.7)) / 0.12))[..., None]
         tint = tint * (1 - weed) + tint * np.array([0.42, 0.38, 0.16]) * weed
+    elif dw:                             # T134: damp to 0.8 m (dark, glossy, mineral streaks run up it)
+        damp = (1 - smooth(Z / 0.8)) * (0.6 + 0.4 * W * np.clip(wsum(waves(rng, 1, 6, 0.3, 1.2, 1.0), TM) + 0.5, 0, 1))
+        tint = tint * (1 - 0.4 * damp)[..., None]
+        minr = W * np.clip(wsum(waves(rng, 2, 9, 0.1, 0.45, 1.0), TM, Z) - 0.25, 0, 1) * np.clip(1.3 - Z / 1.6, 0, 1)
+        sk = np.array(dw["streak"]) / 0.85
+        tint = tint * (1 - 0.7 * minr[..., None]) + tint * sk * 0.7 * minr[..., None]
+        wet = damp * dw["damp"]
     else:
         tint = tint * (1 - 0.22 * (1 - smooth(Z / 0.35)))[..., None]
     if cave:                             # T107: darker the further in, near black at the back
@@ -2015,14 +2049,19 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     lip = XY[:, -1, :] + N * (0.04 / U)
     nk = 8
     dk = np.linspace(0, 1, nk + 1)
-    SXY = lip[:, None, :] - N[:, None, :] * (STRIP * dk)[None, :, None]
+    strip = DW_TOP if dw else STRIP
+    SXY = lip[:, None, :] - N[:, None, :] * (strip * dk)[None, :, None]
     DK = dk[None, :] + 0 * ts[:, None]
     SZ = h[:, None] + 0.025 * smooth(DK / 0.3) - 0.04 * (1 - DK) ** 6
-    an = wsum(waves(rng, 2, 8, 0.15, 0.6, 0.25), (ts * U)[:, None] + 0 * DK, DK * STRIP * U)
+    an = wsum(waves(rng, 2, 8, 0.15, 0.6, 0.25), (ts * U)[:, None] + 0 * DK, DK * strip * U)
     alpha = np.clip(1 - DK * 2.2 + w[:, None] * an * 0.6, 0, 1) * gf[:, None]
     gt = np.ones(DK.shape + (3,)) * np.array([1.0, 1.0, 0.95])
-    parts.add("edge", world(SXY[..., 0], SXY[..., 1], SZ, TILE_M).reshape(-1, 3), grid_faces(len(ts), nk + 1), "grass",
-              np.stack([np.repeat(phase[:, None] / 2, nk + 1, 1), -DK * STRIP / 2], -1).reshape(-1, 2),
+    if dw:                               # T134: the rock's top, dark and broken, fading into the black beyond it
+        gt = np.ones(DK.shape + (3,)) * (0.3 * (1 - 0.8 * DK))[..., None] * np.array(dw["grade"])
+        alpha = np.clip(1 - DK * 1.3 + w[:, None] * an * 0.8, 0, 1) ** 1.5
+    parts.add("edge", world(SXY[..., 0], SXY[..., 1], SZ, TILE_M).reshape(-1, 3), grid_faces(len(ts), nk + 1),
+              "soil" if dw else "grass",
+              np.stack([np.repeat(phase[:, None] / 2, nk + 1, 1), -DK * strip / 2], -1).reshape(-1, 2),
               np.concatenate([gt, alpha[..., None]], -1).reshape(-1, 4), None, "top")
     # T99: the turf hangs over the lip and down the face, ragged, the soil under it showing below (the map's own grass
     # and soil photos): the raised ground gives way over the edge, no band that reads as another ground
@@ -2038,7 +2077,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         return P[:, None, :] + N[:, None, :] * (o / U)[..., None]
     d1 = TURF[0] + (TURF[1] - TURF[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 7, 0.25, 1.4, 0.4), ts * U), 0, 1)
     d2 = d1 + LIP_SOIL[0] + (LIP_SOIL[1] - LIP_SOIL[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 6, 0.2, 1.0, 0.4), ts * U), 0, 1)
-    for name, mat, dd, out_m, shade in (("lipsoil", "soil", d2, 0.012, 0.8), ("turf", "grass", d1, 0.03, 1.0)):
+    for name, mat, dd, out_m, shade in (() if dw else (("lipsoil", "soil", d2, 0.012, 0.8), ("turf", "grass", d1, 0.03, 1.0))):
         fk = np.linspace(0, 1, 9)
         DEP = (dd[:, None] + 0.06) * fk[None, :]                    # m below the lip
         ZZ = np.maximum(h[:, None] - DEP, 0.0)
@@ -2054,7 +2093,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     if cave:                             # T107: nothing in front of the mouth (the way in)
         in_flight = lambda t: cave[0] - 0.25 < t < cave[1] + 0.25
     hidx = [i for i in rng.integers(0, rows, int(T * 9)) if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6) and gf[i] > 0.5]
-    if hidx:
+    if hidx and not dw:
         hz = h[hidx] - d1[hidx] * rng.uniform(0.6, 1.0, len(hidx))
         q = P[hidx] + N[hidx] * ((np.array([np.interp(z, Z[i], off[i]) for i, z in zip(hidx, hz)]) + 0.035) / U)[:, None]
         hw = world(np.array([N[i][0] for i in hidx]), np.array([N[i][1] for i in hidx]), np.zeros(len(hidx)), TILE_M)
@@ -2100,6 +2139,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     else:
         al = np.clip((1 - sk[None, :]) * 1.5 - 0.15, 0, 1) ** 1.3 * endfade[:, None]   # T108: (kn unused: the material)
         tn = np.ones(SD.shape + (3,)) * (0.72 + 0.28 * smooth(sk))[None, :, None]       # damp and dark under the face
+        if dw:                           # T134: the floor's dust and grit, in the dungeon's own tone
+            tn = tn * np.array(dw["scree"]) * 0.8
         parts.add("skirt", world(KXY[..., 0], KXY[..., 1], 0.004 + 0 * SD, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
                   "skirt", skirt_uv, np.concatenate([tn, al[..., None]], -1).reshape(-1, 4))
         for k in range(int(T * 9)):                  # scree, smaller and sparser further out
@@ -2110,12 +2151,12 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
             r = (0.04 + 0.22 * rng.random() ** 2.4) * (1 - 0.6 * out / reach[i])
             tg_ = np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05)
             rock_lump(parts, rng, "scree", P[i] + N[i] * (out + r / U * 0.5) + tg_, r)
-        ti = [i for i in rng.integers(0, rows, int(T * 12)) if rng.random() < endfade[i] and not (cave and in_flight(ts[i]))]
+        ti = [i for i in rng.integers(0, rows, int(T * 12)) if rng.random() < endfade[i] and not (cave and in_flight(ts[i])) and not dw]
         to = np.array([rng.uniform(0.15, 1.0) * reach[i] for i in ti])
         tp = P[ti] + N[ti] * to[:, None]
         tufts_and_pinks(parts, rng, world(tp[:, 0], tp[:, 1], np.zeros(len(ti)), TILE_M), shore, pinks=0.0)
     # tufts and sea pinks along the top edge
-    idx = rng.integers(0, len(ts), int(T * 16))
+    idx = rng.integers(0, len(ts), 0 if dw else int(T * 16))
     dd = rng.uniform(0.0, 0.07, len(idx))
     dd, idx = dd[gf[idx] > 0.5], idx[gf[idx] > 0.5]                  # T108
     sp = lip[idx] - N[idx] * dd[:, None]
@@ -2148,6 +2189,9 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
     inner = lambda t: not (top and top[0] < t < top[1]) and t > (1.0 if free[0] else 0.1) and t < T - (1.0 if free[1] else 0.1)
     lipk = sorted(k for k in PDIMS if not k.startswith(("plant_fern", "plant_shrub_sorrel")))   # T108: (sorrel: ~5 cm
     footk = sorted(k for k in PDIMS if not k.startswith("plant_shrub_sorrel"))                # leaves, blown up black)
+    dwk = spec.get("dw")
+    if dwk:                              # T134: no shrubs in a dungeon: roots from the lip, below
+        lipk = footk = []
     if lipk:
         t = rng.uniform(0.2, 0.9)
         while t < T:
@@ -2164,12 +2208,13 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
                     parts.plants.append((footk[int(rng.integers(len(footk)))], P[i] + N[i] * rng.uniform(0.12, 0.5)
                                          + tg[i] * rng.normal(0, 0.2), 0.0, rng.uniform(0.3, 0.85), rng.uniform(0, 2 * math.pi)))
             t += rng.uniform(0.9, 2.0)
-    for _ in range(int(T * (2.6 if not shore else 0))):            # creepers from the lip down the face
+    for _ in range(int(T * (2.6 if not shore else 0) * (0.5 if dwk else 1.0))):            # creepers from the lip down the face
         t = rng.uniform(0, T)
         if inner(t) and rng.random() < 0.75:
             i = idx(t)
             if clear(t):
-                parts.strands.append(("creeper", P[i], N[i], tg[i], h[i] - 0.03, rng.uniform(0.5, 0.62 * h[i])))
+                parts.strands.append(("root" if dwk else "creeper", P[i], N[i], tg[i], h[i] - 0.03,
+                                      rng.uniform(0.5, 0.62 * h[i]) * (1.3 if dwk else 1.0)))
     for _ in range(int(T * (14 if shore else 0))):                 # barnacle patches in the splash zone
         t = rng.uniform(0, T)
         if clear(t):
@@ -2201,6 +2246,8 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
         under = lambda t0, t1: min(flight_z(t, *spec["stair"], nfl) if stair[0] < t < stair[1] else 99.0
                                    for t in np.linspace(t0 - 0.2, t1 + 0.2, 12)) - 1.3 * H_M / nfl
     tiers = TIERS if H_M == H0 else TIERS_TALL           # T93e
+    if spec.get("dw"):                                   # T134: a wall of coursed, broken stone: smaller blocks
+        tiers = [(0.0, (0.75, 1.1), (-0.15, 0.1)), (0.34, (0.6, 0.9), (-0.3, -0.02)), (0.62, (0.5, 0.8), (-0.38, -0.08))]
     cave = spec.get("cave")
     arcs = arc_ranges(spec)                              # T108: in a corner only the round scan, no wider than 0.55
     in_arc = lambda t: any(a - 0.5 < t < b + 0.5 for a, b in arcs)   # tiles (rock_07 there made a slab shelf)
@@ -3234,7 +3281,7 @@ def drape(parts, rng):
         LC.extend([list(col) + [0.0]] * 4)
     for kind, g, n, tg, ztop, L in parts.strands:
         side = wdir(tg)
-        if kind == "creeper":
+        if kind in ("creeper", "root"):
             off, z = 0.0, ztop
             while z > max(0.05, ztop - L):
                 off += rng.normal(0, 0.012)
@@ -3243,6 +3290,8 @@ def drape(parts, rng):
                     near = 1.0 - (ztop - z) / L
                     for _ in range(int(3 + 4 * near)):
                         col = np.array([0.075, 0.13, 0.03]) * rng.uniform(0.75, 1.8)
+                        if kind == "root":                     # T134: a root: pale brown, thin, dark in the shade
+                            col = np.array([0.03, 0.022, 0.014]) * rng.uniform(0.6, 1.3)
                         leaf(loc + side * rng.normal(0, 0.05 + 0.07 * near) + np.array([0, 0, rng.normal(0, 0.025)]), nor,
                              rng.uniform(0.07, 0.13), col)
                 z -= 0.05
@@ -3292,6 +3341,9 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     shore = "shore_" in pid
     kind = "shore" if shore else "land"
     H_M = H_TALL if (pid.startswith("tall_") or base == "step_down") else H0     # T93e
+    dwn = dwall_of(pid)                               # T134
+    if dwn:
+        H_M = DW_H
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
     boulder = base in BOULDERS or base in CRAGS
     quay = base in QUAY
@@ -3311,7 +3363,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     elif boulder:
         parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind])
     else:
-        parts = build_cliff(base, CLIFFS[base], shore, disp, seed, dims[kind])
+        parts = build_cliff(base, dict(CLIFFS[base], dw=dwn) if dwn else CLIFFS[base], shore, disp, seed, dims[kind])
     allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
                           + ([parts.hedge_bounds] if hedge else []))
     sx = allv[:, 0] * PX_PER_M
@@ -3382,6 +3434,9 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         for m in bpy.data.materials:   # T99: one tone (TONES) on the sheet, the scans and the stones
             if m is not mats.get("wood"):
                 set_tone(m, tone)
+        if dwn:                        # T134: the dungeon's own stone
+            for m in bpy.data.materials:
+                grade_stone(m, DWALL[dwn])
         cells = footprint(parts, boulder)
         make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
         make_plants(parts)
@@ -3416,10 +3471,11 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     sharp.putalpha(img.getchannel("A"))
     if preview:
         return sharp
-    sharp.quantize(256, method=Image.Quantize.FASTOCTREE).save(os.path.join(OUT, "rock_%s_%d.png" % (pid, n)), optimize=True)
+    outd = piece_dir(pid)
+    sharp.quantize(256, method=Image.Quantize.FASTOCTREE).save(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), optimize=True)
     syy, sxx = np.nonzero(shadow > 0)
     s0x, s0y = max(0, sxx.min() - 1), max(0, syy.min() - 1)
-    props3d.shadow_image(shadow[s0y:syy.max() + 2, s0x:sxx.max() + 2]).save(os.path.join(OUT, "rockshadow_%s_%d.png" % (pid, n)), optimize=True)
+    props3d.shadow_image(shadow[s0y:syy.max() + 2, s0x:sxx.max() + 2]).save(os.path.join(outd, "rockshadow_%s_%d.png" % (pid, n)), optimize=True)
     print(pid, n, "%dx%d" % img.size, "%d rocks" % len(parts.rocks), flush=True)
     info = {"cells": cells, "o": (left - bx0, top - by0), "so": (left - s0x, top - s0y)}
     if hasattr(parts, "glass"):        # T98: the gate lantern's glass, in this image's pixels (lit at night, as T90's)
@@ -3433,9 +3489,47 @@ KEEP_FOOT = set(QUAY) | {"jetty_y"}    # T109: wear only, so the quay's and the 
 #                                     laid them (the rays found a cell or two more or less as the stones tilt and split)
 
 
+def piece_dir(pid):
+    """T134: the dungeons' walls live in the Warrens' theme folder (the Hollow Deep uses that theme too, for now)."""
+    from render_buildings import OUT
+    return os.path.join(OUT, "..", "warrens") if dwall_of(pid) else OUT
+
+
+def grade_stone(mat, dw):
+    """T134: multiplies a rock or soil material's colour by the dungeon's grade (the scans' grey becomes sandstone, or cold
+    green-black wet stone); fading ground layers and the plant cards keep their own."""
+    if not mat.use_nodes or mat.name.startswith(("plant", "foam", "grass", "wood")):
+        return
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None or not bsdf.inputs["Base Color"].links:
+        return
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    m = nt.nodes.new("ShaderNodeMix")
+    m.data_type, m.blend_type = "RGBA", "MULTIPLY"
+    sock(m.inputs, "Factor_Float").default_value = 1.0
+    nt.links.new(src, sock(m.inputs, "A_Color"))
+    sock(m.inputs, "B_Color").default_value = (*[c * dw["value"] for c in dw["grade"]], 1.0)
+    nt.links.new(sock(m.outputs, "Result_Color"), bsdf.inputs["Base Color"])
+    rough = bsdf.inputs["Roughness"]           # no glare off a scan (a wet stone shines a little, a dry one not at all)
+    mx = nt.nodes.new("ShaderNodeMath")
+    mx.operation = "MAXIMUM"
+    if rough.links:
+        nt.links.new(rough.links[0].from_socket, mx.inputs[0])
+    else:
+        mx.inputs[0].default_value = rough.default_value
+    mx.inputs[1].default_value = 0.92 - 0.4 * dw["damp"]
+    nt.links.new(mx.outputs[0], rough)
+
+
+def theme_of(pid):
+    return "warrens" if dwall_of(pid) else "saltmere"
+
+
 def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
     base = base_of(pid)
+    th = theme_of(pid)
     infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base))]
     cells = {}
     for inf in infos:
@@ -3444,24 +3538,24 @@ def render_piece(pid, disp, dims, anchors, tmp):
     xs, ys = [c[0] for c in cells], [c[1] for c in cells]
     mx0, my0, w, d = min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
     mask = "".join(cells.get((mx0 + i, my0 + j), ".") for j in range(d) for i in range(w))
-    old = anchors.get("saltmere/rockfoot_" + pid)
+    old = anchors.get(th + "/rockfoot_" + pid)
     if base in KEEP_FOOT and old and old[:2] == [w, d] and old[3:] == [mx0, my0] and old[2] != mask:
         print(pid, "keeps its footprint; the rays differ at", [(mx0 + i % w, my0 + i // w, a, b) for i, (a, b)
                                                            in enumerate(zip(old[2], mask)) if a != b], flush=True)
         mask = old[2]
     cx, cy = mx0 + (w - 1) / 2, my0 + (d - 1) / 2
-    for k in [k for k in anchors if k in ("saltmere/rock_" + pid, "saltmere/rockshadow_" + pid)
-              or k.startswith(("saltmere/rock_%s_" % pid, "saltmere/rockshadow_%s_" % pid))]:
-        if k[len("saltmere/rock_"):].rsplit("_", 1)[-1].isdigit() or k.endswith("_" + pid) or k.endswith("/rock_" + pid):
+    for k in [k for k in anchors if k in (th + "/rock_" + pid, th + "/rockshadow_" + pid)
+              or k.startswith((th + "/rock_%s_" % pid, th + "/rockshadow_%s_" % pid))]:
+        if k[len(th + "/rock_"):].rsplit("_", 1)[-1].isdigit() or k.endswith("_" + pid) or k.endswith("/rock_" + pid):
             del anchors[k]
     for n, inf in enumerate(infos):
         ox, oy = inf["o"]
-        anchors["saltmere/rock_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
+        anchors[th + "/rock_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
         ox, oy = inf["so"]
-        anchors["saltmere/rockshadow_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
+        anchors[th + "/rockshadow_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
         if "glass" in inf:
-            anchors["saltmere/rocklantern_%s_%d" % (pid, n)] = list(inf["glass"])
-    anchors["saltmere/rockfoot_" + pid] = [w, d, mask, mx0, my0]
+            anchors[th + "/rocklantern_%s_%d" % (pid, n)] = list(inf["glass"])
+    anchors[th + "/rockfoot_" + pid] = [w, d, mask, mx0, my0]
     print(pid, "foot %dx%d at %+d,%+d" % (w, d, mx0, my0), flush=True)
     for j in range(d):
         print("   ", mask[j * w:(j + 1) * w])
@@ -3506,10 +3600,15 @@ if __name__ == "__main__":
     photo(ROCK, kind="nor_gl")
     disp = sampler(photo(ROCK, kind="Displacement"))
     req = [a for a in sys.argv[1:] if not a.startswith("--")] or (HEDGE_ALL if "--hedges" in sys.argv else [])
+    if "--dwall" in sys.argv or "--dwall-draft" in sys.argv:              # T134: the dungeons' wall kits (--dwall-draft: a run, a corner and an end of each)
+        req = req or [n for n in DW_NAMES if "--dwall-draft" not in sys.argv or base_of(n) in ("run_x4", "corner_out", "end_r")]
     if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS or a in HEDGE for a in req):   # T97, T98, T100, T105:
         dims = {k: None for k in SCANS}                                                            # no scans
         if any(a in HEDGE for a in req):
             PDIMS.update(build_plants())                                                           # (T105: the plants)
+    elif req and all(dwall_of(a) for a in req):                                                    # T134: the land scans only
+        dims = {"land": build_library("land"), "shore": None}
+        PDIMS.update(build_plants())
     else:
         dims = {k: build_library(k) for k in SCANS}
         PDIMS.update(build_plants())

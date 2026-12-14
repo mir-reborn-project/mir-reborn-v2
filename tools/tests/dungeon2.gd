@@ -1,4 +1,4 @@
-# Second dungeon test (T73: the Hollow Deep goes down): Saltmere's door leads to floor 1, the Barrow Passage
+# Second dungeon test (T73: the Hollow Deep goes down; T133: 150x150 floors, a fourth, the Sunken Nave): Saltmere's door leads to floor 1, the Barrow Passage
 # (`hollow`); each floor's `>` leads to the next floor's `u` and its `<` back to the floor above's `v`; a path runs
 # from where you land to the stair down on every floor: the Ossuary (`hollow_2`), the Drowned Crypts (`hollow_3`:
 # water, the fewest torches, the darkest, more elites), then Vael's Chamber (`hollow_chamber`): the boss, a path to
@@ -11,6 +11,7 @@ const FLOORS := [
 	["hollow", ["gloom", "pup"]],
 	["hollow_2", ["barrow", "gloom"]],
 	["hollow_3", ["barrow", "gloom"]],
+	["hollow_4", ["barrow", "gloom"]],
 	["hollow_chamber", ["barrow", "pup", "hollow_mother"]],
 ]
 var fails: Array[String] = []
@@ -99,6 +100,12 @@ func _process(delta: float) -> bool:
 	for row: String in crypts["rows"]:
 		water += row.count("~")
 	check(water > 20, "the Drowned Crypts: %d water tiles" % water)
+	var nave: Dictionary = load("res://data/dungeons.gd").FLOORS["hollow_4"]
+	var nave_water := 0
+	for row: String in nave["rows"]:
+		nave_water += row.count("~")
+	check(float(nave["torch_chance"]) < float(crypts["torch_chance"]) and nave["ambient"].v < crypts["ambient"].v and nave_water > water,
+		"the Sunken Nave: darker than the Crypts and wetter (%d water tiles)" % nave_water)
 	print("PASS dungeon2" if fails.is_empty() else "FAIL dungeon2: %s" % [fails])
 	quit(0 if fails.is_empty() else 1)
 	return false

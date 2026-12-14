@@ -7,6 +7,7 @@ var g
 var t := 0.0
 var last_us := 0
 var frames := []
+var salt_ms := 0.0
 var started := false
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
@@ -21,7 +22,8 @@ func _process(delta: float) -> bool:
 			frames.append(0.0)
 			var t0 := Time.get_ticks_usec()
 			g.load_map("saltmere", "S")
-			print("load_map saltmere: %.1fms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+			salt_ms = (Time.get_ticks_usec() - t0) / 1000.0
+			print("load_map saltmere: %.1fms" % salt_ms)
 		return false
 	if not started:
 		started = true
@@ -38,5 +40,15 @@ func _process(delta: float) -> bool:
 		# Loose limit: shared CI machines vary a lot; this catches big regressions only.
 		var ok := avg < 8.0
 		print("%s logic budget: average %.2f ms per frame (limit 8 ms)" % ["PASS" if ok else "FAIL", avg])
-		quit(0 if ok else 1)
+		# T133: a 150x150 floor (the biggest of them) loads faster than Saltmere
+		var worst := 0.0
+		for id: String in g.Dungeons.FLOORS:
+			var f0 := Time.get_ticks_usec()
+			g.load_map(id, "S")
+			var ms := (Time.get_ticks_usec() - f0) / 1000.0
+			worst = maxf(worst, ms)
+			print("load_map %s: %.1fms" % [id, ms])
+		var fok := worst < salt_ms
+		print("%s floor loads: slowest %.1f ms against Saltmere's %.1f ms" % ["PASS" if fok else "FAIL", worst, salt_ms])
+		quit(0 if ok and fok else 1)
 	return false

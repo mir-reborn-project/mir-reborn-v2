@@ -18,7 +18,7 @@ var worst_tex := 0.0
 const TOP := 15
 var pngs: Array[String] = []
 var area_lines: Array[String] = []   # repeated before the verdict: CI's job log keeps a test's last 25 lines (tools/budget.py reads them)
-var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 14)], ["deep runs", Vector2i(-1, -1)], ["hollow", Vector2i(22, 27)], ["drowned crypts", Vector2i(50, 44)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
+var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(-1, -1)], ["deep runs", Vector2i(-1, -1)], ["cinder galleries", Vector2i(-1, -1)], ["hollow", Vector2i(-1, -1)], ["drowned crypts", Vector2i(-1, -1)], ["sunken nave", Vector2i(-1, -1)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -200,16 +200,15 @@ func _process(delta: float) -> bool:
 		quit(0 if ok else 1)
 		return false
 	if pending < 0 and t > 1.5 + step * 2.0:
-		if spots[step][0] == "warrens":
-			g.load_map("warrens", "S")
-		elif spots[step][0] == "deep runs":    # T72: floor 2's first room, from its start
-			g.load_map("warrens_2", "S")
-			spots[step][1] = g.player
-		elif spots[step][0] == "hollow":
-			g.load_map("hollow", "S")
-		elif spots[step][0] == "drowned crypts":    # T73: floor 3 among its pools
-			g.load_map("hollow_3", "S")
-		elif spots[step][0] == "vael chamber":    # T73: the Hollow Deep's base (the old "hollow" spot's room)
+		# T133: the floors are 150x150: each spot is 45 steps along the walk from its start to its stair down
+		var floors := {"warrens": "warrens", "deep runs": "warrens_2", "cinder galleries": "warrens_3", "hollow": "hollow", "drowned crypts": "hollow_3", "sunken nave": "hollow_4"}
+		if floors.has(spots[step][0]):
+			g.load_map(floors[spots[step][0]], "S")
+			for p: Dictionary in g.portals:
+				if p.get("stair", false) and p.get("down", true):
+					var path: PackedVector2Array = g.astar.get_point_path(g.markers["S"], p["tile"])
+					spots[step][1] = Vector2i(path[mini(45, path.size() - 1)])
+		if spots[step][0] == "vael chamber":    # T73: the Hollow Deep's base (the old "hollow" spot's room)
 			g.load_map("hollow_chamber", "S")
 		elif spots[step][0] == "inn":
 			g.load_map("inn", "S")

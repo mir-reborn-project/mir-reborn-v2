@@ -100,7 +100,7 @@ func _process(delta: float) -> bool:
 		next_at = t + 1.2
 		return false
 	# the Warrens: entrance hall, central cavern, boss chamber
-	var dungeon := [["d_entrance", Vector2i(5, 3), "warrens"], ["d_cavern", Vector2i(20, 14), "warrens"], ["d_deep", Vector2i(-1, -1), "warrens_2"], ["d_boss_room", Vector2i(20, 8), "warrens_den"]]
+	var dungeon := [["d_entrance", Vector2i(-1, -1), "warrens"], ["d_cavern", Vector2i(-1, -1), "warrens"], ["d_deep", Vector2i(-1, -1), "warrens_2"], ["d_boss_room", Vector2i(20, 8), "warrens_den"]]
 	var k: int = step - spots.size() - 4
 	if k < dungeon.size():
 		if g.map_id != dungeon[k][2]:    # T72: the Warrens go down; d_deep stands before floor 2's `>` (its gauntlet)
@@ -112,6 +112,10 @@ func _process(delta: float) -> bool:
 			return false
 		if dungeon[k][2] == "warrens_2":
 			dungeon[k][1] = deep_spot
+		elif dungeon[k][0] == "d_entrance":    # T133: the Upper Runs is a 150x150 floor: the entrance room, then 45 steps along the way down
+			dungeon[k][1] = g.markers["S"]
+		elif dungeon[k][0] == "d_cavern":
+			dungeon[k][1] = _along(g, 45)
 		if g.player != dungeon[k][1]:
 			put(dungeon[k][1])
 			next_at = t + 1.2
@@ -163,6 +167,15 @@ func _process(delta: float) -> bool:
 		return false
 	quit()
 	return false
+
+
+# T133: the tile `n` steps along the walk from the start to the stair down
+func _along(g, n: int) -> Vector2i:
+	for p: Dictionary in g.portals:
+		if p.get("stair", false) and p.get("down", true):
+			var path: PackedVector2Array = g.astar.get_point_path(g.markers["S"], p["tile"])
+			return Vector2i(path[mini(n, path.size() - 1)])
+	return g.markers["S"]
 
 
 # T72: a free tile a few steps from floor 2's `>`, inside the gauntlet's ring

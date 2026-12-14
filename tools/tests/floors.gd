@@ -165,7 +165,7 @@ func generated_floors() -> void:
 	g.god_mode = true
 	for id: String in g.world.Dungeons.FLOORS:
 		g.load_map(id, "S")
-		var up: Vector2i = stair(false)["tile"]
+		var up: Vector2i = g.markers["<"]      # (a first floor's `<` is Saltmere's door, not a stair)
 		var down: Vector2i = stair(true)["tile"]
 		var path: Array[Vector2i] = g.path_to(g.player, down)
 		check(not path.is_empty() and g.cheb(path[path.size() - 1] - down) <= 1, "%s: a way from the start to the stair down (%d steps)" % [id, path.size()])
@@ -174,5 +174,30 @@ func generated_floors() -> void:
 			if g.cheb(m["home"] - up) < 6:
 				near += 1
 		check(near == 0 and g.monsters.size() > 0, "%s: no spawn within 6 of the stair up (%d monsters)" % [id, g.monsters.size()])
-		# (its neighbours are T72/T73's maps, not there yet: the stair's target is only named here)
-		check(String(stair(true)["to"]) != id and String(stair(false)["to"]) != id, "%s: its stairs lead off the floor" % id)
+		# T133: 150x150, and no run under 2 wide: every open tile lies in a 2x2 block of open tiles
+		var rows: Array = g.world.Dungeons.FLOORS[id]["rows"]
+		var narrow := 0
+		for y in rows.size():
+			var row: String = rows[y]
+			for x in row.length():
+				if row[x] == "#" or row[x] == " ":
+					continue
+				var inb := false
+				for by in [y - 1, y]:
+					for bx in [x - 1, x]:
+						var all_open := true
+						for j in 2:
+							for i in 2:
+								var yy: int = by + j
+								var xx: int = bx + i
+								if yy < 0 or yy >= rows.size() or xx < 0 or xx >= (rows[yy] as String).length() or rows[yy][xx] == "#" or rows[yy][xx] == " ":
+									all_open = false
+						inb = inb or all_open
+				if not inb:
+					narrow += 1
+		check(rows.size() == 150 and (rows[0] as String).length() == 150 and narrow == 0, "%s: 150x150 (%dx%d), %d tiles in a run under 2 wide" % [id, (rows[0] as String).length(), rows.size(), narrow])
+		# (its neighbours are the other floors: the stair's target is only named here)
+		var off := true
+		for p: Dictionary in g.portals:
+			off = off and String(p["to"]) != id
+		check(off, "%s: its stairs lead off the floor" % id)

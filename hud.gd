@@ -309,6 +309,8 @@ func refresh() -> void:
 		var short: bool = g.hero_mp < g.abilities.mana_cost(id)
 		var sw: TextureProgressBar = sweeps[id]
 		sw.value = clampf(cl / maxf(0.01, g.abilities.cooldown_of(id)), 0.0, 1.0) if cl > 0.0 else 0.0
+		if id == "bind_drowned":   # T139: the rim is lit while his pool is open
+			sw.modulate = Color(0.7, 1.6, 1.4) if g.crew.pool_t > 0.0 else Color.WHITE
 		var fl = rings[id].get_meta("flash") if rings[id].has_meta("flash") else null
 		if not (fl is Tween and (fl as Tween).is_running()):
 			rings[id].modulate = Color(0.55, 0.6, 0.85, 0.85) if short or g.hero_dead else Color.WHITE

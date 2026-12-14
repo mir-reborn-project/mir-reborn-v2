@@ -370,6 +370,7 @@ func _process(delta: float) -> bool:
 	check(foe["hp"] < before_hp and float(foe["mark_t"]) > 5.0, "the salt eats the marked foe")
 	g.god_mode = false
 	g.clear_thralls()
+	_t139(spot)
 	tal.reset()
 	_t123(spot)
 	if fails.is_empty():
@@ -518,3 +519,38 @@ func _t123(spot: Vector2i) -> void:
 		m["alive"] = false
 		m["dots"] = []
 	tal.reset()
+
+
+# T139: the Captain's pool. The hero's second press jumps him back to where the Captain was raised.
+func _t139(spot: Vector2i) -> void:
+	g.skills.teach(["bind_drowned"])
+	g.abilities.clear()
+	g.hero_mp = 100
+	g.player = spot
+	g.clear_thralls()
+	check(g.use_ability("bind_drowned"), "the Captain called")
+	var cap = g.crew.captain()
+	check(cap != null and g.cheb(cap["pos"] - spot) == 1, "the Captain rises beside the hero")
+	var pool: Vector2i = g.crew.pool_tile
+	check(g.crew.pool_t > 2.9, "his pool is open")
+	for i in 20:
+		g.update_npcs(0.1)
+	check(g.crew.pool_t > 0.9, "the pool stays open as the seconds pass")
+	var cap_at: Vector2i = cap["pos"]
+	g.player = spot + Vector2i(0, 4) if g.tile_free(spot + Vector2i(0, 4)) else spot
+	var mp1: int = g.hero_mp
+	var cd1: float = g.abilities.left("bind_drowned")
+	check(g.use_ability("bind_drowned"), "the second press is used")
+	check(g.cheb(g.player - pool) <= 1 and g.player != cap_at, "the hero rises at the pool (Captain keeps his tile)")
+	check(cap["pos"] == cap_at, "the Captain is unmoved")
+	check(g.hero_mp == mp1 and is_equal_approx(g.abilities.left("bind_drowned"), cd1), "free: no mana, no new cooldown")
+	check(not g.use_ability("bind_drowned"), "a third press does nothing (cooling down)")
+	g.clear_thralls()
+	g.abilities.clear()
+	g.player = spot
+	g.use_ability("bind_drowned")
+	for i in 35:
+		g.update_npcs(0.1)
+	check(g.crew.pool_t == 0.0, "the pool is shut after 3 s")
+	check(not g.use_ability("bind_drowned"), "a press after 3 s is the cooldown")
+	g.clear_thralls()

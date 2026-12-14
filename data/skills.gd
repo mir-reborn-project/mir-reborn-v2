@@ -26,7 +26,7 @@ const ABILITIES := [
 	{"id": "bind_drowned", "name": "Drowned Captain", "class": "saltbinder", "mana": 20, "cooldown": 45.0, "duration": 40.0, "mult": 0.5,
 		"captain_hp": 0.6, "sailor_hp": 0.15, "sailor_mult": 0.35, "crew_max": 5, "raise_every": 4.0,
 		"taunt_every": 6.0, "taunt_range": 3, "taunt_time": 3.0,
-		"text": "The Drowned Captain rises from black water for 40 s, follows you and strikes for 50% of your damage. Every 4 s one of his drowned sailors rises (up to five; a new one when one falls), each striking for 35% of his. Every 6 s he roars: foes within 3 tiles turn on him. If he falls, his crew sinks with him. 45 s cooldown."},
+		"text": "The Drowned Captain rises from black water beside you for 40 s, follows you and strikes for 50% of your damage. Every 4 s one of his drowned sailors rises (up to five; a new one when one falls), each striking for 35% of his. Every 6 s he roars: foes within 3 tiles turn on him. If he falls, his crew sinks with him. 45 s cooldown. His pool stays open 3 s: press again to sink and rise from it, free (once)."},
 ]
 
 # The nine passives (SKILLS.md section 5's numbers). Each is a hook in main.gd.

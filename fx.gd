@@ -1280,6 +1280,16 @@ func raise_up(n: Dictionary, big: bool, emp: bool) -> void:
 		life(f, 0.2, 1.3, 0.7)
 
 
+# The Captain's pool held open (T139): the last frame of fx_pool lies on his tile for `t` s, then closes.
+func hold_pool(tile: Vector2i, t: float) -> void:
+	var at: Vector2 = game.grid_to_screen(Vector2(tile))
+	var pool := spr("pool", ground, at, Color(0.8, 0.9, 1.1, 0.9), false)
+	pool.hframes = 6
+	pool.frame = 5
+	pool.scale = Vector2.ONE * 0.42
+	life(pool, 1.0, maxf(0.1, t - 1.4), 0.4)
+
+
 # A crew member falls: he goes down in a splash of dark water and grave dust, bone chips scattering.
 func sink(n: Dictionary) -> void:
 	var at: Vector2 = game.grid_to_screen(n["draw"])

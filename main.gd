@@ -1951,6 +1951,9 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 func use_ability(id: String) -> bool:
 	if hero_dead:
 		return false
+	if id == "bind_drowned" and crew.can_jump():   # T139: a second press within 3 s, back to his pool
+		crew.jump()
+		return true
 	var cost: int = abilities.mana_cost(id)
 	if abilities.can_use(id) and hero_mp < cost:
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Not enough mana", Color(0.45, 0.65, 1.0))

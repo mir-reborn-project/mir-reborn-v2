@@ -127,8 +127,11 @@ func shooting() -> bool:
 func _stacks() -> void:
 	var sk = g.skills
 	var inv = g.inv
+	inv.hero_class = "sellsword"
+	inv.level = 15
 	inv.clear_bag()
 	sk.forget()
+	g.talents.reset()
 	sk.learn_all()
 	g.since_hit = 99.0
 	for _i in 5:

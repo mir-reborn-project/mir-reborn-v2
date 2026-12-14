@@ -1439,6 +1439,150 @@
   "note": "rules 1-2: even 2 px pen stroke with twig branches (gen_tiles.py crack), no broken lip or grit; reads as a twig",
   "verdict": "REVISE"
  },
+ "tiles/warrens/rock_dwall_hollow_corner_in.png": {
+  "date": "2026-12-14",
+  "hash": "3943bfc7dcb2",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_corner_out.png": {
+  "date": "2026-12-14",
+  "hash": "aa345d828de7",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_end_l.png": {
+  "date": "2026-12-14",
+  "hash": "e8fe7fcb4d30",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_end_r.png": {
+  "date": "2026-12-14",
+  "hash": "7ce6fea6fc29",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_opening_x.png": {
+  "date": "2026-12-14",
+  "hash": "b4abb4826754",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_opening_y.png": {
+  "date": "2026-12-14",
+  "hash": "5d722ab1a28f",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_run_x2.png": {
+  "date": "2026-12-14",
+  "hash": "d3c4477a91ff",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_run_x4.png": {
+  "date": "2026-12-14",
+  "hash": "8cea7eb5c9a7",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_run_y2.png": {
+  "date": "2026-12-14",
+  "hash": "420026089933",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_run_y4.png": {
+  "date": "2026-12-14",
+  "hash": "c9e7c730ddcd",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_stair_down.png": {
+  "date": "2026-12-14",
+  "hash": "25257ede3f16",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_hollow_stair_up.png": {
+  "date": "2026-12-14",
+  "hash": "53691b9f78ee",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_corner_in.png": {
+  "date": "2026-12-14",
+  "hash": "23c7b941497b",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_corner_out.png": {
+  "date": "2026-12-14",
+  "hash": "6c77c2178a24",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_end_l.png": {
+  "date": "2026-12-14",
+  "hash": "d6f4afd4a3a3",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_end_r.png": {
+  "date": "2026-12-14",
+  "hash": "2b818bd4a38a",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_opening_x.png": {
+  "date": "2026-12-14",
+  "hash": "fd77c5cfac46",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_opening_y.png": {
+  "date": "2026-12-14",
+  "hash": "4e91d7e3560a",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_run_x2.png": {
+  "date": "2026-12-14",
+  "hash": "eb6c3b8b3665",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_run_x4.png": {
+  "date": "2026-12-14",
+  "hash": "2e9bdf5edf3e",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_run_y2.png": {
+  "date": "2026-12-14",
+  "hash": "4a160a06c1b5",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_run_y4.png": {
+  "date": "2026-12-14",
+  "hash": "322175b4abf6",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_stair_down.png": {
+  "date": "2026-12-14",
+  "hash": "ebe15aeb4836",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/rock_dwall_warrens_stair_up.png": {
+  "date": "2026-12-14",
+  "hash": "983e6c88a8c2",
+  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
+  "verdict": "PASS"
+ },
  "tiles/warrens/wall_side.png": {
   "date": "2026-12-03",
   "hash": "e3acea5406da",

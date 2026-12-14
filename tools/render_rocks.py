@@ -130,7 +130,24 @@ CLIFFS = {
 # damp and mineral streaks climb to ~0.8 m. The stone is graded per dungeon: `grade` multiplies the scans' grey, `value` its
 # brightness, `damp` how wet the lower 0.8 m reads (roughness), `streak` the mineral streaks' colour.
 DW_H = 2.3
-DW_SET = ["run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r"]
+# T134's doorways: a run of 4 with an arched opening in it, `door` = (t from, t to (distance along the run, tiles), the
+# arch's crown m, kind): "open" a broken arch over a way through (its cells 'o': walkable, sorted as the piece; frame
+# tiles 1-2 of an x run, 1-2 of a y run), "up" a flight climbing into the dark, "down" a flight going down into it (the
+# stair's portal is the floor tile in front of its door, (1, 1) in the frame; its cells stay solid). Each arch is a ring
+# of worn voussoirs set in the face; the opening's is broken by its crown. Every door is a hole through the wall's depth
+# (DOOR_OPEN_DEEP behind the face); a stair's flight and the black beyond it stay within the wall's outline.
+CLIFFS["opening_x"] = dict(path=[_line((-.5, .5), (3.5, .5))], door=(1.0, 3.0, 2.05, "open"))
+CLIFFS["opening_y"] = dict(path=[_line((.5, 3.5), (.5, -.5))], door=(1.0, 3.0, 2.05, "open"))
+CLIFFS["stair_up"] = dict(path=[_line((-.5, .5), (3.5, .5))], door=(0.75, 2.25, 2.0, "up"))
+CLIFFS["stair_down"] = dict(path=[_line((-.5, .5), (3.5, .5))], door=(0.75, 2.25, 2.0, "down"))
+JOINS.update({"opening_x": JOINS["run_x4"], "stair_up": JOINS["run_x4"], "stair_down": JOINS["run_x4"],
+              "opening_y": JOINS["run_y4"]})
+DOOR_OPEN_DEEP = 0.85    # m: a door's reveal (the wall's depth, behind its face)
+DOOR_DEEP = 0.45 + DOOR_OPEN_DEEP      # m from the base line (RECESS + the reveal): the black at the back of a stair
+DOOR_RISE, DOOR_GOING = 0.19, 0.29     # m: a stair's step
+RING = 0.34              # m: a voussoir's depth from the arch's inside to its outside
+DW_SET = ["run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r",
+          "opening_x", "opening_y", "stair_up", "stair_down"]
 DW_TOP = 0.8                     # tiles: how far the rock's broken top reaches back before it fades to black
 DWALL = {
     "warrens": dict(grade=(1.0, 0.74, 0.5), value=0.8, damp=0.35, streak=(0.55, 0.3, 0.16), scree=(0.62, 0.5, 0.38)),
@@ -1975,6 +1992,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         step_ = np.floor(chip * 5) / 5
         gap = smooth((wsum(waves(rgw, 1, 3, 1.6, 3.0, 1.0), ts * TILE_M) - 0.55) / 0.2)       # a collapsed gap here and there
         h = np.where(w > 0.5, h - (0.42 * step_ + 0.5 * gap) * (np.minimum(ts, T - ts) > 0.6), h)
+    door = spec.get("door")              # T134: a doorway: the wall stands whole over it
+    if door:
+        h = np.where((ts > door[0] - 0.45) & (ts < door[1] + 0.45), np.maximum(h, H_M), h)
     h = np.maximum(h, 0.02)
     gf = smooth((h - 1.0) / 1.0) if shore else np.ones_like(h)   # T108 (owner, draft 2: "where a cliff or any texture
     # meets salt water the texture cannot be grass"): a shore face's grass and soil end where its lip comes down to the sea
@@ -1988,11 +2008,20 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         za = Z * (1 + wsum(waves(rng, 1, 6, 0.25, 1.0, 0.07), TM))
         q = (np.abs(xm) / ((cave[1] - cave[0]) / 2 * U)) ** 2.6 + (za / cave[2]) ** 2.2
         inside = smooth((1 - q) / 0.6)
+    if door:                             # T134: a round arch on upright jambs (a little worn), 0 outside it, 1 within
+        half = (door[1] - door[0]) / 2 * U
+        spring = door[2] - half
+        xm = (ts[:, None] - (door[0] + door[1]) / 2) * U + wsum(waves(rng, 2, 8, 0.15, 0.6, 0.012), TM, Z)
+        za = Z - spring
+        dist = np.where(za < 0, half - np.abs(xm), half - np.sqrt(xm ** 2 + np.maximum(za, 0) ** 2))
+        inside = smooth(dist / 0.07 + 0.5)
     bulge = wsum(waves(rng, 2, 14, 0.7, 3.2, 0.085), TM, Z) + wsum(waves(rng, 2, 12, 0.18, 0.6, 0.028), TM, Z)
     strata = -0.05 * ((Z / 0.46 + 0.12 * np.sin(Z * 3.1)) % 1.0) ** 1.5
     tex = (disp(phase[:, None] / 2, Z / TEX_M) - 0.5) * 0.16
     bulge = bulge * (1 - smooth((Z - (h[:, None] - 0.6)) / 0.5))     # a clean lip line: the ground behind it is the map's
     wander = -WANDER * U * w * np.clip(0.55 + wsum(waves(rng, 1, 5, 1.2, 4.0, 0.45), ts * U), 0, 1)
+    if door:                             # T134: the face runs straight across a door (its arch is set in it)
+        wander = wander * smooth(np.maximum(np.maximum(door[0] - ts, ts - door[1]), 0) / 0.6)
     off = -LEAN * Z + strata + tex + W * bulge - RECESS + wander[:, None]
     off = off + W * RECESS * 0.85 * (1 - smooth(Z / (0.55 * H_M / H0)))   # T108 (art lead:
     # the undercut read as a black slot): the foot runs out over the ground under the first course
@@ -2006,6 +2035,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     off -= 0.08 * smooth((Z - (h[:, None] - 0.15)) / 0.15) ** 2           # the lip rounds over
     if cave:                             # T107: walls, roof and back of the cave: the sheet pushed into the hill
         off = off - CAVE_DEEP * inside
+    if door:                             # T134: the reveal (an opening) or the passage (a stair) pushed into the wall
+        off = off - DOOR_OPEN_DEEP * inside
     XY = P[:, None, :] + N[:, None, :] * (off / U)[..., None]
     V = world(XY[..., 0], XY[..., 1], Z, TILE_M)
     uv = np.stack([np.repeat(phase[:, None], nv, 1), Z / 0.5], -1)      # T99: the scans' stone, ~1 m x 0.5 m a repeat
@@ -2036,8 +2067,13 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         tint = tint * (1 - 0.22 * (1 - smooth(Z / 0.35)))[..., None]
     if cave:                             # T107: darker the further in, near black at the back
         tint = tint * (0.06 + 0.94 * (1 - inside) ** 2.2)[..., None]
+    faces = grid_faces(len(ts), nv)
+    if door:                             # T134: the reveal shaded (darker over a stair), and the door a hole
+        tint = tint * (1 - (0.5 if door[3] == "open" else 0.8) * inside)[..., None]
+        fa = np.array(faces)
+        faces = fa[~(inside.ravel()[fa] > 0.98).all(1)].tolist()
     mixw = W * np.clip(wsum(waves(rng, 2, 8, 0.8, 2.5, 1.0), TM, Z) + 0.5, 0, 1)
-    parts.add("face", V.reshape(-1, 3), grid_faces(len(ts), nv), "rock", uv.reshape(-1, 2),
+    parts.add("face", V.reshape(-1, 3), faces, "rock", uv.reshape(-1, 2),
               np.concatenate([tint, wet[..., None]], -1).reshape(-1, 4), mixw.ravel(), "body")
 
     if cave:                             # T107: the cave's floor, dark earth running in under the arch
@@ -2096,6 +2132,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     in_flight = (lambda t: fl[0] + 0.5 - 0.3 < t < fl[1] + 0.5 + 0.3) if fl else (lambda t: False)
     if cave:                             # T107: nothing in front of the mouth (the way in)
         in_flight = lambda t: cave[0] - 0.25 < t < cave[1] + 0.25
+    if door:                             # T134: nor in front of a doorway
+        in_flight = lambda t: door[0] - 0.2 < t < door[1] + 0.2
     hidx = [i for i in rng.integers(0, rows, int(T * 9)) if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6) and gf[i] > 0.5]
     if hidx and not dw:
         hz = h[hidx] - d1[hidx] * rng.uniform(0.6, 1.0, len(hidx))
@@ -2150,7 +2188,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         for k in range(int(T * 9)):                  # scree, smaller and sparser further out
             i = int(rng.integers(0, rows))
             out = rng.uniform(0, 1) ** 1.6 * reach[i] + 0.02
-            if in_flight(ts[i]) and (out < FLIGHT_OUT + 0.15 or cave) or rng.random() > endfade[i]:
+            if in_flight(ts[i]) and (out < FLIGHT_OUT + 0.15 or cave or door) or rng.random() > endfade[i]:
                 continue
             r = (0.04 + 0.22 * rng.random() ** 2.4) * (1 - 0.6 * out / reach[i])
             tg_ = np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05)
@@ -2175,12 +2213,120 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims)
     end_heaps(parts, np.random.default_rng(seed + 53), spec, ts, P, N, T, h, free, dims, shore)     # T108 (own rng)
     dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore)
+    if door:
+        build_door(parts, np.random.default_rng(seed + 61), spec)
     for xy, hz, r in parts.rubble:                  # T134: lumps on the lip (lifted from the floor to the top)
         n0 = len(parts.list)
         rock_lump(parts, rng, "rubble", xy, r)
         for e in parts.list[n0:]:
             e[1][:, 2] += hz
     return parts
+
+
+def build_door(parts, rng, spec):
+    """T134: a doorway's built parts (its arched hole is build_cliff's): the arch, a ring of worn voussoirs (the
+    opening's broken by its crown: one gone, its neighbours slipped, two fallen below), and a stair's flight in worn
+    blocks of the same stone, climbing into the dark ("up") or going down into it ("down": the well's walls and a
+    holdout floor in front, so nothing below the floor shows through the game's own)."""
+    d0, d1, crown, kind = spec["door"]
+    U = parts.unit
+    half = (d1 - d0) / 2 * U
+    spring = crown - half
+    a, b = np.array(spec["path"][0][1], float), np.array(spec["path"][0][2], float)
+    tg = (b - a) / np.linalg.norm(b - a)                      # along the face (grid), screen-left to right
+    nrm = np.array([-tg[1], tg[0]])                           # out of the face, toward the floor
+    wv = lambda g: np.array([TILE_M * (g[0] - g[1]), -TILE_M * (g[0] + g[1]), 0.0])
+    unit = lambda v: v / np.linalg.norm(v)
+    T3, I3, Z3 = wv(tg) / U, -wv(nrm) / U, np.array([0.0, 0.0, 1.0])     # along, into the wall, up (world)
+    cg = a + tg * (d0 + d1) / 2
+    C = world(np.array(cg[0]), np.array(cg[1]), np.array(0.0), TILE_M)
+
+    def shade(base, wet=0.2):            # darker the further in (and the deeper down): the dark beyond the door
+        def f(V):
+            d = (V - C) @ I3
+            v = base * (0.03 + 0.97 * np.clip(1 - (d - RECESS * 0.6) / (DOOR_DEEP - RECESS * 0.6), 0, 1) ** 1.8) \
+                * np.exp(1.4 * np.minimum(V[:, 2], 0))
+            return np.stack([v, v, v * 0.97, np.full(len(V), wet)], 1)
+        return f
+    n = int(round(math.pi * half / 0.33)) | 1
+    key = n // 2
+    aw = math.pi * half / n / 2 - 0.012
+    for i in range(n):
+        if kind == "open" and i == key + 1:
+            continue
+        th = math.pi * (1 - (i + 0.5) / n)
+        rad = math.cos(th) * T3 + math.sin(th) * Z3
+        tan_ = math.sin(th) * T3 - math.cos(th) * Z3
+        drop = {key: 0.05, key + 2: 0.1}.get(i, 0.0) if kind == "open" else 0.0
+        g = rng.uniform(0.8, 1.0)
+        block(parts, rng, "vous", C + Z3 * (spring - drop) + I3 * rng.uniform(-0.015, 0.015) + T3 * rng.uniform(-0.01, 0.01),
+              rad, tan_, I3, half + rng.uniform(-0.012, 0.012), half + RING + rng.uniform(-0.04, 0.03), -aw, aw,
+              RECESS - 0.12 + rng.uniform(-0.03, 0.02), DOOR_DEEP - 0.05,
+              shade(g) if kind != "open" else [g, g, g * 0.97, 0.15], mat="box", cls="body", chamf=0.03, chip=0.04,
+              rough=0.006, step=0.05, ends=0.0, scale=lambda f, r0=half: ((r0 + RING * f) / r0, 1.0))
+    if kind == "open":                   # the missing voussoir and a chip of another, fallen below the gap (not solid)
+        for j, (tt, out, sz) in enumerate(((d1 - 0.35, -0.15, 1.0), (d1 + 0.15, 0.45, 0.6))):
+            yaw = rng.uniform(0, 2 * math.pi)
+            ax = math.cos(yaw) * T3 + math.sin(yaw) * I3
+            side = np.cross(Z3, ax)
+            p = a + tg * tt + nrm * out
+            o = world(np.array(p[0]), np.array(p[1]), np.array(0.0), TILE_M)
+            g = rng.uniform(0.75, 0.9)
+            block(parts, rng, "fallen", o, ax, side, unit(Z3 + side * rng.uniform(-0.25, 0.25)), -RING / 2 * sz, RING / 2 * sz,
+                  -0.17 * sz, 0.17 * sz, -0.02, 0.27 * sz, [g, g, g * 0.97, 0.1], mat="box", chamf=0.03, chip=0.05, rough=0.008,
+                  step=0.05, ends=0.0)
+        cells = []
+        for gy in range(-8, 9):
+            for gx in range(-8, 9):
+                q = np.array([gx, gy], float) - a
+                if d0 < q @ tg < d1 and -2.9 < q @ nrm < 0:
+                    cells.append((gx, gy))
+        parts.door_cells = cells
+        return
+    sh = shade(0.82, 0.35)
+    tread = lambda s0, b0, top: block(parts, rng, "tread", C, I3, -T3, Z3, s0, DOOR_DEEP + 0.05, -half + 0.03, half - 0.03,
+                                      b0, top, sh, mat="box", cls="body", chamf=0.025, chip=0.035, rough=0.005,
+                                      bulge={1: -0.012}, step=0.06, ends=0.0)
+    low = 0.0
+    if kind == "up":                     # from a step at the door, up into the dark
+        k = 0
+        while 0.12 + DOOR_GOING * k < DOOR_DEEP - 0.15:
+            tread(0.12 + DOOR_GOING * k, 0.0, DOOR_RISE * (k + 1))
+            k += 1
+    else:                                # the threshold, then down into the dark
+        tread(0.06, -0.3, 0.0)
+        s0, k = RECESS + 0.05, 1
+        while s0 < DOOR_DEEP - 0.1:
+            tread(s0, -DOOR_RISE * k - 0.45, -DOOR_RISE * k)
+            s0, k = s0 + DOOR_GOING, k + 1
+        low = -DOOR_RISE * k - 0.5
+        ss = np.linspace(RECESS - 0.1, DOOR_DEEP + 0.02, 6)
+        for sgn in (-1, 1):              # the well's sides below the floor
+            V = np.array([C + I3 * s_ + T3 * sgn * half + Z3 * z_ for s_ in ss for z_ in (0.02, low)])
+            parts.add("well", V, grid_faces(len(ss), 2), "rock", np.array([[s_ / 2, z_ / 2] for s_ in ss for z_ in (0, 1)]),
+                      sh(V), None, "body")
+    th = np.linspace(math.pi, 0, 15)     # the black at the back: the arch's shape, down to the well's foot
+    ring = [(-half, low)] + [(half * math.cos(t), spring + half * math.sin(t) + 0.04) for t in th] + [(half, low)]
+    V = np.array([C + I3 * (DOOR_DEEP + 0.03) + T3 * e_ * 1.03 + Z3 * z_ for e_, z_ in [(0.0, (low + spring) / 2)] + ring])
+    parts.add("dark", V, [[0, i, i + 1] for i in range(1, len(ring))], "rock", np.zeros((len(V), 2)),
+              np.tile([0.012, 0.012, 0.012, 0.0], (len(V), 1)), None, "body")
+    if kind == "up":
+        return
+    hw = half + 1.3                      # the floor in front of the door, held out (pass 1 only: render_passes)
+    V = np.array([C + I3 * s_ + T3 * e_ + Z3 * 0.001 for s_ in (-2.2, 0.06) for e_ in (-hw, hw)])
+    parts.add("holdout", V, [[0, 1, 3, 2]], "holdout")
+
+
+def holdout_mat():
+    """T134: a holdout surface: what lies behind it is cut out of the image (the game's own floor shows there)."""
+    import bpy
+    m = bpy.data.materials.new("holdout")
+    m.use_nodes = True
+    nt = m.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return m
 
 
 def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
@@ -2192,9 +2338,11 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
         stair = (spec["wood"][0] + 0.5, spec["wood"][0] + 0.5)
     if "cave" in spec:                   # T107: no bush or creeper across the mouth
         stair = (spec["cave"][0] - 0.3, spec["cave"][1] + 0.3)
+    if "door" in spec:                   # T134: no root across a doorway
+        stair = (spec["door"][0] - 0.3, spec["door"][1] + 0.3)
     idx = lambda t: min(len(ts) - 1, int(np.searchsorted(ts, t)))
     clear = lambda t: not (stair and stair[0] < t < stair[1])
-    top = (stair[0] - 0.9, stair[0] + 1.6) if stair else None          # T99: the flight's top, where it meets the lip
+    top = (stair[0] - 0.9, stair[0] + 1.6) if stair and "door" not in spec else None          # T99: the flight's top, where it meets the lip
     inner = lambda t: not (top and top[0] < t < top[1]) and t > (1.0 if free[0] else 0.1) and t < T - (1.0 if free[1] else 0.1)
     lipk = sorted(k for k in PDIMS if not k.startswith(("plant_fern", "plant_shrub_sorrel")))   # T108: (sorrel: ~5 cm
     footk = sorted(k for k in PDIMS if not k.startswith("plant_shrub_sorrel"))                # leaves, blown up black)
@@ -2262,6 +2410,7 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
     if spec.get("dw"):                                   # T134: a wall of coursed, broken stone: smaller blocks
         tiers = [(0.0, (0.75, 1.1), (-0.15, 0.1)), (0.34, (0.6, 0.9), (-0.3, -0.02)), (0.62, (0.5, 0.8), (-0.38, -0.08))]
     cave = spec.get("cave")
+    door = spec.get("door")
     arcs = arc_ranges(spec)                              # T108: in a corner only the round scan, no wider than 0.55
     in_arc = lambda t: any(a - 0.5 < t < b + 0.5 for a, b in arcs)   # tiles (rock_07 there made a slab shelf)
     roundest = max(names, key=lambda n: min(dims[n]) / max(dims[n]))
@@ -2299,7 +2448,8 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
                 k, hgt, r = k * q, hgt * q, r * q
                 tc = t + r * 0.9
             if hgt < 0.3 or tc - r < lo or tc + r > hi or (cave and tc + 0.55 * r > cave[0] and tc - 0.55 * r < cave[1]
-                                                           and z0 < cave[2] - 0.35):    # T107: the arch kept open
+                                                           and z0 < cave[2] - 0.35) or (   # T107: the arch kept open
+                    door and tc + 0.55 * r > door[0] - 0.12 and tc - 0.55 * r < door[1] + 0.12):    # T134: and the door's
                 t += 0.25
                 continue
             Pc, Nc, _ = at(tc)
@@ -2400,7 +2550,7 @@ def end_heaps(parts, rng, spec, ts, P, N, T, h, free, dims, shore):
         if shore:
             for _ in range(int(rng.integers(2, 5))):
                 parts.strands.append(("weed", c, n, tg, rng.uniform(0.12, 0.5) * min(1.0, hgt), rng.uniform(0.1, 0.25)))
-        else:
+        elif not spec.get("dw"):         # (T134: no tufts in a dungeon)
             ring = [c + np.array([math.cos(q), math.sin(q)]) * (dx + dy) / 4 * hgt / dz / U * rng.uniform(0.9, 1.3)
                     for q in rng.uniform(0, 2 * math.pi, 5)]
             tufts_and_pinks(parts, rng, np.array([world(np.array(q[0]), np.array(q[1]), np.array(0.0), TILE_M) for q in ring]),
@@ -2853,7 +3003,7 @@ def make(parts, mats):
             o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
 
 
-NOCAST = ("skirt", "shallows", "foam", "moss")
+NOCAST = ("skirt", "shallows", "foam", "moss", "holdout")
 # T108: the ground layers' ragged edges come from noise in the material, per pixel (vertex alpha over a coarse grid
 # broke into stripes and squares): kind -> (photo, noise scale /m, detail, how far the noise moves the edge,
 # the envelope's gain, its offset, the most opacity)
@@ -2944,6 +3094,8 @@ def footprint(parts, boulder):
         comps = [comps[0] | other | {c for c, v in cells.items() if v == "p"}] + [comp for comp in comps[1:] if comp is not other]
         comps = [comps[0]] + [comp for comp in comps[1:] if not comp & comps[0]]
     plank_links(cells)
+    for c in getattr(parts, "door_cells", []):       # T134: an opening's way through (walkable, sorted as the piece)
+        cells[c] = "o"
     for v_ in ("s", "p"):
         steps = [c for c, v in cells.items() if v == v_]
         if steps:                                     # T93e: the top step meets the lip: the cells behind it are walkable
@@ -3402,6 +3554,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         if mat in ("grass", "plant", "soil", "sand", "skirt", "shallows", "moss"):
             tint[:, :3] *= flat
     mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant", "soil", "sand", "skirt", "shallows", "moss")}
+    mats["holdout"] = holdout_mat()   # T134: the floor in front of a stair down (the game's own floor shows there)
     if ramp:                           # T98: the stakes' grain from the town's timber photo, greyed; stones of the rock photo
         from polyhaven import photo
         photo(WOOD_TEX, kind="nor_gl")

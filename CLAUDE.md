@@ -114,8 +114,8 @@ run's summary page, with "screenshots" and "test-logs" artifacts (kept one day),
 that can't download Godot can push and read the results through GitHub.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
-playthrough. Last baseline: `tools/budget.json` (the Quartermaster's; at T132: draw calls 111–274, texture memory 26–71 MB
-(82–85 in Saltmere, 40–42 in the dungeons before it), logic ~1.1 ms/frame, web build ~112 MB). Before it (CI run 119 at Gate 8, plus T37, T42 and T55): draw calls
+playthrough. Last baseline: `tools/budget.json` (the Quartermaster's; at T132, run 502: draw calls 106–280, texture memory
+26–72 MB (82–85 in Saltmere, 40–42 in the dungeons before it), logic 0.74 ms/frame, Saltmere loads ~300 ms, web build 112 MB). Before it (CI run 119 at Gate 8, plus T37, T42 and T55): draw calls
 190–290 (T61: each wall block is one mesh from `wall.gdshader`'s atlas, `world.gd` `build_wall_atlas`; the Hollow Deep went 337 → 205), texture memory ~23–44 MB (T42's
 ground arrays added ~6 MB a map), logic ~0.67 ms/frame, Saltmere loads
 ~130 ms, APK 40.8 MB, web build 62 MB (run 151).

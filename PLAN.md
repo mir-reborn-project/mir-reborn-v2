@@ -635,7 +635,8 @@ review asked two rounds of tap questions, then one on the Captain.
   out of the pool. "In a gauntlet scenario it enables you to run to the
   middle of the pack and jump out to the pool that still hasnt closed."
   The branch is not merged; T139 takes what fits from it.
-- **Order:** T139 and T140, then the dungeons rebuilt (T132–T138, Gate
+- **Order:** T139 and T140 (then T139b, the owner's sequence for the
+  pool, 2026-12-14), then the dungeons rebuilt (T132–T138, Gate
   16), the river valley, the owner's four ideas (Gate 17).
 - **Brought in:** T126's Log row, which never reached `main` (its last
   commit was pushed after PR #211 merged); the tap-to-read side record.
@@ -709,6 +710,84 @@ cards (T121–T127) and their rules are in `PLAN_ARCHIVE.md`.
   - Images: the bag with stacks, viewed once.
   - Files: `inventory.gd`, `inventory_ui.gd`, `shop_ui.gd`, `skills.gd`,
     `talent_ui.gd`, `tools/tests/stones.gd`, `CLAUDE.md`.
+
+- [ ] **T139b The Captain's pool, the right way round; Long Binding keeps him up** — model: Sonnet
+  (budget 50) — `sketch`
+  - Why (owner, 2026-12-14, after T139): T139 raises the Captain beside the hero
+    and opens the pool on his tile, so the jump back moves the hero one tile.
+    The owner's sequence:
+    1. the hero runs into a pack;
+    2. the Captain and crew walk slower (4.5 tiles a second against the
+       hero's ~5.5 steps; slower again on diagonal steps), so he trails,
+       often off screen;
+    3. a press: he sinks where he stands and rises on a free tile beside
+       the hero out of a second pool;
+    4. his first move is to bring his crew up on the nearest free tiles;
+    5. for 3 s the hero can sink and rise from the pool the Captain left;
+    6. so the hero can leave the fight while the crew holds it.
+    And: "have a talent point make him permanently up, resuming him is not
+    the way I want to play his build."
+  - The ring has two states (`main.use_ability`, `crew.gd`):
+    - **He is down:** a press raises him beside the hero, as today (20 mana,
+      45 s cooldown, the power move's three sailors). No pool opens.
+    - **He is up: the pool.** A press (no mana; its own 10 s cooldown,
+      `crew.pool_cd`; kill power is not spent on it):
+      - he sinks where he stands (`fx.sink`);
+      - he rises on the free tile nearest the hero (`fx.rise`);
+      - the sailors standing sink with him and rise round him on the
+        nearest free tiles: as many as stood, each keeping its HP (not a
+        fresh five, so Grasping Deep's "all five up" is not free);
+      - he roars as he rises (`taunt_t` 0): foes within 3 tiles turn on him
+        for 3 s, so the pack stays on him when the hero leaves;
+      - his old tile stays open as a pool for 3 s (`pool_tile`, `pool_t`,
+        `fx.hold_pool`), only if it is within 12 tiles of the hero (the
+        distance at which a lost thrall already steps out beside him);
+        past that he still comes, but no pool stays open.
+    - **The jump:** a press while that pool is open (free, once) sinks the
+      hero and raises him on the pool's tile, or the nearest free tile if it
+      is taken (T139's `crew.jump`, unchanged). He stays with the pack.
+    - While he is up, the ring shows the pool's cooldown, and its rim is
+      lit while the pool is open (T139's).
+  - **Long Binding** (Binding's row 2, a fork with Hard Crew; the id stays
+    `long_binding` so saves keep the point): "The Captain stays until he
+    falls." (was 20 s longer). `talents.gd` `thrall_time` gives no end.
+    If he falls, his crew sinks with him and the ring raises him again
+    once its 45 s from his last raise are up (simplest; today's rule).
+  - **He follows through a portal or a stair** while his time lasts (so
+    always with Long Binding): after `load_map`, he and the sailors that
+    stood rise beside the hero, each keeping its HP and the time left. A
+    save does not keep him; after loading, the first press raises him.
+  - **The Drowned Lord** (`SKILLS.md` section 8, `data/builds.gd`,
+    `tools/balance.py`) takes Long Binding in place of Hard Crew: it is the
+    Captain's build and the owner's way to play it. Weighed before writing
+    this card (`balance.py` on a copy, Long Binding as no end): boss 46.8 →
+    43.2 s, pack 16.9 s unchanged, toughness 1.14 → 1.02, power 1.07 →
+    1.06, every build still `fair`. Its weakness reads "ramp-up after he
+    falls" (was "5 s gap between Captains"). The model does not weigh the
+    jump (movement is not modelled); one sentence in section 9 says so.
+  - `SKILLS.md`: section 4's Captain row, section 5's Binding row,
+    section 8's Drowned Lord row, section 9's table (`--md`).
+  - `data/skills.gd` and `data/talents.gd`: the Captain's and Long
+    Binding's text say all of this.
+  - Test (`classes.gd`, `_t139` rewritten):
+    - raise him; move the hero 6 tiles from him; a press: he stands beside
+      the hero, the sailors that stood (as many, their HP) round him, the
+      foes within 3 tiles of him taunted, the pool open on his old tile;
+    - a second press within 3 s: the hero on the old tile, the Captain
+      unmoved; a third press does nothing; after 10 s a press moves him
+      again;
+    - with him 13 tiles away, a press brings him and opens no pool;
+    - with Long Binding he still stands after 120 s; without it he is gone
+      after 40 s;
+    - he and his crew come through a stair (`warrens` to `warrens_2`);
+    - `builds.gd` passes the Drowned Lord with Long Binding, and all tests
+      pass.
+  - Images: the hero at the old pool, the Captain and his crew in the pack,
+    viewed once.
+  - Files: `crew.gd`, `main.gd` (`use_ability`'s hook, a line after
+    `load_map`), `talents.gd`, `hud.gd`, `data/skills.gd`,
+    `data/talents.gd`, `data/builds.gd`, `tools/balance.py`, `SKILLS.md`,
+    `tools/tests/classes.gd`, `CLAUDE.md` (`crew.gd`'s line).
 
 ### The dungeons rebuilt (owner, Gate 14)
 

@@ -191,7 +191,7 @@ game's gems.
 | **Coal Garnet** | Scorch | 20 / 30 / 40% of each hit over 3 s | A scorched foe that dies bursts: the two beside it take what was left of the scorch. Pack clearing |
 | **Rime Pearl** | Chill, freeze | A foe's steps and bites 30 / 40 / 50% slower for 3 s; chilled three times within 3 s, it freezes for 1.0 / 1.5 / 2.0 s | Defence by control; bosses never freeze and their chill is halved |
 | **Thunder Egg** | Shock | 20 / 30 / 40% chance a hit arcs 60% of itself to another foe within 2 tiles | Spreads single-target abilities a little |
-| **Bloodstone** | Leech | 6 / 9 / 12% of the damage dealt heals you | Section 7's cap |
+| **Bloodstone** | Leech | 9 / 14 / 18% of the damage dealt heals you | Section 7's cap |
 | **Hagstone** | Ward | Casting raises a barrier of 5 / 8 / 12% of max HP for 5 s, at most once every 6 s | The only stone a self-buff (Iron Skin, Ash Ward, Brine Mend, Cinder Step) takes |
 
 ### Rules
@@ -250,8 +250,8 @@ and today's strips (`sketch`); T127 renders them.
 | Spoils of War | Sellsword's passive (12) | 4% of max HP a kill |
 | Blood Tithe | Saltbinder's Mending capstone | 10% of damage to the marked foe |
 
-**The cap:** all leech together (Bloodstones and the Fang) heals at most **2% of max HP a second**
-(about 4–5 HP a second at 15), so filling every socket with Bloodstones buys sustain, not immortality,
+**The cap:** all leech together (Bloodstones and the Fang) heals at most **3% of max HP a second**
+(about 6–7 HP a second at 15), so filling every socket with Bloodstones buys sustain, not immortality,
 and costs every status those sockets could hold. Blood Tithe and Spoils of War are outside the cap: they
 are what a build paid points or a lesson for. In the model every build carrying a Bloodstone reaches the
 cap in a pack fight, but the Duellist (1.5%) and the Drowned Lord (0.7%), whose stones sit in single blows.

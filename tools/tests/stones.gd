@@ -243,8 +243,8 @@ func _leech() -> void:
 	st.leech_bank = 1000.0
 	st.leech_acc = 0.0
 	ride("bloodstone_polished", m)
-	check(g.hero_hp == 22, "Bloodstone: 12%% of a hit of 100 heals 12 (%d)" % (g.hero_hp - 10))
-	# the cap: 2% of max HP a second, all leech together, however much is dealt
+	check(g.hero_hp == 28, "Bloodstone: 18%% of a hit of 100 heals 18 (%d)" % (g.hero_hp - 10))
+	# the cap: 3% of max HP a second, all leech together, however much is dealt
 	g.hero_hp = 1
 	st.leech_bank = 0.0
 	st.leech_acc = 0.0
@@ -252,7 +252,7 @@ func _leech() -> void:
 	for k in 300:
 		st.tick(1.0 / 60.0)
 		ride("bloodstone_polished", m, 400)
-	var cap: float = g.max_hp() * 0.02 * 5.0
+	var cap: float = g.max_hp() * 0.03 * 5.0
 	check(near(st.leeched - before, cap, 1.5), "the leech cap: %d healed in 5 s (cap %.1f)" % [st.leeched - before, cap])
 	# Den Mother's Fang: 4% of the Strike's damage
 	g.inv.equipped["weapon"] = "dens_fang"

@@ -59,11 +59,11 @@ STONES = {   # SKILLS.md section 6, by grade: rough, cut, polished
     "toadstone": [0.25, 0.35, 0.50],      # poison: this share of each hit over 5 s, doses stack (5 at most)
     "coal_garnet": [0.20, 0.30, 0.40],    # scorch: this share over 3 s; a scorched foe that dies bursts what is left on two beside it
     "thunder_egg": [0.20, 0.30, 0.40],    # shock: this chance to arc 60% of the hit to another foe
-    "bloodstone": [0.06, 0.09, 0.12],     # leech: this share of the ability's damage heals you
+    "bloodstone": [0.09, 0.14, 0.18],     # leech: this share of the ability's damage heals you
     "rime_pearl": [0.30, 0.40, 0.50],     # chill: bites this much slower for 3 s; 3 chilled hits in 3 s freeze
     "hagstone": [0.05, 0.08, 0.12],       # ward: a barrier of this share of max HP for 5 s, once every 6 s
 }
-LEECH_CAP = 0.02        # of max HP a second, all leech together
+LEECH_CAP = 0.03        # of max HP a second, all leech together
 
 # The nine builds (SKILLS.md section 8): talents (id: ranks, 14 points), the order the bot casts in, the
 # ability marked for kill power, and the stones (ability -> [(stone, grade 0-2)]; "basic" is the Strike's).

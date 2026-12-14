@@ -100,7 +100,7 @@ func _process(delta: float) -> bool:
 		next_at = t + 1.2
 		return false
 	# the Warrens: entrance hall, central cavern, boss chamber
-	var dungeon := [["d_entrance", Vector2i(5, 3), "warrens"], ["d_cavern", Vector2i(20, 14), "warrens"], ["d_deep", Vector2i(-1, -1), "warrens_2"], ["d_boss_room", Vector2i(20, 8), "warrens_den"]]
+	var dungeon := [["d_entrance", Vector2i(-2, -2), "warrens"], ["d_cavern", Vector2i(-3, -3), "warrens"], ["d_deep", Vector2i(-1, -1), "warrens_2"], ["d_boss_room", Vector2i(20, 8), "warrens_den"]]
 	var k: int = step - spots.size() - 4
 	if k < dungeon.size():
 		if g.map_id != dungeon[k][2]:    # T72: the Warrens go down; d_deep stands before floor 2's `>` (its gauntlet)
@@ -112,6 +112,10 @@ func _process(delta: float) -> bool:
 			return false
 		if dungeon[k][2] == "warrens_2":
 			dungeon[k][1] = deep_spot
+		elif dungeon[k][0] == "d_entrance":    # T133: the entrance room is generated; its start, then a room's width on
+			dungeon[k][1] = g.markers["S"]
+		elif dungeon[k][0] == "d_cavern":
+			dungeon[k][1] = g.dev_menu.near_tile(g.markers["S"], 14)
 		if g.player != dungeon[k][1]:
 			put(dungeon[k][1])
 			next_at = t + 1.2

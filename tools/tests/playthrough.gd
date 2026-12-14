@@ -107,11 +107,13 @@ func _process(delta: float) -> bool:
 	was_dead = g.hero_dead
 	if g.hero_dead:
 		return false
-	if phase == "fight" and g.map_id in ["warrens", "warrens_2"]:
+	if phase == "fight" and g.map_id in ["warrens", "warrens_2", "warrens_3"]:
 		# T72: the Warrens go down: walk each floor to its stair down, fighting what engages on the way
+		# T133: the floors are 150x150, so the Dev menu's teleport takes the hero past the first rooms (a walk would be minutes of CI)
 		if not descended.has(g.map_id):
 			descended.append(g.map_id)
 			print("%.1f on %s (deaths so far %d)" % [t, g.map_id, deaths])
+			g.dev_menu.put(g.dev_menu.near_tile(g.dev_menu.find_char(g.map_id, ">"), 14))
 		if g.hero_hp < 35:
 			if g.inv.potions < 3:
 				g.inv.potions = g.Inventory.BELT_MAX
@@ -193,7 +195,7 @@ func _process(delta: float) -> bool:
 			g.target = left[0]["tile"]
 	if phase == "exit" and g.map_id == "saltmere":
 		print("%.1f back in Saltmere at %s (return point %s)" % [t, g.player, g.markers["R"]])
-		print("PASS descent" if descended == ["warrens", "warrens_2"] else "FAIL descent: %s" % [descended])
+		print("PASS descent" if descended == ["warrens", "warrens_2", "warrens_3"] else "FAIL descent: %s" % [descended])
 		print("PASS playthrough")
 		for n in g.npcs:
 			if g.NPC_TYPES[n["kind"]].get("quest", "") == "hale":

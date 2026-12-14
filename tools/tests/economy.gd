@@ -2,6 +2,7 @@
 # Prints gold and XP per kill, the gold earned per level, and checks three targets.
 #   godot --headless --path . -s tools/tests/economy.gd
 extends SceneTree
+const Dungeons := preload("res://data/dungeons.gd")
 const Inventory := preload("res://inventory.gd")
 const Items := preload("res://data/items.gd")
 const Monsters := preload("res://data/monster_types.gd")
@@ -41,8 +42,9 @@ func xp_per_kill(type: String) -> float:
 # Average of the ordinary (non-boss) types on a map's spawn legend: [gold, xp].
 func tier(map_id: String) -> Array:
 	var types := []
-	for ch in Maps.MAPS[map_id]["spawns"]:
-		var ty: String = Maps.MAPS[map_id]["spawns"][ch]
+	var def: Dictionary = Maps.MAPS[map_id] if Maps.MAPS.has(map_id) else Dungeons.FLOORS[map_id]    # T133: floor 1s are generated
+	for ch in def["spawns"]:
+		var ty: String = def["spawns"][ch]
 		if not Monsters.TYPES[ty].get("boss", false):
 			types.append(ty)
 	var g := 0.0

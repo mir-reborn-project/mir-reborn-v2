@@ -18,7 +18,7 @@ var worst_tex := 0.0
 const TOP := 15
 var pngs: Array[String] = []
 var area_lines: Array[String] = []   # repeated before the verdict: CI's job log keeps a test's last 25 lines (tools/budget.py reads them)
-var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(20, 14)], ["deep runs", Vector2i(-1, -1)], ["hollow", Vector2i(22, 27)], ["drowned crypts", Vector2i(50, 44)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
+var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(-1, -1)], ["deep runs", Vector2i(-1, -1)], ["hollow", Vector2i(-1, -1)], ["drowned crypts", Vector2i(-1, -1)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)], ["cinder galleries", Vector2i(-1, -1)], ["sunken nave", Vector2i(-1, -1)]]
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -200,15 +200,25 @@ func _process(delta: float) -> bool:
 		quit(0 if ok else 1)
 		return false
 	if pending < 0 and t > 1.5 + step * 2.0:
+		# T133: the floors are generated 150x150 now; each spot is a room's width from its start (the Nave and Crypts among their pools)
 		if spots[step][0] == "warrens":
 			g.load_map("warrens", "S")
+			spots[step][1] = g.dev_menu.near_tile(g.player, 10)
 		elif spots[step][0] == "deep runs":    # T72: floor 2's first room, from its start
 			g.load_map("warrens_2", "S")
 			spots[step][1] = g.player
 		elif spots[step][0] == "hollow":
 			g.load_map("hollow", "S")
+			spots[step][1] = g.dev_menu.near_tile(g.player, 10)
 		elif spots[step][0] == "drowned crypts":    # T73: floor 3 among its pools
 			g.load_map("hollow_3", "S")
+			spots[step][1] = g.dev_menu.near_tile(g.dev_menu.find_char("hollow_3", "~"), 2)
+		elif spots[step][0] == "cinder galleries":    # T133: floor 3 of the Warrens, at its vents
+			g.load_map("warrens_3", "S")
+			spots[step][1] = g.dev_menu.near_tile(g.dev_menu.find_char("warrens_3", "*"), 2)
+		elif spots[step][0] == "sunken nave":    # T133: floor 4 of the Hollow Deep, among its pools
+			g.load_map("hollow_4", "S")
+			spots[step][1] = g.dev_menu.near_tile(g.dev_menu.find_char("hollow_4", "~"), 2)
 		elif spots[step][0] == "vael chamber":    # T73: the Hollow Deep's base (the old "hollow" spot's room)
 			g.load_map("hollow_chamber", "S")
 		elif spots[step][0] == "inn":

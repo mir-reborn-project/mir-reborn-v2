@@ -20,6 +20,7 @@ const Sprites := preload("res://data/sprites.gd")
 const Props := preload("res://data/props.gd")
 
 const Maps := preload("res://data/maps.gd")
+const Dungeons := preload("res://data/dungeons.gd")   # T133: floor 1 of each dungeon is generated
 const Interiors := preload("res://data/interiors.gd")
 const Gyms := preload("res://data/gyms.gd")
 const Elevation := preload("res://elevation.gd")
@@ -303,7 +304,7 @@ class Minimap extends Control:
 					continue
 				var pp := grid_to_mini(Vector2(pt) + Vector2(0.5, 0.5))
 				draw_circle(pp, 3.5, p["color"])
-				if full and Maps.MAPS.has(p["to"]) and Maps.MAPS[p["to"]].get("theme") != "saltmere":    # dungeon mouths and stairs, not house doors (T92: nor the inn)
+				if full and (Dungeons.FLOORS.has(p["to"]) or (Maps.MAPS.has(p["to"]) and Maps.MAPS[p["to"]].get("theme") != "saltmere")):    # dungeon mouths and stairs, not house doors (T92: nor the inn)
 					var lbl: String = p["label"]
 					var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 					var lp := pp + Vector2(-lw * 0.5, -9)
@@ -2455,9 +2456,12 @@ func tick_salt(delta: float) -> void:
 # T69: a save made out of town loads where it was made (a dungeon: at its entrance stair).
 func resume_position() -> void:
 	var sm: String = inv.saved_map
-	if sm == "" or sm == map_id and inv.saved_tile == player or not Maps.MAPS.has(sm):
+	if sm == "" or sm == map_id and inv.saved_tile == player or not (Maps.MAPS.has(sm) or Dungeons.FLOORS.has(sm)):
 		return
-	if Maps.MAPS[sm].has("mouth"):
+	if Dungeons.FLOORS.has(sm):    # T133: floor 1 of each dungeon is generated now; the deeper floors are not resumed
+		if Dungeons.FLOORS[sm].has("mouth"):
+			load_map(sm, "<")
+	elif Maps.MAPS[sm].has("mouth"):
 		load_map(sm, "<")
 	elif sm == "saltmere" and not (inv.saved_tile.x < 0 or inv.saved_tile.y < 0):
 		var t: Vector2i = inv.saved_tile

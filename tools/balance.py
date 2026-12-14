@@ -101,7 +101,7 @@ BUILDS = {
         prio=["bitter_mark", "brine_mend", "salt_charm"], mark="brine_mend",
         stones={"salt_charm": [("bloodstone", 2), ("rime_pearl", 1)], "brine_mend": [("hagstone", 1)]}),
     "Drowned Lord": dict(cls="saltbinder", axis="boss",
-        talents={"crews_might": 3, "hard_crew": 1, "swift_tide": 3, "grasping_deep": 1, "deep_brine": 3, "salt_circle": 1, "bitterness": 2},
+        talents={"crews_might": 3, "long_binding": 1, "swift_tide": 3, "grasping_deep": 1, "deep_brine": 3, "salt_circle": 1, "bitterness": 2},
         prio=["bind_drowned", "bitter_mark", "salt_charm", "brine_mend"], mark="bind_drowned",
         stones={"bind_drowned": [("rime_pearl", 2), ("coal_garnet", 1)], "salt_charm": [("bloodstone", 1)]}),
 }
@@ -259,7 +259,8 @@ class Fight:
             if self.power >= 5:
                 self.power = 0
         if ab == "bind_drowned":
-            self.crew = dict(life=AB[ab]["dur"] + (20 if r(self.b, "long_binding") else 0), sailors=0,
+            # T139b: Long Binding keeps him up until he falls (the model never lets him fall)
+            self.crew = dict(life=float("inf") if r(self.b, "long_binding") else AB[ab]["dur"], sailors=0,
                              raise_t=0.0, swing=[0.0], power=power)
             return
         if ab == "bitter_mark":

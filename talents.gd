@@ -356,8 +356,11 @@ func thrall_mult() -> float:
 	return float(SkillData.find("bind_drowned")["mult"]) * (1.0 + total("thrall_dmg") / 100.0) * rf
 
 
-func thrall_time() -> float:   # Long Binding
-	return float(SkillData.find("bind_drowned")["duration"]) + (num("long_binding", "time") if has("long_binding") else 0.0)
+const FOREVER := 1.0e9   # T139b: Long Binding keeps the Captain up until he falls (spawn_npc's own "life" for the town's folk)
+
+
+func thrall_time() -> float:   # Long Binding (T139b: no end)
+	return FOREVER if has("long_binding") else float(SkillData.find("bind_drowned")["duration"])
 
 
 func crew_hp() -> float:   # Hard Crew

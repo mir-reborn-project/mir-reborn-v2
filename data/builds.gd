@@ -44,7 +44,7 @@ const BUILDS := {
 		"prio": ["bitter_mark", "brine_mend", "salt_charm"], "mark": "brine_mend",
 		"stones": {"salt_charm": [["bloodstone", 2], ["rime_pearl", 1]], "brine_mend": [["hagstone", 1]]}},
 	"drowned_lord": {"name": "Drowned Lord", "class": "saltbinder", "axis": "boss",
-		"talents": [["crews_might", 3], ["hard_crew", 1], ["swift_tide", 3], ["grasping_deep", 1], ["deep_brine", 3], ["salt_circle", 1], ["bitterness", 2]],
+		"talents": [["crews_might", 3], ["long_binding", 1], ["swift_tide", 3], ["grasping_deep", 1], ["deep_brine", 3], ["salt_circle", 1], ["bitterness", 2]],
 		"prio": ["bind_drowned", "bitter_mark", "salt_charm", "brine_mend"], "mark": "bind_drowned",
 		"stones": {"bind_drowned": [["rime_pearl", 2], ["coal_garnet", 1]], "salt_charm": [["bloodstone", 1]]}},
 }

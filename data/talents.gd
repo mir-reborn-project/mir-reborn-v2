@@ -70,7 +70,7 @@ const TREES := [
 	# The Drowned Captain's tree (owner, 2026-12-03; crew.gd).
 	{"id": "binding", "name": "Binding", "class": "saltbinder", "talents": [
 		{"id": "crews_might", "name": "Crew's Might", "row": 1, "stat": "thrall_dmg", "per": 10, "max": 3, "text": "The Captain and his crew +10% a rank."},
-		{"id": "long_binding", "name": "Long Binding", "row": 2, "fork": true, "max": 1, "time": 20.0, "text": "The Captain stays 20 s longer."},
+		{"id": "long_binding", "name": "Long Binding", "row": 2, "fork": true, "max": 1, "text": "The Captain stays until he falls. If he falls, the ring raises him again once its 45 s from his last raise are up."},
 		{"id": "hard_crew", "name": "Hard Crew", "row": 2, "fork": true, "max": 1, "hp": 1.5, "taunt_every": 4.0, "text": "The crew has half as much HP again and the Captain roars every 4 s."},
 		{"id": "swift_tide", "name": "Swift Tide", "row": 3, "stat": "raise_sooner", "per": 1.0, "max": 3, "text": "A sailor rises 1 s sooner a rank (4 s to 1 s)."},
 		{"id": "grasping_deep", "name": "Grasping Deep", "row": 4, "max": 1, "mult": 0.2, "range": 3, "slow_time": 1.2, "text": "With all five sailors up, drowned hands grab from the floor at every foe within 3 tiles of a sailor: 20% of your damage each second, and half speed."},

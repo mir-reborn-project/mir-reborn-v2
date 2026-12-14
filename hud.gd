@@ -306,9 +306,14 @@ func refresh() -> void:
 	tonic_art.modulate = Color(0.45, 0.6, 1.6) if inv.tonics > 0 and not busy else Color(0.25, 0.3, 0.4, 0.8)
 	for id: String in ability_buttons:
 		var cl: float = g.abilities.left(id)
+		var full: float = g.abilities.cooldown_of(id)
 		var short: bool = g.hero_mp < g.abilities.mana_cost(id)
+		if id == "bind_drowned" and g.crew.up():   # T139b: while he is up the ring is his pool: its cooldown, no mana
+			cl = g.crew.pool_cd
+			full = float(g.crew.spec()["pool_cd"])
+			short = false
 		var sw: TextureProgressBar = sweeps[id]
-		sw.value = clampf(cl / maxf(0.01, g.abilities.cooldown_of(id)), 0.0, 1.0) if cl > 0.0 else 0.0
+		sw.value = clampf(cl / maxf(0.01, full), 0.0, 1.0) if cl > 0.0 else 0.0
 		if id == "bind_drowned":   # T139: the rim is lit while his pool is open
 			sw.modulate = Color(0.7, 1.6, 1.4) if g.crew.pool_t > 0.0 else Color.WHITE
 		var fl = rings[id].get_meta("flash") if rings[id].has_meta("flash") else null

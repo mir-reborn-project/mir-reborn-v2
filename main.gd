@@ -1097,7 +1097,10 @@ func rebuild_map_lights() -> void:
 			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1})
 
 
-func load_map(id: String, at) -> void: world.load_map(id, at)
+func load_map(id: String, at) -> void:
+	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
+	world.load_map(id, at)
+	crew.follow(kept)
 
 
 # Maps a sprite's local space onto the ground: a pixel h px above the sprite's
@@ -1954,6 +1957,8 @@ func use_ability(id: String) -> bool:
 	if id == "bind_drowned" and crew.can_jump():   # T139: a second press within 3 s, back to his pool
 		crew.jump()
 		return true
+	if id == "bind_drowned" and crew.up():   # T139b: while he is up the ring is his pool: no mana, its own cooldown
+		return crew.come()
 	var cost: int = abilities.mana_cost(id)
 	if abilities.can_use(id) and hero_mp < cost:
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -140), "Not enough mana", Color(0.45, 0.65, 1.0))

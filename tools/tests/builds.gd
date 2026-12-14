@@ -155,6 +155,8 @@ func _play(delta: float) -> void:
 		apart = 0.0
 	if g.cast_t <= 0.0:
 		for ab: String in Builds.BUILDS[id]["prio"]:
+			if ab == "bind_drowned" and g.crew.up():
+				continue    # T139b: while he is up the ring is his pool (movement): the bot leaves it, as balance.py does
 			if g.skills.knows(ab) and g.abilities.can_use(ab) and g.hero_mp >= g.abilities.mana_cost(ab) and g.use_ability(ab):
 				break
 

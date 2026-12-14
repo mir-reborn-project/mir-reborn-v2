@@ -9,6 +9,11 @@ extends RefCounted
 # Monsters can hurt the crew: a taunted one goes for the Captain, and one with a crew member beside it and the
 # hero out of reach bites that one (main.update_monsters reads aim_for, resolve_tell calls bite). The Captain
 # falling ends the binding: his crew sinks with him. Bone Link and stacking debuffs are the next round.
+# T139b (owner, 2026-12-14): the ring has two states. He is down: a press raises him beside the hero. He is
+# up: a press (no mana, its own `pool_cd`, data/skills.gd) sinks him where he trails and raises him beside the
+# hero with the sailors that stood, roaring; the tile he left stays open as a pool for `pool_open` s (if within
+# `pool_reach` of the hero), and a press while it is open sinks the hero and raises him there (`jump`), so the
+# crew holds the fight he leaves. He and his crew follow through a stair or a portal (main.load_map: `keep`, then `follow`).
 
 const Data := preload("res://data/talents.gd")
 const SkillData := preload("res://data/skills.gd")   # T121: the Captain's row
@@ -22,7 +27,7 @@ var taunt_t := 0.0
 var hands_t := 0.0
 var pool_t := 0.0           # T139: seconds his pool stays open (the hero's way back to it)
 var pool_tile := Vector2i.ZERO
-const POOL_OPEN := 3.0
+var pool_cd := 0.0          # T139b: the pool press's own cooldown while he is up
 
 
 func _init(g) -> void:
@@ -67,11 +72,9 @@ func free_tile_near(c: Vector2i, r: int) -> Vector2i:
 func call_captain(empowered: bool) -> void:
 	clear()
 	var s := spec()
-	var at := free_tile_near(game.player, 1)    # T139: the nearest free tile; his pool stays open 3 s
+	var at := free_tile_near(game.player, 1)    # T139: the nearest free tile (T139b: no pool opens)
 	spawn("captain", at, game.talents.thrall_time(), float(s["captain_hp"]) * game.max_hp() * game.talents.crew_hp(), 1.0, empowered)
-	pool_tile = at
-	pool_t = POOL_OPEN
-	game.fx.hold_pool(at, POOL_OPEN)
+	pool_cd = 0.0
 	raise_t = game.talents.raise_every() * 0.5
 	taunt_t = 1.0
 	hands_t = 0.0
@@ -80,9 +83,57 @@ func call_captain(empowered: bool) -> void:
 			raise_sailor(true)
 
 
+# He is up (T139b): the ring is his pool, not a new call.
+func up() -> bool:
+	return captain() != null and not game.hero_dead
+
+
+# A press while he is up (T139b): he sinks where he stands and rises on the free tile nearest the hero, the
+# sailors that stood sinking with him and rising round him (as many, each keeping its HP), and he roars as he
+# rises. The tile he left stays open as a pool for `pool_open` s if it lies within `pool_reach` of the hero (as far
+# as a lost thrall already steps out beside him); past that he still comes. No mana; `pool_cd` s before the next.
+func come() -> bool:
+	var cap = captain()
+	if cap == null or game.hero_dead or pool_cd > 0.0:
+		return false
+	var s := spec()
+	var old: Vector2i = cap["pos"]
+	var near: bool = game.cheb(old - game.player) <= int(s["pool_reach"])
+	var crew_up := sailors()
+	for n: Dictionary in [cap] + crew_up:
+		game.fx.sink(n)
+	var at := free_tile_near(game.player, 1)
+	if at == game.player:
+		return false
+	_move(cap, at)
+	game.fx.rise(cap, true, false)
+	for sl: Dictionary in crew_up:
+		var st := free_tile_near(at, 1)
+		if st != at:
+			_move(sl, st)
+			game.fx.rise(sl, false, false)
+	taunt_t = 0.0    # he roars as he rises: foes within `taunt_range` turn on him (tick)
+	pool_cd = float(s["pool_cd"])
+	pool_t = 0.0
+	if near:
+		pool_tile = old
+		pool_t = float(s["pool_open"])
+		game.fx.hold_pool(old, pool_t)
+	return true
+
+
+func _move(n: Dictionary, to: Vector2i) -> void:
+	n["pos"] = to
+	n["draw"] = Vector2(to)
+	n["busy"] = false
+	n["victim"] = null
+	(n["path"] as Array).clear()
+	n["shot_t"] = 0.9    # a moment to come up out of the water before the first blow
+
+
 # A second press of the ring while the pool is open (T139, owner: "more like castling in chess"): the hero
 # sinks where he stands and rises from the pool, on the nearest free tile if the Captain holds it. Free: no
-# mana, no cooldown. Once a call.
+# mana, no cooldown. Once a pool.
 func can_jump() -> bool:
 	return pool_t > 0.0 and captain() != null and not game.hero_dead
 
@@ -133,9 +184,41 @@ func clear() -> void:
 	pool_t = 0.0
 
 
+# T139b: through a stair or a portal (main.load_map) he and the sailors that stood come too, each keeping its HP
+# and the time left. `keep` before the map goes, `follow` once the hero stands on the new one. A save keeps none.
+func keep() -> Array:
+	refresh()
+	if captain() == null or game.hero_dead:
+		return []
+	var out: Array = []
+	for n: Dictionary in [captain()] + sailors():
+		if n.has("hp") and n.has("mult"):    # raised by the ring (the Dev menu's spawned figures carry none)
+			out.append({"kind": n["kind"], "life": n["life"], "hp": n["hp"], "hp_max": n["hp_max"], "mult": n["mult"]})
+	return out if not out.is_empty() and out[0]["kind"] == "captain" else []
+
+
+func follow(kept: Array) -> void:
+	list.clear()     # load_map freed every NPC
+	pool_t = 0.0
+	if kept.is_empty():
+		return
+	var at: Vector2i = game.player
+	for k: Dictionary in kept:
+		var t := free_tile_near(game.player if k["kind"] == "captain" else at, 1)
+		if t == game.player or (k["kind"] != "captain" and t == at):
+			continue
+		var n := spawn(k["kind"], t, float(k["life"]), float(k["hp"]), float(k["mult"]), false)
+		n["hp_max"] = k["hp_max"]
+		if k["kind"] == "captain":
+			at = t
+	if captain() == null:
+		clear()
+
+
 # Called by main.update_npcs every frame.
 func tick(delta: float) -> void:
 	pool_t = maxf(0.0, pool_t - delta)
+	pool_cd = maxf(0.0, pool_cd - delta)
 	if list.is_empty():
 		return
 	refresh()

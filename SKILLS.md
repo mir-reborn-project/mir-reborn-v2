@@ -163,7 +163,7 @@ it matters. Their damage arrives late and lasts long (Lingering Salt), so they l
 |---|---|---|---|
 | Salt Charm | 120% to a foe within 6 tiles | 2 s | 5 |
 | Brine Mend | Heal 25% of max HP over 5 s | 15 s | 12 |
-| The Drowned Captain | As today (`crew.gd`): he strikes for 50% of your damage, a sailor every 4 s up to five at 35% of his, his roar turns foes within 3 tiles on him every 6 s; 40 s | 45 s | 20 |
+| The Drowned Captain | As today (`crew.gd`): he strikes for 50% of your damage, a sailor every 4 s up to five at 35% of his, his roar turns foes within 3 tiles on him every 6 s; 40 s. While he is up the ring is his pool (T139b): a press, free, 10 s cooldown, sinks him where he stands and raises him beside you with the sailors that stood (their HP kept), roaring (foes within 3 tiles turn on him); his old tile stays open 3 s if it was within 12 tiles, and a second press sinks you there. He follows you through stairs and portals | 45 s | 20 |
 | **Bitter Mark** (new) | Mark a foe within 6 tiles for 8 s: it takes 20% more from every source (you, the crew, your stones) and the salt eats it, 25% a second | 12 s | 10 |
 
 | Passive | What it does |
@@ -176,7 +176,7 @@ it matters. Their damage arrives late and lasts long (Lingering Salt), so they l
 |---|---|---|---|---|
 | **Charms** (Salt Charm) | Sharp Salt: Salt Charm +15% a rank | **Marsh Rot**: the charm rots its foe for 25% of the hit over 4 s / **Salt Shards**: the charm bursts, three foes beside the target take 60% | Quick Hand: its cooldown −0.15 s a rank | **Creeping Blight**: when a foe dies under your damage over time, what was left of it creeps on to the two nearest foes within 2 tiles |
 | **Mending** (Brine Mend, Bitter Mark) | Deep Brine: Brine Mend heals +3% of max HP a rank | **Salt Circle**: take 40% less while it heals / **Quick Mend**: it heals over 3 s and its cooldown is 3 s shorter | Bitterness: Bitter Mark +5% a rank (20% → 35%) | **Blood Tithe**: 10% of all damage dealt to your marked foe heals you (yours and the crew's) |
-| **Binding** (the Captain) | Crew's Might: the Captain and crew +10% a rank | **Long Binding**: the Captain stays 20 s longer / **Hard Crew**: the crew has half as much HP again and he roars every 4 s | Swift Tide: a sailor rises 1 s sooner a rank (4 s → 1 s) | **Grasping Deep** (as today) |
+| **Binding** (the Captain) | Crew's Might: the Captain and crew +10% a rank | **Long Binding**: the Captain stays until he falls / **Hard Crew**: the crew has half as much HP again and he roars every 4 s | Swift Tide: a sailor rises 1 s sooner a rank (4 s → 1 s) | **Grasping Deep** (as today) |
 
 ## 6. Stones
 
@@ -272,7 +272,7 @@ the ones `balance.py` weighs and the Dev menu loads.
 | **Battle-mage** | Ward (Burning Ward, Rekindle) + Flame (Wide Ring) | Flashfire: polished Bloodstone, cut Rime Pearl; Ash Ward: cut Hagstone; Firebolt: cut Coal Garnet | Ash Ward always up, mana as a second life, dies once in 90 s and walks away | Toughest Ashcaller | Damage; long fights drain it |
 | **Blight** | Charms (Marsh Rot, Creeping Blight) + Mending (Quick Mend) | Salt Charm: polished Toadstone, cut Coal Garnet | Charm everything, kite, watch the rot creep from the dead to the living | Packs, safely; strong on bosses too | Nothing until the rot lands; no leech |
 | **Tidewarden** | Mending (Salt Circle, Blood Tithe) + Charms (Salt Shards) | Salt Charm: polished Bloodstone, cut Rime Pearl; Brine Mend: cut Hagstone | Mark, drain, mend; never in danger | Toughest Saltbinder | Slowest Saltbinder |
-| **Drowned Lord** | Binding (Hard Crew, Grasping Deep) + Mending (Salt Circle) | The Captain: polished Rime Pearl, cut Coal Garnet; Salt Charm: cut Bloodstone | The crew holds the line, frozen; you mark and charm from behind | Bosses (the game's fastest) | Ramp-up; 5 s gap between Captains |
+| **Drowned Lord** | Binding (Long Binding, Grasping Deep) + Mending (Salt Circle) | The Captain: polished Rime Pearl, cut Coal Garnet; Salt Charm: cut Bloodstone | The crew holds the line, frozen; you mark and charm from behind | Bosses (the game's fastest) | Ramp-up after he falls |
 
 ## 9. Balance
 
@@ -290,17 +290,19 @@ the ones `balance.py` weighs and the Dev menu loads.
 
 ### Today's model (`python3 tools/balance.py --md`)
 
-| Build | Class | For | Boss s | Pack s | Toughness | Leech %HP/s | Power | |
+| Build | Class | For | Boss s | Pack s | Toughness | Leech %HP/s | Power |  |
 |---|---|---|---|---|---|---|---|---|
-| Reaper | sellsword | pack | 69.7 | 10.4 | 1.18 | 2.0 | 1.12 | fair |
-| Anvil | sellsword | tough | 81.9 | 18.3 | 1.73 | 2.0 | 1.00 | fair |
-| Duellist | sellsword | boss | 52.6 | 18.3 | 0.85 | 1.5 | 0.91 | fair |
-| Sniper | ashcaller | boss | 53.4 | 11.8 | 0.74 | 2.0 | 1.01 | fair |
-| Pyre | ashcaller | pack | 66.1 | 6.6 | 0.69 | 2.0 | 1.11 | fair |
-| Battle-mage | ashcaller | tough | 89.3 | 13.3 | 0.93 | 2.0 | 0.87 | fair |
-| Blight | saltbinder | pack | 50.1 | 10.4 | 0.77 | 0.0 | 1.08 | fair |
-| Tidewarden | saltbinder | tough | 79.9 | 22.6 | 1.33 | 2.0 | 0.86 | fair |
-| Drowned Lord | saltbinder | boss | 46.8 | 16.9 | 1.19 | 0.7 | 1.09 | fair |
+| Reaper | sellsword | pack | 69.7 | 10.4 | 1.23 | 3.0 | 1.13 | fair |
+| Anvil | sellsword | tough | 81.9 | 18.3 | 1.74 | 3.0 | 1.00 | fair |
+| Duellist | sellsword | boss | 52.6 | 18.3 | 0.89 | 2.3 | 0.92 | fair |
+| Sniper | ashcaller | boss | 53.4 | 11.8 | 0.78 | 3.0 | 1.02 | fair |
+| Pyre | ashcaller | pack | 66.1 | 6.6 | 0.72 | 3.0 | 1.12 | fair |
+| Battle-mage | ashcaller | tough | 89.3 | 13.3 | 0.95 | 3.0 | 0.88 | fair |
+| Blight | saltbinder | pack | 50.1 | 10.4 | 0.73 | 0.0 | 1.06 | fair |
+| Tidewarden | saltbinder | tough | 79.9 | 22.6 | 1.34 | 3.0 | 0.86 | fair |
+| Drowned Lord | saltbinder | boss | 43.2 | 16.9 | 1.02 | 1.1 | 1.06 | fair |
+
+The model does not weigh the Captain's pool (T139b: him brought to you, your jump back to where he stood): movement is not modelled.
 
 Stones matter without deciding everything: without them the attacking builds' fights run 10–40% longer,
 except the Blight's pack clear, which takes twice as long (Creeping Blight carries the stones' poison and

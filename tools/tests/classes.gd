@@ -236,7 +236,7 @@ func _process(delta: float) -> bool:
 	g.clear_thralls()
 	check(g.use_ability("bind_drowned") and g.hero_mp == 10, "the Drowned Captain called for 20 mana")
 	var cap = g.crew.captain()
-	check(cap != null and absf(float(cap["life"]) - 60.0) < 0.1, "the Captain rises for 60 s (Long Binding)")
+	check(cap != null and float(cap["life"]) > 1.0e8, "the Captain stays until he falls (Long Binding, T139b)")
 	check(cap != null and g.cheb(cap["pos"] - g.player) >= 1 and g.cheb(cap["pos"] - g.player) <= 3, "his water opens clear of the caster (dist %d)" % g.cheb(cap["pos"] - g.player))
 	check(is_equal_approx(g.talents.thrall_mult(), 0.55), "crew damage 50%% +10%% = %.2f" % g.talents.thrall_mult())
 	for i in 240:
@@ -285,8 +285,9 @@ func _process(delta: float) -> bool:
 	check(g.crew.list.is_empty() and g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the Captain falls and his crew sinks with him")
 	g.hero_mp = 30
 	g.abilities.clear()
+	tal.ranks.erase("long_binding")
 	g.use_ability("bind_drowned")
-	g.update_npcs(61.0)
+	g.update_npcs(41.0)
 	g.update_npcs(0.1)
 	check(g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the crew sinks after its time")
 	g.hero_mp = 30
@@ -373,6 +374,7 @@ func _process(delta: float) -> bool:
 	_t139(spot)
 	tal.reset()
 	_t123(spot)
+	_t139b_stair()
 	if fails.is_empty():
 		print("PASS captain")
 	if fails.is_empty():
@@ -521,36 +523,134 @@ func _t123(spot: Vector2i) -> void:
 	tal.reset()
 
 
-# T139: the Captain's pool. The hero's second press jumps him back to where the Captain was raised.
+# A free tile exactly `r` tiles from `c` (Vector2i(-1, -1) if none).
+func ring_tile(c: Vector2i, r: int) -> Vector2i:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t := c + Vector2i(dx, dy)
+			if maxi(absi(dx), absi(dy)) == r and t.x >= 0 and t.y >= 0 and t.x < g.map_w and t.y < g.map_h and g.tile_free(t):
+				return t
+	return Vector2i(-1, -1)
+
+
+func crew_up() -> Array:
+	return g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"])
+
+
+# T139b: the Captain's pool, the right way round. He is down: a press raises him beside the hero, no pool. He is
+# up: a press (no mana, 10 s) brings him and the sailors that stood to the hero, roaring, and leaves his old tile
+# open 3 s; a press then jumps the hero back there. Long Binding keeps him up until he falls.
 func _t139(spot: Vector2i) -> void:
+	var tal = g.talents
+	tal.ranks = {}
 	g.skills.teach(["bind_drowned"])
 	g.abilities.clear()
+	g.hero_dead = false
+	g.god_mode = true
 	g.hero_mp = 100
 	g.player = spot
+	g.draw_grid = Vector2(spot)
 	g.clear_thralls()
-	check(g.use_ability("bind_drowned"), "the Captain called")
+	check(g.use_ability("bind_drowned") and g.hero_mp == 80, "the Captain called for 20 mana")
 	var cap = g.crew.captain()
-	check(cap != null and g.cheb(cap["pos"] - spot) == 1, "the Captain rises beside the hero")
-	var pool: Vector2i = g.crew.pool_tile
-	check(g.crew.pool_t > 2.9, "his pool is open")
-	for i in 20:
-		g.update_npcs(0.1)
-	check(g.crew.pool_t > 0.9, "the pool stays open as the seconds pass")
+	check(cap != null and g.cheb(cap["pos"] - spot) == 1 and g.crew.pool_t == 0.0, "he rises beside the hero; no pool opens")
+	g.crew.raise_sailor(false)
+	g.crew.raise_sailor(false)
+	var hps: Array = []
+	for sl: Dictionary in g.crew.sailors():
+		sl["hp"] = int(sl["hp"]) - 3 - hps.size()    # hurt, so a fresh sailor would show
+		hps.append(sl["hp"])
+	hps.sort()
+	check(hps.size() == 2, "two sailors up")
+	var old: Vector2i = cap["pos"]
+	var far := ring_tile(old, 6)
+	check(far.x >= 0, "a free tile 6 from him")
+	g.player = far
+	g.draw_grid = Vector2(far)
+	var foe: Dictionary = {}
+	var ft := ring_tile(far, 2)
+	if ft.x >= 0:
+		foe = g.spawn_monster("fox", ft)
+	check(not foe.is_empty(), "a fox 2 from the hero")
+	foe["hp"] = 100000
+	foe["engaged"] = false
+	foe["taunt_t"] = 0.0
+	check(g.use_ability("bind_drowned") and g.hero_mp == 80, "he is up: a press is his pool, no mana")
+	check(g.cheb(cap["pos"] - g.player) == 1, "he stands beside the hero (dist %d)" % g.cheb(cap["pos"] - g.player))
+	var now: Array = []
+	var round_him := true
+	for sl: Dictionary in g.crew.sailors():
+		now.append(sl["hp"])
+		round_him = round_him and g.cheb(sl["pos"] - cap["pos"]) <= 2
+	now.sort()
+	check(now == hps and round_him, "the sailors that stood rise round him, their HP kept (%s, %s)" % [now, hps])
+	check(g.crew.pool_t > 2.9 and g.crew.pool_tile == old, "his old tile open as a pool")
+	g.update_npcs(0.05)
+	check(float(foe["taunt_t"]) > 0.0 and is_same(g.crew.aim_for(foe), cap), "he roars as he rises: the fox within 3 turns on him")
 	var cap_at: Vector2i = cap["pos"]
-	g.player = spot + Vector2i(0, 4) if g.tile_free(spot + Vector2i(0, 4)) else spot
-	var mp1: int = g.hero_mp
-	var cd1: float = g.abilities.left("bind_drowned")
-	check(g.use_ability("bind_drowned"), "the second press is used")
-	check(g.cheb(g.player - pool) <= 1 and g.player != cap_at, "the hero rises at the pool (Captain keeps his tile)")
-	check(cap["pos"] == cap_at, "the Captain is unmoved")
-	check(g.hero_mp == mp1 and is_equal_approx(g.abilities.left("bind_drowned"), cd1), "free: no mana, no new cooldown")
-	check(not g.use_ability("bind_drowned"), "a third press does nothing (cooling down)")
+	check(g.use_ability("bind_drowned") and g.player == old, "a second press within 3 s: the hero on the old tile")
+	check(cap["pos"] == cap_at, "the Captain unmoved")
+	check(g.hero_mp == 80, "the jump is free")
+	check(not g.use_ability("bind_drowned"), "a third press does nothing")
+	for i in 101:
+		g.update_npcs(0.1)
+	check(g.use_ability("bind_drowned") and g.crew.pool_cd > 9.0 and g.cheb(cap["pos"] - g.player) == 1, "after 10 s a press moves him again")
+	g.crew.pool_cd = 0.0
+	g.crew.pool_t = 0.0     # that press opened a pool: let it close
+	var away := ring_tile(g.player, 13)
+	check(away.x >= 0, "a free tile 13 from the hero")
+	cap["pos"] = away
+	cap["draw"] = Vector2(away)
+	check(g.use_ability("bind_drowned") and g.cheb(cap["pos"] - g.player) == 1 and g.crew.pool_t == 0.0, "13 tiles away: he comes, no pool opens")
+	g.kill_monster(foe, false)
+	# Long Binding: no end
 	g.clear_thralls()
 	g.abilities.clear()
-	g.player = spot
+	g.hero_mp = 100
+	tal.ranks = {"long_binding": 1}
 	g.use_ability("bind_drowned")
-	for i in 35:
-		g.update_npcs(0.1)
-	check(g.crew.pool_t == 0.0, "the pool is shut after 3 s")
-	check(not g.use_ability("bind_drowned"), "a press after 3 s is the cooldown")
+	g.update_npcs(120.0)
+	g.update_npcs(0.1)
+	check(g.crew.captain() != null, "with Long Binding he still stands after 120 s")
 	g.clear_thralls()
+	g.abilities.clear()
+	g.hero_mp = 100
+	tal.ranks = {}
+	g.use_ability("bind_drowned")
+	g.update_npcs(40.1)
+	g.update_npcs(0.1)
+	check(crew_up().is_empty(), "without it he is gone after 40 s")
+	g.clear_thralls()
+	g.god_mode = false
+
+
+# T139b: he and the sailors that stood come down a stair (the Warrens' `>` to warrens_2), each keeping its HP.
+func _t139b_stair() -> void:
+	g.inv.hero_class = "saltbinder"
+	g.talents.ranks = {"long_binding": 1}
+	g.skills.teach(["bind_drowned"])
+	g.hero_dead = false
+	g.god_mode = true
+	g.load_map("warrens", ">")
+	g.abilities.clear()
+	g.hero_mp = 100
+	g.use_ability("bind_drowned")
+	g.crew.raise_sailor(false)
+	g.crew.raise_sailor(false)
+	var was: Array = []
+	for n: Dictionary in crew_up():
+		n["hp"] = int(n["hp"]) - 2
+		was.append(n["kind"] + str(n["hp"]))
+	was.sort()
+	var p: Dictionary = g.map_def["portals"][">"]
+	g.load_map(p["to"], p["at"])     # what the stair does (main.gd's portal step)
+	var now: Array = []
+	var by := true
+	for n: Dictionary in crew_up():
+		now.append(n["kind"] + str(n["hp"]))
+		by = by and g.cheb(n["pos"] - g.player) <= 3
+	now.sort()
+	check(g.map_id == "warrens_2" and was.size() == 3 and now == was and by, "he and his crew come down the stair, their HP kept (%s, %s)" % [now, was])
+	check(g.crew.captain() != null and float(g.crew.captain()["life"]) > 1.0e8, "his time comes with him")
+	g.clear_thralls()
+	g.god_mode = false

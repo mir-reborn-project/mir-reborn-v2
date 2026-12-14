@@ -1,6 +1,6 @@
 {
- "card": "T132",
- "run": 502,
+ "card": "T134",
+ "run": 508,
  "date": "2026-12-14",
  "areas": {
   "town plaza": {
@@ -20,20 +20,20 @@
    "tex": 63.0
   },
   "barrows": {
-   "calls": 211,
+   "calls": 198,
    "tex": 64.0
   },
   "warrens": {
-   "calls": 227,
+   "calls": 224,
    "tex": 26.0
   },
   "deep runs": {
-   "calls": 188,
+   "calls": 185,
    "tex": 26.0
   },
   "hollow": {
-   "calls": 280,
-   "tex": 27.0
+   "calls": 277,
+   "tex": 28.0
   },
   "drowned crypts": {
    "calls": 216,
@@ -52,9 +52,9 @@
    "tex": 32.0
   }
  },
- "logic": 0.74,
- "load": 295.8,
- "web": 112,
+ "logic": 1.33,
+ "load": 510.2,
+ "web": 113,
  "history": [
   {
    "card": "T99",
@@ -222,6 +222,13 @@
    "run": 502,
    "date": "2026-12-14",
    "calls": 280,
+   "tex": 72.0
+  },
+  {
+   "card": "T134",
+   "run": 508,
+   "date": "2026-12-14",
+   "calls": 277,
    "tex": 72.0
   }
  ]

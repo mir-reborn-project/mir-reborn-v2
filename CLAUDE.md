@@ -575,6 +575,17 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (coursed under worn, dished treads), the gates' posts and lintel (pegged, iron straps, a brace on each leaf), the
   platforms (leaning, lashed X braces, plank floor), the boardwalk (`WALK_LIGHT` 3.3, no kerb) and the jetty
   (`JETTY_LIFT`, piles leaning) are made of it. The rampart's runs and stakes (`stake`) are T98's, unchanged.
+- Dungeon wall kit (T134): `render_rocks.py` `DWALL`/`DW_SET`, `dwall_<dungeon>_<id>` (`--dwall` all 40 renders, ~15 min
+  here; `--dwall-draft` a run, a corner and an end): the rock kit's cliff (`build_cliff` with `spec["dw"]`: its camera, sun,
+  rays, `JOINS` and `chain`), 2.3 m (`DW_H`, 110 px), no turf: a stepped, broken top fading back `DW_TOP` to black, roots
+  from the lip and rubble on it, damp, moss and mineral streaks to 0.8 m, no tufts; the scans graded per dungeon
+  (`grade_stone`: the Warrens warm sandstone, the Hollow Deep green-black wet stone). Pieces: the runs (3 variants), the
+  corners and ends, and the doors (`door` = t range, crown, kind; `build_door`): `opening_x`/`opening_y` (a 2-tile way
+  through, its cells `'o'`, under a ring of worn voussoirs broken by its crown) and `stair_up`/`stair_down` (an arched
+  door on frame tile 1 of an x run, a short flight up or down to black; a `holdout_mat` floor in front of the stair down;
+  the stair's portal is the floor tile in front, (1, 1) in the frame). Both kits are in `tiles/warrens/` (the Hollow Deep
+  uses the Warrens' theme until T136), anchors `warrens/rock_dwall_*`. `gym_dwall` (`tools/gym_dwall.py`) chains every
+  piece of both; shots `GYM=gym_dwall SHOT_WAIT=4 hills_preview.gd` (`tools/mockups/t134_kit.png`). T135 lays them.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

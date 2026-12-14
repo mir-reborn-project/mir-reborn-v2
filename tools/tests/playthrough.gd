@@ -10,6 +10,7 @@ var deaths := 0
 var was_dead := false
 var phase := "warrens"
 var last_log := 0.0
+var floor_t0 := 0.0
 var descended: Array = []   # T72: the floors the bot has walked down
 var gate_at = null       # T98: the rampart's gate the walk to the cave leaves the town by
 var fb_m = null          # monster struck by the Cleave test
@@ -107,11 +108,32 @@ func _process(delta: float) -> bool:
 	was_dead = g.hero_dead
 	if g.hero_dead:
 		return false
-	if phase == "fight" and g.map_id in ["warrens", "warrens_2"]:
+	if phase == "fight" and g.map_id in ["warrens", "warrens_2", "warrens_3"]:
 		# T72: the Warrens go down: walk each floor to its stair down, fighting what engages on the way
+		# (T133: the floors are 150x150, a walk of minutes of CI each: past its first room the hero is carried, as the
+		# Dev menu's Go does, to 8 tiles short of the stair down, where the gauntlet waits)
 		if not descended.has(g.map_id):
 			descended.append(g.map_id)
+			floor_t0 = t
 			print("%.1f on %s (deaths so far %d)" % [t, g.map_id, deaths])
+		if floor_t0 > 0.0 and t - floor_t0 > 12.0:
+			floor_t0 = -1.0
+			var dn := Vector2i(-1, -1)
+			for p: Dictionary in g.portals:
+				if p.get("stair", false) and p.get("down", true):
+					dn = p["tile"]
+			var spot := dn
+			for d in range(8, 20):
+				for k in 64:
+					var cand: Vector2i = dn + Vector2i(roundi(cos(k * 0.098) * d), roundi(sin(k * 0.098) * d))
+					if spot == dn and g.tile_free(cand) and not g.astar.get_point_path(dn, cand).is_empty():
+						spot = cand
+			g.player = spot
+			g.draw_grid = Vector2(spot)
+			g.target = spot
+			g.moving = false
+			g.attack_target = null
+			print("%.1f carried past the first room to %s on %s" % [t, spot, g.map_id])
 		if g.hero_hp < 35:
 			if g.inv.potions < 3:
 				g.inv.potions = g.Inventory.BELT_MAX
@@ -193,7 +215,7 @@ func _process(delta: float) -> bool:
 			g.target = left[0]["tile"]
 	if phase == "exit" and g.map_id == "saltmere":
 		print("%.1f back in Saltmere at %s (return point %s)" % [t, g.player, g.markers["R"]])
-		print("PASS descent" if descended == ["warrens", "warrens_2"] else "FAIL descent: %s" % [descended])
+		print("PASS descent" if descended == ["warrens", "warrens_2", "warrens_3"] else "FAIL descent: %s" % [descended])
 		print("PASS playthrough")
 		for n in g.npcs:
 			if g.NPC_TYPES[n["kind"]].get("quest", "") == "hale":

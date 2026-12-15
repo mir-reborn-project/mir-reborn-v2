@@ -1761,9 +1761,11 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
             "Hair": "hair-color.png.001"},
     # draft 1 "a young man in a T-shirt": grey with silt; the art lead ("near-black", "an ordinary clothed man, not caked
     # in silt"): lighter, a dried mud's cracked grain over all of him, caked to the waist, pale dried silt in large patches
-    "grade": (0.5, 0.55, 1.25), "tint": (0.93, 0.9, 0.8), "fur": ("dry_mud_field_001", 2.5, 1.0, 2.2),
-    "marks": [("Z", 0.55, 0.12, (0.45, 0.37, 0.24), 1.0, 4.0), ("Z", -1.0, 0.0, (0.56, 0.53, 0.45), 0.9, 2.4),
-              ("Z", -1.0, 0.0, (0.2, 0.19, 0.15), 0.35, 6.0)],
+    "grade": (0.5, 0.95, 1.25), "tint": (0.96, 0.9, 0.76), "fur": ("dry_mud_field_001", 2.5, 1.0, 2.2),
+    "marks": [("Z", 0.55, 0.12, (0.55, 0.4, 0.2), 1.0, 4.0), ("Z", -1.0, 0.0, (0.62, 0.55, 0.36), 0.85, 2.4),
+              ("Z", -1.0, 0.0, (0.2, 0.19, 0.15), 0.35, 6.0),
+              ("Z", -1.0, 0.0, (0.24, 0.36, 0.13), 0.6, 7.0), ("Z", -1.0, 0.0, (0.52, 0.26, 0.12), 0.45, 5.0)],
+    # owner, draft 7: "More colour on salt grubbler": ochre silt, green weed streaks and rust stains, more saturation,
     "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
               "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
               "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3}},   # no clip for it

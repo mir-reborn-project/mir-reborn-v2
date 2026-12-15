@@ -587,6 +587,20 @@ locally to see them. Every green push also publishes a web build to the owner's 
   the stair's portal is the floor tile in front, (1, 1) in the frame). Both kits are in `tiles/warrens/` (the Hollow Deep
   uses the Warrens' theme until T136), anchors `warrens/rock_dwall_*`. `gym_dwall` (`tools/gym_dwall.py`) chains every
   piece of both; shots `GYM=gym_dwall SHOT_WAIT=4 hills_preview.gd` (`tools/mockups/t134_kit.png`). T135 lays them.
+- The walls laid (T135): `tools/gen_dungeon.py` `lay_walls` puts a wall kit piece on every face the camera sees (rock with
+  floor at +x or +y) of every floor and both chambers (`maps.gd` rows; `Dungeons.CHAMBER_ROCKS`, read by `place_rocks` by map
+  id): the faces make monotone chains; corners where both legs are 2+, runs of 4 and 2 (stepped back one over a neighbour
+  when one tile is left), `end_l`/`end_r` at free ends; `"<id>:<n>"` names a variant, `"a|b"` two pieces at one tile. A
+  map's `"rock_trim"` keeps a piece's cells on rock only (`" "` or a block char), so fallen stone at a corner lies on the
+  floor; a block def's `"void": true` builds nothing (the void stays black) but keeps its torches (`VOID_TORCH_LIFT`).
+  The near (down-screen) side of a run has no piece. `floors.gd` `walls_laid` checks it.
+
+- The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
+  with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
+  Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:
+  `bone_between`, `skull`, ribs, vertebrae), `ash`, `crack` and the prop `bonepile` (a heap ~1.3 m round, solid);
+  `gen_dungeon.py` `bone_piles` stands `WALL_PILES` heaps (`%`, the floors' `"props"`) against room walls, its own rng after
+  the checks; `fetch_textures.py` `crag_faces` (`rock_side`/`rock_top`, the crag blocks' faces).
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

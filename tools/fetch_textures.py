@@ -232,13 +232,17 @@ def crag_faces():
     n1, n2 = _wrap_noise(w, h, rng, ((8, 1.0), (16, 0.6), (32, 0.3))), _wrap_noise(w, h, rng, ((16, 1.0), (32, 0.5)))
     streak = np.clip(_wrap_noise(w, h, rng, ((24, 1.0), (48, 0.6)))[:1] * 1.6 - 0.7, 0, 1) * np.exp(-y * 2.2)
     a = a * (1 - 0.35 * streak)[..., None]                                          # rain streaks down from the lip
-    foot = np.clip((y - (0.72 + 0.1 * (n1 - 0.5))) / 0.12, 0, 1)
-    a = a * (1 - 0.42 * foot)[..., None] * (1 - 0.12 * foot[..., None] * np.array([0.0, -0.15, 0.3]))   # damp foot
+    crev = np.clip((_wrap_noise(w, h, rng, ((48, 1.0), (96, 0.5))) - 0.7) / 0.08, 0, 1)     # T107b (art lead): chips
+    a = a * (1 - 0.45 * crev)[..., None]                                            # and crevices, not one flat slab
+    foot = np.clip((y - (0.6 + 0.14 * (n1 - 0.5))) / 0.14, 0, 1)
+    a = a * (1 - 0.5 * foot)[..., None] * (1 - 0.12 * foot[..., None] * np.array([0.0, -0.15, 0.3]))   # damp foot
     grass = np.asarray(Image.open(os.path.join(ROOT, T, "grass.png")).convert("RGB").resize((192, 192))).astype(float) / 255
     soil = np.asarray(Image.open(os.path.join(ROOT, T, "soil.png")).convert("RGB").resize((192, 192))).astype(float) / 255
-    grass = grass * 0.6 + grass.mean(-1, keepdims=True) * 0.4                     # (no pure green: rule 4)
+    grass = grass * 0.4 + grass.mean(-1, keepdims=True) * 0.6                     # (no pure green: rule 4; T107b 0.6)
+    soil = soil * 0.7 + soil.mean(-1, keepdims=True) * 0.3                         # (T107b: the longer tongues)
     gr, so = np.tile(grass, (1, 2, 1))[:h, :w], np.tile(soil, (1, 2, 1))[:h, :w]
-    turf = 0.05 + 0.06 * n1 + 0.03 * np.sin(np.arange(w) / w * 2 * np.pi * 9)[None, :] * n2   # ragged edge, wraps
+    tongue = np.clip(_wrap_noise(w, h, rng, ((32, 1.0), (64, 0.5)))[:1] * 2 - 1.05, 0, 1)   # T107b: turf hanging in tongues
+    turf = 0.05 + 0.1 * n1 + 0.04 * np.sin(np.arange(w) / w * 2 * np.pi * 9)[None, :] * n2 + 0.22 * tongue   # ragged, wraps
     dirt = turf + 0.04 + 0.04 * n2
     mt = np.clip((turf - y) / 0.012, 0, 1)[..., None]
     md = np.clip((dirt - y) / 0.015, 0, 1)[..., None] * (1 - mt)

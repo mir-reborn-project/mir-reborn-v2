@@ -386,11 +386,12 @@ passes two checks before it is sent to the owner:
    question, never sent silently. CI lists what a push puts out of range on
    its summary page ("Style check"; it never fails the run).
 2. **The art lead.** Weatherby, the `art-lead` agent (`.claude/agents/art-lead.md`)
-   gets the sheet, which shows the board's Yes row beside the draft, and
-   answers PASS or REVISE with at most five fixes, each naming a STYLE.md
-   rule. On REVISE the session fixes them in one more draft round and
-   sends that to the owner whatever the second verdict (one send-back at
-   most, so it never loops). Both verdicts go in the Log beside the
+   gets the sheet, which shows the board's Yes row beside the draft (and
+   an art card's target panel, "Art cards"), and answers PASS or REVISE
+   with at most five fixes, each naming a STYLE.md rule (or "Target": a
+   piece that does not read as its target). On REVISE the session fixes
+   them in one more draft round and sends that to the owner whatever the
+   second verdict (one send-back at most, so it never loops). Both verdicts go in the Log beside the
    owner's answer. It judges look only, never the card's choices; the
    owner has the final say.
 
@@ -456,6 +457,27 @@ A card that makes or re-makes art:
 - judges the look at **1920×1080**
   (`xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`)
   and follows "Places made for the camera";
+- starts from a **target the owner approves** (owner, 2026-12-15, after
+  the review of the reviewers: 5 of the 18 drafts Weatherby passed came
+  back on how they read, and the fox, the fire and the cave spent their
+  rounds finding out what was meant). Before draft 1 the session makes
+  one panel, `tools/mockups/<card>_target.png`: each new piece from the
+  game camera at 1:1 beside the slice's cottage, with one line under it
+  on what it must read as ("a cave mouth cut into a hillside; its dark
+  inside is the first thing you see"). It holds whichever of these the
+  piece has: a grey shape render (no materials, 8 samples: outline,
+  size and mass; seconds here); the passed pieces it must match; the
+  card's mock-up (the effects' `tools/mockups/effects_*.png`); photos the
+  owner sends. No painted concept art (STYLE.md: painted reads as
+  cartoon) and nothing from another game; a picture that is not ours,
+  CC0 or the owner's own is reference only, never committed (T120's
+  hat). The panel goes to the owner with one tap question ("Is this the
+  target?") before any material is rendered; a "no" redoes the panel and
+  is not a draft round. Every draft sheet then shows the approved panel
+  beside the draft, and the art lead judges the draft against it. A card
+  that only re-renders a piece the owner has passed (a full set, a
+  recolour, a fix the owner named) skips it: the passed piece is the
+  target;
 - renders a draft first, runs the art check and the art lead on its
   sheet, then sends it to the owner (below); at most three draft rounds
   before the owner's word;

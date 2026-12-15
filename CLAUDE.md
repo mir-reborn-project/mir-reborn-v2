@@ -595,6 +595,13 @@ locally to see them. Every green push also publishes a web build to the owner's 
   floor; a block def's `"void": true` builds nothing (the void stays black) but keeps its torches (`VOID_TORCH_LIFT`).
   The near (down-screen) side of a run has no piece. `floors.gd` `walls_laid` checks it.
 
+- The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
+  with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
+  Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:
+  `bone_between`, `skull`, ribs, vertebrae), `ash`, `crack` and the prop `bonepile` (a heap ~1.3 m round, solid);
+  `gen_dungeon.py` `bone_piles` stands `WALL_PILES` heaps (`%`, the floors' `"props"`) against room walls, its own rng after
+  the checks; `fetch_textures.py` `crag_faces` (`rock_side`/`rock_top`, the crag blocks' faces).
+
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:
 1. `gen_world.py` → `data/world_saltmere.gd` (80×80 layout from shapes).

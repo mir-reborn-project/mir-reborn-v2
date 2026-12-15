@@ -41,9 +41,9 @@ PACK_GAP = 10          # ... the middles at least this far apart,
 WAY_CLEAR = 4          # ... and at least this far off the way from `<` to `>`, so a route runs past them
 SINGLES = 0.2          # this share of a floor's monsters stand alone, at least SINGLE_GAP from any other
 SINGLE_GAP = 6
-BONE_PILE = "%"        # T107b (owner: "larger piles up against walls or blocking off whole dead ends"): render_props3d.py's
-PILE_ROWS = 4          # heaped bones, a solid prop: they fill a dead end's last PILE_ROWS rows (both lanes)
-WALL_PILES = 8         # ... and this many stand against a wall in the rooms and dens, off the way
+BONE_PILE = "%"        # T107b (owner: "larger piles up against walls"): render_props3d.py's heaped bones, a solid prop,
+WALL_PILES = 8         # this many against a wall in the rooms and dens, off the way, one tile each (owner, draft 3: "one
+# works as a stand alone"; a dead end closed by bones is a wall kit piece, T107c, not props side by side: "they look printed")
 
 # --- the floors (T72, T73): first-draft numbers; every look is the existing dungeon's ---------------------------------
 WARRENS_LOOK = {
@@ -751,9 +751,9 @@ class Floor:
         self.spec_check = True
 
     def bone_piles(self):
-        """T107b: heaped bones (`%`) at the end of every dead end that holds no monster and no part of the way, and
-        WALL_PILES against walls the camera sees in rooms and dens; never one that cuts any floor off. Its own rng, after
-        the checks, so the floor round them is as it was."""
+        """T107b: WALL_PILES heaped bones (`%`) against walls the camera sees in rooms and dens, 12 apart; never one
+        that cuts any floor off. Its own rng, after the checks, so the floor round them is as it was. (`self.stubs`, the
+        dead ends, wait for T107c's bone wall pieces.)"""
         rng = random.Random(self.spec["seed"] + 7107)
         way = set(self.path(self.up, self.down)) | set(self.gauntlet_path)
         near = {(x + i, y + j) for x, y in way for i in range(-3, 4) for j in range(-3, 4)}
@@ -772,10 +772,6 @@ class Floor:
             base_minus[0] += len(cells)
             return len(cells)
         base_minus = [0]
-        for x, y, dx, dy, px, py, n in self.stubs:
-            cells = [(x + dx * k + px * o, y + dy * k + py * o) for k in range(n - PILE_ROWS + 1, n + 1) for o in (0, 1)]
-            if put(cells):
-                base -= len(cells)
         rooms = list(self.rooms) + list(self.dens)
         spots = []
         for x0, y0, x1, y1 in rooms:

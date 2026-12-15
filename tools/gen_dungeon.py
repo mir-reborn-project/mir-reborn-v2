@@ -14,7 +14,8 @@ led round and lost (`loops`), dead ends, side dens, `<` and `>` far apart (a pat
 GAUNTLET_LEN tiles before `>` widened for the gauntlet, spawn characters thin near `<` and thicker towards `>`,
 torches thinning with depth. Boss chambers stay hand-made in data/maps.gd.
 
-Every floor is checked: all floor tiles connected, `<` to `>` within its target, nothing within 6 of `<`.
+Every floor is checked: all floor tiles connected, `<` to `>` within its target, nothing within 6 of `<`; and (the Surveyor
+on T133's draft) no rock thinner than MIN_WALL, no rock island under ISLAND_MIN tiles, monsters in packs, not a crowd.
 The tools' own failure is a raised AssertionError; a seed that fails is stepped (`seed + 1000 * try`) until one passes.
 
   python3 tools/gen_dungeon.py            # writes data/dungeons.gd and the previews
@@ -30,6 +31,16 @@ GAUNTLET_LEN = 50      # tiles of the way before `>` that are widened
 GAUNTLET_W = 10        # ... to this many tiles wide
 MIN_RUN = 2            # no run is narrower (every open tile lies in a 2x2 block of open tiles)
 NO_SPAWN = 6           # nothing within this many tiles of `<` (world.gd floor_rules)
+# The Surveyor on T133's draft (owner: "fix the Surveyor's layout points"):
+MIN_WALL = 3           # no wall thinner: every wall tile lies in a 3x3 block of wall (the wall kit's footprints are 3-4 deep)
+ISLAND_MIN = 40        # ... and no island of rock smaller than this standing alone in the floor ("stubs and islands cut the
+                       # open floor into slivers")
+PACK = (2, 5)          # monsters stand in packs ("one crowd with no route through, not packs") of 2-5, more deeper down,
+PACK_R = 2             # ... within this of the pack's middle, which has open floor all round it that far,
+PACK_GAP = 10          # ... the middles at least this far apart,
+WAY_CLEAR = 4          # ... and at least this far off the way from `<` to `>`, so a route runs past them
+SINGLES = 0.2          # this share of a floor's monsters stand alone, at least SINGLE_GAP from any other
+SINGLE_GAP = 6
 
 # --- the floors (T72, T73): first-draft numbers; every look is the existing dungeon's ---------------------------------
 WARRENS_LOOK = {
@@ -135,7 +146,9 @@ class Floor:
         self.g = [["#"] * self.w for _ in range(self.h)]
         self.rooms = []      # (x0, y0, x1, y1) inclusive
         self.dens = []
+        self.hub = {}        # room -> the tile its runs meet (its core's middle: an uneven room's box middle may be rock)
         self.entrance_up = None
+        self.entrance_box = None
 
     # -- carving ------------------------------------------------------------------------------------------------
     def inside(self, x, y):
@@ -184,9 +197,25 @@ class Floor:
                 return False
         return True
 
-    @staticmethod
-    def centre(r):
-        return ((r[0] + r[2]) // 2, (r[1] + r[3]) // 2)
+    def centre(self, r):
+        return self.hub.get(r, ((r[0] + r[2]) // 2, (r[1] + r[3]) // 2))
+
+    def carve_room(self, r):
+        """The Surveyor ("the main cavern is a near-mirrored diamond": a plain rectangle is one from the camera): a core
+        rectangle set off-centre in r, with three lobes overlapping it, each of its own size and place, all inside r.
+        Runs meet the room at the core's middle (`hub`)."""
+        x0, y0, x1, y1 = r
+        w, h = x1 - x0 + 1, y1 - y0 + 1
+        rng = self.rng
+        cw, ch = max(4, round(w * rng.uniform(0.6, 0.8))), max(4, round(h * rng.uniform(0.6, 0.8)))
+        cx0, cy0 = x0 + rng.randint(0, w - cw), y0 + rng.randint(0, h - ch)
+        self.carve_rect(cx0, cy0, cx0 + cw - 1, cy0 + ch - 1)
+        self.hub[r] = (cx0 + cw // 2, cy0 + ch // 2)
+        for _ in range(3):
+            lw, lh = max(4, round(w * rng.uniform(0.35, 0.7))), max(4, round(h * rng.uniform(0.35, 0.7)))
+            lx0 = rng.randint(max(x0, cx0 - lw + 2), min(x1 - lw + 1, cx0 + cw - 2))     # overlapping the core by 2 or more
+            ly0 = rng.randint(max(y0, cy0 - lh + 2), min(y1 - lh + 1, cy0 + ch - 2))
+            self.carve_rect(lx0, ly0, lx0 + lw - 1, ly0 + lh - 1)
 
     def stamp_entrance(self):
         ox, oy = self.spec["entrance"]
@@ -195,6 +224,7 @@ class Floor:
                 self.g[oy + dy][ox + dx] = ch
         self.rooms.append((ox + 1, oy + 1, ox + len(ENTRANCE[0]) - 2, oy + len(ENTRANCE) - 2))
         self.entrance_up = (ox + 3, oy + 2)
+        self.entrance_box = (ox, oy, ox + len(ENTRANCE[0]) - 1, oy + len(ENTRANCE) - 1)
 
     def build(self):
         s, rng = self.spec, self.rng
@@ -210,7 +240,7 @@ class Floor:
                 self.rooms.append(r)
         assert len(self.rooms) >= max(4, s["rooms"] - 3), "could not place the rooms"
         for r in self.rooms[1 if "entrance" in s else 0:]:
-            self.carve_rect(*r)
+            self.carve_room(r)
         # a spanning tree (nearest first), then loops
         cs = [self.centre(r) for r in self.rooms]
         order = sorted(range(len(cs)), key=lambda i: (cs[i][0] + cs[i][1]))
@@ -250,9 +280,9 @@ class Floor:
                 spot = self.nearest_floor(c, 22)
                 if spot is None:
                     continue
-                self.carve_rect(*r)
+                self.carve_room(r)
                 self.dens.append(r)
-                self.carve_run(c, spot, 2)
+                self.carve_run(self.centre(r), spot, 2)
                 break
         # dead ends: a 2-wide stub off a run, 8-18 tiles
         for _ in range(s["dead_ends"]):
@@ -266,8 +296,8 @@ class Floor:
                 if self.g[y + dy][x + dx] != "#":
                     continue
                 ok = True
-                for k in range(1, n + 1):
-                    for o in (-1, 0, 1, 2):
+                for k in range(1, n + 1 + MIN_WALL):
+                    for o in range(-MIN_WALL, 2 + MIN_WALL):
                         xx, yy = x + dx * k + px * o, y + dy * k + py * o
                         if not (2 <= xx < self.w - 2 and 2 <= yy < self.h - 2):
                             ok = False
@@ -296,7 +326,8 @@ class Floor:
         return False
 
     def wander(self):
-        """Edges that are not ruler-straight: 2x2..3x3 bulges out of a run, and single nibbles that keep every run 2 wide."""
+        """Edges that are not ruler-straight: 2x2..3x3 bulges out of a run, then (the Surveyor: no stubs) shelves of rock
+        3-5 long and 1-2 deep stood out from a wall where every run stays 2 wide and whole and no wall thinner than MIN_WALL."""
         rng = self.rng
         edge = [(x, y) for y in range(2, self.h - 2) for x in range(2, self.w - 2)
                 if self.g[y][x] == "." and any(self.g[y + dy][x + dx] == "#" for dx, dy in D4)]
@@ -312,22 +343,141 @@ class Floor:
             if x0 < 3 or y0 < 3 or x0 + bw > self.w - 3 or y0 + bh > self.h - 3:
                 continue
             self.carve_rect(x0, y0, x0 + bw - 1, y0 + bh - 1)
-        edge = [(x, y) for y in range(3, self.h - 3) for x in range(3, self.w - 3)
+        self.thicken()
+        edge = [(x, y) for y in range(4, self.h - 4) for x in range(4, self.w - 4)
                 if self.g[y][x] == "." and any(self.g[y + dy][x + dx] == "#" for dx, dy in D4)]
         rng.shuffle(edge)
-        for x, y in edge[: len(edge) // 4]:
+        for x, y in edge[: len(edge) // 10]:
             if self.g[y][x] != ".":
                 continue
+            dx, dy = rng.choice([d for d in D4 if self.g[y + d[1]][x + d[0]] == "#"])
+            px, py = dy, dx
+            n, deep = rng.randint(3, 5), rng.randint(1, 2)
+            off = rng.randint(1 - n, 0)
+            cells = [(x - dx * k + px * (off + i), y - dy * k + py * (off + i)) for k in range(deep) for i in range(n)]
+            self.try_shelf(cells)
+
+    def try_shelf(self, cells):
+        """Stands rock on `cells` if they are plain floor outside the entrance, every one lies in a MIN_WALL block of
+        rock, the floor round them keeps every run MIN_RUN wide and stays one piece; else leaves the floor as it was."""
+        if any(not self.inside(x, y) or self.g[y][x] != "." for x, y in cells):
+            return False
+        if self.entrance_box:
+            ex0, ey0, ex1, ey1 = self.entrance_box
+            if any(ex0 - 2 <= x <= ex1 + 2 and ey0 - 2 <= y <= ey1 + 2 for x, y in cells):
+                return False
+        for x, y in cells:
             self.g[y][x] = "#"
-            ring = [(x + dx, y + dy) for dx, dy in D8 if self.open(x + dx, y + dy)]
-            ok = all(self.in_block(a, b) for a, b in ring)
-            if ok:
-                # the open neighbours stay one piece round it (no run is cut)
-                seq = [self.open(x + dx, y + dy) for dx, dy in ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))]
-                turns = sum(seq[i] != seq[(i + 1) % 8] for i in range(8))
-                ok = turns <= 2
-            if not ok:
+        xs, ys = [c[0] for c in cells], [c[1] for c in cells]
+        bx0, by0, bx1, by1 = min(xs), min(ys), max(xs), max(ys)
+        ok = all(self.in_wall_block(x, y) for x, y in cells)
+        ring = [(x, y) for y in range(by0 - 2, by1 + 3) for x in range(bx0 - 2, bx1 + 3) if self.open(x, y)]
+        ok = ok and bool(ring) and all(self.in_block(x, y) for x, y in ring)
+        if ok:   # the floor round the shelf stays one piece (within a few tiles of it)
+            lo_x, lo_y, hi_x, hi_y = bx0 - 6, by0 - 6, bx1 + 6, by1 + 6
+            seen = {ring[0]}
+            q = deque([ring[0]])
+            while q:
+                cx, cy = q.popleft()
+                for ddx, ddy in D4:
+                    nx, ny = cx + ddx, cy + ddy
+                    if (nx, ny) not in seen and lo_x <= nx <= hi_x and lo_y <= ny <= hi_y and self.open(nx, ny):
+                        seen.add((nx, ny))
+                        q.append((nx, ny))
+            ok = all(t in seen for t in ring)
+        if not ok:
+            for x, y in cells:
                 self.g[y][x] = "."
+        return ok
+
+    # -- the walls' thickness (the Surveyor) --------------------------------------------------------------------------
+    def rock(self, x, y):
+        return not (0 <= x < self.w and 0 <= y < self.h) or self.g[y][x] == "#"
+
+    def in_wall_block(self, x, y):
+        """The rock tile lies in a MIN_WALL x MIN_WALL block of rock (off the map counts as rock)."""
+        n = MIN_WALL
+        for bx in range(x - n + 1, x + 1):
+            for by in range(y - n + 1, y + 1):
+                if all(self.rock(bx + i, by + j) for i in range(n) for j in range(n)):
+                    return True
+        return False
+
+    def wall_blocks(self):
+        """Per tile: it lies in a MIN_WALL block of rock (a summed-area table over the map padded with rock)."""
+        n, w, h = MIN_WALL, self.w, self.h
+        pw, ph = w + 2 * (n - 1), h + 2 * (n - 1)
+        sat = [[0] * (pw + 1) for _ in range(ph + 1)]
+        for y in range(ph):
+            row, up, acc = sat[y + 1], sat[y], 0
+            for x in range(pw):
+                acc += 1 if self.rock(x - n + 1, y - n + 1) else 0
+                row[x + 1] = up[x + 1] + acc
+        keep = [[False] * w for _ in range(h)]
+        for by in range(ph - n + 1):
+            for bx in range(pw - n + 1):
+                if sat[by + n][bx + n] - sat[by][bx + n] - sat[by + n][bx] + sat[by][bx] == n * n:
+                    for j in range(n):
+                        yy = by + j - n + 1
+                        if 0 <= yy < h:
+                            for i in range(n):
+                                xx = bx + i - n + 1
+                                if 0 <= xx < w:
+                                    keep[yy][xx] = True
+        return keep
+
+    def islands(self):
+        """Rock standing alone in the floor (8-connected, touching no map edge) smaller than ISLAND_MIN tiles."""
+        seen = [[False] * self.w for _ in range(self.h)]
+        out = []
+        for y in range(self.h):
+            for x in range(self.w):
+                if seen[y][x] or self.g[y][x] != "#":
+                    continue
+                part, edge, q = [], False, deque([(x, y)])
+                seen[y][x] = True
+                while q:
+                    cx, cy = q.popleft()
+                    part.append((cx, cy))
+                    edge = edge or cx in (0, self.w - 1) or cy in (0, self.h - 1)
+                    for dx, dy in D8:
+                        nx, ny = cx + dx, cy + dy
+                        if 0 <= nx < self.w and 0 <= ny < self.h and not seen[ny][nx] and self.g[ny][nx] == "#":
+                            seen[ny][nx] = True
+                            q.append((nx, ny))
+                if not edge and len(part) < ISLAND_MIN:
+                    out.append(part)
+        return out
+
+    def thicken(self):
+        """The Surveyor ("wall stubs and islands cut the open floor into slivers"): rock thinner than MIN_WALL opens into
+        the floor round it (what is left is the union of the MIN_WALL blocks of rock), and the islands go. An opening can
+        leave a gap one tile wide between two thick walls: the 2x2 round it with the least rock opens too, until both hold."""
+        while True:
+            changed = False
+            keep = self.wall_blocks()
+            for y in range(self.h):
+                for x in range(self.w):
+                    if self.g[y][x] == "#" and not keep[y][x]:
+                        self.g[y][x] = "."
+                        changed = True
+            for part in self.islands():
+                for x, y in part:
+                    self.g[y][x] = "."
+                changed = True
+            for y in range(1, self.h - 1):
+                for x in range(1, self.w - 1):
+                    if self.g[y][x] in OPEN_NOT or self.in_block(x, y):
+                        continue
+                    blocks = [[(bx + i, by + j) for i in (0, 1) for j in (0, 1)] for bx in (x - 1, x) for by in (y - 1, y)]
+                    blocks = [b for b in blocks if all(self.inside(*c) for c in b)]
+                    b = min(blocks, key=lambda b: sum(self.g[c[1]][c[0]] == "#" for c in b))
+                    for cx, cy in b:
+                        if self.g[cy][cx] == "#":
+                            self.g[cy][cx] = "."
+                    changed = True
+            if not changed:
+                return
 
     def nearest_floor(self, c, limit):
         best = None
@@ -404,15 +554,16 @@ class Floor:
         self.down = self.stair_spot(self.rooms[j], ">", "v", self.bfs(self.up))
 
     def stair_spot(self, room, ch, land, dist):
+        """The room's floor farthest from the other end by walking, against its rock where it can be (an uneven room's
+        box rim may be rock, so every tile of the box is weighed)."""
         x0, y0, x1, y1 = room
         best = None
         for y in range(y0, y1):
             for x in range(x0, x1):
-                rim = x in (x0, x1 - 1) or y in (y0, y1 - 1) or x == x1 - 2 or y == y1 - 2
-                if not rim and not (x == x0 + 1 or y == y0 + 1):
-                    continue
-                if all(self.g[yy][xx] == "." for xx, yy in ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))):
-                    d = dist.get((x, y), -1)
+                block = ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))
+                if all(self.g[yy][xx] == "." for xx, yy in block):
+                    by_rock = any(self.g[yy + dy][xx + dx] == "#" for xx, yy in block for dx, dy in D4)
+                    d = (by_rock, dist.get((x, y), -1))
                     if best is None or d > best[0]:
                         best = (d, (x, y))
         assert best is not None, "no room for a stair"
@@ -437,7 +588,7 @@ class Floor:
         rng = self.rng
         done = 0
         keepset = set()
-        for x, y in self.path(self.up, self.down):      # the way and the gauntlet's width stay dry
+        for x, y in self.path(self.up, self.down) + self.gauntlet_path:      # the way and the gauntlet's width stay dry
             for dy in range(-6, 7):
                 for dx in range(-6, 7):
                     keepset.add((x + dx, y + dy))
@@ -470,6 +621,10 @@ class Floor:
             self.g[y][x] = "*"
 
     def spawn(self):
+        """As many monsters as before (a tile's chance `spawn` runs from lo near `<` to hi at the far end), but in packs
+        (the Surveyor: "one crowd with no route through, not packs"): PACK monsters within PACK_R of a middle with open
+        floor all round it, the middles PACK_GAP apart and WAY_CLEAR off the way from `<` to `>`, bigger and likelier deeper
+        down; a SINGLES share stand alone, SINGLE_GAP from any other. A pack is mostly one kind."""
         s, rng = self.spec, self.rng
         dist = self.bfs(self.up)
         far = max(dist.values())
@@ -477,20 +632,72 @@ class Floor:
         total = sum(w for _, (_, w) in chars)
         lo, hi = s["spawn"]
         self.counts = {}
-        for (x, y), d in dist.items():
-            if self.g[y][x] != ".":
+
+        def free(x, y):
+            return self.g[y][x] == "." and max(abs(x - self.up[0]), abs(y - self.up[1])) >= NO_SPAWN + 1
+
+        def depth(t):
+            return (dist[t] / far) ** 1.3
+
+        def kind(lead):
+            if lead and rng.random() < 0.7:
+                return lead
+            pick = rng.uniform(0, total)
+            for ch, (_, w) in chars:
+                pick -= w
+                if pick <= 0:
+                    return ch
+            return chars[-1][0]
+
+        def put(x, y, ch):
+            self.g[y][x] = ch
+            k = s["kinds"][ch][0]
+            self.counts[k] = self.counts.get(k, 0) + 1
+
+        tiles = sorted(t for t in dist if free(*t))
+        want = round(sum(lo + (hi - lo) * depth(t) for t in tiles))
+        near_way = set()
+        for x, y in self.path(self.up, self.down):
+            for dy in range(1 - WAY_CLEAR, WAY_CLEAR):
+                for dx in range(1 - WAY_CLEAR, WAY_CLEAR):
+                    near_way.add((x + dx, y + dy))
+        room = range(-PACK_R, PACK_R + 1)
+        middles = [t for t in tiles if t not in near_way
+                   and all(self.walkable(t[0] + i, t[1] + j) for i in room for j in room)]
+        rng.shuffle(middles)
+        packs, placed = [], 0
+        for chance in (True, False):        # deeper first by chance, then anywhere still free if short
+            for t in middles:
+                if placed >= want * (1 - SINGLES):
+                    break
+                if chance and rng.random() > (lo + (hi - lo) * depth(t)) / hi:
+                    continue
+                if any(max(abs(t[0] - p[0]), abs(t[1] - p[1])) < PACK_GAP for p in packs):
+                    continue
+                spots = [(t[0] + i, t[1] + j) for j in room for i in room if free(t[0] + i, t[1] + j)]
+                size = rng.randint(PACK[0], PACK[0] + round((PACK[1] - PACK[0]) * depth(t)))
+                if len(spots) < size:
+                    continue
+                rng.shuffle(spots)
+                lead = kind(None)
+                for x, y in spots[:size]:
+                    put(x, y, kind(lead))
+                packs.append(t)
+                placed += size
+        self.packs = packs
+        rng.shuffle(tiles)
+        mon = set(s["kinds"])
+        for t in tiles:
+            if placed >= want:
+                break
+            if not free(*t) or rng.random() > (lo + (hi - lo) * depth(t)) / hi:
                 continue
-            if max(abs(x - self.up[0]), abs(y - self.up[1])) < NO_SPAWN + 1:
+            g = SINGLE_GAP - 1
+            if any(0 <= t[1] + j < self.h and 0 <= t[0] + i < self.w and self.g[t[1] + j][t[0] + i] in mon
+                   for j in range(-g, g + 1) for i in range(-g, g + 1)):
                 continue
-            t = (d / far) ** 1.3
-            if rng.random() < lo + (hi - lo) * t:
-                pick = rng.uniform(0, total)
-                for ch, (kind, w) in chars:
-                    pick -= w
-                    if pick <= 0:
-                        self.g[y][x] = ch
-                        self.counts[kind] = self.counts.get(kind, 0) + 1
-                        break
+            put(t[0], t[1], kind(None))
+            placed += 1
 
     def start(self):
         if "entrance" in self.spec:
@@ -517,6 +724,18 @@ class Floor:
                     raise AssertionError("spawn within %d of `<`" % NO_SPAWN)
                 if self.g[y][x] not in "# " and not self.in_block(x, y):
                     raise AssertionError("a run under %d wide at %s" % (MIN_RUN, (x, y)))
+        # the Surveyor: no rock thinner than MIN_WALL, no small island, no crowd (at most a pack within 4 of a monster)
+        keep = self.wall_blocks()
+        thin = [(x, y) for y in range(self.h) for x in range(self.w) if self.g[y][x] == "#" and not keep[y][x]]
+        assert not thin, "rock thinner than %d at %s" % (MIN_WALL, thin[0])
+        assert not self.islands(), "an island of rock under %d tiles" % ISLAND_MIN
+        mon = set(s["kinds"])
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.g[y][x] in mon:
+                    n = sum(1 for j in range(-4, 5) for i in range(-4, 5)
+                            if 0 <= y + j < self.h and 0 <= x + i < self.w and self.g[y + j][x + i] in mon)
+                    assert n <= PACK[1], "a crowd of %d at %s" % (n, (x, y))
         # the last GAUNTLET_LEN tiles are wide: every one has GAUNTLET_W cells across it
         lo, hi = -((GAUNTLET_W - 1) // 2), GAUNTLET_W // 2
         for x, y in self.gauntlet_path[:-2]:
@@ -535,10 +754,12 @@ def make(spec):
         f = Floor(spec, spec["seed"] + 1000 * attempt)
         try:
             f.build()
+            f.thicken()
             f.wander()
             f.place_stairs()
             f.start_pos = None
             f.widen_gauntlet()
+            f.thicken()
             f.add_pools()
             f.add_vents()
             f.start()

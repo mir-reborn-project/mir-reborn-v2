@@ -196,8 +196,68 @@ func generated_floors() -> void:
 				if not inb:
 					narrow += 1
 		check(rows.size() == 150 and (rows[0] as String).length() == 150 and narrow == 0, "%s: 150x150 (%dx%d), %d tiles in a run under 2 wide" % [id, (rows[0] as String).length(), rows.size(), narrow])
+		surveyor_rules(id, rows)
 		# (its neighbours are the other floors: the stair's target is only named here)
 		var off := true
 		for p: Dictionary in g.portals:
 			off = off and String(p["to"]) != id
 		check(off, "%s: its stairs lead off the floor" % id)
+
+# The Surveyor on T133's draft (tools/gen_dungeon.py MIN_WALL, ISLAND_MIN, PACK): no rock thinner than 3 (every rock tile
+# lies in a 3x3 block of rock, off the map counting as rock), no island of rock under 40 tiles standing alone in the floor,
+# and no crowd (at most 5 monsters within 4 tiles of any monster).
+func surveyor_rules(id: String, rows: Array) -> void:
+	var h := rows.size()
+	var w := (rows[0] as String).length()
+	var rock := func(x: int, y: int) -> bool:
+		return x < 0 or y < 0 or x >= w or y >= h or (rows[y] as String)[x] == "#"
+	var thin := 0
+	for y in h:
+		for x in w:
+			if (rows[y] as String)[x] != "#":
+				continue
+			var held := false
+			for by in range(y - 2, y + 1):
+				for bx in range(x - 2, x + 1):
+					var all_rock := true
+					for j in 3:
+						for i in 3:
+							all_rock = all_rock and rock.call(bx + i, by + j)
+					held = held or all_rock
+			if not held:
+				thin += 1
+	var seen := {}
+	var islands := 0
+	for y in h:
+		for x in w:
+			if seen.has(Vector2i(x, y)) or (rows[y] as String)[x] != "#":
+				continue
+			var part := 0
+			var edge := false
+			var todo: Array[Vector2i] = [Vector2i(x, y)]
+			seen[Vector2i(x, y)] = true
+			while not todo.is_empty():
+				var c: Vector2i = todo.pop_back()
+				part += 1
+				edge = edge or c.x == 0 or c.y == 0 or c.x == w - 1 or c.y == h - 1
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						var n := c + Vector2i(dx, dy)
+						if n.x >= 0 and n.y >= 0 and n.x < w and n.y < h and not seen.has(n) and (rows[n.y] as String)[n.x] == "#":
+							seen[n] = true
+							todo.append(n)
+			if not edge and part < 40:
+				islands += 1
+	var kinds: Dictionary = g.world.Dungeons.FLOORS[id]["spawns"]
+	var crowd := 0
+	for y in h:
+		for x in w:
+			if not kinds.has((rows[y] as String)[x]):
+				continue
+			var n := 0
+			for j in range(maxi(y - 4, 0), mini(y + 5, h)):
+				for i in range(maxi(x - 4, 0), mini(x + 5, w)):
+					if kinds.has((rows[j] as String)[i]):
+						n += 1
+			crowd = maxi(crowd, n)
+	check(thin == 0 and islands == 0 and crowd <= 5, "%s: no rock thinner than 3 (%d tiles), no island under 40 tiles (%d), no crowd (at most %d within 4 of a monster)" % [id, thin, islands, crowd])

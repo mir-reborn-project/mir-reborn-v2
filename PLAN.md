@@ -924,6 +924,58 @@ Every card here:
   - Files: `tools/gen_dungeon.py`, `data/dungeons.gd`, `data/maps.gd` (the chambers), `world.gd`,
     `tools/tests/floors.gd`, `CLAUDE.md`.
 
+- [ ] **T141 Cleave's power move: two strikes in a blink** — model: Sonnet (budget 35) — `sketch`
+  - Owner, 2026-12-15: "Sellsword's lightning cleave, on power move instead of increased damage, two
+    strikes in a fraction of a second with a higher crit rate. No need for a double swing animation."
+    Placed after T135 at the owner's word. A skills card, so Gate 15's rule holds: the change goes into
+    `SKILLS.md` and `tools/balance.py` first, and the Log row carries `balance.py`'s verdicts.
+  - Read as: "lightning" means the speed. The change is Cleave's power move in both its forms, Cleave
+    and Reaper (Reaper's thunder strike keeps its look).
+  - Today: Fury's fifth stack makes the marked ability's cast a doubled one (`abilities.power_factor`
+    2.0, and `stones.on_hit` doubles its riders by `Stones.Data.POWER`). Only Cleave changes. The
+    other Sellsword power moves (Rush, Iron Skin, Sunder) and the other classes' stay doubled.
+  - The power move (`main.gd` `use_ability`, a branch for an empowered Cleave):
+    - no doubled damage. Two strikes 0.15 s apart (`gap`), each at the cast's own damage (its rank,
+      Keen Edge, Reaper's 140%), with no Fury factor;
+    - each strike has +30% crit chance (`crit`), rolled per foe and per strike, and a crit doubles as
+      today. `hero_roll` takes the extra chance as an argument. The Sellsword's crit is 0 otherwise;
+    - the second strike falls on the foes the first struck that still live, none new;
+    - each strike has its own floater (a crit's pops orange with "!", as today), carries its stones'
+      riders once (not doubled: two rides stand for today's double) and bleeds once with Deep Cut;
+    - it is one cast: mana, cooldown, training points, the Fury stacks spent and the "Fury!" banner
+      count once;
+    - the second strike waits in a pending entry ticked in `_process` (as `smoulders` are), dropped if
+      the hero dies or the map changes;
+    - the numbers go in Cleave's row in `data/skills.gd` (`"power": {"strikes": 2, "gap": 0.15,
+      "crit": 0.30}`), and its text says what the power move does.
+  - No second swing (owner): the hero plays `Attack` once, and `fx.cleave` (with Reaper, `thunder`)
+    plays once in Fury's crimson, as today. The only new marks are the second strike's hits: `fx.cleave`'s
+    per-foe flash, sparks and grit again at +0.15 s in crimson (a small `fx.gd` function, no new art).
+  - Weighed before writing this card (`balance.py` on a copy; the Reaper is the only build that marks
+    Cleave): two strikes at 100% with +30% crit (2.6x expected, against today's 2.0x):
+    - Reaper boss 69.7 → 67.2 s, pack 10.4 s unchanged, power 1.13 → 1.14;
+    - all nine builds stay `fair`; at +50% crit the Reaper goes OUT (1.15).
+    `tools/balance.py` `cast` takes the same rule.
+  - `SKILLS.md`:
+    - section 5: kill power's sentence (Cleave's exception) and the Sellsword's Cleave row;
+    - section 6: the kill power rule (Cleave's power move carries each stone once a strike);
+    - section 9's table (`--md`).
+    `data/stones.gd`'s `POWER` comment says the same.
+  - Test:
+    - `power.gd`: an empowered Cleave hits each foe twice about 0.15 s apart (neither hit doubled) and
+      spends the stacks. Over 400 rolls under `seed(1)`, the power strike's crits fall within 25–35%.
+      Its "about double" check moves to Sunder, which is still doubled;
+    - `fx.gd`: a "Cleave, power move" case beside "Reaper, power move"; both power moves' second hit
+      marks wear the power colour;
+    - `stones.gd`'s "kill power doubles a rider" still passes (the Strike), and `builds.gd` passes the
+      Reaper;
+    - all tests pass.
+  - Images: `fx.gd`'s Cleave and Reaper power moves at the second strike's moment
+    (`FX_ONLY=Cleave,Reaper`), viewed once.
+  - Files: `main.gd` (`use_ability`'s branch, `hero_roll`, the pending strike in `_process`), `fx.gd`,
+    `data/skills.gd`, `data/stones.gd` (the comment), `tools/balance.py`, `SKILLS.md`,
+    `tools/tests/power.gd`, `tools/tests/fx.gd`, `CLAUDE.md` (the Skills line).
+
 - [ ] **T107b The dungeons' pieces, finished** — model: top model (budget 50) — `final`, an art card
   - T107's draft 1 (`tools/mockups/t107_draft.png`; its code on `main` since Gate 14):
     - the cave mouth `tall_cave` at both mouths;

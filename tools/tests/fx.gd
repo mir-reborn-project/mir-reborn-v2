@@ -1,7 +1,8 @@
 # Effects in motion (fx.gd): every ability cast in the Warrens' cavern, with its capstone or its
 # power move, two moments of each saved into one sheet; checks every cast leaves its effect and
 # that the effects clear away afterwards.
-#   SHOT_DIR=/tmp/shots xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -s tools/tests/fx.gd
+#   SHOT_DIR=/tmp/shots xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 60 -s tools/tests/fx.gd
+# (--fixed-fps 60 shows every direction of T152's spin; in real time, as run_all.sh runs it, a slow frame skips one)
 extends SceneTree
 var g
 var t := 0.0
@@ -23,7 +24,9 @@ const CASES := [
 	["ashcaller", "firebolt", ["wildfire"], 3, [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 1)], "Firebolt, Wildfire, Cinders 3"],   # T118b: on the floor, so the splash lands on it
 	["ashcaller", "flashfire", ["wide_ring"], 5, [Vector2i(2, -2), Vector2i(-2, 1), Vector2i(1, 2), Vector2i(0, -3)], "Flashfire, Wide Ring, power move"],
 	["ashcaller", "ash_ward", ["burning_ward"], 0, [], "Ash Ward, Burning Ward"],
-	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(5, 0)], "Salt Charm, power move"],   # T119: on the floor, so the burst shows
+	# T119: on the floor, so the burst shows; T152: flung round in a spin at foes 2-9 tiles away all round him
+	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(5, 0), Vector2i(3, -1), Vector2i(7, 8), Vector2i(2, 4), Vector2i(-4, 4),
+		Vector2i(-6, 0), Vector2i(-7, -1), Vector2i(-9, 2)], "Salt Charm, power move"],
 	["saltbinder", "brine_mend", ["salt_circle"], 0, [], "Brine Mend, Salt Circle"],
 	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
 	# T119b: each power move beside its normal cast (the power colour only on the empowered cast)
@@ -60,6 +63,12 @@ const MOMENTS := [0.1, 0.32]
 var pw_seen := 0               # parts in the power colour at the first moment
 var again0 := 0                # T141: fx.again when the case cast
 var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments (a wave at its reach)
+var spin_case := false         # T152: Salt Charm's power move cast; its facings, each change, until the spin ends
+var spin_watch := false
+var spin_seen: Array = []
+var spin_to := ""              # the target's direction at the cast (main.gd spin_from)
+var spun0 := 0                 # fx.spun (crystals thrown) at the cast
+var spin_n := 0                # foes within 10
 
 
 func _initialize() -> void:
@@ -80,7 +89,7 @@ func check(ok: bool, what: String) -> void:
 
 func setup(c: Array) -> void:
 	for m: Dictionary in g.monsters:
-		if m["alive"] and g.cheb(m["pos"] - AT) < 9:
+		if m["alive"] and g.cheb(m["pos"] - AT) < 12:   # T152: Salt Charm's power move reaches 10
 			g.kill_monster(m, false)
 	g.clear_thralls()
 	g.abilities.clear()
@@ -105,6 +114,8 @@ func setup(c: Array) -> void:
 		m["hp"] = 100000
 		if g.attack_target == null:
 			g.attack_target = m
+	if c[1] == "salt_charm" and c[3] >= 5:   # T152: he stands to spin (a walk to the target ends the clip in a swing)
+		g.attack_target = null
 
 
 func powered(n: Node) -> int:   # light parts under n that wear a power move's material (fx.gd power_mats)
@@ -135,6 +146,30 @@ func check_again() -> void:
 	check(n > 0 and n == struck, "%s: second strike's marks in the power colour (%d on %d struck)" % [pc[5], n, struck])
 
 
+# T152: Salt Charm's power move: the hero's facing steps clockwise through the eight directions from the one after
+# the target's and ends on the target's, one turn; a crystal is thrown to each foe. Checked when the next case starts.
+# Under --fixed-fps every direction shows; run_all.sh runs this in real time, where a frame over 1/14 s skips one,
+# so at least six must show, each step clockwise.
+func check_spin() -> void:
+	if not spin_case:
+		return
+	spin_case = false
+	var seen := spin_seen.duplicate()
+	if not seen.is_empty() and seen[0] == spin_to:   # the target's, set by hero_cast before the first step
+		seen.pop_front()
+	var turn := 0
+	var was := int(spin_to)
+	var clockwise := true
+	for f: String in seen:
+		var d := posmod(int(f) - was, 360)
+		clockwise = clockwise and d > 0
+		turn += d
+		was = int(f)
+	check(spin_to != "" and clockwise and turn == 360 and seen.size() >= 6 and seen.back() == spin_to,
+		"Salt Charm, power move: he turns clockwise through his eight directions, ending on the target (%s from %s)" % [spin_seen, spin_to])
+	check(g.fx.spun - spun0 == spin_n, "Salt Charm, power move: a crystal to each foe (%d for %d)" % [g.fx.spun - spun0, spin_n])
+
+
 func snap(label: String) -> void:
 	var img: Image = root.get_texture().get_image()
 	var c := Vector2i(img.get_width() / 2, img.get_height() / 2)
@@ -144,6 +179,11 @@ func snap(label: String) -> void:
 
 func _process(delta: float) -> bool:
 	t += delta
+	if spin_watch:   # T152: every change of facing while the spin lasts
+		if spin_seen.is_empty() or spin_seen.back() != g.facing:
+			spin_seen.append(g.facing)
+		if g.spin_from == "":
+			spin_watch = false
 	if t < next_at:
 		return false
 	if step == -1:
@@ -157,6 +197,7 @@ func _process(delta: float) -> bool:
 		var c: Array = cases[step]
 		if phase == 0:
 			check_again()
+			check_spin()
 			setup(c)
 			phase = 1
 			next_at = t + 0.4
@@ -175,7 +216,14 @@ func _process(delta: float) -> bool:
 				g.fx.creep(g.attack_target, near)
 			else:
 				again0 = g.fx.again
+				spun0 = g.fx.spun
 				ok = g.use_ability(c[1])
+				if c[1] == "salt_charm" and c[3] >= 5:
+					spin_case = true
+					spin_watch = true
+					spin_seen = [g.facing]
+					spin_to = g.spin_from
+					spin_n = g.monsters.filter(func(o): return o["alive"] and g.cheb(o["pos"] - g.player) <= 10).size()
 			check(ok, "%s: cast" % c[5])
 			phase = 2
 			next_at = t + moments[0]
@@ -199,8 +247,9 @@ func _process(delta: float) -> bool:
 	# all cast: the effects clear away (buffs last their time, so drop them first; Bitter Mark's with its foe)
 	if phase == 0:
 		check_again()
+		check_spin()
 	for m: Dictionary in g.monsters:
-		if m["alive"] and g.cheb(m["pos"] - AT) < 9:
+		if m["alive"] and g.cheb(m["pos"] - AT) < 12:
 			g.kill_monster(m, false)
 	g.abilities.clear()
 	g.clear_thralls()

@@ -2,6 +2,7 @@
 # double (fixed rolls) and the stacks go to 0; 20 s with no kill empties them; marking saves.
 # T141: Cleave's power move is two strikes about 0.15 s apart, neither doubled, each with +30% crit;
 # the "about double" check is Sunder's.
+# T152: Salt Charm's power move is still doubled and strikes its target and every other foe within 10 tiles once.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/power.gd
 extends SceneTree
 var g
@@ -46,7 +47,7 @@ func strikes() -> void:
 	var over := 0
 	for i in 200:
 		g.abilities.power = 5
-		var hi := roundi((g.HERO_DMG_MAX + g.inv.bonus_dmg().y + g.inv.level_dmg() + g.talents.bonus_dmg()) * 1.5 * g.skills.factor("cleave"))
+		var hi: int = roundi((g.HERO_DMG_MAX + g.inv.bonus_dmg().y + g.inv.level_dmg() + g.talents.bonus_dmg()) * 1.5 * g.skills.factor("cleave"))
 		cast_dmg()
 		var hits := [last_hit()]
 		g.tick_strikes(0.2)
@@ -116,6 +117,7 @@ func later_checks() -> void:
 	var big := cast_dmg("sunder")
 	check(g.abilities.power == 0, "empowered Sunder spends every stack (got %d)" % g.abilities.power)
 	check(big >= base * 1.3, "empowered Sunder deals about double (%d vs %d)" % [big, base])
+	charm_checks()
 	for i in 3:
 		kill_one()
 	g.update_hero(10.0)
@@ -132,3 +134,74 @@ func later_checks() -> void:
 	else:
 		print("FAIL power: ", ", ".join(fails))
 		quit(1)
+
+
+# T152: foes 2, 6, 9 and 11 tiles away (every other monster moved off for the cast). A normal charm strikes the
+# nearest only; the power move strikes the first three once each for about double a normal charm's hit and not
+# the fourth, spending the stacks, the mana and the banner once. With Salt Shards each foe within 10 is struck once.
+func struck_at(m: Dictionary, from: int) -> int:   # damage floaters over m since floater `from`
+	var at: Vector2 = g.grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100)
+	var k := 0
+	for i in range(from, g.floaters.size()):
+		if (g.floaters[i]["text"] as String).begins_with("-") and (g.floaters[i]["pos"] as Vector2).is_equal_approx(at):
+			k += 1
+	return k
+func charm_cast(foes: Array, stacks: int) -> Array:   # [damage to each foe, floaters over each]
+	for m: Dictionary in foes:
+		m["hp"] = 100000
+	g.abilities.cd.clear()
+	g.abilities.power = stacks
+	g.hero_mp = 100
+	g.attack_target = null
+	var f0: int = g.floaters.size()
+	g.use_ability("salt_charm")
+	return [foes.map(func(m): return 100000 - int(m["hp"])), foes.map(func(m): return struck_at(m, f0)), f0]
+func charm_checks() -> void:
+	g.inv.hero_class = "saltbinder"
+	g.talents.ranks.clear()
+	g.skills.forget()
+	g.skills.teach(["salt_charm"])
+	g.skills.mark("salt_charm")
+	var away := []   # [monster, its tile] (a dict can't key a dict whose pos changes)
+	for m: Dictionary in g.monsters:
+		away.append([m, m["pos"]])
+		m["pos"] = g.player + Vector2i(80, 80)
+	var foes := []
+	for off: Vector2i in [Vector2i(2, 0), Vector2i(1, 6), Vector2i(-9, 3), Vector2i(0, 11)]:
+		var m: Dictionary = g.spawn_monster("skeleton", g.player + off, false, false, false, 0.0)
+		m["stun_t"] = 99.0
+		foes.append(m)
+	var normal := 0.0
+	for i in 20:
+		var c := charm_cast(foes, 0)
+		normal += c[0][0] / 20.0
+		if i == 0:
+			check(c[0][0] > 0 and c[0][1] == 0 and c[0][2] == 0 and c[0][3] == 0, "a normal charm strikes the nearest foe only (%s)" % [c[0]])
+	var mult: float = g.talents.charm_mult() * g.skills.factor("salt_charm")
+	var bd: Vector2i = g.inv.bonus_dmg()
+	var add: int = g.inv.level_dmg() + g.talents.bonus_dmg()
+	var lo: int = roundi((g.HERO_DMG_MIN + bd.x + add) * mult * 2.0)
+	var hi: int = roundi((g.HERO_DMG_MAX + bd.y + add) * mult * 2.0) * 2
+	var tithes: int = g.floaters.filter(func(f): return f["text"] == "Tithe!").size()
+	var c := charm_cast(foes, 5)
+	var dealt: Array = c[0]
+	var ok := true
+	for k in 3:
+		ok = ok and int(dealt[k]) >= lo and int(dealt[k]) <= hi and int(c[1][k]) == 1
+	check(ok, "the power move strikes the foes 2, 6 and 9 away once each, doubled (%s, %s, %d-%d)" % [dealt, c[1], lo, hi])
+	var mean := (int(dealt[0]) + int(dealt[1]) + int(dealt[2])) / 3.0
+	check(mean >= normal * 1.3, "about double a normal charm's hit (%.1f vs %.1f)" % [mean, normal])
+	check(int(dealt[3]) == 0 and int(c[1][3]) == 0, "not the foe 11 away (%d)" % int(dealt[3]))
+	check(g.abilities.power == 0 and g.hero_mp == 95, "the stacks and the mana spent once (%d, %d)" % [g.abilities.power, g.hero_mp])
+	check(g.floaters.filter(func(f): return f["text"] == "Tithe!").size() == tithes + 1, "one Tithe! banner")
+	g.talents.ranks["salt_shards"] = 1
+	var beside: Dictionary = g.spawn_monster("skeleton", g.player + Vector2i(3, 0), false, false, false, 0.0)
+	beside["stun_t"] = 99.0
+	foes.append(beside)
+	c = charm_cast(foes, 5)
+	check(c[1] == [1, 1, 1, 0, 1] and int(c[0][4]) >= lo, "with Salt Shards each foe within 10 struck once, at the full charm (%s, %s)" % [c[1], c[0]])
+	for m: Dictionary in foes:
+		g.kill_monster(m, false)
+	for a: Array in away:
+		a[0]["pos"] = a[1]
+	g.talents.ranks.clear()

@@ -105,8 +105,10 @@ so the Sellsword's lead at level 1, 80 against 55, has shrunk to 13% by level 15
 
 Kill power is as T46 made it: five stacks, +10% a stack to the marked ability, the fifth spent on a
 doubled cast; Cleave's (and Reaper's) is two strikes 0.15 s apart instead, each at the cast's own damage with
-+30% crit (T141, owner: "two strikes in a fraction of a second with a higher crit rate"; one swing). Abilities
-are marked in the Training panel.
++30% crit (T141, owner: "two strikes in a fraction of a second with a higher crit rate"; one swing). Salt
+Charm's stays doubled but is thrown in a spin: its target and every other live foe within 10 tiles of the hero
+are each struck once at the doubled charm, no line of sight needed (T152, owner: "sends salt out to any mob
+within 10 tiles"). Abilities are marked in the Training panel.
 
 ### Sellsword — steel for hire
 
@@ -163,7 +165,7 @@ it matters. Their damage arrives late and lasts long (Lingering Salt), so they l
 
 | Ability | What it does (rank 1) | Cooldown | Mana |
 |---|---|---|---|
-| Salt Charm | 120% to a foe within 6 tiles | 2 s | 5 |
+| Salt Charm | 120% to a foe within 6 tiles. Its power move (Tithe) is thrown in a spin: doubled, at that foe and every other within 10 tiles, each once (T152) | 2 s | 5 |
 | Brine Mend | Heal 25% of max HP over 5 s | 15 s | 12 |
 | The Drowned Captain | As today (`crew.gd`): he strikes for 50% of your damage, a sailor every 4 s up to five at 35% of his, his roar turns foes within 3 tiles on him every 6 s; 40 s. While he is up the ring is his pool (T139b): a press, free, 10 s cooldown, sinks him where he stands and raises him beside you with the sailors that stood (their HP kept), roaring (foes within 3 tiles turn on him); his old tile stays open 3 s if it was within 12 tiles, and a second press sinks you there. He follows you through stairs and portals | 45 s | 20 |
 | **Bitter Mark** (new) | Mark a foe within 6 tiles for 8 s: it takes 20% more from every source (you, the crew, your stones) and the salt eats it, 25% a second | 12 s | 10 |
@@ -337,6 +339,11 @@ toughness instead.
   against each other.
 - **Level 8.** Halfway, a build has one tree to row 3 and its stones are rough. T125's test fights each
   build at 8 as well.
+- **A power move in the pack.** The model's pack only ever sees a power move on its last foe: the fifth
+  stack comes with the fifth kill. Weighed with five stacks carried into the pack (as `POWER_HOLD` lets a
+  hero walk from one pack to the next), the Blight's pack goes 8.1 → 3.5 s with Salt Charm's spin (T152),
+  against the Reaper's 3.8 and the Pyre's 0.6 in that weighing, whose power moves already strike the whole
+  pack (5.6 s if only the target were doubled).
 
 ### Keeping it fair after this
 

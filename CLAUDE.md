@@ -297,7 +297,7 @@ locally to see them. Every green push also publishes a web build to the owner's 
   passive's at 44 (passives never go on the HUD); `render_icons.py` `PASSIVE_ICONS` are the nine passives' runes.
 - `crew.gd` (owner request, 2026-12-03) — the Drowned Captain and his sailors, the Binding tree's familiar (EFFECTS.md 5d;
   Bind the Drowned is gone; the ability keeps the id `bind_drowned`, Grasping Deep replaced Two Bound). `main._ready` makes
-  `crew` (`Crew.new(self)`); `use_ability` calls `crew.call_captain` (he rises on the nearest free tile; T139b, owner: the ring has two states: while he is up (`crew.up()`) a press is `crew.come()`, no mana, its own 10 s `pool_cd` (`data/skills.gd`): he and the sailors that stood sink and rise round the hero (their HP kept), roaring (`taunt_t` 0), and his old tile stays open 3 s as a pool (`pool_t`, `pool_tile`, `fx.hold_pool`) if within 12 tiles; a press then, `crew.can_jump()`/`jump()`, is free and sinks the hero to rise there, once; the HUD's ring shows `pool_cd` while he is up; Long Binding, `talents.thrall_time`, gives no end; `main.load_map` carries him and his crew through a stair or portal, `crew.keep()`/`follow()`, a save does not); `update_npcs` calls `crew.tick` (a sailor every
+  `crew` (`Crew.new(self)`); `use_ability` calls `crew.call_captain` (he rises on the nearest free tile; T139b, owner: the ring has two states: while he is up (`crew.up()`) a press is `crew.come()`, no mana, its own 10 s `pool_cd` (`data/skills.gd`): he and the sailors that stood sink and rise round the hero (their HP kept), roaring (`taunt_t` 0), and his old tile stays open 3 s as a pool (`pool_t`, `pool_tile`, `fx.hold_pool`) if within 12 tiles; a press then, `crew.can_jump()`/`jump()`, is free and sinks the hero to rise there, once (T152: `main.halt_hero()` ends any walk, strike or visit, killing the step's tween `step_tw`, which drew him back toward the step's end); the HUD's ring shows `pool_cd` while he is up; Long Binding, `talents.thrall_time`, gives no end; `main.load_map` carries him and his crew through a stair or portal, `crew.keep()`/`follow()`, a save does not); `update_npcs` calls `crew.tick` (a sailor every
   `raise_every` s up to `crew_max`, the taunt, the hands); NPC kinds `captain` (the Drowned's set) and `sailor` (the
   skeleton set, sea-green) run `update_thrall`. Monsters can now hit allies: `update_monsters` sets `m["aim"] =
   crew.aim_for(m)` (the Captain while `taunt_t`, a crew member beside it when the hero is out of reach) and walks to it;
@@ -313,7 +313,12 @@ locally to see them. Every green push also publishes a web build to the owner's 
   cast: Cleave's (and Reaper's) `{"strikes": 2, "gap": 0.15, "crit": 0.30}`, `use_ability` strikes once with the extra
   crit and leaves the rest in `strikes_due`, which `tick_strikes` (from `update_monsters`) lands on the foes still alive,
   each its own roll, floater, stones once and Deep Cut, with `fx.strike_again`'s crimson marks; dropped on death or
-  `load_map`; `hero_roll`'s `more_crit`); `knows`, `ability_ids()` (the HUD's rings, in lesson order), `marked_id`,
+  `load_map`; `hero_roll`'s `more_crit`; T152: Salt Charm's `{"reach": 10, "spin": true}` stays doubled, `spin_hits` adds every
+  live foe within 10 of the hero, each once at the charm's full number, no line of sight, Salt Shards' 60% dropped; `hero_cast`'s
+  `spin` sets `spin_from` (the target's direction) and `update_hero` steps `facing` clockwise a Cast frame at a time
+  (`spin_facing`), back on the target as the clip ends; `fx.salt_spin`: the Tithe ring turning once in `SPIN_TIME`
+  (`rune_ring`'s `turn_t`), a crystal (`leap`, its `big` impact for the target) to each foe as his hand passes its
+  direction, salt grains thrown out at the end); `knows`, `ability_ids()` (the HUD's rings, in lesson order), `marked_id`,
   `factor(id)` (the rank's bonus: `use_ability` multiplies damage, Iron Skin's and Ash Ward's time, Brine Mend's heal;
   `talents.thrall_mult` the Captain's share), `train(id, level)` (each cast that hits or takes effect earns its base
   cooldown; a rank-up emits `ranked`: a banner and the level-up sound), `learn(id, inv)`, `learn_free(level)`,

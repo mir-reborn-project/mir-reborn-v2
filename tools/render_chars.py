@@ -1754,6 +1754,12 @@ ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken 
               "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
               "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3}},     # its OnBack starts flipped
 }
+def both_ways(entries):
+    """T138: every row of spurs cast from behind (side y > 0) cast again from the front, so they stand out of the chest
+    as from the back."""
+    return entries + [e[:6] + ((e[6][0], -e[6][1], e[6][2]),) for e in entries if e[0] == "spurs" and len(e) > 6 and e[6][1] > 0]
+
+
 ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and the Sunken Nave; 1.75 m stood straight
     "blend": "mudeater.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Body"], "z", 1.75), "fwd": (0, -1),
     "ref_action": "Stand", "uv": "UVTex", "hide": ["MHJaw"],
@@ -1766,8 +1772,9 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
               ("Z", -1.0, 0.0, (0.2, 0.19, 0.15), 0.35, 6.0),
               ("Z", -1.0, 0.0, (0.24, 0.36, 0.13), 0.6, 7.0), ("Z", -1.0, 0.0, (0.52, 0.26, 0.12), 0.45, 5.0)],
     # owner, draft 7: "More colour on salt grubbler": ochre silt, green weed streaks and rust stains, more saturation;
-    # draft 8: "Some spikes on the normal grubber, more on the rare grubber": shell shards out of his back
-    "growths": [("spurs", ["spine3", "spine4"], 2, 0.15, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.4))],
+    # draft 8: "Some spikes on the normal grubber, more on the rare grubber": shell shards out of his back; draft 9:
+    # "Mirror the spikes on front and back" (`both_ways`)
+    "growths": both_ways([("spurs", ["spine3", "spine4"], 2, 0.15, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.4))]),
     "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
               "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
               "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3}},   # no clip for it
@@ -1782,11 +1789,11 @@ ANIMALS["squirrel_rare"] = dict(ANIMALS["squirrel"], growths=ANIMALS["squirrel"]
 ANIMALS["limule_rare"] = dict(ANIMALS["limule"], growths=[
     ("crust", ["Back", "Back.001", "Back.002", "Back.003"], 4, 0.12, (0.5, 0.49, 0.45), 0.95),
     ("spurs", ["Back"], 3, 0.15, (0.34, 0.31, 0.24), 0.35)])
-ANIMALS["mudeater_rare"] = dict(ANIMALS["mudeater"], growths=[
+ANIMALS["mudeater_rare"] = dict(ANIMALS["mudeater"], growths=both_ways([
     ("crust", ["spine3", "spine4", "shoulder_L", "shoulder_R"], 6, 0.09, (0.56, 0.51, 0.41), 0.9, (0, 1, 0.6)),
     ("spurs", ["spine1", "spine2", "spine3", "spine4"], 3, 0.22, (0.7, 0.66, 0.56), 0.5, (0, 1, 0.4)),
     ("spurs", ["shoulder_L", "shoulder_R"], 2, 0.17, (0.7, 0.66, 0.56), 0.5, (0, 1, 0.9)),
-    ("spurs", ["upperarm_L", "upperarm_R", "forearm_L", "forearm_R"], 2, 0.11, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.3))])
+    ("spurs", ["upperarm_L", "upperarm_R", "forearm_L", "forearm_R"], 2, 0.11, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.3))]))
 
 
 def reshape(meshes, shape):

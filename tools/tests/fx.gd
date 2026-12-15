@@ -16,6 +16,7 @@ const AT := Vector2i(20, 14)
 const CASES := [
 	["sellsword", "cleave", [], 3, [Vector2i(1, -1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 1)], "Cleave, Fury 3"],
 	["sellsword", "cleave", ["reaper"], 5, [Vector2i(1, -1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)], "Reaper, power move"],
+	["sellsword", "cleave", [], 5, [Vector2i(1, -1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 1)], "Cleave, power move"],   # T141: two strikes
 	["sellsword", "shoulder_rush", [], 0, [Vector2i(3, 0)], "Shoulder Rush"],   # T119b: on the floor, so the Ram's cracks show
 	["sellsword", "shoulder_rush", ["battering_ram"], 5, [Vector2i(3, 0), Vector2i(4, 0), Vector2i(3, 1)], "Battering Ram, power move"],
 	["sellsword", "iron_skin", ["unbroken"], 0, [], "Iron Skin, Unbroken"],
@@ -57,6 +58,7 @@ const CASES := [
 var cases: Array = CASES       # FX_ONLY=Sunder,Cinder Step shoots only the cases whose label starts with one of them
 const MOMENTS := [0.1, 0.32]
 var pw_seen := 0               # parts in the power colour at the first moment
+var again0 := 0                # T141: fx.again when the case cast
 var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments (a wave at its reach)
 
 
@@ -114,6 +116,25 @@ func powered(n: Node) -> int:   # light parts under n that wear a power move's m
 	return k
 
 
+# T141: a Cleave power move's second strike marks each foe the first struck once more, in the power colour; a
+# normal Cleave never does. Checked when the next case starts (Reaper's marks land after the second moment).
+func check_again() -> void:
+	if step == 0 or step > cases.size():
+		return
+	var pc: Array = cases[step - 1]
+	if pc[1] != "cleave":
+		return
+	var n: int = g.fx.again - again0
+	if pc[3] < 5:
+		check(n == 0, "%s: no second strike (%d marks)" % [pc[5], n])
+		return
+	var struck := 0
+	for m: Dictionary in g.monsters:
+		if m["alive"] and g.cheb(m["pos"] - AT) < 9 and int(m["hp"]) < 100000:
+			struck += 1
+	check(n > 0 and n == struck, "%s: second strike's marks in the power colour (%d on %d struck)" % [pc[5], n, struck])
+
+
 func snap(label: String) -> void:
 	var img: Image = root.get_texture().get_image()
 	var c := Vector2i(img.get_width() / 2, img.get_height() / 2)
@@ -135,6 +156,7 @@ func _process(delta: float) -> bool:
 	if step < cases.size():
 		var c: Array = cases[step]
 		if phase == 0:
+			check_again()
 			setup(c)
 			phase = 1
 			next_at = t + 0.4
@@ -152,6 +174,7 @@ func _process(delta: float) -> bool:
 				var near: Array = g.monsters.filter(func(o): return o["alive"] and o != g.attack_target and g.cheb(o["pos"] - AT) <= 6)
 				g.fx.creep(g.attack_target, near)
 			else:
+				again0 = g.fx.again
 				ok = g.use_ability(c[1])
 			check(ok, "%s: cast" % c[5])
 			phase = 2
@@ -174,6 +197,8 @@ func _process(delta: float) -> bool:
 			next_at = t + 2.6
 		return false
 	# all cast: the effects clear away (buffs last their time, so drop them first; Bitter Mark's with its foe)
+	if phase == 0:
+		check_again()
 	for m: Dictionary in g.monsters:
 		if m["alive"] and g.cheb(m["pos"] - AT) < 9:
 			g.kill_monster(m, false)

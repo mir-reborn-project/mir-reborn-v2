@@ -36,7 +36,7 @@ const SELF_BUFFS := ["iron_skin", "ash_ward", "brine_mend", "cinder_step"]
 const ONLY_HAGSTONE := ["hagstone"]
 
 # Kill power doubles a stone's rider on the empowered cast (shock's chance, poison's share, the barrier, ...);
-# chill counts twice toward a freeze.
+# chill counts twice toward a freeze. Not Cleave's (T141): its power move is two strikes, each carrying its stones once.
 const POWER := 2.0
 
 # Where they come from (section 6): data/items.gd LOOT rows {"chance": p, "stone": grade}. An elite's extra roll

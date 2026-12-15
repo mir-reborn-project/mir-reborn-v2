@@ -309,7 +309,11 @@ locally to see them. Every green push also publishes a web build to the owner's 
   known from the start; the level-10 abilities wait for T122), the nine `PASSIVES`, `RANKS` (120 and 400 points, the
   lesson's level + 2 and + 5, +10% and +20% to the main number) and `REFUSE` (another class's trainer's line).
   `skills.gd` (`main.skills`, saved to `user://skills.json`): `learned`, `points`, `ranks`, `marked` (kill power's
-  ability, marked in the Training panel); `knows`, `ability_ids()` (the HUD's rings, in lesson order), `marked_id`,
+  ability, marked in the Training panel; T141: an ability row's `"power"` makes its power move strikes, not a doubled
+  cast: Cleave's (and Reaper's) `{"strikes": 2, "gap": 0.15, "crit": 0.30}`, `use_ability` strikes once with the extra
+  crit and leaves the rest in `strikes_due`, which `tick_strikes` (from `update_monsters`) lands on the foes still alive,
+  each its own roll, floater, stones once and Deep Cut, with `fx.strike_again`'s crimson marks; dropped on death or
+  `load_map`; `hero_roll`'s `more_crit`); `knows`, `ability_ids()` (the HUD's rings, in lesson order), `marked_id`,
   `factor(id)` (the rank's bonus: `use_ability` multiplies damage, Iron Skin's and Ash Ward's time, Brine Mend's heal;
   `talents.thrall_mult` the Captain's share), `train(id, level)` (each cast that hits or takes effect earns its base
   cooldown; a rank-up emits `ranked`: a banner and the level-up sound), `learn(id, inv)`, `learn_free(level)`,

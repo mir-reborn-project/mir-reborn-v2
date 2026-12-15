@@ -394,6 +394,7 @@ var chat_ui: Control
 var chat_quiet := 0.0       # seconds until anyone in town may speak again
 var talent_ui: Control
 var smoulders := []   # Cinder Step: {tile, t, acc, dot} (T122); Burning Ground's floor too (T123)
+var strikes_due := []   # T141: Cleave's power move, its later strikes {id, t, gap, left, crit, foes: [[m, mult]]}
 var tithe_acc := 0.0   # Blood Tithe's heal, carried between blows (T123)
 var abilities
 var feedback := Feedback.new()
@@ -1100,6 +1101,7 @@ func rebuild_map_lights() -> void:
 
 
 func load_map(id: String, at) -> void:
+	strikes_due.clear()   # T141: a power move's later strikes stay behind
 	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
 	world.load_map(id, at)
 	crew.follow(kept)
@@ -1914,8 +1916,8 @@ func hero_hit_monster() -> void:
 
 
 # Damage roll for a hit worth `mult` of a normal one; returns [dmg, crit]. A spell (an ability's hit) adds
-# Flame Script's crit (T121).
-func hero_roll(mult: float, spell := false) -> Array:
+# Flame Script's crit (T121); `more_crit` is a power move's own (T141: Cleave's strikes).
+func hero_roll(mult: float, spell := false, more_crit := 0.0) -> Array:
 	var bd: Vector2i = inv.bonus_dmg()
 	var dmg := randi_range(HERO_DMG_MIN + bd.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + bd.y + (inv.level_dmg() + talents.bonus_dmg()))
 	dmg = maxi(1, roundi(dmg * mult))
@@ -1924,6 +1926,7 @@ func hero_roll(mult: float, spell := false) -> Array:
 		cc += float(skills.Data.find("flame_script")["crit"])
 	if spell:
 		cc += talents.spell_crit()   # Spark Eye (T123)
+	cc += more_crit
 	var crit := randf() < cc
 	if crit:
 		dmg *= 2
@@ -1977,6 +1980,11 @@ func use_ability(id: String) -> bool:
 	var empowered: bool = is_marked and abilities.power >= pmax
 	var pf: float = abilities.power_factor(abilities.power, empowered) if is_marked else 1.0
 	var stacks: int = abilities.power
+	# T141: a power move with "power" in its row (Cleave's) is strikes in a blink, each with more crit, not doubled
+	var pw: Dictionary = skills.Data.find(id).get("power", {}) if empowered else {}
+	var later_foes := []
+	if not pw.is_empty():
+		pf = 1.0
 	if empowered:
 		abilities.power = 0
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -180), "%s!" % class_data()["power"], Color(1.0, 0.85, 0.2), true)
@@ -2046,14 +2054,16 @@ func use_ability(id: String) -> bool:
 		if skills.knows("far_burning"):   # T121: +2% a tile between the hero and the foe hit
 			var fb: Dictionary = skills.Data.find("far_burning")
 			far += minf(float(fb["cap"]), float(fb["per_tile"]) * cheb(m["pos"] - player))
-		var r := hero_roll(h["mult"] * pf * rf * far, true)
+		var r := hero_roll(h["mult"] * pf * rf * far, true, float(pw.get("crit", 0.0)))
+		if not pw.is_empty():
+			later_foes.append([m, h["mult"] * rf * far])
 		if r[1] and not refunded and skills.knows("flame_script"):   # a spell crit pays half its mana back
 			refunded = true
 			hero_mp = mini(max_mp(), hero_mp + ceili(cost * float(skills.Data.find("flame_script")["refund"])))
 		var flash := Color(1.6, 0.8, 0.3) if id in ["firebolt", "flashfire"] else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
 		var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
-		stones.on_hit(id, m, dealt, Stones.Data.POWER if empowered else 1.0)   # T124: the ring's stones ride every hit
+		stones.on_hit(id, m, dealt, Stones.Data.POWER if empowered and pw.is_empty() else 1.0)   # T124: the ring's stones ride every hit
 		if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
 			var rd: Dictionary = talents.Data.find("marsh_rot")
 			add_dot(m, "rot", r[0] * float(rd["rot"]), float(rd["rot_time"]))
@@ -2071,7 +2081,40 @@ func use_ability(id: String) -> bool:
 		abilities.cd["sunder"] = 0.0
 	if id == "flashfire" and talents.burning_ground():
 		burn_ground()
+	if not pw.is_empty() and int(pw["strikes"]) > 1:
+		strikes_due.append({"id": id, "t": float(pw["gap"]), "gap": float(pw["gap"]), "left": int(pw["strikes"]) - 1,
+			"crit": float(pw["crit"]), "foes": later_foes})
 	return true
+
+
+# T141: Cleave's power move strikes again `gap` after the cast (no second swing), on the foes the first struck that
+# still live: each strike its own roll with the power move's crit, its own floater, its stones once, Deep Cut's bleed.
+# One cast: mana, cooldown, training and the Fury stacks were counted by use_ability. Dropped if the hero dies.
+func tick_strikes(delta: float) -> void:
+	if hero_dead:
+		strikes_due.clear()
+		return
+	for s: Dictionary in strikes_due.duplicate():
+		s["t"] -= delta
+		if float(s["t"]) > 0.0:
+			continue
+		for f: Array in s["foes"]:
+			var m: Dictionary = f[0]
+			if not m["alive"]:
+				continue
+			var r := hero_roll(float(f[1]), true, float(s["crit"]))
+			fx.strike_again(m)
+			sound.play("hit")
+			feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
+			var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 1.0, 1.0), true)
+			stones.on_hit(s["id"], m, dealt)
+			if s["id"] == "cleave" and talents.deep_cut() and m["alive"]:
+				var dc: Dictionary = talents.Data.find("deep_cut")
+				add_dot(m, "bleed", r[0] * float(dc["dot"]), float(dc["time"]))
+		s["left"] -= 1
+		s["t"] += float(s["gap"])
+		if int(s["left"]) <= 0:
+			strikes_due.erase(s)
 
 
 # Backdraft (T123): a foe Flashfire hits is thrown a tile away from the hero (if that tile is free) and dazed.
@@ -2794,6 +2837,7 @@ func creep(m: Dictionary) -> void:
 
 func update_monsters(delta: float) -> void:
 	tick_smoulders(delta)
+	tick_strikes(delta)   # T141
 	stones.tick(delta)   # T124: the barrier, the leech cap
 	world.clock += delta    # T60b: a freed sector's dead count down by it
 	for m: Dictionary in monsters:

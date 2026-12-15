@@ -386,13 +386,14 @@ passes two checks before it is sent to the owner:
    question, never sent silently. CI lists what a push puts out of range on
    its summary page ("Style check"; it never fails the run).
 2. **The art lead.** Weatherby, the `art-lead` agent (`.claude/agents/art-lead.md`)
-   gets the sheet, which shows the board's Yes row beside the draft, and
-   answers PASS or REVISE with at most five fixes, each naming a STYLE.md
-   rule. On REVISE the session fixes them in one more draft round and
-   sends that to the owner whatever the second verdict (one send-back at
-   most, so it never loops). Both verdicts go in the Log beside the
-   owner's answer. It judges look only, never the card's choices; the
-   owner has the final say.
+   gets the sheet, which shows the board's Yes row beside the draft (and
+   an art card's target panel, "Art cards"), and answers PASS or REVISE
+   with at most five fixes, each naming a STYLE.md rule (or "Target": a
+   piece that does not read as its target). On REVISE the session fixes
+   them in one more draft round and sends that to the owner whatever the
+   second verdict (one send-back at most, so it never loops). Both
+   verdicts go in the Log beside the owner's answer. It judges look only,
+   never the card's choices; the owner has the final say.
 
 **The art lead runs on Sonnet** (its file's `model`, whatever the
 session's model): the first full review (15 sheets, 2026-12-03) ran on
@@ -422,12 +423,19 @@ owner has the final say.
 | Reviewer | Judges | Form | When |
 |---|---|---|---|
 | **Weatherby**, the art lead | the look of new world art, against STYLE.md | agent `art-lead` | every draft sheet of art ("Style") |
-| **The Surveyor** | a place's layout from the game camera | agent `surveyor` | every draft of a place ("Places made for the camera") |
+| **The Surveyor** | a place's layout from the game camera | agent `surveyor` | every draft of a place, a dungeon floor or a piece set in the world, whether its card names it or not ("Places made for the camera") |
 | **The Quartermaster** | the phone budget: draw calls, texture memory, logic, texture sizes, the web build | script `tools/budget.py` | every CI run (summary page, "Budget"); recorded at the end of every card (below) |
 
 The Quartermaster warns at 80% of a limit (WARN) and when a number moved
 more than 20 draw calls or 5 MB since the last recorded card (GREW); a
-WARN or GREW is one Parking lot line for the next gate. At the end of a
+WARN or GREW is one Parking lot line for the next gate. Since the review
+of the reviewers (owner, 2026-12-15) it judges texture memory on a
+2400×1080 phone as well: CI measures at 1280×720 and the screen buffers
+grow with the screen, so a phone holds ~21 MB more than CI says (run 522:
+Saltmere's 70–71 MB is ~91–92 MB on a phone, a WARN CI's number never
+showed). Logic and Saltmere's load time are GREW past twice the last
+record, not before: the CI runner alone moved them 1.7–1.8× at T134 with
+no code changed. At the end of a
 card whose CI run is green, record it as the new baseline with the Log
 row: `python3 tools/budget.py --run <CI run number> --record <card>`
 (reads the run's job log through `gh`; commit `tools/budget.json` with
@@ -456,9 +464,37 @@ A card that makes or re-makes art:
 - judges the look at **1920×1080**
   (`xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`)
   and follows "Places made for the camera";
+- starts from a **target the owner approves** (owner, 2026-12-15, after
+  the review of the reviewers: 5 of the 18 drafts Weatherby passed came
+  back on how they read, and the fox, the fire and the cave spent their
+  rounds finding out what was meant). Before draft 1 the session makes
+  one panel, `tools/mockups/<card>_target.png`: each new piece from the
+  game camera at 1:1 beside the slice's cottage, with one line under it
+  on what it must read as ("a cave mouth cut into a hillside; its dark
+  inside is the first thing you see"). It holds whichever of these the
+  piece has: a grey shape render (no materials, 8 samples: outline,
+  size and mass; seconds here); the passed pieces it must match; the
+  card's mock-up (the effects' `tools/mockups/effects_*.png`); photos the
+  owner sends. No painted concept art (STYLE.md: painted reads as
+  cartoon) and nothing from another game; a picture that is not ours,
+  CC0 or the owner's own is reference only, never committed (T120's
+  hat). The panel goes to the owner with one tap question ("Is this the
+  target?") before any material is rendered; a "no" redoes the panel and
+  is not a draft round. Every draft sheet then shows the approved panel
+  beside the draft, and the art lead judges the draft against it. A card
+  that only re-renders a piece the owner has passed (a full set, a
+  recolour, a fix the owner named) skips it: the passed piece is the
+  target;
 - renders a draft first, runs the art check and the art lead on its
   sheet, then sends it to the owner (below); at most three draft rounds
   before the owner's word;
+- makes every draft sheet show, beside the board's Yes row and the
+  target: each piece at 1:1 in the game; a 3×3 patch of anything that
+  repeats (a decal, a heap, a wall run, a ground), tiled as the game
+  lays it, so a printed look shows (T107b's heaps "need to tessellate so
+  they don't look printed"); and, on a redraft, the owner's last
+  send-back word for word under it, which the art lead checks point by
+  point (owner, 2026-12-15, the review of the reviewers);
 - renders the full set once, where "A draft first" says, then files the
   verdicts: `style_review.py --record PASS <keys> -- "<card>: art lead
   PASS on draft <n>; owner: <their words>"`, or `--record HELD <key> --
@@ -593,7 +629,15 @@ characters); what we take from Mir is how it made its maps.
   sheet of in-game shots, the card's name and one line on what the place
   is for, and answers PASS or REVISE against this section, as the art
   lead does for the look ("Reviewers"). A card that also makes new art
-  sends its art sheet to Weatherby as well.
+  sends its art sheet to Weatherby as well. Since the review of the
+  reviewers (owner, 2026-12-15) that means every draft that lays out a
+  place or a dungeon floor, or sets a piece in the world (a cave mouth in
+  a hillside, clutter on a floor, a landmark room), whether or not its
+  card names the Surveyor: T71–T73's floors and T107b–T107d's cave mouth
+  had none, and it was the owner who found the cave "out in the open". On
+  REVISE the session fixes the points in one more draft before the owner
+  sees it (T133 sent its REVISE on unfixed, and a ~45-call session
+  followed).
 
 ## Web build on itch.io
 

@@ -34,7 +34,11 @@ rampart, the well, the woodpile, a tree.
    texture, no rectangular silhouette with nothing to break it. Real things lean, sag, chip and
    round at the edges (beveled corners, uneven courses, overhanging thatch, moss and tufts over
    the lip, varied stone sizes). A box needs bevels, wear, thickness and a broken outline. The
-   numbers can't see this; the art lead's eye does.
+   numbers can't see this; the art lead's eye does. **Nor overworked** (owner: T110's roofs "too
+   broken, too stripy and busy", T107d's cave "looks like individual vetices have been pulled
+   out", "still appears to show the mesh"): breakup is in the material and the outline, never
+   shards, spikes, visible facets or mesh, stripes, noise, or so many breaks the eye finds no rest.
+   Real wear is uneven: some faces whole and quiet, a few broken.
 6. **Checked before the owner sees it.** Every draft is shown beside the board's Yes row, and
    passes the art check and the art lead first (PLAN.md, "Style").
 

@@ -423,12 +423,19 @@ owner has the final say.
 | Reviewer | Judges | Form | When |
 |---|---|---|---|
 | **Weatherby**, the art lead | the look of new world art, against STYLE.md | agent `art-lead` | every draft sheet of art ("Style") |
-| **The Surveyor** | a place's layout from the game camera | agent `surveyor` | every draft of a place ("Places made for the camera") |
+| **The Surveyor** | a place's layout from the game camera | agent `surveyor` | every draft of a place, a dungeon floor or a piece set in the world, whether its card names it or not ("Places made for the camera") |
 | **The Quartermaster** | the phone budget: draw calls, texture memory, logic, texture sizes, the web build | script `tools/budget.py` | every CI run (summary page, "Budget"); recorded at the end of every card (below) |
 
 The Quartermaster warns at 80% of a limit (WARN) and when a number moved
 more than 20 draw calls or 5 MB since the last recorded card (GREW); a
-WARN or GREW is one Parking lot line for the next gate. At the end of a
+WARN or GREW is one Parking lot line for the next gate. Since the review
+of the reviewers (owner, 2026-12-15) it judges texture memory on a
+2400×1080 phone as well: CI measures at 1280×720 and the screen buffers
+grow with the screen, so a phone holds ~21 MB more than CI says (run 522:
+Saltmere's 70–71 MB is ~91–92 MB on a phone, a WARN CI's number never
+showed). Logic and Saltmere's load time are GREW past twice the last
+record, not before: the CI runner alone moved them 1.7–1.8× at T134 with
+no code changed. At the end of a
 card whose CI run is green, record it as the new baseline with the Log
 row: `python3 tools/budget.py --run <CI run number> --record <card>`
 (reads the run's job log through `gh`; commit `tools/budget.json` with
@@ -481,6 +488,13 @@ A card that makes or re-makes art:
 - renders a draft first, runs the art check and the art lead on its
   sheet, then sends it to the owner (below); at most three draft rounds
   before the owner's word;
+- makes every draft sheet show, beside the board's Yes row and the
+  target: each piece at 1:1 in the game; a 3×3 patch of anything that
+  repeats (a decal, a heap, a wall run, a ground), tiled as the game
+  lays it, so a printed look shows (T107b's heaps "need to tessellate so
+  they don't look printed"); and, on a redraft, the owner's last
+  send-back word for word under it, which the art lead checks point by
+  point (owner, 2026-12-15, the review of the reviewers);
 - renders the full set once, where "A draft first" says, then files the
   verdicts: `style_review.py --record PASS <keys> -- "<card>: art lead
   PASS on draft <n>; owner: <their words>"`, or `--record HELD <key> --
@@ -615,7 +629,15 @@ characters); what we take from Mir is how it made its maps.
   sheet of in-game shots, the card's name and one line on what the place
   is for, and answers PASS or REVISE against this section, as the art
   lead does for the look ("Reviewers"). A card that also makes new art
-  sends its art sheet to Weatherby as well.
+  sends its art sheet to Weatherby as well. Since the review of the
+  reviewers (owner, 2026-12-15) that means every draft that lays out a
+  place or a dungeon floor, or sets a piece in the world (a cave mouth in
+  a hillside, clutter on a floor, a landmark room), whether or not its
+  card names the Surveyor: T71–T73's floors and T107b–T107d's cave mouth
+  had none, and it was the owner who found the cave "out in the open". On
+  REVISE the session fixes the points in one more draft before the owner
+  sees it (T133 sent its REVISE on unfixed, and a ~45-call session
+  followed).
 
 ## Web build on itch.io
 

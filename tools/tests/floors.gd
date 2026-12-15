@@ -159,6 +159,7 @@ func run() -> void:
 	check(found and not g.cleared, "after 1800 s the boss is back")
 	g.inv.boss_kills.erase("gym_chamber")
 	generated_floors()
+	landmarks_placed()
 
 # T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
 func generated_floors() -> void:
@@ -333,3 +334,49 @@ func surveyor_rules(id: String, rows: Array) -> void:
 						n += 1
 			crowd = maxi(crowd, n)
 	check(thin == 0 and islands == 0 and crowd <= 5, "%s: no rock thinner than 3 (%d tiles), no island under 40 tiles (%d), no crowd (at most %d within 4 of a monster)" % [id, thin, islands, crowd])
+
+
+# T137: every landmark (gen_dungeon.py LANDMARKS) placed and reached from the start, two or more in each dungeon; walking
+# in shows its name; its elite an elite; standing beside its chest opens it (loot on the floor) once.
+func landmarks_placed() -> void:
+	var per := {"warrens": 0, "hollow": 0}
+	for id: String in g.world.Dungeons.FLOORS:
+		var marks: Array = g.world.Dungeons.FLOORS[id].get("landmarks", [])
+		if marks.is_empty():
+			continue
+		g.load_map(id, "S")
+		var rows: Array = g.map_def["rows"]
+		var start: Vector2i = g.player
+		for mk: Dictionary in marks:
+			per["hollow" if id.begins_with("hollow") else "warrens"] += 1
+			var r: Rect2i = mk["rect"]
+			var inside := Vector2i(-1, -1)
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					if rows[y][x] == "." and (inside.x < 0 or g.cheb(Vector2i(x, y) - r.get_center()) < g.cheb(inside - r.get_center())):
+						inside = Vector2i(x, y)
+			var path: Array[Vector2i] = g.path_to(start, inside)
+			check(inside.x >= 0 and not path.is_empty() and g.cheb(path[path.size() - 1] - inside) <= 1, "%s: %s reached from the start (%d steps)" % [id, mk["id"], path.size()])
+			g.player = inside; g.draw_grid = Vector2(inside); g.target = inside
+			g.world.update_sectors(true)
+			g.landmarks.tick()
+			check(String(g.banner.text).begins_with(mk["name"]), "%s: walking in shows %s" % [id, mk["name"]])
+			for t: Vector2i in g.map_def.get("elite_tiles", []):
+				if r.has_point(t):
+					var elite := false
+					for m: Dictionary in g.monsters:
+						elite = elite or (m["spawn_tile"] == t and m["elite"])
+					check(elite, "%s: %s's elite at %s" % [id, mk["id"], t])
+			for c: Vector2i in mk["chests"]:
+				check(rows[c.y][c.x] == "C", "%s: %s's chest at %s" % [id, mk["id"], c])
+				var side := Vector2i(-1, -1)
+				for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
+					if side.x < 0 and rows[c.y + d.y][c.x + d.x] == ".":
+						side = c + d
+				g.player = side
+				var before: int = g.ground_items.size()
+				g.landmarks.tick()
+				var got: int = g.ground_items.size() - before
+				g.landmarks.tick()
+				check(got >= 2 and g.ground_items.size() - before == got, "%s: %s's chest opens once (%d drops)" % [id, mk["id"], got])
+	check(per["warrens"] >= 2 and per["hollow"] >= 2, "landmarks: two or more in each dungeon (%s)" % per)

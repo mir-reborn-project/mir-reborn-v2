@@ -401,6 +401,7 @@ var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
 var crew = Crew.new(self)   # crew.gd
 var stones = Stones.new(self)   # stones.gd (T124)
+var landmarks = preload("res://landmarks.gd").new(self)   # landmarks.gd (T137): the landmark rooms' lore and chests
 var sound := Sound.new()
 var ability_buttons := {}
 var talents = Talents.new()
@@ -3120,6 +3121,7 @@ func _process(delta: float) -> void:
 	sync_actor_shadows()
 	update_ui(delta)
 	fx.tick(delta)
+	landmarks.tick()
 	update_lights()
 	sound.follow(map_id, map_def, player, map_def.get("day_night", false) and daynight.lamps_on())
 	update_prop_fade()

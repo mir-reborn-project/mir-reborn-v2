@@ -425,6 +425,12 @@
   "note": "T107d: T107b's draft 3 art lead PASS (the decals, the crack, the single heaps), rendered at 32 samples; the owner passed them at T107b (copied to the Hollow Deep's theme at T136, unchanged)",
   "verdict": "PASS"
  },
+ "tiles/hollow/prop_coffer.png": {
+  "date": "2026-12-15",
+  "hash": "13f575f6893a",
+  "note": "T137: Weatherby PASS (a closed, domed, iron-banded chest of photographed wood, ~1 m, soft top light; minor: little damp or wear)",
+  "verdict": "PASS"
+ },
  "tiles/hollow/prop_fallen.png": {
   "date": "2026-12-15",
   "hash": "6ee5b1985c2f",
@@ -1617,6 +1623,12 @@
   "date": "2026-12-15",
   "hash": "2f2be8060837",
   "note": "T107d: T107b's draft 3 art lead PASS (the decals, the crack, the single heaps), rendered at 32 samples; the owner passed them at T107b",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/prop_coffer.png": {
+  "date": "2026-12-15",
+  "hash": "2c6af9c977ea",
+  "note": "T137: Weatherby PASS (a closed, domed, iron-banded chest of photographed wood, ~1 m, soft top light; minor: little damp or wear)",
   "verdict": "PASS"
  },
  "tiles/warrens/prop_fallen.png": {

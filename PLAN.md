@@ -391,9 +391,9 @@ passes two checks before it is sent to the owner:
    with at most five fixes, each naming a STYLE.md rule (or "Target": a
    piece that does not read as its target). On REVISE the session fixes
    them in one more draft round and sends that to the owner whatever the
-   second verdict (one send-back at most, so it never loops). Both verdicts go in the Log beside the
-   owner's answer. It judges look only, never the card's choices; the
-   owner has the final say.
+   second verdict (one send-back at most, so it never loops). Both
+   verdicts go in the Log beside the owner's answer. It judges look only,
+   never the card's choices; the owner has the final say.
 
 **The art lead runs on Sonnet** (its file's `model`, whatever the
 session's model): the first full review (15 sheets, 2026-12-03) ran on

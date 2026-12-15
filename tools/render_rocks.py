@@ -217,8 +217,22 @@ JOINS["jetty_y"] = ((0.5, 7.5), (0.5, -0.5))
 # ends sloping down, a cave cut into it: inside a ragged arch (t from, t to, its height in m) the sheet runs back into
 # the hill CAVE_DEEP and darkens to black; a dark earth floor under it. Its opening lies in front of frame tile 4 (the
 # portal tile, one row down); rendered by name (`tall_cave`, not in ALL); gen_world.py places it at both mouths.
-CLIFFS["cave"] = dict(path=[_line((-.5, .5), (7.5, .5))], free=(True, True), cave=(3.45, 5.55, 2.75))
-JOINS["cave"] = (None, None)
+# T107c (owner, on T107b's draft 3: "the piece is out in the open and looks unnatural"): both ends joined, like a run of 8,
+# so gen_world.py MOUTHS chains it with the tall land set either side: the mouth is a door in a long face.
+CLIFFS["cave"] = dict(path=[_line((-.5, .5), (7.5, .5))], cave=(3.45, 5.55, 2.75))
+JOINS["cave"] = ((-0.5, 0.5), (7.5, 0.5))
+# T107c (owner: "If they block off the end of a run they need to be like a version of the wall not a floor tile"): the
+# dungeons' wall kit's bones_x2/bones_y2, a run of 2 with a heap of bones piled against it in the same render (bone_wall,
+# render_props3d.py bone_heap's bones, dirtied as T107b's draft 3): about BONE_H at the wall, spilling BONE_OUT onto the
+# floor across the run's width. gen_dungeon.py lay_walls puts one on the end face of every dead end running up-screen.
+CLIFFS["bones_x2"] = dict(path=[_line((-.5, .5), (1.5, .5))], bones=True)
+CLIFFS["bones_y2"] = dict(path=[_line((.5, 1.5), (.5, -.5))], bones=True)
+JOINS.update({"bones_x2": JOINS["run_x2"], "bones_y2": JOINS["run_y2"]})
+DW_SET = DW_SET + ["bones_x2", "bones_y2"]
+DW_NAMES = [("dwall_%s_%s" % (d, p)) for d in DWALL for p in DW_SET]
+BONE_H = 1.7             # m: the heap's height at the wall's face (the wall's broken top shows over it)
+BONE_OUT = 2.1           # m: how far it spills from the base line onto the floor (2 tiles)
+BONE_BACK = 0.6          # m: how far its core runs back into the wall (hidden), so it meets the broken foot
 CAVE_DEEP = 3.4          # m: how far the opening runs back into the hill
 STAIR_IN, STAIR_W = 0.56, 0.95   # tiles: the flight's inner edge (against the face's rocks) and its width, from gy 0
 DECK_Z = 0.55                    # m: the jetty's deck over the water (z 0)
@@ -3536,8 +3550,10 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind])
     else:
         parts = build_cliff(base, dict(CLIFFS[base], dw=dwn) if dwn else CLIFFS[base], shore, disp, seed, dims[kind])
+    if CLIFFS.get(base, {}).get("bones"):            # T107c: the heap in front of the face
+        heap_place(parts)
     allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
-                          + ([parts.hedge_bounds] if hedge else []))
+                          + ([parts.hedge_bounds] if hedge else []) + ([parts.heap_bounds] if hasattr(parts, "heap") else []))
     sx = allv[:, 0] * PX_PER_M
     sy = -(allv[:, 1] * math.sin(ELEV) + allv[:, 2] * math.cos(ELEV)) * PX_PER_M
     hpx = allv[:, 2].max() * PX_PER_M * math.cos(ELEV)
@@ -3613,6 +3629,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         cells = footprint(parts, boulder)
         make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
         make_plants(parts)
+        if hasattr(parts, "heap"):     # T107c: after the rays and the stone's grade (the floor's tiles under it are
+            bone_wall(parts, seed)     # gen_dungeon.py's impassable ground; the heap keeps bonepile's colours)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     if not quay and not ramp:          # T99: a soft contact shadow (blurred ~4 px)
         for ax in (0, 1, 0, 1):
@@ -3656,6 +3674,62 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         info["glass"] = (round(left + g[0] * PX_PER_M - bx0, 1),
                          round(top - (g[1] * math.sin(ELEV) + g[2] * math.cos(ELEV)) * PX_PER_M - by0, 1))
     return info
+
+
+def heap_place(parts):
+    """T107c: where a bones piece's heap lies: the middle of its run on the base line, the face's outward normal and the
+    run's width (m); its bounds for the canvas."""
+    P, N, _ = parts.base
+    i = len(P) // 2
+    c, out = P[i], N[i] / np.linalg.norm(N[i])
+    along = np.array([out[1], -out[0]])
+    W = float(np.linalg.norm(P[-1] - P[0])) * parts.unit
+    parts.heap = (c, out, W)
+    U = parts.unit
+    pts = [c + along * a / U + out * d / U for a in (-W / 2 - 0.3, W / 2 + 0.3) for d in (-BONE_BACK, BONE_OUT + 0.3)]
+    parts.heap_bounds = np.concatenate([world(np.array([p[0] for p in pts]), np.array([p[1] for p in pts]), np.full(len(pts), z), TILE_M)
+                                        for z in (0.0, BONE_H + 0.4)])
+
+
+def bone_wall(parts, seed):
+    """T107c: the heap against a bones piece's face: a core of dark earth sloping from BONE_H at the wall to the floor
+    BONE_OUT out, full height from side to side (it blocks the dead end), lumpy, under render_props3d.py bone_heap's
+    layers of limb bones, ribs, skulls and broken bits (dirty, as T107b's draft 3's heaps). The root sits on the base
+    line's middle, local x along the run, local -y out of the wall."""
+    import random
+    import render_props3d as props3d
+    c, out, W = parts.heap
+    bx, by = out[0] - out[1], -(out[0] + out[1])          # the outward direction in Blender's world
+    root = props3d.prop_root("boneheap", 0)
+    root.location = tuple(world(np.array(c[0]), np.array(c[1]), 0.0, TILE_M))
+    root.rotation_euler = (0, 0, math.atan2(bx, -by))
+    rng, nrng = random.Random(seed + 107), np.random.default_rng(seed + 107)
+    D, B = BONE_OUT, BONE_BACK
+    Hc = BONE_H / ((D + 0.35) / (D + B)) ** 0.85            # BONE_H where the face stands (~0.35 m behind the base line)
+    lump = waves(nrng, 2, 10, 0.2, 1.1, 0.11)
+
+    def hgt(x, y):
+        d = -y
+        f = min(1.0, max(0.0, (D - d) / (D + B)))
+        s = max(0.0, 1 - (abs(x) / (W / 2 + 0.1)) ** 4)
+        return max(0.0, Hc * f ** 0.85 * s ** 0.6 + float(wsum(lump, np.array(x), np.array(d))) * f ** 0.5 * s)
+
+    xs = np.linspace(-W / 2 - 0.15, W / 2 + 0.15, 44)
+    ds = np.linspace(-B, D + 0.12, 44)
+    V = [(x, -d, hgt(x, -d)) for d in ds for x in xs]
+    nx = len(xs)
+    F = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(ds) - 1) for i in range(nx - 1)]
+    core = props3d.fade_edge(props3d.tinted_mat("heapcore", props3d.FLOOR_PHOTO, (0.42, 0.39, 0.36), 0.95, grey=0.5,
+                                                stain=0.4, stain_scale=9), D * 0.8, D * 1.06, 0.12)
+    o = props3d.mesh_obj("heapcore", V, F, [(v[0] / 1.8, v[1] / 1.8) for v in V], core, root)
+    for p in o.data.polygons:
+        p.use_smooth = True
+
+    def spot(r, kind):
+        if kind == "bits":                                  # broken bits round its foot
+            return r.uniform(-W / 2, W / 2) * 0.95, -D * r.uniform(0.72, 1.04)
+        return r.uniform(-W / 2, W / 2) * 0.96, -(-0.25 + (D + 0.1) * r.random() ** 1.15)
+    props3d.bone_heap(root, rng, nrng, W / 2, BONE_H, 560, 190, 70, 150, None, dirty=True, out=0.3, shape=(hgt, spot))
 
 
 KEEP_FOOT = set(QUAY) | {"jetty_y"}    # T109: wear only, so the quay's and the jetty's cells stay as T97 and T100

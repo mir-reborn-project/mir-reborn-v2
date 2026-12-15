@@ -8,13 +8,13 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge T135's pull request (#228, the walls laid; green) first, then check that T107b's pull
-  request (stopped at its budget: its draft 3 in the game, the owner's two send-backs carried to T107c) has a green CI
-  check and merge it (never merge a red one). Close PR #223 (T133's first copy) without merging.
+- **Before starting:** check that T107c's pull request has a green CI check, then merge it (never merge a red one).
+  T107c STOPPED at its budget with draft 1 in the game (8 samples, `tools/mockups/t107c_draft.png`); the art lead sent
+  it back, so T107d makes draft 2 first and then asks you. Close PR #223 (T133's first copy) without merging, if still open.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T107c The dungeons' pieces, set in (the cave mouth set into a hillside, the dead ends closed by a bone-heap piece of the wall kit, then the full set rendered). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T107d The dungeons' pieces, rendered (draft 2 with the art lead's four fixes, my answer, then the full set). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -942,7 +942,8 @@ Every card here:
     T107 spent its budget reading them.
   - Files: T107's list without `tiles/warrens/wall_*`.
 
-- [ ] **T107c The dungeons' pieces, set in** — model: top model (budget 60) — `final`, an art card
+- [x] **T107c The dungeons' pieces, set in** — STOPPED 2026-12-15 at its budget, carried on as T107d (draft 1 in the game at
+  8 samples, `tools/mockups/t107c_draft.png`: the hill at both mouths, the Warrens' dead ends closed by bones; see the Log) — model: top model (budget 60) — `final`, an art card
   - Why: T107b's draft 3 (`tools/mockups/t107b_draft.png`, Weatherby PASS, in the game at 8 samples). The owner
     passed the door and the single heaps, and sent back two settings:
     - the cave (owner: "The cave door itself looks great but the piece is out in the open and looks unnatural"):
@@ -969,6 +970,39 @@ Every card here:
   - Files: `tools/render_rocks.py`, `tools/render_props3d.py`, `tools/gen_world.py`, `tools/gen_dungeon.py`,
     `data/world_saltmere.gd`, `data/dungeons.gd`, `data/props.gd`, `tiles/saltmere/`, `tiles/warrens/`,
     `tools/tests/floors.gd`, `tools/style_ledger.json`, `tools/mockups/t107c_*.png`, `CLAUDE.md`.
+
+- [ ] **T107d The dungeons' pieces, rendered** — model: top model (budget 45) — `final`, an art card
+  - Why: T107c stopped at its budget with draft 1 (`tools/mockups/t107c_draft.png`) in the game at 8 samples:
+    - the cave a door in a long face: `gen_world.py` `MOUTHS` chains `tall_end_l`, `tall_run_x4` (the Warrens only: the
+      Hollow Deep's is by the map's west edge), `tall_cave` (`render_rocks.py`: both ends joined now), `tall_run_x4`,
+      `tall_corner_out`, `tall_run_y4`, `tall_end_r`; the hill's top behind the faces is the map's own ground, not walkable
+      (`'` heath, `}` frost grass: `data/maps.gd` `"impassable_ground"`), no `^` within `HILL_CLEAR` (5) rows of the face;
+      crags (`CRAGS`) past both free ends; the Warrens' top backed by a band of `^` blocks; the road to the burnt mill goes
+      round the hill's east face;
+    - dead ends: `render_rocks.py` `bones_x2`/`bones_y2` (the run with a heap, `bone_wall`: `BONE_H` 1.7 m at the wall,
+      `BONE_OUT` 2.1 m onto the floor; `render_props3d.py` `bone_heap`'s `shape`), `gen_dungeon.py` `bone_ends` (every
+      up-screen dead end whose end face is still 2 wide; the 2x2 tiles under the heap `=`, impassable) and `lay_walls`
+      (`ends`: the bones piece first, no corner on its tiles). Only the Warrens' two pieces are rendered: the Hollow
+      Deep's floors get heaps once theirs are (`make` asks `kit`).
+  - Weatherby on draft 1: REVISE, four fixes, made in draft 2 (8 samples, `tools/mockups/t107d_draft.png`), which then
+    goes to the owner whatever his second verdict ("Style"):
+    1. (rule 5) the heap a smooth ramp with straight edges and base, "a wedge with twigs on it": irregular lumps, a
+       collapsed side, bones spilling loose over its foot (`bone_wall`'s `hgt`);
+    2. (rules 5, 3) the wall over the heap a bare slab with a flat lid: the kit's ragged, stepped crown, damp and streaks
+       (`build_cliff` breaks the top only `0.6` tiles from a join, so a run of 2 keeps none: let a bones piece break it);
+    3. (rule 2) one fine stick texture, "straw or brushwood", no skull or long bone to be made out at 1:1: fewer and
+       larger femurs, skulls and ribs, dirt and darker weathered bones;
+    4. (rule 5) `tall_cave`'s left edge a straight vertical cut, the face a flat panel where it meets the hill: a lean, a
+       broken edge, scree at the foot.
+  - The owner's answer on draft 2; a "no" is one more draft round (a send-back of the same piece counts toward the stop
+    rule's two).
+  - Then the full set here at 32 samples (~10 min): `tall_cave`; `dwall_warrens_bones_x2/y2`, `dwall_hollow_bones_x2/y2`;
+    `render_props3d.py` `bones`, `ash`, `crack`, `bonepile` (`fetch_textures.py` `crag_faces` is final); then
+    `gen_world.py`, `gen_dungeon.py`, `run_all.sh`.
+  - Test, `floors.gd`: every `=` tile solid, each beside a bones piece.
+  - The ledger (T107b's draft 3 Weatherby PASS for the decals, the crack, the crag faces and the single heaps; this
+    card's for the cave and the bones pieces), CLAUDE.md.
+  - Files: T107c's list and `data/maps.gd` (Saltmere's legend).
 
 - [ ] **T136 Each floor its own look, and its clutter** — model: top model (budget 85) — `final`, an art card
   - Owner: "Clutter and set pieces", "Each floor its own look".
@@ -1622,6 +1656,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-15 | T107c The dungeons' pieces, set in | STOPPED (at its budget; carried on as T107d) | ~70 of 60 | Local (Godot 4.7.2, 1920×1080 shots; `run_all.sh` all pass, worst 288 draw calls, 72 MB); CI run 520 green, the Quartermaster recorded | Top model. **Step check:** `main` at T107b's merge (#230), T107c the first unticked card; open PRs #229 (a plan) and #223 (T133's first copy). **The hill:** `render_rocks.py` `CLIFFS["cave"]` with both ends joined (a run of 8, `JOINS`); `gen_world.py` `MOUTHS` chains it with the tall land set (`tall_end_l`, `tall_run_x4` at the Warrens only, `tall_cave`, `tall_run_x4`, `tall_corner_out`, `tall_run_y4`, `tall_end_r`), the top behind it `'`/`}` (heath, frost grass; added to `data/maps.gd`'s legend and `"impassable_ground"`, a departure: the card did not list `maps.gd`, and without it monsters' spawn areas could pick the unreachable top), no `^` within 5 rows of the face, crags past both ends, the Warrens' top backed by `^` blocks (it stood in open heath, no crags near), the burnt mill road (it ran up the hill) round the east face; `data/spawns.gd` unchanged. **The bones:** `render_rocks.py` `bones_x2`/`bones_y2` (`bone_wall`, `heap_place`: a heap 1.7 m at the wall, 2.1 m out, of `render_props3d.py` `bone_heap`'s bones through its new `shape`; the old heaps' random sequences unchanged); `gen_dungeon.py` `bone_ends` (up-screen dead ends, `=` under the heap) and `lay_walls` `ends`; the Warrens' floors close 2, 3 and 5 dead ends; the Hollow Deep's wait for their pieces. Draft 1 at 8 samples (`tools/mockups/t107c_draft.png`). Art check: none OUT. **Weatherby on draft 1:** REVISE (the heap a wedge of twigs; the wall over it a flat-lidded slab; no skull or long bone readable; the cave's left edge a straight cut): written into T107d. **Stopped** at the budget before draft 2; the owner has not seen it. |
 | 2026-12-15 | T107b The dungeons' pieces, finished | STOPPED (at its budget; carried on as T107c) | ~65 of 50 | Local (Godot 4.7.2, 1920×1080 shots); CI run 518 green, all tests pass (worst 291 draw calls, 71 MB); the Quartermaster recorded at run 518 | Top model. **Step check:** `main` at T133's merge (#227); T135's PR #228 open and green, not merged, so this branch is built on it (T107b is the card after T135). **Owner's note** in the message: "skulls and cross bones on floor look 2d and cartoonish. Small rendered piles of bones would be a good addition. Even larger piles up against walls or blocking off whole dead ends." Draft 2 went straight to Weatherby with T107's three faults fixed and the note built: `render_props3d.py` `bones_decal` is a small rendered heap (`bone_heap`: a core, limb bones with knobbed ends of femur to finger length, vertebrae, ribs, 1-3 skulls with dark sockets, `skull`, `bone_between`), `bonepile` a solid prop ~1.3 m round and 0.6 m high (3 variants, `prop_bonepile_<n>`); `crack_decal` wider; `render_rocks.py` the cave's arch and walls broken rock (`crag` waves round its rim) and its stone carried into the cave by depth; `gen_dungeon.py` `bone_piles` (`%`, the floors' `"props"`) after the checks with its own rng (walls, spawns and the way unchanged). **Weatherby on draft 2:** REVISE: the crag faces a straight slab with a dead-straight grass strip (rules 3, 5); the heaps on a hard oval, alike, sticks evenly scattered (5); pale, glowing in the dark (4); the crack thin squiggles (3); the cave passes. **Draft 3:** `crag_faces` turf in tongues, crevices, a higher damp foot, the grass greyed (it measured pure colour 0.01, now 0); the heaps' core fading into the dust, skulls 0.78-1.08 in size, on their side or face down, half in, twice the bones sticking out, dirtied; the crack uneven and lipped with chips and pale dust. **Weatherby on draft 3:** PASS (notes: the crag block's box shape is `world.gd`'s; the heaps' scatter a little even). Art check: none OUT. **Owner on draft 3:** "Bone heaps look good but need to tessellate so the dont look printed. One works as a stand alone but for any area larger than 1 tile it needs to be cohesive"; on the dead ends (4 rows of heaps in each): "If they block off the end of a run they need to be like a version of rhe wall not a floor tile"; then "The cave door itself looks great but the piece is out in the open and looks unnatural". **Stopped** at the budget: both are new render and layout work (a bone-heap piece of the wall kit; the cave chained into a hillside), written as T107c. In the game now: draft 3 at 8 samples (the cave at both mouths, `gen_world.py` `MOUTHS`; the bones and crack decals; 8 single heaps a floor against room walls; `rock_side`/`rock_top` final, a texture); the dead ends' heaps taken out again. The ash decal is still the old painted one (T107's rendered `ash` waits for T107c's full set). Ledger not filed (no full set). |
 | 2026-12-15 | T135 The walls laid | DONE | ~50 | Local (Godot 4.7.2): `floors.gd` PASS (every floor and both chambers: 0 faces bare, 0 walkable tiles under a piece, 0 code-drawn blocks; a hero behind `dwall_warrens_run_x2` on the Upper Runs gets the window), `playthrough.gd` ran (elite, gear look, tell, feedback PASS); CI run 515 green; Quartermaster recorded at run 515: worst 289 draw calls (the Upper Runs, 72%; the floors 143-289, were 145-184), 71 MB, the dungeons 27-28 MB, no WARN | Opus (card: Sonnet). `tools/gen_dungeon.py` `lay_walls`: the faces the camera sees (rock with floor at +x or +y; the kit only looks down-screen) form monotone chains; a corner piece where both legs are 2 or more, runs of 4 and 2 between (the last stepped back over its neighbour when one tile is left; a one-tile jog takes a run of 2 over the rock beside it on its line), `end_l`/`end_r` at a chain's free ends, variants by seed never one next to itself; written as each floor's `"rocks"` (`"<id>:<n>"` names the variant, `"a|b"` two pieces at one tile) and the chambers' as `Dungeons.CHAMBER_ROCKS`. 528-628 pieces a floor, 16 and 10 in the chambers. The floors are unchanged: `"rock_trim"` keeps a piece's cells on rock only, so the corners' and ends' fallen stone lies on walkable floor. `world.gd`: `place_rocks` reads both forms, trims, and takes a chamber's table by map id; `"#": {"void": true}` builds no block (the rock black) but keeps its torches, 3 px down-screen so they sort in front of the piece. `data/maps.gd`: the Den's four pillars 2x2 (a corner piece fits; one tile fits none), its braziers moved below them, `S` one tile on. One look: `tools/mockups/t135_walls.png` (both first floors and both chambers, 1:1). Weatherby REVISE: the near side's straight cut is bare, the torches small and low with no sconce or pool, rounded clumps repeat at even spacing, the Hollow's stone near-black against the void; all art or light, not laying: Parking lot for T136, no second round (sketch, no art on this card). Not checked: T118's fire on the glow layer over a wall's top (no cast shot; Parking lot). PR #223 (`claude/mir-floor-dimensions-t133-vbniyh`, T133's first copy) is still open: superseded by #226/#227, on the stale list now. |
 | 2026-12-15 | Owner request: fix the Surveyor's layout points on T133 (PR #226: 1, 4 and 5) | DONE | ~45 | Local (Godot 4.7.2): `floors.gd` PASS with the new `surveyor_rules` (no rock thinner than 3, no island under 40 tiles, at most 5 monsters within 4 of any); `run_all.sh` all 32 pass (the floors 145-184 draw calls, 26-27 MB; worst 258 draw calls, 72 MB); shots `floor_shots.gd` at 1920×1080, sheet `tools/mockups/t133_floors.png` | `tools/gen_dungeon.py`. **1, stubs and islands cutting the floor into slivers:** `thicken` opens rock thinner than 3 (the union of 3×3 blocks of rock is kept; the wall kit's footprints are 3-4 deep) and rock islands under 40 tiles, and repairs any one-tile gap it leaves, after the runs, after the bulges and after the gauntlet; the single-tile nibbles are now shelves 3-5 long and 1-2 deep (`try_shelf`) that keep both rules; dead ends keep 3 of rock either side. **4, one crowd, not packs:** monsters stand in packs of 2-5 (bigger and likelier deeper) round a middle with open floor 2 round it, middles 10 apart and 4 off the way from `<` to `>`, a fifth alone at least 6 from any other; as many as the old per-tile chance gave (114-165 a floor, was 116-186). **5, the mirrored diamond:** every room and den is a core set off-centre in its box with three lobes of their own size (`carve_room`); stairs go on the room's floor farthest by walking, against its rock. Pools keep off the gauntlet as well as the way (the way moves once walls open). Not done: 2 (the Sunken Nave nearly black) and 3 (torches at even spacing) are the floors' light, T136's. The Surveyor sends a draft back once at most, so this draft goes to the owner without a second verdict. |

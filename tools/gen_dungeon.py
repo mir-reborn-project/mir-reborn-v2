@@ -44,6 +44,7 @@ SINGLE_GAP = 6
 BONE_PILE = "%"        # T107b (owner: "larger piles up against walls"): render_props3d.py's heaped bones, a solid prop,
 WALL_PILES = 8         # this many against a wall in the rooms and dens, off the way, one tile each (owner, draft 3: "one
 # works as a stand alone"; a dead end closed by bones is a wall kit piece, T107c, not props side by side: "they look printed")
+BONE_HEAP = "="        # T107c: floor under a bones_x2/bones_y2 piece's heap (the 2x2 tiles before a dead end's end face): impassable
 
 # --- the floors (T72, T73): first-draft numbers; every look is the existing dungeon's ---------------------------------
 WARRENS_LOOK = {
@@ -153,6 +154,7 @@ class Floor:
         self.entrance_up = None
         self.entrance_box = None
         self.stubs = []      # T107b: the dead ends (x, y, dx, dy, px, py, n)
+        self.heaps = 0       # T107c: dead ends closed by bones (bone_ends)
 
     # -- carving ------------------------------------------------------------------------------------------------
     def inside(self, x, y):
@@ -498,7 +500,7 @@ class Floor:
 
     # -- queries --------------------------------------------------------------------------------------------------
     def walkable(self, x, y):
-        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ " + BONE_PILE
+        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ " + BONE_PILE + BONE_HEAP
 
     def bfs(self, src):
         dist = {src: 0}
@@ -790,6 +792,33 @@ class Floor:
                 placed.append((x, y))
         self.piles = base_minus[0]
 
+    def bone_ends(self):
+        """T107c (owner: "If they block off the end of a run they need to be like a version of the wall not a floor
+        tile"): every dead end running up-screen (-x or -y) whose end face is still a 2-wide face of rock gets the wall
+        kit's bones piece there (lay_walls); the 2x2 floor tiles its heap covers become BONE_HEAP. One whose tiles hold a
+        spawn or a heap already, or whose heap would cut floor off, is left open. Down-screen dead ends end in the black
+        void: no heap. Returns {(kind, the face's two tiles)} for lay_walls."""
+        ends = set()
+        base = len(self.bfs(self.up))
+        for x, y, dx, dy, px, py, n in self.stubs:
+            if (dx, dy) not in ((0, -1), (-1, 0)) or n < 2:
+                continue
+            face = [(x + dx * (n + 1) + px * o, y + dy * (n + 1) + py * o) for o in (0, 1)]
+            heap = [(x + dx * k + px * o, y + dy * k + py * o) for k in (n, n - 1) for o in (0, 1)]
+            sides = [(x + dx * k + px * o, y + dy * k + py * o) for k in (n, n + 1) for o in (-1, 2)]
+            if not all(self.rock(*t) for t in face + sides) or any(self.g[b][a] != "." for a, b in heap):
+                continue
+            for a, b in heap:
+                self.g[b][a] = BONE_HEAP
+            if len(self.bfs(self.up)) != base - len(heap):
+                for a, b in heap:
+                    self.g[b][a] = "."
+                continue
+            base -= len(heap)
+            ends.add(("x" if dy else "y", tuple(sorted(face))))
+        self.heaps = len(ends)
+        return ends
+
     def rows(self):
         return ["".join(r) for r in self.g]
 
@@ -811,7 +840,8 @@ def make(spec):
             f.spawn()
             f.check()
             f.bone_piles()
-            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"])
+            ends = f.bone_ends() if "bones_x2" in kit(dungeon_of(spec["id"])) else set()   # (once its bones pieces are rendered)
+            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], ends)
             f.attempt = attempt
             return f
         except (AssertionError, ValueError, IndexError, KeyError) as e:
@@ -828,7 +858,7 @@ def make(spec):
 # of 2 over the rock beside it along its line); a chain's free left end on an x face is `end_l`, its free right end on a y
 # face `end_r`. Variants by the floor's seed, never one next to itself. The game keeps a piece's cells on rock only
 # (`"rock_trim"`: the corners' and ends' fallen stone lies on walkable floor), so the floor is not changed.
-KIT_BASES = ("run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r")
+KIT_BASES = ("run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r", "bones_x2", "bones_y2")
 _ANCHORS = {}
 
 
@@ -841,6 +871,8 @@ def kit(dungeon):
     out = {}
     for base in KIT_BASES:
         pid = "dwall_%s_%s" % (dungeon, base)
+        if base.startswith("bones_") and "warrens/rockfoot_" + pid not in _ANCHORS:
+            continue                                  # (T107c: the bones pieces not rendered yet)
         foot = _ANCHORS["warrens/rockfoot_" + pid]
         nv = 0
         while "warrens/rock_%s_%d" % (pid, nv) in _ANCHORS:
@@ -860,9 +892,10 @@ def face_edges(rows):
     return xe, ye, rock
 
 
-def lay_walls(rows, dungeon, seed):
+def lay_walls(rows, dungeon, seed, ends=()):
     """{footprint top-left: piece id (":<variant>" when it has several; "a|b" two pieces at one tile)}, and the faces
-    left bare."""
+    left bare. T107c: `ends` (Floor.bone_ends) are dead ends' end faces, (kind, two tiles): each gets the kit's bones
+    piece first, and no corner or end piece takes its tiles (the legs beside it get runs)."""
     xe, ye, rock = face_edges(rows)
     k, rng, table, bare = kit(dungeon), random.Random(seed), {}, 0
 
@@ -887,16 +920,21 @@ def lay_walls(rows, dungeon, seed):
         cov = [[False] * len(ts) for _, ts in segs]
         at = [sum(len(ts) for _, ts in segs[:j]) for j in range(len(segs))]
         pieces = []                                   # (place along the chain, base, frame)
+        for j, (kind, ts) in enumerate(segs):         # T107c: a dead end's end face: the bones piece
+            for i in range(len(ts) - 1):
+                if (kind, tuple(sorted(ts[i:i + 2]))) in ends and "bones_" + kind + "2" in k and not cov[j][i]:
+                    pieces.append((at[j] + i, "bones_%s2" % kind, ts[i] if kind == "x" else ts[i + 1]))
+                    cov[j][i] = cov[j][i + 1] = True
         for j in range(len(segs) - 1):
             (ka, ta), (_, tb) = segs[j], segs[j + 1]
-            if len(ta) >= 2 and len(tb) >= 2:
+            if len(ta) >= 2 and len(tb) >= 2 and not (cov[j][-1] or cov[j][-2] or cov[j + 1][0] or cov[j + 1][1]):
                 pieces.append((at[j] + len(ta) - 2, "corner_out" if ka == "x" else "corner_in",
                                (ta[-1][0] - 1, ta[-1][1]) if ka == "x" else ta[-1]))
                 cov[j][-1] = cov[j][-2] = cov[j + 1][0] = cov[j + 1][1] = True
-        if segs[0][0] == "x" and len(segs[0][1]) >= 2 and not cov[0][0]:
+        if segs[0][0] == "x" and len(segs[0][1]) >= 2 and not (cov[0][0] or cov[0][1]):
             pieces.append((0, "end_l", segs[0][1][0]))
             cov[0][0] = cov[0][1] = True
-        if segs[-1][0] == "y" and len(segs[-1][1]) >= 2 and not cov[-1][-1]:
+        if segs[-1][0] == "y" and len(segs[-1][1]) >= 2 and not (cov[-1][-1] or cov[-1][-2]):
             pieces.append((at[-1] + len(segs[-1][1]) - 2, "end_r", segs[-1][1][-1]))
             cov[-1][-1] = cov[-1][-2] = True
         for j, (kind, ts) in enumerate(segs):
@@ -969,8 +1007,8 @@ def gd_floor(f):
     s, look = f.spec, f.spec["look"]
     a = look["ambient"]
     spawns = ", ".join('"%s": "%s"' % (ch, kind) for ch, (kind, _) in s["kinds"].items())
-    pool = '\t\t"impassable_ground": ["~"],\n' if s.get("pools") else ""
-    ground = '{".": "floor", "~": "water"}' if s.get("pools") else '{".": "floor"}'
+    pool = '\t\t"impassable_ground": ["~", "%s"],\n' % BONE_HEAP if s.get("pools") else '\t\t"impassable_ground": ["%s"],\n' % BONE_HEAP
+    ground = ('{".": "floor", "%s": "floor", "~": "water"}' if s.get("pools") else '{".": "floor", "%s": "floor"}') % BONE_HEAP
     span = '{"floor": 3.0, "water": 8.0}' if s.get("pools") else '{"floor": 3.0}'
     lines = [
         '\t"%s": {' % s["id"],
@@ -1070,8 +1108,8 @@ def sheet(floors):
 def main():
     floors = [make(s) for s in FLOORS]
     for f in floors:
-        print("%-10s %dx%d rooms %d path %d (target %s) spawns %s seed try %d, %d wall pieces, %d faces bare" % (
-            f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare))
+        print("%-10s %dx%d rooms %d path %d (target %s) spawns %s seed try %d, %d wall pieces, %d faces bare, %d dead ends of bones" % (
+            f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare, f.heaps))
     if "--check" in sys.argv:
         return
     write_gd(floors)

@@ -601,6 +601,11 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `bone_between`, `skull`, ribs, vertebrae), `ash`, `crack` and the prop `bonepile` (a heap ~1.3 m round, solid);
   `gen_dungeon.py` `bone_piles` stands `WALL_PILES` heaps (`%`, the floors' `"props"`) against room walls, its own rng after
   the checks; `fetch_textures.py` `crag_faces` (`rock_side`/`rock_top`, the crag blocks' faces).
+- T107c (draft 1, 8 samples; T107d renders the set): `tall_cave`'s ends are joined, and `gen_world.py` `MOUTHS` sets it in a
+  hill: chained with the tall land set (`tall_end_l` .. `tall_end_r`, turning north at its east end), the top behind it
+  `'`/`}` (Saltmere's `"impassable_ground"`), crags past its ends, the mill road round its east face. The dungeons' wall kit
+  has `bones_x2`/`bones_y2` (`render_rocks.py` `bone_wall`: a run with a heap of `bone_heap`'s bones in the same render);
+  `gen_dungeon.py` `bone_ends` puts one on every up-screen dead end's end face (`lay_walls` `ends`), `=` under the heap.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

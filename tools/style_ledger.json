@@ -311,17 +311,53 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "sprites/limule": {
+  "date": "2026-12-15",
+  "hash": "fdc93cae1676",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
+ },
+ "sprites/limule_rare": {
+  "date": "2026-12-15",
+  "hash": "71b6397fe33c",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
+ },
  "sprites/merchant": {
   "date": "2026-12-04",
   "hash": "4cd1db0fa832",
   "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
   "verdict": "PASS"
  },
+ "sprites/mudeater": {
+  "date": "2026-12-15",
+  "hash": "5989121ca32c",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
+ },
+ "sprites/mudeater_rare": {
+  "date": "2026-12-15",
+  "hash": "5e3ba85ded95",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
+ },
  "sprites/pianist": {
   "date": "2026-12-04",
   "hash": "9751b9e21c40",
   "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
   "verdict": "PASS"
+ },
+ "sprites/rat": {
+  "date": "2026-12-15",
+  "hash": "25aeb00df97d",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
+ },
+ "sprites/rat_rare": {
+  "date": "2026-12-15",
+  "hash": "60663a5f667e",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
  },
  "sprites/rook": {
   "date": "2026-12-03",
@@ -340,6 +376,18 @@
   "hash": "fb212426e539",
   "note": "art lead, T102 full review",
   "verdict": "PASS"
+ },
+ "sprites/squirrel": {
+  "date": "2026-12-15",
+  "hash": "11c08b053569",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
+ },
+ "sprites/squirrel_rare": {
+  "date": "2026-12-15",
+  "hash": "aa1fcdbf54f5",
+  "note": "T138: the art lead REVISE on drafts 2, 3 and 5 (draft 5: Gnawer and Grubber near black in game, rat coat flat, Crawler barnacles white beads, Gnawer spurs a regular row, Chitter and Grubber rares too close to the normals), all fixed in draft 6, not reviewed again; then the owner's own rounds (draft 6: 'Squirrel way to boring', draft 7: 'More colour on salt grubbler', draft 8: 'Some spikes on the normal grubber, more on the rare grubber', draft 9: 'Mirror the spikes on front and back') and on draft 10: 'Yes, render the full set'. Art check: all PASS (rat flat 31-34%)",
+  "verdict": "HELD"
  },
  "sprites/stag": {
   "date": "2026-12-03",

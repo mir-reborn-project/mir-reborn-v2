@@ -163,6 +163,9 @@ func run() -> void:
 # T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
 func generated_floors() -> void:
 	g.god_mode = true
+	for cid: String in ["warrens_den", "hollow_chamber"]:      # T135: the boss chambers' walls are pieces too
+		g.load_map(cid, "S")
+		walls_laid(cid, g.world.Maps.MAPS[cid]["rows"], false)
 	for id: String in g.world.Dungeons.FLOORS:
 		g.load_map(id, "S")
 		var up: Vector2i = g.markers["<"]      # (a first floor's `<` is Saltmere's door, not a stair)
@@ -197,11 +200,62 @@ func generated_floors() -> void:
 					narrow += 1
 		check(rows.size() == 150 and (rows[0] as String).length() == 150 and narrow == 0, "%s: 150x150 (%dx%d), %d tiles in a run under 2 wide" % [id, (rows[0] as String).length(), rows.size(), narrow])
 		surveyor_rules(id, rows)
+		walls_laid(id, rows, id == "warrens")
 		# (its neighbours are the other floors: the stair's target is only named here)
 		var off := true
 		for p: Dictionary in g.portals:
 			off = off and String(p["to"]) != id
 		check(off, "%s: its stairs lead off the floor" % id)
+
+# T135: every wall face the camera sees (rock with open floor at +x or +y) lies under a wall piece, no walkable tile lies
+# under one (tools/gen_dungeon.py lay_walls, `"rock_trim"`), no code-drawn block is built, and (see) a hero standing
+# behind a wall piece gets the see-through window.
+func walls_laid(id: String, rows: Array, see: bool) -> void:
+	var under := {}
+	var n := 0
+	for s: Vector2i in g.world.sectors:
+		for r: Dictionary in g.world.sectors[s].get("rocks", []):
+			n += 1
+			for t: Vector2i in r["tiles"]:
+				under[t] = true
+	var rock := func(x: int, y: int) -> bool:
+		return x < 0 or y < 0 or y >= rows.size() or x >= (rows[y] as String).length() or (rows[y] as String)[x] in ["#", " "]
+	var bare := 0
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rock.call(x, y) and (not rock.call(x, y + 1) or not rock.call(x + 1, y)) and not under.has(Vector2i(x, y)):
+				bare += 1
+	var on_floor := 0
+	for t: Vector2i in under:
+		if not rock.call(t.x, t.y) or not g.astar.is_point_solid(t):
+			on_floor += 1
+	var blocks: int = g.actors.get_children().filter(func(c: Node) -> bool: return "top_cell" in c and not c.is_queued_for_deletion()).size()
+	check(n > 8 and bare == 0 and on_floor == 0 and blocks == 0, "%s: %d wall pieces, %d faces bare, %d walkable tiles under a piece, %d code-drawn blocks" % [id, n, bare, on_floor, blocks])
+	if not see:
+		return
+	var keep: Vector2i = g.player
+	var found := ""
+	for b: Dictionary in g.buildings:
+		if not b.has("rock") or found != "":
+			continue
+		var r: Rect2i = b["rect"]
+		var behind := r.position
+		for k in 6:
+			if not g.astar.is_point_solid(behind) and g.astar.is_in_boundsv(behind):
+				break
+			behind -= Vector2i.ONE
+		if g.astar.is_point_solid(behind):
+			continue
+		g.player = behind
+		g.draw_grid = Vector2(behind)
+		g.update_prop_fade()
+		var faded: int = (b["slices"] as Array).filter(func(spr: Sprite2D) -> bool: return spr in g.faded).size()
+		if faded > 0:
+			found = "%s behind %s (%d slices)" % [behind, b["rock"], faded]
+	g.player = keep
+	g.draw_grid = Vector2(keep)
+	g.update_prop_fade()
+	check(found != "", "%s: a hero behind a wall piece gets the see-through window: %s" % [id, found])
 
 # The Surveyor on T133's draft (tools/gen_dungeon.py MIN_WALL, ISLAND_MIN, PACK): no rock thinner than 3 (every rock tile
 # lies in a 3x3 block of rock, off the map counting as rock), no island of rock under 40 tiles standing alone in the floor,

@@ -709,7 +709,11 @@ func build_sector(s: Vector2i) -> void:
 		build_rock(g)
 	var blocks: Array = []
 	for t: Vector2i in d.get("blocks", []):
-		blocks.append(build_block(t, bdefs[map_chars[t.y * game.map_w + t.x]]))
+		var bdef: Dictionary = bdefs[map_chars[t.y * game.map_w + t.x]]
+		if bdef.get("void", false):     # T135: rock drawn by the wall pieces, the void black; its torches stay
+			place_torch(t, VOID_TORCH_LIFT)
+			continue
+		blocks.append(build_block(t, bdef))
 	for t: Vector2i in d.get("props", []):
 		build_prop(t, propdefs[map_chars[t.y * game.map_w + t.x]])
 	for t: Vector2i in d.get("doors", []):
@@ -1214,12 +1218,12 @@ func plan_torch(t: Vector2i, chance: float, placed: Array[Vector2i]) -> void:
 	torch_at[t] = faces[0] if faces.size() == 1 or game.tile_rand(t) < 0.5 else faces[1]
 
 
-func place_torch(t: Vector2i) -> void:
+func place_torch(t: Vector2i, lift := 0.0) -> void:
 	if not torch_at.has(t):
 		return
 	var face: Array = torch_at[t]
 	var torch := game.Torch.new()
-	torch.position = game.grid_to_screen(Vector2(t)) + face[0]
+	torch.position = game.grid_to_screen(Vector2(t)) + face[0] + Vector2(0, lift)
 	torch.outward = face[1]
 	torch.phase = game.tile_rand(t) * TAU
 	game.actors.add_child(torch)
@@ -1351,16 +1355,31 @@ func build_structure(g: Dictionary) -> void:
 # solid except its steps and openings; the piece draws like a building,
 # sliced and depth-sorted by its own tiles' front edge, and the columns over its steps sort behind whoever
 # stands on them (the hero climbs them). Grouped at load, built with the sector of the top-left tile.
+const VOID_TORCH_LIFT := 3.0   # T135: px down-screen, so a torch on a wall piece's face sorts in front of the piece's slice
+
 func place_rocks() -> void:
-	var table: Dictionary = game.map_def.get("rocks", {})
+	# T135: a dungeon chamber's pieces are generated with the floors (tools/gen_dungeon.py)
+	var table: Dictionary = game.map_def.get("rocks", Dungeons.CHAMBER_ROCKS.get(game.map_id, {}))
+	var trim: bool = game.map_def.get("rock_trim", false)     # T135: a piece's cells are only those on rock (" " or a block)
+	var tbdefs: Dictionary = game.map_def.get("blocks", {})
+	var trows: Array = game.map_def["rows"]
 	var planks: Array[Vector2i] = []
+	var placed: Array = []       # T135: "a|b" is two pieces whose footprints share a top-left tile
 	for at: Vector2i in table:
-		var id: String = table[at]
+		for one: String in (table[at] as String).split("|"):
+			placed.append([at, one])
+	for pair: Array in placed:
+		var at: Vector2i = pair[0]
+		var id: String = pair[1]
+		var pick := -1       # T135: "<id>:<n>" names the variant (the generator keeps a piece from standing next to itself)
+		if id.contains(":"):
+			pick = int(id.get_slice(":", 1))
+			id = id.get_slice(":", 0)
 		var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [game.theme["id"], id])
 		var nv := 0      # T93d: variants rock_<id>_<n>, one picked by tile, all sharing the footprint
 		while Props.ANCHORS.has("%s/rock_%s_%d" % [game.theme["id"], id, nv]):
 			nv += 1
-		var stem := ("rock_%s_%d" % [id, int(game.tile_rand(at) * nv) % nv]) if nv > 0 else "rock_" + id
+		var stem := ("rock_%s_%d" % [id, (pick if pick >= 0 else int(game.tile_rand(at) * nv)) % nv]) if nv > 0 else "rock_" + id
 		if foot == null or not ResourceLoader.exists(game.theme["dir"] + stem + ".png"):
 			continue
 		var w: int = foot[0]
@@ -1371,6 +1390,10 @@ func place_rocks() -> void:
 			var t := at + Vector2i(k % w, k / w)
 			if mask[k] == "." or t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h:
 				continue
+			if trim:
+				var ch: String = (trows[t.y] as String)[t.x] if t.x < (trows[t.y] as String).length() else " "
+				if ch != " " and not tbdefs.has(ch):
+					continue
 			tiles.append(t)
 			if mask[k] == "s" or mask[k] == "p":
 				steps.append(t)

@@ -765,11 +765,157 @@ def make(spec):
             f.start()
             f.spawn()
             f.check()
+            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"])
             f.attempt = attempt
             return f
         except (AssertionError, ValueError, IndexError, KeyError) as e:
             last = e
     raise SystemExit("floor %s failed 40 seeds: %s" % (spec["id"], last))
+
+
+# --- T135: the walls laid ---------------------------------------------------------------------------------------------
+# Every wall face the camera sees (a rock tile with open floor at +x or +y; tools/render_rocks.py's kit only has faces that
+# look down-screen) gets a piece of the dungeon's wall kit (T134: `dwall_<dungeon>_<id>`, data/props.gd `rockfoot_`). Such
+# faces make monotone chains, screen-left to screen-right (x faces run +x, y faces run -y): an x face then a y face is an
+# outer corner, a y face then an x face an inner one. A corner piece goes where both its legs are 2 or more; the rest of a
+# face is runs of 4 and 2, the last one stepped back over its neighbour when one tile is left (a jog of one tile takes a run
+# of 2 over the rock beside it along its line); a chain's free left end on an x face is `end_l`, its free right end on a y
+# face `end_r`. Variants by the floor's seed, never one next to itself. The game keeps a piece's cells on rock only
+# (`"rock_trim"`: the corners' and ends' fallen stone lies on walkable floor), so the floor is not changed.
+KIT_BASES = ("run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r")
+_ANCHORS = {}
+
+
+def kit(dungeon):
+    if not _ANCHORS:
+        import json
+        import re
+        src = open(os.path.join(ROOT, "data", "props.gd")).read()
+        _ANCHORS.update(json.loads(re.search(r"const ANCHORS := (\{.*?\})\n", src, re.S).group(1)))
+    out = {}
+    for base in KIT_BASES:
+        pid = "dwall_%s_%s" % (dungeon, base)
+        foot = _ANCHORS["warrens/rockfoot_" + pid]
+        nv = 0
+        while "warrens/rock_%s_%d" % (pid, nv) in _ANCHORS:
+            nv += 1
+        out[base] = (pid, (int(foot[3]), int(foot[4])), max(nv, 1))
+    return out
+
+
+def face_edges(rows):
+    """(x faces, y faces): rock tiles with open floor at +y, and at +x."""
+    h = len(rows)
+
+    def rock(x, y):
+        return x < 0 or y < 0 or y >= h or x >= len(rows[y]) or rows[y][x] in OPEN_NOT
+    xe = {(x, y) for y in range(h) for x in range(len(rows[y])) if rock(x, y) and not rock(x, y + 1)}
+    ye = {(x, y) for y in range(h) for x in range(len(rows[y])) if rock(x, y) and not rock(x + 1, y)}
+    return xe, ye, rock
+
+
+def lay_walls(rows, dungeon, seed):
+    """{footprint top-left: piece id (":<variant>" when it has several; "a|b" two pieces at one tile)}, and the faces
+    left bare."""
+    xe, ye, rock = face_edges(rows)
+    k, rng, table, bare = kit(dungeon), random.Random(seed), {}, 0
+
+    def succ(kind, t):
+        x, y = t
+        if kind == "x":
+            return ("x", (x + 1, y)) if (x + 1, y) in xe else (("y", t) if t in ye else None)
+        return ("y", (x, y - 1)) if (x, y - 1) in ye else (("x", (x + 1, y - 1)) if (x + 1, y - 1) in xe else None)
+    nodes = [("x", t) for t in sorted(xe)] + [("y", t) for t in sorted(ye)]
+    nxt = {n: succ(*n) for n in nodes}
+    has_pred = {v for v in nxt.values() if v}
+    for first in nodes:
+        if first in has_pred:
+            continue
+        segs, n = [], first
+        while n:
+            if segs and segs[-1][0] == n[0]:
+                segs[-1][1].append(n[1])
+            else:
+                segs.append([n[0], [n[1]]])
+            n = nxt[n]
+        cov = [[False] * len(ts) for _, ts in segs]
+        at = [sum(len(ts) for _, ts in segs[:j]) for j in range(len(segs))]
+        pieces = []                                   # (place along the chain, base, frame)
+        for j in range(len(segs) - 1):
+            (ka, ta), (_, tb) = segs[j], segs[j + 1]
+            if len(ta) >= 2 and len(tb) >= 2:
+                pieces.append((at[j] + len(ta) - 2, "corner_out" if ka == "x" else "corner_in",
+                               (ta[-1][0] - 1, ta[-1][1]) if ka == "x" else ta[-1]))
+                cov[j][-1] = cov[j][-2] = cov[j + 1][0] = cov[j + 1][1] = True
+        if segs[0][0] == "x" and len(segs[0][1]) >= 2 and not cov[0][0]:
+            pieces.append((0, "end_l", segs[0][1][0]))
+            cov[0][0] = cov[0][1] = True
+        if segs[-1][0] == "y" and len(segs[-1][1]) >= 2 and not cov[-1][-1]:
+            pieces.append((at[-1] + len(segs[-1][1]) - 2, "end_r", segs[-1][1][-1]))
+            cov[-1][-1] = cov[-1][-2] = True
+        for j, (kind, ts) in enumerate(segs):
+            i = 0
+            while i < len(ts):
+                if cov[j][i]:
+                    i += 1
+                    continue
+                e = i
+                while e < len(ts) and not cov[j][e]:
+                    e += 1
+                p = i
+                while p < e:
+                    rem = e - p
+                    size = 4 if rem >= 4 and (rem < 6 or rng.random() < 0.6) else min(rem, 2)
+                    span = ts[p:p + size]
+                    if size == 1:                     # one edge left: a run of 2 over it and its neighbour on the line
+                        x, y = ts[p]
+                        before, after = ((x - 1, y), (x + 1, y)) if kind == "x" else ((x, y + 1), (x, y - 1))
+                        if p > 0:
+                            span = ts[p - 1:p + 1]
+                        elif p + 1 < len(ts):
+                            span = ts[p:p + 2]
+                        elif rock(*before):
+                            span = [before, ts[p]]
+                        elif rock(*after):
+                            span = [ts[p], after]
+                        else:
+                            bare += 1
+                            p += 1
+                            continue
+                    base = ("run_x" if kind == "x" else "run_y") + str(max(len(span), size))
+                    pieces.append((at[j] + p, base, span[0] if kind == "x" else span[-1]))
+                    p += size
+                i = e
+        prev = None
+        for _, base, fr in sorted(pieces):
+            pid, (ox, oy), nv = k[base]
+            v = rng.randrange(nv)
+            if nv > 1 and prev == (base, v):
+                v = (v + 1) % nv
+            key = (fr[0] + ox, fr[1] + oy)
+            name = ("%s:%d" % (pid, v)) if nv > 1 else pid
+            table[key] = (table[key] + "|" + name) if key in table else name    # (two pieces sharing a top-left tile)
+            prev = (base, v)
+    return table, bare
+
+
+def dungeon_of(map_id):
+    return "hollow" if map_id.startswith("hollow") else "warrens"
+
+
+def gd_rocks(table):
+    return "{%s}" % ", ".join('Vector2i(%d, %d): "%s"' % (t[0], t[1], v) for t, v in sorted(table.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+
+
+CHAMBERS = ("warrens_den", "hollow_chamber")   # the hand-made boss chambers in data/maps.gd
+
+
+def chamber_rows(map_id):
+    import re
+    src = open(os.path.join(ROOT, "data", "maps.gd")).read()
+    body = src[src.index('\t"%s": {' % map_id):]
+    body = body[body.index('"rows": ['):]
+    return re.findall(r'^\t+"(.*)",$', body[: body.index("\t\t],")], re.M)
 
 
 # --- output -----------------------------------------------------------------------------------------------------------
@@ -797,7 +943,9 @@ def gd_floor(f):
         '\t\t"decals": {"floor": [["crack", "bones", "ash"], 0.14]},',
         '\t\t"glow_chance": %s,' % look["glow_chance"],
         '\t\t"torch_chance": %s,' % s["torch"],
-        '\t\t"blocks": {"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44}},',
+        '\t\t"blocks": {"#": {"top": "wall_top", "void": true}},',       # T135: no code-drawn walls, the rock is black
+        '\t\t"rock_trim": true,',
+        '\t\t"rocks": %s,' % gd_rocks(f.rocks),
         '\t\t"minimap": "explored",',
         '\t\t"floor_respawn": 180.0,',
         '\t\t"leash": 18,',
@@ -826,8 +974,14 @@ def write_gd(floors):
         "# to the hand-made ones (`warrens`, `warrens_den`, `hollow`, `hollow_chamber`, whose maps must carry `u` and `v`).\n"
         "extends RefCounted\n\nconst FLOORS := {\n")
     body = "\n".join(gd_floor(f) for f in floors)
+    cham = []
+    for cid in CHAMBERS:
+        table, bare = lay_walls(chamber_rows(cid), dungeon_of(cid), 135)
+        print("%-14s %d wall pieces, %d faces bare" % (cid, len(table), bare))
+        cham.append('\t"%s": %s,' % (cid, gd_rocks(table)))
+    tail = "\n# T135: the boss chambers' wall pieces (data/maps.gd rows; world.gd place_rocks reads them by map id)\nconst CHAMBER_ROCKS := {\n%s\n}\n" % "\n".join(cham)
     with open(os.path.join(ROOT, "data", "dungeons.gd"), "w") as fh:
-        fh.write(head + body + "\n}\n")
+        fh.write(head + body + "\n}\n" + tail)
 
 
 COL = {"#": (22, 20, 24), ".": (96, 88, 80), "S": (240, 240, 120), "<": (110, 190, 255), ">": (255, 200, 110),
@@ -869,8 +1023,8 @@ def sheet(floors):
 def main():
     floors = [make(s) for s in FLOORS]
     for f in floors:
-        print("%-10s %dx%d rooms %d path %d (target %s) spawns %s seed try %d" % (
-            f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt))
+        print("%-10s %dx%d rooms %d path %d (target %s) spawns %s seed try %d, %d wall pieces, %d faces bare" % (
+            f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare))
     if "--check" in sys.argv:
         return
     write_gd(floors)

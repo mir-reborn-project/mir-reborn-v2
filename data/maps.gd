@@ -276,9 +276,8 @@ const MAPS := {
 		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
 		"glow_chance": 0.025,
 		"torch_chance": 0.35,
-		"blocks": {
-			"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44},
-		},
+		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
+		"rock_trim": true,
 		"spawns": {"B": "ember"},
 		"portals": {
 			"<": {"to": "warrens_3", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},
@@ -287,15 +286,15 @@ const MAPS := {
 		"rows": [
 			"        ##########################",
 			"        ##.<....................##",
-			"        #..u.S..................#",
-			"        #...#................#...#",
+			"        #..u##S..............##..#",
+			"        #...##...............##..#",
 			"        #...*................*...#",
 			"        #...........B............#",
 			"        #........................#",
-			"        #...*................*...#",
-			"        #...#................#...#",
 			"        #........................#",
-			"        ##..........X...........##",
+			"        #...##...............##..#",
+			"        #...##...............##..#",
+			"        ##..*.......X.......*...##",
 			"        ##########################",
 		],
 	},
@@ -314,9 +313,8 @@ const MAPS := {
 		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
 		"glow_chance": 0.025,
 		"torch_chance": 0.3,
-		"blocks": {
-			"#": {"top": "wall_top", "side": "wall_side", "side_alt": "wall_side_1", "h": 44},
-		},
+		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
+		"rock_trim": true,
 		"spawns": {"w": "barrow", "p": "pup", "B": "hollow_mother"},
 		"portals": {
 			"<": {"to": "hollow_4", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},

@@ -609,6 +609,15 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `render_props3d.py` for a rework). Shots: `tools/tests/t136_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080,
   `T136_ONLY`), each floor at its busiest clutter, `t136_<id>.png`.
 
+- Landmark rooms (T137): `tools/gen_dungeon.py` `LANDMARKS` (floor id -> rooms: `rows`, `out` the door's way, `lore`,
+  `torches`, `lights`, `fires`) stamps hand-made rooms as side branches (`place_landmarks`, after the gauntlet, in rock
+  `MIN_WALL` clear, its door's run to the floor `LM_CLEAR` from both stairs; `lock`/`lock_near` keep the later passes off it;
+  rows may turn over the diagonal); `+` the door, `!` an elite (the floor's first kind: `"elite_tiles"`, filed by `world.gd` as
+  a guard), `C` a chest (prop `coffer`, `render_props3d.py`), `=` heaps under bones pieces (`lm_faces` to `lay_walls`); the floor's
+  `"landmarks"` (id, name, lore, rect, chests, roll) and `"torch_at"` (`plan_torch` always lights those). `landmarks.gd`
+  (`main.landmarks`, ticked in `_process`): the banner shows name and lore on walking in, a chest opens beside the hero, a roll
+  from `data/items.gd` `CHESTS` (refills after `floor_respawn`, not saved). `floors.gd` `landmarks_placed`; shots
+  `tools/tests/t137_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080).
 - The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
   with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
   Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:

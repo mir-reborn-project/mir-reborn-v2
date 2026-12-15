@@ -159,3 +159,24 @@ const LOOT := {
 		{"chance": 1.0, "stone": "polished"},   # T124: Vael one polished, always
 	],
 }
+
+
+# T137: the landmark rooms' chests (landmarks.gd), by dungeon: a tier up on its floors' own loot (the Warrens' kinds
+# drop gold, common gear, magic at a few in a hundred and rough stones; the Hollow Deep's gold and cut stones): magic
+# gear always, rare at a chance, a stone a grade up, a potion or a tonic.
+const CHESTS := {
+	"warrens": [
+		{"chance": 1.0, "gold": [40, 90]},
+		{"chance": 1.0, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
+		{"chance": 0.15, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
+		{"chance": 0.5, "stone": "cut"},
+		{"chance": 0.5, "item": "potion"},
+	],
+	"hollow": [
+		{"chance": 1.0, "gold": [90, 170]},
+		{"chance": 1.0, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
+		{"chance": 0.3, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
+		{"chance": 0.35, "stone": "polished"},
+		{"chance": 0.5, "item": "tonic"},
+	],
+}

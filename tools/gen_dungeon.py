@@ -104,6 +104,117 @@ CLUTTER = {
     "hollow_3": {"den": {"o": 2}, "room": {"U": 2, "Y": 1}, "run": {"r": 50, "F": 10}, "edge": {"e": 70}, "corner": {}},
     "hollow_4": {"den": {"o": 2}, "room": {"Y": 1, "U": 1}, "run": {"r": 40, "F": 10}, "edge": {"z": 80}, "corner": {}},
 }
+# T137 (owner: "Landmark rooms"): hand-made rooms stamped into the generated floors, each with a purpose: a chest (`C`, a
+# loot roll one tier up: data/items.gd CHESTS), an elite (`!`: the floor's first kind, always elite: the map's
+# "elite_tiles") and a line of lore (STORY.md's voice: the Ember short and hungry, the Hollow slow and quiet), shown by
+# landmarks.gd the first time the hero walks in. Rows: `#` rock (every rock tile in a MIN_WALL block, the box's margin
+# counting), `+` the door (on the border; a run leaves it along `out` to the nearest floor), `=` a bones piece's heap
+# (2x2 under a 2-wide face of rock: lay_walls puts the wall kit's bones piece there), other chars as the floors use them.
+# Its light (the Surveyor, draft 1: "almost entirely black"): `torches` rock tiles of its back walls that always get a
+# torch (the map's "torch_at"), `lights` (x, y, radius, strength) and `fires` (x, y, size) in the map's own keys.
+# Doors face down-screen (+x or +y), so the walls the camera sees are the room's back. Placed after the gauntlet in rock
+# MIN_WALL clear all round, off the way and LM_CLEAR from either stair; the passes after it leave its tiles alone.
+CHEST = "C"
+ELITE = "!"
+LM_REACH = 24          # the door's run reaches floor within this many tiles
+LM_CLEAR = 15          # the room this far (walking) from `<` and `>`
+LANDMARKS = {
+    "warrens_2": [{
+        "id": "hearth", "name": "The Foxes' Hearth", "out": (0, 1),
+        "lore": "Warm here. They gnaw the old bones and wait for me. So do you.",
+        "torches": [(9, 0), (0, 7)], "fires": [(8.6, 7.1, 1.4)], "lights": [(9, 8, 300.0, 1.1)],
+        "rows": [
+            "##################",
+            "#######......#####",
+            "####...........###",
+            "###..t...!......##",
+            "##..N...........##",
+            "##.......o.o.....#",
+            "#.....o%%%o......#",
+            "#....o.%%%%......#",
+            "#..c...o%o...a...#",
+            "##..c....o....c..#",
+            "##.............N.#",
+            "###.............##",
+            "####...........###",
+            "#####.........####",
+            "#######+++########",
+        ]}],
+    "warrens_3": [{
+        "id": "gallery", "name": "The Fallen Gallery", "out": (1, 0),
+        "lore": "Scratched in the fallen stone: \"Dug for salt. Found it warm. Ran.\"",
+        "torches": [(5, 1), (20, 0)], "lights": [(6, 3, 300.0, 1.0)],
+        "rows": [
+            "##########################",
+            "#######.......#####.....##",
+            "####.*C*.r...FF.r...r....#",
+            "###.......r.FFFr.........#",
+            "##..r.......rFF.....r....#",
+            "##.....r..........r......+",
+            "##.*........r......r.....+",
+            "##...r.....rFF...........+",
+            "###.......FFFFr......r...#",
+            "#####....##########......#",
+            "##########################",
+        ]}],
+    "hollow": [{
+        "id": "shrine", "name": "The Barrow Shrine", "out": (0, 1),
+        "lore": "Cut in the bier's edge: \"Salt on her, salt round her. Let the cold lie down.\"",
+        "torches": [(5, 0), (0, 6)], "lights": [(8, 3, 280.0, 0.9)],
+        "rows": [
+            "################",
+            "#####.lYYl.#####",
+            "###.U.l..lU.####",
+            "##....l..lC....#",
+            "##.............#",
+            "#..............#",
+            "#...l.......o..#",
+            "#..............#",
+            "##.......l.....#",
+            "###...........##",
+            "####.........###",
+            "#####.......####",
+            "#######+++######",
+        ]}],
+    "hollow_2": [{
+        "id": "bone_hall", "name": "The Bone Hall", "out": (1, 0),
+        "lore": "So many, resting. Lie down a while among them. No one will wake you.",
+        "torches": [(10, 0), (16, 0)],
+        "rows": [
+            "########################",
+            "###==..==...==....==..##",
+            "###==..==...==....==...#",
+            "#........o.......o.....#",
+            "#..U.g..........U......+",
+            "#..!.o................o+",
+            "#...g.............o....+",
+            "##....o..........U.....#",
+            "####..............######",
+            "########################",
+        ]}],
+    "hollow_3": [{
+        "id": "vault", "name": "The Flooded Vault", "out": (0, 1),
+        "lore": "The sea came in and they did not mind. Nothing minds, down here.",
+        "torches": [(6, 0), (10, 0)], "lights": [(6, 3, 320.0, 1.1), (9, 13, 300.0, 1.0), (8, 8, 240.0, 0.7)],
+        "rows": [
+            "####################",
+            "#####.......########",
+            "###....C..U..~~~####",
+            "##..U.......~~~~~~##",
+            "##.....!...~~~~~~~~#",
+            "#~~.......~~~~~~~~~#",
+            "#~~~~e..l.~~~~~~~~~#",
+            "#~~~~~~..~~~~~~~~~~#",
+            "#~~~~~~.l~~~~~~~~~~#",
+            "#~~~~~~~..~~~~~~~~~#",
+            "##~~~~~~l.e~~~~~~~##",
+            "##~~~~~e..~~~~~~~###",
+            "###~~~~..l~~~~~~####",
+            "####~~~...~~~~######",
+            "#####~...e..~~######",
+            "##########+++#######",
+        ]}],
+}
 ELITE_CHANCE = 0.06    # MonsterTypes.ELITE["chance"]; a floor's "elite" overrides it ("elite_chance")
 
 ENTRANCE = [          # the hand-made entrance room of a first floor (under 20x20): `<` with its landing `u`, the start `S`
@@ -198,6 +309,11 @@ class Floor:
         self.entrance_box = None
         self.stubs = []      # T107b: the dead ends (x, y, dx, dy, px, py, n)
         self.heaps = 0       # T107c: dead ends closed by bones (bone_ends)
+        self.lock = set()    # T137: the landmarks' tiles (no later pass changes them) ...
+        self.lock_near = set()   # ... and their surroundings (no spawn or clutter of the floor's own)
+        self.marks = []
+        self.elites = []
+        self.lm_faces = set()    # the landmarks' bones faces for lay_walls (as bone_ends gives them)
 
     # -- carving ------------------------------------------------------------------------------------------------
     def inside(self, x, y):
@@ -508,13 +624,14 @@ class Floor:
             keep = self.wall_blocks()
             for y in range(self.h):
                 for x in range(self.w):
-                    if self.g[y][x] == "#" and not keep[y][x]:
+                    if self.g[y][x] == "#" and not keep[y][x] and (x, y) not in self.lock:
                         self.g[y][x] = "."
                         changed = True
             for part in self.islands():
                 for x, y in part:
-                    self.g[y][x] = "."
-                changed = True
+                    if (x, y) not in self.lock:
+                        self.g[y][x] = "."
+                        changed = True
             for y in range(1, self.h - 1):
                 for x in range(1, self.w - 1):
                     if self.g[y][x] in OPEN_NOT or self.in_block(x, y):
@@ -523,9 +640,9 @@ class Floor:
                     blocks = [b for b in blocks if all(self.inside(*c) for c in b)]
                     b = min(blocks, key=lambda b: sum(self.g[c[1]][c[0]] == "#" for c in b))
                     for cx, cy in b:
-                        if self.g[cy][cx] == "#":
+                        if self.g[cy][cx] == "#" and (cx, cy) not in self.lock:
                             self.g[cy][cx] = "."
-                    changed = True
+                            changed = True
             if not changed:
                 return
 
@@ -665,7 +782,7 @@ class Floor:
 
     def add_vents(self):
         n = self.spec.get("vents", 0)
-        tiles = [t for t in self.floor_tiles() if self.g[t[1]][t[0]] == "."]
+        tiles = [t for t in self.floor_tiles() if self.g[t[1]][t[0]] == "." and t not in self.lock]
         self.rng.shuffle(tiles)
         for x, y in tiles[:n]:
             self.g[y][x] = "*"
@@ -684,7 +801,7 @@ class Floor:
         self.counts = {}
 
         def free(x, y):
-            return self.g[y][x] == "." and max(abs(x - self.up[0]), abs(y - self.up[1])) >= NO_SPAWN + 1
+            return self.g[y][x] == "." and max(abs(x - self.up[0]), abs(y - self.up[1])) >= NO_SPAWN + 1 and (x, y) not in self.lock_near
 
         def depth(t):
             return (dist[t] / far) ** 1.3
@@ -873,6 +990,7 @@ class Floor:
         way = set(self.path(self.up, self.down)) | set(self.gauntlet_path)
         near = {(x + i, y + j) for x, y in way for i in range(-2, 3) for j in range(-2, 3)}
         near |= {(sx + i, sy + j) for sx, sy in (self.up, self.down) for i in range(-6, 7) for j in range(-6, 7)}
+        near |= self.lock_near                     # T137: the landmarks are dressed by hand
         if self.entrance_box:
             x0, y0, x1, y1 = self.entrance_box
             near |= {(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)}
@@ -928,21 +1046,108 @@ class Floor:
                     rng.shuffle(tiles)
                     put(ch, tiles, n)
         rock = self.rock
-        runs = [(x, y) for y in range(self.h) for x in range(self.w) if self.g[y][x] == "." and (x, y) not in inbox]
+        runs = [(x, y) for y in range(self.h) for x in range(self.w) if self.g[y][x] == "." and (x, y) not in inbox | self.lock_near]
         for ch, n in ordered(plan.get("run", {})):
             cands = [t for t in runs if any(rock(t[0] + i, t[1] + j) for i, j in D4)] if ch == "t" else list(runs)
             rng.shuffle(cands)
             put(ch, cands, n)
         edge = [(x, y) for y in range(self.h) for x in range(self.w)
-                if self.g[y][x] == "." and any(0 <= x + i < self.w and 0 <= y + j < self.h and self.g[y + j][x + i] == "~" for i, j in D4)]
+                if self.g[y][x] == "." and (x, y) not in self.lock_near and any(0 <= x + i < self.w and 0 <= y + j < self.h and self.g[y + j][x + i] == "~" for i, j in D4)]
         for ch, n in ordered(plan.get("edge", {})):
             rng.shuffle(edge)
             put(ch, edge, n)
         corners = [(x, y) for y in range(self.h) for x in range(self.w)
-                   if self.g[y][x] == "." and rock(x - 1, y) and rock(x, y - 1) and rock(x - 1, y - 1)]
+                   if self.g[y][x] == "." and (x, y) not in self.lock_near and rock(x - 1, y) and rock(x, y - 1) and rock(x - 1, y - 1)]
         for ch, n in ordered(plan.get("corner", {})):
             rng.shuffle(corners)
             put(ch, corners, n)
+
+    # -- T137: the landmark rooms ------------------------------------------------------------------------------------
+    def place_landmarks(self):
+        """Each of the floor's LANDMARKS stamped where its box and MIN_WALL round it are rock, its door's run reaches the
+        floor within LM_REACH, and the floor it reaches is LM_CLEAR or more (walking) from both stairs and off the way;
+        the shortest runs first, one of them by the floor's own rng. A side branch: one door, so no shortcut. The rows may
+        be turned over the diagonal (x for y: the walls the camera sees stay the back ones, the door still down-screen)."""
+        rng = random.Random(self.spec["seed"] + 13700)
+        way = set(self.path(self.up, self.down)) | set(self.gauntlet_path)
+        dist_up, dist_down = self.bfs(self.up), self.bfs(self.down)
+        m = MIN_WALL - 1                                  # (the box's own border is the third)
+        for lm in LANDMARKS.get(self.spec["id"], []):
+            assert all(len(r) == len(lm["rows"][0]) for r in lm["rows"]), "%s: rows of unequal width" % lm["id"]
+            turns = [(lm["rows"], lm["out"]), (["".join(c) for c in zip(*lm["rows"])], lm["out"][::-1])]
+            rock = [[0] * (self.w + 1) for _ in range(self.h + 1)]
+            for y in range(self.h):
+                acc = 0
+                for x in range(self.w):
+                    acc += self.g[y][x] == "#" and (x, y) not in self.lock_near
+                    rock[y + 1][x + 1] = rock[y][x + 1] + acc
+
+            def all_rock(x0, y0, x1, y1):
+                if x0 < 1 or y0 < 1 or x1 > self.w - 2 or y1 > self.h - 2:
+                    return False
+                return rock[y1 + 1][x1 + 1] - rock[y0][x1 + 1] - rock[y1 + 1][x0] + rock[y0][x0] == (x1 - x0 + 1) * (y1 - y0 + 1)
+            cands = []
+            for o, (rows, (dx, dy)) in enumerate(turns):
+              h, w = len(rows), len(rows[0])
+              door = [(x, y) for y, r in enumerate(rows) for x, ch in enumerate(r) if ch == "+"]
+              for y0 in range(2, self.h - h - 2):
+                for x0 in range(2, self.w - w - 2):
+                    if not all_rock(x0 - m, y0 - m, x0 + w - 1 + m, y0 + h - 1 + m):
+                        continue
+                    for k in range(1, LM_REACH + 1):
+                        hit = [(x0 + x + dx * k, y0 + y + dy * k) for x, y in door]
+                        if any(t in dist_up for t in hit):
+                            ok = all(t in dist_up and dist_up[t] >= LM_CLEAR and dist_down.get(t, 0) >= LM_CLEAR and t not in way
+                                     for t in hit)
+                            if ok:
+                                cands.append((k, x0, y0, o))
+                            break
+            assert cands, "%s: no room for %s" % (self.spec["id"], lm["id"])
+            cands.sort()
+            k, x0, y0, o = rng.choice(cands[:max(1, len(cands) // 10)])
+            rows, (dx, dy) = turns[o]
+            h, w = len(rows), len(rows[0])
+            door = [(x, y) for y, r in enumerate(rows) for x, ch in enumerate(r) if ch == "+"]
+            mark = {"id": lm["id"], "name": lm["name"], "lore": lm["lore"], "rect": (x0, y0, w, h), "chest": []}
+            turn = (lambda x, y: (y, x)) if o else (lambda x, y: (x, y))
+            mark["torches"] = [tuple(a + b for a, b in zip((x0, y0), turn(x, y))) for x, y in lm.get("torches", [])]
+            mark["lights"] = [(x0 + turn(x, y)[0], y0 + turn(x, y)[1], r, st) for x, y, r, st in lm.get("lights", [])]
+            mark["fires"] = [(x0 + turn(x, y)[0], y0 + turn(x, y)[1], z) for x, y, z in lm.get("fires", [])]
+            for y, r in enumerate(rows):
+                for x, ch in enumerate(r):
+                    t = (x0 + x, y0 + y)
+                    if ch == "+":
+                        ch = "."
+                    elif ch == ELITE:
+                        ch = next(iter(self.spec["kinds"]))       # the floor's first kind, always an elite
+                        self.elites.append(t)
+                    elif ch == CHEST:
+                        mark["chest"].append(t)
+                    self.g[t[1]][t[0]] = ch
+                    self.lock.add(t)
+            for x, y in door:                                          # the run from the door to the floor
+                for j in range(1, k):
+                    self.carve(x0 + x + dx * j, y0 + y + dy * j)
+            self.lock_near |= {(x0 + i, y0 + j) for i in range(-6, w + 6) for j in range(-6, h + 6)}
+            for y in range(h - 1):                                     # the bones faces: a 2x2 heap under 2 tiles of rock
+                for x in range(w - 1):
+                    if all(rows[y + j][x + i] == BONE_HEAP for i in (0, 1) for j in (0, 1)) and \
+                            (x == 0 or rows[y][x - 1] != BONE_HEAP) and (y == 0 or rows[y - 1][x] != BONE_HEAP):
+                        if y > 0 and rows[y - 1][x] == "#" and rows[y - 1][x + 1] == "#":
+                            self.lm_faces.add(("x", ((x0 + x, y0 + y - 1), (x0 + x + 1, y0 + y - 1))))
+                        elif x > 0 and rows[y][x - 1] == "#" and rows[y + 1][x - 1] == "#":
+                            self.lm_faces.add(("y", ((x0 + x - 1, y0 + y), (x0 + x - 1, y0 + y + 1))))
+            self.marks.append(mark)
+
+    def landmark_check(self):
+        """Every landmark whole after the passes, and its door's run walked to from `<` (its chest's side too)."""
+        dist = self.bfs(self.up)
+        for mk, lm in zip(self.marks, LANDMARKS.get(self.spec["id"], [])):
+            x0, y0, w, h = mk["rect"]
+            inside = [(x0 + x, y0 + y) for y in range(h) for x in range(w) if self.walkable(x0 + x, y0 + y)]
+            assert inside and all(t in dist for t in inside), "%s: %s not reached" % (self.spec["id"], mk["id"])
+            for x, y in mk["chest"]:
+                assert any((x + i, y + j) in dist for i, j in D8), "%s: %s's chest not reached" % (self.spec["id"], mk["id"])
 
     def rows(self):
         return ["".join(r) for r in self.g]
@@ -959,15 +1164,19 @@ def make(spec):
             f.start_pos = None
             f.widen_gauntlet()
             f.thicken()
+            f.place_landmarks()                                                              # T137
+            f.thicken()
             f.add_pools()
             f.add_vents()
             f.start()
             f.spawn()
             f.check()
+            f.landmark_check()
             f.bone_piles()
             ends = f.bone_ends() if "bones_x2" in kit(dungeon_of(spec["id"])) else set()   # (once its bones pieces are rendered)
             f.clutter()                                                                      # T136
-            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], ends)
+            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], set(ends) | f.lm_faces)
+            f.landmark_check()
             f.attempt = attempt
             return f
         except (AssertionError, ValueError, IndexError, KeyError) as e:
@@ -1156,7 +1365,7 @@ def gd_floor(f):
         '\t\t"grade": %s,' % look["grade"],
         '\t\t"decals": {"%s": [[%s], %s]},' % (gname, ", ".join('"%s"' % k for k in dk), dn),
         '\t\t"clutter": {%s},' % ", ".join('"%s": "%s"' % kv for kv in CLUTTER_DECALS.items()),            # T136
-        '\t\t"props": {"%s": "bonepile", %s},' % (BONE_PILE, ", ".join('"%s": "%s"' % kv for kv in SOLIDS.items())),
+        '\t\t"props": {"%s": "bonepile", "%s": "coffer", %s},' % (BONE_PILE, CHEST, ", ".join('"%s": "%s"' % kv for kv in SOLIDS.items())),
         '\t\t"structures": {%s},' % ", ".join('"%s": "%s"' % kv for kv in STRUCTS.items()),
         '\t\t"rock_tint": %s,' % col(look["rock_tint"]),
         '\t\t"torch_light": [%s, %s, %s],' % (col(tc), tr, ts),
@@ -1173,6 +1382,13 @@ def gd_floor(f):
         '\t\t"leash": 18,',
         ('\t\t"elite_chance": %s,' % s["elite"]) if s.get("elite", ELITE_CHANCE) != ELITE_CHANCE else None,
         '\t\t"spawns": {%s},' % spawns,
+        ('\t\t"elite_tiles": [%s],' % ", ".join("Vector2i(%d, %d)" % t for t in f.elites)) if f.elites else None,     # T137
+        ('\t\t"torch_at": [%s],' % ", ".join("Vector2i(%d, %d)" % t for mk in f.marks for t in mk["torches"])) if f.marks else None,
+        ('\t\t"lights": [%s],' % ", ".join('{"tile": Vector2i(%d, %d), "lift": 40, "radius": %s, "strength": %s}' % l for mk in f.marks for l in mk["lights"]))
+        if any(mk["lights"] for mk in f.marks) else None,
+        ('\t\t"fires": [%s],' % ", ".join('{"at": Vector2(%s, %s), "lift": 26, "size": %s}' % fi for mk in f.marks for fi in mk["fires"]))
+        if any(mk["fires"] for mk in f.marks) else None,
+        ('\t\t"landmarks": [%s],' % ", ".join(gd_mark(mk, dungeon_of(s["id"])) for mk in f.marks)) if f.marks else None,
         '\t\t"gauntlet": {"kinds": [%s], "count": %d},' % (", ".join('"%s"' % k for k in s["gauntlet"]), s["gauntlet_n"]),
         '\t\t"portals": {',
         ('\t\t\t"<": {"to": "%s", "at": "%s", "label": "%s", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},' % (s["up"][0], s["up"][1], s["up_name"]))
@@ -1186,6 +1402,12 @@ def gd_floor(f):
     lines += ['\t\t\t"%s",' % r for r in f.rows()]
     lines += ['\t\t],', '\t},']
     return "\n".join(lines)
+
+
+def gd_mark(mk, dungeon):
+    x0, y0, w, h = mk["rect"]
+    return '{"id": "%s", "name": "%s", "lore": "%s", "rect": Rect2i(%d, %d, %d, %d), "chests": [%s], "roll": "%s"}' % (
+        mk["id"], mk["name"], mk["lore"].replace('"', '\\"'), x0, y0, w, h, ", ".join("Vector2i(%d, %d)" % t for t in mk["chest"]), dungeon)
 
 
 def write_gd(floors):
@@ -1222,6 +1444,8 @@ def preview(f, scale=6):
                 for dx in range(scale):
                     px[x * scale + dx, y * scale + dy] = c
     d = ImageDraw.Draw(img)
+    for x0, y0, w, h in (mk["rect"] for mk in f.marks):
+        d.rectangle([x0 * scale, y0 * scale, (x0 + w) * scale - 1, (y0 + h) * scale - 1], outline=(120, 255, 140))
     for x, y in f.gauntlet_path:
         d.rectangle([x * scale + 2, y * scale + 2, x * scale + scale - 3, y * scale + scale - 3], outline=(255, 255, 255))
     return img
@@ -1247,6 +1471,8 @@ def main():
     for f in floors:
         print("%-10s %dx%d rooms %d path %d (target %s) spawns %s seed try %d, %d wall pieces, %d faces bare, %d dead ends of bones, clutter %s" % (
             f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare, f.heaps, f.clutter_n))
+        for mk in f.marks:
+            print("    landmark %s at %s, chests %s, elites %s" % (mk["id"], mk["rect"], mk["chest"], f.elites))
     if "--check" in sys.argv:
         return
     write_gd(floors)

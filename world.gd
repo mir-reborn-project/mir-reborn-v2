@@ -426,6 +426,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	var structdefs: Dictionary = game.map_def.get("structures", {})
 	var npcdefs: Dictionary = game.map_def.get("npcs", {})
 	var spawns: Dictionary = game.map_def.get("spawns", {})
+	var elite_tiles: Array = game.map_def.get("elite_tiles", [])
 	var pdefs: Dictionary = game.map_def.get("portals", {})
 	var impassable: Array = game.map_def.get("impassable_ground", [])
 	game.ground_names.clear()
@@ -541,7 +542,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			door_tiles[t] = true
 			sector_data(t)["doors"].append(t)
 		if spawns.has(ch):
-			sector_data(t)["spawns"].append({"type": spawns[ch], "tile": t})
+			sector_data(t)["spawns"].append({"type": spawns[ch], "tile": t, "guard": elite_tiles.has(t)})   # T137: a landmark's elite
 		if npcdefs.has(ch):
 			game.spawn_npc(npcdefs[ch], t, rng)
 			if game.map_def.get("crowds", false) and npcdefs[ch] in Chatter.GROUP_KINDS:
@@ -610,7 +611,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 		if touches:
 			sector_data(t)["blocks"].append(t)
 			if torch_chance > 0.0:
-				plan_torch(t, torch_chance, torch_tiles)
+				plan_torch(t, 1.0 if game.map_def.get("torch_at", []).has(t) else torch_chance, torch_tiles)   # T137: a landmark's torches
 
 	game.player = (at as Vector2i) if at is Vector2i else game.markers.get(at, game.markers["S"])
 	game.target = game.player

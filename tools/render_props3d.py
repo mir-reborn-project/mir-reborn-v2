@@ -332,6 +332,9 @@ SPRITES = {
     "bier1x2": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@bier", 1, 45)]]},
     "weed": {"theme": "hollow", "type": "decal", "light": "above", "tint": (0.42, 0.5, 0.36), "variants": [[("@wrack", 1)], [("@wrack", 3)]]},
     "salt": {"theme": "hollow", "type": "decal", "light": "above", "variants": [[("@salt", 1)], [("@salt", 2)]]},
+    # T137: the landmark rooms' chest (gen_dungeon.py `C`), Saltmere's CC0 treasure_chest lit from above, its shadow baked in
+    "coffer": {"theme": ("warrens", "hollow"), "type": "prop", "light": "above", "bake": True, "tints": DUNGEON_TINT,
+               "variants": [[P("treasure_chest", yaw=25, fit=0.9)]]},
 }
 
 

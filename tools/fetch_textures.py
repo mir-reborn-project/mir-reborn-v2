@@ -238,7 +238,8 @@ def crag_faces():
     a = a * (1 - 0.5 * foot)[..., None] * (1 - 0.12 * foot[..., None] * np.array([0.0, -0.15, 0.3]))   # damp foot
     grass = np.asarray(Image.open(os.path.join(ROOT, T, "grass.png")).convert("RGB").resize((192, 192))).astype(float) / 255
     soil = np.asarray(Image.open(os.path.join(ROOT, T, "soil.png")).convert("RGB").resize((192, 192))).astype(float) / 255
-    grass = grass * 0.6 + grass.mean(-1, keepdims=True) * 0.4                     # (no pure green: rule 4)
+    grass = grass * 0.4 + grass.mean(-1, keepdims=True) * 0.6                     # (no pure green: rule 4; T107b 0.6)
+    soil = soil * 0.7 + soil.mean(-1, keepdims=True) * 0.3                         # (T107b: the longer tongues)
     gr, so = np.tile(grass, (1, 2, 1))[:h, :w], np.tile(soil, (1, 2, 1))[:h, :w]
     tongue = np.clip(_wrap_noise(w, h, rng, ((32, 1.0), (64, 0.5)))[:1] * 2 - 1.05, 0, 1)   # T107b: turf hanging in tongues
     turf = 0.05 + 0.1 * n1 + 0.04 * np.sin(np.arange(w) / w * 2 * np.pi * 9)[None, :] * n2 + 0.22 * tongue   # ragged, wraps

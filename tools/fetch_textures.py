@@ -44,14 +44,17 @@ def level(img, target):
     return Image.fromarray(np.clip(a * (target / max(lum, 1e-3)) * 255, 0, 255).astype(np.uint8))
 
 
-def lit_ground(asset, target, rgb=None):
+def lit_ground(asset, target, rgb=None, light=LIGHT, grey=0.0):
     """True-size ground photo with the sun baked into its relief: colour x AO x (0.55 + 0.6 max(0, n.L)),
-    levelled to `target`, lightly sharpened, saved at GROUND_LAYER_PX."""
+    levelled to `target`, lightly sharpened, saved at GROUND_LAYER_PX. (T136: `light` from above in the dungeons, the
+    torches' soft light; `grey` 0-1 drains the photo's colour before `rgb` tints it.)"""
     n = np.asarray(photo(asset, kind="nor_gl")).astype(float) / 255 * 2 - 1
     nx, ny, nz = n[..., 0], -n[..., 1], n[..., 2]     # nor_gl's green points up the image; v points down
-    ndl = np.maximum(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / np.maximum(1e-3, np.sqrt(nx**2 + ny**2 + nz**2))
+    ndl = np.maximum(0, nx * light[0] + ny * light[1] + nz * light[2]) / np.maximum(1e-3, np.sqrt(nx**2 + ny**2 + nz**2))
     ao = np.asarray(photo(asset, kind="AO")).astype(float) / 255
     col = np.asarray(photo(asset)).astype(float) / 255
+    if grey:
+        col = col * (1 - grey) + (col @ np.array([0.299, 0.587, 0.114]))[..., None] * grey
     if rgb is not None:
         col = col * np.asarray(rgb)[None, None, :]
     lit = col * ao[..., None] * (0.55 + 0.6 * ndl)[..., None]
@@ -180,6 +183,30 @@ def warrens():
     save(level(photo("wood_planks_dirt").resize((256, 256)).crop((0, 0, 64, 256)), 0.24), T, "wood.png")
 
 
+# T136 (owner: "Each floor its own look"): each of the seven floors its own ground, CC0 Poly Haven photos at their real
+# width (gen_dungeon.py LOOKS sets "ground_span" = width / TILE_EDGE_M), lit from above as the torches light it (no sun
+# underground), greyed and tinted toward the floor's look. (theme, ground name, asset, mean luminance, grey, tint)
+FLOOR_PHOTOS = (
+    ("warrens", "earth", "dirt", 0.36, 0.25, (1.06, 0.98, 0.86)),              # the Upper Runs: dry sandy earth, 2.0 m
+    ("warrens", "ash", "dry_mud_field_001", 0.32, 0.9, (0.98, 0.96, 0.94)),   # the Deep Runs: packed ash, 3.0 m
+    ("warrens", "cinder", "rocks_ground_06", 0.2, 0.7, (1.0, 0.9, 0.84)),     # the Cinder Galleries: scorched rock, 3.0 m
+    ("hollow", "earth", "forest_ground_05", 0.32, 0.35, (0.96, 0.96, 0.92)),   # the Barrow Passage: packed earth, 2.0 m
+    ("hollow", "dust", "gravelly_sand", 0.40, 0.7, (1.04, 1.0, 0.94)),        # the Ossuary: bone dust, 2.48 m
+    ("hollow", "flags", "stone_tiles_02", 0.32, 0.45, (0.9, 0.98, 1.0)),       # the Drowned Crypts: wet flags, 2.0 m
+    ("hollow", "saltflags", "slab_tiles", 0.36, 0.6, (1.0, 1.0, 0.98)),        # the Sunken Nave: salt-crusted flags, 2.37 m
+)
+TOP = np.array([0.0, 0.0, 1.0])
+
+
+def dungeon_floors():
+    for theme, name, asset, target, grey, rgb in FLOOR_PHOTOS:
+        save(lit_ground(asset, target, rgb, light=TOP, grey=grey), theme, name + ".png")
+    # the Hollow Deep's pools: black water (T71's Parking lot: they were the Warrens' missing `water`), Saltmere's
+    # water darkened and cooled, so water.gdshader's drift still moves on it
+    sea = np.asarray(Image.open(os.path.join(ROOT, "saltmere", "water.png")).convert("RGB")).astype(float)
+    save(Image.fromarray(np.clip(sea * np.array([0.16, 0.2, 0.22]), 0, 255).astype(np.uint8)), "hollow", "water.png")
+
+
 # ---- T107: the crags' block faces and the Warrens' walls from photographed stone at about real size, worn (STYLE.md
 # rules 2, 3, 5): two tilings of one photo, the second shifted, mixed by a slow noise that wraps with the texture, so a
 # face never shows the photo's repeat; then the wear painted from photos and noise (a damp foot, grime, streaks, lichen;
@@ -293,6 +320,9 @@ if __name__ == "__main__":
     if "--t107" in sys.argv:          # only T107's textures (the rest unchanged)
         crag_faces()
         warrens_walls()
+        sys.exit(0)
+    if "--t136" in sys.argv:          # only T136's dungeon floors
+        dungeon_floors()
         sys.exit(0)
     saltmere()
     province()

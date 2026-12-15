@@ -336,6 +336,7 @@ class Minimap extends Control:
 class Torch extends Node2D:
 	var outward := Vector2.ZERO
 	var phase := 0.0
+	var height := WALL_H * 0.55    # px above the face's foot (T136: a map's "torch_height")
 
 	func _process(_delta: float) -> void:
 		queue_redraw()
@@ -348,7 +349,7 @@ class Torch extends Node2D:
 
 	func _draw() -> void:
 		var t := Time.get_ticks_msec() / 1000.0
-		var base := Vector2(0, -WALL_H * 0.55)
+		var base := Vector2(0, -height)
 		var tip := base + outward * 7 + Vector2(0, -12)
 		draw_rect(Rect2(base + Vector2(-4, -2), Vector2(8, 10)), Color(0.1, 0.09, 0.08))
 		draw_line(base + Vector2(0, 4), tip, Color(0.3, 0.2, 0.12), 4.0)
@@ -3132,9 +3133,10 @@ func update_lights() -> void:
 	for p: Dictionary in portals:
 		if not p.get("needs_clear", false) or cleared:
 			add.call(grid_to_screen(Vector2(p["tile"])), 200.0, 0.9, p["color"])
+	var tl: Array = map_def.get("torch_light", [Color(1.0, 0.7, 0.4), 280.0, 0.95])   # T136: a floor's own torchlight
 	for tc: Dictionary in torches:
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
-		add.call(tc["pos"], 280.0, 0.95 * tf, Color(1.0, 0.7, 0.4))
+		add.call(tc["pos"], float(tl[1]), float(tl[2]) * tf, tl[0])
 	for ml: Dictionary in map_lights:
 		var mf := 0.9 + 0.07 * sin(now * 9.0 + ml["phase"]) + 0.03 * sin(now * 5.1 + ml["phase"] * 2.0)
 		add.call(ml["pos"], ml["radius"], ml["strength"] * mf, Color(1.0, 0.68, 0.38))
@@ -3147,10 +3149,11 @@ func update_lights() -> void:
 		var r: String = Inventory.info(gi["id"]).get("rarity", "common")
 		if r != "common":
 			add.call(grid_to_screen(Vector2(gi["tile"])), 120.0 if r == "rare" else 80.0, 0.7, Inventory.rarity_color(gi["id"]))
+	var gc: Color = map_def.get("glow_light", Color(1.0, 0.45, 0.12))
 	for g: Dictionary in glows:
 		var fl := 0.8 + 0.2 * sin(now * 7.0 + g["phase"]) * sin(now * 2.3 + g["phase"])
 		var big: bool = g["vent"]
-		add.call(grid_to_screen(Vector2(g["tile"])), 220.0 if big else 120.0, (0.9 if big else 0.55) * fl, Color(1.0, 0.45, 0.12))
+		add.call(grid_to_screen(Vector2(g["tile"])), 220.0 if big else 120.0, (0.9 if big else 0.55) * fl, gc)
 	var count := ls.size()
 	while ls.size() < MAX_LIGHTS:
 		ls.append(Vector4.ZERO)

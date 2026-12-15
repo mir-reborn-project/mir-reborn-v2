@@ -120,6 +120,7 @@ G1, G2 = "grass_medium_01:grass_medium_01_", "grass_medium_02:grass_medium_02_"
 #          "scale" (SCALE: rendered at that many times the pixels and drawn at 1/scale, so it
 #          lands 1:1 on the phone; its anchor is [x, y, scale]; the shadow stays 1x)}
 CANVAS = (384, 384, 192, 238)
+DUNGEON_TINT = {"warrens": (1.08, 0.88, 0.68), "hollow": (0.7, 0.8, 0.78)}   # T136: shared clutter in each dungeon's stone
 TREE_CANVAS = (1280, 1024, 420, 730)
 SPRITES = {
     # ---- solid clutter: each variant fits on one tile (about 1 m)
@@ -312,11 +313,25 @@ SPRITES = {
     "shingle": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@shingle", 1)], [("@shingle", 2)], [("@shingle", 3)]]},
     "wrack": {"theme": "saltmere", "type": "decal", "variants": [[("@wrack", 1)], [("@wrack", 2)], [("@wrack", 3)], [("@wrack", 4)]]},
     # ---- T107: the Warrens' floor clutter, rendered (gen_tiles.py painted them: an icon, ellipses, a pen stroke)
-    "bones": {"theme": "warrens", "type": "decal", "variants": [[("@bones", 1)], [("@bones", 2)]]},
+    "bones": {"theme": ("warrens", "hollow"), "type": "decal", "variants": [[("@bones", 1)], [("@bones", 2)]]},
     "ash": {"theme": "warrens", "type": "decal", "variants": [[("@ash", 1)], [("@ash", 2)]]},
-    "crack": {"theme": "warrens", "type": "decal", "variants": [[("@crack", 1)], [("@crack", 2)], [("@crack", 3)]]},
+    "crack": {"theme": ("warrens", "hollow"), "type": "decal", "variants": [[("@crack", 1)], [("@crack", 2)], [("@crack", 3)]]},
     # T107b (owner): heaped bones, a solid prop against the walls and filling dead ends (gen_dungeon.py `%`)
-    "bonepile": {"theme": "warrens", "type": "prop", "variants": [[("@bonepile", 1)], [("@bonepile", 2)], [("@bonepile", 3)]]},
+    "bonepile": {"theme": ("warrens", "hollow"), "type": "prop", "variants": [[("@bonepile", 1)], [("@bonepile", 2)], [("@bonepile", 3)]]},
+    # ---- T136: each floor's clutter (gen_dungeon.py CLUTTER), lit from above, a solid prop's shadow baked in
+    "roots": {"theme": ("warrens", "hollow"), "type": "decal", "light": "above", "variants": [[("@roots", 1)], [("@roots", 2)]]},
+    "rubble": {"theme": ("warrens", "hollow"), "type": "decal", "light": "above", "tints": DUNGEON_TINT,
+               "variants": [[("@rubble", 1)], [("@rubble", 2)], [("@rubble", 3)]]},
+    "fallen": {"theme": ("warrens", "hollow"), "type": "prop", "light": "above", "bake": True, "tints": DUNGEON_TINT,
+               "variants": [[("@fallen", 1)], [("@fallen", 2)]]},
+    "seam": {"theme": "warrens", "type": "glow", "light": "above", "variants": [[("@seam", 1)], [("@seam", 2)], [("@seam", 3)]]},
+    "nest": {"theme": "warrens", "type": "prop", "light": "above", "bake": True, "variants": [[("@nest", 1)], [("@nest", 2)]]},
+    "slab": {"theme": "hollow", "type": "decal", "light": "above", "variants": [[("@slab", 1)], [("@slab", 2)], [("@slab", 3)]]},
+    "urns": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "variants": [[("@urns", 1)], [("@urns", 2)]]},
+    "bier2x1": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@bier", 1, -45)]]},
+    "bier1x2": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@bier", 1, 45)]]},
+    "weed": {"theme": "hollow", "type": "decal", "light": "above", "tint": (0.42, 0.5, 0.36), "variants": [[("@wrack", 1)], [("@wrack", 3)]]},
+    "salt": {"theme": "hollow", "type": "decal", "light": "above", "variants": [[("@salt", 1)], [("@salt", 2)]]},
 }
 
 
@@ -439,6 +454,22 @@ def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False):
 
 
 
+def tint_mat(m, rgb):
+    """T136: multiplies one material's colour by rgb (tint_scene for one)."""
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    inp = bsdf.inputs["Base Color"]
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    mix.inputs[7].default_value = (*rgb, 1)
+    if inp.links:
+        nt.links.new(inp.links[0].from_socket, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = inp.default_value
+    nt.links.new(mix.outputs[2], inp)
+
+
 def tint_scene(rgb):
     """Multiplies every material's colour by rgb (burnt wood, frosted grass, heather) with a Mix node."""
     for m in bpy.data.materials:
@@ -461,6 +492,14 @@ def tint_scene(rgb):
         else:
             mix.inputs[6].default_value = inp.default_value
         nt.links.new(mix.outputs[2], inp)
+
+
+def overhead(sc):
+    """T136: underground there is no sun: a soft light from straight above, as the torches give."""
+    so = sc.objects["sun"]
+    so.rotation_euler = (0.0, 0.0, 0.0)
+    so.data.angle = math.radians(40.0)
+    so.data.energy = 2.6
 
 
 def build(variant):
@@ -3627,9 +3666,10 @@ def ash_decal(seed):
              root, rng.uniform(0, 360), (rng.uniform(-8, 8), rng.uniform(-8, 8)), mat=soot, sink=s * 0.2)
 
 
-def crack_decal(seed):
+def crack_decal(seed, glow=False):
     """A crack cut into the floor: a jagged opening (wide in the middle, thin at its ends, a branch) through a holdout
-    floor into the dark, its lip broken: flakes of the floor lifted and tilted along it, grit and dust spilled."""
+    floor into the dark, its lip broken: flakes of the floor lifted and tilted along it, grit and dust spilled.
+    (T136 `glow`: the Cinder Galleries' seam, its depth molten, the flakes scorched.)"""
     root = prop_root("crack", 0)
     rng = random.Random(seed)
     segs = []
@@ -3674,10 +3714,14 @@ def crack_decal(seed):
     o = mesh_obj("holdout", V, Fc, [(v[0], v[1]) for v in V], hold, root)
     o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
     deep = tinted_mat("deep", FLOOR_PHOTO, (0.2, 0.19, 0.18), 0.95)
+    if glow:                                     # T136: molten far down, brightest along the seam's middle
+        deep = flat_mat("seam", (0.05, 0.02, 0.01), 0.9, glow=(1.0, 0.36, 0.07))
+        deep.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (0.9, 0.2, 0.03, 1)
+        deep.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1.1
     E = F - 0.1                                  # (inside the holdout as the camera sees it: no strip at its edge)
     quad("deep", [(-E, -E, -0.04), (E, -E, -0.04), (E, E, -0.04), (-E, E, -0.04)], [(0, 0), (1, 0), (1, 1), (0, 1)], deep, root)
-    flake = tinted_mat("flake", FLOOR_PHOTO, (1.2, 1.17, 1.12), 0.9, grey=0.6, stain=0.3, stain_scale=30)
-    lipdust = tinted_mat("lipdust", FLOOR_PHOTO, (1.45, 1.4, 1.32), 0.95, grey=0.7, stain=0.3, stain_scale=30)
+    flake = tinted_mat("flake", FLOOR_PHOTO, (0.3, 0.27, 0.25) if glow else (1.2, 1.17, 1.12), 0.9, grey=0.6, stain=0.3, stain_scale=30)
+    lipdust = tinted_mat("lipdust", FLOOR_PHOTO, (0.5, 0.42, 0.38) if glow else (1.45, 1.4, 1.32), 0.95, grey=0.7, stain=0.3, stain_scale=30)
     for k in range(rng.randint(14, 20)):         # the broken lip
         (ax, ay), (bx, by), wd = segs[rng.randrange(len(segs))]
         side = rng.choice((-1, 1))
@@ -3697,8 +3741,295 @@ def crack_decal(seed):
              rng.uniform(0, 360), mat=lipdust if k % 3 else flake, sink=s * 0.25)
 
 
+# ---- T136 (owner: "Clutter and set pieces"): each floor's clutter, placed by gen_dungeon.py by room kind. Lit from above
+# ("light": "above": a soft light as the torches give; no sun underground), the solid props' shadow baked in ("bake"), as
+# the dungeons draw no shadow layer. Kinds both dungeons share render once per theme, tinted to its stone ("tints").
+STONE_SCANS = ("boulder_01", "rock_07")
+
+
+def dungeon_stone(name="dstone", tint=(0.78, 0.72, 0.64)):
+    return tinted_mat(name, "rock_wall_08", tint, 0.95, grey=0.55, stain=0.4, stain_scale=6)
+
+
+def earth_patch(root, rng, nrng, R, tint=(0.62, 0.56, 0.48)):
+    """The floor's dust heaped thin under a piece, fading out at R, so nothing sits on the floor like a sticker."""
+    m = fade_edge(tinted_mat("earthpatch", FLOOR_PHOTO, tint, 0.95, grey=0.5, stain=0.35, stain_scale=9), R * 0.35, R, R * 0.2)
+    return mound("earthpatch", root, m, nrng, R * 1.1, 0.012, 0.8)
+
+
+def roots_decal(seed):
+    """Roots come through the floor from the rock: two or three thick ones snaking and forking, half sunk in the earth,
+    thinning to hair roots, dirt heaped along them; ~1.3 m long."""
+    root = prop_root("roots", 0)
+    rng, nrng = random.Random(seed * 13 + 1), np.random.default_rng(seed * 13 + 1)
+    earth_patch(root, rng, nrng, 0.55)
+    bark = tinted_mat("bark", "bark_brown_02", (0.36, 0.28, 0.21), 0.9, grey=0.15, stain=0.45, stain_scale=8)
+
+    def grow(p, ang, length, r0, depth):
+        pts, rad = [], []
+        n = max(4, int(length / 0.035))
+        for k in range(n + 1):
+            f = k / n
+            ang += rng.uniform(-0.28, 0.28)
+            pts.append((p[0], p[1], r0 * (1 - 0.8 * f) * rng.uniform(0.05, 0.4)))
+            rad.append(r0 * (1 - 0.85 * f) + 0.002)
+            p = (p[0] + length / n * math.cos(ang), p[1] + length / n * math.sin(ang))
+            if depth < 2 and k > 2 and rng.random() < 0.09:
+                grow(p, ang + rng.choice((-1, 1)) * rng.uniform(0.5, 1.1), length * (1 - f) * rng.uniform(0.4, 0.7),
+                     rad[-1] * 0.6, depth + 1)
+        tube("root%d" % len(root.children), pts, rad, bark, root, sides=7, flat=0.8, floor=0.0, tex_m=0.12)
+    a = rng.uniform(0, math.tau)
+    for k in range(rng.randint(2, 3)):
+        b = a + rng.uniform(-0.6, 0.6)
+        grow((-0.6 * math.cos(b) + rng.uniform(-0.1, 0.1), -0.6 * math.sin(b) + rng.uniform(-0.1, 0.1)), b,
+             rng.uniform(0.9, 1.3), rng.uniform(0.05, 0.08), 0)
+
+
+def rubble_decal(seed):
+    """Stone fallen from the roof and walls: a scatter of broken scans 5-20 cm, grit and a drift of dust, ~1 m round,
+    low enough to walk over."""
+    root = prop_root("rubble", 0)
+    rng, nrng = random.Random(seed * 17 + 3), np.random.default_rng(seed * 17 + 3)
+    earth_patch(root, rng, nrng, 0.5, (0.7, 0.66, 0.6))
+    st = dungeon_stone()
+    rubble(root, rng, 5 + seed % 3, 0.0, 0.3, (0.1, 0.2), mat=st)
+    rubble(root, rng, 14, 0.1, 0.5, (0.03, 0.08), mat=st)
+    rubble(root, rng, 30, 0.0, 0.55, (0.008, 0.02), mat=st)
+
+
+def nest(seed):
+    """A den's nest (T136): a ring of gathered sticks and dry grass ~1 m round round a trodden hollow, tufts of shed fur,
+    gnawed bones and a skull dragged in; ~0.3 m high, a solid prop."""
+    root = prop_root("nest", 0)
+    rng, nrng = random.Random(seed * 19 + 5), np.random.default_rng(seed * 19 + 5)
+    earth_patch(root, rng, nrng, 0.75)
+    stick = tinted_mat("stick", "bark_brown_02", (0.5, 0.43, 0.36), 0.9, grey=0.4, stain=0.4)
+    grass = hay_mat("nestgrass", 0.75)
+    for k in range(70):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(0.3, 0.5)
+        z = rng.uniform(0.02, 0.24) * (1 - abs(r - 0.4) * 2)
+        L = rng.uniform(0.25, 0.55)
+        t = a + math.pi / 2 + rng.uniform(-0.6, 0.6)
+        c = (r * math.cos(a), r * math.sin(a), z)
+        p0 = (c[0] - L / 2 * math.cos(t), c[1] - L / 2 * math.sin(t), max(0.004, z + rng.uniform(-0.08, 0.08)))
+        p1 = (c[0] + L / 2 * math.cos(t), c[1] + L / 2 * math.sin(t), max(0.004, z + rng.uniform(-0.08, 0.08)))
+        rr = rng.uniform(0.005, 0.012)
+        tube("stick%d" % k, [p0, c, p1], [rr, rr * 1.1, rr * 0.7], stick, root, sides=5, flat=1.0)
+    lines = []
+    for k in range(260):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(0.12, 0.5)
+        t = a + math.pi / 2 + rng.uniform(-0.9, 0.9)
+        z = 0.01 + 0.16 * max(0.0, 1 - abs(r - 0.38) / 0.22) * rng.random()
+        L = rng.uniform(0.12, 0.3)
+        x, y = r * math.cos(a), r * math.sin(a)
+        lines.append([(x, y, z), (x + L * math.cos(t), y + L * math.sin(t), z + rng.uniform(-0.03, 0.03))])
+    straws("nestgrass", lines, grass, root, rng)
+    fur = tinted_mat("fur", FLOOR_PHOTO, (0.5, 0.4, 0.3), 1.0, grey=0.85, stain=0.3)
+    for k in range(5):
+        a, r = rng.uniform(0, math.tau), rng.uniform(0.0, 0.3)
+        rough_block("fur%d" % k, Vector((r * math.cos(a), r * math.sin(a), 0.012)), (rng.uniform(0.06, 0.12),) * 2 + (0.02,),
+                    fur, root, seed=seed * 7 + k, bevel=0.01, jit=0.012, cuts=3)
+    bm, dark = old_bone_mat(), flat_mat("socket", (0.02, 0.018, 0.016), 1.0)
+    for k in range(rng.randint(4, 6)):
+        a, r = rng.uniform(0, math.tau), rng.uniform(0.0, 0.34)
+        long_bone(root, bm, rng, (r * math.cos(a), r * math.sin(a), 0.02), rng.uniform(0.18, 0.36), rng.uniform(0, math.tau), 0.01)
+    for k in range(rng.randint(3, 5)):          # (no skull: draft 1's read as an egg in the nest)
+        a, r = rng.uniform(0, math.tau), rng.uniform(0.25, 0.45)
+        long_bone(root, bm, rng, (r * math.cos(a), r * math.sin(a), 0.08), rng.uniform(0.15, 0.3), a + math.pi / 2, 0.02)
+
+
+def fallen(seed):
+    """Stone come down across a run (T136): variant 1 a block of the wall itself, split and settled, chips round it;
+    variant 2 a collapsed arch, its voussoirs tumbled in a heap, one still standing on its end; ~1.1 m, a solid prop."""
+    root = prop_root("fallen", 0)
+    rng, nrng = random.Random(seed * 23 + 9), np.random.default_rng(seed * 23 + 9)
+    earth_patch(root, rng, nrng, 0.7, (0.7, 0.66, 0.6))
+    st = dungeon_stone()
+    if seed == 1:
+        scan("rock_07", (0.95, 0.75, 0.55), (0.0, 0.05, 0.0), root, rng.uniform(0, 360), (rng.uniform(-10, 10), rng.uniform(-8, 8)), st, 0.08)
+        scan("boulder_01", (0.5, 0.42, 0.34), (0.42, -0.25, 0.0), root, rng.uniform(0, 360), (12, -6), st, 0.05)
+    else:
+        for k in range(7):          # voussoirs: tapered blocks ~0.5 x 0.3 x 0.25 m lying every which way
+            a, r = rng.uniform(0, math.tau), rng.uniform(0.0, 0.42)
+            up = k == 0
+            basis = (Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(
+                rng.uniform(-0.5, 0.5) if not up else 1.35, 3, "Y") @ Matrix.Rotation(rng.uniform(-0.4, 0.4), 3, "X"))
+            size = (rng.uniform(0.38, 0.52), rng.uniform(0.24, 0.32), rng.uniform(0.2, 0.28))
+            z = (0.26 if up else size[2] * 0.4) + (0.12 if k > 3 and r < 0.25 else 0.0)
+            rough_block("vous%d" % k, Vector((r * math.cos(a), r * math.sin(a), z)), size, st, root, basis=basis,
+                        seed=seed * 50 + k, bevel=0.025, jit=0.012, cuts=3, taper=lambda f: 1.0 - 0.28 * f)
+    rubble(root, rng, 12, 0.3, 0.65, (0.04, 0.12), mat=st)
+    rubble(root, rng, 24, 0.2, 0.7, (0.01, 0.03), mat=st)
+
+
+def grave_slab(seed):
+    """A grave slab set in the Barrow Passage's floor (T136): a worn stone ~1.9 x 0.8 m along grid x (variant 2 along
+    y), its arrises rounded off, an incised border nearly worn away, split across in the third; earth over its edges."""
+    root = prop_root("slab", -45 if seed != 2 else 45)
+    rng, nrng = random.Random(seed * 31 + 13), np.random.default_rng(seed * 31 + 13)
+    earth = fade_edge(tinted_mat("slabearth", FLOOR_PHOTO, (0.55, 0.5, 0.44), 0.95, grey=0.5, stain=0.35), 0.6, 1.15, 0.12)
+    mound("slabearth", root, earth, nrng, 1.15, 0.01, 0.7)
+    st = tinted_mat("slabstone", "rock_wall_08", (0.62, 0.64, 0.6), 0.95, grey=0.6, stain=0.65, stain_scale=9,
+                    bands=((0.03, 0.0, (0.55, 0.6, 0.46), "mul", 0.02),))
+    L, W = rng.uniform(1.6, 1.95), rng.uniform(0.66, 0.86)
+    moss = tinted_mat("moss", "forrest_ground_01", (0.42, 0.48, 0.3), 1.0, grey=0.4, stain=0.4)
+    for k in range(rng.randint(5, 9)):          # (Weatherby, draft 1: moss, a sunken edge, a broken corner)
+        rough_block("moss%d" % k, Vector((rng.uniform(-L / 2, L / 2) * 0.9, rng.choice((-1, 1)) * rng.uniform(0.2, 0.42) * W, 0.062)),
+                    (rng.uniform(0.08, 0.3), rng.uniform(0.04, 0.12), 0.01), moss, root, seed=seed * 80 + k, bevel=0.004, jit=0.01, cuts=2)
+    rough_block("corner", Vector((L / 2 + 0.06, W / 2 + 0.05, 0.02)), (0.16, 0.12, 0.06), st, root,
+                basis=Matrix.Rotation(0.7, 3, "Z") @ Matrix.Rotation(0.3, 3, "X"), seed=seed * 9, bevel=0.01, jit=0.012, cuts=2)
+    halves = [(-L / 4 - 0.01, L / 2 - 0.02), (L / 4 + 0.01, L / 2 - 0.02)] if seed == 3 else [(0.0, L)]
+    for k, (cx, ln) in enumerate(halves):
+        basis = (Matrix.Rotation(rng.uniform(-0.06, 0.06), 3, "Z") @ Matrix.Rotation(rng.uniform(-0.05, 0.05) + (0.06 if k else 0), 3, "Y")
+                 @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 3, "X"))
+        rough_block("slab%d" % k, Vector((cx, 0.0, 0.0)), (ln - 0.12 * (k == 0 and seed != 3), W, 0.09), st, root, basis=basis, seed=seed * 5 + k,
+                    bevel=0.03, jit=0.016, cuts=8)
+    groove = flat_mat("groove", (0.05, 0.05, 0.045), 1.0)
+    for sx, sy, lx, ly in ((0, W / 2 - 0.09, L - 0.22, 0.012), (0, -W / 2 + 0.09, L - 0.22, 0.012),
+                           (L / 2 - 0.11, 0, 0.012, W - 0.18), (-L / 2 + 0.11, 0, 0.012, W - 0.18)):
+        if rng.random() < 0.8:
+            box("groove", (sx, sy, 0.058), (lx, ly, 0.004), groove, root)
+    rubble(root, rng, 10, 0.4, 0.9, (0.02, 0.05), mat=st)
+
+
+def lathe(name, prof, mat, root, at=(0, 0, 0), seg=20, cut=None, rng=None):
+    """A turned pot from its profile [(r, z)] (outside up, then the inside down), `cut` z where its top is broken off."""
+    V, F = [], []
+    for k, (r, z) in enumerate(prof):
+        for i in range(seg):
+            a = i / seg * math.tau
+            zz = z
+            if cut is not None and z > cut:
+                zz = cut + (z - cut) * 0.0 - 0.04 * max(0.0, math.sin(a * 3 + 1.0))
+            V.append((at[0] + r * math.cos(a), at[1] + r * math.sin(a), at[2] + min(z, zz) if cut is not None else at[2] + z))
+    for k in range(len(prof) - 1):
+        for i in range(seg):
+            a, b = k * seg + i, k * seg + (i + 1) % seg
+            F.append((a, b, b + seg, a + seg))
+    o = mesh_obj(name, V, F, [(i / len(V), v[2]) for i, v in enumerate(V)], mat, root)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
+
+
+def urns(seed):
+    """Burial urns in a crypt (T136): two to three clay jars of 0.4-0.7 m, chipped and stained, one broken open with its
+    sherds about it, a lid fallen; a solid prop."""
+    root = prop_root("urns", 0)
+    rng, nrng = random.Random(seed * 37 + 17), np.random.default_rng(seed * 37 + 17)
+    earth_patch(root, rng, nrng, 0.6, (0.6, 0.58, 0.54))
+    clay = tinted_mat("clay", "clay_plaster", (0.62, 0.48, 0.36), 0.92, grey=0.35, stain=0.55, stain_scale=6,
+                      bands=((0.12, 0.0, (0.5, 0.48, 0.42), "mul", 0.05),))
+    spots = [(-0.18, 0.1), (0.2, 0.08), (0.02, -0.22)][: 2 + (seed % 2)]
+    for k, (x, y) in enumerate(spots):
+        h = rng.uniform(0.42, 0.68) * (1.0 if k == 0 else 0.8)
+        rb = h * rng.uniform(0.3, 0.38)
+        prof = [(0.06, 0.0), (rb * 0.6, 0.01), (rb, h * 0.38), (rb * 0.92, h * 0.65), (rb * 0.45, h * 0.88), (rb * 0.42, h * 0.95),
+                (rb * 0.5, h), (rb * 0.42, h * 0.99), (rb * 0.36, h * 0.92), (rb * 0.8, h * 0.62), (rb * 0.85, h * 0.38), (0.04, 0.03)]
+        lathe("urn%d" % k, prof, clay, root, (x, y, 0.0), cut=h * rng.uniform(0.5, 0.7) if k == len(spots) - 1 else None)
+    for k in range(9):
+        a, r = rng.uniform(0, math.tau), rng.uniform(0.2, 0.55)
+        rough_block("sherd%d" % k, Vector((r * math.cos(a), r * math.sin(a), 0.01)), (rng.uniform(0.04, 0.1), rng.uniform(0.03, 0.07), 0.012),
+                    clay, root, seed=seed * 40 + k, bevel=0.003, jit=0.004, cuts=1)
+    lathe("lid", [(0.0, 0.05), (0.1, 0.035), (0.13, 0.0), (0.0, 0.0)], clay, root, (0.32, -0.25, 0.0))
+
+
+def coffin(seed, angle=-45):
+    """A coffin in a crypt (T136): six-sided, of dark old boards, ~1.9 m long, along grid x (angle -45) or y (45); its
+    lid slid askew, the second's lid fallen beside it and a corner of its side burst. A 2x1 or 1x2 structure."""
+    root = prop_root("coffin", angle)
+    rng, nrng = random.Random(seed * 41 + 19), np.random.default_rng(seed * 41 + 19)
+    earth_patch(root, rng, nrng, 1.1, (0.58, 0.56, 0.52))
+    wood = old_timber("coffinwood", (0.66, 0.56, 0.46), 0.25, 0.75, 0.75)     # (draft 1: darker and greyer read flat)
+    root.rotation_euler = (0.03, -0.02, math.radians(angle))
+    inside = old_timber("coffininside", (0.3, 0.26, 0.22), 0.3, 0.7, 0.3)
+    L, Ws, Wf, Wh, H = 1.9, 0.62, 0.36, 0.42, 0.42
+    plan = [(-L / 2, -Wh / 2), (-L / 2 + 0.45, -Ws / 2), (L / 2, -Wf / 2), (L / 2, Wf / 2), (-L / 2 + 0.45, Ws / 2), (-L / 2, Wh / 2)]
+    for i in range(6):                         # (draft 1's smooth box read flat: worn boards, two to a side)
+        (x0, y0), (x1, y1) = plan[i], plan[(i + 1) % 6]
+        ln, ang = math.hypot(x1 - x0, y1 - y0), math.atan2(y1 - y0, x1 - x0)
+        nx, ny = (y1 - y0) / ln, -(x1 - x0) / ln
+        for k in range(2):                     # (Weatherby, draft 1: warped, split, sagging, one gone; edges broken)
+            if seed == 2 and i == 1 and k == 1:
+                continue
+            warp = Matrix.Rotation(ang, 3, "Z") @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 3, "X") @ Matrix.Rotation(rng.uniform(-0.025, 0.025), 3, "Y")
+            rough_block("side%d_%d" % (i, k), Vector(((x0 + x1) / 2 - nx * rng.uniform(0.01, 0.03), (y0 + y1) / 2 - ny * 0.016,
+                        H * (0.25 + 0.5 * k) - rng.uniform(0.0, 0.025))), (ln + rng.uniform(-0.03, 0.02), 0.032, H / 2 - rng.uniform(0.006, 0.03)),
+                        wood, root, basis=warp, seed=seed * 100 + i * 2 + k, bevel=0.014, jit=0.012, cuts=5)
+    inner = [(x * 0.9, y * 0.86, H * 0.25) for x, y in plan]
+    mesh_obj("coffinhole", inner, [tuple(range(6))[::-1]], [(v[0] * 2, v[1] * 2) for v in inner], inside, root)
+    o = bpy.data.objects.new("lid", None)
+    bpy.context.scene.collection.objects.link(o)
+    o.parent = root
+    for k, y in enumerate((-Ws / 3, 0.0, Ws / 3)):
+        if seed == 1 and k == 2:               # one board gone from the lid, another split short
+            continue
+        rough_block("lid%d" % k, Vector((rng.uniform(-0.06, 0.06), y * 1.05, 0.017 - 0.03 * (k == 1))),
+                    (L * rng.uniform(0.7, 0.98), Ws / 3 - rng.uniform(0.01, 0.03), 0.034), wood, o,
+                    basis=Matrix.Rotation(rng.uniform(-0.04, 0.04), 3, "Z") @ Matrix.Rotation(rng.uniform(-0.05, 0.05), 3, "X"),
+                    seed=seed * 200 + k, bevel=0.014, jit=0.012, cuts=6, taper=lambda f: 1.0)
+    for j, x in enumerate((-0.55, 0.45)):      # its battens
+        rough_block("batten%d" % j, Vector((x, 0.0, 0.045)), (0.07, Ws * 0.92, 0.022), wood, o, seed=seed * 300 + j,
+                    bevel=0.005, jit=0.004, cuts=2)
+    if seed == 1:
+        o.location = (0.28, 0.16, H + 0.01)
+        o.rotation_euler = (0.04, -0.03, 0.22)
+    else:
+        o.location = (0.1, -0.62, 0.11)
+        o.rotation_euler = (0.32, 0.05, 0.12)
+        for k in range(5):
+            rough_block("splint%d" % k, Vector((rng.uniform(0.3, 0.9), rng.uniform(-0.5, -0.25), 0.01)),
+                        (rng.uniform(0.12, 0.3), 0.025, 0.012), wood, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"),
+                        seed=seed * 60 + k, bevel=0.002, jit=0.003, cuts=2)
+    rubble(root, rng, 10, 0.6, 1.0, (0.02, 0.05), mat=dungeon_stone())
+
+
+def bier(seed, angle=-45):
+    """A broken bier (T136): a stone table ~1.9 x 0.8 m on two plinths, its slab cracked through, one half dropped to the
+    floor at a slant; along grid x (angle -45) or y (45). A 2x1 or 1x2 structure."""
+    root = prop_root("bier", angle)
+    rng, nrng = random.Random(seed * 43 + 23), np.random.default_rng(seed * 43 + 23)
+    earth_patch(root, rng, nrng, 1.1, (0.62, 0.6, 0.56))
+    st = tinted_mat("bierstone", "rock_wall_08", (0.66, 0.68, 0.64), 0.95, grey=0.7, stain=0.5, stain_scale=5,
+                    bands=((0.05, 0.0, (0.5, 0.56, 0.44), "mul", 0.03),))
+    for k, x in enumerate((-0.6, 0.6)):
+        rough_block("plinth%d" % k, Vector((x, 0.0, 0.26)), (0.34, 0.6, 0.52), st, root, seed=seed * 3 + k, bevel=0.03, jit=0.01, cuts=3)
+    rough_block("half0", Vector((-0.45, 0.0, 0.58)), (0.98, 0.82, 0.12), st, root,
+                basis=Matrix.Rotation(-0.06, 3, "Y") @ Matrix.Rotation(0.04, 3, "X"), seed=seed * 7, bevel=0.04, jit=0.022, cuts=6)
+    moss = tinted_mat("moss", "forrest_ground_01", (0.42, 0.48, 0.3), 1.0, grey=0.4, stain=0.4)
+    for k in range(7):                          # (Weatherby, draft 1: moss and chips on the bare slab)
+        rough_block("moss%d" % k, Vector((rng.uniform(-0.85, -0.1), rng.uniform(-0.35, 0.35), 0.645 + rng.uniform(-0.01, 0.01))),
+                    (rng.uniform(0.06, 0.22), rng.uniform(0.04, 0.1), 0.01), moss, root, seed=seed * 90 + k, bevel=0.004, jit=0.01, cuts=2)
+    rough_block("chip", Vector((-0.92, 0.38, 0.03)), (0.18, 0.12, 0.07), st, root, basis=Matrix.Rotation(0.9, 3, "Z"),
+                seed=seed * 11, bevel=0.01, jit=0.012, cuts=2)
+    rough_block("half1", Vector((0.5, 0.04, 0.32)), (0.94, 0.8, 0.12), st, root,
+                basis=Matrix.Rotation(0.5, 3, "Y") @ Matrix.Rotation(0.06, 3, "X"), seed=seed * 7 + 1, bevel=0.03, jit=0.01, cuts=5)
+    rubble(root, rng, 16, 0.15, 0.9, (0.03, 0.09), mat=st)
+
+
+def salt_decal(seed):
+    """Salt crust where the Sunken Nave's water stood and went down (T136): a thin pale crust in a ragged patch ~1 m,
+    crazed into plates, crystals heaped at its rim."""
+    root = prop_root("salt", 0)
+    rng, nrng = random.Random(seed * 47 + 29), np.random.default_rng(seed * 47 + 29)
+    tint_salt = lambda m: (tint_mat(m, (0.62, 0.62, 0.6)), m)[1]      # (Weatherby, draft 1: "bright white glowing blobs")
+    earth_patch(root, rng, nrng, 0.7, (0.36, 0.38, 0.38))             # damp round it
+    crust = tint_salt(fade_edge(salt_mat(), 0.12, 0.6, 0.3, scale=3.0))
+    mound("crust", root, crust, nrng, 0.65, 0.008, 0.9)
+    sm = tint_salt(salt_mat())
+    for k in range(45):
+        a, r = rng.uniform(0, math.tau), 0.3 + abs(rng.gauss(0, 0.12))
+        s = rng.uniform(0.008, 0.03)
+        rough_block("xtal%d" % k, Vector((r * math.cos(a), r * math.sin(a), s * 0.3)), (s, s * rng.uniform(0.7, 1.2), s * 0.6),
+                    sm, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 70 + k, bevel=0.001, jit=0.002, cuts=1)
+
+
 BUILDERS = {
     "bones": bones_decal, "ash": ash_decal, "crack": crack_decal, "bonepile": bonepile,      # T107, T107b
+    "roots": roots_decal, "rubble": rubble_decal, "seam": lambda seed: crack_decal(seed, True), "nest": nest,      # T136
+    "fallen": fallen, "slab": grave_slab, "urns": urns, "coffin": coffin, "bier": bier, "salt": salt_decal,
     "pebbles": lambda seed: pebbles_decal(seed, 9, 0.4, 0.04, 0.09), "shells": shells_decal, "wrack": wrack_decal,
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
@@ -3749,10 +4080,12 @@ def main():
     anchors = load_data()
     made = []
     with tempfile.TemporaryDirectory() as tmp:
-        for kind in kinds:
-            spec = SPRITES[kind]
-            theme, typ = spec["theme"], spec["type"]
+        for kind, theme in [(k, t) for k in kinds for t in (SPRITES[k]["theme"] if isinstance(SPRITES[k]["theme"], tuple) else (SPRITES[k]["theme"],))]:
+            spec = SPRITES[kind]               # (T136: a kind both dungeons share renders once per theme)
+            typ = spec["type"]
+            baked = typ in ("decal", "glow") or spec.get("bake")
             out_dir = os.path.join(ROOT, "tiles", theme)
+            os.makedirs(out_dir, exist_ok=True)
             canvas = spec.get("canvas", CANVAS)
             scale = spec.get("scale", 1.0)
             # drop this kind's old sprites: the number of variants may have changed
@@ -3764,9 +4097,13 @@ def main():
             for n, variant in enumerate(spec["variants"]):
                 try:
                     sc = new_scene(*canvas, scale=scale)
+                    if spec.get("light") == "above":
+                        overhead(sc)
                     build(variant)
                     if spec.get("tint"):
                         tint_scene(spec["tint"])
+                    if spec.get("tints"):
+                        tint_scene(spec["tints"][theme])
                     img, shadow = render_passes(sc, tmp, spec.get("samples", 32))
                 except RuntimeError as e:     # a model Blender's glTF importer can't read
                     print("failed:", kind, n, str(e).splitlines()[-1])
@@ -3774,12 +4111,12 @@ def main():
                 if scale != 1.0:
                     img, anchor, shadow, s_anchor = cut_scaled(img, shadow, canvas, scale)
                 else:
-                    img, anchor, shadow, s_anchor = cut(img, shadow, canvas, typ == "decal")
+                    img, anchor, shadow, s_anchor = cut(img, shadow, canvas, baked)
                 if img is None:
                     print("empty render:", kind, n)
                     continue
                 name = "%s_%s_%d" % (typ, kind, n)
-                if typ == "decal":
+                if baked:
                     out = shadow_image(shadow, DECAL_SHADOW)
                     out.alpha_composite(img)
                     out.save(os.path.join(out_dir, name + ".png"), optimize=True)

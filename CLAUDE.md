@@ -594,6 +594,20 @@ locally to see them. Every green push also publishes a web build to the owner's 
   map's `"rock_trim"` keeps a piece's cells on rock only (`" "` or a block char), so fallen stone at a corner lies on the
   floor; a block def's `"void": true` builds nothing (the void stays black) but keeps its torches (`VOID_TORCH_LIFT`).
   The near (down-screen) side of a run has no piece. `floors.gd` `walls_laid` checks it.
+- Each floor its own look (T136): the Hollow Deep has its own theme, `tiles/hollow/` (its wall kit moved there, anchors
+  `hollow/rock_dwall_*`; `render_rocks.py` writes a dungeon piece to its dungeon's dir; `gym_dwall` still reads only
+  `warrens/`). A floor's look is set in `gen_dungeon.py` (`WARRENS_LOOK` .. `NAVE_LOOK`: its ground, from
+  `fetch_textures.py --t136` `FLOOR_PHOTOS`, Poly Haven photos lit and tinted at real size; ambient, `grade()`, decals) and
+  written to the floor's def with the keys `world.gd` reads: `"rock_tint"` (the wall pieces' `self_modulate`),
+  `"torch_light"` `[colour, radius, strength]` and `"torch_height"` (66 px up the 2.3 m pieces; `main.gd` `Torch.height`),
+  `"glow_kinds"` (which `glow_<kind>` a floor draws: the Cinder Galleries' `seam`s) and `"glow_light"`, `"clutter"` (chars
+  drawn as a decal on a walkable tile). Clutter (`render_props3d.py`, lit from above, `"light": "above"`; solid ones bake
+  their shadow, as a dungeon has no sun): `CLUTTER_DECALS` roots, rubble, grave slab, weed, salt, bones; `SOLIDS` nest,
+  fallen stone or arch, urns; `STRUCTS` the broken bier (2 tiles); `Floor.clutter` lays them per den, room, run and
+  water's edge (`CLUTTER`, own rng: the floors are unchanged), solids off the way and never closing a path. The Crypts'
+  pools are `tiles/hollow/water.png` (black). No webs (Weatherby) and no coffins (owner, draft 2: `coffin` is kept in
+  `render_props3d.py` for a rework). Shots: `tools/tests/t136_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080,
+  `T136_ONLY`), each floor at its busiest clutter, `t136_<id>.png`.
 
 - The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
   with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in

@@ -8,13 +8,12 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T107d's pull request has a green CI check, then merge it (never merge a red one).
-  T107d is done with `tall_cave` HELD for the gate (your third send-back; draft 6 is in the game). Close PR #223 (T133's
-  first copy) without merging, if still open.
+- **Before starting:** check that T136's pull request has a green CI check, then merge it (never merge a red one).
+  Close PR #223 (T133's first copy) without merging, if still open.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T136 Each floor its own look, and its clutter (each of the seven floors its own floor photos, light, grade and wall tint). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T137 Landmark rooms (hand-made rooms stamped into the generated floors, at least two in each dungeon, each with a purpose). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -1004,7 +1003,7 @@ Every card here:
     card's for the cave and the bones pieces), CLAUDE.md.
   - Files: T107c's list and `data/maps.gd` (Saltmere's legend).
 
-- [ ] **T136 Each floor its own look, and its clutter** — model: top model (budget 85) — `final`, an art card
+- [x] **T136 Each floor its own look, and its clutter** — model: top model (budget 85) — `final`, an art card
   - Owner: "Clutter and set pieces", "Each floor its own look".
   - Each floor has a look of its own (a theme or a floor's `"look"` in `data/maps.gd`): its floor photos
     (`fetch_textures.py`, Poly Haven at real size), its light (ambient, torches, glows), its colour grade
@@ -1630,6 +1629,10 @@ order to be decided" (four came). At Gate 14:
 
 ## Parking lot (one line each; reviewed at gates)
 
+- T136 (owner, draft 2: "Yes, but drop coffins"): the crypts' coffins left out (art check flat 45-47%, Weatherby "boxy"); `render_props3d.py` `coffin` is kept for a rework, then `"K"` back in `gen_dungeon.py` `STRUCTS`/`CLUTTER`.
+- T136: the salt crust is over the art check's flat limit (37% against 30%); webs in corners dropped (Weatherby: "a flat white fan of thin lines that reads as a drawing"); the Ossuary's bone-lined niches not done (they are wall pieces: with T137's bone hall).
+- T136: `tools/gym_dwall.py` still reads `warrens/rockfoot_*`, so its Hollow half draws nothing since the Hollow's kit moved to `tiles/hollow/`.
+- T136 (pre-existing): dark vertical bars in wall pieces round the hero's see-through window (visible in `t136_draft*.png`).
 - T135 (Weatherby REVISE on `t135_walls.png`, for T136): the near (down-screen) side of a run is a straight cut to black with no lip, rubble or break; the torches are small and low on 2.3 m walls (`main.gd` Torch draws at `WALL_H * 0.55`) with no sconce or warm pool on the stone; the runs' rounded clumps recur evenly (the join stones); the Hollow's stone near-black against the void (lift its rim light).
 - T135: T118's fire on the glow layer over a near wall's top is not checked against the 2.3 m pieces (no cast in the shots).
 - T134 (Weatherby, PASS with notes): the Warrens' doors run a little warm (sat 0.28-0.33 against the Yes row's 0.22-0.28); at 1:1 the stair doors are small and dark, the flight barely legible; long runs read as even bands of rubble (a taller chunk now and then). For T136's look pass.

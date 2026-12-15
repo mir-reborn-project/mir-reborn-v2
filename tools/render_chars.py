@@ -1730,10 +1730,16 @@ ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
     "blend": "squirrel/squirrel-anim.blend", "zip": "undeadsquirrell.zip", "frame": 256, "feet": 160, "super": 2,
     "ref": (["Squirrel"], "z", 0.9), "fwd": (0, -1), "ref_action": "Stand", "uv": "UV-Head",
     "tex": {"Body": "Body", "Head": "Head", "Ear-Hair": "Head"},
-    "grade": (0.5, 0.45, 0.85), "tint": (0.9, 0.93, 0.8),      # draft 1 "a healthy red squirrel": rotted, grey-brown
+    "grade": (0.5, 0.45, 0.85), "tint": (0.88, 0.92, 0.76),      # draft 1 "a healthy red squirrel": rotted, grey-brown
     # the art lead ("nothing reads as undead"): bare, bone-pale hide and near-black rot in large patches, a matted grain
     "fur": ("curly_teddy_natural", 5.0, 1.0, 1.8),
-    "marks": [("Z", -1.0, 0.0, (0.72, 0.67, 0.56), 1.0, 2.6), ("Z", -1.0, 0.0, (0.06, 0.05, 0.04), 0.9, 2.0)],
+    "marks": [("Z", -1.0, 0.0, (0.72, 0.67, 0.56), 1.0, 2.6), ("Z", -1.0, 0.0, (0.06, 0.05, 0.04), 0.9, 2.0),
+              ("Z", -1.0, 0.0, (0.34, 0.1, 0.08), 0.75, 6.0), ("Z", -1.0, 0.0, (0.3, 0.36, 0.18), 0.55, 9.0)],
+    # owner, draft 6: "Squirrel way to boring": open wounds and mould in the coat (above), the bushy tail drawn in to a
+    # bare rope over its bones, rib tips through both flanks, a cold glow in the eyes
+    "thin": ("Tail", 0.3), "glow_eyes": ("Head", 0.7, 0.02, (0.62, 0.95, 0.68), 8.0),
+    "avoid": "Tail", "growths": [("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (1, 0, 0.2)),
+                                 ("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (-1, 0, 0.2))],
     "anims": {"Idle": {"clip": "Idle.002", "step": 3}, "Run": {"clip": "Run", "step": 1},
               "Attack": {"clip": "Attack.000", "step": 2, "to_end": True},
               "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3}},
@@ -1767,7 +1773,7 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
 # growths (`growths`: (kind, bones, per bone, metres, colour, roughness[, the side the rays come from])).
 ANIMALS["rat_rare"] = dict(ANIMALS["rat"], growths=[
     ("spurs", ["Hip", "Backbone", "Backbone.001", "Backbone.002"], 2, 0.13, (0.6, 0.57, 0.5), 0.6)])
-ANIMALS["squirrel_rare"] = dict(ANIMALS["squirrel"], growths=[
+ANIMALS["squirrel_rare"] = dict(ANIMALS["squirrel"], growths=ANIMALS["squirrel"]["growths"] + [
     ("spurs", ["Backbone", "Backbone.001", "Neck"], 3, 0.13, (0.84, 0.79, 0.66), 0.5, (0, 1, 0.5))])
 ANIMALS["limule_rare"] = dict(ANIMALS["limule"], growths=[
     ("crust", ["Back", "Back.001", "Back.002", "Back.003"], 4, 0.12, (0.5, 0.49, 0.45), 0.95),
@@ -2717,6 +2723,27 @@ def shrink(im, k):
     return im.convert("RGBA").convert("RGBa").resize((w // k, h // k), Image.LANCZOS).convert("RGBA")
 
 
+def thin(rig, meshes, prefix, k):
+    """T138 (owner: "Squirrel way to boring"): a part drawn in toward its bones in rest coordinates (the Chitter's tail,
+    bushy to bare): a vertex weighted to bones named `prefix`... moves toward the nearest point of its heaviest such
+    bone's axis, keeping k of its distance where it is wholly theirs, less where it shares weight with the body."""
+    for o in meshes:
+        M = o.matrix_world.inverted() @ rig.matrix_world
+        idx = {g.index: g.name for g in o.vertex_groups}
+        segs = {n: (M @ rig.data.bones[n].head_local, M @ rig.data.bones[n].tail_local) for n in idx.values()
+                if n.startswith(prefix) and n in rig.data.bones}
+        for v in o.data.vertices if segs else []:
+            ws = [(g.weight, idx[g.group]) for g in v.groups if g.weight > 0]
+            tot = sum(w for w, _ in ws)
+            mine = [(w, n) for w, n in ws if n in segs]
+            if not mine:
+                continue
+            a, b = segs[max(mine)[1]]
+            ab = b - a
+            q = a + ab * max(0.0, min(1.0, (v.co - a).dot(ab) / ab.length_squared))
+            v.co = q + (v.co - q) * (1 - (1 - k) * sum(w for w, _ in mine) / tot)
+
+
 def growth_mat(name, rgb, rough):
     """T138: a growth's material: its colour mottled by noise, darker in the hollows (Ambient Occlusion)."""
     m = bpy.data.materials.new(name)
@@ -2749,8 +2776,15 @@ def growths(rig, spec, meshes):
     dg = bpy.context.evaluated_depsgraph_get()
     rng = random.Random(spec.get("seed", 138))
     up = Vector((0, 0, 1))
+    avoid = spec.get("avoid")       # bones whose faces take no growth (the Chitter's tail curls over its back)
+
+    def part_of(ob, face):          # the bone a face's first corner is weighted to most
+        v = ob.data.vertices[ob.data.polygons[face].vertices[0]]
+        names = {g.index: g.name for g in ob.vertex_groups}
+        return max(((g.weight, names[g.group]) for g in v.groups), default=(0, ""))[1]
+
     hits = []
-    for kind, bones, n, size, rgb, rough, *side in spec["growths"]:
+    for kind, bones, n, size, rgb, rough, *side in spec.get("growths", []):
         mat = growth_mat("growth_" + kind, rgb, rough)
         src = Vector(side[0] if side else (0, 0, 1)).normalized()
         for bn in bones:
@@ -2761,7 +2795,12 @@ def growths(rig, spec, meshes):
                 c = h.lerp(t, (i + 0.5 + rng.uniform(-0.35, 0.35)) / n if kind == "spurs" else rng.random())   # spaced unevenly
                 if kind == "crust":
                     c = c + Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * max(size * 2.5, (h - t).length * 0.4)
-                hit, loc, nrm, _, ob, _ = sc.ray_cast(dg, c + src * 3.0, -src)
+                o = c + src * 3.0
+                for _ in range(4):      # through an avoided part to what lies behind it
+                    hit, loc, nrm, face, ob, _ = sc.ray_cast(dg, o, -src)
+                    if not (hit and avoid and part_of(ob, face).startswith(avoid)):
+                        break
+                    o, hit = loc - src * 0.002, False
                 if hit and ob in meshes:
                     sz = size * rng.uniform(0.55, 1.3) * (1.0 - 0.35 * abs((i + 0.5) / n - 0.4) if kind == "spurs" else 1.0)
                     hits.append((kind, bn, loc, nrm, back, sz, mat))
@@ -2812,6 +2851,36 @@ def growths(rig, spec, meshes):
         bpy.context.view_layer.update()
         ob.matrix_world = mw
         made.append(ob)
+    if "glow_eyes" in spec:     # T138: a cold glow in the eyes ("glow_eyes": bone, fraction along it, radius, colour,
+        bn, f, r, rgb, power = spec["glow_eyes"]        # strength), set in the head's sides where rays from outside meet them
+        m = bpy.data.materials.new("glow_eye")
+        m.use_nodes = True
+        bs = m.node_tree.nodes["Principled BSDF"]
+        bs.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
+        bs.inputs["Emission Color"].default_value = tuple(c ** 2.2 for c in rgb) + (1,)
+        bs.inputs["Emission Strength"].default_value = power
+        pb = rig.pose.bones[bn]
+        c = (rig.matrix_world @ pb.head).lerp(rig.matrix_world @ pb.tail, f)
+        for sgn in (1, -1):
+            side = Vector((sgn, 0, 0))
+            hit, loc, nrm, _, ob, _ = sc.ray_cast(dg, c + side * 3.0, -side)
+            if not hit:
+                continue
+            bm = bmesh.new()
+            bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r)
+            me = bpy.data.meshes.new("glow_eye")
+            bm.to_mesh(me)
+            bm.free()
+            me.materials.append(m)
+            o = bpy.data.objects.new("glow_eye", me)
+            sc.collection.objects.link(o)
+            o.location = loc + nrm * r * 0.3
+            bpy.context.view_layer.update()
+            mw = o.matrix_world.copy()
+            o.parent, o.parent_type, o.parent_bone = rig, "BONE", bn
+            bpy.context.view_layer.update()
+            o.matrix_world = mw
+            made.append(o)
     print("growths", len(made), flush=True)
     return made
 
@@ -2843,6 +2912,8 @@ def render_animal(name, spec, tmp):
     TICKS.clear()
     if "shape" in spec:
         reshape(meshes, spec["shape"])
+    if "thin" in spec:
+        thin(rig, meshes, *spec["thin"])
     for o in meshes if spec.get("smooth") else []:        # after the armature: the low-poly body rounded
         sub = o.modifiers.new("smooth", "SUBSURF")
         sub.levels = sub.render_levels = spec["smooth"]
@@ -2881,7 +2952,7 @@ def render_animal(name, spec, tmp):
         meshes = meshes + tails(rig, spec, meshes)
     if "eyes" in spec:
         meshes = meshes + eyes(rig, spec, meshes)
-    if "growths" in spec:
+    if "growths" in spec or "glow_eyes" in spec:
         meshes = meshes + growths(rig, spec, meshes)
     vals = dissolve(meshes) if any(a.get("appear") for a in spec["anims"].values()) else []
     if vals and "embers" in spec:

@@ -284,7 +284,7 @@ FLOORS = [
     {   # T133 floor 4: flooded galleries under a drowned church, the deepest and darkest
         "id": "hollow_4", "name": "The Sunken Nave", "look": NAVE_LOOK, "seed": 7501, "elite": 0.18,
         "size": (150, 150), "rooms": 22, "room_w": (11, 22), "room_h": (10, 18),
-        "run_w": (2, 6), "loops": 0.40, "dead_ends": 10, "dens": 8, "vents": 0, "pools": 44,
+        "run_w": (2, 6), "loops": 0.40, "dead_ends": 10, "dens": 8, "vents": 0, "pools": 52,
         "target": (180, 340), "spawn": (0.007, 0.036), "torch": 0.06,
         "kinds": {"w": ("barrow", 3), "g": ("gloom", 2)}, "gauntlet": ["barrow", "gloom"], "gauntlet_n": 12,
         "up": ("hollow_3", "v"), "down": ("hollow_chamber", "u"), "up_name": "Up", "down_name": "Down",

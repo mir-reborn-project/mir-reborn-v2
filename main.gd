@@ -1680,7 +1680,8 @@ func roll_elite(m: Dictionary, force := false) -> void:
 	m["maxhp"] = int(round(int(mt["hp"]) * (float(E["hp"]) if elite else 1.0)))
 	m["hp"] = m["maxhp"]
 	m["scale"] = float(mt["scale"]) * (float(E["scale"]) if elite else 1.0)
-	m["tint"] = (mt["tint"] * E["tint"]) if elite else mt["tint"]
+	var et: Color = Color.WHITE.lerp(E["tint"], float(E["rare_tint"])) if mt.has("elite_set") else E["tint"]   # T138: its detail shows
+	m["tint"] = (mt["tint"] * et) if elite else mt["tint"]
 	m["dmg_mult"] = float(E["dmg"]) if elite else 1.0
 	m["xp_mult"] = int(E["xp"]) if elite else 1
 	var spr: Sprite2D = m["spr"]
@@ -2377,7 +2378,7 @@ func update_hero(delta: float) -> void:
 
 func kill_monster(m: Dictionary, loot := true) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
-	sound.play("death_" + str(m["type"]), m["pos"])
+	sound.play("death_" + str(mt.get("sound", m["type"])), m["pos"])     # T138: "sound" reuses another kind's
 	m["alive"] = false
 	stones.clear(m)   # T124: no chill or tint on a corpse
 	if loot and not hero_dead:
@@ -2900,7 +2901,7 @@ func update_monsters(delta: float) -> void:
 			continue
 		if not hero_dead and dist <= 1:
 			if not m["engaged"]:
-				sound.play("cry_" + str(m["type"]), pos)
+				sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			m["engaged"] = true
 			if m["atk_t"] <= 0.0 and not m["biting"]:
 				start_tell(m, d)
@@ -2909,7 +2910,7 @@ func update_monsters(delta: float) -> void:
 				var p := path_to(pos, player)
 				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
 					m["engaged"] = true
-					sound.play("cry_" + str(m["type"]), pos)
+					sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			var goal: Vector2i = at if m["engaged"] else m["home"]
 			if m["move_t"] <= 0.0 and pos != goal:
 				var mv := float(mt["move"]) * (2.0 if float(m.get("slow_t", 0.0)) > 0.0 else 1.0) * stones.slow(m)   # the hands' slow; chill (T124)
@@ -3026,7 +3027,8 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		m["anim"] = a
 		m["anim_t"] = 0.0
 	m["anim_t"] += delta
-	var set_id: String = MonsterTypes.TYPES[m["type"]].get("set", "fox")
+	var mtype: Dictionary = MonsterTypes.TYPES[m["type"]]
+	var set_id: String = mtype.get("elite_set", mtype.get("set", "fox")) if m["elite"] else mtype.get("set", "fox")   # T138: the rare render
 	if a == "Appear" and get_tex(set_id, "Appear", m["face"]) == null:
 		m["appearing"] = false   # sets without a rise-from-the-ground animation just pop in
 		a = "Idle"

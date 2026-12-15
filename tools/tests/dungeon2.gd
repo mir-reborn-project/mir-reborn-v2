@@ -9,9 +9,9 @@ var g
 var t := 0.0
 const FLOORS := [
 	["hollow", ["gloom", "pup"]],
-	["hollow_2", ["barrow", "gloom"]],
-	["hollow_3", ["barrow", "gloom"]],
-	["hollow_4", ["barrow", "gloom"]],
+	["hollow_2", ["chitter", "barrow"]],
+	["hollow_3", ["crawler", "grubber"]],
+	["hollow_4", ["grubber", "crawler"]],
 	["hollow_chamber", ["barrow", "pup", "hollow_mother"]],
 ]
 var fails: Array[String] = []

@@ -89,11 +89,12 @@ const GYMS := {
 			"6": "trainer_sellsword", "7": "trainer_ashcaller", "8": "trainer_saltbinder"},   # T121
 		# one of every MonsterTypes.TYPES monster
 		"spawns": {"f": "fox", "g": "bramble", "s": "skeleton", "z": "drowned", "u": "cub", "a": "ashen",
-			"e": "ember", "h": "gloom", "w": "barrow", "p": "pup", "H": "hollow_mother"},
+			"e": "ember", "h": "gloom", "w": "barrow", "p": "pup", "H": "hollow_mother",
+			"n": "gnawer", "d": "cinder_gnawer", "i": "chitter", "R": "crawler", "U": "grubber"},   # T138
 		"rows": [
 			"WWWWWWWWWWWWWWWWWWWWWWWWWW",
 			"W.T.P.b.o.l.k.y.c.r.j....W",
-			"W...Z......mmm...........W",
+			"W...Z......mmm.n.d.i.R.U.W",
 			"W.1.2.3.4.5.6.7.8........W",
 			"W.f.g.s.z.u.a.e.h.w.p.H..W",
 			"W::::::::::::::::::::::::W",

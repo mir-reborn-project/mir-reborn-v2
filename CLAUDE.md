@@ -622,6 +622,28 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (`main.landmarks`, ticked in `_process`): the banner shows name and lore on walking in, a chest opens beside the hero, a roll
   from `data/items.gd` `CHESTS` (refills after `floor_respawn`, not saved). `floors.gd` `landmarks_placed`; shots
   `tools/tests/t137_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080).
+- The dungeons' own monsters (T138): CDmir's CC0 models (`render_chars.py` `ANIMALS` `rat`, `squirrel`, `limule`,
+  `mudeater`; `tiles/CREDITS.md`) through the `animal` stage, their old materials rebuilt on their own images (`"uv"`: the
+  mesh's UV map), graded (`coat_grade` now skips a flat colour and grades a material shared by several meshes once, as `tint_materials` tints it once: five passes drew the mudeater near black; a `"tint"` goes on after the grade; `"rough"` the roughness, the limule's wet shell 0.18), the limule's and the
+  mudeater's deaths made in code (`"fall"`: (axis, degrees, frames), the body rolled or toppled on the pivot and put back on
+  the floor each frame); `CHAR_GREY=1` renders flat grey (the target panel), `CHAR_OUT` renders a draft outside
+  `chars_raw` (which `pack_sprites.py` packs whole). `data/monster_types.gd`: `gnawer` the Ash Gnawer (the Deep Runs, with
+  the Ashen Fox, which stays the floor's first kind for the Foxes' Hearth's elite), `cinder_gnawer` (the Cinder Galleries'
+  toughest: the rat set at 1.2, ember tint), `chitter` the Marrow Chitter (the Ossuary, with Barrow Bones), `crawler` the
+  Brine Crawler and `grubber` the Silt Grubber (the Crypts and the Nave, the Nave led by the grubber); a type's `"tell"` and
+  `"sound"` (whose cry and death: `main.gd` `kill_monster`, `update_monsters`). The first floors keep their kinds;
+  `gen_dungeon.py` `FLOORS` `"kinds"`/`"gauntlet"` (the guardian before `>` is the gauntlet's highest-HP kind).
+  Owner (draft 4: "dull and low resolution"): `"super": 2` renders a set at 2x and `shrink`s each frame (Lanczos on
+  premultiplied colour); such a set's strips and sheets keep full colour (`meta.json` `"full"`; `pack_sprites.py` cuts
+  the rest to 256, which banded their shading). The rare versions (owner: "a rare/semi rare version of each slight larger
+  with extra detail"): `rat_rare`, `squirrel_rare`, `limule_rare`, `mudeater_rare`, the same specs with `"growths"`
+  (`growths`: bone spurs raked back along a bone chain, or barnacle crust, placed by rays cast at the posed body from
+  above or behind and parented to their bones; `growth_mat`; `both_ways` mirrors the ones cast from behind to the front,
+  `"avoid"` lets the rays pass through a bone group's faces), also on the plain Chitter and Grubber; the Chitter's
+  `"thin"` draws its tail's flesh to the bone and `"glow_eyes"` lights its eyes; a type's `"elite_set"` is the set its elite draws
+  (`main.gd`, beside `show_frame`), and `roll_elite` gives such an elite only `ELITE["rare_tint"]` of the gold tint.
+  `floors.gd` `floor_kinds` (both sets packed), `data/gyms.gd` `gym_lineup` (every type, `dev_menu.gd`); shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`,
+  1920×1080; each floor's kinds 2 tiles from the hero, in his light, a rare one beside the normal).
 - The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
   with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
   Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:
@@ -748,6 +770,8 @@ CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, no
 - Blender: a `.blend` opened with `open_mainfile` keeps its own render settings: `fox.blend`'s 50% resolution drew
   T113's draft fox at half size in the frame's corner (feet ~80 px above where the game puts them); `render_chars.py`
   `setup_render` sets 100% (T113b).
+- A spec edit belongs in the foreground, never inside a background render command: T138's draft 3 rendered the old
+  specs because the edit's assert failed in a `&&`-less chain and the render ran on (its frames byte-identical to draft 2's).
 - Blender: an object's `matrix_world` is stale until `bpy.context.view_layer.update()`; `render_chars.py`
   `attach()` reads it, so move an object, update, then attach (T113's pack first rendered at the hip).
 - Cycles draws black where a ray crosses more than `transparent_max_bounces` (8) transparent surfaces: the fox's

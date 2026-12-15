@@ -26,14 +26,17 @@ import tempfile
 import urllib.request
 import zipfile
 
+import random
+
 import bpy
+import bmesh      # only once bpy is loaded
 from mathutils import Matrix, Quaternion, Vector
 from PIL import Image
 import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
-OUT = os.path.join(CACHE, "chars_raw")   # raw strips; tools/pack_sprites.py packs them into sprites/
+OUT = os.environ.get("CHAR_OUT") or os.path.join(CACHE, "chars_raw")   # raw strips; tools/pack_sprites.py packs them into sprites/ (T138: CHAR_OUT for a draft)
 UAL_URL = "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip"
 UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "AnimationLibrary_Godot_Standard.glb")
 # T41: a CC0 figure with its own rig and clips (Quaternius "LowPoly RPG Characters")
@@ -1705,6 +1708,94 @@ ANIMALS["fox"] = dict(
            "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
 
 
+# T138: the dungeons' own monsters, CDmir's (Čestmír Dammer, www.kelgar.org) CC0 models on OpenGameArt, rigged and
+# animated with their textures packed (the squirrel's beside its .blend in the zip). Their old materials hold no texture
+# nodes, so `apply_textures` rebuilds them on their images ("uv": the mesh's UV map). Real size by "ref"; every one faces
+# -Y. The game's names are data/monster_types.gd's, never the files'.
+ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinder Galleries; 0.6 m at the back
+    "blend": "rat_2.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Body"], "z", 0.6), "fwd": (0, -1), "ref_action": "Stand",
+    "tex": {"body": "rat-body", "head": "rat-head", "head.001": (0.03, 0.02, 0.02), "Teeth": (0.62, 0.56, 0.44)},
+    "hide": ["Hair"], "grade": (0.5, 0.85, 1.2), "tint": (1.0, 0.87, 0.74),       # draft 1: the pink tail and ears muted
+    # the art lead ("clean toys", "the tail long and pale", "more grime and wet matting"): a pile's grain, grime in large
+    # patches, mud up the legs, the bare tail near black from its root (Generated y: 0 at the nose, the tail from ~0.5)
+    "fur": ("curly_teddy_natural", 5.0, 1.0, 1.9),
+    "marks": [("Y", 0.42, 0.5, (0.07, 0.06, 0.05), 1.0, 0), ("Z", -1.0, 0.0, (0.1, 0.085, 0.07), 0.45, 3.5),
+              ("Z", 0.35, 0.06, (0.16, 0.12, 0.08), 0.5, 7.0), ("Z", -1.0, 0.0, (0.36, 0.3, 0.24), 0.45, 9.0),
+              ("N", 0.1, -0.5, (0.46, 0.4, 0.33), 0.6, 0)],   # draft 5 (Weatherby): grime eased, mottles, a pale belly
+    "anims": {"Idle": {"clip": "Idle.001", "step": 6}, "Run": {"clip": "Run", "step": 1},
+              "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
+              "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3}},
+}
+ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
+    "blend": "squirrel/squirrel-anim.blend", "zip": "undeadsquirrell.zip", "frame": 256, "feet": 160, "super": 2,
+    "ref": (["Squirrel"], "z", 0.9), "fwd": (0, -1), "ref_action": "Stand", "uv": "UV-Head",
+    "tex": {"Body": "Body", "Head": "Head", "Ear-Hair": "Head"},
+    "grade": (0.5, 0.45, 0.85), "tint": (0.88, 0.92, 0.76),      # draft 1 "a healthy red squirrel": rotted, grey-brown
+    # the art lead ("nothing reads as undead"): bare, bone-pale hide and near-black rot in large patches, a matted grain
+    "fur": ("curly_teddy_natural", 5.0, 1.0, 1.8),
+    "marks": [("Z", -1.0, 0.0, (0.72, 0.67, 0.56), 1.0, 2.6), ("Z", -1.0, 0.0, (0.06, 0.05, 0.04), 0.9, 2.0),
+              ("Z", -1.0, 0.0, (0.34, 0.1, 0.08), 0.75, 6.0), ("Z", -1.0, 0.0, (0.3, 0.36, 0.18), 0.55, 9.0)],
+    # owner, draft 6: "Squirrel way to boring": open wounds and mould in the coat (above), the bushy tail drawn in to a
+    # bare rope over its bones, rib tips through both flanks, a cold glow in the eyes
+    "thin": ("Tail", 0.3), "glow_eyes": ("Head", 0.7, 0.02, (0.62, 0.95, 0.68), 8.0),
+    "avoid": "Tail", "growths": [("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (1, 0, 0.2)),
+                                 ("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (-1, 0, 0.2))],
+    "anims": {"Idle": {"clip": "Idle.002", "step": 3}, "Run": {"clip": "Run", "step": 1},
+              "Attack": {"clip": "Attack.000", "step": 2, "to_end": True},
+              "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3}},
+}
+ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken Nave; 2.2 m nose to tail spike
+    "blend": "limule-final.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Limule-Predator"], "y", 2.2), "fwd": (0, -1),
+    "ref_action": "Idle", "tex": {"Material": "lim_tex_by_designandshine-ch.png"}, "grade": (0.5, 0.7, 0.95),   # no purple
+    # the art lead ("no wet sheen, no silt"): a wet shell, silt and weed in large patches on what faces up (the normal)
+    "rough": 0.18, "marks": [("N", 0.4, 0.85, (0.38, 0.35, 0.28), 0.95, 3.5), ("N", 0.5, 0.9, (0.1, 0.17, 0.06), 0.8, 5.0)],
+    "anims": {"Idle": {"clip": "Idle", "n": 12, "pose": {"loc": {"IK_tail": (1.2, 0, 0)}, "wave": "look"}},   # a still pose: the tail sways
+              "Run": {"clip": "Forward", "step": 2},
+              "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
+              "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3}},     # its OnBack starts flipped
+}
+def both_ways(entries):
+    """T138: every row of spurs cast from behind (side y > 0) cast again from the front, so they stand out of the chest
+    as from the back."""
+    return entries + [e[:6] + ((e[6][0], -e[6][1], e[6][2]),) for e in entries if e[0] == "spurs" and len(e) > 6 and e[6][1] > 0]
+
+
+ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and the Sunken Nave; 1.75 m stood straight
+    "blend": "mudeater.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Body"], "z", 1.75), "fwd": (0, -1),
+    "ref_action": "Stand", "uv": "UVTex", "hide": ["MHJaw"],
+    "tex": {"MmudeaterSkin.001": "caucasian-male-young.png.001", "MmudeaterShortsleeveMat": "shirt", "Bags": "Bags",
+            "Hair": "hair-color.png.001"},
+    # draft 1 "a young man in a T-shirt": grey with silt; the art lead ("near-black", "an ordinary clothed man, not caked
+    # in silt"): lighter, a dried mud's cracked grain over all of him, caked to the waist, pale dried silt in large patches
+    "grade": (0.5, 0.95, 1.25), "tint": (0.96, 0.9, 0.76), "fur": ("dry_mud_field_001", 2.5, 1.0, 2.2),
+    "marks": [("Z", 0.55, 0.12, (0.55, 0.4, 0.2), 1.0, 4.0), ("Z", -1.0, 0.0, (0.62, 0.55, 0.36), 0.85, 2.4),
+              ("Z", -1.0, 0.0, (0.2, 0.19, 0.15), 0.35, 6.0),
+              ("Z", -1.0, 0.0, (0.24, 0.36, 0.13), 0.6, 7.0), ("Z", -1.0, 0.0, (0.52, 0.26, 0.12), 0.45, 5.0)],
+    # owner, draft 7: "More colour on salt grubbler": ochre silt, green weed streaks and rust stains, more saturation;
+    # draft 8: "Some spikes on the normal grubber, more on the rare grubber": shell shards out of his back; draft 9:
+    # "Mirror the spikes on front and back" (`both_ways`)
+    "growths": both_ways([("spurs", ["spine3", "spine4"], 2, 0.15, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.4))]),
+    "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
+              "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
+              "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3}},   # no clip for it
+}
+# T138's rare kinds (owner, draft 4: "a rare/semi rare version of each slight larger with extra detail"): an elite of
+# these kinds draws its own set (`data/monster_types.gd` "elite_set"; the game draws an elite 1.15x), the same body with
+# growths (`growths`: (kind, bones, per bone, metres, colour, roughness[, the side the rays come from])).
+ANIMALS["rat_rare"] = dict(ANIMALS["rat"], growths=[
+    ("spurs", ["Hip", "Backbone", "Backbone.001", "Backbone.002"], 2, 0.13, (0.6, 0.57, 0.5), 0.6)])
+ANIMALS["squirrel_rare"] = dict(ANIMALS["squirrel"], growths=ANIMALS["squirrel"]["growths"] + [
+    ("spurs", ["Backbone", "Backbone.001", "Neck"], 3, 0.13, (0.84, 0.79, 0.66), 0.5, (0, 1, 0.5))])
+ANIMALS["limule_rare"] = dict(ANIMALS["limule"], growths=[
+    ("crust", ["Back", "Back.001", "Back.002", "Back.003"], 4, 0.12, (0.5, 0.49, 0.45), 0.95),
+    ("spurs", ["Back"], 3, 0.15, (0.34, 0.31, 0.24), 0.35)])
+ANIMALS["mudeater_rare"] = dict(ANIMALS["mudeater"], growths=both_ways([
+    ("crust", ["spine3", "spine4", "shoulder_L", "shoulder_R"], 6, 0.09, (0.56, 0.51, 0.41), 0.9, (0, 1, 0.6)),
+    ("spurs", ["spine1", "spine2", "spine3", "spine4"], 3, 0.22, (0.7, 0.66, 0.56), 0.5, (0, 1, 0.4)),
+    ("spurs", ["shoulder_L", "shoulder_R"], 2, 0.17, (0.7, 0.66, 0.56), 0.5, (0, 1, 0.9)),
+    ("spurs", ["upperarm_L", "upperarm_R", "forearm_L", "forearm_R"], 2, 0.11, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.3))]))
+
+
 def reshape(meshes, shape):
     """T113b: the low-poly fox given a fox's shape before the rig moves it (rest coordinates, 0-1 over the mesh's
     bounds like Generated): "ears" (from, k) stretches everything above a height upward; "bulk" [(y, half width,
@@ -1762,16 +1853,20 @@ def reshape(meshes, shape):
         o.data.update()
 
 
-def coat_grade(meshes, grade, dark, fur=None, marks=None):
+def coat_grade(meshes, grade, dark, fur=None, marks=None, uv_name="UVMap"):
     """T106: the coat's texture through Hue/Saturation/Value, then darkened below and above given rest heights
     (Generated z, 0 at the paws, 1 at the ear tips: generated coordinates ignore the armature), a darker saddle over
     the back (Generated y: 0 at the nose), and a photographed pile's grain laid over it ("fur": its luminance about
     its mean, overlay and bump)."""
     h, s, v = grade
+    seen = set()
     for o in meshes:
         for slot in o.material_slots:
             nt = slot.material.node_tree
-            img = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+            img = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
+            if img is None or slot.material.name in seen:   # T138: a flat colour (the rat's teeth) left as it is; a
+                continue                                    # material several meshes share graded once, not once each
+            seen.add(slot.material.name)
             bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
             hsv = nt.nodes.new("ShaderNodeHueSaturation")
             hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = h, s, v
@@ -1862,7 +1957,7 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
                 det = nt.nodes.new("ShaderNodeTexImage")
                 det.image = bpy.data.images.load(fur_detail(asset))
                 det.image.colorspace_settings.name = "Non-Color"
-                uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "UVMap"
+                uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = uv_name       # T138: the spec's "uv"
                 sx, sy = scale if isinstance(scale, tuple) else (scale, scale)     # T113b: (u, v): drawn out along v
                 mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (sx, sy, 1)
                 nt.links.new(uv.outputs["UV"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], det.inputs["Vector"])
@@ -2016,8 +2111,12 @@ def world_bbox(meshes):
 def tint_materials(meshes, rgb):
     """Multiplies every image texture by a colour (the rook's blue-black)."""
     lin = tuple(c ** 2.2 for c in rgb)
+    seen = set()
     for o in meshes:
         for slot in o.material_slots:
+            if slot.material.name in seen:      # T138: a material several meshes share is tinted once, not once each
+                continue
+            seen.add(slot.material.name)
             nt = slot.material.node_tree
             for n in list(nt.nodes):
                 if n.type == "TEX_IMAGE":
@@ -2033,9 +2132,12 @@ def tint_materials(meshes, rgb):
                     nt.links.new(n.outputs["Color"], mix.inputs["A"])
 
 
-def apply_textures(tex):
+def apply_textures(tex, uv_name="UVMap", rough=0.85):
     """The old materials carry no texture nodes: rebuild each as a Principled shader on its image
-    (or a flat colour), through the mesh's "UVMap"."""
+    (or a flat colour), through the mesh's UV map ("UVMap" unless the spec's "uv" names another, T138).
+    CHAR_GREY=1 (T138, PLAN's "Art cards" target panel): every material one flat grey, outline and mass only."""
+    if os.environ.get("CHAR_GREY"):
+        tex = {name: (0.5, 0.5, 0.5) for name in tex}
     for name, src in tex.items():
         m = bpy.data.materials[name]
         m.use_nodes = True
@@ -2043,13 +2145,13 @@ def apply_textures(tex):
         nt.nodes.clear()
         out = nt.nodes.new("ShaderNodeOutputMaterial")
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        bsdf.inputs["Roughness"].default_value = 0.85
+        bsdf.inputs["Roughness"].default_value = rough       # T138: the spec's "rough" (the crawler's wet shell)
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
         if isinstance(src, str):
             img = nt.nodes.new("ShaderNodeTexImage")
             img.image = bpy.data.images[src]
             uv = nt.nodes.new("ShaderNodeUVMap")
-            uv.uv_map = "UVMap"
+            uv.uv_map = uv_name
             nt.links.new(uv.outputs["UV"], img.inputs["Vector"])
             nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
         else:
@@ -2626,6 +2728,176 @@ def dissolve(objs):
     return vals
 
 
+def shrink(im, k):
+    """T138: a frame rendered k times over, brought to size by Lanczos on premultiplied colour (no dark fringe)."""
+    if k == 1:
+        return im
+    w, h = im.size
+    return im.convert("RGBA").convert("RGBa").resize((w // k, h // k), Image.LANCZOS).convert("RGBA")
+
+
+def thin(rig, meshes, prefix, k):
+    """T138 (owner: "Squirrel way to boring"): a part drawn in toward its bones in rest coordinates (the Chitter's tail,
+    bushy to bare): a vertex weighted to bones named `prefix`... moves toward the nearest point of its heaviest such
+    bone's axis, keeping k of its distance where it is wholly theirs, less where it shares weight with the body."""
+    for o in meshes:
+        M = o.matrix_world.inverted() @ rig.matrix_world
+        idx = {g.index: g.name for g in o.vertex_groups}
+        segs = {n: (M @ rig.data.bones[n].head_local, M @ rig.data.bones[n].tail_local) for n in idx.values()
+                if n.startswith(prefix) and n in rig.data.bones}
+        for v in o.data.vertices if segs else []:
+            ws = [(g.weight, idx[g.group]) for g in v.groups if g.weight > 0]
+            tot = sum(w for w, _ in ws)
+            mine = [(w, n) for w, n in ws if n in segs]
+            if not mine:
+                continue
+            a, b = segs[max(mine)[1]]
+            ab = b - a
+            q = a + ab * max(0.0, min(1.0, (v.co - a).dot(ab) / ab.length_squared))
+            v.co = q + (v.co - q) * (1 - (1 - k) * sum(w for w, _ in mine) / tot)
+
+
+def growth_mat(name, rgb, rough):
+    """T138: a growth's material: its colour mottled by noise, darker in the hollows (Ambient Occlusion)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Specular IOR Level"].default_value = 0.5 if rough < 0.8 else 0.15     # a matt crust has no glints
+    noise, ramp, ao, mul = (nt.nodes.new(t) for t in ("ShaderNodeTexNoise", "ShaderNodeValToRGB",
+                                                      "ShaderNodeAmbientOcclusion", "ShaderNodeMix"))
+    noise.inputs["Scale"].default_value = 40.0
+    lin = tuple(c ** 2.2 for c in rgb)
+    ramp.color_ramp.elements[0].color = tuple(c * 0.55 for c in lin) + (1,)
+    ramp.color_ramp.elements[1].color = lin + (1,)
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs[0].default_value = 0.8
+    nt.links.new(ramp.outputs["Color"], mul.inputs[6])
+    nt.links.new(ao.outputs["AO"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+    return m
+
+
+def growths(rig, spec, meshes):
+    """T138's rare kinds (owner: "a rare/semi rare version of each slight larger with extra detail"): growths on the
+    body's top, found by rays cast down at the posed body, each parented to its bone so it moves with it. An entry is
+    (kind, bones, per bone, size in m, colour, roughness): "spurs" a row of curved horns of bone along each bone,
+    raked back from its head; "crust" a cluster of barnacle-like cones scattered round each bone."""
+    sc = bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get()
+    rng = random.Random(spec.get("seed", 138))
+    up = Vector((0, 0, 1))
+    avoid = spec.get("avoid")       # bones whose faces take no growth (the Chitter's tail curls over its back)
+
+    def part_of(ob, face):          # the bone a face's first corner is weighted to most
+        v = ob.data.vertices[ob.data.polygons[face].vertices[0]]
+        names = {g.index: g.name for g in ob.vertex_groups}
+        return max(((g.weight, names[g.group]) for g in v.groups), default=(0, ""))[1]
+
+    hits = []
+    for kind, bones, n, size, rgb, rough, *side in spec.get("growths", []):
+        mat = growth_mat("growth_" + kind, rgb, rough)
+        src = Vector(side[0] if side else (0, 0, 1)).normalized()
+        for bn in bones:
+            pb = rig.pose.bones[bn]
+            h, t = rig.matrix_world @ pb.head, rig.matrix_world @ pb.tail
+            back = (h - t).normalized()
+            for i in range(n):
+                c = h.lerp(t, (i + 0.5 + rng.uniform(-0.35, 0.35)) / n if kind == "spurs" else rng.random())   # spaced unevenly
+                if kind == "crust":
+                    c = c + Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * max(size * 2.5, (h - t).length * 0.4)
+                o = c + src * 3.0
+                for _ in range(4):      # through an avoided part to what lies behind it
+                    hit, loc, nrm, face, ob, _ = sc.ray_cast(dg, o, -src)
+                    if not (hit and avoid and part_of(ob, face).startswith(avoid)):
+                        break
+                    o, hit = loc - src * 0.002, False
+                if hit and ob in meshes:
+                    sz = size * rng.uniform(0.55, 1.3) * (1.0 - 0.35 * abs((i + 0.5) / n - 0.4) if kind == "spurs" else 1.0)
+                    hits.append((kind, bn, loc, nrm, back, sz, mat))
+    made = []
+    for kind, bn, loc, nrm, back, sz, mat in hits:
+        if kind == "spurs":     # a horn: a cone in 5 rings, bent back along its length
+            bm = bmesh.new()
+            rings = []
+            for r in range(5):
+                f = r / 4
+                ring = []
+                for j in range(7):
+                    a = 2 * math.pi * j / 7
+                    rad = 0.22 * sz * (1 - f) ** 1.3 + 0.004
+                    ring.append(bm.verts.new((rad * math.cos(a), rad * math.sin(a) + 0.35 * sz * f * f, sz * f)))
+                rings.append(ring)
+            for r in range(4):
+                for j in range(7):
+                    bm.faces.new((rings[r][j], rings[r][(j + 1) % 7], rings[r + 1][(j + 1) % 7], rings[r + 1][j]))
+            bm.faces.new(list(reversed(rings[0])))
+            tip = bm.verts.new((0, 0.35 * sz, sz * 1.02))
+            for j in range(7):
+                bm.faces.new((rings[4][j], rings[4][(j + 1) % 7], tip))
+            axis = (nrm + up * 0.4).normalized()
+            rake = (back - axis * back.dot(axis)).normalized()
+        else:                   # a barnacle: a ribbed cone cut off short, a dark hole at its top
+            bm = bmesh.new()
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.5 * sz, radius2=0.22 * sz, depth=0.6 * sz)
+            bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.18 * sz))
+            axis, rake = nrm.normalized(), None
+        me = bpy.data.meshes.new("growth")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        for poly in me.polygons:
+            poly.use_smooth = True
+        ob = bpy.data.objects.new("growth", me)
+        sc.collection.objects.link(ob)
+        z = axis
+        y = rake if rake is not None and rake.length > 0.1 else z.orthogonal().normalized()
+        x = y.cross(z).normalized()
+        y = z.cross(x)
+        rot = Matrix((x, y, z)).transposed().to_4x4()
+        ob.matrix_world = Matrix.Translation(loc - z * 0.15 * sz) @ rot @ Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "Z")
+        bpy.context.view_layer.update()
+        mw = ob.matrix_world.copy()
+        ob.parent, ob.parent_type, ob.parent_bone = rig, "BONE", bn
+        bpy.context.view_layer.update()
+        ob.matrix_world = mw
+        made.append(ob)
+    if "glow_eyes" in spec:     # T138: a cold glow in the eyes ("glow_eyes": bone, fraction along it, radius, colour,
+        bn, f, r, rgb, power = spec["glow_eyes"]        # strength), set in the head's sides where rays from outside meet them
+        m = bpy.data.materials.new("glow_eye")
+        m.use_nodes = True
+        bs = m.node_tree.nodes["Principled BSDF"]
+        bs.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
+        bs.inputs["Emission Color"].default_value = tuple(c ** 2.2 for c in rgb) + (1,)
+        bs.inputs["Emission Strength"].default_value = power
+        pb = rig.pose.bones[bn]
+        c = (rig.matrix_world @ pb.head).lerp(rig.matrix_world @ pb.tail, f)
+        for sgn in (1, -1):
+            side = Vector((sgn, 0, 0))
+            hit, loc, nrm, _, ob, _ = sc.ray_cast(dg, c + side * 3.0, -side)
+            if not hit:
+                continue
+            bm = bmesh.new()
+            bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r)
+            me = bpy.data.meshes.new("glow_eye")
+            bm.to_mesh(me)
+            bm.free()
+            me.materials.append(m)
+            o = bpy.data.objects.new("glow_eye", me)
+            sc.collection.objects.link(o)
+            o.location = loc + nrm * r * 0.3
+            bpy.context.view_layer.update()
+            mw = o.matrix_world.copy()
+            o.parent, o.parent_type, o.parent_bone = rig, "BONE", bn
+            bpy.context.view_layer.update()
+            o.matrix_world = mw
+            made.append(o)
+    print("growths", len(made), flush=True)
+    return made
+
+
 def render_animal(name, spec, tmp):
     """T57: one animal from its own .blend, every clip in 8 directions, at real size."""
     frame, feet = spec.get("frame", FRAME), spec.get("feet", FEET)
@@ -2634,6 +2906,8 @@ def render_animal(name, spec, tmp):
         if o.type in ("CAMERA", "LIGHT") or (o.type == "MESH" and o.parent is None):
             bpy.data.objects.remove(o)
     setup_render(frame, feet)
+    sup = spec.get("super", 1)      # T138 (owner: "dull and low resolution"): rendered at 2x, shrunk by `shrink`
+    bpy.context.scene.render.resolution_percentage = 100 * sup
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     for n in spec.get("hide", []):
         bpy.data.objects.remove(bpy.data.objects[n])
@@ -2643,14 +2917,16 @@ def render_animal(name, spec, tmp):
             bpy.data.images.remove(bpy.data.images["skeli"])
         img = bpy.data.images.load(os.path.join(MD5_DIR, "skin.png"))
         img.name = "skeli"
-    apply_textures(spec["tex"])
-    if "tint" in spec:
+    apply_textures(spec["tex"], spec.get("uv", "UVMap"), spec.get("rough", 0.85))
+    if "grade" in spec and not os.environ.get("CHAR_GREY"):
+        coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"), spec.get("marks"), spec.get("uv", "UVMap"))
+    if "tint" in spec and not os.environ.get("CHAR_GREY"):      # T138: after the grade, so the texture is tinted, then graded
         tint_materials(meshes, spec["tint"])
-    if "grade" in spec:
-        coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"), spec.get("marks"))
     TICKS.clear()
     if "shape" in spec:
         reshape(meshes, spec["shape"])
+    if "thin" in spec:
+        thin(rig, meshes, *spec["thin"])
     for o in meshes if spec.get("smooth") else []:        # after the armature: the low-poly body rounded
         sub = o.modifiers.new("smooth", "SUBSURF")
         sub.levels = sub.render_levels = spec["smooth"]
@@ -2689,6 +2965,8 @@ def render_animal(name, spec, tmp):
         meshes = meshes + tails(rig, spec, meshes)
     if "eyes" in spec:
         meshes = meshes + eyes(rig, spec, meshes)
+    if "growths" in spec or "glow_eyes" in spec:
+        meshes = meshes + growths(rig, spec, meshes)
     vals = dissolve(meshes) if any(a.get("appear") for a in spec["anims"].values()) else []
     if vals and "embers" in spec:
         vals.append(embers(rig, spec, meshes))
@@ -2701,7 +2979,7 @@ def render_animal(name, spec, tmp):
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
-        f.write('{"frame": %d, "feet": %d}' % (frame, feet))
+        f.write('{"frame": %d, "feet": %d, "full": %s}' % (frame, feet, "true" if sup > 1 else "false"))
     sc = bpy.context.scene
     only = os.environ.get("ANIM_ONLY")
     dirs = [int(d) for d in os.environ["ANIM_DIRS"].split(",")] if "ANIM_DIRS" in os.environ else DIRS
@@ -2730,6 +3008,7 @@ def render_animal(name, spec, tmp):
                 frames += [frames[-1]] * a["hold"]
         for d in dirs:
             pivot.rotation_euler = (0, 0, off - math.radians(d))
+            pivot.location = (0, 0, 0)
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for k, f in enumerate(frames):
                 if "md5" in a:
@@ -2744,13 +3023,22 @@ def render_animal(name, spec, tmp):
                     animal_pose(rig, a["pose"], k / len(frames))
                 for tk in TICKS:
                     tk(k, len(frames))
+                if "fall" in a:         # T138: a death the model has no clip for: the body rolls or topples about its own
+                    ax, deg, n = a["fall"]      # axis ("x" its side: over forward; "y" its length: onto its back) over n
+                    t = deg * ease(min(1.0, k / n))     # frames, put back on the floor every frame
+                    pivot.rotation_euler = (math.radians(t) if ax == "x" else 0, math.radians(t) if ax == "y" else 0,
+                                            off - math.radians(d))
+                    pivot.location = (0, 0, 0)
+                    bpy.context.view_layer.update()
+                    pivot.location.z = -world_bbox(meshes)[0].z
                 for v in vals:          # T113: Appear fades in through the noise; every other clip whole
                     v.outputs[0].default_value = (0.22 + 0.62 * k / max(1, len(frames) - 3)) if a.get("appear") else 9.0
                 bpy.context.view_layer.update()
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
-                strip.paste(Image.open(p), (k * frame, 0))
-            strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
+                strip.paste(shrink(Image.open(p), sup), (k * frame, 0))
+            if sup == 1:        # T138: a 2x set keeps its colours (256 banded its shading)
+                strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
             strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)
         print(name, anim, "%d frames x %d dirs" % (len(frames), len(dirs)), flush=True)
 

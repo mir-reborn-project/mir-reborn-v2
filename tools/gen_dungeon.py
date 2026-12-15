@@ -244,7 +244,8 @@ FLOORS = [
         "size": (150, 150), "rooms": 24, "room_w": (9, 20), "room_h": (8, 16),
         "run_w": (2, 6), "loops": 0.50, "dead_ends": 14, "dens": 10, "vents": 30,
         "target": (180, 340), "spawn": (0.006, 0.032), "torch": 0.20,
-        "kinds": {"a": ("ashen", 3), "c": ("cub", 2)}, "gauntlet": ["ashen", "cub"], "gauntlet_n": 8,
+        # T138: the Warrens' own below the first floor; the Ashen Fox stays first (the Foxes' Hearth's elite)
+        "kinds": {"a": ("ashen", 2), "k": ("gnawer", 3)}, "gauntlet": ["gnawer", "ashen"], "gauntlet_n": 8,
         "up": ("warrens", "v"), "down": ("warrens_3", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # T133 floor 3: the warmest floor, ember vents everywhere, more elites
@@ -252,7 +253,7 @@ FLOORS = [
         "size": (150, 150), "rooms": 22, "room_w": (10, 21), "room_h": (9, 17),
         "run_w": (2, 6), "loops": 0.45, "dead_ends": 12, "dens": 9, "vents": 70,
         "target": (180, 340), "spawn": (0.007, 0.035), "torch": 0.25,
-        "kinds": {"a": ("ashen", 3), "c": ("cub", 2)}, "gauntlet": ["ashen", "cub"], "gauntlet_n": 10,
+        "kinds": {"x": ("cinder_gnawer", 3), "k": ("gnawer", 2)}, "gauntlet": ["cinder_gnawer", "gnawer"], "gauntlet_n": 10,   # T138
         "up": ("warrens_2", "v"), "down": ("warrens_den", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # floor 1 of the Hollow Deep: the Barrow Passage (was hand-made); its door is Saltmere's `E`
@@ -270,7 +271,7 @@ FLOORS = [
         "size": (150, 150), "rooms": 26, "room_w": (9, 20), "room_h": (8, 16),
         "run_w": (2, 5), "loops": 0.35, "dead_ends": 14, "dens": 10, "vents": 0,
         "target": (180, 340), "spawn": (0.006, 0.030), "torch": 0.17,
-        "kinds": {"w": ("barrow", 3), "g": ("gloom", 2)}, "gauntlet": ["barrow", "gloom"], "gauntlet_n": 8,
+        "kinds": {"q": ("chitter", 3), "w": ("barrow", 2)}, "gauntlet": ["chitter", "barrow"], "gauntlet_n": 8,   # T138
         "up": ("hollow", "v"), "down": ("hollow_3", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # floor 3: flooded galleries (`~` water to go round), the darkest, more elites at the way down
@@ -278,7 +279,7 @@ FLOORS = [
         "size": (150, 150), "rooms": 24, "room_w": (10, 21), "room_h": (9, 17),
         "run_w": (2, 6), "loops": 0.40, "dead_ends": 12, "dens": 9, "vents": 0, "pools": 30,
         "target": (180, 340), "spawn": (0.007, 0.034), "torch": 0.08,
-        "kinds": {"w": ("barrow", 3), "g": ("gloom", 2)}, "gauntlet": ["barrow", "gloom"], "gauntlet_n": 10,
+        "kinds": {"j": ("crawler", 3), "m": ("grubber", 2)}, "gauntlet": ["crawler", "grubber"], "gauntlet_n": 10,   # T138
         "up": ("hollow_2", "v"), "down": ("hollow_4", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # T133 floor 4: flooded galleries under a drowned church, the deepest and darkest
@@ -286,7 +287,7 @@ FLOORS = [
         "size": (150, 150), "rooms": 22, "room_w": (11, 22), "room_h": (10, 18),
         "run_w": (2, 6), "loops": 0.40, "dead_ends": 10, "dens": 8, "vents": 0, "pools": 52,
         "target": (180, 340), "spawn": (0.007, 0.036), "torch": 0.06,
-        "kinds": {"w": ("barrow", 3), "g": ("gloom", 2)}, "gauntlet": ["barrow", "gloom"], "gauntlet_n": 12,
+        "kinds": {"m": ("grubber", 3), "j": ("crawler", 2)}, "gauntlet": ["grubber", "crawler"], "gauntlet_n": 12,   # T138: its toughest leads
         "up": ("hollow_3", "v"), "down": ("hollow_chamber", "u"), "up_name": "Up", "down_name": "Down",
     },
 ]

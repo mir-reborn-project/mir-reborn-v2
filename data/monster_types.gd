@@ -9,6 +9,8 @@
 #   level                monster level, scales XP (XP_LEVEL)
 #   xp                   experience for a kill (default: hp / 2)
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
+#   tell                 seconds of wind-up before a bite (TELL's time otherwise)
+#   sound                whose cry and death it uses (data/sounds.gd "cry_<x>", "death_<x>"; its own id otherwise)
 #   resist               T124 (SKILLS.md section 6): a multiplier per status, missing = 1. "poison", "bleed",
 #                        "scorch" the damage (0 = immune); "chill" how much slower; "chill_time" how long;
 #                        "freeze" 0 = never freezes (bosses never do, whatever this says)
@@ -65,6 +67,17 @@ const TYPES := {
 		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(1.0, 0.5, 0.35), "boss": true,
 		"resist": {"scorch": 0.5, "chill_time": 1.5, "chill": 0.5, "freeze": 0.0},
 	},
+	# T138: the Warrens' own below the Upper Runs (render_chars.py "rat", CC0): quick biters with a short tell.
+	"gnawer": {
+		"level": 4, "name": "Ash Gnawer", "set": "rat", "hp": 46, "dmg": [2, 5], "move": 0.45, "attack": 1.4, "tell": 0.4,
+		"aggro": 5, "respawn": 30.0, "scale": 1.0, "tint": Color(1, 1, 1), "sound": "fox",
+		"resist": {"scorch": 0.75},
+	},
+	"cinder_gnawer": {     # the Cinder Galleries' toughest: bigger, scorched
+		"level": 5, "name": "Cinder Gnawer", "set": "rat", "hp": 62, "dmg": [3, 6], "move": 0.45, "attack": 1.4, "tell": 0.42,
+		"aggro": 5, "respawn": 30.0, "scale": 1.2, "tint": Color(1.0, 0.78, 0.62), "sound": "fox",
+		"resist": {"scorch": 0.5, "chill_time": 1.5},
+	},
 	# The Hollow Deep: about 1.6x HP and damage, tinted blue-green, more XP.
 	"gloom": {
 		"level": 9, "name": "Gloomfox", "hp": 64, "dmg": [3, 6], "move": 0.5, "attack": 1.5, "xp": 40,
@@ -78,6 +91,22 @@ const TYPES := {
 	"pup": {
 		"level": 7, "name": "Hollow Pup", "hp": 24, "dmg": [2, 3], "move": 0.4, "attack": 1.0, "xp": 20,
 		"aggro": 4, "respawn": -1.0, "scale": 0.75, "tint": Color(0.5, 0.85, 0.8),
+	},
+	# T138: the Hollow Deep's own below the Barrow Passage (render_chars.py "squirrel", "limule", "mudeater", CC0).
+	"chitter": {           # the Ossuary
+		"level": 10, "name": "Marrow Chitter", "set": "squirrel", "hp": 58, "dmg": [4, 8], "move": 0.45, "attack": 1.3, "xp": 45,
+		"tell": 0.4, "aggro": 5, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1), "sound": "skeleton",
+		"resist": {"poison": 0.0, "bleed": 0.0},
+	},
+	"crawler": {           # the Drowned Crypts and the Sunken Nave: slow, hard-shelled
+		"level": 11, "name": "Brine Crawler", "set": "limule", "hp": 80, "dmg": [4, 9], "move": 0.8, "attack": 1.6, "xp": 55,
+		"tell": 0.55, "aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1),
+		"resist": {"chill": 0.5, "bleed": 0.5},
+	},
+	"grubber": {           # the Crypts and the Nave, the Sunken Nave's toughest
+		"level": 12, "name": "Silt Grubber", "set": "mudeater", "hp": 96, "dmg": [6, 11], "move": 0.75, "attack": 1.6, "xp": 65,
+		"tell": 0.5, "aggro": 5, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1),
+		"resist": {"poison": 0.5},
 	},
 	"hollow_mother": {
 		"level": 12, "name": "Vael, the Hollow Mother", "hp": 450, "dmg": [3, 8], "move": 0.7, "attack": 1.6, "xp": 400,

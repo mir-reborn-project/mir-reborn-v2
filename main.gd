@@ -2377,7 +2377,7 @@ func update_hero(delta: float) -> void:
 
 func kill_monster(m: Dictionary, loot := true) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
-	sound.play("death_" + str(m["type"]), m["pos"])
+	sound.play("death_" + str(mt.get("sound", m["type"])), m["pos"])     # T138: "sound" reuses another kind's
 	m["alive"] = false
 	stones.clear(m)   # T124: no chill or tint on a corpse
 	if loot and not hero_dead:
@@ -2900,7 +2900,7 @@ func update_monsters(delta: float) -> void:
 			continue
 		if not hero_dead and dist <= 1:
 			if not m["engaged"]:
-				sound.play("cry_" + str(m["type"]), pos)
+				sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			m["engaged"] = true
 			if m["atk_t"] <= 0.0 and not m["biting"]:
 				start_tell(m, d)
@@ -2909,7 +2909,7 @@ func update_monsters(delta: float) -> void:
 				var p := path_to(pos, player)
 				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
 					m["engaged"] = true
-					sound.play("cry_" + str(m["type"]), pos)
+					sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			var goal: Vector2i = at if m["engaged"] else m["home"]
 			if m["move_t"] <= 0.0 and pos != goal:
 				var mv := float(mt["move"]) * (2.0 if float(m.get("slow_t", 0.0)) > 0.0 else 1.0) * stones.slow(m)   # the hands' slow; chill (T124)

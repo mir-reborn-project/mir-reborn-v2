@@ -160,6 +160,7 @@ func run() -> void:
 	g.inv.boss_kills.erase("gym_chamber")
 	generated_floors()
 	landmarks_placed()
+	floor_kinds()
 
 # T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
 func generated_floors() -> void:
@@ -334,6 +335,44 @@ func surveyor_rules(id: String, rows: Array) -> void:
 						n += 1
 			crowd = maxi(crowd, n)
 	check(thin == 0 and islands == 0 and crowd <= 5, "%s: no rock thinner than 3 (%d tiles), no island under 40 tiles (%d), no crowd (at most %d within 4 of a monster)" % [id, thin, islands, crowd])
+
+
+# T138: each floor's kinds (the first floors keep theirs; the dungeons' own below them), every kind on a floor with a
+# packed set (Idle, Run, Attack, Death in 8 directions), and the last floor of each dungeon led by its toughest kind.
+const KINDS := {
+	"warrens": ["ashen", "cub"], "warrens_2": ["ashen", "gnawer"], "warrens_3": ["cinder_gnawer", "gnawer"],
+	"hollow": ["gloom", "pup"], "hollow_2": ["chitter", "barrow"], "hollow_3": ["crawler", "grubber"],
+	"hollow_4": ["grubber", "crawler"],
+}
+
+
+func floor_kinds() -> void:
+	var MT = load("res://data/monster_types.gd")
+	var SP = load("res://data/sprites.gd")
+	for id: String in KINDS:
+		var have: Array = g.world.Dungeons.FLOORS[id]["spawns"].values()
+		have.sort()
+		var want: Array = (KINDS[id] as Array).duplicate()
+		want.sort()
+		check(have == want, "%s: its kinds %s" % [id, have])
+		for k: String in have:
+			var set_id: String = MT.TYPES[k].get("set", "fox")
+			var miss := 0
+			for a in ["Idle", "Run", "Attack", "Death"]:
+				for d in 8:
+					if not SP.SPRITES.get(set_id, {}).has("%s_%03d" % [a, d * 45]):
+						miss += 1
+			check(miss == 0, "%s: %s's set %s packed (%d sheets missing)" % [id, k, set_id, miss])
+	for last: String in ["warrens_3", "hollow_4"]:
+		var dungeon: String = last.split("_")[0]
+		var toughest := ""
+		for id: String in KINDS:
+			if id.begins_with(dungeon):
+				for k: String in KINDS[id]:
+					if toughest == "" or int(MT.TYPES[k]["hp"]) > int(MT.TYPES[toughest]["hp"]):
+						toughest = k
+		var lead: String = g.world.Dungeons.FLOORS[last]["gauntlet"]["kinds"][0]
+		check(lead == toughest and KINDS[last][0] == toughest, "%s is led by the %s's toughest kind, %s" % [last, dungeon, toughest])
 
 
 # T137: every landmark (gen_dungeon.py LANDMARKS) placed and reached from the start, two or more in each dungeon; walking

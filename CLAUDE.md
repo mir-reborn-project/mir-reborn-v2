@@ -622,6 +622,18 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (`main.landmarks`, ticked in `_process`): the banner shows name and lore on walking in, a chest opens beside the hero, a roll
   from `data/items.gd` `CHESTS` (refills after `floor_respawn`, not saved). `floors.gd` `landmarks_placed`; shots
   `tools/tests/t137_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080).
+- The dungeons' own monsters (T138): CDmir's CC0 models (`render_chars.py` `ANIMALS` `rat`, `squirrel`, `limule`,
+  `mudeater`; `tiles/CREDITS.md`) through the `animal` stage, their old materials rebuilt on their own images (`"uv"`: the
+  mesh's UV map), graded (`coat_grade` now skips a flat colour; a `"tint"` goes on after the grade), the limule's and the
+  mudeater's deaths made in code (`"fall"`: (axis, degrees, frames), the body rolled or toppled on the pivot and put back on
+  the floor each frame); `CHAR_GREY=1` renders flat grey (the target panel), `CHAR_OUT` renders a draft outside
+  `chars_raw` (which `pack_sprites.py` packs whole). `data/monster_types.gd`: `gnawer` the Ash Gnawer (the Deep Runs, with
+  the Ashen Fox, which stays the floor's first kind for the Foxes' Hearth's elite), `cinder_gnawer` (the Cinder Galleries'
+  toughest: the rat set at 1.2, ember tint), `chitter` the Marrow Chitter (the Ossuary, with Barrow Bones), `crawler` the
+  Brine Crawler and `grubber` the Silt Grubber (the Crypts and the Nave, the Nave led by the grubber); a type's `"tell"` and
+  `"sound"` (whose cry and death: `main.gd` `kill_monster`, `update_monsters`). The first floors keep their kinds;
+  `gen_dungeon.py` `FLOORS` `"kinds"`/`"gauntlet"` (the guardian before `>` is the gauntlet's highest-HP kind).
+  `floors.gd` `floor_kinds`; shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080).
 - The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
   with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
   Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:

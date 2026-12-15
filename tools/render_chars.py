@@ -33,7 +33,7 @@ import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
-OUT = os.path.join(CACHE, "chars_raw")   # raw strips; tools/pack_sprites.py packs them into sprites/
+OUT = os.environ.get("CHAR_OUT") or os.path.join(CACHE, "chars_raw")   # raw strips; tools/pack_sprites.py packs them into sprites/ (T138: CHAR_OUT for a draft)
 UAL_URL = "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip"
 UAL_GLB = os.path.join(CACHE, "ual", "Animation Library[Standard]", "Godot", "AnimationLibrary_Godot_Standard.glb")
 # T41: a CC0 figure with its own rig and clips (Quaternius "LowPoly RPG Characters")
@@ -1705,6 +1705,47 @@ ANIMALS["fox"] = dict(
            "Appear": {"clip": "IDLE", "step": 1, "count": 14, "appear": True}})
 
 
+# T138: the dungeons' own monsters, CDmir's (Čestmír Dammer, www.kelgar.org) CC0 models on OpenGameArt, rigged and
+# animated with their textures packed (the squirrel's beside its .blend in the zip). Their old materials hold no texture
+# nodes, so `apply_textures` rebuilds them on their images ("uv": the mesh's UV map). Real size by "ref"; every one faces
+# -Y. The game's names are data/monster_types.gd's, never the files'.
+ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinder Galleries; 0.6 m at the back
+    "blend": "rat_2.blend", "frame": 256, "feet": 160, "ref": (["Body"], "z", 0.6), "fwd": (0, -1), "ref_action": "Stand",
+    "tex": {"body": "rat-body", "head": "rat-head", "head.001": (0.03, 0.02, 0.02), "Teeth": (0.62, 0.56, 0.44)},
+    "hide": ["Hair"], "grade": (0.5, 0.7, 0.85),       # draft 1: the pink tail and ears muted
+    "anims": {"Idle": {"clip": "Idle.001", "step": 6}, "Run": {"clip": "Run", "step": 1},
+              "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
+              "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3}},
+}
+ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
+    "blend": "squirrel/squirrel-anim.blend", "zip": "undeadsquirrell.zip", "frame": 256, "feet": 160,
+    "ref": (["Squirrel"], "z", 0.9), "fwd": (0, -1), "ref_action": "Stand", "uv": "UV-Head",
+    "tex": {"Body": "Body", "Head": "Head", "Ear-Hair": "Head"},
+    "grade": (0.5, 0.25, 0.55), "tint": (0.8, 0.82, 0.72),     # draft 1 "a healthy red squirrel": rotted, grey-brown
+    "anims": {"Idle": {"clip": "Idle.002", "step": 3}, "Run": {"clip": "Run", "step": 1},
+              "Attack": {"clip": "Attack.000", "step": 2, "to_end": True},
+              "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3}},
+}
+ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken Nave; 2.2 m nose to tail spike
+    "blend": "limule-final.blend", "frame": 256, "feet": 160, "ref": (["Limule-Predator"], "y", 2.2), "fwd": (0, -1),
+    "ref_action": "Idle", "tex": {"Material": "lim_tex_by_designandshine-ch.png"}, "grade": (0.5, 0.5, 0.8),   # no purple
+    "anims": {"Idle": {"clip": "Idle", "n": 12, "pose": {"loc": {"IK_tail": (1.2, 0, 0)}, "wave": "look"}},   # a still pose: the tail sways
+              "Run": {"clip": "Forward", "step": 2},
+              "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
+              "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3}},     # its OnBack starts flipped
+}
+ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and the Sunken Nave; 1.75 m stood straight
+    "blend": "mudeater.blend", "frame": 256, "feet": 160, "ref": (["Body"], "z", 1.75), "fwd": (0, -1),
+    "ref_action": "Stand", "uv": "UVTex", "hide": ["MHJaw"],
+    "tex": {"MmudeaterSkin.001": "caucasian-male-young.png.001", "MmudeaterShortsleeveMat": "shirt", "Bags": "Bags",
+            "Hair": "hair-color.png.001"},
+    "grade": (0.5, 0.3, 0.6), "tint": (0.72, 0.75, 0.64),      # draft 1 "a young man in a T-shirt": grey with silt
+    "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
+              "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
+              "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3}},   # no clip for it
+}
+
+
 def reshape(meshes, shape):
     """T113b: the low-poly fox given a fox's shape before the rig moves it (rest coordinates, 0-1 over the mesh's
     bounds like Generated): "ears" (from, k) stretches everything above a height upward; "bulk" [(y, half width,
@@ -1771,7 +1812,9 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
     for o in meshes:
         for slot in o.material_slots:
             nt = slot.material.node_tree
-            img = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+            img = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
+            if img is None:         # T138: a flat colour (the rat's teeth and eyes) is left as it is
+                continue
             bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
             hsv = nt.nodes.new("ShaderNodeHueSaturation")
             hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = h, s, v
@@ -2033,9 +2076,12 @@ def tint_materials(meshes, rgb):
                     nt.links.new(n.outputs["Color"], mix.inputs["A"])
 
 
-def apply_textures(tex):
+def apply_textures(tex, uv_name="UVMap"):
     """The old materials carry no texture nodes: rebuild each as a Principled shader on its image
-    (or a flat colour), through the mesh's "UVMap"."""
+    (or a flat colour), through the mesh's UV map ("UVMap" unless the spec's "uv" names another, T138).
+    CHAR_GREY=1 (T138, PLAN's "Art cards" target panel): every material one flat grey, outline and mass only."""
+    if os.environ.get("CHAR_GREY"):
+        tex = {name: (0.5, 0.5, 0.5) for name in tex}
     for name, src in tex.items():
         m = bpy.data.materials[name]
         m.use_nodes = True
@@ -2049,7 +2095,7 @@ def apply_textures(tex):
             img = nt.nodes.new("ShaderNodeTexImage")
             img.image = bpy.data.images[src]
             uv = nt.nodes.new("ShaderNodeUVMap")
-            uv.uv_map = "UVMap"
+            uv.uv_map = uv_name
             nt.links.new(uv.outputs["UV"], img.inputs["Vector"])
             nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
         else:
@@ -2643,11 +2689,11 @@ def render_animal(name, spec, tmp):
             bpy.data.images.remove(bpy.data.images["skeli"])
         img = bpy.data.images.load(os.path.join(MD5_DIR, "skin.png"))
         img.name = "skeli"
-    apply_textures(spec["tex"])
-    if "tint" in spec:
-        tint_materials(meshes, spec["tint"])
-    if "grade" in spec:
+    apply_textures(spec["tex"], spec.get("uv", "UVMap"))
+    if "grade" in spec and not os.environ.get("CHAR_GREY"):
         coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"), spec.get("marks"))
+    if "tint" in spec and not os.environ.get("CHAR_GREY"):      # T138: after the grade, so the texture is tinted, then graded
+        tint_materials(meshes, spec["tint"])
     TICKS.clear()
     if "shape" in spec:
         reshape(meshes, spec["shape"])
@@ -2730,6 +2776,7 @@ def render_animal(name, spec, tmp):
                 frames += [frames[-1]] * a["hold"]
         for d in dirs:
             pivot.rotation_euler = (0, 0, off - math.radians(d))
+            pivot.location = (0, 0, 0)
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for k, f in enumerate(frames):
                 if "md5" in a:
@@ -2744,6 +2791,14 @@ def render_animal(name, spec, tmp):
                     animal_pose(rig, a["pose"], k / len(frames))
                 for tk in TICKS:
                     tk(k, len(frames))
+                if "fall" in a:         # T138: a death the model has no clip for: the body rolls or topples about its own
+                    ax, deg, n = a["fall"]      # axis ("x" its side: over forward; "y" its length: onto its back) over n
+                    t = deg * ease(min(1.0, k / n))     # frames, put back on the floor every frame
+                    pivot.rotation_euler = (math.radians(t) if ax == "x" else 0, math.radians(t) if ax == "y" else 0,
+                                            off - math.radians(d))
+                    pivot.location = (0, 0, 0)
+                    bpy.context.view_layer.update()
+                    pivot.location.z = -world_bbox(meshes)[0].z
                 for v in vals:          # T113: Appear fades in through the noise; every other clip whole
                     v.outputs[0].default_value = (0.22 + 0.62 * k / max(1, len(frames) - 3)) if a.get("appear") else 9.0
                 bpy.context.view_layer.update()

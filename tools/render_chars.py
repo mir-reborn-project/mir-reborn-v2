@@ -1809,12 +1809,14 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
     the back (Generated y: 0 at the nose), and a photographed pile's grain laid over it ("fur": its luminance about
     its mean, overlay and bump)."""
     h, s, v = grade
+    seen = set()
     for o in meshes:
         for slot in o.material_slots:
             nt = slot.material.node_tree
             img = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
-            if img is None:         # T138: a flat colour (the rat's teeth and eyes) is left as it is
-                continue
+            if img is None or slot.material.name in seen:   # T138: a flat colour (the rat's teeth) left as it is; a
+                continue                                    # material several meshes share graded once, not once each
+            seen.add(slot.material.name)
             bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
             hsv = nt.nodes.new("ShaderNodeHueSaturation")
             hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = h, s, v
@@ -2059,8 +2061,12 @@ def world_bbox(meshes):
 def tint_materials(meshes, rgb):
     """Multiplies every image texture by a colour (the rook's blue-black)."""
     lin = tuple(c ** 2.2 for c in rgb)
+    seen = set()
     for o in meshes:
         for slot in o.material_slots:
+            if slot.material.name in seen:      # T138: a material several meshes share is tinted once, not once each
+                continue
+            seen.add(slot.material.name)
             nt = slot.material.node_tree
             for n in list(nt.nodes):
                 if n.type == "TEX_IMAGE":

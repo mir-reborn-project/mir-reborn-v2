@@ -73,13 +73,14 @@ HOLLOW_LOOK = {    # the Barrow Passage: packed earth and grave slabs
     "torch": ((1.0, 0.74, 0.48), 280, 0.9), "glow_kinds": [], "glow_light": (0.6, 0.9, 0.85), "glow_chance": 0.0,
     "decals": (["crack", "bones", "rubble", "roots"], 0.08),
 }
-OSSUARY_LOOK = dict(HOLLOW_LOOK, ground="dust", span=2.36, ambient=(0.19, 0.19, 0.2),   # dust and bones
+OSSUARY_LOOK = dict(HOLLOW_LOOK, ground="dust", span=2.36, ambient=(0.24, 0.24, 0.25),   # dust and bones
                     grade=grade(0.7, 1.06, 1.02, (1.0, 0.98, 0.95), 0.58), rock_tint=(1.42, 1.4, 1.34),
                     torch=((1.0, 0.78, 0.52), 280, 0.9), decals=(["bones", "bones", "crack", "rubble"], 0.14))
-CRYPTS_LOOK = dict(HOLLOW_LOOK, ground="flags", span=1.9, ambient=(0.2, 0.23, 0.28),   # wet flags and black water
+CRYPTS_LOOK = dict(HOLLOW_LOOK, ground="flags", span=1.9, ambient=(0.19, 0.215, 0.245),   # wet flags and black water
+# (T136: each Hollow floor darker than the one above it, as T73 set it and `dungeon2.gd` checks)
                    grade=grade(0.74, 1.1, 1.0, (0.88, 1.0, 1.04), 0.6), rock_tint=(1.2, 1.3, 1.32),
                    torch=((1.0, 0.72, 0.46), 300, 1.0), decals=(["crack", "bones", "rubble"], 0.08))
-NAVE_LOOK = dict(HOLLOW_LOOK, ground="saltflags", span=2.26, ambient=(0.21, 0.24, 0.28),   # salt-crusted flags, standing water
+NAVE_LOOK = dict(HOLLOW_LOOK, ground="saltflags", span=2.26, ambient=(0.185, 0.21, 0.24),   # salt-crusted flags, standing water
                  grade=grade(0.68, 1.08, 1.02, (0.92, 1.0, 1.05), 0.6), rock_tint=(1.45, 1.5, 1.5),   # (T133's Surveyor: lifted)
                  torch=((1.0, 0.76, 0.5), 300, 1.0), decals=(["salt", "crack", "rubble"], 0.1))
 # Clutter by room kind (owner: "Clutter and set pieces"; render_props3d.py T136): a den's nest and bones, a run's rubble,

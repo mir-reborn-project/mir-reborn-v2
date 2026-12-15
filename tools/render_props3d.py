@@ -3459,10 +3459,12 @@ def skull(root, mat, dark, at, yaw, pitch=0.0, roll=0.0, s=1.0):
          sides=8, flat=1.3, floor=0.0004)
 
 
-def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty=False, out=0.14):
+def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty=False, out=0.14, shape=None):
     """T107b: bones heaped R m round, H m high: a core under layers of limb bones lying along its slopes (the lowest
-    browner, some stuck out), ribs, skulls on and in it, broken bits round its foot. Returns the core's height."""
-    hgt = mound("core", root, core, nrng, R, H, 0.3)
+    browner, some stuck out), ribs, skulls on and in it, broken bits round its foot. Returns the core's height.
+    T107c: `shape` = (hgt, spot) lays them on a core of another shape the caller built (render_rocks.py bone_wall's heap
+    against a wall): hgt(x, y) its height, spot(rng, kind) a place on it ("bits" round its foot)."""
+    hgt = shape[0] if shape else mound("core", root, core, nrng, R, H, 0.3)
     bone, old = bone_mat(), old_bone_mat()
     if dirty:                            # T107b (art lead: "glow in the dark"): a big heap's bones dirtied to the floor's tone
         bone = tinted_mat("bone_heap", "lambis_shell", (0.82, 0.75, 0.62), 0.8, grey=0.8, stain=0.6, stain_scale=22,
@@ -3470,8 +3472,11 @@ def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty
         old = tinted_mat("bone_heap_old", "lambis_shell", (0.58, 0.51, 0.4), 0.8, grey=0.75, stain=0.65, stain_scale=22)
     dark = flat_mat("socket", (0.018, 0.015, 0.012), 1.0)
     for k in range(n_long):
-        rr, a = R * 1.05 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
-        x, y = rr * math.cos(a), rr * math.sin(a)
+        if shape:
+            x, y = shape[1](rng, "long")
+        else:
+            rr, a = R * 1.05 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+            x, y = rr * math.cos(a), rr * math.sin(a)
         L = rng.choice((0.44, 0.38, 0.32, 0.26, 0.24, 0.2, 0.14)) * rng.uniform(0.9, 1.08)   # femur .. finger-short
         yaw = rng.uniform(0, math.tau)
         rb = rng.uniform(0.013, 0.017) * (0.75 if L < 0.2 else 1.0)
@@ -3484,25 +3489,37 @@ def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty
             ends[1] = (ends[1][0], ends[1][1], ends[1][2] + rng.uniform(0.08, 0.2) * min(1.0, H / 0.3))
         bone_between(root, old if k < n_long * 0.4 else bone, rng, ends[0], ends[1], rb)
     for k in range(n_rib):
-        rr, a = R * 1.1 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
-        x, y = rr * math.cos(a), rr * math.sin(a)
+        if shape:
+            x, y = shape[1](rng, "rib")
+        else:
+            rr, a = R * 1.1 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+            x, y = rr * math.cos(a), rr * math.sin(a)
         rib(root, bone if k % 3 else old, rng, (x, y), rng.uniform(0.09, 0.14), 0.0, 0.0, z0=hgt(x, y) + 0.004)
     for k in range(n_skull):
-        rr, a = R * (0.25 + 0.6 * rng.random()), rng.uniform(0, math.tau)
-        x, y = rr * math.cos(a), rr * math.sin(a)
+        if shape:
+            x, y = shape[1](rng, "skull")
+        else:
+            rr, a = R * (0.25 + 0.6 * rng.random()), rng.uniform(0, math.tau)
+            x, y = rr * math.cos(a), rr * math.sin(a)
         sk = rng.uniform(0.78, 1.08)     # T107b (art lead): sizes, poses and depths vary (on its side, face down, half in)
         skull(root, bone if k % 2 == 0 else old, dark, (x, y, hgt(x, y) - rng.uniform(0.02, 0.07) * sk), rng.uniform(0, math.tau),
               rng.uniform(-0.9, 0.9), rng.choice((0.0, 0.0, 1.4, -1.5, 3.0)) + rng.uniform(-0.4, 0.4), sk)
     for k in range(n_long // 3):         # vertebrae and knuckles: short thick lumps among the long bones
-        rr, a = R * 0.95 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
-        x, y, yaw = rr * math.cos(a), rr * math.sin(a), rng.uniform(0, math.tau)
+        if shape:
+            (x, y), yaw = shape[1](rng, "vertebra"), rng.uniform(0, math.tau)
+        else:
+            rr, a = R * 0.95 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+            x, y, yaw = rr * math.cos(a), rr * math.sin(a), rng.uniform(0, math.tau)
         z, L = hgt(x, y) + 0.01, rng.uniform(0.03, 0.05)
         tube("vertebra", [(x - L / 2 * math.cos(yaw), y - L / 2 * math.sin(yaw), z), (x, y, z + 0.004),
                           (x + L / 2 * math.cos(yaw), y + L / 2 * math.sin(yaw), z)], [0.016, 0.022, 0.016],
              old if k % 2 else bone, root, sides=8, flat=0.8, floor=0.0004)
     for k in range(n_bits):              # broken bits round its foot
-        rr, a = R * rng.uniform(0.7, 1.35), rng.uniform(0, math.tau)
-        x, y, yaw, L = rr * math.cos(a), rr * math.sin(a), rng.uniform(0, math.tau), rng.uniform(0.03, 0.1)
+        if shape:
+            (x, y), yaw, L = shape[1](rng, "bits"), rng.uniform(0, math.tau), rng.uniform(0.03, 0.1)
+        else:
+            rr, a = R * rng.uniform(0.7, 1.35), rng.uniform(0, math.tau)
+            x, y, yaw, L = rr * math.cos(a), rr * math.sin(a), rng.uniform(0, math.tau), rng.uniform(0.03, 0.1)
         z = hgt(x, y)
         tube("bit", [(x - L / 2 * math.cos(yaw), y - L / 2 * math.sin(yaw), z + 0.002), (x, y, z + 0.005),
                      (x + L / 2 * math.cos(yaw), y + L / 2 * math.sin(yaw), z + 0.002)], [0.005, 0.008, 0.005],

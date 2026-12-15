@@ -30,7 +30,7 @@ import os
 import sys
 import random
 
-MOUTHS = {}     # T107: the dungeons' mouths, render_rocks.py tall_cave: footprint top-left tile -> piece (written into ROCKS)
+MOUTHS = {}     # T107: the dungeons' mouths, render_rocks.py tall_cave (T107c: in a hill, the tall land set and crags): footprint top-left tile -> piece (written into ROCKS)
 
 PROVINCE = "--province" in sys.argv       # T64: draw the 256x256 province on paper, change no data file
 N = 80
@@ -878,30 +878,70 @@ if GAME:
                     big[y + v][x + u] in "!P" for u in range(-3, 4) for v in range(-3, 4)):
                 big[y][x] = "!"
     # the two mouths: a rock face with the cave in it, dirt in front, the return point three tiles south. T107: the face
-    # is render_rocks.py's tall_cave (8 tiles, the opening over its frame tile 4, one row up from the portal); the land
-    # under it is its own ground (no crag block, tree or prop), the piece goes in the map's ROCKS (MOUTHS)
-    cave = TOWN_LIST.rock_feet().get("tall_cave")
-    for (wx, wy), mouth, back in ((WARR, "D", "R"), (HOLL, "F", "E")):
-        for dx in range(-3, 5):
-            for dy in range(-3, 4):
-                if (wx + dx, wy + dy) != (wx, wy) and big[wy + dy][wx + dx] in "^TPrjZ" and dy > -1:
-                    big[wy + dy][wx + dx] = base[wy + dy][wx + dx]
-        if cave:
-            w, d, mask, ox, oy = cave
-            fx, fy = wx - 4, wy - 1
+    # is render_rocks.py's tall_cave (8 tiles, the opening over its frame tile 4, one row up from the portal).
+    # T107c (owner: "The cave door itself looks great but the piece is out in the open and looks unnatural"): the cave
+    # is a door in a long tall face, HILL chained by render_rocks.chain with the tall land set either side and turning
+    # north at its east end (the Hollow Deep's, by the map's west edge, has no run west of the cave). The land behind the
+    # face (up-screen) is the hill's top: the map's own ground (heath, frost grass), not walkable (`'`/`}`, the map's
+    # "impassable_ground"), no tree or prop on it and no crag block within HILL_CLEAR rows of the face (it would stand on
+    # the turf); crags (render_rocks.py CRAGS, by the cave's frame: HILL_CRAGS) stand past both free ends, and the
+    # Warrens' top, out in the heath, gets the province's crag blocks along its open back (the Hollow Deep's runs into
+    # the crags of the map's north edge). The road to the burnt mill, which ran up the hill, goes round its east face.
+    feet = TOWN_LIST.rock_feet()
+    RRm = TOWN_LIST.RR
+    HILL_CLEAR = 5
+    for (wx, wy), mouth, back, top, west, crags in (
+            (WARR, "D", "R", "'", 1, [("crag_d", (-11, -3)), ("crag_c", (10, -10)), ("crag_b", (-9, -7))]),
+            (HOLL, "F", "E", "}", 0, [("crag_c", (-6, -3)), ("crag_d", (12, -11))])):
+        ids = ["tall_end_l"] + ["tall_run_x4"] * west + ["tall_cave", "tall_run_x4", "tall_corner_out", "tall_run_y4", "tall_end_r"]
+        rel = RRm.chain((0, 0), ids)
+        cx, cy = rel[ids.index("tall_cave")][1]
+        fx0, fy0 = wx - 4, wy - 1                     # the cave's frame
+        hill = [(pid, (fx - cx + fx0, fy - cy + fy0)) for pid, (fx, fy) in rel]
+        x0, x1, y0, y1 = hill[0][1][0], hill[-2][1][0], hill[-1][1][1], fy0
+        for y in range(max(0, y0 - 1), y1 + 1):      # the top
+            for x in range(max(0, x0), x1 + 1):
+                if not (big[y][x] == "^" and y < y1 - HILL_CLEAR):
+                    big[y][x] = top
+        for y in range(y1 + 1, y1 + 4):              # nothing standing before the faces
+            for x in range(max(0, x0 - 1), x1 + 3):
+                if big[y][x] in "^TPrjZ{!bc?<":
+                    big[y][x] = base[y][x] if base[y][x] not in "^" else "-"
+        for y in range(max(0, y0 - 1), y1 + 1):
+            for x in range(x1 + 1, x1 + 3):
+                if big[y][x] in "^TPrjZ{!bc?<":
+                    big[y][x] = base[y][x] if base[y][x] not in "^" else "-"
+        if mouth == "D":                             # the mill road round the east face, and the crags along the top's back
+            for y in range(y0 - 4, y0 - 1):
+                for x in range(x0 - 2, x1 - 3):
+                    big[y][x] = "^"
+            way, new = [(wx + 1, wy + 2), (x1 + 3, wy + 2), (x1 + 3, y0 - 6), (wx + 7, y0 - 14)], set()
+            for (ax, ay), (bx, by) in zip(way, way[1:]):
+                for k in range(max(abs(bx - ax), abs(by - ay)) + 1):
+                    t = k / max(1, max(abs(bx - ax), abs(by - ay)))
+                    px, py = round(ax + (bx - ax) * t), round(ay + (by - ay) * t)
+                    for qx, qy in ((px, py), (px + 1, py), (px, py + 1)):
+                        if big[qy][qx] not in "^" + top:
+                            big[qy][qx] = ","
+                            new.add((qx, qy))
+            for y in range(y0 - 12, y0 - 4):         # the old road's end, cut off by the crags, goes back to heath
+                for x in range(x0, x1 + 1):
+                    if big[y][x] == "," and (x, y) not in new:
+                        big[y][x] = "%"
+        lay = hill + [(cid, (fx0 + dx, fy0 + dy)) for cid, (dx, dy) in crags]
+        for pid, (fx, fy) in lay:
+            w, d, mask, ox, oy = feet[pid]
             for k, c in enumerate(mask):
                 x, y = fx + ox + k % w, fy + oy + k // w
-                if c != "." and big[y][x] not in ",DFRE":
+                if c != "." and 0 <= x < PN and 0 <= y < PN and big[y][x] not in ",DFRE" + top:
                     big[y][x] = base[y][x] if base[y][x] not in "^" else "-"
-            MOUTHS[(fx + ox, fy + oy)] = "tall_cave"
-        else:                            # (the piece not rendered yet: T64's blocks)
-            for dx in range(-1, 3):
-                big[wy - 1][wx + dx] = "^"
-            big[wy - 1][wx] = "C"
+            assert fx + ox >= 0 and fy + oy >= 0, ("a hill piece off the map", pid, fx + ox, fy + oy)
+            MOUTHS[(fx + ox, fy + oy)] = pid
         for dy in range(0, 4):
             for dx in range(-1, 2):
                 big[wy + dy][wx + dx] = ","
         big[wy][wx], big[wy + 3][wx] = mouth, back
+        print("  hill at", (wx, wy), "top", (x0, y0), (x1, y1), "pieces", len(lay))
     # the town, as T64c wrote it; its old mouths and rims go
     for y in range(N):
         for x in range(N):

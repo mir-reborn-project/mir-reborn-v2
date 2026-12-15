@@ -315,6 +315,8 @@ SPRITES = {
     "bones": {"theme": "warrens", "type": "decal", "variants": [[("@bones", 1)], [("@bones", 2)]]},
     "ash": {"theme": "warrens", "type": "decal", "variants": [[("@ash", 1)], [("@ash", 2)]]},
     "crack": {"theme": "warrens", "type": "decal", "variants": [[("@crack", 1)], [("@crack", 2)], [("@crack", 3)]]},
+    # T107b (owner): heaped bones, a solid prop against the walls and filling dead ends (gen_dungeon.py `%`)
+    "bonepile": {"theme": "warrens", "type": "prop", "variants": [[("@bonepile", 1)], [("@bonepile", 2)], [("@bonepile", 3)]]},
 }
 
 
@@ -3395,13 +3397,13 @@ def long_bone(root, mat, rng, at, length, yaw, sink, r=0.014, bend=0.04):
     return tube("bone", pts, radii, mat, root, floor=0.0004)
 
 
-def rib(root, mat, rng, at, R, yaw, sink):
-    """A rib: a thin flat curve lying on its side, one end lifted."""
+def rib(root, mat, rng, at, R, yaw, sink, z0=0.0):
+    """A rib: a thin flat curve lying on its side, one end lifted (z0: on a heap)."""
     a0 = rng.uniform(0, math.tau)
     pts, radii = [], []
     for j in range(13):
         a = a0 + j / 12 * 1.9
-        pts.append((at[0] + R * math.cos(a), at[1] + R * 0.8 * math.sin(a), 0.006 - sink + 0.02 * (j / 12) ** 2))
+        pts.append((at[0] + R * math.cos(a), at[1] + R * 0.8 * math.sin(a), z0 + 0.006 - sink + 0.02 * (j / 12) ** 2))
         radii.append(0.0065 * (1 - 0.45 * j / 12))
     return tube("rib", pts, radii, mat, root, sides=6, flat=0.45, floor=0.0004)
 
@@ -3411,37 +3413,122 @@ def bone_mat():
                       bands=((0.012, 0.0, (0.55, 0.5, 0.42), "mul", 0.006),))
 
 
+def old_bone_mat():
+    """T107b: bone long in the dirt: browner, stained darker, for a heap's lower layers."""
+    return tinted_mat("bone_old", "lambis_shell", (0.92, 0.8, 0.6), 0.8, grey=0.5, stain=0.6, stain_scale=22,
+                      bands=((0.012, 0.0, (0.5, 0.44, 0.36), "mul", 0.006),))
+
+
+def bone_between(root, mat, rng, p0, p1, r):
+    """T107b: a limb bone from p0 to p1 (any slope): a shaft swelling to knobbed ends (twice the shaft), a little
+    bowed: long thin shafts alone read as a pile of sticks."""
+    n = 14
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    side = d.cross(Vector((0, 0, 1)))
+    side = side.normalized() if side.length > 1e-4 else Vector((1, 0, 0))
+    bow = rng.uniform(-0.035, 0.035) * d.length
+    pts, radii = [], []
+    for j in range(n + 1):
+        t = j / n
+        end = max(0.0, 1 - min(t, 1 - t) / 0.17)
+        pts.append(tuple(p0 + d * t + side * bow * math.sin(math.pi * t)))
+        radii.append(r * (0.6 + 1.4 * end ** 2.5) * (0.4 if j in (0, n) else 1.0) * rng.uniform(0.95, 1.05))
+    return tube("bone", pts, radii, mat, root, floor=0.0004)
+
+
+def skull(root, mat, dark, at, yaw, pitch=0.0, roll=0.0):
+    """T107b: a skull at real size (19 cm long): the cranium, the face under its front, dark sockets and nose cavity,
+    its jaw gone; turned by yaw, pitched and rolled where it lies on a heap."""
+    rot = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(-pitch, 3, "Y") @ Matrix.Rotation(roll, 3, "X")
+    at = Vector(at)
+
+    def T(x, y, z):
+        return tuple(at + rot @ Vector((x, y, z)))
+
+    def blob(name, x0, x1, z, r, m, flat=0.9, n=9):
+        pts = [T(x0 + (x1 - x0) * j / (n - 1), 0.0, z) for j in range(n)]
+        rad = [max(0.003, r * math.sqrt(max(0.0, 1 - (2 * j / (n - 1) - 1) ** 2))) for j in range(n)]
+        return tube(name, pts, rad, m, root, sides=14, flat=flat, floor=0.0004)
+    blob("cranium", -0.105, 0.075, 0.068, 0.072, mat)
+    blob("face", 0.02, 0.1, 0.035, 0.043, mat, flat=1.0)
+    for sy in (-1, 1):                   # the sockets, set into the face
+        pts = [T(0.088 - 0.012 * j / 4, sy * 0.023, 0.047) for j in range(5)]
+        tube("socket", pts, [0.004, 0.014, 0.016, 0.014, 0.004], dark, root, sides=10, flat=1.0, floor=0.0004)
+    tube("nose", [T(0.103, 0, 0.026), T(0.098, 0, 0.022), T(0.09, 0, 0.02)], [0.003, 0.008, 0.003], dark, root,
+         sides=8, flat=1.3, floor=0.0004)
+
+
+def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core):
+    """T107b: bones heaped R m round, H m high: a core under layers of limb bones lying along its slopes (the lowest
+    browner, some stuck out), ribs, skulls on and in it, broken bits round its foot. Returns the core's height."""
+    hgt = mound("core", root, core, nrng, R, H, 0.3)
+    bone, old = bone_mat(), old_bone_mat()
+    dark = flat_mat("socket", (0.018, 0.015, 0.012), 1.0)
+    for k in range(n_long):
+        rr, a = R * 0.92 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+        x, y = rr * math.cos(a), rr * math.sin(a)
+        L = rng.choice((0.44, 0.38, 0.32, 0.26, 0.24, 0.2, 0.14)) * rng.uniform(0.9, 1.08)   # femur .. finger-short
+        yaw = rng.uniform(0, math.tau)
+        rb = rng.uniform(0.013, 0.017) * (0.75 if L < 0.2 else 1.0)
+        lift = 0.5 * rb + 0.05 * H * k / n_long
+        ends = []
+        for sgn in (-1, 1):
+            ex, ey = x + sgn * L / 2 * math.cos(yaw), y + sgn * L / 2 * math.sin(yaw)
+            ends.append((ex, ey, hgt(ex, ey) + lift))
+        if rng.random() < 0.14:          # stuck out of the heap
+            ends[1] = (ends[1][0], ends[1][1], ends[1][2] + rng.uniform(0.08, 0.2) * min(1.0, H / 0.3))
+        bone_between(root, old if k < n_long * 0.4 else bone, rng, ends[0], ends[1], rb)
+    for k in range(n_rib):
+        rr, a = R * 0.85 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+        x, y = rr * math.cos(a), rr * math.sin(a)
+        rib(root, bone if k % 3 else old, rng, (x, y), rng.uniform(0.09, 0.14), 0.0, 0.0, z0=hgt(x, y) + 0.004)
+    for k in range(n_skull):
+        rr, a = R * (0.25 + 0.6 * rng.random()), rng.uniform(0, math.tau)
+        x, y = rr * math.cos(a), rr * math.sin(a)
+        skull(root, bone if k % 2 == 0 else old, dark, (x, y, hgt(x, y) - 0.02), rng.uniform(0, math.tau),
+              rng.uniform(-0.35, 0.35), rng.uniform(-0.4, 0.4))
+    for k in range(n_long // 3):         # vertebrae and knuckles: short thick lumps among the long bones
+        rr, a = R * 0.95 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
+        x, y, yaw = rr * math.cos(a), rr * math.sin(a), rng.uniform(0, math.tau)
+        z, L = hgt(x, y) + 0.01, rng.uniform(0.03, 0.05)
+        tube("vertebra", [(x - L / 2 * math.cos(yaw), y - L / 2 * math.sin(yaw), z), (x, y, z + 0.004),
+                          (x + L / 2 * math.cos(yaw), y + L / 2 * math.sin(yaw), z)], [0.016, 0.022, 0.016],
+             old if k % 2 else bone, root, sides=8, flat=0.8, floor=0.0004)
+    for k in range(n_bits):              # broken bits round its foot
+        rr, a = R * rng.uniform(0.7, 1.35), rng.uniform(0, math.tau)
+        x, y, yaw, L = rr * math.cos(a), rr * math.sin(a), rng.uniform(0, math.tau), rng.uniform(0.03, 0.1)
+        z = hgt(x, y)
+        tube("bit", [(x - L / 2 * math.cos(yaw), y - L / 2 * math.sin(yaw), z + 0.002), (x, y, z + 0.005),
+                     (x + L / 2 * math.cos(yaw), y + L / 2 * math.sin(yaw), z + 0.002)], [0.005, 0.008, 0.005],
+             old if k % 2 else bone, root, sides=6, floor=0.0004)
+    return hgt
+
+
 def bones_decal(seed):
-    """Bones in the floor's dust: two or three limb bones, ribs, a skull's dome or a jaw, broken bits; pale, stained
-    and dirty where they meet the floor, half sunk into a low drift of dust."""
+    """T107b (owner, on the painted skull and crossbones: "2d and cartoonish"; "small rendered piles of bones"): a
+    small heap of bones in a drift of the floor's dust, a skull on it (two in the second), ~0.7 m round and 12 cm
+    high, low enough to lie under the actors as a decal."""
     root = prop_root("bones", 0)
     rng = random.Random(seed)
     nrng = np.random.default_rng(seed)
-    dust = fade_edge(tinted_mat("dust", FLOOR_PHOTO, (1.12, 1.08, 1.02), 0.95, grey=0.5, stain=0.35, stain_scale=9), 0.04, 0.3, 0.1)
-    mound("dust", root, dust, nrng, 0.4, 0.008, 0.9)
-    bone = bone_mat()
-    for k in range(rng.randint(2, 3)):
-        long_bone(root, bone, nrng, (rng.uniform(-0.18, 0.18), rng.uniform(-0.14, 0.14)), rng.uniform(0.28, 0.44),
-                  rng.uniform(0, math.tau), rng.uniform(0.003, 0.009), r=rng.uniform(0.011, 0.015))
-    for k in range(rng.randint(3, 5)):
-        rib(root, bone, rng, (rng.uniform(-0.2, 0.2), rng.uniform(-0.16, 0.16)), rng.uniform(0.09, 0.13),
-            rng.uniform(0, math.tau), rng.uniform(0.0, 0.004))
-    if seed % 2:                         # a skull's dome, most of it under the dust
-        x0, y0, yaw = rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.05), rng.uniform(0, math.tau)
-        pts = [(x0 + 0.09 * (j / 10 - 0.5) * 2 * math.cos(yaw), y0 + 0.09 * (j / 10 - 0.5) * 2 * math.sin(yaw), 0.012)
-               for j in range(11)]
-        radii = [max(0.004, 0.07 * math.sqrt(max(0.0, 1 - (j / 10 - 0.5) ** 2 * 4))) for j in range(11)]
-        tube("skull", pts, radii, bone, root, sides=14, flat=0.8, floor=0.0004)
-    else:                                # a jaw
-        a0 = rng.uniform(0, math.tau)
-        x0, y0 = rng.uniform(-0.12, 0.12), rng.uniform(-0.1, 0.1)
-        pts = [(x0 + 0.05 * math.cos(a0 + j / 8 * math.pi), y0 + 0.045 * math.sin(a0 + j / 8 * math.pi), 0.004) for j in range(9)]
-        tube("jaw", pts, [0.008] * 9, bone, root, sides=6, flat=0.9, floor=0.0004)
-    for k in range(rng.randint(5, 9)):   # broken bits
-        x, y, yaw, L = rng.uniform(-0.3, 0.3), rng.uniform(-0.22, 0.22), rng.uniform(0, math.tau), rng.uniform(0.03, 0.08)
-        tube("bit", [(x - L / 2 * math.cos(yaw), y - L / 2 * math.sin(yaw), 0.002), (x, y, 0.004),
-                     (x + L / 2 * math.cos(yaw), y + L / 2 * math.sin(yaw), 0.002)], [0.004, 0.007, 0.004], bone, root,
-             sides=6, floor=0.0004)
+    dust = fade_edge(tinted_mat("dust", FLOOR_PHOTO, (0.95, 0.92, 0.88), 0.95, grey=0.3, stain=0.35, stain_scale=9), 0.1, 0.38, 0.1)
+    mound("dust", root, dust, nrng, 0.42, 0.01, 0.9)
+    core = tinted_mat("heapcore", FLOOR_PHOTO, (0.5, 0.46, 0.42), 0.95, grey=0.5, stain=0.4, stain_scale=9)
+    bone_heap(root, rng, nrng, 0.3, 0.1, 12 + 3 * (seed % 2), 5, 2 + seed % 2, 10, core)
+
+
+def bonepile(seed):
+    """T107b (owner: "even larger piles up against walls or blocking off whole dead ends"): a heap of bones ~1.3 m
+    round and ~0.6 m high, a solid prop: a core of dark earth under layers of limb bones, ribs and skulls."""
+    root = prop_root("bonepile", 0)
+    rng = random.Random(seed * 31 + 7)
+    nrng = np.random.default_rng(seed * 31 + 7)
+    dust = fade_edge(tinted_mat("dust", FLOOR_PHOTO, (0.9, 0.86, 0.82), 0.95, grey=0.3, stain=0.35, stain_scale=9), 0.55, 0.8, 0.1)
+    mound("dust", root, dust, nrng, 0.85, 0.02, 0.9)
+    core = tinted_mat("heapcore", FLOOR_PHOTO, (0.4, 0.37, 0.34), 0.95, grey=0.5, stain=0.4, stain_scale=9)
+    R, H = rng.uniform(0.6, 0.7), rng.uniform(0.5, 0.65)
+    bone_heap(root, rng, nrng, R, H, 70, 22, rng.randint(9, 12), 26, core)
 
 
 def ash_decal(seed):
@@ -3486,16 +3573,16 @@ def crack_decal(seed):
     def walk(p, ang, n, w0):
         for j in range(n):
             ang += rng.uniform(-0.55, 0.55)
-            q = (p[0] + 0.035 * math.cos(ang), p[1] + 0.035 * math.sin(ang))
+            q = (p[0] + 0.04 * math.cos(ang), p[1] + 0.04 * math.sin(ang))
             segs.append((p, q, w0 * math.sin(math.pi * (j + 0.5) / n) ** 0.7 + 0.002))
             p = q
         return p
     a = rng.uniform(0, math.pi)
     start = (-0.36 * math.cos(a), -0.3 * math.sin(a))
-    walk(start, a, rng.randint(18, 24), rng.uniform(0.016, 0.024))
+    walk(start, a, rng.randint(17, 21), rng.uniform(0.034, 0.048))   # T107b: wider (was 1.6-2.4 cm)
     for _ in range(rng.randint(0, 1)):
         p0, q0, _w = segs[rng.randint(5, len(segs) - 6)]
-        walk(q0, a + rng.choice((-1, 1)) * rng.uniform(0.5, 0.9), rng.randint(3, 5), 0.007)
+        walk(q0, a + rng.choice((-1, 1)) * rng.uniform(0.5, 0.9), rng.randint(4, 6), 0.016)
 
     def dist(x, y):
         best = (9.0, 0.0)
@@ -3526,12 +3613,12 @@ def crack_decal(seed):
     E = F - 0.1                                  # (inside the holdout as the camera sees it: no strip at its edge)
     quad("deep", [(-E, -E, -0.04), (E, -E, -0.04), (E, E, -0.04), (-E, E, -0.04)], [(0, 0), (1, 0), (1, 1), (0, 1)], deep, root)
     flake = tinted_mat("flake", FLOOR_PHOTO, (1.05, 1.05, 1.05), 0.9, grey=0.6, stain=0.3, stain_scale=30)
-    for k in range(rng.randint(9, 14)):          # the broken lip
+    for k in range(rng.randint(14, 20)):         # the broken lip
         (ax, ay), (bx, by), wd = segs[rng.randrange(len(segs))]
         side = rng.choice((-1, 1))
         nx, ny = -(by - ay), bx - ax
         ln = math.hypot(nx, ny)
-        s = rng.uniform(0.018, 0.045)
+        s = rng.uniform(0.025, 0.06)
         cx, cy = (ax + bx) / 2 + side * nx / ln * (wd + s * 0.5), (ay + by) / 2 + side * ny / ln * (wd + s * 0.5)
         scan(rng.choice(("boulder_01", "rock_07")), (s * 1.4, s, s * 0.35), (cx, cy, 0.0), root,
              math.degrees(math.atan2(by - ay, bx - ax)), (side * rng.uniform(8, 22), rng.uniform(-6, 6)), mat=flake, sink=s * 0.1)
@@ -3543,7 +3630,7 @@ def crack_decal(seed):
 
 
 BUILDERS = {
-    "bones": bones_decal, "ash": ash_decal, "crack": crack_decal,      # T107
+    "bones": bones_decal, "ash": ash_decal, "crack": crack_decal, "bonepile": bonepile,      # T107, T107b
     "pebbles": lambda seed: pebbles_decal(seed, 9, 0.4, 0.04, 0.09), "shells": shells_decal, "wrack": wrack_decal,
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,

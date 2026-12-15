@@ -2035,11 +2035,18 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     off -= 0.08 * smooth((Z - (h[:, None] - 0.15)) / 0.15) ** 2           # the lip rounds over
     if cave:                             # T107: walls, roof and back of the cave: the sheet pushed into the hill
         off = off - CAVE_DEEP * inside
+        # T107b (T107's look: "the arch's bare sheet is smooth beside the scans"): its reveal and walls broken rock,
+        # lumps and ledges strongest round the rim, where the camera sees them
+        rim = np.clip(4 * inside * (1 - inside), 0, 1)
+        crag = wsum(waves(rng, 2, 12, 0.2, 0.9, 0.17), TM, Z) + wsum(waves(rng, 2, 10, 0.06, 0.22, 0.05), TM, Z)
+        off = off + crag * smooth(inside / 0.05) * (0.45 + 0.55 * rim)
     if door:                             # T134: the reveal (an opening) or the passage (a stair) pushed into the wall
         off = off - DOOR_OPEN_DEEP * inside
     XY = P[:, None, :] + N[:, None, :] * (off / U)[..., None]
     V = world(XY[..., 0], XY[..., 1], Z, TILE_M)
     uv = np.stack([np.repeat(phase[:, None], nv, 1), Z / 0.5], -1)      # T99: the scans' stone, ~1 m x 0.5 m a repeat
+    if cave:                             # T107b: the stone runs on into the cave, not stretched over its depth
+        uv = uv + (CAVE_DEEP * inside)[..., None] * np.array([0.6, 1.2])
     # colour: lichen patches, rain streaks, the earth and moss under the turf, the foot (dark, or wet and weedy)
     lich = W * np.clip(wsum(waves(rng, 2, 10, 0.5, 1.8, 1.0), TM, Z) * 1.4 - 0.7, 0, 1)
     streak = W * np.clip(wsum(waves(rng, 1, 8, 0.12, 0.5, 1.0), TM) - 0.4, 0, 1) * (Z / H_M)

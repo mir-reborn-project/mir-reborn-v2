@@ -41,6 +41,9 @@ PACK_GAP = 10          # ... the middles at least this far apart,
 WAY_CLEAR = 4          # ... and at least this far off the way from `<` to `>`, so a route runs past them
 SINGLES = 0.2          # this share of a floor's monsters stand alone, at least SINGLE_GAP from any other
 SINGLE_GAP = 6
+BONE_PILE = "%"        # T107b (owner: "larger piles up against walls or blocking off whole dead ends"): render_props3d.py's
+PILE_ROWS = 4          # heaped bones, a solid prop: they fill a dead end's last PILE_ROWS rows (both lanes)
+WALL_PILES = 8         # ... and this many stand against a wall in the rooms and dens, off the way
 
 # --- the floors (T72, T73): first-draft numbers; every look is the existing dungeon's ---------------------------------
 WARRENS_LOOK = {
@@ -149,6 +152,7 @@ class Floor:
         self.hub = {}        # room -> the tile its runs meet (its core's middle: an uneven room's box middle may be rock)
         self.entrance_up = None
         self.entrance_box = None
+        self.stubs = []      # T107b: the dead ends (x, y, dx, dy, px, py, n)
 
     # -- carving ------------------------------------------------------------------------------------------------
     def inside(self, x, y):
@@ -311,6 +315,7 @@ class Floor:
                     for k in range(1, n + 1):
                         for o in (0, 1):
                             self.carve(x + dx * k + px * o, y + dy * k + py * o)
+                    self.stubs.append((x, y, dx, dy, px, py, n))
                     break
 
     # -- ragged edges ------------------------------------------------------------------------------------------------
@@ -493,7 +498,7 @@ class Floor:
 
     # -- queries --------------------------------------------------------------------------------------------------
     def walkable(self, x, y):
-        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ "
+        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ " + BONE_PILE
 
     def bfs(self, src):
         dist = {src: 0}
@@ -745,6 +750,50 @@ class Floor:
         self.path_len = dist[self.down]
         self.spec_check = True
 
+    def bone_piles(self):
+        """T107b: heaped bones (`%`) at the end of every dead end that holds no monster and no part of the way, and
+        WALL_PILES against walls the camera sees in rooms and dens; never one that cuts any floor off. Its own rng, after
+        the checks, so the floor round them is as it was."""
+        rng = random.Random(self.spec["seed"] + 7107)
+        way = set(self.path(self.up, self.down)) | set(self.gauntlet_path)
+        near = {(x + i, y + j) for x, y in way for i in range(-3, 4) for j in range(-3, 4)}
+        near |= {(sx + i, sy + j) for sx, sy in (self.up, self.down) for i in range(-6, 7) for j in range(-6, 7)}
+        base = len(self.bfs(self.up))
+
+        def put(cells):
+            if not cells or any(c in near or self.g[c[1]][c[0]] != "." for c in cells):
+                return 0
+            for x, y in cells:
+                self.g[y][x] = BONE_PILE
+            if len(self.bfs(self.up)) != base - len(cells):
+                for x, y in cells:
+                    self.g[y][x] = "."
+                return 0
+            base_minus[0] += len(cells)
+            return len(cells)
+        base_minus = [0]
+        for x, y, dx, dy, px, py, n in self.stubs:
+            cells = [(x + dx * k + px * o, y + dy * k + py * o) for k in range(n - PILE_ROWS + 1, n + 1) for o in (0, 1)]
+            if put(cells):
+                base -= len(cells)
+        rooms = list(self.rooms) + list(self.dens)
+        spots = []
+        for x0, y0, x1, y1 in rooms:
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    if self.g[y][x] == "." and (self.rock(x - 1, y) or self.rock(x, y - 1)) and all(
+                            self.g[y + j][x + i] == "." for i, j in ((1, 0), (0, 1), (1, 1), (2, 0), (0, 2), (2, 2))):
+                        spots.append((x, y))
+        rng.shuffle(spots)
+        placed = []
+        for x, y in spots:
+            if len(placed) >= WALL_PILES:
+                break
+            if all(abs(x - a) + abs(y - b) > 12 for a, b in placed) and put([(x, y)]):
+                base -= 1
+                placed.append((x, y))
+        self.piles = base_minus[0]
+
     def rows(self):
         return ["".join(r) for r in self.g]
 
@@ -765,6 +814,7 @@ def make(spec):
             f.start()
             f.spawn()
             f.check()
+            f.bone_piles()
             f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"])
             f.attempt = attempt
             return f
@@ -941,6 +991,7 @@ def gd_floor(f):
         '\t\t"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},',
         '\t\t"grade": %s,' % look["grade"],
         '\t\t"decals": {"floor": [["crack", "bones", "ash"], 0.14]},',
+        '\t\t"props": {"%s": "bonepile"},' % BONE_PILE,                       # T107b
         '\t\t"glow_chance": %s,' % look["glow_chance"],
         '\t\t"torch_chance": %s,' % s["torch"],
         '\t\t"blocks": {"#": {"top": "wall_top", "void": true}},',       # T135: no code-drawn walls, the rock is black

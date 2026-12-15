@@ -75,7 +75,7 @@ const TYPES := {
 	},
 	"cinder_gnawer": {     # the Cinder Galleries' toughest: bigger, scorched
 		"level": 5, "name": "Cinder Gnawer", "set": "rat", "hp": 62, "dmg": [3, 6], "move": 0.45, "attack": 1.4, "tell": 0.42,
-		"aggro": 5, "respawn": 30.0, "scale": 1.2, "tint": Color(1.0, 0.78, 0.62), "sound": "fox",
+		"aggro": 5, "respawn": 30.0, "scale": 1.2, "tint": Color(0.82, 0.6, 0.48), "sound": "fox",
 		"resist": {"scorch": 0.5, "chill_time": 1.5},
 	},
 	# The Hollow Deep: about 1.6x HP and damage, tinted blue-green, more XP.

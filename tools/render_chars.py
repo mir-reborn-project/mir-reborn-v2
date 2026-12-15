@@ -1713,6 +1713,11 @@ ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinde
     "blend": "rat_2.blend", "frame": 256, "feet": 160, "ref": (["Body"], "z", 0.6), "fwd": (0, -1), "ref_action": "Stand",
     "tex": {"body": "rat-body", "head": "rat-head", "head.001": (0.03, 0.02, 0.02), "Teeth": (0.62, 0.56, 0.44)},
     "hide": ["Hair"], "grade": (0.5, 0.7, 0.85),       # draft 1: the pink tail and ears muted
+    # the art lead ("clean toys", "the tail long and pale", "more grime and wet matting"): a pile's grain, grime in large
+    # patches, mud up the legs, the bare tail near black from its root (Generated y: 0 at the nose, the tail from ~0.5)
+    "fur": ("curly_teddy_natural", 5.0, 1.0, 1.9),
+    "marks": [("Y", 0.42, 0.5, (0.07, 0.06, 0.05), 1.0, 0), ("Z", -1.0, 0.0, (0.1, 0.085, 0.07), 0.75, 3.5),
+              ("Z", 0.35, 0.06, (0.16, 0.12, 0.08), 0.9, 7.0)],
     "anims": {"Idle": {"clip": "Idle.001", "step": 6}, "Run": {"clip": "Run", "step": 1},
               "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
               "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3}},
@@ -1721,7 +1726,10 @@ ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
     "blend": "squirrel/squirrel-anim.blend", "zip": "undeadsquirrell.zip", "frame": 256, "feet": 160,
     "ref": (["Squirrel"], "z", 0.9), "fwd": (0, -1), "ref_action": "Stand", "uv": "UV-Head",
     "tex": {"Body": "Body", "Head": "Head", "Ear-Hair": "Head"},
-    "grade": (0.5, 0.25, 0.55), "tint": (0.8, 0.82, 0.72),     # draft 1 "a healthy red squirrel": rotted, grey-brown
+    "grade": (0.5, 0.25, 0.7), "tint": (0.86, 0.87, 0.8),      # draft 1 "a healthy red squirrel": rotted, grey-brown
+    # the art lead ("nothing reads as undead"): bare, bone-pale hide and near-black rot in large patches, a matted grain
+    "fur": ("curly_teddy_natural", 5.0, 1.0, 1.8),
+    "marks": [("Z", -1.0, 0.0, (0.72, 0.67, 0.56), 1.0, 2.6), ("Z", -1.0, 0.0, (0.06, 0.05, 0.04), 0.9, 2.0)],
     "anims": {"Idle": {"clip": "Idle.002", "step": 3}, "Run": {"clip": "Run", "step": 1},
               "Attack": {"clip": "Attack.000", "step": 2, "to_end": True},
               "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3}},
@@ -1729,6 +1737,8 @@ ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
 ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken Nave; 2.2 m nose to tail spike
     "blend": "limule-final.blend", "frame": 256, "feet": 160, "ref": (["Limule-Predator"], "y", 2.2), "fwd": (0, -1),
     "ref_action": "Idle", "tex": {"Material": "lim_tex_by_designandshine-ch.png"}, "grade": (0.5, 0.5, 0.8),   # no purple
+    # the art lead ("no wet sheen, no silt"): a wet shell, silt and weed in large patches on what faces up (the normal)
+    "rough": 0.18, "marks": [("N", 0.4, 0.85, (0.38, 0.35, 0.28), 0.95, 3.5), ("N", 0.5, 0.9, (0.1, 0.14, 0.07), 0.8, 5.0)],
     "anims": {"Idle": {"clip": "Idle", "n": 12, "pose": {"loc": {"IK_tail": (1.2, 0, 0)}, "wave": "look"}},   # a still pose: the tail sways
               "Run": {"clip": "Forward", "step": 2},
               "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
@@ -1739,7 +1749,11 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
     "ref_action": "Stand", "uv": "UVTex", "hide": ["MHJaw"],
     "tex": {"MmudeaterSkin.001": "caucasian-male-young.png.001", "MmudeaterShortsleeveMat": "shirt", "Bags": "Bags",
             "Hair": "hair-color.png.001"},
-    "grade": (0.5, 0.3, 0.6), "tint": (0.72, 0.75, 0.64),      # draft 1 "a young man in a T-shirt": grey with silt
+    # draft 1 "a young man in a T-shirt": grey with silt; the art lead ("near-black", "an ordinary clothed man, not caked
+    # in silt"): lighter, a dried mud's cracked grain over all of him, caked to the waist, pale dried silt in large patches
+    "grade": (0.5, 0.35, 0.95), "tint": (0.9, 0.9, 0.82), "fur": ("dry_mud_field_001", 2.5, 1.0, 2.2),
+    "marks": [("Z", 0.55, 0.12, (0.3, 0.26, 0.19), 1.0, 4.0), ("Z", -1.0, 0.0, (0.56, 0.53, 0.45), 0.9, 2.4),
+              ("Z", -1.0, 0.0, (0.2, 0.19, 0.15), 0.6, 6.0)],
     "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
               "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
               "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3}},   # no clip for it
@@ -1803,7 +1817,7 @@ def reshape(meshes, shape):
         o.data.update()
 
 
-def coat_grade(meshes, grade, dark, fur=None, marks=None):
+def coat_grade(meshes, grade, dark, fur=None, marks=None, uv_name="UVMap"):
     """T106: the coat's texture through Hue/Saturation/Value, then darkened below and above given rest heights
     (Generated z, 0 at the paws, 1 at the ear tips: generated coordinates ignore the armature), a darker saddle over
     the back (Generated y: 0 at the nose), and a photographed pile's grain laid over it ("fur": its luminance about
@@ -1907,7 +1921,7 @@ def coat_grade(meshes, grade, dark, fur=None, marks=None):
                 det = nt.nodes.new("ShaderNodeTexImage")
                 det.image = bpy.data.images.load(fur_detail(asset))
                 det.image.colorspace_settings.name = "Non-Color"
-                uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "UVMap"
+                uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = uv_name       # T138: the spec's "uv"
                 sx, sy = scale if isinstance(scale, tuple) else (scale, scale)     # T113b: (u, v): drawn out along v
                 mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (sx, sy, 1)
                 nt.links.new(uv.outputs["UV"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], det.inputs["Vector"])
@@ -2082,7 +2096,7 @@ def tint_materials(meshes, rgb):
                     nt.links.new(n.outputs["Color"], mix.inputs["A"])
 
 
-def apply_textures(tex, uv_name="UVMap"):
+def apply_textures(tex, uv_name="UVMap", rough=0.85):
     """The old materials carry no texture nodes: rebuild each as a Principled shader on its image
     (or a flat colour), through the mesh's UV map ("UVMap" unless the spec's "uv" names another, T138).
     CHAR_GREY=1 (T138, PLAN's "Art cards" target panel): every material one flat grey, outline and mass only."""
@@ -2095,7 +2109,7 @@ def apply_textures(tex, uv_name="UVMap"):
         nt.nodes.clear()
         out = nt.nodes.new("ShaderNodeOutputMaterial")
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        bsdf.inputs["Roughness"].default_value = 0.85
+        bsdf.inputs["Roughness"].default_value = rough       # T138: the spec's "rough" (the crawler's wet shell)
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
         if isinstance(src, str):
             img = nt.nodes.new("ShaderNodeTexImage")
@@ -2695,9 +2709,9 @@ def render_animal(name, spec, tmp):
             bpy.data.images.remove(bpy.data.images["skeli"])
         img = bpy.data.images.load(os.path.join(MD5_DIR, "skin.png"))
         img.name = "skeli"
-    apply_textures(spec["tex"], spec.get("uv", "UVMap"))
+    apply_textures(spec["tex"], spec.get("uv", "UVMap"), spec.get("rough", 0.85))
     if "grade" in spec and not os.environ.get("CHAR_GREY"):
-        coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"), spec.get("marks"))
+        coat_grade(meshes, spec["grade"], spec.get("dark"), spec.get("fur"), spec.get("marks"), spec.get("uv", "UVMap"))
     if "tint" in spec and not os.environ.get("CHAR_GREY"):      # T138: after the grade, so the texture is tinted, then graded
         tint_materials(meshes, spec["tint"])
     TICKS.clear()

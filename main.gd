@@ -1680,7 +1680,8 @@ func roll_elite(m: Dictionary, force := false) -> void:
 	m["maxhp"] = int(round(int(mt["hp"]) * (float(E["hp"]) if elite else 1.0)))
 	m["hp"] = m["maxhp"]
 	m["scale"] = float(mt["scale"]) * (float(E["scale"]) if elite else 1.0)
-	m["tint"] = (mt["tint"] * E["tint"]) if elite else mt["tint"]
+	var et: Color = Color.WHITE.lerp(E["tint"], float(E["rare_tint"])) if mt.has("elite_set") else E["tint"]   # T138: its detail shows
+	m["tint"] = (mt["tint"] * et) if elite else mt["tint"]
 	m["dmg_mult"] = float(E["dmg"]) if elite else 1.0
 	m["xp_mult"] = int(E["xp"]) if elite else 1
 	var spr: Sprite2D = m["spr"]
@@ -3026,7 +3027,8 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		m["anim"] = a
 		m["anim_t"] = 0.0
 	m["anim_t"] += delta
-	var set_id: String = MonsterTypes.TYPES[m["type"]].get("set", "fox")
+	var mtype: Dictionary = MonsterTypes.TYPES[m["type"]]
+	var set_id: String = mtype.get("elite_set", mtype.get("set", "fox")) if m["elite"] else mtype.get("set", "fox")   # T138: the rare render
 	if a == "Appear" and get_tex(set_id, "Appear", m["face"]) == null:
 		m["appearing"] = false   # sets without a rise-from-the-ground animation just pop in
 		a = "Idle"

@@ -633,7 +633,15 @@ locally to see them. Every green push also publishes a web build to the owner's 
   Brine Crawler and `grubber` the Silt Grubber (the Crypts and the Nave, the Nave led by the grubber); a type's `"tell"` and
   `"sound"` (whose cry and death: `main.gd` `kill_monster`, `update_monsters`). The first floors keep their kinds;
   `gen_dungeon.py` `FLOORS` `"kinds"`/`"gauntlet"` (the guardian before `>` is the gauntlet's highest-HP kind).
-  `floors.gd` `floor_kinds`; shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080).
+  Owner (draft 4: "dull and low resolution"): `"super": 2` renders a set at 2x and `shrink`s each frame (Lanczos on
+  premultiplied colour); such a set's strips and sheets keep full colour (`meta.json` `"full"`; `pack_sprites.py` cuts
+  the rest to 256, which banded their shading). The rare versions (owner: "a rare/semi rare version of each slight larger
+  with extra detail"): `rat_rare`, `squirrel_rare`, `limule_rare`, `mudeater_rare`, the same specs with `"growths"`
+  (`growths`: bone spurs raked back along a bone chain, or barnacle crust, placed by rays cast at the posed body from
+  above or behind and parented to their bones; `growth_mat`); a type's `"elite_set"` is the set its elite draws
+  (`main.gd`, beside `show_frame`), and `roll_elite` gives such an elite only `ELITE["rare_tint"]` of the gold tint.
+  `floors.gd` `floor_kinds` (both sets packed); shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`,
+  1920×1080; each floor's kinds 2 tiles from the hero, in his light, a rare one beside the normal).
 - The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
   with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
   Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:

@@ -356,13 +356,16 @@ func floor_kinds() -> void:
 		want.sort()
 		check(have == want, "%s: its kinds %s" % [id, have])
 		for k: String in have:
-			var set_id: String = MT.TYPES[k].get("set", "fox")
-			var miss := 0
-			for a in ["Idle", "Run", "Attack", "Death"]:
-				for d in 8:
-					if not SP.SPRITES.get(set_id, {}).has("%s_%03d" % [a, d * 45]):
-						miss += 1
-			check(miss == 0, "%s: %s's set %s packed (%d sheets missing)" % [id, k, set_id, miss])
+			for key in ["set", "elite_set"]:     # T138: the rare render an elite of the kind draws
+				if key == "elite_set" and not MT.TYPES[k].has(key):
+					continue
+				var set_id: String = MT.TYPES[k].get(key, "fox")
+				var miss := 0
+				for a in ["Idle", "Run", "Attack", "Death"]:
+					for d in 8:
+						if not SP.SPRITES.get(set_id, {}).has("%s_%03d" % [a, d * 45]):
+							miss += 1
+				check(miss == 0, "%s: %s's %s %s packed (%d sheets missing)" % [id, k, key, set_id, miss])
 	for last: String in ["warrens_3", "hollow_4"]:
 		var dungeon: String = last.split("_")[0]
 		var toughest := ""

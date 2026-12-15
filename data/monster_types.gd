@@ -5,6 +5,7 @@
 #   aggro                tiles at which it notices the hero
 #   respawn              seconds until it returns (< 0 = never, e.g. bosses)
 #   set                  sprite set in main.gd SETS (default "fox")
+#   elite_set            T138: the set an elite of this type draws (a rare render with more detail), its tint softer
 #   scale, tint          how the sprite is drawn for this type
 #   level                monster level, scales XP (XP_LEVEL)
 #   xp                   experience for a kill (default: hp / 2)
@@ -21,6 +22,7 @@
 const ELITE := {
 	"chance": 0.06, "scale": 1.15, "hp": 2.5, "dmg": 1.5, "xp": 3, "min_town": 12,
 	"tint": Color(1.0, 0.8, 0.45), "prefix": "Elite",
+	"rare_tint": 0.5,   # T138: a kind with its own "elite_set" (a rare render, more detail) takes this much of the tint
 }
 
 # Wind-up before a bite (a per-type "tell": seconds overrides `time`). The sprite is
@@ -69,12 +71,12 @@ const TYPES := {
 	},
 	# T138: the Warrens' own below the Upper Runs (render_chars.py "rat", CC0): quick biters with a short tell.
 	"gnawer": {
-		"level": 4, "name": "Ash Gnawer", "set": "rat", "hp": 46, "dmg": [2, 5], "move": 0.45, "attack": 1.4, "tell": 0.4,
+		"level": 4, "name": "Ash Gnawer", "set": "rat", "elite_set": "rat_rare", "hp": 46, "dmg": [2, 5], "move": 0.45, "attack": 1.4, "tell": 0.4,
 		"aggro": 5, "respawn": 30.0, "scale": 1.0, "tint": Color(1, 1, 1), "sound": "fox",
 		"resist": {"scorch": 0.75},
 	},
 	"cinder_gnawer": {     # the Cinder Galleries' toughest: bigger, scorched
-		"level": 5, "name": "Cinder Gnawer", "set": "rat", "hp": 62, "dmg": [3, 6], "move": 0.45, "attack": 1.4, "tell": 0.42,
+		"level": 5, "name": "Cinder Gnawer", "set": "rat", "elite_set": "rat_rare", "hp": 62, "dmg": [3, 6], "move": 0.45, "attack": 1.4, "tell": 0.42,
 		"aggro": 5, "respawn": 30.0, "scale": 1.2, "tint": Color(0.82, 0.6, 0.48), "sound": "fox",
 		"resist": {"scorch": 0.5, "chill_time": 1.5},
 	},
@@ -94,17 +96,17 @@ const TYPES := {
 	},
 	# T138: the Hollow Deep's own below the Barrow Passage (render_chars.py "squirrel", "limule", "mudeater", CC0).
 	"chitter": {           # the Ossuary
-		"level": 10, "name": "Marrow Chitter", "set": "squirrel", "hp": 58, "dmg": [4, 8], "move": 0.45, "attack": 1.3, "xp": 45,
+		"level": 10, "name": "Marrow Chitter", "set": "squirrel", "elite_set": "squirrel_rare", "hp": 58, "dmg": [4, 8], "move": 0.45, "attack": 1.3, "xp": 45,
 		"tell": 0.4, "aggro": 5, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1), "sound": "skeleton",
 		"resist": {"poison": 0.0, "bleed": 0.0},
 	},
 	"crawler": {           # the Drowned Crypts and the Sunken Nave: slow, hard-shelled
-		"level": 11, "name": "Brine Crawler", "set": "limule", "hp": 80, "dmg": [4, 9], "move": 0.8, "attack": 1.6, "xp": 55,
+		"level": 11, "name": "Brine Crawler", "set": "limule", "elite_set": "limule_rare", "hp": 80, "dmg": [4, 9], "move": 0.8, "attack": 1.6, "xp": 55,
 		"tell": 0.55, "aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1),
 		"resist": {"chill": 0.5, "bleed": 0.5},
 	},
 	"grubber": {           # the Crypts and the Nave, the Sunken Nave's toughest
-		"level": 12, "name": "Silt Grubber", "set": "mudeater", "hp": 96, "dmg": [6, 11], "move": 0.75, "attack": 1.6, "xp": 65,
+		"level": 12, "name": "Silt Grubber", "set": "mudeater", "elite_set": "mudeater_rare", "hp": 96, "dmg": [6, 11], "move": 0.75, "attack": 1.6, "xp": 65,
 		"tell": 0.5, "aggro": 5, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1),
 		"resist": {"poison": 0.5},
 	},

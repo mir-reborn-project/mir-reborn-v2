@@ -1,15 +1,15 @@
 # T138: the dungeons' own monsters at 1:1 in the game beside the hero, on their floors (not in run_all.sh; xvfb-run):
 #   SHOT_DIR=<dir> xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --resolution 1920x1080 --path . -s tools/tests/t138_shots.gd
-# Each floor's new kinds stand round the hero, held still (stunned) and facing four ways; the floor's own monsters are
-# cleared. Saves t138_<floor>.png.
+# Each floor's new kinds stand round the hero, held still (stunned) and facing four ways, a rare one (an elite: its own
+# render, `elite_set`) beside the normal; the floor's own monsters are cleared. Saves t138_<floor>.png.
 extends SceneTree
 const SHOTS := [
-	["warrens_2", ["gnawer", "gnawer", "ashen", "gnawer"]],
-	["warrens_3", ["cinder_gnawer", "gnawer", "cinder_gnawer", "gnawer"]],
-	["hollow_2", ["chitter", "chitter", "barrow", "chitter"]],
-	["hollow_4", ["grubber", "crawler", "grubber", "crawler"]],
+	["warrens_2", ["gnawer", "gnawer!", "ashen", "gnawer"]],     # "!" an elite
+	["warrens_3", ["cinder_gnawer", "cinder_gnawer!", "gnawer", "gnawer!"]],
+	["hollow_2", ["chitter", "chitter!", "barrow", "chitter"]],
+	["hollow_4", ["grubber", "grubber!", "crawler", "crawler!"]],
 ]
-const AROUND := [Vector2i(3, -1), Vector2i(-1, 3), Vector2i(-3, 1), Vector2i(1, -3)]
+const AROUND := [Vector2i(2, -1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(1, -2)]   # in the hero's light
 const FACES := ["135", "045", "315", "225"]
 var g
 var t := 0.0
@@ -63,7 +63,8 @@ func _process(delta: float) -> bool:
 		(m["spr"] as Node).queue_free()
 	g.monsters.clear()
 	for i in 4:
-		var m: Dictionary = g.spawn_monster(SHOTS[step][1][i], spot + AROUND[i], false, false, false, 0.0)
+		var kind: String = SHOTS[step][1][i]
+		var m: Dictionary = g.spawn_monster(kind.trim_suffix("!"), spot + AROUND[i], false, false, kind.ends_with("!"), 0.0)
 		m["stun_t"] = 99.0
 		m["face"] = FACES[i]
 	next_at = t + 3.0

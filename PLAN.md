@@ -8,15 +8,21 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T138's pull request has a green CI check, then merge it (never merge a red one).
-  Close PR #223 (T133's first copy) without merging, if still open. Then open the web build on itch.io (or, for
-  the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release)
-  and play for ten minutes from a new save, using the dev menu to reach anything far away: both dungeons to the
-  base (the GATE 16 card in the queue lists what to note).
+- **Before starting:** merge this session's pull request (Gate 16; it changes only docs and
+  `tools/style_ledger.json`, so it has no check). PR #223 (T133's first copy) is closed.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Gate 16 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T142 Each floor its own shape (a shape of its own for each of the seven floors in `gen_dungeon.py`, keeping their size). One task, then open a pull request and stop.
+
+- **Side cards that may start now** ("Side by side"), each in a session of its own:
+  - T148, model Sonnet:
+
+    > Read PLAN.md and do the side card T148 The sailors leap at your target (the sailors within 3 tiles of the foe you strike leap beside it). One task, then open a pull request and stop.
+
+  - T149, model top model (T150a–T150c follow it one at a time):
+
+    > Read PLAN.md and do the side card T149 The townsfolk, monsters and animals at 2x (every non-hero character set rendered at 2x in full colour, the web build held). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -92,9 +98,15 @@ Godot editor): everything they see comes through CI builds.
 Some cards may run in sessions at the same time, so Mir's scale goes
 faster:
 
-- **Which cards.** At Gate 15: none. T139 and T140 both change
-  `tools/tests/stones.gd` and `CLAUDE.md`, and T132 comes after them. Render cards
-  still run one at a time ("Art cards"). A gate may mark cards that can
+- **Which cards.** At Gate 16: T148 (the sailors) and T149 (the
+  townsfolk, monsters and animals at 2x), then T150a–T150c one after
+  another, may run beside the main line (T142–T147). T148 touches
+  `crew.gd`, `update_thrall` and `SKILLS.md`, which no main-line card
+  lists; T149–T150c touch `render_chars.py`, `sprites/` and
+  `data/sprites.gd`, and `render_chars.py` writes no `data/props.gd`, so
+  they may render while a main-line art card does. `CLAUDE.md` and
+  `tools/style_ledger.json` may conflict: "One merge at a time". Other
+  render cards still run one at a time ("Art cards"). A gate may mark cards that can
   run side by side; no card
   after a `GATE` starts before that gate's review.
 - **Main line and side.** The first unticked card is the main line; any
@@ -330,7 +342,10 @@ be as much like Mir as possible"); no new zones.
   monsters at the way down and kiting past them part of the game (Gate
   14: floors of about 150×150 with runs twice as wide, rendered walls,
   each floor its own look, clutter and landmark rooms, the dungeons'
-  own monsters: T132–T138, T107b); the
+  own monsters: T132–T138, T107b; Gate 16: each floor its own shape,
+  set pieces, two landmark rooms a floor, light and mood, and a test of
+  a floor falling to its way down, T142–T147); every character rendered
+  at 2x in full colour (Gate 16, T149–T150c); the
   supply run (potions bought and carried, salts that take you home or out
   of a dungeon, death sends you to town); three classes chosen on a start
   screen (owner, 2026-11-19: Sellsword, Ashcaller, Saltbinder, each with
@@ -346,9 +361,10 @@ be as much like Mir as possible"); no new zones.
   "all four", T128–T131): the town seen round a room from inside, a
   trade road to the Rockfall pass with traders, patrols and a barracks
   yard, Press Gang, and Bones with their own arms. Cards: the queue.
-- **Length:** set at Gate 16 by timing a new save to both bosses dead and
-  both chains done (Gate 14 did not time it; the floors grow after Gate
-  15). A first guess: about four hours; it was two before the province
+- **Length:** set at Gate 17 by timing a new save to both bosses dead and
+  both chains done (Gates 14 and 16 did not time it: at Gate 16 the owner
+  skipped ahead by the Dev menu; Gate 16b asks for a first measure). A
+  first guess: about four hours; it was two before the province
   and the floors.
 - **Done when** (confirmed by the owner at Gate 8; item 1's length changed
   2026-11-21):
@@ -657,531 +673,347 @@ and its fixes (T91–T94), Gate 13b and its fixes (T94b–T100b), the style
 gate and its fixes (T101–T106), the supply run (T69), Gate 13c and its
 fixes (T108–T114, T113b), Gate 13d and its fixes (T117–T120), the
 dungeons going down (T70–T73, and T107, carried on as T107b), Gate
-14's line, Gate 14's note, the skills (T121–T127) and Gate 15's line are
-in `PLAN_ARCHIVE.md`.
+14's line, Gate 14's note, the skills (T121–T127), Gate 15's line, Gate
+15's note and fixes (T139, T140, T139b), the dungeons rebuilt (T132–T138,
+T141, T107b–T107d) and Gate 16's line are in `PLAN_ARCHIVE.md`.
 T31 (forge glow) is a tweak: the owner sets the light in the dev menu
 (Lights tab) and pastes the Copy lines into a tweak session. T32 (people
 at home) waits in Later until after the slice (owner, Gate 8).
 
-Gate 15, 2026-12-13. The owner's message carried no play notes, so the
-review asked two rounds of tap questions, then one on the Captain.
-- **The trainers pass** ("Yes, they pass"): the visits, the lesson prices,
-  ranks by use, and each class different from level 1.
-- **The nine builds are fair** ("Fair, keep numbers"): no balance pass.
-- **The statuses and the new effects pass** ("Yes, they pass").
-- **The stones' drops pass; leech is too weak.** Asked with the model's
-  three weighings, the owner chose the cap at 3% of max HP a second and
-  Bloodstone at 9/14/18% (all nine stay `fair`, power 0.86–1.13). A cap of
-  4% would push the Reaper and the Pyre out (1.16, 1.15). See T139.
-- **Stones stack in the bag** (T124's Parking lot line; `SKILLS.md`
-  section 6 says they stack). See T140. The Training panel's Mark button
-  was offered too and not picked, so it is closed.
-- **The Captain's pool** (owner: "more like castling in chess"). The blink
-  on `ccr-7f2eeadf-ympp9f` (T122's branch, pushed after its pull request
-  merged) sank the hero and raised him beside the Captain. The owner wants
-  the reverse: the Captain rises on the nearest free tile; his pool stays
-  open 3 s or until used; a second press sinks the hero and brings him up
-  out of the pool. "In a gauntlet scenario it enables you to run to the
-  middle of the pack and jump out to the pool that still hasnt closed."
-  The branch is not merged; T139 takes what fits from it.
-- **Order:** T139 and T140 (then T139b, the owner's sequence for the
-  pool, 2026-12-14), then the dungeons rebuilt (T132–T138, Gate
-  16), the river valley, the owner's four ideas (Gate 17).
-- **Brought in:** T126's Log row, which never reached `main` (its last
-  commit was pushed after PR #211 merged); the tap-to-read side record.
+Gate 16, 2026-12-15. The owner's message carried no play notes, so the
+review asked three rounds of tap questions. The owner reached the floors
+by the Dev menu.
+- **The floors' size passes** ("Right size"): 150×150, runs 2–6 wide, a
+  floor more in each dungeon.
+- **The new monsters pass** ("All pass"): the ledger files T138's eight
+  sets PASS.
+- **Kiting passes** ("Yes, feels right"): the packs and the gauntlets stay.
+- **The floors "need more character".** Of the four kinds offered the
+  owner took all four: more landmark rooms, set pieces in the runs, light
+  and mood, and the floors' shapes (T142–T146). And: "Including topology
+  later will vastly improve the feel aslo. Moving down towards next
+  doorway." Asked when: "v0.1, a test first" (T147, judged at Gate 16b).
+- **The mouths stay** ("Keep both as they are"): the elite packs outside
+  both mouths, and `tall_cave` (HELD in the ledger with these words).
+- **The Captain works** ("Drowned captain works well. I would like the the
+  sailors to leap at a target I attack."). Asked which: "Only nearby
+  sailors leap" (T148). Leech had no note, so it stays at T139's numbers.
+- **Every character at 2x.** Asked after T138 (its drafts were "dull and
+  low resolution" until rendered at 2x in full colour): "Yes, all of
+  them" (T149, T150a–c).
+- **Not timed.** The owner skipped ahead by the Dev menu, so v0.1's length
+  stays a guess (about four hours) until Gate 17. No stutter at sector
+  borders reported.
+- **Order** ("Dungeons first"): T142–T147 on the main line; T148 and
+  T149–T150c beside it ("Side by side"); Gate 16b; then T151, the river
+  valley and the mill, the four ideas, Gate 17.
 
-### Gate 15 fixes (owner, Gate 15)
+### The dungeons' character (owner, Gate 16)
 
-Every card here takes its names and numbers from `SKILLS.md`. A
-deliberate change is made in `SKILLS.md` and `tools/balance.py` first, and
-the Log row carries `python3 tools/balance.py`'s verdicts. The skills
-cards (T121–T127) and their rules are in `PLAN_ARCHIVE.md`.
-
-- [x] **T139 Leech, and the Captain's pool** — model: Sonnet (budget 45) — `sketch`
-  - **Leech** (owner, Gate 15: "Leech too weak"; their pick of the three the
-    model weighed):
-    - `LEECH_CAP` 0.02 → 0.03, and Bloodstone's grades 6/9/12% → 9/14/18%;
-    - in `data/stones.gd` (the numbers and the stone's text) and
-      `tools/balance.py`;
-    - in `SKILLS.md` sections 6 and 7, and section 9's table (`--md`);
-    - Den Mother's Fang stays 4%.
-  - **The Captain's pool** (owner, Gate 15, above). In `crew.gd`:
-    - `call_captain` raises him on the free tile nearest the hero (today
-      two out);
-    - his pool (`fx_pool`, T119's black water, as `fx.rise` opens it)
-      stays open on that tile for 3 s after the call, then closes;
-    - a second press of his ring while it is open (free: no mana, no
-      cooldown; `use_ability` asks `crew` before its cooldown check) sinks
-      the hero where he stands (`fx.sink`) and brings him up out of the
-      pool (`fx.rise`), on the nearest free tile if the pool's is taken;
-    - the pool then closes, and the Captain stays where he is, fighting.
-      Once a call;
-    - while the pool is open, the ring's rim is lit (`hud.gd`);
-    - the ability's text in `data/skills.gd` says so.
-    `git show d0f5fa6` (the blink, not merged) has a timer, a sink and a
-    rise to start from.
-  - Test:
-    - `stones.gd`'s leech checks follow the new numbers;
-    - `classes.gd`: the Captain beside the hero; the pool open, and shut
-      after 3 s; a second press within it lands the hero on the pool's
-      tile, the Captain unmoved; a third press does nothing; a press after
-      3 s does nothing (still cooling down);
-    - all tests pass. If `playthrough.gd` prints `FAIL elite` (T127's
-      flake), one line in the Parking lot.
-  - Images: the hero in a pack, the Captain fighting and the pool open
-    behind them, viewed once.
-  - Files: `data/stones.gd`, `tools/balance.py`, `SKILLS.md`, `crew.gd`,
-    `main.gd` (`use_ability`'s hook), `fx.gd` (the pool held open),
-    `hud.gd`, `data/skills.gd`, `tools/tests/stones.gd`,
-    `tools/tests/classes.gd`, `CLAUDE.md` (`crew.gd`'s line).
-
-- [x] **T140 Stones stack in the bag** — model: Sonnet (budget 40) — `sketch`
-  - Owner, Gate 15: "Stones stack in bag". Today `inventory.gd`'s `bag` holds
-    one id a slot, so 15–25 stones a run fill its 20 slots.
-  - In `inventory.gd`:
-    - stones of one id share one slot with a count; gear stays one a slot.
-      Rec.: a `counts` array beside `bag`, so `bag` stays one id a slot for
-      every caller;
-    - `add`, `remove`, `sell` (one at a time) and `buy_back` follow;
-    - the save keeps the counts. An old save's loose stones fold into
-      stacks on load.
-  - `inventory_ui.gd` and `shop_ui.gd`: the count in the slot's corner.
-  - `skills.gd` `set_stone` and `take_out`, and the talent panel's picker
-    (`talent_ui.gd`), take one from a stack and give one back.
-  - Loot on the ground stays an item a drop; picking one up adds it to its
-    stack.
-  - Test: `stones.gd`:
-    - five rough Toadstones in one slot;
-    - set one and four are left; take it out and there are five;
-    - sell one;
-    - an old save with loose stones loads as stacks;
-    - `shop.gd` passes, and all tests pass.
-  - Images: the bag with stacks, viewed once.
-  - Files: `inventory.gd`, `inventory_ui.gd`, `shop_ui.gd`, `skills.gd`,
-    `talent_ui.gd`, `tools/tests/stones.gd`, `CLAUDE.md`.
-
-- [x] **T139b The Captain's pool, the right way round; Long Binding keeps him up** — model: Sonnet
-  (budget 50) — `sketch`
-  - Why (owner, 2026-12-14, after T139): T139 raises the Captain beside the hero
-    and opens the pool on his tile, so the jump back moves the hero one tile.
-    The owner's sequence:
-    1. the hero runs into a pack;
-    2. the Captain and crew walk slower (4.5 tiles a second against the
-       hero's ~5.5 steps; slower again on diagonal steps), so he trails,
-       often off screen;
-    3. a press: he sinks where he stands and rises on a free tile beside
-       the hero out of a second pool;
-    4. his first move is to bring his crew up on the nearest free tiles;
-    5. for 3 s the hero can sink and rise from the pool the Captain left;
-    6. so the hero can leave the fight while the crew holds it.
-    And: "have a talent point make him permanently up, resuming him is not
-    the way I want to play his build."
-  - The ring has two states (`main.use_ability`, `crew.gd`):
-    - **He is down:** a press raises him beside the hero, as today (20 mana,
-      45 s cooldown, the power move's three sailors). No pool opens.
-    - **He is up: the pool.** A press (no mana; its own 10 s cooldown,
-      `crew.pool_cd`; kill power is not spent on it):
-      - he sinks where he stands (`fx.sink`);
-      - he rises on the free tile nearest the hero (`fx.rise`);
-      - the sailors standing sink with him and rise round him on the
-        nearest free tiles: as many as stood, each keeping its HP (not a
-        fresh five, so Grasping Deep's "all five up" is not free);
-      - he roars as he rises (`taunt_t` 0): foes within 3 tiles turn on him
-        for 3 s, so the pack stays on him when the hero leaves;
-      - his old tile stays open as a pool for 3 s (`pool_tile`, `pool_t`,
-        `fx.hold_pool`), only if it is within 12 tiles of the hero (the
-        distance at which a lost thrall already steps out beside him);
-        past that he still comes, but no pool stays open.
-    - **The jump:** a press while that pool is open (free, once) sinks the
-      hero and raises him on the pool's tile, or the nearest free tile if it
-      is taken (T139's `crew.jump`, unchanged). He stays with the pack.
-    - While he is up, the ring shows the pool's cooldown, and its rim is
-      lit while the pool is open (T139's).
-  - **Long Binding** (Binding's row 2, a fork with Hard Crew; the id stays
-    `long_binding` so saves keep the point): "The Captain stays until he
-    falls." (was 20 s longer). `talents.gd` `thrall_time` gives no end.
-    If he falls, his crew sinks with him and the ring raises him again
-    once its 45 s from his last raise are up (simplest; today's rule).
-  - **He follows through a portal or a stair** while his time lasts (so
-    always with Long Binding): after `load_map`, he and the sailors that
-    stood rise beside the hero, each keeping its HP and the time left. A
-    save does not keep him; after loading, the first press raises him.
-  - **The Drowned Lord** (`SKILLS.md` section 8, `data/builds.gd`,
-    `tools/balance.py`) takes Long Binding in place of Hard Crew: it is the
-    Captain's build and the owner's way to play it. Weighed before writing
-    this card (`balance.py` on a copy, Long Binding as no end): boss 46.8 →
-    43.2 s, pack 16.9 s unchanged, toughness 1.14 → 1.02, power 1.07 →
-    1.06, every build still `fair`. Its weakness reads "ramp-up after he
-    falls" (was "5 s gap between Captains"). The model does not weigh the
-    jump (movement is not modelled); one sentence in section 9 says so.
-  - `SKILLS.md`: section 4's Captain row, section 5's Binding row,
-    section 8's Drowned Lord row, section 9's table (`--md`).
-  - `data/skills.gd` and `data/talents.gd`: the Captain's and Long
-    Binding's text say all of this.
-  - Test (`classes.gd`, `_t139` rewritten):
-    - raise him; move the hero 6 tiles from him; a press: he stands beside
-      the hero, the sailors that stood (as many, their HP) round him, the
-      foes within 3 tiles of him taunted, the pool open on his old tile;
-    - a second press within 3 s: the hero on the old tile, the Captain
-      unmoved; a third press does nothing; after 10 s a press moves him
-      again;
-    - with him 13 tiles away, a press brings him and opens no pool;
-    - with Long Binding he still stands after 120 s; without it he is gone
-      after 40 s;
-    - he and his crew come through a stair (`warrens` to `warrens_2`);
-    - `builds.gd` passes the Drowned Lord with Long Binding, and all tests
-      pass.
-  - Images: the hero at the old pool, the Captain and his crew in the pack,
-    viewed once.
-  - Files: `crew.gd`, `main.gd` (`use_ability`'s hook, a line after
-    `load_map`), `talents.gd`, `hud.gd`, `data/skills.gd`,
-    `data/talents.gd`, `data/builds.gd`, `tools/balance.py`, `SKILLS.md`,
-    `tools/tests/classes.gd`, `CLAUDE.md` (`crew.gd`'s line).
-
-### The dungeons rebuilt (owner, Gate 14)
-
-Owner, after playing both dungeons (Gate 14): "Floors arnt big enough.
-Walls need a proper texture, wearherby should investigate. Not enough
-character." Asked: the floors "150×150 another floor and corridors twice
-as wide"; the walls "Rendered pieces" (Weatherby's first fix, below);
-character, all four offered (clutter and set pieces, each floor its own
-look, landmark rooms, their own monsters), "All of this assuming we can
-fix the creating size of the game": read as room in the phone's memory
-and the build first (T132). T107 "after Gate 15", so with these (T107b).
-
-Weatherby on the walls (Gate 14, asked for by the owner): REVISE, texture
-alone can't fix them. They are 0.9 m boxes (`h` 44) with a flat lid and a
-straight, square top edge (rule 5): "a low garden brick wall around a
-room". The brick is small, regular and orange-brown, repeated block to
-block. There is no damp at the foot (rule 3), no overhang and no
-variation along a run. T107's `rock_wall_08` is on the right road (rules
-2, 4) but is still a box. His fixes, in order:
-1. Pieces rendered like the rock kit (runs, corners, ends, 2–3 variants;
-   a leaning, chipped, broken top; a rounded arris).
-2. ~100–128 px tall (2–2.7 m), the see-through window kept.
-3. A ragged lip, overhang, rubble and roots, fallen stone at the foot
-   (`end_heaps`, `drape`).
-4. Damp, moss and mineral streaks to ~0.8 m, and a contact shadow.
-5. Variation from piece to piece.
-6. Each dungeon its own stone: the Warrens warm sandstone and ash, the
-   Hollow Deep cold green-black wet stone.
-
-On character: torch pools on tall, uneven, wet rock; roots, bones, rubble
-and collapsed arches; floors with irregular edges and ledges.
+Owner, after playing both dungeons: the size, the monsters and the kiting
+pass, but the floors "need more character": all four of more landmark
+rooms, set pieces in the runs, light and mood, and the floors' shapes;
+then a test of a floor falling toward its way down. T132–T138 (the
+dungeons rebuilt) and Weatherby's Gate 14 findings on the walls are in
+`PLAN_ARCHIVE.md`.
 
 Every card here:
-- follows "Places made for the camera": each floor's shots go to the
-  Surveyor;
-- follows "Art cards" where it is one;
-- keeps the floors generated by `tools/gen_dungeon.py`; the boss
-  chambers and the landmark rooms stay hand-made.
+- follows "Places made for the camera" (each floor's shots go to the
+  Surveyor) and "Art cards" where it is one;
+- keeps what the owner passed: 150×150 floors, runs 2–6 wide, the packs
+  and the gauntlets, the five monster kinds;
+- keeps the floors generated by `tools/gen_dungeon.py`; the boss chambers
+  and the landmark rooms stay hand-made.
 
-- [x] **T132 Room for the dungeons: what fills memory and the build** — model: top model (budget 50) —
-  `sketch` (nothing on screen changes)
-  - Why: the owner's condition above. The Quartermaster has warned since T109: Saltmere's areas use 80–83 MB
-    of the 100 MB texture memory limit, the dungeons 38–39. `fx/` is 15.1 MB raw against EFFECTS.md's 8 MB
-    cap, because `fx.gd` preloads every class's strips on every map. The web build is 110 MB (62 at run 151).
-    The cards below add floors four times the area, rendered walls and props, and monster sets.
-  - Measure: `perf_render.gd` prints each area's 15 largest textures (MB each, and what loads them); the
-    table goes in the Log row.
-  - Free room without changing the look. Rec.:
-    - `fx.gd` loads only the hero's class's strips (and the crew's), on first use, not every class on every map;
-    - textures loaded on a map that never draws them (another theme's) are not loaded;
-    - `ui/` and `fx/` VRAM-compressed where it doesn't show, judged side by side at 1920×1080 (one shot).
-    Target: every area under 70 MB, and the web build no larger.
-  - Budget what comes: the Log row estimates T134–T138's memory per floor (a wall kit, the props, the
-    monster sets at ~4 MB each as whole sets) against the 100 MB limit; a card that would pass 80 MB on a
-    floor says so in its draft.
-  - Test: all tests pass; `perf_render.gd` within budget; the Quartermaster recorded.
-  - Files: `fx.gd`, `main.gd` (the preloads), `world.gd` (a theme's loads), `tools/tests/perf_render.gd`,
-    `project.godot` (import defaults, if any), `CLAUDE.md`.
+- [ ] **T142 Each floor its own shape** — model: top model (budget 60) — `sketch` (the Surveyor)
+  - Why: owner, Gate 16, "Shape of the floors". Every floor is one grammar
+    today (T133's rooms with three lobes, runs 2–6 wide, ragged edges), so
+    the seven read as one generator.
+  - `tools/gen_dungeon.py`: a `"shape"` in each floor's spec in `FLOORS`,
+    so the floors read apart as T136's looks do. Rec.:
 
-- [x] **T133 The floors at Mir's size** — model: Sonnet (budget 55) — `sketch`
-  - **Done 2026-12-14**: every floor 150×150, runs 2–6 wide, `warrens`/`hollow` generated from a stamped entrance, `warrens_3` and `hollow_4` added; see the Log row. Not done: a zoomed-out shot that the game's own zoom does not override (the shots' zoom 0.5 reads near 1:1; T72's Parking lot line stands).
-  - Owner: "150×150 another floor and corridors twice as wide".
-  - `tools/gen_dungeon.py`: every floor ~150×150. Runs 2–6 tiles wide (twice today's 1–3), rooms larger in
-    step, the path target from `<` to `>` about twice today's, and loops and dead ends in step. Packs per
-    room as today, so about four times a floor's monsters. The gauntlet's widened stretch is 50 tiles at 10
-    wide. Edges wander (a share of edge tiles nibbled or bulged), so no run is ruler-straight.
-  - The first floors are generated too. The Upper Runs (`warrens`) and the Barrow Passage (`hollow`) move
-    into `data/dungeons.gd` and keep their ids, their `"mouth"` and their kinds. Each keeps its entrance
-    room, hand-made and under 20×20, stamped at `S`/`<`.
-  - A floor more in each (working names; the owner may rename):
-    - the Warrens: Upper Runs, Deep Runs, **the Cinder Galleries** (`warrens_3`: the warmest, ember vents,
-      more elites), Old Ember's Den;
-    - the Hollow Deep: Barrow Passage, Ossuary, Drowned Crypts, **the Sunken Nave** (`hollow_4`: flooded
-      galleries under a drowned church, the deepest), Vael's Chamber.
-    Today's kinds until T138. Stairs rechained (`>` to the next floor's `<`); stairs sit at a room's far
-    end, not a random tile (T71's Parking lot line).
-  - Floors over `SMALL_MAP` (96) build by sector as Saltmere does (T60). T70's floor memory, leash and
-    explored minimap stay as they are.
-  - Shots: `floor_shots.gd` zoomed out, with its zoom no longer overridden by the game (T72's Parking lot
-    line), plus three routes at 1:1, 1920×1080: `tools/mockups/t133_floors.png`. The Surveyor once ("a
-    dungeon floor: cross it, kite past packs, find the way down").
-  - Test:
-    - `floors.gd`: every floor loads, a way runs from `<` to `>`, nothing within 6 of `<`, no run under 2 wide;
-    - `dungeon2.gd` and `playthrough.gd` follow the new chains, crossing a floor by the Dev menu's teleport
-      past its first room where a walk would take minutes of CI;
-    - `perf_render.gd` a spot on each new floor; `perf_logic.gd` a 150×150 floor loads faster than Saltmere;
-    - all tests pass.
-  - Files: `tools/gen_dungeon.py`, `data/dungeons.gd`, `data/maps.gd`, `dev_menu.gd` (Go: the new floors),
-    `tools/tests/` (`floors.gd`, `dungeon2.gd`, `playthrough.gd`, `perf_render.gd`, `floor_shots.gd`,
-    `screenshots.gd`), `tools/mockups/floor_*.png`, `CLAUDE.md`.
+    | Floor | Shape |
+    |---|---|
+    | the Upper Runs | burrows: narrow winding runs (2–3), small round dens, many short dead ends |
+    | the Deep Runs | wide tunnels and one great ash cavern, its roof held up by rock islands (each ≥ `ISLAND_MIN`) |
+    | the Cinder Galleries | worked galleries: long, nearly straight halls with side bays and cross-cuts (the one floor where straight reads right) |
+    | the Barrow Passage | a winding way between square burial chambers cut off it |
+    | the Ossuary | narrow halls in a loose grid, cross-shaped rooms |
+    | the Drowned Crypts | crypt rooms half under water, joined by causeways between the pools |
+    | the Sunken Nave | one long flooded nave with an aisle either side (left open for T144's columns), side chapels |
 
-- [x] **T134 The dungeon wall kit** — model: top model (budget 90) — `final`, an art card
-  - **Done 2026-12-14** (owner on draft 2: "Complete the renders on here for t134"): the full set of both kits, 40 renders
-    here in 15 min (`render_rocks.py --dwall`), the doors and stairs added; sheet `tools/mockups/t134_kit.png` (overview
-    `t134_kit_all.png`); Weatherby PASS; the ledger filed. All in `tiles/warrens/` (the Hollow Deep uses that theme until
-    T136 gives it its own look; `tiles/hollow/` waits for it).
-  - Why: Weatherby's finding above; owner: "Rendered pieces".
-  - `tools/render_rocks.py` (the rock kit's camera, sun, passes, rays, `JOINS` and `chain`) renders a kit
-    for each dungeon, `dwall_<dungeon>_<id>`:
-    - pieces: runs along x and y (2 and 4 tiles, 3 variants each), outer and inner corners, ends, an
-      opening with a broken arch over it, and a stair down and up (T70's stepped diamonds, Parking lot);
-    - ~2.3 m tall (110 px);
-    - a leaning, chipped, broken lip, with roots and rubble over it and fallen stone and scree at the
-      foot (`end_heaps`, `drape`);
-    - damp, moss and mineral streaks to ~0.8 m, and a blurred contact shadow;
-    - the stone: the Warrens warm sandstone and ash, the Hollow Deep cold green-black wet stone (Poly Haven
-      scans at real size; T107's `rock_wall_08` a candidate);
-    - above the lip, the rock's broken top fades to the black beyond, as Mir's dungeons draw it.
-  - Draft: a run, a corner and an end of each kit at 8 samples, placed in a test floor beside today's
-    walls and shot from the game camera at 1920×1080: `tools/mockups/t134_draft.png`. The art check,
-    Weatherby, then the owner.
-  - Full set: estimated from the table (rock faces ~40–80 s a render); to Kaggle if over 20 minutes.
-  - Files: `tools/render_rocks.py`, `tiles/warrens/dwall_*`, `tiles/hollow/dwall_*` (new folder),
-    `data/props.gd`, `tools/style_ledger.json`, `tiles/CREDITS.md`, `tools/mockups/t134_*.png`.
-
-- [x] **T135 The walls laid** — model: Sonnet (budget 50) — `sketch`
-  - **Done 2026-12-15**: `tools/gen_dungeon.py` `lay_walls` lays every face the camera sees, floors and chambers; see the Log row.
-  - `tools/gen_dungeon.py` writes each floor's `"rocks"` table, as `tools/town.py` `stamp()` does Saltmere's:
-    - every wall edge facing a walkable tile gets a piece, chained by T134's `chain`;
-    - variants picked by tile seed, never one next to itself;
-    - the cells under a piece solid.
-  - `world.gd` `place_rocks` lays them as in Saltmere. The code-drawn `#` blocks go from the dungeon floors
-    and the chambers: the void beyond stays black. `wall.gdshader`'s atlas stays for any map still using blocks.
-  - Draw calls: one dungeon's pieces in one atlas or a few textures; within 400 at the busiest spot.
-  - Fire on the glow layer is drawn over a near wall's top (T118's Parking lot line): check it against the
-    tall pieces, and fix it if it shows.
-  - Shots: each dungeon's first and last floor at 1920×1080: Weatherby once on the in-game sheet, then
+  - Keeps: the size, the path target, runs never under 2 wide, the packs
+    and the gauntlet, `MIN_WALL`, `ISLAND_MIN`, `thicken`, `bone_ends`,
+    T136's clutter, T137's landmarks (stamped after), stairs at a room's
+    far end.
+  - The way down reads: the gauntlet's last stretch opens into the room of
+    `>`, its stair piece facing the way in.
+  - Draft: each floor zoomed out (`floor_shots.gd`) and one route at 1:1 on
+    three of them, 1920×1080, `tools/mockups/t142_floors.png`; the Surveyor
+    ("a dungeon floor: cross it, kite past packs, find the way down"), then
     the owner.
-  - Test:
-    - `floors.gd`: every edge has a piece, no walkable tile lies under a piece, a way still runs from `<` to `>`;
-    - a hero behind a wall gets the see-through window (as `rocks.gd` checks behind `crag_f`);
-    - `perf_render.gd` within budget; all tests pass.
-  - Files: `tools/gen_dungeon.py`, `data/dungeons.gd`, `data/maps.gd` (the chambers), `world.gd`,
+  - Test: `floors.gd` (as today, with `surveyor_rules`, `walls_laid`,
+    `landmarks_placed`), `dungeon2.gd`, `playthrough.gd`; `perf_render.gd`
+    within budget; all tests pass.
+  - Files: `tools/gen_dungeon.py`, `data/dungeons.gd`,
+    `tools/mockups/floor_*.png`, `tools/mockups/t142_*.png`,
     `tools/tests/floors.gd`, `CLAUDE.md`.
 
-- [x] **T141 Cleave's power move: two strikes in a blink** — model: Sonnet (budget 35) — `sketch`
-  - Owner, 2026-12-15: "Sellsword's lightning cleave, on power move instead of increased damage, two
-    strikes in a fraction of a second with a higher crit rate. No need for a double swing animation."
-    Placed after T135 at the owner's word. A skills card, so Gate 15's rule holds: the change goes into
-    `SKILLS.md` and `tools/balance.py` first, and the Log row carries `balance.py`'s verdicts.
-  - Read as: "lightning" means the speed. The change is Cleave's power move in both its forms, Cleave
-    and Reaper (Reaper's thunder strike keeps its look).
-  - Today: Fury's fifth stack makes the marked ability's cast a doubled one (`abilities.power_factor`
-    2.0, and `stones.on_hit` doubles its riders by `Stones.Data.POWER`). Only Cleave changes. The
-    other Sellsword power moves (Rush, Iron Skin, Sunder) and the other classes' stay doubled.
-  - The power move (`main.gd` `use_ability`, a branch for an empowered Cleave):
-    - no doubled damage. Two strikes 0.15 s apart (`gap`), each at the cast's own damage (its rank,
-      Keen Edge, Reaper's 140%), with no Fury factor;
-    - each strike has +30% crit chance (`crit`), rolled per foe and per strike, and a crit doubles as
-      today. `hero_roll` takes the extra chance as an argument. The Sellsword's crit is 0 otherwise;
-    - the second strike falls on the foes the first struck that still live, none new;
-    - each strike has its own floater (a crit's pops orange with "!", as today), carries its stones'
-      riders once (not doubled: two rides stand for today's double) and bleeds once with Deep Cut;
-    - it is one cast: mana, cooldown, training points, the Fury stacks spent and the "Fury!" banner
-      count once;
-    - the second strike waits in a pending entry ticked in `_process` (as `smoulders` are), dropped if
-      the hero dies or the map changes;
-    - the numbers go in Cleave's row in `data/skills.gd` (`"power": {"strikes": 2, "gap": 0.15,
-      "crit": 0.30}`), and its text says what the power move does.
-  - No second swing (owner): the hero plays `Attack` once, and `fx.cleave` (with Reaper, `thunder`)
-    plays once in Fury's crimson, as today. The only new marks are the second strike's hits: `fx.cleave`'s
-    per-foe flash, sparks and grit again at +0.15 s in crimson (a small `fx.gd` function, no new art).
-  - Weighed before writing this card (`balance.py` on a copy; the Reaper is the only build that marks
-    Cleave): two strikes at 100% with +30% crit (2.6x expected, against today's 2.0x):
-    - Reaper boss 69.7 → 67.2 s, pack 10.4 s unchanged, power 1.13 → 1.14;
-    - all nine builds stay `fair`; at +50% crit the Reaper goes OUT (1.15).
-    `tools/balance.py` `cast` takes the same rule.
-  - `SKILLS.md`:
-    - section 5: kill power's sentence (Cleave's exception) and the Sellsword's Cleave row;
-    - section 6: the kill power rule (Cleave's power move carries each stone once a strike);
-    - section 9's table (`--md`).
-    `data/stones.gd`'s `POWER` comment says the same.
-  - Test:
-    - `power.gd`: an empowered Cleave hits each foe twice about 0.15 s apart (neither hit doubled) and
-      spends the stacks. Over 400 rolls under `seed(1)`, the power strike's crits fall within 25–35%.
-      Its "about double" check moves to Sunder, which is still doubled;
-    - `fx.gd`: a "Cleave, power move" case beside "Reaper, power move"; both power moves' second hit
-      marks wear the power colour;
-    - `stones.gd`'s "kill power doubles a rider" still passes (the Strike), and `builds.gd` passes the
-      Reaper;
-    - all tests pass.
-  - Images: `fx.gd`'s Cleave and Reaper power moves at the second strike's moment
-    (`FX_ONLY=Cleave,Reaper`), viewed once.
-  - Files: `main.gd` (`use_ability`'s branch, `hero_roll`, the pending strike in `_process`), `fx.gd`,
-    `data/skills.gd`, `data/stones.gd` (the comment), `tools/balance.py`, `SKILLS.md`,
-    `tools/tests/power.gd`, `tools/tests/fx.gd`, `CLAUDE.md` (the Skills line).
+- [ ] **T143 Set pieces in the Warrens' runs** — model: top model (budget 90) — `final`, an art card
+  - Why: owner, Gate 16, "Set pieces in runs" (offered: collapsed arches
+    across a run, fallen beams, bone niches in walls, a bridge over a
+    chasm).
+  - Rendered one-offs along the runs (not in rooms), each floor its own.
+    Rec.:
+    - the Upper Runs: a curtain of roots hanging over a run's way (walked
+      through, under the see-through window);
+    - the Deep Runs: a shored run, timber props, and a fallen beam across
+      it (T137's "fallen beams");
+    - the Cinder Galleries: a chasm across a gallery crossed on a plank
+      bridge (`'p'` tiles, as the island's boardwalk); the floor's edge that
+      faces the camera falls away in a rendered face into black
+      (`render_rocks.py`, new `drop_*` pieces: a wall kit face whose top is
+      the floor's lip);
+    - every floor: the near (down-screen) side of a run gets a broken lip
+      (rubble, a ragged edge into the black; T135's Weatherby note: "a
+      straight cut to black"), and the runs' join stones vary, a taller
+      chunk now and then (T134's and T135's notes);
+    - the Warrens' doors less warm (T134's note: saturation 0.28–0.33
+      against the Yes row's 0.22–0.28).
+  - `gen_dungeon.py` places them (`SET_PIECES`, its own rng, so the floors
+    are unchanged), on the way or beside it, never closing a path.
+  - `tools/gym_dwall.py` reads each dungeon's own dir (T136's line: its
+    Hollow half draws nothing).
+  - The target panel, a draft, the art check, Weatherby, the Surveyor (set
+    in a floor), then the owner. Full set here (a dungeon wall piece ~22 s,
+    a prop ~1–4 min).
+  - Test: `floors.gd`: each set piece placed, a way from `<` to `>` still
+    runs; all tests pass.
+  - Files: `tools/render_rocks.py`, `tools/render_props3d.py`,
+    `tools/gen_dungeon.py`, `tools/gym_dwall.py`, `data/dungeons.gd`,
+    `data/props.gd`, `tiles/warrens/`, `tools/style_ledger.json`,
+    `tiles/CREDITS.md`, `tools/tests/floors.gd`, `tools/mockups/t143_*.png`,
+    `CLAUDE.md`.
 
-- [x] **T107b The dungeons' pieces, finished** — STOPPED 2026-12-15 at its budget, carried on as T107c (draft 3 in the
-  game at 8 samples; Weatherby PASS; the owner sent back the cave's setting and the dead ends' heaps: see the Log) — model: top model (budget 50) — `final`, an art card
-  - T107's draft 1 (`tools/mockups/t107_draft.png`; its code on `main` since Gate 14):
-    - the cave mouth `tall_cave` at both mouths;
-    - the bones, ash and crack decals;
-    - the crags' `rock_side` and `rock_top`.
-    T107's `wall_side` and `wall_top` are dropped, since T134–T135 replace the walls.
-  - Draft 1 goes to Weatherby, then the owner. T107's own look found three faults to fix in a draft 2 if he
-    sends it back: the arch's bare sheet is smooth beside the scans, the bones are small and faint, the crack
-    is thin. Then the full set renders here (~4 minutes). After it: `gen_world.py`, `run_all.sh`, the ledger,
-    CLAUDE.md.
-  - Reading: grep for `CLIFFS["cave"]` in `render_rocks.py`, `bones_decal`/`ash_decal`/`crack_decal` in
-    `render_props3d.py` and `crag_faces` in `fetch_textures.py`. Read only those, never the scripts whole:
-    T107 spent its budget reading them.
-  - Files: T107's list without `tiles/warrens/wall_*`.
+- [ ] **T144 Set pieces in the Hollow Deep** — model: top model (budget 90) — `final`, an art card
+  - T143's way, for the Hollow Deep's four floors. Rec.:
+    - the Barrow Passage: a carved lintel over a passage (T137's), grave
+      slabs stood against the walls;
+    - the Ossuary: bone niches in the walls, floor to roof, as wall kit
+      pieces (`dwall_hollow_niche_*`; T136's and T137's "not done");
+    - the Drowned Crypts: the coffins reworked (`render_props3d.py`
+      `coffin`: T136's Weatherby "boxy", flat 45–47%; the owner dropped them
+      at T136's draft 2), and the salt crust under the art check's flat
+      limit (37% against 30%);
+    - the Sunken Nave: columns down the nave's aisles (T142 leaves them
+      room), fallen ones lying in the water, drowned pews;
+    - the near lip and the join stones as T143's.
+  - Files: T143's, with `tiles/hollow/` and `tools/mockups/t144_*.png`.
 
-- [x] **T107c The dungeons' pieces, set in** — STOPPED 2026-12-15 at its budget, carried on as T107d (draft 1 in the game at
-  8 samples, `tools/mockups/t107c_draft.png`: the hill at both mouths, the Warrens' dead ends closed by bones; see the Log) — model: top model (budget 60) — `final`, an art card
-  - Why: T107b's draft 3 (`tools/mockups/t107b_draft.png`, Weatherby PASS, in the game at 8 samples). The owner
-    passed the door and the single heaps, and sent back two settings:
-    - the cave (owner: "The cave door itself looks great but the piece is out in the open and looks unnatural"):
-      `tall_cave` stands alone among the crag blocks, both ends sloping to the open ground;
-    - the heaps (owner: "need to tessellate so they dont look printed. One works as a stand alone but for any area
-      larger than 1 tile it needs to be cohesive"; "If they block off the end of a run they need to be like a version
-      of the wall not a floor tile"). T107b laid four rows of one-tile props in each dead end; they are out again
-      (`gen_dungeon.py` keeps the dead ends in `Floor.stubs`).
-  - The cave set into a hillside: `render_rocks.py` `CLIFFS["cave"]` with joined ends (`free` False), chained by
-    `chain` with the tall land set either side (`tall_run_x4`, `tall_end_l`/`tall_end_r`), so the mouth is a door in a
-    long face; `gen_world.py` `MOUTHS` lays the chain and the raised land behind it (the map's own ground up-screen of
-    the face, crags past its ends), in place of the `^` blocks round both mouths. Keep the door as drafted.
-  - The dead ends closed by bones: the wall kit gets `bones_x2`/`bones_y2` for each dungeon (`render_rocks.py`
-    `DWALL`: the run piece with a heap of bones piled against it, about 2 m at the wall, spilling about 2 tiles onto the
-    floor, one render, never props side by side; `render_props3d.py` `bone_heap`'s bones, dirty as draft 3's).
-    `gen_dungeon.py` `lay_walls` puts one on the end face of every dead end the camera sees (one that runs up-screen);
-    the tiles its heap covers are floor that can't be walked (a `"impassable_ground"` char). Dead ends that run
-    down-screen end in the black void: no heap.
-  - Draft: both mouths in Saltmere and two dead ends on a floor, 1920×1080, `tools/mockups/t107c_draft.png`; the art
-    check, Weatherby, then the owner.
-  - Then the full set here at 32 samples (~10 min: the cave, the bone wall pieces, `bones`, `ash`, `crack`,
-    `bonepile`; `fetch_textures.py` `crag_faces` is already final), `gen_world.py`, `gen_dungeon.py`, `run_all.sh`,
-    the ledger (draft 3's Weatherby PASS for the decals, the crack, the crag faces and the single heaps), CLAUDE.md.
-  - Files: `tools/render_rocks.py`, `tools/render_props3d.py`, `tools/gen_world.py`, `tools/gen_dungeon.py`,
-    `data/world_saltmere.gd`, `data/dungeons.gd`, `data/props.gd`, `tiles/saltmere/`, `tiles/warrens/`,
-    `tools/tests/floors.gd`, `tools/style_ledger.json`, `tools/mockups/t107c_*.png`, `CLAUDE.md`.
+- [ ] **T145 More landmark rooms** — model: top model (budget 80) — `final` (the Surveyor; Weatherby for new pieces)
+  - Owner, Gate 16, "More landmark rooms": at least two on every floor.
+    Today five (one each on the Deep Runs, the Cinder Galleries, the Barrow
+    Passage, the Ossuary and the Drowned Crypts; none on the Upper Runs or
+    the Sunken Nave), so nine more: two each on the Upper Runs and the
+    Sunken Nave, one each on the other five.
+  - T137's way (`LANDMARKS`: side branches; a chest, an elite or a line of
+    lore in STORY.md's voice; fixed torches), built from T143's and T144's
+    pieces. Each has a purpose the player reads at once. Rec. (the session
+    names them, nothing of Mir's): an abandoned dig with its tools, a
+    shaft of daylight through a collapse (the Upper Runs); a smelter gone
+    cold (the Cinder Galleries); a bell fallen through the floor, the
+    drowned church's altar (the Sunken Nave).
+  - T137's open points: the Foxes' Hearth's fire and the Fallen Gallery's
+    collapse read only faintly at 1:1 (make them read); an opened chest
+    gets its own sprite (`coffer` with its lid up, both tints).
+  - Draft: the nine rooms from the game camera at 1920×1080
+    (`tools/mockups/t145_draft.png`); the Surveyor, Weatherby for new
+    pieces, then the owner.
+  - Test: `floors.gd` `landmarks_placed`: at least two a floor, each
+    reached from `<`; all tests pass.
+  - Files: `tools/gen_dungeon.py`, `data/dungeons.gd`, `landmarks.gd` (the
+    opened chest), `tools/render_props3d.py` (one-offs, the opened chest),
+    `data/props.gd`, `data/items.gd` (the rolls), `tiles/warrens/`,
+    `tiles/hollow/`, `tools/style_ledger.json`, `tools/tests/floors.gd`,
+    `tools/mockups/t145_*.png`, `CLAUDE.md`.
 
-- [x] **T107d The dungeons' pieces, rendered** — DONE 2026-12-15, `tall_cave` HELD for the gate (the owner's third send-back; see the Log) — model: top model (budget 45) — `final`, an art card
-  - Why: T107c stopped at its budget with draft 1 (`tools/mockups/t107c_draft.png`) in the game at 8 samples:
-    - the cave a door in a long face: `gen_world.py` `MOUTHS` chains `tall_end_l`, `tall_run_x4` (the Warrens only: the
-      Hollow Deep's is by the map's west edge), `tall_cave` (`render_rocks.py`: both ends joined now), `tall_run_x4`,
-      `tall_corner_out`, `tall_run_y4`, `tall_end_r`; the hill's top behind the faces is the map's own ground, not walkable
-      (`'` heath, `}` frost grass: `data/maps.gd` `"impassable_ground"`), no `^` within `HILL_CLEAR` (5) rows of the face;
-      crags (`CRAGS`) past both free ends; the Warrens' top backed by a band of `^` blocks; the road to the burnt mill goes
-      round the hill's east face;
-    - dead ends: `render_rocks.py` `bones_x2`/`bones_y2` (the run with a heap, `bone_wall`: `BONE_H` 1.7 m at the wall,
-      `BONE_OUT` 2.1 m onto the floor; `render_props3d.py` `bone_heap`'s `shape`), `gen_dungeon.py` `bone_ends` (every
-      up-screen dead end whose end face is still 2 wide; the 2x2 tiles under the heap `=`, impassable) and `lay_walls`
-      (`ends`: the bones piece first, no corner on its tiles). Only the Warrens' two pieces are rendered: the Hollow
-      Deep's floors get heaps once theirs are (`make` asks `kit`).
-  - Weatherby on draft 1: REVISE, four fixes, made in draft 2 (8 samples, `tools/mockups/t107d_draft.png`), which then
-    goes to the owner whatever his second verdict ("Style"):
-    1. (rule 5) the heap a smooth ramp with straight edges and base, "a wedge with twigs on it": irregular lumps, a
-       collapsed side, bones spilling loose over its foot (`bone_wall`'s `hgt`);
-    2. (rules 5, 3) the wall over the heap a bare slab with a flat lid: the kit's ragged, stepped crown, damp and streaks
-       (`build_cliff` breaks the top only `0.6` tiles from a join, so a run of 2 keeps none: let a bones piece break it);
-    3. (rule 2) one fine stick texture, "straw or brushwood", no skull or long bone to be made out at 1:1: fewer and
-       larger femurs, skulls and ribs, dirt and darker weathered bones;
-    4. (rule 5) `tall_cave`'s left edge a straight vertical cut, the face a flat panel where it meets the hill: a lean, a
-       broken edge, scree at the foot.
-  - The owner's answer on draft 2; a "no" is one more draft round (a send-back of the same piece counts toward the stop
-    rule's two).
-  - Then the full set here at 32 samples (~10 min): `tall_cave`; `dwall_warrens_bones_x2/y2`, `dwall_hollow_bones_x2/y2`;
-    `render_props3d.py` `bones`, `ash`, `crack`, `bonepile` (`fetch_textures.py` `crag_faces` is final); then
-    `gen_world.py`, `gen_dungeon.py`, `run_all.sh`.
-  - Test, `floors.gd`: every `=` tile solid, each beside a bones piece.
-  - The ledger (T107b's draft 3 Weatherby PASS for the decals, the crack, the crag faces and the single heaps; this
-    card's for the cave and the bones pieces), CLAUDE.md.
-  - Files: T107c's list and `data/maps.gd` (Saltmere's legend).
+- [ ] **T146 Light and mood below ground** — model: top model (budget 70) — `final`
+  - Owner, Gate 16, "Lighting and mood" (offered: stronger torch pools on
+    the walls, glowing seams, drips, mist, each floor's light more
+    distinct).
+  - Torches: a rendered iron sconce on the wall piece
+    (`render_props3d.py`, lit from above), its flame at a height that reads
+    on the 2.3 m pieces, and a warm pool of light on the stone round it
+    (T135's Weatherby note: "small and low ... no sconce or warm pool";
+    `main.gd` `Torch`, T136's `"torch_height"`).
+  - Each floor's light its own, pushed past T136's looks (`gen_dungeon.py`
+    `*_LOOK`: ambient, torch colour and radius). Rec.: the Upper Runs dry
+    and warm; the Cinder Galleries' seams glowing red through the dark;
+    the Hollow Deep cold; the Crypts' and the Nave's water throwing a faint
+    moving shimmer.
+  - The air: drips falling from the roof on the wet floors (a ring on the
+    water; today's drip sounds at the same spots), dust motes in torch
+    light, a low mist over the Crypts' and the Nave's water; CPU
+    particles, a few a screen.
+  - The way down lit: a light at each `>` and `<`, so the stair door reads
+    from a screen away (T134's note: the stair doors small and dark, the
+    flight barely legible).
+  - The Hollow's stone lifted off the void (T135's note: a rim light or a
+    lighter `"rock_tint"`).
+  - From the Parking lot: T118's fire on the glow layer over a near wall's
+    top, checked against the 2.3 m pieces (T135's line), and fixed if it
+    shows; the dark vertical bars in wall pieces round the hero's
+    see-through window (T136's line).
+  - Draft: a room and a run on four floors (each dungeon's first and last)
+    at 1920×1080, `tools/mockups/t146_draft.png`; the art check, Weatherby
+    (the sconce and the light), then the owner.
+  - Test: `perf_render.gd` within budget (draw calls < 400); `dungeon2.gd`
+    (each floor darker than the one above, T73's rule, or the rule changed
+    in the Log); all tests pass.
+  - Files: `main.gd` (`Torch`), `world.gd` (torches, glows, lights),
+    `lighting.gdshader`, `see_through.gdshader`, `tools/gen_dungeon.py`,
+    `data/dungeons.gd`, `tools/render_props3d.py` (the sconce),
+    `data/props.gd`, `tiles/warrens/`, `tiles/hollow/`,
+    `tools/style_ledger.json`, `tools/tests/dungeon2.gd`,
+    `tools/mockups/t146_*.png`, `CLAUDE.md`.
 
-- [x] **T136 Each floor its own look, and its clutter** — model: top model (budget 85) — `final`, an art card
-  - Owner: "Clutter and set pieces", "Each floor its own look".
-  - Each floor has a look of its own (a theme or a floor's `"look"` in `data/maps.gd`): its floor photos
-    (`fetch_textures.py`, Poly Haven at real size), its light (ambient, torches, glows), its colour grade
-    and its wall kit's tint. So the seven floors read apart:
+- [ ] **T147 A floor that falls to its way down (a test)** — model: top model (budget 70) — `sketch` (a test the owner judges at Gate 16b)
+  - Owner, Gate 16: "Including topology later will vastly improve the feel
+    aslo. Moving down towards next doorway." Asked when: "v0.1, a test
+    first".
+  - One floor (rec. the Deep Runs, `warrens_2`) gets `"heights"`
+    (`elevation.gd`, `gym_hills`' test system): the floor falls from `<` to
+    `>`, about 4–6 m in all, so the walk to the way down is a walk down.
+  - Today's limits (CLAUDE.md's `elevation.gd` line): every rise toward +x
+    or +y under `CAP_M` (0.6 m) a tile; the wall pieces stand on flat pads
+    only; a raised edge shows the void past it. Rec.: rooms and dens flat,
+    each a step below the one before it on the way; the runs between them
+    ramps; each wall piece set at the height of the floor in front of its
+    middle tile, a ramp's walls runs of 2 stepped down a piece at a time.
+    The session tries it in a gym first (`gym_slope`: a ramp between two
+    rooms) and says in the Log what reads and what doesn't.
+  - Taps still find the tile under them (`hills_preview.gd`'s "PASS
+    taps"); monsters and the hero walk the slope (the lift is in
+    `grid_to_screen`; paths unchanged).
+  - Shots: the floor zoomed out and its way down at 1:1, 1920×1080,
+    `tools/mockups/t147_slope.png`; the Surveyor once.
+  - At Gate 16b the owner decides: every floor (a card), or v0.2 with the
+    heights.
+  - Test: `floors.gd` and `playthrough.gd` pass on the sloped floor;
+    `perf_render.gd` within budget; all tests pass.
+  - Files: `tools/gen_dungeon.py` (the heights), `data/dungeons.gd`,
+    `elevation.gd`, `world.gd` (`place_rocks` at a height), `data/gyms.gd`
+    (`gym_slope`), `tools/tests/floors.gd`, `tools/mockups/t147_*.png`,
+    `CLAUDE.md`.
 
-    | Floor | Look |
-    |---|---|
-    | the Upper Runs | dry sandy earth and roots |
-    | the Deep Runs | packed ash, ember vents |
-    | the Cinder Galleries | scorched black rock, glowing seams |
-    | the Barrow Passage | packed earth and grave slabs |
-    | the Ossuary | dust and bone-lined niches |
-    | the Drowned Crypts | wet flags and black water |
-    | the Sunken Nave | salt-crusted flags and standing water |
+- [ ] **T148 The sailors leap at your target** — model: Sonnet (budget 40) — `sketch` — may run beside the main line ("Side by side")
+  - Owner, Gate 16: "Drowned captain works well. I would like the the
+    sailors to leap at a target I attack." Asked which: "Only nearby
+    sailors leap".
+  - Today (`main.gd` `update_thrall`): a sailor walks to the nearest foe
+    within 4 tiles of the hero and strikes whatever stands beside it.
+  - When the hero strikes a foe or casts at one (`hero_hit_monster`,
+    `use_ability`'s target), every standing sailor within 3 tiles of that
+    foe leaps onto the nearest free tile beside it (a quick arc, ~0.35 s,
+    a puff of dust where he lands: `fx.gd`'s `smoke_puff`, no new art) and
+    strikes it next. One already beside it turns to it. The rest keep
+    fighting what they're on. The Captain keeps his place and his taunt.
+  - A sailor leaps at most once every 2 s, so a flurry of strikes doesn't
+    keep the crew in the air.
+  - `SKILLS.md`: section 4's Captain row says the sailors leap; the model
+    (`tools/balance.py`) does not weigh movement, one sentence in section 9
+    says so. `data/skills.gd`'s text says it too.
+  - From the Parking lot: `SKILLS.md` section 7's leech for the Duellist
+    and the Drowned Lord (1.5% and 0.7%) agrees with section 9's table
+    (`balance.py --md`: 2.3% and 1.1%); `builds.gd`'s fights are seeded,
+    so the Drowned Lord's 400 s flake (T132, run 502) can't hide.
+  - Test (`classes.gd`): with the Captain and three sailors up, the hero
+    strikes a foe: the sailor 3 tiles from it leaps beside it, the one 5
+    tiles off does not, the Captain does not move; a second strike within
+    2 s leaps no one; `builds.gd` passes the Drowned Lord; all tests pass.
+  - Images: the sailors landing round the hero's target, viewed once.
+  - Files: `crew.gd`, `main.gd` (`update_thrall`, the strike's hook),
+    `fx.gd` (the leap, if not in `crew.gd`), `data/skills.gd`, `SKILLS.md`,
+    `tools/tests/classes.gd`, `tools/tests/builds.gd`, `CLAUDE.md`
+    (`crew.gd`'s line).
 
-    The Crypts' pools stop being plain `water` in the Warrens' theme (T71's Parking lot line).
-  - Clutter rendered by `render_props3d.py` (photographed materials, a soft light from above as the torches
-    give) and placed by `gen_dungeon.py` by room kind:
-    - a den: bones, gnawed things, a nest;
-    - a run: rubble, roots, fallen stone, a collapsed arch across it;
-    - a crypt: coffins, urns, a broken bier;
-    - water's edge: weed and salt crust.
-    Webs go in corners, and T107b's decals among the rest. Solid props block; ground clutter doesn't.
-  - Draft: rooms on two floors with their clutter, at 1920×1080: `tools/mockups/t136_draft.png`. The art
-    check, Weatherby, then the owner.
-  - Files: `tools/render_props3d.py`, `tools/fetch_textures.py`, `tiles/warrens/`, `tiles/hollow/`,
-    `data/maps.gd`, `data/dungeons.gd`, `tools/gen_dungeon.py`, `data/props.gd`, `tools/style_ledger.json`,
-    `tiles/CREDITS.md`, `tools/mockups/t136_*.png`, `CLAUDE.md`.
+### Every character at 2x (owner, Gate 16)
 
-- [x] **T137 Landmark rooms** — model: top model (budget 60) — `final` (the Surveyor; Weatherby for new pieces)
-  - Owner: "Landmark rooms".
-  - Hand-made rooms stamped into the generated floors (`gen_dungeon.py` `LANDMARKS`: rows placed on a floor's
-    path or a side branch, the floor generated round them), at least two in each dungeon, each with a
-    purpose. Rec.:
-    - the Warrens: the foxes' hearth (a den round a pit of old bones, a pack and an elite); a collapsed
-      gallery crossed on fallen beams;
-    - the Hollow Deep: a barrow shrine (a stone bier under a carved lintel, a chest); a bone hall (niches
-      floor to roof); a flooded vault crossed on a causeway of coffins.
-  - Built from T134's kit and T136's props, with a one-off rendered where a room needs one (the bier, the
-    lintel). Each holds something: a chest (a loot roll one tier up), an elite, or a line of lore (STORY.md's
-    voice).
-  - Draft: the rooms from the game camera at 1920×1080 (`tools/mockups/t137_draft.png`). The Surveyor,
-    Weatherby for new pieces, then the owner.
-  - Test: `floors.gd`: each landmark placed and reachable; all tests pass.
-  - Files: `tools/gen_dungeon.py`, `data/dungeons.gd`, `tools/render_props3d.py` (one-offs), `data/props.gd`,
-    `data/items.gd` (the chests' rolls), `tools/tests/floors.gd`, `tools/mockups/t137_*.png`.
+Asked at Gate 16, since T138's sets went from "dull and low resolution" to
+passing once rendered at 2x and kept in full colour: "Yes, all of them".
+61 sets: 15 in town (barkeep, the six drinkers, farmer, gravedigger,
+merchant, pianist, sentry, townsfolk, townsfolk_f, warden), three monsters
+(the Drowned, Bones (`skeleton`), the many-tailed fox), five animals
+(boar, hare, hind, rook, stag), 24 heroes (`hero_<class>_<g>_<look>`), 8
+weapons (`hero_w_<g>_<weapon>`) and 6 start-screen figures. The recoloured
+kinds (the trainers, the boatman, the Captain and his sailors) follow
+their sets.
 
-- [x] **T138 The dungeons' own monsters** — model: top model (budget 80) — `final`, an art card (character
-  sets render here, ~10 min a set)
-  - Owner: "Their own monsters". From Later's sources, checked at Gate 11 (CDmir's on OpenGameArt: CC0,
-    rigged, animated, their textures packed; T57's `animal` stage takes them):
-    - "Evil Giant Rat" (`rat_2.blend`): the Deep Runs and the Cinder Galleries;
-    - "Undead Squirrel" (`undeadsquirrell.zip`): the Ossuary;
-    - "Swamp Limule" (`limule-final.blend`) and "Mudeater" (`mudeater.blend`, a hunched man): the Drowned
-      Crypts and the Sunken Nave.
-    "Forest Monster" waits for the province. Each kind gets an original name, nothing of Mir's.
-  - Each kind:
-    - in `data/monster_types.gd`, with HP, damage, step and tell scaled by depth;
-    - rendered (`render_chars.py` `animal`) and packed (`pack_sprites.py`);
-    - on its floors' spawn lists and gauntlets, with today's sounds reused.
-    The first floors keep today's kinds. The last floor of each dungeon has its toughest kind.
-  - Memory: within T132's budget; only an area's kinds load.
-  - Draft: the four beside the hero at real size, a frame in each of four directions, from the game camera.
-    The art check, Weatherby, then the owner.
-  - Test: `floors.gd` (each floor's kinds), `dungeon2.gd`, `perf_render.gd` within budget; all tests pass.
-  - Files: `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/`, `data/sprites.gd`,
-    `data/monster_types.gd`, `tools/gen_dungeon.py`, `data/dungeons.gd`, `sprites/CREDITS.md` (or where
-    T57's animals are credited), `CLAUDE.md`.
+Every card here:
+- renders at `"super": 2` (T138's `shrink`) and keeps full colour
+  (`meta.json` `"full"`, so `pack_sprites.py` doesn't cut it to 256);
+- takes the passed set as its target (no target panel; "Art cards");
+  its draft is a set beside today's at 1:1 in the game;
+- renders here, never on Kaggle (the table), in background commands under
+  2 hours; files the ledger;
+- may run beside any other card, render cards too: `render_chars.py`
+  writes no `data/props.gd` (the reason "Art cards" runs renders one at a
+  time).
 
-- [ ] **GATE 16** — the owner plays both dungeons to the base from a new save (the Dev menu to skip
-  ahead). Play notes:
-  - the floors' size and the wide runs;
-  - the walls, each floor's look and its landmarks;
-  - the new monsters;
-  - is it still kiting past packs to the way down;
-  - the elite packs standing outside both mouths in Saltmere (T107's shots): is coming back up a death trap;
-  - any stutter at sector borders on the phone;
-  - leech at T139's 3% cap: enough now? The Captain's pool in a gauntlet;
-  - how long from a new save to both bosses dead and both chains done (this sets v0.1's length).
+- [ ] **T149 The townsfolk, monsters and animals at 2x** — model: top model (budget 70) — `final`, an art card — may run beside the main line
+  - `render_chars.py`: `"super"` works only in `render_animal` today (T138);
+    the human stage (the townsfolk, the Drowned, Bones, the heroes) takes
+    it too.
+  - The 23 sets of town, monsters and animals above. The Ashen Fox and
+    Barrow Bones get rare versions their elites draw (T138's `growths` and
+    `"elite_set"`; Parking lot), so every dungeon kind has one.
+  - **The web build** (132 MB at T138, whose eight sets in full colour
+    added ~18 MB; all 61 would add ~140). Rec.: the web copy imports
+    `sprites/` lossy (`build.yml`'s web step: `compress/mode` 1, WebP, for
+    `sprites/` only), judged beside lossless at 1:1 in the web build (one
+    shot). Target: the web build no larger than 132 MB once T150c is in.
+    The APK's import (VRAM-compressed) is unchanged, and so is texture
+    memory.
+  - Draft: `townsfolk` and `skeleton` at 2x at 8 samples beside today's at
+    1:1 in the game, 1920×1080, `tools/mockups/t149_draft.png`; the art
+    check, Weatherby, then the owner. Full set here: 25 sets (time one and
+    put it in the table; a set was ~10 min at 1x).
+  - Test: `perf_render.gd` within budget; `screenshots.gd` and
+    `t138_shots.gd` run; all tests pass; the Quartermaster's web build line.
+  - Files: `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/`,
+    `data/sprites.gd`, `data/monster_types.gd` (the two `"elite_set"`s),
+    `.github/workflows/build.yml` (the web copy's import),
+    `tools/style_ledger.json`, `tools/mockups/t149_*.png`, `CLAUDE.md`.
+
+- [ ] **T150a The Sellsword at 2x, and the weapons** — model: Sonnet (budget 35) — `final` — after T149, beside the main line
+  - T149's way for the heroes, a class a session (about 3–4 hours of
+    renders here each: a hero set is 776 frames, ~10 min at 1x): the
+    Sellsword's eight sets, its two start-screen figures and the eight
+    weapon sets (`hero_w_*`, worn by every class).
+  - Draft (T150a only): `hero_sellsword_m_leather` at 2x beside today's at
+    1:1 in the game and on the start screen; Weatherby, then the owner. Its
+    yes holds for T150b and T150c.
+  - Test: `screenshots.gd` (`s_start`), `perf_render.gd`; all tests pass;
+    the web build within T149's target.
+  - Files: `tools/render_chars.py` (only if a set needs it), `sprites/`,
+    `data/sprites.gd`, `tools/style_ledger.json`, `tools/mockups/t150_*.png`.
+
+- [ ] **T150b The Ashcaller at 2x** — model: Sonnet (budget 35) — `final` — after T150a
+  - T150a's way: the Ashcaller's eight sets and two figures.
+
+- [ ] **T150c The Saltbinder at 2x** — model: Sonnet (budget 35) — `final` — after T150b
+  - T150a's way: the Saltbinder's eight sets and two figures.
+
+- [ ] **GATE 16b** — the owner plays the dungeons again from a new save
+  (the Dev menu to skip ahead). Play notes:
+  - does each floor read as a place of its own: its shape, set pieces,
+    landmarks and light;
+  - the sloped floor (T147): every floor, or v0.2;
+  - the sailors leaping at your target;
+  - the characters at 2x (the heroes, the townsfolk, Bones, the Drowned,
+    the animals), and the web build's load time on the phone's browser;
+  - if there is time: how long from a new save to Old Ember dead without
+    the Dev menu (a first measure of v0.1's length).
 
 ### The river valley and the mill (owner request, 2026-12-04)
 
@@ -1197,11 +1029,40 @@ can be expanded if necessary." Roof: "Clay pantiles". When: "After Gate
 13d" (the re-render cards first); Gate 13d (owner): the abilities and
 the dungeons first, so after Gate 14; 2026-12-10 (owner): the skills
 (T121–T127) first, so after Gate 15; Gate 14 (owner): the dungeons rebuilt
-(T132–T138) first, so after Gate 16. What the map holds today (measured on
+(T132–T138) first, so after Gate 16; Gate 16 (owner, "Dungeons first"): the
+dungeons' character (T142–T147) first, so after Gate 16b, with T151 before
+it. What the map holds today (measured on
 `data/world_saltmere.gd`, 8 directions, 0.18 s a tile): the river is
 9-19 s from the gates and meets the sea at x 220, 50 tiles east of the
 town; the road north reaches the river meadows in ~60 tiles, so no point
 in them is 30 s away; the Warrens' mouth is 163 tiles (29 s).
+
+- [ ] **T151 Room in Saltmere for the valley and the mill** — model: top model (budget 50) — `sketch` (nothing on screen changes)
+  - Why: since the review of the reviewers the Quartermaster also judges a
+    2400×1080 phone, and Saltmere's areas are ~83–93 MB there (CI's
+    62–72 MB at T138's run 532, plus ~21 MB of screen buffers): over its
+    80 MB WARN, against the 100 MB limit. T115's valley and T116's mill
+    add to Saltmere.
+  - Rec. (T132's Parking lot lines):
+    - Saltmere's 12 ground layers (9 MB of RGBA8 made at run time,
+      `world.gd` `build_splat`) as a pre-imported, VRAM-compressed
+      `Texture2DArray` per map (~2–3 MB); the wall and decal atlases the
+      same way if they show in `perf_render.gd`'s listing;
+    - the town's NPC sheets (~1.5 MB) that stay loaded in the dungeons:
+      find what holds them;
+    - `tiles/saltmere/cave_mouth.png` (`gen_props.py`'s, replaced by
+      `tall_cave`, REVISE in the ledger): deleted if nothing loads it, and
+      its ledger entry with it.
+  - Target: Saltmere's areas at or under 80 MB on a 2400×1080 phone (the
+    Quartermaster's phone column). If the savings fall short, the Log row
+    says by how much, and T116 budgets the mill against what is left. The
+    look unchanged (one side-by-side shot of the market at 1920×1080).
+  - Test: `perf_render.gd` within budget; all tests pass; the Quartermaster
+    recorded.
+  - Files: `world.gd` (`build_splat`), `ground.gdshader` (if the array's
+    format changes it), a script in `tools/` that builds the arrays (if
+    they are pre-built), `tiles/`, `tools/style_ledger.json`,
+    `tools/tests/perf_render.gd`, `CLAUDE.md`.
 
 - [ ] **T115 The river valley** — model: top model (budget 60) —
   `sketch`
@@ -1374,6 +1235,7 @@ order to be decided" (four came). At Gate 14:
   - Decided (Gate 14, the owner took the recommended answers): dimmed to 0.4, then by eye; the building's own walls hidden in the still; the lighthouse's light room black.
 
 - [ ] **T131 Bones with their own arms** — model: top model (budget 70) — `final`, an art card ("Art cards"; character sets render here, ~10 min a set)
+  - Gate 16: renders at `"super": 2` in full colour, as T149 does every set.
   - Owner: "Skeletons need some individuality: sword and shield, axe,
     greatsword etc. Slightly different hit rates but DPS levelling out.
     Perhaps some other way of distinguishing them, like a hat, some cuffs.
@@ -1601,7 +1463,7 @@ order to be decided" (four came). At Gate 14:
   `prop_fishing_boat` (flat 35%, an even dark inside, a clean spar, a
   smooth hull).
 - If the phone stutters at sector borders (Gate 16, on the bigger floors;
-  none reported at Gate 14): free at most one sector a frame, as builds are (on a
+  none reported at Gate 14 or Gate 16): free at most one sector a frame, as builds are (on a
   desktop, a walk's one slow frame, 27 ms, freed two sectors at once).
 - People at home (T32; owner, Gate 8: after the slice): one person in
   every interior, existing sprites. The card is in `PLAN_ARCHIVE.md`,
@@ -1670,7 +1532,10 @@ order to be decided" (four came). At Gate 14:
 **v0.2 and later** (not before v0.1 is done):
 
 - Heights and a north-Cornish coast for the province (owner requests,
-  2026-12-04; Gate 13d: "Bring in, park the rest"): the test maps
+  2026-12-04; Gate 13d: "Bring in, park the rest"; Gate 16, of the
+  dungeons: "Including topology later will vastly improve the feel aslo.
+  Moving down towards next doorway": T147 tests one floor falling to its
+  way down, and Gate 16b decides whether every floor follows in v0.1): the test maps
   `gym_cove` (the coast at Mir's scale from the rock kit: sea cliffs, a
   cove, a wooded stream valley, three tiers of tall faces to a moor with
   tors), `gym_hills` (`elevation.gd`: the land's own heights on the flat
@@ -1728,38 +1593,22 @@ order to be decided" (four came). At Gate 14:
 
 ## Parking lot (one line each; reviewed at gates)
 
-- T138 (the Quartermaster, run 532): the web build grew 115 → 132 MB with the eight sets in full colour (~18 MB of sheets); texture memory held at 72 MB, as a floor loads only the clips it plays. Giving other sets `"super": 2` grows it the same way.
-- T138: Weatherby last saw draft 5 (REVISE, fixed in draft 6); the Chitter's rework and the Grubber's colour and spikes were the owner's rounds, never the art lead's: the eight sets are HELD in the ledger.
-- T138: every other character set (the heroes, townsfolk, the fox, Bones, the Drowned) still renders at 1x and is cut to 256 colours; `"super": 2` gives a set the 2x render and full colour the next time it is rendered (the owner found draft 4 "dull and low resolution").
-- T138: the Ashen Fox's and Barrow Bones' elites have no rare render (the gold tint only); the Brine Crawler's wet shell glints as a white dot at 1:1.
-- T137: draft 2 (the Surveyor's points fixed) still shows the hearth's fire and the Fallen Gallery's collapse faintly at 1:1; the owner's eye at Gate 16.
-- T137: chests look the same opened (no open sprite) and are not saved (they refill with the floor's `floor_respawn`, as its monsters do); the lintel, the fallen beams and the bone niches the card names would be one-off renders.
-- T136 (owner, draft 2: "Yes, but drop coffins"): the crypts' coffins left out (art check flat 45-47%, Weatherby "boxy"); `render_props3d.py` `coffin` is kept for a rework, then `"K"` back in `gen_dungeon.py` `STRUCTS`/`CLUTTER`.
-- T136: the salt crust is over the art check's flat limit (37% against 30%); webs in corners dropped (Weatherby: "a flat white fan of thin lines that reads as a drawing"); the Ossuary's bone-lined niches not done (they are wall pieces: with T137's bone hall).
-- T136: `tools/gym_dwall.py` still reads `warrens/rockfoot_*`, so its Hollow half draws nothing since the Hollow's kit moved to `tiles/hollow/`.
-- T136 (pre-existing): dark vertical bars in wall pieces round the hero's see-through window (visible in `t136_draft*.png`).
-- T135 (Weatherby REVISE on `t135_walls.png`, for T136): the near (down-screen) side of a run is a straight cut to black with no lip, rubble or break; the torches are small and low on 2.3 m walls (`main.gd` Torch draws at `WALL_H * 0.55`) with no sconce or warm pool on the stone; the runs' rounded clumps recur evenly (the join stones); the Hollow's stone near-black against the void (lift its rim light).
-- T135: T118's fire on the glow layer over a near wall's top is not checked against the 2.3 m pieces (no cast in the shots).
-- T134 (Weatherby, PASS with notes): the Warrens' doors run a little warm (sat 0.28-0.33 against the Yes row's 0.22-0.28); at 1:1 the stair doors are small and dark, the flight barely legible; long runs read as even bands of rubble (a taller chunk now and then). For T136's look pass.
-- T139b: the Quartermaster at run 499 WARNs on Saltmere's six areas (82–85 MB texture, ±0): already T132's.
-- T132: CI measures at 1280×720; screen buffers are ~3.3 screens, so a 2400×1080 phone holds ~23 MB more than every CI number (town ~93 MB). A gate may want the Quartermaster at a phone's size.
-- T132: Saltmere's 12 ground layers are 9 MB of RGBA8 made at run time; a pre-imported, VRAM-compressed `Texture2DArray` per map would hold them in ~2–3 MB (the wall and decal atlases likewise).
-- T132: `builds.gd` flaked once (run 502): the Drowned Lord at level 15 ran to 400 s with the boss alive and 182% HP lost to it; green on a re-run and in run 501 with the same game code (the bot's fights are unseeded).
-- T132: the town's NPC sheets (barkeep, townsfolk, sentry, farmer; ~1.5 MB) stay loaded in the dungeons though `tex_cache` is cleared: something still holds them.
-- T107d: `tall_cave` is HELD (draft 6, ledger): the owner sent it back three times (draft 3's shards, the mesh inside the mouth at draft 4, draft 5's boulders blocking the way in); the arch's walls are the sheet pushed `CAVE_DEEP` back along the face's columns, so they stay ruled surfaces; a gate may want the cave's inside as its own modelled tunnel.
-- T107d: `tiles/saltmere/cave_mouth.png` (`gen_props.py`'s hand-drawn mouth) is still REVISE in the ledger though `tall_cave` replaced it at both mouths: delete it if nothing loads it.
-- T107d: the card's budget was 45 calls; it took ~110 (six drafts: Weatherby's two rounds, the owner's three send-backs of the cave).
-- T139b: `SKILLS.md` section 7 still gives the Duellist's and Drowned Lord's leech as 1.5% and 0.7%; section 9's table (T139's numbers) has 2.3% and 1.1%.
-
-Cleared at Gate 15. Its lines went to cards or were closed:
+Cleared at Gate 16. Its lines went to cards or were closed:
 - **To cards:**
-  - T124's stones taking a slot each: T140;
-  - T127's `FAIL elite` flake: T139 watches for it;
-  - T126's and T127's Quartermaster WARNs (Saltmere's areas at 81–85 MB): T132.
+  - T138's web build (115 → 132 MB), the other sets at 1x and cut to 256 colours, the Ashen Fox's and Barrow Bones' elites with no rare render: T149–T150c;
+  - T137's faint hearth and collapse, the chests that look the same opened: T145; its lintel, beams and niches: T143–T144;
+  - T136's coffins, salt crust and the Ossuary's niches: T144; `gym_dwall.py` reading only `warrens/`: T143; the dark bars round the see-through window: T146;
+  - T135's Weatherby notes: the near side's straight cut and the evenly recurring join stones (T143–T144), the small low torches and the Hollow's near-black stone (T146); T118's fire over a near wall's top: T146;
+  - T134's notes: the warm doors and the even bands of rubble (T143), the small dark stair doors (T146);
+  - T132's Saltmere ground layers, the town sheets held in the dungeons and T107d's `cave_mouth.png`: T151 (with the Quartermaster's phone WARN on Saltmere, T139b's line);
+  - T132's `builds.gd` flake and T139b's leech numbers in `SKILLS.md` section 7: T148.
 - **Closed:**
-  - T121's Mark button: offered at Gate 15 and not picked;
-  - T126's crust on the Bones and Cinder Step's shot: the effects pass;
-  - T125's `builds.gd` against the model: the builds are fair (owner).
+  - T138's eight sets HELD: the owner passed them ("All pass"), filed PASS;
+  - T138's Brine Crawler glint: passed with the set;
+  - T136's webs: Weatherby's "a drawing", not brought back;
+  - T132's 1280×720 measure: the Quartermaster judges a phone since the review of the reviewers;
+  - T107d's `tall_cave`: the owner keeps it ("Keep both as they are"), HELD with those words;
+  - T107d's budget (~110 of 45): this gate's Log row.
 
 ## Log
 
@@ -1767,25 +1616,4 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-12-15 | T138 The dungeons' own monsters | DONE | ~240 of 80 | Local (Godot 4.7.2): `floors.gd` PASS (each floor's kinds, every kind's set and rare set packed in 8 directions, the last floors' toughest), `dungeon2.gd` PASS, `t138_shots.gd` 1920×1080; `run_all.sh` all pass but `dev_menu` (its lineup lacked the five new types: added to `gym_lineup`, then PASS); worst 285 draw calls, 72 MB (the dungeons 25–28 MB); CI run 532 green (every test; the Quartermaster against T137: worst 285 draw calls, 72 MB, ~93 MB on a 2400×1080 phone, texture memory unchanged in every area, draw calls within ±7, logic 0.97 ms, Saltmere loads in 383 ms, web build 115 → 132 MB) | Top model, three times its budget: ten drafts, the last five the owner's own rounds. CDmir's CC0 models (OpenGameArt) through the `animal` stage, each with an original name: the **Ash Gnawer** (the rat; the Deep Runs, beside the Ashen Fox, which keeps the Foxes' Hearth's elite), the **Cinder Gnawer** (the rat at 1.2 in a rust tint; the Cinder Galleries' toughest, with Ash Gnawers), the **Marrow Chitter** (the undead squirrel; the Ossuary, with Barrow Bones), the **Brine Crawler** (the limule) and the **Silt Grubber** (the mudeater; the Crypts and the Nave, the Nave's toughest); HP, damage, step and tell by depth; today's sounds through a type's `"sound"` (`main.gd`); `gen_dungeon.py` changes only the kinds, so every floor's layout is unchanged; the limule's and the mudeater's deaths are made in code (`"fall"`). **Owner:** the target panel "Yes, render the draft"; draft 3 "One more round, then render"; draft 4 "The drafts look dull and low resolution, is this deliberate?", then "1, 2 and 3 please. Maybe a small amount of colour on each? Perhaps a rare/semi rare version of each slight larger with extra detail?": every set rendered at 2x and shrunk (`"super"`, `shrink`), its sheets in full colour (no longer cut to 256, which banded the shading), a little more colour and light, judged in the game's own light (`t138_shots.gd`), and a rare version of each that an elite of the kind draws (`"elite_set"`; spurs and crusts by `growths`; the gold tint softened, `ELITE["rare_tint"]` 0.5); draft 6 "Squirrel way to boring": the Chitter reworked (its tail drawn in to a bare whip, `thin`; rib tips through its flanks; wounds and mould; a cold glow in its eyes); draft 7 "More colour on salt grubbler" (ochre silt, olive weed, rust); draft 8 "Some spikes on the normal grubber, more on the rare grubber"; draft 9 "Mirror the spikes on front and back" (`both_ways`); draft 10 "Yes, render the full set". **Weatherby** REVISE on drafts 2, 3 and 5, each fixed in the next draft; draft 3's fixes never rendered (the spec edit failed inside a background chain and the render ran on with draft 2's specs: a CLAUDE.md gotcha now), so draft 4 was the first with them; nothing reviewed after draft 6; the ledger holds the eight sets HELD. Art check: all eight PASS. Full set: 8 sets x 4 clips x 8 directions at 16 samples, ~28 min here; ~18 MB of PNGs. Departures: the early drafts were composed from renders on floor photos, the in-game shots from draft 5; the models' shapes kept (the rat's long tail, the crawler's thin spike); the Cinder Gnawer is a fifth type on the rat set. |
-| 2026-12-15 | T137 Landmark rooms | DONE | ~62 of 60 | Local (Godot 4.7.2): `floors.gd` PASS twice (every floor as before; each landmark reached from the start, its banner, its elite an elite, its chest opening once; two in the Warrens, three in the Hollow Deep); `t137_shots.gd` 1920×1080; CI run 529 green, all tests pass; the Quartermaster recorded at run 529 (worst 285 draw calls, 72 MB) | `tools/gen_dungeon.py` `LANDMARKS` stamps five hand-made rooms as side branches (one door facing down-screen, set in rock after the gauntlet, the passes after it leave them alone, rows turned over the diagonal where that fits): the Foxes' Hearth (the Deep Runs: a fire in a pit of heaped bones, nests, the elite beyond it and two small packs), the Fallen Gallery (the Cinder Galleries: fallen stone across its middle, a chest between ember vents), the Barrow Shrine (the Barrow Passage: the bier between slabs and urns, a chest), the Bone Hall (the Ossuary: four of the wall kit's bones pieces along its back wall, its elite at the far end), the Flooded Vault (the Drowned Crypts: a causeway of slabs over black water to a dais, a chest and an elite); each a line of lore in the banner (`landmarks.gd`, STORY.md's voice), fixed torches and lights (`"torch_at"`, `"lights"`, `"fires"`). Chests: `render_props3d.py` `coffer` (the CC0 treasure_chest lit from above, both tints; art check PASS, **Weatherby PASS**), `data/items.gd` `CHESTS` (magic gear always, rare at 15/30%, a stone a grade up). **The Surveyor** REVISE on draft 1 (the vault and gallery black, the shrine's dressing scattered, the hearth one clump, the hall's elite on the hero): all five fixed in draft 2, `tools/mockups/t137_draft.png` (the chest `t137_coffer.png`). Departures: no rendered lintel, beams or niches (T136's fallen stone and the kit's bones pieces stand in); the Upper Runs and the Sunken Nave have none; the Sunken Nave's `pools` 44 → 52, so it stays wetter than the Crypts with the vault's water (`dungeon2.gd`: 1149 against 1074; found by T141's session on the combined code). |
-| 2026-12-15 | T141 Cleave's power move: two strikes in a blink | DONE | ~55 of 35 | Local (Godot 4.7.2): `power.gd` PASS, `fx.gd` PASS (`FX_ONLY=Cleave,Reaper`), `run_all.sh` all 32 pass (worst 288 draw calls, 71 MB); CI run 527 green | Larger model than the card's Sonnet; a side session run beside T137 at the owner's word (Gate 15's "Side by side" named none), so its card came in from PR #229 (merged into this branch, its conflict with `main`'s T107b tick resolved) and its record is this file. `data/skills.gd` Cleave's `"power": {"strikes": 2, "gap": 0.15, "crit": 0.30}`; `main.gd` `use_ability` strikes once at the cast's own damage (no Fury factor, stones once) with `hero_roll`'s new `more_crit`, and leaves the second in `strikes_due`, which `tick_strikes` (from `update_monsters`) lands 0.15 s later on the foes still alive (its own roll, floater, stones, Deep Cut), dropped on death and `load_map`; `fx.gd` `strike_again` the first hit's flash, sparks and grit again in crimson (no second swing). `balance.py` (`cast`, `hit`'s `more`): Reaper boss 69.7 → 67.2 s, pack 10.4, power 1.13 → 1.14; Anvil 1.00 → 0.99; all nine `fair`; SKILLS.md sections 5, 6 and 9's table. Tests: `power.gd` second strike at 0.167 s on the same foe, 113 of 400 power strikes crit (28%), none over a roll's top (no Fury doubling), Sunder's power move still about double (42 vs 15); `fx.gd` "Cleave, power move" beside "Reaper, power move", each foe struck gets the second marks in the power colour (3 of 3, 4 of 4), normal Cleave and Reaper none. One look: both power moves at 0.26 and 0.34 s. |
-| 2026-12-15 | Owner request (planning): Cleave's power move as two quick strikes | DONE | ~25 | None (`.md` only) | Owner: "Sellsword's lightning cleave, on power move instead of increased damage, two strikes in a fraction of a second with a higher crit rate. No need for a double swing animation." New card T141, placed after T135 at the owner's word: Cleave's power move (Cleave and Reaper) is no longer doubled but two strikes 0.15 s apart at the cast's own damage with +30% crit each; stones ride each strike once; one cast for mana, cooldown, training and Fury; no second swing, only the second strike's hit marks. "Lightning" read as the speed. `python3 tools/balance.py` on a copy: Reaper boss 69.7 → 67.2 s, power 1.13 → 1.14; all nine `fair` (at +50% crit the Reaper goes OUT, 1.15). The 0.15 s gap and the 30% are this session's picks. `power.gd`'s "about double" check moves to Sunder. |
-| 2026-12-15 | Owner request: a review of how the reviewers perform in their roles | DONE (a review; no code, no agent file changed) | ~20 | none run (`.md` only: no check) | Read from the Log rows (this file's and the archive's), `tools/style_ledger.json` and `tools/budget.json`. **Weatherby** (since T101): its REVISEs hold up: of the 11 drafts that reached the owner with its REVISE standing, the owner sent back 9 too, and its Gate 14 call on the walls ("a low garden brick wall") set T134–T135. Its PASSes are weaker: of the 18 PASSed drafts that reached the owner, 5 came back on look (T110 roofs draft 2 "too broken, too stripy and busy", T118 draft 2 "not a solid ring of fire", T107b draft 3 "printed", T107d drafts 3 and 4 "glitchy", "shows the mesh") and T113b's draft 8 was dropped for `fox.zip`. The misses are how a piece reads at a glance and overworked surfaces, never materials. Twice it pushed for more breakup and then passed the overdone result. It is stricter than the owner on the rock kit: 67 assets HELD over its REVISE (T108's 52, T109's 15). **The Surveyor:** 4 looks in 11 days (`gym_cove`, `gym_hills`, `gym_blend`, T133), all REVISE; T133's points became `floors.gd` `surveyor_rules`, the most lasting output of any reviewer. Under-used: no look at T71–T73's floors or at the cave mouth's setting (T107b–T107d), the layout point the owner caught ("out in the open and looks unnatural"); T133's session sent its REVISE to the owner unfixed, which cost a ~45-call follow-up. **The Quartermaster:** recorded at 28 cards; its WARN (80–85 MB) ran from T109 to T139b before T132 cut it to 72 MB. It measures at 1280×720, so Saltmere's 71–72 MB is ~93–95 MB on a 2400×1080 phone, a WARN it never shows; its timings move with the runner (T134: 1.33 ms, 510 ms with no code changed). |
-| 2026-12-15 | Owner request: a target the owner approves before draft 1 ("Write it into the Art cards rules") | DONE (planning) | ~8 | none run (`.md` files only: no check) | Asked after the review above: "Would it be helpful for weatherby to have a well fleshed out reference sheet of concept art?" Answered: a per-piece target, not a book of painted concept art. PLAN.md "Art cards": before draft 1 an art card makes `tools/mockups/<card>_target.png` (each new piece at 1:1 beside the cottage with one line on what it must read as, from a grey shape render, the passed pieces it must match, the card's mock-up or the owner's photos; nothing painted, nothing from another game, a picture not ours, CC0 or the owner's own never committed) and asks the owner "Is this the target?" before any material; a "no" is not a draft round; every draft sheet shows it and the art lead judges against it; a re-render of a passed piece skips it. "Style" names the panel on the sheet. `.claude/agents/art-lead.md`: says what each piece reads as against its target line, a miss is a fix naming "Target", never judging the target itself. |
-| 2026-12-15 | Owner request: the review's Parking lot fixes into the rules ("Write the other Parking lot fixes into the rules too") | DONE (planning, and `tools/budget.py`) | ~25 | `python3 tools/budget.py --run 522 --md` (CI run 522: Saltmere's areas 62–71 MB, ~83–92 MB on a phone, WARN); a synthetic report (a 1080p log +7 MB; logic past 2× GREW) | **Weatherby:** STYLE.md rule 5 gains "Nor overworked" (the owner's T110 and T107d words: no shards, facets, mesh, stripes, noise); `.claude/agents/art-lead.md` says in one line what every piece reads as at 1:1 (a miss is "Target"), checks the owner's quoted send-back point by point ("Owner"), judges a tiled patch for a printed look, and flags overwork, checking its own asks for more breakup are not overdone. PLAN.md "Art cards": every draft sheet shows each piece at 1:1, a 3×3 patch of anything that repeats, and on a redraft the owner's last send-back word for word. **The Surveyor:** PLAN.md "Places made for the camera" and "Reviewers": every draft that lays out a place or a dungeon floor or sets a piece in the world, whether its card names it or not; a REVISE fixed before the owner sees it. `.claude/agents/surveyor.md`: dungeon rules (the way on, packs, not symmetrical; `surveyor_rules` not re-measured) and a piece's (set in the land). **The Quartermaster:** `tools/budget.py` judges texture memory on a 2400×1080 phone too (the log's `screen buffers ~` line, else CI's 1280×720), a column "On a phone"; logic and Saltmere's load time GREW past 2× the last record (before, a time had no GREW at all and load no verdict); PLAN.md "Reviewers", CLAUDE.md. Parking lot: the four lines of the review are done, none left. |
-| 2026-12-15 | T136 Each floor its own look, and its clutter | DONE | ~110 (two sessions' halves; over its 85: two draft rounds and a 32-sample set) | Local (Godot 4.7.2): `run_all.sh` 31 of 32 pass, `dungeon2` failed (the Crypts and the Nave lifted for Weatherby were no longer darker than the floor above, T73's rule): the Ossuary's ambient raised, the Crypts' and Nave's lowered a little, `dungeon2` PASS alone; floors 145-285 draw calls (the Upper Runs 285), 26-28 MB; `t136_shots.gd` PASS; CI run 525 green (PR #234); Quartermaster recorded at run 525: worst 288 draw calls, 72 MB | Top model. **Looks** (`gen_dungeon.py` `WARRENS_LOOK` .. `NAVE_LOOK`, written to each floor's def): floor photos from Poly Haven at real size (`fetch_textures.py --t136` `FLOOR_PHOTOS`: Upper Runs `dirt`, Deep Runs `dry_mud_field_001`, Cinder Galleries `rocks_ground_06`, Barrow Passage `forest_ground_05`, Ossuary `gravelly_sand` (`moon_footprints_02` had a trail of footprints), Crypts `stone_tiles_02`, Nave and the chamber `slab_tiles`), ambient, grade, torch colour, radius and height (66 px up the 2.3 m pieces: T135's Parking lot), glow kinds (the Cinder Galleries' `seam`s, red-orange), wall-kit tint (`"rock_tint"`, the pieces' `self_modulate`; the Hollow's stone lifted, T135's note). The Hollow Deep has its own theme `tiles/hollow/` (its wall kit moved, the bones decals and heaps copied; `tiles/hollow/water.png` black, so the Crypts' pools are not the Warrens' water: T71's Parking lot line). **Clutter** (`render_props3d.py`, lit from above, solid pieces bake their shadow; `gen_dungeon.py` `Floor.clutter`, own rng so the floors are unchanged): roots and rubble along runs, fallen stone and fallen arches, nests and bones in dens, grave slabs, urns and broken biers in rooms, weed and salt crust at the water's edge; solids off the way, 6 apart, never closing a path. Draft 1 (`tools/mockups/t136_draft.png`): Weatherby REVISE: coffins boxy, slabs and bier bare, salt bright white blobs, the web a drawing, the Crypts and Nave near black, the ash and cinder floors a repeating grid; draft 2 (`t136_draft2.png`) fixed each (web dropped; 3 m photos at span 2.86) and went to the owner without a second verdict. Art check: coffins OUT flat 45-47% after two fixes, salt OUT 37%, the rest PASS. Owner on draft 2: "Yes, but drop coffins": coffins out (`coffin` kept in `render_props3d.py`), the rest rendered here at 32 samples (5.3 min). Ledger: 14 HELD (the owner's yes over the art lead's draft-1 REVISE); the Hollow's wall kit's T134/T107d verdicts moved with it. Departures: `tools/render_rocks.py` (two lines: a dungeon piece goes to its dungeon's dir; not in the card's files); webs and the Ossuary's bone-lined niches not done (Parking lot); `world.gd`/`main.gd` read the new look keys. |
-| 2026-12-15 | T107d The dungeons' pieces, rendered | DONE (`tall_cave` HELD for the gate) | ~110 of 45 | Local (Godot 4.7.2, 1920×1080 shots; `run_all.sh` 64 pass, 0 fail, worst 288 draw calls, 72 MB); CI run 522 green, the Quartermaster recorded (worst 288 draw calls, 71 MB) | Top model. **Step check:** `main` at T107c's merge (#231); open PRs #229 (a plan) and #223 (T133's first copy, for the owner to close). **Drafts** (8 samples, `tools/mockups/t107d_draft*.png`): draft 2 made Weatherby's four fixes on draft 1 (the heap lumpy, slumped and spilling; the crown broken across a bones piece; fewer, bigger bones (`bone_heap(big=True)`: femurs, shins, upper arms at the top of real size, skulls on top); the cave's left a shoulder, ledges and scree). **Weatherby on draft 2:** REVISE (the slab over the heap, the wedge, the cave's even skyline). **Owner on draft 2:** "One more round". Draft 3 pushed the face out in stepped slabs, added ribcages, three bone tones, blocks in the heap and ledges along the cave's lip. **Weatherby on draft 3:** PASS. **Owner:** "Draft 3 looks like individual vetices have been pulled out? Creates a low poly glitchy look"; asked whether to stop at the budget, "Fix glitch, then render". The push buried `rock_layout`'s scans in the sheet and left their crests as shards: draft 4 has no push, broad `terrace` ledges, the heap's height field blurred ~12 cm, no blocks in it. **Weatherby on draft 4:** PASS. **Owner:** "The inside of the cave mouth still appears to show the mesh, if it cant be fixed then a tactically places boulder might do". Draft 5: 1.2 cm columns round the arch, boulders at the jambs and behind them. **Owner:** "It now doesnt work as an entrance"; asked (the third send-back of the cave), "Draft 6: small jamb stones": one small stone outside each jamb. **Owner on draft 6:** "Hold cave, render rest" (Weatherby did not see drafts 5 and 6: the owner's own fixes to one piece, a departure). **Full set** here at 32 samples, 7.8 min (the card's ~10): `tall_cave`, `dwall_warrens_bones_x2/y2`, `dwall_hollow_bones_x2/y2` (new: the Hollow Deep's four floors close 15 dead ends with bones), `bones`, `ash`, `crack`, `bonepile`; `gen_world.py` (two tiles beside the Hollow Deep's mouth, from the cave's footprint), `gen_dungeon.py`. Art check: none OUT. `floors.gd`: every `=` tile solid, within 2 of a bones piece. Ledger: the bones pieces and decals PASS, `tall_cave` HELD. |
-| 2026-12-15 | T107c The dungeons' pieces, set in | STOPPED (at its budget; carried on as T107d) | ~70 of 60 | Local (Godot 4.7.2, 1920×1080 shots; `run_all.sh` all pass, worst 288 draw calls, 72 MB); CI run 520 green, the Quartermaster recorded | Top model. **Step check:** `main` at T107b's merge (#230), T107c the first unticked card; open PRs #229 (a plan) and #223 (T133's first copy). **The hill:** `render_rocks.py` `CLIFFS["cave"]` with both ends joined (a run of 8, `JOINS`); `gen_world.py` `MOUTHS` chains it with the tall land set (`tall_end_l`, `tall_run_x4` at the Warrens only, `tall_cave`, `tall_run_x4`, `tall_corner_out`, `tall_run_y4`, `tall_end_r`), the top behind it `'`/`}` (heath, frost grass; added to `data/maps.gd`'s legend and `"impassable_ground"`, a departure: the card did not list `maps.gd`, and without it monsters' spawn areas could pick the unreachable top), no `^` within 5 rows of the face, crags past both ends, the Warrens' top backed by `^` blocks (it stood in open heath, no crags near), the burnt mill road (it ran up the hill) round the east face; `data/spawns.gd` unchanged. **The bones:** `render_rocks.py` `bones_x2`/`bones_y2` (`bone_wall`, `heap_place`: a heap 1.7 m at the wall, 2.1 m out, of `render_props3d.py` `bone_heap`'s bones through its new `shape`; the old heaps' random sequences unchanged); `gen_dungeon.py` `bone_ends` (up-screen dead ends, `=` under the heap) and `lay_walls` `ends`; the Warrens' floors close 2, 3 and 5 dead ends; the Hollow Deep's wait for their pieces. Draft 1 at 8 samples (`tools/mockups/t107c_draft.png`). Art check: none OUT. **Weatherby on draft 1:** REVISE (the heap a wedge of twigs; the wall over it a flat-lidded slab; no skull or long bone readable; the cave's left edge a straight cut): written into T107d. **Stopped** at the budget before draft 2; the owner has not seen it. |
-| 2026-12-15 | T107b The dungeons' pieces, finished | STOPPED (at its budget; carried on as T107c) | ~65 of 50 | Local (Godot 4.7.2, 1920×1080 shots); CI run 518 green, all tests pass (worst 291 draw calls, 71 MB); the Quartermaster recorded at run 518 | Top model. **Step check:** `main` at T133's merge (#227); T135's PR #228 open and green, not merged, so this branch is built on it (T107b is the card after T135). **Owner's note** in the message: "skulls and cross bones on floor look 2d and cartoonish. Small rendered piles of bones would be a good addition. Even larger piles up against walls or blocking off whole dead ends." Draft 2 went straight to Weatherby with T107's three faults fixed and the note built: `render_props3d.py` `bones_decal` is a small rendered heap (`bone_heap`: a core, limb bones with knobbed ends of femur to finger length, vertebrae, ribs, 1-3 skulls with dark sockets, `skull`, `bone_between`), `bonepile` a solid prop ~1.3 m round and 0.6 m high (3 variants, `prop_bonepile_<n>`); `crack_decal` wider; `render_rocks.py` the cave's arch and walls broken rock (`crag` waves round its rim) and its stone carried into the cave by depth; `gen_dungeon.py` `bone_piles` (`%`, the floors' `"props"`) after the checks with its own rng (walls, spawns and the way unchanged). **Weatherby on draft 2:** REVISE: the crag faces a straight slab with a dead-straight grass strip (rules 3, 5); the heaps on a hard oval, alike, sticks evenly scattered (5); pale, glowing in the dark (4); the crack thin squiggles (3); the cave passes. **Draft 3:** `crag_faces` turf in tongues, crevices, a higher damp foot, the grass greyed (it measured pure colour 0.01, now 0); the heaps' core fading into the dust, skulls 0.78-1.08 in size, on their side or face down, half in, twice the bones sticking out, dirtied; the crack uneven and lipped with chips and pale dust. **Weatherby on draft 3:** PASS (notes: the crag block's box shape is `world.gd`'s; the heaps' scatter a little even). Art check: none OUT. **Owner on draft 3:** "Bone heaps look good but need to tessellate so the dont look printed. One works as a stand alone but for any area larger than 1 tile it needs to be cohesive"; on the dead ends (4 rows of heaps in each): "If they block off the end of a run they need to be like a version of rhe wall not a floor tile"; then "The cave door itself looks great but the piece is out in the open and looks unnatural". **Stopped** at the budget: both are new render and layout work (a bone-heap piece of the wall kit; the cave chained into a hillside), written as T107c. In the game now: draft 3 at 8 samples (the cave at both mouths, `gen_world.py` `MOUTHS`; the bones and crack decals; 8 single heaps a floor against room walls; `rock_side`/`rock_top` final, a texture); the dead ends' heaps taken out again. The ash decal is still the old painted one (T107's rendered `ash` waits for T107c's full set). Ledger not filed (no full set). |
-| 2026-12-15 | T135 The walls laid | DONE | ~50 | Local (Godot 4.7.2): `floors.gd` PASS (every floor and both chambers: 0 faces bare, 0 walkable tiles under a piece, 0 code-drawn blocks; a hero behind `dwall_warrens_run_x2` on the Upper Runs gets the window), `playthrough.gd` ran (elite, gear look, tell, feedback PASS); CI run 515 green; Quartermaster recorded at run 515: worst 289 draw calls (the Upper Runs, 72%; the floors 143-289, were 145-184), 71 MB, the dungeons 27-28 MB, no WARN | Opus (card: Sonnet). `tools/gen_dungeon.py` `lay_walls`: the faces the camera sees (rock with floor at +x or +y; the kit only looks down-screen) form monotone chains; a corner piece where both legs are 2 or more, runs of 4 and 2 between (the last stepped back over its neighbour when one tile is left; a one-tile jog takes a run of 2 over the rock beside it on its line), `end_l`/`end_r` at a chain's free ends, variants by seed never one next to itself; written as each floor's `"rocks"` (`"<id>:<n>"` names the variant, `"a|b"` two pieces at one tile) and the chambers' as `Dungeons.CHAMBER_ROCKS`. 528-628 pieces a floor, 16 and 10 in the chambers. The floors are unchanged: `"rock_trim"` keeps a piece's cells on rock only, so the corners' and ends' fallen stone lies on walkable floor. `world.gd`: `place_rocks` reads both forms, trims, and takes a chamber's table by map id; `"#": {"void": true}` builds no block (the rock black) but keeps its torches, 3 px down-screen so they sort in front of the piece. `data/maps.gd`: the Den's four pillars 2x2 (a corner piece fits; one tile fits none), its braziers moved below them, `S` one tile on. One look: `tools/mockups/t135_walls.png` (both first floors and both chambers, 1:1). Weatherby REVISE: the near side's straight cut is bare, the torches small and low with no sconce or pool, rounded clumps repeat at even spacing, the Hollow's stone near-black against the void; all art or light, not laying: Parking lot for T136, no second round (sketch, no art on this card). Not checked: T118's fire on the glow layer over a wall's top (no cast shot; Parking lot). PR #223 (`claude/mir-floor-dimensions-t133-vbniyh`, T133's first copy) is still open: superseded by #226/#227, on the stale list now. |
-| 2026-12-15 | Owner request: fix the Surveyor's layout points on T133 (PR #226: 1, 4 and 5) | DONE | ~45 | Local (Godot 4.7.2): `floors.gd` PASS with the new `surveyor_rules` (no rock thinner than 3, no island under 40 tiles, at most 5 monsters within 4 of any); `run_all.sh` all 32 pass (the floors 145-184 draw calls, 26-27 MB; worst 258 draw calls, 72 MB); shots `floor_shots.gd` at 1920×1080, sheet `tools/mockups/t133_floors.png` | `tools/gen_dungeon.py`. **1, stubs and islands cutting the floor into slivers:** `thicken` opens rock thinner than 3 (the union of 3×3 blocks of rock is kept; the wall kit's footprints are 3-4 deep) and rock islands under 40 tiles, and repairs any one-tile gap it leaves, after the runs, after the bulges and after the gauntlet; the single-tile nibbles are now shelves 3-5 long and 1-2 deep (`try_shelf`) that keep both rules; dead ends keep 3 of rock either side. **4, one crowd, not packs:** monsters stand in packs of 2-5 (bigger and likelier deeper) round a middle with open floor 2 round it, middles 10 apart and 4 off the way from `<` to `>`, a fifth alone at least 6 from any other; as many as the old per-tile chance gave (114-165 a floor, was 116-186). **5, the mirrored diamond:** every room and den is a core set off-centre in its box with three lobes of their own size (`carve_room`); stairs go on the room's floor farthest by walking, against its rock. Pools keep off the gauntlet as well as the way (the way moves once walls open). Not done: 2 (the Sunken Nave nearly black) and 3 (torches at even spacing) are the floors' light, T136's. The Surveyor sends a draft back once at most, so this draft goes to the owner without a second verdict. |
-| 2026-12-14 | T134 The dungeon wall kit | DONE | ~80 (drafts) + ~60 | Local Godot 4.7.2 (the gym's shots); CI run 508 green, 32 of 32 pass; Quartermaster recorded: worst 277 draw calls (69%), 72 MB (72%), no WARN or GREW; logic 1.33 ms and Saltmere's load 510 ms (0.74 and 296 at T132) with no game code changed, the runner by the look of it | Top model. Drafts 1-2 (an earlier session): art check all PASS; Weatherby REVISE on draft 1 (straight even lip, a pale ribbon, the Hollow stone dry, no roots or rubble, the Warrens stone near the floor's tone), draft 2 fixed each and went to the owner unreviewed a second time. Owner on draft 2: "Complete the renders on here for t134" (taken as a yes, and "render here" over the 20-minute Kaggle rule). This session built the pieces the card named and the drafts lacked: `render_rocks.py` `door` specs and `build_door`: `opening_x`/`opening_y` (a 2-tile way through, cells `'o'`, under a ring of worn voussoirs broken by its crown: one gone, two slipped, two fallen), `stair_up`/`stair_down` (an arched door on frame tile 1, a short flight up or down to a black back, a holdout floor in front of the stair down; the stair's portal is the floor tile in front, (1, 1) in the frame). Their first 8-sample draft showed the stair passages poking out of the wall as a lit tube and the arches standing 0.5 m proud of the face: every door became a hole through the wall's depth with the face running straight across it; looked at once more, then the full set. Also: no grass tufts round a dungeon wall's fallen stones (`end_heaps`). Full set here: 40 renders in 14.8 min (both kits: the runs x3, corners, ends, two openings, two stairs). `gym_dwall` chains every piece of both kits; shots at 1920x1080 (`tools/mockups/t134_kit.png`, `t134_kit_all.png`); the first set of shots lacked 15 Warrens pieces (Godot's import had run while they were written): re-imported, shot again (a second look, for that failure). Art check: all 24 pieces PASS. Weatherby on the full set: PASS (notes for the Parking lot). Ledger: 24 PASS. Departure: the Hollow Deep's pieces stay in `tiles/warrens/` (it has no theme of its own until T136), so no `tiles/hollow/`. |
-| 2026-12-14 | T132 Room for the dungeons: what fills memory and the build | DONE | ~80 | Local (Godot 4.7.2, 1280×720 as CI): `perf_render.gd` PASS (worst 274 draw calls, 71 MB); `run_all.sh` all 32 pass (worst 270 draw calls, 72 MB); CI run 501 green, but its job log keeps a test's last 25 lines and the new listing pushed the area lines out (the Quartermaster read only the inn): `perf_render.gd` repeats them before its verdict; CI run 502 red on `builds` (the Drowned Lord at 15 ran to 400 s, the boss alive: a flake, the game code as in green run 501), its failed job re-run green; the Quartermaster recorded at run 502 (draw calls 106–280, texture 26–72 MB, logic 0.74 ms, Saltmere loads 296 ms, web build 112 MB, no WARN) | Top model, over its 50 (the count took four runs to trace). **Measured** (`perf_render.gd` now prints each area's 15 largest and a sum by loader): Godot's monitor counts ~3.3 screens of buffers (12 MB at 720p, 26 at 1080p) and font glyph caches (3.6 MB); before, the town plaza held 82 MB: the ground array 9.0 (12 RGBA8 layers, made in code), the wall atlas 2.0, the decal atlas 2.05, kit buildings 7.5 (lighthouse 0.98, warehouse 0.96, Gull 0.96, chandler 0.88, ropewalker 0.88, smithy 0.63, …), rock pieces 4.3 and their shadows 4.9, building shadows 2.2, every Saltmere prop and shadow 8.6 (4.3 of it drawn nowhere near, e.g. the wreck's 1.6), fx 4.6 (never drawn till a cast), ~16 untraced; the heath held all 20 MB of the town's buildings and rocks with no town in sight; the inn 8.3 MB of harbour props; each dungeon a 9 MB ground array for one ground. **Freed** (draw calls unchanged): fx loads a strip on first use (`fx.gd` `tx`); the ground array holds only the map's grounds (weight-0 layers were never sampled); a theme's props load per kind when first built (`world.gd` `theme_props`); `release_unused` drops textures nothing holds once a sector is freed, and the ground photos after the array; the decal atlas packs tallest first (2.05 → 1.48 MB). **After** (MB, before → after): town plaza 82 → 70, forest 84 → 70, shore 85 → 71–72, heath 85 → 63, barrows 85 → 63, warrens 40 → 26, deep runs 40 → 26, hollow 42 → 27, drowned crypts 42 → 28, vael chamber 41 → 27, night plaza 82 → 70, inn 58 → 32. The shore misses 70 by 1–2 MB: what is left in Saltmere is drawn (the town's buildings and rocks, its ground). The web build: no asset added. `ui/` and `fx/` not recompressed: `fx/` already imports VRAM-compressed (the default; 15.1 MB raw is 4.6 in VRAM), and an area holds 0.7 MB of `ui/`, so no shot was needed. **Budget for T134–T138, a dungeon floor at 720p:** today 26–28 MB; T133's 150×150 floors +0.5 (weights, minimap); T134–T135's wall kit ~+3 (~19 pieces with shadows ~5, less the 2 MB wall atlas it replaces); T107b +1; T136's floor photos +2–3 (0.75 MB a layer) and clutter +2–4 (only the kinds built load); T137 +1–2; T138 two new monster sets up to +8 (sheets load per clip and direction). About 45–50 MB a floor, ~70 on a 2400×1080 phone: within 80; a card that would pass it says so in its draft. |
-| 2026-12-14 | T139b The Captain's pool, the right way round; Long Binding keeps him up | DONE | ~110 | Local (Godot 4.7.2): `run_all.sh` 31 of 32 pass, `dev_menu` failed (`crew.keep` read a Dev-menu captain with no `hp`), fixed and re-run alone: pass; CI run 498 red (`builds`, below), run 499 green: all 32 pass (incl. `PASS elite`); Quartermaster recorded at run 499 (worst 270 draw calls, 85 MB) | Opus (card: Sonnet). `crew.gd`: the ring's two states: down, `call_captain` raises him beside the hero (no pool now); up (`crew.up()`), `main.use_ability` calls `crew.come()`: no mana, kill power not spent, its own 10 s `pool_cd` (`data/skills.gd` `pool_cd`/`pool_open`/`pool_reach`): he and the sailors that stood sink (`fx.sink`) and rise round the hero (`fx.rise`, HP kept), `taunt_t` 0 so he roars at once, and his old tile is held open 3 s (`fx.hold_pool`) only within 12 tiles; T139's `jump` unchanged. `hud.gd`: while he is up the ring sweeps `pool_cd` and never greys for mana. Long Binding "stays until he falls" (`talents.thrall_time` 1e9; `data/talents.gd` lost its `time`). `main.load_map` wraps `crew.keep()`/`crew.follow()`: he and the sailors that stood (HP, time left) rise beside the hero after any stair, portal or salt; a save keeps none. Drowned Lord takes Long Binding over Hard Crew (`data/builds.gd`, `tools/balance.py`: `life` infinite with it); `python3 tools/balance.py`: Drowned Lord boss 46.8 → 43.2 s, pack 16.9, toughness 1.02, power 1.06; all nine `fair` (0.86–1.13). `SKILLS.md` sections 4, 5, 8 and 9 (`--md`, plus the sentence on the jump not being modelled). `classes.gd` `_t139` rewritten (two states, crew HP, roar, the pool, the jump, 10 s, 13 tiles, Long Binding 120 s, 40 s without) and `_t139b_stair` (`warrens` `>` to `warrens_2`, HP kept); its earlier "60 s" check now "until he falls". One shot (scratch script, not committed): the hero on the old pool, the Captain and sailors in a stunned fox pack, the ring's sweep running. Departure: `tools/tests/builds.gd` (not on the card's list) skips the Captain's ring while he is up, as `balance.py`'s bot does: CI run 498 was red on it (the Drowned Lord's level-15 boss stalled at 400 s) because the bot pressed the pool every 10 s once the call's 45 s were up and jumped to it, dragging the boss round the arena; with the skip, Drowned Lord 15 boss 52.3 s locally, `PASS builds`. |
-| 2026-12-14 | T140 Stones stack in the bag | DONE | ~30 | `stones.gd` (new `_stacks`), `skills`, `classes`, `supply`, `shop` pass locally; full `run_all.sh` left to CI. `counts` beside `bag`; count in the slot's corner (`bag_stacks.png`); `set_stone` refuses "Bag is full" only when the stack keeps its slot and the old stone has none. |
-| 2026-12-14 | Owner request (planning): the Captain's pool the right way round, and a permanent Captain | DONE | ~25 | None (`.md` only) | The owner's sequence (he sinks where he trails, rises beside the hero with his crew; the hero has 3 s to jump back to where he stood) reverses T139's pool, which opened beside the hero. Also "have a talent point make him permanently up". New card T139b, after T140: two ring states (down: raise him; up: the pool, 10 s cooldown, no mana), the standing crew comes with him, a roar as he rises, the pool only within 12 tiles, Long Binding becomes "stays until he falls", he follows through stairs and portals, the Drowned Lord takes Long Binding over Hard Crew. `python3 tools/balance.py` on a copy: Drowned Lord boss 46.8 → 43.2 s, toughness 1.14 → 1.02, power 1.07 → 1.06; all nine `fair`. Ten-second cooldown and no mana for the pool are this session's picks. |
-| 2026-12-14 | T139 Leech, and the Captain's pool | DONE | ~25 | `run_all.sh` all pass (classes `PASS captain` with the new `_t139`, stones, skills, builds, fx, playthrough incl. `PASS elite`); no screenshot of the pack and pool (no display here; the pool is `fx_pool`'s last frame held, so judge it at Gate 16) | Sonnet. **Leech half = PR #217** (already on `main`, no Log row until now): `LEECH_CAP` 0.02 → 0.03, Bloodstone 6/9/12% → 9/14/18%, Den Mother's Fang stays 4%; `data/stones.gd`, `tools/balance.py`, `SKILLS.md` sections 6, 7 and 9 (all nine builds `fair`, power 0.86–1.13). **Pool half (this card):** `crew.gd` `call_captain` raises him on the nearest free tile (was two out) and opens his pool for 3 s (`pool_t`, `pool_tile`; `fx.hold_pool` holds `fx_pool`'s last frame); a second press (`main.use_ability` asks `crew.can_jump()` before mana and cooldown) sinks the hero and raises him from the pool (`crew.jump()`, nearest free tile if the Captain stands on it), free, once a call; the Captain stays and fights; `hud.gd` lights the ring's sweep while the pool is open; `data/skills.gd` text says so; the earlier blink branch `ccr-7f2eeadf-ympp9f` is superseded (stale list). The blink's commit was fetched for reference only. Not done: a pack-and-pool screenshot (card asked for one view). |
-| 2026-12-13 | Gate 15 review | DONE | ~30 | No check (`.md` only); no Godot run (no game code); `python3 tools/balance.py` run on copies in the scratchpad (cap 2%, 3%, 4%, and 3% with Bloodstone ×1.5) | Top model. **Step check:** `main` at the tap-to-read merge (#215), no open pull requests. Four straggler branches: T126's Log row on `claude/new-abilities-effects-render-fdaur6` never reached `main` and is folded in here (its budget line is superseded by T127's at run 486); `ccr-7699fe9b-m7048o` and `claude/t127-finish-179700282921033` are copies superseded by #213 and #214; `ccr-7f2eeadf-ympp9f` holds the Captain's blink (below). All four are now on the stale list. **Owner:** the message carried no play notes, so three rounds of tap questions. The trainers, the nine builds ("Fair, keep numbers"), the statuses and the new effects pass. Leech is too weak: the owner chose cap 3% and Bloodstone 9/14/18% from the model's weighings (all `fair`, power 0.86–1.13; 4% put the Reaper at 1.16 and the Pyre at 1.15). Stones stack in the bag. The Mark button was offered and not picked, so it is closed. The blink is not merged: the owner wants it reversed ("castling"): the hero jumps back to the Captain's pool, which stays open 3 s. **New cards:** T139 (leech, the Captain's pool; Sonnet, 45) and T140 (stones stack; Sonnet, 40), before T132. Gate 16 also asks about leech and the pool. **Usage, T121–T127:** the code cards T121–T125 used ~245 calls of 260 budgeted (T121 70 of 60, T124 45 of 70). The art cards used ~189 of 140: T126 82 of 80, and T127 ~107 of 60 over two sessions, because its shot script showed no foes. The tap-to-read request used ~30 of 40. **Housekeeping:** the side record folded in. The Parking lot is cleared into T139, T140 and T132, or closed. Gate 14's note, the skills cards (T121–T127), Gate 15's line and their Log rows are archived. |
-| 2026-12-11 | Owner request: tap to read, tap again to choose ("The talent tree and any other selectable option, have the first press bring up a floating description box and the second press activate it") | DONE | ~30 | Local (Godot 4.7.2): `run_all.sh` all 32 pass; one shot (the talent box on Wide Arc), its padding widened after it; CI run 489 green | `tap_tip.gd` (new): the floating box. Talents are never disabled now (dimmed instead), so a closed one reads and its box says why; the stone picker's stones, Reset, the Training panel's Learn and Mark and the HUD's salts act on the second tap. Left as they were: the bag and the shop (already tap to see, then Equip/Buy), the HUD's ability rings and potions (combat, at once). `skills.gd` presses Learn twice and taps Reaper and Keen Edge. |
-| 2026-12-14 | T133 The floors at Mir's size | DONE | ~55 | Local (Godot 4.7.2): `floors`, `dungeon2`, `classes`, `supply`, `perf_logic` (floors load 127–159 ms against Saltmere's 362), `perf_render` (worst 71 MB, floors 26–27 MB, 179–235 draw calls) and `playthrough` (three floors, `PASS descent`) pass | `tools/gen_dungeon.py`: 150×150, runs 2–6 wide, rooms 9–22, path 196–322, gauntlet 50 at 10 wide, ragged edges that keep every run 2 wide, stairs at a room's far end, the first floors from a hand-made entrance (`ENTRANCE`); floors: Upper Runs, Deep Runs, Cinder Galleries (new), Ossuary, Drowned Crypts, Sunken Nave (new), 130–210 monsters a floor. `warrens`/`hollow` left `maps.gd`; `main.gd` looks dungeons up in `Dungeons` too. The playthrough carries the hero past each floor's first room. |
+| 2026-12-15 | Gate 16 review | DONE | ~45 | No check (docs and `tools/style_ledger.json` only); no Godot run (no game code) | Top model. **Step check:** `main` at T138's merge (#237); no side records; the only open pull request, #223 (T133's first copy, on the stale list), closed as the last "Next session" asked. **Owner:** the message carried no play notes, so three rounds of tap questions; the floors reached by the Dev menu. The floors' size ("Right size"), the new monsters ("All pass": T138's eight sets filed PASS) and kiting ("Yes, feels right") pass. The floors "need more character": all four kinds (more landmark rooms, set pieces in runs, light and mood, the floors' shapes), and "Including topology later will vastly improve the feel aslo. Moving down towards next doorway" ("v0.1, a test first"). The elites at the mouths and `tall_cave` stay ("Keep both as they are"; the cave HELD with those words). "Drowned captain works well. I would like the the sailors to leap at a target I attack" ("Only nearby sailors leap"); leech had no note. Every character at 2x: "Yes, all of them". Not timed (the Dev menu), no stutter reported. Order: "Dungeons first". **New cards:** T142 (each floor its own shape), T143 and T144 (set pieces, art), T145 (more landmarks), T146 (light and mood), T147 (a floor falling to its way down, a test), T148 (the sailors leap, Sonnet, a side card), T149 and T150a–c (every character at 2x, side cards), GATE 16b, then T151 (room in Saltmere on a phone, before the valley: the Quartermaster puts Saltmere at ~83–93 MB on a 2400×1080 phone). **Usage, T132–T141:** the code cards used ~405 calls of 325 (T139b 110 of 50 on a larger model than its card; T132 80 of 50; T141 55 of 35; T139 25 of 45, T140 30 of 40); the art cards ~800 of 470: T138 ~240 of 80 (ten drafts, the last five the owner's own rounds), T107b–T107d ~245 of 155 over three cards for the cave and the heaps (the cave still HELD), T134 ~140 of 90, T136 ~110 of 85, T137 62 of 60. Art cards past their third draft are the owner's choice ("One more round"); the new art cards are budgeted 80–90 and their Log rows count the owner's extra rounds apart. **Housekeeping:** the Parking lot cleared into the new cards or closed; Gate 15's note and fixes (T139, T140, T139b), the dungeons rebuilt (T132–T138, T141, T107b–T107d), Gate 16's line and their Log rows archived. |

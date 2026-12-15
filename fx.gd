@@ -202,6 +202,7 @@ var ground: Node2D
 var glow: Node2D
 var add_mat := CanvasItemMaterial.new()
 var power := ""                   # while an empowered cast makes its parts: its class's ramp (POWER), else ""
+var again := 0                    # T141: second strikes' hit marks made in the power colour (tools/tests/fx.gd)
 var power_mats := {}              # ramp -> its ShaderMaterial (power.gdshader), one a class so its parts batch
 var lights: Array = []           # {pos, r, s, col, t, life}
 var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
@@ -861,6 +862,21 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 			later(t_swing * 0.5, func(): bleed(world(m), dir))
 	if reap:
 		thunder(from, fv, hits, emp)
+
+
+# T141: Cleave's power move strikes again 0.15 s after the cast (main.gd tick_strikes), with no second swing: the
+# first hit's flash, sparks and grit on the foe once more, as long after the strike as the swing's are, in Fury's crimson.
+func strike_again(m: Dictionary) -> void:
+	var t_swing := 0.3 if game.talents.reaper() else 0.16
+	var p := world(m) + Vector2(0, -50)
+	power = POWER_OF["cleave"]
+	later(t_swing * 0.5, func():
+		flash(p, CRIMSON_CORE, 0.5, 0.18)
+		sparks(p, CRIMSON, 10)
+		grit(p + Vector2(0, 12), 8)
+		if power != "":
+			again += 1)
+	power = ""
 
 
 # Reaper's thunder strike: a column of lightning gathers through the turn, then a bolt falls where

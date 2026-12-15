@@ -104,7 +104,9 @@ so the Sellsword's lead at level 1, 80 against 55, has shrunk to 13% by level 15
 | Lives by | standing in the pack, trading blows | never being reached | outlasting: rot, mend, the drowned |
 
 Kill power is as T46 made it: five stacks, +10% a stack to the marked ability, the fifth spent on a
-doubled cast. Abilities are marked in the Training panel.
+doubled cast; Cleave's (and Reaper's) is two strikes 0.15 s apart instead, each at the cast's own damage with
++30% crit (T141, owner: "two strikes in a fraction of a second with a higher crit rate"; one swing). Abilities
+are marked in the Training panel.
 
 ### Sellsword — steel for hire
 
@@ -113,7 +115,7 @@ strikes pay for his abilities (Heavy Hand), so he swings between casts.
 
 | Ability | What it does (rank 1) | Cooldown | Mana |
 |---|---|---|---|
-| Cleave | 150% to the three foes in front (EFFECTS.md's rule) | 6 s | 8 |
+| Cleave | 150% to the three foes in front (EFFECTS.md's rule); its power move strikes twice in 0.15 s, each +30% crit | 6 s | 8 |
 | Shoulder Rush | Dash up to 4 tiles to a foe, 120% and a 1 s stun | 8 s | 6 |
 | Iron Skin | Take half damage for 5 s | 20 s | 10 |
 | **Sunder** (new) | A two-handed blow on one foe for 300%; a foe under 30% HP takes double | 10 s | 10 |
@@ -205,7 +207,8 @@ game's gems.
 - **Set and unset freely**, out of combat, in the talent panel's top row of rings (tap a setting, pick a stone from the
   bag). A stone out of its ring goes back to the bag. Stones are items (`slot: "stone"`), so they drop,
   stack in the bag, sell to Odric (40 / 120 / 300 gold) and are saved as items are.
-- **Kill power** doubles a stone's rider on the empowered cast with the rest of it.
+- **Kill power** doubles a stone's rider on the empowered cast with the rest of it; Cleave's power move (T141)
+  carries each stone once a strike, so twice, not doubled.
 
 ### Monsters' resistances
 
@@ -292,8 +295,8 @@ the ones `balance.py` weighs and the Dev menu loads.
 
 | Build | Class | For | Boss s | Pack s | Toughness | Leech %HP/s | Power |  |
 |---|---|---|---|---|---|---|---|---|
-| Reaper | sellsword | pack | 69.7 | 10.4 | 1.23 | 3.0 | 1.13 | fair |
-| Anvil | sellsword | tough | 81.9 | 18.3 | 1.74 | 3.0 | 1.00 | fair |
+| Reaper | sellsword | pack | 67.2 | 10.4 | 1.23 | 3.0 | 1.14 | fair |
+| Anvil | sellsword | tough | 81.9 | 18.3 | 1.74 | 3.0 | 0.99 | fair |
 | Duellist | sellsword | boss | 52.6 | 18.3 | 0.89 | 2.3 | 0.92 | fair |
 | Sniper | ashcaller | boss | 53.4 | 11.8 | 0.78 | 3.0 | 1.02 | fair |
 | Pyre | ashcaller | pack | 66.1 | 6.6 | 0.72 | 3.0 | 1.12 | fair |

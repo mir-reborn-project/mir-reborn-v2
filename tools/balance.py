@@ -41,7 +41,8 @@ GEAR_HP = 45            # the Emberhide Vest and the Cinder Ring
 RANK3 = 1.2             # an ability at rank 3: +20% to its main number
 
 AB = {   # SKILLS.md section 4, rank 1
-    "cleave": dict(mult=1.5, cd=6.0, mana=8, reach="front3"),
+    "cleave": dict(mult=1.5, cd=6.0, mana=8, reach="front3",
+                   power=dict(strikes=2, gap=0.15, crit=0.30)),   # T141: its power move, two strikes with more crit
     "shoulder_rush": dict(mult=1.2, cd=8.0, mana=6, reach="one", stun=1.0),
     "iron_skin": dict(cd=20.0, mana=10, dur=5.0, taken=0.5),
     "sunder": dict(mult=3.0, cd=10.0, mana=10, reach="one", execute=0.3),
@@ -190,10 +191,10 @@ class Fight:
         return out
 
     # ---- hits, riders, deaths
-    def hit(self, foe, m, ab, power=1.0):
+    def hit(self, foe, m, ab, power=1.0, more=0.0):
         if foe["hp"] <= 0:
             return 0.0
-        d = m * (1 + self.crit(ab)) * power
+        d = m * (1 + self.crit(ab) + more) * power
         if foe["marked"] > 0:
             d *= 1 + AB["bitter_mark"]["amp"] + 0.05 * r(self.b, "bitterness")
         if ab == "sunder" and foe["hp"] < foe["max"] * (0.3 + 0.05 * r(self.b, "headsman")):
@@ -254,10 +255,13 @@ class Fight:
         self.cd[ab] = self.cooldown(ab)
         self.busy = CAST
         power = 1.0
+        strikes, more = 1, 0.0
         if ab == self.b["mark"]:
             power = 2.0 if self.power >= 5 else 1 + 0.1 * self.power
             if self.power >= 5:
                 self.power = 0
+                if "power" in AB[ab]:   # T141: Cleave's power move: two strikes with +30% crit, not doubled
+                    power, strikes, more = 1.0, AB[ab]["power"]["strikes"], AB[ab]["power"]["crit"]
         if ab == "bind_drowned":
             # T139b: Long Binding keeps him up until he falls (the model never lets him fall)
             self.crew = dict(life=float("inf") if r(self.b, "long_binding") else AB[ab]["dur"], sailors=0,
@@ -270,8 +274,10 @@ class Fight:
         if "mult" not in AB[ab]:
             return
         m = self.mult(ab)
-        for f, share in self.targets(ab, main):
-            self.hit(f, m * share, ab, power)
+        tg = self.targets(ab, main)
+        for k in range(strikes):   # a later strike falls on the foes the first struck that still live (hit skips the dead)
+            for f, share in tg:
+                self.hit(f, m * share, ab, power, more)
         if ab == "flashfire" and r(self.b, "burning_ground"):
             self.patch = 4.0
         if ab == "shoulder_rush" and r(self.b, "relentless"):

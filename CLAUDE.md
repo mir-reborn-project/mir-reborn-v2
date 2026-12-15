@@ -638,9 +638,11 @@ locally to see them. Every green push also publishes a web build to the owner's 
   the rest to 256, which banded their shading). The rare versions (owner: "a rare/semi rare version of each slight larger
   with extra detail"): `rat_rare`, `squirrel_rare`, `limule_rare`, `mudeater_rare`, the same specs with `"growths"`
   (`growths`: bone spurs raked back along a bone chain, or barnacle crust, placed by rays cast at the posed body from
-  above or behind and parented to their bones; `growth_mat`); a type's `"elite_set"` is the set its elite draws
+  above or behind and parented to their bones; `growth_mat`; `both_ways` mirrors the ones cast from behind to the front,
+  `"avoid"` lets the rays pass through a bone group's faces), also on the plain Chitter and Grubber; the Chitter's
+  `"thin"` draws its tail's flesh to the bone and `"glow_eyes"` lights its eyes; a type's `"elite_set"` is the set its elite draws
   (`main.gd`, beside `show_frame`), and `roll_elite` gives such an elite only `ELITE["rare_tint"]` of the gold tint.
-  `floors.gd` `floor_kinds` (both sets packed); shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`,
+  `floors.gd` `floor_kinds` (both sets packed), `data/gyms.gd` `gym_lineup` (every type, `dev_menu.gd`); shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`,
   1920×1080; each floor's kinds 2 tiles from the hero, in his light, a rare one beside the normal).
 - The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
   with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in

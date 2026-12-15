@@ -231,6 +231,24 @@ func walls_laid(id: String, rows: Array, see: bool) -> void:
 			on_floor += 1
 	var blocks: int = g.actors.get_children().filter(func(c: Node) -> bool: return "top_cell" in c and not c.is_queued_for_deletion()).size()
 	check(n > 8 and bare == 0 and on_floor == 0 and blocks == 0, "%s: %d wall pieces, %d faces bare, %d walkable tiles under a piece, %d code-drawn blocks" % [id, n, bare, on_floor, blocks])
+	# T107d: every "=" tile (gen_dungeon.py BONE_HEAP, the floor under a bones piece's heap) is solid and lies within 2 tiles
+	# of a bones piece (the heap spills 2 tiles from its face)
+	var bone_tiles := []
+	for s: Vector2i in g.world.sectors:
+		for r: Dictionary in g.world.sectors[s].get("rocks", []):
+			if "bones_" in str(r["id"]):
+				bone_tiles.append_array(r["tiles"])
+	var heap := 0
+	var loose := 0
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if (rows[y] as String)[x] != "=":
+				continue
+			heap += 1
+			var near := bone_tiles.any(func(t: Vector2i) -> bool: return maxi(absi(t.x - x), absi(t.y - y)) <= 2)
+			if not g.astar.is_point_solid(Vector2i(x, y)) or not near:
+				loose += 1
+	check(loose == 0, "%s: %d heap tiles, %d walkable or with no bones piece beside them" % [id, heap, loose])
 	if not see:
 		return
 	var keep: Vector2i = g.player

@@ -1977,7 +1977,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     rng = np.random.default_rng(seed)
     if H_M != H0 and "stair_tall" in spec:               # T99: a tall face's flight takes the longer run
         spec = dict(spec, stair=spec["stair_tall"])
-    ts, P, N, T = sample_path(spec["path"])
+    ts, P, N, T = sample_path(spec["path"], 0.012 if "cave" in spec else 0.03)   # (T107d: finer columns round the arch)
     free = spec.get("free", (False, False))
     dw = DWALL.get(spec.get("dw"))                      # T134: a dungeon's wall
     tang = np.stack([N[:, 1], -N[:, 0]], 1)            # along the face, screen-left to right
@@ -1999,13 +1999,28 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
             L_ = 1.7 if H_M == H0 else 1.95
             h = h * np.clip(smooth(x / L_) * (1 + brk * (H_M / H0) * (1 - smooth(x / (L_ + 0.2)))), 0.0, 1.0)
         else:
-            w = w * smooth(x / 0.6)
+            w = w * smooth(x / (0.3 if spec.get("bones") else 0.6))   # (T107d: a bones piece's noise fills its run of 2)
     if dw:                               # T134: a broken top: chipped away in steps, never a level lip
         rgw = np.random.default_rng(seed + 77)
         chip = np.clip(wsum(waves(rgw, 1, 7, 0.3, 1.3, 1.0), ts * TILE_M / 1.0) - 0.15, 0, 1)
         step_ = np.floor(chip * 5) / 5
         gap = smooth((wsum(waves(rgw, 1, 3, 1.6, 3.0, 1.0), ts * TILE_M) - 0.55) / 0.2)       # a collapsed gap here and there
         h = np.where(w > 0.5, h - (0.42 * step_ + 0.5 * gap) * (np.minimum(ts, T - ts) > 0.6), h)
+    if spec.get("bones"):                # T107d (art lead on draft 1: "a bare slab with a flat lid" over the heap): the
+        rgb = np.random.default_rng(seed + 79)          # crown broken in steps right across a bones piece (the kit's
+        chip = np.clip(0.5 + wsum(waves(rgb, 1, 4, 0.45, 1.1, 0.6), ts * TILE_M), 0, 1)   # rule above keeps a run of 2
+        h = h - smooth(np.minimum(ts, T - ts) / 0.3) * (0.1 + 0.45 * terrace(chip, 3))   # whole), never under 1.7 m
+    if spec.get("cave"):                 # T107d (art lead: left of the mouth "a flat panel"): the lip there broken down
+        c0 = spec["cave"][0]             # in ledges, as if a corner of the hill had fallen
+        rgc = np.random.default_rng(seed + 83)
+        notch = smooth((ts - (c0 - 2.4)) / 0.5) * (1 - smooth((ts - (c0 - 0.55)) / 0.4))
+        ledge = terrace(np.clip(0.55 + wsum(waves(rgc, 1, 4, 0.35, 0.9, 0.6), ts * TILE_M), 0, 1), 3)
+        h = h - notch * (0.45 + 0.75 * ledge)
+        # draft 3 (art lead: "a long, even, parallel-banded face", the hill's skyline a straight line): ledges all along
+        sky = terrace(np.clip(0.45 + wsum(waves(rgc, 1, 4, 1.2, 3.2, 0.55), ts * TILE_M), 0, 1), 2)   # (draft 4: broad ledges)   # its top
+        h = h - smooth(np.minimum(ts, T - ts) / 0.6) * (1 - notch) * 0.95 * sky
+        # (draft 3 also pushed the face out in slabs and its top courses over: that buried rock_layout's scans in the sheet
+        # and left only their crests as shards, the owner's "low poly glitchy look"; draft 4 has none of it)
     door = spec.get("door")              # T134: a doorway: the wall stands whole over it
     if door:
         h = np.where((ts > door[0] - 0.45) & (ts < door[1] + 0.45), np.maximum(h, H_M), h)
@@ -2030,7 +2045,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         dist = np.where(za < 0, half - np.abs(xm), half - np.sqrt(xm ** 2 + np.maximum(za, 0) ** 2))
         inside = smooth(dist / 0.07 + 0.5)
     bulge = wsum(waves(rng, 2, 14, 0.7, 3.2, 0.085), TM, Z) + wsum(waves(rng, 2, 12, 0.18, 0.6, 0.028), TM, Z)
-    strata = -0.05 * ((Z / 0.46 + 0.12 * np.sin(Z * 3.1)) % 1.0) ** 1.5
+    Zs = Z + 0.16 * TM + 0.25 * np.sin(TM * 1.3) if cave else Z      # T107d draft 3: the cave's beds tilted, not level bands
+    strata = -0.05 * ((Zs / 0.46 + 0.12 * np.sin(Zs * 3.1)) % 1.0) ** 1.5
     tex = (disp(phase[:, None] / 2, Z / TEX_M) - 0.5) * 0.16
     bulge = bulge * (1 - smooth((Z - (h[:, None] - 0.6)) / 0.5))     # a clean lip line: the ground behind it is the map's
     wander = -WANDER * U * w * np.clip(0.55 + wsum(waves(rng, 1, 5, 1.2, 4.0, 0.45), ts * U), 0, 1)
@@ -2047,6 +2063,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         off = off * (1 - fwd) + (FLIGHT_OUT * U - 0.3 - 0.3 * LEAN * Z + 0.6 * tex + 0.5 * strata) * fwd   # (round 6:
         # set back, so the boulders rock_layout stands along it make the plinth's front)
     off -= 0.08 * smooth((Z - (h[:, None] - 0.15)) / 0.15) ** 2           # the lip rounds over
+    if cave:                             # T107d: a shoulder of rock juts out left of the mouth, thick at its foot and
+        sh = W * np.exp(-((ts - (cave[0] - 1.15)) / 0.85) ** 2)[:, None]   # leaning back as it rises
+        off = off + sh * (0.62 * (1 - Z / H_M) ** 0.8 - 0.12 + 0.25 * crag_lean(rng, TM, Z))
     if cave:                             # T107: walls, roof and back of the cave: the sheet pushed into the hill
         off = off - CAVE_DEEP * inside
         # T107b (T107's look: "the arch's bare sheet is smooth beside the scans"): its reveal and walls broken rock,
@@ -2559,8 +2578,17 @@ def end_heaps(parts, rng, spec, ts, P, N, T, h, free, dims, shore):
             hgt = rng.uniform(0.3, 0.62) * sc
             stones.append((P[i] + N[i] * (rng.uniform(0.15, 0.5) + (dx + dy) / 4 * hgt / dz / U * 0.6), N[i], hgt, True))
     cave = spec.get("cave")
-    for c, n, hgt, cut, *zb in stones:
-        if cave:                                         # T107: no fallen stone across the mouth
+    if cave:                             # T107d (art lead: "scree at the foot"): stone fallen from the broken shoulder
+        for _ in range(int(rng.integers(7, 10))):
+            i = int(np.clip(np.searchsorted(ts, rng.uniform(cave[0] - 2.6, cave[0] - 0.3)), 0, len(ts) - 1))
+            hgt = rng.uniform(0.25, 0.75) * sc
+            stones.append((P[i] + N[i] * (rng.uniform(0.05, 0.75) + (dx + dy) / 4 * hgt / dz / U * 0.6), N[i], hgt, True))
+        jambs = len(stones)              # T107d (owner on draft 4: "the inside of the cave mouth still appears to show
+        for t, out, hgt in ((cave[0] - 0.12, 0.12, 0.62), (cave[1] + 0.12, 0.1, 0.5)):   # the mesh"; on draft 5's boulders
+            i = int(np.clip(np.searchsorted(ts, t), 0, len(ts) - 1))         # in it: "it now doesnt work as an entrance"):
+            stones.append((P[i] + N[i] * out, N[i], hgt, True))             # draft 6, a small stone tight against each
+    for k, (c, n, hgt, cut, *zb) in enumerate(stones):                     # jamb, outside it: the mouth wide and open
+        if cave and k < jambs:                           # T107: no fallen stone across the mouth
             tc, rad = float(np.dot(c - P[0], [N[0][1], -N[0][0]])), (dx + dy) / 4 * hgt / dz / U
             if tc + rad > cave[0] - 0.2 and tc - rad < cave[1] + 0.2:
                 continue
@@ -3676,6 +3704,18 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     return info
 
 
+def crag_lean(rng, TM, Z):
+    """T107d: the shoulder's own breaks: ledges and slabs in its face."""
+    return wsum(waves(rng, 2, 9, 0.25, 0.9, 0.5), TM, Z) + 0.6 * np.clip(wsum(waves(rng, 2, 4, 0.4, 1.0, 0.5), TM, Z) + 0.5, 0, 1)
+
+
+def terrace(x, n):
+    """T107d draft 4: ledges along a lip that stay one surface: each of n steps flat, then rising over its last third
+    (np.floor's hard steps tore the mesh into shards: the owner's "low poly glitchy look")."""
+    k = np.floor(x * n)
+    return np.clip((k + smooth((x * n - k - 0.67) / 0.33)) / n, 0, 1)
+
+
 def heap_place(parts):
     """T107c: where a bones piece's heap lies: the middle of its run on the base line, the face's outward normal and the
     run's width (m); its bounds for the canvas."""
@@ -3686,7 +3726,7 @@ def heap_place(parts):
     W = float(np.linalg.norm(P[-1] - P[0])) * parts.unit
     parts.heap = (c, out, W)
     U = parts.unit
-    pts = [c + along * a / U + out * d / U for a in (-W / 2 - 0.3, W / 2 + 0.3) for d in (-BONE_BACK, BONE_OUT + 0.3)]
+    pts = [c + along * a / U + out * d / U for a in (-W / 2 - 0.3, W / 2 + 0.3) for d in (-BONE_BACK, BONE_OUT + 0.75)]
     parts.heap_bounds = np.concatenate([world(np.array([p[0] for p in pts]), np.array([p[1] for p in pts]), np.full(len(pts), z), TILE_M)
                                         for z in (0.0, BONE_H + 0.4)])
 
@@ -3707,16 +3747,41 @@ def bone_wall(parts, seed):
     D, B = BONE_OUT, BONE_BACK
     Hc = BONE_H / ((D + 0.35) / (D + B)) ** 0.85            # BONE_H where the face stands (~0.35 m behind the base line)
     lump = waves(nrng, 2, 10, 0.2, 1.1, 0.11)
+    # T107d (art lead on draft 1: "a wedge with twigs on it", a smooth ramp with straight edges and base): big lumps and
+    # knobs, one side slumped lower and spilling further, the foot's line wandering in and out
+    big = waves(nrng, 2, 6, 0.7, 1.6, 0.16)   # (draft 4: broad, no tents)
+    foot = waves(nrng, 1, 3, 0.9, 2.0, 0.1)    # (draft 4: wider swings; 0.3-0.9 m ones folded the slope into tents)
+    flank = waves(nrng, 1, 4, 0.4, 1.0, 0.15)          # draft 3 (art lead: "straight-sided"): its sides wander too
+    side = 1.0 if rng.random() < 0.5 else -1.0
+    knobs = [(rng.uniform(-0.8, 0.8) * W / 2, rng.uniform(0.1, 0.8) * D, rng.uniform(0.38, 0.6), rng.uniform(0.15, 0.3))
+             for _ in range(7)]
+    xn = rng.uniform(-0.5, 0.5) * W / 2                 # draft 3: a collapsed notch down the slope
+
+    def hgt0(x, y):
+        d = -y
+        sx = side * x / (W / 2)
+        Dx = D * (1 + float(wsum(foot, np.array(x)))) + 0.4 * max(0.0, sx)
+        f = min(1.0, max(0.0, (Dx - d) / (Dx + B)))
+        s = max(0.0, 1 - (abs(x) / (W / 2 + 0.1 + float(wsum(flank, np.array(d))))) ** 2.5)
+        slump = 1 - 0.4 * float(smooth(np.array((sx - 0.05) / 0.8)))
+        kn = sum(a * math.exp(-((x - mx) ** 2 + (d - md) ** 2) / r ** 2) for mx, md, r, a in knobs)
+        lumps = float(wsum(lump, np.array(x), np.array(d))) + float(wsum(big, np.array(x), np.array(d)))
+        notch = 0.55 * math.exp(-((x - xn) / 0.3) ** 2) * 4 * f * (1 - f)
+        return max(0.0, Hc * slump * f ** 1.15 * s ** 0.5 + (lumps * f ** 0.4 + kn * f ** 0.3) * s - notch)
+
+    xs = np.linspace(-W / 2 - 0.15, W / 2 + 0.15, 60)
+    ds = np.linspace(-B, D + 0.62, 60)
+    G = np.array([[hgt0(x, -d) for x in xs] for d in ds])
+    for _ in range(10):        # draft 4 (owner on draft 3: "a low poly glitchy look"): the field blurred ~12 cm, so no
+        G = np.pad(G, 1, mode="edge")                   # crease, kink or tooth reaches the mesh; the bones lie on it too
+        G = (G[:-2, 1:-1] + G[2:, 1:-1] + G[1:-1, :-2] + G[1:-1, 2:] + 2 * G[1:-1, 1:-1]) / 6
 
     def hgt(x, y):
-        d = -y
-        f = min(1.0, max(0.0, (D - d) / (D + B)))
-        s = max(0.0, 1 - (abs(x) / (W / 2 + 0.1)) ** 4)
-        return max(0.0, Hc * f ** 0.85 * s ** 0.6 + float(wsum(lump, np.array(x), np.array(d))) * f ** 0.5 * s)
-
-    xs = np.linspace(-W / 2 - 0.15, W / 2 + 0.15, 44)
-    ds = np.linspace(-B, D + 0.12, 44)
-    V = [(x, -d, hgt(x, -d)) for d in ds for x in xs]
+        fi = float(np.clip((-y - ds[0]) / (ds[1] - ds[0]), 0, len(ds) - 1.001))
+        fj = float(np.clip((x - xs[0]) / (xs[1] - xs[0]), 0, len(xs) - 1.001))
+        i, j, a, b = int(fi), int(fj), fi - int(fi), fj - int(fj)
+        return float(G[i, j] * (1 - a) * (1 - b) + G[i + 1, j] * a * (1 - b) + G[i, j + 1] * (1 - a) * b + G[i + 1, j + 1] * a * b)
+    V = [(x, -d, G[k, i]) for k, d in enumerate(ds) for i, x in enumerate(xs)]
     nx = len(xs)
     F = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(ds) - 1) for i in range(nx - 1)]
     core = props3d.fade_edge(props3d.tinted_mat("heapcore", props3d.FLOOR_PHOTO, (0.42, 0.39, 0.36), 0.95, grey=0.5,
@@ -3726,10 +3791,13 @@ def bone_wall(parts, seed):
         p.use_smooth = True
 
     def spot(r, kind):
-        if kind == "bits":                                  # broken bits round its foot
-            return r.uniform(-W / 2, W / 2) * 0.95, -D * r.uniform(0.72, 1.04)
-        return r.uniform(-W / 2, W / 2) * 0.96, -(-0.25 + (D + 0.1) * r.random() ** 1.15)
-    props3d.bone_heap(root, rng, nrng, W / 2, BONE_H, 560, 190, 70, 150, None, dirty=True, out=0.3, shape=(hgt, spot))
+        x = r.uniform(-W / 2, W / 2) * 0.96
+        if kind == "bits" or (kind in ("long", "rib") and r.random() < 0.2):   # spilled loose over its foot (T107d)
+            return x, -D * r.uniform(0.78, 1.25)
+        return x, -(-0.25 + (D + 0.1) * r.random() ** 1.15)
+    # T107d (art lead: "one fine stick texture, straw or brushwood"): fewer bones and the big ones (femurs, shins, upper
+    # arms at the top of their real size), skulls lying on top, darker and weathered, the earth showing between them
+    props3d.bone_heap(root, rng, nrng, W / 2, BONE_H, 170, 55, 40, 110, None, dirty=True, out=0.3, shape=(hgt, spot), big=True)
 
 
 KEEP_FOOT = set(QUAY) | {"jetty_y"}    # T109: wear only, so the quay's and the jetty's cells stay as T97 and T100

@@ -3459,17 +3459,46 @@ def skull(root, mat, dark, at, yaw, pitch=0.0, roll=0.0, s=1.0):
          sides=8, flat=1.3, floor=0.0004)
 
 
-def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty=False, out=0.14, shape=None):
+def ribcage(root, mat, rng, at, yaw):
+    """T107d: a ribcage lying on its back, rolled a little, its ribs arching up off the spine toward the breastbone
+    (gone): real size, ~0.3 m long and 0.25 m across; a rib or two broken off."""
+    c, s_ = math.cos(yaw), math.sin(yaw)
+    roll, L = rng.uniform(-0.5, 0.5), rng.uniform(0.28, 0.34)
+
+    def P(u, v, w):
+        v, w = v * math.cos(roll) - w * math.sin(roll), v * math.sin(roll) + w * math.cos(roll)
+        return (at[0] + u * c - v * s_, at[1] + u * s_ + v * c, at[2] + max(w, -0.01))
+    tube("spine", [P(-L / 2 + L * j / 8, 0.0, 0.0) for j in range(9)], [0.017] * 9, mat, root, sides=8, flat=0.8, floor=0.0004)
+    for j in range(7):
+        u, b = -L / 2 + L * (j + 0.8) / 8, math.sin(math.pi * (j + 1) / 8)
+        a, hh = 0.09 + 0.05 * b, 0.11 + 0.07 * b
+        for sg in (-1, 1):
+            if rng.random() < 0.15:
+                continue
+            q = [math.pi * 0.85 * i / 10 for i in range(11)]
+            tube("rib", [P(u - 0.025 * i / 10, sg * a * math.sin(t), hh * (1 - math.cos(t)) / 2) for i, t in enumerate(q)],
+                 [0.0068 * (1 - 0.4 * i / 10) for i in range(11)], mat, root, sides=6, flat=0.45, floor=0.0004)
+
+
+def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty=False, out=0.14, shape=None, big=False):
     """T107b: bones heaped R m round, H m high: a core under layers of limb bones lying along its slopes (the lowest
     browner, some stuck out), ribs, skulls on and in it, broken bits round its foot. Returns the core's height.
     T107c: `shape` = (hgt, spot) lays them on a core of another shape the caller built (render_rocks.py bone_wall's heap
-    against a wall): hgt(x, y) its height, spot(rng, kind) a place on it ("bits" round its foot)."""
+    against a wall): hgt(x, y) its height, spot(rng, kind) a place on it ("bits" round its foot).
+    T107d: `big` (the wall's heap): the long bones femurs, shins and upper arms at the top of their real size, darker and
+    weathered, skulls of full size lying on the bones, not in them."""
     hgt = shape[0] if shape else mound("core", root, core, nrng, R, H, 0.3)
     bone, old = bone_mat(), old_bone_mat()
     if dirty:                            # T107b (art lead: "glow in the dark"): a big heap's bones dirtied to the floor's tone
         bone = tinted_mat("bone_heap", "lambis_shell", (0.82, 0.75, 0.62), 0.8, grey=0.8, stain=0.6, stain_scale=22,
                           bands=((0.012, 0.0, (0.5, 0.45, 0.38), "mul", 0.006),))
         old = tinted_mat("bone_heap_old", "lambis_shell", (0.58, 0.51, 0.4), 0.8, grey=0.75, stain=0.65, stain_scale=22)
+    if big:
+        bone = tinted_mat("bone_weathered", "lambis_shell", (0.74, 0.67, 0.53), 0.85, grey=0.8, stain=0.75, stain_scale=18,
+                          bands=((0.014, 0.0, (0.42, 0.37, 0.3), "mul", 0.008),))
+        old = tinted_mat("bone_weathered_old", "lambis_shell", (0.47, 0.41, 0.31), 0.85, grey=0.75, stain=0.75, stain_scale=18)
+        pale = tinted_mat("bone_weathered_pale", "lambis_shell", (0.9, 0.84, 0.7), 0.85, grey=0.8, stain=0.6, stain_scale=18,
+                          bands=((0.014, 0.0, (0.5, 0.45, 0.37), "mul", 0.008),))    # draft 3 (art lead): tones vary
     dark = flat_mat("socket", (0.018, 0.015, 0.012), 1.0)
     for k in range(n_long):
         if shape:
@@ -3477,9 +3506,14 @@ def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty
         else:
             rr, a = R * 1.05 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
             x, y = rr * math.cos(a), rr * math.sin(a)
-        L = rng.choice((0.44, 0.38, 0.32, 0.26, 0.24, 0.2, 0.14)) * rng.uniform(0.9, 1.08)   # femur .. finger-short
-        yaw = rng.uniform(0, math.tau)
-        rb = rng.uniform(0.013, 0.017) * (0.75 if L < 0.2 else 1.0)
+        if big:
+            L = rng.choice((0.48, 0.46, 0.43, 0.4, 0.37, 0.33, 0.3)) * rng.uniform(0.94, 1.04)   # femur, shin, upper arm
+            yaw = rng.uniform(0, math.tau)
+            rb = rng.uniform(0.018, 0.022)
+        else:
+            L = rng.choice((0.44, 0.38, 0.32, 0.26, 0.24, 0.2, 0.14)) * rng.uniform(0.9, 1.08)   # femur .. finger-short
+            yaw = rng.uniform(0, math.tau)
+            rb = rng.uniform(0.013, 0.017) * (0.75 if L < 0.2 else 1.0)
         lift = 0.5 * rb + 0.05 * H * k / n_long
         ends = []
         for sgn in (-1, 1):
@@ -3487,7 +3521,8 @@ def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty
             ends.append((ex, ey, hgt(ex, ey) + lift))
         if rng.random() < out:           # stuck out of the heap
             ends[1] = (ends[1][0], ends[1][1], ends[1][2] + rng.uniform(0.08, 0.2) * min(1.0, H / 0.3))
-        bone_between(root, old if k < n_long * 0.4 else bone, rng, ends[0], ends[1], rb)
+        bone_between(root, (old if k < n_long * 0.3 else (old, bone, pale)[k * 7 % 3]) if big else
+                     (old if k < n_long * 0.4 else bone), rng, ends[0], ends[1], rb)
     for k in range(n_rib):
         if shape:
             x, y = shape[1](rng, "rib")
@@ -3502,8 +3537,14 @@ def bone_heap(root, rng, nrng, R, H, n_long, n_rib, n_skull, n_bits, core, dirty
             rr, a = R * (0.25 + 0.6 * rng.random()), rng.uniform(0, math.tau)
             x, y = rr * math.cos(a), rr * math.sin(a)
         sk = rng.uniform(0.78, 1.08)     # T107b (art lead): sizes, poses and depths vary (on its side, face down, half in)
-        skull(root, bone if k % 2 == 0 else old, dark, (x, y, hgt(x, y) - rng.uniform(0.02, 0.07) * sk), rng.uniform(0, math.tau),
+        z = hgt(x, y) - rng.uniform(0.02, 0.07) * sk
+        if big:
+            sk, z = 0.98 + 0.14 * (sk - 0.78) / 0.3, hgt(x, y) + 0.06 * (sk - 0.78) / 0.3 + 0.03   # standing proud
+        skull(root, (pale, bone, pale, old)[k % 4] if big else (bone if k % 2 == 0 else old), dark, (x, y, z), rng.uniform(0, math.tau),
               rng.uniform(-0.9, 0.9), rng.choice((0.0, 0.0, 1.4, -1.5, 3.0)) + rng.uniform(-0.4, 0.4), sk)
+    for k in range(n_skull // 3 if big else 0):      # T107d draft 3 (art lead): ribcages standing proud of the heap
+        x, y = shape[1](rng, "skull")
+        ribcage(root, (bone, pale, old)[k % 3], rng, (x, y, hgt(x, y) + 0.01), rng.uniform(0, math.tau))
     for k in range(n_long // 3):         # vertebrae and knuckles: short thick lumps among the long bones
         if shape:
             (x, y), yaw = shape[1](rng, "vertebra"), rng.uniform(0, math.tau)

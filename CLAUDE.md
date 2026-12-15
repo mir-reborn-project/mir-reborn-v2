@@ -606,6 +606,16 @@ locally to see them. Every green push also publishes a web build to the owner's 
   `'`/`}` (Saltmere's `"impassable_ground"`), crags past its ends, the mill road round its east face. The dungeons' wall kit
   has `bones_x2`/`bones_y2` (`render_rocks.py` `bone_wall`: a run with a heap of `bone_heap`'s bones in the same render);
   `gen_dungeon.py` `bone_ends` puts one on every up-screen dead end's end face (`lay_walls` `ends`), `=` under the heap.
+- T107d (six drafts; the full set at 32 samples, `tools/mockups/t107d_draft*.png`): the bones pieces of both dungeons
+  (`dwall_warrens_bones_*`, `dwall_hollow_bones_*`, so the Hollow Deep's floors get heaps too). `bone_wall`'s heap is a
+  height field blurred ~12 cm before it is a mesh (no creases or teeth), with big lumps and knobs, one side slumped, a
+  collapsed notch, a wandering foot and sides, and bones spilled past its foot; `bone_heap(big=True)` lays fewer, larger
+  bones (femurs, shins and upper arms at the top of their real size), full-size skulls on top, `ribcage`s, and three tones.
+  A bones piece's crown is broken in `terrace` steps across its run of 2. `tall_cave` (HELD for the gate: the owner's
+  third send-back) has its lip broken in broad ledges, tilted beds, a shoulder and scree left of the mouth, a small stone
+  at each jamb, and columns of 1.2 cm (`sample_path` step) round the arch. Gotcha: never push a face's sheet forward over
+  `rock_layout`'s scans; it buries them and leaves only their crests as shards (draft 3's "low poly glitchy look").
+  `floors.gd`: every `=` tile solid, within 2 of a bones piece.
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

@@ -3805,9 +3805,9 @@ KEEP_FOOT = set(QUAY) | {"jetty_y"}    # T109: wear only, so the quay's and the 
 
 
 def piece_dir(pid):
-    """T134: the dungeons' walls live in the Warrens' theme folder (the Hollow Deep uses that theme too, for now)."""
+    """T134: the dungeons' walls live in their dungeon's theme folder (T136: the Hollow Deep's in tiles/hollow/)."""
     from render_buildings import OUT
-    return os.path.join(OUT, "..", "warrens") if dwall_of(pid) else OUT
+    return os.path.join(OUT, "..", dwall_of(pid)) if dwall_of(pid) else OUT
 
 
 def grade_stone(mat, dw):
@@ -3838,7 +3838,7 @@ def grade_stone(mat, dw):
 
 
 def theme_of(pid):
-    return "warrens" if dwall_of(pid) else "saltmere"
+    return dwall_of(pid) or "saltmere"     # T136: each dungeon its own theme
 
 
 def render_piece(pid, disp, dims, anchors, tmp):

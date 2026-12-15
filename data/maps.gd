@@ -276,6 +276,7 @@ const MAPS := {
 		"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
 		"grade": {"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55},
 		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
+		"torch_height": 66,   # T136: high on the 2.3 m wall pieces
 		"glow_chance": 0.025,
 		"torch_chance": 0.35,
 		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
@@ -303,17 +304,19 @@ const MAPS := {
 	"hollow_chamber": {
 		"name": "Vael's Chamber",
 		"ambience": "cave",
-		"theme": "warrens",
+		"theme": "hollow",    # T136: the Hollow Deep's own theme (its wall kit, its floors' photos and clutter)
 		"boss_respawn": 1800,
 		"ambient": Color(0.17, 0.2, 0.25),
 		"respawns": false,
-		"default_ground": "floor",
-		"ground": {".": "floor"},
-		"ground_span": {"floor": 3.0},
-		"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
+		"default_ground": "saltflags",
+		"ground": {".": "saltflags"},
+		"ground_span": {"saltflags": 2.26},
+		"splat": {"relief": {"saltflags": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
 		"grade": {"saturation": 0.8, "contrast": 1.08, "brightness": 1.0, "tint": Color(0.88, 1.0, 1.02), "vignette": 0.58},
-		"decals": {"floor": [["crack", "bones", "ash"], 0.14]},
-		"glow_chance": 0.025,
+		"decals": {"saltflags": [["crack", "bones", "salt"], 0.14]},
+		"rock_tint": Color(1.45, 1.5, 1.5),
+		"torch_height": 66,
+		"glow_chance": 0.0,
 		"torch_chance": 0.3,
 		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
 		"rock_trim": true,

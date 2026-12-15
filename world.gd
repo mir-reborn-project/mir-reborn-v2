@@ -194,7 +194,9 @@ func load_theme(theme_id: String) -> void:
 			continue
 		var stem := f.get_basename()
 		if f.begins_with("glow_"):
-			game.theme["glows"].append(load(dir + f))
+			var gkind := stem.substr(5, stem.rfind("_") - 5)
+			if not game.map_def.has("glow_kinds") or gkind in game.map_def["glow_kinds"]:   # T136: a floor's own glows
+				game.theme["glows"].append(load(dir + f))
 		elif f.begins_with("decal_") or f.begins_with("prop_"):
 			var group: String = "decals" if f.begins_with("decal_") else "props"
 			var kind := stem.substr(stem.find("_") + 1)
@@ -940,6 +942,14 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 	var ch: String = map_chars[t.y * game.map_w + t.x]
 	var gname := ground_name(t)
 	var roll := rng.randf()
+	var clutter: Dictionary = game.map_def.get("clutter", {})    # T136: ground clutter by char (gen_dungeon.py CLUTTER_DECALS)
+	if clutter.has(ch) and game.theme["decals"].has(clutter[ch]):
+		var ctex: Texture2D = game.pick(game.theme["decals"][clutter[ch]], rng)
+		var cd := {"tile": t, "tex": ctex, "off": Vector2.ZERO, "flip": false}
+		var ca = game.sprite_anchor(ctex)
+		if ca != null:
+			cd["anchor"] = ca
+		b["decals"].append(cd)
 	var decal_defs: Dictionary = game.map_def.get("decals", {})
 	var glow_chance: float = game.map_def.get("glow_chance", 0.0)
 	if (ch == "*" or roll < glow_chance) and not game.theme["glows"].is_empty():
@@ -1226,9 +1236,10 @@ func place_torch(t: Vector2i, lift := 0.0) -> void:
 	torch.position = game.grid_to_screen(Vector2(t)) + face[0] + Vector2(0, lift)
 	torch.outward = face[1]
 	torch.phase = game.tile_rand(t) * TAU
+	torch.height = game.map_def.get("torch_height", game.WALL_H * 0.55)   # T136: high on the 2.3 m wall pieces
 	game.actors.add_child(torch)
 	keep(torch)
-	game.torches.append({"tile": t, "pos": torch.position + Vector2(0, -game.WALL_H * 0.55 - 20), "phase": torch.phase})
+	game.torches.append({"tile": t, "pos": torch.position + Vector2(0, -torch.height - 20), "phase": torch.phase})
 
 
 # Timber frame across a doorway: a beam over each 'd' tile, posts where the opening meets wall.
@@ -1437,6 +1448,9 @@ func build_rock(g: Dictionary) -> void:
 		return
 	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []))
 	game.buildings[-1]["rock"] = g["id"]
+	if game.map_def.has("rock_tint"):      # T136: a floor's tint on its dungeon's wall kit
+		for sl: CanvasItem in game.buildings[-1]["slices"]:
+			sl.self_modulate = game.map_def["rock_tint"]
 	if g.has("glass"):      # T98: the gate lantern's glow, sorted just below its glass (as a door lantern's)
 		var at: Vector2 = g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT)
 		var dglow := DayNight.build_glow(at, g["glass"] - at + Vector2(0, DayNight.LANTERN_HEIGHT))

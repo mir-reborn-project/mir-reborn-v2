@@ -46,21 +46,64 @@ WALL_PILES = 8         # this many against a wall in the rooms and dens, off the
 # works as a stand alone"; a dead end closed by bones is a wall kit piece, T107c, not props side by side: "they look printed")
 BONE_HEAP = "="        # T107c: floor under a bones_x2/bones_y2 piece's heap (the 2x2 tiles before a dead end's end face): impassable
 
-# --- the floors (T72, T73): first-draft numbers; every look is the existing dungeon's ---------------------------------
-WARRENS_LOOK = {
-    "ambience": "cave", "theme": "warrens", "ambient": (0.22, 0.19, 0.22),
-    "grade": '{"saturation": 0.85, "contrast": 1.05, "brightness": 1.0, "tint": Color(1.02, 0.97, 0.92), "vignette": 0.55}',
-    "glow_chance": 0.03,
+# --- T136 (owner: "Each floor its own look"): each floor its own ground photo (fetch_textures.py FLOOR_PHOTOS, at real
+# width: "span" = metres / 1.05), its light (ambient; the torches' colour, reach and strength; the glows' kinds and colour),
+# its colour grade and its wall kit's tint ("rock_tint", a modulate on the rendered pieces: over 1 lifts the Hollow Deep's
+# near-black stone off the void, T135's note), and its random decals. Two dungeons, two themes: tiles/warrens/, tiles/hollow/.
+def grade(sat, con, bri, tint, vig):
+    return '{"saturation": %s, "contrast": %s, "brightness": %s, "tint": Color(%s, %s, %s), "vignette": %s}' % ((sat, con, bri) + tint + (vig,))
+
+
+WARRENS_LOOK = {   # the Upper Runs: dry sandy earth and roots
+    "ambience": "cave", "theme": "warrens", "ground": "earth", "span": 1.9, "ambient": (0.24, 0.2, 0.19),
+    "grade": grade(0.86, 1.05, 1.02, (1.05, 0.98, 0.9), 0.55), "rock_tint": (1.08, 1.02, 0.94),
+    "torch": ((1.0, 0.72, 0.42), 300, 1.0), "glow_kinds": ["ember"], "glow_light": (1.0, 0.45, 0.12), "glow_chance": 0.0,
+    "decals": (["crack", "bones", "rubble", "roots"], 0.1),
 }
-HOLLOW_LOOK = {
-    "ambience": "cave", "theme": "warrens", "ambient": (0.17, 0.2, 0.25),
-    "grade": '{"saturation": 0.8, "contrast": 1.08, "brightness": 1.0, "tint": Color(0.88, 1.0, 1.02), "vignette": 0.58}',
-    "glow_chance": 0.02,
+DEEP_LOOK = dict(WARRENS_LOOK, ground="ash", span=2.86, ambient=(0.21, 0.17, 0.16),   # the Deep Runs: packed ash, ember vents
+                 grade=grade(0.8, 1.06, 1.0, (1.02, 0.96, 0.92), 0.56), rock_tint=(0.86, 0.82, 0.8),
+                 torch=((1.0, 0.64, 0.34), 280, 0.95), glow_chance=0.012, decals=(["ash", "ash", "crack", "bones", "rubble"], 0.14))
+CINDER_LOOK = dict(WARRENS_LOOK, ground="cinder", span=2.86, ambient=(0.3, 0.19, 0.16),   # scorched black rock, glowing seams
+                   grade=grade(0.9, 1.08, 1.04, (1.07, 0.94, 0.86), 0.55), rock_tint=(0.76, 0.7, 0.68),
+                   torch=((1.0, 0.58, 0.28), 260, 0.9), glow_kinds=["seam", "ember"], glow_light=(1.0, 0.36, 0.08),
+                   glow_chance=0.02, decals=(["ash", "crack", "rubble"], 0.12))
+HOLLOW_LOOK = {    # the Barrow Passage: packed earth and grave slabs
+    "ambience": "cave", "theme": "hollow", "ground": "earth", "span": 1.9, "ambient": (0.2, 0.21, 0.24),
+    "grade": grade(0.78, 1.08, 1.0, (0.94, 1.0, 1.0), 0.58), "rock_tint": (1.3, 1.34, 1.32),
+    "torch": ((1.0, 0.74, 0.48), 280, 0.9), "glow_kinds": [], "glow_light": (0.6, 0.9, 0.85), "glow_chance": 0.0,
+    "decals": (["crack", "bones", "rubble", "roots"], 0.08),
 }
-CRYPTS_LOOK = dict(HOLLOW_LOOK, ambient=(0.12, 0.14, 0.19), glow_chance=0.012)   # T73: the darkest floor
-CINDER_LOOK = dict(WARRENS_LOOK, ambient=(0.26, 0.18, 0.17), glow_chance=0.045,
-                   grade='{"saturation": 0.9, "contrast": 1.06, "brightness": 1.0, "tint": Color(1.06, 0.95, 0.88), "vignette": 0.55}')
-NAVE_LOOK = dict(HOLLOW_LOOK, ambient=(0.08, 0.11, 0.16), glow_chance=0.01)   # T133: the deepest, darker than the Crypts
+OSSUARY_LOOK = dict(HOLLOW_LOOK, ground="dust", span=2.36, ambient=(0.24, 0.24, 0.25),   # dust and bones
+                    grade=grade(0.7, 1.06, 1.02, (1.0, 0.98, 0.95), 0.58), rock_tint=(1.42, 1.4, 1.34),
+                    torch=((1.0, 0.78, 0.52), 280, 0.9), decals=(["bones", "bones", "crack", "rubble"], 0.14))
+CRYPTS_LOOK = dict(HOLLOW_LOOK, ground="flags", span=1.9, ambient=(0.19, 0.215, 0.245),   # wet flags and black water
+# (T136: each Hollow floor darker than the one above it, as T73 set it and `dungeon2.gd` checks)
+                   grade=grade(0.74, 1.1, 1.0, (0.88, 1.0, 1.04), 0.6), rock_tint=(1.2, 1.3, 1.32),
+                   torch=((1.0, 0.72, 0.46), 300, 1.0), decals=(["crack", "bones", "rubble"], 0.08))
+NAVE_LOOK = dict(HOLLOW_LOOK, ground="saltflags", span=2.26, ambient=(0.185, 0.21, 0.24),   # salt-crusted flags, standing water
+                 grade=grade(0.68, 1.08, 1.02, (0.92, 1.0, 1.05), 0.6), rock_tint=(1.45, 1.5, 1.5),   # (T133's Surveyor: lifted)
+                 torch=((1.0, 0.76, 0.5), 300, 1.0), decals=(["salt", "crack", "rubble"], 0.1))
+# Clutter by room kind (owner: "Clutter and set pieces"; render_props3d.py T136): a den's nest and bones, a run's rubble,
+# roots and fallen stone, a crypt's urns and broken bier, weed and salt at the water's edge (webs in corners
+# dropped on Weatherby's draft 1: "a flat white fan of thin lines that reads as a drawing"; coffins dropped by the owner
+# at draft 2, until they are reworked: render_props3d.py keeps `coffin`).
+# Chars: solid props (N nest, F fallen stone or arch, U urns) and structures (Y a bier: two tiles) block;
+# ground clutter (CLUTTER_DECALS: a decal on a walkable tile) does not. Per floor: per den, per room, and a floor's total
+# along its runs, at its water's edge and in its inner corners.
+CLUTTER_DECALS = {"r": "rubble", "t": "roots", "l": "slab", "e": "weed", "z": "salt", "o": "bones"}
+SOLIDS = {"N": "nest", "F": "fallen", "U": "urns"}
+STRUCTS = {"Y": "bier"}
+TORCH_HEIGHT = 66      # px above a face's foot: ~1.4 m up the 2.3 m wall pieces (T135's note: they hung at 0.5 m)
+SOLID_CHARS = "".join(SOLIDS) + "".join(STRUCTS)
+CLUTTER = {
+    "warrens": {"den": {"N": 1, "o": 3}, "room": {"r": 2, "t": 2}, "run": {"t": 70, "r": 50, "F": 12}, "corner": {}},
+    "warrens_2": {"den": {"N": 1, "o": 3}, "room": {"r": 3}, "run": {"r": 70, "t": 15, "F": 14}, "corner": {}},
+    "warrens_3": {"den": {"o": 2}, "room": {"r": 3}, "run": {"r": 80, "F": 16}, "corner": {}},
+    "hollow": {"den": {"o": 3}, "room": {"l": 3, "U": 1}, "run": {"t": 40, "r": 40, "F": 10}, "corner": {}},
+    "hollow_2": {"den": {"o": 4}, "room": {"o": 3, "U": 1, "Y": 1}, "run": {"r": 50, "o": 30, "F": 10}, "corner": {}},
+    "hollow_3": {"den": {"o": 2}, "room": {"U": 2, "Y": 1}, "run": {"r": 50, "F": 10}, "edge": {"e": 70}, "corner": {}},
+    "hollow_4": {"den": {"o": 2}, "room": {"Y": 1, "U": 1}, "run": {"r": 40, "F": 10}, "edge": {"z": 80}, "corner": {}},
+}
 ELITE_CHANCE = 0.06    # MonsterTypes.ELITE["chance"]; a floor's "elite" overrides it ("elite_chance")
 
 ENTRANCE = [          # the hand-made entrance room of a first floor (under 20x20): `<` with its landing `u`, the start `S`
@@ -76,7 +119,7 @@ ENTRANCE = [          # the hand-made entrance room of a first floor (under 20x2
 
 FLOORS = [
     {   # floor 1 of the Warrens: the Upper Runs (was hand-made); its door is Saltmere's `R`
-        "id": "warrens", "name": "The Upper Runs", "look": dict(WARRENS_LOOK, glow_chance=0.025), "seed": 7101,
+        "id": "warrens", "name": "The Upper Runs", "look": WARRENS_LOOK, "seed": 7101,
         "size": (150, 150), "rooms": 22, "room_w": (9, 19), "room_h": (8, 15),
         "run_w": (2, 6), "loops": 0.45, "dead_ends": 12, "dens": 8, "vents": 14,
         "target": (170, 330), "spawn": (0.006, 0.030), "torch": 0.20,
@@ -86,7 +129,7 @@ FLOORS = [
         "up_name": "Saltmere", "down_name": "Down",
     },
     {   # floor 2: tangled runs, side dens, ember vents
-        "id": "warrens_2", "name": "The Deep Runs", "look": WARRENS_LOOK, "seed": 7201,
+        "id": "warrens_2", "name": "The Deep Runs", "look": DEEP_LOOK, "seed": 7201,
         "size": (150, 150), "rooms": 24, "room_w": (9, 20), "room_h": (8, 16),
         "run_w": (2, 6), "loops": 0.50, "dead_ends": 14, "dens": 10, "vents": 30,
         "target": (180, 340), "spawn": (0.006, 0.032), "torch": 0.20,
@@ -102,7 +145,7 @@ FLOORS = [
         "up": ("warrens_2", "v"), "down": ("warrens_den", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # floor 1 of the Hollow Deep: the Barrow Passage (was hand-made); its door is Saltmere's `E`
-        "id": "hollow", "name": "The Barrow Passage", "look": dict(HOLLOW_LOOK, glow_chance=0.025), "seed": 7001,
+        "id": "hollow", "name": "The Barrow Passage", "look": HOLLOW_LOOK, "seed": 7001,
         "size": (150, 150), "rooms": 22, "room_w": (9, 19), "room_h": (8, 15),
         "run_w": (2, 6), "loops": 0.40, "dead_ends": 12, "dens": 8, "vents": 0,
         "target": (170, 330), "spawn": (0.006, 0.030), "torch": 0.18,
@@ -112,7 +155,7 @@ FLOORS = [
         "up_name": "Saltmere", "down_name": "Down",
     },
     {   # floor 2: rooms of niches and bone-lined runs
-        "id": "hollow_2", "name": "The Ossuary", "look": HOLLOW_LOOK, "seed": 7301,
+        "id": "hollow_2", "name": "The Ossuary", "look": OSSUARY_LOOK, "seed": 7301,
         "size": (150, 150), "rooms": 26, "room_w": (9, 20), "room_h": (8, 16),
         "run_w": (2, 5), "loops": 0.35, "dead_ends": 14, "dens": 10, "vents": 0,
         "target": (180, 340), "spawn": (0.006, 0.030), "torch": 0.17,
@@ -500,7 +543,7 @@ class Floor:
 
     # -- queries --------------------------------------------------------------------------------------------------
     def walkable(self, x, y):
-        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ " + BONE_PILE + BONE_HEAP
+        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ " + BONE_PILE + BONE_HEAP + SOLID_CHARS
 
     def bfs(self, src):
         dist = {src: 0}
@@ -819,6 +862,88 @@ class Floor:
         self.heaps = len(ends)
         return ends
 
+    def clutter(self):
+        """T136: each floor's clutter by room kind (CLUTTER): per den and per room among its tiles, along the runs (roots
+        where a run meets the rock), at the water's edge, and in the inner corners the camera sees (rock at -x, -y and
+        both). Solid props and structures stand in open floor (all within 2 open, so no run narrows under 2), 6 apart,
+        off the way and the gauntlet, never cutting floor off; ground clutter keeps 3 apart. Its own rng, after the checks
+        and the bones, so the floor, its packs and its walls are as they were."""
+        plan = CLUTTER.get(self.spec["id"], {})
+        rng = random.Random(self.spec["seed"] + 13600)
+        way = set(self.path(self.up, self.down)) | set(self.gauntlet_path)
+        near = {(x + i, y + j) for x, y in way for i in range(-2, 3) for j in range(-2, 3)}
+        near |= {(sx + i, sy + j) for sx, sy in (self.up, self.down) for i in range(-6, 7) for j in range(-6, 7)}
+        if self.entrance_box:
+            x0, y0, x1, y1 = self.entrance_box
+            near |= {(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)}
+        base = [len(self.bfs(self.up))]
+        placed = []
+        self.clutter_n = {}
+
+        def is_open(x, y, r):
+            return all(0 <= x + i < self.w and 0 <= y + j < self.h and self.g[y + j][x + i] == "."
+                       for i in range(-r, r + 1) for j in range(-r, r + 1))
+
+        def spaced(x, y, gap):
+            return all(max(abs(x - a), abs(y - b)) >= gap for a, b in placed)
+
+        def put(ch, cands, n):
+            got = 0
+            for x, y in cands:
+                if got >= n:
+                    break
+                if self.g[y][x] != "." or (x, y) in near and ch not in "tjer":
+                    continue
+                if ch in CLUTTER_DECALS:
+                    if spaced(x, y, 3):
+                        self.g[y][x] = ch
+                        placed.append((x, y))
+                        got += 1
+                    continue
+                cells = [(x, y)]
+                if ch in STRUCTS:
+                    dx, dy = rng.choice(((1, 0), (0, 1)))
+                    cells.append((x + dx, y + dy))
+                if any(c in near for c in cells) or not all(is_open(cx, cy, 2) for cx, cy in cells) or not spaced(x, y, 6):
+                    continue
+                for cx, cy in cells:
+                    self.g[cy][cx] = ch
+                if len(self.bfs(self.up)) != base[0] - len(cells):
+                    for cx, cy in cells:
+                        self.g[cy][cx] = "."
+                    continue
+                base[0] -= len(cells)
+                placed.extend(cells)
+                got += 1
+            self.clutter_n[ch] = self.clutter_n.get(ch, 0) + got
+
+        def ordered(spots):            # solids first (they need open floor), then ground clutter
+            return sorted(spots.items(), key=lambda kv: kv[0] in CLUTTER_DECALS)
+        inbox = set()
+        for kind, boxes in (("den", self.dens), ("room", self.rooms)):
+            for x0, y0, x1, y1 in boxes:
+                tiles = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
+                inbox |= set(tiles)
+                for ch, n in ordered(plan.get(kind, {})):
+                    rng.shuffle(tiles)
+                    put(ch, tiles, n)
+        rock = self.rock
+        runs = [(x, y) for y in range(self.h) for x in range(self.w) if self.g[y][x] == "." and (x, y) not in inbox]
+        for ch, n in ordered(plan.get("run", {})):
+            cands = [t for t in runs if any(rock(t[0] + i, t[1] + j) for i, j in D4)] if ch == "t" else list(runs)
+            rng.shuffle(cands)
+            put(ch, cands, n)
+        edge = [(x, y) for y in range(self.h) for x in range(self.w)
+                if self.g[y][x] == "." and any(0 <= x + i < self.w and 0 <= y + j < self.h and self.g[y + j][x + i] == "~" for i, j in D4)]
+        for ch, n in ordered(plan.get("edge", {})):
+            rng.shuffle(edge)
+            put(ch, edge, n)
+        corners = [(x, y) for y in range(self.h) for x in range(self.w)
+                   if self.g[y][x] == "." and rock(x - 1, y) and rock(x, y - 1) and rock(x - 1, y - 1)]
+        for ch, n in ordered(plan.get("corner", {})):
+            rng.shuffle(corners)
+            put(ch, corners, n)
+
     def rows(self):
         return ["".join(r) for r in self.g]
 
@@ -841,6 +966,7 @@ def make(spec):
             f.check()
             f.bone_piles()
             ends = f.bone_ends() if "bones_x2" in kit(dungeon_of(spec["id"])) else set()   # (once its bones pieces are rendered)
+            f.clutter()                                                                      # T136
             f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], ends)
             f.attempt = attempt
             return f
@@ -871,11 +997,11 @@ def kit(dungeon):
     out = {}
     for base in KIT_BASES:
         pid = "dwall_%s_%s" % (dungeon, base)
-        if base.startswith("bones_") and "warrens/rockfoot_" + pid not in _ANCHORS:
+        if base.startswith("bones_") and "%s/rockfoot_%s" % (dungeon, pid) not in _ANCHORS:
             continue                                  # (T107c: the bones pieces not rendered yet)
-        foot = _ANCHORS["warrens/rockfoot_" + pid]
+        foot = _ANCHORS["%s/rockfoot_%s" % (dungeon, pid)]     # T136: each dungeon's kit in its own theme
         nv = 0
-        while "warrens/rock_%s_%d" % (pid, nv) in _ANCHORS:
+        while "%s/rock_%s_%d" % (dungeon, pid, nv) in _ANCHORS:
             nv += 1
         out[base] = (pid, (int(foot[3]), int(foot[4])), max(nv, 1))
     return out
@@ -1007,9 +1133,13 @@ def gd_floor(f):
     s, look = f.spec, f.spec["look"]
     a = look["ambient"]
     spawns = ", ".join('"%s": "%s"' % (ch, kind) for ch, (kind, _) in s["kinds"].items())
+    gname = look["ground"]
     pool = '\t\t"impassable_ground": ["~", "%s"],\n' % BONE_HEAP if s.get("pools") else '\t\t"impassable_ground": ["%s"],\n' % BONE_HEAP
-    ground = ('{".": "floor", "%s": "floor", "~": "water"}' if s.get("pools") else '{".": "floor", "%s": "floor"}') % BONE_HEAP
-    span = '{"floor": 3.0, "water": 8.0}' if s.get("pools") else '{"floor": 3.0}'
+    ground = ('{".": "%s", "%s": "%s", "~": "water"}' if s.get("pools") else '{".": "%s", "%s": "%s"}') % (gname, BONE_HEAP, gname)
+    span = ('{"%s": %s, "water": 8.0}' if s.get("pools") else '{"%s": %s}') % (gname, look["span"])
+    tc, tr, ts = look["torch"]
+    dk, dn = look["decals"]
+    col = lambda c: "Color(%s, %s, %s)" % tuple(c)
     lines = [
         '\t"%s": {' % s["id"],
         '\t\t"name": "%s",' % s["name"],
@@ -1018,14 +1148,21 @@ def gd_floor(f):
         ('\t\t"mouth": ["%s", "%s"],' % s["mouth"]) if s.get("mouth") else None,
         '\t\t"ambient": Color(%s, %s, %s),' % a,
         '\t\t"respawns": false,',
-        '\t\t"default_ground": "floor",',
+        '\t\t"default_ground": "%s",' % gname,
         '\t\t"ground": %s,' % ground,
         pool.rstrip("\n") if pool else None,
         '\t\t"ground_span": %s,' % span,
-        '\t\t"splat": {"relief": {"floor": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},',
+        '\t\t"splat": {"relief": {"%s": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},' % gname,
         '\t\t"grade": %s,' % look["grade"],
-        '\t\t"decals": {"floor": [["crack", "bones", "ash"], 0.14]},',
-        '\t\t"props": {"%s": "bonepile"},' % BONE_PILE,                       # T107b
+        '\t\t"decals": {"%s": [[%s], %s]},' % (gname, ", ".join('"%s"' % k for k in dk), dn),
+        '\t\t"clutter": {%s},' % ", ".join('"%s": "%s"' % kv for kv in CLUTTER_DECALS.items()),            # T136
+        '\t\t"props": {"%s": "bonepile", %s},' % (BONE_PILE, ", ".join('"%s": "%s"' % kv for kv in SOLIDS.items())),
+        '\t\t"structures": {%s},' % ", ".join('"%s": "%s"' % kv for kv in STRUCTS.items()),
+        '\t\t"rock_tint": %s,' % col(look["rock_tint"]),
+        '\t\t"torch_light": [%s, %s, %s],' % (col(tc), tr, ts),
+        '\t\t"torch_height": %s,' % TORCH_HEIGHT,
+        '\t\t"glow_kinds": [%s],' % ", ".join('"%s"' % k for k in look["glow_kinds"]),
+        '\t\t"glow_light": %s,' % col(look["glow_light"]),
         '\t\t"glow_chance": %s,' % look["glow_chance"],
         '\t\t"torch_chance": %s,' % s["torch"],
         '\t\t"blocks": {"#": {"top": "wall_top", "void": true}},',       # T135: no code-drawn walls, the rock is black
@@ -1108,8 +1245,8 @@ def sheet(floors):
 def main():
     floors = [make(s) for s in FLOORS]
     for f in floors:
-        print("%-10s %dx%d rooms %d path %d (target %s) spawns %s seed try %d, %d wall pieces, %d faces bare, %d dead ends of bones" % (
-            f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare, f.heaps))
+        print("%-10s %dx%d rooms %d path %d (target %s) spawns %s seed try %d, %d wall pieces, %d faces bare, %d dead ends of bones, clutter %s" % (
+            f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare, f.heaps, f.clutter_n))
     if "--check" in sys.argv:
         return
     write_gd(floors)

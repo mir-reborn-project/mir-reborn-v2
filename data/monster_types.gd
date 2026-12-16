@@ -86,7 +86,7 @@ const TYPES := {
 		"aggro": 4, "respawn": -1.0, "scale": 1.15, "tint": Color(0.5, 0.8, 0.85),
 	},
 	"barrow": {
-		"level": 10, "name": "Barrow Bones", "set": "skeleton", "hp": 70, "dmg": [5, 10], "move": 0.7, "attack": 1.5, "xp": 45,
+		"level": 10, "name": "Barrow Bones", "set": "skeleton", "elite_set": "skeleton_rare", "hp": 70, "dmg": [5, 10], "move": 0.7, "attack": 1.5, "xp": 45,
 		"aggro": 5, "respawn": -1.0, "scale": 1.05, "tint": Color(0.6, 0.85, 0.9),
 		"resist": {"poison": 0.0, "bleed": 0.0},
 	},

@@ -42,7 +42,7 @@ RANK3 = 1.2             # an ability at rank 3: +20% to its main number
 
 AB = {   # SKILLS.md section 4, rank 1
     "cleave": dict(mult=1.5, cd=6.0, mana=8, reach="front3",
-                   power=dict(strikes=2, gap=0.15, crit=0.30)),   # T141: its power move, two strikes with more crit
+                   power=dict(strikes=2, gap=0.5, crit=0.30)),   # T141: its power move, two strikes with more crit
     "shoulder_rush": dict(mult=1.2, cd=8.0, mana=6, reach="one", stun=1.0),
     "iron_skin": dict(cd=20.0, mana=10, dur=5.0, taken=0.5),
     "sunder": dict(mult=3.0, cd=10.0, mana=10, reach="one", execute=0.3),

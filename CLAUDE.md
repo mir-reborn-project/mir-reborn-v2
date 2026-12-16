@@ -142,7 +142,7 @@ billing block, not the code. At
 Gate 10 (run 163) uploads still hit the quota though no artifact older
 than a day is left (storage seems to count over the billing month), so
 runs carry no screenshots or test logs until it clears: run Godot
-locally to see them. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins); the web build's textures are lossless (sharper than the APK's, about four times its texture memory), so judge look in the browser and speed on the APK. Work happens on a feature branch; don't push to main.
+locally to see them. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins); the web build's textures are lossless (T149: but full-colour character sheets lossy WebP) (sharper than the APK's, about four times its texture memory), so judge look in the browser and speed on the APK. Work happens on a feature branch; don't push to main.
 
 ## Code map (main.gd is the game; data files hold content)
 - `world.gd` (T59) — the map code, split out of `main.gd` (`extends RefCounted`; made in `_ready` as
@@ -655,6 +655,14 @@ locally to see them. Every green push also publishes a web build to the owner's 
   (`main.gd`, beside `show_frame`), and `roll_elite` gives such an elite only `ELITE["rare_tint"]` of the gold tint.
   `floors.gd` `floor_kinds` (both sets packed), `data/gyms.gd` `gym_lineup` (every type, `dev_menu.gd`); shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`,
   1920×1080; each floor's kinds 2 tiles from the hero, in his light, a rare one beside the normal).
+- Every character at 2x (T149, owner at Gate 16: "Yes, all of them"): `render_char` (the human stage) takes `"super"` too;
+  `render_chars.py` `TWO_X` sets it on the 15 town sets, the Drowned, Bones, `skeleton_rare` and the five animals
+  (`python3 tools/render_chars.py t149` renders them; the heroes, weapons and figures follow, T150a-c); `shrink` ends
+  in a light unsharp mask (`SHARPEN`, on premultiplied colour; Weatherby: "softer than 1x" in the game). `skeleton_rare`
+  (Barrow Bones' `"elite_set"`): short spurs out of the spine from behind and knobs of bone on the spine and collarbones,
+  the skull plain (draft 1's horns read as "a demon skeleton"). The many-tailed fox stays `fox.zip` (owner: "Keep
+  fox.zip"; not a render, so no 2x and no rare Ashen Fox). The web copy imports every full-colour sheet in `sprites/`
+  lossy WebP (`build.yml`, PNG colour type not 3), a third of its lossless size; a 256-colour sheet stays lossless.
 - The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
   with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
   Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:

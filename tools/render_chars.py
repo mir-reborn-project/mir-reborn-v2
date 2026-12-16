@@ -31,7 +31,7 @@ import random
 import bpy
 import bmesh      # only once bpy is loaded
 from mathutils import Matrix, Quaternion, Vector
-from PIL import Image
+from PIL import Image, ImageFilter
 import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1508,10 +1508,12 @@ def render_char(name, spec, tmp):
     else:
         dress(rig, man, spec)
     off = facing_offset(rig, "ball_l" if src else spec.get("toe", "DEF-toe.L"))
+    sup = spec.get("super", 1)      # T149: T138's 2x on the human stage too, each frame brought to size by `shrink`
+    bpy.context.scene.render.resolution_percentage = 100 * sup
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
-        f.write('{"frame": %d, "feet": %d}' % (frame, spec.get("feet", FEET)))
+        f.write('{"frame": %d, "feet": %d, "full": %s}' % (frame, spec.get("feet", FEET), "true" if sup > 1 else "false"))
     sc = bpy.context.scene
     for anim, (action, step) in spec["anims"].items():
         if os.environ.get("ONLY") and anim not in os.environ["ONLY"].split(","):
@@ -1538,9 +1540,9 @@ def render_char(name, spec, tmp):
                     (drink_pose if "stage" in spec else piano_pose)(rig, stage, i, len(frames))
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
-                strip.paste(Image.open(p), (i * frame, 0))
-            # 256-colour PNG: ~5x smaller, visually the same at sprite size
-            strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
+                strip.paste(shrink(Image.open(p), sup), (i * frame, 0))
+            if sup == 1:        # 256-colour PNG: ~5x smaller; a 2x set keeps its colours (T138: 256 banded its shading)
+                strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
             strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)
         print(name, anim, "%d frames x %d dirs" % (len(frames), len(dirs)), flush=True)
 
@@ -2728,12 +2730,20 @@ def dissolve(objs):
     return vals
 
 
+SHARPEN = (0.8, 45, 2)       # T149: UnsharpMask's radius (px), percent and threshold after `shrink`; None for none
+
+
 def shrink(im, k):
     """T138: a frame rendered k times over, brought to size by Lanczos on premultiplied colour (no dark fringe)."""
     if k == 1:
         return im
     w, h = im.size
-    return im.convert("RGBA").convert("RGBa").resize((w // k, h // k), Image.LANCZOS).convert("RGBA")
+    im = im.convert("RGBA").convert("RGBa").resize((w // k, h // k), Image.LANCZOS)
+    if not SHARPEN:
+        return im.convert("RGBA")
+    r, g, b, a = im.split()      # T149 (Weatherby: "softer than 1x" in the game): a light unsharp mask on the
+    rgb = Image.merge("RGB", (r, g, b)).filter(ImageFilter.UnsharpMask(*SHARPEN))     # premultiplied colour only
+    return Image.merge("RGBa", (*rgb.split(), a)).convert("RGBA")
 
 
 def thin(rig, meshes, prefix, k):
@@ -3043,8 +3053,22 @@ def render_animal(name, spec, tmp):
         print(name, anim, "%d frames x %d dirs" % (len(frames), len(dirs)), flush=True)
 
 
+# T149 (owner, Gate 16: "Yes, all of them"): the townsfolk, monsters and animals at 2x in full colour, as T138's sets;
+# the heroes, weapons and start-screen figures follow (T150a-c). Barrow Bones' elite draws a rare set (T138's way):
+# short bone spurs out of the spine from behind (it faces +x), knobs of bone on the spine and collarbones, the skull
+# plain (Weatherby on draft 1: horns on the skull and long spurs read as "a demon skeleton").
+ANIMALS["skeleton_rare"] = dict(ANIMALS["skeleton"], growths=[
+    ("spurs", ["LowerSpine", "UpperSpine"], 2, 0.16, (0.74, 0.69, 0.57), 0.55, (-1, 0, 0.35)),
+    ("crust", ["UpperSpine", "LeftClavicle", "RightClavicle"], 3, 0.07, (0.74, 0.69, 0.57), 0.6)])
+TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
+                                                                         "hind", "boar", "hare", "rook"]
+for _n in TWO_X:
+    (CHARS[_n] if _n in CHARS else ANIMALS[_n])["super"] = 2
+
+
 # T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
-GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")]}
+GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")],
+          "t149": list(dict.fromkeys(TWO_X))}
 
 
 if __name__ == "__main__":

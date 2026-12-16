@@ -1,8 +1,9 @@
 # Effects in motion (fx.gd): every ability cast in the Warrens' cavern, with its capstone or its
 # power move, two moments of each saved into one sheet; checks every cast leaves its effect and
 # that the effects clear away afterwards.
-#   SHOT_DIR=/tmp/shots xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 60 -s tools/tests/fx.gd
-# (--fixed-fps 60 shows every direction of T152's spin; in real time, as run_all.sh runs it, a slow frame skips one)
+#   SHOT_DIR=/tmp/shots xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -s tools/tests/fx.gd
+# (run_all.sh runs it in real time, as here: T152's spin is checked frame by frame from main.gd's spin_facing, so a
+# slow frame that skips directions on screen does not fail it)
 extends SceneTree
 var g
 var t := 0.0
@@ -69,6 +70,7 @@ var spin_seen: Array = []
 var spin_to := ""              # the target's direction at the cast (main.gd spin_from)
 var spun0 := 0                 # fx.spun (crystals thrown) at the cast
 var spin_n := 0                # foes within 10
+var spin_frames: Array = []    # the facing spin_facing gives on each of the Cast clip's 7 frames, read at the cast
 
 
 func _initialize() -> void:
@@ -148,12 +150,19 @@ func check_again() -> void:
 
 # T152: Salt Charm's power move: the hero's facing steps clockwise through the eight directions from the one after
 # the target's and ends on the target's, one turn; a crystal is thrown to each foe. Checked when the next case starts.
-# Under --fixed-fps every direction shows; run_all.sh runs this in real time, where a frame over 1/14 s skips one,
-# so at least six must show, each step clockwise.
+# The clip's frames (spin_frames, read from spin_facing at the cast) must be the seven others in clockwise order, so
+# with the target's at the end all eight show. What the screen showed (spin_seen) depends on the frame rate: run_all.sh
+# runs this in real time under xvfb (5-10 frames a second on CI, so a 0.5 s spin shows 3-5 of them), so it must only
+# step clockwise, at least twice, and come round once to the target's.
 func check_spin() -> void:
 	if not spin_case:
 		return
 	spin_case = false
+	var want := []
+	for k in 7:
+		want.append("%03d" % posmod(int(spin_to) + 45 * (k + 1), 360))
+	check(spin_to != "" and spin_frames == want,
+		"Salt Charm, power move: the clip's frames step clockwise through the seven other directions (%s from %s)" % [spin_frames, spin_to])
 	var seen := spin_seen.duplicate()
 	if not seen.is_empty() and seen[0] == spin_to:   # the target's, set by hero_cast before the first step
 		seen.pop_front()
@@ -165,8 +174,8 @@ func check_spin() -> void:
 		clockwise = clockwise and d > 0
 		turn += d
 		was = int(f)
-	check(spin_to != "" and clockwise and turn == 360 and seen.size() >= 6 and seen.back() == spin_to,
-		"Salt Charm, power move: he turns clockwise through his eight directions, ending on the target (%s from %s)" % [spin_seen, spin_to])
+	check(spin_to != "" and clockwise and turn == 360 and seen.size() >= 2 and seen.back() == spin_to,
+		"Salt Charm, power move: on screen he turns clockwise once, ending on the target (%s from %s)" % [spin_seen, spin_to])
 	check(g.fx.spun - spun0 == spin_n, "Salt Charm, power move: a crystal to each foe (%d for %d)" % [g.fx.spun - spun0, spin_n])
 
 
@@ -223,6 +232,12 @@ func _process(delta: float) -> bool:
 					spin_watch = true
 					spin_seen = [g.facing]
 					spin_to = g.spin_from
+					spin_frames = []
+					var at: float = g.anim_time
+					for k in 7:   # the middle of each Cast frame (main.gd CAST_FPS)
+						g.anim_time = (k + 0.5) / g.CAST_FPS
+						spin_frames.append(g.spin_facing())
+					g.anim_time = at
 					spin_n = g.monsters.filter(func(o): return o["alive"] and g.cheb(o["pos"] - g.player) <= 10).size()
 			check(ok, "%s: cast" % c[5])
 			phase = 2

@@ -2716,6 +2716,7 @@ func revive_monster(m: Dictionary) -> void:
 			return
 		m["home"] = t
 	m["alive"] = true
+	m["homing"] = false
 	m["dots"] = []
 	m["mark_t"] = 0.0
 	stones.clear(m)
@@ -2729,8 +2730,12 @@ func revive_monster(m: Dictionary) -> void:
 
 
 # Gives up the chase: walk home and heal up. Bosses also reset their fight.
+# `homing` (update_monsters) keeps it from turning back until it is within half its leash of home: re-engaged at
+# once (the hero beside it, a hit, the Captain's roar), a foe past its leash healed to full every frame and could
+# not be killed (builds.gd's Drowned Lord, the boss dragged across the arena by the Captain's taunt).
 func disengage(m: Dictionary) -> void:
 	m["engaged"] = false
+	m["homing"] = true
 	m["hp"] = m["maxhp"]
 	if m["boss"]:
 		m["cast"] = null
@@ -2945,19 +2950,26 @@ func update_monsters(delta: float) -> void:
 			m["stun_t"] -= delta   # stunned (a wind-up already begun finishes)
 			update_monster_anim(m, delta)
 			continue
-		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > int(map_def.get("leash", LEASH)) or dist > int(mt["aggro"]) + 6):
+		var leash := int(map_def.get("leash", LEASH))
+		if m.get("homing", false):   # gave up the chase (disengage): home first, whoever hits it or stands by
+			m["engaged"] = false
+			m["taunt_t"] = 0.0
+			if cheb(pos - m["home"]) <= leash / 2:
+				m["homing"] = false
+		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > leash or dist > int(mt["aggro"]) + 6):
 			disengage(m)
 		if m["boss"] and update_boss(m, delta):
 			update_monster_anim(m, delta)
 			continue
-		if not hero_dead and dist <= 1:
+		var homing: bool = m.get("homing", false)
+		if not hero_dead and dist <= 1 and not homing:
 			if not m["engaged"]:
 				sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			m["engaged"] = true
 			if m["atk_t"] <= 0.0 and not m["biting"]:
 				start_tell(m, d)
 		elif not m["biting"]:
-			if not m["engaged"] and not hero_dead and dist <= int(mt["aggro"]):
+			if not m["engaged"] and not hero_dead and not homing and dist <= int(mt["aggro"]):
 				var p := path_to(pos, player)
 				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
 					m["engaged"] = true

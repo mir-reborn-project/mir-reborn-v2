@@ -78,6 +78,24 @@ func run() -> void:
 	k["pos"] = Vector2i(18 + 19, 3)
 	g.update_monsters(0.01)
 	check(not k["engaged"], "it gives up past 18")
+	# it walks home, healed once: the hero beside it and his blows don't turn it back (each frame they did, it healed
+	# to full again and could not be killed), until it is within half its leash of home
+	g.player = k["pos"] + Vector2i(-1, 0)
+	g.hurt_monster(k, 5, false)
+	g.update_monsters(0.01)
+	check(not k["engaged"] and k["tell_t"] <= 0.0 and int(k["hp"]) == int(k["maxhp"]) - 5,
+		"homing, it stays hurt and won't bite the hero beside it (engaged %s, hp %d of %d)" % [k["engaged"], k["hp"], k["maxhp"]])
+	var leash := int(g.map_def["leash"])
+	for i in 200:
+		g.player = Vector2i(38, 1)   # out of its way
+		g.update_monsters(0.1)
+		if not k.get("homing", false):
+			break
+	check(not k.get("homing", false) and g.cheb(k["pos"] - k["home"]) <= leash / 2,
+		"it walks home until within %d of it (%s, home %s)" % [leash / 2, k["pos"], k["home"]])
+	g.player = k["pos"] + Vector2i(1, 0)
+	g.update_monsters(0.01)
+	check(k["engaged"], "then it turns on the hero again")
 	k["remove"] = true
 	g.monsters.erase(k)
 	(k["spr"] as Node).queue_free()

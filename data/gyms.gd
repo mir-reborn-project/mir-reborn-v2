@@ -323,6 +323,7 @@ const GYMS := {
 		"theme": "warrens",
 		"ambient": Color(0.22, 0.19, 0.22),
 		"respawns": false,
+		"leash": 99,   # builds.gd weighs the builds as balance.py does, with no leash: a foe the Captain drags across the arena still fights
 		"default_ground": "floor",
 		"ground": {".": "floor"},
 		"ground_span": {"floor": 3.0},

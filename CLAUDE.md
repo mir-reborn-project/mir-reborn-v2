@@ -55,13 +55,19 @@ its "One look" rule). Finished milestones and older Log rows are in
   leech cap, nine named builds); `tools/balance.py` weighs the builds. PLAN's T121–T127, after Gate 14 (owner, 2026-12-10). Gate 15
   (2026-12-13): the trainers, builds and effects pass; leech too weak (T139: cap 3%, Bloodstone 9/14/18%),
   stones stack in the bag (T140), and the Drowned Captain's pool (T139: a second press jumps the hero back
-  to where he was summoned, "like castling").
+  to where he was summoned, "like castling"). Gate 16: the Captain "works well"; the sailors near the foe you strike
+  leap at it (PLAN's T148).
 - Dungeons (owner, Gate 14: "Floors arnt big enough. Walls need a proper texture ... Not enough character"):
   floors of about 150×150 with runs twice as wide and one more floor in each dungeon. The walls become rendered
   pieces like the rock kit; Weatherby found today's to be 0.9 m code-drawn boxes with a flat lid, "a low garden
   brick wall". Each floor gets its own look, clutter, landmark rooms and monsters of its own. Room in memory and
-  the build comes first. PLAN's T132–T138 and T107b, after Gate 15's fixes; Gate 16 times v0.1's length. Then the river
-  valley, then the owner's four ideas (all in v0.1: PLAN's T128–T131, Gate 17).
+  the build comes first. PLAN's T132–T138 and T107b, after Gate 15's fixes. Gate 16 (2026-12-15): the floors' size,
+  the new monsters and kiting pass; the floors "need more character": each floor its own shape, set pieces in the runs,
+  two landmark rooms a floor, light and mood, then a test of a floor falling to its way down ("Moving down towards next
+  doorway"; PLAN's T142–T147, Gate 16b); the elites at the mouths and `tall_cave` stay. Then the river valley, then the
+  owner's four ideas (all in v0.1: PLAN's T128–T131, Gate 17). v0.1's length is still untimed (Gate 17).
+- Characters (owner, Gate 16: "Yes, all of them"): every character set rendered at 2x and kept in full colour, as
+  T138's monsters (`"super": 2`; PLAN's T149–T150c), the web build held near today's size.
 - Style (owner, 2026-12-03): `STYLE.md` and its board `tools/mockups/style_board.png`
   (`tools/style_board.py`) are the look all world art is held to: rendered in Blender
   from photographed materials, worn and muted, one sun, real size; nothing painted in

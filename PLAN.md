@@ -1172,6 +1172,40 @@ Every card here:
     `data/monster_types.gd`, `tools/gen_dungeon.py`, `data/dungeons.gd`, `sprites/CREDITS.md` (or where
     T57's animals are credited), `CLAUDE.md`.
 
+- [ ] **T142 Cleave's power move: the second strike half a second later** — model: Sonnet (budget 20) — `sketch`
+  - Owner, 2026-12-15: "A card is needed for the sellsword, the double lightning animation is too fast,
+    make it half a second." The owner named no place; it goes before Gate 16, so the gate's play sees it.
+    A skills card, so Gate 15's rule holds: `SKILLS.md` and `tools/balance.py` first, and the Log row
+    carries `balance.py`'s verdicts.
+  - Read as: T141's power move (Cleave and Reaper: the crimson swing or Reaper's lightning, then the second
+    strike's crimson marks) puts its two strikes 0.15 s apart, too fast to read. The gap becomes 0.5 s.
+    Nothing else changes: two strikes, +30% crit each, no second swing, `fx.strike_again`'s marks as
+    today, one cast for mana, cooldown, training and Fury.
+  - Today: `data/skills.gd` Cleave's `"power": {"strikes": 2, "gap": 0.15, "crit": 0.30}`; `main.gd`
+    `tick_strikes` lands the second strike `gap` after the cast (it reads the number, so no code changes
+    there); `fx.strike_again` draws its marks half a swing later (0.08 s, Reaper's 0.15 s).
+  - The change:
+    - `"gap": 0.5` in Cleave's row; its text "strikes twice in a blink" becomes "strikes twice, half a
+      second apart", and its comment;
+    - the second strike still falls on the foes the first struck that still live, wherever they step in
+      that half second (today's rule: a foe that dies in it is skipped);
+    - the hero's death or a map change in the half second still drops it (today's rule).
+  - Balance: `tools/balance.py` Cleave's `gap` 0.15 → 0.5. The model lands both strikes at once (it never
+    reads the gap), so its verdicts should stay T141's (Reaper 1.14, all nine `fair`); run it and put them
+    in the Log row.
+  - Words: `SKILLS.md`'s "0.15 s" for Cleave's power move (section 5's kill power sentence and Cleave's
+    row: "strikes twice in 0.15 s"); `fx.gd` `strike_again`'s comment; `CLAUDE.md`'s Skills line
+    (`"gap": 0.15`).
+  - Test:
+    - `power.gd`: the second strike falls about 0.5 s after the cast (0.45–0.6 s), its "never fell" wait
+      1.0 → 1.5 s; `strikes()` ticks `tick_strikes(0.6)` (today 0.2) to stand in for the gap; its comments;
+    - `fx.gd` unchanged (it counts the second marks when the next case starts, 2.6 s on);
+    - all tests pass.
+  - Images: `FX_ONLY=Cleave,Reaper FX_MOMENTS=0.3,0.7` (0.3 s: the first strike done, the second not yet;
+    0.7 s: the second strike's marks on both), viewed once.
+  - Files: `data/skills.gd`, `tools/balance.py`, `SKILLS.md`, `fx.gd` (the comment), `tools/tests/power.gd`,
+    `CLAUDE.md`.
+
 - [ ] **GATE 16** — the owner plays both dungeons to the base from a new save (the Dev menu to skip
   ahead). Play notes:
   - the floors' size and the wide runs;
@@ -1181,6 +1215,7 @@ Every card here:
   - the elite packs standing outside both mouths in Saltmere (T107's shots): is coming back up a death trap;
   - any stutter at sector borders on the phone;
   - leech at T139's 3% cap: enough now? The Captain's pool in a gauntlet;
+  - Cleave's power move with T142's half second between its strikes: readable now?
   - how long from a new save to both bosses dead and both chains done (this sets v0.1's length).
 
 ### The Saltbinder's charm and the pool (owner request, 2026-12-15)

@@ -104,7 +104,7 @@ so the Sellsword's lead at level 1, 80 against 55, has shrunk to 13% by level 15
 | Lives by | standing in the pack, trading blows | never being reached | outlasting: rot, mend, the drowned |
 
 Kill power is as T46 made it: five stacks, +10% a stack to the marked ability, the fifth spent on a
-doubled cast; Cleave's (and Reaper's) is two strikes 0.15 s apart instead, each at the cast's own damage with
+doubled cast; Cleave's (and Reaper's) is two strikes 0.5 s apart instead, each at the cast's own damage with
 +30% crit (T141, owner: "two strikes in a fraction of a second with a higher crit rate"; one swing). Salt
 Charm's stays doubled but is thrown in a spin: its target and every other live foe within 10 tiles of the hero
 are each struck once at the doubled charm, no line of sight needed (T152, owner: "sends salt out to any mob
@@ -117,7 +117,7 @@ strikes pay for his abilities (Heavy Hand), so he swings between casts.
 
 | Ability | What it does (rank 1) | Cooldown | Mana |
 |---|---|---|---|
-| Cleave | 150% to the three foes in front (EFFECTS.md's rule); its power move strikes twice in 0.15 s, each +30% crit | 6 s | 8 |
+| Cleave | 150% to the three foes in front (EFFECTS.md's rule); its power move strikes twice, 0.5 s apart, each +30% crit | 6 s | 8 |
 | Shoulder Rush | Dash up to 4 tiles to a foe, 120% and a 1 s stun | 8 s | 6 |
 | Iron Skin | Take half damage for 5 s | 20 s | 10 |
 | **Sunder** (new) | A two-handed blow on one foe for 300%; a foe under 30% HP takes double | 10 s | 10 |

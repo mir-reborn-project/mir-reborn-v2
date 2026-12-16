@@ -867,7 +867,7 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 		thunder(from, fv, hits, emp)
 
 
-# T141: Cleave's power move strikes again 0.15 s after the cast (main.gd tick_strikes), with no second swing: the
+# T141: Cleave's power move strikes again 0.5 s after the cast (main.gd tick_strikes), with no second swing: the
 # first hit's flash, sparks and grit on the foe once more, as long after the strike as the swing's are, in Fury's crimson.
 func strike_again(m: Dictionary) -> void:
 	var t_swing := 0.3 if game.talents.reaper() else 0.16

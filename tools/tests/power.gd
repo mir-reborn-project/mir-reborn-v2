@@ -1,6 +1,6 @@
 # Kill power test (T46): five kills give 5 stacks; the marked ability then deals about
 # double (fixed rolls) and the stacks go to 0; 20 s with no kill empties them; marking saves.
-# T141: Cleave's power move is two strikes about 0.15 s apart, neither doubled, each with +30% crit;
+# T141: Cleave's power move is two strikes about 0.5 s apart, neither doubled, each with +30% crit;
 # the "about double" check is Sunder's.
 # T152: Salt Charm's power move is still doubled and strikes its target and every other foe within 10 tiles once.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/power.gd
@@ -42,7 +42,7 @@ func last_hit() -> String:   # the newest damage floater ("-12", a crit "-24!")
 			return s
 	return ""
 func strikes() -> void:
-	# T141: 200 power moves fired at once (tick_strikes stands in for 0.15 s), 400 strikes: crits 25-35%, none doubled
+	# T141: 200 power moves fired at once (tick_strikes stands in for 0.5 s), 400 strikes: crits 25-35%, none doubled
 	var crits := 0
 	var over := 0
 	for i in 200:
@@ -50,7 +50,7 @@ func strikes() -> void:
 		var hi: int = roundi((g.HERO_DMG_MAX + g.inv.bonus_dmg().y + g.inv.level_dmg() + g.talents.bonus_dmg()) * 1.5 * g.skills.factor("cleave"))
 		cast_dmg()
 		var hits := [last_hit()]
-		g.tick_strikes(0.2)
+		g.tick_strikes(0.6)
 		hits.append(last_hit())
 		for h: String in hits:
 			var crit := h.ends_with("!")
@@ -70,7 +70,7 @@ func _process(delta: float) -> bool:
 				later_checks()
 			return false
 		var gap := t - cast_t
-		check(gap >= 0.1 and gap <= 0.25, "the second strike falls about 0.15 s later (%.3f s)" % gap)
+		check(gap >= 0.4 and gap <= 0.65, "the second strike falls about 0.5 s later (%.3f s)" % gap)
 		step = 3
 		later_checks()
 		return false

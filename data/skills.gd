@@ -7,7 +7,7 @@ extends RefCounted
 
 const ABILITIES := [
 	{"id": "cleave", "name": "Cleave", "class": "sellsword", "clip": "Attack", "mana": 8, "cooldown": 6.0, "mult": 1.5, "range": 1,
-		"power": {"strikes": 2, "gap": 0.15, "crit": 0.30},   # T141: its power move, two strikes in a blink (main.gd tick_strikes)
+		"power": {"strikes": 2, "gap": 0.5, "crit": 0.30},   # T141, T153: its power move, two strikes half a second apart (main.gd tick_strikes)
 		"text": "Strike the three foes in front for 150%. Its power move strikes twice in a blink, each with +30% crit. 6 s cooldown."},
 	{"id": "iron_skin", "name": "Iron Skin", "class": "sellsword", "mana": 10, "cooldown": 20.0, "duration": 5.0, "taken": 0.5, "text": "Take half damage for 5 s. 20 s cooldown."},
 	{"id": "shoulder_rush", "name": "Shoulder Rush", "class": "sellsword", "clip": "Attack", "mana": 6, "cooldown": 8.0, "mult": 1.2, "range": 4, "stun": 1.0, "text": "Dash to your target or the nearest foe within 4 tiles, strike it for 120% and stun it for 1 s. 8 s cooldown."},

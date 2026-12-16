@@ -191,6 +191,20 @@ jobs:
           sed -i 's/"compress\/mode": 2/"compress\/mode": 0/' "$WEB/project.godot"
           grep -q '"compress/mode": 0' "$WEB/project.godot"
           timeout 10m "$GODOT" --headless --path "$WEB" --import
+          # T149: the full-colour character sheets (T138, T149: rendered at 2x) are imported lossy WebP here,
+          # about a third of their lossless size; a 256-colour sheet is smaller lossless and stays so. Then the
+          # changed .import files are imported again. The APK's import is unchanged.
+          python3 - "$WEB" <<'PY'
+          import glob, sys
+          n = 0
+          for imp in glob.glob(sys.argv[1] + "/sprites/*/*.png.import"):
+              if open(imp[:-7], "rb").read(26)[25] != 3:      # PNG colour type 3: a palette (256 colours)
+                  s = open(imp).read()
+                  open(imp, "w").write(s.replace("\ncompress/mode=0\n", "\ncompress/mode=1\n"))
+                  n += 1
+          print(n, "full-colour sprite sheets imported lossy")
+          PY
+          timeout 10m "$GODOT" --headless --path "$WEB" --import
           mkdir -p build/web
           timeout 10m "$GODOT" --headless --path "$WEB" --export-release "Web" "$GITHUB_WORKSPACE/build/web/index.html"
           test -f build/web/index.html

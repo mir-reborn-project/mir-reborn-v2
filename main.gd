@@ -1921,6 +1921,7 @@ func hero_hit_monster() -> void:
 	var m: Dictionary = attack_target
 	if not m["alive"]:
 		return
+	crew.leap_at(m)   # T148: the nearby sailors leap beside the foe
 	var r := hero_roll(float(class_data()["dmg_mult"]))
 	if skills.knows("heavy_hand"):   # T121: a mana a Strike; every 4th lands for double and stokes a power stack
 		var hh: Dictionary = skills.Data.find("heavy_hand")
@@ -1994,6 +1995,7 @@ func use_ability(id: String) -> bool:
 	if hits.is_empty():
 		return false
 	hero_mp -= cost
+	crew.leap_at(attack_target if attack_target != null else hits[0])   # T148
 	var rf: float = skills.factor(id)   # T121: the rank's +10% / +20% to the main number
 	skills.train(id, inv.level)
 	# kill power (T46): the marked ability gets +10% a stack; at the maximum it is empowered

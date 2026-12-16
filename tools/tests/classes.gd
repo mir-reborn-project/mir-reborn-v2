@@ -378,6 +378,7 @@ func _process(delta: float) -> bool:
 	tal.reset()
 	_t123(spot)
 	_t139b_stair()
+	_t148(spot)
 	_t152_start(0)
 	step = 2
 	return false
@@ -633,6 +634,72 @@ func _t139(spot: Vector2i) -> void:
 
 
 # T139b: he and the sailors that stood come down a stair (the Warrens' `>` to warrens_2), each keeping its HP.
+# T148: the sailors within 3 tiles of the foe the hero strikes leap beside it; farther ones, and the Captain, stay.
+func _t148(_spot: Vector2i) -> void:
+	var spot := Vector2i(-1, -1)    # the middle of an open 13x13 patch of the loaded map
+	for y in range(8, g.map_h - 8):
+		for x in range(8, g.map_w - 8):
+			var open := true
+			for dy in range(-6, 7):
+				for dx in range(-6, 7):
+					open = open and g.tile_free(Vector2i(x + dx, y + dy))
+				if not open:
+					break
+			if open:
+				spot = Vector2i(x, y)
+				break
+		if spot.x >= 0:
+			break
+	check(spot.x >= 0, "T148: an open patch to fight on")
+	g.skills.teach(["bind_drowned"])
+	g.abilities.clear()
+	g.hero_dead = false
+	g.god_mode = true
+	g.hero_mp = 100
+	g.player = spot
+	g.draw_grid = Vector2(spot)
+	g.clear_thralls()
+	g.crew.call_captain(false)
+	g.crew.raise_sailor(false)
+	g.crew.raise_sailor(false)
+	var cap = g.crew.captain()
+	var ft := ring_tile(spot, 2)
+	var foe: Dictionary = g.spawn_monster("fox", ft)
+	foe["hp"] = 100000
+	foe["engaged"] = false
+	var near_t := ring_tile(ft, 3)
+	var far_t := ring_tile(ft, 5)
+	check(not foe.is_empty() and near_t.x >= 0 and far_t.x >= 0, "T148: a fox with free tiles 3 and 5 from it")
+	var sl: Array = g.crew.sailors()
+	check(sl.size() == 2, "T148: two sailors up")
+	var near: Dictionary = sl[0]
+	var far: Dictionary = sl[1]
+	for pair: Array in [[near, near_t], [far, far_t]]:
+		pair[0]["pos"] = pair[1]
+		pair[0]["draw"] = Vector2(pair[1])
+		(pair[0]["path"] as Array).clear()
+	var cap_at: Vector2i = cap["pos"]
+	g.crew.leap_cd = 0.0
+	g.attack_target = foe
+	g.hero_hit_monster()
+	check(g.cheb(near["pos"] - foe["pos"]) == 1, "T148: the sailor 3 tiles from the foe leaps beside it (dist %d)" % g.cheb(near["pos"] - foe["pos"]))
+	check(far["pos"] == far_t, "T148: the sailor 5 tiles off stays")
+	check(cap["pos"] == cap_at, "T148: the Captain does not move")
+	check(g.crew.leap_cd > 1.9, "T148: the crew's leap waits 2 s")
+	var landed: Vector2i = near["pos"]
+	near["pos"] = near_t
+	near["draw"] = Vector2(near_t)
+	near.erase("leap_t")
+	g.hero_hit_monster()
+	check(near["pos"] == near_t and landed != near_t, "T148: a second strike within 2 s leaps no one")
+	g.crew.leap_cd = 0.0
+	g.hero_hit_monster()
+	check(g.cheb(near["pos"] - foe["pos"]) == 1, "T148: after 2 s he leaps again")
+	g.god_mode = false
+	g.clear_thralls()
+	g.monsters.erase(foe)
+
+
 func _t139b_stair() -> void:
 	g.inv.hero_class = "saltbinder"
 	g.talents.ranks = {"long_binding": 1}

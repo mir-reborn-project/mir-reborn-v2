@@ -17,6 +17,10 @@ extends RefCounted
 
 const Data := preload("res://data/talents.gd")
 const SkillData := preload("res://data/skills.gd")   # T121: the Captain's row
+const LEAP_RANGE := 3      # T148: sailors within this many tiles of the foe leap beside it
+const LEAP_EVERY := 2.0    # s between leaps, so a flurry of strikes doesn't keep the crew in the air
+const LEAP_TIME := 0.35
+const LEAP_LIFT := 40.0
 const KINDS := ["captain", "sailor"]
 const MonsterTypes := preload("res://data/monster_types.gd")
 
@@ -27,6 +31,7 @@ var taunt_t := 0.0
 var hands_t := 0.0
 var pool_t := 0.0           # T139: seconds his pool stays open (the hero's way back to it)
 var pool_tile := Vector2i.ZERO
+var leap_cd := 0.0          # T148: the crew's one leap a 2 s
 var pool_cd := 0.0          # T139b: the pool press's own cooldown while he is up
 
 
@@ -218,6 +223,14 @@ func follow(kept: Array) -> void:
 func tick(delta: float) -> void:
 	pool_t = maxf(0.0, pool_t - delta)
 	pool_cd = maxf(0.0, pool_cd - delta)
+	leap_cd = maxf(0.0, leap_cd - delta)
+	for n: Dictionary in list:    # T148: the arc of a leap in progress
+		if n.has("leap_t"):
+			n["leap_t"] = float(n["leap_t"]) - delta
+			n["lift"] = sin(PI * clampf(1.0 - float(n["leap_t"]) / LEAP_TIME, 0.0, 1.0)) * LEAP_LIFT
+			if float(n["leap_t"]) <= 0.0:
+				n.erase("leap_t")
+				n["lift"] = 0.0
 	if list.is_empty():
 		return
 	refresh()
@@ -300,3 +313,45 @@ func hurt(n: Dictionary, dmg: int) -> void:
 	else:
 		game.remove_npc(n)
 		refresh()
+
+
+# T148 (owner, Gate 16: "I would like the sailors to leap at a target I attack", only nearby ones): when the hero
+# strikes or casts at foe `m`, each standing sailor within LEAP_RANGE of it leaps onto the nearest free tile
+# beside it and strikes next (update_thrall); one already beside it turns to it. At most one leap every LEAP_EVERY s.
+func leap_at(m: Dictionary) -> int:
+	if leap_cd > 0.0 or not m["alive"] or list.is_empty():
+		return 0
+	var jumped := 0
+	var mp: Vector2i = m["pos"]
+	for n: Dictionary in sailors():
+		var pos: Vector2i = n["pos"]
+		if game.cheb(mp - pos) > LEAP_RANGE or n.has("leap_t"):
+			continue
+		if game.cheb(mp - pos) <= 1:
+			var dv: Vector2i = mp - pos
+			n["face"] = game.dir_name(Vector2i(signi(dv.x), signi(dv.y)))
+			continue
+		var best := pos
+		var bd := 999
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var t := mp + Vector2i(dx, dy)
+				if (dx != 0 or dy != 0) and game.tile_free(t) and game.cheb(t - pos) < bd:
+					bd = game.cheb(t - pos)
+					best = t
+		if best == pos:
+			continue
+		var d := Vector2(best - pos).length()
+		(n["path"] as Array).clear()
+		n["busy"] = false
+		n["victim"] = null
+		n["face"] = game.dir_name(Vector2i(signi(best.x - pos.x), signi(best.y - pos.y)))
+		n["pos"] = best
+		n["speed"] = d / LEAP_TIME
+		n["shot_t"] = LEAP_TIME
+		n["leap_t"] = LEAP_TIME
+		game.fx.smoke_puff(game.grid_to_screen(Vector2(best)), Color(0.6, 0.6, 0.55, 0.7), 0.8, 0.6)
+		jumped += 1
+	if jumped > 0:
+		leap_cd = LEAP_EVERY
+	return jumped

@@ -167,7 +167,7 @@ it matters. Their damage arrives late and lasts long (Lingering Salt), so they l
 |---|---|---|---|
 | Salt Charm | 120% to a foe within 6 tiles. Its power move (Tithe) is thrown in a spin: doubled, at that foe and every other within 10 tiles, each once (T152) | 2 s | 5 |
 | Brine Mend | Heal 25% of max HP over 5 s | 15 s | 12 |
-| The Drowned Captain | As today (`crew.gd`): he strikes for 50% of your damage, a sailor every 4 s up to five at 35% of his, his roar turns foes within 3 tiles on him every 6 s; 40 s. While he is up the ring is his pool (T139b): a press, free, 10 s cooldown, sinks him where he stands and raises him beside you with the sailors that stood (their HP kept), roaring (foes within 3 tiles turn on him); his old tile stays open 3 s if it was within 12 tiles, and a second press sinks you there. He follows you through stairs and portals | 45 s | 20 |
+| The Drowned Captain | As today (`crew.gd`): he strikes for 50% of your damage, a sailor every 4 s up to five at 35% of his; the sailors within 3 tiles of a foe you strike or cast at leap beside it (T148, one leap a 2 s), his roar turns foes within 3 tiles on him every 6 s; 40 s. While he is up the ring is his pool (T139b): a press, free, 10 s cooldown, sinks him where he stands and raises him beside you with the sailors that stood (their HP kept), roaring (foes within 3 tiles turn on him); his old tile stays open 3 s if it was within 12 tiles, and a second press sinks you there. He follows you through stairs and portals | 45 s | 20 |
 | **Bitter Mark** (new) | Mark a foe within 6 tiles for 8 s: it takes 20% more from every source (you, the crew, your stones) and the salt eats it, 25% a second | 12 s | 10 |
 
 | Passive | What it does |
@@ -307,7 +307,7 @@ the ones `balance.py` weighs and the Dev menu loads.
 | Tidewarden | saltbinder | tough | 79.9 | 22.6 | 1.34 | 3.0 | 0.86 | fair |
 | Drowned Lord | saltbinder | boss | 43.2 | 16.9 | 1.02 | 1.1 | 1.06 | fair |
 
-The model does not weigh the Captain's pool (T139b: him brought to you, your jump back to where he stood): movement is not modelled.
+The model does not weigh the Captain's pool (T139b: him brought to you, your jump back to where he stood) or the sailors' leaps (T148): movement is not modelled.
 
 Stones matter without deciding everything: without them the attacking builds' fights run 10–40% longer,
 except the Blight's pack clear, which takes twice as long (Creeping Blight carries the stones' poison and

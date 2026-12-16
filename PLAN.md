@@ -8,15 +8,20 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (Gate 16; it changes only docs and
-  `tools/style_ledger.json`, so it has no check). PR #223 (T133's first copy) is closed.
+- **Before starting:** merge this session's pull request (the Gate 16 review with `main` merged in; it changes
+  only docs and `tools/style_ledger.json`, so it has no check), then close PR #239 without merging (this one
+  replaces it). PR #223 (T133's first copy) is closed.
 - **Model:** top model
 - **Paste this as the first message:**
 
   > Read PLAN.md and do the next task: T142 Each floor its own shape (a shape of its own for each of the seven floors in `gen_dungeon.py`, keeping their size). One task, then open a pull request and stop.
 
 - **Side cards that may start now** ("Side by side"), each in a session of its own:
-  - T148, model Sonnet:
+  - T153, model Sonnet (T148 follows once its pull request merges):
+
+    > Read PLAN.md and do the side card T153 Cleave's power move: the second strike half a second later (T141's gap between its two strikes 0.15 → 0.5 s). One task, then open a pull request and stop.
+
+  - T148, model Sonnet, only after T153's pull request has merged (both change `data/skills.gd` and `SKILLS.md`):
 
     > Read PLAN.md and do the side card T148 The sailors leap at your target (the sailors within 3 tiles of the foe you strike leap beside it). One task, then open a pull request and stop.
 
@@ -98,11 +103,13 @@ Godot editor): everything they see comes through CI builds.
 Some cards may run in sessions at the same time, so Mir's scale goes
 faster:
 
-- **Which cards.** At Gate 16: T148 (the sailors) and T149 (the
-  townsfolk, monsters and animals at 2x), then T150a–T150c one after
-  another, may run beside the main line (T142–T147). T148 touches
-  `crew.gd`, `update_thrall` and `SKILLS.md`, which no main-line card
-  lists; T149–T150c touch `render_chars.py`, `sprites/` and
+- **Which cards.** At Gate 16: T153 (Cleave's half second), then T148
+  (the sailors), and T149 (the townsfolk, monsters and animals at 2x),
+  then T150a–T150c one after another, may run beside the main line
+  (T142–T147). T153 and T148 both touch `data/skills.gd` and `SKILLS.md`,
+  so they run one after the other, T153 first (the smaller); no
+  main-line card lists those files or `crew.gd` and `update_thrall`, which
+  T148 touches; T149–T150c touch `render_chars.py`, `sprites/` and
   `data/sprites.gd`, and `render_chars.py` writes no `data/props.gd`, so
   they may render while a main-line art card does. `CLAUDE.md` and
   `tools/style_ledger.json` may conflict: "One merge at a time". Other
@@ -906,7 +913,7 @@ Every card here:
     (`gym_slope`), `tools/tests/floors.gd`, `tools/mockups/t147_*.png`,
     `CLAUDE.md`.
 
-- [ ] **T148 The sailors leap at your target** — model: Sonnet (budget 40) — `sketch` — may run beside the main line ("Side by side")
+- [ ] **T148 The sailors leap at your target** — model: Sonnet (budget 40) — `sketch` — may run beside the main line ("Side by side"), after T153's pull request merges
   - Owner, Gate 16: "Drowned captain works well. I would like the the
     sailors to leap at a target I attack." Asked which: "Only nearby
     sailors leap".
@@ -926,7 +933,10 @@ Every card here:
   - From the Parking lot: `SKILLS.md` section 7's leech for the Duellist
     and the Drowned Lord (1.5% and 0.7%) agrees with section 9's table
     (`balance.py --md`: 2.3% and 1.1%); `builds.gd`'s fights are seeded,
-    so the Drowned Lord's 400 s flake (T132, run 502) can't hide.
+    so the Drowned Lord's 400 s flake (T132, run 502) can't hide. Its
+    cause was found and fixed on 2026-12-16 (the Captain's taunt dragged
+    the boss past its leash; `disengage` now walks a foe home, `gym_arena`
+    has `"leash": 99`): the seed stays, so a slow start tile shows.
   - Test (`classes.gd`): with the Captain and three sailors up, the hero
     strikes a foe: the sailor 3 tiles from it leaps beside it, the one 5
     tiles off does not, the Captain does not move; a second strike within
@@ -936,6 +946,44 @@ Every card here:
     `fx.gd` (the leap, if not in `crew.gd`), `data/skills.gd`, `SKILLS.md`,
     `tools/tests/classes.gd`, `tools/tests/builds.gd`, `CLAUDE.md`
     (`crew.gd`'s line).
+
+### Cleave's half second (owner request, 2026-12-15)
+
+- [ ] **T153 Cleave's power move: the second strike half a second later** — model: Sonnet (budget 20) — `sketch` — may run beside the main line ("Side by side"), never at the same time as T148 (both change `data/skills.gd` and `SKILLS.md`)
+  - Owner, 2026-12-15: "A card is needed for the sellsword, the double lightning animation is too fast,
+    make it half a second." The owner named no place; it was written as T142 before Gate 16, but the gate
+    was played and reviewed first (PR #239, which gave T142 to the floors' shapes), so it is T153, a side
+    card, and Gate 16b's play sees it.
+    A skills card, so Gate 15's rule holds: `SKILLS.md` and `tools/balance.py` first, and the Log row
+    carries `balance.py`'s verdicts.
+  - Read as: T141's power move (Cleave and Reaper: the crimson swing or Reaper's lightning, then the second
+    strike's crimson marks) puts its two strikes 0.15 s apart, too fast to read. The gap becomes 0.5 s.
+    Nothing else changes: two strikes, +30% crit each, no second swing, `fx.strike_again`'s marks as
+    today, one cast for mana, cooldown, training and Fury.
+  - Today: `data/skills.gd` Cleave's `"power": {"strikes": 2, "gap": 0.15, "crit": 0.30}`; `main.gd`
+    `tick_strikes` lands the second strike `gap` after the cast (it reads the number, so no code changes
+    there); `fx.strike_again` draws its marks half a swing later (0.08 s, Reaper's 0.15 s).
+  - The change:
+    - `"gap": 0.5` in Cleave's row; its text "strikes twice in a blink" becomes "strikes twice, half a
+      second apart", and its comment;
+    - the second strike still falls on the foes the first struck that still live, wherever they step in
+      that half second (today's rule: a foe that dies in it is skipped);
+    - the hero's death or a map change in the half second still drops it (today's rule).
+  - Balance: `tools/balance.py` Cleave's `gap` 0.15 → 0.5. The model lands both strikes at once (it never
+    reads the gap), so its verdicts should stay T141's (Reaper 1.14, all nine `fair`); run it and put them
+    in the Log row.
+  - Words: `SKILLS.md`'s "0.15 s" for Cleave's power move (section 5's kill power sentence and Cleave's
+    row: "strikes twice in 0.15 s"); `fx.gd` `strike_again`'s comment; `CLAUDE.md`'s Skills line
+    (`"gap": 0.15`).
+  - Test:
+    - `power.gd`: the second strike falls about 0.5 s after the cast (0.45–0.6 s), its "never fell" wait
+      1.0 → 1.5 s; `strikes()` ticks `tick_strikes(0.6)` (today 0.2) to stand in for the gap; its comments;
+    - `fx.gd` unchanged (it counts the second marks when the next case starts, 2.6 s on);
+    - all tests pass.
+  - Images: `FX_ONLY=Cleave,Reaper FX_MOMENTS=0.3,0.7` (0.3 s: the first strike done, the second not yet;
+    0.7 s: the second strike's marks on both), viewed once.
+  - Files: `data/skills.gd`, `tools/balance.py`, `SKILLS.md`, `fx.gd` (the comment), `tools/tests/power.gd`,
+    `CLAUDE.md`.
 
 ### Every character at 2x (owner, Gate 16)
 
@@ -1012,8 +1060,101 @@ Every card here:
   - the sailors leaping at your target;
   - the characters at 2x (the heroes, the townsfolk, Bones, the Drowned,
     the animals), and the web build's load time on the phone's browser;
+  - Cleave's power move with T153's half second between its strikes:
+    readable now?
+  - Salt Charm's power move (T152): does the stepped turn read as a spin,
+    or should T150c render a `Spin` clip? And a foe drawn past its leash
+    walking home (2026-12-16's fix): fair, or does it read as a bug?
   - if there is time: how long from a new save to Old Ember dead without
     the Dev menu (a first measure of v0.1's length).
+
+### The Saltbinder's charm and the pool (owner request, 2026-12-15)
+
+- [x] **T152 Salt Charm's power move flung round in a spin; the pool's landing ends the walk** — model: Sonnet
+  (budget 40) — `sketch` — may run beside the main line, never at the same time as another card that changes
+  `crew.gd`, `data/skills.gd`, `SKILLS.md` or `tools/tests/classes.gd` (T148 on PR #239 changes all four)
+  - Owner, 2026-12-15: "I want a card that changes salt binders salt attack. The power move does double damage
+    and sends salt out to any mob within 10 tiles. Will need a spinning cast animation for the attack. Will fit
+    well with the rune circle." And: "When swapping places with the captain if the hero was running towards a
+    tile they will attempt to run to the same tile once teleported. Movement needs to be re-selected after
+    rising from the pool."
+  - Numbered T152 because PR #239 (the Gate 16 review) uses T142–T151 and PR #238 uses T142. A skills card, so
+    Gate 15's rule applies: the change goes into `SKILLS.md` and `tools/balance.py` first, and the Log row
+    carries `balance.py`'s verdicts.
+  - **Today.** Tithe's fifth stack makes the marked Salt Charm a doubled charm at one foe (with Salt Shards, also
+    the three beside it at 60%), and its stones' riders are doubled (`Stones.Data.POWER`).
+  - **The power move** (`main.gd` `use_ability`; the number goes in Salt Charm's row in `data/skills.gd`,
+    `"power": {"reach": 10, "spin": true}`):
+    - it is still doubled: kill power's factor 2, and the riders doubled by `Stones.Data.POWER`. T141's branch
+      now checks `pw.has("strikes")`, not `not pw.is_empty()`, so the charm keeps both;
+    - it needs a foe within the charm's 6 tiles to cast, as today. Then it strikes that target and every other
+      live foe within 10 tiles of the hero (Chebyshev, `abilities._dist`, as the charm measures), each at the
+      charm's full number, doubled. `abilities.use` runs before `empowered` is known, so `use_ability` adds the
+      extra foes once it knows;
+    - each foe is struck once. With Salt Shards, the 60% burst is not added on top, since every foe is already
+      struck;
+    - no line of sight, as with Flashfire: salt reaches through a wall and wakes what is behind it (the owner's
+      "any mob within 10 tiles");
+    - each strike is a full hit: its floater, its stones' riders (doubled), Marsh Rot's rot, and Bitter Mark's
+      20% on the marked foe. Creeping Blight works as today;
+    - it is one cast: mana, cooldown, training points, the stacks spent and the "Tithe!" banner count once;
+    - the charm's text says what the power move does.
+  - **The spin** (owner: "a spinning cast animation ... will fit well with the rune circle"):
+    - the hero turns once on the spot, clockwise, through his eight directions. Each of the Cast clip's 7 frames
+      shows in the next direction, starting 45° on from the target, so he faces the target again as the clip
+      ends (7 frames at `CAST_FPS` 14, about 0.5 s). This is how 8-direction pre-rendered games spun a figure.
+      It needs no render, and the weapon overlay follows, since it plays the same frame and direction.
+      `hero_cast` starts it from the row's `"spin"`, and `update_hero` steps `facing` while the clip plays;
+    - the rune circle: the Tithe ring under him (`spell_bolt`'s ring at 92 px, every rune lit, in Tithe's power
+      colour) turns once with him over the clip (`rune_ring`'s `spin`), then holds and fades as today;
+    - the salt: as his hand sweeps past each struck foe's direction, a charm crystal (`fx_charm`, thrown as `leap`
+      throws it) flies from his hand to that foe and bursts (`impact`: the target full size, the rest at 0.6). At
+      the spin's end a spray of salt grains is thrown out round him (`spray` or `grit`, today's strips). The light
+      parts wear Tithe's power colour (`addm()`); the shards stay physical, as today. No new art;
+    - if the stepped turn reads as stepping at the gate, a rendered `Spin` clip could ride with T150c's
+      re-render of the Saltbinder's sets (the gate decides; not this card).
+  - **Weighed before writing this card** (`balance.py` on a copy, each foe once, doubled):
+    - the model's pack (six foes) never sees it. Tithe fills on the fifth kill, which leaves one foe, so every
+      build's numbers stay the same (the Blight: boss 50.1 s, pack 10.4 s, power 1.06; all nine `fair`);
+    - with five stacks carried into the pack (as `POWER_HOLD` lets a hero walk from one pack to the next), the
+      Blight's pack goes 8.1 → 3.5 s. In that same weighing the Reaper's is 3.8 s and the Pyre's 0.6 s, since
+      their power moves already strike the whole pack, so the charm is in step with them;
+    - with only the target doubled and the rest at 100%, it would be 5.6 s.
+    `tools/balance.py` `cast` takes the rule.
+  - **`SKILLS.md`:**
+    - section 5: kill power's sentence (Salt Charm's power move joins Cleave's as an exception) and the
+      Saltbinder's Salt Charm row;
+    - section 9: the table (`--md`, unchanged), plus one sentence in "What the model does not see": the
+      model's pack only ever sees a power move on its last foe, with the carried-stacks weighing above.
+  - **The pool's landing ends the walk** (owner, above). After `crew.jump()` the hero stands on the pool's tile
+    until the next tap: no walk, strike or visit carries over.
+    - Two suspects, neither confirmed; the test finds which. First, `start_step`'s tween keeps writing
+      `draw_grid` toward the step's end tile for the rest of `STEP_TIME` after `jump` sets it, so the hero and
+      the camera are drawn back where he was. Second, `jump` clears `target` and `moving` but not
+      `attack_target`, `trade_with`, `train_with`, `ferry_with`, `quest_with` or `chat_with`, so
+      `decide_hero_action` sends him back to what he was heading for.
+    - The fix: `main.gd` `halt_hero()` kills the step's tween (`start_step` keeps it in `step_tw`) and clears
+      the target, every `*_with`, `attack_target` and `moving`. `crew.jump()` calls it.
+    - Cinder Step's `step_to` and the drift salt set the same lines. This card leaves them; if the test shows
+      them carrying a walk on too, that is one Parking lot line.
+  - **Test:**
+    - `power.gd`: an empowered Salt Charm with foes 2, 6, 9 and 11 tiles away strikes the first three once each
+      for about double a normal charm's hit, and not the fourth. It spends the stacks once. A normal charm still
+      strikes one foe. With Salt Shards, each foe within 10 is struck once;
+    - `fx.gd`: the "Salt Charm, power move" case gets foes round the hero at 2–9 tiles. The hero's facing steps
+      through the eight directions during the cast and ends on the target. There is a crystal for each foe, and
+      the parts wear the power colour;
+    - `classes.gd`, beside `_t139`: the hero walks to a tile 8 away and, in a second run, to strike a foe 6 away;
+      a jump mid-step. After 1 s he stands on the pool's tile, with `draw_grid` and `target` on it and
+      `attack_target` null. A tap afterwards walks him as usual;
+    - `stones.gd`'s "kill power doubles a rider" still passes, `builds.gd` passes the Blight, and all tests
+      pass.
+  - **Images:** `fx.gd`'s Salt Charm power move mid-spin (`FX_ONLY=Salt Charm`), the crystals in flight to a
+    pack, viewed once.
+  - **Files:** `main.gd` (`use_ability`'s branch, `hero_cast` and `update_hero`'s spin, `start_step`'s tween,
+    `halt_hero`), `fx.gd` (the turning ring, the crystals, the spray), `crew.gd` (`jump`), `data/skills.gd`,
+    `tools/balance.py`, `SKILLS.md`, `tools/tests/power.gd`, `tools/tests/fx.gd`, `tools/tests/classes.gd`,
+    `CLAUDE.md` (the Skills line, `crew.gd`'s line).
 
 ### The river valley and the mill (owner request, 2026-12-04)
 
@@ -1610,10 +1751,20 @@ Cleared at Gate 16. Its lines went to cards or were closed:
   - T107d's `tall_cave`: the owner keeps it ("Keep both as they are"), HELD with those words;
   - T107d's budget (~110 of 45): this gate's Log row.
 
+Since Gate 16:
+- T152, by reading, not tested: Cinder Step's `step_to` (and Rekindle's) and the drift salt, used mid-step, leave `start_step`'s tween drawing the hero on toward the old step's end, as the pool did; `halt_hero()`'s `step_tw.kill()` would fit.
+- T152: walking up to a tapped foe ends a Cast clip in a swing, so Salt Charm's spin can stop short when cast on the way in (today's rule for every cast).
+- 2026-12-16's CI fix: the leash's walk home is new behaviour players will see: a foe drawn past its leash turns its back and walks home (blows land, it doesn't answer) until within half its leash of home. Gate 16b's notes ask.
+
 ## Log
 
 Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-16 | Owner request: merge `main` into the Gate 16 review (PR #239 conflicted) | DONE | ~40 | No check (`.md` only) | Owner: "What is next?", then "Yes please" to merging here. PR #239 (the Gate 16 review) conflicted with `main` in this file only: both gave T142 a card (PR #238 Cleave's half second, PR #239 the floors' shapes). Both sides kept: the floors keep T142; Cleave's half second is **T153**, a side card before Gate 16b (the gate was played without it), run before T148 since both change `data/skills.gd` and `SKILLS.md`; Gate 16's card dropped (its review is in), its Cleave note and T152's spin and the leash's walk home added to Gate 16b's notes; T148's card notes the Drowned Lord stall's fix. Folded in `side/` (four records; T152 ticked, three Parking lot lines). This pull request replaces PR #239. |
+| 2026-12-16 | Owner request: the broken builds (CI run 534 on T152's PR #241: `builds` and `fx` red) | DONE | ~70 | Local `run_all.sh`: all 32 pass (`fx` under xvfb, real time); CI run 535 green | Two failures. **`builds`, Drowned Lord 15 "the boss fight stalled"** was not T152's: the same failure turned runs 498 and 517 red. A sweep of the fight from every start tile of `gym_arena` (210) stalled from 3 ((11, 9), (7, 12), (3, 14)): the Captain's taunt drags the boss across the arena 11 tiles from its home, past the leash (10), and every frame `disengage` healed it to full and the hero beside it engaged it again the same frame, so it could not be killed. A game bug (any foe drawn past its leash and fought there), not only the bot's. `disengage` now sets `homing`: it walks home and nothing (the hero beside it, a blow, the Captain's roar, the hero in aggro range) turns it back until it is within half its leash of home; healed once, blows on the way home stay. `floors.gd` checks it (fails on the old code). `gym_arena` has `"leash": 99`, so `builds.gd` weighs as `balance.py` does. Sweeps after: no stall from any tile, with the arena's leash or with 10 forced (there 3 tiles leash once, slowest 78 s against the median's 62). **`fx`, "he turns clockwise through his eight directions"**: `run_all.sh` runs `fx.gd` in real time, 5-10 frames a second on CI, so the 0.5 s spin showed 5 directions and the check wanted 6. It now reads the clip's 7 frames from `spin_facing` at the cast (the seven other directions, clockwise) and asks of the screen only a clockwise turn, at least two steps, once round to the target. |
+| 2026-12-15 | T152 Salt Charm's power move flung round in a spin; the pool's landing ends the walk (side card) | DONE | ~55 | Local `run_all.sh`: all 33 pass (`fx` under xvfb); CI on the pull request | Card's model Sonnet; this session ran on a larger model. The card is on PR #240 (not yet merged): this branch merges its commit, so either pull request can merge first. `balance.py` (`cast` takes the rule: a `power` with `reach` strikes every live foe once, doubled): no build moves, all nine `fair` (Reaper 1.14, Anvil 0.99, Duellist 0.92, Sniper 1.02, Pyre 1.12, Battle-mage 0.88, Blight 1.06 (boss 50.1 s, pack 10.4 s), Tidewarden 0.86, Drowned Lord 1.06). The pool: `classes.gd`'s two new runs, played against the old `jump()`, found both suspects. Walking: the step's tween left him drawn at (5, 9) while he stood on the pool at (3, 5). Striking: the kept `attack_target` walked him back to the fox. `halt_hero()` fixes both; it also ends a swing in progress (`attacking`), so no strike carries over. `fx.gd`: in the spin case the hero stands still (no `attack_target`), because walking into the fox's reach ends the Cast clip in a swing (today's rule) and cut the spin short. Its facing check lets a slow frame skip one direction (`run_all.sh` runs `fx.gd` in real time); under `--fixed-fps 60` all eight show. One look: `fx.gd` mid-spin at 0.25 s, the Tithe ring turning in the power colour, a crystal leaving his hand, one in flight. |
+| 2026-12-15 | Owner request (planning): Salt Charm's power move in a spin; the pool's landing | DONE | ~40 | None (`.md` only) | Owner: "The power move does double damage and sends salt out to any mob within 10 tiles. Will need a spinning cast animation for the attack. Will fit well with the rune circle", and the hero carrying a walk on after the Captain's pool jump. New card T152, before the river valley (T142–T151 are taken by PR #239, T142 also by PR #238), a side card. The power move stays doubled and strikes the target and every live foe within 10 tiles once each (no line of sight, as Flashfire). The spin is the Cast clip's 7 frames stepped through the eight directions, with the Tithe ring turning with him and a crystal to each foe, so no render (a rendered clip could ride with T150c if the gate wants it). The pool's fix is a `halt_hero()` called by `crew.jump()`, and its test finds the cause: the step's tween, or `attack_target`/`*_with` left set. `python3 tools/balance.py` on a copy: no build moves (the model's pack sees a power move only on its last foe; all nine `fair`). With five stacks carried into the pack, the Blight goes 8.1 → 3.5 s, against the Reaper's 3.8 and the Pyre's 0.6 in that weighing; with only the target doubled it would be 5.6 s. Reading the salt as doubled to every foe is this session's pick. |
 | 2026-12-15 | Gate 16 review | DONE | ~45 | No check (docs and `tools/style_ledger.json` only); no Godot run (no game code) | Top model. **Step check:** `main` at T138's merge (#237); no side records; the only open pull request, #223 (T133's first copy, on the stale list), closed as the last "Next session" asked. **Owner:** the message carried no play notes, so three rounds of tap questions; the floors reached by the Dev menu. The floors' size ("Right size"), the new monsters ("All pass": T138's eight sets filed PASS) and kiting ("Yes, feels right") pass. The floors "need more character": all four kinds (more landmark rooms, set pieces in runs, light and mood, the floors' shapes), and "Including topology later will vastly improve the feel aslo. Moving down towards next doorway" ("v0.1, a test first"). The elites at the mouths and `tall_cave` stay ("Keep both as they are"; the cave HELD with those words). "Drowned captain works well. I would like the the sailors to leap at a target I attack" ("Only nearby sailors leap"); leech had no note. Every character at 2x: "Yes, all of them". Not timed (the Dev menu), no stutter reported. Order: "Dungeons first". **New cards:** T142 (each floor its own shape), T143 and T144 (set pieces, art), T145 (more landmarks), T146 (light and mood), T147 (a floor falling to its way down, a test), T148 (the sailors leap, Sonnet, a side card), T149 and T150a–c (every character at 2x, side cards), GATE 16b, then T151 (room in Saltmere on a phone, before the valley: the Quartermaster puts Saltmere at ~83–93 MB on a 2400×1080 phone). **Usage, T132–T141:** the code cards used ~405 calls of 325 (T139b 110 of 50 on a larger model than its card; T132 80 of 50; T141 55 of 35; T139 25 of 45, T140 30 of 40); the art cards ~800 of 470: T138 ~240 of 80 (ten drafts, the last five the owner's own rounds), T107b–T107d ~245 of 155 over three cards for the cave and the heaps (the cave still HELD), T134 ~140 of 90, T136 ~110 of 85, T137 62 of 60. Art cards past their third draft are the owner's choice ("One more round"); the new art cards are budgeted 80–90 and their Log rows count the owner's extra rounds apart. **Housekeeping:** the Parking lot cleared into the new cards or closed; Gate 15's note and fixes (T139, T140, T139b), the dungeons rebuilt (T132–T138, T141, T107b–T107d), Gate 16's line and their Log rows archived. |
+| 2026-12-15 | Owner request (planning): Cleave's power move, the second strike half a second later | DONE | ~16 | None (`.md` only) | Owner: "A card is needed for the sellsword, the double lightning animation is too fast, make it half a second." New card T142, placed before Gate 16 (the owner named no place; the gate's play then sees it): T141's gap between the power move's two strikes 0.15 → 0.5 s (`data/skills.gd`, `tools/balance.py`, `SKILLS.md`, `power.gd`'s window and its `tick_strikes(0.6)`), nothing else; read as the gap between the strikes, not the marks' own speed. `balance.py` never reads the gap (both strikes land at once), so T141's verdicts should stand. Gate 16's play notes gain a line on it. "Next session" left as it is (an owner request never edits it): the next main-line message is T142's, not the Gate 16 review. |

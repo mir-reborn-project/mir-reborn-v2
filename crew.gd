@@ -145,8 +145,7 @@ func jump() -> void:
 	pool_t = 0.0
 	game.fx.sink({"draw": game.draw_grid})
 	game.player = to
-	game.target = to
-	game.moving = false
+	game.halt_hero()   # T152: the landing ends the walk: no step, strike or visit carries on from before the jump
 	game.draw_grid = Vector2(to)
 	game.fx.rise({"draw": game.draw_grid, "spr": game.hero}, false, false)
 

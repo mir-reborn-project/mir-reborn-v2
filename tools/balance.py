@@ -50,7 +50,8 @@ AB = {   # SKILLS.md section 4, rank 1
     "flashfire": dict(mult=1.5, cd=6.0, mana=12, reach="all"),
     "ash_ward": dict(cd=20.0, mana=10, dur=10.0, share=0.5, per_mana=2),
     "cinder_step": dict(cd=15.0, mana=8),
-    "salt_charm": dict(mult=1.2, cd=2.0, mana=5, reach="one"),
+    "salt_charm": dict(mult=1.2, cd=2.0, mana=5, reach="one",
+                       power=dict(reach=10, spin=True)),   # T152: its power move, doubled, at every foe within 10
     "brine_mend": dict(cd=15.0, mana=12, dur=5.0, heal=0.25),
     "bind_drowned": dict(cd=45.0, mana=20, dur=40.0, cap=0.5, sailor=0.35, crew=5, every=4.0, swing=1.4),
     "bitter_mark": dict(cd=12.0, mana=10, dur=8.0, amp=0.2, dot=0.25),
@@ -255,13 +256,15 @@ class Fight:
         self.cd[ab] = self.cooldown(ab)
         self.busy = CAST
         power = 1.0
-        strikes, more = 1, 0.0
+        strikes, more, wide = 1, 0.0, False
         if ab == self.b["mark"]:
             power = 2.0 if self.power >= 5 else 1 + 0.1 * self.power
             if self.power >= 5:
                 self.power = 0
-                if "power" in AB[ab]:   # T141: Cleave's power move: two strikes with +30% crit, not doubled
-                    power, strikes, more = 1.0, AB[ab]["power"]["strikes"], AB[ab]["power"]["crit"]
+                pw = AB[ab].get("power", {})
+                if "strikes" in pw:   # T141: Cleave's power move: two strikes with +30% crit, not doubled
+                    power, strikes, more = 1.0, pw["strikes"], pw["crit"]
+                wide = "reach" in pw   # T152: Salt Charm's: still doubled, each foe within 10 struck once
         if ab == "bind_drowned":
             # T139b: Long Binding keeps him up until he falls (the model never lets him fall)
             self.crew = dict(life=float("inf") if r(self.b, "long_binding") else AB[ab]["dur"], sailors=0,
@@ -274,7 +277,7 @@ class Fight:
         if "mult" not in AB[ab]:
             return
         m = self.mult(ab)
-        tg = self.targets(ab, main)
+        tg = [(f, 1.0) for f in self.foes if f["hp"] > 0] if wide else self.targets(ab, main)
         for k in range(strikes):   # a later strike falls on the foes the first struck that still live (hit skips the dead)
             for f, share in tg:
                 self.hit(f, m * share, ab, power, more)

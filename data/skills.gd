@@ -14,7 +14,9 @@ const ABILITIES := [
 	{"id": "firebolt", "name": "Firebolt", "class": "ashcaller", "mana": 6, "cooldown": 4.0, "mult": 2.0, "range": 6, "text": "A bolt of fire for 200% at your target or the nearest foe within 6 tiles. 4 s cooldown."},
 	{"id": "flashfire", "name": "Flashfire", "class": "ashcaller", "mana": 12, "cooldown": 6.0, "mult": 1.5, "range": 2, "text": "A ring of fire burns every foe within 2 tiles for 150%. 6 s cooldown."},
 	{"id": "ash_ward", "name": "Ash Ward", "class": "ashcaller", "mana": 10, "cooldown": 20.0, "duration": 10.0, "per_mana": 2, "text": "For 10 s half of each hit is paid from mana (2 mana a point) while mana lasts. 20 s cooldown."},
-	{"id": "salt_charm", "name": "Salt Charm", "class": "saltbinder", "mana": 5, "cooldown": 2.0, "mult": 1.2, "range": 6, "text": "Throw a charm at your target or the nearest foe within 6 tiles for 120%. 2 s cooldown."},
+	{"id": "salt_charm", "name": "Salt Charm", "class": "saltbinder", "mana": 5, "cooldown": 2.0, "mult": 1.2, "range": 6,
+		"power": {"reach": 10, "spin": true},   # T152: its power move, doubled, flung in a spin at every foe within 10 tiles
+		"text": "Throw a charm at your target or the nearest foe within 6 tiles for 120%. Its power move is flung in a spin, doubled, at every foe within 10 tiles. 2 s cooldown."},
 	{"id": "brine_mend", "name": "Brine Mend", "class": "saltbinder", "mana": 12, "cooldown": 15.0, "duration": 5.0, "heal": 0.25, "text": "Heal 25% of max HP over 5 s. 15 s cooldown."},
 	# T122 (SKILLS.md section 5): the level-10 abilities, one a class.
 	{"id": "sunder", "name": "Sunder", "class": "sellsword", "clip": "Attack", "mana": 10, "cooldown": 10.0, "mult": 3.0, "range": 1,

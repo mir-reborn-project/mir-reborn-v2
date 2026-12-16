@@ -454,6 +454,7 @@ var light_mat: ShaderMaterial
 var player := Vector2i.ZERO
 var target := Vector2i.ZERO
 var moving := false
+var step_tw: Tween = null   # T152: the step's tween (start_step), so halt_hero can stop it
 var draw_grid := Vector2.ZERO
 var elev = null      # heights on a map with "heights" (elevation.gd; a test, owner request 2026-12-04), else null
 var camera: Camera2D
@@ -465,6 +466,7 @@ var hero_body_set := "hero_sellsword_m_bare"
 var hero_weapon_set := ""
 var cast_clip := "Cast"   # T78: the clip an ability plays ("Cast", or the talent's "clip")
 var cast_t := 0.0        # seconds left of that clip
+var spin_from := ""      # T152: while Salt Charm's power move spins him, the target's direction ("" otherwise)
 var hit_t := 0.0         # seconds left of the Hit clip
 const CAST_FPS := 14.0
 const HIT_FPS := 14.0
@@ -1789,8 +1791,26 @@ func start_step(step: Vector2i) -> void:
 	player += step
 	moving = true
 	var tw := create_tween()
+	step_tw = tw
 	tw.tween_property(self, "draw_grid", Vector2(player), STEP_TIME)
 	tw.finished.connect(func(): moving = false)
+
+
+# T152: the hero stops where he stands: the step's tween killed (else it draws him on toward the step's end tile),
+# no walk, strike, visit or talk carried on. The Captain's pool calls it once the hero has risen (crew.jump).
+func halt_hero() -> void:
+	if step_tw != null and step_tw.is_valid():
+		step_tw.kill()
+	step_tw = null
+	target = player
+	moving = false
+	attack_target = null
+	attacking = false
+	trade_with = null
+	train_with = null
+	ferry_with = null
+	quest_with = null
+	chat_with = null
 
 
 func check_portal() -> void:
@@ -1984,16 +2004,19 @@ func use_ability(id: String) -> bool:
 	var stacks: int = abilities.power
 	# T141: a power move with "power" in its row (Cleave's) is strikes in a blink, each with more crit, not doubled
 	var pw: Dictionary = skills.Data.find(id).get("power", {}) if empowered else {}
+	var struck: bool = pw.has("strikes")
 	var later_foes := []
-	if not pw.is_empty():
+	if struck:
 		pf = 1.0
+	if pw.has("reach"):   # T152: Salt Charm's is still doubled, flung at every foe within reach (spin_hits)
+		hits = spin_hits(hits, int(pw["reach"]))
 	if empowered:
 		abilities.power = 0
 		add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -180), "%s!" % class_data()["power"], Color(1.0, 0.85, 0.2), true)
 		if hud != null:
 			hud.flash_ring(id)
 	sound.play("cast")
-	hero_cast(id, hits)
+	hero_cast(id, hits, bool(pw.get("spin", false)))
 	fx.cast(id, hits, stacks, is_marked, empowered)
 	stones.on_cast(id, empowered)   # T124: a Hagstone's barrier
 	if id == "iron_skin":
@@ -2057,7 +2080,7 @@ func use_ability(id: String) -> bool:
 			var fb: Dictionary = skills.Data.find("far_burning")
 			far += minf(float(fb["cap"]), float(fb["per_tile"]) * cheb(m["pos"] - player))
 		var r := hero_roll(h["mult"] * pf * rf * far, true, float(pw.get("crit", 0.0)))
-		if not pw.is_empty():
+		if struck:
 			later_foes.append([m, h["mult"] * rf * far])
 		if r[1] and not refunded and skills.knows("flame_script"):   # a spell crit pays half its mana back
 			refunded = true
@@ -2065,7 +2088,7 @@ func use_ability(id: String) -> bool:
 		var flash := Color(1.6, 0.8, 0.3) if id in ["firebolt", "flashfire"] else Color(1.8, 1.8, 1.8)
 		feedback.flash(m["spr"], flash, monster_tint(m))
 		var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
-		stones.on_hit(id, m, dealt, Stones.Data.POWER if empowered and pw.is_empty() else 1.0)   # T124: the ring's stones ride every hit
+		stones.on_hit(id, m, dealt, Stones.Data.POWER if empowered and not struck else 1.0)   # T124: the ring's stones ride every hit
 		if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
 			var rd: Dictionary = talents.Data.find("marsh_rot")
 			add_dot(m, "rot", r[0] * float(rd["rot"]), float(rd["rot_time"]))
@@ -2083,10 +2106,22 @@ func use_ability(id: String) -> bool:
 		abilities.cd["sunder"] = 0.0
 	if id == "flashfire" and talents.burning_ground():
 		burn_ground()
-	if not pw.is_empty() and int(pw["strikes"]) > 1:
+	if struck and int(pw["strikes"]) > 1:
 		strikes_due.append({"id": id, "t": float(pw["gap"]), "gap": float(pw["gap"]), "left": int(pw["strikes"]) - 1,
 			"crit": float(pw["crit"]), "foes": later_foes})
 	return true
+
+
+# T152: Salt Charm's power move: its target (hits[0]) and every other live foe within `reach` tiles of the hero
+# (Chebyshev, as the charm measures; no line of sight, as Flashfire), each once at the charm's full number. Salt
+# Shards' 60% beside the target is dropped, since every foe is already struck.
+func spin_hits(hits: Array, reach: int) -> Array:
+	var main_hit: Dictionary = hits[0]
+	var out := [main_hit]
+	for m: Dictionary in monsters:
+		if m["alive"] and not is_same(m, main_hit["m"]) and cheb(m["pos"] - player) <= reach:
+			out.append({"m": m, "mult": main_hit["mult"], "kind": main_hit["kind"]})
+	return out
 
 
 # T141: Cleave's power move strikes again `gap` after the cast (no second swing), on the foes the first struck that
@@ -2159,7 +2194,10 @@ func rekindle() -> void:
 # T51 Bind the Drowned: raises thralls beside the hero (one, or two with Two Bound); a new binding
 # replaces the oldest when all slots are taken.
 # T78: a spell plays Cast facing its target; an ability with "clip" in data/talents.gd plays that clip.
-func hero_cast(id: String, hits: Array) -> void:
+# T152: `spin` (Salt Charm's power move) turns him once on the spot, clockwise: each of the Cast clip's 7 frames shows
+# in the next of his eight directions, starting 45 degrees on from the target, so he faces it again as the clip
+# ends (update_hero steps `facing`; the weapon overlay plays the same frame and direction).
+func hero_cast(id: String, hits: Array, spin := false) -> void:
 	if hero_dead:
 		return
 	var h0 = hits[0]
@@ -2170,8 +2208,15 @@ func hero_cast(id: String, hits: Array) -> void:
 	var td = skills.Data.find(id)
 	cast_clip = str(td.get("clip", "Cast")) if td is Dictionary else "Cast"
 	cast_t = (19.0 / ATTACK_FPS) if cast_clip == "Attack" else (7.0 / CAST_FPS)
+	spin_from = facing if spin and cast_clip == "Cast" else ""
 	anim = ""    # restart the clip even when it is already showing
 	hit_t = 0.0
+
+
+# The direction the spin shows now (T152): the target's, plus 45 degrees for each Cast frame shown so far, plus one.
+func spin_facing() -> String:
+	var k := clampi(int(anim_time * CAST_FPS), 0, 6)
+	return "%03d" % (posmod(int(spin_from) + 45 * (k + 1), 360))
 
 
 func remove_npc(n: Dictionary) -> void:
@@ -2348,6 +2393,12 @@ func update_hero(delta: float) -> void:
 		anim = anim_name
 		anim_time = 0.0
 	anim_time += delta
+	if spin_from != "":   # T152: the spin steps him round; when the clip ends he faces the target again
+		if anim == "Cast":
+			facing = spin_facing()
+		else:
+			facing = spin_from
+			spin_from = ""
 	var fps := IDLE_FPS
 	if anim == "Run":
 		fps = RUN_FPS
@@ -2665,6 +2716,7 @@ func revive_monster(m: Dictionary) -> void:
 			return
 		m["home"] = t
 	m["alive"] = true
+	m["homing"] = false
 	m["dots"] = []
 	m["mark_t"] = 0.0
 	stones.clear(m)
@@ -2678,8 +2730,12 @@ func revive_monster(m: Dictionary) -> void:
 
 
 # Gives up the chase: walk home and heal up. Bosses also reset their fight.
+# `homing` (update_monsters) keeps it from turning back until it is within half its leash of home: re-engaged at
+# once (the hero beside it, a hit, the Captain's roar), a foe past its leash healed to full every frame and could
+# not be killed (builds.gd's Drowned Lord, the boss dragged across the arena by the Captain's taunt).
 func disengage(m: Dictionary) -> void:
 	m["engaged"] = false
+	m["homing"] = true
 	m["hp"] = m["maxhp"]
 	if m["boss"]:
 		m["cast"] = null
@@ -2894,19 +2950,26 @@ func update_monsters(delta: float) -> void:
 			m["stun_t"] -= delta   # stunned (a wind-up already begun finishes)
 			update_monster_anim(m, delta)
 			continue
-		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > int(map_def.get("leash", LEASH)) or dist > int(mt["aggro"]) + 6):
+		var leash := int(map_def.get("leash", LEASH))
+		if m.get("homing", false):   # gave up the chase (disengage): home first, whoever hits it or stands by
+			m["engaged"] = false
+			m["taunt_t"] = 0.0
+			if cheb(pos - m["home"]) <= leash / 2:
+				m["homing"] = false
+		if m["engaged"] and (hero_dead or cheb(pos - m["home"]) > leash or dist > int(mt["aggro"]) + 6):
 			disengage(m)
 		if m["boss"] and update_boss(m, delta):
 			update_monster_anim(m, delta)
 			continue
-		if not hero_dead and dist <= 1:
+		var homing: bool = m.get("homing", false)
+		if not hero_dead and dist <= 1 and not homing:
 			if not m["engaged"]:
 				sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			m["engaged"] = true
 			if m["atk_t"] <= 0.0 and not m["biting"]:
 				start_tell(m, d)
 		elif not m["biting"]:
-			if not m["engaged"] and not hero_dead and dist <= int(mt["aggro"]):
+			if not m["engaged"] and not hero_dead and not homing and dist <= int(mt["aggro"]):
 				var p := path_to(pos, player)
 				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
 					m["engaged"] = true

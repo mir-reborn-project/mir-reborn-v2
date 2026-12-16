@@ -18,6 +18,9 @@ func ids(trees: Array) -> Array:
 	return trees.map(func(x): return x["id"])
 func _process(delta: float) -> bool:
 	t += delta
+	if step == 2:   # T152: the pool's landing, played over frames
+		_t152_tick(delta)
+		return false
 	if t < 0.3 or step > 0:
 		return false
 	step = 1
@@ -375,6 +378,12 @@ func _process(delta: float) -> bool:
 	tal.reset()
 	_t123(spot)
 	_t139b_stair()
+	_t152_start(0)
+	step = 2
+	return false
+
+
+func finish() -> void:
 	if fails.is_empty():
 		print("PASS captain")
 	if fails.is_empty():
@@ -389,7 +398,6 @@ func _process(delta: float) -> bool:
 	else:
 		print("FAIL classes: ", ", ".join(fails))
 		quit(1)
-	return false
 
 
 # T123: the talent trees. A fork locks its pair until a Reset; each row 4 does what it says (Grasping Deep above).
@@ -654,3 +662,81 @@ func _t139b_stair() -> void:
 	check(g.crew.captain() != null and float(g.crew.captain()["life"]) > 1.0e8, "his time comes with him")
 	g.clear_thralls()
 	g.god_mode = false
+
+
+# T152: the pool's landing ends the walk (owner: "Movement needs to be re-selected after rising from the pool"), in
+# gym_arena (a bare 14 x 14 floor). Run 0: the hero walks to a tile 8 away; run 1: he walks to strike a fox 6 away.
+# He jumps to the Captain's pool (4 tiles up) mid-step; after 1 s he stands on the pool's tile, with draw_grid and
+# target on it and attack_target null; then a tap walks him as usual.
+const HOME := Vector2i(3, 9)
+const POOL := Vector2i(3, 5)
+var p152 := {}
+func _t152_start(run: int) -> void:
+	if run == 0:
+		g.load_map("gym_arena", "S")
+	g.hero_dead = false
+	g.god_mode = true
+	g.talents.ranks = {}
+	g.clear_thralls()
+	g.halt_hero()
+	g.abilities.clear()
+	g.hero_mp = 100
+	g.crew.pool_cd = 0.0
+	g.crew.pool_t = 0.0
+	g.player = HOME
+	g.draw_grid = Vector2(HOME)
+	g.target = HOME
+	g.use_ability("bind_drowned")
+	var cap = g.crew.captain()
+	check(cap != null, "T152 run %d: the Captain up" % run)
+	cap["pos"] = POOL
+	cap["draw"] = Vector2(POOL)
+	g.use_ability("bind_drowned")   # he comes to the hero; his old tile stays open as a pool
+	check(g.crew.pool_t > 0.0 and g.crew.pool_tile == POOL, "T152 run %d: the pool open" % run)
+	p152 = {"run": run, "jump_t": -1.0, "steps": 0, "last": HOME, "waited": 0.0, "tap": Vector2i(-1, -1), "tap_t": 0.0}
+	if run == 0:
+		g.target = HOME + Vector2i(8, 0)
+	else:
+		var foe: Dictionary = g.spawn_monster("fox", HOME + Vector2i(6, 0), false, false, false, 0.0)
+		foe["hp"] = 100000
+		foe["stun_t"] = 99.0
+		p152["foe"] = foe
+		g.attack_target = foe
+
+
+func _t152_tick(delta: float) -> void:
+	if float(p152["jump_t"]) < 0.0:   # walking: jump once he is two steps on and mid-way through the next
+		p152["waited"] = float(p152["waited"]) + delta
+		if g.player != p152["last"]:
+			p152["steps"] = int(p152["steps"]) + 1
+			p152["last"] = g.player
+		if int(p152["steps"]) >= 2 and g.moving and not g.draw_grid.is_equal_approx(Vector2(g.player)):
+			check(g.use_ability("bind_drowned"), "T152 run %d: the jump mid-step" % p152["run"])
+			p152["jump_t"] = 0.0
+		elif g.attacking or float(p152["waited"]) > 3.0:
+			check(false, "T152 run %d: never caught him mid-step" % p152["run"])
+			p152["jump_t"] = 0.0
+		return
+	if p152["tap"] == Vector2i(-1, -1):
+		p152["jump_t"] = float(p152["jump_t"]) + delta
+		if float(p152["jump_t"]) < 1.0:
+			return
+		check(g.player == POOL and g.draw_grid.is_equal_approx(Vector2(POOL)) and g.target == POOL and g.attack_target == null,
+			"T152 run %d: 1 s after the jump he stands on the pool's tile (at %s, drawn %s, target %s, aim %s)"
+			% [p152["run"], g.player, g.draw_grid, g.target, g.attack_target != null])
+		p152["tap"] = POOL + Vector2i(3, -2)
+		g.target = p152["tap"]   # a tap on the ground (main.gd's input sets the target)
+		return
+	p152["tap_t"] = float(p152["tap_t"]) + delta
+	if g.player != p152["tap"] and float(p152["tap_t"]) < 2.0:
+		return
+	check(g.player == p152["tap"], "T152 run %d: a tap afterwards walks him as usual (at %s)" % [p152["run"], g.player])
+	if p152.has("foe"):
+		g.kill_monster(p152["foe"], false)
+	if int(p152["run"]) == 0:
+		_t152_start(1)
+		return
+	g.clear_thralls()
+	g.god_mode = false
+	step = 3
+	finish()

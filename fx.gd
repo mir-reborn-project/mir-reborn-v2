@@ -415,7 +415,7 @@ func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2
 # A ring of runes laid on the floor (the signature attacks; EFFECTS.md section 5). `angles` are
 # top-down; `levels` per glyph: 0 carved only, up to 1 burning. Spells keep the circles.
 func rune_ring(at: Vector2, set_: String, ro: float, angles: Array, levels: Array, col: Color, core: Color,
-		circles: bool, hold: float, spin := 0.5, outer := false, glyph := 1.0) -> Node2D:
+		circles: bool, hold: float, spin := 0.5, outer := false, glyph := 1.0, turn_t := -1.0) -> Node2D:
 	var f := flat(ground, at)
 	var turn := Node2D.new()
 	f.add_child(turn)
@@ -450,7 +450,7 @@ func rune_ring(at: Vector2, set_: String, ro: float, angles: Array, levels: Arra
 	f.scale = Vector2(0.85, 0.85 * FLAT)
 	var tw := f.create_tween().set_parallel(true)
 	tw.tween_property(f, "scale", Vector2(1.0, FLAT), 0.15).set_ease(Tween.EASE_OUT)
-	tw.tween_property(turn, "rotation", spin, hold + 0.5)
+	tw.tween_property(turn, "rotation", spin, turn_t if turn_t > 0.0 else hold + 0.5)   # T152: a spin turns in turn_t
 	life(f, 0.06, hold, 0.4)
 	light(at, ro * 2.2, 0.5 + 0.12 * levels.reduce(func(a, b): return a + b, 0.0), col, hold + 0.4)
 	return f
@@ -481,7 +481,10 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 		"firebolt":
 			spell_bolt(from, hits, lit, empowered, "firebolt")
 		"salt_charm":
-			spell_bolt(from, hits, lit, empowered, "salt_charm")
+			if empowered and bool(game.skills.Data.find(id).get("power", {}).get("spin", false)):
+				salt_spin(from, hits)   # T152: the power move flung round in a spin
+			else:
+				spell_bolt(from, hits, lit, empowered, "salt_charm")
 		"flashfire":
 			flashfire(from, hits, empowered)
 		"shoulder_rush":
@@ -737,7 +740,7 @@ func thorns(m: Dictionary) -> void:
 
 # Leaping Flame and Salt Shards (T126): from the target the bolt leaps on (a smaller fireball) or the charm bursts
 # (its crystal flung on) to each further foe, which takes its own smaller impact.
-func leap(a: Vector2, b: Vector2, fire: bool, col: Color, core: Color) -> void:
+func leap(a: Vector2, b: Vector2, fire: bool, col: Color, core: Color, big := false) -> void:
 	var s := spr("fireball" if fire else "charm", glow, a, Color.WHITE if fire else Color(core, 1.0))
 	s.hframes = 8
 	if fire:
@@ -752,7 +755,7 @@ func leap(a: Vector2, b: Vector2, fire: bool, col: Color, core: Color) -> void:
 		s.frame = int(k * (7.0 if fire else 16.0)) % 8
 	var tw := s.create_tween()
 	tw.tween_method(hop, 0.0, 1.0, t)
-	tw.tween_callback(keep(func(): s.queue_free(); impact(b, fire, col, core, false)))
+	tw.tween_callback(keep(func(): s.queue_free(); impact(b, fire, col, core, big)))
 
 
 # Backdraft (T126): the foe thrown a tile back from the blast: a gust of flame at it, a skid and dust behind it.
@@ -1017,6 +1020,47 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 			wildfire(tgt)
 		if emp:
 			rune_ring(tgt, set_, 60.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.35, -0.6, false)))
+
+
+# T152: Salt Charm's power move flung round in a spin (main.gd hero_cast turns the hero clockwise through his eight
+# directions over the Cast clip, SPIN_TIME): the Tithe ring under him, every rune lit, turns once with him, then holds
+# and fades; as his hand sweeps past each struck foe's direction a charm crystal flies from it to that foe and bursts
+# (the target full size, the rest at 0.6); at the spin's end salt grains are thrown out round him. The light parts
+# wear Tithe's power colour (addm); the shards and grains stay physical. `spun` counts the crystals (tools/tests/fx.gd).
+const SPIN_TIME := 0.5
+var spun := 0
+func salt_spin(from: Vector2, hits: Array) -> void:
+	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
+		return
+	var col := DEEP
+	var core := Color(0.94, 0.96, 1.0)
+	var angs := []
+	for k in 5:
+		angs.append(-PI / 2.0 + k * TAU / 5.0)
+	rune_ring(from, "tithe", 92.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.7, TAU, true, 1.0, SPIN_TIME)
+	var tgt := world(hits[0]["m"]) - from
+	var a0: float = float(game.spin_from) if game.spin_from != "" else rad_to_deg(atan2(tgt.x, -tgt.y))
+	for i in hits.size():
+		var m: Dictionary = hits[i]["m"]
+		var v := world(m) - from
+		var o := fposmod(rad_to_deg(atan2(v.x, -v.y)) - a0, 360.0)   # clockwise from the target's direction
+		# he shows a0 + 45 on the clip's first frame and turns 45 a frame (14 a second): about 630 degrees a second
+		var at := SPIN_TIME if o < 22.5 else clampf((o - 45.0) / 630.0, 0.0, SPIN_TIME)
+		var big := i == 0
+		later(at, func() -> void:
+			var p := world(m) + Vector2(0, -40)
+			var d := (p - from).normalized()
+			var hand := from + Vector2(d.x, d.y * FLAT) * 14.0 + Vector2(0, -60)
+			var hg := spr("glow", glow, hand, col)
+			hg.scale = Vector2.ONE * 0.45
+			life(hg, 0.03, 0.06, 0.18)
+			spun += 1
+			leap(hand, p, false, col, core, big))
+	later(SPIN_TIME, func() -> void:   # the spin's end: salt thrown out round him
+		grit(from + Vector2(0, -50), 40, Color(0.93, 0.95, 0.97), Vector2(0, -1), 180.0)
+		spray(glow, from + Vector2(0, -50), "spark", 30, {"col": col, "v0": 80.0, "v1": 220.0, "s0": 0.2, "s1": 0.45,
+				"life": 0.5, "gravity": Vector2(0, 60), "align": true})
+		light(from, 260.0, 0.9, col, 0.5))
 
 
 func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> void:

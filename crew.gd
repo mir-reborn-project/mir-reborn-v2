@@ -319,7 +319,7 @@ func hurt(n: Dictionary, dmg: int) -> void:
 # strikes or casts at foe `m`, each standing sailor within LEAP_RANGE of it leaps onto the nearest free tile
 # beside it and strikes next (update_thrall); one already beside it turns to it. At most one leap every LEAP_EVERY s.
 func leap_at(m: Dictionary) -> int:
-	if leap_cd > 0.0 or not m["alive"] or list.is_empty():
+	if leap_cd > 0.0 or not m.get("alive", false) or not m.has("pos") or list.is_empty():
 		return 0
 	var jumped := 0
 	var mp: Vector2i = m["pos"]

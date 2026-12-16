@@ -8,9 +8,10 @@ it unless a card points you there (gate reviews may grep it).
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (#243, the Gate 16 review with `main` merged in)
-  has a green CI check (run 537 was green; its diff from `main` is only docs and `tools/style_ledger.json`),
-  then merge it, then close PR #239 without merging (#243 replaces it). PR #223 (T133's first copy) is closed.
+- **Before starting:** merge this session's pull request (#243, the Gate 16 review with `main` merged in). It
+  may show no check: CI run 537 on its merge commit was green, and its last commits change only `PLAN.md` (its
+  diff from `main` is only docs and `tools/style_ledger.json`). Then close PR #239 without merging (#243
+  replaces it). PR #223 (T133's first copy) is closed.
 - **Model:** top model
 - **Paste this as the first message:**
 

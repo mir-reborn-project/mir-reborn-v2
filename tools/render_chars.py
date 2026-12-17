@@ -237,7 +237,7 @@ def hero_spec(cls, g, look):
     c, a = HERO_CLASSES[cls], HERO_ARMOUR[look]
     G = "Male" if g == "m" else "Female"
     tint = a["tint"] or c["bare"]
-    parts = [(G + "_%s_Body" % a["kind"], tint), (G + "_%s_Arms" % a["kind"], tint),
+    parts = [(G + "_%s_Body" % a["kind"], tint), (G + "_%s_Arms" % ("Ranger" if a["kind"] == "Peasant" else a["kind"]), tint),   # T150a: the pack's Peasant arms are short sleeves now: long sleeves
              (G + "_Ranger_Legs", c["legs"]), (G + "_Ranger_Feet" + ("_Boots" if g == "m" else ""), c["feet"])]
     for x in a.get("extra", []):
         parts.append((G + "_Ranger_Acc_Pauldron" + ("" if g == "m" else "s"), tint))
@@ -532,6 +532,8 @@ def setup_ue(spec):
     def graft(path, keep=None):
         """Bring another glTF's meshes onto the target rig (they share its bone names)."""
         b4 = set(bpy.data.objects)
+        if not os.path.exists(path) or "Peasant" in os.path.basename(path) or True:    # T150a (the Peasant arms of the newer export stop at the elbow, the Legacy ones have forearms): the pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them
+            path = path.replace(os.sep + "Exports" + os.sep, os.sep + "Legacy" + os.sep + "Exports" + os.sep)
         bpy.ops.import_scene.gltf(filepath=path)
         added = list(set(bpy.data.objects) - b4)
         out = []
@@ -3062,13 +3064,15 @@ ANIMALS["skeleton_rare"] = dict(ANIMALS["skeleton"], growths=[
     ("crust", ["UpperSpine", "LeftClavicle", "RightClavicle"], 3, 0.07, (0.74, 0.69, 0.57), 0.6)])
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
-for _n in TWO_X:
+# T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too
+TWO_X_SELLSWORD = [n for n in CHARS if n.startswith(("hero_sellsword_", "figure_sellsword_", "hero_w_"))]
+for _n in TWO_X + TWO_X_SELLSWORD:
     (CHARS[_n] if _n in CHARS else ANIMALS[_n])["super"] = 2
 
 
 # T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
 GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")],
-          "t149": list(dict.fromkeys(TWO_X))}
+          "t149": list(dict.fromkeys(TWO_X)), "t150a": TWO_X_SELLSWORD}
 
 
 if __name__ == "__main__":

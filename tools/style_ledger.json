@@ -72,15 +72,15 @@
   "verdict": "PASS"
  },
  "sprites/figure_saltbinder_f": {
-  "date": "2026-12-06",
-  "hash": "38e45353711f",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "f20b369a26c9",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/figure_saltbinder_m": {
-  "date": "2026-12-06",
-  "hash": "476cf38d0b04",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "7c33ebef2202",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/figure_sellsword_f": {
@@ -162,51 +162,51 @@
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_bare": {
-  "date": "2026-12-06",
-  "hash": "fe66eab1d348",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "345b0fa5872b",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_ember": {
-  "date": "2026-12-06",
-  "hash": "d5b0e59289f6",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "10f4b2c1f875",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_leather": {
-  "date": "2026-12-06",
-  "hash": "5fd9882cb148",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "e874f069722c",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_padded": {
-  "date": "2026-12-06",
-  "hash": "3a9f5f4d5f18",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "4da1d979ab9b",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_bare": {
-  "date": "2026-12-06",
-  "hash": "520b44be603c",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "24f700e19321",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_ember": {
-  "date": "2026-12-06",
-  "hash": "82b777b8354d",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "c1aa72e57199",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_leather": {
-  "date": "2026-12-06",
-  "hash": "0a591fdff8ec",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "e8929eb9e7e7",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_m_padded": {
-  "date": "2026-12-06",
-  "hash": "bd1c5db77fb3",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "6e487d1bb777",
+  "note": "T150c: rendered at 2x in full colour with T150a's way (long sleeves on the Peasant looks); no draft of its own, T150a's yes holds; art check 0 out of range",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_bare": {

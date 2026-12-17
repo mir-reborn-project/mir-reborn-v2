@@ -106,9 +106,14 @@ faster:
 
 - **Which cards.** At Gate 16: T153 (Cleave's half second), then T148
   (the sailors), and T149 (the townsfolk, monsters and animals at 2x),
-  then T150a–T150c one after another, may run beside the main line
-  (T142–T147). T153 and T148 both touch `data/skills.gd` and `SKILLS.md`,
-  so they run one after the other, T153 first (the smaller); no
+  then T150a, may run beside the main line (T142–T147). T150b and T150c
+  (owner, 2026-12-17: "run them in parallel") start once the owner has
+  passed T150a's draft, each in a session of its own, beside T150a's
+  full render and each other; the owner's message starting the session
+  is that word. Their pull requests merge one at a time ("Every
+  character at 2x": the sprite layouts). T153 and T148 both touch
+  `data/skills.gd` and `SKILLS.md`, so they run one after the other,
+  T153 first (the smaller); no
   main-line card lists those files or `crew.gd` and `update_thrall`, which
   T148 touches; T149–T150c touch `render_chars.py`, `sprites/` and
   `data/sprites.gd`, and `render_chars.py` writes no `data/props.gd`, so
@@ -1009,6 +1014,25 @@ Every card here:
   writes no `data/props.gd` (the reason "Art cards" runs renders one at a
   time).
 
+T150a, T150b and T150c run in parallel (owner, 2026-12-17), one class a
+session, each branch from `main`. Their pull requests meet in three files:
+- `data/sprites.gd` holds every set's layout on one line (`const SPRITES
+  := {...}`; the part after `:=` is JSON), so any two of the three
+  conflict there and "keep both sides" can't work line by line. Combine
+  it set by set: during the merge, read `git show :1:data/sprites.gd`
+  (the base), `:2:` (this branch) and `:3:` (`main`), and take each set
+  from the side that changed it (only this card's class from this
+  branch, and the other classes from `main`). Write it back in the same
+  form on one line, and check that every set in `sprites/` has an entry.
+  No re-render or re-pack is needed;
+- `tools/render_chars.py` (each class's 2x list and `GROUPS` entry, on
+  the same lines) and `tools/style_ledger.json`: keep both sides;
+- the web build: T149 left it at 123 MB (run 544), with T149's target of
+  132 MB for all three classes. Each card's record gives its own growth
+  over the build it merged onto. The card merged last checks all three
+  together are within 132 MB; if not, its record says by how much (a
+  Parking lot line).
+
 - [ ] **T149 The townsfolk, monsters and animals at 2x** — model: top model (budget 70) — `final`, an art card — may run beside the main line
   - `render_chars.py`: `"super"` works only in `render_animal` today (T138);
     the human stage (the townsfolk, the Drowned, Bones, the heroes) takes
@@ -1041,17 +1065,24 @@ Every card here:
     weapon sets (`hero_w_*`, worn by every class).
   - Draft (T150a only): `hero_sellsword_m_leather` at 2x beside today's at
     1:1 in the game and on the start screen; Weatherby, then the owner. Its
-    yes holds for T150b and T150c.
+    yes holds for T150b and T150c, and lets them start beside T150a's full
+    render (owner, 2026-12-17).
   - Test: `screenshots.gd` (`s_start`), `perf_render.gd`; all tests pass;
-    the web build within T149's target.
+    the web build as "Every character at 2x" says.
   - Files: `tools/render_chars.py` (only if a set needs it), `sprites/`,
     `data/sprites.gd`, `tools/style_ledger.json`, `tools/mockups/t150_*.png`.
 
-- [ ] **T150b The Ashcaller at 2x** — model: Sonnet (budget 35) — `final` — after T150a
-  - T150a's way: the Ashcaller's eight sets and two figures.
+- [ ] **T150b The Ashcaller at 2x** — model: Sonnet (budget 35) — `final` — once the owner has passed T150a's draft, beside T150a and T150c
+  - T150a's way: the Ashcaller's eight sets and two figures. No draft of
+    its own (T150a's yes holds); the weapons are T150a's.
+  - Its 2x list in `render_chars.py` from `main` (T150a's may not be
+    merged yet); merging as "Every character at 2x" says.
 
-- [ ] **T150c The Saltbinder at 2x** — model: Sonnet (budget 35) — `final` — after T150b
-  - T150a's way: the Saltbinder's eight sets and two figures.
+- [ ] **T150c The Saltbinder at 2x** — model: Sonnet (budget 35) — `final` — once the owner has passed T150a's draft, beside T150a and T150b
+  - T150a's way: the Saltbinder's eight sets and two figures. No draft of
+    its own (T150a's yes holds); the weapons are T150a's.
+  - Its 2x list in `render_chars.py` from `main` (T150a's may not be
+    merged yet); merging as "Every character at 2x" says.
 
 - [ ] **GATE 16b** — the owner plays the dungeons again from a new save
   (the Dev menu to skip ahead). Play notes:

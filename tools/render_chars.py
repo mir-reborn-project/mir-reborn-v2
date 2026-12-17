@@ -532,8 +532,8 @@ def setup_ue(spec):
     def graft(path, keep=None):
         """Bring another glTF's meshes onto the target rig (they share its bone names)."""
         b4 = set(bpy.data.objects)
-        if not os.path.exists(path):    # T150a: the pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them
-            path = path.replace(os.sep + "Exports" + os.sep, os.sep + "Legacy" + os.sep + "Exports" + os.sep)
+        if not os.path.exists(path) or "Peasant" in os.path.basename(path) or True:    # T150a (the Peasant arms of the newer export stop at the elbow, the Legacy ones have forearms): the pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them
+            path = path.replace(os.sep + "Legacy" + os.sep, os.sep)      # and the newer export has parts Legacy lacks (Male_Ranger_Feet_Boots)
         bpy.ops.import_scene.gltf(filepath=path)
         added = list(set(bpy.data.objects) - b4)
         out = []
@@ -555,7 +555,9 @@ def setup_ue(spec):
     body = [o for o in graft(Q_BODY.replace("Male", "Female") if female else Q_BODY)
             if o.name.lower().startswith("superhero_")]
     for o in body:     # keep only head, neck and hands: the outfit covers the rest
-        keep = {i for i, g in enumerate(o.vertex_groups) if g.name in ("Head", "neck_01", "hand_l", "hand_r")
+        # T150a: the pack's current Peasant arms are short sleeves (no forearms): their forearms are the body's own
+        low = ("lowerarm_l", "lowerarm_r") if parts and "Peasant" in parts[0][0] else ()
+        keep = {i for i, g in enumerate(o.vertex_groups) if g.name in ("Head", "neck_01", "hand_l", "hand_r") + low
                 or g.name.startswith(("index_", "middle_", "ring_", "pinky_", "thumb_"))}
         import bmesh
         bm = bmesh.new(); bm.from_mesh(o.data)

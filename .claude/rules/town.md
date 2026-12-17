@@ -1,0 +1,126 @@
+---
+paths:
+  - "tools/town.py"
+  - "tools/render_buildings.py"
+  - "data/interiors.gd"
+  - "boat.gd"
+  - "tools/gen_world.py"
+  - "tiles/saltmere/**"
+  - "tools/tests/{town_view,kit,boat,town_preview,screenshots,interior}.gd"
+---
+
+# Saltmere's town: the kit, the harbour, the island, the inn, the boat
+
+Moved word for word from CLAUDE.md on 2026-12-17, so a session loads it only when it reads
+or edits one of the files above (or when its card's `Read:` line names it). Add new notes
+here, not to CLAUDE.md.
+
+## From CLAUDE.md's "What the owner wants"
+
+- Town plan (owner, 2026-11-23; Gate 13, 2026-11-24): Saltmere keeps a fishing
+  village's story (the landing, the road inland, the market where it meets the
+  coast road, the harbour, a small wooden rampart), but T64c's town "looks
+  thrown together" (too crowded, props in odd places, mixed house styles, too
+  many name tags), so it is laid out for the camera: "the most crowded section
+  being above the camera so nothing gets in the way. A bit like a dock that
+  have free space on one side." Built Mir's way: a kit of pieces rendered
+  together, placed by hand and judged from in-game shots, never a plan
+  picture (PLAN's "Places made for the camera", T91–T93). The
+  market must not be symmetrical (owner, after Gate 12d): no mirrored houses,
+  stalls or lamps. T92 laid it out from the kit in `tools/town.py`: the quay across
+  the screen, the market open to it, the houses up-screen (`tools/mockups/town_view.png`).
+  Gate 13b (2026-11-28): the buildings' style and placing pass; next the perimeter (a
+  rendered wooden rampart), the quay wall and the water's edge, which ground is cobbled,
+  the rocks' blend and stairs along the face, and a lighthouse twice the size (T100: an
+  island ~10 tiles out at sea, a square storey cut back to a six-sided tower, a wooden stair down its east face to
+  a jetty, a boardwalk round the tower; T100c a boat out to it, T100b its interior's stair to the light room).
+  Gate 13c (2026-12-04): not yet; the rocks, stairs and quay and the island and lighthouse
+  "need more work": PLAN's T108–T114 re-rendered what the art lead sent back. Gate 13d (2026-12-06):
+  the town passes; the art lead's open points wait in PLAN's Later ("Town polish").
+
+## From CLAUDE.md's "Code map"
+
+- Town kit (T91): `render_buildings.py` `KIT`/`KIT_ONE_OFFS`/`KIT_SLICE` (`--kit [id ...]` renders them; `lamp=False` in a piece's overrides drops its door lantern) make `tiles/saltmere/bld_kit_<id>.png`, `bldshadow_kit_<id>` and `lantern_kit_<id>` (anchors in `data/props.gd`): seven new pieces, the Gull and farmhouse, and the slice's four (rendered from `LOOKS`), all at 1x. One look (owner, after T91): every thatched roof `thatch` (the fine straw; `thatch_b` unused), the work buildings (shed, loft, warehouse, smithy) `board_roof` (modelled boards and battens on a thin deck, moss on the lowest third), daub between dark timbers on every piece. A map's `"kit"` table (top-left tile -> id; `world.gd` `place_buildings`) makes a building draw a piece instead of its own `bld_<x>_<y>`; `gym_town_kit` shows them all, `tools/tests/kit.gd` checks it (shot: `tools/mockups/town_kit.png`).
+
+- The Tarred Gull's pianist (owner request, 2026-11-20): `pianist` in `NPC_TYPES` (his
+  `Idle` is the playing loop, rendered facing the piano only; `"nudge"` draws him on his bench
+  off his tile, which keeps him sorted in front of the piano), the `piano1x2` structure
+  (`render_props3d.py` `build_piano`) and a `"loop": true` sound spot (`sound.gd` `start_loop`:
+  `piano_1.ogg`, Joth's CC0 piano loops made into a set list by `gen_sounds.py piano`).
+  `render_chars.py` `piano_stage`/`piano_pose`: the bench, IK hands on the keys, the sway.
+
+- The Tarred Gull as a tavern (owner request, 2026-11-20): the bar (`bar2x1`/`bar1x2`: the
+  counter with tankards and bottles, `build_counter(angle, True)`), keg racks behind it, the
+  inglenook `hearth1x3` (`build_inglenook`) with a big fire, Marta (`barkeep` set) polishing a
+  tankard behind the bar, six regulars (`drinker_*` in `NPC_TYPES`, chat lines `"drinker"`):
+  one pose and direction each, the stool rendered under them (T113: `prop_stool`'s CC0 model, `render_chars.py` `stool`, its legs drawn out to the seat; the pianist sits on one too) and a tankard they drink from
+  (`render_chars.py` `drink_stage`/`drink_pose`; female bodies and tinted hair in `setup_ue`).
+  `"label": false` hides an NPC's name tag. The hubbub is its own bed, `crowd` (the town's
+  synthesised murmur layered three times and dulled: up close the murmur sounded buzzy). A
+  tapped NPC turns to the hero only if its set has that direction.
+
+- The merchant, Odric the Pedlar (`M` in `gen_world.py`), stands at the near
+  end of his stall in the market at (37, 52) (T92; behind a stall its roof would
+  hide him); his sprites are a Blender render
+  (`render_chars.py merchant`: hood, long coat, pack, purse; T113: `gear_pack` a sagging pack in photographed leather with a flap, straps and a hessian roll, `photo_mat` a Poly Haven photo box-projected in the object's own coordinates; Idle + a beckoning
+  "Attack" from the Interact clip).
+
+- Stored scales (T84): the slice's four houses (`LOOKS` in `render_buildings.py`) are rendered at
+  `SCALE = 1.5` and drawn at 1/1.5, so they land 1:1 on the phone. Their `bld_<x>_<y>` entry in
+  `data/props.gd` `ANCHORS` is `[x, y, scale]` (texture px of the footprint centre, stored scale);
+  `place_buildings` passes it to `add_building`, which cuts a slice every `SLICE_W × s` texture px and
+  draws it at 1/s. Buildings with no entry are 1×. Their `bldshadow_` stay at 1× (half size).
+  The plaza's stalls and props (owner request after Gate 12b: `barrel`, `crates`, `goods`, `well`,
+  `lamppost`, `stall3x1`, `stall1x3`; `"scale": SCALE` in `render_props3d.py`) are stored at 1.5× the
+  same way: `main.gd` `sprite_scale(tex)` reads the anchor's third number, `build_prop` draws at 1/s,
+  `place_structures` passes s to `add_building`; their `shadow_` stay 1×.
+
+- Harbour (T93): boats are one-tile props whose big sprites overhang their neighbours: `e` rowboat and `@` fishing boat
+  (`render_props3d.py` `build_rowboat`/`build_fishing_boat`, lofted clinker hulls; placed in `tools/town.py` `BOATS`).
+  The shore: Saltmere's `"splat"` has
+  `shore_calm`/`shore_warp`, so `ground.gdshader` draws the water line from a lookup that hardly wanders (no islands).
+  Re-rendering one kind overwrites `data/props.gd` from what it loaded at start: never run two renders at once.
+
+- Headland (T93c; T100 made it an island, the owner's pick over a peninsula): `tools/town.py` `HEAD`'s chain
+  (`POINT`) lays T99's tall shore pieces (`render_rocks.chain`) along the island's south and east sides, its faces
+  in the sea toward the camera; its north and west sides have no face (the camera can't see them): a rim of outcrops,
+  a crag and boulders (`ROCK_ONE`) over deep water (the map's `"shore_steep"` rects: `world.gd` `build_shore` marks
+  their water far out to sea, so no shallows and no foam; T100 draft 3, the owner: "no cliff face from behind");
+  the cells under the faces are its ground, the channel, the bay and the cove round it sea (`point_top`, `channel`); `stamp()` fills `ROCKS` (footprint
+  top-left -> piece, from `rockfoot_` in `data/props.gd`), which `gen_world.py` writes as `World.ROCKS` (the map's
+  `"rocks"`); drowned marks the point covers keep their spawn list (`KEEP_Z`). T100 (six draft rounds with the owner,
+  `tools/mockups/island_draft*.png`): the island ~10 tiles out (top (62, 73)-(73, 84)), no causeway (a path of
+  earth runs down the basin's east side to Saltcooper's; until T100c's boat no way out); its east face is
+  `tall_shore_jetty_y` (`render_rocks.py` `CLIFFS["jetty_y"]`, `build_wood_stair`: the tall shore face with a flight
+  in the rampart's dark timber on a trestle, its landing raised `WALK_Z` over the lip at the face's south end, down
+  along the face to a plank jetty on piles at the water's level, out east), and `boardwalk_lh` (`WALKS`,
+  `build_boardwalk`: raised on posts, lighter planks, a rail on its outer side) runs from the landing round the
+  tower's south, west and north sides past its door (two pieces, `boardwalk_lh_w` the west and north sides behind
+  the tower, so no slice holds both sides); their treads, landing and decks are `'p'` tiles (walkable over any ground,
+  the sea too, never a building's tile: `world.gd` `place_rocks`, applied after every piece; any piece's slices over
+  them sort just behind a hero on the highest of them in that column, `planks_front`, not at the piece's back, so the
+  tower behind sorts first (owner: "The step is over the handrail"); `footprint()` joins a stair's pieces across a
+  cell its rays skip and gives every diagonal step both its side cells, as the pathfinder needs). The ledge (`,`) round the
+  lighthouse (`WAY_OUT`): the kit one-off `lighthouse` (`render_buildings.py --kit lighthouse`, T100: 6x6 at (67, 76),
+  ~24.5 m: a square storey on its tiles, corners rounded, the door on its south face, cut back in sloping planes by
+  `hull()` to a six-sided tower; six-sided gallery, glazed lantern and lead dome; `LH_TALL`; so its ~37-step strip
+  falls on the sea and Saltcooper's roof, nowhere near a route). Its `lantern_kit_lighthouse` is lit at night as a lamp
+  (`world.gd` `place_buildings`: `game.lamps`, not `door_lamps`). `town_view.gd` checks the way up from the jetty too.
+
+- The boat (T100c, `boat.gd`, a Control built in code like `quest_ui.gd`): a map's `"boatmen"` (`maps.gd`: `tile`, `face`,
+  `to` the tile he lands you beside at the other end, `offer`; `world.gd` spawns them after the NPC pass as the `boatman` kind,
+  `"ferry": true`, a recoloured townsfolk figure, no new art) are at the quay steps' last tread and the island's jetty. A tap
+  (`main.gd` `ferry_npc_at`, `ferry_with`, a branch in `decide_hero_action` like the quest-giver's) walks the hero to him;
+  `boat.open` offers the trip, `boat.row()` fades (`FADE` 0.45 s, a black `veil`), `land`s the hero on the free tile nearest `to`
+  and fades back: no voyage on screen. The island's rowboat is `rowboat_y` (`render_props3d.py`, the rowboat along y, char `(`), across the jetty's far end (`town.py` `OUT_BOATS` (82, 80), past the town's 80 columns, so `gen_world.py` sets it after the stamp), afloat, her side to the last planks, the island's boatman at the tip (81, 80); `boat.gd` checks its tile is sea and nothing walkable lies under its length.
+
+- The lighthouse's interior (T100b, `data/interiors.gd`): its door (69, 81) + TOWN (`town.py` PIECES) is portal `8` on the
+  boardwalk into "lighthouse", the tower's 6x6 storey (corner tiles wall: rounded corners; `"island": true`, so
+  `interior.gd`'s walk from the start skips it and `lighthouse_checks` walks from the boat's landing). A slim cast-iron stair
+  winds round a central stone column (`lhstair3x3`, `render_props3d.py` `build_lh_stair`: thin treads, open risers, a rail;
+  owner, draft 1: "slimmer, open") as a 3x3 structure; the map's `"free_standing": ["lhstair"]` gives it the L-houses' narrow
+  see-through rule (`world.gd` `build_structure`). Its foot `U` (east walk) is a portal up, Mir's way (no climb on screen),
+  to `light_room()` ("lighthouse_top"): a 5x5 floor with cut corners, the far walls `glazing_side` (`gen_tiles.py lantern`:
+  helical astragals, the sky and sea through them; `lantern_low` the near walls' parapet), the lens (`build_lens`, 1.5 m
+  across: owner, "Lens bigger") on its middle tile with a map light and a glow, the hatch (`build_hatch`, a decal drawn with
+  a holdout floor) as portal `D` down to `Q` beside the stair's foot. Drafts: `tools/mockups/lighthouse_draft*.png`.

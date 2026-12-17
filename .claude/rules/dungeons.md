@@ -1,0 +1,103 @@
+---
+paths:
+  - "tools/gen_dungeon.py"
+  - "data/dungeons.gd"
+  - "landmarks.gd"
+  - "tools/gym_dwall.py"
+  - "tiles/warrens/**"
+  - "tiles/hollow/**"
+  - "tools/tests/{floors,floor_shots,dungeon2,t136_shots,t137_shots,t138_shots}.gd"
+---
+
+# The dungeons: generated floors, the wall kit laid, looks, landmarks, pieces
+
+Moved word for word from CLAUDE.md on 2026-12-17, so a session loads it only when it reads
+or edits one of the files above (or when its card's `Read:` line names it). Add new notes
+here, not to CLAUDE.md.
+
+## From CLAUDE.md's "What the owner wants"
+
+- Dungeons (owner, Gate 14: "Floors arnt big enough. Walls need a proper texture ... Not enough character"):
+  floors of about 150×150 with runs twice as wide and one more floor in each dungeon. The walls become rendered
+  pieces like the rock kit; Weatherby found today's to be 0.9 m code-drawn boxes with a flat lid, "a low garden
+  brick wall". Each floor gets its own look, clutter, landmark rooms and monsters of its own. Room in memory and
+  the build comes first. PLAN's T132–T138 and T107b, after Gate 15's fixes. Gate 16 (2026-12-15): the floors' size,
+  the new monsters and kiting pass; the floors "need more character": each floor its own shape, set pieces in the runs,
+  two landmark rooms a floor, light and mood, then a test of a floor falling to its way down ("Moving down towards next
+  doorway"; PLAN's T142–T147, Gate 16b); the elites at the mouths and `tall_cave` stay. Then the river valley, then the
+  owner's four ideas (all in v0.1: PLAN's T128–T131, Gate 17). v0.1's length is still untimed (Gate 17).
+
+## From CLAUDE.md's "Code map"
+
+- T133: every floor is 150×150 (`tools/gen_dungeon.py`: runs 2–6 wide, ragged edges, a 50-tile gauntlet 10 wide, stairs at a room's far end); the first floors `warrens` and `hollow` are generated too (their entrance room is `ENTRANCE`, `"mouth"` kept) and each dungeon has a floor more: `warrens_3` the Cinder Galleries, `hollow_4` the Sunken Nave; `maps.gd` keeps only the boss chambers. `floors.gd` checks size and that no run is under 2 wide; `playthrough.gd` carries the hero past each floor's first room. The Surveyor's layout points (owner, 2026-12-15): `thicken` opens rock thinner than `MIN_WALL` (3: every rock tile in a 3×3 block of rock, as the wall kit's footprints are 3-4 deep) and islands under `ISLAND_MIN` (40), after the runs, the bulges and the gauntlet; the nibbles are `try_shelf` shelves 3-5 long that keep both rules; `carve_room` makes every room and den a core set off-centre with three lobes (no mirrored diamond; runs meet it at `hub`); `spawn` stands monsters in `PACK`s of 2-5 round a middle with open floor round it, `PACK_GAP` apart and `WAY_CLEAR` off the way from `<` to `>`, and a `SINGLES` share alone, as many as the old per-tile chance gave; `floors.gd` `surveyor_rules` checks the walls, the islands and no crowd.
+
+- `tools/gen_dungeon.py` (T71) → `data/dungeons.gd` `FLOORS` (`world.gd` `load_map` looks them up after `Maps` and `Gyms`) and `tools/mockups/floor_<id>.png` + `floors.png`: seeded floors from a spec per floor (rooms, runs 1-3 wide, loops, dens, dead ends, `<`/`>` path target, the last 25 tiles before `>` widened to 5, spawns thicker with distance from `<`, torches thinning, `~` pools on the Drowned Crypts), each checked (connected, path in target, nothing within 6 of `<`) and re-seeded until it passes. `warrens_2`, `hollow_2`, `hollow_3` are first drafts; T72/T73 hook them to the hand-made floors (their `u`/`v` markers) and tune the numbers. A floor's `<` has `u` beside it (landing from above), `>` has `v`.
+
+- Dungeon wall kit (T134): `render_rocks.py` `DWALL`/`DW_SET`, `dwall_<dungeon>_<id>` (`--dwall` all 40 renders, ~15 min
+  here; `--dwall-draft` a run, a corner and an end): the rock kit's cliff (`build_cliff` with `spec["dw"]`: its camera, sun,
+  rays, `JOINS` and `chain`), 2.3 m (`DW_H`, 110 px), no turf: a stepped, broken top fading back `DW_TOP` to black, roots
+  from the lip and rubble on it, damp, moss and mineral streaks to 0.8 m, no tufts; the scans graded per dungeon
+  (`grade_stone`: the Warrens warm sandstone, the Hollow Deep green-black wet stone). Pieces: the runs (3 variants), the
+  corners and ends, and the doors (`door` = t range, crown, kind; `build_door`): `opening_x`/`opening_y` (a 2-tile way
+  through, its cells `'o'`, under a ring of worn voussoirs broken by its crown) and `stair_up`/`stair_down` (an arched
+  door on frame tile 1 of an x run, a short flight up or down to black; a `holdout_mat` floor in front of the stair down;
+  the stair's portal is the floor tile in front, (1, 1) in the frame). Both kits are in `tiles/warrens/` (the Hollow Deep
+  uses the Warrens' theme until T136), anchors `warrens/rock_dwall_*`. `gym_dwall` (`tools/gym_dwall.py`) chains every
+  piece of both; shots `GYM=gym_dwall SHOT_WAIT=4 hills_preview.gd` (`tools/mockups/t134_kit.png`). T135 lays them.
+
+- The walls laid (T135): `tools/gen_dungeon.py` `lay_walls` puts a wall kit piece on every face the camera sees (rock with
+  floor at +x or +y) of every floor and both chambers (`maps.gd` rows; `Dungeons.CHAMBER_ROCKS`, read by `place_rocks` by map
+  id): the faces make monotone chains; corners where both legs are 2+, runs of 4 and 2 (stepped back one over a neighbour
+  when one tile is left), `end_l`/`end_r` at free ends; `"<id>:<n>"` names a variant, `"a|b"` two pieces at one tile. A
+  map's `"rock_trim"` keeps a piece's cells on rock only (`" "` or a block char), so fallen stone at a corner lies on the
+  floor; a block def's `"void": true` builds nothing (the void stays black) but keeps its torches (`VOID_TORCH_LIFT`).
+  The near (down-screen) side of a run has no piece. `floors.gd` `walls_laid` checks it.
+
+- Each floor its own look (T136): the Hollow Deep has its own theme, `tiles/hollow/` (its wall kit moved there, anchors
+  `hollow/rock_dwall_*`; `render_rocks.py` writes a dungeon piece to its dungeon's dir; `gym_dwall` still reads only
+  `warrens/`). A floor's look is set in `gen_dungeon.py` (`WARRENS_LOOK` .. `NAVE_LOOK`: its ground, from
+  `fetch_textures.py --t136` `FLOOR_PHOTOS`, Poly Haven photos lit and tinted at real size; ambient, `grade()`, decals) and
+  written to the floor's def with the keys `world.gd` reads: `"rock_tint"` (the wall pieces' `self_modulate`),
+  `"torch_light"` `[colour, radius, strength]` and `"torch_height"` (66 px up the 2.3 m pieces; `main.gd` `Torch.height`),
+  `"glow_kinds"` (which `glow_<kind>` a floor draws: the Cinder Galleries' `seam`s) and `"glow_light"`, `"clutter"` (chars
+  drawn as a decal on a walkable tile). Clutter (`render_props3d.py`, lit from above, `"light": "above"`; solid ones bake
+  their shadow, as a dungeon has no sun): `CLUTTER_DECALS` roots, rubble, grave slab, weed, salt, bones; `SOLIDS` nest,
+  fallen stone or arch, urns; `STRUCTS` the broken bier (2 tiles); `Floor.clutter` lays them per den, room, run and
+  water's edge (`CLUTTER`, own rng: the floors are unchanged), solids off the way and never closing a path. The Crypts'
+  pools are `tiles/hollow/water.png` (black). No webs (Weatherby) and no coffins (owner, draft 2: `coffin` is kept in
+  `render_props3d.py` for a rework). Shots: `tools/tests/t136_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080,
+  `T136_ONLY`), each floor at its busiest clutter, `t136_<id>.png`.
+
+- Landmark rooms (T137): `tools/gen_dungeon.py` `LANDMARKS` (floor id -> rooms: `rows`, `out` the door's way, `lore`,
+  `torches`, `lights`, `fires`) stamps hand-made rooms as side branches (`place_landmarks`, after the gauntlet, in rock
+  `MIN_WALL` clear, its door's run to the floor `LM_CLEAR` from both stairs; `lock`/`lock_near` keep the later passes off it;
+  rows may turn over the diagonal); `+` the door, `!` an elite (the floor's first kind: `"elite_tiles"`, filed by `world.gd` as
+  a guard), `C` a chest (prop `coffer`, `render_props3d.py`), `=` heaps under bones pieces (`lm_faces` to `lay_walls`); the floor's
+  `"landmarks"` (id, name, lore, rect, chests, roll) and `"torch_at"` (`plan_torch` always lights those). `landmarks.gd`
+  (`main.landmarks`, ticked in `_process`): the banner shows name and lore on walking in, a chest opens beside the hero, a roll
+  from `data/items.gd` `CHESTS` (refills after `floor_respawn`, not saved). `floors.gd` `landmarks_placed`; shots
+  `tools/tests/t137_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080).
+
+- The dungeons' pieces (T107, T107b, draft 3 in the game; T107c sets them in): `render_rocks.py` `tall_cave` (a tall land face
+  with a ragged arch over frame tile 4 running `CAVE_DEEP` back into the hill, its rim broken rock) at both mouths in
+  Saltmere (`gen_world.py` `MOUTHS`); `render_props3d.py` the Warrens' decals `bones` (a small rendered heap, `bone_heap`:
+  `bone_between`, `skull`, ribs, vertebrae), `ash`, `crack` and the prop `bonepile` (a heap ~1.3 m round, solid);
+  `gen_dungeon.py` `bone_piles` stands `WALL_PILES` heaps (`%`, the floors' `"props"`) against room walls, its own rng after
+  the checks; `fetch_textures.py` `crag_faces` (`rock_side`/`rock_top`, the crag blocks' faces).
+
+- T107c (draft 1, 8 samples; T107d renders the set): `tall_cave`'s ends are joined, and `gen_world.py` `MOUTHS` sets it in a
+  hill: chained with the tall land set (`tall_end_l` .. `tall_end_r`, turning north at its east end), the top behind it
+  `'`/`}` (Saltmere's `"impassable_ground"`), crags past its ends, the mill road round its east face. The dungeons' wall kit
+  has `bones_x2`/`bones_y2` (`render_rocks.py` `bone_wall`: a run with a heap of `bone_heap`'s bones in the same render);
+  `gen_dungeon.py` `bone_ends` puts one on every up-screen dead end's end face (`lay_walls` `ends`), `=` under the heap.
+
+- T107d (six drafts; the full set at 32 samples, `tools/mockups/t107d_draft*.png`): the bones pieces of both dungeons
+  (`dwall_warrens_bones_*`, `dwall_hollow_bones_*`, so the Hollow Deep's floors get heaps too). `bone_wall`'s heap is a
+  height field blurred ~12 cm before it is a mesh (no creases or teeth), with big lumps and knobs, one side slumped, a
+  collapsed notch, a wandering foot and sides, and bones spilled past its foot; `bone_heap(big=True)` lays fewer, larger
+  bones (femurs, shins and upper arms at the top of their real size), full-size skulls on top, `ribcage`s, and three tones.
+  A bones piece's crown is broken in `terrace` steps across its run of 2. `tall_cave` (HELD for the gate: the owner's
+  third send-back) has its lip broken in broad ledges, tilted beds, a shoulder and scree left of the mouth, a small stone
+  at each jamb, and columns of 1.2 cm (`sample_path` step) round the arch. Gotcha: never push a face's sheet forward over
+  `rock_layout`'s scans; it buries them and leaves only their crests as shards (draft 3's "low poly glitchy look").
+  `floors.gd`: every `=` tile solid, within 2 of a bones piece.

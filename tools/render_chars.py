@@ -3062,13 +3062,15 @@ ANIMALS["skeleton_rare"] = dict(ANIMALS["skeleton"], growths=[
     ("crust", ["UpperSpine", "LeftClavicle", "RightClavicle"], 3, 0.07, (0.74, 0.69, 0.57), 0.6)])
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
-for _n in TWO_X:
+# T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too
+TWO_X_SELLSWORD = [n for n in CHARS if n.startswith(("hero_sellsword_", "figure_sellsword_", "hero_w_"))]
+for _n in TWO_X + TWO_X_SELLSWORD:
     (CHARS[_n] if _n in CHARS else ANIMALS[_n])["super"] = 2
 
 
 # T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
 GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")],
-          "t149": list(dict.fromkeys(TWO_X))}
+          "t149": list(dict.fromkeys(TWO_X)), "t150a": TWO_X_SELLSWORD}
 
 
 if __name__ == "__main__":

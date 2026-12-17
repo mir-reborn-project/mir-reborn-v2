@@ -23,22 +23,21 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T142, each floor its own shape) has a green CI check,
-  then merge it (never merge a red one). Its draft is `tools/mockups/t142_floors.png` (the Surveyor's REVISE on draft 1
-  fixed in draft 2; its points on light at the way down wait for T146).
+- **Before starting:** check that this session's pull request (#251, T143 set pieces in the Warrens' runs) has a green CI
+  check, then merge it (never merge a red one). Its drafts are `tools/mockups/t143_draft1.png` to `t143_draft6.png` (the
+  owner's "Yes, lighter timber" on draft 2; the Surveyor's light points at the bridges and the beam wait for T146).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T143 Set pieces in the Warrens' runs (rendered one-offs along the Warrens' runs, each floor its own). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T144 Set pieces in the Hollow Deep (T143's way for the Hollow Deep's four floors). One task, then open a pull request and stop.
 
-- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
-  - T150a is in progress on branch `claude/sellsword-card-t150a-2x-e41bby`: no second session.
-
-  - T150b, model Sonnet (once the owner has passed T150a's draft: the owner's message starting the session is that word; beside T150a and T150c):
+- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own (T150a is done and
+  merged, its draft passed: "Yes, render all"):
+  - T150b, model Sonnet (beside T150c):
 
     > Read PLAN.md and do the side card T150b The Ashcaller at 2x (the Ashcaller's eight sets and two figures at 2x). One task, then open a pull request and stop.
 
-  - T150c, model Sonnet (once the owner has passed T150a's draft: the owner's message starting the session is that word; beside T150a and T150b):
+  - T150c, model Sonnet (beside T150b):
 
     > Read PLAN.md and do the side card T150c The Saltbinder at 2x (the Saltbinder's eight sets and two figures at 2x). One task, then open a pull request and stop.
 
@@ -228,7 +227,7 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 Shared rules: [`group_dungeons_character.md`](plan/cards/group_dungeons_character.md)
 
 - [x] **T142** Each floor its own shape
-- [ ] **T143** Set pieces in the Warrens' runs
+- [x] **T143** Set pieces in the Warrens' runs
 - [ ] **T144** Set pieces in the Hollow Deep
 - [ ] **T145** More landmark rooms
 - [ ] **T146** Light and mood below ground
@@ -244,7 +243,7 @@ Shared rules: [`group_dungeons_character.md`](plan/cards/group_dungeons_characte
 Shared rules: [`group_characters_2x.md`](plan/cards/group_characters_2x.md)
 
 - [x] **T149** The townsfolk, monsters and animals at 2x
-- [ ] **T150a** The Sellsword at 2x, and the weapons
+- [x] **T150a** The Sellsword at 2x, and the weapons
 - [ ] **T150b** The Ashcaller at 2x
 - [ ] **T150c** The Saltbinder at 2x
 - [ ] **GATE 16b** the owner plays the dungeons again from a new save

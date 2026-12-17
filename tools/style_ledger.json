@@ -60,15 +60,15 @@
   "verdict": "PASS"
  },
  "sprites/figure_ashcaller_f": {
-  "date": "2026-12-06",
-  "hash": "d3e5431d4edc",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "5a7b7c2454c8",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/figure_ashcaller_m": {
-  "date": "2026-12-06",
-  "hash": "169747cc075f",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "9dc2b7aa642e",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/figure_saltbinder_f": {
@@ -114,51 +114,51 @@
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_bare": {
-  "date": "2026-12-06",
-  "hash": "90bb1ebcee65",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "053a6e4d8467",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_ember": {
-  "date": "2026-12-06",
-  "hash": "a949fe2a4dd8",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "3d081f2befd0",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_leather": {
-  "date": "2026-12-06",
-  "hash": "8a5c873b6a54",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "49539988e3a3",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_f_padded": {
-  "date": "2026-12-06",
-  "hash": "6d6422baf4b5",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "e6eff740de5d",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_bare": {
-  "date": "2026-12-06",
-  "hash": "af7caa152d8f",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "216cae43bc14",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_ember": {
-  "date": "2026-12-06",
-  "hash": "9e9f9233d543",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "e25052aabe7c",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_leather": {
-  "date": "2026-12-06",
-  "hash": "4665ff185a45",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "71d872861b6b",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_ashcaller_m_padded": {
-  "date": "2026-12-06",
-  "hash": "80458390402a",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "503864f9aab0",
+  "note": "T150b: art check PASS at 2x; T150a's draft yes holds (owner: Yes, render all)",
   "verdict": "PASS"
  },
  "sprites/hero_saltbinder_f_bare": {

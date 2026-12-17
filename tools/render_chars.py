@@ -3066,15 +3066,18 @@ TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned
                                                                          "hind", "boar", "hare", "rook"]
 # T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too
 TWO_X_SELLSWORD = [n for n in CHARS if n.startswith(("hero_sellsword_", "figure_sellsword_", "hero_w_"))]
+# T150b: the Ashcaller's eight sets and two start-screen figures (the weapons are T150a's)
+TWO_X_ASHCALLER = [n for n in CHARS if n.startswith(("hero_ashcaller_", "figure_ashcaller_"))]
 # T150c: the Saltbinder's eight sets and two start-screen figures at 2x too (its weapons are T150a's)
 TWO_X_SALTBINDER = [n for n in CHARS if n.startswith(("hero_saltbinder_", "figure_saltbinder_"))]
-for _n in TWO_X + TWO_X_SELLSWORD + TWO_X_SALTBINDER:
+for _n in TWO_X + TWO_X_SELLSWORD + TWO_X_ASHCALLER + TWO_X_SALTBINDER:
     (CHARS[_n] if _n in CHARS else ANIMALS[_n])["super"] = 2
 
 
 # T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
 GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")],
           "t149": list(dict.fromkeys(TWO_X)), "t150a": TWO_X_SELLSWORD,
+          "t150b": TWO_X_ASHCALLER,
           "t150c": TWO_X_SALTBINDER}
 
 

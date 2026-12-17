@@ -3953,8 +3953,10 @@ def coffin(seed, angle=-45):
     root = prop_root("coffin", angle)
     rng, nrng = random.Random(seed * 41 + 19), np.random.default_rng(seed * 41 + 19)
     earth_patch(root, rng, nrng, 1.15, (0.5, 0.5, 0.48))
-    wood = old_timber("coffinwood", (0.6, 0.5, 0.4), 0.3, 0.6, 0.9)
-    pale = old_timber("coffinpale", (0.82, 0.74, 0.62), 0.45, 0.55, 0.5)     # the lid's boards, bleached and dry
+    wood = old_timber("coffinwood", (0.92, 0.79, 0.64), 0.34, 0.8, 0.9)   # (draft 1: flat 36-37%; Weatherby: "a dark box";
+    inside = old_timber("coffininside", (0.5, 0.42, 0.33), 0.3, 0.9, 0.9)  # draft 4: still, so lighter, and its inside boards
+    # rotted grey-brown, not black: the black floor was most of the box's flat share)
+    pale = old_timber("coffinpale", (0.98, 0.9, 0.78), 0.45, 0.8, 0.5)     # the lid's boards, bleached and dry
     dark = flat_mat("coffindark", (0.022, 0.02, 0.018), 1.0)
     iron = flat_mat("coffiniron", (0.05, 0.036, 0.03), 0.7)
     body = bpy.data.objects.new("coffinbody", None)
@@ -3970,7 +3972,7 @@ def coffin(seed, angle=-45):
         ln, ang = math.hypot(x1 - x0, y1 - y0), math.atan2(y1 - y0, x1 - x0)
         nx, ny = (y1 - y0) / ln, -(x1 - x0) / ln
         for k in range(3):
-            if i == burst and k == 2:
+            if i == burst and k >= 1 and seed % 3 != 2 or i == burst and k == 2:   # (draft 4: the side broken open)
                 continue
             push = 0.06 * (k == 1) if i == burst else 0.0
             warp = Matrix.Rotation(ang, 3, "Z") @ Matrix.Rotation(rng.uniform(-0.07, 0.07) + (0.35 if i == burst and k == 1 else 0), 3, "X") \
@@ -3984,13 +3986,16 @@ def coffin(seed, angle=-45):
                 box("nail", (x0 + (x1 - x0) * f + nx * 0.004, y0 + (y1 - y0) * f + ny * 0.004, H * (k + 1) / 3 - 0.03),
                     (0.018, 0.018, 0.018), iron, body)
     inner = [(x * 0.92, y * 0.88, 0.07) for x, y in plan]
-    mesh_obj("coffinhole", inner, [tuple(range(6))[::-1]], [(v[0] * 2, v[1] * 2) for v in inner], dark, body)
-    bone = tinted_mat("bone_coffin", "lambis_shell", (0.72, 0.66, 0.54), 0.8, grey=0.8, stain=0.65, stain_scale=22)
-    skull(body, bone, dark, (-L / 2 + 0.3, rng.uniform(-0.05, 0.05), 0.08), rng.uniform(-0.6, 0.6), 0.0, rng.uniform(-0.8, 0.8))
-    for k in range(4):                         # long bones lying along it, fallen together
-        x = rng.uniform(-0.3, 0.4)
+    mesh_obj("coffinhole", inner, [tuple(range(6))[::-1]], [(v[0] * 2, v[1] * 2) for v in inner], inside, body)
+    for k in range(4):                         # its floor's boards, rotted, gaps between them dark
+        rough_block("floor%d" % k, Vector((0.0, (k - 1.5) * 0.12, 0.075)), (L * 0.84, 0.1, 0.012), inside, body,
+                    seed=seed * 30 + k, bevel=0.004, jit=0.01, cuts=6)
+    bone = tinted_mat("bone_coffin", "lambis_shell", (1.0, 0.93, 0.78), 0.8, grey=0.75, stain=0.45, stain_scale=22)
+    skull(body, bone, dark, (0.05, rng.uniform(-0.06, 0.06), 0.08), rng.uniform(-0.6, 0.6), 0.0, rng.uniform(-0.8, 0.8))   # (draft 2:
+    for k in range(8):                         # in the open half, so it shows) long bones lying along it, fallen together
+        x = rng.uniform(0.1, 0.6)
         bone_between(body, bone, rng, (x - 0.22, rng.uniform(-0.15, 0.15), 0.09), (x + 0.22, rng.uniform(-0.15, 0.15), 0.1), 0.02)
-    for half, (xa, xb) in enumerate(((-L / 2 + 0.03, -0.12), (-0.06, L / 2 - 0.03))):    # the coped lid, broken across
+    for half, (xa, xb) in enumerate(((-L / 2 + 0.03, -0.32), (-0.26, L / 2 - 0.03))):   # (draft 1: the inside shows)    # the coped lid, broken across
         lid = bpy.data.objects.new("lid%d" % half, None)
         bpy.context.scene.collection.objects.link(lid)
         lid.parent = body
@@ -3999,12 +4004,12 @@ def coffin(seed, angle=-45):
             rough_block("lid%d_%d" % (half, side), Vector(((xa + xb) / 2, side * w / 2, 0.0)), (xb - xa - rng.uniform(0, 0.06), w, 0.034),
                         pale, lid, basis=Matrix.Rotation(-side * 0.16, 3, "X") @ Matrix.Rotation(rng.uniform(-0.03, 0.03), 3, "Z"),
                         seed=seed * 200 + half * 2 + side, bevel=0.012, jit=0.012, cuts=6, taper=lambda f: 1.0)
-        if half == 0:
-            lid.location = (0.0, rng.uniform(-0.04, 0.04), H + 0.04)
-            lid.rotation_euler = (0.0, 0.0, rng.uniform(-0.06, 0.06))
+        if half == 0:                          # (draft 3: "a lidded box": slid askew, off one side)
+            lid.location = (-0.22, rng.choice((-1, 1)) * 0.24, H + 0.04)     # (draft 4: wider, the inside shows)
+            lid.rotation_euler = (rng.uniform(-0.08, 0.08), 0.05, rng.uniform(0.4, 0.55) * rng.choice((-1, 1)))
         else:                                  # slid off, leaning on the side opposite the burst one
             sgn = -1 if burst == 1 else 1
-            lid.location = (0.1, sgn * (Ws / 2 + 0.16), 0.26)
+            lid.location = (0.25, sgn * (Ws / 2 + 0.22), 0.24)
             lid.rotation_euler = (sgn * -1.05, 0.06, rng.uniform(-0.1, 0.1))
     fx, fy = plan[burst]                       # the burst board, lying where it fell
     rough_block("fallenboard", Vector((fx * 0.4 + 0.25, fy * 1.9, 0.03)), (0.95, H / 3 - 0.02, 0.032), wood, root,

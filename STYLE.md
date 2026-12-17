@@ -4,13 +4,13 @@ Owner, 2026-12-03: "Some of the renders come out cartoon like and other look lik
 pixel art of the 2000s which is what im going for." The owner approved this guide's board
 (`tools/mockups/style_board.png`, made by `tools/style_board.py`) on 2026-12-03, as drawn, with
 the stall awnings moved to the replace list. Every piece of world art is held to it, `sketch` or
-`final`. PLAN.md's "Style" section says when it is checked.
+`final`. `plan/art.md`'s "Style" section says when it is checked.
 
 ## The target
 
 Pre-rendered like a 2000s Korean MMO: real 3D renders of photographed materials, worn and muted,
 lit by one sun, at real size. Detail comes from the materials (stone grain, thatch, bark, grime),
-never from drawn lines, flat fills or clean shapes. The slice (PLAN.md, passed at Gate 12d) and
+never from drawn lines, flat fills or clean shapes. The slice (`plan/gates.md`, passed at Gate 12d) and
 the board's Yes row are what "right" looks like: the kit's cottage, a tall rock face, the
 rampart, the well, the woodpile, a tree.
 
@@ -40,9 +40,9 @@ rampart, the well, the woodpile, a tree.
    shards, spikes, visible facets or mesh, stripes, noise, or so many breaks the eye finds no rest.
    Real wear is uneven: some faces whole and quiet, a few broken.
 6. **Checked before the owner sees it.** Every draft is shown beside the board's Yes row, and
-   passes the art check and the art lead first (PLAN.md, "Style").
+   passes the art check and the art lead first (`plan/art.md`, "Style").
 
-Characters follow the same rules: regular human proportions (CLAUDE.md's gotchas), real
+Characters follow the same rules: regular human proportions (`.claude/rules/characters.md`'s gotchas), real
 materials, faded cloth. The UI has its own target, the mock-up in `tools/mockups/`
 (`ui_preview.gd`): carved dark stone and gold, not measured here.
 

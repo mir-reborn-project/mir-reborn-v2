@@ -16,7 +16,7 @@ the reviewers): CI measures at 1280x720, and the screen buffers (~3.3 screens of
 screen, so a 2400x1080 phone holds ~21 MB more than the log says. Logic and Saltmere's load time are GREW
 only past NOISE times the baseline: the CI runner alone moved them 1.7-1.8x at T134. It never fails
 (exit 0): the tests fail at the limits; a WARN or GREW is one Parking lot line for the next gate
-(PLAN.md "Reviewers"), never a tuning session.
+("Reviewers" in plan/art.md), never a tuning session.
 """
 import json
 import os
@@ -200,7 +200,7 @@ def report(nums, base, md):
                          f"{len(hist)} records ({hist[0]['card']} → {hist[-1]['card']}); the biggest step: "
                          f"{card} (+{most:.0f} MB).")
     if flags or big:
-        lines.append("To do: one Parking lot line for the next gate (PLAN.md \"Reviewers\"); no tuning in a card.")
+        lines.append("To do: one Parking lot line for the next gate (\"Reviewers\" in plan/art.md); no tuning in a card.")
     return "\n".join(lines) + "\n"
 
 

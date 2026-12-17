@@ -440,7 +440,11 @@ def cmd_check(a):
         if m and m.group(2) in cards and (m.group(1) == "x") != (cards[m.group(2)].state == "done"):
             if a.fix:
                 continue
-            bad.append("%s: PLAN.md's tick disagrees with its Status (check --fix)" % m.group(2))
+            if m.group(1) == " ":    # a side card set its own Status; the main line's finish ticks it here
+                print("  note: %s is done but not yet ticked in PLAN.md (the main line's finish does it)" % m.group(2))
+            else:
+                bad.append("%s: ticked in PLAN.md but its Status is %r (check --fix)" % (
+                    m.group(2), cards[m.group(2)].get("Status")))
     if a.fix:
         sync_ticks(cards)
     for b in bad:
@@ -490,8 +494,9 @@ def add_parking(text, items):
 
 def parse_record(text):
     rows = [l for l in text.split("\n") if re.match(r"^\| 20\d\d-", l)]
-    ticks = [norm(x) for l in re.findall(r"^Tick:(.*)$", text, re.M) for x in re.split(r"[,;]\s*|\s+(?=T\d|GATE)", l)
-             if x.strip()]
+    ids = r"(?:T\d+[a-z]?|GATE \d+[a-z]?)"
+    ticks = [norm(x) for l in re.findall(r"\bTick:\s*(%s(?:[,;]?\s*%s)*)" % (ids, ids), text)
+             for x in re.findall(ids, l)]
     park, on = [], False
     for l in text.split("\n"):
         if l.startswith("Parking lot:"):
@@ -613,7 +618,7 @@ def cmd_finish(a):
             gate = next((x.split()[1] for x in q[i:] if x.startswith("GATE")), "?")
         new_status = "STOPPED %s, held for Gate %s: do not start" % (date, gate)
     budget = c.get("Budget")
-    calls = ("~%s" % a.calls if a.calls else "?") + (" of %s" % budget if a.calls and re.match(r"\d+$", budget) else "")
+    calls = ("~%s" % a.calls.lstrip("~") if a.calls else "?") + (" of %s" % budget if a.calls and re.match(r"\d+$", budget) else "")
     task = a.task or "%s%s" % (c.title, " (side card)" if a.side else "")
     notes = " ".join(x for x in (a.reason, a.notes) if x)
     row = row_for(date, task, status, calls, a.ci, notes)
@@ -641,7 +646,7 @@ def cmd_finish(a):
 
 def cmd_record(a):
     date = a.date or today()
-    row = row_for(date, a.task, a.status.upper(), "~%s" % a.calls if a.calls else "?", a.ci, a.notes)
+    row = row_for(date, a.task, a.status.upper(), "~%s" % a.calls.lstrip("~") if a.calls else "?", a.ci, a.notes)
     side_record(date, a.slug or a.task, row, [norm(t) for t in a.tick], a.parking)
 
 
@@ -656,6 +661,14 @@ def cmd_archive(a):
         sys.exit("PLAN_ARCHIVE.md has no \"## Log (archived rows)\"")
     date = a.date or today()
     blocks = []
+    going = {norm(i) for i in a.ids}
+    for y, c in cards.items():
+        if y in going or c.state == "done":
+            continue
+        named = [x for x in going if x in c.after or fname(x) in c.reads]
+        if named:
+            sys.exit("%s's After: or Read: names %s: edit %s first (drop it there), then archive" % (
+                y, ", ".join(sorted(named)), fname(y)))
     for x in [norm(i) for i in a.ids]:
         c = cards.get(x)
         if not c:

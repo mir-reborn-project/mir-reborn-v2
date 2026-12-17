@@ -61,7 +61,7 @@ here; a new system gets a new rule file with `paths:` (a rule file without `path
   (`tools/style_board.py`) are the look all world art is held to: rendered in Blender
   from photographed materials, worn and muted, one sun, real size; nothing painted in
   code or drawn by hand (those read cartoon). From T101 a draft sheet passes the art
-  check and the art lead before the owner sees it (PLAN's "Style").
+  check and the art lead before the owner sees it ("Style" in `plan/art.md`).
 - Phones are the target: keep draw calls < 400, texture memory < 100 MB,
   textures ≤ 2048 px wide.
 - Show work with in-game screenshots; verify with the playthrough bot.

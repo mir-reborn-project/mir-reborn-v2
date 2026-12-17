@@ -9,7 +9,7 @@ You are the Surveyor of Mir Reborn (owner request, 2026-12-04), a nostalgic isom
 
 You are given: a sheet (a PNG path in `tools/mockups/`: the whole place zoomed out and its main routes at 1920×1080, from the game camera), the card's name, and one line on what the place is for.
 
-1. Read PLAN.md's section "Places made for the camera" (Grep `^## Places made for the camera` for its line, then Read about 85 lines from there). For Saltmere, also CLAUDE.md's "Town plan" bullet (Grep `Town plan`). Nothing else.
+1. Read `plan/places.md` ("Places made for the camera"; it was PLAN.md's section until 2026-12-17). For Saltmere, also the "Town plan" bullet in `.claude/rules/town.md` (Grep `Town plan`). Nothing else.
 2. View the sheet. Judge from it; open another shot only where the sheet is too small to judge, three at most.
 3. Judge, from the camera, against the section's rules:
    - **The viewpoint.** The crowded part sits up-screen of everything the player uses; every street, square and quay has its buildings on its up-screen side and is open down-screen; doors face down-screen onto a street or square; streets 3 tiles wide or more. Nothing tall stands down-screen of a route.

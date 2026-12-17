@@ -25,7 +25,7 @@ here, not to CLAUDE.md.
   being above the camera so nothing gets in the way. A bit like a dock that
   have free space on one side." Built Mir's way: a kit of pieces rendered
   together, placed by hand and judged from in-game shots, never a plan
-  picture (PLAN's "Places made for the camera", T91–T93). The
+  picture ("Places made for the camera" (`plan/places.md`), T91–T93). The
   market must not be symmetrical (owner, after Gate 12d): no mirrored houses,
   stalls or lamps. T92 laid it out from the kit in `tools/town.py`: the quay across
   the screen, the market open to it, the houses up-screen (`tools/mockups/town_view.png`).

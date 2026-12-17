@@ -30,12 +30,12 @@ Superseded designs are kept in the code but never drawn by default:
 `others.py ... others_first_pass` write `*_first_pass.png`. Nothing here
 overwrites a current sheet with an old one.
 
-## The side project's rules (also in PLAN.md, "Side project: effects")
+## The side project's rules (also in `plan/sessions.md`, "Side project: effects")
 
 - An effects session touches only `EFFECTS.md`, `tools/fx/` and
   `tools/mockups/effects_*.png`. It never edits PLAN.md, CLAUDE.md, game code or
   data, and the main line never edits these files, so the two never conflict.
-- Its record is EFFECTS.md's comparison log (section 10), not PLAN.md's Log.
+- Its record is EFFECTS.md's comparison log (section 10), not the plan's Log (`plan/log.md`).
 - CI skips a push that changes only docs and `tools/` (`.github/workflows/build.yml`
   `paths`). So an effects branch never builds or publishes a web build or APK
   over the main line's.

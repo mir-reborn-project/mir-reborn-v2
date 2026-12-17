@@ -86,7 +86,7 @@ here, not to CLAUDE.md.
   The bond repeats every 4 units, so every join meets the same stones, and a stone belongs to the piece holding its left
   end. The cells behind the coping are `'s'` (walkable; the slices sort behind whoever stands there). `town.py`
   `QUAY_WALL` chains them; under the face v 100 is cobbled and v 101 water (`basin` starts at 101). ~1 min a render.
-  `RENDER_DRAFT=1` renders any script's draft at 8 samples (`render_device.samples`, PLAN's "A draft first").
+  `RENDER_DRAFT=1` renders any script's draft at 8 samples (`render_device.samples`, "A draft first" (`plan/art.md`)).
 
 - Rampart (T98, PLAN's "The rampart round the farm"): `render_rocks.py` `RAMPART` (`build_rampart`): a piece is a polyline
   through its tiles' centres; split stakes `PER_TILE` to a tile, every one alike (`stake`, the `SPLIT` section; the owner

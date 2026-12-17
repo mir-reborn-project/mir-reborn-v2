@@ -8,7 +8,7 @@ to the comparison log at the end. **A first pass is in the game** (owner,
 from these designs (the Crypt Keeper is not a game system yet); its textures are
 `fx/`, drawn by `tools/fx/gen_fx.py`.
 
-**A side project** (owner, 2026-12-02; PLAN.md "Side project: effects"): effects
+**A side project** (owner, 2026-12-02; "Side project: effects" in `plan/sessions.md`): effects
 sessions touch only this file, `tools/fx/` (the scripts that draw the
 mock-ups; `bash tools/fx/render_all.sh` redraws them all) and
 `tools/mockups/effects_*.png`. They never edit PLAN.md, CLAUDE.md or the
@@ -187,7 +187,7 @@ each foe the second strike reaches, with no shockwave) and
 `effects_ladder_salt_charm.png` (Salt Charm, Saltbinder, Tithe).
 
 Step 5 is Later's "a distinct animation and effect for the empowered cast"
-(PLAN.md, v0.2: Kill power beyond damage).
+(`plan/later.md`, v0.2: Kill power beyond damage).
 
 ## 5. The rune ring (ours)
 

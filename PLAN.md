@@ -23,21 +23,24 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (the plan split into files, 2026-12-17). It has no
-  check: it changes only `.md` files and `tools/session.py` (CI skips `tools/`). No other pull request is open.
+- **Before starting:** check that this session's pull request (T142, each floor its own shape) has a green CI check,
+  then merge it (never merge a red one). Its draft is `tools/mockups/t142_floors.png` (the Surveyor's REVISE on draft 1
+  fixed in draft 2; its points on light at the way down wait for T146).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T142 Each floor its own shape (a shape of its own for each of the seven floors in `gen_dungeon.py`, keeping their size). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T143 Set pieces in the Warrens' runs (rendered one-offs along the Warrens' runs, each floor its own). One task, then open a pull request and stop.
 
-- **Side cards** ("Side by side", `plan/sessions.md`): T150a is in progress on branch
-  `claude/sellsword-card-t150a-2x-e41bby` (its draft sheet pushed 2026-12-17): no second session. Once the owner
-  has passed its draft, T150b and T150c may start in parallel, each in a session of its own (T148, T149 and T153
-  are done):
+- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
+  - T150a is in progress on branch `claude/sellsword-card-t150a-2x-e41bby`: no second session.
 
-  > Read PLAN.md and do the side card T150b The Ashcaller at 2x (the Ashcaller's eight sets and two figures at 2x). One task, then open a pull request and stop.
+  - T150b, model Sonnet (once the owner has passed T150a's draft: the owner's message starting the session is that word; beside T150a and T150c):
 
-  > Read PLAN.md and do the side card T150c The Saltbinder at 2x (the Saltbinder's eight sets and two figures at 2x). One task, then open a pull request and stop.
+    > Read PLAN.md and do the side card T150b The Ashcaller at 2x (the Ashcaller's eight sets and two figures at 2x). One task, then open a pull request and stop.
+
+  - T150c, model Sonnet (once the owner has passed T150a's draft: the owner's message starting the session is that word; beside T150a and T150b):
+
+    > Read PLAN.md and do the side card T150c The Saltbinder at 2x (the Saltbinder's eight sets and two figures at 2x). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -224,7 +227,7 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 
 Shared rules: [`group_dungeons_character.md`](plan/cards/group_dungeons_character.md)
 
-- [ ] **T142** Each floor its own shape
+- [x] **T142** Each floor its own shape
 - [ ] **T143** Set pieces in the Warrens' runs
 - [ ] **T144** Set pieces in the Hollow Deep
 - [ ] **T145** More landmark rooms

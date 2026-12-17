@@ -231,7 +231,8 @@ func generated_floors() -> void:
 # T143: each Warrens floor's set pieces placed (tools/gen_dungeon.py SET_PIECES: roots, shored runs and a fallen cap,
 # chasms on bridges), every tile under a set piece's solid cells ("_") solid, each bridge's deck walkable over its chasm
 # and the way across it short (the way from the start to `>`, checked above, runs over one where it crosses it).
-const SET_KINDS := {"warrens": ["roots_"], "warrens_2": ["timber_", "beam_"], "warrens_3": ["bridge_"]}
+const SET_KINDS := {"warrens": ["roots_"], "warrens_2": ["timber_", "beam_"], "warrens_3": ["bridge_"],
+	"hollow": ["lintel_", "slabs_"], "hollow_2": ["niche_"], "hollow_3": [], "hollow_4": ["column", "colfall_", "pews_"]}   # T144: the Hollow Deep's
 
 
 func set_pieces_placed(id: String, rows: Array) -> void:
@@ -252,6 +253,15 @@ func set_pieces_placed(id: String, rows: Array) -> void:
 				if not g.astar.is_point_solid(Vector2i(x, y)):
 					bad += 1
 	check(bad == 0, "%s: %d tiles under set pieces' solid cells, %d of them walkable" % [id, under, bad])
+	if id == "hollow_3":      # T144: the Drowned Crypts' coffins (structure K, 2x1 or 1x2), solid
+		var ks := 0
+		var open := 0
+		for y in rows.size():
+			for x in (rows[y] as String).length():
+				if rows[y][x] == "K":
+					ks += 1
+					open += 0 if g.astar.is_point_solid(Vector2i(x, y)) else 1
+		check(ks >= 8 and ks % 2 == 0 and open == 0, "%s: %d coffin tiles, %d of them walkable" % [id, ks, open])
 	for k: Vector2i in rocks:
 		if not (rocks[k] as String).contains("bridge_"):
 			continue
@@ -285,8 +295,9 @@ func walls_laid(id: String, rows: Array, see: bool) -> void:
 			if rock.call(x, y) and (not rock.call(x, y + 1) or not rock.call(x + 1, y)) and not under.has(Vector2i(x, y)):
 				bare += 1
 	var on_floor := 0
-	for t: Vector2i in under:
-		if (not rock.call(t.x, t.y) or not g.astar.is_point_solid(t)) and not planks.has(t):
+	for t: Vector2i in under:     # (T144: a set piece's own floor "_" is its tile too, as world.gd place_rocks keeps it; solid)
+		var own := t.y < rows.size() and t.x < (rows[t.y] as String).length() and (rows[t.y] as String)[t.x] == "_"
+		if (not (rock.call(t.x, t.y) or own) or not g.astar.is_point_solid(t)) and not planks.has(t):
 			on_floor += 1
 	var blocks: int = g.actors.get_children().filter(func(c: Node) -> bool: return "top_cell" in c and not c.is_queued_for_deletion()).size()
 	check(n > 8 and bare == 0 and on_floor == 0 and blocks == 0, "%s: %d wall pieces, %d faces bare, %d walkable tiles under a piece, %d code-drawn blocks" % [id, n, bare, on_floor, blocks])

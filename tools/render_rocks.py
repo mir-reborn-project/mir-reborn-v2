@@ -200,6 +200,8 @@ PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 def nvariants(base):
     if base in EDGES:                                 # T143: a lip's or a drop's variants (RENDER_ONE=1: one, the target)
         return 1 if os.environ.get("RENDER_ONE") else EDGES[base]["n"]
+    if base in SETS and "n" in SETS[base]:            # T144: a column's, a fallen column's, the pews' variants
+        return 1 if os.environ.get("RENDER_ONE") else SETS[base]["n"]
     return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey", "hedge_x",
                                         "hedge_y")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
@@ -3569,7 +3571,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     if edge:
         parts = build_edge(base, EDGES[base], seed)
     elif setp:
-        parts = (build_roots if SETS[base]["kind"] == "roots" else build_bridge)(base, SETS[base], seed)
+        parts = SET_BUILD[SETS[base]["kind"]](base, SETS[base], seed)        # (T144: the Hollow Deep's kinds)
     elif hedge:
         parts = build_hedge(base, HEDGE[base], seed)
     elif base in WALKS:
@@ -3589,6 +3591,10 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         heap_place(parts)
     if CLIFFS.get(base, {}).get("timber"):           # T143: a shored run's timber
         shoring(parts, seed, CLIFFS[base]["timber"])
+    if CLIFFS.get(base, {}).get("dress") == "slabs":   # T144: grave slabs stood against the run
+        stood_slabs(parts, seed)
+    elif CLIFFS.get(base, {}).get("dress") == "niches":   # T144: the Ossuary's niche wall (its bones after the rays)
+        niche_wall(parts, seed)
     allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
                           + ([parts.hedge_bounds] if hedge else []) + ([parts.heap_bounds] if hasattr(parts, "heap") else []))
     sx = allv[:, 0] * PX_PER_M
@@ -3672,10 +3678,13 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
                 if m is not mats.get("wood"):  # (T143: the shoring keeps its timber's colour)
                     grade_stone(m, dw)
         cells = footprint(parts, boulder)
-        make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
+        if not CLIFFS.get(base, {}).get("dress"):     # (T144 drafts 1-3: the roots draped from the lip hung over the slabs
+            make(drape(parts, np.random.default_rng(seed + 11)), mats)   # and the niches as "poles" and "bars")
         make_plants(parts)
         if hasattr(parts, "heap"):     # T107c: after the rays and the stone's grade (the floor's tiles under it are
             bone_wall(parts, seed)     # gen_dungeon.py's impassable ground; the heap keeps bonepile's colours)
+        if hasattr(parts, "niches"):   # T144: the niches' bones, after the rays and the grade
+            niche_bones(parts, seed)
     if os.environ.get("RENDER_GREY"):  # T143: the target panel's shape renders
         grey_scene()
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
@@ -4141,6 +4150,495 @@ def grey_scene():
                 if sl.material is None or not sl.material.name.startswith("holdout"):
                     sl.material = gt if "tint" in o.data.color_attributes else g
 
+# --- T144: set pieces in the Hollow Deep (owner, Gate 16: "Set pieces in runs"; T143's way, gen_dungeon.py SET_PIECES
+# lays them). All `dwall_hollow_<id>` in the wall kit's camera and sun, each floor its own: the Barrow Passage a carved
+# lintel on two jambs over a passage 3 wide (lintel_x3/_y3: walked under, its cells 'o') and grave slabs stood against
+# a run of 4 (slabs_x4/_y4); the Ossuary bone niches in the wall from floor to roof (niche_x4/_y4: a wall of dressed
+# stone built against the run, four tiers of niches packed with long bones ends out and rows of skulls); the Sunken Nave
+# columns down the aisles' edge on the water (column: one rising whole into the dark, one broken off), drums of fallen
+# ones lying in the water (colfall_x4) and drowned pews (pews_y3). Every Hollow floor's near edges break into the black
+# as the Warrens' do (lip_x/_y in the Hollow's stone). The Drowned Crypts' coffins are render_props3d.py's `coffin`.
+SETS.update({"lintel_x3": dict(kind="lintel", line=((-0.5, 0.0), (2.5, 0.0))),
+             "lintel_y3": dict(kind="lintel", line=((0.0, 2.5), (0.0, -0.5))),
+             "column": dict(kind="column", n=2), "colfall_x4": dict(kind="colfall", n=2), "pews_y3": dict(kind="pews", n=2)})
+CLIFFS["slabs_x4"] = dict(path=CLIFFS["run_x4"]["path"], dress="slabs")
+CLIFFS["slabs_y4"] = dict(path=CLIFFS["run_y4"]["path"], dress="slabs")
+CLIFFS["niche_x4"] = dict(path=CLIFFS["run_x4"]["path"], dress="niches")
+CLIFFS["niche_y4"] = dict(path=CLIFFS["run_y4"]["path"], dress="niches")
+JOINS.update({"slabs_x4": JOINS["run_x4"], "niche_x4": JOINS["run_x4"], "slabs_y4": JOINS["run_y4"], "niche_y4": JOINS["run_y4"]})
+JOINS.update({k: (None, None) for k in SETS if k not in JOINS})
+T144_SET = ["lintel_x3", "lintel_y3", "slabs_x4", "slabs_y4", "niche_x4", "niche_y4", "column", "colfall_x4", "pews_y3",
+            "lip_x", "lip_y"]
+T144_NAMES = ["dwall_hollow_" + p for p in T144_SET]
+T144_DRAFT = ["lintel_x3", "slabs_x4", "niche_x4", "column", "colfall_x4", "pews_y3", "lip_x"]
+HOLLOW_STONE = (1.4, 1.38, 1.29)      # dressed stone before the Hollow's grade (cold green-grey once graded); draft 1: the
+#                                       box photo undressed read far darker than the walls' dressed scans
+PEW_PALE = 3.0                         # the pews' timber bleached by the salt water (as T143's "Yes, lighter timber")
+SET_BUILD = {"roots": lambda b, s, seed: build_roots(b, s, seed), "bridge": lambda b, s, seed: build_bridge(b, s, seed),
+             "lintel": lambda b, s, seed: build_lintel(b, s, seed), "column": lambda b, s, seed: build_column(b, s, seed),
+             "colfall": lambda b, s, seed: build_colfall(b, s, seed), "pews": lambda b, s, seed: build_pews(b, s, seed)}
+
+
+def unit_dirs():
+    """World directions of grid +x and +y, and up."""
+    o = world(0.0, 0.0, 0.0, TILE_M)
+    gx, gy = world(1.0, 0.0, 0.0, TILE_M) - o, world(0.0, 1.0, 0.0, TILE_M) - o
+    return gx / np.linalg.norm(gx), gy / np.linalg.norm(gy), np.array([0, 0, 1.0])
+
+
+def stone_tint(base, rng, damp=0.6, fade=None, sunk=False, salt=None, mott=0.13):
+    """tint(V) for worked stone: damp and darker low down, `fade` (z0, z1) going to black up into the dark, `sunk` black
+    under the water's line and slimed dark just over it, `salt` (z0, z1) a pale tide line; mottled so no face is flat."""
+    k0 = rng.uniform(0.9, 1.08)
+    ph = rng.uniform(0, math.tau, 3)
+
+    def f(V):
+        z = V[:, 2]
+        m = 1.0 + mott * np.sin(V[:, 0] * 7.1 + ph[0]) * np.sin(V[:, 1] * 5.3 + ph[1]) + 0.07 * np.sin(z * 11 + ph[2]) \
+            + 0.6 * mott * np.sin(V[:, 0] * 23 + V[:, 1] * 17 + ph[1]) * np.sin(V[:, 1] * 19 - z * 13 + ph[0])
+        k = k0 * m * (damp + (1 - damp) * np.clip(z / 0.7, 0, 1))
+        if fade:
+            k = k * np.clip(1 - (z - fade[0]) / (fade[1] - fade[0]), 0, 1) ** 1.3
+        if sunk:
+            k = k * np.clip((z + 0.12) / 0.16, 0, 1) * np.where(z < 0.3, 0.65 + 0.35 * np.clip(z / 0.3, 0, 1), 1.0)
+        if salt:
+            k = k * (1 + 0.45 * np.clip(1 - np.abs(z - (salt[0] + salt[1]) / 2) / ((salt[1] - salt[0]) / 2), 0, 1))
+        return np.stack([k * base[0], k * base[1], k * base[2], 0 * k], 1)
+    return f
+
+
+def cyl(parts, name, P0, P1, r0, r1, tint, mat="box", sides=20, flutes=0, rough=0.0, rng=None, broken=0.0, cls=None):
+    """A drum or shaft from world P0 to P1, radius r0 to r1, capped at both ends; `flutes` shallow grooves round it,
+    `rough` chipped, `broken` the top cap shattered that deep (m)."""
+    P0, P1 = np.asarray(P0, float), np.asarray(P1, float)
+    ax = P1 - P0
+    L = float(np.linalg.norm(ax))
+    t = ax / L
+    ref = np.array([0, 1.0, 0]) if abs(t[0]) > 0.9 else np.array([1.0, 0, 0])
+    e1 = np.cross(t, ref)
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(t, e1)
+    nz = max(4, int(L / 0.08))
+    ang = np.linspace(0, math.tau, sides, endpoint=False)
+    rng = rng or np.random.default_rng(1)
+    V = []
+    for i in range(nz + 1):
+        f = i / nz
+        r = r0 + (r1 - r0) * f
+        rr = r * (1 - (0.045 * np.clip(np.cos(ang * flutes), 0, 1) ** 2 if flutes else 0)) + rng.normal(0, rough, sides)
+        s = np.full(sides, f * L)
+        if broken and i == nz:
+            s = s - rng.uniform(0, broken, sides)
+        V.append(P0[None, :] + t[None, :] * s[:, None] + rr[:, None] * (np.cos(ang)[:, None] * e1 + np.sin(ang)[:, None] * e2))
+    V = np.concatenate(V)
+    F = [[i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k]
+         for i in range(nz) for k in range(sides)]
+    c0, c1 = len(V), len(V) + 1
+    V = np.vstack([V, P0, P1 - t * broken * 0.6])
+    F += [[c0, (k + 1) % sides, k] for k in range(sides)] + [[c1, nz * sides + k, nz * sides + (k + 1) % sides] for k in range(sides)]
+    uv = np.stack([np.arctan2((V - P0) @ e2, (V - P0) @ e1) * (r0 + r1) * 0.3, (V - P0) @ t * 0.6], 1)
+    parts.add(name, V, F, mat, uv=uv, tint=tint(V) if callable(tint) else np.tile(tint, (len(V), 1)), cls=cls)
+
+
+def incise_ring(parts, rng, c, e1, e2, n, R, name="ring"):
+    """A worn cup-and-ring mark cut in a face: a dark cup at c and rings round it in the plane (e1, e2), the face's normal
+    n; some rings broken off where the stone has flaked."""
+    dark = [0.1, 0.1, 0.1, 0.0]
+    for k, r in enumerate([0.022] + [R * (j + 1) / 2 for j in range(int(rng.integers(1, 3)))]):
+        if k == 0:
+            a = np.linspace(0, math.tau, 9)
+            P = c[None, :] + n * 0.004 + 0.012 * (np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * e2)
+            V, F, uv = tube_mesh(P, np.full(len(P), 0.02), 5)
+        else:
+            a0 = rng.uniform(0, math.tau)
+            a = np.linspace(a0, a0 + math.tau * rng.uniform(0.7, 1.0), 28)
+            P = c[None, :] + n * 0.003 + r * (np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * e2)
+            V, F, uv = tube_mesh(P, np.full(len(P), 0.02), 5)       # (drafts 2-3: cut deeper, so the marks read)
+        parts.add("%s%d" % (name, k), V, F, "box", uv=uv, tint=np.tile(dark, (len(V), 1)))
+
+
+def build_lintel(base, spec, seed):
+    """T144: a carved lintel over a passage 3 wide in the Barrow Passage: two rough-dressed jambs against the rock either
+    side of the way, a long stone across them at ~2.1 m, its face toward the camera cut with a worn border and cup-and-ring
+    marks, packing stones on it fading into the dark, stone fallen at a jamb's foot. Walked under: its cells 'o'."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    (ax, ay), (bx, by) = spec["line"]
+    A, B = np.array([ax, ay], float), np.array([bx, by], float)
+    L = float(np.linalg.norm(B - A))
+    d = (B - A) / L
+    across = np.array([-d[1], d[0]])
+    U = parts.unit
+    wp = lambda g, z=0.0: world(g[0], g[1], z, TILE_M)
+    tdir = wp(A + d) - wp(A)
+    tdir /= np.linalg.norm(tdir)
+    ndir = wp(A + across) - wp(A)
+    ndir /= np.linalg.norm(ndir)
+    up = np.array([0, 0, 1.0])
+    JW, JD, HT, LH, LD = 0.5, 0.56, 2.0, 0.6, 0.64         # (draft 2: heavier, lighter, so it stands off the rock)
+    lift = 1.35
+    for k, g in enumerate((A - d * (JW / 2 + 0.02) / U, B + d * (JW / 2 + 0.02) / U)):
+        block(parts, rng, "jamb%d" % k, wp(g, -0.05), up, tdir, ndir, 0.0, HT + 0.05, -JW / 2, JW / 2, -JD / 2, JD / 2,
+              stone_tint([v * lift for v in HOLLOW_STONE], rng, 0.55, fade=(2.4, 3.4), mott=0.3), mat="box", chamf=0.06, chip=0.07, rough=0.012,
+              cracks=(1,), ends=0.03, step=0.08, chips_m=6.0)
+    s0, s1 = -(JW + 0.12), L * U + JW + 0.12
+    o = wp(A, HT)
+    block(parts, rng, "lintel", o, tdir, ndir, up, s0, s1, -LD / 2, LD / 2, 0.0, LH,
+          stone_tint([v * lift for v in HOLLOW_STONE], rng, 0.9, fade=(2.6, 3.2), mott=0.3), mat="box", chamf=0.07, chip=0.08, rough=0.014, sag=0.025,
+          cracks=(0,), ends=0.05, step=0.08, chips_m=6.0)
+    face = o + ndir * (LD / 2)
+    dark = [0.09, 0.09, 0.09, 0.0]
+    for zb in (0.075, LH - 0.075):                  # the worn border, broken where the face has flaked
+        a = s0 + 0.18
+        while a < s1 - 0.25:
+            ln = rng.uniform(0.4, 1.3)
+            b = min(a + ln, s1 - 0.18)
+            if rng.random() < 0.8:
+                block(parts, rng, "border", face + up * zb + tdir * a, tdir, ndir, up, 0.0, b - a, -0.004, 0.006, -0.011, 0.011,
+                      dark, mat="box", chamf=0.003, chip=0.0, rough=0.002, ends=0.01, step=0.05)
+            a = b + rng.uniform(0.05, 0.2)
+    n_marks = 5
+    for k in range(n_marks):                        # cup-and-ring marks along it
+        s = s0 + (s1 - s0) * (k + 0.5 + rng.uniform(-0.15, 0.15)) / n_marks
+        incise_ring(parts, rng, face + tdir * s + up * (LH / 2 + rng.uniform(-0.03, 0.03)), tdir, up, ndir,
+                    rng.uniform(0.11, 0.15), "mark%d" % k)
+    for k in range(int(rng.integers(5, 9))):        # packing stones on it, into the dark
+        s = rng.uniform(s0 + 0.1, s1 - 0.1)
+        stone(parts, rng, o + tdir * s + ndir * rng.uniform(-0.2, 0.15) + up * LH, rng.uniform(0.12, 0.26),
+              tint=[0.3] * 3)
+    for k in range(int(rng.integers(3, 6))):        # fallen at a jamb's foot
+        g = (A if rng.random() < 0.5 else B) + across * rng.uniform(0.15, 0.6) + d * rng.uniform(-0.1, 0.1)
+        stone(parts, rng, wp(g), rng.uniform(0.07, 0.2))
+    cells = {}
+    for k in range(int(round(L))):
+        c = A + (B - A) * (k + 0.5) / L
+        cells[(int(round(c[0])), int(round(c[1])))] = "o"
+    parts.ramp_cells = cells
+    return parts
+
+
+def build_column(base, spec, seed):
+    """T144: a column of the Sunken Nave on its tile at the aisle's edge: a square plinth, a moulded base, fluted drums
+    set a little out of true, a pale tide line of salt; variant 0 whole, rising into the dark (black from ~2.6 m), variant 1
+    broken off at ~2.3 m, its top shattered and its pieces at its foot."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    gx, gy, up = unit_dirs()
+    c = world(0.0, 0.0, 0.0, TILE_M)
+    broken = (seed - zlib.crc32(("dwall_hollow_" + base).encode())) & 0xFFFF != 0     # variant 0 whole, the others broken off
+    fade = (2.7, 4.2)                                    # (draft 4: flat 47%, the black over it was most of that)
+    st = lambda: stone_tint(HOLLOW_STONE, rng, 0.5, fade=fade, salt=(0.3, 0.55))
+    sc = lambda: column_tint(st(), c, rng)
+    block(parts, rng, "plinth", c - up * 0.05, up, gx, gy, 0.0, 0.34, -0.47, 0.47, -0.47, 0.47, st(), mat="box", chamf=0.05,
+          chip=0.06, rough=0.01, cracks=(0,), ends=0.02, step=0.08)
+    cyl(parts, "torus0", c + up * 0.29, c + up * 0.4, 0.42, 0.4, sc(), sides=24, rough=0.006, rng=rng)
+    cyl(parts, "torus1", c + up * 0.4, c + up * 0.5, 0.37, 0.34, sc(), sides=24, rough=0.006, rng=rng)
+    z, top = 0.5, (rng.uniform(2.1, 2.6) if broken else 4.4)
+    k = 0
+    while z < top - 0.05:
+        h = min(rng.uniform(0.55, 0.78), top - z)
+        off = (gx * rng.uniform(-0.015, 0.015) + gy * rng.uniform(-0.015, 0.015)) * (k > 0)
+        last = z + h >= top - 0.05
+        cyl(parts, "drum%d" % k, c + off + up * (z + 0.006), c + off + up * (z + h), 0.3 - 0.012 * z / 4, 0.3 - 0.012 * (z + h) / 4,
+            sc(), sides=48, flutes=16, rough=0.004, rng=rng, broken=(rng.uniform(0.12, 0.3) if broken and last else 0.0))
+        z += h
+        k += 1
+    if broken:
+        for j in range(int(rng.integers(6, 10))):        # its pieces at its foot
+            a = rng.uniform(0, math.tau)
+            r = rng.uniform(0.55, 1.2)
+            stone(parts, rng, c + (gx * math.cos(a) + gy * math.sin(a)) * r, rng.uniform(0.08, 0.26),
+                  tint=[x * 0.85 for x in HOLLOW_STONE])
+    parts.ramp_cells = {(0, 0): "#"}
+    return parts
+
+
+def build_colfall(base, spec, seed):
+    """T144: a fallen column lying in the Sunken Nave's water along grid x over 4 tiles: three or four of its drums and
+    its capital come apart where they struck, half sunk, black under the water's line, slimed just over it."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    gx, gy, up = unit_dirs()
+    s = rng.uniform(-0.35, -0.15)
+    k = 0
+    while s < 3.2:
+        h = rng.uniform(0.35, 0.9)
+        r = rng.uniform(0.2, 0.31)
+        yaw = rng.uniform(0.35, 0.9) * rng.choice((-1, 1))     # (draft 2: turned so their round ends face the camera)
+        t = gx * math.cos(yaw) + gy * math.sin(yaw)
+        mid = world(s + h / 2 / 1.05, rng.uniform(-0.12, 0.12), 0.0, TILE_M)
+        zc = rng.uniform(-0.05, 0.12)
+        tilt = up * rng.uniform(-0.08, 0.08)
+        if rng.random() < 0.25:                      # one stood on end where it fell
+            t, tilt = up * 0.95 + t * 0.3, 0 * up
+        cyl(parts, "drum%d" % k, mid - t * h / 2 + up * (zc - 0.1 * r) - tilt, mid + t * h / 2 + up * zc + tilt, r, r * 0.97,
+            stone_tint(HOLLOW_STONE, rng, 1.0, sunk=True, mott=0.25), sides=40, flutes=16, rough=0.008, rng=rng,
+            broken=rng.uniform(0.08, 0.2) if rng.random() < 0.3 else 0.0)     # (draft 2: "squared": round ends showing)
+        for j in range(int(rng.integers(1, 4))):     # chips off its broken ends
+            stone(parts, rng, mid + t * rng.choice((-1, 1)) * h * 0.6 + gy * rng.uniform(-0.3, 0.3), rng.uniform(0.06, 0.15),
+                  tint=[x * 0.8 for x in HOLLOW_STONE])
+        s += h / 1.05 + rng.uniform(0.15, 0.6)
+        k += 1
+    cap = world(rng.uniform(1.2, 2.0), rng.choice((-0.55, 0.55)), 0.0, TILE_M)   # its capital, tipped over beside the drums
+    a = rng.uniform(0, math.tau)
+    t = gx * math.cos(a) + gy * math.sin(a)
+    block(parts, rng, "capital", cap - up * 0.2, t, np.cross(up, t), up, -0.36, 0.36, -0.36, 0.36, 0.0, 0.42,
+          stone_tint(HOLLOW_STONE, rng, 1.0, sunk=True), mat="box", chamf=0.06, chip=0.08, rough=0.01, cracks=(0,), step=0.08)
+    parts.ramp_cells = {(i, 0): "#" for i in range(4)}
+    return parts
+
+
+def lift_tops(inner, base):
+    """T144 draft 4: a pew's tint with its seat and top edges lifted (z over ~0.38 m) and the part under the water's line a
+    mottled dark, never one flat black."""
+    def f(V):
+        out = inner(V)
+        z = V[:, 2]
+        lift = 1 + 0.5 * np.clip((z - 0.38) / 0.25, 0, 1)
+        floor = 0.16 * (1 + 0.4 * np.sin(V[:, 0] * 31 + V[:, 1] * 27) * np.sin(V[:, 1] * 13 - z * 17))
+        out[:, :3] = np.maximum(out[:, :3] * lift[:, None], floor[:, None] * np.asarray(base[:3])[None, :])
+        return out
+    return f
+
+
+def column_tint(inner, c, rng):
+    """T144 draft 4 (Weatherby: "one flat dark tone", flat 47%): a drum's tint with water streaks down it, green damp low
+    on one side, and its flutes' ridges lit, their grooves dark (by each vertex's radius against the drum's median)."""
+    ph = rng.uniform(0, math.tau, 3)
+
+    def f(V):
+        out = inner(V)
+        d = V[:, :2] - np.asarray(c[:2])[None, :]
+        r = np.hypot(d[:, 0], d[:, 1])
+        a = np.arctan2(d[:, 1], d[:, 0])
+        z = V[:, 2]
+        ridge = np.clip(1 + 9 * (r / max(float(np.median(r)), 1e-3) - 1), 0.7, 1.3)
+        st = np.sin(a * 9 + ph[0]) + 0.7 * np.sin(a * 23 + ph[1] + z * 0.8) + 0.5 * np.sin(a * 41 + ph[2])
+        streak = 1 - 0.35 * np.clip((st - 0.6) / 1.6, 0, 1) * np.clip(1.4 - z / 3.0, 0.3, 1)
+        out[:, :3] *= (ridge * streak)[:, None]
+        moss = np.clip(1 - (z - 0.35) / 0.8, 0, 1) * np.clip(0.5 + 0.5 * np.sin(a * 2 + ph[1]), 0, 1)
+        out[:, 0] *= 1 - 0.25 * moss
+        out[:, 2] *= 1 - 0.35 * moss
+        return out
+    return f
+
+
+def build_pews(base, spec, seed):
+    """T144: three pews of the Sunken Nave drowned where they stood, across the nave (along grid y over 3 tiles): seat,
+    back and end boards of dark old timber, each sunk and listing its own way, one broken in two; black under the water's
+    line, slimed just over it."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    gx, gy, up = unit_dirs()
+    base_t = [v * PEW_PALE for v in TIMBER_TINT]
+    for k, px in enumerate((0.05, 0.95, 1.85)):
+        if rng.random() < 0.12:
+            continue
+        sink = rng.uniform(0.0, 0.12)            # (draft 1, Weatherby: "pews: nothing", sunk out of sight)
+        roll, pitch = rng.uniform(0.1, 0.3) * rng.choice((-1, 1)), rng.uniform(-0.09, 0.09)   # (draft 3: "straight, parallel")
+        t = gy + up * pitch
+        t /= np.linalg.norm(t)
+        e1 = gx * math.cos(roll) + up * math.sin(roll)
+        e2 = np.cross(t, e1)
+        if e2[2] < 0:
+            e2 = -e2
+        o = world(px, -0.45, 0.0, TILE_M) - up * sink
+        L = 3.0 + rng.uniform(-0.15, 0.05)
+        brk = rng.random() < 0.35
+        bt = [v * rng.uniform(0.75, 1.15) for v in base_t]
+        tn = lift_tops(stone_tint(bt, rng, 1.0, sunk=True, mott=0.4), bt)   # (draft 1: flat 59%; draft 4, Weatherby: lift the
+        #                                                                     seats and top edges over the black waterline)
+        for j, (a0, a1) in enumerate(((0.0, L * 0.47), (L * 0.53, L)) if brk else ((0.0, L),)):
+            dz = -0.08 * j if brk else 0.0
+            block(parts, rng, "seat%d_%d" % (k, j), o + e2 * (0.45 + dz), t, e1, e2, a0, a1, -0.19, 0.19, 0.0, 0.05, tn,
+                  mat="wood", chamf=0.012, chip=0.05, rough=0.006, sag=0.08, cracks=(0,), ends=0.04, step=0.1)
+        if rng.random() < 0.85:
+            block(parts, rng, "back%d" % k, o - e1 * 0.2 + e2 * 0.6, t, e1, e2, 0.05, L - 0.05 - rng.uniform(0, 0.6), -0.02, 0.02,
+                  0.0, 0.42, tn, mat="wood", chamf=0.008, chip=0.03, rough=0.004, cracks=(0,), ends=0.04, step=0.1)
+        for j, a in enumerate((0.05, L / 2, L - 0.05)):    # the end boards and the middle leg
+            block(parts, rng, "end%d_%d" % (k, j), o + t * a, e2, e1, t, -0.1, 1.0 if j != 1 else 0.47, -0.22, 0.22, -0.03, 0.03,
+                  tn, mat="wood", chamf=0.01, chip=0.03, rough=0.004, cracks=(), ends=0.03, step=0.1)
+    parts.ramp_cells = {(i, j): "#" for i in range(2) for j in range(3)}
+    return parts
+
+
+def stood_slabs(parts, seed):
+    """T144: grave slabs of the Barrow Passage stood against a run of 4 (parts.base): three or four worn stones 1.2-1.8 m
+    tall leaning back on the rock, their faces cut with a worn border and a ring, damp and mossed low; one snapped, its
+    top lying at its foot."""
+    rng = np.random.default_rng(seed + 144)
+    P, N, _ = parts.base
+    A, B = np.asarray(P[0], float), np.asarray(P[-1], float)
+    n = np.asarray(N[len(N) // 2], float)
+    n /= np.linalg.norm(n)
+    U = parts.unit
+    w = lambda f, out_m, z=0.0: world(*(A + (B - A) * f + n * out_m / U), z, TILE_M)
+    tdir = w(1, 0) - w(0, 0)
+    L = float(np.linalg.norm(tdir))
+    tdir /= L
+    ndir = w(0, 1) - w(0, 0)
+    ndir /= np.linalg.norm(ndir)
+    up = np.array([0, 0, 1.0])
+    fs = sorted(rng.uniform(0.08, 0.92, 4)) if rng.random() < 0.5 else sorted(rng.uniform(0.1, 0.9, 3))
+    fs = [f for i, f in enumerate(fs) if i == 0 or f - fs[i - 1] > 0.17]
+    snap = int(rng.integers(0, len(fs)))
+    for i, f in enumerate(fs):
+        H = rng.uniform(1.2, 1.8) * (0.55 if i == snap else 1.0)
+        W, T = rng.uniform(0.68, 0.92), rng.uniform(0.17, 0.25)       # (draft 1: read as stakes)
+        lean = rng.uniform(0.08, 0.18)
+        t = up * math.cos(lean) - ndir * math.sin(lean)
+        yaw = rng.uniform(0.18, 0.4) * rng.choice((-1, 1))
+        e1 = tdir * math.cos(yaw) + ndir * math.sin(yaw)
+        e1 /= np.linalg.norm(e1)
+        e2 = np.cross(t, e1)
+        if e2 @ ndir < 0:
+            e2 = -e2
+        foot = w(f, SLAB_OUT + H * math.sin(lean), -0.06)     # (draft 3: at 0.35 m the face's stones buried all but their edges)
+        tint = stone_tint((1.6, 1.62, 1.5), rng, 0.6, mott=0.18)   # (drafts 1-2: dark as the wall, only their edges read)
+        block(parts, rng, "slab%d" % i, foot, t, e1, e2, 0.0, H, -W / 2, W / 2, 0.0, T, tint, mat="box", cls="body",
+              chamf=0.04, chip=0.07, rough=0.01, bulge={1: 0.012}, cracks=(), ends=0.06, step=0.08, chips_m=5.0)
+        fc = foot + e2 * (T + 0.003)
+        dark = [0.08, 0.08, 0.08, 0.0]
+        for a0, a1, b in ((0.1, H - 0.12, -W / 2 + 0.07), (0.1, H - 0.12, W / 2 - 0.07)):     # the border, up its sides
+            if rng.random() < 0.0:                    # (draft 2: the dark side borders read as posts)
+                block(parts, rng, "bord", fc + e1 * b, t, e1, e2, a0, a1 * rng.uniform(0.7, 1.0), -0.009, 0.009, -0.004, 0.005,
+                      dark, mat="box", chamf=0.003, chip=0.0, rough=0.002, ends=0.01, step=0.05)
+        if i != snap:
+            incise_ring(parts, rng, fc + t * H * 0.66, e1, t, e2, rng.uniform(0.08, 0.12), "ring%d" % i)
+        else:                                       # its top, lying at its foot
+            g = w(f + rng.uniform(-0.05, 0.05), SLAB_OUT + H * 0.2 + 0.6, 0.0)
+            a = rng.uniform(-0.5, 0.5)
+            tt = tdir * math.cos(a) + ndir * math.sin(a)
+            block(parts, rng, "slabtop%d" % i, g, tt, np.cross(up, tt), up, -0.45, 0.45, -W / 2, W / 2, -0.03, T,
+                  tint, mat="box", cls="body", chamf=0.04, chip=0.08, rough=0.01, ends=0.08, step=0.08)
+        for k in range(int(rng.integers(5, 9))):     # grit, chips and fallen stone at its foot
+            stone(parts, rng, foot + ndir * rng.uniform(0.0, 0.3) + tdir * rng.uniform(-0.4, 0.4), rng.uniform(0.04, 0.1))
+
+
+NICHE = dict(tiers=4, z0=0.3, h=0.38, course=0.12, w=0.6, front=0.78, back=0.38, deep=-0.45)   # (draft 3: built out in
+SLAB_OUT = 0.78          # front of the face's stones, which stand ~0.5 m out and buried all but the piers' and slabs' edges)
+
+
+def niche_wall(parts, seed):
+    """T144: the Ossuary's bone niches, a wall of dressed stone built against a run of 4 (parts.base) from floor to roof:
+    a plinth, four tiers of niches between piers under long shelf stones, the highest tier broken and going into the
+    dark; each niche's back black. Its bones are niche_bones' (after the rays)."""
+    rng = np.random.default_rng(seed + 145)
+    P, N, _ = parts.base
+    A, B = np.asarray(P[0], float), np.asarray(P[-1], float)
+    n = np.asarray(N[len(N) // 2], float)
+    n /= np.linalg.norm(n)
+    U = parts.unit
+    w = lambda f, out_m, z=0.0: world(*(A + (B - A) * f + n * out_m / U), z, TILE_M)
+    tdir = w(1, 0) - w(0, 0)
+    L = float(np.linalg.norm(tdir))
+    tdir /= L
+    ndir = w(0, 1) - w(0, 0)
+    ndir /= np.linalg.norm(ndir)
+    up = np.array([0, 0, 1.0])
+    k = NICHE
+    o = w(0, 0)
+    fade = (1.45, 2.3)      # (draft 4: the top tier into the dark, its caps no longer flat green boxes)
+    st = lambda d=0.5: stone_tint((1.05, 1.03, 0.96), rng, d, fade=fade, mott=0.2)    # (draft 2: "a cage", lighter)
+    block(parts, rng, "plinth", o, tdir, ndir, up, 0.02, L - 0.02, k["deep"], k["front"] + 0.05, -0.05, k["z0"], st(0.4),
+          mat="box", cls="body", chamf=0.03, chip=0.05, rough=0.008, cracks=(0,), ends=0.03, step=0.08)
+    nw = int((L - 0.2) / (k["w"] + 0.2))
+    pw = (L - nw * k["w"]) / (nw + 1)
+    parts.niches = []
+    for tier in range(k["tiers"]):
+        z0 = k["z0"] + tier * (k["h"] + k["course"])
+        top = tier == k["tiers"] - 1
+        for j in range(nw + 1):                      # the piers
+            s = pw / 2 + j * (k["w"] + pw)
+            if tier >= 2 and rng.random() < 0.2:      # (draft 2: a broken outline, piers fallen from the upper tiers)
+                continue
+            hh = k["h"] * (rng.uniform(0.5, 1.0) if top and rng.random() < 0.6 else 1.0)
+            block(parts, rng, "pier", o + tdir * s + up * z0, up, tdir, ndir, 0.0, hh, -pw / 2, pw / 2, k["deep"], k["front"],
+                  st(), mat="box", cls="body", chamf=0.025, chip=0.04, rough=0.006, ends=0.01, step=0.06)
+        for j in range(nw):                          # the niches' black backs
+            s = pw + j * (k["w"] + pw)
+            block(parts, rng, "back", o + tdir * s + up * z0, tdir, ndir, up, 0.0, k["w"], k["deep"], k["back"], 0.0, k["h"],
+                  [0.03, 0.03, 0.03, 0.0], mat="box", chamf=0.01, chip=0.0, rough=0.004, step=0.1)
+            if not (top and rng.random() < 0.3):
+                parts.niches.append((o + tdir * (s + k["w"] / 2) + up * z0, tier))
+        zc = z0 + k["h"]                             # the shelf stones over them, in lengths, set unevenly
+        if top:
+            continue
+        s = 0.0
+        while s < L - 0.05:
+            ln = min(rng.uniform(0.9, 1.6), L - s)
+            if tier and rng.random() < 0.15:          # (draft 1: a shelf stone fallen out)
+                s += ln
+                continue
+            block(parts, rng, "shelf", o + tdir * s + up * (zc + rng.uniform(-0.01, 0.01)), tdir, ndir, up, 0.005, ln - 0.005,
+                  k["deep"], k["front"] + rng.uniform(0.02, 0.06), 0.0, k["course"], st(0.7), mat="box", cls="body",
+                  chamf=0.02, chip=0.045, rough=0.006, cracks=(0,) if rng.random() < 0.3 else (), ends=0.02, step=0.06)
+            s += ln
+    parts.niche_frame = (tdir, ndir)
+    for j in range(int(rng.integers(4, 8))):         # fallen from the top tier
+        stone(parts, rng, w(rng.uniform(0.05, 0.95), k["front"] + rng.uniform(0.05, 0.5)), rng.uniform(0.05, 0.14))
+
+
+def niche_bones(parts, seed):
+    """T144: the bones in niche_wall's niches, laid as an ossuary's are: long bones in rows ends out, two or three layers,
+    a row of skulls on them looking out, a layer of long bones over the skulls; a niche or two fallen in or half empty.
+    render_props3d.py's bones (T107b), dirtied to the floor's tone; after the rays, so none of it is solid."""
+    import random
+    import render_props3d as props3d
+    rng, nrng = random.Random(seed + 146), np.random.default_rng(seed + 146)
+    tdir, ndir = parts.niche_frame
+    k = NICHE
+    root = props3d.prop_root("niches", 0)
+    bone = props3d.tinted_mat("bone_niche", "lambis_shell", (0.92, 0.86, 0.72), 0.8, grey=0.8, stain=0.55, stain_scale=22)
+    old = props3d.tinted_mat("bone_niche_old", "lambis_shell", (0.5, 0.45, 0.36), 0.8, grey=0.75, stain=0.65, stain_scale=22)
+    dark = props3d.flat_mat("socket", (0.018, 0.015, 0.012), 1.0)
+    yaw = math.atan2(ndir[1], ndir[0])
+    if parts.niches:                                 # (draft 1: spilled out onto the floor at its foot)
+        c0, c1 = parts.niches[0][0], parts.niches[-1][0]
+        for j in range(rng.randint(8, 13)):
+            f = rng.random()
+            p = c0 + (c1 - c0) * f
+            p = np.array([p[0], p[1], 0.02]) + ndir * rng.uniform(0.42, 0.95)
+            a = rng.uniform(0, math.tau)
+            props3d.bone_between(root, old, rng, tuple(p), tuple(p + np.array([math.cos(a), math.sin(a), 0.0]) * rng.uniform(0.3, 0.44)), 0.019)
+        for j in range(rng.randint(1, 3)):
+            p = c0 + (c1 - c0) * rng.random()
+            props3d.skull(root, bone, dark, (p[0] + ndir[0] * 0.6, p[1] + ndir[1] * 0.6, 0.0), rng.uniform(0, 6.28), 0.0, rng.uniform(-0.5, 0.5))
+    for c, tier in parts.niches:
+        mat = lambda: old if rng.random() < 0.35 + 0.3 * (tier == 3) else bone
+        if rng.random() < 0.25:                      # fallen in: a slumped few
+            for j in range(rng.randint(2, 5)):
+                a = c + tdir * rng.uniform(-0.25, 0.25) + ndir * (k["back"] + 0.03) + np.array([0, 0, 0.03])
+                props3d.bone_between(root, mat(), rng, tuple(a), tuple(a + ndir * 0.35 + tdir * rng.uniform(-0.15, 0.15)
+                                                                   + np.array([0, 0, rng.uniform(-0.02, 0.08)])), 0.019)
+            continue
+        z = 0.025
+        for layer in range(rng.randint(2, 3)):       # long bones, ends out
+            m = 6 if layer % 2 == 0 else 5
+            for j in range(m):
+                a = (j + 0.5) / m - 0.5
+                p = c + tdir * a * (k["w"] - 0.08) + np.array([0, 0, z])
+                L = rng.uniform(0.36, 0.46)
+                p0 = p + ndir * (k["back"] + 0.02)
+                props3d.bone_between(root, mat(), rng, tuple(p0), tuple(p0 + ndir * L + np.array([0, 0, rng.uniform(-0.01, 0.01)])),
+                                     rng.uniform(0.016, 0.021))
+            z += 0.042
+        ns = rng.choice((2, 3, 3))
+        for j in range(ns):                          # the skulls, looking out
+            if rng.random() < 0.1:
+                continue
+            a = (j + 0.5) / ns - 0.5
+            at = c + tdir * a * (k["w"] - 0.18) + ndir * (k["front"] - 0.12) + np.array([0, 0, z])
+            props3d.skull(root, mat(), dark, tuple(at), yaw + rng.uniform(-0.3, 0.3), rng.uniform(-0.1, 0.15), rng.uniform(-0.12, 0.12),
+                          s=rng.uniform(0.95, 1.08))
+        if z + 0.16 < k["h"] - 0.04 and rng.random() < 0.7:
+            for j in range(5):                       # a layer over the skulls
+                a = (j + 0.5) / 5 - 0.5
+                p = c + tdir * a * (k["w"] - 0.1) + np.array([0, 0, z + 0.16])
+                p0 = p + ndir * (k["back"] + 0.02)
+                props3d.bone_between(root, mat(), rng, tuple(p0), tuple(p0 + ndir * rng.uniform(0.34, 0.42)), rng.uniform(0.015, 0.019))
+
+
 
 def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
@@ -4233,6 +4731,8 @@ if __name__ == "__main__":
         req = req or [n for n in DW_NAMES if "--dwall-draft" not in sys.argv or base_of(n) in ("run_x4", "corner_out", "end_r")]
     if "--t143" in sys.argv or "--t143-draft" in sys.argv:              # T143: the Warrens' set pieces (and doors)
         req = req or ["dwall_warrens_" + p for p in (T143_DRAFT if "--t143-draft" in sys.argv else T143_SET)]
+    if "--t144" in sys.argv or "--t144-draft" in sys.argv:              # T144: the Hollow Deep's set pieces and lips
+        req = req or ["dwall_hollow_" + p for p in (T144_DRAFT if "--t144-draft" in sys.argv else T144_SET)]
     if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS or a in HEDGE for a in req):   # T97, T98, T100, T105:
         dims = {k: None for k in SCANS}                                                            # no scans
         if any(a in HEDGE for a in req):

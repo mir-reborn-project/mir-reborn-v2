@@ -118,3 +118,16 @@ here, not to CLAUDE.md.
   beams in place of a run of 4 with floor in front, their solid cells on the floor `SET_SOLID` `_`). The Warrens' doors are
   graded `DOOR_GREY` toward grey (T134's note). `floors.gd` `set_pieces_placed`; shots `tools/tests/t143_shots.gd` (not in
   `run_all.sh`). `gym_dwall.py` reads each dungeon's anchors from its own dir.
+
+- Set pieces in the Hollow Deep (T144): `render_rocks.py` `SETS` `lintel_x3`/`_y3` (jambs and a carved lintel with
+  cup-and-ring marks over a run 3 wide, cells `'o'`; `gen_dungeon.py` puts a torch beside it), `column` (2 variants: whole,
+  fading to black from 2.4 m, and broken), `colfall_x4` (drums down in the water), `pews_y3` (three drowned pews, listing);
+  `CLIFFS` `slabs_x4`/`_y4` (`stood_slabs`: grave slabs stood `SLAB_OUT` 0.78 m out from a run, one snapped) and
+  `niche_x4`/`_y4` (`niche_wall`/`niche_bones`: `NICHE`'s four tiers of niches, ossuary bones laid ends out); a `dress`
+  piece gets no `drape`; `--t144`/`--t144-draft`. `render_props3d.py` `coffin` reworked (boards, a broken coped lid slid
+  askew, bones inside; `coffin2x1`/`coffin1x2`, the Crypts' structure `K`, `coffins()`) and `salt_decal` (crust plates).
+  `gen_dungeon.py`: slabs and niches replace a run of 4 (`SET_DEEP`), never within 3 of a `corner_out` (its rock is drawn
+  over them); `nave_pieces` stands columns on the aisles' water edge; every generated floor has `"lips"`.
+  Gotcha (T144): pieces that overlap took turns in front column by column, 2-px slivers of one over the other that read
+  as "bars" and "poles"; `world.gd` `add_building(grid)` lays a generated floor's wall pieces on one 16-px screen grid,
+  and `place_rocks` keeps a piece's `_` cells as its own (it sorts by its dressing's front). Shots `t144_shots.gd`.

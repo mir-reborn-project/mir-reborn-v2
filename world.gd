@@ -1417,7 +1417,9 @@ func place_rocks() -> void:
 				continue
 			if trim:
 				var ch: String = (trows[t.y] as String)[t.x] if t.x < (trows[t.y] as String).length() else " "
-				if ch != " " and not tbdefs.has(ch):
+				# T144: and its set-piece floor ("_", tools/gen_dungeon.py SET_SOLID: a dressing stood out from the face), so it
+				# sorts by its own front, never level with the run behind it (their columns took turns: slivers of rock)
+				if ch != " " and ch != "_" and not tbdefs.has(ch):
 					continue
 			tiles.append(t)
 			if mask[k] == "s" or mask[k] == "p":
@@ -1460,7 +1462,8 @@ func build_rock(g: Dictionary) -> void:
 	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
 	if a == null:
 		return
-	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []))
+	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
+			game.map_def.get("rock_trim", false))
 	game.buildings[-1]["rock"] = g["id"]
 	if game.map_def.has("rock_tint"):      # T136: a floor's tint on its dungeon's wall kit
 		for sl: CanvasItem in game.buildings[-1]["slices"]:
@@ -1517,8 +1520,11 @@ func tile_groups(chars: Array[String], defs: Dictionary, cands: Array[Vector2i])
 # tiles: the footprint's own tiles (place_buildings). One that doesn't fill its rectangle (T89's L-shaped
 # townhouses) sorts each slice by the front edge of its own tiles there, not the rectangle's.
 # steps (T93b, a rock piece's step tiles): the slices over them sort behind the footprint, so whoever stands on them is drawn in front.
+# grid (T144, a generated floor's wall pieces): the columns fall on one SLICE_W grid across the screen and each sorts at its
+# column's middle, so two pieces that overlap (a run and its neighbour, a dressing and the run behind) are weighed at the same
+# x in every column; on grids of their own their columns took turns in front, slivers of one over the other ("bars").
 func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = [], steps: Array = [],
-		planks: Array = []) -> void:
+		planks: Array = [], grid := false) -> void:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -1551,15 +1557,23 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 	var back := game.grid_to_screen(Vector2(x0 - 0.5, y0 - 0.5)).y       # the footprint's top corner
 	var slices: Array = []
 	var step := roundi(game.SLICE_W * stored_scale)       # texture px per slice: SLICE_W screen px
-	for tx in range(0, tex.get_width(), step):
+	var cuts: Array = range(0, tex.get_width(), step)
+	if grid:
+		var first := roundi(fposmod(-origin.x, float(game.SLICE_W)) * stored_scale)
+		cuts = [0] + range(first if first > 0 else step, tex.get_width(), step)
+	for i in cuts.size():
+		var tx: int = cuts[i]
+		var tw: int = (cuts[i + 1] if i + 1 < cuts.size() else tex.get_width()) - tx
 		var sx := tx * inv
 		var spr := Sprite2D.new()
 		spr.texture = tex
 		spr.centered = false
 		spr.region_enabled = true
-		spr.region_rect = Rect2(tx, 0, mini(step, tex.get_width() - tx), tex.get_height())
+		spr.region_rect = Rect2(tx, 0, mini(tw, tex.get_width() - tx), tex.get_height())
 		spr.scale = Vector2.ONE * inv
 		var cx := origin.x + sx + game.SLICE_W * 0.5
+		if grid:
+			cx = (floorf((origin.x + sx + 0.5) / game.SLICE_W) + 0.5) * game.SLICE_W
 		var sy: float = back if over_tiles(steps, cx) else edge.call(cx)
 		var py := planks_front(planks, cx)     # T100: over planks, just behind whoever stands on the nearest of them in
 		if py < INF:                           # this column (not the piece's back: a tower behind them sorts before them)

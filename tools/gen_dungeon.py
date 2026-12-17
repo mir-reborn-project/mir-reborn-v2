@@ -96,7 +96,7 @@ NAVE_LOOK = dict(HOLLOW_LOOK, ground="saltflags", span=2.26, ambient=(0.185, 0.2
 # along its runs, at its water's edge and in its inner corners.
 CLUTTER_DECALS = {"r": "rubble", "t": "roots", "l": "slab", "e": "weed", "z": "salt", "o": "bones"}
 SOLIDS = {"N": "nest", "F": "fallen", "U": "urns"}
-STRUCTS = {"Y": "bier"}
+STRUCTS = {"Y": "bier", "K": "coffin"}   # (T144: the coffin reworked, back in the Drowned Crypts)
 TORCH_HEIGHT = 66      # px above a face's foot: ~1.4 m up the 2.3 m wall pieces (T135's note: they hung at 0.5 m)
 SOLID_CHARS = "".join(SOLIDS) + "".join(STRUCTS)
 CLUTTER = {
@@ -122,12 +122,19 @@ CLUTTER = {
 # each floor its own: the Upper Runs curtains of roots across a run, the Deep Runs shored runs and a shoring's cap come down
 # across one, the Cinder Galleries chasms across a gallery on plank bridges; every Warrens floor's near edges break into the
 # black (world.gd draws the lips and the chasms' drops as decals, the floor's "lips"). Its own rng: the floors are unchanged.
-SET_PIECES = {"warrens": {"roots": 10}, "warrens_2": {"timber": 8, "beam": 4}, "warrens_3": {"chasm": 2}}
+# T144 (T143's way, for the Hollow Deep): the Barrow Passage carved lintels over passages 3 wide and grave slabs stood
+# against its runs, the Ossuary bone niches in its walls, the Sunken Nave columns down its aisles' edge on the water,
+# fallen ones' drums lying in it and drowned pews (`nave_pieces`); the Drowned Crypts' coffins are clutter (`K`). Every
+# Hollow floor gets "lips" too.
+SET_PIECES = {"warrens": {"roots": 10}, "warrens_2": {"timber": 8, "beam": 4}, "warrens_3": {"chasm": 2},
+              "hollow": {"lintel": 8, "slabs": 8}, "hollow_2": {"niche": 16}, "hollow_3": {"coffin": 10}, "hollow_4": {"column": 7, "colfall": 4, "pews": 6}}
+SET_DEEP = {"beam": 3, "timber": 2, "slabs": 4, "niche": 4}   # (T144 draft 1, the Surveyor: 3 wide past a niche wall)   # floor this deep in front of a run a dressing replaces
 SET_GAP = 14           # tiles between set pieces
 SET_SOLID = "_"        # the floor under a set piece's solid cells (a post, the fallen beam): impassable, the floor's ground
 CHASM = " "            # a chasm: void with no block (no wall rises from it and no torch hangs over it)
 BRIDGE = "b"           # its bridge's deck while the floor is made (written as CHASM: the bridge's planks walk it)
-SET_BASES = ("roots_x3", "roots_y3", "timber_x4", "timber_y4", "beam_x4", "beam_y4", "bridge_x4")
+SET_BASES = ("roots_x3", "roots_y3", "timber_x4", "timber_y4", "beam_x4", "beam_y4", "bridge_x4",
+             "lintel_x3", "lintel_y3", "slabs_x4", "slabs_y4", "niche_x4", "niche_y4", "column", "colfall_x4", "pews_y3")
 CHEST = "C"
 ELITE = "!"
 LM_REACH = 24          # the door's run reaches floor within this many tiles
@@ -845,6 +852,7 @@ class Floor:
         self.hub[nave] = (xc, mid)
         self.square |= {(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)}
         self.dry |= {(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 10)}
+        self.nave = (x0, y0, x1, y1, aisle, xc)                                               # (T144's columns and pews)
         self.place_rooms(s["rooms"], s["room_w"], s["room_h"], 5, self.carve_box)
         ends = [(x0 + 3, mid), (x1 + 4, mid), (xc, y0 + 2), (xc, y1 - 2)]
         self.link(ends + [self.centre(r) for r in self.rooms[1:]], s["loops"],             # (the nave's own four are one)
@@ -1557,7 +1565,7 @@ class Floor:
         clutter, so the floor, its packs and its clutter are as they were. Before the walls: no face rises from a gap."""
         self.bridges, self.set_torches = [], []
         n = SET_PIECES.get(self.spec["id"], {}).get("chasm", 0)
-        if not n or "bridge_x4" not in set_kit():
+        if not n or "bridge_x4" not in set_kit(dungeon_of(self.spec["id"])):
             return
         rng = random.Random(self.spec["seed"] + 14300)
         g = self.g
@@ -1612,7 +1620,8 @@ class Floor:
         over the chasms; roots_x3/_y3 where a run's cross-section is 3 tiles between rock (walked through); timber_ and
         beam_ in place of a run of 4 with open floor in front (3 deep for a beam: its foot lies ~2 m out), their solid
         cells on the floor SET_SOLID, never cutting floor off."""
-        plan, sk = SET_PIECES.get(self.spec["id"], {}), set_kit()
+        dun = dungeon_of(self.spec["id"])
+        plan, sk = SET_PIECES.get(self.spec["id"], {}), set_kit(dun)
         rng = random.Random(self.spec["seed"] + 14301)
         g = self.g
         way = set(self.path(self.up, self.down))
@@ -1621,7 +1630,7 @@ class Floor:
         base = [len(self.bfs(self.up))]
 
         def put(bid, fr):
-            pid = "dwall_warrens_" + bid
+            pid = "dwall_%s_%s" % (dun, bid)
             key = (fr[0] + sk[bid][3], fr[1] + sk[bid][4])
             self.rocks[key] = (self.rocks[key] + "|" + pid) if key in self.rocks else pid
             self.sets[bid] = self.sets.get(bid, 0) + 1
@@ -1629,13 +1638,18 @@ class Floor:
 
         def spaced(t):
             return all(max(abs(t[0] - a), abs(t[1] - b)) >= SET_GAP for a, b in placed)
+
+        def spaced_n(t):                                        # (T144: the Ossuary's niches are its walls: closer)
+            return all(max(abs(t[0] - a), abs(t[1] - b)) >= 6 for a, b in placed)
         for fr in getattr(self, "bridges", []):
             put("bridge_x4", fr)
-        if plan.get("roots") and "roots_x3" in sk and "roots_y3" in sk:
+        for curtain in ("roots", "lintel"):                     # (T144: a lintel stands where a root curtain hangs)
+            if not (plan.get(curtain) and curtain + "_x3" in sk and curtain + "_y3" in sk):
+                continue
             cands = []
             for y in range(2, self.h - 4):
                 for x in range(2, self.w - 4):
-                    for bid, (dx, dy) in (("roots_x3", (1, 0)), ("roots_y3", (0, 1))):
+                    for bid, (dx, dy) in ((curtain + "_x3", (1, 0)), (curtain + "_y3", (0, 1))):
                         line = [(x + dx * k, y + dy * k) for k in range(3)]
                         if not (self.rock(x - dx, y - dy) and self.rock(x + 3 * dx, y + 3 * dy)):
                             continue
@@ -1645,14 +1659,17 @@ class Floor:
                         cands.append((not any(t in way for t in line), rng.random(), bid, (x, y)))
             got = 0
             for _, _, bid, fr in sorted(cands):
-                if got < plan["roots"] and spaced(fr):
+                if got < plan[curtain] and spaced(fr):
                     put(bid, fr)
+                    if curtain == "lintel":                     # (T144 draft 1, the Surveyor: a torch beside it)
+                        self.set_torches.append((fr[0] - 1, fr[1]) if bid.endswith("x3") else (fr[0], fr[1] - 1))
                     got += 1
-        for kind, deep in (("beam", 3), ("timber", 2)):
-            if not plan.get(kind) or kind + "_x4" not in sk:
+        for kind in ("beam", "timber", "slabs", "niche"):
+            deep = SET_DEEP[kind]
+            if not plan.get(kind) or kind + "_x4" not in sk or kind + "_y4" not in sk:
                 continue
             runs = [(k, v) for k, v in self.rocks.items() if "|" not in v and v.split(":")[0] in
-                    ("dwall_warrens_run_x4", "dwall_warrens_run_y4")]
+                    ("dwall_%s_run_x4" % dun, "dwall_%s_run_y4" % dun)]
             rng.shuffle(runs)
             got = 0
             for key, name in runs:
@@ -1660,10 +1677,15 @@ class Floor:
                     break
                 pid = name.split(":")[0]
                 ax = pid[-2]
-                rf = _ANCHORS["warrens/rockfoot_" + pid]
+                rf = _ANCHORS["%s/rockfoot_%s" % (dun, pid)]
                 fr = (key[0] - int(rf[3]), key[1] - int(rf[4]))
                 front = [(fr[0] + i, fr[1] + 1 + j) if ax == "x" else (fr[0] + 1 + j, fr[1] + i) for i in range(4) for j in range(deep)]
-                if not spaced(fr) or any(not (0 <= a < self.w and 0 <= b < self.h) or g[b][a] != "." or (a, b) in near for a, b in front):
+                if kind in ("slabs", "niche"):      # (T144 draft 4: an outer corner's rock juts toward the camera and is
+                    ends = (fr, (fr[0] + 3, fr[1]) if ax == "x" else (fr[0], fr[1] + 3))     # drawn over what stands beside it)
+                    if any("corner_out" in v2 and min(max(abs(k2[0] - e[0]), abs(k2[1] - e[1])) for e in ends) <= 3
+                           for k2, v2 in self.rocks.items()):
+                        continue
+                if not (spaced(fr) if kind != "niche" else spaced_n(fr)) or any(not (0 <= a < self.w and 0 <= b < self.h) or g[b][a] != "." or (a, b) in near for a, b in front):
                     continue
                 bid = "%s_%s4" % (kind, ax)
                 w, d, mask, ox, oy = sk[bid]
@@ -1680,6 +1702,99 @@ class Floor:
                 base[0] -= len(solid)
                 del self.rocks[key]
                 put(bid, fr)
+                got += 1
+        if plan.get("column") and "column" in sk:
+            self.nave_pieces(plan, rng, near, base, put)
+        if plan.get("coffin"):
+            self.coffins(plan["coffin"], rng, near, base)
+
+    def coffins(self, n, rng, near, base):
+        """T144: the Drowned Crypts' coffins (render_props3d.py `coffin`, the floor's structure `K`, 2x1 or 1x2) on dry
+        floor in the rooms, by the water first, off the way and 8 apart; every walkable tile within 3 keeps its 2x2 block
+        (no run under 2 wide) and none is cut off. (The clutter's rule, all within 2 open, never fits these half-flooded
+        rooms: no bier stood here either.)"""
+        g = self.g
+        way = set(self.path(self.up, self.down)) | set(self.gauntlet_path)
+        off = {(x + i, y + j) for x, y in way for i in range(-2, 3) for j in range(-2, 3)} | near
+        wet = lambda x, y: any(0 <= x + i < self.w and 0 <= y + j < self.h and g[y + j][x + i] == "~" for i in range(-2, 3) for j in range(-2, 3))
+        cands = []
+        for y in range(3, self.h - 4):
+            for x in range(3, self.w - 4):
+                for dx, dy in ((1, 0), (0, 1)):
+                    cells = [(x, y), (x + dx, y + dy)]
+                    if all(g[b + j][a + i] == "." and (a + i, b + j) not in off for a, b in cells for i in (-1, 0, 1) for j in (-1, 0, 1)):
+                        cands.append((not wet(x, y), rng.random(), cells))
+        placed = []
+        for _, _, cells in sorted(cands):
+            if len(placed) >= n:
+                break
+            if any(max(abs(cells[0][0] - a), abs(cells[0][1] - b)) < 8 for a, b in placed):
+                continue
+            for a, b in cells:
+                g[b][a] = "K"
+            near_t = [(cells[0][0] + i, cells[0][1] + j) for i in range(-3, 5) for j in range(-3, 5)]
+            narrow = any(self.walkable(a, b) and not any(all(self.walkable(c + i, d + j) for i in (0, 1) for j in (0, 1))
+                                                         for c in (a - 1, a) for d in (b - 1, b)) for a, b in near_t)
+            if narrow or len(self.bfs(self.up)) != base[0] - 2:
+                for a, b in cells:
+                    g[b][a] = "."
+                continue
+            base[0] -= 2
+            placed.append(cells[0])
+        self.sets["coffin"] = len(placed)
+
+    def nave_pieces(self, plan, rng, near, base, put):
+        """T144: the Sunken Nave's columns on its aisles' edge on the water, every `column` tiles along it (none at the
+        crossing), every third slot a fallen one's drums lying in the water off its edge instead (colfall_x4, at most
+        `colfall`), and `pews` sets of drowned pews across the water's middle. A column's tile is SET_SOLID, never cutting
+        floor off; the drums and pews lie on water, which no one walks."""
+        g = self.g
+        x0, y0, x1, y1, aisle, xc = self.nave
+        wet = lambda x, y: 0 <= x < self.w and 0 <= y < self.h and g[y][x] == "~"
+        fell, taken = 0, set()
+        def slots(side):                                    # (T144 draft 2, the Surveyor: clustered, gaps, not every 7)
+            x, out = x0 + 11 + (side > 0) * 3, []
+            while x < x1 - 7:
+                out.append(x)
+                x += rng.choice((3, 4, 4, 9, 12, 15))
+            return out
+        for side in (-1, 1):
+            for slot, x in enumerate(slots(side)):
+                if xc - 5 <= x <= xc + 4:
+                    continue
+                ys = range(y0 + aisle - 2, y0 + aisle + 4) if side < 0 else range(y1 - aisle - 3, y1 - aisle + 3)
+                y = next((y for y in ys if g[y][x] == "." and wet(x, y - side)), None)
+                if y is None or (x, y) in near:
+                    continue
+                if slot % 3 == 1 and fell < plan.get("colfall", 0) and "colfall_x4" in set_kit("hollow"):
+                    fy = y - side * 3
+                    cells = [(x - 1 + i, fy + j) for i in range(-1, 5) for j in (-1, 0, 1)]
+                    if all(wet(a, b) and (a, b) not in taken for a, b in cells):
+                        put("colfall_x4", (x - 1, fy))
+                        taken |= set(cells)
+                        fell += 1
+                        continue
+                g[y][x] = SET_SOLID
+                if len(self.bfs(self.up)) != base[0] - 1:
+                    g[y][x] = "."
+                    continue
+                base[0] -= 1
+                put("column", (x, y))
+        mid = (y0 + y1) // 2
+        got = 0
+        if "pews_y3" not in set_kit("hollow"):
+            return
+        for k, x in enumerate(range(x0 + 13, x1 - 8, 8)):        # (draft 1: by the aisles' lit edge, not mid-water)
+            if got >= plan.get("pews", 0):
+                break
+            if k % 2:
+                y = next((yy for yy in range(y0 + aisle - 1, y0 + aisle + 4) if wet(x, yy)), mid) + 1
+            else:
+                y = next((yy for yy in range(y1 - aisle + 1, y1 - aisle - 4, -1) if wet(x, yy)), mid) - 3
+            cells = [(x + i, y + j) for i in range(-1, 3) for j in range(-1, 4)]
+            if all(wet(a, b) and (a, b) not in taken for a, b in cells):
+                put("pews_y3", (x, y))
+                taken |= set(cells)
                 got += 1
 
     def rows(self):
@@ -1752,10 +1867,11 @@ def kit(dungeon):
     return out
 
 
-def set_kit():
-    """T143: the set pieces rendered so far: base -> their footprint [w, d, mask, ox, oy]."""
-    kit("warrens")
-    return {b: _ANCHORS["warrens/rockfoot_dwall_warrens_" + b] for b in SET_BASES if "warrens/rockfoot_dwall_warrens_" + b in _ANCHORS}
+def set_kit(dungeon="warrens"):
+    """T143: the set pieces rendered so far: base -> their footprint [w, d, mask, ox, oy] (T144: in either dungeon)."""
+    kit(dungeon)
+    pre = "%s/rockfoot_dwall_%s_" % (dungeon, dungeon)
+    return {b: _ANCHORS[pre + b] for b in SET_BASES if pre + b in _ANCHORS}
 
 
 def face_edges(rows):
@@ -1918,7 +2034,7 @@ def gd_floor(f):
         '\t\t"torch_chance": %s,' % s["torch"],
         '\t\t"blocks": {"#": {"top": "wall_top", "void": true}},',       # T135: no code-drawn walls, the rock is black
         '\t\t"rock_trim": true,',
-        '\t\t"lips": true,' if look["theme"] == "warrens" else None,                    # T143: the near edges broken
+        '\t\t"lips": true,',                                  # T143: the near edges broken (T144: the Hollow Deep's too)
         '\t\t"rocks": %s,' % gd_rocks(f.rocks),
         '\t\t"minimap": "explored",',
         '\t\t"floor_respawn": 180.0,',

@@ -431,6 +431,18 @@
   "note": "T107d: T107b's draft 3 art lead PASS (the decals, the crack, the single heaps), rendered at 32 samples; the owner passed them at T107b (copied to the Hollow Deep's theme at T136, unchanged)",
   "verdict": "PASS"
  },
+ "tiles/hollow/decal_lip_x.png": {
+  "date": "2026-12-17",
+  "hash": "9074918fdf65",
+  "note": "T144: the art lead REVISE on draft 4 (coffin a black box, pews too dark, column one flat tone), his three fixes made in the full set at 32 samples (art check now PASS) and not reviewed again; the lips' flat OUT waived as void as T143's; the owner on draft 4: 'Render with fixes'",
+  "verdict": "HELD"
+ },
+ "tiles/hollow/decal_lip_y.png": {
+  "date": "2026-12-17",
+  "hash": "68f772e540aa",
+  "note": "T144: the art lead REVISE on draft 4 (coffin a black box, pews too dark, column one flat tone), his three fixes made in the full set at 32 samples (art check now PASS) and not reviewed again; the lips' flat OUT waived as void as T143's; the owner on draft 4: 'Render with fixes'",
+  "verdict": "HELD"
+ },
  "tiles/hollow/decal_roots.png": {
   "date": "2026-12-15",
   "hash": "552984b1cabd",
@@ -444,10 +456,10 @@
   "verdict": "HELD"
  },
  "tiles/hollow/decal_salt.png": {
-  "date": "2026-12-15",
-  "hash": "04d192af28d1",
-  "note": "T136: the art lead REVISE on draft 1 (coffins boxy, slabs and bier bare, salt bright white blobs, the web a drawing, Crypts and Nave near black, ash and cinder floors a repeating grid), all fixed in draft 2 (web dropped), not reviewed again; the owner on draft 2: 'Yes, but drop coffins'. Art check at 32 samples: salt OUT flat 37%",
-  "verdict": "HELD"
+  "date": "2026-12-17",
+  "hash": "cea1c4d38f6e",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
+  "verdict": "PASS"
  },
  "tiles/hollow/decal_slab.png": {
   "date": "2026-12-15",
@@ -485,6 +497,18 @@
   "note": "T137: Weatherby PASS (a closed, domed, iron-banded chest of photographed wood, ~1 m, soft top light; minor: little damp or wear)",
   "verdict": "PASS"
  },
+ "tiles/hollow/prop_coffin1x2.png": {
+  "date": "2026-12-17",
+  "hash": "f13aafad2309",
+  "note": "T144: the art lead REVISE on draft 4 (coffin a black box, pews too dark, column one flat tone), his three fixes made in the full set at 32 samples (art check now PASS) and not reviewed again; the lips' flat OUT waived as void as T143's; the owner on draft 4: 'Render with fixes'",
+  "verdict": "HELD"
+ },
+ "tiles/hollow/prop_coffin2x1.png": {
+  "date": "2026-12-17",
+  "hash": "0fdd9bf91383",
+  "note": "T144: the art lead REVISE on draft 4 (coffin a black box, pews too dark, column one flat tone), his three fixes made in the full set at 32 samples (art check now PASS) and not reviewed again; the lips' flat OUT waived as void as T143's; the owner on draft 4: 'Render with fixes'",
+  "verdict": "HELD"
+ },
  "tiles/hollow/prop_fallen.png": {
   "date": "2026-12-15",
   "hash": "6ee5b1985c2f",
@@ -508,6 +532,18 @@
   "hash": "a4e9257401d1",
   "note": "T107d: art lead PASS on drafts 3 and 4 (the Warrens' pair; the Hollow Deep's are the same pieces in its grade); owner: 'Hold cave, render rest' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
   "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_colfall_x4.png": {
+  "date": "2026-12-17",
+  "hash": "6a021ca88dfc",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_column.png": {
+  "date": "2026-12-17",
+  "hash": "0417ba8b817f",
+  "note": "T144: the art lead REVISE on draft 4 (coffin a black box, pews too dark, column one flat tone), his three fixes made in the full set at 32 samples (art check now PASS) and not reviewed again; the lips' flat OUT waived as void as T143's; the owner on draft 4: 'Render with fixes'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_corner_in.png": {
   "date": "2026-12-14",
@@ -533,6 +569,30 @@
   "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
   "verdict": "PASS"
  },
+ "tiles/hollow/rock_dwall_hollow_lintel_x3.png": {
+  "date": "2026-12-17",
+  "hash": "9c779d3e59c6",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_lintel_y3.png": {
+  "date": "2026-12-17",
+  "hash": "4455ab4d6173",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_niche_x4.png": {
+  "date": "2026-12-17",
+  "hash": "24b6cb8fcada",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_niche_y4.png": {
+  "date": "2026-12-17",
+  "hash": "cccea234c610",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
+  "verdict": "PASS"
+ },
  "tiles/hollow/rock_dwall_hollow_opening_x.png": {
   "date": "2026-12-14",
   "hash": "b4abb4826754",
@@ -544,6 +604,12 @@
   "hash": "5d722ab1a28f",
   "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
   "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_pews_y3.png": {
+  "date": "2026-12-17",
+  "hash": "3f8869b0c1b4",
+  "note": "T144: the art lead REVISE on draft 4 (coffin a black box, pews too dark, column one flat tone), his three fixes made in the full set at 32 samples (art check now PASS) and not reviewed again; the lips' flat OUT waived as void as T143's; the owner on draft 4: 'Render with fixes'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_run_x2.png": {
   "date": "2026-12-14",
@@ -567,6 +633,18 @@
   "date": "2026-12-14",
   "hash": "c9e7c730ddcd",
   "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_slabs_x4.png": {
+  "date": "2026-12-17",
+  "hash": "4e8684fc47bf",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/rock_dwall_hollow_slabs_y4.png": {
+  "date": "2026-12-17",
+  "hash": "05683464609b",
+  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
   "verdict": "PASS"
  },
  "tiles/hollow/rock_dwall_hollow_stair_down.png": {

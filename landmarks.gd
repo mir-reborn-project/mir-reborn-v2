@@ -2,7 +2,7 @@
 # id, name, lore, rect, chests, roll). The first time on a visit that the hero walks into one, the banner gives its name
 # and its line of lore; a chest (the room's `C` prop, "coffer") opens when he stands beside it: a roll from data/items.gd
 # CHESTS (a tier up on the floor's own loot), shut again after the floor's "floor_respawn", by floor_clock, as its
-# monsters come back (not saved). Its elite is the floor's "elite_tiles" (world.gd files it as a guard: always elite).
+# monsters come back (not saved); an opened chest shows its lid up (T145). Its elite is the floor's "elite_tiles" (world.gd files it as a guard: always elite).
 extends RefCounted
 
 const Items := preload("res://data/items.gd")
@@ -35,6 +35,24 @@ func tick() -> void:
 		for c: Vector2i in mk["chests"]:
 			if game.cheb(c - t) <= 1 and is_shut(c):
 				open_chest(c, str(mk["roll"]))
+			show_chest(c)
+
+
+# T145: an opened chest shows its lid thrown back (prop "coffer_open", rendered with the shut "coffer") until it shuts
+# again; its sector's build_prop makes the shut one, so the look is set here each frame.
+func show_chest(c: Vector2i) -> void:
+	var spr: Sprite2D = game.props_by_tile.get(c)
+	if spr == null:
+		return
+	var list: Array = game.world.theme_props("coffer" if is_shut(c) else "coffer_open")
+	if list.is_empty() or list.has(spr.texture):
+		return
+	var tex: Texture2D = list[0]
+	spr.texture = tex
+	var anchor = game.sprite_anchor(tex)
+	if anchor != null:
+		spr.offset = -anchor
+		spr.scale = Vector2.ONE / game.sprite_scale(tex)
 
 
 # The lore broken into lines of LORE_LINE characters or fewer, so the banner stays on a phone's screen.

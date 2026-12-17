@@ -1,6 +1,6 @@
 # T137: each landmark room from the game camera at 1:1, the hero standing in it (not in run_all.sh; xvfb-run):
 #   SHOT_DIR=<dir> xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --resolution 1920x1080 --path . -s tools/tests/t137_shots.gd
-# Saves t137_<landmark id>.png (and t137_<id>_far.png at zoom 0.6; t137_<id>_chest.png beside its chest at 1.6, no banner).
+# NO_BANNER=1 hides the banner, LM_ONLY=<ids> shoots only those (T145). Saves t137_<landmark id>.png (and t137_<id>_far.png at zoom 0.6; t137_<id>_chest.png beside its chest at 1.6, no banner).
 extends SceneTree
 var g
 var t := 0.0
@@ -14,6 +14,8 @@ func _initialize() -> void:
 	root.add_child(g)
 	for id: String in load("res://data/dungeons.gd").FLOORS:
 		for mk: Dictionary in load("res://data/dungeons.gd").FLOORS[id].get("landmarks", []):
+			if OS.get_environment("LM_ONLY") != "" and not mk["id"] in OS.get_environment("LM_ONLY").split(","):
+				continue
 			shots.append([id, mk, 1.0])
 			shots.append([id, mk, 0.6])
 			if not (mk["chests"] as Array).is_empty():
@@ -25,7 +27,7 @@ func _process(delta: float) -> bool:
 	if step >= 0 and step < shots.size():
 		g.camera.zoom = Vector2.ONE * float(shots[step][2])
 		g.hud.visible = false
-		if shots[step][2] > 1.0:
+		if shots[step][2] > 1.0 or OS.get_environment("NO_BANNER") != "":     # T145: a layout's shots without the banner
 			g.banner.text = ""
 	if t < next_at:
 		return false

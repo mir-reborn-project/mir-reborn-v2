@@ -96,9 +96,10 @@ NAVE_LOOK = dict(HOLLOW_LOOK, ground="saltflags", span=2.26, ambient=(0.185, 0.2
 # along its runs, at its water's edge and in its inner corners.
 CLUTTER_DECALS = {"r": "rubble", "t": "roots", "l": "slab", "e": "weed", "z": "salt", "o": "bones"}
 SOLIDS = {"N": "nest", "F": "fallen", "U": "urns"}
-STRUCTS = {"Y": "bier", "K": "coffin"}   # (T144: the coffin reworked, back in the Drowned Crypts)
+STRUCTS = {"Y": "bier", "K": "coffin", "A": "altar"}   # (T144: the coffin reworked, back in the Drowned Crypts; T145: the altar)
+LM_PROPS = {"B": "bell", "M": "smelter", "T": "digtools"}   # T145: the landmark rooms' one-offs (render_props3d.py), solid
 TORCH_HEIGHT = 66      # px above a face's foot: ~1.4 m up the 2.3 m wall pieces (T135's note: they hung at 0.5 m)
-SOLID_CHARS = "".join(SOLIDS) + "".join(STRUCTS)
+SOLID_CHARS = "".join(SOLIDS) + "".join(STRUCTS) + "".join(LM_PROPS)
 CLUTTER = {
     "warrens": {"den": {"N": 1, "o": 3}, "room": {"r": 2, "t": 2}, "run": {"t": 70, "r": 50, "F": 12}, "corner": {}},
     "warrens_2": {"den": {"N": 1, "o": 3}, "room": {"r": 3}, "run": {"r": 70, "t": 15, "F": 14}, "corner": {}},
@@ -118,6 +119,11 @@ CLUTTER = {
 # torch (the map's "torch_at"), `lights` (x, y, radius, strength) and `fires` (x, y, size) in the map's own keys.
 # Doors face down-screen (+x or +y), so the walls the camera sees are the room's back. Placed after the gauntlet in rock
 # MIN_WALL clear all round, off the way and LM_CLEAR from either stair; the passes after it leave its tiles alone.
+# T145 (owner, Gate 16: "at least two on every floor"): fourteen rooms, two or more a floor, built from T143's and T144's
+# pieces (landmark_pieces): `pieces` (id, x, y) a set piece stood at its frame (a column's tile `_` in the rows; pews on
+# the room's water), `door_piece` a curtain of roots or a carved lintel over the door, `dress` {kind: n} wall dressings
+# (timber, beam, slabs, niche) in place of runs of 4 on its back walls; and one-offs: LM_PROPS (the dig's tools, the
+# smelter, the bell) and the altar (`A`, a 2x1 structure). `turn: False` keeps a room as drawn (pews have no x piece).
 # T143 (owner, Gate 16: "Set pieces in runs"): rendered one-offs along the Warrens' runs (render_rocks.py SETS, EDGES),
 # each floor its own: the Upper Runs curtains of roots across a run, the Deep Runs shored runs and a shoring's cap come down
 # across one, the Cinder Galleries chasms across a gallery on plank bridges; every Warrens floor's near edges break into the
@@ -140,10 +146,46 @@ ELITE = "!"
 LM_REACH = 24          # the door's run reaches floor within this many tiles
 LM_CLEAR = 15          # the room this far (walking) from `<` and `>`
 LANDMARKS = {
+    "warrens": [{
+        "id": "dig", "name": "The Abandoned Dig", "out": (0, 1), "dress": {"timber": 2},
+        "lore": "Picks dropped mid-swing. They dug toward the warm. Something dug back.",
+        "torches": [(5, 0), (0, 5)], "lights": [(8, 5, 300.0, 1.0)],
+        "rows": [
+            "################",
+            "###......T...###",
+            "##..r.........##",
+            "#....rr....r...#",
+            "#...rr.....C...#",
+            "#.r.......r....#",
+            "#.....t........#",
+            "#..a.......c...#",
+            "#..........r...#",
+            "##............##",
+            "####........####",
+            "######+++#######",
+        ]}, {
+        "id": "rootfall", "name": "The Root Fall", "out": (0, 1), "dress": {"beam": 1}, "door_piece": "roots",
+        "lore": "The roof came down here. The roots came after it, thirsty. The young ones sleep in them now.",
+        "torches": [(0, 6)], "lights": [(5, 5, 340.0, 1.4)],
+        "rows": [
+            "##############",
+            "##..........##",
+            "#..t..t......#",
+            "#............#",
+            "#...FF..t....#",
+            "#..FFF.!..N..#",
+            "#..tFF.......#",
+            "#....t.....t.#",
+            "#.N.......F..#",
+            "##...r......##",
+            "###........###",
+            "####......####",
+            "#####+++######",
+        ]}],
     "warrens_2": [{
         "id": "hearth", "name": "The Foxes' Hearth", "out": (0, 1),
         "lore": "Warm here. They gnaw the old bones and wait for me. So do you.",
-        "torches": [(9, 0), (0, 7)], "fires": [(8.6, 7.1, 1.4)], "lights": [(9, 8, 300.0, 1.1)],
+        "torches": [(9, 0), (0, 7)], "fires": [(8.6, 7.1, 2.4), (9.4, 7.6, 1.3)], "lights": [(9, 8, 340.0, 1.5)],   # (T145: the fire read faintly)
         "rows": [
             "##################",
             "#######......#####",
@@ -160,11 +202,29 @@ LANDMARKS = {
             "####...........###",
             "#####.........####",
             "#######+++########",
+        ]}, {
+        "id": "pit", "name": "The Ember Pit", "out": (1, 0),
+        "lore": "The floor is warm as a belly here. Lie down. Sleep. We will wake you.",
+        "torches": [(5, 0), (0, 5)], "fires": [(7.4, 5.6, 1.2)], "lights": [(7, 6, 300.0, 1.2)],
+        "rows": [
+            "###############",
+            "##...........##",
+            "#...r.....k...#",
+            "#.....*..*.!..#",
+            "#..*..***.*...#",
+            "#....**.**.*..+",
+            "#.C..*.**.*...+",
+            "#...*.**.*....+",
+            "#.....*..*....#",
+            "#..r.......r..#",
+            "##.....k.....##",
+            "###.........###",
+            "###############",
         ]}],
     "warrens_3": [{
         "id": "gallery", "name": "The Fallen Gallery", "out": (1, 0),
         "lore": "Scratched in the fallen stone: \"Dug for salt. Found it warm. Ran.\"",
-        "torches": [(5, 1), (20, 0)], "lights": [(6, 3, 300.0, 1.0)],
+        "torches": [(5, 1), (20, 0)], "lights": [(6, 3, 300.0, 1.0), (14, 3, 280.0, 1.1), (12, 7, 260.0, 1.0)], "dress": {"beam": 1, "timber": 1},   # (T145: the collapse read faintly)
         "rows": [
             "##########################",
             "#######.......#####.....##",
@@ -177,6 +237,23 @@ LANDMARKS = {
             "###.......FFFFr......r...#",
             "#####....##########......#",
             "##########################",
+        ]}, {
+        "id": "smelter", "name": "The Cold Smelter", "out": (0, 1), "dress": {"timber": 1},
+        "lore": "Cold for years. In the soot on its lip: \"Not salt. Not silver. It moved in the fire.\"",
+        "torches": [(4, 0), (0, 5)], "lights": [(7, 3, 300.0, 1.1)],
+        "rows": [
+            "################",
+            "##...._M_.....##",
+            "#..r...r.......#",
+            "#.r...r.r......#",
+            "#....*....!....#",
+            "#..r.....r..C..#",
+            "#.*....r.......#",
+            "#....r.....*...#",
+            "#..........r...#",
+            "##............##",
+            "####........####",
+            "######+++#######",
         ]}],
     "hollow": [{
         "id": "shrine", "name": "The Barrow Shrine", "out": (0, 1),
@@ -196,6 +273,20 @@ LANDMARKS = {
             "####.........###",
             "#####.......####",
             "#######+++######",
+        ]}, {
+        "id": "walk", "name": "The Mourners' Walk", "out": (1, 0), "dress": {"slabs": 2}, "door_piece": "lintel",
+        "lore": "They walked her down here slowly, salt in their hands. The salt is still on the floor. So is she.",
+        "torches": [(0, 3)], "lights": [(3, 2, 280.0, 0.9)],
+        "rows": [
+            "######################",
+            "#YY..U.........U.....#",
+            "#..z.................#",
+            "#..l..l..l..l..l.....+",
+            "#.z..................+",
+            "#..l..l..l..l..l.....+",
+            "#.C........z.........#",
+            "##U.................##",
+            "######################",
         ]}],
     "hollow_2": [{
         "id": "bone_hall", "name": "The Bone Hall", "out": (1, 0),
@@ -212,6 +303,23 @@ LANDMARKS = {
             "##....o..........U.....#",
             "####..............######",
             "########################",
+        ]}, {
+        "id": "sorting", "name": "The Sorting Room", "out": (0, 1), "dress": {"niche": 1},
+        "lore": "Skulls to one side. Long bones to the other. Someone kept count once, and then stopped.",
+        "torches": [(5, 0), (0, 6)], "lights": [(10, 6, 280.0, 0.9)],
+        "rows": [
+            "##################",
+            "##==...==...==...#",
+            "##==...==...==...#",
+            "#................#",
+            "#.....%.%.%.YY...#",
+            "#............o...#",
+            "#.....%.%.%...C..#",
+            "#........o.......#",
+            "#...!.........o..#",
+            "##..............##",
+            "####..........####",
+            "#######+++########",
         ]}],
     "hollow_3": [{
         "id": "vault", "name": "The Flooded Vault", "out": (0, 1),
@@ -234,6 +342,66 @@ LANDMARKS = {
             "####~~~...~~~~######",
             "#####~...e..~~######",
             "##########+++#######",
+        ]}, {
+        "id": "dry", "name": "The Last Dry Crypt", "out": (0, 1), "door_piece": "lintel",
+        "lore": "When the sea came in they carried their dead up here, to the dry. Then the sea came up too.",
+        "torches": [(4, 0), (0, 3)], "lights": [(8, 3, 300.0, 1.0)],
+        "rows": [
+            "#################",
+            "##..KK...U...KK.#",
+            "#...............#",
+            "#.U..KK....C....#",
+            "#.........!.....#",
+            "#..e.......KK...#",
+            "#~~...........~~#",
+            "#~~~~.e...~~~~~~#",
+            "#~~~~~~...~~~~~~#",
+            "##~~~~~...~~~~~##",
+            "###~~~~...~~~~###",
+            "#####~~...~~#####",
+            "#######+++#######",
+        ]}],
+    "hollow_4": [{
+        "id": "bell", "name": "The Fallen Bell", "out": (0, 1),
+        "pieces": [("column", 4, 1), ("column", 14, 1), ("column", 3, 5), ("column", 13, 5)],
+        "lore": "It rang the drowned to prayer. When the tower fell it came down through the floor. Put your ear to it. It is ringing still.",
+        "torches": [(0, 4)], "lights": [(8, 5, 320.0, 1.2)],
+        "rows": [
+            "#################",
+            "##.._........._.#",
+            "#...............#",
+            "#..z.....r..z...#",
+            "#......___......#",
+            "#.._..._B_..._..#",
+            "#......___......#",
+            "#..r.......z....#",
+            "#~~~.........~~~#",
+            "#~~~~..!...~~~~~#",
+            "##~~~.......~~~##",
+            "###~~.......~~###",
+            "#####.......#####",
+            "#######+++#######",
+        ]}, {
+        "id": "altar", "name": "The Drowned Altar", "out": (0, 1), "turn": False,
+        "pieces": [("column", 4, 1), ("column", 13, 1), ("column", 6, 4), ("column", 12, 4), ("column", 6, 8), ("column", 12, 8),
+                   ("pews_y3", 2, 5), ("pews_y3", 14, 5)],
+        "lore": "Kneel, the sea told them, and they knelt. They are kneeling still.",
+        "torches": [(7, 0), (11, 0)], "lights": [(8, 2, 320.0, 1.2), (9, 9, 260.0, 0.8)],
+        "rows": [
+            "##################",
+            "###._...AA..._.###",
+            "##..............##",
+            "#..C.....!.......#",
+            "#~~~~~_....._~~~~#",
+            "#~~~~~.......~~~~#",
+            "#~~~~~.......~~~~#",
+            "#~~~~~.......~~~~#",
+            "#~~~~~_....._~~~~#",
+            "#~~~~~.......~~~~#",
+            "##~~~~.......~~~##",
+            "###............###",
+            "####..........####",
+            "#######+++########",
         ]}],
 }
 ELITE_CHANCE = 0.06    # MonsterTypes.ELITE["chance"]; a floor's "elite" overrides it ("elite_chance")
@@ -1480,7 +1648,7 @@ class Floor:
         m = MIN_WALL - 1                                  # (the box's own border is the third)
         for lm in LANDMARKS.get(self.spec["id"], []):
             assert all(len(r) == len(lm["rows"][0]) for r in lm["rows"]), "%s: rows of unequal width" % lm["id"]
-            turns = [(lm["rows"], lm["out"]), (["".join(c) for c in zip(*lm["rows"])], lm["out"][::-1])]
+            turns = [(lm["rows"], lm["out"]), (["".join(c) for c in zip(*lm["rows"])], lm["out"][::-1])][:1 + lm.get("turn", True)]
             rock = [[0] * (self.w + 1) for _ in range(self.h + 1)]
             for y in range(self.h):
                 acc = 0
@@ -1519,6 +1687,10 @@ class Floor:
             mark["torches"] = [tuple(a + b for a, b in zip((x0, y0), turn(x, y))) for x, y in lm.get("torches", [])]
             mark["lights"] = [(x0 + turn(x, y)[0], y0 + turn(x, y)[1], r, st) for x, y, r, st in lm.get("lights", [])]
             mark["fires"] = [(x0 + turn(x, y)[0], y0 + turn(x, y)[1], z) for x, y, z in lm.get("fires", [])]
+            swap = lambda b: b.replace("_x", "_\0").replace("_y", "_x").replace("_\0", "_y") if o else b    # T145
+            mark["pieces"] = [(swap(b), x0 + turn(x, y)[0], y0 + turn(x, y)[1]) for b, x, y in lm.get("pieces", [])]
+            mark["door"] = [(x0 + x, y0 + y) for x, y in door]
+            mark["door_piece"], mark["dress"] = lm.get("door_piece"), lm.get("dress", {})
             for y, r in enumerate(rows):
                 for x, ch in enumerate(r):
                     t = (x0 + x, y0 + y)
@@ -1708,6 +1880,63 @@ class Floor:
         if plan.get("coffin"):
             self.coffins(plan["coffin"], rng, near, base)
 
+    def landmark_pieces(self):
+        """T145: each landmark's own set pieces (T143's and T144's): `pieces` stood at their frames, `door_piece` (roots or a
+        lintel, with a torch beside it) over the door, and `dress` {kind: n}: timber, beam, slabs or niches in place of runs
+        of 4 on the room's back walls with its floor SET_DEEP in front, their solid cells SET_SOLID, never cutting floor
+        off. A dressing that finds no run of 4 is counted short (self.lm_short), the floor unchanged."""
+        dun = dungeon_of(self.spec["id"])
+        sk, g = set_kit(dun), self.g
+        base = len(self.bfs(self.up))
+        self.lm_short = []
+
+        def put(bid, fr):
+            assert bid in sk, "no set piece %s in %s" % (bid, dun)
+            pid = "dwall_%s_%s" % (dun, bid)
+            key = (fr[0] + sk[bid][3], fr[1] + sk[bid][4])
+            self.rocks[key] = (self.rocks[key] + "|" + pid) if key in self.rocks else pid
+            self.sets[bid] = self.sets.get(bid, 0) + 1
+        for mk in self.marks:
+            x0, y0, w, h = mk["rect"]
+            inside = lambda a, b: x0 <= a < x0 + w and y0 <= b < y0 + h
+            for bid, x, y in mk["pieces"]:
+                put(bid, (x, y))
+            if mk["door_piece"]:
+                door = sorted(mk["door"])
+                ax = "x" if door[0][1] == door[-1][1] else "y"
+                put("%s_%s3" % (mk["door_piece"], ax), door[0])
+                if mk["door_piece"] == "lintel":
+                    self.set_torches.append((door[0][0] - 1, door[0][1]) if ax == "x" else (door[0][0], door[0][1] - 1))
+            for kind, n in sorted(mk["dress"].items()):
+                got = 0
+                for key, name in sorted(self.rocks.items()):
+                    pid = name.split(":")[0]
+                    if got >= n or "|" in name or pid not in ("dwall_%s_run_x4" % dun, "dwall_%s_run_y4" % dun):
+                        continue
+                    ax = pid[-2]
+                    rf = _ANCHORS["%s/rockfoot_%s" % (dun, pid)]
+                    fr = (key[0] - int(rf[3]), key[1] - int(rf[4]))
+                    front = [(fr[0] + i, fr[1] + 1 + j) if ax == "x" else (fr[0] + 1 + j, fr[1] + i) for i in range(4) for j in range(SET_DEEP[kind])]
+                    if not all(inside(a, b) and self.walkable(a, b) for a, b in front):
+                        continue
+                    bid = "%s_%s4" % (kind, ax)
+                    w2, d, mask, ox, oy = sk[bid]
+                    solid = [(fr[0] + ox + k % w2, fr[1] + oy + k // w2) for k in range(w2 * d) if mask[k] == "#"]
+                    solid = [(a, b) for a, b in solid if inside(a, b) and self.walkable(a, b)]
+                    was = [g[b][a] for a, b in solid]
+                    for a, b in solid:
+                        g[b][a] = SET_SOLID
+                    if len(self.bfs(self.up)) != base - len(solid):
+                        for (a, b), ch in zip(solid, was):
+                            g[b][a] = ch
+                        continue
+                    base -= len(solid)
+                    del self.rocks[key]
+                    put(bid, fr)
+                    got += 1
+                if got < n:
+                    self.lm_short.append("%s %s %d/%d" % (mk["id"], kind, got, n))
+
     def coffins(self, n, rng, near, base):
         """T144: the Drowned Crypts' coffins (render_props3d.py `coffin`, the floor's structure `K`, 2x1 or 1x2) on dry
         floor in the rooms, by the water first, off the way and 8 apart; every walkable tile within 3 keeps its 2x2 block
@@ -1827,6 +2056,7 @@ def make(spec):
             f.chasms()                                                                       # T143
             f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], set(ends) | f.lm_faces)
             f.set_pieces()                                                                   # T143
+            f.landmark_pieces()                                                              # T145
             f.landmark_check()
             f.attempt = attempt
             return f
@@ -2023,7 +2253,7 @@ def gd_floor(f):
         '\t\t"grade": %s,' % look["grade"],
         '\t\t"decals": {"%s": [[%s], %s]},' % (gname, ", ".join('"%s"' % k for k in dk), dn),
         '\t\t"clutter": {%s},' % ", ".join('"%s": "%s"' % kv for kv in CLUTTER_DECALS.items()),            # T136
-        '\t\t"props": {"%s": "bonepile", "%s": "coffer", %s},' % (BONE_PILE, CHEST, ", ".join('"%s": "%s"' % kv for kv in SOLIDS.items())),
+        '\t\t"props": {"%s": "bonepile", "%s": "coffer", %s},' % (BONE_PILE, CHEST, ", ".join('"%s": "%s"' % kv for kv in list(SOLIDS.items()) + list(LM_PROPS.items()))),
         '\t\t"structures": {%s},' % ", ".join('"%s": "%s"' % kv for kv in STRUCTS.items()),
         '\t\t"rock_tint": %s,' % col(look["rock_tint"]),
         '\t\t"torch_light": [%s, %s, %s],' % (col(tc), tr, ts),
@@ -2133,6 +2363,8 @@ def main():
             f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare, f.heaps, f.clutter_n))
         for mk in f.marks:
             print("    landmark %s at %s, chests %s, elites %s" % (mk["id"], mk["rect"], mk["chest"], f.elites))
+        if getattr(f, "lm_short", None):
+            print("    SHORT: landmark dressings not placed:", ", ".join(f.lm_short))
     if "--check" in sys.argv:
         return
     write_gd(floors)

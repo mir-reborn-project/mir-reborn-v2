@@ -340,6 +340,15 @@ SPRITES = {
     # T137: the landmark rooms' chest (gen_dungeon.py `C`), Saltmere's CC0 treasure_chest lit from above, its shadow baked in
     "coffer": {"theme": ("warrens", "hollow"), "type": "prop", "light": "above", "bake": True, "tints": DUNGEON_TINT,
                "variants": [[P("treasure_chest", yaw=25, fit=0.9)]]},
+    # T145: the opened chest (landmarks.gd shows it once a chest is opened) and the landmark rooms' one-offs
+    "coffer_open": {"theme": ("warrens", "hollow"), "type": "prop", "light": "above", "bake": True, "tints": DUNGEON_TINT,
+                    "variants": [[("@coffer_open",)]]},
+    "digtools": {"theme": "warrens", "type": "prop", "light": "above", "bake": True, "variants": [[("@digtools", 1)]]},
+    "smelter": {"theme": "warrens", "type": "prop", "light": "above", "bake": True, "canvas": (512, 448, 256, 300),
+                "variants": [[("@smelter", 1)]]},
+    "bell": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (512, 448, 256, 300), "variants": [[("@bell", 1)]]},
+    "altar2x1": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@altar", 1, -45)]]},
+    "altar1x2": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@altar", 1, 45)]]},
 }
 
 
@@ -4076,10 +4085,188 @@ def salt_decal(seed):
                         seed=seed * 70 + c * 13 + k, bevel=0.001, jit=0.002, cuts=1)
 
 
+# ---- T145: the landmark rooms' one-offs (gen_dungeon.py LM_PROPS, STRUCTS `A`) and the opened chest
+
+def sub_root(name, root, at=(0, 0, 0), rot=(0, 0, 0)):
+    """An empty under `root` at `at`, turned `rot` (radians), to build a part in its own frame."""
+    o = prop_root(name, 0)
+    o.parent = root
+    o.location, o.rotation_euler = at, rot
+    return o
+
+
+def coffer_open():
+    """T137's coffer (Saltmere's CC0 treasure_chest) opened: its lid thrown back on the hinge, the box dark and empty."""
+    place("treasure_chest", yaw=25, fit=0.9)
+    grp = bpy.data.objects["grp_treasure_chest"]
+    part = lambda n: next(o for o in bpy.data.objects if o.name.startswith("treasure_chest_" + n))
+    lid, body = part("lid"), part("bottom")
+    pts = [lid.matrix_basis @ Vector(c) for c in lid.bound_box]
+    hinge = Vector((0.0, max(p.y for p in pts) - 0.015, min(p.z for p in pts) + 0.01))
+    lid.matrix_basis = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-112), 4, "X") @ Matrix.Translation(-hinge) @ lid.matrix_basis
+    bp = [body.matrix_basis @ Vector(c) for c in body.bound_box]
+    lo = [min(p[i] for p in bp) for i in range(3)]
+    hi = [max(p[i] for p in bp) for i in range(3)]
+    box("hollow", ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] - 0.012), (hi[0] - lo[0] - 0.1, hi[1] - lo[1] - 0.08, 0.012),
+        flat_mat("inside", (0.02, 0.016, 0.014), 1.0), grp)
+
+
+def digtools(seed):
+    """T145, the Upper Runs' abandoned dig: a spoil heap ~1.2 m round, a pick driven into it to the eye, a shovel leant
+    on it, a stave bucket on its side and the stones picked out of the spoil: left mid-work."""
+    root = prop_root("digtools", 0)
+    rng, nrng = random.Random(seed * 53 + 31), np.random.default_rng(seed * 53 + 31)
+    earth_patch(root, rng, nrng, 0.95, (0.66, 0.58, 0.48))
+    spoil = tinted_mat("spoil", FLOOR_PHOTO, (0.6, 0.52, 0.42), 0.95, grey=0.4, stain=0.45, stain_scale=7)
+    mound("spoil", root, spoil, nrng, 0.66, 0.46, 0.8)
+    wood = old_timber("haft", tint=(0.74, 0.62, 0.5), grey=0.2, stain=0.4, damp=0.15)
+    iron = worn_iron("tooliron")
+    eye, d = Vector((0.08, 0.04, 0.36)), Vector((0.4, -0.32, 0.62)).normalized()     # the pick, its haft out to the right
+    beam("pickhaft", eye, eye + d * 0.9, 0.06, 0.055, wood, root, seed=seed * 3, bevel=0.008, jit=0.003)
+    up = Vector((0, 0, 1))
+    h = (up - d * up.dot(d)).normalized()
+    beam("pickhead", eye - h * 0.34 - d * 0.03, eye + h * 0.3 - d * 0.03, 0.08, 0.07, iron, root, seed=seed * 3 + 1, bevel=0.012, jit=0.006, cuts=3)
+    foot, top = Vector((-0.66, -0.4, 0.02)), Vector((-0.18, 0.02, 0.52))           # the shovel leant on the heap
+    a = (top - foot).normalized()
+    beam("blade", foot, foot + a * 0.36, 0.3, 0.02, iron, root, seed=seed * 5, bevel=0.004, jit=0.004, cuts=2)
+    beam("shaft", foot + a * 0.34, top + a * 0.42, 0.055, 0.05, wood, root, seed=seed * 5 + 1, bevel=0.007, jit=0.003)
+    g = top + a * 0.42
+    beam("grip", g - Vector((0.1, 0.07, 0)), g + Vector((0.1, 0.07, 0)), 0.045, 0.045, wood, root, seed=seed * 5 + 2, bevel=0.006, jit=0.002)
+    bk = sub_root("bucket", root, (0.5, 0.34, 0.2), (math.radians(90), 0, math.radians(35)))
+    lathe("staves", [(0.17, -0.17), (0.2, 0.17), (0.185, 0.17), (0.156, -0.15), (0.0, -0.15)], wood, bk, seg=18)
+    for k, z in enumerate((-0.1, 0.1)):
+        r = 0.185 + 0.03 * (z + 0.17) / 0.34
+        lathe("hoop%d" % k, [(r - 0.006, z - 0.022), (r, z - 0.016), (r, z + 0.016), (r - 0.006, z + 0.022)], iron, bk, seg=18)
+    rubble(root, rng, 9, 0.5, 0.95, (0.05, 0.11), mat=dungeon_stone())
+    rubble(root, rng, 18, 0.3, 0.9, (0.015, 0.035), mat=spoil)
+
+
+def smelter(seed):
+    """T145, the Cinder Galleries' smelter gone cold: a squat stack of fire-cracked stones in courses, ~1.3 m round and
+    1.4 m high, its top broken, its arched mouth to the front black with soot, slag run out of it in a dark glassy
+    tongue; a heap of slag beside it and tongs left leaning."""
+    root = prop_root("smelter", 0)
+    rng, nrng = random.Random(seed * 59 + 37), np.random.default_rng(seed * 59 + 37)
+    earth_patch(root, rng, nrng, 1.15, (0.46, 0.4, 0.37))
+    st = dungeon_stone("smstone", (0.62, 0.54, 0.47))
+    burnt = dungeon_stone("smburnt", (0.26, 0.22, 0.2))
+    soot = flat_mat("soot", (0.018, 0.015, 0.013), 1.0)
+    slag = tinted_mat("slag", "rock_wall_08", (0.15, 0.13, 0.12), 0.3, grey=0.7, stain=0.4)
+    lathe("throat", [(0.0, 0.02), (0.5, 0.02), (0.44, 0.7), (0.24, 1.3), (0.0, 1.3)], soot, root, seg=20)
+    front = -math.pi / 2                        # -y faces the camera
+    for k in range(7):
+        r, n, z = 0.64 - 0.046 * k, 10 - k // 3, 0.1 + 0.2 * k
+        off = rng.uniform(0, math.tau / n)
+        for i in range(n):
+            a = off + i * math.tau / n
+            da = abs((a - front + math.pi) % math.tau - math.pi)
+            if k <= 3 and da < 0.45:            # the mouth
+                continue
+            if k >= 5 and rng.random() < (0.3 if k == 5 else 0.55):     # its top fallen in
+                continue
+            mat = burnt if (k <= 3 and da < 0.95) or k == 6 or rng.random() < 0.2 else st
+            rough_block("c%d_%d" % (k, i), Vector((r * math.cos(a), r * math.sin(a), z)), (math.tau * r / n * 0.96, 0.26, 0.19), mat, root,
+                        basis=Matrix.Rotation(a + math.pi / 2, 3, "Z") @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 3, "X"),
+                        seed=seed * 100 + k * 12 + i, bevel=0.022, jit=0.014, cuts=2)
+    rough_block("lintel", Vector((0.0, -0.5, 0.71)), (0.66, 0.3, 0.17), burnt, root, basis=Matrix.Rotation(0.05, 3, "Y"),
+                seed=seed * 7, bevel=0.02, jit=0.01, cuts=3)
+    ash = fade_edge(tinted_mat("smash", FLOOR_PHOTO, (0.34, 0.32, 0.31), 0.95, grey=0.8, stain=0.3), 0.15, 0.5, 0.1)
+    mound("ash", sub_root("ashat", root, (0.0, -0.72, 0.0)), ash, nrng, 0.5, 0.05, 0.6)
+    for k in range(9):                          # the slag's tongue out of the mouth
+        rough_block("tongue%d" % k, Vector((rng.gauss(0, 0.1), -0.62 - k * 0.07, 0.025)), (rng.uniform(0.12, 0.26), rng.uniform(0.1, 0.2), 0.05),
+                    slag, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 30 + k, bevel=0.02, jit=0.02, cuts=2)
+    heap = sub_root("slagheap", root, (0.82, 0.3, 0.0))
+    mound("slagmound", heap, slag, nrng, 0.42, 0.26, 0.9)
+    rubble(heap, rng, 14, 0.15, 0.5, (0.04, 0.1), mat=slag)
+    iron = worn_iron("tongs")
+    for k, dx in enumerate((-0.04, 0.05)):     # the tongs, leant on its side
+        beam("tong%d" % k, (-0.66 + dx, -0.5, 0.0), (-0.5 - dx, -0.36, 0.78), 0.022, 0.018, iron, root, seed=seed * 9 + k, bevel=0.004, jit=0.003)
+    rubble(root, rng, 14, 0.7, 1.1, (0.04, 0.1), mat=st)
+
+
+def bell(seed):
+    """T145, the Sunken Nave's fallen bell: a bronze bell ~1.1 m high, green with verdigris, come down through the floor
+    and lying on its side in a crater of broken, tilted flags, its mouth toward the camera; its oak headstock beside it."""
+    root = prop_root("bell", 0)
+    rng, nrng = random.Random(seed * 61 + 41), np.random.default_rng(seed * 61 + 41)
+    earth_patch(root, rng, nrng, 1.15, (0.4, 0.42, 0.42))
+    soot = flat_mat("pit", (0.02, 0.022, 0.024), 1.0)
+    cyl("pit", (0.0, 0.0, 0.004), 0.72, 0.008, soot, root, verts=24)
+    flag = tinted_mat("flag", "rock_wall_08", (0.56, 0.58, 0.58), 0.95, grey=0.65, stain=0.5, stain_scale=6)
+    for k in range(10):                         # the floor broken round it, its flags tipped into the hole
+        a = k * math.tau / 10 + rng.uniform(-0.2, 0.2)
+        r = rng.uniform(0.66, 0.86)
+        rough_block("flag%d" % k, Vector((r * math.cos(a), r * math.sin(a), 0.03)), (rng.uniform(0.3, 0.46), rng.uniform(0.28, 0.4), 0.08), flag, root,
+                    basis=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(rng.uniform(0.2, 0.45), 3, "Y"), seed=seed * 20 + k, bevel=0.015, jit=0.012, cuts=3)
+    bronze = patina_mat("bronze", (0.2, 0.105, 0.04), (0.09, 0.17, 0.13), rough=0.5, metal=0.6, scale=5.0)
+    H = 1.08
+    prof = [(0.47, 0.0), (0.52, 0.0), (0.515, 0.05), (0.44, 0.16), (0.37, 0.34), (0.335, 0.56), (0.32, 0.76), (0.31, 0.88), (0.25, 0.96),
+            (0.13, 1.0), (0.0, 1.01), (0.0, 0.95), (0.22, 0.91), (0.27, 0.78), (0.285, 0.56), (0.32, 0.36), (0.39, 0.18), (0.45, 0.05), (0.47, 0.0)]
+    pose = sub_root("bellpose", root, (0.04, 0.02, 0.27), (0.0, math.radians(-100), math.radians(-25)))
+    lathe("bell", [(r * H, (z - 0.5) * H) for r, z in prof], bronze, pose, seg=40)
+    rough_block("canon", Vector((0.0, 0.0, 0.56 * H)), (0.16, 0.08, 0.14), bronze, pose, seed=seed * 3, bevel=0.03, jit=0.005, cuts=2)
+    oak = old_timber("stock", tint=(0.5, 0.42, 0.36), grey=0.3, stain=0.5, damp=0.6)
+    beam("stock", (-0.75, 0.62, 0.12), (0.5, 0.82, 0.22), 0.22, 0.24, oak, root, seed=seed * 7, bevel=0.03, jit=0.02, cuts=6)
+    iron = worn_iron("strap")
+    for k, t in enumerate((0.2, 0.75)):
+        c = Vector((-0.75, 0.62, 0.12)).lerp(Vector((0.5, 0.82, 0.22)), t)
+        beam("strap%d" % k, c - Vector((0.03, 0.005, 0)), c + Vector((0.03, 0.005, 0)), 0.25, 0.27, iron, root, seed=seed * 7 + k, bevel=0.004, jit=0.003)
+    rubble(root, rng, 16, 0.6, 1.05, (0.04, 0.12), mat=flag)
+    rubble(root, rng, 20, 0.5, 1.0, (0.015, 0.04), mat=salt_mat())
+
+
+def altar(seed, angle=-45):
+    """T145, the Sunken Nave's drowned altar: a block of pale stone ~1.5 x 0.8 m and 1 m high under an overhanging slab,
+    a carved panel on its front, on a step; a tide line, salt crusted on its top, one iron candlestick standing and one
+    fallen on the step. Along grid x (angle -45) or y (45): a 2x1 or 1x2 structure."""
+    root = prop_root("altar", angle)
+    rng, nrng = random.Random(seed * 67 + 43), np.random.default_rng(seed * 67 + 43)
+    earth_patch(root, rng, nrng, 1.2, (0.42, 0.44, 0.44))
+    st = tinted_mat("altarstone", "rock_wall_08", (0.7, 0.72, 0.68), 0.95, grey=0.7, stain=0.5, stain_scale=5,
+                    bands=((0.42, 0.0, (0.52, 0.56, 0.52), "mul", 0.05),))
+    rough_block("step", Vector((0.0, 0.0, 0.08)), (2.0, 1.14, 0.16), st, root, seed=seed * 3, bevel=0.03, jit=0.012, cuts=6)
+    rough_block("body", Vector((0.0, 0.04, 0.58)), (1.48, 0.74, 0.84), st, root, seed=seed * 3 + 1, bevel=0.03, jit=0.01, cuts=5)
+    rough_block("mensa", Vector((0.03, 0.02, 1.05)), (1.7, 0.92, 0.11), st, root, basis=Matrix.Rotation(0.025, 3, "Y"),
+                seed=seed * 3 + 2, bevel=0.03, jit=0.012, cuts=6)
+    groove = flat_mat("groove", (0.05, 0.055, 0.055), 1.0)
+    fy = 0.04 - 0.37 - 0.004                    # the front face (-y, toward the camera in both turns)
+    for sx, sz, lx, lz in ((0, 0.92, 1.18, 0.014), (0, 0.32, 1.18, 0.014), (-0.59, 0.62, 0.014, 0.6), (0.59, 0.62, 0.014, 0.6)):
+        box("panel", (sx, fy, sz), (lx, 0.01, lz), groove, root)
+    for k in range(14):                         # a roundel cut in the panel, half worn away
+        if rng.random() < 0.8:
+            a = k * math.tau / 14
+            box("ring%d" % k, (0.2 * math.cos(a), fy, 0.62 + 0.2 * math.sin(a)), (0.09, 0.01, 0.014), groove, root).rotation_euler = (0, -a + math.pi / 2, 0)
+    salt = salt_mat()
+    for k in range(rng.randint(8, 12)):         # salt crusted where the water stood
+        rough_block("crust%d" % k, Vector((rng.uniform(-0.75, 0.75), rng.uniform(-0.38, 0.38), 1.115)), (rng.uniform(0.1, 0.3), rng.uniform(0.08, 0.22), 0.012),
+                    salt, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 40 + k, bevel=0.003, jit=0.004, cuts=2)
+    iron = worn_iron("candle")
+    stick = sub_root("stick", root, (0.6, 0.12, 1.1))
+    cyl("foot", (0, 0, 0.02), 0.09, 0.04, iron, stick, verts=12)
+    cyl("stem", (0, 0, 0.27), 0.025, 0.5, iron, stick, verts=8)
+    cyl("pan", (0, 0, 0.52), 0.08, 0.025, iron, stick, verts=12)
+    down = sub_root("fallenstick", root, (-0.62, -0.44, 0.19), (math.radians(90), 0, math.radians(32)))
+    cyl("foot2", (0, 0, -0.23), 0.09, 0.04, iron, down, verts=12)
+    cyl("stem2", (0, 0, 0.02), 0.025, 0.5, iron, down, verts=8)
+    rough_block("chip", Vector((0.95, -0.66, 0.03)), (0.2, 0.14, 0.08), st, root, basis=Matrix.Rotation(0.6, 3, "Z"), seed=seed * 11, bevel=0.01, jit=0.012, cuts=2)
+    rubble(root, rng, 12, 1.0, 1.3, (0.03, 0.08), mat=st)
+    rubble(root, rng, 14, 0.9, 1.3, (0.015, 0.035), mat=salt)
+
+
+def grey_scene():
+    """T145: the target panel's shape renders (RENDER_GREY=1, as render_rocks.py's): every surface one grey."""
+    m = flat_mat("grey", (0.45, 0.45, 0.45), 0.8)
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            o.data.materials.clear()
+            o.data.materials.append(m)
+
+
 BUILDERS = {
     "bones": bones_decal, "ash": ash_decal, "crack": crack_decal, "bonepile": bonepile,      # T107, T107b
     "roots": roots_decal, "rubble": rubble_decal, "seam": lambda seed: crack_decal(seed, True), "nest": nest,      # T136
-    "fallen": fallen, "slab": grave_slab, "urns": urns, "coffin": coffin, "bier": bier, "salt": salt_decal,
+    "fallen": fallen, "slab": grave_slab, "coffer_open": coffer_open, "digtools": digtools,
+    "smelter": smelter, "bell": bell, "altar": altar, "urns": urns, "coffin": coffin, "bier": bier, "salt": salt_decal,
     "pebbles": lambda seed: pebbles_decal(seed, 9, 0.4, 0.04, 0.09), "shells": shells_decal, "wrack": wrack_decal,
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
@@ -4154,6 +4341,8 @@ def main():
                         tint_scene(spec["tint"])
                     if spec.get("tints"):
                         tint_scene(spec["tints"][theme])
+                    if os.environ.get("RENDER_GREY"):
+                        grey_scene()
                     img, shadow = render_passes(sc, tmp, spec.get("samples", 32))
                 except RuntimeError as e:     # a model Blender's glTF importer can't read
                     print("failed:", kind, n, str(e).splitlines()[-1])

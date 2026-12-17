@@ -446,8 +446,8 @@ func floor_kinds() -> void:
 		check(lead == toughest and KINDS[last][0] == toughest, "%s is led by the %s's toughest kind, %s" % [last, dungeon, toughest])
 
 
-# T137: every landmark (gen_dungeon.py LANDMARKS) placed and reached from the start, two or more in each dungeon; walking
-# in shows its name; its elite an elite; standing beside its chest opens it (loot on the floor) once.
+# T137: every landmark (gen_dungeon.py LANDMARKS) placed and reached from the start, two or more on every floor (T145); walking
+# in shows its name; its elite an elite; standing beside its chest opens it (loot on the floor) once and shows its lid up.
 func landmarks_placed() -> void:
 	var per := {"warrens": 0, "hollow": 0}
 	for id: String in g.world.Dungeons.FLOORS:
@@ -489,4 +489,9 @@ func landmarks_placed() -> void:
 				var got: int = g.ground_items.size() - before
 				g.landmarks.tick()
 				check(got >= 2 and g.ground_items.size() - before == got, "%s: %s's chest opens once (%d drops)" % [id, mk["id"], got])
+				var spr: Sprite2D = g.props_by_tile.get(c)      # T145: and shows its lid up
+				check(spr != null and String(g.theme["stem"].get(spr.texture, "")).begins_with("prop_coffer_open"), "%s: %s's chest shows open" % [id, mk["id"]])
 	check(per["warrens"] >= 2 and per["hollow"] >= 2, "landmarks: two or more in each dungeon (%s)" % per)
+	for id: String in g.world.Dungeons.FLOORS:     # T145 (owner, Gate 16): at least two landmark rooms on every floor
+		var n: int = (g.world.Dungeons.FLOORS[id].get("landmarks", []) as Array).size()
+		check(n >= 2, "%s: two or more landmark rooms (%d)" % [id, n])

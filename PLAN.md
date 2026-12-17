@@ -23,23 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (#251, T143 set pieces in the Warrens' runs) has a green CI
-  check, then merge it (never merge a red one). Its drafts are `tools/mockups/t143_draft1.png` to `t143_draft6.png` (the
-  owner's "Yes, lighter timber" on draft 2; the Surveyor's light points at the bridges and the beam wait for T146).
+- **Before starting:** check that this session's pull request (#254, T144 set pieces in the Hollow Deep) has a green CI
+  check, then merge it (never merge a red one). Its drafts are `tools/mockups/t144_draft1.png` to `t144_draft4.png` and
+  the full set `t144_final.png` (the owner's "One more round" on draft 2 and "Render with fixes" on draft 4; the Surveyor's
+  light points in the Nave and the Crypts wait for T146). It also fixes the thin "bars" on the dungeons' walls (`world.gd`).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T144 Set pieces in the Hollow Deep (T143's way for the Hollow Deep's four floors). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T145 More landmark rooms (at least two landmark rooms on every floor, nine more). One task, then open a pull request and stop.
 
-- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own (T150a is done and
-  merged, its draft passed: "Yes, render all"):
-  - T150b, model Sonnet (beside T150c):
-
-    > Read PLAN.md and do the side card T150b The Ashcaller at 2x (the Ashcaller's eight sets and two figures at 2x). One task, then open a pull request and stop.
-
-  - T150c, model Sonnet (beside T150b):
-
-    > Read PLAN.md and do the side card T150c The Saltbinder at 2x (the Saltbinder's eight sets and two figures at 2x). One task, then open a pull request and stop.
+- **Side cards that may start now:** none (T150b and T150c are done).
 
 ## How a session works
 
@@ -228,7 +221,7 @@ Shared rules: [`group_dungeons_character.md`](plan/cards/group_dungeons_characte
 
 - [x] **T142** Each floor its own shape
 - [x] **T143** Set pieces in the Warrens' runs
-- [ ] **T144** Set pieces in the Hollow Deep
+- [x] **T144** Set pieces in the Hollow Deep
 - [ ] **T145** More landmark rooms
 - [ ] **T146** Light and mood below ground
 - [ ] **T147** A floor that falls to its way down (a test)
@@ -244,8 +237,8 @@ Shared rules: [`group_characters_2x.md`](plan/cards/group_characters_2x.md)
 
 - [x] **T149** The townsfolk, monsters and animals at 2x
 - [x] **T150a** The Sellsword at 2x, and the weapons
-- [ ] **T150b** The Ashcaller at 2x
-- [ ] **T150c** The Saltbinder at 2x
+- [x] **T150b** The Ashcaller at 2x
+- [x] **T150c** The Saltbinder at 2x
 - [ ] **GATE 16b** the owner plays the dungeons again from a new save
 
 ### The Saltbinder's charm and the pool (owner request, 2026-12-15)

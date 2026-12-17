@@ -9,6 +9,9 @@ rooms larger in step, the path from `<` to `>` about twice as long; the edges wa
 run 2 wide); the first floors (`warrens`, `hollow`) are generated too, each from a hand-made entrance room stamped in
 (`entrance`), and each dungeon has a floor more (`warrens_3`, `hollow_4`).
 
+T142 (owner: "each floor its own shape"): a floor's "shape" picks how build() carves it (shape_burrows .. shape_nave); the
+passes after it (thicken, wander, the stairs, the gauntlet, landmarks, pools, packs, the checks) are every floor's.
+
 A floor is: rooms (count, sizes) joined by runs 2-6 tiles wide, extra links so a pack can be
 led round and lost (`loops`), dead ends, side dens, `<` and `>` far apart (a path-length target) at a room's far end, the last
 GAUNTLET_LEN tiles before `>` widened for the gauntlet, spawn characters thin near `<` and thicker towards `>`,
@@ -21,6 +24,7 @@ The tools' own failure is a raised AssertionError; a seed that fails is stepped 
   python3 tools/gen_dungeon.py            # writes data/dungeons.gd and the previews
   python3 tools/gen_dungeon.py --check    # only generates and checks
 """
+import math
 import os
 import random
 import sys
@@ -231,8 +235,8 @@ ENTRANCE = [          # the hand-made entrance room of a first floor (under 20x2
 FLOORS = [
     {   # floor 1 of the Warrens: the Upper Runs (was hand-made); its door is Saltmere's `R`
         "id": "warrens", "name": "The Upper Runs", "look": WARRENS_LOOK, "seed": 7101,
-        "size": (150, 150), "rooms": 22, "room_w": (9, 19), "room_h": (8, 15),
-        "run_w": (2, 6), "loops": 0.45, "dead_ends": 12, "dens": 8, "vents": 14,
+        "size": (150, 150), "shape": "burrows", "rooms": 26, "room_w": (7, 12), "room_h": (7, 11),
+        "loops": 0.4, "dead_ends": 30, "dens": 12, "rag": (0.06, 0.1), "vents": 14,
         "target": (170, 330), "spawn": (0.006, 0.030), "torch": 0.20,
         "entrance": (10, 12),
         "kinds": {"a": ("ashen", 3), "c": ("cub", 2)}, "gauntlet": ["ashen", "cub"], "gauntlet_n": 8,
@@ -241,8 +245,8 @@ FLOORS = [
     },
     {   # floor 2: tangled runs, side dens, ember vents
         "id": "warrens_2", "name": "The Deep Runs", "look": DEEP_LOOK, "seed": 7201,
-        "size": (150, 150), "rooms": 24, "room_w": (9, 20), "room_h": (8, 16),
-        "run_w": (2, 6), "loops": 0.50, "dead_ends": 14, "dens": 10, "vents": 30,
+        "size": (150, 150), "shape": "cavern", "cavern": (64, 54), "pillars": 9, "rooms": 11, "room_w": (10, 16),
+        "room_h": (9, 15), "loops": 0.45, "dead_ends": 8, "dens": 6, "vents": 30,
         "target": (180, 340), "spawn": (0.006, 0.032), "torch": 0.20,
         # T138: the Warrens' own below the first floor; the Ashen Fox stays first (the Foxes' Hearth's elite)
         "kinds": {"a": ("ashen", 2), "k": ("gnawer", 3)}, "gauntlet": ["gnawer", "ashen"], "gauntlet_n": 8,
@@ -250,16 +254,16 @@ FLOORS = [
     },
     {   # T133 floor 3: the warmest floor, ember vents everywhere, more elites
         "id": "warrens_3", "name": "The Cinder Galleries", "look": CINDER_LOOK, "seed": 7401, "elite": 0.12,
-        "size": (150, 150), "rooms": 22, "room_w": (10, 21), "room_h": (9, 17),
-        "run_w": (2, 6), "loops": 0.45, "dead_ends": 12, "dens": 9, "vents": 70,
+        "size": (150, 150), "shape": "galleries", "halls": 3, "cuts": 2, "rooms": 14, "room_w": (10, 15), "room_h": (8, 11),
+        "dead_ends": 6, "dens": 24, "rag": (0.03, 0.03), "vents": 70,
         "target": (180, 340), "spawn": (0.007, 0.035), "torch": 0.25,
         "kinds": {"x": ("cinder_gnawer", 3), "k": ("gnawer", 2)}, "gauntlet": ["cinder_gnawer", "gnawer"], "gauntlet_n": 10,   # T138
         "up": ("warrens_2", "v"), "down": ("warrens_den", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # floor 1 of the Hollow Deep: the Barrow Passage (was hand-made); its door is Saltmere's `E`
         "id": "hollow", "name": "The Barrow Passage", "look": HOLLOW_LOOK, "seed": 7001,
-        "size": (150, 150), "rooms": 22, "room_w": (9, 19), "room_h": (8, 15),
-        "run_w": (2, 6), "loops": 0.40, "dead_ends": 12, "dens": 8, "vents": 0,
+        "size": (150, 150), "shape": "barrow", "bands": 4, "cross": 1, "rooms": 24, "dens": 8,
+        "dead_ends": 10, "rag": (0.12, 0.08), "vents": 0,
         "target": (170, 330), "spawn": (0.006, 0.030), "torch": 0.18,
         "entrance": (12, 120),
         "kinds": {"g": ("gloom", 3), "p": ("pup", 2)}, "gauntlet": ["gloom", "pup"], "gauntlet_n": 8,
@@ -268,24 +272,24 @@ FLOORS = [
     },
     {   # floor 2: rooms of niches and bone-lined runs
         "id": "hollow_2", "name": "The Ossuary", "look": OSSUARY_LOOK, "seed": 7301,
-        "size": (150, 150), "rooms": 26, "room_w": (9, 20), "room_h": (8, 16),
-        "run_w": (2, 5), "loops": 0.35, "dead_ends": 14, "dens": 10, "vents": 0,
+        "size": (150, 150), "shape": "ossuary", "grid": (6, 6), "rooms": 14, "loops": 0.3,
+        "dead_ends": 12, "dens": 14, "rag": (0.05, 0.05), "vents": 0,
         "target": (180, 340), "spawn": (0.006, 0.030), "torch": 0.17,
         "kinds": {"q": ("chitter", 3), "w": ("barrow", 2)}, "gauntlet": ["chitter", "barrow"], "gauntlet_n": 8,   # T138
         "up": ("hollow", "v"), "down": ("hollow_3", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # floor 3: flooded galleries (`~` water to go round), the darkest, more elites at the way down
         "id": "hollow_3", "name": "The Drowned Crypts", "look": CRYPTS_LOOK, "seed": 7302, "elite": 0.15,
-        "size": (150, 150), "rooms": 24, "room_w": (10, 21), "room_h": (9, 17),
-        "run_w": (2, 6), "loops": 0.40, "dead_ends": 12, "dens": 9, "vents": 0, "pools": 30,
+        "size": (150, 150), "shape": "crypts", "rooms": 16, "room_w": (12, 19), "room_h": (10, 15), "basin": 7,
+        "loops": 0.35, "dead_ends": 8, "dens": 6, "rag": (0.1, 0.08), "vents": 0, "pools": 6,
         "target": (180, 340), "spawn": (0.007, 0.034), "torch": 0.08,
         "kinds": {"j": ("crawler", 3), "m": ("grubber", 2)}, "gauntlet": ["crawler", "grubber"], "gauntlet_n": 10,   # T138
         "up": ("hollow_2", "v"), "down": ("hollow_4", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # T133 floor 4: flooded galleries under a drowned church, the deepest and darkest
         "id": "hollow_4", "name": "The Sunken Nave", "look": NAVE_LOOK, "seed": 7501, "elite": 0.18,
-        "size": (150, 150), "rooms": 22, "room_w": (11, 22), "room_h": (10, 18),
-        "run_w": (2, 6), "loops": 0.40, "dead_ends": 10, "dens": 8, "vents": 0, "pools": 52,
+        "size": (150, 150), "shape": "nave", "nave": (112, 5, 16), "chapels": 12, "rooms": 12, "room_w": (10, 16),
+        "room_h": (9, 13), "loops": 0.4, "dead_ends": 8, "dens": 6, "rag": (0.1, 0.08), "vents": 0, "pools": 110,
         "target": (180, 340), "spawn": (0.007, 0.036), "torch": 0.06,
         "kinds": {"m": ("grubber", 3), "j": ("crawler", 2)}, "gauntlet": ["grubber", "crawler"], "gauntlet_n": 12,   # T138: its toughest leads
         "up": ("hollow_3", "v"), "down": ("hollow_chamber", "u"), "up_name": "Up", "down_name": "Down",
@@ -315,6 +319,10 @@ class Floor:
         self.marks = []
         self.elites = []
         self.lm_faces = set()    # the landmarks' bones faces for lay_walls (as bone_ends gives them)
+        self.first = 0           # T142: rooms[0] is the entrance's when the floor has one
+        self.keep = set()        # ... rock the bulges never bite (the Deep Runs' pillars)
+        self.square = set()      # ... worked rooms and their walls, which the bulges and shelves leave square
+        self.dry = set()         # ... floor the pools leave dry (the Sunken Nave's aisles)
 
     # -- carving ------------------------------------------------------------------------------------------------
     def inside(self, x, y):
@@ -329,30 +337,86 @@ class Floor:
             for x in range(x0, x1 + 1):
                 self.carve(x, y)
 
-    def carve_leg(self, a, b, width):
-        """An L-shaped leg from a to b, `width` tiles wide (horizontal first or vertical first, at random)."""
-        (ax, ay), (bx, by) = a, b
-        lo, hi = -((width - 1) // 2), width // 2
-        pts = []
-        if self.rng.random() < 0.5:
-            pts += [(x, ay) for x in range(min(ax, bx), max(ax, bx) + 1)]
-            pts += [(bx, y) for y in range(min(ay, by), max(ay, by) + 1)]
-        else:
-            pts += [(ax, y) for y in range(min(ay, by), max(ay, by) + 1)]
-            pts += [(x, by) for x in range(min(ax, bx), max(ax, bx) + 1)]
-        for x, y in pts:
-            self.carve_rect(x + lo, y + lo, x + hi, y + hi)
+    def all_rock(self, x0, y0, x1, y1):
+        if x0 < 1 or y0 < 1 or x1 > self.w - 2 or y1 > self.h - 2:
+            return False
+        return all(self.g[y][x] == "#" for y in range(y0, y1 + 1) for x in range(x0, x1 + 1))
 
-    def carve_run(self, a, b, width):
-        """A run from a to b: a long one jogs through a wandering midpoint so it is no ruler-straight L."""
+    def paint(self, pts, width, ch=".", over="#"):
+        """A brush `width` tiles square along the centre line `pts`: the tiles under it that are `over` become `ch`."""
+        lo, hi = -((width - 1) // 2), width // 2
+        for x, y in pts:
+            for yy in range(y + lo, y + hi + 1):
+                for xx in range(x + lo, x + hi + 1):
+                    if self.inside(xx, yy) and self.g[yy][xx] in over:
+                        self.g[yy][xx] = ch
+
+    def clamp(self, v, axis, pad=8):
+        return min(max(v, pad), (self.w if axis == 0 else self.h) - pad - 1)
+
+    def leg(self, a, b):
+        """The centre line of an L from a to b (along x first or along y first, at random)."""
+        (ax, ay), (bx, by) = a, b
+        sx, sy = (1 if bx >= ax else -1), (1 if by >= ay else -1)
+        xs, ys = range(ax, bx + sx, sx), range(ay, by + sy, sy)
+        if self.rng.random() < 0.5:
+            return [(x, ay) for x in xs] + [(bx, y) for y in ys]
+        return [(ax, y) for y in ys] + [(x, by) for x in xs]
+
+    def jog(self, a, b):
+        """T133's run: an L, a long one jogging through a wandering midpoint so it is no ruler-straight L."""
         if abs(a[0] - b[0]) + abs(a[1] - b[1]) > 36:
-            mx = (a[0] + b[0]) // 2 + self.rng.randint(-9, 9)
-            my = (a[1] + b[1]) // 2 + self.rng.randint(-9, 9)
-            m = (min(max(mx, 8), self.w - 9), min(max(my, 8), self.h - 9))
-            self.carve_leg(a, m, width)
-            self.carve_leg(m, b, width)
-        else:
-            self.carve_leg(a, b, width)
+            m = (self.clamp((a[0] + b[0]) // 2 + self.rng.randint(-9, 9), 0), self.clamp((a[1] + b[1]) // 2 + self.rng.randint(-9, 9), 1))
+            return self.leg(a, m) + self.leg(m, b)
+        return self.leg(a, b)
+
+    def zed(self, a, b):
+        """A worked hall from a to b: along its long axis to a point near halfway, across, and on (it meets both ends
+        square, as a mason cuts it)."""
+        (ax, ay), (bx, by) = a, b
+        if abs(bx - ax) >= abs(by - ay):
+            mx = (ax + bx) // 2 + self.rng.randint(-3, 3)
+            return self.leg_axis(a, (mx, ay), 0) + self.leg_axis((mx, ay), (mx, by), 1) + self.leg_axis((mx, by), b, 0)
+        my = (ay + by) // 2 + self.rng.randint(-3, 3)
+        return self.leg_axis(a, (ax, my), 1) + self.leg_axis((ax, my), (bx, my), 0) + self.leg_axis((bx, my), b, 1)
+
+    @staticmethod
+    def leg_axis(a, b, axis):
+        s = 1 if b[axis] >= a[axis] else -1
+        return [((t, a[1]) if axis == 0 else (a[0], t)) for t in range(a[axis], b[axis] + s, s)]
+
+    def wind(self, a, b, sway, step=(5, 9)):
+        """A winding centre line from a to b: a waypoint every 5-9 tiles along it, pushed sideways by a random walk of at
+        most `sway` tiles (none at either end), joined by short Ls."""
+        rng = self.rng
+        (ax, ay), (bx, by) = a, b
+        d = math.hypot(bx - ax, by - ay)
+        n = max(1, round(d / rng.randint(*step)))
+        nx, ny = (-(by - ay) / d, (bx - ax) / d) if d else (0.0, 0.0)
+        pts, prev, off = [], a, 0.0
+        for k in range(1, n):
+            t = k / n
+            off = max(-sway, min(sway, off + rng.uniform(-3, 3)))
+            amp = off * min(1.0, 3 * min(t, 1 - t))
+            q = (self.clamp(round(ax + (bx - ax) * t + nx * amp), 0, 4), self.clamp(round(ay + (by - ay) * t + ny * amp), 1, 4))
+            pts += self.leg(prev, q)
+            prev = q
+        return pts + self.leg(prev, b)
+
+    def gallery(self, axis, at, a, b):
+        """A worked gallery's centre line along `axis` (0 x, 1 y) from a to b, nearly straight: a jog of 2 every 30-50."""
+        rng = self.rng
+        pts, t = [], a
+        while t < b:
+            nt = min(b, t + rng.randint(30, 50))
+            pts += [((u, at) if axis == 0 else (at, u)) for u in range(t, nt + 1)]
+            if nt < b:
+                na = at + rng.choice((-2, 2))
+                st = 1 if na > at else -1
+                pts += [((nt, v) if axis == 0 else (v, nt)) for v in range(at, na + st, st)]
+                at = na
+            t = nt
+        return pts
 
     def room_free(self, r, pad=3):
         x0, y0, x1, y1 = r
@@ -366,22 +430,36 @@ class Floor:
     def centre(self, r):
         return self.hub.get(r, ((r[0] + r[2]) // 2, (r[1] + r[3]) // 2))
 
-    def carve_room(self, r):
-        """The Surveyor ("the main cavern is a near-mirrored diamond": a plain rectangle is one from the camera): a core
-        rectangle set off-centre in r, with three lobes overlapping it, each of its own size and place, all inside r.
-        Runs meet the room at the core's middle (`hub`)."""
+    # -- rooms of each kind ----------------------------------------------------------------------------------------
+    def carve_ellipse(self, cx, cy, rx, ry):
+        for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+            for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                    self.carve(x, y)
+
+    def carve_round(self, r):
+        """A round den or chamber: the ellipse in r (the burrows, the Deep Runs' ash chambers)."""
         x0, y0, x1, y1 = r
-        w, h = x1 - x0 + 1, y1 - y0 + 1
-        rng = self.rng
-        cw, ch = max(4, round(w * rng.uniform(0.6, 0.8))), max(4, round(h * rng.uniform(0.6, 0.8)))
-        cx0, cy0 = x0 + rng.randint(0, w - cw), y0 + rng.randint(0, h - ch)
-        self.carve_rect(cx0, cy0, cx0 + cw - 1, cy0 + ch - 1)
-        self.hub[r] = (cx0 + cw // 2, cy0 + ch // 2)
-        for _ in range(3):
-            lw, lh = max(4, round(w * rng.uniform(0.35, 0.7))), max(4, round(h * rng.uniform(0.35, 0.7)))
-            lx0 = rng.randint(max(x0, cx0 - lw + 2), min(x1 - lw + 1, cx0 + cw - 2))     # overlapping the core by 2 or more
-            ly0 = rng.randint(max(y0, cy0 - lh + 2), min(y1 - lh + 1, cy0 + ch - 2))
-            self.carve_rect(lx0, ly0, lx0 + lw - 1, ly0 + lh - 1)
+        self.carve_ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0 + 1) / 2, (y1 - y0 + 1) / 2)
+        self.hub[r] = ((x0 + x1) // 2, (y0 + y1) // 2)
+
+    def carve_box(self, r):
+        """A worked room: the plain rectangle (the barrows' chambers, the crypts, the bays, the chapels); the bulges and
+        shelves leave it square."""
+        self.carve_rect(*r)
+        self.hub[r] = ((r[0] + r[2]) // 2, (r[1] + r[3]) // 2)
+        self.square |= {(x, y) for y in range(r[1] - 1, r[3] + 2) for x in range(r[0] - 1, r[2] + 2)}
+
+    def carve_cross(self, r):
+        """A cross-shaped room (the Ossuary): an arm along x and one along y through the box's middle, each 5 wide (the Surveyor: wider, it read as a square)."""
+        x0, y0, x1, y1 = r
+        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+        a = 5
+        lo, hi = -((a - 1) // 2), a // 2
+        self.carve_rect(x0, cy + lo, x1, cy + hi)
+        self.carve_rect(cx + lo, y0, cx + hi, y1)
+        self.hub[r] = (cx, cy)
+        self.square |= {(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)}
 
     def stamp_entrance(self):
         ox, oy = self.spec["entrance"]
@@ -389,26 +467,29 @@ class Floor:
             for dx, ch in enumerate(row):
                 self.g[oy + dy][ox + dx] = ch
         self.rooms.append((ox + 1, oy + 1, ox + len(ENTRANCE[0]) - 2, oy + len(ENTRANCE) - 2))
+        self.first = 1
         self.entrance_up = (ox + 3, oy + 2)
         self.entrance_box = (ox, oy, ox + len(ENTRANCE[0]) - 1, oy + len(ENTRANCE) - 1)
 
-    def build(self):
-        s, rng = self.spec, self.rng
-        if "entrance" in s:
-            self.stamp_entrance()
-        tries = 0
-        while len(self.rooms) < s["rooms"] and tries < 6000:
+    # -- placing and joining ---------------------------------------------------------------------------------------
+    def place_rooms(self, n, rw, rh, pad, carve):
+        """n rooms of rw x rh where they are `pad` clear of the others, each cut by `carve`."""
+        rng, start, tries = self.rng, len(self.rooms), 0
+        while len(self.rooms) - start < n and tries < 6000:
             tries += 1
-            rw, rh = rng.randint(*s["room_w"]), rng.randint(*s["room_h"])
-            x0, y0 = rng.randint(3, self.w - rw - 4), rng.randint(3, self.h - rh - 4)
-            r = (x0, y0, x0 + rw - 1, y0 + rh - 1)
-            if self.room_free(r):
+            w, h = rng.randint(*rw), rng.randint(*rh)
+            x0, y0 = rng.randint(3, self.w - w - 4), rng.randint(3, self.h - h - 4)
+            r = (x0, y0, x0 + w - 1, y0 + h - 1)
+            if self.room_free(r, pad):
                 self.rooms.append(r)
-        assert len(self.rooms) >= max(4, s["rooms"] - 3), "could not place the rooms"
-        for r in self.rooms[1 if "entrance" in s else 0:]:
-            self.carve_room(r)
-        # a spanning tree (nearest first), then loops
-        cs = [self.centre(r) for r in self.rooms]
+        assert len(self.rooms) - start >= max(4, n - 3), "could not place the rooms"
+        for r in self.rooms[start:]:
+            carve(r)
+
+    def link(self, cs, loops, carve):
+        """A spanning tree over the points cs (nearest first), then `loops` of its count again between near pairs, so a
+        pack can be led round and lost; carve(a, b) cuts each."""
+        rng = self.rng
         order = sorted(range(len(cs)), key=lambda i: (cs[i][0] + cs[i][1]))
         joined, links = [order[0]], set()
         rest = order[1:]
@@ -425,44 +506,113 @@ class Floor:
             rest.remove(j)
         pairs = sorted(((abs(cs[i][0] - cs[j][0]) + abs(cs[i][1] - cs[j][1]), i, j)
                         for i in range(len(cs)) for j in range(i + 1, len(cs)) if (i, j) not in links))
-        extra = int(len(links) * s["loops"])
         near = [p for p in pairs if p[0] < (self.w + self.h) * 0.4]
         rng.shuffle(near)
-        for _, i, j in near[:extra]:
+        for _, i, j in near[:int(len(links) * loops)]:
             links.add((i, j))
-        wides = [w for w in range(s["run_w"][0], s["run_w"][1] + 1)]
-        weights = [1.0 + (1.5 if w in (3, 4) else 0.0) for w in wides]
         for i, j in sorted(links):
-            self.carve_run(cs[i], cs[j], rng.choices(wides, weights)[0])
-        # side dens: a small room off a run, one 2-wide link
-        for _ in range(s["dens"]):
+            carve(cs[i], cs[j])
+
+    def add_dens(self, n, size, carve_den, carve_link):
+        """Side dens: a small room near a run, joined to the nearest floor outside the rooms."""
+        rng = self.rng
+        for _ in range(n):
             for _try in range(300):
-                rw, rh = rng.randint(5, 8), rng.randint(5, 8)
+                rw, rh = rng.randint(*size), rng.randint(*size)
                 x0, y0 = rng.randint(3, self.w - rw - 4), rng.randint(3, self.h - rh - 4)
                 r = (x0, y0, x0 + rw - 1, y0 + rh - 1)
                 if not self.room_free(r, 4):
                     continue
-                c = self.centre(r)
-                spot = self.nearest_floor(c, 22)
+                spot = self.nearest_floor(self.centre(r), 22)
                 if spot is None:
                     continue
-                self.carve_room(r)
+                carve_den(r)
                 self.dens.append(r)
-                self.carve_run(self.centre(r), spot, 2)
+                carve_link(self.centre(r), spot)
                 break
-        # dead ends: a 2-wide stub off a run, 8-18 tiles
-        for _ in range(s["dead_ends"]):
+
+    def side_rooms(self, line, n, dims, gap, door, into, carve, sides=D4):
+        """Rooms cut off a passage (the barrows' chambers, the galleries' bays and chambers, the nave's chapels, the
+        Ossuary's niches): from a tile of `line` straight out past the passage's side, `gap` tiles of rock (a door `door`
+        wide through it; none, and the room opens off the passage along its width), then the room, dims() = (w, h), its
+        box and MIN_WALL round it rock (on the passage's side, the door's length). Into `into` (rooms or dens)."""
+        rng, m, got = self.rng, MIN_WALL, 0
+        for _try in range(n * 80):
+            if got >= n:
+                break
+            x, y = rng.choice(line)
+            dx, dy = rng.choice(sides)
+            k = 1
+            while k <= 8 and self.inside(x + dx * k, y + dy * k) and self.g[y + dy * k][x + dx * k] != "#":
+                k += 1
+            if k > 8 or not self.inside(x + dx * k, y + dy * k):
+                continue
+            w, h = dims()
+            g = rng.randint(*gap)
+            far = k + g                             # the room's first tile out from (x, y)
+            if dx:
+                bx0 = x + far if dx > 0 else x - far - w + 1
+                by0 = y - h // 2 + rng.randint(-(h // 4), h // 4)
+            else:
+                by0 = y + far if dy > 0 else y - far - h + 1
+                bx0 = x - w // 2 + rng.randint(-(w // 4), w // 4)
+            r = (bx0, by0, bx0 + w - 1, by0 + h - 1)
+            ex = [g if dx > 0 else m, g if dy > 0 else m, g if dx < 0 else m, g if dy < 0 else m]
+            if not self.room_free(r, m) or not self.all_rock(r[0] - ex[0], r[1] - ex[1], r[2] + ex[2], r[3] + ex[3]):
+                continue
+            carve(r)
+            into.append(r)
+            if g:
+                self.paint([(x + dx * j, y + dy * j) for j in range(far + 1)], door)
+            got += 1
+        return got
+
+    def pillars(self, box, n, clear=4):
+        """Rock islands standing in the open floor of `box` (a disc of radius 3.8-5, or two overlapping), each ISLAND_MIN
+        tiles or more, with open floor `clear` round it and off the room's hub; the bulges never bite them (`keep`)."""
+        rng = self.rng
+        x0, y0, x1, y1 = box
+        hx, hy = self.centre(box)
+        got = 0
+        for _try in range(n * 60):
+            if got >= n:
+                break
+            px, py = rng.randint(x0 + 6, x1 - 6), rng.randint(y0 + 6, y1 - 6)
+            discs = [(px, py, rng.uniform(3.8, 5.0))]
+            if rng.random() < 0.5:
+                a = rng.uniform(0, 2 * math.pi)
+                discs.append((px + 3 * math.cos(a), py + 3 * math.sin(a), rng.uniform(3.2, 4.2)))
+            cells = {(x, y) for cx, cy, r in discs for y in range(int(cy - r) - 1, int(cy + r) + 2)
+                     for x in range(int(cx - r) - 1, int(cx + r) + 2) if (x - cx) ** 2 + (y - cy) ** 2 <= r * r}
+            if len(cells) < ISLAND_MIN + 6:
+                continue
+            xs, ys = [c[0] for c in cells], [c[1] for c in cells]
+            bx0, by0, bx1, by1 = min(xs) - clear, min(ys) - clear, max(xs) + clear, max(ys) + clear
+            if bx0 <= hx <= bx1 and by0 <= hy <= by1:
+                continue
+            if not all(self.inside(x, y) and self.g[y][x] == "." for y in range(by0, by1 + 1) for x in range(bx0, bx1 + 1)):
+                continue
+            for x, y in cells:
+                self.g[y][x] = "#"
+            self.keep |= cells
+            got += 1
+        self.pillar_n = got
+
+    def dead_ends(self, n, length):
+        """Dead ends: a 2-wide stub straight off a run into rock, `length` tiles, MIN_WALL of rock round it."""
+        rng = self.rng
+        for _ in range(n):
             for _try in range(300):
                 x, y = rng.randrange(3, self.w - 3), rng.randrange(3, self.h - 3)
                 if self.g[y][x] != ".":
                     continue
                 dx, dy = rng.choice(D4)
                 px, py = dy, dx
-                n = rng.randint(8, 18)
+                k_n = rng.randint(*length)
                 if self.g[y + dy][x + dx] != "#":
                     continue
                 ok = True
-                for k in range(1, n + 1 + MIN_WALL):
+                for k in range(1, k_n + 1 + MIN_WALL):
                     for o in range(-MIN_WALL, 2 + MIN_WALL):
                         xx, yy = x + dx * k + px * o, y + dy * k + py * o
                         if not (2 <= xx < self.w - 2 and 2 <= yy < self.h - 2):
@@ -474,11 +624,231 @@ class Floor:
                     if not ok:
                         break
                 if ok:
-                    for k in range(1, n + 1):
+                    for k in range(1, k_n + 1):
                         for o in (0, 1):
                             self.carve(x + dx * k + px * o, y + dy * k + py * o)
-                    self.stubs.append((x, y, dx, dy, px, py, n))
+                    self.stubs.append((x, y, dx, dy, px, py, k_n))
                     break
+
+    # -- T142: each floor its own shape (owner, Gate 16: "Shape of the floors"; T133's one grammar made the seven one
+    # generator). A floor's spec names its "shape"; build() calls shape_<it>. The rules every floor keeps (the size, the
+    # path target, runs 2 wide or more, MIN_WALL, ISLAND_MIN, the gauntlet, the packs) are the passes after it.
+    def build(self):
+        if "entrance" in self.spec:
+            self.stamp_entrance()
+        getattr(self, "shape_" + self.spec["shape"])()
+
+    def shape_burrows(self):
+        """The Upper Runs: burrows. Small round dens joined by narrow winding runs (2-3), many short dead ends."""
+        s, rng = self.spec, self.rng
+        self.place_rooms(s["rooms"], s["room_w"], s["room_h"], 3, self.carve_round)
+        self.link([self.centre(r) for r in self.rooms], s["loops"],
+                  lambda a, b: self.paint(self.wind(a, b, 7), rng.choice((2, 2, 3))))
+        self.add_dens(s["dens"], (5, 7), self.carve_round, lambda a, b: self.paint(self.wind(a, b, 3), 2))
+        self.dead_ends(s["dead_ends"], (4, 9))
+
+    def shape_cavern(self):
+        """The Deep Runs: wide tunnels (4-6) winding between round ash chambers, and one great ash cavern (an oval with
+        seven lobes round it), its roof held up by rock islands, each ISLAND_MIN or more, floor 4 or more round each."""
+        s, rng = self.spec, self.rng
+        cw, ch = s["cavern"]
+        x0, y0 = rng.randint(26, self.w - cw - 26), rng.randint(26, self.h - ch - 26)
+        cav = (x0, y0, x0 + cw - 1, y0 + ch - 1)
+        cx, cy = x0 + cw / 2, y0 + ch / 2
+        self.carve_ellipse(cx, cy, cw * 0.36, ch * 0.36)
+        for k in range(7):
+            a = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / 7
+            rx, ry = cw * rng.uniform(0.14, 0.2), ch * rng.uniform(0.14, 0.2)
+            self.carve_ellipse(cx + math.cos(a) * (cw / 2 - rx), cy + math.sin(a) * (ch / 2 - ry), rx, ry)
+        self.rooms.append(cav)
+        self.hub[cav] = (round(cx), round(cy))
+        self.place_rooms(s["rooms"], s["room_w"], s["room_h"], 4, self.carve_round)
+        self.link([self.centre(r) for r in self.rooms], s["loops"],
+                  lambda a, b: self.paint(self.wind(a, b, 4, (8, 12)), rng.choice((4, 4, 5, 6))))
+        self.add_dens(s["dens"], (5, 8), self.carve_round, lambda a, b: self.paint(self.wind(a, b, 3), 3))
+        self.dead_ends(s["dead_ends"], (8, 14))
+        self.pillars(cav, s["pillars"])
+
+    def shape_galleries(self):
+        """The Cinder Galleries: worked galleries. Long halls along x (5-6 wide), nearly straight, and one along y across
+        them; cross-cuts (3-4) between neighbouring halls; chambers cut square off the halls behind a door, and bays
+        opening straight off them (the one floor where straight reads right: few bulges or shelves)."""
+        s, rng = self.spec, self.rng
+        n = s["halls"]
+        band = (self.h - 24) / n
+        halls = []
+        for i in range(n):
+            y = round(12 + band * (i + 0.5)) + rng.randint(-3, 3)
+            pts = self.gallery(0, y, rng.randint(6, 12), rng.randint(137, 143))
+            self.paint(pts, rng.choice((5, 6)))
+            halls.append(pts)
+
+        def at_x(pts, x):
+            return next(p[1] for p in pts if p[0] == x)
+        for i in range(n - 1):
+            lo = max(halls[i][0][0], halls[i + 1][0][0]) + 4
+            hi = min(halls[i][-1][0], halls[i + 1][-1][0]) - 4
+            cuts = []
+            for _try in range(40):
+                if len(cuts) >= s["cuts"]:
+                    break
+                x = rng.randint(lo, hi)
+                if all(abs(x - c) >= 16 for c in cuts):
+                    cuts.append(x)
+                    self.paint([(x, y) for y in range(at_x(halls[i], x), at_x(halls[i + 1], x) + 1)], rng.choice((3, 4)))
+        x = rng.randint(45, 105)
+        cross = self.gallery(1, x, at_x(halls[0], x), at_x(halls[-1], x))
+        self.paint(cross, 5)
+        along_x = [p for pts in halls for p in pts]
+        sq = lambda lo, hi: (lambda k: (k, k))(rng.randint(lo, hi))
+        self.side_rooms(along_x, s["rooms"], lambda: (rng.randint(*s["room_w"]), rng.randint(*s["room_h"])), (3, 4), 3,
+                        self.rooms, self.carve_box, ((0, 1), (0, -1)))
+        self.side_rooms(cross, 2, lambda: sq(8, 10), (3, 4), 3, self.rooms, self.carve_box, ((1, 0), (-1, 0)))
+        self.side_rooms(along_x, s["dens"], lambda: (rng.randint(7, 11), rng.randint(5, 8)), (0, 0), 0, self.dens,
+                        self.carve_box, ((0, 1), (0, -1)))
+        self.dead_ends(s["dead_ends"], (8, 16))
+
+    def shape_barrow(self):
+        """The Barrow Passage: one winding way (3-4) back and forth across the floor in bands from the entrance, square
+        burial chambers cut off it (a straight door 2 wide), a few cross-ways (2-3) between its bends to lead a pack round."""
+        s, rng = self.spec, self.rng
+        if self.entrance_box:
+            ex0, ey0, ex1, ey1 = self.entrance_box
+            cur = (ex1 - 2, (ey0 + ey1) // 2)
+        else:
+            cur = (12, self.h - 24)
+        nb = s["bands"]
+        ys = [cur[1]] + [round(cur[1] - (cur[1] - 24) * i / (nb - 1)) + rng.randint(-3, 3) for i in range(1, nb)]
+        bands = []
+        for i, y in enumerate(ys):
+            tx = rng.randint(124, 134) if i % 2 == 0 else rng.randint(14, 24)
+            band = self.wind(cur, (tx, y), 10, (6, 10))
+            self.paint(band, rng.choice((3, 4)))
+            bands.append(band)
+            cur = (tx, y)
+            if i + 1 < nb:
+                turn = self.wind(cur, (tx, ys[i + 1]), 6)
+                self.paint(turn, 4)
+                cur = (tx, ys[i + 1])
+        for _ in range(s["cross"]):
+            i = rng.randrange(nb - 1)
+            p = rng.choice([q for q in bands[i] if 40 <= q[0] <= 110])
+            tx = p[0] + rng.randint(-6, 6)
+            q = min(bands[i + 1], key=lambda t: abs(t[0] - tx))
+            self.paint(self.wind(p, q, 3), rng.choice((2, 3)))
+        way = [p for b in bands for p in b]
+        sq = lambda lo, hi: (lambda k: (k, k))(rng.randint(lo, hi))
+        self.side_rooms(way, s["rooms"], lambda: sq(7, 11), (3, 5), 2, self.rooms, self.carve_box)
+        self.side_rooms(way, s["dens"], lambda: sq(5, 6), (3, 4), 2, self.dens, self.carve_box)
+        self.dead_ends(s["dead_ends"], (6, 12))
+
+    def shape_ossuary(self):
+        """The Ossuary: narrow halls (2-3) in a loose grid (its crossings set off a true grid by up to 6, every hall
+        cut square into them), cross-shaped rooms at some crossings, small niches off the halls."""
+        s, rng = self.spec, self.rng
+        nc, nr = s["grid"]
+        node = {(i, j): (round(14 + (self.w - 29) * i / (nc - 1)) + rng.randint(-6, 6),
+                         round(14 + (self.h - 29) * j / (nr - 1)) + rng.randint(-6, 6)) for i in range(nc) for j in range(nr)}
+        for k in rng.sample(sorted(node), len(node)):
+            if len(self.rooms) >= s["rooms"]:
+                break
+            cx, cy = node[k]
+            half = rng.randint(8, 11)
+            r = (cx - half, cy - half, cx + half, cy + half)
+            if self.room_free(r, 3):
+                self.rooms.append(r)
+                self.carve_cross(r)
+        edges = [((i, j), (i + 1, j)) for i in range(nc - 1) for j in range(nr)] + \
+                [((i, j), (i, j + 1)) for i in range(nc) for j in range(nr - 1)]
+        rng.shuffle(edges)
+        up = {k: k for k in node}
+
+        def root(k):
+            while up[k] != k:
+                up[k] = up[up[k]]
+                k = up[k]
+            return k
+        halls = []
+        for a, b in edges:
+            ra, rb = root(a), root(b)
+            if ra != rb or rng.random() < s["loops"]:
+                up[ra] = rb
+                pts = self.zed(node[a], node[b])
+                self.paint(pts, rng.choice((2, 2, 3)))
+                halls += pts
+        sq = lambda lo, hi: (lambda k: (k, k))(rng.randint(lo, hi))
+        self.side_rooms(halls, s["dens"], lambda: sq(5, 6), (3, 4), 2, self.dens, self.carve_box)
+        self.dead_ends(s["dead_ends"], (4, 10))
+
+    def shape_crypts(self):
+        """The Drowned Crypts: crypt rooms half under water (the half on one side of the middle), joined by causeways
+        3 wide between pools (a basin either side of the middle third of each run); the causeways run on, dry, across the
+        flooded halves to the rooms' middles."""
+        s, rng = self.spec, self.rng
+        self.place_rooms(s["rooms"], s["room_w"], s["room_h"], 6, self.carve_box)
+        ways = []
+
+        def causeway(a, b):
+            pts = self.jog(a, b)
+            cut = len(pts) // 3                     # (the pools along the middle third: the Sunken Nave stays the wettest)
+            self.paint(pts[cut:len(pts) - cut], s["basin"], "~", "#")
+            self.paint(pts, 3, ".", "#~")
+            ways.append(pts)
+        self.link([self.centre(r) for r in self.rooms], s["loops"], causeway)
+        for r in self.rooms[self.first:]:
+            x0, y0, x1, y1 = r
+            cx, cy = self.centre(r)
+            half = {(1, 0): (cx + 2, y0, x1, y1), (-1, 0): (x0, y0, cx - 2, y1),
+                    (0, 1): (x0, cy + 2, x1, y1), (0, -1): (x0, y0, x1, cy - 2)}[rng.choice(D4)]
+            for y in range(half[1], half[3] + 1):
+                for x in range(half[0], half[2] + 1):
+                    if self.g[y][x] == ".":
+                        self.g[y][x] = "~"
+        for pts in ways:
+            self.paint(pts, 3, ".", "~")
+        self.add_dens(s["dens"], (5, 7), self.carve_box, lambda a, b: self.paint(self.jog(a, b), 2, ".", "#~"))   # (dry over a pool)
+        self.dead_ends(s["dead_ends"], (6, 12))
+
+    def shape_nave(self):
+        """The Sunken Nave: one long nave along x, flooded down its middle with a dry aisle either side (the aisles'
+        edge on the water kept straight and open for T144's columns), dry at its west end, a round apse at its east,
+        a crossing dry from aisle to aisle; undercrofts round it joined by winding ways (3-4) to its ends and its
+        crossing; side chapels cut square off both aisles."""
+        s, rng = self.spec, self.rng
+        length, aisle, wet = s["nave"]
+        x0 = rng.randint(12, self.w - length - 20)
+        x1 = x0 + length - 1
+        y0 = rng.randint(64, 80) - aisle - wet // 2
+        y1 = y0 + 2 * aisle + wet - 1
+        mid = (y0 + y1) // 2
+        self.carve_rect(x0, y0, x1, y1)
+        self.carve_ellipse(x1, (y0 + y1) / 2, 9, (y1 - y0 + 1) / 2)
+        xc = x0 + round(length * rng.choice((rng.uniform(0.3, 0.38), rng.uniform(0.62, 0.7))))   # (the Surveyor: two pools
+        short = (x0 + 10, xc - 4) if xc - x0 < x1 - xc else (xc + 3, x1 - 7)                       # unlike, never twins)
+        for y in range(y0 + aisle, y1 - aisle + 1):
+            for x in range(x0 + 10, x1 - 6):
+                inset = 2 if short[0] <= x <= short[1] else 0
+                if not xc - 3 <= x <= xc + 2 and y0 + aisle + inset <= y <= y1 - aisle - inset:
+                    self.g[y][x] = "~"
+        nave = (x0, y0, x1 + 9, y1)
+        self.rooms.append(nave)
+        self.hub[nave] = (xc, mid)
+        self.square |= {(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)}
+        self.dry |= {(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 10)}
+        self.place_rooms(s["rooms"], s["room_w"], s["room_h"], 5, self.carve_box)
+        ends = [(x0 + 3, mid), (x1 + 4, mid), (xc, y0 + 2), (xc, y1 - 2)]
+        self.link(ends + [self.centre(r) for r in self.rooms[1:]], s["loops"],             # (the nave's own four are one)
+                  lambda a, b: None if a in ends and b in ends else self.paint(self.wind(a, b, 4), rng.choice((3, 4))))
+        def clusters():
+            spans = [rng.randint(x0 + 4, x1 - 30) for _ in range(2)]
+            return [x for x in range(x0 + 4, x1 - 3) if any(a <= x <= a + rng.randint(18, 26) for a in spans)]
+        north = [(x, y0 + 2) for x in clusters()]
+        south = [(x, y1 - 2) for x in clusters()]
+        dims = lambda: (rng.randint(7, 10), rng.randint(6, 9))
+        self.side_rooms(north, s["chapels"] // 2, dims, (3, 3), 3, self.rooms, self.carve_box, ((0, -1),))
+        self.side_rooms(south, s["chapels"] - s["chapels"] // 2, dims, (3, 3), 3, self.rooms, self.carve_box, ((0, 1),))
+        self.add_dens(s["dens"], (5, 7), self.carve_box, lambda a, b: self.paint(self.wind(a, b, 3), 2))
+        self.dead_ends(s["dead_ends"], (6, 12))
 
     # -- ragged edges ------------------------------------------------------------------------------------------------
     def open(self, x, y):
@@ -494,13 +864,16 @@ class Floor:
 
     def wander(self):
         """Edges that are not ruler-straight: 2x2..3x3 bulges out of a run, then (the Surveyor: no stubs) shelves of rock
-        3-5 long and 1-2 deep stood out from a wall where every run stays 2 wide and whole and no wall thinner than MIN_WALL."""
+        3-5 long and 1-2 deep stood out from a wall where every run stays 2 wide and whole and no wall thinner than MIN_WALL.
+        T142: a floor's "rag" is the share of edge tiles that get each (the galleries are worked, so few); they leave the
+        worked rooms square (`square`) and the pillars whole (`keep`)."""
         rng = self.rng
+        bulge, shelf = self.spec.get("rag", (0.2, 0.1))
         edge = [(x, y) for y in range(2, self.h - 2) for x in range(2, self.w - 2)
                 if self.g[y][x] == "." and any(self.g[y + dy][x + dx] == "#" for dx, dy in D4)]
         rng.shuffle(edge)
         n = len(edge)
-        for x, y in edge[: n // 5]:
+        for x, y in edge[: int(n * bulge)]:
             dx, dy = rng.choice(D4)
             if self.g[y + dy][x + dx] != "#":
                 continue
@@ -509,20 +882,24 @@ class Floor:
             y0 = y + dy - (bh - 1 if dy < 0 else 0) + (rng.randint(-1, 0) if dy == 0 else 0)
             if x0 < 3 or y0 < 3 or x0 + bw > self.w - 3 or y0 + bh > self.h - 3:
                 continue
+            rect = {(xx, yy) for yy in range(y0, y0 + bh) for xx in range(x0, x0 + bw)}
+            if (x, y) in self.square or rect & self.square or rect & self.keep:
+                continue
             self.carve_rect(x0, y0, x0 + bw - 1, y0 + bh - 1)
         self.thicken()
         edge = [(x, y) for y in range(4, self.h - 4) for x in range(4, self.w - 4)
                 if self.g[y][x] == "." and any(self.g[y + dy][x + dx] == "#" for dx, dy in D4)]
         rng.shuffle(edge)
-        for x, y in edge[: len(edge) // 10]:
-            if self.g[y][x] != ".":
+        for x, y in edge[: int(len(edge) * shelf)]:
+            if self.g[y][x] != "." or (x, y) in self.square:
                 continue
             dx, dy = rng.choice([d for d in D4 if self.g[y + d[1]][x + d[0]] == "#"])
             px, py = dy, dx
             n, deep = rng.randint(3, 5), rng.randint(1, 2)
             off = rng.randint(1 - n, 0)
             cells = [(x - dx * k + px * (off + i), y - dy * k + py * (off + i)) for k in range(deep) for i in range(n)]
-            self.try_shelf(cells)
+            if not any(c in self.square for c in cells):
+                self.try_shelf(cells)
 
     def try_shelf(self, cells):
         """Stands rock on `cells` if they are plain floor outside the entrance, every one lies in a MIN_WALL block of
@@ -746,7 +1123,7 @@ class Floor:
         for x, y in full[-GAUNTLET_LEN:]:
             for dy in range(lo, hi + 1):
                 for dx in range(lo, hi + 1):
-                    if self.g[y + dy][x + dx] == "#" and self.inside(x + dx, y + dy):
+                    if self.inside(x + dx, y + dy) and self.g[y + dy][x + dx] in "#~":    # (T142: dry, where a floor is flooded)
                         self.g[y + dy][x + dx] = "."
         self.gauntlet_path = full[-GAUNTLET_LEN:]
 
@@ -768,7 +1145,7 @@ class Floor:
             rad = rng.randint(2, 5)
             blob = [(x, y) for y in range(cy - rad, cy + rad + 1) for x in range(cx - rad, cx + rad + 1)
                     if (x - cx) ** 2 + (y - cy) ** 2 <= rad * rad + 1 and self.g[y][x] == "."
-                    and (x, y) not in keepset and abs(x - self.up[0]) + abs(y - self.up[1]) > 8
+                    and (x, y) not in keepset and (x, y) not in self.dry and abs(x - self.up[0]) + abs(y - self.up[1]) > 8
                     and abs(x - self.down[0]) + abs(y - self.down[1]) > 8]
             if len(blob) < 4:
                 continue
@@ -780,6 +1157,16 @@ class Floor:
                     self.g[y][x] = "."
             else:
                 done += 1
+
+    def flood_strays(self):
+        """T142: on a flooded floor, rock thinner than MIN_WALL between two pools opens (thicken) as dry floor the water
+        cuts off: such floor, out of reach from `<` and beside the water, goes under it."""
+        if not any("~" in r for r in self.g):
+            return
+        dist = self.bfs(self.up)
+        for x, y in self.floor_tiles():
+            if (x, y) not in dist and self.g[y][x] == "." and any(self.g[y + j][x + i] == "~" for i, j in D8):
+                self.g[y][x] = "~"
 
     def add_vents(self):
         n = self.spec.get("vents", 0)
@@ -1168,6 +1555,7 @@ def make(spec):
             f.place_landmarks()                                                              # T137
             f.thicken()
             f.add_pools()
+            f.flood_strays()                                                                 # T142
             f.add_vents()
             f.start()
             f.spawn()

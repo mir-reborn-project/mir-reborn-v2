@@ -84,15 +84,15 @@
   "verdict": "PASS"
  },
  "sprites/figure_sellsword_f": {
-  "date": "2026-12-06",
-  "hash": "18349449543b",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "2ea98c316d9c",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/figure_sellsword_m": {
-  "date": "2026-12-06",
-  "hash": "0606da71155d",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "bb4f3d524585",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/fox": {
@@ -210,99 +210,99 @@
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_bare": {
-  "date": "2026-12-06",
-  "hash": "1f728e58e45f",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "596ff1b56be2",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_ember": {
-  "date": "2026-12-06",
-  "hash": "62cf079f5348",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "ab2915dbf30a",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_leather": {
-  "date": "2026-12-06",
-  "hash": "d76dd4cf7c66",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "5933a1fd700b",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_padded": {
-  "date": "2026-12-06",
-  "hash": "6ad4a54f674c",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "777431c7c0b0",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_bare": {
-  "date": "2026-12-06",
-  "hash": "16bd39adb9a9",
-  "note": "T114 fix round: bare dyes muted (Sellsword red, Saltbinder salt-white), re-rendered here; art lead ALL PASS on the second look (2026-12-06)",
+  "date": "2026-12-17",
+  "hash": "fe3d7484462e",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_ember": {
-  "date": "2026-12-06",
-  "hash": "b0606626d15a",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "53af8c21b5bb",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_leather": {
-  "date": "2026-12-06",
-  "hash": "82cea7f4949b",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "2fac6258b755",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_padded": {
-  "date": "2026-12-06",
-  "hash": "a21855dae08d",
-  "note": "T114 full set (Kaggle, 709 min): art lead PASS on the review sheets (2026-12-06; notes: padding little quilting relief, the Ashcallers near silhouettes on dark green)",
+  "date": "2026-12-17",
+  "hash": "1646c8294497",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_f_bronze": {
-  "date": "2026-12-04",
-  "hash": "b68d2896fe5c",
-  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "date": "2026-12-17",
+  "hash": "f682c023c732",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_f_fang": {
-  "date": "2026-12-04",
-  "hash": "86f2575c9c01",
-  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "date": "2026-12-17",
+  "hash": "b2cdab40e034",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_f_rusty": {
-  "date": "2026-12-03",
-  "hash": "14f8f89dcd12",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-17",
+  "hash": "f65616f66b33",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_f_sabre": {
-  "date": "2026-12-03",
-  "hash": "a8cd07b88532",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-17",
+  "hash": "e5ddc402cf94",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_m_bronze": {
-  "date": "2026-12-04",
-  "hash": "f8e8da4019e0",
-  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "date": "2026-12-17",
+  "hash": "081f01b49776",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_m_fang": {
-  "date": "2026-12-04",
-  "hash": "4feb3ba6d6ac",
-  "note": "T113: art lead PASS on the stool, pack, blades and boar at draft 2 (REVISE on the fox only, split to T113b; a minor note on the boar's bristle breakup); owner: Render all but the fox",
+  "date": "2026-12-17",
+  "hash": "81ef476c426b",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_m_rusty": {
-  "date": "2026-12-03",
-  "hash": "f54f9236e8f1",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-17",
+  "hash": "fa8ce364d976",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hero_w_m_sabre": {
-  "date": "2026-12-03",
-  "hash": "dbc3e48a2edf",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-17",
+  "hash": "be90f2b92f9f",
+  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
   "verdict": "PASS"
  },
  "sprites/hind": {

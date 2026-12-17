@@ -102,3 +102,19 @@ here, not to CLAUDE.md.
   at each jamb, and columns of 1.2 cm (`sample_path` step) round the arch. Gotcha: never push a face's sheet forward over
   `rock_layout`'s scans; it buries them and leaves only their crests as shards (draft 3's "low poly glitchy look").
   `floors.gd`: every `=` tile solid, within 2 of a bones piece.
+
+- Set pieces in the Warrens' runs (T143): `render_rocks.py` `SETS`/`EDGES` and `CLIFFS["timber_*"/"beam_*"]`, all
+  `dwall_warrens_<id>` (`--t143` the set and the four doors, `--t143-draft` a few; `RENDER_GREY=1` the target's grey shapes,
+  vertex shading kept; `RENDER_ONE=1` one variant of a lip): `roots_x3`/`_y3` (a curtain of ~115 roots across a run 3 wide,
+  cells `'o'`: walked through), `timber_x4`/`_y4` (a run of 4 shored: leaning posts, a sagging cap, laggings; `shoring`),
+  `beam_x4`/`_y4` (one post snapped, the cap come down ~3 m across the run), `bridge_x4` (two logs, planks `'p'`, a rope on
+  posts; frame (0, 0) the west lip, the gap x 1-3, rows 0-1); and decals written by `render_piece`, anchored at their tile:
+  `lip_x`/`lip_y` (4 each: the floor's near edge bitten ragged, a broken face fading to black, rubble) and `drop_x`/`drop_y`
+  (3 each: a chasm's near face, 2.6 m) — decals because they lie below the floor (a piece sorted with the actors covers a
+  hero on the bridge). `world.gd` `build_decor`: a map with `"lips"` lays a lip on every floor tile with void at +x or +y,
+  a drop where that void is `" "` (a chasm: no block, no torch). `gen_dungeon.py` `SET_PIECES` (own rngs, the floors
+  unchanged): `chasms` (before the walls: 3 tiles across a hall's straight stretch, the deck `BRIDGE` written `" "`, a torch
+  at each landing, no run left under 2 wide), `set_pieces` (after them: roots where a run's cross-section is 3, timber and
+  beams in place of a run of 4 with floor in front, their solid cells on the floor `SET_SOLID` `_`). The Warrens' doors are
+  graded `DOOR_GREY` toward grey (T134's note). `floors.gd` `set_pieces_placed`; shots `tools/tests/t143_shots.gd` (not in
+  `run_all.sh`). `gym_dwall.py` reads each dungeon's anchors from its own dir.

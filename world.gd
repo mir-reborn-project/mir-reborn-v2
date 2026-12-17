@@ -943,6 +943,19 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 	var ch: String = map_chars[t.y * game.map_w + t.x]
 	var gname := ground_name(t)
 	var roll := rng.randf()
+	if game.map_def.get("lips", false) and ground_at(t) >= 0:    # T143: a floor's near edges broken into the black, a
+		for side: Array in [[Vector2i(0, 1), "x"], [Vector2i(1, 0), "y"]]:    # chasm's (" ") falling away in a face
+			var nt: Vector2i = t + side[0]
+			if nt.x >= game.map_w or nt.y >= game.map_h or ground_at(nt) >= 0:
+				continue
+			var lkind: String = ("drop_" if map_chars[nt.y * game.map_w + nt.x] == " " else "lip_") + side[1]
+			if game.theme["decals"].has(lkind):
+				var ltex: Texture2D = game.pick(game.theme["decals"][lkind], rng)
+				var ld := {"tile": t, "tex": ltex, "off": Vector2.ZERO, "flip": false}
+				var la = game.sprite_anchor(ltex)
+				if la != null:
+					ld["anchor"] = la
+				b["decals"].append(ld)
 	var clutter: Dictionary = game.map_def.get("clutter", {})    # T136: ground clutter by char (gen_dungeon.py CLUTTER_DECALS)
 	if clutter.has(ch) and game.theme["decals"].has(clutter[ch]):
 		var ctex: Texture2D = game.pick(game.theme["decals"][clutter[ch]], rng)

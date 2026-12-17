@@ -26,7 +26,7 @@ def main():
         ids = ["dwall_%s_%s" % (d, p) for p in SEQ]
         frames = {}
         for pid, f in rr.chain(f0, ids):
-            foot = anchors["warrens/rockfoot_" + pid]
+            foot = anchors["%s/rockfoot_%s" % (d, pid)]        # T143: each dungeon's kit in its own dir (T136)
             rocks[(f[0] + foot[3], f[1] + foot[4])] = pid
             frames.setdefault(rr.base_of(pid), f)
         up, op, oy, dn = frames["stair_up"], frames["opening_x"], frames["opening_y"], frames["stair_down"]

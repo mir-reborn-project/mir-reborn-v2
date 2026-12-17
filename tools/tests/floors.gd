@@ -221,23 +221,62 @@ func generated_floors() -> void:
 		check(rows.size() == 150 and (rows[0] as String).length() == 150 and narrow == 0, "%s: 150x150 (%dx%d), %d tiles in a run under 2 wide" % [id, (rows[0] as String).length(), rows.size(), narrow])
 		surveyor_rules(id, rows)
 		walls_laid(id, rows, id == "warrens")
+		set_pieces_placed(id, rows)
 		# (its neighbours are the other floors: the stair's target is only named here)
 		var off := true
 		for p: Dictionary in g.portals:
 			off = off and String(p["to"]) != id
 		check(off, "%s: its stairs lead off the floor" % id)
 
+# T143: each Warrens floor's set pieces placed (tools/gen_dungeon.py SET_PIECES: roots, shored runs and a fallen cap,
+# chasms on bridges), every tile under a set piece's solid cells ("_") solid, each bridge's deck walkable over its chasm
+# and the way across it short (the way from the start to `>`, checked above, runs over one where it crosses it).
+const SET_KINDS := {"warrens": ["roots_"], "warrens_2": ["timber_", "beam_"], "warrens_3": ["bridge_"]}
+
+
+func set_pieces_placed(id: String, rows: Array) -> void:
+	if not SET_KINDS.has(id):
+		return
+	var rocks: Dictionary = g.map_def.get("rocks", {})
+	for kind: String in SET_KINDS[id]:
+		var n := 0
+		for k: Vector2i in rocks:
+			n += (rocks[k] as String).count(kind)
+		check(n > 0, "%s: %d set pieces %s* placed" % [id, n, kind])
+	var bad := 0
+	var under := 0
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "_":
+				under += 1
+				if not g.astar.is_point_solid(Vector2i(x, y)):
+					bad += 1
+	check(bad == 0, "%s: %d tiles under set pieces' solid cells, %d of them walkable" % [id, under, bad])
+	for k: Vector2i in rocks:
+		if not (rocks[k] as String).contains("bridge_"):
+			continue
+		var shut := 0
+		for i in range(1, 4):
+			for j in 2:
+				shut += 1 if g.astar.is_point_solid(k + Vector2i(i, j)) else 0
+		var way: Array[Vector2i] = g.path_to(k, k + Vector2i(4, 0))
+		check(shut == 0 and not way.is_empty() and way.size() <= 8, "%s: the bridge at %s walkable over its chasm (%d deck tiles shut, %d steps across)" % [id, k, shut, way.size()])
+
+
 # T135: every wall face the camera sees (rock with open floor at +x or +y) lies under a wall piece, no walkable tile lies
 # under one (tools/gen_dungeon.py lay_walls, `"rock_trim"`), no code-drawn block is built, and (see) a hero standing
 # behind a wall piece gets the see-through window.
 func walls_laid(id: String, rows: Array, see: bool) -> void:
 	var under := {}
+	var planks := {}
 	var n := 0
 	for s: Vector2i in g.world.sectors:
 		for r: Dictionary in g.world.sectors[s].get("rocks", []):
 			n += 1
 			for t: Vector2i in r["tiles"]:
 				under[t] = true
+				if (r["id"] as String).contains("bridge_"):    # T143: a bridge's planks are walked
+					planks[t] = true
 	var rock := func(x: int, y: int) -> bool:
 		return x < 0 or y < 0 or y >= rows.size() or x >= (rows[y] as String).length() or (rows[y] as String)[x] in ["#", " "]
 	var bare := 0
@@ -247,7 +286,7 @@ func walls_laid(id: String, rows: Array, see: bool) -> void:
 				bare += 1
 	var on_floor := 0
 	for t: Vector2i in under:
-		if not rock.call(t.x, t.y) or not g.astar.is_point_solid(t):
+		if (not rock.call(t.x, t.y) or not g.astar.is_point_solid(t)) and not planks.has(t):
 			on_floor += 1
 	var blocks: int = g.actors.get_children().filter(func(c: Node) -> bool: return "top_cell" in c and not c.is_queued_for_deletion()).size()
 	check(n > 8 and bare == 0 and on_floor == 0 and blocks == 0, "%s: %d wall pieces, %d faces bare, %d walkable tiles under a piece, %d code-drawn blocks" % [id, n, bare, on_floor, blocks])

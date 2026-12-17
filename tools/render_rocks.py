@@ -198,6 +198,8 @@ PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 
 
 def nvariants(base):
+    if base in EDGES:                                 # T143: a lip's or a drop's variants (RENDER_ONE=1: one, the target)
+        return 1 if os.environ.get("RENDER_ONE") else EDGES[base]["n"]
     return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey", "hedge_x",
                                         "hedge_y")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
@@ -3562,8 +3564,13 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     boulder = base in BOULDERS or base in CRAGS
     quay = base in QUAY
     hedge = base in HEDGE                             # T105
-    ramp = base in RAMPART or base in WALKS or hedge  # T98, T100
-    if hedge:
+    edge, setp = base in EDGES, base in SETS          # T143
+    ramp = base in RAMPART or base in WALKS or hedge or edge or setp  # T98, T100
+    if edge:
+        parts = build_edge(base, EDGES[base], seed)
+    elif setp:
+        parts = (build_roots if SETS[base]["kind"] == "roots" else build_bridge)(base, SETS[base], seed)
+    elif hedge:
         parts = build_hedge(base, HEDGE[base], seed)
     elif base in WALKS:
         parts = build_boardwalk(base, WALKS[base], seed)
@@ -3580,6 +3587,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         parts = build_cliff(base, dict(CLIFFS[base], dw=dwn) if dwn else CLIFFS[base], shore, disp, seed, dims[kind])
     if CLIFFS.get(base, {}).get("bones"):            # T107c: the heap in front of the face
         heap_place(parts)
+    if CLIFFS.get(base, {}).get("timber"):           # T143: a shored run's timber
+        shoring(parts, seed, CLIFFS[base]["timber"])
     allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
                           + ([parts.hedge_bounds] if hedge else []) + ([parts.heap_bounds] if hasattr(parts, "heap") else []))
     sx = allv[:, 0] * PX_PER_M
@@ -3616,6 +3625,9 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         make(parts, mats)
         if hedge:                      # T105: the shrubs from the plant library
             make_hedge(parts)
+        if dwn:                        # T143: a set piece's faces and stones in its dungeon's stone
+            for k in ("rock", "box"):
+                grade_stone(mats[k], DWALL[dwn])
         cells = dict(parts.ramp_cells)
     elif quay:                           # T97: one slab's grain, mirrored, about 0.4 m a repeat
         mats["stone"] = mats["box"]
@@ -3652,13 +3664,20 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             if m is not mats.get("wood"):
                 set_tone(m, tone)
         if dwn:                        # T134: the dungeon's own stone
+            dw = DWALL[dwn]
+            if dwn == "warrens" and "door" in CLIFFS.get(base, {}):    # T143 (T134's note): the Warrens' doors less warm
+                mean = sum(dw["grade"]) / 3
+                dw = dict(dw, grade=tuple(g + (mean - g) * DOOR_GREY for g in dw["grade"]))
             for m in bpy.data.materials:
-                grade_stone(m, DWALL[dwn])
+                if m is not mats.get("wood"):  # (T143: the shoring keeps its timber's colour)
+                    grade_stone(m, dw)
         cells = footprint(parts, boulder)
         make(drape(parts, np.random.default_rng(seed + 11)), mats)   # T93e: after the rays, so none of it is solid
         make_plants(parts)
         if hasattr(parts, "heap"):     # T107c: after the rays and the stone's grade (the floor's tiles under it are
             bone_wall(parts, seed)     # gen_dungeon.py's impassable ground; the heap keeps bonepile's colours)
+    if os.environ.get("RENDER_GREY"):  # T143: the target panel's shape renders
+        grey_scene()
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     if not quay and not ramp:          # T99: a soft contact shadow (blurred ~4 px)
         for ax in (0, 1, 0, 1):
@@ -3841,11 +3860,306 @@ def theme_of(pid):
     return dwall_of(pid) or "saltmere"     # T136: each dungeon its own theme
 
 
+# --- T143: set pieces in the Warrens' runs (owner, Gate 16: "Set pieces in runs"; tools/gen_dungeon.py SET_PIECES lays
+# them). Each floor its own, all `dwall_warrens_<id>` in the wall kit's camera and sun: the Upper Runs a curtain of roots
+# hanging across a run (roots_x3/_y3: a line of 3 tiles across the run, its cells 'o': walked through, the hero under the
+# see-through window), the Deep Runs a shored run (timber_x4/_y4: the kit's run of 4 with posts, laggings and a cap) and
+# the same with its cap come down across the run (beam_x4/_y4: one post snapped, the beam's foot on the floor), the
+# Cinder Galleries a chasm across a gallery crossed on a plank bridge (bridge_x4: two logs over the gap, planks across,
+# a rope on posts; its deck 'p', walkable over the void). Every Warrens floor's near (down-screen) edges break into the
+# black (lip_x/_y: the floor's edge bitten ragged, a short broken face under it, rubble on the lip; T135's Weatherby
+# note: "a straight cut to black"), and a chasm's near edge falls away in a rendered face (drop_x/_y). Lips and drops are
+# written as decals (decal_<id>_<n>, anchored at their tile's centre: world.gd draws them under whoever stands by them),
+# since they lie below the floor: a piece sorted with the actors would cover a hero on the bridge in front of the face.
+SETS = {"roots_x3": dict(kind="roots", line=((-0.5, 0.0), (2.5, 0.0))),
+        "roots_y3": dict(kind="roots", line=((0.0, 2.5), (0.0, -0.5))),
+        "bridge_x4": dict(kind="bridge", span=(0.35, 4.65), rows=(0, 1))}   # frame (0, 0): the west lip; the gap x 1-3
+EDGES = {"lip_x": dict(axis="x", h=0.8, n=4), "lip_y": dict(axis="y", h=0.8, n=4),
+         "drop_x": dict(axis="x", h=2.6, n=3), "drop_y": dict(axis="y", h=2.6, n=3)}
+CLIFFS["timber_x4"] = dict(path=CLIFFS["run_x4"]["path"], timber="shored")
+CLIFFS["timber_y4"] = dict(path=CLIFFS["run_y4"]["path"], timber="shored")
+CLIFFS["beam_x4"] = dict(path=CLIFFS["run_x4"]["path"], timber="fallen")
+CLIFFS["beam_y4"] = dict(path=CLIFFS["run_y4"]["path"], timber="fallen")
+JOINS.update({"timber_x4": JOINS["run_x4"], "beam_x4": JOINS["run_x4"], "timber_y4": JOINS["run_y4"], "beam_y4": JOINS["run_y4"]})
+JOINS.update({k: (None, None) for k in list(SETS) + list(EDGES)})
+T143_SET = ["roots_x3", "roots_y3", "timber_x4", "timber_y4", "beam_x4", "beam_y4", "bridge_x4", "lip_x", "lip_y",
+            "drop_x", "drop_y", "opening_x", "opening_y", "stair_up", "stair_down"]
+T143_NAMES = ["dwall_warrens_" + p for p in T143_SET]
+T143_DRAFT = ["roots_x3", "timber_x4", "beam_x4", "bridge_x4", "lip_x", "lip_y", "drop_y"]
+DOOR_GREY = 0.3          # T143 (T134's note): the Warrens' doors less warm: their grade this far toward grey
+TIMBER_TINT = (0.62, 0.55, 0.48)
+TIMBER_PALE = 2.2        # the bridge's planks and the fallen beam, weathered pale (owner, draft 2: "Yes, lighter timber")
+
+
+def tube_mesh(P, R, sides=6):
+    """A tube swept along the polyline P (n, 3) with radii R (n,): (V, quads, uv)."""
+    P, R = np.asarray(P, float), np.asarray(R, float)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
+    ref = np.where(np.abs(T[:, :1]) > 0.9, [[0, 1.0, 0]], [[1.0, 0, 0]])
+    N1 = np.cross(T, ref)
+    N1 /= np.linalg.norm(N1, axis=1, keepdims=True)
+    N2 = np.cross(T, N1)
+    ang = np.linspace(0, math.tau, sides, endpoint=False)
+    V = P[:, None, :] + R[:, None, None] * (np.cos(ang)[None, :, None] * N1[:, None, :] + np.sin(ang)[None, :, None] * N2[:, None, :])
+    n = len(P)
+    F = [[i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k]
+         for i in range(n - 1) for k in range(sides)]
+    seg = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    uv = np.stack(np.broadcast_arrays((np.arange(sides) / sides)[None, :] * 0.2, seg[:, None] * 0.6), -1).reshape(-1, 2)
+    return V.reshape(-1, 3), F, uv
+
+
+def stone(parts, rng, p, size, name="stone", tint=None, cls=None):
+    """A broken stone ~size m lying at world point p (box-mapped rock)."""
+    a = rng.uniform(0, math.tau)
+    t = np.array([math.cos(a), math.sin(a), 0.0])
+    e1 = np.array([-t[1], t[0], 0.0])
+    g = rng.uniform(0.75, 1.05)
+    block(parts, rng, name, np.asarray(p, float), t, e1, np.array([0, 0, 1.0]), -size / 2, size / 2,
+          -size * rng.uniform(0.3, 0.5), size * rng.uniform(0.3, 0.5), -0.01, size * rng.uniform(0.35, 0.6),
+          list(tint or (g, g * 0.97, g * 0.93)) + [0.0], mat="box", cls=cls, chamf=size * 0.2, chip=size * 0.15,
+          rough=size * 0.04, ends=size * 0.1, step=max(0.02, size / 4), chips_m=6.0)
+
+
+def build_edge(base, spec, seed):
+    """T143: a floor tile's near edge (axis x: the void at +y; y: at +x) broken into the black: the bite line wanders
+    0.03-0.3 tile into the floor (the game's ground behind it shows; the face hides the straight cut), a face of broken
+    strata falls `h` m from it, darkening to black, stones lie on the lip and lodge down the face. Runs 0.06 tile past
+    each end of its tile so the next tile's face overlaps it."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    H, U = spec["h"], parts.unit
+    out = np.array([0.0, 1.0]) if spec["axis"] == "x" else np.array([1.0, 0.0])
+    along = np.array([1.0, 0.0]) if spec["axis"] == "x" else np.array([0.0, -1.0])
+    ns, nz = 44, 30 if H > 1.5 else 12
+    s = np.linspace(-0.56, 0.56, ns)
+    ph = rng.uniform(0, math.tau, 6)
+    H *= rng.uniform(0.7, 1.25)                    # draft 2 (the Surveyor: "an even, repeated ragged lip"): each its own
+    amp = rng.uniform(0.6, 1.5)
+    bite = (0.13 + amp * 0.09 * np.sin(s * 5.3 + ph[0]) + 0.06 * np.sin(s * 13.1 + ph[1]) + 0.035 * np.sin(s * 29 + ph[2]))
+    bite += np.where(rng.random(ns) < 0.1, rng.uniform(0.05, 0.14, ns), 0.0)
+    if rng.random() < 0.5:                          # a collapsed notch
+        c0 = rng.uniform(-0.3, 0.3)
+        bite += rng.uniform(0.1, 0.2) * np.clip(1 - np.abs(s - c0) / rng.uniform(0.08, 0.18), 0, 1)
+    bite = np.clip(np.convolve(np.pad(bite, 1, mode="edge"), [0.25, 0.5, 0.25], mode="valid"), 0.03, 0.38)
+    bite *= np.clip((0.56 - np.abs(s)) / 0.12, 0.45, 1.0)           # the ends meet the next tile's at ~0.05
+    z = -H * (np.linspace(0, 1, nz) ** 1.15)
+    S, Z = np.meshgrid(s, z, indexing="ij")
+    Zf = Z * (1.0 + 0.3 * np.sin(S * 4.1 + ph[1]) + 0.15 * np.sin(S * 11.3 + ph[2]))[...]   # the black comes up unevenly
+    beds = 0.05 * np.sin(Z * 9.0 + 1.3 * np.sin(S * 3 + ph[3])) + 0.035 * np.sin(Z * 23 + S * 4 + ph[4])
+    ledge = 0.06 * np.clip(np.sin(Z * 3.1 + ph[5]), 0, 1) * (1 + np.sin(S * 7))
+    d = -bite[:, None] + (beds + ledge) / U - Z * 0.12 / U + rng.normal(0, 0.006, S.shape)   # leaning out a little
+    G = 0.5 * out[None, None, :] + S[..., None] * along[None, None, :] + d[..., None] * out[None, None, :]
+    V = world(G[..., 0], G[..., 1], Z, TILE_M).reshape(-1, 3)
+    shade = 1.2 * np.clip(1.0 + Zf / (0.8 * H), 0.0, 1.0) ** 1.4      # (draft 2: its broken top caught by the light)
+    tint = np.stack([shade * 0.95, shade * 0.9, shade * 0.84, np.zeros_like(shade)], -1).reshape(-1, 4)
+    parts.add("face", V, grid_faces(ns, nz), "box", tint=tint)
+    P0 = 0.5 * out[None, :] + s[:, None] * along[None, :] - bite[:, None] * out[None, :]
+    for k in range(int(rng.integers(5, 9))):       # stones on the lip, a few out over it
+        i = int(rng.integers(3, ns - 3))
+        back = rng.uniform(-0.02, 0.22)
+        g = P0[i] - out * back
+        stone(parts, rng, world(g[0], g[1], 0.0, TILE_M), rng.uniform(0.05, 0.16))
+    for k in range(int(rng.integers(8, 16))):      # grit
+        i = int(rng.integers(1, ns - 1))
+        g = P0[i] - out * rng.uniform(0.0, 0.3)
+        stone(parts, rng, world(g[0], g[1], 0.0, TILE_M), rng.uniform(0.02, 0.05))
+    for k in range(int(rng.integers(2, 5) if H > 1.5 else rng.integers(1, 3))):   # lodged down the face on its ledges
+        i = int(rng.integers(4, ns - 4))
+        zz = -rng.uniform(0.15, 0.6) * H
+        j = int(np.argmin(np.abs(z - zz)))
+        g = G[i, j] + out * rng.uniform(0.02, 0.08)
+        stone(parts, rng, world(g[0], g[1], zz, TILE_M), rng.uniform(0.08, 0.2), tint=[0.6 * (1 + zz / H)] * 3)
+    parts.ramp_cells = {}
+    return parts
+
+
+def build_roots(base, spec, seed):
+    """T143: a curtain of roots hanging across a run from the dark over it: 60-80 strands along the line, thick ones
+    twisting down to ~0.4-1.6 m over the floor, hair roots thinning to nothing, clods of earth caught in them; their tops
+    fade into the black as the walls' broken tops do. Walked through: its cells 'o'."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    (ax, ay), (bx, by) = spec["line"]
+    A, B = np.array([ax, ay], float), np.array([bx, by], float)
+    L = float(np.linalg.norm(B - A))
+    across = np.array([-(B - A)[1], (B - A)[0]]) / L
+    for k in range(int(rng.integers(105, 125))):     # draft 2 (the Surveyor: "a smudge"): denser, over the run's width
+        f = (k + rng.uniform(0.2, 0.8)) / 125 * 0.98 + 0.01
+        g = A + (B - A) * f + across * rng.normal(0, 0.12)
+        thick = rng.random() < 0.3
+        top = rng.uniform(2.5, 2.9)
+        bot = rng.uniform(0.35, 1.0) if thick else rng.uniform(0.6, 1.9) * (0.8 + 0.4 * math.sin(f * 9))
+        n = 18
+        zs = np.linspace(top, bot, n)
+        w0 = world(g[0], g[1], 0.0, TILE_M)
+        sway = np.cumsum(rng.normal(0, 0.025 if thick else 0.04, (n, 2)), 0) * np.linspace(0, 1, n)[:, None] ** 0.7
+        P = np.stack([w0[0] + sway[:, 0], w0[1] + sway[:, 1], zs], 1)
+        r0 = rng.uniform(0.022, 0.045) if thick else rng.uniform(0.004, 0.014)
+        R = r0 * (1 - 0.85 * np.linspace(0, 1, n) ** 1.3) + 0.0015
+        V, F, uv = tube_mesh(P, R, 6 if thick else 4)
+        sh = np.clip((2.45 - V[:, 2]) / 0.6, 0.0, 1.0)
+        t = rng.uniform(0.75, 1.15) * np.array(TIMBER_TINT)
+        parts.add("root%d" % k, V, F, "wood", uv=uv, tint=np.stack([sh * t[0], sh * t[1], sh * t[2], 0 * sh], 1), cls="roots")
+        if thick and rng.random() < 0.5:           # a side root and a clod
+            j = int(rng.integers(5, 12))
+            Q = P[j] + np.cumsum(np.vstack([[0, 0, 0], rng.normal(0, 0.05, (7, 3)) + [0, 0, -0.06]]), 0)
+            V, F, uv = tube_mesh(Q, np.linspace(R[j] * 0.5, 0.0015, 8), 4)
+            parts.add("side%d" % k, V, F, "wood", uv=uv, tint=np.tile(list(t * 0.9) + [0.0], (len(V), 1)), cls="roots")
+            if rng.random() < 0.6:
+                stone(parts, rng, P[j + 2] - [0, 0, 0.03], rng.uniform(0.04, 0.09), name="clod", tint=(0.42, 0.34, 0.27), cls="roots")
+    cells = {}
+    for k in range(int(round(L))):
+        c = A + (B - A) * (k + 0.5) / L
+        cells[(int(round(c[0])), int(round(c[1])))] = "o"
+    parts.ramp_cells = cells
+    return parts
+
+
+def build_bridge(base, spec, seed):
+    """T143: a plank bridge over a chasm 3 tiles wide: two logs laid across it on the lips, split planks across them
+    (worn, one or two gone, one cracked), a rope hand-line on posts on its up-screen side. Its deck 'p'."""
+    parts = Parts(TILE_M)
+    rng = np.random.default_rng(seed)
+    x0, x1 = spec["span"]
+    r0, r1 = spec["rows"]
+    c, half = (r0 + r1) / 2, (r1 - r0) / 2 + 0.4
+    U = parts.unit
+    o0 = world(0.0, 0.0, 0.0, TILE_M)
+    tdir = world(1.0, 0.0, 0.0, TILE_M) - o0
+    tdir /= np.linalg.norm(tdir)
+    ndir = world(0.0, 1.0, 0.0, TILE_M) - o0
+    ndir /= np.linalg.norm(ndir)
+    up = np.array([0, 0, 1.0])
+    tn = lambda k=1.0: [v * k * rng.uniform(0.85, 1.1) for v in TIMBER_TINT] + [0.0]
+    for side in (-1, 1):                            # the logs
+        o = world(x0, c + side * (half - 0.2), 0.0, TILE_M)
+        block(parts, rng, "log", o, tdir, ndir, up, 0.0, (x1 - x0) * U, -0.12, 0.12, 0.0, 0.22, tn(1.5), chamf=0.06,
+              chip=0.03, sag=0.06, cracks=(1,), ends=0.04, step=0.1, cls=None)
+    gx = x0 + 0.25
+    while gx < x1 - 0.3:
+        w = rng.uniform(0.17, 0.27) / U
+        mid = gx + w / 2
+        if not (1.2 < mid < 3.8 and rng.random() < 0.07):     # a plank or two gone over the gap
+            jit = rng.uniform(-0.04, 0.04)
+            block(parts, rng, "plank", world(mid, c, 0.215, TILE_M), ndir, tdir, up, -half * U + jit + rng.uniform(0, 0.05),
+                  half * U + jit - rng.uniform(0, 0.05), -w * U / 2 + 0.006, w * U / 2 - 0.006, 0.0, 0.045,
+                  tn(TIMBER_PALE * rng.uniform(0.8, 1.15)), cls="deck", chamf=0.01, chip=0.025, rough=0.003,
+                  sag=rng.uniform(-0.01, 0.015), cracks=(1,) if rng.random() < 0.4 else (), ends=0.03, step=0.1)
+        gx += w
+    for gxp in (x0 + 0.15, x1 - 0.15):              # the hand-line's posts, on the lips, and the rope
+        hewn_post(parts, rng, world(gxp, c - half + 0.05, 0.0, TILE_M), tdir, 1.0, 0.1, 0.1, tn(0.9), foot=-0.05,
+                  name="railpost", chamf=0.015, cracks=(0,))
+    n = 24
+    f = np.linspace(0, 1, n)
+    P = world(x0 + 0.15 + (x1 - x0 - 0.3) * f, np.full(n, c - half + 0.05), 0.95 - 0.28 * np.sin(math.pi * f), TILE_M)
+    V, F, uv = tube_mesh(P, np.full(n, 0.016), 5)
+    parts.add("rope", V, F, "wood", uv=uv, tint=np.tile([0.55, 0.48, 0.38, 0.0], (len(V), 1)))
+    parts.ramp_cells = {(i, j): "p" for i in range(int(round(x0 - 0.35)), int(round(x1 - 0.65)) + 1) for j in range(r0, r1 + 1)}
+    return parts
+
+
+def shoring(parts, seed, kind):
+    """T143: timber in front of a run of 4 (parts.base): three posts on sills, a cap over them, split laggings between
+    them and the rock; `fallen`: the right post snapped at the knee, its cap come down across the run, its foot on the
+    floor ~2 m out, the post's top lying by the stump, stone fallen with it."""
+    rng = np.random.default_rng(seed + 143)
+    parts.wood = True
+    P, N, _ = parts.base
+    A, B = np.asarray(P[0], float), np.asarray(P[-1], float)
+    n = np.asarray(N[len(N) // 2], float)
+    n /= np.linalg.norm(n)
+    U = parts.unit
+    w = lambda f, out_m, z=0.0: world(*(A + (B - A) * f + n * out_m / U), z, TILE_M)
+    tdir = w(1, 0) - w(0, 0)
+    L = float(np.linalg.norm(tdir))
+    tdir /= L
+    ndir = w(0, 1) - w(0, 0)
+    ndir /= np.linalg.norm(ndir)
+    up = np.array([0, 0, 1.0])
+    tn = lambda k=1.0: [v * k * rng.uniform(0.85, 1.1) for v in TIMBER_TINT] + [0.0]
+    HT, OUT = 2.1, 0.3
+    fs = (rng.uniform(0.06, 0.14), rng.uniform(0.42, 0.56), rng.uniform(0.84, 0.93))   # draft 2 (Weatherby: "evenly spaced",
+    lean = lambda: tdir * rng.uniform(-0.09, 0.09) + ndir * rng.uniform(0.0, 0.08)      # "no sag, lean or wear")
+    for i, f in enumerate(fs):
+        if kind == "fallen" and i == 2:
+            hewn_post(parts, rng, w(f, OUT), tdir, 0.72, 0.2, 0.2, tn(), foot=-0.05, cracks=(0,), point=0.12)
+            o = w(f + 0.08, OUT + 0.55, 0.11)        # its top, lying by the stump
+            block(parts, rng, "postlog", o, tdir, ndir, up, -0.1, 1.25, -0.1, 0.1, -0.1, 0.1, tn(0.9), cls="body",
+                  chamf=0.03, chip=0.04, cracks=(0,), ends=0.06, step=0.1)
+            continue
+        hewn_post(parts, rng, w(f, OUT), tdir, HT, 0.2, 0.2, tn(), foot=-0.05, cracks=(0, 1), lean=lean())
+    capL = (fs[1] + 0.12) * L if kind == "fallen" else L + 0.3
+    block(parts, rng, "cap", w(0, OUT, HT) - tdir * 0.15, tdir, ndir, up, 0.0, capL, -0.12, 0.12, 0.0, 0.24, tn(0.95),
+          cls="body", chamf=0.035, chip=0.06, sag=0.07, cracks=(0, 1), ends=0.06, step=0.1)
+    for k, zb in enumerate((0.3, 0.7, 1.1, 1.5, 1.85)):
+        zb += rng.uniform(-0.06, 0.06)     # laggings, between the posts and the rock
+        if rng.random() < 0.15:
+            continue
+        s0 = rng.uniform(-0.1, 0.1)
+        s1 = L - rng.uniform(0.0, 0.5 if kind == "fallen" and zb > 0.8 else 0.1)
+        block(parts, rng, "lag%d" % k, w(0, OUT - 0.16, zb), tdir, ndir, up, s0, s1, -0.03, 0.03, 0.0, rng.uniform(0.18, 0.27),
+              tn(rng.uniform(0.85, 1.25)), cls="body", chamf=0.012, chip=0.04, rough=0.006, sag=rng.uniform(0.0, 0.05),
+              cracks=(0,), ends=0.05, step=0.1)
+    if kind == "fallen":
+        top = w(fs[1] + 0.05, OUT, HT + 0.12)      # draft 2 (both reviewers): a long beam across the run, its foot ~3 m out
+        foot = w(1.12, 3.1, 0.14)
+        t = foot - top
+        Lb = float(np.linalg.norm(t))
+        t /= Lb
+        e1 = np.cross(up, t)
+        e1 /= np.linalg.norm(e1)
+        block(parts, rng, "beam", top, t, e1, np.cross(t, e1), -0.1, Lb + 0.25, -0.15, 0.15, -0.15, 0.15, tn(TIMBER_PALE),
+              cls="body", chamf=0.03, chip=0.05, cracks=(0, 1), ends=0.08, step=0.1)
+        for k in range(9):
+            stone(parts, rng, foot + ndir * rng.uniform(-0.6, 0.5) + tdir * rng.uniform(-0.6, 0.6), rng.uniform(0.06, 0.22))
+
+
+def grey_scene():
+    """T143: the target's shape renders (RENDER_GREY=1): every surface one grey, a holdout kept."""
+    import bpy
+    g = bpy.data.materials.new("greyshape")
+    g.use_nodes = True
+    b = next(n for n in g.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value = (0.32, 0.32, 0.32, 1)
+    b.inputs["Roughness"].default_value = 0.85
+    gt = g.copy()                                     # (a mesh with a tint: its shading kept, the fades to black)
+    nt = gt.node_tree
+    bt = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    at = nt.nodes.new("ShaderNodeAttribute")
+    at.attribute_name = "tint"
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"
+    sock(mx.inputs, "Factor_Float").default_value = 1.0
+    nt.links.new(at.outputs["Color"], sock(mx.inputs, "A_Color"))
+    sock(mx.inputs, "B_Color").default_value = (0.32, 0.32, 0.32, 1)
+    nt.links.new(sock(mx.outputs, "Result_Color"), bt.inputs["Base Color"])
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH":
+            for sl in o.material_slots:
+                if sl.material is None or not sl.material.name.startswith("holdout"):
+                    sl.material = gt if "tint" in o.data.color_attributes else g
+
+
 def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
     base = base_of(pid)
     th = theme_of(pid)
     infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base))]
+    if base in EDGES:                                 # T143: written as decals, anchored at their tile's centre
+        outd = piece_dir(pid)
+        for k in [k for k in anchors if k.startswith(th + "/decal_%s_" % base)]:
+            del anchors[k]
+        for f in os.listdir(outd):
+            if f.startswith("decal_%s_" % base):
+                os.remove(os.path.join(outd, f))
+        for n, inf in enumerate(infos):
+            os.replace(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), os.path.join(outd, "decal_%s_%d.png" % (base, n)))
+            os.remove(os.path.join(outd, "rockshadow_%s_%d.png" % (pid, n)))
+            anchors[th + "/decal_%s_%d" % (base, n)] = [round(inf["o"][0], 1), round(inf["o"][1], 1)]
+        print(pid, "decals", len(infos), flush=True)
+        return
     cells = {}
     for inf in infos:
         for c, v in inf["cells"].items():
@@ -3917,6 +4231,8 @@ if __name__ == "__main__":
     req = [a for a in sys.argv[1:] if not a.startswith("--")] or (HEDGE_ALL if "--hedges" in sys.argv else [])
     if "--dwall" in sys.argv or "--dwall-draft" in sys.argv:              # T134: the dungeons' wall kits (--dwall-draft: a run, a corner and an end of each)
         req = req or [n for n in DW_NAMES if "--dwall-draft" not in sys.argv or base_of(n) in ("run_x4", "corner_out", "end_r")]
+    if "--t143" in sys.argv or "--t143-draft" in sys.argv:              # T143: the Warrens' set pieces (and doors)
+        req = req or ["dwall_warrens_" + p for p in (T143_DRAFT if "--t143-draft" in sys.argv else T143_SET)]
     if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS or a in HEDGE for a in req):   # T97, T98, T100, T105:
         dims = {k: None for k in SCANS}                                                            # no scans
         if any(a in HEDGE for a in req):

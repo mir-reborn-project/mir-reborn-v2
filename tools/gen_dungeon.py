@@ -118,6 +118,16 @@ CLUTTER = {
 # torch (the map's "torch_at"), `lights` (x, y, radius, strength) and `fires` (x, y, size) in the map's own keys.
 # Doors face down-screen (+x or +y), so the walls the camera sees are the room's back. Placed after the gauntlet in rock
 # MIN_WALL clear all round, off the way and LM_CLEAR from either stair; the passes after it leave its tiles alone.
+# T143 (owner, Gate 16: "Set pieces in runs"): rendered one-offs along the Warrens' runs (render_rocks.py SETS, EDGES),
+# each floor its own: the Upper Runs curtains of roots across a run, the Deep Runs shored runs and a shoring's cap come down
+# across one, the Cinder Galleries chasms across a gallery on plank bridges; every Warrens floor's near edges break into the
+# black (world.gd draws the lips and the chasms' drops as decals, the floor's "lips"). Its own rng: the floors are unchanged.
+SET_PIECES = {"warrens": {"roots": 10}, "warrens_2": {"timber": 8, "beam": 4}, "warrens_3": {"chasm": 2}}
+SET_GAP = 14           # tiles between set pieces
+SET_SOLID = "_"        # the floor under a set piece's solid cells (a post, the fallen beam): impassable, the floor's ground
+CHASM = " "            # a chasm: void with no block (no wall rises from it and no torch hangs over it)
+BRIDGE = "b"           # its bridge's deck while the floor is made (written as CHASM: the bridge's planks walk it)
+SET_BASES = ("roots_x3", "roots_y3", "timber_x4", "timber_y4", "beam_x4", "beam_y4", "bridge_x4")
 CHEST = "C"
 ELITE = "!"
 LM_REACH = 24          # the door's run reaches floor within this many tiles
@@ -1038,7 +1048,7 @@ class Floor:
 
     # -- queries --------------------------------------------------------------------------------------------------
     def walkable(self, x, y):
-        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ " + BONE_PILE + BONE_HEAP + SOLID_CHARS
+        return 0 <= x < self.w and 0 <= y < self.h and self.g[y][x] not in "#~ " + BONE_PILE + BONE_HEAP + SOLID_CHARS + SET_SOLID
 
     def bfs(self, src):
         dist = {src: 0}
@@ -1537,8 +1547,143 @@ class Floor:
             for x, y in mk["chest"]:
                 assert any((x + i, y + j) in dist for i, j in D8), "%s: %s's chest not reached" % (self.spec["id"], mk["id"])
 
+
+    # -- T143: set pieces along the Warrens' runs ----------------------------------------------------------------------
+    def chasms(self):
+        """The Cinder Galleries: SET_PIECES' "chasm" gaps 3 tiles wide cut across a gallery where five columns of it run
+        straight (5-9 tiles across, rock 2 deep on either side), off the gauntlet, the landmarks and 12 from the stairs,
+        on the way first, 30 apart. Two rows in the middle stay as the bridge's deck ('b', CHASM in the rows: the
+        bridge_x4 piece's planks make them walkable in the game); never one that cuts floor off. Its own rng, after the
+        clutter, so the floor, its packs and its clutter are as they were. Before the walls: no face rises from a gap."""
+        self.bridges, self.set_torches = [], []
+        n = SET_PIECES.get(self.spec["id"], {}).get("chasm", 0)
+        if not n or "bridge_x4" not in set_kit():
+            return
+        rng = random.Random(self.spec["seed"] + 14300)
+        g = self.g
+        way, gway = set(self.path(self.up, self.down)), set(self.gauntlet_path)
+        base = len(self.bfs(self.up))
+        cands = []
+        for x in range(3, self.w - 6):
+            for y in range(3, self.h - 3):
+                if g[y - 1][x] != "#" or g[y][x] != ".":
+                    continue
+                yb = y
+                while yb + 1 < self.h - 2 and g[yb + 1][x] == ".":
+                    yb += 1
+                if not 5 <= yb - y + 1 <= 9:
+                    continue
+                if not all(g[y - 1][c] == g[y - 2][c] == g[yb + 1][c] == g[yb + 2][c] == "#" and
+                           all(g[yy][c] == "." for yy in range(y, yb + 1)) for c in range(x - 1, x + 4)):
+                    continue
+                band = [(c, yy) for c in range(x - 1, x + 4) for yy in range(y, yb + 1)]
+                if any(t in gway or t in self.lock_near or abs(t[0] - sx) + abs(t[1] - sy) < 12
+                       for t in band for sx, sy in (self.up, self.down)):
+                    continue
+                cands.append((not any(t in way for t in band), rng.random(), x, y, yb))
+        for _, _, x, y, yb in sorted(cands):
+            if len(self.bridges) >= n:
+                break
+            if any(abs(x - 1 - bx) + abs(y - by) < 30 for bx, by in self.bridges):
+                continue
+            by = y + (yb - y - 1) // 2
+            cut = [(c, yy) for c in range(x, x + 3) for yy in range(y, yb + 1) if yy not in (by, by + 1)]
+            for c, yy in cut:
+                g[yy][c] = CHASM
+            for c in range(x, x + 3):
+                g[by][c] = g[by + 1][c] = BRIDGE
+            reach = self.bfs(self.up)
+            solid = lambda a, b: g[b][a] in "# " + BRIDGE           # (as the rows say: the deck is the chasm's)
+            narrow = any(g[yy][c] not in "# " + BRIDGE and not any(all(not solid(bx + i, by_ + j) for i in (0, 1) for j in (0, 1))
+                                                               for bx in (c - 1, c) for by_ in (yy - 1, yy))
+                         for c in range(x - 3, x + 6) for yy in range(y - 1, yb + 2))
+            if narrow or len(reach) != base - len(cut) or self.down not in reach:
+                for c in range(x, x + 3):
+                    for yy in range(y, yb + 1):
+                        g[yy][c] = "."
+                continue
+            base -= len(cut)
+            self.bridges.append((x - 1, by))
+            self.set_torches += [(x - 1, y - 1), (x + 3, y - 1)]      # draft 2 (the Surveyor): both landings lit
+
+    def set_pieces(self):
+        """After the walls: SET_PIECES' pieces along the runs, each floor its own, its own rng (the floor, its packs and
+        its walls are as they were), on the way first, SET_GAP apart, 6 off the stairs and off the landmarks: the bridges
+        over the chasms; roots_x3/_y3 where a run's cross-section is 3 tiles between rock (walked through); timber_ and
+        beam_ in place of a run of 4 with open floor in front (3 deep for a beam: its foot lies ~2 m out), their solid
+        cells on the floor SET_SOLID, never cutting floor off."""
+        plan, sk = SET_PIECES.get(self.spec["id"], {}), set_kit()
+        rng = random.Random(self.spec["seed"] + 14301)
+        g = self.g
+        way = set(self.path(self.up, self.down))
+        near = {(sx + i, sy + j) for sx, sy in (self.up, self.down) for i in range(-6, 7) for j in range(-6, 7)} | self.lock_near
+        placed, self.sets = [], {}
+        base = [len(self.bfs(self.up))]
+
+        def put(bid, fr):
+            pid = "dwall_warrens_" + bid
+            key = (fr[0] + sk[bid][3], fr[1] + sk[bid][4])
+            self.rocks[key] = (self.rocks[key] + "|" + pid) if key in self.rocks else pid
+            self.sets[bid] = self.sets.get(bid, 0) + 1
+            placed.append(fr)
+
+        def spaced(t):
+            return all(max(abs(t[0] - a), abs(t[1] - b)) >= SET_GAP for a, b in placed)
+        for fr in getattr(self, "bridges", []):
+            put("bridge_x4", fr)
+        if plan.get("roots") and "roots_x3" in sk and "roots_y3" in sk:
+            cands = []
+            for y in range(2, self.h - 4):
+                for x in range(2, self.w - 4):
+                    for bid, (dx, dy) in (("roots_x3", (1, 0)), ("roots_y3", (0, 1))):
+                        line = [(x + dx * k, y + dy * k) for k in range(3)]
+                        if not (self.rock(x - dx, y - dy) and self.rock(x + 3 * dx, y + 3 * dy)):
+                            continue
+                        if not all(g[b][a] == "." and self.walkable(a + dy, b + dx) and self.walkable(a - dy, b - dx)
+                                   and (a, b) not in near for a, b in line):
+                            continue
+                        cands.append((not any(t in way for t in line), rng.random(), bid, (x, y)))
+            got = 0
+            for _, _, bid, fr in sorted(cands):
+                if got < plan["roots"] and spaced(fr):
+                    put(bid, fr)
+                    got += 1
+        for kind, deep in (("beam", 3), ("timber", 2)):
+            if not plan.get(kind) or kind + "_x4" not in sk:
+                continue
+            runs = [(k, v) for k, v in self.rocks.items() if "|" not in v and v.split(":")[0] in
+                    ("dwall_warrens_run_x4", "dwall_warrens_run_y4")]
+            rng.shuffle(runs)
+            got = 0
+            for key, name in runs:
+                if got >= plan[kind]:
+                    break
+                pid = name.split(":")[0]
+                ax = pid[-2]
+                rf = _ANCHORS["warrens/rockfoot_" + pid]
+                fr = (key[0] - int(rf[3]), key[1] - int(rf[4]))
+                front = [(fr[0] + i, fr[1] + 1 + j) if ax == "x" else (fr[0] + 1 + j, fr[1] + i) for i in range(4) for j in range(deep)]
+                if not spaced(fr) or any(not (0 <= a < self.w and 0 <= b < self.h) or g[b][a] != "." or (a, b) in near for a, b in front):
+                    continue
+                bid = "%s_%s4" % (kind, ax)
+                w, d, mask, ox, oy = sk[bid]
+                solid = [(fr[0] + ox + k % w, fr[1] + oy + k // w) for k in range(w * d) if mask[k] == "#"]
+                solid = [(a, b) for a, b in solid if 0 <= a < self.w and 0 <= b < self.h and g[b][a] == "."]
+                if kind == "beam" and any(t in way for t in solid):
+                    continue
+                for a, b in solid:
+                    g[b][a] = SET_SOLID
+                if len(self.bfs(self.up)) != base[0] - len(solid):
+                    for a, b in solid:
+                        g[b][a] = "."
+                    continue
+                base[0] -= len(solid)
+                del self.rocks[key]
+                put(bid, fr)
+                got += 1
+
     def rows(self):
-        return ["".join(r) for r in self.g]
+        return ["".join(r).replace(BRIDGE, CHASM) for r in self.g]
 
 
 def make(spec):
@@ -1564,7 +1709,9 @@ def make(spec):
             f.bone_piles()
             ends = f.bone_ends() if "bones_x2" in kit(dungeon_of(spec["id"])) else set()   # (once its bones pieces are rendered)
             f.clutter()                                                                      # T136
+            f.chasms()                                                                       # T143
             f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], set(ends) | f.lm_faces)
+            f.set_pieces()                                                                   # T143
             f.landmark_check()
             f.attempt = attempt
             return f
@@ -1603,6 +1750,12 @@ def kit(dungeon):
             nv += 1
         out[base] = (pid, (int(foot[3]), int(foot[4])), max(nv, 1))
     return out
+
+
+def set_kit():
+    """T143: the set pieces rendered so far: base -> their footprint [w, d, mask, ox, oy]."""
+    kit("warrens")
+    return {b: _ANCHORS["warrens/rockfoot_dwall_warrens_" + b] for b in SET_BASES if "warrens/rockfoot_dwall_warrens_" + b in _ANCHORS}
 
 
 def face_edges(rows):
@@ -1732,8 +1885,8 @@ def gd_floor(f):
     a = look["ambient"]
     spawns = ", ".join('"%s": "%s"' % (ch, kind) for ch, (kind, _) in s["kinds"].items())
     gname = look["ground"]
-    pool = '\t\t"impassable_ground": ["~", "%s"],\n' % BONE_HEAP if s.get("pools") else '\t\t"impassable_ground": ["%s"],\n' % BONE_HEAP
-    ground = ('{".": "%s", "%s": "%s", "~": "water"}' if s.get("pools") else '{".": "%s", "%s": "%s"}') % (gname, BONE_HEAP, gname)
+    pool = '\t\t"impassable_ground": ["~", "%s", "%s"],\n' % (BONE_HEAP, SET_SOLID) if s.get("pools") else '\t\t"impassable_ground": ["%s", "%s"],\n' % (BONE_HEAP, SET_SOLID)
+    ground = ('{".": "%s", "%s": "%s", "%s": "%s", "~": "water"}' if s.get("pools") else '{".": "%s", "%s": "%s", "%s": "%s"}') % (gname, BONE_HEAP, gname, SET_SOLID, gname)
     span = ('{"%s": %s, "water": 8.0}' if s.get("pools") else '{"%s": %s}') % (gname, look["span"])
     tc, tr, ts = look["torch"]
     dk, dn = look["decals"]
@@ -1765,6 +1918,7 @@ def gd_floor(f):
         '\t\t"torch_chance": %s,' % s["torch"],
         '\t\t"blocks": {"#": {"top": "wall_top", "void": true}},',       # T135: no code-drawn walls, the rock is black
         '\t\t"rock_trim": true,',
+        '\t\t"lips": true,' if look["theme"] == "warrens" else None,                    # T143: the near edges broken
         '\t\t"rocks": %s,' % gd_rocks(f.rocks),
         '\t\t"minimap": "explored",',
         '\t\t"floor_respawn": 180.0,',
@@ -1772,7 +1926,8 @@ def gd_floor(f):
         ('\t\t"elite_chance": %s,' % s["elite"]) if s.get("elite", ELITE_CHANCE) != ELITE_CHANCE else None,
         '\t\t"spawns": {%s},' % spawns,
         ('\t\t"elite_tiles": [%s],' % ", ".join("Vector2i(%d, %d)" % t for t in f.elites)) if f.elites else None,     # T137
-        ('\t\t"torch_at": [%s],' % ", ".join("Vector2i(%d, %d)" % t for mk in f.marks for t in mk["torches"])) if f.marks else None,
+        ('\t\t"torch_at": [%s],' % ", ".join("Vector2i(%d, %d)" % t for t in [t for mk in f.marks for t in mk["torches"]] + getattr(f, "set_torches", [])))
+        if f.marks or getattr(f, "set_torches", []) else None,
         ('\t\t"lights": [%s],' % ", ".join('{"tile": Vector2i(%d, %d), "lift": 40, "radius": %s, "strength": %s}' % l for mk in f.marks for l in mk["lights"]))
         if any(mk["lights"] for mk in f.marks) else None,
         ('\t\t"fires": [%s],' % ", ".join('{"at": Vector2(%s, %s), "lift": 26, "size": %s}' % fi for mk in f.marks for fi in mk["fires"]))

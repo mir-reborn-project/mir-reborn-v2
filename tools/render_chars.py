@@ -237,7 +237,7 @@ def hero_spec(cls, g, look):
     c, a = HERO_CLASSES[cls], HERO_ARMOUR[look]
     G = "Male" if g == "m" else "Female"
     tint = a["tint"] or c["bare"]
-    parts = [(G + "_%s_Body" % a["kind"], tint), (G + "_%s_Arms" % a["kind"], tint),
+    parts = [(G + "_%s_Body" % a["kind"], tint), (G + "_%s_Arms" % ("Ranger" if a["kind"] == "Peasant" else a["kind"]), tint),   # T150a: the pack's Peasant arms are short sleeves now: long sleeves
              (G + "_Ranger_Legs", c["legs"]), (G + "_Ranger_Feet" + ("_Boots" if g == "m" else ""), c["feet"])]
     for x in a.get("extra", []):
         parts.append((G + "_Ranger_Acc_Pauldron" + ("" if g == "m" else "s"), tint))
@@ -555,9 +555,7 @@ def setup_ue(spec):
     body = [o for o in graft(Q_BODY.replace("Male", "Female") if female else Q_BODY)
             if o.name.lower().startswith("superhero_")]
     for o in body:     # keep only head, neck and hands: the outfit covers the rest
-        # T150a: the pack's current Peasant arms are short sleeves (no forearms): their forearms are the body's own
-        low = ("lowerarm_l", "lowerarm_r") if parts and "Peasant" in parts[0][0] else ()
-        keep = {i for i, g in enumerate(o.vertex_groups) if g.name in ("Head", "neck_01", "hand_l", "hand_r") + low
+        keep = {i for i, g in enumerate(o.vertex_groups) if g.name in ("Head", "neck_01", "hand_l", "hand_r")
                 or g.name.startswith(("index_", "middle_", "ring_", "pinky_", "thumb_"))}
         import bmesh
         bm = bmesh.new(); bm.from_mesh(o.data)

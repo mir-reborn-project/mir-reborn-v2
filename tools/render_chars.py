@@ -533,7 +533,7 @@ def setup_ue(spec):
         """Bring another glTF's meshes onto the target rig (they share its bone names)."""
         b4 = set(bpy.data.objects)
         if not os.path.exists(path) or "Peasant" in os.path.basename(path) or True:    # T150a (the Peasant arms of the newer export stop at the elbow, the Legacy ones have forearms): the pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them
-            path = path.replace(os.sep + "Legacy" + os.sep, os.sep)      # and the newer export has parts Legacy lacks (Male_Ranger_Feet_Boots)
+            path = path.replace(os.sep + "Exports" + os.sep, os.sep + "Legacy" + os.sep + "Exports" + os.sep)
         bpy.ops.import_scene.gltf(filepath=path)
         added = list(set(bpy.data.objects) - b4)
         out = []

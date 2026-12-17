@@ -330,6 +330,11 @@ SPRITES = {
     "urns": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "variants": [[("@urns", 1)], [("@urns", 2)]]},
     "bier2x1": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@bier", 1, -45)]]},
     "bier1x2": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@bier", 1, 45)]]},
+    # T144: the Drowned Crypts' coffins, reworked (gen_dungeon.py `K`, a 2x1 or 1x2 structure)
+    "coffin2x1": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330),
+                  "variants": [[("@coffin", 1, -45)], [("@coffin", 2, -45)]]},
+    "coffin1x2": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330),
+                  "variants": [[("@coffin", 1, 45)], [("@coffin", 2, 45)]]},
     "weed": {"theme": "hollow", "type": "decal", "light": "above", "tint": (0.42, 0.5, 0.36), "variants": [[("@wrack", 1)], [("@wrack", 3)]]},
     "salt": {"theme": "hollow", "type": "decal", "light": "above", "variants": [[("@salt", 1)], [("@salt", 2)]]},
     # T137: the landmark rooms' chest (gen_dungeon.py `C`), Saltmere's CC0 treasure_chest lit from above, its shadow baked in
@@ -3940,53 +3945,76 @@ def urns(seed):
 
 
 def coffin(seed, angle=-45):
-    """A coffin in a crypt (T136): six-sided, of dark old boards, ~1.9 m long, along grid x (angle -45) or y (45); its
-    lid slid askew, the second's lid fallen beside it and a corner of its side burst. A 2x1 or 1x2 structure."""
+    """A coffin in the Drowned Crypts (T136; reworked at T144 on Weatherby's "boxy" and the art check's flat 45-47%): six-
+    sided and tapered, of old boards with dark gaps between them, sunk at a slant into the wet floor; one long side burst
+    out, a board lying where it fell; the coped lid broken across, its foot half slid off and leaning on the side; in
+    the dark inside a skull and long bones; nail heads rusted black, the lower boards stained where the water stood.
+    Along grid x (angle -45) or y (45): a 2x1 or 1x2 structure."""
     root = prop_root("coffin", angle)
     rng, nrng = random.Random(seed * 41 + 19), np.random.default_rng(seed * 41 + 19)
-    earth_patch(root, rng, nrng, 1.1, (0.58, 0.56, 0.52))
-    wood = old_timber("coffinwood", (0.66, 0.56, 0.46), 0.25, 0.75, 0.75)     # (draft 1: darker and greyer read flat)
-    root.rotation_euler = (0.03, -0.02, math.radians(angle))
-    inside = old_timber("coffininside", (0.3, 0.26, 0.22), 0.3, 0.7, 0.3)
-    L, Ws, Wf, Wh, H = 1.9, 0.62, 0.36, 0.42, 0.42
+    earth_patch(root, rng, nrng, 1.15, (0.5, 0.5, 0.48))
+    wood = old_timber("coffinwood", (0.6, 0.5, 0.4), 0.3, 0.6, 0.9)
+    pale = old_timber("coffinpale", (0.82, 0.74, 0.62), 0.45, 0.55, 0.5)     # the lid's boards, bleached and dry
+    dark = flat_mat("coffindark", (0.022, 0.02, 0.018), 1.0)
+    iron = flat_mat("coffiniron", (0.05, 0.036, 0.03), 0.7)
+    body = bpy.data.objects.new("coffinbody", None)
+    bpy.context.scene.collection.objects.link(body)
+    body.parent = root
+    body.location = (0.0, 0.0, -0.06)
+    body.rotation_euler = (rng.uniform(-0.05, 0.05), rng.uniform(0.04, 0.07) * rng.choice((-1, 1)), 0.0)   # sunk at a slant
+    L, Ws, Wf, Wh, H = 1.9, 0.64, 0.38, 0.44, 0.46
     plan = [(-L / 2, -Wh / 2), (-L / 2 + 0.45, -Ws / 2), (L / 2, -Wf / 2), (L / 2, Wf / 2), (-L / 2 + 0.45, Ws / 2), (-L / 2, Wh / 2)]
-    for i in range(6):                         # (draft 1's smooth box read flat: worn boards, two to a side)
+    burst = 1 if seed % 2 else 4
+    for i in range(6):                         # three boards to a side, gaps between them, the burst side's boards gone
         (x0, y0), (x1, y1) = plan[i], plan[(i + 1) % 6]
         ln, ang = math.hypot(x1 - x0, y1 - y0), math.atan2(y1 - y0, x1 - x0)
         nx, ny = (y1 - y0) / ln, -(x1 - x0) / ln
-        for k in range(2):                     # (Weatherby, draft 1: warped, split, sagging, one gone; edges broken)
-            if seed == 2 and i == 1 and k == 1:
+        for k in range(3):
+            if i == burst and k == 2:
                 continue
-            warp = Matrix.Rotation(ang, 3, "Z") @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 3, "X") @ Matrix.Rotation(rng.uniform(-0.025, 0.025), 3, "Y")
-            rough_block("side%d_%d" % (i, k), Vector(((x0 + x1) / 2 - nx * rng.uniform(0.01, 0.03), (y0 + y1) / 2 - ny * 0.016,
-                        H * (0.25 + 0.5 * k) - rng.uniform(0.0, 0.025))), (ln + rng.uniform(-0.03, 0.02), 0.032, H / 2 - rng.uniform(0.006, 0.03)),
-                        wood, root, basis=warp, seed=seed * 100 + i * 2 + k, bevel=0.014, jit=0.012, cuts=5)
-    inner = [(x * 0.9, y * 0.86, H * 0.25) for x, y in plan]
-    mesh_obj("coffinhole", inner, [tuple(range(6))[::-1]], [(v[0] * 2, v[1] * 2) for v in inner], inside, root)
-    o = bpy.data.objects.new("lid", None)
-    bpy.context.scene.collection.objects.link(o)
-    o.parent = root
-    for k, y in enumerate((-Ws / 3, 0.0, Ws / 3)):
-        if seed == 1 and k == 2:               # one board gone from the lid, another split short
-            continue
-        rough_block("lid%d" % k, Vector((rng.uniform(-0.06, 0.06), y * 1.05, 0.017 - 0.03 * (k == 1))),
-                    (L * rng.uniform(0.7, 0.98), Ws / 3 - rng.uniform(0.01, 0.03), 0.034), wood, o,
-                    basis=Matrix.Rotation(rng.uniform(-0.04, 0.04), 3, "Z") @ Matrix.Rotation(rng.uniform(-0.05, 0.05), 3, "X"),
-                    seed=seed * 200 + k, bevel=0.014, jit=0.012, cuts=6, taper=lambda f: 1.0)
-    for j, x in enumerate((-0.55, 0.45)):      # its battens
-        rough_block("batten%d" % j, Vector((x, 0.0, 0.045)), (0.07, Ws * 0.92, 0.022), wood, o, seed=seed * 300 + j,
-                    bevel=0.005, jit=0.004, cuts=2)
-    if seed == 1:
-        o.location = (0.28, 0.16, H + 0.01)
-        o.rotation_euler = (0.04, -0.03, 0.22)
-    else:
-        o.location = (0.1, -0.62, 0.11)
-        o.rotation_euler = (0.32, 0.05, 0.12)
-        for k in range(5):
-            rough_block("splint%d" % k, Vector((rng.uniform(0.3, 0.9), rng.uniform(-0.5, -0.25), 0.01)),
-                        (rng.uniform(0.12, 0.3), 0.025, 0.012), wood, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"),
-                        seed=seed * 60 + k, bevel=0.002, jit=0.003, cuts=2)
-    rubble(root, rng, 10, 0.6, 1.0, (0.02, 0.05), mat=dungeon_stone())
+            push = 0.06 * (k == 1) if i == burst else 0.0
+            warp = Matrix.Rotation(ang, 3, "Z") @ Matrix.Rotation(rng.uniform(-0.07, 0.07) + (0.35 if i == burst and k == 1 else 0), 3, "X") \
+                @ Matrix.Rotation(rng.uniform(-0.03, 0.03), 3, "Y")
+            hb = H / 3 - 0.018
+            rough_block("side%d_%d" % (i, k), Vector(((x0 + x1) / 2 + nx * (push - 0.016), (y0 + y1) / 2 + ny * (push - 0.016),
+                        H * (k + 0.5) / 3)), (ln + rng.uniform(-0.04, 0.02), 0.034, hb), wood if k < 2 else pale, body, basis=warp,
+                        seed=seed * 100 + i * 3 + k, bevel=0.012, jit=0.014, cuts=6)
+            for j in range(int(ln / 0.3)):     # nail heads along its top edge
+                f = (j + 0.5) / int(ln / 0.3)
+                box("nail", (x0 + (x1 - x0) * f + nx * 0.004, y0 + (y1 - y0) * f + ny * 0.004, H * (k + 1) / 3 - 0.03),
+                    (0.018, 0.018, 0.018), iron, body)
+    inner = [(x * 0.92, y * 0.88, 0.07) for x, y in plan]
+    mesh_obj("coffinhole", inner, [tuple(range(6))[::-1]], [(v[0] * 2, v[1] * 2) for v in inner], dark, body)
+    bone = tinted_mat("bone_coffin", "lambis_shell", (0.72, 0.66, 0.54), 0.8, grey=0.8, stain=0.65, stain_scale=22)
+    skull(body, bone, dark, (-L / 2 + 0.3, rng.uniform(-0.05, 0.05), 0.08), rng.uniform(-0.6, 0.6), 0.0, rng.uniform(-0.8, 0.8))
+    for k in range(4):                         # long bones lying along it, fallen together
+        x = rng.uniform(-0.3, 0.4)
+        bone_between(body, bone, rng, (x - 0.22, rng.uniform(-0.15, 0.15), 0.09), (x + 0.22, rng.uniform(-0.15, 0.15), 0.1), 0.02)
+    for half, (xa, xb) in enumerate(((-L / 2 + 0.03, -0.12), (-0.06, L / 2 - 0.03))):    # the coped lid, broken across
+        lid = bpy.data.objects.new("lid%d" % half, None)
+        bpy.context.scene.collection.objects.link(lid)
+        lid.parent = body
+        for side in (-1, 1):
+            w = (Ws if half == 0 else (Ws + Wf) / 2) / 2
+            rough_block("lid%d_%d" % (half, side), Vector(((xa + xb) / 2, side * w / 2, 0.0)), (xb - xa - rng.uniform(0, 0.06), w, 0.034),
+                        pale, lid, basis=Matrix.Rotation(-side * 0.16, 3, "X") @ Matrix.Rotation(rng.uniform(-0.03, 0.03), 3, "Z"),
+                        seed=seed * 200 + half * 2 + side, bevel=0.012, jit=0.012, cuts=6, taper=lambda f: 1.0)
+        if half == 0:
+            lid.location = (0.0, rng.uniform(-0.04, 0.04), H + 0.04)
+            lid.rotation_euler = (0.0, 0.0, rng.uniform(-0.06, 0.06))
+        else:                                  # slid off, leaning on the side opposite the burst one
+            sgn = -1 if burst == 1 else 1
+            lid.location = (0.1, sgn * (Ws / 2 + 0.16), 0.26)
+            lid.rotation_euler = (sgn * -1.05, 0.06, rng.uniform(-0.1, 0.1))
+    fx, fy = plan[burst]                       # the burst board, lying where it fell
+    rough_block("fallenboard", Vector((fx * 0.4 + 0.25, fy * 1.9, 0.03)), (0.95, H / 3 - 0.02, 0.032), wood, root,
+                basis=Matrix.Rotation(rng.uniform(-0.3, 0.3), 3, "Z") @ Matrix.Rotation(1.5, 3, "X"), seed=seed * 77, bevel=0.01,
+                jit=0.012, cuts=5)
+    for k in range(6):
+        rough_block("splint%d" % k, Vector((rng.uniform(-0.6, 0.7), fy * rng.uniform(1.3, 2.3), 0.01)),
+                    (rng.uniform(0.1, 0.28), 0.025, 0.012), wood, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"),
+                    seed=seed * 60 + k, bevel=0.002, jit=0.003, cuts=2)
+    rubble(root, rng, 12, 0.6, 1.05, (0.02, 0.06), mat=dungeon_stone())
 
 
 def bier(seed, angle=-45):
@@ -4014,19 +4042,33 @@ def bier(seed, angle=-45):
 
 def salt_decal(seed):
     """Salt crust where the Sunken Nave's water stood and went down (T136): a thin pale crust in a ragged patch ~1 m,
-    crazed into plates, crystals heaped at its rim."""
+    crazed into plates, crystals heaped at its rim. T144 (the art check: flat 37% against 30%): the plates lifted and
+    tilted, each its own shade, dark cracks between them and the wet floor showing through, crystals in clumps."""
     root = prop_root("salt", 0)
     rng, nrng = random.Random(seed * 47 + 29), np.random.default_rng(seed * 47 + 29)
-    tint_salt = lambda m: (tint_mat(m, (0.62, 0.62, 0.6)), m)[1]      # (Weatherby, draft 1: "bright white glowing blobs")
-    earth_patch(root, rng, nrng, 0.7, (0.36, 0.38, 0.38))             # damp round it
-    crust = tint_salt(fade_edge(salt_mat(), 0.12, 0.6, 0.3, scale=3.0))
-    mound("crust", root, crust, nrng, 0.65, 0.008, 0.9)
-    sm = tint_salt(salt_mat())
-    for k in range(45):
-        a, r = rng.uniform(0, math.tau), 0.3 + abs(rng.gauss(0, 0.12))
-        s = rng.uniform(0.008, 0.03)
-        rough_block("xtal%d" % k, Vector((r * math.cos(a), r * math.sin(a), s * 0.3)), (s, s * rng.uniform(0.7, 1.2), s * 0.6),
-                    sm, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 70 + k, bevel=0.001, jit=0.002, cuts=1)
+    tint_salt = lambda m, k=0.62: (tint_mat(m, (k, k, k * 0.97)), m)[1]   # (Weatherby, draft 1: "bright white glowing blobs")
+    earth_patch(root, rng, nrng, 0.72, (0.3, 0.32, 0.33))             # damp round it
+    crust = tint_salt(fade_edge(salt_mat(), 0.12, 0.6, 0.3, scale=3.0), 0.5)
+    mound("crust", root, crust, nrng, 0.65, 0.006, 0.9)
+    shades = [tint_salt(salt_mat(), k) for k in (0.42, 0.55, 0.68)]
+    crack = flat_mat("saltcrack", (0.05, 0.055, 0.058), 1.0)
+    for k in range(rng.randint(11, 15)):       # the plates, lifted and tilted
+        a, r = rng.uniform(0, math.tau), 0.5 * math.sqrt(rng.random())
+        rough_block("plate%d" % k, Vector((r * math.cos(a), r * math.sin(a), 0.012)), (rng.uniform(0.13, 0.28), rng.uniform(0.1, 0.22), 0.012),
+                    rng.choice(shades), root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z") @ Matrix.Rotation(rng.uniform(-0.12, 0.12), 3, "X")
+                    @ Matrix.Rotation(rng.uniform(-0.12, 0.12), 3, "Y"), seed=seed * 50 + k, bevel=0.003, jit=0.004, cuts=2)
+    for k in range(rng.randint(16, 22)):       # the cracks between them
+        a, r = rng.uniform(0, math.tau), 0.5 * math.sqrt(rng.random())
+        rough_block("crack%d" % k, Vector((r * math.cos(a), r * math.sin(a), 0.009)), (rng.uniform(0.12, 0.32), 0.008, 0.004), crack, root,
+                    basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 60 + k, bevel=0.0005, jit=0.002, cuts=2)
+    sm = tint_salt(salt_mat(), 0.66)
+    for c in range(rng.randint(5, 8)):         # crystals in clumps, more at the rim
+        a, r = rng.uniform(0, math.tau), rng.uniform(0.25, 0.55)
+        for k in range(rng.randint(6, 12)):
+            s = rng.uniform(0.01, 0.035)
+            rough_block("xtal%d_%d" % (c, k), Vector((r * math.cos(a) + rng.gauss(0, 0.04), r * math.sin(a) + rng.gauss(0, 0.04), s * 0.35)),
+                        (s, s * rng.uniform(0.7, 1.2), s * 0.8), sm, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"),
+                        seed=seed * 70 + c * 13 + k, bevel=0.001, jit=0.002, cuts=1)
 
 
 BUILDERS = {

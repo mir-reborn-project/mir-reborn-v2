@@ -85,14 +85,14 @@
  },
  "sprites/figure_sellsword_f": {
   "date": "2026-12-17",
-  "hash": "2ea98c316d9c",
-  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
+  "hash": "de09305b0370",
+  "note": "T150a: re-rendered with the Ranger's long sleeves on the Peasant looks (owner: Yes long sleeves); art check PASS",
   "verdict": "PASS"
  },
  "sprites/figure_sellsword_m": {
   "date": "2026-12-17",
-  "hash": "bb4f3d524585",
-  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
+  "hash": "8c4f87387b09",
+  "note": "T150a: re-rendered with the Ranger's long sleeves on the Peasant looks (owner: Yes long sleeves); art check PASS",
   "verdict": "PASS"
  },
  "sprites/fox": {
@@ -211,8 +211,8 @@
  },
  "sprites/hero_sellsword_f_bare": {
   "date": "2026-12-17",
-  "hash": "596ff1b56be2",
-  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
+  "hash": "199c6209049f",
+  "note": "T150a: re-rendered with the Ranger's long sleeves on the Peasant looks (owner: Yes long sleeves); art check PASS",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_f_ember": {
@@ -229,14 +229,14 @@
  },
  "sprites/hero_sellsword_f_padded": {
   "date": "2026-12-17",
-  "hash": "777431c7c0b0",
-  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
+  "hash": "4559d02b3ca6",
+  "note": "T150a: re-rendered with the Ranger's long sleeves on the Peasant looks (owner: Yes long sleeves); art check PASS",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_bare": {
   "date": "2026-12-17",
-  "hash": "fe3d7484462e",
-  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
+  "hash": "ade184ca7bb9",
+  "note": "T150a: re-rendered with the Ranger's long sleeves on the Peasant looks (owner: Yes long sleeves); art check PASS",
   "verdict": "PASS"
  },
  "sprites/hero_sellsword_m_ember": {
@@ -253,8 +253,8 @@
  },
  "sprites/hero_sellsword_m_padded": {
   "date": "2026-12-17",
-  "hash": "1646c8294497",
-  "note": "T150a: art check PASS; art lead PASS on the draft (hero_sellsword_m_leather at 2x); owner: Yes, render all",
+  "hash": "83e3736963c8",
+  "note": "T150a: re-rendered with the Ranger's long sleeves on the Peasant looks (owner: Yes long sleeves); art check PASS",
   "verdict": "PASS"
  },
  "sprites/hero_w_f_bronze": {

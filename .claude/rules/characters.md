@@ -1,0 +1,87 @@
+---
+paths:
+  - "tools/render_chars.py"
+  - "tools/pack_sprites.py"
+  - "tools/itch.py"
+  - "data/sprites.gd"
+  - "data/monster_types.gd"
+  - "hero_look.gd"
+  - "sprites/**"
+  - "tools/tests/t138_shots.gd"
+---
+
+# Characters and monsters rendered in Blender (`render_chars.py`)
+
+Moved word for word from CLAUDE.md on 2026-12-17, so a session loads it only when it reads
+or edits one of the files above (or when its card's `Read:` line names it). Add new notes
+here, not to CLAUDE.md.
+
+## From CLAUDE.md's "Code map"
+
+- The dungeons' own monsters (T138): CDmir's CC0 models (`render_chars.py` `ANIMALS` `rat`, `squirrel`, `limule`,
+  `mudeater`; `tiles/CREDITS.md`) through the `animal` stage, their old materials rebuilt on their own images (`"uv"`: the
+  mesh's UV map), graded (`coat_grade` now skips a flat colour and grades a material shared by several meshes once, as `tint_materials` tints it once: five passes drew the mudeater near black; a `"tint"` goes on after the grade; `"rough"` the roughness, the limule's wet shell 0.18), the limule's and the
+  mudeater's deaths made in code (`"fall"`: (axis, degrees, frames), the body rolled or toppled on the pivot and put back on
+  the floor each frame); `CHAR_GREY=1` renders flat grey (the target panel), `CHAR_OUT` renders a draft outside
+  `chars_raw` (which `pack_sprites.py` packs whole). `data/monster_types.gd`: `gnawer` the Ash Gnawer (the Deep Runs, with
+  the Ashen Fox, which stays the floor's first kind for the Foxes' Hearth's elite), `cinder_gnawer` (the Cinder Galleries'
+  toughest: the rat set at 1.2, ember tint), `chitter` the Marrow Chitter (the Ossuary, with Barrow Bones), `crawler` the
+  Brine Crawler and `grubber` the Silt Grubber (the Crypts and the Nave, the Nave led by the grubber); a type's `"tell"` and
+  `"sound"` (whose cry and death: `main.gd` `kill_monster`, `update_monsters`). The first floors keep their kinds;
+  `gen_dungeon.py` `FLOORS` `"kinds"`/`"gauntlet"` (the guardian before `>` is the gauntlet's highest-HP kind).
+  Owner (draft 4: "dull and low resolution"): `"super": 2` renders a set at 2x and `shrink`s each frame (Lanczos on
+  premultiplied colour); such a set's strips and sheets keep full colour (`meta.json` `"full"`; `pack_sprites.py` cuts
+  the rest to 256, which banded their shading). The rare versions (owner: "a rare/semi rare version of each slight larger
+  with extra detail"): `rat_rare`, `squirrel_rare`, `limule_rare`, `mudeater_rare`, the same specs with `"growths"`
+  (`growths`: bone spurs raked back along a bone chain, or barnacle crust, placed by rays cast at the posed body from
+  above or behind and parented to their bones; `growth_mat`; `both_ways` mirrors the ones cast from behind to the front,
+  `"avoid"` lets the rays pass through a bone group's faces), also on the plain Chitter and Grubber; the Chitter's
+  `"thin"` draws its tail's flesh to the bone and `"glow_eyes"` lights its eyes; a type's `"elite_set"` is the set its elite draws
+  (`main.gd`, beside `show_frame`), and `roll_elite` gives such an elite only `ELITE["rare_tint"]` of the gold tint.
+  `floors.gd` `floor_kinds` (both sets packed), `data/gyms.gd` `gym_lineup` (every type, `dev_menu.gd`); shots `tools/tests/t138_shots.gd` (not in `run_all.sh`; `xvfb-run`,
+  1920×1080; each floor's kinds 2 tiles from the hero, in his light, a rare one beside the normal).
+
+- Every character at 2x (T149, owner at Gate 16: "Yes, all of them"): `render_char` (the human stage) takes `"super"` too;
+  `render_chars.py` `TWO_X` sets it on the 15 town sets, the Drowned, Bones, `skeleton_rare` and the five animals
+  (`python3 tools/render_chars.py t149` renders them; the heroes, weapons and figures follow, T150a-c); `shrink` ends
+  in a light unsharp mask (`SHARPEN`, on premultiplied colour; Weatherby: "softer than 1x" in the game). `skeleton_rare`
+  (Barrow Bones' `"elite_set"`): short spurs out of the spine from behind and knobs of bone on the spine and collarbones,
+  the skull plain (draft 1's horns read as "a demon skeleton"). The many-tailed fox stays `fox.zip` (owner: "Keep
+  fox.zip"; not a render, so no 2x and no rare Ashen Fox). The web copy imports every full-colour sheet in `sprites/`
+  lossy WebP (`build.yml`, PNG colour type not 3), a third of its lossless size; a 256-colour sheet stays lossless.
+
+## From CLAUDE.md's "Hard-won gotchas"
+
+- Stylised low-poly characters (Quaternius's RPG pack, T41) read as
+  deformed at real size: the head is too big at 88 px (owner, Gate 9: "a
+  deformed boss"): characters need regular human proportions.
+
+- Quaternius's free Universal Base Characters pack holds only the
+  Superhero body: T52 took the Regular rig from an outfit file (Modular
+  Character Outfits - Fantasy) with `Superhero_Male`'s head, hands and
+  neck. Its bones are Unreal-named, not the Mannequin's: `render_chars.py`
+  `retarget()` copies the UAL clips by each bone's turn in armature space.
+
+- Blender: a `.blend` opened with `open_mainfile` keeps its own render settings: `fox.blend`'s 50% resolution drew
+  T113's draft fox at half size in the frame's corner (feet ~80 px above where the game puts them); `render_chars.py`
+  `setup_render` sets 100% (T113b).
+
+- Blender: an object's `matrix_world` is stale until `bpy.context.view_layer.update()`; `render_chars.py`
+  `attach()` reads it, so move an object, update, then attach (T113's pack first rendered at the hip).
+
+- Cycles draws black where a ray crosses more than `transparent_max_bounces` (8) transparent surfaces: the fox's
+  Appear (seven tails and the body dissolving through Transparent BSDFs) showed black blots where they overlap;
+  `render_chars.py` `render_animal` sets 64 when it dissolves (T113b).
+
+- Particle hair on an animal at sprite size (the boar is ~45 px) reads as a solid fin, and its length does not
+  follow the model's units under a scaled rig (T113): fur is a photographed pile's grain (`coat_grade`'s `fur`).
+
+- Hair (T113b, the fox's draft 8): Blender's particle `hair_length` is 4x `normal_factor` (one field: setting one
+  overwrites the other), and a particle hair's radius is in the emitter's own scaled units (lengths are not); particle
+  hair reads the emitter's UVs at its root, not its Generated or normal, so bake a coat's marks to the UVs
+  (`render_chars.py` `bake_coat`); Cycles' denoiser smooths strands back into a solid tube (render hair without it).
+
+- The blades (T113): `WEAPONS` entries with a `profile` are one swept mesh (`blade_mesh`: a ridge, thin edges,
+  nicks; the fang's back serrated), `bronze_mat` (patina in patches, edges worn bright by the `edge` attribute)
+  and `bone_mat` (Poly Haven has no bone scan: `lambis_shell`'s photo); the rusty blade and the sabre keep the old
+  segments until they are re-rendered.

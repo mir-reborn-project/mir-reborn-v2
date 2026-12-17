@@ -354,7 +354,7 @@ toughness instead.
    and a boss at levels 8 and 15, and prints the same table from real fights. It fails only if a build
    dies or a fight takes three times the median; drift from the model is a Parking lot line.
 3. The owner tries builds from the phone: **Dev menu → Hero → Build** loads any of the nine at level 8 or
-   15 (lessons, ranks, talents and stones); numbers are tweaks ("Tweaks" in PLAN.md).
+   15 (lessons, ranks, talents and stones); numbers are tweaks ("Tweaks" in `plan/sessions.md`).
 
 ## 10. What it costs to build (PLAN.md T121–T127, after Gate 14; then Gate 15)
 

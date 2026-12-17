@@ -1,0 +1,52 @@
+---
+paths:
+  - "main.gd"
+  - "sound.gd"
+  - "inventory.gd"
+  - "quests.gd"
+  - "feedback.gd"
+  - "data/items.gd"
+  - "data/sounds.gd"
+  - "data/monster_types.gd"
+  - "tools/gen_sounds.py"
+  - "sounds/**"
+  - "tools/tests/{playthrough,shop,supply}.gd"
+---
+
+# `main.gd` at runtime, items, sound and the supply run
+
+Moved word for word from CLAUDE.md on 2026-12-17, so a session loads it only when it reads
+or edits one of the files above (or when its card's `Read:` line names it). Add new notes
+here, not to CLAUDE.md.
+
+## From CLAUDE.md's "Code map"
+
+- `main.gd` — everything at runtime: map loading, ground chunks, blocks,
+  props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
+  Key functions: `load_map`, `build_chunks`/`build_splat`/`draw_ground_splat`
+  (ground as one mesh per 16×16 chunk, blended by `ground.gdshader`), `build_water` (one mesh + `water.gdshader`),
+  `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
+  (packed sprite sheets via `data/sprites.gd`), `update_monsters`/
+  `update_boss`, `update_npcs` (sentries kill nearby monsters, villagers
+  wander, the merchant greets), `update_lights` (post shader), `update_prop_fade`
+  (building columns and tall props covering the hero get `see_through.gdshader`:
+  a soft round window centred on the hero; only those sprites, so batching holds).
+  Trading: `NPC_TYPES` entries with `"shop": true` are clickable (`shop_npc_at`);
+  the click sets `trade_with`, `decide_hero_action` walks the hero next to them
+  and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.
+
+- `data/monster_types.gd`, `data/items.gd` (items, rarities, loot tables,
+  item `value`s, the merchant's `SHOP_STOCK` and `SELL_RATE`),
+  `data/sprites.gd` (generated sheet layouts).
+
+- `sound.gd` (added by `_ready` as `sound`): effects `play(id, at_tile)` from a pool of 8;
+  ambience: `_process` calls `sound.follow()` every frame, which picks the map's
+  `"ambience"` (`"ambience_night"` while the lamps are lit; `"ambience_zones"` rects win:
+  Saltmere's walled town and its shore, woods outside) from `AMBIENCES` in
+  `data/sounds.gd`: looping beds that crossfade over 2 s, plus spot sounds (gulls, bells,
+  owls, drips) started at random round the listener on panned `AudioStreamPlayer2D`s.
+  A map's `"sound_spots"` are fixed emitters (the smithy's anvil). Dev menu → Sound plays
+  every slot and pins an ambience. Sounds are slots `sounds/<id>_<n>.ogg` (credits in
+  `sounds/CREDITS.md`).
+
+- Supply (T69): potions and tonics are carried (belt 20 each, `Inventory.BELT_MAX`/`TONIC_MAX`), never refilled by a map load or a death; Odric sells three salts (`salt_home`, `salt_day`, `salt_drift`; `Inventory.salts`, `SALT_MAX` 20) read from the HUD's Salts ring (`hud.salt_panel`; `main.use_salt`, 2 s `SALT_CAST`, a hit cancels). Death wakes you on Saltmere's plaza (`respawn_hero`). Dungeon maps carry `"mouth": [map, marker]`. The save keeps `map`/`tile` (`inv.where`); `main.resume_position` loads them after the start screen. `tools/tests/supply.gd`.

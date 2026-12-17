@@ -1,0 +1,47 @@
+---
+paths:
+  - "hud.gd"
+  - "start_screen.gd"
+  - "tap_tip.gd"
+  - "inventory.gd"
+  - "inventory_ui.gd"
+  - "shop_ui.gd"
+  - "train_ui.gd"
+  - "talent_ui.gd"
+  - "quest_ui.gd"
+  - "chat_ui.gd"
+  - "ui_theme.gd"
+  - "ui_orb.gdshader"
+  - "dev_menu.gd"
+  - "ui/**"
+  - "tools/gen_ui.py"
+  - "tools/render_icons.py"
+  - "tools/mockups/ui_preview.gd"
+---
+
+# The HUD, panels, the start screen and the bag
+
+Moved word for word from CLAUDE.md on 2026-12-17, so a session loads it only when it reads
+or edits one of the files above (or when its card's `Read:` line names it). Add new notes
+here, not to CLAUDE.md.
+
+## From CLAUDE.md's "Code map"
+
+- `start_screen.gd` — class-pick screen (carved stone and gold) shown by `main.show_start_screen` at launch (tree paused; skipped when a test script runs the game); `inv.hero_class` and `inv.hero_gender` (`"m"`/`"f"`, Man and Woman buttons) are the choice; the figure is the set `figure_<class>_<g>`. The hero wears `hero_<class>_<g>_<look>` and `hero_w_<g>_<look>` (`hero_look.gd`); `main.gd` `hero_cast` plays `Cast` (or a talent's `"clip"`) facing the target, `damage_hero` plays `Hit` on a standing hero.
+
+- `hud.gd` (T45) — the in-game HUD (stone and gold, built like the mock-up's `build_hud`): `main.update_ui` calls `hud.refresh()`; `rebuild_ability_row` calls `hud.rebuild_skills()`; `ability_buttons` is the HUD's id → ring Button map. T120: each ring shows its ability's rune, `ui/icon_<id>.png` (`tools/render_icons.py`), over 0.74 of the ring (the cooldown sweep's square), in place of its name (the name stays for an ability with no icon); the Talents panel keeps the names.
+
+- `tap_tip.gd` (owner request, 2026-12-11: "the first press bring up a floating description box and the second
+  press activate it") — a stone-and-gold box (`ui/panel.png`) a panel adds as its last child; an option's handler
+  calls `tip.tap(key, button, title, text, hint)`: the first tap shows it above the option and returns false, a
+  second tap of the same option returns true (act). Used by the talent tree (`talent_ui.gd` `_talent`: talents are
+  never disabled now, only dimmed, and a closed one says why, `why_not`), the stone picker and Reset, the Training
+  panel's name, Learn and Mark (`train_ui.gd` `_read`/`_act`) and the HUD's salts (`hud.gd`); a tap on a panel's
+  back or closing it hides the box. The bag and the shop already select then act; the HUD's rings and potions act
+  at once (combat). `tools/tests/skills.gd` presses twice.
+
+- T140: stones of one id share a bag slot: `inv.counts` runs beside `bag` (`count_at(i)`, `count_of(id)`, `has_room(id)`, `clear_bag()`; `add`/`remove`/`sell`/`buy_back`/`equip` move one at a time through `_stow`/`_take`; `bag` stays one id a slot), the save keeps `counts` and folds an old save's loose stones into stacks; the bag and shop draw the count in the slot's corner (`InventoryUI.count_mark`); `skills.set_stone` takes one from a stack.
+
+- `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
+  `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
+  panel: wares left, your bag right; same look as the bag).

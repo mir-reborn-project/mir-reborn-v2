@@ -23,14 +23,17 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T146, light and mood below ground) has a green CI check,
-  then merge it (never merge a red one). Its sheets are `tools/mockups/t146_target.png` (your "Bigger"), `t146_draft.png`,
-  `t146_draft2.png` (your "Render with fixes") and the final `t146_final.png`; the sconce is filed HELD with your words,
-  as Weatherby sent drafts 1 and 2 back.
+- **Before starting:** check that this session's pull request (T147, the Deep Runs falling to their way down) has a green
+  CI check, then merge it (never merge a red one). Its sheet is `tools/mockups/t147_slope.png` (draft 2, after the
+  Surveyor's REVISE). Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on
+  `main`, then install the APK from the `dev` release) and play the dungeons again from a new save for ten minutes, using
+  the dev menu to reach anything far away. The Deep Runs now fall 5 m from `<` to `>`: the walls step down the ramps,
+  but the fall itself barely shows (~2 px a tile). Dev menu → Go → "Gym: Slope" is the 2 m ramp tried first. Say in your
+  notes: heights on every floor (a card), or v0.2.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T147 A floor that falls to its way down (a test) (the Deep Runs falling 4–6 m from `<` to `>`, a test judged at Gate 16b). One task, then open a pull request and stop.
+  > Gate 16b review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 - **Side cards that may start now:** none.
 
@@ -224,7 +227,7 @@ Shared rules: [`group_dungeons_character.md`](plan/cards/group_dungeons_characte
 - [x] **T144** Set pieces in the Hollow Deep
 - [x] **T145** More landmark rooms
 - [x] **T146** Light and mood below ground
-- [ ] **T147** A floor that falls to its way down (a test)
+- [x] **T147** A floor that falls to its way down (a test)
 - [x] **T148** The sailors leap at your target
 
 ### Cleave's half second (owner request, 2026-12-15)

@@ -48,6 +48,7 @@ Since Gate 16:
 - T146: the boss chambers (maps.gd) have no torch pools, stair light or sconce air; only the generated floors carry the new look keys.
 - T146 did not check T118's fire over a near wall's top or the dark bars round the see-through window (no shot of either); a gate shot should.
 - T146: the boss chambers (maps.gd) have no torch pools, stair light or sconce air; only the generated floors carry the new look keys.
+- floors.gd walls_laid asks the A* grid for tiles off the map (y -1 to -3): 8 'out of bounds' errors in its log, before T147 too.
 
 ## Log
 
@@ -55,6 +56,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-18 | T147 A floor that falls to its way down (a test) | DONE | ~66 of 70 | run 570 green (all 32 tests; locally too) | The Deep Runs fall 5 m from < to > (rooms flat, ramps between, walls in runs of 2 stepped on a ramp, gym_slope first): the stepped walls read, the fall itself does not (~2 px a tile); Surveyor REVISE fixed in draft 2. |
 | 2026-12-18 | T146 Light and mood below ground | DONE | ~84 of 70 | CI run 568 green (budget recorded: worst 307 draw calls, 72 MB) | The rendered iron sconce at every torch (owner: "Bigger", 2x; Weatherby REVISE on drafts 1 and 2, owner: "Render with fixes", filed HELD), a warm pool past full light round each flame, each floor's light its own, the way down lit, shimmer, drips, motes and mist (air.gd). |
 | 2026-12-18 | T145 More landmark rooms | DONE | ~125 of 80 | CI run 566 green | Nine more landmark rooms (fourteen, two or more a floor) from T143's and T144's pieces plus four one-offs (dig tools, smelter, bell, altar) and the opened chest; the Hearth's fire and the Fallen Gallery's collapse made to read; the Surveyor REVISE on layout 1 (fixed), Weatherby REVISE on drafts 1 and 2 (fixed), owner Yes to the target and to draft 2. |
 | 2026-12-17 | T144 Set pieces in the Hollow Deep | DONE | ~185 of 90 | CI run 561 green | Hollow Deep set pieces rendered and placed (8 lintels and 8 grave-slab runs on the Barrow Passage, 7 bone-niche walls in the Ossuary, 10 reworked coffins in the Drowned Crypts, 14 columns, 4 fallen and 6 drowned pews in the Sunken Nave, lips on every Hollow floor) and a world.gd fix for slivers between overlapping dungeon wall pieces; Weatherby REVISE on drafts 1-4, the Surveyor PASS on draft 4, the owner Yes on the target, 'One more round' on draft 2 and 'Render with fixes' on draft 4, done in the full render. |

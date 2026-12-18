@@ -10,6 +10,8 @@
 #     (tools/gym_hills.py; shots tools/tests/hills_preview.gd): cliffs that rise and fall, a valley down to a cove.
 #   gym_floor1, gym_floor2, gym_chamber (T70): two floors joined by stairs and a boss chamber below (tools/tests/floors.gd).
 #   gym_dwall (T134): the dungeons' wall kits beside today's walls, a test (tools/gym_dwall.py; shots hills_preview.gd).
+#   gym_slope (T147): a ramp between two rooms in the Deep Runs' look, the east room 2 m above the west one (heights,
+#     elevation.gd), a test before the floor falls (tools/gen_dungeon.py gym_slope; shots tools/tests/t147_shots.gd).
 #   gym_arena:  a bare 14 x 14 floor in a wall ring, Warrens look; use the Spawn buttons.
 
 #   gym_grounds12 (T62): twelve stripes of ground, one per texture, for ground.gdshader's 12-ground limit.
@@ -18,6 +20,7 @@ const Cove := preload("res://data/gym_cove.gd")
 const Hills := preload("res://data/gym_hills.gd")
 const Blend := preload("res://data/gym_blend.gd")
 const DWall := preload("res://data/gym_dwall.gd")
+const Dungeons := preload("res://data/dungeons.gd")
 
 # T125 (tools/tests/builds.gd): the fights each build is played in, on gym_arena. Every number is in H, the build's own
 # average basic hit: a pack of six foes of 12 H round the hero, a boss of 200 H that bites (a fox set up as one: bites
@@ -317,6 +320,32 @@ const GYMS := {
 		"heights": Blend.HEIGHTS,
 		"rocks": Blend.ROCKS,
 		"rows": Blend.ROWS,
+	},
+	# T147: a ramp 4 wide between two rooms, the floor falling 2 m from the east room to the west one, in the Deep Runs'
+	# look: its rows, heights and wall pieces are tools/gen_dungeon.py's (data/dungeons.gd SLOPE_*).
+	"gym_slope": {
+		"name": "Slope (heights in a dungeon)",
+		"theme": "warrens",
+		"ambience": "cave",
+		"ambient": Color(0.2, 0.16, 0.145),
+		"respawns": false,
+		"default_ground": "ash",
+		"ground": {".": "ash"},
+		"ground_span": {"ash": 2.86},
+		"splat": {"relief": {"ash": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
+		"grade": {"saturation": 0.8, "contrast": 1.07, "brightness": 1.0, "tint": Color(1.03, 0.95, 0.9), "vignette": 0.57},
+		"decals": {"ash": [["ash", "ash", "crack", "bones", "rubble"], 0.14]},
+		"rock_tint": Color(0.9, 0.84, 0.8),
+		"torch_light": [Color(1.0, 0.62, 0.3), 300, 1.0],
+		"torch_height": 66,
+		"torch_pool": 0.55,
+		"torch_chance": 0.25,
+		"blocks": {"#": {"top": "wall_top", "void": true}},
+		"rock_trim": true,
+		"lips": true,
+		"heights": Dungeons.SLOPE_HEIGHTS,
+		"rocks": Dungeons.SLOPE_ROCKS,
+		"rows": Dungeons.SLOPE_ROWS,
 	},
 	"gym_arena": {
 		"name": "Arena",

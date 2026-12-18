@@ -438,7 +438,7 @@ FLOORS = [
         "up_name": "Saltmere", "down_name": "Down",
     },
     {   # floor 2: tangled runs, side dens, ember vents
-        "id": "warrens_2", "name": "The Deep Runs", "look": DEEP_LOOK, "seed": 7201,
+        "id": "warrens_2", "name": "The Deep Runs", "look": DEEP_LOOK, "seed": 7201, "fall": 5.0,   # T147: a test
         "size": (150, 150), "shape": "cavern", "cavern": (64, 54), "pillars": 9, "rooms": 11, "room_w": (10, 16),
         "room_h": (9, 15), "loops": 0.45, "dead_ends": 8, "dens": 6, "vents": 30,
         "target": (180, 340), "spawn": (0.006, 0.032), "torch": 0.20,
@@ -2039,6 +2039,102 @@ class Floor:
         return ["".join(r).replace(BRIDGE, CHASM) for r in self.g]
 
 
+# --- T147: a floor that falls to its way down (a test, judged at Gate 16b) ---------------------------------------------
+# A floor with "fall" (metres) gets "heights" (elevation.gd, gym_hills' system): the floor falls from `<` to `>` by that
+# much. Its rooms, dens and landmark rooms are flat, each at the level the way gives it (by walking: dd / (du + dd), 1 at
+# `<`, 0 at `>`, so a side room keeps about its junction's level), each a step below the one before it on the way; the
+# runs between them are ramps (the floor relaxed between the flat rooms); the rock takes its nearest floor's height and
+# is held to CAP_M (no rise toward +x or +y steeper than that a tile, or the ground folds over what is behind it and the
+# y-sort breaks; elevation.gd). lay_walls lays runs of 2 where a run of 4's floor in front changes by more than
+# RAMP_STEP, so a ramp's walls step down a piece at a time; world.gd place_rocks stands each piece at the height of the
+# floor in front of its middle tile.
+CAP_M = 0.6
+RAMP_STEP = 0.1        # metres along a run of 4's front before it is laid as runs of 2
+RELAX = (1500, 1.85)   # the ramps: red-black over-relaxation, its sweeps and factor
+ALPHA = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"   # elevation.gd's: two a tile, centimetres
+
+
+def floor_heights(rows, up, down, fall, regions):
+    """Metres per tile (rows of floats): the floor falling `fall` from `up` to `down`, each region (x0, y0, x1, y1) flat,
+    the rest relaxed between them, the rock at its nearest floor's height held to CAP_M. Also the folds left (rises past
+    CAP_M toward +x or +y with a floor tile on either side) and the floor's steepest step."""
+    import numpy as np
+    h, w = len(rows), len(rows[0])
+    opn = np.array([[c not in OPEN_NOT for c in row] for row in rows])
+
+    def walk(src):                       # steps from src over every open tile (solids too: the heights are the ground's)
+        d = np.full((h, w), np.inf)
+        d[src[1], src[0]] = 0
+        q = deque([src])
+        while q:
+            x, y = q.popleft()
+            for dx, dy in D4:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and opn[ny, nx] and d[ny, nx] == np.inf:
+                    d[ny, nx] = d[y, x] + 1
+                    q.append((nx, ny))
+        return d
+    du, dd = walk(up), walk(down)
+    with np.errstate(invalid="ignore"):          # (rock: inf / inf, masked out)
+        c = np.where(opn & np.isfinite(du), dd / np.maximum(du + dd, 1), 0.0)
+    fixed = np.zeros((h, w), bool)
+    for x0, y0, x1, y1 in regions:       # rooms flat, at their tiles' mean
+        m = np.zeros((h, w), bool)
+        m[y0:y1 + 1, x0:x1 + 1] = True
+        m &= opn & ~fixed
+        if m.any():
+            c[m] = c[m].mean()
+            fixed |= m
+    lo, hi = c[down[1], down[0]], c[up[1], up[0]]
+    v = np.clip((c - lo) / (hi - lo), 0.0, 1.0) * fall
+    v[~opn] = 0.0
+    o = np.pad(opn, 1).astype(float)
+    n = o[:-2, 1:-1] + o[2:, 1:-1] + o[1:-1, :-2] + o[1:-1, 2:]
+    yy, xx = np.mgrid[0:h, 0:w]
+    free = opn & ~fixed & (n > 0)
+    cols = [free & ((xx + yy) % 2 == k) for k in (0, 1)]
+    sweeps, omega = RELAX
+    for _ in range(sweeps):              # the ramps: each free tile the mean of its open neighbours (Neumann at the rock)
+        for col in cols:
+            p = np.pad(v, 1)
+            s = p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
+            v[col] += omega * (s[col] / n[col] - v[col])
+    H = [[float(v[y, x]) if opn[y, x] else None for x in range(w)] for y in range(h)]
+    q = deque((x, y) for y in range(h) for x in range(w) if opn[y, x])
+    while q:                             # the rock at its nearest floor's height
+        x, y = q.popleft()
+        for dx, dy in D4:
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < w and 0 <= ny < h and H[ny][nx] is None:
+                H[ny][nx] = H[y][x]
+                q.append((nx, ny))
+    for _ in range(6):                   # the rock held to CAP_M: lowered from up-screen, raised from down-screen
+        for y in range(h):
+            for x in range(w):
+                if not opn[y, x]:
+                    lim = min(H[y - 1][x] + CAP_M if y else 99.0, H[y][x - 1] + CAP_M if x else 99.0)
+                    H[y][x] = min(H[y][x], lim)
+        for y in range(h - 1, -1, -1):
+            for x in range(w - 1, -1, -1):
+                if not opn[y, x]:
+                    lim = max(H[y + 1][x] - CAP_M if y < h - 1 else -99.0, H[y][x + 1] - CAP_M if x < w - 1 else -99.0)
+                    H[y][x] = max(H[y][x], lim, 0.0)
+    folds, steep = 0, 0.0
+    for y in range(h):
+        for x in range(w):
+            for nx, ny in ((x + 1, y), (x, y + 1)):
+                if nx < w and ny < h and (opn[y, x] or opn[ny, nx]):
+                    folds += H[ny][nx] - H[y][x] > CAP_M + 1e-6
+                    if opn[y, x] and opn[ny, nx]:
+                        steep = max(steep, abs(H[ny][nx] - H[y][x]))
+    return H, folds, steep
+
+
+def enc_heights(H):
+    enc = lambda m: ALPHA[min(4095, int(round(m * 100))) // 64] + ALPHA[min(4095, int(round(m * 100))) % 64]
+    return ["".join(enc(m) for m in row) for row in H]
+
+
 def make(spec):
     for attempt in range(40):
         f = Floor(spec, spec["seed"] + 1000 * attempt)
@@ -2063,7 +2159,11 @@ def make(spec):
             ends = f.bone_ends() if "bones_x2" in kit(dungeon_of(spec["id"])) else set()   # (once its bones pieces are rendered)
             f.clutter()                                                                      # T136
             f.chasms()                                                                       # T143
-            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], set(ends) | f.lm_faces)
+            f.hgt = None
+            if spec.get("fall"):                                                             # T147
+                regions = f.rooms + f.dens + [(x0, y0, x0 + rw - 1, y0 + rh - 1) for x0, y0, rw, rh in (mk["rect"] for mk in f.marks)]
+                f.hgt, f.folds, f.steep = floor_heights(f.rows(), f.up, f.down, spec["fall"], regions)
+            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], set(ends) | f.lm_faces, f.hgt)
             f.set_pieces()                                                                   # T143
             f.landmark_pieces()                                                              # T145
             f.landmark_check()
@@ -2124,11 +2224,18 @@ def face_edges(rows):
     return xe, ye, rock
 
 
-def lay_walls(rows, dungeon, seed, ends=()):
+def lay_walls(rows, dungeon, seed, ends=(), hgt=None):
     """{footprint top-left: piece id (":<variant>" when it has several; "a|b" two pieces at one tile)}, and the faces
     left bare. T107c: `ends` (Floor.bone_ends) are dead ends' end faces, (kind, two tiles): each gets the kit's bones
-    piece first, and no corner or end piece takes its tiles (the legs beside it get runs)."""
+    piece first, and no corner or end piece takes its tiles (the legs beside it get runs). T147: on a floor with `hgt`
+    (floor_heights), a run of 4 whose floor in front changes by more than RAMP_STEP is laid as runs of 2."""
     xe, ye, rock = face_edges(rows)
+
+    def ramp(kind, span):                # the floor in front of a run's faces: +y of an x face, +x of a y face
+        if hgt is None:
+            return False
+        fr = [hgt[y + 1][x] if kind == "x" else hgt[y][x + 1] for x, y in span]
+        return max(fr) - min(fr) > RAMP_STEP
     k, rng, table, bare = kit(dungeon), random.Random(seed), {}, 0
 
     def succ(kind, t):
@@ -2182,6 +2289,8 @@ def lay_walls(rows, dungeon, seed, ends=()):
                 while p < e:
                     rem = e - p
                     size = 4 if rem >= 4 and (rem < 6 or rng.random() < 0.6) else min(rem, 2)
+                    if size == 4 and ramp(kind, ts[p:p + 4]):
+                        size = 2
                     span = ts[p:p + size]
                     if size == 1:                     # one edge left: a run of 2 over it and its neighbour on the line
                         x, y = ts[p]
@@ -2303,6 +2412,9 @@ def gd_floor(f):
         '\t\t"rows": [',
     ]
     lines = [ln for ln in lines if ln is not None]
+    if f.hgt:                                                  # T147: elevation.gd's rows
+        lines += ['\t\t"heights": ['] + ['\t\t\t"%s",' % r for r in enc_heights(f.hgt)] + ['\t\t],', '\t\t"rows": [']
+        lines.remove('\t\t"rows": [')
     lines += ['\t\t\t"%s",' % r for r in f.rows()]
     lines += ['\t\t],', '\t},']
     return "\n".join(lines)
@@ -2312,6 +2424,29 @@ def gd_mark(mk, dungeon):
     x0, y0, w, h = mk["rect"]
     return '{"id": "%s", "name": "%s", "lore": "%s", "rect": Rect2i(%d, %d, %d, %d), "chests": [%s], "roll": "%s"}' % (
         mk["id"], mk["name"], mk["lore"].replace('"', '\\"'), x0, y0, w, h, ", ".join("Vector2i(%d, %d)" % t for t in mk["chest"]), dungeon)
+
+
+# T147: gym_slope (data/gyms.gd), the test before the floor: two rooms joined by a ramp 4 wide, the floor falling
+# SLOPE_FALL from the east room (down-screen, the start) to the west one (up-screen), as the Deep Runs fall from `<` to
+# `>`; its rows, heights and wall pieces are written to data/dungeons.gd (SLOPE_ROWS, SLOPE_HEIGHTS, SLOPE_ROCKS).
+SLOPE_FALL = 2.0
+SLOPE_ROOMS = ((3, 3, 14, 15), (33, 3, 44, 15))      # west (low), east (high)
+SLOPE_RAMP = (15, 7, 32, 10)
+
+
+def gym_slope():
+    w, h = 48, 20
+    g = [["#"] * w for _ in range(h)]
+    for x0, y0, x1, y1 in SLOPE_ROOMS + (SLOPE_RAMP,):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                g[y][x] = "."
+    g[9][38] = "S"
+    rows = ["".join(r) for r in g]
+    H, folds, steep = floor_heights(rows, (40, 9), (8, 9), SLOPE_FALL, SLOPE_ROOMS)
+    table, bare = lay_walls(rows, "warrens", 147, (), H)
+    print("gym_slope      %d wall pieces, %d faces bare, %d folds, steepest step %.2f m" % (len(table), bare, folds, steep))
+    return rows, H, table
 
 
 def write_gd(floors):
@@ -2328,6 +2463,9 @@ def write_gd(floors):
         print("%-14s %d wall pieces, %d faces bare" % (cid, len(table), bare))
         cham.append('\t"%s": %s,' % (cid, gd_rocks(table)))
     tail = "\n# T135: the boss chambers' wall pieces (data/maps.gd rows; world.gd place_rocks reads them by map id)\nconst CHAMBER_ROCKS := {\n%s\n}\n" % "\n".join(cham)
+    rows, H, table = gym_slope()
+    tail += ("\n# T147: gym_slope's rows, heights and wall pieces (data/gyms.gd)\nconst SLOPE_ROWS := [\n%s]\nconst SLOPE_HEIGHTS := [\n%s]\n"
+             "const SLOPE_ROCKS := %s\n") % ("".join('\t"%s",\n' % r for r in rows), "".join('\t"%s",\n' % r for r in enc_heights(H)), gd_rocks(table))
     with open(os.path.join(ROOT, "data", "dungeons.gd"), "w") as fh:
         fh.write(head + body + "\n}\n" + tail)
 
@@ -2377,6 +2515,8 @@ def main():
             f.spec["id"], f.w, f.h, len(f.rooms), f.path_len, f.spec["target"], f.counts, f.attempt, len(f.rocks), f.bare, f.heaps, f.clutter_n))
         for mk in f.marks:
             print("    landmark %s at %s, chests %s, elites %s" % (mk["id"], mk["rect"], mk["chest"], f.elites))
+        if f.hgt:
+            print("    heights: falls %.1f m from < to >, %d folds, steepest step %.2f m" % (f.spec["fall"], f.folds, f.steep))
         if getattr(f, "lm_short", None):
             print("    SHORT: landmark dressings not placed:", ", ".join(f.lm_short))
     if "--check" in sys.argv:

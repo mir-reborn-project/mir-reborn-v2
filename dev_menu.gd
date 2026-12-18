@@ -135,6 +135,7 @@ func _build_go() -> void:
 		{"label": "Gym: Cove (scale)", "map": "gym_cove", "ch": "S", "dist": 0},
 		{"label": "Gym: Hills (heights)", "map": "gym_hills", "ch": "S", "dist": 0},
 		{"label": "Gym: Blend (heights + rocks)", "map": "gym_blend", "ch": "S", "dist": 0},
+		{"label": "Gym: Slope (heights in a dungeon)", "map": "gym_slope", "ch": "S", "dist": 0},
 		{"label": "Floor: Deep Runs", "map": "warrens_2", "ch": "S", "dist": 0},
 		{"label": "Floor: Cinder Galleries", "map": "warrens_3", "ch": "S", "dist": 0},
 		{"label": "Floor: Ossuary", "map": "hollow_2", "ch": "S", "dist": 0},

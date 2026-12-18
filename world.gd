@@ -1447,6 +1447,8 @@ func place_rocks() -> void:
 			elif mask[k] != "o":
 				game.astar.set_point_solid(t, true)
 		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps}
+		if game.elev != null:      # T147: a piece stands at the height of the floor in front of its middle tile
+			g["lift"] = front_lift(g["rect"], trows, tbdefs)
 		# T98: a rampart gate's lantern (rocklantern_<stem>: its glass in the image's pixels), lit at night as T90's
 		var la = Props.ANCHORS.get("%s/rocklantern_%s" % [game.theme["id"], stem.substr(5)])
 		var ra = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
@@ -1474,6 +1476,19 @@ func place_rocks() -> void:
 				g["planks"] = own
 
 
+# T147: the lift of the floor in front of a piece's middle tile (a map with "heights"): the nearer of the first floor
+# tiles from it down +y (an x face's floor) and along +x (a y face's).
+func front_lift(r: Rect2i, rows: Array, bdefs: Dictionary) -> float:
+	var mid := r.position + (r.size - Vector2i.ONE) / 2
+	for k in 10:
+		for t: Vector2i in [mid + Vector2i(0, k), mid + Vector2i(k, 0)]:
+			if t.x < game.map_w and t.y < game.map_h:
+				var ch: String = (rows[t.y] as String)[t.x]
+				if ch != " " and not bdefs.has(ch):
+					return game.elev.lift(Vector2(t))
+	return game.elev.lift(Vector2(mid))
+
+
 func build_rock(g: Dictionary) -> void:
 	var r: Rect2i = g["rect"]
 	var stem: String = g["stem"]
@@ -1481,7 +1496,7 @@ func build_rock(g: Dictionary) -> void:
 	if a == null:
 		return
 	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
-			game.map_def.get("rock_trim", false))
+			game.map_def.get("rock_trim", false), g.get("lift"))
 	game.buildings[-1]["rock"] = g["id"]
 	if game.map_def.has("rock_tint"):      # T136: a floor's tint on its dungeon's wall kit
 		for sl: CanvasItem in game.buildings[-1]["slices"]:
@@ -1542,7 +1557,7 @@ func tile_groups(chars: Array[String], defs: Dictionary, cands: Array[Vector2i])
 # column's middle, so two pieces that overlap (a run and its neighbour, a dressing and the run behind) are weighed at the same
 # x in every column; on grids of their own their columns took turns in front, slivers of one over the other ("bars").
 func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = [], steps: Array = [],
-		planks: Array = [], grid := false) -> void:
+		planks: Array = [], grid := false, lift = null) -> void:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -1550,6 +1565,8 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 	var w := r.size.x
 	var d := r.size.y
 	var centre := game.grid_to_screen(Vector2((x0 + x1) * 0.5, (y0 + y1) * 0.5))
+	if lift != null:      # T147: one height for the whole piece (place_rocks' front_lift), not the heights under its middle
+		centre = Vector2((x0 + x1 - y0 - y1) * 0.25 * TILE_W, ((x0 + x1 + y0 + y1) * 0.25) * TILE_H - float(lift))
 	var anchor := Vector2(tex.get_width() * 0.5, tex.get_height() - BLD_BOTTOM - 16 * (w + d))
 	if anchor_px != null:
 		anchor = anchor_px

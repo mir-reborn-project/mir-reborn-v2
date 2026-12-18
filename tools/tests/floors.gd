@@ -179,6 +179,7 @@ func run() -> void:
 	generated_floors()
 	landmarks_placed()
 	floor_kinds()
+	sloped_floors()
 
 # T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
 func generated_floors() -> void:
@@ -495,3 +496,50 @@ func landmarks_placed() -> void:
 	for id: String in g.world.Dungeons.FLOORS:     # T145 (owner, Gate 16): at least two landmark rooms on every floor
 		var n: int = (g.world.Dungeons.FLOORS[id].get("landmarks", []) as Array).size()
 		check(n >= 2, "%s: two or more landmark rooms (%d)" % [id, n])
+
+
+# T147: a floor that falls to its way down (a test): every map with "heights" (tools/gen_dungeon.py floor_heights: the Deep
+# Runs falling 5 m from `<` to `>`, gym_slope's ramp 2 m) loads with them, falls 4-6 m from `<` to `>` (gym_slope: its
+# east room above its west one), has no rise toward +x or +y past CAP_M a tile beside the floor (it would fold over the
+# ground behind it), each wall piece stands at the height of the floor in front of it, and a tap finds every floor tile.
+const Elev := preload("res://elevation.gd")
+func sloped_floors() -> void:
+	var maps := {"gym_slope": g.world.Gyms.GYMS["gym_slope"]}
+	for id: String in g.world.Dungeons.FLOORS:
+		if g.world.Dungeons.FLOORS[id].has("heights"):
+			maps[id] = g.world.Dungeons.FLOORS[id]
+	check(maps.size() >= 2, "a floor with heights (%s)" % ", ".join(maps.keys()))
+	for id: String in maps:
+		g.load_map(id, "S")
+		check(g.elev != null, "%s: loads with its heights" % id)
+		if g.elev == null:
+			continue
+		var rows: Array = maps[id]["rows"]
+		var fall: float
+		if id == "gym_slope":
+			fall = g.elev.at(38, 9) - g.elev.at(8, 9)
+			check(fall > 1.5, "%s: the east room stands above the west one (%.2f m)" % [id, fall])
+		else:
+			var down: Vector2i = stair(true)["tile"]
+			fall = g.elev.at(g.markers["<"].x, g.markers["<"].y) - g.elev.at(down.x, down.y)
+			check(fall >= 4.0 and fall <= 6.0, "%s: falls 4-6 m from < to > (%.2f m)" % [id, fall])
+		var folds := 0
+		var bad := 0
+		for y in rows.size():
+			for x in (rows[y] as String).length():
+				var open: bool = not (rows[y][x] in ["#", " "])
+				for n: Vector2i in [Vector2i(x + 1, y), Vector2i(x, y + 1)]:
+					if n.x < g.map_w and n.y < g.map_h and (open or not (rows[n.y][n.x] in ["#", " "])):
+						if g.elev.at(n.x, n.y) - g.elev.at(x, y) > Elev.CAP_M + 0.01:
+							folds += 1
+				if open and x % 2 == 0 and y % 2 == 0 and g.screen_to_grid(g.grid_to_screen(Vector2(x, y))) != Vector2i(x, y):
+					bad += 1
+		check(folds == 0, "%s: no rise past CAP_M beside the floor (%d)" % [id, folds])
+		check(bad == 0, "%s: a tap finds the floor tile under it (%d missed)" % [id, bad])
+		var lifted := 0
+		var pieces := 0
+		for s: Vector2i in g.world.sectors:
+			for r: Dictionary in g.world.sectors[s].get("rocks", []):
+				pieces += 1
+				lifted += int(r.has("lift"))
+		check(pieces > 0 and lifted == pieces, "%s: every wall piece stands at its floor's height (%d of %d)" % [id, lifted, pieces])

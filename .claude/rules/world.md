@@ -55,7 +55,7 @@ here, not to CLAUDE.md.
   texture (`bin_shadow`), so they batch with no sorting. `tools/tests/big_map.gd` (not in `run_all.sh`) times
   Saltmere against its rows tiled 4×4.
 
-- `elevation.gd` (owner request, 2026-12-04; a test, only `gym_hills` uses it) — heights on the flat plane, as Ultima Online and
+- `elevation.gd` (owner request, 2026-12-04; a test: `gym_hills`, `gym_blend`, and since T147 `gym_slope` and the Deep Runs, `dungeons.md`) — heights on the flat plane, as Ultima Online and
   Age of Empires II did it: a map with `"heights"` (two characters a tile, centimetres) gets `main.elev`; `grid_to_screen` lifts
   every position by the height under it (so actors, props, shadows and lights follow), `world.draw_ground_splat` and
   `build_water` lift each corner (the ground shaded by its slope through the vertex colour, which `ground.gdshader` already

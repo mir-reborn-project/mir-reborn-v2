@@ -155,3 +155,15 @@ here, not to CLAUDE.md.
   puffs on a few water tiles a sector (`world.gd` `build_decor`, by `tile_rand`). Each Hollow floor stays darker than the
   one above by its ambient's value (`dungeon2.gd`). Shots `tools/tests/t146_shots.gd` (`T146_ONLY`; the way down and the
   most-torched run, by the water on wet floors); sheets `tools/mockups/t146_draft*.png`, `t146_final.png`.
+
+- A floor that falls to its way down (T147, a test judged at Gate 16b): a floor's spec with `"fall"` (metres; only the Deep Runs,
+  5.0) gets `"heights"` (`elevation.gd`): `gen_dungeon.py` `floor_heights` (after `chasms`, before `lay_walls`) levels each tile
+  by walking (`dd / (du + dd)`: 1 at `<`, 0 at `>`), sets every room, den and landmark room flat at its tiles' mean, relaxes the
+  runs between them into ramps (`RELAX`: red-black over-relaxation, numpy), gives the rock its nearest floor's height held to
+  `CAP_M`, and reports folds and the steepest step (the Deep Runs: 0 folds, 0.08 m a tile; the way falls 5 m over 263 steps);
+  `lay_walls(..., hgt)` lays runs of 2 where a run of 4's floor in front changes by more than `RAMP_STEP` (0.1 m); `world.gd`
+  `place_rocks` stands each piece at the height of the floor in front of its middle tile (`front_lift`, `add_building(lift)`).
+  The floor's rows are unchanged. `gym_slope` (`data/gyms.gd`; rows, heights and pieces `Dungeons.SLOPE_*` from `gen_dungeon.py`
+  `gym_slope`): a ramp 4 wide falling 2 m between two rooms. `floors.gd` `sloped_floors`; shots `tools/tests/t147_shots.gd`
+  (`T147_ONLY`), sheet `tools/mockups/t147_slope.png`. What reads: the walls stepping down the ramps, torches and lips on them;
+  what doesn't: the fall itself (5 m over the way is ~2 px a tile on screen).

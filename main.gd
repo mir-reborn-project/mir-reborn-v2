@@ -337,6 +337,15 @@ class Torch extends Node2D:
 	var outward := Vector2.ZERO
 	var phase := 0.0
 	var height := WALL_H * 0.55    # px above the face's foot (T136: a map's "torch_height")
+	const FLAME := preload("res://fx/fx_torch.png")
+	var sconce: Texture2D = null   # T146: the rendered iron sconce (a theme's prop_sconce_0/_1), its anchor on the face
+	var anchor := Vector2.ZERO
+
+	# the flame's foot, from the face's foot: on the sconce's pitch head, ~0.38 m out and ~0.44 m up its cage
+	func flame_pos() -> Vector2:
+		if sconce != null:
+			return Vector2(0, -height) + outward * 19 + Vector2(0, -22)
+		return Vector2(0, -height) + outward * 7 + Vector2(0, -12)
 
 	func _process(_delta: float) -> void:
 		queue_redraw()
@@ -350,9 +359,18 @@ class Torch extends Node2D:
 	func _draw() -> void:
 		var t := Time.get_ticks_msec() / 1000.0
 		var base := Vector2(0, -height)
-		var tip := base + outward * 7 + Vector2(0, -12)
-		draw_rect(Rect2(base + Vector2(-4, -2), Vector2(8, 10)), Color(0.1, 0.09, 0.08))
-		draw_line(base + Vector2(0, 4), tip, Color(0.3, 0.2, 0.12), 4.0)
+		var tip := flame_pos()
+		if sconce != null:
+			draw_texture(sconce, base - anchor)
+		else:
+			draw_rect(Rect2(base + Vector2(-4, -2), Vector2(8, 10)), Color(0.1, 0.09, 0.08))
+			draw_line(base + Vector2(0, 4), tip, Color(0.3, 0.2, 0.12), 4.0)
+		if sconce != null:   # T146: the rendered flame (fx_torch's steady frames, either row), the glow left to the light
+			var fr: int = [2, 3, 4, 3][int(t * 9.0 + phase * 3.0) % 4]
+			var row := int(phase * 10.0) % 2
+			var s := 0.44 * (1.0 + 0.07 * sin(t * 13.0 + phase) + 0.04 * sin(t * 7.3 + phase * 2.0))
+			draw_texture_rect_region(FLAME, Rect2(tip + Vector2(-48, -92) * s, Vector2(96, 96) * s), Rect2(fr * 96, row * 96, 96, 96))
+			return
 		var f := 1.0 + 0.15 * sin(t * 13.0 + phase) + 0.1 * sin(t * 7.3 + phase * 2.0)
 		var sway := 2.5 * sin(t * 5.0 + phase)
 		draw_circle(tip + Vector2(0, -6), 18 * f, Color(1.0, 0.5, 0.1, 0.16))
@@ -3219,12 +3237,13 @@ func update_lights() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var ls := PackedVector4Array()
 	var cs := PackedVector4Array()
+	var pool := [0.0]   # T146: a light's warm pool on the stone round it (lighting.gdshader: colors[i].a), set round a call
 	var add := func(world: Vector2, radius: float, strength: float, col: Color) -> void:
 		var p: Vector2 = xf * world
 		if daylight or ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -radius or p.x > vs.x + radius or p.y > vs.y + radius:
 			return
 		ls.append(Vector4(p.x, p.y, radius, strength))
-		cs.append(Vector4(col.r, col.g, col.b, 0.0))
+		cs.append(Vector4(col.r, col.g, col.b, pool[0]))
 	# The hero's light first so it is never dropped.
 	add.call(grid_to_screen(draw_grid) + Vector2(0, -20), 360.0, 1.0, Color(1.0, 0.88, 0.7))
 	fx.add_lights(add)
@@ -3243,13 +3262,21 @@ func update_lights() -> void:
 			mid += Vector2(t)
 		mid /= maxf(1.0, f["tiles"].size())
 		add.call(grid_to_screen(mid), 300.0, 1.5 * (1.0 - f["age"] / 0.4), Color(1.0, 0.7, 0.3))
+	var stair: Array = map_def.get("stair_light", [])   # T146: the way down lit: [colour, radius, strength, pool]
 	for p: Dictionary in portals:
 		if not p.get("needs_clear", false) or cleared:
-			add.call(grid_to_screen(Vector2(p["tile"])), 200.0, 0.9, p["color"])
+			if stair.is_empty():
+				add.call(grid_to_screen(Vector2(p["tile"])), 200.0, 0.9, p["color"])
+			else:   # on the door's arch, up-screen of the stair's floor tile
+				pool[0] = float(stair[3])
+				add.call(grid_to_screen(Vector2(p["tile"])) + Vector2(0, -56), float(stair[1]), float(stair[2]), stair[0])
+				pool[0] = 0.0
 	var tl: Array = map_def.get("torch_light", [Color(1.0, 0.7, 0.4), 280.0, 0.95])   # T136: a floor's own torchlight
 	for tc: Dictionary in torches:
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
+		pool[0] = float(map_def.get("torch_pool", 0.0)) * tf   # T146: the stone round the sconce lit warm
 		add.call(tc["pos"], float(tl[1]), float(tl[2]) * tf, tl[0])
+		pool[0] = 0.0
 	for ml: Dictionary in map_lights:
 		var mf := 0.9 + 0.07 * sin(now * 9.0 + ml["phase"]) + 0.03 * sin(now * 5.1 + ml["phase"] * 2.0)
 		add.call(ml["pos"], ml["radius"], ml["strength"] * mf, Color(1.0, 0.68, 0.38))
@@ -3263,10 +3290,17 @@ func update_lights() -> void:
 		if r != "common":
 			add.call(grid_to_screen(Vector2(gi["tile"])), 120.0 if r == "rare" else 80.0, 0.7, Inventory.rarity_color(gi["id"]))
 	var gc: Color = map_def.get("glow_light", Color(1.0, 0.45, 0.12))
+	var gp: float = map_def.get("glow_power", 1.0)       # T146: the Cinder Galleries' seams red through the dark
+	var sh: Array = map_def.get("shimmer", [Color(0.55, 0.8, 0.85), 0.3])
 	for g: Dictionary in glows:
-		var fl := 0.8 + 0.2 * sin(now * 7.0 + g["phase"]) * sin(now * 2.3 + g["phase"])
+		var ph: float = g["phase"]
+		if g.get("shim", false):   # T146: the water throwing a faint moving shimmer on the stone round it
+			var w := 0.55 + 0.45 * sin(now * 2.1 + ph) * sin(now * 1.3 + ph * 1.7)
+			add.call(grid_to_screen(Vector2(g["tile"])) + Vector2(14.0 * sin(now * 0.9 + ph), 6.0 * cos(now * 0.7 + ph)), 150.0, float(sh[1]) * w, sh[0])
+			continue
+		var fl := 0.8 + 0.2 * sin(now * 7.0 + ph) * sin(now * 2.3 + ph)
 		var big: bool = g["vent"]
-		add.call(grid_to_screen(Vector2(g["tile"])), 220.0 if big else 120.0, (0.9 if big else 0.55) * fl, gc)
+		add.call(grid_to_screen(Vector2(g["tile"])), 220.0 if big else 120.0, (0.9 if big else 0.55) * fl * gp, gc)
 	var count := ls.size()
 	while ls.size() < MAX_LIGHTS:
 		ls.append(Vector4.ZERO)
@@ -3291,6 +3325,8 @@ func draw_fx(ci: CanvasItem) -> void:
 	var centre := grid_to_screen(draw_grid)
 	var now_s := Time.get_ticks_msec() / 1000.0
 	for g: Dictionary in glows:
+		if g.get("shim", false):
+			continue
 		var c := grid_to_screen(Vector2(g["tile"]))
 		if absf(c.x - centre.x) > 760 or absf(c.y - centre.y) > 460:
 			continue

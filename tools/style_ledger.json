@@ -539,6 +539,12 @@
   "note": "T136: the art lead REVISE on draft 1 (coffins boxy, slabs and bier bare, salt bright white blobs, the web a drawing, Crypts and Nave near black, ash and cinder floors a repeating grid), all fixed in draft 2 (web dropped), not reviewed again; the owner on draft 2: 'Yes, but drop coffins'. Art check at 32 samples: salt OUT flat 37%",
   "verdict": "HELD"
  },
+ "tiles/hollow/prop_sconce.png": {
+  "date": "2026-12-18",
+  "hash": "220d66fe1dc4",
+  "note": "Render with fixes",
+  "verdict": "HELD"
+ },
  "tiles/hollow/prop_urns.png": {
   "date": "2026-12-15",
   "hash": "b61bdd8fce98",
@@ -1833,6 +1839,12 @@
   "date": "2026-12-15",
   "hash": "d27891cef2f5",
   "note": "T136: the art lead REVISE on draft 1 (coffins boxy, slabs and bier bare, salt bright white blobs, the web a drawing, Crypts and Nave near black, ash and cinder floors a repeating grid), all fixed in draft 2 (web dropped), not reviewed again; the owner on draft 2: 'Yes, but drop coffins'. Art check at 32 samples: salt OUT flat 37%",
+  "verdict": "HELD"
+ },
+ "tiles/warrens/prop_sconce.png": {
+  "date": "2026-12-18",
+  "hash": "54b487175242",
+  "note": "Render with fixes",
   "verdict": "HELD"
  },
  "tiles/warrens/prop_smelter.png": {

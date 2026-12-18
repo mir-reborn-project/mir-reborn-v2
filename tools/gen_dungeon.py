@@ -59,34 +59,43 @@ def grade(sat, con, bri, tint, vig):
 
 
 WARRENS_LOOK = {   # the Upper Runs: dry sandy earth and roots
-    "ambience": "cave", "theme": "warrens", "ground": "earth", "span": 1.9, "ambient": (0.24, 0.2, 0.19),
-    "grade": grade(0.86, 1.05, 1.02, (1.05, 0.98, 0.9), 0.55), "rock_tint": (1.08, 1.02, 0.94),
-    "torch": ((1.0, 0.72, 0.42), 300, 1.0), "glow_kinds": ["ember"], "glow_light": (1.0, 0.45, 0.12), "glow_chance": 0.0,
+    "ambience": "cave", "theme": "warrens", "ground": "earth", "span": 1.9, "ambient": (0.25, 0.2, 0.155),
+    "grade": grade(0.88, 1.05, 1.03, (1.07, 0.98, 0.87), 0.55), "rock_tint": (1.1, 1.02, 0.92),
+    "torch": ((1.0, 0.7, 0.38), 330, 1.05), "glow_kinds": ["ember"], "glow_light": (1.0, 0.45, 0.12), "glow_chance": 0.0,
+    "pool": 0.55, "stair": ((1.0, 0.72, 0.42), 440, 1.25, 0.6), "glow_power": 1.0,      # T146 (below)
     "decals": (["crack", "bones", "rubble", "roots"], 0.1),
 }
-DEEP_LOOK = dict(WARRENS_LOOK, ground="ash", span=2.86, ambient=(0.21, 0.17, 0.16),   # the Deep Runs: packed ash, ember vents
-                 grade=grade(0.8, 1.06, 1.0, (1.02, 0.96, 0.92), 0.56), rock_tint=(0.86, 0.82, 0.8),
-                 torch=((1.0, 0.64, 0.34), 280, 0.95), glow_chance=0.012, decals=(["ash", "ash", "crack", "bones", "rubble"], 0.14))
-CINDER_LOOK = dict(WARRENS_LOOK, ground="cinder", span=2.86, ambient=(0.3, 0.19, 0.16),   # scorched black rock, glowing seams
-                   grade=grade(0.9, 1.08, 1.04, (1.07, 0.94, 0.86), 0.55), rock_tint=(0.76, 0.7, 0.68),
-                   torch=((1.0, 0.58, 0.28), 260, 0.9), glow_kinds=["seam", "ember"], glow_light=(1.0, 0.36, 0.08),
-                   glow_chance=0.02, decals=(["ash", "crack", "rubble"], 0.12))
+DEEP_LOOK = dict(WARRENS_LOOK, ground="ash", span=2.86, ambient=(0.2, 0.16, 0.145),   # the Deep Runs: packed ash, ember vents
+                 grade=grade(0.8, 1.07, 1.0, (1.03, 0.95, 0.9), 0.57), rock_tint=(0.9, 0.84, 0.8),
+                 torch=((1.0, 0.62, 0.3), 300, 1.0), stair=((1.0, 0.66, 0.36), 420, 1.2, 0.6), glow_power=1.15, glow_chance=0.012, decals=(["ash", "ash", "crack", "bones", "rubble"], 0.14))
+CINDER_LOOK = dict(WARRENS_LOOK, ground="cinder", span=2.86, ambient=(0.22, 0.13, 0.11),   # scorched black rock, glowing seams
+                   grade=grade(0.95, 1.1, 1.04, (1.08, 0.92, 0.84), 0.58), rock_tint=(0.8, 0.72, 0.68),
+                   torch=((1.0, 0.56, 0.26), 270, 0.9), glow_kinds=["seam", "ember"], glow_light=(1.0, 0.24, 0.05),
+                   stair=((1.0, 0.9, 0.72), 460, 1.6, 1.0), glow_power=1.7,   # (Weatherby: the way down lost in the red)
+                   glow_chance=0.03, decals=(["ash", "crack", "rubble"], 0.12))
 HOLLOW_LOOK = {    # the Barrow Passage: packed earth and grave slabs
-    "ambience": "cave", "theme": "hollow", "ground": "earth", "span": 1.9, "ambient": (0.2, 0.21, 0.24),
-    "grade": grade(0.78, 1.08, 1.0, (0.94, 1.0, 1.0), 0.58), "rock_tint": (1.3, 1.34, 1.32),
-    "torch": ((1.0, 0.74, 0.48), 280, 0.9), "glow_kinds": [], "glow_light": (0.6, 0.9, 0.85), "glow_chance": 0.0,
+    "ambience": "cave", "theme": "hollow", "ground": "earth", "span": 1.9, "ambient": (0.17, 0.2, 0.25),
+    "grade": grade(0.76, 1.08, 1.0, (0.92, 1.0, 1.04), 0.58), "rock_tint": (1.4, 1.45, 1.45),
+    "torch": ((1.0, 0.74, 0.5), 280, 0.9), "glow_kinds": [], "glow_light": (0.6, 0.9, 0.85), "glow_chance": 0.0,
+    "pool": 1.0,      # (Weatherby, draft 1: "warm each pool where it meets the cold stone")
+ "stair": ((0.95, 0.8, 0.62), 420, 1.15, 0.55), "glow_power": 1.0,
     "decals": (["crack", "bones", "rubble", "roots"], 0.08),
 }
-OSSUARY_LOOK = dict(HOLLOW_LOOK, ground="dust", span=2.36, ambient=(0.24, 0.24, 0.25),   # dust and bones
-                    grade=grade(0.7, 1.06, 1.02, (1.0, 0.98, 0.95), 0.58), rock_tint=(1.42, 1.4, 1.34),
-                    torch=((1.0, 0.78, 0.52), 280, 0.9), decals=(["bones", "bones", "crack", "rubble"], 0.14))
-CRYPTS_LOOK = dict(HOLLOW_LOOK, ground="flags", span=1.9, ambient=(0.19, 0.215, 0.245),   # wet flags and black water
+OSSUARY_LOOK = dict(HOLLOW_LOOK, ground="dust", span=2.36, ambient=(0.19, 0.205, 0.24),   # dust and bones
+                    grade=grade(0.7, 1.06, 1.02, (0.97, 0.99, 1.0), 0.58), rock_tint=(1.5, 1.5, 1.46),
+                    torch=((1.0, 0.75, 0.52), 280, 0.9), decals=(["bones", "bones", "crack", "rubble"], 0.14))
+CRYPTS_LOOK = dict(HOLLOW_LOOK, ground="flags", span=1.9, ambient=(0.16, 0.195, 0.235),   # wet flags and black water
 # (T136: each Hollow floor darker than the one above it, as T73 set it and `dungeon2.gd` checks)
-                   grade=grade(0.74, 1.1, 1.0, (0.88, 1.0, 1.04), 0.6), rock_tint=(1.2, 1.3, 1.32),
-                   torch=((1.0, 0.72, 0.46), 300, 1.0), decals=(["crack", "bones", "rubble"], 0.08))
-NAVE_LOOK = dict(HOLLOW_LOOK, ground="saltflags", span=2.26, ambient=(0.185, 0.21, 0.24),   # salt-crusted flags, standing water
-                 grade=grade(0.68, 1.08, 1.02, (0.92, 1.0, 1.05), 0.6), rock_tint=(1.45, 1.5, 1.5),   # (T133's Surveyor: lifted)
-                 torch=((1.0, 0.76, 0.5), 300, 1.0), decals=(["salt", "crack", "rubble"], 0.1))
+                   grade=grade(0.74, 1.1, 1.0, (0.88, 1.0, 1.05), 0.6), rock_tint=(1.32, 1.42, 1.45),
+                   torch=((1.0, 0.72, 0.48), 300, 1.0), ambience="cave_wet", air=(0.7, 0.8, 0.84), shimmer=((0.5, 0.78, 0.86), 0.32), decals=(["crack", "bones", "rubble"], 0.08))
+NAVE_LOOK = dict(HOLLOW_LOOK, ground="saltflags", span=2.26, ambient=(0.15, 0.185, 0.23),   # salt-crusted flags, standing water
+                 grade=grade(0.68, 1.08, 1.02, (0.9, 1.0, 1.06), 0.6), rock_tint=(1.55, 1.62, 1.62),   # (T133's Surveyor: lifted)
+                 torch=((1.0, 0.74, 0.5), 300, 1.0), ambience="cave_wet", air=(0.74, 0.82, 0.86), shimmer=((0.55, 0.8, 0.88), 0.36), decals=(["salt", "crack", "rubble"], 0.1))
+# T146 (owner, Gate 16: "Lighting and mood"): each floor's light pushed past T136's: the Upper Runs dry and warm, the Deep
+# Runs' vents and the Cinder Galleries' seams red through a darker air (`glow_power`), the Hollow Deep cold (blue air, pale
+# torches, its stone lifted further off the void); `pool` a warm pool on the stone round each sconce (lighting.gdshader),
+# `stair` the light on each < and > [colour, radius, strength, pool]; the Crypts and the Nave's water `shimmer`s and drips
+# (`ambience` "cave_wet": the drip sounds come from the drips seen), `air` its mist's colour (air.gd).
 # Clutter by room kind (owner: "Clutter and set pieces"; render_props3d.py T136): a den's nest and bones, a run's rubble,
 # roots and fallen stone, a crypt's urns and broken bier, weed and salt at the water's edge (webs in corners
 # dropped on Weatherby's draft 1: "a flat white fan of thin lines that reads as a drawing"; coffins dropped by the owner
@@ -2261,6 +2270,11 @@ def gd_floor(f):
         '\t\t"glow_kinds": [%s],' % ", ".join('"%s"' % k for k in look["glow_kinds"]),
         '\t\t"glow_light": %s,' % col(look["glow_light"]),
         '\t\t"glow_chance": %s,' % look["glow_chance"],
+        '\t\t"glow_power": %s,' % look["glow_power"],                                                       # T146
+        '\t\t"torch_pool": %s,' % look["pool"],
+        '\t\t"stair_light": [%s, %s, %s, %s],' % ((col(look["stair"][0]),) + tuple(look["stair"][1:])),
+        ('\t\t"shimmer": [%s, %s],' % (col(look["shimmer"][0]), look["shimmer"][1])) if look.get("shimmer") else None,
+        ('\t\t"air": %s,' % col(look["air"])) if look.get("air") else None,
         '\t\t"torch_chance": %s,' % s["torch"],
         '\t\t"blocks": {"#": {"top": "wall_top", "void": true}},',       # T135: no code-drawn walls, the rock is black
         '\t\t"rock_trim": true,',

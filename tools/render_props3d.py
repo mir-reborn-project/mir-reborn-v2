@@ -349,6 +349,9 @@ SPRITES = {
     "bell": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (512, 448, 256, 300), "variants": [[("@bell", 1)]]},
     "altar2x1": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@altar", 1, -45)]]},
     "altar1x2": {"theme": "hollow", "type": "prop", "light": "above", "bake": True, "canvas": (640, 512, 320, 330), "variants": [[("@altar", 1, 45)]]},
+    # T146: the torches' iron sconce, for the dungeons' wall pieces: _0 on a face looking down-left, _1 down-right
+    "sconce": {"theme": ("warrens", "hollow"), "type": "prop", "light": "above", "canvas": (256, 256, 128, 160),
+               "variants": [[("@sconce", 1, -45)], [("@sconce", 2, 45)]]},
 }
 
 
@@ -4293,6 +4296,57 @@ def altar(seed, angle=-45):
     rubble(root, rng, 14, 0.9, 1.3, (0.015, 0.035), mat=salt)
 
 
+def sconce(seed, yaw):
+    """T146, the dungeons' torch sconce, forged iron at real size: a flat strap spiked to the stone (its ends split and
+    curled), a square arm and a strut out to a cage of four bowed bars on a ring, a stave in it wrapped in pitch, charred
+    at its head (the flame is the game's). Origin: the wall's face at the cage's foot; the wall is at +y, the arm
+    reaches -y toward the floor. Its own flame's warm light from the head, the rest from above."""
+    root = prop_root("sconce", yaw)
+    root.scale = (2.0, 2.0, 2.0)        # owner, the target: "Bigger": a great bracket, the strap 0.72 m, the cage 0.38 m out
+    rng = random.Random(seed * 37 + 11)
+    # (Weatherby, draft 1: "a dark post with a flame": a lighter, pitted, rusted iron, edge-lit by its own flame)
+    # (owner, draft 2: "Render with fixes": Weatherby's "lost behind the flame" on the Warrens' warm stone: a grey iron)
+    iron = tinted_mat("siron", "weathered_brown_planks", (0.27, 0.25, 0.24), 0.45, stain=0.8, stain_scale=26.0)
+    rust = tinted_mat("srust", "weathered_brown_planks", (0.36, 0.17, 0.08), 0.8, stain=0.75, stain_scale=30.0)
+    wood = tinted_mat("stave", "weathered_brown_planks", (0.34, 0.25, 0.17), 0.85, stain=0.5, stain_scale=11.0)
+    pitch = tinted_mat("pitch", "weathered_brown_planks", (0.045, 0.036, 0.03), 0.5, stain=0.4, stain_scale=16.0)
+    char = ember_mat("char", 0.35)
+    j = lambda a: rng.uniform(-a, a)
+    tilt = j(0.025)                                                 # the strap hung a little out of true
+    spar("strap", (-tilt, 0.008, -0.16), (tilt, 0.008, 0.22), 0.03, 0.026, iron, root, 4)
+    spar("scale", (-tilt * 0.4, 0.0, -0.06), (tilt * 0.6, 0.0, 0.1), 0.026, 0.02, rust, root, 4)     # rust scaled off it
+    for k, z in enumerate((0.21, -0.15)):                           # its ends split and curled back to the stone
+        for sx in (-1, 1):
+            spar("curl%d%d" % (k, sx), (sx * 0.012, 0.0, z), (sx * 0.034, -0.012, z + 0.03 * (1 if z > 0 else -1)), 0.007, 0.005, iron, root, 5)
+        spar("spike%d" % k, (0.0, 0.0, z - 0.03 * (1 if z > 0 else -1)), (0.0, -0.022, z - 0.03 * (1 if z > 0 else -1)), 0.012, 0.004, rust, root, 4)
+    cx, cy = j(0.004), -0.19
+    spar("arm", (0.0, -0.008, 0.035), (cx * 0.5, cy * 0.5, 0.034), 0.013, 0.012, iron, root, 4)
+    spar("arm2", (cx * 0.5, cy * 0.5, 0.034), (cx, cy + 0.035, 0.012), 0.012, 0.01, rust, root, 4)       # sagged at its end
+    spar("strut", (0.0, -0.008, -0.12), (cx, cy + 0.03, -0.005), 0.009, 0.008, iron, root, 4)
+    n = 10
+    for k in range(n):                                              # the ring the bars stand on
+        a0, a1 = k * math.tau / n, (k + 1) * math.tau / n
+        spar("ring%d" % k, (cx + 0.04 * math.cos(a0), cy + 0.04 * math.sin(a0), 0.0), (cx + 0.04 * math.cos(a1), cy + 0.04 * math.sin(a1), 0.0),
+             0.006, 0.006, rust if k % 3 == 0 else iron, root, 4)
+    for k in range(4):                                              # four bars bowed out, their tips turned
+        a = k * math.tau / 4 + math.pi / 4 + j(0.15)
+        p0 = (cx + 0.04 * math.cos(a), cy + 0.04 * math.sin(a), 0.0)
+        p1 = (cx + 0.068 * math.cos(a), cy + 0.068 * math.sin(a), 0.07)
+        p2 = (cx + 0.06 * math.cos(a), cy + 0.06 * math.sin(a), 0.13 + j(0.01))
+        spar("bar%da" % k, p0, p1, 0.008 + j(0.002), 0.007, rust if k == 2 else iron, root, 4)
+        spar("bar%db" % k, p1, p2, 0.007, 0.004, iron, root, 4)
+    lean = (j(0.01), j(0.01))
+    spar("stave", (cx - lean[0], cy - lean[1], -0.1), (cx + lean[0], cy + lean[1], 0.11), 0.019, 0.022, wood, root, 8)
+    spar("head", (cx + lean[0], cy + lean[1], 0.09), (cx + lean[0] * 1.5, cy + lean[1] * 1.5, 0.2), 0.034, 0.03, pitch, root, 10)
+    spar("burnt", (cx + lean[0] * 1.5, cy + lean[1] * 1.5, 0.2), (cx + lean[0] * 1.6, cy + lean[1] * 1.6, 0.218), 0.03, 0.018, char, root, 10)
+    li = bpy.data.lights.new("flame", "POINT")                       # its own flame lights the cage from above the head
+    li.energy, li.color, li.shadow_soft_size = 30.0, (1.0, 0.66, 0.36), 0.04
+    lo = bpy.data.objects.new("flame", li)
+    lo.location = (cx, cy - 0.02, 0.3)          # (the root's scale applies)
+    lo.parent = root
+    bpy.context.scene.collection.objects.link(lo)
+
+
 def grey_scene():
     """T145: the target panel's shape renders (RENDER_GREY=1, as render_rocks.py's): every surface one grey."""
     m = flat_mat("grey", (0.45, 0.45, 0.45), 0.8)
@@ -4306,7 +4360,7 @@ BUILDERS = {
     "bones": bones_decal, "ash": ash_decal, "crack": crack_decal, "bonepile": bonepile,      # T107, T107b
     "roots": roots_decal, "rubble": rubble_decal, "seam": lambda seed: crack_decal(seed, True), "nest": nest,      # T136
     "fallen": fallen, "slab": grave_slab, "coffer_open": coffer_open, "digtools": digtools,
-    "smelter": smelter, "bell": bell, "altar": altar, "urns": urns, "coffin": coffin, "bier": bier, "salt": salt_decal,
+    "smelter": smelter, "bell": bell, "sconce": sconce, "altar": altar, "urns": urns, "coffin": coffin, "bier": bier, "salt": salt_decal,
     "pebbles": lambda seed: pebbles_decal(seed, 9, 0.4, 0.04, 0.09), "shells": shells_decal, "wrack": wrack_decal,
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,

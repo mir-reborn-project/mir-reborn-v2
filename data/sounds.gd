@@ -74,6 +74,7 @@ const AMBIENCES := {
 	"barrows_day": {"layers": [["barrows", 0.0]], "spots": [["crow", 8.0, 24.0], ["farbell", 70.0, 150.0]]},
 	"barrows_night": {"layers": [["barrows", 0.0]], "spots": [["owl", 15.0, 40.0], ["farbell", 70.0, 150.0]]},
 	"cave": {"layers": [["cave", 0.0], ["chant", -2.0]], "spots": [["drip", 2.5, 8.0]]},
+	"cave_wet": {"layers": [["cave", 0.0], ["chant", -2.0]], "spots": []},   # T146: the drips are heard where they land (air.gd)
 	"indoor": {"layers": [["hearth", -2.0]], "spots": []},
 	"tavern": {"layers": [["hearth", 2.0], ["crowd", 0.0]], "spots": [["clink", 3.0, 8.0]]},
 }

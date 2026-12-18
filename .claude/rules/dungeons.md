@@ -142,3 +142,16 @@ here, not to CLAUDE.md.
   its lid thrown back) is swapped in by `landmarks.gd` `show_chest` while a chest is open. `RENDER_GREY=1` renders the
   props as grey shapes for a target panel. Shots: `t137_shots.gd` with `NO_BANNER=1`, `LM_ONLY=<ids>`; the sheet
   `tools/mockups/t145_final.png`.
+
+- Light and mood (T146): `render_props3d.py` `sconce` (owner, the target: "Bigger": a forged bracket at 2x, grey iron
+  edge-lit by its own flame's point light; `prop_sconce_0` on a face looking down-left, `_1` down-right; HELD "Render with
+  fixes"); `main.gd` `Torch` draws it at its anchor on the face and the flame from `fx/fx_torch.png`'s steady frames
+  (`flame_pos`; maps with no sconce keep the old code-drawn bracket). A floor's look (`gen_dungeon.py` `*_LOOK`) writes
+  `"torch_pool"` (a warm pool past full light round each flame: `lighting.gdshader` reads `colors[i].a`, 0.46 of the
+  light's radius, unsquashed), `"stair_light"` [colour, radius, strength, pool] on each `<`/`>` (up-screen of its tile),
+  `"glow_power"` (the Cinder Galleries' seams), and on the wet floors `"shimmer"` [colour, strength] (water tiles' moving
+  lights, filed with the glows as `shim`), `"air"` (the mist's colour) and `"ambience": "cave_wet"` (no random drips:
+  `air.gd`'s drips play the drip sound where they land). `air.gd`: motes at every torch, drips (a drop, a ring) and mist
+  puffs on a few water tiles a sector (`world.gd` `build_decor`, by `tile_rand`). Each Hollow floor stays darker than the
+  one above by its ambient's value (`dungeon2.gd`). Shots `tools/tests/t146_shots.gd` (`T146_ONLY`; the way down and the
+  most-torched run, by the water on wet floors); sheets `tools/mockups/t146_draft*.png`, `t146_final.png`.

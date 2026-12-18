@@ -2578,6 +2578,206 @@ def hag_sigil(rich):
 STATUS = ["coats", "venom", "blood", "mote", "arc", "sigils"]   # T127
 
 
+# ---------------------------------------------------------------- T157: Salt Charm's power move
+# A Catherine wheel of salt (owner, Gate 16b: "Option one with a cathrin wheel effect for the salt that spreads out"):
+# as he turns once (fx.gd SPIN_TIME) salt is flung off both hands; each grain flies straight on from where it left him
+# and falls, so at any moment the grains lie along two arms that wind once round him and spread wider as the turn goes
+# on, bright where they leave his hands, falling as grains further out. At the turn's end a deep-blue burst rolls out
+# over the floor to about 4 tiles and dies (EFFECTS.md 5c).
+WHEEL_T = 0.5                     # one turn (fx.gd SPIN_TIME)
+WHEEL_HUB = (0.42, 1.2)           # his hands: out from his middle, up (metres)
+WHEEL_V = (3.3, 2.6, 0.8)         # a grain's throw: out, on along the turn, up (m/s)
+WHEEL_A0 = 135.0                  # the leading hand's direction as the spin starts (clockwise from screen-up; fx.gd's case
+                                  # faces 090, so his first Cast frame shows 135)
+WHEEL_RATE = 1100                 # grains a second off each hand
+WHEEL_LIT = 0.36                  # how long a grain's light lasts (s): bright near him, salt further out
+GRAV = 9.81
+BURST_R = 4.0 * 68 / PX_PER_M     # the burst's reach, 4 tiles (fx.gd TX = 68 px)
+GREY = []                         # [True] while the target's grey shape renders are made (no materials: shape and mass)
+
+
+def grey_mat(name="grey"):
+    m, nt, out = nodes(name)
+    nt.links.new(principled(nt, (0.6, 0.6, 0.6), 0.8).outputs[0], out.inputs["Surface"])
+    return m
+
+
+def wheel_grains(t, seed=157):
+    """Every grain off the wheel by time t of the turn: (places, velocities, sizes, ages), metres and m/s. The same
+    seed gives the same grains at every t, so a strip's frames follow each grain."""
+    rng = np.random.default_rng(seed)
+    n = int(WHEEL_RATE * WHEEL_T)
+    P, V, S, A = [], [], [], []
+    for arm in range(2):
+        te = rng.uniform(0, WHEEL_T, n)
+        d = np.radians(WHEEL_A0 + 360 * te / WHEEL_T + 180 * arm + rng.normal(0, 2.5, n))
+        u = np.stack([np.sin(d), np.cos(d)], -1)
+        tau = np.stack([np.cos(d), -np.sin(d)], -1)          # on round the turn: clockwise seen from above
+        vr = WHEEL_V[0] * (1 + rng.normal(0, 0.08, n))     # a trail spreads as it goes, but stays a trail
+        vt = WHEEL_V[1] * (1 + rng.normal(0, 0.08, n))
+        vz = WHEEL_V[2] + rng.normal(0, 0.3, n)
+        size = rng.uniform(across(0.55), across(1.25), n)
+        a = t - te
+        keep = a >= 0
+        land = (vz + np.sqrt(vz ** 2 + 2 * GRAV * WHEEL_HUB[1])) / GRAV
+        ae = np.minimum(np.maximum(a, 0), land)
+        vh = vr[:, None] * u + vt[:, None] * tau
+        xy = WHEEL_HUB[0] * u + ae[:, None] * vh
+        z = np.maximum(WHEEL_HUB[1] + vz * ae - GRAV / 2 * ae ** 2, 0) + size * 0.8
+        vel = np.concatenate([vh, (vz - GRAV * ae)[:, None]], -1) * (a < land)[:, None]
+        P.append(np.concatenate([xy, z[:, None]], -1)[keep])
+        V.append(vel[keep])
+        S.append(size[keep])
+        A.append(a[keep])
+    return np.concatenate(P), np.concatenate(V), np.concatenate(S), np.concatenate(A)
+
+
+def streaks(name, pts, vels, sizes, rng, mat, shutter=1 / 40):
+    """Grains of salt drawn out along their flight (as a shutter open 1/40 s would see them), one mesh: a grain in the
+    air is a streak, one on the floor a cube."""
+    verts, faces = [], []
+    for p, v, s in zip(pts, vels, sizes):
+        sp = float(np.linalg.norm(v))
+        if sp > 1e-3:
+            x = v / sp
+            y = np.cross(x, rng.normal(0, 1, 3))
+            y /= max(np.linalg.norm(y), 1e-6)
+            R = np.stack([x, y, np.cross(x, y)], -1)
+            half = np.array((s + sp * shutter / 2, s * 0.8, s * 0.8))
+            c = np.asarray(p) - v * shutter / 2          # the streak trails behind the grain
+        else:
+            R, half, c = turned(rng), rng.uniform(0.75, 1.2, 3) * s, np.asarray(p)
+        b = len(verts)
+        verts.extend(((CUBE_V * half) @ R.T + c).tolist())
+        faces.extend([tuple(b + j for j in f) for f in CUBE_F])
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.materials.append(mat)
+    return link(bpy.data.objects.new(name, me))
+
+
+def wheel_spines(t, n=28):
+    """The two arms' light: where an unjittered grain thrown at each moment of the last WHEEL_LIT seconds is now, from
+    his hand out (age 0 first)."""
+    out = []
+    for arm in range(2):
+        pts = []
+        for a in np.linspace(0, min(t, WHEEL_LIT), n):
+            d = math.radians(WHEEL_A0 + 360 * (t - a) / WHEEL_T + 180 * arm)
+            u, tau = np.array((math.sin(d), math.cos(d))), np.array((math.cos(d), -math.sin(d)))
+            xy = WHEEL_HUB[0] * u + a * (WHEEL_V[0] * u + WHEEL_V[1] * tau)
+            z = max(WHEEL_HUB[1] + WHEEL_V[2] * a - GRAV / 2 * a * a, 0.02)
+            pts.append((Vector((xy[0], xy[1], z)), a))
+        out.append(pts)
+    return out
+
+
+def wheel_light(t, w, h, samples, shift=(0.0, 0.0)):
+    """The wheel's light at time t: each arm a bright ribbon at his hand thinning and dimming along its trail (in
+    pieces, each dimmer), a soft halo round it, and glints on the youngest grains."""
+    sc = scene(w, h, "game", light=True, samples=samples, denoise=False)
+    sc.camera.data.shift_x, sc.camera.data.shift_y = shift
+    for arm, spine in enumerate(wheel_spines(t)):
+        cuts = 6
+        for c in range(cuts):
+            seg = spine[c * (len(spine) - 1) // cuts:(c + 1) * (len(spine) - 1) // cuts + 1]
+            if len(seg) < 2:
+                continue
+            k = c / cuts
+            pts = [p for p, _ in seg]
+            tube(pts, across(1.1 + 2.2 * k), glow_mat("core%d%d" % (arm, c), 2.4 * (1 - k) ** 1.6, soft=0.8),
+                 r_end=across(1.1 + 2.2 * (k + 1 / cuts)), name="arm")
+            tube(pts, across(4 + 7 * k), glow_mat("halo%d%d" % (arm, c), 0.35 * (1 - k) ** 1.4, soft=2.5, see_through=True),
+                 name="halo")
+    P, V, S, A = wheel_grains(t)
+    young = A < WHEEL_LIT * 0.5
+    rng = np.random.default_rng(5)
+    pick = np.where(young & (rng.random(len(A)) < 0.25))[0]
+    for i in pick:
+        ball(Vector(P[i]), across(0.9), glow_mat("glint", 1.6 * (1 - A[i] / (WHEEL_LIT * 0.5))), name="glint")
+    return render(sc, "wheel_light_%.3f" % t)
+
+
+def wheel_solid(t, w, h, samples, shift=(0.0, 0.0)):
+    """The wheel's salt at time t: every grain thrown so far, lit by the sun, streaked along its flight, with its shadow
+    on the floor (a shadow catcher)."""
+    sc = scene(w, h, "game", light=False, samples=samples)
+    sc.camera.data.shift_x, sc.camera.data.shift_y = shift
+    P, V, S, A = wheel_grains(t)
+    streaks("salt", P, V, S, np.random.default_rng(3), grey_mat() if GREY else salt_mat("salt", 1.05))
+    shadow_floor(12.0)
+    return render(sc, "wheel_solid_%.3f" % t)
+
+
+def burst_stages():
+    """(crest radius, crest height, life) of each frame: it rolls out over 5 frames, then dies over 3."""
+    out = []
+    for k in range(5):
+        u = k / 4
+        out.append((BURST_R * (0.22 + 0.78 * (1 - (1 - u) ** 2)), 0.55 - 0.15 * u, 1.0))
+    for k, lf in enumerate((0.7, 0.42, 0.18)):
+        out.append((BURST_R * (1.02 + 0.03 * k), 0.4 * (0.8 - 0.2 * k), lf))
+    return out
+
+
+def burst_light(stage, w, h, samples, scale=1.0, flash=0.0):
+    """One frame of the burst: a low wave of light rolling out over the floor, its crest a ragged band, tongues of spray
+    thrown up and out from it, a sheen on the floor behind it fading toward him; dying, it breaks into clumps. A volume
+    (fire_mat's machinery, white: fx.gd's power material colours it by brightness). flash: a soft light at his feet."""
+    rc, hc, lf = stage
+
+    def field(nt, M, p, x, y, z):
+        r = radial(M, x, y)
+        wob = fnoise(nt, p, 0.6, 3.0, (0, 0, 0), 0.0, 2.0)
+        rr = M("ADD", M("SUBTRACT", r, M("MULTIPLY", M("SUBTRACT", wob, 0.5), 0.35)), M("MULTIPLY", z, -0.5))   # leans out
+        s = M("DIVIDE", M("SUBTRACT", rr, rc), 0.55)                       # 0 the crest, -1 a band's width behind it
+        tongues = fnoise(nt, p, 1.8, 7.0, (0, 0, 0), 0.0, 2.0, 0.5)
+        hgt = M("MULTIPLY", hc, M("ADD", M("MULTIPLY", M("MULTIPLY", M("SUBTRACT", tongues, 0.38), 1 / 0.3, clamp=True), 1.3), 0.35))
+        band = M("MULTIPLY", M("SUBTRACT", 1.0, M("DIVIDE", M("ABSOLUTE", M("ADD", s, 0.25)), 0.75), clamp=True),
+                 M("LESS_THAN", s, 0.18))
+        n1 = fnoise(nt, p, 4.5, 11.0 + rc, (0, 0, -rc), 0.6, 4.0, 0.6)
+        f = M("ADD", M("SUBTRACT", 1.0, M("DIVIDE", z, M("MAXIMUM", hgt, 0.02))), M("MULTIPLY", M("SUBTRACT", n1, 0.5), 1.1))
+        crest = M("MULTIPLY", M("MINIMUM", M("MAXIMUM", f, 0.0), 1.0), M("POWER", band, 0.7))
+        sheen = M("MULTIPLY", M("MULTIPLY", M("POWER", M("DIVIDE", r, rc), 3.0), M("LESS_THAN", rr, rc)),
+                  M("SUBTRACT", 1.0, M("DIVIDE", z, 0.06), clamp=True))
+        heat = M("MAXIMUM", crest, M("MULTIPLY", sheen, M("MULTIPLY", M("ADD", n1, 0.2), 0.55)))
+        cl = fnoise(nt, p, 1.4, 23.0, (0, 0, 0), 0.0, 2.0, 0.5)               # dying, it breaks into clumps
+        heat = M("MULTIPLY", heat, M("MULTIPLY", M("SUBTRACT", cl, (1 - lf) * 0.75), 1 / 0.2, clamp=True))
+        return M("MULTIPLY", M("MULTIPLY", heat, lf), M("MULTIPLY", z, 60.0, clamp=True))
+    sc = scene(w, h, "game", light=True, samples=samples, denoise=False)
+    sc.camera.data.ortho_scale = max(w, h) / (PX_PER_M * scale)
+    m = fire_mat("burst", field, 1.4)
+    ramp = next(nd for nd in m.node_tree.nodes if nd.type == "VALTORGB")   # white: brightness only
+    for e in ramp.color_ramp.elements:
+        e.color = (e.position, e.position, e.position, 1)
+    fire_domain(m, (BURST_R * 1.15, BURST_R * 1.15, 1.0), (0, 0, 0), metres=True)
+    if flash:
+        fl = ball(Vector((0, 0, 0.1)), 0.8, glow_mat("flash", flash, soft=3.5, see_through=True), name="flash")
+        fl.scale = (1.0, 1.0, 0.25)     # a flash on the floor at his feet, not a ball of light
+        for pg in fl.data.polygons:
+            pg.use_smooth = True
+    return render(sc, "burst_%.2f" % rc)
+
+
+def t157_target(out_dir, samples=8):
+    """T157's target panel's grey shape renders (PLAN "Art cards"): the wheel at a quarter turn and at the full turn
+    (its light and its salt), the burst 0.15 s after the turn (its third frame) with the flash at his feet; each at real
+    size, the hero's feet in the middle of the image. tools/mockups/t157_target.png is made from them."""
+    GREY.append(True)
+    os.makedirs(out_dir, exist_ok=True)
+    W = 480
+    for t in (0.125, 0.5):
+        Image.fromarray((np.clip(as_light(wheel_light(t, W, W, samples)), 0, 1) * 255).astype(np.uint8)).save(
+            os.path.join(out_dir, "wheel_light_%.3f.png" % t))
+        Image.fromarray((np.clip(wheel_solid(t, W, W, samples), 0, 1) * 255).astype(np.uint8)).save(
+            os.path.join(out_dir, "wheel_solid_%.3f.png" % t))
+    Image.fromarray((np.clip(wheel_solid(0.65, W, W, samples), 0, 1) * 255).astype(np.uint8)).save(
+        os.path.join(out_dir, "wheel_solid_0.650.png"))   # the salt fallen, under the burst
+    b = burst_light(burst_stages()[2], 640, 640, samples, flash=0.6)
+    Image.fromarray((np.clip(as_fire([b]), 0, 1) * 255).astype(np.uint8)).save(os.path.join(out_dir, "burst.png"))
+    GREY.clear()
+
+
 # ---------------------------------------------------------------- the slots
 FX = {   # slot -> (builder, in the card's draft)
     "sweep": (fx_sweep, True),
@@ -2666,7 +2866,11 @@ def main():
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--sheet")
     ap.add_argument("--samples", type=int, default=32)
+    ap.add_argument("--t157-target", help="T157's target: its grey shape renders into this folder (8 samples)")
     a = ap.parse_args()
+    if a.t157_target:
+        t157_target(a.t157_target)
+        return
     todo = [k for k, (fn, dr) in FX.items() if (not a.only or k in a.only) and (not a.draft or dr)]
     paths = []
     t_all = time.time()

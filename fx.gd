@@ -381,14 +381,14 @@ func grit(at: Vector2, n: int, col := Color(0.86, 0.82, 0.76), dir := Vector2(0,
 			"spread": spread, "gravity": Vector2(0, 340), "damp": 20.0, "s0": 0.55, "s1": 0.9, "life": 0.65})
 
 
-func flash(at: Vector2, col: Color, size := 1.0, t := 0.22) -> void:
+func flash(at: Vector2, col: Color, size := 1.0, t := 0.22, hold := 0.02) -> void:
 	var g := spr("glow", glow, at, col)
 	g.scale = Vector2.ONE * 0.6 * size
-	var tw := life(g, 0.03, 0.02, t)
+	var tw := life(g, 0.03, hold, t)
 	var g2 := spr("glow", glow, at, Color(1, 1, 1, 0.8))
 	g2.scale = Vector2.ONE * 0.2 * size
-	life(g2, 0.02, 0.02, t * 0.7)
-	light(at + Vector2(0, 40), 220.0 * size, 1.2, col, t + 0.1)
+	life(g2, 0.02, hold, t * 0.7)
+	light(at + Vector2(0, 40), 220.0 * size, 1.2, col, hold + t + 0.1)
 
 
 func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2.ZERO, grow := 1.6) -> void:
@@ -859,7 +859,15 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
 		var p := world(m) + Vector2(0, -50)
-		later(t_swing * 0.5, func(): flash(p, GOLD_CORE if not emp else CRIMSON_CORE, 0.5, 0.18); sparks(p, arc_col, 10); grit(p + Vector2(0, 12), 8); smoke_puff(p + Vector2(0, 50), DUST, 0.45, 0.5))
+		later(t_swing * 0.5, func():   # T158: the power move's mark holds ~0.5 s (0.03 in, 0.15 held, 0.32 out)
+			if emp:
+				flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)
+				sparks(p, arc_col, 10, 90.0)
+			else:
+				flash(p, GOLD_CORE, 0.5, 0.18)
+				sparks(p, arc_col, 10)
+			grit(p + Vector2(0, 12), 8)
+			smoke_puff(p + Vector2(0, 50), DUST, 0.45, 0.5))
 		if game.talents.deep_cut():
 			var dir := (world(m) - from).normalized()
 			later(t_swing * 0.5, func(): bleed(world(m), dir))
@@ -874,8 +882,8 @@ func strike_again(m: Dictionary) -> void:
 	var p := world(m) + Vector2(0, -50)
 	power = POWER_OF["cleave"]
 	later(t_swing * 0.5, func():
-		flash(p, CRIMSON_CORE, 0.5, 0.18)
-		sparks(p, CRIMSON, 10)
+		flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)   # T158: held ~0.5 s, as the first strike's mark
+		sparks(p, CRIMSON, 10, 90.0)
 		grit(p + Vector2(0, 12), 8)
 		if power != "":
 			again += 1)
@@ -902,7 +910,7 @@ func thunder(from: Vector2, fv: Vector2, hits: Array, emp: bool) -> void:
 	light(from + Vector2(0, -60), 160.0, 0.8, col, 0.4)
 	var imp := from + fv.normalized() * 62.0
 	later(0.32, func():
-		bolt(imp, imp + Vector2(randf_range(-40, 40), -420.0), col, core, 0.3, 1.2)
+		bolt(imp, imp + Vector2(randf_range(-40, 40), -420.0), col, core, 0.5 if emp else 0.3, 1.2)   # T158: held ~0.5 s on the power move
 		flash(imp + Vector2(0, -10), Color(col, 1.0), 1.6, 0.35)
 		grit(imp, 10)
 		var dir := top_angle(fv)

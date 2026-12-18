@@ -339,7 +339,11 @@ func _process(delta: float) -> bool:
 	g.abilities.clear()
 	g.player = spot
 	var near0: int = g.abilities._near(spot, [tgts[0]["pos"], tgts[1]["pos"]])
+	g.start_step(Vector2i(0, 0))   # T158: cast mid-step: the step's tween must be killed, not draw him on to its end
+	var live_tw: Tween = g.step_tw
+	check(live_tw != null and live_tw.is_valid(), "mid-step: a step tween is running")
 	check(g.use_ability("cinder_step"), "Cinder Step used")
+	check(not live_tw.is_valid() and g.step_tw == null, "Cinder Step mid-step: the step's tween is killed")
 	check(g.player != spot and g.cheb(g.player - spot) <= 4, "Cinder Step moved the hero within 4 tiles")
 	check(g.abilities._near(g.player, [tgts[0]["pos"], tgts[1]["pos"]]) > near0, "farther from the nearest foes")
 	check(g.smoulders.size() == 1 and g.smoulders[0]["tile"] == spot, "the tile left smoulders")

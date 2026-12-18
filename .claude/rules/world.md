@@ -106,3 +106,15 @@ here, not to CLAUDE.md.
   Up to 12 ground types per map (T62: three weight textures `weights0`–`weights2`, `SPLAT_MAX` 12; `gym_grounds12` shows all twelve), all in one `Texture2DArray` (`grounds`, RGBA8
   384 px layers built in `build_splat`; per-ground numbers in `mat_info`): one
   sampler per ground broke phone browsers' WebGL limits (black ground on itch.io).
+
+- Bakes (T151): `tools/gen_baked.gd` (`godot --headless --path . -s tools/gen_baked.gd`, then `--import`) writes, for each
+  map in its `MAPS` (Saltmere), `tiles/baked/<map>_grounds.png` (the ground layers as a 4-wide grid, made by `world.gd`
+  `splat_layers` from the lossless PNGs; its committed `.import`, kept by a `.gitignore` exception, imports it as a
+  VRAM-compressed, mipmapped `Texture2DArray`), `<map>_walls.png` and `<theme>_decals.png` (the project's default import),
+  and `data/baked.gd`, the grounds, block textures and decal paths each holds. `build_splat`, `build_wall_atlas` and
+  `build_decal_atlas` load a bake only while the map still holds exactly those (and the atlas is the same size);
+  otherwise they build at run time as before. A changed photo with the same names is not caught: re-run after it.
+  An imported array is a `CompressedTexture2DArray`, not a `Texture2DArray` (type it `TextureLayered`), and its 384 px
+  layers import at 512 (power of two): 2 MB, not 9. The atlases' heights round up to whole 4×4 blocks.
+- `release_cache` (T151): `(t as Texture2D).get_reference_count()` counted the cast as a third reference, so nothing was
+  ever released (the town's buildings and rocks stayed in the heath, ~17 MB); it reads `t.get_reference_count()`.

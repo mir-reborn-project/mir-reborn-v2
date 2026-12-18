@@ -773,12 +773,6 @@
   "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
   "verdict": "PASS"
  },
- "tiles/saltmere/cave_mouth.png": {
-  "date": "2026-12-03",
-  "hash": "4cb4f26367c7",
-  "note": "rule 1: the board's No row: a hand-drawn hole with a flat gradient",
-  "verdict": "REVISE"
- },
  "tiles/saltmere/decal_branches.png": {
   "date": "2026-12-03",
   "hash": "63ae651f2cd0",

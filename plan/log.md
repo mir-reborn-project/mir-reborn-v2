@@ -35,6 +35,8 @@ Since Gate 16b:
 - Owner (T157's target, "All his salt"): the Saltbinder's other salt pale turquoise too: fx_shards and fx_salt_ring (perhaps fx_salt_glyph and fx_crust) re-rendered with render_fx.py's WHEEL_SALT.
 - tools/tests/fx.gd: its foes are set to 100000 HP without maxhp, so their HP bars stretch across every shot (T157's scratch shots set both).
 - Quartermaster (run 584): Saltmere's areas WARN on a phone, ~84-93 MB of 100 (unchanged by T157).
+- T151: the town and night plaza ~80.2 MB on a 2400x1080 phone (0.2 MB over the WARN line); the ground array's 384 px layers import at 512 (2 MB, not 1.1); the town's sheets kept in the dungeons are not in tex_cache (cleared each load): find their holder.
+- T151: tiles/baked/ (derived bakes) is not skipped by style_check.py and style_review.py; style_board.py's No row still names cave_mouth (gen_props.py regenerates it).
 
 ## Log
 
@@ -42,6 +44,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-18 | T151 Room in Saltmere for the valley and the mill | DONE | ~55 of 50 | run 586 green | Saltmere's ground array, wall and decal atlases baked VRAM-compressed by tools/gen_baked.gd and release_cache fixed (its cast kept every texture): Saltmere's areas 56-59 MB on CI, 77-80 MB on a 2400x1080 phone, the town and night plaza ~0.2 MB over the 80 MB WARN line, so T116 budgets the mill against ~0 MB. |
 | 2026-12-18 | T157 Salt Charm's power move: a Catherine wheel of salt | DONE | ~108 of 80 | run 584 green | Salt Charm's power move now a rendered Catherine wheel of pale turquoise salt (fx_salt_wheel) and a deep-blue burst with a flash (fx_salt_burst), the spin holding any swing; target approved with turquoise salt, art lead REVISE on draft 1 and PASS on draft 2, owner: "Yes, render it"; Quartermaster run 584 recorded (no texture growth: the strips load only on a Saltbinder's cast); 108 calls against 80 (draft rounds and CI waits). |
 | 2026-12-18 | T158 Cleave's power move: marks that linger (side card) | DONE | ~25 of 25 | pending | Power move marks (both strikes) hold ~0.5 s via flash's new hold arg; Reaper bolt 0.5 s; step_to and drift salt kill step_tw. fx, classes, power tests pass locally. The image was not taken (the fx test wrote no sheet here). |
 | 2026-12-18 | T155 The sailors' Leap clip (side card) | DONE | ~64 of 70 | CI run 577 green | The Leap keyed by hand on Bones' set (render_chars.py LEAP_KEYS: crouch, spring, tuck, land; two-bone IK legs; every frame grounded), 8 frames x 8 directions at 2x, target approved, art check PASS, Weatherby PASS on draft 1, owner 'Yes, render the full set'; beyond the card's files, tools/tests/t155_shots.gd (the draft's in-game shots) and a one-line fix in pack_sprites.py (it no longer read sprites.gd since T150b wrote ':={'); the eight sheets add ~450 kB lossless. |

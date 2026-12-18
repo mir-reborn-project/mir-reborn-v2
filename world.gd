@@ -34,6 +34,8 @@ var release_due := false   # T132: set by free_sector and load_map_def; update_s
 var wall_atlas: Texture2D   # T61: the map's block textures in one image (build_wall_atlas)
 var wall_cells := {}        # texture name -> its cell index in wall_atlas (0: plain white)
 var wall_mat: ShaderMaterial       # texture -> its bin in shadow_static
+var baking := false        # T151: tools/gen_baked.gd: build everything from the lossless PNGs, never from a bake
+var decal_paths := PackedStringArray()   # T151: the decal atlas's textures in the order they were packed
 var shore_dist := PackedInt32Array()   # T96: per tile, half tiles from the water line through its own kind (build_shore)
 var shore_wet := PackedByteArray()     # T96: per tile, 1 = water
 
@@ -48,6 +50,7 @@ const GROUND_LAYER_PX := 384   # ground texture size in the splat Texture2DArray
 const GroundShader := preload("res://ground.gdshader")
 const Gyms := preload("res://data/gyms.gd")
 const Dungeons := preload("res://data/dungeons.gd")   # T71: generated floors (tools/gen_dungeon.py)
+const Baked := preload("res://data/baked.gd")         # T151: baked ground arrays and atlases (tools/gen_baked.gd)
 const Elevation := preload("res://elevation.gd")
 const CORNER := [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]   # a diamond's, in grid units
 const Interiors := preload("res://data/interiors.gd")
@@ -246,37 +249,51 @@ func build_wall_atlas() -> void:
 	if names.size() > MAX_CELLS - 1:
 		push_warning("wall atlas: %d textures, %d fit" % [names.size(), MAX_CELLS - 1])
 		names.resize(MAX_CELLS - 1)
-	var white := Image.create(4, 4, false, Image.FORMAT_RGBA8)
-	white.fill(Color.WHITE)
-	var imgs: Array[Image] = [white]
+	var sizes: Array[Vector2i] = [Vector2i(4, 4)]     # the plain white cell's, then each texture's
 	for n in names:
-		var src := game.ttex(n).get_image()
-		if src.is_compressed():
-			src.decompress()
-		src.convert(Image.FORMAT_RGBA8)
-		imgs.append(src)
+		sizes.append(Vector2i(game.ttex(n).get_size()))
 	var places: Array[Vector2i] = []
 	var x := 0
 	var y := 0
 	var row_h := 0
-	for img in imgs:
-		var cw := img.get_width() + PAD * 2
+	for sz in sizes:
+		var cw := sz.x + PAD * 2
 		if x + cw > ATLAS_W:
 			x = 0
 			y += row_h
 			row_h = 0
 		places.append(Vector2i(x + PAD, y + PAD))
 		x += cw
-		row_h = maxi(row_h, img.get_height() + PAD * 2)
-	var size := Vector2(ATLAS_W, y + row_h)
-	var atlas := Image.create(ATLAS_W, y + row_h, false, Image.FORMAT_RGBA8)
+		row_h = maxi(row_h, sz.y + PAD * 2)
+	var size := Vector2(ATLAS_W, ceili((y + row_h) / 4.0) * 4)    # T151: whole 4x4 blocks, so a bake compresses as is
 	var cells := PackedColorArray()
 	cells.resize(MAX_CELLS)
 	wall_cells = {}
-	for k in imgs.size():
-		var img := imgs[k]
-		var w := img.get_width()
-		var h := img.get_height()
+	# T151: a bake (tools/gen_baked.gd) of these textures, VRAM-compressed (a quarter of RGBA8 or less)
+	var bk: Dictionary = Baked.WALLS.get(game.map_id, {})
+	var baked: Texture2D = null
+	if not baking and PackedStringArray(bk.get("names", [])) == PackedStringArray(names) and ResourceLoader.exists(bk.get("path", "")):
+		baked = load(bk["path"])
+		if baked != null and Vector2(baked.get_size()) != size:
+			baked = null
+	var atlas: Image = null
+	if baked == null:
+		atlas = Image.create(int(size.x), int(size.y), false, Image.FORMAT_RGBA8)
+	for k in sizes.size():
+		var w := sizes[k].x
+		var h := sizes[k].y
+		cells[k] = Color(places[k].x / size.x, places[k].y / size.y, w / size.x, h / size.y)
+		if k > 0:
+			wall_cells[names[k - 1]] = k
+		if atlas == null:
+			continue
+		var img: Image
+		if k == 0:
+			img = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+			img.fill(Color.WHITE)
+		else:
+			img = src_image(game.ttex(names[k - 1]))
+			img.convert(Image.FORMAT_RGBA8)
 		for j in range(-1, 2):
 			for i in range(-1, 2):    # the wrapped border: neighbouring copies, clipped to this cell's padded box
 				var at := places[k] + Vector2i(i * w, j * h)
@@ -284,10 +301,7 @@ func build_wall_atlas() -> void:
 				var vis := Rect2i(at, Vector2i(w, h)).intersection(box)
 				if vis.has_area():
 					atlas.blit_rect(img, Rect2i(vis.position - at, vis.size), vis.position)
-		cells[k] = Color(places[k].x / size.x, places[k].y / size.y, w / size.x, h / size.y)
-		if k > 0:
-			wall_cells[names[k - 1]] = k
-	wall_atlas = ImageTexture.create_from_image(atlas)
+	wall_atlas = baked if baked != null else ImageTexture.create_from_image(atlas)
 	wall_mat = ShaderMaterial.new()
 	wall_mat.shader = WallShader
 	var vecs := PackedVector4Array()
@@ -320,16 +334,41 @@ func build_decal_atlas() -> void:
 		places.append(Vector2i(x, y))
 		x += t.get_width() + 2
 		row_h = maxi(row_h, t.get_height())
-	var img := Image.create(ATLAS_W, y + row_h, false, Image.FORMAT_RGBA8)
+	var size := Vector2i(ATLAS_W, ceili((y + row_h) / 4.0) * 4)    # T151: whole 4x4 blocks, so a bake compresses as is
+	decal_paths = PackedStringArray()
+	for t: Texture2D in texs:
+		decal_paths.append(t.resource_path)
+	# T151: a bake (tools/gen_baked.gd) of these textures, VRAM-compressed (a quarter of RGBA8)
+	var bk: Dictionary = Baked.DECALS.get(game.theme["id"], {})
+	var baked: Texture2D = null
+	if not baking and PackedStringArray(bk.get("paths", [])) == decal_paths and ResourceLoader.exists(bk.get("path", "")):
+		baked = load(bk["path"])
+		if baked != null and Vector2i(baked.get_size()) != size:
+			baked = null
+	var img: Image = null
+	if baked == null:
+		img = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for k in texs.size():
 		var t: Texture2D = texs[k]
-		var src := t.get_image()
-		if src.is_compressed():
-			src.decompress()
-		src.convert(Image.FORMAT_RGBA8)
-		img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), places[k])
-		game.theme["region"][t] = Rect2(Vector2(places[k]), src.get_size())
-	game.theme["atlas"] = ImageTexture.create_from_image(img)
+		game.theme["region"][t] = Rect2(Vector2(places[k]), t.get_size())
+		if img != null:
+			var src := src_image(t)
+			src.convert(Image.FORMAT_RGBA8)
+			img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), places[k])
+	game.theme["atlas"] = baked if baked != null else ImageTexture.create_from_image(img)
+
+
+# T151: a texture's pixels, decompressed; when baking, the lossless PNG it was imported from
+# (a bake is compressed once, from the source, never from an already compressed import).
+func src_image(t: Texture2D) -> Image:
+	var img: Image = null
+	if baking and t.resource_path != "":
+		img = Image.load_from_file(ProjectSettings.globalize_path(t.resource_path))
+	if img == null:
+		img = t.get_image()
+	if img != null and img.is_compressed():
+		img.decompress()
+	return img
 
 
 func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i tile to stand on
@@ -900,7 +939,7 @@ func release_cache() -> void:
 	var cache: Dictionary = game.theme["tex"]
 	for k: String in cache.keys():
 		var t = cache[k]
-		if t != null and (t as Texture2D).get_reference_count() <= 2:    # the cache's and t's
+		if t != null and t.get_reference_count() <= 2:    # the cache's and t's (T151: a cast `as` holds a third: nothing was released)
 			cache.erase(k)
 
 
@@ -1972,22 +2011,39 @@ func build_splat() -> void:
 	game.splat_mat.set_shader_parameter("map_size", Vector2(game.map_w, game.map_h))
 	var relief: Dictionary = cfg.get("relief", {})
 	var rigid: Array = cfg.get("rigid", [])
-	# One Texture2DArray holds every ground (phone browsers' WebGL ran out of
-	# samplers with one sampler2D per ground): RGBA8, 384 px, mipmapped. Water
-	# and unused slots repeat layer 0 and are never sampled.
-	var layers: Array[Image] = []
 	var info := PackedVector4Array()
 	for i in SPLAT_MAX:
 		var gname: String = game.ground_names[i] if i < game.ground_names.size() else ""
 		info.append(Vector4(game.ground_spans[i] if gname != "" else 1.0, float(relief.get(gname, 0.3)),
 			1.0 if gname in rigid else 0.0, 1.0 if gname == "water" else 0.0))
+	# T151: a map's bake (tools/gen_baked.gd: VRAM-compressed, an eighth of RGBA8) when it holds these grounds
+	var grounds: TextureLayered = null     # an imported bake is a CompressedTexture2DArray, not a Texture2DArray
+	var bk: Dictionary = Baked.GROUNDS.get(game.map_id, {})
+	if not baking and PackedStringArray(bk.get("names", [])) == PackedStringArray(game.ground_names) and ResourceLoader.exists(bk.get("path", "")):
+		grounds = load(bk["path"]) as TextureLayered
+	if grounds == null:
+		var made := Texture2DArray.new()
+		made.create_from_images(splat_layers())
+		grounds = made
+	game.splat_mat.set_shader_parameter("grounds", grounds)
+	game.splat_mat.set_shader_parameter("mat_info", info)
+	for k in ["warp", "warp_large", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow", "shore_calm", "shore_warp"]:
+		if cfg.has(k):
+			game.splat_mat.set_shader_parameter(k, float(cfg[k]))
+
+
+# One Texture2DArray holds every ground (phone browsers' WebGL ran out of
+# samplers with one sampler2D per ground): RGBA8, 384 px, mipmapped. Water
+# and unused slots repeat layer 0 and are never sampled. T151: also what gen_baked.gd bakes.
+func splat_layers() -> Array[Image]:
+	var layers: Array[Image] = []
+	for i in SPLAT_MAX:
+		var gname: String = game.ground_names[i] if i < game.ground_names.size() else ""
 		var img: Image = null
 		if gname != "" and gname != "water":
 			var t := game.ttex(gname)
 			if t != null:
-				img = t.get_image()
-				if img != null and img.is_compressed():
-					img.decompress()
+				img = src_image(t)
 		if img != null and not img.is_compressed():
 			img = img.duplicate()
 			img.clear_mipmaps()
@@ -2008,13 +2064,7 @@ func build_splat() -> void:
 	for i in layers.size():
 		if layers[i] == null:
 			layers[i] = fallback
-	var grounds := Texture2DArray.new()
-	grounds.create_from_images(layers)
-	game.splat_mat.set_shader_parameter("grounds", grounds)
-	game.splat_mat.set_shader_parameter("mat_info", info)
-	for k in ["warp", "warp_large", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow", "shore_calm", "shore_warp"]:
-		if cfg.has(k):
-			game.splat_mat.set_shader_parameter(k, float(cfg[k]))
+	return layers
 
 
 # True for water tiles out of reach of any shore (the ground pass can skip them).

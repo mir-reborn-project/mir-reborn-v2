@@ -33,11 +33,9 @@ func list_pngs(dir: String) -> void:
 		elif f.ends_with(".png"):
 			pngs.append(dir + f)
 func tex_bytes(t: Texture) -> int:
-	if t is Texture2DArray:
-		var n := 0
-		for i in (t as Texture2DArray).get_layers():
-			n += (t as Texture2DArray).get_layer_data(i).get_data_size()
-		return n
+	if t is TextureLayered:    # T151: from its format (a bake, a CompressedTexture2DArray, reads its layers back decompressed)
+		var tl := t as TextureLayered
+		return Image.create_empty(tl.get_width(), tl.get_height(), tl.has_mipmaps(), tl.get_format()).get_data_size() * tl.get_layers()
 	var img := (t as Texture2D).get_image() if t is Texture2D else null
 	return img.get_data_size() if img != null else 0
 # Who loads a texture, from its path.
@@ -52,6 +50,8 @@ func loader_of(path: String) -> String:
 		"tiles":
 			if parts.size() < 3:
 				return "tiles/"
+			if parts[1] == "baked":    # T151: tools/gen_baked.gd's ground arrays and atlases
+				return "baked " + f.get_basename().split("_")[-1]
 			for k in ["prop_", "decal_", "glow_", "shadow_"]:
 				if f.begins_with(k):
 					return "load_theme %s %s" % [parts[1], k.trim_suffix("_")]

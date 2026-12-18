@@ -4,6 +4,7 @@ fox_sprites/
 *.import
 !ui/*.import
 !tiles/palette_lut.png.import
+!tiles/baked/*_grounds.png.import
 *.uid
 tools/.cache/
 __pycache__/

@@ -23,19 +23,24 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T147, the Deep Runs falling to their way down) has a green
-  CI check, then merge it (never merge a red one). Its sheet is `tools/mockups/t147_slope.png` (draft 2, after the
-  Surveyor's REVISE). Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on
-  `main`, then install the APK from the `dev` release) and play the dungeons again from a new save for ten minutes, using
-  the dev menu to reach anything far away. The Deep Runs now fall 5 m from `<` to `>`: the walls step down the ramps,
-  but the fall itself barely shows (~2 px a tile). Dev menu → Go → "Gym: Slope" is the 2 m ramp tried first. Say in your
-  notes: heights on every floor (a card), or v0.2.
-- **Model:** top model
+- **Before starting:** check that this session's pull request (the Gate 16b review) has a green CI check, then merge
+  it (never merge a red one); it changes only `.md` files and `tools/session.py`, so it may have no check: then merge
+  it. The review wrote five cards from your answers: T154 (the Deep Runs flat again) and T157 (Salt Charm's Catherine
+  wheel) on the main line, T155 then T156 (the sailors' Leap clip, then the leaps) and T158 (Cleave's lingering marks)
+  beside it. T155 and T157 are art cards: each asks you "Is this the target?" before its first draft.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Gate 16b review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T154 The Deep Runs flat again (the Deep Runs lose T147's fall; heights wait for v0.2, `gym_slope` kept as their test map). One task, then open a pull request and stop.
 
-- **Side cards that may start now:** none.
+- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
+  - T155, model top model (T156 follows it once it is merged):
+
+    > Read PLAN.md and do the side card T155 The sailors' Leap clip (a Leap clip rendered for Bones' set, the sailors' frames when they leap). One task, then open a pull request and stop.
+
+  - T158, model Sonnet:
+
+    > Read PLAN.md and do the side card T158 Cleave's power move: marks that linger (each strike of Cleave's power move leaves its crimson flash about half a second; Cinder Step and the drift salt end the step). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -209,7 +214,10 @@ fixes (T108–T114, T113b), Gate 13d and its fixes (T117–T120), the
 dungeons going down (T70–T73, and T107, carried on as T107b), Gate
 14's line, Gate 14's note, the skills (T121–T127), Gate 15's line, Gate
 15's note and fixes (T139, T140, T139b), the dungeons rebuilt (T132–T138,
-T141, T107b–T107d) and Gate 16's line are in `PLAN_ARCHIVE.md`.
+T141, T107b–T107d), Gate 16's line, the dungeons' character (T142–T148),
+Cleave's half second (T153), every character at 2x (T149–T150c), the
+Saltbinder's charm and the pool (T152) and Gate 16b's line are in
+`PLAN_ARCHIVE.md`.
 T31 (forge glow) is a tweak: the owner sets the light in the dev menu
 (Lights tab) and pastes the Copy lines into a tweak session. T32 (people
 at home) waits in Later until after the slice (owner, Gate 8).
@@ -218,35 +226,13 @@ The order below is the queue. Each card's file holds its status (`python3 tools/
 them); the ticks here are written from the card files by `session.py finish` and `check --fix`. The latest
 gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 
-### The dungeons' character (owner, Gate 16)
+### Gate 16b's fixes (owner, Gate 16b)
 
-Shared rules: [`group_dungeons_character.md`](plan/cards/group_dungeons_character.md)
-
-- [x] **T142** Each floor its own shape
-- [x] **T143** Set pieces in the Warrens' runs
-- [x] **T144** Set pieces in the Hollow Deep
-- [x] **T145** More landmark rooms
-- [x] **T146** Light and mood below ground
-- [x] **T147** A floor that falls to its way down (a test)
-- [x] **T148** The sailors leap at your target
-
-### Cleave's half second (owner request, 2026-12-15)
-
-- [x] **T153** Cleave's power move: the second strike half a second later
-
-### Every character at 2x (owner, Gate 16)
-
-Shared rules: [`group_characters_2x.md`](plan/cards/group_characters_2x.md)
-
-- [x] **T149** The townsfolk, monsters and animals at 2x
-- [x] **T150a** The Sellsword at 2x, and the weapons
-- [x] **T150b** The Ashcaller at 2x
-- [x] **T150c** The Saltbinder at 2x
-- [ ] **GATE 16b** the owner plays the dungeons again from a new save
-
-### The Saltbinder's charm and the pool (owner request, 2026-12-15)
-
-- [x] **T152** Salt Charm's power move flung round in a spin; the pool's landing ends the walk
+- [ ] **T154** The Deep Runs flat again
+- [ ] **T155** The sailors' Leap clip
+- [ ] **T156** The sailors leap so it shows
+- [ ] **T157** Salt Charm's power move: a Catherine wheel of salt
+- [ ] **T158** Cleave's power move: marks that linger
 
 ### The river valley and the mill (owner request, 2026-12-04)
 

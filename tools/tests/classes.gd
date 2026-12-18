@@ -379,6 +379,7 @@ func _process(delta: float) -> bool:
 	_t123(spot)
 	_t139b_stair()
 	_t148(spot)
+	_t155()
 	_t152_start(0)
 	step = 2
 	return false
@@ -699,6 +700,22 @@ func _t148(_spot: Vector2i) -> void:
 	g.clear_thralls()
 	g.monsters.erase(foe)
 
+
+
+# T155: the sailors' Leap clip is in Bones' set in all eight directions; Barrow Bones' rare set has none (only the
+# sailors leap).
+func _t155() -> void:
+	var missing: Array = []
+	var rare: Array = []
+	for d in ["000", "045", "090", "135", "180", "225", "270", "315"]:
+		if g.sprite_meta("skeleton", "Leap", d) == null or g.get_tex("skeleton", "Leap", d) == null:
+			missing.append(d)
+		if g.sprite_meta("skeleton_rare", "Leap", d) != null:
+			rare.append(d)
+	check(missing.is_empty(), "T155: Bones' set has Leap_000-Leap_315 (missing %s)" % ", ".join(missing))
+	check(rare.is_empty(), "T155: skeleton_rare has no Leap (has %s)" % ", ".join(rare))
+	var meta = g.sprite_meta("skeleton", "Leap", "045")
+	check(meta != null and int(meta[2]) == 8, "T155: the Leap is 8 frames")
 
 func _t139b_stair() -> void:
 	g.inv.hero_class = "saltbinder"

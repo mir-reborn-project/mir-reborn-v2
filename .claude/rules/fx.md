@@ -112,3 +112,10 @@ here, not to CLAUDE.md.
   barrier holds. The Training panel (`train_ui.gd`) shows each lesson's rune: an ability's in the HUD's ring at 56 px, a
   passive's at 44 (passives never go on the HUD); `render_icons.py` `PASSIVE_ICONS` are the nine passives' runes.
 - T158: Cleave's and Reaper's power move marks each foe (both strikes) with `flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)` (a `hold` argument, ~0.5 s all told); a normal Cleave keeps 0.18 s; Reaper's power bolt holds 0.5 s. `step_to` and the drift salt kill `step_tw`.
+- T157: Salt Charm's power move, a Catherine wheel of salt (`render_fx.py` `SPIN`; `wheel_grains`, `wheel_light`, `wheel_solid`,
+  `burst_light`; `--t157-target` the target's grey shapes): `fx_salt_wheel` (4 x 4 of 360 x 300, his feet at `WHEEL_FOOT`;
+  rows 0-1 light, 2-3 pale turquoise salt, `WHEEL_SALT`) and `fx_salt_burst` (4 x 2 of 304 x 224 at half size, `BURST_FOOT`,
+  `BURST_STORED`). `fx.gd` `salt_spin` calls `salt_wheel` (light in `glow`, salt among the actors just in front of him, 8 frames
+  over `SPIN_TIME`, scaled 0.94-1.04), the crystals leave its rim (`WHEEL_RIM`), and at the end the burst (frames 0-4 in 0.3 s,
+  5-7 in 0.3 s), a flash 2.6x at his feet and `SALT_TURQ` grit; `wheeled` counts the two power-colour parts. `main.gd`: a spin
+  ends a swing under way (`hero_cast`) and `decide_hero_action` holds the next until `spin_from` clears.

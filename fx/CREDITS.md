@@ -30,6 +30,10 @@ same size and frame count.
   heaved slabs and grit, then the cracks alone as light), `fx_ash_burst` (8, a man's height of ash, volume noise and
   flakes, billowing out), `fx_salt_glyph` (the first Tithe glyph written in salt grains, standing; under it its strokes as
   light) and `fx_crust` (a crust of salt grains and crystals, mapped on the marked foe): the physical layer, lit by the sun.
+- Salt Charm's power move (T157): `fx_salt_wheel` (8 frames through his turn: rows 0-1 the light of two arms of salt
+  winding out from his hands, rows 2-3 their pale turquoise grains streaked along their flight with their shadows) and
+  `fx_salt_burst` (8 frames at half size: a low wave of light rolling out over the floor and dying, volume noise through
+  T118's flame shader in white): rendered in Blender, no outside source.
 
 - The statuses' (T127): `fx_coats` (four 128 px cells mapped over the foe's own frame, row 0 solid and row 1 its light:
   poison's wet film, scorch's char cracked over embers, chill's rime of needles and hoar, the frozen ice; voronoi plates

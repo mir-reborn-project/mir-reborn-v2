@@ -1,1 +1,0 @@
-| 2026-12-18 | Owner request: the power aura's cards (T159, T160) | DONE | ~30 | no check (.md only) | Wrote T159 (a rim of the power colour on the ready hero) and T160 (the trails: burnt steps, crimson lightning, brine and salt), placed before Gate 17. |

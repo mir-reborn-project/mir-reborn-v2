@@ -23,24 +23,13 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (the Gate 16b review) has a green CI check, then merge
-  it (never merge a red one); it changes only `.md` files and `tools/session.py`, so it may have no check: then merge
-  it. The review wrote five cards from your answers: T154 (the Deep Runs flat again) and T157 (Salt Charm's Catherine
-  wheel) on the main line, T155 then T156 (the sailors' Leap clip, then the leaps) and T158 (Cleave's lingering marks)
-  beside it. T155 and T157 are art cards: each asks you "Is this the target?" before its first draft.
-- **Model:** Sonnet
+- **Before starting:** check that this session's pull request (T157, Salt Charm's Catherine wheel) has a green CI check,
+  then merge it (never merge a red one). Your "All his salt" (the charm's shards and Salt Circle pale turquoise too) is a
+  Parking lot line for Gate 17. No side card is open.
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T154 The Deep Runs flat again (the Deep Runs lose T147's fall; heights wait for v0.2, `gym_slope` kept as their test map). One task, then open a pull request and stop.
-
-- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
-  - T155, model top model (T156 follows it once it is merged):
-
-    > Read PLAN.md and do the side card T155 The sailors' Leap clip (a Leap clip rendered for Bones' set, the sailors' frames when they leap). One task, then open a pull request and stop.
-
-  - T158, model Sonnet:
-
-    > Read PLAN.md and do the side card T158 Cleave's power move: marks that linger (each strike of Cleave's power move leaves its crimson flash about half a second; Cinder Step and the drift salt end the step). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T151 Room in Saltmere for the valley and the mill (Saltmere's areas at or under 80 MB on a 2400×1080 phone, before the valley adds to them). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -229,10 +218,10 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 ### Gate 16b's fixes (owner, Gate 16b)
 
 - [x] **T154** The Deep Runs flat again
-- [ ] **T155** The sailors' Leap clip
-- [ ] **T156** The sailors leap so it shows
-- [ ] **T157** Salt Charm's power move: a Catherine wheel of salt
-- [ ] **T158** Cleave's power move: marks that linger
+- [x] **T155** The sailors' Leap clip
+- [x] **T156** The sailors leap so it shows
+- [x] **T157** Salt Charm's power move: a Catherine wheel of salt
+- [x] **T158** Cleave's power move: marks that linger
 
 ### The river valley and the mill (owner request, 2026-12-04)
 

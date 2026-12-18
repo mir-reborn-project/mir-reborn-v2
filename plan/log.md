@@ -32,6 +32,9 @@ Cleared at Gate 16b. Its lines went to cards or Later, or were closed:
   - T146's two duplicated lines: once each, above.
 
 Since Gate 16b:
+- Owner (T157's target, "All his salt"): the Saltbinder's other salt pale turquoise too: fx_shards and fx_salt_ring (perhaps fx_salt_glyph and fx_crust) re-rendered with render_fx.py's WHEEL_SALT.
+- tools/tests/fx.gd: its foes are set to 100000 HP without maxhp, so their HP bars stretch across every shot (T157's scratch shots set both).
+- Quartermaster (run 584): Saltmere's areas WARN on a phone, ~84-93 MB of 100 (unchanged by T157).
 
 ## Log
 
@@ -39,6 +42,10 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-18 | T157 Salt Charm's power move: a Catherine wheel of salt | DONE | ~108 of 80 | run 584 green | Salt Charm's power move now a rendered Catherine wheel of pale turquoise salt (fx_salt_wheel) and a deep-blue burst with a flash (fx_salt_burst), the spin holding any swing; target approved with turquoise salt, art lead REVISE on draft 1 and PASS on draft 2, owner: "Yes, render it"; Quartermaster run 584 recorded (no texture growth: the strips load only on a Saltbinder's cast); 108 calls against 80 (draft rounds and CI waits). |
+| 2026-12-18 | T158 Cleave's power move: marks that linger (side card) | DONE | ~25 of 25 | pending | Power move marks (both strikes) hold ~0.5 s via flash's new hold arg; Reaper bolt 0.5 s; step_to and drift salt kill step_tw. fx, classes, power tests pass locally. The image was not taken (the fx test wrote no sheet here). |
+| 2026-12-18 | T155 The sailors' Leap clip (side card) | DONE | ~64 of 70 | CI run 577 green | The Leap keyed by hand on Bones' set (render_chars.py LEAP_KEYS: crouch, spring, tuck, land; two-bone IK legs; every frame grounded), 8 frames x 8 directions at 2x, target approved, art check PASS, Weatherby PASS on draft 1, owner 'Yes, render the full set'; beyond the card's files, tools/tests/t155_shots.gd (the draft's in-game shots) and a one-line fix in pack_sprites.py (it no longer read sprites.gd since T150b wrote ':={'); the eight sheets add ~450 kB lossless. |
+| 2026-12-18 | Owner request: the power aura's cards (T159, T160) | DONE | ~30 | no check (.md only) | Wrote T159 (a rim of the power colour on the ready hero) and T160 (the trails: burnt steps, crimson lightning, brine and salt), placed before Gate 17. |
 | 2026-12-18 | GATE 16b | DONE | ~45 | No check (docs and tools/session.py only); no Godot run (no game code) | Top model; no play notes, so three rounds of tap questions: the floors and the 2x characters pass, heights wait for v0.2 with the Deep Runs flattened (T154), the sailors' leap gets a rendered Leap clip and fixed-size leaps (T155, T156), Salt Charm's power move a rendered Catherine wheel of salt (T157), Cleave's power move marks that linger (T158), the leash's walk home stays, a seams pass goes to Later after Gate 17, v0.1 not timed; usage since Gate 16: the art cards T143-T146 ~506 calls of 330, the code cards T142 and T147 ~140 of 130, the side cards T149-T153 ~283 of 235; the Parking lot cleared, T142-T153 and their Log rows archived, T107's stopped branch added to STALE. |
 | 2026-12-18 | T147 A floor that falls to its way down (a test) | DONE | ~66 of 70 | run 570 green (all 32 tests; locally too) | The Deep Runs fall 5 m from < to > (rooms flat, ramps between, walls in runs of 2 stepped on a ramp, gym_slope first): the stepped walls read, the fall itself does not (~2 px a tile); Surveyor REVISE fixed in draft 2. |
 | 2026-12-18 | T146 Light and mood below ground | DONE | ~84 of 70 | CI run 568 green (budget recorded: worst 307 draw calls, 72 MB) | The rendered iron sconce at every torch (owner: "Bigger", 2x; Weatherby REVISE on drafts 1 and 2, owner: "Render with fixes", filed HELD), a warm pool past full light round each flame, each floor's light its own, the way down lit, shimmer, drips, motes and mist (air.gd). |

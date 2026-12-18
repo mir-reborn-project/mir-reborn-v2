@@ -1855,6 +1855,8 @@ func decide_hero_action() -> void:
 			return
 		var d: Vector2i = m["pos"] - player
 		if cheb(d) <= 1:
+			if spin_from != "":   # T157: a spin cast on the way in turns all seven frames before the swing
+				return
 			facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
 			attacking = true
 			sound.play("swing")
@@ -2236,6 +2238,8 @@ func hero_cast(id: String, hits: Array, spin := false) -> void:
 	cast_clip = str(td.get("clip", "Cast")) if td is Dictionary else "Cast"
 	cast_t = (19.0 / ATTACK_FPS) if cast_clip == "Attack" else (7.0 / CAST_FPS)
 	spin_from = facing if spin and cast_clip == "Cast" else ""
+	if spin_from != "":   # T157: a spin ends a swing under way; decide_hero_action holds the next to the clip's end
+		attacking = false
 	anim = ""    # restart the clip even when it is already showing
 	hit_t = 0.0
 

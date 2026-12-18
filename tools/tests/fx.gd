@@ -28,6 +28,8 @@ const CASES := [
 	# T119: on the floor, so the burst shows; T152: flung round in a spin at foes 2-9 tiles away all round him
 	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(5, 0), Vector2i(3, -1), Vector2i(7, 8), Vector2i(2, 4), Vector2i(-4, 4),
 		Vector2i(-6, 0), Vector2i(-7, -1), Vector2i(-9, 2)], "Salt Charm, power move"],
+	# T157: cast while he fights a tapped foe beside him: the spin ends the swing and turns all seven frames before the next
+	["saltbinder", "salt_charm", ["marsh_rot"], 5, [Vector2i(1, 0), Vector2i(4, 3), Vector2i(-3, 2)], "Salt Charm, power move, beside a tapped foe"],
 	["saltbinder", "brine_mend", ["salt_circle"], 0, [], "Brine Mend, Salt Circle"],
 	["saltbinder", "bind_drowned", ["grasping_deep"], 5, [], "Drowned Captain, power move"],
 	# T119b: each power move beside its normal cast (the power colour only on the empowered cast)
@@ -74,6 +76,9 @@ var spin_to := ""              # the target's direction at the cast (main.gd spi
 var spun0 := 0                 # fx.spun (crystals thrown) at the cast
 var spin_n := 0                # foes within 10
 var spin_frames: Array = []    # the facing spin_facing gives on each of the Cast clip's 7 frames, read at the cast
+var wheeled0 := 0              # T157: fx.wheeled (the wheel's and the burst's light parts in the power colour) at the cast
+var spin_swung := false        # T157: a swing started while the spin lasted
+var spin_label := ""
 
 
 func _initialize() -> void:
@@ -119,7 +124,7 @@ func setup(c: Array) -> void:
 		m["hp"] = 100000
 		if g.attack_target == null:
 			g.attack_target = m
-	if c[1] == "salt_charm" and c[3] >= 5:   # T152: he stands to spin (a walk to the target ends the clip in a swing)
+	if c[1] == "salt_charm" and c[3] >= 5 and not (c[5] as String).ends_with("tapped foe"):   # T152: he stands to spin
 		g.attack_target = null
 
 
@@ -180,6 +185,8 @@ func check_spin() -> void:
 	check(spin_to != "" and clockwise and turn == 360 and seen.size() >= 2 and seen.back() == spin_to,
 		"Salt Charm, power move: on screen he turns clockwise once, ending on the target (%s from %s)" % [spin_seen, spin_to])
 	check(g.fx.spun - spun0 == spin_n, "Salt Charm, power move: a crystal to each foe (%d for %d)" % [g.fx.spun - spun0, spin_n])
+	check(g.fx.wheeled - wheeled0 == 2, "%s: the wheel and the burst, in the power colour (%d)" % [spin_label, g.fx.wheeled - wheeled0])
+	check(not spin_swung, "%s: no swing before the spin ends" % spin_label)
 
 
 func snap(label: String) -> void:
@@ -194,6 +201,8 @@ func _process(delta: float) -> bool:
 	if spin_watch:   # T152: every change of facing while the spin lasts
 		if spin_seen.is_empty() or spin_seen.back() != g.facing:
 			spin_seen.append(g.facing)
+		if g.attacking:
+			spin_swung = true
 		if g.spin_from == "":
 			spin_watch = false
 	if mark_at > 0.0 and t >= mark_at:   # T158: the crimson marks (glow sprites still lit) 0.4 s after each strike
@@ -241,10 +250,13 @@ func _process(delta: float) -> bool:
 			else:
 				again0 = g.fx.again
 				spun0 = g.fx.spun
+				wheeled0 = g.fx.wheeled
 				ok = g.use_ability(c[1])
 				if c[1] == "salt_charm" and c[3] >= 5:
 					spin_case = true
 					spin_watch = true
+					spin_swung = g.attacking   # hero_cast ended the swing under way
+					spin_label = c[5]
 					spin_seen = [g.facing]
 					spin_to = g.spin_from
 					spin_frames = []
@@ -269,6 +281,8 @@ func _process(delta: float) -> bool:
 			next_at = t + moments[1] - moments[0]
 		else:
 			var pw: int = maxi(pw_seen, powered(g.fx.glow) + powered(g.fx.ground))   # at either moment (a rush hits late)
+			if c[1] == "salt_charm" and c[3] < 5:   # T157: a normal charm has no wheel and no burst
+				check(g.fx.wheeled == wheeled0, "%s: no wheel, no burst" % c[5])
 			if c[3] >= 5:
 				check(pw > 0, "%s: in the power colour (%d parts)" % [c[5], pw])
 			else:

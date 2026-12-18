@@ -33,6 +33,7 @@ const TEX_PATH := {
 	"salt_glyph": "res://fx/fx_salt_glyph.png", "crust": "res://fx/fx_crust.png",
 	"coats": "res://fx/fx_coats.png", "venom": "res://fx/fx_venom.png",
 	"blood": "res://fx/fx_blood.png", "mote": "res://fx/fx_mote.png", "arc": "res://fx/fx_arc.png",
+	"salt_wheel": "res://fx/fx_salt_wheel.png", "salt_burst": "res://fx/fx_salt_burst.png",
 }
 var tex_loaded := {}
 
@@ -1032,11 +1033,21 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 
 # T152: Salt Charm's power move flung round in a spin (main.gd hero_cast turns the hero clockwise through his eight
 # directions over the Cast clip, SPIN_TIME): the Tithe ring under him, every rune lit, turns once with him, then holds
-# and fades; as his hand sweeps past each struck foe's direction a charm crystal flies from it to that foe and bursts
-# (the target full size, the rest at 0.6); at the spin's end salt grains are thrown out round him. The light parts
-# wear Tithe's power colour (addm); the shards and grains stay physical. `spun` counts the crystals (tools/tests/fx.gd).
+# and fades. T157 (owner, Gate 16b: "a cathrin wheel effect for the salt that spreads out"): a Catherine wheel of salt
+# turns with him (fx_salt_wheel: its light in glow, its pale turquoise salt among the actors, in front of him), spreading
+# as it turns; as his hand sweeps past each struck foe's direction a charm crystal leaves the wheel's rim for that foe
+# and bursts (the target full size, the rest at 0.6); at the spin's end a deep-blue burst rolls out over the floor to
+# 4 tiles (fx_salt_burst, played out then down as fx_fire_band is) with a flash at his feet and salt thrown out. The
+# light parts wear Tithe's power colour (addm); the salt stays physical. `spun` counts the crystals, `wheeled` the
+# wheel's and the burst's light parts made in the power colour (tools/tests/fx.gd).
 const SPIN_TIME := 0.5
+const WHEEL_FOOT := Vector2(180, 180)    # render_fx.py: his feet in fx_salt_wheel's 360 x 300 frames (4 x 4: light, salt)
+const WHEEL_RIM := Vector2(27.0, 270.0)  # the wheel's rim from his middle: px at the start, px a second (WHEEL_HUB, WHEEL_V)
+const BURST_FOOT := Vector2(152, 116)    # his feet in fx_salt_burst's 304 x 224 frames (4 x 2) ...
+const BURST_STORED := 0.5                # ... stored at half size
+const SALT_TURQ := Color(0.72, 0.94, 0.9)   # owner, T157's target: "Make the salt pale turquoise"
 var spun := 0
+var wheeled := 0
 func salt_spin(from: Vector2, hits: Array) -> void:
 	if hits.is_empty() or not (hits[0]["m"] is Dictionary):
 		return
@@ -1046,6 +1057,7 @@ func salt_spin(from: Vector2, hits: Array) -> void:
 	for k in 5:
 		angs.append(-PI / 2.0 + k * TAU / 5.0)
 	rune_ring(from, "tithe", 92.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.7, TAU, true, 1.0, SPIN_TIME)
+	salt_wheel(from, col)
 	var tgt := world(hits[0]["m"]) - from
 	var a0: float = float(game.spin_from) if game.spin_from != "" else rad_to_deg(atan2(tgt.x, -tgt.y))
 	for i in hits.size():
@@ -1057,18 +1069,61 @@ func salt_spin(from: Vector2, hits: Array) -> void:
 		var big := i == 0
 		later(at, func() -> void:
 			var p := world(m) + Vector2(0, -40)
-			var d := (p - from).normalized()
-			var hand := from + Vector2(d.x, d.y * FLAT) * 14.0 + Vector2(0, -60)
-			var hg := spr("glow", glow, hand, col)
+			var a := top_angle(p - from)
+			var rim := from + Vector2(cos(a), sin(a) * FLAT) * (WHEEL_RIM.x + WHEEL_RIM.y * at) + Vector2(0, -56)
+			var hg := spr("glow", glow, rim, col)
 			hg.scale = Vector2.ONE * 0.45
 			life(hg, 0.03, 0.06, 0.18)
 			spun += 1
-			leap(hand, p, false, col, core, big))
-	later(SPIN_TIME, func() -> void:   # the spin's end: salt thrown out round him
-		grit(from + Vector2(0, -50), 40, Color(0.93, 0.95, 0.97), Vector2(0, -1), 180.0)
+			leap(rim, p, false, col, core, big))
+	later(SPIN_TIME, func() -> void:   # the spin's end: the burst rolls out, a flash at his feet, salt thrown out
+		var b := spr("salt_burst", glow, from, col)
+		if power != "":
+			wheeled += 1
+		b.hframes = 4
+		b.vframes = 2
+		b.centered = false
+		b.offset = -BURST_FOOT
+		b.scale = Vector2.ONE / BURST_STORED
+		var bt := b.create_tween()
+		bt.tween_property(b, "frame", 4, 0.3)
+		bt.tween_property(b, "frame", 7, 0.3)
+		bt.tween_property(b, "modulate:a", 0.0, 0.15)
+		bt.tween_callback(b.queue_free)
+		flash(from + Vector2(0, -8), core, 2.6, 0.45, 0.1)   # bright at his feet (the art lead, draft 1)
+		grit(from + Vector2(0, -50), 40, SALT_TURQ, Vector2(0, -1), 180.0)
 		spray(glow, from + Vector2(0, -50), "spark", 30, {"col": col, "v0": 80.0, "v1": 220.0, "s0": 0.2, "s1": 0.45,
 				"life": 0.5, "gravity": Vector2(0, 60), "align": true})
-		light(from, 260.0, 0.9, col, 0.5))
+		light(from, 340.0, 1.3, col, 0.6))
+
+
+# T157: the wheel through his turn: its light (glow, additive) over its salt (among the actors, just in front of him),
+# stepping fx_salt_wheel's 8 frames over SPIN_TIME and scaled out a little as it spreads; the light fades as the turn
+# ends, the salt a little after (most of it has fallen by then).
+func salt_wheel(from: Vector2, col: Color) -> void:
+	var lit := spr("salt_wheel", glow, from, col)
+	if power != "":
+		wheeled += 1
+	var holder := Node2D.new()
+	holder.position = from + Vector2(0, 2)
+	game.actors.add_child(holder)
+	var salt := spr("salt_wheel", holder, Vector2(0, -2), Color.WHITE, false)
+	for s: Sprite2D in [lit, salt]:
+		s.hframes = 4
+		s.vframes = 4
+		s.centered = false
+		s.offset = -WHEEL_FOOT
+	salt.frame = 8
+	var turn := func(q: float) -> void:
+		var k := mini(int(q * 8.0), 7)
+		lit.frame = k
+		salt.frame = 8 + k
+		lit.scale = Vector2.ONE * lerpf(0.94, 1.04, q)
+		salt.scale = lit.scale
+	lit.create_tween().tween_method(turn, 0.0, 1.0, SPIN_TIME)
+	life(lit, 0.03, SPIN_TIME - 0.08, 0.25)
+	life(salt, 0.02, SPIN_TIME + 0.05, 0.35)
+	later(SPIN_TIME + 0.6, holder.queue_free)
 
 
 func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> void:

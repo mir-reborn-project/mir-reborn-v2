@@ -38,7 +38,6 @@ Since Gate 16b:
 - T151: the town and night plaza ~80.2 MB on a 2400x1080 phone (0.2 MB over the WARN line); the ground array's 384 px layers import at 512 (2 MB, not 1.1); the town's sheets kept in the dungeons are not in tex_cache (cleared each load): find their holder.
 - T151: tiles/baked/ (derived bakes) is not skipped by style_check.py and style_review.py; style_board.py's No row still names cave_mouth (gen_props.py regenerates it).
 - T115 (Surveyor): the province's thick `^` masses (the ridge, and the valley's crag bands where they meet it) draw black tops that read as holes; the rock kit's coming to the province should give them lids.
-- T115 (Surveyor): the province's thick `^` masses (the ridge, and the valley's crag bands where they meet it) draw black tops that read as holes; the rock kit's coming to the province should give them lids.
 
 ## Log
 

@@ -1134,7 +1134,7 @@ func load_map(id: String, at) -> void:
 # shadow starts behind its own feet and shows beside it.
 func shadow_xform(spr: Sprite2D) -> Transform2D:
 	var sc := spr.scale
-	return Transform2D(Vector2(sc.x, 0), Vector2(-sun.x, -sun.y) * sc.y, spr.position)
+	return Transform2D(Vector2(sc.x, 0), Vector2(-sun.x, -sun.y) * sc.y, spr.position + Vector2(0, float(spr.get_meta("lift", 0.0))))
 
 
 func shade_colour(a := 1.0) -> Color:
@@ -1308,6 +1308,9 @@ func update_npcs(delta: float) -> void:
 				loop = false
 			elif a == "Run":
 				fps = RUN_FPS
+			elif a == "Leap":      # T156: T155's 8 frames over the leap's time, once
+				fps = 8.0 / Crew.LEAP_TIME
+				loop = false
 		elif n["kind"] == "sentry":
 			n["shot_t"] -= delta
 			if not n["busy"] and n["shot_t"] <= 0.0:
@@ -1407,6 +1410,8 @@ func update_npcs(delta: float) -> void:
 				n["victim"] = null
 				n["shot_t"] = SENTRY_COOLDOWN
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP - float(n.get("lift", 0.0)))
+		if n["kind"] in Crew.KINDS:
+			spr.set_meta("lift", float(n.get("lift", 0.0)))      # T156: the crew's shadow stays on the floor
 
 
 # T58: places the map's "wildlife" ({kind: [tiles]}) after everything else, own RNG.
@@ -1550,6 +1555,8 @@ func wild_flee_goal(n: Dictionary, flies: bool) -> Vector2i:
 func update_thrall(n: Dictionary, delta: float) -> String:
 	var pos: Vector2i = n["pos"]
 	n["shot_t"] -= delta
+	if n.has("leap_t"):
+		return "Leap"
 	if n["busy"]:
 		return "Attack"
 	var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05

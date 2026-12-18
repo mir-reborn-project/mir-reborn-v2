@@ -17,10 +17,11 @@ extends RefCounted
 
 const Data := preload("res://data/talents.gd")
 const SkillData := preload("res://data/skills.gd")   # T121: the Captain's row
-const LEAP_RANGE := 3      # T148: sailors within this many tiles of the foe leap beside it
+const LEAP_RANGE := 6      # T156: sailors within this many tiles of the foe leap (T148: 3)
+const LEAP_TILES := 3      # T156: a leap's reach in tiles; one 4-6 tiles off leaps twice
 const LEAP_EVERY := 2.0    # s between leaps, so a flurry of strikes doesn't keep the crew in the air
-const LEAP_TIME := 0.35
-const LEAP_LIFT := 40.0
+const LEAP_TIME := 0.6     # T156 (owner, Gate 16b: "Hard to see"): the Leap clip's 8 frames play over this
+const LEAP_LIFT := 88.0    # a man's height on screen (the 1.83 m mannequin), whatever the leap's length
 const KINDS := ["captain", "sailor"]
 const MonsterTypes := preload("res://data/monster_types.gd")
 
@@ -231,6 +232,7 @@ func tick(delta: float) -> void:
 			if float(n["leap_t"]) <= 0.0:
 				n.erase("leap_t")
 				n["lift"] = 0.0
+				_land(n)
 	if list.is_empty():
 		return
 	refresh()
@@ -332,26 +334,68 @@ func leap_at(m: Dictionary) -> int:
 			n["face"] = game.dir_name(Vector2i(signi(dv.x), signi(dv.y)))
 			continue
 		var best := pos
-		var bd := 999
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				var t := mp + Vector2i(dx, dy)
-				if (dx != 0 or dy != 0) and game.tile_free(t) and game.cheb(t - pos) < bd:
-					bd = game.cheb(t - pos)
-					best = t
+		if game.cheb(mp - pos) <= LEAP_TILES:
+			best = _beside(mp, pos)
+		else:    # T156: 3 tiles toward the foe first (the free tile nearest that point), then beside it on landing
+			var step := Vector2(mp - pos)
+			var aim := Vector2(pos) + step / maxf(absf(step.x), absf(step.y)) * float(LEAP_TILES)
+			var bd := 999.0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var t := Vector2i(aim.round()) + Vector2i(dx, dy)
+					if t != pos and game.cheb(t - pos) <= LEAP_TILES and game.tile_free(t) and Vector2(t).distance_to(aim) < bd:
+						bd = Vector2(t).distance_to(aim)
+						best = t
+			if best != pos:
+				n["leap_foe"] = m
 		if best == pos:
 			continue
-		var d := Vector2(best - pos).length()
-		(n["path"] as Array).clear()
-		n["busy"] = false
-		n["victim"] = null
-		n["face"] = game.dir_name(Vector2i(signi(best.x - pos.x), signi(best.y - pos.y)))
-		n["pos"] = best
-		n["speed"] = d / LEAP_TIME
-		n["shot_t"] = LEAP_TIME
-		n["leap_t"] = LEAP_TIME
-		game.fx.smoke_puff(game.grid_to_screen(Vector2(best)), Color(0.6, 0.6, 0.55, 0.7), 0.8, 0.6)
+		_launch(n, best)
 		jumped += 1
 	if jumped > 0:
 		leap_cd = LEAP_EVERY
 	return jumped
+
+
+# T156: the free tile beside `foe_pos` nearest `from`; `from` itself if none.
+func _beside(foe_pos: Vector2i, from: Vector2i) -> Vector2i:
+	var best := from
+	var bd := 999
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var t := foe_pos + Vector2i(dx, dy)
+			if (dx != 0 or dy != 0) and game.tile_free(t) and game.cheb(t - from) < bd:
+				bd = game.cheb(t - from)
+				best = t
+	return best
+
+
+# T156: one leap of `n` to tile `to`: the Leap clip over LEAP_TIME, dust where he springs from and a bigger puff where he lands.
+func _launch(n: Dictionary, to: Vector2i) -> void:
+	var pos: Vector2i = n["pos"]
+	(n["path"] as Array).clear()
+	n["busy"] = false
+	n["victim"] = null
+	n["face"] = game.dir_name(Vector2i(signi(to.x - pos.x), signi(to.y - pos.y)))
+	n["pos"] = to
+	n["speed"] = Vector2(to - pos).length() / LEAP_TIME
+	n["shot_t"] = LEAP_TIME
+	n["leap_t"] = LEAP_TIME
+	n["anim_t"] = 0.0
+	game.fx.smoke_puff(game.grid_to_screen(Vector2(pos)), Color(0.6, 0.6, 0.55, 0.5), 0.5, 0.5)
+	game.fx.smoke_puff(game.grid_to_screen(Vector2(to)), Color(0.6, 0.6, 0.55, 0.7), 0.8, 0.6)
+
+
+# T156: a leap ends; one from afar leaps again onto the free tile beside its foe (or stays where he landed).
+func _land(n: Dictionary) -> void:
+	var foe = n.get("leap_foe")
+	n.erase("leap_foe")
+	if foe == null or not foe.get("alive", false):
+		return
+	var pos: Vector2i = n["pos"]
+	var fp: Vector2i = foe["pos"]
+	if game.cheb(fp - pos) <= 1:
+		return
+	var best := _beside(fp, pos)
+	if best != pos and game.cheb(best - pos) <= LEAP_TILES:
+		_launch(n, best)

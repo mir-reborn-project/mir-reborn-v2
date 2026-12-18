@@ -639,7 +639,7 @@ func _t139(spot: Vector2i) -> void:
 
 
 # T139b: he and the sailors that stood come down a stair (the Warrens' `>` to warrens_2), each keeping its HP.
-# T148: the sailors within 3 tiles of the foe the hero strikes leap beside it; farther ones, and the Captain, stay.
+# T148, T156: the sailors within 6 tiles of the foe the hero strikes leap (once within 3, twice from 4-6); farther ones, and the Captain, stay.
 func _t148(_spot: Vector2i) -> void:
 	var spot := Vector2i(-1, -1)    # the middle of an open 13x13 patch of the loaded map
 	for y in range(8, g.map_h - 8):
@@ -667,19 +667,22 @@ func _t148(_spot: Vector2i) -> void:
 	g.crew.call_captain(false)
 	g.crew.raise_sailor(false)
 	g.crew.raise_sailor(false)
+	g.crew.raise_sailor(false)
 	var cap = g.crew.captain()
 	var ft := ring_tile(spot, 2)
 	var foe: Dictionary = g.spawn_monster("fox", ft)
 	foe["hp"] = 100000
 	foe["engaged"] = false
-	var near_t := ring_tile(ft, 3)
-	var far_t := ring_tile(ft, 5)
-	check(not foe.is_empty() and near_t.x >= 0 and far_t.x >= 0, "T148: a fox with free tiles 3 and 5 from it")
+	var near_t := ring_tile(ft, 2)
+	var mid_t := ring_tile(ft, 5)
+	var far_t := ring_tile(ft, 8)
+	check(not foe.is_empty() and near_t.x >= 0 and far_t.x >= 0, "T148: a fox with free tiles 2, 5 and 8 from it")
 	var sl: Array = g.crew.sailors()
-	check(sl.size() == 2, "T148: two sailors up")
+	check(sl.size() == 3, "T148: three sailors up")
 	var near: Dictionary = sl[0]
-	var far: Dictionary = sl[1]
-	for pair: Array in [[near, near_t], [far, far_t]]:
+	var mid: Dictionary = sl[1]
+	var far: Dictionary = sl[2]
+	for pair: Array in [[near, near_t], [mid, mid_t], [far, far_t]]:
 		pair[0]["pos"] = pair[1]
 		pair[0]["draw"] = Vector2(pair[1])
 		(pair[0]["path"] as Array).clear()
@@ -687,11 +690,29 @@ func _t148(_spot: Vector2i) -> void:
 	g.crew.leap_cd = 0.0
 	g.attack_target = foe
 	g.hero_hit_monster()
-	check(g.cheb(near["pos"] - foe["pos"]) == 1, "T148: the sailor 3 tiles from the foe leaps beside it (dist %d)" % g.cheb(near["pos"] - foe["pos"]))
-	check(far["pos"] == far_t, "T148: the sailor 5 tiles off stays")
+	check(g.cheb(near["pos"] - foe["pos"]) == 1, "T148: the sailor 2 tiles from the foe leaps beside it (dist %d)" % g.cheb(near["pos"] - foe["pos"]))
+	check(far["pos"] == far_t, "T148: the sailor 8 tiles off stays")
+	check(mid.has("leap_t") and g.cheb(mid["pos"] - mid_t) == 3, "T156: the sailor 5 tiles off leaps 3 tiles first")
 	check(cap["pos"] == cap_at, "T148: the Captain does not move")
 	check(g.crew.leap_cd > 1.9, "T148: the crew's leap waits 2 s")
 	var landed: Vector2i = near["pos"]
+	var peak := 0.0
+	var clip := false
+	var shadow_ok := true
+	var mspr: Sprite2D = mid["spr"]
+	var second := false
+	for _i in 40:
+		g.update_npcs(0.05)
+		peak = maxf(peak, float(mid.get("lift", 0.0)))
+		clip = clip or (mid.has("leap_t") and mid["anim"] == "Leap")
+		var sh_y: float = g.shadow_xform(mspr).origin.y - g.GROUND_DROP
+		shadow_ok = shadow_ok and absf(sh_y - g.grid_to_screen(Vector2(mid["draw"])).y) < 2.0
+		second = second or (g.cheb(mid["pos"] - foe["pos"]) <= 1 and mid.has("leap_t"))
+	check(peak >= 80.0, "T156: the lift reaches a man's height (%.0f px)" % peak)
+	check(clip, "T156: the Leap clip plays in the air")
+	check(shadow_ok, "T156: the shadow stays on the floor")
+	check(second and g.cheb(mid["pos"] - foe["pos"]) == 1, "T156: the sailor 5 off ends beside the foe in a second leap")
+	g.crew.leap_cd = 1.5
 	near["pos"] = near_t
 	near["draw"] = Vector2(near_t)
 	near.erase("leap_t")

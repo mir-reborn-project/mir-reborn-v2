@@ -224,7 +224,7 @@ LANDMARKS = {
     "warrens_3": [{
         "id": "gallery", "name": "The Fallen Gallery", "out": (1, 0),
         "lore": "Scratched in the fallen stone: \"Dug for salt. Found it warm. Ran.\"",
-        "torches": [(5, 1), (20, 0)], "lights": [(6, 3, 300.0, 1.0), (14, 3, 280.0, 1.1), (12, 7, 260.0, 1.0)], "dress": {"beam": 1, "timber": 1},   # (T145: the collapse read faintly)
+        "torches": [(5, 1), (20, 0)], "lights": [(6, 3, 300.0, 1.3), (14, 3, 340.0, 1.5), (12, 7, 340.0, 1.5), (19, 2, 300.0, 1.4)], "dress": {"beam": 1, "timber": 1},   # (T145: the collapse read faintly)
         "rows": [
             "##########################",
             "#######.......#####.....##",

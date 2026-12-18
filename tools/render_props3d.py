@@ -4108,7 +4108,7 @@ def coffer_open():
     lo = [min(p[i] for p in bp) for i in range(3)]
     hi = [max(p[i] for p in bp) for i in range(3)]
     box("hollow", ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] - 0.012), (hi[0] - lo[0] - 0.1, hi[1] - lo[1] - 0.08, 0.012),
-        flat_mat("inside", (0.02, 0.016, 0.014), 1.0), grp)
+        tinted_mat("inside", "weathered_brown_planks", (0.46, 0.36, 0.27), 0.9, stain=0.6, stain_scale=9), grp)   # (art check: flat)
 
 
 def digtools(seed):
@@ -4116,23 +4116,23 @@ def digtools(seed):
     on it, a stave bucket on its side and the stones picked out of the spoil: left mid-work."""
     root = prop_root("digtools", 0)
     rng, nrng = random.Random(seed * 53 + 31), np.random.default_rng(seed * 53 + 31)
-    earth_patch(root, rng, nrng, 0.95, (0.66, 0.58, 0.48))
-    spoil = tinted_mat("spoil", FLOOR_PHOTO, (0.6, 0.52, 0.42), 0.95, grey=0.4, stain=0.45, stain_scale=7)
-    mound("spoil", root, spoil, nrng, 0.66, 0.46, 0.8)
+    earth_patch(root, rng, nrng, 0.95, (0.9, 0.78, 0.62))
+    spoil = tinted_mat("spoil", FLOOR_PHOTO, (1.0, 0.86, 0.68), 0.95, grey=0.4, stain=0.45, stain_scale=7)
+    mound("spoil", root, spoil, nrng, 0.66, 0.62, 0.8)   # (Weatherby, draft 1: "too low and dark")
     wood = old_timber("haft", tint=(0.74, 0.62, 0.5), grey=0.2, stain=0.4, damp=0.15)
     iron = worn_iron("tooliron")
-    eye, d = Vector((0.08, 0.04, 0.36)), Vector((0.4, -0.32, 0.62)).normalized()     # the pick, its haft out to the right
-    beam("pickhaft", eye, eye + d * 0.9, 0.06, 0.055, wood, root, seed=seed * 3, bevel=0.008, jit=0.003)
+    eye, d = Vector((0.06, 0.02, 0.5)), Vector((0.22, -0.18, 0.95)).normalized()     # the pick, its haft out to the right
+    beam("pickhaft", eye, eye + d * 1.0, 0.06, 0.055, wood, root, seed=seed * 3, bevel=0.008, jit=0.003)
     up = Vector((0, 0, 1))
     h = (up - d * up.dot(d)).normalized()
     beam("pickhead", eye - h * 0.34 - d * 0.03, eye + h * 0.3 - d * 0.03, 0.08, 0.07, iron, root, seed=seed * 3 + 1, bevel=0.012, jit=0.006, cuts=3)
-    foot, top = Vector((-0.66, -0.4, 0.02)), Vector((-0.18, 0.02, 0.52))           # the shovel leant on the heap
+    foot, top = Vector((-0.62, -0.36, 0.02)), Vector((-0.34, -0.1, 0.62))           # the shovel leant on the heap
     a = (top - foot).normalized()
     beam("blade", foot, foot + a * 0.36, 0.3, 0.02, iron, root, seed=seed * 5, bevel=0.004, jit=0.004, cuts=2)
     beam("shaft", foot + a * 0.34, top + a * 0.42, 0.055, 0.05, wood, root, seed=seed * 5 + 1, bevel=0.007, jit=0.003)
     g = top + a * 0.42
     beam("grip", g - Vector((0.1, 0.07, 0)), g + Vector((0.1, 0.07, 0)), 0.045, 0.045, wood, root, seed=seed * 5 + 2, bevel=0.006, jit=0.002)
-    bk = sub_root("bucket", root, (0.5, 0.34, 0.2), (math.radians(90), 0, math.radians(35)))
+    bk = sub_root("bucket", root, (0.52, -0.3, 0.17), (0, 0, 0))   # (stood up beside the heap)
     lathe("staves", [(0.17, -0.17), (0.2, 0.17), (0.185, 0.17), (0.156, -0.15), (0.0, -0.15)], wood, bk, seg=18)
     for k, z in enumerate((-0.1, 0.1)):
         r = 0.185 + 0.03 * (z + 0.17) / 0.34
@@ -4148,10 +4148,10 @@ def smelter(seed):
     root = prop_root("smelter", 0)
     rng, nrng = random.Random(seed * 59 + 37), np.random.default_rng(seed * 59 + 37)
     earth_patch(root, rng, nrng, 1.15, (0.46, 0.4, 0.37))
-    st = dungeon_stone("smstone", (0.62, 0.54, 0.47))
-    burnt = dungeon_stone("smburnt", (0.26, 0.22, 0.2))
+    st = dungeon_stone("smstone", (1.05, 0.9, 0.76))
+    burnt = dungeon_stone("smburnt", (0.5, 0.42, 0.37))
     soot = flat_mat("soot", (0.018, 0.015, 0.013), 1.0)
-    slag = tinted_mat("slag", "rock_wall_08", (0.15, 0.13, 0.12), 0.3, grey=0.7, stain=0.4)
+    slag = tinted_mat("slag", "rock_wall_08", (0.24, 0.21, 0.2), 0.62, grey=0.7, stain=0.4)
     lathe("throat", [(0.0, 0.02), (0.5, 0.02), (0.44, 0.7), (0.24, 1.3), (0.0, 1.3)], soot, root, seg=20)
     front = -math.pi / 2                        # -y faces the camera
     for k in range(7):
@@ -4184,13 +4184,43 @@ def smelter(seed):
     rubble(root, rng, 14, 0.7, 1.1, (0.04, 0.1), mat=st)
 
 
+def bronze_wear(m):
+    """T145 (Weatherby, draft 2: "one smooth, even tone"): a bell's bronze worn as it hung: dark streaks run down from its
+    shoulder along its axis (object z: noise stretched along it) and fine pitting, both multiplied into the patina."""
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    src = b.inputs["Base Color"].links[0].from_socket
+    co = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (16.0, 16.0, 1.3)
+    nt.links.new(co.outputs["Object"], mp.inputs["Vector"])
+    out = src
+    for k, (vec, scale, p0, c0, p1, c1) in enumerate(((mp.outputs["Vector"], 2.5, 0.38, 0.3, 0.66, 1.2),
+                                                      (co.outputs["Object"], 70.0, 0.52, 0.5, 0.6, 1.05))):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, 6.0
+        nt.links.new(vec, n.inputs["Vector"])
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = p0, p1
+        r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (c0, c0, c0, 1), (c1, c1 * 0.97, c1 * 0.92, 1)
+        nt.links.new(n.outputs["Fac"], r.inputs["Fac"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        mix.inputs[0].default_value = 1.0
+        nt.links.new(out, mix.inputs[6])
+        nt.links.new(r.outputs["Color"], mix.inputs[7])
+        out = mix.outputs[2]
+    nt.links.new(out, b.inputs["Base Color"])
+    return m
+
+
 def bell(seed):
     """T145, the Sunken Nave's fallen bell: a bronze bell ~1.1 m high, green with verdigris, come down through the floor
     and lying on its side in a crater of broken, tilted flags, its mouth toward the camera; its oak headstock beside it."""
     root = prop_root("bell", 0)
     rng, nrng = random.Random(seed * 61 + 41), np.random.default_rng(seed * 61 + 41)
     earth_patch(root, rng, nrng, 1.15, (0.4, 0.42, 0.42))
-    soot = flat_mat("pit", (0.02, 0.022, 0.024), 1.0)
+    soot = tinted_mat("pit", "rock_wall_08", (0.16, 0.17, 0.17), 0.95, grey=0.6, stain=0.6, stain_scale=8)   # (art check: flat)
     cyl("pit", (0.0, 0.0, 0.004), 0.72, 0.008, soot, root, verts=24)
     flag = tinted_mat("flag", "rock_wall_08", (0.56, 0.58, 0.58), 0.95, grey=0.65, stain=0.5, stain_scale=6)
     for k in range(10):                         # the floor broken round it, its flags tipped into the hole
@@ -4198,7 +4228,7 @@ def bell(seed):
         r = rng.uniform(0.66, 0.86)
         rough_block("flag%d" % k, Vector((r * math.cos(a), r * math.sin(a), 0.03)), (rng.uniform(0.3, 0.46), rng.uniform(0.28, 0.4), 0.08), flag, root,
                     basis=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(rng.uniform(0.2, 0.45), 3, "Y"), seed=seed * 20 + k, bevel=0.015, jit=0.012, cuts=3)
-    bronze = patina_mat("bronze", (0.2, 0.105, 0.04), (0.09, 0.17, 0.13), rough=0.5, metal=0.6, scale=5.0)
+    bronze = bronze_wear(patina_mat("bronze", (0.15, 0.09, 0.045), (0.075, 0.1, 0.085), rough=0.62, metal=0.5, scale=5.0))   # (Weatherby, draft 1: duller)
     H = 1.08
     prof = [(0.47, 0.0), (0.52, 0.0), (0.515, 0.05), (0.44, 0.16), (0.37, 0.34), (0.335, 0.56), (0.32, 0.76), (0.31, 0.88), (0.25, 0.96),
             (0.13, 1.0), (0.0, 1.01), (0.0, 0.95), (0.22, 0.91), (0.27, 0.78), (0.285, 0.56), (0.32, 0.36), (0.39, 0.18), (0.45, 0.05), (0.47, 0.0)]
@@ -4213,6 +4243,13 @@ def bell(seed):
         beam("strap%d" % k, c - Vector((0.03, 0.005, 0)), c + Vector((0.03, 0.005, 0)), 0.25, 0.27, iron, root, seed=seed * 7 + k, bevel=0.004, jit=0.003)
     rubble(root, rng, 16, 0.6, 1.05, (0.04, 0.12), mat=flag)
     rubble(root, rng, 20, 0.5, 1.0, (0.015, 0.04), mat=salt_mat())
+    silt = tinted_mat("silt", FLOOR_PHOTO, (0.5, 0.5, 0.48), 0.95, grey=0.6, stain=0.5)     # (Weatherby: crust at its rim)
+    for k in range(14):
+        a = k * math.tau / 14
+        c = pose.matrix_basis @ Vector((0.53 * H * math.cos(a), 0.53 * H * math.sin(a), -0.47 * H))
+        if c.z > 0.02 and rng.random() < 0.8:
+            rough_block("silt%d" % k, c, (rng.uniform(0.06, 0.14), rng.uniform(0.04, 0.08), 0.025), silt, root,
+                        basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 70 + k, bevel=0.008, jit=0.008, cuts=2)
 
 
 def altar(seed, angle=-45):
@@ -4222,26 +4259,29 @@ def altar(seed, angle=-45):
     root = prop_root("altar", angle)
     rng, nrng = random.Random(seed * 67 + 43), np.random.default_rng(seed * 67 + 43)
     earth_patch(root, rng, nrng, 1.2, (0.42, 0.44, 0.44))
-    st = tinted_mat("altarstone", "rock_wall_08", (0.7, 0.72, 0.68), 0.95, grey=0.7, stain=0.5, stain_scale=5,
+    st = tinted_mat("altarstone", "rock_wall_08", (1.2, 1.22, 1.15), 0.95, grey=0.7, stain=0.5, stain_scale=5,
                     bands=((0.42, 0.0, (0.52, 0.56, 0.52), "mul", 0.05),))
-    rough_block("step", Vector((0.0, 0.0, 0.08)), (2.0, 1.14, 0.16), st, root, seed=seed * 3, bevel=0.03, jit=0.012, cuts=6)
-    rough_block("body", Vector((0.0, 0.04, 0.58)), (1.48, 0.74, 0.84), st, root, seed=seed * 3 + 1, bevel=0.03, jit=0.01, cuts=5)
-    rough_block("mensa", Vector((0.03, 0.02, 1.05)), (1.7, 0.92, 0.11), st, root, basis=Matrix.Rotation(0.025, 3, "Y"),
-                seed=seed * 3 + 2, bevel=0.03, jit=0.012, cuts=6)
+    rough_block("step", Vector((0.0, 0.0, 0.08)), (2.0, 1.14, 0.16), st, root, seed=seed * 3, bevel=0.05, jit=0.025, cuts=8)   # (Weatherby: not blocky)
+    rough_block("body", Vector((0.0, 0.04, 0.58)), (1.4, 0.7, 0.84), st, root, seed=seed * 3 + 1, bevel=0.06, jit=0.022, cuts=8)
+    for k, (cx, ln, tilt) in enumerate(((-0.46, 0.98, 0.03), (0.5, 0.86, -0.07))):     # the slab overhanging, split and sagged
+        rough_block("mensa%d" % k, Vector((cx, -0.04, 1.06 - 0.02 * k)), (ln, 1.02, 0.13), st, root,
+                    basis=Matrix.Rotation(tilt, 3, "Y") @ Matrix.Rotation(0.03, 3, "X"), seed=seed * 3 + 2 + k, bevel=0.045, jit=0.02, cuts=7)
+    rough_block("panel", Vector((0.0, 0.04 - 0.35 - 0.02, 0.6)), (0.9, 0.05, 0.5), st, root, seed=seed * 3 + 9, bevel=0.02, jit=0.012, cuts=4)
     groove = flat_mat("groove", (0.05, 0.055, 0.055), 1.0)
-    fy = 0.04 - 0.37 - 0.004                    # the front face (-y, toward the camera in both turns)
-    for sx, sz, lx, lz in ((0, 0.92, 1.18, 0.014), (0, 0.32, 1.18, 0.014), (-0.59, 0.62, 0.014, 0.6), (0.59, 0.62, 0.014, 0.6)):
+    fy = 0.04 - 0.35 - 0.048                    # the raised panel's face (-y, toward the camera in both turns)
+    for sx, sz, lx, lz in ((0, 0.82, 0.8, 0.02), (0, 0.38, 0.8, 0.02), (-0.4, 0.6, 0.02, 0.44), (0.4, 0.6, 0.02, 0.44)):
         box("panel", (sx, fy, sz), (lx, 0.01, lz), groove, root)
     for k in range(14):                         # a roundel cut in the panel, half worn away
         if rng.random() < 0.8:
             a = k * math.tau / 14
-            box("ring%d" % k, (0.2 * math.cos(a), fy, 0.62 + 0.2 * math.sin(a)), (0.09, 0.01, 0.014), groove, root).rotation_euler = (0, -a + math.pi / 2, 0)
+            box("ring%d" % k, (0.15 * math.cos(a), fy, 0.6 + 0.15 * math.sin(a)), (0.07, 0.01, 0.02), groove, root).rotation_euler = (0, -a + math.pi / 2, 0)
     salt = salt_mat()
-    for k in range(rng.randint(8, 12)):         # salt crusted where the water stood
-        rough_block("crust%d" % k, Vector((rng.uniform(-0.75, 0.75), rng.uniform(-0.38, 0.38), 1.115)), (rng.uniform(0.1, 0.3), rng.uniform(0.08, 0.22), 0.012),
+    tint_mat(salt, (0.5, 0.5, 0.48))           # (draft 1: full white read as paper)
+    for k in range(rng.randint(14, 20)):        # salt crusted where the water stood, in small crazed plates
+        rough_block("crust%d" % k, Vector((rng.uniform(-0.8, 0.8), rng.uniform(-0.42, 0.34), 1.13)), (rng.uniform(0.08, 0.22), rng.uniform(0.06, 0.16), 0.01),
                     salt, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 40 + k, bevel=0.003, jit=0.004, cuts=2)
     iron = worn_iron("candle")
-    stick = sub_root("stick", root, (0.6, 0.12, 1.1))
+    stick = sub_root("stick", root, (0.62, 0.1, 1.08))
     cyl("foot", (0, 0, 0.02), 0.09, 0.04, iron, stick, verts=12)
     cyl("stem", (0, 0, 0.27), 0.025, 0.5, iron, stick, verts=8)
     cyl("pan", (0, 0, 0.52), 0.08, 0.025, iron, stick, verts=12)

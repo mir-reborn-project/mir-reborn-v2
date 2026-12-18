@@ -23,16 +23,17 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (#254, T144 set pieces in the Hollow Deep) has a green CI
-  check, then merge it (never merge a red one). Its drafts are `tools/mockups/t144_draft1.png` to `t144_draft4.png` and
-  the full set `t144_final.png` (the owner's "One more round" on draft 2 and "Render with fixes" on draft 4; the Surveyor's
-  light points in the Nave and the Crypts wait for T146). It also fixes the thin "bars" on the dungeons' walls (`world.gd`).
+- **Before starting:** check that this session's pull request (#256, T145 more landmark rooms) has a green CI check, then
+  merge it (never merge a red one). Its sheets are `tools/mockups/t145_target.png` (the owner's "Yes"), `t145_layout1.png`
+  and `t145_layout2.png` (the Surveyor's REVISE, fixed), `t145_draft.png` and `t145_draft2.png` (Weatherby's REVISE twice,
+  fixed; the owner's "Yes") and the full set `t145_final.png`. The Root Fall's shaft of daylight is a warm light until
+  lights take a colour of their own (T146).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T145 More landmark rooms (at least two landmark rooms on every floor, nine more). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T146 Light and mood below ground (a rendered sconce and a warm pool at every torch, each floor's light its own, the way down lit). One task, then open a pull request and stop.
 
-- **Side cards that may start now:** none (T150b and T150c are done).
+- **Side cards that may start now:** none.
 
 ## How a session works
 
@@ -222,7 +223,7 @@ Shared rules: [`group_dungeons_character.md`](plan/cards/group_dungeons_characte
 - [x] **T142** Each floor its own shape
 - [x] **T143** Set pieces in the Warrens' runs
 - [x] **T144** Set pieces in the Hollow Deep
-- [ ] **T145** More landmark rooms
+- [x] **T145** More landmark rooms
 - [ ] **T146** Light and mood below ground
 - [ ] **T147** A floor that falls to its way down (a test)
 - [x] **T148** The sailors leap at your target

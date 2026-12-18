@@ -131,3 +131,14 @@ here, not to CLAUDE.md.
   Gotcha (T144): pieces that overlap took turns in front column by column, 2-px slivers of one over the other that read
   as "bars" and "poles"; `world.gd` `add_building(grid)` lays a generated floor's wall pieces on one 16-px screen grid,
   and `place_rocks` keeps a piece's `_` cells as its own (it sorts by its dressing's front). Shots `t144_shots.gd`.
+
+- More landmark rooms (T145): two or more on every floor (fourteen; `floors.gd` checks each floor and that an opened chest
+  shows open). `LANDMARKS` rooms may carry `pieces` (set pieces at their frames: `column` on a `_` tile, `pews_y3` on the
+  room's water), `door_piece` (`roots` or `lintel` over the 3-wide door; a lintel gets a torch) and `dress` {kind: n}
+  (timber, beam, slabs, niche in place of runs of 4 on its back walls, SET_DEEP of its floor in front), laid by
+  `landmark_pieces` after `set_pieces` (a dressing with no run of 4 prints `SHORT`, the floor unchanged); `turn: False` keeps
+  a room as drawn (pews have no x piece). One-offs (`render_props3d.py`, lit from above): `LM_PROPS` `T` digtools, `M`
+  smelter, `B` bell (props, solid) and `A` the altar (`altar2x1`/`altar1x2`, a structure); `coffer_open` (T137's coffer,
+  its lid thrown back) is swapped in by `landmarks.gd` `show_chest` while a chest is open. `RENDER_GREY=1` renders the
+  props as grey shapes for a target panel. Shots: `t137_shots.gd` with `NO_BANNER=1`, `LM_ONLY=<ids>`; the sheet
+  `tools/mockups/t145_final.png`.

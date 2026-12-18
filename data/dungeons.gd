@@ -427,7 +427,7 @@ const FLOORS := {
 		"spawns": {"x": "cinder_gnawer", "k": "gnawer"},
 		"elite_tiles": [Vector2i(136, 55)],
 		"torch_at": [Vector2i(31, 92), Vector2i(30, 107), Vector2i(134, 51), Vector2i(126, 56), Vector2i(33, 29), Vector2i(37, 29)],
-		"lights": [{"tile": Vector2i(33, 93), "lift": 40, "radius": 300.0, "strength": 1.0}, {"tile": Vector2i(33, 101), "lift": 40, "radius": 280.0, "strength": 1.1}, {"tile": Vector2i(37, 99), "lift": 40, "radius": 260.0, "strength": 1.0}, {"tile": Vector2i(131, 54), "lift": 40, "radius": 300.0, "strength": 1.2}],
+		"lights": [{"tile": Vector2i(33, 93), "lift": 40, "radius": 300.0, "strength": 1.3}, {"tile": Vector2i(33, 101), "lift": 40, "radius": 340.0, "strength": 1.5}, {"tile": Vector2i(37, 99), "lift": 40, "radius": 340.0, "strength": 1.5}, {"tile": Vector2i(32, 106), "lift": 40, "radius": 300.0, "strength": 1.4}, {"tile": Vector2i(131, 54), "lift": 40, "radius": 300.0, "strength": 1.2}],
 		"landmarks": [{"id": "gallery", "name": "The Fallen Gallery", "lore": "Scratched in the fallen stone: \"Dug for salt. Found it warm. Ran.\"", "rect": Rect2i(30, 87, 11, 26), "chests": [Vector2i(32, 93)], "roll": "warrens"}, {"id": "smelter", "name": "The Cold Smelter", "lore": "Cold for years. In the soot on its lip: \"Not salt. Not silver. It moved in the fire.\"", "rect": Rect2i(126, 51, 16, 12), "chests": [Vector2i(138, 56)], "roll": "warrens"}],
 		"gauntlet": {"kinds": ["cinder_gnawer", "gnawer"], "count": 10},
 		"portals": {

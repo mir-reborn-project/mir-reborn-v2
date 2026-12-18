@@ -473,6 +473,24 @@
   "note": "T136: the art lead REVISE on draft 1 (coffins boxy, slabs and bier bare, salt bright white blobs, the web a drawing, Crypts and Nave near black, ash and cinder floors a repeating grid), all fixed in draft 2 (web dropped), not reviewed again; the owner on draft 2: 'Yes, but drop coffins'. Art check at 32 samples: salt OUT flat 37%",
   "verdict": "HELD"
  },
+ "tiles/hollow/prop_altar1x2.png": {
+  "date": "2026-12-18",
+  "hash": "ef0a558d8257",
+  "note": "T145: art lead PASS on draft 2 (REVISE on draft 1: the dig, the altar); owner: Yes (target and draft 2)",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/prop_altar2x1.png": {
+  "date": "2026-12-18",
+  "hash": "52b48e791f21",
+  "note": "T145: art lead PASS on draft 2 (REVISE on draft 1: the dig, the altar); owner: Yes (target and draft 2)",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/prop_bell.png": {
+  "date": "2026-12-18",
+  "hash": "9fab0d246dc6",
+  "note": "T145: art lead REVISE on draft 2 (flat 41%: wear on the bronze), fixed in the full set (streaks, pitting, silt at the rim; flat 18%); owner: Yes",
+  "verdict": "PASS"
+ },
  "tiles/hollow/prop_bier1x2.png": {
   "date": "2026-12-15",
   "hash": "9ffdfd941262",
@@ -495,6 +513,12 @@
   "date": "2026-12-15",
   "hash": "13f575f6893a",
   "note": "T137: Weatherby PASS (a closed, domed, iron-banded chest of photographed wood, ~1 m, soft top light; minor: little damp or wear)",
+  "verdict": "PASS"
+ },
+ "tiles/hollow/prop_coffer_open.png": {
+  "date": "2026-12-18",
+  "hash": "2db22a44847e",
+  "note": "T145: art lead PASS on draft 2 (REVISE on draft 1: the dig, the altar); owner: Yes (target and draft 2)",
   "verdict": "PASS"
  },
  "tiles/hollow/prop_coffin1x2.png": {
@@ -1787,6 +1811,18 @@
   "note": "T137: Weatherby PASS (a closed, domed, iron-banded chest of photographed wood, ~1 m, soft top light; minor: little damp or wear)",
   "verdict": "PASS"
  },
+ "tiles/warrens/prop_coffer_open.png": {
+  "date": "2026-12-18",
+  "hash": "3ec877296ac4",
+  "note": "T145: art lead PASS on draft 2 (REVISE on draft 1: the dig, the altar); owner: Yes (target and draft 2)",
+  "verdict": "PASS"
+ },
+ "tiles/warrens/prop_digtools.png": {
+  "date": "2026-12-18",
+  "hash": "b7c7c31dcc33",
+  "note": "T145: art lead PASS on draft 2 (REVISE on draft 1: the dig, the altar); owner: Yes (target and draft 2)",
+  "verdict": "PASS"
+ },
  "tiles/warrens/prop_fallen.png": {
   "date": "2026-12-15",
   "hash": "f0607977941e",
@@ -1798,6 +1834,12 @@
   "hash": "d27891cef2f5",
   "note": "T136: the art lead REVISE on draft 1 (coffins boxy, slabs and bier bare, salt bright white blobs, the web a drawing, Crypts and Nave near black, ash and cinder floors a repeating grid), all fixed in draft 2 (web dropped), not reviewed again; the owner on draft 2: 'Yes, but drop coffins'. Art check at 32 samples: salt OUT flat 37%",
   "verdict": "HELD"
+ },
+ "tiles/warrens/prop_smelter.png": {
+  "date": "2026-12-18",
+  "hash": "6ed0e2af72f1",
+  "note": "T145: art lead PASS on draft 2 (REVISE on draft 1: the dig, the altar); owner: Yes (target and draft 2)",
+  "verdict": "PASS"
  },
  "tiles/warrens/rock_dwall_warrens_beam_x4.png": {
   "date": "2026-12-17",

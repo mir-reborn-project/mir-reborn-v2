@@ -881,7 +881,8 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) ->
 # T141: Cleave's power move strikes again 0.5 s after the cast (main.gd tick_strikes). Owner, 2026-12-18 ("Cleave
 # still doesn't do a second animation"): the second strike is a second swing, Cleave's whole effect again from where
 # the hero stands, in the power colour: the crimson sweep, the half ring (Reaper: the full turn, the ring, the column
-# and the thunder), each live foe's crimson mark (held ~0.5 s, T158; counted in `again`).
+# and the thunder), each live foe's crimson mark (held ~0.5 s, T158; counted in `again`). With no foe left alive
+# (owner: "Always swing twice, just for show") it swings the way he faces, marking nothing.
 func strike_again(hits: Array) -> void:
 	var from: Vector2 = game.grid_to_screen(game.draw_grid)
 	power = POWER_OF["cleave"]

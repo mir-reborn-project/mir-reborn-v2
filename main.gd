@@ -2157,7 +2157,8 @@ func spin_hits(hits: Array, reach: int) -> Array:
 # still live: each strike its own roll with the power move's crit, its own floater, its stones once, Deep Cut's bleed.
 # Owner, 2026-12-18 ("Cleave still doesn't do a second animation"): each later strike is a second swing, the hero's
 # Attack clip again (not while he walks) and Cleave's whole effect again (fx.strike_again: the sweep, the runes, the
-# marks, Reaper's turn and thunder).
+# marks, Reaper's turn and thunder). Owner, the same day: "Always swing twice, just for show": it swings even when
+# the first strike killed every foe it struck (no foe left: no damage and no marks; he keeps his facing).
 # One cast: mana, cooldown, training and the Fury stacks were counted by use_ability. Dropped if the hero dies.
 func tick_strikes(delta: float) -> void:
 	if hero_dead:
@@ -2171,10 +2172,9 @@ func tick_strikes(delta: float) -> void:
 		for f: Array in s["foes"]:
 			if f[0]["alive"]:
 				live.append({"m": f[0]})
-		if not live.is_empty():
-			if not moving:
-				hero_cast(str(s["id"]), live)
-			fx.strike_again(live)
+		if not moving:
+			hero_cast(str(s["id"]), live)
+		fx.strike_again(live)
 		for f: Array in s["foes"]:
 			var m: Dictionary = f[0]
 			if not m["alive"]:
@@ -2239,7 +2239,7 @@ func rekindle() -> void:
 func hero_cast(id: String, hits: Array, spin := false) -> void:
 	if hero_dead:
 		return
-	var h0 = hits[0]
+	var h0 = hits[0] if not hits.is_empty() else null   # none: Cleave's second swing for show, his facing kept
 	if h0 is Dictionary and h0.has("m") and h0["m"] is Dictionary and h0["m"].has("pos"):
 		var d: Vector2i = h0["m"]["pos"] - player
 		if d != Vector2i.ZERO:

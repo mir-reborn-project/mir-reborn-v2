@@ -60,6 +60,23 @@ func strikes() -> void:
 	check(crits >= 100 and crits <= 140, "power strikes crit 25-35%% of 400 (%d)" % crits)
 	check(over == 0, "no power strike doubled by Fury (%d over a roll's top)" % over)
 	check(g.strikes_due.is_empty(), "no strike left pending")
+# Owner, 2026-12-18: "Always swing twice, just for show": a power Cleave that kills the only foe it strikes still
+# swings again (the Attack clip starts over) when its second strike falls.
+func swing_on_dead() -> void:
+	var m: Dictionary = g.monsters[1]
+	m["alive"] = true
+	m["hp"] = 1
+	m["pos"] = g.player + Vector2i(1, 0)
+	m["stun_t"] = 99.0
+	g.abilities.cd.clear()
+	g.abilities.power = 5
+	g.hero_mp = 100
+	g.use_ability("cleave")
+	var dead: bool = not m["alive"]
+	g.cast_t = 0.0   # the first swing's clip over
+	g.tick_strikes(0.6)
+	check(dead and g.cast_clip == "Attack" and g.cast_t > 0.5 and g.strikes_due.is_empty(),
+		"a power Cleave that killed its foe still swings twice (dead %s, %s, %.2f s of the clip left)" % [dead, g.cast_clip, g.cast_t])
 func _process(delta: float) -> bool:
 	t += delta
 	if step == 2:   # T141: wait for the power move's second strike
@@ -111,6 +128,7 @@ func later_checks() -> void:
 	var both := 100000 - int(foe["hp"])
 	check(both > first, "the second strike hits the same foe (%d then %d)" % [first, both - first])
 	strikes()
+	swing_on_dead()
 	g.skills.teach(["sunder"])   # the "about double" check: Sunder's power move is still doubled
 	g.skills.mark("sunder")
 	g.abilities.power = 0

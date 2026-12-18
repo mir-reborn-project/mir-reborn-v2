@@ -438,7 +438,7 @@ FLOORS = [
         "up_name": "Saltmere", "down_name": "Down",
     },
     {   # floor 2: tangled runs, side dens, ember vents
-        "id": "warrens_2", "name": "The Deep Runs", "look": DEEP_LOOK, "seed": 7201, "fall": 5.0,   # T147: a test
+        "id": "warrens_2", "name": "The Deep Runs", "look": DEEP_LOOK, "seed": 7201,
         "size": (150, 150), "shape": "cavern", "cavern": (64, 54), "pillars": 9, "rooms": 11, "room_w": (10, 16),
         "room_h": (9, 15), "loops": 0.45, "dead_ends": 8, "dens": 6, "vents": 30,
         "target": (180, 340), "spawn": (0.006, 0.032), "torch": 0.20,

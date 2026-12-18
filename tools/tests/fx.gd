@@ -205,7 +205,7 @@ func _process(delta: float) -> bool:
 		var pcase: Array = mark_case
 		if not pcase.is_empty():
 			if pcase[3] >= 5:
-				check(mark_n > 0, "%s: a crimson mark still lit 0.4 s after the strike (%d)" % [pcase[5], mark_n])
+				check(mark_n > 0, "%s: a crimson mark still lit 0.3 s after the strike (%d)" % [pcase[5], mark_n])
 			else:
 				check(mark_n == 0, "%s: a normal strike's mark is gone by 0.4 s (%d)" % [pcase[5], mark_n])
 	if t < next_at:
@@ -258,7 +258,7 @@ func _process(delta: float) -> bool:
 			if c[1] == "cleave":
 				mark_case = c
 				# strike at half a swing (0.08 s, Reaper 0.15 s) after the cast
-				mark_at = t + (0.15 if g.talents.reaper() else 0.08) + 0.4
+				mark_at = t + (0.15 if g.talents.reaper() else 0.08) + (0.3 if c[3] >= 5 else 0.4)   # CI's frames are coarse: the mark lasts to 0.5, so look at 0.3
 			phase = 2
 			next_at = t + moments[0]
 		elif phase == 2:

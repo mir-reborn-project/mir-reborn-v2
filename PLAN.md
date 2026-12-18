@@ -228,7 +228,7 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 
 ### Gate 16b's fixes (owner, Gate 16b)
 
-- [ ] **T154** The Deep Runs flat again
+- [x] **T154** The Deep Runs flat again
 - [ ] **T155** The sailors' Leap clip
 - [ ] **T156** The sailors leap so it shows
 - [ ] **T157** Salt Charm's power move: a Catherine wheel of salt

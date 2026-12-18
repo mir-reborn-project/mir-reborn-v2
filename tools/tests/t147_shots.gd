@@ -1,6 +1,6 @@
 extends SceneTree
 # T147's shots (not in run_all.sh; xvfb-run, 1920x1080): gym_slope (a ramp between two rooms, the test before the floor)
-# and the Deep Runs falling 5 m from `<` to `>` (tools/gen_dungeon.py floor_heights): the floor zoomed out (lit up, its
+# (T154: the Deep Runs no longer fall; only gym_slope is shot. Their old shots: the floor zoomed out (lit up, its
 # ambient raised so its shape reads), a ramp half way along the way at 0.5, and the way down at 1:1. Also "PASS taps":
 # a tap finds the floor tile under it on both maps (screen_to_grid through the heights).
 #   SHOT_DIR=<dir> xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --resolution 1920x1080 \
@@ -11,9 +11,7 @@ var step := -1
 var next_at := 2.0
 # name, map, where (a tile; "mid" the map's middle; "way:<share>" that far along the way from the start to `>`), zoom, lit
 # (draft 2, the Surveyor: the floor zoomed out as played too, a ramp's wall at 1:1, the way down lit up to judge its meeting)
-var shots: Array = [["t147_gym", "gym_slope", Vector2i(24, 10), 0.55, false], ["t147_all", "warrens_2", "mid", 0.15, true],
-	["t147_all_played", "warrens_2", "mid", 0.15, false], ["t147_ramp", "warrens_2", "way:0.5", 0.5, false],
-	["t147_wall", "warrens_2", Vector2i(112, 110), 1.0, false], ["t147_down", "warrens_2", "way:0.87", 1.0, true]]
+var shots: Array = [["t147_gym", "gym_slope", Vector2i(24, 10), 0.55, false]]   # (T154: the Deep Runs are flat again)
 
 
 func _initialize() -> void:

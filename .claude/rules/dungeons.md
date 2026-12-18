@@ -156,7 +156,8 @@ here, not to CLAUDE.md.
   one above by its ambient's value (`dungeon2.gd`). Shots `tools/tests/t146_shots.gd` (`T146_ONLY`; the way down and the
   most-torched run, by the water on wet floors); sheets `tools/mockups/t146_draft*.png`, `t146_final.png`.
 
-- A floor that falls to its way down (T147, a test judged at Gate 16b): a floor's spec with `"fall"` (metres; only the Deep Runs,
+- **Flattened at Gate 16b (T154):** the owner's answer was "v0.2, flatten Deep Runs": `warrens_2` has no `"fall"`, so no generated floor has `"heights"` and its walls are laid in runs of 4 again. The system below waits in `gym_slope` (Dev menu → Go) for v0.2; `floors.gd` checks that no generated floor has heights.
+- A floor that falls to its way down (T147, a test since T154): a floor's spec with `"fall"` (metres; only the Deep Runs,
   5.0) gets `"heights"` (`elevation.gd`): `gen_dungeon.py` `floor_heights` (after `chasms`, before `lay_walls`) levels each tile
   by walking (`dd / (du + dd)`: 1 at `<`, 0 at `>`), sets every room, den and landmark room flat at its tiles' mean, relaxes the
   runs between them into ramps (`RELAX`: red-black over-relaxation, numpy), gives the rock its nearest floor's height held to

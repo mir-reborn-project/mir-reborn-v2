@@ -112,7 +112,7 @@ here, not to CLAUDE.md.
   barrier holds. The Training panel (`train_ui.gd`) shows each lesson's rune: an ability's in the HUD's ring at 56 px, a
   passive's at 44 (passives never go on the HUD); `render_icons.py` `PASSIVE_ICONS` are the nine passives' runes.
 - T158: Cleave's and Reaper's power move marks each foe (both strikes) with `flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)` (a `hold` argument, ~0.5 s all told); a normal Cleave keeps 0.18 s; Reaper's power bolt holds 0.5 s. `step_to` and the drift salt kill `step_tw`.
-- Owner, 2026-12-18 ("Cleave still doesn't do a second animation"): the power move's later strike is a second swing: `main.gd` `tick_strikes` replays the hero's Attack clip (`hero_cast`, not while he walks) and `fx.strike_again(hits)` replays `cleave` whole in the power colour (`second`: its marks count in `again`).
+- Owner, 2026-12-18 ("Cleave still doesn't do a second animation"): the power move's later strike is a second swing: `main.gd` `tick_strikes` replays the hero's Attack clip (`hero_cast`, not while he walks) and `fx.strike_again(hits)` replays `cleave` whole in the power colour (`second`: its marks count in `again`); it swings even when no foe it struck is left alive (owner: "Always swing twice, just for show"; no damage, no marks, his facing kept).
 - T157: Salt Charm's power move, a Catherine wheel of salt (`render_fx.py` `SPIN`; `wheel_grains`, `wheel_light`, `wheel_solid`,
   `burst_light`; `--t157-target` the target's grey shapes): `fx_salt_wheel` (4 x 4 of 360 x 300, his feet at `WHEEL_FOOT`;
   rows 0-1 light, 2-3 pale turquoise salt, `WHEEL_SALT`) and `fx_salt_burst` (4 x 2 of 304 x 224 at half size, `BURST_FOOT`,

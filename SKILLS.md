@@ -117,7 +117,7 @@ strikes pay for his abilities (Heavy Hand), so he swings between casts.
 
 | Ability | What it does (rank 1) | Cooldown | Mana |
 |---|---|---|---|
-| Cleave | 150% to the three foes in front (EFFECTS.md's rule); its power move swings twice, 0.5 s apart (owner, 2026-12-18: a second swing, the clip and the effect again), each +30% crit | 6 s | 8 |
+| Cleave | 150% to the three foes in front (EFFECTS.md's rule); its power move swings twice, 0.5 s apart (owner, 2026-12-18: a second swing, the clip and the effect again, always, for show when the first killed them all), each +30% crit | 6 s | 8 |
 | Shoulder Rush | Dash up to 4 tiles to a foe, 120% and a 1 s stun | 8 s | 6 |
 | Iron Skin | Take half damage for 5 s | 20 s | 10 |
 | **Sunder** (new) | A two-handed blow on one foe for 300%; a foe under 30% HP takes double | 10 s | 10 |

@@ -106,7 +106,7 @@ def previous_layout():
     if not os.path.exists(DATA):
         return {}
     text = open(DATA).read()
-    return json.loads(text[text.index("const SPRITES := ") + len("const SPRITES := "):].strip())
+    return json.loads(text[text.index("SPRITES :=") + len("SPRITES :="):].strip())     # T155: with or without the space
 
 
 def main():

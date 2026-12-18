@@ -50,6 +50,17 @@ here, not to CLAUDE.md.
   fox.zip"; not a render, so no 2x and no rare Ashen Fox). The web copy imports every full-colour sheet in `sprites/`
   lossy WebP (`build.yml`, PNG colour type not 3), a third of its lossless size; a 256-colour sheet stays lossless.
 
+- Bones' clips (T155): Idle, Run, Attack and Death from the Boneman pack (md5 anims), and `Leap`, keyed by hand
+  (the pack has no jump; owner, Gate 16b: "Yes, render a Leap clip"): `render_chars.py` `LEAP_KEYS` are key poses in the
+  md5 anims' space (+x forward, +y his left, z up; `root` moves the hips, `rot` turns a joint about that space's axes
+  at the joint, carried down the hierarchy, `feet` moves the ankles, which the legs reach by two-bone IK, knees
+  forward), `LEAP` the 8 frames (crouch, crouch, spring, a mix, tuck, a mix, land, strike), `leap_world` builds a
+  frame on the idle's first; `"ground"` puts every frame back on the floor (the height is the game's lift, T156). The
+  striking arm is the left, as the pack's Attack. Only `skeleton` has it (the sailors); `skeleton_rare` keeps its own
+  `anims` (`dict()` copies `ANIMALS["skeleton"]` shallowly, so `Leap` is added after it). Shots:
+  `tools/tests/t155_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080; the base resolution is 1280×720, so
+  1:1 there is 1.5x the sprite's pixels).
+
 ## From CLAUDE.md's "Hard-won gotchas"
 
 - Stylised low-poly characters (Quaternius's RPG pack, T41) read as

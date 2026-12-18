@@ -372,9 +372,9 @@
   "verdict": "PASS"
  },
  "sprites/skeleton": {
-  "date": "2026-12-16",
-  "hash": "8dc07cea216b",
-  "note": "T149: rendered at 2x in full colour; art lead REVISE on draft 1 (the rare Bones a demon skeleton, the 2x softer), PASS on draft 2; owner: 'Yes, render all'",
+  "date": "2026-12-18",
+  "hash": "d980cc3c1588",
+  "note": "T155: the Leap clip keyed by hand (8 frames, 8 directions) added to Bones' set at 2x; art lead PASS on draft 1; owner: 'Yes, that's the target', then 'Yes, render the full set'",
   "verdict": "PASS"
  },
  "sprites/skeleton_rare": {

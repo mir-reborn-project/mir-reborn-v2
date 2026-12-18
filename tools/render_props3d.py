@@ -4108,7 +4108,7 @@ def coffer_open():
     lo = [min(p[i] for p in bp) for i in range(3)]
     hi = [max(p[i] for p in bp) for i in range(3)]
     box("hollow", ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] - 0.012), (hi[0] - lo[0] - 0.1, hi[1] - lo[1] - 0.08, 0.012),
-        flat_mat("inside", (0.02, 0.016, 0.014), 1.0), grp)
+        tinted_mat("inside", "weathered_brown_planks", (0.46, 0.36, 0.27), 0.9, stain=0.6, stain_scale=9), grp)   # (art check: flat)
 
 
 def digtools(seed):
@@ -4148,10 +4148,10 @@ def smelter(seed):
     root = prop_root("smelter", 0)
     rng, nrng = random.Random(seed * 59 + 37), np.random.default_rng(seed * 59 + 37)
     earth_patch(root, rng, nrng, 1.15, (0.46, 0.4, 0.37))
-    st = dungeon_stone("smstone", (0.62, 0.54, 0.47))
-    burnt = dungeon_stone("smburnt", (0.26, 0.22, 0.2))
+    st = dungeon_stone("smstone", (1.05, 0.9, 0.76))
+    burnt = dungeon_stone("smburnt", (0.5, 0.42, 0.37))
     soot = flat_mat("soot", (0.018, 0.015, 0.013), 1.0)
-    slag = tinted_mat("slag", "rock_wall_08", (0.15, 0.13, 0.12), 0.3, grey=0.7, stain=0.4)
+    slag = tinted_mat("slag", "rock_wall_08", (0.24, 0.21, 0.2), 0.62, grey=0.7, stain=0.4)
     lathe("throat", [(0.0, 0.02), (0.5, 0.02), (0.44, 0.7), (0.24, 1.3), (0.0, 1.3)], soot, root, seg=20)
     front = -math.pi / 2                        # -y faces the camera
     for k in range(7):
@@ -4190,7 +4190,7 @@ def bell(seed):
     root = prop_root("bell", 0)
     rng, nrng = random.Random(seed * 61 + 41), np.random.default_rng(seed * 61 + 41)
     earth_patch(root, rng, nrng, 1.15, (0.4, 0.42, 0.42))
-    soot = flat_mat("pit", (0.02, 0.022, 0.024), 1.0)
+    soot = tinted_mat("pit", "rock_wall_08", (0.16, 0.17, 0.17), 0.95, grey=0.6, stain=0.6, stain_scale=8)   # (art check: flat)
     cyl("pit", (0.0, 0.0, 0.004), 0.72, 0.008, soot, root, verts=24)
     flag = tinted_mat("flag", "rock_wall_08", (0.56, 0.58, 0.58), 0.95, grey=0.65, stain=0.5, stain_scale=6)
     for k in range(10):                         # the floor broken round it, its flags tipped into the hole
@@ -4222,7 +4222,7 @@ def altar(seed, angle=-45):
     root = prop_root("altar", angle)
     rng, nrng = random.Random(seed * 67 + 43), np.random.default_rng(seed * 67 + 43)
     earth_patch(root, rng, nrng, 1.2, (0.42, 0.44, 0.44))
-    st = tinted_mat("altarstone", "rock_wall_08", (0.7, 0.72, 0.68), 0.95, grey=0.7, stain=0.5, stain_scale=5,
+    st = tinted_mat("altarstone", "rock_wall_08", (1.2, 1.22, 1.15), 0.95, grey=0.7, stain=0.5, stain_scale=5,
                     bands=((0.42, 0.0, (0.52, 0.56, 0.52), "mul", 0.05),))
     rough_block("step", Vector((0.0, 0.0, 0.08)), (2.0, 1.14, 0.16), st, root, seed=seed * 3, bevel=0.03, jit=0.012, cuts=6)
     rough_block("body", Vector((0.0, 0.04, 0.58)), (1.48, 0.74, 0.84), st, root, seed=seed * 3 + 1, bevel=0.03, jit=0.01, cuts=5)
@@ -4237,8 +4237,9 @@ def altar(seed, angle=-45):
             a = k * math.tau / 14
             box("ring%d" % k, (0.2 * math.cos(a), fy, 0.62 + 0.2 * math.sin(a)), (0.09, 0.01, 0.014), groove, root).rotation_euler = (0, -a + math.pi / 2, 0)
     salt = salt_mat()
-    for k in range(rng.randint(8, 12)):         # salt crusted where the water stood
-        rough_block("crust%d" % k, Vector((rng.uniform(-0.75, 0.75), rng.uniform(-0.38, 0.38), 1.115)), (rng.uniform(0.1, 0.3), rng.uniform(0.08, 0.22), 0.012),
+    tint_mat(salt, (0.5, 0.5, 0.48))           # (draft 1: full white read as paper)
+    for k in range(rng.randint(14, 20)):        # salt crusted where the water stood, in small crazed plates
+        rough_block("crust%d" % k, Vector((rng.uniform(-0.75, 0.75), rng.uniform(-0.38, 0.38), 1.113)), (rng.uniform(0.05, 0.16), rng.uniform(0.04, 0.12), 0.008),
                     salt, root, basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 40 + k, bevel=0.003, jit=0.004, cuts=2)
     iron = worn_iron("candle")
     stick = sub_root("stick", root, (0.6, 0.12, 1.1))

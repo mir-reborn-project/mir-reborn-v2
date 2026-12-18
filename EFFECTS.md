@@ -337,6 +337,27 @@ set evenly round a circle.
     rim, and three Tithe glyphs are crusted in salt on the wet floor by each
     pool, a deep-blue glow beneath them. Both Drowned stand further out. The
     salt stays white (section 6's white core).
+- **Salt Charm's power move: a Catherine wheel of salt** (T157). T152's spin
+  worked, but the owner at Gate 16b: "Works well but is a little subtle, it
+  doesnt wow like the other classes power move", and chose "a cathrin wheel
+  effect for the salt that spreads out". The stepped turn stays (no Spin
+  clip); round it:
+  - *The wheel* (`fx_salt_wheel`, 8 frames through the turn): salt flung off
+    both hands as he turns, each grain flying on from where it left him and
+    falling, so the grains lie along two arms winding once round him and
+    spreading wider through the turn; bright at his hands (the light row, in
+    Tithe's power colour), falling as grains further out (the salt row,
+    sun-lit, streaked along its flight, its shadows on the floor). The salt
+    is pale turquoise (owner, on the target: "Make the salt pale turquoise";
+    later "All his salt": the charm's shards and Salt Circle wait for a card).
+    The crystals now leave from the wheel's rim.
+  - *The burst* (`fx_salt_burst`, 5 frames out, 3 dying): at the turn's end
+    a low wave of deep-blue light rolls out over the floor to about 4 tiles,
+    a flash at his feet, salt thrown out; the crystals carry the charm on to
+    the foes beyond. The Tithe ring stays under him.
+  - Rendered like every effect (owner: 1:1, compressed, though the target's
+    grey renders looked sharper: the game draws its 1280 x 720 picture 1.5x
+    on a 1920 x 1080 screen or a phone).
 
 ## 5d. Familiars: the Drowned Captain (was the Crypt Keeper)
 
@@ -595,6 +616,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-12-03 | The Saltbinder in the game; the Drowned Captain | gaps against the mock-ups; a first playable familiar | `tools/mockups/effects_vs_game.png` (every cast beside its mock-up, `tools/fx/vs_game.py`) | Owner: the Saltbinder's abilities "did not work as we planned" (the Crypt Keeper and his five skeletons were never built). Fixed: Brine Mend's drops on a real spiral with a faint light, a bigger thrown charm with a glint, Marsh Rot drifting in front of the foe with a sickly glow, the spell rings by the ladder (none at first rank). Built: the Drowned Captain and his sailors (owner's name; the Binding tree is his), rising out of black water two tiles out, a sailor every 4 s up to five, the taunt, monsters able to hit the crew, Grasping Deep's hands | Bone Link and the debuff stacks; the Captain's own render; the numbers |
 | 2026-12-10 | Wildfire, rendered whole (T118b) | capstone | `tools/mockups/fx_wildfire_draft.png`, `fx_wildfire_draft2.png` (18 torches beside the strip) | Owner: "It needs to lose the ring burner look for its aoe". One strip of volume fire from the game camera in place of the ring of torches; the art lead's draft 1 note: too tall and bright, "reads as an explosion", no scorch: draft 2 lower, cooler at its edges, an ember bed that holds, the soot as wide as the fire | The owner's verdict in the web build |
 | 2026-12-10 | The power move's colour, built (T119b) | every power move | `tools/mockups/fx_power_draft.png` (each beside its normal cast) | Owner: "I don't think there is a current colour change for the special version of each move". `power.gdshader` per light part. The art lead's REVISE on draft 1 (`fx_power_draft.png`): the sea pale lilac, fire bleached pink, Flashfire and the Ram hardly told apart. Draft 2 (`fx_power_draft2.png`): the sea's ramp deeper at gain 1.0; fire's stops lower, its power parts fed the normal ember colour (a blue input bleached it), blue only at faint edges, Ash Ward's sigil a dim halo the ramp keeps blue, Flashfire's wave a faint copy 5% wider that turns blue; the test's rush foes on the floor so the crimson cracks show | The owner's verdict in the web build |
+| 2026-12-18 | Salt Charm's power move, a Catherine wheel of salt (T157) | power move | `tools/mockups/t157_target.png` (grey shapes beside T152's spin), `t157_draft.png` | Owner: "it doesnt wow like the other classes power move"; a Catherine wheel of salt spreading as he turns, then a deep-blue burst and a flash; the target approved with "Make the salt pale turquoise". The art lead's REVISE on draft 1 (a weak flash, a thick burst, even streaks, one arm early): draft 2 PASS; the owner: "Yes, render it" | All his salt pale turquoise (the shards, Salt Circle) |
 
 ## Sources
 

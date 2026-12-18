@@ -43,6 +43,7 @@ Since Gate 16:
 - T144: the Ossuary has 7 niche walls of the 16 planned (niches 6 apart and 3 tiles off outer corners, whose rock covered them); a later floor pass could open more straight runs.
 - T144: world.gd now slices a generated floor's wall pieces on one 16-px grid (no slivers), but where two pieces overlap a whole column can still change piece, a hard vertical edge (seen at a lintel's jamb).
 - T144 (the Quartermaster, run 561): no GREW; the web build 124 -> 128 MB; logic 0.68 -> 1.12 ms and Saltmere's load 283 -> 451 ms, under 2x (the runner).
+- T145: the Root Fall's shaft of daylight is a warm map light; lights take no colour of their own (T146's).
 
 ## Log
 
@@ -50,6 +51,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-18 | T145 More landmark rooms | DONE | ~125 of 80 | CI run 566 green | Nine more landmark rooms (fourteen, two or more a floor) from T143's and T144's pieces plus four one-offs (dig tools, smelter, bell, altar) and the opened chest; the Hearth's fire and the Fallen Gallery's collapse made to read; the Surveyor REVISE on layout 1 (fixed), Weatherby REVISE on drafts 1 and 2 (fixed), owner Yes to the target and to draft 2. |
 | 2026-12-17 | T144 Set pieces in the Hollow Deep | DONE | ~185 of 90 | CI run 561 green | Hollow Deep set pieces rendered and placed (8 lintels and 8 grave-slab runs on the Barrow Passage, 7 bone-niche walls in the Ossuary, 10 reworked coffins in the Drowned Crypts, 14 columns, 4 fallen and 6 drowned pews in the Sunken Nave, lips on every Hollow floor) and a world.gd fix for slivers between overlapping dungeon wall pieces; Weatherby REVISE on drafts 1-4, the Surveyor PASS on draft 4, the owner Yes on the target, 'One more round' on draft 2 and 'Render with fixes' on draft 4, done in the full render. |
 | 2026-12-17 | T150c The Saltbinder at 2x | DONE | ~38 of 35 | CI not yet read; tests not run here (no Godot) | Sonnet; side card. render_chars.py: TWO_X_SALTBINDER (hero_saltbinder_* 8, figure_saltbinder_* 2) get super 2, GROUPS t150c. No draft of its own (T150a's yes holds); 10 sets rendered here at 16 samples (~10 min a hero set, ~1.7 h), packed full colour, art check 0 out of range, ledger 10 PASS; one comparison viewed (frames match 1x size, long sleeves from T150a). Web build size not measured here: sprites/ grew by the 10 sets; the merge check of all three classes against 132 MB is CI's. |
 | 2026-12-17 | T150b The Ashcaller at 2x | DONE | ~40 of 35 | CI not yet read | Sonnet; side card. render_chars.py: TWO_X_ASHCALLER (hero_ashcaller_* 8, figure_ashcaller_* 2) get super 2, GROUPS t150b; rendered here at 32 samples, 10 sets ~2.4 h, packed; art check 0 out of range, ledger 10 PASS (T150a's yes holds, no draft); no Godot tests or web build size run here (the card merged last checks all three classes against 132 MB). |

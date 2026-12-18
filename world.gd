@@ -3,6 +3,7 @@ extends RefCounted
 # tiles (ground, blocks, props, buildings, doors, water, decals). Map state stays on
 # main (`game.wall_nodes`, `game.props_by_tile`, ...) so tests that read it keep working.
 
+const Air := preload("res://air.gd")   # T146: the air below ground
 const Main := preload("res://main.gd")
 
 var game: Main
@@ -964,6 +965,15 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 		if ca != null:
 			cd["anchor"] = ca
 		b["decals"].append(cd)
+	if gname == "water" and game.map_def.has("air"):     # T146: the wet floors' water: its shimmer, drips and mist
+		var wr: float = game.tile_rand(t + Vector2i(7, 3))
+		var at: Vector2 = game.grid_to_screen(Vector2(t))
+		if wr < 0.035:
+			b["glows"].append({"tile": t, "phase": wr * 180.0, "vent": false, "shim": true})
+		elif wr < 0.055:
+			keep(Air.drip(game.actors, at, game, fmod(wr * 50.0, 1.0)))
+		elif wr < 0.072:
+			keep(Air.mist(game.actors, at, game.map_def["air"]))
 	var decal_defs: Dictionary = game.map_def.get("decals", {})
 	var glow_chance: float = game.map_def.get("glow_chance", 0.0)
 	if (ch == "*" or roll < glow_chance) and not game.theme["glows"].is_empty():
@@ -1251,9 +1261,17 @@ func place_torch(t: Vector2i, lift := 0.0) -> void:
 	torch.outward = face[1]
 	torch.phase = game.tile_rand(t) * TAU
 	torch.height = game.map_def.get("torch_height", game.WALL_H * 0.55)   # T136: high on the 2.3 m wall pieces
+	var n := 0 if face[1].x < 0.0 else 1          # T146: the rendered sconce, its arm out the way the face looks
+	var sc: Texture2D = game.ttex("prop_sconce_%d" % n)
+	if sc != null:
+		var a = Props.ANCHORS.get("%s/prop_sconce_%d" % [game.theme["id"], n])
+		torch.sconce = sc
+		torch.anchor = Vector2(a[0], a[1]) if a != null else Vector2.ZERO
+	if game.map_def.has("torch_pool"):            # T146: dust motes turning in its light
+		Air.motes(torch, torch.flame_pos(), game.map_def["torch_light"][0])
 	game.actors.add_child(torch)
 	keep(torch)
-	game.torches.append({"tile": t, "pos": torch.position + Vector2(0, -torch.height - 20), "phase": torch.phase})
+	game.torches.append({"tile": t, "pos": torch.position + torch.flame_pos() + Vector2(0, -8), "phase": torch.phase})
 
 
 # Timber frame across a doorway: a beam over each 'd' tile, posts where the opening meets wall.

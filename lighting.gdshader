@@ -12,7 +12,7 @@ uniform vec3 ambient = vec3(1.0);
 uniform vec2 view_size = vec2(1280.0, 720.0);
 uniform int count = 0;
 uniform vec4 lights[MAX_LIGHTS];   // x, y, radius, strength
-uniform vec4 colors[MAX_LIGHTS];   // r, g, b, unused
+uniform vec4 colors[MAX_LIGHTS];   // r, g, b, pool (T146: a torch's warm pool on the stone round it)
 
 uniform float saturation = 1.0;    // 1 = unchanged, 0 = grey
 uniform float contrast = 1.0;
@@ -29,6 +29,7 @@ void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 	vec2 p = UV * view_size;
 	vec3 light = ambient;
+	vec3 pool = vec3(0.0);
 	for (int i = 0; i < MAX_LIGHTS; i++) {
 		if (i >= count) {
 			break;
@@ -38,8 +39,12 @@ void fragment() {
 		vec2 d = (p - l.xy) * vec2(1.0, 1.5);
 		float f = clamp(1.0 - length(d) / l.z, 0.0, 1.0);
 		light += colors[i].rgb * l.w * f * f;
+		// T146: a pool round a torch's flame, past full light: the stone by the sconce lit warm, a tight
+		// round falloff (on the wall, not squashed to the floor)
+		float g = clamp(1.0 - length(p - l.xy) / (l.z * 0.46), 0.0, 1.0);
+		pool += colors[i].rgb * colors[i].a * g * g;
 	}
-	c *= min(light, vec3(1.0));
+	c *= min(light, vec3(1.0)) + min(pool, vec3(0.7));
 
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(lum), c, saturation);

@@ -54,9 +54,9 @@ here, not to CLAUDE.md.
   lesson's level + 2 and + 5, +10% and +20% to the main number) and `REFUSE` (another class's trainer's line).
   `skills.gd` (`main.skills`, saved to `user://skills.json`): `learned`, `points`, `ranks`, `marked` (kill power's
   ability, marked in the Training panel; T141: an ability row's `"power"` makes its power move strikes, not a doubled
-  cast: Cleave's (and Reaper's) `{"strikes": 2, "gap": 0.15, "crit": 0.30}`, `use_ability` strikes once with the extra
+  cast: Cleave's (and Reaper's) `{"strikes": 2, "gap": 0.5, "crit": 0.30}` (T153), `use_ability` strikes once with the extra
   crit and leaves the rest in `strikes_due`, which `tick_strikes` (from `update_monsters`) lands on the foes still alive,
-  each its own roll, floater, stones once and Deep Cut, with `fx.strike_again`'s crimson marks; dropped on death or
+  each its own roll, floater, stones once and Deep Cut, with a second swing (owner, 2026-12-18: the hero's Attack clip and `fx.strike_again`, Cleave's whole effect again in crimson); dropped on death or
   `load_map`; `hero_roll`'s `more_crit`; T152: Salt Charm's `{"reach": 10, "spin": true}` stays doubled, `spin_hits` adds every
   live foe within 10 of the hero, each once at the charm's full number, no line of sight, Salt Shards' 60% dropped; `hero_cast`'s
   `spin` sets `spin_from` (the target's direction) and `update_hero` steps `facing` clockwise a Cast frame at a time

@@ -71,6 +71,8 @@ func _process(delta: float) -> bool:
 			return false
 		var gap := t - cast_t
 		check(gap >= 0.4 and gap <= 0.65, "the second strike falls about 0.5 s later (%.3f s)" % gap)
+		# owner, 2026-12-18: the second strike is a second swing (the Attack clip starts again, 19 frames at 30 fps)
+		check(g.cast_clip == "Attack" and g.cast_t > 0.5, "the second strike swings again (%s, %.2f s of the clip left)" % [g.cast_clip, g.cast_t])
 		step = 3
 		later_checks()
 		return false

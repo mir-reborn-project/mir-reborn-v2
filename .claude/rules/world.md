@@ -67,6 +67,15 @@ here, not to CLAUDE.md.
 - Spawn lists (T66): Saltmere's monsters come from `data/spawns.gd` `LISTS` (written by `gen_world.py`; `{at, r, kind, count, respawn, elite}`), filed per sector by `world.gd` at load; a listed monster has `m["area"]` and `revive_monster` re-homes it (`pick_area_tile`). Dungeons keep row-character spawns.
 
 - Province (T65): `saltmere` is 256 wide and 280 deep (T100: `gen_world.py` adds `town.py` `SOUTH` (24) rows of sea under the old south edge, like its last row, and the town's stamp runs on into them over the town's columns: the island); the town is the 80×80 at `Maps.TOWN` (88, 176) (also `Interiors.TOWN`), every fixed Saltmere tile in `maps.gd`, `interiors.gd` and the tests is `Vector2i(x, y) + TOWN`, and `bld_<x>_<y>`/`lantern_`/`bldshadow_` names are the town's tile plus TOWN. `gen_world.py` builds the land (the `--province` picture's code) and pastes the town from `tools/town.py` (T92); `D`/`R` (the Warrens) and `F`/`E` (the Hollow Deep) are in the land's crags. Heath is soil and frost sand until the new art.
+  T115, the river valley: one river rises at the valley's head (`HX`, `HY`), runs down its east end, west along the ridge's
+  north foot and south through a gorge (`GX` 178) down the town's east side into the sea; the coast road crosses it on a plank
+  bridge at y 227-229 (x ≥ 168, past the stamp). The valley's floor (`FLOOR`) is walled by the ridge, the map's east edge and a
+  3-tile band of `^` round the rest; the river hugs its west and north edges, so the only way up is the east-bank river path
+  from the bridge (the west bank ends at the gorge's foot). At the head the mill's site (`MILL`, T116), a mill race down its east
+  side off a plank weir, a footbridge into its packed-earth yard (`YARD`); `MILLC` is 165 tiles (30 s) from the east gate.
+  The meadows' river (`RY`) is a tributary joining at the gorge's head; pass 208, the ford and the old mouth at x 220 went.
+  The run ends by walking the game's rows from every town gate to the mill and the mouths (asserting 165 ± 15 for the mill);
+  `--province <png>` now runs it all, writes no data file and draws the picture from the game's rows (`valley_draft.png`).
 
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at

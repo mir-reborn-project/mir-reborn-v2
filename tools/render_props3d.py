@@ -4184,6 +4184,36 @@ def smelter(seed):
     rubble(root, rng, 14, 0.7, 1.1, (0.04, 0.1), mat=st)
 
 
+def bronze_wear(m):
+    """T145 (Weatherby, draft 2: "one smooth, even tone"): a bell's bronze worn as it hung: dark streaks run down from its
+    shoulder along its axis (object z: noise stretched along it) and fine pitting, both multiplied into the patina."""
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    src = b.inputs["Base Color"].links[0].from_socket
+    co = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (16.0, 16.0, 1.3)
+    nt.links.new(co.outputs["Object"], mp.inputs["Vector"])
+    out = src
+    for k, (vec, scale, p0, c0, p1, c1) in enumerate(((mp.outputs["Vector"], 2.5, 0.38, 0.3, 0.66, 1.2),
+                                                      (co.outputs["Object"], 70.0, 0.52, 0.5, 0.6, 1.05))):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, 6.0
+        nt.links.new(vec, n.inputs["Vector"])
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = p0, p1
+        r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (c0, c0, c0, 1), (c1, c1 * 0.97, c1 * 0.92, 1)
+        nt.links.new(n.outputs["Fac"], r.inputs["Fac"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        mix.inputs[0].default_value = 1.0
+        nt.links.new(out, mix.inputs[6])
+        nt.links.new(r.outputs["Color"], mix.inputs[7])
+        out = mix.outputs[2]
+    nt.links.new(out, b.inputs["Base Color"])
+    return m
+
+
 def bell(seed):
     """T145, the Sunken Nave's fallen bell: a bronze bell ~1.1 m high, green with verdigris, come down through the floor
     and lying on its side in a crater of broken, tilted flags, its mouth toward the camera; its oak headstock beside it."""
@@ -4198,7 +4228,7 @@ def bell(seed):
         r = rng.uniform(0.66, 0.86)
         rough_block("flag%d" % k, Vector((r * math.cos(a), r * math.sin(a), 0.03)), (rng.uniform(0.3, 0.46), rng.uniform(0.28, 0.4), 0.08), flag, root,
                     basis=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(rng.uniform(0.2, 0.45), 3, "Y"), seed=seed * 20 + k, bevel=0.015, jit=0.012, cuts=3)
-    bronze = patina_mat("bronze", (0.13, 0.08, 0.04), (0.07, 0.095, 0.08), rough=0.62, metal=0.5, scale=5.0)   # (Weatherby, draft 1: duller)
+    bronze = bronze_wear(patina_mat("bronze", (0.15, 0.09, 0.045), (0.075, 0.1, 0.085), rough=0.62, metal=0.5, scale=5.0))   # (Weatherby, draft 1: duller)
     H = 1.08
     prof = [(0.47, 0.0), (0.52, 0.0), (0.515, 0.05), (0.44, 0.16), (0.37, 0.34), (0.335, 0.56), (0.32, 0.76), (0.31, 0.88), (0.25, 0.96),
             (0.13, 1.0), (0.0, 1.01), (0.0, 0.95), (0.22, 0.91), (0.27, 0.78), (0.285, 0.56), (0.32, 0.36), (0.39, 0.18), (0.45, 0.05), (0.47, 0.0)]
@@ -4213,6 +4243,13 @@ def bell(seed):
         beam("strap%d" % k, c - Vector((0.03, 0.005, 0)), c + Vector((0.03, 0.005, 0)), 0.25, 0.27, iron, root, seed=seed * 7 + k, bevel=0.004, jit=0.003)
     rubble(root, rng, 16, 0.6, 1.05, (0.04, 0.12), mat=flag)
     rubble(root, rng, 20, 0.5, 1.0, (0.015, 0.04), mat=salt_mat())
+    silt = tinted_mat("silt", FLOOR_PHOTO, (0.5, 0.5, 0.48), 0.95, grey=0.6, stain=0.5)     # (Weatherby: crust at its rim)
+    for k in range(14):
+        a = k * math.tau / 14
+        c = pose.matrix_basis @ Vector((0.53 * H * math.cos(a), 0.53 * H * math.sin(a), -0.47 * H))
+        if c.z > 0.02 and rng.random() < 0.8:
+            rough_block("silt%d" % k, c, (rng.uniform(0.06, 0.14), rng.uniform(0.04, 0.08), 0.025), silt, root,
+                        basis=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=seed * 70 + k, bevel=0.008, jit=0.008, cuts=2)
 
 
 def altar(seed, angle=-45):

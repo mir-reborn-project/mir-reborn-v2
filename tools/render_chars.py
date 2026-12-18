@@ -30,7 +30,7 @@ import random
 
 import bpy
 import bmesh      # only once bpy is loaded
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 from PIL import Image, ImageFilter
 import render_device
 
@@ -2998,7 +2998,9 @@ def render_animal(name, spec, tmp):
     for anim, a in spec["anims"].items():
         if only and anim not in only.split(","):
             continue
-        if "md5" in a:
+        if "keys" in a:         # T155: a clip keyed by hand (the Leap) on the md5 clip's first frame
+            frames = list(range(len(a["keys"])))
+        elif "md5" in a:
             frames = list(range(0, len(md5s[a["md5"]]), a["step"]))
             if a.get("hold"):       # a fall holds its last pose
                 frames += [frames[-1]] * a["hold"]
@@ -3023,7 +3025,10 @@ def render_animal(name, spec, tmp):
             pivot.location = (0, 0, 0)
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for k, f in enumerate(frames):
-                if "md5" in a:
+                if "keys" in a:
+                    md5_pose(rig, bind, leap_world(bind, md5s[a["md5"]][0], leap_key(a["keys"], f)), A0)
+                    bpy.context.view_layer.update()
+                elif "md5" in a:
                     md5_pose(rig, bind, md5s[a["md5"]][f], A0)
                     bpy.context.view_layer.update()
                 else:
@@ -3041,6 +3046,10 @@ def render_animal(name, spec, tmp):
                     pivot.rotation_euler = (math.radians(t) if ax == "x" else 0, math.radians(t) if ax == "y" else 0,
                                             off - math.radians(d))
                     pivot.location = (0, 0, 0)
+                    bpy.context.view_layer.update()
+                    pivot.location.z = -world_bbox(meshes)[0].z
+                if a.get("ground"):     # T155: every frame back on the floor (the leap's height is the game's lift)
+                    pivot.location.z = 0
                     bpy.context.view_layer.update()
                     pivot.location.z = -world_bbox(meshes)[0].z
                 for v in vals:          # T113: Appear fades in through the noise; every other clip whole
@@ -3062,6 +3071,86 @@ def render_animal(name, spec, tmp):
 ANIMALS["skeleton_rare"] = dict(ANIMALS["skeleton"], growths=[
     ("spurs", ["LowerSpine", "UpperSpine"], 2, 0.16, (0.74, 0.69, 0.57), 0.55, (-1, 0, 0.35)),
     ("crust", ["UpperSpine", "LeftClavicle", "RightClavicle"], 3, 0.07, (0.74, 0.69, 0.57), 0.6)])
+# T155 (owner, Gate 16b: "Yes, render a Leap clip"): the sailors (Bones' set, tinted sea-green in the game) leap at
+# their target, and the Boneman pack has no jump, so the clip is keyed here by hand: a jump in place (the arc's height
+# is T156's lift in code; every frame is put back on the floor, so his feet stay at the frame's foot as in Run).
+# A key pose, in the idle's first frame's space (the md5 anims face +x, his left +y, z up; ~13.5 units tall):
+# "root" moves the hips (UpperMain), "rot" turns a joint (degrees about x, y, z of that space, at the joint, carried
+# down the hierarchy: +y pitches what stands up forward and swings what hangs down back), "feet" moves each ankle from
+# where it stands (the legs reach it by two-bone IK, knees forward, a leg straight when it can't), "toe" points the
+# feet down (degrees). Only `skeleton` takes it: `skeleton_rare` keeps its own `anims` (Barrow Bones never leap).
+LEAP_KEYS = {
+    "crouch_a": {"root": (-0.3, 0, -1.6), "rot": {"LowerSpine": (0, 18, 0), "UpperSpine": (0, 10, 0), "Head": (0, -15, 0),
+                 "LeftHumerus": (0, 35, 0), "RightHumerus": (0, 35, 0), "LeftRadius": (0, -10, 0), "RightRadius": (0, -10, 0)},
+                 "feet": {"L": (0, 0, 0), "R": (0, 0, 0)}, "toe": (0, 0)},
+    "crouch": {"root": (-0.6, 0, -2.6), "rot": {"LowerSpine": (0, 28, 0), "UpperSpine": (0, 16, 0), "Head": (0, -25, 0),
+               "LeftHumerus": (0, 60, 0), "RightHumerus": (0, 60, 0), "LeftRadius": (0, -15, 0), "RightRadius": (0, -15, 0)},
+               "feet": {"L": (0, 0, 0), "R": (0, 0, 0)}, "toe": (0, 0)},
+    "spring": {"root": (0.9, 0, 0.6), "rot": {"LowerSpine": (0, 22, 0), "UpperSpine": (0, 10, 0), "Head": (0, -15, 0),
+               "LeftHumerus": (0, -155, 0), "RightHumerus": (0, -135, 0), "LeftRadius": (0, -10, 0), "RightRadius": (0, -10, 0)},
+               "feet": {"L": (-1.2, 0, 0.8), "R": (-2.4, 0, 1.4)}, "toe": (55, 65)},
+    "tuck": {"root": (0.6, 0, 0.3), "rot": {"LowerSpine": (0, 14, 0), "UpperSpine": (0, 6, 0), "Head": (0, -12, 0),
+             "LeftHumerus": (0, -205, 0), "RightHumerus": (0, -80, -10), "LeftRadius": (0, -75, 0), "RightRadius": (0, -10, 0)},
+             "feet": {"L": (0.7, 0.4, 5.2), "R": (0.1, -0.4, 4.6)}, "toe": (40, 40)},
+    "land": {"root": (0.5, 0, -3.1), "rot": {"LowerSpine": (0, 35, 0), "UpperSpine": (0, 15, 0), "Head": (0, -30, 0),
+             "LeftHumerus": (0, -100, 0), "RightHumerus": (0, 40, 0), "LeftRadius": (0, -25, 0), "RightRadius": (0, -10, 0)},
+             "feet": {"L": (1.3, 0.3, 0), "R": (-0.9, -0.3, 0)}, "toe": (0, 0)},
+    "strike": {"root": (0.6, 0, -2.6), "rot": {"LowerSpine": (0, 40, 0), "UpperSpine": (0, 18, 0), "Head": (0, -30, 0),
+               "LeftHumerus": (0, -85, 0), "RightHumerus": (0, 50, 0), "LeftRadius": (0, -20, 0), "RightRadius": (0, -10, 0)},
+               "feet": {"L": (1.3, 0.3, 0), "R": (-0.9, -0.3, 0)}, "toe": (0, 0)},
+}
+LEAP = [("crouch_a",), ("crouch",), ("spring",), ("spring", "tuck", 0.5), ("tuck",), ("tuck", "land", 0.45), ("land",),
+        ("strike",)]       # 8 frames over T156's 0.6 s; a pair is mixed (ease)
+
+
+def leap_key(seq, k):
+    """The key pose of frame k: a named key, or two mixed."""
+    if len(seq[k]) == 1:
+        return LEAP_KEYS[seq[k][0]]
+    a, b, t = LEAP_KEYS[seq[k][0]], LEAP_KEYS[seq[k][1]], ease(seq[k][2])
+    mix = lambda u, v: tuple(x + (y - x) * t for x, y in zip(u, v))
+    return {"root": mix(a["root"], b["root"]), "toe": mix(a["toe"], b["toe"]),
+            "rot": {j: mix(a["rot"].get(j, (0, 0, 0)), b["rot"].get(j, (0, 0, 0))) for j in set(a["rot"]) | set(b["rot"])},
+            "feet": {s: mix(a["feet"][s], b["feet"][s]) for s in "LR"}}
+
+
+def leap_world(bind, base, p):
+    """T155: one frame of a keyed clip as md5 world matrices, from `base` (the idle's first frame) and key pose `p`."""
+    pos = [m.translation.copy() for m in base]
+    idx = {n: i for i, (n, _, _) in enumerate(bind)}
+    about = lambda c, R: Matrix.Translation(c) @ R.to_4x4() @ Matrix.Translation(-c)
+    D = []
+    for i, (name, par, _) in enumerate(bind):
+        e = [math.radians(a) for a in p["rot"].get(name, (0, 0, 0))]
+        local = about(pos[i], Euler(e, "XYZ").to_matrix())
+        if name == "UpperMain":
+            local = Matrix.Translation(p["root"]) @ local
+        D.append((D[par] if par >= 0 else Matrix.Identity(4)) @ local)
+    for s, side, toe in (("L", "Left", p["toe"][0]), ("R", "Right", p["toe"][1])):
+        fe, sh, ft = idx[side + "Femur"], idx["IK%sLeg" % side], idx[side + "Foot"]
+        H, K, A = pos[fe], pos[sh], pos[ft]
+        H2, A2 = D[fe] @ H, A + Vector(p["feet"][s])
+        l1, l2 = (K - H).length, (A - K).length
+        u = A2 - H2
+        d = min(u.length, l1 + l2 - 1e-4)
+        u.normalize()
+        pole = Vector((1, 0, 0)) - u * u.x
+        pole = pole.normalized() if pole.length > 1e-6 else Vector((0, 0, 1))
+        ca = max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
+        K2 = H2 + l1 * (ca * u + math.sqrt(1 - ca * ca) * pole)
+        A2 = K2 + (A2 - K2).normalized() * l2       # out of reach: the leg straight toward its target
+        Rf = (K - H).rotation_difference(K2 - H2).to_matrix()
+        Rs = (Rf @ (A - K)).rotation_difference(A2 - K2).to_matrix() @ Rf
+        D[fe] = Matrix.Translation(H2) @ Rf.to_4x4() @ Matrix.Translation(-H)
+        D[sh] = Matrix.Translation(K2) @ Rs.to_4x4() @ Matrix.Translation(-K)
+        foot = Matrix.Translation(A2 - A) @ about(A, Euler((0, math.radians(toe), 0), "XYZ").to_matrix())
+        for j, (n, par, _) in enumerate(bind):     # the ankle's target, the foot and the toe move as one
+            if n in ("Target" + s, side + "Foot", side + "Point"):
+                D[j] = foot
+    return [D[i] @ base[i] for i in range(len(bind))]
+
+
+ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True})
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
 # T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too

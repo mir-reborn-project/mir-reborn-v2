@@ -62,6 +62,9 @@ const CASES := [
 var cases: Array = CASES       # FX_ONLY=Sunder,Cinder Step shoots only the cases whose label starts with one of them
 const MOMENTS := [0.1, 0.32]
 var pw_seen := 0               # parts in the power colour at the first moment
+var mark_at := -1.0            # T158: when to count the crimson marks on screen (cast + strike + 0.4 s); -1 = none
+var mark_n := 0
+var mark_case: Array = []
 var again0 := 0                # T141: fx.again when the case cast
 var moments: Array = MOMENTS     # FX_MOMENTS=0.45,0.7 shoots two other moments (a wave at its reach)
 var spin_case := false         # T152: Salt Charm's power move cast; its facings, each change, until the spin ends
@@ -193,6 +196,18 @@ func _process(delta: float) -> bool:
 			spin_seen.append(g.facing)
 		if g.spin_from == "":
 			spin_watch = false
+	if mark_at > 0.0 and t >= mark_at:   # T158: the crimson marks (glow sprites still lit) 0.4 s after each strike
+		mark_at = -1.0
+		mark_n = 0
+		for ch: Node in g.fx.glow.get_children():
+			if ch is Sprite2D and (ch as Sprite2D).modulate.a > 0.1 and absf((ch as Sprite2D).scale.x - 0.3) < 0.001:
+				mark_n += 1
+		var pcase: Array = mark_case
+		if not pcase.is_empty():
+			if pcase[3] >= 5:
+				check(mark_n > 0, "%s: a crimson mark still lit 0.3 s after the strike (%d)" % [pcase[5], mark_n])
+			else:
+				check(mark_n == 0, "%s: a normal strike's mark is gone by 0.4 s (%d)" % [pcase[5], mark_n])
 	if t < next_at:
 		return false
 	if step == -1:
@@ -240,6 +255,10 @@ func _process(delta: float) -> bool:
 					g.anim_time = at
 					spin_n = g.monsters.filter(func(o): return o["alive"] and g.cheb(o["pos"] - g.player) <= 10).size()
 			check(ok, "%s: cast" % c[5])
+			if c[1] == "cleave":
+				mark_case = c
+				# strike at half a swing (0.08 s, Reaper 0.15 s) after the cast
+				mark_at = t + (0.15 if g.talents.reaper() else 0.08) + (0.3 if c[3] >= 5 else 0.4)   # CI's frames are coarse: the mark lasts to 0.5, so look at 0.3
 			phase = 2
 			next_at = t + moments[0]
 		elif phase == 2:

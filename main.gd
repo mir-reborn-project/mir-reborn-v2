@@ -2271,6 +2271,9 @@ func rush_to(m: Dictionary) -> void:
 
 # Cinder Step (T122): the hero is simply on the new tile (no walk), as a rush slides him there.
 func step_to(t: Vector2i) -> void:
+	if step_tw != null and step_tw.is_valid():   # T158: an earlier step's tween must not draw him on toward its end
+		step_tw.kill()
+	step_tw = null
 	player = t
 	target = player
 	moving = false
@@ -2562,6 +2565,9 @@ func tick_salt(delta: float) -> void:
 		"day":
 			load_map(map_def["mouth"][0], map_def["mouth"][1])
 		"drift":
+			if step_tw != null and step_tw.is_valid():   # T158
+				step_tw.kill()
+			step_tw = null
 			player = dt
 			target = dt
 			draw_grid = Vector2(dt)

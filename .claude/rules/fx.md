@@ -111,3 +111,4 @@ here, not to CLAUDE.md.
   `shock(a, b)` (`fx_arc`); `tick_ward` hangs Hagstone's holed stone (`fx_sigils` row 3) over the hero while the
   barrier holds. The Training panel (`train_ui.gd`) shows each lesson's rune: an ability's in the HUD's ring at 56 px, a
   passive's at 44 (passives never go on the HUD); `render_icons.py` `PASSIVE_ICONS` are the nine passives' runes.
+- T158: Cleave's and Reaper's power move marks each foe (both strikes) with `flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)` (a `hold` argument, ~0.5 s all told); a normal Cleave keeps 0.18 s; Reaper's power bolt holds 0.5 s. `step_to` and the drift salt kill `step_tw`.

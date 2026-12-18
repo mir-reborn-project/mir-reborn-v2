@@ -251,4 +251,9 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 - [ ] **T131** Bones with their own arms
 - [ ] **T130** Press Gang: the crew turn the dead
 - [ ] **T129** The trade road, its patrols and the barracks
-- [ ] **GATE 17** the owner plays the river valley, the mill and the four ideas
+
+### The power aura (owner request, 2026-12-18)
+
+- [ ] **T159** The power aura: a rim of the power colour on the hero
+- [ ] **T160** The power trails: burnt steps, crimson lightning, brine and salt
+- [ ] **GATE 17** the owner plays the river valley, the mill, the four ideas and the power aura

@@ -7,7 +7,7 @@
 - Kind: gate
 - After: —
 - Read: plan/gates.md
-- Message: the owner plays the river valley, the mill and the four ideas
+- Message: the owner plays the river valley, the mill, the four ideas and the power aura
 
 the owner plays the river valley and the mill (T115–T116), then the four ideas: a room's view of the town (T128), the Bones' arms (T131), Press Gang in a gauntlet (T130), and the trade road, its patrols and the barracks (T129). Play notes:
 - is the mill about 30 s up the valley;
@@ -17,6 +17,8 @@ the owner plays the river valley and the mill (T115–T116), then the four ideas
 - is the road busy enough, and is leave to enter worth having;
 - Gate 16b's fixes: the sailors' leaps (T155–T156) easy to see; Salt Charm's power move (T157) a wow beside
   the others'; Cleave's lingering marks (T158) readable; the Deep Runs flat again (T154);
+- the power aura (T159–T160): is the rim on the hero subtle but visible; do the trails read (the Ashcaller's
+  burnt steps, the Sellsword's crimson lightning, the Saltbinder's brine and salt) without cluttering a fight;
 - the seams pass (Later, "inside v0.1"): what it covers and how it is judged (a script, a reviewer that looks
   only at seams, or both), so its cards can be written;
 - if there is time: how long from a new save to Old Ember dead without the Dev menu (Gates 16 and 16b did not

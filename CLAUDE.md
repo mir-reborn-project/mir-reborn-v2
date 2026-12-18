@@ -117,7 +117,7 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
 ## Art pipeline
 Rebuild order: `gen_world.py` (with `town.py`) → `gen_tiles.py`, `gen_noise.py` → `fetch_textures.py`
 → `gen_props.py` → the Blender renders (`render_chars.py`, `render_buildings.py`, `render_rocks.py`,
-`render_props3d.py`, `render_items.py`, `render_fx.py`, `render_icons.py`) → `pack_sprites.py` →
+`render_props3d.py`, `render_items.py`, `render_fx.py`, `render_icons.py`) → `gen_baked.gd` (T151) → `pack_sprites.py` →
 `gen_ui.py`; sounds from `gen_sounds.py`. Downloads cache in `tools/.cache/` (git-ignored); credits in
 `tiles/CREDITS.md` and `sounds/CREDITS.md`. Never run two renders at once: each rewrites
 `data/props.gd` from what it loaded at start. Where a render runs (here or Kaggle) is a rule in
@@ -127,7 +127,9 @@ Rebuild order: `gen_world.py` (with `town.py`) → `gen_tiles.py`, `gen_noise.py
 - Texture memory counts the screen (T132): the window's two buffers and the lighting pass's screen copy
   (mipmapped) are ~3.3 screens of RGBA8, 12 MB at CI's 1280×720, 26 MB at 1920×1080, ~35 MB on a 2400×1080
   phone. The ground array, the wall atlas and the decal atlas are made at run time, so they are RGBA8, never
-  compressed (export templates can't compress): one 384 px ground layer is 0.75 MB.
+  compressed (export templates can't compress): one 384 px ground layer is 0.75 MB. Unless baked (T151):
+  `tools/gen_baked.gd` bakes Saltmere's three into `tiles/baked/` (VRAM-compressed); re-run it after changing a
+  baked map's grounds, blocks or decals (`data/baked.gd` says what each holds; a mismatch builds at run time).
 - Isometric tile is 96×64; camera pitch = asin(64/96). Character scale: the
   1.83 m mannequin = 88 px tall (matches the hero). Directions are "000"–"315",
   clockwise from screen-up.

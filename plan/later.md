@@ -10,6 +10,21 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   "primitive" feel): richer stalls (the effects and the ability icons
   are rendered: T117–T120, passed at Gate 14). Art cards may be `final`
   anywhere since Gate 12d.
+- **The seams pass** (owner, Gate 16b, as the floors passed: "They pass, another gate in future to come after
+  gameplay. Will focus on seamlessly trying the assets into the map in a more seamless manor. Maybe a script or
+  agent that focuses on only this."): after the gameplay cards and Gate 17, a pass with a gate of its own on how
+  the pieces sit in the map: where a piece meets the ground, a wall or another piece, a repeat, a hard edge.
+  How it is judged (a script, a reviewer that looks only at seams beside the Surveyor and Weatherby, or both)
+  and its cards: at Gate 17. Its list so far, from the Parking lot at Gate 16b:
+  - the dungeons: the join stones between run pieces still repeat (T143, T144); the wall tops' spiky crest shows
+    behind the set pieces (T143, Weatherby); where two wall pieces overlap, a whole column can change piece, a
+    hard vertical edge (`world.gd`'s 16-px slicing, T144, seen at a lintel's jamb); the Deep Runs' ash floor reads
+    cold grey and the Upper Runs' earth bright ochre against the new timber (T143, Weatherby: T136's floor photos);
+    T118's fire over a near wall's top and the dark bars round the see-through window, never shot (T146); the boss
+    chambers (`maps.gd`) without T146's torch pools, stair light and sconce air; the Deep Runs' one fallen beam and
+    the Ossuary's 7 niche walls of 16 (T143, T144: runs too narrow for more);
+  - the province and the town: T104b (the wrecks' sand, its card), Town polish's open points and Wild ground in
+    Mir 3's mix (below).
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
 - The mill after T116 (owner request, 2026-12-04; not in its card): the
   wheel turning (an animated piece: a new system), its splash and creak as
@@ -118,8 +133,11 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
 - Heights and a north-Cornish coast for the province (owner requests,
   2026-12-04; Gate 13d: "Bring in, park the rest"; Gate 16, of the
   dungeons: "Including topology later will vastly improve the feel aslo.
-  Moving down towards next doorway": T147 tests one floor falling to its
-  way down, and Gate 16b decides whether every floor follows in v0.1): the test maps
+  Moving down towards next doorway": T147 tested the Deep Runs falling 5 m to
+  their way down; the walls stepped down the ramps but the fall itself barely showed, ~2 px a tile; Gate 16b:
+  "v0.2, flatten Deep Runs", T154): the test maps `gym_slope` (T147: a ramp 4 wide falling 2 m between two
+  rooms; a v0.2 floor's fall must be steep enough to show, past today's `CAP_M` and flat pads for the wall
+  pieces),
   `gym_cove` (the coast at Mir's scale from the rock kit: sea cliffs, a
   cove, a wooded stream valley, three tiers of tall faces to a moor with
   tors), `gym_hills` (`elevation.gd`: the land's own heights on the flat

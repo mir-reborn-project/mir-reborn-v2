@@ -14,4 +14,10 @@ the owner plays the river valley and the mill (T115–T116), then the four ideas
 - does the dimmed town round a room help or distract;
 - do the three arms fight differently;
 - does Press Gang clear a gauntlet without clearing a floor;
-- is the road busy enough, and is leave to enter worth having.
+- is the road busy enough, and is leave to enter worth having;
+- Gate 16b's fixes: the sailors' leaps (T155–T156) easy to see; Salt Charm's power move (T157) a wow beside
+  the others'; Cleave's lingering marks (T158) readable; the Deep Runs flat again (T154);
+- the seams pass (Later, "inside v0.1"): what it covers and how it is judged (a script, a reviewer that looks
+  only at seams, or both), so its cards can be written;
+- if there is time: how long from a new save to Old Ember dead without the Dev menu (Gates 16 and 16b did not
+  time it).

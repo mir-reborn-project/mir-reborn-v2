@@ -54,6 +54,7 @@ STALE = {
     "claude/t127-finish-179700282921033": "T127's copy, superseded by #213 and #214",
     "ccr-7f2eeadf-ympp9f": "the Captain's blink, reversed by T139 at Gate 15",
     "claude/mir-floor-dimensions-t133-vbniyh": "T133's first copy, PR #223",
+    "claude/dungeon-pieces-3d-decals-6n27br": "T107 STOPPED in draft round 1, carried on as T107b-T107d (Gate 16b)",
 }
 
 

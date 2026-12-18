@@ -37,9 +37,10 @@ be as much like Mir as possible"); no new zones.
   14: floors of about 150×150 with runs twice as wide, rendered walls,
   each floor its own look, clutter and landmark rooms, the dungeons'
   own monsters: T132–T138, T107b; Gate 16: each floor its own shape,
-  set pieces, two landmark rooms a floor, light and mood, and a test of
-  a floor falling to its way down, T142–T147); every character rendered
-  at 2x in full colour (Gate 16, T149–T150c); the
+  set pieces, two landmark rooms a floor, light and mood, T142–T146,
+  passed at Gate 16b; T147's floor falling to its way down went to v0.2
+  there, T154); every character rendered at 2x in full colour (Gate 16,
+  T149–T150c, passed at Gate 16b); the
   supply run (potions bought and carried, salts that take you home or out
   of a dungeon, death sends you to town); three classes chosen on a start
   screen (owner, 2026-11-19: Sellsword, Ashcaller, Saltbinder, each with
@@ -54,10 +55,12 @@ be as much like Mir as possible"); no new zones.
   (owner, 2026-12-04: T115–T116); and the owner's four ideas (Gate 14:
   "all four", T128–T131): the town seen round a room from inside, a
   trade road to the Rockfall pass with traders, patrols and a barracks
-  yard, Press Gang, and Bones with their own arms. Cards: the queue.
+  yard, Press Gang, and Bones with their own arms; then a seams pass
+  (Gate 16b: the pieces tied into the map seamlessly; Later, its cards at
+  Gate 17). Cards: the queue.
 - **Length:** set at Gate 17 by timing a new save to both bosses dead and
-  both chains done (Gates 14 and 16 did not time it: at Gate 16 the owner
-  skipped ahead by the Dev menu; Gate 16b asks for a first measure). A
+  both chains done (Gates 14, 16 and 16b did not time it: the owner
+  skipped ahead by the Dev menu; Gate 17 asks again). A
   first guess: about four hours; it was two before the province
   and the floors.
 - **Done when** (confirmed by the owner at Gate 8; item 1's length changed
@@ -93,30 +96,36 @@ be checked before merging; the top-left corner shows which build it is
 
 ## The latest gate's notes
 
-Gate 16, 2026-12-15. The owner's message carried no play notes, so the
-review asked three rounds of tap questions. The owner reached the floors
-by the Dev menu.
-- **The floors' size passes** ("Right size"): 150×150, runs 2–6 wide, a
-  floor more in each dungeon.
-- **The new monsters pass** ("All pass"): the ledger files T138's eight
-  sets PASS.
-- **Kiting passes** ("Yes, feels right"): the packs and the gauntlets stay.
-- **The floors "need more character".** Of the four kinds offered the
-  owner took all four: more landmark rooms, set pieces in the runs, light
-  and mood, and the floors' shapes (T142–T146). And: "Including topology
-  later will vastly improve the feel aslo. Moving down towards next
-  doorway." Asked when: "v0.1, a test first" (T147, judged at Gate 16b).
-- **The mouths stay** ("Keep both as they are"): the elite packs outside
-  both mouths, and `tall_cave` (HELD in the ledger with these words).
-- **The Captain works** ("Drowned captain works well. I would like the the
-  sailors to leap at a target I attack."). Asked which: "Only nearby
-  sailors leap" (T148). Leech had no note, so it stays at T139's numbers.
-- **Every character at 2x.** Asked after T138 (its drafts were "dull and
-  low resolution" until rendered at 2x in full colour): "Yes, all of
-  them" (T149, T150a–c).
-- **Not timed.** The owner skipped ahead by the Dev menu, so v0.1's length
-  stays a guess (about four hours) until Gate 17. No stutter at sector
-  borders reported.
-- **Order** ("Dungeons first"): T142–T147 on the main line; T148 and
-  T149–T150c beside it ("Side by side"); Gate 16b; then T151, the river
-  valley and the mill, the four ideas, Gate 17.
+Gate 16b, 2026-12-18. The owner's message carried no play notes, so the
+review asked three rounds of tap questions, as Gate 16's did.
+- **The floors pass** ("They pass"): each floor's shape, set pieces,
+  landmark rooms, light and mood (T142–T146). And: "another gate in future
+  to come after gameplay. Will focus on seamlessly trying the assets into
+  the map in a more seamless manor. Maybe a script or agent that focuses
+  on only this": the seams pass, in Later after Gate 17, which writes its
+  cards; the Parking lot's seam lines are its list.
+- **Heights wait for v0.2** ("v0.2, flatten Deep Runs"): T147's fall barely
+  showed (~2 px a tile); the Deep Runs go flat again (T154), `gym_slope`
+  stays as the test map.
+- **The sailors' leap is "Hard to see".** "Perhaps a fixed sized leap that
+  they use until within that leaps distance. Two leaps if enough space.
+  High enough to be noticed. Has a full sprite sheet for the leap been
+  created for their jump?" None had (Bones' set: Idle, Run, Attack, Death).
+  Asked: "Yes, render a Leap clip" (T155), then the leaps use it: up to 3
+  tiles each, two from 4–6 tiles off, a man's height high (T156).
+- **The characters at 2x pass** ("Pass, loads fine"), the web build's load
+  time on the phone's browser with them.
+- **Cleave's power move "Still too fast"** at T153's half second; asked
+  which part: "The flashes themselves" (T158: each strike's mark lingers
+  ~0.5 s).
+- **Salt Charm's power move** "Works well but is a little subtle, it doesnt
+  wow like the other classes power move"; asked what would: "Option one
+  with a cathrin wheel effect for the salt that spreads out" (T157: a
+  rendered Catherine wheel of salt, a deep-blue burst and a flash; no Spin
+  clip).
+- **The leash's walk home is fair** ("Fair, keep it").
+- **Not timed** ("Didn't time it"): v0.1's length stays a guess until
+  Gate 17.
+- **Order:** the owner named none, so this gate's fixes come first (T154
+  and T157 on the main line; T155 then T156, and T158 beside it), then
+  T151, the river valley and the mill, the four ideas, Gate 17.

@@ -7,22 +7,16 @@ Read when your session is a side card, a tweak, an owner request or the effects 
 Some cards may run in sessions at the same time, so Mir's scale goes
 faster:
 
-- **Which cards.** At Gate 16: T153 (Cleave's half second), then T148
-  (the sailors), and T149 (the townsfolk, monsters and animals at 2x),
-  then T150a, may run beside the main line (T142–T147). T150b and T150c
-  (owner, 2026-12-17: "run them in parallel") start once the owner has
-  passed T150a's draft, each in a session of its own, beside T150a's
-  full render and each other; the owner's message starting the session
-  is that word. Their pull requests merge one at a time ("Every
-  character at 2x": the sprite layouts). T153 and T148 both touch
-  `data/skills.gd` and `SKILLS.md`, so they run one after the other,
-  T153 first (the smaller); no
-  main-line card lists those files or `crew.gd` and `update_thrall`, which
-  T148 touches; T149–T150c touch `render_chars.py`, `sprites/` and
-  `data/sprites.gd`, and `render_chars.py` writes no `data/props.gd`, so
-  they may render while a main-line art card does. `CLAUDE.md` and
-  `tools/style_ledger.json` may conflict: "One merge at a time". Other
-  render cards still run one at a time ("Art cards"). A gate may mark cards that can
+- **Which cards.** At Gate 16b: T155 (the sailors' Leap clip), then
+  T156 (the leaps that use it), and T158 (Cleave's lingering marks) may
+  run beside the main line (T154, then T157). T155 renders with
+  `render_chars.py`, which writes no `data/props.gd`, so it may render
+  while T157 renders with `render_fx.py`; no main-line card lists
+  `render_chars.py`, `sprites/`, `crew.gd` or `update_thrall`. T157 and
+  T158 both change `fx.gd` (`salt_spin`; `cleave`, `strike_again`) and
+  `tools/tests/fx.gd`, and T156 and T158 both `tools/tests/classes.gd`: their
+  pull requests merge one at a time ("One merge at a time"). Gate 16's side
+  cards (T148, T149–T150c, T152, T153) are done and archived. A gate may mark cards that can
   run side by side; no card
   after a `GATE` starts before that gate's review.
 - **Main line and side.** The first unticked card is the main line; any

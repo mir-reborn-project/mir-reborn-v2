@@ -5879,6 +5879,613 @@ before merging; the version in the top-left corner (`v0.0.<run>`) says
 which build it is. Judge look, layout and feel there; judge speed on the
 APK (a phone browser is slower than the installed app).
 
+### Archived at 2026-12-18 (from `plan/cards/`)
+
+#### T142 Each floor its own shape
+
+- Status: done 2026-12-17
+- Line: main
+- Model: top model
+- Budget: 60
+- Kind: `sketch` (the Surveyor)
+- After: —
+- Read: plan/places.md, plan/cards/group_dungeons_character.md, .claude/rules/dungeons.md
+- Message: a shape of its own for each of the seven floors in `gen_dungeon.py`, keeping their size
+
+- Why: owner, Gate 16, "Shape of the floors". Every floor is one grammar
+  today (T133's rooms with three lobes, runs 2–6 wide, ragged edges), so
+  the seven read as one generator.
+- `tools/gen_dungeon.py`: a `"shape"` in each floor's spec in `FLOORS`,
+  so the floors read apart as T136's looks do. Rec.:
+
+  | Floor | Shape |
+  |---|---|
+  | the Upper Runs | burrows: narrow winding runs (2–3), small round dens, many short dead ends |
+  | the Deep Runs | wide tunnels and one great ash cavern, its roof held up by rock islands (each ≥ `ISLAND_MIN`) |
+  | the Cinder Galleries | worked galleries: long, nearly straight halls with side bays and cross-cuts (the one floor where straight reads right) |
+  | the Barrow Passage | a winding way between square burial chambers cut off it |
+  | the Ossuary | narrow halls in a loose grid, cross-shaped rooms |
+  | the Drowned Crypts | crypt rooms half under water, joined by causeways between the pools |
+  | the Sunken Nave | one long flooded nave with an aisle either side (left open for T144's columns), side chapels |
+
+- Keeps: the size, the path target, runs never under 2 wide, the packs
+  and the gauntlet, `MIN_WALL`, `ISLAND_MIN`, `thicken`, `bone_ends`,
+  T136's clutter, T137's landmarks (stamped after), stairs at a room's
+  far end.
+- The way down reads: the gauntlet's last stretch opens into the room of
+  `>`, its stair piece facing the way in.
+- Draft: each floor zoomed out (`floor_shots.gd`) and one route at 1:1 on
+  three of them, 1920×1080, `tools/mockups/t142_floors.png`; the Surveyor
+  ("a dungeon floor: cross it, kite past packs, find the way down"), then
+  the owner.
+- Test: `floors.gd` (as today, with `surveyor_rules`, `walls_laid`,
+  `landmarks_placed`), `dungeon2.gd`, `playthrough.gd`; `perf_render.gd`
+  within budget; all tests pass.
+- Files: `tools/gen_dungeon.py`, `data/dungeons.gd`,
+  `tools/mockups/floor_*.png`, `tools/mockups/t142_*.png`,
+  `tools/tests/floors.gd`, `CLAUDE.md`.
+
+#### T143 Set pieces in the Warrens' runs
+
+- Status: done 2026-12-17
+- Line: main
+- Model: top model
+- Budget: 90
+- Kind: `final`, an art card
+- After: —
+- Read: plan/art.md, plan/places.md, plan/cards/group_dungeons_character.md, .claude/rules/dungeons.md, .claude/rules/rock_kit.md
+- Message: rendered one-offs along the Warrens' runs, each floor its own
+
+- Why: owner, Gate 16, "Set pieces in runs" (offered: collapsed arches
+  across a run, fallen beams, bone niches in walls, a bridge over a
+  chasm).
+- Rendered one-offs along the runs (not in rooms), each floor its own.
+  Rec.:
+  - the Upper Runs: a curtain of roots hanging over a run's way (walked
+    through, under the see-through window);
+  - the Deep Runs: a shored run, timber props, and a fallen beam across
+    it (T137's "fallen beams");
+  - the Cinder Galleries: a chasm across a gallery crossed on a plank
+    bridge (`'p'` tiles, as the island's boardwalk); the floor's edge that
+    faces the camera falls away in a rendered face into black
+    (`render_rocks.py`, new `drop_*` pieces: a wall kit face whose top is
+    the floor's lip);
+  - every floor: the near (down-screen) side of a run gets a broken lip
+    (rubble, a ragged edge into the black; T135's Weatherby note: "a
+    straight cut to black"), and the runs' join stones vary, a taller
+    chunk now and then (T134's and T135's notes);
+  - the Warrens' doors less warm (T134's note: saturation 0.28–0.33
+    against the Yes row's 0.22–0.28).
+- `gen_dungeon.py` places them (`SET_PIECES`, its own rng, so the floors
+  are unchanged), on the way or beside it, never closing a path.
+- `tools/gym_dwall.py` reads each dungeon's own dir (T136's line: its
+  Hollow half draws nothing).
+- The target panel, a draft, the art check, Weatherby, the Surveyor (set
+  in a floor), then the owner. Full set here (a dungeon wall piece ~22 s,
+  a prop ~1–4 min).
+- Test: `floors.gd`: each set piece placed, a way from `<` to `>` still
+  runs; all tests pass.
+- Files: `tools/render_rocks.py`, `tools/render_props3d.py`,
+  `tools/gen_dungeon.py`, `tools/gym_dwall.py`, `data/dungeons.gd`,
+  `data/props.gd`, `tiles/warrens/`, `tools/style_ledger.json`,
+  `tiles/CREDITS.md`, `tools/tests/floors.gd`, `tools/mockups/t143_*.png`,
+  `CLAUDE.md`.
+
+#### T144 Set pieces in the Hollow Deep
+
+- Status: done 2026-12-17
+- Line: main
+- Model: top model
+- Budget: 90
+- Kind: `final`, an art card
+- After: —
+- Read: plan/art.md, plan/places.md, plan/cards/group_dungeons_character.md, plan/cards/T143.md, .claude/rules/dungeons.md, .claude/rules/rock_kit.md
+- Message: T143's way for the Hollow Deep's four floors
+
+- T143's way, for the Hollow Deep's four floors. Rec.:
+  - the Barrow Passage: a carved lintel over a passage (T137's), grave
+    slabs stood against the walls;
+  - the Ossuary: bone niches in the walls, floor to roof, as wall kit
+    pieces (`dwall_hollow_niche_*`; T136's and T137's "not done");
+  - the Drowned Crypts: the coffins reworked (`render_props3d.py`
+    `coffin`: T136's Weatherby "boxy", flat 45–47%; the owner dropped them
+    at T136's draft 2), and the salt crust under the art check's flat
+    limit (37% against 30%);
+  - the Sunken Nave: columns down the nave's aisles (T142 leaves them
+    room), fallen ones lying in the water, drowned pews;
+  - the near lip and the join stones as T143's.
+- Files: T143's, with `tiles/hollow/` and `tools/mockups/t144_*.png`.
+
+#### T145 More landmark rooms
+
+- Status: done 2026-12-18
+- Line: main
+- Model: top model
+- Budget: 80
+- Kind: `final` (the Surveyor; Weatherby for new pieces)
+- After: —
+- Read: plan/art.md, plan/places.md, plan/cards/group_dungeons_character.md, .claude/rules/dungeons.md
+- Message: at least two landmark rooms on every floor, nine more
+
+- Owner, Gate 16, "More landmark rooms": at least two on every floor.
+  Today five (one each on the Deep Runs, the Cinder Galleries, the Barrow
+  Passage, the Ossuary and the Drowned Crypts; none on the Upper Runs or
+  the Sunken Nave), so nine more: two each on the Upper Runs and the
+  Sunken Nave, one each on the other five.
+- T137's way (`LANDMARKS`: side branches; a chest, an elite or a line of
+  lore in STORY.md's voice; fixed torches), built from T143's and T144's
+  pieces. Each has a purpose the player reads at once. Rec. (the session
+  names them, nothing of Mir's): an abandoned dig with its tools, a
+  shaft of daylight through a collapse (the Upper Runs); a smelter gone
+  cold (the Cinder Galleries); a bell fallen through the floor, the
+  drowned church's altar (the Sunken Nave).
+- T137's open points: the Foxes' Hearth's fire and the Fallen Gallery's
+  collapse read only faintly at 1:1 (make them read); an opened chest
+  gets its own sprite (`coffer` with its lid up, both tints).
+- Draft: the nine rooms from the game camera at 1920×1080
+  (`tools/mockups/t145_draft.png`); the Surveyor, Weatherby for new
+  pieces, then the owner.
+- Test: `floors.gd` `landmarks_placed`: at least two a floor, each
+  reached from `<`; all tests pass.
+- Files: `tools/gen_dungeon.py`, `data/dungeons.gd`, `landmarks.gd` (the
+  opened chest), `tools/render_props3d.py` (one-offs, the opened chest),
+  `data/props.gd`, `data/items.gd` (the rolls), `tiles/warrens/`,
+  `tiles/hollow/`, `tools/style_ledger.json`, `tools/tests/floors.gd`,
+  `tools/mockups/t145_*.png`, `CLAUDE.md`.
+
+#### T146 Light and mood below ground
+
+- Status: done 2026-12-18
+- Line: main
+- Model: top model
+- Budget: 70
+- Kind: `final`
+- After: —
+- Read: plan/art.md, plan/cards/group_dungeons_character.md, .claude/rules/dungeons.md, .claude/rules/world.md
+- Message: a rendered sconce and a warm pool at every torch, each floor's light its own, the way down lit
+
+- Owner, Gate 16, "Lighting and mood" (offered: stronger torch pools on
+  the walls, glowing seams, drips, mist, each floor's light more
+  distinct).
+- Torches: a rendered iron sconce on the wall piece
+  (`render_props3d.py`, lit from above), its flame at a height that reads
+  on the 2.3 m pieces, and a warm pool of light on the stone round it
+  (T135's Weatherby note: "small and low ... no sconce or warm pool";
+  `main.gd` `Torch`, T136's `"torch_height"`).
+- Each floor's light its own, pushed past T136's looks (`gen_dungeon.py`
+  `*_LOOK`: ambient, torch colour and radius). Rec.: the Upper Runs dry
+  and warm; the Cinder Galleries' seams glowing red through the dark;
+  the Hollow Deep cold; the Crypts' and the Nave's water throwing a faint
+  moving shimmer.
+- The air: drips falling from the roof on the wet floors (a ring on the
+  water; today's drip sounds at the same spots), dust motes in torch
+  light, a low mist over the Crypts' and the Nave's water; CPU
+  particles, a few a screen.
+- The way down lit: a light at each `>` and `<`, so the stair door reads
+  from a screen away (T134's note: the stair doors small and dark, the
+  flight barely legible).
+- The Hollow's stone lifted off the void (T135's note: a rim light or a
+  lighter `"rock_tint"`).
+- From the Parking lot: T118's fire on the glow layer over a near wall's
+  top, checked against the 2.3 m pieces (T135's line), and fixed if it
+  shows; the dark vertical bars in wall pieces round the hero's
+  see-through window (T136's line).
+- Draft: a room and a run on four floors (each dungeon's first and last)
+  at 1920×1080, `tools/mockups/t146_draft.png`; the art check, Weatherby
+  (the sconce and the light), then the owner.
+- Test: `perf_render.gd` within budget (draw calls < 400); `dungeon2.gd`
+  (each floor darker than the one above, T73's rule, or the rule changed
+  in the Log); all tests pass.
+- Files: `main.gd` (`Torch`), `world.gd` (torches, glows, lights),
+  `lighting.gdshader`, `see_through.gdshader`, `tools/gen_dungeon.py`,
+  `data/dungeons.gd`, `tools/render_props3d.py` (the sconce),
+  `data/props.gd`, `tiles/warrens/`, `tiles/hollow/`,
+  `tools/style_ledger.json`, `tools/tests/dungeon2.gd`,
+  `tools/mockups/t146_*.png`, `CLAUDE.md`.
+
+#### T147 A floor that falls to its way down (a test)
+
+- Status: done 2026-12-18
+- Line: main
+- Model: top model
+- Budget: 70
+- Kind: `sketch` (a test the owner judges at Gate 16b)
+- After: —
+- Read: plan/places.md, plan/cards/group_dungeons_character.md, .claude/rules/dungeons.md, .claude/rules/world.md
+- Message: the Deep Runs falling 4–6 m from `<` to `>`, a test judged at Gate 16b
+
+- Owner, Gate 16: "Including topology later will vastly improve the feel
+  aslo. Moving down towards next doorway." Asked when: "v0.1, a test
+  first".
+- One floor (rec. the Deep Runs, `warrens_2`) gets `"heights"`
+  (`elevation.gd`, `gym_hills`' test system): the floor falls from `<` to
+  `>`, about 4–6 m in all, so the walk to the way down is a walk down.
+- Today's limits (CLAUDE.md's `elevation.gd` line): every rise toward +x
+  or +y under `CAP_M` (0.6 m) a tile; the wall pieces stand on flat pads
+  only; a raised edge shows the void past it. Rec.: rooms and dens flat,
+  each a step below the one before it on the way; the runs between them
+  ramps; each wall piece set at the height of the floor in front of its
+  middle tile, a ramp's walls runs of 2 stepped down a piece at a time.
+  The session tries it in a gym first (`gym_slope`: a ramp between two
+  rooms) and says in the Log what reads and what doesn't.
+- Taps still find the tile under them (`hills_preview.gd`'s "PASS
+  taps"); monsters and the hero walk the slope (the lift is in
+  `grid_to_screen`; paths unchanged).
+- Shots: the floor zoomed out and its way down at 1:1, 1920×1080,
+  `tools/mockups/t147_slope.png`; the Surveyor once.
+- At Gate 16b the owner decides: every floor (a card), or v0.2 with the
+  heights.
+- Test: `floors.gd` and `playthrough.gd` pass on the sloped floor;
+  `perf_render.gd` within budget; all tests pass.
+- Files: `tools/gen_dungeon.py` (the heights), `data/dungeons.gd`,
+  `elevation.gd`, `world.gd` (`place_rocks` at a height), `data/gyms.gd`
+  (`gym_slope`), `tools/tests/floors.gd`, `tools/mockups/t147_*.png`,
+  `CLAUDE.md`.
+
+#### T148 The sailors leap at your target
+
+- Status: done 2026-12-16 (PR #244; it wrote no Log row or side record)
+- Line: side
+- Model: Sonnet
+- Budget: 40
+- Kind: `sketch` — may run beside the main line ("Side by side"), after T153's pull request merges
+- After: T153
+- Read: .claude/rules/skills.md
+- Message: the sailors within 3 tiles of the foe you strike leap beside it
+
+- Owner, Gate 16: "Drowned captain works well. I would like the the
+  sailors to leap at a target I attack." Asked which: "Only nearby
+  sailors leap".
+- Today (`main.gd` `update_thrall`): a sailor walks to the nearest foe
+  within 4 tiles of the hero and strikes whatever stands beside it.
+- When the hero strikes a foe or casts at one (`hero_hit_monster`,
+  `use_ability`'s target), every standing sailor within 3 tiles of that
+  foe leaps onto the nearest free tile beside it (a quick arc, ~0.35 s,
+  a puff of dust where he lands: `fx.gd`'s `smoke_puff`, no new art) and
+  strikes it next. One already beside it turns to it. The rest keep
+  fighting what they're on. The Captain keeps his place and his taunt.
+- A sailor leaps at most once every 2 s, so a flurry of strikes doesn't
+  keep the crew in the air.
+- `SKILLS.md`: section 4's Captain row says the sailors leap; the model
+  (`tools/balance.py`) does not weigh movement, one sentence in section 9
+  says so. `data/skills.gd`'s text says it too.
+- From the Parking lot: `SKILLS.md` section 7's leech for the Duellist
+  and the Drowned Lord (1.5% and 0.7%) agrees with section 9's table
+  (`balance.py --md`: 2.3% and 1.1%); `builds.gd`'s fights are seeded,
+  so the Drowned Lord's 400 s flake (T132, run 502) can't hide. Its
+  cause was found and fixed on 2026-12-16 (the Captain's taunt dragged
+  the boss past its leash; `disengage` now walks a foe home, `gym_arena`
+  has `"leash": 99`): the seed stays, so a slow start tile shows.
+- Test (`classes.gd`): with the Captain and three sailors up, the hero
+  strikes a foe: the sailor 3 tiles from it leaps beside it, the one 5
+  tiles off does not, the Captain does not move; a second strike within
+  2 s leaps no one; `builds.gd` passes the Drowned Lord; all tests pass.
+- Images: the sailors landing round the hero's target, viewed once.
+- Files: `crew.gd`, `main.gd` (`update_thrall`, the strike's hook),
+  `fx.gd` (the leap, if not in `crew.gd`), `data/skills.gd`, `SKILLS.md`,
+  `tools/tests/classes.gd`, `tools/tests/builds.gd`, `CLAUDE.md`
+  (`crew.gd`'s line).
+
+#### T149 The townsfolk, monsters and animals at 2x
+
+- Status: done 2026-12-16 (side record `side/2026-12-16-T149.md`)
+- Line: side
+- Model: top model
+- Budget: 70
+- Kind: `final`, an art card — may run beside the main line
+- After: —
+- Read: plan/art.md, plan/cards/group_characters_2x.md, .claude/rules/characters.md
+- Message: every non-hero character set rendered at 2x in full colour, the web build held
+
+- `render_chars.py`: `"super"` works only in `render_animal` today (T138);
+  the human stage (the townsfolk, the Drowned, Bones, the heroes) takes
+  it too.
+- The 23 sets of town, monsters and animals above. The Ashen Fox and
+  Barrow Bones get rare versions their elites draw (T138's `growths` and
+  `"elite_set"`; Parking lot), so every dungeon kind has one.
+- **The web build** (132 MB at T138, whose eight sets in full colour
+  added ~18 MB; all 61 would add ~140). Rec.: the web copy imports
+  `sprites/` lossy (`build.yml`'s web step: `compress/mode` 1, WebP, for
+  `sprites/` only), judged beside lossless at 1:1 in the web build (one
+  shot). Target: the web build no larger than 132 MB once T150c is in.
+  The APK's import (VRAM-compressed) is unchanged, and so is texture
+  memory.
+- Draft: `townsfolk` and `skeleton` at 2x at 8 samples beside today's at
+  1:1 in the game, 1920×1080, `tools/mockups/t149_draft.png`; the art
+  check, Weatherby, then the owner. Full set here: 25 sets (time one and
+  put it in the table; a set was ~10 min at 1x).
+- Test: `perf_render.gd` within budget; `screenshots.gd` and
+  `t138_shots.gd` run; all tests pass; the Quartermaster's web build line.
+- Files: `tools/render_chars.py`, `tools/pack_sprites.py`, `sprites/`,
+  `data/sprites.gd`, `data/monster_types.gd` (the two `"elite_set"`s),
+  `.github/workflows/build.yml` (the web copy's import),
+  `tools/style_ledger.json`, `tools/mockups/t149_*.png`, `CLAUDE.md`.
+
+#### T150a The Sellsword at 2x, and the weapons
+
+- Status: done 2026-12-17
+- Line: side
+- Model: Sonnet
+- Budget: 35
+- Kind: `final` — after T149, beside the main line
+- After: T149
+- Read: plan/art.md, plan/cards/group_characters_2x.md, plan/cards/T149.md, .claude/rules/characters.md
+- Message: the Sellsword's eight sets, its two figures and the eight weapon sets at 2x
+
+- T149's way for the heroes, a class a session (about 3–4 hours of
+  renders here each: a hero set is 776 frames, ~10 min at 1x): the
+  Sellsword's eight sets, its two start-screen figures and the eight
+  weapon sets (`hero_w_*`, worn by every class).
+- Draft (T150a only): `hero_sellsword_m_leather` at 2x beside today's at
+  1:1 in the game and on the start screen; Weatherby, then the owner. Its
+  yes holds for T150b and T150c, and lets them start beside T150a's full
+  render (owner, 2026-12-17).
+- Test: `screenshots.gd` (`s_start`), `perf_render.gd`; all tests pass;
+  the web build as "Every character at 2x" says.
+- Files: `tools/render_chars.py` (only if a set needs it), `sprites/`,
+  `data/sprites.gd`, `tools/style_ledger.json`, `tools/mockups/t150_*.png`.
+
+#### T150b The Ashcaller at 2x
+
+- Status: done 2026-12-17
+- Line: side
+- Model: Sonnet
+- Budget: 35
+- Kind: `final` — once the owner has passed T150a's draft, beside T150a and T150c
+- After: — (once the owner has passed T150a's draft: the owner's message starting the session is that word; beside T150a and T150c)
+- Read: plan/art.md, plan/cards/group_characters_2x.md, plan/cards/T150a.md, .claude/rules/characters.md
+- Message: the Ashcaller's eight sets and two figures at 2x
+
+- T150a's way: the Ashcaller's eight sets and two figures. No draft of
+  its own (T150a's yes holds); the weapons are T150a's.
+- Its 2x list in `render_chars.py` from `main` (T150a's may not be
+  merged yet); merging as "Every character at 2x" says.
+
+#### T150c The Saltbinder at 2x
+
+- Status: done 2026-12-17
+- Line: side
+- Model: Sonnet
+- Budget: 35
+- Kind: `final` — once the owner has passed T150a's draft, beside T150a and T150b
+- After: — (once the owner has passed T150a's draft: the owner's message starting the session is that word; beside T150a and T150b)
+- Read: plan/art.md, plan/cards/group_characters_2x.md, plan/cards/T150a.md, .claude/rules/characters.md
+- Message: the Saltbinder's eight sets and two figures at 2x
+
+- T150a's way: the Saltbinder's eight sets and two figures. No draft of
+  its own (T150a's yes holds); the weapons are T150a's.
+- Its 2x list in `render_chars.py` from `main` (T150a's may not be
+  merged yet); merging as "Every character at 2x" says.
+
+#### T152 Salt Charm's power move flung round in a spin; the pool's landing ends the walk
+
+- Status: done 2026-12-15
+- Line: side
+- Model: Sonnet
+- Budget: 40
+- Kind: `sketch` — may run beside the main line, never at the same time as another card that changes `crew.gd`, `data/skills.gd`, `SKILLS.md` or `tools/tests/classes.gd` (T148 on PR #239 changes all four)
+- After: —
+- Read: .claude/rules/skills.md, .claude/rules/fx.md
+- Message: Salt Charm's power move flung round in a spin; the pool's landing ends the walk
+
+- Owner, 2026-12-15: "I want a card that changes salt binders salt attack. The power move does double damage
+  and sends salt out to any mob within 10 tiles. Will need a spinning cast animation for the attack. Will fit
+  well with the rune circle." And: "When swapping places with the captain if the hero was running towards a
+  tile they will attempt to run to the same tile once teleported. Movement needs to be re-selected after
+  rising from the pool."
+- Numbered T152 because PR #239 (the Gate 16 review) uses T142–T151 and PR #238 uses T142. A skills card, so
+  Gate 15's rule applies: the change goes into `SKILLS.md` and `tools/balance.py` first, and the Log row
+  carries `balance.py`'s verdicts.
+- **Today.** Tithe's fifth stack makes the marked Salt Charm a doubled charm at one foe (with Salt Shards, also
+  the three beside it at 60%), and its stones' riders are doubled (`Stones.Data.POWER`).
+- **The power move** (`main.gd` `use_ability`; the number goes in Salt Charm's row in `data/skills.gd`,
+  `"power": {"reach": 10, "spin": true}`):
+  - it is still doubled: kill power's factor 2, and the riders doubled by `Stones.Data.POWER`. T141's branch
+    now checks `pw.has("strikes")`, not `not pw.is_empty()`, so the charm keeps both;
+  - it needs a foe within the charm's 6 tiles to cast, as today. Then it strikes that target and every other
+    live foe within 10 tiles of the hero (Chebyshev, `abilities._dist`, as the charm measures), each at the
+    charm's full number, doubled. `abilities.use` runs before `empowered` is known, so `use_ability` adds the
+    extra foes once it knows;
+  - each foe is struck once. With Salt Shards, the 60% burst is not added on top, since every foe is already
+    struck;
+  - no line of sight, as with Flashfire: salt reaches through a wall and wakes what is behind it (the owner's
+    "any mob within 10 tiles");
+  - each strike is a full hit: its floater, its stones' riders (doubled), Marsh Rot's rot, and Bitter Mark's
+    20% on the marked foe. Creeping Blight works as today;
+  - it is one cast: mana, cooldown, training points, the stacks spent and the "Tithe!" banner count once;
+  - the charm's text says what the power move does.
+- **The spin** (owner: "a spinning cast animation ... will fit well with the rune circle"):
+  - the hero turns once on the spot, clockwise, through his eight directions. Each of the Cast clip's 7 frames
+    shows in the next direction, starting 45° on from the target, so he faces the target again as the clip
+    ends (7 frames at `CAST_FPS` 14, about 0.5 s). This is how 8-direction pre-rendered games spun a figure.
+    It needs no render, and the weapon overlay follows, since it plays the same frame and direction.
+    `hero_cast` starts it from the row's `"spin"`, and `update_hero` steps `facing` while the clip plays;
+  - the rune circle: the Tithe ring under him (`spell_bolt`'s ring at 92 px, every rune lit, in Tithe's power
+    colour) turns once with him over the clip (`rune_ring`'s `spin`), then holds and fades as today;
+  - the salt: as his hand sweeps past each struck foe's direction, a charm crystal (`fx_charm`, thrown as `leap`
+    throws it) flies from his hand to that foe and bursts (`impact`: the target full size, the rest at 0.6). At
+    the spin's end a spray of salt grains is thrown out round him (`spray` or `grit`, today's strips). The light
+    parts wear Tithe's power colour (`addm()`); the shards stay physical, as today. No new art;
+  - if the stepped turn reads as stepping at the gate, a rendered `Spin` clip could ride with T150c's
+    re-render of the Saltbinder's sets (the gate decides; not this card).
+- **Weighed before writing this card** (`balance.py` on a copy, each foe once, doubled):
+  - the model's pack (six foes) never sees it. Tithe fills on the fifth kill, which leaves one foe, so every
+    build's numbers stay the same (the Blight: boss 50.1 s, pack 10.4 s, power 1.06; all nine `fair`);
+  - with five stacks carried into the pack (as `POWER_HOLD` lets a hero walk from one pack to the next), the
+    Blight's pack goes 8.1 → 3.5 s. In that same weighing the Reaper's is 3.8 s and the Pyre's 0.6 s, since
+    their power moves already strike the whole pack, so the charm is in step with them;
+  - with only the target doubled and the rest at 100%, it would be 5.6 s.
+  `tools/balance.py` `cast` takes the rule.
+- **`SKILLS.md`:**
+  - section 5: kill power's sentence (Salt Charm's power move joins Cleave's as an exception) and the
+    Saltbinder's Salt Charm row;
+  - section 9: the table (`--md`, unchanged), plus one sentence in "What the model does not see": the
+    model's pack only ever sees a power move on its last foe, with the carried-stacks weighing above.
+- **The pool's landing ends the walk** (owner, above). After `crew.jump()` the hero stands on the pool's tile
+  until the next tap: no walk, strike or visit carries over.
+  - Two suspects, neither confirmed; the test finds which. First, `start_step`'s tween keeps writing
+    `draw_grid` toward the step's end tile for the rest of `STEP_TIME` after `jump` sets it, so the hero and
+    the camera are drawn back where he was. Second, `jump` clears `target` and `moving` but not
+    `attack_target`, `trade_with`, `train_with`, `ferry_with`, `quest_with` or `chat_with`, so
+    `decide_hero_action` sends him back to what he was heading for.
+  - The fix: `main.gd` `halt_hero()` kills the step's tween (`start_step` keeps it in `step_tw`) and clears
+    the target, every `*_with`, `attack_target` and `moving`. `crew.jump()` calls it.
+  - Cinder Step's `step_to` and the drift salt set the same lines. This card leaves them; if the test shows
+    them carrying a walk on too, that is one Parking lot line.
+- **Test:**
+  - `power.gd`: an empowered Salt Charm with foes 2, 6, 9 and 11 tiles away strikes the first three once each
+    for about double a normal charm's hit, and not the fourth. It spends the stacks once. A normal charm still
+    strikes one foe. With Salt Shards, each foe within 10 is struck once;
+  - `fx.gd`: the "Salt Charm, power move" case gets foes round the hero at 2–9 tiles. The hero's facing steps
+    through the eight directions during the cast and ends on the target. There is a crystal for each foe, and
+    the parts wear the power colour;
+  - `classes.gd`, beside `_t139`: the hero walks to a tile 8 away and, in a second run, to strike a foe 6 away;
+    a jump mid-step. After 1 s he stands on the pool's tile, with `draw_grid` and `target` on it and
+    `attack_target` null. A tap afterwards walks him as usual;
+  - `stones.gd`'s "kill power doubles a rider" still passes, `builds.gd` passes the Blight, and all tests
+    pass.
+- **Images:** `fx.gd`'s Salt Charm power move mid-spin (`FX_ONLY=Salt Charm`), the crystals in flight to a
+  pack, viewed once.
+- **Files:** `main.gd` (`use_ability`'s branch, `hero_cast` and `update_hero`'s spin, `start_step`'s tween,
+  `halt_hero`), `fx.gd` (the turning ring, the crystals, the spray), `crew.gd` (`jump`), `data/skills.gd`,
+  `tools/balance.py`, `SKILLS.md`, `tools/tests/power.gd`, `tools/tests/fx.gd`, `tools/tests/classes.gd`,
+  `CLAUDE.md` (the Skills line, `crew.gd`'s line).
+
+#### T153 Cleave's power move: the second strike half a second later
+
+- Status: done 2026-12-16 (side record `side/2026-12-16-t153-cleave-half-second.md`)
+- Line: side
+- Model: Sonnet
+- Budget: 20
+- Kind: `sketch` — may run beside the main line ("Side by side"), never at the same time as T148 (both change `data/skills.gd` and `SKILLS.md`)
+- After: —
+- Read: .claude/rules/skills.md
+- Message: T141's gap between its two strikes 0.15 → 0.5 s
+
+- Owner, 2026-12-15: "A card is needed for the sellsword, the double lightning animation is too fast,
+  make it half a second." The owner named no place; it was written as T142 before Gate 16, but the gate
+  was played and reviewed first (PR #239, which gave T142 to the floors' shapes), so it is T153, a side
+  card, and Gate 16b's play sees it.
+  A skills card, so Gate 15's rule holds: `SKILLS.md` and `tools/balance.py` first, and the Log row
+  carries `balance.py`'s verdicts.
+- Read as: T141's power move (Cleave and Reaper: the crimson swing or Reaper's lightning, then the second
+  strike's crimson marks) puts its two strikes 0.15 s apart, too fast to read. The gap becomes 0.5 s.
+  Nothing else changes: two strikes, +30% crit each, no second swing, `fx.strike_again`'s marks as
+  today, one cast for mana, cooldown, training and Fury.
+- Today: `data/skills.gd` Cleave's `"power": {"strikes": 2, "gap": 0.15, "crit": 0.30}`; `main.gd`
+  `tick_strikes` lands the second strike `gap` after the cast (it reads the number, so no code changes
+  there); `fx.strike_again` draws its marks half a swing later (0.08 s, Reaper's 0.15 s).
+- The change:
+  - `"gap": 0.5` in Cleave's row; its text "strikes twice in a blink" becomes "strikes twice, half a
+    second apart", and its comment;
+  - the second strike still falls on the foes the first struck that still live, wherever they step in
+    that half second (today's rule: a foe that dies in it is skipped);
+  - the hero's death or a map change in the half second still drops it (today's rule).
+- Balance: `tools/balance.py` Cleave's `gap` 0.15 → 0.5. The model lands both strikes at once (it never
+  reads the gap), so its verdicts should stay T141's (Reaper 1.14, all nine `fair`); run it and put them
+  in the Log row.
+- Words: `SKILLS.md`'s "0.15 s" for Cleave's power move (section 5's kill power sentence and Cleave's
+  row: "strikes twice in 0.15 s"); `fx.gd` `strike_again`'s comment; `CLAUDE.md`'s Skills line
+  (`"gap": 0.15`).
+- Test:
+  - `power.gd`: the second strike falls about 0.5 s after the cast (0.45–0.6 s), its "never fell" wait
+    1.0 → 1.5 s; `strikes()` ticks `tick_strikes(0.6)` (today 0.2) to stand in for the gap; its comments;
+  - `fx.gd` unchanged (it counts the second marks when the next case starts, 2.6 s on);
+  - all tests pass.
+- Images: `FX_ONLY=Cleave,Reaper FX_MOMENTS=0.3,0.7` (0.3 s: the first strike done, the second not yet;
+  0.7 s: the second strike's marks on both), viewed once.
+- Files: `data/skills.gd`, `tools/balance.py`, `SKILLS.md`, `fx.gd` (the comment), `tools/tests/power.gd`,
+  `CLAUDE.md`.
+
+#### GATE 16b
+
+- Status: done 2026-12-18
+- Line: main
+- Model: top model
+- Budget: —
+- Kind: gate
+- After: —
+- Read: plan/gates.md
+- Message: the owner plays the dungeons again from a new save
+
+the owner plays the dungeons again from a new save (the Dev menu to skip ahead). Play notes:
+- does each floor read as a place of its own: its shape, set pieces,
+  landmarks and light;
+- the sloped floor (T147): every floor, or v0.2;
+- the sailors leaping at your target;
+- the characters at 2x (the heroes, the townsfolk, Bones, the Drowned,
+  the animals), and the web build's load time on the phone's browser;
+- Cleave's power move with T153's half second between its strikes:
+  readable now?
+- Salt Charm's power move (T152): does the stepped turn read as a spin,
+  or should T150c render a `Spin` clip? And a foe drawn past its leash
+  walking home (2026-12-16's fix): fair, or does it read as a bug?
+- if there is time: how long from a new save to Old Ember dead without
+  the Dev menu (a first measure of v0.1's length).
+
+#### The dungeons' character (owner, Gate 16)
+
+What every card of this group shares (moved from PLAN.md's queue on 2026-12-17).
+
+Owner, after playing both dungeons: the size, the monsters and the kiting
+pass, but the floors "need more character": all four of more landmark
+rooms, set pieces in the runs, light and mood, and the floors' shapes;
+then a test of a floor falling toward its way down. T132–T138 (the
+dungeons rebuilt) and Weatherby's Gate 14 findings on the walls are in
+`PLAN_ARCHIVE.md`.
+
+Every card here:
+- follows "Places made for the camera" (each floor's shots go to the
+  Surveyor) and "Art cards" where it is one;
+- keeps what the owner passed: 150×150 floors, runs 2–6 wide, the packs
+  and the gauntlets, the five monster kinds;
+- keeps the floors generated by `tools/gen_dungeon.py`; the boss chambers
+  and the landmark rooms stay hand-made.
+
+#### Every character at 2x (owner, Gate 16)
+
+What every card of this group shares (moved from PLAN.md's queue on 2026-12-17).
+
+Asked at Gate 16, since T138's sets went from "dull and low resolution" to
+passing once rendered at 2x and kept in full colour: "Yes, all of them".
+61 sets: 15 in town (barkeep, the six drinkers, farmer, gravedigger,
+merchant, pianist, sentry, townsfolk, townsfolk_f, warden), three monsters
+(the Drowned, Bones (`skeleton`), the many-tailed fox), five animals
+(boar, hare, hind, rook, stag), 24 heroes (`hero_<class>_<g>_<look>`), 8
+weapons (`hero_w_<g>_<weapon>`) and 6 start-screen figures. The recoloured
+kinds (the trainers, the boatman, the Captain and his sailors) follow
+their sets.
+
+Every card here:
+- renders at `"super": 2` (T138's `shrink`) and keeps full colour
+  (`meta.json` `"full"`, so `pack_sprites.py` doesn't cut it to 256);
+- takes the passed set as its target (no target panel; "Art cards");
+  its draft is a set beside today's at 1:1 in the game;
+- renders here, never on Kaggle (the table), in background commands under
+  2 hours; files the ledger;
+- may run beside any other card, render cards too: `render_chars.py`
+  writes no `data/props.gd` (the reason "Art cards" runs renders one at a
+  time).
+
+T150a, T150b and T150c run in parallel (owner, 2026-12-17), one class a
+session, each branch from `main`. Their pull requests meet in three files:
+- `data/sprites.gd` holds every set's layout on one line (`const SPRITES
+  := {...}`; the part after `:=` is JSON), so any two of the three
+  conflict there and "keep both sides" can't work line by line. Combine
+  it set by set: during the merge, read `git show :1:data/sprites.gd`
+  (the base), `:2:` (this branch) and `:3:` (`main`), and take each set
+  from the side that changed it (only this card's class from this
+  branch, and the other classes from `main`). Write it back in the same
+  form on one line, and check that every set in `sprites/` has an entry.
+  No re-render or re-pack is needed;
+- `tools/render_chars.py` (each class's 2x list and `GROUPS` entry, on
+  the same lines) and `tools/style_ledger.json`: keep both sides;
+- the web build: T149 left it at 123 MB (run 544), with T149's target of
+  132 MB for all three classes. Each card's record gives its own growth
+  over the build it merged onto. The card merged last checks all three
+  together are within 132 MB; if not, its record says by how much (a
+  Parking lot line).
+
 ## Log (archived rows)
 
 | Date | Task | Status | Tool calls | CI | Notes |
@@ -6118,3 +6725,19 @@ APK (a phone browser is slower than the installed app).
 | 2026-12-15 | T141 Cleave's power move: two strikes in a blink | DONE | ~55 of 35 | Local (Godot 4.7.2): `power.gd` PASS, `fx.gd` PASS (`FX_ONLY=Cleave,Reaper`), `run_all.sh` all 32 pass (worst 288 draw calls, 71 MB); CI run 527 green | Larger model than the card's Sonnet; a side session run beside T137 at the owner's word (Gate 15's "Side by side" named none), so its card came in from PR #229 (merged into this branch, its conflict with `main`'s T107b tick resolved) and its record is this file. `data/skills.gd` Cleave's `"power": {"strikes": 2, "gap": 0.15, "crit": 0.30}`; `main.gd` `use_ability` strikes once at the cast's own damage (no Fury factor, stones once) with `hero_roll`'s new `more_crit`, and leaves the second in `strikes_due`, which `tick_strikes` (from `update_monsters`) lands 0.15 s later on the foes still alive (its own roll, floater, stones, Deep Cut), dropped on death and `load_map`; `fx.gd` `strike_again` the first hit's flash, sparks and grit again in crimson (no second swing). `balance.py` (`cast`, `hit`'s `more`): Reaper boss 69.7 → 67.2 s, pack 10.4, power 1.13 → 1.14; Anvil 1.00 → 0.99; all nine `fair`; SKILLS.md sections 5, 6 and 9's table. Tests: `power.gd` second strike at 0.167 s on the same foe, 113 of 400 power strikes crit (28%), none over a roll's top (no Fury doubling), Sunder's power move still about double (42 vs 15); `fx.gd` "Cleave, power move" beside "Reaper, power move", each foe struck gets the second marks in the power colour (3 of 3, 4 of 4), normal Cleave and Reaper none. One look: both power moves at 0.26 and 0.34 s. |
 | 2026-12-15 | T137 Landmark rooms | DONE | ~62 of 60 | Local (Godot 4.7.2): `floors.gd` PASS twice (every floor as before; each landmark reached from the start, its banner, its elite an elite, its chest opening once; two in the Warrens, three in the Hollow Deep); `t137_shots.gd` 1920×1080; CI run 529 green, all tests pass; the Quartermaster recorded at run 529 (worst 285 draw calls, 72 MB) | `tools/gen_dungeon.py` `LANDMARKS` stamps five hand-made rooms as side branches (one door facing down-screen, set in rock after the gauntlet, the passes after it leave them alone, rows turned over the diagonal where that fits): the Foxes' Hearth (the Deep Runs: a fire in a pit of heaped bones, nests, the elite beyond it and two small packs), the Fallen Gallery (the Cinder Galleries: fallen stone across its middle, a chest between ember vents), the Barrow Shrine (the Barrow Passage: the bier between slabs and urns, a chest), the Bone Hall (the Ossuary: four of the wall kit's bones pieces along its back wall, its elite at the far end), the Flooded Vault (the Drowned Crypts: a causeway of slabs over black water to a dais, a chest and an elite); each a line of lore in the banner (`landmarks.gd`, STORY.md's voice), fixed torches and lights (`"torch_at"`, `"lights"`, `"fires"`). Chests: `render_props3d.py` `coffer` (the CC0 treasure_chest lit from above, both tints; art check PASS, **Weatherby PASS**), `data/items.gd` `CHESTS` (magic gear always, rare at 15/30%, a stone a grade up). **The Surveyor** REVISE on draft 1 (the vault and gallery black, the shrine's dressing scattered, the hearth one clump, the hall's elite on the hero): all five fixed in draft 2, `tools/mockups/t137_draft.png` (the chest `t137_coffer.png`). Departures: no rendered lintel, beams or niches (T136's fallen stone and the kit's bones pieces stand in); the Upper Runs and the Sunken Nave have none; the Sunken Nave's `pools` 44 → 52, so it stays wetter than the Crypts with the vault's water (`dungeon2.gd`: 1149 against 1074; found by T141's session on the combined code). |
 | 2026-12-15 | T138 The dungeons' own monsters | DONE | ~240 of 80 | Local (Godot 4.7.2): `floors.gd` PASS (each floor's kinds, every kind's set and rare set packed in 8 directions, the last floors' toughest), `dungeon2.gd` PASS, `t138_shots.gd` 1920×1080; `run_all.sh` all pass but `dev_menu` (its lineup lacked the five new types: added to `gym_lineup`, then PASS); worst 285 draw calls, 72 MB (the dungeons 25–28 MB); CI run 532 green (every test; the Quartermaster against T137: worst 285 draw calls, 72 MB, ~93 MB on a 2400×1080 phone, texture memory unchanged in every area, draw calls within ±7, logic 0.97 ms, Saltmere loads in 383 ms, web build 115 → 132 MB) | Top model, three times its budget: ten drafts, the last five the owner's own rounds. CDmir's CC0 models (OpenGameArt) through the `animal` stage, each with an original name: the **Ash Gnawer** (the rat; the Deep Runs, beside the Ashen Fox, which keeps the Foxes' Hearth's elite), the **Cinder Gnawer** (the rat at 1.2 in a rust tint; the Cinder Galleries' toughest, with Ash Gnawers), the **Marrow Chitter** (the undead squirrel; the Ossuary, with Barrow Bones), the **Brine Crawler** (the limule) and the **Silt Grubber** (the mudeater; the Crypts and the Nave, the Nave's toughest); HP, damage, step and tell by depth; today's sounds through a type's `"sound"` (`main.gd`); `gen_dungeon.py` changes only the kinds, so every floor's layout is unchanged; the limule's and the mudeater's deaths are made in code (`"fall"`). **Owner:** the target panel "Yes, render the draft"; draft 3 "One more round, then render"; draft 4 "The drafts look dull and low resolution, is this deliberate?", then "1, 2 and 3 please. Maybe a small amount of colour on each? Perhaps a rare/semi rare version of each slight larger with extra detail?": every set rendered at 2x and shrunk (`"super"`, `shrink`), its sheets in full colour (no longer cut to 256, which banded the shading), a little more colour and light, judged in the game's own light (`t138_shots.gd`), and a rare version of each that an elite of the kind draws (`"elite_set"`; spurs and crusts by `growths`; the gold tint softened, `ELITE["rare_tint"]` 0.5); draft 6 "Squirrel way to boring": the Chitter reworked (its tail drawn in to a bare whip, `thin`; rib tips through its flanks; wounds and mould; a cold glow in its eyes); draft 7 "More colour on salt grubbler" (ochre silt, olive weed, rust); draft 8 "Some spikes on the normal grubber, more on the rare grubber"; draft 9 "Mirror the spikes on front and back" (`both_ways`); draft 10 "Yes, render the full set". **Weatherby** REVISE on drafts 2, 3 and 5, each fixed in the next draft; draft 3's fixes never rendered (the spec edit failed inside a background chain and the render ran on with draft 2's specs: a CLAUDE.md gotcha now), so draft 4 was the first with them; nothing reviewed after draft 6; the ledger holds the eight sets HELD. Art check: all eight PASS. Full set: 8 sets x 4 clips x 8 directions at 16 samples, ~28 min here; ~18 MB of PNGs. Departures: the early drafts were composed from renders on floor photos, the in-game shots from draft 5; the models' shapes kept (the rat's long tail, the crawler's thin spike); the Cinder Gnawer is a fifth type on the rat set. |
+| 2026-12-15 | Owner request (planning): Cleave's power move, the second strike half a second later | DONE | ~16 | None (`.md` only) | Owner: "A card is needed for the sellsword, the double lightning animation is too fast, make it half a second." New card T142, placed before Gate 16 (the owner named no place; the gate's play then sees it): T141's gap between the power move's two strikes 0.15 → 0.5 s (`data/skills.gd`, `tools/balance.py`, `SKILLS.md`, `power.gd`'s window and its `tick_strikes(0.6)`), nothing else; read as the gap between the strikes, not the marks' own speed. `balance.py` never reads the gap (both strikes land at once), so T141's verdicts should stand. Gate 16's play notes gain a line on it. "Next session" left as it is (an owner request never edits it): the next main-line message is T142's, not the Gate 16 review. |
+| 2026-12-15 | Gate 16 review | DONE | ~45 | No check (docs and `tools/style_ledger.json` only); no Godot run (no game code) | Top model. **Step check:** `main` at T138's merge (#237); no side records; the only open pull request, #223 (T133's first copy, on the stale list), closed as the last "Next session" asked. **Owner:** the message carried no play notes, so three rounds of tap questions; the floors reached by the Dev menu. The floors' size ("Right size"), the new monsters ("All pass": T138's eight sets filed PASS) and kiting ("Yes, feels right") pass. The floors "need more character": all four kinds (more landmark rooms, set pieces in runs, light and mood, the floors' shapes), and "Including topology later will vastly improve the feel aslo. Moving down towards next doorway" ("v0.1, a test first"). The elites at the mouths and `tall_cave` stay ("Keep both as they are"; the cave HELD with those words). "Drowned captain works well. I would like the the sailors to leap at a target I attack" ("Only nearby sailors leap"); leech had no note. Every character at 2x: "Yes, all of them". Not timed (the Dev menu), no stutter reported. Order: "Dungeons first". **New cards:** T142 (each floor its own shape), T143 and T144 (set pieces, art), T145 (more landmarks), T146 (light and mood), T147 (a floor falling to its way down, a test), T148 (the sailors leap, Sonnet, a side card), T149 and T150a–c (every character at 2x, side cards), GATE 16b, then T151 (room in Saltmere on a phone, before the valley: the Quartermaster puts Saltmere at ~83–93 MB on a 2400×1080 phone). **Usage, T132–T141:** the code cards used ~405 calls of 325 (T139b 110 of 50 on a larger model than its card; T132 80 of 50; T141 55 of 35; T139 25 of 45, T140 30 of 40); the art cards ~800 of 470: T138 ~240 of 80 (ten drafts, the last five the owner's own rounds), T107b–T107d ~245 of 155 over three cards for the cave and the heaps (the cave still HELD), T134 ~140 of 90, T136 ~110 of 85, T137 62 of 60. Art cards past their third draft are the owner's choice ("One more round"); the new art cards are budgeted 80–90 and their Log rows count the owner's extra rounds apart. **Housekeeping:** the Parking lot cleared into the new cards or closed; Gate 15's note and fixes (T139, T140, T139b), the dungeons rebuilt (T132–T138, T141, T107b–T107d), Gate 16's line and their Log rows archived. |
+| 2026-12-15 | Owner request (planning): Salt Charm's power move in a spin; the pool's landing | DONE | ~40 | None (`.md` only) | Owner: "The power move does double damage and sends salt out to any mob within 10 tiles. Will need a spinning cast animation for the attack. Will fit well with the rune circle", and the hero carrying a walk on after the Captain's pool jump. New card T152, before the river valley (T142–T151 are taken by PR #239, T142 also by PR #238), a side card. The power move stays doubled and strikes the target and every live foe within 10 tiles once each (no line of sight, as Flashfire). The spin is the Cast clip's 7 frames stepped through the eight directions, with the Tithe ring turning with him and a crystal to each foe, so no render (a rendered clip could ride with T150c if the gate wants it). The pool's fix is a `halt_hero()` called by `crew.jump()`, and its test finds the cause: the step's tween, or `attack_target`/`*_with` left set. `python3 tools/balance.py` on a copy: no build moves (the model's pack sees a power move only on its last foe; all nine `fair`). With five stacks carried into the pack, the Blight goes 8.1 → 3.5 s, against the Reaper's 3.8 and the Pyre's 0.6 in that weighing; with only the target doubled it would be 5.6 s. Reading the salt as doubled to every foe is this session's pick. |
+| 2026-12-15 | T152 Salt Charm's power move flung round in a spin; the pool's landing ends the walk (side card) | DONE | ~55 | Local `run_all.sh`: all 33 pass (`fx` under xvfb); CI on the pull request | Card's model Sonnet; this session ran on a larger model. The card is on PR #240 (not yet merged): this branch merges its commit, so either pull request can merge first. `balance.py` (`cast` takes the rule: a `power` with `reach` strikes every live foe once, doubled): no build moves, all nine `fair` (Reaper 1.14, Anvil 0.99, Duellist 0.92, Sniper 1.02, Pyre 1.12, Battle-mage 0.88, Blight 1.06 (boss 50.1 s, pack 10.4 s), Tidewarden 0.86, Drowned Lord 1.06). The pool: `classes.gd`'s two new runs, played against the old `jump()`, found both suspects. Walking: the step's tween left him drawn at (5, 9) while he stood on the pool at (3, 5). Striking: the kept `attack_target` walked him back to the fox. `halt_hero()` fixes both; it also ends a swing in progress (`attacking`), so no strike carries over. `fx.gd`: in the spin case the hero stands still (no `attack_target`), because walking into the fox's reach ends the Cast clip in a swing (today's rule) and cut the spin short. Its facing check lets a slow frame skip one direction (`run_all.sh` runs `fx.gd` in real time); under `--fixed-fps 60` all eight show. One look: `fx.gd` mid-spin at 0.25 s, the Tithe ring turning in the power colour, a crystal leaving his hand, one in flight. |
+| 2026-12-16 | Owner request: the broken builds (CI run 534 on T152's PR #241: `builds` and `fx` red) | DONE | ~70 | Local `run_all.sh`: all 32 pass (`fx` under xvfb, real time); CI run 535 green | Two failures. **`builds`, Drowned Lord 15 "the boss fight stalled"** was not T152's: the same failure turned runs 498 and 517 red. A sweep of the fight from every start tile of `gym_arena` (210) stalled from 3 ((11, 9), (7, 12), (3, 14)): the Captain's taunt drags the boss across the arena 11 tiles from its home, past the leash (10), and every frame `disengage` healed it to full and the hero beside it engaged it again the same frame, so it could not be killed. A game bug (any foe drawn past its leash and fought there), not only the bot's. `disengage` now sets `homing`: it walks home and nothing (the hero beside it, a blow, the Captain's roar, the hero in aggro range) turns it back until it is within half its leash of home; healed once, blows on the way home stay. `floors.gd` checks it (fails on the old code). `gym_arena` has `"leash": 99`, so `builds.gd` weighs as `balance.py` does. Sweeps after: no stall from any tile, with the arena's leash or with 10 forced (there 3 tiles leash once, slowest 78 s against the median's 62). **`fx`, "he turns clockwise through his eight directions"**: `run_all.sh` runs `fx.gd` in real time, 5-10 frames a second on CI, so the 0.5 s spin showed 5 directions and the check wanted 6. It now reads the clip's 7 frames from `spin_facing` at the cast (the seven other directions, clockwise) and asks of the screen only a clockwise turn, at least two steps, once round to the target. |
+| 2026-12-16 | Owner request: merge `main` into the Gate 16 review (PR #239 conflicted) | DONE | ~55 | CI run 537 green (all 32 tests; the branch push built though its diff from `main` is docs only); the Quartermaster unchanged from T138 (worst 285 draw calls, 72 MB, ~92 MB on a phone: Saltmere's WARN, already T151's), not recorded (no card) | Owner: "What is next?", then "Yes please" to merging here. PR #239 (the Gate 16 review) conflicted with `main` in this file only: both gave T142 a card (PR #238 Cleave's half second, PR #239 the floors' shapes). Both sides kept: the floors keep T142; Cleave's half second is **T153**, a side card before Gate 16b (the gate was played without it), run before T148 since both change `data/skills.gd` and `SKILLS.md`; Gate 16's card dropped (its review is in), its Cleave note and T152's spin and the leash's walk home added to Gate 16b's notes; T148's card notes the Drowned Lord stall's fix. Folded in `side/` (four records; T152 ticked, three Parking lot lines). This pull request replaces PR #239. |
+| 2026-12-16 | T149 The townsfolk, monsters and animals at 2x | DONE | ~100 of 70 | CI run 544 green, all 32 tests pass (worst 285 draw calls, 71 MB, the same as T138's run 532); `t138_shots.gd` PASS here (Godot 4.7.2, 1920×1080); the Quartermaster at run 544: web build 123 MB (−9 from T138's 132), texture memory unchanged, not recorded (a side card) | Top model; a side card read from PR #243's PLAN.md (not yet on `main`) at the owner's word. `render_chars.py`: `render_char` (the human stage) takes `"super"` (`shrink`, `meta.json` `"full"`, no 256 cut); `TWO_X` puts `"super": 2` on the 15 town sets, the Drowned, Bones, the five animals and the new `skeleton_rare` (Barrow Bones' `"elite_set"`, `data/monster_types.gd`: short spurs out of the spine from behind, knobs of bone on the spine and collarbones, the skull plain); `GROUPS["t149"]`; `shrink` ends in a light unsharp mask (`SHARPEN`). Draft (`tools/mockups/t149_draft.png`, `t149_draft2.png`, 8 samples, beside today's sets at 1:1 in the plaza and the Barrow Passage): art check PASS; **Weatherby REVISE** on draft 1 (the rare Bones "a demon skeleton": horns on the skull, long spikes; the 2x "softer than 1x"), **PASS** on draft 2 (the skull plain, fewer and shorter spurs, knobs; measured, the 2x frames already had 12–20% more edge strength than 1x, and the sharpen was added anyway). **Owner:** "Yes, render all"; asked about the fox (`fox.zip` is a hand-made pack, not a render): "Keep fox.zip (Recommended)", so no 2x fox and no rare Ashen Fox, and 23 sets rendered, not 25. Full set here at the script's 16 samples: the 15 town sets and the Drowned 35 min, Bones, its rare and the animals 23 min (~0.55 s a frame; the table in "Art cards"). Art check: all 23 PASS; ledger: 23 filed PASS. Web build: `build.yml`'s web copy imports every full-colour sheet in `sprites/` lossy WebP (quality 0.7), chosen by the PNG's colour type, since lossy made a 256-colour sheet ~45% bigger (townsfolk 0.30 → 0.44 MB) and a full-colour one ~3x smaller (the rat 2.36 → 0.72 MB); 616 sheets; the imported textures 119 → 82 MB here; one shot lossless beside lossy at 1:1 (`tools/mockups/t149_web.png`): the same at 1:1, a touch softer enlarged. The APK's import and texture memory unchanged. Departures: 23 sets (the fox, owner); per-sheet lossy rather than all of `sprites/`; the full set at 16 samples, as every set before it. Over budget: one redraft round and the waits on ~1 h of renders and a web-copy import. |
+| 2026-12-16 | T153 side card: Cleave's power move, the second strike half a second later | DONE | ~5 | Not run: no Godot binary here; CI runs `power.gd` | `data/skills.gd` `power.gap` 0.15 → 0.5 (T141's gap between the two strikes; `tick_strikes` reads it), `fx.gd` and `SKILLS.md` text, `tools/tests/power.gd` (`tick_strikes(0.6)`, window 0.4-0.65 s). `balance.py` never reads the gap. Tick: T153 |
+| 2026-12-17 | Owner request (planning): the plan split into files | DONE | ~180 | None (only .md files and tools/) | CLAUDE.md cut from 855 lines to 157 with each system's notes moved word for word into path-scoped .claude/rules/*.md, PLAN.md split into plan/cards/<id>.md, plan/{art,places,sessions,gates,later,log}.md and a 270-line core, and tools/session.py doing start, finish, queue, new-id, fold, check and archive; T148 (PR #244) merged with no Log row or side record, so its card's Status says done. |
+| 2026-12-17 | Planning request: T150a–T150c run in parallel | DONE | ~15 | None (docs only) | Owner: "Yes, update the plan to run them in parallel". `PLAN.md`: "Side by side" lets T150b and T150c start once the owner has passed T150a's draft, each in its own session beside T150a's full render (the owner's message starting the session is that word); "Every character at 2x" gives the merge rules: `data/sprites.gd` (every layout on one JSON line) combined set by set from the merge's stages `:1:`/`:2:`/`:3:`, keep both sides in `render_chars.py` and the ledger, and the web build (123 MB at T149's run 544, target 132) checked whole by the card merged last; T150a's yes now lets them start; T150b and T150c are `once the owner has passed T150a's draft` and take their 2x list from `main`. "Next session" left alone (a side session's rule); its T149 line still says "one at a time" until the main line rewrites it. T150a's branch (`claude/sellsword-card-t150a-2x-e41bby`, config and draft sheet, no pull request yet) unchanged. |
+| 2026-12-17 | T142 Each floor its own shape | DONE | ~74 of 60 | run 547 green (build: tests and web build) | Each of the seven floors carved by a shape of its own (burrows, the ash cavern and its pillars, worked galleries, the barrow's way and chambers, the Ossuary's grid of crosses, the Crypts' causeways, the Sunken Nave), size, path targets and every rule kept; the Surveyor's REVISE points on the shapes fixed in draft 2. |
+| 2026-12-17 | T150a The Sellsword at 2x, and the weapons | DONE | ~45 of 35 | Run here: all 33 tests pass (`run_all.sh`, Godot 4.7.2: worst 285 draw calls, 71 MB, logic 1.10 ms); CI not yet read; web build size not measured here (the web copy imports full-colour sheets lossy, T149) | Sonnet; side card. `render_chars.py`: `TWO_X_SELLSWORD` (`hero_sellsword_*` 8, `figure_sellsword_*` 2, `hero_w_*` 8) get `"super": 2`, `GROUPS["t150a"]`; `graft` falls back to the pack's `Legacy/Exports` folder (the newer export dropped `Female_Ranger_Feet`, so every female set failed to import). Draft (`tools/mockups/t150_draft.png`: today's frames above the 2x ones, `hero_sellsword_m_leather`, 8 samples; a frame composite, not an in-game shot): art check 0 out of range; **Weatherby PASS** (watch point: the 2x chest leather a little warmer than 1x, kept close); **owner: "Yes, render all"**. Full set here at 16 samples, 18 sets, ~2.5 h; art check all PASS; ledger 18 PASS. `s_start` viewed: the 2x figure reads like today's. Fix after the owner's question ("Are the sellsword's forearms not rendered?"): the pack's current Peasant arms are short sleeves with no forearms, so the first bare/padded sets and both figures had floating hands; owner chose long sleeves, so `hero_spec` gives the Peasant looks the Ranger's arms (`Male/Female_Ranger_Arms`) and those 6 sets were re-rendered and re-filed PASS (`tools/mockups/t150_arms_fix.png` is the rejected bare-forearm try). Departures: draft sheet a composite beside today's frames rather than an in-game shot; over the 35 budget on renders' waits and the female-parts fix. |
+| 2026-12-17 | T143 Set pieces in the Warrens' runs | DONE | ~112 of 90 | CI run 553 green (32/32) | Warrens set pieces rendered and placed (10 root curtains on the Upper Runs, 8 shored and 1 fallen-beam timber runs on the Deep Runs, 2 rope bridges over chasms in the Fallen Gallery floor, lips and drops along every Warrens edge as decals so they sort under actors, a departure from the card's drop_* pieces); Weatherby REVISE on drafts 1 and 2, the Surveyor REVISE on drafts 1 and 2, the owner Yes on the target and 'Yes, lighter timber' on draft 2, done in the full render. |
+| 2026-12-17 | T150b The Ashcaller at 2x | DONE | ~40 of 35 | CI not yet read | Sonnet; side card. render_chars.py: TWO_X_ASHCALLER (hero_ashcaller_* 8, figure_ashcaller_* 2) get super 2, GROUPS t150b; rendered here at 32 samples, 10 sets ~2.4 h, packed; art check 0 out of range, ledger 10 PASS (T150a's yes holds, no draft); no Godot tests or web build size run here (the card merged last checks all three classes against 132 MB). |
+| 2026-12-17 | T150c The Saltbinder at 2x | DONE | ~38 of 35 | CI not yet read; tests not run here (no Godot) | Sonnet; side card. render_chars.py: TWO_X_SALTBINDER (hero_saltbinder_* 8, figure_saltbinder_* 2) get super 2, GROUPS t150c. No draft of its own (T150a's yes holds); 10 sets rendered here at 16 samples (~10 min a hero set, ~1.7 h), packed full colour, art check 0 out of range, ledger 10 PASS; one comparison viewed (frames match 1x size, long sleeves from T150a). Web build size not measured here: sprites/ grew by the 10 sets; the merge check of all three classes against 132 MB is CI's. |
+| 2026-12-17 | T144 Set pieces in the Hollow Deep | DONE | ~185 of 90 | CI run 561 green | Hollow Deep set pieces rendered and placed (8 lintels and 8 grave-slab runs on the Barrow Passage, 7 bone-niche walls in the Ossuary, 10 reworked coffins in the Drowned Crypts, 14 columns, 4 fallen and 6 drowned pews in the Sunken Nave, lips on every Hollow floor) and a world.gd fix for slivers between overlapping dungeon wall pieces; Weatherby REVISE on drafts 1-4, the Surveyor PASS on draft 4, the owner Yes on the target, 'One more round' on draft 2 and 'Render with fixes' on draft 4, done in the full render. |

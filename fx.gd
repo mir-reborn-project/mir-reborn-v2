@@ -818,7 +818,7 @@ func creep(m: Dictionary, to: Array) -> void:
 
 # Cleave: a half-moon sweep in front, a half ring of Fury runes splashing on the floor; Reaper:
 # the full turn, the ring closed, lightning gathering round him, then the thunder strike.
-func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
+func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) -> void:
 	var reap: bool = game.talents.reaper()
 	var fv := facing_vec()
 	if not hits.is_empty() and hits[0]["m"] is Dictionary:
@@ -864,6 +864,8 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 			if emp:
 				flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)
 				sparks(p, arc_col, 10, 90.0)
+				if second and power != "":
+					again += 1
 			else:
 				flash(p, GOLD_CORE, 0.5, 0.18)
 				sparks(p, arc_col, 10)
@@ -876,18 +878,14 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool) -> void:
 		thunder(from, fv, hits, emp)
 
 
-# T141: Cleave's power move strikes again 0.5 s after the cast (main.gd tick_strikes), with no second swing: the
-# first hit's flash, sparks and grit on the foe once more, as long after the strike as the swing's are, in Fury's crimson.
-func strike_again(m: Dictionary) -> void:
-	var t_swing := 0.3 if game.talents.reaper() else 0.16
-	var p := world(m) + Vector2(0, -50)
+# T141: Cleave's power move strikes again 0.5 s after the cast (main.gd tick_strikes). Owner, 2026-12-18 ("Cleave
+# still doesn't do a second animation"): the second strike is a second swing, Cleave's whole effect again from where
+# the hero stands, in the power colour: the crimson sweep, the half ring (Reaper: the full turn, the ring, the column
+# and the thunder), each live foe's crimson mark (held ~0.5 s, T158; counted in `again`).
+func strike_again(hits: Array) -> void:
+	var from: Vector2 = game.grid_to_screen(game.draw_grid)
 	power = POWER_OF["cleave"]
-	later(t_swing * 0.5, func():
-		flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)   # T158: held ~0.5 s, as the first strike's mark
-		sparks(p, CRIMSON, 10, 90.0)
-		grit(p + Vector2(0, 12), 8)
-		if power != "":
-			again += 1)
+	cleave(from, hits, 5, true, true)
 	power = ""
 
 

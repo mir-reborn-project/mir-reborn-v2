@@ -2153,8 +2153,11 @@ func spin_hits(hits: Array, reach: int) -> Array:
 	return out
 
 
-# T141: Cleave's power move strikes again `gap` after the cast (no second swing), on the foes the first struck that
+# T141: Cleave's power move strikes again `gap` after the cast, on the foes the first struck that
 # still live: each strike its own roll with the power move's crit, its own floater, its stones once, Deep Cut's bleed.
+# Owner, 2026-12-18 ("Cleave still doesn't do a second animation"): each later strike is a second swing, the hero's
+# Attack clip again (not while he walks) and Cleave's whole effect again (fx.strike_again: the sweep, the runes, the
+# marks, Reaper's turn and thunder).
 # One cast: mana, cooldown, training and the Fury stacks were counted by use_ability. Dropped if the hero dies.
 func tick_strikes(delta: float) -> void:
 	if hero_dead:
@@ -2164,12 +2167,19 @@ func tick_strikes(delta: float) -> void:
 		s["t"] -= delta
 		if float(s["t"]) > 0.0:
 			continue
+		var live := []
+		for f: Array in s["foes"]:
+			if f[0]["alive"]:
+				live.append({"m": f[0]})
+		if not live.is_empty():
+			if not moving:
+				hero_cast(str(s["id"]), live)
+			fx.strike_again(live)
 		for f: Array in s["foes"]:
 			var m: Dictionary = f[0]
 			if not m["alive"]:
 				continue
 			var r := hero_roll(float(f[1]), true, float(s["crit"]))
-			fx.strike_again(m)
 			sound.play("hit")
 			feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
 			var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 1.0, 1.0), true)

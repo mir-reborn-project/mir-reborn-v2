@@ -38,6 +38,7 @@ Since Gate 16b:
 - T151: the town and night plaza ~80.2 MB on a 2400x1080 phone (0.2 MB over the WARN line); the ground array's 384 px layers import at 512 (2 MB, not 1.1); the town's sheets kept in the dungeons are not in tex_cache (cleared each load): find their holder.
 - T151: tiles/baked/ (derived bakes) is not skipped by style_check.py and style_review.py; style_board.py's No row still names cave_mouth (gen_props.py regenerates it).
 - T115 (Surveyor): the province's thick `^` masses (the ridge, and the valley's crag bands where they meet it) draw black tops that read as holes; the rock kit's coming to the province should give them lids.
+- T115 (Surveyor): the province's thick `^` masses (the ridge, and the valley's crag bands where they meet it) draw black tops that read as holes; the rock kit's coming to the province should give them lids.
 
 ## Log
 
@@ -45,7 +46,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-12-18 | T115 The river valley | DONE | ~62 of 60 | local run_all.sh all pass; CI pending | One river from the sea past the east gate (a plank bridge on the coast road) up the east bank, through a gorge and up a walled green valley to the mill's site, 165 tiles (30 s) from the east gate and further from every other gate; Surveyor REVISE fixed in one round, owner: Yes, go ahead. |
+| 2026-12-18 | T115 The river valley | DONE | ~68 of 60 | CI run 588 green; budget ±0 (the plazas' WARN as T151's) | One river from the sea past the east gate (a plank bridge on the coast road) up the east bank, through a gorge and up a walled green valley to the mill's site, 165 tiles (30 s) from the east gate and further from every other gate; Surveyor REVISE fixed in one round, owner: Yes, go ahead. |
 | 2026-12-18 | T151 Room in Saltmere for the valley and the mill | DONE | ~55 of 50 | run 586 green | Saltmere's ground array, wall and decal atlases baked VRAM-compressed by tools/gen_baked.gd and release_cache fixed (its cast kept every texture): Saltmere's areas 56-59 MB on CI, 77-80 MB on a 2400x1080 phone, the town and night plaza ~0.2 MB over the 80 MB WARN line, so T116 budgets the mill against ~0 MB. |
 | 2026-12-18 | T157 Salt Charm's power move: a Catherine wheel of salt | DONE | ~108 of 80 | run 584 green | Salt Charm's power move now a rendered Catherine wheel of pale turquoise salt (fx_salt_wheel) and a deep-blue burst with a flash (fx_salt_burst), the spin holding any swing; target approved with turquoise salt, art lead REVISE on draft 1 and PASS on draft 2, owner: "Yes, render it"; Quartermaster run 584 recorded (no texture growth: the strips load only on a Saltbinder's cast); 108 calls against 80 (draft rounds and CI waits). |
 | 2026-12-18 | T158 Cleave's power move: marks that linger (side card) | DONE | ~25 of 25 | pending | Power move marks (both strikes) hold ~0.5 s via flash's new hold arg; Reaper bolt 0.5 s; step_to and drift salt kill step_tw. fx, classes, power tests pass locally. The image was not taken (the fx test wrote no sheet here). |

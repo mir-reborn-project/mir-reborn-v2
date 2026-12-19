@@ -94,7 +94,8 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
   pre-release and the owner's draft itch.io page (last push wins). A signed APK only on "Run workflow" or
   a commit message with `[apk]`.
 - Judge look in the browser (lossless textures), speed on the APK. Artifacts are kept one day; a job that
-  fails in ~2 s with no runner and no log is the Actions billing block, not the code.
+  fails in ~2 s with no runner and no log is the Actions billing block, not the code (a private repository's
+  limit; the owner chose to make it public on 2026-12-19: never commit a key, token or password, `ci.md`).
 - Work happens on a feature branch; don't push to main. In full: `ci.md`.
 
 ## Code map (main.gd is the game; data files hold content)

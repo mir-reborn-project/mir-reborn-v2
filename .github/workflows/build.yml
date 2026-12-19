@@ -141,9 +141,14 @@ jobs:
           unzip -q templates.tpz -d templates_tmp
           mv templates_tmp/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
 
-      - name: Set up fixed debug key and Godot settings
+      # The signing key (2026-12-19, when the repository went public): committed only encrypted,
+      # .github/release.keystore.enc; the passphrase is the ANDROID_KEY_PASS secret, and is also the
+      # keystore's password. Only APK runs need it; without the secret an APK run fails here, a web run never.
+      - name: Set up the signing key and Godot settings
+        env:
+          APK: ${{ steps.want.outputs.apk }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
-          base64 -d debug.keystore.b64 > "$RUNNER_TEMP/debug.keystore"
           mkdir -p ~/.config/godot
           cat > ~/.config/godot/editor_settings-4.tres <<EOF
           [gd_resource type="EditorSettings" format=3]
@@ -151,10 +156,22 @@ jobs:
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/debug_keystore = "$RUNNER_TEMP/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
           EOF
+          if [ "$APK" = true ]; then
+            if [ -z "$KEY_PASS" ]; then
+              msg="No ANDROID_KEY_PASS secret, so the APK can't be signed: add it under Settings -> Secrets and variables -> Actions"
+              echo "::error::$msg"
+              echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in .github/release.keystore.enc \
+              -out "$RUNNER_TEMP/release.keystore" -pass env:KEY_PASS
+            cat >> ~/.config/godot/editor_settings-4.tres <<EOF
+          export/android/debug_keystore = "$RUNNER_TEMP/release.keystore"
+          export/android/debug_keystore_user = "mirreborn"
+          export/android/debug_keystore_pass = "$KEY_PASS"
+          EOF
+          fi
           cp ~/.config/godot/editor_settings-4.tres ~/.config/godot/editor_settings-4.7.tres
 
       - name: Import project
@@ -162,14 +179,14 @@ jobs:
 
       # Release build through Gradle: the engine library is stored uncompressed
       # in the APK so Android runs it in place instead of unpacking a second
-      # copy (~76 MB) onto the phone. Signed with the same fixed key as before,
-      # so it installs over earlier builds.
+      # copy (~76 MB) onto the phone. Signed with the key set up above, the same
+      # every run, so it installs over earlier builds (those signed since 2026-12-19).
       - name: Export APK
         if: steps.want.outputs.apk == 'true'
         env:
-          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/debug.keystore
-          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: mirreborn
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           mkdir -p build
           # --install-android-build-template only works together with an export

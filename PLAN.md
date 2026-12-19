@@ -23,14 +23,13 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T115, the river valley) has a green CI check, then merge
-  it (never merge a red one). The mill's site is at the valley's head (`gen_world.py` `MILL`, the yard `YARD`, the race down
-  its east side, the weir and the footbridge); the owner passed the valley's draft ("Yes, go ahead"). Saltmere's areas were
-  ~0.2 MB over the 80 MB WARN line on a 2400×1080 phone after T151, so the mill has almost no room.
+- **Before starting:** check that this session's pull request (T116, the mill) has a green CI check, then merge it (never
+  merge a red one). The mill, its weir and its millstone are kept as the owner passed them on draft 3 (filed HELD: the art
+  lead sent draft 1 back and draft 2 went to the owner unreviewed again); T116 ran ~118 calls of 80.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T116 The mill (a two-storey watermill under clay pantiles, its wheel, weir and yard, at T115's site). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T104b The wrecks' sand, blended into the ground (the wrecks' sand blended into the ground, the tiles under the hulls solid). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -230,7 +229,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 
 - [x] **T151** Room in Saltmere for the valley and the mill
 - [x] **T115** The river valley
-- [ ] **T116** The mill
+- [x] **T116** The mill
 - [ ] **T104b** The wrecks' sand, blended into the ground
 
 ### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)

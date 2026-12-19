@@ -6,6 +6,9 @@ extends SceneTree
 const TOWN := preload("res://data/maps.gd").TOWN
 const ROUTES := {"market": Rect2i(22, 52, 17, 12), "quay": Rect2i(29, 52, 17, 16), "road inland": Rect2i(18, 44, 10, 10),
 	"to the tower": Rect2i(66, 82, 8, 3), "the stair": Rect2i(73, 77, 10, 9)}   # T100 (town.py WAY_OUT; the causeway gone)
+# T116: the way to the mill, province tiles: its yard and the footbridge into it, and the river path down the east bank
+# past the mill (path and plank tiles, ',' and '#')
+const PROVINCE := {"to the mill": Rect2i(217, 129, 22, 7), "the river path": Rect2i(234, 108, 6, 26)}
 const LIMIT := 0.10
 var g
 var t := 0.0
@@ -54,16 +57,19 @@ func _process(delta: float) -> bool:
 	var rows: Array = g.map_def["rows"]
 	var bad := []
 	var count := 0
-	for name: String in ROUTES:
-		var r: Rect2i = ROUTES[name]
-		var p: Vector2i = r.get_center() + TOWN     # T100: the sectors round each route built (the island is far out)
+	for name: String in ROUTES.keys() + PROVINCE.keys():
+		var prov: bool = PROVINCE.has(name)
+		var r: Rect2i = PROVINCE[name] if prov else ROUTES[name]
+		var off: Vector2i = Vector2i.ZERO if prov else TOWN
+		var p: Vector2i = r.get_center() + off     # T100: the sectors round each route built (the island is far out)
 		g.player = p; g.draw_grid = Vector2(p); g.target = p
 		g.world.update_sectors(true)
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
-				var tile := Vector2i(x, y) + TOWN
+				var tile := Vector2i(x, y) + off
 				var ch: String = (rows[tile.y] as String)[tile.x]
-				if not (ch == ":" or name in ["to the tower", "the stair"]) or g.astar.is_point_solid(tile):
+				var walked: bool = (ch == "," or ch == "#") if prov else (ch == ":" or name in ["to the tower", "the stair"])
+				if not walked or g.astar.is_point_solid(tile):
 					continue       # (T97: the cobbles under the quay wall's face are never stood on)
 				count += 1
 				var c := covered(tile)

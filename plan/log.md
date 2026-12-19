@@ -38,6 +38,8 @@ Since Gate 16b:
 - T151: the town and night plaza ~80.2 MB on a 2400x1080 phone (0.2 MB over the WARN line); the ground array's 384 px layers import at 512 (2 MB, not 1.1); the town's sheets kept in the dungeons are not in tex_cache (cleared each load): find their holder.
 - T151: tiles/baked/ (derived bakes) is not skipped by style_check.py and style_review.py; style_board.py's No row still names cave_mouth (gen_props.py regenerates it).
 - T115 (Surveyor): the province's thick `^` masses (the ridge, and the valley's crag bands where they meet it) draw black tops that read as holes; the rock kit's coming to the province should give them lids.
+- T116 (Surveyor): the mill's yard is walled on its south and west by T115's crag band (the way in only by the footbridge); the province's ^ masses read as walls with black tops (T115's note).
+- T116: at midnight the mill's east side and wheel are near black; the lamp by the footbridge lights the way in, not the wheel.
 
 ## Log
 
@@ -45,6 +47,8 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-19 | T116 The mill | DONE | ~118 of 80 | pending | The watermill at T115's site (render_buildings.py kit one-off mill: rubble storey, daub and timber, modelled clay pantiles, the 4 m wheel with launder and sluice), the weir (render_rocks.py weir) and the millstone, placed in gen_world.py with the yard's props; target approved, Weatherby and the Surveyor REVISE on draft 1 (fixed in draft 2), owner on draft 2: "Redder clay" and the wheel to the front corner, Yes on draft 3; filed HELD. |
+| 2026-12-18 | Owner request: Cleave's power move swings twice ("Cleave still doesn't do a second animation") | DONE | ~34 | CI run 589 green (all 32 tests; also all pass locally) | The later strike replays the hero's Attack clip (main.gd tick_strikes, hero_cast, not while he walks) and Cleave's whole effect in crimson (fx.strike_again calls cleave, Reaper's turn and thunder too); power.gd checks the clip restarts, fx.gd's second-strike count holds; Cleave's text 'swings twice, half a second apart'; one shot (FX_ONLY=Cleave,Reaper at 0.3 and 0.62 s) shows the second sweep. |
 | 2026-12-18 | T115 The river valley | DONE | ~68 of 60 | CI run 588 green; budget ±0 (the plazas' WARN as T151's) | One river from the sea past the east gate (a plank bridge on the coast road) up the east bank, through a gorge and up a walled green valley to the mill's site, 165 tiles (30 s) from the east gate and further from every other gate; Surveyor REVISE fixed in one round, owner: Yes, go ahead. |
 | 2026-12-18 | T151 Room in Saltmere for the valley and the mill | DONE | ~55 of 50 | run 586 green | Saltmere's ground array, wall and decal atlases baked VRAM-compressed by tools/gen_baked.gd and release_cache fixed (its cast kept every texture): Saltmere's areas 56-59 MB on CI, 77-80 MB on a 2400x1080 phone, the town and night plaza ~0.2 MB over the 80 MB WARN line, so T116 budgets the mill against ~0 MB. |
 | 2026-12-18 | T157 Salt Charm's power move: a Catherine wheel of salt | DONE | ~108 of 80 | run 584 green | Salt Charm's power move now a rendered Catherine wheel of pale turquoise salt (fx_salt_wheel) and a deep-blue burst with a flash (fx_salt_burst), the spin holding any swing; target approved with turquoise salt, art lead REVISE on draft 1 and PASS on draft 2, owner: "Yes, render it"; Quartermaster run 584 recorded (no texture growth: the strips load only on a Saltbinder's cast); 108 calls against 80 (draft rounds and CI waits). |

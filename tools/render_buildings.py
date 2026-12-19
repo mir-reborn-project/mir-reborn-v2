@@ -69,7 +69,8 @@ def tex_path(name):
 REAL_M = {"thatch_roof_angled": 0.54, "reed_roof_04": 2.5, "clay_plaster": 2.0, "rough_plaster_broken": 1.5,
           "old_stone_wall_02": 2.09, "mossy_stone_wall": 2.0, "weathered_brown_planks": 1.8, "wood_planks_dirt": 2.0}
 VILLAGE_M = {"daub": 2.0, "daub_b": 2.0, "timber_dark": 1.8, "field": 2.09, "field_b": 2.0, "planks_v": 2.0,
-             "thatch": 0.54, "thatch_b": 2.5, "tar": 2.0, "tar_t": 1.8, "turf": 2.0}                       # texture name -> metres per repeat
+             "thatch": 0.54, "thatch_b": 2.5, "tar": 2.0, "tar_t": 1.8, "turf": 2.0,
+             "rubble": 2.5, "pantile": 4.0}                       # texture name -> metres per repeat
 
 
 def wattle(w, h, rng):
@@ -207,6 +208,12 @@ def village_textures():
     save_relief("tar_t", "weathered_brown_planks")
     lit_photo("forrest_ground_01", 0.34, (0.86, 1.1, 0.74)).save(tex_path("turf"))
     save_relief("turf", "forrest_ground_01", True)
+    # T116, the mill: its ground storey in the well's stone (castle_wall_slates, the town wall's and the well's photo) and
+    # its clay pantiles (Poly Haven's CC0 clay_roof_tiles, 4 m; fetch_textures.py --t116), muted
+    lit_photo("castle_wall_slates", 0.3).save(tex_path("rubble"))
+    save_relief("rubble", "castle_wall_slates", True)
+    lit_photo("clay_roof_tiles", 0.27, (1.0, 0.86, 0.74)).save(tex_path("pantile"))     # draft 3 (owner): "Redder clay"
+    save_relief("pantile", "clay_roof_tiles")
 
 
 def make_textures():
@@ -722,6 +729,13 @@ PRESETS = {
                               hoist=True, win_w=0.65, recess=0.2, plinth=0.62, crook=1.0, door_plain=True,
                               wall="daub_b", timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v", seed=7,
                               **{**SHARED, "shutters": False, "woodpile": False}),
+    # T116: the mill: two storeys, the ground storey rubble stone (the well's) on the water side, the upper the town's daub
+    # between dark timbers (one look), under clay pantiles (pantile_roof); its waterwheel on the +u wall over the race
+    "village_mill": dict(foot=(7, 8), tall=10.5, storeys=2, storey=2.7, jetty=0.0, pitch=38, eave=0.45, sill_g=1.15,
+                         win_h=0.75, u_win=(0,), leanto=False, chimney=False, door_plain=True, gable=("wall", "wall"),
+                         gable_timbers=False, win_w=0.6, recess=0.22, plinth=0.3, crook=0.7, wall="daub_b",
+                         timber_tex="timber_dark", foot_tex="rubble", thatch=None, roof_tex="pantile", seed=89,
+                         stone_ground=True, wheel=True, **{**SHARED, "woodpile": False, "sag": 0.05}),
 }
 # The four houses of the slice, by their top-left tile (T65: the province's tiles, the town's plus (88, 176)): (preset, overrides). No two alike.
 # l_wing (T89, the two townhouses): an L, the main range across the back and a cross wing at the front left with
@@ -758,6 +772,7 @@ KIT_ONE_OFFS = {
              wall="daub", thatch="thatch", foot_tex="field")),
     "farmhouse": ("village_cottage", (6, 6), 2, dict(seed=79, wall="daub_b", lamp=False, foot_tex="field_b")),
     "lighthouse": ("lighthouse", (6, 6), 1, dict()),      # T93c: true size, its lantern lit at night; T100: twice the size
+    "mill": ("village_mill", (7, 8), 3, dict()),          # T116: the watermill at T115's site, its door on the yard (+v)
 }
 # The slice's four join the kit: kit id -> their top-left tile; rendered from LOOKS at 1x like the rest (kit pass).
 KIT_SLICE = {"netmender": (96, 235), "chandler": (99, 220), "ropewalker": (136, 220), "smithy": (115, 222)}
@@ -1148,7 +1163,8 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             for s in range(storeys):
                 z0 = s * (STOREY + FLOOR_T)
                 j = J if s > 0 else 0.0
-                box(-hw, hw + j - INSET, -hd, hd + j - INSET, z0 if s == 0 else z0 - FLOOR_T, z0 + STOREY, plaster)
+                box(-hw, hw + j - INSET, -hd, hd + j - INSET, z0 if s == 0 else z0 - FLOOR_T, z0 + STOREY,
+                    stone if s == 0 and K.get("stone_ground") else plaster)          # T116: the mill's stone storey
             # plinth, in two pieces round the door
             for s0, s1 in (((-hw - PLINTH_OUT, dx - 0.8), (dx + 0.8, hw + PLINTH_OUT)) if dx is not None
                            else ((-hw - PLINTH_OUT, hw + PLINTH_OUT),)):
@@ -1163,8 +1179,10 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             wc = wcs[-1]
             for c in wcs:
                 wy.append((c - WIN_W / 2, c + WIN_W / 2, SILL_G, SILL_G + WIN_H))
-            wall_face("y", -hw, hw, gz0, gz1, 0.0, wy, plaster)
-            frame("y", -hw, hw, PLINTH_H, gz1, 0.0, len(ey) - 1, set(vwin), door_bay=dbay, edges=ey)
+            gmat0 = stone if K.get("stone_ground") else plaster                 # T116: rubble, no frame, on the mill
+            wall_face("y", -hw, hw, gz0, gz1, 0.0, wy, gmat0)
+            if not K.get("stone_ground"):
+                frame("y", -hw, hw, PLINTH_H, gz1, 0.0, len(ey) - 1, set(vwin), door_bay=dbay, edges=ey)
             if dx is not None:
                 door("y", dx, 0.0)
             for i, c in zip(vwin, wcs):
@@ -1176,8 +1194,9 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             for i in uwin:
                 c = (ex[i] + ex[i + 1]) / 2
                 wx.append((c - WIN_W / 2, c + WIN_W / 2, SILL_G, SILL_G + WIN_H))
-            wall_face("x", -hd, hd, gz0, gz1, 0.0, wx, plaster)
-            frame("x", A0, A1, PLINTH_H, gz1, 0.0, nb, set(uwin))
+            wall_face("x", -hd, hd, gz0, gz1, 0.0, wx, gmat0)
+            if not K.get("stone_ground"):
+                frame("x", A0, A1, PLINTH_H, gz1, 0.0, nb, set(uwin))
             for i in uwin:
                 window("x", (ex[i] + ex[i + 1]) / 2, 0.0, SILL_G)
             # ---- upper storeys, jettied on the two visible faces ----
@@ -1289,8 +1308,11 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         rv0, rv1 = -hd - blk["back"], hd + J + EAVE
         if blk["main"]:                                                          # the sag follows the main range's ridge
             sag = ((rv0 + blk["o"][0], rv1 + blk["o"][0]), "u") if blk["swap"] else ((rv0, rv1), "v")
-        boards = village and not thatchm and not turfm                            # kit pilot: modelled boards
-        if boards and village:
+        pant = K["roof_tex"] == "pantile"                                          # T116: the mill's clay pantiles
+        boards = village and not thatchm and not turfm and not pant               # kit pilot: modelled boards
+        if pant:
+            pantile_age(roofm, ze, ze + (zr - ze) / 3)                               # tone per tile; moss, lichen low
+        elif boards and village:
             board_age(roofm)                                                         # T110: per board tone, moss low
         elif layout == "smithy" and village and K["worn"]:
             roof_age(roofm, ze, ze + (zr - ze) / 3)                                  # T86: the plank roof weathered and mossy
@@ -1309,8 +1331,8 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 lo.rotation_euler = Vector((0, 0, 1)).rotation_difference((g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()).to_euler()
         for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
             # kit: under the boards a thin deck 0.1 m down, so crooked()'s warp (coarser on the deck) never pokes it through
-            d0, rt = (0.1, 0.05) if boards else (0.0, ROOF_T)
-            back = 0.2 if boards else 0.0                                         # T110: the deck stops short of the
+            d0, rt = (0.1, 0.05) if boards or pant else (0.0, ROOF_T)
+            back = 0.2 if boards or pant else 0.0                                         # T110: the deck stops short of the
             ud, zd = ue - sgn * back * math.cos(PITCH), ze + back * math.sin(PITCH)  # ragged eave, out of sight under it
             prof = [(ud, zd - d0 / math.cos(PITCH)), (um, zr - d0 / math.cos(PITCH)), (um, zr - (d0 + rt) / math.cos(PITCH)),
                     (ud, zd - (d0 + rt) / math.cos(PITCH))]
@@ -1318,11 +1340,14 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
             slope = math.hypot(abs(um - ue), zr - ze)
             pts = [Vector((ue, rv0, ze)), Vector((um, rv0, zr)), Vector((um, rv1, zr)), Vector((ue, rv1, ze))]
-            if not boards:
+            if not boards and not pant:
                 poly([p + nrm for p in pts], roofm, [(0, 0), (0, slope / 2.1), ((rv1 - rv0) / 2.1, slope / 2.1), ((rv1 - rv0) / 2.1, 0)])
         if boards:
             board_roof(roofm, K["seed"] + (0 if blk["main"] else 7), ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
-        if not thatchm and not turfm:
+        if pant:
+            pantile_roof(roofm, mat_colour("mortar", (0.2, 0.19, 0.17), 0.95), K["seed"] + (0 if blk["main"] else 7),
+                         ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
+        elif not thatchm and not turfm:
             box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)           # ridge board
         for vv, sgn in ((hd + J, 1), (-hd, -1)):                                                    # gable walls
             tri = [Vector((ru0, vv, z_wall - 0.05)), Vector((ru1, vv, z_wall - 0.05)), Vector((um, vv, zr - 0.3))]
@@ -1419,7 +1444,285 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     BLOCK.update(o=(0.0, 0.0), swap=False)
     if K["crook"]:
         crooked(K["crook"], K["seed"], K["sag"], sag[0], ze - 0.3, sag[1])
+    if K.get("wheel"):                                   # T116: after the warp, so the wheel stays round
+        waterwheel(hw, hd, K["timber_tex"], iron, K["seed"])
     return zr + CHIM_ABOVE
+
+
+def pantile_roof(mat, mortar, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
+    """T116, the mill (owner: "Clay pantiles"): modelled S-shaped clay pantiles in courses on the deck, each a wide pan
+    and a narrow roll lapping the next tile's pan, its tail lifted on the course below; sizes and set varying a little,
+    a few slipped, cracked or patched (a fresher tile), the eave ragged; the ridge half-round tiles bedded in mortar.
+    Every vertex carries `tone` (the tile's colour) and `up` (0 at the eave, 1 at the ridge) for pantile_age(); each tile
+    wears its own patch of the photo. Same coordinates as board_roof()."""
+    rng = np.random.default_rng(seed + 211)
+    M = TILE_M * math.sqrt(2)
+    rm = mat.get("real_m", 4.0)
+    TW, GAUGE, LIFT, TT, PAN, ROLL, NP = 0.25, 0.28, 0.012, 0.016, 0.022, 0.034, 12
+    prof = []                                                                 # across a tile: pan, then the roll
+    for i in range(NP + 1):
+        t = i / NP * 1.08                                                     # the roll laps 8% over the next pan
+        prof.append((t, -PAN * math.sin(math.pi * t / 0.62) if t <= 0.62 else ROLL * math.sin(math.pi * (t - 0.62) / 0.46)))
+    span = rv1 - rv0
+    ntile = int(math.ceil(span / TW))
+    for sgn, ue in ((-1, ru0 - eave), (1, ru1 + eave)):
+        n = Vector((sgn * math.sin(pitch), 0.0, math.cos(pitch)))
+        up = Vector((um - ue, 0.0, zr - ze))
+        L = up.length
+        up /= L
+        V, F, UV, TONE, UP = [], [], [], [], []
+
+        def tile(v0, w, s0, s1, lift0, tone, skew=0.0, drop=0.0):
+            """One pantile from s0 (its tail, lifted lift0 on the course below) to s1 along the slope, v0..v0 + w across."""
+            first = len(V)
+            u0, w0 = rng.uniform(0, 1), rng.uniform(0, 1)
+            for row, (s, lift) in enumerate(((s0, lift0), (s1, LIFT))):
+                for t, z in prof:
+                    vv = v0 + t * w + skew * row
+                    V.append(P2(Vector((ue, vv, ze)) + up * s + n * (lift + z - drop), M))
+                    UV.append((u0 + t * w / rm * sgn, w0 + s / rm))
+                    TONE.append(tone)
+                    UP.append(min(1.0, max(0.0, s / L)))
+            for t, z in prof:                                                 # the tail's edge, the tile's thickness
+                V.append(P2(Vector((ue, v0 + t * w, ze)) + up * s0 + n * (lift0 + z - drop - TT), M))
+                UV.append((u0 + t * w / rm, w0 + s0 / rm))
+                TONE.append(tuple(c * 0.7 for c in tone[:3]) + (1.0,))
+                UP.append(min(1.0, max(0.0, s0 / L)))
+            m = NP + 1
+            for i in range(NP):
+                for q in ((first + i, first + i + 1, first + m + i + 1, first + m + i),
+                          (first + 2 * m + i, first + 2 * m + i + 1, first + i + 1, first + i)):
+                    F.append(q if sgn > 0 else q[::-1])
+
+        def clay():
+            v = rng.uniform(0.76, 1.0) * (0.72 if rng.random() < 0.07 else 1.0)         # a few over-burnt, dark
+            warm = rng.uniform(0.0, 0.08)                                       # (draft 3, owner: "Redder clay")
+            return (v * (1.0 + warm), v, v * (1.0 - 1.3 * warm), 1.0)
+
+        k = 0
+        while True:
+            s_t = -0.06 + k * GAUGE + rng.uniform(-0.025, 0.025)                  # draft 2: uneven courses
+            if s_t > L - 0.12:
+                break
+            drift = rng.uniform(-0.04, 0.04)
+            for i in range(ntile):
+                w = TW * rng.uniform(0.96, 1.04)
+                v0 = rv0 + i * TW + drift + rng.uniform(-0.012, 0.012)
+                if v0 + w * 0.6 > rv1:
+                    break
+                s0 = s_t - (rng.uniform(0.0, 0.13) if k == 0 else rng.uniform(-0.015, 0.015))   # a ragged eave
+                s1 = min(L - 0.01, s0 + rng.uniform(0.36, 0.40))
+                lift0 = LIFT + (0.006 if k == 0 else TT + 0.006) + rng.uniform(0, 0.014)
+                tone, skew, r = clay(), rng.normal(0, 0.006), rng.random()
+                if r < 0.015 and 0 < k and s_t < L - 0.6:                     # gone: the dark deck shows
+                    continue
+                if r < 0.05 and k > 0:                                        # slipped: down the slope, askew
+                    sl = rng.uniform(0.06, 0.14)
+                    tile(v0, w, s0 - sl, s1 - sl, lift0 + 0.01, tuple(c * 0.9 for c in tone[:3]) + (1.0,),
+                         rng.choice((-1, 1)) * rng.uniform(0.02, 0.04))
+                elif r < 0.08:                                                # cracked across: two pieces, one sunk
+                    sc_ = s0 + (s1 - s0) * rng.uniform(0.35, 0.65)
+                    tile(v0, w, s0, sc_ - 0.006, lift0, tone, skew, 0.008)
+                    tile(v0, w, sc_ + 0.006, s1, LIFT + 0.004, tone, skew)
+                elif r < 0.1:                                                 # patched: a fresher tile, dull
+                    tile(v0, w, s0, s1, lift0, (rng.uniform(1.0, 1.1), rng.uniform(0.86, 0.94), rng.uniform(0.74, 0.82), 1.0), skew)
+                elif r < 0.24 and k == 0:                                     # broken short at the eave
+                    tile(v0, w, s0 + rng.uniform(0.06, 0.2), s1, lift0, tone, skew)
+                else:
+                    tile(v0, w, s0, s1, lift0, tone, skew)
+            k += 1
+        o = mesh_from("pantiles", V, F, mat, lambda q: UV[q])
+        ta = o.data.color_attributes.new("tone", "FLOAT_COLOR", "POINT")
+        ta.data.foreach_set("color", [c for t in TONE for c in t])
+        ua = o.data.attributes.new("up", "FLOAT", "POINT")
+        ua.data.foreach_set("value", UP)
+    # the ridge: half-round tiles, each lapping the next, bedded in a ragged fillet of mortar along both slopes
+    V, F, UV, TONE, UP = [], [], [], [], []
+    R, RL, NA = 0.13, 0.34, 10
+    v = rv0 - 0.04
+    while v < rv1 - 0.04:
+        ln = min(RL * rng.uniform(0.96, 1.04), rv1 + 0.03 - v)
+        tone = tuple(c * 0.92 for c in (rng.uniform(0.85, 1.1),) * 3) + (1.0,)
+        tilt, du = rng.normal(0, 0.006), rng.normal(0, 0.006)
+        first = len(V)
+        for e, vv in enumerate((v, v + ln)):
+            for a in range(NA + 1):
+                th = math.radians(-14 + 208 * a / NA)
+                for rr in (R, R - 0.016):
+                    V.append(P2(Vector((um + du + rr * math.cos(th), vv, zr + 0.03 + tilt * e + rr * math.sin(th))), M))
+                    UV.append((a / NA * 0.3, vv / rm))
+                    TONE.append(tone)
+                    UP.append(1.0)
+        m = 2 * (NA + 1)
+        for a in range(NA):
+            i0, i1 = first + 2 * a, first + 2 * (a + 1)
+            F.append((i0, i1, i1 + m, i0 + m))                                # outside
+            F.append((i0 + 1, i0 + 1 + m, i1 + 1 + m, i1 + 1))                # inside
+            F.append((i0, i0 + 1, i1 + 1, i1))                                # the end facing -v
+            F.append((i0 + m, i1 + m, i1 + 1 + m, i0 + 1 + m))                # the end facing +v
+        v += max(ln - 0.035, 0.06)
+    o = mesh_from("ridge", V, F, mat, lambda q: UV[q])
+    ta = o.data.color_attributes.new("tone", "FLOAT_COLOR", "POINT")
+    ta.data.foreach_set("color", [c for t in TONE for c in t])
+    ua = o.data.attributes.new("up", "FLOAT", "POINT")
+    ua.data.foreach_set("value", UP)
+    V, F = [], []
+    tn = math.tan(pitch)
+    for sgn in (-1, 1):
+        nv = int((rv1 - rv0) / 0.12) + 1
+        for i in range(nv + 1):
+            vv = rv0 + (rv1 - rv0) * i / nv
+            reach = 0.17 + rng.uniform(0.0, 0.07)
+            V.append(P2(Vector((um + sgn * 0.08, vv, zr + 0.06)), M))
+            V.append(P2(Vector((um + sgn * reach, vv, zr - reach * tn + LIFT + 0.03)), M))
+        b = len(V) - 2 * (nv + 1)
+        for i in range(nv):
+            q = (b + 2 * i, b + 2 * i + 2, b + 2 * i + 3, b + 2 * i + 1)
+            F.append(q if sgn > 0 else q[::-1])
+    mesh_from("mortar", V, F, mortar, lambda q: (0.0, 0.0))
+
+
+def pantile_age(mat, z0, z1):
+    """T116: the pantiles' colour: the clay photo muted (STYLE.md: worn and muted), each tile its own tone (`tone`), then
+    roof_age()'s age and moss on the lowest third, and lichen in pale crusts over the same third."""
+    if mat.get("aged"):
+        return
+    mat["aged"] = 1
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Saturation"].default_value = 0.68                             # draft 2 (Weatherby) muted; draft 3 (owner) redder
+    nt.links.new(src, hs.inputs["Color"])
+    nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+    geo0 = nt.nodes.new("ShaderNodeNewGeometry")                              # grime in broad patches over the whole roof
+    gn = nt.nodes.new("ShaderNodeTexNoise")
+    gn.inputs["Scale"].default_value = 2.2
+    gn.inputs["Detail"].default_value = 5
+    nt.links.new(geo0.outputs["Position"], gn.inputs["Vector"])
+    gr = nt.nodes.new("ShaderNodeMath")
+    gr.operation, gr.inputs[1].default_value = "MULTIPLY", 0.45
+    nt.links.new(_ramp(nt, gn.outputs["Fac"], 0.42, 0.68), gr.inputs[0])
+    _mixcol(mat, gr.outputs[0], (0.03, 0.026, 0.02))
+    tone = nt.nodes.new("ShaderNodeAttribute")
+    tone.attribute_name = "tone"
+    _mixcol(mat, _ramp(nt, tone.outputs["Alpha"], 0.0, 1.0), tone.outputs["Color"], "MULTIPLY")
+    roof_age(mat, z0, z1)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    low = _ramp(nt, sep.outputs["Z"], z0 + (z1 - z0) * 2.6, z0)              # draft 2: thinning up to near the ridge
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 34
+    nz.inputs["Detail"].default_value = 4
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    crust = nt.nodes.new("ShaderNodeMath")
+    crust.operation = "MULTIPLY"
+    nt.links.new(_ramp(nt, nz.outputs["Fac"], 0.55, 0.63), crust.inputs[0])
+    nt.links.new(low, crust.inputs[1])
+    _mixcol(mat, crust.outputs[0], (0.2, 0.19, 0.13))                         # lichen, pale and dull
+
+
+WHEEL_R, WHEEL_W, WHEEL_V, WHEEL_Z = 2.0, 0.85, 1.85, 1.75   # T116: the wheel's radius, width, centre along v, axle (m)
+# (draft 3, owner: "Move the wheel towards the front corner of the same wall, out of the shadow": its rim 0.35 m short
+# of the +u wall's +v corner)
+
+
+def waterwheel(hw, hd, tex, iron, seed):
+    """T116: the mill's waterwheel, standing still (a turning wheel is Later) on the +u wall over the race, the map's
+    water at z 0 and a holdout over the race so nothing below it shows: two rims of felloes, eight spokes a side into
+    an iron-banded hub on an oak shaft out of the wall, a bearing on a post at the race's far side, 24 floats between the
+    rims (two broken); wet, dark and weedy toward the water. Its launder, a plank trough on trestles, runs from a sluice
+    gate at the race's head (the wall's -v end) to the wheel's breast."""
+    M = TILE_M * math.sqrt(2)
+    rng = np.random.default_rng(seed + 303)
+    wood = mat_image("wheel", tex, rough=0.7)
+    weather(wood, -0.2, 1.8, 0.4, 1.0, jitter=0.3)                            # wet and dark toward the water
+    nt = wood.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 7
+    nz.inputs["Detail"].default_value = 6
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    weed = nt.nodes.new("ShaderNodeMath")
+    weed.operation = "MULTIPLY"
+    nt.links.new(_ramp(nt, sep.outputs["Z"], 0.8, 0.05), weed.inputs[0])
+    nt.links.new(_ramp(nt, nz.outputs["Fac"], 0.42, 0.56), weed.inputs[1])
+    _mixcol(wood, weed.outputs[0], (0.03, 0.045, 0.012))                     # weed, dark green-brown
+    water = mat_colour("trough_water", (0.012, 0.016, 0.018), 0.12)
+
+    def W(u, v, z):
+        return P2(Vector((u, v, z)), M)
+    A, Vd, Z = W(1, 0, 0) - W(0, 0, 0), W(0, 1, 0) - W(0, 0, 0), Vector((0, 0, 1))
+    uc = hw + 0.22 + WHEEL_W / 2                                              # the wheel's mid-plane, clear of the wall
+    for side in (-1, 1):
+        us = uc + side * (WHEEL_W / 2 - 0.06)
+        n = 20
+        for k in range(n):                                                    # felloes: the rim in short timbers
+            a0, a1 = (k - 0.06) / n * math.tau, (k + 1.06) / n * math.tau
+            r = WHEEL_R - 0.09
+            hewn("felloe", W(us, WHEEL_V + r * math.cos(a0), WHEEL_Z + r * math.sin(a0)),
+                 W(us, WHEEL_V + r * math.cos(a1), WHEEL_Z + r * math.sin(a1)), A, 0.05, 0.09, wood, rng, chamf=0.015,
+                 jit=0.008, worn=0.01, real=1.2)
+        for k in range(8):                                                    # spokes
+            a = (k + 0.5) / 8 * math.tau
+            hewn("spoke", W(us, WHEEL_V + 0.22 * math.cos(a), WHEEL_Z + 0.22 * math.sin(a)),
+                 W(us, WHEEL_V + (WHEEL_R - 0.14) * math.cos(a), WHEEL_Z + (WHEEL_R - 0.14) * math.sin(a)), A, 0.045, 0.06,
+                 wood, rng, chamf=0.012, jit=0.006, worn=0.008, real=1.2)
+        hewn("hub", W(us - 0.09, WHEEL_V, WHEEL_Z), W(us + 0.09, WHEEL_V, WHEEL_Z), Vd, 0.27, 0.27, wood, rng, chamf=0.06)
+        hewn("band", W(us - 0.03, WHEEL_V, WHEEL_Z), W(us + 0.03, WHEEL_V, WHEEL_Z), Vd, 0.285, 0.285, iron, rng, chamf=0.06,
+             jit=0.002)
+    broken = set(rng.choice(24, 2, replace=False).tolist())
+    for k in range(24):                                                       # floats between the rims
+        a = k / 24 * math.tau + 0.07
+        c, sn = math.cos(a), math.sin(a)
+        r0, r1 = WHEEL_R - 0.4, WHEEL_R + 0.03 - (rng.uniform(0.12, 0.25) if k in broken else 0.0)
+        rm_ = (r0 + r1) / 2
+        hewn("float", W(uc - WHEEL_W / 2 + 0.07, WHEEL_V + rm_ * c, WHEEL_Z + rm_ * sn),
+             W(uc + WHEEL_W / 2 - 0.07, WHEEL_V + rm_ * c, WHEEL_Z + rm_ * sn), Vd * c + Z * sn, (r1 - r0) / 2, 0.018, wood,
+             rng, chamf=0.006, jit=0.004, worn=0.006, real=1.2)
+    ue = uc + WHEEL_W / 2 + 0.5
+    hewn("shaft", W(hw - 0.15, WHEEL_V, WHEEL_Z), W(ue + 0.12, WHEEL_V, WHEEL_Z), Vd, 0.15, 0.15, wood, rng, chamf=0.05)
+    hewn("pier", W(ue, WHEEL_V, -0.5), W(ue, WHEEL_V, WHEEL_Z - 0.16), Vd, 0.16, 0.15, wood, rng, chamf=0.03, jit=0.012)
+    hewn("bearing", W(ue - 0.2, WHEEL_V, WHEEL_Z - 0.12), W(ue + 0.2, WHEEL_V, WHEEL_Z - 0.12), Vd, 0.2, 0.05, wood, rng)
+    for dv in (-0.24, 0.24):                                                  # struts from the pier's foot to the bank
+        hewn("strut", W(ue, WHEEL_V + dv * 0.4, 0.3), W(ue + 0.5, WHEEL_V + dv * 4, -0.3), A, 0.06, 0.06, wood, rng)
+    # the launder: a plank trough on two trestles from the sluice at the race's head to the wheel's breast
+    vb = WHEEL_V - math.sqrt(WHEEL_R ** 2 - 0.55 ** 2) - 0.1
+    va, za, zb = -hd - 0.45, 2.45, 2.25
+    for du, a0, a1 in ((0.0, 0.3, 0.02), (-0.34, 0.02, 0.3), (0.34, 0.02, 0.3)):
+        if du == 0.0:
+            hewn("trough", W(uc, va, za), W(uc, vb, zb), A, 0.36, 0.025, wood, rng, chamf=0.01, jit=0.006, sag=0.02)
+        else:
+            hewn("trough_side", W(uc + du, va, za + 0.15), W(uc + du, vb, zb + 0.15), Z, 0.15, 0.025, wood, rng,
+                 chamf=0.01, jit=0.006, sag=0.02)
+    hewn("trough_water", W(uc, va, za + 0.1), W(uc, vb + 0.02, zb + 0.1), A, 0.31, 0.004, water, rng, chamf=0.0, jit=0.0,
+         worn=0.0)
+    for v_ in (-hd + 0.2, (vb + -hd) / 2 + 0.2):
+        f = (v_ - va) / (vb - va)
+        zt = za + (zb - za) * f - 0.03
+        for du in (-0.42, 0.42):
+            hewn("trestle", W(uc + du, v_, -0.5), W(uc + du * 1.06, v_, zt), Vd, 0.07, 0.07, wood, rng, chamf=0.015)
+        hewn("bearer", W(uc - 0.5, v_, zt - 0.06), W(uc + 0.5, v_, zt - 0.06), Z, 0.06, 0.07, wood, rng)
+        hewn("brace", W(uc - 0.42, v_, 0.2), W(uc + 0.42, v_, zt - 0.3), Vd, 0.035, 0.05, wood, rng)
+    vs_ = va + 0.15                                                           # the sluice gate at the head
+    for du in (-0.5, 0.5):
+        hewn("sluice_post", W(uc + du, vs_, -0.5), W(uc + du, vs_, 3.5), Vd, 0.09, 0.09, wood, rng, chamf=0.02)
+    hewn("sluice_head", W(uc - 0.65, vs_, 3.45), W(uc + 0.65, vs_, 3.45), Z, 0.08, 0.1, wood, rng)
+    hewn("sluice_gate", W(uc - 0.4, vs_ + 0.04, 2.55), W(uc + 0.4, vs_ + 0.04, 2.55), Z, 0.32, 0.03, wood, rng)
+    hewn("sluice_rack", W(uc, vs_ + 0.04, 2.8), W(uc, vs_ + 0.04, 3.85), Vd, 0.025, 0.012, iron, rng, chamf=0.004)
+    hewn("sluice_lever", W(uc, vs_ + 0.1, 3.62), W(uc + 0.25, vs_ + 0.85, 3.75), Z, 0.03, 0.03, wood, rng)
+    hold = bpy.data.materials.new("holdout")                                  # the race: the map's own water shows
+    hold.use_nodes = True
+    for nd in list(hold.node_tree.nodes):
+        hold.node_tree.nodes.remove(nd)
+    hold.node_tree.links.new(hold.node_tree.nodes.new("ShaderNodeHoldout").outputs[0],
+                             hold.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    o = mesh_from("holdout", [W(hw, -hd - 1.2, 0.003), W(hw + 2.2, -hd - 1.2, 0.003), W(hw + 2.2, hd + 1.1, 0.003),
+                              W(hw, hd + 1.1, 0.003)], [(0, 1, 2, 3)], hold, lambda q: (0.0, 0.0))
+    o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
 
 
 def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
@@ -1761,7 +2064,7 @@ def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0, axis="v"):
     gdir = ((g2w(1, 0, 0) if axis == "u" else g2w(0, 1, 0)) - g2w(0, 0, 0)).normalized()     # the ridge's axis
     for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
         me = o.data
-        if not o.name.startswith(("thatch", "turf", "roofboards")):
+        if not o.name.startswith(("thatch", "turf", "roofboards", "pantiles", "ridge", "mortar")):    # T116: already fine
             cuts = int(min(4, max(o.dimensions) / 0.9))
             if cuts:
                 bm = bmesh.new()
@@ -2294,6 +2597,12 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
         anchors["saltmere/lantern_" + tag] = [round(a[0] + lp.x - fp.x, 1), round(a[1] + lp.y - fp.y, 1)]
     if lanterns:
         return
+    if os.environ.get("RENDER_GREY"):                   # T116: the target panel's shape renders (as render_rocks.py's)
+        grey = mat_colour("grey", (0.45, 0.45, 0.45), 0.8)
+        for o in bpy.data.objects:
+            if o.type == "MESH" and not any(m and m.name.startswith("holdout") for m in o.data.materials):
+                o.data.materials.clear()
+                o.data.materials.append(grey)
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     out = mock or os.path.join(OUT, "bld_%s.png" % tag)
     if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)

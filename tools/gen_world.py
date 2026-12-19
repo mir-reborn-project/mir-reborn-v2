@@ -30,6 +30,7 @@ import os
 import sys
 import random
 
+VALLEY_KIT, VALLEY_ROCKS = {}, {}     # T116: the mill (render_buildings.py --kit mill) and its weir (render_rocks.py weir), province tiles
 MOUTHS = {}     # T107: the dungeons' mouths, render_rocks.py tall_cave (T107c: in a hill, the tall land set and crags): footprint top-left tile -> piece (written into ROCKS)
 
 PROVINCE = "--province" in sys.argv       # T64: draw the 256x256 province on paper, change no data file
@@ -618,9 +619,7 @@ if PROVINCE or GAME:
     for y in range(HY + 2, HY + 11):                         # the mill race: off the river at the weir, down the mill's
         sg(HX - 4, y, "~", ""); sg(HX - 3, y, "~", "")       # east side, back into the river before the yard
     sg(HX - 2, HY + 2, "~", ""); sg(HX - 2, HY + 10, "~", "")
-    for x in range(HX - 1, HX + 3):                          # the weir across the river where the race leaves it (planks)
-        if GD[HY + 2][x] == "~":
-            sg(x, HY + 2, "#", "")
+    # (T116: the weir across the river where the race leaves it is render_rocks.py's weir over the water: VALLEY_ROCKS)
     for y in range(HY + 12, HY + 15):                        # the footbridge from the river path into the yard
         for x in range(HX - 2, HX + 3):
             if GD[y][x] == "~":
@@ -961,6 +960,29 @@ if GAME:
     for ox, oy, oc, _why in TOWN_LIST.OUT_BOATS:      # T100c: past the town's columns, over open sea
         assert big[TOWN[1] + oy][TOWN[0] + ox] == "~", ("a boat on", big[TOWN[1] + oy][TOWN[0] + ox], (ox, oy))
         big[TOWN[1] + oy][TOWN[0] + ox] = oc
+    # T116: the mill at T115's site: its footprint (body B, door w, town.py PIECES' way) 7 x 8 at the site's east side, the
+    # race down its east wall under the wheel, its door on the yard; the weir across the river where the race leaves it
+    # (its stones over the river's water: ROCKS, footprint from data/props.gd); round the yard the props, placed by hand
+    MX, MY = MILL[0] + 1, MILL[1]
+    for y in range(MY, MY + 8):
+        for x in range(MX, MX + 7):
+            assert big[y][x] not in "~#", ("the mill on", big[y][x], (x, y))
+            big[y][x] = "B"
+    big[MY + 7][MX + 3] = "w"
+    VALLEY_KIT[(MX, MY)] = "mill"
+    wf = TOWN_LIST.rock_feet().get("weir")
+    if wf:
+        VALLEY_ROCKS[(HX - 1 + wf[3], HY + 2 + wf[4])] = "weir"
+    else:
+        print("warning: no rockfoot_weir in data/props.gd yet (render_rocks.py weir): the weir is not laid")
+    MILL_PROPS = [(MX + 1, MY + 8, "/", "the old millstone, leaning against the wall west of the door"),
+                  (MX, MY + 9, "U", "the handcart by the door, its back to the millstone"),
+                  (MX + 5, MY + 8, "k", "sacks of meal against the wall under the wheel's end"),
+                  (MX + 6, MY + 8, "k", "and crates and a barrel beside them, by the race"),
+                  (MX + 8, MY + 9, "l", "a lamp where the footbridge lands: the way in at night, the wheel in its light")]
+    for px, py, pc, _why in MILL_PROPS:
+        assert big[py][px] not in "~#B" and (px, py) != MILLC, ("a mill prop on", big[py][px], (px, py))
+        big[py][px] = pc
     # T66: monsters are spawn lists (data/spawns.gd), not row characters. The town stamp's foxes become lists where they
     # stood; the province's lists come by walking distance from the north gate and by country, from Random(2066).
     SP = "fgasz"
@@ -1096,12 +1118,14 @@ if GAME:
         f.write("const KIT := {\n")
         for (kx, ky), piece in sorted(list(KIT.items()) + [((33, 36), "farmhouse")], key=lambda kv: (kv[0][1], kv[0][0])):
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], piece))
+        for (kx, ky), piece in sorted(VALLEY_KIT.items()):     # T116: the mill (province tiles)
+            f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, piece))
         f.write("}\n")
         f.write("# T93c: the headland's rock pieces (tools/town.py POINT): footprint top-left tile -> piece (tools/render_rocks.py)\n")
         f.write("const ROCKS := {\n")
         for (kx, ky), pid in sorted(TOWN_LIST.ROCKS.items(), key=lambda kv: (kv[0][1], kv[0][0])):
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], pid))
-        for (kx, ky), pid in sorted(MOUTHS.items()):       # T107: the dungeons' mouths (province tiles)
+        for (kx, ky), pid in sorted(MOUTHS.items()) + sorted(VALLEY_ROCKS.items()):   # T107: the dungeons' mouths; T116: the weir
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, pid))
         f.write("}\n")
     counts = {}

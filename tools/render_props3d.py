@@ -151,6 +151,8 @@ SPRITES = {
     # T87: things round the houses, one tile each, at 1.5x like the other plaza props
     "woodpile": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@woodpile", -45)]]},
     "handcart": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@handcart", -45)]]},
+    # T116: a millstone leaning on a chock in the mill's yard, in the well's stone; at 1x (the province's props)
+    "millstone": {"theme": "saltmere", "type": "prop", "canvas": (256, 256, 112, 170), "variants": [[("@millstone", 20)]]},
     "hurdle_x": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@hurdle", -45)]]},
     "hurdle_y": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@hurdle", 45)]]},
     "bench": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@bench", -45)]]},
@@ -1028,6 +1030,57 @@ def prop_root(name, angle):
     bpy.context.scene.collection.objects.link(root)
     root.rotation_euler = (0, 0, math.radians(angle))
     return root
+
+
+def build_millstone(angle):
+    """T116: a worn millstone 1.2 m across and 0.3 m thick, stood on edge and leaning back on a timber chock, its grinding
+    face to the camera: a square eye, the furrows (harps) cut in it, its arrises chipped; the well's stone, damp at the
+    foot."""
+    stone = image_mat("stone", os.path.join(ROOT, "tiles", "saltmere", "stone_side.png"), 0.95)
+    wood = old_timber("chock", (0.84, 0.8, 0.74), 0.3, 0.35, 0.5)
+    root = prop_root("millstone", angle)
+    rng = random.Random(1160)
+    R, T, n = 0.6, 0.3, 48
+    verts, faces, uvs = [], [], {}
+    rings = [(0.11, 0.0, 0), (R - 0.05, 0.0, 1), (R, 0.04, 2), (R, T - 0.04, 3), (R - 0.05, T, 4), (0.11, T, 5)]
+    for i in range(n):
+        a = i / n * math.tau
+        c, sn = math.cos(a), math.sin(a)
+        chip = 1.0 - (rng.uniform(0.02, 0.07) if rng.random() < 0.25 else 0.0)
+        for r, z, k in rings:
+            groove = 0.0
+            if k == 0 or k == 1:                                  # the grinding face: furrows cut along chords
+                groove = 0.012 if (i % 6) in (0, 1) else 0.0
+            rr = r * (chip if k in (1, 2, 3, 4) else 1.0)
+            verts.append((rr * c, rr * sn, z + groove))
+            uvs[len(verts) - 1] = (i / n * 3.0, z * 2 + r)
+    m = len(rings)
+    for i in range(n):
+        j = (i + 1) % n
+        for k in range(m - 1):
+            faces.append((i * m + k, j * m + k, j * m + k + 1, i * m + k + 1))
+    eye = len(verts)                                              # the square eye through the middle
+    for z in (0.0, T):
+        for x, y in ((-0.09, -0.09), (0.09, -0.09), (0.09, 0.09), (-0.09, 0.09)):
+            verts.append((x, y, z))
+            uvs[len(verts) - 1] = (x, y)
+    for k in range(4):
+        faces.append((eye + k, eye + (k + 1) % 4, eye + 4 + (k + 1) % 4, eye + 4 + k))
+    me = bpy.data.meshes.new("millstone")
+    me.from_pydata(verts, [], faces)
+    layer = me.uv_layers.new()
+    for i, l in enumerate(me.loops):
+        layer.data[i].uv = uvs[l.vertex_index]
+    ob = bpy.data.objects.new("millstone", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(stone)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    ob.parent = root
+    ob.rotation_euler = (math.radians(90 - 16), 0, 0)             # on edge, the grinding face to the camera, leaning back
+    ob.location = (0, 0.06, R * math.cos(math.radians(16)) - 0.04)
+    box("chock", (0, 0.36, 0.09), (0.7, 0.16, 0.18), wood, root)
+    box("wedge", (0.32, -0.1, 0.05), (0.14, 0.18, 0.1), wood, root)
 
 
 def build_woodpile(angle):
@@ -4365,7 +4418,7 @@ BUILDERS = {
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
             "menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
-            "tower": build_tower, "stall": build_stall, "well": build_well, "lamppost": build_lamppost, "hearth": build_hearth, "shelf": build_shelf, "wallshelf": build_wallshelf, "table": build_table,
+            "tower": build_tower, "stall": build_stall, "well": build_well, "millstone": build_millstone, "lamppost": build_lamppost, "hearth": build_hearth, "shelf": build_shelf, "wallshelf": build_wallshelf, "table": build_table,
             "settle": build_bench_settle, "bed": build_bed, "chair": build_chair,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano, "crop": build_crop,
             "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench,

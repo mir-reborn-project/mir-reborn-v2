@@ -731,6 +731,12 @@
   "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
   "verdict": "PASS"
  },
+ "tiles/saltmere/bld_kit_mill.png": {
+  "date": "2026-12-19",
+  "hash": "ee07d47b858c",
+  "note": "T116: art lead REVISE on draft 1 (fixed in draft 2, no second review); owner on draft 2: \"Redder clay\", \"Move the wheel towards the front corner of the same wall, out of the shadow\"; on draft 3: \"Yes, render the full set\"",
+  "verdict": "HELD"
+ },
  "tiles/saltmere/bld_kit_netmender.png": {
   "date": "2026-12-03",
   "hash": "257500f57718",
@@ -1072,6 +1078,12 @@
   "hash": "c162fc309560",
   "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
   "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_millstone.png": {
+  "date": "2026-12-19",
+  "hash": "a5e933e2ddd9",
+  "note": "T116: art lead REVISE on draft 1 (fixed in draft 2, no second review); owner on draft 2: \"Redder clay\", \"Move the wheel towards the front corner of the same wall, out of the shadow\"; on draft 3: \"Yes, render the full set\"",
+  "verdict": "HELD"
  },
  "tiles/saltmere/prop_piano1x2.png": {
   "date": "2026-12-06",
@@ -1744,6 +1756,12 @@
   "hash": "36d3f3ffdadc",
   "note": "rules 4,2,5: mustard olive (sat 0.74), smeared blotches, no grain; a flat lid",
   "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_weir.png": {
+  "date": "2026-12-19",
+  "hash": "1fa455360ffb",
+  "note": "T116: art lead REVISE on draft 1 (fixed in draft 2, no second review); owner on draft 2: \"Redder clay\", \"Move the wheel towards the front corner of the same wall, out of the shadow\"; on draft 3: \"Yes, render the full set\"",
+  "verdict": "HELD"
  },
  "tiles/warrens/decal_ash.png": {
   "date": "2026-12-15",

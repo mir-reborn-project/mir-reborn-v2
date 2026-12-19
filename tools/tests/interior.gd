@@ -164,7 +164,7 @@ func l_house_checks() -> bool:
 	return all_ok
 
 
-# T90: Saltmere has three door lamps, each within 150 px of its house's door tile; at midnight with the hero on
+# T90: Saltmere has four door lamps (T116 the mill's the fourth), each within 150 px of its house's door tile; at midnight with the hero on
 # Chandler's step update_lights sends a light at Chandler's lamp (within 2 px of its screen point), at noon none.
 func door_lamp_checks() -> bool:
 	g.load_map("saltmere", "S")
@@ -196,7 +196,7 @@ func door_lamp_checks() -> bool:
 		if absi(bt.x - 8 - TOWN.x) <= 8 and absi(bt.y - 45 - TOWN.y) <= 8:
 			chandler = lamp
 			door_tile = bt
-	var count_ok: bool = houses == 3 and near == 3 and door_tile.x >= 0
+	var count_ok: bool = houses == 4 and near == 4 and door_tile.x >= 0
 	if not count_ok:
 		return false
 	g.daynight.paused = true

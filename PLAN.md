@@ -23,9 +23,12 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T116, the mill) has a green CI check, then merge it (never
-  merge a red one). The mill, its weir and its millstone are kept as the owner passed them on draft 3 (filed HELD: the art
-  lead sent draft 1 back and draft 2 went to the owner unreviewed again); T116 ran ~118 calls of 80.
+- **Before starting:** GitHub Actions is blocked by billing ("recent account payments have failed or your spending limit
+  needs to be increased": Settings → Billing and plans); every run since 590 failed without starting, this session's run
+  594 too, so all 32 tests were run locally (all pass). Once billing is fixed, re-run the workflow on this session's pull
+  request (T116, the mill) and merge it when its CI check is green (never merge a red one). The mill, its weir and its
+  millstone are kept as the owner passed them on draft 3 (filed HELD: the art lead sent draft 1 back and draft 2 went to
+  the owner unreviewed again); T116 ran ~125 calls of 80.
 - **Model:** top model
 - **Paste this as the first message:**
 

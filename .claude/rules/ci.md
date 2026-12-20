@@ -26,3 +26,13 @@ Gate 10 (run 163) uploads still hit the quota though no artifact older
 than a day is left (storage seems to count over the billing month), so
 runs carry no screenshots or test logs until it clears: run Godot
 locally to see them. Every green push also publishes a web build to the owner's draft itch.io page (`html5` channel, last push wins); the web build's textures are lossless (T149: but full-colour character sheets lossy WebP) (sharper than the APK's, about four times its texture memory), so judge look in the browser and speed on the APK. Work happens on a feature branch; don't push to main.
+
+## Public repository and the signing key (owner, 2026-12-19)
+The private repository's 2,000 free Actions minutes ran out again on 2026-12-18 (~16 min a build, ~30 builds
+on 17–18 Dec), so the owner chose to make it public (done in Settings by the owner): Actions minutes on GitHub's standard runners are free for
+public repositories, and the billing block above applies only while it is private. Everything committed, its
+history included, is public: never commit a key, token or password. The APK's key was `debug.keystore.b64`
+(password `android`, now in the public history, so retired); since 2026-12-19 it is `.github/release.keystore.enc`
+(PKCS12, alias `mirreborn`), AES-256 with the `ANDROID_KEY_PASS` secret, which is also the keystore's password.
+`build.yml` decrypts it only on APK runs and fails such a run if the secret is missing. APKs signed with the new
+key don't install over older ones: uninstall once (that deletes the phone's save).

@@ -61,7 +61,13 @@ run start_screen 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/
 run daynight 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd
 run logic_speed 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
 run render_budget 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/perf_render.gd
-run screenshots 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/screenshots.gd
+# SKIP_SHOTS=1 leaves out the screenshot tour (about a minute); CI sets it unless asked for shots (2026-12-20).
+if [ "${SKIP_SHOTS:-0}" = 1 ]; then
+  echo "== screenshots: skipped (SKIP_SHOTS=1)"
+  summary+="| screenshots | ⏭ skipped | not asked for: put [shots] in the commit message, or use Run workflow |"$'\n'
+else
+  run screenshots 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/screenshots.gd
+fi
 run fx 180 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/fx.gd
 
 shots=$(ls "$SHOT_DIR"/*.png 2>/dev/null | wc -l)

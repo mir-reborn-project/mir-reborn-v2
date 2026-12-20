@@ -36,3 +36,12 @@ history included, is public: never commit a key, token or password. The APK's ke
 (PKCS12, alias `mirreborn`), AES-256 with the `ANDROID_KEY_PASS` secret, which is also the keystore's password.
 `build.yml` decrypts it only on APK runs and fails such a run if the secret is missing. APKs signed with the new
 key don't install over older ones: uninstall once (that deletes the phone's save).
+
+## Build time on the public runner (2026-12-20)
+Public repositories get a 4-core runner: a build took ~10 min (run 596) instead of ~16, the tests ~6.4 of it
+(`fx` 135 s, the screenshot tour 64 s, `render_budget` 40 s). Since then the screenshot tour runs only on
+"Run workflow" or `[shots]` in the commit message (`SKIP_SHOTS` in `run_all.sh`), and the web copy imports once:
+the full-colour sheets keep "Import project"'s `.import` file with mode 2 set to 1, the rest are deleted and
+import lossless (byte for byte the old two-pass result, 3,211 files, checked locally; ~35 s sooner). An import
+cache (`actions/cache`) was weighed and left out: the imports are ~1.7 min here, the cache would be ~950 MB, and
+branches only start warm from a cache saved on `main`, which skips most builds.

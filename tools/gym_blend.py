@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_rocks as RR                       # chain() and JOINS only (no Blender needed)
 from gym_cove import rock_feet, cycles, placed, simple_path, T, TS
-from gym_hills import ss, ALPHA, CAP_M
+from gym_hills import ss, ALPHA, CAP_M, level, uneven
 
 N = 128
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "gym_blend.gd")
@@ -45,10 +45,35 @@ FREE = [(-22, 46, "crag_f"), (24, 40, "crag_e"), (-46, 70, "crag_d"), (44, 74, "
         (-42, 96, "outcrop_d"), (-46, 142, "crag_a"), (30, 112, "outcrop_c"), (26, 140, "crag_b"), (34, 92, "outcrop_a"),
         (-12, 152, "outcrop_b"), (-36, 160, "boulder_a"), (44, 156, "boulder_b"), (52, 120, "outcrop_d")]
 CHAINS = (W, E, BAND)
+# T161: a hamlet on the slope, each piece on the pad as the rocks are: the kit's shed (a building, 4x5), a barrow (a
+# structure, 2x2) and a run of rock blocks; (dx, dy, w, d, char) from its top-left, found clear of every other piece
+HAMLET = [(0, 0, 4, 5, "H"), (6, 3, 2, 2, "z"), (0, 8, 5, 1, "^")]
+HAMLET_AT = (-14, 84)                           # (u, v) the search starts from
 
 
 def uc(v):                                      # the valley's floor line, wandering
     return UC + 5 * math.sin(v / 21.0)
+
+
+def hamlet_at(boxes):
+    """T161: the hamlet's top-left tile nearest HAMLET_AT whose pieces stand 8 tiles clear of every other piece and 16
+    of the valley's line, well up from the coast."""
+    w = max(dx + bw for dx, dy, bw, bd, ch in HAMLET)
+    d = max(dy + bd for dx, dy, bw, bd, ch in HAMLET)
+    best = None
+    for v in range(40, 160):
+        for u in range(-60, 61):
+            if (u + v) % 2:
+                continue
+            x, y = (u + v) // 2, (v - u) // 2
+            if not (2 <= x and 2 <= y and x + w + 2 <= N and y + d + 2 <= N) or abs(x - y - uc(x + y)) < 16:
+                continue
+            if any(x - 8 < bx + bw and bx - 8 < x + w and y - 8 < by + bd and by - 8 < y + d for bx, by, bw, bd, g in boxes):
+                continue
+            k = abs(u - HAMLET_AT[0]) + abs(v - HAMLET_AT[1])
+            if best is None or k < best[0]:
+                best = (k, x, y)
+    return best[1], best[2]
 
 
 def main():
@@ -71,6 +96,12 @@ def main():
             put(pid, f, 0 if gi < 2 else 1)
     for i, (u, v, pid) in enumerate(FREE):
         put(pid, ((u + v) // 2, (v - u) // 2), 2 + i)
+    hx, hy = hamlet_at(boxes)
+    pieces = {}
+    for k, (dx, dy, w, d, ch) in enumerate(HAMLET):
+        boxes.append((hx + dx, hy + dy, w, d, 2 + len(FREE) + k))
+        pieces[(hx + dx, hy + dy)] = (ch, w, d)
+    print("hamlet at", (hx, hy))
     # the water line: the shore chains' base lines (u always grows along a chain), the cove's back straight between
     # them, run on level past both ends; a cell is sea when its v is past the line at its u
     line = []
@@ -204,7 +235,7 @@ def main():
         hs = [H[y][x] for y in range(max(0, y0 - 1), min(N, y0 + d + 1)) for x in range(max(0, x0 - 1), min(N, x0 + w + 1))]
         worst = max(worst, max(hs) - min(hs))
         if max(hs) - min(hs) > 0.05:
-            print("UNEVEN", rocks[(x0, y0)], (x0, y0), round(min(hs), 2), round(max(hs), 2))
+            print("UNEVEN", rocks.get((x0, y0), pieces.get((x0, y0))), (x0, y0), round(min(hs), 2), round(max(hs), 2))
     at = lambda x, y: H[min(max(y, 0), N - 1)][min(max(x, 0), N - 1)]
     for y in range(N):                         # ground by slope and place
         for x in range(N):
@@ -225,6 +256,11 @@ def main():
         x, y = (u + v) // 2, (v - u) // 2
         if 0 <= x < N and 0 <= y < N and G[y][x] in "." and (x, y) not in kind:
             G[y][x] = ","
+    for (x0, y0), (ch, w, d) in pieces.items():     # T161: the hamlet's pieces, over the grounds just laid
+        for y in range(y0, y0 + d):
+            for x in range(x0, x0 + w):
+                G[y][x] = ch
+                kind[(x, y)] = "#"
     boxed = set()
     for x0, y0, w, d, grp in boxes:
         boxed |= {(x, y) for y in range(y0 - 1, y0 + d + 1) for x in range(x0 - 1, x0 + w + 1)}
@@ -244,6 +280,20 @@ def main():
             if free(x, y) and D[y][x] > 8 and abs(x - y - uc(x + y)) > 14:
                 G[y][x] = "b"
                 break
+    # T161: each tree and bush on a flat pad as in gym_hills (one touching another pad or the sea's edge goes)
+    props = [(x, y) for y in range(N) for x in range(N) if G[y][x] in "Tb"]
+    ring = lambda x, y: {(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)}
+    taken = set(fixed) | sea
+    for x, y in list(props):
+        if ring(x, y) & taken or not (0 < x < N - 1 and 0 < y < N - 1):
+            props.remove((x, y))
+            G[y][x] = "."
+            trees = [t for t in trees if t != (x, y)]
+        else:
+            taken |= ring(x, y)
+    level(H, [(x, y, x, y, H[y][x]) for x, y in props], fixed | sea)
+    bad = uneven(H, [(b[0], b[1], b[0] + b[2] - 1, b[1] + b[3] - 1) for b in boxes] + [(x, y, x, y) for x, y in props])
+    print("props on pads: %d; pieces not on a flat pad: %s" % (len(props), bad[:8]))
     def tile(u, v, ok="._,"):                  # the nearest free tile to (u, v)
         x0, y0 = round((u + v) / 2), round((v - u) / 2)
         return min(((x, y) for y in range(y0 - 8, y0 + 9) for x in range(x0 - 8, x0 + 9)
@@ -270,7 +320,8 @@ def main():
     shots = [("blend_all", tile(0, 120), 0.2), ("blend_cove", s, 0.45), ("blend_beach", s, 1.0),
              ("blend_west", tile(-36, lv(-36) - 14), 0.5), ("blend_east", tile(36, lv(36) - 12), 0.5),
              ("blend_band", tile(bx - by + 4, bx + by + 8), 1.0), ("blend_valley", tile(uc(130) + 2, 130), 0.5),
-             ("blend_moor", tile(0, 52), 0.5)]
+             ("blend_moor", tile(0, 52), 0.5), ("blend_edge", tile(44, 176), 0.5),
+             ("blend_hamlet", tile(hx - hy + 1, hx + hy + 14), 1.0)]
     enc = lambda h: ALPHA[min(4095, int(round(h * 100))) // 64] + ALPHA[min(4095, int(round(h * 100))) % 64]
     with open(OUT, "w") as f:
         f.write("# Generated by tools/gym_blend.py (owner request, 2026-12-04): the hills' heights with the rock kit, a test.\n")
@@ -278,6 +329,7 @@ def main():
         f.write("const HEIGHTS := [\n" + "".join('\t"%s",\n' % "".join(enc(h) for h in r) for r in H) + "]\n")
         f.write("const ROCKS := {%s}\n" % ", ".join('Vector2i(%d, %d): "%s"' % (k[0], k[1], v)
                                                   for k, v in sorted(rocks.items(), key=lambda kv: (kv[0][1], kv[0][0]))))
+        f.write("const KIT := {%s}\n" % ", ".join('Vector2i(%d, %d): "shed"' % k for k, p in pieces.items() if p[0] == "H"))
         f.write("const SHOTS := [%s]\n" % ", ".join('["%s", Vector2i(%d, %d), %s]' % (n, p[0], p[1], z) for n, p, z in shots))
     top = max(max(r) for r in H)
     folds = sum(1 for y in range(N) for x in range(1, N) if H[y][x] - H[y][x - 1] > CAP_M + 1e-6)

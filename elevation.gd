@@ -1,5 +1,5 @@
 extends RefCounted
-# Heights on the flat plane (owner request, 2026-12-04; a test, gym_hills only): Ultima Online's and Age of Empires
+# Heights on the flat plane (owner request, 2026-12-04; a test: gym_hills, gym_blend, gym_slope; T161 their open points): Ultima Online's and Age of Empires
 # II's way in a 2D isometric game. A map with "heights" (rows of two characters a tile, ALPHA's index * 64 + the next
 # one's, in centimetres, at each tile's centre) gets one of these as main's `elev`; main.grid_to_screen lifts every
 # position by the height under it (actors, props, shadows, lights), world.draw_ground_splat lifts each ground corner
@@ -14,6 +14,10 @@ const CAP_M := 0.6                     # the steepest rise toward the viewer alo
 const LIGHT := Vector3(-0.134, 0.693, 0.708)
 const RELIEF := 2.2                    # slopes shaded as if this much steeper (the Surveyor, draft 1: the valley and the
 #                                        moor's rise didn't read at 1:1 or zoomed out)
+const FLOOR := 0.62                    # T161: the darkest a slope turns (0.3 left soft dark patches on steep ground)
+const STEEP_LO := 0.7                  # T161: metres a tile where a face starts to take its photo from the side (below,
+const STEEP_HI := 1.3                  # the plane's photo stretches less), and where it has turned all the way
+const PAD_TOL := 0.05                  # T161: metres a piece's pad may vary and still be flat
 
 var w := 0
 var h := 0
@@ -57,5 +61,31 @@ func shade(g: Vector2) -> Color:
 	var dx := (metres(g + Vector2(0.5, 0)) - metres(g - Vector2(0.5, 0))) / TILE_M
 	var dy := (metres(g + Vector2(0, 0.5)) - metres(g - Vector2(0, 0.5))) / TILE_M
 	var n := Vector3(-dx * RELIEF, -dy * RELIEF, 1.0).normalized()
-	var k := clampf(n.dot(LIGHT) / LIGHT.z, 0.3, 1.45)
-	return Color(k, k, k, 1.0)
+	var k := clampf(n.dot(LIGHT) / LIGHT.z, FLOOR, 1.45)
+	return Color(k, k, k, 0.5 * steep(g))     # (alpha: how far ground.gdshader takes the photo from the side, 0-0.5)
+
+
+# T161: 0 on flat and gentle ground, 1 on a face steeper than STEEP_HI a tile (only faces toward the camera get there:
+# a rise toward +x or +y is capped at CAP_M).
+func steep(g: Vector2) -> float:
+	var dx := absf(metres(g + Vector2(0.5, 0)) - metres(g - Vector2(0.5, 0)))
+	var dy := absf(metres(g + Vector2(0, 0.5)) - metres(g - Vector2(0, 0.5)))
+	return smoothstep(STEEP_LO, STEEP_HI, maxf(dx, dy))
+
+
+# T161: the light on an upright face looking along n (grid x, y), as shade's: a skirt under a raised edge.
+func face_shade(n: Vector2) -> Color:
+	var k := clampf(Vector3(n.x, n.y, 0.0).dot(LIGHT) / LIGHT.z, FLOOR, 1.45)
+	return Color(k, k, k, 1.0)                # (alpha 1: ground.gdshader draws it as a face of rock_side)
+
+
+# T161: metres between the highest and lowest tile centre of rect r and a tile round it (0 on a flat pad).
+func unevenness(r: Rect2i) -> float:
+	var lo := INF
+	var hi := -INF
+	for y in range(r.position.y - 1, r.end.y + 1):
+		for x in range(r.position.x - 1, r.end.x + 1):
+			if x >= 0 and y >= 0 and x < w and y < h:
+				lo = minf(lo, at(x, y))
+				hi = maxf(hi, at(x, y))
+	return hi - lo

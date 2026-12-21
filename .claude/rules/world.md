@@ -63,7 +63,16 @@ here, not to CLAUDE.md.
   multiplies), `screen_to_grid` searches down-screen for the lifted ground under a tap (u is exact), `dir_name` stays flat.
   The map must keep tiles beside the sea at 0 m and every rise toward +x or +y under `CAP_M` (0.6 m) a tile: steeper, a slope
   facing away would fold over the ground behind it and break the y-sort (`tools/gym_hills.py` enforces both). Maps without
-  `"heights"` are unchanged. Not done: a raised map edge shows the void past it; steep faces are the ground photos stretched.
+  `"heights"` are unchanged.
+  T161: a raised tile's near edge (+x, +y) at the map's edge or a block gets a skirt (`world.gd` `skirt`, in the chunk's mesh)
+  down to 0 m past the edge, to the block's own height inside (to 0 m it would hang over the ground past the block); the
+  vertex colour's alpha tells `ground.gdshader` a skirt (1: `face_layer`'s photo, `rock_side`, upright, `elevation.gd`
+  `face_shade`) or how steep (0-0.5, `steep`: from `STEEP_LO` 0.7 to `STEEP_HI` 1.3 m a tile the photo turns to one laid flat
+  on the screen, its rows wandering by noise: laid by the land's height it zig-zagged with each tile's step); flat maps' ground
+  has alpha 0. The shade's `FLOOR` is 0.62 (0.3 left dark patches). Blocks, buildings and structures stand at `piece_lift`
+  (the rocks' `front_lift`, T147); `check_pads` warns at load listing every piece whose footprint and a tile round it are
+  not flat (`PAD_TOL` 5 cm); `gym_hills.py` `level` pads each tree and bush (`gym_blend.py` too, and its hamlet: the shed,
+  a barrow, rock blocks). The huge soft dark tree-shaped patches on both gyms are not the slope shade (Parking lot).
 
 - Spawn lists (T66): Saltmere's monsters come from `data/spawns.gd` `LISTS` (written by `gen_world.py`; `{at, r, kind, count, respawn, elite}`), filed per sector by `world.gd` at load; a listed monster has `m["area"]` and `revive_monster` re-homes it (`pick_area_tile`). Dungeons keep row-character spawns.
 

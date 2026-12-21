@@ -1039,6 +1039,39 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 					dc["flip"] = false
 				b["decals"].append(dc)
 	tide_line(t, gname, rng, b)
+	beach_edge(t, gname, rng, b)
+
+
+# T104b (owner, draft 2: "Transitional texture needed for the grass. Some kind of bracish flora."): a map's "beach_edge"
+# lays salt-tolerant tufts and rushes on its sand where it meets the grass, thick at the grass and thinning seaward.
+func beach_edge(t: Vector2i, gname: String, rng: RandomNumberGenerator, b: Dictionary) -> void:
+	var be: Dictionary = game.map_def.get("beach_edge", {})
+	if be.is_empty() or not gname in be["ground"]:
+		return
+	for r: Rect2i in be.get("not_in", []):
+		if r.has_point(t):
+			return
+	var reach: int = be["reach"]
+	var d := reach + 1
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			if maxi(absi(dx), absi(dy)) < d and ground_name(t + Vector2i(dx, dy)) in be["next_to"]:
+				d = maxi(absi(dx), absi(dy))
+	if d > reach:
+		return
+	var share := float(be["share"]) * pow(1.0 - float(d - 1) / reach, 1.5) * lerpf(0.5, 1.6, game.patch_noise(t, 3.0))
+	var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
+	for i in n:
+		var kind: String = game.pick(be["kinds"], rng)
+		if not game.theme["decals"].has(kind):
+			continue
+		var dtex: Texture2D = game.pick(game.theme["decals"][kind], rng)
+		var dc := {"tile": t, "tex": dtex, "off": Vector2(rng.randf_range(-26, 26), rng.randf_range(-13, 13)), "flip": rng.randf() < 0.5}
+		var da = game.sprite_anchor(dtex)
+		if da != null:
+			dc["anchor"] = da
+			dc["flip"] = false
+		b["decals"].append(dc)
 
 
 # T96: the tide line: wrack and shingle on a map's "tide_line" grounds, laid along the top of the wet band (its

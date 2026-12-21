@@ -51,6 +51,8 @@ Since Gate 16b:
 - T163 (run 615): the town plaza and night plaza WARN at ~80 MB on a phone, unchanged from T166; the coast moved draw calls by -6 to +3.
 - fetch_textures.py's grass, heath and frostgrass tints are the old grade: re-running it undoes T164's re-grade (world.md)
 - T128: town and night plaza still at the ~80 MB phone WARN; the still adds ~2 MB indoors, which the budget does not measure (it loads rooms without a door); budget times GREW past 2x (runner).
+- T131's Quartermaster line: the plaza's texture memory WARN stands (59 MB, ~80 MB on a phone, unchanged) and the web build grew 5 MB to 138 MB; CI's spots do not stand among armed Bones, whose three sets would add up to ~17 MB if every clip and direction were seen on one map.
+- `classes.gd` fails about one run in four by a hit 1 too low ("Salt Circle: 10 hit = 6 (hp 45)", seen at T131): probably Hold the Line counting two foes that wandered beside the hero; clear the foes before those two checks.
 - T167: the lighthouse's rooms step in and out by a whole tile at their corners (the Joiner): a diagonal wall piece across each step, or the outline squared.
 - Saltmere's houses (chars N V X x B w O have no "blocks" entry) are not solid: the hero can path into a cottage (found at T168; a fix card).
 - T168: the way out of each dungeon's first floor (`<`) has nothing built, so nothing shows it now; the lighthouse's way up (`U`) wants a tap on the stair.
@@ -61,6 +63,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-21 | T131 Bones with their own arms | DONE | ~50 of 70 | run 632 green | Six overlay sets (tools/bones_gear.py), one weapon a spawn by its tile, DPS within 5% (arms.gd); art lead REVISE then PASS, owner 'Yes, render the set' and 'Make it two-handed' (a keyed Swing clip, not seen by him before the pull request); departures: the sailors' weapon is in the left hand, where their blow and Leap land. |
 | 2026-12-21 | T168 No markers at the entrances | DONE | ~45 of 30 | CI run 629 green (budget recorded) | Only stairs and the dead boss's exit are marked; a tap on a door, cave mouth or room's doorway targets its tile (the doorway's box is small, not DOOR_H, so floor taps inside stay floor taps). |
 | 2026-12-21 | T167 Room walls thinner than a tile | DONE | ~20 of 40 | CI run 626 green | Each room's walls as thick as what they are built of (interiors.gd WALLS: 0.2-0.3 m timber, 0.12 partitions, the lighthouse's foot 1.5 m of stone, its light room 0.15), the town's still cut to the room as drawn; the Joiner REVISE on draft 1 (two of three fixed); the owner on draft 1: one number is not right for every wall, his answer on draft 2 not in yet. |
 | 2026-12-21 | Owner request: the Joiner ("a script/agent that checks for anything that points to heavily to the tiled nature of the game") | DONE | ~20 | no game code changed; tools/tests/tile_shots.gd is new, so CI runs on the push | tools/tile_check.py, the agent joiner, tools/tests/tile_shots.gd and .claude/rules/tiles.md (ladder and baseline); its first review answers REVISE, the rooms' 1.05 m walls first (tools/mockups/tile_rooms.png): card T167. |

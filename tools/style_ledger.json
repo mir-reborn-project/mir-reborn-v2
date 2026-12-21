@@ -11,6 +11,24 @@
   "note": "T149: rendered at 2x in full colour; art lead REVISE on draft 1 (the rare Bones a demon skeleton, the 2x softer), PASS on draft 2; owner: 'Yes, render all'",
   "verdict": "PASS"
  },
+ "sprites/bones_axe": {
+  "date": "2026-12-21",
+  "hash": "2e046a6b1434",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
+  "verdict": "PASS"
+ },
+ "sprites/bones_great": {
+  "date": "2026-12-21",
+  "hash": "9a3ff3b1b7d4",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
+  "verdict": "PASS"
+ },
+ "sprites/bones_sword": {
+  "date": "2026-12-21",
+  "hash": "7c3e4e4154e5",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
+  "verdict": "PASS"
+ },
  "sprites/drinker_bar": {
   "date": "2026-12-16",
   "hash": "ff1a969a1b3f",
@@ -365,6 +383,24 @@
   "note": "T149: rendered at 2x in full colour; art lead REVISE on draft 1 (the rare Bones a demon skeleton, the 2x softer), PASS on draft 2; owner: 'Yes, render all'",
   "verdict": "PASS"
  },
+ "sprites/sailor_axe": {
+  "date": "2026-12-21",
+  "hash": "cfbb2f28f265",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
+  "verdict": "PASS"
+ },
+ "sprites/sailor_cutlass": {
+  "date": "2026-12-21",
+  "hash": "9cf9d28bacf9",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
+  "verdict": "PASS"
+ },
+ "sprites/sailor_hook": {
+  "date": "2026-12-21",
+  "hash": "c30ac0ab8f28",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
+  "verdict": "PASS"
+ },
  "sprites/sentry": {
   "date": "2026-12-16",
   "hash": "8c612b3676b0",
@@ -372,15 +408,15 @@
   "verdict": "PASS"
  },
  "sprites/skeleton": {
-  "date": "2026-12-18",
-  "hash": "d980cc3c1588",
-  "note": "T155: the Leap clip keyed by hand (8 frames, 8 directions) added to Bones' set at 2x; art lead PASS on draft 1; owner: 'Yes, that's the target', then 'Yes, render the full set'",
+  "date": "2026-12-21",
+  "hash": "9983bc9235d0",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
   "verdict": "PASS"
  },
  "sprites/skeleton_rare": {
-  "date": "2026-12-16",
-  "hash": "3bc1f77fe7f2",
-  "note": "T149: rendered at 2x in full colour; art lead REVISE on draft 1 (the rare Bones a demon skeleton, the 2x softer), PASS on draft 2; owner: 'Yes, render all'",
+  "date": "2026-12-21",
+  "hash": "2921e766f70d",
+  "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
   "verdict": "PASS"
  },
  "sprites/squirrel": {

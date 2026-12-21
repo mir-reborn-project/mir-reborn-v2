@@ -23,10 +23,11 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T168) has a green CI check, then merge it (never merge a
-  red one). Then do the same for pull request #287 (T131, the Bones' arms), which its own session opened; if GitHub says
-  it conflicts after T168, ask that session to merge `main` into it. Two things from T168: the town's houses are not solid
-  (the hero can walk into a cottage; older than T168, in the Parking lot: say "fix the walkable houses" for a fix
+- **Before starting:** check that pull request #287 (T131, the Bones' arms) has a green CI check, then merge it (never
+  merge a red one). #286 was its unfinished half, merged early: until #287 is in, `main` has draft sprites and a
+  one-handed greatsword. The two-handed swing was made after your draft answer: watch a greatsword Bones strike (barrows
+  or the Ossuary) and tell the next session if it reads wrong. Two things from T168 (merged): the town's houses are not
+  solid (the hero can walk into a cottage; older than T168, in the Parking lot: say "fix the walkable houses" for a fix
   session), and each dungeon's first way out now shows nothing (nothing is built there).
 - **Model:** Sonnet
 - **Paste this as the first message:**
@@ -255,7 +256,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 
 - [x] **T128** The town seen from inside
-- [ ] **T131** Bones with their own arms
+- [x] **T131** Bones with their own arms
 - [ ] **T130** Press Gang: the crew turn the dead
 - [ ] **T129** The trade road, its patrols and the barracks
 

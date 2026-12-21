@@ -154,6 +154,10 @@ here, not to CLAUDE.md.
 - `release_cache` (T151): `(t as Texture2D).get_reference_count()` counted the cast as a third reference, so nothing was
   ever released (the town's buildings and rocks stayed in the heath, ~17 MB); it reads `t.get_reference_count()`.
 
+- Thin walls (T167): a block's `"thick"` (metres) draws only `world.gd` `thin_parts` of its tile, against the floor
+  side (a partition down its middle, the floor laid on under it); the tile stays solid. `outside_view.gd` `outline()`
+  cuts the town's still to the same faces, and a tower's cut corners and the doorway's tile with it.
+
 ## The Geographer (owner request, 2026-12-21): could this land exist?
 
 - `tools/geo_check.py` (a script) and the agent `geographer` judge the outdoor ground as a sniff test (owner: "Hyper

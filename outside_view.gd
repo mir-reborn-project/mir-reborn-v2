@@ -19,6 +19,14 @@ uniform vec2 b;
 uniform vec2 r;
 uniform vec2 t;
 uniform float up;    // the walls' height
+uniform vec2 cl;     // the same again, narrower one way: with the first it leaves out a tower's cut corners (T167)
+uniform vec2 cb;
+uniform vec2 cr;
+uniform vec2 ct;
+uniform vec2 dl;     // the doorway's tile, which runs on past a thin wall (T167)
+uniform vec2 db;
+uniform vec2 dr;
+uniform vec2 dt;
 varying vec2 at;
 void vertex() {
 	at = VERTEX;
@@ -26,10 +34,13 @@ void vertex() {
 float edge(vec2 p, vec2 q, float x) {
 	return p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x);
 }
+bool inside(vec2 p, vec2 pl, vec2 pb, vec2 pr, vec2 pt, float h) {
+	return p.x > pl.x && p.x < pr.x
+			&& p.y < (p.x < pb.x ? edge(pl, pb, p.x) : edge(pb, pr, p.x))
+			&& p.y > (p.x < pt.x ? edge(pl, pt, p.x) : edge(pt, pr, p.x)) - h;
+}
 void fragment() {
-	if (at.x > l.x && at.x < r.x
-			&& at.y < (at.x < b.x ? edge(l, b, at.x) : edge(b, r, at.x))
-			&& at.y > (at.x < t.x ? edge(l, t, at.x) : edge(t, r, at.x)) - up) {
+	if (inside(at, l, b, r, t, up) || inside(at, cl, cb, cr, ct, up) || inside(at, dl, db, dr, dt, 0.0)) {
 		discard;
 	}
 }
@@ -160,18 +171,32 @@ func on_load(id: String) -> void:
 func place() -> void:
 	still.visible = true
 	still.position = town_pos - town_anchor + game.grid_to_screen(Vector2.ONE)
-	# the room's outline (the floor and its ring of walls) is cut out of the still
-	var rows: Array = game.map_def["rows"]
-	var w: int = (rows[0] as String).length()
-	var d: int = rows.size()
-	var corners := {"l": Vector2(-0.5, d - 0.5), "b": Vector2(w - 0.5, d - 0.5), "r": Vector2(w - 0.5, -0.5), "t": Vector2(-0.5, -0.5)}
+	# the room's outline (the floor and its walls, T167: as thick as they are drawn) is cut out of the still
 	var mat := ShaderMaterial.new()
 	mat.shader = Shader.new()
 	mat.shader.code = CUT
-	for k: String in corners:
-		mat.set_shader_parameter(k, (game.grid_to_screen(corners[k]) - still.position) / still.scale)
+	var room := outline()
+	var door := room
+	for p: Dictionary in game.portals:
+		if p["to"] == "saltmere":
+			door = Rect2(Vector2(p["tile"]) - Vector2(0.5, 0.5), Vector2.ONE)
+	var cut := 1.0 if (game.map_def["blocks"] as Dictionary).has((game.map_def["rows"][1] as String)[1]) else 0.0
+	for pair: Array in [["", room.grow_individual(0, -cut, 0, -cut)], ["c", room.grow_individual(-cut, 0, -cut, 0)], ["d", door]]:
+		var r: Rect2 = pair[1]
+		var corners := {"l": Vector2(r.position.x, r.end.y), "b": r.end, "r": Vector2(r.end.x, r.position.y), "t": r.position}
+		for k: String in corners:
+			mat.set_shader_parameter(pair[0] + k, (game.grid_to_screen(corners[k]) - still.position) / still.scale)
 	mat.set_shader_parameter("up", WALL_UP / still.scale.y)
 	still.material = mat
+
+
+# The room to its walls' outer faces, in tiles.
+func outline() -> Rect2:
+	var rows: Array = game.map_def["rows"]
+	var size := Vector2((rows[0] as String).length(), rows.size())
+	var wall: Dictionary = game.map_def["blocks"][(rows[0] as String)[0]]
+	var k: float = float(wall.get("thick", game.world.TILE_M)) / game.world.TILE_M
+	return Rect2(Vector2(-0.5, -0.5), size).grow(k - 1.0)
 
 
 func free_still() -> void:

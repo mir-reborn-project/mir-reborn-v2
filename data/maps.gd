@@ -7,7 +7,8 @@
 #              Optional "side_alt" (variant used on some blocks, must line up
 #              with "side"), "door" (texture for the face that looks onto
 #              walkable ground) and "cave" (texture stretched over the +y face
-#              of this block and the next one along x).
+#              of this block and the next one along x). "thick" (T167): metres, a room's wall thinner than its tile,
+#              drawn along the edge that looks onto the floor (the tile stays solid); none = the whole tile.
 #   "buildings" chars whose connected tiles form a pre-rendered building.
 #   "props"    char -> prop sprite name (tiles/<theme>/prop_<name>_<n>.png), or
 #              a list of names to pick from. Props are solid.
@@ -235,8 +236,8 @@ const MAPS := {
 		"splat": {"relief": {"planks": 0.2}, "rigid": ["planks"], "wall_shadow": 0.6},
 		"grade": {"saturation": 0.9, "contrast": 1.1, "brightness": 1.0, "tint": Color(1.08, 0.98, 0.84), "vignette": 0.5},
 		"blocks": {
-			"P": {"top": "stone_top", "side": "plaster_side", "h": 125},
-			"e": {"top": "stone_top", "side": "plaster_side", "h": 16},
+			"P": {"top": "stone_top", "side": "plaster_side", "h": 125, "thick": 0.35},
+			"e": {"top": "stone_top", "side": "plaster_side", "h": 16, "thick": 0.35},
 		},
 		"props": {"s": "shelf", "k": ["barrel", "crates", "goods"], "R": "rack", "d": "wallshelf", "t": "chest", "w": "chair", "o": "stool"},
 		# a tavern (owner request, 2026-11-20): the bar with tankards on it, kegs behind it, a big inglenook fire

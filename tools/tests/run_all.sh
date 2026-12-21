@@ -46,6 +46,7 @@ run spawns 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/spawns
 run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.gd
 run supply 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/supply.gd
 run floors 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/floors.gd
+run arms 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/arms.gd
 run hud 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/hud.gd
 run dungeon2 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dungeon2.gd
 run interior 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/interior.gd

@@ -1748,49 +1748,55 @@ func _unhandled_input(event: InputEvent) -> void:
 			talent_ui.close()
 			return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
-		var p := get_global_mouse_position()
-		attack_target = null
-		chat_with = null
-		train_with = null
-		ferry_with = ferry_npc_at(p)
-		if ferry_with != null:
-			trade_with = null
-			quest_with = null
-			target = ferry_with["pos"]
-			return
-		trade_with = shop_npc_at(p)
-		if trade_with != null:
-			target = trade_with["pos"]
-			return
-		train_with = train_npc_at(p)
-		if train_with != null:
-			target = train_with["pos"]
-			return
-		quest_with = quest_npc_at(p)
-		if quest_with != null:
-			target = quest_with["pos"]
-			return
-		chat_with = chat_npc_at(p)
-		if chat_with != null:
-			if cheb(chat_with["pos"] - player) > Chatter.TALK_RANGE:
-				target = chat_with["pos"]
-			return
-		var best := INF
-		for m: Dictionary in monsters:
-			if not m["alive"]:
-				continue
-			var sc: float = m["scale"]
-			var c := grid_to_screen(m["draw"]) + Vector2(0, -40 * sc)
-			var d := c.distance_to(p)
-			if d < 55.0 * sc and d < best:
-				best = d
-				attack_target = m
-		if attack_target != null:
-			var tm: Dictionary = attack_target
-			target = tm["pos"]
-		else:
-			var t := screen_to_grid(p)
-			target = Vector2i(clampi(t.x, 0, map_w - 1), clampi(t.y, 0, map_h - 1))
+		tap_world(get_global_mouse_position())
+
+
+# A tap at the world point `p`: a townsperson, a monster, a door or the ground.
+func tap_world(p: Vector2) -> void:
+	attack_target = null
+	chat_with = null
+	train_with = null
+	ferry_with = ferry_npc_at(p)
+	if ferry_with != null:
+		trade_with = null
+		quest_with = null
+		target = ferry_with["pos"]
+		return
+	trade_with = shop_npc_at(p)
+	if trade_with != null:
+		target = trade_with["pos"]
+		return
+	train_with = train_npc_at(p)
+	if train_with != null:
+		target = train_with["pos"]
+		return
+	quest_with = quest_npc_at(p)
+	if quest_with != null:
+		target = quest_with["pos"]
+		return
+	chat_with = chat_npc_at(p)
+	if chat_with != null:
+		if cheb(chat_with["pos"] - player) > Chatter.TALK_RANGE:
+			target = chat_with["pos"]
+		return
+	var best := INF
+	for m: Dictionary in monsters:
+		if not m["alive"]:
+			continue
+		var sc: float = m["scale"]
+		var c := grid_to_screen(m["draw"]) + Vector2(0, -40 * sc)
+		var d := c.distance_to(p)
+		if d < 55.0 * sc and d < best:
+			best = d
+			attack_target = m
+	if attack_target != null:
+		var tm: Dictionary = attack_target
+		target = tm["pos"]
+	else:
+		var t := portal_at(p)
+		if t.x < 0:
+			t = screen_to_grid(p)
+		target = Vector2i(clampi(t.x, 0, map_w - 1), clampi(t.y, 0, map_h - 1))
 
 
 func drink_potion() -> void:
@@ -1841,6 +1847,28 @@ func halt_hero() -> void:
 	ferry_with = null
 	quest_with = null
 	chat_with = null
+
+
+# T168: nothing marks a way in or out but what is built there, save a dungeon's stairs and the exit a dead boss opens.
+func portal_marked(p: Dictionary) -> bool:
+	return p.get("stair", false) or p.get("needs_clear", false)
+
+
+# T168: the portal whose door the tap at `at` is on, else (-1, -1). A door or cave mouth stands on the up-screen edge of
+# its tile, with a building or rock behind it; a room's doorway is a low gap with floor behind it, so its box is small.
+func portal_at(at: Vector2) -> Vector2i:
+	for p: Dictionary in portals:
+		if portal_marked(p):
+			continue
+		var t: Vector2i = p["tile"]
+		var foot := grid_to_screen(Vector2(t)) + Vector2(TILE_W * 0.25, -TILE_H * 0.25)
+		var box := Rect2(foot + Vector2(-TILE_W * 0.5, -world.DOOR_H), Vector2(TILE_W, world.DOOR_H + TILE_H * 0.25))
+		var up := t + Vector2i(0, -1)      # a house's tiles are not all solid, so its char says it too
+		if not is_solid(up) and not map_def.get("buildings", {}).has(world.map_chars[up.y * map_w + up.x]):
+			box = Rect2(foot + Vector2(-TILE_W * 0.25, -TILE_H * 0.5), Vector2(TILE_W * 0.5, TILE_H * 0.75))
+		if box.has_point(at):
+			return t
+	return Vector2i(-1, -1)
 
 
 func check_portal() -> void:
@@ -3301,7 +3329,7 @@ func update_lights() -> void:
 		add.call(grid_to_screen(mid), 300.0, 1.5 * (1.0 - f["age"] / 0.4), Color(1.0, 0.7, 0.3))
 	var stair: Array = map_def.get("stair_light", [])   # T146: the way down lit: [colour, radius, strength, pool]
 	for p: Dictionary in portals:
-		if not p.get("needs_clear", false) or cleared:
+		if portal_marked(p) and (cleared or not p.get("needs_clear", false)):
 			if stair.is_empty():
 				add.call(grid_to_screen(Vector2(p["tile"])), 200.0, 0.9, p["color"])
 			else:   # on the door's arch, up-screen of the stair's floor tile
@@ -3391,7 +3419,7 @@ func draw_fx(ci: CanvasItem) -> void:
 
 	var now := Time.get_ticks_msec() / 1000.0
 	for p: Dictionary in portals:
-		if p.get("needs_clear", false) and not cleared:
+		if not portal_marked(p) or (p.get("needs_clear", false) and not cleared):
 			continue
 		var pc := grid_to_screen(Vector2(p["tile"]))
 		if absf(pc.x - centre.x) > 760 or absf(pc.y - centre.y) > 460:
@@ -3474,7 +3502,7 @@ func _draw_overlay() -> void:
 	var font := ThemeDB.fallback_font
 	var view_c := grid_to_screen(draw_grid)
 	for p: Dictionary in portals:
-		if p.get("needs_clear", false) and not cleared:
+		if not portal_marked(p) or (p.get("needs_clear", false) and not cleared):
 			continue
 		if p.get("stair", false) and cheb(p["tile"] - player) > STAIR_LABEL:
 			continue     # T70: a stair names itself only close by

@@ -52,6 +52,8 @@ Since Gate 16b:
 - fetch_textures.py's grass, heath and frostgrass tints are the old grade: re-running it undoes T164's re-grade (world.md)
 - T128: town and night plaza still at the ~80 MB phone WARN; the still adds ~2 MB indoors, which the budget does not measure (it loads rooms without a door); budget times GREW past 2x (runner).
 - T167: the lighthouse's rooms step in and out by a whole tile at their corners (the Joiner): a diagonal wall piece across each step, or the outline squared.
+- Saltmere's houses (chars N V X x B w O have no "blocks" entry) are not solid: the hero can path into a cottage (found at T168; a fix card).
+- T168: the way out of each dungeon's first floor (`<`) has nothing built, so nothing shows it now; the lighthouse's way up (`U`) wants a tap on the stair.
 
 ## Log
 
@@ -59,6 +61,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-21 | T168 No markers at the entrances | DONE | ~34 of 30 | run_all.sh green locally; CI pending | Only stairs and the dead boss's exit are marked; a tap on a door, cave mouth or room's doorway targets its tile (the doorway's box is small, not DOOR_H, so floor taps inside stay floor taps). |
 | 2026-12-21 | T167 Room walls thinner than a tile | DONE | ~20 of 40 | CI run 626 green | Each room's walls as thick as what they are built of (interiors.gd WALLS: 0.2-0.3 m timber, 0.12 partitions, the lighthouse's foot 1.5 m of stone, its light room 0.15), the town's still cut to the room as drawn; the Joiner REVISE on draft 1 (two of three fixed); the owner on draft 1: one number is not right for every wall, his answer on draft 2 not in yet. |
 | 2026-12-21 | Owner request: the Joiner ("a script/agent that checks for anything that points to heavily to the tiled nature of the game") | DONE | ~20 | no game code changed; tools/tests/tile_shots.gd is new, so CI runs on the push | tools/tile_check.py, the agent joiner, tools/tests/tile_shots.gd and .claude/rules/tiles.md (ladder and baseline); its first review answers REVISE, the rooms' 1.05 m walls first (tools/mockups/tile_rooms.png): card T167. |
 | 2026-12-21 | T128 The town seen from inside | DONE | ~40 of 45 | CI run 619 green | The town seen from inside: outside_view.gd takes a zoomed-out still at the door and draws it at 0.4 round the room, over the lighting pass with the room cut out (not under the ground, as the card had it). |

@@ -9,7 +9,7 @@
 - Read: plan/gates.md
 - Message: the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura
 
-the owner plays the land's heights and the coast (T161–T164), the river valley and the mill (T115–T116), then the four ideas: a room's view of the town (T128), the Bones' arms (T131), Press Gang in a gauntlet (T130), and the trade road, its patrols and the barracks (T129). Play notes:
+the owner plays the land's heights and the coast (T161–T164), the river valley and the mill (T115–T116), then the four ideas: a room's view of the town (T128) and its thinner walls (T167), the Bones' arms (T131), Press Gang in a gauntlet (T130), and the trade road, its patrols and the barracks (T129). Play notes:
 - does the land read as rising to the moors, the rivers below their banks, the coast cliffs with beaches in its
   coves (T161–T164); does the Geographer (`tools/geo_check.py`) pass;
 - is the mill about 30 s up the valley;

@@ -23,14 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (#283, T128 the town seen from inside) has a green CI
-  check (run 619 was green), then merge it (never merge a red one). Walk into a few buildings: the town round the room
-  is dimmed to 0.4; if that reads too strong or faint, Dev → Lights → Outside changes it (tell the next session the
-  number).
-- **Model:** top model
+- **Before starting:** check that pull request #287 (T131, the Bones' arms) has a green CI check, then merge it (never
+  merge a red one). #286 was its unfinished half, merged early: until #287 is in, `main` has draft sprites and a
+  one-handed greatsword. The two-handed swing was made after your draft answer: watch a greatsword Bones strike (barrows
+  or the Ossuary) and tell the next session if it reads wrong.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T131 Bones with their own arms (the Bones' three arms and worn grave goods, DPS within 5%). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T168 No markers at the entrances (the ring, the floating name and the coloured light gone from every way in, a tap on the door walks in). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -110,9 +110,10 @@ below where it is placed. `python3 tools/session.py check` checks the queue and 
   outside the v0.1 box (`plan/gates.md`) (the gyms in T36 are test maps, not content).
   An idea outside it goes to Later under "v0.2" (`plan/later.md`), one line.
 - **No subagents, no web search, no artifacts, no long explanations.**
-  Two exceptions (owner): Weatherby, the art lead, once per draft sheet,
+  The exceptions (owner): Weatherby, the art lead, once per draft sheet,
   as "Style" says (2026-12-03; `plan/art.md`), and the Surveyor, once per draft of a
-  place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); see
+  place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); the
+  Geographer and the Joiner (2026-12-21) likewise, once per draft they cover: see
   "Reviewers" (`plan/art.md`).
 - **Verifying.** Either run the headless playthrough locally with the output
   cut short (`… -s tools/tests/playthrough.gd 2>&1 | tail -15`), or push and
@@ -242,6 +243,11 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 - [x] **T115** The river valley
 - [x] **T116** The mill
 - [x] **T104b** The wrecks' sand, blended into the ground
+
+### The Joiner's fixes (owner request, 2026-12-21)
+
+- [x] **T167** Room walls thinner than a tile
+- [ ] **T168** No markers at the entrances
 
 ### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
 

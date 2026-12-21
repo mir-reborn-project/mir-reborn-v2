@@ -23,14 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (#283, T128 the town seen from inside) has a green CI
-  check (run 619 was green), then merge it (never merge a red one). Walk into a few buildings: the town round the room
-  is dimmed to 0.4; if that reads too strong or faint, Dev → Lights → Outside changes it (tell the next session the
-  number).
-- **Model:** top model
+- **Before starting:** check that the Joiner's pull request (`tools/tile_check.py`, the agent `joiner` and the card
+  T167) has a green CI check, then merge it (never merge a red one). #283 (T128) is merged: walk into a few buildings;
+  the town round the room is dimmed to 0.4; if that reads too strong or faint, Dev → Lights → Outside changes it (tell
+  the next session the number). T167 goes before T131: it is small and finishes the rooms T128 opened.
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T131 Bones with their own arms (the Bones' three arms and worn grave goods, DPS within 5%). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T167 Room walls thinner than a tile (the rooms' walls drawn 0.35 m thick inside their tiles, and the town's still cut to fit). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -243,6 +243,10 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 - [x] **T115** The river valley
 - [x] **T116** The mill
 - [x] **T104b** The wrecks' sand, blended into the ground
+
+### The Joiner's fixes (owner request, 2026-12-21)
+
+- [ ] **T167** Room walls thinner than a tile
 
 ### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
 

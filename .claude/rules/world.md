@@ -17,6 +17,7 @@ paths:
   - "tools/gen_noise.py"
   - "tools/gen_palette.py"
   - "tools/geo_check.py"
+  - "tools/province_base.py"
   - "tools/gym_{hills,cove,blend}.py"
   - "data/gym_{hills,cove,blend}.gd"
   - "tools/tests/{big_map,hills_preview,cove_preview,perf_logic,perf_render,draw_calls,palette}.gd"
@@ -155,6 +156,10 @@ here, not to CLAUDE.md.
   both beaches; the rivers' edges 46% bank (the meadows' river and the valley's, turf to the water); the moor's sand
   circle with no water (the frost sand stand-in) and the marsh's mud 8+ tiles from water; the countries' borders ruled
   (x 112, the marsh's sides); grass C* 42 (the lawn), heath 46 (rust), frostgrass 28.
+- The base (owner request, 2026-12-21; the Geographer's whole-map REVISE, then PASS as a base): `tools/province_base.py`
+  `build()` makes Saltmere land first (relief, then water down it from real sources, then countries by the land, then
+  `SITES` by hand with their reasons) and checks it (no fold, the sea's edge at 0 m, every bed falls); `province_base.py
+  <png>` draws it from above and from the camera (`tools/mockups/province_base.png`). T166 moves `gen_world.py` onto it.
 - **The fix ladder** (cheapest first; Saltmere holds all 12 grounds of `SPLAT_MAX`, and the phone sits near the 80 MB
   WARN line since T151). A fix names the lowest rung that does it:
   1. Re-lay grounds the map already has (`gen_world.py`, `town.py`): a band of dirt or heath between turf and sand, mud,

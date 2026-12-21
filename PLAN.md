@@ -26,7 +26,7 @@ and the mechanical steps became a script):
 - **Before starting:** check that this session's pull request (#283, T128 the town seen from inside) has a green CI
   check (run 619 was green), then merge it (never merge a red one). Walk into a few buildings: the town round the room
   is dimmed to 0.4; if that reads too strong or faint, Dev → Lights → Outside changes it (tell the next session the
-  number). PR #277 (T162) is still open: close it without merging (T162 is HELD, folded into T166).
+  number).
 - **Model:** top model
 - **Paste this as the first message:**
 

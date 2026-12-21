@@ -39,6 +39,17 @@ const LIST := {
 }
 
 
+# T167: what each building's walls are, as its outside is built (owner: "The lath plastered timer house will not be the
+# same as a massive lighthouse at its base"). Metres: "thick" the outer walls, "partition" the walls within; "side" the
+# far and near walls' face. The Tarred Gull's are in maps.gd (0.28: two storeys of heavy frame).
+const WALLS := {
+	"cottage": {"thick": 0.2, "partition": 0.12, "side": "plaster_side"},       # one storey: lath and plaster between posts
+	"townhouse": {"thick": 0.25, "partition": 0.12, "side": "plaster_side"},    # two storeys, heavier posts; lath partitions
+	"warehouse": {"thick": 0.3, "partition": 0.12, "side": "plaster_side"},     # a big frame, boarded over at the foot
+	"lighthouse": {"thick": 1.5, "partition": 0.12, "side": "stone_side"},      # the foot of a rubble stone tower
+}
+
+
 # Where the hero stands in Saltmere after leaving interior `id`.
 static func exit_tile(id: String) -> Vector2i:
 	var e: Dictionary = LIST[id]
@@ -214,8 +225,8 @@ static func light_room() -> Dictionary:
 		"splat": {"relief": {"planks": 0.2}, "rigid": ["planks"], "wall_shadow": 0.6},
 		"grade": {"saturation": 0.85, "contrast": 1.1, "brightness": 1.0, "tint": Color(0.98, 1.0, 1.04), "vignette": 0.5},
 		"blocks": {
-			"P": {"top": "stone_top", "side": "glazing_side", "h": 125, "thick": 0.6},
-			"e": {"top": "stone_top", "side": "lantern_low", "h": 16, "thick": 0.6},
+			"P": {"top": "stone_top", "side": "glazing_side", "h": 125, "thick": 0.15},
+			"e": {"top": "stone_top", "side": "lantern_low", "h": 16, "thick": 0.15},
 		},
 		"props": {"L": "lens"},
 		"structures": {},
@@ -238,6 +249,7 @@ static func build(id: String) -> Dictionary:
 	var d: int = e["y1"] - e["y0"] + 1
 	var door_x: int = e.get("door_x", (e["door"] as Vector2i).x - int(e["x0"]))
 	var rows := interior_rows(w, d, door_x, e["kind"])
+	var wall: Dictionary = WALLS[e["kind"]]
 	var def := {
 		"name": e["name"],
 		"ambience": "indoor",
@@ -250,8 +262,8 @@ static func build(id: String) -> Dictionary:
 		"splat": {"relief": {"planks": 0.2}, "rigid": ["planks"], "wall_shadow": 0.6},
 		"grade": {"saturation": 0.9, "contrast": 1.1, "brightness": 1.0, "tint": Color(1.08, 0.98, 0.84), "vignette": 0.5},
 		"blocks": {
-			"P": {"top": "stone_top", "side": "plaster_side", "h": 125, "thick": 0.35},
-			"e": {"top": "stone_top", "side": "plaster_side", "h": 16, "thick": 0.35},
+			"P": {"top": "stone_top", "side": wall["side"], "h": 125, "thick": wall["thick"], "partition": wall["partition"]},
+			"e": {"top": "stone_top", "side": wall["side"], "h": 16, "thick": wall["thick"], "partition": wall["partition"]},
 		},
 		"props": {"s": "shelf", "k": ["barrel", "crates", "goods"], "R": "rack", "d": "wallshelf", "t": "chest", "w": "chair", "o": "stool"},
 		"structures": {"B": "bed", "T": "table", "N": "bench", "H": "hearth", "C": "counter", "D": "counter"},
@@ -265,8 +277,6 @@ static func build(id: String) -> Dictionary:
 		"rows": rows,
 	}
 	if e["kind"] == "lighthouse":
-		for c: String in def["blocks"]:
-			def["blocks"][c]["thick"] = 0.6        # a stone tower
 		def["props"]["b"] = "barrel"
 		def["structures"]["Z"] = "lhstair"
 		def["free_standing"] = ["lhstair"]     # the stair fades only where it is over the hero (world.gd build_structure)

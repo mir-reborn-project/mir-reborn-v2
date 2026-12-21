@@ -54,8 +54,8 @@ func placed(id: String) -> void:
 	check(id + " floor is the footprint's size", g.map_def["rows"].size() == o.foot.size.y + 2)
 	var on_room: Vector2 = o.still.position + (o.town_anchor - o.town_pos)
 	check(id + " placed by the footprint", on_room.is_equal_approx(g.grid_to_screen(Vector2.ONE)))
-	# T167: the cut's corners stand on the outer faces of the walls as drawn (0.35 m, the lighthouse 0.6; a tile is 1.05)
-	var k := (0.6 if id == "lighthouse" else 0.35) / 1.05
+	# T167: the cut's corners stand on the outer faces of the walls as drawn (each building its own; a tile is 1.05 m)
+	var k: float = float(g.map_def["blocks"]["P"]["thick"]) / 1.05
 	var size := Vector2((g.map_def["rows"][0] as String).length(), g.map_def["rows"].size())
 	var c1 := Vector2(0, 1) if id == "lighthouse" else Vector2.ZERO     # its corners are cut a tile
 	var t0 := Time.get_ticks_usec()

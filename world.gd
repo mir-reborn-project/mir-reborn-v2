@@ -1217,9 +1217,9 @@ func thin_parts(t: Vector2i, k: float) -> Array[Rect2]:
 			out.append(Rect2(0.5 - k, -0.5, k, k))
 	var top := -0.5 + (k if n else 0.0)
 	var side := 1.0 - (k if n else 0.0) - (k if s else 0.0)
-	if w:
+	if w and side > 0.0:
 		out.append(Rect2(-0.5, top, k, side))
-	if e:
+	if e and side > 0.0:
 		out.append(Rect2(0.5 - k, top, k, side))
 	if s:
 		out.append(Rect2(-0.5, 0.5 - k, 1.0, k))
@@ -1233,7 +1233,8 @@ func thin_parts(t: Vector2i, k: float) -> Array[Rect2]:
 
 func parts_of(t: Vector2i, def: Dictionary) -> Array[Rect2]:
 	if def.has("thick"):
-		return thin_parts(t, float(def["thick"]) / TILE_M)
+		var m: float = def.get("partition", def["thick"]) if is_partition(t) else def["thick"]
+		return thin_parts(t, m / TILE_M)
 	return [WHOLE]
 
 

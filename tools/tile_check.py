@@ -7,7 +7,7 @@
 
 Owner: "anything that points too heavily to the tiled nature of the game. The walls of the buildings being exactly a
 tile wide are a perfect example." A tile's edge is 1.05 m. The rules:
-  thick   a wall drawn as a row of whole-tile blocks: 1.05 m thick with a flat top (a real house wall is 0.15-0.6 m)
+  thick   a wall drawn as a row of whole-tile blocks: 1.05 m thick with a flat top (a timbered wall is 0.1-0.3 m; only stone is massive)
   twin    the same picture next to itself along a run of kit pieces, or two pictures taking turns (A B A B)
   even    the same loose thing at one spacing down a line of tiles
   ruled   a cave's edge dead straight along the grid (outdoors borders are the Geographer's `straight`)
@@ -20,7 +20,7 @@ import argparse, json, math, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TILE_M = 1.05
-WALL_MAX_M = 0.6      # thicker than this reads as a row of tiles, not as a house's wall
+WALL_MAX_M = 0.4      # a timbered wall thicker than this reads as a row of tiles, not as a house's wall
 EVEN_RUN = 5          # this many of one kind at one spacing: in a random wood 3-4 fall in line by chance
 RULED_RUN = 14        # a cave wall this many tiles dead straight (a screen is ~20 tiles along an axis)
 JOINED = {"hurdle_x", "hurdle_y"}                             # a fence: its pieces are meant to join
@@ -111,17 +111,19 @@ def runs(cells):
     return out
 
 
-def thickness(block):
-    """Metres. A block has no thickness of its own today, so it fills its tile; a card that thins the walls gives
-    the block "thick": <metres> and this reads it."""
+def tile_wide(block):
+    """Is this wall as thick as it is only because a tile is? "thick" (metres, data/maps.gd) says how thick it is; with
+    none it fills its tile. A stone wall may be massive (owner: "a massive lighthouse at its base"), a timbered one not,
+    and neither a whole number of tiles."""
     m = re.search(r'"thick": ([\d.]+)', block)
-    return float(m[1]) if m else TILE_M
+    t = float(m[1]) if m else TILE_M
+    return (t > WALL_MAX_M and '"side": "stone' not in block) or (t > 0.5 and abs(t / TILE_M - round(t / TILE_M)) < 0.1)
 
 
 def thick(m):
     rows, bad = m["rows"], set()
     chars = {c for c, b in m["blocks"].items() if c not in m["built"] and "rock_" not in b
-             and '"side"' in b and "wall_side" not in b and thickness(b) > WALL_MAX_M}
+             and '"side"' in b and "wall_side" not in b and tile_wide(b)}
     solid = {(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c in m["blocks"]}
     for x, y in solid:
         if rows[y][x] in chars:
@@ -133,16 +135,16 @@ def thick(m):
 
 
 def rooms():
-    """data/interiors.gd: every room is a ring of blocks round its floor (interior_rows)."""
+    """data/interiors.gd: every room is a ring of blocks round its floor (interior_rows), its walls by kind in WALLS."""
     src = read("data/interiors.gd")
-    blocks = [b for b in re.findall(r'"[Pe]": (\{[^}]*\})', src) if thickness(b) > WALL_MAX_M]
+    walls = dict(re.findall(r'^\t"(\w+)": (\{[^}]*\}),', const(src, "WALLS"), re.M))
     out = []
-    if blocks:
-        for name, x0, y0, x1, y1 in re.findall(r'^\t"(\w+)": \{.*?"x0": (\d+).*?"y0": (\d+).*?"x1": (\d+).*?"y1": (\d+)',
-                                                src, re.M):
+    for name, kind, x0, y0, x1, y1 in re.findall(
+            r'^\t"(\w+)": \{"kind": "(\w+)".*?"x0": (\d+).*?"y0": (\d+).*?"x1": (\d+).*?"y1": (\d+)', src, re.M):
+        if tile_wide(walls.get(kind, "")):
             w, d = int(x1) - int(x0) + 1, int(y1) - int(y0) + 1
             n = 2 * (w + d) + 4
-            out.append((n, "%s: a ring of %d wall tiles %.2f m thick round a %dx%d floor" % (name, n, TILE_M, w, d), None))
+            out.append((n, "%s: a ring of %d wall tiles as thick as a tile round a %dx%d floor" % (name, n, w, d), None))
     return sorted(out, key=lambda f: -f[0])
 
 

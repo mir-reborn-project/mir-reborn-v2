@@ -108,6 +108,7 @@ const MAPS := {
 		],
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
+		"heights": World.HEIGHTS,     # T162: the land rises from the sea to the moors (tools/gen_world.py; elevation.gd)
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
 		"boatmen": [      # T100c: the quay's steps (their last tread) and the island's jetty; "to" is a tile beside the other
 			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(80, 80) + TOWN,

@@ -42,6 +42,7 @@ NEEDS = {   # a ground that is there for a reason: the reason within so many til
 STRAIGHT = 10          # a border between two natural grounds that runs dead straight this many tiles reads drawn
 RIVER_OPEN = 0.45      # water whose 15x15 round it is under this share water is a river or a creek, not the sea
 BANK_RUN = 3           # this many river-edge tiles in a row of turf straight into the water: no bank
+LIP_M = 0.3            # T162: a map with heights: turf this much over the water beside it is a bank (a lip its slope shows)
 # On-screen CIELAB chroma ceilings, from photos of the real thing in daylight: rough turf 25-35 (a watered lawn 40+),
 # frosted grass and dry sand under 30, heather moor and scree well under (bracken in autumn is the rust that passes 30).
 # Past them a ground reads dyed: the lawn, the rust. The decals are not counted (on 2026-12-21 they were all olive).
@@ -126,7 +127,13 @@ def load(map_id):
         x, y, piece = int(m[1]), int(m[2]), m[3]
         if not piece.startswith(("hedge", "rampart")):
             ROCK[y:y + 2, x:x + 2] |= True
-    return names, G, ROCK, WALL, grade, steep, theme
+    # T162: the land's heights, if the rows' file has them (elevation.gd's two characters a tile, centimetres)
+    HM = None
+    if "const HEIGHTS := [" in src:
+        alpha = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+        hrows = re.findall(r'^\t"(.*)",?$', src.split("const HEIGHTS := [")[1].split("\n]")[0], re.M)
+        HM = np.array([[(alpha.index(r[2 * i]) * 64 + alpha.index(r[2 * i + 1])) * 0.01 for i in range(w)] for r in hrows])
+    return names, G, ROCK, WALL, grade, steep, theme, HM
 
 
 def screen_colour(path, grade):
@@ -208,7 +215,7 @@ def places(cl, n=3):
 
 
 def check(map_id, png=None, only=None):
-    names, G, ROCK, WALL, grade, steep, theme = load(map_id)
+    names, G, ROCK, WALL, grade, steep, theme, HM = load(map_id)
     h, w = G.shape
     idx = {n: i for i, n in enumerate(names)}
     is_ = lambda n: G == idx[n] if n in idx else np.zeros_like(ROCK)
@@ -247,6 +254,10 @@ def check(map_id, png=None, only=None):
     for x, y, sw, sh in steep:
         steep_m[y:y + sh, x:x + sw] = True
     hard = dist_to(ROCK | WALL, 1) <= 1          # a rock face, a quay or a wall at the water: a bank of its own
+    if HM is not None:                           # T162: turf LIP_M or more over the lowest water beside it: a lip
+        wh = np.pad(np.where(water, HM, np.inf), 1, constant_values=np.inf)
+        low = np.min([wh[1 + b:h + 1 + b, 1 + a:w + 1 + a] for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b], axis=0)
+        hard = hard | (HM - low >= LIP_M - 1e-6)
     for kind, wet in (("bank", river), ("shore", sea)):
         edge = neighbours(wet) & ~water & ~ROCK & ~WALL
         bare = edge & soft & ~hard & ~steep_m
@@ -258,7 +269,7 @@ def check(map_id, png=None, only=None):
         flags[kind] = keep
         share = 100.0 * (1 - keep.sum() / max(1, edge.sum()))
         what = "the river's" if kind == "bank" else "the sea's"
-        lines.append((kind, not cl, "%s edge %d tiles, %.0f%% a bank (mud, sand, scree, dirt, a quay, rock, a steep shore)%s"
+        lines.append((kind, not cl, "%s edge %d tiles, %.0f%% a bank (mud, sand, scree, dirt, a quay, rock, a steep shore, a lip)%s"
                       % (what, edge.sum(), share, "" if not cl else "; %d runs of turf straight into the water: %s"
                          % (len(cl), places(cl, 99 if only == kind else 3)))))
 

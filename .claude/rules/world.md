@@ -91,6 +91,16 @@ here, not to CLAUDE.md.
   her, ragged), and under each hull (build_ship's plan, `under_hull`) lays sea on the seaward half and `]` (sand, in
   `"impassable_ground"`) on the landward half, so she lies in the swash and no one walks through her (`t104b_shots.gd`).
 
+- T162, Saltmere's heights: `gen_world.py` writes `World.HEIGHTS` (the `saltmere` map's `"heights"`): tiers from the sea (the town's
+  stamp flat at 0 m, the lowland 0-1.2 m) past the ridge (+2.2 m, ramped across its rows, so its passes climb) to the meadows (+4 m
+  toward the scarp; the valley's `FLOOR` cut 2 m below them) and past the scarp (+3 m over 6 rows: the Gap) to the moor and the
+  heath (+14 m, ~25-28 m at the north edge), rolling (gym_hills' noise); rivers' levels fall from their sources (never above their
+  banks less `LIP` 0.4 m), the banks carved to `LIP` over them, the weir 0.5 m; pads under the mill and its yard, the weir, the
+  mouths' hills (with the road round the Warrens'), every prop and barrow (not a road); `no_fold` twice; a crag block's tile is the top
+  of the box or floor in front of it, and `world.gd` `build_block` runs its face down to it (T162: no gap under a box on a step; a
+  thick band's interior is the void black, as before, since only blocks touching open ground are built). `--province` shades by
+  slope. `geo_check.py` counts turf `LIP_M` (0.3 m) over the water beside it as a bank. Shots: `tools/tests/t162_shots.gd`.
+
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
   the top explain every key. Maps: `saltmere` (overworld, rows from

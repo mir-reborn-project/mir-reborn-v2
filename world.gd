@@ -1156,7 +1156,10 @@ func build_block(t: Vector2i, def: Dictionary) -> WallBlock:
 	wb.material = wall_mat
 	wb.position = game.grid_to_screen(Vector2(t))
 	if game.elev != null:      # T161: on its pad, at the height of the floor in front of it (as a rock piece, T147)
-		wb.position = Vector2((t.x - t.y) * TILE_W * 0.5, (t.x + t.y) * TILE_H * 0.5 - piece_lift(Rect2i(t, Vector2i.ONE)))
+		var base: float = piece_lift(Rect2i(t, Vector2i.ONE))
+		var down := minf(base, game.elev.lift(Vector2(t)))     # T162: its face runs down to its own tile's height (gen_world.py:
+		wb.h += base - down                                    # the top of the box or floor in front of it), so a crag band
+		wb.position = Vector2((t.x - t.y) * TILE_W * 0.5, (t.x + t.y) * TILE_H * 0.5 - down)   # on a step leaves no gap
 	game.actors.add_child(wb)
 	keep(wb)
 	if def.has("cave"):

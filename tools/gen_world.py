@@ -1171,6 +1171,254 @@ if GAME:
         assert len(at) == 1 and at[0] in seen, "marker %s %s not reachable from the start" % (c, at)
         print("  marker", c, at[0])
     print("trees kept:", sum(r.count("T") + r.count("P") for r in big))
+    # ================================================================ T162: Saltmere's heights (elevation.gd)
+    # The land rises inland in tiers (owner, 2026-12-21: the heights first, so nothing laid on the land is laid twice): the
+    # coast's lowland and the town 0-2 m; behind the ridge the meadows and, cut below them, the valley's floor, a few
+    # metres up; behind the scarp the barrow moor and Ember's heath, ~25 m at the north edge. Each band of '^' is the step
+    # between two tiers: its blocks stand at the floor in front of them (world.gd front_lift), 2 m high, the land behind
+    # them higher (a face toward the camera: the blocks, a bank of the land's own ground over them); between the steps the
+    # land rolls. Water runs downhill: each river's level falls from its source to the sea (never rising) and lies LIP under
+    # its banks, the weir a step of WEIR_M; the marsh's pools in hollows. The town's stamp is flat at 0 m, the land rising
+    # from it; every piece (the mill and its yard, the weir, the mouths' hills, barrows, shrines, the tower, every tree and
+    # prop) on a flat pad (T161). elevation.gd's rules: tiles beside the sea at 0 m, no rise toward +x or +y over CAP_M a tile.
+    from gym_hills import ss, ALPHA, CAP_M
+    LIP, WEIR_M, CUT = 0.4, 0.5, 2.0
+    BLOCKCH = set("Hn^CLIi")                                  # data/maps.gd "blocks" (front_lift passes over them)
+    PROPCH = set("TPbolkycZrj!{?<AUpYte@(/")                  # its "props"
+    STRUCTCH = set("mzf>")                                    # and its "structures"
+    nb8 = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]
+    okt = lambda x, y: 0 <= x < PN and 0 <= y < PH
+    in_stamp = lambda x, y: TOWN[0] <= x < TOWN[0] + N and y >= TOWN[1]
+    stamp_d = lambda x, y: max(TOWN[0] - x, x - (TOWN[0] + N - 1), TOWN[1] - y, 0)
+    FLOORS = set(FLOOR)
+
+    def ramp(y, front, back):                                 # 0 at a band's front (south) and before it, 1 at its back
+        return min(1.0, max(0.0, (front - y) / max(1, front - back)))
+
+    def terrain(x, y):
+        yy = min(y, PN - 1)
+        d = SHORE(x) - yy                                     # tiles inland of the water line
+        rt, rb, sc = RT(x), RB(x), SCARP(x)
+        kr, ks = ramp(y, rb + 1, rt), ramp(y, sc + 3, sc - 3)   # (the scarp's over 6 rows: the Gap's road)
+        h = 1.2 * ss(0, 55, d)                                # the lowland
+        h += 2.2 * kr                                         # the ridge's step
+        h += 4.0 * min(1.0, max(0.0, (rt - y) / max(1, rt - sc - 2)))      # the meadows, rising to the scarp's foot
+        h += 3.0 * ks                                         # the scarp's step
+        h += 14.0 * ss(sc - 2, 8, y)                          # the moor and the heath, rising to the north edge
+        if (x, y) in FLOORS:
+            h -= CUT * kr                                     # the valley's floor, cut below the meadows round it
+        u, v = x - y, x + y                                   # the land rolls (gym_hills' noise), more on the tops
+        roll = math.sin(u / 15 + 0.7) * math.sin(v / 11 + 1.3) + 0.5 * math.sin(x / 23 + 2.1) * math.sin(y / 17)
+        amp = (0.5 + 1.0 * kr + 1.5 * ks) * (0.4 if ground_of(x, yy) == "marsh" else 1.0)
+        h += amp * roll * ss(2, 22, d)
+        return max(0.0, h) * ss(0, 10, stamp_d(x, y))         # the town's stamp at 0 m, the land rising from it
+
+    T_ = [[terrain(x, y) for x in range(PN)] for y in range(PH)]
+    H = [r[:] for r in T_]
+    ch_ = lambda x, y: big[y][x]
+    water = {(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "~"}
+    sea, todo = set(), [(x, PH - 1) for x in range(PN) if (x, PH - 1) in water]
+    sea.update(todo)
+    while todo:                                               # the sea: the water joined to the map's south edge
+        cx, cy = todo.pop()
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if (nx, ny) in water and (nx, ny) not in sea:
+                sea.add((nx, ny)); todo.append((nx, ny))
+    is_land = lambda x, y: okt(x, y) and big[y][x] not in BLOCKCH and big[y][x] != "~" and big[y][x] != "+"
+    # ---- the rivers: flow distance from the sea through the water and the bridges' planks
+    flow = (water - sea) | {(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "+" and not in_stamp(x, y)}
+    fd, todo = {}, [w for w in sea if any((w[0] + a, w[1] + b) in flow for a, b in nb8)]
+    for w in todo:
+        fd[w] = 0
+    while todo:
+        nxt = []
+        for cx, cy in todo:
+            for a, b in nb8:
+                n_ = (cx + a, cy + b)
+                if n_ in flow and n_ not in fd:
+                    fd[n_] = fd[(cx, cy)] + 1; nxt.append(n_)
+        todo = nxt
+    river = {w for w in flow if w in fd}
+    lvl = {}
+    for w in sorted(river, key=lambda q: -fd[q]):            # from the sources down: never above the banks less LIP,
+        tg = [T_[w[1] + b][w[0] + a] - LIP for a in range(-3, 4) for b in range(-3, 4)   # never above the water upstream
+              if is_land(w[0] + a, w[1] + b) and big[w[1]][w[0]] != "+"]
+        up = [lvl[n_] for n_ in ((w[0] + a, w[1] + b) for a, b in nb8) if n_ in lvl and fd[n_] > fd[w]]
+        cand = ([min(tg)] if tg else []) + up
+        lvl[w] = min(cand) if cand else None
+    for w in sorted(river, key=lambda q: fd[q]):              # a source with no bank in reach takes the water below it
+        if lvl[w] is None:
+            lvl[w] = max([lvl[n_] for n_ in ((w[0] + a, w[1] + b) for a, b in nb8) if lvl.get(n_) is not None] or [0.0])
+    wb = [(k, v) for k, v in VALLEY_ROCKS.items() if v == "weir"]
+    feet_ = TOWN_LIST.rock_feet()
+    if wb:                                                    # the weir: the water below it WEIR_M under the water above
+        (wx0, wy0), _ = wb[0]
+        ww, wd = feet_["weir"][0], feet_["weir"][1]
+        box = [(x, y) for y in range(wy0, wy0 + wd) for x in range(wx0, wx0 + ww) if (x, y) in river]
+        up_l, fw = min(lvl[w] for w in box), min(fd[w] for w in box)
+        for w in sorted(river, key=lambda q: -fd[q]):
+            if fd[w] < fw:
+                lvl[w] = min(lvl[w], up_l - WEIR_M,
+                             *[lvl[n_] for n_ in ((w[0] + a, w[1] + b) for a, b in nb8) if n_ in lvl and fd[n_] > fd[w]])
+    for w in river:
+        lvl[w] = max(0.0, lvl[w])
+        H[w[1]][w[0]] = lvl[w]
+    # ---- the marsh's pools (water the sea and the rivers don't reach): in hollows, under the lowest land round them
+    pools = water - sea - river
+    for x, y in pools:
+        ring_ = [T_[y + b][x + a] for a, b in nb8 if is_land(x + a, y + b)]
+        H[y][x] = max(0.0, (min(ring_) if ring_ else T_[y][x]) - 0.3)
+    # ---- the banks: the land by a river LIP over its water, rising from it as a valley's sides to the land's own height
+    dr, srcl, todo = {}, {}, []
+    for w in river:
+        for a, b in nb8:
+            n_ = (w[0] + a, w[1] + b)
+            if (is_land(*n_) or n_ in flow) and n_ not in river and not in_stamp(*n_) and n_ not in water:
+                if n_ not in dr or lvl[w] < srcl[n_]:
+                    dr[n_], srcl[n_] = 1, lvl[w]
+                    todo.append(n_)
+    while todo:
+        nxt = []
+        for cx, cy in todo:
+            if dr[(cx, cy)] >= 24:
+                continue
+            for a, b in nb8:
+                n_ = (cx + a, cy + b)
+                if is_land(*n_) and n_ not in dr and not in_stamp(*n_):
+                    dr[n_], srcl[n_] = dr[(cx, cy)] + 1, srcl[(cx, cy)]
+                    nxt.append(n_)
+        todo = nxt
+    for (x, y), k in dr.items():
+        lv = srcl[(x, y)]
+        rise = 0.3 * (k - 1) + 0.04 * (k - 1) ** 2
+        if T_[y][x] >= lv + LIP:
+            H[y][x] = lv + LIP + min(T_[y][x] - lv - LIP, rise)
+        elif k == 1:                                          # (only the bank itself is raised to it; land that falls
+            H[y][x] = lv + LIP                                # away from a river, as a pass down the ridge, keeps its own)
+    # ---- the sea's edge and the town at 0 m
+    fixed = set(sea) | {(x, y) for y in range(PH) for x in range(PN) if in_stamp(x, y)}
+    for x, y in list(fixed):
+        H[y][x] = 0.0
+    for y in range(PH):
+        for x in range(PN):
+            if (x, y) not in water and any((x + a, y + b) in sea for a, b in nb8):
+                H[y][x] = 0.0
+                fixed.add((x, y))
+    # ---- pads (T161): each piece's footprint and a tile round it at one height. The mouths' hills (their pieces, the
+    # top behind the faces) at the floor before the cave, blended into the land over 8 tiles; the weir at the water
+    # above it; the mill with its race and yard at the yard's height (the river beside them keeps its own); every prop,
+    # barrow, shrine and the tower at the mean of its ring (rings that touch share one pad)
+    def setpad(cells, h):
+        for c in cells:
+            if okt(*c) and c not in fixed:
+                H[c[1]][c[0]] = h
+        fixed.update(c for c in cells if okt(*c))
+    boxes = []
+    for (mx_, my_) in (WARR, HOLL):
+        own = [(k, v) for k, v in MOUTHS.items() if abs(k[0] - mx_) < 30 and abs(k[1] - my_) < 30]
+        x0 = min(k[0] for k, v in own); y0 = min(k[1] for k, v in own)
+        x1 = max(k[0] + feet_[v][0] - 1 for k, v in own); y1 = max(k[1] + feet_[v][1] - 1 for k, v in own)
+        hp = H[my_ + 2][mx_]
+        for y in range(y0 - 9, y1 + 10):
+            for x in range(x0 - 9, x1 + 10):
+                if okt(x, y) and (x, y) not in fixed and big[y][x] != "~":
+                    e = max(x0 - x, x - x1, y0 - y, y - y1, 0)
+                    H[y][x] += (hp - H[y][x]) * (1.0 - ss(3, 11, e))
+        setpad([(x, y) for y in range(y0 - 3, y1 + 4) for x in range(x0 - 3, x1 + 4)], hp)   # (the road round its face on it)
+        boxes += [("mouth " + v, (k[0], k[1], k[0] + feet_[v][0] - 1, k[1] + feet_[v][1] - 1)) for k, v in own]
+    if wb:
+        setpad([(x, y) for y in range(wy0 - 1, wy0 + wd + 1) for x in range(wx0 - 1, wx0 + ww + 1)], up_l)
+        boxes.append(("weir", (wx0, wy0, wx0 + ww - 1, wy0 + wd - 1)))
+    mb = (YARD[0], MILL[1] - 1, YARD[2], YARD[3])
+    hp = H[MILLC[1]][MILLC[0]]
+    setpad([(x, y) for y in range(mb[1] - 1, mb[3] + 2) for x in range(mb[0] - 1, mb[2] + 2)
+            if (mb[0] <= x <= mb[2] and mb[1] <= y <= mb[3] and big[y][x] != "+") or (x, y) not in river], hp)
+    boxes.append(("mill", (MX, MY, MX + 6, MY + 7)))
+    hard = set(fixed)                                         # the town, the sea's edge, the mouths, the weir, the mill
+    planks = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "+" and not in_stamp(x, y)]
+    for _ in range(40):                                       # a bridge's planks ramp from one bank to the other
+        for x, y in planks:
+            hs = [H[y + b][x + a] for a, b in nb8 if okt(x + a, y + b) and big[y + b][x + a] not in "~" and big[y + b][x + a] not in BLOCKCH]
+            if hs:
+                H[y][x] = sum(hs) / len(hs)
+    pieces_ = []                                            # props and structures outside the town: one box each
+    seen_ = set()
+    for y in range(PH):
+        for x in range(PN):
+            c = big[y][x]
+            if in_stamp(x, y) or (x, y) in seen_ or not (c in PROPCH or c in STRUCTCH):
+                continue
+            comp, todo = [(x, y)], [(x, y)]
+            seen_.add((x, y))
+            while todo and c in STRUCTCH:
+                cx, cy = todo.pop()
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if okt(nx, ny) and big[ny][nx] == c and (nx, ny) not in seen_:
+                        seen_.add((nx, ny)); comp.append((nx, ny)); todo.append((nx, ny))
+            pieces_.append((min(p[0] for p in comp), min(p[1] for p in comp), max(p[0] for p in comp), max(p[1] for p in comp)))
+    for b in pieces_:                                         # (one pad each, its own height: a pad shared by a burnt
+        cells = [(x, y) for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2)   # copse's stumps, 2 apart,
+                 if okt(x, y) and (x, y) not in water and big[y][x] != ","]   # sat a metre or two off the slope and
+                                                              # the road beside it; a road keeps the land's own)
+        hs = [H[y][x] for x, y in cells if (x, y) in fixed] or [H[y][x] for x, y in cells]
+        setpad(cells, sum(hs) / len(hs))
+        boxes.append(("prop", b))
+    # ---- no fold: a rise toward +x or +y of CAP_M a tile at most (land down-screen of a pad comes down to it), then
+    # land up-screen of a pad too low for it raised to it (gym_hills.level's two passes)
+    def no_fold(keep):
+        for y in range(PH):
+            for x in range(PN):
+                if (x, y) not in keep:
+                    H[y][x] = min(H[y][x], (H[y - 1][x] + CAP_M) if y else 99.0, (H[y][x - 1] + CAP_M) if x else 99.0)
+        for y in range(PH - 1, -1, -1):
+            for x in range(PN - 1, -1, -1):
+                if y and (x, y - 1) not in keep:
+                    H[y - 1][x] = max(H[y - 1][x], H[y][x] - CAP_M)
+                if x and (x - 1, y) not in keep:
+                    H[y][x - 1] = max(H[y][x - 1], H[y][x] - CAP_M)
+    no_fold(fixed)
+    no_fold(hard)            # where two props' pads meet on a slope, the fold goes before the pad's last centimetres
+    # ---- the blocks: each at the floor in front of it (world.gd front_lift: the first floor down +y or along +x), raised
+    # no more than its own 2 m where a floor behind it would otherwise fold (a block's height only bends the ground's
+    # corners round it and ends the skirt of the land behind it, world.gd skirt)
+    def front(x, y):
+        for k in range(10):
+            for tx, ty in ((x, y + k), (x + k, y)):
+                if tx < PN and ty < PH and big[ty][tx] not in BLOCKCH and big[ty][tx] != " ":
+                    return H[ty][tx]
+        return H[y][x]
+    blocks_ = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in BLOCKCH and not in_stamp(x, y)]
+    base_ = {}
+    for x, y in blocks_:
+        base_[(x, y)] = front(x, y)
+    for x, y in blocks_:     # its face runs down (world.gd build_block) to the top of the box in front of it or the floor
+        down = [base_[(x, y)]]                                # there, whichever is lower: no gap under a box on a step
+        for a, b in ((1, 0), (0, 1)):
+            if okt(x + a, y + b):
+                down.append(base_[(x + a, y + b)] + 2.0 if (x + a, y + b) in base_ else H[y + b][x + a])
+        H[y][x] = max(0.0, min(down))
+    # ---- what it came to
+    folds = sum(1 for y in range(PH) for x in range(PN) for a, b in ((1, 0), (0, 1))
+                if okt(x + a, y + b) and H[y + b][x + a] - H[y][x] > CAP_M + 1e-6 and big[y][x] not in BLOCKCH
+                and big[y + b][x + a] not in BLOCKCH)        # (between grounds: a crag tile is low on purpose, above)
+    rise_w = sum(1 for w in river for n_ in ((w[0] + a, w[1] + b) for a, b in nb8)
+                 if n_ in river and fd[n_] < fd[w] and H[n_[1]][n_[0]] > H[w[1]][w[0]] + 1e-6 and big[n_[1]][n_[0]] == "~"
+                 and big[w[1]][w[0]] == "~" and n_ not in fixed and w not in fixed)
+    lips = [H[y][x] - min(H[w[1]][w[0]] for w in ((x + a, y + b) for a, b in nb8) if w in river)
+            for (x, y), k in dr.items() if k == 1 and big[y][x] not in "+" and (x, y) not in fixed]
+    roads = [abs(H[y + b][x + a] - H[y][x]) for y in range(PH) for x in range(PN) if big[y][x] == "," and not in_stamp(x, y)
+             for a, b in ((1, 0), (0, 1)) if okt(x + a, y + b) and big[y + b][x + a] in ",+"]
+    bad_pads = [(n_, b, round(max(hs) - min(hs), 2)) for n_, b in boxes
+                for hs in [[H[y][x] for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2) if okt(x, y)]]
+                if max(hs) - min(hs) > 0.05]
+    print("T162 heights: highest %.1f m; folds %d; water rising downstream %d; banks %d, lip %.2f-%.2f m (%d under 0.3); "
+          "roads' steepest step %.2f m a tile; pieces not on a flat pad %d of %d %s"
+          % (max(max(r) for r in H), folds, rise_w, len(lips), min(lips), max(lips), sum(1 for l in lips if l < 0.3),
+             max(roads), len(bad_pads), len(boxes), bad_pads[:6]))
+    for nm, (x, y) in (("the town gate", GATE), ("the mill's yard", MILLC), ("the Warrens' mouth", WARR),
+                       ("the Hollow Deep's mouth", HOLL), ("the meadows (Lone Oak)", (72, 148)), ("the cairn", (82, 66))):
+        print("  %-24s %s %.1f m" % (nm, (x, y), H[y][x]))
+    enc = lambda h: ALPHA[min(4095, max(0, int(round(h * 100)))) // 64] + ALPHA[min(4095, max(0, int(round(h * 100)))) % 64]
     rows = ["".join(r) for r in big]
     with open(OUT if WRITE else os.devnull, "w") as f:
         f.write("# Generated by tools/gen_world.py: the Saltmere province (256 wide, 280 deep: T65, T100). The town is the 80x80 at TOWN (88, 176).\n")
@@ -1178,6 +1426,11 @@ if GAME:
         f.write("const ROWS := [\n")
         for r in rows:
             f.write('\t"%s",\n' % r)
+        f.write("]\n")
+        f.write("# T162: the land's heights (elevation.gd): two characters a tile, ALPHA's index * 64 + the next one's, centimetres\n")
+        f.write("const HEIGHTS := [\n")
+        for r in H:
+            f.write('\t"%s",\n' % "".join(enc(h) for h in r))
         f.write("]\n")
         f.write("# T92: the town's buildings drawn from T91's kit (tools/town.py), and the farmhouse: top-left tile -> piece\n")
         f.write("const KIT := {\n")
@@ -1251,6 +1504,15 @@ if PROVINCE:          # T64's picture, since T115 drawn from the game's rows (3 
                 col = (112, 154, 80)
             else:
                 col = CC.get(c) or ((160, 78, 58) if c in "XxNVBwOLIiHn" else CC["."])
+            hx = (H[y][min(x + 1, PN - 1)] - H[y][max(x - 1, 0)]) / 2.1        # T162: shaded by slope (elevation.gd's
+            hy = (H[min(y + 1, PH - 1)][x] - H[max(y - 1, 0)][x]) / 2.1        # light, RELIEF 2.2), a line every 2 m
+            nz_ = (-hx * 2.2, -hy * 2.2, 1.0)
+            k = max(0.45, min(1.5, (nz_[0] * -0.134 + nz_[1] * 0.693 + 0.708) / math.sqrt(sum(q * q for q in nz_)) / 0.708))
+            k *= 0.8 + 0.2 * min(1.0, H[y][x] / 25.0)
+            if any(int(H[y][x] // 2) != int(H[y + b][x + a] // 2) for a, b in ((1, 0), (0, 1)) if x + a < PN and y + b < PH) \
+                    and c not in "^~" and H[y][x] > 0.05:
+                k *= 0.7
+            col = tuple(min(255, int(v * k)) for v in col)
             img.putpixel((x, y), col)
     pic = Image.new("RGB", (PN * S + 330, PH * S), (24, 22, 20))
     pic.paste(img.resize((PN * S, PH * S), Image.NEAREST), (0, 0))
@@ -1292,7 +1554,8 @@ if PROVINCE:          # T64's picture, since T115 drawn from the game's rows (3 
         label(x * S - 10, y * S, "bridge", f2, (255, 220, 150))
     lx, ly = PN * S + 12, 10
     label(lx, ly, "SALTMERE PROVINCE  256 x 280 (T64, T115)", f1); ly += 20
-    label(lx, ly, "the game's rows; 1 tile = 3 px, north up", f2, (200, 200, 200)); ly += 18
+    label(lx, ly, "the game's rows; 1 tile = 3 px, north up", f2, (200, 200, 200)); ly += 14
+    label(lx, ly, "T162: shaded by slope, a line every 2 m; 0-%.0f m" % max(max(r) for r in H), f2, (200, 200, 200)); ly += 18
     for t, col in [("grass", CC["."]), ("meadow", (112, 154, 80)), ("scorched heath", CC["%"]), ("barrow moor", CC["-"]),
                    ("salt marsh mud", CC["&"]), ("sand", CC["_"]), ("road / track / river path", CC[","]),
                    ("water, sea, river, mill race", CC["~"]), ("bridge, weir (planks)", CC["+"]), ("crag / cliff / ridge", CC["^"]),

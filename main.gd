@@ -1662,7 +1662,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 				path.remove_at(0)
 				n["face"] = dir_name(next - pos)
 				var pace := THRALL_SPEED
-				if n["kind"] == "turned":
+				if n.has("mtype"):
 					pace = 1.0 / (float(MonsterTypes.TYPES[n["mtype"]]["move"]) * float(talents.Data.find("press_gang")["step"]))
 				n["speed"] = pace * Vector2(next - pos).length()
 				n["pos"] = next

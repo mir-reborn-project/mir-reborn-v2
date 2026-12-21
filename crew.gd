@@ -65,7 +65,7 @@ func sailors() -> Array:
 
 
 func turned() -> Array:
-	return list.filter(func(n): return n["kind"] == "turned")
+	return list.filter(func(n): return n["kind"] == "turned" and n.has("mtype"))   # not the lineup's bare figure
 
 
 # A free tile `r` tiles from `c` (that ring first, then nearer, then further), or c itself if none is.
@@ -169,7 +169,7 @@ func jump() -> void:
 # the plain one, so a slower weapon's harder blow does the same over time.
 func rest(n: Dictionary) -> float:
 	var arms: Dictionary = game.arms_of(n)
-	if n["kind"] == "turned":   # T130: 1.3x the monster's attack time, the swing included
+	if n.has("mtype"):   # T130, a turned one: 1.3x the monster's attack time, the swing included
 		var mt: Dictionary = MonsterTypes.TYPES[n["mtype"]]
 		var every := float(mt["attack"]) * float(arms.get("attack", 1.0)) * float(Data.find("press_gang")["attack"])
 		return maxf(0.2, every - 16.0 / game.ATTACK_FPS / float(arms.get("swing", 1.0)))

@@ -63,6 +63,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-21 | T130 Press Gang: the crew turn the dead | DONE | ~60 of 50 | green (run 636) | Press Gang is a fork with Grasping Deep in Binding's row 4 (the gauntlet goes in 18 s of 40); the turned are drained by turned.gdshader, a tint alone left the foxes red. |
 | 2026-12-21 | T131 Bones with their own arms | DONE | ~50 of 70 | run 632 green | Six overlay sets (tools/bones_gear.py), one weapon a spawn by its tile, DPS within 5% (arms.gd); art lead REVISE then PASS, owner 'Yes, render the set' and 'Make it two-handed' (a keyed Swing clip, not seen by him before the pull request); departures: the sailors' weapon is in the left hand, where their blow and Leap land. |
 | 2026-12-21 | T168 No markers at the entrances | DONE | ~45 of 30 | CI run 629 green (budget recorded) | Only stairs and the dead boss's exit are marked; a tap on a door, cave mouth or room's doorway targets its tile (the doorway's box is small, not DOOR_H, so floor taps inside stay floor taps). |
 | 2026-12-21 | T167 Room walls thinner than a tile | DONE | ~20 of 40 | CI run 626 green | Each room's walls as thick as what they are built of (interiors.gd WALLS: 0.2-0.3 m timber, 0.12 partitions, the lighthouse's foot 1.5 m of stone, its light room 0.15), the town's still cut to the room as drawn; the Joiner REVISE on draft 1 (two of three fixed); the owner on draft 1: one number is not right for every wall, his answer on draft 2 not in yet. |

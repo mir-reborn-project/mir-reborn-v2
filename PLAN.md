@@ -23,16 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** GitHub Actions is blocked by billing ("recent account payments have failed or your spending limit
-  needs to be increased": Settings → Billing and plans); every run since 590 failed without starting, this session's run
-  594 too, so all 32 tests were run locally (all pass). Once billing is fixed, re-run the workflow on this session's pull
-  request (T116, the mill) and merge it when its CI check is green (never merge a red one). The mill, its weir and its
-  millstone are kept as the owner passed them on draft 3 (filed HELD: the art lead sent draft 1 back and draft 2 went to
-  the owner unreviewed again); T116 ran ~125 calls of 80.
-- **Model:** top model
+- **Before starting:** check that this session's pull request (T104b, the wrecks' beaches) has a green CI check, then merge
+  it (never merge a red one). The wrecks now lie at the water's edge on wide beaches, and a band of the game's own tufts and
+  rushes runs where any beach meets the grass outside the town (owner, draft 3: "Much better, can go for more scope down the
+  line": a rendered set of shore plants is a Parking lot line for the gate).
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T104b The wrecks' sand, blended into the ground (the wrecks' sand blended into the ground, the tiles under the hulls solid). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T128 The town seen from inside (the town round a building drawn still and dimmed round its room). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -233,7 +231,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 - [x] **T151** Room in Saltmere for the valley and the mill
 - [x] **T115** The river valley
 - [x] **T116** The mill
-- [ ] **T104b** The wrecks' sand, blended into the ground
+- [x] **T104b** The wrecks' sand, blended into the ground
 
 ### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
 

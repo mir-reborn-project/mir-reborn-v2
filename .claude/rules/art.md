@@ -31,7 +31,7 @@ here, not to CLAUDE.md.
   with an anchor are never mirrored or guessed at; since T104 every prop has one (a placeholder PNG with
   none falls back to `PROP_BASE`). T104's `@haystack` (2 variants), `@scarecrow` (both 1.5x) and `@ship`
   (1x, the two wrecks on the south shore, run aground and heeled) are built in code from CC0 photos
-  (`tinted_mat`: tint, grey, noise-masked stains, wear bands by height; `loft`, `rope_line`, `spar`, `straws`).
+  (`tinted_mat`: tint, grey, noise-masked stains, wear bands by height; `loft`, `rope_line`, `spar`, `straws`). T104b: the ship's sand heap keeps only its wet rings (a holdout by the per-ring `fade` attribute, broken by noise), so the map's own sand shows round her; an object with `["model_only"]` is hidden in `render_passes`' shadow passes (held out, its shadow under it would show).
 
 ## Art pipeline (all scripts in tools/, ignored by Godot via tools/.gdignore)
 Rebuild order:

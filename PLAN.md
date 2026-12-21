@@ -23,15 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T166, Saltmere on the base, its heights written) has a
-  green CI check (run 613 was green), then merge it (never merge a red one). Close PR #277 (T162) without merging: T162 is
-  HELD, folded into T166. Look at `tools/mockups/t166_draft.png` (the game's rows beside the base, eight in-game shots;
-  the Surveyor's and the Geographer's REVISE on draft 1 fixed in draft 2) or play the web build (Dev menu → Go: the
-  Warrens, the Hollow Deep, the mill); anything to change on the land goes in the message below as notes.
+- **Before starting:** check that this session's pull request (#280, T163 the coast, STOPPED at its budget after draft 1)
+  has a green CI check (run 615 was green), then merge it (never merge a red one): its cliffs, tors and coves are in the
+  game, and T163 is held for Gate 17 with both reviewers' REVISE lists in the pull request (draft 2's fixes: a jogged
+  east cliff with rubble, a scree fringe on the tops, a knoll under the east tor, a clearer path down to the West Burn,
+  no rust heath round the wrecks). Look at `tools/mockups/t163_draft.png` or play the web build (Dev menu → Go). PR #277
+  (T162) is still open: close it without merging (T162 is HELD, folded into T166).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T163 A north-Cornish coast (cliffs from the rock kit along Saltmere's shore, beaches only in its coves (the harbour, the wrecks)). One task, then open a pull request and stop. My notes on T166's land: <owner fills in, or "none">
+  > Read PLAN.md and do the next task: T164 The Geographer's fixes (what the Geographer still flags after the heights and the coast, each on the ladder's cheapest rung). One task, then open a pull request and stop.
 
 ## How a session works
 

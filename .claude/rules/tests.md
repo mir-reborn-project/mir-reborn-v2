@@ -43,7 +43,9 @@ needed. First import: `godot --headless --path . --import`.
 All at once: `GODOT=<binary> tools/tests/run_all.sh` (pass/fail table, exit
 code 1 on any failure). **CI runs this on every push**: results are on the
 run's summary page, with "screenshots" and "test-logs" artifacts (kept one day), so sessions
-that can't download Godot can push and read the results through GitHub.
+that can't download Godot can push and read the results through GitHub. The screenshot tour runs on CI only
+when asked for (2026-12-20: `[shots]` in the commit message, or Run workflow; about a minute); locally
+`SKIP_SHOTS=1` leaves it out too.
 Headless: `godot --headless --path . --fixed-fps 60 -s tools/tests/<x>.gd`.
 Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean
 playthrough. Last baseline: `tools/budget.json` (the Quartermaster's; at T132, run 502: draw calls 106–280, texture memory

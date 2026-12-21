@@ -126,7 +126,7 @@ here, not to CLAUDE.md.
   a holdout floor) as portal `D` down to `Q` beside the stair's foot. Drafts: `tools/mockups/lighthouse_draft*.png`.
 
 - The mill (T116, at T115's site; `gen_world.py` `MILL`): the kit one-off `mill` (`render_buildings.py --kit mill`, preset
-  `village_mill`, 7x8 at (221, 121), door (224, 128) on the yard): two storeys, the ground storey `stone_ground` in rubble
+  `village_mill`, 7x8 at (220, 47) since T166 (below the Millburn's fall), door (223, 54) on the yard): two storeys, the ground storey `stone_ground` in rubble
   (`rubble`: `castle_wall_slates`, the well's and the town wall's photo), the upper the town's `daub_b` between dark timbers,
   under `pantile_roof` (modelled S-shaped pantiles in courses from Poly Haven's CC0 `clay_roof_tiles`, `fetch_textures.py
   --t116`; slipped, cracked, patched and a few gone, a ragged eave, half-round ridge tiles in mortar; `pantile_age`: muted,

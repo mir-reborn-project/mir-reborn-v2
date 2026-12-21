@@ -976,6 +976,32 @@ if GAME:
                     hull[side] += 1
         print("%s (%d, %d): %d tiles of beach laid; under her hull %d tiles of sea, %d of sand" %
               (n, zx, zy, laid, hull["sea"], hull["land"]))
+    # T166, the reviewers' draft 1 (rung 1, the grounds the map has): heath between turf and the coves' sand and along the
+    # Downs' frost where it meets the meadow, ragged; mud with no water in 8 tiles dirt; no crag block within 2 tiles of a
+    # road (the Surveyor: the ways read, no wall of blocks down-screen of an approach)
+    instamp_ = lambda x, y: TOWN[0] <= x < TOWN[0] + N and y >= TOWN[1]
+    rag_ = lambda x, y: (x * 7 + y * 13 + (x * y) % 5) % 3 != 0
+    near_ = lambda x, y, r, cs: any(0 <= x + a < PN and 0 <= y + b < PH and big[y + b][x + a] in cs
+                                    for a in range(-r, r + 1) for b in range(-r, r + 1))
+    swaps = []
+    for y in range(1, PH - 1):
+        for x in range(1, PN - 1):
+            c = big[y][x]
+            if instamp_(x, y):
+                continue
+            if c == "." and (near_(x, y, 1, "_") or (near_(x, y, 2, "_") and rag_(x, y))):
+                swaps.append((x, y, "%"))
+            elif c == "-" and any(big[y + b][x + a] == "." for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                swaps.append((x, y, "%"))
+            elif c == "-" and near_(x, y, 2, ".") and rag_(x, y):
+                swaps.append((x, y, "%"))
+            elif c == "&" and not near_(x, y, 8, "~"):
+                swaps.append((x, y, ","))
+            elif c == "^" and near_(x, y, 2, ","):
+                swaps.append((x, y, base[y][x] if base[y][x] not in "^" else "$"))
+    for x, y, c in swaps:
+        big[y][x] = c
+    print("T166 draft 2: %d tiles re-laid (dune and frost edges, dry mud, crags by the roads)" % len(swaps))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
     okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd09;")
@@ -1182,8 +1208,6 @@ if GAME:
     print("  after the scatter that could not stand flat went: %d pieces not on a flat pad %s" % (len(bad_pads), bad_pads))
     import collections as _co
     print("  bad pads by kind:", _co.Counter(big[b[1]][b[0]] if n_ == "prop" else n_ for n_, b, _u in bad_pads).most_common(12))
-    for n_, b, u in bad_pads[3:9]:
-        print("   ", n_, b, u, [" ".join("%s%.1f" % (big[y][x], H[y][x]) for x in range(b[0] - 1, b[2] + 2)) for y in range(b[1] - 1, b[3] + 2) if okt(0, y)])
     enc = lambda h: ALPHA[min(4095, max(0, int(round(h * 100)))) // 64] + ALPHA[min(4095, max(0, int(round(h * 100)))) % 64]
     rows = ["".join(r) for r in big]
     with open(OUT if WRITE else os.devnull, "w") as f:

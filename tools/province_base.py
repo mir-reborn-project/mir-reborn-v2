@@ -85,8 +85,8 @@ RIVERS = {
                                                 (213, 94), (202, 103), (190, 110), (178, 116), (167, 122), (159, 127)],
                      w=(0.8, 1.35), floor=(2.0, 3.0, 3.0), wall=(1.4, 1.2, 0.9), into="salt"),
     "westburn": dict(name="the West Burn", pts=[(38, 56), (46, 64), (54, 74), (59, 88), (62, 102), (64, 116), (66, 128),
-                                                 (66, 140), (63, 154), (60, 170), (56, 186), (52, 202), (50, 218), (49, 232),
-                                                 (49, 252)],
+                                                 (66, 140), (63, 154), (60, 170), (56, 186), (52, 202), (48, 214), (45, 226),
+                                                 (49, 237), (47, 252)],
                      w=(0.6, 1.1), floor=(2.0, 3.0, 4.0), wall=(1.6, 1.2, 0.8), into="sea"),
     "oakbrook": dict(name="the Oak Brook", pts=[(98, 96), (94, 108), (90, 120), (87, 132), (82, 146), (74, 160), (66, 172),
                                                 (59, 182)],
@@ -263,6 +263,10 @@ def build(town=None):
     lvl = float(info["westburn"]["bed"][0]) + 0.2
     H = np.minimum(H, np.where(dt <= tr, lvl, lvl + 0.4 + 0.5 * np.maximum(0, dt - tr)))
     water |= dt <= tr
+    ob0 = RIVERS["oakbrook"]["pts"][0]                       # T166 (the Geographer): the Oak Brook rises at a spring pool
+    dsp = np.hypot(X - ob0[0], Y - ob0[1])
+    H = np.where(dsp <= 1.6, np.minimum(H, float(info["oakbrook"]["bed"][0])), H)
+    water |= dsp <= 1.6
     # the marsh's creeks (dead ends the tide fills, draining to the Salt) and its pools
     creek = np.zeros((HT, W), dtype=bool)
     for c in CREEKS:
@@ -332,6 +336,7 @@ def build(town=None):
     G[bank & ~lower & (n2 <= 0.35) & (n2 > -0.4)] = ","                      # bare earth banks
     G[bank & ~lower & (n2 <= -0.4)] = "$"                                    # stones
     G[(dt > tr) & (dt <= tr + 1.6)] = "$"                                    # the tarn's stony shore
+    G[(dsp > 1.6) & (dsp <= 3.4) & ~water] = "&"                             # the spring's mud
     for cx, cy, r in ((54, 246, 11), (227, 246, 9), (171, 247, 6)):          # the coves' beaches
         G[(np.hypot(X - cx, Y - cy) < r) & (H < 1.6) & ~water] = "_"
     G[beside & ~sea & (G == ".")] = "$"                                      # the cliffs' feet (T163: rock faces)
@@ -398,7 +403,7 @@ def build(town=None):
         for px, py in smp:
             for yy in range(int(py) - 2, int(py) + 3):
                 for xx in range(int(px) - 2, int(px) + 3):
-                    if 0 <= xx < W and 0 <= yy < HT and (xx - px) ** 2 + (yy - py) ** 2 <= 1.1 and not stamp[yy, xx]:
+                    if 0 <= xx < W and 0 <= yy < HT and (xx - px) ** 2 + (yy - py) ** 2 <= 2.0 and not stamp[yy, xx]:
                         road[yy, xx] = True
     bridge = road & water & ~sea
     road &= ~sea

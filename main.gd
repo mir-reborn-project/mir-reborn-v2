@@ -35,6 +35,7 @@ const ShopUI := preload("res://shop_ui.gd")
 const Skills := preload("res://skills.gd")      # T121: lessons, ranks, passives
 const TrainUI := preload("res://train_ui.gd")  # T121: the trainer's panel
 const Boat := preload("res://boat.gd")   # T100c
+const OutsideView := preload("res://outside_view.gd")   # T128
 const DevMenu := preload("res://dev_menu.gd")
 const QuestUI := preload("res://quest_ui.gd")
 const TalentUI := preload("res://talent_ui.gd")
@@ -429,6 +430,7 @@ var quest_with = null        # quest-giver NPC the hero is walking to
 var chat_with = null         # villager the hero tapped to talk to
 var ferry_with = null        # boatman the hero is walking to (T100c)
 var boat: Control            # boat.gd: the crossing's offer and fade
+var outside: CanvasLayer     # outside_view.gd: the town round a room (T128)
 var train_with = null        # trainer NPC the hero is walking to (T121)
 var trade_with = null        # merchant NPC the hero is walking to / trading with
 var theme := {}
@@ -752,6 +754,9 @@ func _ready() -> void:
 	# exported build holds no PNG file to read, only the imported version
 	light_mat.set_shader_parameter("palette_lut", PaletteLut)
 	light_layer.add_child(light_rect)
+	outside = OutsideView.new()     # T128: over the lighting pass, under the HP bars
+	outside.setup(self)
+	add_child(outside)
 	# HP bars and damage numbers: above sprites and darkness, but still in world space
 	var overlay_layer := CanvasLayer.new()
 	overlay_layer.layer = 2
@@ -1842,7 +1847,7 @@ func check_portal() -> void:
 	for p: Dictionary in portals:
 		if p["tile"] == player and (cleared or not p.get("needs_clear", false)):
 			sound.play("door")
-			load_map(p["to"], p["at"])
+			outside.enter(p)     # T128
 			return
 
 
@@ -3215,6 +3220,8 @@ func update_ui(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if outside.taking:     # T128: one frame held while the town is taken from the door
+		return
 	if map_def.get("day_night", false):
 		daynight.advance(delta)
 		shadow_root.modulate = Color(1, 1, 1, daynight.shadow_strength())
@@ -3227,6 +3234,8 @@ func _process(delta: float) -> void:
 			respawn_hero()
 	elif not attacking and not moving:
 		decide_hero_action()
+		if outside.taking:
+			return
 	camera.position = grid_to_screen(draw_grid)
 	world.update_sectors()     # T60: blocks, props and shadows only round the hero
 	update_hero(delta)
@@ -3267,6 +3276,7 @@ func update_lights() -> void:
 	var pool := [0.0]   # T146: a light's warm pool on the stone round it (lighting.gdshader: colors[i].a), set round a call
 	var add := func(world: Vector2, radius: float, strength: float, col: Color) -> void:
 		var p: Vector2 = xf * world
+		radius *= camera.zoom.x     # T128: the still is taken zoomed out
 		if daylight or ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -radius or p.x > vs.x + radius or p.y > vs.y + radius:
 			return
 		ls.append(Vector4(p.x, p.y, radius, strength))

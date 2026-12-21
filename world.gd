@@ -678,6 +678,8 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.title_label.text = "Mir Reborn %s  —  %s" % [game.VERSION, game.map_def["name"]]
 	game.show_banner(game.map_def["name"])
 	game.spawn_wildlife()
+	game.outside.on_load(id)     # T128
+	game.outside.on_load(id)     # T128
 
 
 # ---------------------------------------------------------------- sectors (T60)
@@ -1428,6 +1430,7 @@ func build_building(g: Dictionary) -> void:
 		game.actors.add_child(dglow)
 		keep(dglow)
 		game.lamp_glows.append(dglow)
+		game.buildings[-1]["glow"] = dglow     # T128
 	# its ground shadow, rendered with it on a larger canvas (tools/render_buildings.py)
 	var sh := game.try_tex("%sbldshadow_%s.png" % [game.theme["dir"], tag])
 	var a = Props.ANCHORS.get("%s/bldshadow_%s" % [game.theme["id"], tag])

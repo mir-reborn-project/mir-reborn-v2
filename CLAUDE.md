@@ -111,7 +111,7 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
   `props.gd` (generated anchors) and `sprites.gd` (generated sheet layouts).
 - The rest: `fx.gd` (effects → `fx.md`), `crew.gd`, `skills.gd`, `talents.gd`, `stones.gd`, `abilities.gd`
   (→ `skills.md`), `hud.gd`, the `*_ui.gd` panels, `start_screen.gd`, `tap_tip.gd`, `inventory.gd`
-  (→ `ui.md`), `sound.gd` (→ `main.md`), `landmarks.gd` (→ `dungeons.md`), `boat.gd` (→ `town.md`),
+  (→ `ui.md`), `sound.gd` (→ `main.md`), `landmarks.gd` (→ `dungeons.md`), `boat.gd` and `outside_view.gd` (→ `town.md`),
   `elevation.gd` (heights, a test → `world.md`); shaders `*.gdshader`.
 - `tools/` — generators and the art pipeline (Godot ignores it: `tools/.gdignore`); `tools/tests/` the
   tests; `tools/session.py` a session's mechanical steps (PLAN.md).

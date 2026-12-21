@@ -124,3 +124,17 @@ here, not to CLAUDE.md.
   helical astragals, the sky and sea through them; `lantern_low` the near walls' parapet), the lens (`build_lens`, 1.5 m
   across: owner, "Lens bigger") on its middle tile with a map light and a glow, the hatch (`build_hatch`, a decal drawn with
   a holdout floor) as portal `D` down to `Q` beside the stair's foot. Drafts: `tools/mockups/lighthouse_draft*.png`.
+
+- The mill (T116, at T115's site; `gen_world.py` `MILL`): the kit one-off `mill` (`render_buildings.py --kit mill`, preset
+  `village_mill`, 7x8 at (221, 121), door (224, 128) on the yard): two storeys, the ground storey `stone_ground` in rubble
+  (`rubble`: `castle_wall_slates`, the well's and the town wall's photo), the upper the town's `daub_b` between dark timbers,
+  under `pantile_roof` (modelled S-shaped pantiles in courses from Poly Haven's CC0 `clay_roof_tiles`, `fetch_textures.py
+  --t116`; slipped, cracked, patched and a few gone, a ragged eave, half-round ridge tiles in mortar; `pantile_age`: muted,
+  a tone per tile, grime, `roof_age`'s moss low and lichen thinning up the slope; `crooked` leaves the tiles uncut, or it
+  runs out of memory). `waterwheel` (after the warp, so it stays round): a 4 m wheel standing still on the +u wall over
+  the race, its launder on trestles from a sluice at the race's head, a holdout over the race so the map's water shows.
+  The weir is `render_rocks.py` `weir` (a `SETS` entry built as the quay is: granite, rays; crest with a spilling notch,
+  foam, the courses below the water held out), `World.ROCKS` from `VALLEY_ROCKS`; the mill is in `World.KIT` from
+  `VALLEY_KIT`; `MILL_PROPS` places the yard's props by hand (`/` the `@millstone`, `render_props3d.py`). `RENDER_GREY=1`
+  renders `render_buildings.py`'s grey shapes too. Shots: `tools/tests/t116_shots.gd`; `town_view.gd` checks the yard and
+  the river path ("to the mill", "the river path", province tiles).

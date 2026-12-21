@@ -321,6 +321,12 @@ if __name__ == "__main__":
         crag_faces()
         warrens_walls()
         sys.exit(0)
+    if "--t116" in sys.argv:          # T116: the mill's photos (render_buildings.py village_textures makes its textures)
+        for a in ("clay_roof_tiles", "castle_wall_slates"):
+            for kind in ("Diffuse", "AO", "nor_gl", "Displacement"):
+                photo(a, kind=kind)
+        print("T116's photos fetched")
+        sys.exit(0)
     if "--t136" in sys.argv:          # only T136's dungeon floors
         dungeon_floors()
         sys.exit(0)

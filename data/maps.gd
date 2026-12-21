@@ -186,6 +186,7 @@ const MAPS := {
 			"!": "deadtree", "{": "burnt", "?": "menhir", "<": "cairn",
 			"A": "woodpile", "U": "handcart", "p": "hurdle_x", "t": "hurdle_y", "Y": "bench",
 			"e": "rowboat", "@": "fishing_boat", "(": "rowboat_y",     # T93: the harbour's boats (tools/town.py BOATS)
+			"/": "millstone",     # T116: the old millstone leaning in the mill's yard (tools/gen_world.py MILL_PROPS)
 		},
 		# Connected tiles of these characters form one multi-tile prop, drawn from
 		# prop_<kind><w>x<d>_<n>.png (a stall is three tiles in a row).

@@ -58,10 +58,21 @@ func placed(id: String) -> void:
 	var k := (0.6 if id == "lighthouse" else 0.35) / 1.05
 	var size := Vector2((g.map_def["rows"][0] as String).length(), g.map_def["rows"].size())
 	var c1 := Vector2(0, 1) if id == "lighthouse" else Vector2.ZERO     # its corners are cut a tile
-	var ends := {"t": Vector2(0.5 - k, 0.5 - k) + c1, "b": size - Vector2(1.5 - k, 1.5 - k) - c1}
-	for c: String in ends:
-		var cut: Vector2 = o.still.material.get_shader_parameter(c) * o.still.scale + o.still.position
-		check("%s cut at the walls (%s)" % [id, c], cut.distance_to(g.grid_to_screen(ends[c])) < 0.1)
+	var t0 := Time.get_ticks_usec()
+	var room: PackedVector2Array = o.outline()
+	print("  %s: the outline in %.1f ms, %d corners" % [id, (Time.get_ticks_usec() - t0) / 1000.0, room.size()])
+	var low := size - Vector2(1.5 - k, 1.5 - k) - c1        # the near walls' outer corner, just inside it and out
+	check(id + " cut to the near walls", Geometry2D.is_point_in_polygon(g.grid_to_screen(low - Vector2(0.05, 0.05)), room)
+			and not Geometry2D.is_point_in_polygon(g.grid_to_screen(low + Vector2(0.05, 0.05)), room))
+	var far: Vector2 = g.grid_to_screen(Vector2(0.5 - k, 0.5 - k) + c1) - Vector2(0, 125)    # the far walls' top
+	check(id + " cut to the far walls", Geometry2D.is_point_in_polygon(far + Vector2(0, 4), room)
+			and not Geometry2D.is_point_in_polygon(far - Vector2(0, 4), room))
+	var pic: float = o.still.texture.get_size().x * o.still.texture.get_size().y
+	var tris: PackedVector3Array = o.still.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var drawn := 0.0
+	for n in range(0, tris.size(), 3):
+		drawn += absf((tris[n + 1] - tris[n]).cross(tris[n + 2] - tris[n]).z) * 0.5
+	check(id + " the town drawn round it", drawn > pic * 0.3 and drawn < pic * 0.98)
 	var north: Array = g.world.thin_parts(Vector2i(3, 0), k)      # a far wall's tile: one strip against the floor
 	check(id + " far wall thin", north.size() == 1 and (north[0] as Rect2).is_equal_approx(Rect2(-0.5, 0.5 - k, 1.0, k)))
 	check(id + " walls still solid", g.is_solid(Vector2i(3, 0)))

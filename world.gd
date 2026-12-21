@@ -1169,8 +1169,7 @@ func build_block(t: Vector2i, def: Dictionary) -> WallBlock:
 	wb.tint = Color(v, v, v)
 	wb.atlas = wall_atlas
 	wb.material = wall_mat
-	if def.has("thick"):
-		wb.parts = thin_parts(t, float(def["thick"]) / TILE_M)
+	wb.parts = parts_of(t, def)
 	wb.position = game.grid_to_screen(Vector2(t))
 	if game.elev != null:      # T161: on its pad, at the height of the floor in front of it (as a rock piece, T147)
 		wb.position = Vector2((t.x - t.y) * TILE_W * 0.5, (t.x + t.y) * TILE_H * 0.5 - piece_lift(Rect2i(t, Vector2i.ONE)))
@@ -1230,6 +1229,23 @@ func thin_parts(t: Vector2i, k: float) -> Array[Rect2]:
 		if not e and room_open(t + Vector2i(1, 1)):
 			out.append(Rect2(0.5 - k, 0.5 - k, k, k))
 	return out
+
+
+func parts_of(t: Vector2i, def: Dictionary) -> Array[Rect2]:
+	if def.has("thick"):
+		return thin_parts(t, float(def["thick"]) / TILE_M)
+	return [WHOLE]
+
+
+# The part of a floor tile that is floor: a doorway in a thin outer wall is as deep as the wall, no more.
+func floor_of(t: Vector2i) -> Rect2:
+	if t.x > 0 and t.y > 0 and t.x < game.map_w - 1 and t.y < game.map_h - 1:
+		return WHOLE
+	for def: Dictionary in (game.map_def.get("blocks", {}) as Dictionary).values():
+		if def.has("thick"):
+			var parts := thin_parts(t, float(def["thick"]) / TILE_M)
+			return parts[0] if parts.size() == 1 else WHOLE
+	return WHOLE
 
 
 # The room's own floor: not a wall, and not the doorway in the outer ring (the wall ends at it, it does not turn out).
@@ -2246,6 +2262,11 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 					shades.append(game.elev.shade(gc[k]))
 				skirt(t, gc, skirts)
 				continue
+			var fl := floor_of(t)
+			if fl != WHOLE:
+				for k in 4:
+					gc[k] = Vector2(t) + fl.get_center() + (CORNER[k] as Vector2) * fl.size
+					pts[k] = game.grid_to_screen(gc[k])
 			for k in [0, 1, 2, 0, 2, 3]:
 				verts.append(pts[k])
 				uvs.append(gc[k])

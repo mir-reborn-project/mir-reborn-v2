@@ -9,42 +9,6 @@ const Interiors := preload("res://data/interiors.gd")
 
 const OUTSIDE_ALPHA := 0.4      # over black (Dev menu -> Lights)
 const TAKE_ZOOM := 0.7          # the still is taken from further out: the room's camera follows the hero round it
-const WALL_UP := 127.0          # the far walls' height (data/interiors.gd "P"), and a pixel to spare
-
-const CUT := "
-shader_type canvas_item;
-render_mode unshaded;
-uniform vec2 l;      // the room's ground corners, in the still's own pixels: left, bottom, right, top
-uniform vec2 b;
-uniform vec2 r;
-uniform vec2 t;
-uniform float up;    // the walls' height
-uniform vec2 cl;     // the same again, narrower one way: with the first it leaves out a tower's cut corners (T167)
-uniform vec2 cb;
-uniform vec2 cr;
-uniform vec2 ct;
-uniform vec2 dl;     // the doorway's tile, which runs on past a thin wall (T167)
-uniform vec2 db;
-uniform vec2 dr;
-uniform vec2 dt;
-varying vec2 at;
-void vertex() {
-	at = VERTEX;
-}
-float edge(vec2 p, vec2 q, float x) {
-	return p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x);
-}
-bool inside(vec2 p, vec2 pl, vec2 pb, vec2 pr, vec2 pt, float h) {
-	return p.x > pl.x && p.x < pr.x
-			&& p.y < (p.x < pb.x ? edge(pl, pb, p.x) : edge(pb, pr, p.x))
-			&& p.y > (p.x < pt.x ? edge(pl, pt, p.x) : edge(pt, pr, p.x)) - h;
-}
-void fragment() {
-	if (inside(at, l, b, r, t, up) || inside(at, cl, cb, cr, ct, up) || inside(at, dl, db, dr, dt, 0.0)) {
-		discard;
-	}
-}
-"
 
 var game
 var taking := false             # one frame held while the still is taken (main.gd _process)
@@ -53,7 +17,7 @@ var alpha := OUTSIDE_ALPHA:
 		alpha = v
 		if still != null:
 			still.self_modulate.a = v
-var still: Sprite2D = null      # the town round the room, or null
+var still: MeshInstance2D = null      # the town round the room, or null
 var for_id := ""                # the interior it was taken for
 var foot := Rect2i()            # the building's footprint in Saltmere
 var town_anchor := Vector2.ZERO # the world position of the footprint's top-left tile when it was taken
@@ -147,9 +111,8 @@ func take(blank: bool) -> void:
 	var to_world := vp.get_canvas_transform().affine_inverse()
 	town_pos = to_world * Vector2.ZERO
 	town_anchor = game.grid_to_screen(Vector2(foot.position))
-	still = Sprite2D.new()
+	still = MeshInstance2D.new()      # its mesh is the picture less the room: place()
 	still.texture = ImageTexture.create_from_image(img)
-	still.centered = false
 	still.scale = (to_world * size - town_pos) / Vector2(img.get_size())
 	still.self_modulate.a = alpha
 	add_child(still)
@@ -171,32 +134,77 @@ func on_load(id: String) -> void:
 func place() -> void:
 	still.visible = true
 	still.position = town_pos - town_anchor + game.grid_to_screen(Vector2.ONE)
-	# the room's outline (the floor and its walls, T167: as thick as they are drawn) is cut out of the still
-	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = CUT
+	# the room as it is drawn is cut out of the still, in two halves so that neither has a hole in it
 	var room := outline()
-	var door := room
-	for p: Dictionary in game.portals:
-		if p["to"] == "saltmere":
-			door = Rect2(Vector2(p["tile"]) - Vector2(0.5, 0.5), Vector2.ONE)
-	var cut := 1.0 if (game.map_def["blocks"] as Dictionary).has((game.map_def["rows"][1] as String)[1]) else 0.0
-	for pair: Array in [["", room.grow_individual(0, -cut, 0, -cut)], ["c", room.grow_individual(-cut, 0, -cut, 0)], ["d", door]]:
-		var r: Rect2 = pair[1]
-		var corners := {"l": Vector2(r.position.x, r.end.y), "b": r.end, "r": Vector2(r.end.x, r.position.y), "t": r.position}
-		for k: String in corners:
-			mat.set_shader_parameter(pair[0] + k, (game.grid_to_screen(corners[k]) - still.position) / still.scale)
-	mat.set_shader_parameter("up", WALL_UP / still.scale.y)
-	still.material = mat
+	var size := still.texture.get_size()
+	var mid := 0.0
+	for k in room.size():
+		room[k] = (room[k] - still.position) / still.scale
+		mid += room[k].x / room.size()
+	mid = clampf(mid, 1.0, size.x - 1.0)
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for half: Rect2 in [Rect2(0, 0, mid, size.y), Rect2(mid, 0, size.x - mid, size.y)]:
+		var box := PackedVector2Array([half.position, Vector2(half.end.x, 0), half.end, Vector2(half.position.x, size.y)])
+		for piece: PackedVector2Array in Geometry2D.clip_polygons(box, room):
+			for at: int in Geometry2D.triangulate_polygon(piece):
+				verts.append(Vector3(piece[at].x, piece[at].y, 0))
+				uvs.append(piece[at] / size)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	if not verts.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	still.mesh = mesh
 
 
-# The room to its walls' outer faces, in tiles.
-func outline() -> Rect2:
-	var rows: Array = game.map_def["rows"]
-	var size := Vector2((rows[0] as String).length(), rows.size())
-	var wall: Dictionary = game.map_def["blocks"][(rows[0] as String)[0]]
-	var k: float = float(wall.get("thick", game.world.TILE_M)) / game.world.TILE_M
-	return Rect2(Vector2(-0.5, -0.5), size).grow(k - 1.0)
+# T167: the outline of the room as it is drawn, in world pixels: its floor and every wall at its own thickness and
+# height (world.gd thin_parts), so nothing is cut that the room does not cover.
+func outline() -> PackedVector2Array:
+	var walls: Array = []
+	var room := PackedVector2Array()
+	for y in game.map_h:
+		for x in game.map_w:
+			var t := Vector2i(x, y)
+			var def = (game.map_def["blocks"] as Dictionary).get(game.world.map_chars[y * game.map_w + x])
+			if def != null:
+				for r: Rect2 in game.world.parts_of(t, def):
+					walls.append(prism(t, r, float(def["h"])))
+			if def == null or game.world.is_partition(t):
+				room = joined(room, prism(t, game.world.floor_of(t), 0.0))
+	for w: PackedVector2Array in walls:
+		room = joined(room, w)
+	return room
+
+
+# What an upright block over `r` (tiles from t's middle) covers on screen, a hair over so that neighbours join.
+func prism(t: Vector2i, r: Rect2, h: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var b := r.grow(0.004)
+	for c: Vector2 in [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]:
+		var p: Vector2 = game.grid_to_screen(Vector2(t) + c)
+		pts.append(p)
+		pts.append(p - Vector2(0, h))
+	return Geometry2D.convex_hull(pts).slice(1)      # (the hull repeats its first point)
+
+
+func joined(a: PackedVector2Array, b: PackedVector2Array) -> PackedVector2Array:
+	if a.is_empty():
+		return b
+	var best := a
+	for p: PackedVector2Array in Geometry2D.merge_polygons(a, b):
+		if not Geometry2D.is_polygon_clockwise(p) and p.size() > 2 and area(p) > area(best):
+			best = p
+	return best
+
+
+func area(p: PackedVector2Array) -> float:
+	var sum := 0.0
+	for k in p.size():
+		sum += p[k].cross(p[(k + 1) % p.size()])
+	return absf(sum) * 0.5
 
 
 func free_still() -> void:

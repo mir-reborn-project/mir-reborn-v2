@@ -155,8 +155,9 @@ here, not to CLAUDE.md.
   ever released (the town's buildings and rocks stayed in the heath, ~17 MB); it reads `t.get_reference_count()`.
 
 - Thin walls (T167): a block's `"thick"` (metres) draws only `world.gd` `thin_parts` of its tile, against the floor
-  side (a partition down its middle, the floor laid on under it); the tile stays solid. `outside_view.gd` `outline()`
-  cuts the town's still to the same faces, and a tower's cut corners and the doorway's tile with it.
+  side (a partition down its middle, the floor laid on under it); the tile stays solid. A doorway's floor is as deep as
+  its wall (`floor_of`). `outside_view.gd` cuts the town's still to `outline()`, the room exactly as drawn (a mesh, no
+  shader), so a new wall shape needs nothing there.
 
 ## The Geographer (owner request, 2026-12-21): could this land exist?
 

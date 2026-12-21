@@ -16,6 +16,7 @@ paths:
   - "tools/gen_tiles.py"
   - "tools/gen_noise.py"
   - "tools/gen_palette.py"
+  - "tools/geo_check.py"
   - "tools/gym_{hills,cove,blend}.py"
   - "data/gym_{hills,cove,blend}.gd"
   - "tools/tests/{big_map,hills_preview,cove_preview,perf_logic,perf_render,draw_calls,palette}.gd"
@@ -127,3 +128,32 @@ here, not to CLAUDE.md.
   layers import at 512 (power of two): 2 MB, not 9. The atlases' heights round up to whole 4×4 blocks.
 - `release_cache` (T151): `(t as Texture2D).get_reference_count()` counted the cast as a third reference, so nothing was
   ever released (the town's buildings and rocks stayed in the heath, ~17 MB); it reads `t.get_reference_count()`.
+
+## The Geographer (owner request, 2026-12-21): could this land exist?
+
+- `tools/geo_check.py` (a script) and the agent `geographer` judge the outdoor ground as a sniff test (owner: "Hyper
+  realism and scale not the target"; their examples: lawn-green grass against sand, a river with no bank). The script
+  reads the rows and the ground photos, never the game, in a second: `beach` (pairs that need a band between them:
+  grass|sand, frostgrass|grass, ...), `bank` and `shore` (turf straight into a river's or the sea's water, 3+ tiles in
+  a row; water whose 15x15 round it is under 45% water is a river), `causes` (sand with no water in 10 tiles, mud none in
+  8, scree no rock in 3), `straight` (a border between natural grounds dead straight 10+ tiles), `colour` (each ground
+  photo's mean through the map's grade, its CIELAB chroma against a ceiling). `--png` draws the map in the grounds'
+  on-screen colours with every flag marked. Baseline 2026-12-21, all but `shore` OUT: grass|sand on 347 tiles along
+  both beaches; the rivers' edges 46% bank (the meadows' river and the valley's, turf to the water); the moor's sand
+  circle with no water (the frost sand stand-in) and the marsh's mud 8+ tiles from water; the countries' borders ruled
+  (x 112, the marsh's sides); grass C* 42 (the lawn), heath 46 (rust), frostgrass 28.
+- **The fix ladder** (cheapest first; Saltmere holds all 12 grounds of `SPLAT_MAX`, and the phone sits near the 80 MB
+  WARN line since T151). A fix names the lowest rung that does it:
+  1. Re-lay grounds the map already has (`gen_world.py`, `town.py`): a band of dirt or heath between turf and sand, mud,
+     sand or scree along a bank, a ragged border for a ruled one. 0 MB.
+  2. Tint in `ground.gdshader` from data it already holds: the shore field (RG8 a tile, tiles from the water line and
+     how open the water is, every water, rivers too) gives a damp, darker band and a contact-shadow lip at a river's
+     edge (the beach's wet band, `"beach"`, opened to any ground there) and straw, salt-burnt turf within ~2 tiles of
+     sand; the slope's vertex colour; a photo re-graded in place (same name, re-run `gen_baked.gd`). 0 MB. A new per-tile
+     byte (moisture, exposure: R8, 256x280, 70 KB) would carry many such tints at once: the most a rule may add.
+  3. Decals the atlas already holds along an edge: reeds, pebbles, tuft, shingle, wrack. 0 MB.
+  4. Heights (`"heights"`, elevation.gd): a river 0.3-0.5 m under its banks shows a lip by its slope shading; a string,
+     0 MB, but Saltmere has none and its sea tiles must stay at 0 m (a card of its own).
+  5. Last, a new ground photo: a 13th ground needs a fourth weight texture and sampler, so it replaces one (~0.17 MB
+     baked, 0.75 MB a run-time RGBA8 layer). A dune-grass or bank photo is a tint of grass or mud first (rung 2).
+

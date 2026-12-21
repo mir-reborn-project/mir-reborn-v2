@@ -55,6 +55,7 @@ owner has the final say.
 | **Weatherby**, the art lead | the look of new world art, against STYLE.md | agent `art-lead` | every draft sheet of art ("Style") |
 | **The Surveyor** | a place's layout from the game camera | agent `surveyor` | every draft of a place, a dungeon floor or a piece set in the world, whether its card names it or not ("Places made for the camera") |
 | **The Quartermaster** | the phone budget: draw calls, texture memory, logic, texture sizes, the web build | script `tools/budget.py` | every CI run (summary page, "Budget"); recorded at the end of every card (below) |
+| **The Geographer** (owner, 2026-12-21) | whether the land could exist: what meets what, banks and shores, causes, ruled borders, the grounds' colour on screen; each fix on the cheapest rung of the ladder (`world.md`) | script `tools/geo_check.py` and agent `geographer` | every draft that lays or changes outdoor ground or water (`gen_world.py`, `town.py`, a ground photo), beside the Surveyor; today's OUT lines are the baseline, so a card is held only to what it adds where it works |
 
 The Quartermaster warns at 80% of a limit (WARN) and when a number moved
 more than 20 draw calls or 5 MB since the last recorded card (GREW); a

@@ -1,0 +1,4 @@
+| 2026-12-21 | Owner request: the Geographer ("a subagent/script that checks if the geography of our terrain can exist in the real world ... without ballooning texture memory") | DONE | ~32 | no CI (tools/ outside tests and .md only) | tools/geo_check.py (beach, bank, shore, causes, straight, colour; --png map in tools/mockups/geo_saltmere.png) and the agent geographer, with a fix ladder in world.md that costs 0 MB before any new ground photo; Saltmere's baseline: all OUT but the sea's shore (grass on sand along both beaches, the rivers 46% bank, grass C* 42). |
+
+Parking lot:
+- The Geographer's baseline on Saltmere (world.md): the beaches' grass on sand, the rivers' turf to the water, the moor's sand circle, the marsh's dry mud, the countries' ruled borders, grass, heath and frostgrass too saturated: fixes for a gate to place, each on the ladder's cheapest rung.

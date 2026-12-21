@@ -14,7 +14,7 @@ A rule's fix comes from the ladder in .claude/rules/world.md ("The Geographer"),
 re-laid, shader tints from per-tile data the shader already holds, existing decals, heights; a new ground photo
 last (Saltmere holds all 12 of SPLAT_MAX). Exit code is always 0 (it lists, never fails). Run from the repo root.
 """
-import argparse, colorsys, os, re, sys
+import argparse, colorsys, json, os, re, sys
 import numpy as np
 from PIL import Image
 
@@ -122,10 +122,20 @@ def load(map_id):
         n = G[max(0, y - 1):y + 2, max(0, x - 1):x + 2].ravel()
         n = n[n >= 0]
         G[y, x] = np.bincount(n).argmax() if n.size else gi[default]
-    # the rock pieces (the headland's tall runs, crags, boulders, the weir): rock for scree and a shore
-    for m in re.finditer(r'Vector2i\((\d+), (\d+)\): "(\w+)"', src.split("const ROCKS := {")[-1]):
+    # the rock pieces (the headland's tall runs, crags, boulders, the weir, T163's cliffs): rock for scree and a shore,
+    # by their footprints (data/props.gd rockfoot_<id>: '#' solid, 's' a stair); a piece with none, its top-left 2x2
+    anchors = open(os.path.join(ROOT, "data/props.gd")).read()
+    feet = {k: v for k, v in re.findall(r'"%s/rockfoot_(\w+)":\s*(\[[^\]]*\])' % theme, anchors)}
+    for m in re.finditer(r'Vector2i\((\d+), (\d+)\): "(\w+)"', src.split("const ROCKS := {")[-1].split("\n}")[0]):
         x, y, piece = int(m[1]), int(m[2]), m[3]
-        if not piece.startswith(("hedge", "rampart")):
+        if piece.startswith(("hedge", "rampart")):
+            continue
+        if piece in feet:
+            fw, fd, mask = json.loads(feet[piece])[:3]
+            for k, c in enumerate(mask):
+                if c in "#s" and y + k // fw < h and x + k % fw < w:
+                    ROCK[y + k // fw, x + k % fw] = True
+        else:
             ROCK[y:y + 2, x:x + 2] |= True
     # T162: the land's heights, if the rows' file has them (elevation.gd's two characters a tile, centimetres)
     HM = None

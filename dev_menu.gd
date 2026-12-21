@@ -24,6 +24,7 @@ var time_note: Label
 var elite_button: Button
 var palette_button: Button
 var god_button: Button
+var outside_button: Button   # T128
 var build_level := 15       # T125: the level Hero -> Build loads at (8 or 15)
 var build_level_button: Button
 var light_box: VBoxContainer
@@ -285,6 +286,12 @@ func cycle_palette() -> void:
 	palette_button.text = "Palette: " + ["off", "on", "on + dither"][g.inv.palette]
 
 
+# T128: how strongly the town shows round a room (outside_view.gd).
+func cycle_outside() -> void:
+	g.outside.alpha = 0.2 if g.outside.alpha > 0.75 else snappedf(g.outside.alpha + 0.1, 0.1)
+	outside_button.text = "Outside %.1f" % g.outside.alpha
+
+
 func level_change(d: int) -> void:
 	g.inv.level = clampi(g.inv.level + d, 1, g.Inventory.LEVEL_MAX)
 	g.inv.xp = 0
@@ -335,6 +342,7 @@ func _build_lights() -> void:
 	grid.add_child(top)
 	for e: Array in [["Add light here", add_light], ["Add fire here", add_fire], ["Copy", copy_lights]]:
 		_cell(top, e[0], e[1])
+	outside_button = _cell(top, "Outside %.1f" % g.outside.alpha, cycle_outside)   # T128
 	copy_text = TextEdit.new()
 	copy_text.editable = false
 	copy_text.custom_minimum_size = Vector2(0, 90)

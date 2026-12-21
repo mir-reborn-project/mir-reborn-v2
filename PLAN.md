@@ -23,17 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (#282, T164 the Geographer's fixes) has a green CI check
-  (run 617 was green), then merge it (never merge a red one). Its draft is `tools/mockups/t164_draft.png` (before left,
-  after right): heath brown, not rust; grass and frost grass muted; a dune band between grass and sand; the river banks
-  mud; the ruled borders jogged. The Geographer's script now passes all but `straight`, which is left on 9 runs: 7 at the
-  sea's edge (T163's cliff line and the town's landing and island) and the Downs' narrow burn. One open point for you:
-  with mud banks, that 1-tile burn reads darker under the trees. PR #277 (T162) is still open: close it without merging
-  (T162 is HELD, folded into T166).
-- **Model:** Sonnet
+- **Before starting:** check that this session's pull request (#283, T128 the town seen from inside) has a green CI
+  check (run 619 was green), then merge it (never merge a red one). Walk into a few buildings: the town round the room
+  is dimmed to 0.4; if that reads too strong or faint, Dev → Lights → Outside changes it (tell the next session the
+  number).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T128 The town seen from inside (the town round a building drawn still and dimmed round its room). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T131 Bones with their own arms (the Bones' three arms and worn grave goods, DPS within 5%). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -250,7 +247,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 
 Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 
-- [ ] **T128** The town seen from inside
+- [x] **T128** The town seen from inside
 - [ ] **T131** Bones with their own arms
 - [ ] **T130** Press Gang: the crew turn the dead
 - [ ] **T129** The trade road, its patrols and the barracks

@@ -23,14 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that pull request #285 (T167, the rooms' walls) has a green CI check (run 626 was green),
-  then merge it (never merge a red one). Its draft is `tools/mockups/t167_draft.png`: each building's walls as thick as
-  what it is built of. If a wall is wrong, tell the next session which building and thinner or thicker: it is one
-  number each in `data/interiors.gd` `WALLS`.
+- **Before starting:** check that this session's pull request (T168) has a green CI check, then merge it (never merge a
+  red one). Then do the same for pull request #287 (T131, the Bones' arms), which its own session opened; if GitHub says
+  it conflicts after T168, ask that session to merge `main` into it. Two things from T168: the town's houses are not solid
+  (the hero can walk into a cottage; older than T168, in the Parking lot: say "fix the walkable houses" for a fix
+  session), and each dungeon's first way out now shows nothing (nothing is built there).
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T168 No markers at the entrances (the ring, the floating name and the coloured light gone from every way in, a tap on the door walks in). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T130 Press Gang: the crew turn the dead (with a talent the crew's kills rise as slow, fading turned dead, capped so a gauntlet goes and a floor doesn't). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -247,7 +248,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 ### The Joiner's fixes (owner request, 2026-12-21)
 
 - [x] **T167** Room walls thinner than a tile
-- [ ] **T168** No markers at the entrances
+- [x] **T168** No markers at the entrances
 
 ### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
 

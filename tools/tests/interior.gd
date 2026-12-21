@@ -2,7 +2,7 @@
 # to the far corner of the back room, and the doorway portal returns the hero to Saltmere in front
 # of the inn door (and the door portal leads in). T89: both L-shaped townhouses are walked into and out
 # of through their moved doors, and a hero on a notch tile has no slice of the house faded or in front of him. T100b: the
-# lighthouse, from the boat's landing in, up its stair to the light room, down through the hatch and out.
+# lighthouse, from the boat's landing in, up its stair to the light room, down through the hatch and out. T168: a tap on a door or a room's doorway targets it.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 extends SceneTree
 const TOWN := preload("res://data/maps.gd").TOWN    # T65: Saltmere is a province; its town stands at TOWN
@@ -50,6 +50,9 @@ func _process(delta: float) -> bool:
 	var l_ok := l_house_checks()
 	print("PASS interior L houses" if l_ok else "FAIL interior L houses")
 	all_ok = all_ok and l_ok
+	var tap_ok := tap_checks()
+	print("PASS interior door taps" if tap_ok else "FAIL interior door taps")
+	all_ok = all_ok and tap_ok
 	var lamp_ok := door_lamp_checks()
 	print("PASS interior door lamps" if lamp_ok else "FAIL interior door lamps")
 	all_ok = all_ok and lamp_ok
@@ -162,6 +165,35 @@ func l_house_checks() -> bool:
 		print("%s: in from %s %s, out %s, notch tiles %d, none faded or in front %s" % [id, e["step"], inside, out, tried, notch_ok])
 		all_ok = all_ok and good
 	return all_ok
+
+
+# T168: from three tiles off, a tap on the Netmender's door (40 px up its face) sends the hero to its step, and a tap on
+# the room's doorway to the doorway's tile; a tap on the floor behind the doorway stays where it was tapped.
+func tap_checks() -> bool:
+	var e: Dictionary = Interiors.LIST["cottage_west"]
+	g.load_map("saltmere", "S")
+	var step: Vector2i = e["step"]
+	var door := tap_from(step + Vector2i(0, 3), g.grid_to_screen(Vector2(step)) + Vector2(24, -56))
+	g.load_map("cottage_west", "S")
+	var exit_tile := Vector2i(-1, -1)
+	for p: Dictionary in g.portals:
+		if p["to"] == "saltmere":
+			exit_tile = p["tile"]
+	var from := exit_tile + Vector2i(0, -3)
+	var doorway := tap_from(from, g.grid_to_screen(Vector2(exit_tile)) + Vector2(24, -24))
+	var behind := exit_tile + Vector2i(0, -1)
+	var floor_tap := tap_from(from, g.grid_to_screen(Vector2(behind)))
+	print("tap on the door: %s (step %s), on the doorway: %s (%s), on the floor behind it: %s (%s)" % [door, step, doorway, exit_tile, floor_tap, behind])
+	return door == step and doorway == exit_tile and floor_tap == behind
+
+
+# The target a tap at the world point `at` sets (main.gd tap_world) with the hero on `tile`.
+func tap_from(tile: Vector2i, at: Vector2) -> Vector2i:
+	g.player = tile
+	g.draw_grid = Vector2(tile)
+	g.target = tile
+	g.tap_world(at)
+	return g.target
 
 
 # T90: Saltmere has four door lamps (T116 the mill's the fourth), each within 150 px of its house's door tile; at midnight with the hero on

@@ -36,7 +36,7 @@ paths:
   counted.
 - `centre`: Saltmere's 745 trees, bushes and stones (`world.gd` `build_prop`).
 - `marks`: the tap target's yellow diamond, the boss's cast tiles, the strike flash. They tell the player something;
-  whether they stay is the owner's choice.
+  whether they stay is the owner's choice. The door markers go (T168; owner: "No glow, no hint at entrance").
 - `even`: none.
 - Seen only in shots (the agent's first review, 2026-12-21: REVISE): in the rooms, timber posts and windows on one beat
   and the same pale stone in the wall tops every ~3 tiles; the rampart's bank ruler-straight at its foot, its mossy caps

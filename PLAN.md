@@ -247,6 +247,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 ### The Joiner's fixes (owner request, 2026-12-21)
 
 - [ ] **T167** Room walls thinner than a tile
+- [ ] **T168** No markers at the entrances
 
 ### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
 

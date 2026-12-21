@@ -25,5 +25,9 @@ card, T104b's beach and the four ideas' trade road included: what is laid on the
 - **Reviewers.** Each draft of land goes to the Surveyor (layout from the camera) and the Geographer (could it
   exist: `tools/geo_check.py`, the agent `geographer`) before the owner; art to Weatherby. Once each, as
   `plan/art.md` says.
+- **The land first** (owner, 2026-12-21: "Lets work out a good base to put all of our set pieces on rather than retrofit
+  upgrades into a grid like map"): T166 rebuilds Saltmere on `tools/province_base.py`'s base (one valley between the
+  Downs and Ember's heath, every river from a real source, the set pieces on sites the land gives them) and writes its
+  heights; T162 (heights on the banded land) is folded into it and HELD.
 - **Parked still (v0.2):** Ember's heath as tin-mining country (engine houses, spoil, adits: new building
   kinds), the dungeons' falls.

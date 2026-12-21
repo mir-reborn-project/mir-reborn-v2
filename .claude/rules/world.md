@@ -153,7 +153,7 @@ here, not to CLAUDE.md.
      byte (moisture, exposure: R8, 256x280, 70 KB) would carry many such tints at once: the most a rule may add.
   3. Decals the atlas already holds along an edge: reeds, pebbles, tuft, shingle, wrack. 0 MB.
   4. Heights (`"heights"`, elevation.gd): a river 0.3-0.5 m under its banks shows a lip by its slope shading; a string,
-     0 MB, but Saltmere has none and its sea tiles must stay at 0 m (a card of its own).
+     0 MB; Saltmere gets them at T162 (its sea tiles stay at 0 m).
   5. Last, a new ground photo: a 13th ground needs a fourth weight texture and sampler, so it replaces one (~0.17 MB
      baked, 0.75 MB a run-time RGBA8 layer). A dune-grass or bank photo is a tint of grass or mud first (rung 2).
 

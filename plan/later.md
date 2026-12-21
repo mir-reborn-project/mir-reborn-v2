@@ -131,7 +131,8 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
 **v0.2 and later** (not before v0.1 is done):
 
 - Heights and a north-Cornish coast for the province (owner requests,
-  2026-12-04; Gate 13d: "Bring in, park the rest"; Gate 16, of the
+  2026-12-04; brought into v0.1 on 2026-12-21 as T161–T164, all but the
+  dungeons' falls and the tin-mining country, which stay here; Gate 13d: "Bring in, park the rest"; Gate 16, of the
   dungeons: "Including topology later will vastly improve the feel aslo.
   Moving down towards next doorway": T147 tested the Deep Runs falling 5 m to
   their way down; the walls stepped down the ramps but the fall itself barely showed, ~2 px a tile; Gate 16b:
@@ -156,13 +157,6 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   the tall faces, soft dark patches from `elevation.gd`'s shade on steep
   ground (a softer floor than 0.3 changes `gym_hills` too); rendered
   shadows fall on flat ground; the rock kit sits on flat pads only.
-- The Geographer's fixes (owner, 2026-12-21: after the 3D look, the heights above): Saltmere's baseline OUT
-  lines (`tools/geo_check.py`, `tools/mockups/geo_saltmere.png`; `world.md`, "The Geographer"): green turf
-  against sand on both beaches, the rivers' turf to the water (46% bank), the moor's sand circle and the
-  marsh's mud far from water, the countries' ruled borders, grass (the lawn), heath and frostgrass too
-  saturated on screen. Heights remake the shore and give a river its lip, so the fixes come after them, each
-  on the ladder's cheapest rung (0 MB before a new ground photo); only the colours do not wait on heights (a
-  photo re-graded in place).
 - A coastal road (owner, after Gate 6): the world follows a road along
   the coast, zone to zone (separate maps joined by edge portals, as the
   dungeons are, so phone memory stays flat). A larger, more built-up

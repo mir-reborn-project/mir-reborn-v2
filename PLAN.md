@@ -28,11 +28,13 @@ and the mechanical steps became a script):
   594 too, so all 32 tests were run locally (all pass). Once billing is fixed, re-run the workflow on this session's pull
   request (T116, the mill) and merge it when its CI check is green (never merge a red one). The mill, its weir and its
   millstone are kept as the owner passed them on draft 3 (filed HELD: the art lead sent draft 1 back and draft 2 went to
-  the owner unreviewed again); T116 ran ~125 calls of 80.
+  the owner unreviewed again); T116 ran ~125 calls of 80. Then merge PR #273 (the Geographer and the heights' cards;
+  only `.md` and `tools/` outside the tests, so no check): it puts T161-T164 at the head of the queue (owner,
+  2026-12-21), before T104b, so the session below can start.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T104b The wrecks' sand, blended into the ground (the wrecks' sand blended into the ground, the tiles under the hulls solid). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T161 Heights' open points, fixed on the test maps (the heights' open points fixed on the test maps: no void at a raised edge, steep faces not stretched, pieces on pads). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -226,6 +228,15 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 - [x] **T157** Salt Charm's power move: a Catherine wheel of salt
 - [x] **T158** Cleave's power move: marks that linger
 
+### The land's heights (owner, 2026-12-21: "Bring the 3d task next. It risks having to re-do all the other stuff.")
+
+Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
+
+- [ ] **T161** Heights' open points, fixed on the test maps
+- [ ] **T162** Saltmere's heights
+- [ ] **T163** A north-Cornish coast
+- [ ] **T164** The Geographer's fixes
+
 ### The river valley and the mill (owner request, 2026-12-04)
 
 Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
@@ -248,4 +259,4 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 
 - [ ] **T159** The power aura: a rim of the power colour on the hero
 - [ ] **T160** The power trails: burnt steps, crimson lightning, brine and salt
-- [ ] **GATE 17** the owner plays the river valley, the mill, the four ideas and the power aura
+- [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura

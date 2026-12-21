@@ -1328,6 +1328,10 @@ if GAME:
         boxes += [("mouth " + v, (k[0], k[1], k[0] + feet_[v][0] - 1, k[1] + feet_[v][1] - 1)) for k, v in own]
     if wb:
         setpad([(x, y) for y in range(wy0 - 1, wy0 + wd + 1) for x in range(wx0 - 1, wx0 + ww + 1)], up_l)
+        for y in range(wy0 - 1, wy0 + wd + 1):            # (its pad leaves no lip: dirt where turf met the water there,
+            for x in range(wx0 - 1, wx0 + ww + 1):        # the Geographer, draft 1)
+                if big[y][x] == "." and any((x + a, y + b) in water for a, b in nb8):
+                    big[y][x] = ","
         boxes.append(("weir", (wx0, wy0, wx0 + ww - 1, wy0 + wd - 1)))
     mb = (YARD[0], MILL[1] - 1, YARD[2], YARD[3])
     hp = H[MILLC[1]][MILLC[0]]

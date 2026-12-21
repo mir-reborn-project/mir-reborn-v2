@@ -49,6 +49,7 @@ Since Gate 16b:
 - T166: check_pads lists Saltmere's ~1,365 crag blocks (a face is uneven by nature); every rendered piece is on a pad. Count blocks out of it, or the faces become skirts and rock pieces (T163).
 - T166: PR #277 (T162, heights on the banded land) is HELD and folded into T166: close it unmerged.
 - T163 (run 615): the town plaza and night plaza WARN at ~80 MB on a phone, unchanged from T166; the coast moved draw calls by -6 to +3.
+- fetch_textures.py's grass, heath and frostgrass tints are the old grade: re-running it undoes T164's re-grade (world.md)
 
 ## Log
 
@@ -56,6 +57,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-21 | T164 The Geographer's fixes | DONE | ~54 of 50 | run 617 green | geo_check beach, bank, causes, colour now PASS (straight OUT on 9: 7 at the sea's edge, T163's cliff line and the town's landing and island, 2 the Downs' 1-2 wide burn, whose jog the Geographer sent back); Weatherby PASS on the re-graded grass, heath, frostgrass; the Geographer REVISE on draft 1 (no bank widened in draft 2); owner to judge the draft |
 | 2026-12-21 | T163 A north-Cornish coast | STOPPED | ~110 of 80 | CI run 615 green | Draft 1 used the card's 80-call budget (about 100 calls); the Surveyor and the Geographer both answered REVISE, and the draft-2 fixes (a jogged east cliff with rubble, a scree fringe on the tops, a knoll and clitter under the east tor, the path down to the West Burn read clearly, no rust heath round the wrecks) are left for the gate to resize. Four chains of shore faces (32 pieces) with the land rising from their tops, tors, stacks and a path down to the West Burn's cove, wreck beaches kept to the coves' low ground (BEACH_H 2.5); departures: geo_check.py reads rock footprints and tools/tests/t163_shots.gd was added. |
 | 2026-12-21 | T166 Saltmere's base: the land first | DONE | ~82 of 90 | run 613 green | Saltmere rebuilt on province_base.py's base with its heights written (0-62 m, every piece on a flat pad, no fold), the mouths, mill and landmarks on their sites, banks 99%; Surveyor and Geographer REVISE on draft 1, fixed in draft 2 (tools/mockups/t166_draft.png). |
 | 2026-12-21 | Owner request: the province's base (planning) | DONE | ~45 | No check (plans, cards and tools/ only) | The Geographer judged the whole map (REVISE: ruled bands, sourceless rivers, the mill at its stream's source), tools/province_base.py draws Saltmere land first from its proposal (PASS as a base), and T166 rebuilds the province on it with its heights, T162 HELD into it. |

@@ -1091,6 +1091,71 @@ if GAME:
     for x, y in coast:
         big[y][x] = "_"
     print("coast: %d tiles of grass by the sea now sand" % len(coast))
+    # T104b: each wreck lies on a wide beach at the water's edge (owner, draft 1: "Extend the sand so the beach area is much
+    # larger... Boat cant shipwreck on an area that isnt regularly underwater. Its almost on the grass"): the coast's sand
+    # (above) runs deeper round her, ~11 tiles inland at her, tapering along the shore back to the coast's own, its top
+    # ragged, so ground.gdshader's borders run it into the grass as they do everywhere (the ship's sprite keeps only its
+    # wet sand against the hull). Under her hull the seaward half is sea (she lies in the swash) and the landward half
+    # ']' (sand, not walkable: data/maps.gd), so no one walks through her. The hull's plan is render_props3d.py
+    # build_ship's (12 m by 3.8 m, turned -30 degrees, heeled 14 degrees away from the camera, its top ~0.4 m further
+    # out on the far side); seen from the render's camera grid +x lies at world -45 degrees and +y at -135, a tile ~1.05 m.
+    tile_m = 96 / (2 ** 0.5 * 88 / (1.83 * math.cos(math.asin(64 / 96))))
+    wrng = random.Random(1104)
+
+    def ship_local(dx, dy):
+        wx, wy = (dx - dy) * tile_m / 2 ** 0.5, (-dx - dy) * tile_m / 2 ** 0.5
+        a = math.radians(30)
+        return wx * math.cos(a) - wy * math.sin(a), wx * math.sin(a) + wy * math.cos(a)
+
+    def under_hull(dx, dy, pad=0.2):
+        """None, or which side of her keel the tile lies: 'sea' (local -y, toward the camera and the water) or 'land'."""
+        lx, ly = ship_local(dx, dy)
+        u = (abs(lx) - pad) / 6.0
+        if u >= 1:
+            return None
+        half = 1.9 * max(0.0, 1 - max(0.0, u) ** 2.4) ** 0.55
+        if not -half - pad <= ly <= half + 0.4 + pad:
+            return None
+        return "sea" if ly < -0.3 * half else "land"
+
+    BEACH_R, BEACH_DEEP = 24, 10.0      # how far along the shore the beach widens either side of her; how much deeper at her
+    for n, zx, zy in LM:
+        if not n.startswith(("Wreck", "Last light")) or big[zy][zx] != "Z":
+            continue
+        ph = [wrng.uniform(0, math.tau) for _ in range(3)]
+        box = [(zx + dx, zy + dy) for dy in range(-BEACH_R, BEACH_R + 1) for dx in range(-BEACH_R, BEACH_R + 1)
+               if 0 <= zx + dx < PN and 0 <= zy + dy < PH]
+        d_sea = {t: 0 for t in box if t in sea}
+        todo = list(d_sea)
+        while todo:                          # tiles from the sea (8 neighbours), inside the box
+            nxt = []
+            for cx, cy in todo:
+                for i in (-1, 0, 1):
+                    for j in (-1, 0, 1):
+                        t = (cx + i, cy + j)
+                        if t not in d_sea and abs(t[0] - zx) <= BEACH_R and abs(t[1] - zy) <= BEACH_R and \
+                                0 <= t[0] < PN and 0 <= t[1] < PH:
+                            d_sea[t] = d_sea[(cx, cy)] + 1
+                            nxt.append(t)
+            todo = nxt
+        laid = 0
+        for x, y in box:
+            along = abs((x - zx) - (y - zy)) / 2 ** 0.5        # along the shore (it runs across the screen here)
+            taper = max(0.0, 1 - (along / BEACH_R) ** 2)
+            rag = 0.5 + 0.5 * math.sin(along * 0.45 + ph[0]) * math.sin(along * 0.17 + ph[1])
+            deep = 1 + BEACH_DEEP * taper * (0.75 + 0.5 * rag) + wrng.uniform(-0.7, 0.7)
+            if d_sea.get((x, y), 99) <= deep and big[y][x] in ".%-&TPbj!{":
+                big[y][x] = "_"
+                laid += 1
+        hull = {"sea": 0, "land": 0}
+        for dy in range(-8, 9):
+            for dx in range(-8, 9):
+                side = under_hull(dx, dy)
+                if side and (dx, dy) != (0, 0) and 0 <= zx + dx < PN and 0 <= zy + dy < PH:
+                    big[zy + dy][zx + dx] = "~" if side == "sea" else "]"
+                    hull[side] += 1
+        print("%s (%d, %d): %d tiles of beach laid; under her hull %d tiles of sea, %d of sand" %
+              (n, zx, zy, laid, hull["sea"], hull["land"]))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
     okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd09;")

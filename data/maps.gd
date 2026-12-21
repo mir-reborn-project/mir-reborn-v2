@@ -57,6 +57,8 @@
 #   "tide_line"     T96: {"ground": [grounds], "kinds": [decal kinds], "share":
 #                   decals per tile, "at": tiles inland of the water line}: wrack
 #                   and shingle along the top of the wet band.
+#   "beach_edge"    T104b: {"ground", "next_to": [grounds], "reach": tiles, "share", "kinds", "not_in": [Rect2i]}:
+#                   decals on the ground where it meets next_to, "share" a tile at the edge thinning to none "reach" out.
 #   "start_view"    tile the camera looks at while the start screen is up (Saltmere: the
 #                   north-east wood); without it the view sits on screen (0, 0)
 #   "wildlife"      {NPC kind: [tiles]}: the wood's animals (stag, hind, boar, hare, rook), placed
@@ -122,8 +124,9 @@ const MAPS := {
 			"%": "heath", "&": "mud", "$": "scree", "*": "burnt", "-": "frostgrass",
 			# T107c: the hills' tops behind the dungeons' mouths (gen_world.py MOUTHS): the land's own ground, not walkable
 			"'": "heath", "}": "frostgrass",
+			"]": "sand",     # T104b: the sand under the wrecks' hulls (gen_world.py), not walkable
 		},
-		"impassable_ground": ["~", "'", "}"],
+		"impassable_ground": ["~", "'", "}", "]"],
 		"ground_span": {"grass": 1.9, "dirt": 1.24, "cobble": 1.43, "sand": 3.0, "soil": 1.9, "planks": 1.9, "water": 8.0,
 			"heath": 1.9, "mud": 1.9, "scree": 1.9, "burnt": 1.9, "frostgrass": 1.9},
 		"splat": {
@@ -140,6 +143,9 @@ const MAPS := {
 		"shore_steep": [Rect2i(Vector2i(56, 72) + TOWN, Vector2i(6, 15)), Rect2i(Vector2i(56, 67) + TOWN, Vector2i(22, 6))],
 		# T96: wrack and shingle along the top of the wet band, "at" tiles inland of the water line
 		"tide_line": {"ground": ["sand"], "kinds": ["wrack", "wrack", "shingle"], "share": 1.1, "at": 1.05},
+		# T104b: tufts and rushes where the beach meets the grass (world.gd beach_edge), outside the town
+		"beach_edge": {"ground": ["sand"], "next_to": ["grass", "heath", "frostgrass"], "reach": 3, "share": 2.2,
+			"kinds": ["tuft", "tuft", "tuft", "reeds", "reeds", "grass", "weeds"], "not_in": [Rect2i(TOWN, Vector2i(80, 104))]},
 		"start_view": Vector2i(71, 10) + TOWN,
 		# T58: the wood's animals, placed by spawn_wildlife (NPC_TYPES kinds with "wild": true)
 		"wildlife": {

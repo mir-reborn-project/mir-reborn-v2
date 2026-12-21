@@ -23,9 +23,12 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's second pull request (T161's faces softened, at your word) has a green CI
-  check, then merge it (never merge a red one). Its sheet `tools/mockups/t161_draft.png` (draft 3) shows the cliff faces
-  as soft wavy strata, no teeth.
+- **Before starting:** check that this session's pull request (T104b, the wrecks' beaches, done before T162 at the owner's
+  word) has a green CI check, then merge it (never merge a red one). The wrecks now lie at the water's edge on wide beaches
+  (`gen_world.py`: the beach widened round each, sea under each hull's seaward half, `]` solid sand under the rest), and a band
+  of the game's own tufts and rushes runs where any beach meets the grass outside the town (owner, draft 3: "Much better, can
+  go for more scope down the line": a rendered set of shore plants is a Parking lot line). T162's heights keep those beaches
+  at 0 m beside the sea.
 - **Model:** top model
 - **Paste this as the first message:**
 
@@ -239,7 +242,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 - [x] **T151** Room in Saltmere for the valley and the mill
 - [x] **T115** The river valley
 - [x] **T116** The mill
-- [ ] **T104b** The wrecks' sand, blended into the ground
+- [x] **T104b** The wrecks' sand, blended into the ground
 
 ### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
 

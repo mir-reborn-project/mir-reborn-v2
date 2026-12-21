@@ -124,6 +124,48 @@ func _process(delta: float) -> bool:
 	return false
 
 
+# T159: the ready aura. None at four stacks; at five the ghost wears the class's ramp; gone within 0.3 s of the power
+# move, a stack lost and a map loaded; hidden while the hero is (Cinder Step's ash).
+func aura_step(secs: float) -> void:
+	for i in roundi(secs * 60.0):
+		g.fx.tick(1.0 / 60.0)
+func aura_checks() -> void:
+	var cases := [["sellsword", "cleave", "fury"], ["ashcaller", "firebolt", "cinders"], ["saltbinder", "salt_charm", "tithe"]]
+	for c: Array in cases:
+		g.inv.hero_class = c[0]
+		g.talents.ranks.clear()
+		g.skills.forget()
+		g.skills.teach([c[1]])
+		g.skills.mark(c[1])
+		g.abilities.clear()
+		g.abilities.power = 4
+		aura_step(0.3)
+		check(g.fx.aura.is_empty(), "%s: no aura at four stacks" % c[0])
+		g.abilities.power = 5
+		aura_step(0.1)
+		var mat: ShaderMaterial = null if g.fx.aura.is_empty() else (g.fx.aura["ghost"] as Sprite2D).material
+		check(mat != null and mat.get_shader_parameter("c1") == g.fx.POWER[c[2]]["cols"][1], "%s: at five the aura in the %s ramp" % [c[0], c[2]])
+		g.hero.self_modulate.a = 0.0
+		aura_step(0.05)
+		check(not g.fx.aura.is_empty() and not (g.fx.aura["ghost"] as Sprite2D).visible, "%s: hidden while he is" % c[0])
+		g.hero.self_modulate.a = 1.0
+		cast_dmg(c[1])
+		aura_step(0.3)
+		check(g.fx.aura.is_empty(), "%s: gone once the power move is cast" % c[0])
+		g.abilities.power = 5
+		aura_step(0.1)
+		g.abilities.power_idle = g.abilities.POWER_HOLD
+		g.abilities.tick(0.01)
+		aura_step(0.3)
+		check(g.abilities.power == 4 and g.fx.aura.is_empty(), "%s: gone when a stack is lost" % c[0])
+		g.strikes_due.clear()
+	g.abilities.power = 5
+	aura_step(0.1)
+	g.load_map("saltmere", "S")
+	aura_step(0.3)
+	check(g.fx.aura.is_empty(), "gone on a map load")
+
+
 func later_checks() -> void:
 	var both := 100000 - int(foe["hp"])
 	check(both > first, "the second strike hits the same foe (%d then %d)" % [first, both - first])
@@ -148,6 +190,7 @@ func later_checks() -> void:
 	kill_one()
 	g.respawn_hero()
 	check(g.abilities.power == 0, "death resets the stacks")
+	aura_checks()
 	if fails.is_empty():
 		print("PASS power")
 		quit(0)

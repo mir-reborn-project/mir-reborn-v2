@@ -177,6 +177,87 @@ void fragment() {
 	}
 }
 """
+# T159: the ready aura, a ghost of the hero's frame (additive, in `glow`): a thin rim inside his outline and a fainter
+# halo outside it, from the alpha of neighbouring texels (the frames are 1x, so a texel is a game px; vec4 taps, no
+# arrays: phone WebGL), its colour the class's ramp read at `heat_in` on the rim and `heat_out` in the halo. `style`:
+# 0 Fury's flicker, 1 Cinders' licking flame, 2 Tithe's tide and salt glitter. The quad grows by PAD round the frame.
+const AURA_CODE := """shader_type canvas_item;
+render_mode blend_add;
+uniform sampler2D noise : filter_linear, repeat_enable;
+uniform vec4 frame_uv = vec4(0.0, 0.0, 1.0, 1.0);   // the frame's corners in the sheet: x0, y0, x1, y1
+uniform float pad = 9.0;
+uniform float style = 0.0;
+uniform float amount = 0.35;
+uniform float time = 0.0;
+uniform float heat_in = 0.6;
+uniform float heat_out = 0.3;
+uniform vec4 at = vec4(0.0, 0.32, 0.58, 0.95);
+uniform float at5 = 1.35;
+uniform vec3 c0 = vec3(0.0);
+uniform vec3 c1 = vec3(0.0);
+uniform vec3 c2 = vec3(0.0);
+uniform vec3 c3 = vec3(0.0);
+uniform vec3 c4 = vec3(0.0);
+varying vec2 lp;
+void vertex() {
+	vec2 s = sign(UV - (frame_uv.xy + frame_uv.zw) * 0.5);
+	VERTEX += s * pad;
+	UV += s * pad * TEXTURE_PIXEL_SIZE;
+	lp = VERTEX;
+}
+vec3 ramp(float i) {
+	vec3 c = c0;
+	c = mix(c, c1, clamp((i - at.x) / max(at.y - at.x, 1e-4), 0.0, 1.0));
+	c = mix(c, c2, clamp((i - at.y) / max(at.z - at.y, 1e-4), 0.0, 1.0));
+	c = mix(c, c3, clamp((i - at.z) / max(at.w - at.z, 1e-4), 0.0, 1.0));
+	c = mix(c, c4, clamp((i - at.w) / max(at5 - at.w, 1e-4), 0.0, 1.0));
+	return c;
+}
+float body(sampler2D tex, vec2 uv) {   // the frame's alpha, nothing outside it (the sheet's next frame)
+	vec2 inside = step(frame_uv.xy, uv) * step(uv, frame_uv.zw);
+	return texture(tex, uv).a * inside.x * inside.y;
+}
+vec4 cross_taps(sampler2D tex, vec2 uv, vec2 d) {
+	return vec4(body(tex, uv + vec2(d.x, 0.0)), body(tex, uv - vec2(d.x, 0.0)),
+		body(tex, uv + vec2(0.0, d.y)), body(tex, uv - vec2(0.0, d.y)));
+}
+float most(vec4 v) { return max(max(v.x, v.y), max(v.z, v.w)); }
+void fragment() {
+	vec2 px = TEXTURE_PIXEL_SIZE;
+	float a = body(TEXTURE, UV);
+	vec4 near = cross_taps(TEXTURE, UV, px * 2.0);
+	float rim = a * (1.0 - min(min(near.x, near.y), min(near.z, near.w)));
+	vec4 diag = vec4(body(TEXTURE, UV + px * 2.5), body(TEXTURE, UV - px * 2.5),
+		body(TEXTURE, UV + px * vec2(2.5, -2.5)), body(TEXTURE, UV + px * vec2(-2.5, 2.5)));
+	float halo = (1.0 - a) * (0.55 * max(most(near), most(diag)) + 0.35 * most(cross_taps(TEXTURE, UV, px * 4.0)));
+	float k = 1.0;
+	float spark = 0.0;
+	if (style < 0.5) {          // Fury: steady, a quick irregular flicker like a live current
+		float n = texture(noise, vec2(floor(time * 16.0) * 0.137, lp.y / 90.0)).r;
+		k = 0.8 + 0.8 * smoothstep(0.55, 0.8, n);
+	} else if (style < 1.5) {   // Cinders: the rim licks upward, past the halo
+		float n = texture(noise, vec2(lp.x / 40.0, lp.y / 56.0 + time * 0.55)).r;
+		float lick = smoothstep(0.35, 0.75, n);
+		float tongue = (1.0 - a) * body(TEXTURE, UV + vec2(0.0, px.y * (2.0 + 6.0 * lick))) * lick;
+		halo = max(halo, tongue * 0.8);
+		k = 0.7 + 0.6 * lick;
+	} else {                    // Tithe: a slow tide drifting down, salt light glittering in it
+		float n = texture(noise, vec2(lp.x / 90.0, lp.y / 80.0 - time * 0.22)).r;
+		k = 0.55 + 0.9 * smoothstep(0.3, 0.7, n);
+		vec2 g = mod(floor((lp - vec2(0.0, time * 5.0)) / 2.0), 61.0);
+		float h = fract(sin(dot(g, vec2(12.9898, 78.233)) + floor(time * 4.0 + g.x * 0.31) * 1.7) * 437.585);
+		spark = step(0.93, h) * rim;
+	}
+	float shape = clamp(rim + halo * 0.7, 0.0, 1.0);
+	float heat = mix(heat_out, heat_in, rim);
+	vec3 col = mix(ramp(heat), vec3(0.9, 0.96, 1.0), spark);
+	COLOR = vec4(col, clamp(shape * k * amount + spark * amount * 1.6, 0.0, 1.0));
+}
+"""
+const AURA_STYLE := {"fury": 0.0, "cinders": 1.0, "tithe": 2.0}
+const AURA_HEAT := {"fury": Vector2(0.55, 0.3), "cinders": Vector2(0.85, 0.28), "tithe": Vector2(0.8, 0.45)}   # rim, halo
+const AURA_SPARK := {"fury": CRIMSON, "cinders": EMBER, "tithe": DEEP}   # the flare's colour, before the ramp
+const AURA_PERIOD := 1.6
 const FLAT := 2.0 / 3.0          # the floor's squash (a 96 x 64 tile)
 const TX := 68.0                 # one tile's radius on screen, as the mock-ups measure it
 # Colours (EFFECTS.md section 6): each class's body, its runes, and its power move one step further.
@@ -217,6 +298,8 @@ var statuses := {}               # T127: a foe's sprite id -> status kind -> {a 
 var coat_shaders := {}
 var ward: Node2D                  # Hagstone's sigil over the hero while the barrier holds
 var mote_live := 0
+var aura_shader: Shader
+var aura := {}                   # T159: {ghost, power, k (presence), t, next (the class's motion), a (shown alpha)}
 
 
 func setup(g) -> void:
@@ -316,6 +399,8 @@ func light(pos: Vector2, r: float, s: float, col: Color, t: float) -> void:
 func add_lights(add: Callable) -> void:
 	for l: Dictionary in lights:
 		add.call(l["pos"], l["r"], l["s"] * (1.0 - l["t"] / l["life"]), l["col"])
+	if not aura.is_empty() and (aura["ghost"] as Sprite2D).visible:   # T159: a faint light at his feet, on a dark floor
+		add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -6), 90.0, 0.55 * float(aura["a"]), POWER[aura["power"]]["light"])
 	if buffs.has("brine"):   # the drops of brine catch a faint cold light, so they read in the dark
 		add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -40), 120.0, 0.45, TEAL)
 	for m: Dictionary in game.monsters:   # Marsh Rot: a faint sickly glow on the rotting foe
@@ -1461,6 +1546,7 @@ func hands(m: Dictionary) -> void:
 func tick(delta: float) -> void:
 	tick_marks(delta)
 	tick_statuses(delta)
+	tick_aura(delta)
 	for l: Dictionary in lights:
 		l["t"] += delta
 	lights = lights.filter(func(l): return l["t"] < l["life"])
@@ -1627,6 +1713,126 @@ func build_buff(kind: String, emp: bool) -> Node2D:
 				parts["front"] = salt
 	root.set_meta("parts", parts)
 	return root
+
+
+# ---------------------------------------------------------------- T159: the power move is ready
+# The power's ramp while the power move is ready (the stacks full, an ability marked, the hero alive), else "".
+func aura_ready() -> String:
+	var id: String = game.skills.marked_id()
+	if game.hero_dead or id == "" or game.abilities.power < int(game.class_data()["power_max"]):
+		return ""
+	return POWER_OF.get(id, "")
+
+
+func aura_ghost(p: String) -> Sprite2D:
+	if aura_shader == null:
+		aura_shader = Shader.new()
+		aura_shader.code = AURA_CODE
+	made += 1
+	var g := Sprite2D.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = aura_shader
+	var at: Array = POWER[p]["at"]
+	mat.set_shader_parameter("noise", NOISE)
+	mat.set_shader_parameter("style", AURA_STYLE[p])
+	mat.set_shader_parameter("heat_in", AURA_HEAT[p].x)
+	mat.set_shader_parameter("heat_out", AURA_HEAT[p].y)
+	mat.set_shader_parameter("at", Vector4(at[0], at[1], at[2], at[3]))
+	mat.set_shader_parameter("at5", at[4])
+	for k in 5:
+		mat.set_shader_parameter("c%d" % k, POWER[p]["cols"][k])
+	g.material = mat
+	glow.add_child(g)
+	return g
+
+
+func tick_aura(delta: float) -> void:
+	var p := aura_ready()
+	if not aura.is_empty() and (not is_instance_valid(aura["ghost"]) or (p != "" and p != aura["power"])):
+		drop_aura()
+	if aura.is_empty():
+		if p == "":
+			return
+		aura = {"ghost": aura_ghost(p), "power": p, "k": 1.0, "t": 0.0, "next": 0.8, "a": 0.0}
+		var was := power   # the fifth stack: a flare, and a small flash at his feet in the power colour
+		power = p
+		flash(game.grid_to_screen(game.draw_grid) + Vector2(0, -4), AURA_SPARK[p], 0.4, 0.3, 0.08)
+		power = was
+	var ab = game.abilities
+	aura["t"] += delta
+	aura["k"] = minf(1.0, aura["k"] + delta / 0.15) if p != "" else aura["k"] - delta / 0.15
+	if aura["k"] <= 0.0:   # spent, lost or gone
+		drop_aura()
+		return
+	var t: float = aura["t"]
+	var a := 0.35 + 0.1 * sin(TAU * t / AURA_PERIOD)
+	a = lerpf(1.0, a, clampf((t - 0.3) / 0.25, 0.0, 1.0))
+	var left: float = ab.POWER_HOLD - ab.power_idle
+	if p != "" and left < 1.5:   # a stack about to be lost: it flickers and dims as a buff's sigil does
+		a *= (0.35 + 0.65 * maxf(0.0, left) / 1.5) * (0.6 + 0.4 * absf(sin(left * 18.0)))
+	aura["a"] = a * aura["k"]
+	var g: Sprite2D = aura["ghost"]
+	var hero: Sprite2D = game.hero
+	# hidden when he is: not shown, in the Captain's pool (rise.gdshader), Cinder Step's ash, dead
+	g.visible = hero.visible and hero.material == null and hero.self_modulate.a > 0.01 and not game.hero_dead \
+			and hero.texture != null
+	if not g.visible:
+		return
+	for prop in HERO_LOOK:
+		g.set(prop, hero.get(prop))
+	g.global_position = hero.global_position + Vector2(0, 0.01)
+	var size: Vector2 = hero.texture.get_size()
+	var r: Rect2 = hero.region_rect
+	var mat: ShaderMaterial = g.material
+	mat.set_shader_parameter("frame_uv", Vector4(r.position.x / size.x, r.position.y / size.y, r.end.x / size.x, r.end.y / size.y))
+	mat.set_shader_parameter("amount", float(aura["a"]) * hero.self_modulate.a)
+	mat.set_shader_parameter("time", t)
+	if p == "":
+		return
+	aura["next"] -= delta
+	if aura["next"] <= 0.0:
+		aura_motion(p)
+
+
+func drop_aura() -> void:
+	if is_instance_valid(aura["ghost"]):
+		(aura["ghost"] as Node).queue_free()
+	aura = {}
+
+
+# The class's own motion, in the power colour: a crackle along the Sellsword's blade arm, an ember off the Ashcaller's
+# shoulders, a drop of brine from the Saltbinder's hand.
+func aura_motion(p: String) -> void:
+	var at: Vector2 = game.grid_to_screen(game.draw_grid) + Vector2(0, game.GROUND_DROP)
+	var hand := Vector2(cos(deg_to_rad(float(int(game.facing)))) * 13.0, -46.0)   # his right hand, as he faces
+	var was := power
+	power = p
+	if p == "fury":
+		aura["next"] = randf_range(0.9, 1.5)
+		var n := Node2D.new()
+		n.position = at + hand + Vector2(0, -14)
+		n.rotation = PI + randf_range(-0.2, 0.2)
+		n.scale = Vector2(0.2, 0.16)
+		glow.add_child(n)
+		strip_flicker(n, "arc", 4, Vector2(-56, -184), CRIMSON, CRIMSON_CORE, 0.25)
+		n.create_tween().tween_property(n, "position", n.position + Vector2(0, 8), 0.25)
+		life(n, 0.02, 0.1, 0.13)
+	elif p == "cinders":
+		aura["next"] = randf_range(0.5, 0.9)
+		var side := -1.0 if randf() < 0.5 else 1.0
+		spray(glow, at + Vector2(side * randf_range(7.0, 13.0), -62), "spark", 1, {"col": EMBER, "v0": 10.0, "v1": 22.0,
+				"spread": 30.0, "gravity": Vector2(0, -22), "damp": 0.0, "s0": 0.3, "s1": 0.45, "life": 0.9})
+	else:
+		aura["next"] = randf_range(1.3, 2.1)
+		var n := Node2D.new()
+		n.position = at + Vector2(hand.x, 2)
+		game.actors.add_child(n)
+		var d := spr("drop", n, Vector2(0, hand.y + 6.0), Color(0.6, 0.72, 1.25), false)
+		d.scale = Vector2.ONE * 1.3
+		var tw := d.create_tween()
+		tw.tween_property(d, "position", Vector2(0, -2), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_callback(n.queue_free)
+	power = was
 
 
 func stone_ghost(lit: bool, tint: Color) -> Sprite2D:

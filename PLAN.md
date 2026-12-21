@@ -23,18 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** GitHub Actions is blocked by billing ("recent account payments have failed or your spending limit
-  needs to be increased": Settings → Billing and plans); every run since 590 failed without starting, this session's run
-  594 too, so all 32 tests were run locally (all pass). Once billing is fixed, re-run the workflow on this session's pull
-  request (T116, the mill) and merge it when its CI check is green (never merge a red one). The mill, its weir and its
-  millstone are kept as the owner passed them on draft 3 (filed HELD: the art lead sent draft 1 back and draft 2 went to
-  the owner unreviewed again); T116 ran ~125 calls of 80. Then merge PR #273 (the Geographer and the heights' cards;
-  only `.md` and `tools/` outside the tests, so no check): it puts T161-T164 at the head of the queue (owner,
-  2026-12-21), before T104b, so the session below can start.
+- **Before starting:** check that this session's pull request (T161, the heights' open points, #274) has a green CI check
+  (run 604 was green), then merge it (never merge a red one). Look at its
+  sheet `tools/mockups/t161_draft.png` (before | after): no black under the raised near edges, the cliff faces no longer
+  stretched into stripes, a hamlet standing level on its pad. The Surveyor sent draft 2 back once more (the steep faces now
+  read as sharp spikes; a smoother wander is a small shader change, in the Parking lot); if you want it before Saltmere's
+  heights, add "first soften T161's spiky faces" to the message below.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T161 Heights' open points, fixed on the test maps (the heights' open points fixed on the test maps: no void at a raised edge, steep faces not stretched, pieces on pads). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T162 Saltmere's heights (Saltmere's land rises from the sea to the moors, its rivers below their banks, the town flat). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -232,7 +230,7 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 
 Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
 
-- [ ] **T161** Heights' open points, fixed on the test maps
+- [x] **T161** Heights' open points, fixed on the test maps
 - [ ] **T162** Saltmere's heights
 - [ ] **T163** A north-Cornish coast
 - [ ] **T164** The Geographer's fixes

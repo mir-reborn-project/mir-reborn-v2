@@ -653,6 +653,9 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			if torch_chance > 0.0:
 				plan_torch(t, 1.0 if game.map_def.get("torch_at", []).has(t) else torch_chance, torch_tiles)   # T137: a landmark's torches
 
+	if game.elev != null:
+		check_pads()
+
 	game.player = (at as Vector2i) if at is Vector2i else game.markers.get(at, game.markers["S"])
 	game.target = game.player
 	game.draw_grid = Vector2(game.player)
@@ -1119,6 +1122,8 @@ func build_block(t: Vector2i, def: Dictionary) -> WallBlock:
 	wb.atlas = wall_atlas
 	wb.material = wall_mat
 	wb.position = game.grid_to_screen(Vector2(t))
+	if game.elev != null:      # T161: on its pad, at the height of the floor in front of it (as a rock piece, T147)
+		wb.position = Vector2((t.x - t.y) * TILE_W * 0.5, (t.x + t.y) * TILE_H * 0.5 - piece_lift(Rect2i(t, Vector2i.ONE)))
 	game.actors.add_child(wb)
 	keep(wb)
 	if def.has("cave"):
@@ -1377,9 +1382,9 @@ func build_building(g: Dictionary) -> void:
 	var tex := game.ttex(stem)
 	var ba = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])      # stored scale > 1: see add_building
 	if ba != null:
-		add_building(r, tex, Vector2(ba[0], ba[1]), float(ba[2]), g["tiles"])
+		add_building(r, tex, Vector2(ba[0], ba[1]), float(ba[2]), g["tiles"], [], [], false, piece_lift(r))
 	else:
-		add_building(r, tex, null, 1.0, g["tiles"])
+		add_building(r, tex, null, 1.0, g["tiles"], [], [], false, piece_lift(r))
 	if g.has("glass"):
 		# T93c: the lighthouse's lantern is far above its footprint, so its glow sorts at the footprint's front corner
 		# (at the glass's own height the tower's slices would hide it); a door lantern's sorts just below its glass
@@ -1419,7 +1424,7 @@ func build_structure(g: Dictionary) -> void:
 	var anchor = game.sprite_anchor(tex)
 	if anchor == null:
 		return
-	add_building(r, tex, anchor, game.sprite_scale(tex))
+	add_building(r, tex, anchor, game.sprite_scale(tex), [], [], [], false, piece_lift(r))
 	if g["kind"] in game.map_def.get("free_standing", []):     # T100b: see-through only where it is over the hero
 		var cells: Array = []
 		for y in r.size.y:
@@ -1526,6 +1531,38 @@ func front_lift(r: Rect2i, rows: Array, bdefs: Dictionary) -> float:
 				if ch != " " and not bdefs.has(ch):
 					return game.elev.lift(Vector2(t))
 	return game.elev.lift(Vector2(mid))
+
+
+# T161: on a map with heights, the lift a piece stands at (its pad's: the floor in front of its middle tile); else null.
+func piece_lift(r: Rect2i):
+	if game.elev == null:
+		return null
+	return front_lift(r, game.map_def["rows"], game.map_def.get("blocks", {}))
+
+
+# T161: a map with heights keeps a flat pad under every piece (its footprint and a tile round it at one height: the
+# pieces are rendered for flat ground). Warns at load, listing any that is not.
+func check_pads() -> void:
+	var bad: Array[String] = []
+	var tol: float = Elevation.PAD_TOL
+	for s: Vector2i in sectors:
+		var d: Dictionary = sectors[s]
+		var rects := []
+		for g: Dictionary in d.get("rocks", []):
+			rects.append([g["id"], g["rect"]])
+		for g: Dictionary in d.get("blds", []) + d.get("structs", []):
+			rects.append([g["kind"], g["rect"]])
+		for t: Vector2i in d.get("blocks", []):
+			rects.append(["block", Rect2i(t, Vector2i.ONE)])
+		for t: Vector2i in d.get("props", []):
+			rects.append(["prop", Rect2i(t, Vector2i.ONE)])
+		for one: Array in rects:
+			var u: float = game.elev.unevenness(one[1])
+			if u > tol:
+				bad.append("%s at %s (%.2f m)" % [one[0], (one[1] as Rect2i).position, u])
+	if not bad.is_empty():
+		bad.sort()
+		push_warning("%s: %d pieces not on a flat pad: %s" % [game.map_id, bad.size(), ", ".join(bad.slice(0, 16))])
 
 
 func build_rock(g: Dictionary) -> void:
@@ -2027,6 +2064,7 @@ func build_splat() -> void:
 		grounds = made
 	game.splat_mat.set_shader_parameter("grounds", grounds)
 	game.splat_mat.set_shader_parameter("mat_info", info)
+	game.splat_mat.set_shader_parameter("face_layer", game.ground_names.find("rock_side"))   # T161: the skirts' photo
 	for k in ["warp", "warp_large", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow", "shore_calm", "shore_warp"]:
 		if cfg.has(k):
 			game.splat_mat.set_shader_parameter(k, float(cfg[k]))
@@ -2085,6 +2123,7 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var shades := PackedColorArray()
+	var skirts := []
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var t := Vector2i(x, y)
@@ -2099,6 +2138,7 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 					verts.append(pts[k] + Vector2(0, c0 - game.elev.lift(gc[k])))
 					uvs.append(gc[k])
 					shades.append(game.elev.shade(gc[k]))
+				skirt(t, gc, skirts)
 				continue
 			for k in [0, 1, 2, 0, 2, 3]:
 				verts.append(pts[k])
@@ -2108,11 +2148,41 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 	var white := shades
 	if white.is_empty():
 		white.resize(verts.size())
-		white.fill(Color.WHITE)
+		white.fill(Color(1, 1, 1, 0))    # (alpha 0: no face, ground.gdshader's T161)
+	for v: Array in skirts:            # after the tiles: a skirt is nearer the camera than the ground behind its edge
+		verts.append(v[0])
+		uvs.append(v[1])
+		white.append(v[2])
 	var m := make_mesh(verts, white, uvs)
 	var chunk := ci as Chunk
 	chunk.meshes = [m]
 	ci.draw_mesh(m, null)   # no texture: COLOR is just the vertex colour, the shader does the rest
+
+
+# T161: where a raised tile's near edge (+x or +y) meets no ground (the map's edge, a block), a skirt from the edge
+# down to the plane (0 m past the map's edge) or to the height of the tile beyond (a block's, which stands on its pad:
+# to 0 m it would hang over the ground past the block), drawn by ground.gdshader as an upright face of rock_side.
+# Appends [vertex, uv, colour] for each of its triangles' corners to skirts.
+func skirt(t: Vector2i, gc: PackedVector2Array, skirts: Array) -> void:
+	for side in 2:
+		var n := t + (Vector2i(1, 0) if side == 0 else Vector2i(0, 1))
+		var inside: bool = n.x < game.map_w and n.y < game.map_h
+		if inside and ground_at(n) >= 0:
+			continue
+		var a: Vector2 = gc[1] if side == 0 else gc[2]      # the edge's two corners
+		var b: Vector2 = gc[2] if side == 0 else gc[3]
+		var lo: float = game.elev.lift(Vector2(n)) if inside else 0.0
+		var la: float = game.elev.lift(a)
+		var lb: float = game.elev.lift(b)
+		if maxf(la, lb) - lo < 0.5:
+			continue
+		var col: Color = game.elev.face_shade(Vector2(n - t))
+		var fa: Vector2 = game.grid_to_screen(a) + Vector2(0, la)     # the flat plane's screen points
+		var fb: Vector2 = game.grid_to_screen(b) + Vector2(0, lb)
+		var q := [fa - Vector2(0, la), fb - Vector2(0, lb), fb - Vector2(0, minf(lo, lb)), fa - Vector2(0, minf(lo, la))]
+		var qg := [a, b, b, a]
+		for k in [0, 1, 2, 0, 2, 3]:
+			skirts.append([q[k], qg[k], col])
 
 
 # Decals for one chunk, in their own layer so neighbouring chunks' ground never covers them.

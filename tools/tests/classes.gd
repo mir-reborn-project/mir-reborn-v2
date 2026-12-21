@@ -384,6 +384,7 @@ func _process(delta: float) -> bool:
 	_t139b_stair()
 	_t148(spot)
 	_t155()
+	_t130()
 	_t152_start(0)
 	step = 2
 	return false
@@ -392,6 +393,7 @@ func _process(delta: float) -> bool:
 func finish() -> void:
 	if fails.is_empty():
 		print("PASS captain")
+		print("PASS press gang")
 	if fails.is_empty():
 		print("PASS saltbinder")
 	if fails.is_empty():
@@ -729,6 +731,82 @@ func _t148(_spot: Vector2i) -> void:
 
 # T155: the sailors' Leap clip is in Bones' set in all eight directions; Barrow Bones' rare set has none (only the
 # sailors leap).
+# T130 Press Gang: the Captain at the edge of floor 2's gauntlet, five sailors up. The wave takes the room
+# (all but its guardian) inside his 40 s, touches nothing far off, never strays 6 tiles, sinks with him.
+func _t130() -> void:
+	g.inv.hero_class = "saltbinder"
+	g.inv.level = 15
+	g.talents.ranks = {"crews_might": 3, "swift_tide": 3, "press_gang": 1}
+	g.skills.teach(["bind_drowned"])
+	g.hero_dead = false
+	g.god_mode = true
+	g.load_map("gym_floor2", "u")
+	var gate := Vector2i(-1, -1)
+	for p: Dictionary in g.portals:
+		if p.get("stair", false) and p.get("down", true):
+			gate = p["tile"]
+	g.player = Vector2i(gate.x - 8, gate.y)     # the room's edge
+	g.draw_grid = Vector2(g.player)
+	var guard = null
+	var room: Array = []
+	var far: Array = []
+	for m: Dictionary in g.monsters:
+		if m["elite"] and g.cheb(m["home"] - gate) <= 1:
+			guard = m
+			continue
+		if m["elite"]:
+			m["elite_chance"] = 0.0
+			g.roll_elite(m)
+		if g.cheb(m["home"] - gate) <= 10:
+			room.append(m)
+		elif g.cheb(m["home"] - gate) > 16:
+			far.append(m)
+	check(guard != null and room.size() >= 6 and not far.is_empty(), "T130: the gauntlet, its guardian and monsters far off (%d, %d)" % [room.size(), far.size()])
+	g.hero_mp = 100
+	g.abilities.clear()
+	g.use_ability("bind_drowned")
+	for i in 5:
+		g.crew.raise_sailor(false)
+	check(g.crew.sailors().size() == 5, "T130: called with five sailors up")
+	var died := {}
+	var most := 0
+	var strayed := 0
+	var cleared_at := -1.0
+	var t_now := 0.0
+	var dt := 0.05
+	while t_now < 39.5 and g.crew.captain() != null:
+		g.update_monsters(dt)
+		g.update_npcs(dt)
+		t_now += dt
+		var cap = g.crew.captain()
+		for n: Dictionary in g.crew.turned():
+			most = maxi(most, g.crew.turned().size())
+			if cap != null:
+				strayed = maxi(strayed, g.cheb(n["pos"] - cap["pos"]))
+		for m: Dictionary in room:
+			if not m["alive"] and not died.has(m["home"]):
+				died[m["home"]] = t_now
+		if cleared_at < 0.0 and died.size() == room.size():
+			cleared_at = t_now
+	print("T130: cleared %d of %d at %.1f s, %d turned at most, strayed %d" % [died.size(), room.size(), cleared_at, most, strayed])
+	check(cleared_at >= 0.0, "T130: the gauntlet goes inside his 40 s (%d of %d)" % [died.size(), room.size()])
+	check(most >= 3 and most <= 6, "T130: a wave of turned, six at most (%d)" % most)
+	check(strayed <= 6, "T130: none more than 6 tiles from him (%d)" % strayed)
+	check(far.all(func(m): return m["alive"] and m["hp"] == m["maxhp"]), "T130: nothing 16 tiles off is touched")
+	var timers := true
+	for m: Dictionary in room:
+		if died.has(m["home"]) and g.respawn_secs(m) >= 0.0:
+			timers = timers and absf(float(m["respawn_t"]) - (g.respawn_secs(m) - (t_now - float(died[m["home"]])))) < 0.2
+	check(timers, "T130: the respawn timers run from the first deaths")
+	g.crew.hurt(g.crew.captain(), 1000000) if g.crew.captain() != null else null
+	for i in 40:
+		g.update_npcs(dt)
+	check(g.npcs.filter(func(n): return n["kind"] == "turned").is_empty() and g.crew.rising.is_empty(), "T130: none stand once he sinks")
+	g.talents.ranks = {}
+	g.clear_thralls()
+	g.god_mode = false
+
+
 func _t155() -> void:
 	var missing: Array = []
 	var rare: Array = []

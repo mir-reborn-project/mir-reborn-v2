@@ -103,4 +103,10 @@ here, not to CLAUDE.md.
   `_stones`, `_tap`): each ring's sockets, a tap lists the bag's stones; the HUD's rings show theirs as cabochons.
   Icons: `tools/render_items.py --stones` (`STONES`, `GRADES`: a grade is size and finish in one fixed frame).
 
+- T130 Press Gang (`SKILLS.md` section 5: row 4 of Binding is a fork with Grasping Deep): a kill by a crew member's blow
+  (`main.update_npcs`; not by stones or dots) calls `crew.on_kill`; 0.8 s later `crew._rise` makes an NPC `turned` in the
+  monster's set, scale and arms, drained by `turned.gdshader` (`spr` meta `rest_mat`, which `fx.rise` restores). Numbers in
+  `data/talents.gd` `press_gang`; its bar and name are `main.turned_bar` (Dev menu → Hero). The turned don't follow through
+  stairs. Test: `classes.gd` `_t130` (floor 2's gauntlet: 8 of 8 in 18 s).
+
 - Mana (T44): `main.gd` `hero_mp`/`max_mp()`; abilities cost `"mana"` (`data/talents.gd`); Mana Tonic (`inv.tonics`, key E).

@@ -1,0 +1,43 @@
+---
+paths:
+  - "tools/tile_check.py"
+  - "tools/tests/tile_shots.gd"
+  - ".claude/agents/joiner.md"
+  - "data/interiors.gd"
+---
+
+# The Joiner (owner request, 2026-12-21): does anything give the tile grid away?
+
+- Owner: "anything that points too heavily to the tiled nature of the game. The walls of the buildings being exactly a
+  tile wide are a perfect example." Weatherby missed them: that review sees sheets of new art, and a room's walls are
+  no sheet but blocks drawn at run time (`world.gd` `WallBlock`, a cube that always fills its tile).
+- `tools/tile_check.py` (a script, under a second, no Godot) reads the maps' data: `thick` (walls of whole-tile blocks,
+  1.05 m), `twin` (the same picture next to itself in a run of kit pieces, or A B A B), `even` (one kind of thing at
+  one spacing, 5+ in a line), `ruled` (a cave's edge dead straight 14+ tiles), `centre` (loose props all on tile
+  centres), `marks` (whole-tile diamonds drawn in play). It lists and never fails.
+- The agent `joiner` judges shots: size, rhythm, block, joint, line, marks. Make them with `tools/tests/tile_shots.gd`
+  (its header has the command; `SHOTS="$(python3 tools/tile_check.py --spots)"` for the script's worst places; it is
+  not in `run_all.sh`).
+
+## The ladder (cheapest rung first)
+
+1. Data: another variant in the run (`<id>:<n>`), a prop moved a tile, an edge jogged. 0 MB.
+2. Drawing: a nudge off the tile's centre or a thinner block drawn inside its tile, the tile staying solid. 0 MB. (A
+   wall thinned this way gets `"thick": <metres>` in its block, which the script reads.)
+3. Cover: existing decals, props or moss over a joint. 0 MB, a few draw calls at most.
+4. A new variant of a piece, or a rendered piece in place of blocks: last (memory, an art card).
+
+## Baseline (2026-12-21): what was there before the Joiner
+
+- `thick` (`tools/mockups/tile_rooms.png`): the Tarred Gull and all eight rooms of `data/interiors.gd`, the far walls and the low near ones.
+- `twin`: 10 runs, the rampart's x2 / x4 / x2 / x4 at (127, 198) and the dungeons' walls (`gen_dungeon.py` keeps a
+  piece from standing next to itself, not two from taking turns).
+- `ruled`: `warrens_3` 14 edges, up to 38 tiles; `warrens` 1, `warrens_den` 1. The Hollow Deep's halls were built: not
+  counted.
+- `centre`: Saltmere's 745 trees, bushes and stones (`world.gd` `build_prop`).
+- `marks`: the tap target's yellow diamond, the boss's cast tiles, the strike flash. They tell the player something;
+  whether they stay is the owner's choice.
+- `even`: none.
+- Seen only in shots (the agent's first review, 2026-12-21: REVISE): in the rooms, timber posts and windows on one beat
+  and the same pale stone in the wall tops every ~3 tiles; the rampart's bank ruler-straight at its foot, its mossy caps
+  and root lines coming back at even spacing; the portals' nested diamonds at the doors.

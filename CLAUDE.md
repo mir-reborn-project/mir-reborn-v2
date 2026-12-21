@@ -31,6 +31,7 @@ here; a new system gets a new rule file with `paths:` (a rule file without `path
 | `ui.md` | `hud.gd`, the start screen, `tap_tip.gd`, `inventory.gd` and the bag's stacks |
 | `main.md` | `main.gd` at runtime, monster and item data, `sound.gd`, the supply run |
 | `art.md` | the scale and grounding rule, the art pipeline's rebuild order in full, Blender and Poly Haven gotchas, Kaggle |
+| `tiles.md` | the Joiner: what gives the tile grid away, the ladder of fixes, the baseline |
 | `tests.md` | every test in `tools/tests/` and what it checks, the last budget baseline |
 | `ci.md` | `build.yml` in full: what builds when, the APK, the quotas, itch.io |
 
@@ -86,7 +87,8 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
 - The checks that are scripts: `tools/style_check.py` (the art check), `tools/style_review.py` (the art
   lead's ledger), `tools/budget.py` (the Quartermaster: draw calls, texture memory, logic, the web build;
   baseline in `tools/budget.json`), `tools/balance.py` (the Weighmaster: the nine builds),
-  `tools/geo_check.py` (the Geographer: could the land exist; `world.md`).
+  `tools/geo_check.py` (the Geographer: could the land exist; `world.md`),
+  `tools/tile_check.py` (the Joiner: what gives the tile grid away; `tiles.md`).
 - Every test and what it checks: `tests.md` (it loads when you open a test).
 
 ## CI

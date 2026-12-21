@@ -113,9 +113,10 @@ below where it is placed. `python3 tools/session.py check` checks the queue and 
   outside the v0.1 box (`plan/gates.md`) (the gyms in T36 are test maps, not content).
   An idea outside it goes to Later under "v0.2" (`plan/later.md`), one line.
 - **No subagents, no web search, no artifacts, no long explanations.**
-  Two exceptions (owner): Weatherby, the art lead, once per draft sheet,
+  The exceptions (owner): Weatherby, the art lead, once per draft sheet,
   as "Style" says (2026-12-03; `plan/art.md`), and the Surveyor, once per draft of a
-  place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); see
+  place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); the
+  Geographer and the Joiner (2026-12-21) likewise, once per draft they cover: see
   "Reviewers" (`plan/art.md`).
 - **Verifying.** Either run the headless playthrough locally with the output
   cut short (`… -s tools/tests/playthrough.gd 2>&1 | tail -15`), or push and

@@ -171,6 +171,16 @@ here, not to CLAUDE.md.
   `build()` makes Saltmere land first (relief, then water down it from real sources, then countries by the land, then
   `SITES` by hand with their reasons) and checks it (no fold, the sea's edge at 0 m, every bed falls); `province_base.py
   <png>` draws it from above and from the camera (`tools/mockups/province_base.png`). T166 moves `gen_world.py` onto it.
+- T164, the Geographer's fixes (2026-12-21): `gen_world.py` `t164_relay` re-lays grounds the map has (rung 1), run after
+  T166's re-lay and again after the scatter that could not stand flat went (it puts the base's ground back; no water
+  changed then): scree with no rock in 3 tiles (as the script reads rock: `^`/`C` and every rock piece's footprint) is mud by
+  water, else the turf round it; turf into a river is mud; grass by sand is heath (a ragged second row; `,` inside the
+  rampart), the town's stamp and the island too; grass by the mouths' frosted tops `}` heath; a ruled border between natural
+  grounds jogged a tile (runs of 3, 1, 2, 1), never new scree off rock, mud off water or sand off the sea, never thinning a
+  heath or mud band; a river's ruled edge gets a bar where 2+ wide stays past it (never widened: the Geographer, draft 1). The sea's edge is left: its 7 runs are T163's
+  cliff line (grass under the faces) and the town's landing and island. `grass`, `heath`, `frostgrass` re-graded in place
+  (saturation toward luminance x0.63, x0.50, x0.68: C* 30.5, 26.5, 22.5 on screen); `fetch_textures.py`'s tints are the
+  old grade, so re-running it undoes them. Shots: `tools/tests/t164_shots.gd` (`SHOT_TAG` names them).
 - **The fix ladder** (cheapest first; Saltmere holds all 12 grounds of `SPLAT_MAX`, and the phone sits near the 80 MB
   WARN line since T151). A fix names the lowest rung that does it:
   1. Re-lay grounds the map already has (`gen_world.py`, `town.py`): a band of dirt or heath between turf and sand, mud,

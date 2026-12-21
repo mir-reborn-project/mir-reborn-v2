@@ -1146,6 +1146,145 @@ if GAME:
     for x, y, c in swaps:
         big[y][x] = c
     print("T166 draft 2: %d tiles re-laid (dune and frost edges, dry mud, crags by the roads)" % len(swaps))
+    # ---- T164, the Geographer's fixes: what tools/geo_check.py still flagged after T166 and T163, each on the ladder's
+    # lowest rung (.claude/rules/world.md): the grounds the map has, re-laid; the town's stamp too where it was flagged
+    # (only turf: the dune band, the bank by the east river, a ragged edge). Rock is read as the Geographer reads it: the
+    # crag blocks and every rock piece's footprint (data/props.gd rockfoot_; a piece with none, its top-left 2x2).
+    import json as _json, re as _re4, numpy as _np
+    import geo_check as GEO
+    _feet = dict(_re4.findall(r'"saltmere/rockfoot_(\w+)":\s*(\[[^\]]*\])',
+                              open(os.path.join(os.path.dirname(OUT), "props.gd")).read()))
+    rockm = _np.array([[c in "^C" for c in r] for r in big])
+    for (kx, ky), pid in [((a + TOWN[0], b + TOWN[1]), p) for (a, b), p in TOWN_LIST.ROCKS.items()] + \
+            list(MOUTHS.items()) + list(VALLEY_ROCKS.items()) + list(COAST_ROCKS.items()):
+        if pid.startswith(("hedge", "rampart")):
+            continue
+        fw, fd, mask = _json.loads(_feet[pid])[:3] if pid in _feet else (2, 2, "####")
+        for k, c in enumerate(mask):
+            if c in "#s" and 0 <= ky + k // fw < PH and 0 <= kx + k % fw < PN:
+                rockm[ky + k // fw, kx + k % fw] = True
+    def t164_relay(water_too):
+        """The re-lay; water_too: bars into a river (before the heights; not after them)."""
+        okt_ = lambda x, y: 0 <= x < PN and 0 <= y < PH
+        TURF = ".%-*"                                             # grass, heath, frost grass, burnt: the plain grounds
+        walled = lambda x, y: TOWN[0] + 5 <= x <= TOWN[0] + 66 and TOWN[1] <= y < TOWN[1] + 72    # inside the rampart
+        wat = lambda: _np.array([[c == "~" for c in r] for r in big])
+        t164 = {"scree": 0, "bank": 0, "dune": 0, "frost": 0, "rag": 0, "bar": 0}
+        CAN = {".": "grass", "_": "sand", "]": "sand", "%": "heath", "'": "heath", "&": "mud", "$": "scree", "*": "burnt",
+               "-": "frostgrass", "}": "frostgrass", "~": "water", ",": "dirt", ":": "cobble", "=": "soil", "+": "planks"}
+        # causes: scree is rock fallen from a face; the base's river banks and the crags cut by the roads left it with none
+        # within 3 tiles: by water it is the bank's mud, inland the turf round it
+        near_rock, near_w = GEO.dist_to(rockm, 3), GEO.dist_to(wat(), 8)
+        for y in range(PH):
+            for x in range(PN):
+                if big[y][x] == "$" and near_rock[y, x] > 3:
+                    if near_w[y, x] <= 8:
+                        big[y][x] = "&"
+                    else:
+                        ring_ = [big[y + b][x + a] for a in range(-2, 3) for b in range(-2, 3) if okt_(x + a, y + b)
+                                 and big[y + b][x + a] in TURF]
+                        big[y][x] = max(TURF, key=ring_.count) if ring_ else "."
+                    t164["scree"] += 1
+        for y in range(PH):           # a prop on scree's last tile takes it for its ground: that scree the turf round it
+            for x in range(PN):
+                if big[y][x] not in CAN and big[y][x] not in "^CHnLIi|" and near_rock[y, x] > 3:
+                    for a, b in [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if okt_(x + a, y + b)]:
+                        if big[y + b][x + a] == "$" and near_rock[y + b, x + a] == 3:
+                            big[y + b][x + a] = max(TURF, key=[big[y + d][x + c] for c in (-2, -1, 0, 1, 2)
+                                                               for d in (-2, -1, 0, 1, 2) if okt_(x + c, y + d)].count)
+                            t164["scree"] += 1
+        # bank: turf straight into a river (the town's east column by the east river): the bank's mud
+        for y in range(PH):
+            for x in range(PN):
+                if big[y][x] in ".%-" and not rockm[y, x] and any(okt_(x + a, y + b) and big[y + b][x + a] == "~"
+                                                                   for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    big[y][x] = "&"
+                    t164["bank"] += 1
+        # beach: green turf meets bare sand only where it is mown: dune turf (heath) between, ragged, as T166 laid it outside
+        # the stamp; trodden earth inside the rampart (the landing); frost grass meeting grass: heath between
+        CANON_ = set("._,:=+~%&$*-'}]^CHnLIi|")                 # grounds, rock and built: the rest are props on a ground
+        sandy = lambda x, y, r: any(okt_(x + a, y + b) and big[y + b][x + a] in "_]" for a in range(-r, r + 1)
+                                    for b in range(-r, r + 1) if r > 1 or a == 0 or b == 0)
+        swaps = []
+        for y in range(PH):
+            for x in range(PN):
+                if big[y][x] == "." and (sandy(x, y, 1) or (sandy(x, y, 2) and rag_(x, y))):
+                    swaps.append((x, y, "," if walled(x, y) else "%", "dune"))
+                elif big[y][x] == "-" and any(okt_(x + a, y + b) and big[y + b][x + a] == "."
+                                              for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    swaps.append((x, y, "%", "frost"))
+                elif big[y][x] == "." and any(okt_(x + a, y + b) and big[y + b][x + a] == "}"
+                                              for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    swaps.append((x, y, "%", "frost"))      # grass by a mouth hill's frosted top (not walkable, left)
+                elif big[y][x] not in CANON_ and sandy(x, y, 1):
+                    swaps += [(x + a, y + b, "," if walled(x + a, y + b) else "%", "dune") for a in (-1, 0, 1)
+                              for b in (-1, 0, 1) if okt_(x + a, y + b) and big[y + b][x + a] == "."]
+        for x, y, c, k in swaps:
+            big[y][x] = c
+            t164[k] += 1
+        # straight: a border between two natural grounds dead straight 10+ tiles reads drawn (a prop takes the ground most
+        # common round it, as the Geographer reads it). Each run is jogged a tile along it (3 tiles one way, 1 not, 2 the
+        # other way, 1 not; the other way where a way is barred): never new scree away from rock, mud away from water or sand
+        # away from the sea, no heath or mud band thinned, no sand moved, no pair that needs a band made; a river's straight
+        # edge gets a bar of its bank's ground where it stays 2+ wide past it (never widened). The sea's edge is left as it is: the cliffs' line
+        # (T163, held for Gate 17 with its jogged east cliff), the landing's and the island's (the town, passed at Gate 13d).
+        CH = {"grass": ".", "sand": "_", "heath": "%", "mud": "&", "scree": "$", "burnt": "*", "frostgrass": "-", "water": "~"}
+        PART = {".": "_]-}", "_": ".-=*", "-": "._", "*": "_"}    # geo_check BAND's pairs
+        river = GEO.window_share(wat(), 7) < GEO.RIVER_OPEN
+        near_w, near_s, near_rock = GEO.dist_to(wat(), 10), GEO.dist_to(wat() & ~river, 10), GEO.dist_to(rockm, 3)
+
+        def resolved():
+            R = [[CAN.get(c) for c in r] for r in big]
+            for y in range(PH):
+                for x in range(PN):
+                    if R[y][x] is None and big[y][x] not in "^CHnLIi|":
+                        n = [CAN[big[y + b][x + a]] for a in (-1, 0, 1) for b in (-1, 0, 1)
+                             if okt_(x + a, y + b) and big[y + b][x + a] in CAN]
+                        R[y][x] = max(sorted(set(n)), key=n.count) if n else "grass"
+            return [[CH.get(g, "") for g in r] for r in R]
+
+        def flip_ok(x, y, new, beyond):      # beyond: the tile past this one, away from the ground taking it
+            old = big[y][x]
+            if old == new or old not in "._%&$*-~":
+                return False
+            if new == "~":                   # never widened (the Geographer, draft 1: the burn cut into blobs)
+                return False
+            if old == "~":                   # a bar into a river only where it stays 2+ wide past it
+                return water_too and river[y, x] and new in ".%&$*-" and beyond == "~~"
+            if old == "_" or (old in "%&" and new not in "%&_") or (new == "$" and near_rock[y, x] > 3) or \
+                    (new == "&" and near_w[y, x] > 8) or (new == "_" and near_s[y, x] > 10):
+                return False
+            return not any(okt_(x + a, y + b) and big[y + b][x + a] in PART.get(new, "")
+                           for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        NAT = set("._%&$*-~")
+        for axis in (0, 1):
+            R = resolved()
+            A = R if axis == 0 else [list(c) for c in zip(*R)]
+            at = (lambda i, t: (t, i)) if axis == 0 else (lambda i, t: (i, t))     # (x, y) of row i, place t
+            for i in range(len(A) - 1):
+                j = 0
+                while j < len(A[i]):
+                    a, b = A[i][j], A[i + 1][j]
+                    k = j
+                    while k < len(A[i]) and A[i][k] == a and A[i + 1][k] == b:
+                        k += 1
+                    sea_ = "~" in (a, b) and not river[at(i if a == "~" else i + 1, j)[::-1]]
+                    if a != b and a in NAT and b in NAT and k - j >= GEO.STRAIGHT and not sea_:
+                        for t in range(j, k):
+                            ph = (t + 3 * i) % 7
+                            if ph in (3, 6):
+                                continue
+                            ways = [(i, i + 1), (i + 1, i)] if ph < 3 else [(i + 1, i), (i, i + 1)]
+                            for src, dst in ways:
+                                x, y = at(dst, t)
+                                past = [at(dst + (dst - src) * q, t) for q in (1, 2)]
+                                if flip_ok(x, y, A[src][t], "".join(big[fy][fx] for fx, fy in past if okt_(fx, fy))):
+                                    t164["bar" if "~" in (big[y][x], A[src][t]) else "rag"] += 1
+                                    big[y][x] = A[dst][t] = A[src][t]
+                                    break
+                    j = max(k, j + 1)
+        return t164
+    print("T164: %s" % ", ".join("%s %d" % kv for kv in t164_relay(True).items()))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
     okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd09;")
@@ -1385,6 +1524,7 @@ if GAME:
         if n_ == "prop" and big[b[1]][b[0]] in "TP{b!j":
             big[b[1]][b[0]] = base[b[1]][b[0]] if base[b[1]][b[0]] not in "^" else "$"
     bad_pads = [q for q in bad_pads if q[0] != "prop" or big[q[1][1]][q[1][0]] in PROPCH | STRUCTCH]
+    print("T164, again over the props that went: %s" % ", ".join("%s %d" % kv for kv in t164_relay(False).items()))
     print("  after the scatter that could not stand flat went: %d pieces not on a flat pad %s" % (len(bad_pads), bad_pads))
     import collections as _co
     print("  bad pads by kind:", _co.Counter(big[b[1]][b[0]] if n_ == "prop" else n_ for n_, b, _u in bad_pads).most_common(12))

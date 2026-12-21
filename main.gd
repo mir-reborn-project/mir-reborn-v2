@@ -594,6 +594,25 @@ func show_frame(spr: Sprite2D, set_id: String, a: String, dir: String, t: float,
 	return progress
 
 
+# T131: the arms and grave goods over a Bones' or a sailor's body: the same frame of the overlay set, on a child
+# made the first time (it shares the body's place and rising shader, and half its `tint`: a sea-green sailor's scarf
+# still shows its own colour).
+func show_arms(spr: Sprite2D, arms: String, tint: Color, a: String, dir: String, t: float, fps: float, loop: bool) -> void:
+	var over := spr.get_node_or_null("Arms") as Sprite2D
+	if over == null:
+		over = Sprite2D.new()
+		over.name = "Arms"
+		over.use_parent_material = true
+		spr.add_child(over)
+	var half := tint.lerp(Color.WHITE, 0.5)
+	over.self_modulate = spr.self_modulate * Color(half.r / tint.r, half.g / tint.g, half.b / tint.b)   # and the statuses' tint (stones.gd)
+	show_frame(over, MonsterTypes.ARMS[arms]["set"], a, dir, t, fps, loop)
+
+
+func arms_of(m: Dictionary) -> Dictionary:
+	return MonsterTypes.ARMS.get(m.get("arms", ""), {})
+
+
 func is_solid(t: Vector2i) -> bool:
 	if t.x < 0 or t.y < 0 or t.x >= map_w or t.y >= map_h:
 		return true
@@ -1309,7 +1328,7 @@ func update_npcs(delta: float) -> void:
 			spr_t.modulate.a = clampf(n["life"] / 1.5, 0.0, 1.0) * 0.9 + 0.1 if n["life"] < 1.5 else 1.0
 			a = update_thrall(n, delta)
 			if a == "Attack":
-				fps = ATTACK_FPS
+				fps = ATTACK_FPS * float(arms_of(n).get("swing", 1.0))
 				loop = false
 			elif a == "Run":
 				fps = RUN_FPS
@@ -1384,6 +1403,8 @@ func update_npcs(delta: float) -> void:
 		n["anim_t"] += delta
 		var spr: Sprite2D = n["spr"]
 		var prog := show_frame(spr, n["set"], a, n["face"], n["anim_t"], fps, loop)
+		if n.has("arms"):
+			show_arms(spr, n["arms"], nt["tint"], a, n["face"], n["anim_t"], fps, loop)
 		var nudge: Vector2 = nt.get("nudge", Vector2.ZERO)
 		if nudge != Vector2.ZERO:
 			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
@@ -1394,13 +1415,13 @@ func update_npcs(delta: float) -> void:
 			if not n["hit_done"] and prog >= 0.5:
 				n["hit_done"] = true
 				if tv != null and tv["alive"]:
-					var r := hero_roll(talents.thrall_mult() * float(n.get("mult", 1.0)))
+					var r := hero_roll(talents.thrall_mult() * float(n.get("mult", 1.0)) * float(arms_of(n).get("dmg", 1.0)))
 					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
 					stones.on_hit("bind_drowned", tv, hurt_monster(tv, r[0], r[1], Color(0.6, 0.95, 0.8)))   # T124: the Captain's ring
 			if prog >= 1.0:
 				n["busy"] = false
 				n["victim"] = null
-				n["shot_t"] = SENTRY_COOLDOWN
+				n["shot_t"] = crew.rest(n)
 		elif n["busy"]:
 			var v = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:
@@ -1694,6 +1715,9 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 		"tint": mt["tint"], "dmg_mult": 1.0, "xp_mult": 1,
 		"dummy": map_def.get("dummy", false),
 	}
+	if mt.has("arms"):   # T131: by its tile, so it is the same Bones each time its sector or floor is built
+		m["arms"] = mt["arms"][int(tile_rand(p) * (mt["arms"] as Array).size())]
+		m["dmg_mult"] = float(arms_of(m)["dmg"])
 	if elite_chance >= 0.0:
 		m["elite_chance"] = elite_chance   # T66: a spawn list's own chance
 	if not summoned:
@@ -1714,7 +1738,7 @@ func roll_elite(m: Dictionary, force := false) -> void:
 	m["scale"] = float(mt["scale"]) * (float(E["scale"]) if elite else 1.0)
 	var et: Color = Color.WHITE.lerp(E["tint"], float(E["rare_tint"])) if mt.has("elite_set") else E["tint"]   # T138: its detail shows
 	m["tint"] = (mt["tint"] * et) if elite else mt["tint"]
-	m["dmg_mult"] = float(E["dmg"]) if elite else 1.0
+	m["dmg_mult"] = (float(E["dmg"]) if elite else 1.0) * float(arms_of(m).get("dmg", 1.0))
 	m["xp_mult"] = int(E["xp"]) if elite else 1
 	var spr: Sprite2D = m["spr"]
 	spr.scale = Vector2.ONE * float(m["scale"])
@@ -2805,7 +2829,7 @@ func disengage(m: Dictionary) -> void:
 func start_tell(m: Dictionary, d: Vector2i) -> void:
 	var T: Dictionary = MonsterTypes.TELL
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
-	var time := float(mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))
+	var time := float(arms_of(m)["tell"]) if arms_of(m).has("tell") else float(mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))
 	m["tell_t"] = time
 	m["biting"] = true
 	m["bite_done"] = true   # the animation plays from the wind-up; the bite comes at its end
@@ -2816,7 +2840,7 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 
 func resolve_tell(m: Dictionary) -> void:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
-	m["atk_t"] = float(mt["attack"]) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0) * stones.slow(m)   # T124: chill
+	m["atk_t"] = float(mt["attack"]) * float(arms_of(m).get("attack", 1.0)) * (BOSS_ENRAGE_SPEED if m["enraged"] else 1.0) * stones.slow(m)   # T124: chill
 	if m.get("aim") != null:
 		crew.bite(m)     # a crew member took the blow (crew.gd)
 		return
@@ -3134,7 +3158,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	elif m["biting"]:
 		a = "Attack"
 		loop = false
-		fps = ATTACK_FPS
+		fps = ATTACK_FPS * float(arms_of(m).get("swing", 1.0))
 	elif (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05:
 		a = "Run"
 		fps = RUN_FPS
@@ -3148,7 +3172,10 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		m["appearing"] = false   # sets without a rise-from-the-ground animation just pop in
 		a = "Idle"
 		m["anim"] = a
-	var prog := show_frame(spr, set_id, a, m["face"], m["anim_t"], fps, loop)
+	var clip: String = arms_of(m).get("clip", a) if a == "Attack" else a   # T131: the greatsword's own swing
+	var prog := show_frame(spr, set_id, clip, m["face"], m["anim_t"], fps, loop)
+	if m.has("arms"):
+		show_arms(spr, m["arms"], m["tint"], clip, m["face"], m["anim_t"], fps, loop)
 	if a == "Appear" and prog >= 1.0:
 		m["appearing"] = false
 	if a == "Attack":

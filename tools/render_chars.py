@@ -2067,10 +2067,12 @@ def md5_pose(rig, bind, world, A):
         pb.matrix_basis = basis
 
 
-def fetch_animals():
-    """Downloads the five .blend files the first time (OpenGameArt wants a browser-ish user agent)."""
+def fetch_animals(names=None):
+    """Downloads the .blend files of the sets `names` (None: all) the first time (OpenGameArt wants a browser-ish
+    user agent)."""
     os.makedirs(ANIMAL_DIR, exist_ok=True)
-    if not os.path.exists(MD5_DIR):
+    specs = [ANIMALS[n] for n in (names or ANIMALS) if n in ANIMALS]
+    if any(s["blend"] == "boneman.blend" for s in specs) and not os.path.exists(MD5_DIR):
         z = os.path.join(ANIMAL_DIR, "boneman.zip")
         req = urllib.request.Request(BONEMAN_URL, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=300) as r, open(z, "wb") as f:
@@ -2079,7 +2081,7 @@ def fetch_animals():
             zf.extractall(ANIMAL_DIR)
         import shutil
         shutil.copy(os.path.join(MD5_DIR, "boneman_running.blend"), os.path.join(ANIMAL_DIR, "boneman.blend"))
-    for spec in ANIMALS.values():
+    for spec in specs:
         path = os.path.join(ANIMAL_DIR, spec["blend"])
         if spec["blend"] == "boneman.blend":
             continue
@@ -2979,6 +2981,13 @@ def render_animal(name, spec, tmp):
         meshes = meshes + eyes(rig, spec, meshes)
     if "growths" in spec or "glow_eyes" in spec:
         meshes = meshes + growths(rig, spec, meshes)
+    if "garb" in spec:          # T131: an overlay set, only what he carries and wears (bones_gear.py), built on the idle
+        import bones_gear
+        idle = md5s["idle"][0]
+        md5_pose(rig, bind, idle, A0)
+        bpy.context.view_layer.update()
+        W = rig.matrix_world @ A0.inverted()
+        bones_gear.dress(sys.modules[__name__], rig, meshes[0], spec["garb"], {n: W @ m.translation for (n, _, _), m in zip(bind, idle)})
     vals = dissolve(meshes) if any(a.get("appear") for a in spec["anims"].values()) else []
     if vals and "embers" in spec:
         vals.append(embers(rig, spec, meshes))
@@ -3025,6 +3034,8 @@ def render_animal(name, spec, tmp):
             pivot.location = (0, 0, 0)
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for k, f in enumerate(frames):
+                if "ANIM_FRAMES" in os.environ and str(k) not in os.environ["ANIM_FRAMES"].split(","):
+                    continue        # T131: a quick look at a few frames (their places in the strip kept, the rest empty)
                 if "keys" in a:
                     md5_pose(rig, bind, leap_world(bind, md5s[a["md5"]][0], leap_key(a["keys"], f)), A0)
                     bpy.context.view_layer.update()
@@ -3103,13 +3114,42 @@ LEAP = [("crouch_a",), ("crouch",), ("spring",), ("spring", "tuck", 0.5), ("tuck
         ("strike",)]       # 8 frames over T156's 0.6 s; a pair is mixed (ease)
 
 
+# T131 (the owner on the draft's one-handed greatsword: "Make it two-handed"): `Swing`, the greatsword's own attack, keyed
+# as the Leap is. The right arm is posed and carries the sword (bones_gear.py); "grip" brings the left fist to the hilt
+# that many metres behind the right (two-bone IK, the elbow out). Raised over the head and held there, the tell; the
+# blow falls on frame 12, as the wind-up ends (monster_types.gd ARMS); then he recovers.
+SWING_KEYS = {
+    "stand": {"root": (0, 0, 0), "rot": {}, "feet": {"L": (0, 0, 0), "R": (0, 0, 0)}, "toe": (0, 0)},
+    "ready": {"root": (0, 0, -0.5), "rot": {"LowerSpine": (0, 6, 0), "RightHumerus": (22, -30, 0), "RightRadius": (10, -45, 0)},
+              "feet": {"L": (0.9, 0.1, 0), "R": (-0.5, -0.1, 0)}, "toe": (0, 0)},
+    "raise": {"root": (-0.5, 0, -0.5), "rot": {"LowerSpine": (0, -8, 0), "UpperSpine": (0, -8, 0), "Head": (0, 10, 0),
+              "RightHumerus": (25, -125, 0), "RightRadius": (0, -45, 0)},
+              "feet": {"L": (0.9, 0.1, 0), "R": (-1.1, -0.2, 0)}, "toe": (0, 0)},
+    "coil": {"root": (-0.8, 0, -0.8), "rot": {"LowerSpine": (0, -12, 0), "UpperSpine": (0, -10, 0), "Head": (0, 14, 0),
+             "RightHumerus": (25, -132, 0), "RightRadius": (0, -58, 0)},
+             "feet": {"L": (0.9, 0.1, 0), "R": (-1.1, -0.2, 0)}, "toe": (0, 0)},
+    "hit": {"root": (1.0, 0, -1.5), "rot": {"LowerSpine": (0, 26, 0), "UpperSpine": (0, 14, 0), "Head": (0, -22, 0),
+            "RightHumerus": (22, -82, 0), "RightRadius": (0, -12, 0)},
+            "feet": {"L": (2.1, 0.1, 0), "R": (-1.1, -0.2, 0)}, "toe": (0, 0)},
+    "low": {"root": (1.1, 0, -1.8), "rot": {"LowerSpine": (0, 32, 0), "UpperSpine": (0, 18, 0), "Head": (0, -28, 0),
+            "RightHumerus": (22, -58, 0), "RightRadius": (0, -8, 0)},
+            "feet": {"L": (2.1, 0.1, 0), "R": (-1.1, -0.2, 0)}, "toe": (0, 0)},
+}
+for _k in SWING_KEYS.values():
+    _k["grip"] = 0.17
+LEAP_KEYS.update(SWING_KEYS)       # one table of key poses (`leap_key`)
+SWING = [("stand", "ready", 0.6), ("ready",), ("ready", "raise", 0.4), ("ready", "raise", 0.75), ("raise",), ("raise", "coil", 0.5),
+         ("coil",), ("coil",), ("coil",), ("coil",), ("coil", "hit", 0.35), ("coil", "hit", 0.75), ("hit",), ("low",), ("low",),
+         ("low", "ready", 0.5)]
+
+
 def leap_key(seq, k):
     """The key pose of frame k: a named key, or two mixed."""
     if len(seq[k]) == 1:
         return LEAP_KEYS[seq[k][0]]
     a, b, t = LEAP_KEYS[seq[k][0]], LEAP_KEYS[seq[k][1]], ease(seq[k][2])
     mix = lambda u, v: tuple(x + (y - x) * t for x, y in zip(u, v))
-    return {"root": mix(a["root"], b["root"]), "toe": mix(a["toe"], b["toe"]),
+    return {"grip": a.get("grip", 0.0), "root": mix(a["root"], b["root"]), "toe": mix(a["toe"], b["toe"]),
             "rot": {j: mix(a["rot"].get(j, (0, 0, 0)), b["rot"].get(j, (0, 0, 0))) for j in set(a["rot"]) | set(b["rot"])},
             "feet": {s: mix(a["feet"][s], b["feet"][s]) for s in "LR"}}
 
@@ -3126,6 +3166,32 @@ def leap_world(bind, base, p):
         if name == "UpperMain":
             local = Matrix.Translation(p["root"]) @ local
         D.append((D[par] if par >= 0 else Matrix.Identity(4)) @ local)
+    if p.get("grip"):       # T131: the left fist on the hilt behind the right one, the arm bent to reach it
+        hu, ra, ha, rh = idx["LeftHumerus"], idx["LeftRadius"], idx["LeftHand"], idx["RightHand"]
+        fist, m = 0.085, 13.5 / 1.8         # bones_gear.py Fit.hand: the fist's middle past the wrist, metres; units a metre
+        f = (pos[rh] - pos[idx["RightRadius"]]).normalized()
+        a13, a8 = math.radians(13), math.radians(-8)        # and the greatsword's lie in it
+        d = Vector((math.cos(a13) * math.cos(a8), math.cos(a13) * math.sin(a8), -math.sin(a13)))
+        hold = D[rh] @ (pos[rh] + (f * fist - d * p["grip"]) * m)
+        S, E, H = pos[hu], pos[ra], pos[ha]
+        T0 = H + (H - E).normalized() * fist * m
+        S2, l1, l2 = D[hu] @ S, (E - S).length, (T0 - E).length
+        u = hold - S2
+        q = min(u.length, l1 + l2 - 1e-4)
+        u.normalize()
+        out = Vector((0.1, 1, -0.7))
+        pole = (out - u * out.dot(u)).normalized()
+        ca = max(-1.0, min(1.0, (l1 * l1 + q * q - l2 * l2) / (2 * l1 * q)))
+        E2 = S2 + l1 * (ca * u + math.sqrt(1 - ca * ca) * pole)
+        Ru = (E - S).rotation_difference(E2 - S2).to_matrix()
+        Rl = (Ru @ (T0 - E)).rotation_difference(hold - E2).to_matrix() @ Ru
+        moved = {hu: Matrix.Translation(S2) @ Ru.to_4x4() @ Matrix.Translation(-S),
+                 ra: Matrix.Translation(E2) @ Rl.to_4x4() @ Matrix.Translation(-E)}
+        for i, (_, par, _) in enumerate(bind):
+            if i in moved or par in moved:
+                D[i] = moved[i] = moved.get(i, moved.get(par))
+        if u.length and (hold - S2).length > l1 + l2:
+            print("grip out of reach by %.2f units" % ((hold - S2).length - l1 - l2), flush=True)
     for s, side, toe in (("L", "Left", p["toe"][0]), ("R", "Right", p["toe"][1])):
         fe, sh, ft = idx[side + "Femur"], idx["IK%sLeg" % side], idx[side + "Foot"]
         H, K, A = pos[fe], pos[sh], pos[ft]
@@ -3150,7 +3216,16 @@ def leap_world(bind, base, p):
     return [D[i] @ base[i] for i in range(len(bind))]
 
 
-ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True})
+_SWING = {"md5": "idle", "keys": SWING, "ground": True}
+ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING)
+ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING)      # Barrow Bones' elite too
+# T131: the Bones' arms and grave goods and the sailors' (bones_gear.py LOOKS), overlays drawn over `skeleton`; only
+# the sailors leap. `render_chars.py t131` renders the six.
+for _n in ("bones_sword", "bones_axe", "bones_great", "sailor_cutlass", "sailor_axe", "sailor_hook"):
+    ANIMALS[_n] = dict(ANIMALS["skeleton"], garb=_n, super=2, anims={
+        k: v for k, v in ANIMALS["skeleton"]["anims"].items()
+        if k in (("Idle", "Run", "Swing", "Death") if _n == "bones_great" else ("Idle", "Run", "Attack", "Death"))
+        or (k == "Leap" and _n.startswith("sailor_"))})
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
 # T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too
@@ -3166,6 +3241,7 @@ for _n in TWO_X + TWO_X_SELLSWORD + TWO_X_ASHCALLER + TWO_X_SALTBINDER:
 # T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
 GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")],
           "t149": list(dict.fromkeys(TWO_X)), "t150a": TWO_X_SELLSWORD,
+          "t131": [n for n in ANIMALS if "garb" in ANIMALS[n]],
           "t150b": TWO_X_ASHCALLER,
           "t150c": TWO_X_SALTBINDER}
 
@@ -3174,7 +3250,7 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     names = [m for a in args for m in GROUPS.get(a, [a])] or list(CHARS) + list(ANIMALS)
     if any(n in ANIMALS for n in names):
-        fetch_animals()
+        fetch_animals(names)
     if "--test" in sys.argv or any(n in CHARS and "model" not in CHARS[n] for n in names):
         fetch_ual()
     if any(n in CHARS and "ue" in CHARS[n] for n in names):

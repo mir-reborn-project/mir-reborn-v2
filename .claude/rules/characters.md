@@ -3,6 +3,7 @@ paths:
   - "tools/render_chars.py"
   - "tools/pack_sprites.py"
   - "tools/itch.py"
+  - "tools/bones_gear.py"
   - "data/sprites.gd"
   - "data/monster_types.gd"
   - "hero_look.gd"
@@ -60,6 +61,19 @@ here, not to CLAUDE.md.
   `anims` (`dict()` copies `ANIMALS["skeleton"]` shallowly, so `Leap` is added after it). Shots:
   `tools/tests/t155_shots.gd` (not in `run_all.sh`; `xvfb-run`, 1920×1080; the base resolution is 1280×720, so
   1:1 there is 1.5x the sprite's pixels).
+
+- Bones' arms (T131): `tools/bones_gear.py` `LOOKS` builds each weapon and worn piece on the boneman in his idle's first
+  frame and parents it to his bones; the body is a holdout, so each of the six sets (`render_chars.py t131`: `bones_*`,
+  `sailor_*`) is an overlay that `main.gd` `show_arms` draws as the body's child, with half the body's tint (a full
+  sea-green tint swallowed the scarf). `data/monster_types.gd` `ARMS`: set, attack, dmg, tell, swing speed, clip; a kind's
+  `"arms"` lists them, a spawn takes one by its tile. The pack's Attack strikes left (frames 4-7) then right (11-14): the
+  Bones' bite lands on the second, so their weapon is in the right hand; a sailor's hit lands on the first and his Leap
+  strikes left, so his is in the left. `Swing` (owner: "Make it two-handed") is the greatsword's own clip, in `skeleton`
+  and `skeleton_rare`: `SWING_KEYS`, `"grip"` brings the left fist to the hilt by IK. `CHAR_WHOLE=1` draws the body too;
+  `ANIM_FRAMES=0,12` renders only those frames (a look in seconds). `render_chars.py` never writes `data/props.gd`, so
+  its sets may render side by side; `pack_sprites.py` keeps a set's other clips when the raw set holds only some.
+  Gear must be dark and thick to read at 88 px (Weatherby on draft 1: cream blades "a pale pole of light", cuffs unseen).
+  Shots: `tools/tests/t131_shots.gd` (not in `run_all.sh`).
 
 ## From CLAUDE.md's "Hard-won gotchas"
 

@@ -128,7 +128,7 @@ def main():
     for set_id in sorted(os.listdir(RAW)) if os.path.isdir(RAW) else []:
         meta = json.load(open(os.path.join(RAW, set_id, "meta.json")))
         fs, feet = meta["frame"], meta["feet"]
-        layout[set_id] = {}
+        layout.setdefault(set_id, {})       # T131: a raw set may hold one new clip (ANIM_ONLY); the set's others stay
         for f in sorted(os.listdir(os.path.join(RAW, set_id))):
             if not f.endswith(".png"):
                 continue

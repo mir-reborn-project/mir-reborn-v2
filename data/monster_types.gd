@@ -7,6 +7,7 @@
 #   set                  sprite set in main.gd SETS (default "fox")
 #   elite_set            T138: the set an elite of this type draws (a rare render with more detail), its tint softer
 #   scale, tint          how the sprite is drawn for this type
+#   arms                 T131: which of ARMS this kind carries; each spawn takes one by its tile
 #   level                monster level, scales XP (XP_LEVEL)
 #   xp                   experience for a kill (default: hp / 2)
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
@@ -35,6 +36,20 @@ const TELL := {"time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": Color(1.5, 
 # it stands above the hero (at most `rise_max`).
 const XP_LEVEL := {"free": 1, "drop": 0.25, "floor": 0.1, "rise": 0.1, "rise_max": 0.5}
 
+# T131: the Bones' arms and the Captain's sailors' (crew.gd): `set` is drawn over the body (tools/bones_gear.py).
+# `attack` and `dmg` multiply the kind's own, `tell` replaces its wind-up, `swing` is the Attack clip's speed (so the
+# right arm's blow, frame 13, falls as the wind-up ends), `clip` the clip it plays for its attack (the greatsword's own,
+# two-handed; "Attack" otherwise). A slow weapon hits harder: damage over time stays within 5%
+# of the kind's (tools/tests/arms.gd).
+const ARMS := {
+	"sword": {"set": "bones_sword", "attack": 1.0, "dmg": 1.0, "swing": 1.0},
+	"axe": {"set": "bones_axe", "attack": 1.2, "dmg": 1.2, "tell": 0.5, "swing": 0.9},
+	"great": {"set": "bones_great", "attack": 1.6, "dmg": 1.6, "tell": 0.7, "swing": 0.6, "clip": "Swing"},
+	"cutlass": {"set": "sailor_cutlass", "attack": 1.0, "dmg": 1.0, "swing": 1.0},
+	"boarding_axe": {"set": "sailor_axe", "attack": 1.2, "dmg": 1.2, "swing": 0.9},
+	"boat_hook": {"set": "sailor_hook", "attack": 1.6, "dmg": 1.6, "swing": 0.6},
+}
+
 const TYPES := {
 	"fox": {
 		"level": 1, "name": "Fox", "hp": 30, "dmg": [2, 5], "move": 0.55, "attack": 1.3,
@@ -45,7 +60,7 @@ const TYPES := {
 		"aggro": 4, "respawn": 12.0, "scale": 1.05, "tint": Color(0.78, 0.95, 0.6),
 	},
 	"skeleton": {
-		"level": 4, "name": "Restless Bones", "set": "skeleton", "hp": 44, "dmg": [3, 6], "move": 0.7, "attack": 1.5,
+		"level": 4, "name": "Restless Bones", "set": "skeleton", "arms": ["sword", "axe", "great"], "hp": 44, "dmg": [3, 6], "move": 0.7, "attack": 1.5,
 		"aggro": 5, "respawn": 14.0, "scale": 1.0, "tint": Color(1, 1, 1),
 		"resist": {"poison": 0.0, "bleed": 0.0},
 	},
@@ -86,7 +101,7 @@ const TYPES := {
 		"aggro": 4, "respawn": -1.0, "scale": 1.15, "tint": Color(0.5, 0.8, 0.85),
 	},
 	"barrow": {
-		"level": 10, "name": "Barrow Bones", "set": "skeleton", "elite_set": "skeleton_rare", "hp": 70, "dmg": [5, 10], "move": 0.7, "attack": 1.5, "xp": 45,
+		"level": 10, "name": "Barrow Bones", "set": "skeleton", "elite_set": "skeleton_rare", "arms": ["sword", "axe", "great"], "hp": 70, "dmg": [5, 10], "move": 0.7, "attack": 1.5, "xp": 45,
 		"aggro": 5, "respawn": -1.0, "scale": 1.05, "tint": Color(0.6, 0.85, 0.9),
 		"resist": {"poison": 0.0, "bleed": 0.0},
 	},

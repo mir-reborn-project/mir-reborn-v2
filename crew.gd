@@ -32,6 +32,8 @@ var taunt_t := 0.0
 var hands_t := 0.0
 var pool_t := 0.0           # T139: seconds his pool stays open (the hero's way back to it)
 var pool_tile := Vector2i.ZERO
+const SAILOR_ARMS := ["cutlass", "boarding_axe", "boat_hook"]   # MonsterTypes.ARMS
+var hands := 0              # sailors raised so far
 var leap_cd := 0.0          # T148: the crew's one leap a 2 s
 var pool_cd := 0.0          # T139b: the pool press's own cooldown while he is up
 
@@ -156,6 +158,16 @@ func jump() -> void:
 	game.fx.rise({"draw": game.draw_grid, "spr": game.hero}, false, false)
 
 
+# T131: the pause between a crew member's blows. A sailor's whole beat (the 16-frame swing and this) is `attack` times
+# the plain one, so a slower weapon's harder blow does the same over time.
+func rest(n: Dictionary) -> float:
+	var arms: Dictionary = game.arms_of(n)
+	if arms.is_empty():
+		return game.SENTRY_COOLDOWN
+	var swing: float = 16.0 / game.ATTACK_FPS
+	return (swing + game.SENTRY_COOLDOWN) * float(arms["attack"]) - swing / float(arms["swing"])
+
+
 func spawn(kind: String, at: Vector2i, life: float, hp: float, mult: float, empowered: bool) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -165,6 +177,9 @@ func spawn(kind: String, at: Vector2i, life: float, hp: float, mult: float, empo
 	n["hp"] = maxi(1, int(hp))
 	n["hp_max"] = n["hp"]
 	n["mult"] = mult
+	if kind == "sailor":   # T131: each new hand the next weapon, so a crew is always a mix
+		n["arms"] = SAILOR_ARMS[hands % SAILOR_ARMS.size()]
+		hands += 1
 	n["shot_t"] = 0.9    # a moment to come up out of the water before the first blow
 	refresh()
 	game.fx.rise(n, kind == "captain", empowered)
@@ -198,7 +213,7 @@ func keep() -> Array:
 	var out: Array = []
 	for n: Dictionary in [captain()] + sailors():
 		if n.has("hp") and n.has("mult"):    # raised by the ring (the Dev menu's spawned figures carry none)
-			out.append({"kind": n["kind"], "life": n["life"], "hp": n["hp"], "hp_max": n["hp_max"], "mult": n["mult"]})
+			out.append({"kind": n["kind"], "life": n["life"], "hp": n["hp"], "hp_max": n["hp_max"], "mult": n["mult"], "arms": n.get("arms", "")})
 	return out if not out.is_empty() and out[0]["kind"] == "captain" else []
 
 
@@ -214,6 +229,8 @@ func follow(kept: Array) -> void:
 			continue
 		var n := spawn(k["kind"], t, float(k["life"]), float(k["hp"]), float(k["mult"]), false)
 		n["hp_max"] = k["hp_max"]
+		if k["arms"] != "":
+			n["arms"] = k["arms"]    # T131
 		if k["kind"] == "captain":
 			at = t
 	if captain() == null:

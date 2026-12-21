@@ -23,16 +23,17 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T104b, the wrecks' beaches, done before T162 at the owner's
-  word) has a green CI check, then merge it (never merge a red one). The wrecks now lie at the water's edge on wide beaches
-  (`gen_world.py`: the beach widened round each, sea under each hull's seaward half, `]` solid sand under the rest), and a band
-  of the game's own tufts and rushes runs where any beach meets the grass outside the town (owner, draft 3: "Much better, can
-  go for more scope down the line": a rendered set of shore plants is a Parking lot line). T162's heights keep those beaches
-  at 0 m beside the sea.
+- **Before starting:** check that this session's pull request (T162, Saltmere's heights) has a green CI check, then merge it
+  (never merge a red one). Saltmere's land now rises from the sea (the town flat at 0 m) past the ridge to the meadows and the
+  valley, and past the scarp to the moor and the heath (~28 m); the crag bands are still code-drawn boxes on the steps. Your note
+  during T162 ("The crag boxes need to be rendered textures for steep level changes. Can be current cliffs or new renders") is
+  T165, next: the steps laid from the rock kit (the tall land set and crags, as the dungeons' mouths are), new renders only where
+  the kit has no piece for a step's height. The Surveyor's REVISE on T162 (straight bands of identical blocks) goes with it; the
+  Geographer's (the river's 0.4 m lip unseen at 1:1) waits for T164.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T162 Saltmere's heights (Saltmere's land rises from the sea to the moors, its rivers below their banks, the town flat). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T165 The steps in rendered rock (the crag bands on Saltmere's steps become rendered rock faces, the land behind them on its pad). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -231,7 +232,7 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
 
 - [x] **T161** Heights' open points, fixed on the test maps
-- [ ] **T162** Saltmere's heights
+- [x] **T162** Saltmere's heights
 - [ ] **T165** The steps in rendered rock (owner, during T162)
 - [ ] **T163** A north-Cornish coast
 - [ ] **T164** The Geographer's fixes

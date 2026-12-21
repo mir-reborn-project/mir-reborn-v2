@@ -1,10 +1,11 @@
 # T104b: both wrecks on the south shore from the game camera (not in run_all.sh; xvfb-run):
 #   SHOT_DIR=<dir> xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --resolution 1920x1080 --path . -s tools/tests/t104b_shots.gd
-# The hero on the sand west of each hull, the camera offset to frame the ship whole, at noon and 1:1: t104b_west.png (the Wreck
-# of the Grey Margaret, (58, 243)) and t104b_east.png (Last light, (226, 243)). Prints FAIL if a tile under a hull is walkable.
+# The hero on the sand west of each hull, the camera offset to frame the ship whole, at noon, 1:1: t104b_west.png (the Wreck
+# of the Grey Margaret, (58, 243)) and t104b_east.png (Last light, (226, 243)); zoomed out to 0.5 (the beach round her): *_wide.png. Prints FAIL if a tile under a hull is walkable.
 extends SceneTree
-# name, the hero's tile, the camera's offset
-const SHOTS := [["t104b_west", Vector2i(52, 244), Vector2(420, 60)], ["t104b_east", Vector2i(220, 243), Vector2(372, 92)]]
+# name, the hero's tile, the camera's offset, its zoom
+const SHOTS := [["t104b_west", Vector2i(52, 244), Vector2(420, 60), 1.0], ["t104b_east", Vector2i(220, 243), Vector2(372, 92), 1.0],
+	["t104b_west_wide", Vector2i(52, 244), Vector2(420, -40), 0.5], ["t104b_east_wide", Vector2i(220, 243), Vector2(372, -10), 0.5]]
 const WRECKS := [Vector2i(58, 243), Vector2i(226, 243)]
 var g
 var t := 0.0
@@ -40,7 +41,7 @@ func _process(delta: float) -> bool:
 			g.world.update_sectors(true)
 		g.daynight.paused = true
 		g.daynight.time = 0.5
-		g.camera.zoom = Vector2.ONE
+		g.camera.zoom = Vector2.ONE * SHOTS[step][3]
 		g.camera.offset = SHOTS[step][2]
 		g.hud.visible = false
 		if t > 2.5:

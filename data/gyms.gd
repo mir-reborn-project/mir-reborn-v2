@@ -329,6 +329,11 @@ const GYMS := {
 		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
 		"props": {"T": "tree", "b": "bush"},
 		"npcs": {"G": "sentry"},
+		# T161: a hamlet on its pad (tools/gym_blend.py HAMLET): the kit's shed, a barrow and a run of rock blocks
+		"blocks": {"H": {"top": "roof_top", "side": "plaster_side", "h": 78}, "^": {"top": "rock_top", "side": "rock_side", "h": 96}},
+		"buildings": {"H": "house"},
+		"kit": Blend.KIT,
+		"structures": {"z": "barrow"},
 		"heights": Blend.HEIGHTS,
 		"rocks": Blend.ROCKS,
 		"rows": Blend.ROWS,

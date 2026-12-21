@@ -23,14 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T104b, the wrecks' beaches) has a green CI check, then merge
-  it (never merge a red one). The wrecks now lie at the water's edge on wide beaches, and a band of the game's own tufts and
-  rushes runs where any beach meets the grass outside the town (owner, draft 3: "Much better, can go for more scope down the
-  line": a rendered set of shore plants is a Parking lot line for the gate).
-- **Model:** Sonnet
+- **Before starting:** check that this session's pull request (T104b, the wrecks' beaches, done before T162 at the owner's
+  word) has a green CI check, then merge it (never merge a red one). The wrecks now lie at the water's edge on wide beaches
+  (`gen_world.py`: the beach widened round each, sea under each hull's seaward half, `]` solid sand under the rest), and a band
+  of the game's own tufts and rushes runs where any beach meets the grass outside the town (owner, draft 3: "Much better, can
+  go for more scope down the line": a rendered set of shore plants is a Parking lot line). T162's heights keep those beaches
+  at 0 m beside the sea.
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T128 The town seen from inside (the town round a building drawn still and dimmed round its room). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T162 Saltmere's heights (Saltmere's land rises from the sea to the moors, its rivers below their banks, the town flat). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -224,6 +226,15 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 - [x] **T157** Salt Charm's power move: a Catherine wheel of salt
 - [x] **T158** Cleave's power move: marks that linger
 
+### The land's heights (owner, 2026-12-21: "Bring the 3d task next. It risks having to re-do all the other stuff.")
+
+Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
+
+- [x] **T161** Heights' open points, fixed on the test maps
+- [ ] **T162** Saltmere's heights
+- [ ] **T163** A north-Cornish coast
+- [ ] **T164** The Geographer's fixes
+
 ### The river valley and the mill (owner request, 2026-12-04)
 
 Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
@@ -246,4 +257,4 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 
 - [ ] **T159** The power aura: a rim of the power colour on the hero
 - [ ] **T160** The power trails: burnt steps, crimson lightning, brine and salt
-- [ ] **GATE 17** the owner plays the river valley, the mill, the four ideas and the power aura
+- [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura

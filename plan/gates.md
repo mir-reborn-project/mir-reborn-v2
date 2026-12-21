@@ -57,7 +57,9 @@ be as much like Mir as possible"); no new zones.
   trade road to the Rockfall pass with traders, patrols and a barracks
   yard, Press Gang, and Bones with their own arms; then a seams pass
   (Gate 16b: the pieces tied into the map seamlessly; Later, its cards at
-  Gate 17). Cards: the queue.
+  Gate 17); the land's heights and a north-Cornish coast (owner,
+  2026-12-21, brought from v0.2 to go before the rest: T161–T164; the
+  dungeons stay flat). Cards: the queue.
 - **Length:** set at Gate 17 by timing a new save to both bosses dead and
   both chains done (Gates 14, 16 and 16b did not time it: the owner
   skipped ahead by the Dev menu; Gate 17 asks again). A

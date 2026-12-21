@@ -85,7 +85,8 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
   `PASS descent`). Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean run.
 - The checks that are scripts: `tools/style_check.py` (the art check), `tools/style_review.py` (the art
   lead's ledger), `tools/budget.py` (the Quartermaster: draw calls, texture memory, logic, the web build;
-  baseline in `tools/budget.json`), `tools/balance.py` (the Weighmaster: the nine builds).
+  baseline in `tools/budget.json`), `tools/balance.py` (the Weighmaster: the nine builds),
+  `tools/geo_check.py` (the Geographer: could the land exist; `world.md`).
 - Every test and what it checks: `tests.md` (it loads when you open a test).
 
 ## CI

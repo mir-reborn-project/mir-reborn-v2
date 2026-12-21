@@ -23,9 +23,8 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T161, the heights' open points) has a green CI check, then
-  merge it (never merge a red one). If Actions is still blocked by billing (Settings → Billing and plans), every test was
-  run locally and passes: re-run the workflow on the pull request once billing is fixed and merge on green. Look at its
+- **Before starting:** check that this session's pull request (T161, the heights' open points, #274) has a green CI check
+  (run 604 was green), then merge it (never merge a red one). Look at its
   sheet `tools/mockups/t161_draft.png` (before | after): no black under the raised near edges, the cliff faces no longer
   stretched into stripes, a hamlet standing level on its pad. The Surveyor sent draft 2 back once more (the steep faces now
   read as sharp spikes; a smoother wander is a small shader change, in the Parking lot); if you want it before Saltmere's

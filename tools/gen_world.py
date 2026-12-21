@@ -911,6 +911,149 @@ if GAME:
     for x, y in coast:       # T166: outside the town the cliffs' feet are scree, never sand or grass (the Geographer)
         big[y][x] = "_" if TOWN[0] <= x < TOWN[0] + N or BG[min(y, PB.HT - 1), x] == "_" else "$"
     print("coast: %d tiles of grass by the sea now sand or scree" % len(coast))
+    # ================================================================ T163: a north-Cornish coast (owner, 2026-12-04)
+    # Wherever the land behind the shore is high the sea meets cliffs of the rock kit's shore faces (render_rocks.py
+    # tall_shore_ 5.32 m, shore_ 2.66 m), chained by hand screen-left to right along the base's coast (PB.shore), each
+    # chain with what it is for; sand only in the coves: the West Burn's (the Grey Margaret), the town's landing (its
+    # harbour, as it is), the Salt's mouth and the marsh's bar, Last light's. A chain's run_x faces look out to sea (its
+    # front is sea); where it turns inland (corner_out, run_y) its face looks into a cove (its front stays the beach, the
+    # zawn west of the West Burn's cliffs excepted). A cove's walls face the camera: its west side a face turned into
+    # it, its east side the next cliff's free end on its beach (never two mirrored). The cells under a face are the land
+    # behind it (the headland's way, T100); the land behind comes down to the faces' tops and rises inland again over
+    # COAST_RISE tiles (gym_blend's way: the pieces stand on flat pads at the sea's level; heights below).
+    TS_, S_ = "tall_shore_", "shore_"
+    COAST = [
+        ((3, 245), [TS_ + "end_l", TS_ + "run_x4", TS_ + "run_x2", TS_ + "corner_out", TS_ + "run_y2", TS_ + "corner_in",
+                    TS_ + "run_x4", TS_ + "run_x2", TS_ + "corner_out", TS_ + "run_y2", TS_ + "end_r"], True,
+         "the west headland: tall cliffs from the map's west edge (the land 7-9 m behind), stepping back six rows round "
+         "a cliff-bound inlet and turning in at its zawn"),
+        ((29, 243), [TS_ + "end_l", TS_ + "run_x4", S_ + "step_down", S_ + "corner_out", S_ + "run_y4", S_ + "run_y2",
+                     S_ + "end_r"], False,
+         "past the zawn, stepping down to 2.66 m toward the West Burn's cove; its wall turned into the cove (the west side)"),
+        ((67, 243), [TS_ + "end_l", TS_ + "run_x2", TS_ + "run_x4", S_ + "step_down", S_ + "run_x2", S_ + "corner_out",
+                     S_ + "run_y2", S_ + "end_r"], False,
+         "the fisher's cliffs: a free end on the West Burn cove's beach (its east side), tall under the cairn, stepping "
+         "down where the land falls toward the town, turned in to face the town's landing"),
+        ((237, 244), [TS_ + "end_l", TS_ + "run_x2", TS_ + "run_x4", TS_ + "run_x4", TS_ + "run_x2", TS_ + "run_x4"], True,
+         "the east cliffs: a free end on Last light's cove (its east side), tall to the map's east edge (the land 9-11 m)"),
+    ]
+    COAST_ONE = [((7, 247), "shore_boulder_a", "a stack off the west headland's point, in the swash"),
+                 ((17, 244), "shore_boulder_b", "and a second, in the inlet behind it"),
+                 ((244, 247), "shore_boulder_b", "off the east cliffs, below the tor"),
+                 # the tors: each a crag among its fallen stones near a cliff's edge (never a tor alone on open grass)
+                 ((4, 229), "crag_d", "a tor on the west headland's point, a few tiles back from the cliff's edge"),
+                 ((9, 232), "outcrop_c", "its stones, toward the inlet"), ((3, 235), "outcrop_a", "and toward the point"),
+                 ((242, 232), "crag_c", "a tor on the east cliffs' top, over Last light's cove"),
+                 ((246, 235), "outcrop_d", "its stones, toward the edge"), ((240, 236), "outcrop_b", "and toward the cove")]
+    COAST_RISE = 12                   # tiles over which the land behind a face rises from its top to the base's height
+    COAST_PATH = [(89, 229), (82, 230), (74, 231), (67, 234), (62, 237), (60, 239)]   # the way down to the West Burn's
+    #                                   cove: out of the town's west gate, over the fisher's cliffs, down its east side
+    COAST_ROCKS, cliff_land, cliff_sea, cliff_keep, COAST_PAD, coast_boxes = {}, set(), set(), set(), set(), []
+    X_FACE = {"end_l", "run_x2", "run_x4", "steps", "step_down"}
+    for frame, ids, zawn, _why in COAST:
+        for pid, (fx, fy) in RRm.chain(frame, ids):
+            w, d, mask, ox, oy = feet[pid]
+            b_ = RRm.base_of(pid)
+            COAST_ROCKS[(fx + ox, fy + oy)] = pid
+            coast_boxes.append((pid, (fx + ox, fy + oy, fx + ox + w - 1, fy + oy + d - 1)))
+            for y in range(fy + oy - 1, fy + oy + d + 1):
+                for x in range(fx + ox - 1, fx + ox + w + 1):
+                    if not (0 <= x < PN and 0 <= y < PH):
+                        continue
+                    COAST_PAD.add((x, y))
+                    inside = fx + ox <= x < fx + ox + w and fy + oy <= y < fy + oy + d
+                    if b_ in X_FACE or b_ == "corner_out":   # in front: past the face's base line (frame y 0.5,
+                        seaward = y > fy                         # or x 0.5): the sea in front of an x face, the cove
+                    else:                                        # (or a zawn) in front of a y face
+                        seaward = False
+                    if b_ == "corner_out":                       # its y arm (frame x 1.5, y -1.5 to 0.5)
+                        front = seaward or (x > fx + 1 and y >= fy - 1)
+                    else:                                        # a y face's arm (frame x 0.5, from y 0 down)
+                        front = seaward or (b_ not in X_FACE and x > fx and y >= fy)
+                    if not front and inside:
+                        cliff_land.add((x, y))
+                    elif seaward or (front and zawn):
+                        cliff_sea.add((x, y))
+                    elif front:
+                        cliff_keep.add((x, y))
+            if b_ in X_FACE or b_ == "corner_out":            # and on past its pad to the old sea: no scrap of the
+                for x in range(fx + ox, fx + ox + w):        # old shore left standing in the water before a face
+                    for y in range(fy + 1, min(PH, fy + 9)):
+                        if not 0 <= x < PN or big[y][x] == "~":
+                            break
+                        cliff_sea.add((x, y))
+            arm = {"corner_out": (fx + 2, fy - 1, 2), "run_y2": (fx + 1, fy, 2), "run_y4": (fx + 1, fy, 4),
+                   "end_r": (fx + 1, fy, 2), "corner_in": (fx + 1, fy, 2)}.get(b_)
+            if zawn and arm:                                 # a zawn: open water three wide before a turned face
+                ax_, ay_, n_ = arm
+                cliff_sea.update((x, y) for x in range(ax_, ax_ + 3) for y in range(ay_, ay_ + n_))
+    for (fx, fy), pid, _why in COAST_ONE:
+        w, d, mask, ox, oy = feet[pid]
+        COAST_ROCKS[(fx + ox, fy + oy)] = pid
+        coast_boxes.append((pid, (fx + ox, fy + oy, fx + ox + w - 1, fy + oy + d - 1)))
+        if pid.startswith("shore_"):
+            COAST_PAD.update((x, y) for y in range(fy + oy - 1, fy + oy + d + 1) for x in range(fx + ox - 1, fx + ox + w + 1))
+    cliff_sea -= cliff_land
+    assert not any(in_town(x, y) for x, y in cliff_land | cliff_sea), "a cliff on the town's stamp"
+    near_land = lambda x, y, r: any((x + a, y + b) in cliff_land for a in range(-r, r + 1) for b in range(-r, r + 1))
+
+    def land_ground(x, y):            # the ground of the land behind a face: the nearest turf, heath or moor
+        for r in range(1, 9):
+            ring_ = [(x + a, y + b) for a in range(-r, r + 1) for b in range(-r, r + 1) if max(abs(a), abs(b)) == r]
+            for a, b in sorted(ring_, key=lambda q: (q[1] - y, q[0] - x)):      # up-screen first
+                if 0 <= a < PN and 0 <= b < PH and (a, b) not in cliff_land and big[b][a] in ".%-":
+                    return big[b][a]
+        return "."
+    lay = {}
+    for x, y in cliff_land:
+        lay[(x, y)] = land_ground(x, y)
+    for y in range(PH):               # the old faces along these shores (the base's crag blocks) and their scree go:
+        for x in range(PN):           # the cliffs are the faces now (the map's border of crags stays)
+            if (x, y) not in cliff_land and (x, y) not in cliff_sea and big[y][x] in "^$" and near_land(x, y, 5) \
+                    and not in_town(x, y) and (x, y) not in cliff_keep and 2 <= x < PN - 2 and not any(
+                    (x + a, y + b) in sea for a in (-1, 0, 1) for b in (-1, 0, 1)):   # (scree at the water's edge stays)
+                lay[(x, y)] = land_ground(x, y)
+    for (x, y), c in lay.items():
+        big[y][x] = c
+    for x, y in cliff_sea:
+        big[y][x] = "~"
+    for x, y in cliff_keep:           # a cove's beach in front of a wall: no crag block on it
+        if big[y][x] == "^":
+            big[y][x] = "_"
+    for (fx, fy), pid, _why in COAST_ONE:     # nothing standing on a tor's pad, no tree or bush within two of it
+        w, d, mask, ox, oy = feet[pid]
+        if not pid.startswith("shore_"):
+            for y in range(fy + oy - 3, fy + oy + d + 3):
+                for x in range(fx + ox - 3, fx + ox + w + 3):
+                    near_pad = fx + ox - 1 <= x <= fx + ox + w and fy + oy - 1 <= y <= fy + oy + d
+                    if not 2 <= x < PN - 2:
+                        continue
+                    if (near_pad and big[y][x] not in ".%-,$") or big[y][x] in "TPbj!{":
+                        big[y][x] = land_ground(x, y)
+    for y in range(PH):               # land the new sea touches (a zawn's back, a free end's side): scree, never turf
+        for x in range(PN):
+            if big[y][x] in ".%-" and (x, y) not in cliff_land and near_land(x, y, 3) and any(
+                    (x + a, y + b) in cliff_sea for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                big[y][x] = "$"
+    for (ax, ay), (bx_, by_) in zip(COAST_PATH, COAST_PATH[1:]):
+        n_ = int(max(abs(bx_ - ax), abs(by_ - ay)) * 3) + 1
+        for i in range(n_ + 1):
+            px, py = ax + (bx_ - ax) * i / n_, ay + (by_ - ay) * i / n_
+            for y in range(int(py) - 1, int(py) + 2):
+                for x in range(int(px) - 1, int(px) + 2):
+                    if (x - px) ** 2 + (y - py) ** 2 <= 0.8 and not in_town(x, y) and big[y][x] in ".%-$TPbj!{":
+                        big[y][x] = ","
+    CLIFF = cliff_land
+    sea, todo = set(), [(x, PH - 1) for x in range(PN) if big[PH - 1][x] == "~"]     # the sea again, with the cliffs
+    sea.update(todo)
+    while todo:
+        cx, cy = todo.pop()
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if 0 <= nx < PN and 0 <= ny < PH and (nx, ny) not in sea and big[ny][nx] == "~":
+                sea.add((nx, ny))
+                todo.append((nx, ny))
+    print("T163: %d cliff pieces in %d chains, %d tiles under their faces, %d of land now sea, %d old crag and scree "
+          "tiles re-laid" % (sum(len(c[1]) for c in COAST), len(COAST), len(cliff_land), len(cliff_sea), len(lay) - len(cliff_land)))
     # T104b: each wreck lies on a wide beach at the water's edge (owner, draft 1: "Extend the sand so the beach area is much
     # larger... Boat cant shipwreck on an area that isnt regularly underwater. Its almost on the grass"): the coast's sand
     # (above) runs deeper round her, ~11 tiles inland at her, tapering along the shore back to the coast's own, its top
@@ -939,6 +1082,7 @@ if GAME:
         return "sea" if ly < -0.3 * half else "land"
 
     BEACH_R, BEACH_DEEP = 24, 10.0      # how far along the shore the beach widens either side of her; how much deeper at her
+    BEACH_H = 2.5                       # T163: and only on the cove's low ground (the base's height), never up its sides
     for n, zx, zy in LM:
         if not n.startswith(("Wreck", "Last light")) or big[zy][zx] != "Z":
             continue
@@ -954,7 +1098,7 @@ if GAME:
                     for j in (-1, 0, 1):
                         t = (cx + i, cy + j)
                         if t not in d_sea and abs(t[0] - zx) <= BEACH_R and abs(t[1] - zy) <= BEACH_R and \
-                                0 <= t[0] < PN and 0 <= t[1] < PH:
+                                0 <= t[0] < PN and 0 <= t[1] < PH and t not in CLIFF:    # (T163: not over a cliff)
                             d_sea[t] = d_sea[(cx, cy)] + 1
                             nxt.append(t)
             todo = nxt
@@ -964,7 +1108,7 @@ if GAME:
             taper = max(0.0, 1 - (along / BEACH_R) ** 2)
             rag = 0.5 + 0.5 * math.sin(along * 0.45 + ph[0]) * math.sin(along * 0.17 + ph[1])
             deep = 1 + BEACH_DEEP * taper * (0.75 + 0.5 * rag) + wrng.uniform(-0.7, 0.7)
-            if d_sea.get((x, y), 99) <= deep and big[y][x] in ".%-&TPbj!{":
+            if d_sea.get((x, y), 99) <= deep and big[y][x] in ".%-&TPbj!{" and BH[y, x] < BEACH_H:
                 big[y][x] = "_"
                 laid += 1
         hull = {"sea": 0, "land": 0}
@@ -1045,6 +1189,7 @@ if GAME:
     bsea = BASE["sea"]       # the sea (the base's: the rivers joined to it are not; the water under a wreck's hull is)
     sea = {(x, y) for (x, y) in water if bsea[y, x] or (not bw[y, x] and any(
         bsea[min(PH - 1, max(0, y + b)), min(PN - 1, max(0, x + a))] for a in range(-3, 4) for b in range(-3, 4)))}
+    sea |= {c for c in cliff_sea if c in water}             # T163: the sea in front of the cliffs and in the zawn
     fixed = set(sea) | {(x, y) for y in range(PH) for x in range(PN) if in_stamp(x, y)}
     for y in range(PH):
         for x in range(PN):
@@ -1052,6 +1197,28 @@ if GAME:
                 H[y][x] = 0.0
                 fixed.add((x, y))
 
+    # T163: each cliff piece's pad at the sea's level (its footprint's box and a tile round it); the land behind them
+    # brought down to their tops and rising again over COAST_RISE tiles to the base's height (gym_blend's way: the face
+    # shows its 5.32 or 2.66 m, the land goes on rising behind it), never below the water beside it
+    for x, y in COAST_PAD:
+        if (x, y) not in water or (x, y) in sea:
+            H[y][x] = 0.0
+            fixed.add((x, y))
+    cd = {c: 0 for c in COAST_PAD}
+    todo = list(cd)
+    for k in range(1, COAST_RISE + 1):
+        nxt = []
+        for x, y in todo:
+            for a, b in nb8:
+                t = (x + a, y + b)
+                if okt(*t) and t not in cd and not in_stamp(*t):
+                    cd[t] = k
+                    nxt.append(t)
+        todo = nxt
+    for (x, y), k in cd.items():
+        if k and (x, y) not in water and (x, y) not in fixed:
+            wl = [H[y + b][x + a] for a, b in nb8 if okt(x + a, y + b) and (x + a, y + b) in water]
+            H[y][x] = max(H[y][x] * float(PB.ss(0, COAST_RISE, k)), max(wl) if wl else 0.0)
     edge_fixed = set(fixed)
 
     def setpad(cells, h):
@@ -1088,6 +1255,19 @@ if GAME:
                     H[y][x] = max(H[y][x], hp)
     setpad(mill_cells, hp)
     boxes.append(("mill", (MX, MY, MX + 6, MY + 7)))
+    tor_pads = []                                             # T163: each tor on a pad (pieces whose rings touch share
+    for (fx, fy), pid, _why in COAST_ONE:                     # one; the stacks stand in the sea, at its level)
+        w, d, mask, ox, oy = feet_[pid]
+        if not pid.startswith("shore_"):
+            cells = {(x, y) for y in range(fy + oy - 1, fy + oy + d + 1) for x in range(fx + ox - 1, fx + ox + w + 1)}
+            for other in [q for q in tor_pads if q & cells]:
+                tor_pads.remove(other)
+                cells |= other
+            tor_pads.append(cells)
+    for cells in tor_pads:
+        setpad(cells, sum(H[y][x] for x, y in cells) / len(cells))
+        edge_fixed.update(c for c in cells if okt(*c))         # (on the slope up from the cliffs: kept by the last pass too)
+    boxes += [("coast " + pid, b) for pid, b in coast_boxes]
     hard = set(fixed)
     planks = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "+" and not in_stamp(x, y)]
     for _ in range(30):                                       # a bridge's planks ramp from one bank to the other
@@ -1228,7 +1408,8 @@ if GAME:
         f.write("const ROCKS := {\n")
         for (kx, ky), pid in sorted(TOWN_LIST.ROCKS.items(), key=lambda kv: (kv[0][1], kv[0][0])):
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], pid))
-        for (kx, ky), pid in sorted(MOUTHS.items()) + sorted(VALLEY_ROCKS.items()):   # T107: the dungeons' mouths; T116: the weir
+        for (kx, ky), pid in sorted(MOUTHS.items()) + sorted(VALLEY_ROCKS.items()) + sorted(COAST_ROCKS.items()):   # T107: the
+            # dungeons' mouths; T116: the weir; T163: the coast's cliffs, stacks and tors
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, pid))
         f.write("}\n")
         f.write("# T166: the land's heights (elevation.gd; tools/province_base.py): two characters a tile, ALPHA's index * 64 + the next one's, centimetres\n")

@@ -248,7 +248,7 @@ Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
 Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 
 - [x] **T128** The town seen from inside
-- [ ] **T131** Bones with their own arms
+- [x] **T131** Bones with their own arms
 - [ ] **T130** Press Gang: the crew turn the dead
 - [ ] **T129** The trade road, its patrols and the barracks
 

@@ -51,6 +51,7 @@ Since Gate 16b:
 - T163 (run 615): the town plaza and night plaza WARN at ~80 MB on a phone, unchanged from T166; the coast moved draw calls by -6 to +3.
 - fetch_textures.py's grass, heath and frostgrass tints are the old grade: re-running it undoes T164's re-grade (world.md)
 - T128: town and night plaza still at the ~80 MB phone WARN; the still adds ~2 MB indoors, which the budget does not measure (it loads rooms without a door); budget times GREW past 2x (runner).
+- T131's Quartermaster line: the plaza's texture memory WARN stands (59 MB, ~80 MB on a phone, unchanged) and the web build grew 5 MB to 138 MB; CI's spots do not stand among armed Bones, whose three sets would add up to ~17 MB if every clip and direction were seen on one map.
 
 ## Log
 
@@ -58,6 +59,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-21 | T131 Bones with their own arms | DONE | ~50 of 70 | run 628 green | Six overlay sets (tools/bones_gear.py), one weapon a spawn by its tile, DPS within 5% (arms.gd); art lead REVISE then PASS, owner 'Yes, render the set' and 'Make it two-handed' (a keyed Swing clip, not seen by him before the pull request); departures: the sailors' weapon is in the left hand, where their blow and Leap land. |
 | 2026-12-21 | T128 The town seen from inside | DONE | ~40 of 45 | CI run 619 green | The town seen from inside: outside_view.gd takes a zoomed-out still at the door and draws it at 0.4 round the room, over the lighting pass with the room cut out (not under the ground, as the card had it). |
 | 2026-12-21 | T164 The Geographer's fixes | DONE | ~54 of 50 | run 617 green | geo_check beach, bank, causes, colour now PASS (straight OUT on 9: 7 at the sea's edge, T163's cliff line and the town's landing and island, 2 the Downs' 1-2 wide burn, whose jog the Geographer sent back); Weatherby PASS on the re-graded grass, heath, frostgrass; the Geographer REVISE on draft 1 (no bank widened in draft 2); owner to judge the draft |
 | 2026-12-21 | T163 A north-Cornish coast | STOPPED | ~110 of 80 | CI run 615 green | Draft 1 used the card's 80-call budget (about 100 calls); the Surveyor and the Geographer both answered REVISE, and the draft-2 fixes (a jogged east cliff with rubble, a scree fringe on the tops, a knoll and clitter under the east tor, the path down to the West Burn read clearly, no rust heath round the wrecks) are left for the gate to resize. Four chains of shore faces (32 pieces) with the land rising from their tops, tors, stacks and a path down to the West Burn's cove, wreck beaches kept to the coves' low ground (BEACH_H 2.5); departures: geo_check.py reads rock footprints and tools/tests/t163_shots.gd was added. |

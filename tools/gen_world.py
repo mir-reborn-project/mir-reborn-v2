@@ -1091,6 +1091,47 @@ if GAME:
     for x, y in coast:
         big[y][x] = "_"
     print("coast: %d tiles of grass by the sea now sand" % len(coast))
+    # T104b: each wreck lies in a ragged patch of the map's own sand, so ground.gdshader's borders run it into the grass as
+    # they do everywhere (the ship's sprite keeps only its wet sand against the hull), and the tiles under her hull are ']'
+    # (sand, not walkable: data/maps.gd), so no one walks through her. The hull's plan is render_props3d.py build_ship's
+    # (12 m by 3.8 m, turned -30 degrees, heeled 14 degrees away from the camera, its top ~0.4 m further out on the far
+    # side); seen from the render's camera grid +x lies at world -45 degrees and +y at -135, and a tile is ~1.05 m.
+    tile_m = 96 / (2 ** 0.5 * 88 / (1.83 * math.cos(math.asin(64 / 96))))
+    wrng = random.Random(1104)
+
+    def ship_local(dx, dy):
+        wx, wy = (dx - dy) * tile_m / 2 ** 0.5, (-dx - dy) * tile_m / 2 ** 0.5
+        a = math.radians(30)
+        return wx * math.cos(a) - wy * math.sin(a), wx * math.sin(a) + wy * math.cos(a)
+
+    def under_hull(dx, dy, pad=0.2):
+        lx, ly = ship_local(dx, dy)
+        u = (abs(lx) - pad) / 6.0
+        if u >= 1:
+            return False
+        half = 1.9 * max(0.0, 1 - max(0.0, u) ** 2.4) ** 0.55
+        return -half - pad <= ly <= half + 0.4 + pad
+
+    for n, zx, zy in LM:
+        if not n.startswith(("Wreck", "Last light")) or big[zy][zx] != "Z":
+            continue
+        ph = [wrng.uniform(0, math.tau) for _ in range(3)]
+        hull, laid = 0, 0
+        for dy in range(-12, 13):
+            for dx in range(-12, 13):
+                x, y = zx + dx, zy + dy
+                if not (0 <= x < PN and 0 <= y < PH) or (dx, dy) == (0, 0) or big[y][x] == "~":
+                    continue
+                lx, ly = ship_local(dx, dy)
+                th = math.atan2(ly, lx)
+                rag = 2.6 + 0.9 * math.sin(3 * th + ph[0]) * math.sin(2 * th + ph[1]) + 0.5 * math.sin(7 * th + ph[2])
+                if under_hull(dx, dy):
+                    big[y][x] = "]"
+                    hull += 1
+                elif (lx / (6.0 + rag)) ** 2 + (ly / (2.1 + rag)) ** 2 <= 1 and big[y][x] in ".%-":
+                    big[y][x] = "_"
+                    laid += 1
+        print("%s (%d, %d): %d tiles under her hull, %d of grass and heath now sand" % (n, zx, zy, hull, laid))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
     okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd09;")

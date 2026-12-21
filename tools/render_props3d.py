@@ -562,6 +562,8 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06):
     ground.is_shadow_catcher = True
     for o in objs:
         o.visible_camera = False
+        if o.get("model_only"):              # T104b: in the model pass only (the ship's sand, held out at its edge)
+            o.hide_render = True
     background = sc.world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.0
     bpy.ops.render.render(write_still=True)
@@ -2067,9 +2069,9 @@ def build_ship(angle, heel):
     nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
     o = quad("floor", [(-30, -30, 0.002), (30, -30, 0.002), (30, 30, 0.002), (-30, 30, 0.002)], [(0, 0), (1, 0), (1, 1), (0, 1)], hold, None)
     o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
-    # sand heaped against her where she lies (the game's own sand photo, at its span): wet and dark at the hull, fading
-    # out ragged into the ground like the rock kit's skirt (its outer ring sinks under the holdout floor), shingle and
-    # wrack along it
+    # sand heaped against her where she lies (the game's own sand photo, at its span): wet and dark at the hull; T104b: only
+    # its wet rings are drawn, held out ("fade", per ring like "wet", broken by noise) to nothing before its edge, so the
+    # sprite's sand dies into the map's own sand round her (gen_world.py); shingle and wrack on the part that is drawn
     bpy.context.view_layer.update()
     near = [o.matrix_world @ v.co for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("strake")
             for v in o.data.vertices]
@@ -2118,16 +2120,41 @@ def build_ship(angle, heel):
     nt.links.new(mx.outputs[2], mw.inputs[6])
     mw.inputs[7].default_value = (0.5, 0.49, 0.46, 1)
     nt.links.new(mw.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    fade = (0.0, 0.0, 0.35, 1.0, 1.0)                      # T104b: held out from the third ring on
+    fa = nt.nodes.new("ShaderNodeAttribute")
+    fa.attribute_name = "fade"
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.2
+    nz.inputs["Detail"].default_value = 4.0
+    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], nz.inputs["Vector"])
+    nadd = nt.nodes.new("ShaderNodeMath")                  # fade + (noise - 0.5) * 1.2, clamped: a ragged line, not a band
+    nadd.operation, nadd.use_clamp = "MULTIPLY_ADD", False
+    nt.links.new(nz.outputs["Fac"], nadd.inputs[0])
+    nadd.inputs[1].default_value = 1.2
+    nadd.inputs[2].default_value = -0.6
+    nsum = nt.nodes.new("ShaderNodeMath")
+    nsum.operation, nsum.use_clamp = "ADD", True
+    nt.links.new(fa.outputs["Fac"], nsum.inputs[0])
+    nt.links.new(nadd.outputs[0], nsum.inputs[1])
+    out = nt.nodes["Material Output"]
+    ms = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(nsum.outputs[0], ms.inputs[0])
+    nt.links.new(nt.nodes["Principled BSDF"].outputs["BSDF"], ms.inputs[1])
+    nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], ms.inputs[2])
+    nt.links.new(ms.outputs[0], out.inputs["Surface"])
     heap = loft("sand", rings, sand, None, tex_m=3.15)
+    heap["model_only"] = True                              # no shadow of its own on the ground under it: held out, it would show
     ca = heap.data.attributes.new("wet", "FLOAT", "POINT")
+    cf = heap.data.attributes.new("fade", "FLOAT", "POINT")
     for j in range(len(rings)):
         for i in range(NB + 1):
             ca.data[j * (NB + 1) + i].value = wet[j]
+            cf.data[j * (NB + 1) + i].value = fade[j]
     stone = rock_mat("pebble")
     for _ in range(16):                                    # shingle on the heap
         k = rng.randrange(NB)
         t = rng.uniform(0.3, 0.9)
-        p = rings[2][k].lerp(rings[3][k], t)
+        p = rings[1][k].lerp(rings[2][k], t)
         before = set(bpy.data.objects)
         place("stone_01", 0, 0, rng.uniform(0, 360), fit=rng.uniform(0.05, 0.12))
         for o in set(bpy.data.objects) - before:
@@ -2140,10 +2167,10 @@ def build_ship(angle, heel):
     lines = []
     for _ in range(9):                                     # wrack left along the heap's outer slope
         k = rng.randrange(NB)
-        a, b = rings[3][k], rings[3][(k + 3) % NB]
+        a, b = rings[2][k], rings[2][(k + 3) % NB]
         tang = (b - a).normalized()
         for _ in range(rng.randint(10, 22)):
-            p = a.lerp(rings[2][k], rng.uniform(0, 0.6)) + tang * rng.uniform(-0.25, 0.25)
+            p = a.lerp(rings[1][k], rng.uniform(0, 0.6)) + tang * rng.uniform(-0.25, 0.25)
             d = (tang + Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 0))).normalized()
             ln = rng.uniform(0.12, 0.3)
             lines.append([p + Vector((0, 0, 0.01)), p + d * ln * 0.5 + Vector((0, 0, 0.02)), p + d * ln + Vector((0, 0, 0.008))])

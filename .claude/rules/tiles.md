@@ -29,7 +29,9 @@ paths:
 
 ## Baseline (2026-12-21): what was there before the Joiner
 
-- `thick` (`tools/mockups/tile_rooms.png`): the Tarred Gull and all eight rooms of `data/interiors.gd`, the far walls and the low near ones.
+- `thick`: PASS since T167 (`tools/mockups/t167_draft.png`): each building's own wall, by what it
+  is built of (`data/interiors.gd` `WALLS`; owner: one number is not right for all). It was
+  the Tarred Gull and all eight rooms at 1.05 m (`tile_rooms.png`).
 - `twin`: 10 runs, the rampart's x2 / x4 / x2 / x4 at (127, 198) and the dungeons' walls (`gen_dungeon.py` keeps a
   piece from standing next to itself, not two from taking turns).
 - `ruled`: `warrens_3` 14 edges, up to 38 tiles; `warrens` 1, `warrens_den` 1. The Hollow Deep's halls were built: not

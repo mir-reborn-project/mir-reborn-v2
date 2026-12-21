@@ -149,3 +149,6 @@ here, not to CLAUDE.md.
   room, hidden in the light room, freed elsewhere. Headless the still is blank and the load is immediate.
   `tools/tests/inside_view.gd`; shot `tools/tests/t128_shots.gd`. A save resumed indoors has none (black).
 
+- Room walls (T167): each as thick as what it is built of, `data/interiors.gd` `WALLS` (cottages 0.2 m, townhouses 0.25,
+  warehouses 0.3, lath partitions 0.12, the lighthouse's foot 1.5 of `stone_side`) and `maps.gd` for the Tarred Gull
+  (0.28); the light room's glazing 0.15. A new room asks the same of its walls.

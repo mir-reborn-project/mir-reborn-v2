@@ -73,6 +73,9 @@ const STEPS8: Array[Vector3i] = [Vector3i(1, 0, 2), Vector3i(-1, 0, 2), Vector3i
 	Vector3i(1, 1, 3), Vector3i(-1, 1, 3), Vector3i(1, -1, 3), Vector3i(-1, -1, 3)]   # (dx, dy, half tiles)
 
 # One raised isometric block, y-sorted with the actors so it hides what is behind it.
+const TILE_M := 1.05         # a tile's edge in metres
+const WHOLE := Rect2(-0.5, -0.5, 1.0, 1.0)
+
 class WallBlock extends Node2D:
 	var tile := Vector2i.ZERO
 	var h := 44.0
@@ -83,34 +86,36 @@ class WallBlock extends Node2D:
 	var top_cell := 0
 	var left_cell := 0
 	var right_cell := 0
+	var parts: Array[Rect2] = [WHOLE]     # T167: what of the tile is wall, in tiles from its middle, back to front
 	var mesh: ArrayMesh           # kept here: the canvas item only holds its RID
 
 	func _draw() -> void:
-		var hw := TILE_W * 0.5
-		var hh := TILE_H * 0.5
 		var up := Vector2(0, -h)
-		var n := Vector2(0, -hh)
-		var e := Vector2(hw, 0)
-		var s := Vector2(0, hh)
-		var w := Vector2(-hw, 0)
 		var x := float(tile.x)
 		var y := float(tile.y)
-		# Side UVs follow the wall run, so bricks continue from block to block.
-		var lu := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)] if left_local else [
-			Vector2(x / SIDE_SPAN, 0), Vector2((x + 1) / SIDE_SPAN, 0),
-			Vector2((x + 1) / SIDE_SPAN, 1), Vector2(x / SIDE_SPAN, 1)]
-		var ru := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)] if right_local else [
-			Vector2(-y / SIDE_SPAN, 0), Vector2((1 - y) / SIDE_SPAN, 0),
-			Vector2((1 - y) / SIDE_SPAN, 1), Vector2(-y / SIDE_SPAN, 1)]
-		var tu := [
-			Vector2(x - 0.5, y - 0.5) / TOP_SPAN, Vector2(x + 0.5, y - 0.5) / TOP_SPAN,
-			Vector2(x + 0.5, y + 0.5) / TOP_SPAN, Vector2(x - 0.5, y + 0.5) / TOP_SPAN]
 		var verts := PackedVector2Array()
 		var uvs := PackedVector2Array()
 		var cols := PackedColorArray()
-		_quad(verts, uvs, cols, [w + up, s + up, s, w], lu, tint * Color(0.82, 0.82, 0.82), left_cell)
-		_quad(verts, uvs, cols, [s + up, e + up, e, s], ru, tint * Color(0.6, 0.6, 0.6), right_cell)
-		_quad(verts, uvs, cols, [n + up, e + up, s + up, w + up], tu, tint, top_cell)
+		for r: Rect2 in parts:
+			var p := r.position
+			var q := r.end
+			var n := _at(p)
+			var e := _at(Vector2(q.x, p.y))
+			var s := _at(q)
+			var w := _at(Vector2(p.x, q.y))
+			# Side UVs follow the wall run, so bricks continue from block to block.
+			var l0 := p.x + 0.5 if left_local else (x + p.x + 0.5) / SIDE_SPAN
+			var l1 := q.x + 0.5 if left_local else (x + q.x + 0.5) / SIDE_SPAN
+			var r0 := 0.5 - q.y if right_local else (0.5 - y - q.y) / SIDE_SPAN
+			var r1 := 0.5 - p.y if right_local else (0.5 - y - p.y) / SIDE_SPAN
+			var lu := [Vector2(l0, 0), Vector2(l1, 0), Vector2(l1, 1), Vector2(l0, 1)]
+			var ru := [Vector2(r0, 0), Vector2(r1, 0), Vector2(r1, 1), Vector2(r0, 1)]
+			var tu := [
+				Vector2(x + p.x, y + p.y) / TOP_SPAN, Vector2(x + q.x, y + p.y) / TOP_SPAN,
+				Vector2(x + q.x, y + q.y) / TOP_SPAN, Vector2(x + p.x, y + q.y) / TOP_SPAN]
+			_quad(verts, uvs, cols, [w + up, s + up, s, w], lu, tint * Color(0.82, 0.82, 0.82), left_cell)
+			_quad(verts, uvs, cols, [s + up, e + up, e, s], ru, tint * Color(0.6, 0.6, 0.6), right_cell)
+			_quad(verts, uvs, cols, [n + up, e + up, s + up, w + up], tu, tint, top_cell)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts
@@ -119,6 +124,9 @@ class WallBlock extends Node2D:
 		mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		draw_mesh(mesh, atlas)
+
+	static func _at(g: Vector2) -> Vector2:
+		return Vector2((g.x - g.y) * TILE_W * 0.5, (g.x + g.y) * TILE_H * 0.5)
 
 	# A quad as two triangles; the colour's alpha is the face's cell index (wall.gdshader).
 	static func _quad(verts: PackedVector2Array, uvs: PackedVector2Array, cols: PackedColorArray,
@@ -550,6 +558,11 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 				if ch != "." and ch != "*":
 					game.markers[ch] = t
 					marked.append(t)
+
+	map_chars = chars
+	for t in block_tiles:     # T167: the floor runs on under a thin partition
+		if bdefs[chars[t.y * game.map_w + t.x]].has("thick") and is_partition(t):
+			inherit.append(t)
 
 	# Pass 2: markers and props take the most common ground around them.
 	for t in inherit:
@@ -1156,6 +1169,7 @@ func build_block(t: Vector2i, def: Dictionary) -> WallBlock:
 	wb.tint = Color(v, v, v)
 	wb.atlas = wall_atlas
 	wb.material = wall_mat
+	wb.parts = parts_of(t, def)
 	wb.position = game.grid_to_screen(Vector2(t))
 	if game.elev != null:      # T161: on its pad, at the height of the floor in front of it (as a rock piece, T147)
 		wb.position = Vector2((t.x - t.y) * TILE_W * 0.5, (t.x + t.y) * TILE_H * 0.5 - piece_lift(Rect2i(t, Vector2i.ONE)))
@@ -1173,6 +1187,79 @@ func build_block(t: Vector2i, def: Dictionary) -> WallBlock:
 		keep(fd)
 	place_torch(t)
 	return wb
+
+
+# T167: a room's wall thinner than its tile ("thick" in its block, k of a tile here): a strip along each edge that looks
+# onto the floor, so the face toward the room stays where a whole block's was; a small square where only a corner touches
+# the floor; a partition (floor on two opposite sides) one strip down its middle. The parts never overlap and come back
+# to front.
+func thin_parts(t: Vector2i, k: float) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if is_partition(t):
+		if room_open(t + Vector2i.UP) and room_open(t + Vector2i.DOWN):
+			out.append(Rect2(-0.5, -k * 0.5, 1.0, k))
+		else:
+			out.append(Rect2(-k * 0.5, -0.5, k, 1.0))
+		return out
+	var open := func(dx: int, dy: int) -> bool:
+		var n := t + Vector2i(dx, dy)
+		return room_open(n) or is_partition(n)
+	var n: bool = open.call(0, -1)
+	var s: bool = open.call(0, 1)
+	var w: bool = open.call(-1, 0)
+	var e: bool = open.call(1, 0)
+	if n:
+		out.append(Rect2(-0.5, -0.5, 1.0, k))
+	else:
+		if not w and room_open(t + Vector2i(-1, -1)):
+			out.append(Rect2(-0.5, -0.5, k, k))
+		if not e and room_open(t + Vector2i(1, -1)):
+			out.append(Rect2(0.5 - k, -0.5, k, k))
+	var top := -0.5 + (k if n else 0.0)
+	var side := 1.0 - (k if n else 0.0) - (k if s else 0.0)
+	if w and side > 0.0:
+		out.append(Rect2(-0.5, top, k, side))
+	if e and side > 0.0:
+		out.append(Rect2(0.5 - k, top, k, side))
+	if s:
+		out.append(Rect2(-0.5, 0.5 - k, 1.0, k))
+	else:
+		if not w and room_open(t + Vector2i(-1, 1)):
+			out.append(Rect2(-0.5, 0.5 - k, k, k))
+		if not e and room_open(t + Vector2i(1, 1)):
+			out.append(Rect2(0.5 - k, 0.5 - k, k, k))
+	return out
+
+
+func parts_of(t: Vector2i, def: Dictionary) -> Array[Rect2]:
+	if def.has("thick"):
+		var m: float = def.get("partition", def["thick"]) if is_partition(t) else def["thick"]
+		return thin_parts(t, m / TILE_M)
+	return [WHOLE]
+
+
+# The part of a floor tile that is floor: a doorway in a thin outer wall is as deep as the wall, no more.
+func floor_of(t: Vector2i) -> Rect2:
+	if t.x > 0 and t.y > 0 and t.x < game.map_w - 1 and t.y < game.map_h - 1:
+		return WHOLE
+	for def: Dictionary in (game.map_def.get("blocks", {}) as Dictionary).values():
+		if def.has("thick"):
+			var parts := thin_parts(t, float(def["thick"]) / TILE_M)
+			return parts[0] if parts.size() == 1 else WHOLE
+	return WHOLE
+
+
+# The room's own floor: not a wall, and not the doorway in the outer ring (the wall ends at it, it does not turn out).
+func room_open(t: Vector2i) -> bool:
+	return t.x > 0 and t.y > 0 and t.x < game.map_w - 1 and t.y < game.map_h - 1 \
+			and not (game.map_def["blocks"] as Dictionary).has(map_chars[t.y * game.map_w + t.x])
+
+
+func is_partition(t: Vector2i) -> bool:
+	if t.x <= 0 or t.y <= 0 or t.x >= game.map_w - 1 or t.y >= game.map_h - 1 or room_open(t):
+		return false
+	return (room_open(t + Vector2i.UP) and room_open(t + Vector2i.DOWN)) \
+			or (room_open(t + Vector2i.LEFT) and room_open(t + Vector2i.RIGHT))
 
 
 # ---------------------------------------------------------------- sun shadows
@@ -2176,6 +2263,11 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 					shades.append(game.elev.shade(gc[k]))
 				skirt(t, gc, skirts)
 				continue
+			var fl := floor_of(t)
+			if fl != WHOLE:
+				for k in 4:
+					gc[k] = Vector2(t) + fl.get_center() + (CORNER[k] as Vector2) * fl.size
+					pts[k] = game.grid_to_screen(gc[k])
 			for k in [0, 1, 2, 0, 2, 3]:
 				verts.append(pts[k])
 				uvs.append(gc[k])

@@ -23,16 +23,17 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (#280, T163 the coast, STOPPED at its budget after draft 1)
-  has a green CI check (run 615 was green), then merge it (never merge a red one): its cliffs, tors and coves are in the
-  game, and T163 is held for Gate 17 with both reviewers' REVISE lists in the pull request (draft 2's fixes: a jogged
-  east cliff with rubble, a scree fringe on the tops, a knoll under the east tor, a clearer path down to the West Burn,
-  no rust heath round the wrecks). Look at `tools/mockups/t163_draft.png` or play the web build (Dev menu → Go). PR #277
-  (T162) is still open: close it without merging (T162 is HELD, folded into T166).
-- **Model:** top model
+- **Before starting:** check that this session's pull request (#282, T164 the Geographer's fixes) has a green CI check
+  (run 617 was green), then merge it (never merge a red one). Its draft is `tools/mockups/t164_draft.png` (before left,
+  after right): heath brown, not rust; grass and frost grass muted; a dune band between grass and sand; the river banks
+  mud; the ruled borders jogged. The Geographer's script now passes all but `straight`, which is left on 9 runs: 7 at the
+  sea's edge (T163's cliff line and the town's landing and island) and the Downs' narrow burn. One open point for you:
+  with mud banks, that 1-tile burn reads darker under the trees. PR #277 (T162) is still open: close it without merging
+  (T162 is HELD, folded into T166).
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T164 The Geographer's fixes (what the Geographer still flags after the heights and the coast, each on the ladder's cheapest rung). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T128 The town seen from inside (the town round a building drawn still and dimmed round its room). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -234,7 +235,7 @@ Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
 - [x] **T166** Saltmere's base: the land first
 - [ ] **T162** Saltmere's heights
 - [ ] **T163** A north-Cornish coast
-- [ ] **T164** The Geographer's fixes
+- [x] **T164** The Geographer's fixes
 
 ### The river valley and the mill (owner request, 2026-12-04)
 

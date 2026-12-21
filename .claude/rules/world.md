@@ -92,6 +92,17 @@ here, not to CLAUDE.md.
   her, ragged), and under each hull (build_ship's plan, `under_hull`) lays sea on the seaward half and `]` (sand, in
   `"impassable_ground"`) on the landward half, so she lies in the swash and no one walks through her (`t104b_shots.gd`).
 
+- T166, the land first (owner, 2026-12-21): `gen_world.py` builds Saltmere on `province_base.build(town)` (the town's rows
+  passed in, stamped first): its G is the ground, its crags `^` blocks on scree, its O the scatter (barrows and shrines made
+  2x2, gorse `b`), its `SITES` the mouths, the mill (`MILL_R`/`MILL_HY` are T115's `HX`/`HY`: the burn three wide past the
+  weir, a pool under it), the landmarks (moved to the nearest dry tile off a road) and `ROADS` (a road through a face cuts
+  it). Its H, then a flat pad under every piece (the mouths' hills and the mill, yard, race and weir one pad each; props
+  whose rings touch share one, each held within `CAP_M` a tile of the pads already beside it; no tree, stump or bush on
+  land climbing toward the camera near the cap; scatter that still can't stand flat goes), no fold, the crag blocks at
+  the floor in front, written as `World.HEIGHTS` (`maps.gd` `"heights"`). The sea for heights is the base's (T108's flood
+  includes every river). `check_pads` lists only the crag blocks (a face is uneven by nature). Walks from the nearest gate:
+  the Warrens 112, the mill 142 (asserted 141 ± 15), the Hollow Deep 176, the pass 194. Shots: `tools/tests/t166_shots.gd`.
+
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at
   the top explain every key. Maps: `saltmere` (overworld, rows from

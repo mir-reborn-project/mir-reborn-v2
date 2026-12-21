@@ -23,16 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (the province's base, an owner request: plans, cards and
-  `tools/` only, so it has no CI check) is merged. Then look at `tools/mockups/province_base.png`: Saltmere drawn land
-  first from above and from the game's camera, the Geographer's base (PASS as a base), today's map beside it in
-  `province_today.png`. Anything to change on it goes in the message below as notes: a site, a country, a river, or the
-  mill's walk (25 s on the base; 30 s would put the mill under the north crags). T162 (heights on today's banded land)
-  is HELD, folded into T166.
+- **Before starting:** check that this session's pull request (T166, Saltmere on the base, its heights written) has a
+  green CI check (run 613 was green), then merge it (never merge a red one). Close PR #277 (T162) without merging: T162 is
+  HELD, folded into T166. Look at `tools/mockups/t166_draft.png` (the game's rows beside the base, eight in-game shots;
+  the Surveyor's and the Geographer's REVISE on draft 1 fixed in draft 2) or play the web build (Dev menu → Go: the
+  Warrens, the Hollow Deep, the mill); anything to change on the land goes in the message below as notes.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T166 Saltmere's base: the land first (Saltmere rebuilt on tools/province_base.py's base, its heights written: one valley between the Downs and Ember's heath, every river from a real source, the set pieces on their sites). One task, then open a pull request and stop. My notes on the base sheet: <owner fills in, or "as drawn">
+  > Read PLAN.md and do the next task: T163 A north-Cornish coast (cliffs from the rock kit along Saltmere's shore, beaches only in its coves (the harbour, the wrecks)). One task, then open a pull request and stop. My notes on T166's land: <owner fills in, or "none">
 
 ## How a session works
 
@@ -231,7 +230,7 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
 
 - [x] **T161** Heights' open points, fixed on the test maps
-- [ ] **T166** Saltmere's base: the land first
+- [x] **T166** Saltmere's base: the land first
 - [ ] **T162** Saltmere's heights
 - [ ] **T163** A north-Cornish coast
 - [ ] **T164** The Geographer's fixes

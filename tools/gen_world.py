@@ -490,288 +490,95 @@ if PROVINCE or GAME:
             for i in range(n + 1):
                 fn(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)
 
-    # ---- zones and ground
-    SHORE = lambda x: 245 + round(1.6 * math.sin(x / 6.0) + 1.0 * math.sin(x / 2.3))
-    RY = lambda x: round(138 + 8 * math.sin(x / 23) + 3 * math.sin(x / 9 + 1))          # the river's line
-    SCARP = lambda x: round(100 + 3 * math.sin(x / 13))
-    RIDGE_C = lambda x: 165 + 3.5 * math.sin(x / 19) + 1.5 * math.sin(x / 7)
-    RIDGE_H = lambda x: 4.5 + 1.5 * math.sin(x / 11 + 2)
-    for y in range(PN):
-        for x in range(PN):
-            if y >= SHORE(x):
-                g = "~"
-            elif y >= SHORE(x) - 3:
-                g = "_"
-            elif y < 100:
-                g = "heath" if x >= 112 else ("frost" if math.hypot(x - 30, y - 45) < 17 else "moor")
-            elif y < 160:
-                g = "meadow"
-            elif y >= 196 and 168 <= x <= 222:
-                g = "marsh"
-            elif y >= 178 and x < 88:
-                g = "meadow" if nz(x, y, 4) > -0.6 else "."
-            else:
-                g = "."
-            GD[y][x] = g
-    # ---- the ridge (the old north cliff) with three passes
-    PASSES = [45, 150]                                       # T115: 208 went (the valley is shut off)
-    for x in range(PN):
-        for y in range(int(RIDGE_C(x) - RIDGE_H(x)), min(177, int(RIDGE_C(x) + RIDGE_H(x))) + 1):
-            sg(x, y, ".", "^")
-    # ---- the meadows' river, west to east along RY (T115: a tributary now, joining the river at the gorge's head; its old
-    # way south to the sea at x 220, and the ford, went)
-    GX = 178                                                 # T115: the river's line down the gorge (below)
-    pts = [(x, RY(x)) for x in range(0, GX - 3, 2)]
-    for (px, py) in pts:
-        disc(px, py, 1.7, "~", "")
-    line([pts[-1], (GX - 1, RIDGE_C(GX) - RIDGE_H(GX) - 9)], lambda px, py: disc(px, py, 1.7, "~", ""))
-    # ---- the old Saltmere pasted at TOWN (the town on the south coast, sea along the whole south edge)
-    for y in range(N):
-        for x in range(N):
-            c = G[y][x]
-            gx, gy = TOWN[0] + x, TOWN[1] + y
-            if c in ".,:_=+~":
-                sg(gx, gy, c, "")
-            else:
-                sg(gx, gy, "." if c not in "L" else "_", c)
-    for y in range(2, N):                                    # the old east and west rims open: the land runs on
-        for x in (0, 1, N - 2, N - 1):
-            if G[y][x] == "^":
-                sg(TOWN[0] + x, TOWN[1] + y, "." if y < 60 else "_", "")
-    for cx, cy in [(61, 2), (62, 5), (5, 2), (5, 5)]:        # the old cave bits: the dungeon mouths move north
-        sg(TOWN[0] + cx, TOWN[1] + cy, ",", "")
-    for y in range(2, 7):
-        for x in range(3, 8):
-            sg(TOWN[0] + x, TOWN[1] + y, ".", "")
-    # ---- passes: open the ridge, a track through each
-    for px in PASSES:
-        for y in range(140, 178):
-            for x in range(px - 3, px + 4):
-                if inb(x, y) and OB[y][x] == "^" and not (in_town(x, y) and y > 177):
-                    sg(x, y, ",", "")
-    for y in (176, 177):
-        for x in range(148, 153):
-            sg(x, y, ",", "")
-    # ---- the scarp (a crag line north of the river), with the Gap at x 188-194; and the Cold Wall
-    GAPX = (188, 194)
-    for x in range(PN):
-        if GAPX[0] <= x <= GAPX[1]:
-            continue
-        for y in range(SCARP(x) - 2, SCARP(x) + 2):
-            sg(x, y, "moor" if x < 112 else "heath", "^")
-    for y in range(0, 100):
-        if 88 <= y <= 96:
-            continue
-        cx = round(58 + 2 * math.sin(y / 9))
-        sg(cx, y, "moor", "^"); sg(cx - 1, y, "moor", "^")
-    # ---- map border, north crags with a pass blocked by a rockfall, sea cliffs at the far west and east
-    for y in range(PN):
-        for x in range(PN):
-            if x < 2 or x > PN - 3:
-                sg(x, y, None, "^")
-            elif y < 5 + 2.5 * (1 + math.sin(x / 7) * 0.5 + math.sin(x / 3.1) * 0.5):
-                sg(x, y, None, "^")
-    for y in range(0, 12):
-        for x in range(124, 133):
-            if OB[y][x] == "^" or y < 9:
-                sg(x, y, "moor", "rockfall" if y < 8 and 126 <= x <= 130 else "")
-    for x in list(range(2, 22)) + list(range(233, PN - 2)):
-        for y in range(SHORE(x) - 9, SHORE(x)):
-            if not in_town(x, y):
-                sg(x, y, ".", "^")
-    # ---- T115: the river valley (owner, 2026-12-04: "a tiled roof mill further up a river valley ... about 30 seconds walk
-    # up stream from the town"; anything beyond the town may change). One river: it rises at the valley's head (HY) in the
-    # east, runs south down the valley's east end and west along the ridge's north foot, south through a gorge in the
-    # ridge (GX) and down the town's east side into the sea past the east gate, where the coast road crosses it on a
-    # bridge. The valley's floor (FLOOR) is walled by the ridge, the map's east edge and a band of crags round the rest,
-    # so the only way to the head is up the river's east bank from the bridge and through the gorge: the river hugs the
-    # floor's west and north edges (down the gorge's west side, so its west bank, the town's side, ends at the gorge's
-    # foot). At the head, the mill's site (T116) west of the river: a weir, a mill race along the mill's down-screen
-    # (east) side, a footbridge from the river path into its yard.
-    HX, HY = 232, 119                                        # the river's line down the valley's east end; the head's row
-    RT = lambda x: int(RIDGE_C(x) - RIDGE_H(x))              # the ridge's top row (its north face) at x
-    RB = lambda x: min(177, int(RIDGE_C(x) + RIDGE_H(x)))    # and its bottom row
-    RYF = lambda x: RT(x) - 9 + round(0.8 * math.sin(x / 7.3))                       # the river along the ridge's foot
-    RXE = lambda y: HX + (round(0.8 * math.sin(y / 6.1)) if y > HY + 20 else 0)     # and down the east end
-    VEND = PN - 3                                            # the map's east edge (its crags from x 254)
-    FLOOR = set()
-    for x in range(GX - 1, VEND + 1):
-        for y in range(HY, RB(x) + 1):
-            if (x <= GX + 8 and y >= RYF(x) - 1) or (GX + 8 < x < HX and RYF(x) - 1 <= y <= RT(x)) \
-                    or (x >= RXE(y) - 1 and y <= RT(x)) or (HX - 15 <= x <= HX - 2 and y <= HY + 19):
-                FLOOR.add((x, y))
-    for (x, y) in FLOOR:
-        if GD[y][x] != "~":
-            sg(x, y, "meadow" if y < 160 else ".", "")
-    RIVER = ([(HX, HY - 1)] + [(RXE(y), y) for y in range(HY + 1, RYF(HX), 2)] + [(x, RYF(x)) for x in range(HX, GX, -2)]
-             + [(GX, y) for y in range(RYF(GX), RB(GX) + 2, 2)]
-             + [(GX - 2, 185), (GX - 4, 198), (GX - 6, 212), (171, 224), (171, 234), (171, SHORE(171) + 3)])
-    line(RIVER, lambda px, py: disc(px, py, 1.7, "~", ""))
-    for y in range(HY - 4, 178):                             # the band of crags round the floor (the ridge's own below)
-        for x in range(GX - 5, VEND + 1):
-            if (x, y) not in FLOOR and y <= RB(x) and GD[y][x] != "~" and \
-                    any((x + a, y + b) in FLOOR for a in range(-3, 4) for b in range(-3, 4)):
-                sg(x, y, None, "^")
-    for y in range(227, 230):                                # the coast road's bridge (town.py EAST_ROAD's rows)
-        for x in range(168, 180):
-            if GD[y][x] == "~":
-                sg(x, y, "#", "")
-    for y in range(HY + 2, HY + 11):                         # the mill race: off the river at the weir, down the mill's
-        sg(HX - 4, y, "~", ""); sg(HX - 3, y, "~", "")       # east side, back into the river before the yard
-    sg(HX - 2, HY + 2, "~", ""); sg(HX - 2, HY + 10, "~", "")
-    # (T116: the weir across the river where the race leaves it is render_rocks.py's weir over the water: VALLEY_ROCKS)
-    for y in range(HY + 12, HY + 15):                        # the footbridge from the river path into the yard
-        for x in range(HX - 2, HX + 3):
-            if GD[y][x] == "~":
-                sg(x, y, "#", "")
-    MILL = (HX - 12, HY + 2, HX - 5, HY + 9)                 # the mill's site (x0, y0, x1, y1): T116 builds the mill on it
-    YARD = (HX - 14, HY + 11, HX - 2, HY + 16)               # its yard, open, the path through it
-    MILLC = (HX - 8, HY + 12)                                # the walks' end: the yard, before the mill's door
-    PATH = ([(174, 228), (175, 216), (177, 202), (180, 188), (GX + 5, RB(GX) + 2), (GX + 5, RT(GX) - 3)]
-            + [(x, RT(x) - 3) for x in range(GX + 9, HX + 5, 4)] + [(HX + 5, y) for y in range(RT(HX + 5) - 5, HY + 14, -4)]
-            + [(HX + 5, HY + 14), (HX + 2, HY + 13), (HX - 9, HY + 13)])
-    line(PATH, lambda px, py: disc(px, py, 1.4, ",", "", only=lambda x, y: GD[y][x] not in "~#"))     # ~3 tiles wide
-    for y in range(YARD[1], YARD[3] + 1):                    # the yard: packed earth, a cleared pad before the site
-        for x in range(YARD[0], YARD[2] + 1):
-            if GD[y][x] not in "~#":
-                sg(x, y, ",", "")
-    # ---- features, scattered outside the town
-    def free(x, y):
-        return inb(x, y) and 4 < x < PN - 4 and OB[y][x] == "" and GD[y][x] not in "~,#f_" and not in_town(x, y)
-    # roads and tracks first (so scatter keeps off them), bridges after the river
-    def stamp(px, py, r=1.0):
-        disc(px, py, r, ",", "", only=lambda x, y: GD[y][x] not in "~#f" and OB[y][x] in ("", "tree"))
-    B1, B2 = 150, 48
-    for bx, kind in ((B1, "#"), (B2, "#")):
-        for x in range(bx - 1, bx + 2):
-            for y in range(RY(bx) - 4, RY(bx) + 5):
-                if GD[y][x] == "~":
-                    sg(x, y, kind, "")
-    GATE = (TOWN[0] + 19, TOWN[1] + 42)
-    WARR, HOLL = (198, 82), (12, 12)                   # dungeon mouths (tuned below for the walks)
-    ROADS = [
-        [(150, 179), (150, 160), (150, RY(150)), (158, 118), (172, 110), (191, 101), (194, 92), (197, 86), WARR],     # the road
-        [(191, 97), (150, 94), (110, 92), (80, 93), (60, 92), (40, 70), (22, 40), (14, 22), HOLL],                    # Hollow track
-        [(90, 200), (70, 190), (50, 178), (45, 168), (46, 150), (B2, RY(B2)), (52, 120), (56, 108)],                  # west track
-        [(TOWN[0] + 57, TOWN[1] + 55), (174, 228), (190, 222), (205, 205), (208, 188), (206, 176)],                      # east track (T115: to the watchtower)
-        [(198, 82), (205, 62), (212, 46), (206, 40)],                                                                    # to the burnt mill
-        [(130, 91), (128, 60), (127, 30), (128, 12)],                                                                    # to the rockfall
-        [(92, 92), (84, 75), (82, 66)],                                                                                  # to the cairn
-    ]
-    for pts in ROADS:
-        line(pts, stamp)
-    # Ember's country: burnt copses and fox earths
-    for y in range(8, 98):
-        for x in range(112, 250):
-            if free(x, y) and nz(x, y, 1) > 1.2 and pr.random() < 0.34:
-                sg(x, y, None, "burnt")
-    for _ in range(18):
-        for t in range(200):
-            x, y = pr.randrange(120, 240), pr.randrange(18, 90)
-            if free(x, y) and math.hypot(x - WARR[0], y - WARR[1]) < 55 and not any(OB[y + b][x + a] for a in (-1, 0, 1) for b in (-1, 0, 1)):
-                sg(x, y, None, "earth"); break
-    # Hollow's country: pine wood, barrows, standing stones
-    for y in range(8, 98):
-        for x in range(4, 112):
-            if free(x, y) and GD[y][x] == "frost" and pr.random() < 0.28:
-                sg(x, y, None, "fpine")
-    barrows = []
-    for _ in range(600):
-        x, y = pr.randrange(6, 110), pr.randrange(10, 96)
-        if all(free(x + a, y + b) for a in (0, 1) for b in (0, 1)) and GD[y][x] == "moor" and all(math.hypot(x - u, y - v) > 8 for u, v in barrows):
-            barrows.append((x, y))
-            for a in (0, 1):
-                for b in (0, 1):
-                    sg(x + a, y + b, None, "barrow")
-    for cx, cy in [(34, 24), (86, 40), (20, 70)]:
-        for k in range(7):
-            a = k / 7 * 2 * math.pi
-            x, y = round(cx + 4 * math.cos(a)), round(cy + 4 * math.sin(a))
-            if free(x, y):
-                sg(x, y, None, "stone")
-    # the salt marsh: pools and the Saltbinders' seal shrines
-    for y in range(196, 244):
-        for x in range(168, 222):
-            if free(x, y) and GD[y][x] == "marsh" and nz(x, y, 2) > 1.0 and pr.random() < 0.5:
-                sg(x, y, None, "pool")
-    SHRINES = [(182, 214), (196, 224), (190, 206), (210, 220), (200, 236)]
-    for x, y in SHRINES:
-        disc(x, y, 2, None, "", only=lambda a, b: GD[b][a] != "~")
-        for a in (0, 1):
-            for b in (0, 1):
-                sg(x + a, y + b, None, "shrine")
-    # oak woods (west) and sparse trees elsewhere
-    for y in range(8, 244):
-        for x in range(4, 250):
-            if not free(x, y) or y < 100 and x >= 112 or y < 100:
-                continue
-            if x < 88 and y > 178 and nz(x, y, 7) > 0.4:
-                dens = 0.30
-            elif 100 <= y < 160 and nz(x, y, 5) > 1.6:
-                dens = 0.2
-            else:
-                dens = 0.006
-            if pr.random() < dens:
-                sg(x, y, None, "oak")
-    # landmarks (about every 40 tiles): numbered on the picture
-    LM = [("Ruined watchtower", 206, 170), ("The Lone Oak", 72, 148), ("Wreck of the Grey Margaret", 58, 243),
-          ("Cairn on the Downs", 82, 66), ("Gibbet at the crossroads", 164, 114), ("Ring of standing stones", 34, 24),
-          ("The burnt mill", 206, 40), ("Great seal shrine", 190, 220), ("Rockfall pass", 128, 10),
-          ("Ford stone", 205, RY(205) - 6), ("Fisher's cairn", 120, 240), ("Last light (east wreck)", 226, 243)]
-    for _, x, y in LM:
-        disc(x, y, 1.2, None, "", only=lambda a, b: GD[b][a] not in "~")
-        if GD[y][x] not in "~":
-            sg(x, y, None, "landmark")
-    # keep both mouths and the gate clear
-    for (x, y) in (WARR, HOLL):
-        disc(x, y, 2.5, None, "", only=lambda a, b: GD[b][a] != "~")
-        sg(x, y, None, "mouth")
-    for y in range(MILL[1], YARD[3] + 1):                    # T115: the mill's site and its yard stay open (T116)
-        for x in range(YARD[0], YARD[2] + 1):
-            if GD[y][x] not in "~#":
-                sg(x, y, None, "")
-
-    # ---- A*: walking distance from the north gate (8 directions, one step a tile, no corner cutting)
-    def walk(x, y):
-        if not inb(x, y) or GD[y][x] == "~":
-            return False
-        o = OB[y][x]
-        return o == "" or (o not in NEWSOLID and o not in SOLID_NEAR)
-    def astar(a, b):
-        h = lambda p: max(abs(p[0] - b[0]), abs(p[1] - b[1]))
-        pq, g, prev = [(h(a), 0, a)], {a: 0}, {}
-        while pq:
-            _, d, cur = heapq.heappop(pq)
-            if cur == b:
-                path = [cur]
-                while cur in prev:
-                    cur = prev[cur]; path.append(cur)
-                return d, path[::-1]
-            if d > g.get(cur, 1e9):
-                continue
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
-                    n = (cur[0] + dx, cur[1] + dy)
-                    if (dx or dy) and walk(*n) and (not (dx and dy) or (walk(cur[0] + dx, cur[1]) and walk(cur[0], cur[1] + dy))):
-                        if d + 1 < g.get(n, 1e9):
-                            g[n] = d + 1; prev[n] = cur
-                            heapq.heappush(pq, (d + 1 + h(n), d + 1, n))
-        return None, []
-    nearest = lambda p: min(((x, y) for y in range(p[1] - 6, p[1] + 7) for x in range(p[0] - 6, p[0] + 7) if walk(x, y)),
-                            key=lambda q: abs(q[0] - p[0]) + abs(q[1] - p[1]))
-    start = nearest((GATE[0], GATE[1] - 1))
-    dW, pathW = astar(start, nearest(WARR))
-    dH, pathH = astar(start, nearest(HOLL))
-    print("walk from the north gate %s: Warrens mouth %s = %s tiles (%.0f s), Hollow Deep mouth %s = %s tiles (%.0f s)"
-          % (start, WARR, dW, (dW or 0) * 0.18, HOLL, dH, (dH or 0) * 0.18))
-
-
-
-if GAME:                                  # T92: the town is tools/town.py's hand-written list (T64b's six layers went)
+    # ---- T166: the land is tools/province_base.py's base (owner, 2026-12-21: "Lets work out a good base to put all of
+    # our set pieces on rather than retrofit upgrades into a grid like map"): relief first, the water down it from real
+    # sources, the countries by the land, the sites by hand (PB.SITES, each with its reason). Its G is the game's ground
+    # characters already, its O T64's object names, its H the heights written below. T64's bands went with it: SHORE's
+    # beach strip, RY's river, SCARP, the ridge and its passes, the Cold Wall, T115's FLOOR and its band of crags, the
+    # old LM, ROADS and scatters. The town (tools/town.py) is stamped first, so the base sees its sea and its gates.
+    import numpy as np
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import province_base as PB
     import town as TOWN_LIST
     T = [row[:] for row in G] + [["~"] * N for _ in range(TOWN_LIST.SOUTH)]   # T100: the sea the province grew south
     BLD, KIT = TOWN_LIST.stamp(T)
+    BASE = PB.build(["".join(r) for r in T])
+    BG, BO, BH = BASE["G"], BASE["O"], BASE["H"]
+    SHORE = lambda x: int(PB.shore(x))
+    for y in range(PN):
+        for x in range(PN):
+            g = BG[y, x]
+            if g == "^":
+                sg(x, y, "$", "^")                           # a face: a crag block on scree
+            elif g != "T":                                   # (the town's stamp is pasted below)
+                sg(x, y, g, BO[y, x] or "")
+    for (bx, by) in zip(*np.nonzero(BO == "barrow")[::-1]):  # barrows and shrines are 2x2 structures
+        for a in (0, 1):
+            for b in (0, 1):
+                if GD[by + b][bx + a] not in "~#,^" and OB[by + b][bx + a] in ("", "barrow"):
+                    sg(bx + a, by + b, None, "barrow")
+    for (sx_, sy_) in PB.SHRINES:
+        disc(sx_, sy_, 2, None, "", only=lambda a, b: GD[b][a] != "~")
+        for a in (0, 1):
+            for b in (0, 1):
+                if GD[sy_ + b][sx_ + a] not in "~#":
+                    sg(sx_ + a, sy_ + b, None, "shrine")
+    for x in range(128, 135):                                # the rockfall across the pass's saddle, north of its site
+        for y in (0, 1):
+            if GD[y][x] not in "~" and OB[y][x] != "^":
+                sg(x, y, None, "rockfall")
+    # ---- T115/T116 at the base's site: the mill on the Millburn below its fall through the Ember scarp (PB.MILL_R,
+    # PB.MILL_HY: the fall's foot, the weir). The burn runs three wide past the weir; the race leaves it above the weir and
+    # runs down the mill's east side under the wheel, back into the burn at a pool under the weir; the yard faces the mill
+    # lane (PB's ROADS), which comes up the Millburn's combe from the gibbet's crossroads.
+    HX, HY = PB.MILL_R, PB.MILL_HY
+    for y in range(HY - 3, HY + 5):
+        for x in (HX - 1, HX, HX + 1):
+            sg(x, y, "~", "")
+    disc(HX + 0.5, HY + 9.5, 2.3, "~", "", only=lambda x, y: x >= HX - 1)   # the pool under the weir and the race
+    MILL = (HX - 12, HY + 2, HX - 5, HY + 9)                 # the mill's site (x0, y0, x1, y1): T116's mill on it
+    YARD = (HX - 14, HY + 11, HX - 2, HY + 16)               # its yard, open, the lane into it
+    MILLC = (HX - 8, HY + 12)                                # the walks' end: the yard, before the mill's door
+    for y in range(HY + 2, HY + 11):                         # the mill race
+        sg(HX - 4, y, "~", ""); sg(HX - 3, y, "~", "")
+    sg(HX - 2, HY + 2, "~", ""); sg(HX - 2, HY + 10, "~", "")
+    for y in range(MILL[1], YARD[3] + 1):                    # the site and its yard: packed earth, nothing standing
+        for x in range(YARD[0], YARD[2] + 1):
+            if GD[y][x] not in "~#" and not (x >= HX - 4 and HY + 2 <= y <= HY + 10):
+                sg(x, y, "," if y >= YARD[1] else ".", "")
+    for y in range(YARD[3] + 1, YARD[3] + 4):                # the lane's end joins the yard
+        for x in range(YARD[0] + 2, YARD[0] + 7):
+            if GD[y][x] not in "~#":
+                sg(x, y, ",", "")
+    # ---- the mouths and the landmarks on their sites (PB.SITES)
+    WARR, HOLL = PB.SITE["warrens"], PB.SITE["hollow"]
+    GATE = (TOWN[0] + 19, TOWN[1] + 42)
+    LMN = {"tower": "Ruined watchtower", "lone_oak": "The Lone Oak", "grey": "Wreck of the Grey Margaret",
+           "cairn": "Cairn on the Downs", "gibbet": "Gibbet at the crossroads", "stones": "Ring of standing stones",
+           "burntmill": "The burnt mill", "shrine": "Great seal shrine", "pass": "Rockfall pass", "ford": "Ford stone",
+           "fisher": "Fisher's cairn", "last": "Last light (east wreck)"}
+    LM = []
+    for k, (x, y), _n, _why in PB.SITES:
+        if k not in LMN:
+            continue
+        dry = lambda u, v: GD[v][u] not in "~#,_" and OB[v][u] != "^" and all(
+            GD[v + b][u + a] not in "~#" and OB[v + b][u + a] != "^" for a in (-1, 0, 1) for b in (-1, 0, 1))
+        if k not in ("grey", "last") and not dry(x, y):    # (the ford stone and the gibbet stand beside the way, on a pad)
+            x, y = min(((u, v) for u in range(x - 5, x + 6) for v in range(y - 5, y + 6) if dry(u, v)),
+                       key=lambda q: (q[0] - x) ** 2 + (q[1] - y) ** 2)
+        LM.append((LMN[k], x, y))
+    for _, x, y in LM:
+        disc(x, y, 1.2, None, "", only=lambda a, b: GD[b][a] not in "~" and OB[b][a] != "^")
+        if GD[y][x] not in "~":
+            sg(x, y, None, "landmark")
+    for (x, y) in (WARR, HOLL):                              # keep both mouths clear
+        disc(x, y, 2.5, None, "", only=lambda a, b: GD[b][a] != "~")
+        sg(x, y, None, "mouth")
+    print("T166: the base's checks", BASE["checks"])
+
+
+
+# T92: the town is tools/town.py's hand-written list (T64b's six layers went); T166 stamps it before the land (above)
 
 
 if GAME:
@@ -814,9 +621,10 @@ if GAME:
     # Then T64c's town is pasted at TOWN, the old mouths go (D F E R C), the new mouths are cut into the crags at WARR
     # and HOLL, and monsters are scattered by country from their own Random(2065).
     GCH = {".": ".", ",": ",", ":": ":", "_": "_", "=": "=", "+": "+", "~": "~", "#": "+", "f": "_",
-           "meadow": ".", "heath": "%", "moor": "-", "frost": "_", "marsh": "&"}   # T67: heath, mud, frost grass
+           "meadow": ".", "heath": "%", "moor": "-", "frost": "_", "marsh": "&",    # T67: heath, mud, frost grass
+           "-": "-", "%": "%", "$": "$", "&": "&"}                                   # T166: the base's own characters
     OCH = {"^": "^", "oak": "T", "burnt": "{", "fpine": "P", "barrow": "z", "stone": "?", "shrine": "f",
-           "rockfall": "r", "landmark": "r", "earth": "a"}
+           "rockfall": "r", "landmark": "r", "earth": "a", "gorse": "b"}       # T166: gorse where the heath meets meadow
     base = [[GCH.get(GD[y][x], ".") for x in range(PN)] for y in range(PN)]
     big = [r[:] for r in base]
     for y in range(PN):
@@ -849,11 +657,11 @@ if GAME:
                     big[y][x] = base[y][x]
                 else:
                     kept.add((x, y))
-    kept = set()                                  # the burnt copses' stumps: 2 tiles apart at least
-    for y in range(PN):
+    kept = set()                                  # the burnt copses' stumps and the gorse: 3 tiles apart at least (T166:
+    for y in range(PN):                           # each on its own flat pad, T161)
         for x in range(PN):
-            if big[y][x] == "{":
-                if (x - 1, y) in kept or (x, y - 1) in kept or (x - 1, y - 1) in kept or (x + 1, y - 1) in kept:
+            if big[y][x] in "{b" and not in_town(x, y):
+                if any((x + a, y + b) in kept for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0)):
                     big[y][x] = base[y][x]
                 else:
                     kept.add((x, y))
@@ -885,7 +693,7 @@ if GAME:
     HILL_CLEAR = 5
     for (wx, wy), mouth, back, top, west, crags in (
             (WARR, "D", "R", "'", 1, [("crag_d", (-11, -3)), ("crag_c", (10, -10)), ("crag_b", (-9, -7))]),
-            (HOLL, "F", "E", "}", 0, [("crag_c", (-6, -3)), ("crag_d", (12, -11))])):
+            (HOLL, "F", "E", "}", 1, [("crag_c", (-10, -3)), ("crag_d", (12, -11))])):
         ids = ["tall_end_l"] + ["tall_run_x4"] * west + ["tall_cave", "tall_run_x4", "tall_corner_out", "tall_run_y4", "tall_end_r"]
         rel = RRm.chain((0, 0), ids)
         cx, cy = rel[ids.index("tall_cave")][1]
@@ -904,7 +712,7 @@ if GAME:
             for x in range(x1 + 1, x1 + 3):
                 if big[y][x] in "^TPrjZ{!bc?<":
                     big[y][x] = base[y][x] if base[y][x] not in "^" else "-"
-        if mouth == "D":                             # the mill road round the east face, and the crags along the top's back
+        if False:                                    # (T166: the mill road went south; the heath rises behind the hill)
             for y in range(y0 - 4, y0 - 1):
                 for x in range(x0 - 2, x1 - 3):
                     big[y][x] = "^"
@@ -941,6 +749,8 @@ if GAME:
             c = G[y][x]
             if y in (0, 1) and 60 <= x <= 64:
                 c = ","
+            elif y in (0, 1) and c == "^":           # T166: the old north rim's crag rows open; the land runs on
+                c = "."
             elif c in "DFER":
                 c = ","
             elif c == "C":
@@ -1027,14 +837,23 @@ if GAME:
             dy = l["at"][1] - near_g[0][1]
             l["at"] = (l["at"][0] + (1 if dx > 0 else -1), l["at"][1]) if dx else (l["at"][0], l["at"][1] + (1 if dy >= 0 else -1))
     spr = random.Random(2066)
+    def country(x, y):       # T166: by the land (the base's grounds): the marsh's mud, the Downs' moor, the heath east
+        g_ = GD[y][x] if y < PN else "~"                 # of the Salt, the meadows (the valley's floor, the lowland, combes)
+        if g_ == "&" and y > 190:
+            return "marsh"
+        if g_ == "-":
+            return "moor"
+        if g_ in "%*" or (g_ == "$" and not BASE["info"]["salt"]["d"][y, x] < 9 and x > BASE["info"]["salt"]["smp"][BASE["info"]["salt"]["idx"][y, x], 0]):
+            return "heath"
+        return "meadow"
     def band(x, y):
         d = dist.get((x, y), 0)
-        g_ = GD[y][x]
-        if d <= 60:
-            return ["fox", "bramble"], 6, 25.0, 0.06
-        if g_ == "marsh":
+        c_ = country(x, y)
+        if d <= 60 or c_ == "meadow":                    # the foxes on the meadows
+            return ["fox", "bramble"], 6 if d <= 60 else 7, 25.0, 0.06 if d <= 60 else 0.08
+        if c_ == "marsh":
             return ["drowned"], 8, 30.0, 0.10
-        if g_ in ("moor", "frost"):
+        if c_ == "moor":
             return ["skeleton", "gloom", "barrow"], 9, 35.0, 0.15
         return ["ashen", "skeleton"], 8, 30.0, 0.10
     def lone(x, y, r):    # every tile of the area is floor, walkable, 12 clear of every town gate and off the town (T92)
@@ -1050,17 +869,18 @@ if GAME:
                         and math.hypot(x - mx, y - my) >= 7 and all(math.hypot(x - l["at"][0], y - l["at"][1]) >= 11 for l in lists):
                     lists.append({"at": (x, y), "r": 6, "kind": kk[i % len(kk)], "count": 12, "respawn": 30.0, "elite": 0.15})
                     break
-    vx, vy = HX + 12, RT(HX + 12) - 18        # T115: a list in the valley, like the meadows', in its broad east end (room to fight)
-    kk, cnt, resp, el = band(vx, vy)
+    vx, vy = min((q for q in dist if 150 <= q[0] <= 166 and 56 <= q[1] <= 74 and big[q[1]][q[0]] in "."),   # T166: a list on
+                 key=lambda q: (q[0] - 158) ** 2 + (q[1] - 64) ** 2)        # the valley's floor between the two mouths
+    kk, cnt, resp, el = ["ashen", "skeleton"], 8, 30.0, 0.10
     lists.append({"at": (vx, vy), "r": 6, "kind": kk[0], "count": cnt, "respawn": resp, "elite": el})
     for want, test in ((8, lambda d, g_: d <= 60), (14, lambda d, g_: d > 60 and g_ in ("meadow", "heath")),
-                       (6, lambda d, g_: d > 60 and g_ == "marsh"), (8, lambda d, g_: d > 60 and g_ in ("moor", "frost"))):
+                       (6, lambda d, g_: d > 60 and g_ == "marsh"), (8, lambda d, g_: d > 60 and g_ == "moor")):
         n_ = 0
         for _try in range(20000):
             if n_ >= want:
                 break
             x, y = spr.randrange(8, PN - 8), spr.randrange(8, 244)
-            if not test(dist.get((x, y), 0), GD[y][x]) or not lone(x, y, 6):
+            if not test(dist.get((x, y), 0), country(x, y)) or not lone(x, y, 6):
                 continue
             if any(math.hypot(x - l["at"][0], y - l["at"][1]) < 16 for l in lists):
                 continue
@@ -1088,9 +908,9 @@ if GAME:
                 todo.append((nx, ny))
     coast = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in ".-%" and
              any((x + i, y + j) in sea for i in (-1, 0, 1) for j in (-1, 0, 1))]
-    for x, y in coast:
-        big[y][x] = "_"
-    print("coast: %d tiles of grass by the sea now sand" % len(coast))
+    for x, y in coast:       # T166: outside the town the cliffs' feet are scree, never sand or grass (the Geographer)
+        big[y][x] = "_" if TOWN[0] <= x < TOWN[0] + N or BG[min(y, PB.HT - 1), x] == "_" else "$"
+    print("coast: %d tiles of grass by the sea now sand or scree" % len(coast))
     # T104b: each wreck lies on a wide beach at the water's edge (owner, draft 1: "Extend the sand so the beach area is much
     # larger... Boat cant shipwreck on an area that isnt regularly underwater. Its almost on the grass"): the coast's sand
     # (above) runs deeper round her, ~11 tiles inland at her, tapering along the shore back to the coast's own, its top
@@ -1156,6 +976,32 @@ if GAME:
                     hull[side] += 1
         print("%s (%d, %d): %d tiles of beach laid; under her hull %d tiles of sea, %d of sand" %
               (n, zx, zy, laid, hull["sea"], hull["land"]))
+    # T166, the reviewers' draft 1 (rung 1, the grounds the map has): heath between turf and the coves' sand and along the
+    # Downs' frost where it meets the meadow, ragged; mud with no water in 8 tiles dirt; no crag block within 2 tiles of a
+    # road (the Surveyor: the ways read, no wall of blocks down-screen of an approach)
+    instamp_ = lambda x, y: TOWN[0] <= x < TOWN[0] + N and y >= TOWN[1]
+    rag_ = lambda x, y: (x * 7 + y * 13 + (x * y) % 5) % 3 != 0
+    near_ = lambda x, y, r, cs: any(0 <= x + a < PN and 0 <= y + b < PH and big[y + b][x + a] in cs
+                                    for a in range(-r, r + 1) for b in range(-r, r + 1))
+    swaps = []
+    for y in range(1, PH - 1):
+        for x in range(1, PN - 1):
+            c = big[y][x]
+            if instamp_(x, y):
+                continue
+            if c == "." and (near_(x, y, 1, "_") or (near_(x, y, 2, "_") and rag_(x, y))):
+                swaps.append((x, y, "%"))
+            elif c == "-" and any(big[y + b][x + a] == "." for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                swaps.append((x, y, "%"))
+            elif c == "-" and near_(x, y, 2, ".") and rag_(x, y):
+                swaps.append((x, y, "%"))
+            elif c == "&" and not near_(x, y, 8, "~"):
+                swaps.append((x, y, ","))
+            elif c == "^" and near_(x, y, 2, ","):
+                swaps.append((x, y, base[y][x] if base[y][x] not in "^" else "$"))
+    for x, y, c in swaps:
+        big[y][x] = c
+    print("T166 draft 2: %d tiles re-laid (dune and frost edges, dry mud, crags by the roads)" % len(swaps))
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
     okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd09;")
@@ -1168,9 +1014,201 @@ if GAME:
                 todo.append((nx, ny))
     for c in "DFRE":
         at = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] == c]
+        if not (len(at) == 1 and at[0] in seen):
+            for yy in range(at[0][1] - 6, at[0][1] + 16):
+                print("   %3d " % yy + "".join(("@" if (xx, yy) in seen else big[yy][xx]) for xx in range(at[0][0] - 20, at[0][0] + 30)))
         assert len(at) == 1 and at[0] in seen, "marker %s %s not reachable from the start" % (c, at)
         print("  marker", c, at[0])
     print("trees kept:", sum(r.count("T") + r.count("P") for r in big))
+    # ================================================================ T166: the heights (elevation.gd), the base's H
+    # The base's relief (province_base.build: the tilt from the north crags to the coast, the Downs, the Ember scarp, the
+    # rivers' beds cut below their banks, the town and the sea's edge at 0 m), then what the game's rows put on it: water
+    # they added (the burn by the weir, the race, the pool, the sea under the wrecks' hulls) at the water beside it; a flat
+    # pad (T161) under every piece (the mouths' hills at the floor before each cave, the land behind higher; the mill, its
+    # yard and race and the weir at one level, the burn above the weir held up to it; each prop, tree, barrow, shrine and
+    # the tower at the mean of its ring); no fold (elevation.gd: no rise toward +x or +y over CAP_M a tile); the crag blocks
+    # at the floor in front of them (world.gd front_lift), the land behind them skirted down to them (T161).
+    from gym_hills import ALPHA, CAP_M
+    nb8 = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]
+    okt = lambda x, y: 0 <= x < PN and 0 <= y < PH
+    in_stamp = lambda x, y: TOWN[0] <= x < TOWN[0] + N and y >= TOWN[1]
+    BLOCKCH = set("Hn^CLIi")                                  # data/maps.gd "blocks"
+    PROPCH = set("TPbolkycZrj!{?<AUpYte@(/")                  # its "props"
+    STRUCTCH = set("mzf>")                                    # and its "structures"
+    H = [[float(BH[y, x]) for x in range(PN)] for y in range(PH)]
+    water = {(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "~"}
+    bw = BASE["water"]
+    for x, y in water:                                        # water the rows added: the level of the base's beside it
+        if not bw[y, x]:
+            near_w = [H[y + b][x + a] for a in range(-3, 4) for b in range(-3, 4) if okt(x + a, y + b) and bw[y + b, x + a]]
+            H[y][x] = min(near_w) if near_w else max(0.0, H[y][x] - 0.4)
+    bsea = BASE["sea"]       # the sea (the base's: the rivers joined to it are not; the water under a wreck's hull is)
+    sea = {(x, y) for (x, y) in water if bsea[y, x] or (not bw[y, x] and any(
+        bsea[min(PH - 1, max(0, y + b)), min(PN - 1, max(0, x + a))] for a in range(-3, 4) for b in range(-3, 4)))}
+    fixed = set(sea) | {(x, y) for y in range(PH) for x in range(PN) if in_stamp(x, y)}
+    for y in range(PH):
+        for x in range(PN):
+            if (x, y) in fixed or ((x, y) not in water and any((x + a, y + b) in sea for a, b in nb8)):
+                H[y][x] = 0.0
+                fixed.add((x, y))
+
+    edge_fixed = set(fixed)
+
+    def setpad(cells, h):
+        for c in cells:
+            if okt(*c) and c not in fixed:
+                H[c[1]][c[0]] = h
+        fixed.update(c for c in cells if okt(*c))
+    feet_ = TOWN_LIST.rock_feet()
+    boxes = []
+    for (mx_, my_) in (WARR, HOLL):                           # the mouths' hills: one pad at the floor before the cave
+        own = [(k, v) for k, v in MOUTHS.items() if abs(k[0] - mx_) < 30 and abs(k[1] - my_) < 30]
+        x0 = min(k[0] for k, v in own); y0 = min(k[1] for k, v in own)
+        x1 = max(k[0] + feet_[v][0] - 1 for k, v in own); y1 = max(k[1] + feet_[v][1] - 1 for k, v in own)
+        hp = H[my_ + 2][mx_]
+        for y in range(y0 - 9, y1 + 10):                      # the land round it eased onto it over 8 tiles
+            for x in range(x0 - 9, x1 + 10):
+                if okt(x, y) and (x, y) not in fixed and big[y][x] != "~":
+                    e = max(x0 - x, x - x1, y0 - y, y - y1, 0)
+                    if y >= y0 or H[y][x] < hp:               # (behind the hill the land stays higher)
+                        H[y][x] += (hp - H[y][x]) * (1.0 - PB.ss(3, 11, e))
+        setpad([(x, y) for y in range(y0 - 1, y1 + 3) for x in range(x0 - 1, x1 + 3) if (x, y) not in water], hp)
+        boxes += [("mouth " + v, (k[0], k[1], k[0] + feet_[v][0] - 1, k[1] + feet_[v][1] - 1)) for k, v in own]
+    hp = H[MILLC[1]][MILLC[0]]                                # the mill, its yard and race, the weir: the yard's level
+    wb = [k for k, v in VALLEY_ROCKS.items() if v == "weir"]
+    mill_cells = [(x, y) for y in range(MILL[1] - 1, YARD[3] + 2) for x in range(YARD[0] - 1, HX - 1)]
+    if wb:
+        (wx0, wy0) = wb[0]
+        ww, wd = feet_["weir"][0], feet_["weir"][1]
+        mill_cells += [(x, y) for y in range(wy0 - 1, wy0 + wd + 1) for x in range(wx0 - 1, wx0 + ww + 1)]
+        boxes.append(("weir", (wx0, wy0, wx0 + ww - 1, wy0 + wd - 1)))
+        for y in range(HY - 3, wy0 - 1):                      # the burn above the weir held up to it (a mill pond)
+            for x in (HX - 1, HX, HX + 1):
+                if (x, y) in water:
+                    H[y][x] = max(H[y][x], hp)
+    setpad(mill_cells, hp)
+    boxes.append(("mill", (MX, MY, MX + 6, MY + 7)))
+    hard = set(fixed)
+    planks = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "+" and not in_stamp(x, y)]
+    for _ in range(30):                                       # a bridge's planks ramp from one bank to the other
+        for x, y in planks:
+            hs = [H[y + b][x + a] for a, b in nb8 if okt(x + a, y + b) and big[y + b][x + a] not in "~" and big[y + b][x + a] not in BLOCKCH]
+            if hs:
+                H[y][x] = sum(hs) / len(hs)
+    for y in range(1, PH - 1):                                # no tree, stump or bush on land climbing toward the camera
+        for x in range(1, PN - 1):                            # near the cap (a pad there leaves no room to climb)
+            if big[y][x] in "TP{b!" and not in_stamp(x, y) and max(H[y][x + 1] - H[y][x - 1], H[y + 1][x] - H[y - 1][x]) > 0.7:
+                big[y][x] = base[y][x] if base[y][x] not in "^" else "$"
+    pieces_, seen_ = [], set()                                # props and structures outside the town: one box each
+    for y in range(PH):
+        for x in range(PN):
+            c = big[y][x]
+            if in_stamp(x, y) or (x, y) in seen_ or not (c in PROPCH or c in STRUCTCH):
+                continue
+            comp, todo = [(x, y)], [(x, y)]
+            seen_.add((x, y))
+            while todo and c in STRUCTCH:
+                cx, cy = todo.pop()
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if okt(nx, ny) and big[ny][nx] == c and (nx, ny) not in seen_:
+                        seen_.add((nx, ny)); comp.append((nx, ny)); todo.append((nx, ny))
+            pieces_.append((min(p[0] for p in comp), min(p[1] for p in comp), max(p[0] for p in comp), max(p[1] for p in comp)))
+    grp = list(range(len(pieces_)))               # pieces whose rings touch share one pad
+    def root(i):
+        while grp[i] != i:
+            grp[i] = grp[grp[i]]; i = grp[i]
+        return i
+    owner = {}
+    for i, b in enumerate(pieces_):
+        for y in range(b[1] - 1, b[3] + 2):
+            for x in range(b[0] - 1, b[2] + 2):
+                if (x, y) in owner:
+                    grp[root(i)] = root(owner[(x, y)])
+                owner[(x, y)] = i
+    groups = {}
+    for i, b in enumerate(pieces_):
+        groups.setdefault(root(i), []).append(b)
+    for bs in groups.values():
+        cells = sorted({(x, y) for b in bs for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2)
+                        if okt(x, y) and (x, y) not in water and big[y][x] != "+"})
+        hs = [H[y][x] for x, y in cells if (x, y) in fixed] or [H[y][x] for x, y in cells]
+        h_ = sum(hs) / len(hs)
+        wet_ = [(x, y) for b in bs for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2) if (x, y) in water
+                and (x, y) not in sea]
+        if wet_ and all(big[b[1]][b[0]] in STRUCTCH for b in bs):   # (a shrine by a marsh pool: at the pool's level)
+            h_ = min(H[y][x] for x, y in wet_)
+            cells = sorted(set(cells) | set(wet_))
+        cs, lo, hi = set(cells), -99.0, 99.0      # held within CAP_M of the pads already laid beside it (no fold between)
+        for x, y in cells:
+            for a, b in ((1, 0), (0, 1)):
+                for k in (1, 2, 3):                   # (a pad k tiles off leaves k - 1 tiles of land between to climb)
+                    n_, m_ = (x + k * a, y + k * b), (x - k * a, y - k * b)
+                    if n_ in fixed and n_ not in cs and okt(*n_):
+                        lo = max(lo, H[n_[1]][n_[0]] - k * CAP_M + 0.01)
+                    if m_ in fixed and m_ not in cs and okt(*m_):
+                        hi = min(hi, H[m_[1]][m_[0]] + k * CAP_M - 0.01)
+        setpad(cells, min(max(h_, lo), hi) if lo <= hi else h_)
+        boxes += [("prop", b) for b in bs]
+
+    def no_fold(keep):       # rises toward +x or +y held to CAP_M (land down-screen comes down), then land up-screen of
+        for y in range(PH):  # a pad too low for it raised to it (gym_hills.level's two passes)
+            for x in range(PN):
+                if (x, y) not in keep:
+                    H[y][x] = min(H[y][x], (H[y - 1][x] + CAP_M) if y else 99.0, (H[y][x - 1] + CAP_M) if x else 99.0)
+        for y in range(PH - 1, -1, -1):
+            for x in range(PN - 1, -1, -1):
+                if y and (x, y - 1) not in keep:
+                    H[y - 1][x] = max(H[y - 1][x], H[y][x] - CAP_M)
+                if x and (x - 1, y) not in keep:
+                    H[y][x - 1] = max(H[y][x - 1], H[y][x] - CAP_M)
+    no_fold(fixed)
+    no_fold(fixed)
+    no_fold(edge_fixed)      # last, the cap kept everywhere but the sea's edge and the town (elevation.gd's rule first)
+
+    def front(x, y):         # the floor in front of a block (world.gd front_lift)
+        for k in range(10):
+            for tx, ty in ((x, y + k), (x + k, y)):
+                if tx < PN and ty < PH and big[ty][tx] not in BLOCKCH and big[ty][tx] != " ":
+                    return H[ty][tx]
+        return H[y][x]
+    blocks_ = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in BLOCKCH and not in_stamp(x, y)]
+    base_ = {(x, y): front(x, y) for x, y in blocks_}
+    for x, y in [q for q in blocks_ if q not in fixed]:  # down to the top of the block in front or the floor there
+        down = [base_[(x, y)]]
+        for a, b in ((1, 0), (0, 1)):
+            if okt(x + a, y + b):
+                down.append(base_[(x + a, y + b)] + 2.0 if (x + a, y + b) in base_ else H[y + b][x + a])
+        H[y][x] = max(0.0, min(down))
+    folds = sum(1 for y in range(PH) for x in range(PN) for a, b in ((1, 0), (0, 1))
+                if okt(x + a, y + b) and H[y + b][x + a] - H[y][x] > CAP_M + 1e-6 and big[y][x] not in BLOCKCH
+                and big[y + b][x + a] not in BLOCKCH)
+    bad_pads = [(n_, b, round(max(hs) - min(hs), 2)) for n_, b in boxes
+                for hs in [[H[y][x] for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2) if okt(x, y)]]
+                if max(hs) - min(hs) > 0.05]
+    import collections as _co_
+    beside_ = sum(1 for y in range(PH) for x in range(PN) if (x, y) not in water and H[y][x] > 1e-6
+                  and any((x + a, y + b) in sea for a, b in nb8))
+    fl_ = [(x, y, a, b) for y in range(PH) for x in range(PN) for a, b in ((1, 0), (0, 1))
+           if okt(x + a, y + b) and H[y + b][x + a] - H[y][x] > CAP_M + 1e-6 and big[y][x] not in BLOCKCH and big[y + b][x + a] not in BLOCKCH]
+    print("  fold kinds:", _co_.Counter(("F" if (x, y) in fixed else "-") + ("F" if (x + a, y + b) in fixed else "-") + big[y][x] + big[y + b][x + a] for x, y, a, b in fl_).most_common(10))
+    print("  beside the sea above 0:", [(x, y, big[y][x], round(H[y][x], 2)) for y in range(PH) for x in range(PN) if (x, y) not in water and H[y][x] > 1e-6 and any((x + a, y + b) in sea for a, b in nb8)])
+    print("  folds at", [(x, y) for y in range(PH) for x in range(PN) for a, b in ((1, 0), (0, 1))
+                         if okt(x + a, y + b) and H[y + b][x + a] - H[y][x] > CAP_M + 1e-6 and big[y][x] not in BLOCKCH
+                         and big[y + b][x + a] not in BLOCKCH][:8])
+    print("T166 heights: highest %.1f m; folds %d; land beside the sea above 0 m %d; pieces not on a flat pad %d of %d %s; "
+          "crag blocks %d" % (max(max(r) for r in H), folds, beside_, len(bad_pads), len(boxes), bad_pads[:6], len(blocks_)))
+    for nm, (x, y) in (("the town gate", GATE), ("the mill's yard", MILLC), ("the Warrens' mouth", WARR),
+                       ("the Hollow Deep's mouth", HOLL), ("the Lone Oak", PB.SITE["lone_oak"]), ("the cairn", PB.SITE["cairn"]),
+                       ("the pass", (131, 4))):
+        print("  %-24s %s %.1f m" % (nm, (x, y), H[y][x]))
+    for n_, b, u in bad_pads:                                 # scatter that still can't stand flat goes
+        if n_ == "prop" and big[b[1]][b[0]] in "TP{b!j":
+            big[b[1]][b[0]] = base[b[1]][b[0]] if base[b[1]][b[0]] not in "^" else "$"
+    bad_pads = [q for q in bad_pads if q[0] != "prop" or big[q[1][1]][q[1][0]] in PROPCH | STRUCTCH]
+    print("  after the scatter that could not stand flat went: %d pieces not on a flat pad %s" % (len(bad_pads), bad_pads))
+    import collections as _co
+    print("  bad pads by kind:", _co.Counter(big[b[1]][b[0]] if n_ == "prop" else n_ for n_, b, _u in bad_pads).most_common(12))
+    enc = lambda h: ALPHA[min(4095, max(0, int(round(h * 100)))) // 64] + ALPHA[min(4095, max(0, int(round(h * 100)))) % 64]
     rows = ["".join(r) for r in big]
     with open(OUT if WRITE else os.devnull, "w") as f:
         f.write("# Generated by tools/gen_world.py: the Saltmere province (256 wide, 280 deep: T65, T100). The town is the 80x80 at TOWN (88, 176).\n")
@@ -1193,6 +1231,11 @@ if GAME:
         for (kx, ky), pid in sorted(MOUTHS.items()) + sorted(VALLEY_ROCKS.items()):   # T107: the dungeons' mouths; T116: the weir
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, pid))
         f.write("}\n")
+        f.write("# T166: the land's heights (elevation.gd; tools/province_base.py): two characters a tile, ALPHA's index * 64 + the next one's, centimetres\n")
+        f.write("const HEIGHTS := [\n")
+        for r in H:
+            f.write('\t"%s",\n' % "".join(enc(h) for h in r))
+        f.write("]\n")
     counts = {}
     for r in rows:
         for c in r:
@@ -1216,7 +1259,8 @@ if GAME:              # T115: the walks on the game's rows from each of the town
                         todo.append(n_)
         return dd, prev
     marks = {c: next((x, y) for y in range(PH) for x in range(PN) if big[y][x] == c) for c in "DF"}
-    TARGETS = [("the mill's site", MILLC), ("the Warrens' mouth", marks["D"]), ("the Hollow Deep's mouth", marks["F"])]
+    TARGETS = [("the mill's site", MILLC), ("the Warrens' mouth", marks["D"]), ("the Hollow Deep's mouth", marks["F"]),
+               ("the pass", (131, 4))]
     GATE_AT = [(g[2].split(":")[0], ((g[0][0] + g[1][0]) // 2 + TOWN[0], (g[0][1] + g[1][1]) // 2 + TOWN[1])) for g in TOWN_LIST.GATES]
     WALKS = {}
     for gname, gat in GATE_AT:
@@ -1232,7 +1276,11 @@ if GAME:              # T115: the walks on the game's rows from each of the town
                                                      for t, _ in TARGETS))
     near_mill = min((WALKS[(g, TARGETS[0][0])][0] or 9999, g) for g, _ in GATE_AT)
     print("the mill's site %s: %d tiles (%.0f s) from the %s, the nearest gate" % (MILLC, near_mill[0], near_mill[0] * 0.18, near_mill[1]))
-    assert 150 <= near_mill[0] <= 180, ("T115: the mill's site must be 165 +- 15 tiles from every gate", near_mill)
+    assert 126 <= near_mill[0] <= 156, ("T166: the mill's site must be 141 +- 15 tiles from the nearest gate", near_mill)
+    for tname, want in (("the Warrens' mouth", 110), ("the Hollow Deep's mouth", 174), ("the pass", 197)):
+        got_ = min(WALKS[(g, tname)][0] or 9999 for g, _ in GATE_AT)
+        print("  %s: %d tiles from the nearest gate (the base: %d)" % (tname, got_, want))
+        assert abs(got_ - want) <= 25, ("T166: the walk to %s moved off the base's" % tname, got_, want)
 
 if PROVINCE:          # T64's picture, since T115 drawn from the game's rows (3 px a tile, the legend on the right)
     from PIL import Image, ImageDraw, ImageFont
@@ -1247,10 +1295,15 @@ if PROVINCE:          # T64's picture, since T115 drawn from the game's rows (3 
     for y in range(PH):
         for x in range(PN):
             c = big[y][x]
-            if c == "." and y < PN and GD[y][x] == "meadow":
-                col = (112, 154, 80)
-            else:
-                col = CC.get(c) or ((160, 78, 58) if c in "XxNVBwOLIiHn" else CC["."])
+            col = CC.get(c) or ((160, 78, 58) if c in "XxNVBwOLIiHn" else CC["."])
+            hx = (H[y][min(x + 1, PN - 1)] - H[y][max(x - 1, 0)]) / 2.1        # T166: shaded by slope (elevation.gd's
+            hy = (H[min(y + 1, PH - 1)][x] - H[max(y - 1, 0)][x]) / 2.1        # light), a line every 5 m
+            nz_ = (-hx * 2.2, -hy * 2.2, 1.0)
+            k = max(0.45, min(1.5, (nz_[0] * -0.134 + nz_[1] * 0.693 + 0.708) / math.sqrt(sum(q * q for q in nz_)) / 0.708))
+            if any(int(H[y][x] // 5) != int(H[y + b][x + a] // 5) for a, b in ((1, 0), (0, 1)) if x + a < PN and y + b < PH) \
+                    and c not in "^~" and H[y][x] > 0.05:
+                k *= 0.72
+            col = tuple(min(255, int(v * k)) for v in col)
             img.putpixel((x, y), col)
     pic = Image.new("RGB", (PN * S + 330, PH * S), (24, 22, 20))
     pic.paste(img.resize((PN * S, PH * S), Image.NEAREST), (0, 0))
@@ -1282,17 +1335,15 @@ if PROVINCE:          # T64's picture, since T115 drawn from the game's rows (3 
     for gname, (x, y) in GATE_AT:
         dr.polygon([(x * S, y * S - 8), (x * S - 5, y * S), (x * S + 5, y * S)], fill=(255, 0, 255))
     label(TOWN[0] * S + 70, 250 * S, "SALTMERE", f1, (255, 230, 150))
-    for t, x, y in [("THE SEA", 120, 266), ("the ridge (2 passes)", 20, 172), ("the meadows' river (a tributary)", 40, 122),
-                    ("the scarp", 14, 96), ("EMBER'S COUNTRY (heath)", 150, 20), ("THE HOLLOW'S COUNTRY (barrows)", 8, 8),
-                    ("the Downs", 66, 60), ("cold wall", 40, 52), ("OLD OAK WOODS", 10, 200), ("SALT MARSH", 190, 200),
-                    ("river meadows", 90, 112), ("sea cliffs", 4, 232), ("sea cliffs", 234, 232), ("the Gap", 172, 94),
-                    ("north crags", 150, 1), ("THE RIVER VALLEY", 200, 142), ("the gorge", 188, 164), ("the river", 150, 210)]:
+    for t, x, y in [("THE SEA", 120, 266), ("THE DOWNS (barrow moor)", 20, 92), ("EMBER'S HEATH", 178, 30),
+                    ("the lowland meadows", 100, 168), ("OLD OAK WOODS", 8, 196), ("SALT MARSH", 200, 214),
+                    ("the valley", 152, 108), ("north crags", 150, 2), ("Ember scarp", 184, 64), ("Downs' scarp", 14, 124),
+                    ("tarn", 24, 38), ("the Salt", 152, 150), ("the Millburn", 196, 96), ("the West Burn", 66, 90)]:
         label(x * S, y * S, t, f2, (240, 240, 200))
-    for x, y in ((B1, RY(B1) + 4), (B2, RY(B2) + 4), (176, 231)):
-        label(x * S - 10, y * S, "bridge", f2, (255, 220, 150))
     lx, ly = PN * S + 12, 10
-    label(lx, ly, "SALTMERE PROVINCE  256 x 280 (T64, T115)", f1); ly += 20
-    label(lx, ly, "the game's rows; 1 tile = 3 px, north up", f2, (200, 200, 200)); ly += 18
+    label(lx, ly, "SALTMERE PROVINCE  256 x 280 (T64, T115, T166)", f1); ly += 20
+    label(lx, ly, "the game's rows; 1 tile = 3 px, north up", f2, (200, 200, 200)); ly += 14
+    label(lx, ly, "T166: on province_base.py's base; shaded by slope, a line every 5 m", f2, (200, 200, 200)); ly += 18
     for t, col in [("grass", CC["."]), ("meadow", (112, 154, 80)), ("scorched heath", CC["%"]), ("barrow moor", CC["-"]),
                    ("salt marsh mud", CC["&"]), ("sand", CC["_"]), ("road / track / river path", CC[","]),
                    ("water, sea, river, mill race", CC["~"]), ("bridge, weir (planks)", CC["+"]), ("crag / cliff / ridge", CC["^"]),
@@ -1306,7 +1357,7 @@ if PROVINCE:          # T64's picture, since T115 drawn from the game's rows (3 
     for i, (n, x, y) in enumerate(LM, 1):
         label(lx, ly, "%d  %s" % (i, n), f2, (230, 230, 230)); ly += 14
     ly += 8
-    label(lx, ly, "THE MILL'S SITE (T116 builds it)", f1, YEL); ly += 18
+    label(lx, ly, "THE MILL (T116)", f1, YEL); ly += 18
     for gname, _ in GATE_AT:
         d_ = WALKS[(gname, TARGETS[0][0])][0]
         label(lx, ly, "from the %s: %s tiles = %.0f s" % (gname, d_, (d_ or 0) * 0.18), f2, YEL if gname == near_mill[1] else (200, 190, 120))

@@ -100,14 +100,16 @@ const MAPS := {
 		"ambience_zones": [
 			{"rect": Rect2i(Vector2i(6, 43) + TOWN, Vector2i(52, 35)), "day": "town_day", "night": "town_night"},
 			{"rect": Rect2i(Vector2i(58, 60) + TOWN, Vector2i(22, 36)), "day": "shore_day", "night": "shore_night"},   # T100: the island
-			# T68: the province's countries (gen_world.py: heath x >= 112 and y < 100; the barrow moor and
-			# frost wood west of it; the salt marsh y >= 196, x 168-222)
-			{"rect": Rect2i(112, 0, 144, 100), "day": "heath_day", "night": "heath_night"},
-			{"rect": Rect2i(0, 0, 112, 100), "day": "barrows_day", "night": "barrows_night"},
-			{"rect": Rect2i(168, 196, 55, 60), "day": "marsh_day", "night": "marsh_night"},
+			# T166: the province's countries on tools/province_base.py's land: Ember's heath east of the valley (the
+			# Ember scarp's plateau and its slope to the Millburn's combe), the barrow moor on the Downs west of it, the
+			# salt marsh round the Salt's estuary (the base's MARSH); the valley between them and the lowland are the wilds
+			{"rect": Rect2i(152, 0, 104, 128), "day": "heath_day", "night": "heath_night"},
+			{"rect": Rect2i(0, 0, 138, 126), "day": "barrows_day", "night": "barrows_night"},
+			{"rect": Rect2i(170, 199, 54, 46), "day": "marsh_day", "night": "marsh_night"},
 		],
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
+		"heights": World.HEIGHTS,     # T166: the base's relief (tools/province_base.py, gen_world.py; elevation.gd)
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
 		"boatmen": [      # T100c: the quay's steps (their last tread) and the island's jetty; "to" is a tile beside the other
 			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(80, 80) + TOWN,

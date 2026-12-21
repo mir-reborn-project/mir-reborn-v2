@@ -4,7 +4,7 @@
 # t116_wide.png (noon, zoomed out to 0.5: the mill, its wheel over the race, the weir, the yard and the river path).
 extends SceneTree
 const SHOTS := [["t116_day", 0.5, 1.0], ["t116_night", 0.0, 1.0], ["t116_wide", 0.5, 0.5]]
-const AT := Vector2i(225, 131)
+const AT := Vector2i(224, 57)     # T166: the yard on the base (gen_world.py MILLC + (1, 0))
 var g
 var t := 0.0
 var step := -1

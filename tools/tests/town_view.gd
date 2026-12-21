@@ -8,7 +8,7 @@ const ROUTES := {"market": Rect2i(22, 52, 17, 12), "quay": Rect2i(29, 52, 17, 16
 	"to the tower": Rect2i(66, 82, 8, 3), "the stair": Rect2i(73, 77, 10, 9)}   # T100 (town.py WAY_OUT; the causeway gone)
 # T116: the way to the mill, province tiles: its yard and the footbridge into it, and the river path down the east bank
 # past the mill (path and plank tiles, ',' and '#')
-const PROVINCE := {"to the mill": Rect2i(217, 129, 22, 7), "the river path": Rect2i(234, 108, 6, 26)}
+const PROVINCE := {"to the mill": Rect2i(217, 56, 13, 9), "the mill lane": Rect2i(206, 64, 14, 34)}   # T166: the yard, the lane up the combe
 const LIMIT := 0.10
 var g
 var t := 0.0

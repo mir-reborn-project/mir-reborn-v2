@@ -21,7 +21,8 @@ river rising at the mill. The Geographer (REVISE, 2026-12-21) asked for the land
 
     python3 tools/province_base.py tools/mockups/province_base.png    # the sheet: from above and from the camera
 
-It writes no data file: the card that moves gen_world.py's land onto it (PLAN) uses build().
+It writes no data file: since T166 gen_world.py builds Saltmere on build() (its G the game's ground characters, its O
+T64's object names, H the heights it writes).
 """
 import collections
 import math
@@ -103,7 +104,7 @@ SITES = [
      "on the Millburn just below its fall through the Ember scarp: a weir at the fall's foot, the race down its east side"),
     ("warrens", (177, int(round(float(es(177)))) + 3), "the Warrens' mouth",
      "east side of the valley: in the Ember scarp's south face where it ends over the valley"),
-    ("hollow", (126, 22), "the Hollow Deep's mouth",
+    ("hollow", (121, 22), "the Hollow Deep's mouth",
      "west side of the valley: in the south face of a spur of the Downs at the valley's head, under the pass"),
     ("pass", (131, 3), "the rockfall pass", "a saddle in the north crags above the Salt's spring: the way out north (T129)"),
     ("ford", (142, 33), "the ford stone", "where the Hollow track fords the Salt in the gorge, below the Deep"),
@@ -188,13 +189,17 @@ def raise_up(H, fixed):
     return H
 
 
-def build():
+def build(town=None):
+    """The land. `town`: the town's stamp, its rows from TOWN[1] down, TN wide (T166: gen_world.py passes tools/town.py's);
+    without it, the stamp is read from the game's rows (data/world_saltmere.gd)."""
     n1, n2, n3, n4 = vnoise(11, 26), vnoise(12, 9), vnoise(13, 44), vnoise(14, 16)
-    rows = re.findall(r'^\t"([^"]*)",?$', open(os.path.join(ROOT, "data", "world_saltmere.gd")).read(), re.M)
+    if town is None:
+        rows = re.findall(r'^\t"([^"]*)",?$', open(os.path.join(ROOT, "data", "world_saltmere.gd")).read().split("const HEIGHTS")[0], re.M)
+        town = [r[TOWN[0]:TOWN[0] + TN] for r in rows[TOWN[1]:]]
     stamp = np.zeros((HT, W), dtype=bool); stamp[TOWN[1]:, TOWN[0]:TOWN[0] + TN] = True
     tch = np.full((HT, W), " ")
     for y in range(TOWN[1], HT):
-        tch[y, TOWN[0]:TOWN[0] + TN] = [("." if c == "^" and y < TOWN[1] + 2 else c) for c in rows[y][TOWN[0]:TOWN[0] + TN]]
+        tch[y, TOWN[0]:TOWN[0] + TN] = [("." if c == "^" and y < TOWN[1] + 2 else c) for c in town[y - TOWN[1]]]
     sea = (~stamp & (Y >= shore(X))) | (stamp & (tch == "~"))
 
     # ---- 1. the relief: the regional rise, the Downs, the Ember scarp, the north crags
@@ -398,7 +403,7 @@ def build():
     bridge = road & water & ~sea
     road &= ~sea
     O[road] = ""
-    G[road & ~water & ~crag] = ","
+    G[road & ~water] = ","                                                   # (a road through a face cuts it: T166)
     G[bridge] = "#"
     crag &= ~road
 

@@ -232,6 +232,7 @@ Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
 
 - [x] **T161** Heights' open points, fixed on the test maps
 - [ ] **T162** Saltmere's heights
+- [ ] **T165** The steps in rendered rock (owner, during T162)
 - [ ] **T163** A north-Cornish coast
 - [ ] **T164** The Geographer's fixes
 

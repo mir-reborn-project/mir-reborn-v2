@@ -81,9 +81,9 @@ void fragment() {
 	// u across the screen and the height up it, in tiles (48 px each way): the photo laid flat on the screen (the
 	// Surveyor, draft 1: laid by the land's own height it followed each tile's step and zig-zagged)
 	vec2 fs = vec2(g.x - g.y, -world.y / 48.0);
-	// and its copies' rows wandering up and down across the face, so the photo's repeat breaks into ragged strata, not
-	// level shelves (the Surveyor, draft 1)
-	fs.y += (texture(noise, vec2(fs.x / 9.0, 0.37)).r - 0.5) * 4.0 + (texture(noise, vec2(fs.x / 2.3, 0.71)).g - 0.5) * 1.3;
+	// and its copies' rows wandering slowly up and down across the face, so the photo's repeat reads as soft strata, not
+	// level shelves (the Surveyor, draft 1) nor teeth (draft 2: a quick wander broke every band into spikes; owner: soften)
+	fs.y += 1.1 * sin(fs.x * 0.29) + 0.8 * sin(fs.x * 0.11 + 1.7);   // (two slow waves: the noise texture's grain made teeth)
 	float side = COLOR.a > 0.75 ? 1.0 : clamp(COLOR.a * 2.0, 0.0, 1.0);
 	if (COLOR.a > 0.75 && face_layer >= 0) {     // a skirt: rock_side upright, lit as a face
 		int fl = face_layer;

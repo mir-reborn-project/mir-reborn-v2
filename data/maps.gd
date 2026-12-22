@@ -120,6 +120,10 @@ const MAPS := {
 			{"tile": Vector2i(81, 80) + TOWN, "face": "315", "to": Vector2i(36, 66) + TOWN,
 				"offer": "Back to the quay's steps, then? A short pull."},
 		],
+		"yard": {      # T129c: the barracks' yard (tools/town.py YARD): the ground inside, its gate, where a hero
+			"rect": Rect2i(Vector2i(43, 9) + TOWN, Vector2i(14, 13)),      # turned back stands, the gate's sentry
+			"gate": [Vector2i(57, 15) + TOWN, Vector2i(57, 16) + TOWN, Vector2i(57, 17) + TOWN],
+			"step": Vector2i(58, 16) + TOWN, "sentry": Vector2i(58, 14) + TOWN, "captain": Vector2i(51, 16) + TOWN},
 		"trade_road": true,       # T129a: the warehouse to the rockfall pass (data/routes.gd, trade_road.gd)
 		"rocks": World.ROCKS,     # T93c, T97, T98, T105: the headland's rock pieces, the quay wall, the rampart and the hedges (tools/town.py)
 		"default_ground": "grass",

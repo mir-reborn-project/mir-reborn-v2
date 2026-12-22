@@ -19,6 +19,7 @@ const FADE := 1.2              # s to come out of the warehouse, or to go in or 
 const REACH := 3               # tiles from the road a patrol kills at (at his post: main.SENTRY_RANGE)
 const GIVE_WAY := 0.4          # s a walker waits for whoever is in his way before he goes round
 const LOOK := 8                # tiles further on he may rejoin the road at
+const NEAR := 16               # T129c: tiles from the road within which a beast is one of the road's
 const TRADERS := ["pedlar", "carrier"]
 const POST_FACES := ["135", "225"]
 # The sentry's set has no walk (render_chars.py has its spec since T129b, but the figure packs wait on itch.io; it is used
@@ -60,6 +61,16 @@ static func beat(m: int) -> Array[Vector2i]:
 	var home := back(out)
 	out.append_array(home.slice(1))
 	return out
+
+
+# T129c: is this tile by the road (a kill here counts for the captain's bounties)?
+func near_road(t: Vector2i) -> bool:
+	if not on:
+		return false
+	for p in trade:
+		if game.cheb(p - t) <= NEAR:
+			return true
+	return false
 
 
 # When the m-th of a pair set out on its latest run, by the timetable.

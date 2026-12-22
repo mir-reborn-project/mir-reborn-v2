@@ -609,6 +609,9 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 		bn["ferry_to"] = b["to"]
 		bn["offer"] = b["offer"]
 
+	if game.map_def.has("yard"):      # T129c: the guard's captain, inside the barracks' yard
+		game.spawn_npc("guard_captain", game.map_def["yard"]["captain"], rng)
+
 	# T66: spawn lists (data/spawns.gd, or the map's "spawn_lists"): each puts `count` monsters on free tiles within
 	# `r` of `at`, seeded by list and map so the same every load; they are filed under their sectors like row spawns.
 	var taken := {}
@@ -692,6 +695,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.show_banner(game.map_def["name"])
 	game.spawn_wildlife()
 	game.trade_road.on_load()    # T129a
+	game.guard_yard.on_load()    # T129c
 	game.outside.on_load(id)     # T128
 	game.outside.on_load(id)     # T128
 

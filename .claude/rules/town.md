@@ -163,3 +163,7 @@ here, not to CLAUDE.md.
   the north gates round the yard; monster marks the yard covers keep their list (`KEEP_M`) and the four lists on the site
   are moved by hand in `gen_world.py` after every random draw, so no other list re-rolls. A stone on a ditch tile floats:
   only bushes go there. Shots: `tools/tests/t129b_shots.gd`; `town_view.gd` checks the drill yard and the gate.
+- Leave to enter (T129c, `guard_yard.gd`; the map's `"yard"`): the gate is solid for the hero's own pathing only, until
+  `quests.all_done("hale")`; a walk, rush, blink or salt ending inside is refused, and the gate's sentry says why. Captain
+  Hesketh (`guard_captain`) offers chain `hesketh`: `"bring"` quests, pelts that drop (stacking `"trophy"` items) from that
+  monster within 16 tiles of the trade road while the bounty is open (`tools/tests/yard_leave.gd`).

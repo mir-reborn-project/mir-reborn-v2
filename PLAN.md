@@ -23,15 +23,17 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge T129c's record pull request (the Log row, the budget and this note only, so it has no CI
-  check; the game itself went in with #298). To try it: walk up to the yard's gate outside the north-east gate and the sentry turns you back. Hand
-  in Warden Hale's last quest (Old Ember) and you can walk in to Captain Hesketh, who pays for pelts from foxes killed
-  near the inland road; a save that already finished that quest walks straight in. The pelt icons are placeholders. Still
-  open from T168: the town's houses are not solid (say "fix the walkable houses" for a fix session).
+- **Before starting:** check that T160's pull request (#300) is green, then merge it (never merge a red one). CI run 652
+  is the green one; the last commit only records the session (this note, the Log row, the budget), so it shows no check
+  of its own. Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on
+  `main`, then install the APK from the `dev` release) and play for ten minutes, using the dev menu to reach anything
+  far away. To see the trails: mark an ability, kill five foes without a 20-second gap, then walk before you cast it,
+  once with each class. Still open from T168: the town's houses are not solid (say "fix the walkable houses" for a fix
+  session).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T160 The power trails (burnt steps, crimson lightning, brine and salt: while the power move is ready the hero leaves a trail as he walks). One task, then open a pull request and stop.
+  > Gate 17 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 ## How a session works
 
@@ -265,5 +267,5 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 ### The power aura (owner request, 2026-12-18)
 
 - [x] **T159** The power aura: a rim of the power colour on the hero
-- [ ] **T160** The power trails: burnt steps, crimson lightning, brine and salt
+- [x] **T160** The power trails: burnt steps, crimson lightning, brine and salt
 - [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura

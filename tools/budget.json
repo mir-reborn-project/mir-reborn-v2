@@ -1,6 +1,6 @@
 {
- "card": "T129c",
- "run": 649,
+ "card": "T160",
+ "run": 652,
  "date": "2026-12-22",
  "areas": {
   "town plaza": {
@@ -8,19 +8,19 @@
    "tex": 59.0
   },
   "forest": {
-   "calls": 164,
-   "tex": 59.0
+   "calls": 161,
+   "tex": 58.0
   },
   "shore": {
    "calls": 199,
-   "tex": 59.0
+   "tex": 58.0
   },
   "heath": {
-   "calls": 142,
-   "tex": 37.0
+   "calls": 145,
+   "tex": 36.0
   },
   "barrows": {
-   "calls": 161,
+   "calls": 167,
    "tex": 37.0
   },
   "warrens": {
@@ -29,15 +29,15 @@
   },
   "deep runs": {
    "calls": 226,
-   "tex": 31.0
+   "tex": 30.0
   },
   "cinder galleries": {
-   "calls": 144,
-   "tex": 31.0
+   "calls": 146,
+   "tex": 30.0
   },
   "hollow": {
    "calls": 284,
-   "tex": 27.0
+   "tex": 26.0
   },
   "drowned crypts": {
    "calls": 170,
@@ -60,17 +60,10 @@
    "tex": 31.0
   }
  },
- "logic": 1.64,
- "load": 806.5,
+ "logic": 1.06,
+ "load": 552.1,
  "web": 138,
  "history": [
-  {
-   "card": "T134",
-   "run": 508,
-   "date": "2026-12-14",
-   "calls": 277,
-   "tex": 72.0
-  },
   {
    "card": "T135",
    "run": 515,
@@ -270,6 +263,13 @@
   {
    "card": "T129c",
    "run": 649,
+   "date": "2026-12-22",
+   "calls": 310,
+   "tex": 60.0
+  },
+  {
+   "card": "T160",
+   "run": 652,
    "date": "2026-12-22",
    "calls": 310,
    "tex": 60.0

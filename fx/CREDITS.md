@@ -41,6 +41,11 @@ same size and frame count.
   the physical layer's; `fx_mote` (4, a bead of blood light trailing behind it), `fx_arc` (shock, a glow row over a
   core row) and `fx_sigils`' fourth row (Hagstone's holed stone on its cord): light.
 
+- The power trails' (T160): `fx_print_burnt` (3 variants x 3 rows: a boot print charred into the Warrens' floor photo,
+  its crumbs wearing `boulder_01`'s photo; the same print burning; its last embers) and `fx_print_wet` (5 x 2: the floor
+  photo soaked in brine, drying in 4 frames to a crust of salt grains; the light in the wet, and a drop's ripple): the
+  first row of each the physical layer, the rest light. `fx_brine_thread` (4: a thread of cold light in water): light.
+
 Nothing is left from `tools/fx/gen_fx.py`: every slot is rendered.
 
 Kenney's Particle Pack (`fx_smoke_*`) is gone: `fx_dust` replaced it (T117). OpenGameArt's "Fire and spell animations"

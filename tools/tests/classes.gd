@@ -549,6 +549,13 @@ func ring_tile(c: Vector2i, r: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+func free_dist(c: Vector2i) -> int:   # how far the nearest free tile is (crew.gd free_tile_near looks as far as 3)
+	for r in [1, 2, 3]:
+		if ring_tile(c, r).x >= 0:
+			return r
+	return -1
+
+
 func crew_up() -> Array:
 	return g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"])
 
@@ -610,14 +617,16 @@ func _t139(spot: Vector2i) -> void:
 	check(not g.use_ability("bind_drowned"), "a third press does nothing")
 	for i in 101:
 		g.update_npcs(0.1)
-	check(g.use_ability("bind_drowned") and g.crew.pool_cd > 9.0 and g.cheb(cap["pos"] - g.player) == 1, "after 10 s a press moves him again")
+	var nearest := free_dist(g.player)    # 2 when his crew and the fox have filled all eight tiles round the hero
+	check(g.use_ability("bind_drowned") and g.crew.pool_cd > 9.0 and g.cheb(cap["pos"] - g.player) == nearest, "after 10 s a press moves him again")
 	g.crew.pool_cd = 0.0
 	g.crew.pool_t = 0.0     # that press opened a pool: let it close
 	var away := ring_tile(g.player, 13)
 	check(away.x >= 0, "a free tile 13 from the hero")
 	cap["pos"] = away
 	cap["draw"] = Vector2(away)
-	check(g.use_ability("bind_drowned") and g.cheb(cap["pos"] - g.player) == 1 and g.crew.pool_t == 0.0, "13 tiles away: he comes, no pool opens")
+	nearest = free_dist(g.player)
+	check(g.use_ability("bind_drowned") and g.cheb(cap["pos"] - g.player) == nearest and g.crew.pool_t == 0.0, "13 tiles away: he comes, no pool opens")
 	g.kill_monster(foe, false)
 	# Long Binding: no end
 	g.clear_thralls()

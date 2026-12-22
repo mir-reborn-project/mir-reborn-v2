@@ -117,6 +117,13 @@ here, not to CLAUDE.md.
   of the hero's frame in `glow` under `AURA_CODE` (rim and halo from neighbouring texels, the quad grown `pad` px, the
   class's `POWER` ramp as uniforms, `AURA_STYLE`/`AURA_HEAT`), with `aura_motion` (crackle, ember, brine drop), a flare
   and a faint light; hidden with him (ash, `rise.gdshader`, dead). Test: `tools/tests/power.gd` `aura_checks`.
+- T160: the power trails (`fx.gd` `tick_trail`, after `tick_aura`): a mark a tile walked while `aura_ready()`, laid by
+  `trail_mark` (`print_burnt`, `print_wet` with `brine_thread` and `drop_ring`, or `strike_back` every second tile);
+  `trail` is {} while not ready and starts afresh on a jump. `trail_dark` (sun-lit) and `trail_lit` (the ramp) are two
+  nodes under `ground`; `under(n)` keeps parts of one texture together so they batch; `trim` fades the oldest at
+  `PRINTS_MAX`/`ARCS_MAX`; a delayed part checks `is_same(trail, on)`. Red or blue light added to a pale floor washes
+  out: each arc and thread has a dark copy under it (`BLOOD_DARK`). Strips: `render_fx.py` `TRAIL` (`--grey` the target's
+  shapes), prints stored at 2x (`PRINT_STORED`). Tests: `power.gd` `trail_checks`; shots: `tools/tests/t160_shots.gd`.
 - T157: Salt Charm's power move, a Catherine wheel of salt (`render_fx.py` `SPIN`; `wheel_grains`, `wheel_light`, `wheel_solid`,
   `burst_light`; `--t157-target` the target's grey shapes): `fx_salt_wheel` (4 x 4 of 360 x 300, his feet at `WHEEL_FOOT`;
   rows 0-1 light, 2-3 pale turquoise salt, `WHEEL_SALT`) and `fx_salt_burst` (4 x 2 of 304 x 224 at half size, `BURST_FOOT`,

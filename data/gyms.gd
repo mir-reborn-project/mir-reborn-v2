@@ -87,7 +87,7 @@ const GYMS := {
 		},
 		"structures": {"m": "stall"},
 		# one of every NPC_TYPES kind
-		"npcs": {"G": "sentry", "v": "townsfolk", "Y": "farmer", "M": "merchant", "Q": "questgiver", "N": "innkeeper", "q": "gravedigger", "F": "pianist", "K": "captain", "O": "sailor", "1": "stag", "2": "hind", "3": "boar", "4": "hare", "5": "rook",
+		"npcs": {"G": "sentry", "v": "townsfolk", "Y": "farmer", "M": "merchant", "Q": "questgiver", "N": "innkeeper", "q": "gravedigger", "F": "pianist", "K": "captain", "O": "sailor", "V": "turned", "1": "stag", "2": "hind", "3": "boar", "4": "hare", "5": "rook",
 			"B": "drinker_bar", "C": "drinker_bar2", "D": "drinker_stand", "E": "drinker_e", "I": "drinker_w", "J": "drinker_w2", "L": "boatman",
 			"6": "trainer_sellsword", "7": "trainer_ashcaller", "8": "trainer_saltbinder"},   # T121
 		# one of every MonsterTypes.TYPES monster
@@ -103,7 +103,7 @@ const GYMS := {
 			"W::::::::::::::::::::::::W",
 			"W.G.v.t.x.X.Y.M.Q.N.q.F..W",
 			"W::::::::::::::::::::::::W",
-			"W...S.B.C.D.E.I.J.K.L.O..W",
+			"W...S.B.C.D.E.I.J.K.L.O.VW",
 			"WWWWWWWWWWWWWWWWWWWWWWWWWW",
 		],
 	},

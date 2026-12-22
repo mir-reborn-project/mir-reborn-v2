@@ -235,6 +235,10 @@ class Fight:
         foe["hp"] -= d
         if was > 0 >= foe["hp"]:
             self.died(foe)
+            if src == "bind_drowned" and r(self.b, "press_gang") and self.crew and not self.boss:
+                up = self.crew["turned"]           # T130: it rises 0.8 s later, for 12 s, six at most
+                up.append([12.0 + 0.8, 0.8 + 2.0])
+                del up[:-6]
 
     def died(self, foe):
         self.power = min(5, self.power + 1)
@@ -268,7 +272,7 @@ class Fight:
         if ab == "bind_drowned":
             # T139b: Long Binding keeps him up until he falls (the model never lets him fall)
             self.crew = dict(life=float("inf") if r(self.b, "long_binding") else AB[ab]["dur"], sailors=0,
-                             raise_t=0.0, swing=[0.0], power=power)
+                             raise_t=0.0, swing=[0.0], turned=[], power=power)
             return
         if ab == "bitter_mark":
             main["marked"] = AB[ab]["dur"]
@@ -354,6 +358,14 @@ class Fight:
                 tgt = live[i % len(live)] if live else None
                 if tgt:
                     self.hit(tgt, a["cap"] * mult * (1 if i == 0 else a["sailor"]), "bind_drowned")
+        for t in list(cw["turned"]):               # T130: a turned one hits for 0.12 H (half a foe's blow) every 2 s
+            t[0] -= DT
+            t[1] -= DT
+            live = [f for f in self.foes if f["hp"] > 0]
+            if t[1] <= 0 and t[0] > 0 and live:
+                t[1] = 2.0
+                self.damage(live[0], 0.12, "bind_drowned")     # its kills rise too
+        cw["turned"] = [t for t in cw["turned"] if t[0] > 0]
         if r(b, "grasping_deep") and cw["sailors"] >= a["crew"]:
             for f in self.foes:
                 if f["hp"] > 0:
@@ -397,8 +409,8 @@ def toughness(name, leech_share):
         prevented += 0.15
     if b["cls"] == "saltbinder" and "bind_drowned" in b["prio"]:
         prevented += 0.3 if r(b, "hard_crew") else 0.2     # the roar: bites on the Captain, not you
-    if r(b, "grasping_deep"):
-        prevented += 0.1
+    if r(b, "grasping_deep") or r(b, "press_gang"):
+        prevented += 0.1                                      # slowed, or blows spent on the turned
     taken *= 1 - min(0.6, prevented)
     ehp = hp / taken
     if b["cls"] == "ashcaller":                                # Ash Ward: mana pays share of each hit
@@ -429,6 +441,18 @@ def toughness(name, leech_share):
                 heal += STONES[st][g] * 30 / max(6.0, AB.get(ab, {"cd": 6})["cd"])
     heal += leech_share * 30
     return ehp + heal * hp
+
+
+def variant():
+    """T130: the Drowned Lord with Press Gang in place of Grasping Deep, against the build as it stands."""
+    base = BUILDS["Drowned Lord"]
+    t = dict(base["talents"], press_gang=1)
+    del t["grasping_deep"]
+    BUILDS["_gang"] = dict(base, talents=t)
+    for label, name in (("Grasping Deep", "Drowned Lord"), ("Press Gang", "_gang")):
+        print("Drowned Lord, %-13s boss %.1f s, pack %.1f s, a floor's twelve %.1f s" %
+              (label, fight(name, 1, 200.0, True)[0], fight(name, 6, 12.0, False)[0], fight(name, 12, 12.0, False)[0]))
+    del BUILDS["_gang"]
 
 
 def main():
@@ -464,6 +488,7 @@ def main():
         w = [max(len(str(r_[i])) for r_ in [head] + lines) for i in range(len(head))]
         for l in [head] + lines:
             print("  ".join(str(v).ljust(w[i]) for i, v in enumerate(l)))
+        variant()
 
 
 if __name__ == "__main__":

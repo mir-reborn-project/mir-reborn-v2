@@ -73,7 +73,8 @@ const TREES := [
 		{"id": "long_binding", "name": "Long Binding", "row": 2, "fork": true, "max": 1, "text": "The Captain stays until he falls. If he falls, the ring raises him again once its 45 s from his last raise are up."},
 		{"id": "hard_crew", "name": "Hard Crew", "row": 2, "fork": true, "max": 1, "hp": 1.5, "taunt_every": 4.0, "text": "The crew has half as much HP again and the Captain roars every 4 s."},
 		{"id": "swift_tide", "name": "Swift Tide", "row": 3, "stat": "raise_sooner", "per": 1.0, "max": 3, "text": "A sailor rises 1 s sooner a rank (4 s to 1 s)."},
-		{"id": "grasping_deep", "name": "Grasping Deep", "row": 4, "max": 1, "mult": 0.2, "range": 3, "slow_time": 1.2, "text": "With all five sailors up, drowned hands grab from the floor at every foe within 3 tiles of a sailor: 20% of your damage each second, and half speed."},
+		{"id": "grasping_deep", "name": "Grasping Deep", "row": 4, "fork": true, "max": 1, "mult": 0.2, "range": 3, "slow_time": 1.2, "text": "With all five sailors up, drowned hands grab from the floor at every foe within 3 tiles of a sailor: 20% of your damage each second, and half speed."},
+		{"id": "press_gang", "name": "Press Gang", "row": 4, "fork": true, "max": 1, "hp": 0.3, "life": 12.0, "mult": 0.5, "max_up": 6, "leash": 6, "rise_after": 0.8, "step": 2.0, "attack": 1.3, "text": "A foe the crew kills (not an elite or boss) rises as a turned one: slow, with a sliver of life that drains over 12 s, and half its own damage. Up to six; none stray past 6 tiles of the Captain."},
 	]},
 ]
 

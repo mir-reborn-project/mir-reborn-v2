@@ -1381,7 +1381,7 @@ func raise_up(n: Dictionary, big: bool, emp: bool) -> void:
 	var tw := body.create_tween()
 	tw.tween_interval(0.15)
 	tw.tween_method(climb, depth, 0.0, 0.9 if big else 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): body.material = null)   # back to the plain sprite, so it batches again
+	tw.tween_callback(func(): body.material = body.get_meta("rest_mat", null))   # back to the plain sprite (T130: a turned one's drain)
 	var water := Color(0.42, 0.52, 0.9, 0.75) if emp else Color(WATER, 0.75)
 	for k in 3:   # water running off him as he climbs, falling back into the pool
 		later(0.25 + 0.2 * k, func():

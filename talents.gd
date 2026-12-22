@@ -375,5 +375,9 @@ func raise_every() -> float:   # Swift Tide
 	return maxf(1.0, float(SkillData.find("bind_drowned")["raise_every"]) - total("raise_sooner"))
 
 
+func press_gang() -> bool:   # T130: the crew's kills rise (crew.gd)
+	return has("press_gang")
+
+
 func grasping_deep() -> bool:   # the Drowned Captain's capstone (crew.gd)
 	return has("grasping_deep")

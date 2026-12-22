@@ -92,8 +92,8 @@ func _build() -> void:
 			var tl: Dictionary = tree["talents"][i]
 			var pos := Vector2(x, 96 + OY + (int(tl["row"]) - 1) * 72)
 			var sz := Vector2(240, 64)
-			if tl.get("fork", false):   # the two halves of a fork side by side
-				pos.x += forked * 124
+			if tl.get("fork", false):   # the two halves of a fork side by side (T130: a second fork in row 4)
+				pos.x += (forked % 2) * 124   # pairs: row 2, and the Binding tree's row 4
 				sz.x = 116
 				forked += 1
 			var tb := _button("", pos, sz, _talent.bind(tl))

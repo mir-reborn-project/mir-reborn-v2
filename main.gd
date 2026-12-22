@@ -90,6 +90,9 @@ const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't thin
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
 const THRALL_SPEED := 4.5   # tiles a second
+const TURNED_TINT := Color(0.55, 0.68, 0.52)   # T130: the turned dead, drained grey-green
+const TURNED_BAR := Color(0.45, 0.8, 0.72)     # T130: their HP bar and name (turned_bar: the Dev menu's)
+var turned_bar := TURNED_BAR
 const PROP_BASE := 12.0     # px from a prop image's bottom edge to the tile centre (a prop sprite with no anchor in data/props.gd)
 const MINIMAP_SCALE := 1.15
 const WINDOW_FROM := 96      # T63: maps wider than this show a window round the hero
@@ -117,6 +120,8 @@ const NPC_TYPES := {
 		"col": Color(0.6, 0.95, 0.85)},
 	"sailor": {"names": ["Drowned Sailor"], "set": "skeleton", "tint": Color(0.5, 0.8, 0.76), "scale": 0.95, "wander": 0,   # sea-green: not the Warrens' own skeletons
 		"col": Color(0.6, 0.95, 0.85), "label": false},
+	# T130: a turned one (crew.gd) takes its monster's set, scale and arms
+	"turned": {"names": ["Turned"], "set": "skeleton", "tint": TURNED_TINT, "scale": 1.0, "wander": 0, "col": TURNED_BAR, "label": false},
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk", "label": false,
 		"women": ["Fishmonger", "Net Mender"], "tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
 	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6),
@@ -1402,9 +1407,10 @@ func update_npcs(delta: float) -> void:
 			n["anim_t"] = 0.0
 		n["anim_t"] += delta
 		var spr: Sprite2D = n["spr"]
-		var prog := show_frame(spr, n["set"], a, n["face"], n["anim_t"], fps, loop)
+		var clip: String = arms_of(n).get("clip", a) if a == "Attack" and n["kind"] == "turned" else a
+		var prog := show_frame(spr, n["set"], clip, n["face"], n["anim_t"], fps, loop)
 		if n.has("arms"):
-			show_arms(spr, n["arms"], nt["tint"], a, n["face"], n["anim_t"], fps, loop)
+			show_arms(spr, n["arms"], nt["tint"], clip, n["face"], n["anim_t"], fps, loop)
 		var nudge: Vector2 = nt.get("nudge", Vector2.ZERO)
 		if nudge != Vector2.ZERO:
 			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
@@ -1414,10 +1420,15 @@ func update_npcs(delta: float) -> void:
 			var tv = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:
 				n["hit_done"] = true
-				if tv != null and tv["alive"]:
+				if tv != null and tv["alive"] and n["kind"] == "turned":   # T130: the monster's own blows
+					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
+					hurt_monster(tv, crew.turned_blow(n), false, turned_bar)
+					crew.on_kill(tv)
+				elif tv != null and tv["alive"]:
 					var r := hero_roll(talents.thrall_mult() * float(n.get("mult", 1.0)) * float(arms_of(n).get("dmg", 1.0)))
 					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
 					stones.on_hit("bind_drowned", tv, hurt_monster(tv, r[0], r[1], Color(0.6, 0.95, 0.8)))   # T124: the Captain's ring
+					crew.on_kill(tv)   # T130
 			if prog >= 1.0:
 				n["busy"] = false
 				n["victim"] = null
@@ -1605,10 +1616,21 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 			n["face"] = dir_name(Vector2i(signi(dv.x), signi(dv.y)))
 			return "Attack"
 	var path: Array = n["path"]
+	var cap = crew.captain() if n["kind"] == "turned" else null
+	var leash := int(talents.Data.find("press_gang")["leash"])
 	if arrived:
 		if path.is_empty():
 			var anchor := player      # the Captain keeps by the hero; his sailors go for the foes near him
 			var keep := 2
+			if cap != null:           # T130: the turned go for foes within their leash of him
+				anchor = cap["pos"]
+				if cheb(pos - anchor) <= leash:
+					var td := 99
+					for m: Dictionary in monsters:
+						if m["alive"] and not m["dummy"] and cheb(m["pos"] - cap["pos"]) <= leash + 1 and cheb(m["pos"] - pos) < td:
+							td = cheb(m["pos"] - pos)
+							anchor = m["pos"]
+							keep = 1
 			if n["kind"] == "sailor":
 				var fd := 99
 				for m: Dictionary in monsters:
@@ -1634,10 +1656,15 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 						n["draw"] = Vector2(goal)
 		if not path.is_empty():
 			var next: Vector2i = path[0]
-			if tile_free(next):
+			# T130: a turned one never steps past its leash, and walks at half the monster's pace
+			var strays: bool = cap != null and cheb(next - cap["pos"]) > leash and cheb(next - cap["pos"]) >= cheb(pos - cap["pos"])
+			if tile_free(next) and not strays:
 				path.remove_at(0)
 				n["face"] = dir_name(next - pos)
-				n["speed"] = THRALL_SPEED * Vector2(next - pos).length()
+				var pace := THRALL_SPEED
+				if n.has("mtype"):
+					pace = 1.0 / (float(MonsterTypes.TYPES[n["mtype"]]["move"]) * float(talents.Data.find("press_gang")["step"]))
+				n["speed"] = pace * Vector2(next - pos).length()
 				n["pos"] = next
 			else:
 				path.clear()
@@ -3567,6 +3594,12 @@ func _draw_overlay() -> void:
 		var ncol: Color = NPC_TYPES[n["kind"]]["col"]
 		overlay.draw_string_outline(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, 5, Color.BLACK)
 		overlay.draw_string(font, nc, n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 17, ncol)
+	for n: Dictionary in crew.turned():   # T130: a turned one's draining bar, its name in the same colour
+		var tc := grid_to_screen(n["draw"]) + Vector2(0, -110 * float((n["spr"] as Sprite2D).scale.y))
+		overlay.draw_string_outline(font, tc + Vector2(-80, -6), n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 15, 4, Color.BLACK)
+		overlay.draw_string(font, tc + Vector2(-80, -6), n["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 15, turned_bar)
+		overlay.draw_rect(Rect2(tc + Vector2(-28, 0), Vector2(56, 7)), Color(0.1, 0.1, 0.1))
+		overlay.draw_rect(Rect2(tc + Vector2(-28, 0), Vector2(56 * clampf(float(n["hp"]) / float(n["hp_max"]), 0.0, 1.0), 7)), turned_bar)
 	for m: Dictionary in monsters:
 		if not m["alive"] or m["boss"] or cheb(m["pos"] - player) > 18:
 			continue

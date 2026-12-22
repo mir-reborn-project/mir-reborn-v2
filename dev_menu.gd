@@ -266,6 +266,12 @@ func _build_hero() -> void:
 		g.god_mode = god)
 	god_button.toggle_mode = true
 	palette_button = _cell(grid, "Palette: off", cycle_palette)   # T94
+	var bar_cell := {"i": 0}   # T130: the turned dead's bar and name colour
+	bar_cell["b"] = _cell(grid, "Turned bar: sea-green", func() -> void:
+		var cols := [["sea-green", g.TURNED_BAR], ["bone", Color(0.82, 0.8, 0.68)], ["violet", Color(0.68, 0.55, 0.85)], ["sickly yellow", Color(0.8, 0.82, 0.35)]]
+		bar_cell["i"] = (int(bar_cell["i"]) + 1) % cols.size()
+		g.turned_bar = cols[bar_cell["i"]][1]
+		(bar_cell["b"] as Button).text = "Turned bar: %s" % cols[bar_cell["i"]][0])
 	elite_button = _cell(grid, "Elite spawns", func() -> void: pass)
 	elite_button.toggle_mode = true
 	_cell(grid, "Clear", clear_spawns)

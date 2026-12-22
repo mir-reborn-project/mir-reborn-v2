@@ -17,12 +17,13 @@ extends RefCounted
 
 const Data := preload("res://data/talents.gd")
 const SkillData := preload("res://data/skills.gd")   # T121: the Captain's row
+const TurnedShader := preload("res://turned.gdshader")   # T130
 const LEAP_RANGE := 6      # T156: sailors within this many tiles of the foe leap (T148: 3)
 const LEAP_TILES := 3      # T156: a leap's reach in tiles; one 4-6 tiles off leaps twice
 const LEAP_EVERY := 2.0    # s between leaps, so a flurry of strikes doesn't keep the crew in the air
 const LEAP_TIME := 0.6     # T156 (owner, Gate 16b: "Hard to see"): the Leap clip's 8 frames play over this
 const LEAP_LIFT := 88.0    # a man's height on screen (the 1.83 m mannequin), whatever the leap's length
-const KINDS := ["captain", "sailor"]
+const KINDS := ["captain", "sailor", "turned"]   # "turned": T130's dead
 const MonsterTypes := preload("res://data/monster_types.gd")
 
 var game
@@ -36,6 +37,8 @@ const SAILOR_ARMS := ["cutlass", "boarding_axe", "boat_hook"]   # MonsterTypes.A
 var hands := 0              # sailors raised so far
 var leap_cd := 0.0          # T148: the crew's one leap a 2 s
 var pool_cd := 0.0          # T139b: the pool press's own cooldown while he is up
+var rising: Array = []      # T130: kills waiting to rise as turned dead
+var drained: ShaderMaterial   # T130: the turned's one material (turned.gdshader)
 
 
 func _init(g) -> void:
@@ -59,6 +62,10 @@ func captain() -> Variant:
 
 func sailors() -> Array:
 	return list.filter(func(n): return n["kind"] == "sailor")
+
+
+func turned() -> Array:
+	return list.filter(func(n): return n["kind"] == "turned" and n.has("mtype"))   # not the lineup's bare figure
 
 
 # A free tile `r` tiles from `c` (that ring first, then nearer, then further), or c itself if none is.
@@ -162,6 +169,10 @@ func jump() -> void:
 # the plain one, so a slower weapon's harder blow does the same over time.
 func rest(n: Dictionary) -> float:
 	var arms: Dictionary = game.arms_of(n)
+	if n.has("mtype"):   # T130, a turned one: 1.3x the monster's attack time, the swing included
+		var mt: Dictionary = MonsterTypes.TYPES[n["mtype"]]
+		var every := float(mt["attack"]) * float(arms.get("attack", 1.0)) * float(Data.find("press_gang")["attack"])
+		return maxf(0.2, every - 16.0 / game.ATTACK_FPS / float(arms.get("swing", 1.0)))
 	if arms.is_empty():
 		return game.SENTRY_COOLDOWN
 	var swing: float = 16.0 / game.ATTACK_FPS
@@ -199,8 +210,11 @@ func raise_sailor(empowered: bool) -> void:
 
 func clear() -> void:
 	for n: Dictionary in game.npcs.filter(func(x): return x["kind"] in KINDS):
+		if n["kind"] == "turned":
+			game.fx.sink(n)   # T130: they all crumble
 		game.remove_npc(n)
 	list.clear()
+	rising.clear()
 	pool_t = 0.0
 
 
@@ -219,6 +233,7 @@ func keep() -> Array:
 
 func follow(kept: Array) -> void:
 	list.clear()     # load_map freed every NPC
+	rising.clear()   # T130: the turned stay behind
 	pool_t = 0.0
 	if kept.is_empty():
 		return
@@ -257,6 +272,7 @@ func tick(delta: float) -> void:
 	if cap == null or game.hero_dead:
 		clear()     # his crew sinks with him
 		return
+	_tick_turned(delta)
 	var s := spec()
 	raise_t -= delta
 	if raise_t <= 0.0:
@@ -416,3 +432,84 @@ func _land(n: Dictionary) -> void:
 	var best := _beside(fp, pos)
 	if best != pos and game.cheb(best - pos) <= LEAP_TILES:
 		_launch(n, best)
+
+
+# T130 Press Gang: a crew member's blow (main.update_npcs) killed `m`. Unless it is an elite, a boss or a dummy, or
+# fell past the leash, it rises as a turned one `rise_after` s later. Its loot, XP and respawn ran at this death.
+func on_kill(m: Dictionary) -> void:
+	if not game.talents.press_gang() or m["alive"] or m["boss"] or m["elite"] or m["dummy"]:
+		return
+	var cap = captain()
+	if cap == null or game.cheb(m["pos"] - cap["pos"]) > int(Data.find("press_gang")["leash"]):
+		return
+	rising.append({"m": m, "t": float(Data.find("press_gang")["rise_after"])})
+
+
+func _tick_turned(delta: float) -> void:
+	for n: Dictionary in turned():   # its sliver of life drains to nothing over `life` s
+		n["drain"] += float(n["hp_max"]) / float(Data.find("press_gang")["life"]) * delta
+		var whole := int(n["drain"])
+		n["drain"] -= whole
+		n["hp"] = int(n["hp"]) - whole
+		if int(n["hp"]) <= 0:
+			_crumble(n)
+	for i in range(rising.size() - 1, -1, -1):
+		rising[i]["t"] -= delta
+		if rising[i]["t"] <= 0.0:
+			var m: Dictionary = rising[i]["m"]
+			rising.remove_at(i)
+			if not m["alive"]:
+				_rise(m)
+
+
+func _rise(m: Dictionary) -> void:
+	var d: Dictionary = Data.find("press_gang")
+	var cap = captain()
+	var at: Vector2i = m["pos"]
+	if not game.tile_free(at):
+		at = free_tile_near(at, 1)
+	if cap == null or not game.tile_free(at) or game.cheb(at - cap["pos"]) > int(d["leash"]):
+		return
+	var up := turned()
+	if up.size() >= int(d["max_up"]):
+		_crumble(up[0])   # the oldest
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	game.spawn_npc("turned", at, rng)
+	var n: Dictionary = game.npcs[game.npcs.size() - 1]
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	n["mtype"] = m["type"]
+	n["set"] = mt.get("set", "fox")
+	n["name"] = "Turned " + str(mt["name"])
+	n["face"] = m["face"]
+	n["life"] = float(d["life"])
+	n["hp_max"] = maxi(1, roundi(float(m["maxhp"]) * float(d["hp"])))
+	n["hp"] = n["hp_max"]
+	n["drain"] = 0.0
+	n["dmg_mult"] = m["dmg_mult"]
+	if m.has("arms"):   # T131: a turned Bones keeps its blade
+		n["arms"] = m["arms"]
+	var spr: Sprite2D = n["spr"]
+	spr.scale = Vector2.ONE * float(m["scale"])
+	if drained == null:
+		drained = ShaderMaterial.new()
+		drained.shader = TurnedShader
+		drained.set_shader_parameter("tint", game.TURNED_TINT)
+	spr.modulate = Color.WHITE      # the shader tints
+	spr.set_meta("rest_mat", drained)
+	n["shot_t"] = 0.9
+	m["corpse_t"] = 0.0   # the body got up
+	refresh()
+	game.fx.rise(n, false, false)
+
+
+func _crumble(n: Dictionary) -> void:
+	game.fx.sink(n)
+	game.remove_npc(n)
+	refresh()
+
+
+# A turned one's blow: `mult` of its own kind's damage.
+func turned_blow(n: Dictionary) -> int:
+	var dmg: Array = MonsterTypes.TYPES[n["mtype"]]["dmg"]
+	return maxi(1, roundi(randi_range(dmg[0], dmg[1]) * float(n["dmg_mult"]) * float(Data.find("press_gang")["mult"])))

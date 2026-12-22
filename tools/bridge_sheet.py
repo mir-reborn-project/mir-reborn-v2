@@ -101,7 +101,7 @@ def section(out, bid, width=None, ppm=None, dims=True, height=None):
     d = ImageDraw.Draw(im)
     d.line(prof, fill=(112, 104, 88), width=2, joint="curve")
     for sg in (-1, 1):                                                        # turf on both sides
-        pts = [(X(a), Y(c) - 1) for a, c in zip(s, z) if ok[0] is not None and abs(a) < hs and sg * a > R]
+        pts = [(X(a), Y(c) - 1) for a, c in zip(s, z) if abs(a) < hs and sg * a > R and c > D - 0.35]
         if len(pts) > 1:
             d.line(pts, fill=(96, 116, 62), width=max(2, int(ppm * 0.09)))
     k = ppm / j["px"]

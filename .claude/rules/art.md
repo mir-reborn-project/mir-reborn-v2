@@ -110,6 +110,10 @@ CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, no
   with quaternions (set `rotation_mode = "XYZ"` before using Euler); clear
   objects, not the factory settings, between renders or materials vanish.
 
+- Poly Haven ships a leaf's cut-out as a map of its own (the API's `Alpha`): the 1k glTF's photo is a JPEG with none, so a
+  leaf card renders whole, its black ground showing. `render_props3d.py` `CUTOUT` lists the models whose cut-out is fetched
+  and linked (`wild_rooibos_bush`: the heather was black, 2026-12-22). `grass_medium_02` and others have the same black
+  ground and are not in it yet: add one, re-render, compare.
 - Poly Haven "dry_quiver_leaf" looks like pale tentacles at game scale; don't use it.
   White porcelain vases glare; cannon_01 fails to import; tree models have
   1–17 M polygons (pine_tree_01 takes 100 s just to load).

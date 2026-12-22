@@ -392,6 +392,31 @@ def fetch(asset):
     return os.path.join(d, asset + ".gltf")
 
 
+# Leaf cards whose cut-out Poly Haven ships as its own map: the 1k glTF's photo is a JPEG with none, so the card's black
+# ground shows round every leaf (the seam sweep, 2026-12-22: the heather's black bushes). Fetched and linked by cut_out.
+CUTOUT = {"wild_rooibos_bush"}
+
+
+def cut_out(asset, objs):
+    """Links the asset's own alpha map into its leaf materials (those the glTF marks see-through)."""
+    path = os.path.join(CACHE, asset, "textures", asset + "_alpha_1k.png")
+    if not os.path.exists(path):
+        files = json.loads(_get("https://api.polyhaven.com/files/" + asset))
+        with open(path, "wb") as f:
+            f.write(_get(files["Alpha"]["1k"]["png"]["url"]))
+    img = bpy.data.images.load(path, check_existing=True)
+    img.colorspace_settings.name = "Non-Color"
+    for m in {s.material for o in objs if o.type == "MESH" for s in o.material_slots if s.material}:
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF") if nt else None
+        if bsdf is None or not bsdf.inputs["Alpha"].links or m.get("cut_out"):
+            continue
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Alpha"])
+        m["cut_out"] = True
+
+
 def new_scene(w, h, gx, gy, scale=1.0):
     """Empty scene with the game's camera, rendering w x h px; the ground point
     (0, 0, 0) lands at pixel (gx, gy). scale: the same view in that many times
@@ -452,6 +477,8 @@ def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False):
         raise RuntimeError("%s has more than 300,000 polygons: skipped" % asset)
     if not meshes:
         raise RuntimeError("no mesh named %s* in %s" % (pick, asset))
+    if asset in CUTOUT:
+        cut_out(asset, meshes)
     root = bpy.data.objects.new("grp_" + asset, None)
     bpy.context.scene.collection.objects.link(root)
     for o in new:

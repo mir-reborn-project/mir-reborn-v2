@@ -240,7 +240,7 @@ hero buttons under Hero.
 - **Fix:** small (greet only with a clip to greet with).
 - **On your phone:** Go → "Warden Hale", and tap him.
 
-### 2.10 Most of a fox pack south-west of town stands inside the sea cliff. Severity 3
+### 2.10 Most of a fox pack south-west of town stands inside the sea cliff. Severity 3. Fixed 2026-12-22, T171
 
 - **Where:** `world.gd:617-633` against `world.gd:652`; `data/spawns.gd:36`.
 - **Steps:** walk out of the west gate to the shore at about 70:238.

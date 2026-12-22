@@ -1975,8 +1975,7 @@ func portal_at(at: Vector2) -> Vector2i:
 		var t: Vector2i = p["tile"]
 		var foot := grid_to_screen(Vector2(t)) + Vector2(TILE_W * 0.25, -TILE_H * 0.25)
 		var box := Rect2(foot + Vector2(-TILE_W * 0.5, -world.DOOR_H), Vector2(TILE_W, world.DOOR_H + TILE_H * 0.25))
-		var up := t + Vector2i(0, -1)      # a house's tiles are not all solid, so its char says it too
-		if not is_solid(up) and not map_def.get("buildings", {}).has(world.map_chars[up.y * map_w + up.x]):
+		if not is_solid(t + Vector2i(0, -1)):
 			box = Rect2(foot + Vector2(-TILE_W * 0.25, -TILE_H * 0.5), Vector2(TILE_W * 0.5, TILE_H * 0.75))
 		if box.has_point(at):
 			return t
@@ -2799,8 +2798,26 @@ func resume_position() -> void:
 	var def: Dictionary = Maps.MAPS.get(sm, Dungeons.FLOORS.get(sm, {}))
 	if def.has("mouth"):
 		load_map(sm, "u" if def["portals"]["<"].get("stair", false) else "S")
-	elif sm == "saltmere" and map_id == sm and t != player and way_between(t, markers["S"]):
-		load_map(sm, t)
+	elif sm == "saltmere" and map_id == sm:
+		if is_solid(t):      # T171: a save made where a house's wall now stands wakes him beside it
+			t = beside(t)
+		if t != player and way_between(t, markers["S"]):
+			load_map(sm, t)
+
+
+# T171: the nearest tile to `t` with a way to the plaza (`t` itself if none is within 8).
+func beside(t: Vector2i) -> Vector2i:
+	for r in range(1, 9):
+		var best := t
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := t + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) == r and way_between(q, markers["S"]) \
+						and (best == t or (q - t).length_squared() < (best - t).length_squared()):
+					best = q
+		if best != t:
+			return best
+	return t
 
 
 func drop_loot(m: Dictionary) -> void:

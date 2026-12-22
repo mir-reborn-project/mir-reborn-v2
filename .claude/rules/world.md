@@ -79,7 +79,9 @@ here, not to CLAUDE.md.
   not flat (`PAD_TOL` 5 cm); `gym_hills.py` `level` pads each tree and bush (`gym_blend.py` too, and its hamlet: the shed,
   a barrow, rock blocks). The huge soft dark tree-shaped patches on both gyms are not the slope shade (Parking lot).
 
-- Spawn lists (T66): Saltmere's monsters come from `data/spawns.gd` `LISTS` (written by `gen_world.py`; `{at, r, kind, count, respawn, elite}`), filed per sector by `world.gd` at load; a listed monster has `m["area"]` and `revive_monster` re-homes it (`pick_area_tile`). Dungeons keep row-character spawns.
+- A `"buildings"` tile is solid whether or not it is in `"blocks"` (T171); adding block rows instead would change the baked wall atlas.
+
+- Spawn lists (T66): Saltmere's monsters come from `data/spawns.gd` `LISTS` (written by `gen_world.py`; `{at, r, kind, count, respawn, elite}`), filed per sector by `world.gd` at load, after `place_rocks` (T171: none inside a cliff); a listed monster has `m["area"]` and `revive_monster` re-homes it (`pick_area_tile`). Dungeons keep row-character spawns.
 
 - Province (T65): `saltmere` is 256 wide and 280 deep (T100: `gen_world.py` adds `town.py` `SOUTH` (24) rows of sea under the old south edge, like its last row, and the town's stamp runs on into them over the town's columns: the island); the town is the 80×80 at `Maps.TOWN` (88, 176) (also `Interiors.TOWN`), every fixed Saltmere tile in `maps.gd`, `interiors.gd` and the tests is `Vector2i(x, y) + TOWN`, and `bld_<x>_<y>`/`lantern_`/`bldshadow_` names are the town's tile plus TOWN. `gen_world.py` builds the land (the `--province` picture's code) and pastes the town from `tools/town.py` (T92); `D`/`R` (the Warrens) and `F`/`E` (the Hollow Deep) are in the land's crags. Heath is soil and frost sand until the new art.
   T115, the river valley: one river rises at the valley's head (`HX`, `HY`), runs down its east end, west along the ridge's

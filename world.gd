@@ -551,6 +551,9 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 					var foot := game.grid_to_screen(Vector2(t))
 					game.lamps.append(foot + Vector2(0, -DayNight.LAMP_FOOT_LIFT))
 					sector_data(t)["lamps"].append(t)     # its glow is built with the sector
+			elif bld_defs.has(ch):     # T171: a house is solid though not a block (a "blocks" row would change the baked atlas)
+				game.astar.set_point_solid(t, true)
+				inherit.append(t)
 			else:
 				game.floor_tiles.append(t)
 				inherit.append(t)
@@ -611,8 +614,28 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	if game.map_def.has("yard"):      # T129c: the guard's captain, inside the barracks' yard
 		game.spawn_npc("guard_captain", game.map_def["yard"]["captain"], rng)
 
+	floor_rules()
+
+	# Decals a map places by hand (the inn's rug): 3D renders with their shadow baked in.
+	for fd: Dictionary in game.map_def.get("fixed_decals", []):
+		var list: Array = game.theme["decals"].get(fd["kind"], [])
+		if list.is_empty():
+			continue
+		var fpos: Vector2 = fd["at"]
+		var ft := Vector2i(fpos.round())
+		var ftex: Texture2D = list[0]
+		var fa = game.sprite_anchor(ftex)
+		if fa != null:
+			sector_data(ft)["fixed"].append({"tile": ft, "tex": ftex, "off": game.grid_to_screen(fpos) - game.grid_to_screen(Vector2(ft)),
+				"flip": false, "anchor": fa})
+
+	# Pre-rendered buildings replace their blocks (the tiles stay solid).
+	var covered := place_buildings(chars, bld_tiles)
+	place_structures(chars, struct_tiles)
+	place_rocks()
 	# T66: spawn lists (data/spawns.gd, or the map's "spawn_lists"): each puts `count` monsters on free tiles within
 	# `r` of `at`, seeded by list and map so the same every load; they are filed under their sectors like row spawns.
+	# T171: chosen after place_rocks, so none stands inside a cliff.
 	var taken := {}
 	for p: Dictionary in game.portals:
 		taken[p["tile"]] = true
@@ -633,25 +656,6 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			sector_data(t)["spawns"].append({"type": L["kind"], "tile": t, "list": L})
 			placed += 1
 
-	floor_rules()
-
-	# Decals a map places by hand (the inn's rug): 3D renders with their shadow baked in.
-	for fd: Dictionary in game.map_def.get("fixed_decals", []):
-		var list: Array = game.theme["decals"].get(fd["kind"], [])
-		if list.is_empty():
-			continue
-		var fpos: Vector2 = fd["at"]
-		var ft := Vector2i(fpos.round())
-		var ftex: Texture2D = list[0]
-		var fa = game.sprite_anchor(ftex)
-		if fa != null:
-			sector_data(ft)["fixed"].append({"tile": ft, "tex": ftex, "off": game.grid_to_screen(fpos) - game.grid_to_screen(Vector2(ft)),
-				"flip": false, "anchor": fa})
-
-	# Pre-rendered buildings replace their blocks (the tiles stay solid).
-	var covered := place_buildings(chars, bld_tiles)
-	place_structures(chars, struct_tiles)
-	place_rocks()
 	# Blocks: only those touching open ground are built; the rest stays as void.
 	var torch_chance: float = game.map_def.get("torch_chance", 0.0)
 	var torch_tiles: Array[Vector2i] = []

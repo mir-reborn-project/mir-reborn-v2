@@ -94,7 +94,7 @@ class Site:
         dt = 0.1 * self.coarse * (1.25 if E > 22 else 1.0)
         t = np.arange(-E, E + dt, dt)
         fade = smooth((np.abs(t) - self.dw - 0.5) / 2.5)
-        big, small = (0.55, 0.2) if cliff else (0.4, 0.13)
+        big, small = (0.6, 0.1) if cliff else (0.4, 0.13)
         wob = lambda: fade * (wsum(waves(rng, 1, 4, 5, 14, big), t) + wsum(waves(rng, 1, 5, 1.0, 3.5, small), t))
         rl, rr_ = -self.R + wob(), self.R + wob()
         wl, wr = self.O - self.W + 0.6 * wob(), self.O + self.W + 0.6 * wob()
@@ -137,15 +137,23 @@ class Site:
         out = np.where(S < self.O, 1.0, -1.0)
         dn = 0.0
         if cliff:                                                              # buttresses, beds of rock with ledges, grain
-            zz = Z + wsum(waves(rng, 1, 4, 3, 11, 0.45), T)
+            zz = Z + 0.09 * T + wsum(waves(rng, 1, 4, 4, 13, 0.24), T)                       # beds that dip a little, near straight
             saw = np.mod(zz / 1.25, 1.0)
-            dn = (0.25 + 0.75 * fd) * (0.34 * saw ** 1.5 + wsum(waves(rng, 2, 6, 1.6, 6, 0.24), T, Z)) + \
-                0.3 * (self.disp(T / 2.7, Z / 2.7) - 0.5)
+            thin = np.mod(zz / 0.41 + 0.3 * wsum(waves(rng, 1, 3, 2, 7, 1.0), T), 1.0)
+            rough = smooth(0.5 + wsum(waves(rng, 2, 5, 2.5, 8, 0.6), T, Z))                  # broken here, a quiet face there
+            blk = np.round(2.2 * wsum(waves(rng, 2, 6, 0.9, 4.0, 0.6), T, Z * 0.45)) / 2.2    # blocks parted along upright joints
+            fc = 0.85 + 0.15 * fd if self.id == "rope" else 0.25 + 0.75 * fd                   # (a masonry end wants a flat wall behind it)
+            dn = fc * (0.36 * saw ** 1.5 + 0.1 * rough * thin ** 1.5 + 0.24 * blk + wsum(waves(rng, 2, 5, 2.5, 8, 0.25), T, Z)) + \
+                (0.3 + 0.35 * rough) * (self.disp(T / 1.9, Z / 1.9) - 0.5)
         S = S + out * Fm * dn
         far = np.where(S < self.O, 1.0, 0.0)
         q = np.maximum(0, np.abs(S - self.O) - self.R)
         Z = Z + Pl * (fd * wsum(waves(rng, 2, 7, 1.3, 7, 0.07), S, T) * np.minimum(1, q * 2) + far * 0.05 * np.maximum(0, q - 1.5))
         Z = Z + (1 - Pl) * (1 - Fm) * wsum(waves(rng, 2, 6, 0.4, 2.2, 0.035), S, T)
+        if cliff:                                                              # the turf rounds over both lips
+            e = np.minimum(np.abs(S - rl[:, None]), np.abs(S - rr_[:, None]))
+            Z = Z - Pl * 0.24 * np.exp(-(e / 0.28) ** 1.3)
+            Z = Z - (1 - Pl) * 0.24 * smooth((Z - (D - 0.9)) / 0.9)                # and the face's top comes down to meet it
         dS, dZ, dT = np.gradient(S, axis=1), np.gradient(Z, axis=1), dt
         St, Zt = np.gradient(S, axis=0) / dT, np.gradient(Z, axis=0) / dT
         nz = np.abs(dS) / np.sqrt(dS ** 2 + dZ ** 2 + (dZ * St - dS * Zt) ** 2 + 1e-9)
@@ -155,6 +163,12 @@ class Site:
         lip = np.minimum(np.abs(S - rl[:, None]), np.abs(S - rr_[:, None]))
         grass = smooth((nz - 0.55) / 0.3) * np.where(Pl > 0, 1.0, 0.62 if cliff else 0.75) * smooth((Z - 0.25) / 0.35) * (1 - path)
         grass = grass * (1 - 0.35 * np.exp(-lip / 0.3)) * (1 - 0.5 * Pl * smooth((wsum(waves(rng, 2, 6, 2.5, 9, 1.0), S, T) - 1.0) / 0.8))
+        if cliff:                                                              # ledges' grass in patches, not a stripe a row
+            g = grass
+            for ax in (0, 0, 0, 1, 1):
+                g = (np.roll(g, 1, ax) + g + np.roll(g, -1, ax)) / 3
+            patch = smooth(0.35 + wsum(waves(rng, 2, 5, 1.2, 4, 0.6), T, Z))
+            grass = np.where(Pl > 0, grass, g * 1.25 * patch)
         soil = np.maximum(path * 0.95, np.where(Pl > 0, 1.0, 0.0 if cliff else 0.85))
         soil = np.maximum(soil, 0.7 * np.exp(-lip / 0.35))
         grav = np.where(Pl > 0, 0.0, smooth((0.5 - Z) / 0.35) * 0.95)
@@ -211,15 +225,16 @@ class Site:
         cliff = b["wall"] == "cliff"
         clear = self.dw + 0.7
         if cliff:                                                              # scanned rock down the far face, course on course
-            n = int(D * 2 * E * 0.62)
-            for _ in range(n):
-                t, z = rng.uniform(-E, E), D * rng.uniform(0.02, 0.93) ** 1.15
-                k = rng.uniform(0.65, 1.25) * (1.35 - 0.55 * z / D)
-                if abs(t) < clear and z > D - 2.6:
-                    continue
-                s = self.face_at(t, z)
-                self.rocks.append(("scan_boulder_01_0", (s - 0.42 * k, t, z - 0.5 * k), k, rng.uniform(0, 6.3),
-                                   (rng.normal(0, 0.35), rng.normal(0, 0.35))))
+            for _ in range(int(D * 2 * E * 0.085)):                             # groups of broken stone; the rest is whole face
+                t0, z0 = rng.uniform(-E, E), D * rng.uniform(0.0, 0.92) ** 1.35
+                big = rng.uniform(0.9, 2.3) * (1.3 - 0.6 * z0 / D)
+                for j in range(int(rng.integers(1, 5))):
+                    k = big * (1.0 if j == 0 else rng.uniform(0.22, 0.55))
+                    t, z = t0 + (0 if j == 0 else rng.normal(0, 0.8 * big)), z0 - (0 if j == 0 else rng.uniform(-0.1, 0.9) * big)
+                    if z < 0 or (abs(t) < clear + 0.5 * k and z > D - 2.6) or z + 0.45 * k > D:
+                        continue
+                    s = self.face_at(t, z)
+                    self.rocks.append(("scan_boulder_01_0", (s - 0.62 * k, t, z - 0.5 * k), k, rng.uniform(0, 6.3), (rng.normal(0, 0.9), rng.normal(0, 0.9))))
             for _ in range(int(E * 5)):                                        # and fallen at its foot
                 t = rng.uniform(-E, E)
                 s = rng.uniform(self.O - self.W - 1.2, self.O - self.W + 0.7)
@@ -331,7 +346,9 @@ class Site:
         """A stone's colour at its vertices: mottled, dark and weedy at the water, moss in its low and shaded parts."""
         rng = self.rng
         ws = waves(rng, 3, 4, 0.2, 1.2, 1.0)
-        moss = rng.random() < 0.4 if moss is None else moss
+        moss = rng.random() < 0.55 if moss is None else moss
+        if not hasattr(self, "streak"):
+            self.streak = waves(np.random.default_rng(11), 1, 9, 0.25, 2.2, 1.0)
         off = rng.uniform(-0.1, 0.12)
 
         def col(V):
@@ -341,15 +358,19 @@ class Site:
             if moss:
                 k = 0.62 * smooth((g - 0.15) / 0.7)
                 T[:, :3] = T[:, :3] * (1 - k[:, None]) + np.array([0.33, 0.37, 0.17]) * k[:, None]
+            run = smooth((wsum(self.streak, V[:, 0] + 0.6 * V[:, 1]) - 0.5) / 0.9)      # rain's dark streaks down the face
+            T[:, :3] *= (1 - 0.42 * run)[:, None]
+            low = 1 - smooth((V[:, 2] - 0.5 - 2 * off) / 1.1)                             # green damp over the water
+            T[:, :3] = T[:, :3] * (1 - 0.4 * low[:, None]) + np.array([0.24, 0.27, 0.13]) * 0.4 * low[:, None]
             wet = 1 - smooth((V[:, 2] - 0.3 - off) / 0.3)
             weed = 1 - smooth((V[:, 2] - 0.08 - off * 0.5) / 0.12)
             T[:, :3] *= (1 - 0.5 * wet)[:, None]
             T[:, :3] = T[:, :3] * (1 - 0.6 * weed[:, None]) + np.array([0.09, 0.1, 0.04]) * 0.6 * weed[:, None]
-            T[:, 3] = 0.8 * wet
+            T[:, 3] = 0.5 * wet
             return T
         return col
 
-    def courses(self, o, a_dir, n_dir, a0, a1, zb, zt, off=None, skip=None, hs=(0.2, 0.34), ls=(0.32, 0.9), depth=0.3, step=0.13):
+    def courses(self, o, a_dir, n_dir, a0, a1, zb, zt, off=None, skip=None, hs=(0.15, 0.4), ls=(0.24, 1.05), depth=0.3, step=0.13):
         """Coursed stones on a face: from o (local) along a_dir from a0(z) to a1(z), its outward normal n_dir, from zb up
         to zt(a); off(z): how far the face stands out (a batter); skip(a, b, z0, z1): the stretches of a..b that stand."""
         rng = self.rng
@@ -466,18 +487,18 @@ class Site:
             z0, z1 = (zs[r], zs[r + 1]) if r < rows else (h - cop, h)
             s = s0
             while s < s1 - 0.05:
-                ln = rng.uniform(0.35, 0.85) if r < rows else rng.uniform(0.6, 1.15)
+                ln = rng.uniform(0.25, 0.95) if r < rows else rng.uniform(0.38, 1.5)
                 e = s1 if s1 - s - ln < 0.3 else s + ln
                 if keep is None or keep((s + e) / 2, z1):
-                    j = rng.uniform(-0.012, 0.018)
-                    wide = 0.045 if r == rows else 0.0
-                    lo = (lambda f, s=s, e=e, z0=z0, j=j: deck(s + (e - s) * f) + z0 + j)
-                    hi = (lambda f, s=s, e=e, z1=z1, j=j: deck(s + (e - s) * f) + z1 + j - 0.01)
+                    j, j1 = (rng.uniform(-0.07, 0.03), rng.uniform(-0.05, 0.05)) if r == rows else (rng.uniform(-0.02, 0.02), 0.0)
+                    wide = rng.uniform(0.0, 0.075) if r == rows else 0.0
+                    lo = (lambda f, s=s, e=e, z0=z0: deck(s + (e - s) * f) + z0 - 0.03)
+                    hi = (lambda f, s=s, e=e, z1=z1, j=j, j1=j1: deck(s + (e - s) * f) + z1 + j + j1 * f - 0.01)
                     tn = quarry(rng)
                     if r == rows:
                         tn[:3] = [v * 1.1 for v in tn[:3]]
-                    rr.block(self.parts, rng, "parapet", self.P(0, t + rng.uniform(-0.012, 0.012), 0), self.sd, self.td, UP, s + 0.006, e - 0.006,
-                             -th / 2 - wide, th / 2 + wide, lo, hi, self.mtint(tn), mat="stone", chamf=0.045 if r == rows else 0.03, chip=0.06,
+                    rr.block(self.parts, rng, "parapet", self.P(0, t + rng.uniform(-0.03, 0.03), 0), self.sd, self.td, UP, s + 0.006, e - 0.006,
+                             -th / 2 - wide, th / 2 + wide, lo, hi, self.mtint(tn), mat="stone", chamf=0.05 if r == rows else 0.03, chip=0.12 if r == rows else 0.06,
                              rough=0.006, bulge={0: 0.02, 2: 0.02}, ends=0.025, step=0.12, mixw=rng.uniform(0, 1))
                 s = e
 
@@ -518,12 +539,13 @@ class Site:
             T = np.tile(np.array(list(tint[:3]) + [0.0], float), (len(V), 1))
             wet = 1 - smooth((V[:, 2] - 0.25 - off) / 0.25)
             T[:, :3] *= (1 - 0.55 * wet)[:, None]
-            T[:, :3] += np.array([0.02, 0.04, 0.0]) * wet[:, None]
+            mo = 1 - smooth((V[:, 2] - 0.55 - 2 * off) / 0.35)
+            T[:, :3] = T[:, :3] * (1 - 0.55 * mo[:, None]) + np.array([0.3, 0.4, 0.12]) * 0.55 * mo[:, None]
             T[:, 3] = 0.7 * wet
             return T
         return col
 
-    def planks(self, s0, s1, deck, w, k=2.0, gone=0.0, wmin=0.17, wmax=0.27, slope=None, zone=None):
+    def planks(self, s0, s1, deck, w, k=2.0, gone=0.0, wmin=0.17, wmax=0.27, slope=None, zone=None, split=False):
         """Split planks laid across from s0 to s1, their tops on deck(s); a few cracked, some gone."""
         rng, s = self.rng, s0
         while s < s1:
@@ -533,13 +555,35 @@ class Site:
                 g = (deck(m + 0.05) - deck(m - 0.05)) / 0.1
                 d = np.array([1.0, 0, g]) / math.hypot(1, g)
                 up = np.array([-g, 0, 1.0]) / math.hypot(1, g)
-                jit, sk = rng.uniform(-0.05, 0.05), rng.normal(0, 0.012)
+                jit, sk = rng.normal(0, 0.05), rng.normal(0, 0.022)
+                th = 0.1 if split else 0.05
+                tone = rng.uniform(1.5, 1.9) if rng.random() < 0.06 else rng.uniform(0.62, 1.15)      # a few newer boards
                 ax = self.td + d * sk
                 ax /= np.linalg.norm(ax)
-                rr.block(self.parts, rng, "plank", self.P(m, 0, deck(m) - 0.05), ax, d, up, -w + jit + rng.uniform(0, 0.08), w + jit - rng.uniform(0, 0.08),
-                         -pw / 2 + 0.008, pw / 2 - 0.008, 0, 0.05, self.wood(self.tn(1.45 * k * rng.uniform(0.7, 1.15))), chamf=0.012, chip=0.03, rough=0.004,
+                rr.block(self.parts, rng, "plank", self.P(m, 0, deck(m) - th + rng.uniform(-0.012, 0.014)), ax, d, up, -w + jit - rng.uniform(-0.09, 0.05), w + jit + rng.uniform(-0.09, 0.05),
+                         -pw / 2 + 0.008, pw / 2 - 0.008, 0, th, self.wood(self.tn(1.45 * k * tone)), chamf=[0.01, 0.05, 0.05, 0.01] if split else 0.012, chip=0.045, rough=0.005,
                          sag=rng.uniform(-0.01, 0.018), cracks=(1,) if rng.random() < 0.45 else (), ends=0.03, step=0.16)
             s += pw
+
+    def trunk(self, p0, p1, r0, r1, sag=0.0):
+        """A felled tree in its bark from p0 to p1, its two sawn ends pale."""
+        rng, n, m = self.rng, 40, 14
+        f = np.linspace(0, 1, n)
+        bend = waves(rng, 1, 3, 1.5, 6, 0.035)
+        L = float(np.linalg.norm(p1 - p0))
+        P = p0 + (p1 - p0) * f[:, None]
+        P[:, 2] += wsum(bend, f * L) - sag * 4 * f * (1 - f)
+        V, F, uv = rr.tube_mesh(P, r0 + (r1 - r0) * f + 0.012 * wsum(waves(rng, 1, 3, 0.4, 1.4, 1.0), f * L), m)
+        ax = np.repeat(P, m, 0)
+        ws = waves(rng, 3, 5, 0.1, 0.5, 0.07)
+        V = ax + (V - ax) * (1 + wsum(ws, V[:, 0], V[:, 1], V[:, 2]))[:, None]
+        T = self.mtint([1.5, 1.45, 1.35], True)(V)
+        self.parts.add("trunk", V, F, "bark", uv=uv * np.array([3.0, 1.6]), tint=T)
+        for i, q in ((0, 0), (n - 1, 1)):
+            c = V[i * m:(i + 1) * m]
+            C = np.concatenate([c, c.mean(0)[None]])
+            self.parts.add("sawn", C, [[k, (k + 1) % m, m] if q else [(k + 1) % m, k, m] for k in range(m)], "wood",
+                           uv=C[:, :2] * 0.5, tint=np.array([[1.5, 1.35, 1.05, 0]] * m + [[2.3, 2.0, 1.5, 0]]))
 
     def post(self, s, t, z0, z1, w=0.14, k=1.1, lean=(0, 0), name="post"):
         top = self.P(lean[0], lean[1], 0.0)
@@ -578,10 +622,10 @@ class Site:
         base = [v * k * c for v, c in zip(quarry(rng)[:3], (0.86, 1.06, 1.36))]       # (the scan's photo is brown: to grey)
         ws = waves(rng, 1, 3, 0.7, 2.4, 0.05)
         rr.block(self.parts, rng, "slab", np.asarray(c, float), d, e, up, -half_l, half_l, -half_w, half_w, lambda f: -th + float(wsum(ws, f * 3)) * 0.6,
-                 lambda f: float(wsum(ws, f * 2 + 9)) * 0.4, self.mtint(base, True), mat="slab", chamf=[0.05, 0.07, 0.07, 0.05], chip=0.11, rough=0.003,
-                 bulge={0: 0.06, 1: 0.03, 2: 0.06}, ends=0.07, step=0.09, mixw=rng.uniform(0, 1), cracks=(), chips_m=4)
+                 lambda f: float(wsum(ws, f * 2 + 9)) * 0.4, self.mtint(base, True), mat="slab", chamf=[0.015, 0.025, 0.025, 0.015], chip=0.09, rough=0.004,
+                 bulge={0: rng.uniform(-0.05, 0.07), 2: rng.uniform(-0.05, 0.07)}, ends=0.03, step=0.08, mixw=rng.uniform(0, 1), cracks=(), chips_m=5)
         V = self.parts.list[-1][1]
-        V += np.stack([wsum(waves(rng, 3, 7, 0.18, 0.9, a), V[:, 0], V[:, 1], V[:, 2]) for a in (0.02, 0.02, 0.017)], 1)
+        V += np.stack([wsum(waves(rng, 3, 7, 0.18, 0.9, a), V[:, 0], V[:, 1], V[:, 2]) for a in (0.022, 0.022, 0.009)], 1)
 
     def b_clapper(self):
         rng, D = self.rng, self.D
@@ -596,34 +640,34 @@ class Site:
             self.wakes += [(s, t, 0.42) for t in np.arange(-1.3, 1.4, 0.3)]
         edges = [-2.95, -0.98, 0.98, 2.95]
         for i in range(3):                                                      # three spans, two slabs abreast
-            for t, hw in ((-0.53, 0.5), (0.53, 0.52)):
+            for t, hw in (((-0.34, 0.7), (0.72, 0.3)), ((0.02, 0.98),), ((-0.6, 0.42), (0.4, 0.55)))[i]:       # none alike: split ones, one whole
                 a, b_ = edges[i], edges[i + 1]
-                self.slab(self.P((a + b_) / 2, t, top - 0.03 * (i != 1) + rng.uniform(-0.02, 0.03)), self.sd, (b_ - a) / 2 - rng.uniform(0.0, 0.03), hw * rng.uniform(0.94, 1.0),
-                          rng.uniform(0.2, 0.27), rng.normal(0, 0.012), 0.98)
+                self.slab(self.P((a + b_) / 2, t, top - 0.05 * (i != 1) + rng.uniform(-0.03, 0.03)), self.sd + self.td * rng.normal(0, 0.03), (b_ - a) / 2 + rng.uniform(-0.05, 0.05), hw,
+                          rng.uniform(0.17, 0.25), rng.normal(0, 0.014), rng.uniform(0.75, 1.05))
         for side in (-1, 1):                                                    # stones bedded in the banks, and flags on the way
             for t in (-0.6, 0.55):
                 self.slab(self.P(side * 2.75, t, D - 0.02), self.td, 0.62, 0.42, 0.45, 0, 0.8)
             for k in range(5):
-                self.slab(self.P(side * (3.4 + 0.62 * k + rng.uniform(-0.1, 0.1)), rng.uniform(-0.45, 0.45), D + 0.045 - 0.012 * k), self.td, rng.uniform(0.35, 0.6), rng.uniform(0.2, 0.29), 0.12, 0, 0.85)
+                self.slab(self.P(side * (3.4 + 0.62 * k + rng.uniform(-0.1, 0.1)), rng.uniform(-0.45, 0.45), D + 0.045 - 0.012 * k), self.td, rng.uniform(0.25, 0.65), rng.uniform(0.17, 0.31), 0.12, 0, rng.uniform(0.7, 0.95))
         self.top = lambda s: top if abs(s) < 2.95 else D + 0.03
 
     def b_logs(self):
         rng, D, L = self.rng, self.D, self.R + 0.95
         dk = lambda s: D + 0.33 - 0.05 * (1 - (s / L) ** 2)
         for side in (-1, 1):                                                    # log cribs in both banks
-            for j, z in enumerate((-0.35, -0.08)):
-                self.beam(self.P(side * (self.R - 0.28 + 0.2 * j), -1.45, D + z - 0.1), self.P(side * (self.R - 0.28 + 0.2 * j), 1.45, D + z - 0.1), 0.24, 0.24, 1.2, chamf=0.07)
+            for j, z in enumerate((-0.33, -0.06)):
+                self.trunk(self.P(side * (self.R - 0.28 + 0.2 * j), -1.6, D + z), self.P(side * (self.R - 0.28 + 0.2 * j), 1.65, D + z), 0.15, 0.13)
             for t in (-1.2, 1.2):
                 self.post(side * (self.R - 0.5), t, D - 1.1, D + 0.1, 0.17, 1.0)
-        for t in (-0.8, 0.0, 0.82):                                             # three long logs
-            self.beam(self.P(-L, t, D + 0.03), self.P(L, t, D + 0.03), 0.27, 0.25, 1.35, sag=0.05, chamf=0.085, name="log")
+        for t, r0, r1 in ((-1.03, 0.2, 0.16), (0.0, 0.17, 0.2), (1.05, 0.17, 0.22)):      # three trees laid across, bark on, the outer two bare of deck
+            self.trunk(self.P(-L - rng.uniform(0.1, 0.5), t, D + 0.1), self.P(L + rng.uniform(0.1, 0.5), t * 0.98, D + 0.1), r0, r1, 0.06)
         so = self.O
         for t in (-0.95, 0.95):                                                 # one trestle in the stream
             self.beam_up(self.P(so, t * 1.28, -0.6), self.P(so, t * 0.9, D - 0.12), 0.2, 1.1)
             self.wakes.append((so, t * 1.22, 0.24))
         self.beam(self.P(so, -1.3, D - 0.18), self.P(so, 1.3, D - 0.18), 0.22, 0.2, 1.2)
         self.beam(self.P(so + 0.12, -1.12, 0.35), self.P(so + 0.12, 1.02, D - 0.25), 0.1, 0.1, 1.2)
-        self.planks(-L + 0.1, L - 0.1, dk, 1.06, 2.0, 0.05, zone=(-2, 2))
+        self.planks(-L + 0.1, L - 0.1, dk, 0.98, 1.9, 0.03, 0.13, 0.24, zone=(-2, 2), split=True)
         xs = [-L + 0.25, -L / 3, L / 3, L - 0.25]
         for t in (-1.0, 1.0):
             tops = []
@@ -660,7 +704,8 @@ class Site:
 
     def b_trestle(self):
         rng, D, L, w = self.rng, self.D, self.R + 1.2, self.dw
-        dk = lambda s: D + 0.42
+        settle = [0.0, -0.05, 0.03, -0.06, 0.02, -0.04, 0.0]                    # each bent has sunk its own way
+        dk = lambda s: D + 0.42 + float(np.interp(s, [-6.3, -4.4, -2.2, 0, 2.2, 4.4, 6.3], settle)) - 0.03 * math.sin(math.pi * (s + 6.6) / 2.2) ** 2
         bents = [-4.4, -2.2, 0.0, 2.2, 4.4]
         for s in bents:                                                         # piles, raked outside, capped and braced
             for t, rk in ((-w + 0.3, -0.35), (0.0, 0.0), (w - 0.3, 0.35)):
@@ -685,12 +730,13 @@ class Site:
             xs = [-L + 0.15, -4.4, -2.2, 0.0, 2.2, 4.4, L - 0.15]
             for s in xs:
                 end = abs(s) > 5
-                self.post(s, t, dk(s) - 0.3, dk(s) + (1.35 if end else 1.05), 0.2 if end else 0.14, 1.3, (rng.normal(0, 0.02), rng.normal(0, 0.03)))
+                self.post(s, t, dk(s) - 0.3, dk(s) + (1.35 if end else 1.05), 0.2 if end else 0.14, 1.3, (rng.normal(0, 0.055), rng.normal(0, 0.06)))
                 if t > 0 and not end:
                     self.beam(self.P(s, t + 0.42, D + 0.12), self.P(s, t + 0.03, dk(s) + 0.6), 0.08, 0.08, 1.3)
             for z in (0.5, 0.92):
-                for a, b_ in zip(xs[:-1], xs[1:]):
-                    self.beam(self.P(a - 0.05, t, dk(a) + z + rng.normal(0, 0.015)), self.P(b_ + 0.05, t, dk(b_) + z + rng.normal(0, 0.015)), 0.07, 0.12, 1.7, 0.01, chamf=0.02)
+                for q, (a, b_) in enumerate(zip(xs[:-1], xs[1:])):
+                    fell = t > 0 and z < 0.6 and q == 3                          # one rail hangs from its last peg
+                    self.beam(self.P(a - 0.08, t, dk(a) + z + rng.normal(0, 0.03)), self.P(b_ + 0.08, t + (0.12 if fell else 0), dk(b_) + (0.06 if fell else z + rng.normal(0, 0.03))), 0.07, 0.12, rng.uniform(1.3, 2.3), 0.035, chamf=0.02)
         self.top = dk
 
     def b_threearch(self):
@@ -818,15 +864,15 @@ class Site:
         for c, op in ars:
             open_.append((c, op))
         face = lambda s: dk(s)
-        self.courses(self.P(0, w, 0), self.sd, self.td, -L, L, zs, face, None, self.leave(open_), (0.24, 0.4), (0.4, 1.05), step=0.2)
+        self.courses(self.P(0, w, 0), self.sd, self.td, -L, L, zs, face, None, self.leave(open_), (0.17, 0.46), (0.28, 1.2), step=0.2)
         zb = -0.9
         P0 = self.P(0, w, 0)                                                    # the tall pier: its two faces the camera sees
-        self.courses(P0, self.sd, self.td, lambda z: -pw - bat(z), lambda z: pw + bat(z), zb, zs, bat, None, (0.28, 0.46), (0.45, 1.05), step=0.2)
-        self.courses(self.P(pw, 0, 0), self.td, self.sd, lambda z: -w - bat(z), lambda z: w + bat(z), zb, zs, bat, None, (0.28, 0.46), (0.45, 1.05), step=0.2)
+        self.courses(P0, self.sd, self.td, lambda z: -pw - bat(z), lambda z: pw + bat(z), zb, zs, bat, None, (0.18, 0.5), (0.3, 1.2), step=0.2)
+        self.courses(self.P(pw, 0, 0), self.td, self.sd, lambda z: -w - bat(z), lambda z: w + bat(z), zb, zs, bat, None, (0.18, 0.5), (0.3, 1.2), step=0.2)
         ab = zs - 4.4                                                           # the abutments, built up off the rock
-        self.courses(self.P(cs[0] - half, 0, 0), self.td, self.sd, -w - 0.1, w + 0.1, ab, zs + 0.05, None, None, (0.28, 0.44), (0.45, 1.0), step=0.2)
-        self.courses(self.P(0, w, 0), self.sd, self.td, -L - 0.4, cs[0] - half, ab, zs, None, None, (0.28, 0.44), (0.45, 1.0), step=0.2)
-        self.courses(self.P(0, w, 0), self.sd, self.td, cs[1] + half, L + 0.4, ab, zs, None, None, (0.28, 0.44), (0.45, 1.0), step=0.2)
+        self.courses(self.P(cs[0] - half, 0, 0), self.td, self.sd, -w - 0.1, w + 0.1, ab, zs + 0.05, None, None, (0.18, 0.48), (0.3, 1.1), step=0.2)
+        self.courses(self.P(0, w, 0), self.sd, self.td, -L - 0.4, cs[0] - half, ab, zs, None, None, (0.18, 0.48), (0.3, 1.1), step=0.2)
+        self.courses(self.P(0, w, 0), self.sd, self.td, cs[1] + half, L + 0.4, ab, zs, None, None, (0.18, 0.48), (0.3, 1.1), step=0.2)
         self.core(-L, L, w - 0.09, dk, [(c, (lambda z, op=op: op(max(z, zs)))) for c, op in ars], lambda s: zs - 0.02)
         V, F = [], []
         for z in np.linspace(zb, zs, 12):
@@ -849,7 +895,7 @@ class Site:
                              chamf=0.04, chip=0.06, rough=0.006, ends=0.025, step=0.2, mixw=rrng.uniform(0, 1))
                     x = e
         for t in (-w + 0.14, w - 0.14):
-            self.parapet(-L, L, t, dk, 0.85, 0.32, keep=(lambda s, z: not (2.2 < s < 3.3)) if t > 0 else None)
+            self.parapet(-L, L, t, dk, 0.85, 0.32)
         self.deck_sheet(-L - 0.6, L + 0.6, w - 0.25, lambda s: dk(s) + 0.03, 1.0)
         self.top = dk
 
@@ -920,7 +966,7 @@ def land_mat(imgs):
     n1, n2 = noise(0.9), noise(5.0)
     nn = op("ADD", op("MULTIPLY", op("SUBTRACT", n1, 0.5), 0.8), op("MULTIPLY", op("SUBTRACT", n2, 0.5), 1.0))
     mask = lambda v: op("MULTIPLY_ADD", op("ADD", v, nn), 5.0, -2.0, clamp=True)
-    rock = tex(imgs["rock"], 1.7, "MIRROR")
+    rock = mix(tex(imgs["rock"], 1.7, "MIRROR"), tex(imgs["beds"], 2.4), 0.45)
     hsv = new("ShaderNodeHueSaturation")
     hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.26, 1.5
     put(hsv.inputs["Color"], rock)
@@ -943,7 +989,7 @@ def land_mat(imgs):
     bw = new("ShaderNodeRGBToBW")
     put(bw.inputs[0], col)
     bump = new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.55, 0.12
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.7, 0.16
     put(bump.inputs["Height"], op("ADD", bw.outputs[0], op("MULTIPLY", n2, 0.35)))
     put(bsdf.inputs["Normal"], bump.outputs["Normal"])
     return m
@@ -1094,6 +1140,7 @@ def render(bid, out, draft):
     tiles = os.path.join(ROOT, "tiles", "saltmere")
     imgs = {g: ld(tiles, g + ".png") for g in ("grass", "soil", "scree", "cobble")}
     imgs["rock"] = ld(rr.scan_image())
+    imgs["beds"] = ld(CACHE, "%s_diff_1k.jpg" % rr.ROCK)
     lm = land_mat(imgs)
     # the land, its decks' sheets and the water
     n, c = site.S.shape
@@ -1127,6 +1174,14 @@ def render(bid, out, draft):
     for nd in mats["slab"].node_tree.nodes:
         if nd.type == "TEX_IMAGE":
             nd.extension = "MIRROR"
+    for q in ("slab", "stone"):                                                 # the photo's own grain raised on every stone
+        nt, new, put, op, mix = nodes(mats[q])
+        bs = nt.nodes["Principled BSDF"]
+        bw, bp = new("ShaderNodeRGBToBW"), new("ShaderNodeBump")
+        put(bw.inputs[0], bs.inputs["Base Color"].links[0].from_socket)
+        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.6, 0.05 if q == "slab" else 0.025
+        put(bp.inputs["Height"], bw.outputs[0])
+        put(bs.inputs["Normal"], bp.outputs["Normal"])
     for nd in mats["box"].node_tree.nodes:
         if nd.type == "TEX_IMAGE":
             nd.extension, nd.projection_blend = "MIRROR", 0.15
@@ -1136,11 +1191,17 @@ def render(bid, out, draft):
     tw["nor"].colorspace_settings.name = "Non-Color"
     mats["wood"] = rr.material("rock", tw)
     mats["rock"] = mats["wood"]
+    photo("bark_brown_02"); photo("bark_brown_02", kind="nor_gl")
+    tb = dict(tex, diff=ld(CACHE, "bark_brown_02_diff_1k.jpg"), nor=ld(CACHE, "bark_brown_02_nor_gl_1k.jpg"))
+    tb["nor"].colorspace_settings.name = "Non-Color"
+    mats["bark"] = rr.material("rock", tb)
     before = set(bpy.data.objects)
     rr.make(site.parts, mats)
     bridge = [o for o in bpy.data.objects if o not in before]
     for o in bridge:
         o.matrix_world = M
+        if o.data.materials[0] == mats["slab"]:                                  # (rr.make smooths what it doesn't know: cushions)
+            o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
     # scanned rocks and plants
     with bpy.data.libraries.load(rr.lib_path("land")[0], link=False) as (src, dst):
         dst.objects = [q for q in src.objects if q.startswith("scan_")]

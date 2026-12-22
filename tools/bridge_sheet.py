@@ -62,8 +62,10 @@ def section(out, bid, width=None, ppm=None, dims=True, height=None):
     ppm = ppm or min(52.0, width / (2 * j["half"]))
     width = width or int(2 * j["half"] * ppm)
     R, D, bed = b["rim"] * U / 2, b["depth"], b["bed"]
-    up, down = (3.0 * ppm if D < 8 else 3.1 * ppm + 30) if dims else 2.7 * ppm, (bed + (1.5 if dims else 0.8)) * ppm
-    H = height or int(up + D * ppm + down)
+    up, down = max(1.9 * ppm, (j["deck"] - D + 1.83) * ppm) + 52 if dims else 2.7 * ppm, (bed + (1.5 if dims else 0.8)) * ppm
+    H = int(up + D * ppm + down)
+    if height:                                                                # spare height (its row's taller section): half of it earth
+        H, down = height, down + (height - H) * (0.5 if dims else 0)
     oy = H - down
     X, Y = (lambda s: width / 2 + s * ppm), (lambda z: oy - z * ppm)
     im = Image.new("RGB", (width, H), CARD)
@@ -84,7 +86,7 @@ def section(out, bid, width=None, ppm=None, dims=True, height=None):
     for yy in range(0, H, ph.height):
         for xx in range(0, width, ph.width):
             tx.paste(ph, (xx, yy))
-    if dims:                                                                  # what the near rim hides from the game's camera
+    if dims and b["wall"] == "cliff":                                         # what the near rim hides from the game's camera
         hid = Image.new("L", im.size, 0)
         hd = ImageDraw.Draw(hid)
         q = R - HIDE * D
@@ -114,7 +116,8 @@ def section(out, bid, width=None, ppm=None, dims=True, height=None):
         return im
     d = ImageDraw.Draw(im)
     f, fs = font(23), font(19)
-    dash(d, (X(R), Y(D)), (X(R - HIDE * D), Y(0)), GOLD)
+    if b["wall"] == "cliff":
+        dash(d, (X(R), Y(D)), (X(R - HIDE * D), Y(0)), GOLD)
     y0 = 24                                                                   # rim to rim, along the top
     for sg in (-1, 1):
         d.line([(X(sg * R), y0 - 8), (X(sg * R), Y(D) - 4)], fill=LINE, width=1)
@@ -138,8 +141,8 @@ def section(out, bid, width=None, ppm=None, dims=True, height=None):
     if b["wall"] == "cliff":
         label(d, (X(R) + 14, Y(D * 0.17)), "hidden behind", fs, GOLD, "lm", bg=(30, 27, 23))
         label(d, (X(R) + 14, Y(D * 0.17) + 25), "the near rim", fs, GOLD, "lm", bg=(30, 27, 23))
-    label(d, (12, Y(D) + 12), "far side", fs, INK, "la")
-    label(d, (width - 12, Y(D) + 12), "near side", fs, INK, "ra")
+    label(d, (12, H - 18), "far side", fs, DIM, "ls")
+    label(d, (width - 12, H - 18), "near side", fs, DIM, "rs")
     return im
 
 
@@ -183,8 +186,8 @@ def wrap(d, text, f, width):
 
 
 NOTES = {                                    # what it is; what the map holds at that spot today (measured on data/world_saltmere.gd)
-    "clapper": ("Unhewn slabs, two abreast, on stacked piers. No rail.", "1 tile of water, banks 0.2 m"),
-    "logs": ("Three logs on cribs, one trestle in the stream, pole rails.", "3 tiles of water, banks level with it"),
+    "clapper": ("Unhewn slabs, one whole and the rest split, on stacked piers. No rail.", "1 tile of water, banks 0.2 m"),
+    "logs": ("Three trees in their bark, a deck of split logs, pole rails.", "3 tiles of water, banks level with it"),
     "packhorse": ("One humped arch, low parapets: the crown stands 1.3 m over the banks.", "4.5 tiles of water, banks 0.2 m"),
     "trestle": ("A cart-wide timber road on five rows of piles.", "6 tiles of water, banks level with it"),
     "threearch": ("Cart-wide stone on two piers with pointed noses to the stream.", "10 tiles of water, banks 0.5 m at most"),

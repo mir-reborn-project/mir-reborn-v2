@@ -175,7 +175,7 @@ runes show kill power.
 | 2 | Talent ranks (Kindling, Searing, Sharp Salt…) | A brighter core and more sparks each rank; a faint ring with its runes unlit | 2–3 |
 | 3 | Capstone talent (Wildfire, Wide Ring, Reaper…) | The form changes (section 7); a white-hot core; a decal that stays | 3 |
 | 4 | Kill power (Fury, Cinders, Tithe: 5 stacks) | The marked ability's ring lights **one rune for each stack** | 3–4 |
-| 4b Ready (5 stacks held; T159) | The power move can be cast | A rim of the power colour round the hero's own outline (about 2 px inside it, a fainter halo 4 px outside), breathing over 1.6 s: Fury flickers like a live current with a short crackle down the blade arm, Cinders licks upward with embers off the shoulders, Tithe swells like a tide with salt glittering in it and a drop of brine from the hand. One flare and a flash at his feet when the fifth stack lands, a faint light while it lasts, it flickers before a stack is lost and goes out in 0.15 s when spent. Owner, 2026-12-18: "Some kind of aura that is subtle but visible on the character itself" | 1 |
+| 4b Ready (5 stacks held; T159, T160) | The power move can be cast | A rim of the power colour round the hero's own outline (about 2 px inside it, a fainter halo 4 px outside), breathing over 1.6 s: Fury flickers like a live current with a short crackle down the blade arm, Cinders licks upward with embers off the shoulders, Tithe swells like a tide with salt glittering in it and a drop of brine from the hand. One flare and a flash at his feet when the fifth stack lands, a faint light while it lasts, it flickers before a stack is lost and goes out in 0.15 s when spent. Owner, 2026-12-18: "Some kind of aura that is subtle but visible on the character itself". As he walks he leaves a trail (T160, section 5c): burning prints, crimson lightning to the floor, or brine prints crusting to salt | 1 |
 | 5 | Empowered cast (5 stacks spent) | The power colour (section 6); a full ring with all runes lit, a second ring turning the other way, the ring echoed under the target with its shockwave (owner, 2026-11-30: keep it), a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
 | Later (v0.2) | Higher levels, new gear tiers | A colour ladder running hotter (ember → white-gold → blue-white, as Lineage II does); gear glow at set levels (as MU does) | — |
 
@@ -359,6 +359,23 @@ set evenly round a circle.
   - Rendered like every effect (owner: 1:1, compressed, though the target's
     grey renders looked sharper: the game draws its 1280 x 720 picture 1.5x
     on a 1920 x 1080 screen or a phone).
+- **The trails: what he leaves behind while the power move is ready** (T160).
+  Owner, 2026-12-18: "Wizard - burned footsteps behind. Sellsword - red
+  lightning arcing out the the floor where hero has been. Salt binder - some
+  combination of the above that suits the ability and colour scheme." On the
+  target: "Brighter and short lived", and prints at 1.5 times a real boot.
+  About a mark a tile, only while he walks, gone in about two seconds:
+  - *Ashcaller:* burning footprints. Each is ember-bright at the ball and the
+    heel, cools through orange to a few last embers, and leaves a charred
+    print that fades. Cinders burn what they touch.
+  - *Sellsword:* no prints. About every two tiles a crimson fork leaps from
+    his heels to the floor where he stepped, cracks it with light, and a low
+    arc runs back to the last strike. A dark copy lies under each arc: red
+    light added to pale cobbles turns orange-white without it.
+  - *Saltbinder:* the two together in brine and salt. Prints of brine dry to
+    a crust of T157's pale turquoise salt, a thin broken thread of deep-blue
+    light runs from each to the next (its own strip: `fx_arc` read as
+    lightning), and now and then a drop off his hand rings in the newest.
 
 ## 5d. Familiars: the Drowned Captain (was the Crypt Keeper)
 
@@ -620,6 +637,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-12-10 | Wildfire, rendered whole (T118b) | capstone | `tools/mockups/fx_wildfire_draft.png`, `fx_wildfire_draft2.png` (18 torches beside the strip) | Owner: "It needs to lose the ring burner look for its aoe". One strip of volume fire from the game camera in place of the ring of torches; the art lead's draft 1 note: too tall and bright, "reads as an explosion", no scorch: draft 2 lower, cooler at its edges, an ember bed that holds, the soot as wide as the fire | The owner's verdict in the web build |
 | 2026-12-10 | The power move's colour, built (T119b) | every power move | `tools/mockups/fx_power_draft.png` (each beside its normal cast) | Owner: "I don't think there is a current colour change for the special version of each move". `power.gdshader` per light part. The art lead's REVISE on draft 1 (`fx_power_draft.png`): the sea pale lilac, fire bleached pink, Flashfire and the Ram hardly told apart. Draft 2 (`fx_power_draft2.png`): the sea's ramp deeper at gain 1.0; fire's stops lower, its power parts fed the normal ember colour (a blue input bleached it), blue only at faint edges, Ash Ward's sigil a dim halo the ramp keeps blue, Flashfire's wave a faint copy 5% wider that turns blue; the test's rush foes on the floor so the crimson cracks show | The owner's verdict in the web build |
 | 2026-12-18 | Salt Charm's power move, a Catherine wheel of salt (T157) | power move | `tools/mockups/t157_target.png` (grey shapes beside T152's spin), `t157_draft.png` | Owner: "it doesnt wow like the other classes power move"; a Catherine wheel of salt spreading as he turns, then a deep-blue burst and a flash; the target approved with "Make the salt pale turquoise". The art lead's REVISE on draft 1 (a weak flash, a thick burst, even streaks, one arm early): draft 2 PASS; the owner: "Yes, render it" | All his salt pale turquoise (the shards, Salt Circle) |
+| 2026-12-22 | The power trails (T160) | 4b, walking | `tools/mockups/t160_target.png` (grey shapes), `t160_draft.png`, `t160_draft2.png`, `t160_final.png` | Owner, on the target: "Brighter and short lived", prints at 1.5x. The art lead's REVISE on draft 1 (peanut prints, white-orange lightning, salt and char that did not show, a thick even thread) and on draft 2 (orange-white on the cobbles, fresh prints a blur of flame, the thread still thick there). Owner, on draft 2: "Yes, with those fixes"; made in the final | |
 
 ## Sources
 

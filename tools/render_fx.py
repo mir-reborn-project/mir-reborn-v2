@@ -2810,6 +2810,282 @@ def fx_salt_burst(samples):
     return np.concatenate([a[:, :BURST_W * 4], a[:, BURST_W * 4:]], 0)
 
 
+# ---------------------------------------------------------------- T160: the power trails
+# While the power move is ready the hero leaves a trail as he walks (fx.gd tick_trail): the Ashcaller's prints burn, the
+# Saltbinder's are brine drying to salt. A boot print is 0.3 m, so 19 px along on the floor: drawn at twice the game's
+# scale (fx.gd PRINT_STORED), top-down along +x (the toe), so it stays sharp turned any way.
+PRINT_W, PRINT_H = 96, 64         # a print's frame, stored at 2x: 0.74 x 0.5 m of floor
+PRINT_K = 2.0                     # ... (fx.gd PRINT_STORED)
+SOLE = 0.3                        # the boot's sole, heel to toe (metres)
+
+
+def sole_field(X, Y):
+    """A boot's sole from above, its toe toward +x, middle at 0, the right foot (fx.gd mirrors it for the left): (d,
+    press) where d is the distance outside its edge in metres (negative inside) and press how hard it bore on the floor.
+    Broad at the ball, a small round heel, the instep pinched on its inner side only: a foot, not a bone."""
+    t = X / SOLE + 0.5
+    k = np.clip(t, 0, 1)
+    at = [0.0, 0.05, 0.13, 0.24, 0.34, 0.48, 0.62, 0.76, 0.88, 0.96, 1.0]
+    outer = np.interp(k, at, [0.006, 0.022, 0.029, 0.028, 0.026, 0.034, 0.047, 0.050, 0.039, 0.020, 0.002])
+    inner = np.interp(k, at, [0.006, 0.022, 0.029, 0.022, 0.002, 0.002, 0.034, 0.056, 0.054, 0.036, 0.014])
+    over = np.maximum(np.abs(t - 0.5) - 0.5, 0) * SOLE
+    out = np.maximum(-Y - outer, Y - inner)               # -y is the outer side
+    d = np.where(over > 0, np.hypot(np.maximum(out, 0), over), out)
+    press = np.interp(k, [0.0, 0.12, 0.24, 0.34, 0.5, 0.64, 0.8, 1.0], [0.9, 1.0, 0.8, 0.2, 0.25, 0.95, 1.0, 0.75])
+    return d, press
+
+
+def print_grid(n=192):
+    xs = np.linspace(-PRINT_W / 2, PRINT_W / 2, n) / PX_PER_M / PRINT_K
+    ys = np.linspace(-PRINT_H / 2, PRINT_H / 2, n * PRINT_H // PRINT_W) / PX_PER_M / PRINT_K
+    return (xs, ys) + tuple(np.meshgrid(xs, ys))
+
+
+def print_scene(light, samples):
+    sc = scene(PRINT_W, PRINT_H, "top", light=light, samples=samples)
+    sc.camera.data.ortho_scale /= PRINT_K
+    return sc
+
+
+def print_light(name, xs, ys, glow, samples):
+    """A field of light (0-1 a vertex) lying on the floor, as light."""
+    sc = print_scene(True, samples)
+    col = np.ones(glow.shape + (4,))
+    col[..., :3] = np.clip(glow, 0, 1)[..., None]
+    ob = grid_mesh(name, xs, ys, np.zeros(glow.shape), col)
+    m, nt, out = nodes(name)
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "m"
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(vc.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    ob.data.materials.append(m)
+    return render(sc, name)
+
+
+def cell_edges(X, Y, rng, count, half):
+    """Distance (metres) to the nearest edge between irregular plates: the crazing of charcoal."""
+    px = rng.uniform(-half, half, count)
+    py = rng.uniform(-half * 0.6, half * 0.6, count)
+    dd = np.sort(np.stack([np.hypot(X - a, Y - b) for a, b in zip(px, py)]), 0)
+    return (dd[1] - dd[0]) / 2
+
+
+def print_grey(name, xs, ys, z, alpha, samples, tone=0.6):
+    """T160's target: a print's shape alone, grey (no materials), sun-lit."""
+    sc = print_scene(False, samples)
+    col = np.ones(z.shape + (4,))
+    col[..., 3] = np.clip(alpha, 0, 1)
+    ob = grid_mesh(name, xs, ys, z, col)
+    m, nt, out = nodes(name)
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "m"
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(vc.outputs["Alpha"], mx.inputs[0])
+    nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1])
+    nt.links.new(principled(nt, (tone,) * 3, 0.8).outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs["Surface"])
+    ob.data.materials.append(m)
+    return render(sc, name)
+
+
+def burnt_fields(k):
+    """A burnt print's fields, variant k: the grid, the distance past its ragged edge, how hard each part bore on the
+    floor, the crazing of its charcoal (0 on a crack, 1 on a plate) and the noise that breaks it."""
+    rng = np.random.default_rng(160 + k)
+    xs, ys, X, Y = print_grid()
+    d, press = sole_field(X, Y)
+    lump = blur_noise(X.shape, 7, rng)
+    fine = blur_noise(X.shape, 2.2, rng)
+    edge = d - 0.003 * lump - 0.002 * fine                  # the scorch eats out unevenly past the sole
+    plate = np.clip(cell_edges(X, Y, rng, 46, 0.2) / 0.006, 0, 1)
+    return rng, xs, ys, X, Y, edge, press, plate, lump, fine
+
+
+def fx_print_burnt(samples):
+    """The Ashcaller's burning footprints (T160): 3 variants side by side; row 0 the print charred into the floor (the
+    Warrens' floor photo burnt black and crazed, a rim of pale ash, soot spreading thin past it, charred crumbs),
+    sun-lit; row 1 it burning, as light: hottest under the ball and the heel; row 2 what is left as it chars: a few
+    embers in the charcoal's cracks and along its edge, as light."""
+    solid, lit, last = [], [], []
+    for k in range(3):
+        rng, xs, ys, X, Y, edge, press, plate, lump, fine = burnt_fields(k)
+        inside = np.clip(-edge / 0.005 + 0.5, 0, 1)
+        soot = np.clip(1 - np.maximum(edge, 0) / 0.05, 0, 1) ** 1.6
+        rim = np.exp(-((edge - 0.006) / 0.009) ** 2) * np.clip(0.1 + 0.55 * fine + 0.5 * lump, 0, 1)      # ash in drifts, no outline
+        if GREY:
+            z = -0.012 * inside * press + 0.004 * rim
+            solid.append(print_grey("burnt_%d" % k, xs, ys, z, inside * 0.9 + soot * 0.45, samples, 0.2))
+        else:
+            z = -0.010 * inside * press * (0.6 + 0.4 * plate) + 0.005 * rim * (1 + 0.5 * fine)
+            black = 0.02 + 0.05 * plate * np.clip(0.6 + 0.4 * fine, 0, 1)      # a plate's face a little greyer than its cracks
+            col = np.ones(X.shape + (4,))
+            shade = black * (1 - rim) + 1.3 * rim                             # the ash: the photo burnt pale
+            col[..., :3] = shade[..., None] * np.array((1.04, 1.0, 0.96))
+            col[..., 3] = np.clip(np.maximum(np.maximum(inside * 0.97, rim * 0.7), soot * 0.72), 0, 1)
+            sc = print_scene(False, samples)
+            ob = grid_mesh("char", xs, ys, z, col)
+            ob.data.materials.append(masked_photo_mat("char", FLOOR, 1 / 1.05, (0.3, 1.0)))
+            prng = random.Random(1660 + k)
+            crumb = stone_mat("crumb", rock_photo(), (0.1, 0.16))
+            on = np.argwhere((edge < 0.012) & (edge > -0.03))
+            for i in range(16):      # charred crumbs, most at the edge the boot pushed up
+                j = on[prng.randrange(len(on))]
+                c = link(bpy.data.objects.new("c", chip_mesh(prng, prng.uniform(0.003, 0.008))))
+                c.location = (xs[j[1]], ys[j[0]], 0.003)
+                c.rotation_euler = (prng.uniform(0, 3), prng.uniform(0, 3), prng.uniform(0, 3))
+                c.data.materials.append(crumb)
+            solid.append(render(sc, "burnt_%d" % k))
+        heart = np.clip(-edge / 0.032, 0, 1) * press                            # hottest under the ball and the heel
+        coal = 0.42 + 0.58 * (1 - plate) + 0.3 * fine.clip(-1, 1) * plate       # the cracks burn, the plates crust over
+        glow = inside * (0.08 + 0.2 * press + 0.66 * heart ** 1.7) * np.clip(coal + 0.3 * heart, 0.1, 1.4)
+        edge_lit = np.exp(-(edge / 0.004) ** 2) * np.clip(0.6 + 0.6 * fine, 0, 1)                         # the edge creeps
+        glow = np.clip(np.maximum(glow, 0.36 * edge_lit), 0, 1)
+        lit.append(fire_by_brightness(as_light(print_light("ember_%d" % k, xs, ys, glow, samples)), 0.85, 1.2))
+        few = np.clip(blur_noise(X.shape, 5, rng) * 0.9 - 0.25, 0, 1)            # in patches
+        crack = np.clip(1 - plate, 0, 1) ** 1.5 * inside
+        left = np.clip((crack * 0.95 + 0.5 * edge_lit) * few, 0, 1)
+        last.append(fire_by_brightness(as_light(print_light("last_%d" % k, xs, ys, left, samples)), 0.9, 1.6))
+    return np.concatenate([hstack(solid), hstack(lit)] + ([] if GREY else [hstack(last)]), 0)
+
+
+WET_FRAMES = 4
+PRINT_SALT = (0.72, 0.88, 0.86)    # T157's pale turquoise as it comes out in fx_salt_wheel: a grain lying still takes more sun
+
+
+def wet_fields():
+    """The brine print's fields that every frame shares: the grid, d and press, and the noise that breaks its edge."""
+    rng = np.random.default_rng(1600)
+    xs, ys, X, Y = print_grid()
+    d, press = sole_field(X, Y)
+    lump = blur_noise(X.shape, 8, rng)
+    fine = blur_noise(X.shape, 2.4, rng)
+    return xs, ys, X, Y, d - 0.006 - 0.004 * lump, press, lump, fine      # brine soaks a little past the sole
+
+
+def wet_glint(k):
+    """The light in the wet, frame k: a seam wandering down the print, its brine faintly lit, dying as it dries."""
+    xs, ys, X, Y, edge, press, lump, fine = wet_fields()
+    q = k / (WET_FRAMES - 1)
+    seam = np.exp(-((Y - 0.010 * np.sin(X * 26 + k * 1.3) - 0.004 * lump) / 0.008) ** 2)
+    body = np.clip(-edge / 0.02, 0, 1)
+    return xs, ys, body * (0.34 * press + 0.75 * seam * press) * (1 - q) ** 0.8
+
+
+def ripple_glow():
+    """A drop's ripple in the brine: two soft rings, the outer weaker, broken by the floor under them (fx.gd widens it)."""
+    rng = np.random.default_rng(1601)
+    xs, ys, X, Y = print_grid()
+    r = np.hypot(X, Y) * (1 + 0.03 * blur_noise(X.shape, 9, rng))
+    rings = np.exp(-((r - 0.17) / 0.014) ** 2) * 0.8 + np.exp(-((r - 0.105) / 0.012) ** 2) * 0.55
+    side = 0.6 + 0.4 * np.cos(np.arctan2(Y, X) - math.radians(125))         # brighter on the side away from the sun's
+    return xs, ys, rings * side * np.clip(0.75 + 0.3 * blur_noise(X.shape, 4, rng), 0.2, 1)
+
+
+def fx_print_wet(samples):
+    """The Saltbinder's brine prints (T160): 4 frames as one dries and a fifth, a drop's ripple. Row 0: the Warrens' floor
+    photo soaked dark under a skin of brine that catches the sun, then drying while a crust of salt (grains, and the
+    bloom under them; T157's pale turquoise) grows in from its rim, sun-lit. Row 1: the light in the wet."""
+    rng = np.random.default_rng(1602)
+    xs, ys, X, Y, edge, press, lump, fine = wet_fields()
+    band = np.exp(-((edge + 0.004) / 0.013) ** 2)                               # where the salt grows: just inside the rim
+    drift = np.clip(0.35 + 0.75 * blur_noise(X.shape, 11, np.random.default_rng(1604)) + 0.25 * fine, 0, 1.4)     # thick here, bare there
+    p = (band * (0.05 + drift) + 0.06 * (edge < 0.012)).ravel()
+    n = 560
+    at = rng.choice(p.size, n, p=p / p.sum())
+    sizes = rng.uniform(0.0024, 0.0062, n)
+    pts = np.stack([X.ravel()[at] + rng.normal(0, 0.0012, n), Y.ravel()[at] + rng.normal(0, 0.0012, n), sizes * 0.8], -1)
+    rots = [turned(rng) for _ in range(n)]
+    solid, lit = [], []
+    for k in range(WET_FRAMES):
+        q = k / (WET_FRAMES - 1)
+        inside = np.clip(-edge / 0.006 + 0.5, 0, 1)
+        if GREY:
+            wet = inside * (1 - 0.6 * q)
+            crust = band * np.clip(0.7 + 0.5 * fine, 0, 1) * q
+            z = -0.006 * wet * press + 0.01 * crust
+            solid.append(print_grey("wet_%d" % k, xs, ys, z, np.maximum(wet * 0.75, crust), samples, 0.25 + 0.6 * q))
+        else:
+            sc = print_scene(False, samples)
+            soak = np.clip(1 - np.maximum(edge, 0) / 0.022, 0, 1) ** 1.5       # damp creeping past the brine
+            wet = np.maximum(inside * (0.94 - 0.42 * q), soak * (0.55 - 0.4 * q))
+            col = np.ones(X.shape + (4,))
+            col[..., :3] = np.array((0.06, 0.078, 0.09)) * (1 + 2.6 * q)
+            col[..., 3] = np.clip(wet, 0, 1)
+            skin = 0.0016 * (1 - 0.8 * q) * (blur_noise(X.shape, 5, np.random.default_rng(1603)) + 0.5 * fine) * inside
+            ob = grid_mesh("brine", xs, ys, -0.006 * inside * press + 0.004 * np.exp(-((edge + 0.004) / 0.004) ** 2) + skin, col)
+            m = masked_photo_mat("brine", FLOOR, 1 / 1.05, (0.55, 1.0), rough=0.35 + 0.5 * q)
+            bs = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+            for name, v in (("Coat Weight", 1.0 - 0.9 * q), ("Coat Roughness", 0.08), ("Coat IOR", 1.33)):
+                if name in bs.inputs:
+                    bs.inputs[name].default_value = v
+            ob.data.materials.append(m)
+            if k:
+                bloom = np.ones(X.shape + (4,))                                  # the film of salt the grains stand in
+                bloom[..., 3] = np.clip(band * drift * (0.8 + 0.2 * fine) * q * 0.62, 0, 0.62)
+                bo = grid_mesh("bloom", xs, ys, np.full(X.shape, 0.0035) + 0.002 * band * fine, bloom)
+                bm, nt, out = nodes("bloom")
+                vc = nt.nodes.new("ShaderNodeVertexColor")
+                vc.layer_name = "m"
+                mx = nt.nodes.new("ShaderNodeMixShader")
+                nt.links.new(vc.outputs["Alpha"], mx.inputs[0])
+                nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1])
+                nt.links.new(principled(nt, PRINT_SALT, 0.6).outputs[0], mx.inputs[2])
+                nt.links.new(mx.outputs[0], out.inputs["Surface"])
+                bo.data.materials.append(bm)
+                m_ = int(n * q ** 1.3)
+                grains("salt", pts[:m_], sizes[:m_] * (0.6 + 0.4 * q), rng, salt_mat("salt", 1.0, PRINT_SALT), rots=rots[:m_])
+            solid.append(render(sc, "wet_%d" % k))
+        xs, ys, glow = wet_glint(k)
+        lit.append(as_light(print_light("glint_%d" % k, xs, ys, glow, samples)))
+    xs, ys, glow = ripple_glow()
+    solid.append(np.zeros((PRINT_H, PRINT_W, 4), np.float32))
+    lit.append(as_light(print_light("ripple", xs, ys, glow, samples)))
+    return np.concatenate([hstack(solid), hstack(lit)], 0)
+
+
+THREAD_W, THREAD_H = 40, 96       # fx_brine_thread's frame: the thread runs up it, from (20, 92) to (20, 4) (fx.gd THREAD_*)
+
+
+def fx_brine_thread(samples):
+    """The light that runs through the brine from one print to the next (T160): a seam of cold light in a thread of
+    water, 4 frames, light: it wanders as water does (slow bends, two strands parting and meeting), never jagged:
+    fx_arc read as lightning. Top-down, up the frame; fx.gd lays it from print to print."""
+    frames = []
+    xs = np.linspace(-THREAD_W / 2, THREAD_W / 2, 100) / PX_PER_M
+    ys = np.linspace(-THREAD_H / 2, THREAD_H / 2, 240) / PX_PER_M
+    X, Y = np.meshgrid(xs, ys)
+    t = np.clip((ys * PX_PER_M + 44) / 88, 0, 1)
+    px = 1 / PX_PER_M
+    for k in range(4):
+        rng = np.random.default_rng(1610 + k)
+        ends = np.sin(np.pi * t) ** 0.7
+        walk = np.cumsum(np.interp(t, np.linspace(0, 1, 9), rng.normal(0, 1, 9)))           # it finds its own way, no even wave
+        bend = (walk - np.linspace(walk[0], walk[-1], walk.size)) / max(np.ptp(walk), 1e-3) * 8 + 0.5 * np.sin(TAU * 5 * t + rng.uniform(0, TAU))
+        part = 1.0 + 2.4 * np.clip(np.sin(TAU * 1.4 * t + rng.uniform(0, TAU)), 0, 1)
+        flow = np.clip(np.interp(t, np.linspace(0, 1, 9), rng.uniform(-0.3, 1.2, 9)), 0.03, 1)   # bright here, nearly gone there
+        thick = np.interp(t, np.linspace(0, 1, 7), rng.uniform(0.36, 0.85, 7))[:, None] * px
+        a = (bend * ends)[:, None] * px
+        b = ((bend + part * 1.6) * ends)[:, None] * px
+        on = np.where((ys * PX_PER_M > -44) & (ys * PX_PER_M < 44), 1.0, 0.0)[:, None]
+        core = np.exp(-((X - a) / thick) ** 2) + 0.45 * np.exp(-((X - b) / (0.7 * thick)) ** 2)
+        haze = np.exp(-((X - a) / (2.6 * px)) ** 2) * 0.1 * (0.1 + flow[:, None])
+        sc = scene(THREAD_W, THREAD_H, "top", light=True, samples=samples)
+        glow = np.clip((core * flow[:, None] + haze) * on * np.clip(np.sin(np.pi * t) * 4, 0, 1)[:, None], 0, 1)
+        col = np.ones(glow.shape + (4,))
+        col[..., :3] = glow[..., None]
+        ob = grid_mesh("thread", xs, ys, np.zeros(glow.shape), col)
+        m, nt, out = nodes("thread")
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = "m"
+        em = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(vc.outputs["Color"], em.inputs["Color"])
+        nt.links.new(em.outputs[0], out.inputs["Surface"])
+        ob.data.materials.append(m)
+        frames.append(as_light(render(sc, "thread_%d" % k)))
+    return hstack(frames)
+
+
 # ---------------------------------------------------------------- the slots
 FX = {   # slot -> (builder, in the card's draft)
     "sweep": (fx_sweep, True),
@@ -2861,12 +3137,16 @@ FX = {   # slot -> (builder, in the card's draft)
     "arc": (fx_arc, True),
     "salt_wheel": (fx_salt_wheel, True),
     "salt_burst": (fx_salt_burst, True),
+    "print_burnt": (fx_print_burnt, True),
+    "print_wet": (fx_print_wet, True),
+    "brine_thread": (fx_brine_thread, True),
 }
 LIGHT = {"sweep", "runes_fury", "bolt", "column", "spikes", "glow", "spark", "sigils", "ring", "ring_outer",
          "fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "runes_cinders", "charm", "runes_tithe",
-         "sunder", "embers", "mote", "arc", "salt_burst"}
+         "sunder", "embers", "mote", "arc", "salt_burst", "brine_thread"}
 NEW = ["sunder", "cleft", "ash_burst", "embers", "salt_glyph", "crust"]   # T126
 SPIN = ["salt_wheel", "salt_burst"]   # T157: Salt Charm's power move
+TRAIL = ["print_burnt", "print_wet", "brine_thread"]   # T160: the power trails
 ASHCALLER = ["fireball", "burst", "torch", "pillar", "fire_band", "wildfire", "burnt", "ash_front", "ash_back", "runes_cinders", "sigils"]
 SALTBINDER = ["charm", "shards", "runes_tithe", "rot", "drop", "salt_ring", "pool", "hand", "sigils"]
 
@@ -2901,8 +3181,11 @@ def main():
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--sheet")
     ap.add_argument("--samples", type=int, default=32)
+    ap.add_argument("--grey", action="store_true", help="T160's target: the prints' shapes alone, no materials")
     ap.add_argument("--t157-target", help="T157's target: its grey shape renders into this folder (8 samples)")
     a = ap.parse_args()
+    if a.grey:
+        GREY.append(True)
     if a.t157_target:
         t157_target(a.t157_target)
         return

@@ -2,6 +2,7 @@
 # double (fixed rolls) and the stacks go to 0; 20 s with no kill empties them; marking saves.
 # T141: Cleave's power move is two strikes about 0.5 s apart, neither doubled, each with +30% crit;
 # the "about double" check is Sunder's.
+# T160: the trail he leaves as he walks while it is ready (trail_checks).
 # T152: Salt Charm's power move is still doubled and strikes its target and every other foe within 10 tiles once.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/power.gd
 extends SceneTree
@@ -195,12 +196,115 @@ func later_checks() -> void:
 	g.respawn_hero()
 	check(g.abilities.power == 0, "death resets the stacks")
 	aura_checks()
+	await trail_checks()
 	if fails.is_empty():
 		print("PASS power")
 		quit(0)
 	else:
 		print("FAIL power: ", ", ".join(fails))
 		quit(1)
+
+
+# T160: the trail, walked for real (each await is a frame at --fixed-fps 60): about a mark a tile while the power move is
+# ready, none at four stacks, while he stands, across a jump or once it is spent; at most 10 prints and 3 arcs at
+# once; light in the class's ramp, soot and brine in none; gone within 3 s and on a map load.
+var most_prints := 0
+var most_arcs := 0
+func frames(secs: float) -> void:
+	for i in roundi(secs * 60.0):
+		await process_frame
+		most_prints = maxi(most_prints, g.fx.prints.size())
+		most_arcs = maxi(most_arcs, g.fx.arcs.size())
+func walk(step: Vector2i, tiles: int, stacks: int) -> int:   # walks there; the marks laid on the way
+	var laid: int = g.fx.trail_laid
+	var to: Vector2i = g.player + step * tiles
+	g.abilities.power = stacks
+	g.abilities.power_idle = 0.0
+	g.attack_target = null
+	g.target = to
+	for i in 60 * 3:
+		await frames(1.0 / 60.0)
+		if g.player == to and not g.moving:
+			break
+	check(g.player == to, "he walks %d tiles (%s, %s)" % [tiles, g.player, to])
+	return g.fx.trail_laid - laid
+func clear_line(tiles: int) -> Vector2i:   # the start of a free line of tiles along +x, room on both sides
+	for r in 30:
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				var ok := true
+				for k in range(-1, tiles + 2):
+					for side in range(-1, 2):
+						ok = ok and maxi(absi(x), absi(y)) == r and g.tile_free(g.player + Vector2i(x + k, y + side))
+				if ok:
+					return g.player + Vector2i(x, y)
+	return g.player
+func wrong_colour(p: String) -> int:   # trail parts not in their colours
+	var bad := 0
+	for s: Sprite2D in g.fx.trail_lit.find_children("*", "Sprite2D", true, false):
+		bad += 0 if s.material == g.fx.power_mats[p] else 1
+	for s: Sprite2D in g.fx.trail_dark.find_children("*", "Sprite2D", true, false):
+		bad += 0 if s.material == null else 1
+	return bad
+func trail_checks() -> void:
+	g.load_map("warrens", "S")   # no townsfolk to walk round
+	for m: Dictionary in g.monsters.duplicate():
+		g.kill_monster(m, false)
+	await frames(1.0)
+	for c: Array in [["sellsword", "cleave", "fury"], ["ashcaller", "firebolt", "cinders"], ["saltbinder", "salt_charm", "tithe"]]:
+		g.inv.hero_class = c[0]
+		g.talents.ranks.clear()
+		g.skills.forget()
+		g.skills.teach([c[1]])
+		g.skills.mark(c[1])
+		g.abilities.clear()
+		var at := clear_line(6)
+		g.halt_hero()
+		g.player = at
+		g.target = at
+		g.draw_grid = Vector2(at)
+		var on := Vector2i(1, 0)
+		var n: int = await walk(on, 6, 4)
+		check(n == 0, "%s: no trail at four stacks (%d)" % [c[0], n])
+		most_prints = 0
+		most_arcs = 0
+		n = await walk(-on, 6, 5)
+		var want := 3 if c[0] == "sellsword" else 6
+		check(absi(n - want) <= 1, "%s: about %d marks in 6 tiles (%d)" % [c[0], want, n])
+		var parts: int = g.fx.trail_lit.get_child_count()
+		check(parts > 0 and wrong_colour(c[2]) == 0, "%s: light in the %s ramp, the rest in none (%d wrong of %d)" % [c[0], c[2], wrong_colour(c[2]), parts])
+		check(g.fx.trail_dark.get_child_count() > 0, "%s: soot, brine or the lightning's own dark under it" % c[0])
+		check((most_prints > 0) == (c[0] != "sellsword"), "%s: prints, none for lightning (%d)" % [c[0], most_prints])
+		await walk(on, 6, 5)
+		await walk(-on, 6, 5)
+		check(most_prints <= 10 and most_arcs <= 3, "%s: at most 10 prints and 3 arcs at once (%d, %d)" % [c[0], most_prints, most_arcs])
+		var laid: int = g.fx.trail_laid
+		await frames(2.0)
+		check(g.fx.trail_laid == laid, "%s: none laid while he stands" % c[0])
+		g.step_to(g.player + on * 4)
+		await frames(0.4)
+		check(g.fx.trail_laid == laid, "%s: none across a jump" % c[0])
+		await walk(on, 2, 5)
+		var foe_: Dictionary = g.spawn_monster("fox", g.player + Vector2i(0, 1), false, false, false, 0.0)
+		foe_["hp"] = 100000
+		foe_["stun_t"] = 99.0
+		g.attack_target = foe_
+		g.abilities.cd.clear()
+		g.hero_mp = 100
+		check(g.use_ability(c[1]) and g.abilities.power == 0, "%s: the power move cast" % c[0])
+		g.kill_monster(foe_, false)
+		laid = g.fx.trail_laid
+		await frames(0.8)
+		n = await walk(-on, 4, g.abilities.power)
+		check(n == 0 and g.fx.trail_laid == laid, "%s: no new marks once it is spent (%d)" % [c[0], n])
+		await frames(1.4)
+		var left: int = g.fx.trail_lit.get_child_count() + g.fx.trail_dark.get_child_count()
+		check(left == 0, "%s: the old ones gone within 3 s (%d left)" % [c[0], left])
+	await walk(Vector2i(1, 0), 3, 5)
+	check(g.fx.prints.size() > 0, "a trail to clear (%d prints)" % g.fx.prints.size())
+	g.load_map("warrens", "S")
+	await frames(0.5)
+	check(g.fx.trail_lit.get_child_count() + g.fx.trail_dark.get_child_count() == 0 and g.fx.prints.is_empty() and g.fx.arcs.is_empty(), "a map load clears the trail")
 
 
 # T152: foes 2, 6, 9 and 11 tiles away (every other monster moved off for the cast). A normal charm strikes the

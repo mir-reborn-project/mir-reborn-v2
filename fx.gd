@@ -34,6 +34,8 @@ const TEX_PATH := {
 	"coats": "res://fx/fx_coats.png", "venom": "res://fx/fx_venom.png",
 	"blood": "res://fx/fx_blood.png", "mote": "res://fx/fx_mote.png", "arc": "res://fx/fx_arc.png",
 	"salt_wheel": "res://fx/fx_salt_wheel.png", "salt_burst": "res://fx/fx_salt_burst.png",
+	"print_burnt": "res://fx/fx_print_burnt.png", "print_wet": "res://fx/fx_print_wet.png",
+	"brine_thread": "res://fx/fx_brine_thread.png",
 }
 var tex_loaded := {}
 
@@ -300,6 +302,12 @@ var ward: Node2D                  # Hagstone's sigil over the hero while the bar
 var mote_live := 0
 var aura_shader: Shader
 var aura := {}                   # T159: {ghost, power, k (presence), t, next (the class's motion), a (shown alpha)}
+var trail := {}                  # T160: the walk since the power move was ready (new_trail), {} while it is not
+var prints: Array = []           # T160: the prints on the floor, oldest first: [body, light], a node each
+var arcs: Array = []             # and the arcs or threads
+var trail_dark: Node2D           # the trail's soot, brine and salt, under every other effect on the floor ...
+var trail_lit: Node2D            # ... and its light over them: a layer each, so ten prints draw as two batches
+var trail_laid := 0              # prints and strikes laid so far (tools/tests/power.gd)
 
 
 func setup(g) -> void:
@@ -319,6 +327,11 @@ func setup(g) -> void:
 	ground = Node2D.new()
 	game.add_child(ground)
 	game.move_child(ground, game.actors.get_index())
+	trail_dark = Node2D.new()
+	trail_lit = Node2D.new()
+	for n: Node2D in [trail_dark, trail_lit]:
+		game.add_child(n)
+		game.move_child(n, ground.get_index())
 	var layer := CanvasLayer.new()
 	layer.layer = 2
 	layer.follow_viewport_enabled = true
@@ -1547,6 +1560,7 @@ func tick(delta: float) -> void:
 	tick_marks(delta)
 	tick_statuses(delta)
 	tick_aura(delta)
+	tick_trail()
 	for l: Dictionary in lights:
 		l["t"] += delta
 	lights = lights.filter(func(l): return l["t"] < l["life"])
@@ -1833,6 +1847,303 @@ func aura_motion(p: String) -> void:
 		tw.tween_property(d, "position", Vector2(0, -2), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_callback(n.queue_free)
 	power = was
+
+
+# ---------------------------------------------------------------- T160: what he leaves behind him while it is ready
+# Laid only as he walks, a mark a tile, the feet alternating: the Ashcaller's prints burn (print_burnt), the
+# Sellsword's lightning strikes the floor where he stepped (strike_back), the Saltbinder's brine prints dry to salt with
+# a thread of cold light from each to the next (print_wet). Light parts wear the class's ramp, soot, brine and salt the
+# sun's light. When the aura goes out nothing new is laid; what is there fades as it would.
+const PRINT_STORED := 2.0        # fx_print_burnt and fx_print_wet are drawn at twice the game's scale (render_fx.py)
+const PRINT_SIZE := 1.5          # of a real boot, 0.3 m (owner, the target: 1.5x)
+const FOOT_APART := 12.0         # px on the floor from his path to a foot
+const PRINTS_MAX := 10
+const ARCS_MAX := 3
+const BLOOD_CORE := Color(1.0, 0.3, 0.26, 0.38)   # the arcs' thin heart: his light is on them too, so CRIMSON_CORE burnt white
+const BLOOD_DARK := Color(0.2, 0.0, 0.01, 0.6)    # ... and a dark copy under them: red light on pale cobbles is orange
+const STEP_FADE := 0.16          # the oldest mark goes in just under a step, before the next is laid
+
+
+func new_trail(p: String) -> Dictionary:
+	return {"power": p, "tile": game.player, "was": game.draw_grid, "walked": 0.5, "foot": 1.0, "path": [], "n": 0, "struck": null}
+
+
+func tick_trail() -> void:
+	prints = prints.filter(func(n): return is_instance_valid(n[0]) or is_instance_valid(n[1]))
+	arcs = arcs.filter(func(n): return is_instance_valid(n))
+	var p := aura_ready()
+	if p == "":
+		trail = {}
+		return
+	if trail.is_empty() or trail["power"] != p or game.cheb(game.player - trail["tile"]) > 1:   # a jump: Cinder Step, a rush, the pool
+		trail = new_trail(p)
+	trail["tile"] = game.player
+	var was: Vector2 = trail["was"]
+	var now: Vector2 = game.draw_grid
+	trail["was"] = now
+	var gone := now - was
+	var far := maxf(absf(gone.x), absf(gone.y))
+	var behind: Vector2 = (Vector2(game.player) - now).abs()
+	if not game.moving or far <= 0.0 or maxf(behind.x, behind.y) > 1.01:   # standing, or still sliding to where he jumped
+		return
+	var from: float = trail["walked"]
+	trail["walked"] = from + far
+	var set_power := power
+	power = p
+	for k in range(floori(from) + 1, floori(from + far) + 1):   # a mark at each tile walked (a slow frame may cross two)
+		trail_mark(was.lerp(now, (k - from) / far), gone)
+	power = set_power
+
+
+func trail_mark(at: Vector2, step: Vector2) -> void:
+	var here: Vector2 = game.grid_to_screen(at) + Vector2(0, game.GROUND_DROP)
+	var ahead: Vector2 = game.grid_to_screen(at + step.normalized() * 0.5) + Vector2(0, game.GROUND_DROP) - here
+	var turn := top_angle(ahead)
+	var foot: float = trail["foot"]
+	trail["foot"] = -foot
+	trail["n"] += 1
+	var side := Vector2(-sin(turn), cos(turn) * FLAT) * FOOT_APART * foot
+	var path: Array = trail["path"]
+	path.append(here + side)
+	if path.size() > 4:
+		path.pop_front()
+	match trail["power"]:
+		"cinders":
+			print_burnt(here + side, turn, foot)
+		"tithe":
+			print_wet(here + side, turn, foot)
+		"fury":
+			if int(trail["n"]) % 2 == 0:
+				strike_back(here)
+
+
+func trail_print(tex: String, cols: int, rows: int, at: Vector2, turn: float, foot: float) -> Array:   # its body, then its lights
+	trail_laid += 1
+	trim(prints, PRINTS_MAX)
+	var out := []
+	var body := flat(trail_dark, at)
+	var lit := flat(trail_lit, at)
+	for row in rows:
+		var s := spr(tex, body if row == 0 else lit, Vector2.ZERO, Color.WHITE, row > 0)
+		s.hframes = cols
+		s.vframes = rows
+		s.frame = row * cols
+		s.rotation = turn
+		s.scale = Vector2(1.0, foot) * PRINT_SIZE / PRINT_STORED
+		out.append(s)
+	prints.append([body, lit])
+	return out
+
+
+# The oldest marks fade in the last moments before the cap would be passed, so none is ever cut.
+func trim(marks_: Array, most: int) -> void:
+	while marks_.size() >= most:
+		for n in (marks_[0] if marks_[0] is Array else [marks_[0]]):   # untyped: one of the two may be gone already
+			if is_instance_valid(n):
+				n.queue_free()
+		marks_.pop_front()
+	if marks_.size() == most - 1:
+		for n in (marks_[0] if marks_[0] is Array else [marks_[0]]):
+			if is_instance_valid(n):
+				var tw: Tween = n.create_tween()
+				tw.tween_property(n, "modulate:a", 0.0, STEP_FADE)
+				tw.tween_callback(n.hide)   # its own life still runs: it must not come back
+
+
+# Parts of one texture drawn together batch: the glows and threads go under the prints, not one between each two.
+func under(n: Node) -> void:
+	n.get_parent().move_child(n, 0)
+
+
+func print_burnt(at: Vector2, turn: float, foot: float) -> void:
+	var s := trail_print("print_burnt", 3, 3, at, turn, foot)   # rows: the char, it burning, its last embers
+	var k := randi() % 3
+	for row in 3:
+		(s[row] as Sprite2D).frame = row * 3 + k
+	var hot: Sprite2D = s[1]
+	var last: Sprite2D = s[2]
+	var lit: Node2D = hot.get_parent()
+	life((s[0] as Node).get_parent(), 0.05, 1.15, 0.9)   # owner, on the target: "Brighter and short lived"
+	var halo := spr("glow", trail_lit, at, Color(EMBER, 0.3))   # its heat on the stone round it
+	halo.scale = Vector2(1.0, FLAT) * 0.3 * PRINT_SIZE
+	under(halo)
+	life(halo, 0.02, 0.05, 0.4)
+	hot.modulate = Color(1.15, 0.95, 0.75, 0.0)
+	last.modulate = Color(1.5, 1.2, 0.9, 1.0)
+	var tw := hot.create_tween().set_parallel(true)
+	tw.tween_property(hot, "modulate:a", 1.0, 0.04)
+	tw.tween_property(hot, "modulate", Color(1.0, 0.72, 0.45, 0.55), 0.35).set_delay(0.12)   # it cools: its orange holds, then
+	tw.tween_property(hot, "modulate:a", 0.0, 0.14).set_delay(0.47)                           # it goes, and the char shows,
+	tw.tween_property(last, "modulate:a", 0.0, 0.35).set_delay(0.8)                           # its last embers through the ramp's blue
+	tw.chain().tween_callback(lit.queue_free)
+	light(at + Vector2(0, -4), 100.0, 0.95, EMBER, 0.95)
+	if int(trail["n"]) % 2 == 0:
+		later(0.1, func(): smoke_puff(at, Color(0.55, 0.52, 0.5, 0.5), 0.2, 0.8, Vector2(randf_range(-3.0, 3.0), -18.0), 1.8))
+
+
+func print_wet(at: Vector2, turn: float, foot: float) -> void:
+	var s := trail_print("print_wet", 5, 2, at, turn, foot)
+	var brine: Sprite2D = s[0]
+	var glint: Sprite2D = s[1]
+	brine.create_tween().tween_property(brine, "frame", 3, 0.35).from(0).set_delay(0.1)
+	brine.create_tween().tween_property(brine, "modulate", Color(1.25, 1.3, 1.3), 0.35).set_delay(0.12)   # the salt catches what light there is
+	life(brine.get_parent(), 0.05, 1.15, 0.7)
+	later(0.3, func() -> void:   # pale, not the power's blue: the salt reads as salt on a dark floor
+		lights.append({"pos": at + Vector2(0, -4), "r": 70.0, "s": 0.5, "col": SALT_TURQ, "t": 0.0, "life": 0.9}))
+	glint.create_tween().tween_property(glint, "frame", 8, 0.45).from(5).set_delay(0.1)
+	glint.modulate = Color(0.7, 0.9, 1.7)
+	life(glint.get_parent(), 0.04, 0.25, 0.3)
+	var path: Array = trail["path"]
+	if path.size() > 1:
+		trim(arcs, ARCS_MAX)
+		var toe := (at - path[-2] as Vector2).normalized() * 11.0   # from one print's toe to the next one's heel
+		arcs.append(brine_thread(path[-2] + toe, at - toe))
+		light(at + Vector2(0, -4), 95.0, 0.9, DEEP, 0.4)
+	if int(trail["n"]) % 4 == 0:
+		drop_ring(at)
+
+
+# A drop off his hand into the newest print, which rings (fx_drop; a small ripple of the power's light).
+func drop_ring(at: Vector2) -> void:
+	var hand: float = -46.0
+	var on := trail
+	var n := Node2D.new()
+	n.position = at
+	game.actors.add_child(n)
+	var d := spr("drop", n, Vector2(0, hand), Color(0.6, 0.72, 1.25), false)
+	d.scale = Vector2.ONE * 1.3
+	var tw := d.create_tween()
+	tw.tween_property(d, "position", Vector2(0, -2), 0.32).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(keep(func() -> void:
+		n.queue_free()
+		if not is_same(trail, on):   # another map, or the power spent: nothing new
+			return
+		var f := flat(trail_lit, at)
+		var r := spr("print_wet", f, Vector2.ZERO, Color(DEEP, 1.0))
+		r.hframes = 5
+		r.vframes = 2
+		r.frame = 9
+		r.scale = Vector2.ONE * 0.2
+		r.create_tween().tween_property(r, "scale", Vector2.ONE * 0.8, 0.45).set_ease(Tween.EASE_OUT)
+		life(f, 0.03, 0.1, 0.35)))
+
+
+# The light running through the brine from one print to the next (fx_brine_thread): slow, wandering, never lightning.
+func brine_thread(a: Vector2, b: Vector2) -> Node2D:
+	var n := Node2D.new()
+	n.position = a
+	n.rotation = (b - a).angle() + PI / 2.0
+	n.scale = Vector2(1.0, (b - a).length() / 88.0)
+	var wet: Node2D = n.duplicate()   # the brine it runs in, dark under it (else blue light on a brown floor is mauve)
+	trail_lit.add_child(n)
+	trail_dark.add_child(wet)
+	under(n)
+	under(wet)
+	var rows := [spr("brine_thread", n, Vector2.ZERO, Color(0.24, 0.38, 1.3)),
+			spr("brine_thread", wet, Vector2.ZERO, Color(0.02, 0.035, 0.05, 0.5), false)]
+	for s: Sprite2D in rows:
+		s.hframes = 4
+		s.centered = false
+		s.offset = Vector2(-20, -92)
+	var flip := -1.0 if randf() < 0.5 else 1.0
+	rows[0].scale.x = flip
+	rows[1].scale.x = flip
+	var shape := func() -> void:
+		var k: int = (rows[0].frame + 1 + randi() % 3) % 4
+		for s: Sprite2D in rows:
+			s.frame = k
+	shape.call()
+	var tw := n.create_tween().set_loops(3)
+	tw.tween_interval(0.25)
+	tw.tween_callback(shape)
+	life(n, 0.06, 0.25, 0.3)
+	life(wet, 0.05, 0.35, 0.6)
+	return n
+
+
+# An arc from a to b (fx_arc, as shock draws it), lying along the floor or, given a parent, leaping to it.
+func floor_arc(a: Vector2, b: Vector2, wide: float, col: Color, core: Color, every: float, t: float, peak := 1.0,
+		parent: Node = null) -> Node2D:
+	var d := b - a
+	var n := Node2D.new()
+	n.position = a
+	n.rotation = atan2(d.y, d.x) + PI / 2.0
+	n.scale = Vector2(wide, d.length() / 176.0)
+	var shade: Node2D = n.duplicate()   # the dark under it
+	(trail_dark if parent == null else parent).add_child(shade)
+	(trail_lit if parent == null else parent).add_child(n)
+	var rows := []
+	for row in [0, 0, 1]:   # its dark, its body, its heart
+		var dark := rows.is_empty()
+		var s := spr("arc", shade if dark else n, Vector2.ZERO, BLOOD_DARK if dark else (Color(col, 0.7) if row == 0 else core), not dark)
+		s.hframes = 4
+		s.vframes = 2
+		s.centered = false
+		s.offset = Vector2(-56, -184)
+		rows.append(s)
+	var shape := func() -> void:
+		var k := randi() % 4
+		for i in 3:
+			rows[i].frame = (4 if i == 2 else 0) + k
+	shape.call()
+	var tw := n.create_tween().set_loops(maxi(1, ceili(t / every)))
+	tw.tween_interval(every)
+	tw.tween_callback(shape)
+	life(n, 0.03, t * 0.5, t * 0.5, peak)
+	life(shade, 0.03, t * 0.5, t * 0.5, peak)
+	return n
+
+
+# The Sellsword: a fork leaps from his heels to the floor about a tile and a half behind him, where he stepped; a hairline
+# crack of light there, a pinch of sparks, and a low arc along the floor from the last strike to this one.
+func strike_back(here: Vector2) -> void:
+	var path: Array = trail["path"]
+	if path.size() < 2:
+		return
+	trail_laid += 1
+	var to: Vector2 = path[-2]
+	if path.size() > 2:
+		to = to.lerp(path[-3], randf_range(0.0, 0.5))
+	trim(arcs, ARCS_MAX)
+	var holder := Node2D.new()   # sorted by where it strikes, so it passes behind him as he walks toward the camera
+	holder.position = to
+	game.actors.add_child(holder)
+	floor_arc(here + Vector2(0, -7) - to, Vector2.ZERO, 0.52, CRIMSON, BLOOD_CORE, 0.07, 0.2, 1.0, holder)
+	arcs.append(holder)
+	later(0.26, holder.queue_free)
+	var way := Vector2(-1.0 if randf() < 0.5 else 1.0, 1.0) * 0.34
+	for dark in [true, false]:
+		var cr := spr("cracks", trail_dark if dark else trail_lit, to, BLOOD_DARK if dark else Color(CRIMSON, 0.55), not dark)
+		cr.hframes = 2
+		cr.frame = 1
+		cr.scale = way
+		life(cr, 0.02, 0.15, 0.33)
+	var hit := spr("glow", trail_lit, to, Color(CRIMSON, 0.25))
+	hit.scale = Vector2(0.36, 0.36 * FLAT)
+	under(hit)
+	life(hit, 0.02, 0.03, 0.2)
+	sparks(to, CRIMSON, 6, 80.0)
+	light(to, 130.0, 1.1, CRIMSON, 0.35)
+	if trail["struck"] != null:
+		var was: Vector2 = trail["struck"]
+		var on := trail
+		later(0.12, func() -> void:   # after the fork, so the path is never dark between strikes
+			if not is_same(trail, on):
+				return
+			trim(arcs, ARCS_MAX)
+			arcs.append(floor_arc(was, to, 0.4, CRIMSON, BLOOD_CORE, 0.06, 0.2, 0.9)))
+	trail["struck"] = to
+
+
+func clear_trail() -> void:   # main.load_map: nothing of the last map's floor
+	trail = {}
+	for n: Node in trail_dark.get_children() + trail_lit.get_children():
+		n.queue_free()
+	for a in arcs:
+		if is_instance_valid(a):
+			(a as Node).queue_free()
+	prints.clear()
+	arcs.clear()
 
 
 func stone_ghost(lit: bool, tint: Color) -> Sprite2D:

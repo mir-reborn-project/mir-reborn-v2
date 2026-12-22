@@ -1165,6 +1165,7 @@ func rebuild_map_lights() -> void:
 
 func load_map(id: String, at) -> void:
 	strikes_due.clear()   # T141: a power move's later strikes stay behind
+	fx.clear_trail()      # T160
 	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
 	world.load_map(id, at)
 	crew.follow(kept)

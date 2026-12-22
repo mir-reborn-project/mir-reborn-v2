@@ -169,6 +169,9 @@ here, not to CLAUDE.md.
   its wall (`floor_of`). `outside_view.gd` cuts the town's still to `outline()`, the room exactly as drawn (a mesh, no
   shader), so a new wall shape needs nothing there.
 
+- Bridges, rivers and gorges: `.claude/rules/bridges.md` (concepts with sizes, the rules a crossing sets for the land, and
+  `render_bridges.py --sites`, today's rivers against them). Read it before changing `RIVERS`, a bank or a crossing.
+
 ## The Geographer (owner request, 2026-12-21): could this land exist?
 
 - `tools/geo_check.py` (a script) and the agent `geographer` judge the outdoor ground as a sniff test (owner: "Hyper

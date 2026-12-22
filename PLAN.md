@@ -23,14 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that pull request #289 (T130, Press Gang) has a green CI check, then merge it (never
-  merge a red one). To try it: a Saltbinder with a rank in Swift Tide, then Press Gang in the Binding tree (it takes
-  Grasping Deep's place). The turned's bar colour can be changed in the Dev menu, Hero tab. Still open from T168: the
-  town's houses are not solid (say "fix the walkable houses" for a fix session).
-- **Model:** Sonnet
+- **Before starting:** check that pull request #291 (T129a, the trade road) has a green CI check, then merge it (never
+  merge a red one). To try it: a new game, wait on the plaza: a pedlar and a carrier come out of the Harbour Warehouse
+  after 15 s (tap one); the two sentries outside the north-east gate walk out to the gibbet at 2 minutes, then every 6. A
+  guard on patrol looks like a townsman in steel blue until T129b renders his walk. Still open from T168: the town's
+  houses are not solid (say "fix the walkable houses" for a fix session).
+- **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T129 The trade road, its patrols and the barracks (write T129a–c as their own cards, then T129a). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T129b The barracks and its yard (a fenced yard outside the north-east gate, its long timber hall and drill yard, the patrol leaving from it in the sentry's own walk). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -256,12 +257,12 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 - [x] **T128** The town seen from inside
 - [x] **T131** Bones with their own arms
 - [x] **T130** Press Gang: the crew turn the dead
-- [ ] **T129a** The trade road and who walks it
+- [x] **T129a** The trade road and who walks it
 - [ ] **T129b** The barracks and its yard
 - [ ] **T129c** Leave to enter
 
 ### The power aura (owner request, 2026-12-18)
 
-- [ ] **T159** The power aura: a rim of the power colour on the hero
+- [x] **T159** The power aura: a rim of the power colour on the hero
 - [ ] **T160** The power trails: burnt steps, crimson lightning, brine and salt
 - [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura

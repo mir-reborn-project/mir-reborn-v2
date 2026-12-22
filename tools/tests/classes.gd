@@ -342,10 +342,18 @@ func _process(delta: float) -> bool:
 	g.start_step(Vector2i(0, 0))   # T158: cast mid-step: the step's tween must be killed, not draw him on to its end
 	var live_tw: Tween = g.step_tw
 	check(live_tw != null and live_tw.is_valid(), "mid-step: a step tween is running")
+	g.attack_target = tgts[0]   # T170 (2.1): tapped, and a swing under way
+	g.attacking = true
 	check(g.use_ability("cinder_step"), "Cinder Step used")
 	check(not live_tw.is_valid() and g.step_tw == null, "Cinder Step mid-step: the step's tween is killed")
 	check(g.player != spot and g.cheb(g.player - spot) <= 4, "Cinder Step moved the hero within 4 tiles")
 	check(g.abilities._near(g.player, [tgts[0]["pos"], tgts[1]["pos"]]) > near0, "farther from the nearest foes")
+	var stepped: Vector2i = g.player
+	check(g.attack_target == null and not g.attacking, "Cinder Step lets go of the tapped foe")
+	for i in 20:
+		g.moving = false
+		g.decide_hero_action()
+	check(g.player == stepped, "and he stays where it put him (%s, %s)" % [stepped, g.player])
 	check(g.smoulders.size() == 1 and g.smoulders[0]["tile"] == spot, "the tile left smoulders")
 	tgts[2]["pos"] = spot
 	var sh: int = tgts[2]["hp"]
@@ -503,8 +511,11 @@ func _t123(spot: Vector2i) -> void:
 	g.player = spot
 	g.hero_hp = 10
 	g.hero_mp = 0
+	g.attack_target = foes[0]   # T170 (2.1)
+	g.attacking = true
 	g.damage_hero(1000, Color.WHITE)
 	check(not g.hero_dead and g.hero_hp == 1 and g.hero_mp == roundi(g.max_mp() * 0.3) and g.player != spot, "Rekindle: 1 HP, Cinder Step, 30%% mana (hp %d, mp %d)" % [g.hero_hp, g.hero_mp])
+	check(g.attack_target == null and not g.attacking, "Rekindle lets go of the foe too")
 	g.damage_hero(1000, Color.WHITE)
 	check(g.hero_dead, "Rekindle waits its 90 s")
 	g.hero_dead = false
@@ -540,6 +551,10 @@ func _t123(spot: Vector2i) -> void:
 
 
 # A free tile exactly `r` tiles from `c` (Vector2i(-1, -1) if none).
+func inv_saltbinder() -> void:
+	g.inv.hero_class = "saltbinder"
+
+
 func ring_tile(c: Vector2i, r: int) -> Vector2i:
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
@@ -732,6 +747,19 @@ func _t148(_spot: Vector2i) -> void:
 	g.crew.leap_cd = 0.0
 	g.hero_hit_monster()
 	check(g.cheb(near["pos"] - foe["pos"]) == 1, "T148: after 2 s he leaps again")
+	# T170 (2.4): a spell at a foe he has not tapped is leapt at too
+	inv_saltbinder()
+	for id: String in ["salt_charm", "bitter_mark"]:
+		g.skills.teach([id])
+		g.abilities.clear()
+		g.hero_mp = 100
+		g.attack_target = null
+		g.crew.leap_cd = 0.0
+		near["pos"] = near_t
+		near["draw"] = Vector2(near_t)
+		near.erase("leap_t")
+		check(g.use_ability(id) and g.cheb(near["pos"] - foe["pos"]) == 1, "T170: %s at an untapped foe, the sailor leaps to it" % id)
+	g.attack_target = null
 	g.god_mode = false
 	g.clear_thralls()
 	g.monsters.erase(foe)

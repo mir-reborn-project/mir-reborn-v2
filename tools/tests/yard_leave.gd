@@ -103,6 +103,37 @@ func _process(delta: float) -> bool:
 	var gold: int = g.inv.gold
 	g.complete_quest("hesketh")
 	check(g.inv.count_of("bramble_pelt") == 1 and g.inv.gold == gold + 90 and g.quests.current("hesketh") == 1, "handed in: five taken, paid")
+	# T170 (3.3): with a full bag a quest that gives an item stays open
+	g.quests.recs["hale"] = {"started": true, "turned_in": 1, "progress": [3, 1, 0]}
+	g.inv.clear_bag()
+	for i in g.inv.BAG_SIZE:
+		g.inv.add("rusty_sword")
+	g.ground_items.clear()
+	gold = g.inv.gold
+	g.banner.text = ""
+	g.complete_quest("hale")
+	check(g.quests.current("hale") == 1 and g.inv.gold == gold and g.ground_items.is_empty(), "a full bag: the quest stays open, unpaid")
+	check(g.banner.text == "Your bag is full", "and says why: %s" % g.banner.text)
+	g.inv.take("rusty_sword", 1)
+	g.complete_quest("hale")
+	check(g.quests.current("hale") == 2 and g.inv.count_of("bloodstone_rough") == 1, "with room it pays the stone")
+	# a bounty whose pelts free their own slot is paid into it
+	g.quests.recs["hesketh"] = {"started": true, "turned_in": 2, "progress": [0, 0, 0]}
+	g.inv.clear_bag()
+	for i in g.inv.BAG_SIZE - 1:
+		g.inv.add("rusty_sword")
+	for i in 4:
+		g.inv.add("gloom_pelt")
+	g.complete_quest("hesketh")
+	# T170 (3.5): one banner waits for the other
+	g.banner.text = ""
+	g.banner_queue.clear()
+	g.show_banner("Saltmere")
+	g.show_banner("Quest complete: a test")
+	check(g.banner.text == "Saltmere", "the first banner stays: %s" % g.banner.text)
+	for i in 30:
+		g.update_ui(0.1)
+	check(g.banner.text == "Quest complete: a test", "then the second shows: %s" % g.banner.text)
 	g.quests.reset()
 	g.quests.save()
 	print("PASS yard_leave" if fails.is_empty() else "FAIL yard_leave: " + ", ".join(fails))

@@ -76,6 +76,7 @@ func _process(delta: float) -> bool:
 		_riders()
 		_leech()
 		_loot()
+		_picker()
 		_shot()
 		return false
 	if step == 1:
@@ -357,6 +358,21 @@ func _loot() -> void:
 	var q: Dictionary = load("res://data/quests.gd").CHAINS
 	check(q["hale"]["quests"][1].get("item", "") == "bloodstone_rough" and q["tolvar"]["quests"][0].get("item", "") == "rime_pearl_rough",
 		"Into the Warrens gives a rough Bloodstone, Cold Lights a rough Rime Pearl")
+
+
+# T170 (3.4): a socket's picker offers only what the socket takes, so a Hagstone is not lost behind dearer stones.
+func _picker() -> void:
+	var sk = g.skills
+	sk.teach(["iron_skin"])
+	g.inv.clear_bag()
+	for id: String in ["toadstone_polished", "coal_garnet_polished", "rime_pearl_polished", "bloodstone_polished", "thunder_egg_polished", "hagstone_rough"]:
+		g.inv.add(id)
+	g.toggle_talents()
+	g.talent_ui._tap("iron_skin", 0)
+	var offered: Array = g.talent_ui.picker.get_children().filter(func(c): return c is Button and not c.is_queued_for_deletion()).map(func(c): return c.text).filter(func(x): return x != "Take out")
+	check(offered.size() == 2 and "Hagstone" in str(offered[0]) and str(offered[1]) == "Cancel", "Iron Skin's socket offers the Hagstone alone: %s" % [offered])
+	g.talent_ui.close()
+	g.inv.clear_bag()
 
 
 # The talent panel with stones set (Cleave: a Toadstone and a Coal Garnet; the Strike: a Rime Pearl), beside a

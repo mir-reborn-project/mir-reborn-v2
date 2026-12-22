@@ -55,3 +55,5 @@ here, not to CLAUDE.md.
   (`portal_marked`); any other is what is built there, and a tap on it (`portal_at`, from `tap_world`) targets its tile.
 
 - Doors, Continue and loot (T169): setting `target` chooses (a door he then stands on takes him), `stand_here()` stops him without choosing (`door_shut`: a kill, a blink, a visit, a map load), so new code that halts the hero calls `stand_here()`, and one that moves him `stop_step()` first. `behind_start` keeps the saved place until Continue; loot goes only on `loot_ok` tiles, `way_between` asks for a path. Every dungeon map needs `"mouth"`.
+
+- Banners, quests and floor memory (T170): `show_banner` queues behind the one on screen; pass `urgent` for a warning or the answer to a tap. Call `quest_event` after the banners it should follow. A quest with no room for its `item` stays open. `remember_floor` also keeps the monsters put aside with their sectors. Every monster kind a floor spawns needs a `LOOT` row (`economy.gd`).

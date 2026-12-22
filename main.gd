@@ -514,6 +514,8 @@ const HIT_FPS := 14.0
 var title_label: Label
 var hud: Hud
 var banner: Label
+var banner_queue: Array[String] = []
+var banner_urgent := false
 var banner_t := 0.0
 var facing := "180"
 var anim := "Idle"
@@ -676,8 +678,20 @@ func add_floater(pos: Vector2, text: String, col: Color, pop := false) -> void:
 	floaters.append({"pos": pos, "text": text, "col": col, "age": 0.0, "pop": pop})
 
 
-func show_banner(text: String) -> void:
+# T170: a banner waits for the one on screen instead of replacing it. An `urgent` one (a boss's warning, the answer to a
+# tap) shows at once; a plain one it cuts off comes back after it.
+func show_banner(text: String, urgent := false) -> void:
+	var showing := banner_t > 0.0 and banner.text != ""
+	if showing and text != banner.text:
+		if not urgent:
+			if not banner_queue.has(text):
+				banner_queue.append(text)
+			return
+		if not banner_urgent:
+			banner_queue.push_front(banner.text)
+	banner_queue.erase(text)
 	banner.text = text
+	banner_urgent = urgent
 	banner_t = 2.5
 
 
@@ -914,7 +928,9 @@ func build_ui() -> void:
 	ability_buttons = hud.ability_buttons
 
 	banner = make_label(Vector2(0, 150), 40)
-	banner.size = Vector2(1280, 60)
+	banner.position.x = 40
+	banner.size = Vector2(1200, 60)
+	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # T170: a long line breaks in two
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer.add_child(banner)
 
@@ -1046,7 +1062,7 @@ func open_trainer(n: Dictionary) -> void:
 	n["anim_t"] = 0.0
 	var teaches: String = NPC_TYPES[n["kind"]]["train"]
 	if teaches != inv.hero_class:
-		show_banner("%s: \"%s\"" % [n["name"], skills.Data.REFUSE[teaches]])
+		show_banner("%s: \"%s\"" % [n["name"], skills.Data.REFUSE[teaches]], true)
 		return
 	bag_ui.visible = false
 	talent_ui.close()
@@ -1092,17 +1108,18 @@ func complete_quest(chain: String) -> void:
 	if i < 0 or not quests.started(chain) or not quests.is_complete(chain, i):
 		return
 	var q: Dictionary = quests.list(chain)[i]
+	# T170: no room for the reward (a bounty's pelts may free their own slot): the quest stays open
+	if q.has("item") and not inv.has_room(q["item"]) and not (q["kind"] == "bring" and inv.count_of(q["target"]) <= int(q["n"])):
+		show_banner("Your bag is full", true)
+		return
 	quests.pay_out(chain)
 	if q["kind"] == "bring":
 		inv.take(q["target"], int(q["n"]))
 	inv.gold += int(q["gold"])
 	var msg := "%s: %s (+%d gold" % [quests.giver(chain), q["done_text"], int(q["gold"])]
 	if q.has("item"):
-		if inv.add(q["item"]):
-			msg += ", " + Items.ITEMS[q["item"]]["name"]
-		else:
-			ground_items.append({"tile": player, "id": q["item"], "gold": 0, "age": 0.0})
-			msg += ", item dropped (bag full)"
+		inv.add(q["item"])
+		msg += ", " + Items.ITEMS[q["item"]]["name"]
 	inv.save()
 	if inv.add_xp(int(q["xp"])) > 0:
 		hero_hp = max_hp()
@@ -2156,6 +2173,21 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 	return dmg   # what was dealt (T124: the stones ride it)
 
 
+# The monster a spell strikes, for the crew to leap at (T170: tapped or not): the tapped one if it is among the hits,
+# else the first; a spell on himself leaves the tapped one.
+func spell_foe(hits: Array) -> Dictionary:
+	var first := {}
+	for h: Dictionary in hits:
+		if h.get("m") is Dictionary:
+			if is_same(h["m"], attack_target):
+				return h["m"]
+			if first.is_empty():
+				first = h["m"]
+	if first.is_empty() and attack_target != null:
+		return attack_target
+	return first
+
+
 func use_ability(id: String) -> bool:
 	if hero_dead:
 		return false
@@ -2172,7 +2204,7 @@ func use_ability(id: String) -> bool:
 	if hits.is_empty():
 		return false
 	hero_mp -= cost
-	crew.leap_at(attack_target if attack_target != null else hits[0])   # T148
+	crew.leap_at(spell_foe(hits))   # T148
 	var rf: float = skills.factor(id)   # T121: the rank's +10% / +20% to the main number
 	skills.train(id, inv.level)
 	# kill power (T46): the marked ability gets +10% a stack; at the maximum it is empowered
@@ -2443,7 +2475,7 @@ func rush_to(m: Dictionary) -> void:
 
 # Cinder Step (T122): the hero is simply on the new tile (no walk), as a rush slides him there.
 func step_to(t: Vector2i) -> void:
-	stop_step()   # T158
+	halt_hero()   # T158; T170: he lets go of the foe and the swing, else he walks straight back
 	player = t
 	stand_here()
 	var tw := create_tween()
@@ -2646,9 +2678,6 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		stand_here()
 	if loot:
 		drop_loot(m)
-		quest_event("kill", m["type"])
-		if m["boss"]:
-			quest_event("boss", m["type"])
 		var base_xp := int(mt.get("xp", int(mt["hp"]) / 2))
 		var xp_gain := maxi(1, roundi(base_xp * Inventory.xp_factor(inv.level, int(mt["level"]))))
 		var gained := inv.add_xp(xp_gain * int(m["xp_mult"]))
@@ -2665,6 +2694,10 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 			inv.boss_kills[map_id] = floor_clock()
 			inv.save()
 		show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
+	if loot:   # T170: after the banners above, so "Quest complete" follows them
+		quest_event("kill", m["type"])
+		if m["boss"]:
+			quest_event("boss", m["type"])
 
 
 # ---------------------------------------------------------------- loot
@@ -2714,18 +2747,18 @@ func way_between(a: Vector2i, b: Vector2i) -> bool:
 func use_salt(id: String) -> bool:
 	var why := salt_refusal(id)
 	if why != "":
-		show_banner(why)
+		show_banner(why, true)
 		return false
 	salt_id = id
 	salt_t = SALT_CAST
-	show_banner("%s…" % Items.ITEMS[id]["name"])
+	show_banner("%s…" % Items.ITEMS[id]["name"], true)
 	return true
 
 
 func cancel_salt(why: String) -> void:
 	if salt_id != "":
 		salt_id = ""
-		show_banner(why)
+		show_banner(why, true)
 
 
 func tick_salt(delta: float) -> void:
@@ -2738,7 +2771,7 @@ func tick_salt(delta: float) -> void:
 	salt_id = ""
 	var dt: Vector2i = drift_tile() if Items.ITEMS[id]["salt"] == "drift" else world.NO_SECTOR
 	if Items.ITEMS[id]["salt"] == "drift" and dt == world.NO_SECTOR:
-		show_banner("No free ground far enough")
+		show_banner("No free ground far enough", true)
 		return
 	if not inv.use_salt(id):
 		return
@@ -2900,12 +2933,32 @@ func remember_floor() -> void:
 	if not map_def.has("floor_respawn"):
 		return
 	var mons := {}
+	# T170: what was remembered of sectors not walked into this visit still stands, its timers run on
+	var old: Dictionary = floor_memory.get(map_id, {})
+	if not old.is_empty() and floor_clock() - float(old["t"]) <= FLOOR_MEMORY:
+		for tile: Vector2i in old["mons"]:
+			mons[tile] = aged(old["mons"][tile], floor_clock() - float(old["t"]))
+	# and those put aside with their sectors (world.gd free_sector), healed as they would come back
+	for sec: Dictionary in world.sectors.values():
+		for sp: Dictionary in sec.get("spawns", []):
+			var m = sp.get("m")
+			if m != null and m.has("spawn_tile") and not m["summoned"]:
+				mons[m["spawn_tile"]] = aged(m, world.clock - float(sp["at"]))
+				if m["alive"]:
+					mons[m["spawn_tile"]]["hp"] = m["maxhp"]
 	for m: Dictionary in monsters:
 		if m.has("spawn_tile") and not m["summoned"]:
-			var c := m.duplicate()
-			c.erase("spr")
-			mons[m["spawn_tile"]] = c
+			mons[m["spawn_tile"]] = aged(m, 0.0)
 	floor_memory[map_id] = {"t": floor_clock(), "mons": mons}
+
+
+# A monster's state as a floor keeps it: no sprite, its timers `gone` seconds on.
+func aged(m: Dictionary, gone: float) -> Dictionary:
+	var c := m.duplicate()
+	c.erase("spr")
+	c["respawn_t"] = float(c["respawn_t"]) - gone
+	c["corpse_t"] = float(c["corpse_t"]) - gone
+	return c
 
 
 # T70: a monster made at its spawn tile takes what the floor remembered of it (world.gd build_monsters).
@@ -3225,11 +3278,11 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 	if not m["called_cubs"] and frac <= 0.5:
 		m["called_cubs"] = true
 		summon_cubs(m)
-		show_banner("Old Ember calls her cubs!")
+		show_banner("Old Ember calls her cubs!", true)
 	if not m["enraged"] and frac <= 0.25:
 		m["enraged"] = true
 		(m["spr"] as Sprite2D).modulate = Color(1.4, 0.55, 0.25)
-		show_banner("Old Ember is enraged!")
+		show_banner("Old Ember is enraged!", true)
 	if m["cast"] != null:
 		var c: Dictionary = m["cast"]
 		c["t"] -= delta
@@ -3260,7 +3313,7 @@ func start_cast(m: Dictionary) -> void:
 	var d: Vector2i = player - m["pos"]
 	if d != Vector2i.ZERO:
 		m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	show_banner("Old Ember rears up — get clear!" if kind == "slam" else "Embers rain down — move!")
+	show_banner("Old Ember rears up — get clear!" if kind == "slam" else "Embers rain down — move!", true)
 
 
 func resolve_cast(m: Dictionary, c: Dictionary) -> void:
@@ -3389,6 +3442,8 @@ func update_ui(delta: float) -> void:
 			quest_ui.close()
 	hud.refresh()
 	banner_t = maxf(0.0, banner_t - delta)
+	if banner_t <= 0.0 and not banner_queue.is_empty():
+		show_banner(banner_queue.pop_front())
 	banner.modulate.a = clampf(banner_t, 0.0, 1.0)
 
 

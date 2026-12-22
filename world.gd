@@ -439,7 +439,6 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 		game.quest_ui.close()
 
 	game.map_id = id
-	game.quest_event("reach", id)
 	game.map_def = def
 	var sun_def: Dictionary = game.map_def.get("sun", {})
 	game.sun = Props.SUN if game.map_def.has("sun") else Vector2.ZERO
@@ -693,6 +692,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	release_due = true    # T132: the ground photos and wall faces, now in the ground array and the wall atlas
 	game.title_label.text = "Mir Reborn %s  —  %s" % [game.VERSION, game.map_def["name"]]
 	game.show_banner(game.map_def["name"])
+	game.quest_event("reach", id)   # T170: after the name, so "Quest complete" follows it
 	game.spawn_wildlife()
 	game.trade_road.on_load()    # T129a
 	game.guard_yard.on_load()    # T129c

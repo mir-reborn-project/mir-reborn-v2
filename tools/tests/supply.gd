@@ -1,6 +1,7 @@
 # T69 supply test: potions are carried (no refill on a map load or a death, belt of 20),
 # the three salts (Homeward, Daylight, Drifting), death wakes you on Saltmere's plaza,
-# and a save made out in the heath loads there.
+# and a save made out in the heath loads there. T169: Continue through a real save, a fresh game and the start screen;
+# no Drifting Salt into shut-in ground; Daylight Salt from every floor; a salt, the boat and a rush in the middle of a step.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/supply.gd
 extends SceneTree
 var g
@@ -19,14 +20,20 @@ func _process(delta: float) -> bool:
 	if t < 0.3 or done:
 		return false
 	done = true
+	finish()
+	return false
+func finish() -> void:
 	run()
+	drift()
+	mouths()
+	await on_the_run()
+	await continues()
 	if fails.is_empty():
 		print("PASS supply")
 		quit(0)
 	else:
 		print("FAIL supply: ", ", ".join(fails))
 		quit(1)
-	return false
 func read(id: String, secs: float) -> void:
 	g.use_salt(id)
 	g.tick_salt(secs)
@@ -98,7 +105,7 @@ func run() -> void:
 	check(g.map_id == "saltmere" and g.player == spot, "the save loads on the heath")
 	inv.saved_map = "warrens"
 	g.resume_position()
-	check(g.map_id == "warrens" and g.player == g.markers["<"], "a save in a dungeon loads at its stair")
+	check(g.map_id == "warrens" and g.player == g.markers["S"], "a save on a dungeon's first floor loads at its start")
 	# leave the game as the other tests expect it
 	g.load_map("saltmere", "S")
 	inv.potions = 5
@@ -107,3 +114,101 @@ func run() -> void:
 	for id in I.SALT_IDS:
 		inv.salts[id] = 0
 	inv.save()
+
+# T169 (1.2): the land east of the river near 245:28 is open ground with no way out
+const POCKET := Vector2i(245, 28)
+func drift() -> void:
+	g.load_map("saltmere", "S")
+	var home: Vector2i = g.markers["S"]
+	check(g.tile_free(POCKET) and g.astar.get_id_path(POCKET, home).is_empty(), "the pocket at %s is free ground with no way to the plaza" % POCKET)
+	if g.has_method("drift_ok"):
+		check(not g.drift_ok(POCKET), "Drifting Salt offered %s refuses it" % POCKET)
+	var stuck := 0
+	for i in int(OS.get_environment("DRIFTS")) if OS.has_environment("DRIFTS") else 200:
+		var t: Vector2i = g.drift_tile()
+		if g.astar.get_id_path(t, home).is_empty():
+			stuck += 1
+	check(stuck == 0, "every tile the Drifting Salt picks has a way to the plaza (%d without)" % stuck)
+
+# T169 (1.8)
+func mouths() -> void:
+	var want := {"warrens": ["saltmere", "R"], "hollow": ["saltmere", "E"]}
+	var ids: Array = g.world.Dungeons.FLOORS.keys() + ["warrens_den", "hollow_chamber"]
+	for id: String in ids:
+		var def: Dictionary = g.Maps.MAPS.get(id, g.world.Dungeons.FLOORS.get(id, {}))
+		check(def.get("mouth", []) == want["hollow" if id.begins_with("hollow") else "warrens"], "%s knows its dungeon's mouth" % id)
+	g.load_map("hollow_2", "u")
+	g.inv.salts["salt_day"] = 1
+	g.salt_id = ""
+	read("salt_day", 3.0)
+	check(g.map_id == "saltmere" and g.player == g.markers["E"], "Daylight Salt from the Ossuary lands at the Hollow Deep's mouth (%s %s)" % [g.map_id, g.player])
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+# Sets the hero walking to a tile `off` from where he stands and returns once he is in the middle of a step.
+func mid_step(off: Vector2i) -> void:
+	g.target = g.player + off
+	for i in 30:
+		await process_frame
+		if g.moving:
+			break
+	check(g.moving, "he is on the move")
+
+# T169 (1.9): what ends a walk in the middle of a step leaves the view on the hero
+func on_the_run() -> void:
+	g.load_map("warrens", "S")
+	g.inv.salts["salt_home"] = 1
+	var far: Vector2i = g.player
+	for d: Vector2i in [Vector2i(4, 0), Vector2i(-4, 0), Vector2i(0, 4), Vector2i(0, -4)]:
+		if g.tile_free(g.player + d):
+			far = d
+	await mid_step(far)
+	read("salt_home", 3.0)
+	await frames(40)
+	check(g.map_id == "saltmere" and g.draw_grid.distance_to(Vector2(g.player)) < 0.01, "a Homeward Salt read on the run: the view is on the hero (drawn at %s, he is at %s)" % [g.draw_grid, g.player])
+	g.load_map("saltmere", "S")
+	await mid_step(Vector2i(3, 0))
+	var quay: Vector2i = g.boat.landing(g.map_def["boatmen"][0]["to"])
+	g.boat.land(quay)
+	await frames(40)
+	check(g.player == quay and g.draw_grid.distance_to(Vector2(quay)) < 0.01, "the boat lands him in the middle of a step: the view is on the hero (%s, %s)" % [g.draw_grid, g.player])
+	g.load_map("warrens", "S")
+	var at: Vector2i = g.player
+	var m: Dictionary = g.spawn_monster("ashen", at + far, false, false, false, 0.0)
+	await mid_step(-far.sign() if g.tile_free(at - far.sign()) else Vector2i(far.y, far.x).sign())
+	g.rush_to(m)
+	await frames(40)
+	check(g.cheb(g.player - m["pos"]) <= 1 and g.draw_grid.distance_to(Vector2(g.player)) < 0.01, "Shoulder Rush in the middle of a step: the view is on the hero (%s, %s)" % [g.draw_grid, g.player])
+
+# T169 (1.1): he stands at `at` of `map`, the game is closed and opened again, and Continue is pressed.
+func continued(map: String, at) -> void:
+	g.inv.hero_class = "sellsword"
+	g.load_map(map, at)      # (a map load saves)
+	g.queue_free()
+	await frames(3)
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	await frames(3)
+	var s: Control = g.show_start_screen()
+	await frames(3)
+	check(s.has_class, "Continue is offered")
+	s.begin_button.pressed.emit()
+	await frames(50)         # the fade (30), and a while for a door to take him
+
+func continues() -> void:
+	g.load_map("saltmere", "S")
+	var spot: Vector2i = g.drift_tile()
+	while g.astar.get_id_path(spot, g.markers["S"]).is_empty():
+		spot = g.drift_tile()
+	await continued("saltmere", spot)
+	check(g.map_id == "saltmere" and g.player == spot, "Continue on the heath: %s, saved at %s" % [g.player, spot])
+	await continued("saltmere", POCKET)
+	check(g.map_id == "saltmere" and g.player == g.markers["S"], "Continue in the shut-in pocket: the plaza (%s)" % g.player)
+	for e: Array in [["warrens", "S"], ["warrens_2", "u"], ["warrens_den", "u"]]:
+		await continued(e[0], ">" if e[0] != "warrens_den" else "S")
+		check(g.map_id == e[0] and g.player == g.markers.get(e[1], Vector2i(-1, -1)), "Continue in %s: at its %s (%s %s)" % [e[0], e[1], g.map_id, g.player])
+	g.load_map("saltmere", "S")
+	g.inv.hero_class = "sellsword"
+	g.inv.save()

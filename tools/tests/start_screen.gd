@@ -68,5 +68,28 @@ func run() -> void:
 	await wait(0.2)
 	for f: String in FILES:
 		check(not FileAccess.file_exists(f), "%s deleted" % f)
+	for i in 3:
+		await new_hero(i)
 	print("PASS start screen" if not failed else "FAIL start screen")
 	quit(1 if failed else 0)
+
+
+# T169 (bug hunt 1.3): a new hero of each class begins with their own rings, and health and mana full.
+func new_hero(i: int) -> void:
+	g.queue_free()
+	await wait(0.1)
+	for f: String in FILES + ["user://skills.json"]:
+		DirAccess.remove_absolute(f)
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	await wait(0.3)
+	var s: Control = g.show_start_screen()
+	await wait(0.2)
+	s.plaque_buttons[i].pressed.emit()
+	await wait(0.2)
+	s.begin_button.pressed.emit()
+	await wait(0.7)
+	var own: Array = g.skills.ability_ids()
+	check(not own.is_empty() and g.hud.ability_buttons.keys() == own, "%s begins with their own rings: %s, not %s" % [g.inv.hero_class, own, g.hud.ability_buttons.keys()])
+	check(g.hero_hp == g.max_hp() and g.hero_mp == g.max_mp(), "%s begins whole: health %d of %d, mana %d of %d" % [g.inv.hero_class, g.hero_hp, g.max_hp(), g.hero_mp, g.max_mp()])
+	check(g.map_id == "saltmere" and g.player == g.markers["S"], "%s begins on the plaza: %s" % [g.inv.hero_class, g.player])

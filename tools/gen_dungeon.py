@@ -204,8 +204,8 @@ LANDMARKS = {
             "##.......o.o.....#",
             "#.....o%%%o......#",
             "#....o.%%%%......#",
-            "#..c...o%o...a...#",
-            "##..c....o....c..#",
+            "#..a...o%o...a...#",
+            "##..a....o....a..#",
             "##.............N.#",
             "###.............##",
             "####...........###",
@@ -306,9 +306,9 @@ LANDMARKS = {
             "###==..==...==....==..##",
             "###==..==...==....==...#",
             "#........o.......o.....#",
-            "#..U.g..........U......+",
+            "#..U.q..........U......+",
             "#..!.o................o+",
-            "#...g.............o....+",
+            "#...q.............o....+",
             "##....o..........U.....#",
             "####..............######",
             "########################",
@@ -444,7 +444,7 @@ FLOORS = [
         "target": (180, 340), "spawn": (0.006, 0.032), "torch": 0.20,
         # T138: the Warrens' own below the first floor; the Ashen Fox stays first (the Foxes' Hearth's elite)
         "kinds": {"a": ("ashen", 2), "k": ("gnawer", 3)}, "gauntlet": ["gnawer", "ashen"], "gauntlet_n": 8,
-        "up": ("warrens", "v"), "down": ("warrens_3", "u"), "up_name": "Up", "down_name": "Down",
+        "mouth": ("saltmere", "R"), "up": ("warrens", "v"), "down": ("warrens_3", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # T133 floor 3: the warmest floor, ember vents everywhere, more elites
         "id": "warrens_3", "name": "The Cinder Galleries", "look": CINDER_LOOK, "seed": 7401, "elite": 0.12,
@@ -452,7 +452,7 @@ FLOORS = [
         "dead_ends": 6, "dens": 24, "rag": (0.03, 0.03), "vents": 70,
         "target": (180, 340), "spawn": (0.007, 0.035), "torch": 0.25,
         "kinds": {"x": ("cinder_gnawer", 3), "k": ("gnawer", 2)}, "gauntlet": ["cinder_gnawer", "gnawer"], "gauntlet_n": 10,   # T138
-        "up": ("warrens_2", "v"), "down": ("warrens_den", "u"), "up_name": "Up", "down_name": "Down",
+        "mouth": ("saltmere", "R"), "up": ("warrens_2", "v"), "down": ("warrens_den", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # floor 1 of the Hollow Deep: the Barrow Passage (was hand-made); its door is Saltmere's `E`
         "id": "hollow", "name": "The Barrow Passage", "look": HOLLOW_LOOK, "seed": 7001,
@@ -470,7 +470,7 @@ FLOORS = [
         "dead_ends": 12, "dens": 14, "rag": (0.05, 0.05), "vents": 0,
         "target": (180, 340), "spawn": (0.006, 0.030), "torch": 0.17,
         "kinds": {"q": ("chitter", 3), "w": ("barrow", 2)}, "gauntlet": ["chitter", "barrow"], "gauntlet_n": 8,   # T138
-        "up": ("hollow", "v"), "down": ("hollow_3", "u"), "up_name": "Up", "down_name": "Down",
+        "mouth": ("saltmere", "E"), "up": ("hollow", "v"), "down": ("hollow_3", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # floor 3: flooded galleries (`~` water to go round), the darkest, more elites at the way down
         "id": "hollow_3", "name": "The Drowned Crypts", "look": CRYPTS_LOOK, "seed": 7302, "elite": 0.15,
@@ -478,7 +478,7 @@ FLOORS = [
         "loops": 0.35, "dead_ends": 8, "dens": 6, "rag": (0.1, 0.08), "vents": 0, "pools": 6,
         "target": (180, 340), "spawn": (0.007, 0.034), "torch": 0.08,
         "kinds": {"j": ("crawler", 3), "m": ("grubber", 2)}, "gauntlet": ["crawler", "grubber"], "gauntlet_n": 10,   # T138
-        "up": ("hollow_2", "v"), "down": ("hollow_4", "u"), "up_name": "Up", "down_name": "Down",
+        "mouth": ("saltmere", "E"), "up": ("hollow_2", "v"), "down": ("hollow_4", "u"), "up_name": "Up", "down_name": "Down",
     },
     {   # T133 floor 4: flooded galleries under a drowned church, the deepest and darkest
         "id": "hollow_4", "name": "The Sunken Nave", "look": NAVE_LOOK, "seed": 7501, "elite": 0.18,
@@ -486,7 +486,7 @@ FLOORS = [
         "room_h": (9, 13), "loops": 0.4, "dead_ends": 8, "dens": 6, "rag": (0.1, 0.08), "vents": 0, "pools": 110,
         "target": (180, 340), "spawn": (0.007, 0.036), "torch": 0.06,
         "kinds": {"m": ("grubber", 3), "j": ("crawler", 2)}, "gauntlet": ["grubber", "crawler"], "gauntlet_n": 12,   # T138: its toughest leads
-        "up": ("hollow_3", "v"), "down": ("hollow_chamber", "u"), "up_name": "Up", "down_name": "Down",
+        "mouth": ("saltmere", "E"), "up": ("hollow_3", "v"), "down": ("hollow_chamber", "u"), "up_name": "Up", "down_name": "Down",
     },
 ]
 

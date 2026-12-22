@@ -15,7 +15,7 @@ hero buttons under Hero.
 
 **Wave 1 finished.** 11 confirmed, 1 unsure, 0 refuted.
 
-### 1.1 Continue always puts you on Saltmere's plaza, never where you left off. Severity 1
+### 1.1 Continue always puts you on Saltmere's plaza, never where you left off. Severity 1. Fixed 2026-12-22, T169
 
 - **Where:** `main.gd:801-828`, `world.gd:679-680`, `inventory.gd:334-337`, `main.gd:2696-2706`.
 - **Steps:** walk out to the heath or down a dungeon, close the app, open it, tap Continue.
@@ -27,7 +27,7 @@ hero buttons under Hero.
 - **Fix:** a card (the three parts together, with 1.8). It also frees a player caught by 1.2, so fix 1.2 first or with it.
 - **On your phone:** Go → "Floor: Deep Runs", close the game, open it, Continue: you are on the plaza.
 
-### 1.2 Drifting Salt can drop you into closed ground with no way out. Severity 1, rare (about 1 use in 140)
+### 1.2 Drifting Salt can drop you into closed ground with no way out. Severity 1, rare (about 1 use in 140). Fixed 2026-12-22, T169
 
 - **Where:** `main.gd:2638-2643` (`drift_tile`).
 - **Steps:** read a Drifting Salt in Saltmere, with bad luck.
@@ -38,7 +38,7 @@ hero buttons under Hero.
 - **Fix:** small (take only a tile with a path to the plaza).
 - **On your phone:** too rare to wait for. The green land east of the river near 245:28 is the pocket.
 
-### 1.3 A new Ashcaller or Saltbinder starts with the Sellsword's Cleave, and it does nothing. Severity 2
+### 1.3 A new Ashcaller or Saltbinder starts with the Sellsword's Cleave, and it does nothing. Severity 2. Fixed 2026-12-22, T169
 
 - **Where:** `main.gd:823-825`, `skills.gd:24-27`, `start_screen.gd:233-241`, `main.gd:864-872`.
 - **Steps:** New Hero → Start Over (or a first launch), choose Ashcaller or Saltbinder, Begin, tap the skill ring by a foe.
@@ -49,7 +49,7 @@ hero buttons under Hero.
 - **Fix:** small (rebuild the rings and fill health and mana on Begin).
 - **On your phone:** New Hero → Start Over → Ashcaller → Begin, and look at the ring and the two bars. This erases your hero.
 
-### 1.4 Killing a foe while you stand on a stair or exit takes you through it, and the loot is lost. Severity 2
+### 1.4 Killing a foe while you stand on a stair or exit takes you through it, and the loot is lost. Severity 2. Fixed 2026-12-22, T169
 
 - **Where:** `main.gd:2020-2024`, `main.gd:1936-1941`, `main.gd:2590-2592`, `world.gd:676`, `main.gd:2748-2760`.
 - **Steps:** (a) fight a foe while standing on a `<` or `>` stair tile and kill it. (b) Kill Old Ember while standing on
@@ -94,7 +94,7 @@ hero buttons under Hero.
 - **Fix:** small, but it changes how hard and how rewarding the dungeons are, so it is your choice.
 - **On your phone:** Go → "Floor: Deep Runs", kill a pack, wait 4 minutes beside it.
 
-### 1.8 Daylight Salt is refused on every dungeon floor but the first. Severity 3
+### 1.8 Daylight Salt is refused on every dungeon floor but the first. Severity 3. Fixed 2026-12-22, T169
 
 - **Where:** `main.gd:2628`; `"mouth"` stands only at `data/dungeons.gd:12` and `:603`.
 - **Steps:** buy a Daylight Salt from Odric, go below a dungeon's first floor, read it.
@@ -104,7 +104,7 @@ hero buttons under Hero.
 - **Fix:** small, with 1.1 (the same key).
 - **On your phone:** buy one, Go → "Floor: Deep Runs", read it.
 
-### 1.9 A Homeward or Daylight Salt read on the run leaves the view on black ground. Severity 3
+### 1.9 A Homeward or Daylight Salt read on the run leaves the view on black ground. Severity 3. Fixed 2026-12-22, T169
 
 - **Where:** `main.gd:2678-2682`, `main.gd:1886-1894`, `world.gd:672-675`; the boat: `boat.gd:115-121`.
 - **Steps:** in a dungeon, tap far away, read a Homeward Salt while running and keep running for its 2 seconds.
@@ -128,7 +128,7 @@ hero buttons under Hero.
 - **Fix:** small (keep them off door tiles, or let him change places with them).
 - **On your phone:** "Build: Drowned Lord", raise the Captain, go in and out of Saltcooper's Cottage a few times.
 
-### 1.11 Five monsters drawn into two landmark rooms never appear. Severity 3
+### 1.11 Five monsters drawn into two landmark rooms never appear. Severity 3. Fixed 2026-12-22, T169
 
 - **Where:** `data/dungeons.gd`: the Deep Runs' `c` at 127:13, 128:14 and 138:14 (the Foxes' Hearth), the Ossuary's `g` at
   111:102 and 110:104 (the Bone Hall); `world.gd:597` passes over them without a word.
@@ -288,7 +288,7 @@ hero buttons under Hero.
 - **Fix:** small (five loot rows, weighed with `economy.gd`).
 - **On your phone:** a level 15 build and God mode, Go → "Floor: Cinder Galleries", kill a pack: nothing falls.
 
-### 3.2 The Mourners' Walk chest throws an item where you cannot reach it. Severity 2
+### 3.2 The Mourners' Walk chest throws an item where you cannot reach it. Severity 2. Fixed 2026-12-22, T169
 
 - **Where:** `main.gd:2748-2760` (`drop_spots`), `landmarks.gd:93`; the Barrow Passage's tile 95:139 beside the chest at 96:139.
 - **Steps:** in the Barrow Passage, open the chest in the Mourners' Walk, coming from the east as the room leads you.

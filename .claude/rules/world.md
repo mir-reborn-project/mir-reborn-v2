@@ -111,8 +111,9 @@ here, not to CLAUDE.md.
   `PATROL` (the guard yard's gate, T129b, to the gibbet's crossroads) and `POSTS` (inside that gate). Traders (`pedlar`, `carrier`) every 240 s, out and in
   by turns; the yard's two sentries every 360 s, killing within `REACH` 3 of the road. All by a timetable on `world.clock`, so
   a reload puts everyone where they would have got to; `tick` (after `update_npcs`' loop) walks them, undrawn and through
-  anything beyond `AI_SLEEP`; `dress` picks the set. The sentry's set has no walk: he borrows the townsfolk's (`STAND_IN`)
-  until `sprites/sentry` holds a `Run` (T129b). Shots: `tools/tests/t129a_shots.gd`.
+  anything beyond `AI_SLEEP`; `dress` picks the set. A trader more than `STRAY` 3 tiles ahead of his pair's other waits for him
+  (`ahead`). The sentry's set has no walk: he borrows the townsfolk's (`STAND_IN`) until `sprites/sentry` holds a `Run`
+  (its spec, and the pedlar's and carrier's with packs, are in `render_chars.py`; the figure packs wait on itch.io's browser check). Shots: `tools/tests/t129a_shots.gd`.
 
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at

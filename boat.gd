@@ -113,10 +113,10 @@ func landing(near: Vector2i) -> Vector2i:
 
 
 func land(t: Vector2i) -> void:
+	game.stop_step()   # T169: a tap while the screen fades sets him walking
 	game.player = t
 	game.target = t
 	game.draw_grid = Vector2(t)
-	game.moving = false
 	game.attack_target = null
 	game.world.update_sectors(true)
 	game.sound.play("door")

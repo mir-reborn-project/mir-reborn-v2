@@ -30,7 +30,7 @@
 #   " "        void: impassable, nothing drawn.
 #   d          doorway / gateway: walkable, with a timber frame.
 #   *          ember vent (theme glow decal + light).
-#   "mouth"    [map, marker]: a dungeon (underground); Daylight Salt lands there (T69)
+#   "mouth"    [map, marker]: every dungeon map (underground); Daylight Salt lands there (T69), and Continue knows one by it
 #   S          start / respawn point.  R  return point for portals.
 # Any other character is walkable and takes the ground of its neighbours.
 #
@@ -285,6 +285,7 @@ const MAPS := {
 		"name": "Old Ember's Den",
 		"ambience": "cave",
 		"theme": "warrens",
+		"mouth": ["saltmere", "R"],
 		"boss_respawn": 1800,
 		"ambient": Color(0.22, 0.19, 0.22),
 		"respawns": false,
@@ -323,6 +324,7 @@ const MAPS := {
 		"name": "Vael's Chamber",
 		"ambience": "cave",
 		"theme": "hollow",    # T136: the Hollow Deep's own theme (its wall kit, its floors' photos and clutter)
+		"mouth": ["saltmere", "E"],
 		"boss_respawn": 1800,
 		"ambient": Color(0.17, 0.2, 0.25),
 		"respawns": false,

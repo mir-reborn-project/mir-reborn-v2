@@ -238,6 +238,9 @@ func begin() -> void:
 	g.inv.hero_class = id
 	g.inv.hero_gender = gender
 	g.refresh_hero_look()
+	g.hero_hp = g.max_hp()        # T169: set up before a class was chosen, as a Sellsword's
+	g.hero_mp = g.max_mp()
+	g.rebuild_ability_row()
 	g.inv.save()
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)

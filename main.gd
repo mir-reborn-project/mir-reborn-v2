@@ -487,10 +487,16 @@ var light_rect: ColorRect
 var light_mat: ShaderMaterial
 
 var player := Vector2i.ZERO
-var target := Vector2i.ZERO
+var target := Vector2i.ZERO:   # T169: setting it chooses, so a door he then stands on takes him; stand_here() doesn't choose
+	set(v):
+		target = v
+		door_shut = Vector2i(-1, -1)
+var door_shut := Vector2i(-1, -1)   # T169: the tile he stopped on without choosing it: its door leaves him be
 var moving := false
 var step_tw: Tween = null   # T152: the step's tween (start_step), so halt_hero can stop it
+var slide_tw: Tween = null  # T169: a rush's or a blink's
 var draw_grid := Vector2.ZERO
+var behind_start := true   # T169: until the start screen is gone (resume_position)
 var elev = null      # heights on a map with "heights" (elevation.gd; a test, owner request 2026-12-04), else null
 var camera: Camera2D
 var actors: Node2D
@@ -803,7 +809,8 @@ func _ready() -> void:
 	add_child(fx)
 	fx.setup(self)
 	inv.load_save()
-	inv.where = func() -> Array: return [map_id, player]
+	# T169: behind the start screen the hero stands on the plaza, but the save keeps the place it was loaded with
+	inv.where = func() -> Array: return [inv.saved_map, inv.saved_tile] if behind_start else [map_id, player]
 	refresh_hero_look()
 	inv.changed.connect(refresh_hero_look)
 	quests.have = func(id: String) -> int: return inv.count_of(id)
@@ -833,11 +840,14 @@ func _ready() -> void:
 	load_map("saltmere", "S")
 	if get_tree().get_script() == null:   # test scripts run the game without the start screen
 		show_start_screen()
+	else:
+		behind_start = false
 
 
 # The start screen (start_screen.gd): the tree is paused and the world's people and
 # the HUD hidden behind it until a class is chosen. Returns the screen.
 func show_start_screen() -> Control:
+	behind_start = true
 	var hidden: Array = [overlay, fx_layer]
 	for list in [npcs, monsters]:
 		for n: Dictionary in list:
@@ -1166,6 +1176,7 @@ func rebuild_map_lights() -> void:
 func load_map(id: String, at) -> void:
 	strikes_due.clear()   # T141: a power move's later strikes stay behind
 	fx.clear_trail()      # T160
+	stop_step()           # T169: a salt read on the run
 	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
 	world.load_map(id, at)
 	crew.follow(kept)
@@ -1321,7 +1332,7 @@ func update_npcs(delta: float) -> void:
 		if chat_with == n and cheb(pos - player) <= Chatter.TALK_RANGE and chat_ui != null:
 			# tapped: they turn to the hero and answer at once
 			chat_with = null
-			target = player
+			stand_here()
 			var dh: Vector2i = player - pos
 			if dh != Vector2i.ZERO:
 				var turn := dir_name(Vector2i(signi(dh.x), signi(dh.y)))
@@ -1902,14 +1913,28 @@ func start_step(step: Vector2i) -> void:
 	tw.finished.connect(func(): moving = false)
 
 
+# T158, T169: ends the step (or slide) under way: its tween would draw him on toward a tile he is no longer bound for.
+func stop_step() -> void:
+	for tw: Tween in [step_tw, slide_tw]:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	step_tw = null
+	slide_tw = null
+	moving = false
+
+
+# T169: he stops on this tile without having chosen it (a kill, a blink, a visit, a way blocked): a door here stays shut
+# to him until he taps it or steps off and on again (`target` set to it).
+func stand_here() -> void:
+	target = player
+	door_shut = player
+
+
 # T152: the hero stops where he stands: the step's tween killed (else it draws him on toward the step's end tile),
 # no walk, strike, visit or talk carried on. The Captain's pool calls it once the hero has risen (crew.jump).
 func halt_hero() -> void:
-	if step_tw != null and step_tw.is_valid():
-		step_tw.kill()
-	step_tw = null
-	target = player
-	moving = false
+	stop_step()
+	stand_here()
 	attack_target = null
 	attacking = false
 	trade_with = null
@@ -1942,6 +1967,8 @@ func portal_at(at: Vector2) -> Vector2i:
 
 
 func check_portal() -> void:
+	if door_shut == player:   # T169
+		return
 	for p: Dictionary in portals:
 		if p["tile"] == player and (cleared or not p.get("needs_clear", false)):
 			sound.play("door")
@@ -1972,7 +1999,7 @@ func _hero_action() -> void:
 		var m: Dictionary = attack_target
 		if not m["alive"]:
 			attack_target = null
-			target = player
+			stand_here()
 			return
 		var d: Vector2i = m["pos"] - player
 		if cheb(d) <= 1:
@@ -1989,33 +2016,33 @@ func _hero_action() -> void:
 		var tw: Dictionary = trade_with
 		if cheb(tw["pos"] - player) <= TRADE_RANGE:
 			trade_with = null
-			target = player
+			stand_here()
 			open_shop(tw)
 			return
 		target = tw["pos"]
 		var route := path_to(player, target)
 		if route.size() < 2 or not tile_free(route[1]):
 			trade_with = null      # can't get there
-			target = player
+			stand_here()
 			return
 	elif train_with != null:
 		var trw: Dictionary = train_with
 		if cheb(trw["pos"] - player) <= TRADE_RANGE:
 			train_with = null
-			target = player
+			stand_here()
 			open_trainer(trw)
 			return
 		target = trw["pos"]
 		var troute := path_to(player, target)
 		if troute.size() < 2 or not tile_free(troute[1]):
 			train_with = null
-			target = player
+			stand_here()
 			return
 	elif ferry_with != null:
 		var fw: Dictionary = ferry_with
 		if cheb(fw["pos"] - player) <= TRADE_RANGE:
 			ferry_with = null
-			target = player
+			stand_here()
 			var fd: Vector2i = fw["pos"] - player
 			facing = dir_name(Vector2i(signi(fd.x), signi(fd.y)))
 			shop_ui.visible = false
@@ -2027,20 +2054,20 @@ func _hero_action() -> void:
 		var froute := path_to(player, target)
 		if froute.size() < 2 or not tile_free(froute[1]):
 			ferry_with = null
-			target = player
+			stand_here()
 			return
 	elif quest_with != null:
 		var qw: Dictionary = quest_with
 		if cheb(qw["pos"] - player) <= TRADE_RANGE:
 			quest_with = null
-			target = player
+			stand_here()
 			talk_to_giver(qw)
 			return
 		target = qw["pos"]
 		var qroute := path_to(player, target)
 		if qroute.size() < 2 or not tile_free(qroute[1]):
 			quest_with = null
-			target = player
+			stand_here()
 			return
 	pick_up_at(player, false)   # gold is picked up just by walking over it
 	if player == target:
@@ -2052,8 +2079,10 @@ func _hero_action() -> void:
 	var path := path_to(player, target)
 	if path.size() >= 2 and tile_free(path[1]):
 		start_step(path[1] - player)
+	elif path.size() < 2 and attack_target == null:
+		target = player   # as near as he can get to what was tapped: a stair's arch is rock, its tile the nearest to it
 	else:
-		target = player
+		stand_here()
 
 
 # The tint a monster should rest at (elite tint, boss enrage glow).
@@ -2123,7 +2152,7 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 		kill_monster(m)
 		if attack_target == m:
 			attack_target = null
-			target = player
+			stand_here()
 	return dmg   # what was dealt (T124: the stones ride it)
 
 
@@ -2404,22 +2433,21 @@ func rush_to(m: Dictionary) -> void:
 					best = t
 	if best == player:
 		return
+	stop_step()
 	player = best
-	target = player
-	moving = false
+	stand_here()
 	var tw := create_tween()
+	slide_tw = tw
 	tw.tween_property(self, "draw_grid", Vector2(player), 0.15)
 
 
 # Cinder Step (T122): the hero is simply on the new tile (no walk), as a rush slides him there.
 func step_to(t: Vector2i) -> void:
-	if step_tw != null and step_tw.is_valid():   # T158: an earlier step's tween must not draw him on toward its end
-		step_tw.kill()
-	step_tw = null
+	stop_step()   # T158
 	player = t
-	target = player
-	moving = false
+	stand_here()
 	var tw := create_tween()
+	slide_tw = tw
 	tw.tween_property(self, "draw_grid", Vector2(player), 0.12)
 
 
@@ -2487,7 +2515,7 @@ func damage_hero(dmg: int, col: Color) -> void:
 		dead_time = 0.0
 		attacking = false
 		attack_target = null
-		target = player
+		stand_here()
 		anim_time = 0.0
 
 
@@ -2615,7 +2643,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 	m["corpse_t"] = CORPSE_TIME
 	if is_same(attack_target, m):
 		attack_target = null
-		target = player
+		stand_here()
 	if loot:
 		drop_loot(m)
 		quest_event("kill", m["type"])
@@ -2632,6 +2660,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 			sound.play("level_up")
 	if m["boss"]:
 		cleared = true
+		door_shut = player   # T169: the exit may open under him
 		if map_def.has("boss_respawn"):    # T70: the kill time is saved; the chamber stays empty until it is up
 			inv.boss_kills[map_id] = floor_clock()
 			inv.save()
@@ -2660,13 +2689,25 @@ func salt_refusal(id: String) -> String:
 	return ""
 
 
-# A free tile at least SALT_DRIFT_MIN tiles from the hero on this map, or NO_SECTOR.
+# A tile drift_ok passes, or NO_SECTOR.
 func drift_tile() -> Vector2i:
 	for _try in 200:
 		var t := Vector2i(randi_range(0, map_w - 1), randi_range(0, map_h - 1))
-		if (t - player).length() >= SALT_DRIFT_MIN and tile_free(t) and not world.door_tiles.has(t) and not guard_yard.keeps_out(t):
+		if drift_ok(t):
 			return t
 	return world.NO_SECTOR
+
+
+# Whether the Drifting Salt may set him on t: free, SALT_DRIFT_MIN tiles off or more, and (T169) with a way to the plaza.
+func drift_ok(t: Vector2i) -> bool:
+	return (t - player).length() >= SALT_DRIFT_MIN and tile_free(t) and not world.door_tiles.has(t) \
+		and not guard_yard.keeps_out(t) and way_between(t, markers["S"])
+
+
+# T169: whether the ground alone lets him walk from a to b (whoever stands in the way moves on). Searched from a, so a
+# shut-in pocket costs only its own tiles.
+func way_between(a: Vector2i, b: Vector2i) -> bool:
+	return not is_solid(a) and not is_solid(b) and not astar.get_id_path(a, b).is_empty()
 
 
 # Starts reading a salt (the HUD's Salts ring calls this); it works after SALT_CAST seconds. Returns true if begun.
@@ -2707,28 +2748,26 @@ func tick_salt(delta: float) -> void:
 		"day":
 			load_map(map_def["mouth"][0], map_def["mouth"][1])
 		"drift":
-			if step_tw != null and step_tw.is_valid():   # T158
-				step_tw.kill()
-			step_tw = null
+			stop_step()   # T158
 			player = dt
-			target = dt
+			stand_here()
 			draw_grid = Vector2(dt)
-			moving = false
 			attack_target = null
 			world.update_sectors(true)
 
 
-# T69: a save made out of town loads where it was made (a dungeon: at its entrance stair).
+# T69: a save made out of town loads where it was made. T169: in Saltmere on its tile if a way leads from it to the plaza
+# (else the plaza, where he already stands); a dungeon's first floor at its start (its `<` leads straight out), a lower
+# floor or a boss chamber beside its stair up. A room in town (the inn, a house) wakes him on the plaza.
 func resume_position() -> void:
+	behind_start = false
 	var sm: String = inv.saved_map
-	if sm == "" or sm == map_id and inv.saved_tile == player or not (Maps.MAPS.has(sm) or Dungeons.FLOORS.has(sm)):
-		return
-	if (Maps.MAPS[sm] if Maps.MAPS.has(sm) else Dungeons.FLOORS[sm]).has("mouth"):
-		load_map(sm, "<")
-	elif sm == "saltmere" and not (inv.saved_tile.x < 0 or inv.saved_tile.y < 0):
-		var t: Vector2i = inv.saved_tile
-		if t.x < Maps.MAPS[sm]["rows"][0].length() and t.y < Maps.MAPS[sm]["rows"].size():
-			load_map(sm, t)
+	var t: Vector2i = inv.saved_tile
+	var def: Dictionary = Maps.MAPS.get(sm, Dungeons.FLOORS.get(sm, {}))
+	if def.has("mouth"):
+		load_map(sm, "u" if def["portals"]["<"].get("stair", false) else "S")
+	elif sm == "saltmere" and map_id == sm and t != player and way_between(t, markers["S"]):
+		load_map(sm, t)
 
 
 func drop_loot(m: Dictionary) -> void:
@@ -2774,7 +2813,8 @@ func drop_loot(m: Dictionary) -> void:
 		ground_items.append(d)
 
 
-# Free floor tiles near centre, closest first, one item per tile where possible.
+# Free floor tiles near centre, closest first, one item per tile where possible. T169: none on a door's tile, nor where no
+# way leads from the hero (a tile walled in, the barracks' yard without leave).
 func drop_spots(centre: Vector2i, n: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for r in range(0, 4):
@@ -2783,12 +2823,19 @@ func drop_spots(centre: Vector2i, n: int) -> Array[Vector2i]:
 				if out.size() >= n or maxi(absi(dx), absi(dy)) != r:
 					continue
 				var t := centre + Vector2i(dx, dy)
-				if is_solid(t) or t == player or t in out or item_at(t):
+				if t == player or t in out or item_at(t) or not loot_ok(t):
 					continue
 				out.append(t)
 	while out.size() < n:
-		out.append(centre)
+		out.append(centre if loot_ok(centre) else out[0] if not out.is_empty() else player)
 	return out
+
+
+func loot_ok(t: Vector2i) -> bool:
+	for p: Dictionary in portals:
+		if p["tile"] == t:
+			return false
+	return way_between(t, player) and not guard_yard.keeps_out(t)
 
 
 func item_at(t: Vector2i) -> bool:

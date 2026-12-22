@@ -673,7 +673,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 		check_pads()
 
 	game.player = (at as Vector2i) if at is Vector2i else game.markers.get(at, game.markers["S"])
-	game.target = game.player
+	game.stand_here()   # T169: no door takes him where a map sets him down
 	game.draw_grid = Vector2(game.player)
 	game.moving = false
 	game.ground_items.clear()

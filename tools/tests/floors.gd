@@ -180,6 +180,9 @@ func run() -> void:
 	landmarks_placed()
 	floor_kinds()
 	sloped_floors()
+	letters()
+	doors()
+	loot_spots()
 
 # T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
 func generated_floors() -> void:
@@ -541,3 +544,129 @@ func sloped_floors() -> void:
 				pieces += 1
 				lifted += int(r.has("lift"))
 		check(pieces > 0 and lifted == pieces, "%s: every wall piece stands at its floor's height (%d of %d)" % [id, lifted, pieces])
+
+# T169 (1.11): every character of every dungeon map's rows is one its map explains, so nothing drawn there is passed over.
+func letters() -> void:
+	var ids: Array = g.world.Dungeons.FLOORS.keys() + ["warrens_den", "hollow_chamber"]
+	for id: String in ids:
+		var def: Dictionary = g.Maps.MAPS.get(id, g.world.Dungeons.FLOORS.get(id, {}))
+		var known := {" ": true, ".": true, "S": true, "u": true, "v": true, "*": true}
+		for key: String in ["ground", "blocks", "props", "structures", "clutter", "spawns", "portals", "npcs"]:
+			for ch: String in def.get(key, {}):
+				known[ch] = true
+		var odd := {}
+		for y in (def["rows"] as Array).size():
+			for x in String(def["rows"][y]).length():
+				var ch := String(def["rows"][y])[x]
+				if not known.has(ch):
+					odd[ch] = odd.get(ch, []) + ["%d:%d" % [x, y]]
+		check(odd.is_empty(), "%s: no letter nothing explains (%s)" % [id, odd])
+
+func put(t: Vector2i) -> void:
+	g.player = t
+	g.draw_grid = Vector2(t)
+	g.moving = false
+	g.target = t
+
+# The hero's own choices, step by step, without the clock.
+func walk(n := 30) -> void:
+	var id: String = g.map_id
+	for i in n:
+		g.decide_hero_action()
+		if g.map_id != id:
+			return
+		if g.step_tw != null and g.step_tw.is_valid():
+			g.step_tw.kill()
+		g.moving = false
+		g.draw_grid = Vector2(g.player)
+
+func beside(t: Vector2i, r := 1) -> Vector2i:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var n := t + Vector2i(dx, dy)
+			if g.cheb(n - t) == r and g.tile_free(n) and not g.astar.get_id_path(n, t).is_empty():
+				return n
+	return Vector2i(-1, -1)
+
+func kill_on(t: Vector2i) -> void:
+	put(t)
+	var foe: Dictionary = g.spawn_monster("ashen", beside(t), false, false, false, 0.0)
+	g.attack_target = foe
+	g.kill_monster(foe)
+
+# T169 (1.4): a door he did not choose does not take him; one he taps, walks to or steps back onto does.
+func doors() -> void:
+	g.load_map("warrens_2", "u")
+	var up: Vector2i = stair(false)["tile"]
+	kill_on(up)
+	walk(3)
+	check(g.map_id == "warrens_2" and g.player == up, "a kill on a stair leaves him on the floor (%s)" % g.map_id)
+	g.target = up
+	walk(3)
+	check(g.map_id == "warrens", "then the stair chosen takes him up (%s)" % g.map_id)
+	g.load_map("warrens_2", "u")
+	kill_on(up)
+	walk(2)
+	g.target = beside(up)
+	walk(3)
+	g.target = up
+	walk(3)
+	check(g.map_id == "warrens", "or stepping off it and on again (%s)" % g.map_id)
+	g.load_map("warrens_2", "u")
+	put(beside(up, 3))
+	g.step_to(up)
+	walk(3)
+	check(g.map_id == "warrens_2" and g.player == up, "a blink onto a stair leaves him on the floor (%s)" % g.map_id)
+	# a tap on the rock behind the stair (its arch) still walks him in
+	g.load_map("warrens_2", "u")
+	put(beside(up, 3))
+	var arch := up + (Vector2i(0, -1) if g.is_solid(up + Vector2i(0, -1)) else Vector2i(-1, 0))
+	g.tap_world(g.grid_to_screen(Vector2(arch)))
+	check(g.is_solid(arch) and g.target == arch, "the tap is on the rock of the arch (%s, target %s)" % [arch, g.target])
+	walk()
+	check(g.map_id == "warrens", "a tap on the stair's arch walks him in (%s %s)" % [g.map_id, g.player])
+	# the exit a dead boss opens under him
+	g.inv.boss_kills.erase("warrens_den")
+	g.load_map("warrens_den", "u")
+	var out := Vector2i(-1, -1)
+	for p: Dictionary in g.portals:
+		if p.get("needs_clear", false):
+			out = p["tile"]
+	var boss = null
+	for m: Dictionary in g.monsters:
+		if m["boss"]:
+			boss = m
+	put(out)
+	boss["pos"] = beside(out)
+	g.attack_target = boss
+	g.kill_monster(boss)
+	walk(3)
+	check(g.cleared and g.map_id == "warrens_den" and not g.ground_items.is_empty(), "the exit opening under him leaves him by the loot (%s, %d on the ground)" % [g.map_id, g.ground_items.size()])
+	g.target = out
+	walk(3)
+	check(g.map_id == "saltmere", "then the exit chosen takes him out (%s)" % g.map_id)
+	g.inv.boss_kills.erase("warrens_den")
+
+# T169 (1.4, 3.2): loot lies where he can walk to it, and on no door.
+func loot_spots() -> void:
+	g.load_map("warrens_den", "u")
+	for p: Dictionary in g.portals:
+		g.player = beside(p["tile"], 2)
+		check(not p["tile"] in g.drop_spots(p["tile"], 12), "no loot on the door at %s" % p["tile"])
+	g.load_map("hollow", "S")
+	var shut := Vector2i(95, 139)
+	put(Vector2i(97, 138))
+	check(not g.is_solid(shut) and g.astar.get_id_path(shut, g.player).is_empty(), "the tile at %s is walled in" % shut)
+	var spots: Array = g.drop_spots(Vector2i(96, 139), 8)
+	var lost := []
+	for t: Vector2i in spots:
+		if g.astar.get_id_path(t, g.player).is_empty():
+			lost.append(t)
+	check(spots.size() == 8 and lost.is_empty(), "the Mourners' Walk chest lays all 8 where he can go (%s)" % [lost])
+	g.load_map("saltmere", "S")
+	var yard: Dictionary = g.guard_yard.yard
+	lost.clear()
+	for t: Vector2i in g.drop_spots(yard["step"], 20):
+		if g.guard_yard.keeps_out(t):
+			lost.append(t)
+	check(g.guard_yard.shut() and lost.is_empty(), "none in the barracks' yard without leave (%s)" % [lost])

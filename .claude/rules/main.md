@@ -53,3 +53,5 @@ here, not to CLAUDE.md.
 
 - No markers at the entrances (T168): only a `"stair"` or `"needs_clear"` portal draws its mark, name and light
   (`portal_marked`); any other is what is built there, and a tap on it (`portal_at`, from `tap_world`) targets its tile.
+
+- Doors, Continue and loot (T169): setting `target` chooses (a door he then stands on takes him), `stand_here()` stops him without choosing (`door_shut`: a kill, a blink, a visit, a map load), so new code that halts the hero calls `stand_here()`, and one that moves him `stop_step()` first. `behind_start` keeps the saved place until Continue; loot goes only on `loot_ok` tiles, `way_between` asks for a path. Every dungeon map needs `"mouth"`.

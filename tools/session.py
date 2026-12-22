@@ -11,6 +11,7 @@ are bookkeeping, not judgment, are this script, so no session spends calls on th
                                               card's Status, writes the Log row and drafts "Next session";
                                               --side writes a side record and sets the card's Status only
   python3 tools/session.py record --task ...  a session with no card (a tweak, an owner request): a side record
+  python3 tools/session.py tokens             this session's tokens so far (finish and record add them to the row)
   python3 tools/session.py fold               fold side/ records into plan/log.md (finish does it)
   python3 tools/session.py check [--fix]      the queue and every card's header (--fix rewrites the ticks)
   python3 tools/session.py archive <id> ...   finished cards (and --log-before <date> rows) to PLAN_ARCHIVE.md
@@ -18,7 +19,7 @@ are bookkeeping, not judgment, are this script, so no session spends calls on th
 Add --dry-run to finish, record, fold and archive to see what they would write. Python 3 and git only;
 `gh` (if present) lists open pull requests.
 """
-import argparse, datetime, json, os, re, subprocess, sys
+import argparse, datetime, glob, json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARDS = "plan/cards"
@@ -538,6 +539,95 @@ def cmd_fold(a=None, quiet=False):
         remove("side/" + f)
 
 
+# ---------------------------------------------------------------- tokens (owner, 2026-12-22)
+#
+# Read from the transcript Claude Code keeps on the session's own machine. Its format is internal and may
+# change, so nothing here may stop a session being recorded: a transcript it can't read gives no figure.
+# The small side calls (titles, a web page's summary) are in no transcript and are not counted. A restarted
+# container rebuilds the transcript from the online record, perhaps without the reviewers' or what came before
+# a compaction: such a count is a minimum, "≥". The exact figure is the last "result" event's `modelUsage` in
+# the session's online record (`list_events`), never `get_session`'s `usage`, which restarts with the container.
+
+KINDS = ["cache_read_input_tokens", "cache_creation_input_tokens", "input_tokens", "output_tokens"]
+
+
+def transcript():
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    found = glob.glob(os.path.join(base, "projects", "*", sid + ".jsonl")) if sid else []
+    return found[0] if found else None
+
+
+def responses(path):
+    """[(model, [tokens by KINDS])], one a response, in order: a response is written once for each of its
+    blocks, under one message id, so an id counts once."""
+    out = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                m = json.loads(line).get("message")
+                use, mid = m["usage"], m["id"]
+                now = [int(use.get(k) or 0) for k in KINDS]
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+            old = out.get(mid, (None, [0] * len(KINDS)))[1]
+            out[mid] = (m.get("model") or "", [max(x) for x in zip(old, now)])
+    return [r for r in out.values() if any(r[1])]
+
+
+def tokens(path=None):
+    """This session's counts, or None where there is no transcript to read."""
+    path = path or transcript()
+    if not path or not os.path.exists(path):
+        return None
+    own = responses(path)
+    if not own:
+        return None
+    agents = [r for f in glob.glob(os.path.join(path[:-len(".jsonl")], "subagents", "**", "*.jsonl"), recursive=True)
+              for r in responses(f)]
+    models = {}
+    for name, use in own:
+        fam = next((x for x in ("Fable", "Opus", "Sonnet", "Haiku") if x.lower() in name.lower()), "?")
+        models[fam] = models.get(fam, 0) + 1
+    kinds = [sum(x) for x in zip(*(r[1] for r in own + agents))]
+    return {"total": sum(kinds), "new": sum(kinds[1:]), "kinds": kinds, "steps": len(own),
+            "start": sum(own[0][1][:3]), "agents": sum(sum(r[1]) for r in agents),
+            "models": sorted(models, key=lambda x: -models[x]),
+            "least": (os.environ.get("CLAUDE_CODE_WORKER_EPOCH") or "1") != "1"}
+
+
+def tokens_text():
+    """The Log row's half line: "12.3M tokens (0.4M new), 96 steps, Opus, helpers 0.3M"."""
+    try:
+        t = tokens()
+    except Exception as e:                      # a figure is never worth a lost record
+        print("tokens: not counted (%s)" % e)
+        return ""
+    if not t:
+        return ""
+    m = lambda n: "%.1fM" % (n / 1e6)
+    return "%s%s tokens (%s new), %d steps, %s%s" % (
+        "≥" if t["least"] else "", m(t["total"]), m(t["new"]), t["steps"], "+".join(t["models"]),
+        ", helpers %s" % m(t["agents"]) if t["agents"] else "")
+
+
+def calls_cell(calls, budget=""):
+    out = ("~%s" % calls.lstrip("~") if calls else "?") + (" of %s" % budget if calls and re.match(r"\d+$", budget) else "")
+    return "; ".join(x for x in (out, tokens_text()) if x)
+
+
+def cmd_tokens(a):
+    t = tokens(a.transcript)
+    if not t:
+        sys.exit("no transcript to count (this works inside a Claude Code session)")
+    print("%s%s tokens over %d steps (%s)%s" % ("at least " if t["least"] else "", format(t["total"], ","), t["steps"],
+                                                "+".join(t["models"]), ", helpers (reviewers) %s of them" %
+                                                format(t["agents"], ",") if t["agents"] else ""))
+    for name, n in zip(("re-read from cache", "newly cached", "new, not cached", "written"), t["kinds"]):
+        print("  %-20s %14s" % (name, format(n, ",")))
+    print("  %-20s %14s   (what the first step read: the rules, the tools, the message)" % ("at the start", format(t["start"], ",")))
+
+
 def row_for(date, task, status, calls, ci, notes):
     clean = lambda s: (s or "").replace("|", "/").replace("\n", " ").strip()
     return "| %s | %s | %s | %s | %s | %s |" % (date, clean(task), status, clean(calls), clean(ci) or "not read yet",
@@ -619,7 +709,7 @@ def cmd_finish(a):
             gate = next((x.split()[1] for x in q[i:] if x.startswith("GATE")), "?")
         new_status = "STOPPED %s, held for Gate %s: do not start" % (date, gate)
     budget = c.get("Budget")
-    calls = ("~%s" % a.calls.lstrip("~") if a.calls else "?") + (" of %s" % budget if a.calls and re.match(r"\d+$", budget) else "")
+    calls = calls_cell(a.calls, budget)
     task = a.task or "%s%s" % (c.title, " (side card)" if a.side else "")
     notes = " ".join(x for x in (a.reason, a.notes) if x)
     row = row_for(date, task, status, calls, a.ci, notes)
@@ -647,7 +737,7 @@ def cmd_finish(a):
 
 def cmd_record(a):
     date = a.date or today()
-    row = row_for(date, a.task, a.status.upper(), "~%s" % a.calls.lstrip("~") if a.calls else "?", a.ci, a.notes)
+    row = row_for(date, a.task, a.status.upper(), calls_cell(a.calls), a.ci, a.notes)
     side_record(date, a.slug or a.task, row, [norm(t) for t in a.tick], a.parking)
 
 
@@ -724,6 +814,7 @@ def main():
     x = s.add_parser("start"); x.add_argument("id"); x.add_argument("--no-fetch", action="store_true")
     x = s.add_parser("queue"); x.add_argument("--here", action="store_true", help="the working tree, not origin/main")
     x = s.add_parser("new-id"); x.add_argument("--no-fetch", action="store_true")
+    x = s.add_parser("tokens"); x.add_argument("transcript", nargs="?", help="a .jsonl (default: this session's)")
     x = s.add_parser("check"); x.add_argument("--fix", action="store_true")
     x = s.add_parser("fold"); x.add_argument("--dry-run", action="store_true")
     for name in ("finish", "record"):
@@ -749,7 +840,7 @@ def main():
     x.add_argument("--date"); x.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
     DRY = getattr(a, "dry_run", False)
-    {"start": cmd_start, "queue": cmd_queue, "new-id": cmd_new_id, "check": cmd_check, "fold": cmd_fold,
+    {"start": cmd_start, "queue": cmd_queue, "new-id": cmd_new_id, "check": cmd_check, "tokens": cmd_tokens, "fold": cmd_fold,
      "finish": cmd_finish, "record": cmd_record, "archive": cmd_archive}[a.cmd](a)
 
 

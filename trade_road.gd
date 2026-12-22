@@ -183,8 +183,8 @@ func walk(n: Dictionary, delta: float) -> void:
 	if float(r["hold"]) > 0.0:
 		r["hold"] -= delta
 		return
-	if r["i"] >= way.size() - 1:
-		arrive(n)
+	if r["i"] >= way.size() - 1 or (r["ends"] and r["i"] == way.size() - 2 and r["alpha"] <= 0.0):
+		arrive(n)              # (one step short, already unseen, if the hero stands on the last tile)
 		return
 	if not near:
 		(r["round"] as Array).clear()

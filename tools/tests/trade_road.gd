@@ -36,6 +36,7 @@ func _process(delta: float) -> bool:
 	patrol()
 	kills()
 	gives_way()
+	last_tile()
 	indoors()
 	print("PASS trade_road" if fails.is_empty() else "FAIL trade_road: " + ", ".join(fails))
 	quit(0 if fails.is_empty() else 1)
@@ -181,6 +182,15 @@ func gives_way() -> void:
 				step()
 			check(p["pos"] == at, "and stands a moment")
 	check(not hit and p["pos"].y < 178, "round the hero and on up the road (%s)" % p["pos"])
+
+
+# The hero on the pass's last tile: a pair still goes over, and nobody is left there unseen.
+func last_tile() -> void:
+	begin(Road.TRADE_FIRST + 180.0, Routes.TRADE[-1])
+	check(of("pedlar").size() == 1, "a pair is near the pass")
+	while g.world.clock < Road.TRADE_FIRST + 215.0:
+		step()
+	check(of("pedlar").is_empty() and of("carrier").is_empty(), "both go over with the hero in the gap")
 
 
 # The timetable runs while the hero is indoors.

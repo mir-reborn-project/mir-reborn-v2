@@ -19,6 +19,13 @@ It also moves the finished milestone's cards and Log rows to
 Later and the recent Log. It writes no game code. This is the only planned
 use of the top model.
 
+**Tokens** (owner, 2026-12-22). Each Log row since then holds its session's tokens (the "new" ones cost most; the
+rest is the conversation re-read at every step), steps and model. With ten or more such rows, the review asks:
+which kinds of card Sonnet does as well as the top model (CI tries, STOPPED rows), which cards were big enough to
+split, and whether the reviewers' share ("helpers") is worth what they caught. An answer becomes a card's `Model:` or `Budget:`
+or one rule, never a report. "≥" marks a count from a restarted container: at the first gate, check one against
+the session's online record (how: the comment above `KINDS` in `tools/session.py`).
+
 ## v0.1 — the finish line (owner, 2026-11-17; rewritten 2026-11-21)
 
 Finish what exists, at Mir's scale (owner, 2026-11-21: "I want this area to

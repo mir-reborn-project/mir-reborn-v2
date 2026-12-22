@@ -19,7 +19,7 @@ and the mechanical steps became a script):
 | `plan/gates.md` | Gates, the v0.1 box, the slice, the web build, the latest gate's notes | gate reviews, planning |
 | `plan/later.md` | Later, inside v0.1 and v0.2 | gate reviews, planning |
 | `plan/log.md` | the Parking lot and the Log | gate reviews; written by `session.py finish` |
-| `tools/session.py` | `start`, `finish`, `queue`, `new-id`, `fold`, `check`, `archive` (`--help`) | every session |
+| `tools/session.py` | `start`, `finish`, `queue`, `new-id`, `tokens`, `fold`, `check`, `archive` (`--help`) | every session |
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
@@ -152,7 +152,8 @@ another approach. The next gate review will resize the task.
    ticks the queue below from the card files, and prints a draft "Next session". A side session's `--side`
    writes its record `side/<date>-<id>.md` and sets its own card's Status (a card's file is its own, so this
    never conflicts); it never edits this file, `plan/log.md` or `tools/budget.json`. The Log row's notes
-   are one sentence: the detail goes in the commit message and the pull request.
+   are one sentence: the detail goes in the commit message and the pull request. The script adds the session's
+   tokens, steps and model to the row itself; `--ci` says how many tries it took ("CI run 640 green, 1st try").
 2. **CI.** If Godot was not run locally, CI is the only check: after opening
    the pull request (step 4), wait for the CI run on the pushed commit and
    read its pass/fail table before the final message. If it is red, fix it

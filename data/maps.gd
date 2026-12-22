@@ -287,6 +287,7 @@ const MAPS := {
 		"theme": "warrens",
 		"mouth": ["saltmere", "R"],
 		"boss_respawn": 1800,
+		"leash": 18,   # T170: as every floor has
 		"ambient": Color(0.22, 0.19, 0.22),
 		"respawns": false,
 		"default_ground": "floor",
@@ -326,6 +327,7 @@ const MAPS := {
 		"theme": "hollow",    # T136: the Hollow Deep's own theme (its wall kit, its floors' photos and clutter)
 		"mouth": ["saltmere", "E"],
 		"boss_respawn": 1800,
+		"leash": 18,
 		"ambient": Color(0.17, 0.2, 0.25),
 		"respawns": false,
 		"default_ground": "saltflags",

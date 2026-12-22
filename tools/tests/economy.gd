@@ -55,6 +55,30 @@ func tier(map_id: String) -> Array:
 	return [g / types.size(), x / types.size()]
 
 
+# T170: every kind that spawns on any floor or chamber has a loot row.
+func unlooted() -> Array:
+	var out := []
+	var defs: Array = Dungeons.FLOORS.values() + [Maps.MAPS["warrens_den"], Maps.MAPS["hollow_chamber"], Maps.MAPS["saltmere"]]
+	for def: Dictionary in defs:
+		for ch in def["spawns"]:
+			var ty: String = def["spawns"][ch]
+			if not Items.LOOT.has(ty) and not out.has(ty):
+				out.append(ty)
+	return out
+
+
+# T170: a dungeon's tier over every floor of it, not the first alone: [gold, xp].
+func deep_tier(dungeon: String) -> Array:
+	var ids := Dungeons.FLOORS.keys().filter(func(id: String): return id == dungeon or id.begins_with(dungeon + "_"))
+	var g := 0.0
+	var x := 0.0
+	for id: String in ids:
+		var tr := tier(id)
+		g += tr[0]
+		x += tr[1]
+	return [g / ids.size(), x / ids.size()]
+
+
 func quest_gold(giver: String) -> int:
 	var s := 0
 	for q: Dictionary in Quests.CHAINS[giver]["quests"]:
@@ -66,7 +90,20 @@ func _initialize() -> void:
 	print("type            gold/kill   xp/kill")
 	for ty in Monsters.TYPES:
 		print("%-14s %9.1f %9.1f" % [ty, gold_per_kill(ty), xp_per_kill(ty)])
-	var tiers := {"wilds": tier("saltmere"), "warrens": tier("warrens"), "hollow": tier("hollow")}
+	var fails: Array[String] = []
+	var bare := unlooted()
+	if not bare.is_empty():
+		fails.append("no loot row: %s" % [bare])
+	print("-- the first floors --")
+	targets({"wilds": tier("saltmere"), "warrens": tier("warrens"), "hollow": tier("hollow")}, fails)
+	print("-- every floor --")
+	targets({"wilds": tier("saltmere"), "warrens": deep_tier("warrens"), "hollow": deep_tier("hollow")}, fails)
+	print("PASS economy" if fails.is_empty() else "FAIL economy: " + ", ".join(fails))
+	quit(0 if fails.is_empty() else 1)
+
+
+# Prints the gold earned a level and checks the three targets for these tiers.
+func targets(tiers: Dictionary, fails: Array[String]) -> void:
 	# earned[L] = total gold when the hero reaches level L
 	var earned := {1: 0.0}
 	print("level  tier     kills  gold_on_way  gold_total")
@@ -79,7 +116,6 @@ func _initialize() -> void:
 			way += quest_gold(giver)
 			earned[lv] += quest_gold(giver)
 		print("%5d  %-8s %5.1f  %11.1f  %10.1f" % [lv, tn, kills, way, earned[lv]])
-	var fails: Array[String] = []
 	# Target 1: a potion costs 3 to 6 wilds kills
 	var kills_per_potion: float = float(Inventory.buy_price("potion")) / maxf(0.01, tiers["wilds"][0])
 	print("potion = %.1f wilds kills (target 3-6)" % kills_per_potion)
@@ -99,5 +135,3 @@ func _initialize() -> void:
 	print("reset at 10 = %.0f%% of gold earned 9 to 10 (target 5-25%%)" % (share3 * 100.0))
 	if share3 < 0.05 or share3 > 0.25:
 		fails.append("reset price")
-	print("PASS economy" if fails.is_empty() else "FAIL economy: " + ", ".join(fails))
-	quit(0 if fails.is_empty() else 1)

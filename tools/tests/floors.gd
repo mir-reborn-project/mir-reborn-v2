@@ -183,6 +183,8 @@ func run() -> void:
 	letters()
 	doors()
 	loot_spots()
+	put_aside()
+	den_leash()
 
 # T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
 func generated_floors() -> void:
@@ -473,6 +475,7 @@ func landmarks_placed() -> void:
 			check(inside.x >= 0 and not path.is_empty() and g.cheb(path[path.size() - 1] - inside) <= 1, "%s: %s reached from the start (%d steps)" % [id, mk["id"], path.size()])
 			g.player = inside; g.draw_grid = Vector2(inside); g.target = inside
 			g.world.update_sectors(true)
+			g.banner.text = ""     # T170: banners queue; this one is read at once
 			g.landmarks.tick()
 			check(String(g.banner.text).begins_with(mk["name"]), "%s: walking in shows %s" % [id, mk["name"]])
 			for t: Vector2i in g.map_def.get("elite_tiles", []):
@@ -587,6 +590,52 @@ func beside(t: Vector2i, r := 1) -> Vector2i:
 			if g.cheb(n - t) == r and g.tile_free(n) and not g.astar.get_id_path(n, t).is_empty():
 				return n
 	return Vector2i(-1, -1)
+
+# T170 (1.6): a floor remembers the dead its sectors put aside, not only the ones still near the hero.
+func put_aside() -> void:
+	g.floor_memory.clear()
+	g.load_map("warrens_2", "S")
+	var killed: Array[Vector2i] = []
+	var s0: Vector2i = g.player
+	for m: Dictionary in g.monsters:
+		if killed.size() < 4 and m["alive"] and g.cheb(m["home"] - s0) <= 30:
+			killed.append(m["spawn_tile"])
+			g.kill_monster(m, false)
+	put(stair(true)["tile"])
+	g.world.update_sectors(true)
+	var far: bool = g.monsters.filter(func(m: Dictionary): return killed.has(m.get("spawn_tile"))).is_empty()
+	check(killed.size() == 4 and far, "4 kills by the start, put aside from the stair down (%s)" % far)
+	g.load_map("warrens_3", "S")
+	g.load_map("warrens_2", "v")
+	g.load_map("warrens_3", "S")     # and once more, without having walked back to them
+	g.load_map("warrens_2", "v")
+	put(s0)
+	g.world.update_sectors(true)
+	var back: Array = g.monsters.filter(func(m: Dictionary): return killed.has(m.get("spawn_tile")))
+	check(back.size() == 4 and back.all(func(m: Dictionary): return not m["alive"]), "after two trips down the 4 are still dead (%d of %d alive)" % [back.filter(func(m: Dictionary): return m["alive"]).size(), back.size()])
+	g.floor_memory.clear()
+
+# T170 (2.2): Old Ember does not give up beside a hero against her den's east wall.
+func den_leash() -> void:
+	g.inv.boss_kills.clear()
+	g.load_map("warrens_den", "S")
+	var boss: Dictionary = {}
+	for m: Dictionary in g.monsters:
+		if m["boss"]:
+			boss = m
+	for y in range(2, 10):
+		var t := Vector2i(32, y)
+		if g.tile_free(t) and g.tile_free(t + Vector2i(-1, 0)):
+			put(t)
+			boss["pos"] = t + Vector2i(-1, 0)
+			boss["engaged"] = true
+			boss["hp"] = 10
+			break
+	g.god_mode = true
+	g.update_monsters(0.01)
+	check(g.cheb(boss["pos"] - boss["home"]) > 10 and boss["engaged"] and int(boss["hp"]) == 10,
+		"at x = 32 Old Ember fights on, %d from home (hp %d)" % [g.cheb(boss["pos"] - boss["home"]), int(boss["hp"])])
+	g.god_mode = false
 
 func kill_on(t: Vector2i) -> void:
 	put(t)

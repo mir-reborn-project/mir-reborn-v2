@@ -151,6 +151,38 @@ const LOOT := {
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
+	# T170: the lower floors' own kinds (T138): the Warrens' as an Ashen Fox, the Deep's as Barrow Bones
+	"gnawer": [
+		{"chance": 0.8, "gold": [12, 26]},
+		{"chance": 0.2, "item": "potion"},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "rusty_sword"]},
+		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
+		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
+		{"chance": 0.01, "stone": "cut"},
+	],
+	"cinder_gnawer": [
+		{"chance": 0.8, "gold": [16, 32]},
+		{"chance": 0.2, "item": "potion"},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "rusty_sword"]},
+		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
+		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
+		{"chance": 0.01, "stone": "cut"},
+	],
+	"chitter": [
+		{"chance": 0.9, "gold": [40, 60]},
+		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
+		{"chance": 0.005, "stone": "polished"},
+	],
+	"crawler": [
+		{"chance": 0.9, "gold": [45, 65]},
+		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
+		{"chance": 0.005, "stone": "polished"},
+	],
+	"grubber": [
+		{"chance": 0.9, "gold": [50, 70]},
+		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
+		{"chance": 0.005, "stone": "polished"},
+	],
 	"ember": [
 		{"chance": 1.0, "gold": [60, 100]},
 		{"chance": 1.0, "item": "potion"},

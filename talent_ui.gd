@@ -244,7 +244,8 @@ func _tap(slot: String, i: int) -> void:
 		var sid: String = inv.bag[k]
 		if StoneData.kind_of(sid) != "":
 			seen[sid] = int(seen.get(sid, 0)) + inv.count_at(k)
-	var ids: Array = seen.keys()
+	# T170: only the stones this socket takes, else dearer ones it refuses crowd out the one it would
+	var ids: Array = seen.keys().filter(func(sid: String): return sk.why_not_set(slot, i, sid) == "")
 	ids.sort_custom(func(a, b): return int(Items.ITEMS[a]["value"]) > int(Items.ITEMS[b]["value"]))
 	var x := 20
 	for id: String in ids.slice(0, 5):
@@ -257,7 +258,7 @@ func _tap(slot: String, i: int) -> void:
 		b.expand_icon = false
 		x += 128
 	if ids.is_empty():
-		info_label.text += " (No stones in your bag.)"
+		info_label.text += " (No stones in your bag.)" if seen.is_empty() else " (None of your stones fits here.)"
 	if held != "":
 		var t := _button("Take out", Vector2(x, 496), Vector2(110, 56), _take_out)
 		t.reparent(picker, false)

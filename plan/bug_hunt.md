@@ -72,7 +72,7 @@ hero buttons under Hero.
 - **Fix:** small, after your choice: lock the plaques for a saved hero, or allow the change and finish it.
 - **On your phone:** as the steps say; tap the old class before Continue the next time to change back.
 
-### 1.6 A dungeon floor forgets the kills far from where you leave it. Severity 2
+### 1.6 A dungeon floor forgets the kills far from where you leave it. Severity 2. Fixed 2026-12-22, T170
 
 - **Where:** `main.gd:2819-2828`, `world.gd:981-996`, `world.gd:388`.
 - **Steps:** clear the Upper Runs from the entrance to the way down, go down, come straight back up, walk to the entrance.
@@ -149,7 +149,7 @@ hero buttons under Hero.
 
 **Wave 2 finished.** 12 confirmed (13 claims; Shoulder Rush has 1.9's cause and is written there), 0 unsure, 0 refuted.
 
-### 2.1 Cinder Step and Rekindle carry you out, then the hero runs straight back to the foe. Severity 2
+### 2.1 Cinder Step and Rekindle carry you out, then the hero runs straight back to the foe. Severity 2. Fixed 2026-12-22, T170
 
 - **Where:** `main.gd:2389-2397` (`step_to`), called at `main.gd:2179` and `2325`; `main.gd:1945-1961`.
 - **Steps:** as an Ashcaller, tap a foe, fight it, press Cinder Step. Or let a blow kill you with Rekindle learned.
@@ -160,7 +160,7 @@ hero buttons under Hero.
 - **Fix:** small (let go of the foe, as the pool does).
 - **On your phone:** "Build: Battle-mage" at 15, spawn a Barrow Bones, tap it, let him strike once, press Cinder Step.
 
-### 2.2 Old Ember heals to full if you fight her against her den's east wall. Severity 2, narrow
+### 2.2 Old Ember heals to full if you fight her against her den's east wall. Severity 2, narrow. Fixed 2026-12-22, T170
 
 - **Where:** `data/maps.gd:279-311` (the den has no `"leash"`), `main.gd:70`, `main.gd:3095-3101`, `main.gd:2878-2891`.
 - **Steps:** in her den, stand in the last column on the right (x = 32, y 2 to 9) and let her come to you.
@@ -181,7 +181,7 @@ hero buttons under Hero.
 - **Fix:** small for the ranks; what the power move should do is your choice.
 - **On your phone:** "Build: Pyre" at 15 (rank 3): in open ground beside a foe he never lands more than 4 tiles away.
 
-### 2.4 The sailors do not leap when you cast at a foe you have not tapped. Severity 2
+### 2.4 The sailors do not leap when you cast at a foe you have not tapped. Severity 2. Fixed 2026-12-22, T170
 
 - **Where:** `main.gd:2120`, `crew.gd:356-358`.
 - **Steps:** as a Saltbinder with sailors up, stand 5 or 6 tiles from a foe, do not tap it, press Salt Charm or Bitter Mark.
@@ -275,7 +275,7 @@ hero buttons under Hero.
 
 **Wave 3 finished.** 10 confirmed, 3 unsure, 0 refuted.
 
-### 3.1 Five of the dungeons' monster kinds drop nothing, and their elites always drop a rare. Severity 2
+### 3.1 Five of the dungeons' monster kinds drop nothing, and their elites always drop a rare. Severity 2. Fixed 2026-12-22, T170
 
 - **Where:** `data/items.gd:95-165` (the loot table has no row for them), `main.gd:2708-2740`, `stones.gd:236-241`.
 - **Steps:** go below either dungeon's first floor and kill things.
@@ -300,7 +300,7 @@ hero buttons under Hero.
 - **Fix:** small (close that tile, or lay loot only where a path leads; with 1.4).
 - **On your phone:** a level 15 build, God mode, Go → "Hollow Deep start", walk to about 97:138.
 
-### 3.3 With a full bag a quest's item falls at your feet, and the line that says so runs off the screen. Severity 2
+### 3.3 With a full bag a quest's item falls at your feet, and the line that says so runs off the screen. Severity 2. Fixed 2026-12-22, T170
 
 - **Where:** `main.gd:1075-1096`, `main.gd:901-904`, `world.gd:676`.
 - **Steps:** with all 20 bag slots full, finish a quest that gives an item ("The Old Ember" gives the Ring of Mending), tap Complete Quest.
@@ -312,7 +312,7 @@ hero buttons under Hero.
 - **Fix:** small (break the line; keep the quest open until there is room).
 - **On your phone:** fill the bag at Odric (Gold +1000), then complete a quest that gives an item.
 
-### 3.4 The stone picker shows only your five dearest kinds of stone. Severity 2
+### 3.4 The stone picker shows only your five dearest kinds of stone. Severity 2. Fixed 2026-12-22, T170
 
 - **Where:** `talent_ui.gd:242-258` (`ids.slice(0, 5)`).
 - **Steps:** carry six or more different stones, one a rough Hagstone, and tap Iron Skin's socket in Talents.
@@ -324,7 +324,7 @@ hero buttons under Hero.
 - **Fix:** small (show only what fits the socket, or let the list scroll).
 - **On your phone:** no Dev button gives stones; loot six kinds, then Talents → an empty socket.
 
-### 3.5 "Quest complete" never shows for the quests to enter a place or kill a boss. Severity 3
+### 3.5 "Quest complete" never shows for the quests to enter a place or kill a boss. Severity 3. Fixed 2026-12-22, T170
 
 - **Where:** `world.gd:442` then `world.gd:692`; `main.gd:2595-2597` then `main.gd:2612`; `main.gd:669-671`.
 - **Steps:** accept Tolvar's "Cold Lights" and walk into the Hollow Deep; or kill Old Ember with her quest.

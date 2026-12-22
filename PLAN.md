@@ -23,17 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (#302). Its CI run 654 is green; the commits after it only record
-  the session, so the pull request itself shows no check. Gate 17 still waits: two fix cards stand before it, T170 and
-  T171, and neither needs you for a draft. You can play the gate before they are done: start its session with "Gate 17
-  review. The open fix cards go behind it. Read PLAN.md and run the review. Open a pull request when done. My play notes:
-  <owner fills in>".
+- **Before starting:** merge this session's pull request (#303). Its CI run 656 is green; the commit after it only records
+  the session and the budget, so the pull request itself may show no check. Gate 17 still waits: one fix card stands before it, T171, and it needs no draft from you. You can play the gate
+  before it is done: start its session with "Gate 17 review. The open fix cards go behind it. Read PLAN.md and run the
+  review. Open a pull request when done. My play notes: <owner fills in>".
 - **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T170 Loot, quests and fights that keep their word (the lower floors' monsters drop
-  > loot, floors remember their dead, a quest's item is never lost, Cinder Step gets you away). One task, then open a pull
-  > request and stop.
+  > Read PLAN.md and do the next task: T171 Houses you can't walk through (Saltmere's houses are solid, and the foxes come
+  > out of the sea cliff). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -274,6 +272,6 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 Shared rules: [`group_bug_hunt.md`](plan/cards/group_bug_hunt.md)
 
 - [x] **T169** Continue, doors and salts
-- [ ] **T170** Loot, quests and fights that keep their word
+- [x] **T170** Loot, quests and fights that keep their word
 - [ ] **T171** Houses you can't walk through
 - [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura

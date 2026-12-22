@@ -1,7 +1,8 @@
 # T129a: the trade road (trade_road.gd, data/routes.gd): the routes are walkable and out through the rockfall's gap; a
 # pair of traders walks from the warehouse to the pass and the next one comes in; the patrol leaves the north-east gate,
 # turns at the gibbet and is back at its posts; a monster by the road dies to it as it passes, one further off doesn't;
-# a trader goes round the hero, answers a tap, and is further on after the hero has been indoors. Steps the game by hand.
+# a trader goes round the hero, answers a tap, waits for the other of his pair, and is further on after the hero has
+# been indoors. Steps the game by hand.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/trade_road.gd
 extends SceneTree
 const Road := preload("res://trade_road.gd")
@@ -36,6 +37,7 @@ func _process(delta: float) -> bool:
 	patrol()
 	kills()
 	gives_way()
+	together()
 	last_tile()
 	indoors()
 	print("PASS trade_road" if fails.is_empty() else "FAIL trade_road: " + ", ".join(fails))
@@ -182,6 +184,22 @@ func gives_way() -> void:
 				step()
 			check(p["pos"] == at, "and stands a moment")
 	check(not hit and p["pos"].y < 178, "round the hero and on up the road (%s)" % p["pos"])
+
+
+# One of the pair held up for 10 s, as by the hero's talk: the other waits for him, and they walk on together.
+func together() -> void:
+	for late: String in Road.TRADERS:
+		begin(Road.TRADE_FIRST + 40.0, Vector2i(146, 180))
+		var p: Dictionary = of("pedlar")[0]
+		var c: Dictionary = of("carrier")[0]
+		(p if late == "pedlar" else c)["move_t"] = 10.0
+		var from: int = p["road"]["i"]
+		var gap := 0
+		while g.world.clock < Road.TRADE_FIRST + 65.0:
+			step()
+			gap = maxi(gap, g.cheb(p["pos"] - c["pos"]))
+		check(gap <= 5, "the %s held up, the other waits for him (%d tiles at most)" % [late, gap])
+		check(p["road"]["i"] > from + 12 and c["road"]["i"] > from + 9, "and they walk on together")
 
 
 # The hero on the pass's last tile: a pair still goes over, and nobody is left there unseen.

@@ -1171,6 +1171,40 @@ if GAME:
         for k, c in enumerate(mask):
             if c in "#s" and 0 <= ky + k // fw < PH and 0 <= kx + k % fw < PN:
                 rockm[ky + k // fw, kx + k % fw] = True
+    # The seam sweep (owner, 2026-12-22; plan/seam_sweep.md): crag clumps of STRAY tiles or fewer stood as lone cubes, five
+    # of them round the town. Each goes back to the turf round it, and so does its scree where no rock is left within 3
+    # tiles (before T164, which would make that scree mud near water; the heights are laid after this and follow).
+    STRAY, met, strays = 6, set(), []
+    for y in range(PH):
+        for x in range(PN):
+            if big[y][x] != "^" or (x, y) in met:
+                continue
+            clump = [(x, y)]
+            met.add((x, y))
+            for cx, cy in clump:                              # (grows as it goes)
+                for t in [(cx + a, cy + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]:
+                    if 0 <= t[0] < PN and 0 <= t[1] < PH and t not in met and big[t[1]][t[0]] == "^":
+                        met.add(t)
+                        clump.append(t)
+            if len(clump) <= STRAY:
+                strays.append(clump)
+    bare = {c for clump in strays for c in clump}
+    for x, y in bare:
+        big[y][x], rockm[y, x] = "$", False
+    rock_d = GEO.dist_to(rockm, 3)
+    bare = {(x + a, y + b) for x, y in bare for a in range(-4, 5) for b in range(-4, 5) if 0 <= x + a < PN and 0 <= y + b < PH
+            and big[y + b][x + a] == "$" and rock_d[y + b, x + a] > 3}
+    while bare:                                               # from its rim inward
+        ring = {(x, y): [big[y + b][x + a] for a in (-1, 0, 1) for b in (-1, 0, 1) if 0 <= x + a < PN and 0 <= y + b < PH
+                         and big[y + b][x + a] in ".%-*_"] for x, y in bare}
+        done = {c: max(".%-*_", key=r.count) for c, r in ring.items() if r}
+        if not done:
+            break
+        for (x, y), c in done.items():
+            big[y][x] = c
+        bare -= set(done)
+    print("seam sweep: %d stray crag clumps (%d tiles) taken out" % (len(strays), sum(map(len, strays))))
+
     def t164_relay(water_too):
         """The re-lay; water_too: bars into a river (before the heights; not after them)."""
         okt_ = lambda x, y: 0 <= x < PN and 0 <= y < PH

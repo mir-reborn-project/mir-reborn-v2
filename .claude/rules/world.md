@@ -68,7 +68,8 @@ here, not to CLAUDE.md.
   facing away would fold over the ground behind it and break the y-sort (`tools/gym_hills.py` enforces both). Maps without
   `"heights"` are unchanged.
   T161: a raised tile's near edge (+x, +y) at the map's edge or a block gets a skirt (`world.gd` `skirt`, in the chunk's mesh)
-  down to 0 m past the edge, to the block's own height inside (to 0 m it would hang over the ground past the block); the
+  down to 0 m past the edge, to where the block is drawn inside (`piece_lift`; to the block tile's own height it left a black
+  gap over the block, 2026-12-22; to 0 m it would hang over the ground past the block); the
   vertex colour's alpha tells `ground.gdshader` a skirt (1: `face_layer`'s photo, `rock_side`, upright, `elevation.gd`
   `face_shade`) or how steep (0-0.5, `steep`: from `STEEP_LO` 0.7 to `STEEP_HI` 1.3 m a tile the photo turns to one laid flat
   on the screen, its rows wandering by two slow sine waves: laid by the land's height it zig-zagged with each tile's step, and
@@ -148,6 +149,8 @@ here, not to CLAUDE.md.
   cliffs, hedges), large damp/dry patches, anti-tiling second placement. Planks
   are "rigid" (straight edges). Water is transparent there and drawn below,
   including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
+  Where the wander lands in planks or under a block it finds no ground (black holes until 2026-12-22): under half a
+  ground found, the straight lookup is used.
   Up to 12 ground types per map (T62: three weight textures `weights0`–`weights2`, `SPLAT_MAX` 12; `gym_grounds12` shows all twelve), all in one `Texture2DArray` (`grounds`, RGBA8
   384 px layers built in `build_splat`; per-ground numbers in `mat_info`): one
   sampler per ground broke phone browsers' WebGL limits (black ground on itch.io).

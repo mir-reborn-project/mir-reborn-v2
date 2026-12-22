@@ -1,26 +1,26 @@
 {
- "card": "T129a",
- "run": 640,
+ "card": "T129b",
+ "run": 646,
  "date": "2026-12-22",
  "areas": {
   "town plaza": {
-   "calls": 250,
-   "tex": 58.0
+   "calls": 252,
+   "tex": 59.0
   },
   "forest": {
-   "calls": 179,
-   "tex": 56.0
+   "calls": 161,
+   "tex": 59.0
   },
   "shore": {
-   "calls": 200,
-   "tex": 57.0
+   "calls": 199,
+   "tex": 58.0
   },
   "heath": {
-   "calls": 145,
+   "calls": 151,
    "tex": 36.0
   },
   "barrows": {
-   "calls": 161,
+   "calls": 170,
    "tex": 36.0
   },
   "warrens": {
@@ -28,8 +28,8 @@
    "tex": 30.0
   },
   "deep runs": {
-   "calls": 229,
-   "tex": 31.0
+   "calls": 226,
+   "tex": 30.0
   },
   "cinder galleries": {
    "calls": 143,
@@ -37,14 +37,14 @@
   },
   "hollow": {
    "calls": 284,
-   "tex": 27.0
+   "tex": 26.0
   },
   "drowned crypts": {
-   "calls": 173,
+   "calls": 170,
    "tex": 27.0
   },
   "sunken nave": {
-   "calls": 180,
+   "calls": 179,
    "tex": 27.0
   },
   "vael chamber": {
@@ -53,24 +53,17 @@
   },
   "night plaza": {
    "calls": 231,
-   "tex": 59.0
+   "tex": 60.0
   },
   "inn": {
    "calls": 202,
    "tex": 31.0
   }
  },
- "logic": 1.2,
- "load": 556.3,
+ "logic": 1.1,
+ "load": 549.1,
  "web": 138,
  "history": [
-  {
-   "card": "T139b",
-   "run": 499,
-   "date": "2026-12-14",
-   "calls": 270,
-   "tex": 85.0
-  },
   {
    "card": "T132",
    "run": 502,
@@ -273,6 +266,13 @@
    "date": "2026-12-22",
    "calls": 310,
    "tex": 59.0
+  },
+  {
+   "card": "T129b",
+   "run": 646,
+   "date": "2026-12-22",
+   "calls": 310,
+   "tex": 60.0
   }
  ]
 }

@@ -23,8 +23,8 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that pull request #298 (T129c, leave to enter) has a green CI check, then merge it (never
-  merge a red one). To try it: walk up to the yard's gate outside the north-east gate and the sentry turns you back. Hand
+- **Before starting:** merge T129c's record pull request (the Log row, the budget and this note only, so it has no CI
+  check; the game itself went in with #298). To try it: walk up to the yard's gate outside the north-east gate and the sentry turns you back. Hand
   in Warden Hale's last quest (Old Ember) and you can walk in to Captain Hesketh, who pays for pelts from foxes killed
   near the inland road; a save that already finished that quest walks straight in. The pelt icons are placeholders. Still
   open from T168: the town's houses are not solid (say "fix the walkable houses" for a fix session).

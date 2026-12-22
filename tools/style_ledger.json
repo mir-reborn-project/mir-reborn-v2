@@ -725,6 +725,12 @@
   "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
   "verdict": "PASS"
  },
+ "tiles/saltmere/bld_kit_barracks.png": {
+  "date": "2026-12-22",
+  "hash": "eb2ffb830e33",
+  "note": "T129b: art lead PASS on draft 2; owner: Yes, finish it",
+  "verdict": "PASS"
+ },
  "tiles/saltmere/bld_kit_chandler.png": {
   "date": "2026-12-03",
   "hash": "eb9191fc6d8c",
@@ -947,6 +953,12 @@
   "note": "rules 1,2,5: the board's No hedge: flat green stamped with hex dots; a bare green box, square lid, nothing over the lip",
   "verdict": "REVISE"
  },
+ "tiles/saltmere/prop_armsrack.png": {
+  "date": "2026-12-22",
+  "hash": "4bdd07420176",
+  "note": "T129b: art lead PASS on draft 2; owner: Yes, finish it",
+  "verdict": "PASS"
+ },
  "tiles/saltmere/prop_bar1x2.png": {
   "date": "2026-12-06",
   "hash": "8f16dd5765c3",
@@ -1121,6 +1133,12 @@
   "note": "T116: art lead REVISE on draft 1 (fixed in draft 2, no second review); owner on draft 2: \"Redder clay\", \"Move the wheel towards the front corner of the same wall, out of the shadow\"; on draft 3: \"Yes, render the full set\"",
   "verdict": "HELD"
  },
+ "tiles/saltmere/prop_pell.png": {
+  "date": "2026-12-22",
+  "hash": "e5176641f857",
+  "note": "T129b: art lead PASS on draft 2; owner: Yes, finish it",
+  "verdict": "PASS"
+ },
  "tiles/saltmere/prop_piano1x2.png": {
   "date": "2026-12-06",
   "hash": "7e759c3a3b1e",
@@ -1221,6 +1239,12 @@
   "date": "2026-12-03",
   "hash": "077a9be040a3",
   "note": "art lead, T102 full review",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/prop_trough.png": {
+  "date": "2026-12-22",
+  "hash": "5ce236a71f06",
+  "note": "T129b: art lead PASS on draft 2; owner: Yes, finish it",
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_wallshelf.png": {

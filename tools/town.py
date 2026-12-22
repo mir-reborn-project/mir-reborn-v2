@@ -34,6 +34,7 @@ PIECES = {
     "chandler": (7, 8, 2, True, "X", "x", 12), "ropewalker": (7, 8, 2, True, "X", "x", 12),
     "townhouse": (7, 8, 3, False, "X", "x", 12), "townhouse_l": (7, 8, 2, True, "X", "x", 12),
     "gull": (7, 9, 3, False, "I", "i", 12), "smithy": (7, 7, None, False, "O", None, 8),
+    "barracks": (10, 5, 5, False, "B", "w", 9),           # T129b
     "lighthouse": (6, 6, 2, False, "L", "L", 38),        # T100b: its door (69, 81) a portal into its storey
 }
 
@@ -56,6 +57,8 @@ BUILDINGS = [
     ("The lighthouse", "lighthouse", (67, 76), ("lighthouse", "8"),
      "T100: on the island out at sea, its door over the stair's landing, ~24.5 m; its strip up-screen falls on the sea"
      " and Saltcooper's south-west corner, nowhere near a route"),
+    ("The barracks", "barracks", (44, 10), None, "T129b: along the top of its yard outside the wall, its long wall, door and "
+     "shields on the drill yard; what its strip hides is its own back fence and the meadow"),
 ]
 INN_RETURN = "K"            # the inn's return tile: one south of its step
 SOUTH = 24                  # T100: rows of sea the province grew south (gen_world.py adds them under the town's 80)
@@ -123,6 +126,52 @@ GATES = [((22, 22), (24, 22), "north gate: the road inland, where it leaves the 
          ((4, 52), (4, 54), "west gate: the lane to the west, past Chandler's door"),
          ((67, 51), (67, 53), "east gate: the coast road east, on to the east wood's road (town x 80)")]
 EAST_ROAD = (63, 51, 79, 53)      # the coast road east from the road north to the map's east wood (x0, y0, x1, y1)
+
+# ---- T129b: the barracks' yard (owner: "in its own fenced-off area abutting the town"): outside the wall, against the
+# rampart west of the road north, fenced with the rampart's own pieces (its west and north sides, a watch platform at
+# each corner, the ditch outside; the east side, along the road, the east wall's pieces with the ditch toward the camera),
+# the hall across its top, the drill yard open below it. Its fourth side is the town's rampart (y 22), which hides the
+# yard's last two rows from the camera, so nothing stands there. 14 x 13 inside (the card's 14 x 10 and those rows, and
+# the clear strip behind the hall). Its one gate on the road, toward the north-east gate.
+YARD = (42, 8, 57, 22)            # the fence's lines: west, north, east; south the rampart's
+YARD_WN = ((42, 20), ["rampart_y2", "rampart_y4", "rampart_y2", "rampart_y4", "rampart_corner_in", "rampart_x4", "rampart_x2",
+                      "rampart_x4", "rampart_x2", "rampart_corner_out"])
+YARD_E = ((57, 20), ["rampart_ey2", "rampart_gate_ey", "rampart_ey4"])
+YARD_GATE = [(57, 15), (57, 16), (57, 17)]
+# its ground from (43, 9): trodden earth where the guard drills, stands and waters its horses, grass where nobody walks
+YARD_ROWS = ["..............",
+             "...........,..",       # (the hall over x 44-53, y 10-14)
+             "...........,,.",
+             "...........,,.",
+             "...........,,.",
+             "...........,,,",
+             "..,,,,,,,,,,,,",
+             ".,,,,,,,,,,,,,",
+             "..,,,,,,,,,,,,",
+             "..,,,,,,,,,,,.",
+             ".,,,,,,,,,,,..",
+             "...,,,,,.,,...",
+             "......,,......"]
+YARD_APRON = [(58, 15, 60, 17), (59, 14, 60, 18)]            # from the gate to the road north
+YARD_PROPS = [
+    ((48, 19), ")", "the weapons rack between the pells, out from the hall and the fence, so its spears stand against bare ground"),
+    ((51, 15), "k", "casks by the door"), ((53, 15), "Y", "a bench against the wall past them"),
+    ((44, 18), "[", "a pell (the tile picks the one with the shield)"), ((52, 18), "[", "the other, across the yard"),
+    ((54, 12), "`", "the trough along the hall's gable end, handy for the gate"),
+    ((43, 14), "A", "the hall's firewood, at its far end"),
+    # weeds and fallen stones along the fence's foot, where no boot goes: over the ditch's cut ends by the gate and the
+    # straight lip of the bank, at no even step (the Joiner)
+    ((58, 19), "b", "over the ditch's end south of the gate (the sentry stands by its north end)"),
+    ((59, 11), "b", "on the ditch's lip"), ((59, 9), "r", "stones off the bank"),
+    ((49, 21), "b", "the foot of the rampart's bank, inside the yard"), ((44, 20), "r", "the same"),
+    ((46, 24), "b", "the bank's lip on the town's side"), ((51, 24), "r", "the same"), ((53, 24), "b", "the same"),
+]
+YARD_PEOPLE = [((58, 14), "G", "the sentry at the yard's gate, close by its north post, off the way out")]
+YARD_POSTS = [(55, 14), (55, 18)]    # where the patrol's two stand between patrols, inside the gate by its posts, off the
+YARD_MUSTER = (55, 16)               # way out; and where they fall in (gen_world.py writes both into data/routes.gd)
+# The road between the two north gates ran along the rampart here (y 19-21): it goes round the yard now, on up to the road
+# north. Its middle, r 1.3 (town tiles).
+YARD_ROAD = [(24, 20), (29, 19.5), (34, 15.5), (37, 9), (41, 4), (48, 2.5), (61, 2.5)]
 
 # ---- T93c: the headland and the lighthouse; T100 (Gate 13b: "on an actual peninsula headland possibly island with
 # causeway"; the owner over T100's draft, tools/mockups/peninsula_draft.png: the island, not the peninsula): a rock off
@@ -206,6 +255,7 @@ HEDGE_CORNERS = [((16, 25), "hedge_corner_ne"), ((16, 34), "hedge_corner_se"), (
                  ((23, 34), "hedge_corner_sw"), ((23, 35), "hedge_corner_nw"), ((30, 35), "hedge_corner_ne"),
                  ((30, 42), "hedge_corner_se"), ((23, 42), "hedge_corner_sw")]      # (frames: the corner's tile)
 ROCKS = {}                        # filled by stamp(): footprint top-left tile -> piece id (the map's "rocks" table)
+KEEP_M = []                       # T129b: the old map's monster marks (x, y, char) under the barracks' yard and its road, likewise
 KEEP_Z = []                       # the east shore's drowned marks under the point (gen_world.py keeps their spawn list)
 
 
@@ -327,6 +377,48 @@ def body_tiles(piece, x0, y0):
     return out
 
 
+def lay_yard(T, feet):
+    """T129b: the barracks' yard: its ground, the road round it, its fence, props and people (the hall is in BUILDINGS)."""
+    x0, y0, x1, y1 = YARD
+    marks = {(x, y): T[y][x] for y in range(22) for x in range(len(T[0])) if T[y][x] in "fgas"}
+    for y in range(17, 22):                   # the old road along the rampart, from past the north gate to the road north
+        for x in range(27, 60):
+            if T[y][x] == ",":
+                T[y][x] = "."
+    for y in range(y0 - 2, y1):               # nothing standing in it, or within two tiles of its fence
+        for x in range(x0 - 2, x1 + 3):
+            if T[y][x] in "TPj^br":
+                T[y][x] = "."
+    for (ax, ay), (bx, by) in zip(YARD_ROAD, YARD_ROAD[1:]):
+        n = int(max(abs(bx - ax), abs(by - ay)) * 3) + 1
+        for i in range(n + 1):
+            px, py = ax + (bx - ax) * i / n, ay + (by - ay) * i / n
+            for y in range(max(0, int(py) - 2), int(py) + 3):
+                for x in range(int(px) - 2, int(px) + 3):
+                    if (x - px) ** 2 + (y - py) ** 2 <= 1.7 and T[y][x] not in "DFERC":     # (the old map's cave, which
+                        T[y][x] = ","                                                       # gen_world.py turns to road)
+    for r, row in enumerate(YARD_ROWS):
+        for k, c in enumerate(row):
+            T[y0 + 1 + r][x0 + 1 + k] = c
+    for ax, ay, bx, by in YARD_APRON:
+        for y in range(ay, by + 1):
+            for x in range(ax, bx + 1):
+                T[y][x] = ","
+    for pid, (fx, fy) in RR.chain(*YARD_WN) + RR.chain(*YARD_E):
+        w, d, mask, ox, oy = feet[pid]
+        ROCKS[(fx + ox, fy + oy)] = pid
+        for k, c in enumerate(mask):
+            x, y = fx + ox + k % w, fy + oy + k // w
+            if c != ".":
+                assert T[y][x] in ".,", (pid, (x, y), T[y][x])
+                assert (c == "o") == ((x, y) in YARD_GATE), (pid, (x, y), c)
+                T[y][x] = "|" if c == "#" else "d"
+    for (x, y), c, _why in YARD_PROPS + YARD_PEOPLE:
+        assert T[y][x] in ".,", ("the yard's", c, "on", T[y][x], (x, y))
+        T[y][x] = c
+    KEEP_M[:] = [(x, y, c) for (x, y), c in marks.items() if T[y][x] != c]
+
+
 def stamp(T):
     """Lay the town over T (80 rows of lists, today's map). Returns (BLD, KIT): BLD the buildings as dicts (name,
     piece, box, door, step, interior), KIT {(x0, y0): piece} in the town's coordinates."""
@@ -423,7 +515,8 @@ def stamp(T):
         for (x, y), c in cells.items():
             assert T[y][x] in ".,=", (pid, (x, y), c, T[y][x])
             put(x, y, ("|" if pid in feet else "h") if c == "#" else ",")     # '|' solid by the "rocks" table; a
-    BLD, KIT = [], {}                                                         # gap's tiles trodden earth
+    lay_yard(T, feet)                                                         # gap's tiles trodden earth
+    BLD, KIT = [], {}
     for name, piece, (x0, y0), interior, why in BUILDINGS:
         w, d, door, ell, body, dch, h = PIECES[piece]
         for (x, y), c in body_tiles(piece, x0, y0).items():

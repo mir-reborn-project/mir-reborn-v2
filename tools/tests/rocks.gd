@@ -182,7 +182,7 @@ func check_rampart() -> void:     # T98 (after check_quay, with Saltmere loaded)
 			check(path.size() > 0 and path.size() <= 8 and mid in path,
 				"%s: through the gate %s from outside to inside (%d steps)" % [id, mid, path.size()])
 	check(seen.size() == RAMPART.size(), "the rampart's pieces all placed (%s)" % [seen.keys()])
-	check(gates == 4, "four gates in the rampart (%d)" % gates)
+	check(gates == 5, "the rampart's four gates and the guard yard's (T129b) (%d)" % gates)
 	var left := 0
 	for r: String in g.map_def["rows"]:
 		left += r.count("W")

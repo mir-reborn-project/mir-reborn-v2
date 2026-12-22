@@ -152,3 +152,14 @@ here, not to CLAUDE.md.
 - Room walls (T167): each as thick as what it is built of, `data/interiors.gd` `WALLS` (cottages 0.2 m, townhouses 0.25,
   warehouses 0.3, lath partitions 0.12, the lighthouse's foot 1.5 of `stone_side`) and `maps.gd` for the Tarred Gull
   (0.28); the light room's glazing 0.15. A new room asks the same of its walls.
+
+- The barracks and its yard (T129b, `tools/town.py` `YARD`, `lay_yard`): outside the wall, against the north rampart west of
+  the road north, fenced with the rampart's own pieces (`YARD_WN`, `YARD_E`), one gate (57, 15-17) on the road. The hall is
+  the kit one-off `barracks` (`render_buildings.py --kit barracks`, preset `village_hall`, 10x5 at (44, 10), no interior):
+  a hall lying across the screen, its long wall to the sun (`side_door`: the ridge along x, the door in the long wall),
+  `bays` its posts in tiles off any even beat, `shields` round shields on the wall, `louvre` a smoke louvre on the ridge.
+  Its props are `render_props3d.py`'s `@pell` (2: with a shield, hacked), `@armsrack`, `@trough` (`[`, `)`, `` ` ``): a pell's cuts are
+  booleans with the `MANIFOLD` solver (`EXACT` lost the whole post at the fourth cut). `YARD_ROAD` takes the road between
+  the north gates round the yard; monster marks the yard covers keep their list (`KEEP_M`) and the four lists on the site
+  are moved by hand in `gen_world.py` after every random draw, so no other list re-rolls. A stone on a ditch tile floats:
+  only bushes go there. Shots: `tools/tests/t129b_shots.gd`; `town_view.gd` checks the drill yard and the gate.

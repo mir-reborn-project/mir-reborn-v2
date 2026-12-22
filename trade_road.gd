@@ -1,6 +1,6 @@
 extends RefCounted
 # T129a: who walks the trade road (data/routes.gd, on a map with "trade_road"): pairs of traders between the Harbour
-# Warehouse and the rockfall pass, and the two sentries of the north-east gate, who walk out to the gibbet's crossroads
+# Warehouse and the rockfall pass, and two sentries of the guard yard (T129b), who walk out to the gibbet's crossroads
 # and back and kill what comes near the road. Everyone goes by one timetable on world.clock, so a pair that was half-way
 # up the valley when the hero went indoors is further on when he comes out (on_load). main.update_npcs draws them and
 # fights for the sentries; tick() walks them after it. Beyond main's AI_SLEEP they walk on undrawn, through anything.
@@ -15,7 +15,7 @@ const WALK_FPS := 12.0         # the walk clip at that pace
 const LAG := 2                 # tiles the second of a pair walks behind the first
 const TURN_WAIT := 6.0         # s the patrol stands at the crossroads before it turns back
 const FADE := 1.2              # s to come out of the warehouse, or to go in or over the pass
-const REACH := 3               # tiles from the road a patrol kills at (at the gate: main.SENTRY_RANGE)
+const REACH := 3               # tiles from the road a patrol kills at (at his post: main.SENTRY_RANGE)
 const GIVE_WAY := 0.4          # s a walker waits for whoever is in his way before he goes round
 const LOOK := 8                # tiles further on he may rejoin the road at
 const TRADERS := ["pedlar", "carrier"]

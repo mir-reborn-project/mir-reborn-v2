@@ -145,9 +145,9 @@ func foe(at: Vector2i) -> Dictionary:
 	return g.spawn_monster("fox", at)
 
 
-# On the straight north of the gate (x 150), the hero looking on from the verge.
+# On the straight north of the guard yard (x 150), the hero looking on from the verge.
 func kills() -> void:
-	begin(Road.PATROL_FIRST - 0.5, Vector2i(145, 184))
+	begin(Road.PATROL_FIRST - 0.5, Vector2i(146, 180))
 	var by := foe(Vector2i(152, 184))
 	var off := foe(Vector2i(155, 186))
 	var walked := false

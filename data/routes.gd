@@ -14,13 +14,14 @@ const TRADE: Array[Vector2i] = [
 	Vector2i(146, 20), Vector2i(145, 19), Vector2i(145, 18), Vector2i(144, 17), Vector2i(144, 16), Vector2i(143, 15), Vector2i(143, 14), Vector2i(131, 2),
 	Vector2i(131, 0),
 ]
-# from the road outside the north-east gate to the gibbet's crossroads (the way out; they come back along it)
+# from the barracks' yard, out of its gate and up the road north to the gibbet's crossroads (they come back along it)
 const PATROL: Array[Vector2i] = [
-	Vector2i(150, 194), Vector2i(150, 174), Vector2i(158, 166), Vector2i(159, 166), Vector2i(163, 162), Vector2i(164, 162), Vector2i(171, 155), Vector2i(171, 150),
-	Vector2i(170, 149), Vector2i(170, 147), Vector2i(169, 146), Vector2i(169, 143), Vector2i(168, 142), Vector2i(168, 140), Vector2i(167, 139), Vector2i(167, 136),
-	Vector2i(165, 134), Vector2i(165, 131), Vector2i(164, 130), Vector2i(164, 129), Vector2i(162, 127), Vector2i(162, 126), Vector2i(160, 124), Vector2i(160, 121),
+	Vector2i(143, 192), Vector2i(146, 192), Vector2i(150, 188), Vector2i(150, 174), Vector2i(158, 166), Vector2i(159, 166), Vector2i(163, 162), Vector2i(164, 162),
+	Vector2i(171, 155), Vector2i(171, 150), Vector2i(170, 149), Vector2i(170, 147), Vector2i(169, 146), Vector2i(169, 143), Vector2i(168, 142), Vector2i(168, 140),
+	Vector2i(167, 139), Vector2i(167, 136), Vector2i(165, 134), Vector2i(165, 131), Vector2i(164, 130), Vector2i(164, 129), Vector2i(162, 127), Vector2i(162, 126),
+	Vector2i(160, 124), Vector2i(160, 121),
 ]
-# where the patrol's two sentries stand between patrols, one each side of the road
+# where the patrol's two sentries stand between patrols, inside the yard's gate, one each side of the way out
 const POSTS: Array[Vector2i] = [
-	Vector2i(148, 196), Vector2i(152, 193),
+	Vector2i(143, 190), Vector2i(143, 194),
 ]

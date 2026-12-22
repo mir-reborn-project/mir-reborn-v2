@@ -145,7 +145,9 @@ CHARS = {
                          ("Male_Ranger_Legs", (0.5, 0.45, 0.4)), ("Male_Ranger_Feet_Boots", (0.35, 0.3, 0.27)),
                          ("Male_Ranger_Acc_Pauldron", (0.62, 0.62, 0.66))],
                "tex": HERO_TEX, "hair": [], "gear": ["helmet"]},
-        "mute": (0.8, 0.9), "anims": {k: ANIMS_ARMED[k] for k in ("Idle", "Attack")}, "weapon": "bronze",
+        # T129b: his "Run" is the townsfolk's walk: he only ever walks (the patrol, trade_road.gd)
+        "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_ARMED["Idle"], "Run": ANIMS_CIVIL["Run"], "Attack": ANIMS_ARMED["Attack"]},
+        "weapon": "bronze",
     },
     "warden": {      # Warden Hale: older, a long coat over the sentry's armour, a grey beard
         "ue": {"parts": [("Male_Ranger_Body", (0.36, 0.38, 0.5)), ("Male_Ranger_Arms", (0.5, 0.5, 0.55)),
@@ -197,6 +199,9 @@ CHARS = {
         "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_CIVIL["Idle"], "Attack": ANIMS_CIVIL["Attack"]},
     },
 }
+# T129b: the traders on the road inland (T129a) under Odric's pack: the townsfolk's and the farmer's own figures
+for _n, _of, _gear in (("pedlar", "townsfolk", ["pack"]), ("carrier", "farmer", ["strawhat", "pack"])):
+    CHARS[_n] = dict(CHARS[_of], ue=dict(CHARS[_of]["ue"], gear=_gear))
 
 
 # ---- T75: the hero's looks, made in code. One set per class, gender and armour look:

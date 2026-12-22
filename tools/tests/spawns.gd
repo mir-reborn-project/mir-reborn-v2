@@ -51,6 +51,17 @@ func _process(delta: float) -> bool:
 				if (Vector2(l["at"] - gt)).length() < 12.0 + float(l["r"]):
 					near += 1
 		check(gates.size() > 0 and near == 0, "no list within 12 tiles of a town gate (%d gates, %d too near)" % [gates.size(), near])
+		# T171: the real lists' monsters all stand on open ground
+		g.load_map("saltmere", "S")
+		var listed := 0
+		var stuck: Array = []
+		for sector: Dictionary in g.world.sectors.values():
+			for sp: Dictionary in sector["spawns"]:
+				if sp.has("list"):
+					listed += 1
+					if g.is_solid(sp["tile"]):
+						stuck.append(sp["tile"])
+		check(listed >= 300 and stuck.is_empty(), "%d listed monsters, %d on a solid tile %s" % [listed, stuck.size(), stuck.slice(0, 5)])
 		# a made-up list of 8 in a province-sized map
 		var def: Dictionary = Maps.MAPS["saltmere"].duplicate()
 		at = (Spawns.LISTS["saltmere"][0]["at"] as Vector2i)

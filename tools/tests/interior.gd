@@ -59,9 +59,48 @@ func _process(delta: float) -> bool:
 	var lh_ok := lighthouse_checks()
 	print("PASS interior lighthouse" if lh_ok else "FAIL interior lighthouse")
 	all_ok = all_ok and lh_ok
+	var solid_ok := house_checks()
+	print("PASS interior solid houses" if solid_ok else "FAIL interior solid houses")
+	all_ok = all_ok and solid_ok
 	print("PASS interior template" if all_ok else "FAIL interior template")
 	quit(0 if all_ok else 1)
 	return false
+
+
+# T171: no tile of any Saltmere building is walkable; every door but the island's (lighthouse_checks) is reached from the
+# plaza and walks in; a save made inside a house's walls stands him beside it.
+func house_checks() -> bool:
+	g.load_map("saltmere", "S")
+	var defs: Dictionary = g.map_def["buildings"]
+	var inside: Array[Vector2i] = []
+	var walkable := 0
+	for y in g.map_h:
+		for x in g.map_w:
+			if defs.has(g.world.map_chars[y * g.map_w + x]):
+				inside.append(Vector2i(x, y))
+				if not g.is_solid(inside[-1]):
+					walkable += 1
+	print("building tiles %d, walkable %d" % [inside.size(), walkable])
+	var doors: Array = g.portals.filter(func(p): return p["to"] == "inn" or (Interiors.LIST.has(p["to"]) and not Interiors.LIST[p["to"]].get("island", false)))
+	var shut: Array = []
+	for p: Dictionary in doors:
+		g.load_map("saltmere", "S")
+		var path: Array = g.path_to(g.player, p["tile"])
+		var reached: bool = not path.is_empty() and path[-1] == p["tile"]
+		g.player = p["tile"]
+		g.check_portal()
+		if not reached or g.map_id != p["to"]:
+			shut.append(p["to"])
+	print("doors reached from the plaza and walked in: %d of %d %s" % [doors.size() - shut.size(), doors.size(), shut])
+	g.load_map("saltmere", "S")
+	var house: Vector2i = Interiors.LIST["cottage_west"]["step"] + Vector2i(0, -2)
+	g.inv.saved_map = "saltmere"
+	g.inv.saved_tile = house
+	g.resume_position()
+	var beside: bool = defs.has(g.world.map_chars[house.y * g.map_w + house.x]) and not defs.has(g.world.map_chars[g.player.y * g.map_w + g.player.x]) \
+		and not g.is_solid(g.player) and g.cheb(g.player - house) <= 4
+	print("a save inside a house at %s wakes him at %s: %s" % [house, g.player, beside])
+	return inside.size() > 0 and walkable == 0 and doors.size() > 5 and shut.is_empty() and beside
 
 
 # T27: every Interiors.LIST door: Saltmere portal at its step, the map loads, floor = footprint,

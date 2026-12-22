@@ -4,6 +4,9 @@ Bugs a player would hit in the game as it was on `origin/main` at `ef02dad`. **E
 not reproduced:** nobody ran the game. Nothing was fixed. Each was claimed by one reader, then traced from the
 player's action to the fault by a second reader who tried to disprove it, then looked up in the code a third time.
 
+**In all: 33 confirmed, 4 unsure, 0 refuted, in three waves, all finished.** The checkers threw out no claim whole, though they
+corrected many details, so take "confirmed" as "two readers and a third look agree", not as proof: play each one before a fix.
+
 Severity: **1** loses progress, crashes or traps the player; **2** a wrong result in a fight, gold or a quest; **3** a
 visible annoyance. "Small" is a few lines; "a card" needs a session of its own. The Dev menu's places are under Go, its
 hero buttons under Hero.
@@ -180,7 +183,7 @@ hero buttons under Hero.
 
 ### 2.4 The sailors do not leap when you cast at a foe you have not tapped. Severity 2
 
-- **Where:** `main.gd:2120`, `crew.gd:363-364`.
+- **Where:** `main.gd:2120`, `crew.gd:356-358`.
 - **Steps:** as a Saltbinder with sailors up, stand 5 or 6 tiles from a foe, do not tap it, press Salt Charm or Bitter Mark.
 - **Cause:** the crew are handed the spell's hit in place of the monster and see nothing alive. If you did tap a foe that is out of
   the spell's reach, they leap at that one while the spell strikes another. The panel's text: "a foe you strike or cast at".
@@ -267,3 +270,136 @@ hero buttons under Hero.
 - **Test:** none.
 - **Fix:** small (on a Reset, give him the 40 s he would have had).
 - **On your phone:** "Build: Drowned Lord", Gold +100, raise him, Talents → Reset, wait a minute.
+
+## Wave 3: shops, loot, quests and training; touch, screen and effects
+
+**Wave 3 finished.** 10 confirmed, 3 unsure, 0 refuted.
+
+### 3.1 Five of the dungeons' monster kinds drop nothing, and their elites always drop a rare. Severity 2
+
+- **Where:** `data/items.gd:95-165` (the loot table has no row for them), `main.gd:2708-2740`, `stones.gd:236-241`.
+- **Steps:** go below either dungeon's first floor and kill things.
+- **Cause:** T138's new kinds (Gnawer, Cinder Gnawer, Chitter, Crawler, Grubber) never got loot rows. A plain kill gives no gold,
+  potion or stone: 73 of the 121 monsters placed in the Deep Runs, 81 of 110 in the Ossuary, and every one of them in the Cinder
+  Galleries (145), the Drowned Crypts (79) and the Sunken Nave (103). With no row to measure from, an elite's extra comes out
+  at the top grade each time: Den Mother's Fang, the Emberhide Vest or the Cinder Ring, Old Ember's own drops, about 17 in one
+  pass of the Galleries. SKILLS.md gives every floor its stones; T19 fixed this same gap for the Hollow Deep's first kinds.
+- **Test:** `economy.gd` judges the first floors only.
+- **Fix:** small (five loot rows, weighed with `economy.gd`).
+- **On your phone:** a level 15 build and God mode, Go → "Floor: Cinder Galleries", kill a pack: nothing falls.
+
+### 3.2 The Mourners' Walk chest throws an item where you cannot reach it. Severity 2
+
+- **Where:** `main.gd:2748-2760` (`drop_spots`), `landmarks.gd:93`; the Barrow Passage's tile 95:139 beside the chest at 96:139.
+- **Steps:** in the Barrow Passage, open the chest in the Mourners' Walk, coming from the east as the room leads you.
+- **Cause:** loot is laid on any open tile round the chest without asking whether you can get there, and 95:139 is shut in by walls,
+  the chest and a set piece. From the usual side it is always the magic item that lands there; from the south-east it is the third
+  drop. You see its name and cannot pick it up. By the second reader's sums Cinder Step can, rarely, put an Ashcaller on that tile too,
+  with no way to walk out.
+- **Test:** `floors.gd` counts the drops only.
+- **Fix:** small (close that tile, or lay loot only where a path leads; with 1.4).
+- **On your phone:** a level 15 build, God mode, Go → "Hollow Deep start", walk to about 97:138.
+
+### 3.3 With a full bag a quest's item falls at your feet, and the line that says so runs off the screen. Severity 2
+
+- **Where:** `main.gd:1075-1096`, `main.gd:901-904`, `world.gd:676`.
+- **Steps:** with all 20 bag slots full, finish a quest that gives an item ("The Old Ember" gives the Ring of Mending), tap Complete Quest.
+- **Cause:** the quest is paid and the item is laid on the ground. The banner is one long line that starts at the left edge and runs
+  off the right, so its end, "item dropped (bag full)", is never on the screen, and the quest window covers its start. The item's small
+  name at your feet is the only sign. It is gone at the next door, and the quest cannot be done again. With room in the bag you only
+  miss the line that names the reward.
+- **Test:** none.
+- **Fix:** small (break the line; keep the quest open until there is room).
+- **On your phone:** fill the bag at Odric (Gold +1000), then complete a quest that gives an item.
+
+### 3.4 The stone picker shows only your five dearest kinds of stone. Severity 2
+
+- **Where:** `talent_ui.gd:242-258` (`ids.slice(0, 5)`).
+- **Steps:** carry six or more different stones, one a rough Hagstone, and tap Iron Skin's socket in Talents.
+- **Cause:** the list is cut at five before anything asks what the socket takes. Iron Skin, Ash Ward, Brine Mend and Cinder Step take
+  only a Hagstone, so all five on offer can be refused while the Hagstone in your bag is not shown. There are 18 kinds and grades, and a
+  run finds 15 to 25 stones.
+- **Way round:** sell, drop or set the others first.
+- **Test:** `stones.gd` sets stones without the panel.
+- **Fix:** small (show only what fits the socket, or let the list scroll).
+- **On your phone:** no Dev button gives stones; loot six kinds, then Talents → an empty socket.
+
+### 3.5 "Quest complete" never shows for the quests to enter a place or kill a boss. Severity 3
+
+- **Where:** `world.gd:442` then `world.gd:692`; `main.gd:2595-2597` then `main.gd:2612`; `main.gd:669-671`.
+- **Steps:** accept Tolvar's "Cold Lights" and walk into the Hollow Deep; or kill Old Ember with her quest.
+- **Cause:** the banner holds one text, and the map's name or "has fallen!" replaces it before it is drawn. That is 4 of the 6 quests. The
+  small quest line does change, but it follows one giver at a time, so with Hale's quest open nothing says Tolvar's is done.
+- **Test:** none.
+- **Fix:** small (show one banner after the other; with 3.3's).
+- **On your phone:** Go → "Tolvar", accept, Go → "Hollow Deep start": only the place's name shows.
+
+### 3.6 Tap a quest giver, then Odric or a trainer: the shop opens and the hero walks off to the quest giver. Severity 3
+
+- **Where:** `main.gd:1817-1838` (`tap_world` lets go of the others, not of the quest giver), `main.gd:2006-2013`.
+- **Steps:** tap Tolvar or Warden Hale and, while the hero walks, tap Odric.
+- **Cause:** the first tap is never cancelled. When the shop opens the hero turns to the quest giver, and the shop shuts 4 steps later.
+  Tapping Odric again on the way does the same; tapping the ground first clears it.
+- **Test:** none.
+- **Fix:** small (one line).
+- **On your phone:** Go → "Saltmere start", tap Tolvar, then Odric.
+
+### 3.7 Marsh Rot's green cloud stays in the world for good. Severity 3
+
+- **Where:** `fx.gd:1592-1609`; `world.gd:387-450` clears the monsters, not the cloud.
+- **Steps:** as a Saltbinder with Marsh Rot, charm a foe by a stair and take the stair within 4 seconds. Or die just after a charm.
+- **Cause:** the cloud is only taken away while its monster still exists. It then hangs at the same spot on every map until the game
+  is closed. The other statuses' effects clear themselves.
+- **Test:** `fx.gd` never changes map with it on.
+- **Fix:** small.
+- **On your phone:** "Build: Blight", Go → "Warrens start", spawn a foe, charm it, at once Go → "Floor: Deep Runs", then back.
+
+### 3.8 Some panels open on top of each other. Severity 3
+
+- **Where:** `main.gd:972-1006` (Talents, Map, Bag), `main.gd:1988-1998` (the boat), `main.gd:1027-1072` and `1104-1113` (shop, trainer, quest).
+- **Steps:** (a) tap the boatman, and at his offer tap BAG: the offer lies over the bag's worn items until "Not now". (b) Tap SALTS, tap a
+  salt once, tap BAG: the salt's description floats over the bag. (c) Tap Odric from afar, then MAP while walking: the shop opens on
+  top of the map.
+- **Cause:** each panel keeps its own list of what to close, and the boat, the salts and the map are missing from some.
+- **Test:** none.
+- **Fix:** small (one "close them all" for every panel).
+- **On your phone:** (b) works anywhere with one salt.
+
+### 3.9 With a full bag, junk dropped to make room is picked straight back up. Severity 3
+
+- **Where:** `main.gd:2778-2798` (newest first), `main.gd:967-969`.
+- **Steps:** with a full bag stand on an item, drop some junk there, step off and back on.
+- **Cause:** the junk is the newest thing on the tile, so it takes the slot you made, and the item says "Bag full" again.
+- **Way round:** drop the junk on another tile.
+- **Test:** none.
+- **Fix:** small (oldest first).
+- **On your phone:** fill the bag at Odric, then follow the steps on any gear a monster drops.
+
+### 3.10 The bag's Equip button is lit for a stone and does nothing. Severity 3
+
+- **Where:** `inventory_ui.gd:178-180`, `inventory.gd:274-276`.
+- **Steps:** tap a stone in the bag, tap Equip.
+- **Cause:** a stone goes into a ring in the Talents panel, not on the hero, but the button is lit for everything in the bag. Nothing
+  there says where a stone goes or what it does.
+- **Test:** none.
+- **Fix:** small (put the button out and say "set it in Talents").
+- **On your phone:** as the steps say.
+
+### Unsure
+
+All three hang on how the Godot engine itself behaves, which is not in this repository. One look on your phone settles each.
+
+- **Two thumbs at once:** a tap on a potion or a ring while another finger is still on the glass may be lost (`hud.gd`'s rings are plain
+  buttons fed by a mouse made from the first finger; `main.gd:1812`). Missing: the engine's code; the second reader is sure of its
+  documentation. To see: hold a finger on the ground and tap the potion with another.
+- **Android's Back:** in the APK, Back may close the whole game even with a panel open (nothing in the game handles it; Escape on a
+  keyboard closes the panels, `main.gd:1805-1811`). Missing: the engine's own setting, which its documentation says quits. To see: in
+  the APK, open the Bag and press Back.
+- **A phone wider than 16:9:** the interface may sit in the left 80% of the screen, with a bare strip on the right (`project.godot`
+  does not say how to fill a wide screen). The second reader leans to "no": black bars at the sides, and all is well. To see: are the
+  skill rings at the picture's right edge?
+
+### Not counted
+
+- Odric's Mana Tonic and three salts are blank boxes in his shop with only a price (`shop_ui.gd:231`; `items/` has no picture for them):
+  missing art, not a bug. T69's row in the archive already says so of the salts; the tonic is written down nowhere.

@@ -4,7 +4,8 @@ the land can be cut to fit them later. Not game art: no file here is loaded by t
 
     pip install bpy
     python3 tools/render_bridges.py --out <dir> [--draft] [ids]     # one picture and one side view each
-    python3 tools/render_bridges.py --out <dir> --sheet             # tools/mockups/bridges.jpg from them
+    python3 tools/render_bridges.py --out <dir> --sheet             # tools/mockups/bridges.jpg from them (needs all eight)
+    python3 tools/render_bridges.py --sites                         # today's land at each bridge's spot against what it needs
 
 Each concept is a piece of real land built from its row in BRIDGES (rim to rim, the water's width and where it runs, the
 rim's height over the water) with the bridge standing on it, seen by the game's camera under the game's sun at real size
@@ -49,13 +50,13 @@ BRIDGES = {
                     scale=1.4, wall="bank", aim=(0.2, 1.2), kind="Wide river", at="the coast road over the Salt (171, 228)"),
     "threearch": dict(name="Three-arch road bridge", axis="x", rim=16, water=13, off=0, depth=2.2, bed=1.2, deck=3,
                       size=(1420, 930), scale=1.15, wall="bank", aim=(0.2, 1.6), kind="Tidal river",
-                      at="the Salt's last reach, below the coast road (171, 238)"),
+                      at="the Salt just below the coast road (171, 232)"),
     "mended": dict(name="Broken arch, mended", axis="x", rim=8, water=3, off=-1.6, depth=5.5, bed=0.5, deck=2, size=(1120, 860),
                    scale=1.45, wall="cliff", aim=(-0.2, 3.6), kind="Ravine", at="the Oak Brook through the Downs' scarp (87, 130)"),
     "rope": dict(name="Rope bridge", axis="y", rim=12, water=4, off=-2.9, depth=9, bed=0.8, deck=2, size=(1330, 1080), scale=1.2,
                  wall="cliff", aim=(-0.6, 5.4), kind="Gorge", at="the Salt's gorge below the pass (146, 51)"),
     "viaduct": dict(name="Great stone bridge", axis="x", rim=16, water=5, off=-4.2, depth=12, bed=1.0, deck=3, size=(1560, 1290),
-                    scale=1.05, wall="cliff", aim=(-0.6, 6.6), kind="Deep gorge", at="the trade road over the gorge's head (141, 34)"),
+                    scale=1.05, wall="cliff", aim=(-0.6, 6.6), kind="Deep gorge", at="the Hollow track over the Salt, at the gorge's head (141, 33)"),
 }
 smooth, waves, wsum = rr.smooth, rr.waves, rr.wsum
 UP = np.array([0, 0, 1.0])
@@ -1118,7 +1119,7 @@ def render(bid, out, draft):
     from polyhaven import photo, CACHE
     for k, v in dict(OUT=rb.OUT, ELEV=rb.ELEV, PX_PER_M=rb.PX_PER_M, TILE_M=rb.TILE_M, CACHE=CACHE, photo=photo, props3d=props3d).items():
         setattr(rr, k, v)
-    photo(rr.ROCK); photo(rr.WOOD_TEX, kind="nor_gl")
+    photo(rr.ROCK); photo(rr.ROCK, kind="nor_gl"); photo(rr.WOOD_TEX, kind="nor_gl")
     rr.build_library("land"); rr.PDIMS.update(rr.build_plants())
     Site.disp = staticmethod(rr.sampler(photo(rr.ROCK, kind="Displacement")))
     site = Site(bid, 1.5 if draft else 1.0)
@@ -1276,8 +1277,59 @@ def render(bid, out, draft):
     print(bid, "done", flush=True)
 
 
+def sites():
+    """Print what data/world_saltmere.gd holds at each bridge's spot beside what the bridge needs, and today's plank crossings
+    (no Blender). Measured across the river's own line (province_base.py's RIVERS): the wet tiles, then the land's rise over
+    the water at the bridge's rim and 12 tiles out, up-screen and down-screen of it. A bridge runs across its river: TURN
+    where the river there runs along the bridge as drawn (its `axis`), so it must be rendered with the other axis."""
+    import province_base as pb
+    src = open(os.path.join(ROOT, "data", "world_saltmere.gd")).read()
+
+    def rows(name):
+        i = src.index("const %s := [" % name)
+        return [x.replace('\\\\', '\\').replace('\\"', '"') for x in re.findall(r'"((?:[^"\\]|\\.)*)"', src[i:src.index("\n]", i)])]
+    al = re.search(r'const ALPHA := "([^"]+)"', open(os.path.join(ROOT, "elevation.gd")).read()).group(1)
+    G = np.array([list(x) for x in rows("ROWS")])
+    H = np.array([[al.index(x[2 * i]) * 64 + al.index(x[2 * i + 1]) for i in range(len(x) // 2)] for x in rows("HEIGHTS")]) / 100
+    lines = {k: pb.resample(pb.chaikin(v["pts"], 2), 0.5)[0] for k, v in pb.RIVERS.items()}
+    print("%-10s %-10s %-9s | needs: rim water drop | today: water  rise at the rims  12 tiles out (far, near; m)" % ("bridge", "tile", "river"))
+    for bid, b in BRIDGES.items():
+        x, y = (int(v) for v in re.search(r"\((\d+), (\d+)\)", b["at"]).groups())
+        key = min(lines, key=lambda k: np.hypot(*(lines[k] - (x, y)).T).min())
+        L = lines[key]
+        i = int(np.argmin(np.hypot(*(L - (x, y)).T)))
+        t = L[min(i + 6, len(L) - 1)] - L[max(i - 6, 0)]
+        n = np.array([-t[1], t[0]]) / np.hypot(*t)
+        n = n if n.sum() > 0 else -n                                            # toward the camera: + is the near side
+        at = lambda a, d: a[tuple(np.clip(np.round((L[i] + n * d)[::-1]).astype(int), 0, np.array(a.shape) - 1))]
+        d = [0.0, 0.0]                                                          # the run of wet tiles through the river's line
+        for k, sg in enumerate((-1, 1)):
+            while d[k] < 12 and at(G, sg * (d[k] + 0.25)) in "~+":
+                d[k] += 0.25
+        rise = [at(H, sg * q) - at(H, 0) for q in (b["rim"] / 2, 12) for sg in (-1, 1)]
+        sea = [w for w, sg in (("far", -1), ("near", 1)) if any(at(G, sg * q) in "~" for q in np.arange(d[sg > 0] + 0.5, b["rim"] / 2 + 3, 0.5))]
+        flag = ("  TURN" if (abs(t[0]) > abs(t[1])) != (b["axis"] == "y") else "") + "".join("  WATER BEHIND the %s bank" % w for w in sea)
+        print("%-10s (%d, %d) %-9s |        %3g %5g %4.1f | %12.1f  %4.1f, %4.1f       %4.1f, %4.1f%s" % (bid, x, y, key, b["rim"], b["water"], b["depth"], sum(d), *rise, flag))
+    left = {(x, y) for y, x in zip(*np.where(G == "+"))}
+    print("today's planks ('+'):")
+    while left:
+        grp, todo = [], [left.pop()]
+        while todo:
+            x, y = todo.pop()
+            grp.append((x, y))
+            for q in [(x + a, y + c) for a in (-1, 0, 1) for c in (-1, 0, 1)]:
+                if q in left:
+                    left.remove(q)
+                    todo.append(q)
+        g = np.array(grp)
+        print("  (%d, %d)-(%d, %d), %d tiles" % (*g.min(0), *g.max(0), len(g)))
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "--sites" in args:
+        sites()
+        sys.exit()
     out = args[args.index("--out") + 1]
     ids = [a for a in args if a in BRIDGES] or list(BRIDGES)
     os.makedirs(out, exist_ok=True)

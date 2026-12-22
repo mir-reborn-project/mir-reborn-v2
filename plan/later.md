@@ -157,6 +157,11 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   the tall faces, soft dark patches from `elevation.gd`'s shade on steep
   ground (a softer floor than 0.3 changes `gym_hills` too); rendered
   shadows fall on flat ground; the rock kit sits on flat pads only.
+- Bridges and waterways (owner request, 2026-12-22): eight bridge concepts with their sizes (`tools/mockups/bridges.jpg`), drawn
+  so rivers and gorges can be shaped to fit. **Any card that touches a river, a bank, a gorge or a crossing names
+  `.claude/rules/bridges.md` in its `Read:` line.** To decide at a gate: which bridges, and whether any comes into v0.1. The
+  brook, burn and river ones need little more than a local width; the ravine and gorge ones need new relief and a near-rim
+  edge piece.
 - A coastal road (owner, after Gate 6): the world follows a road along
   the coast, zone to zone (separate maps joined by edge portals, as the
   dungeons are, so phone memory stays flat). A larger, more built-up

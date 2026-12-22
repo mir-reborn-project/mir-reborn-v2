@@ -24,6 +24,7 @@ here; a new system gets a new rule file with `paths:` (a rule file without `path
 | `world.md` | `world.gd` and sectors, the province, `data/maps.gd`, spawn lists, the minimap, sun shadows, structures, decals, the ground, water and lighting shaders, `elevation.gd` |
 | `town.md` | the owner's town plan in full, the town kit, stored scales, the inn (pianist, tavern), Odric, the harbour, the island and lighthouse, the boat, the mill (T116) |
 | `rock_kit.md` | `render_rocks.py`: the rock kit (T93b–T108), the quay wall, the rampart, hedges, worn timber and stone |
+| `bridges.md` | bridges and waterways: the eight bridge concepts and their sizes, the rules they set for rivers and gorges, `--sites` |
 | `dungeons.md` | the owner's dungeon notes in full, `gen_dungeon.py`'s floors, the wall kit and its laying, each floor's look, landmark rooms, the dungeons' pieces (T107–T107d) |
 | `characters.md` | the dungeons' monsters (T138), every set at 2x (T149), the Blender character gotchas (rigs, hair, blades) |
 | `fx.md` | the owner's effects note in full, `fx.gd` and `render_fx.py` (T117–T119, T126, T127), the power colour |

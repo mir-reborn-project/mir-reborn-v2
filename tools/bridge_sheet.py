@@ -185,15 +185,15 @@ def wrap(d, text, f, width):
     return out + [line]
 
 
-NOTES = {                                    # what it is; what the map holds at that spot today (measured on data/world_saltmere.gd)
+NOTES = {                                    # what it is; what the map holds at that spot today (`render_bridges.py --sites`)
     "clapper": ("Unhewn slabs, one whole and the rest split, on stacked piers. No rail.", "1 tile of water, banks 0.2 m"),
-    "logs": ("Three trees in their bark, a deck of split logs, pole rails.", "3 tiles of water, banks level with it"),
-    "packhorse": ("One humped arch, low parapets: the crown stands 1.3 m over the banks.", "4.5 tiles of water, banks 0.2 m"),
+    "logs": ("Three trees in their bark, a deck of split logs, pole rails.", "2.5 tiles of water, banks level with it"),
+    "packhorse": ("One humped arch, low parapets: the crown stands 1.3 m over the banks.", "4 tiles of water, banks 0.2 m"),
     "trestle": ("A cart-wide timber road on five rows of piles.", "6 tiles of water, banks level with it"),
-    "threearch": ("Cart-wide stone on two piers with pointed noses to the stream.", "10 tiles of water, banks 0.5 m at most"),
+    "threearch": ("Cart-wide stone on two piers with pointed noses to the stream.", "6 tiles of water, banks 0.6 m at most"),
     "mended": ("The crown fell into the stream; logs and rope carry the way over.", "2 tiles of water, banks under 1 m"),
-    "rope": ("Planks on rope between two pairs of posts, sagging 1.2 m.", "2 tiles of water, 5 to 10 m of rise, but 12 tiles back"),
-    "viaduct": ("Two arches on one tall pier, wide enough for carts.", "3 tiles of water, 4 to 5 m of rise, but 12 tiles back"),
+    "rope": ("Planks on rope between two pairs of posts, sagging 1.2 m.", "2 tiles of water, 5 to 10 m of rise 12 tiles back; turn the bridge to cross"),
+    "viaduct": ("Two arches on one tall pier, wide enough for carts.", "3 tiles of water, 2 to 3 m of rise at the rims"),
 }
 
 

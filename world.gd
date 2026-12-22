@@ -691,6 +691,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.title_label.text = "Mir Reborn %s  —  %s" % [game.VERSION, game.map_def["name"]]
 	game.show_banner(game.map_def["name"])
 	game.spawn_wildlife()
+	game.trade_road.on_load()    # T129a
 	game.outside.on_load(id)     # T128
 	game.outside.on_load(id)     # T128
 

@@ -63,6 +63,7 @@
 #                   decals on the ground where it meets next_to, "share" a tile at the edge thinning to none "reach" out.
 #   "start_view"    tile the camera looks at while the start screen is up (Saltmere: the
 #                   north-east wood); without it the view sits on screen (0, 0)
+#   "trade_road"    T129a: true: traders and a patrol walk the routes of data/routes.gd (trade_road.gd)
 #   "wildlife"      {NPC kind: [tiles]}: the wood's animals (stag, hind, boar, hare, rook), placed
 #                   after the map loads; they graze, run from the hero and are left alone
 #   "sun"           {"alpha", "colour"}: sunlit map with cast shadows. Props
@@ -119,6 +120,7 @@ const MAPS := {
 			{"tile": Vector2i(81, 80) + TOWN, "face": "315", "to": Vector2i(36, 66) + TOWN,
 				"offer": "Back to the quay's steps, then? A short pull."},
 		],
+		"trade_road": true,       # T129a: the warehouse to the rockfall pass (data/routes.gd, trade_road.gd)
 		"rocks": World.ROCKS,     # T93c, T97, T98, T105: the headland's rock pieces, the quay wall, the rampart and the hedges (tools/town.py)
 		"default_ground": "grass",
 		"ground": {

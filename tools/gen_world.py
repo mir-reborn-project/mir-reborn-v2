@@ -33,6 +33,7 @@ import random
 VALLEY_KIT, VALLEY_ROCKS = {}, {}     # T116: the mill (render_buildings.py --kit mill) and its weir (render_rocks.py weir), province tiles
 MOUTHS = {}     # T107: the dungeons' mouths, render_rocks.py tall_cave (T107c: in a hill, the tall land set and crags): footprint top-left tile -> piece (written into ROCKS)
 
+PASS_GAP = range(130, 133)                   # T129a: the columns cleared through the rockfall (y 0-2)
 PROVINCE = "--province" in sys.argv       # T64: draw the 256x256 province on paper, change no data file
 N = 80
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "world_saltmere.gd")
@@ -678,6 +679,13 @@ if GAME:
             if base[y][x] in "-_" and b == base[y][x] and r67.random() < 0.012 and not any(
                     big[y + v][x + u] in "!P" for u in range(-3, 4) for v in range(-3, 4)):
                 big[y][x] = "!"
+    # T129a: the rockfall is cleared to a cart-wide gap, the valley road running on through it to the map's edge (v0.2's
+    # next zone). Laid here, after T67's scatter, so that scatter's random sequence (and every bare tree) stays as it was.
+    for y in range(3):
+        for x in PASS_GAP:
+            base[y][x] = big[y][x] = ","
+    for x in (PASS_GAP[0] - 1, PASS_GAP[-1] + 1):            # a fallen stone each side at its mouth (the Surveyor, draft 1:
+        big[2][x] = "r"                                      # "stones flank both sides of a clear strip of road")
     # the two mouths: a rock face with the cave in it, dirt in front, the return point three tiles south. T107: the face
     # is render_rocks.py's tall_cave (8 tiles, the opening over its frame tile 4, one row up from the portal).
     # T107c (owner: "The cave door itself looks great but the piece is out in the open and looks unnatural"): the cave
@@ -1602,6 +1610,67 @@ if GAME:              # T115: the walks on the game's rows from each of the town
         got_ = min(WALKS[(g, tname)][0] or 9999 for g, _ in GATE_AT)
         print("  %s: %d tiles from the nearest gate (the base: %d)" % (tname, got_, want))
         assert abs(got_ - want) <= 25, ("T166: the walk to %s moved off the base's" % tname, got_, want)
+
+if GAME:              # T129a: the trade road's routes (data/routes.gd), walked on the game's rows
+    import heapq
+    ROADCH = ",:+123456789"                                   # what a cart would keep to: earth, cobbles, planks
+    WAREHOUSE = (TOWN[0] + 32, TOWN[1] + 52)                  # the Harbour Warehouse's step (portal 6)
+    NE_GATE = next(p for n_, p in GATE_AT if n_ == "north-east gate")
+    PASS_END = (PASS_GAP[1], 0)
+    MUSTER = (NE_GATE[0], NE_GATE[1] - 4)                     # the road just outside the gate, where a patrol falls in
+    POSTS = [(MUSTER[0] - 2, MUSTER[1] + 2), (MUSTER[0] + 2, MUSTER[1] - 1)]   # its two sentries, one each side of the road, the
+    # east one further up it, clear of the gate's tower (the Surveyor, draft 1)
+
+    def way(a, b):        # the cheapest walk: the middle of the road before its edge, the road before the turf
+        def cost(x, y):
+            if big[y][x] not in ROADCH:
+                return 3.0
+            return 1.0 if all(okw(x + i, y + j) and big[y + j][x + i] in ROADCH for i in (-1, 0, 1) for j in (-1, 0, 1)) else 1.3
+        best, prev, heap = {a: 0.0}, {}, [(0.0, a)]
+        while heap:
+            c, (cx, cy) = heapq.heappop(heap)
+            if (cx, cy) == b:
+                break
+            if c > best[(cx, cy)]:
+                continue
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    q = (cx + dx, cy + dy)
+                    if not (dx or dy) or not okw(*q) or big[q[1]][q[0]] in "GvuMQqSd09;" and q not in (a, b) and big[q[1]][q[0]] != "d":
+                        continue
+                    if dx and dy and not (okw(cx + dx, cy) and okw(cx, cy + dy)):
+                        continue
+                    nc = c + cost(*q) + (0.05 if dx and dy else 0.0)
+                    if nc < best.get(q, 1e9) - 1e-9:
+                        best[q], prev[q] = nc, (cx, cy)
+                        heapq.heappush(heap, (nc, q))
+        out = [b]
+        while out[-1] != a:
+            out.append(prev[out[-1]])
+        return out[::-1]
+
+    def turns(path):      # a walk's turning points: the straight runs between them are the walk again
+        d = lambda p, q: (q[0] - p[0], q[1] - p[1])
+        return [path[0]] + [q for p, q, r in zip(path, path[1:], path[2:]) if d(p, q) != d(q, r)] + [path[-1]]
+    TRADE = way(WAREHOUSE, MUSTER) + way(MUSTER, PASS_END)[1:]
+    gx, gy = PB.SITE["gibbet"]
+    CROSS = min(TRADE, key=lambda p: ((p[0] - gx) ** 2 + (p[1] - gy) ** 2, p))
+    PATROL = TRADE[TRADE.index(MUSTER):TRADE.index(CROSS) + 1]
+    on_road = sum(big[y][x] in ROADCH for x, y in TRADE) / len(TRADE)
+    print("T129a: the trade road %d tiles from %s to %s, %.0f%% on the road; the patrol's beat %d tiles from %s to %s" % (
+        len(TRADE), TRADE[0], TRADE[-1], on_road * 100, len(PATROL), PATROL[0], PATROL[-1]))
+    assert NE_GATE in [(x + i, y) for x, y in TRADE for i in (-1, 0, 1)] and on_road > 0.9, "T129a: the trade road leaves the road"
+    assert all(okw(*p) and p not in TRADE for p in POSTS), ("T129a: a post in the way", POSTS)
+    with open(os.path.join(os.path.dirname(OUT), "routes.gd") if WRITE else os.devnull, "w") as f:
+        f.write("# Generated by tools/gen_world.py (T129a): who walks Saltmere's roads (trade_road.gd). Each list is a walk's\n")
+        f.write("# turning points (province tiles); between two of them it runs straight, along a row, a column or a diagonal.\n")
+        for nm, why, pts in (("TRADE", "the Harbour Warehouse's step, out of the north-east gate, up the valley road, through the rockfall's gap", turns(TRADE)),
+                             ("PATROL", "from the road outside the north-east gate to the gibbet's crossroads (the way out; they come back along it)", turns(PATROL)),
+                             ("POSTS", "where the patrol's two sentries stand between patrols, one each side of the road", POSTS)):
+            f.write("# %s\nconst %s: Array[Vector2i] = [\n" % (why, nm))
+            for i in range(0, len(pts), 8):
+                f.write("\t" + " ".join("Vector2i(%d, %d)," % p for p in pts[i:i + 8]) + "\n")
+            f.write("]\n")
 
 if PROVINCE:          # T64's picture, since T115 drawn from the game's rows (3 px a tile, the legend on the right)
     from PIL import Image, ImageDraw, ImageFont

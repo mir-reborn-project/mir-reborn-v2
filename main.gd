@@ -132,6 +132,11 @@ const NPC_TYPES := {
 	# T100c: "ferry": click to be rowed across (boat.gd); each is placed by the map's "boatmen"
 	"boatman": {"names": ["Boatman Corran"], "set": "townsfolk", "tint": Color(0.82, 0.88, 1.0), "scale": 0.97, "wander": 0,
 		"col": Color(0.6, 0.8, 1.0), "ferry": true, "face": "135"},
+	# T129a: the traders on the road inland (trade_road.gd), townsfolk figures recoloured; a tap gets a line (chatter.gd)
+	"pedlar": {"names": ["Pedlar"], "set": "townsfolk", "tint": Color(1.0, 0.76, 0.58), "scale": 0.97, "wander": 0,
+		"col": Color(1.0, 0.8, 0.5), "label": false},
+	"carrier": {"names": ["Carrier"], "set": "farmer", "tint": Color(0.86, 0.92, 1.0), "scale": 0.97, "wander": 0,
+		"col": Color(0.75, 0.85, 1.0), "label": false, "nudge": Vector2(0.3, -0.3)},   # half a pace aside: climbing straight up the screen the two were one figure
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "warden", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
@@ -424,6 +429,7 @@ var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
 var crew = Crew.new(self)   # crew.gd
+var trade_road = preload("res://trade_road.gd").new(self)   # trade_road.gd (T129a): the traders and the patrol
 var stones = Stones.new(self)   # stones.gd (T124)
 var landmarks = preload("res://landmarks.gd").new(self)   # landmarks.gd (T137): the landmark rooms' lore and chests
 var sound := Sound.new()
@@ -1342,9 +1348,9 @@ func update_npcs(delta: float) -> void:
 				loop = false
 		elif n["kind"] == "sentry":
 			n["shot_t"] -= delta
-			if not n["busy"] and n["shot_t"] <= 0.0:
+			if not n["busy"] and n["shot_t"] <= 0.0 and (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05:
 				var best = null
-				var bd := SENTRY_RANGE + 1
+				var bd := int(n.get("reach", SENTRY_RANGE)) + 1     # T129a: a patrol's, near the road
 				for m: Dictionary in monsters:
 					if m["alive"] and not m["boss"] and not m["dummy"]:
 						var d := cheb(m["pos"] - pos)
@@ -1402,6 +1408,10 @@ func update_npcs(delta: float) -> void:
 						var p := path_to(pos, goal)
 						if p.size() >= 2 and p.size() <= r * 3:
 							n["path"] = p.slice(1)
+		if n.has("road"):     # T129a
+			a = trade_road.dress(n, a)
+			if a == "Run":
+				fps = trade_road.WALK_FPS
 		if a != n["anim"]:
 			n["anim"] = a
 			n["anim_t"] = 0.0
@@ -1449,6 +1459,7 @@ func update_npcs(delta: float) -> void:
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP - float(n.get("lift", 0.0)))
 		if n["kind"] in Crew.KINDS:
 			spr.set_meta("lift", float(n.get("lift", 0.0)))      # T156: the crew's shadow stays on the floor
+	trade_road.tick(delta)
 
 
 # T58: places the map's "wildlife" ({kind: [tiles]}) after everything else, own RNG.

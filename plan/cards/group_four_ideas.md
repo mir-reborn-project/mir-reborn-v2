@@ -13,5 +13,5 @@ order to be decided" (four came). At Gate 14:
   2. **T131**: the Bones' arms, so a turned Bones keeps its blade.
   3. **T130**: needs T123's Binding tree, the real gauntlets (T72–T73,
      T133) and T131.
-  4. **T129**: last, since it reopens the town's edge and the province
+  4. **T129** (three cards: T129a the road and its walkers, T129b the barracks, T129c leave to enter): last, since it reopens the town's edge and the province
      after the valley.

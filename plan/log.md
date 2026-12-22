@@ -56,6 +56,8 @@ Since Gate 16b:
 - T167: the lighthouse's rooms step in and out by a whole tile at their corners (the Joiner): a diagonal wall piece across each step, or the outline squared.
 - Saltmere's houses (chars N V X x B w O have no "blocks" entry) are not solid: the hero can path into a cottage (found at T168; a fix card).
 - T168: the way out of each dungeon's first floor (`<`) has nothing built, so nothing shows it now; the lighthouse's way up (`U`) wants a tap on the stair.
+- Small black holes in the ground at both ends of the bridge over the Salt on the valley road (tiles (164-169, 157-161)): the land's heights beside the planks (T166).
+- At the rockfall pass, now the way out, the black past the map's north edge shows: land drawn a little past the edge (as sea_past does the sea) would close it until v0.2's next zone.
 
 ## Log
 
@@ -63,6 +65,8 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-22 | T129a The trade road and who walks it | DONE | ~45 of 45 | CI run 640 green (all 34 tests) | Traders between the warehouse and the pass every 4 minutes and the north-east gate's two sentries to the gibbet every 6, by one timetable on world.clock; the rockfall cleared to a cart-wide gap; T129 written as T129a-c; departures: the sentry has no walk clip, so a guard walks in the townsfolk's until T129b renders one, the traders go without packs, the patrol musters at the gate until the barracks stands; two retakes of the shot (the first patrol left in a clump with the first pair, then the Surveyor's REVISE, its four points fixed); Geographer PASS. |
+| 2026-12-21 | T159 The power aura: a rim of the power colour on the hero (side card) | DONE | ~38 of 35 | CI run 635 green | Side session on the owner's word (the header says main line, so start refused it): the ready aura is one ghost under AURA_CODE with each class's motion; frames ship at 1x, so the 2 px rim is about 2 texels; sheet tools/mockups/t159_aura.png. |
 | 2026-12-21 | T130 Press Gang: the crew turn the dead | DONE | ~60 of 50 | green (run 636) | Press Gang is a fork with Grasping Deep in Binding's row 4 (the gauntlet goes in 18 s of 40); the turned are drained by turned.gdshader, a tint alone left the foxes red. |
 | 2026-12-21 | T131 Bones with their own arms | DONE | ~50 of 70 | run 632 green | Six overlay sets (tools/bones_gear.py), one weapon a spawn by its tile, DPS within 5% (arms.gd); art lead REVISE then PASS, owner 'Yes, render the set' and 'Make it two-handed' (a keyed Swing clip, not seen by him before the pull request); departures: the sailors' weapon is in the left hand, where their blow and Leap land. |
 | 2026-12-21 | T168 No markers at the entrances | DONE | ~45 of 30 | CI run 629 green (budget recorded) | Only stairs and the dead boss's exit are marked; a tap on a door, cave mouth or room's doorway targets its tile (the doorway's box is small, not DOOR_H, so floor taps inside stay floor taps). |

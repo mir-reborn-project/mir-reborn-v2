@@ -89,7 +89,8 @@ const GYMS := {
 		# one of every NPC_TYPES kind
 		"npcs": {"G": "sentry", "v": "townsfolk", "Y": "farmer", "M": "merchant", "Q": "questgiver", "N": "innkeeper", "q": "gravedigger", "F": "pianist", "K": "captain", "O": "sailor", "V": "turned", "1": "stag", "2": "hind", "3": "boar", "4": "hare", "5": "rook",
 			"B": "drinker_bar", "C": "drinker_bar2", "D": "drinker_stand", "E": "drinker_e", "I": "drinker_w", "J": "drinker_w2", "L": "boatman",
-			"6": "trainer_sellsword", "7": "trainer_ashcaller", "8": "trainer_saltbinder"},   # T121
+			"6": "trainer_sellsword", "7": "trainer_ashcaller", "8": "trainer_saltbinder",   # T121
+			"9": "pedlar", "0": "carrier"},   # T129a
 		# one of every MonsterTypes.TYPES monster
 		"spawns": {"f": "fox", "g": "bramble", "s": "skeleton", "z": "drowned", "u": "cub", "a": "ashen",
 			"e": "ember", "h": "gloom", "w": "barrow", "p": "pup", "H": "hollow_mother",
@@ -98,7 +99,7 @@ const GYMS := {
 			"WWWWWWWWWWWWWWWWWWWWWWWWWW",
 			"W.T.P.b.o.l.k.y.c.r.j....W",
 			"W...Z......mmm.n.d.i.R.U.W",
-			"W.1.2.3.4.5.6.7.8........W",
+			"W.1.2.3.4.5.6.7.8.9.0....W",
 			"W.f.g.s.z.u.a.e.h.w.p.H..W",
 			"W::::::::::::::::::::::::W",
 			"W.G.v.t.x.X.Y.M.Q.N.q.F..W",

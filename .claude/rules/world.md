@@ -6,6 +6,8 @@ paths:
   - "data/maps.gd"
   - "data/world_saltmere.gd"
   - "data/spawns.gd"
+  - "data/routes.gd"
+  - "trade_road.gd"
   - "data/gyms.gd"
   - "ground.gdshader"
   - "water.gdshader"
@@ -102,6 +104,14 @@ here, not to CLAUDE.md.
   the floor in front, written as `World.HEIGHTS` (`maps.gd` `"heights"`). The sea for heights is the base's (T108's flood
   includes every river). `check_pads` lists only the crag blocks (a face is uneven by nature). Walks from the nearest gate:
   the Warrens 112, the mill 142 (asserted 141 ± 15), the Hollow Deep 176, the pass 194. Shots: `tools/tests/t166_shots.gd`.
+
+- The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
+  (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 258 tiles),
+  `PATROL` (the north-east gate to the gibbet's crossroads) and `POSTS`. Traders (`pedlar`, `carrier`) every 240 s, out and in
+  by turns; the gate's two sentries every 360 s, killing within `REACH` 3 of the road. All by a timetable on `world.clock`, so
+  a reload puts everyone where they would have got to; `tick` (after `update_npcs`' loop) walks them, undrawn and through
+  anything beyond `AI_SLEEP`; `dress` picks the set. The sentry's set has no walk: he borrows the townsfolk's (`STAND_IN`)
+  until `sprites/sentry` holds a `Run` (T129b). Shots: `tools/tests/t129a_shots.gd`.
 
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at

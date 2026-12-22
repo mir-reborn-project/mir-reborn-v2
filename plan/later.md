@@ -25,6 +25,8 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
     the Ossuary's 7 niche walls of 16 (T143, T144: runs too narrow for more);
   - the province and the town: T104b (the wrecks' sand, its card), Town polish's open points and Wild ground in
     Mir 3's mix (below).
+  - **Saltmere, swept 2026-12-22 (owner request): `plan/seam_sweep.md`**, 223 faults by cause, worst first, with the
+    cheapest fix for each, a map and the ten worst (`tools/mockups/seam_sweep_*.jpg`). The dungeons were not swept.
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
 - The mill after T116 (owner request, 2026-12-04; not in its card): the
   wheel turning (an animated piece: a new system), its splash and creak as

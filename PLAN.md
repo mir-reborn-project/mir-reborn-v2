@@ -256,7 +256,9 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 - [x] **T128** The town seen from inside
 - [x] **T131** Bones with their own arms
 - [x] **T130** Press Gang: the crew turn the dead
-- [ ] **T129** The trade road, its patrols and the barracks
+- [ ] **T129a** The trade road and who walks it
+- [ ] **T129b** The barracks and its yard
+- [ ] **T129c** Leave to enter
 
 ### The power aura (owner request, 2026-12-18)
 

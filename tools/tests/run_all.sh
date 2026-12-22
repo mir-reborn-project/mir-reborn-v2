@@ -35,6 +35,7 @@ run playthrough 1200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/
 run economy 60 "$GODOT" --headless --path . -s tools/tests/economy.gd
 run levels 60 "$GODOT" --headless --path . -s tools/tests/levels.gd
 run boat 200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/boat.gd
+run trade_road 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/trade_road.gd
 run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd
 run mana 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/mana.gd
 run classes 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/classes.gd

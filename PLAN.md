@@ -23,15 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (it changes only `.md` files, so it shows no check). Gate 17
-  waits (owner, 2026-12-22): three fix cards stand before it, T169, T170 and T171, and none of them needs you for a draft.
-  You can play the gate before they are all done: start its session with "Gate 17 review. The open fix cards go behind
-  it. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>".
-- **Model:** top model
+- **Before starting:** check that this session's pull request (#302) has a green CI check, then merge it (never merge a
+  red one). Gate 17 still waits: two fix cards stand before it, T170 and T171, and neither needs you for a draft. You can
+  play the gate before they are done: start its session with "Gate 17 review. The open fix cards go behind it. Read PLAN.md
+  and run the review. Open a pull request when done. My play notes: <owner fills in>".
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T169 Continue, doors and salts (Continue puts you back where you left off, no salt or
-  > door strands you or eats your loot, a new hero starts with their own ring). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T170 Loot, quests and fights that keep their word (the lower floors' monsters drop
+  > loot, floors remember their dead, a quest's item is never lost, Cinder Step gets you away). One task, then open a pull
+  > request and stop.
 
 ## How a session works
 
@@ -271,7 +272,7 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 
 Shared rules: [`group_bug_hunt.md`](plan/cards/group_bug_hunt.md)
 
-- [ ] **T169** Continue, doors and salts
+- [x] **T169** Continue, doors and salts
 - [ ] **T170** Loot, quests and fights that keep their word
 - [ ] **T171** Houses you can't walk through
 - [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura

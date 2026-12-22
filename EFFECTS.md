@@ -175,6 +175,7 @@ runes show kill power.
 | 2 | Talent ranks (Kindling, Searing, Sharp Salt…) | A brighter core and more sparks each rank; a faint ring with its runes unlit | 2–3 |
 | 3 | Capstone talent (Wildfire, Wide Ring, Reaper…) | The form changes (section 7); a white-hot core; a decal that stays | 3 |
 | 4 | Kill power (Fury, Cinders, Tithe: 5 stacks) | The marked ability's ring lights **one rune for each stack** | 3–4 |
+| 4b Ready (5 stacks held; T159) | The power move can be cast | A rim of the power colour round the hero's own outline (about 2 px inside it, a fainter halo 4 px outside), breathing over 1.6 s: Fury flickers like a live current with a short crackle down the blade arm, Cinders licks upward with embers off the shoulders, Tithe swells like a tide with salt glittering in it and a drop of brine from the hand. One flare and a flash at his feet when the fifth stack lands, a faint light while it lasts, it flickers before a stack is lost and goes out in 0.15 s when spent. Owner, 2026-12-18: "Some kind of aura that is subtle but visible on the character itself" | 1 |
 | 5 | Empowered cast (5 stacks spent) | The power colour (section 6); a full ring with all runes lit, a second ring turning the other way, the ring echoed under the target with its shockwave (owner, 2026-11-30: keep it), a flash of light, a short hard sound; the HUD ring already flashes gold (T46) | 4 |
 | Later (v0.2) | Higher levels, new gear tiers | A colour ladder running hotter (ember → white-gold → blue-white, as Lineage II does); gear glow at set levels (as MU does) | — |
 
@@ -486,6 +487,8 @@ The rule is the same for every class:
   figures takes the new colour; the world's own colours don't change.
 - **Only the power move:** the colour shift appears only on the empowered
   cast, so a player learns that it means the power has been spent.
+- **One exception, the ready aura** (T159): the same colour sits faintly on
+  the hero while the move is ready, so the player learns it before it shows.
 
 It is one pass over the effect's own layers: their brightness is mapped
 through the class's power ramp. In the mock-ups that pass is `emp.py`; in

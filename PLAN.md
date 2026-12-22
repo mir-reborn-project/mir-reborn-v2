@@ -23,17 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that T160's pull request (#300) is green, then merge it (never merge a red one). CI run 652
-  is the green one; the last commit only records the session (this note, the Log row, the budget), so it shows no check
-  of its own. Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on
-  `main`, then install the APK from the `dev` release) and play for ten minutes, using the dev menu to reach anything
-  far away. To see the trails: mark an ability, kill five foes without a 20-second gap, then walk before you cast it,
-  once with each class. Still open from T168: the town's houses are not solid (say "fix the walkable houses" for a fix
-  session).
+- **Before starting:** merge this session's pull request (it changes only `.md` files, so it shows no check). Gate 17
+  waits (owner, 2026-12-22): three fix cards stand before it, T169, T170 and T171, and none of them needs you for a draft.
+  You can play the gate before they are all done: start its session with "Gate 17 review. The open fix cards go behind
+  it. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>".
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Gate 17 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T169 Continue, doors and salts (Continue puts you back where you left off, no salt or
+  > door strands you or eats your loot, a new hero starts with their own ring). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -268,4 +266,12 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 
 - [x] **T159** The power aura: a rim of the power colour on the hero
 - [x] **T160** The power trails: burnt steps, crimson lightning, brine and salt
+
+### The bug hunt's fixes (owner, 2026-12-22: Gate 17 waits, other cards first)
+
+Shared rules: [`group_bug_hunt.md`](plan/cards/group_bug_hunt.md)
+
+- [ ] **T169** Continue, doors and salts
+- [ ] **T170** Loot, quests and fights that keep their word
+- [ ] **T171** Houses you can't walk through
 - [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura

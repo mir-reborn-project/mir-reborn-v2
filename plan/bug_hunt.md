@@ -107,9 +107,11 @@ hero buttons under Hero.
 - **Steps:** in a dungeon, tap far away, read a Homeward Salt while running and keep running for its 2 seconds.
 - **Cause:** the last step's movement is not stopped by the map change, so it draws the hero and the camera on to the old
   dungeon's spot on the new map. It stays so until your next tap, which is read from the wrong place. T158 fixed this for
-  Drifting Salt only. The boat has it too, if you tap the ground while the screen fades.
+  Drifting Salt only. The boat has it too, if you tap the ground while the screen fades. So has Shoulder Rush
+  (`main.gd:2368-2385`, found in wave 2) when pressed just as a step begins, about 1 press in 11 on the run: he is drawn up to
+  5 tiles from where he is until his next step.
 - **Test:** `supply.gd` reads salts standing still.
-- **Fix:** small (stop the step when a map loads and when the boat lands).
+- **Fix:** small (stop the step when a map loads, when the boat lands and when he rushes).
 - **On your phone:** as the steps say, with one Homeward Salt.
 
 ### 1.10 The Captain and his sailors can wall you in after a door. Severity 3
@@ -139,3 +141,129 @@ hero buttons under Hero.
 - A damaged `save.json` starts a level 1 hero without a warning, while the old lessons and finished quests stay
   (`inventory.gd:328-346`: written in place, no copy kept). Missing: a way to get there by playing; it needs the phone to kill
   the app in the middle of a write, or a full disk.
+
+## Wave 2: the hero's fighting; monsters, bosses, crew and townsfolk
+
+**Wave 2 finished.** 12 confirmed (13 claims; Shoulder Rush has 1.9's cause and is written there), 0 unsure, 0 refuted.
+
+### 2.1 Cinder Step and Rekindle carry you out, then the hero runs straight back to the foe. Severity 2
+
+- **Where:** `main.gd:2389-2397` (`step_to`), called at `main.gd:2179` and `2325`; `main.gd:1945-1961`.
+- **Steps:** as an Ashcaller, tap a foe, fight it, press Cinder Step. Or let a blow kill you with Rekindle learned.
+- **Cause:** the step out does not make him let go of the foe you tapped, so on the next frame he walks back to it, in under a
+  second. With Rekindle he does so at 1 health. A swing just begun also lands from up to 4 tiles away. SKILLS.md: "Vanish in ash
+  and step out". The Captain's pool had the same fault and was fixed (T152); these two were not.
+- **Test:** `classes.gd` looks at where he lands, not at what he does next.
+- **Fix:** small (let go of the foe, as the pool does).
+- **On your phone:** "Build: Battle-mage" at 15, spawn a Barrow Bones, tap it, let him strike once, press Cinder Step.
+
+### 2.2 Old Ember heals to full if you fight her against her den's east wall. Severity 2, narrow
+
+- **Where:** `data/maps.gd:279-311` (the den has no `"leash"`), `main.gd:70`, `main.gd:3095-3101`, `main.gd:2878-2891`.
+- **Steps:** in her den, stand in the last column on the right (x = 32, y 2 to 9) and let her come to you.
+- **Cause:** beside you she is 11 tiles from home, and without the key a monster gives up past 10. She heals to full, her cubs vanish
+  and she walks home. T70 says dungeon maps have 18, and all seven floors do; her den was left out. You did approve the walk home
+  itself ("Fair, keep it"); this is only the missing 18 in a closed boss room.
+- **Test:** none; the test chamber has the 18.
+- **Fix:** small (one key).
+- **On your phone:** Go → "Warrens boss", God mode, stand at x = 32 (under the minimap) and hit her as she comes.
+
+### 2.3 Cinder Step's ranks do nothing, and marking it wastes your five power stacks. Severity 2
+
+- **Where:** `abilities.gd:296`, `main.gd:2124-2141`, `main.gd:2175-2183`.
+- **Steps:** (a) use Cinder Step until it reaches rank 2 or 3. (b) Have Wenna mark it for Cinders, get five kills, cast it.
+- **Cause:** the reach is always 4 tiles; SKILLS.md says 4, 5 and 6 by rank. The banner still announces the rank. A marked cast
+  spends the five stacks and does what a plain one does (only a Hagstone in its ring is doubled).
+- **Test:** none.
+- **Fix:** small for the ranks; what the power move should do is your choice.
+- **On your phone:** "Build: Pyre" at 15 (rank 3): in open ground beside a foe he never lands more than 4 tiles away.
+
+### 2.4 The sailors do not leap when you cast at a foe you have not tapped. Severity 2
+
+- **Where:** `main.gd:2120`, `crew.gd:363-364`.
+- **Steps:** as a Saltbinder with sailors up, stand 5 or 6 tiles from a foe, do not tap it, press Salt Charm or Bitter Mark.
+- **Cause:** the crew are handed the spell's hit in place of the monster and see nothing alive. If you did tap a foe that is out of
+  the spell's reach, they leap at that one while the spell strikes another. The panel's text: "a foe you strike or cast at".
+- **Test:** `classes.gd` tests the leap with a tapped foe only.
+- **Fix:** small.
+- **On your phone:** "Build: Drowned Lord", raise the Captain, wait for sailors, cast at an untapped foe, then tap it and cast again.
+
+### 2.5 Lingering Salt does not lengthen Bitter Mark's salt. Severity 2, mild
+
+- **Where:** `main.gd:2187`, `main.gd:2936-2950`; the passive is used only at `main.gd:2992`.
+- **Steps:** as a Saltbinder with both, mark a tough foe and count the pale blue numbers.
+- **Cause:** the salt runs 8 seconds with or without the passive. SKILLS.md names "the mark's salt" among what lasts a quarter
+  longer, and `tools/balance.py` counts it.
+- **Test:** `skills.gd` checks Marsh Rot only.
+- **Fix:** small (the salt needs its own clock; the mark's +20% stays 8 s).
+- **On your phone:** "Build: Tidewarden" at 15, spawn Old Ember, mark her, time the numbers.
+
+### 2.6 Brine Blood does not raise leech, though its text says it does. Severity 2, tiny in play
+
+- **Where:** `stones.gd:153-163`; the bonus is used only at `main.gd:1869`, `2087` and `2167`.
+- **Steps:** as a Saltbinder with Brine Blood, wear a Bloodstone or carry Den Mother's Fang and hit things.
+- **Cause:** leech was written after the passive and never got its +20%. Text: "+20% healing received (Brine Mend, potions, leech)."
+- **Test:** `skills.gd` checks a potion only.
+- **Fix:** small.
+- **On your phone:** about 1 health in 5, too small to see; compare the Training panel's text.
+
+### 2.7 Creeping Blight poisons monsters that are immune to poison. Severity 2, mild, in your favour
+
+- **Where:** `main.gd:3024-3035`; the immunity is applied only at `main.gd:2986-2992`.
+- **Steps:** as a Saltbinder with Creeping Blight and a Toadstone in Salt Charm, kill a poisoned fox beside a Restless Bones.
+- **Cause:** the poison is handed on without asking whether the next foe can be poisoned. A foe can also get past the limit of 5
+  doses this way. SKILLS.md: the dead are "immune".
+- **Test:** `classes.gd` creeps rot between foxes only.
+- **Fix:** small.
+- **On your phone:** "Build: Blight" at 15, spawn a Restless Bones and a Bramble Fox side by side, charm the fox to death.
+
+### 2.8 Vael fights under Old Ember's name and calls Old Ember's cubs. Severity 3
+
+- **Where:** `main.gd:3148`, `3151-3152`, `3183`, `3206`.
+- **Steps:** fight the boss of the Hollow Deep.
+- **Cause:** the boss banners and the cubs were written for Old Ember and never ask which boss it is. You read "Old Ember rears up",
+  "Old Ember calls her cubs!" (three orange Ember Cubs in the crypt) and "Old Ember is enraged!", then "Vael has fallen!".
+- **Test:** `dungeon2.gd` checks only that she stands there.
+- **Fix:** small for the names; which young she calls (Hollow Pups exist) is your choice.
+- **On your phone:** Go → "Hollow Deep boss", God mode, stand near her for 5 seconds.
+
+### 2.9 Warden Hale, Tolvar and the trainers vanish for a second when you talk to them. Severity 3
+
+- **Where:** `main.gd:1371-1374`, `main.gd:582-587`.
+- **Steps:** tap Warden Hale from his left. Or tap a trainer of another class.
+- **Cause:** they are told to play the merchant's beckoning gesture, which only the merchant has; a figure without the clip is
+  hidden for its 0.9 s. The name stays in the air. Your own trainer's window covers it.
+- **Test:** none.
+- **Fix:** small (greet only with a clip to greet with).
+- **On your phone:** Go → "Warden Hale", and tap him.
+
+### 2.10 Most of a fox pack south-west of town stands inside the sea cliff. Severity 3
+
+- **Where:** `world.gd:617-633` against `world.gd:652`; `data/spawns.gd:36`.
+- **Steps:** walk out of the west gate to the shore at about 70:238.
+- **Cause:** the pack's places are chosen before the cliff is laid, so 53 of its 74 possible tiles are under rock (T163's cliffs are
+  newer than the list). You see health bars and red dots in the cliff that never come for you; spells hit them. One killed there
+  does not return until the map loads again. The packs at the two dungeon mouths may lose one each.
+- **Test:** `spawns.gd` uses a made-up list elsewhere.
+- **Fix:** small (choose the places after the rocks are laid).
+- **On your phone:** Go → "→ cottage_west", walk west out of the gate, then south-west.
+
+### 2.11 The Captain stays behind, his time stopped, when you are more than 20 tiles away. Severity 3
+
+- **Where:** `main.gd:1306-1307`; `boat.gd:115-121`; `main.gd:2683-2693`.
+- **Steps:** as a Saltbinder with the Captain up, row to the island, or read a Drifting Salt, or outrun him for about 17 s.
+- **Cause:** everyone more than 20 tiles away is put to sleep, the crew too: they do not follow and their 40 s do not run. His text
+  says he "follows you".
+- **Ways out:** press his ring and he comes at once.
+- **Test:** none.
+- **Fix:** small.
+- **On your phone:** "Build: Drowned Lord", raise him on the quay, row to the island.
+
+### 2.12 Long Binding's endless Captain stays after a talent Reset. Severity 3, in your favour
+
+- **Where:** `crew.gd:91`, `talents.gd:75-77`, `main.gd:816-817`.
+- **Steps:** with Long Binding, raise the Captain, reset the talents, spend the points on the other half of the fork.
+- **Cause:** his time is set when he rises and nothing changes it after. You then have both halves until he falls.
+- **Test:** none.
+- **Fix:** small (on a Reset, give him the 40 s he would have had).
+- **On your phone:** "Build: Drowned Lord", Gold +100, raise him, Talents → Reset, wait a minute.

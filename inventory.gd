@@ -39,7 +39,7 @@ var sold: Array = []   # [{item, price}], newest first, at most BUYBACK_MAX; not
 
 
 static func stackable(id: String) -> bool:
-	return info(id).get("slot", "") == "stone"
+	return info(id).get("slot", "") in ["stone", "trophy"]
 
 
 func count_at(i: int) -> int:
@@ -52,6 +52,16 @@ func count_of(id: String) -> int:
 		if bag[i] == id:
 			n += count_at(i)
 	return n
+
+
+# Takes n of id out of the bag (T129c: a bounty handed in).
+func take(id: String, n: int) -> void:
+	for _i in n:
+		var k := bag.find(id)
+		if k < 0:
+			break
+		_take(k)
+	_changed()
 
 
 func clear_bag() -> void:

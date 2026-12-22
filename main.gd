@@ -140,6 +140,9 @@ const NPC_TYPES := {
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "warden", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0,
 		"col": Color(0.9, 0.6, 1.0), "quest": "hale", "face": "180"},
+	# T129c: the guard's captain in the barracks' yard, his bounties on the road's monsters (data/quests.gd)
+	"guard_captain": {"names": ["Captain Hesketh"], "set": "sentry", "tint": Color(1.0, 0.88, 0.7), "scale": 1.1, "wander": 0,
+		"col": Color(0.75, 0.85, 1.0), "quest": "hesketh", "face": "135", "beckons": false},     # (his "Attack" is a blow)
 	# behind the bar, polishing a tankard (owner request, 2026-11-20: the inn as a tavern)
 	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "barkeep", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(1.0, 0.75, 0.5), "face": "180", "nudge": Vector2(0, 0.25)},
@@ -429,6 +432,7 @@ var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
 var crew = Crew.new(self)   # crew.gd
+var guard_yard = preload("res://guard_yard.gd").new(self)   # T129c: the barracks' yard, shut until leave
 var trade_road = preload("res://trade_road.gd").new(self)   # trade_road.gd (T129a): the traders and the patrol
 var stones = Stones.new(self)   # stones.gd (T124)
 var landmarks = preload("res://landmarks.gd").new(self)   # landmarks.gd (T137): the landmark rooms' lore and chests
@@ -802,6 +806,7 @@ func _ready() -> void:
 	inv.where = func() -> Array: return [map_id, player]
 	refresh_hero_look()
 	inv.changed.connect(refresh_hero_look)
+	quests.have = func(id: String) -> int: return inv.count_of(id)
 	quests.load_save()
 	talents.class_of = func() -> String: return inv.hero_class
 	skills.class_of = func() -> String: return inv.hero_class
@@ -812,7 +817,7 @@ func _ready() -> void:
 	if migrated:
 		skills.learn_free(inv.level)
 	abilities = Abilities.new(talents)
-	abilities.free_tile = tile_free
+	abilities.free_tile = func(t: Vector2i) -> bool: return tile_free(t) and not guard_yard.keeps_out(t)
 	talents.changed.connect(func(): hero_hp = mini(hero_hp, max_hp()); hero_mp = mini(hero_mp, max_mp()))
 	talents.changed.connect(rebuild_ability_row)
 	skills.changed.connect(rebuild_ability_row)
@@ -1062,7 +1067,7 @@ func quest_npc_at(p: Vector2):
 func talk_to_giver(n: Dictionary) -> void:
 	var d: Vector2i = n["pos"] - player
 	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	n["greet"] = true
+	n["greet"] = NPC_TYPES[n["kind"]].get("beckons", true)
 	n["anim_t"] = 0.0
 	bag_ui.visible = false
 	talent_ui.close()
@@ -1078,6 +1083,8 @@ func complete_quest(chain: String) -> void:
 		return
 	var q: Dictionary = quests.list(chain)[i]
 	quests.pay_out(chain)
+	if q["kind"] == "bring":
+		inv.take(q["target"], int(q["n"]))
 	inv.gold += int(q["gold"])
 	var msg := "%s: %s (+%d gold" % [quests.giver(chain), q["done_text"], int(q["gold"])]
 	if q.has("item"):
@@ -1941,7 +1948,25 @@ func check_portal() -> void:
 			return
 
 
+# T129c: the yard's gate turns him back: whatever he was walking to beyond it is dropped.
+func halt_hero_at_gate() -> void:
+	attack_target = null
+	attacking = false
+	trade_with = null
+	train_with = null
+	ferry_with = null
+	quest_with = null
+	chat_with = null
+
+
 func decide_hero_action() -> void:
+	guard_yard.turn_back()
+	guard_yard.bar(true)
+	_hero_action()
+	guard_yard.bar(false)
+
+
+func _hero_action() -> void:
 	if attack_target != null:
 		var m: Dictionary = attack_target
 		if not m["alive"]:
@@ -2371,7 +2396,7 @@ func rush_to(m: Dictionary) -> void:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			var t: Vector2i = m["pos"] + Vector2i(dx, dy)
-			if (dx != 0 or dy != 0) and tile_free(t):
+			if (dx != 0 or dy != 0) and tile_free(t) and not guard_yard.keeps_out(t):
 				var d := maxi(absi(t.x - player.x), absi(t.y - player.y))
 				if d < bd:
 					bd = d
@@ -2638,7 +2663,7 @@ func salt_refusal(id: String) -> String:
 func drift_tile() -> Vector2i:
 	for _try in 200:
 		var t := Vector2i(randi_range(0, map_w - 1), randi_range(0, map_h - 1))
-		if (t - player).length() >= SALT_DRIFT_MIN and tile_free(t) and not world.door_tiles.has(t):
+		if (t - player).length() >= SALT_DRIFT_MIN and tile_free(t) and not world.door_tiles.has(t) and not guard_yard.keeps_out(t):
 			return t
 	return world.NO_SECTOR
 
@@ -2736,7 +2761,11 @@ func drop_loot(m: Dictionary) -> void:
 				pool.append(id)
 		if not pool.is_empty():
 			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
-	var spots := drop_spots(m["pos"], drops.size())
+	var spots: Array[Vector2i] = []
+	for b: Dictionary in quests.bounties(m["type"]):   # T129c: a pelt for the captain, off a beast by the road
+		if trade_road.near_road(m["pos"]) and randf() < float(b["chance"]):
+			drops.append({"id": b["target"], "gold": 0})
+	spots = drop_spots(m["pos"], drops.size())
 	for i in drops.size():
 		var d: Dictionary = drops[i]
 		d["tile"] = spots[i]
@@ -2791,6 +2820,9 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 		elif inv.add(gi["id"]):
 			sound.play("pickup")
 			add_floater(above + Vector2(-40, -26 * shown), Inventory.info(gi["id"])["name"], Inventory.rarity_color(gi["id"]))
+			var full := quests.filled(gi["id"])
+			if not full.is_empty():
+				show_banner("Bounty filled: %s - return to %s" % [full["title"], full["giver"]])
 		else:
 			add_floater(above + Vector2(0, -26 * shown), "Bag full", Color(1.0, 0.5, 0.4))
 			shown += 1

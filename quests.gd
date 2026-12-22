@@ -5,6 +5,7 @@ extends RefCounted
 const Data := preload("res://data/quests.gd")
 const SAVE_PATH := "user://quests.json"
 
+var have := Callable()   # T129c: how many of an item the hero carries ("bring" quests count the bag)
 var recs := {}    # chain id -> {"started": bool, "turned_in": int, "progress": Array[int]}
 
 
@@ -42,6 +43,9 @@ func turned_in(c: String) -> int:
 
 
 func progress(c: String, i: int) -> int:
+	var q: Dictionary = list(c)[i]
+	if q["kind"] == "bring":
+		return mini(have.call(q["target"]), int(q["n"])) if have.is_valid() and started(c) and i == current(c) else 0
 	return recs[c]["progress"][i]
 
 
@@ -66,6 +70,26 @@ func start(c: String) -> void:
 func pay_out(c: String) -> void:
 	recs[c]["turned_in"] += 1
 	save()
+
+
+# T129c: the current "bring" quests still short of pelts that this monster type gives.
+func bounties(kind: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: String in Data.CHAINS:
+		var i := current(c)
+		if started(c) and i >= 0 and list(c)[i].get("from", "") == kind and not is_complete(c, i):
+			out.append(list(c)[i])
+	return out
+
+
+# T129c: {"title", "giver"} if picking up this item has just filled a "bring" quest, else empty.
+func filled(id: String) -> Dictionary:
+	for c: String in Data.CHAINS:
+		var i := current(c)
+		if started(c) and i >= 0 and list(c)[i]["kind"] == "bring" and list(c)[i]["target"] == id \
+				and have.call(id) == int(list(c)[i]["n"]):
+			return {"title": list(c)[i]["title"], "giver": giver(c)}
+	return {}
 
 
 # Records an event for every started chain; returns {"title", "giver"} of quests that just became complete.

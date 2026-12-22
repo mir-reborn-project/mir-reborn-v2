@@ -1,7 +1,7 @@
 # Items, rarities and loot tables. Numbers are placeholders to tune by playing.
 #
 # Item fields:
-#   name, slot ("weapon" / "armour" / "ring" / "potion" / "tonic" / "salt" / "stone"), rarity
+#   name, slot ("weapon" / "armour" / "ring" / "potion" / "tonic" / "salt" / "stone" / "trophy"), rarity
 #   dmg [min, max]   added to the hero's base damage
 #   hp               added to max HP
 #   regen            extra HP per second, always on (even in combat)
@@ -56,6 +56,10 @@ const ITEMS := {
 	"hagstone_rough": {"name": "Rough Hagstone", "slot": "stone", "stone": "hagstone", "grade": "rough", "rarity": "common", "value": 40},
 	"hagstone_cut": {"name": "Cut Hagstone", "slot": "stone", "stone": "hagstone", "grade": "cut", "rarity": "magic", "value": 120},
 	"hagstone_polished": {"name": "Polished Hagstone", "slot": "stone", "stone": "hagstone", "grade": "polished", "rarity": "rare", "value": 300},
+	# T129c: what the captain's bounties ask for (data/quests.gd); they stack. Placeholder icons.
+	"bramble_pelt": {"name": "Bramble Pelt", "slot": "trophy", "rarity": "common", "value": 6},
+	"ashen_pelt": {"name": "Ashen Pelt", "slot": "trophy", "rarity": "common", "value": 9},
+	"gloom_pelt": {"name": "Gloom Pelt", "slot": "trophy", "rarity": "common", "value": 20},
 }
 
 # The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional

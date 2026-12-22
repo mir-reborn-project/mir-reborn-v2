@@ -159,6 +159,12 @@ here, not to CLAUDE.md.
   its wall (`floor_of`). `outside_view.gd` cuts the town's still to `outline()`, the room exactly as drawn (a mesh, no
   shader), so a new wall shape needs nothing there.
 
+- Bridges and gorges (owner request, 2026-12-22; concepts only, nothing laid): `tools/render_bridges.py` `BRIDGES` holds eight
+  crossings' sizes (tiles rim to rim, water, metres of drop, deck), drawn with their sections in `tools/mockups/bridges.jpg`.
+  Cutting a gorge: a metre of depth hides 0.75 tile of its floor behind the near rim (camera pitch), so keep it wider than that
+  with the river under the far wall; both rims level and flat 3 tiles back; the near wall can't be heights (`CAP_M`), it needs a
+  piece; a metre is 48 px of the 720 the view shows, so ~12 m is the limit.
+
 ## The Geographer (owner request, 2026-12-21): could this land exist?
 
 - `tools/geo_check.py` (a script) and the agent `geographer` judge the outdoor ground as a sniff test (owner: "Hyper

@@ -82,6 +82,7 @@ Since Gate 16b:
 - plan/seam_sweep.md, broken streams (severity 1, small to a card): 57 water tiles meet the next only at a corner, and the Salt climbs 1.5 m between y 74 and 83; geo_check.py checks neither.
 - plan/seam_sweep.md, trees on discs (severity 1, a small art card): prop_tree_1 and prop_tree_2 carry a slab of scanned ground at the foot.
 - The sentry's own walk and the pedlar and carrier with Odric's pack (T129b, art): the specs are in render_chars.py (sentry Run, pedlar, carrier), waiting on the two Quaternius packs, which itch.io now guards with a browser check: the owner attaches Universal Base Characters[Standard].zip and Modular Character Outfits - Fantasy[Standard].zip to a draft release art-sources; any other render of the heroes or townsfolk needs them too unless tools/.cache has them
+- Budget at T129c (run 649): Saltmere's four areas WARN on texture memory (59–60 MB, ~80 MB on a phone), unchanged since the last record.
 
 ## Log
 
@@ -89,6 +90,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-22 | T129c Leave to enter | DONE | ~40 of 45; 4.9M tokens (0.2M new), 28 steps, Sonnet | CI run 649 green, 2nd try (648: the lineup gym lacked the new NPC) | The yard's gate is shut to the hero until the Warden's chain is handed in; Captain Hesketh offers three pelt bounties (not repeatable, placeholder icons). |
 | 2026-12-22 | T129b The barracks and its yard | DONE | calls not counted, budget 80 (two sessions, ~30 in the second); ≥30M tokens (17M the first session, 13M the second, Opus; the second's count less the seam sweep's rows) | CI run 643 red, 646 green | The yard outside the north-east gate (hall, two pells, rack, trough, one gate) and the patrol from it; Surveyor, art lead, Geographer and Joiner PASS on draft 2, owner: Yes, finish it; finished in the seam sweep's session, merged with its map; run 643 was T129a's pair drifting apart by chance, now whoever is ahead waits; departure: the sentry's walk and the traders' packs are not rendered (itch.io's browser check) |
 | 2026-12-22 | Tokens in the Log (owner request) | DONE | ~32; 3.7M tokens (0.3M new), 21 steps, Opus, helpers 0.3M | none run (`tools/` and `.md` only) | Owner: could token data be useful, then "Yes": `session.py` adds each session's tokens, steps and model to its Log row and gates read them; cache counts matched the online record exactly, a count after a container restart is untested and marked as a minimum. |
 | 2026-12-22 | Owner request: the seam sweep of Saltmere before Gate 17 | DONE | ~135; ≥52.5M tokens (5.5M new), 76 steps, Opus, helpers 34.8M | no CI (.md and tools/ only) | Every part of Saltmere photographed and judged twice, nothing in the game changed: 223 faults real of 233, sorted into 18 causes with the cheapest fix for each in plan/seam_sweep.md, the ten worst and a map in tools/mockups/. |

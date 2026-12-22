@@ -20,8 +20,13 @@ the owner plays the land's heights and the coast (T161–T164), the river valley
 - Gate 16b's fixes: the sailors' leaps (T155–T156) easy to see; Salt Charm's power move (T157) a wow beside
   the others'; Cleave's lingering marks (T158) readable; the Deep Runs flat again (T154);
 - the power aura (T159–T160): is the rim on the hero subtle but visible; do the trails read (the Ashcaller's
-  burnt steps, the Sellsword's crimson lightning, the Saltbinder's brine and salt) without cluttering a fight;
+  burnt steps, the Sellsword's crimson lightning, the Saltbinder's brine and salt) without cluttering a fight. To see the
+  trails: mark an ability, kill five foes without a 20-second gap, then walk before you cast it, once with each class;
 - the seams pass (Later, "inside v0.1"): what it covers and how it is judged (a script, a reviewer that looks
   only at seams, or both), so its cards can be written;
+- T169–T171, the bug hunt's fixes: does Continue put you back where you left off; do the lower floors drop enough;
+- three bugs that are your choice (`plan/bug_hunt.md`): tapping another class with a saved hero (1.5: lock it, or let the
+  hero change class and finish the change); do dungeon monsters come back after 3 minutes while you stay (1.7); what
+  Cinder Step's power move does (2.3);
 - if there is time: how long from a new save to Old Ember dead without the Dev menu (Gates 16 and 16b did not
   time it).

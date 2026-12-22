@@ -123,6 +123,11 @@ void fragment() {
 			if (wat_c > 0.5) discard;                       // water, drawn below
 			if (dot(wa, mw0) + dot(wb, mw1) + dot(wc, mw2) > 0.25) { wa = ca; wb = cb; wc = cc; }   // the wander landed in water: use the shore's own lookup
 		}
+		vec4 rz0 = vec4(mat_info[0].z, mat_info[1].z, mat_info[2].z, mat_info[3].z);
+		vec4 rz1 = vec4(mat_info[4].z, mat_info[5].z, mat_info[6].z, mat_info[7].z);
+		vec4 rz2 = vec4(mat_info[8].z, mat_info[9].z, mat_info[10].z, mat_info[11].z);
+		float got = dot(wa, 1.0 - rz0) + dot(wb, 1.0 - rz1) + dot(wc, 1.0 - rz2);      // land the wander found: none in planks, none under a block
+		if (got < 0.5) { wa = sa; wb = sb; wc = sc4; }
 		vec4 sc_lo = vec4(-10.0), sc_hi = vec4(-10.0), sc_xt = vec4(-10.0);          // score per material
 		vec4 cr_lo = vec4(0.0), cr_hi = vec4(0.0), cr_xt = vec4(0.0);              // colour, one channel per pair
 		vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0), cg_xt = vec4(0.0);

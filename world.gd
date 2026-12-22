@@ -2301,6 +2301,8 @@ func skirt(t: Vector2i, gc: PackedVector2Array, skirts: Array) -> void:
 		var a: Vector2 = gc[1] if side == 0 else gc[2]      # the edge's two corners
 		var b: Vector2 = gc[2] if side == 0 else gc[3]
 		var lo: float = game.elev.lift(Vector2(n)) if inside else 0.0
+		if inside and game.map_def.get("blocks", {}).has((game.map_def["rows"][n.y] as String)[n.x]):
+			lo = piece_lift(Rect2i(n, Vector2i.ONE))
 		var la: float = game.elev.lift(a)
 		var lb: float = game.elev.lift(b)
 		if maxf(la, lb) - lo < 0.5:

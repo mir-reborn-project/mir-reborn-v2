@@ -1,8 +1,8 @@
 # The seam sweep: where Saltmere's joins show (owner request, 2026-12-22)
 
 The owner's standard: **"AAA seamlessness on a 20 year old art style."** The dark, gritty, pre-rendered look is the goal; the
-fault is anything that shows how the map was put together. Written for the seams pass at Gate 17. **Listed only: nothing in the
-game was changed.** Saltmere only: no dungeon floor and no room was looked at.
+fault is anything that shows how the map was put together. Written for the seams pass at Gate 17. **The sweep
+itself changed nothing in the game.** Saltmere only: no dungeon floor and no room was looked at.
 
 - **The ten worst:** `tools/mockups/seam_sweep_worst.jpg`. **Every fault on the map:** `tools/mockups/seam_sweep_map.jpg` (the
   number on a marker is the heading below).
@@ -10,20 +10,16 @@ game was changed.** Saltmere only: no dungeon floor and no room was looked at.
   Four fresh reviewers then judged each from a second photograph at play zoom, from ground he can walk to, and tried to prove it
   wrong: **223 real, 6 wrong, 4 that no player can see** (at the end). 39 of the real ones are the same fault as another.
 - **How bad:** 1 ruins the place (61), 2 noticeable (117), 3 only if you look (45). A heading's three numbers are 1 / 2 / 3.
-- **Places** are `x:y`. **"Tried"** means a scratch copy of the game was changed, photographed before and after, and thrown away:
-  no test was run on it and its speed was not measured. Any other fix is an idea, and says "Not tried" where it matters.
+- **Places** are `x:y`. **"Tried"** means a scratch copy of the game was changed and photographed before and after. Any other
+  fix is an idea, and says "Not tried" where it matters.
 - The photo tools are in `tools/seam_sweep/` (its README says how), so a fix can be photographed from the same spots.
 
 ## What to do first
 
-Four small fixes, then the cards. The first and third were tried; for the second, only taking the bad picture out was.
+**The four small fixes are done** (owner request, 2026-12-22): the holes in the ground (5), the black heather (15), the gaps
+above the blocks (8, in part) and the stray cubes (1). The faults they cleared are still listed below, as they were found.
 
-1. **The holes in the ground** (5, and the slits in 8): about four lines in `ground.gdshader`.
-2. **The black heather** (15): one picture re-rendered, one re-bake.
-3. **The gaps above the blocks** (8): two lines in `world.gd` `skirt`.
-4. **The stray cubes** (1): 32 clumps of six tiles or fewer, removed in `gen_world.py`. T129b already moves two.
-
-Then the big ones: the crags in the rendered rock kit (1 and 8), and the land carried on past the map's edge (3).
+The big ones are left: the crags in the rendered rock kit (1 and 8), and the land carried on past the map's edge (3).
 
 ## The causes, worst first
 
@@ -58,7 +54,7 @@ Bare grass-topped cubes, alone or in saw-tooth rows, where there should be crags
 - **Cause:** The province's crags are still `^` blocks: one cube a tile, one side photo (`rock_side`). The rendered rock kit stands on the coast and at the dungeon mouths only.
 - **Cheapest fix (small for the lone cubes, then a card or two):** Lay the rock kit's faces along the scarps. First and small: take out the lone cubes by the town, on the beach and on the heath (`tools/gen_world.py`), which are stray crag tiles.
 - **Already on a card or list:** Later, "The rock kit in the province"; T129b moves the two cubes by the north-east gate.
-- **The 32 stray clumps** (one tile of each; its size when over one): 234:10, 236:11, 238:12, 240:13, 236:20 (3), 109:21, 160:86 (2), 165:86, 183:90, 57:100 (2), 58:103 (3), 134:103, 136:105, 129:106 (3), 136:107, 132:108 (3), 136:109, 128:116, 89:130 (4), 139:130, 115:131 (2), 120:132 (4), 144:134, 141:135, 144:137 (2), 190:147, 93:177, 138:188 (4), 144:190 (4), 158:197 (4), 147:209 (4), 220:242. A few may be the ends of a scarp: look before taking one out.
+- **The 32 stray clumps are out, 2026-12-22** (the small fixes): `gen_world.py` lays each back to the turf round it, its scree too. They stood at (one tile of each; its size when over one): 234:10, 236:11, 238:12, 240:13, 236:20 (3), 109:21, 160:86 (2), 165:86, 183:90, 57:100 (2), 58:103 (3), 134:103, 136:105, 129:106 (3), 136:107, 132:108 (3), 136:109, 128:116, 89:130 (4), 139:130, 115:131 (2), 120:132 (4), 144:134, 141:135, 144:137 (2), 190:147, 93:177, 138:188 (4), 144:190 (4), 158:197 (4), 147:209 (4), 220:242. All were looked at: none held up a face.
 
 - **139:189** (1) Bare cubes of rock with sharp corners, a gravel lid and a dripping grass trim stand on the open grass like toy blocks (one of them inside the town by the east gate), each with a flat see-through diamond for a shadow. Also 145:191, 93:177, 148:210, 158:198. `A4-2`
 - **145:138** (1) Each lone cube hangs above a pure black hole with a gap of ground between them, and throws a hard-edged blue-black box of shadow that doesn't touch it. Also 141:135, 139:130, 144:134, 136:105 and 4 more. `A5-4`
@@ -169,6 +165,7 @@ Ragged pure black holes in the ground, at the ends of the bigger plank bridges a
 - **Cause:** `ground.gdshader` looks up each ground through a wandering offset. Where that lands in planks or under a block it finds no ground, and draws black.
 - **Cheapest fix (small):** Tried in a scratch copy: when the wandering lookup finds under half a ground, use the straight one (it already does this for water). About four lines, 0 MB. It cleared all four places tried. The thin black tears between deck and water are not fixed by it.
 - **Already on a card or list:** nothing.
+- **Fixed 2026-12-22** (owner request, the small fixes): the shader falls back to the straight lookup. The thin tears between deck and water are left.
 
 - **175:228** (1) Black holes gape in the ground at both ends of the plank bridge and along its edges, where path, mud, water and deck fail to meet. Also 169:227, 168:228, 169:229, 173:229 and 1 more. `A4-3`
 - **164:161** (1) Black holes in the road at the foot of the plank bridge and black slits between its deck and the water; the bridge at the gorge has the same, with five holes round it. Also 165:159, 167:159, 166:162, 142:30 and 4 more. `A5-5`
@@ -215,6 +212,7 @@ Cliff faces torn open by black slits and pits, the rest of the face smeared into
 - **Cause:** Two faults. The slits are the holes bug (5). The gaps above the blocks: a raised edge's skirt stops at the block tile's own height, but the block is drawn at the height of the floor in front (`world.gd` `skirt`, `piece_lift`). The pits between two rows of blocks have no ground at all.
 - **Cheapest fix (small for the slits, then the rock kit's card):** Tried in a scratch copy: the holes fix plus two lines in `skirt` close most of the moor's south scarp and part of the river gorge's. The Ember scarp and the pits in the north stay black, and the stripes stay: those need the rock kit's faces.
 - **Already on a card or list:** Later, "The rock kit in the province".
+- **In part fixed 2026-12-22** (the small fixes): the slits and most of the gaps above the blocks on the moor's south scarp and by the river. What stays needs the rock kit.
 
 - **140:59** (1) The moor's east cliff is a black gulf: most of the drop between the moor's edge and the river path is pure black, with ragged strips of cliff hanging in it. Also 139:53, 141:64, 142:68, 137:42 and 2 more. `A5-1`
 - **192:72** (1) Where the high heath falls away, the ground texture is dragged down the drop in long vertical streaks and spikes, orange, black and gravel side by side, so the scarp looks like melted cloth and not rock. Also 181:74, 187:72, 213:50, 215:45 and 2 more. `A6-4`
@@ -352,6 +350,7 @@ The heaths are dotted with pure black bushes, often a dozen or more to a screen.
 - **Cause:** One picture. `decal_heather_0.png` is nearly black (mean brightness 22; the other two heathers are 63 and 72). The gorse bushes themselves are fine.
 - **Cheapest fix (small):** Re-render that one picture lighter (`render_props3d.py` `heather`), then re-bake. Tried without it: the black goes, but the heath then looks bare, so replace it rather than drop it.
 - **Already on a card or list:** nothing.
+- **Fixed 2026-12-22** (the small fixes). The cause was not the light: Poly Haven ships that bush's leaf cut-out as a map of its own, the renderer never fetched it, and each leaf card's black ground showed (`render_props3d.py` `CUTOUT`).
 
 - **222:146** (1) Every gorse bush is a flat, almost pure black cut-out with no leaf, stem or sunlit side, while the green bushes, trees and man beside it are lit normally, so the heath looks covered in ink blots. Also 177:129, 190:119, 200:139, 223:125 and 4 more. Same: 243:106. `A7-7`
 - **229:179** (2) The heath bushes are nearly solid black cut-outs with no lit side, next to grey-green shrubs in full sun. Also 231:181, 234:175, 243:179, 207:172 and 4 more. `A8-25`

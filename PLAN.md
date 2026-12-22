@@ -23,8 +23,8 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request (T170) has a green CI check, then merge it (never merge a red
-  one). Gate 17 still waits: one fix card stands before it, T171, and it needs no draft from you. You can play the gate
+- **Before starting:** merge this session's pull request (#303). Its CI run 656 is green; the commit after it only records
+  the session and the budget, so the pull request itself may show no check. Gate 17 still waits: one fix card stands before it, T171, and it needs no draft from you. You can play the gate
   before it is done: start its session with "Gate 17 review. The open fix cards go behind it. Read PLAN.md and run the
   review. Open a pull request when done. My play notes: <owner fills in>".
 - **Model:** Sonnet

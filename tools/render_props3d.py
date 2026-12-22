@@ -153,6 +153,11 @@ SPRITES = {
     "handcart": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@handcart", -45)]]},
     # T116: a millstone leaning on a chock in the mill's yard, in the well's stone; at 1x (the province's props)
     "millstone": {"theme": "saltmere", "type": "prop", "canvas": (256, 256, 112, 170), "variants": [[("@millstone", 20)]]},
+    # T129b: the barracks' yard: two pells, the weapons rack (its front to +y, against the hall's long wall), the trough
+    "pell": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@pell", 0)], [("@pell", 1)]]},
+    "armsrack": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@armsrack", -45)]]},
+    "trough": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [
+        [("@trough", 45), P("wooden_bucket_01", 0.1, -0.74, 30)]]},
     "hurdle_x": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@hurdle", -45)]]},
     "hurdle_y": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@hurdle", 45)]]},
     "bench": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@bench", -45)]]},
@@ -3223,6 +3228,225 @@ def build_hurdle(angle):
         rope_line("top", pts, 0.022, withy, root)
 
 
+# ---- T129b: the barracks' yard
+def round_shield(root, at, r, basis, tint, seed, worn=0.5):
+    """A round shield of boards, domed, in a rawhide rim round an iron boss, its middle at `at`, facing basis' z."""
+    m3 = basis
+    c = Vector(at)
+    wood = tinted_mat("shield%d" % seed, "weathered_brown_planks", tint, 0.75, grey=0.15, stain=worn, stain_scale=6.0)
+    hide = flat_mat("rawhide", (0.1, 0.066, 0.034), 0.85)
+    N = 30
+    V, F, UV = [c + m3 @ Vector((0, 0, 0.07))], [], [(0.3 * seed, 0.2 * seed)]
+    rings = ((0.5, 0.06), (0.85, 0.03), (1.0, 0.0), (1.0, -0.03))
+    for rr, z in rings:
+        for k in range(N):
+            a = k * math.tau / N
+            V.append(c + m3 @ Vector((rr * r * math.cos(a), rr * r * math.sin(a), z)))
+            UV.append((rr * r * math.cos(a) / 0.9 + 0.3 * seed, rr * r * math.sin(a) / 0.9 + 0.2 * seed))
+    F += [(0, 1 + k, 1 + (k + 1) % N) for k in range(N)]
+    for j in range(len(rings) - 1):
+        F += [(1 + j * N + k, 1 + (j + 1) * N + k, 1 + (j + 1) * N + (k + 1) % N, 1 + j * N + (k + 1) % N) for k in range(N)]
+    mesh_obj("shield", V, F, UV, wood, root)
+    rope_line("rim", [c + m3 @ Vector((r * math.cos(k * math.tau / N), r * math.sin(k * math.tau / N), -0.01)) for k in range(N)],
+              0.02, hide, root, cyclic=True)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.085, location=c + m3 @ Vector((0, 0, 0.055)))
+    b = bpy.context.active_object
+    b.data.materials.append(tinted_mat("boss", "weathered_brown_planks", (0.42, 0.4, 0.4), 0.45, grey=0.8, stain=0.4))
+    b.parent = root
+
+
+def build_pell(variant):
+    """A practice post for the guard's swords. 0: a hewn oak post a man high, its waist bound in straw and rope, a
+    cross-bar with a battered shield hung on one arm; 1: the older one, no shield, its bar broken off short, hacked
+    deep at the neck and thigh. Both notched to pale wood where the blades land, their feet packed with stones."""
+    rng = random.Random(1290 + variant)
+    root = prop_root("pell", (-28, -52)[variant])
+    root.rotation_euler = (math.radians((1.5, -3)[variant]), math.radians((-1.5, 3)[variant]), math.radians((-28, -52)[variant]))
+    wood = old_timber("pell", (0.9, 0.84, 0.76), 0.3, 0.4, 0.5)
+    raw = tinted_mat("raw", "weathered_brown_planks", (1.5, 1.44, 1.08), 0.95, grey=0.3, stain=0.4, stain_scale=11.0)
+    rope = flat_mat("rope", (0.11, 0.085, 0.05), 0.95)
+    straw = hay_mat("straw", 9.0, foot=False)
+    H, w = ((1.78, 0.2), (1.66, 0.22))[variant]
+    body = post("pell", (0, 0, -0.05), H, w, wood, root, seed=300 + variant, tip=0.06, bevel=0.03, jit=0.008, cuts=6)
+    # the cuts, taken out of the wood (a boolean, the floor of each in dull pale wood): slashes across the two faces the
+    # camera sees and bites out of the arrises, at the neck and the thigh, no two alike
+    cuts = [(1.54, 14, 0, 0.035), (1.47, -20, 0, 0.05), (1.33, 9, 0, 0.03), (0.74, -16, 0, 0.045), (0.66, 11, 0, 0.055), (0.55, -8, 0, 0.03),
+            (1.5, 0, 45, 0.075), (0.69, 6, 45, 0.085), (0.6, 0, 45, 0.05), (1.42, -10, 90, 0.045), (0.72, 15, 90, 0.05)]
+    if variant:
+        cuts += [(1.02, 12, 0, 0.055), (0.94, -9, 0, 0.04), (0.98, 0, 45, 0.09), (0.47, 17, 0, 0.04), (0.9, -14, 90, 0.05), (1.44, 5, 45, 0.095)]
+    for k, (z, tilt, turn, deep) in enumerate(cuts):
+        hi = deep * rng.uniform(0.75, 1.15)
+        V = [(-0.3, 0.1, -hi), (-0.3, 0.1, hi * 0.6), (-0.3, -deep, 0), (0.3, 0.1, -hi), (0.3, 0.1, hi * 0.6), (0.3, -deep, 0)]
+        k2 = 0.1 + deep                                            # the wedge's mouth is outside the wood: widened to match
+        V = [(x, y, z0 * k2 / deep if y > 0 else z0) for x, y, z0 in V]
+        wedge = mesh_obj("wedge", V, [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], [(v[0] + v[2], v[1] + 0.3 * v[2]) for v in V], raw, root)
+        bm = bmesh.new()                                           # its faces turned outward, or the boolean takes the post
+        bm.from_mesh(wedge.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(wedge.data)
+        bm.free()
+        reach = w / 2 * (1.0 if turn != 45 else 1.3)               # -y the front; turned toward +x for the arris and the side
+        wedge.matrix_local = Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Translation((0, -reach, z)) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, "Y")
+        wedge.hide_render = True
+        m = body.modifiers.new("cut", "BOOLEAN")
+        m.operation, m.solver, m.object, m.material_mode = "DIFFERENCE", "MANIFOLD", wedge, "TRANSFER"
+    z0, z1 = (0.86, 1.3) if variant == 0 else (1.12, 1.34)          # the straw binding, bulging between its ropes
+    rings = []
+    for i in range(9):
+        f = i / 8
+        r = 0.165 + 0.035 * abs(math.sin(f * math.pi * (3 if variant == 0 else 2))) + rng.uniform(-0.004, 0.004)
+        rings.append([(r * (1 + 0.06 * math.sin(7 * a + i)) * math.cos(a), r * (1 + 0.06 * math.sin(7 * a + i)) * math.sin(a),
+                       z0 + (z1 - z0) * f) for a in (math.tau * j / 28 for j in range(28))])
+    loft("binding", rings, straw, root, tex_m=0.3)
+    lines = []
+    for _ in range(150):                                           # straw ends standing out of it, more at the bottom
+        a = rng.uniform(0, math.tau)
+        z = z0 + (z1 - z0) * rng.random() ** 1.6
+        p = Vector((0.175 * math.cos(a), 0.175 * math.sin(a), z))
+        d = Vector((math.cos(a), math.sin(a), rng.uniform(-1.8, -0.5))).normalized() * rng.uniform(0.06, 0.15)
+        lines.append([p, p + d * 0.6, p + d + Vector((0, 0, -0.02))])
+    straws("straw", lines, straw, root, rng, width=(0.01, 0.018))
+    n = 3 if variant == 0 else 2
+    for k in range(n + 1):
+        z = z0 + 0.02 + (z1 - z0 - 0.04) * k / n
+        for q in range(2):
+            rope_line("lash", [(0.172 * math.cos(a), 0.172 * math.sin(a), z + q * 0.024 + 0.008 * math.sin(a)) for a in
+                               (math.tau * j / 18 for j in range(18))], 0.014, rope, root, cyclic=True)
+    zb = 1.42 if variant == 0 else 1.4
+    x0, x1 = (-0.56, 0.6) if variant == 0 else (-0.5, 0.2)
+    beam("bar", (x0, 0.02, zb), (x1, 0.02, zb + 0.03), 0.09, 0.09, wood, root, seed=350 + variant, bevel=0.016, jit=0.006, cuts=4)
+    for s in (-1, 1):                                              # lashed on crosswise
+        rope_line("cross", [(s * 0.13, -0.07, zb - 0.09), (0, -w / 2 - 0.02, zb), (-s * 0.13, -0.07, zb + 0.09), (0, w / 2 + 0.03, zb)],
+                  0.014, rope, root, cyclic=True)
+    if variant == 0:
+        tilt = Matrix.Rotation(math.radians(82), 3, "X") @ Matrix.Rotation(math.radians(20), 3, "Z")
+        round_shield(root, (0.42, -0.09, 1.3), 0.33, tilt, (0.42, 0.56, 0.78), 5, 0.75)
+        for x in (0.3, 0.5):
+            rope_line("strap", [(x, -0.05, 1.33), (x, -0.06, 1.47), (x, 0.07, 1.49), (x, 0.08, 1.4)], 0.012, rope, root)
+    for k in range(7):                                             # stones packed round its foot
+        a = k / 7 * math.tau + rng.uniform(-0.3, 0.3)
+        r = rng.uniform(0.17, 0.25)
+        rough_block("stone", (r * math.cos(a), r * math.sin(a), 0.03), (rng.uniform(0.1, 0.17), rng.uniform(0.09, 0.14), rng.uniform(0.08, 0.13)),
+                    rock_mat("stone"), root, Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), seed=360 + k, bevel=0.03, jit=0.012, cuts=2)
+
+
+def build_armsrack(angle):
+    """The guard's weapons rack, 1.7 m long, against a wall: two hewn trestle ends, a foot board and a notched top rail;
+    five spears and a bill stood in it leaning back, two sheathed swords hung from the rail by their belts and a round
+    shield propped against its foot."""
+    rng = random.Random(1292)
+    root = prop_root("armsrack", angle)
+    wood = old_timber("rack", (0.86, 0.8, 0.72), 0.3, 0.4, 0.4)
+    ash = tinted_mat("ash", "weathered_brown_planks", (1.35, 1.1, 0.8), 0.75, grey=0.1, stain=0.3, stain_scale=8.0)
+    steel = tinted_mat("steel", "weathered_brown_planks", (0.72, 0.72, 0.74), 0.35, grey=0.9, stain=0.35, stain_scale=14.0)
+    steel.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.35
+    leather = tinted_mat("leather", "weathered_brown_planks", (0.42, 0.27, 0.17), 0.6, stain=0.4)
+    rope = flat_mat("rope", (0.11, 0.085, 0.05), 0.95)
+    for i, x in enumerate((-0.8, 0.8)):
+        beam("leg", (x, -0.26, 0.0), (x, 0.14, 1.2), 0.09, 0.08, wood, root, seed=400 + i, up=(1, 0, 0), bevel=0.014, jit=0.005, cuts=4)
+        beam("leg", (x, 0.3, 0.0), (x, 0.12, 1.16), 0.085, 0.075, wood, root, seed=404 + i, up=(1, 0, 0), bevel=0.014, jit=0.005, cuts=4)
+        beam("tie", (x, -0.2, 0.3), (x, 0.27, 0.3), 0.06, 0.07, wood, root, seed=408 + i, up=(0, 0, 1), cuts=2)
+    beam("rail", (-0.92, 0.1, 1.17), (0.92, 0.1, 1.19), 0.12, 0.09, wood, root, seed=412, bevel=0.016, jit=0.006, cuts=6)
+    beam("low", (-0.86, -0.12, 0.34), (0.86, -0.12, 0.33), 0.12, 0.05, wood, root, seed=413, bevel=0.012, jit=0.005, cuts=6)
+    beam("sill", (-0.86, -0.02, 0.05), (0.86, -0.02, 0.05), 0.3, 0.06, wood, root, seed=414, bevel=0.012, jit=0.006, cuts=6)
+
+    def leaf(base, d, L, W, name):                                 # a leaf-shaped head on its socket, ridged down the middle
+        side = Vector((1, 0, 0))
+        nrm = d.cross(side).normalized()
+        rings = []
+        for t, k in ((0.0, 0.25), (0.12, 0.85), (0.3, 1.0), (0.6, 0.68), (0.85, 0.3), (1.0, 0.02)):
+            c = base + d * L * t
+            rings.append([c + side * W * k, c + nrm * 0.014 * (1.1 - t), c - side * W * k, c - nrm * 0.014 * (1.1 - t)])
+        loft(name, rings, steel, root, tex_m=0.6)
+        spar("socket", base - d * 0.16, base + d * 0.03, 0.024, 0.02, steel, root)
+    for i, x in enumerate((-0.68, -0.44, -0.17, 0.12, 0.36, 0.66)):
+        L = rng.uniform(1.95, 2.25)
+        foot_ = Vector((x + rng.uniform(-0.03, 0.03), -0.09 + rng.uniform(-0.02, 0.02), 0.08))
+        top = Vector((x + rng.uniform(-0.06, 0.06), 0.045, 1.24))
+        d = (top - foot_).normalized()
+        spar("shaft", foot_, foot_ + d * L, 0.021, 0.019, ash, root)
+        end = foot_ + d * L
+        if i == 4:                                                 # the bill: a broad chopping blade with a hook and a spike
+            rings = []
+            for t, a, b in ((0.0, 0.03, 0.03), (0.15, 0.09, 0.03), (0.45, 0.13, 0.03), (0.62, 0.11, 0.03), (0.8, 0.02, 0.03), (1.15, 0.004, 0.006)):
+                c = end + d * 0.42 * t
+                rings.append([c + Vector((a, 0, 0)), c + Vector((0, -0.013, 0)), c - Vector((b, 0, 0)), c + Vector((0, 0.013, 0))])
+            loft("bill", rings, steel, root, tex_m=0.6)
+            spar("socket", end - d * 0.2, end + d * 0.05, 0.027, 0.023, steel, root)
+        else:
+            leaf(end, d, rng.uniform(0.27, 0.34), rng.uniform(0.034, 0.045), "head")
+    for i, x in enumerate((-0.3, 0.24)):                           # two sheathed swords slung in front
+        a = Vector((x, -0.02 + 0.03 * i, 1.14))
+        d = Vector((0.05 * (1 if i else -1), -0.16, -1)).normalized()
+        beam("sheath", a - Vector((0, 0.04, 0)), a - Vector((0, 0.04, 0)) + d * 0.78, 0.062, 0.03, leather, root, seed=430 + i, up=(0, 1, 0), bevel=0.01, cuts=3)
+        beam("guard", a + Vector((-0.1, -0.045, 0.02)), a + Vector((0.1, -0.045, 0.02)), 0.03, 0.03, steel, root, seed=434 + i, bevel=0.006, cuts=1)
+        spar("grip", a + Vector((0, -0.045, 0.03)), a + Vector((0, -0.03, 0.17)), 0.018, 0.018, leather, root)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.028, location=a + Vector((0, -0.028, 0.19)))
+        bpy.context.active_object.data.materials.append(steel)
+        bpy.context.active_object.parent = root
+        rope_line("belt", [a + Vector((-0.03, -0.05, -0.1)), a + Vector((-0.02, 0.06, 0.08)), a + Vector((0.03, 0.08, 0.08)), a + Vector((0.04, -0.05, -0.12))], 0.011, leather, root)
+    basis = Matrix.Rotation(math.radians(68), 3, "X") @ Matrix.Rotation(math.radians(-15), 3, "Z")
+    round_shield(root, (0.5, -0.36, 0.36), 0.36, basis, (0.46, 0.6, 0.8), 7, 0.6)
+
+
+def build_trough(angle):
+    """A horse trough 1.8 m long, hollowed from one oak log: round-bellied, its bark still on in places, its ends left solid
+    and split with drying, the water dark and still a hand under the rim, iron straps round both ends, on two chocks."""
+    root = prop_root("trough", angle)
+    wood = old_timber("trough", (0.8, 0.76, 0.68), 0.35, 0.45, 0.7)
+    rng = random.Random(1293)
+    bark = tinted_mat("bark", "bark_brown_02", (0.62, 0.5, 0.4), 0.95, grey=0.35, stain=0.6, stain_scale=4.0,
+                      bands=((0.3, 0.05, (0.45, 0.6, 0.34), "mul", 0.08),))
+    L, R, ri, zc = 0.9, 0.31, 0.2, 0.42
+    A = [math.radians(180 + 180 * k / 14) for k in range(15)]
+    xs = [-L + 2 * L * i / 16 for i in range(17)]
+    wob = lambda x, a: 1 + 0.05 * math.sin(3 * a + 3.1 * x) + 0.035 * math.sin(7 * x + 2 * a) + 0.03 * x
+    rings = []
+    for x in xs:                                                   # the outside: a flattened round, open at the top
+        rings.append([(x, R * wob(x, a) * (math.cos(a) * (1 + 0.16 * -math.sin(a))), max(0.05, zc + R * 1.16 * wob(x, a) * math.sin(a))) for a in A])
+    loft("log", rings, bark, root, closed=False, tex_m=0.9, swap=True)
+    inside = tinted_mat("inside", "weathered_brown_planks", (0.8, 0.75, 0.66), 0.8, grey=0.4, stain=0.5,     # wet to a line over the water
+                        bands=((zc - 0.03, zc - 0.055, (0.3, 0.34, 0.26), "mul", 0.012),))
+    inner = []
+    for x in (-L + 0.14, -L + 0.17, -0.4, 0.0, 0.4, L - 0.17, L - 0.14):
+        k = 1.0 if abs(x) < L - 0.16 else 0.9
+        inner.append([(x, -ri * k * math.cos(a), zc + ri * k * math.sin(a)) for a in A])
+    loft("hollow", inner, inside, root, closed=False, tex_m=0.9, swap=True)
+    dark = flat_mat("split_dark", (0.006, 0.005, 0.004), 1.0)
+    for s in (-1, 1):                                              # the lips, the solid ends' tops and the ends
+        beam("lip", (-L, s * (R + ri) / 2, zc + 0.005), (L, s * (R + ri) / 2, zc + 0.005), R - ri + 0.01, 0.05, wood, root, seed=450 + s, bevel=0.018, jit=0.014, cuts=9)
+        beam("end", (s * (L - 0.075), -R + 0.03, zc - 0.005), (s * (L - 0.075), R - 0.03, zc - 0.005), 0.15, 0.05, wood, root, seed=453 + s, bevel=0.012, jit=0.006, cuts=4)
+        V = [Vector((s * L, 0, zc))] + [Vector(p) for p in rings[0 if s < 0 else -1]]
+        F = [(0, k, k + 1) if s < 0 else (0, k + 1, k) for k in range(1, len(V) - 1)]
+        mesh_obj("cap", V, F, [(v.y / 0.9 + 0.4, v.z / 0.9) for v in V], wood, root)
+        V = [Vector((s * (L - 0.14), 0, zc))] + [Vector(p) for p in inner[0 if s < 0 else -1]]
+        mesh_obj("inner_cap", V, [(0, k + 1, k) if s < 0 else (0, k, k + 1) for k in range(1, len(V) - 1)], [(v.y / 0.9, v.z / 0.9) for v in V], inside, root)
+        for a, n in ((3.6, 0.8), (4.5, 0.95), (5.5, 0.6)):            # the drying splits, from the heart out
+            q, o = Vector((0, math.cos(a), math.sin(a) * 1.1)) * R * n, Vector((0, -math.sin(a), math.cos(a))) * 0.016
+            c0 = Vector((s * (L + 0.004), 0.01, zc - 0.07))
+            V = [c0, c0 + q * 0.75 + o, c0 + q * 0.75 - o]
+            mesh_obj("split", V, [(0, 1, 2), (0, 2, 1)], [(0, 0), (1, 0), (0, 1)], dark, root)
+        rope_line("strap", [(s * (L - 0.24), (R + 0.012) * math.cos(a), max(0.05, zc + (R * 1.12 + 0.012) * math.sin(a))) for a in A], 0.016, worn_iron(), root)
+        rough_block("chock", (s * 0.55, 0, 0.04), (0.16, 0.62, 0.12), wood, root, seed=457 + s, bevel=0.015, jit=0.006)
+    water = flat_mat("trough_water", (0.012, 0.016, 0.015), 0.12)      # dark still water: a slow sheen on it, a few straws
+    nt = water.node_tree
+    bs = nt.nodes["Principled BSDF"]
+    co, noise, ramp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeValToRGB")
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value, noise.inputs["Roughness"].default_value = 3.6, 9.0, 0.78
+    E = ramp.color_ramp.elements
+    E[0].position, E[1].position = 0.42, 0.62
+    E[0].color, E[1].color = (0.01, 0.014, 0.014, 1), (0.05, 0.062, 0.058, 1)
+    nt.links.new(co.outputs["Object"], noise.inputs["Vector"])
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bs.inputs["Base Color"])
+    chaff = []
+    for x, y, a, n in ((-0.52, -0.12, 0.4, 0.11), (-0.44, -0.15, 2.2, 0.08), (0.1, 0.13, 1.1, 0.07), (0.58, -0.1, 2.7, 0.1)):
+        chaff.append([(x + q * n * math.cos(a), y + q * n * math.sin(a), zc - 0.094) for q in (-0.5, 0.5)])
+    straws("chaff", chaff, hay_mat("chaff", 9.0, foot=False), root, rng, width=(0.01, 0.016))
+    quad("water", [(-L + 0.14, -ri, zc - 0.1), (L - 0.14, -ri, zc - 0.1), (L - 0.14, ri, zc - 0.1), (-L + 0.14, ri, zc - 0.1)],
+         [(0, 0), (1, 0), (1, 1), (0, 1)], water, root)
+
+
 # ---- boats
 def build_oar(p0, d, root, wood, rope, reach=2.9):
     """A whole oar: a round loom from its handle p0 along unit d (xy), a leather collar, a spoon blade."""
@@ -4476,6 +4700,7 @@ BUILDERS = {
             "settle": build_bench_settle, "bed": build_bed, "chair": build_chair,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano, "crop": build_crop,
             "woodpile": build_woodpile, "handcart": build_handcart, "hurdle": build_hurdle, "bench": build_bench,
+            "pell": build_pell, "armsrack": build_armsrack, "trough": build_trough,      # T129b
             "rowboat": build_rowboat, "fishing_boat": build_fishing_boat,
             "haystack": build_haystack, "scarecrow": build_scarecrow, "ship": build_ship}
 

@@ -96,6 +96,8 @@ func _process(delta: float) -> bool:
 	if t < 0.3 or step > 0:
 		return false
 	step = 1
+	for k in 2 - g.monsters.size():     # two foes of its own where the spawn lists leave the start clear (T129b moved one off)
+		g.spawn_monster("fox", g.player + Vector2i(2 + k, 2))
 	g.god_mode = true
 	g.inv.hero_class = "sellsword"
 	g.inv.level = 1
@@ -174,8 +176,10 @@ func later_checks() -> void:
 	g.skills.teach(["sunder"])   # the "about double" check: Sunder's power move is still doubled
 	g.skills.mark("sunder")
 	g.abilities.power = 0
+	seed(46)       # the same roll for both casts: two rolls of 4-8 can hide a doubling (30 after 24)
 	var base := cast_dmg("sunder")
 	g.abilities.power = 5
+	seed(46)
 	var big := cast_dmg("sunder")
 	check(g.abilities.power == 0, "empowered Sunder spends every stack (got %d)" % g.abilities.power)
 	check(big >= base * 1.3, "empowered Sunder deals about double (%d vs %d)" % [big, base])

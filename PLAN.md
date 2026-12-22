@@ -23,15 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that pull request #291 (T129a, the trade road) has a green CI check, then merge it (never
-  merge a red one). To try it: a new game, wait on the plaza: a pedlar and a carrier come out of the Harbour Warehouse
-  after 15 s (tap one); the two sentries outside the north-east gate walk out to the gibbet at 2 minutes, then every 6. A
-  guard on patrol looks like a townsman in steel blue until T129b renders his walk. Still open from T168: the town's
-  houses are not solid (say "fix the walkable houses" for a fix session).
-- **Model:** top model
+- **Before starting:** check that pull request #297 (T129b, the barracks) has a green CI check, then merge it (never
+  merge a red one). To try it: a new game, walk out of the north-east gate: the yard is on the left, its gate open; the
+  patrol leaves it at 2 minutes, then every 6. A guard on patrol still looks like a townsman in steel blue: his own walk
+  waits on two art packs only the owner can download (Parking lot). Still open from T168: the town's houses are not solid
+  (say "fix the walkable houses" for a fix session).
+- **Model:** Sonnet
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T129b The barracks and its yard (a fenced yard outside the north-east gate, its long timber hall and drill yard, the patrol leaving from it in the sentry's own walk). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T129c Leave to enter (the yard's gate shut to the hero until the guard captain gives leave, his bounties on the road's monsters). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -259,7 +259,7 @@ Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
 - [x] **T131** Bones with their own arms
 - [x] **T130** Press Gang: the crew turn the dead
 - [x] **T129a** The trade road and who walks it
-- [ ] **T129b** The barracks and its yard
+- [x] **T129b** The barracks and its yard
 - [ ] **T129c** Leave to enter
 
 ### The power aura (owner request, 2026-12-18)

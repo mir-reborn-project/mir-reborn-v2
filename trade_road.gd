@@ -1,6 +1,6 @@
 extends RefCounted
 # T129a: who walks the trade road (data/routes.gd, on a map with "trade_road"): pairs of traders between the Harbour
-# Warehouse and the rockfall pass, and the two sentries of the north-east gate, who walk out to the gibbet's crossroads
+# Warehouse and the rockfall pass, and two sentries of the guard yard (T129b), who walk out to the gibbet's crossroads
 # and back and kill what comes near the road. Everyone goes by one timetable on world.clock, so a pair that was half-way
 # up the valley when the hero went indoors is further on when he comes out (on_load). main.update_npcs draws them and
 # fights for the sentries; tick() walks them after it. Beyond main's AI_SLEEP they walk on undrawn, through anything.
@@ -13,15 +13,16 @@ const PATROL_FIRST := 120.0    # (never as a pair goes by the gate: at 60 the fo
 const STEP := 0.75             # s a tile, a man's walk (a villager's stroll is Chatter.STEP_TIME, 0.95)
 const WALK_FPS := 12.0         # the walk clip at that pace
 const LAG := 2                 # tiles the second of a pair walks behind the first
+const STRAY := LAG + 1         # tiles a trader may get ahead of the other before he waits for him
 const TURN_WAIT := 6.0         # s the patrol stands at the crossroads before it turns back
 const FADE := 1.2              # s to come out of the warehouse, or to go in or over the pass
-const REACH := 3               # tiles from the road a patrol kills at (at the gate: main.SENTRY_RANGE)
+const REACH := 3               # tiles from the road a patrol kills at (at his post: main.SENTRY_RANGE)
 const GIVE_WAY := 0.4          # s a walker waits for whoever is in his way before he goes round
 const LOOK := 8                # tiles further on he may rejoin the road at
 const TRADERS := ["pedlar", "carrier"]
 const POST_FACES := ["135", "225"]
-# The sentry's set has no walk (T129b renders one, and it is used as soon as it is there): till then a guard walks as a
-# townsman in steel blue.
+# The sentry's set has no walk (render_chars.py has its spec since T129b, but the figure packs wait on itch.io; it is used
+# as soon as it is there): till then a guard walks as a townsman in steel blue.
 const STAND_IN := {"set": "townsfolk", "tint": Color(0.58, 0.66, 0.8)}
 
 var game
@@ -111,6 +112,7 @@ func send_trader(m: int, run: int, ago: float) -> void:
 		return
 	var n := add(TRADERS[m], way[0], way)
 	n["road"]["ends"] = true
+	n["road"]["run"] = run
 	n["road"]["alpha"] = 0.0
 	set_out(n, ago)
 
@@ -183,6 +185,8 @@ func walk(n: Dictionary, delta: float) -> void:
 	if float(r["hold"]) > 0.0:
 		r["hold"] -= delta
 		return
+	if ahead(r):
+		return
 	if r["i"] >= way.size() - 1 or (r["ends"] and r["i"] == way.size() - 2 and r["alpha"] <= 0.0):
 		arrive(n)              # (one step short, already unseen, if the hero stands on the last tile)
 		return
@@ -211,6 +215,15 @@ func walk(n: Dictionary, delta: float) -> void:
 			r["i"] = r["join"]
 	if r["i"] == r["turn"] and next == way[r["turn"]]:
 		r["hold"] = TURN_WAIT
+
+
+# The other of his pair was held up (villagers in the way, the hero talking to him) and is more than STRAY tiles back.
+func ahead(r: Dictionary) -> bool:
+	if r["ends"]:
+		for o: Dictionary in walkers:
+			if o["road"]["ends"] and o["road"]["run"] == r["run"] and int(r["i"]) - int(o["road"]["i"]) > STRAY:
+				return true
+	return false
 
 
 # A way round whoever stands on the next tile, back to the road at the first free tile beyond (never past the turn).

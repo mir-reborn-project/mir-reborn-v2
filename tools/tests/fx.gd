@@ -44,11 +44,10 @@ const CASES := [
 	["saltbinder", "bind_drowned", ["grasping_deep"], 0, [], "Drowned Captain"],
 	# T119: Grasping Deep's hands (crew.gd grabs once five sailors are up; here fx.hands is called on each foe)
 	["saltbinder", "hands", ["grasping_deep"], 0, [Vector2i(2, 0), Vector2i(3, 1)], "Grasping Deep's hands"],
-	# T126: the three new abilities, each beside its power move, and the new forks and capstones
+	# T126: the three new abilities, each beside its power move (Cinder Step has none, T181), and the new forks and capstones
 	["sellsword", "sunder", [], 0, [Vector2i(1, 0)], "Sunder"],
 	["sellsword", "sunder", [], 5, [Vector2i(1, 0)], "Sunder, power move"],
 	["ashcaller", "cinder_step", [], 0, [Vector2i(1, 0), Vector2i(1, 1)], "Cinder Step"],
-	["ashcaller", "cinder_step", [], 5, [Vector2i(1, 0), Vector2i(1, 1)], "Cinder Step, power move"],
 	["saltbinder", "bitter_mark", [], 0, [Vector2i(3, 0)], "Bitter Mark"],
 	["saltbinder", "bitter_mark", [], 5, [Vector2i(3, 0)], "Bitter Mark, power move"],
 	["sellsword", "iron_skin", ["iron_call"], 0, [Vector2i(2, 1), Vector2i(-2, 0), Vector2i(1, -2)], "Iron Skin, Iron Call"],

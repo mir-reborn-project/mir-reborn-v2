@@ -1,6 +1,7 @@
 # The jog (owner, 2026-12-23): the hero covers the ground at one speed in all eight directions, about 13 km/h; the
 # monsters and the Captain's crew keep one speed every way too, all slower than he is; and every bite's wind-up still
-# leaves a hero caught in the middle of his longest step the time to get clear.
+# leaves a hero caught in the middle of his longest step the time to get clear. His turns: running, he sweeps through
+# the facings between in 0.1 s, his step already the new way, a blow faces its foe at once, and no sheet loads mid-turn.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/pace.gd
 extends SceneTree
 const Types := preload("res://data/monster_types.gd")
@@ -36,6 +37,44 @@ func kmh(n: Dictionary, think: Callable) -> Array:
 			secs += 1.0 / 60.0
 		out.append((n["draw"] as Vector2).distance_to(Vector2(FROM)) * TILE_M / secs * 3.6)
 	return out
+
+
+# The facings he is drawn in from the frame he turns from one to another until he faces it, 60 frames a second.
+func sweep(from: String, to: String, clip: String) -> Array:
+	g.anim = "Run"
+	g.facing = from
+	g.shown = from
+	g.turn_t = 0.0
+	g.facing = to
+	g.anim = clip
+	var out: Array = []
+	for i in 30:
+		var d: String = g.turn_shown(1.0 / 60.0)
+		if out.is_empty() or out[-1] != d:
+			out.append(d)
+		if d == to:
+			out.append(i)      # the frames it took
+			break
+	return out
+
+
+func turns() -> void:
+	check(sweep("090", "270", "Run") == ["135", "180", "225", "270", 6], "an about-turn by the viewer's side in 6 frames: %s" % [sweep("090", "270", "Run")])
+	check(sweep("000", "270", "Run") == ["315", "270", 2], "a quarter turn the short way round: %s" % [sweep("000", "270", "Run")])
+	check(sweep("315", "000", "Run") == ["000", 0], "the slightest turn is at once: %s" % [sweep("315", "000", "Run")])
+	check(sweep("090", "270", "Attack") == ["270", 0], "a blow faces its foe at once: %s" % [sweep("090", "270", "Attack")])
+	g.inv.equipped["armour"] = "studded_leather"
+	g.inv.equipped["weapon"] = "dens_fang"
+	g.inv.changed.emit()
+	for when: String in ["a change of gear", "a map load"]:
+		var cold := 0
+		for s: String in [g.hero_body_set, g.hero_weapon_set]:
+			for a: String in ["Run", "Idle"]:
+				for k in 8:
+					cold += int(g.tex_cache.get("%s_%s_%03d" % [s, a, k * 45]) == null)
+		check(cold == 0 and g.hero_weapon_set != "", "his running and standing sheets are loaded after %s (%d missing)" % [when, cold])
+		if when == "a change of gear":
+			g.load_map("saltmere", "S")
 
 
 func _process(delta: float) -> bool:
@@ -86,6 +125,7 @@ func _process(delta: float) -> bool:
 			tells.append(float(Types.ARMS[a].get("tell", tells[0])))
 		if float(tells.min()) + float(Types.TELL["longer"]) < longest + SPARE:
 			check(false, "%s bites too soon for a hero in the middle of a step (%.2f s)" % [id, tells.min() + Types.TELL["longer"]])
+	turns()
 	print("PASS pace" if fails.is_empty() else "FAIL pace: " + ", ".join(fails))
 	quit(0 if fails.is_empty() else 1)
 	return true

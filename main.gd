@@ -10,6 +10,7 @@ const WALL_H := 44.0
 const GROUND_DROP := 4.0
 const IDLE_FPS := 12.0
 const RUN_FPS := 30.0
+const TURN_TIME := 0.033      # s each facing between shows as he turns: an about-turn takes 0.1 s
 const HERO_RUN_FPS := 22.0    # his clip has a runner's stride (its feet fit 30 at 7.4 m/s): slower would be slow motion, faster skates
 const ATTACK_FPS := 30.0
 const DEATH_FPS := 20.0
@@ -495,6 +496,8 @@ var target := Vector2i.ZERO:   # T169: setting it chooses, so a door he then sta
 		door_shut = Vector2i(-1, -1)
 var door_shut := Vector2i(-1, -1)   # T169: the tile he stopped on without choosing it: its door leaves him be
 var moving := false
+var shown := "180"      # the facing the hero is drawn in (turn_shown)
+var turn_t := 0.0
 var step_tw: Tween = null   # T152: the step's tween (start_step), so halt_hero can stop it
 var slide_tw: Tween = null  # T169: a rush's or a blink's
 var draw_grid := Vector2.ZERO
@@ -1198,6 +1201,7 @@ func load_map(id: String, at) -> void:
 	stop_step()           # T169: a salt read on the run
 	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
 	world.load_map(id, at)
+	load_turns()
 	crew.follow(kept)
 
 
@@ -2493,8 +2497,11 @@ func rebuild_ability_row() -> void:
 
 
 func refresh_hero_look() -> void:
+	var was := hero_body_set + hero_weapon_set
 	hero_body_set = HeroLook.body_set(inv)
 	hero_weapon_set = HeroLook.weapon_set(inv)
+	if hero_body_set + hero_weapon_set != was:
+		load_turns()
 
 
 func hero_rest_tint() -> Color:
@@ -2571,6 +2578,37 @@ func respawn_hero() -> void:
 	anim_time = 0.0
 
 
+# The facing he is drawn in (owner, 2026-12-23: "put the sweep in"): running or standing he swings round to `facing`
+# through the ones between, his legs keeping their stride. Only the picture: the step and the tap already go the new way,
+# and a blow, a cast or a fall faces its way at once.
+func turn_shown(delta: float) -> String:
+	turn_t = maxf(0.0, turn_t - delta)
+	if anim != "Run" and anim != "Idle":
+		shown = facing
+		turn_t = 0.0
+	elif shown != facing and turn_t <= 0.0:
+		var gap := wrapi(int(facing) - int(shown), -180, 180)
+		if absi(gap) <= 45:
+			shown = facing
+		else:
+			var way := signi(gap)
+			if absi(gap) == 180:
+				way = 1 if int(shown) < 180 else -1   # an about-turn goes by the viewer's side, where his face shows
+			shown = "%03d" % posmod(int(shown) + 45 * way, 360)
+			turn_t = TURN_TIME
+	return shown
+
+
+# A sheet loads the first time it shows, and a turn shows up to four in 0.1 s: his standing and running ones load with the
+# map and with a change of gear, not in the middle of a turn.
+func load_turns() -> void:
+	for set_id: String in [hero_body_set, hero_weapon_set]:
+		if set_id != "":
+			for k in 8:
+				get_tex(set_id, "Run", "%03d" % (k * 45))
+				get_tex(set_id, "Idle", "%03d" % (k * 45))
+
+
 func update_hero(delta: float) -> void:
 	since_hit += delta
 	abilities.tick(delta)
@@ -2640,9 +2678,10 @@ func update_hero(delta: float) -> void:
 	elif anim == "Hit":
 		fps = HIT_FPS
 	var loop := anim == "Idle" or anim == "Run"
-	var prog := show_frame(hero, hero_body_set, anim, facing, anim_time, fps, loop)
+	var seen := turn_shown(delta)
+	var prog := show_frame(hero, hero_body_set, anim, seen, anim_time, fps, loop)
 	if hero_weapon_set != "" and hero.visible:
-		show_frame(hero_weapon, hero_weapon_set, anim, facing, anim_time, fps, loop)
+		show_frame(hero_weapon, hero_weapon_set, anim, seen, anim_time, fps, loop)
 	else:
 		hero_weapon.visible = false
 	if anim == "Attack":

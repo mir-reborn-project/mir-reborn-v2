@@ -120,6 +120,15 @@ here, not to CLAUDE.md.
   heath path and the herders' ford are there for that). `gen_world.py` prints `shut in` (about 3,300 tiles, the crags' tops and ledges)
   and asserts no spawn list lies there. A walk may move 15 tiles at most: now 115, 147, 176, 194.
 
+- T174, rock along the steps (STOPPED before its draft passed: `plan/cards/T174.md` says what is open): `tools/scarps.py` `install`, called by
+  `gen_world.py` before `t164_relay`, traces T172's steps, lays each as a chain of `tall_` pieces (`lay`, `vary`; split at the rivers' falls, each
+  side ending with a join), levels the bench and the foot to the piece's own height (`level`, exact within `STRIP` 3.6 tiles), then `dress`
+  and `outcrops`. The pieces stand on real drops: `World.ROCK_FEET` (maps.gd `"rock_feet"`) holds each one's foot in cm, -1 for a piece on a flat
+  pad (the mouths, the coast, the weir). Two neighbouring tiles more than `Elevation.CLIFF` (1.6 m) apart are two levels: the ground is cut there,
+  not folded (`cut_corner`, `scarp_near`, `skirt_cut`), and the upper tile is solid from `FACE_DROP` 2.2 m (`scarp_lips`, dark on the minimap; at 1.6 m it shut the trade road
+  at (137, 26)). All four tiles round
+  a parting corner must be cut, or it shows as a black crack (`close_cuts`). A piece's bench cells stay in its `tiles` for sorting, or the hero at the foot is half hidden.
+
 - The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
   (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 278 tiles),
   `PATROL` (the guard yard's gate, T129b, to the gibbet's crossroads) and `POSTS` (inside that gate). T183: pairs (`PAIRS`:

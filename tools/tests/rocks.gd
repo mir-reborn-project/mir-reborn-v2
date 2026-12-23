@@ -238,6 +238,46 @@ func check_quay() -> void:
 
 # T173: the jigsaw laid out in gym_scarp: every entry has its picture; bedrock is walked on; each column past a join sorts in
 # front of the piece it lies over (sort_spill), so no sliver of the neighbour shows through a stone.
+# T174: Saltmere's inland scarps: no `^` cube inside the map's rim, every piece of the chains placed at its foot's height, the
+# tiles over their faces solid, no walkable step across a drop, the benches behind them open ground.
+func check_inland() -> void:      # (with Saltmere loaded)
+	var rows: Array = g.map_def["rows"]
+	var cubes := 0
+	for y in range(2, g.map_h - 2):
+		for x in range(2, g.map_w - 2):
+			cubes += int((rows[y] as String)[x] == "^")
+	check(cubes == 0, "T174: no cube of rock inland (%d)" % cubes)
+	var want := 0
+	for at: Vector2i in g.map_def["rock_feet"]:
+		for h: int in g.map_def["rock_feet"][at]:
+			want += int(h >= 0)
+	var got := 0
+	var open := 0
+	var behind := 0
+	for s: Vector2i in g.world.sectors:
+		for r: Dictionary in g.world.sectors[s].get("rocks", []):
+			if r.has("scarp"):
+				got += 1
+	check(got == want and want > 250, "T174: every scarp piece placed (%d of %d)" % [got, want])
+	var through: Array = []
+	for t: Vector2i in g.world.scarp_lips:
+		check(g.astar.is_point_solid(t), "T174: the lip at %s is solid" % t)
+		for d: Vector2i in [Vector2i(-3, 0), Vector2i(0, -3), Vector2i(-3, -3)]:
+			var b := t + d
+			if b.x > 2 and b.y > 2 and not g.world.scarp_lips.has(b):
+				behind += 1
+				open += int(not g.astar.is_point_solid(b))
+	for t: Vector2i in g.world.scarp_near:
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+			var n := t + d
+			if t.x >= 0 and t.y >= 0 and n.x < g.map_w and n.y < g.map_h and not g.astar.is_point_solid(t) and not g.astar.is_point_solid(n) \
+					and absf(g.elev.at(t.x, t.y) - g.elev.at(n.x, n.y)) > g.world.FACE_DROP:
+				through.append(t)
+	check(through.is_empty(), "T174: no one walks through a face (%d: %s)" % [through.size(), through.slice(0, 8)])
+	check(open > behind * 0.6, "T174: the benches are open ground (%d of %d)" % [open, behind])
+	print("T174: %d scarp pieces, %d lip tiles, %d of %d bench tiles open" % [got, g.world.scarp_lips.size(), open, behind])
+
+
 func check_scarp() -> void:
 	g.load_map("gym_scarp", "S")
 	var want := 0
@@ -408,6 +448,7 @@ func _process(delta: float) -> bool:
 		check_scarp()
 		check_quay()
 		check_rampart()
+		check_inland()
 		check_island()
 		check_hedges()
 		if fails.is_empty():

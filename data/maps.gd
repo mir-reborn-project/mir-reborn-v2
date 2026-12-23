@@ -126,7 +126,7 @@ const MAPS := {
 			"gate": [Vector2i(57, 15) + TOWN, Vector2i(57, 16) + TOWN, Vector2i(57, 17) + TOWN],
 			"step": Vector2i(58, 16) + TOWN, "sentry": Vector2i(58, 14) + TOWN, "captain": Vector2i(51, 16) + TOWN},
 		"trade_road": true,       # T129a: the warehouse to the rockfall pass (data/routes.gd, trade_road.gd)
-		"rocks": World.ROCKS,     # T93c, T97, T98, T105: the headland's rock pieces, the quay wall, the rampart and the hedges (tools/town.py)
+		"rocks": World.ROCKS, "rock_feet": World.ROCK_FEET,     # T93c, T97, T98, T105: the headland's rock pieces, the quay wall, the rampart and the hedges (tools/town.py)
 		"default_ground": "grass",
 		"ground": {
 			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",

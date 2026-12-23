@@ -1219,6 +1219,53 @@ if GAME:
         bare -= set(done)
     print("seam sweep: %d stray crag clumps (%d tiles) taken out" % (len(strays), sum(map(len, strays))))
 
+    # ---- T174: the rock kit along the land's steps (tools/scarps.py), in place of every inland `^`: after the spawn lists are
+    # drawn (so none re-rolls), before the scree and mud are re-laid by what rock stands. The heights below start from its land.
+    import scarps as SCARPS
+    keep_ = _np.zeros((PH, PN), bool)
+    keep_[TOWN[1]:, TOWN[0]:TOWN[0] + N] = True
+    keep_[:7, PASS_GAP[0] - 4:PASS_GAP[1] + 8] = True         # the pass's rockfall
+    keep_[MILL[1] - 2:YARD[3] + 3, YARD[0] - 2:HX + 3] = True
+    for k_, v_ in list(MOUTHS.items()) + list(VALLEY_ROCKS.items()):
+        fw, fd = _json.loads(_feet[v_])[:2]
+        keep_[max(0, k_[1] - 1):k_[1] + fd + 2, max(0, k_[0] - 1):k_[0] + fw + 2] = True
+    for x, y in set(COAST_PAD) | set(cliff_sea):
+        keep_[y, x] = True
+    cube_ = _np.array([[c == "^" for c in r] for r in big])
+    behind_ = _np.zeros((PH, PN), bool)                       # the Warrens' hill: the step runs on behind it, and its east
+    behind_[70:80, 158:194] = True                            # side dies into that face (its loose end and crag go)
+    behind_[42:64, 210:YARD[0]] = True                        # and the step round the back of the mill's yard
+    for k_ in [k for k, v in MOUTHS.items() if v in ("tall_end_r", "crag_c") and 180 < k[0] < 190 and 70 < k[1] < 80]:
+        del MOUTHS[k_]
+    BH, S_ = BH.copy(), _np.vstack([BASE["S"], _np.repeat(BASE["S"][-1:], max(0, PH - BASE["S"].shape[0]), axis=0)])[:PH]
+    for mx_, my_, own in [(a, b + 2, [(k, _json.loads(_feet[v])) for k, v in MOUTHS.items() if abs(k[0] - a) < 30 and abs(k[1] - b) < 30])
+                          for a, b in (WARR, HOLL)] + [(HX, HY, [((YARD[0] - 1, MILL[1] - 1), (HX - YARD[0], YARD[3] + 3 - MILL[1]))])]:
+        # the ground under the steps by a mouth's hill, or by the mill, at its own pad's level, so
+        x0, y0 = min(k[0] for k, _ in own), min(k[1] for k, _ in own)          # the faces behind it stand where it stands
+        x1, y1 = max(k[0] + f[0] for k, f in own), max(k[1] + f[1] for k, f in own)
+        base_h = BH[my_, mx_] - S_[my_, mx_]
+        for y in range(max(0, y0 - 22), min(PH, y1 + 22)):
+            for x in range(max(0, x0 - 22), min(PN, x1 + 22)):
+                if big[y][x] not in "~+":
+                    BH[y, x] += (base_h - BH[y, x] + S_[y, x]) * (1.0 - PB.ss(8, 22, math.hypot(max(x0 - x, x - x1, 0), max(y0 - y, y - y1, 0))))
+    SCARP = SCARPS.install(big, BASE, BH, rockm & ~cube_, keep_, behind_,
+                           {(187, 77): float(BH[WARR[1] + 2, WARR[0]] - S_[WARR[1] + 2, WARR[0]])})
+    BH = SCARP["H"]
+    ox_, oy_ = _json.loads(_feet["tall_pitch_y4"])[3:5]        # the Warrens' hill: its east side's last four tiles, into the face
+    fw, fd, mask = _json.loads(_feet["tall_pitch_y4"])[:3]
+    SCARP["rocks"][(186 + ox_, 77 + oy_)].append(("tall_pitch_y4", int(round(BH[79, 188] * 100))))
+    SCARP["solid"] |= {(x, y) for k, c in enumerate(mask) for x, y in [(186 + ox_ + k % fw, 77 + oy_ + k // fw)] if c == "#" and
+                       BH[y, x] < BH[79, 188] + SCARPS.CLIFF}
+    rockm &= ~cube_ | _np.array([[c == "^" for c in r] for r in big])
+    for x, y in SCARP["solid"]:
+        rockm[y, x] = True
+    print("T174: %d chains, %d pieces of the kit along the steps; %d dressings and outcrops; %d short lines eased %s; %d tiles solid" % (
+        len(SCARP["chains"]), sum(map(len, SCARP["chains"])), len(SCARP["boxes"]), len(SCARP["left"]),
+        [(t["path"][0], t["path"][-1]) for t in SCARP["left"]], len(SCARP["solid"])))
+    inland_ = [(x, y) for y in range(SCARPS.EDGE, PH - SCARPS.EDGE) for x in range(SCARPS.EDGE, PN - SCARPS.EDGE) if big[y][x] == "^"]
+    assert not inland_, ("T174: a cube of rock inland", inland_[:9])
+    walled_ = SCARP["solid"]
+
     def t164_relay(water_too):
         """The re-lay; water_too: bars into a river (before the heights; not after them)."""
         okt_ = lambda x, y: 0 <= x < PN and 0 <= y < PH
@@ -1359,7 +1406,7 @@ if GAME:
     while todo:
         cx, cy = todo.pop()
         for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-            if 0 <= nx < PN and 0 <= ny < PH and (nx, ny) not in seen and big[ny][nx] in okc:
+            if 0 <= nx < PN and 0 <= ny < PH and (nx, ny) not in seen and big[ny][nx] in okc and (nx, ny) not in walled_:
                 seen.add((nx, ny))
                 todo.append((nx, ny))
     for c in "DFRE":
@@ -1375,14 +1422,14 @@ if GAME:
     while todo:
         cx, cy = todo.pop()
         for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-            if 0 <= nx < PN and 0 <= ny < PH and (nx, ny) not in seen and big[ny][nx] in okw_:
+            if 0 <= nx < PN and 0 <= ny < PH and (nx, ny) not in seen and big[ny][nx] in okw_ and (nx, ny) not in walled_:
                 seen.add((nx, ny))
                 todo.append((nx, ny))
-    shut = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in okw_ and (x, y) not in seen]
+    shut = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in okw_ and (x, y) not in seen and (x, y) not in walled_]
     print("shut in: %d of %d walkable tiles; south of the crags %d" % (len(shut), len(shut) + len(seen), sum(y > 42 for x, y in shut)))
     for l in lists:
         near_l = [(x, y) for y in range(l["at"][1] - l["r"], l["at"][1] + l["r"] + 1) for x in range(l["at"][0] - l["r"], l["at"][0] + l["r"] + 1)
-                  if 0 <= x < PN and 0 <= y < PH and big[y][x] in okw_]
+                  if 0 <= x < PN and 0 <= y < PH and big[y][x] in okw_ and (x, y) not in walled_]
         assert sum(t in seen for t in near_l) >= 0.85 * len(near_l) > 0, ("a spawn list no one can walk to", l)
     print("trees kept:", sum(r.count("T") + r.count("P") for r in big))
     # ================================================================ T166: the heights (elevation.gd), the base's H
@@ -1440,6 +1487,8 @@ if GAME:
         if k and (x, y) not in water and (x, y) not in fixed:
             wl = [H[y + b][x + a] for a, b in nb8 if okt(x + a, y + b) and (x + a, y + b) in water]
             H[y][x] = max(H[y][x] * float(PB.ss(0, COAST_RISE, k)), max(wl) if wl else 0.0)
+    face_ = {(int(x), int(y)) for y, x in zip(*_np.nonzero(SCARP["exact"])) if (x, y) not in fixed}     # T174: the tiles by a
+    fixed |= face_                                            # face, at exactly its foot's or its lip's height
     edge_fixed = set(fixed)
 
     def setpad(cells, h):
@@ -1506,8 +1555,7 @@ if GAME:
         for x in range(1, PN - 1):
             if big[y][x] in "TP{b!j" and not in_stamp(x, y):
                 r_ = [H[y + b][x + a] for a in (-1, 0, 1) for b in (-1, 0, 1)]
-                by_step = any(big[y + b][x + a] == "^" for a in range(-2, 3) for b in range(-2, 3)
-                              if 0 <= x + a < PN and 0 <= y + b < PH)      # (nor one that would raise or sink a step's edge)
+                by_step = SCARP["sd"].d[y, x] < 3.5            # (nor one that would raise or sink a step's edge)
                 if max(r_) - min(r_) > (0.25 if by_step else 1.0):
                     big[y][x] = base[y][x] if base[y][x] not in "^" else "$"
     pieces_, seen_ = [], set()                                # props and structures outside the town: one box each
@@ -1524,6 +1572,9 @@ if GAME:
                     if okt(nx, ny) and big[ny][nx] == c and (nx, ny) not in seen_:
                         seen_.add((nx, ny)); comp.append((nx, ny)); todo.append((nx, ny))
             pieces_.append((min(p[0] for p in comp), min(p[1] for p in comp), max(p[0] for p in comp), max(p[1] for p in comp)))
+    rock_box = {b: pid for pid, b in SCARP["boxes"]}          # T174: the crests, the fallen rock, the outcrops
+    pieces_ += list(rock_box)
+    level_ = lambda b: (lambda m_: lambda x, y: abs(H[y][x] - m_) < SCARPS.CLIFF)(H[(b[1] + b[3]) // 2][(b[0] + b[2]) // 2])
     grp = list(range(len(pieces_)))               # pieces whose rings touch share one pad
     def root(i):
         while grp[i] != i:
@@ -1541,12 +1592,12 @@ if GAME:
         groups.setdefault(root(i), []).append(b)
     for bs in groups.values():
         cells = sorted({(x, y) for b in bs for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2)
-                        if okt(x, y) and (x, y) not in water and big[y][x] != "+"})
+                        if okt(x, y) and (x, y) not in water and big[y][x] != "+" and (b not in rock_box or level_(b)(x, y))})
         hs = [H[y][x] for x, y in cells if (x, y) in fixed] or [H[y][x] for x, y in cells]
         h_ = sum(hs) / len(hs)
         wet_ = [(x, y) for b in bs for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2) if (x, y) in water
                 and (x, y) not in sea]
-        if wet_ and all(big[b[1]][b[0]] in STRUCTCH for b in bs):   # (a shrine by a marsh pool: at the pool's level)
+        if wet_ and not any(b in rock_box for b in bs) and all(big[b[1]][b[0]] in STRUCTCH for b in bs):   # (a shrine by a marsh pool: at the pool's level)
             h_ = min(H[y][x] for x, y in wet_)
             cells = sorted(set(cells) | set(wet_))
         cs, lo, hi = set(cells), -99.0, 99.0      # held within CAP_M of the pads already laid beside it (no fold between)
@@ -1559,7 +1610,7 @@ if GAME:
                     if m_ in fixed and m_ not in cs and okt(*m_):
                         hi = min(hi, H[m_[1]][m_[0]] + k * CAP_M - 0.01)
         setpad(cells, min(max(h_, lo), hi) if lo <= hi else h_)
-        boxes += [("prop", b) for b in bs]
+        boxes += [("scarp " + rock_box[b] if b in rock_box else "prop", b) for b in bs]
 
     def no_fold(keep):       # rises toward +x or +y held to CAP_M (land down-screen comes down), then land up-screen of
         for y in range(PH):  # a pad too low for it raised to it (gym_hills.level's two passes)
@@ -1572,6 +1623,9 @@ if GAME:
                     H[y - 1][x] = max(H[y - 1][x], H[y][x] - CAP_M)
                 if x and (x - 1, y) not in keep:
                     H[y][x - 1] = max(H[y][x - 1], H[y][x] - CAP_M)
+    beds = {c for c in water if bw[c[1], c[0]]}               # T174: a river's bed keeps its own fall (a level bank at a
+    fixed |= beds                                             # scarp's foot would lift it)
+    edge_fixed |= beds
     no_fold(fixed)
     no_fold(fixed)
     no_fold(edge_fixed)      # last, the cap kept everywhere but the sea's edge and the town (elevation.gd's rule first)
@@ -1590,12 +1644,15 @@ if GAME:
             if okt(x + a, y + b):
                 down.append(base_[(x + a, y + b)] + 2.0 if (x + a, y + b) in base_ else H[y + b][x + a])
         H[y][x] = max(0.0, min(down))
+    moved_ = [c for c in face_ if abs(H[c[1]][c[0]] - BH[c[1], c[0]]) > 0.02]
+    print("T174: %d tiles by the faces, %d off their height %s" % (len(face_), len(moved_), moved_[:6]))
     folds = sum(1 for y in range(PH) for x in range(PN) for a, b in ((1, 0), (0, 1))
                 if okt(x + a, y + b) and H[y + b][x + a] - H[y][x] > CAP_M + 1e-6 and big[y][x] not in BLOCKCH
                 and big[y + b][x + a] not in BLOCKCH)
     bad_pads = [(n_, b, round(max(hs) - min(hs), 2)) for n_, b in boxes
-                for hs in [[H[y][x] for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2) if okt(x, y)]]
-                if max(hs) - min(hs) > 0.05]
+                for hs in [[H[y][x] for y in range(b[1] - 1, b[3] + 2) for x in range(b[0] - 1, b[2] + 2) if okt(x, y)
+                            and (not n_.startswith(("scarp", "mouth")) or level_(b)(x, y))]]
+                if max(hs) - min(hs) > (0.04 if n_.startswith("scarp") else 0.05)]
     import collections as _co_
     beside_ = sum(1 for y in range(PH) for x in range(PN) if (x, y) not in water and H[y][x] > 1e-6
                   and any((x + a, y + b) in sea for a, b in nb8))
@@ -1615,10 +1672,20 @@ if GAME:
     for n_, b, u in bad_pads:                                 # scatter that still can't stand flat goes
         if n_ == "prop" and big[b[1]][b[0]] in "TP{b!j":
             big[b[1]][b[0]] = base[b[1]][b[0]] if base[b[1]][b[0]] not in "^" else "$"
-    bad_pads = [q for q in bad_pads if q[0] != "prop" or big[q[1][1]][q[1][0]] in PROPCH | STRUCTCH]
+    for n_, b, u in bad_pads:                                 # T174: and a crest or fallen rock with it
+        if n_.startswith("scarp"):
+            SCARP["rocks"][(b[0], b[1])].remove((n_[6:], -1))
+            walled_ -= {(b[0] + k % feet_[n_[6:].split(":")[0]][0], b[1] + k // feet_[n_[6:].split(":")[0]][0])
+                        for k, c in enumerate(feet_[n_[6:].split(":")[0]][2]) if c == "#"} - SCARP["faces"]
+    SCARP["rocks"] = {k: v for k, v in SCARP["rocks"].items() if v}
+    bad_pads = [q for q in bad_pads if not q[0].startswith("scarp") and q[0] != "prop" or not q[0].startswith("scarp") and big[q[1][1]][q[1][0]] in PROPCH | STRUCTCH]
     print("T164, again over the props that went: %s" % ", ".join("%s %d" % kv for kv in t164_relay(False).items()))
     print("  after the scatter that could not stand flat went: %d pieces not on a flat pad %s" % (len(bad_pads), bad_pads))
     import collections as _co
+    dip_ = lambda x, y: (lambda c_: SCARP["sd"].d[y, x] < 9 and any("step_" in SCARP["chains"][c_[0]][k][0] for k in range(max(0, c_[1] - 2), min(
+        len(SCARP["chains"][c_[0]]), c_[1] + 3))))(SCARP["sd"].piece[y, x])
+    rest_ = [(x, y, a, round(H[y + b][x + a] - H[y][x], 2), big[y][x] + big[y + b][x + a]) for x, y, a, b in fl_ if not dip_(x, y)]
+    print("  T174: folds away from a dip in the crest: %d %s" % (len(rest_), rest_[:40]))
     print("  bad pads by kind:", _co.Counter(big[b[1]][b[0]] if n_ == "prop" else n_ for n_, b, _u in bad_pads).most_common(12))
     enc = lambda h: ALPHA[min(4095, max(0, int(round(h * 100)))) // 64] + ALPHA[min(4095, max(0, int(round(h * 100)))) % 64]
     rows = ["".join(r) for r in big]
@@ -1640,9 +1707,19 @@ if GAME:
         f.write("const ROCKS := {\n")
         for (kx, ky), pid in sorted(TOWN_LIST.ROCKS.items(), key=lambda kv: (kv[0][1], kv[0][0])):
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], pid))
+        hand_ = dict(list(MOUTHS.items()) + list(VALLEY_ROCKS.items()) + list(COAST_ROCKS.items()))
         for (kx, ky), pid in sorted(MOUTHS.items()) + sorted(VALLEY_ROCKS.items()) + sorted(COAST_ROCKS.items()):   # T107: the
             # dungeons' mouths; T116: the weir; T163: the coast's cliffs, stacks and tors
-            f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, pid))
+            f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, "|".join([pid] + [p for p, _ in SCARP["rocks"].get((kx, ky), [])])))
+        for (kx, ky), ps in sorted(SCARP["rocks"].items()):    # T174: the inland scarps
+            if (kx, ky) not in hand_:
+                f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, "|".join(p for p, _ in ps)))
+        f.write("}\n")
+        f.write("# T174: the scarps' pieces stand on real drops: their feet's height, centimetres, in ROCKS' order (-1: the ground's own)\n")
+        f.write("const ROCK_FEET := {\n")
+        for (kx, ky), ps in sorted(SCARP["rocks"].items()):
+            if any(h_ >= 0 for _, h_ in ps):
+                f.write("\tVector2i(%d, %d): [%s],\n" % (kx, ky, ", ".join(str(h_) for h_ in ([-1] if (kx, ky) in hand_ else []) + [h_ for _, h_ in ps])))
         f.write("}\n")
         f.write("# T166: the land's heights (elevation.gd; tools/province_base.py): two characters a tile, ALPHA's index * 64 + the next one's, centimetres\n")
         f.write("const HEIGHTS := [\n")
@@ -1658,7 +1735,7 @@ if GAME:
 
 if GAME:              # T115: the walks on the game's rows from each of the town's gates (8 directions, no corner cutting)
     WK = set(".,:_=+%&$*-123456789JDFREK") | set("GvuMQqSd09;")
-    okw = lambda x, y: 0 <= x < PN and 0 <= y < PH and big[y][x] in WK
+    okw = lambda x, y: 0 <= x < PN and 0 <= y < PH and big[y][x] in WK and (x, y) not in walled_
 
     def bfs(src):
         dd, prev, todo = {src: 0}, {}, [src]

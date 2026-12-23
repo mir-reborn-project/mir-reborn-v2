@@ -23,13 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). To walk the
-  new cliffs, open the web build: Dev menu → Go → "Gym: Scarp", and the coast west of the town. T174 lays them across Saltmere the way
-  the Scarp has them, so if anything there looks wrong, say so before you start it.
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). **T174 STOPPED:**
+  it went over its budget before the draft passed. Every grass-topped block inside Saltmere is now a rock face, but the four reviewers each
+  asked for changes (above all: the rock rim stands up behind the edge like a second wall, so high ground can read as a sunken pen) and
+  you have not judged it yet. Look at `tools/mockups/t174_draft.jpg`, or walk it on the web build: the Warrens' mouth, then east
+  along the rock to the mill. T192's falls join onto these cliffs, so if you want them changed first, say so before you start it; what is
+  open is at the end of `plan/cards/T174.md`.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T174 Rock cliffs for the blocks (every grass-topped cube in Saltmere replaced by the rendered cliffs and crags). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T192 Falls and rapids (rendered falls and rapids where the rivers come down the steps, joined to the cliffs on both sides). One task, then open a pull request and stop.
 
 - **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
   - T184, model top model (the owner has attached the two Quaternius packs to a release named art-sources):

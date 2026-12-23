@@ -26,6 +26,9 @@ var clock := 0.0            # game seconds (main's update_monsters): a freed sec
 var map_chars: Array[String] = []
 var door_tiles := {}        # every 'd' tile on the map (a door frame looks at its neighbours)
 var torch_at := {}          # wall tile -> [offset, outward]: decided map-wide at load so torches come out the same every time
+const FACE_DROP := 2.2         # T174: a drop this deep (m) is a face, and its top solid (a road's steep tile by the gorge is 1.7)
+var scarp_lips := {}          # T174: the tiles over a scarp's face (place_rocks): solid, dark on the minimap...
+var scarp_near := {}          # ...and those round them, whose ground is cut at the face, not folded (draw_ground_splat)
 var prop_spots := {}        # every prop tile on the map (the minimap darkens them)
 var cur: Array = []         # nodes of the sector being built (keep)
 var shadow_static: Node2D   # first child of shadow_root: static shadows, binned by texture so they batch with no sorting
@@ -1386,7 +1389,9 @@ func build_minimap() -> void:
 				c = bcol[ch]
 			elif game.ground[k] >= 0:
 				c = gcol[game.ground[k]]
-				if prop_spots.has(Vector2i(x, y)):
+				if scarp_lips.has(Vector2i(x, y)):      # T174: a face's edge
+					c = game.tex_colour("rock_side").darkened(0.35)
+				elif prop_spots.has(Vector2i(x, y)):
 					c = c.darkened(0.45)
 			else:
 				continue
@@ -1587,9 +1592,14 @@ func place_rocks() -> void:
 	var spilling: Array = []     # T173: [piece, its rockspill_ joins], and each tile's cliff pieces
 	var kit_at := {}
 	var placed: Array = []       # T135: "a|b" is two pieces whose footprints share a top-left tile
+	var feet: Dictionary = game.map_def.get("rock_feet", {})      # T174: a scarp's piece stands on a real drop: its foot, cm
+	scarp_lips.clear()
+	scarp_near.clear()
 	for at: Vector2i in table:
+		var n := 0
 		for one: String in (table[at] as String).split("|"):
-			placed.append([at, one])
+			placed.append([at, one, feet[at][n] if feet.has(at) else -1])
+			n += 1
 	for pair: Array in placed:
 		var at: Vector2i = pair[0]
 		var id: String = pair[1]
@@ -1612,6 +1622,9 @@ func place_rocks() -> void:
 			var t := at + Vector2i(k % w, k / w)
 			if mask[k] == "." or t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h:
 				continue
+			if pair[2] >= 0 and game.elev.at(t.x, t.y) > pair[2] * 0.01 + Elevation.CLIFF:     # (up on the bench: open ground)
+				tiles.append(t)
+				continue
 			if trim:
 				var ch: String = (trows[t.y] as String)[t.x] if t.x < (trows[t.y] as String).length() else " "
 				# T144: and its set-piece floor ("_", tools/gen_dungeon.py SET_SOLID: a dressing stood out from the face), so it
@@ -1626,7 +1639,11 @@ func place_rocks() -> void:
 			elif mask[k] != "o":
 				game.astar.set_point_solid(t, true)
 		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps}
-		if game.elev != null:      # T147: a piece stands at the height of the floor in front of its middle tile
+		if pair[2] >= 0:           # T174
+			g["lift"] = pair[2] * 0.01 * Elevation.PX_PER_M
+			g["scarp"] = true
+			scarp_lip(g)
+		elif game.elev != null:    # T147: a piece stands at the height of the floor in front of its middle tile
 			g["lift"] = front_lift(g["rect"], trows, tbdefs)
 		# T98: a rampart gate's lantern (rocklantern_<stem>: its glass in the image's pixels), lit at night as T90's
 		var la = Props.ANCHORS.get("%s/rocklantern_%s" % [game.theme["id"], stem.substr(5)])
@@ -1636,13 +1653,15 @@ func place_rocks() -> void:
 			var centre_s := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
 			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ra[0], ra[1])) / float(ra[2])
 			game.door_lamps.append(g["glass"])
-		sector_data(at)["rocks"].append(g)
+		sector_data(at.clamp(Vector2i.ZERO, Vector2i(game.map_w - 1, game.map_h - 1)))["rocks"].append(g)
 		if Props.ANCHORS.has("%s/rockspill_%s" % [game.theme["id"], id]):      # T173
 			var spill: Array = Props.ANCHORS["%s/rockspill_%s" % [game.theme["id"], id]]
 			if not spill.is_empty():
 				spilling.append([g, spill])
 			for t in tiles:
 				kit_at[t] = kit_at.get(t, []) + [g]
+	if not scarp_near.is_empty():
+		close_cuts()
 	var plank_set := {}
 	var bdefs: Dictionary = game.map_def.get("blocks", {})
 	var rows: Array = game.map_def["rows"]
@@ -1675,6 +1694,48 @@ func place_rocks() -> void:
 		pair[0]["next"] = next
 
 
+# T174: the tiles over a scarp piece's face, where the ground drops by more than elevation.gd's CLIFF: the piece's (so its
+# columns sort there), solid where it is a face's (FACE_DROP), their ground and their neighbours' cut at the edge.
+func scarp_lip(g: Dictionary) -> void:
+	var r: Rect2i = (g["rect"] as Rect2i).grow(1).intersection(Rect2i(0, 0, game.map_w - 1, game.map_h - 1))
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var h: float = game.elev.at(x, y) - Elevation.CLIFF
+			if game.elev.at(x + 1, y) < h or game.elev.at(x, y + 1) < h or game.elev.at(x + 1, y + 1) < h:
+				var t := Vector2i(x, y)
+				g["tiles"].append(t)
+				h = game.elev.at(x, y) - FACE_DROP
+				if not scarp_lips.has(t) and (game.elev.at(x + 1, y) < h or game.elev.at(x, y + 1) < h or game.elev.at(x + 1, y + 1) < h):
+					scarp_lips[t] = true
+					game.astar.set_point_solid(t, true)
+			for k in 4:      # (each corner where the ground parts: all four tiles round it are cut there, or it cracks)
+				var c := Vector2i(x - k % 2, y - k / 2)
+				if game.elev.split_at(c.x, c.y) < INF:
+					for j in 4:
+						scarp_near[c + Vector2i(j % 2, j / 2)] = true
+
+
+# T174: and so on along a slope as steep as a face, until every parting corner has its four tiles; where one drops as a
+# face does with no piece before it (a river's bank, the end of a kept slope), its top is solid too: no one steps off it.
+func close_cuts() -> void:
+	var todo: Array = scarp_near.keys()
+	while not todo.is_empty():
+		var t: Vector2i = todo.pop_back()
+		if t.x >= 0 and t.y >= 0 and t.x < game.map_w - 1 and t.y < game.map_h - 1 and not scarp_lips.has(t):
+			var h: float = game.elev.at(t.x, t.y) - FACE_DROP
+			if game.elev.at(t.x + 1, t.y) < h or game.elev.at(t.x, t.y + 1) < h:
+				scarp_lips[t] = true
+				game.astar.set_point_solid(t, true)
+		for k in 4:
+			var c := t - Vector2i(k % 2, k / 2)
+			if game.elev.split_at(c.x, c.y) < INF:
+				for j in 4:
+					var o := c + Vector2i(j % 2, j / 2)
+					if not scarp_near.has(o) and o.x >= 0 and o.y >= 0 and o.x < game.map_w and o.y < game.map_h:
+						scarp_near[o] = true
+						todo.append(o)
+
+
 # T147: the lift of the floor in front of a piece's middle tile (a map with "heights"): the nearer of the first floor
 # tiles from it down +y (an x face's floor) and along +x (a y face's).
 func front_lift(r: Rect2i, rows: Array, bdefs: Dictionary) -> float:
@@ -1704,15 +1765,16 @@ func check_pads() -> void:
 		var d: Dictionary = sectors[s]
 		var rects := []
 		for g: Dictionary in d.get("rocks", []):
-			rects.append([g["id"], g["rect"]])
+			if not g.has("scarp"):       # (T174: on a real drop; its tiles' heights are gen_world.py's to check)
+				rects.append([g["id"], g["rect"], g["rect"].position + (g["rect"].size - Vector2i.ONE) / 2])
 		for g: Dictionary in d.get("blds", []) + d.get("structs", []):
 			rects.append([g["kind"], g["rect"]])
-		for t: Vector2i in d.get("blocks", []):
+		for t: Vector2i in d.get("blocks", []) if not game.map_def.has("rock_feet") else []:      # (T174: the map's rim, T175's)
 			rects.append(["block", Rect2i(t, Vector2i.ONE)])
 		for t: Vector2i in d.get("props", []):
 			rects.append(["prop", Rect2i(t, Vector2i.ONE)])
 		for one: Array in rects:
-			var u: float = game.elev.unevenness(one[1])
+			var u: float = game.elev.unevenness(one[1], INF if one.size() < 3 or not game.map_def.has("rock_feet") else game.elev.at(one[2].x, one[2].y))
 			if u > tol:
 				bad.append("%s at %s (%.2f m)" % [one[0], (one[1] as Rect2i).position, u])
 	if not bad.is_empty():
@@ -1754,6 +1816,8 @@ func build_rock(g: Dictionary) -> void:
 	var sa = Props.ANCHORS.get("%s/rockshadow_%s" % [game.theme["id"], stem.substr(5)])
 	if sh != null and sa != null:
 		var centre := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
+		if g.has("scarp"):         # T174: at the foot's height, not the bench's
+			centre.y += game.elev.lift(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5) - float(g["lift"])
 		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]))
 
 
@@ -2349,6 +2413,16 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 			var gc := ground_corners(t)
 			if game.elev != null:      # each corner at its own height, shaded by its slope (elevation.gd)
 				var c0: float = game.elev.lift(Vector2(t))
+				if scarp_near.has(t):      # T174: beside a cliff's edge, cut there
+					var cut := []
+					for k in 4:
+						cut.append(game.elev.cut_corner(t, gc[k]))
+					for k in [0, 1, 2, 0, 2, 3]:
+						verts.append(pts[k] + Vector2(0, c0 - cut[k][0]))
+						uvs.append(gc[k])
+						shades.append(cut[k][1])
+					skirt_cut(t, gc, cut, skirts)
+					continue
 				for k in [0, 1, 2, 0, 2, 3]:
 					verts.append(pts[k] + Vector2(0, c0 - game.elev.lift(gc[k])))
 					uvs.append(gc[k])
@@ -2403,6 +2477,31 @@ func skirt(t: Vector2i, gc: PackedVector2Array, skirts: Array) -> void:
 		var fb: Vector2 = game.grid_to_screen(b) + Vector2(0, lb)
 		var q := [fa - Vector2(0, la), fb - Vector2(0, lb), fb - Vector2(0, minf(lo, lb)), fa - Vector2(0, minf(lo, la))]
 		var qg := [a, b, b, a]
+		for k in [0, 1, 2, 0, 2, 3]:
+			skirts.append([q[k], qg[k], col])
+
+
+# T174: the upright face between a tile at a cliff's edge and the one below it (its piece's picture stands before it; this
+# fills what the picture's ragged edges leave open).
+func skirt_cut(t: Vector2i, gc: PackedVector2Array, cut: Array, skirts: Array) -> void:
+	for side in 2:
+		var n := t + (Vector2i(1, 0) if side == 0 else Vector2i(0, 1))
+		if n.x >= game.map_w or n.y >= game.map_h:
+			continue
+		var ks := [1, 2] if side == 0 else [2, 3]
+		var col: Color = game.elev.face_shade(Vector2(n - t))
+		var top := []
+		var foot := []
+		var gap := 0.0
+		for k: int in ks:
+			gap = maxf(gap, cut[k][0] - game.elev.cut_corner(n, gc[k])[0])
+			var flat: Vector2 = game.grid_to_screen(gc[k]) + Vector2(0, game.elev.lift(gc[k]))
+			top.append(flat - Vector2(0, cut[k][0]))
+			foot.append(flat - Vector2(0, game.elev.cut_corner(n, gc[k])[0]))
+		if gap < 1.0:
+			continue
+		var q := [top[0], top[1], foot[1], foot[0]]
+		var qg := [gc[ks[0]], gc[ks[1]], gc[ks[1]], gc[ks[0]]]
 		for k in [0, 1, 2, 0, 2, 3]:
 			skirts.append([q[k], qg[k], col])
 

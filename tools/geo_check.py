@@ -62,6 +62,12 @@ KEY = {"stream": (0, 255, 160), "uphill": (120, 160, 255), "steps": (255, 255, 2
        "straight": (255, 255, 0)}
 
 
+def rock_pieces(src):
+    """[(x, y, id)] of a rows file's ROCKS: "id", "id:n" (its variant) or "a|b" (two at one tile)."""
+    return [(int(x), int(y), one.split(":")[0]) for x, y, ids in
+            re.findall(r'Vector2i\((-?\d+), (-?\d+)\): "([^"]+)"', src.split("const ROCKS := {")[-1].split("\n}")[0]) for one in ids.split("|")]
+
+
 def parse_map(map_id):
     """The map's legend from data/maps.gd: ground chars, block chars (rock or built), grade, steep shores."""
     src = open(os.path.join(ROOT, "data/maps.gd")).read()
@@ -135,14 +141,13 @@ def load(map_id):
     # by their footprints (data/props.gd rockfoot_<id>: '#' solid, 's' a stair); a piece with none, its top-left 2x2
     anchors = open(os.path.join(ROOT, "data/props.gd")).read()
     feet = {k: v for k, v in re.findall(r'"%s/rockfoot_(\w+)":\s*(\[[^\]]*\])' % theme, anchors)}
-    for m in re.finditer(r'Vector2i\((\d+), (\d+)\): "(\w+)"', src.split("const ROCKS := {")[-1].split("\n}")[0]):
-        x, y, piece = int(m[1]), int(m[2]), m[3]
+    for x, y, piece in rock_pieces(src):
         if piece.startswith(("hedge", "rampart")):
             continue
         if piece in feet:
             fw, fd, mask = json.loads(feet[piece])[:3]
             for k, c in enumerate(mask):
-                if c in "#s" and y + k // fw < h and x + k % fw < w:
+                if c in "#s" and 0 <= y + k // fw < h and 0 <= x + k % fw < w:
                     ROCK[y + k // fw, x + k % fw] = True
         else:
             ROCK[y:y + 2, x:x + 2] |= True
@@ -350,8 +355,15 @@ def check(map_id, png=None, only=None):
         # comes down along it (a step's end, SLOPE)
         dry_rock = ROCK & ~WALL
         kit = np.zeros((h, w), bool)
-        for m in re.finditer(r'Vector2i\((\d+), (\d+)\): "(\w+)"', open(os.path.join(ROOT, MAPS[map_id])).read().split("const ROCKS := {")[-1].split("\n}")[0]):
-            kit[max(0, int(m[2]) - 1):int(m[2]) + 9, max(0, int(m[1]) - 1):int(m[1]) + 9] = True
+        src_ = open(os.path.join(ROOT, MAPS[map_id])).read()
+        real = {(int(a), int(b)) for a, b in re.findall(r"Vector2i\((-?\d+), (-?\d+)\)", src_.split("const ROCK_FEET := {")[-1].split("\n}")[0])} \
+            if "const ROCK_FEET" in src_ else set()           # T174: the scarps' pieces stand on real drops: the drop is read under them
+        for a, b, piece in rock_pieces(src_):
+            small = piece.startswith(("crest", "talus", "shelf", "outcrop", "boulder", "crag"))
+            if (a, b) in real or small:
+                dry_rock[max(0, b):b + 9, max(0, a):a + 9] &= WALL[max(0, b):b + 9, max(0, a):a + 9]
+            else:
+                kit[max(0, b - 1):b + 9, max(0, a - 1):a + 9] = True
         road = dist_to(is_("dirt") & ~town, 3) <= 2
         ramp = np.zeros((h, w), bool)
         for r in getattr(PB, "RAMPS", []):

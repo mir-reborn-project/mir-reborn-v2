@@ -1567,6 +1567,7 @@ func build_structure(g: Dictionary) -> void:
 		add_rendered_shadow(tex, game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5))
 
 
+const ROCK_SPILL := 12.0     # T173: more than a column's sorting step on a face's line (SLICE_W * TILE_H / TILE_W)
 # T93b: the rock kit. A map's "rocks" table (top-left tile -> piece id) places tiles/<theme>/rock_<id>.png
 # (tools/render_rocks.py). Its footprint, data/props.gd rockfoot_<id> = [w, d, mask, ...] (mask: w * d chars row
 # by row, '#' solid, 's' steps, 'o' a gate's opening (T98: walkable, sorted as the piece), 'p' a wooden stair or jetty
@@ -1583,6 +1584,8 @@ func place_rocks() -> void:
 	var tbdefs: Dictionary = game.map_def.get("blocks", {})
 	var trows: Array = game.map_def["rows"]
 	var planks: Array[Vector2i] = []
+	var spilling: Array = []     # T173: [piece, its rockspill_ joins], and each tile's cliff pieces
+	var kit_at := {}
 	var placed: Array = []       # T135: "a|b" is two pieces whose footprints share a top-left tile
 	for at: Vector2i in table:
 		for one: String in (table[at] as String).split("|"):
@@ -1634,6 +1637,23 @@ func place_rocks() -> void:
 			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ra[0], ra[1])) / float(ra[2])
 			game.door_lamps.append(g["glass"])
 		sector_data(at)["rocks"].append(g)
+		if Props.ANCHORS.has("%s/rockspill_%s" % [game.theme["id"], id]):      # T173
+			var spill: Array = Props.ANCHORS["%s/rockspill_%s" % [game.theme["id"], id]]
+			if not spill.is_empty():
+				spilling.append([g, spill])
+			for t in tiles:
+				kit_at[t] = kit_at.get(t, []) + [g]
+	for pair: Array in spilling:   # T173: the pieces a piece's stones cross onto, for sort_spill
+		var next: Array = []
+		for j: Array in pair[1]:
+			var near := {}
+			var at := Vector2i((Vector2((pair[0]["rect"] as Rect2i).position) + Vector2(j[0], j[1])).round())
+			for k in 9:
+				for o: Dictionary in kit_at.get(at + Vector2i(k % 3 - 1, k / 3 - 1), []):
+					if not is_same(o, pair[0]):
+						near[o["rect"]] = o["tiles"]
+			next.append(near.values())
+		pair[0]["next"] = next
 	var plank_set := {}
 	var bdefs: Dictionary = game.map_def.get("blocks", {})
 	var rows: Array = game.map_def["rows"]
@@ -1703,9 +1723,21 @@ func build_rock(g: Dictionary) -> void:
 	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
 	if a == null:
 		return
+	var spill = Props.ANCHORS.get("%s/rockspill_%s" % [game.theme["id"], g["id"]])      # T173: null but for the cliff kit
+	if (g["id"] as String).begins_with("shelf_"):      # T173: bedrock level with the turf: ground, under every shadow
+		var lay := Sprite2D.new()
+		lay.texture = game.ttex(stem)
+		lay.centered = false
+		lay.offset = -Vector2(a[0], a[1])
+		lay.position = game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
+		game.decal_root.add_child(lay)
+		keep(lay)
+		return
 	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
-			game.map_def.get("rock_trim", false), g.get("lift"))
+			game.map_def.get("rock_trim", false) or spill != null, g.get("lift"))
 	game.buildings[-1]["rock"] = g["id"]
+	if spill != null:
+		sort_spill(g, spill)
 	if game.map_def.has("rock_tint"):      # T136: a floor's tint on its dungeon's wall kit
 		for sl: CanvasItem in game.buildings[-1]["slices"]:
 			sl.self_modulate = game.map_def["rock_tint"]
@@ -1720,6 +1752,49 @@ func build_rock(g: Dictionary) -> void:
 	if sh != null and sa != null:
 		var centre := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
 		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]))
+
+
+# T173: a cliff's stones and the ragged end of its sheet lie over its neighbour past the joins it owns (rockspill_, from
+# tools/render_rocks.py `spills`). Out there its columns sort along its face's line run on, as far in front of it as at the
+# join, or level with the neighbour's own foot (place_rocks' "next") if that is further, ROCK_SPILL more: just before it. A talus' stones past its own tiles run on down-screen: before the face.
+func sort_spill(g: Dictionary, spill: Array) -> void:
+	var slices: Array = game.buildings[-1]["slices"]
+	var slope := float(TILE_H) / TILE_W
+	for i in spill.size():
+		var j: Array = spill[i]
+		var at := game.grid_to_screen(Vector2((g["rect"] as Rect2i).position) + Vector2(j[0], j[1]))
+		var side := float(j[2])
+		var front := tiles_front(g["tiles"], at.x - side * game.SLICE_W * 0.5)
+		if front == -INF:
+			front = at.y
+		for sl: Sprite2D in slices:
+			var past := (sl.position.x - at.x) * side
+			if past <= 0.0:
+				continue
+			var y := front - (past + game.SLICE_W * 0.5) * slope
+			var most := y + TILE_H * 0.75      # (not a lower tier's face, far in front)
+			for tiles: Array in g.get("next", [[]])[i]:
+				var f := tiles_front(tiles, sl.position.x)
+				if f < most:
+					y = maxf(y, f)
+			sort_slice(sl, y + ROCK_SPILL)
+	if (g["id"] as String).begins_with("talus_"):
+		var x0 := INF
+		var x1 := -INF
+		for t: Vector2i in g["tiles"]:
+			var sx := game.grid_to_screen(Vector2(t)).x
+			x0 = minf(x0, sx - TILE_W * 0.5)
+			x1 = maxf(x1, sx + TILE_W * 0.5)
+		for sl: Sprite2D in slices:
+			var over := maxf(x0 - sl.position.x, sl.position.x - x1)
+			if over > 0.0:
+				sort_slice(sl, sl.position.y + over * slope)
+
+
+# Moves a column's sorting line to screen y; what it draws stays put (add_building's columns).
+func sort_slice(sl: Sprite2D, y: float) -> void:
+	sl.offset.y += (sl.position.y - y) / sl.scale.y
+	sl.position.y = y
 
 
 # Groups of connected tiles whose character is in defs (char -> kind):

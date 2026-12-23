@@ -134,6 +134,7 @@ func _build_go() -> void:
 		{"label": "Gym: Town kit", "map": "gym_town_kit", "ch": "S", "dist": 0},
 		{"label": "Gym: Arena", "map": "gym_arena", "ch": "S", "dist": 0},
 		{"label": "Gym: Rocks", "map": "gym_rocks", "ch": "S", "dist": 0},
+		{"label": "Gym: Scarp", "map": "gym_scarp", "ch": "S", "dist": 0},
 		{"label": "Gym: Cove (scale)", "map": "gym_cove", "ch": "S", "dist": 0},
 		{"label": "Gym: Hills (heights)", "map": "gym_hills", "ch": "S", "dist": 0},
 		{"label": "Gym: Blend (heights + rocks)", "map": "gym_blend", "ch": "S", "dist": 0},

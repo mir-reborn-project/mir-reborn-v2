@@ -188,6 +188,18 @@ CRAGS = {
     "outcrop_a": dict(size=(1, 1), h=1.5, n=1), "outcrop_b": dict(size=(1, 1), h=2.1, n=2),
     "outcrop_c": dict(size=(2, 1), h=2.5, n=2), "outcrop_d": dict(size=(2, 2), h=3.0, n=3),
 }
+# T173: the top of a mass wider than one piece: low bedrock breaking through a turf hummock, to lie in a crag's or a
+# scarp's middle (T174) where the blocks' tops drew black
+LIDS = {"lid_a": dict(size=(2, 2), h=0.55), "lid_b": dict(size=(3, 3), h=0.8), "lid_c": dict(size=(4, 3), h=0.95)}
+CRAGS.update({k: dict(v, n=0, lid=True) for k, v in LIDS.items()})
+# T173 (owner, on the jigsaw: "It needs to look a lot busier. Combinations of assets forming natural waves in elevation, boulders
+# around the base, outcrops, rocky tiles that are walkable along [the] top"): what is laid with a cliff. crest_ stands on the
+# raised ground behind a lip and lifts the skyline; talus_ lies at a face's foot, its heavy stones at the back (the face's
+# side); shelf_ is bedrock level with the turf, every cell walkable ('s'). _x4 lies along an x face, _y4 along a y face, _a anywhere
+DRESS = {"crest_x4": dict(size=(4, 2), h=2.5), "crest_y4": dict(size=(2, 4), h=2.5), "crest_a": dict(size=(3, 3), h=3.2),
+         "talus_x4": dict(size=(4, 2), h=1.25), "talus_y4": dict(size=(2, 4), h=1.25), "talus_a": dict(size=(2, 2), h=1.0),
+         "shelf_x4": dict(size=(4, 2), h=0.1), "shelf_y4": dict(size=(2, 4), h=0.1), "shelf_a": dict(size=(3, 3), h=0.1)}
+CRAGS.update({k: dict(v, n=0, dress=k.split("_")[0]) for k, v in DRESS.items()})
 STRETCH = 1.35           # a crag's stone (a scan stood on its long axis) may be stretched upward this much
 # a tall face's tiers: twice as many courses of the 128 px faces' rocks, not bigger rocks
 TIERS_TALL = [(0.0, (1.9, 2.6), (-0.15, 0.1)), (0.2, (1.6, 2.2), (-0.22, 0.04)), (0.38, (1.4, 1.9), (-0.3, -0.02)),
@@ -197,14 +209,79 @@ PLANT_ASSETS = ["searsia_lucida", "shrub_sorrel_01", "wild_rooibos_bush", "fern_
 PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 
 
-def nvariants(base):
+# T173 (owner, Gate 17: "real cliffs at each step"): the land and shore cliffs' joints, ends, feet and tops. At a join both
+# neighbours wear one relief (joint_field), and the piece that sorts in front there (the right one on an x face, the left one
+# on a y face: `owned`) carries whole stones across it, its own per variant, and its sheet dissolves over the neighbour's for
+# SPILL tiles (world.gd build_rock keeps those columns in front). None of it touches the dungeons' walls (spec["dw"]).
+SPILL = 0.42             # tiles past an owned join: the sheet's ragged dissolve
+JOINT_BLEND = 0.75       # tiles: how far from a join a piece's own relief takes over
+FILL = 0.45              # the kit's fill light (the sun is 3)
+SHADE = (1.65, 2.2)       # the kit's stones' tone (the library's 1.3-1.6 is for the boulders that stand alone)
+CALM = 7                 # smoothing passes on the pitted scan (boulder_01) where a cliff or a crag wears it
+APRON = 0.3              # m: how far soil, scree and turf bank up against a land face's foot
+FALLS = {False: ((0.16, 0.3), (0.66, 0.66), (1.2, 1.0)), True: ((0.12, 0.24), (0.52, 0.5), (0.94, 0.77), (1.36, 1.0))}
+#                          a free end's falls (tall?): (tiles in from the end, the lip's share of the full height there)
+
+
+def nvariants(base, tall=False):
     if base in EDGES:                                 # T143: a lip's or a drop's variants (RENDER_ONE=1: one, the target)
         return 1 if os.environ.get("RENDER_ONE") else EDGES[base]["n"]
     if base in SETS and "n" in SETS[base]:            # T144: a column's, a fallen column's, the pews' variants
         return 1 if os.environ.get("RENDER_ONE") else SETS[base]["n"]
+    if base.startswith(("talus_", "shelf_")):         # T173: laid in numbers
+        return 2
+    if tall and base in ("run_x4", "run_y4"):         # T173: the two pieces seen most
+        return VARIANTS + 1
     return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey", "hedge_x",
                                         "hedge_y")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
+
+
+
+def _poly(pts, r=1.1):
+    """T173: a path through `pts` (grid), its bends rounded to radius r: lines and arcs."""
+    out, a = [], np.array(pts[0], float)
+    for i in range(1, len(pts) - 1):
+        p, q, z = (np.array(pts[j], float) for j in (i, i - 1, i + 1))
+        d0, d1 = (p - q) / np.linalg.norm(p - q), (z - p) / np.linalg.norm(z - p)
+        cr = d0[0] * d1[1] - d0[1] * d1[0]
+        th, sg = math.acos(max(-1.0, min(1.0, float(d0 @ d1)))), 1.0 if cr > 0 else -1.0
+        s0 = p - d0 * r * math.tan(th / 2)
+        a0 = math.atan2(-sg * d0[0], sg * d0[1])
+        c = s0 - r * np.array([math.cos(a0), math.sin(a0)])
+        out += [_line(tuple(a), tuple(s0)), _arc(tuple(c), r, math.degrees(a0), math.degrees(a0 + sg * th))]
+        a = p + d1 * r * math.tan(th / 2)
+    return out + [_line(tuple(a), tuple(pts[-1]))]
+
+
+# T173 (owner, on the target: "if a section is unwalkable then it doesn't have to look like one pitch. There needs to be a set
+# of angled pitches that can be put together like a jigsaw to make more natural look terrain"): faces at other angles than
+# the grid's two. Every join is an x face's or a y face's, as the runs', so they chain with anything and each other:
+#   back_x4   an x face stepping 2 tiles back up-screen through a pitch square to the camera
+#   fwd_x4    an x face swinging 1 tile forward          fwd_y4, back_y4   the same two for a y face (forward 2, back 1)
+#   wide_out  a corner taken wide: x face, a broad pitch square to the camera, y face; wide_in the same for an inner corner
+#   pitch_x4, pitch_y4   a run whose rock slopes out into a stepped buttress (`pitch`: tiles out at the foot, tall and low)
+PITCH = {
+    "back_x4": ([(-.5, .5), (.6, .5), (2.6, -1.5), (3.5, -1.5)], None),
+    "fwd_x4": ([(-.5, .5), (.3, .5), (2.7, 1.5), (3.5, 1.5)], None),
+    "fwd_y4": ([(.5, 3.5), (.5, 2.4), (2.5, .4), (2.5, -.5)], None),
+    "back_y4": ([(.5, 3.5), (.5, 2.7), (-.5, .3), (-.5, -.5)], None),
+    "wide_out": ([(-.5, .5), (.5, .5), (3.5, -2.5), (3.5, -3.5)], None),
+    "wide_in": ([(.5, 3.5), (.5, 2.5), (3.5, -.5), (4.5, -.5)], None),
+    "pitch_x4": ([(-.5, .5), (3.5, .5)], (1.7, 1.0)),
+    "pitch_y4": ([(.5, 3.5), (.5, -.5)], (1.7, 1.0)),
+}
+for k_, (pts_, out_) in PITCH.items():
+    CLIFFS[k_] = dict(path=_poly(pts_), **({"pitch": out_} if out_ else {}))
+    JOINS[k_] = (pts_[0], pts_[-1])
+# (owner: "natural waves in elevation": the step down's mirror and both along a y face, so a crest rises and falls as often as
+# the ground behind it does)
+STEPS = {"step_up": "x", "step_down_y": "y", "step_up_y": "y"}
+for k_, ax_ in STEPS.items():
+    pts_ = [(-.5, .5), (3.5, .5)] if ax_ == "x" else [(.5, 3.5), (.5, -.5)]
+    CLIFFS[k_] = dict(path=[_line(*pts_)], drop=(1.0, 2.9) if "down" in k_ else (3.0, 1.1))
+    JOINS[k_] = tuple(pts_)
+ALL += list(PITCH) + ["tall_" + p for p in PITCH] + list(STEPS)
 
 # T100: the island's wooden stair and jetty (the owner over T100's draft: "a wooden stair going down to a sea level
 # jetty on the side"), one piece with the tall shore face it stands against: tall_shore_jetty_y (not in ALL: rendered
@@ -1872,6 +1949,8 @@ class Parts:
         self.extra = []      # their world triangles for the rays: (V, F, cls)
         self.plants = []     # T93e: library plants: (variant, grid xy, base z m, height m, yaw rad)
         self.rubble = []     # T134: stones fallen on a dungeon wall's broken top: (grid xy, lip height m, size m)
+        self.fade = {}       # T173: part name -> its dissolve past an owned join, 1 to 0 by vertex
+        self.ghosts = []     # T173: (end, lip m): the neighbour's face past a join, unseen, for its shade and shadow
         self.strands = []    # T93e: creepers, wrack and barnacles, laid by drape(): (kind, grid xy, normal, tangent, z, length)
 
     def add(self, name, V, F, mat, uv=None, tint=None, mixw=None, cls=None):
@@ -1974,6 +2053,63 @@ def tufts_and_pinks(parts, rng, spots, shore, pinks=0.24, hang=None):
         parts.add("tufts", np.array(V), F, "plant", tint=np.array(C))
 
 
+def owned(spec):
+    """T173: the joins whose crossing stones this piece carries: its left one on an x face, its right one on a y face."""
+    out = []
+    for e, sg in ((0, spec["path"][0]), (1, spec["path"][-1])):
+        d = np.subtract(sg[2], sg[1])
+        if not spec.get("free", (False, False))[e] and (abs(d[0]) > abs(d[1])) == (e == 0):
+            out.append(e)
+    return out
+
+
+def spills(base, mx0, my0):
+    """T173: the joins a piece's stones cross, for the game's sorting: [x, y in tiles from its footprint's corner, -1 left or 1
+    right]; none for a talus, a crest, an end."""
+    if base not in CLIFFS:
+        return []
+    path = CLIFFS[base]["path"]
+    return [[float(path[0][1][0]) - mx0, float(path[0][1][1]) - my0, -1] if e == 0 else
+            [float(path[-1][2][0]) - mx0, float(path[-1][2][1]) - my0, 1] for e in owned(CLIFFS[base])]
+
+
+def jointed(X, Z, seed, bw=1.05, bh=0.62):
+    """T173: a jointed face: blocks between cracks (a jittered grid, each row shifted), every one set in or out and tilted
+    a little, the cracks sunk; -1..1, X along the face and Z up it (m)."""
+    def hsh(a, b, k):
+        return np.modf(np.abs(np.sin(a * 127.1 + b * 311.7 + k * 74.7 + seed * 13.37) * 43758.5453))[0]
+    u = X / bw + 0.16 * np.sin(Z * 3.1 + seed) + 0.07 * np.sin(Z * 9.7 + X * 2.0)
+    v = Z / bh + 0.2 * np.sin(X * 1.7 + seed * 2.0) + 0.08 * np.sin(X * 6.3)
+    jv = np.floor(v)
+    f1, f2, val = np.full(X.shape, 9.0), np.full(X.shape, 9.0), np.zeros(X.shape)
+    for dj in (-1, 0, 1):
+        b = jv + dj
+        us = u + 0.5 * np.mod(b, 2)
+        for di in (-1, 0, 1):
+            a = np.floor(us) + di
+            du = us - a - 0.5 - 0.7 * (hsh(a, b, 1) - 0.5)
+            dv = v - b - 0.5 - 0.55 * (hsh(a, b, 2) - 0.5)
+            d = np.sqrt(du * du + dv * dv)
+            here = 2 * hsh(a, b, 3) - 1 + 1.1 * (hsh(a, b, 4) - 0.5) * du + 1.3 * (hsh(a, b, 5) - 0.35) * dv
+            near = d < f1
+            f2 = np.where(near, f1, np.minimum(f2, d))
+            val = np.where(near, here, val)
+            f1 = np.where(near, d, f1)
+    return val - 0.7 * (1 - smooth((f2 - f1) / 0.12))
+
+
+def end_height(x, tall, rng):
+    """T173: the lip's share of its full height x tiles in from a free end: three or four falls to the ground, each
+    ledge sloping a little, never one cut or one wedge."""
+    out, last = np.zeros_like(x), 0.0
+    for k, (at, lv) in enumerate(FALLS[tall]):
+        at = at + rng.uniform(-0.05, 0.05)
+        lv = 1.0 if lv == 1.0 else lv + rng.uniform(-0.04, 0.04)
+        out = out + (lv - last) * (0.78 * smooth((x - at) / 0.13) + 0.22 * smooth((x - at) / 0.5))
+        last = lv
+    return np.clip(out, 0.0, 1.0)
+
+
 def build_cliff(pid, spec, shore, disp, seed, dims):
     """The parts of one cliff piece: face, grass edge, end caps, scree or foam, tufts, the stair."""
     parts = Parts(TILE_M)
@@ -1985,25 +2121,45 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     free = spec.get("free", (False, False))
     dw = DWALL.get(spec.get("dw"))                      # T134: a dungeon's wall
     tang = np.stack([N[:, 1], -N[:, 0]], 1)            # along the face, screen-left to right
-    if not free[0]:                                     # each face runs 2 cm into its neighbours: no seam line between them
+    kit = dw is None                                    # T173: the land and shore cliffs
+    own = owned(spec) if kit else []
+    base0, rows0, n0 = (P.copy(), N.copy(), free), len(ts), 0      # (random columns are drawn from the piece's own)
+    if not free[0] and 0 not in own:                    # each face runs 2 cm into its neighbours: no seam line between them
         P[0] = P[0] - tang[0] * 0.06
-    if not free[1]:
+    if not free[1] and 1 not in own:
         P[-1] = P[-1] + tang[-1] * 0.06
+    if own:                                             # T173: past an owned join, to dissolve over the neighbour
+        ex = np.arange(1, int(round(SPILL / 0.03)) + 1) * SPILL / round(SPILL / 0.03)
+        for e in own:
+            i, sg = (0, -1) if e == 0 else (-1, 1)
+            Pe, Ne = P[i] + sg * tang[i] * ex[:, None], np.repeat(N[i][None], len(ex), 0)
+            te = (0.0 if e == 0 else T) + sg * ex
+            if e == 0:
+                ts, P, N, n0 = np.concatenate([te[::-1], ts]), np.concatenate([Pe[::-1], P]), np.concatenate([Ne, N]), len(ex)
+            else:
+                ts, P, N = np.concatenate([ts, te]), np.concatenate([P, Pe]), np.concatenate([N, Ne])
+        tang = np.stack([N[:, 1], -N[:, 0]], 1)
+    fade = np.ones_like(ts)                              # 1 on the piece, falling to 0 over SPILL past an owned join
+    if own:
+        fade = 1 - np.clip(np.maximum(-ts, ts - T) / SPILL, 0, 1)
     phase = ts * (max(2, round(T / 2) * 2) / T)          # texture coordinate along the face: whole repeats per piece
     w = np.ones_like(ts)                                 # this piece's own noise: faded out at every join
     h = np.full_like(ts, H_M)
     if "drop" in spec:                                   # T93e: the step down's shoulder
         a, b = spec["drop"]
-        h = H0 + (H_M - H0) * (1 - smooth((ts - a) / (b - a)))
+        q = (ts - a) / (b - a)                           # T173: in two falls with a ledge between, not one slope
+        h = H0 + (H_M - H0) * (1 - 0.2 * smooth(q) - 0.42 * smooth((q - 0.08) / 0.16) - 0.38 * smooth((q - 0.7) / 0.18))
     for end, x in ((0, ts), (1, T - ts)):
-        if free[end]:                    # T108: the slope down to a free end in broken ledges, not one straight wedge
+        if free[end] and kit:            # T173: down in falls
+            h = h * end_height(x, H_M != H0, np.random.default_rng(seed + 31 + end))
+        elif free[end]:                  # T108: the slope down to a free end in broken ledges, not one straight wedge
             rg = np.random.default_rng(seed + 31 + end)
             brk = (0.17 * np.sin(x * 2 * math.pi / rg.uniform(0.5, 0.75) + rg.uniform(0, 6.3))
                    + 0.09 * np.sin(x * 2 * math.pi / rg.uniform(0.22, 0.35) + rg.uniform(0, 6.3)))
             L_ = 1.7 if H_M == H0 else 1.95
             h = h * np.clip(smooth(x / L_) * (1 + brk * (H_M / H0) * (1 - smooth(x / (L_ + 0.2)))), 0.0, 1.0)
         else:
-            w = w * smooth(x / (0.3 if spec.get("bones") else 0.6))   # (T107d: a bones piece's noise fills its run of 2)
+            w = w * smooth(x / (JOINT_BLEND if kit else 0.3 if spec.get("bones") else 0.6))   # (T107d: a bones piece's noise fills its run of 2)
     if dw:                               # T134: a broken top: chipped away in steps, never a level lip
         rgw = np.random.default_rng(seed + 77)
         chip = np.clip(wsum(waves(rgw, 1, 7, 0.3, 1.3, 1.0), ts * TILE_M / 1.0) - 0.15, 0, 1)
@@ -2029,8 +2185,21 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     if door:
         h = np.where((ts > door[0] - 0.45) & (ts < door[1] + 0.45), np.maximum(h, H_M), h)
     h = np.maximum(h, 0.02)
+    steep = smooth((np.abs(np.gradient(h, ts)) - 1.6) / 1.6) if kit else 0.0      # T173: no turf down a fall's riser
+    if kit and "cave" not in spec:       # T173: the lip broken: chipped down here and there, never one level line
+        rgl = np.random.default_rng(seed + 41)
+        h = h - w * (h > 1.2) * 0.2 * terrace(np.clip(0.3 + wsum(waves(rgl, 1, 6, 0.4, 1.7, 0.42), ts * U), 0, 1), 3)
     gf = smooth((h - 1.0) / 1.0) if shore else np.ones_like(h)   # T108 (owner, draft 2: "where a cliff or any texture
     # meets salt water the texture cannot be grass"): a shore face's grass and soil end where its lip comes down to the sea
+    gf = gf * (1 - steep) * smooth((h - 0.12) / 0.1) if kit else gf
+    if kit:                              # T173: the turf comes to the edge in lengths, bare rock between, no rope of it
+        gap = wsum(waves(np.random.default_rng(seed + 43), 1, 7, 0.7, 2.6, 1.0), ts * U)
+        gapj = wsum(waves(np.random.default_rng(4343), 1, 7, 0.7, 2.6, 1.0), np.where(ts < T / 2, ts, ts - T) * U)
+        tf = smooth((w * gap + (1 - w) * gapj + 0.22) / 0.4)
+        for a_, b_ in arc_ranges(spec):  # (bare rock at a tight bend's middle: the roll of turf round it was the hose)
+            tf = tf * smooth((np.abs(ts - (a_ + b_) / 2) - 0.25) / 0.3)
+    else:
+        tf = np.ones_like(h)
     nv = int(H_M / 0.035) + 1
     Z = h[:, None] * np.linspace(0, 1, nv)[None, :]
     TM = (ts * U)[:, None] + 0 * Z
@@ -2052,12 +2221,24 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     Zs = Z + 0.16 * TM + 0.25 * np.sin(TM * 1.3) if cave else Z      # T107d draft 3: the cave's beds tilted, not level bands
     strata = -0.05 * ((Zs / 0.46 + 0.12 * np.sin(Zs * 3.1)) % 1.0) ** 1.5
     tex = (disp(phase[:, None] / 2, Z / TEX_M) - 0.5) * 0.16
+    if kit:                              # T173: jointed rock, and at a join the relief both neighbours wear (S: m from it)
+        S = np.where(ts < T / 2, ts, ts - T)[:, None] * U + 0 * Z
+        rgj = np.random.default_rng(1973)
+        shared = (wsum(waves(rgj, 2, 12, 0.7, 2.6, 0.085), S, Z) + wsum(waves(rgj, 2, 10, 0.18, 0.6, 0.026), S, Z)
+                  + 0.1 * jointed(S, Z, 5.0))
+        if not cave:
+            bulge = bulge + 0.1 * jointed(TM, Z, seed % 97)
     bulge = bulge * (1 - smooth((Z - (h[:, None] - 0.6)) / 0.5))     # a clean lip line: the ground behind it is the map's
     wander = -WANDER * U * w * np.clip(0.55 + wsum(waves(rng, 1, 5, 1.2, 4.0, 0.45), ts * U), 0, 1)
     if door:                             # T134: the face runs straight across a door (its arch is set in it)
         wander = wander * smooth(np.maximum(np.maximum(door[0] - ts, ts - door[1]), 0) / 0.6)
     off = -LEAN * Z + strata + tex + W * bulge - RECESS + wander[:, None]
-    off = off + W * RECESS * 0.85 * (1 - smooth(Z / (0.55 * H_M / H0)))   # T108 (art lead:
+    if kit:
+        off = off + (1 - W) * shared * (1 - smooth((Z - (h[:, None] - 0.45)) / 0.4))
+        zq = Z / np.maximum(H_M, 1e-6) + 0.05 * np.sin(np.where(ts < T / 2, ts, ts - T) * 2.3)[:, None]
+        off = off + 0.2 * (1 - smooth((zq - 0.24) / 0.07)) - 0.07 * smooth((zq - 0.6) / 0.06)   # T173: in courses set
+        #                                                                     back as they rise: not one upright plane
+    off = off + (1.0 if kit else W) * RECESS * 0.85 * (1 - smooth(Z / (0.55 * H_M / H0)))   # T108 (art lead:
     # the undercut read as a black slot): the foot runs out over the ground under the first course
     if "stair" in spec:                  # T99: under the flight the rock comes forward to its front: the stair is cut
         xa, xb = spec["stair"]           # into the face, its treads on the rock, nothing standing out beyond it
@@ -2079,6 +2260,20 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         off = off + crag * smooth(inside / 0.05) * (0.45 + 0.55 * rim)
     if door:                             # T134: the reveal (an opening) or the passage (a stair) pushed into the wall
         off = off - DOOR_OPEN_DEEP * inside
+    slope = lambda t, z: 0.0                             # T173: m the rock stands out at (distance along, height)
+    Pf = P                                               # the foot's own line
+    if "pitch" in spec:                  # T173: rock sloping out in a stepped buttress, deepest a little off its middle
+        reach_ = spec["pitch"][0 if H_M != H0 else 1] * U
+        rgp = np.random.default_rng(seed + 59)
+        mid_, lump = T * rgp.uniform(0.42, 0.58), waves(rgp, 1, 5, 0.8, 2.4, 0.16)
+
+        def slope(t, z):
+            t, q = np.asarray(t, float), np.clip(np.asarray(z, float) / H_M, 0, 1)
+            env = smooth((t - 0.4) / (mid_ - 0.75)) * smooth((T - 0.4 - t) / (T - 0.75 - mid_))       # broad, no point
+            q = np.clip(q + 0.05 * np.sin(t * 2.6 + seed), 0, 1)
+            return reach_ * env * np.clip(1 + wsum(lump, t * U), 0.5, 1.4) * (1 - 0.3 * q - 0.7 * terrace(np.clip(q * 1.02, 0, 0.999), 3))
+        off = off + slope(ts[:, None], Z)
+        Pf = P + N * (slope(ts, 0 * ts) / U)[:, None]
     XY = P[:, None, :] + N[:, None, :] * (off / U)[..., None]
     V = world(XY[..., 0], XY[..., 1], Z, TILE_M)
     uv = np.stack([np.repeat(phase[:, None], nv, 1), Z / 0.5], -1)      # T99: the scans' stone, ~1 m x 0.5 m a repeat
@@ -2087,6 +2282,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     # colour: lichen patches, rain streaks, the earth and moss under the turf, the foot (dark, or wet and weedy)
     lich = W * np.clip(wsum(waves(rng, 2, 10, 0.5, 1.8, 1.0), TM, Z) * 1.4 - 0.7, 0, 1)
     streak = W * np.clip(wsum(waves(rng, 1, 8, 0.12, 0.5, 1.0), TM) - 0.4, 0, 1) * (Z / H_M)
+    if kit:                              # T173: the lichen and streaks run on across a join
+        lich = lich + (1 - W) * np.clip(wsum(waves(rgj, 2, 10, 0.5, 1.8, 1.0), S, Z) * 1.4 - 0.7, 0, 1)
+        streak = streak + (1 - W) * np.clip(wsum(waves(rgj, 1, 8, 0.12, 0.5, 1.0), S) - 0.4, 0, 1) * (Z / H_M)
     tint = np.ones(Z.shape + (3,)) * 0.85
     tint = tint * (1 + lich[..., None] * (np.array([1.2, 1.16, 0.98]) - 1) * 0.8)
     tint = tint * (1 - 0.28 * streak)[..., None]
@@ -2117,7 +2315,11 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         fa = np.array(faces)
         faces = fa[~(inside.ravel()[fa] > 0.98).all(1)].tolist()
     mixw = W * np.clip(wsum(waves(rng, 2, 8, 0.8, 2.5, 1.0), TM, Z) + 0.5, 0, 1)
-    parts.add("face", V.reshape(-1, 3), faces, "rock", uv.reshape(-1, 2),
+    if kit:
+        mixw = mixw + (1 - W) * np.clip(wsum(waves(rgj, 2, 8, 0.8, 2.5, 1.0), S, Z) + 0.5, 0, 1)
+        parts.fade["face"] = np.repeat(fade[:, None], nv, 1).ravel()
+        parts.ghosts = [(e, float(h[0 if e == 0 else -1])) for e in (0, 1) if not free[e]]
+    parts.add("face", V.reshape(-1, 3), faces, "face" if kit else "rock", uv.reshape(-1, 2),
               np.concatenate([tint, wet[..., None]], -1).reshape(-1, 4), mixw.ravel(), "body")
 
     if cave:                             # T107: the cave's floor, dark earth running in under the arch
@@ -2138,7 +2340,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     DK = dk[None, :] + 0 * ts[:, None]
     SZ = h[:, None] + 0.025 * smooth(DK / 0.3) - 0.04 * (1 - DK) ** 6
     an = wsum(waves(rng, 2, 8, 0.15, 0.6, 0.25), (ts * U)[:, None] + 0 * DK, DK * strip * U)
-    alpha = np.clip(1 - DK * 2.2 + w[:, None] * an * 0.6, 0, 1) * gf[:, None]
+    alpha = np.clip(1 - DK * 2.2 + w[:, None] * an * 0.6, 0, 1) * (gf * tf * fade)[:, None]
     gt = np.ones(DK.shape + (3,)) * np.array([1.0, 1.0, 0.95])
     if dw:                               # T134: the rock's top, dark and broken, fading into the black beyond it
         gt = np.ones(DK.shape + (3,)) * (0.11 * (1 - 0.85 * DK))[..., None] * np.array(dw["grade"])
@@ -2160,6 +2362,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         o = off[r_, a0] * (1 - fr) + off[r_, a1] * fr + out_m
         return P[:, None, :] + N[:, None, :] * (o / U)[..., None]
     d1 = TURF[0] + (TURF[1] - TURF[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 7, 0.25, 1.4, 0.4), ts * U), 0, 1)
+    if kit:                              # (its depth uneven too: a roll of one thickness read as a hose; the Caulker, draft 1)
+        d1 = d1 * np.clip(0.75 + wsum(waves(np.random.default_rng(seed + 47), 1, 8, 0.18, 0.8, 0.6), ts * U), 0.15, 1.9)
     d2 = d1 + LIP_SOIL[0] + (LIP_SOIL[1] - LIP_SOIL[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 6, 0.2, 1.0, 0.4), ts * U), 0, 1)
     for name, mat, dd, out_m, shade in (() if dw else (("lipsoil", "soil", d2, 0.012, 0.8), ("turf", "grass", d1, 0.03, 1.0))):
         fk = np.linspace(0, 1, 9)
@@ -2167,7 +2371,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         ZZ = np.maximum(h[:, None] - DEP, 0.0)
         TXY = on_face(ZZ, out_m + 0.02 * smooth(1 - fk / 0.3)[None, :])
         rag = wsum(waves(rng, 2, 12, 0.03, 0.18, 0.5), along + 0 * DEP, DEP)
-        al = np.clip((dd[:, None] - DEP) / 0.05 + 0.4 + rag, 0, 1) * gf[:, None]
+        al = np.clip((dd[:, None] - DEP) / 0.05 + 0.4 + rag, 0, 1) * (gf * fade * (tf if name == "turf" else (0.12 if kit else 0.35) + (0.88 if kit else 0.65) * tf))[:, None]
         tn = np.ones(DEP.shape + (3,)) * shade * (1 - 0.25 * smooth(DEP / 0.3))[..., None]
         parts.add(name, world(TXY[..., 0], TXY[..., 1], ZZ + 0.012 * (1 - fk[None, :]), TILE_M).reshape(-1, 3),
                   grid_faces(rows, len(fk)), mat, np.stack([np.repeat(phase[:, None] / 2, len(fk), 1), DEP / U / 2], -1).reshape(-1, 2),
@@ -2178,7 +2382,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         in_flight = lambda t: cave[0] - 0.25 < t < cave[1] + 0.25
     if door:                             # T134: nor in front of a doorway
         in_flight = lambda t: door[0] - 0.2 < t < door[1] + 0.2
-    hidx = [i for i in rng.integers(0, rows, int(T * 9)) if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6) and gf[i] > 0.5]
+    hidx = [i for i in rng.integers(0, rows0, int(T * 9)) + n0 if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6)
+            and gf[i] * tf[i] > 0.5]
     if hidx and not dw:
         hz = h[hidx] - d1[hidx] * rng.uniform(0.6, 1.0, len(hidx))
         q = P[hidx] + N[hidx] * ((np.array([np.interp(z, Z[i], off[i]) for i, z in zip(hidx, hz)]) + 0.035) / U)[:, None]
@@ -2191,72 +2396,116 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     endfade = np.ones_like(ts)
     for end, x in ((0, ts), (1, T - ts)):
         if free[end]:
-            endfade = endfade * smooth(x / 1.7)
+            endfade = endfade * smooth((x + 0.05) / 0.7 if kit else x / 1.7)
     sk = np.linspace(0, 1, 9)
     SD = reach[:, None] * sk[None, :]                                # tiles out from the base line
     foot = XY[:, 0, :]
-    KXY = foot[:, None, :] + N[:, None, :] * ((P - foot) * N).sum(1)[:, None, None] + N[:, None, :] * SD[..., None]
+    KXY = foot[:, None, :] + N[:, None, :] * ((Pf - foot) * N).sum(1)[:, None, None] + N[:, None, :] * SD[..., None]
     KXY[:, 0, :] = foot                                               # (from under the face's foot)
+    bank = np.zeros(SD.shape)
+    if kit and not shore:                # T173: the foot banked with soil, scree and turf, no black strip under the face
+        bk = 0.55 + 0.45 * w * np.clip(wsum(waves(np.random.default_rng(seed + 47), 1, 6, 0.5, 2.0, 0.6), ts * U), -1, 1)
+        open_ = np.array([in_flight(t) for t in ts])
+        for _ in range(12):
+            open_ = open_ | np.roll(open_, 1) | np.roll(open_, -1)
+        bank = APRON * (bk * endfade * ~open_)[:, None] * (1 - sk[None, :]) ** 1.5
     kn = w[:, None] * wsum(waves(rng, 2, 10, 0.1, 0.6, 0.4), along + 0 * SD, SD * U)
     skirt_uv = np.stack([np.repeat(phase[:, None] / 2, len(sk), 1), SD / 2], -1).reshape(-1, 2)
     if shore:
         al = np.clip((1 - sk[None, :]) * 1.3 - 0.1, 0, 1) * endfade[:, None]      # T108: (kn unused: the material breaks it)
         parts.add("shallows", world(KXY[..., 0], KXY[..., 1], 0.003 + 0 * SD, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
-                  "shallows", skirt_uv, np.concatenate([np.ones(SD.shape + (3,)) * 0.8, al[..., None]], -1).reshape(-1, 4))
+                  "shallows", skirt_uv, np.concatenate([np.ones(SD.shape + (3,)) * 0.8, (al * fade[:, None])[..., None]], -1).reshape(-1, 4))
         fk = 12
         fd = np.linspace(0, 1, fk + 1)
-        base = P - N * 0.1
+        base = Pf - N * 0.1
         FXY = base[:, None, :] + N[:, None, :] * (0.45 * fd)[None, :, None]
         FD = fd[None, :] + 0 * ts[:, None]
         fn = wsum(waves(rng, 2, 10, 0.12, 0.7, 0.35), along + 0 * FD, FD * 0.5)
         brk = np.clip(0.35 + wsum(waves(rng, 1, 8, 0.2, 1.1, 0.9), along), 0, 1)       # broken into pieces
-        fa = np.clip(1.05 - FD * 1.5, 0, 1) * (0.2 + 0.8 * smooth(brk)) * endfade[:, None]   # T108: (fn unused)
+        fa = np.clip(1.05 - FD * 1.5, 0, 1) * (0.2 + 0.8 * smooth(brk)) * (endfade * fade)[:, None]   # T108: (fn unused)
         parts.add("foam", world(FXY[..., 0], FXY[..., 1], 0.012 + 0 * FD, TILE_M).reshape(-1, 3),
                   grid_faces(rows, fk + 1), "foam", None,
                   np.concatenate([np.ones(FD.shape + (3,)) * np.array([0.8, 0.8, 0.76]), fa[..., None]], -1).reshape(-1, 4))
         for k in range(int(T * 4)):                  # wet stones half in the water
-            i = int(rng.integers(0, rows))
+            i = int(rng.integers(0, rows0)) + n0
             out = rng.uniform(0, 1) ** 1.5 * reach[i] * 0.7 + 0.05
             if in_flight(ts[i]) and out < FLIGHT_OUT + 0.2 or rng.random() > endfade[i]:
                 continue
             r = (0.06 + 0.22 * rng.random() ** 2) * (1 - 0.5 * out / reach[i])
-            rock_lump(parts, rng, "scree", P[i] + N[i] * out + np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05), r,
+            rock_lump(parts, rng, "scree", Pf[i] + N[i] * out + np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05), r,
                       shore=True)
     else:
-        al = np.clip((1 - sk[None, :]) * 1.5 - 0.15, 0, 1) ** 1.3 * endfade[:, None]   # T108: (kn unused: the material)
+        al = np.clip((1 - sk[None, :]) * 1.5 - 0.15, 0, 1) ** 1.3 * (endfade * fade)[:, None]   # T108: (kn unused: the material)
         tn = np.ones(SD.shape + (3,)) * (0.72 + 0.28 * smooth(sk))[None, :, None]       # damp and dark under the face
         if dw:                           # T134: the floor's dust and grit, in the dungeon's own tone
             tn = tn * np.array(dw["scree"]) * 0.8
-        parts.add("skirt", world(KXY[..., 0], KXY[..., 1], 0.004 + 0 * SD, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
+        if kit:                          # T173: (dry soil, not a dark strip)
+            tn = np.ones(SD.shape + (3,)) * (0.9 + 0.1 * smooth(sk))[None, :, None]
+        parts.add("skirt", world(KXY[..., 0], KXY[..., 1], 0.004 + bank, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
                   "skirt", skirt_uv, np.concatenate([tn, al[..., None]], -1).reshape(-1, 4))
+        if kit:                          # T173: the turf of the ground in front running up over it, in patches
+            ag = smooth(sk / 0.22)[None, :] * np.clip((1 - sk[None, :]) * 2.2, 0, 1) * (endfade * fade)[:, None]
+            parts.add("apron", world(KXY[..., 0], KXY[..., 1], 0.01 + bank, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
+                      "moss", skirt_uv, np.concatenate([np.ones(SD.shape + (3,)), ag[..., None]], -1).reshape(-1, 4))
         for k in range(int(T * 9)):                  # scree, smaller and sparser further out
-            i = int(rng.integers(0, rows))
+            i = int(rng.integers(0, rows0)) + n0
             out = rng.uniform(0, 1) ** 1.6 * reach[i] + 0.02
             if in_flight(ts[i]) and (out < FLIGHT_OUT + 0.15 or cave or door) or rng.random() > endfade[i]:
                 continue
             r = (0.04 + 0.22 * rng.random() ** 2.4) * (1 - 0.6 * out / reach[i])
             tg_ = np.array([N[i][1], -N[i][0]]) * rng.normal(0, 0.05)
-            rock_lump(parts, rng, "scree", P[i] + N[i] * (out + r / U * 0.5) + tg_, r)
-        ti = [i for i in rng.integers(0, rows, int(T * 12)) if rng.random() < endfade[i] and not (cave and in_flight(ts[i])) and not dw]
+            rock_lump(parts, rng, "scree", Pf[i] + N[i] * (out + r / U * 0.5) + tg_, r)
+        ti = [i for i in rng.integers(0, rows0, int(T * 12)) + n0 if rng.random() < endfade[i] and not (cave and in_flight(ts[i])) and not dw]
         to = np.array([rng.uniform(0.15, 1.0) * reach[i] for i in ti])
-        tp = P[ti] + N[ti] * to[:, None]
+        tp = Pf[ti] + N[ti] * to[:, None]
         tufts_and_pinks(parts, rng, world(tp[:, 0], tp[:, 1], np.zeros(len(ti)), TILE_M), shore, pinks=0.0)
     # tufts and sea pinks along the top edge
-    idx = rng.integers(0, len(ts), 0 if dw else int(T * 16))
+    idx = rng.integers(0, rows0, 0 if dw else int(T * 16)) + n0
     dd = rng.uniform(0.0, 0.07, len(idx))
-    dd, idx = dd[gf[idx] > 0.5], idx[gf[idx] > 0.5]                  # T108
+    ok = (gf * tf)[idx] > 0.5
+    dd, idx = dd[ok], idx[ok]                                        # T108
     sp = lip[idx] - N[idx] * dd[:, None]
-    tufts_and_pinks(parts, rng, world(sp[:, 0], sp[:, 1], h[idx] + 0.02, TILE_M), shore)
+    lipw = world(sp[:, 0], sp[:, 1], h[idx] + 0.02, TILE_M)
+    if kit:                              # T173: the pinks in a clump or two, not beaded along the whole edge
+        cl = w[idx] * wsum(waves(np.random.default_rng(seed + 67), 1, 5, 1.6, 4.5, 1.0), ts[idx] * U) > 0.95
+        tufts_and_pinks(parts, rng, lipw[~cl], shore, pinks=0.0)
+        tufts_and_pinks(parts, rng, lipw[cl], shore, pinks=0.45)
+    else:
+        tufts_and_pinks(parts, rng, lipw, shore)
     if "wood" in spec:                   # T100: the wooden stair and the jetty in front of the face
         build_wood_stair(parts, rng, *spec["wood"])
     if fl:
         build_flight(parts, rng, *fl, n=round(8 * H_M / H0))
         parts.flight = fl[1] - 1.6 * (fl[1] - fl[0] - LANDING) / (round(8 * H_M / H0) - 1)   # x of its lowest steps
-    parts.base = (P, N, free)
+    parts.base = base0
     parts.lip_h = (P, h)
-    rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims)
+    if kit:
+        ghost_faces(parts, spec, base0, T)
+        joint_stones(parts, np.random.default_rng(seed + 97), spec, own, h, dims)
+    rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims, slope)
+    if "pitch" in spec:                  # T173: blocks down its ledges, lying where they broke off
+        rgq, nms = np.random.default_rng(seed + 67), sorted(dims)
+        for q in range(15 if H_M != H0 else 8):
+            t = T / 2 + (T / 2 - 0.55) * rgq.uniform(-1, 1)
+            lv = (q % 3) / 3 + rgq.uniform(0.0, 0.12)
+            nm = nms[int(rgq.integers(len(nms)))]
+            k, r, dep, tilt, up = stood(dims, nm, H_M * rgq.uniform(0.16, 0.34), rgq, 0.55)
+            i = min(len(ts) - 1, int(np.searchsorted(ts, t)))
+            parts.rocks.append((nm, P[i] + N[i] * ((float(slope(t, lv * H_M + 0.02)) - 0.55 * dep) / U + rgq.uniform(-0.06, 0.12)),
+                                lv * H_M + up * rgq.uniform(0.3, 0.48), k, rgq.uniform(0, 2 * math.pi), [], tilt, 1.0))
+    if kit and not shore and not cave:   # T173: fallen blocks half sunk along the foot, in ones and twos
+        rgb, nms, t = np.random.default_rng(seed + 71), sorted(dims), 0.5
+        while t < T - 0.35:
+            for _ in range(int(rgb.integers(1, 3))):
+                nm = nms[int(rgb.integers(len(nms)))]
+                k, r, dep, tilt, up = stood(dims, nm, rgb.uniform(0.28, 0.75), rgb, 0.36)
+                i = min(len(ts) - 1, int(np.searchsorted(ts, min(T - 0.3, t + rgb.uniform(-0.2, 0.2)))))
+                if not in_flight(ts[i]):
+                    parts.rocks.append((nm, Pf[i] + N[i] * rgb.uniform(0.12, 0.42), up * rgb.uniform(0.2, 0.36), k,
+                                        rgb.uniform(0, 2 * math.pi), [], tilt, 1.0))
+            t += rgb.uniform(0.8, 1.7)
     end_heaps(parts, np.random.default_rng(seed + 53), spec, ts, P, N, T, h, free, dims, shore)     # T108 (own rng)
-    dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore)
+    dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore, Pf)
     if door:
         build_door(parts, np.random.default_rng(seed + 61), spec)
     for xy, hz, r in parts.rubble:                  # T134: lumps on the lip (lifted from the floor to the top)
@@ -2373,7 +2622,7 @@ def holdout_mat():
     return m
 
 
-def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
+def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore, Pf):
     """T93e: low shrubs on the lip (kept under the feet of a hero standing behind it), bushes and ferns at a land
     face's foot, creepers down the land faces, barnacles and wrack on the shore faces (laid later by drape())."""
     tg = np.stack([N[:, 1], -N[:, 0]], 1)
@@ -2406,7 +2655,7 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
             i = idx(t)
             if clear(t) and rng.random() < 0.75:
                 for _ in range(int(rng.integers(1, 4))):
-                    parts.plants.append((footk[int(rng.integers(len(footk)))], P[i] + N[i] * rng.uniform(0.12, 0.5)
+                    parts.plants.append((footk[int(rng.integers(len(footk)))], Pf[i] + N[i] * rng.uniform(0.12, 0.5)
                                          + tg[i] * rng.normal(0, 0.2), 0.0, rng.uniform(0.3, 0.85), rng.uniform(0, 2 * math.pi)))
             t += rng.uniform(0.9, 2.0)
     for _ in range(int(T * (2.6 if not shore else 0) * (1.0 if dwk else 1.0))):            # creepers from the lip down the face
@@ -2432,7 +2681,7 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore):
             parts.strands.append(("weed", P[i], N[i], tg[i], rng.uniform(0.1, 0.62), rng.uniform(0.1, 0.28)))
 
 
-def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
+def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims, slope=lambda t, z: 0.0):
     """Scanned rocks along a face: three tiers, big low and smaller up, a few outcrops above the lip away from
     the joins, nothing across a join plane but the shared JOIN_STONES, nothing in front of a stair."""
     U = parts.unit
@@ -2462,7 +2711,7 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
         t = 0.0
         while t < T:
             nm = names[int(rng.integers(len(names)))]
-            if in_arc(t):
+            if in_arc(t) and spec.get("dw"):
                 nm = roundest
             dx, dy, dz = dims[nm]
             hc = hat(min(T, t + 0.3))
@@ -2498,7 +2747,8 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
                 continue
             Pc, Nc, _ = at(tc)
             half = (dx + dy) / 4 * k / U
-            back = [(Pc - Nc * (RECESS + 0.15) / U, Nc, True)]      # cut just behind the sheet: relief on the face only
+            fwd += float(slope(tc, z0 + 0.45 * hgt))                # T173: on a pitch the stones lie along its slope
+            back = [(Pc + Nc * (float(slope(tc, z0 + 0.45 * hgt)) - RECESS - 0.15) / U, Nc, True)]   # cut just behind the sheet: relief on the face only
             parts.rocks.append((nm, Pc + Nc * ((rng.uniform(f0, f1) + fwd) / U - half), z0, k, rng.uniform(0, 2 * math.pi), back,
                                 (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
             t = tc + r * (rng.uniform(0.4, 0.62) if H_M == H0 else rng.uniform(0.3, 0.48))   # packed: each overlaps the last
@@ -2518,7 +2768,7 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
                                     (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
             t += rng.uniform(0.14, 0.28)
     path = spec["path"]
-    for e in (0, 1):
+    for e in (0, 1) if spec.get("dw") else ():           # T173: (the cliffs' are joint_stones')
         if free[e]:
             continue
         seg = path[0] if e == 0 else path[-1]
@@ -2535,12 +2785,68 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims):
                                 [(J, d, e == 0), (J - n * (RECESS + 0.15) / U, n, True)]))
 
 
+def join_frame(spec, e):
+    """T173: a join's point, the direction along the face there (screen-left to right) and outward, in grid terms."""
+    sg = spec["path"][0 if e == 0 else -1]
+    a, b = np.array(sg[1], float), np.array(sg[2], float)
+    d = (b - a) / np.linalg.norm(b - a)
+    return (a if e == 0 else b), d, np.array([-d[1], d[0]])
+
+
+def ghost_faces(parts, spec, base0, T):
+    """T173: past each join the neighbour's face, two tiles of it, unseen by the camera: without it the light came in at
+    the open end, so every join was brighter than the rock either side of it."""
+    for e, hj in parts.ghosts:
+        J, d, n = join_frame(spec, e)
+        sg = -1 if e == 0 else 1
+        g0, g1 = J + d * sg * 0.01, J + d * sg * 2.0
+        back = -RECESS - LEAN * hj - 0.6                 # (behind the sheet's own dissolving end)
+        q = [(g0, -0.6, 0.0), (g1, -0.6, 0.0), (g1, back, hj - 0.02), (g0, back, hj - 0.02)]
+        V = np.array([world(*(c + n * o / parts.unit), z, TILE_M) for c, o, z in q])
+        parts.add("ghost", V, [[0, 1, 2, 3]], "box")
+
+
+def stood(dims, nm, hgt, rng, rmax, lying=False):
+    """T173: a scan turned any way up: (scale, half-width in tiles, half-depth m, tilt, height m) for a height hgt, no wider
+    than rmax tiles either side; its place is its centre (make_rocks' stood stones)."""
+    dx, dy, dz = dims[nm]
+    if rng.random() < 0.5 and not lying:
+        tx, up, wide = math.pi / 2, dy, max(dx, dz)
+    else:
+        tx, up, wide = 0.0, dz, max(dx, dy)
+    k = min(hgt / up, 2 * rmax * TILE_M * math.sqrt(2) / wide)
+    return k, wide / 2 * k / (TILE_M * math.sqrt(2)), wide / 2 * k, (tx + rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25)), up * k
+
+
+def joint_stones(parts, rng, spec, own, h, dims):
+    """T173: whole stones across each join this piece owns, coursed from foot to lip, the courses' middles to one side and
+    the other of it: the variant's own, never the same at the next join."""
+    U, names = parts.unit, sorted(dims)
+    for e in own:
+        J, d, n = join_frame(spec, e)
+        hj, past = float(h[0 if e == 0 else -1]), (-1 if e == 0 else 1)
+        rows_ = ((0.14, 0.34, 0.16), (0.36, 0.29, 0.02), (0.58, 0.26, -0.12), (0.79, 0.22, -0.22)) if hj > 1.5 * H0 else (
+            (0.24, 0.52, 0.12), (0.66, 0.4, -0.12))
+        side = 1 if rng.random() < 0.5 else -1
+        for zc, share, front in rows_:
+            for q in (0, 1):                             # one across the join, a smaller one beside it
+                hgt = hj * share * rng.uniform(0.9, 1.25) * (1.0 if q == 0 else 0.7)
+                nm = names[int(rng.integers(len(names)))]
+                k, r, dep, tilt, up = stood(dims, nm, hgt, rng, 0.6 if q == 0 else 0.42)
+                at = side * rng.uniform(0.08, 0.3) if q == 0 else -side * (r + rng.uniform(0.15, 0.4))
+                at = min(at, 0.93 - r)                   # tiles past the join: within the column the front piece draws
+                z = min(hj * (zc + rng.uniform(-0.04, 0.04)), hj - 0.06 - up / 2)
+                c = J + d * past * at + n * (front + rng.uniform(-0.05, 0.05) - dep * 0.8) / U
+                parts.rocks.append((nm, c, z, k, rng.uniform(0, 2 * math.pi), [(J - n * (RECESS + 0.2) / U, n, True)], tilt, 1.0))
+            side = -side
+
+
 def arc_ranges(spec):
     """T108: the stretches of a piece's run (distance along it, tiles) that are corner arcs."""
     acc, arcs = 0.0, []
     for sg in spec["path"]:
         L = float(np.linalg.norm(np.subtract(sg[2], sg[1]))) if sg[0] == "line" else abs(math.radians(sg[4] - sg[3])) * sg[2]
-        if sg[0] == "arc":
+        if sg[0] == "arc" and abs(sg[4] - sg[3]) > 60:       # (T173: a bend is no corner)
             arcs.append((acc, acc + L))
         acc += L
     return arcs
@@ -2555,7 +2861,10 @@ def end_heaps(parts, rng, spec, ts, P, N, T, h, free, dims, shore):
     dx, dy, dz = dims[roundest]
     sc = (H_M / H0) ** 0.75
     stones = []                                          # (centre grid xy, outward normal, height m, cut behind the sheet)
-    for end in (0, 1):
+    kit = not spec.get("dw")
+    if kit:
+        end_falls(parts, rng, ts, P, N, T, h, free, dims, shore)
+    for end in (0, 1) if not kit else ():
         if not free[end]:
             continue
         i0 = 0 if end == 0 else len(ts) - 1
@@ -2571,7 +2880,24 @@ def end_heaps(parts, rng, spec, ts, P, N, T, h, free, dims, shore):
             z0 = float(h[i]) * rng.uniform(0.25, 0.6)
             hgt = max(0.3, float(h[i]) * 1.08 - z0) * rng.uniform(0.85, 1.1)
             stones.append((P[i0] + din * d + Ne * ((dx + dy) / 4 * hgt / dz / U * 0.35), Ne, hgt, True, z0))
-    for a, b in arc_ranges(spec):
+    for a, b in arc_ranges(spec) if kit else ():         # T173: a corner's stones mixed, coursed like a join's, none
+        rows_ = ((0.13, 0.3), (0.33, 0.27), (0.54, 0.25), (0.76, 0.24)) if H_M != H0 else ((0.22, 0.48), (0.64, 0.42))   # its
+        lean = 1 if rng.random() < 0.5 else -1                                                              # whole height
+        for q, (zc, share) in enumerate(rows_):
+            for big in (True, False):
+                i = int(np.clip(np.searchsorted(ts, (a + b) / 2 + lean * (0.12 if big else -0.42) * (b - a)
+                                                + rng.uniform(-0.08, 0.08)), 0, len(ts) - 1))
+                nm = roundest if big and q == 0 else names[int(rng.integers(len(names)))]
+                k, r, dep, tilt, up = stood(dims, nm, float(h[i]) * share * rng.uniform(1.0, 1.3) * (1.0 if big else 0.7),
+                                            rng, 0.58 if big else 0.4)
+                z = min(float(h[i]) * zc, float(h[i]) - 0.05 - up / 2)
+                parts.rocks.append((nm, P[i] + N[i] * ((0.12 - 0.1 * q - 0.75 * dep) / U), z, k, rng.uniform(0, 2 * math.pi), [], tilt, 1.0))
+            lean = -lean
+        for _ in range(int(rng.integers(3, 6))):
+            i = int(np.clip(np.searchsorted(ts, rng.uniform(a, b)), 0, len(ts) - 1))
+            hgt = rng.uniform(0.25, 0.5) * sc
+            stones.append((P[i] + N[i] * (rng.uniform(0.15, 0.5) + (dx + dy) / 4 * hgt / dz / U * 0.6), N[i], hgt, True))
+    for a, b in arc_ranges(spec) if not kit else ():
         for q in range(3 if H_M != H0 else 1):        # T108 (art lead: a chimney): stones up the corner, the top one
             i = int(np.clip(np.searchsorted(ts, rng.uniform(a + 0.2 * (b - a), b - 0.2 * (b - a))), 0, len(ts) - 1))
             z0 = float(h[i]) * (0.18 + 0.3 * q) + rng.uniform(-0.15, 0.15)            # over the lip, leaning out
@@ -2608,6 +2934,52 @@ def end_heaps(parts, rng, spec, ts, P, N, T, h, free, dims, shore):
                     for q in rng.uniform(0, 2 * math.pi, 5)]
             tufts_and_pinks(parts, rng, np.array([world(np.array(q[0]), np.array(q[1]), np.array(0.0), TILE_M) for q in ring]),
                             False, pinks=0.1)
+
+
+def end_falls(parts, rng, ts, P, N, T, h, free, dims, shore):
+    """T173: a free end's stone: at each fall a block or two with its top at the ledge it holds up, lying lower toward
+    the end, then tumbled stones and scree out past it onto the slope, tufts among them."""
+    U, names, tall = parts.unit, sorted(dims), H_M != H0
+    for end in (0, 1):
+        if not free[end]:
+            continue
+        i0 = 0 if end == 0 else len(ts) - 1
+        Ne, din = N[i0], np.array([N[i0][1], -N[i0][0]]) * (1 if end == 0 else -1)
+        hx = lambda x: float(np.interp(x if end == 0 else T - x, ts, h))
+        last = 0.0
+        for at, lv in FALLS[tall]:
+            top = hx(at + 0.2)
+            for q in range(2):
+                nm = names[int(rng.integers(len(names)))]
+                hgt = (top - last) * (rng.uniform(1.0, 1.3) if q == 0 else rng.uniform(0.6, 0.9)) + 0.12
+                k, r, dep, tilt, up = stood(dims, nm, hgt, rng, 0.5 if q == 0 else 0.36, lying=lv == 1.0)
+                x = at + (rng.uniform(-0.04, 0.1) if q == 0 else rng.uniform(0.2, 0.42))
+                z = (top + 0.05 if q == 0 else top - rng.uniform(0.25, 0.6) * (top - last)) - up / 2
+                c = P[i0] + din * x + Ne * (rng.uniform(-0.05, 0.12) - 0.75 * dep + 0.25 * (1 - lv)) / U
+                back = [(P[i0] + Ne * (-(RECESS + 0.45) / U), Ne, True)] if x > 0.3 else []
+                parts.rocks.append((nm, c, max(z, up * 0.3), k, rng.uniform(0, 2 * math.pi), back, tilt, 1.0))
+            last = top
+        spots = []
+        for q in range(9 if tall else 6):                # tumbled: smaller and sparser further down the slope
+            x = 0.55 - 1.5 * rng.random() ** 1.3
+            nm = names[int(rng.integers(len(names)))]
+            k, r, dep, tilt, up = stood(dims, nm, rng.uniform(0.2, 0.55) * (1.25 if tall else 1.0) * (0.55 + 0.45 * (x + 0.95) / 1.5),
+                                        rng, 0.4)
+            c = P[i0] + din * x + Ne * (rng.uniform(-0.3, 0.55) if x < 0.1 else rng.uniform(0.05, 0.6))
+            parts.rocks.append((nm, c, up * rng.uniform(0.18, 0.36), k, rng.uniform(0, 2 * math.pi), [], tilt, 1.0))
+            spots.append((c, r))
+        for q in range(26 if tall else 18):
+            x = 0.7 - 1.9 * rng.random() ** 1.2
+            c = P[i0] + din * x + Ne * (rng.normal(0.1, 0.32) if x < 0.1 else rng.uniform(0.05, 0.7))
+            rock_lump(parts, rng, "scree", c, 0.03 + 0.12 * rng.random() ** 2, shore=shore)
+        for c, r in spots:
+            if shore:
+                for _ in range(2):
+                    parts.strands.append(("weed", c, Ne, np.array([Ne[1], -Ne[0]]), rng.uniform(0.1, 0.4), rng.uniform(0.1, 0.25)))
+                continue
+            ring = [c + np.array([math.cos(q), math.sin(q)]) * r * rng.uniform(0.9, 1.35) for q in rng.uniform(0, 2 * math.pi, 5)]
+            tufts_and_pinks(parts, rng, np.array([world(np.array(q[0]), np.array(q[1]), np.array(0.0), TILE_M) for q in ring]),
+                            False, pinks=0.05)
 
 
 def flight_z(t, xa, xb, n):
@@ -2851,62 +3223,200 @@ def disc(parts, name, mat, c, rx, ry, rr, env, tone, z):
     parts.add(name, V, F, mat, V[:, :2] / (2 * parts.unit), np.concatenate([np.ones((len(V), 3)) * tone, al], 1))
 
 
+def tor_core(parts, rng, c, w, d, prof, seed, lean=(0.0, 0.0)):
+    """T173: the body of a crag or a lid: a jointed mound over its footprint, `prof` its outline from foot to middle
+    [(share of its half-width, height m)]; its ledges and top face up, so turf_tops grasses them."""
+    U = parts.unit
+    q = np.array(prof, float)
+    run = np.concatenate([[0], np.cumsum(np.hypot(np.diff(q[:, 0]) * min(w, d) / 2 * U, np.diff(q[:, 1])))])
+    v = np.linspace(0, run[-1], max(24, int(run[-1] / 0.05)))
+    rho, zz = np.interp(v, run, q[:, 0]), np.interp(v, run, q[:, 1])
+    th = np.linspace(0, 2 * math.pi, 40 + int(26 * max(w, d)))
+    A, V_ = np.meshgrid(th, v, indexing="ij")
+    R_, Z = np.repeat(rho[None], len(th), 0), np.repeat(zz[None], len(th), 0)
+    ring = np.stack([np.cos(A), np.sin(A)], -1)
+    P3 = np.stack([ring[..., 0] * R_, ring[..., 1] * R_, Z / max(1e-6, q[:, 1].max())], -1)
+    out = wsum(waves(rng, 2, 9, 0.7, 2.4, 0.1), P3[..., 0] * w * U / 2, P3[..., 1] * d * U / 2)
+    along = np.cos(A) * w * U / 2 + np.sin(A) * d * U / 2
+    ease = np.clip(R_ * 3, 0, 1)
+    out = out + 0.06 * jointed(along * 1.6, Z + 0.3 * np.sin(A * 2), seed % 89) - (0.0 if len(prof) == 5 and prof[0][0] == 1.0 else 0.18)
+    k = 1 + out / (min(w, d) * U / 2) * ease         # (a crag's body stands behind its blocks)
+    Z = np.maximum(Z + 0.07 * wsum(waves(rng, 2, 9, 0.4, 1.5, 1.0), P3[..., 0] * w * U / 2, P3[..., 1] * d * U / 2)
+                   * np.clip(Z / 0.3, 0, 1), 0)
+    G = c + ring * R_[..., None] * k[..., None] * np.array([w, d]) / 2 + np.array(lean) * (1 - R_[..., None])
+    parts.add("core", world(G[..., 0], G[..., 1], Z, TILE_M).reshape(-1, 3), [f[::-1] for f in grid_faces(len(th), len(v))], "rock",
+              np.stack([A / (2 * math.pi) * round((w + d) * U / 1.0), V_ / 0.5], -1).reshape(-1, 2),
+              np.tile([0.85, 0.85, 0.85, 0.0], (A.size, 1)), None, "body")
+    return lambda x: float(np.interp(-x, -q[:, 0], q[:, 1]))
+
+
+def build_dress(parts, rng, spec, seed, dims):
+    """T173: a crest, a talus or a shelf (DRESS)."""
+    U, names, kind = parts.unit, sorted(dims), spec["dress"]
+    w, d = spec["size"]
+    c, H = np.array([(w - 1) / 2, (d - 1) / 2]), spec["h"]
+    long_x, square = w > d, w == d
+    ax, ac = (np.array([1.0, 0.0]), np.array([0.0, 1.0])) if long_x or square else (np.array([0.0, 1.0]), np.array([1.0, 0.0]))
+    L, D = (w, d) if long_x or square else (d, w)         # along the face, and out from it
+    at = lambda s, o: c + ax * s * L / 2 + ac * o * D / 2      # (s, o in -1..1; o -1: the face's side)
+    wp = lambda g, z=0.0: world(np.array(g[0]), np.array(g[1]), np.array(z), TILE_M)
+    cw_ = wp(c)
+
+    def put(g, hgt, rmax, z=0.42, lying=False):
+        nm = names[int(rng.integers(len(names)))]
+        k, r, dep, tilt, up = stood(dims, nm, hgt, rng, rmax, lying)
+        parts.rocks.append((nm, g, up * z, k, rng.uniform(0, 2 * math.pi), [], tilt, 1.0))
+        return r
+    spots = []
+    if kind == "shelf":                                   # bedrock through the turf: a jointed slab, ragged, no kerb
+        gx, gy = np.arange(-0.9, w - 0.1 + 1e-6, 0.028), np.arange(-0.9, d - 0.1 + 1e-6, 0.028)
+        X, Y = np.meshgrid(gx, gy, indexing="ij")
+        # plates (the art lead, draft 1: "grey mud stains, not bedrock"): cells of a jittered lattice laid askew, each its own height
+        # and tilt, broken off whole at the rim, the turf standing in the cracks between them
+        wob = lambda q: wsum(q, X * U, Y * U)
+        px, py = X + wob(waves(rng, 2, 7, 0.25, 0.9, 0.05)), Y + wob(waves(rng, 2, 7, 0.25, 0.9, 0.05))
+        ca, sa, ga, gb = math.cos(0.5), math.sin(0.5), 1.35, 0.85
+        A_, B_ = (px * ca + py * sa) / ga, (-px * sa + py * ca) / gb
+        d1_, d2_, own_, by_ = np.full(X.shape, 9.0), np.full(X.shape, 9.0), np.zeros(X.shape + (6,)), np.zeros(X.shape)
+        for i_ in range(int(A_.min()) - 1, int(A_.max()) + 2):
+            for j_ in range(int(B_.min()) - 1, int(B_.max()) + 2):
+                q = rng.random(6)
+                a_, b_ = i_ + 0.5 * (j_ % 2) + 1.0 * (q[0] - 0.5), j_ + 1.0 * (q[1] - 0.5)
+                D_ = np.hypot((A_ - a_) * ga, (B_ - b_) * gb)
+                x_, y_ = a_ * ga * ca - b_ * gb * sa, a_ * ga * sa + b_ * gb * ca
+                e_ = min(x_ + 0.9, w - 0.1 - x_, y_ + 0.9, d - 0.1 - y_)
+                nearer, kept_ = D_ < d1_, float(e_ - 0.6 * q[2] > -0.05)
+                by_ = np.where(nearer, own_[..., 0], np.where(D_ < d2_, kept_, by_))         # (whether the next plate over is there)
+                d2_ = np.where(nearer, d1_, np.minimum(d2_, D_))
+                d1_ = np.where(nearer, D_, d1_)
+                own_[nearer] = [kept_, q[3], q[4] - 0.5, q[5] - 0.5, x_, y_]
+        rim = (d2_ - d1_) / 2 - 0.012 - 0.05 * np.clip(wob(waves(rng, 2, 8, 0.12, 0.5, 0.7)), 0, 1)       # tiles in from the plate's edge
+        turf_ = smooth((wob(waves(rng, 2, 7, 0.7, 2.4, 1.0)) + 0.35 - 7.0 * np.maximum(rim, 0)) / 0.35)      # turf creeping in along
+        edge_ = np.clip((np.minimum(np.minimum(X + 0.9, w - 0.1 - X), np.minimum(Y + 0.9, d - 0.1 - Y))                    # some cracks
+                         + wob(waves(rng, 2, 8, 0.2, 0.8, 0.12)) - 0.12) / 0.06, 0, 1)
+        f = own_[..., 0] * np.maximum(np.clip(rim / 0.03 + 0.5, 0, 1), by_) * (1 - turf_) * edge_
+        lift = 0.05 + 0.1 * own_[..., 1] ** 1.5 + 0.12 * (own_[..., 2] * (X - own_[..., 4]) + own_[..., 3] * (Y - own_[..., 5]))
+        Z = np.maximum(lift, 0.03) * (0.35 + 0.65 * smooth((rim + 0.012) / 0.05)) * np.clip(f * 1.5, 0, 1) + wob(waves(rng, 2, 9, 0.1, 0.45, 0.006)) * smooth(rim / 0.05)
+        Z = np.maximum(Z, 0.0)
+        tone = (0.8 + 0.25 * own_[..., 1]) * (0.4 + 0.6 * smooth((rim + 0.01) / 0.035))
+        parts.fade["shelf"] = f.ravel()
+        parts.add("shelf", world(X, Y, Z + 0.004, TILE_M).reshape(-1, 3), grid_faces(len(gx), len(gy)), "shelf",
+                  np.stack([X * U / 1.7 + 0.2 * Y + own_[..., 1] * 3, Y * U / 0.9 + own_[..., 2] * 3], -1).reshape(-1, 2),
+                  np.concatenate([tone[..., None] * np.array([1.04, 1.0, 0.88]), 0 * tone[..., None]], -1).reshape(-1, 4), np.full(X.size, 0.5), None)
+        for _ in range(int(w * d * 1.5)):                 # its slabs: scans lying, sunk till only their tops show
+            g = np.array([rng.uniform(-0.4, w - 0.6), rng.uniform(-0.4, d - 0.6)])
+            nm = names[int(rng.integers(len(names)))]
+            k, r, dep, tilt, up = stood(dims, nm, rng.uniform(0.5, 0.95), rng, rng.uniform(0.35, 0.62), True)
+            parts.rocks.append((nm, g, rng.uniform(0.06, 0.15) - up / 2, k, rng.uniform(0, 2 * math.pi), [], (tilt[0] * 0.3, tilt[1] * 0.3), 1.0))
+        for _ in range(int(w * d * 2.2)):
+            rock_lump(parts, rng, "scree", (rng.uniform(-0.6, w - 0.4), rng.uniform(-0.6, d - 0.4)), 0.025 + 0.06 * rng.random() ** 2)
+        g = [(rng.uniform(-0.7, w - 0.3), rng.uniform(-0.7, d - 0.3)) for _ in range(w * d * 7)]
+        tufts_and_pinks(parts, rng, np.array([wp(q, 0.03) for q in g]), False, pinks=0.06)
+        return
+    rs = np.linspace(0.3, 1.0, 8)
+    disc(parts, "skirt", "skirt", cw_, w * TILE_M * 0.85, d * TILE_M * 0.85, rs, np.clip(1 - (rs - 0.3) / 0.7, 0, 1) * 0.8, 0.95, 0.004)
+    if kind == "crest":                                   # a ridge: turf banked against a line of standing rock, two waves in it
+        tor_core(parts, rng, c, w * 0.95, d * 0.95, [(1.0, 0.0), (0.8, 0.09 * H), (0.5, 0.18 * H), (0.2, 0.22 * H), (0.0, 0.23 * H)], seed)
+        pk = [rng.uniform(-0.5, -0.1), rng.uniform(0.35, 0.65)]
+        if rng.random() < 0.5:
+            pk = [-q for q in pk]
+        n = 8 if L > 3 else 6
+        for i in range(n):
+            s_ = -0.84 + 1.68 * i / (n - 1) + rng.uniform(-0.06, 0.06)
+            wave = max(math.exp(-((s_ - pk[0]) / 0.3) ** 2), 0.68 * math.exp(-((s_ - pk[1]) / 0.25) ** 2))
+            hg = H * (0.36 + 0.62 * wave) * rng.uniform(0.9, 1.08)
+            put(at(s_, rng.uniform(-0.32, 0.0)), hg, 0.75, 0.46)
+            if wave > 0.3:                                # a lower one leaning on it, in front
+                put(at(s_ + rng.uniform(-0.12, 0.12), rng.uniform(0.22, 0.5)), hg * rng.uniform(0.42, 0.62), 0.6, 0.42)
+        for _ in range(n + 3):                            # broken off it, toward the lip and behind
+            g = at(rng.uniform(-0.95, 0.95), rng.uniform(0.2, 0.85) * (1 if rng.random() < 0.75 else -1))
+            spots.append((g, put(g, H * rng.uniform(0.1, 0.3), 0.42, 0.36)))
+    else:                                                 # talus: heavy at the face, small out on the slope
+        for i in range(int(w * d * 2.1) + 2):
+            o = rng.random() ** 1.35
+            if square:
+                a = rng.uniform(0, 2 * math.pi)
+                g = c + np.array([math.cos(a), math.sin(a)]) * o * 0.85
+            else:
+                g = at(rng.uniform(-0.95, 0.95), -0.85 + 1.75 * o)
+            hgt = H * (1.0 - 0.72 * o) * rng.uniform(0.55, 1.1)
+            spots.append((g, put(g, max(0.18, hgt), 0.62, 0.36, rng.random() < 0.6)))
+    for _ in range(int(w * d * 4)):
+        g = at(rng.uniform(-1.05, 1.05), rng.uniform(-0.8, 1.15))
+        rock_lump(parts, rng, "scree", g, 0.03 + 0.11 * rng.random() ** 2)
+    ring = [g + np.array([math.cos(a), math.sin(a)]) * r * rng.uniform(0.85, 1.3) for g, r in spots for a in rng.uniform(0, 2 * math.pi, 5)]
+    tufts_and_pinks(parts, rng, np.array([wp(q) for q in ring]), False, pinks=0.08)
+    footk = sorted(k for k in PDIMS if not k.startswith("plant_shrub_sorrel"))
+    for q in ring[:: max(1, len(ring) // (2 if square else 3))] if footk else []:
+        parts.plants.append((footk[int(rng.integers(len(footk)))], q, 0.0, rng.uniform(0.3, 0.7), rng.uniform(0, 2 * math.pi)))
+
+
 def build_crag(pid, spec, seed, dims):
-    """T93e: a free-standing formation: columns of scanned rock (the main one spec["h"] high, the others lower round
-    it, leaning a little), scree, tufts and shrubs at the foot, creepers down the sides the camera sees."""
+    """T173 (T93e's were stones stacked in a column: "thin spires", their tops black): a tor: a jointed body in ledges as
+    wide as its footprint, scanned blocks standing along each ledge's face, its top and ledges turf. A lid (LIDS) is
+    its top alone: low bedrock through a hummock. Scree, tufts and shrubs at the foot, creepers down the lit sides."""
     parts = Parts(TILE_M)
     U = parts.unit
     rng = np.random.default_rng(seed)
     w, d = spec["size"]
     c = np.array([(w - 1) / 2, (d - 1) / 2])
-    m = min(w, d)
-    names = sorted(dims)
-    for j in range(spec["n"]):                        # columns: the main one in the middle, lower ones round it
-        if j == 0:
-            g, Hi, wmax = c + rng.normal(0, 0.05, 2), spec["h"], 0.62 * m * U
-        else:
-            a = math.pi * (1.25 - 1.5 * (j - 1) / max(1, spec["n"] - 1)) + rng.normal(0, 0.25)   # round the back first
-            g = c + np.array([math.cos(a) * (w - 0.5), math.sin(a) * (d - 0.5)]) * rng.uniform(0.22, 0.34)
-            Hi, wmax = spec["h"] * rng.uniform(0.3, 0.68), 0.45 * m * U * rng.uniform(0.75, 1.05)
-        zb = -0.15
-        while Hi - zb > 0.35:                         # a column is one stone or a few stacked, each a scan stood on end
-            nm = names[int(rng.integers(len(names)))] if zb > 0 else "scan_boulder_01_0" if "scan_boulder_01_0" in dims else names[0]
-            if wmax / max(dims[nm][0], dims[nm][2]) > 6:          # T108
-                nm = max(names, key=lambda n: min(dims[n]) / max(dims[n]))
-            dx, dy, dz = dims[nm]
-            sz = rng.uniform(1.0, STRETCH)
-            k = wmax / max(dx, dz)
-            hs = min(Hi - zb, dy * k * sz)
-            k = min(k, hs / (dy * sz))
-            hs = dy * k * sz
-            parts.rocks.append((nm, g + rng.normal(0, 0.06, 2) * 2.0, zb + hs / 2, k, rng.uniform(0, 2 * math.pi), [],
-                                (math.pi / 2 + rng.normal(0, 0.06) * 2.2, rng.normal(0, 0.06) * 2.2), sz))   # T108: less even
-            zb += hs * rng.uniform(0.78, 0.88)
-            wmax *= rng.uniform(0.7, 0.85)
-    r3 = np.random.default_rng(seed + 61)            # T108 (art lead: totems): lying boulders round the base, damp soil
-    rnd = max(names, key=lambda n: min(dims[n]) / max(dims[n]))
-    for _ in range(3 + 2 * spec["n"]):
-        a = r3.uniform(0, 2 * math.pi)
-        q = c + np.array([math.cos(a) * (w - 0.6), math.sin(a) * (d - 0.6)]) * 0.5 * r3.uniform(0.35, 0.85)
-        hgt = spec["h"] * r3.uniform(0.12, 0.3)
-        parts.rocks.append((rnd, q, -0.1 * hgt, hgt / dims[rnd][2], r3.uniform(0, 2 * math.pi), [],
-                            (r3.uniform(-0.3, 0.3), r3.uniform(-0.3, 0.3))))
+    H, lid, names = spec["h"], spec.get("lid"), sorted(dims)
+    if spec.get("dress"):
+        build_dress(parts, rng, spec, seed, dims)
+        parts.low = 0.38
+        return parts
+    small = min(w, d) == 1
+    la = rng.uniform(2.6, 5.2)                           # its upper ledges set to one side (up-screen), never a cone
+    lean = np.array([math.cos(la) * w, math.sin(la) * d]) / 2 * (0.0 if lid or small else 0.42)
+    if lid:
+        prof = [(1.0, 0.0), (0.86, 0.3 * H), (0.6, 0.62 * H), (0.3, 0.76 * H), (0.0, 0.8 * H)]
+        falls = []
+    elif H < 3.6:
+        prof = [(0.92, 0.0), (0.84, 0.46 * H), (0.62, 0.54 * H), (0.55, 0.88 * H), (0.0, 0.93 * H)]
+        falls = [(0.88, 0.0, 0.5), (0.58, 0.5, 0.96)]
+    else:
+        prof = [(0.94, 0.0), (0.87, 0.33 * H), (0.72, 0.39 * H), (0.66, 0.66 * H), (0.5, 0.71 * H), (0.44, 0.92 * H), (0.0, 0.95 * H)]
+        falls = [(0.9, 0.0, 0.36), (0.69, 0.36, 0.7), (0.47, 0.68, 0.98)]
+    hi = tor_core(parts, rng, c, w, d, prof, seed, lean)
+    for rho, z0, z1 in falls:                            # blocks clad each ledge's face, in one course or two
+        rows_ = (0.0,) if small or (z1 - z0) * H < 1.3 else (0.0, 0.5)
+        for lift in rows_:
+            span = (z1 - z0) * H / len(rows_)
+            a, turn = rng.uniform(0, 2 * math.pi), 0.0
+            while turn < 2 * math.pi:
+                nm = names[int(rng.integers(len(names)))]
+                k, r, dep, tilt, up = stood(dims, nm, span * rng.uniform(1.05, 1.5), rng, 0.5 if small else min(0.95, 0.2 * min(w, d) + 0.25))
+                rr = np.array([math.cos(a + turn), math.sin(a + turn)]) * np.array([w, d]) / 2 * rho
+                far = max(0.3, float(np.linalg.norm(rr)))
+                g = c + lean * (1 - rho) + rr * max(0.2, 1 - 0.55 * r / far) + rng.normal(0, 0.05, 2)
+                parts.rocks.append((nm, g, (z0 + lift * (z1 - z0)) * H + up * rng.uniform(0.36, 0.48), k,
+                                    rng.uniform(0, 2 * math.pi), [], tilt, 1.0))
+                turn += r / far * rng.uniform(0.95, 1.4)
+    for _ in range(0 if small else (4 + w * d // 2 if lid else max(1, w * d // 6))):       # bedrock through the turf on top
+        q = rng.uniform(0, 1) ** 0.5 * (0.8 if lid else 0.3)
+        a = rng.uniform(0, 2 * math.pi)
+        nm = names[int(rng.integers(len(names)))]
+        k, r, dep, tilt, up = stood(dims, nm, rng.uniform(0.35, 0.8) * (H if lid else 1.0), rng, 0.6)
+        g = c + lean * (1 - q) + np.array([math.cos(a) * w, math.sin(a) * d]) / 2 * q
+        parts.rocks.append((nm, g, hi(q) + up * rng.uniform(0.0, 0.2), k, rng.uniform(0, 2 * math.pi), [], tilt, 1.0))
     cw_ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)
     rs = np.linspace(0.3, 1.0, 8)
-    disc(parts, "skirt", "skirt", cw_, w * TILE_M * 0.75, d * TILE_M * 0.75, rs, np.clip(1 - (rs - 0.3) / 0.7, 0, 1), 0.72, 0.004)
-    ring = [c + np.array([math.cos(a) * w, math.sin(a) * d]) * 0.5 * rng.uniform(0.7, 1.0)
-            for a in rng.uniform(0, 2 * math.pi, 10 + 3 * spec["n"])]
-    tufts_and_pinks(parts, rng, np.array([world(np.array(q[0]), np.array(q[1]), np.array(0.0), TILE_M) for q in ring]), False)
-    for q in ring[:4 + 2 * spec["n"]]:
-        rock_lump(parts, rng, "scree", q, 0.07 + 0.16 * rng.random() ** 2)
+    disc(parts, "skirt", "skirt", cw_, w * TILE_M * 0.78, d * TILE_M * 0.78, rs, np.clip(1 - (rs - 0.3) / 0.7, 0, 1) * (0.5 if lid else 1.0), 0.9, 0.004)
+    ring = [c + np.array([math.cos(a) * w, math.sin(a) * d]) * 0.5 * rng.uniform(0.85, 1.12)
+            for a in rng.uniform(0, 2 * math.pi, 14 + 4 * (w + d))]
+    tufts_and_pinks(parts, rng, np.array([world(np.array(q[0]), np.array(q[1]), np.array(0.0), TILE_M) for q in ring]), False, pinks=0.1)
+    for q in ring[:6 + 2 * (w + d)]:
+        rock_lump(parts, rng, "scree", q, 0.05 + 0.16 * rng.random() ** 2)
+    top = [(rng.uniform(0, 1) ** 0.5 * (0.85 if lid else prof[-2][0]), rng.uniform(0, 2 * math.pi)) for _ in range(6 * w * d if lid else 3 * w * d)]
+    tufts_and_pinks(parts, rng, np.array([world(*(c + lean * (1 - q) + np.array([math.cos(a) * w, math.sin(a) * d]) / 2 * q), np.array(hi(q)), TILE_M)
+                                          for q, a in top]), False, pinks=0.12)
     footk = sorted(k for k in PDIMS if not k.startswith("plant_shrub_sorrel"))      # T108
-    for q in ring[: 2 + spec["n"]] if footk else []:
-        parts.plants.append((footk[int(rng.integers(len(footk)))], q, 0.0, rng.uniform(0.35, 0.95), rng.uniform(0, 2 * math.pi)))
-    for _ in range(int(spec["h"] * 1.6)):
+    for q in ring[: 1 + (w + d) // 2] if footk and not lid else []:
+        parts.plants.append((footk[int(rng.integers(len(footk)))], q, 0.0, rng.uniform(0.35, 0.85), rng.uniform(0, 2 * math.pi)))
+    for _ in range(0 if lid else int(H * 1.2)):
         a = rng.uniform(-0.5, 2.1)                     # the sides facing the camera (grid +x .. +y)
         n = np.array([math.cos(a), math.sin(a)])
-        parts.strands.append(("creeper", c, n, np.array([n[1], -n[0]]), spec["h"] * rng.uniform(0.45, 0.95),
-                              rng.uniform(0.5, 0.5 * spec["h"])))
+        parts.strands.append(("creeper", c, n, np.array([n[1], -n[0]]), H * rng.uniform(0.35, 0.95), rng.uniform(0.4, 0.35 * H)))
     return parts
 
 
@@ -3033,6 +3543,79 @@ def material(kind, tex):
     return m
 
 
+def dissolve(m):
+    """T173: a sheet's ragged end past an owned join: its "fade" (1 on the piece) broken by noise at every pixel."""
+    nt = m.node_tree
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    src = out.inputs["Surface"].links[0].from_socket
+    at = nt.nodes.new("ShaderNodeAttribute")
+    at.attribute_name = "fade"
+    nz, tc = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeTexCoord")
+    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 5.0, 6.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    a = nt.nodes.new("ShaderNodeMath")
+    a.operation = "MULTIPLY_ADD"
+    nt.links.new(at.outputs["Fac"], a.inputs[0])
+    a.inputs[1].default_value, a.inputs[2].default_value = 2.6, -1.3
+    b = nt.nodes.new("ShaderNodeMath")
+    b.operation, b.use_clamp = "ADD", True
+    nt.links.new(a.outputs[0], b.inputs[0])
+    nt.links.new(nz.outputs["Fac"], b.inputs[1])
+    tr, ms = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(b.outputs[0], ms.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], ms.inputs[1])
+    nt.links.new(src, ms.inputs[2])
+    nt.links.new(ms.outputs["Shader"], out.inputs["Surface"])
+
+
+def turf_tops(m, grass, flat, cover=(0.36, 0.5)):
+    """T173: what lies level on land rock is the map's own turf (dress's "turf" mix painted it a near-black moss: "a black
+    top that reads as a hole"); and no land stone shines like a wet one."""
+    nt = m.node_tree
+    mx = nt.nodes.get("turf") if m.use_nodes else None
+    if mx is None:
+        return
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (0.48, 0.48, 0.48)          # (about two tiles a repeat, as on the lip)
+    nt.links.new(geo.outputs["Position"], mp.inputs["Vector"])
+    im = nt.nodes.new("ShaderNodeTexImage")
+    im.image = grass
+    nt.links.new(mp.outputs["Vector"], im.inputs["Vector"])
+    ml = nt.nodes.new("ShaderNodeMix")
+    ml.data_type, ml.blend_type = "RGBA", "MULTIPLY"
+    sock(ml.inputs, "Factor_Float").default_value = 1.0
+    nt.links.new(im.outputs["Color"], sock(ml.inputs, "A_Color"))
+    sock(ml.inputs, "B_Color").default_value = (flat, flat, flat, 1)
+    nt.links.new(sock(ml.outputs, "Result_Color"), sock(mx.inputs, "B_Color"))
+    for lk in sock(mx.inputs, "Factor_Float").links:               # more of it, and whole
+        for l2 in lk.from_node.inputs[1].links:
+            r = l2.from_node
+            r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = cover
+            r.inputs["To Max"].default_value = 1.0
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    rough = b.inputs["Roughness"]
+    if rough.links:
+        mxr = nt.nodes.new("ShaderNodeMath")
+        mxr.operation = "MAXIMUM"
+        nt.links.new(rough.links[0].from_socket, mxr.inputs[0])
+        mxr.inputs[1].default_value = 0.7
+        nt.links.new(mxr.outputs[0], rough)
+    else:
+        rough.default_value = max(0.7, rough.default_value)
+
+
+def clay():
+    """T173: the target's shape renders for the cliffs (RENDER_GREY): every surface one grey, its cut edges and fades kept."""
+    import bpy
+    for m in bpy.data.materials:
+        for b in [n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"] if m.use_nodes else []:
+            for i in ("Base Color", "Normal"):
+                for lk in list(b.inputs[i].links):
+                    m.node_tree.links.remove(lk)
+            b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (0.32, 0.32, 0.32, 1), 0.85
+
+
 def make(parts, mats):
     import bpy
     for name, V, F, mat, uv, tint, mixw, cls in parts.list:
@@ -3048,15 +3631,20 @@ def make(parts, mats):
         ca.data.foreach_set("color", tint.astype(np.float32).ravel())
         cm = me.color_attributes.new("mixw", "FLOAT_COLOR", "POINT")
         cm.data.foreach_set("color", np.repeat(mixw.astype(np.float32)[:, None], 4, 1).ravel())
+        if name in parts.fade:          # T173
+            cf = me.color_attributes.new("fade", "FLOAT_COLOR", "POINT")
+            cf.data.foreach_set("color", np.repeat(parts.fade[name].astype(np.float32)[:, None], 4, 1).ravel())
         me.polygons.foreach_set("use_smooth", [mat not in ("plant", "stone", "wood")] * len(me.polygons))
         o = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(o)
         me.materials.append(mats[mat])
         if name in NOCAST:          # T99: ground layers at the foot: seen, lit and shaded, but they cast nothing
             o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+        if name == "ghost":
+            o.visible_camera = False
 
 
-NOCAST = ("skirt", "shallows", "foam", "moss", "holdout")
+NOCAST = ("skirt", "shallows", "foam", "moss", "holdout", "apron")
 # T108: the ground layers' ragged edges come from noise in the material, per pixel (vertex alpha over a coarse grid
 # broke into stripes and squares): kind -> (photo, noise scale /m, detail, how far the noise moves the edge,
 # the envelope's gain, its offset, the most opacity)
@@ -3104,9 +3692,12 @@ def footprint(parts, boulder):
                 best = "tread"
         return best
 
+    low = getattr(parts, "low", 0.02)                 # T173: a talus' small stones are stepped over
+
     def above(gx, gy):
-        loc, _, _, _ = trees.get("rock", trees.get("body")).ray_cast(at(gx, gy) + Vector((0, 0, 20)), Vector((0, 0, -1)), 25.0)
-        return loc is not None and loc.z > 0.02
+        tr = trees.get("rock", trees.get("body"))
+        loc, _, _, _ = tr.ray_cast(at(gx, gy) + Vector((0, 0, 20)), Vector((0, 0, -1)), 25.0) if tr else (None,) * 4
+        return loc is not None and loc.z > low
 
     allv = np.concatenate([V for _, V, *_ in parts.list] + [V for V, _, _ in parts.extra])
     gx_ = (allv[:, 0] / TILE_M - allv[:, 1] / TILE_M) / 2
@@ -3241,6 +3832,7 @@ def dress(mat, kind):
     nt.links.new(ramp(nz.outputs["Z"], 0.55, 0.9), m1.inputs[0])
     nt.links.new(ramp(tn.outputs["Fac"], 0.42, 0.62, 0.0, 0.8 if kind == "land" else 0.35), m1.inputs[1])
     col = mix(col, (0.07, 0.09, 0.03), m1.outputs[0])
+    col.node.name = "turf"                                # (T173: turf_tops finds it)
     tn2 = nt.nodes.new("ShaderNodeTexNoise")            # T108: the wet line and the damp foot ragged, not level
     tn2.inputs["Scale"].default_value, tn2.inputs["Detail"].default_value = 5.0, 6.0
     nt.links.new(geo.outputs["Position"], tn2.inputs["Vector"])
@@ -3323,7 +3915,7 @@ def build_library(kind):
     return dims
 
 
-def make_rocks(parts, kind):
+def make_rocks(parts, kind, soft=False):
     """Stands the layout's scanned rocks in the scene (each a copy cut at its join planes and at the ground) and
     keeps their world triangles for the rays."""
     import bpy
@@ -3333,6 +3925,20 @@ def make_rocks(parts, kind):
     with bpy.data.libraries.load(blend, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("scan_")]
     lib = {o.name: o for o in dst.objects}
+    if soft:                      # T173: the pitted scan's mesh is all spikes at this size: calmed, its photo keeps the grain
+        for nm in {r[0] for r in parts.rocks}:                  # (the others a little: corners worn, no cut blocks)
+            bm = bmesh.new()
+            bm.from_mesh(lib[nm].data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+            for _ in range(CALM if "boulder_01" in nm else 2):
+                bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            bm.to_mesh(lib[nm].data)
+            bm.free()
+        for m in {m for o in lib.values() for m in o.data.materials if m}:        # and as light as the sheet it lies in: the
+            for n_ in m.node_tree.nodes:                                          # stones across a join stood out black
+                if n_.type == "HUE_SAT" and n_.inputs["Value"].links:
+                    vr = n_.inputs["Value"].links[0].from_node
+                    vr.inputs["To Min"].default_value, vr.inputs["To Max"].default_value = SHADE
     for i, (nm, c, z0, k, yaw, cuts, *tilt) in enumerate(parts.rocks):
         me = lib[nm].data.copy()
         wx, wy, _ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)
@@ -3346,6 +3952,8 @@ def make_rocks(parts, kind):
         else:
             me.transform(Matrix.Translation((float(wx), float(wy), z0)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tx, 4, "X")
                          @ Matrix.Rotation(ty, 4, "Y") @ Matrix.Scale(k, 4))
+            if soft:              # T173: the decimated scans' facets showed ("sharp gravel-like chips"): shaded smooth
+                me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         bm = bmesh.new()
         bm.from_mesh(me)
         planes = [((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), True)]                  # nothing below the ground
@@ -3558,7 +4166,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     base = base_of(pid)
     shore = "shore_" in pid
     kind = "shore" if shore else "land"
-    H_M = H_TALL if (pid.startswith("tall_") or base == "step_down") else H0     # T93e
+    H_M = H_TALL if (pid.startswith("tall_") or "drop" in CLIFFS.get(base, {})) else H0     # T93e
     dwn = dwall_of(pid)                               # T134
     if dwn:
         H_M = DW_H
@@ -3604,6 +4212,12 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     left, top = -sx.min() + 60, -sy.min() + 40 + (-gsy) * hpx
     cw, ch = int(left + sx.max() + 60 + gsx * hpx), int(top + sy.max() + 60)
     sc = new_scene(cw, ch, top, left, 1.0)            # (it resets Blender: textures are loaded after it)
+    if not dwn and (base in CLIFFS or base in CRAGS):
+        fill = bpy.data.lights.new("fill", "SUN")         # T173: a faint shadowless light from the camera's side: the hollows
+        fill.energy, fill.use_shadow = FILL, False         # and the y faces went black in the game's contrast
+        fo = bpy.data.objects.new("fill", fill)
+        fo.rotation_euler = (math.radians(50), 0.0, 0.0)
+        sc.collection.objects.link(fo)
     sun, sky = LIGHTS[light]
     bpy.data.objects["sun"].data.energy = sun
     sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = sky
@@ -3615,7 +4229,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     tex["nor"].colorspace_settings.name = "Non-Color"
     if quay or base == "weir":                       # T116: the weir in the quay's worn granite
         tex["diff"] = bpy.data.images.load(granite_image())
-    flat = (LIGHTS["houses"][0] * 0.707 + LIGHTS["houses"][1]) / (sun * 0.707 + sky)   # the grass edge lit like the map's grass
+    lit = FILL * 0.64 if not dwn and (base in CLIFFS or base in CRAGS) else 0.0
+    flat = (LIGHTS["houses"][0] * 0.707 + LIGHTS["houses"][1]) / (sun * 0.707 + sky + lit)   # the grass edge lit like the map's grass
     for i, (name, V, F, mat, uv, tint, mixw, cls) in enumerate(parts.list):
         if mat in ("grass", "plant", "soil", "sand", "skirt", "shallows", "moss"):
             tint[:, :3] *= flat
@@ -3646,7 +4261,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         make(parts, mats)
         cells = footprint(parts, boulder)
     else:
-        if base in CLIFFS:             # T99 round 6: the sheet in the scans' own dappled stone (scan_image), mirrored
+        kit = not dwn and (base in CLIFFS or base in CRAGS or base in BOULDERS)     # T173
+        if base in CLIFFS or base in CRAGS:   # T99 round 6: the sheet in the scans' own dappled stone (scan_image), mirrored
             texs = dict(tex, diff=bpy.data.images.load(scan_image()), nor=bpy.data.images.load(scan_image("nor_gl")))
             texs["nor"].colorspace_settings.name = "Non-Color"
             mats["rock"] = material("rock", texs)
@@ -3655,6 +4271,10 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
                     nd.extension = "MIRROR"
         dress(mats["rock"], kind)      # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
         dress(mats["box"], kind)       # T99: the scree too
+        if kit:                        # T173: the sheet's own copy, dissolving past an owned join
+            for k_ in ("face", "shelf"):
+                mats[k_] = mats["rock"].copy()
+                dissolve(mats[k_])
         if hasattr(parts, "wood"):     # T100: the stair and jetty in the rampart's timber (T98)
             from polyhaven import photo
             photo(WOOD_TEX, kind="nor_gl")
@@ -3663,7 +4283,11 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             texw["nor"].colorspace_settings.name = "Non-Color"
             mats["wood"] = material("rock", texw)
         make(parts, mats)
-        make_rocks(parts, kind)
+        make_rocks(parts, kind, soft=kit)
+        if kit and kind == "land":     # T173
+            for m in bpy.data.materials:
+                if m is not mats.get("wood"):
+                    turf_tops(m, tex["grass"], flat, (0.54, 0.62) if m is mats.get("shelf") else (0.36, 0.5))
         if getattr(parts, "flight_boxes", None):
             make_flight(parts, kind, np.random.default_rng(seed + 5))      # T99 round 5: steps carved from a scan
         for m in bpy.data.materials:   # T99: one tone (TONES) on the sheet, the scans and the stones
@@ -3678,6 +4302,12 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
                 if m is not mats.get("wood"):  # (T143: the shoring keeps its timber's colour)
                     grade_stone(m, dw)
         cells = footprint(parts, boulder)
+        if CRAGS.get(base, {}).get("lid"):               # T173: its whole rectangle
+            cells = {(x, y): "#" for x in range(CRAGS[base]["size"][0]) for y in range(CRAGS[base]["size"][1])}
+        elif CRAGS.get(base, {}).get("dress"):           # (a shelf is walked on; the rest no wider than its rectangle)
+            w_, d_ = CRAGS[base]["size"]
+            cells = {(x, y): "s" if base.startswith("shelf") else cells.get((x, y), "#" if base.startswith("crest") else ".")
+                     for x in range(w_) for y in range(d_)}
         if not CLIFFS.get(base, {}).get("dress"):     # (T144 drafts 1-3: the roots draped from the lip hung over the slabs
             make(drape(parts, np.random.default_rng(seed + 11)), mats)   # and the niches as "poles" and "bars")
         make_plants(parts)
@@ -3686,7 +4316,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         if hasattr(parts, "niches"):   # T144: the niches' bones, after the rays and the grade
             niche_bones(parts, seed)
     if os.environ.get("RENDER_GREY"):  # T143: the target panel's shape renders
-        grey_scene()
+        clay() if base in CLIFFS and not dwn or base in CRAGS else grey_scene()
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
     if not quay and not ramp:          # T99: a soft contact shadow (blurred ~4 px)
         for ax in (0, 1, 0, 1):
@@ -3705,6 +4335,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             rel = gg - P[i]
             along = (rel * np.stack([N[i][:, 1], -N[i][:, 0]], 1)).sum(1)
             keep[c0:c0 + 20000] = ((rel * N[i]).sum(1) > 0.0) | ((i == 0) & (along < 0) & free[0]) | ((i == len(P) - 1) & (along > 0) & free[1])
+            if not dwn:                # T173: past a join the ground is the neighbour's to shade (two shadows made a dark bar)
+                keep[c0:c0 + 20000] &= ~(((i == 0) & (along < 0) & (not free[0])) | ((i == len(P) - 1) & (along > 0) & (not free[1])))
         shadow[ys[~keep], xs[~keep]] = 0.0
     a = np.asarray(img)[..., 3]
     for x in range(a.shape[1]) if not (boulder or ramp or base == "weir") else []:   # no shadow above a cliff's top edge: that ground is the raised
@@ -4707,7 +5339,7 @@ def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
     base = base_of(pid)
     th = theme_of(pid)
-    infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base))]
+    infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base, pid.startswith("tall_")))]
     if base in EDGES:                                 # T143: written as decals, anchored at their tile's centre
         outd = piece_dir(pid)
         for k in [k for k in anchors if k.startswith(th + "/decal_%s_" % base)]:
@@ -4729,7 +5361,12 @@ def render_piece(pid, disp, dims, anchors, tmp):
     mx0, my0, w, d = min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
     mask = "".join(cells.get((mx0 + i, my0 + j), ".") for j in range(d) for i in range(w))
     old = anchors.get(th + "/rockfoot_" + pid)
-    if base in KEEP_FOOT and old and old[:2] == [w, d] and old[3:] == [mx0, my0] and old[2] != mask:
+    kept = old if old and not dwall_of(pid) and (base in CLIFFS or base in CRAGS or base in BOULDERS) else None
+    if kept:                                          # T173: the land laid round these keeps its cells whatever the stones do
+        if [w, d, mask, mx0, my0] != kept:
+            print(pid, "keeps its footprint %s; the rays: %s" % (kept, [w, d, mask, mx0, my0]), flush=True)
+        w, d, mask, mx0, my0 = kept
+    elif base in KEEP_FOOT and old and old[:2] == [w, d] and old[3:] == [mx0, my0] and old[2] != mask:
         print(pid, "keeps its footprint; the rays differ at", [(mx0 + i % w, my0 + i // w, a, b) for i, (a, b)
                                                            in enumerate(zip(old[2], mask)) if a != b], flush=True)
         mask = old[2]
@@ -4740,12 +5377,15 @@ def render_piece(pid, disp, dims, anchors, tmp):
             del anchors[k]
     for n, inf in enumerate(infos):
         ox, oy = inf["o"]
-        anchors[th + "/rock_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
+        nd = 1 if dwall_of(pid) else None            # T173: whole pixels, or a column's edge on a pixel's middle left a hairline
+        anchors[th + "/rock_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), nd), round(oy + 32 * (cx + cy), nd), 1.0]
         ox, oy = inf["so"]
         anchors[th + "/rockshadow_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
         if "glass" in inf:
             anchors[th + "/rocklantern_%s_%d" % (pid, n)] = list(inf["glass"])
     anchors[th + "/rockfoot_" + pid] = [w, d, mask, mx0, my0]
+    if not dwall_of(pid) and (base in CLIFFS or CRAGS.get(base, {}).get("dress")):       # T173 (world.gd build_rock)
+        anchors[th + "/rockspill_" + pid] = spills(base, mx0, my0)
     print(pid, "foot %dx%d at %+d,%+d" % (w, d, mx0, my0), flush=True)
     for j in range(d):
         print("   ", mask[j * w:(j + 1) * w])
@@ -4792,6 +5432,8 @@ if __name__ == "__main__":
     req = [a for a in sys.argv[1:] if not a.startswith("--")] or (HEDGE_ALL if "--hedges" in sys.argv else [])
     if "--dwall" in sys.argv or "--dwall-draft" in sys.argv:              # T134: the dungeons' wall kits (--dwall-draft: a run, a corner and an end of each)
         req = req or [n for n in DW_NAMES if "--dwall-draft" not in sys.argv or base_of(n) in ("run_x4", "corner_out", "end_r")]
+    if "--t173" in sys.argv:             # T173: the kit, with the two by-name pieces that chain with it
+        req = req or [a for a in ALL if not base_of(a).startswith(("opening_", "stair_"))] + ["tall_cave", "tall_shore_jetty_y"]
     if "--t143" in sys.argv or "--t143-draft" in sys.argv:              # T143: the Warrens' set pieces (and doors)
         req = req or ["dwall_warrens_" + p for p in (T143_DRAFT if "--t143-draft" in sys.argv else T143_SET)]
     if "--t144" in sys.argv or "--t144-draft" in sys.argv:              # T144: the Hollow Deep's set pieces and lips

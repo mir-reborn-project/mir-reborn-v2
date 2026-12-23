@@ -28,8 +28,9 @@ const ELITE := {
 
 # Wind-up before a bite (a per-type "tell": seconds overrides `time`). The sprite is
 # tinted `col` and grows by `scale` for that long; the bite lands only if the hero is
-# still in reach at the end. Hero steps take 0.18 s, so 0.45 s always lets him get clear.
-const TELL := {"time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": Color(1.5, 0.5, 0.3)}
+# still in reach at the end. `longer` is added to every wind-up (a type's and an arm's "tell" too) and the Attack clip
+# slows to match (start_tell): the jogging hero's longest step, a diagonal, takes 0.4 s, and he must get clear mid-step.
+const TELL := {"longer": 0.1, "time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": Color(1.5, 0.5, 0.3)}
 
 # XP by level difference (T54): full XP from a monster up to `free` levels below the hero,
 # `drop` less for each level beyond that (never under `floor`), `rise` more for each level

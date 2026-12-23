@@ -3,23 +3,22 @@
 # the Harbour Warehouse's step, out of the north-east gate, up the valley road, through the rockfall's gap
 const TRADE: Array[Vector2i] = [
 	Vector2i(120, 228), Vector2i(120, 229), Vector2i(121, 230), Vector2i(129, 230), Vector2i(131, 228), Vector2i(132, 229), Vector2i(145, 229), Vector2i(147, 227),
-	Vector2i(147, 226), Vector2i(148, 225), Vector2i(148, 222), Vector2i(149, 221), Vector2i(149, 212), Vector2i(150, 211), Vector2i(150, 174), Vector2i(158, 166),
-	Vector2i(159, 166), Vector2i(163, 162), Vector2i(164, 162), Vector2i(171, 155), Vector2i(171, 150), Vector2i(170, 149), Vector2i(170, 147), Vector2i(169, 146),
-	Vector2i(169, 143), Vector2i(168, 142), Vector2i(168, 140), Vector2i(167, 139), Vector2i(167, 136), Vector2i(165, 134), Vector2i(165, 131), Vector2i(164, 130),
-	Vector2i(164, 129), Vector2i(162, 127), Vector2i(162, 126), Vector2i(160, 124), Vector2i(160, 121), Vector2i(159, 120), Vector2i(159, 119), Vector2i(157, 117),
-	Vector2i(157, 114), Vector2i(155, 112), Vector2i(155, 109), Vector2i(154, 108), Vector2i(154, 92), Vector2i(155, 91), Vector2i(155, 87), Vector2i(156, 86),
-	Vector2i(156, 82), Vector2i(157, 81), Vector2i(157, 61), Vector2i(156, 60), Vector2i(156, 57), Vector2i(155, 56), Vector2i(155, 53), Vector2i(154, 52),
-	Vector2i(154, 50), Vector2i(153, 49), Vector2i(153, 47), Vector2i(152, 46), Vector2i(152, 44), Vector2i(151, 43), Vector2i(151, 41), Vector2i(150, 40),
-	Vector2i(150, 38), Vector2i(149, 37), Vector2i(149, 36), Vector2i(148, 35), Vector2i(148, 30), Vector2i(147, 29), Vector2i(147, 25), Vector2i(146, 24),
-	Vector2i(146, 20), Vector2i(145, 19), Vector2i(145, 18), Vector2i(144, 17), Vector2i(144, 16), Vector2i(143, 15), Vector2i(143, 14), Vector2i(131, 2),
-	Vector2i(131, 0),
+	Vector2i(147, 226), Vector2i(148, 225), Vector2i(148, 222), Vector2i(149, 221), Vector2i(149, 212), Vector2i(150, 211), Vector2i(150, 174), Vector2i(151, 173),
+	Vector2i(151, 172), Vector2i(152, 171), Vector2i(152, 168), Vector2i(159, 161), Vector2i(160, 161), Vector2i(161, 160), Vector2i(162, 160), Vector2i(163, 159),
+	Vector2i(169, 159), Vector2i(173, 155), Vector2i(173, 147), Vector2i(172, 146), Vector2i(172, 144), Vector2i(170, 142), Vector2i(170, 141), Vector2i(168, 139),
+	Vector2i(168, 137), Vector2i(163, 132), Vector2i(163, 131), Vector2i(161, 129), Vector2i(161, 119), Vector2i(160, 118), Vector2i(160, 115), Vector2i(159, 114),
+	Vector2i(159, 103), Vector2i(158, 102), Vector2i(158, 100), Vector2i(157, 99), Vector2i(157, 95), Vector2i(155, 93), Vector2i(155, 89), Vector2i(154, 88),
+	Vector2i(154, 79), Vector2i(155, 78), Vector2i(155, 54), Vector2i(154, 53), Vector2i(154, 49), Vector2i(155, 48), Vector2i(155, 46), Vector2i(156, 45),
+	Vector2i(156, 42), Vector2i(157, 41), Vector2i(157, 36), Vector2i(154, 33), Vector2i(153, 33), Vector2i(151, 31), Vector2i(144, 31), Vector2i(143, 32),
+	Vector2i(142, 32), Vector2i(141, 33), Vector2i(140, 33), Vector2i(137, 30), Vector2i(137, 20), Vector2i(136, 19), Vector2i(136, 18), Vector2i(135, 17),
+	Vector2i(135, 15), Vector2i(134, 14), Vector2i(134, 11), Vector2i(132, 9), Vector2i(132, 7), Vector2i(131, 6), Vector2i(131, 0),
 ]
 # from the barracks' yard, out of its gate and up the road north to the gibbet's crossroads (they come back along it)
 const PATROL: Array[Vector2i] = [
-	Vector2i(143, 192), Vector2i(146, 192), Vector2i(150, 188), Vector2i(150, 174), Vector2i(158, 166), Vector2i(159, 166), Vector2i(163, 162), Vector2i(164, 162),
-	Vector2i(171, 155), Vector2i(171, 150), Vector2i(170, 149), Vector2i(170, 147), Vector2i(169, 146), Vector2i(169, 143), Vector2i(168, 142), Vector2i(168, 140),
-	Vector2i(167, 139), Vector2i(167, 136), Vector2i(165, 134), Vector2i(165, 131), Vector2i(164, 130), Vector2i(164, 129), Vector2i(162, 127), Vector2i(162, 126),
-	Vector2i(160, 124), Vector2i(160, 121),
+	Vector2i(143, 192), Vector2i(146, 192), Vector2i(150, 188), Vector2i(150, 174), Vector2i(151, 173), Vector2i(151, 172), Vector2i(152, 171), Vector2i(152, 168),
+	Vector2i(159, 161), Vector2i(160, 161), Vector2i(161, 160), Vector2i(162, 160), Vector2i(163, 159), Vector2i(169, 159), Vector2i(173, 155), Vector2i(173, 147),
+	Vector2i(172, 146), Vector2i(172, 144), Vector2i(170, 142), Vector2i(170, 141), Vector2i(168, 139), Vector2i(168, 137), Vector2i(163, 132), Vector2i(163, 131),
+	Vector2i(161, 129), Vector2i(161, 121),
 ]
 # where the patrol's two sentries stand between patrols, inside the yard's gate, one each side of the way out
 const POSTS: Array[Vector2i] = [

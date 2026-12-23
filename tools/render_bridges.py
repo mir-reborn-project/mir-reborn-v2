@@ -47,10 +47,10 @@ BRIDGES = {
     "packhorse": dict(name="Packhorse arch", axis="x", rim=8, water=5, off=0, depth=1.6, bed=0.7, deck=2, size=(1000, 680),
                       scale=1.65, wall="bank", aim=(0.0, 1.6), kind="River", at="the Salt in the meadows (167, 159)"),
     "trestle": dict(name="Timber trestle", axis="x", rim=12, water=9, off=0, depth=1.5, bed=1.0, deck=3, size=(1180, 780),
-                    scale=1.4, wall="bank", aim=(0.2, 1.2), kind="Wide river", at="the coast road over the Salt (171, 228)"),
+                    scale=1.4, wall="bank", aim=(0.2, 1.2), kind="Wide river", at="the coast road over the Salt (178, 228)"),
     "threearch": dict(name="Three-arch road bridge", axis="x", rim=16, water=13, off=0, depth=2.2, bed=1.2, deck=3,
                       size=(1420, 930), scale=1.15, wall="bank", aim=(0.2, 1.6), kind="Tidal river",
-                      at="the Salt just below the coast road (171, 232)"),
+                      at="the Salt just below the coast road (178, 232)"),
     "mended": dict(name="Broken arch, mended", axis="x", rim=8, water=3, off=-1.6, depth=5.5, bed=0.5, deck=2, size=(1120, 860),
                    scale=1.45, wall="cliff", aim=(-0.2, 3.6), kind="Ravine", at="the Oak Brook through the Downs' scarp (87, 130)"),
     "rope": dict(name="Rope bridge", axis="y", rim=12, water=4, off=-2.9, depth=9, bed=0.8, deck=2, size=(1330, 1080), scale=1.2,
@@ -1306,7 +1306,9 @@ def sites():
         for k, sg in enumerate((-1, 1)):
             while d[k] < 12 and at(G, sg * (d[k] + 0.25)) in "~+":
                 d[k] += 0.25
-        rise = [at(H, sg * q) - at(H, 0) for q in (b["rim"] / 2, 12) for sg in (-1, 1)]
+        wet = [(np.hypot(u - x, v - y), H[v, u]) for v in range(y - 5, y + 6) for u in range(x - 5, x + 6) if G[v, u] == "~"]   # the water
+        bed = min(wet)[1] if wet else at(H, 0)                                  # beside today's planks (they lie from bank to bank)
+        rise = [at(H, sg * q) - bed for q in (b["rim"] / 2 + 0.5, 12) for sg in (-1, 1)]
         sea = [w for w, sg in (("far", -1), ("near", 1)) if any(at(G, sg * q) in "~" for q in np.arange(d[sg > 0] + 0.5, b["rim"] / 2 + 3, 0.5))]
         flag = ("  TURN" if (abs(t[0]) > abs(t[1])) != (b["axis"] == "y") else "") + "".join("  WATER BEHIND the %s bank" % w for w in sea)
         print("%-10s (%d, %d) %-9s |        %3g %5g %4.1f | %12.1f  %4.1f, %4.1f       %4.1f, %4.1f%s" % (bid, x, y, key, b["rim"], b["water"], b["depth"], sum(d), *rise, flag))

@@ -108,6 +108,7 @@ const MAPS := {
 			# salt marsh round the Salt's estuary (the base's MARSH); the valley between them and the lowland are the wilds
 			{"rect": Rect2i(152, 0, 104, 128), "day": "heath_day", "night": "heath_night"},
 			{"rect": Rect2i(0, 0, 138, 126), "day": "barrows_day", "night": "barrows_night"},
+			{"rect": Rect2i(0, 126, 54, 12), "day": "barrows_day", "night": "barrows_night"},     # T172: the Downs' south-west corner
 			{"rect": Rect2i(170, 199, 54, 46), "day": "marsh_day", "night": "marsh_night"},
 		],
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],

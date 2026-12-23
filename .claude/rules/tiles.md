@@ -12,9 +12,10 @@ paths:
   tile wide are a perfect example." Weatherby missed them: that review sees sheets of new art, and a room's walls are
   no sheet but blocks drawn at run time (`world.gd` `WallBlock`, a cube that always fills its tile).
 - `tools/tile_check.py` (a script, under a second, no Godot) reads the maps' data: `thick` (walls of whole-tile blocks,
-  1.05 m), `twin` (the same picture next to itself in a run of kit pieces, or A B A B), `even` (one kind of thing at
+  1.05 m; and every rock cube, inland and border apart), `twin` (the same picture next to itself in a run of kit pieces, or A B A B), `even` (one kind of thing at
   one spacing, 5+ in a line), `ruled` (a cave's edge dead straight 14+ tiles), `centre` (loose props all on tile
   centres), `marks` (whole-tile diamonds drawn in play). It lists and never fails.
+  `--against <rev>` counts the rock cubes before and now, and those on tiles that had none: a total can fall while they spread.
 - The agent `joiner` judges shots: size, rhythm, block, joint, line, marks. Make them with `tools/tests/tile_shots.gd`
   (its header has the command; `SHOTS="$(python3 tools/tile_check.py --spots)"` for the script's worst places; it is
   not in `run_all.sh`).
@@ -29,7 +30,8 @@ paths:
 
 ## Baseline (2026-12-21): what was there before the Joiner
 
-- `thick`: PASS since T167 (`tools/mockups/t167_draft.png`): each building's own wall, by what it
+- `thick`: Saltmere OUT, 1,275 rock cubes inland and 1,021 in the border (T172's land, 2026-12-23): T174 and T175 take them out. The script
+  skipped every rock block until then, so 1,169 new ones passed it. For buildings, PASS since T167 (`tools/mockups/t167_draft.png`): each building's own wall, by what it
   is built of (`data/interiors.gd` `WALLS`; owner: one number is not right for all). It was
   the Tarred Gull and all eight rooms at 1.05 m (`tile_rooms.png`).
 - `twin`: 10 runs, the rampart's x2 / x4 / x2 / x4 at (127, 198) and the dungeons' walls (`gen_dungeon.py` keeps a

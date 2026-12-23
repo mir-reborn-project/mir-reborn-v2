@@ -3,11 +3,13 @@
   python3 tools/tile_check.py                 every map, one line a rule
   python3 tools/tile_check.py saltmere inn    only those maps ("rooms" is data/interiors.gd's)
   python3 tools/tile_check.py --where <rule>  every flagged place of one rule, not just the worst three
+  python3 tools/tile_check.py --against <rev> `thick` before (at that commit) and now, and how much stands where none did
   python3 tools/tile_check.py --spots         the worst places as a SHOTS string for tools/tests/tile_shots.gd
 
 Owner: "anything that points too heavily to the tiled nature of the game. The walls of the buildings being exactly a
 tile wide are a perfect example." A tile's edge is 1.05 m. The rules:
-  thick   a wall drawn as a row of whole-tile blocks: 1.05 m thick with a flat top (a timbered wall is 0.1-0.3 m; only stone is massive)
+  thick   a wall drawn as a row of whole-tile blocks: 1.05 m thick with a flat top (a timbered wall is 0.1-0.3 m; only stone is massive),
+          and every rock cube: land drawn as one-tile boxes, however long its row (owner, 2026-12-23: "textured Minecraft boxes")
   twin    the same picture next to itself along a run of kit pieces, or two pictures taking turns (A B A B)
   even    the same loose thing at one spacing down a line of tiles
   ruled   a cave's edge dead straight along the grid (outdoors borders are the Geographer's `straight`)
@@ -16,7 +18,7 @@ tile wide are a perfect example." A tile's edge is 1.05 m. The rules:
 It reads the maps' data and the source, never the game: the agent (.claude/agents/joiner.md) judges what only a shot
 shows. Exit code is always 0 (it lists, never fails). Run from the repo root; needs neither Godot nor numpy.
 """
-import argparse, json, math, os, re
+import argparse, json, math, os, re, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TILE_M = 1.05
@@ -26,10 +28,16 @@ RULED_RUN = 14        # a cave wall this many tiles dead straight (a screen is ~
 JOINED = {"hurdle_x", "hurdle_y"}                             # a fence: its pieces are meant to join
 LOOSE = {"tree", "pine", "bush", "rocks", "deadtree", "burnt", "stump", "menhir", "cairn"}   # things nobody placed
 CAVES = {"warrens"}   # themes that are dug or natural; the Hollow Deep's halls were built, so straight is right there
+EDGE = 3              # the border's rows of rock are counted apart: he walks up to them, never among them
 RULES = ["thick", "twin", "even", "ruled", "centre", "marks"]
 
 
+REV = None            # --against: read the maps as they were at this commit
+
+
 def read(p):
+    if REV:
+        return subprocess.run(["git", "show", "%s:%s" % (REV, p)], cwd=ROOT, check=True, capture_output=True, text=True).stdout
     return open(os.path.join(ROOT, p)).read()
 
 
@@ -120,8 +128,23 @@ def tile_wide(block):
     return (t > WALL_MAX_M and '"side": "stone' not in block) or (t > 0.5 and abs(t / TILE_M - round(t / TILE_M)) < 0.1)
 
 
+def cubes(m):
+    """Every tile drawn as a cube of rock: inland, and in the map's border."""
+    rows = m["rows"]
+    chars = {c for c, b in m["blocks"].items() if c not in m["built"] and '"side": "rock_' in b}
+    every = {(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c in chars}
+    inland = {(x, y) for x, y in every if EDGE <= x < len(rows[0]) - EDGE and EDGE <= y < len(rows) - EDGE}
+    return inland, every - inland
+
+
 def thick(m):
-    rows, bad = m["rows"], set()
+    rows, bad, out = m["rows"], set(), []
+    inland, border = cubes(m)
+    if inland:       # shown at the middle of its longest row
+        n, a, b, flip = max([r + (0,) for r in runs(inland)] + [r + (1,) for r in runs({(y, x) for x, y in inland})])
+        out.append((len(inland), "%d rock cubes inland, the longest row %d" % (len(inland), n), (b, a + n // 2) if flip else (a + n // 2, b)))
+    if border:
+        out.append((len(border), "%d rock cubes in the border" % len(border), min(border)))
     chars = {c for c, b in m["blocks"].items() if c not in m["built"] and "rock_" not in b
              and '"side"' in b and "wall_side" not in b and tile_wide(b)}
     solid = {(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c in m["blocks"]}
@@ -131,7 +154,22 @@ def thick(m):
             down = (x, y - 1) in solid and (x, y + 1) in solid
             if not (across and down):          # not the middle of a solid mass
                 bad.add((x, y))
-    return [(len(bad), "%d wall tiles %.2f m thick" % (len(bad), TILE_M), min(bad))] if bad else []
+    return ([(len(bad), "%d wall tiles %.2f m thick" % (len(bad), TILE_M), min(bad))] if bad else []) + out
+
+
+def against(rev, only):
+    """What a card did to the rock cubes: a total can fall while they spread to land that had none (T172's did)."""
+    global REV
+    now = {k: cubes(m) for k, m in load().items()}
+    REV = rev
+    was = {k: cubes(m) for k, m in load().items()}
+    REV = None
+    print("Rock cubes at %s, and now:" % rev)
+    for mid in sorted(set(now) | set(was)):
+        a, b = was.get(mid, (set(), set())), now.get(mid, (set(), set()))
+        if any(a + b) and (not only or mid in only):
+            for name, x, y in (("inland", a[0], b[0]), ("border", a[1], b[1])):
+                print("    %-14s %s %d before, %d now, %d of them on tiles that had none" % (mid, name, len(x), len(y), len(y - x)))
 
 
 def rooms():
@@ -254,7 +292,10 @@ def main():
     ap.add_argument("maps", nargs="*")
     ap.add_argument("--where", choices=RULES)
     ap.add_argument("--spots", action="store_true")
+    ap.add_argument("--against", metavar="REV")
     a = ap.parse_args()
+    if a.against:
+        return against(a.against, a.maps)
     maps, anchors = load(), read("data/props.gd")
     known = list(maps) + ["rooms", "game"]
     if set(a.maps) - set(known):
@@ -272,7 +313,7 @@ def main():
                 spots += [f[1].split(":")[0] for f in rules["thick"][:2]]
             for r in ("thick", "twin", "even", "ruled"):
                 if mid != "rooms" and rules.get(r) and rules[r][0][2]:
-                    spots.append(mid if r == "thick" else "%s:%d,%d" % ((mid,) + rules[r][0][2]))
+                    spots.append(mid if r == "thick" and "rock" not in rules[r][0][1] else "%s:%d,%d" % ((mid,) + rules[r][0][2]))
         print(";".join(spots))
         return
     print("The Joiner: what gives the grid away (a tile is %.2f m)" % TILE_M)

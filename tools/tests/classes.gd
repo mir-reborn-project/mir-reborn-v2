@@ -564,6 +564,24 @@ func ring_tile(c: Vector2i, r: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+func roomy_tile(c: Vector2i, r: int) -> Vector2i:   # the free tile `r` from c with the most free tiles within 2 of it
+	var best := Vector2i(-1, -1)
+	var most := -1
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t := c + Vector2i(dx, dy)
+			if maxi(absi(dx), absi(dy)) != r or t.x < 2 or t.y < 2 or t.x >= g.map_w - 2 or t.y >= g.map_h - 2 or not g.tile_free(t):
+				continue
+			var n := 0
+			for v in range(-2, 3):
+				for u in range(-2, 3):
+					n += 1 if g.tile_free(t + Vector2i(u, v)) else 0
+			if n > most:
+				most = n
+				best = t
+	return best
+
+
 func free_dist(c: Vector2i) -> int:   # how far the nearest free tile is (crew.gd free_tile_near looks as far as 3)
 	for r in [1, 2, 3]:
 		if ring_tile(c, r).x >= 0:
@@ -601,7 +619,7 @@ func _t139(spot: Vector2i) -> void:
 	hps.sort()
 	check(hps.size() == 2, "two sailors up")
 	var old: Vector2i = cap["pos"]
-	var far := ring_tile(old, 6)
+	var far := roomy_tile(old, 6)      # (T172: the first free one could be a full corner of the plaza, no room for three)
 	check(far.x >= 0, "a free tile 6 from him")
 	g.player = far
 	g.draw_grid = Vector2(far)

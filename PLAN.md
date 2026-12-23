@@ -23,27 +23,29 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge Gate 17's pull request. It changes only notes, a reviewer's file and `tools/session.py`, so it
-  may show no CI check; that is fine for this one (never merge a red one).
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Look at
+  its picture first (`tools/mockups/t172_draft.png`, or walk it in the web build): **is it clear which land is high?** The square blocks
+  still mark the steps until T174 lays rock there. If a step or a river is in the wrong place, say so before T173 starts.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T172 Fewer, taller steps (Saltmere's land cut into flat benches with a few tall steps between, at the rock kit's heights, and its streams unbroken). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T173 The rock kit's joints, ends and lids (the cliff pieces' rock runs on across their joints, their ends fall into the slope, and high rock gets a top, before they are laid inland). One task, then open a pull request and stop.
 
 - **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
-  - T181, model Sonnet:
+  - T182, model Sonnet:
 
-    > Read PLAN.md and do the side card T181 Your three choices, and rules that keep their word (a saved hero's class is locked, dungeon monsters come back after 3 minutes, Cinder Step can't be marked, and five rules do what their text says). One task, then open a pull request and stop.
-
-  - T183, model Sonnet:
-
-    > Read PLAN.md and do the side card T183 A busier road, a softer town round the room (a pair of traders met every ten seconds or so on the trade road, and the town seen from a room darker and blurred). One task, then open a pull request and stop.
+    > Read PLAN.md and do the side card T182 Small bugs in the town and the panels (the crew never wall you in, nobody vanishes when greeted, panels close each other, and the bag does what its buttons say). One task, then open a pull request and stop.
 
   - T185, model top model:
 
     > Read PLAN.md and do the side card T185 All his salt turquoise (the Saltbinder's other salt effects in the pale turquoise of his Catherine wheel). One task, then open a pull request and stop.
 
-- **Later:** T182 and T186 wait for T181; T184 (the walkers' packs) waits for T183 and for two files only you can fetch. When you have
+  - T186, model Sonnet:
+
+    > Read PLAN.md and do the side card T186 How long v0.1 is (a bot plays from a new hero to both bosses dead with no Dev help and says how long each part takes). One task, then open a pull request and stop.
+
+- **Later:** T183 is already under way in a session of its own. T192 (falls and rapids, the pieces you ordered with T172) comes after T174, which
+  leaves the gaps they fill. T184 (the walkers' packs) waits for T183 and for two files only you can fetch. When you have
   a computer or a browser that can: from quaternius.itch.io download `Universal Base Characters[Standard].zip` and
   `Modular Character Outfits - Fantasy[Standard].zip`, and attach both to a GitHub release named `art-sources`.
 
@@ -240,7 +242,7 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 
 Shared rules: [`group_land_clear.md`](plan/cards/group_land_clear.md)
 
-- [ ] **T172** Fewer, taller steps
+- [x] **T172** Fewer, taller steps
 - [ ] **T173** The rock kit's joints, ends and lids
 - [ ] **T174** Rock cliffs for the blocks
 - [ ] **T192** Falls and rapids
@@ -259,7 +261,7 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 
 ### Beside them (side cards, Gate 17)
 
-- [ ] **T181** Your three choices, and rules that keep their word
+- [x] **T181** Your three choices, and rules that keep their word
 - [ ] **T182** Small bugs in the town and the panels
 - [ ] **T183** A busier road, a softer town round the room
 - [ ] **T184** The walkers' packs and the sentry's walk

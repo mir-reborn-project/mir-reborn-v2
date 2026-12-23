@@ -27,6 +27,8 @@ Cleared at Gate 17. Its lines went to cards or Later, or were closed:
   - PR #277 (T162): closed unmerged, as T166 asked.
 
 Since Gate 17:
+- T172: a frost|scree edge runs straight 12 tiles at x 19-30, y 127 on the Downs (the Geographer, minor): T174's cliff foot should break it
+- T172: block shadows lie as dark diamonds on the water where a river leaves a step; gone with the blocks (T174), check with T192
 
 ## Log
 
@@ -34,6 +36,8 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-23 | T172 Fewer, taller steps | DONE | ~105 of 85; 22.4M tokens (0.9M new), 87 steps, Opus, helpers 0.8M | CI running | Flat benches with steps at the kit's heights, four unbroken rivers with ten falls, three new paths over them; T192 (falls and rapids) ordered |
+| 2026-12-23 | T181 Your three choices, and rules that keep their word (side card) | DONE | ~45 of 45; 6.0M tokens (0.2M new), 31 steps, Sonnet | CI run 661 green, 1st try | Seven fixes (bug hunt 1.5, 1.7, 2.3, 2.5-2.8), each check seen failing on the old code first; the fx test's Cinder Step power-move case went with the mark; no monster, listed or not, returns within 8 tiles (listed ones keep their own 12). |
 | 2026-12-23 | GATE 17 | DONE | ~90; ≥7.5M tokens (0.7M new), 30 steps, Opus | No check (docs, an agent file and tools/session.py only); no Godot run (no game code) | Top model; the play notes came blank, so four rounds of tap questions: the fights, the effects, the barracks and the lower floors' loot pass; the heights are 'Better than flat but not exactly clear' (T172-T176, T163b), the mill fails on its water and its rocks (T177-T180), the trade road is too empty and its walkers look wrong (T183, T184), the town round a room goes darker and softer (T183); the class locked, floors refilling after 3 minutes, Cinder Step not markable (T181); the seams judged from the same spots before and after by a new reviewer, the Caulker (T187-T191); the four small bridges in v0.1; not timed, so a bot measures it (T186); usage since Gate 16b: Sonnet's code cards ~386 calls of 395, the top model's code and land cards ~389 of 375, the art cards ~691 of 495; found on the way: T165 (rendered rock for the crag boxes, the owner's words of 2026-12-21) had been lost on an unmerged branch and is T174, and T154 and T156 had no Log row. |
 | 2026-12-22 | T171 Houses you can't walk through | DONE | ~28 of 25; 2.8M tokens (0.1M new), 19 steps, Sonnet | CI run 658 green, 1st try | Every building tile is solid without new block rows, Saltmere's spawn lists choose their tiles after the rocks are laid (8 monsters stood on solid ground), and a save made inside a house wakes beside it. |
 | 2026-12-22 | T170 Loot, quests and fights that keep their word | DONE | ~45 of 55; ≥6.3M tokens (0.2M new), 37 steps, Sonnet | CI run 656 green, 1st try | All eight fixes, each check seen failing on the old code first; answers to a tap and boss warnings show at once, other banners queue; loot numbers as the card's. |

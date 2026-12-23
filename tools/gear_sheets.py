@@ -97,7 +97,7 @@ def small(names, w=440, h=400):
         if os.path.exists(p):
             g = p[:-4] + "_glow.png"
             sh = lambda q: Image.open(q).convert("RGBA").resize((200, 200), Image.LANCZOS)
-            im = put(im, sh(p), int(w * (i + 0.5) / len(names)), h - 78 if h > 340 else h - 44, sh(g) if os.path.exists(g) else None)
+            im = put(im, sh(p), int(w * (i + 0.5) / len(names)), h - 78 if h > 340 else h - 34, sh(g) if os.path.exists(g) else None)
     return im
 
 
@@ -200,7 +200,11 @@ def people(path, title, ask, steps, games, now, pick, note):
         for j in range(4):
             b = backdrop(bw, bw)
             p = os.path.join(OUT, "%s_%d_bust.png" % (key, j))
-            if os.path.exists(p):
+            if key == "you5":        # a build is the whole figure
+                a = Image.open(p.replace("_bust", "")).convert("RGBA").crop((0, 110, 440, 625))
+                a = a.resize((int(440 * bw / 515), bw), Image.LANCZOS)
+                b.paste(a, ((bw - a.width) // 2, 0), a)
+            elif os.path.exists(p):
                 a = Image.open(p).convert("RGBA").resize((bw, bw), Image.LANCZOS)
                 b.paste(a, (0, 0), a)
             o.paste(b, (lab + j * bw, y))
@@ -242,12 +246,12 @@ def all_sheets(only=None):
             ("finish4", "Gold scrolls", "Scrollwork let into dark plate, one gem."), ("finish5", "All gold", "Gold on gold, gems, chains.")],
             "The game's panels are already dark stone with gold scrolls, so 4 would match them.", now=1, pick=(3, 4)),
         "3_colour": lambda: ladder(M("3_colour"), "3. Colour", "One outfit from five dye vats: how strong may colour get?", [
-            ("colour1", "Undyed", "Linen, wool, leather."), ("colour2", "Faded", "Old dye, washed out."), ("colour3", "One strong dye", "Deep red on dark cloth."),
+            ("colour1", "Undyed", "Linen, wool, leather."), ("colour2", "Faded", "Old dye, washed out."), ("colour3", "One dye", "Strong: deep red on dark cloth."),
             ("colour4", "Two dyes", "Teal and ochre, gold hems."), ("colour5", "Bright", "New, clean, seen across the map.")],
             "STYLE.md holds the world to faded colour, so 5 breaks our own rule. Dyeing is cheap: it can be a tint, with no new renders.", now=2, pick=(3,)),
         "4_light": lambda: ladder(M("4_light"), "4. Light", "How much may gear glow?", [
-            ("light1", "None", "Iron is iron."), ("light2", "One rune", "A thin line of light in the blade."), ("light3", "A burning blade", "Only the weapon burns."),
-            ("light4", "Burning armour", "The seams glow, sparks rise."), ("light5", "Wings", "Wings of fire and a burning ring.")],
+            ("light1", "None", "Iron is iron."), ("light2", "One rune", "A thin line of light in the blade."), ("light3", "Burning blade", "Only the weapon burns."),
+            ("light4", "Lit armour", "The seams glow, sparks rise."), ("light5", "Wings", "Wings of fire and a burning ring.")],
             "Mir 2 added glowing weapons, then wings. Spells must stay brighter than gear, or fights turn to soup.", now=1, pick=(2, 3)),
         "5_pieces": lambda: ladder(M("5_pieces"), "5. Pieces", "How many things you wear should show on the hero? Each new piece here comes from another set, to test the mix.", [
             ("pieces1", "Two", "Body and weapon, as Mir and today."), ("pieces2", "Three", "And the head."), ("pieces3", "Five", "And shoulders and cloak."),

@@ -556,15 +556,18 @@ def render(prefixes):
         t = time.time()
         s = FIG[name]
         try:
+            small = bool(os.environ.get("GAME_ONLY"))           # only the figures at the game's size
             K.stage(*BIG[:2], tall=BIG[2], samples=12 if draft else 48)
             f = K.Figure(Body(**s["body"], **({"pose": EASE} if s["bust"] else {})), rgb=s.get("skin", (0.64, 0.46, 0.36)), age=s["body"].get("age", 0))
             s["fn"](f)
-            K.shoot(os.path.join(OUT, name + ".png"), s["glow"])
-            if s["bust"]:
+            if not small:
+                K.shoot(os.path.join(OUT, name + ".png"), s["glow"])
+            if s["bust"] and not small:
                 h = s["body"].get("height", 1.83)
                 K.camera(*BUST[:2], BUST[2], 6, -28, -(h - 0.47) / BUST[2])
                 K.shoot(os.path.join(OUT, name + "_bust.png"))
             K.camera(*GAME[:2], GAME[2], math.degrees(math.asin(64 / 96)), -24, 0.2)
+            K.game_light(-24)
             K.shoot(os.path.join(OUT, name + "_game.png"), s["glow"])
             print("%s %.0f s" % (name, time.time() - t), flush=True)
         except Exception:

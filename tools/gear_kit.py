@@ -1418,6 +1418,16 @@ def camera(w, h, tall, pitch, turn, foot):
     sc.render.resolution_x, sc.render.resolution_y = w, h
 
 
+def game_light(turn):
+    """render_chars.py's own light (setup_render), turned with the camera: no rim, a dimmer sky."""
+    bg = bpy.context.scene.world.node_tree.nodes["Background"]
+    bg.inputs[0].default_value, bg.inputs[1].default_value = (0.32, 0.32, 0.34, 1), 0.6
+    s = bpy.data.objects["sun"]
+    s.data.energy, s.data.color = 3.0, (1, 1, 1)
+    s.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30 + turn))
+    bpy.data.objects["rim"].hide_render = True
+
+
 def shoot(path, glow=False):
     """Renders the frame; with glow, again with the lamps out, for the bloom (gear_concepts.py lays it over)."""
     sc = bpy.context.scene

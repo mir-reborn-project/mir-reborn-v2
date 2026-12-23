@@ -16,8 +16,8 @@ game's own resolution on its own cobbles: judge those first, since that is what 
 | `gear_0_ways.jpg` (all of it together) | Working folk | Old guard | The middle | Raid heroes | Mythic | 1 | **3** |
 | `gear_1_shape.jpg` | Clothes | Close | Built up | Broad | Huge | 1 | **3**, best gear 4 |
 | `gear_2_finish.jpg` | Black iron | Steel | Bronze edges | Gold scrolls | All gold | 1 | **3**, best gear 4 |
-| `gear_3_colour.jpg` | Undyed | Faded | One strong dye | Two dyes | Bright | 2 | **3** |
-| `gear_4_light.jpg` | None | One rune | A burning blade | Burning armour | Wings | 1 | **2**, best gear 3 |
+| `gear_3_colour.jpg` | Undyed | Faded | One dye | Two dyes | Bright | 2 | **3** |
+| `gear_4_light.jpg` | None | One rune | Burning blade | Lit armour | Wings | 1 | **2**, best gear 3 |
 | `gear_5_pieces.jpg` | Two | Three | Five | Eight | Twelve | 1 | **3** |
 | `gear_6_classes.jpg` | Same coat | Own dye | Own cut | Own trade | Own legend | 2 | **4** |
 | `gear_7_you.jpg` | Man or woman | Hair | Skin, beard, marks | Face, age | Build | 1 | **3** |

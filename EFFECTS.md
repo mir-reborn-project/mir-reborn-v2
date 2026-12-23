@@ -350,7 +350,9 @@ set evenly round a circle.
     Tithe's power colour), falling as grains further out (the salt row,
     sun-lit, streaked along its flight, its shadows on the floor). The salt
     is pale turquoise (owner, on the target: "Make the salt pale turquoise";
-    later "All his salt": the charm's shards and Salt Circle wait for a card).
+    later "All his salt"; on T185's drafts "Paler", then "B: a hint": the
+    charm's shards, Salt Circle and Bitter Mark's glyph and crust are white
+    with a hint of it, a quarter of the way).
     The crystals now leave from the wheel's rim.
   - *The burst* (`fx_salt_burst`, 5 frames out, 3 dying): at the turn's end
     a low wave of deep-blue light rolls out over the floor to about 4 tiles,
@@ -638,6 +640,7 @@ One row per effects card or gate: the shot, which step of the ladder (section
 | 2026-12-10 | The power move's colour, built (T119b) | every power move | `tools/mockups/fx_power_draft.png` (each beside its normal cast) | Owner: "I don't think there is a current colour change for the special version of each move". `power.gdshader` per light part. The art lead's REVISE on draft 1 (`fx_power_draft.png`): the sea pale lilac, fire bleached pink, Flashfire and the Ram hardly told apart. Draft 2 (`fx_power_draft2.png`): the sea's ramp deeper at gain 1.0; fire's stops lower, its power parts fed the normal ember colour (a blue input bleached it), blue only at faint edges, Ash Ward's sigil a dim halo the ramp keeps blue, Flashfire's wave a faint copy 5% wider that turns blue; the test's rush foes on the floor so the crimson cracks show | The owner's verdict in the web build |
 | 2026-12-18 | Salt Charm's power move, a Catherine wheel of salt (T157) | power move | `tools/mockups/t157_target.png` (grey shapes beside T152's spin), `t157_draft.png` | Owner: "it doesnt wow like the other classes power move"; a Catherine wheel of salt spreading as he turns, then a deep-blue burst and a flash; the target approved with "Make the salt pale turquoise". The art lead's REVISE on draft 1 (a weak flash, a thick burst, even streaks, one arm early): draft 2 PASS; the owner: "Yes, render it" | All his salt pale turquoise (the shards, Salt Circle) |
 | 2026-12-22 | The power trails (T160) | 4b, walking | `tools/mockups/t160_target.png` (grey shapes), `t160_draft.png`, `t160_draft2.png`, `t160_final.png` | Owner, on the target: "Brighter and short lived", prints at 1.5x. The art lead's REVISE on draft 1 (peanut prints, white-orange lightning, salt and char that did not show, a thick even thread) and on draft 2 (orange-white on the cobbles, fresh prints a blur of flame, the thread still thick there). Owner, on draft 2: "Yes, with those fixes"; made in the final | |
+| 2026-12-23 | All his salt turquoise (T185) | shards, Salt Circle, Bitter Mark's glyph and crust | `tools/mockups/t185_draft.png` (the wheel's own turquoise), `t185_draft2.png` (two paler strengths) | The art lead's PASS on draft 1; the owner: "Paler", then "B: a hint": a quarter of the way from white to the wheel's turquoise (`PALE_SALT`); shapes, sizes and light unchanged | |
 
 ## Sources
 

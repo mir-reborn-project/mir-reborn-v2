@@ -1867,7 +1867,7 @@ const PRINTS_MAX := 10
 const ARCS_MAX := 3
 const BLOOD_CORE := Color(1.0, 0.3, 0.26, 0.38)   # the arcs' thin heart: his light is on them too, so CRIMSON_CORE burnt white
 const BLOOD_DARK := Color(0.2, 0.0, 0.01, 0.6)    # ... and a dark copy under them: red light on pale cobbles is orange
-const STEP_FADE := 0.16          # the oldest mark goes in just under a step, before the next is laid
+const STEP_FADE := 0.25          # the oldest mark goes in just under a step, before the next is laid
 
 
 func new_trail(p: String) -> Dictionary:

@@ -229,7 +229,7 @@ def nvariants(base, tall=False):
         return 1 if os.environ.get("RENDER_ONE") else EDGES[base]["n"]
     if base in SETS and "n" in SETS[base]:            # T144: a column's, a fallen column's, the pews' variants
         return 1 if os.environ.get("RENDER_ONE") else SETS[base]["n"]
-    if base.startswith(("talus_", "shelf_")):         # T173: laid in numbers
+    if base.startswith(("talus_", "shelf_")) or base == "crest_x4":        # T173: laid in numbers
         return 2
     if tall and base in ("run_x4", "run_y4"):         # T173: the two pieces seen most
         return VARIANTS + 1
@@ -5391,7 +5391,7 @@ def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
     base = base_of(pid)
     th = theme_of(pid)
-    infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base, pid.startswith("tall_")))]
+    infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base, pid.startswith("tall_run")))]
     if base in EDGES:                                 # T143: written as decals, anchored at their tile's centre
         outd = piece_dir(pid)
         for k in [k for k in anchors if k.startswith(th + "/decal_%s_" % base)]:
@@ -5431,6 +5431,9 @@ def render_piece(pid, disp, dims, anchors, tmp):
         ox, oy = inf["o"]
         nd = 1 if dwall_of(pid) else None            # T173: whole pixels, or a column's edge on a pixel's middle left a hairline
         anchors[th + "/rock_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), nd), round(oy + 32 * (cx + cy), nd), 1.0]
+        if base.startswith("shelf_"):                # T173: level with the turf: no shadow (world.gd draws none)
+            os.remove(os.path.join(piece_dir(pid), "rockshadow_%s_%d.png" % (pid, n)))
+            continue
         ox, oy = inf["so"]
         anchors[th + "/rockshadow_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
         if "glass" in inf:

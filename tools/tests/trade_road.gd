@@ -194,15 +194,18 @@ func meeting() -> void:
 	var a: Dictionary = run_of(0)[0]
 	var b: Dictionary = run_of(1)[0]
 	var still := 0.0
+	var longest := 0.0
 	var faced := false
 	while g.world.clock < 160.0:
 		step()
 		if a["road"]["met"].has(1) and b["road"]["met"].has(0):
+			longest = maxf(longest, a["road"]["hold"])
 			if a["road"]["hold"] > 0.0:
 				still += DT
 			if not faced and a["road"]["hold"] > 0.5 and a["gait"] == "Idle":
 				faced = a["face"] == g.dir_name((b["pos"] - a["pos"]).sign())
-	check(still >= Road.MEET_STOP - 0.1 and still <= Road.MEET_STOP + 1.0, "two pairs that meet stop a moment (%.1f s)" % still)
+	# (a chat on the way adds to the time he stands, so the stop itself is read off the hold set)
+	check(still >= Road.MEET_STOP - 0.1 and longest <= Road.MEET_STOP, "two pairs that meet stop a moment (%.1f s)" % still)
 	check(faced, "faces to each other")
 	check(g.cheb(a["pos"] - b["pos"]) > Road.MEET + 4, "and go on")
 

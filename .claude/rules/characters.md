@@ -7,6 +7,8 @@ paths:
   - "data/sprites.gd"
   - "data/monster_types.gd"
   - "hero_look.gd"
+  - "tools/gear_*.py"
+  - "GEAR.md"
   - "sprites/**"
   - "tools/tests/t138_shots.gd"
 ---
@@ -74,6 +76,13 @@ here, not to CLAUDE.md.
   its sets may render side by side; `pack_sprites.py` keeps a set's other clips when the raw set holds only some.
   Gear must be dark and thick to read at 88 px (Weatherby on draft 1: cream blades "a pale pole of light", cuffs unseen).
   Shots: `tools/tests/t131_shots.gd` (not in `run_all.sh`).
+
+- Gear concepts (owner request, 2026-12-23; `GEAR.md`, nothing in the game): `tools/gear_body.py` is a posed human from
+  MakeHuman's CC0 mesh (the `anny` wheel's `data/mpfb2` on PyPI, data only), with age, build, face and race shapes and
+  Unreal bone names; it needs no itch.io pack. `tools/gear_kit.py` dresses it: `settle` is the cloth simulation (cached in
+  `.cache/gear_sim`; skirts need `gap` 24 mm or the trousers come through), `clip` cuts a suit piece on a clean line,
+  `strands` is hair, `shoot(glow=True)` renders the light alone for the bloom. `tools/gear_concepts.py` names the figures
+  (`SHARD=0/3` to run three side by side), `tools/gear_sheets.py` lays out `tools/mockups/gear_*.jpg`.
 
 ## From CLAUDE.md's "Hard-won gotchas"
 

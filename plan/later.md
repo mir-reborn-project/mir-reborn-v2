@@ -154,6 +154,9 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   (Diablo II, Ragnarok Online), winding valleys with a painted view past
   the edge (Path of Exile).
 - Merchant: a dungeon-gear smith; rotating stock.
+- Gear and heroes (owner, 2026-12-23: "something in between" Mir's two pieces and Warcraft's every slot; "narrow down our style before
+  we over develop the current system"): `GEAR.md` and its eight ladders (`tools/mockups/gear_*.jpg`), a proposal and what each choice costs.
+  Nothing is a card until the owner has picked; decide it with T193 (each class its own motion multiplies every shared piece).
 - Gathering (owner, Gate 13b: "Good collection from tree chopping etc."):
   chopping trees and other collecting, for trade; a new system.
 - Talents: a fourth tree or more ranks if the level cap rises.

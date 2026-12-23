@@ -6486,6 +6486,1347 @@ session, each branch from `main`. Their pull requests meet in three files:
   together are within 132 MB; if not, its record says by how much (a
   Parking lot line).
 
+### Archived at 2026-12-23 (from `plan/cards/`)
+
+#### GATE 17
+
+- Status: done 2026-12-23
+- Line: main
+- Model: top model
+- Budget: —
+- Kind: gate
+- After: —
+- Read: plan/gates.md
+- Message: the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura
+
+the owner plays the land's heights and the coast (T161–T164), the river valley and the mill (T115–T116), then the four ideas: a room's view of the town (T128) and its thinner walls (T167), the Bones' arms (T131), Press Gang in a gauntlet (T130), and the trade road, its patrols and the barracks (T129). Play notes:
+- does the land read as rising to the moors, the rivers below their banks, the coast cliffs with beaches in its
+  coves (T161–T164); does the Geographer (`tools/geo_check.py`) pass;
+- is the mill about 30 s up the valley;
+- does the dimmed town round a room help or distract;
+- do the three arms fight differently;
+- does Press Gang clear a gauntlet without clearing a floor;
+- is the road busy enough, and is leave to enter worth having;
+- Gate 16b's fixes: the sailors' leaps (T155–T156) easy to see; Salt Charm's power move (T157) a wow beside
+  the others'; Cleave's lingering marks (T158) readable; the Deep Runs flat again (T154);
+- the power aura (T159–T160): is the rim on the hero subtle but visible; do the trails read (the Ashcaller's
+  burnt steps, the Sellsword's crimson lightning, the Saltbinder's brine and salt) without cluttering a fight. To see the
+  trails: mark an ability, kill five foes without a 20-second gap, then walk before you cast it, once with each class;
+- the seams pass (Later, "inside v0.1"): what it covers and how it is judged (a script, a reviewer that looks
+  only at seams, or both), so its cards can be written;
+- T169–T171, the bug hunt's fixes: does Continue put you back where you left off; do the lower floors drop enough;
+- three bugs that are your choice (`plan/bug_hunt.md`): tapping another class with a saved hero (1.5: lock it, or let the
+  hero change class and finish the change); do dungeon monsters come back after 3 minutes while you stay (1.7); what
+  Cinder Step's power move does (2.3);
+- if there is time: how long from a new save to Old Ember dead without the Dev menu (Gates 16 and 16b did not
+  time it).
+
+#### T154 The Deep Runs flat again
+
+- Status: done
+- Line: main
+- Model: Sonnet
+- Budget: 25
+- Kind: `sketch` — the floor goes back to the look the owner passed at Gate 16b (T146's light on T143's pieces)
+- After: —
+- Read: .claude/rules/dungeons.md, .claude/rules/tests.md
+- Message: the Deep Runs lose T147's fall; heights wait for v0.2, `gym_slope` kept as their test map
+
+- Owner, Gate 16b, asked "T147's sloped floor: the Deep Runs now fall 5 m from < to >. The walls step down the
+  ramps, but the fall itself barely shows (~2 px a tile). What next?": "v0.2, flatten Deep Runs".
+- **The change:**
+  - `tools/gen_dungeon.py`: `warrens_2`'s spec loses `"fall": 5.0`. Run `gen_dungeon.py` once. `data/dungeons.gd`'s
+    diff must touch only the Deep Runs: their `"heights"` gone and their walls laid in runs of 4 again. If any other
+    floor's rows, pieces or set pieces change, stop and log it (a floor's seed is its own, so none should);
+  - kept for v0.2, unchanged: `floor_heights`, `enc_heights`, `lay_walls`'s `hgt`, `world.gd`'s `front_lift` and
+    `place_rocks` at a height, `gym_slope` (Dev menu → Go) and `Dungeons.SLOPE_*`. They are a test, as `gym_hills`
+    and `gym_blend` are;
+  - `tools/tests/floors.gd` `sloped_floors`: it checks `gym_slope` as it does today, and that no generated floor
+    has `"heights"`. `tools/tests/t147_shots.gd` keeps only `gym_slope`'s shots, if it shoots the Deep Runs;
+  - from the Parking lot: `floors.gd`'s `walls_laid` asks the A* grid for tiles off the map (y -1 to -3), which
+    logs 8 "out of bounds" errors. Skip tiles off the map before asking. The log of `floors.gd` then has none.
+- **Words:** `.claude/rules/dungeons.md`'s T147 line says the Deep Runs were flattened at Gate 16b ("v0.2,
+  flatten Deep Runs") and the system waits in `gym_slope` for v0.2. `.claude/rules/world.md`'s `elevation.gd`
+  line drops "and the Deep Runs". `.claude/rules/tests.md`'s `floors.gd` line.
+- **Test:** `floors.gd` (every floor's rules, no `"heights"` on a generated floor, `gym_slope` as today, no
+  out-of-bounds errors), `playthrough.gd` (`PASS descent`) and `perf_render.gd` within budget; all tests pass.
+- **Images:** none. The floor goes back to a look already passed; the playthrough walks it.
+- **Files:** `tools/gen_dungeon.py`, `data/dungeons.gd`, `tools/tests/floors.gd`, `tools/tests/t147_shots.gd`,
+  `.claude/rules/dungeons.md`, `.claude/rules/world.md`, `.claude/rules/tests.md`.
+
+#### T155 The sailors' Leap clip
+
+- Status: done 2026-12-18
+- Line: side
+- Model: top model
+- Budget: 70
+- Kind: `final`, an art card — may run beside the main line ("Side by side": `render_chars.py` writes no
+  `data/props.gd`, so it may render while T157 renders)
+- After: —
+- Read: plan/art.md, .claude/rules/characters.md
+- Message: a Leap clip rendered for Bones' set, the sailors' frames when they leap
+
+- Owner, Gate 16b: the sailors' leap (T148) is "Hard to see". Asked what would make it read: "Perhaps a fixed
+  sized leap that they use until within that leaps distance. Two leaps if enough space. High enough to be
+  noticed. Has a full sprite sheet for the leap been created for their jump?" None was: the sailors (`main.gd`
+  `NPC_TYPES["sailor"]`) wear Bones' set (`"skeleton"`, tinted sea-green), whose clips are Idle, Run, Attack and
+  Death, and the Boneman pack has no jump, so a leap shows Run frames lifted 40 px. Asked whether to render one:
+  "Yes, render a Leap clip". T156 then makes the leaps use it.
+- **The clip:** `Leap`, in the set's eight directions, a jump in place: the arc's height is T156's lift in code,
+  so his feet stay at the frame's foot as in Run. About 8 frames over T156's 0.6 s: a crouch (hips down, knees
+  and hips bent, arms back), the spring (legs driving straight, body pitched forward, arms swinging up), the
+  tuck at the top (knees drawn up, the blade arm raised to strike), the landing (a deep crouch, the blade
+  arm coming down toward the target). Read from the game camera, the tuck must be wider and the crouch lower
+  than any Run frame, so the leap reads even in silhouette.
+- **How:** `render_chars.py` `ANIMALS["skeleton"]` gets `"Leap"`. The pack has no clip to take it from, so the
+  session keys the rig's bones by hand (rotations per key pose, interpolated between them; the md5 path's
+  bind pose is the rest). The `"pose"` key another animal's clip carries (`{"rot": {bone: (axis, degrees)}}`)
+  shows how a bone is turned. `skeleton_rare` copies `ANIMALS["skeleton"]`, so it must not take the clip: only the
+  sailors leap. At 2x, full colour, as T149 rendered the set (`TWO_X`).
+- **Target first** ("Art cards", `plan/art.md`): `tools/mockups/t155_target.png`: the four key poses as grey
+  shape renders (8 samples) at 1:1 from the game camera beside today's sailor in Run and Idle, with the line
+  "a drowned sailor springing at the foe: crouch, spring, tuck, land; a wider, higher shape than any running
+  frame". One tap question: "Is this the target?"
+- **Draft** (`RENDER_DRAFT=1`): the clip in two directions (`045` and `225`) at 1:1 in the game, sea-green,
+  in the Barrow Passage, frame by frame and over T148's lift, beside the target:
+  `tools/mockups/t155_draft.png`. The art check, then Weatherby, then the owner ("Art cards": at most three
+  rounds before the owner's word).
+- **Full set:** the skeleton set once, here (T149's time: ~2.5 min a set at 2x), packed; `data/sprites.gd`
+  gains the `Leap_*` layouts; the art check; `style_review.py --record PASS skeleton -- "T155: ..."`.
+- **Test:** a check (in `tools/tests/classes.gd` beside `_t148`, or wherever the sets' layouts are checked)
+  that the `skeleton` set has `Leap_000`–`Leap_315` and `skeleton_rare` has none; all tests pass. The web build
+  grows by a few hundred kB at most: the Quartermaster's line in the Log row.
+- **Files:** `tools/render_chars.py`, `sprites/` (the skeleton set), `data/sprites.gd`, `tools/style_ledger.json`,
+  `tools/mockups/t155_*.png`, the test, `.claude/rules/characters.md` (Bones' clips).
+
+#### T156 The sailors leap so it shows
+
+- Status: done
+- Line: side
+- Model: Sonnet
+- Budget: 40
+- Kind: `sketch` — may run beside the main line, after T155 (its Leap clip)
+- After: T155
+- Read: .claude/rules/skills.md
+- Message: fixed-size leaps of up to 3 tiles, two for a sailor 4–6 tiles off, a man's height high, in T155's Leap clip
+
+- Owner, Gate 16b: the sailors' leap is "Hard to see". "Perhaps a fixed sized leap that they use until within
+  that leaps distance. Two leaps if enough space. High enough to be noticed." The review offered the sizes below
+  with the question of a rendered clip; the owner took the clip ("Yes, render a Leap clip": T155).
+- **Today** (T148, `crew.gd` `leap_at`): a sailor within 3 tiles (`LEAP_RANGE`) of the foe the hero strikes hops
+  to the nearest free tile beside it in 0.35 s (`LEAP_TIME`), 40 px high (`LEAP_LIFT`), in his Run frames, a
+  small grey puff where he lands; at most one leap a 2 s (`LEAP_EVERY`).
+- **The change:**
+  - a leap is a fixed size: up to 3 tiles (`LEAP_TILES`), 0.6 s (`LEAP_TIME`), about a man's height at its top
+    (`LEAP_LIFT` ~88 px, the 1.83 m mannequin's height on screen) whatever its length, so even a short one shows;
+  - a sailor within 3 tiles of the foe leaps once, onto the nearest free tile beside it (as today). One 4–6
+    tiles off leaps twice: first 3 tiles toward the foe, onto the free tile nearest that point on the line,
+    then, on landing, onto the nearest free tile beside it. If no free tile is found for the first leap he leaps
+    once from where he can, or not at all (today's `best == pos`). `LEAP_RANGE` becomes 6;
+  - each leap plays T155's `Leap` clip over its time (frames by the arc's progress, so they fit the 0.6 s), then
+    Run or Idle as today; a puff of dust where he springs from and a bigger one where he lands (`smoke_puff`, no
+    new art);
+  - his sun shadow stays on the floor through the leap: today `shadow_xform` reads the sprite's position, which
+    carries the lift, so the shadow rises with him; the lift comes off the shadow's place;
+  - one already beside the foe turns to it (today); the Captain stays; a two-leap counts as one leap for
+    `LEAP_EVERY`; a sailor in the air is not struck and does not strike until he lands (today's `leap_t`).
+- **Words:** `SKILLS.md` section 4's Captain row and `data/skills.gd`'s text (sailors within 6 tiles leap, twice
+  from afar); `.claude/rules/skills.md`'s `crew.leap_at` line.
+- **Test** (`tools/tests/classes.gd` `_t148`): with the Captain and sailors 2, 5 and 8 tiles from a foe, the hero
+  strikes it: the one 2 off leaps once, the one 5 off leaps twice and ends beside it, the one 8 off does not; a
+  leap's lift reaches 80 px or more; the `Leap` clip plays while in the air; the shadow's y stays within 2 px of
+  the floor's; a strike within 2 s leaps no one; `builds.gd` passes the Drowned Lord; all tests pass.
+- **Images:** a sailor at the top of a leap beside the target, his shadow on the floor, viewed once.
+- **Files:** `crew.gd`, `main.gd` (the thrall's sprite and shadow, `update_thrall` if the clip is picked
+  there), `data/skills.gd`, `SKILLS.md`, `tools/tests/classes.gd`, `.claude/rules/skills.md`.
+
+#### T157 Salt Charm's power move: a Catherine wheel of salt
+
+- Status: done 2026-12-18
+- Line: main
+- Model: top model
+- Budget: 80
+- Kind: `final`, an art card (effects: `render_fx.py`)
+- After: —
+- Read: plan/art.md, .claude/rules/fx.md, .claude/rules/skills.md
+- Message: Salt Charm's power move given a rendered Catherine wheel of salt spreading out from the spin, a deep-blue burst and a flash at its end
+
+- Owner, Gate 16b, of T152's spin: "Works well but is a little subtle, it doesnt wow like the other classes power
+  move." Offered "a bigger effect, rendered in Blender (`render_fx.py`): a whirl of salt round him through the
+  spin and a deep-blue wave bursting out to the foes at its end, with a flash of light", a rendered Spin clip, or
+  both: "Option one with a cathrin wheel effect for the salt that spreads out". So the stepped turn stays (no
+  Spin clip), and the effect round it grows.
+- **Today** (`fx.gd` `salt_spin`, T152): the Tithe ring under him turns once over `SPIN_TIME` (0.5 s), a charm
+  crystal (`fx_charm`) flies to each foe as his hand passes its direction, salt grains are thrown out at the end.
+  Next to Cleave's crimson storm and Flashfire's fire band it is small: nothing rises above the ring, and the
+  light is one ring's.
+- **What it must read as:** a Catherine wheel of salt. Arms of salt spiral out from his hands as he turns,
+  thrown off the wheel's rim in curving trails that spread wider with each part of the turn, bright where they
+  leave him and falling as grains further out; at the spin's end a deep-blue burst rolls out over the floor
+  toward the foes (out to about 4 tiles on screen; the crystals carry it on to the foes beyond, as today) with a
+  flash of light at his feet. The light parts wear Tithe's power colour (`addm()`); the salt grains stay
+  physical and sun-lit, as `fx_shards` and `fx_salt_ring` are.
+- **Rendered** (`render_fx.py`, never painted: "Effects", `fx.md`): two new strips, named in a new table beside
+  `NEW` and `STATUS`, e.g. `fx_salt_wheel` (the wheel from the game camera: its arms through one turn, about 8
+  frames, light over a physical row as `fx_bolt` has a glow row over a core row) and `fx_salt_burst` (the
+  burst rolling out and dying, as `fx_fire_band`'s frames are played: out, then down). Their slots in
+  `fx.gd` `TEX_PATH`, loaded on first use; `fx/CREDITS.md`. The render-time table: effect strips take seconds
+  to minutes here, so here.
+- **`fx.gd` `salt_spin`:** the wheel turns with him over `SPIN_TIME` and spreads (scaled out as it turns), the
+  crystals leave from its rim, the burst and the flash (`flash`, `light`) at the end; the Tithe ring stays
+  under him. Everything one cast, as today (`spun` counts the crystals).
+- **From the Parking lot** (T152): walking up to a tapped foe ends a Cast clip in a swing, so the spin stops
+  short when cast on the way in. A cast with `"spin"` holds the hero to the clip's end before any swing.
+- **Target first** ("Art cards", `plan/art.md`): `tools/mockups/t157_target.png`: the wheel and the burst as grey
+  shape renders (8 samples) at three moments (a quarter turn, the full turn, the burst) at 1:1 round the hero
+  beside today's spin at the same moments (`fx.gd`, `FX_ONLY=Salt Charm`) and `tools/mockups/effects_power_colours.png`,
+  with the line "a Catherine wheel of salt flung off him as he turns, spreading out, then a deep-blue burst and
+  a flash". One tap question: "Is this the target?"
+- **Draft** (`RENDER_DRAFT=1`): `fx.gd`'s Salt Charm power case among a pack at 0.15, 0.35 and 0.6 s, beside
+  Cleave's and Flashfire's power moves at their peak for scale: `tools/mockups/t157_draft.png`. The art check,
+  Weatherby, then the owner ("Art cards": at most three rounds before the owner's word). Then the full strips
+  once at 32 samples.
+- **`EFFECTS.md`:** section 5c or 7, Salt Charm's power move: the wheel, the burst and why (the owner's words);
+  section 10's comparison log, one line.
+- **Test** (`tools/tests/fx.gd`): the "Salt Charm, power move" case: the wheel and the burst parts exist and
+  wear the power colour, a normal charm has neither, a crystal for each foe; the spin cast on the way in turns
+  all seven frames (`classes.gd` or `fx.gd`); all tests pass. The Quartermaster: the new strips load only when
+  a Saltbinder casts it (`tx(id)`), so no map's texture memory grows; its line in the Log row.
+- **Images:** the draft is the one look; the final check `FX_ONLY=Salt Charm FX_MOMENTS=0.35,0.6`, viewed once.
+- **Files:** `tools/render_fx.py`, `fx/` (the new strips, `CREDITS.md`), `fx.gd` (`TEX_PATH`, `salt_spin`),
+  `main.gd` (the spin cast held to the clip's end), `EFFECTS.md`, `tools/tests/fx.gd`,
+  `tools/mockups/t157_*.png`, `.claude/rules/fx.md`.
+
+#### T158 Cleave's power move: marks that linger
+
+- Status: done 2026-12-18
+- Line: side
+- Model: Sonnet
+- Budget: 25
+- Kind: `sketch` — may run beside the main line ("Side by side"); it touches `fx.gd`'s `cleave` and
+  `strike_again`, T157 only `salt_spin`
+- After: —
+- Read: .claude/rules/fx.md, .claude/rules/skills.md
+- Message: each strike of Cleave's power move leaves its crimson flash about half a second; Cinder Step and the drift salt end the step
+
+- Owner, 2026-12-15: "the double lightning animation is too fast, make it half a second." T153 read it as the gap
+  between the two strikes (0.15 → 0.5 s). Owner, Gate 16b: "Still too fast"; asked which part: "The flashes
+  themselves".
+- **Today** (`fx.gd`): Cleave's power move (Cleave and Reaper, `emp`) marks each foe the first strike hits with
+  `flash(p, CRIMSON_CORE, 0.5, 0.18)`, sparks, grit and a dust puff half a swing in (`cleave`'s loop over
+  `hits`); the second strike, 0.5 s later, marks each live foe the same way (`strike_again`). A `flash` fades in
+  0.03 s and out over its `t` (0.18 s), so each mark is gone in about a fifth of a second. Reaper's power bolt
+  (`thunder`'s `bolt`) lasts 0.3 s.
+- **The change**, in the power move only (a normal Cleave keeps today's 0.18 s):
+  - each strike's mark on each foe lasts about 0.5 s: the crimson flash holds briefly and fades over ~0.5 s
+    (`flash`'s `t`, or a hold added to it), its point light with it; the sparks thrown a little slower and
+    longer (`sparks`' speed), the grit and the dust as today. The two marks overlap for a moment: the first is
+    fading as the second lands;
+  - Reaper's power bolt holds ~0.5 s too (its flicker kept);
+  - the gap stays 0.5 s (`data/skills.gd`); no new art, no number `balance.py` reads.
+- **From the Parking lot** (T152, found by reading, not tested): Cinder Step's `step_to` (and Rekindle's) and the
+  drift salt, used mid-step, leave `start_step`'s tween (`step_tw`) drawing the hero on toward the old step's
+  end, as the pool did before T152's `halt_hero()`. The test below shows it first; if it does, each kills
+  `step_tw` as `halt_hero()` does.
+- **Words:** `fx.gd`'s comments on `cleave` and `strike_again`; `EFFECTS.md` section 7's Cleave line (its power
+  move's marks); `.claude/rules/fx.md` if it names the times.
+- **Test:**
+  - `tools/tests/fx.gd`: Cleave's and Reaper's power cases: a crimson mark still shows on each foe 0.4 s after
+    each strike, a normal Cleave's is gone by 0.3 s; the second marks still counted (`again`);
+  - `tools/tests/classes.gd`: Cinder Step cast mid-step: 0.5 s later the hero is drawn on his landing tile
+    (`draw_grid`), not back toward the step's end;
+  - `power.gd` and all tests pass.
+- **Images:** `FX_ONLY=Cleave,Reaper FX_MOMENTS=0.3,0.7` (the first mark fading, the second fresh), viewed once.
+- **Files:** `fx.gd` (`cleave`, `strike_again`, `thunder`, `flash` if it takes a hold), `main.gd` (`step_to`, the
+  drift salt), `EFFECTS.md`, `tools/tests/fx.gd`, `tools/tests/classes.gd`, `.claude/rules/fx.md`.
+
+#### T161 Heights' open points, fixed on the test maps
+
+- Status: done 2026-12-21
+- Line: main
+- Model: top model
+- Budget: 70
+- Kind: `sketch` (the engine and the test maps; Saltmere's land is T162)
+- After: —
+- Read: plan/cards/group_heights.md, plan/art.md, .claude/rules/world.md, .claude/rules/rock_kit.md
+- Message: the heights' open points fixed on the test maps: no void at a raised edge, steep faces not stretched, pieces on pads
+
+- Why: the Surveyor's open points on the test maps (Later, 2026-12-04 to Gate 16b) that would show on Saltmere
+  the moment it has heights. Fix them where they are cheap to see, before T162 lays the province.
+- What (each judged on `gym_hills` and `gym_blend`):
+  - **No void at a raised edge.** A map edge or a tile with no ground (a block, a building's footprint) whose
+    ground stands above 0 m shows a skirt down to 0 m, not the black past it: one more strip of vertices in the
+    same chunk mesh, the rock side's photo (`rock_side`), shaded as a face.
+  - **Steep faces not stretched.** A tile steeper than ~1 m across shows its ground photo projected from the
+    side (the face's own u and its height, not the plane's u and v), so the faces read as banks and scars,
+    not stripes; flat and gentle tiles unchanged.
+  - **No soft dark patches** on steep ground from `elevation.gd`'s shade: its floor raised until they go
+    (Later: "a softer floor than 0.3 changes `gym_hills` too": check both maps).
+  - **Pieces on pads.** Blocks (`^`, `C`), buildings, structures and props stand at their footprint's height
+    as the rock pieces do since T147 (a piece at the height of the floor in front of its middle tile); a
+    map with heights keeps a flat pad under each (gym_blend's rule, enforced by its generator, checked at
+    load: a warning listing any footprint that is not flat).
+  - Rendered sun shadows are left as they are: pieces stand on pads, so their shadows fall on flat ground.
+- Draft: before and after of `gym_hills` and `gym_blend` from the game camera at 1920×1080 (the near edge, a
+  steep face, the moor's rise): `tools/mockups/t161_draft.png`; the Surveyor once, then the owner.
+- Test: `hills_preview.gd` and `cove_preview.gd` run; `run_all.sh` passes (maps without heights unchanged).
+- Images: the draft sheet.
+- Files: `world.gd` (`draw_ground_splat`, `build_water`, the block and building placing), `elevation.gd`,
+  `ground.gdshader`, `tools/gym_hills.py`, `tools/gym_blend.py` and their data, `tools/tests/hills_preview.gd`,
+  `tools/mockups/t161_*.png`.
+
+#### T162 Saltmere's heights
+
+- Status: done 2026-12-21: folded into T166, which laid its heights
+- Line: main
+- Model: top model
+- Budget: 80
+- Kind: `final`
+- After: T161
+- Read: plan/cards/group_heights.md, plan/places.md, plan/art.md, .claude/rules/world.md, .claude/rules/town.md
+- Message: Saltmere's land rises from the sea to the moors, its rivers below their banks, the town flat
+
+- Why: the owner (2026-12-21): the heights first, so nothing laid on the land is laid twice. The Geographer's
+  baseline (`world.md`): the rivers' edges are 46% bank, turf to the water, "a change in flat texture".
+- What: `gen_world.py` writes `HEIGHTS` into `data/world_saltmere.gd` and `maps.gd`'s `saltmere` reads it:
+  - **The tiers.** The land rises inland in tiers, the province's countries kept where they are: the coast's
+    lowland and the town at 0-2 m, the meadows and the valley's floor a few metres up, the barrow moor and
+    Ember's heath on top (~20-30 m at the north edge, as gym_hills' moor). Each band of `^` (the ridge, the
+    scarp, the valley's walls) is the step between two tiers, the land behind it higher: a face toward the
+    camera. Between the steps the land rolls (gym_hills' noise), never terraced flat.
+  - **Within the caps.** Tiles beside the sea at 0 m; no rise toward +x or +y past `CAP_M` (the east edge and
+    the valley's east end included); roads climb no more than ~1 m a tile, so the way up reads as a way.
+  - **Water runs downhill.** Each river's bed falls from its source to the sea and never rises; it lies
+    0.3-0.5 m under its banks (the lip the Geographer asked for); the weir a step of ~0.5 m, the gorge's
+    sides faces; the marsh's pools in hollows.
+  - **The town flat** on its stamp (the group's rule), the land rising from its rampart; the mill, the barrows,
+    the shrines and every other piece on its pad (T161).
+- Draft: the province's height picture (`gen_world.py --province`, shaded by slope) and in-game shots at
+  1920×1080: the town's north gate looking up-country, the valley and the mill, a river's bank at 1:1, the
+  moor's rise zoomed out: `tools/mockups/t162_draft.png`. The Surveyor and the Geographer once each, then the owner.
+- Test: `geo_check.py`'s `bank` no worse than 46% (better is the point); the walks `gen_world.py` asserts
+  (165 ± 15 tiles to the mill) hold; `run_all.sh` passes; the Quartermaster's numbers recorded.
+- Images: the draft sheet; one final shot of a river's bank.
+- Files: `tools/gen_world.py`, `data/world_saltmere.gd`, `data/maps.gd` (`saltmere`), `tools/geo_check.py`
+  (heights count a lip as a bank), `tools/mockups/t162_*.png`.
+
+#### T163 A north-Cornish coast
+
+- Status: done 2026-12-23: closed at Gate 17 with draft 1 in the game (STOPPED 2026-12-21 at its budget), carried on as T163b
+- Line: main
+- Model: top model
+- Budget: 80
+- Kind: `final`
+- After: T166
+- Read: plan/cards/group_heights.md, plan/places.md, plan/art.md, .claude/rules/world.md, .claude/rules/bridges.md, .claude/rules/rock_kit.md, .claude/rules/town.md
+- Message: cliffs from the rock kit along Saltmere's shore, beaches only in its coves (the harbour, the wrecks)
+
+- Why: the owner's north-Cornish coast (2026-12-04, Later until 2026-12-21). With T166's base and heights the long
+  beaches either side of the town (grass straight onto sand, 347 tiles, the Geographer's baseline) become what
+  that coast is: cliffs, with sand only in the coves.
+- What: `gen_world.py` lays the shore:
+  - **Cliffs** of the rock kit's tall shore faces (`tall_shore_run_x` and the rest, as on the headland) at the
+    water's edge wherever the land behind is high, the land behind rising from their tops (gym_blend's way;
+    the sea's tiles stay at 0 m). Their tops ragged in height and line, never an even rhythm (the Surveyor
+    on gym_blend); a tor or two behind them, never single on open grass.
+  - **Coves** with beaches where the coast has a reason for one: the town's harbour and its beach as they are,
+    the two wrecks' coves (`Z` at (58, 243) and (226, 243): T104b blends their sand after this), the river's
+    mouth. A cove's walls face the camera; never two mirrored.
+  - **The way down** to each cove's beach from the land above reads (a path down its side).
+  - New rock pieces only where the kit has none (a cove's corner, a cliff's end), through Weatherby.
+- Draft: the coast zoomed out and three shots at 1920×1080 (west of the town, a wreck's cove, the river's mouth):
+  `tools/mockups/t163_draft.png`. The Surveyor and the Geographer once each (Weatherby too for any new piece),
+  then the owner.
+- Test: `geo_check.py`'s `beach` no grass|sand left outside the coves; `run_all.sh` passes; the Quartermaster's
+  numbers recorded (the rock pieces are rendered sprites: watch draw calls on the coast).
+- Images: the draft sheet; one final shot of a cove.
+- Files: `tools/gen_world.py`, `tools/town.py` (only where the town's stamp meets the cliffs), `data/world_saltmere.gd`,
+  `data/props.gd` and new `tiles/saltmere/rock_*.png` (only with new pieces), `tools/render_rocks.py` (the same),
+  `tools/mockups/t163_*.png`.
+
+#### T164 The Geographer's fixes
+
+- Status: done 2026-12-21
+- Line: main
+- Model: top model
+- Budget: 50
+- Kind: `final`
+- After: T163
+- Read: plan/cards/group_heights.md, plan/art.md, .claude/rules/world.md
+- Message: what the Geographer still flags after the heights and the coast, each on the ladder's cheapest rung
+
+- Why: the owner (2026-12-21): the Geographer's fixes after the heights. The baseline (`world.md`, "The
+  Geographer"; `tools/mockups/geo_saltmere.png`): lawn-green grass against sand, rivers with no bank, the
+  moor's sand circle and the marsh's mud far from water, the countries' borders ruled, grass, heath and
+  frostgrass too saturated on screen.
+- What: run `python3 tools/geo_check.py --png`; fix each OUT line still standing after T162 and T163 on the
+  ladder's cheapest rung (`world.md`): grounds re-laid in `gen_world.py`, a tint from the shore field in
+  `ground.gdshader` (straw turf near sand, a damp band at a bank), decals already in the atlas, the grass,
+  heath and frostgrass photos re-graded in place (same names; re-run `gen_baked.gd`). No new ground photo;
+  0 MB unless a rule cannot pass without one (then one sentence in the Log, the owner decides).
+- Draft: before and after of the places the script flagged (a beach's top, a bank, the moor, the marsh) at
+  1920×1080: `tools/mockups/t164_draft.png`. The Geographer and Weatherby (the re-graded photos) once each,
+  then the owner.
+- Test: `geo_check.py` all `PASS`, or each OUT left named in the Log with the owner's reason; `style_check.py`
+  on the re-graded photos; `run_all.sh` passes.
+- Images: the draft sheet.
+- Files: `tools/gen_world.py`, `data/world_saltmere.gd`, `ground.gdshader`, `world.gd` (only the shore field's
+  use), `data/maps.gd` (`saltmere`'s splat and decals), `tiles/saltmere/{grass,heath,frostgrass}.png`,
+  `tiles/baked/*`, `data/baked.gd`, `tools/geo_check.py` (its thresholds only with the owner's word),
+  `tools/mockups/t164_*.png`.
+
+#### T166 Saltmere's base: the land first
+
+- Status: done 2026-12-21
+- Line: main
+- Model: top model
+- Budget: 90
+- Kind: `final`
+- After: T161
+- Read: plan/cards/group_heights.md, plan/places.md, plan/art.md, .claude/rules/world.md, .claude/rules/town.md, .claude/rules/dungeons.md
+- Message: Saltmere rebuilt on tools/province_base.py's base, its heights written: one valley between the Downs and Ember's heath, every river from a real source, the set pieces on their sites
+
+- Why: the owner (2026-12-21): "Can the geographer look at the map as a whole. Its original design doesnt have to be set
+  in stone. The set pieces can be placed anywhere that it sees fit. Dungeons on either side of a river vally. The mill
+  appears to be a the source of a tributary. Lets work out a good base to put all of our set pieces on rather than
+  retrofit upgrades into a grid like map." The Geographer's whole-map REVISE: the land is ruled bands (scarps edge to
+  edge at y 100 and 165, the moor and heath split at x 112, the marsh a rectangle, the valley boxed by crags), the
+  meadows' river enters at the map's edge with no source and runs straight, the valley's river turns 90° and runs dead
+  straight south, the mill sits at its stream's source, the moor's sand has no water. Its proposal was drawn land first
+  as `tools/province_base.py` (`tools/mockups/province_base.png`, today's beside it: `province_today.png`); its second
+  look: PASS as a base, five fixes (three made in the base, two below). This card takes T162's heights with it (T162
+  HELD: laying heights on the banded land is the retrofit the owner turned down).
+- The base (`province_base.py` `build()`; its sheet is the agreed plan, the game's shots are what the owner approves):
+  - **Relief**: the country tilts from the north crags (rim ~45-60 m) to the south coast; every steep face looks south
+    or east (toward the camera; elevation.gd's rule): the Downs a plateau in the west (26-38 m, the cairn on its
+    summit), its south scarp (`ds`) wandering at y ~120-135 and its east edge the valley's west wall; Ember's heath the
+    east side, rising gently from the valley, the Ember scarp (`es`) running diagonally from the valley (165, 84) to
+    (240, 44); the lowland meadows and the oak woods between the Downs and the sea; the town flat at 0 m in its bowl.
+  - **Water**: the Salt rises at a spring under the pass (138, 15), runs the valley's gorge and meadows, past the
+    town's east side to its mouth (x ~171), wider below the Millburn's join; the Millburn rises under the north crags
+    (247, 11), crosses the heath past the burnt mill, falls through the Ember scarp at (231, ~44) and passes the mill,
+    then runs down an oak combe to the Salt (159, 127); the West Burn is the Downs' tarn's outflow (32, 48), off the
+    Downs' scarp to the west cove; the Oak Brook feeds it off the Downs; the marsh is the Salt's estuary, its creeks
+    draining to the river. Every bed falls from source to mouth (`checks`).
+  - **Countries by the land**: the barrow moor (frost grass) the Downs' top west of the Salt; Ember's heath the east
+    side (burnt copses only above its scarp, gorse where it meets meadow); meadow on the valley's floor, the lowland
+    and the Millburn's combe; scree under every face; mud in the marsh and on the tidal reach's banks; sand only in the
+    three coves (the West Burn's, the Salt's mouth, the east wreck's). The frost-sand circle is gone (the tarn).
+  - **Sites** (`SITES`, tile and why): the mill below the Millburn's fall; the Warrens' mouth in the Ember scarp's
+    south face over the valley's east side (177, 87); the Hollow Deep's in a spur of the Downs at the valley's head, its
+    west side (126, 22); the rockfall pass a saddle above the Salt's spring (131, 3); the ford stone, the gibbet at the
+    crossroads by the Millburn's bridge, the burnt mill, the cairn, the stones, the Lone Oak, the watchtower, the great
+    seal shrine; the wrecks where T104b left them; the roads (`ROADS`: the valley road is T129's trade road).
+  - **Walks** (from the nearest gate): the Warrens 110 tiles (20 s), the mill 141 (25 s), the Hollow Deep 174 (31 s),
+    the pass 197 (35 s). The mill's 30 s (T115's 165 ± 15) would put it on the heath's top under the north crags; the
+    owner's word on the base sheet decides (keep 141 ± 15 unless they ask for 30 s: then `MILL_R`/`es` move north).
+- What: `gen_world.py`'s land (the T64/T115 code from "zones and ground" through "features": `SHORE`'s beach strip,
+  `RY`, `SCARP`, `RIDGE_C`, `PASSES`, the Cold Wall, the valley's `FLOOR` and its band of crags, the old `LM`, `ROADS`
+  and scatters) gives way to `province_base.build()` (its `G` already in the game's ground characters, `O` in T64's
+  object names, `H` in metres; move what gen_world needs into it, keep one source):
+  - `HEIGHTS` written into `data/world_saltmere.gd` (two characters a tile, cm, as `gym_hills.py`) and read by
+    `maps.gd`'s `saltmere` (T162's What); its faces (`crag`) laid as `^` (inland, as today) so A* and walking are
+    unchanged; the coast's faces are T163's.
+  - The set pieces moved to `SITES`: the mill's layout from `MILL_R`/`MILL_HY` as T115's `HX`/`HY` (`MILL`, the race,
+    the weir, `YARD`, `VALLEY_KIT`, `VALLEY_ROCKS`, `MILL_PROPS` relative to them, the stream running south past it);
+    `WARR`/`HOLL` and `MOUTHS`' hills on `build()`'s pads (the land behind each face higher); `LM` from `SITES`; the
+    roads from `ROADS`, a bridge where one crosses water; the wrecks' beaches as T104b laid them.
+  - The Geographer's two build fixes: banks on both sides of every river and round the tarn (mud, stones, earth, a
+    damp band: the ladder's rungs 1-3), a pool under the weir and the race; the cliffs' feet scree or rock, never
+    sand or grass to the sea, sand only in the coves.
+  - What moves with the land: the spawn lists by country (`data/spawns.gd`: the moor's on the Downs, the heath's
+    east of the Salt, the marsh's, the foxes on the meadows), `maps.gd` `ambience_zones` (the countries' rects), the
+    walks `gen_world.py` asserts (the numbers above), the tests' province tiles (`town_view.gd` `PROVINCE`,
+    `t116_shots.gd` `AT`, any dev-menu Go spot outside the town), `check_pads` silent (T161: every piece on a pad).
+  - The town's stamp unchanged (its old north rim's two crag rows open; it stays flat).
+- Draft: `gen_world.py --province` (the game's rows) beside `province_base.png`, and in-game shots at 1920×1080: the
+  valley from the north-east gate looking up toward the pass, the two mouths, the mill below its fall, the Downs'
+  south scarp, the marsh and the Salt's mouth, zoomed out over the town: `tools/mockups/t166_draft.png`. The Surveyor
+  and the Geographer once each, then the owner.
+- Test: `province_base.py`'s checks (no fold, the sea's edge at 0 m, every river falls); `geo_check.py`: `bank` better
+  than 46%, no `causes` sand circle, no ruled country border in `straight`; `run_all.sh` passes (the playthrough's walk
+  to the Warrens, PASS descent); the Quartermaster's numbers recorded.
+- Images: the draft sheet; one final shot of the valley with both mouths.
+- Files: `tools/gen_world.py`, `tools/province_base.py`, `data/world_saltmere.gd`, `data/spawns.gd`, `data/maps.gd`
+  (`saltmere`: heights, ambience zones), `tools/geo_check.py` (heights count a lip as a bank, T162's), `tools/tests/
+  {town_view,t116_shots}.gd` (their province tiles), `tools/mockups/t166_*.png`.
+
+#### T151 Room in Saltmere for the valley and the mill
+
+- Status: done 2026-12-18
+- Line: main
+- Model: top model
+- Budget: 50
+- Kind: `sketch` (nothing on screen changes)
+- After: —
+- Read: plan/cards/group_river_valley.md, .claude/rules/world.md, .claude/rules/tests.md
+- Message: Saltmere's areas at or under 80 MB on a 2400×1080 phone, before the valley adds to them
+
+- Why: since the review of the reviewers the Quartermaster also judges a
+  2400×1080 phone, and Saltmere's areas are ~83–93 MB there (CI's
+  62–72 MB at T138's run 532, plus ~21 MB of screen buffers): over its
+  80 MB WARN, against the 100 MB limit. T115's valley and T116's mill
+  add to Saltmere.
+- Rec. (T132's Parking lot lines):
+  - Saltmere's 12 ground layers (9 MB of RGBA8 made at run time,
+    `world.gd` `build_splat`) as a pre-imported, VRAM-compressed
+    `Texture2DArray` per map (~2–3 MB); the wall and decal atlases the
+    same way if they show in `perf_render.gd`'s listing;
+  - the town's NPC sheets (~1.5 MB) that stay loaded in the dungeons:
+    find what holds them;
+  - `tiles/saltmere/cave_mouth.png` (`gen_props.py`'s, replaced by
+    `tall_cave`, REVISE in the ledger): deleted if nothing loads it, and
+    its ledger entry with it.
+- Target: Saltmere's areas at or under 80 MB on a 2400×1080 phone (the
+  Quartermaster's phone column). If the savings fall short, the Log row
+  says by how much, and T116 budgets the mill against what is left. The
+  look unchanged (one side-by-side shot of the market at 1920×1080).
+- Test: `perf_render.gd` within budget; all tests pass; the Quartermaster
+  recorded.
+- Files: `world.gd` (`build_splat`), `ground.gdshader` (if the array's
+  format changes it), a script in `tools/` that builds the arrays (if
+  they are pre-built), `tiles/`, `tools/style_ledger.json`,
+  `tools/tests/perf_render.gd`, `CLAUDE.md`.
+
+#### T115 The river valley
+
+- Status: done 2026-12-18
+- Line: main
+- Model: top model
+- Budget: 60
+- Kind: `sketch`
+- After: —
+- Read: plan/cards/group_river_valley.md, plan/places.md, .claude/rules/world.md, .claude/rules/town.md
+- Message: one river from the sea past the east gate up a green valley to the mill's site, ~30 s away
+
+- Why: the owner's request above: the mill ~30 s up a river valley
+  from the town, the land beyond the town free to change.
+- `gen_world.py`'s province code re-lays the land beyond the town round
+  one river (the town's 80 columns, with the north-east wood, the
+  island and the rows south of the town, unchanged; so is `town.py`):
+  - the river meets the sea beside the town, past the east gate: the
+    coast road (`EAST_ROAD`, on to the east track) crosses it on a
+    bridge of plank ground (`#`, as today's two) just past the town's
+    east edge (x ≥ 168, so the stamp is untouched); its old mouth at
+    x 220 and the ford go;
+  - its valley runs inland from there, green (the meadow country round
+    the town widened up it, owner), its sides the ridge's and the
+    scarp's crags (`^`: the rock kit comes to the province later), so
+    the upper valley is shut off from the meadows and the roads: the
+    only way to its head is up the valley. The mill's site at the head
+    is **~165 tiles (30 s) from the nearest gate by A\*, whichever way
+    you walk**, printed on the picture with the mouths' walks;
+  - a path up the valley on the river's bank (`,`, the river path); at
+    the site a weir across the river and a mill race (water tiles) along
+    the mill's down-screen side, the yard and the path in front of it
+    open ("Places made for the camera");
+  - keeps: the Warrens' mouth ~29 s and the Hollow Deep's ~64 s from
+    the north gate; the countries (Ember's heath, the Hollow's moor and
+    barrows, the salt marsh, the oak woods); the landmarks (moved with
+    the land, none in the valley's path); the hunting grounds toughening
+    with distance (`spawns.gd` from the walk, as now; a list in the
+    valley like the meadows'); the road north, the passes and the Gap
+    (moved if the valley needs it). One river: the meadows' branch may
+    stay as a tributary, its bridges with it.
+  - One way to start (not a decision): the river rises in the east
+    where the ridge and the scarp close in (x ~235-245), flows west down
+    the meadows' east end, turns south through a gorge in the ridge at
+    x ~176 and runs down the town's east side; walls from the ridge's
+    east arm to the scarp close the upper valley off from the road
+    north and the east track. The sketch on `mill_plan.png` (the
+    gorge, the bridge) measured 30 s up such a river path.
+- Draft: `gen_world.py --province tools/mockups/valley_draft.png` (the
+  river, the valley, the site, the walks), sent to the owner with one
+  tap question; at most two rounds. Then the game's rows.
+- Test: `gen_world.py`'s checks print the walks (the mill's site
+  165 ± 15 tiles by any way); `run_all.sh` passes (`playthrough`,
+  `supply`, `wildlife`, `screenshots`; `big_map.gd` times the load).
+- Images: the draft picture; one in-game shot of the bridge by the east
+  gate and one of the valley's head (1920×1080), viewed once.
+- Files: `tools/gen_world.py`, `data/world_saltmere.gd`,
+  `data/spawns.gd`, `tools/mockups/province.png` (redrawn),
+  `tools/mockups/valley*.png`, `data/maps.gd` (only if an ambience
+  zone or a portal moves), `CLAUDE.md` (the province paragraph).
+
+#### T116 The mill
+
+- Status: done 2026-12-19
+- Line: main
+- Model: top model
+- Budget: 80
+- Kind: `final`
+- After: —
+- Read: plan/cards/group_river_valley.md, plan/art.md, plan/places.md, .claude/rules/town.md, .claude/rules/rock_kit.md, .claude/rules/art.md
+- Message: a two-storey watermill under clay pantiles, its wheel, weir and yard, at T115's site
+
+- Why: the owner's request above: "a tiled roof mill"; the roof "Clay
+  pantiles".
+- `render_buildings.py` kit one-off `mill` (`--kit mill`; the kit's
+  camera, sun and passes, `KIT_ONE_OFFS`), at 1x: a watermill of two
+  storeys, its ground storey on the water side in rubble stone (the
+  well's), the upper storey the town's daub between dark timbers (one
+  look); a new roof, `pantile_roof`: modelled S-shaped clay pantiles in
+  courses (a CC0 Poly Haven clay roof-tile photo for colour and wear,
+  fetched by `fetch_textures.py`; the session picks it from the API's
+  list), sizes and set varying a little, a few slipped, cracked or
+  patched, the ridge in half-round tiles bedded in mortar, a ragged
+  eave, lichen and moss on the lowest third (`roof_age`), muted and
+  worn (STYLE.md); a wooden waterwheel ~4 m across on its down-screen
+  wall over the race (wet, weedy and dark at the water), its sluice and
+  launder; the door on the yard (south or east wall), its lantern
+  (`lantern_kit_mill`, lit at night). The weir a `render_rocks.py`
+  piece (`weir`) in the quay's worn stone (`block()`), water over its
+  lip as the map's water. Round it the existing props (sacks as
+  `goods`, `crates`, `@handcart`, `barrel`) and a leaning millstone
+  (`@millstone` in `render_props3d.py`, the well's stone), placed by
+  hand.
+- `gen_world.py` lays its footprint (body and door chars, `PIECES`' way)
+  and its `KIT` entry, and the weir's `ROCKS` entry, at T115's site.
+- The wheel stands still (a turning wheel is a new system: Later).
+- Draft: the mill and the weir at 8 samples on the site from the game
+  camera at 1920×1080, by day and at midnight
+  (`tools/mockups/mill_draft.png`): the art check, Weatherby and the
+  Surveyor, then the owner (tap questions: the roof, the wheel's side).
+- Full set: the mill, the weir and the millstone (~4 + 1 + 2 min):
+  here.
+- Test: `kit.gd` (the mill in `gym_town_kit`), a route check that the
+  river path and the yard keep no tile under the mill drawn in front of
+  a hero (`town_view.gd`'s 10% rule, a "to the mill" route); all tests
+  pass.
+- Images: `tools/mockups/mill.png`, viewed once.
+- Files: `tools/render_buildings.py`, `tools/render_rocks.py`,
+  `tools/render_props3d.py`, `tools/fetch_textures.py`,
+  `tiles/saltmere/bld_kit_mill.png`, `bldshadow_kit_mill`,
+  `lantern_kit_mill`, `rock_weir*`, `prop_millstone*` and their
+  shadows, `data/props.gd`, `tools/gen_world.py`,
+  `data/world_saltmere.gd`, `tools/tests/kit.gd`,
+  `tools/tests/town_view.gd`, `tools/style_ledger.json`,
+  `tiles/CREDITS.md`, `CLAUDE.md`.
+
+#### T104b The wrecks' sand, blended into the ground
+
+- Status: done 2026-12-21
+- Line: main
+- Model: top model
+- Budget: 30
+- Kind: `final` — low priority (owner, after T104's pull request: "blend the sand under the boat to the texture on the floor"; on T104's branch until Gate 13c brought it in)
+- After: —
+- Read: plan/art.md, .claude/rules/town.md, .claude/rules/art.md
+- Message: the wrecks' sand blended into the ground, the tiles under the hulls solid
+
+- Why: T104's ship sprite carries its own heap of sand (the game's `sand.png`, darkened), so at each
+  wreck a band of rendered sand lies on the map's grass and shore with an edge of its own, not the
+  ground shader's. And the ship (12 m) stands on one tile like the boats, so the hero walks through her
+  hull (the see-through window shows him).
+- How: the ground does the blending. `gen_world.py` lays the map's sand (`_`) in a ragged patch round
+  each wreck (`Z` at (58, 243) and (226, 243)), so `ground.gdshader`'s warped, relief-decided borders
+  run sand into the grass as they do everywhere else; `build_ship`'s heap keeps only its wet, darker
+  rings against the hull and fades to nothing (a holdout by the same per-ring attribute as `wet`)
+  before its edge, so the sprite's sand dies into the game's own sand; shingle and wrack stay on the
+  part that is drawn. The tiles under her hull solid (`gen_world.py`), so no one walks through her.
+- Draft: the ship at 8 samples at both wrecks, from the game camera at 1920×1080:
+  `tools/mockups/t104b_draft.png`.
+- Test: `style_check.py` all `PASS`; `run_all.sh` passes.
+- Images: the draft sheet; the final shot of both wrecks.
+- Files: `tools/render_props3d.py`, `tools/gen_world.py`, `data/world_saltmere.gd`, `data/props.gd`,
+  `tiles/saltmere/prop_ship_0.png` and its `shadow_`, `tools/style_ledger.json`, `tools/mockups/t104b_*.png`.
+
+#### T167 Room walls thinner than a tile
+
+- Status: done 2026-12-21
+- Line: main
+- Model: Sonnet
+- Budget: 40
+- Kind: `final`
+- After: T128
+- Read: .claude/rules/tiles.md, .claude/rules/world.md, .claude/rules/town.md
+- Message: the rooms' walls drawn 0.35 m thick inside their tiles, and the town's still cut to fit
+
+- Why: the owner (2026-12-21): "The walls of the buildings being exactly a tile wide are a perfect example" of what
+  "points to heavily to the tiled nature of the game". The Joiner's `thick`: the Tarred Gull and the eight rooms of
+  `data/interiors.gd` (`tools/mockups/tile_rooms.png`). A wall there is a `WallBlock`, a cube that fills its tile,
+  1.05 m; a timbered house's wall is 0.15-0.6 m.
+- What: a block may have `"thick"` (metres; none: the whole tile, as now, for every other map). The rooms' `P` and `e`
+  get 0.35, the lighthouse's and its light room's 0.6 (a stone tower; 0.6 is the most `tile_check.py` passes). Only the
+  drawing changes: the tile stays solid, the rows, the furniture, the doors and the walks stay as they are, and the
+  wall's face toward the floor stays where it is. The far side comes in.
+- How (rec.), with `k` = thick / 1.05, in tiles:
+  - `build_block` works out the tile's parts from its neighbours and `WallBlock._draw` draws each part's top and two
+    camera-side faces in the one mesh (still one draw call a block):
+    - a tile with floor (or the doorway) on two opposite sides is a partition (the townhouses'): one strip `k` wide
+      down its middle, along the run;
+    - any other tile: a strip `k` wide along each edge whose neighbour is floor, the doorway or a partition (so a
+      partition meets the wall with no gap), and a `k` x `k` square in each corner where only the diagonal
+      neighbour is floor (the ring's corners; the lighthouse's stepped ones). Parts of one tile never overlap.
+  - UVs stay in grid coordinates, as now, so the timbering and the tops run on from block to block and do not shrink;
+    a strip's cut end takes the same side texture. No face is drawn between two parts that touch.
+  - `outside_view.gd` `place()` (T128): the cut in the still follows the walls' new outer edge, `0.5 - k` and
+    `w - 1.5 + k` (and `d`) in place of `-0.5` and `w - 0.5`, or a black band shows where the wall was. The doorway's
+    whole tile stays cut out as well, so its step and marker are not dimmed.
+- Not in this card: the beat of the posts and windows and the pale stone in the wall tops (the Joiner's shots; a new
+  texture, `tiles.md`'s rung 4), the door markers' diamonds (T168), the dungeons' walls.
+- Test: `tile_check.py rooms inn` says `thick PASS`; `interior.gd` and `inside_view.gd` pass, `inside_view.gd` also
+  checking that the cut's corners stand on the walls' outer edge; `run_all.sh` passes; draw calls and texture memory
+  as they were.
+- Images: one sheet, `tools/mockups/t167_draft.png`, from `tools/tests/tile_shots.gd` at 1920×1080: the Chandler's
+  Townhouse (partitions), the Tarred Gull, the lighthouse's storey and its light room, and one room entered by its
+  door with the town round it (`t128_shots.gd`). The Joiner once, then the owner: "Is this wall right?" with thinner
+  and thicker as the other answers.
+- Files: `world.gd` (`WallBlock`, `build_block`), `outside_view.gd` (`place`), `data/maps.gd` (the inn's blocks and the
+  key's comment at the top), `data/interiors.gd` (`build`, `light_room`), `tools/tests/inside_view.gd`,
+  `.claude/rules/tiles.md` (the baseline), `.claude/rules/world.md` (one line).
+
+#### T168 No markers at the entrances
+
+- Status: done 2026-12-21
+- Line: main
+- Model: Sonnet
+- Budget: 30
+- Kind: `final`
+- After: T167
+- Read: .claude/rules/tiles.md, .claude/rules/main.md, .claude/rules/town.md
+- Message: the ring, the floating name and the coloured light gone from every way in, a tap on the door walks in
+
+- Why: the owner (2026-12-21), asked whether the door markers should stay tile diamonds or become a soft glow: "No
+  glow, no hint at entrance."
+- What: a way in or out shows only as what is built there: a door, a cave mouth, the gap in a room's wall. For every
+  portal but the two kinds below, three things go:
+  - the pulsing diamonds on the ground (`main.gd` `draw_fx`'s portal loop);
+  - the floating name (`_draw_overlay`'s portal loop);
+  - the coloured light on its tile (the light pass's portal loop, `stair_light` empty). The lanterns at the doors (T90)
+    are things that hang there: they stay.
+- Kept: a dungeon's stairs between floors (`"stair"`: their steps, light and near name) and the way out that opens when
+  a boss dies (`"needs_clear"`), which has nothing built to show it. The minimap keeps its dots and the dungeon mouths'
+  names: a map is not the entrance.
+- So a door can still be used: a tap on the door itself walks the hero in. Today only the tile in front of it does,
+  and nothing will show that tile. In `_unhandled_input`, after the townsfolk and the monsters, a tap within a door's
+  picture (rec.: a box one tile wide and `DOOR_H` high standing on the portal's up-screen side; the same over a room's
+  doorway and a cave mouth's opening) sets `target` to the portal's tile. Nothing is drawn for it.
+- Not in this card: the tap target's yellow diamond, the boss's warning tiles and the strike flash stay as they are.
+- Test: `interior.gd` also taps the Netmender's door from three tiles away and checks the target is its step, then the
+  room's doorway the same; `playthrough.gd` and `run_all.sh` pass; `tile_check.py` as it was.
+- Images: one sheet, `tools/mockups/t168_draft.png`, at 1920×1080: the plaza with the Tarred Gull's and the warehouse's
+  doors, a room's doorway from inside, the Warrens' mouth, by day and at midnight. If a doorway cannot be told from
+  the wall beside it, say so in the final message: the owner decides, no hint is added.
+- Files: `main.gd` (the portal loops, `_unhandled_input`), `tools/tests/interior.gd`, `.claude/rules/tiles.md` (the
+  baseline), `.claude/rules/main.md` (one line).
+
+#### T128 The town seen from inside
+
+- Status: done 2026-12-21
+- Line: main
+- Model: Sonnet
+- Budget: 45
+- Kind: `final`
+- After: —
+- Read: plan/cards/group_four_ideas.md, .claude/rules/town.md, .claude/rules/world.md
+- Message: the town round a building drawn still and dimmed round its room
+
+- Owner: "When inside a building the external view without animation
+  is shown around the outside with reduced opacity."
+- What: in Saltmere's interiors (the eight rooms of `data/interiors.gd`
+  `LIST` and the Tarred Gull), the town round the building is drawn
+  round the room, still and dimmed, so the hero sees where he is. Today
+  the room floats on black.
+- How (rec.: a still taken at the door): when `check_portal` takes a
+  portal into an interior, hold off `load_map` for one frame and hide
+  the HUD, the hero, and the building's own slices, shadow and lantern
+  (rec.: its walls go, so the room stands in the gap they leave). Wait
+  for `RenderingServer.frame_post_draw`, read the frame
+  (`get_viewport().get_texture().get_image()`, halved: ~2 MB) with the
+  camera's position, then load the room. A new `outside_view.gd` (a
+  Node2D, built in code like `boat.gd`) keeps the still while the map
+  is an interior:
+  - drawn under the room's ground, placed by the footprint's top-left
+    (`LIST`'s `x0`, `y0`; the inn's from `maps.gd`), so the room's walls
+    stand where the building's did;
+  - at `OUTSIDE_ALPHA` 0.4 over black (a tweak in the Dev menu);
+  - lit once only: it was lit when it was taken, so it stays out of the
+    lighting pass's darkness (or that darkness is taken off it).
+
+  Nothing in it moves. Leaving frees it.
+- Not chosen: keeping the town built under the room (`world.gd` holds
+  one map); each house's surroundings rendered offline as PNG slots (a
+  day and a night still for nine rooms: art and memory). A save resumed
+  inside a room (`resume_position`) has no still: rec. black, as today
+  (it is rare).
+- Test: `tools/tests/inside_view.gd` enters a cottage and the inn and
+  checks that the still exists, is placed by the footprint and is freed
+  on leaving; `run_all.sh` passes; draw calls +1 at most.
+- Images: one shot inside the Netmender's Cottage by day.
+- Files: `outside_view.gd` (new), `main.gd` (`check_portal`, a hook),
+  `world.gd` (`load_map_def`, a hook), `data/interiors.gd`,
+  `tools/tests/inside_view.gd`, `tools/tests/run_all.sh`, `CLAUDE.md`.
+- Decided (Gate 14, the owner took the recommended answers): dimmed to 0.4, then by eye; the building's own walls hidden in the still; the lighthouse's light room black.
+
+#### T131 Bones with their own arms
+
+- Status: done 2026-12-21
+- Line: main
+- Model: top model
+- Budget: 70
+- Kind: `final`, an art card ("Art cards"; character sets render here, ~10 min a set)
+- After: —
+- Read: plan/cards/group_four_ideas.md, plan/art.md, .claude/rules/characters.md
+- Message: the Bones' three arms and worn grave goods, DPS within 5%
+
+- Gate 16: renders at `"super": 2` in full colour, as T149 does every set.
+- Owner: "Skeletons need some individuality: sword and shield, axe,
+  greatsword etc. Slightly different hit rates but DPS levelling out.
+  Perhaps some other way of distinguishing them, like a hat, some cuffs.
+  Not fully clothed though."
+- Who: the three users of the `skeleton` set: the Warrens' Restless
+  Bones, the Hollow Deep's Barrow Bones, and (rec.) the Captain's
+  sailors.
+- Arms: `data/monster_types.gd` `ARMS`; a kind's `"arms"` lists which.
+  Each spawn picks one by its tile's seed and keeps it on its dict, so
+  it is the same Bones when its sector is rebuilt or its floor
+  remembered. DPS (mean damage ÷ attack time) stays within 5% of the
+  kind's:
+
+  | Arms | Attack | Damage |
+  |---|---|---|
+  | sword and shield | 1.5 s (the kind's) | ×1.0 |
+  | axe | 1.8 s | ×1.2 |
+  | greatsword, two hands | 2.4 s | ×1.6, a longer tell |
+
+  The greatsword's long wind-up is the one to step away from; the sword
+  is the steady one. Rec.: the shield doesn't block, since a block would
+  break "DPS levelling out".
+- Looks:
+  - the blade from `render_chars.py` `WEAPONS` (T113's swept
+    `blade_mesh`, iron and bronze worn bright at the edges) in the rig's
+    right hand (`attach()`); the shield (wood, a rotted rim) on the left
+    forearm;
+  - at most two worn things each, never a full outfit. The Bones wear
+    grave goods: a dented open helm or a leather cap, iron cuffs, a
+    rotted belt with a rag of cloth. Rec. for the sailors, the sea's: a
+    knotted head-scarf or a rotted tricorn, rusted manacles, a cutlass,
+    a boat hook;
+  - photographed materials, sun-lit (STYLE.md).
+- Clips: the boneman's own (Idle, Run, Attack, Death). In the draft the
+  greatsword swings in his one-handed Attack at 0.6 speed (rec.); a
+  two-handed swing keyed on his rig comes only if the owner or Weatherby
+  sends it back.
+- Memory (texture memory is at WARN, 80 MB). Rec.: layers like the
+  hero's (`hero_look.gd`: a body set with a weapon set drawn over it):
+  the boneman once, and each arms-and-garb as an overlay set (mostly
+  empty, cropped). Whole sets per variant would cost ~4 MB each in
+  VRAM. Only the variants an area spawns load.
+- Draft: the three looks (six with the sailors') beside today's Bones,
+  from the game camera: `tools/mockups/t124_draft*.png`. Then the art
+  check, Weatherby, the owner.
+- Test: a check in `tools/tests/` that each kind's arms hold DPS within
+  5% and that a floor spawns a mix; `run_all.sh` passes; `perf_render.gd`
+  within budget.
+- Files: `tools/render_chars.py`, `tools/pack_sprites.py`,
+  `sprites/skeleton*`, `data/sprites.gd`, `data/monster_types.gd`,
+  `main.gd` (the overlay layer, as the hero's), `crew.gd` (the sailors'
+  arms), `tools/style_ledger.json`, `CLAUDE.md`.
+- Decided (Gate 14, the owner took the recommended answers): the three arms (no fourth); the sailors too; one name a kind, the arms say the rest; the draft's slow greatsword swing first.
+
+#### T130 Press Gang: the crew turn the dead
+
+- Status: done 2026-12-21
+- Line: main
+- Model: Sonnet
+- Budget: 50
+- Kind: (working name) — `sketch` (the monsters' own sprites, tinted: no new art) — after the skills (T123's Binding tree) and T131
+- After: T131
+- Read: plan/cards/group_four_ideas.md, .claude/rules/skills.md
+- Message: with a talent the crew's kills rise as slow, fading turned dead, capped so a gauntlet goes and a floor doesn't
+
+- Owner: "Drowned captain's skeletons with a talent point can turn
+  anything (except elites) to their side at the mob's death. Mobs become
+  zombie versions. Slower and with a sliver of life. This needs to be
+  calibrated so that in a gauntlet it can clear the room like a wave
+  without burning through an entire floor of a dungeon. Health bar
+  changes colour to show new undead lifebar."
+- The talent: `press_gang` (max 1, needs the Captain) in SKILLS.md's
+  Binding tree as T123 builds it (four rows, a fork in row 2). Rec.: row
+  4 becomes a fork, Grasping Deep or Press Gang (a departure from
+  SKILLS.md's one fork a tree, made in SKILLS.md first), and
+  `tools/balance.py` weighs it in the Drowned Lord build before any code,
+  so the nine builds stay fair.
+- The rule: a monster that isn't an elite or a boss, killed by a sailor
+  (the owner's words; rec. the Captain's own kills and the turned's too:
+  the wave), rises where it fell 0.8 s later as a turned one. It is an
+  NPC of kind `turned` in `crew.gd`, run by `update_thrall` like the
+  sailors, in the monster's own set, scale and clips, drained to
+  `TURNED_TINT` (grey-green), out of `fx.rise`'s black water.
+  - Slower: it steps at twice the monster's step time and attacks at
+    1.3x its attack time.
+  - A sliver of life: `turned_hp` is 0.3 of the monster's max HP and
+    drains to nothing over `turned_life` 12 s, so its bar runs down as
+    you watch.
+  - Its blows: `turned_mult` 0.5 of the monster's own damage.
+- The brake (a gauntlet goes, a floor doesn't):
+  - at most `turned_max` 6 are up; a seventh crumbles the oldest;
+  - none strays past `turned_leash` 6 tiles from the Captain: they stop
+    and turn back;
+  - all crumble when the Captain sinks. He lasts 40 s on a 45 s
+    cooldown, so the wave can't outlast him, and he has to be walked to
+    the room;
+  - elites (the gauntlet's guardian), bosses and the crew never turn.
+- What it doesn't change: the monster's loot and XP come at its first
+  death, as now; the turned one drops nothing and gives nothing. Its
+  respawn and T70's floor memory run from that first death. The turned
+  don't count as sailors for Grasping Deep.
+- The bar: a turned one's HP bar is drawn in `TURNED_BAR` (rec. the
+  crew's sea-green, Color(0.45, 0.8, 0.72), clear of the hero's green
+  and the monsters' red), with its name in the same colour; a tweak in
+  the Dev menu.
+- Calibration: `tools/tests/classes.gd` "PASS press gang", in T70's
+  `gym_floor2` gauntlet. The Captain, called at the room's edge with
+  five sailors up:
+  - clears the gauntlet (all but its guardian) within his 40 s;
+  - touches no monster farther than 16 tiles from `>`;
+  - never has a turned one more than 6 tiles from him;
+  - leaves none of them standing once he sinks;
+  - and the floor's respawn timers run from the first deaths.
+
+  The numbers above move until the test passes; after that the owner
+  tunes them by eye (Tweaks).
+- Images: one shot of a wave mid-gauntlet.
+- Files: `crew.gd`, `data/talents.gd`, `main.gd` (the kill hook, the
+  bar's colour), `fx.gd` (a crumble, if `sink` won't do),
+  `tools/tests/classes.gd`, `CLAUDE.md`.
+- Decided (Gate 14, the owner took the recommended answers): the turned's own kills turn too (the wave; the cap and the leash bound it); they last 12 s; the bar sea-green; the name Press Gang.
+
+#### T129a The trade road and who walks it
+
+- Status: done 2026-12-22
+- Line: main
+- Model: Sonnet
+- Budget: 45
+- Kind: `sketch`
+- After: —
+- Read: plan/cards/group_four_ideas.md, plan/places.md, .claude/rules/town.md, .claude/rules/world.md
+- Message: traders between the warehouse and the rockfall pass, two sentries on patrol to the gibbet
+
+- Owner (the three cards, T129a–c): "Some kind of trade route, not too busy, going from the fishing
+  village towards an exit on the map. Guards patrol infrequently. A
+  barracks at the edge of the town that heroes can't enter without
+  permission. Barracks to be in its own fenced-off area abutting the
+  town."
+- The fence: Gate 14 moved it into v0.1 (owner), though it adds a
+  building kind, a compound beside a town that passed at Gate 13d, and
+  people walking the province.
+- (2026-12-21: T166 moved the province onto `tools/province_base.py`'s base: the route is its valley road up the
+  Salt to the pass (131, 3), the gibbet at the crossroads (162, 121); read the tiles from its `SITES`, not below.)
+- The way out (rec.): the Rockfall pass (128, 10). It is the
+  province's one way out already drawn, on the full map too, and
+  today's roads reach it (`gen_world.py` `ROADS`: the road north, the
+  Hollow track, the track to the rockfall). The fall is cleared to a
+  cart-wide gap between the fallen stones, with the map's edge past it
+  (where v0.2 joins the next zone). The other way out: the coast road
+  east (`town.py` `EAST_ROAD`) on to the province's east edge, the
+  start of v0.2's coastal road; it needs a new road through the east's
+  sea cliffs.
+- The route: a waypoint list (`data/routes.gd`, new, written by
+  `gen_world.py` from `ROADS`) from the market out of the north-east
+  gate to the pass, ~280 tiles.
+- Traders: two at a time, a pedlar and a carrier: townsfolk figures
+  recoloured, with Odric's pack, like the boatman (no new art). A pair
+  sets off every `TRADE_EVERY` 240 s, one way or the other, at a
+  walking pace. They come out of the Harbour Warehouse's door and fade
+  at the pass. Monsters let them be (scenery, like the villagers; no
+  escort quest). A tap gives a line.
+- Patrols: two sentries leave the barracks every `PATROL_EVERY` 360 s,
+  walk the road out to the crossroads gibbet (164, 114) and back, and
+  kill monsters within 3 tiles of the road the way the gate sentries
+  do (`update_npcs`). NPCs are map-wide; far from the hero they walk
+  on along their list without drawing (`AI_SLEEP`), and a monster in
+  an unbuilt sector isn't there, so they only fight near the hero.
+- Test: `tools/tests/trade_road.gd`: a trader runs the route end to
+  end, a patrol leaves and comes back, and a monster by the road dies
+  to a passing patrol.
+- Decided (Gate 14, the owner took the recommended answers): in v0.1 (the owner, against the rec.: all three cards); the way out the Rockfall pass; the barracks outside the north-east gate; leave is for the guard captain's bounties on the road's monsters, so T129c brings in Later's "bring me N" quests for them (its budget 45); traders every 4 min, patrols every 6, then by eye.
+
+#### T129b The barracks and its yard
+
+- Status: done 2026-12-22
+- Line: main
+- Model: top model
+- Budget: 80
+- Kind: `final`, an art card ("Art cards": the Surveyor, then Weatherby)
+- After: T129a
+- Read: plan/cards/group_four_ideas.md, plan/art.md, plan/places.md, .claude/rules/town.md, .claude/rules/world.md, .claude/rules/rock_kit.md, .claude/rules/characters.md
+- Message: a fenced yard outside the north-east gate, its long timber hall and drill yard, the patrol leaving from it in the sentry's own walk
+
+- Owner and what was decided: `T129a.md`.
+- Where (rec.): outside the north-east gate, against the rampart's
+  outside west of the road north, so the patrols set out on the road
+  inland and the yard abuts the town; about 14 × 10 tiles.
+- Inside its fence: the fence is the rampart's own stakes and rails
+  (`render_rocks.py` `RAMPART`), with one gate (a `rampart_gate_*`
+  piece) and a sentry at it. The barracks is a new kit piece
+  (`render_buildings.py` `KIT`: a long timber hall, `board_roof` like
+  the work buildings, daub between dark timbers: one look). Round it,
+  a drill yard with a pell and a weapons rack (`render_props3d.py`)
+  and a trough.
+- Files: `tools/town.py`, `tools/gen_world.py`; `town_view.gd` and
+  `rocks.gd` extended.
+- What T129a found and left for this card:
+  - The sentry's set has no walk (`Idle` and `Attack` only), so the patrol walks as a townsman in steel blue
+    (`trade_road.gd` `STAND_IN`). Render the sentry's `Run` (`render_chars.py`, the townsfolk's walk clip, all eight
+    directions): `dress` uses it as soon as it is in `sprites/sentry`, no code to change.
+  - Odric's pack is modelled only on the merchant's set, which has no walk either: the pedlar and the carrier go
+    without. Render the townsfolk's `Idle` and `Run` with `gear_pack` for them, or the pack alone as an overlay as T131
+    did the Bones' arms. If the budget runs short, the two walks come last.
+  - The patrol falls in at the gate, `data/routes.gd` `POSTS` (148, 196) and (152, 193), written by `gen_world.py`
+    (`POSTS`, `MUSTER`): move the posts to the yard's gate, and `PATROL` starts from there.
+  - The site: the road between the north gates runs along the rampart's outside there (y 195-197, x 110-145), a crag
+    block stood at (138, 188) and one at (144, 190) (both out since 2026-12-22, the seam sweep's fixes), and three spawn lists reach over it ((131, 189), (133, 188),
+    (135, 185), r 6 each): the yard stands off that road or the road goes round it, and the lists move off, as they
+    do from the gates (`gen_world.py`, T92's loop).
+
+#### T129c Leave to enter
+
+- Status: done 2026-12-22
+- Line: main
+- Model: Sonnet
+- Budget: 45
+- Kind: `sketch`
+- After: T129b
+- Read: plan/cards/group_four_ideas.md, .claude/rules/town.md, .claude/rules/main.md
+- Message: the yard's gate shut to the hero until the guard captain gives leave, his bounties on the road's monsters
+
+- Owner and what was decided: `T129a.md` (leave is for the guard captain's bounties on the road's monsters, so this card brings in
+  Later's "bring me N" quests for them).
+- Until the hero has leave, the yard's gate refuses him: its tile is
+  blocked for him only, and the sentry says "No one passes without the
+  Captain's leave."
+- Leave comes with (rec.) the end of the Warrens' quest chain.
+- Inside stands the guard's captain, a new NPC in the sentry's set;
+  what he offers is an open point.
+
+#### T159 The power aura: a rim of the power colour on the hero
+
+- Status: done 2026-12-21
+- Line: main
+- Model: Sonnet
+- Budget: 35
+- Kind: `final`: a shader on the hero's own frame and today's strips, no new art (the trails behind him are T160)
+- After: —
+- Read: .claude/rules/fx.md, .claude/rules/skills.md
+- Message: while the power move is ready, a faint rim of his class's power colour breathes round the hero's outline, with Fury's flicker, Cinders' rising embers or Tithe's brine
+
+- Owner, 2026-12-18: "create an aura around a hero that had a power ability ready to use. Wizard - burned footsteps
+  behind. Sellsword - red lightning arcing out the the floor where hero has been. Salt binder - some combination of
+  the above that suits the ability and colour scheme. Some kind of aura that is subtle but visible on the character
+  itself." This card is the last sentence (the aura on him); T160 is the trail behind him.
+- **Today:** five kills give five stacks (`abilities.power`, the class's `power_max`); the HUD's big ring lights a
+  rune a stack (T46); the next cast of the marked ability (`skills.marked_id()`) is the power move, which spends
+  them (`main.use_ability`). After `POWER_HOLD` (8 s) with no kill a stack is lost, then one every `POWER_FADE` (2 s)
+  (`abilities.gd`). Nothing on the hero says the power move is ready: the player must look at the HUD.
+- **Ready** is `abilities.power >= power_max` with a marked ability, the hero alive. It ends when the power move is
+  cast, a stack is lost, he dies or a map loads (`abilities.reset`, `load_map`).
+- **What it must read as:** the power is in him and wants out. Subtle: his armour and face read as before; you see
+  it on the second look, and you see it go out when you spend it. In the class's power colour (EFFECTS.md section 6,
+  `fx.gd` `POWER`: `fury` crimson, `cinders` gold with blue at its faint edges, `tithe` deep blue), so the player
+  learns the colour before the move shows it.
+- **On him** (`fx.gd`, from `tick`): a ghost of his frame in `glow`, copied every tick as `stone_ghost` is
+  (`HERO_LOOK`), sorted just after him, with a new shader `AURA_CODE` beside `ICE_CODE`: a thin rim inside his
+  outline (about 2 screen px; the sets are 2x, T149, so about 4 texels) and a fainter halo just outside it (about
+  4 px), from the alpha of a few neighbouring texels (vec4 taps: no local arrays, CLAUDE.md's ANGLE gotcha), never
+  filling his body. Its colour through the class's ramp (`addm()` with `power` set while it is made, as `make_buff`
+  does), alpha breathing between about 0.25 and 0.45 over 1.6 s. The class's own motion, from `NOISE` in the shader
+  and today's strips (no new render):
+  - **Fury** (Sellsword): the rim steady, with a quick irregular flicker like a live current; now and then (about
+    every 1.2 s) a short crimson crackle (`fx_arc`, small, `strip_flicker`) runs a few px along his blade arm;
+  - **Cinders** (Ashcaller): the rim licks upward (the noise scrolled up), its faint edge blue as a gas flame (the
+    ramp does it); one or two embers a second rise off his shoulders (`spray`, `spark`, the cinders ramp);
+  - **Tithe** (Saltbinder): the rim swells slowly as a tide (the noise drifting down), a fine glitter of salt light
+    in it (sparse bright texels); now and then a drop of brine falls from his hand (`fx_drop`, as Brine Mend's).
+- **The moments:** the fifth stack lights it with one flare (the rim at about 1.0 for 0.3 s, then settling) and a
+  small `flash` at his feet in the power colour; the last 1.5 s before a stack is lost (`power_idle` past
+  `POWER_HOLD - 1.5`) it flickers and dims as the buff sigils do when they run out; the power move puts it out in
+  0.15 s (the cast's own flash takes over). A faint light at his feet in the ramp's light colour while it lasts
+  (`add_lights`; radius about 90 px, weak), so it reads on a dark floor.
+- **Hidden** when he is: Cinder Step's ash (`self_modulate.a` 0), the Captain's pool (sinking and rising), dead.
+  It never shows on another actor (the crew, monsters).
+- **Phone:** one ghost, one light, a few particles: about 2 draw calls; no new texture (`arc`, `spark` and `drop`
+  load on first use as today).
+- **Words:** EFFECTS.md section 4's ladder, a row "4b Ready (5 stacks held)": the rim and its motion, why (the
+  owner's words); section 6 a line; `.claude/rules/fx.md` one line (`AURA_CODE`, the ready state).
+- **Test** (`tools/tests/power.gd`): for each class, at four stacks no aura; at five the aura ghost exists and wears
+  the class's ramp; the power move cast, it is gone within 0.3 s; a stack lost, gone; `load_map`, gone; hidden
+  while `self_modulate.a` is 0; all tests pass.
+- **Images:** one sheet, `tools/mockups/t159_aura.png`: each class ready in the Warrens' cavern at 1920×1080,
+  cropped 1:1 round the hero, beside the same hero at four stacks; viewed once.
+- **Files:** `fx.gd` (`AURA_CODE`, the ready aura from `tick`, `add_lights`), `main.gd` (a hook where the fifth
+  stack lands and where the power move spends it, if `fx.tick` can't read them), `EFFECTS.md`,
+  `tools/tests/power.gd`, `tools/mockups/t159_aura.png`, `.claude/rules/fx.md`.
+
+#### T160 The power trails: burnt steps, crimson lightning, brine and salt
+
+- Status: done 2026-12-22
+- Line: main
+- Model: top model
+- Budget: 85
+- Kind: `final`, an art card (effects: `render_fx.py`)
+- After: T159
+- Read: plan/art.md, .claude/rules/fx.md
+- Message: while the power move is ready the hero leaves a trail as he walks: the Ashcaller burning footprints, the Sellsword crimson lightning striking the floor where he stepped, the Saltbinder brine prints crusting to salt, threaded with deep-blue light
+
+- Owner, 2026-12-18 (T159 has it in full): "Wizard - burned footsteps behind. Sellsword - red lightning arcing out
+  the the floor where hero has been. Salt binder - some combination of the above that suits the ability and colour
+  scheme." T159 made the ready state (`abilities.power >= power_max`, a marked ability) and the aura on him; this
+  card is what he leaves behind while it lasts.
+- **The trail's rules (all three):** laid only while he walks with the power ready, about one mark a tile (a step
+  is `STEP_TIME`, 0.18 s), the feet alternating a few px either side of his path, each turned to his direction of
+  travel on the floor (`flat`, `top_angle`); none while he stands; none across a jump (Cinder Step, the Captain's
+  pool: a move of more than 1.5 tiles starts a new trail). When the aura goes out (the power move, a stack lost,
+  death) no new marks, and those laid fade out as they would (never cut). `load_map` clears them. Light parts wear
+  the class's ramp (`addm()`, `power` set while they are made, as T159's aura); physical parts (soot, brine, salt)
+  stay sun-lit, as `fx_burnt` and `fx_salt_ring` are. At most 10 prints and 3 arcs live.
+- **Ashcaller: burned footsteps.** As each foot lifts, its print burns into the floor: ember-bright in the cinders
+  ramp (a white-gold heart), cooling over about 1.6 s (as its light dims the ramp turns its edge blue, then it goes
+  out), a thread of smoke rising off it (`smoke_puff`, small), leaving a charred print on `ground` that fades over
+  about 3 s more. The trail reads as a line of hot steps behind him, brightest at his heels.
+- **Sellsword: crimson lightning to the floor where he has been.** About every 2 tiles a short crimson fork leaps
+  from his heels back down to the floor 1 to 1.5 tiles behind him, where he stepped (`fx_arc`, drawn as `shock`
+  draws it, through the fury ramp: the arc itself is no new strip), and strikes a hairline crack of crimson light
+  into the floor there with a pinch of sparks; between the last two strike points a low arc crawls along the floor
+  for about 0.2 s, so the last ~2 tiles of his path crackle. Each crack lasts about 0.8 s. No prints: the lightning
+  is his trail.
+- **Saltbinder: the two together, in brine and salt** (the Ashcaller's prints, the Sellsword's light running over
+  the floor where he has been, in Tithe's colours: the drowned's brine, Salt Charm's salt, the deep-blue power
+  colour, the salt-white core). Each step leaves a print of brine soaking dark into the floor, which dries to a crust
+  of white salt round its rim over about 2 s; while a print is wet, a thread of deep-blue light runs through the
+  brine from it to the next (the Sellsword's arc made slow and low: `fx_arc` through the tithe ramp, dim, lying
+  along the floor, flickering every ~0.25 s, not lightning's 0.05), the oldest thread fading first, so the trail
+  reads as a chain of cold light behind him; now and then a drop falls from his hand into the newest print and
+  rings out (`fx_drop`, a small ripple). It should sit beside T157's Catherine wheel of salt as the same salt.
+- **Real size:** a boot print is about 0.3 m, about 14 px long on screen (88 px = 1.83 m): it reads by its light
+  and its repeats, not its shape. The target shows it at 1:1 and at 1.5x; the owner picks.
+- **Rendered** (`render_fx.py`, never painted: "Effects", `fx.md`), in a new table beside `NEW` and `STATUS`:
+  `fx_print_burnt` (a boot print scorched into stone and earth, from above: row 0 the charred print, physical:
+  soot, ash, a charred rim, 3 variants; row 1 its embers as light, the same 3) and `fx_print_wet` (row 0 the brine
+  print drying to a salt crust, 4 frames, physical: a dark damp print with a wet sheen, then white grains on its rim;
+  row 1 a glint of deep light in the wet). The Sellsword's crack: `fx_cracks`' glow frame drawn small, or a third
+  strip if the target shows it reads wrong at that size; the Saltbinder's thread likewise (`fx_brine_thread`, a seam
+  of cold light in water, 4 frames) if `fx_arc` reads as lightning rather than brine. Their slots in `fx.gd`
+  `TEX_PATH`, loaded on first use; `fx/CREDITS.md`. Effect strips take seconds to minutes: here.
+- **`fx.gd`:** `tick_trail` from `tick` (the last mark's point, the foot, the jump check), `print_burnt`,
+  `print_wet` and `floor_arc` (from `shock`'s way); the drop from `brine_drop`'s.
+- **Target first** ("Art cards", `plan/art.md`): `tools/mockups/t160_target.png`: the prints as grey shape renders
+  (8 samples) at 1:1 and 1.5x on the Warrens' floor beside the hero; the Sellsword's arc and crack from today's
+  `fx_arc` and `fx_cracks`; each class's trail composited 4 tiles behind a walking hero with T159's aura; beside
+  `tools/mockups/effects_power_colours.png`; the line "Ashcaller: burning footprints that cool and char;
+  Sellsword: crimson lightning striking the floor where he stepped; Saltbinder: brine prints crusting to salt,
+  threaded with deep-blue light". Tap questions: "Is this the target?" and "Prints at real size or 1.5x?"
+- **Draft** (`RENDER_DRAFT=1`): each class with the power ready, walked 4 tiles across the Warrens' cavern and
+  across Saltmere's street at night, shot mid-walk at 1920×1080 and cropped 1:1 round the trail, the prints'
+  variants side by side as the walk lays them: `tools/mockups/t160_draft.png`. The art check, Weatherby, then the
+  owner ("Art cards": at most three rounds before the owner's word). Then the full strips once at 32 samples.
+- **`EFFECTS.md`:** section 4's row 4b (T159's) gains the trails; section 5c, each class's trail and why (the
+  owner's words); section 10's comparison log, one line.
+- **Test** (`tools/tests/power.gd`): for each class, ready and walked 6 tiles: marks laid (about one a tile, at most
+  10 prints and 3 arcs live), the light parts wear the class's ramp and the physical parts none; standing 2 s lays
+  none; at four stacks none; Cinder Step lays none across its jump; the power move cast, no new marks and the old
+  gone within 3 s; `load_map` clears them; all tests pass. The Quartermaster: the new strips load only when that
+  class's power is ready (`tx(id)`), so no map's texture memory grows; draw calls about 4 more while walking; its
+  line in the Log row.
+- **Images:** the draft is the one look; the final check, one sheet of the three trails mid-walk, viewed once.
+- **Files:** `tools/render_fx.py`, `fx/` (`fx_print_burnt`, `fx_print_wet`, a third strip if the target needs it,
+  `CREDITS.md`), `fx.gd` (`TEX_PATH`, the trail), `EFFECTS.md`, `tools/tests/power.gd`, `tools/mockups/t160_*.png`,
+  `.claude/rules/fx.md`.
+
+#### T169 Continue, doors and salts
+
+- Status: done 2026-12-22
+- Line: main
+- Model: top model
+- Budget: 55
+- Kind: `sketch` (fixes: nothing new on screen)
+- After: —
+- Read: plan/cards/group_bug_hunt.md, plan/bug_hunt.md, .claude/rules/main.md, .claude/rules/dungeons.md, .claude/rules/tests.md
+- Message: Continue puts you back where you left off, no salt or door strands you or eats your loot, a new hero starts with their own ring
+
+- Why: the bug hunt's worst (`plan/bug_hunt.md` 1.1-1.4, 1.8, 1.9, 1.11, 3.2): progress lost, loot lost, a hero trapped.
+- What, in this order (1.2 before 1.1: today 1.1's fault is what frees a hero 1.2 trapped):
+  - **1.2 Drifting Salt** (`drift_tile`): only a tile with a path to the plaza (`S`).
+  - **1.1 Continue.** Both saves behind the start screen write the plaza over the saved place: the map load's (`world.gd`
+    `load_map`) and Begin's (`start_screen.gd` `begin`). Rec.: while the start screen is up, `inv.where` gives back the
+    place that was loaded, so one line covers both. Then `resume_position` takes him to: Saltmere, the saved tile if it has
+    a path to the plaza, else `S`; a dungeon's first floor, `S`, never `<` (it leads straight out); a lower floor or a boss
+    chamber, its `u`. A new hero starts on the plaza as today.
+  - **1.8 Daylight Salt:** every floor and both chambers get their dungeon's `"mouth"` (`tools/gen_dungeon.py`'s specs;
+    `data/maps.gd` for `warrens_den` and `hollow_chamber`).
+  - **1.11 The empty landmark rooms:** the Foxes' Hearth's `c` and the Bone Hall's `g` become letters their floors know
+    (`gen_dungeon.py`), of the pack that floor has. Run it once for this and 1.8: `data/dungeons.gd`'s diff is those letters
+    and the `"mouth"` lines, nothing else; if any more changes, stop and log it.
+  - **1.4 Doors after a fight** (`check_portal`): a door he did not choose does not take him. Rec.: a kill, a blink, a rush
+    or an exit opening under him leaves the door shut until he taps it or steps off and on again. A tap on a door or
+    a stair works as today, and so does a test or the bot that sets `target` to its tile.
+  - **1.4 and 3.2 Loot** (`drop_spots`): never on a door's tile, nor on a tile with no path from the hero's.
+  - **1.9 The view left behind:** loading a map, the boat landing and Shoulder Rush each stop the step under way (T158's
+    lines in `tick_salt` and `step_to`, made one small function they all call).
+  - **1.3 A new hero's ring:** Begin rebuilds the rings and fills health and mana for the class chosen.
+- Test: `supply.gd` (1.1 through a real save, load and Begin for Saltmere, the Upper Runs, the Deep Runs and the den; 1.2 with the
+  pocket at 245:28 offered; 1.8 on a lower floor; 1.9 read on the run), `floors.gd` (1.4, 3.2 at 95:139, and that no floor's
+  row holds a letter nothing explains), `start_screen.gd` (1.3, all three classes); `playthrough.gd` (`PASS descent`) and
+  `run_all.sh` pass.
+- Files: `main.gd`, `world.gd` (`load_map`), `start_screen.gd`, `boat.gd`, `inventory.gd` (only if the save needs it),
+  `tools/gen_dungeon.py`, `data/dungeons.gd`, `data/maps.gd` (the two chambers), `tools/tests/supply.gd`, `tools/tests/floors.gd`,
+  `tools/tests/start_screen.gd`, `plan/bug_hunt.md`, one line in `.claude/rules/main.md`.
+
+#### T170 Loot, quests and fights that keep their word
+
+- Status: done 2026-12-22
+- Line: main
+- Model: Sonnet
+- Budget: 55
+- Kind: `sketch` (fixes: nothing new on screen)
+- After: T169
+- Read: plan/cards/group_bug_hunt.md, plan/bug_hunt.md, .claude/rules/main.md, .claude/rules/skills.md, .claude/rules/tests.md
+- Message: the lower floors' monsters drop loot, floors remember their dead, a quest's item is never lost, Cinder Step gets you away
+
+- Why: the bug hunt's severity 2 in the fights, the loot and the quests (`plan/bug_hunt.md` 1.6, 2.1, 2.2, 2.4, 3.1, 3.3-3.5).
+- What:
+  - **3.1 Loot for T138's five kinds** (`data/items.gd` `LOOT`), by the floors they live on:
+    - `gnawer`: gold 0.8 [12, 26]; `cinder_gnawer`: gold 0.8 [16, 32]; both with `ashen`'s potion, `one_of` and stone rows
+      (so an elite's extra is magic, as an Ashen Fox's, not always a rare);
+    - `chitter`: gold 0.9 [40, 60]; `crawler`: 0.9 [45, 65]; `grubber`: 0.9 [50, 70]; all three with `barrow`'s stone rows.
+    - The numbers may move to keep `economy.gd`'s targets; log what moved.
+  - **1.6 Floors that remember** (`remember_floor`): the monsters put aside with their sectors are remembered too.
+  - **3.3 A quest's item with a full bag:** Complete Quest is refused with "Your bag is full" and the quest stays open.
+  - **3.5 Banners:** one waits for the other instead of replacing it, so "Quest complete" shows after a map's name or "has
+    fallen!". A line too long for the screen breaks into two.
+  - **2.1 Cinder Step and Rekindle:** he lets go of the foe he had tapped and the swing begun (as the Captain's pool, T152).
+  - **2.2 Old Ember's den and Vael's chamber:** `"leash": 18`, as every floor has.
+  - **2.4 The sailors' leap:** the crew are handed the monster a spell struck, tapped or not (`crew.gd` `leap_at`).
+  - **3.4 The stone picker** (`talent_ui.gd`): only the stones that socket takes, dearest first.
+- Test: `economy.gd` (every kind in a floor's spawns has a `LOOT` row; its targets on the lower floors too), `floors.gd` (1.6 on a
+  generated floor, from `S` to `>` and back; 2.2 at the den's x = 32), `classes.gd` (2.1 a second after the step; 2.4 untapped),
+  `stones.gd` (3.4 through the panel), `yard_leave.gd`, which hands quests in (3.3, 3.5); `run_all.sh` passes.
+- Files: `data/items.gd`, `data/maps.gd` (the two chambers), `main.gd`, `crew.gd`, `quest_ui.gd` or where Complete Quest is
+  handled, `talent_ui.gd`, the tests above, `plan/bug_hunt.md`, one line in `.claude/rules/main.md`.
+
+#### T171 Houses you can't walk through
+
+- Status: done 2026-12-22
+- Line: main
+- Model: Sonnet
+- Budget: 25
+- Kind: `sketch` (a fix: nothing new on screen)
+- After: T170
+- Read: plan/cards/group_bug_hunt.md, plan/bug_hunt.md, .claude/rules/world.md, .claude/rules/town.md, .claude/rules/tests.md
+- Message: Saltmere's houses are solid, and the foxes come out of the sea cliff
+
+- Why: found at T168: the hero can path into a cottage. Only a `"buildings"` character that also stands in `"blocks"` is made solid
+  (`world.gd` `load_map`, pass 1); the cottages, townhouses, warehouse and smithy (`N V X x B w O`, 474 tiles) are not. And
+  `plan/bug_hunt.md` 2.10: a fox pack stands inside the cliff.
+- What:
+  - **The houses:** in pass 1 a tile of a `"buildings"` character is solid whether or not it is in `"blocks"`, and takes its
+    neighbours' ground as today. Not by adding `"blocks"` rows: they would change the baked wall atlas (`data/baked.gd`).
+  - Every door's step stays walkable and tapping a door still walks in (T168); `portal_at`'s note about tiles "not all solid" goes.
+  - Whoever stood or walked in a house's tiles (townsfolk, the pedlar and carrier, a save) stands beside it instead.
+  - **2.10 The packs:** the spawn lists choose their tiles after `place_rocks`, the same seed. Other lists may shift a tile or two:
+    that is fine.
+- Test: `interior.gd` (no tile of any building is walkable; every door in Saltmere is reached from the plaza and walks in),
+  `spawns.gd` (no listed monster of Saltmere's own lists stands on a solid tile), `trade_road.gd`, `town_view.gd`, `playthrough.gd` and
+  `run_all.sh` pass.
+- Files: `world.gd` (`load_map`), `main.gd` (`portal_at`), `tools/tests/interior.gd`, `tools/tests/spawns.gd`, `plan/bug_hunt.md`, one
+  line in `.claude/rules/world.md`.
+
+#### The land's heights (owner, 2026-12-21: brought forward from v0.2)
+
+What every card of this group shares.
+
+Owner, 2026-12-21, on the Geographer's fixes waiting behind the heights: "Bring the 3d task next. It risks
+having to re-do all the other stuff." So the land's heights and the coast they bring (Later's "Heights and a
+north-Cornish coast", owner requests of 2026-12-04, parked for v0.2 at Gates 13d and 16b) go before every open
+card, T104b's beach and the four ideas' trade road included: what is laid on the land after them is laid once.
+
+- **What is there.** `elevation.gd` lifts a map with `"heights"` (two characters a tile, centimetres): every
+  position by the height under it, each ground and water corner, shaded by its slope; a tap looks through the
+  heights. Its test maps, Dev menu → Go: `gym_hills` (the land's own heights: sea cliffs, a cove, a valley, a moor
+  25-35 m up), `gym_cove` (the coast from the rock kit alone), `gym_blend` (the two together, every rendered piece
+  on a flat pad: its footprint and a tile round it at one height), `gym_slope` (T147). The rules it needs: tiles
+  beside the sea at 0 m (the water mesh is flat there) and no rise toward +x or +y steeper than `CAP_M` (0.6 m a
+  tile), or a slope facing away from the camera folds over the ground behind it. A rise toward -x or -y (a face
+  toward the camera) has no cap. So a sea cliff is the rock kit's tall shore faces at the water with the land
+  rising behind them (gym_blend's way), never the ground itself.
+- **What stays.** The town (passed at Gate 13d) stays flat on its stamp, its buildings rendered for flat ground;
+  the dungeons stay flat (Gate 16b: their falls are v0.2, T154); A* and what is walkable do not change with
+  height; the routes the Surveyor passed still read.
+- **Memory.** Heights are a string in the rows' file and a mesh's corners: 0 MB. No new ground photo (Saltmere
+  holds all 12 of `SPLAT_MAX`; the Geographer's ladder, `world.md`). A new rock piece only where the kit has none,
+  through Weatherby; the Quartermaster's numbers recorded at each card's end as usual.
+- **Reviewers.** Each draft of land goes to the Surveyor (layout from the camera) and the Geographer (could it
+  exist: `tools/geo_check.py`, the agent `geographer`) before the owner; art to Weatherby. Once each, as
+  `plan/art.md` says.
+- **The land first** (owner, 2026-12-21: "Lets work out a good base to put all of our set pieces on rather than retrofit
+  upgrades into a grid like map"): T166 rebuilds Saltmere on `tools/province_base.py`'s base (one valley between the
+  Downs and Ember's heath, every river from a real source, the set pieces on sites the land gives them) and writes its
+  heights; T162 (heights on the banded land) is folded into it and HELD.
+- **Parked still (v0.2):** Ember's heath as tin-mining country (engine houses, spoil, adits: new building
+  kinds), the dungeons' falls.
+
+#### The river valley and the mill (owner request, 2026-12-04)
+
+What every card of this group shares (moved from PLAN.md's queue on 2026-12-17).
+
+Owner: "I would like to add a tiled roof mill further up a river valley,
+the river could change path to be closer to the town if needed but the
+mill should be about 30 seconds walk up stream from the town." Asked with
+`tools/mockups/mill_plan.png` (two ways, both moving the river's last
+stretch past the east gate: A, the mill in the river meadows, 30 s up the
+river path but 14 s by the road north; B, up a new glen through the
+scarp, ~28 s by any way): "Im happy for anything beyond the town to be
+completely changed to accommodate this. The green area around the town
+can be expanded if necessary." Roof: "Clay pantiles". When: "After Gate
+13d" (the re-render cards first); Gate 13d (owner): the abilities and
+the dungeons first, so after Gate 14; 2026-12-10 (owner): the skills
+(T121–T127) first, so after Gate 15; Gate 14 (owner): the dungeons rebuilt
+(T132–T138) first, so after Gate 16; Gate 16 (owner, "Dungeons first"): the
+dungeons' character (T142–T147) first, so after Gate 16b, with T151 before
+it. What the map holds today (measured on
+`data/world_saltmere.gd`, 8 directions, 0.18 s a tile): the river is
+9-19 s from the gates and meets the sea at x 220, 50 tiles east of the
+town; the road north reaches the river meadows in ~60 tiles, so no point
+in them is 30 s away; the Warrens' mouth is 163 tiles (29 s).
+
+#### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
+
+What every card of this group shares (moved from PLAN.md's queue on 2026-12-17).
+
+Owner (2026-12-10): "Three cards to be further discussed and placed in
+order to be decided" (four came). At Gate 14:
+- The owner brought all four into v0.1 and took every recommended answer
+  ("Decided" on each card).
+- They were renumbered T128–T131: two sessions had both used T121–T124,
+  and the skills cards keep those numbers.
+- They come after the river valley and the mill, in this order:
+  1. **T128**: small, stands alone, no new art.
+  2. **T131**: the Bones' arms, so a turned Bones keeps its blade.
+  3. **T130**: needs T123's Binding tree, the real gauntlets (T72–T73,
+     T133) and T131.
+  4. **T129** (three cards: T129a the road and its walkers, T129b the barracks, T129c leave to enter): last, since it reopens the town's edge and the province
+     after the valley.
+
+#### The bug hunt's fixes (owner, 2026-12-22: Gate 17 waits, other cards first)
+
+What every card of this group shares.
+
+Owner, 2026-12-22: "I dont have time for a play through right now. Lets leave gate 17 for a couple of hours and bring
+some other cards forward." The bugs of `plan/bug_hunt.md` come first: none needs a draft or a word from the owner, and the
+gate's play notes then go to the game, not to faults already known.
+
+- **Read** in `plan/bug_hunt.md` only the entries your card names. Its line numbers are from `ef02dad`: find the function
+  by name.
+- **Play it before you fix it.** Every bug there was found by reading, never seen. For each, write its check into the test
+  the card names and see it fail on the old code, then fix it. A bug whose check passes on the old code is not fixed: say so
+  in its entry and go on.
+- **The same failure twice** stops that bug, not the card: leave it out, one Parking lot line, go on with the next.
+- **When fixed**, its heading in `plan/bug_hunt.md` ends "Fixed <date>, <card>".
+- **No numbers of the fights or the look change** beyond what a card gives. No images: nothing here has a new look.
+- **Not in these cards, the owner's choice at Gate 17:** 1.5 (another class's plaque on a saved hero), 1.7 (dungeon monsters
+  coming back while you stay), 2.3 (what Cinder Step's power move does). The rest of severity 3 waits for the gate too.
+
 ## Log (archived rows)
 
 | Date | Task | Status | Tool calls | CI | Notes |
@@ -6741,3 +8082,32 @@ session, each branch from `main`. Their pull requests meet in three files:
 | 2026-12-17 | T150b The Ashcaller at 2x | DONE | ~40 of 35 | CI not yet read | Sonnet; side card. render_chars.py: TWO_X_ASHCALLER (hero_ashcaller_* 8, figure_ashcaller_* 2) get super 2, GROUPS t150b; rendered here at 32 samples, 10 sets ~2.4 h, packed; art check 0 out of range, ledger 10 PASS (T150a's yes holds, no draft); no Godot tests or web build size run here (the card merged last checks all three classes against 132 MB). |
 | 2026-12-17 | T150c The Saltbinder at 2x | DONE | ~38 of 35 | CI not yet read; tests not run here (no Godot) | Sonnet; side card. render_chars.py: TWO_X_SALTBINDER (hero_saltbinder_* 8, figure_saltbinder_* 2) get super 2, GROUPS t150c. No draft of its own (T150a's yes holds); 10 sets rendered here at 16 samples (~10 min a hero set, ~1.7 h), packed full colour, art check 0 out of range, ledger 10 PASS; one comparison viewed (frames match 1x size, long sleeves from T150a). Web build size not measured here: sprites/ grew by the 10 sets; the merge check of all three classes against 132 MB is CI's. |
 | 2026-12-17 | T144 Set pieces in the Hollow Deep | DONE | ~185 of 90 | CI run 561 green | Hollow Deep set pieces rendered and placed (8 lintels and 8 grave-slab runs on the Barrow Passage, 7 bone-niche walls in the Ossuary, 10 reworked coffins in the Drowned Crypts, 14 columns, 4 fallen and 6 drowned pews in the Sunken Nave, lips on every Hollow floor) and a world.gd fix for slivers between overlapping dungeon wall pieces; Weatherby REVISE on drafts 1-4, the Surveyor PASS on draft 4, the owner Yes on the target, 'One more round' on draft 2 and 'Render with fixes' on draft 4, done in the full render. |
+| 2026-12-18 | T145 More landmark rooms | DONE | ~125 of 80 | CI run 566 green | Nine more landmark rooms (fourteen, two or more a floor) from T143's and T144's pieces plus four one-offs (dig tools, smelter, bell, altar) and the opened chest; the Hearth's fire and the Fallen Gallery's collapse made to read; the Surveyor REVISE on layout 1 (fixed), Weatherby REVISE on drafts 1 and 2 (fixed), owner Yes to the target and to draft 2. |
+| 2026-12-18 | T146 Light and mood below ground | DONE | ~84 of 70 | CI run 568 green (budget recorded: worst 307 draw calls, 72 MB) | The rendered iron sconce at every torch (owner: "Bigger", 2x; Weatherby REVISE on drafts 1 and 2, owner: "Render with fixes", filed HELD), a warm pool past full light round each flame, each floor's light its own, the way down lit, shimmer, drips, motes and mist (air.gd). |
+| 2026-12-18 | T147 A floor that falls to its way down (a test) | DONE | ~66 of 70 | run 570 green (all 32 tests; locally too) | The Deep Runs fall 5 m from < to > (rooms flat, ramps between, walls in runs of 2 stepped on a ramp, gym_slope first): the stepped walls read, the fall itself does not (~2 px a tile); Surveyor REVISE fixed in draft 2. |
+| 2026-12-18 | GATE 16b | DONE | ~45 | No check (docs and tools/session.py only); no Godot run (no game code) | Top model; no play notes, so three rounds of tap questions: the floors and the 2x characters pass, heights wait for v0.2 with the Deep Runs flattened (T154), the sailors' leap gets a rendered Leap clip and fixed-size leaps (T155, T156), Salt Charm's power move a rendered Catherine wheel of salt (T157), Cleave's power move marks that linger (T158), the leash's walk home stays, a seams pass goes to Later after Gate 17, v0.1 not timed; usage since Gate 16: the art cards T143-T146 ~506 calls of 330, the code cards T142 and T147 ~140 of 130, the side cards T149-T153 ~283 of 235; the Parking lot cleared, T142-T153 and their Log rows archived, T107's stopped branch added to STALE. |
+| 2026-12-18 | T156 The sailors leap so it shows (side card) | DONE | not recorded; Sonnet | not recorded | Row written at Gate 17 from the commit (bf765a20, PR #264: the session left none): fixed 3-tile leaps, two from 4-6 tiles off, a man's height, on the Leap clip, the shadow on the floor. |
+| 2026-12-18 | T154 The Deep Runs flat again | DONE | not recorded; Sonnet | not recorded | Row written at Gate 17 from the commit (8ba1f557, PR #261: the session left none): the Deep Runs lose T147's fall, `gym_slope` keeps it as v0.2's test map. |
+| 2026-12-18 | Owner request: the power aura's cards (T159, T160) | DONE | ~30 | no check (.md only) | Wrote T159 (a rim of the power colour on the ready hero) and T160 (the trails: burnt steps, crimson lightning, brine and salt), placed before Gate 17. |
+| 2026-12-18 | T155 The sailors' Leap clip (side card) | DONE | ~64 of 70 | CI run 577 green | The Leap keyed by hand on Bones' set (render_chars.py LEAP_KEYS: crouch, spring, tuck, land; two-bone IK legs; every frame grounded), 8 frames x 8 directions at 2x, target approved, art check PASS, Weatherby PASS on draft 1, owner 'Yes, render the full set'; beyond the card's files, tools/tests/t155_shots.gd (the draft's in-game shots) and a one-line fix in pack_sprites.py (it no longer read sprites.gd since T150b wrote ':={'); the eight sheets add ~450 kB lossless. |
+| 2026-12-18 | T158 Cleave's power move: marks that linger (side card) | DONE | ~25 of 25 | pending | Power move marks (both strikes) hold ~0.5 s via flash's new hold arg; Reaper bolt 0.5 s; step_to and drift salt kill step_tw. fx, classes, power tests pass locally. The image was not taken (the fx test wrote no sheet here). |
+| 2026-12-18 | T157 Salt Charm's power move: a Catherine wheel of salt | DONE | ~108 of 80 | run 584 green | Salt Charm's power move now a rendered Catherine wheel of pale turquoise salt (fx_salt_wheel) and a deep-blue burst with a flash (fx_salt_burst), the spin holding any swing; target approved with turquoise salt, art lead REVISE on draft 1 and PASS on draft 2, owner: "Yes, render it"; Quartermaster run 584 recorded (no texture growth: the strips load only on a Saltbinder's cast); 108 calls against 80 (draft rounds and CI waits). |
+| 2026-12-18 | T151 Room in Saltmere for the valley and the mill | DONE | ~55 of 50 | run 586 green | Saltmere's ground array, wall and decal atlases baked VRAM-compressed by tools/gen_baked.gd and release_cache fixed (its cast kept every texture): Saltmere's areas 56-59 MB on CI, 77-80 MB on a 2400x1080 phone, the town and night plaza ~0.2 MB over the 80 MB WARN line, so T116 budgets the mill against ~0 MB. |
+| 2026-12-18 | T115 The river valley | DONE | ~68 of 60 | CI run 588 green; budget ±0 (the plazas' WARN as T151's) | One river from the sea past the east gate (a plank bridge on the coast road) up the east bank, through a gorge and up a walled green valley to the mill's site, 165 tiles (30 s) from the east gate and further from every other gate; Surveyor REVISE fixed in one round, owner: Yes, go ahead. |
+| 2026-12-18 | Owner request: Cleave's power move swings twice ("Cleave still doesn't do a second animation") | DONE | ~34 | CI run 589 green (all 32 tests; also all pass locally) | The later strike replays the hero's Attack clip (main.gd tick_strikes, hero_cast, not while he walks) and Cleave's whole effect in crimson (fx.strike_again calls cleave, Reaper's turn and thunder too); power.gd checks the clip restarts, fx.gd's second-strike count holds; Cleave's text 'swings twice, half a second apart'; one shot (FX_ONLY=Cleave,Reaper at 0.3 and 0.62 s) shows the second sweep. |
+| 2026-12-18 | Owner request: Cleave's power move always swings twice ("Always swing twice, just for show") | DONE | ~16 | CI run 592 never started (the Actions billing block: 'recent account payments have failed or your spending limit needs to be increased'); all 32 tests pass locally (Godot 4.7.2) | tick_strikes swings again even when the first strike killed every foe it struck (no damage, no marks, his facing kept; hero_cast takes no foes); power.gd checks a power Cleave that killed its foe still swings twice. |
+| 2026-12-19 | T116 The mill | DONE | ~125 of 80 | CI run 594 never started (Actions billing block); all 32 tests pass locally (interior's door lamps now 4, the mill's the fourth); budget read locally ±0, not recorded (the plazas' WARN as T151's) | The watermill at T115's site (render_buildings.py kit one-off mill: rubble storey, daub and timber, modelled clay pantiles, the 4 m wheel with launder and sluice), the weir (render_rocks.py weir) and the millstone, placed in gen_world.py with the yard's props; target approved, Weatherby and the Surveyor REVISE on draft 1 (fixed in draft 2), owner on draft 2: "Redder clay" and the wheel to the front corner, Yes on draft 3; filed HELD. |
+| 2026-12-21 | Owner request: the Geographer ("a subagent/script that checks if the geography of our terrain can exist in the real world ... without ballooning texture memory") | DONE | ~32 | no CI (tools/ outside tests and .md only) | tools/geo_check.py (beach, bank, shore, causes, straight, colour; --png map in tools/mockups/geo_saltmere.png) and the agent geographer, with a fix ladder in world.md that costs 0 MB before any new ground photo; Saltmere's baseline: all OUT but the sea's shore (grass on sand along both beaches, the rivers 46% bank, grass C* 42); the heights and the coast brought next as T161-T164, the Geographer's fixes after them (owner). |
+| 2026-12-21 | T161 Heights' open points, fixed on the test maps | DONE | ~82 of 70 | run 604 green (all tests pass; also run locally) | Skirts of rock_side under raised near edges, steep faces' photos laid flat on the screen with wandering rows, the shade floor 0.62, blocks/buildings/structures at their pad's lift with a load-time pad check, pads under every prop and a hamlet in gym_blend; the Surveyor REVISE twice (draft 1: chevrons, fixed; draft 2: the faces' rows break into spikes, a steep scrap on gym_blend's moor), sent to the owner as the rule says; owner: "first soften T161's spiky faces", done (two slow waves, draft 3); a skirt at a block goes to the block's height, not 0 m (it would hang over the ground past it). |
+| 2026-12-21 | T104b The wrecks' sand, blended into the ground | DONE | ~130 of 30 | CI run 609 green (605 before merging main) | Three draft rounds (art lead PASS on each): the wrecks lie at the water's edge on a beach widened ~11 tiles round each, the seaward half under each hull sea and the landward half solid sand (']', a one-line legend hook in data/maps.gd), the ship's heap held out to its wet rings, and (owner, draft 2) a band of the game's own tufts and rushes where any beach meets grass outside the town (world.gd beach_edge); owner on draft 3: "Much better, can go for more scope down the line." |
+| 2026-12-21 | Owner request: the province's base (planning) | DONE | ~45 | No check (plans, cards and tools/ only) | The Geographer judged the whole map (REVISE: ruled bands, sourceless rivers, the mill at its stream's source), tools/province_base.py draws Saltmere land first from its proposal (PASS as a base), and T166 rebuilds the province on it with its heights, T162 HELD into it. |
+| 2026-12-21 | T166 Saltmere's base: the land first | DONE | ~82 of 90 | run 613 green | Saltmere rebuilt on province_base.py's base with its heights written (0-62 m, every piece on a flat pad, no fold), the mouths, mill and landmarks on their sites, banks 99%; Surveyor and Geographer REVISE on draft 1, fixed in draft 2 (tools/mockups/t166_draft.png). |
+| 2026-12-21 | T163 A north-Cornish coast | STOPPED | ~110 of 80 | CI run 615 green | Draft 1 used the card's 80-call budget (about 100 calls); the Surveyor and the Geographer both answered REVISE, and the draft-2 fixes (a jogged east cliff with rubble, a scree fringe on the tops, a knoll and clitter under the east tor, the path down to the West Burn read clearly, no rust heath round the wrecks) are left for the gate to resize. Four chains of shore faces (32 pieces) with the land rising from their tops, tors, stacks and a path down to the West Burn's cove, wreck beaches kept to the coves' low ground (BEACH_H 2.5); departures: geo_check.py reads rock footprints and tools/tests/t163_shots.gd was added. |
+| 2026-12-21 | T164 The Geographer's fixes | DONE | ~54 of 50 | run 617 green | geo_check beach, bank, causes, colour now PASS (straight OUT on 9: 7 at the sea's edge, T163's cliff line and the town's landing and island, 2 the Downs' 1-2 wide burn, whose jog the Geographer sent back); Weatherby PASS on the re-graded grass, heath, frostgrass; the Geographer REVISE on draft 1 (no bank widened in draft 2); owner to judge the draft |
+| 2026-12-21 | T128 The town seen from inside | DONE | ~40 of 45 | CI run 619 green | The town seen from inside: outside_view.gd takes a zoomed-out still at the door and draws it at 0.4 round the room, over the lighting pass with the room cut out (not under the ground, as the card had it). |
+| 2026-12-21 | Owner request: the Joiner ("a script/agent that checks for anything that points to heavily to the tiled nature of the game") | DONE | ~20 | no game code changed; tools/tests/tile_shots.gd is new, so CI runs on the push | tools/tile_check.py, the agent joiner, tools/tests/tile_shots.gd and .claude/rules/tiles.md (ladder and baseline); its first review answers REVISE, the rooms' 1.05 m walls first (tools/mockups/tile_rooms.png): card T167. |
+| 2026-12-21 | T167 Room walls thinner than a tile | DONE | ~20 of 40 | CI run 626 green | Each room's walls as thick as what they are built of (interiors.gd WALLS: 0.2-0.3 m timber, 0.12 partitions, the lighthouse's foot 1.5 m of stone, its light room 0.15), the town's still cut to the room as drawn; the Joiner REVISE on draft 1 (two of three fixed); the owner on draft 1: one number is not right for every wall, his answer on draft 2 not in yet. |
+| 2026-12-21 | T168 No markers at the entrances | DONE | ~45 of 30 | CI run 629 green (budget recorded) | Only stairs and the dead boss's exit are marked; a tap on a door, cave mouth or room's doorway targets its tile (the doorway's box is small, not DOOR_H, so floor taps inside stay floor taps). |
+| 2026-12-21 | T131 Bones with their own arms | DONE | ~50 of 70 | run 632 green | Six overlay sets (tools/bones_gear.py), one weapon a spawn by its tile, DPS within 5% (arms.gd); art lead REVISE then PASS, owner 'Yes, render the set' and 'Make it two-handed' (a keyed Swing clip, not seen by him before the pull request); departures: the sailors' weapon is in the left hand, where their blow and Leap land. |
+| 2026-12-21 | T130 Press Gang: the crew turn the dead | DONE | ~60 of 50 | green (run 636) | Press Gang is a fork with Grasping Deep in Binding's row 4 (the gauntlet goes in 18 s of 40); the turned are drained by turned.gdshader, a tint alone left the foxes red. |
+| 2026-12-21 | T159 The power aura: a rim of the power colour on the hero (side card) | DONE | ~38 of 35 | CI run 635 green | Side session on the owner's word (the header says main line, so start refused it): the ready aura is one ghost under AURA_CODE with each class's motion; frames ship at 1x, so the 2 px rim is about 2 texels; sheet tools/mockups/t159_aura.png. |

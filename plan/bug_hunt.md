@@ -11,6 +11,9 @@ Severity: **1** loses progress, crashes or traps the player; **2** a wrong resul
 visible annoyance. "Small" is a few lines; "a card" needs a session of its own. The Dev menu's places are under Go, its
 hero buttons under Hero.
 
+**Gate 17 (2026-12-23).** The owner chose on the three that were theirs: 1.5 "Lock the class", 1.7 "Come back after 3 min", 2.3 "Can't be
+marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.10 are T182.
+
 ## Wave 1: saves and progress; maps, doors and walking
 
 **Wave 1 finished.** 11 confirmed, 1 unsure, 0 refuted.

@@ -56,6 +56,8 @@ STALE = {
     "ccr-7f2eeadf-ympp9f": "the Captain's blink, reversed by T139 at Gate 15",
     "claude/mir-floor-dimensions-t133-vbniyh": "T133's first copy, PR #223",
     "claude/dungeon-pieces-3d-decals-6n27br": "T107 STOPPED in draft round 1, carried on as T107b-T107d (Gate 16b)",
+    "claude/clever-dirac-4l7n33": "T162's first copy, PR #277, closed: folded into T166; its card T165 is T174 (Gate 17)",
+    "claude/wonderful-johnson-616e6n": "T163's STOPPED record, carried to main by PR #281",
 }
 
 

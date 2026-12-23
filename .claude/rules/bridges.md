@@ -15,7 +15,8 @@ paths:
   more accurate topography in future", then "This needs to be available for other sessions when bridges and waterways are
   developed". **Concepts only: nothing here is laid in the game.** Look at `tools/mockups/bridges.jpg` (every bridge over a
   section with its measures) before shaping a river, a gorge or a crossing; `tools/mockups/bridge_<id>.jpg` is each at full
-  size. The owner has not yet said which bridges they want: ask, or read the gate's answer, before building one.
+  size. Owner, Gate 17 (2026-12-23): "The small ones" come into v0.1: `clapper` and `logs` (T178), `packhorse` and `trestle`
+  (T179), their crossings shaped by T172. The other four wait for v0.2 (`plan/later.md`): don't build them before.
 
 ## The eight, and the land each needs
 

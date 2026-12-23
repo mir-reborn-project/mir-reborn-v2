@@ -217,6 +217,7 @@ SPILL = 0.42             # tiles past an owned join: the sheet's ragged dissolve
 JOINT_BLEND = 0.75       # tiles: how far from a join a piece's own relief takes over
 FILL = 0.45              # the kit's fill light (the sun is 3)
 SHADE = (1.65, 2.2)       # the kit's stones' tone (the library's 1.3-1.6 is for the boulders that stand alone)
+PALE = 0.76               # and boulder_01's share of it: whole, its photo is the palest of the three
 CALM = 3                 # smoothing passes on the pitted scan (boulder_01) where a cliff or a crag wears it
 APRON = 0.3              # m: how far soil, scree and turf bank up against a land face's foot
 FALLS = {False: ((0.16, 0.3), (0.66, 0.66), (1.2, 1.0)), True: ((0.12, 0.24), (0.52, 0.5), (0.94, 0.77), (1.36, 1.0))}
@@ -3976,11 +3977,12 @@ def make_rocks(parts, kind, soft=False):
         for nm in {r[0] for r in parts.rocks}:                  # (the others a little: corners worn, no cut blocks)
             lib[nm].data = lib["whole_" + nm].data
             calm(lib[nm].data, CALM if "boulder_01" in nm else 2)
-        for m in {m for o in lib.values() for m in o.data.materials if m}:        # and as light as the sheet it lies in: the
+        for m, nm in {m: o.name for o in lib.values() for m in o.data.materials if m}.items():   # as light as their sheet: the
             for n_ in m.node_tree.nodes:                                          # stones across a join stood out black
                 if n_.type == "HUE_SAT" and n_.inputs["Value"].links:
                     vr = n_.inputs["Value"].links[0].from_node
-                    vr.inputs["To Min"].default_value, vr.inputs["To Max"].default_value = SHADE
+                    vr.inputs["To Min"].default_value, vr.inputs["To Max"].default_value = [
+                        v * (PALE if "boulder_01" in nm else 1.0) for v in SHADE]
     for i, (nm, c, z0, k, yaw, cuts, *tilt) in enumerate(parts.rocks):
         me = lib[nm].data.copy()
         wx, wy, _ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)

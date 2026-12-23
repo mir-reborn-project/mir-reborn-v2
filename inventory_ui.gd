@@ -173,11 +173,13 @@ func refresh() -> void:
 	if selected.has("bag"):
 		var slot: String = Inventory.info(id)["slot"]
 		var worn: String = inv.equipped.get(slot, "")
-		if worn != "":
+		if slot == "stone":     # T182: a stone goes into a ring in the Talents panel, not on the hero
+			text += "\n\n[color=#9a9288]Set it in Talents.[/color]"
+		elif worn != "":
 			text += "\n\n[color=#9a9288]Wearing:[/color]\n" + describe(worn, true)
 		text += "\n[color=#9a9288]A merchant pays %d gold for it.[/color]" % Inventory.sell_price(id)
 		action_button.text = "Equip"
-		action_button.disabled = false
+		action_button.disabled = slot == "stone"
 		drop_button.disabled = false
 	else:
 		action_button.text = "Unequip"

@@ -65,6 +65,7 @@ func _button(text: String, pos: Vector2, cb: Callable) -> Button:
 func open(n: Dictionary) -> void:
 	if not n.has("ferry_to"):      # (a boatman of the dev lineup, standing on no shore)
 		return
+	game.close_panels()     # T182
 	npc = n
 	title_label.text = n["name"]
 	text_label.text = n["offer"]

@@ -393,6 +393,7 @@ func _process(delta: float) -> bool:
 	_t148(spot)
 	_t155()
 	_t130()
+	_t182()
 	_t152_start(0)
 	step = 2
 	return false
@@ -414,6 +415,82 @@ func finish() -> void:
 	else:
 		print("FAIL classes: ", ", ".join(fails))
 		quit(1)
+
+
+# T182: the crew keep off the doors and give way, never sleep, and a Reset ends Long Binding's Captain.
+func _t182() -> void:
+	var tal = g.talents
+	g.inv.hero_class = "saltbinder"
+	g.skills.teach(["bind_drowned"])
+	g.hero_dead = false
+	g.god_mode = true
+	tal.ranks = {"long_binding": 1}
+	var Interiors = load("res://data/interiors.gd")
+	g.load_map("saltmere", "S")
+	g.player = Interiors.exit_tile("cottage_west")    # beside the Netmender's door
+	g.draw_grid = Vector2(g.player)
+	g.world.update_sectors(true)
+	var doors: Array = g.portals.map(func(p): return p["tile"])
+	var on_door := 0
+	for i in 60:
+		g.crew.call_captain(false)
+		on_door += 1 if g.crew.captain()["pos"] in doors else 0
+	check(on_door == 0, "T182 1.10: he never rises on a door's tile (%d of 60)" % on_door)
+	# the only way off is the tile he holds: they change places
+	g.load_map("gym_arena", "S")
+	g.clear_thralls()
+	g.player = Vector2i(3, 9)
+	g.draw_grid = Vector2(g.player)
+	g.abilities.clear()
+	g.hero_mp = 100
+	g.use_ability("bind_drowned")
+	var cap = g.crew.captain()
+	var way := Vector2i(3, 8)
+	cap["pos"] = way
+	cap["draw"] = Vector2(way)
+	var shut: Array = []
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var t: Vector2i = g.player + Vector2i(dx, dy)
+			if t != g.player and t != way and not g.astar.is_point_solid(t):
+				g.astar.set_point_solid(t, true)
+				shut.append(t)
+	g.stop_step()
+	g.attack_target = null
+	g.target = Vector2i(3, 5)
+	g._hero_action()
+	check(g.player == way and cap["pos"] == Vector2i(3, 9), "T182 1.10: blocking the only way, he changes places (hero %s, Captain %s)" % [g.player, cap["pos"]])
+	for t: Vector2i in shut:
+		g.astar.set_point_solid(t, false)
+	g.stop_step()
+	g.target = g.player
+	# 2.11: far from the hero he is not put to sleep
+	g.load_map("saltmere", "S")
+	g.clear_thralls()
+	g.abilities.clear()
+	g.hero_mp = 100
+	tal.ranks = {}
+	g.use_ability("bind_drowned")
+	cap = g.crew.captain()
+	var far: Vector2i = g.player + Vector2i(30, 0)
+	cap["pos"] = far
+	cap["draw"] = Vector2(far)
+	for i in 10:
+		g.update_npcs(0.1)
+	check(g.cheb(cap["pos"] - g.player) <= 4 and float(cap["life"]) < 39.5,
+		"T182 2.11: 30 tiles off he arrives and his time runs (dist %d, life %.1f)" % [g.cheb(cap["pos"] - g.player), float(cap["life"])])
+	# 2.12: a Reset takes Long Binding's endless time back
+	g.clear_thralls()
+	g.abilities.clear()
+	g.hero_mp = 100
+	tal.ranks = {"long_binding": 1}
+	g.use_ability("bind_drowned")
+	g.crew.raise_sailor(false)
+	tal.reset()
+	check(crew_up().all(func(n): return float(n["life"]) <= 40.0) and g.crew.captain() != null,
+		"T182 2.12: after a Reset he has 40 s (%.0f)" % float(g.crew.captain()["life"]))
+	g.clear_thralls()
+	g.god_mode = false
 
 
 # T123: the talent trees. A fork locks its pair until a Reset; each row 4 does what it says (Grasping Deep above).

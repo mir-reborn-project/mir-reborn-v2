@@ -106,6 +106,25 @@ func _process(delta: float) -> bool:
 		nave_water += row.count("~")
 	check(float(nave["torch_chance"]) < float(crypts["torch_chance"]) and nave["ambient"].v < crypts["ambient"].v and nave_water > water,
 		"the Sunken Nave: darker than the Crypts and wetter (%d water tiles)" % nave_water)
+	# T181 (2.8): Vael's lines take her own name and she calls Hollow Pups
+	g.load_map(FLOORS[FLOORS.size() - 1][0], "u")
+	g.god_mode = true
+	for m: Dictionary in g.monsters.duplicate():
+		if not m["boss"]:
+			continue
+		m["engaged"] = true
+		m["hp"] = int(m["maxhp"]) * 0.4
+		var n0: int = g.monsters.size()
+		g.update_boss(m, 0.01)
+		var young: Array = g.monsters.slice(n0)
+		check(g.banner.text == "Vael calls the hollow young!" and young.size() == 3 and young.all(func(c): return c["type"] == "pup"),
+			"Vael calls three Hollow Pups: %s, %s" % [g.banner.text, young.map(func(c): return c["type"])])
+		m["hp"] = int(m["maxhp"]) * 0.2
+		g.update_boss(m, 0.01)
+		check(g.banner.text == "Vael is enraged!", "her own name when enraged: %s" % g.banner.text)
+		m["next_cast"] = "slam"
+		g.start_cast(m)
+		check(g.banner.text == "Vael rears up — get clear!", "and when she rears up: %s" % g.banner.text)
 	print("PASS dungeon2" if fails.is_empty() else "FAIL dungeon2: %s" % [fails])
 	quit(0 if fails.is_empty() else 1)
 	return false

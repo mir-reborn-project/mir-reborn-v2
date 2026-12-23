@@ -185,6 +185,7 @@ func run() -> void:
 	loot_spots()
 	put_aside()
 	den_leash()
+	refill()
 
 # T71: every generated floor loads and `<` walks to `>` (god mode: the pathfinder over free tiles), nothing within 6 of `<`.
 func generated_floors() -> void:
@@ -719,3 +720,32 @@ func loot_spots() -> void:
 		if g.guard_yard.keeps_out(t):
 			lost.append(t)
 	check(g.guard_yard.shut() and lost.is_empty(), "none in the barracks' yard without leave (%s)" % [lost])
+
+# T181 (1.7): a floor's dead come back after 180 s while you are on it, never within 8 tiles of the hero.
+func refill() -> void:
+	var off := []
+	for id: String in load("res://data/dungeons.gd").FLOORS:
+		if not load("res://data/dungeons.gd").FLOORS[id].get("respawns", true):
+			off.append(id)
+	check(off.is_empty(), "no floor has respawns off (%s)" % [off])
+	g.floor_memory.clear()
+	g.load_map("warrens_2", "S")
+	var far: Dictionary = {}
+	var near: Dictionary = {}
+	for m: Dictionary in g.monsters:
+		if m["alive"] and g.cheb(m["home"] - g.player) > 20 and far.is_empty():
+			far = m
+		elif m["alive"] and not far.is_empty() and g.cheb(m["home"] - far["home"]) > 20 and near.is_empty():
+			near = m
+	g.kill_monster(far, false)
+	g.kill_monster(near, false)
+	put(beside(near["home"], 8))
+	far["respawn_t"] = 0.0
+	near["respawn_t"] = 0.0
+	g.update_monsters(0.01)
+	check(far["alive"], "a monster far off is back when its time is up")
+	check(not near["alive"], "one 8 tiles from the hero waits")
+	put(far["home"] + Vector2i(30, 0))
+	g.update_monsters(0.01)
+	check(near["alive"], "and comes back once he has gone")
+	g.floor_memory.clear()

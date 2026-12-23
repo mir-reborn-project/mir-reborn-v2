@@ -135,6 +135,7 @@ func _process(delta: float) -> bool:
 		_talent_taps()
 		_ranks()
 		_passives()
+		_t181()
 		_save_and_migrate()
 		clear_foxes()
 		g.skills.forget()
@@ -311,6 +312,55 @@ func _passives() -> void:
 	g.potion_cd = 0.0
 	g.drink_potion()
 	check(g.hero_hp == 40, "Brine Blood: a potion heals %d" % (g.hero_hp - 10))
+	clear_foxes()
+
+
+# T181: Cinder Step takes no mark and its ranks reach 4, 5 and 6; Bitter Mark's salt lasts longer with Lingering Salt.
+func _t181() -> void:
+	var sk = g.skills
+	class_as("ashcaller", 15)
+	put(start_spot)
+	sk.teach(["cinder_step"])
+	g.abilities.power = 3
+	sk.mark("cinder_step")
+	check(sk.marked_id() != "cinder_step", "Cinder Step can't be marked (%s)" % sk.marked_id())
+	sk.marked = "cinder_step"   # an older save's
+	check(sk.marked_id() == "firebolt" and g.abilities.power == 3, "a saved mark on it counts as none, the kills kept (%s, %d)" % [sk.marked_id(), g.abilities.power])
+	g.train_ui.open("Wenna")
+	for k in sk.lessons().size():
+		if sk.lessons()[k]["id"] == "cinder_step":
+			check(not g.train_ui.rows[k]["button"].visible, "its row has no Mark button")
+	var was: Callable = g.abilities.free_tile
+	g.abilities.free_tile = func(_t: Vector2i) -> bool: return true
+	var foes := [{"alive": true, "pos": start_spot + Vector2i(1, 0)}]
+	for r in [1, 2, 3]:
+		sk.ranks["cinder_step"] = r
+		var d: int = g.cheb(g.abilities.cinder_tile(start_spot, foes) - start_spot)
+		var said: String = g.train_ui._about("cinder_step")[1]
+		check(d == r + 3 and ("up to %d tiles" % (r + 3)) in said, "rank %d steps %d tiles (%d), and says so" % [r, r + 3, d])
+	g.abilities.free_tile = was
+	g.train_ui.close()
+	class_as("saltbinder", 15)
+	put(start_spot)
+	sk.teach(["bitter_mark", "lingering_salt"])
+	var f := fox(Vector2i(3, 0))
+	f["hp"] = 1000000
+	g.attack_target = f
+	g.hero_mp = 100
+	g.god_mode = true
+	check(g.use_ability("bitter_mark"), "Bitter Mark used")
+	var last := 0.0
+	for i in 130:
+		var hp: int = f["hp"]
+		g.update_monsters(0.1)
+		if int(f["hp"]) < hp:
+			last = (i + 1) * 0.1
+	check(last > 9.0 and last <= 10.1, "Lingering Salt: the mark's salt runs 10 s (last bite %.1f)" % last)
+	var hp0: int = f["hp"]
+	g.hurt_monster(f, 100, false)
+	check(hp0 - int(f["hp"]) == 100, "and the mark's +20%% ends at 8 s (100 dealt %d)" % (hp0 - int(f["hp"])))
+	g.god_mode = false
+	g.attack_target = null
 	clear_foxes()
 
 

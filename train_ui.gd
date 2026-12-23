@@ -133,7 +133,7 @@ func _lesson(k: int) -> Dictionary:
 # The lesson's name and what it does, for the floating box.
 func _about(id: String) -> Array:
 	var row: Dictionary = skills.Data.find(id)
-	return ["%s (%s)" % [row["name"], "ability" if skills.Data.is_ability(id) else "passive"], str(row["text"])]
+	return ["%s (%s)" % [row["name"], "ability" if skills.Data.is_ability(id) else "passive"], skills.text_of(id)]
 
 
 # The name tapped: the box reads the lesson (a second tap hides it).
@@ -213,7 +213,7 @@ func refresh() -> void:
 				if p >= need:
 					row["state"].text += "  (level %d)" % skills.next_level(id)
 				row["bar"].size.x = BAR_W * clampf(float(p) / need, 0.0, 1.0)
-			b.visible = true
+			b.visible = skills.markable(id)
 			b.disabled = false
 			b.text = "Mark for %s" % power
 			b.set_pressed_no_signal(marked == id)

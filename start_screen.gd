@@ -13,6 +13,7 @@ signal new_hero
 const Classes := preload("res://data/classes.gd")
 const GOLD := Color(0.95, 0.78, 0.45)
 const CREAM := Color(0.9, 0.87, 0.8)
+const DIMMED := Color(0.5, 0.5, 0.52)
 const SAVE_FILES := ["user://save.json", "user://talents.json", "user://quests.json", "user://skills.json"]
 
 var g                       # main.gd: its sprite sheets draw the class figures
@@ -23,6 +24,7 @@ var gender := "m"            # the chosen body, "m" or "f"
 var gender_buttons: Array[Button] = []   # [Man, Woman]
 var t := 0.0
 var confirm: Control
+var notice: Label           # "New hero to change class" (T181), hidden until a locked choice is tapped
 var finished := false
 var begin_button: Button
 var plaque_buttons: Array[Button] = []
@@ -166,9 +168,10 @@ func build() -> void:
 	for i in 3:
 		var lit := i == sel
 		var p := Vector2(34 if lit else 14, 146 + i * 132)
-		pic("ui/plaque_lit.png" if lit else "ui/plaque.png", p)
-		label(C[i]["name"].to_upper(), head(), 28, GOLD if lit else Color(0.64, 0.57, 0.44), p + Vector2(12, 24), Vector2(276, 40), HORIZONTAL_ALIGNMENT_CENTER, 3)
-		label(C[i]["role"], body(), 17, CREAM if lit else Color(0.6, 0.58, 0.54), p + Vector2(12, 62), Vector2(276, 26), HORIZONTAL_ALIGNMENT_CENTER, 3)
+		var dim := DIMMED if has_class and not lit else Color.WHITE   # T181: a saved hero's class is locked
+		pic("ui/plaque_lit.png" if lit else "ui/plaque.png", p).modulate = dim
+		label(C[i]["name"].to_upper(), head(), 28, GOLD if lit else Color(0.64, 0.57, 0.44), p + Vector2(12, 24), Vector2(276, 40), HORIZONTAL_ALIGNMENT_CENTER, 3).modulate = dim
+		label(C[i]["role"], body(), 17, CREAM if lit else Color(0.6, 0.58, 0.54), p + Vector2(12, 62), Vector2(276, 26), HORIZONTAL_ALIGNMENT_CENTER, 3).modulate = dim
 		plaque_buttons.append(tap(Rect2(p, Vector2(300, 116)), pick.bind(i)))
 	var c: Dictionary = C[sel]
 	var m := pic("ui/glow.png", Vector2(562 - 150, 498), Vector2(300, 56))
@@ -203,7 +206,10 @@ func build() -> void:
 		var tabpic := pic("ui/tab.png", gp)
 		if glit:
 			tabpic.modulate = Color(1.6, 1.35, 0.95)
-		label(["MAN", "WOMAN"][gi], head(), 19, GOLD if glit else Color(0.64, 0.57, 0.44), gp, Vector2(124, 54), HORIZONTAL_ALIGNMENT_CENTER, 3)
+		if has_class:
+			tabpic.modulate *= DIMMED
+		var gl := label(["MAN", "WOMAN"][gi], head(), 19, GOLD if glit else Color(0.64, 0.57, 0.44), gp, Vector2(124, 54), HORIZONTAL_ALIGNMENT_CENTER, 3)
+		gl.modulate = DIMMED if has_class else Color.WHITE
 		gender_buttons.append(tap(Rect2(gp, Vector2(124, 54)), pick_gender.bind(gid)))
 	pic("ui/button_lit.png", Vector2(562 - 162, 604))
 	label("CONTINUE" if has_class else "BEGIN", head(), 30, GOLD, Vector2(562 - 162, 606), Vector2(324, 90), HORIZONTAL_ALIGNMENT_CENTER, 4)
@@ -213,10 +219,16 @@ func build() -> void:
 		pic("ui/tab.png", Vector2(14, 650))
 		label("NEW HERO", head(), 17, GOLD, Vector2(14, 650), Vector2(124, 54), HORIZONTAL_ALIGNMENT_CENTER, 3)
 		new_button = tap(Rect2(14, 650, 124, 54), ask_new_hero)
+	notice = label("New hero to change class", body(), 20, CREAM, Vector2(562 - 162, 514), Vector2(324, 30), HORIZONTAL_ALIGNMENT_CENTER, 4)
+	notice.visible = false
 
 
 func pick(i: int) -> void:
 	if finished or confirm != null:
+		return
+	if has_class:
+		if i != sel:
+			notice.visible = true
 		return
 	sel = i
 	build.call_deferred()
@@ -224,6 +236,9 @@ func pick(i: int) -> void:
 
 func pick_gender(gid: String) -> void:
 	if finished or confirm != null:
+		return
+	if has_class:
+		notice.visible = true
 		return
 	gender = gid
 	build.call_deferred()
@@ -234,9 +249,10 @@ func begin() -> void:
 	if finished or confirm != null:
 		return
 	finished = true
-	var id: String = Classes.CLASSES[sel]["id"]
+	var id: String = g.inv.hero_class if has_class else str(Classes.CLASSES[sel]["id"])
 	g.inv.hero_class = id
-	g.inv.hero_gender = gender
+	if not has_class:
+		g.inv.hero_gender = gender
 	g.refresh_hero_look()
 	g.hero_hp = g.max_hp()        # T169: set up before a class was chosen, as a Sellsword's
 	g.hero_mp = g.max_mp()

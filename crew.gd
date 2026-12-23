@@ -68,6 +68,74 @@ func turned() -> Array:
 	return list.filter(func(n): return n["kind"] == "turned" and n.has("mtype"))   # not the lineup's bare figure
 
 
+# T182: a way in or out (main.portals) is never stood on by the crew: the hero's only way off may be through it.
+func is_door(t: Vector2i) -> bool:
+	for p: Dictionary in game.portals:
+		if p["tile"] == t:
+			return true
+	return false
+
+
+func may_stand(t: Vector2i) -> bool:
+	return game.tile_free(t) and not is_door(t)
+
+
+# game.path_to for the crew: round the doors.
+func path_round(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var shut: Array[Vector2i] = []
+	for p: Dictionary in game.portals:
+		var t: Vector2i = p["tile"]
+		if t != from and t != to and not game.astar.is_point_solid(t):
+			game.astar.set_point_solid(t, true)
+			shut.append(t)
+	var path: Array[Vector2i] = game.path_to(from, to)
+	for t: Vector2i in shut:
+		game.astar.set_point_solid(t, false)
+	return path
+
+
+func at_tile(t: Vector2i) -> Variant:
+	for n: Dictionary in list:
+		if n["pos"] == t:
+			return n
+	return null
+
+
+# T182: the next tile toward `goal` when only the crew shut the way (`path` is the hero's own, round them), else his tile.
+func way_through(goal: Vector2i, path: Array[Vector2i]) -> Vector2i:
+	if list.is_empty() or goal == game.player or (path.size() >= 2 and path[path.size() - 1] == goal and game.tile_free(path[1])):
+		return game.player
+	var through: Array[Vector2i] = game.path_to(game.player, goal, true)
+	if through.size() < 2 or through[through.size() - 1] != goal or not (game.tile_free(through[1]) or at_tile(through[1]) != null):
+		return game.player
+	return through[1]
+
+
+# The one standing on `t`, if any, takes the hero's tile as the hero steps onto his.
+func give_way(t: Vector2i) -> void:
+	var n = at_tile(t)
+	if n == null:
+		return
+	n["pos"] = game.player
+	n["speed"] = Vector2(game.player - t).length() / game.STEP_TIME
+	n["busy"] = false
+	n["victim"] = null
+	n.erase("leap_t")
+	n.erase("leap_foe")
+	n["lift"] = 0.0
+	(n["path"] as Array).clear()
+
+
+# T182: a Reset that takes Long Binding leaves him the time a plain call has.
+func on_talents() -> void:
+	refresh()
+	if game.talents.has("long_binding"):
+		return
+	var most := float(spec()["duration"])
+	for n: Dictionary in list:
+		n["life"] = minf(float(n["life"]), most)
+
+
 # A free tile `r` tiles from `c` (that ring first, then nearer, then further), or c itself if none is.
 func free_tile_near(c: Vector2i, r: int) -> Vector2i:
 	for ring in [r, r - 1, r + 1, r + 2]:
@@ -77,7 +145,7 @@ func free_tile_near(c: Vector2i, r: int) -> Vector2i:
 		for dy in range(-ring, ring + 1):
 			for dx in range(-ring, ring + 1):
 				var t := c + Vector2i(dx, dy)
-				if maxi(absi(dx), absi(dy)) == ring and t.x >= 0 and t.y >= 0 and t.x < game.map_w and t.y < game.map_h and game.tile_free(t):
+				if maxi(absi(dx), absi(dy)) == ring and t.x >= 0 and t.y >= 0 and t.x < game.map_w and t.y < game.map_h and may_stand(t):
 					spots.append(t)
 		if not spots.is_empty():
 			return spots[randi() % spots.size()]
@@ -272,6 +340,13 @@ func tick(delta: float) -> void:
 	if cap == null or game.hero_dead:
 		clear()     # his crew sinks with him
 		return
+	# T182: left far behind (outrun, the boat, a salt), he and his sailors rise beside the hero
+	for n: Dictionary in [cap] + sailors():
+		if game.cheb(n["pos"] - game.player) > game.AI_SLEEP:
+			var at := free_tile_near(game.player, 1)
+			if at != game.player:
+				_move(n, at)
+				game.fx.rise(n, n["kind"] == "captain", false)
 	_tick_turned(delta)
 	var s := spec()
 	raise_t -= delta
@@ -376,7 +451,7 @@ func leap_at(m: Dictionary) -> int:
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
 					var t := Vector2i(aim.round()) + Vector2i(dx, dy)
-					if t != pos and game.cheb(t - pos) <= LEAP_TILES and game.tile_free(t) and Vector2(t).distance_to(aim) < bd:
+					if t != pos and game.cheb(t - pos) <= LEAP_TILES and may_stand(t) and Vector2(t).distance_to(aim) < bd:
 						bd = Vector2(t).distance_to(aim)
 						best = t
 			if best != pos:
@@ -397,7 +472,7 @@ func _beside(foe_pos: Vector2i, from: Vector2i) -> Vector2i:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			var t := foe_pos + Vector2i(dx, dy)
-			if (dx != 0 or dy != 0) and game.tile_free(t) and game.cheb(t - from) < bd:
+			if (dx != 0 or dy != 0) and may_stand(t) and game.cheb(t - from) < bd:
 				bd = game.cheb(t - from)
 				best = t
 	return best
@@ -466,9 +541,9 @@ func _rise(m: Dictionary) -> void:
 	var d: Dictionary = Data.find("press_gang")
 	var cap = captain()
 	var at: Vector2i = m["pos"]
-	if not game.tile_free(at):
+	if not may_stand(at):
 		at = free_tile_near(at, 1)
-	if cap == null or not game.tile_free(at) or game.cheb(at - cap["pos"]) > int(d["leash"]):
+	if cap == null or not may_stand(at) or game.cheb(at - cap["pos"]) > int(d["leash"]):
 		return
 	var up := turned()
 	if up.size() >= int(d["max_up"]):

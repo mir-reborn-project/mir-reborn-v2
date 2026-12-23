@@ -82,9 +82,51 @@ func _process(delta: float) -> bool:
 	g.player = at + Vector2i(0, 6)
 	mm.track(g.player)
 	check(mm.show_tile(at + Vector2i(0, 11)), "walking on reveals more")
+	_t182()
 	if fails.is_empty():
 		print("PASS hud")
 	else:
 		print("FAIL hud: ", fails)
 	quit(0 if fails.is_empty() else 1)
 	return true
+
+
+# T182: opening a panel closes the others; a stone cannot be worn.
+func _t182() -> void:
+	g.load_map("saltmere", "S")
+	var open := func() -> Array:
+		var out: Array = []
+		var all := {"bag": g.bag_ui, "talents": g.talent_ui, "map": g.map_view, "shop": g.shop_ui, "trainer": g.train_ui,
+			"quest": g.quest_ui, "boat": g.boat, "salts": g.hud.salt_panel}
+		for k: String in all:
+			if all[k].visible:
+				out.append(k)
+		return out
+	var boatman: Dictionary = g.npcs.filter(func(n): return n["kind"] == "boatman")[0]
+	g.boat.open(boatman)
+	g.toggle_bag()
+	check(open.call() == ["bag"], "T182 3.8: the Bag closes the boat's offer (%s)" % [open.call()])
+	g.toggle_bag()
+	g.hud.salt_button.pressed.emit()
+	g.toggle_bag()
+	check(open.call() == ["bag"], "T182 3.8: the Bag closes the salts (%s)" % [open.call()])
+	g.toggle_map()
+	g.open_shop(g.npcs.filter(func(n): return n["kind"] == "merchant")[0])
+	check(open.call() == ["shop"], "T182 3.8: the shop closes the map (%s)" % [open.call()])
+	g.hud.salt_button.pressed.emit()
+	check(open.call() == ["salts"], "T182 3.8: the salts close the shop (%s)" % [open.call()])
+	g.boat.open(boatman)
+	check(open.call() == ["boat"], "T182 3.8: the boat's offer closes the salts (%s)" % [open.call()])
+	g.toggle_talents()
+	check(open.call() == ["talents"], "T182 3.8: Talents closes the boat's offer (%s)" % [open.call()])
+	g.toggle_talents()
+	g.inv.clear_bag()
+	g.inv.add("toadstone_rough")
+	g.inv.add("ashwood_sabre")
+	g.toggle_bag()
+	g.bag_ui._select({"bag": g.inv.bag.find("toadstone_rough")})
+	check(g.bag_ui.action_button.disabled and g.bag_ui.details.text.contains("Set it in Talents"), "T182 3.10: a stone's Equip is off and says where it goes")
+	g.bag_ui._select({"bag": g.inv.bag.find("ashwood_sabre")})
+	check(not g.bag_ui.action_button.disabled, "T182 3.10: a sword's Equip is on")
+	g.toggle_bag()
+	g.inv.clear_bag()

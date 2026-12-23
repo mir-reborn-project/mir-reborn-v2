@@ -126,8 +126,9 @@ func setup(game) -> void:
 	salt_count = label("0", head(), 22, CREAM, sp + Vector2(64, 68), Vector2(30, 30), HORIZONTAL_ALIGNMENT_RIGHT, 5)
 	salt_button = flat_button(Rect2(sp, Vector2(106, 106)))
 	salt_button.pressed.connect(func() -> void:
-		salt_panel.visible = not salt_panel.visible
-		tip.dismiss())
+		var was := salt_panel.visible
+		g.close_panels()     # T182
+		salt_panel.visible = not was)
 	salt_panel = Control.new()
 	salt_panel.visible = false
 	add_child(salt_panel)

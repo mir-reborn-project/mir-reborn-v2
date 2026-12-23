@@ -121,6 +121,7 @@ func setup(c: Array) -> void:
 		var m: Dictionary = g.spawn_monster("skeleton", AT + off)
 		m["stun_t"] = 99.0
 		m["hp"] = 100000
+		m["maxhp"] = 100000   # T185: or his bar stretches across the shot
 		if g.attack_target == null:
 			g.attack_target = m
 	if c[1] == "salt_charm" and c[3] >= 5 and not (c[5] as String).ends_with("tapped foe"):   # T152: he stands to spin

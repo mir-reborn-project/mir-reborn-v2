@@ -131,3 +131,5 @@ here, not to CLAUDE.md.
   over `SPIN_TIME`, scaled 0.94-1.04), the crystals leave its rim (`WHEEL_RIM`), and at the end the burst (frames 0-4 in 0.3 s,
   5-7 in 0.3 s), a flash 2.6x at his feet and `SALT_TURQ` grit; `wheeled` counts the two power-colour parts. `main.gd`: a spin
   ends a swing under way (`hero_cast`) and `decide_hero_action` holds the next until `spin_from` clears.
+- T185: his other salt (`fx_shards`, `fx_salt_ring`, `fx_salt_glyph`, `fx_crust`) is `PALE_SALT`, white with a hint of the wheel's
+  turquoise (owner: "Paler", then "B: a hint"); the wheel stays `WHEEL_SALT`, the pool's rim and the frost `SALT_COL`.

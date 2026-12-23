@@ -1512,7 +1512,8 @@ def fx_runes_cinders(samples):
 
 
 # ---------------------------------------------------------------- the Saltbinder (T119)
-SALT_COL = (0.9, 0.91, 0.88)
+SALT_COL = (0.9, 0.91, 0.88)     # plain salt: the pool's rim, the frost
+PALE_SALT = (0.85, 0.915, 0.885)   # T185, his shards, ring, glyph and crust: a quarter of the way to WHEEL_SALT (owner: "B: a hint")
 
 
 def principled(nt, base, rough, **k):
@@ -1697,7 +1698,7 @@ def fx_shards(samples):
         for host in (sc.render, sc.cycles):
             if hasattr(host, "motion_blur_position"):
                 host.motion_blur_position = "END"
-        mat = salt_mat("salt", 1.05)
+        mat = salt_mat("salt", 1.05, PALE_SALT)
         objs = []
         for i, p in enumerate(at(q1)):   # one object a crystal, so each blurs along its own flight
             o = grains("s%d" % i, [(0, 0, 0)], [size[i]], rng, mat, rots=[rots(q1)[i]],
@@ -1740,8 +1741,8 @@ def fx_drop(samples):
 
 
 def fx_salt_ring(samples):
-    """Salt Circle: a ring of plain white salt laid on the floor, no glyphs: grains of salt thickest along the ring
-    and in the floor photo's joints, in clumps, a few strays, their shadows on the floor (a shadow catcher), lit by
+    """Salt Circle: a ring of white salt with a hint of turquoise (T185) laid on the floor, no glyphs: grains of salt
+    thickest along the ring and in the floor photo's joints, in clumps, a few strays, their shadows on the floor (a shadow catcher), lit by
     the sun, from the game's camera (so already 2:3), 160 x 107."""
     W, H = 160, 107
     sc = scene(W, H, "game", light=False, samples=samples)
@@ -1764,7 +1765,7 @@ def fx_salt_ring(samples):
         sizes.append(rng.uniform(0.004, 0.011) * (0.7 if stray else 1.0))
     pts = np.array(pts)
     pts[:, 2] = np.array(sizes) * 0.8
-    grains("salt", pts, sizes, rng, salt_mat())
+    grains("salt", pts, sizes, rng, salt_mat(col=PALE_SALT))
     shadow_floor()
     return render(sc, "salt_ring")
 
@@ -2240,7 +2241,7 @@ def fx_salt_glyph(samples):
         c = pts[rng.integers(len(pts))]
         pts.append((c[0] + rng.normal(0, 0.02), c[1], c[2] - rng.uniform(0.03, 0.25)))
         sizes.append(rng.uniform(0.005, 0.01))
-    grains("salt", pts, sizes, rng, salt_mat())
+    grains("salt", pts, sizes, rng, salt_mat(col=PALE_SALT))
     rows = [render(sc, "glyph_salt")]
     sc = scene(C, C, "front", light=True, samples=samples, denoise=False)
     mats = [(glow_mat("stroke", 0.9, soft=0.7), 1.0), (glow_mat("halo", 0.25, soft=2.0, see_through=True), 4.5)]
@@ -2268,7 +2269,7 @@ def fx_crust(samples):
         if rng.random() < min(1.0, dense(x, z)):
             pts.append((x, rng.normal(0, 0.006), z))
             sizes.append(rng.uniform(0.007, 0.016))
-    salt = salt_mat()
+    salt = salt_mat(col=PALE_SALT)
     grains("crust", pts, sizes, rng, salt)
     for (bx, bz), w in zip(blobs, bw):     # small crystals where the crust is thick
         for i in range(rng.integers(1, 4)):

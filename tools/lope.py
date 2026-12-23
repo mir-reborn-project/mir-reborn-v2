@@ -3,7 +3,7 @@ mannequin's rig, for tools/render_chars.py to play like any of the library's own
 
 Why: the library's Jog_Fwd_Loop is a sprint. Its planted foot passes under the body at 7.3 m/s, its hips bounce 23 cm
 and it leans 24 degrees; the hero covers the ground at 3.75 m/s (main.gd STEP_TIME), so his feet slid. Here the planted
-foot moves back at exactly the hero's speed when the clip plays at FPS, about 150 steps a minute, with 6 cm of bounce.
+foot moves back at exactly the hero's speed when the clip plays at FPS, about 150 steps a minute, with 15 cm of bounce.
 
 How: hips, back, head and arms are half the jog and half the walk at the same moment of the stride; the legs are solved
 from a path for each foot (planted flat, rolled off the ball, swung through low). 22 frames, as the jog has.
@@ -22,10 +22,12 @@ FPS = 27.0              # main.gd HERO_RUN_FPS
 SPEED = 1.05 / 0.28     # m/s: a tile's edge over main.gd STEP_TIME
 STEP = SPEED / FPS      # m the ground passes in one frame
 
-LAND, OFF = 0.45, -0.35         # m ahead of the hips the ball of the foot lands, and where it leaves the ground
-STANCE = (LAND - OFF) / STEP    # frames a foot is down (about 6 of 22: both feet are off the ground in between)
-HIPS, BOUNCE = 0.875, 0.03      # m: the hips' mean height, and how far they go either side of it
-SWAY = 0.014                    # m towards the foot that is down
+LAND, OFF = 0.43, -0.30         # m ahead of the hips the ball of the foot lands, and where it leaves the ground
+STANCE = (LAND - OFF) / STEP    # frames a foot is down (about 5 of 22: both feet are off the ground in between)
+HIPS = 0.885                    # m: the hips' height as a foot lands and as it leaves the ground
+SHOW = 1.3                      # the bounce over what gravity gives (12 cm), so it reads at 88 px (owner: "doesnt move up and down with each step")
+NOD = 3.0                       # degrees the back dips as he lands, and lifts as he flies
+SWAY = 0.0                      # m towards the foot that is down: from the side, sway hides every other step's bounce
 WALK = 0.5                      # how much of the walk is in the back and arms
 ELBOW = (78.0, 0.25)            # degrees an elbow is bent at least, and how much of any more is kept: hands low by the belt
 TRACK = (0.055, 0.085)          # m from the middle line: a planted foot, a swinging one
@@ -112,6 +114,18 @@ def foot(t):
     return x, z, p, p * loose, TRACK[0] + (TRACK[1] - TRACK[0]) * math.sin(math.pi * u)
 
 
+def bounce(t):
+    """Metres the hips are above HIPS, t frames after a foot landed: they sink on the leg and are thrown up off it, then fall
+    freely until the other foot lands (so the time with both feet off the ground sets the height)."""
+    t %= FRAMES / 2
+    fly = (FRAMES / 2 - STANCE) / FPS
+    v = 9.81 * fly / 2
+    if t <= STANCE:
+        return -SHOW * v * (STANCE / FPS) / math.pi * math.sin(math.pi * t / STANCE)
+    s = (t - STANCE) / FPS
+    return SHOW * (v * s - 9.81 * s * s / 2)
+
+
 def _basis(d, side):
     """Axes from a bone's direction and the leg's side axis."""
     d = d.normalized()
@@ -158,10 +172,17 @@ def lope_action(rig):
         mid = STANCE / 2
         hips = bones["DEF-hips"]
         m = hips.matrix.copy()
-        z = HIPS - BOUNCE * math.cos(4 * math.pi * (k - mid) / FRAMES)
+        rise = bounce(k)
         x = -SWAY * math.cos(2 * math.pi * (k - mid) / FRAMES)       # left foot down: to the left
-        m.translation = up * z + right * x
+        m.translation = up * (HIPS + rise) + right * x
         hips.matrix = m
+        bpy.context.view_layer.update()
+        low = rig.pose.bones["DEF-spine.001"]
+        m = low.matrix.copy()
+        at = m.translation.copy()
+        m = Matrix.Rotation(math.radians(NOD * -rise / 0.08), 4, up.cross(fwd)) @ m
+        m.translation = at
+        low.matrix = m
         bpy.context.view_layer.update()
         for s in (".L", ".R"):
             arm, fore = bones["DEF-upper_arm" + s], bones["DEF-forearm" + s]
@@ -178,6 +199,8 @@ def lope_action(rig):
         row = [k]
         for s, side, t in ((".L", -1.0, k), (".R", 1.0, k + FRAMES / 2)):
             ax, az, pitch, tpitch, track = foot(t)
+            if t % FRAMES > STANCE:
+                az += max(0.0, rise) * 0.9       # in the air the feet go up with him
             ankle = fwd * ax + up * az + right * side * track
             hip = bones["DEF-thigh" + s].matrix.translation.copy()
             l1, l2 = rig.data.bones["DEF-thigh" + s].length, rig.data.bones["DEF-shin" + s].length

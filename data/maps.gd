@@ -150,6 +150,7 @@ const MAPS := {
 			"shore_warp": 0.22,
 			"beach": ["sand"],       # T96: a wet band and the swash above the water line (ground.gdshader)
 		},
+		"river_flow": "res://tiles/saltmere/riverflow.png",     # T192: where rivers run white, which way (tools/riverflow.py)
 		# T100: the island's back (north and west), 5 m high with no face the camera sees: deep water from its edge
 		"shore_steep": [Rect2i(Vector2i(56, 72) + TOWN, Vector2i(6, 15)), Rect2i(Vector2i(56, 67) + TOWN, Vector2i(22, 6))],
 		# T96: wrack and shingle along the top of the wet band, "at" tiles inland of the water line

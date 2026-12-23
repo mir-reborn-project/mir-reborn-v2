@@ -20,6 +20,8 @@ paths:
   - "tools/gen_palette.py"
   - "tools/geo_check.py"
   - "tools/province_base.py"
+  - "tools/scarps.py"
+  - "tools/riverflow.py"
   - "tools/gym_{hills,cove,blend}.py"
   - "data/gym_{hills,cove,blend}.gd"
   - "tools/tests/{big_map,hills_preview,cove_preview,perf_logic,perf_render,draw_calls,palette}.gd"
@@ -128,6 +130,18 @@ here, not to CLAUDE.md.
   not folded (`cut_corner`, `scarp_near`, `skirt_cut`), and the upper tile is solid from `FACE_DROP` 2.2 m (`scarp_lips`, dark on the minimap; at 1.6 m it shut the trade road
   at (137, 26)). All four tiles round
   a parting corner must be cut, or it shows as a black crack (`close_cuts`). A piece's bench cells stay in its `tiles` for sorting, or the hero at the foot is half hidden.
+
+- T192, falls and the running rivers: `scarps.py` lays a fall or rapids (`FALLS`) in the chain at each of the ten, so both banks join; `rivers()` levels
+  each reach to its lip and its pool (each side of a lip reads only its own side, or the whole river is lifted a step); `gen_world.py` asserts a piece at
+  every fall. The water mesh is cut at a fall as the ground is (`build_water`, `cut_corner`): none hangs on the drop.
+  Pools match the flow (owner; the Geographer's sizes): `POOL` in `province_base.py`, tiles past the fall's own columns row by row, by the river's width at
+  the lip, then by a free drop or rapids. No river is narrower below its fall than above it.
+  `tools/riverflow.py` writes `tiles/saltmere/riverflow.png` (a pixel a tile; the map's `"river_flow"`; lossless `.import`): R how white it runs, G how far
+  the banks wander off the tiles (none at a lip, a foot, a bridge, the mill, the town's quays), B which way it runs. `water.gdshader` draws rivers from it
+  (a dark middle over stones, strands along the current, froth torn by noise); `ground.gdshader` reads G. The wander is one slow noise: turning up the
+  shore's fine one broke the banks into islands. A new bridge over a river is found by its `+` tiles.
+  Rocks: riffles, stones in the water and rocks on the banks thinning over five tiles (owner: "if there are rocks in the river there should also be
+  some rocks in the surrounding area"), none in front of a fall. The valley road by the Salt's fall (135-139, 26-33) is graded by hand there.
 
 - The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
   (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 278 tiles),

@@ -566,7 +566,7 @@ def build(variant):
                     top if part["on"] else 0.0, part["keep"])
 
 
-def render_passes(sc, tmp, samples=32, ao_floor=0.06):
+def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0):
     """Renders what is in the scene three times: the models alone (lit with the
     ground's bounce and occlusion, ground unseen), then only their sun shadow on
     the ground, then only their contact darkening (ao_floor: how much of its
@@ -575,7 +575,7 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06):
     import render_device
     samples = render_device.samples(samples)          # 8 for a draft (RENDER_DRAFT=1)
     objs = [o for o in sc.objects if o.type == "MESH"]
-    bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, ground_z))       # (T192: a fall's pool lies under its piece's foot)
     ground = bpy.context.active_object
     mat = bpy.data.materials.new("ground")
     mat.use_nodes = True

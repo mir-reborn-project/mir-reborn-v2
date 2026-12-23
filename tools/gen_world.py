@@ -1249,7 +1249,8 @@ if GAME:
                 if big[y][x] not in "~+":
                     BH[y, x] += (base_h - BH[y, x] + S_[y, x]) * (1.0 - PB.ss(8, 22, math.hypot(max(x0 - x, x - x1, 0), max(y0 - y, y - y1, 0))))
     SCARP = SCARPS.install(big, BASE, BH, rockm & ~cube_, keep_, behind_,
-                           {(187, 77): float(BH[WARR[1] + 2, WARR[0]] - S_[WARR[1] + 2, WARR[0]])})
+                           {(187, 77): float(BH[WARR[1] + 2, WARR[0]] - S_[WARR[1] + 2, WARR[0]])},
+                           {(x, y): float(BH[y, x]) for y in range(HY - 2, YARD[3] + 3) for x in range(HX - 5, HX + 6) if big[y][x] == "~"})
     BH = SCARP["H"]
     ox_, oy_ = _json.loads(_feet["tall_pitch_y4"])[3:5]        # the Warrens' hill: its east side's last four tiles, into the face
     fw, fd, mask = _json.loads(_feet["tall_pitch_y4"])[:3]
@@ -1262,6 +1263,11 @@ if GAME:
     print("T174: %d chains, %d pieces of the kit along the steps; %d dressings and outcrops; %d short lines eased %s; %d tiles solid" % (
         len(SCARP["chains"]), sum(map(len, SCARP["chains"])), len(SCARP["boxes"]), len(SCARP["left"]),
         [(t["path"][0], t["path"][-1]) for t in SCARP["left"]], len(SCARP["solid"])))
+    laid_ = {at: p for ps_ in [SCARP["chains"]] for ch in ps_ for p, at, _q in ch if "fall_x" in p or "rapids" in p}
+    for w_ in BASE["falls"]:                                  # T192: a piece at every fall, both its banks joined
+        assert (w_["x"][0] - 1, w_["foot"] - 1) in laid_, ("T192: no piece at a fall", w_)
+        print("  T192: %-14s y %3d %-14s banks %s" % (w_["river"], w_["foot"], laid_[(w_["x"][0] - 1, w_["foot"] - 1)], w_["banks"]))
+    print("  T192: the water over each lip and in each pool, m:", SCARP["rivers"])
     inland_ = [(x, y) for y in range(SCARPS.EDGE, PH - SCARPS.EDGE) for x in range(SCARPS.EDGE, PN - SCARPS.EDGE) if big[y][x] == "^"]
     assert not inland_, ("T174: a cube of rock inland", inland_[:9])
     walled_ = SCARP["solid"]
@@ -1558,6 +1564,13 @@ if GAME:
                 by_step = SCARP["sd"].d[y, x] < 3.5            # (nor one that would raise or sink a step's edge)
                 if max(r_) - min(r_) > (0.25 if by_step else 1.0):
                     big[y][x] = base[y][x] if base[y][x] not in "^" else "$"
+    for w_ in BASE["falls"]:                                  # T192: nor a crown over a fall (an oak hides six tiles behind it)
+        fx_, fy_ = sum(w_["x"]) / 2, w_["foot"]
+        for y in range(int(fy_) - 4, int(fy_) + 12):
+            for x in range(int(fx_) - 8, int(fx_) + 14):
+                u_, v_ = (x - y) - (fx_ - fy_), (x + y) - (fx_ + fy_)
+                if okt(x, y) and big[y][x] in "TP" and not in_stamp(x, y) and -1 <= v_ <= 13 and abs(u_) <= (w_["x"][1] - w_["x"][0]) / 2 + 4:
+                    big[y][x] = base[y][x] if base[y][x] not in "^" else "$"
     pieces_, seen_ = [], set()                                # props and structures outside the town: one box each
     for y in range(PH):
         for x in range(PN):
@@ -1572,6 +1585,7 @@ if GAME:
                     if okt(nx, ny) and big[ny][nx] == c and (nx, ny) not in seen_:
                         seen_.add((nx, ny)); comp.append((nx, ny)); todo.append((nx, ny))
             pieces_.append((min(p[0] for p in comp), min(p[1] for p in comp), max(p[0] for p in comp), max(p[1] for p in comp)))
+    pre_ = [r[:] for r in H]                                  # T192: the land before the pads: a dressing that goes takes its own away
     rock_box = {b: pid for pid, b in SCARP["boxes"]}          # T174: the crests, the fallen rock, the outcrops
     pieces_ += list(rock_box)
     level_ = lambda b: (lambda m_: lambda x, y: abs(H[y][x] - m_) < SCARPS.CLIFF)(H[(b[1] + b[3]) // 2][(b[0] + b[2]) // 2])
@@ -1672,12 +1686,20 @@ if GAME:
     for n_, b, u in bad_pads:                                 # scatter that still can't stand flat goes
         if n_ == "prop" and big[b[1]][b[0]] in "TP{b!j":
             big[b[1]][b[0]] = base[b[1]][b[0]] if base[b[1]][b[0]] not in "^" else "$"
+    gone_ = set()
     for n_, b, u in bad_pads:                                 # T174: and a crest or fallen rock with it
         if n_.startswith("scarp"):
             SCARP["rocks"][(b[0], b[1])].remove((n_[6:], -1))
             walled_ -= {(b[0] + k % feet_[n_[6:].split(":")[0]][0], b[1] + k // feet_[n_[6:].split(":")[0]][0])
                         for k, c in enumerate(feet_[n_[6:].split(":")[0]][2]) if c == "#"} - SCARP["faces"]
+            kept_ = {(x, y) for _m, c in boxes if c != b for y in range(c[1] - 1, c[3] + 2) for x in range(c[0] - 1, c[2] + 2)}
+            for y in range(b[1] - 1, b[3] + 2):               # T192: nor leave its pad a hump and its scree without a rock
+                for x in range(b[0] - 1, b[2] + 2):
+                    if okt(x, y) and (x, y) not in kept_ | beds:
+                        H[y][x], rockm[y, x] = pre_[y][x], (x, y) in walled_
+                        gone_.add((x, y))
     SCARP["rocks"] = {k: v for k, v in SCARP["rocks"].items() if v}
+    no_fold(edge_fixed | (fixed - gone_))
     bad_pads = [q for q in bad_pads if not q[0].startswith("scarp") and q[0] != "prop" or not q[0].startswith("scarp") and big[q[1][1]][q[1][0]] in PROPCH | STRUCTCH]
     print("T164, again over the props that went: %s" % ", ".join("%s %d" % kv for kv in t164_relay(False).items()))
     print("  after the scatter that could not stand flat went: %d pieces not on a flat pad %s" % (len(bad_pads), bad_pads))
@@ -1688,6 +1710,96 @@ if GAME:
     print("  T174: folds away from a dip in the crest: %d %s" % (len(rest_), rest_[:40]))
     print("  bad pads by kind:", _co.Counter(big[b[1]][b[0]] if n_ == "prop" else n_ for n_, b, _u in bad_pads).most_common(12))
     enc = lambda h: ALPHA[min(4095, max(0, int(round(h * 100)))) // 64] + ALPHA[min(4095, max(0, int(round(h * 100)))) % 64]
+    # T192: the valley road beside the Salt's fall (RAMPS) in even steps, its river side a bank of scree: it stood over the pool
+    # as a bare wall 2.3 to 3.8 m high, its edge ruled along the tiles (owner: "Still a few straight lines")
+    for y, l_ in zip(range(26, 34), (17.4, 16.6, 15.75, 14.95, 14.1, 13.3, 12.6, 11.9)):
+        for x in (135, 136, 137) if y < 33 else ():
+            H[y][x] = l_
+            big[y][x] = ","
+        for x in (134, 133) if y < 33 else ():
+            H[y][x] = min(H[y][x], H[y][x + 1] + 1.3)
+        for x, h_ in zip((138, 139), ((16.8, 13.4), (15.3, 13.8), (14.4, 13.1), (13.6, 12.8), (13.2, 12.7))[y - 26]) if y <= 30 else ():
+            H[y][x] = h_
+            big[y][x] = "$" if (x + y) % 3 else "&"
+    # T192: the rivers' own rocks, each at the height of the water it stands in: a riffle where the river draws in again below a
+    # pool and one above rapids, loose stones between, two in a pool's corners, outcrops on its banks
+    rs_ = random.Random(192)
+    full_ = {(kx + k % feet_[q][0], ky + k // feet_[q][0]) for (kx, ky), ps in SCARP["rocks"].items() for q in [p.split(":")[0] for p, _ in ps]
+             for k, c in enumerate(feet_[q][2]) if c != "."}
+    count_, stones_, riffles_, rims_ = {}, [], [], []
+    wet_ = lambda x, y: okt(x, y) and big[y][x] == "~"
+
+    def in_water(pid, x, y):
+        n_ = count_[pid] = count_.get(pid, rs_.randrange(3)) + 1           # (its looks by turns)
+        SCARP["rocks"].setdefault((x, y), []).append(("%s:%d" % (pid, n_ % 3), int(round(H[y][x] * 100))))
+        full_.update((x + a, y + b) for a in range(3 if pid == "riffle_x3" else 1) for b in range(2 if pid == "riffle_x3" else 1))
+        (riffles_ if pid == "riffle_x3" else stones_).append((x + (1 if pid == "riffle_x3" else 0), y))
+
+    for w_ in BASE["falls"]:
+        fy, big_, rapid_ = w_["foot"], w_["x"][0] != w_["x"][1], w_["drop"] < 4
+        mid_ = sum(w_["x"]) / 2
+        for x, y in [(x, y) for y in range(fy + 1, fy + 6) for x in range(int(mid_) - 5, int(mid_) + 7) if wet_(x, y) and (x, y) not in full_
+                     and (wet_(x - 1, y) or big[y][x - 1] == "+") != (wet_(x + 1, y) or big[y][x + 1] == "+") and wet_(x, y - 1) != wet_(x, y + 1)][-2:]:
+            in_water(rs_.choice(["stream_a", "stream_b"]), x, y)            # (a pool's corners)
+        for way in (-1, 1):
+            cx, row, got, rif = mid_, fy - 1 if way < 0 else fy, [], []
+            for d_ in range(1, 9 if way < 0 else 20):                     # up or down the stream, following its water row by row
+                y = row + way * d_
+                run = [x for x in range(int(cx) - 4, int(cx) + 6) if 0 <= y < PH and wet_(x, y) and abs(x - cx) < 3.2]
+                if not run:
+                    break
+                cx = sum(run) / len(run)
+                free = [x for x in run if (x, y) not in full_]
+                at_ = [x for x in free if all(wet_(x + a, y + b) and (x + a, y + b) not in full_ for a in range(3) for b in (0, 1))]
+                if at_ and len(run) <= 4 and (d_ >= 4 if way > 0 else d_ >= 3) and (not rif or abs(y - rif[-1]) >= 5) and len(rif) < (2 if way > 0 else 1):
+                    in_water("riffle_x3", at_[0], y)
+                    rif.append(y)
+                elif free and d_ >= 2 and (not got or abs(y - got[-1]) >= 2) and len(got) < ((5 if big_ else 3) if way > 0 else 2) and rs_.random() < 0.6:
+                    in_water(rs_.choice(["stream_a", "stream_b"] if len(run) > 1 else ["stream_b"]), rs_.choice(free), y)
+                    got.append(y)
+        near_ = [(x, y) for y in range(fy + 1, fy + (7 if big_ else 4)) for x in range(int(mid_) - 6, int(mid_) + 8) if okt(x, y) and big[y][x] in ".%-&$"
+                 and (x, y) not in full_ and abs((x - y) - (mid_ - fy)) > (4 if big_ else 3) and any(wet_(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        rs_.shuffle(near_)
+        for x, y in near_:                                                  # on the bank, where a way past stays open beside it
+            if sum(1 for q in rims_ if q[2] is w_) >= (3 if big_ else 1):
+                break
+            if any(math.hypot(x - q[0], y - q[1]) < 2.5 for q in rims_):
+                continue
+            out_ = [(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a or b) and okt(x + a, y + b) and not wet_(x + a, y + b)]
+            if all(big[b][a] in ".%-&$" and (a, b) not in full_ and abs(H[b][a] - H[y][x]) < 0.7 for a, b in out_) and len(out_) >= 4:
+                SCARP["rocks"].setdefault((x, y), []).append((rs_.choice(["outcrop_a:0", "outcrop_b:0", "outcrop_b:1"]), int(round(H[y][x] * 100))))
+                full_.add((x, y))
+                rims_.append((x, y, w_))
+    # the same stone on the banks, thick beside the water's rocks and thinning out over five tiles, a big one here and there
+    near_, banks_ = {}, 0
+    for x, y in riffles_ + stones_ + [(int(sum(w_["x"]) / 2), w_["foot"] + 2) for w_ in BASE["falls"]]:
+        for a in range(-7, 8):
+            for b in range(-6, 7):
+                if okt(x + a, y + b) and big[y + b][x + a] in ".%-&$" and (x + a, y + b) not in full_:
+                    d_ = min(math.hypot(a, b), near_.get((x + a, y + b), 99))
+                    near_[x + a, y + b] = d_
+    for (x, y), d_ in sorted(near_.items()):
+        shore_ = min([math.hypot(a, b) for a in range(-5, 6) for b in range(-5, 6) if wet_(x + a, y + b)] or [9])
+        if rs_.random() > 0.62 * math.exp(-(shore_ - 1) / 1.6) * min(1, 3.2 / max(d_, 1)) + 0.012:
+            continue
+        out_ = [(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a or b) and okt(x + a, y + b) and not wet_(x + a, y + b)]
+        open_ = all((a, b) not in full_ and big[b][a] in ".%-&$," and abs(H[b][a] - H[y][x]) < 0.7 for a, b in out_) and len(out_) >= 4
+        clear_ = all(abs((x - y) - (sum(w_["x"]) / 2 - w_["foot"])) > (4 if w_["x"][0] != w_["x"][1] else 3) or not 0 < y - w_["foot"] < 9 for w_ in BASE["falls"])
+        roll = rs_.random()
+        pid = "outcrop_a:0" if open_ and clear_ and roll < 0.05 else "bank_a" if open_ and roll < 0.42 else "bank_b"
+        n_ = count_[pid] = count_.get(pid, rs_.randrange(3)) + 1
+        SCARP["rocks"].setdefault((x, y), []).append((pid if ":" in pid else "%s:%d" % (pid, n_ % 3), int(round(H[y][x] * 100))))
+        if pid != "bank_b":
+            full_.add((x, y))
+        banks_ += 1
+    print("  T192: %d rocks on the banks" % banks_)
+    import riverflow
+    keep_ = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in "HnL"] + [(kx + k % feet_[q][0], ky + k // feet_[q][0])
+             for (kx, ky), q in VALLEY_ROCKS.items() if q in feet_ for k in range(len(feet_[q][2]))]
+    keep_ = [(x + a, y + b) for x, y in keep_ for a in (-1, 0, 1) for b in (-1, 0, 1) if okt(x + a, y + b)]
+    if WRITE:
+        riverflow.make(["".join(r) for r in big], BASE["falls"], riffles_, stones_, keep_, (TOWN[0], TOWN[1], TOWN[0] + 80, TOWN[1] + 80)).save(riverflow.OUT)
+    print("  T192: in the rivers %d stones and %d riffles, %d outcrops on the pools' banks" % (len(stones_), len(riffles_), len(rims_)))
     rows = ["".join(r) for r in big]
     with open(OUT if WRITE else os.devnull, "w") as f:
         f.write("# Generated by tools/gen_world.py: the Saltmere province (256 wide, 280 deep: T65, T100). The town is the 80x80 at TOWN (88, 176).\n")

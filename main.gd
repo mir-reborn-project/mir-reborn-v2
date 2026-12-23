@@ -464,6 +464,7 @@ var see_through_mat: ShaderMaterial  # see_through.gdshader, shared by everythin
 # gets a flattened, slanted black copy on the ground. They are drawn into one
 # CanvasGroup and faded together, so overlapping shadows never double-darken.
 var shadow_root: CanvasGroup
+var laid_root: Node2D       # T192: flat stones he walks over: above the shadows, under every actor
 var sun := Vector2.ZERO          # ground offset per px of height (0 = no sun on this map)
 var actor_shadows: Array = []    # [sprite, its shadow], synced every frame
 var shadow_polys: Array = []     # building shadow outlines, meshed with the wall blocks
@@ -786,6 +787,8 @@ func _ready() -> void:
 	shadow_root.fit_margin = 0.0
 	shadow_root.clear_margin = 0.0
 	add_child(shadow_root)
+	laid_root = Node2D.new()
+	add_child(laid_root)
 	fx_layer = DrawLayer.new()
 	fx_layer.fn = draw_fx
 	add_child(fx_layer)
@@ -1733,7 +1736,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 func update_prop_fade() -> void:
 	for spr: Sprite2D in faded:
 		if is_instance_valid(spr):
-			spr.material = null
+			spr.material = spr.get_meta(&"mat") if spr.has_meta(&"mat") else null      # (T192: a fall's own)
 	faded.clear()
 	if see_through_mat == null:
 		see_through_mat = ShaderMaterial.new()

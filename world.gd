@@ -33,6 +33,7 @@ var prop_spots := {}        # every prop tile on the map (the minimap darkens th
 var cur: Array = []         # nodes of the sector being built (keep)
 var shadow_static: Node2D   # first child of shadow_root: static shadows, binned by texture so they batch with no sorting
 var shadow_bins := {}
+var laid_bins := {}         # T192: the same for cobbles, in main's laid_root
 var release_due := false   # T132: set by free_sector and load_map_def; update_sectors then calls release_unused
 var wall_atlas: Texture2D   # T61: the map's block textures in one image (build_wall_atlas)
 var wall_cells := {}        # texture name -> its cell index in wall_atlas (0: plain white)
@@ -67,6 +68,7 @@ const TOP_SPAN := 4.0       # wall_top.png covers 4x4 tiles
 const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
 const WallShader := preload("res://wall.gdshader")
 const WaterShader := preload("res://water.gdshader")
+const FallsShader := preload("res://falls.gdshader")     # T192
 const SEA_PAST := 64        # T96: tiles the sea runs on past a map edge that is sea (no black in the zoomed-out view)
 const SEA_END := 4          # T96: a sea run this close to a corner runs on round it
 const SHORE_SEA := 10.0     # T96: tiles out from the water line the shore field reaches (deeper is open sea)
@@ -420,6 +422,9 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.shadow_root.add_child(shadow_static)
 	game.shadow_root.move_child(shadow_static, 0)
 	shadow_bins.clear()
+	for c in game.laid_root.get_children():
+		c.queue_free()
+	laid_bins.clear()
 	game.props_by_tile.clear()
 	game.tall_props.clear()
 	game.faded.clear()
@@ -957,11 +962,12 @@ func sector_engaged(s: Vector2i) -> bool:
 # ttex loads one again if a sector needs it; anything kept elsewhere (a dictionary key) is never dropped.
 func release_unused() -> void:
 	release_due = false
-	for tex in shadow_bins.keys():
-		var bin: Node2D = shadow_bins[tex]
-		if bin.get_child_count() == 0:
-			bin.queue_free()
-			shadow_bins.erase(tex)
+	for bins: Dictionary in [shadow_bins, laid_bins]:
+		for tex in bins.keys():
+			var bin: Node2D = bins[tex]
+			if bin.get_child_count() == 0:
+				bin.queue_free()
+				bins.erase(tex)
 	release_cache.call_deferred()
 
 
@@ -1618,6 +1624,9 @@ func place_rocks() -> void:
 		var mask: String = foot[2]
 		var tiles: Array[Vector2i] = []
 		var steps: Array[Vector2i] = []
+		# T192: a fall's stones in its pool are solid, but its columns sort by the bench as its neighbours' do (nobody stands
+		# between a fall and its pool; sorted by the stones, it covered the next piece's over the join)
+		var fall: bool = pair[2] >= 0 and (id.contains("fall_x") or id.begins_with("rapids"))
 		for k in mask.length():
 			var t := at + Vector2i(k % w, k / w)
 			if mask[k] == "." or t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h:
@@ -1631,14 +1640,15 @@ func place_rocks() -> void:
 				# sorts by its own front, never level with the run behind it (their columns took turns: slivers of rock)
 				if ch != " " and ch != "_" and not tbdefs.has(ch):
 					continue
-			tiles.append(t)
+			if not fall:
+				tiles.append(t)
 			if mask[k] == "s" or mask[k] == "p":
 				steps.append(t)
 				if mask[k] == "p":       # T100: a wooden stair or jetty's planks: walkable even over the sea
 					planks.append(t)
 			elif mask[k] != "o":
 				game.astar.set_point_solid(t, true)
-		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps}
+		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps, "fall": fall}
 		if pair[2] >= 0:           # T174
 			g["lift"] = pair[2] * 0.01 * Elevation.PX_PER_M
 			g["scarp"] = true
@@ -1798,14 +1808,18 @@ func build_rock(g: Dictionary) -> void:
 		game.decal_root.add_child(lay)
 		keep(lay)
 		return
-	add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
-			game.map_def.get("rock_trim", false) or spill != null, g.get("lift"))
-	game.buildings[-1]["rock"] = g["id"]
-	if spill != null:
-		sort_spill(g, spill)
-	if game.map_def.has("rock_tint"):      # T136: a floor's tint on its dungeon's wall kit
-		for sl: CanvasItem in game.buildings[-1]["slices"]:
-			sl.self_modulate = game.map_def["rock_tint"]
+	if r.size == Vector2i.ONE and ((g["id"] as String).begins_with("stream_") or (g["id"] as String).begins_with("bank_")):
+		lay_stone(g, Vector2(a[0], a[1]))
+	else:
+		add_building(r, game.ttex(stem), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
+				game.map_def.get("rock_trim", false) or spill != null, g.get("lift"))
+		game.buildings[-1]["rock"] = g["id"]
+		flow_on(game.buildings[-1]["slices"], stem)
+		if spill != null:
+			sort_spill(g, spill)
+		if game.map_def.has("rock_tint"):      # T136: a floor's tint on its dungeon's wall kit
+			for sl: CanvasItem in game.buildings[-1]["slices"]:
+				sl.self_modulate = game.map_def["rock_tint"]
 	if g.has("glass"):      # T98: the gate lantern's glow, sorted just below its glass (as a door lantern's)
 		var at: Vector2 = g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT)
 		var dglow := DayNight.build_glow(at, g["glass"] - at + Vector2(0, DayNight.LANTERN_HEIGHT))
@@ -1819,6 +1833,47 @@ func build_rock(g: Dictionary) -> void:
 		if g.has("scarp"):         # T174: at the foot's height, not the bench's
 			centre.y += game.elev.lift(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5) - float(g["lift"])
 		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]))
+
+
+# T192: the rivers' stones, a tile each and hundreds of them: one sprite, not a stack of columns (each column with its own sorting
+# line broke the batches: the cobbles alone were 137 draw calls on the heath). Cobbles ("o") lie in laid_root, binned by picture.
+func lay_stone(g: Dictionary, anchor_px: Vector2) -> void:
+	var r: Rect2i = g["rect"]
+	var spr := Sprite2D.new()
+	spr.texture = game.ttex(g["stem"])
+	spr.centered = false
+	spr.position = game.grid_to_screen(Vector2(r.position))
+	spr.offset = -anchor_px
+	keep(spr)
+	if (g["id"] as String) == "bank_b":
+		var bin: Node2D = laid_bins.get(spr.texture)
+		if bin == null:
+			bin = Node2D.new()
+			game.laid_root.add_child(bin)
+			laid_bins[spr.texture] = bin
+		bin.add_child(spr)
+		return
+	spr.region_enabled = true
+	spr.region_rect = Rect2(Vector2.ZERO, spr.texture.get_size())
+	sort_slice(spr, spr.position.y + TILE_H * 0.25)      # before a face whose corner it stands at, behind whoever stands in front
+	game.actors.add_child(spr)
+	game.buildings.append({"rect": r, "slices": [spr], "top": spr.position.y + spr.offset.y, "tiles": [r.position], "rock": g["id"]})
+
+
+# T192: a piece with a flow picture beside it (rockflow_<id>_<n>.png, tools/falls.py: how much water, when it gets there, where
+# across) has its water running: falls.gdshader on its columns, one material a picture. main.gd's see-through window takes a
+# column's "mat" off and puts it back.
+func flow_on(slices: Array, stem: String) -> void:
+	var tex := game.try_tex("%srockflow_%s.png" % [game.theme["dir"], stem.substr(5)])
+	if tex == null:
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = FallsShader
+	mat.set_shader_parameter("flow", tex)
+	mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
+	for sl: Sprite2D in slices:
+		sl.material = mat
+		sl.set_meta(&"mat", mat)
 
 
 # T173: a cliff's stones and the ragged end of its sheet lie over its neighbour past the joins it owns (rockspill_, from
@@ -1837,6 +1892,12 @@ func sort_spill(g: Dictionary, spill: Array) -> void:
 			front = at.y
 		for sl: Sprite2D in slices:
 			var past := (sl.position.x - at.x) * side
+			if past <= 0.0 and past > -TILE_W and g.get("scarp", false) and not g.get("fall", false):     # T192: on its own side of the join a level front is its too
+				for tiles: Array in by.get("tiles", []):
+					var f := tiles_front(tiles, sl.position.x)
+					if absf(f - sl.position.y) < 4.0:
+						sort_slice(sl, f + ROCK_SPILL)
+						break
 			if past <= 0.0 or planks_front(g.get("planks", []), sl.position.x) < INF:      # (its own deck: sorted by add_building)
 				continue
 			var deck := planks_front(by.get("deck", []), sl.position.x)
@@ -1844,12 +1905,23 @@ func sort_spill(g: Dictionary, spill: Array) -> void:
 				sort_slice(sl, deck - 0.5)
 				continue
 			var y := front - (past + game.SLICE_W * 0.5) * slope
-			var most := y + TILE_H * 0.75      # (not a lower tier's face, far in front)
+			# (not a lower tier's face, far in front; T192: a scarp's goes before even the stones fallen at its neighbour's foot, a step's drop nearer on the screen)
+			var most := y + TILE_H * (6.0 if g.get("scarp", false) else 0.75)
 			for tiles: Array in by.get("tiles", []):
 				var f := tiles_front(tiles, sl.position.x)
 				if f < most:
 					y = maxf(y, f)
 			sort_slice(sl, y + ROCK_SPILL)
+		if g.get("fall", false):      # T192: a fall's first columns inside the join level with those just past it: its neighbour's sheet runs on there and cut the water in a line
+			var past_y := -INF
+			for sl: Sprite2D in slices:
+				var past := (sl.position.x - at.x) * side
+				if past > 0.0 and past <= game.SLICE_W:
+					past_y = sl.position.y
+			for sl: Sprite2D in slices:
+				var past := (sl.position.x - at.x) * side
+				if past <= 0.0 and past > -TILE_W * 1.5 and past_y > sl.position.y:
+					sort_slice(sl, past_y)
 	if (g["id"] as String).begins_with("talus_"):
 		var x0 := INF
 		var x1 := -INF
@@ -2091,7 +2163,11 @@ func build_water() -> void:
 		var pts := game.diamond(game.grid_to_screen(Vector2(t)))
 		var gc := ground_corners(t)
 		for k in [0, 1, 2, 0, 2, 3]:
-			verts.append(pts[k] if game.elev == null else pts[k] + Vector2(0, game.elev.lift(Vector2(t)) - game.elev.lift(Vector2(t) + CORNER[k])))
+			if game.elev == null:
+				verts.append(pts[k])
+			else:      # T192: cut at a fall, as the ground is by a face: a level sheet above and one below, none on the drop
+				var c: Vector2 = Vector2(t) + (CORNER[k] as Vector2)
+				verts.append(pts[k] + Vector2(0, game.elev.lift(Vector2(t)) - (float(game.elev.cut_corner(t, c)[0]) if scarp_near.has(t) else game.elev.lift(c))))
 			uvs.append(uv_of(gc[k], g))
 	for r: Rect2 in sea_past(g):
 		var gc := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
@@ -2118,6 +2194,12 @@ func build_water() -> void:
 	mat.set_shader_parameter("span", float(game.ground_spans[g]))
 	mat.set_shader_parameter("shore_warp", float(cfg.get("shore_warp", 0.2)))
 	mat.set_shader_parameter("shore_on", 1.0)
+	var flow: String = game.map_def.get("river_flow", "")      # T192
+	if flow != "" and ResourceLoader.exists(flow):
+		for m: ShaderMaterial in [mat, game.splat_mat]:
+			if m != null:
+				m.set_shader_parameter("river", load(flow))
+				m.set_shader_parameter("river_on", 1.0)
 	var bed := game.ground_names.find("sand")
 	if bed >= 0 and game.ttex("sand") != null:
 		mat.set_shader_parameter("bed", game.ttex("sand"))

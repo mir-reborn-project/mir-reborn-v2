@@ -230,7 +230,7 @@ RIVERS = {
     "westburn": dict(name="the West Burn", pts=[(35, 52), (39, 58), (46, 64), (54, 74), (59, 88), (62, 102), (63, 114), (64, 122), (64, 136), (64, 146),
                                                  (62, 158), (60, 170), (56, 186), (52, 202), (48, 214), (45, 226), (49, 237), (47, 252)],
                      w=(0.8, 1.2), floor=(2.0, 3.0, 4.0), wall=0.55, into="sea", cut=[((35, 52), 0.5), ((47, 252), 0.6)]),
-    "oakbrook": dict(name="the Oak Brook", pts=[(100, 86), (97, 93), (93, 101), (92, 108), (92, 122), (88, 130), (83, 137), (82, 143), (82, 149),
+    "oakbrook": dict(name="the Oak Brook", pts=[(100, 86), (97, 92), (93, 98), (92, 103), (92, 108), (92, 122), (88, 130), (83, 137), (82, 143), (82, 149),
                                                 (76, 160), (67, 172), (59, 182)],
                      w=(0.8, 1.0), floor=(1.5, 2.0, 2.5), wall=0.55, into="westburn", pool=2.0,
                      cut=[((100, 86), 0.5), ((82, 143), 0.6), ((59, 182), 0.55)], wide=[(82, 143, 1.2, 3)]),
@@ -244,12 +244,35 @@ CROSSINGS = {
     "trestle": dict(at=(178, 228), axis="x", river="salt", rim=12, drop=1.5, deck=3),
 }
 BACK = 3
-FLATS = [(166, 60, 188, 90), (110, 4, 132, 25), (215, 30, 234, 63)]     # one level (x0, y0, x1, y1), eased out over 22 tiles, right
+FLATS = [(166, 60, 188, 90, 75), (110, 4, 132, 25, 14.5), (215, 30, 234, 63, 75)]     # one level (x0, y0, x1, y1), the base's at row
+#   y (T192: the mill's is the Warrens', so the Ember scarp's foot is level from one to the other), eased out over 22 tiles, right
 #   across the steps behind: the Warrens' hill, the Hollow Deep's, the mill with its pond, yard and falls (each one pad)
 SWELLS = [(102, 150, 1.0, 15.0)]             # low rises by hand (x, y, metres, tiles across to nothing): the Lone Oak's
 TARN = (32, 48, 6.5)                         # the moor's tarn (the West Burn's source): centre, radius
 CREEKS = [[(179, 236), (185, 233), (190, 235), (197, 231), (204, 233)], [(176, 214), (183, 211), (191, 214), (199, 210)],
           [(190, 235), (194, 241)], [(183, 211), (187, 204)], [(197, 231), (203, 224), (211, 222)]]   # tidal, into the Salt
+# T192 (owner: "Plunge pools need to match flow rate"; the Geographer's sizes): the pool a fall digs, row by row from its foot:
+# how many tiles it reaches past the fall's own columns on one side and on the other (no edge straight for three rows: the
+# Joiner), by the river's width at the lip, then by whether the water drops free; "short" where the next lip leaves four rows.
+# The mill's pond takes the Millburn's lower fall: its shape is the race's and the weir's.
+POOL = {(3, True): ((1, 1), (1, 2), (2, 2), (1, 3), (0, 2), (0, 1)), "short": ((1, 1), (1, 2), (2, 2), (1, 1)), (3, False): ((0, 0), (0, 1), (1, 1), (1, 1), (0, 1)),
+        (1, True): ((0, 1), (1, 1), (1, 0)), (1, False): ((0, 1),), ("the Millburn", 43): ((1, 1), (1, 1), (0, 0))}
+
+
+def plunge(X, Y, cx, fy, n, dz, room, name, may):
+    """The water a fall `n` tiles wide digs at its foot, from row `fy` on: POOL's rows (its deep side the one with room), then the
+    river, no narrower than it came over the lip. room: rows to the next lip; may: where water may lie."""
+    n, both = 3 if n > 1 else 1, []
+    rows, x0 = POOL.get((name, fy)) or POOL["short" if n == 3 and dz > 4 and room < 7 else (n, dz > 4)], math.floor(cx - (n - 1) / 2 + 0.5)
+    for flip in ((1, -1) if (fy * 7 + int(cx)) % 2 else (-1, 1)):
+        wet = np.zeros(X.shape, bool)
+        for j, row in enumerate((rows + ((0, 0),) * 3)[:max(1, room)]):
+            l, r = row[::flip]
+            wet |= (Y == fy + j) & (X >= x0 - l) & (X < x0 + n + r)
+        both.append(wet & may)
+    return max(both, key=np.count_nonzero)
+
+
 CREEK_END = [(204, 233), (199, 210), (194, 241), (187, 204), (211, 222)]     # T172: each ends in a pool the tide leaves
 MARSH = (197, 222, 27.0, 23.0)               # the Salt's estuary flats: centre and half-axes
 
@@ -409,9 +432,9 @@ def build(town=None):
         near_s = lambda q, smp=smp: int(np.hypot(*(smp - np.array(q, dtype=float)).T).argmin())
         cs = [near_s(q) for q, _ in R["cut"]]
         base = b0(smp[:, 1])
-        for x0, y0, x1, y1 in FLATS:
+        for x0, y0, x1, y1, yl in FLATS:
             k = ss(22, 0, np.hypot(np.maximum(0, np.maximum(x0 - smp[:, 0], smp[:, 0] - x1)), np.maximum(0, np.maximum(y0 - smp[:, 1], smp[:, 1] - y1))))
-            base = base * (1 - k) + b0((y0 + y1) / 2.0) * k
+            base = base * (1 - k) + b0(float(yl)) * k
         q = base - np.interp(np.arange(len(s)), cs, [c for _, c in R["cut"]])
         if R.get("into") in info:                                            # it meets the bigger river at its level
             big_ = info[R["into"]]
@@ -451,9 +474,10 @@ def build(town=None):
             if dz < 1.0:
                 continue
             fx, fy = float(smp[i, 0]), int(round(smp[i, 1]))
-            r = f["wr"][fy, int(round(fx))] + (1.3 if dz > 4 else 0.5)
-            f["wet"] |= (np.hypot(X - fx, (Y - fy - 1) * 1.15) <= r) & (Y >= fy) & (np.abs(S - lv[i]) < 0.5) & ~stamp
             across = [x for x in range(W) if f["wet"][fy - 1, x] and abs(x - fx) < 6]
+            next_ = min([q for q in range(i + 1, len(smp)) if lv[q - 1] - lv[q] >= 1.0], default=None)
+            f["wet"] |= plunge(X, Y, (min(across) + max(across)) / 2, fy, len(across), dz,
+                               99 if next_ is None else int(round(smp[next_, 1])) - fy, R_NAME(key), (np.abs(S - lv[i]) < 0.5) & ~stamp)
             falls.append(dict(river=R_NAME(key), step=next(t["name"] for t in STEPS if foot_line(t["id"])[int(round(fx))] == fy),
                               x=(min(across), max(across)), foot=fy, drop=round(dz, 2), kind="fall" if dz > 4 else "rapids"))
     dr = np.min([info[k]["d"] - info[k]["wr"] for k in RIVERS], axis=0)
@@ -464,9 +488,9 @@ def build(town=None):
     B = B0 + rolls * ss(2, 14, dr) * ss(0, 16, dtown) * ss(2, 18, sea_d) * ss(0.95, 1.4, b)
     for sx, sy, m, r in SWELLS:
         B = B + m * ss(r, 2, np.hypot(X - sx, Y - sy))
-    for x0, y0, x1, y1 in FLATS:
+    for x0, y0, x1, y1, yl in FLATS:
         k = ss(22, 0, np.hypot(np.maximum(0, np.maximum(x0 - X, X - x1)), np.maximum(0, np.maximum(y0 - Y, Y - y1))))
-        B = B * (1 - k) + float(b0((y0 + y1) / 2.0)) * k
+        B = B * (1 - k) + float(b0(float(yl))) * k
     B = np.maximum(B, 0.4)
     B = np.minimum(B, 0.1 * dtown + np.where(stamp, 0.0, 0.05))
     B = np.minimum(B, 0.1 * np.maximum(0, sea_d) + 0.05)

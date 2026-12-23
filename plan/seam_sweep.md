@@ -195,6 +195,7 @@ Water lies level with the ground behind one pale, torn-paper rim: no wet edge, n
 - **Cause:** The shore's look was made for the sea and is used on rivers, becks, the tarn and the marsh alike.
 - **Cheapest fix (a card):** The Geographer's ladder (`world.md`), rung 2: a damp, darker band and a lip along rivers from the shore data the shader already has. 0 MB. Then rung 3: reeds and pebbles. Not tried.
 - **Already on a card or list:** in part: Later, "Bridges and waterways".
+- **In part fixed 2026-12-23, T192:** river and beck banks wander off the tiles, their pale rim is faint and the deep water is one dark middle over stones. The marsh, the tarn and the damp edge wait for T177.
 
 - **168:181** (2) The river's west bank goes in square steps, with sharp right-angled corners about a tile or two apart, instead of a curve. Also 169:185, 170:188. `A8-22`
 - **166:166** (2) The river's far bank goes down in square one-tile steps like saw teeth, and the water ends in a pale rim laid flat against the mud with no sloping bank. Also 167:170, 166:173, 168:177, 161:150 and 2 more. `A7-12`
@@ -238,7 +239,7 @@ Streams that are a string of separate puddles, stop dead, start from nothing or 
 
 - **Cause:** `tools/gen_world.py` lays narrow water diagonally: 57 water tiles meet the next only at a corner. The Salt climbs from 16.7 to 18.2 m between y 74 and 83, then drops to 15.8 (the Geographer's script does not check this).
 - **Cheapest fix (small to a card):** In `gen_world.py`: a second tile wherever water would meet only at a corner; the bed's height never rising downstream; a spring or a pool at each source.
-- **Fixed 2026-12-23, T172:** every stream's tiles meet along an edge, each river runs from a pool to the sea and its bed only falls, the Millburn meets the Salt, each creek ends in a pool or the river; `geo_check.py` `stream` and `uphill` keep it so. What stays: where a river drops off a step the water is one stretched sheet (T192), and its edge is the sea's (T177).
+- **Fixed 2026-12-23, T172:** every stream's tiles meet along an edge, each river runs from a pool to the sea and its bed only falls, the Millburn meets the Salt, each creek ends in a pool or the river; `geo_check.py` `stream` and `uphill` keep it so. Where a river drops off a step the water is one stretched sheet: **fixed 2026-12-23, T192** (rendered falls and rapids, pools as wide as the flow needs). What stays: the wet band and the lip along its edge (T177).
 
 - **184:209** (1) The marsh creeks are strings of separate puddles that touch only at a pin-point corner, so the water reads as beads on a string, one bead a tile or two long, not as a running creek. Also 181:212, 178:212, 184:207, 183:211 and 5 more. `A8-4`
 - **38:56** (1) The stream leaving the tarn is a string of separate one-tile puddles touching only at their points, like beads on a thread, not running water. Also 39:57, 40:58, 41:59. Same: 42:60. `A1-11`

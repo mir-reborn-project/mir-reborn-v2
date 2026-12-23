@@ -122,9 +122,13 @@ here, not to CLAUDE.md.
 
 - The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
   (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 278 tiles),
-  `PATROL` (the guard yard's gate, T129b, to the gibbet's crossroads) and `POSTS` (inside that gate). Traders (`pedlar`, `carrier`) every 240 s, out and in
-  by turns; the yard's two sentries every 360 s, killing within `REACH` 3 of the road. All by a timetable on `world.clock`, so
-  a reload puts everyone where they would have got to; `tick` (after `update_npcs`' loop) walks them, undrawn and through
+  `PATROL` (the guard yard's gate, T129b, to the gibbet's crossroads) and `POSTS` (inside that gate). T183: pairs (`PAIRS`:
+  two pedlars, pedlar and carrier, carrier alone) every 50 s, out and in by turns; none sets out from `DUSK` to `DAWN`
+  (`leaves` works the hour back from `daynight.time`; one due in the night's last `NIGHT_WAIT` 80 s goes at dawn). Meeting
+  pairs stop `MEET_STOP` 2 s, then walk past each other (`open`: going round, they circled for ever), each drawn `SIDE` to its
+  own side (`road.side`, added to the nudge in `update_npcs`). The patrol every 180 s (no longer kept clear of pairs at the
+  gate: at 50 s it can't be), killing within `REACH` 3 of the road. All by a timetable on `world.clock`, so
+  a reload puts everyone where they would have got to (less their stops); `tick` (after `update_npcs`' loop) walks them, undrawn and through
   anything beyond `AI_SLEEP`; `dress` picks the set. A trader more than `STRAY` 3 tiles ahead of his pair's other waits for him
   (`ahead`). The sentry's set has no walk: he borrows the townsfolk's (`STAND_IN`) until `sprites/sentry` holds a `Run`
   (its spec, and the pedlar's and carrier's with packs, are in `render_chars.py`; the figure packs wait on itch.io's browser check). Shots: `tools/tests/t129a_shots.gd`.

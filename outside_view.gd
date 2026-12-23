@@ -1,13 +1,16 @@
 extends CanvasLayer
 # T128: the town seen from inside. A still of the town is taken at the door (the building you walk into hidden, with
 # its shadow and lantern, and the hero and the HUD) and drawn round the room, dimmed and still, so the hero sees where
-# he is. It is placed by the footprint: the building's top-left tile falls on the room's first floor tile.
+# he is. T183: faint, blurred and its colour half drained, so it is only a hint. It is placed by the footprint: the building's top-left tile falls on the room's first floor tile.
 # The layer draws over the lighting pass (the still was lit when it was taken) and under the HP bars, with the room's
 # outline cut out of it, so it reads as lying under the room. Leaving frees it.
 
 const Interiors := preload("res://data/interiors.gd")
 
-const OUTSIDE_ALPHA := 0.4      # over black (Dev menu -> Lights)
+const OUTSIDE_ALPHA := 0.22     # over black (Dev menu -> Lights)
+const OUTSIDE_BLUR := 2         # halvings of the half-size still (2: a quarter of it each way), drawn back up smooth
+const BLUR_MAX := 3
+const SATURATION := 0.5
 const TAKE_ZOOM := 0.7          # the still is taken from further out: the room's camera follows the hero round it
 
 var game
@@ -17,11 +20,21 @@ var alpha := OUTSIDE_ALPHA:
 		alpha = v
 		if still != null:
 			still.self_modulate.a = v
+var blur := OUTSIDE_BLUR:
+	set(v):
+		blur = clampi(v, 0, BLUR_MAX)
+		if still != null:
+			var seen := still.visible
+			soften()
+			place()
+			still.visible = seen
+var shot: Image = null               # the half-size picture the still was made from, for the Dev menu's blur
 var still: MeshInstance2D = null      # the town round the room, or null
 var for_id := ""                # the interior it was taken for
 var foot := Rect2i()            # the building's footprint in Saltmere
 var town_anchor := Vector2.ZERO # the world position of the footprint's top-left tile when it was taken
 var town_pos := Vector2.ZERO    # ... and of the still's top-left
+var drawn_size := Vector2.ZERO  # world pixels the still covers
 
 
 func setup(g) -> void:
@@ -112,10 +125,22 @@ func take(blank: bool) -> void:
 	town_pos = to_world * Vector2.ZERO
 	town_anchor = game.grid_to_screen(Vector2(foot.position))
 	still = MeshInstance2D.new()      # its mesh is the picture less the room: place()
-	still.texture = ImageTexture.create_from_image(img)
-	still.scale = (to_world * size - town_pos) / Vector2(img.get_size())
+	shot = img
+	drawn_size = to_world * size - town_pos
+	still.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	soften()
 	still.self_modulate.a = alpha
 	add_child(still)
+
+
+# The still's texture from the shot: shrunk (each halving a box filter) and half drained of colour.
+func soften() -> void:
+	var img: Image = shot.duplicate()
+	for n in blur:
+		img.shrink_x2()
+	img.adjust_bcs(1.0, 1.0, SATURATION)
+	still.texture = ImageTexture.create_from_image(img)
+	still.scale = drawn_size / Vector2(img.get_size())
 
 
 # world.gd load_map_def: keep the still in its own room (and hidden in the light room above the lighthouse's storey,
@@ -211,3 +236,4 @@ func free_still() -> void:
 	if still != null:
 		still.queue_free()
 		still = null
+		shot = null

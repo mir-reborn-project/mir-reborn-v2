@@ -77,6 +77,14 @@ func placed(id: String) -> void:
 	check(id + " far wall thin", north.size() == 1 and (north[0] as Rect2).is_equal_approx(Rect2(-0.5, 0.5 - k, 1.0, k)))
 	check(id + " walls still solid", g.is_solid(Vector2i(3, 0)))
 	check(id + " dimmed", is_equal_approx(o.still.self_modulate.a, o.OUTSIDE_ALPHA))
+	# T183: the still an eighth of the screen each way, drawn back up to the same ground
+	var full: Vector2 = g.get_viewport().get_visible_rect().size
+	var small: Vector2 = o.still.texture.get_size()
+	check(id + " blurred", absf(small.x * 8 - full.x) <= 8 and absf(small.y * 8 - full.y) <= 8)
+	check(id + " covers what it did", (small * o.still.scale).is_equal_approx(o.drawn_size))
+	o.blur = 0
+	check(id + " sharper on request", o.still.texture.get_size().x > small.x * 3 and o.still.mesh.get_surface_count() > 0)
+	o.blur = o.OUTSIDE_BLUR
 	check(id + " the camera's zoom is back", g.camera.zoom == Vector2.ONE)
 	check(id + " the hero and HP bars are back", g.hero.visible and g.overlay.visible and g.fx_layer.visible)
 

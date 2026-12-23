@@ -42,7 +42,7 @@
 #                   time), optional clumping 0..1 (thick patches, bare between)]
 #   "glow_chance"   share of floor tiles with a glowing ember decal
 #   "torch_chance"  share of wall blocks facing floor that get a torch
-#   "respawns"      false for dungeons: kills stay dead until you re-enter
+#   "respawns"      false: kills stay dead until you re-enter (boss chambers, gyms; floors refill, "floor_respawn")
 #   "ground_span"   ground name -> tiles one texture covers (default 8); photo
 #                   textures need small spans to stay at real-world scale
 #   "splat"         tunes ground.gdshader, which draws all ground in one pass with

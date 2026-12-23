@@ -52,6 +52,23 @@ func run() -> void:
 	await wait(1.0)
 	check(g.camera.position.distance_to(g.grid_to_screen(g.draw_grid)) < 1.0, "camera back on the hero after Begin")
 
+	# T181 (1.5): a saved hero's class and body are locked
+	var s3: Control = g.show_start_screen()
+	await wait(0.2)
+	s3.plaque_buttons[0].pressed.emit()
+	await wait(0.2)
+	var note = s3.get("notice")
+	check(s3.sel == 1 and note != null and note.visible and note.text == "New hero to change class",
+		"another class's plaque says so and does nothing (sel %d)" % s3.sel)
+	s3.gender_buttons[0].pressed.emit()
+	await wait(0.2)
+	check(s3.gender == "f", "the man or woman choice is locked (%s)" % s3.gender)
+	s3.sel = 0
+	s3.gender = "m"
+	s3.begin_button.pressed.emit()
+	await wait(0.9)
+	check(g.inv.hero_class == "ashcaller" and g.inv.hero_gender == "f", "Continue never writes another class over a saved hero (%s %s)" % [g.inv.hero_class, g.inv.hero_gender])
+
 	var s2: Control = g.show_start_screen()
 	await wait(0.2)
 	check(s2.has_class and s2.sel == 1, "Continue offered with the class lit")

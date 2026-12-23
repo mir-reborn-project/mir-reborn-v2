@@ -153,7 +153,7 @@ func arc(m: Dictionary, dmg: int) -> void:
 func leech(amount: float) -> void:
 	if amount <= 0.0 or game.hero_dead:
 		return
-	var take := minf(amount, leech_bank)
+	var take := minf(amount * game.skills.heal_factor(), leech_bank)   # Brine Blood (T181)
 	leech_bank -= take
 	leech_acc += take
 	var whole := int(leech_acc)

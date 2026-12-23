@@ -307,6 +307,15 @@ func _leech() -> void:
 	st.leech_acc = 0.0
 	ride("bloodstone_polished", m)
 	check(g.hero_hp == 28, "Bloodstone: 18%% of a hit of 100 heals 18 (%d)" % (g.hero_hp - 10))
+	# T181 (2.6): Brine Blood raises leech by 20%
+	g.skills.learned.append("brine_blood")
+	g.hero_hp = 10
+	st.leech_bank = 1000.0
+	st.leech_acc = 0.0
+	ride("bloodstone_polished", m)
+	check(g.hero_hp == 31, "Brine Blood: 18 leeched becomes 21 (%d)" % (g.hero_hp - 10))
+	g.skills.learned.erase("brine_blood")
+	_creep()
 	# the cap: 3% of max HP a second, all leech together, however much is dealt
 	g.hero_hp = 1
 	st.leech_bank = 0.0
@@ -395,3 +404,18 @@ func _shot() -> void:
 	g.stones.tick_monster(m, 0.0)
 	g.toggle_talents()
 	check(g.talent_ui.visible, "the talent panel opens")
+
+
+# T181 (2.7): Creeping Blight gives the dead no poison and no foe a sixth dose.
+func _creep() -> void:
+	clear_all()
+	var dying := foe("fox", Vector2i(2, 0))
+	var bones := foe("skeleton", Vector2i(3, 0))
+	var full := foe("fox", Vector2i(2, 1))
+	for i in 5:
+		g.stones.poison(full, 10.0)
+	g.stones.poison(dying, 10.0)
+	g.creep(dying)
+	check(g.stones.doses(bones) == 0, "Creeping Blight: Restless Bones takes no poison (%d doses)" % g.stones.doses(bones))
+	check(g.stones.doses(full) == 5, "and a foe stays at five doses (%d)" % g.stones.doses(full))
+	clear_all()

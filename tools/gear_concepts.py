@@ -4,7 +4,7 @@ same figure under the game's sun, with the same figure at the game's size below 
 
     python3 tools/gear_concepts.py render shape finish     # figures whose names start so (several may run side by side)
     python3 tools/gear_concepts.py sheets                  # lays out tools/mockups/gear_*.jpg from what is rendered
-    RENDER_DRAFT=1 ...                                     # 12 samples
+    RENDER_DRAFT=1 ...                                     # half size, 16 samples, no small figures
 
 Renders go to tools/.cache/gear_out. The body is MakeHuman's (CC0, gear_body.py), the materials Poly Haven's (CC0).
 """
@@ -15,9 +15,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, ".cache", "gear_out")
-BIG = (440, 640, 2.62)                 # px wide, px high, metres high
+BIG = (880, 1280, 2.62)                # px wide, px high, metres high
 GAME = (600, 600, 600 / (88 * 3 / (1.83 * math.cos(math.asin(64 / 96)))))      # the game's camera at 3x: shown at 1.5x, a 1080p phone
-BUST = (440, 440, 0.62)
+BUST = (800, 800, 0.60)
+CLOSE = (1060, 1325, 1.36)            # the picks, from the knee up
 
 FIG = {}
 
@@ -48,6 +49,7 @@ def face(f, hair="swept", col=DARK, beard=None):
     if hair:
         f.hair(hair, col)
     f.brows(tuple(c * 0.85 for c in col))
+    f.lashes((0.07, 0.05, 0.04))
     if beard:
         f.beard(beard, col)
 
@@ -61,7 +63,7 @@ def sellsword(f, lv, helm=True, glow=True):
         f.shirt(cloth(LINEN, wear=0.8))
         f.trousers(cloth(SLATE, asset="caban"))
         f.boots(leather(BROWN))
-        f.belt(leather(TAR), buckle=metal(IRON))
+        f.belt(leather(TAR), buckle=metal(IRON), end=0.16)
         f.sword(metal(IRON, rust=0.7), L=0.56, w=0.045, guard=0.12, hand=0.15, pommel=0.016)
         return
     if lv == 2:
@@ -74,7 +76,7 @@ def sellsword(f, lv, helm=True, glow=True):
         for s in "lr":
             f.plate("arm" + s, 1.2, 1.9, leather(TAR), off=0.017, ridge=0.0, trim=leather(BROWN), trim_r=0.003)
             f.pauldron(j, s, size=0.72, lames=1, trim=leather(TAR), ridge=0.0)
-        f.belt(leather(TAR), buckle=metal(BRONZE), ease=0.034)
+        f.belt(leather(TAR), buckle=metal(BRONZE), end=0.2)
         f.pouch(52, leather(TAN))
         f.sword(metal(STEEL, rust=0.25), L=0.72, w=0.052, guard=0.17, hilt=metal(BRONZE, rust=0.1))
         return
@@ -83,7 +85,7 @@ def sellsword(f, lv, helm=True, glow=True):
     red = cloth(MADDER if lv == 3 else (0.50, 0.13, 0.11), asset="caban", wear=0.7 if lv < 5 else 0.35)
     if lv == 5:
         iron = metal((0.27, 0.27, 0.29), rust=0, pat="scroll", size=0.21, inlay=GOLD, grit=0.7)
-    f.shirt(metal(IRON, pat="mail", size=0.11, rust=0.1), hem=0.9, sleeve=1.25, ease=0.018)
+    f.shirt(metal(IRON, pat="mail", size=0.062, rust=0.1), hem=0.9, sleeve=1.25, ease=0.018)
     f.trousers(cloth(SLATE, asset="caban"))
     f.boots(leather(TAR), top=1.3)
     f.gloves(leather(TAR))
@@ -93,7 +95,7 @@ def sellsword(f, lv, helm=True, glow=True):
     f.pauldron(iron, trim=tr, size={3: 1.0, 4: 1.55, 5: 2.25}[lv], lames={3: 2, 4: 3, 5: 3}[lv], tiers={3: 1, 4: 1, 5: 2}[lv], spikes={3: 0, 4: 0, 5: 3}[lv],
                flange={3: 0, 4: 0.05, 5: 0.07}[lv], lift={3: 0, 4: 0.15, 5: 0.4}[lv], spike_mat=plain(BONE, rough=0.5) if lv == 5 else None, trim_r={3: 0.004, 4: 0.006, 5: 0.008}[lv])
     f.tassets(iron, tr, long={3: 0.17, 4: 0.24, 5: 0.32}[lv], rows={3: 1, 4: 2, 5: 3}[lv], at=(-46, 46) if lv == 3 else (-92, -42, 42, 92), ease=0.045)
-    f.belt(leather(TAR), buckle=tr, ease=0.045, h=0.05 if lv < 5 else 0.08)
+    f.belt(leather(TAR), buckle=tr, h=0.05 if lv < 5 else 0.08)
     for s in "lr":
         f.plate("arm" + s, 1.15, 1.95, iron, trim=tr, flare={3: 0.0, 4: 0.022, 5: 0.05}[lv])
         f.plate("leg" + s, 1.08, 1.9, off=0.027, mat=iron, trim=tr, flare={3: 0.0, 4: 0.012, 5: 0.035}[lv], ridge=0.016)
@@ -130,7 +132,7 @@ def ashcaller(f, lv, glow=True):
         f.tubecloth(w, f.z("belt"), 0.42, ease=0.018, flare=0.08, folds=6)
         f.trousers(cloth(SOOT))
         f.boots(leather(TAR))
-        f.belt(cloth(SOOT), h=0.045)
+        f.belt(cloth(SOOT), h=0.06, soft=0.004)
         f.mantle(cloth(SOOT, asset="caban"), z1=1.34)
         f.staff(plain((0.26, 0.19, 0.13), rough=0.9), up=0.35, down=1.12, r=0.013)
         return
@@ -141,14 +143,14 @@ def ashcaller(f, lv, glow=True):
     f.shirt(robe, sleeve=1.8, bag=0.012)
     f.tubecloth(robe if lv > 2 else robe, f.z("belt") + 0.02, 0.10, ease=0.02, flare={2: 0.13, 3: 0.12, 4: 0.17, 5: 0.24}[lv], folds=9, amp=0.02, trim=tr if lv > 3 else None, trim_r=0.005)
     f.bell(robe, r={2: 0.10, 3: 0.12, 4: 0.16, 5: 0.2}[lv], trim=tr if lv > 2 else None, droop={2: 0.05, 3: 0.09, 4: 0.13, 5: 0.17}[lv])
-    f.belt(rust, h=0.1, ease=0.03, buckle=None)
+    f.belt(rust, h=0.11, soft=0.005)
     f.tubecloth(rust, f.z("belt") - 0.02, 0.42 if lv < 4 else 0.24, -15, 15, ease=0.05, flare=0.12, folds=3, amp=0.006, rows=20, cols=14, trim=tr if lv > 2 else None)
     if lv >= 3:
         co = cloth((0.24, 0.20, 0.19) if lv == 3 else (0.2, 0.13, 0.12), asset="caban", wear=0.6, **({"pat": "scroll", "size": 0.24, "inlay": GOLD} if lv == 5 else {}))
         f.tubecloth(co, f.z("belt") + 0.06, 0.2, 38, 322, ease=0.05, flare={3: 0.17, 4: 0.24, 5: 0.36}[lv], folds=7, amp=0.02, trim=tr, trim_r=0.006)
-        f.belt(leather(TAR), h=0.035, ease=0.062, buckle=tr)
-        f.pouch(-55, leather(BROWN), ease=0.085)
-        f.pouch(58, leather(TAR), ease=0.085, w=0.04)
+        f.belt(leather(TAR), h=0.035, buckle=tr, end=0.18)
+        f.pouch(-55, leather(BROWN))
+        f.pouch(58, leather(TAR), w=0.04)
     if lv > 2:                      # the mantle's clasp
         q = f.sup(1.43, 0, ease=0.05)
         ball(q, 0.02 if lv < 5 else 0.03, tr, squash=(1, 0.4, 1), seg=16)
@@ -202,7 +204,7 @@ def saltbinder(f, lv, glow=True):
         f.boots(leather(TAR))
         f.breastplate(leather((0.36, 0.30, 0.2), wear=0.9), off=0.036, bottom=1.0, ridge=0.0, wide=0.15)
         f.tubecloth(leather((0.36, 0.30, 0.2), wear=0.9), f.z("belt"), 0.55, -80, 80, ease=0.034, flare=0.05, folds=4, amp=0.008, rows=16, cols=50)
-        f.belt(cloth((0.42, 0.36, 0.25)), h=0.03, ease=0.042)
+        f.belt(cloth((0.42, 0.36, 0.25)), h=0.03)
         f.staff(plain((0.45, 0.41, 0.35), rough=0.9), up=0.3, down=1.12, r=0.012)
         return
     white = cloth({2: SALT, 3: SALT, 4: (0.74, 0.75, 0.70), 5: (0.80, 0.82, 0.78)}[lv], wear=0.75 if lv < 4 else 0.4)
@@ -213,16 +215,16 @@ def saltbinder(f, lv, glow=True):
     f.tubecloth(white, f.z("belt") + 0.02, 0.12, ease=0.02, flare={2: 0.10, 3: 0.11, 4: 0.17, 5: 0.26}[lv], folds=8, amp=0.018, trim=None if lv < 4 else tr)
     f.bell(white, r={2: 0.10, 3: 0.11, 4: 0.15, 5: 0.2}[lv], droop={2: 0.05, 3: 0.08, 4: 0.13, 5: 0.18}[lv], trim=tr if lv > 3 else None)
     f.lapels(sea, w=0.06, ease=0.032)
-    f.belt(sea, h=0.09, ease=0.03)
+    f.belt(sea, h=0.10, soft=0.005)
     f.tubecloth(sea, f.z("belt") - 0.02, 0.5 if lv < 4 else 0.26, -13, 13, ease=0.05, flare=0.10, folds=3, amp=0.006, rows=18, cols=12, trim=tr if lv > 2 else None)
     if lv >= 3:
         f.breastplate(metal((0.42, 0.47, 0.44) if lv == 3 else (0.45, 0.56, 0.52), pat="scale", size=0.17, rust=0.12 if lv == 3 else 0, rough=0.38), trim=tr, off=0.034, bottom=1.12, ridge=0.0, wide=0.14)
         f.tubecloth(sea, f.z("belt") + 0.04, 0.45 if lv == 3 else 0.2, 50, 310, ease=0.05, flare={3: 0.14, 4: 0.22, 5: 0.36}[lv], folds=6, amp=0.018, trim=tr)
-        f.belt(leather((0.4, 0.33, 0.24)), h=0.03, ease=0.065)
-        f.charms({3: (-62, -40, 34, 70), 4: (-80, -58, -34, 32, 55, 82), 5: (-95, -75, -52, -30, 30, 50, 74, 98)}[lv], [bone, shell, salt], ease=0.085, r=0.014 if lv < 5 else 0.018, L=0.17 if lv < 5 else 0.26)
+        f.belt(leather((0.4, 0.33, 0.24)), h=0.03)
+        f.charms({3: (-62, -40, 34, 70), 4: (-80, -58, -34, 32, 55, 82), 5: (-95, -75, -52, -30, 30, 50, 74, 98)}[lv], [bone, shell, salt], r=0.014 if lv < 5 else 0.018, L=0.17 if lv < 5 else 0.26)
     if lv == 3:
         f.mantle(cloth((0.34, 0.36, 0.33), asset="caban"), z1=1.31, trim=leather((0.5, 0.42, 0.3)), flare=0.05, over=True)
-        f.charms((-60, -35, -12, 12, 35, 60), [bone, shell], z=1.33, L=0.05, ease=0.10, r=0.011, seed=4)
+        f.charms((-60, -35, -12, 12, 35, 60), [bone, shell], z=1.33, L=0.05, r=0.011, seed=4)
     if lv in (4, 5):
         f.mantle(sea, z1=1.28, trim=tr, flare=0.07, over=True)
         f.pauldron(plain((0.62, 0.60, 0.55), rough=0.32, coat=0.3) if lv == 4 else plain((0.70, 0.74, 0.70), rough=0.25, coat=0.6), size=1.35 if lv == 4 else 2.0, lames=0, tiers=1 if lv == 4 else 2, trim=tr, ribs=14, ridge=0,
@@ -281,7 +283,7 @@ def _(f):
 def _(f):
     from gear_kit import cloth, leather, metal, plain
     iron, tr, red = metal((0.34, 0.33, 0.33), rust=0.15), metal(BRONZE, rust=0.15, rough=0.4), cloth(MADDER, asset="caban", wear=0.7)
-    f.shirt(metal(IRON, pat="mail", size=0.11, rust=0.1), hem=0.9, sleeve=1.25, ease=0.018)
+    f.shirt(metal(IRON, pat="mail", size=0.062, rust=0.1), hem=0.9, sleeve=1.25, ease=0.018)
     f.trousers(cloth(SLATE, asset="caban"))
     f.boots(leather(TAR), top=1.3)
     f.gloves(leather(TAR))
@@ -289,7 +291,7 @@ def _(f):
     f.tubecloth(red, f.z("belt"), 0.42, -172, 172, ease=0.03, flare=0.13, folds=7, amp=0.012, rows=18)
     f.pauldron(iron, trim=tr, size=2.5, lames=3, tiers=3, spikes=3, flange=0.08, lift=0.4, spike_mat=plain(BONE, rough=0.5), trim_r=0.008)
     f.tassets(iron, tr, long=0.34, rows=3, at=(-92, -42, 42, 92), ease=0.05)
-    f.belt(leather(TAR), buckle=tr, ease=0.05, h=0.08)
+    f.belt(leather(TAR), buckle=tr, h=0.08)
     for s in "lr":
         f.plate("arm" + s, 1.1, 1.95, iron, trim=tr, flare=0.06, off=0.022)
         f.plate("leg" + s, 1.02, 1.9, iron, trim=tr, flare=0.045, ridge=0.02, off=0.022)
@@ -312,7 +314,7 @@ def finish(f, n):
     skirt = cloth({1: WOOL, 2: SLATE, 3: MADDER, 4: (0.42, 0.10, 0.09), 5: (0.46, 0.07, 0.08)}[n], asset="caban", wear={1: 1.0, 2: 0.8, 3: 0.6, 4: 0.4, 5: 0.2}[n], **({"pat": "scroll", "size": 0.2, "inlay": GOLD} if n == 5 else {}))
     r = {1: 0.004, 2: 0.004, 3: 0.006, 4: 0.007, 5: 0.009}[n]
     face(f, None, DARK, "short")
-    f.shirt(metal(GOLD if n == 5 else IRON, pat="mail", size=0.11, rust=0.6 if n == 1 else 0.05) if n > 1 else cloth(WOOL, pat="quilt", size=0.32, wear=1.0), hem=0.9, sleeve=1.3, ease=0.018)
+    f.shirt(metal(GOLD if n == 5 else IRON, pat="mail", size=0.062, rust=0.6 if n == 1 else 0.05) if n > 1 else cloth(WOOL, pat="quilt", size=0.32, wear=1.0), hem=0.9, sleeve=1.3, ease=0.018)
     f.trousers(cloth(SLATE, asset="caban"))
     f.boots(leather(TAR), top=1.3)
     f.gloves(leather(TAR))
@@ -321,7 +323,7 @@ def finish(f, n):
     f.gorget(plate, tr)
     f.pauldron(plate, trim=tr, size=1.25, lames=2, trim_r=r, flange=0.03, gem=gem)
     f.tassets(low, tr, long=0.22, rows=2, at=(-88, -42, 42, 88), ease=0.045)
-    f.belt(leather(TAR if n < 4 else (0.3, 0.1, 0.08)), buckle=tr or metal(IRON, rust=0.8), ease=0.048)
+    f.belt(leather(TAR if n < 4 else (0.3, 0.1, 0.08)), buckle=tr or metal(IRON, rust=0.8))
     for s in "lr":
         f.plate("arm" + s, 1.15, 1.95, low, trim=tr, trim_r=r * 0.8, flare=0.012)
         f.plate("leg" + s, 1.08, 1.9, off=0.027, mat=low, trim=tr, trim_r=r * 0.8, ridge=0.016, flare=0.008)
@@ -364,8 +366,8 @@ def colour(f, n):
     f.tubecloth(A, f.z("belt") + 0.02, 0.5, -170, 170, ease=0.022, flare=0.10, folds=7, amp=0.014, rows=22, trim=tr if n > 2 else None)
     f.breastplate(plate if n > 1 else leather(BROWN), tr, off=0.03, bottom=1.16)
     f.tubecloth(B, f.z("belt"), 0.42, -17, 17, ease=0.045, flare=0.08, folds=3, amp=0.006, rows=20, cols=16, trim=tr if n > 2 else None)
-    f.belt(B, h=0.085, ease=0.034)
-    f.belt(leather(TAR), h=0.032, ease=0.046, buckle=metal(BRONZE, rust=0.1))
+    f.belt(B, h=0.095, soft=0.005)
+    f.belt(leather(TAR), h=0.032, buckle=metal(BRONZE, rust=0.1))
     for s in "lr":
         f.plate("arm" + s, 1.2, 1.92, plate if n > 1 else leather(BROWN), trim=tr, trim_r=0.004, off=0.018)
     f.mantle(B, z1=1.37, trim=tr if n > 2 else None, ease=0.045, over=True)
@@ -383,11 +385,11 @@ def light(f, n):
     from gear_kit import cloth, leather, metal, plain
     import numpy as np
     e = (1.0, 0.40, 0.09)
-    dark = metal((0.29, 0.28, 0.29), rust=0.12) if n < 4 else metal((0.26, 0.25, 0.27), rust=0, pat="scroll", size=0.34, inlay=EMBER, glow=((1.0, 0.16, 0.02, 1), 1.3 if n == 4 else 1.8))
+    dark = metal((0.29, 0.28, 0.29), rust=0.12) if n < 4 else metal((0.26, 0.25, 0.27), rust=0, pat="band" if n == 4 else "scroll", size=0.36 if n == 4 else 0.34, inlay=EMBER, glow=((1.0, 0.16, 0.02, 1), 1.6 if n == 4 else 1.8))
     low = metal((0.27, 0.26, 0.28), rust=0.05)
     tr = metal(BRONZE, rust=0.1)
     face(f, None, DARK, "short")
-    f.shirt(metal(IRON, pat="mail", size=0.11, rust=0.1), hem=0.9, sleeve=1.3, ease=0.018)
+    f.shirt(metal(IRON, pat="mail", size=0.062, rust=0.1), hem=0.9, sleeve=1.3, ease=0.018)
     f.trousers(cloth(SLATE, asset="caban"))
     f.boots(leather(TAR), top=1.3)
     f.gloves(leather(TAR))
@@ -396,7 +398,7 @@ def light(f, n):
     f.gorget(low, tr)
     f.pauldron(dark, trim=tr, size=1.3, lames=2, flange=0.03)
     f.tassets(low, tr, long=0.22, rows=2, at=(-88, -42, 42, 88), ease=0.045)
-    f.belt(leather(TAR), buckle=tr, ease=0.048)
+    f.belt(leather(TAR), buckle=tr)
     for s in "lr":
         f.plate("arm" + s, 1.15, 1.95, low, trim=tr, flare=0.012)
         f.plate("leg" + s, 1.08, 1.9, off=0.027, mat=low, trim=tr, ridge=0.016)
@@ -430,7 +432,7 @@ def pieces(f, n):
     f.trousers(cloth(SLATE, asset="caban"), to=1.64 if n < 4 else 1.4)
     if n < 4:
         f.boots(leather(BROWN), top=1.6)
-        f.belt(leather(TAR), ease=0.036, h=0.03)
+        f.belt(leather(TAR), h=0.03)
     if n >= 2:                                                     # head: a brimmed iron hat
         f.helm(iron, br, brim=(0.055, 0.018), neck=-0.03, brow=0.058)
     if n >= 3:                                                     # shoulders, and a cloak
@@ -442,17 +444,17 @@ def pieces(f, n):
             f.plate("arm" + s, 1.2, 1.95, iron, trim=br, flare=0.02)
             f.plate("leg" + s, 1.05, 1.9, off=0.027, mat=iron, trim=br, ridge=0.016)
         f.boots(leather(TAR), top=1.3)
-        f.belt(leather((0.36, 0.13, 0.09)), buckle=br, ease=0.042, h=0.065)
-        f.pouch(54, leather(TAN), ease=0.07)
-        f.pouch(-58, leather(BROWN), ease=0.07, w=0.042)
+        f.belt(leather((0.36, 0.13, 0.09)), buckle=br, h=0.065)
+        f.pouch(54, leather(TAN))
+        f.pouch(-58, leather(BROWN), w=0.042)
     if n >= 5:                                                     # off hand, neck, tabard, trinkets
         f.tubecloth(cloth(MADDER, asset="caban"), f.z("belt") - 0.02, 0.42, -16, 16, ease=0.055, flare=0.08, folds=3, amp=0.006, rows=18, cols=14, trim=br)
         f.shield(cloth(SEA, wear=1.0, scale=1.0), iron, size=0.27)
         f.gorget(iron, br)
-        f.charms((-30, -78, 30, 80), [bone, shell], ease=0.07)
+        f.charms((-30, -78, 30, 80), [bone, shell])
         y = f.H["spine_03"][1]
         f.strap([(-0.13, y - 0.05, 1.50), (-0.05, y - 0.22, 1.36), (0.08, y - 0.22, 1.20), (0.17, y - 0.1, 1.08)], 0.045, leather(TAR), ease=0.03, trim=br)
-        f.charms((-22, 0, 22), [bone, shell], z=1.45, L=0.07, ease=0.045, seed=9)
+        f.charms((-22, 0, 22), [bone, shell], z=1.45, L=0.07, seed=9)
     f.sword(metal(STEEL, rust=0.15), L=0.82, w=0.056, guard=0.2, hilt=br)
 
 
@@ -472,7 +474,7 @@ def samecoat(f, dye, cls):
     f.breastplate(j, trim=leather(TAR), off=0.022, bottom=1.0, ridge=0.004, neck=1.5, wide=0.17)
     f.tubecloth(j, f.z("waist") - 0.04, 0.80, -165, 165, ease=0.026, flare=0.05, folds=5, amp=0.006, rows=12, trim=leather(TAR), grow=0.0)
     f.pauldron(j, size=0.72, lames=1, trim=leather(TAR), ridge=0.0)
-    f.belt(leather(TAR), buckle=metal(BRONZE), ease=0.034)
+    f.belt(leather(TAR), buckle=metal(BRONZE))
     if cls == "sellsword":
         f.sword(metal(STEEL, rust=0.25), L=0.72, w=0.052, guard=0.17, hilt=metal(BRONZE, rust=0.1))
     else:
@@ -522,7 +524,8 @@ def you(f, hair, col, beard, mark):
 
 
 for _k, (_b, _s, _h, _c, _bd, _mk) in YOU.items():
-    FIG[_k] = {"fn": (lambda f, a=(_h, _c, _bd, _mk): you(f, *a)), "body": _b, "skin": _s, "glow": False, "bust": True}
+    FIG[_k] = {"fn": (lambda f, a=(_h, _c, _bd, _mk): you(f, *a)), "body": _b, "skin": _s, "glow": False, "bust": True,
+               "eyes": "darkbrown" if _s in (DEEP, OLIVE) else "brown" if _s == TANSKIN else ("grey", "green", "blue", "brownlight")[int(_k[-1])]}
 
 
 # ------------------------------------------------------------------ rendering
@@ -554,19 +557,29 @@ def render(prefixes):
         s = FIG[name]
         try:
             small = bool(os.environ.get("GAME_ONLY"))           # only the figures at the game's size
-            K.stage(*BIG[:2], tall=BIG[2], samples=12 if draft else 48)
-            f = K.Figure(Body(**s["body"], **({"pose": EASE} if s["bust"] else {})), rgb=s.get("skin", (0.64, 0.46, 0.36)), age=s["body"].get("age", 0))
+            sc = K.stage(*BIG[:2], tall=BIG[2], samples=16 if draft else 36)
+            if draft:                                                    # half size, no small figure: a look, and the cloth is then in the cache
+                sc.render.resolution_percentage = 50
+            f = K.Figure(Body(**s["body"], **({"pose": EASE} if s["bust"] else {})), rgb=s.get("skin", (0.64, 0.46, 0.36)), age=s["body"].get("age", 0), sex=s["body"].get("sex", 1.0), race=s["body"].get("race"), eyes=s.get("eyes", "brown"))
             s["fn"](f)
+            made = time.time() - t
             if not small:
                 K.shoot(os.path.join(OUT, name + ".png"), s["glow"])
             if s["bust"] and not small:
                 h = s["body"].get("height", 1.83)
                 K.camera(*BUST[:2], BUST[2], 6, -28, -(h - 0.47) / BUST[2])
                 K.shoot(os.path.join(OUT, name + "_bust.png"))
+            if name[:4] in ("way3", "way4") and not small:
+                K.camera(*CLOSE, 7, -26, -0.60)
+                K.shoot(os.path.join(OUT, name + "_close.png"), s["glow"])
+            if draft:
+                print("%s built %.0f, in all %.0f s" % (name, made, time.time() - t), flush=True)
+                continue
+            sc.cycles.samples = 16                         # drawn at 3x and shrunk
             K.camera(*GAME[:2], GAME[2], math.degrees(math.asin(64 / 96)), -24, 0.2)
             K.game_light(-24)
             K.shoot(os.path.join(OUT, name + "_game.png"), s["glow"])
-            print("%s %.0f s" % (name, time.time() - t), flush=True)
+            print("%s built %.0f, in all %.0f s" % (name, made, time.time() - t), flush=True)
         except Exception:
             import traceback
             print("FAILED", name)

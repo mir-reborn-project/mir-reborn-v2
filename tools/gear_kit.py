@@ -3,9 +3,13 @@ gear_body.py's figure and rendered by the game's sun from photographed materials
 here goes into the game. gear_concepts.py says what each figure wears and lays out the sheets.
 """
 import hashlib
+import io
+import json
 import math
 import os
 import random
+import tarfile
+import urllib.request
 
 import bpy
 import numpy as np
@@ -14,7 +18,7 @@ from mathutils.bvhtree import BVHTree
 from PIL import Image, ImageDraw, ImageFilter
 
 from gear_body import CACHE, align, clip, loops, normals, relax, rot, unit
-from polyhaven import photo
+from polyhaven import _get, photo
 
 SIM = os.path.join(CACHE, "gear_sim")
 TEX = os.path.join(CACHE, "gear_tex")
@@ -92,6 +96,31 @@ def pattern(name):
     return p
 
 
+SKINS = os.path.join(CACHE, "mh_skins")
+
+
+def skins():
+    """MakeHuman's photographed skins and eyes (CC0: LICENSE.txt beside them), from the npm package ara3d-data, once."""
+    if not os.path.exists(os.path.join(SKINS, "LICENSE.txt")):
+        os.makedirs(SKINS, exist_ok=True)
+        data = urllib.request.urlopen("https://registry.npmjs.org/ara3d-data/-/ara3d-data-1.4.0.tgz", timeout=600).read()
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            for m in t.getmembers():
+                n = os.path.basename(m.name)
+                if m.isfile() and (n == "LICENSE.txt" or m.name.startswith(("package/assets/textures/skin_", "package/assets/textures/eyes_"))):
+                    open(os.path.join(SKINS, n), "wb").write(t.extractfile(m).read())
+    return SKINS
+
+
+def sky(name="studio_small_09"):
+    """A Poly Haven sky (CC0) for metal to reflect."""
+    p = os.path.join(CACHE, name + "_2k.hdr")
+    if not os.path.exists(p):
+        files = json.loads(_get("https://api.polyhaven.com/files/" + name))
+        open(p, "wb").write(_get(files["hdri"]["2k"]["hdr"]["url"]))
+    return p
+
+
 # ------------------------------------------------------------------ materials
 
 class Nodes:
@@ -129,11 +158,16 @@ class Nodes:
     def step(self, x, lo, hi):
         return self.n("MapRange", {0: x, 1: lo, 2: hi, 3: 0.0, 4: 1.0}, interpolation_type="SMOOTHSTEP")
 
-    def photo(self, asset, scale):
-        photo(asset)
-        i = self.n("TexImage", {"Vector": self.n("Mapping", {"Vector": self.n("TexCoord", out=3), "Scale": (scale,) * 3})},
-                   image=bpy.data.images.load(os.path.join(CACHE, "%s_diff_1k.jpg" % asset), check_existing=True), projection="BOX", projection_blend=0.35)
-        return i
+    def photo(self, asset, scale, kind="Diffuse"):
+        photo(asset, "2k", kind)
+        im = bpy.data.images.load(os.path.join(CACHE, "%s_%s_2k.jpg" % (asset, {"Diffuse": "diff", "Displacement": "disp"}[kind])), check_existing=True)
+        if kind != "Diffuse":
+            im.colorspace_settings.name = "Non-Color"
+        return self.n("TexImage", {"Vector": self.n("Mapping", {"Vector": self.n("TexCoord", out=3), "Scale": (scale,) * 3})}, image=im, projection="BOX", projection_blend=0.35)
+
+    def rough(self, asset, scale):
+        """The photograph's own height, for a bump."""
+        return self.n("RGBToBW", {0: self.photo(asset, scale, "Displacement")})
 
     def pat(self, name, size):
         uv = self.n("UVMap", uv_map="UVMap")
@@ -169,12 +203,15 @@ def cloth(rgb, asset="rough_linen", scale=3.0, wear=0.6, pat=None, size=0.3, she
     grain = k.math("ADD", k.math("MULTIPLY", g, 2.2, False), 0.12, False)
     col = k.mix(1.0, lin(rgb), k.n("CombineColor", {0: grain, 1: grain, 2: grain}), "MULTIPLY")
     broad, fine = k.noise(5.0, 7, 0.7), k.noise(120.0, 4, 0.6)
-    col = k.mix(k.math("MULTIPLY", k.step(fine, 0.42, 0.8), 0.5 * wear), col, lin(tuple(min(1, c * 0.6 + 0.3) for c in rgb)))
-    col = k.mix(k.math("MULTIPLY", k.step(broad, 0.44, 0.78), 0.9 * wear), col, lin(tuple(c * 0.42 for c in rgb)))
+    pale = lin(tuple(min(1, c * 0.75 + 0.2) for c in rgb))
+    col = k.mix(k.math("MULTIPLY", k.step(fine, 0.42, 0.8), 0.22 * wear), col, pale)
+    fold = k.n("NewGeometry", out=7)                            # folds: their backs rubbed pale, their beds dark
+    col = k.mix(k.math("MULTIPLY", k.step(fold, 0.505, 0.56), 0.55 * wear + 0.12), col, pale)
+    col = k.mix(k.math("MULTIPLY", k.step(fold, 0.495, 0.44), 0.5), col, lin(tuple(c * 0.35 for c in rgb)))
+    col = k.mix(k.math("MULTIPLY", k.step(broad, 0.44, 0.78), 0.7 * wear), col, lin(tuple(c * 0.42 for c in rgb)))
     mud = k.math("MULTIPLY", k.step(k.math("ADD", k.height(), k.math("MULTIPLY", k.math("SUBTRACT", fine, 0.5, False), 0.35, False), False), 0.42, 0.02), 0.9 * wear)
     col = k.mix(mud, col, lin((0.2, 0.16, 0.12)))
-    h, amt = g, 0.25
-    nrm = k.bump(g, 0.3)
+    nrm = k.bump(k.rough(asset, scale), 0.7, 0.0025, k.bump(k.noise(22.0, 4, 0.55), 0.25, 0.006))
     if pat:
         p = k.pat(pat, size)
         if inlay:
@@ -185,13 +222,13 @@ def cloth(rgb, asset="rough_linen", scale=3.0, wear=0.6, pat=None, size=0.3, she
         else:
             col = k.mix(k.math("MULTIPLY", k.step(p, 0.5, 0.05), 0.55), col, lin(tuple(c * 0.4 for c in rgb)))
             nrm = k.bump(p, 0.9, 0.012, nrm)
-    ao = k.n("AmbientOcclusion", {"Distance": 0.09}, out=1, samples=4)
+    ao = k.n("AmbientOcclusion", {"Distance": 0.09}, out=1, samples=2)
     col = k.mix(k.math("MULTIPLY", k.step(ao, 0.75, 0.2), 0.55), col, lin(tuple(c * 0.25 for c in rgb)))
     k.set(k.b.inputs["Base Color"], col)
-    k.set(k.b.inputs["Roughness"], 0.92)
+    k.set(k.b.inputs["Roughness"], 0.9)
     k.set(k.b.inputs["Normal"], nrm)
-    if sheen:
-        k.set(k.b.inputs["Sheen Weight"], sheen)
+    k.set(k.b.inputs["Sheen Weight"], sheen or 0.12)
+    k.set(k.b.inputs["Sheen Roughness"], 0.5)
     return k.m
 
 
@@ -204,15 +241,19 @@ def leather(rgb=(0.32, 0.2, 0.13), wear=0.7, pat=None, size=0.2, scale=4.0):
     col = k.mix(1.0, lin(rgb), k.n("CombineColor", {0: grain, 1: grain, 2: grain}), "MULTIPLY")
     pt = k.n("NewGeometry", out=7)
     fine = k.noise(30.0, 8)
-    col = k.mix(k.math("MULTIPLY", k.step(fine, 0.5, 0.8), 0.6 * wear), col, lin(tuple(min(1, c * 0.9 + 0.16) for c in rgb)))
-    col = k.mix(k.math("MULTIPLY", k.step(pt, 0.52, 0.6), wear), col, lin(tuple(min(1, c * 1.0 + 0.2) for c in rgb)))
-    ao = k.n("AmbientOcclusion", {"Distance": 0.05}, out=1, samples=4)
+    col = k.mix(k.math("MULTIPLY", k.step(fine, 0.5, 0.8), 0.4 * wear), col, lin(tuple(min(1, c * 1.25 + 0.05) for c in rgb)))
+    col = k.mix(k.math("MULTIPLY", k.step(pt, 0.52, 0.6), 0.3 * wear), col, lin(tuple(min(1, c * 1.3 + 0.06) for c in rgb)))
+    ao = k.n("AmbientOcclusion", {"Distance": 0.05}, out=1, samples=2)
     col = k.mix(k.math("MULTIPLY", k.step(ao, 0.8, 0.25), 0.7), col, lin(tuple(c * 0.2 for c in rgb)))
-    nrm = k.bump(g, 0.5, 0.003)
+    scuff = k.math("MULTIPLY", k.step(k.noise(9.0, 9, 0.75), 0.52, 0.66), k.step(k.noise(60.0, 5, 0.7), 0.4, 0.62))
+    lie = k.n("VectorMath", {0: k.n("NewGeometry", out=1), 1: k.n("Bevel", {"Radius": 0.008}, samples=2)}, out=1, operation="DOT_PRODUCT")
+    rub = k.math("MULTIPLY", k.step(lie, 0.995, 0.92), k.step(k.noise(35.0, 5, 0.7), 0.3, 0.55))
+    col = k.mix(k.math("MULTIPLY", k.math("MAXIMUM", k.math("MULTIPLY", scuff, 0.6), rub), wear), col, lin(tuple(min(1, c * 1.4 + 0.07) for c in rgb)))
+    nrm = k.bump(k.rough("brown_leather", scale), 0.8, 0.003, k.bump(k.noise(13.0, 5, 0.6), 0.3, 0.008))
     if pat:
         nrm = k.bump(k.pat(pat, size), 0.8, 0.006, nrm)
     k.set(k.b.inputs["Base Color"], col)
-    k.set(k.b.inputs["Roughness"], k.math("ADD", k.math("MULTIPLY", fine, 0.35), 0.35))
+    k.set(k.b.inputs["Roughness"], k.math("ADD", k.math("MULTIPLY", fine, 0.3), k.math("ADD", 0.34, k.math("MULTIPLY", scuff, 0.3))))
     k.set(k.b.inputs["Normal"], nrm)
     return k.m
 
@@ -227,19 +268,19 @@ def metal(rgb=(0.46, 0.45, 0.44), rough=0.46, rust=0.35, pat=None, size=0.16, in
     col = k.mix(k.math("MULTIPLY", fine, 0.6), lin(rgb), lin(tuple(c * 0.55 for c in rgb)))
     col = k.mix(0.35, col, k.n("CombineColor", {0: ph, 1: ph, 2: ph}), "MULTIPLY")
     worn = tuple(min(1, c * 1.5 + 0.16) for c in rgb)
-    col = k.mix(k.math("MULTIPLY", k.step(k.noise(5.0, 6, 0.65), 0.5, 0.68), 0.55), col, lin(tuple(min(1, c * 1.45 + 0.05) for c in rgb)))      # rubbed patches
-    lie = k.n("VectorMath", {0: k.n("NewGeometry", out=1), 1: k.n("Bevel", {"Radius": 0.007}, samples=4)}, out=1, operation="DOT_PRODUCT")
+    col = k.mix(k.math("MULTIPLY", k.step(k.noise(5.0, 6, 0.65), 0.5, 0.68), 0.26), col, lin(tuple(min(1, c * 1.35 + 0.03) for c in rgb)))      # rubbed patches
+    lie = k.n("VectorMath", {0: k.n("NewGeometry", out=1), 1: k.n("Bevel", {"Radius": 0.007}, samples=2)}, out=1, operation="DOT_PRODUCT")
     edge = k.math("MULTIPLY", k.step(lie, 0.995, 0.93), k.step(k.noise(28.0, 6, 0.7), 0.34, 0.56))                                           # edges worn bright, and chipped
     cut = 0.0
-    for turn, scale in (((0.3, 0.5, 0.2), (4.0, 230.0, 50.0)), ((-0.5, 0.2, 0.9), (210.0, 5.0, 60.0))):                                           # scratches, two ways
-        at = k.n("Mapping", {"Vector": k.n("TexCoord", out=3), "Rotation": turn, "Scale": scale})
+    for turn, fine_ in (((0.3, 0.5, 0.2), (4.0, 230.0, 50.0)), ((-0.5, 0.2, 0.9), (210.0, 5.0, 60.0))):                                           # scratches, two ways
+        at = k.n("Mapping", {"Vector": k.n("TexCoord", out=3), "Rotation": turn, "Scale": fine_})
         cut = k.math("ADD", cut, k.step(k.n("TexNoise", {"Vector": at, "Scale": 1.0, "Detail": 1.5, "Roughness": 0.4}), 0.69, 0.76))
     cut = k.math("MULTIPLY", k.math("MULTIPLY", cut, k.step(broad, 0.46, 0.64)), 0.5 * grit)
-    met, rgh = 1.0, k.math("ADD", k.math("MULTIPLY", fine, 0.55), rough - 0.12)
+    met, rgh = 1.0, k.math("ADD", k.math("MULTIPLY", fine, 0.5), rough - 0.16)
     soot = k.noise(9.0, 6, 0.7)
     col = k.mix(k.math("MULTIPLY", k.step(soot, 0.48, 0.72), 0.6 * grit), col, lin(tuple(c * 0.34 for c in rgb)))
     col = k.mix(k.math("MAXIMUM", k.math("MULTIPLY", edge, 0.9), cut), col, lin(worn))
-    nrm = k.bump(dent, 0.55, 0.014, k.bump(fine, 0.3, 0.003))
+    nrm = k.bump(k.rough("metal_plate_02", scale), 0.35, 0.002, k.bump(dent, 0.5, 0.014, k.bump(fine, 0.25, 0.003)))
     if pat in ("mail", "scale"):
         p = k.pat(pat, size)
         col = k.mix(k.step(p, 0.45, 0.1), col, lin((0.05, 0.045, 0.04)))
@@ -259,7 +300,7 @@ def metal(rgb=(0.46, 0.45, 0.44), rough=0.46, rust=0.35, pat=None, size=0.16, in
         col = k.mix(r, col, k.mix(fine, lin((0.36, 0.2, 0.12)), lin((0.2, 0.12, 0.09))))
         met = k.math("SUBTRACT", 1.0, k.math("MULTIPLY", r, 0.85))
         rgh = k.math("ADD", rgh, k.math("MULTIPLY", r, 0.4))
-    ao = k.n("AmbientOcclusion", {"Distance": 0.06}, out=1, samples=4)
+    ao = k.n("AmbientOcclusion", {"Distance": 0.06}, out=1, samples=2)
     col = k.mix(k.math("MULTIPLY", k.step(ao, 0.8, 0.3), 0.8), col, lin((0.06, 0.05, 0.045)))
     mud = k.math("MULTIPLY", k.step(k.math("ADD", k.height(), k.math("MULTIPLY", soot, 0.7), False), 0.86, 0.42), 0.75 * grit)                    # road dirt, up to the knee
     col = k.mix(mud, col, lin((0.25, 0.21, 0.17)))
@@ -276,10 +317,19 @@ def metal(rgb=(0.46, 0.45, 0.44), rough=0.46, rust=0.35, pat=None, size=0.16, in
 def plain(rgb, rough=0.6, met=0.0, emit=0.0, noise=0.4, coat=0.0):
     k = Nodes("plain")
     c = k.mix(k.math("MULTIPLY", k.noise(22.0, 6), noise * 1.6), lin(rgb), lin(tuple(x * 0.4 for x in rgb)))
+    if not emit:                                                # dirt in its hollows, scuffs on its backs
+        ao = k.n("AmbientOcclusion", {"Distance": 0.03}, out=1, samples=2)
+        c = k.mix(k.math("MULTIPLY", k.step(ao, 0.9, 0.35), 0.85), c, lin((rgb[0] * 0.22 + 0.02, rgb[1] * 0.19 + 0.015, rgb[2] * 0.16 + 0.01)))
+        fine = k.noise(48.0, 8, 0.72)
+        c = k.mix(k.math("MULTIPLY", k.step(fine, 0.54, 0.72), 0.5), c, lin(tuple(x * 0.55 for x in rgb)))
+        c = k.mix(k.math("MULTIPLY", k.step(k.n("NewGeometry", out=7), 0.51, 0.58), 0.5), c, lin(tuple(min(1, x * 1.15 + 0.08) for x in rgb)))
+        rough = k.math("ADD", rough - 0.1, k.math("MULTIPLY", fine, 0.35))
+        k.set(k.b.inputs["Normal"], k.bump(fine, 0.35, 0.003, k.bump(k.noise(11.0, 4), 0.3, 0.006)))
     k.set(k.b.inputs["Base Color"], c)
     k.set(k.b.inputs["Roughness"], rough)
     k.set(k.b.inputs["Metallic"], met)
     k.set(k.b.inputs["Coat Weight"], coat)
+    k.set(k.b.inputs["Coat Roughness"], 0.2)
     if emit:
         k.set(k.b.inputs["Emission Color"], (*lin(rgb), 1))
         k.set(k.b.inputs["Emission Strength"], emit)
@@ -287,45 +337,75 @@ def plain(rgb, rough=0.6, met=0.0, emit=0.0, noise=0.4, coat=0.0):
 
 
 @cached
-def skin(rgb=(0.66, 0.47, 0.37), age=0.0):
+def skin(rgb=(0.66, 0.47, 0.37), age=0.0, sex=1.0, race="caucasian"):
+    """MakeHuman's photographed skin for the age, sex and ancestry, brought to the tone asked for."""
     k = Nodes("skin")
     uv = k.n("UVMap", uv_map="UVMap")
-    lips = bpy.data.images.load(os.path.join(CACHE, "mpfb2", "textures", "mpfb_lips.jpg"), check_existing=True)
-    lips.colorspace_settings.name = "Non-Color"
-    fine, broad, pore = k.noise(60.0, 6), k.noise(7.0, 4), k.noise(420.0, 3, 0.7)
-    col = k.mix(k.math("MULTIPLY", k.step(broad, 0.4, 0.75), 0.5), lin(rgb), lin((rgb[0] * 0.94, rgb[1] * 0.76, rgb[2] * 0.7)))
-    col = k.mix(k.math("MULTIPLY", k.step(fine, 0.5, 0.8), 0.3 + 0.3 * age), col, lin(tuple(c * 0.68 for c in rgb)))
-    col = k.mix(k.math("MULTIPLY", k.n("RGBToBW", {0: k.n("TexImage", {"Vector": uv}, image=lips)}), 0.75), col, lin((rgb[0] * 0.75, rgb[1] * 0.5, rgb[2] * 0.48)))
-    ao = k.n("AmbientOcclusion", {"Distance": 0.025}, out=1, samples=4)
-    col = k.mix(k.math("MULTIPLY", k.step(ao, 0.7, 0.2), 0.75), col, lin(tuple(c * 0.35 for c in rgb)))
+    a, b, t = ("young", "middleage", age / 0.45) if age < 0.45 else ("middleage", "old", (age - 0.45) / 0.55)
+    who = "%s_" + race + ("_male" if sex > 0.5 else "_female") + ".jpg"
+    im = [bpy.data.images.load(os.path.join(skins(), "skin_" + who % x), check_existing=True) for x in (a, b)]
+    ph = k.mix(min(1.0, t), k.n("TexImage", {"Vector": uv}, image=im[0]), k.n("TexImage", {"Vector": uv}, image=im[1]))
+    px = np.asarray(Image.open(im[0].filepath_from_user()).convert("RGB").resize((256, 256)), float)[70:110, 60:120].reshape(-1, 3).mean(0) / 255
+    want, have = np.array(lin(rgb)[:3]), np.array(lin(tuple(px))[:3])
+    col = k.mix(1.0, ph, tuple(np.clip(want / have, 0.2, 2.2)), "MULTIPLY")
+    fine, broad, pore = k.noise(60.0, 6), k.noise(7.0, 4), k.noise(520.0, 3, 0.7)
+    dark = tuple(np.array(rgb) * (0.62, 0.48, 0.44))
+    col = k.mix(k.math("MULTIPLY", k.step(pore, 0.48, 0.72), 0.22), col, lin(dark))
+    col = k.mix(k.math("MULTIPLY", k.step(k.noise(16.0, 6, 0.7), 0.52, 0.72), 0.32), col, lin(tuple(np.array(rgb) * (0.88, 0.64, 0.56))))       # weather
+    ao = k.n("AmbientOcclusion", {"Distance": 0.02}, out=1, samples=2)
+    col = k.mix(k.math("MULTIPLY", k.step(ao, 0.75, 0.25), 0.6), col, lin(tuple(np.array(rgb) * (0.4, 0.26, 0.22))))
     k.set(k.b.inputs["Base Color"], col)
-    col = k.mix(k.math("MULTIPLY", k.step(pore, 0.5, 0.72), 0.32), col, lin((rgb[0] * 0.62, rgb[1] * 0.5, rgb[2] * 0.46)))
-    col = k.mix(k.math("MULTIPLY", k.step(k.noise(16.0, 5, 0.65), 0.5, 0.7), 0.35), col, lin((rgb[0] * 0.86, rgb[1] * 0.68, rgb[2] * 0.6)))       # weather
-    k.set(k.b.inputs["Roughness"], k.math("ADD", 0.5, k.math("MULTIPLY", broad, 0.28)))
-    k.set(k.b.inputs["Specular IOR Level"], 0.35)
-    k.set(k.b.inputs["Subsurface Weight"], 0.12)
-    k.set(k.b.inputs["Subsurface Radius"], (0.012, 0.005, 0.003))
-    k.set(k.b.inputs["Subsurface Scale"], 0.6)
-    k.set(k.b.inputs["Normal"], k.bump(fine, 0.2 + 0.4 * age, 0.002, k.bump(pore, 0.35, 0.0006)))
+    k.set(k.b.inputs["Roughness"], k.math("ADD", 0.40, k.math("MULTIPLY", broad, 0.3)))
+    k.set(k.b.inputs["Specular IOR Level"], 0.42)
+    k.set(k.b.inputs["Subsurface Weight"], 0.22)
+    k.set(k.b.inputs["Subsurface Radius"], (1.0, 0.36, 0.2))
+    k.set(k.b.inputs["Subsurface Scale"], 0.006)
+    k.set(k.b.inputs["Normal"], k.bump(k.n("RGBToBW", {0: ph}), 0.5 + 0.5 * age, 0.004, k.bump(fine, 0.18 + 0.4 * age, 0.002, k.bump(pore, 0.4, 0.0007))))
     return k.m
 
 
 @cached
-def hair_mat(rgb, emit=0.0):
+def eye_mat(at, iris):
+    """MakeHuman's photographed eye thrown on the ball from the front, wet."""
+    k = Nodes("eye")
+    im = bpy.data.images.load(os.path.join(skins(), "eyes_%s.png" % iris), check_existing=True)
+    xyz = k.nt.nodes.new("ShaderNodeSeparateXYZ")
+    k.nt.links.new(k.n("NewGeometry", out=0), xyz.inputs[0])
+    to = lambda ch, c, mid, sgn: k.math("ADD", k.math("MULTIPLY", k.math("SUBTRACT", xyz.outputs[ch], float(c), False), sgn * 0.1125 / 0.0064, False), mid, False)
+    ph = k.n("TexImage", {"Vector": k.n("CombineXYZ", {0: to(0, at[0], 0.2925, 1), 1: to(2, at[2], 0.2875, 1)})}, image=im)
+    ao = k.n("AmbientOcclusion", {"Distance": 0.012}, out=1, samples=2)
+    col = k.mix(1.0, ph, (0.80, 0.76, 0.72), "MULTIPLY")
+    k.set(k.b.inputs["Base Color"], k.mix(k.math("MULTIPLY", k.step(ao, 0.95, 0.35), 0.85), col, (0.05, 0.02, 0.015)))      # the lid's own shade
+    k.set(k.b.inputs["Roughness"], 0.35)
+    k.set(k.b.inputs["Coat Weight"], 1.0)
+    k.set(k.b.inputs["Coat Roughness"], 0.03)
+    return k.m
+
+
+@cached
+def hair_mat(rgb, emit=0.0, soft=1.0):
     k = Nodes("hair")
+    if not emit:                        # real hair's light: a sheen along the strand, a glow through it
+        h = k.nt.nodes.new("ShaderNodeBsdfHairPrincipled")
+        h.parametrization = "COLOR"
+        r, t = k.n("HairInfo", out=5), k.n("HairInfo", out=1)
+        col = k.mix(k.math("MULTIPLY", t, 0.45), lin(tuple(c * 0.48 for c in rgb)), lin(tuple(min(1, c * 0.85) for c in rgb)))
+        col = k.mix(k.step(r, 0.5, 0.0), col, lin(tuple(c * 0.55 for c in rgb)))
+        k.set(h.inputs["Color"], k.mix(k.math("MULTIPLY", k.step(r, 0.8, 1.0), 0.5), col, lin(tuple(min(1, c * 1.1) for c in rgb))))
+        k.set(h.inputs["Roughness"], 0.42)
+        k.set(h.inputs["Radial Roughness"], 0.5)
+        k.set(h.inputs["Coat"], 0.0)
+        out = next(x for x in k.nt.nodes if x.type == "OUTPUT_MATERIAL")
+        k.nt.links.new(h.outputs[0], out.inputs[0])
+        return k.m
     t = k.n("HairInfo", out=1)
-    r = k.n("HairInfo", out=5)
-    col = k.mix(k.math("MULTIPLY", t, 0.5), lin(tuple(c * 0.75 for c in rgb)), lin(tuple(min(1, c * 1.3 + 0.03) for c in rgb)))
-    if not emit:
-        col = k.mix(k.step(r, 0.55, 0.0), col, lin(tuple(c * 0.55 for c in rgb)))
-        col = k.mix(k.math("MULTIPLY", k.step(r, 0.8, 1.0), 0.5), col, lin(tuple(min(1, c * 1.5 + 0.05) for c in rgb)))
-    k.set(k.b.inputs["Base Color"], col)
-    k.set(k.b.inputs["Roughness"], 0.55)
-    k.set(k.b.inputs["Specular IOR Level"], 0.3)
-    if emit:
-        k.set(k.b.inputs["Emission Color"], (*lin(rgb), 1))
-        k.set(k.b.inputs["Emission Strength"], k.math("MULTIPLY", k.math("SUBTRACT", 1.0, k.math("POWER", t, 0.7)), emit, False))
-        k.set(k.b.inputs["Alpha"], k.math("SUBTRACT", 1.0, k.math("POWER", t, 1.6)))
+    hot, cold = tuple(min(1, c * 0.9 + 0.22) for c in rgb), tuple(c * (0.85 if i == int(np.argmax(rgb)) else 0.35) for i, c in enumerate(rgb))
+    col = k.mix(k.step(t, 0.0, 0.35), lin(hot), k.mix(k.step(t, 0.3, 0.95), lin(rgb), lin(cold)))          # white-hot at the root, deep at the tip
+    k.set(k.b.inputs["Base Color"], (0, 0, 0))
+    k.set(k.b.inputs["Specular IOR Level"], 0.0)
+    k.set(k.b.inputs["Emission Color"], col)
+    k.set(k.b.inputs["Emission Strength"], k.math("MULTIPLY", k.math("SUBTRACT", 1.0, k.math("MULTIPLY", t, 0.75)), emit, False))
+    k.set(k.b.inputs["Alpha"], k.math("MULTIPLY", k.math("SUBTRACT", 1.0, k.math("POWER", t, 1.3)), soft))
     return k.m
 
 
@@ -357,7 +437,7 @@ def mesh(name, V, faces, mat, uv=None, thick=0.0, sub=1, bevel=0.0, smooth=True,
         s.width, s.segments, s.limit_method, s.angle_limit = bevel, 2, "ANGLE", 0.6
     if sub:
         s = o.modifiers.new("sub", "SUBSURF")
-        s.levels = s.render_levels = sub
+        s.levels, s.render_levels = sub, sub + 1
     return o
 
 
@@ -433,25 +513,19 @@ def horn(pts, r, mat, rings=True, n=26, tip=0.12):
 # ------------------------------------------------------------------ the figure
 
 class Figure:
-    def __init__(self, body, rgb=(0.66, 0.47, 0.37), age=0.0, hands=True, eyes=(0.22, 0.3, 0.32)):
-        self.b, self.hard = body, []
+    def __init__(self, body, rgb=(0.66, 0.47, 0.37), age=0.0, sex=1.0, race=None, eyes="brown"):
+        self.b, self.hard, self.worn, self.trims = body, [], [], {}
         self.tights = body.patch("helper-tights")
         self.sleeve = 1.95
         p = body.patch("body")
         show = lambda q: np.maximum(np.maximum(q["w_head"] - 0.05, np.where(q["w_hand"] > 0.02, q["w_hand"], -1) - 0.05), -1)
         keep = [i for i, f in enumerate(p["faces"]) if (show(p)[f] > 0).all()]
-        self.sk = mesh("skin", p["pos"], [p["faces"][i] for i in keep], skin(rgb, age), uv=[p["tc"][i] for i in keep], sub=1)
+        self.sk = mesh("skin", p["pos"], [p["faces"][i] for i in keep], skin(rgb, age, sex, max(race, key=race.get) if race else "african" if sum(rgb) < 0.66 else "caucasian"), uv=[p["tc"][i] for i in keep], sub=1)
         for s in "lr":
             e = body.patch("helper-%s-eye" % s)
             c = e["pos"].mean(0)
             self.__dict__["eye_" + s] = c
-            k = Nodes("eye")
-            fwd = c + np.array([0.0, -0.0125, 0])
-            d = k.n("VectorMath", {0: k.n("NewGeometry", out=0), 1: tuple(fwd)}, out=1, operation="DISTANCE")
-            col = k.mix(k.step(d, 0.0068, 0.0058), lin((0.68, 0.64, 0.6)), lin(eyes))
-            k.set(k.b.inputs["Base Color"], k.mix(k.step(d, 0.0034, 0.0026), col, (0.005, 0.005, 0.005)))
-            k.set(k.b.inputs["Roughness"], 0.12)
-            mesh("eye", e["pos"], e["faces"], k.m, sub=1)
+            mesh("eye", e["pos"], e["faces"], eye_mat(tuple(np.round(c, 5)), eyes), sub=1)
         col = body.patch("body")
         self.coll = mesh("collider", col["pos"], col["faces"], None, sub=0)
         self.coll.hide_render = True
@@ -654,23 +728,27 @@ class Figure:
         return p
 
     def shirt(self, mat, hem=0.98, sleeve=1.93, collar=1.57, ease=0.012, grow=0.06, thick=0.004, bag=0.0):
-        p = self.dense(self.region("torso", hem, collar, sleeve))
+        p = self.dense(self.region("torso", hem, collar, sleeve), 2)
         N = normals(p["pos"], p["faces"])
         V = p["pos"] + N * ease
         k = self.b.height / 1.83
         arm = p["w_arm"] > 0.5
         pin = np.where(arm, np.clip((p["arm"] - (sleeve - 0.08)) * 14, 0, 1), np.maximum(np.clip((p["rest"][:, 2] / k - (collar - 0.025)) * 60, 0, 1), np.clip((hem + 0.03 - p["rest"][:, 2] / k) * 40, 0, 1)))
         V = V + N * (bag * np.where(arm, np.sin(np.clip(p["arm"] / sleeve, 0, 1) * math.pi), 0.4))[:, None]
-        V = self.settle(V, p["faces"], pin, grow=grow)
-        return mesh("shirt", V, p["faces"], mat, uv=self.uv(p), thick=thick, sub=1)
+        V = self.settle(V, p["faces"], pin, grow=grow, bend=0.06, frames=22)
+        self.tunic = mat
+        self.worn.append(mesh("shirt", V, p["faces"], mat, uv=self.uv(p), thick=thick, sub=1))
+        return self.worn[-1]
 
     def trousers(self, mat, to=1.5, top=1.08, ease=0.012, grow=0.06):
-        p = self.dense(self.region("legs", to, top))
+        p = self.dense(self.region("legs", to, top), 2)
         N = normals(p["pos"], p["faces"])
         k = self.b.height / 1.83
         pin = np.maximum(np.clip((p["rest"][:, 2] / k - (top - 0.03)) * 40, 0, 1), np.where(p["w_leg"] > 0.4, np.clip((p["leg"] - to + 0.1) * 12, 0, 1), 0))
-        V = self.settle(p["pos"] + N * ease, p["faces"], pin, grow=grow)
-        return mesh("trousers", V, p["faces"], mat, uv=self.uv(p), thick=0.003, sub=1)
+        V = self.settle(p["pos"] + N * ease, p["faces"], pin, grow=grow, bend=0.06, frames=22)
+        o = mesh("trousers", V, p["faces"], mat, uv=self.uv(p), thick=0.003, sub=1)
+        self.lift(o, 0.009, (0.7, self.z("belt") + 0.05))
+        return o
 
     def shell(self, p, off, mat, soft=3, thick=0.004, trim=None, trim_r=0.005, shape=None, sub=1, dense=0, hard=True, fold=0.0):
         """A piece cut from the suit, held `off` metres out; trim (a material) rolls a bead along its open edges."""
@@ -693,9 +771,10 @@ class Figure:
         return x
 
     def tubecloth(self, mat, z0, z1, a0=-180, a1=180, ease=0.015, flare=0.10, folds=9, amp=0.018, rows=26, cols=96, pinrows=1,
-                  sim=True, thick=0.004, arms=None, grow=0.02, frames=30, trim=None, trim_r=0.005, hem=None, over=(), stiff=12, uvr=0.2, seed=1, out=None, bend=0.4, gap=0.024, lay=False):
+                  sim=True, thick=0.004, arms=None, grow=0.025, frames=30, trim=None, trim_r=0.005, hem=None, over=(), stiff=12, uvr=0.2, seed=1, out=None, bend=0.12, gap=0.024, lay=False, worn=True):
         """Cloth hung round the figure from z0 to z1, over the angles a0..a1 (degrees, 0 front): skirts, coats, robes, capes."""
         full = a1 - a0 >= 359
+        cols, rows, pinrows = int(cols * 1.5), int(rows * 1.5), pinrows if pinrows < 2 else pinrows + 1
         n = cols if full else cols + 1
         rnd = random.Random(seed)
         ph = [rnd.uniform(0, 6.28) for _ in range(4)]
@@ -720,8 +799,9 @@ class Figure:
         if sim:
             pin = np.array([1.0 if i < pinrows else 0.0 for i in range(rows + 1) for _ in range(n)])
             V = self.settle(V, F, pin, frames=frames, grow=grow, stiff=stiff, over=over, bend=bend, gap=gap)
-        if lay:                                  # over plate: whatever still pokes through lifts the cloth
-            under = self.tree(self.hard)
+        below = list(self.worn) + (list(self.hard) if lay else [])
+        if sim and below:                        # whatever still pokes through lifts the cloth
+            under = self.tree(below)
             for _ in range(3):
                 for i, p in enumerate(V):
                     c = np.array([*self.axis(p[2]), p[2]])
@@ -729,43 +809,103 @@ class Figure:
                     q = np.linalg.norm(d)
                     d /= q
                     hit = under.ray_cast(Vector(c + d * (q + 0.07)), Vector(-d), 0.13)[0]
-                    if hit is not None and q < np.linalg.norm(np.array(hit) - c) + 0.012:
-                        V[i] = np.array(hit) + d * 0.012
+                    if hit is not None and q < np.linalg.norm(np.array(hit) - c) + 0.011:
+                        V[i] = np.array(hit) + d * 0.011
                 V = relax(V, F, 1)
         fuv = [[(uv[v][0] + (2 * math.pi * uvr if full and v % n == 0 and f[0] % n == n - 1 else 0), uv[v][1]) for v in f] for f in F]
         o = mesh("tubecloth", V, F, mat, uv=fuv, thick=thick, sub=1)
+        if worn:
+            self.worn.append(o)
         if trim:
             e = [rows * n + j for j in range(n)]
             if full:
-                tube(V[e], trim_r, trim, closed=True)
+                self.trims[o.name] = (tube(V[e], trim_r, trim, closed=True), e)
             else:
                 e = [i * n for i in range(rows + 1)] + e[1:] + [i * n + n - 1 for i in range(rows - 1, -1, -1)]
-                tube(V[e], trim_r, trim)
+                self.trims[o.name] = (tube(V[e], trim_r, trim), e)
         return o
 
-    def belt(self, mat, z=None, h=0.05, ease=0.02, thick=0.006, buckle=None, tilt=0.0):
+    def out(self, z, th, ease=0.0, reach=0.09):
+        """The outermost point of the clothes built so far (no plates, no cape) at height z, direction th."""
+        if getattr(self, "_worn", (0,))[0] != len(self.worn):
+            self._worn = (len(self.worn), self.tree(self.worn) if self.worn else None)
+        p, d = self.sup(z, th), np.array([math.sin(th), -math.cos(th), 0])
+        hit = self._worn[1].ray_cast(Vector(p + d * reach), Vector(-d), reach + 0.03)[0] if self._worn[1] else None
+        q = np.array(hit) if hit is not None else p
+        return q + d * ease
+
+    def belt(self, mat, z=None, h=0.05, thick=0.006, buckle=None, tilt=0.0, soft=0.0, end=0.0):
+        """Pulled taut round the clothes under it; soft: a sash's folds; end: a tongue hangs from the buckle, metres."""
         z = z or self.z("belt")
-        V, F, n = [], [], 72
-        for up, tuck in ((-0.46, 0.5 * ease), (-0.5, 0.002), (-0.44, 0.0), (0.44, 0.0), (0.5, 0.002), (0.46, 0.35 * ease), (0.46, ease + 0.012)):      # its top closes on the body
+        n, c = 96, self.axis(z)
+        P = []
+        for j in range(n):
+            th = 2 * math.pi * j / n
+            P.append(max((self.out(z + k * h, th)[:2] - c for k in (-0.5, 0, 0.5)), key=lambda v: v @ v))
+        P = np.array(P)
+        R = np.array([max(((np.array([math.sin(a), -math.cos(a)]) @ P.T)).max() for a in [2 * math.pi * j / n]) for j in range(n)])       # its hull, by the support in each direction
+        r = np.full(n, 9.0)
+        for j in range(n):
+            a = 2 * math.pi * j / n
+            for i in range(n):
+                q = math.cos(a - 2 * math.pi * i / n)
+                if q > 0.3:
+                    r[j] = min(r[j], R[i] / q)
+        r = r + 0.0015
+        V, rows, rnd = [], [], random.Random(3)
+        ph = [rnd.uniform(0, 6.28) for _ in range(3)]
+        prof = [(-0.46, -0.004), (-0.5, 0.0), (-0.42, 0.001), (0.42, 0.001), (0.5, 0.0), (0.46, -0.004), (0.46, -0.03)] if not soft else [(-0.5, -0.004)] + [(-0.5 + i / 12, 0.0) for i in range(13)] + [(0.5, -0.03)]
+        for k, (up, o) in enumerate(prof):
             for j in range(n):
-                th = 2 * math.pi * j / n
-                V.append(self.sup(z, th, ease=ease - tuck) + [0, 0, up * h + 0.25 * tuck * (up > 0) + tilt * math.sin(th)])
-        F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(6) for j in range(n)]
-        o = mesh("belt", V, F, mat, uv=[[(0.2 * k / n, 0) for k in f] for f in F], thick=thick, sub=1, bevel=0)
-        if buckle:
-            c = self.sup(z, 0, ease=ease + thick + 0.004)
-            r = h * 0.72
-            P = [c + np.array([math.cos(a) * r, 0, math.sin(a) * r * 0.9]) for a in np.linspace(0, 2 * math.pi, 25)[:-1]]
-            tube(P, 0.006, buckle, closed=True)
-            tube([c + [-r, 0.002, 0], c + [r * 0.6, -0.004, 0]], 0.004, buckle)
+                a = 2 * math.pi * j / n
+                w = soft * (math.sin(up * 17 + 1.6 * math.sin(a * 2 + ph[0]) + ph[1]) + 0.5 * math.sin(up * 31 + 2 * math.sin(a * 3 + ph[2]))) if soft and 0 < k < len(prof) - 1 else 0.0
+                q = max(0.03, r[j] + o + w + (0.5 * soft if soft else 0))
+                V.append([c[0] + math.sin(a) * q, c[1] - math.cos(a) * q, z + up * h * (1 + (0.12 * math.sin(a * 2 + ph[0]) if soft else 0)) + tilt * math.sin(a)])
+        F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(len(prof) - 1) for j in range(n)]
+        o = mesh("belt", V, F, mat, uv=[[(0.2 * k / n, 0) for k in f] for f in F], thick=thick if not soft else 0.003, sub=1, bevel=0)
+        if getattr(self, "tunic", None) and not getattr(self, "bloused", False):      # the shirt gathered over the first belt, where the skirts stand off it
+            self.bloused, B, m = True, [], 7
+            zt, zb, cc = z + h * 0.5 + 0.055, z + h * 0.5 - 0.012, self.axis(z + 0.1)
+            for i in range(m):
+                t = i / (m - 1)
+                for j in range(n):
+                    a = 2 * math.pi * j / n
+                    r0 = np.linalg.norm(self.out(zt + 0.01, a)[:2] - cc) - 0.004
+                    k = math.sin(t * math.pi / 2) ** 0.8
+                    q = r0 * (1 - k) + (r[j] + 0.002) * k + 0.002 * math.sin(t * math.pi) + 0.0035 * t * math.sin(17 * a + 2 * math.sin(3 * a)) - 0.006 * (i == m - 1)
+                    B.append([cc[0] * (1 - t) + c[0] * t + math.sin(a) * q, cc[1] * (1 - t) + c[1] * t - math.cos(a) * q, zt + (zb - zt) * t ** 1.5])
+            mesh("blouse", B, [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n)], self.tunic,
+                 uv=[[(1.26 * (v % n) / n, 0.012 * (v // n)) for v in f] for f in [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n)]], thick=0.003)
         self.hard.append(o)
+        self.worn.append(o)
+        front = np.array([c[0], c[1] - r[0] - thick, z])
+        if buckle:
+            q, w = front - [0, 0.004, 0], h * 0.66
+            x, y = w * 1.05, w * 0.95                    # a cast frame, its tongue and the belt's keeper
+            P = [q + [sx * x, 0, sz * y] for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            P = np.concatenate([np.linspace(P[i] * 0.86 + P[(i + 1) % 4] * 0.14, P[i] * 0.14 + P[(i + 1) % 4] * 0.86, 6) for i in range(4)])
+            tube(P, 0.0055, buckle, closed=True)
+            tube([q + [-x, -0.003, 0], q + [0, -0.006, 0], q + [x, -0.003, 0]], [0.005, 0.004, 0.003], buckle)
+        if end:
+            t = np.linspace(0, 1, 12)
+            L = [front + [0.045 + 0.018 * k + 0.01 * math.sin(k * 5), -0.008 - 0.012 * math.sin(k * 3), h * 0.1 - end * k] for k in t]
+            for i, q in enumerate(L):
+                L[i][1] = min(q[1], self.out(q[2], math.atan2(q[0] - c[0], -(q[1] - c[1])))[1] - 0.006)
+            w = h * 0.42
+            V = [p + [sx * w * (1 if i < 11 else 0.4), 0, 0] for i, p in enumerate(L) for sx in (-1, 0, 1)]
+            mesh("tongue", V, [[3 * i + j, 3 * i + j + 1, 3 * i + j + 4, 3 * i + j + 3] for i in range(11) for j in (0, 1)], mat, uv=[(0.01 * (k % 3), 0.02 * (k // 3)) for k in range(len(V))], thick=0.004)
         return o
 
     def boots(self, mat, top=1.45, ease=0.012, cuff=None, sole=None, trim=None):
         for s in "lr":
-            p = self.region("leg" + s, top, 9)
+            p = self.dense(self.region("leg" + s, top, 9))
+            w = np.clip((p["leg"] - 1.80) * 6, 0, 1)[:, None]                   # a last's foot, not the bare toes
+            p["pos"] = p["pos"] * (1 - w) + (relax(p["pos"], p["faces"], 45) + normals(p["pos"], p["faces"]) * 0.004) * w
             k = lambda q, V, N: np.stack([V[:, 0], V[:, 1], np.maximum(V[:, 2], 0.004)], 1) + N * (np.clip((1.7 - q["leg"]) * 0.03, 0, 0.012))[:, None]
-            self.shell(p, ease, mat, soft=2, shape=k, trim=trim, trim_r=0.006, dense=1, fold=0.0012)
+            self.shell(p, ease, mat, soft=2, shape=k, trim=trim, trim_r=0.006, dense=1, fold=0.0022)
+            if top >= 1.4 and not cuff:
+                for a, b, o in ((top - 0.015, top + 0.10, 0.007), (1.80, 1.86, 0.008)):
+                    self.shell(self.region("leg" + s, a, b), ease + o, mat, soft=3, thick=0.004, dense=1, hard=False)
             if cuff:
                 q = self.region("leg" + s, top - 0.02, top + 0.2)
                 self.shell(q, lambda x: ease + 0.012 + np.clip((top + 0.18 - x["leg"]) * 0.05, 0, 0.012), cuff, soft=3, thick=0.006)
@@ -806,7 +946,10 @@ class Figure:
             k = np.clip(u @ f, 0, 1) ** 8
             x = (q[t] - a) / (b - a)
             return V + np.outer(k * ridge, f) + u * (flare * np.clip(1 - x * 3.2, 0, 1) ** 1.5)[:, None]
-        return self.shell(p, off, mat, soft=soft, trim=trim, trim_r=trim_r, shape=shape, dense=1, thick=0.004)
+        o = self.shell(p, off, mat, soft=soft, trim=trim, trim_r=trim_r, shape=shape, dense=1, thick=0.004)
+        if t == "leg":
+            self.lift(o, 0.012)
+        return o
 
     def dome(self, c, pole, rad, mat, cap=78, trim=None, trim_r=0.005, up=None, edge=None, ridge=0.0, thick=0.005, lift=None, n=40, m=12, ribs=0):
         """A bowed plate: a cap of an ellipsoid about `pole` (rad: across, along, height); edge(phi) scales its reach, ridge lifts a keel."""
@@ -857,6 +1000,51 @@ class Figure:
         self.hard.append(o)
         return V
 
+    def lift(self, over, gap=0.007, z=(0, 9)):
+        """The clothes already worn are moved outside a new piece that would come through them (and their trim with them)."""
+        t = self.tree([over])
+        for o in self.worn:
+            if o is over:
+                continue
+            P = np.array([v.co for v in o.data.vertices])
+            moved = False
+            for i, p in enumerate(P):
+                if not z[0] < p[2] < z[1]:
+                    continue
+                c = np.array([*self.axis(p[2]), p[2]])
+                d = p - c
+                q = np.linalg.norm(d)
+                d /= max(q, 1e-6)
+                if q < 0.45:
+                    hit = t.ray_cast(Vector(c + d * (q + 0.06)), Vector(-d), 0.10)[0]
+                    if hit is not None and q < np.linalg.norm(np.array(hit) - c) + gap:
+                        P[i], moved = np.array(hit) + d * gap, True
+            if moved:
+                o.data.vertices.foreach_set("co", P.astype(np.float32).reshape(-1))
+                o.data.update()
+                if o.name in self.trims:
+                    curve, ids = self.trims[o.name]
+                    for k, i in zip(curve.data.splines[0].points, ids):
+                        k.co = (*P[i], 1)
+        self._worn = (-1, None)
+
+    def press(self, plate):
+        """The cloth under a plate stays under it."""
+        t = self.tree([plate])
+        for o in self.worn:
+            for v in o.data.vertices:
+                p = np.array(v.co)
+                c = np.array([*self.axis(p[2]), p[2]])
+                d = p - c
+                q = np.linalg.norm(d)
+                d /= max(q, 1e-6)
+                if q < 0.30:
+                    hit = t.ray_cast(Vector(c + d * (q + 0.05)), Vector(-d), 0.12)[0]
+                    if hit is not None and np.linalg.norm(np.array(hit) - c) < q + 0.012:
+                        v.co = Vector(np.array(hit) - d * 0.014)
+            o.data.update()
+        self._worn = (-1, None)
+
     def breastplate(self, mat, trim=None, off=0.024, bottom=1.12, ridge=0.022, trim_r=0.005, back=True, neck=1.47, wide=0.16):
         k = self.b.height / 1.83
         p = self.region("torso", bottom, 1.6, 0.6, neck=lambda q: neck * k + 0.35 * np.abs(q["rest"][:, 0]) ** 1.25 - q["rest"][:, 2] + np.where(q["rest"][:, 1] > 0.0, 0.05, 0))
@@ -869,7 +1057,9 @@ class Figure:
             z = q["rest"][:, 2] / k
             V = V + np.outer(np.exp(-(x / 0.05) ** 2) * fr * ridge, (0, -1.0, 0))
             return V + np.outer(fr * 0.014 * np.exp(-((z - 1.32) / 0.09) ** 2), (0, -1.0, 0))
-        return self.shell(p, off, mat, soft=14, trim=trim, trim_r=trim_r, shape=shape, dense=1, thick=0.005)
+        o = self.shell(p, off, mat, soft=14, trim=trim, trim_r=trim_r, shape=shape, dense=1, thick=0.005)
+        self.press(o)
+        return o
 
     def pauldron(self, mat, s="lr", size=1.0, lames=2, trim=None, trim_r=0.005, spikes=0, flange=0.0, ridge=0.06, lift=0.0, spike_mat=None, tiers=1, edge=None, gem=None, ribs=0):
         for q in s:
@@ -968,9 +1158,13 @@ class Figure:
         if nasal or mask:
             top = c + [0, -r[1] * 1.05, brow]
             L = 0.075 if nasal else 0.05
-            for x0, x1, zz in ([(0.011, 0.014, L)] if not mask else []):
-                P = [top + [-x0, 0, 0], top + [x0, 0, 0], top + [x1, -0.012, -L], top + [-x1, -0.012, -L]]
-                mesh("nasal", P, [[0, 1, 2, 3]], mat, uv=[(0, 0)] * 4, thick=0.006, sub=0, bevel=0.002)
+            if not mask:
+                P, F = [], []
+                for i, t in enumerate(np.linspace(0, 1, 7)):
+                    w, q = 0.0125 - 0.0045 * t + 0.004 * max(0, t - 0.75), top + [0, -0.004 - 0.017 * t ** 1.4, -L * t]
+                    P += [q + [-w, 0.004, 0], q + [0, -0.0035, 0], q + [w, 0.004, 0]]
+                    F += [[3 * i + c, 3 * i + c + 1, 3 * i + c + 4, 3 * i + c + 3] for c in (0, 1)] if i < 6 else []
+                mesh("nasal", P, F, mat, uv=[(0.01 * (c % 3), 0.012 * (c // 3)) for c in range(len(P))], thick=0.004, sub=1)
         if mask:      # a face plate with eye slots
             self._mask(mat, trim, c, r, brow)
         if cheeks:
@@ -1075,15 +1269,25 @@ class Figure:
 
     def mantle(self, mat, z1=1.36, z0=1.60, trim=None, ease=0.024, a=(-180, 180), flare=0.035, over=False, hem=None):
         k = self.b.height / 1.83
+        if a[1] - a[0] > 350:                    # its rolled collar, closed on the neck
+            c, n = self.H["neck_01"], 60
+            V = []
+            for up, t in ((-0.012, 0.0), (0.004, 0.0), (0.013, 0.12), (0.014, 0.3), (0.004, 0.55), (-0.012, 1.0)):
+                for j in range(n):
+                    th = 2 * math.pi * j / n
+                    p = self.sup(z0 * k, th, arms=0.45, ease=ease + 0.004)
+                    q = np.array([c[0] + math.sin(th) * 0.058 * k, c[1] - 0.012 - math.cos(th) * 0.062 * k, z0 * k])
+                    V.append(p * (1 - t) + q * t + [0, 0, up + 0.004 * math.sin(3 * th + 5 * t) * (0 < t < 1)])
+            mesh("collar", V, [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(5) for j in range(n)], mat, uv=[(0.1 * (v % n) / n, 0.01 * (v // n)) for v in range(6 * n)], thick=0.003)
         return self.tubecloth(mat, z0 * k, z1 * k, a[0], a[1], ease=ease, flare=flare, folds=6, amp=0.008, rows=14, cols=80, pinrows=2, arms=0.45, trim=trim, grow=0.03, frames=22, hem=hem, thick=0.006, over=self.hard if over else (), lay=over)
 
-    def cape(self, mat, z1=0.35, spread=78, trim=None, flare=0.16, z0=1.55, seed=2, over=True, folds=6, amp=0.03, hem=None, trim_r=0.005, ease=0.03):
+    def cape(self, mat, z1=0.35, spread=78, trim=None, flare=0.16, z0=1.585, seed=2, over=True, folds=6, amp=0.03, hem=None, trim_r=0.005, ease=0.03):
         k = self.b.height / 1.83
         return self.tubecloth(mat, z0 * k, z1 * k, 180 - spread, 180 + spread, ease=ease, flare=flare, folds=folds, amp=amp, rows=34, cols=60, pinrows=3, arms=0.35,
-                              trim=trim, grow=0.02, frames=30, seed=seed, over=self.hard if over else (), trim_r=trim_r, hem=hem, stiff=15)
+                              trim=trim, grow=0.02, frames=30, seed=seed, over=self.hard if over else (), trim_r=trim_r, hem=hem, stiff=15, worn=False)
 
     # -- hair
-    def strands(self, roots, dirs, L, mat, grav=0.3, spread=0.12, steps=10, r=0.0008, comb=None, hug=0.004, wave=0.0, vary=0.25, seed=5, fan=None):
+    def strands(self, roots, dirs, L, mat, grav=0.3, spread=0.12, steps=10, r=0.0005, comb=None, hug=0.004, wave=0.0, vary=0.25, seed=5, fan=None, kids=0, tuft=0.0035, close=0.75):
         """Hair as real strands: each grows along its direction, bends to `comb` and down, and slides over what it touches."""
         rnd = np.random.default_rng(seed)
         n = len(roots)
@@ -1110,6 +1314,18 @@ class Figure:
                         if side < hug:
                             P[j] = np.array(q) + np.array(nn) * hug
             out.append(P.copy())
+        if kids:                            # each guide a lock: finer hairs round it that close on its tip
+            G, t = np.stack(out, 0), np.linspace(0, 1, steps + 1)[:, None, None]
+            all_ = [G]
+            for i in range(kids):
+                off = rnd.normal(0, tuft, (1, n, 3))
+                stray = (rnd.random((1, n, 1)) < 0.08) * 2.0 + 0.6
+                q = G + off * (1 - close * t) + np.cumsum(rnd.normal(0, 0.0007, G.shape), 0) * stray
+                end = rnd.uniform(0.72, 1.0, (1, n, 1))
+                root = q[:1]
+                all_.append(root + (q - root) * end if G.shape[0] < 7 else q * 1.0)
+            out = list(np.concatenate(all_, 1))
+            n *= kids + 1
         C = bpy.data.hair_curves.new("hair")
         C.add_curves([steps + 1] * n)
         co = np.stack(out, 1).reshape(-1)
@@ -1163,9 +1379,9 @@ class Figure:
         c, h = self.skull()
         back = np.array([0, 1.0, 0])
         if style == "cropped":
-            self.strands(P, N * 0.35 + [0, -0.25, 0.15], 0.018, m, grav=0.1, spread=0.25, steps=4, hug=0.003)
+            self.strands(P, N * 0.35 + [0, -0.25, 0.15], 0.016, m, grav=0.1, spread=0.25, steps=4, hug=0.002, kids=4, r=0.00032)
         elif style == "swept":
-            self.strands(P, N * 0.6 + back * 0.9 + U * 0.25, 0.085, m, grav=0.16, spread=0.12, comb=lambda q, t: back * 0.35)
+            self.strands(P, N * 0.6 + back * 0.9 + U * 0.25, 0.085, m, grav=0.16, spread=0.12, comb=lambda q, t: back * 0.35, kids=5, r=0.00035, close=0.5)
         elif style in ("long", "braids", "wild"):
             fore = np.clip((0.01 - (P[:, 1] - self.eye_l[1])) / 0.05 + 1.2, 0, 1)
             part = np.stack([np.sign(P[:, 0] + 1e-6) * 0.7, 0.35 + 1.5 * fore, np.full(n, 0.12)], 1)
@@ -1175,23 +1391,23 @@ class Figure:
                 f = np.clip((ey + 0.055 - q[:, 1]) / 0.05, 0, 1) * (np.abs(q[:, 0]) < 0.12)
                 return np.stack([np.sign(q[:, 0] + 1e-6) * 0.5 * f, 1.1 * f, 0 * f], 1)
             L = {"long": 0.42, "braids": 0.36, "wild": 0.36}[style]
-            self.strands(P, N * (0.5 if style != "wild" else 1.0) + part, L, m, grav=0.55 if style != "wild" else 0.3, spread=0.06 if style != "wild" else 0.22, steps=16, wave=0.11 if style == "long" else 0.12, hug=0.007, comb=aside)
+            self.strands(P, N * (0.5 if style != "wild" else 1.0) + part, L, m, grav=0.55 if style != "wild" else 0.3, spread=0.06 if style != "wild" else 0.22, steps=16, wave=0.11 if style == "long" else 0.12, hug=0.006, comb=aside, kids=6, r=0.00035, tuft=0.004, close=0.55)
         elif style == "tail":
             k = c + [0, h[1] * 0.92, h[2] * 0.55]
-            self.strands(P, N * 0.35 + (k - P) * 9, 0.15, m, grav=0.02, spread=0.05, comb=lambda q, t: (k - q) * 4.5, steps=9, vary=0.05)
+            self.strands(P, N * 0.35 + (k - P) * 9, 0.15, m, grav=0.02, spread=0.05, comb=lambda q, t: (k - q) * 4.5, steps=9, vary=0.05, kids=5, r=0.00035)
             rnd = np.random.default_rng(3)
             R = k + rnd.normal(0, 0.010, (1400, 3))
-            self.strands(R, np.tile(back * 0.9 + U * 0.5, (1400, 1)), 0.34, m, grav=0.3, spread=0.08, steps=14, hug=0.01)
+            self.strands(R, np.tile(back * 0.9 + U * 0.5, (1400, 1)), 0.34, m, grav=0.34, spread=0.05, steps=14, hug=0.01, kids=10, r=0.00035, tuft=0.006, close=0.6)
             tube([k + [math.cos(a) * 0.016, 0.008, math.sin(a) * 0.016] for a in np.linspace(0, 6.28, 14)], 0.005, leather((0.25, 0.16, 0.1)))
         elif style == "topknot":
             k = c + [0, 0.02, h[2] + 0.012]
-            self.strands(P, N * 0.3 + (k - P) * 9, 0.14, m, grav=0.0, spread=0.04, comb=lambda q, t: (k - q) * 5, steps=9, vary=0.05)
-            self.strands(k + np.random.default_rng(3).normal(0, 0.010, (1500, 3)), np.tile(U * 1.0 + back * 0.4, (1500, 1)), 0.07, m, grav=0.0, spread=0.35, steps=10, comb=lambda q, t: (k + U * 0.022 - q) * 16)
+            self.strands(P, N * 0.3 + (k - P) * 9, 0.14, m, grav=0.0, spread=0.04, comb=lambda q, t: (k - q) * 5, steps=9, vary=0.05, kids=5, r=0.00035)
+            self.strands(k + np.random.default_rng(3).normal(0, 0.010, (1500, 3)), np.tile(U * 1.0 + back * 0.4, (1500, 1)), 0.075, m, grav=0.0, spread=0.24, steps=10, comb=lambda q, t: (k + U * 0.020 - q) * 24, kids=8, r=0.00035)
             tube([k + [math.cos(a) * 0.015, math.sin(a) * 0.015, 0.008] for a in np.linspace(0, 6.28, 14)], 0.0045, leather((0.3, 0.12, 0.09)))
         elif style == "crop side":
             top = np.abs(P[:, 0]) < 0.042
-            self.strands(P[~top], N[~top] * 0.3 + [0, 0.2, 0], 0.007, m, grav=0.1, spread=0.2, steps=3)
-            self.strands(P[top], N[top] * 0.7 + back * 0.6, 0.12, m, grav=0.12, spread=0.1, comb=lambda q, t: back * 0.25)
+            self.strands(P[~top], N[~top] * 0.3 + [0, 0.2, 0], 0.006, m, grav=0.1, spread=0.2, steps=3, kids=4, r=0.0003)
+            self.strands(P[top], N[top] * 0.7 + back * 0.6, 0.12, m, grav=0.12, spread=0.1, comb=lambda q, t: back * 0.25, kids=6, r=0.00035, close=0.5)
 
     def brows(self, rgb):
         P, N = [], []
@@ -1202,7 +1418,24 @@ class Figure:
                     q, nn, _, _ = self.bvh.find_nearest(Vector(e + [s * t, -0.02, 0.0205 + dz - 0.12 * max(0, t - 0.01) + 0.1 * min(0, t)]))
                     P.append(np.array(q))
                     N.append(np.array(nn) * 0.3 + [s * 1.0, 0, 0.25])
-        self.strands(P, N, 0.0085, hair_mat(rgb), grav=0.0, spread=0.12, steps=3, r=0.00045, hug=0.0006)
+        self.strands(P, N, 0.0085, hair_mat(rgb), grav=0.0, spread=0.12, steps=3, r=0.00028, hug=0.0004, kids=3, tuft=0.0009, close=0.4)
+
+    def lashes(self, rgb):
+        P, N = [], []
+        for e in (self.eye_l, self.eye_r):
+            for x in np.linspace(-0.0145, 0.0145, 70):
+                a = np.array([e[0] + x, e[1] - 0.05, e[2]])
+                y0 = None
+                for dz in np.linspace(0.0, 0.011, 23):          # up from the eye's middle to where the lid's edge stands out
+                    hit = self.bvh.ray_cast(Vector(a + [0, 0, dz]), Vector((0, 1, 0)), 0.08)[0]
+                    if hit is not None and hit[1] < e[1] - 0.0125 + 0.35 * x * x / 0.0145 + 0.0035:
+                        y0 = np.array(hit)
+                        break
+                if y0 is not None:
+                    P.append(y0 + [0, -0.0004, 0.0004])
+                    N.append([x * 22, -1.0, 0.12])
+        if P:
+            self.strands(P, N, 0.0062, hair_mat(rgb), grav=-0.25, spread=0.10, steps=4, r=0.0003, hug=0, kids=1, tuft=0.0004, close=0.5)
 
     def beard(self, style, rgb, n=4600):
         def zone(x, y, z):
@@ -1221,11 +1454,11 @@ class Figure:
         if style == "stubble":
             self.strands(P, N * 0.6 + [0, 0, -0.4], 0.006, m, grav=0.1, spread=0.2, steps=2, r=0.0007, hug=0.0005)
         elif style == "short":
-            self.strands(P, N * 0.6 + [0, -0.1, -0.7], 0.024 * cut, m, grav=0.25, spread=0.14, steps=5, r=0.0009, hug=0.002)
+            self.strands(P, N * 0.6 + [0, -0.1, -0.7], 0.024 * cut, m, grav=0.25, spread=0.14, steps=5, r=0.00032, hug=0.002, kids=4, tuft=0.0018)
         elif style == "moustache":
             self.strands(P, N * 0.5 + np.stack([np.sign(P[:, 0]) * 1.0, 0 * P[:, 0], -0.4 + 0 * P[:, 0]], 1), 0.05, m, grav=0.3, spread=0.1, steps=6, hug=0.003)
         else:
-            self.strands(P, N * 0.6 + [0, -0.15, -0.8], (0.24 if style == "great" else 0.13) * cut, m, grav=0.35, spread=0.09, steps=12, hug=0.006, comb=lambda q, t: np.stack([-q[:, 0] * 2.2, 0 * q[:, 0] - 0.06, 0 * q[:, 0]], 1))
+            self.strands(P, N * 0.6 + [0, -0.15, -0.8], (0.24 if style == "great" else 0.13) * cut, m, grav=0.35, spread=0.09, steps=12, hug=0.005, wave=0.10, kids=6, r=0.00035, close=0.6, comb=lambda q, t: np.stack([-q[:, 0] * 2.2, 0 * q[:, 0] - 0.06, 0 * q[:, 0]], 1))
 
     def fur(self, rgb, z=1.50, width=0.075, L=0.06, n=5200, a=(-180, 180), ease=0.035, tips=None, puff=1.0):
         """A fur collar over the shoulders."""
@@ -1371,9 +1604,9 @@ class Figure:
             if trim:
                 tube(np.array(V)[-n:], trim_r, trim, closed=True)
 
-    def pouch(self, th, mat, z=None, w=0.05, h=0.075, ease=0.04):
+    def pouch(self, th, mat, z=None, w=0.05, h=0.075):
         z = z or self.z("belt") - 0.045
-        c = self.sup(z, math.radians(th), ease=ease)
+        c = self.out(z, math.radians(th), ease=w * 0.42)
         ball(c, 1.0, mat, squash=(w * 0.62, w * 0.5, h * 0.62), seg=16)
         ball(c + [0, 0, h * 0.28], 1.0, mat, squash=(w * 0.66, w * 0.55, h * 0.3), seg=16)
 
@@ -1388,14 +1621,14 @@ class Figure:
                 e = np.cross(d, e)
             tube([c + d * math.cos(a) * link * 0.5 + e * math.sin(a) * link * 0.3 for a in np.linspace(0, 6.28, 11)[:-1]], r, mat, closed=True)
 
-    def charms(self, ths, mats, z=None, L=0.16, r=0.012, cord=None, ease=0.045, seed=1):
+    def charms(self, ths, mats, z=None, L=0.16, r=0.012, cord=None, seed=1):
         """Shells, bones and salt hung on cords from the belt."""
         rnd = random.Random(seed)
         z = z or self.z("belt")
         for th in ths:
-            a = self.sup(z, math.radians(th), ease=ease)
+            a = self.out(z, math.radians(th), ease=0.004)
             l = L * rnd.uniform(0.6, 1.15)
-            q = self.sup(z - l, math.radians(th), ease=ease + 0.012)
+            q = self.out(z - l, math.radians(th), ease=0.012, reach=0.16)
             tube(spline([a, (a + q) / 2 + [0, 0, 0], q], 8), 0.0025, cord or leather((0.3, 0.22, 0.15)))
             for i in range(rnd.randint(1, 3)):
                 m = rnd.choice(mats)
@@ -1411,8 +1644,9 @@ class Figure:
     def flames(self, pts, L, rgb, emit, n=1400, r=0.003, seed=2, up=1.0, spread=0.35):
         """Licks of flame rising off a line of points: strands that burn bright at the root and fade."""
         rnd = np.random.default_rng(seed)
-        P = np.array(pts)[rnd.integers(0, len(pts), n)] + rnd.normal(0, 0.006, (n, 3))
-        self.strands(P, np.tile(U * up, (n, 1)) + rnd.normal(0, 0.25, (n, 3)), L, hair_mat(rgb, emit), grav=-0.12, spread=spread, steps=8, r=r, hug=0, vary=0.7, wave=0.25)
+        n = n // 2
+        P = np.array(pts)[rnd.integers(0, len(pts), n)] + rnd.normal(0, 0.008, (n, 3))
+        self.strands(P, np.tile(U * up, (n, 1)) + rnd.normal(0, 0.16, (n, 3)), L * 1.15, hair_mat(rgb, emit * 0.45, 0.30), grav=-0.20, spread=spread * 0.45, steps=14, r=r * 3.4, hug=0, vary=0.8, wave=0.22)
 
     def wings(self, rgb, emit, span=1.0, n=11, r=0.0045):
         """Wings of light off the shoulder blades, each feather a sheaf of fading strands."""
@@ -1428,7 +1662,7 @@ class Figure:
                     R.append(p + rnd.normal(0, 0.006, 3))
                     D.append(d)
                     L.append((0.34 + 0.34 * math.sin(math.pi * min(1, 0.25 + u * 0.75))) * span * (1 - 0.25 * (i % 6) / 6))
-            self.strands(R, D, np.array(L), hair_mat(rgb, emit), grav=0.03, spread=0.035, steps=9, r=r, hug=0, vary=0.2)
+            self.strands(R, D, np.array(L), hair_mat(rgb, emit * 0.6, 0.6), grav=0.03, spread=0.035, steps=9, r=r, hug=0, vary=0.2)
             tube(arm, list(np.linspace(0.012, 0.004, 60)), plain(rgb, emit=emit * 1.2, noise=0))
 
 
@@ -1440,31 +1674,47 @@ def relax_loop(P, k):
 
 # ------------------------------------------------------------------ the camera and the light
 
-def stage(w, h, tall=2.75, pitch=13.0, turn=-24.0, foot=0.10, samples=40, key=3.2, fill=0.9):
-    """Empties the scene. An orthographic camera `pitch` degrees down (the game's is 41.8), the game's sun, a soft rim."""
+def stage(w, h, tall=2.75, pitch=13.0, turn=-24.0, foot=0.10, samples=40):
+    """Empties the scene and lights a studio: a photographed sky for metal to mirror, a big soft lamp from the left, a
+    cold rim from behind, the floor's own shadow. The camera looks `pitch` degrees down (the game's is 41.8)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     MATS.clear()
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples, sc.cycles.use_denoising = samples, True
-    sc.cycles.transparent_max_bounces = 48
+    sc.cycles.use_adaptive_sampling, sc.cycles.adaptive_threshold, sc.cycles.adaptive_min_samples = True, 0.04, 8
+    sc.cycles.transparent_max_bounces, sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 48, 4, 2, 3
     sc.render.film_transparent = True
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
     sc.render.image_settings.file_format, sc.render.image_settings.color_mode = "PNG", "RGBA"
-    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.view_transform, sc.view_settings.look = "AgX", "AgX - Medium High Contrast"
+    sc.view_settings.exposure = 0.25
     sc.gravity = (0, 0, -9.8)
     wd = bpy.data.worlds.new("w")
     wd.use_nodes = True
-    bg = wd.node_tree.nodes["Background"]
-    bg.inputs[0].default_value, bg.inputs[1].default_value = (0.36, 0.37, 0.4, 1), fill
+    nt, bg = wd.node_tree, wd.node_tree.nodes["Background"]
+    env, mp, tc = (nt.nodes.new("ShaderNode" + x) for x in ("TexEnvironment", "Mapping", "TexCoord"))
+    env.image = bpy.data.images.load(sky(), check_existing=True)
+    mp.inputs["Rotation"].default_value = (0, 0, math.radians(-turn + 150))
+    nt.links.new(tc.outputs["Generated"], mp.inputs[0])
+    nt.links.new(mp.outputs[0], env.inputs[0])
+    nt.links.new(env.outputs[0], bg.inputs[0])
+    bg.inputs[1].default_value = 0.42
     sc.world = wd
     camera(w, h, tall, pitch, turn, foot)
-    for name, e, rx, ry, rz, col in (("sun", key, 50, -35, -30, (1.0, 0.95, 0.87)), ("rim", 1.5, 62, 0, 150, (0.62, 0.74, 1.0))):
-        l = bpy.data.lights.new(name, "SUN")
-        l.energy, l.color, l.angle = e, col, 0.05
+    t = math.radians(turn)
+    M = np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]])
+    for name, at, to, size, e, col in (("key", (-2.3, -2.6, 3.3), (0, 0, 1.15), 1.1, 190, (1.0, 0.93, 0.83)), ("rim", (1.7, 2.3, 2.7), (0, 0, 1.2), 0.9, 150, (0.70, 0.82, 1.0)),
+                                       ("kick", (-2.4, 1.9, 1.5), (0, 0, 1.0), 0.8, 45, (1.0, 0.86, 0.7))):
+        l = bpy.data.lights.new(name, "AREA")
+        l.energy, l.color, l.size = e, col, size
         o = bpy.data.objects.new(name, l)
-        o.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz))
+        a, b = M @ np.array(at), M @ np.array(to)
+        o.location = a
+        o.rotation_euler = Vector(a - b).to_track_quat("Z", "Y").to_euler()
         sc.collection.objects.link(o)
+    f = mesh("floor", [(math.cos(a) * 1.15, math.sin(a) * 1.15, 0) for a in np.linspace(0, 2 * math.pi, 49)[:-1]], [list(range(48))], None, sub=0)
+    f.is_shadow_catcher = True
     return sc
 
 
@@ -1490,29 +1740,47 @@ def camera(w, h, tall, pitch, turn, foot):
 
 
 def game_light(turn):
-    """render_chars.py's own light (setup_render), turned with the camera: no rim, a dimmer sky."""
-    bg = bpy.context.scene.world.node_tree.nodes["Background"]
+    """render_chars.py's own light and colours (setup_render), turned with the camera, in place of the studio."""
+    sc = bpy.context.scene
+    nt = sc.world.node_tree
+    bg = nt.nodes["Background"]
+    for l in list(bg.inputs[0].links):
+        nt.links.remove(l)
     bg.inputs[0].default_value, bg.inputs[1].default_value = (0.32, 0.32, 0.34, 1), 0.6
-    s = bpy.data.objects["sun"]
-    s.data.energy, s.data.color = 3.0, (1, 1, 1)
-    s.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30 + turn))
-    bpy.data.objects["rim"].hide_render = True
+    sc.view_settings.view_transform, sc.view_settings.look, sc.view_settings.exposure = "Standard", "None", 0
+    for n in ("key", "rim", "kick", "floor"):
+        bpy.data.objects[n].hide_render = True
+    l = bpy.data.lights.new("sun", "SUN")
+    l.energy, l.angle = 3.0, 0.05
+    o = bpy.data.objects.new("sun", l)
+    o.rotation_euler = (math.radians(50), math.radians(-35), math.radians(-30 + turn))
+    sc.collection.objects.link(o)
 
 
 def shoot(path, glow=False):
     """Renders the frame; with glow, again with the lamps out, for the bloom (gear_concepts.py lays it over)."""
     sc = bpy.context.scene
     sc.render.filepath = path
+    lit = [(b.inputs["Emission Strength"], b.inputs["Emission Strength"].default_value) for m in bpy.data.materials if m.use_nodes for b in m.node_tree.nodes
+           if b.type == "BSDF_PRINCIPLED" and not b.inputs["Emission Strength"].is_linked and b.inputs["Emission Strength"].default_value > 1] if sc.view_settings.view_transform == "AgX" else []
+    for i, v in lit:                    # under the film curve a strong light goes white: held down, the bloom pass brings its strength
+        i.default_value = 0.8 + 0.12 * v
     bpy.ops.render.render(write_still=True)
+    for i, v in lit:
+        i.default_value = v
     if glow:
         keep = [(l, l.energy) for l in bpy.data.lights]
         bg = sc.world.node_tree.nodes["Background"].inputs[1]
         k, n = bg.default_value, sc.cycles.samples
         for l, _ in keep:
             l.energy = 0
-        bg.default_value, sc.cycles.samples = 0, max(8, n // 3)
+        bg.default_value, sc.cycles.samples = 0, max(8, n // 4)
+        view = (sc.view_settings.view_transform, sc.view_settings.look)
+        sc.view_settings.look = "None"
+        sc.view_settings.view_transform = "Standard"
         sc.render.filepath = path[:-4] + "_glow.png"
         bpy.ops.render.render(write_still=True)
         for l, x in keep:
             l.energy = x
         bg.default_value, sc.cycles.samples = k, n
+        sc.view_settings.view_transform, sc.view_settings.look = view

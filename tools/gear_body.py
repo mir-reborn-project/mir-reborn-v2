@@ -104,12 +104,14 @@ def align(a, b):
 
 
 # Standing at ease, the right fist upright on a weapon held at the side, the left arm hanging clear of the hip.
-STAND = {"aim": {"thigh_l": (0.17, -0.10, -1), "calf_l": (0.07, 0.10, -1), "foot_l": (0.42, -0.85, -0.42),
-                 "thigh_r": (-0.15, 0.00, -1), "calf_r": (-0.10, 0.12, -1), "foot_r": (-0.36, -0.85, -0.42),
+# The weight on the right leg, the left knee loose: hips and shoulders tilt against each other.
+STAND = {"aim": {"pelvis": (0.055, 0.0, 1), "spine_01": (-0.015, 0.02, 1), "spine_02": (-0.045, 0.02, 1), "spine_03": (-0.03, 0.06, 1),
+                 "thigh_l": (0.20, -0.22, -1), "calf_l": (0.08, 0.17, -1), "foot_l": (0.50, -0.80, -0.42),
+                 "thigh_r": (-0.10, 0.01, -1), "calf_r": (-0.07, 0.09, -1), "foot_r": (-0.34, -0.85, -0.42),
                  "ball_l": (0.42, -0.9, 0), "ball_r": (-0.36, -0.9, 0),
-                 "upperarm_l": (0.40, 0.08, -1), "lowerarm_l": (0.20, -0.30, -1), "hand_l": (0.08, -0.28, -1),
+                 "upperarm_l": (0.44, 0.10, -1), "lowerarm_l": (0.22, -0.36, -1), "hand_l": (0.08, -0.28, -1),
                  "upperarm_r": (-0.50, 0.02, -0.9), "lowerarm_r": (-0.42, -0.85, -0.05), "hand_r": (-0.34, -0.92, 0.0)},
-         "thumb": {"r": (-0.1, 0.12, 1), "l": (-0.3, -1, 0)}, "curl": {"r": (72, 88, 50), "l": (18, 26, 18)}}
+         "thumb": {"r": (-0.1, 0.12, 1), "l": (-0.3, -1, 0)}, "curl": {"r": (72, 88, 50), "l": (26, 36, 24)}}
 
 # Both arms at rest.
 EASE = {"aim": {**STAND["aim"], "upperarm_r": (-0.40, 0.08, -1), "lowerarm_r": (-0.20, -0.30, -1), "hand_r": (-0.08, -0.28, -1)},

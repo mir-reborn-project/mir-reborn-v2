@@ -3,26 +3,32 @@ import json
 import os
 import re
 
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, ".cache", "gear_out")
 MOCK = os.path.join(HERE, "mockups")
+Q = 3200 / 2200                                     # the sheets were laid out 2200 px wide: every size below goes through X()
 PAPER, INK, DIM, GOLD, CARD = (24, 22, 20), (226, 215, 190), (164, 153, 132), (205, 163, 88), (45, 42, 38)
 
 
+def X(v):
+    return round(v * Q)
+
+
 def font(size, head=False):
-    return ImageFont.truetype(os.path.join(HERE, "..", "fonts", "MarcellusSC.ttf" if head else "Spectral-Medium.ttf"), size)
+    return ImageFont.truetype(os.path.join(HERE, "..", "fonts", "MarcellusSC.ttf" if head else "Spectral-Medium.ttf"), X(size))
 
 
 def backdrop(w, h):
-    """A dim wall with a lighter middle, so dark iron reads against it."""
-    im = Image.new("L", (w // 4, h // 4), 0)
-    d = ImageDraw.Draw(im)
-    d.ellipse([w * 0.02, h * 0.02, w * 0.23, h * 0.20], fill=150)
-    im = im.filter(ImageFilter.GaussianBlur(w // 14)).resize((w, h))
-    a, b = Image.new("RGB", (w, h), (50, 47, 43)), Image.new("RGB", (w, h), (118, 110, 99))
-    return Image.composite(b, a, im)
+    """A studio wall: a pool of light behind the shoulders, falling off to the corners, with a little grain."""
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    k = np.exp(-(((x / w - 0.5) / 0.42) ** 2 + ((y / h - 0.42) / 0.40) ** 2))
+    k = k + 0.22 * np.exp(-((y / h - 0.93) / 0.10) ** 2)                        # the floor catches some of it
+    a = np.array([40, 38, 36.0]) + k[..., None] * np.array([92, 86, 78.0])
+    a += np.random.default_rng(1).normal(0, 1.6, (h, w, 1))
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def bloom(img, name, k=1.0):
@@ -39,20 +45,27 @@ def bloom(img, name, k=1.0):
     return img
 
 
-def big(name, w=440, h=640):
-    im = backdrop(w, h)
+BOX = (120, 70, 760, 1250)            # of a figure's 880 x 1280 frame, the part a ladder shows
+
+
+def big(name, box=BOX):
+    w, h = box[2] - box[0], box[3] - box[1]
     p = os.path.join(OUT, name + ".png")
     if not os.path.exists(p):
-        return im
-    a = Image.open(p).convert("RGBA").resize((w, h), Image.LANCZOS)
-    d = Image.new("L", (w, h), 0)          # the figure's contact shadow
-    ImageDraw.Draw(d).ellipse([w * 0.24, h * 0.868, w * 0.80, h * 0.93], fill=170)
-    im.paste((14, 13, 12), (0, 0), d.filter(ImageFilter.GaussianBlur(12)))
+        return backdrop(w, h)
+    im = Image.new("RGB", (880, 1280))
+    im.paste(backdrop(w, h), box[:2])
+    a = Image.open(p).convert("RGBA").resize((880, 1280), Image.LANCZOS)
+    k = np.array(a).astype(float)                           # its shadow on the floor is in the render: faded out before the floor's edge
+    y, x = np.mgrid[0:1280, 0:880].astype(float)
+    far = np.sqrt(((x - 440) / 500) ** 2 + ((y - 1150) / 125) ** 2)
+    k[..., 3] *= np.where((k[..., :3].max(-1) < 10) & (k[..., 3] < 245), np.clip((1.0 - far) / 0.55, 0, 1), 1.0)
+    a = Image.fromarray(k.astype(np.uint8))
     im.paste(a, (0, 0), a)
-    return bloom(im, name)
+    return bloom(im, name).crop(box)
 
 
-Z = 3             # sheet pixels to the game's: a 2200 px sheet across an upright 1080 px phone shows the small figures at their size in the game
+Z = 4.4           # sheet pixels to the game's: a 3200 px sheet across an upright 1080 px phone shows the small figures at their size in the game
 _ground = {}
 
 
@@ -68,28 +81,28 @@ def ground(w, h, dark=0.6):
         t = t.resize((int(t.width * k), int(t.height * k * 64 / 96)), Image.LANCZOS)
         _ground["g"] = t.crop((t.width // 2 - 700, t.height // 2 - 200, t.width // 2 + 700, t.height // 2 + 200))
     g = _ground["g"]
-    im = g.crop((60, 60, 60 + w // Z + 1, 60 + h // Z + 1)).resize((w, h), Image.BICUBIC)
+    im = g.crop((60, 60, 60 + int(w / Z) + 1, 60 + int(h / Z) + 1)).resize((w, h), Image.BICUBIC)
     return ImageEnhance.Color(ImageEnhance.Brightness(im).enhance(dark)).enhance(0.8)
 
 
 def put(im, a, cx, feet, glow=None):
     """A figure of the game's own resolution (88 px to a man), Z to the pixel."""
-    w = a.width * Z
-    a = a.resize((w, a.height * Z), Image.BICUBIC)
+    w = round(a.width * Z)
+    a = a.resize((w, round(a.height * Z)), Image.BICUBIC)
     x, y = cx - w // 2, feet - int(a.height * 0.8)
     s = a.split()[3].point(lambda v: int(v * 0.6)).resize((w, a.height // 2)).transform((w, a.height // 2), Image.AFFINE, (1, 0.9, -0.9 * a.height * 0.4, 0, 1, 0))
-    im.paste((8, 7, 6), (x, y + int(a.height * 0.8) - int(a.height * 0.4)), s.filter(ImageFilter.GaussianBlur(4)))
+    im.paste((8, 7, 6), (x, y + int(a.height * 0.8) - int(a.height * 0.4)), s.filter(ImageFilter.GaussianBlur(6)))
     im.paste(a, (x, y), a)
     if glow:
         g = glow.resize(a.size, Image.BILINEAR)
         full = Image.new("RGB", im.size)
         full.paste(g.convert("RGB"), (x, y), g)
-        for r, q in ((3, 0.8), (12, 0.9), (36, 0.7)):
+        for r, q in ((4, 0.8), (17, 0.9), (52, 0.7)):
             im = ImageChops.screen(im, ImageEnhance.Brightness(full.filter(ImageFilter.GaussianBlur(r))).enhance(q * 1.4))
     return im
 
 
-def small(names, w=440, h=400):
+def small(names, w=640, h=580):
     im = ground(w, h)
     names = [names] if isinstance(names, str) else names
     for i, n in enumerate(names):
@@ -97,11 +110,11 @@ def small(names, w=440, h=400):
         if os.path.exists(p):
             g = p[:-4] + "_glow.png"
             sh = lambda q: Image.open(q).convert("RGBA").resize((200, 200), Image.LANCZOS)
-            im = put(im, sh(p), int(w * (i + 0.5) / len(names)), h - 78 if h > 340 else h - 34, sh(g) if os.path.exists(g) else None)
+            im = put(im, sh(p), int(w * (i + 0.5) / len(names)), h - X(78) if h > X(340) else h - X(34), sh(g) if os.path.exists(g) else None)
     return im
 
 
-def today(body="hero_sellsword_m_leather", weapon="hero_w_m_sabre", w=300, h=390):
+def today(body="hero_sellsword_m_leather", weapon="hero_w_m_sabre", w=X(300), h=X(390)):
     """The hero as the game draws him now, from sprites/."""
     d = json.loads(re.search(r"const SPRITES := (\{.*\})", open(os.path.join(HERE, "..", "data", "sprites.gd")).read()).group(1))
     a = Image.new("RGBA", (200, 200))
@@ -109,19 +122,7 @@ def today(body="hero_sellsword_m_leather", weapon="hero_w_m_sabre", w=300, h=390
         fw, fh, _, _, ox, oy = d[s]["Idle_180"][:6]
         f = Image.open(os.path.join(HERE, "..", "sprites", s, "Idle_180.png")).convert("RGBA").crop((0, 0, fw, fh))
         a.alpha_composite(f, (100 + ox, 160 + oy))
-    return put(ground(w, h), a, w // 2, h - 60)
-
-
-def contact(names, path, cols=5, w=440, h=640, sm=False):
-    rows = (len(names) + cols - 1) // cols
-    H = h + (230 if sm else 0)
-    o = Image.new("RGB", (cols * w, rows * H), PAPER)
-    for i, n in enumerate(names):
-        o.paste(big(n, w, h), (i % cols * w, i // cols * H))
-        if sm:
-            o.paste(small(n, w), (i % cols * w, i // cols * H + h))
-    o.save(path)
-    return o
+    return put(ground(w, h), a, w // 2, h - X(60))
 
 
 def wrap(d, text, f, w):
@@ -138,88 +139,109 @@ def wrap(d, text, f, w):
 def tag(d, x, y, text, fill, ink=(20, 18, 16)):
     f = font(30)
     w = d.textlength(text, font=f)
-    d.rounded_rectangle([x - w - 26, y, x, y + 44], 8, fill=fill)
-    d.text((x - w - 13, y + 1), text, font=f, fill=ink)
+    d.rounded_rectangle([x - w - X(26), y, x, y + X(44)], X(8), fill=fill)
+    d.text((x - w - X(13), y + X(1)), text, font=f, fill=ink)
 
 
 def header(d, o, W, title, ask, notes, now=False):
-    d.text((40, 22), title, font=font(84, True), fill=GOLD)
-    y = 124
+    d.text((X(40), X(22)), title, font=font(84, True), fill=GOLD)
+    y = X(124)
     for text, ink in [(ask, INK)] + [(n, DIM) for n in notes if n]:
-        for l in wrap(d, text, font(41), W - (420 if now else 80)):
-            d.text((42, y), l, font=font(41), fill=ink)
-            y += 50
-        y += 6
+        for l in wrap(d, text, font(41), W - X(420 if now else 80)):
+            d.text((X(42), y), l, font=font(41), fill=ink)
+            y += X(50)
+        y += X(6)
     if now:
-        o.paste(today(), (W - 340, 20))
-        d.rectangle([W - 340, 20, W - 40, 410], outline=DIM, width=2)
-        d.text((W - 328, 24), "Today, in the game", font=font(30), fill=INK)
-    return max(y + 14, 430 if now else 0)
+        o.paste(today(), (W - X(340), X(20)))
+        d.rectangle([W - X(340), X(20), W - X(40), X(410)], outline=DIM, width=3)
+        d.text((W - X(328), X(24)), "Today, in the game", font=font(30), fill=INK)
+    return max(y + X(14), X(430) if now else 0)
+
+
+def tags(d, x, y, i, now, pick):
+    for on, text, col in ((i + 1 == now, "today", (150, 170, 180)), (i + 1 in pick, "my pick", GOLD)):
+        if on:
+            tag(d, x, y, text, col)
+            y += X(52)
 
 
 def ladder(path, title, ask, steps, games, now=0, pick=(), note=None):
     """steps: (figure, or one a class, name, what it means)."""
-    cw, W, sh = 440, 440 * 5, 400
+    cw, sh = BOX[2] - BOX[0], 580
+    W = cw * 5
     per = [s[0] if isinstance(s[0], (list, tuple)) else [s[0]] for s in steps]
-    bh = 640 if len(per[0]) == 1 else 590
     f1, f2 = font(54, True), font(37)
-    o = Image.new("RGB", (W, 6000), PAPER)
+    o = Image.new("RGB", (W, 9000), PAPER)
     d = ImageDraw.Draw(o)
     y = header(d, o, W, title, ask, [games, note], True)
     for i, (figs, name, what) in enumerate(steps):          # names on top, so they stay in sight of a tall sheet's first row
-        x = i * cw
-        d.text((x + 16, y), "%d  %s" % (i + 1, name), font=f1, fill=GOLD if i + 1 in pick else INK)
-        for k, l in enumerate(wrap(d, what, f2, cw - 30)):
-            d.text((x + 16, y + 66 + k * 44), l, font=f2, fill=DIM)
-    y += 66 + 44 * max(len(wrap(d, s[2], f2, cw - 30)) for s in steps) + 18
+        d.text((i * cw + X(16), y), "%d  %s" % (i + 1, name), font=f1, fill=GOLD if i + 1 in pick else INK)
+        for k, l in enumerate(wrap(d, what, f2, cw - X(30))):
+            d.text((i * cw + X(16), y + X(66) + k * X(44)), l, font=f2, fill=DIM)
+    y += X(66) + X(44) * max(len(wrap(d, s[2], f2, cw - X(30))) for s in steps) + X(18)
     for i, (figs, name, what) in enumerate(steps):
         x, yy = i * cw, y
         for n in per[i]:
             g = big(n)
-            o.paste(g if bh == 640 else g.crop((0, 40, 440, 630)), (x, yy))
-            o.paste(small(n, cw, sh), (x, yy + bh))
-            yy += bh + sh + 10
-        ty = y + 14
-        for on, text, col in ((i + 1 == now, "today", (150, 170, 180)), (i + 1 in pick, "my pick", GOLD)):
-            if on:
-                tag(d, x + cw - 14, ty, text, col)
-                ty += 52
+            o.paste(g, (x, yy))
+            o.paste(small(n, cw, sh), (x, yy + g.height))
+            yy += g.height + sh + X(10)
+        tags(d, x + cw - X(14), y + X(14), i, now, pick)
         if i:
-            d.line([x, y, x, yy], fill=PAPER, width=5)
-    o.crop((0, 0, W, yy)).save(path, quality=86)
+            d.line([x, y, x, yy], fill=PAPER, width=X(5))
+    o.crop((0, 0, W, yy)).save(path, quality=88)
     return path
 
 
 def people(path, title, ask, steps, games, now, pick, note):
-    bw, lab, sw = 330, 430, 610
+    bw, lab, sw = X(330), X(430), X(610)
     W = lab + 4 * bw + sw
-    o = Image.new("RGB", (W, 4000), PAPER)
+    o = Image.new("RGB", (W, 6000), PAPER)
     d = ImageDraw.Draw(o)
-    y = header(d, o, W, title, ask, [games, note]) + 10
+    y = header(d, o, W, title, ask, [games, note]) + X(10)
     for i, (key, name, what) in enumerate(steps):
         for j in range(4):
-            b = backdrop(bw, bw)
-            p = os.path.join(OUT, "%s_%d_bust.png" % (key, j))
+            b, n = backdrop(bw, bw), "%s_%d" % (key, j)
+            p = os.path.join(OUT, n + "_bust.png")
             if key == "you5":        # a build is the whole figure
-                a = Image.open(p.replace("_bust", "")).convert("RGBA").crop((0, 110, 440, 625))
-                a = a.resize((int(440 * bw / 515), bw), Image.LANCZOS)
-                b.paste(a, ((bw - a.width) // 2, 0), a)
+                b = big(n, (20, 190, 860, 1250)).resize((round(bw * 840 / 1060), bw), Image.LANCZOS)
+                b = ImageOps.pad(b, (bw, bw), color=b.getpixel((2, bw // 2)))
             elif os.path.exists(p):
                 a = Image.open(p).convert("RGBA").resize((bw, bw), Image.LANCZOS)
                 b.paste(a, (0, 0), a)
             o.paste(b, (lab + j * bw, y))
         o.paste(small(["%s_%d" % (key, j) for j in range(4)], sw, bw), (lab + 4 * bw, y))
-        d.text((24, y + 6), str(i + 1), font=font(72, True), fill=GOLD)
-        ty = y + 14
-        for on, text, col in ((i + 1 == now, "today", (150, 170, 180)), (i + 1 in pick, "my pick", GOLD)):
-            if on:
-                tag(d, lab - 16, ty, text, col)
-                ty += 52
-        d.text((24, y + 100), name, font=font(50, True), fill=INK)
-        for k, l in enumerate(wrap(d, what, font(36), lab - 44)):
-            d.text((24, y + 166 + k * 44), l, font=font(36), fill=DIM)
-        y += bw + 8
-    o.crop((0, 0, W, y)).save(path, quality=86)
+        d.text((X(24), y + X(6)), str(i + 1), font=font(72, True), fill=GOLD)
+        tags(d, lab - X(16), y + X(14), i, now, pick)
+        d.text((X(24), y + X(100)), name, font=font(50, True), fill=INK)
+        for k, l in enumerate(wrap(d, what, font(36), lab - X(44))):
+            d.text((X(24), y + X(166) + k * X(44)), l, font=font(36), fill=DIM)
+        y += bw + X(8)
+    o.crop((0, 0, W, y)).save(path, quality=88)
+    return path
+
+
+def closeup(path, title, ask, note, rows):
+    """rows: (name, what it means, [figure]): the three classes from the knee up."""
+    cw, ch = 1060, 1325
+    W = 3 * cw + 20
+    o = Image.new("RGB", (W, 9000), PAPER)
+    d = ImageDraw.Draw(o)
+    y = header(d, o, W, title, ask, [note]) + X(10)
+    for name, what, figs in rows:
+        d.text((X(24), y), name, font=font(60, True), fill=GOLD)
+        d.text((X(24) + d.textlength(name, font=font(60, True)) + X(24), y + X(18)), what, font=font(38), fill=DIM)
+        y += X(84)
+        for j, n in enumerate(figs):
+            im = backdrop(cw, ch)
+            p = os.path.join(OUT, n + "_close.png")
+            if os.path.exists(p):
+                a = Image.open(p).convert("RGBA").resize((cw, ch), Image.LANCZOS)
+                im.paste(a, (0, 0), a)
+                im = bloom(im, n + "_close")
+            o.paste(im, (j * (cw + 10), y))
+        y += ch + X(16)
+    o.crop((0, 0, W, y)).save(path, quality=88)
     return path
 
 
@@ -267,6 +289,8 @@ def all_sheets(only=None):
             ("you4", "And face and age", "A set of faces to pick from."), ("you5", "And build", "Tall, slight, broad, heavy.")],
             "Hair, skin and beards show in the game. Faces do not: at this size they only live on the start screen and in a portrait.", 1, (3,),
             "Build shows well, but every armour must then be rendered again for every build."),
+        "8_close": lambda: closeup(M("8_close"), "My picks, up close", "What the start screen, a portrait or a closer camera would show of the two steps I would use.", None, [
+            ("The middle", "what most of the game would be spent in", ["way3_" + c for c in CLS]), ("The best gear", "the last armour and weapon in the game", ["way4_" + c for c in CLS])]),
     }
     for k, fn in todo.items():
         if not only or any(k.startswith(x) or k[2:].startswith(x) for x in only):

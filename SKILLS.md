@@ -109,6 +109,7 @@ doubled cast; Cleave's (and Reaper's) is two strikes 0.5 s apart instead, each a
 Charm's stays doubled but is thrown in a spin: its target and every other live foe within 10 tiles of the hero
 are each struck once at the doubled charm, no line of sight needed (T152, owner: "sends salt out to any mob
 within 10 tiles"). Abilities are marked in the Training panel.
+Cinder Step takes no mark (owner, Gate 17: it strikes nothing, so the fifth stack would be wasted).
 
 ### Sellsword — steel for hire
 

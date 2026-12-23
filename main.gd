@@ -2271,6 +2271,7 @@ func use_ability(id: String) -> bool:
 		var bm: Dictionary = skills.Data.find("bitter_mark")
 		var bt: Dictionary = hits[0]["m"]
 		bt["mark_t"] = float(bm["duration"]) * pf
+		bt["salt_t"] = bt["mark_t"] * skills.dot_factor()   # T181: Lingering Salt lengthens the salt, not the +20%
 		bt["mark_more"] = talents.mark_more() * rf   # Bitterness (T123)
 		var br := hero_roll(float(bm["dot"]) * rf, true)
 		bt["mark_dps"] = float(br[0]) * (0.5 if br[1] else 1.0)
@@ -2663,7 +2664,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		if talents.creeping_blight() and has_dot(m):   # T123: what was left of its dots creeps on
 			creep(m)
 		stones.burst(m)   # T124: a scorched foe bursts
-		if skills.knows("tithe_of_the_dead") and (m.get("dot_kill", false) or has_dot(m) or float(m.get("mark_t", 0.0)) > 0.0):
+		if skills.knows("tithe_of_the_dead") and (m.get("dot_kill", false) or has_dot(m) or float(m.get("salt_t", 0.0)) > 0.0):
 			var tod: Dictionary = skills.Data.find("tithe_of_the_dead")   # T121: dead under rot or the mark
 			hero_hp = mini(max_hp(), hero_hp + roundi(max_hp() * float(tod["hp"])))
 			hero_mp = mini(max_mp(), hero_mp + int(tod["mp"]))
@@ -3011,6 +3012,7 @@ func revive_monster(m: Dictionary) -> void:
 	m["homing"] = false
 	m["dots"] = []
 	m["mark_t"] = 0.0
+	m["salt_t"] = 0.0
 	stones.clear(m)
 	roll_elite(m)
 	m["pos"] = m["home"]
@@ -3082,10 +3084,12 @@ func monster_bite(m: Dictionary) -> void:
 		hurt_monster(m, fire, false, Color(1.0, 0.5, 0.15))
 
 
-# Bitter Mark's salt (T122): a quarter of a hit a second while the mark lasts; its blows are not marked twice.
+# Bitter Mark's salt (T122): a quarter of a hit a second while the mark lasts (Lingering Salt: a quarter longer,
+# T181: m["salt_t"]); its blows are not marked twice.
 func tick_mark(m: Dictionary, delta: float) -> void:
-	var dt := minf(delta, float(m["mark_t"]))
-	m["mark_t"] -= delta
+	var dt := clampf(float(m.get("salt_t", 0.0)), 0.0, delta)
+	m["mark_t"] = float(m.get("mark_t", 0.0)) - delta
+	m["salt_t"] = float(m.get("salt_t", 0.0)) - delta
 	m["mark_acc"] = float(m.get("mark_acc", 0.0)) + float(m["mark_dps"]) * dt
 	var whole := int(m["mark_acc"])
 	m["mark_acc"] -= whole
@@ -3180,7 +3184,9 @@ func creep(m: Dictionary) -> void:
 		if not o.has("dots"):
 			o["dots"] = []
 		for d: Dictionary in m["dots"]:
-			if float(d["t"]) > 0.0:
+			# T181: the dead take no poison or bleed, and poison keeps to its five doses
+			if float(d["t"]) > 0.0 and stones.resist(o, d["kind"]) > 0.0 \
+					and (d["kind"] != "poison" or stones.doses(o) < int(stones.Data.STONES["toadstone"]["doses"])):
 				o["dots"].append({"kind": d["kind"], "dps": d["dps"], "t": d["t"], "acc": 0.0})
 		o["engaged"] = true
 
@@ -3198,7 +3204,9 @@ func update_monsters(delta: float) -> void:
 			if m["summoned"] or m.get("dev", false):   # dev-menu spawns (T38) never revive
 				if m["corpse_t"] <= 0.0:
 					m["remove"] = true
-			elif map_def.get("respawns", true) and respawn_secs(m) >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]):
+			# T181: nothing comes back within 8 tiles of the hero, it waits (a listed one picks its own tile away from him)
+			elif map_def.get("respawns", true) and respawn_secs(m) >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]) \
+					and (m.has("area") or cheb(m["home"] - player) > 8):
 				revive_monster(m)
 			m["tell_t"] = 0.0
 			update_monster_anim(m, delta)
@@ -3211,7 +3219,7 @@ func update_monsters(delta: float) -> void:
 			tick_dots(m, delta)
 			if not m["alive"]:
 				continue
-		if float(m.get("mark_t", 0.0)) > 0.0:
+		if float(m.get("mark_t", 0.0)) > 0.0 or float(m.get("salt_t", 0.0)) > 0.0:
 			tick_mark(m, delta)
 			if not m["alive"]:
 				continue
@@ -3292,14 +3300,15 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 		return false
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var frac := float(m["hp"]) / float(mt["hp"])
+	var who := str(mt["name"]).get_slice(",", 0)   # T181: each boss's own name in its lines
 	if not m["called_cubs"] and frac <= 0.5:
 		m["called_cubs"] = true
 		summon_cubs(m)
-		show_banner("Old Ember calls her cubs!", true)
+		show_banner("Vael calls the hollow young!" if m["type"] == "hollow_mother" else "%s calls her cubs!" % who, true)
 	if not m["enraged"] and frac <= 0.25:
 		m["enraged"] = true
 		(m["spr"] as Sprite2D).modulate = Color(1.4, 0.55, 0.25)
-		show_banner("Old Ember is enraged!", true)
+		show_banner("%s is enraged!" % who, true)
 	if m["cast"] != null:
 		var c: Dictionary = m["cast"]
 		c["t"] -= delta
@@ -3330,7 +3339,7 @@ func start_cast(m: Dictionary) -> void:
 	var d: Vector2i = player - m["pos"]
 	if d != Vector2i.ZERO:
 		m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	show_banner("Old Ember rears up — get clear!" if kind == "slam" else "Embers rain down — move!", true)
+	show_banner("%s rears up — get clear!" % str(MonsterTypes.TYPES[m["type"]]["name"]).get_slice(",", 0) if kind == "slam" else "Embers rain down — move!", true)
 
 
 func resolve_cast(m: Dictionary, c: Dictionary) -> void:
@@ -3353,7 +3362,7 @@ func summon_cubs(boss: Dictionary) -> void:
 					continue
 				var t: Vector2i = boss["pos"] + Vector2i(dx, dy)
 				if (dx + dy) % 2 == 0 and tile_free(t):
-					var cub := spawn_monster("cub", t, true, true)
+					var cub := spawn_monster("pup" if boss["type"] == "hollow_mother" else "cub", t, true, true)
 					cub["engaged"] = true
 					placed += 1
 

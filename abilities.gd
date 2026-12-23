@@ -293,7 +293,7 @@ func cinder_tile(player: Vector2i, monsters: Array) -> Vector2i:
 			foes.append(m["pos"])
 	if foes.is_empty() or not free_tile.is_valid():
 		return player
-	var reach := int(_row("cinder_step")["reach"])
+	var reach: int = talents.skills.step_reach() if talents.skills != null else int(_row("cinder_step")["reach"])   # by rank (T181)
 	var best := player
 	var best_d := _near(player, foes)
 	for dy in range(-reach, reach + 1):

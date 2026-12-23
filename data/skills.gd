@@ -22,7 +22,7 @@ const ABILITIES := [
 	{"id": "sunder", "name": "Sunder", "class": "sellsword", "clip": "Attack", "mana": 10, "cooldown": 10.0, "mult": 3.0, "range": 1,
 		"low": 0.30, "low_mult": 2.0,
 		"text": "A two-handed blow on one foe in reach for 300%; a foe under 30% HP takes double. 10 s cooldown."},
-	{"id": "cinder_step", "name": "Cinder Step", "class": "ashcaller", "mana": 8, "cooldown": 15.0, "reach": 4, "smoulder": 3.0, "dot": 0.25,
+	{"id": "cinder_step", "name": "Cinder Step", "class": "ashcaller", "mana": 8, "cooldown": 15.0, "no_mark": true, "reach": 4, "smoulder": 3.0, "dot": 0.25,
 		"text": "Vanish in ash and step out up to 4 tiles away from the nearest foes; the floor you left smoulders for 3 s (25% of a hit a second). 15 s cooldown."},
 	{"id": "bitter_mark", "name": "Bitter Mark", "class": "saltbinder", "mana": 10, "cooldown": 12.0, "range": 6, "duration": 8.0, "more": 0.20, "dot": 0.25,
 		"text": "Mark a foe within 6 tiles for 8 s: it takes 20% more from every source (you, your crew) and the salt eats it, 25% of a hit a second. 12 s cooldown."},

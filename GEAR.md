@@ -78,6 +78,10 @@ If the owner likes it, the heroes could be remade on it and would no longer depe
 The cloth is simulated, the plates, mail, hair and light are built in code (`tools/gear_kit.py`), the materials are Poly
 Haven's photographs. They are concepts: the hem of a cloak or a shoulder plate has not been made to run, fight or die.
 
+The art lead sent them back once (mantles, shield, hat, plate and scrollwork were fixed) and still finds: the
+Saltbinder's belt too wide, a dark gap behind some mantles' collars, hair and skin not good enough for a close portrait,
+the lit armour's scrolls in even rows, and leather shoulders and shells too clean. All would be done again for the game.
+
     python3 tools/gear_concepts.py render shape      # the figures whose names start so
     python3 tools/gear_concepts.py sheets            # the sheets
 

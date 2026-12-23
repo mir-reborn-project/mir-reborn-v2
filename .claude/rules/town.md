@@ -143,9 +143,10 @@ here, not to CLAUDE.md.
 - The town seen from inside (T128, `outside_view.gd`, a CanvasLayer built in code): `main.check_portal` calls
   `outside.enter(p)`; into a `LIST` room or the inn from Saltmere it hides the building (slices, shadow, lantern glow),
   the hero, HP bars and HUD, moves the camera to the footprint at `TAKE_ZOOM` 0.7, holds one frame (`taking`: main's
-  `_process` returns) and keeps the viewport's image, halved. Drawn on layer 1 after the lighting pass (so the room's
-  lights and darkness never touch it) with the room's outline cut out by a shader, at `OUTSIDE_ALPHA` 0.4 (Dev ->
-  Lights -> Outside), placed footprint top-left on room tile (1, 1). `world.load_map_def` calls `on_load`: kept in its
+  `_process` returns) and keeps the viewport's image, halved (`shot`). Drawn on layer 1 after the lighting pass (so the room's
+  lights and darkness never touch it) with the room's outline cut out of its mesh, at `OUTSIDE_ALPHA` 0.22, shrunk
+  `OUTSIDE_BLUR` 2 halvings (an eighth of the screen each way, drawn linear) and half desaturated (T183; Dev -> Lights ->
+  Outside, Blur; Copy writes both), placed footprint top-left on room tile (1, 1). `world.load_map_def` calls `on_load`: kept in its
   room, hidden in the light room, freed elsewhere. Headless the still is blank and the load is immediate.
   `tools/tests/inside_view.gd`; shot `tools/tests/t128_shots.gd`. A save resumed indoors has none (black).
 

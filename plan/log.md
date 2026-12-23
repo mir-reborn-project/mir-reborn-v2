@@ -32,7 +32,6 @@ Since Gate 17:
 - Run 663's budget: town, forest and night plaza still WARN on a phone (~80 MB), unchanged by T183.
 - T160's brine prints dry to the wheel's turquoise (`PRINT_SALT`), stronger than his other salt since T185 ("B: a hint"): ask the owner at Gate 18 whether they should be paler too
 - `fx.gd` runs in real time: "a crimson mark still lit 0.3 s after the strike" failed once with two games sharing the CPU and passed alone; run it alone
-- T172, the owner's 'textured Minecraft boxes': 1,169 of the 1,275 inland `^` cubes stand where none did; no reviewer said so, as the Joiner was never called and the Surveyor and the Geographer were told to pass over them. `tile_check.py`'s `thick` skips every block with `rock_` in it (without that: 2,286 tiles OUT in Saltmere)
 
 ## Log
 

@@ -56,8 +56,17 @@ owner has the final say.
 | **The Surveyor** | a place's layout from the game camera | agent `surveyor` | every draft of a place, a dungeon floor or a piece set in the world, whether its card names it or not ("Places made for the camera") |
 | **The Quartermaster** | the phone budget: draw calls, texture memory, logic, texture sizes, the web build | script `tools/budget.py` | every CI run (summary page, "Budget"); recorded at the end of every card (below) |
 | **The Geographer** (owner, 2026-12-21) | whether the land could exist: what meets what, banks and shores, causes, ruled borders, the grounds' colour on screen; each fix on the cheapest rung of the ladder (`world.md`) | script `tools/geo_check.py` and agent `geographer` | every draft that lays or changes outdoor ground or water (`gen_world.py`, `town.py`, a ground photo), beside the Surveyor; today's OUT lines are the baseline, so a card is held only to what it adds where it works |
-| **The Joiner** (owner, 2026-12-21) | whether anything gives the tile grid away: walls a whole tile thick, the same piece twice in a row, rows, ruled edges, tile diamonds; each fix on the cheapest rung of the ladder (`tiles.md`) | script `tools/tile_check.py` and agent `joiner` | every draft that lays a place, a room, a run of kit pieces or props, beside the Surveyor, on in-game shots (`tools/tests/tile_shots.gd`); today's OUT lines are the baseline, so a card is held only to what it adds where it works |
+| **The Joiner** (owner, 2026-12-21) | whether anything gives the tile grid away: walls a whole tile thick, the same piece twice in a row, rows, ruled edges, tile diamonds; each fix on the cheapest rung of the ladder (`tiles.md`) | script `tools/tile_check.py` and agent `joiner` | every draft that lays or reshapes land (`gen_world.py`, `province_base.py`), a place, a room, a run of kit pieces or props, whether its card names it or not, beside the Surveyor, on in-game shots (`tools/tests/tile_shots.gd`); today's OUT lines are the baseline, so a card is held only to what it adds where it works |
 | **The Caulker** (owner, 2026-12-23) | whether a seam still shows where a card set out to close it: before and after shots of the same spots (`plan/cards/group_seams.md`) | agent `caulker` | every draft of a card that names a cause or a place in `plan/seam_sweep.md`, beside the others |
+
+**A known fault is counted** (owner, 2026-12-23: "textured Minecraft boxes"). T172 put 1,169 rock cubes on tiles that had
+none, and no reviewer said so: the Joiner was not called, since the card didn't list it, and the Surveyor and the Geographer were
+told the cubes were "known and not this card's". So:
+
+- A brief may call a fault known (a later card's, a placeholder) only with its count before and after, and how much of it stands
+  where there was none: for rock cubes `python3 tools/tile_check.py --against origin/main`; for anything else, count it.
+- If the card made more of it, or put it in new places, it is this card's too: the brief says so and asks the reviewer to judge it.
+- The owner gets the same count, in the pull request and in the final message. Never "still there" for a thing the card put there.
 
 The Quartermaster warns at 80% of a limit (WARN) and when a number moved
 more than 20 draw calls or 5 MB since the last recorded card (GREW); a

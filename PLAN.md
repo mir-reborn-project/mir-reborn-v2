@@ -128,6 +128,9 @@ below where it is placed. `python3 tools/session.py check` checks the queue and 
   place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); the
   Geographer and the Joiner (2026-12-21) and the Caulker (2026-12-23) likewise, once per
   draft they cover: see "Reviewers" (`plan/art.md`).
+  **They are called by what the draft holds, not by the card's list** (owner, 2026-12-23): a draft that lays or reshapes
+  land gets the Joiner whether its card names it or not. A fault a brief calls "known" goes with its count before and after,
+  and the owner gets the same count ("A known fault is counted", `plan/art.md`).
 - **Verifying.** Either run the headless playthrough locally with the output
   cut short (`… -s tools/tests/playthrough.gd 2>&1 | tail -15`), or push and
   read the CI pass/fail table. At most **3** verification runs per task.

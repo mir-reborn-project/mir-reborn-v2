@@ -3,3 +3,4 @@
 Parking lot:
 - The owner's picks from the gear sheets become the v0.2 gear cards (plan/later.md, Gear and heroes); decide them together with T193, since a class that moves its own way needs every shared piece three times
 - tools/gear_body.py is a CC0 human any session can fetch: it could replace the two packs only the owner can download (T184), if the owner likes the figures
+- The owner turned the coded gear figures down ("a low budget nativity"): GEAR.md, "The direction now", holds the new way (the owner's pictures, then Meshy) and its next step

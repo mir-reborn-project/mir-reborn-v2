@@ -1265,6 +1265,18 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_back_x4.png": {
+  "date": "2026-12-23",
+  "hash": "c0c7e6573cba",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_back_y4.png": {
+  "date": "2026-12-23",
+  "hash": "6af4c23dbfd7",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
  "tiles/saltmere/rock_boardwalk_lh.png": {
   "date": "2026-12-04",
   "hash": "934b7c498481",
@@ -1278,75 +1290,105 @@
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_boulder_a.png": {
-  "date": "2026-12-04",
-  "hash": "759df7a245d8",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "fe4812fcd173",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_boulder_b.png": {
-  "date": "2026-12-04",
-  "hash": "80190cd06092",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "87200821f801",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_corner_in.png": {
-  "date": "2026-12-04",
-  "hash": "b988ff60235a",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "02deb2b1e415",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_corner_out.png": {
-  "date": "2026-12-04",
-  "hash": "2efad294aee6",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "2f92bfb60edc",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_crag_a.png": {
-  "date": "2026-12-04",
-  "hash": "b46185fae6d0",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "9161f01f4662",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_crag_b.png": {
-  "date": "2026-12-04",
-  "hash": "433949e9857d",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "2c28f108e3a3",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_crag_c.png": {
-  "date": "2026-12-04",
-  "hash": "877be9b5cd51",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "0c3980000c65",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_crag_d.png": {
-  "date": "2026-12-04",
-  "hash": "b262fbf9600e",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "a63fcecbc0a9",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_crag_e.png": {
-  "date": "2026-12-04",
-  "hash": "89749265a438",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "84acdba4e991",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_crag_f.png": {
-  "date": "2026-12-04",
-  "hash": "2545c9d78037",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "3fe5ed0d487d",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_crest_a.png": {
+  "date": "2026-12-23",
+  "hash": "2d1862c34f30",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_crest_x4.png": {
+  "date": "2026-12-23",
+  "hash": "ff142ba79687",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_crest_y4.png": {
+  "date": "2026-12-23",
+  "hash": "0375f781c575",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_end_l.png": {
-  "date": "2026-12-04",
-  "hash": "af3eb3e95b78",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "2a1f3b074691",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_end_r.png": {
-  "date": "2026-12-04",
-  "hash": "416b430fc01f",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "3e5435704203",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_fwd_x4.png": {
+  "date": "2026-12-23",
+  "hash": "81f36876b9d4",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_fwd_y4.png": {
+  "date": "2026-12-23",
+  "hash": "dbf8ac6d06de",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_hedge_corner_ne.png": {
@@ -1433,28 +1475,58 @@
   "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_lid_a.png": {
+  "date": "2026-12-23",
+  "hash": "d02ac6ef4a77",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_lid_b.png": {
+  "date": "2026-12-23",
+  "hash": "f17815ad5572",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_lid_c.png": {
+  "date": "2026-12-23",
+  "hash": "4310d3e8d0fb",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
  "tiles/saltmere/rock_outcrop_a.png": {
-  "date": "2026-12-04",
-  "hash": "9317023049b3",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "ad824af795a1",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_outcrop_b.png": {
-  "date": "2026-12-04",
-  "hash": "412e352f4989",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "37da28869afc",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_outcrop_c.png": {
-  "date": "2026-12-04",
-  "hash": "a754fe316471",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "bfac02f1988c",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_outcrop_d.png": {
-  "date": "2026-12-04",
-  "hash": "abb5bf20623e",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "21be2b607c12",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_pitch_x4.png": {
+  "date": "2026-12-23",
+  "hash": "34b0eac32551",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_pitch_y4.png": {
+  "date": "2026-12-23",
+  "hash": "e1c68c1e507d",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_end_l.png": {
@@ -1578,249 +1650,363 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/rock_run_x2.png": {
-  "date": "2026-12-04",
-  "hash": "611f4a43a3e1",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "027f530fb085",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_run_x4.png": {
-  "date": "2026-12-04",
-  "hash": "368ca02a5a6c",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "79f6ab42041f",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_run_y2.png": {
-  "date": "2026-12-04",
-  "hash": "10c39fca1bbe",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "5a6f8256d77d",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_run_y4.png": {
-  "date": "2026-12-04",
-  "hash": "746032595556",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "8b4827db6885",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_shelf_a.png": {
+  "date": "2026-12-23",
+  "hash": "09a39e93b9fe",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_shelf_x4.png": {
+  "date": "2026-12-23",
+  "hash": "baf37db71c36",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_shelf_y4.png": {
+  "date": "2026-12-23",
+  "hash": "bcf38a3a3263",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_boulder_a.png": {
-  "date": "2026-12-04",
-  "hash": "7b4e508db4cd",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "871cbe507ac5",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_boulder_b.png": {
-  "date": "2026-12-04",
-  "hash": "fc49f9307327",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "4b11537adb98",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_corner_in.png": {
-  "date": "2026-12-04",
-  "hash": "e4f88f04d29f",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "27a872f141e9",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_corner_out.png": {
-  "date": "2026-12-04",
-  "hash": "0a1e69293ca9",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "cb73b2cff291",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_end_l.png": {
-  "date": "2026-12-04",
-  "hash": "32d7560011bc",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "1d71ca538f4a",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_end_r.png": {
-  "date": "2026-12-04",
-  "hash": "490cf9238e58",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "ddd754e67da8",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_run_x2.png": {
-  "date": "2026-12-04",
-  "hash": "f00c4a00b17d",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "db17133f5870",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_run_x4.png": {
-  "date": "2026-12-04",
-  "hash": "91fee26f64c7",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "dfe88aa52f5c",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_run_y2.png": {
-  "date": "2026-12-04",
-  "hash": "2c1500035eea",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "eb54ee8d115b",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_run_y4.png": {
-  "date": "2026-12-04",
-  "hash": "1c46d1280a0f",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "5da2f5becaa3",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_step_down.png": {
-  "date": "2026-12-04",
-  "hash": "bbc829dc8ce5",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "079384aa13b8",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_shore_steps.png": {
-  "date": "2026-12-04",
-  "hash": "31592ab2bac3",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "be9b2b0c7c39",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_side.png": {
-  "date": "2026-12-03",
-  "hash": "0731f43c9cfe",
-  "note": "rules 5,3: repeats at half its width on a bare box face, no lip, ledge or damp foot; brown, unlike the Yes row's grey rock",
-  "verdict": "REVISE"
+  "date": "2026-12-23",
+  "hash": "3a0cd8517c5e",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_step_down.png": {
-  "date": "2026-12-04",
-  "hash": "c0ad4291c7fe",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "3ecad7435f47",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_step_down_y.png": {
+  "date": "2026-12-23",
+  "hash": "3c4a694c51db",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_step_up.png": {
+  "date": "2026-12-23",
+  "hash": "a12a62662e33",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_step_up_y.png": {
+  "date": "2026-12-23",
+  "hash": "5ec64a66d9c7",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_steps.png": {
-  "date": "2026-12-04",
-  "hash": "b6e407cdc853",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "fd2b72dd37e8",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_back_x4.png": {
+  "date": "2026-12-23",
+  "hash": "8ae5b3dd2a06",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_back_y4.png": {
+  "date": "2026-12-23",
+  "hash": "23c26ad89158",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_cave.png": {
-  "date": "2026-12-15",
-  "hash": "9adf9b042184",
-  "note": "T107d: draft 6 kept after three send-backs; owner, Gate 16: 'Keep both as they are' (the cave and the elites at the mouths)",
+  "date": "2026-12-23",
+  "hash": "62bcdf578622",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_corner_in.png": {
-  "date": "2026-12-04",
-  "hash": "4d02931f0a49",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "0d9bf010cc38",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_corner_out.png": {
-  "date": "2026-12-04",
-  "hash": "48259b00dd1a",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "e2ed0acd17db",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_end_l.png": {
-  "date": "2026-12-04",
-  "hash": "2223d2c209cd",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "cddee113023f",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_end_r.png": {
-  "date": "2026-12-04",
-  "hash": "e348170c582e",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "bd1bcbbdf5e6",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_fwd_x4.png": {
+  "date": "2026-12-23",
+  "hash": "56f63bed09be",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_fwd_y4.png": {
+  "date": "2026-12-23",
+  "hash": "f3870b6da187",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_pitch_x4.png": {
+  "date": "2026-12-23",
+  "hash": "fed8104cbd45",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_pitch_y4.png": {
+  "date": "2026-12-23",
+  "hash": "e06021b45240",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_run_x2.png": {
-  "date": "2026-12-04",
-  "hash": "e32ab9eca912",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "d1178611c1e4",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_run_x4.png": {
-  "date": "2026-12-04",
-  "hash": "bbd44a193f9b",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "631ab7343709",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_run_y2.png": {
-  "date": "2026-12-04",
-  "hash": "a8db1da926be",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "3780573f87d2",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_run_y4.png": {
-  "date": "2026-12-04",
-  "hash": "dc80f5654ea9",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "2af5be0bde71",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_corner_in.png": {
-  "date": "2026-12-04",
-  "hash": "f37dfaf5b538",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "543f1882f366",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_corner_out.png": {
-  "date": "2026-12-04",
-  "hash": "4523239a69a9",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "746f09af0131",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_end_l.png": {
-  "date": "2026-12-04",
-  "hash": "0c66323abe79",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "8dd203179895",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_end_r.png": {
-  "date": "2026-12-04",
-  "hash": "310a4be2dfb7",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "2e36019a842d",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_jetty_y.png": {
-  "date": "2026-12-04",
-  "hash": "8aa16536bc88",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
+  "date": "2026-12-23",
+  "hash": "ff2b1b3b482d",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_run_x2.png": {
-  "date": "2026-12-04",
-  "hash": "7f1d82d5e5a5",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "f082d9947655",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_run_x4.png": {
-  "date": "2026-12-04",
-  "hash": "68b561a94440",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "b3ce80b389cb",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_run_y2.png": {
-  "date": "2026-12-04",
-  "hash": "e3891a19e072",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "b00fea90d3f5",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_run_y4.png": {
-  "date": "2026-12-04",
-  "hash": "e78722046cc0",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "d4c832721f6a",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_steps.png": {
-  "date": "2026-12-04",
-  "hash": "7f6d6c179785",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "bc7f3738fd78",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_steps.png": {
-  "date": "2026-12-04",
-  "hash": "704ed88ce3f5",
-  "note": "T108: owner, asked how to file them: 'HELD as they are'. Art lead REVISE on drafts 1 and 2; open at draft 2: the tall y2, corner and end read as slab, chimney and blade; crags as thin spires; a dark strip at the foot; the foam rings repeat under each shore piece. Owner on draft 2: 'Nearly done, where a cliff or any texture meets salt water the texture cannot be grass' (draft 3), full set on Kaggle",
+  "date": "2026-12-23",
+  "hash": "3c342d3b3508",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_wide_in.png": {
+  "date": "2026-12-23",
+  "hash": "a0cfa597e7a6",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_wide_out.png": {
+  "date": "2026-12-23",
+  "hash": "d92cd037ddc7",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_talus_a.png": {
+  "date": "2026-12-23",
+  "hash": "b633d68e4ad7",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_talus_x4.png": {
+  "date": "2026-12-23",
+  "hash": "4f9ac990b3f1",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_talus_y4.png": {
+  "date": "2026-12-23",
+  "hash": "69eb70c25be2",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_top.png": {
-  "date": "2026-12-03",
-  "hash": "36d3f3ffdadc",
-  "note": "rules 4,2,5: mustard olive (sat 0.74), smeared blotches, no grain; a flat lid",
-  "verdict": "REVISE"
+  "date": "2026-12-23",
+  "hash": "c2331647cbe9",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/rock_weir.png": {
   "date": "2026-12-19",
   "hash": "1fa455360ffb",
   "note": "T116: art lead REVISE on draft 1 (fixed in draft 2, no second review); owner on draft 2: \"Redder clay\", \"Move the wheel towards the front corner of the same wall, out of the shadow\"; on draft 3: \"Yes, render the full set\"",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_wide_in.png": {
+  "date": "2026-12-23",
+  "hash": "72da690f4442",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_wide_out.png": {
+  "date": "2026-12-23",
+  "hash": "f9aa3bedf9a8",
+  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
  "tiles/warrens/decal_ash.png": {

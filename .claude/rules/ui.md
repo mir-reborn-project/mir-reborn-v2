@@ -45,3 +45,6 @@ here, not to CLAUDE.md.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
+
+- T182: a panel calls `main.close_panels()` as it opens (add a new panel to it). `main.beckons(n)` says whether a figure has
+  the greeting clip. A portal with `"over": Rect2i` also takes a tap on that structure's picture (the lighthouse's stair).

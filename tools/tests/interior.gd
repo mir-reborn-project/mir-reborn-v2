@@ -317,6 +317,9 @@ func lighthouse_checks() -> bool:
 	for b: Dictionary in g.buildings:
 		stair = stair or b["rect"] == Rect2i(2, 2, 3, 3)
 	var to_stair: int = g.path_to(g.player, up).size() if up.x >= 0 else 0
+	# T182: a tap on the stair itself (its column, a man's height up) sends him to its foot
+	var on_stair := tap_from(g.player, g.grid_to_screen(Vector2(3, 3)) + Vector2(0, -60))
+	var on_floor := tap_from(g.player, g.grid_to_screen(Vector2(3, 6)))
 	g.player = up
 	g.check_portal()
 	var top: bool = g.map_id == "lighthouse_top"
@@ -337,5 +340,6 @@ func lighthouse_checks() -> bool:
 		% [walk, walk_out, portal, inside, stair, to_stair]
 		+ "up %s, lens %s, to the hatch %d, down beside the stair %s, to the door %d, out at %s %s" % [top, lens, to_hatch,
 		back_down, to_door, g.player, out])
-	return walk > 0 and walk_out > 0 and portal and inside and stair and to_stair > 0 and top and lens and to_hatch > 0 \
+	print("a tap on the stair: %s (foot %s), on the floor before it: %s" % [on_stair, up, on_floor])
+	return on_stair == up and on_floor == Vector2i(3, 6) and walk > 0 and walk_out > 0 and portal and inside and stair and to_stair > 0 and top and lens and to_hatch > 0 \
 		and back_down and to_door > 0 and out

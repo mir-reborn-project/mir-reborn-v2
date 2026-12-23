@@ -115,10 +115,27 @@ func run() -> void:
 		inv.salts[id] = 0
 	inv.save()
 
-# T169 (1.2): the land east of the river near 245:28 is open ground with no way out
-const POCKET := Vector2i(245, 28)
+# T169 (1.2): open ground with no way out. T172: found, not typed (the crags' tops and ledges; it moves with the land)
+var POCKET := Vector2i(-1, -1)
+func pocket() -> Vector2i:
+	var seen := {g.markers["S"]: true}
+	var todo: Array[Vector2i] = [g.markers["S"]]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var n := c + d
+			if n.x >= 0 and n.y >= 0 and n.x < g.map_w and n.y < g.map_h and not seen.has(n) and not g.is_solid(n):
+				seen[n] = true
+				todo.append(n)
+	for y in range(8, g.map_h - 8):
+		for x in range(8, g.map_w - 8):
+			if not seen.has(Vector2i(x, y)) and g.tile_free(Vector2i(x, y)):
+				return Vector2i(x, y)
+	return Vector2i(-1, -1)
+
 func drift() -> void:
 	g.load_map("saltmere", "S")
+	POCKET = pocket()
 	var home: Vector2i = g.markers["S"]
 	check(g.tile_free(POCKET) and g.astar.get_id_path(POCKET, home).is_empty(), "the pocket at %s is free ground with no way to the plaza" % POCKET)
 	if g.has_method("drift_ok"):

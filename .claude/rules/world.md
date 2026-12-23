@@ -108,8 +108,20 @@ here, not to CLAUDE.md.
   includes every river). `check_pads` lists only the crag blocks (a face is uneven by nature). Walks from the nearest gate:
   the Warrens 112, the mill 142 (asserted 141 ± 15), the Hollow Deep 176, the pass 194. Shots: `tools/tests/t166_shots.gd`.
 
+- T172, fewer, taller steps (owner, Gate 17): `province_base.py`'s relief is `S` (the benches: `STEPS`, hand-written foot lines
+  at 2.66, 5.32 or, in two tiers, 10.64 m) plus `B` (one gentle base under them all, 0.1 m a tile at most), so a step is its own height
+  all along. A foot line only steps north as it goes east (south and east faces are all the camera and `CAP_M` allow); a
+  bench's west and north sides come down as slopes, and a face starts out of one at its full height (`nose`). No tier echoes the next
+  (the Surveyor): ledges 5 to 30 tiles deep, `SPURS` coming forward of the line. `RAMPS` take the roads up in a step's corner, the bench on the inner side coming down to the road as a bank; the shoulder beside a ramp drops to
+  the foot's ground once under 1.6 m, or its last block hangs in the air (`front_lift` takes the first floor in front). `FLATS` keep the
+  mouths' and the mill's pads level, the step's wall standing behind the hill's kit. `^` still marks a face's top tile until T174.
+  The water: a bed is the bench less `cut`, so a fall drops exactly the step's height; each fall digs a pool; `build()["falls"]` lists
+  the ten (T192 lays pieces there). An unbroken river can't be walked over: a new reach needs a road across it (the wreckers' path, the
+  heath path and the herders' ford are there for that). `gen_world.py` prints `shut in` (about 3,300 tiles, the crags' tops and ledges)
+  and asserts no spawn list lies there. A walk may move 15 tiles at most: now 115, 147, 176, 194.
+
 - The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
-  (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 258 tiles),
+  (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 278 tiles),
   `PATROL` (the guard yard's gate, T129b, to the gibbet's crossroads) and `POSTS` (inside that gate). Traders (`pedlar`, `carrier`) every 240 s, out and in
   by turns; the yard's two sentries every 360 s, killing within `REACH` 3 of the road. All by a timetable on `world.clock`, so
   a reload puts everyone where they would have got to; `tick` (after `update_npcs`' loop) walks them, undrawn and through

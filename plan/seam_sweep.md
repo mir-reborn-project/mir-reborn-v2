@@ -237,8 +237,8 @@ Cliff faces torn open by black slits and pits, the rest of the face smeared into
 Streams that are a string of separate puddles, stop dead, start from nothing or run uphill.
 
 - **Cause:** `tools/gen_world.py` lays narrow water diagonally: 57 water tiles meet the next only at a corner. The Salt climbs from 16.7 to 18.2 m between y 74 and 83, then drops to 15.8 (the Geographer's script does not check this).
-- **Cheapest fix (small to a card):** In `gen_world.py`: a second tile wherever water would meet only at a corner; the bed's height never rising downstream; a spring or a pool at each source. Not tried.
-- **Already on a card or list:** nothing.
+- **Cheapest fix (small to a card):** In `gen_world.py`: a second tile wherever water would meet only at a corner; the bed's height never rising downstream; a spring or a pool at each source.
+- **Fixed 2026-12-23, T172:** every stream's tiles meet along an edge, each river runs from a pool to the sea and its bed only falls, the Millburn meets the Salt, each creek ends in a pool or the river; `geo_check.py` `stream` and `uphill` keep it so. What stays: where a river drops off a step the water is one stretched sheet (T192), and its edge is the sea's (T177).
 
 - **184:209** (1) The marsh creeks are strings of separate puddles that touch only at a pin-point corner, so the water reads as beads on a string, one bead a tile or two long, not as a running creek. Also 181:212, 178:212, 184:207, 183:211 and 5 more. `A8-4`
 - **38:56** (1) The stream leaving the tarn is a string of separate one-tile puddles touching only at their points, like beads on a thread, not running water. Also 39:57, 40:58, 41:59. Same: 42:60. `A1-11`
@@ -365,7 +365,7 @@ The Warrens' mouth is a thin wall with open heath level behind it.
 
 - **Cause:** Not traced. From the play camera there is no hill behind the crest, and three kinds of rock meet there.
 - **Cheapest fix (a card):** Raise or fill the ground behind the crest, and carry its rock on to the scarp.
-- **Already on a card or list:** nothing.
+- **Fixed in part 2026-12-23, T172:** the Ember scarp's two tiers now rise straight behind the crest, so the cave leads into a hill. What stays: the scarp is cubes until T174, and the rock's mismatch, the shard over the mouth and the speckled floor (T174, T191).
 
 - **177:86** (2) The Warrens' mouth is a hole in a thin free-standing wall: level open heath carries on directly behind its mossy crest at the same height as in front, so the cave leads into nothing. Also 169:82, 171:83, 175:81, 179:81. `A6-10`
 - **175:81** (2) A ragged pure-black shard sticks out behind the crest over the cave mouth and lies across the lit heath, looking like the back of the cave poking through. `A6-22`

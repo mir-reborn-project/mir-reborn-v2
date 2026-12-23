@@ -5,6 +5,10 @@
                                                 flagged tile marked in its rule's colour (the key is printed)
   python3 tools/geo_check.py --where <rule>     every flagged place of one rule, not just the worst three
 
+Rules: beach, bank, shore, causes, straight, colour (what lies beside what), and since T172 how the land rises and the
+water runs: `stream` (a stream's tiles meet along an edge, and each river runs unbroken from a pool to the sea), `uphill` (no
+bed climbs downstream) and `steps` (a face is one of the rock kit's heights; its line also gives the share of soft slopes).
+
 Owner: "It just has to pass the sniff test" (lawn-green grass straight against sand; a river with no bank, only a
 change in flat texture). Hyper-realism and scale are not the target. Each rule names what real land does and how
 far a map may stray from it. It reads the map's rows (data/world_saltmere.gd) and the ground photos (tiles/<theme>/),
@@ -49,7 +53,12 @@ LIP_M = 0.3            # T162, T166: a map with heights: turf this much over the
 CHROMA = {"grass": 34, "frostgrass": 26, "heath": 30, "sand": 30, "dirt": 30, "soil": 34, "scree": 20, "mud": 18,
           "burnt": 14}
 
-KEY = {"beach": (255, 0, 255), "bank": (255, 40, 40), "shore": (255, 150, 0), "causes": (0, 220, 255),
+HEIGHTS_M = (2.66, 5.32, 10.64)     # T172: the rock kit's faces (render_rocks.py), so the only heights a step may have
+STEP_TOL = 0.45       # metres a step's height may be out by (the benches roll 0.1 m a tile across a face and its foot)
+FACE_M = 1.3          # a drop of this much in a tile is a face, not a slope (elevation.gd STEEP_HI)
+POOL_N = 14           # water tiles within 5 of a river's source: the pool it rises in (its own line is about 10)
+UP_TOL = 0.05         # metres a stream's bed may rise over a reach upstream of it
+KEY = {"stream": (0, 255, 160), "uphill": (120, 160, 255), "steps": (255, 255, 255), "beach": (255, 0, 255), "bank": (255, 40, 40), "shore": (255, 150, 0), "causes": (0, 220, 255),
        "straight": (255, 255, 0)}
 
 
@@ -283,6 +292,110 @@ def check(map_id, png=None, only=None):
                       % (what, edge.sum(), share, "" if not cl else "; %d runs of turf straight into the water: %s"
                          % (len(cl), places(cl, 99 if only == kind else 3)))))
 
+    # stream (T172): running water that meets the next of it only at a corner is a string of puddles
+    town = np.zeros((h, w), bool)
+    town[TOWN[1]:TOWN[1] + TOWN[3] + 24, TOWN[0]:TOWN[0] + TOWN[2]] = True
+    wet = water | (is_("planks") & ~town)                 # (it runs on under a bridge's planks)
+    for a, b, c, d in (((0, 0), (1, 1), (0, 1), (1, 0)), ((0, 1), (1, 0), (0, 0), (1, 1))):
+        at = lambda q, A: A[q[0]:h - 1 + q[0], q[1]:w - 1 + q[1]]
+        hit = at(a, wet) & at(b, wet) & ~at(c, wet) & ~at(d, wet) & ~(at(c, town) & at(d, town))
+        for q in (a, b):
+            at(q, flags["stream"])[...] |= hit
+    n_c = flags["stream"].sum()
+    broken = []
+    if HM is not None and map_id == "saltmere":               # each river runs unbroken from a pool to the sea
+        import province_base as PB
+        sea_, todo = np.zeros((h, w), bool), [(h - 1, x) for x in range(w) if wet[h - 1, x]]
+        while todo:                                            # (what the sea reaches by the tiles' edges)
+            y, x = todo.pop()
+            if 0 <= y < h and 0 <= x < w and wet[y, x] and not sea_[y, x]:
+                sea_[y, x] = True
+                todo += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+        for R in PB.RIVERS.values():
+            sx, sy = (int(round(v)) for v in R["pts"][0])
+            if not sea_[max(0, sy - 1):sy + 2, sx - 1:sx + 2].any():
+                broken.append("%s does not run from its source (%d, %d) to the sea" % (R["name"], sx, sy))
+            elif sea_[max(0, sy - 5):sy + 6, sx - 5:sx + 6].sum() < POOL_N:
+                broken.append("%s rises at (%d, %d) in no pool" % (R["name"], sx, sy))
+    lines.append(("stream", not n_c and not broken, "; ".join(
+        (["%d water tiles meet the next only at a corner: %s" % (n_c, places(clusters(flags["stream"]), 99 if only == "stream" else 3))] if n_c else [])
+        + broken) or "every stream's tiles meet along an edge, each river from its pool to the sea"))
+
+    if HM is not None and map_id == "saltmere":
+        # uphill (T172): each river's bed from its source down (province_base.py RIVERS), at its lowest across the stream
+        import province_base as PB
+        rows, falls = [], []
+        for key, R in PB.RIVERS.items():
+            smp, _ = PB.resample(PB.chaikin(R["pts"]), 1.0)
+            low, at_low = np.inf, None
+            for px, py in smp:
+                x0, y0 = int(round(px)), int(round(py))
+                near = [(HM[y, x], x, y) for y in range(y0 - 1, y0 + 2) for x in range(x0 - 1, x0 + 2)
+                        if 0 <= x < w and 0 <= y < h and water[y, x]]
+                if not near:
+                    continue
+                bed, x, y = min(near)
+                if bed > low + UP_TOL:
+                    flags["uphill"][y, x] = True
+                    rows.append((bed - low, "%s at (%d, %d): %.2f m over its bed at (%d, %d)" % (R["name"], x, y, bed - low, *at_low)))
+                if bed < low:
+                    low, at_low = bed, (x, y)
+        rows.sort(reverse=True)
+        lines.append(("uphill", not rows, "every river's bed falls all the way from its source" if not rows else
+                      "%d places where a bed rises downstream: %s" % (len(rows), "; ".join(r for _, r in rows[:99 if only == "uphill" else 3]))))
+
+        # steps (T172): every face, dry or a fall, at one of the kit's heights. Read down a column or along a row: from the
+        # bench over a face to the floor before it, over the block tiles standing in it. Left out: the kit's own pieces
+        # (drawn on flat ground), the map's border, a road's ramp and its bank, and where the bench over a face, or the floor under it,
+        # comes down along it (a step's end, SLOPE)
+        dry_rock = ROCK & ~WALL
+        kit = np.zeros((h, w), bool)
+        for m in re.finditer(r'Vector2i\((\d+), (\d+)\): "(\w+)"', open(os.path.join(ROOT, MAPS[map_id])).read().split("const ROCKS := {")[-1].split("\n}")[0]):
+            kit[max(0, int(m[2]) - 1):int(m[2]) + 9, max(0, int(m[1]) - 1):int(m[1]) + 9] = True
+        road = dist_to(is_("dirt") & ~town, 3) <= 2
+        ramp = np.zeros((h, w), bool)
+        for r in getattr(PB, "RAMPS", []):
+            x0, x1, y0, y1 = PB.ramp_box(r)
+            ramp[y0:y1, x0:x1] = True
+        odd, tall = [], {k: 0 for k in HEIGHTS_M}
+        lo_b, hi_b = 3, 4
+        for axis in (0, 1):                                    # 0: a face looking south, 1: east
+            A, Rk = (HM, dry_rock) if axis == 0 else (HM.T, dry_rock.T)
+            for j in range(lo_b, A.shape[1] - hi_b):
+                i = 1
+                while i < A.shape[0] - hi_b:
+                    if Rk[i, j]:
+                        i += 1
+                        continue
+                    k = i + 1
+                    while k < i + 4 and Rk[k, j]:
+                        k += 1
+                    drop = A[i, j] - A[k, j]
+                    if drop <= FACE_M or Rk[k, j]:
+                        i += 1
+                        continue
+                    x, y = (j, i) if axis == 0 else (i, j)
+                    fx, fy = (j, k) if axis == 0 else (k, j)
+                    along = 2 * max([abs(A[r_, j + d_] - A[r_, j]) for r_ in (i, k) for d_ in (-1, 1) if not Rk[r_, j + d_]] or [0.0])
+                    if axis == 1 and water[y, x]:
+                        i = k
+                        continue                               # (a fall's own lip, read from its side)
+                    if not town[y, x] and not kit[y, x] and not kit[fy, fx] and not ramp[y, x] and not (along >= 0.6 and not water[y, x] and drop < max(HEIGHTS_M)):
+                        best = min(HEIGHTS_M, key=lambda q: abs(q - drop))
+                        if abs(best - drop) > STEP_TOL + (LIP_M * 2 if water[y, x] != water[fy, fx] else 0.0):   # (a bank over water)
+                            flags["steps"][y, x] = True
+                            odd.append((abs(best - drop), "%.1f m at (%d, %d)" % (drop, x, y)))
+                        else:
+                            tall[best] += 1
+                    i = k
+        odd.sort(reverse=True)
+        g = np.maximum(np.abs(np.diff(HM, axis=1, append=HM[:, -1:])), np.abs(np.diff(HM, axis=0, append=HM[-1:])))
+        soft_ = 100.0 * ((g >= 0.15) & (g <= FACE_M) & ~water).mean()
+        lines.append(("steps", not odd, "%s; %.0f%% of the map slopes 0.15-1.3 m a tile%s" % (
+            ", ".join("%d faces of %.2f m" % (n, k) for k, n in tall.items() if n), soft_,
+            "" if not odd else "; %d of %d faces are none of the three: %s; %s" % (len(odd), len(odd) + sum(tall.values()),
+                ", ".join(t for _, t in odd[:99 if only == "steps" else 4]), places(clusters(flags["steps"]), 99 if only == "steps" else 3)))))
+
     # causes: grounds that are there for a reason
     rows = []
     for g, (need, r, why) in NEEDS.items():
@@ -352,7 +465,7 @@ def check(map_id, png=None, only=None):
         img[ROCK] = (70, 66, 62)
         img[WALL] = (120, 60, 50)
         img = img.astype(np.uint8)
-        for k in ("straight", "causes", "shore", "bank", "beach"):
+        for k in ("straight", "causes", "shore", "bank", "beach", "steps", "uphill", "stream"):
             img[flags[k]] = KEY[k]
         Image.fromarray(img).resize((w * 3, h * 3), Image.NEAREST).save(png)
         print("map: %s (%s)" % (png, ", ".join("%s %s" % (k, "#%02x%02x%02x" % v) for k, v in KEY.items())))

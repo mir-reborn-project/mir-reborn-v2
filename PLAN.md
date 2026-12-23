@@ -243,6 +243,7 @@ Shared rules: [`group_land_clear.md`](plan/cards/group_land_clear.md)
 - [ ] **T172** Fewer, taller steps
 - [ ] **T173** The rock kit's joints, ends and lids
 - [ ] **T174** Rock cliffs for the blocks
+- [ ] **T192** Falls and rapids
 - [ ] **T175** The land past the map's edge
 - [ ] **T176** Light and high ground
 - [ ] **T163b** A north-Cornish coast, draft 2

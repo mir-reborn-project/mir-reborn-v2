@@ -533,7 +533,7 @@ if PROVINCE or GAME:
     # runs down the mill's east side under the wheel, back into the burn at a pool under the weir; the yard faces the mill
     # lane (PB's ROADS), which comes up the Millburn's combe from the gibbet's crossroads.
     HX, HY = PB.MILL_R, PB.MILL_HY
-    for y in range(HY - 3, HY + 5):
+    for y in range(HY - 2, HY + 5):                          # (T172: from the lower fall's foot, the mill pond, to past the weir)
         for x in (HX - 1, HX, HX + 1):
             sg(x, y, "~", "")
     disc(HX + 0.5, HY + 9.5, 2.3, "~", "", only=lambda x, y: x >= HX - 1)   # the pool under the weir and the race
@@ -869,7 +869,12 @@ if GAME:
     def lone(x, y, r):    # every tile of the area is floor, walkable, 12 clear of every town gate and off the town (T92)
         return dist.get((x, y)) is not None and not (TOWN[0] - r <= x < TOWN[0] + 60 + r and TOWN[1] + 40 - r <= y) and all(math.hypot(x - gx_, y - gy_) >= 12 + r for gx_, gy_ in gates) \
             and all(math.hypot(x - mx, y - my) >= 12 for mx, my in (WARR, HOLL)) and big[y][x] in ".,=_:%&$*-" \
-            and math.hypot(x - MILLC[0], y - MILLC[1]) >= 16 + r     # T115: the mill's site stays a place, not a hunting ground
+            and math.hypot(x - MILLC[0], y - MILLC[1]) >= 16 + r and open_round(x, y, r)     # T115: the mill's site stays a place, not a hunting ground
+    def open_round(x, y, r):      # T172: none half on a ledge or over a river no one can cross
+        if y - r <= PB.rim(x):                                                  # (the north crags: scenery)
+            return False
+        a = [(u, v) for v in range(max(0, y - r), min(PN, y + r + 1)) for u in range(max(0, x - r), min(PN, x + r + 1)) if big[v][u] in ".,=_:%&$*-"]
+        return sum(dist.get(t) is not None for t in a) >= 0.9 * len(a)
     # the lists round each mouth are the densest (Mir's mouths were busy)
     for (mx, my), kk in ((WARR, ["ashen", "skeleton"]), (HOLL, ["gloom", "barrow", "skeleton"])):
         for i in range(3):
@@ -1124,7 +1129,7 @@ if GAME:
             taper = max(0.0, 1 - (along / BEACH_R) ** 2)
             rag = 0.5 + 0.5 * math.sin(along * 0.45 + ph[0]) * math.sin(along * 0.17 + ph[1])
             deep = 1 + BEACH_DEEP * taper * (0.75 + 0.5 * rag) + wrng.uniform(-0.7, 0.7)
-            if d_sea.get((x, y), 99) <= deep and big[y][x] in ".%-&TPbj!{" and BH[y, x] < BEACH_H:
+            if d_sea.get((x, y), 99) <= deep and big[y][x] in ".%-&TPbj!{" and BASE["cove"][y, x] < BEACH_H:
                 big[y][x] = "_"
                 laid += 1
         hull = {"sea": 0, "land": 0}
@@ -1141,6 +1146,7 @@ if GAME:
     # road (the Surveyor: the ways read, no wall of blocks down-screen of an approach)
     instamp_ = lambda x, y: TOWN[0] <= x < TOWN[0] + N and y >= TOWN[1]
     rag_ = lambda x, y: (x * 7 + y * 13 + (x * y) % 5) % 3 != 0
+    on_face = lambda x, y: y < PB.HT and bool(BASE["face"][y, x])     # T172: a step's face, solid right up to its road's ramp
     near_ = lambda x, y, r, cs: any(0 <= x + a < PN and 0 <= y + b < PH and big[y + b][x + a] in cs
                                     for a in range(-r, r + 1) for b in range(-r, r + 1))
     swaps = []
@@ -1157,7 +1163,7 @@ if GAME:
                 swaps.append((x, y, "%"))
             elif c == "&" and not near_(x, y, 8, "~"):
                 swaps.append((x, y, ","))
-            elif c == "^" and near_(x, y, 2, ","):
+            elif c == "^" and near_(x, y, 2, ",") and not on_face(x, y):
                 swaps.append((x, y, base[y][x] if base[y][x] not in "^" else "$"))
     for x, y, c in swaps:
         big[y][x] = c
@@ -1194,7 +1200,7 @@ if GAME:
                     if 0 <= t[0] < PN and 0 <= t[1] < PH and t not in met and big[t[1]][t[0]] == "^":
                         met.add(t)
                         clump.append(t)
-            if len(clump) <= STRAY:
+            if len(clump) <= STRAY and not any(on_face(*t) for t in clump):
                 strays.append(clump)
     bare = {c for clump in strays for c in clump}
     for x, y in bare:
@@ -1335,6 +1341,17 @@ if GAME:
                     j = max(k, j + 1)
         return t164
     print("T164: %s" % ", ".join("%s %d" % kv for kv in t164_relay(True).items()))
+
+    def rejoin():            # T172: no stream met only at a corner (the lower dry tile between the two becomes water)
+        wet = _np.array([[c in "~+" for c in r] for r in big])
+        HB = _np.vstack([BH, _np.repeat(BH[-1:], max(0, PH - BH.shape[0]), axis=0)])[:PH]
+        keep = _np.array([[c not in ".,_%&$*-TPb!{" or (TOWN[0] <= x < TOWN[0] + N and y >= TOWN[1]) for x, c in enumerate(r)]
+                          for y, r in enumerate(big)])
+        new = PB.joined(wet, HB, keep) & ~wet
+        for y, x in zip(*_np.nonzero(new)):
+            big[y][x] = "~"
+        return int(new.sum())
+    print("T172: %d tiles joined to the streams" % rejoin())
     # checks: from the start every mouth and return point can be walked to (4 neighbours, so corners can't hide a gap)
     sx, sy = next((x, y) for y in range(PN) for x in range(PN) if big[y][x] == "S")
     okc = set(".,:_=+123456789JDFREK") | set("GvuMQqSd09;")
@@ -1352,6 +1369,21 @@ if GAME:
                 print("   %3d " % yy + "".join(("@" if (xx, yy) in seen else big[yy][xx]) for xx in range(at[0][0] - 20, at[0][0] + 30)))
         assert len(at) == 1 and at[0] in seen, "marker %s %s not reachable from the start" % (c, at)
         print("  marker", c, at[0])
+    # T172: what no one can walk to: the crags' tops and ledges (scenery), no more; and no monsters' ground there
+    okw_ = okc | set("%&$*-")
+    seen, todo = {(sx, sy)}, [(sx, sy)]
+    while todo:
+        cx, cy = todo.pop()
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if 0 <= nx < PN and 0 <= ny < PH and (nx, ny) not in seen and big[ny][nx] in okw_:
+                seen.add((nx, ny))
+                todo.append((nx, ny))
+    shut = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in okw_ and (x, y) not in seen]
+    print("shut in: %d of %d walkable tiles; south of the crags %d" % (len(shut), len(shut) + len(seen), sum(y > 42 for x, y in shut)))
+    for l in lists:
+        near_l = [(x, y) for y in range(l["at"][1] - l["r"], l["at"][1] + l["r"] + 1) for x in range(l["at"][0] - l["r"], l["at"][0] + l["r"] + 1)
+                  if 0 <= x < PN and 0 <= y < PH and big[y][x] in okw_]
+        assert sum(t in seen for t in near_l) >= 0.85 * len(near_l) > 0, ("a spawn list no one can walk to", l)
     print("trees kept:", sum(r.count("T") + r.count("P") for r in big))
     # ================================================================ T166: the heights (elevation.gd), the base's H
     # The base's relief (province_base.build: the tilt from the north crags to the coast, the Downs, the Ember scarp, the
@@ -1422,15 +1454,16 @@ if GAME:
         x0 = min(k[0] for k, v in own); y0 = min(k[1] for k, v in own)
         x1 = max(k[0] + feet_[v][0] - 1 for k, v in own); y1 = max(k[1] + feet_[v][1] - 1 for k, v in own)
         hp = H[my_ + 2][mx_]
-        for y in range(y0 - 9, y1 + 10):                      # the land round it eased onto it over 8 tiles
-            for x in range(x0 - 9, x1 + 10):
-                if okt(x, y) and (x, y) not in fixed and big[y][x] != "~":
+        for y in range(y0 - 9, y1 + 10):                      # the land round it eased onto it over 8 tiles (T172: its own
+            for x in range(x0 - 9, x1 + 10):                  # bench; never a step's top or foot: PB.FLATS keeps those level)
+                if okt(x, y) and (x, y) not in fixed and big[y][x] != "~" and abs(H[y][x] - hp) < 1.3:
                     e = max(x0 - x, x - x1, y0 - y, y - y1, 0)
                     if y >= y0 or H[y][x] < hp:               # (behind the hill the land stays higher)
                         H[y][x] += (hp - H[y][x]) * (1.0 - PB.ss(3, 11, e))
         setpad([(x, y) for y in range(y0 - 1, y1 + 3) for x in range(x0 - 1, x1 + 3) if (x, y) not in water], hp)
         boxes += [("mouth " + v, (k[0], k[1], k[0] + feet_[v][0] - 1, k[1] + feet_[v][1] - 1)) for k, v in own]
-    hp = H[MILLC[1]][MILLC[0]]                                # the mill, its yard and race, the weir: the yard's level
+    hp = H[HY][HX]                                            # the mill, its yard and race, the weir: the mill pond's level
+    #                                                           (T172: the fall into it is the step's own height)
     wb = [k for k, v in VALLEY_ROCKS.items() if v == "weir"]
     mill_cells = [(x, y) for y in range(MILL[1] - 1, YARD[3] + 2) for x in range(YARD[0] - 1, HX - 1)]
     if wb:
@@ -1438,7 +1471,8 @@ if GAME:
         ww, wd = feet_["weir"][0], feet_["weir"][1]
         mill_cells += [(x, y) for y in range(wy0 - 1, wy0 + wd + 1) for x in range(wx0 - 1, wx0 + ww + 1)]
         boxes.append(("weir", (wx0, wy0, wx0 + ww - 1, wy0 + wd - 1)))
-        for y in range(HY - 3, wy0 - 1):                      # the burn above the weir held up to it (a mill pond)
+        for y in range(HY - 2, wy0 - 1):                      # the burn above the weir held up to it (a mill pond, from the
+            # lower fall's foot: T172)
             for x in (HX - 1, HX, HX + 1):
                 if (x, y) in water:
                     H[y][x] = max(H[y][x], hp)
@@ -1468,6 +1502,14 @@ if GAME:
         for x in range(1, PN - 1):                            # near the cap (a pad there leaves no room to climb)
             if big[y][x] in "TP{b!" and not in_stamp(x, y) and max(H[y][x + 1] - H[y][x - 1], H[y + 1][x] - H[y - 1][x]) > 0.7:
                 big[y][x] = base[y][x] if base[y][x] not in "^" else "$"
+    for y in range(1, PH - 1):                                # T172: nor one whose pad would straddle a step
+        for x in range(1, PN - 1):
+            if big[y][x] in "TP{b!j" and not in_stamp(x, y):
+                r_ = [H[y + b][x + a] for a in (-1, 0, 1) for b in (-1, 0, 1)]
+                by_step = any(big[y + b][x + a] == "^" for a in range(-2, 3) for b in range(-2, 3)
+                              if 0 <= x + a < PN and 0 <= y + b < PH)      # (nor one that would raise or sink a step's edge)
+                if max(r_) - min(r_) > (0.25 if by_step else 1.0):
+                    big[y][x] = base[y][x] if base[y][x] not in "^" else "$"
     pieces_, seen_ = [], set()                                # props and structures outside the town: one box each
     for y in range(PH):
         for x in range(PN):
@@ -1647,11 +1689,11 @@ if GAME:              # T115: the walks on the game's rows from each of the town
                                                      for t, _ in TARGETS))
     near_mill = min((WALKS[(g, TARGETS[0][0])][0] or 9999, g) for g, _ in GATE_AT)
     print("the mill's site %s: %d tiles (%.0f s) from the %s, the nearest gate" % (MILLC, near_mill[0], near_mill[0] * 0.18, near_mill[1]))
-    assert 126 <= near_mill[0] <= 156, ("T166: the mill's site must be 141 +- 15 tiles from the nearest gate", near_mill)
-    for tname, want in (("the Warrens' mouth", 110), ("the Hollow Deep's mouth", 174), ("the pass", 197)):
+    assert 127 <= near_mill[0] <= 157, ("T172: the mill's site must be 142 +- 15 tiles from the nearest gate", near_mill)
+    for tname, want in (("the Warrens' mouth", 112), ("the Hollow Deep's mouth", 176), ("the pass", 194)):
         got_ = min(WALKS[(g, tname)][0] or 9999 for g, _ in GATE_AT)
-        print("  %s: %d tiles from the nearest gate (the base: %d)" % (tname, got_, want))
-        assert abs(got_ - want) <= 25, ("T166: the walk to %s moved off the base's" % tname, got_, want)
+        print("  %s: %d tiles from the nearest gate (T166's land: %d)" % (tname, got_, want))
+        assert abs(got_ - want) <= 15, ("T172: the walk to %s moved" % tname, got_, want)
 
 if GAME:              # T129a: the trade road's routes (data/routes.gd), walked on the game's rows
     import heapq

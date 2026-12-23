@@ -27,8 +27,8 @@ paths:
 | `clapper` | stone slabs on stacked piers | 5 | 2.5 | 0.6 m | 2 | (82, 143) west track, Oak Brook |
 | `logs` | barked logs, split-log deck | 6 | 3.5 | 1.4 m | 2 | (161, 126) gibbet crossroads, Millburn |
 | `packhorse` | one humped arch | 8 | 5 | 1.6 m | 2 | (167, 159) meadows, the Salt |
-| `trestle` | timber on five rows of piles | 12 | 9 | 1.5 m | 3 | (171, 228) coast road, the Salt |
-| `threearch` | three arches, cutwaters | 16 | 13 | 2.2 m | 3 | (171, 232) below the coast road, the Salt |
+| `trestle` | timber on five rows of piles | 12 | 9 | 1.5 m | 3 | (178, 228) coast road, the Salt |
+| `threearch` | three arches, cutwaters | 16 | 13 | 2.2 m | 3 | (178, 232) below the coast road, the Salt |
 | `mended` | broken arch, logs and rope | 8 | 3 | 5.5 m | 2 | (87, 130) the Downs' scarp, Oak Brook |
 | `rope` | planks on rope | 12 | 4 | 9 m | 2 | (146, 51) the Salt's gorge; TURN it |
 | `viaduct` | two arches on a tall pier | 16 | 5 | 12 m | 3 | (141, 33) Hollow track, gorge's head |
@@ -37,12 +37,16 @@ paths:
   the bridge needs, and today's plank crossings (`+`). Run it before and after changing a river. It flags `TURN` (the river
   runs along the bridge as drawn) and `WATER BEHIND` a bank (a bridge there leads nowhere: the first three-arch spot,
   (171, 238), was a 2-tile spit with the sea behind it).
-- Measured 2026-12-22: 1-6 tiles of water at the eight, the banks under 1 m but for the gorge's head (2-3 m). The Salt's
-  gorge rises 5-10 m, but 12 tiles back, so it reads as a valley: `mended`, `rope` and `viaduct` need new relief.
+- T172 cut the land for v0.1's four (`CROSSINGS` in `province_base.py`: the middle, rim, drop, deck; level flat rims 3 tiles back,
+  no pool behind them, no tree within 8 tiles down-screen). Measured after it: `clapper` 2.8 tiles of water and rims 0.7 m over
+  it, `logs` 3.8 and 1.5 / 1.2, `packhorse` 5.0 and 1.7 / 1.3, `trestle` 9.0 and 1.5 / 1.2; no `TURN`, no `WATER BEHIND`. The trestle and
+  `threearch` moved 7 tiles east with the Salt: the town's stamp is flat at 0 m to x 167, so no rim 1.5 m up fits beside it.
+  `mended`, `rope` and `viaduct` still need new relief (v0.2).
 - The rivers are `RIVERS` in `tools/province_base.py`: `w` the water's radius (tiles) at the source and the end, `floor`
   the valley floor's half-width, `wall` how steep the sides may be, `bed` the source's height; the bank is the 0.4 m lip in
   `V`. The roads that cross them are `ROADS`; a road over water becomes planks (`bridge`), which `gen_world.py` ramps from
-  bank to bank. A wider river or a gorge at one crossing needs a local width or depth: `w` only runs from end to end.
+  bank to bank. A river wider at one crossing has a `wide` entry
+  ((x, y, the water's radius, half the length it holds)); its depth there is `cut`.
 
 ## Rules for the land (from the camera; they hold for any bridge)
 

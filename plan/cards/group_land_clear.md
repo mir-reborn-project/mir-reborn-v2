@@ -9,7 +9,8 @@ looks different. And the order: "The land" first, "since the mill's rocks and th
 - **Why it doesn't read** (measured on `data/world_saltmere.gd`, 2026-12-23): 46% of the land is a slope of 0.15-1.3 m a tile, too
   gentle to see as a rise and too steep to look flat; the real steps (the Ember scarp up to 12.4 m, the gorge 11 m, the Downs' south
   scarp 9.2 m) are drawn as one-tile cubes 2 m high with a stretched photo above them.
-- **The order is the point.** T172 cuts the land to the rock kit's heights; T173 mends the kit; T174 lays it; T175 carries the land
+- **The order is the point.** T172 cuts the land to the rock kit's heights; T173 mends the kit; T174 lays it; T192 fills its gaps with
+  the rivers' falls and rapids; T175 carries the land
   past the edge; T176 lights and colours it; T163b finishes the coast. Between T172 and T174 the scarps still show cubes:
   expected, not a fault.
 - **The kit's heights** (`rock_kit.md`): a face is 2.66 m or 5.32 m (`tall_`), `step_down` goes from one to the other, and two tall

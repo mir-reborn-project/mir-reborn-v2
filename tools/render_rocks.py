@@ -217,7 +217,7 @@ SPILL = 0.42             # tiles past an owned join: the sheet's ragged dissolve
 JOINT_BLEND = 0.75       # tiles: how far from a join a piece's own relief takes over
 FILL = 0.45              # the kit's fill light (the sun is 3)
 SHADE = (1.65, 2.2)       # the kit's stones' tone (the library's 1.3-1.6 is for the boulders that stand alone)
-CALM = 7                 # smoothing passes on the pitted scan (boulder_01) where a cliff or a crag wears it
+CALM = 3                 # smoothing passes on the pitted scan (boulder_01) where a cliff or a crag wears it
 APRON = 0.3              # m: how far soil, scree and turf bank up against a land face's foot
 FALLS = {False: ((0.16, 0.3), (0.66, 0.66), (1.2, 1.0)), True: ((0.12, 0.24), (0.52, 0.5), (0.94, 0.77), (1.36, 1.0))}
 #                          a free end's falls (tall?): (tiles in from the end, the lip's share of the full height there)
@@ -2445,6 +2445,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
                   "skirt", skirt_uv, np.concatenate([tn, al[..., None]], -1).reshape(-1, 4))
         if kit:                          # T173: the turf of the ground in front running up over it, in patches
             ag = smooth(sk / 0.22)[None, :] * np.clip((1 - sk[None, :]) * 2.2, 0, 1) * (endfade * fade)[:, None]
+            if cave:                     # (the way in is trodden earth)
+                ag = ag * (1 - smooth((ts - cave[0] + 0.5) / 0.4) * smooth((cave[1] + 0.5 - ts) / 0.4))[:, None]
             parts.add("apron", world(KXY[..., 0], KXY[..., 1], 0.01 + bank, TILE_M).reshape(-1, 3), grid_faces(rows, len(sk)),
                       "moss", skirt_uv, np.concatenate([np.ones(SD.shape + (3,)), ag[..., None]], -1).reshape(-1, 4))
         for k in range(int(T * 9)):                  # scree, smaller and sparser further out
@@ -2958,6 +2960,13 @@ def end_falls(parts, rng, ts, P, N, T, h, free, dims, shore):
                 c = P[i0] + din * x + Ne * (rng.uniform(-0.05, 0.12) - 0.75 * dep + 0.25 * (1 - lv)) / U
                 back = [(P[i0] + Ne * (-(RECESS + 0.45) / U), Ne, True)] if x > 0.3 else []
                 parts.rocks.append((nm, c, max(z, up * 0.3), k, rng.uniform(0, 2 * math.pi), back, tilt, 1.0))
+                z -= up / 2                                      # (a stone too short for its fall hung in the air: more under it,
+                while z > last - 0.05 and z > 0.1:               # down to the ledge below)
+                    nm = names[int(rng.integers(len(names)))]
+                    k, r, dep, tilt, up = stood(dims, nm, max(0.4, z - last + 0.2), rng, 0.52 if q == 0 else 0.4)
+                    c2 = P[i0] + din * (x + rng.uniform(-0.06, 0.1)) + Ne * (rng.uniform(0.0, 0.15) - 0.75 * dep + 0.25 * (1 - lv)) / U
+                    parts.rocks.append((nm, c2, max(z + 0.12 - up / 2, up * 0.3), k, rng.uniform(0, 2 * math.pi), back, tilt, 1.0))
+                    z -= max(0.2, up - 0.12)
             last = top
         spots = []
         for q in range(9 if tall else 6):                # tumbled: smaller and sparser further down the slope
@@ -3905,6 +3914,15 @@ def build_library(kind):
             bpy.context.scene.collection.objects.link(ob)
             keep.append(ob)
             dims[name] = [float(x) for x in hi_ - lo_]
+            o.modifiers.clear()                        # T173: and the same scan joined before it is decimated (`welded`)
+            o.data = welded(o.data)
+            if nf > 15000:
+                o.modifiers.new("dec", "DECIMATE").ratio = 15000 / nf
+            whole = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            whole.transform(Matrix.Translation((-(lo_[0] + hi_[0]) / 2, -(lo_[1] + hi_[1]) / 2, -lo_[2])) @ o.matrix_world)
+            ob = bpy.data.objects.new("whole_" + name, whole)
+            bpy.context.scene.collection.objects.link(ob)
+            keep.append(ob)
             print("scan", name, "%d faces" % len(me.polygons), "%.2f x %.2f x %.2f m" % tuple(hi_ - lo_), flush=True)
         for o in new:
             bpy.data.objects.remove(o)
@@ -3915,6 +3933,35 @@ def build_library(kind):
     return dims
 
 
+def welded(src):
+    """T173: a copy of a scan's full mesh with its photo's seams joined. Decimated unjoined (the library's own copies, which the
+    dungeons' walls wear) boulder_01 came apart along half its edges: chips up close, a net once smoothed."""
+    import bmesh
+    me = src.copy()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    size = max(max(v.co) for v in bm.verts) - min(min(v.co) for v in bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=size * 1e-5)
+    bm.to_mesh(me)
+    bm.free()
+    if "custom_normal" in me.attributes:
+        me.attributes.remove(me.attributes["custom_normal"])
+    return me
+
+
+def calm(me, passes):
+    """T173: a scan's mesh smoothed, its corners worn; an open edge stays where it is."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    inside = [v for v in bm.verts if not v.is_boundary]
+    for _ in range(passes):
+        bmesh.ops.smooth_vert(bm, verts=inside, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(me)
+    bm.free()
+
+
 def make_rocks(parts, kind, soft=False):
     """Stands the layout's scanned rocks in the scene (each a copy cut at its join planes and at the ground) and
     keeps their world triangles for the rays."""
@@ -3923,17 +3970,12 @@ def make_rocks(parts, kind, soft=False):
     from mathutils import Matrix
     blend, _ = lib_path(kind)
     with bpy.data.libraries.load(blend, link=False) as (src, dst):
-        dst.objects = [n for n in src.objects if n.startswith("scan_")]
+        dst.objects = [n for n in src.objects if n.startswith(("scan_", "whole_"))]
     lib = {o.name: o for o in dst.objects}
     if soft:                      # T173: the pitted scan's mesh is all spikes at this size: calmed, its photo keeps the grain
         for nm in {r[0] for r in parts.rocks}:                  # (the others a little: corners worn, no cut blocks)
-            bm = bmesh.new()
-            bm.from_mesh(lib[nm].data)
-            bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
-            for _ in range(CALM if "boulder_01" in nm else 2):
-                bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-            bm.to_mesh(lib[nm].data)
-            bm.free()
+            lib[nm].data = lib["whole_" + nm].data
+            calm(lib[nm].data, CALM if "boulder_01" in nm else 2)
         for m in {m for o in lib.values() for m in o.data.materials if m}:        # and as light as the sheet it lies in: the
             for n_ in m.node_tree.nodes:                                          # stones across a join stood out black
                 if n_.type == "HUE_SAT" and n_.inputs["Value"].links:
@@ -4338,11 +4380,19 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             if not dwn:                # T173: past a join the ground is the neighbour's to shade (two shadows made a dark bar)
                 keep[c0:c0 + 20000] &= ~(((i == 0) & (along < 0) & (not free[0])) | ((i == len(P) - 1) & (along > 0) & (not free[1])))
         shadow[ys[~keep], xs[~keep]] = 0.0
+        out = np.zeros(shadow.shape, bool)       # T173: beyond a free end no ground is raised: the trim below cut its shadow in bars
+        if not dwn and any(free):
+            i_ = ((g[:, None, :] - P[[0, -1]][None]) ** 2).sum(-1)
+            for e_, t_ in ((0, -1), (-1, 1)):
+                if free[e_]:
+                    d_ = np.array([N[e_][1], -N[e_][0]]) * t_
+                    out[ys, xs] |= keep & (((g - P[e_]) * d_).sum(1) > 0) & (i_[:, e_] <= i_[:, -1 - e_])
     a = np.asarray(img)[..., 3]
     for x in range(a.shape[1]) if not (boulder or ramp or base == "weir") else []:   # no shadow above a cliff's top edge: that ground is the raised
         col = np.nonzero(a[:, x] > 128)[0]               # ground (T93e: not for boulders and crags, whose scree and shrubs
         if len(col):                                     # cut the shadow behind them into strips)
-            shadow[:max(0, col[0] - 1), x] = 0.0
+            up_ = slice(0, max(0, col[0] - 1))
+            shadow[up_, x] = np.where(out[up_, x], shadow[up_, x], 0.0) if base in CLIFFS and not dwn else 0.0
     bx0, by0, bx1, by1 = img.getbbox()
     bx0, by0 = max(0, bx0 - 1), max(0, by0 - 1)
     img = img.crop((bx0, by0, min(cw, bx1 + 1), min(ch, by1 + 1)))

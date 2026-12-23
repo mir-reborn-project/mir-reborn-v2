@@ -26,6 +26,13 @@ split, and whether the reviewers' share ("helpers") is worth what they caught. A
 or one rule, never a report. "≥" marks a count from a restarted container: at the first gate, check one against
 the session's online record (how: the comment above `KINDS` in `tools/session.py`).
 
+**What the first rows said** (Gate 17). Cards of code and fixes go to Sonnet: ten of them used ~386 calls of a budget of 395, their CI
+green on the first or second try wherever the row counts tries. The top model keeps land, places and art. Its code and land cards kept to budget too (~389 of 375);
+the art cards did not (~691 of 495), and the two that broke down (T163, T129b) each did several things. So **a land or art card does
+one thing**: relief, pieces, their laying, the edge, or light. A card's reviewers cost ~0.1M tokens and earn it; the sweep of a whole map
+(≥52.5M, 34.8M of it helpers) is not repeated: a card photographs its own places. The "≥" check, on T169's and T170's rows: the "new" figure
+matches the online record, the total is about a quarter short, because the closing steps come after the row is written.
+
 ## v0.1 — the finish line (owner, 2026-11-17; rewritten 2026-11-21)
 
 Finish what exists, at Mir's scale (owner, 2026-11-21: "I want this area to
@@ -62,16 +69,19 @@ be as much like Mir as possible"); no new zones.
   (owner, 2026-12-04: T115–T116); and the owner's four ideas (Gate 14:
   "all four", T128–T131): the town seen round a room from inside, a
   trade road to the Rockfall pass with traders, patrols and a barracks
-  yard, Press Gang, and Bones with their own arms; then a seams pass
-  (Gate 16b: the pieces tied into the map seamlessly; Later, its cards at
-  Gate 17); the land's heights and a north-Cornish coast (owner,
-  2026-12-21, brought from v0.2 to go before the rest: T161–T164; the
-  dungeons stay flat). Cards: the queue.
-- **Length:** set at Gate 17 by timing a new save to both bosses dead and
-  both chains done (Gates 14, 16 and 16b did not time it: the owner
-  skipped ahead by the Dev menu; Gate 17 asks again). A
-  first guess: about four hours; it was two before the province
-  and the floors.
+  yard, Press Gang, and Bones with their own arms (the last two and the
+  barracks passed at Gate 17; the room's view and the road go on in
+  T183–T184); the land's heights and a north-Cornish coast (owner,
+  2026-12-21, brought from v0.2: T161–T164, T166; the dungeons stay
+  flat), made clear with rock cliffs, fewer and taller steps, light and a
+  land that goes on past the map's edge (Gate 17: T172–T176, T163b);
+  rivers with banks, the four small bridges and the mill's water (Gate
+  17: T177–T180); then a seams pass (Gate 16b: the pieces tied into the
+  map seamlessly; T187–T191). Cards: the queue.
+- **Length:** set at Gate 18 from T186's measure, a new save to both bosses
+  dead and both chains done (Gates 14 to 17 could not time it: the owner
+  skipped ahead by the Dev menu or did not time it). A first guess: about
+  four hours; it was two before the province and the floors.
 - **Done when** (confirmed by the owner at Gate 8; item 1's length changed
   2026-11-21):
   1. a new player gets from a new save to the end in about the length
@@ -105,36 +115,21 @@ be checked before merging; the top-left corner shows which build it is
 
 ## The latest gate's notes
 
-Gate 16b, 2026-12-18. The owner's message carried no play notes, so the
-review asked three rounds of tap questions, as Gate 16's did.
-- **The floors pass** ("They pass"): each floor's shape, set pieces,
-  landmark rooms, light and mood (T142–T146). And: "another gate in future
-  to come after gameplay. Will focus on seamlessly trying the assets into
-  the map in a more seamless manor. Maybe a script or agent that focuses
-  on only this": the seams pass, in Later after Gate 17, which writes its
-  cards; the Parking lot's seam lines are its list.
-- **Heights wait for v0.2** ("v0.2, flatten Deep Runs"): T147's fall barely
-  showed (~2 px a tile); the Deep Runs go flat again (T154), `gym_slope`
-  stays as the test map.
-- **The sailors' leap is "Hard to see".** "Perhaps a fixed sized leap that
-  they use until within that leaps distance. Two leaps if enough space.
-  High enough to be noticed. Has a full sprite sheet for the leap been
-  created for their jump?" None had (Bones' set: Idle, Run, Attack, Death).
-  Asked: "Yes, render a Leap clip" (T155), then the leaps use it: up to 3
-  tiles each, two from 4–6 tiles off, a man's height high (T156).
-- **The characters at 2x pass** ("Pass, loads fine"), the web build's load
-  time on the phone's browser with them.
-- **Cleave's power move "Still too fast"** at T153's half second; asked
-  which part: "The flashes themselves" (T158: each strike's mark lingers
-  ~0.5 s).
-- **Salt Charm's power move** "Works well but is a little subtle, it doesnt
-  wow like the other classes power move"; asked what would: "Option one
-  with a cathrin wheel effect for the salt that spreads out" (T157: a
-  rendered Catherine wheel of salt, a deep-blue burst and a flash; no Spin
-  clip).
-- **The leash's walk home is fair** ("Fair, keep it").
-- **Not timed** ("Didn't time it"): v0.1's length stays a guess until
-  Gate 17.
-- **Order:** the owner named none, so this gate's fixes come first (T154
-  and T157 on the main line; T155 then T156, and T158 beside it), then
-  T151, the river valley and the mill, the four ideas, Gate 17.
+Gate 17, 2026-12-23. The owner had played; the message carried no play notes, so the review asked four rounds of tap
+questions, as Gates 16 and 16b did. Words in quotes are the owner's or the option they tapped.
+- **The land is "Better than flat but not exactly clear"** (T161-T166). Asked what would make it clearest, they took all four:
+  "Real cliffs at each step" (T173, T174), "Fewer, taller steps" (T172), "Light and shade" and "High land looks different" (T176).
+  Two notes on that: the option said a scarp would throw a long shadow on the land below, and it can't, because the sun baked into every
+  sprite shines on the south faces and their shadows fall behind them, so T176 does what light can do instead; and the owner had asked
+  for rendered rock on the crag boxes on 2026-12-21, on a branch that was never merged (T165): it is T174 now.
+- **The mill fails on "The water" and "The rocks round it"** (T177, T180; T173, T174). The walk to it was offered as a fault and not taken.
+- **The barracks and leave to enter pass.** The town seen from a room does not: "Darker and softer" (T183). Nor does the trade road: "Too
+  empty" (T183) and "Walkers look wrong" (T184).
+- **The fights pass:** the Bones' three arms, Press Gang, the sailors' leaps, the lower floors' loot. **The effects pass:** Salt Charm's
+  wheel, Cleave's marks, the rim on the hero, the power trails.
+- **Three choices from the bug hunt** (T181): "Lock the class"; dungeon monsters "Come back after 3 min"; Cinder Step "Can't be marked".
+- **The seams** are judged from the "Same spots, before/after" by one fresh reviewer who looks at nothing else: the Caulker
+  (`plan/cards/group_seams.md`).
+- **Bridges: "The small ones"** in v0.1 (stone slabs, split logs, packhorse arch, trestle: T178, T179); the other four in v0.2.
+- **Not timed** ("Didn't time it"): a bot measures v0.1's length (T186), and Gate 18 sets it.
+- **Order:** "The land" first, then the water, the mill, the road and the room's view; the seams pass after Gate 18.

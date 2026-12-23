@@ -10,39 +10,21 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   "primitive" feel): richer stalls (the effects and the ability icons
   are rendered: T117–T120, passed at Gate 14). Art cards may be `final`
   anywhere since Gate 12d.
-- **The seams pass** (owner, Gate 16b, as the floors passed: "They pass, another gate in future to come after
-  gameplay. Will focus on seamlessly trying the assets into the map in a more seamless manor. Maybe a script or
-  agent that focuses on only this."): after the gameplay cards and Gate 17, a pass with a gate of its own on how
-  the pieces sit in the map: where a piece meets the ground, a wall or another piece, a repeat, a hard edge.
-  How it is judged (a script, a reviewer that looks only at seams beside the Surveyor and Weatherby, or both)
-  and its cards: at Gate 17. Its list so far, from the Parking lot at Gate 16b:
-  - the dungeons: the join stones between run pieces still repeat (T143, T144); the wall tops' spiky crest shows
-    behind the set pieces (T143, Weatherby); where two wall pieces overlap, a whole column can change piece, a
-    hard vertical edge (`world.gd`'s 16-px slicing, T144, seen at a lintel's jamb); the Deep Runs' ash floor reads
-    cold grey and the Upper Runs' earth bright ochre against the new timber (T143, Weatherby: T136's floor photos);
-    T118's fire over a near wall's top and the dark bars round the see-through window, never shot (T146); the boss
-    chambers (`maps.gd`) without T146's torch pools, stair light and sconce air; the Deep Runs' one fallen beam and
-    the Ossuary's 7 niche walls of 16 (T143, T144: runs too narrow for more);
-  - the province and the town: T104b (the wrecks' sand, its card), Town polish's open points and Wild ground in
-    Mir 3's mix (below).
-  - **Saltmere, swept 2026-12-22 (owner request): `plan/seam_sweep.md`**, 223 faults by cause, worst first, with the
-    cheapest fix for each, a map and the ten worst (`tools/mockups/seam_sweep_*.jpg`). The dungeons were not swept.
+- **The seams pass** (owner, Gate 16b): cards since Gate 17, T187–T191 after Gate 18, the worst seams in the land and water cards
+  before it; how it is judged and which card has which cause: `plan/cards/group_seams.md`. Left here: the Deep Runs' one fallen
+  beam and the Ossuary's 7 niche walls of 16 (T143, T144: the runs are too narrow for more).
+- Rendered shore plants (T104b; owner: "can go for more scope down the line"): marram, sea thrift and sea purslane for the
+  beach's edge, in place of the heath's tufts and the marsh's rushes; the east wreck's tufts repeat a little (Weatherby).
 - A Quests tab on the HUD with a quest log (T45 has Bag and Talents).
-- The mill after T116 (owner request, 2026-12-04; not in its card): the
-  wheel turning (an animated piece: a new system), its splash and creak as
-  a looping sound spot (`gen_sounds.py`, a CC0 recording), a miller in the
-  yard (an existing figure recoloured, as the boatman), the river's
-  ambience along the valley.
+- The mill after T180 (owner request, 2026-12-04; the wheel turning is T180's): its splash and creak as a looping sound spot
+  (`gen_sounds.py`, a CC0 recording), a miller in the yard (an existing figure recoloured, as the boatman), the river's ambience
+  along the valley.
 - The wild fox (owner, T106: "It can be kept as a normal fox similar to the other indigenous creatures"): T106's
   rendered CC0 fox (`render_chars.py` `redfox`: Idle, Eat from its digging clip, Walk, Run; not packed yet) among
   the north-east wood's animals, grazing and running from you like the deer and hares; the many-tailed `fox` stays
   the monster. A small card at a gate (the animals' list, a spawn list, the wildlife test).
-- The rock kit in the province and the dungeons (T93b–T93e's "not in
-  this card"): the province's crags (`^`) from the kit's faces, crags and
-  outcrops (the dungeon mouths are T107b's, the dungeons' walls T134–T135,
-  Gate 14); cards once T108's pieces pass (Gate 13b: "needs more work for
-  a more seamless look"; Gate 13c: the rocks "need more work"; Gate 13d:
-  the town passes with them, HELD, their open points in Town polish).
+- The rock kit in the province: cards since Gate 17 (T173 its joints, ends and lids, T174 its laying on the crags). The
+  dungeons' walls were T134–T135.
 - Wild ground in Mir 3's mix (the Parking lot's line; owner's Mir 3 shots,
   2026-11-26): darker olive grass with bare earth and stones between and
   leafy shrub clumps, not an even lawn (`gym_rocks`'s bright grass shows
@@ -103,9 +85,6 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   `.import`, `tools/gen_palette.py`, `tools/tests/palette.gd`, the Dev
   menu's toggle and `inv.palette`; with the `main.gd` split, or any card
   that touches `update_lights`.
-- `tools/style_board.py`'s No row reads `hedge_side.png`, deleted in T105,
-  so redrawing the board stops there: point it at a saved copy when the
-  board is next redrawn (T105's Parking lot line, Gate 13c).
 - Split `main.gd` (2,847 lines at Gate 2, 2,992 at T30, 3,029 at Gate 8,
   3,151 at Gate 9, 3,161 at Gate 10, 3,563 at Gate 11, 3,622 at Gate 12, 3,639 at Gate 12c, 3,659 at Gate 12d) into monsters /
   NPCs / map / UI files (top model, one session, no behaviour change). Do
@@ -133,7 +112,7 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
 **v0.2 and later** (not before v0.1 is done):
 
 - Heights and a north-Cornish coast for the province (owner requests,
-  2026-12-04; brought into v0.1 on 2026-12-21 as T161–T164, all but the
+  2026-12-04; brought into v0.1 on 2026-12-21 as T161–T164, carried on at Gate 17 as T172–T176 and T163b, all but the
   dungeons' falls and the tin-mining country, which stay here; Gate 13d: "Bring in, park the rest"; Gate 16, of the
   dungeons: "Including topology later will vastly improve the feel aslo.
   Moving down towards next doorway": T147 tested the Deep Runs falling 5 m to
@@ -159,11 +138,9 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   the tall faces, soft dark patches from `elevation.gd`'s shade on steep
   ground (a softer floor than 0.3 changes `gym_hills` too); rendered
   shadows fall on flat ground; the rock kit sits on flat pads only.
-- Bridges and waterways (owner request, 2026-12-22): eight bridge concepts with their sizes (`tools/mockups/bridges.jpg`), drawn
-  so rivers and gorges can be shaped to fit. **Any card that touches a river, a bank, a gorge or a crossing names
-  `.claude/rules/bridges.md` in its `Read:` line.** To decide at a gate: which bridges, and whether any comes into v0.1. The
-  brook, burn and river ones need little more than a local width; the ravine and gorge ones need new relief and a near-rim
-  edge piece.
+- The four big bridges (owner, Gate 17: "The small ones" come into v0.1, T178 and T179): the three-arch, the mended arch, the
+  rope bridge and the viaduct (`tools/mockups/bridges.jpg`). The ravine and gorge ones need new relief and a near-rim edge
+  piece. **Any card that touches a river, a bank, a gorge or a crossing names `.claude/rules/bridges.md` in its `Read:` line.**
 - A coastal road (owner, after Gate 6): the world follows a road along
   the coast, zone to zone (separate maps joined by edge portals, as the
   dungeons are, so phone memory stays flat). A larger, more built-up

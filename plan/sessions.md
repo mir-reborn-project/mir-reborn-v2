@@ -7,16 +7,14 @@ Read when your session is a side card, a tweak, an owner request or the effects 
 Some cards may run in sessions at the same time, so Mir's scale goes
 faster:
 
-- **Which cards.** At Gate 16b: T155 (the sailors' Leap clip), then
-  T156 (the leaps that use it), and T158 (Cleave's lingering marks) may
-  run beside the main line (T154, then T157). T155 renders with
-  `render_chars.py`, which writes no `data/props.gd`, so it may render
-  while T157 renders with `render_fx.py`; no main-line card lists
-  `render_chars.py`, `sprites/`, `crew.gd` or `update_thrall`. T157 and
-  T158 both change `fx.gd` (`salt_spin`; `cleave`, `strike_again`) and
-  `tools/tests/fx.gd`, and T156 and T158 both `tools/tests/classes.gd`: their
-  pull requests merge one at a time ("One merge at a time"). Gate 16's side
-  cards (T148, T149–T150c, T152, T153) are done and archived. A gate may mark cards that can
+- **Which cards.** At Gate 17: T181 then T182, T183, T185, and T186 once
+  T181 is merged, may run beside the main line (T172 to T180). T184 waits
+  for the two figure packs the owner attaches to a release. T181, T182 and
+  T183 all touch `main.gd`, and T185 shares `tools/tests/fx.gd` with T182:
+  their pull requests merge one at a time ("One merge at a time"). T184
+  renders with `render_chars.py` and T185 with `render_fx.py`, which write
+  no `data/props.gd`, so they may render while a main-line card does.
+  A gate may mark cards that can
   run side by side; no card
   after a `GATE` starts before that gate's review.
 - **Main line and side.** The first unticked card is the main line; any

@@ -14,6 +14,8 @@ itself changed nothing in the game.** Saltmere only: no dungeon floor and no roo
   fix is an idea, and says "Not tried" where it matters.
 - The photo tools are in `tools/seam_sweep/` (its README says how), so a fix can be photographed from the same spots.
 
+**Cards since Gate 17:** which card has which cause, and how a fix is judged, is in `plan/cards/group_seams.md`.
+
 ## What to do first
 
 **The four small fixes are done** (owner request, 2026-12-22): the holes in the ground (5), the black heather (15), the gaps

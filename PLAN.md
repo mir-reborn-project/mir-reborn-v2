@@ -23,13 +23,29 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one).
-  Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then
-  install the APK from the `dev` release) and play for ten minutes, using the dev menu to reach anything far away.
+- **Before starting:** merge Gate 17's pull request. It changes only notes, a reviewer's file and `tools/session.py`, so it
+  may show no CI check; that is fine for this one (never merge a red one).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Gate 17 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Read PLAN.md and do the next task: T172 Fewer, taller steps (Saltmere's land cut into flat benches with a few tall steps between, at the rock kit's heights, and its streams unbroken). One task, then open a pull request and stop.
+
+- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
+  - T181, model Sonnet:
+
+    > Read PLAN.md and do the side card T181 Your three choices, and rules that keep their word (a saved hero's class is locked, dungeon monsters come back after 3 minutes, Cinder Step can't be marked, and five rules do what their text says). One task, then open a pull request and stop.
+
+  - T183, model Sonnet:
+
+    > Read PLAN.md and do the side card T183 A busier road, a softer town round the room (a pair of traders met every ten seconds or so on the trade road, and the town seen from a room darker and blurred). One task, then open a pull request and stop.
+
+  - T185, model top model:
+
+    > Read PLAN.md and do the side card T185 All his salt turquoise (the Saltbinder's other salt effects in the pale turquoise of his Catherine wheel). One task, then open a pull request and stop.
+
+- **Later:** T182 and T186 wait for T181; T184 (the walkers' packs) waits for T183 and for two files only you can fetch. When you have
+  a computer or a browser that can: from quaternius.itch.io download `Universal Base Characters[Standard].zip` and
+  `Modular Character Outfits - Fantasy[Standard].zip`, and attach both to a GitHub release named `art-sources`.
 
 ## How a session works
 
@@ -112,8 +128,8 @@ below where it is placed. `python3 tools/session.py check` checks the queue and 
   The exceptions (owner): Weatherby, the art lead, once per draft sheet,
   as "Style" says (2026-12-03; `plan/art.md`), and the Surveyor, once per draft of a
   place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); the
-  Geographer and the Joiner (2026-12-21) likewise, once per draft they cover: see
-  "Reviewers" (`plan/art.md`).
+  Geographer and the Joiner (2026-12-21) and the Caulker (2026-12-23) likewise, once per
+  draft they cover: see "Reviewers" (`plan/art.md`).
 - **Verifying.** Either run the headless playthrough locally with the output
   cut short (`… -s tools/tests/playthrough.gd 2>&1 | tail -15`), or push and
   read the CI pass/fail table. At most **3** verification runs per task.
@@ -207,8 +223,11 @@ dungeons going down (T70–T73, and T107, carried on as T107b), Gate
 15's note and fixes (T139, T140, T139b), the dungeons rebuilt (T132–T138,
 T141, T107b–T107d), Gate 16's line, the dungeons' character (T142–T148),
 Cleave's half second (T153), every character at 2x (T149–T150c), the
-Saltbinder's charm and the pool (T152) and Gate 16b's line are in
-`PLAN_ARCHIVE.md`.
+Saltbinder's charm and the pool (T152), Gate 16b's line, Gate 16b's fixes
+(T154–T158), the land's heights (T161–T164, T166), the river valley and
+the mill (T151, T115, T116, T104b), the Joiner's fixes (T167, T168), the
+owner's four ideas (T128–T131), the power aura (T159, T160), the bug
+hunt's fixes (T169–T171) and Gate 17's line are in `PLAN_ARCHIVE.md`.
 T31 (forge glow) is a tweak: the owner sets the light in the dev menu
 (Lights tab) and pastes the Copy lines into a tweak session. T32 (people
 at home) waits in Later until after the slice (owner, Gate 8).
@@ -217,59 +236,43 @@ The order below is the queue. Each card's file holds its status (`python3 tools/
 them); the ticks here are written from the card files by `session.py finish` and `check --fix`. The latest
 gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 
-### Gate 16b's fixes (owner, Gate 16b)
+### The land made clear (owner, Gate 17)
 
-- [x] **T154** The Deep Runs flat again
-- [x] **T155** The sailors' Leap clip
-- [x] **T156** The sailors leap so it shows
-- [x] **T157** Salt Charm's power move: a Catherine wheel of salt
-- [x] **T158** Cleave's power move: marks that linger
+Shared rules: [`group_land_clear.md`](plan/cards/group_land_clear.md)
 
-### The land's heights (owner, 2026-12-21: "Bring the 3d task next. It risks having to re-do all the other stuff.")
+- [ ] **T172** Fewer, taller steps
+- [ ] **T173** The rock kit's joints, ends and lids
+- [ ] **T174** Rock cliffs for the blocks
+- [ ] **T175** The land past the map's edge
+- [ ] **T176** Light and high ground
+- [ ] **T163b** A north-Cornish coast, draft 2
 
-Shared rules: [`group_heights.md`](plan/cards/group_heights.md)
+### The water and the mill (owner, Gate 17)
 
-- [x] **T161** Heights' open points, fixed on the test maps
-- [x] **T166** Saltmere's base: the land first
-- [ ] **T162** Saltmere's heights
-- [ ] **T163** A north-Cornish coast
-- [x] **T164** The Geographer's fixes
+Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 
-### The river valley and the mill (owner request, 2026-12-04)
+- [ ] **T177** Rivers with banks
+- [ ] **T178** Two small bridges: stone slabs and split logs
+- [ ] **T179** The packhorse arch and the trestle
+- [ ] **T180** The mill's water
 
-Shared rules: [`group_river_valley.md`](plan/cards/group_river_valley.md)
+### Beside them (side cards, Gate 17)
 
-- [x] **T151** Room in Saltmere for the valley and the mill
-- [x] **T115** The river valley
-- [x] **T116** The mill
-- [x] **T104b** The wrecks' sand, blended into the ground
+- [ ] **T181** Your three choices, and rules that keep their word
+- [ ] **T182** Small bugs in the town and the panels
+- [ ] **T183** A busier road, a softer town round the room
+- [ ] **T184** The walkers' packs and the sentry's walk
+- [ ] **T185** All his salt turquoise
+- [ ] **T186** How long v0.1 is
+- [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
-### The Joiner's fixes (owner request, 2026-12-21)
+### The seams pass (owner, Gates 16b and 17)
 
-- [x] **T167** Room walls thinner than a tile
-- [x] **T168** No markers at the entrances
+Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 
-### The owner's four ideas (owner, 2026-12-10; placed at Gate 14)
-
-Shared rules: [`group_four_ideas.md`](plan/cards/group_four_ideas.md)
-
-- [x] **T128** The town seen from inside
-- [x] **T131** Bones with their own arms
-- [x] **T130** Press Gang: the crew turn the dead
-- [x] **T129a** The trade road and who walks it
-- [x] **T129b** The barracks and its yard
-- [x] **T129c** Leave to enter
-
-### The power aura (owner request, 2026-12-18)
-
-- [x] **T159** The power aura: a rim of the power colour on the hero
-- [x] **T160** The power trails: burnt steps, crimson lightning, brine and salt
-
-### The bug hunt's fixes (owner, 2026-12-22: Gate 17 waits, other cards first)
-
-Shared rules: [`group_bug_hunt.md`](plan/cards/group_bug_hunt.md)
-
-- [x] **T169** Continue, doors and salts
-- [x] **T170** Loot, quests and fights that keep their word
-- [x] **T171** Houses you can't walk through
-- [ ] **GATE 17** the owner plays the heights and the coast, the river valley, the mill, the four ideas and the power aura
+- [ ] **T187** Trees off their discs, litter and mounds
+- [ ] **T188** Ground edges and shadows
+- [ ] **T189** The town's seams
+- [ ] **T190** The empty ground
+- [ ] **T191** The dungeons' seams
+- [ ] **GATE 19** the owner plays v0.1 from a new save after the seams pass

@@ -34,7 +34,7 @@ func dps(mt: Dictionary, arm: Dictionary, elite: float) -> float:
 	for d in range(int(mt["dmg"][0]), int(mt["dmg"][1]) + 1):
 		sum += round(d * elite * float(arm.get("dmg", 1.0)))
 		n += 1
-	return sum / n / (float(mt["attack"]) * float(arm.get("attack", 1.0)) + float(arm.get("tell", mt.get("tell", Types.TELL["time"]))))
+	return sum / n / (float(mt["attack"]) * float(arm.get("attack", 1.0)) + float(arm.get("tell", mt.get("tell", Types.TELL["time"]))) + float(Types.TELL["longer"]))
 
 
 func packed(kind: String, set_id: String, clips: Array) -> void:

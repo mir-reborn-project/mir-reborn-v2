@@ -4,12 +4,14 @@ const VERSION := "v0.0.1"
 const DEV_MENU := true   # the phone dev menu (dev_menu.gd); false hides its button
 const TILE_W := 96
 const TILE_H := 64
-const STEP_TIME := 0.18
+const STEP_TIME := 0.28       # s a tile, about 13 km/h: a jog in his gear (owner, 2026-12-23; 0.18 was a sprint). A diagonal takes 1.41x: one speed every way
 const WALL_H := 44.0
 
 const GROUND_DROP := 4.0
 const IDLE_FPS := 12.0
 const RUN_FPS := 30.0
+const TURN_TIME := 0.033      # s each facing between shows as he turns: an about-turn takes 0.1 s
+const HERO_RUN_FPS := 22.0    # his clip has a runner's stride (its feet fit 30 at 7.4 m/s): slower would be slow motion, faster skates
 const ATTACK_FPS := 30.0
 const DEATH_FPS := 20.0
 const APPEAR_FPS := 24.0
@@ -89,7 +91,8 @@ const WILD_FLY := 5.0
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 const SENTRY_RANGE := 5     # tiles within which sentries strike monsters
 const SENTRY_COOLDOWN := 0.9
-const THRALL_SPEED := 4.5   # tiles a second
+const THRALL_SPEED := 2.9   # tiles a second: the Captain and his crew trail the hero (T139b), 0.8 of his jog
+const THRALL_RUN_FPS := 19.0
 const TURNED_TINT := Color(0.55, 0.68, 0.52)   # T130: the turned dead, drained grey-green
 const TURNED_BAR := Color(0.45, 0.8, 0.72)     # T130: their HP bar and name (turned_bar: the Dev menu's)
 var turned_bar := TURNED_BAR
@@ -493,6 +496,8 @@ var target := Vector2i.ZERO:   # T169: setting it chooses, so a door he then sta
 		door_shut = Vector2i(-1, -1)
 var door_shut := Vector2i(-1, -1)   # T169: the tile he stopped on without choosing it: its door leaves him be
 var moving := false
+var shown := "180"      # the facing the hero is drawn in (turn_shown)
+var turn_t := 0.0
 var step_tw: Tween = null   # T152: the step's tween (start_step), so halt_hero can stop it
 var slide_tw: Tween = null  # T169: a rush's or a blink's
 var draw_grid := Vector2.ZERO
@@ -1194,6 +1199,7 @@ func load_map(id: String, at) -> void:
 	stop_step()           # T169: a salt read on the run
 	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
 	world.load_map(id, at)
+	load_turns()
 	crew.follow(kept)
 
 
@@ -1376,7 +1382,7 @@ func update_npcs(delta: float) -> void:
 				fps = ATTACK_FPS * float(arms_of(n).get("swing", 1.0))
 				loop = false
 			elif a == "Run":
-				fps = RUN_FPS
+				fps = RUN_FPS if n["kind"] == "turned" else THRALL_RUN_FPS
 			elif a == "Leap":      # T156: T155's 8 frames over the leap's time, once
 				fps = 8.0 / Crew.LEAP_TIME
 				loop = false
@@ -1715,7 +1721,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 				var pace := THRALL_SPEED
 				if n.has("mtype"):
 					pace = 1.0 / (float(MonsterTypes.TYPES[n["mtype"]]["move"]) * float(talents.Data.find("press_gang")["step"]))
-				n["speed"] = pace * Vector2(next - pos).length()
+				n["speed"] = pace
 				n["pos"] = next
 			else:
 				path.clear()
@@ -1926,7 +1932,7 @@ func start_step(step: Vector2i) -> void:
 	moving = true
 	var tw := create_tween()
 	step_tw = tw
-	tw.tween_property(self, "draw_grid", Vector2(player), STEP_TIME)
+	tw.tween_property(self, "draw_grid", Vector2(player), STEP_TIME * Vector2(step).length())
 	tw.finished.connect(func(): moving = false)
 
 
@@ -2500,8 +2506,11 @@ func rebuild_ability_row() -> void:
 
 
 func refresh_hero_look() -> void:
+	var was := hero_body_set + hero_weapon_set
 	hero_body_set = HeroLook.body_set(inv)
 	hero_weapon_set = HeroLook.weapon_set(inv)
+	if hero_body_set + hero_weapon_set != was:
+		load_turns()
 
 
 func hero_rest_tint() -> Color:
@@ -2578,6 +2587,37 @@ func respawn_hero() -> void:
 	anim_time = 0.0
 
 
+# The facing he is drawn in (owner, 2026-12-23: "put the sweep in"): running or standing he swings round to `facing`
+# through the ones between, his legs keeping their stride. Only the picture: the step and the tap already go the new way,
+# and a blow, a cast or a fall faces its way at once.
+func turn_shown(delta: float) -> String:
+	turn_t = maxf(0.0, turn_t - delta)
+	if anim != "Run" and anim != "Idle":
+		shown = facing
+		turn_t = 0.0
+	elif shown != facing and turn_t <= 0.0:
+		var gap := wrapi(int(facing) - int(shown), -180, 180)
+		if absi(gap) <= 45:
+			shown = facing
+		else:
+			var way := signi(gap)
+			if absi(gap) == 180:
+				way = 1 if int(shown) < 180 else -1   # an about-turn goes by the viewer's side, where his face shows
+			shown = "%03d" % posmod(int(shown) + 45 * way, 360)
+			turn_t = TURN_TIME
+	return shown
+
+
+# A sheet loads the first time it shows, and a turn shows up to four in 0.1 s: his standing and running ones load with the
+# map and with a change of gear, not in the middle of a turn.
+func load_turns() -> void:
+	for set_id: String in [hero_body_set, hero_weapon_set]:
+		if set_id != "":
+			for k in 8:
+				get_tex(set_id, "Run", "%03d" % (k * 45))
+				get_tex(set_id, "Idle", "%03d" % (k * 45))
+
+
 func update_hero(delta: float) -> void:
 	since_hit += delta
 	abilities.tick(delta)
@@ -2637,7 +2677,7 @@ func update_hero(delta: float) -> void:
 			spin_from = ""
 	var fps := IDLE_FPS
 	if anim == "Run":
-		fps = RUN_FPS
+		fps = HERO_RUN_FPS
 	elif anim == "Attack":
 		fps = ATTACK_FPS
 	elif anim == "Death":
@@ -2647,9 +2687,10 @@ func update_hero(delta: float) -> void:
 	elif anim == "Hit":
 		fps = HIT_FPS
 	var loop := anim == "Idle" or anim == "Run"
-	var prog := show_frame(hero, hero_body_set, anim, facing, anim_time, fps, loop)
+	var seen := turn_shown(delta)
+	var prog := show_frame(hero, hero_body_set, anim, seen, anim_time, fps, loop)
 	if hero_weapon_set != "" and hero.visible:
-		show_frame(hero_weapon, hero_weapon_set, anim, facing, anim_time, fps, loop)
+		show_frame(hero_weapon, hero_weapon_set, anim, seen, anim_time, fps, loop)
 	else:
 		hero_weapon.visible = false
 	if anim == "Attack":
@@ -3063,6 +3104,8 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 	var T: Dictionary = MonsterTypes.TELL
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var time := float(arms_of(m)["tell"]) if arms_of(m).has("tell") else float(mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))
+	m["swing"] = time / (time + float(T["longer"]))   # the clip slows with it, so the blow still lands at the wind-up's end
+	time += float(T["longer"])
 	m["tell_t"] = time
 	m["biting"] = true
 	m["bite_done"] = true   # the animation plays from the wind-up; the bite comes at its end
@@ -3298,8 +3341,8 @@ func update_monsters(delta: float) -> void:
 					var s: Vector2i = path[1] - pos
 					m["face"] = dir_name(s)
 					m["pos"] = path[1]
-					# Diagonal steps are ~1.41 tiles; scale speed so every step takes the same time
-					m["speed"] = Vector2(s).length() / mv
+					m["speed"] = 1.0 / mv
+					m["move_t"] = mv * Vector2(s).length()   # a diagonal is 1.41 tiles and takes as much longer, as the hero's does
 		update_monster_anim(m, delta)
 	for i in range(monsters.size() - 1, -1, -1):
 		if monsters[i]["remove"]:
@@ -3361,6 +3404,7 @@ func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 	m["cast"] = null
 	m["biting"] = true
 	m["bite_done"] = true  # play the attack animation without an extra bite
+	m["swing"] = 1.0
 	m["anim_t"] = 0.0
 	var tiles: Array[Vector2i] = c["tiles"]
 	flashes.append({"tiles": tiles, "age": 0.0})
@@ -3398,7 +3442,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	elif m["biting"]:
 		a = "Attack"
 		loop = false
-		fps = ATTACK_FPS * float(arms_of(m).get("swing", 1.0))
+		fps = ATTACK_FPS * float(arms_of(m).get("swing", 1.0)) * float(m.get("swing", 1.0))
 	elif (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05:
 		a = "Run"
 		fps = RUN_FPS

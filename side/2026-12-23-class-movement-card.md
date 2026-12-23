@@ -1,0 +1,1 @@
+| 2026-12-23 | Planning request: a card for each class's own movement (T193) | DONE | ~8; ≥24.2M tokens (0.5M new), 105 steps, Opus | docs only, no run | The owner: the run is "a little wooden" but fine for now; T193 (side, after GATE 18) investigates better motion, a movement style, a build and more detail for each class, and takes over the loping jog. |

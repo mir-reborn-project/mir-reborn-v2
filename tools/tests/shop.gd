@@ -118,5 +118,55 @@ func _process(delta: float) -> bool:
 			if not g.shop_ui.visible:
 				print("%.1f panel closed after walking away (hero at %s)" % [t, g.player])
 				check(true, "panel closes when the hero walks off")
+				t182()
 				finish()
 	return false
+
+
+# T182: a figure with no greeting clip stays on screen; a tap lets go of the last; a tile gives up its oldest item first.
+func t182() -> void:
+	g.god_mode = true
+	g.load_map("saltmere", "S")
+	var seen := 0
+	var gone: Array = []
+	for kind: String in ["questgiver", "trainer_sellsword", "trainer_ashcaller", "trainer_saltbinder", "merchant"]:
+		var there: Array = g.npcs.filter(func(n): return n["kind"] == kind)
+		var n: Dictionary
+		if there.is_empty():
+			g.spawn_npc(kind, g.markers["S"] + Vector2i(seen + 2, 0), RandomNumberGenerator.new())
+			n = g.npcs.back()
+		else:
+			n = there[0]
+		seen += 1
+		g.player = n["pos"] + Vector2i(-1, 1)
+		g.draw_grid = Vector2(g.player)
+		if kind == "questgiver":
+			g.talk_to_giver(n)
+		elif kind == "merchant":
+			g.open_shop(n)
+			check(n["greet"], "T182 2.9: the merchant still beckons")
+		else:
+			g.open_trainer(n)
+		g.update_npcs(0.1)
+		if not (n["spr"] as Sprite2D).visible:
+			gone.append(kind)
+	check(gone.is_empty(), "T182 2.9: greeted, nobody vanishes (%s)" % [gone])
+	var giver: Dictionary = g.npcs.filter(func(n): return n["kind"] == "questgiver")[0]
+	var odric: Dictionary = g.npcs.filter(func(n): return n["kind"] == "merchant")[0]
+	g.tap_world(g.grid_to_screen(giver["draw"]) + Vector2(0, -45))
+	g.tap_world(g.grid_to_screen(odric["draw"]) + Vector2(0, -45))
+	check(g.quest_with == null and g.trade_with != null, "T182 3.6: tapping Odric lets go of Warden Hale")
+	g.trade_with = null
+	var inv = g.inv
+	inv.clear_bag()
+	for i in g.Inventory.BAG_SIZE - 1:
+		inv.add("bronze_blade")
+	var tile: Vector2i = g.player
+	g.ground_items.clear()
+	g.ground_items.append({"tile": tile, "id": "ashwood_sabre", "gold": 0, "age": 0.0})
+	g.ground_items.append({"tile": tile, "id": "bronze_blade", "gold": 0, "age": 0.0})    # dropped after it
+	g.pick_up_at(tile, true)
+	check("ashwood_sabre" in inv.bag, "T182 3.9: the oldest item on the tile is picked up first (%s)" % inv.bag.back())
+	g.ground_items.clear()
+	inv.clear_bag()
+	inv.save()

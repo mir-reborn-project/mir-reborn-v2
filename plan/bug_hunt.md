@@ -120,7 +120,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (stop the step when a map loads, when the boat lands and when he rushes).
 - **On your phone:** as the steps say, with one Homeward Salt.
 
-### 1.10 The Captain and his sailors can wall you in after a door. Severity 3
+### 1.10 The Captain and his sailors can wall you in after a door. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `crew.gd:234-252`, `crew.gd:72-84`, `main.gd:1603-1686` (they move only when more than 2 tiles from you).
 - **Steps:** as a Saltbinder with the Captain up, walk out of Saltcooper's Cottage; or into the inn with sailors up too.
@@ -233,7 +233,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small for the names; which young she calls (Hollow Pups exist) is your choice.
 - **On your phone:** Go → "Hollow Deep boss", God mode, stand near her for 5 seconds.
 
-### 2.9 Warden Hale, Tolvar and the trainers vanish for a second when you talk to them. Severity 3
+### 2.9 Warden Hale, Tolvar and the trainers vanish for a second when you talk to them. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `main.gd:1371-1374`, `main.gd:582-587`.
 - **Steps:** tap Warden Hale from his left. Or tap a trainer of another class.
@@ -254,7 +254,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (choose the places after the rocks are laid).
 - **On your phone:** Go → "→ cottage_west", walk west out of the gate, then south-west.
 
-### 2.11 The Captain stays behind, his time stopped, when you are more than 20 tiles away. Severity 3
+### 2.11 The Captain stays behind, his time stopped, when you are more than 20 tiles away. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `main.gd:1306-1307`; `boat.gd:115-121`; `main.gd:2683-2693`.
 - **Steps:** as a Saltbinder with the Captain up, row to the island, or read a Drifting Salt, or outrun him for about 17 s.
@@ -265,7 +265,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small.
 - **On your phone:** "Build: Drowned Lord", raise him on the quay, row to the island.
 
-### 2.12 Long Binding's endless Captain stays after a talent Reset. Severity 3, in your favour
+### 2.12 Long Binding's endless Captain stays after a talent Reset. Severity 3, in your favour. Fixed 2026-12-23, T182
 
 - **Where:** `crew.gd:91`, `talents.gd:75-77`, `main.gd:816-817`.
 - **Steps:** with Long Binding, raise the Captain, reset the talents, spend the points on the other half of the fork.
@@ -337,7 +337,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (show one banner after the other; with 3.3's).
 - **On your phone:** Go → "Tolvar", accept, Go → "Hollow Deep start": only the place's name shows.
 
-### 3.6 Tap a quest giver, then Odric or a trainer: the shop opens and the hero walks off to the quest giver. Severity 3
+### 3.6 Tap a quest giver, then Odric or a trainer: the shop opens and the hero walks off to the quest giver. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `main.gd:1817-1838` (`tap_world` lets go of the others, not of the quest giver), `main.gd:2006-2013`.
 - **Steps:** tap Tolvar or Warden Hale and, while the hero walks, tap Odric.
@@ -347,7 +347,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (one line).
 - **On your phone:** Go → "Saltmere start", tap Tolvar, then Odric.
 
-### 3.7 Marsh Rot's green cloud stays in the world for good. Severity 3
+### 3.7 Marsh Rot's green cloud stays in the world for good. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `fx.gd:1592-1609`; `world.gd:387-450` clears the monsters, not the cloud.
 - **Steps:** as a Saltbinder with Marsh Rot, charm a foe by a stair and take the stair within 4 seconds. Or die just after a charm.
@@ -357,7 +357,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small.
 - **On your phone:** "Build: Blight", Go → "Warrens start", spawn a foe, charm it, at once Go → "Floor: Deep Runs", then back.
 
-### 3.8 Some panels open on top of each other. Severity 3
+### 3.8 Some panels open on top of each other. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `main.gd:972-1006` (Talents, Map, Bag), `main.gd:1988-1998` (the boat), `main.gd:1027-1072` and `1104-1113` (shop, trainer, quest).
 - **Steps:** (a) tap the boatman, and at his offer tap BAG: the offer lies over the bag's worn items until "Not now". (b) Tap SALTS, tap a
@@ -368,7 +368,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (one "close them all" for every panel).
 - **On your phone:** (b) works anywhere with one salt.
 
-### 3.9 With a full bag, junk dropped to make room is picked straight back up. Severity 3
+### 3.9 With a full bag, junk dropped to make room is picked straight back up. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `main.gd:2778-2798` (newest first), `main.gd:967-969`.
 - **Steps:** with a full bag stand on an item, drop some junk there, step off and back on.
@@ -378,7 +378,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (oldest first).
 - **On your phone:** fill the bag at Odric, then follow the steps on any gear a monster drops.
 
-### 3.10 The bag's Equip button is lit for a stone and does nothing. Severity 3
+### 3.10 The bag's Equip button is lit for a stone and does nothing. Severity 3. Fixed 2026-12-23, T182
 
 - **Where:** `inventory_ui.gd:178-180`, `inventory.gd:274-276`.
 - **Steps:** tap a stone in the bag, tap Equip.

@@ -1603,6 +1603,7 @@ func tick(delta: float) -> void:
 			if buffs[kind]["drop_t"] <= 0.0:
 				buffs[kind]["drop_t"] = 0.09
 				brine_drop(b["over"], b["water"])
+	var here := {}    # T182: a cloud whose foe is gone (a new map, a sector put aside) goes with it
 	for m: Dictionary in game.monsters:   # Marsh Rot: green rot drifting on the foe
 		var key: int = (m["spr"] as Object).get_instance_id()
 		var on: bool = m["alive"] and game.has_dot(m, "rot")   # T123: rot is in m["dots"]
@@ -1621,6 +1622,11 @@ func tick(delta: float) -> void:
 				(e.get_child(0) as CPUParticles2D).emitting = false
 				later(1.7, e.queue_free)
 				rot_fx.erase(key)
+		here[key] = true
+	for key: int in rot_fx.keys():
+		if not here.has(key):
+			(rot_fx[key] as Node2D).queue_free()
+			rot_fx.erase(key)
 
 
 # One drop of brine on the spiral up the body: round and up from the feet, shrinking as it rises, dimmer on the

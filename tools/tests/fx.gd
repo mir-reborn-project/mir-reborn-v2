@@ -307,6 +307,17 @@ func _process(delta: float) -> bool:
 		return false
 	var left: int = g.fx.glow.get_child_count() + g.fx.ground.get_child_count()
 	check(left <= 2, "effects clear away (%d left)" % left)
+	# T182 3.7: Marsh Rot's cloud goes with a map that takes its foe away
+	g.load_map("warrens", "S")
+	var rotten: Dictionary = g.spawn_monster("fox", g.player + Vector2i(2, 0))
+	g.add_dot(rotten, "rot", 10.0, 4.0)
+	g.fx.tick(0.02)
+	var clouds: Array = g.fx.rot_fx.values()
+	check(clouds.size() == 1, "Marsh Rot's cloud is up (%d)" % clouds.size())
+	g.load_map("warrens_2", "<")
+	g.fx.tick(0.02)
+	check(g.fx.rot_fx.is_empty() and clouds.all(func(c): return not is_instance_valid(c) or c.is_queued_for_deletion()),
+		"T182 3.7: the cloud goes with a new map (%d left)" % g.fx.rot_fx.size())
 	var dir := OS.get_environment("SHOT_DIR")
 	if not dir.is_empty() and not shots.is_empty():
 		var w: int = shots[0][1].get_width() / 2

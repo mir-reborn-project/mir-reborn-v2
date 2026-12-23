@@ -114,3 +114,7 @@ here, not to CLAUDE.md.
 - T181: `data/skills.gd` `"no_mark"` (Cinder Step; `skills.markable`, no Mark button); its reach is `skills.step_reach()`
   (4/5/6, and in `skills.text_of`); Bitter Mark's salt runs on `m["salt_t"]` (Lingering Salt), the +20% on `mark_t`; a
   saved hero's class and body are locked on the start screen. A floor's dead wait while the hero is within 8 of home.
+
+- T182: the crew never stand on a portal's tile (`crew.may_stand`, `path_round`), change places with a hero only they shut in
+  (`crew.way_through`/`give_way`; `path_to(.., true)` walks through them), never sleep (left beyond `AI_SLEEP` they rise beside
+  him), and a talent Reset caps Long Binding's Captain at his 40 s (`crew.on_talents`).

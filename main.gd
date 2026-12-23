@@ -655,14 +655,14 @@ func tile_free(t: Vector2i) -> bool:
 
 
 # A* path that treats other actors as obstacles (except the two ends).
-func path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+func path_to(from: Vector2i, to: Vector2i, through_crew := false) -> Array[Vector2i]:
 	var blocked: Array[Vector2i] = []
 	var occupied: Array[Vector2i] = [player]
 	for m: Dictionary in monsters:
 		if m["alive"] and cheb(m["pos"] - from) < 30:
 			occupied.append(m["pos"])
 	for n: Dictionary in npcs:
-		if cheb(n["pos"] - from) < 30:
+		if cheb(n["pos"] - from) < 30 and not (through_crew and n["kind"] in Crew.KINDS):
 			occupied.append(n["pos"])
 	for p in occupied:
 		if p != from and p != to and not astar.is_point_solid(p):
@@ -831,6 +831,7 @@ func _ready() -> void:
 	quests.load_save()
 	talents.class_of = func() -> String: return inv.hero_class
 	skills.class_of = func() -> String: return inv.hero_class
+	talents.changed.connect(crew.on_talents)
 	skills.in_combat = stones.in_combat   # T124: stones are set out of combat
 	skills.load_save()
 	talents.skills = skills
@@ -1000,39 +1001,40 @@ func build_ui() -> void:
 		last_pickup_tile = player)
 
 
-func toggle_talents() -> void:
-	map_view.visible = false
-	var was: bool = talent_ui.visible
+# T182: every panel calls this as it opens, so none lies on another.
+func close_panels() -> void:
 	bag_ui.visible = false
+	talent_ui.close()
+	map_view.visible = false
 	shop_ui.visible = false
-	train_ui.visible = false
+	train_ui.close()
 	quest_ui.close()
-	if was:
-		talent_ui.close()
-	else:
+	boat.close()
+	hud.salt_panel.visible = false
+	hud.tip.dismiss()
+
+
+func toggle_talents() -> void:
+	var was: bool = talent_ui.visible
+	close_panels()
+	if not was:
 		talent_ui.open()
 
 
 func toggle_map() -> void:
-	map_view.visible = not map_view.visible
-	if map_view.visible:
-		bag_ui.visible = false
-		talent_ui.close()
-		shop_ui.visible = false
-		train_ui.visible = false
-		quest_ui.close()
+	var was: bool = map_view.visible
+	close_panels()
+	if not was:
+		map_view.visible = true
 		map_view.configure()
 		map_view.queue_redraw()
 
 
 func toggle_bag() -> void:
-	map_view.visible = false
-	talent_ui.close()
-	bag_ui.visible = not bag_ui.visible
-	shop_ui.visible = false
-	train_ui.visible = false
-	quest_ui.close()
-	if bag_ui.visible:
+	var was: bool = bag_ui.visible
+	close_panels()
+	if not was:
+		bag_ui.visible = true
 		bag_ui.refresh()
 
 
@@ -1058,16 +1060,13 @@ func train_npc_at(p: Vector2):
 func open_trainer(n: Dictionary) -> void:
 	var d: Vector2i = n["pos"] - player
 	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	n["greet"] = true
+	n["greet"] = beckons(n)
 	n["anim_t"] = 0.0
 	var teaches: String = NPC_TYPES[n["kind"]]["train"]
 	if teaches != inv.hero_class:
 		show_banner("%s: \"%s\"" % [n["name"], skills.Data.REFUSE[teaches]], true)
 		return
-	bag_ui.visible = false
-	talent_ui.close()
-	quest_ui.close()
-	shop_ui.visible = false
+	close_panels()
 	train_ui.open(n["name"])
 
 
@@ -1089,16 +1088,18 @@ func quest_npc_at(p: Vector2):
 	return null
 
 
+# T182: only a figure with the greeting clip plays it (a guard's "Attack" is a blow: "beckons": false).
+func beckons(n: Dictionary) -> bool:
+	return NPC_TYPES[n["kind"]].get("beckons", true) and sprite_meta(n["set"], "Attack", n["face"]) != null
+
+
 # Talking to the quest-giver: opens the conversation window (quest_ui.gd).
 func talk_to_giver(n: Dictionary) -> void:
 	var d: Vector2i = n["pos"] - player
 	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	n["greet"] = NPC_TYPES[n["kind"]].get("beckons", true)
+	n["greet"] = beckons(n)
 	n["anim_t"] = 0.0
-	bag_ui.visible = false
-	talent_ui.close()
-	shop_ui.visible = false
-	train_ui.visible = false
+	close_panels()
 	quest_ui.open(NPC_TYPES[n["kind"]]["quest"])
 
 
@@ -1138,12 +1139,9 @@ func quest_event(kind: String, target: String) -> void:
 func open_shop(n: Dictionary) -> void:
 	var d: Vector2i = n["pos"] - player
 	facing = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	n["greet"] = true
+	n["greet"] = beckons(n)
 	n["anim_t"] = 0.0
-	bag_ui.visible = false
-	talent_ui.close()
-	quest_ui.close()
-	train_ui.visible = false
+	close_panels()
 	shop_ui.open(n["name"])
 
 
@@ -1339,7 +1337,7 @@ func update_npcs(delta: float) -> void:
 	crew.tick(delta)
 	for n: Dictionary in npcs:
 		var pos: Vector2i = n["pos"]
-		if cheb(pos - player) > AI_SLEEP:
+		if cheb(pos - player) > AI_SLEEP and not n["kind"] in Crew.KINDS:   # T182: the crew never sleeps
 			continue
 		var nt: Dictionary = NPC_TYPES[n["kind"]]
 		n["draw"] = (n["draw"] as Vector2).move_toward(Vector2(pos), delta * float(n["speed"]))
@@ -1665,6 +1663,10 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 			n["face"] = dir_name(Vector2i(signi(dv.x), signi(dv.y)))
 			return "Attack"
 	var path: Array = n["path"]
+	if arrived and path.is_empty() and crew.is_door(pos):   # T182: he gave way onto a door's tile: off it again
+		var off: Vector2i = crew.free_tile_near(pos, 1)
+		if off != pos:
+			path.append(off)
 	var cap = crew.captain() if n["kind"] == "turned" else null
 	var leash := int(talents.Data.find("press_gang")["leash"])
 	if arrived:
@@ -1693,11 +1695,11 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 				for dy in range(-1, 2):
 					for dx in range(-1, 2):
 						var t := anchor + Vector2i(dx, dy)
-						if (dx != 0 or dy != 0) and tile_free(t) and cheb(t - pos) < bd:
+						if (dx != 0 or dy != 0) and crew.may_stand(t) and cheb(t - pos) < bd:
 							bd = cheb(t - pos)
 							goal = t
 				if goal != anchor:
-					var p := path_to(pos, goal)
+					var p: Array[Vector2i] = crew.path_round(pos, goal)
 					if p.size() >= 2 and p.size() <= 40:
 						path.assign(p.slice(1))
 					elif cheb(player - pos) > 12:
@@ -1707,7 +1709,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 			var next: Vector2i = path[0]
 			# T130: a turned one never steps past its leash, and walks at half the monster's pace
 			var strays: bool = cap != null and cheb(next - cap["pos"]) > leash and cheb(next - cap["pos"]) >= cheb(pos - cap["pos"])
-			if tile_free(next) and not strays:
+			if crew.may_stand(next) and not strays:
 				path.remove_at(0)
 				n["face"] = dir_name(next - pos)
 				var pace := THRALL_SPEED
@@ -1841,11 +1843,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			minimap.visible = not minimap.visible
 			return
 		if event.keycode == KEY_ESCAPE:
-			shop_ui.visible = false
-			train_ui.visible = false
-			quest_ui.close()
-			bag_ui.visible = false
-			talent_ui.close()
+			close_panels()
 			return
 	if event is InputEventMouseButton and event.pressed and not hero_dead:
 		tap_world(get_global_mouse_position())
@@ -1855,11 +1853,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func tap_world(p: Vector2) -> void:
 	attack_target = null
 	chat_with = null
+	trade_with = null    # T182: a tap lets go of everyone tapped before
 	train_with = null
+	quest_with = null
 	ferry_with = ferry_npc_at(p)
 	if ferry_with != null:
-		trade_with = null
-		quest_with = null
 		target = ferry_with["pos"]
 		return
 	trade_with = shop_npc_at(p)
@@ -1979,9 +1977,19 @@ func portal_at(at: Vector2) -> Vector2i:
 		var box := Rect2(foot + Vector2(-TILE_W * 0.5, -world.DOOR_H), Vector2(TILE_W, world.DOOR_H + TILE_H * 0.25))
 		if not is_solid(t + Vector2i(0, -1)):
 			box = Rect2(foot + Vector2(-TILE_W * 0.25, -TILE_H * 0.5), Vector2(TILE_W * 0.5, TILE_H * 0.75))
-		if box.has_point(at):
+		if box.has_point(at) or (p.has("over") and on_structure(p["over"], at)):
 			return t
 	return Vector2i(-1, -1)
+
+
+# T182: whether the world point `at` is on the picture of the structure standing on the tiles `rect`.
+func on_structure(rect: Rect2i, at: Vector2) -> bool:
+	for b: Dictionary in buildings:
+		if b["rect"] == rect:
+			for s: Sprite2D in b["slices"]:
+				if Rect2(s.position + s.offset * s.scale, s.region_rect.size * s.scale).has_point(at):
+					return true
+	return false
 
 
 func check_portal() -> void:
@@ -2039,7 +2047,7 @@ func _hero_action() -> void:
 			return
 		target = tw["pos"]
 		var route := path_to(player, target)
-		if route.size() < 2 or not tile_free(route[1]):
+		if (route.size() < 2 or not tile_free(route[1])) and crew.way_through(target, route) == player:
 			trade_with = null      # can't get there
 			stand_here()
 			return
@@ -2052,7 +2060,7 @@ func _hero_action() -> void:
 			return
 		target = trw["pos"]
 		var troute := path_to(player, target)
-		if troute.size() < 2 or not tile_free(troute[1]):
+		if (troute.size() < 2 or not tile_free(troute[1])) and crew.way_through(target, troute) == player:
 			train_with = null
 			stand_here()
 			return
@@ -2063,14 +2071,11 @@ func _hero_action() -> void:
 			stand_here()
 			var fd: Vector2i = fw["pos"] - player
 			facing = dir_name(Vector2i(signi(fd.x), signi(fd.y)))
-			shop_ui.visible = false
-			train_ui.visible = false
-			quest_ui.close()
 			boat.open(fw)
 			return
 		target = fw["pos"]
 		var froute := path_to(player, target)
-		if froute.size() < 2 or not tile_free(froute[1]):
+		if (froute.size() < 2 or not tile_free(froute[1])) and crew.way_through(target, froute) == player:
 			ferry_with = null
 			stand_here()
 			return
@@ -2083,7 +2088,7 @@ func _hero_action() -> void:
 			return
 		target = qw["pos"]
 		var qroute := path_to(player, target)
-		if qroute.size() < 2 or not tile_free(qroute[1]):
+		if (qroute.size() < 2 or not tile_free(qroute[1])) and crew.way_through(target, qroute) == player:
 			quest_with = null
 			stand_here()
 			return
@@ -2095,7 +2100,11 @@ func _hero_action() -> void:
 		check_portal()
 		return
 	var path := path_to(player, target)
-	if path.size() >= 2 and tile_free(path[1]):
+	var past: Vector2i = crew.way_through(target, path)   # T182: only his own crew in the way: they change places
+	if past != player:
+		crew.give_way(past)
+		start_step(past - player)
+	elif path.size() >= 2 and tile_free(path[1]):
 		start_step(path[1] - player)
 	elif path.size() < 2 and attack_target == null:
 		target = player   # as near as he can get to what was tapped: a stair's arch is rock, its tile the nearest to it
@@ -2908,15 +2917,18 @@ func item_icon(id: String) -> Texture2D:
 func pick_up_at(t: Vector2i, everything: bool) -> void:
 	var shown := 0
 	var above := grid_to_screen(Vector2(t)) + Vector2(0, -140)
-	for i in range(ground_items.size() - 1, -1, -1):
+	var i := 0
+	while i < ground_items.size():     # T182: oldest first, so what was just dropped to make room stays down
 		var gi: Dictionary = ground_items[i]
 		if gi["tile"] != t:
+			i += 1
 			continue
 		if gi["id"] == "gold":
 			inv.add_gold(gi["gold"])
 			sound.play("coins")
 			add_floater(above + Vector2(0, -26 * shown), "+%d gold" % gi["gold"], Color(1.0, 0.82, 0.35))
 		elif not everything:
+			i += 1
 			continue
 		elif inv.add(gi["id"]):
 			sound.play("pickup")
@@ -2927,6 +2939,7 @@ func pick_up_at(t: Vector2i, everything: bool) -> void:
 		else:
 			add_floater(above + Vector2(0, -26 * shown), "Bag full", Color(1.0, 0.5, 0.4))
 			shown += 1
+			i += 1
 			continue
 		ground_items.remove_at(i)
 		shown += 1

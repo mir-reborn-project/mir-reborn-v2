@@ -280,6 +280,7 @@ static func build(id: String) -> Dictionary:
 		def["props"]["b"] = "barrel"
 		def["structures"]["Z"] = "lhstair"
 		def["free_standing"] = ["lhstair"]     # the stair fades only where it is over the hero (world.gd build_structure)
-		def["portals"]["U"] = {"to": "lighthouse_top", "at": "S", "label": "The light room", "color": Color(1.0, 0.8, 0.45)}
+		def["portals"]["U"] = {"to": "lighthouse_top", "at": "S", "label": "The light room", "color": Color(1.0, 0.8, 0.45),
+			"over": Rect2i(2, 2, 3, 3)}    # T182: a tap on the stair's picture climbs it
 	def.merge(glow(e["kind"], w, d, door_x + 1), true)
 	return def

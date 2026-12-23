@@ -24,8 +24,8 @@ and the mechanical steps became a script):
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
 - **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Look at
-  its picture first (`tools/mockups/t172_draft.png`, or walk it in the web build): **is it clear which land is high?** The square blocks
-  still mark the steps until T174 lays rock there. If a step or a river is in the wrong place, say so before T173 starts.
+  its picture first (`tools/mockups/t172_draft.png`, or walk it in the web build): **is it clear which land is high?** The steps are
+  drawn with the square grass-topped blocks, most of them in new places, until T174 lays rock there. If a step or a river is in the wrong place, say so before T173 starts.
 - **Model:** top model
 - **Paste this as the first message:**
 
@@ -36,16 +36,12 @@ and the mechanical steps became a script):
 
     > Read PLAN.md and do the side card T182 Small bugs in the town and the panels (the crew never wall you in, nobody vanishes when greeted, panels close each other, and the bag does what its buttons say). One task, then open a pull request and stop.
 
-  - T185, model top model:
-
-    > Read PLAN.md and do the side card T185 All his salt turquoise (the Saltbinder's other salt effects in the pale turquoise of his Catherine wheel). One task, then open a pull request and stop.
-
   - T186, model Sonnet:
 
     > Read PLAN.md and do the side card T186 How long v0.1 is (a bot plays from a new hero to both bosses dead with no Dev help and says how long each part takes). One task, then open a pull request and stop.
 
-- **Later:** T183 is already under way in a session of its own. T192 (falls and rapids, the pieces you ordered with T172) comes after T174, which
-  leaves the gaps they fill. T184 (the walkers' packs) waits for T183 and for two files only you can fetch. When you have
+- **Later:** T192 (falls and rapids, the pieces you ordered with T172) comes after T174, which
+  leaves the gaps they fill. T184 (the walkers' packs) waits for two files only you can fetch. When you have
   a computer or a browser that can: from quaternius.itch.io download `Universal Base Characters[Standard].zip` and
   `Modular Character Outfits - Fantasy[Standard].zip`, and attach both to a GitHub release named `art-sources`.
 
@@ -263,9 +259,9 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 
 - [x] **T181** Your three choices, and rules that keep their word
 - [ ] **T182** Small bugs in the town and the panels
-- [ ] **T183** A busier road, a softer town round the room
+- [x] **T183** A busier road, a softer town round the room
 - [ ] **T184** The walkers' packs and the sentry's walk
-- [ ] **T185** All his salt turquoise
+- [x] **T185** All his salt turquoise
 - [ ] **T186** How long v0.1 is
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 

@@ -110,3 +110,5 @@ here, not to CLAUDE.md.
   nicks; the fang's back serrated), `bronze_mat` (patina in patches, edges worn bright by the `edge` attribute)
   and `bone_mat` (Poly Haven has no bone scan: `lambis_shell`'s photo); the rusty blade and the sabre keep the old
   segments until they are re-rendered.
+
+- A clip made in code for the human rigs (`tools/lope.py`, the hero's loping jog, a draft of 2026-12-23, not in the game yet): `lope_action(rig)` adds the action `Lope_Loop` to the mannequin after `setup_scene`, so a set can name it as it names the library's. The back and arms are half the jog and half the walk; the legs are solved from foot paths whose planted foot moves back at the hero's speed at `FPS`: a change to `main.gd` `STEP_TIME` means a change to `SPEED` and a re-render. The library's Jog_Fwd_Loop is a sprint (7.3 m/s, 23 cm of bounce, 24 degrees of lean).

@@ -25,6 +25,7 @@ var elite_button: Button
 var palette_button: Button
 var god_button: Button
 var outside_button: Button   # T128
+var blur_button: Button      # T183
 var build_level := 15       # T125: the level Hero -> Build loads at (8 or 15)
 var build_level_button: Button
 var light_box: VBoxContainer
@@ -293,9 +294,19 @@ func cycle_palette() -> void:
 
 
 # T128: how strongly the town shows round a room (outside_view.gd).
+const OUTSIDE_STEPS := [0.1, 0.16, 0.22, 0.3, 0.4, 0.6]
 func cycle_outside() -> void:
-	g.outside.alpha = 0.2 if g.outside.alpha > 0.75 else snappedf(g.outside.alpha + 0.1, 0.1)
-	outside_button.text = "Outside %.1f" % g.outside.alpha
+	var k := 0
+	while k < OUTSIDE_STEPS.size() and OUTSIDE_STEPS[k] <= g.outside.alpha + 0.001:
+		k += 1
+	g.outside.alpha = OUTSIDE_STEPS[k % OUTSIDE_STEPS.size()]
+	outside_button.text = "Outside %.2f" % g.outside.alpha
+
+
+# T183: how blurred (halvings of the still).
+func cycle_blur() -> void:
+	g.outside.blur = (g.outside.blur + 1) % (g.outside.BLUR_MAX + 1)
+	blur_button.text = "Blur %d" % g.outside.blur
 
 
 func level_change(d: int) -> void:
@@ -348,7 +359,8 @@ func _build_lights() -> void:
 	grid.add_child(top)
 	for e: Array in [["Add light here", add_light], ["Add fire here", add_fire], ["Copy", copy_lights]]:
 		_cell(top, e[0], e[1])
-	outside_button = _cell(top, "Outside %.1f" % g.outside.alpha, cycle_outside)   # T128
+	outside_button = _cell(top, "Outside %.2f" % g.outside.alpha, cycle_outside)   # T128
+	blur_button = _cell(top, "Blur %d" % g.outside.blur, cycle_blur)   # T183
 	copy_text = TextEdit.new()
 	copy_text.editable = false
 	copy_text.custom_minimum_size = Vector2(0, 90)
@@ -494,7 +506,8 @@ func lights_text() -> String:
 	for f: Dictionary in ov["fires"]:
 		fs.append('{"at": Vector2(%s, %s), "lift": %d, "size": %s}' % [
 			str(snappedf(f["at"].x, 0.1)), str(snappedf(f["at"].y, 0.1)), int(f["lift"]), str(snappedf(float(f["size"]), 0.1))])
-	return '"lights": [%s],\n"fires": [%s],' % [", ".join(ls), ", ".join(fs)]
+	return '"lights": [%s],\n"fires": [%s],\n# outside_view.gd: OUTSIDE_ALPHA %.2f, OUTSIDE_BLUR %d' % [
+			", ".join(ls), ", ".join(fs), g.outside.alpha, g.outside.blur]
 
 
 func copy_lights() -> void:

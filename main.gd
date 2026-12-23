@@ -1458,6 +1458,8 @@ func update_npcs(delta: float) -> void:
 		if n.has("arms"):
 			show_arms(spr, n["arms"], nt["tint"], clip, n["face"], n["anim_t"], fps, loop)
 		var nudge: Vector2 = nt.get("nudge", Vector2.ZERO)
+		if n.has("road"):
+			nudge += n["road"]["side"]     # T183: each way its own side of the road
 		if nudge != Vector2.ZERO:
 			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
 		if n["greet"] and prog >= 1.0:

@@ -158,7 +158,7 @@ def ashcaller(f, lv, glow=True):
     if lv == 4:
         f.mantle(cloth((0.2, 0.13, 0.12), asset="caban"), z1=1.30, trim=tr, flare=0.06)
         f.hood(robe, trim=tr, peak=0.09, mantle=False, deep=0.06)
-        f.pauldron(metal((0.3, 0.24, 0.2), rust=0.1, pat="scroll", size=0.2, inlay=BRASS), size=1.35, lames=1, trim=tr, flange=0.10, lift=0.3, trim_r=0.006)
+        f.pauldron(metal((0.3, 0.24, 0.2), rust=0.1, pat="band", size=0.3, inlay=BRASS), size=1.35, lames=1, trim=tr, flange=0.10, lift=0.3, trim_r=0.006)
     if lv == 5:
         f.hair("wild", RED)
         f.mantle(rust, z1=1.28, trim=tr, flare=0.08)
@@ -221,10 +221,10 @@ def saltbinder(f, lv, glow=True):
         f.belt(leather((0.4, 0.33, 0.24)), h=0.03, ease=0.065)
         f.charms({3: (-62, -40, 34, 70), 4: (-80, -58, -34, 32, 55, 82), 5: (-95, -75, -52, -30, 30, 50, 74, 98)}[lv], [bone, shell, salt], ease=0.085, r=0.014 if lv < 5 else 0.018, L=0.17 if lv < 5 else 0.26)
     if lv == 3:
-        f.mantle(cloth((0.34, 0.36, 0.33), asset="caban"), z1=1.31, trim=leather((0.5, 0.42, 0.3)), flare=0.05)
+        f.mantle(cloth((0.34, 0.36, 0.33), asset="caban"), z1=1.31, trim=leather((0.5, 0.42, 0.3)), flare=0.05, over=True)
         f.charms((-60, -35, -12, 12, 35, 60), [bone, shell], z=1.33, L=0.05, ease=0.10, r=0.011, seed=4)
     if lv in (4, 5):
-        f.mantle(sea, z1=1.28, trim=tr, flare=0.07)
+        f.mantle(sea, z1=1.28, trim=tr, flare=0.07, over=True)
         f.pauldron(plain((0.62, 0.60, 0.55), rough=0.32, coat=0.3) if lv == 4 else plain((0.70, 0.74, 0.70), rough=0.25, coat=0.6), size=1.35 if lv == 4 else 2.0, lames=0, tiers=1 if lv == 4 else 2, trim=tr, ribs=14, ridge=0,
                    edge=lambda ph: 1 + 0.05 * abs(math.cos(ph * 7)), lift=0.2 if lv == 4 else 0.45, trim_r=0.005)
     if lv >= 3:
@@ -305,7 +305,7 @@ def finish(f, n):
     from gear_kit import ball, cloth, leather, metal, plain
     import numpy as np
     plate = {1: lambda: metal((0.27, 0.25, 0.24), rust=0.8, rough=0.6), 2: lambda: metal(STEEL, rust=0.12), 3: lambda: metal((0.44, 0.44, 0.45), rust=0.05),
-             4: lambda: metal((0.30, 0.30, 0.33), rust=0, pat="scroll", size=0.2, inlay=GOLD, grit=0.7), 5: lambda: metal(GOLD, rust=0, rough=0.3, pat="scroll", size=0.17, inlay=(0.95, 0.74, 0.36), grit=0.45)}[n]()
+             4: lambda: metal((0.30, 0.30, 0.33), rust=0, pat="band", size=0.32, inlay=GOLD, grit=0.8), 5: lambda: metal(GOLD, rust=0, rough=0.3, pat="scroll", size=0.17, inlay=(0.95, 0.74, 0.36), grit=0.45)}[n]()
     low = plate if n != 4 else metal((0.30, 0.30, 0.33), rust=0, grit=0.8)
     tr = {1: None, 2: metal((0.36, 0.36, 0.36), rust=0.1), 3: metal(BRONZE, rust=0.08, rough=0.38), 4: metal(GOLD, rust=0, rough=0.33, grit=0.5), 5: metal((0.90, 0.68, 0.32), rust=0, rough=0.26, grit=0.3)}[n]
     gem = {4: plain((0.45, 0.03, 0.04), rough=0.08, noise=0.1, coat=1.0), 5: plain((0.55, 0.02, 0.05), rough=0.05, noise=0, coat=1.0)}.get(n)
@@ -368,7 +368,7 @@ def colour(f, n):
     f.belt(leather(TAR), h=0.032, ease=0.046, buckle=metal(BRONZE, rust=0.1))
     for s in "lr":
         f.plate("arm" + s, 1.2, 1.92, plate if n > 1 else leather(BROWN), trim=tr, trim_r=0.004, off=0.018)
-    f.mantle(B, z1=1.37, trim=tr if n > 2 else None, ease=0.06, over=True)
+    f.mantle(B, z1=1.37, trim=tr if n > 2 else None, ease=0.045, over=True)
     f.cape(B, z1=0.3, spread=75, ease=0.045, trim=tr if n > 2 else None)
     f.sword(metal(STEEL, rust=0.1), L=0.82, w=0.056, guard=0.2, hilt=metal(BRONZE, rust=0.1))
 
@@ -432,7 +432,7 @@ def pieces(f, n):
         f.boots(leather(BROWN), top=1.6)
         f.belt(leather(TAR), ease=0.036, h=0.03)
     if n >= 2:                                                     # head: a brimmed iron hat
-        f.helm(iron, br, brim=(0.055, 0.028), neck=-0.03, brow=0.035)
+        f.helm(iron, br, brim=(0.055, 0.018), neck=-0.03, brow=0.058)
     if n >= 3:                                                     # shoulders, and a cloak
         f.pauldron(leather(BROWN), size=1.15, lames=2, trim=br, ridge=0.0)
         f.cape(cloth(SEA, asset="caban", wear=0.7), z1=0.32, spread=76)
@@ -506,9 +506,7 @@ for _i, _b in enumerate((BASE_M, BASE_F, BASE_M, BASE_F)):
 
 
 def you(f, hair, col, beard, mark):
-    from gear_kit import cloth, leather, metal, plain
-    from mathutils import Vector
-    import numpy as np
+    from gear_kit import cloth, leather, metal
     face(f, hair, col, beard)
     f.shirt(cloth(LINEN, wear=0.8), bag=0.008)
     f.trousers(cloth(SLATE, asset="caban"))
@@ -516,12 +514,11 @@ def you(f, hair, col, beard, mark):
     f.belt(leather(TAR), buckle=metal(IRON))
     if mark:
         rgb = {"scar": (0.62, 0.34, 0.29), "salt": (0.80, 0.82, 0.78), "ash": (0.10, 0.09, 0.09)}[mark]
-        L, R = f.eye_l, f.eye_r
-        lines = {"scar": [[R + [-0.014, 0, 0.045], R + [-0.008, 0, 0.012], R + [0.0, 0, -0.05]]], "salt": [[e + [0, 0, -0.018], e + [0, 0, -0.045]] for e in (L, R)] + [[(L + R) / 2 + [0, 0, 0.06], (L + R) / 2 + [0, 0, 0.02]]],
-                 "ash": [[R + [-0.035, 0, 0.0], (L + R) / 2 + [0, 0, -0.006], L + [0.035, 0, 0.0]], [R + [-0.03, 0, -0.012], (L + R) / 2 + [0, 0, -0.02], L + [0.03, 0, -0.012]]]}[mark]
-        for ln in lines:
-            f.strap([np.array(p) + [0, -0.03, 0] for p in ln] if len(ln) > 2 else [ln[0] + np.array([0, -0.03, 0]), (np.array(ln[0]) + ln[1]) / 2 + [0, -0.03, 0], ln[1] + np.array([0, -0.03, 0])],
-                    0.004 if mark == "scar" else 0.009, plain(rgb, rough=0.8), ease=0.0004, thick=0.0006, n=24)
+        x = abs(f.eye_l[0] - f.eye_r[0]) / 2
+        lines = {"scar": [[(-x - 0.016, 0.046), (-x - 0.009, 0.012), (-x + 0.004, -0.05)]],
+                 "salt": [[(s * x, -0.017), (s * (x + 0.003), -0.034), (s * (x + 0.001), -0.052)] for s in (-1, 1)] + [[(0.0, 0.062), (0.001, 0.045), (0.0, 0.022)]],
+                 "ash": [[(-x - 0.034, 0.010), (-x, -0.010), (0.0, -0.006), (x, -0.010), (x + 0.034, 0.010)], [(-x - 0.028, -0.012), (-x + 0.004, -0.026)], [(x + 0.028, -0.012), (x - 0.004, -0.026)]]}[mark]
+        f.mark(lines, rgb, {"scar": 0.005, "salt": 0.010, "ash": 0.013}[mark])
 
 
 for _k, (_b, _s, _h, _c, _bd, _mk) in YOU.items():

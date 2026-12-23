@@ -60,9 +60,11 @@ def pattern(name):
                 v = int(255 * math.sin(math.pi * k / 63.0) ** 0.6)
                 d.line([x + k, 0, x + k, n], fill=v)
                 d.line([x + 63 - k, 0, x + 63 - k, n], fill=v)
-    elif name == "scroll":
+    elif name in ("scroll", "band"):            # `band`: one row, thicker, with plain metal between
+        fat = 1.0 if name == "scroll" else 1.45
+
         def spiral(x, y, r, a, turn, w, deep):
-            pts = []
+            pts, w = [], w * (fat if deep else 1.0)
             for i in range(90):
                 t = i / 89
                 q = r * (1 - t) ** 0.8
@@ -76,11 +78,11 @@ def pattern(name):
                     px, py, _ = pts[i]
                     b = a + turn * i / 89 * 3.6 * math.pi / 2
                     spiral(px + math.cos(b) * r * s, py + math.sin(b) * r * s, r * s, b + math.pi, -turn, w * 0.72, deep - 1)
-        for y0, flip in ((128, 1), (384, -1)):
+        for y0, flip in ((128, 1), (384, -1)) if name == "scroll" else ((256, 1),):
             for i in range(0, 1600):        # the stem, a wave along the tile
                 x = i * n / 1600
                 y = y0 + flip * 46 * math.sin(2 * math.pi * x / 256)
-                tiled(lambda ox, oy: d.ellipse([x + ox - 7, y + oy - 7, x + ox + 7, y + oy + 7], fill=255))
+                tiled(lambda ox, oy: d.ellipse([x + ox - 7 * fat, y + oy - 7 * fat, x + ox + 7 * fat, y + oy + 7 * fat], fill=255))
             for i in range(4):              # a scroll in each of its bays, a leaf where it leaves the stem
                 x, up = 64 + i * 128, flip * (1 if i % 2 == 0 else -1)
                 spiral(x, y0 - up * 22, 50, math.pi / 2 * up + 0.9 * up, up, 7, 1)
@@ -224,11 +226,19 @@ def metal(rgb=(0.46, 0.45, 0.44), rough=0.46, rust=0.35, pat=None, size=0.16, in
     ph = k.n("RGBToBW", {0: k.photo("metal_plate_02", scale)})
     col = k.mix(k.math("MULTIPLY", fine, 0.6), lin(rgb), lin(tuple(c * 0.55 for c in rgb)))
     col = k.mix(0.35, col, k.n("CombineColor", {0: ph, 1: ph, 2: ph}), "MULTIPLY")
-    pt = k.n("NewGeometry", out=7)
-    col = k.mix(k.step(pt, 0.52, 0.62), col, lin(tuple(min(1, c * 1.25 + 0.12) for c in rgb)))
+    worn = tuple(min(1, c * 1.5 + 0.16) for c in rgb)
+    col = k.mix(k.math("MULTIPLY", k.step(k.noise(5.0, 6, 0.65), 0.5, 0.68), 0.55), col, lin(tuple(min(1, c * 1.45 + 0.05) for c in rgb)))      # rubbed patches
+    lie = k.n("VectorMath", {0: k.n("NewGeometry", out=1), 1: k.n("Bevel", {"Radius": 0.007}, samples=4)}, out=1, operation="DOT_PRODUCT")
+    edge = k.math("MULTIPLY", k.step(lie, 0.995, 0.93), k.step(k.noise(28.0, 6, 0.7), 0.34, 0.56))                                           # edges worn bright, and chipped
+    cut = 0.0
+    for turn, scale in (((0.3, 0.5, 0.2), (4.0, 230.0, 50.0)), ((-0.5, 0.2, 0.9), (210.0, 5.0, 60.0))):                                           # scratches, two ways
+        at = k.n("Mapping", {"Vector": k.n("TexCoord", out=3), "Rotation": turn, "Scale": scale})
+        cut = k.math("ADD", cut, k.step(k.n("TexNoise", {"Vector": at, "Scale": 1.0, "Detail": 1.5, "Roughness": 0.4}), 0.69, 0.76))
+    cut = k.math("MULTIPLY", k.math("MULTIPLY", cut, k.step(broad, 0.46, 0.64)), 0.5 * grit)
     met, rgh = 1.0, k.math("ADD", k.math("MULTIPLY", fine, 0.55), rough - 0.12)
     soot = k.noise(9.0, 6, 0.7)
     col = k.mix(k.math("MULTIPLY", k.step(soot, 0.48, 0.72), 0.6 * grit), col, lin(tuple(c * 0.34 for c in rgb)))
+    col = k.mix(k.math("MAXIMUM", k.math("MULTIPLY", edge, 0.9), cut), col, lin(worn))
     nrm = k.bump(dent, 0.55, 0.014, k.bump(fine, 0.3, 0.003))
     if pat in ("mail", "scale"):
         p = k.pat(pat, size)
@@ -251,6 +261,10 @@ def metal(rgb=(0.46, 0.45, 0.44), rough=0.46, rust=0.35, pat=None, size=0.16, in
         rgh = k.math("ADD", rgh, k.math("MULTIPLY", r, 0.4))
     ao = k.n("AmbientOcclusion", {"Distance": 0.06}, out=1, samples=4)
     col = k.mix(k.math("MULTIPLY", k.step(ao, 0.8, 0.3), 0.8), col, lin((0.06, 0.05, 0.045)))
+    mud = k.math("MULTIPLY", k.step(k.math("ADD", k.height(), k.math("MULTIPLY", soot, 0.7), False), 0.86, 0.42), 0.75 * grit)                    # road dirt, up to the knee
+    col = k.mix(mud, col, lin((0.25, 0.21, 0.17)))
+    met = k.math("MULTIPLY", met, k.math("SUBTRACT", 1.0, mud))
+    rgh = k.math("ADD", rgh, k.math("MULTIPLY", mud, 0.35))
     k.set(k.b.inputs["Base Color"], col)
     k.set(k.b.inputs["Metallic"], met)
     k.set(k.b.inputs["Roughness"], rgh)
@@ -278,18 +292,21 @@ def skin(rgb=(0.66, 0.47, 0.37), age=0.0):
     uv = k.n("UVMap", uv_map="UVMap")
     lips = bpy.data.images.load(os.path.join(CACHE, "mpfb2", "textures", "mpfb_lips.jpg"), check_existing=True)
     lips.colorspace_settings.name = "Non-Color"
-    fine, broad = k.noise(60.0, 6), k.noise(7.0, 4)
+    fine, broad, pore = k.noise(60.0, 6), k.noise(7.0, 4), k.noise(420.0, 3, 0.7)
     col = k.mix(k.math("MULTIPLY", k.step(broad, 0.4, 0.75), 0.5), lin(rgb), lin((rgb[0] * 0.94, rgb[1] * 0.76, rgb[2] * 0.7)))
     col = k.mix(k.math("MULTIPLY", k.step(fine, 0.5, 0.8), 0.3 + 0.3 * age), col, lin(tuple(c * 0.68 for c in rgb)))
     col = k.mix(k.math("MULTIPLY", k.n("RGBToBW", {0: k.n("TexImage", {"Vector": uv}, image=lips)}), 0.75), col, lin((rgb[0] * 0.75, rgb[1] * 0.5, rgb[2] * 0.48)))
     ao = k.n("AmbientOcclusion", {"Distance": 0.025}, out=1, samples=4)
     col = k.mix(k.math("MULTIPLY", k.step(ao, 0.7, 0.2), 0.75), col, lin(tuple(c * 0.35 for c in rgb)))
     k.set(k.b.inputs["Base Color"], col)
-    k.set(k.b.inputs["Roughness"], 0.52)
-    k.set(k.b.inputs["Subsurface Weight"], 0.18)
+    col = k.mix(k.math("MULTIPLY", k.step(pore, 0.5, 0.72), 0.32), col, lin((rgb[0] * 0.62, rgb[1] * 0.5, rgb[2] * 0.46)))
+    col = k.mix(k.math("MULTIPLY", k.step(k.noise(16.0, 5, 0.65), 0.5, 0.7), 0.35), col, lin((rgb[0] * 0.86, rgb[1] * 0.68, rgb[2] * 0.6)))       # weather
+    k.set(k.b.inputs["Roughness"], k.math("ADD", 0.5, k.math("MULTIPLY", broad, 0.28)))
+    k.set(k.b.inputs["Specular IOR Level"], 0.35)
+    k.set(k.b.inputs["Subsurface Weight"], 0.12)
     k.set(k.b.inputs["Subsurface Radius"], (0.012, 0.005, 0.003))
     k.set(k.b.inputs["Subsurface Scale"], 0.6)
-    k.set(k.b.inputs["Normal"], k.bump(fine, 0.12 + 0.3 * age, 0.002))
+    k.set(k.b.inputs["Normal"], k.bump(fine, 0.2 + 0.4 * age, 0.002, k.bump(pore, 0.35, 0.0006)))
     return k.m
 
 
@@ -297,9 +314,13 @@ def skin(rgb=(0.66, 0.47, 0.37), age=0.0):
 def hair_mat(rgb, emit=0.0):
     k = Nodes("hair")
     t = k.n("HairInfo", out=1)
-    r = k.n("HairInfo", out=4) if False else k.n("ObjectInfo", out=5)
-    k.set(k.b.inputs["Base Color"], k.mix(k.math("MULTIPLY", t, 0.5), lin(tuple(c * 0.75 for c in rgb)), lin(tuple(min(1, c * 1.3 + 0.03) for c in rgb))))
-    k.set(k.b.inputs["Roughness"], 0.5)
+    r = k.n("HairInfo", out=5)
+    col = k.mix(k.math("MULTIPLY", t, 0.5), lin(tuple(c * 0.75 for c in rgb)), lin(tuple(min(1, c * 1.3 + 0.03) for c in rgb)))
+    if not emit:
+        col = k.mix(k.step(r, 0.55, 0.0), col, lin(tuple(c * 0.55 for c in rgb)))
+        col = k.mix(k.math("MULTIPLY", k.step(r, 0.8, 1.0), 0.5), col, lin(tuple(min(1, c * 1.5 + 0.05) for c in rgb)))
+    k.set(k.b.inputs["Base Color"], col)
+    k.set(k.b.inputs["Roughness"], 0.55)
     k.set(k.b.inputs["Specular IOR Level"], 0.3)
     if emit:
         k.set(k.b.inputs["Emission Color"], (*lin(rgb), 1))
@@ -438,6 +459,40 @@ class Figure:
         self.bvh = self.tree([self.coll])
         self.torso = self.tights["w_arm"] < 0.35
         self.H = body.H
+
+    def mark(self, lines, rgb, w, seed=4):
+        """A scar or paint in the skin itself: strokes (points from the eyes' middle, metres, seen from the front) with ragged edges."""
+        n, wide = 768, 0.30
+        im = Image.new("L", (n, n), 0)
+        d = ImageDraw.Draw(im)
+        rnd = random.Random(seed)
+        for ln in lines:
+            P = spline([(p[0], 0.0, p[1]) for p in ln], 90)
+            lean = [rnd.uniform(-1, 1) for _ in range(4)]
+            for i, p in enumerate(P):
+                t = i / 89
+                q = w * n / wide * 0.5 * (0.55 + 0.6 * math.sin(math.pi * min(1, t * 1.15 + 0.12)) + 0.22 * math.sin(9 * t + lean[0] * 3) + rnd.uniform(-0.12, 0.12))
+                x, y = (p[0] / wide + 0.5) * n + lean[1] * 2, (0.5 - p[2] / wide) * n
+                d.ellipse([x - q, y - q, x + q, y + q], fill=int(255 * (1 - 0.45 * max(0, t - 0.55) / 0.45)))
+        os.makedirs(TEX, exist_ok=True)
+        path = os.path.join(TEX, "mark_%s.png" % hashlib.md5(repr((lines, w, seed)).encode()).hexdigest()[:10])
+        im.filter(ImageFilter.GaussianBlur(1.6)).save(path)
+        k = Nodes.__new__(Nodes)
+        k.m = self.sk.data.materials[0]
+        k.nt = k.m.node_tree
+        k.b = next(x for x in k.nt.nodes if x.type == "BSDF_PRINCIPLED")
+        img = bpy.data.images.load(path)
+        img.colorspace_settings.name = "Non-Color"
+        e = (self.eye_l + self.eye_r) / 2
+        xyz = k.nt.nodes.new("ShaderNodeSeparateXYZ")
+        k.nt.links.new(k.n("NewGeometry", out=0), xyz.inputs[0])
+        at = k.n("CombineXYZ", {0: k.math("ADD", k.math("DIVIDE", k.math("SUBTRACT", xyz.outputs[0], float(e[0]), False), wide, False), 0.5, False),
+                                1: k.math("ADD", k.math("DIVIDE", k.math("SUBTRACT", xyz.outputs[2], float(e[2]), False), wide, False), 0.5, False)})
+        m = k.n("RGBToBW", {0: k.n("TexImage", {"Vector": at}, image=img, extension="CLIP")})
+        m = k.math("MULTIPLY", m, k.step(xyz.outputs[1], float(e[1]) + 0.07, float(e[1]) + 0.04))
+        m = k.math("MULTIPLY", m, k.step(k.noise(130.0, 5, 0.7), 0.26, 0.44))
+        old = k.b.inputs["Base Color"].links[0].from_socket
+        k.set(k.b.inputs["Base Color"], k.mix(k.math("MULTIPLY", m, 0.88), old, lin(rgb)))
 
     # -- helpers
     def tree(self, objs):
@@ -638,7 +693,7 @@ class Figure:
         return x
 
     def tubecloth(self, mat, z0, z1, a0=-180, a1=180, ease=0.015, flare=0.10, folds=9, amp=0.018, rows=26, cols=96, pinrows=1,
-                  sim=True, thick=0.004, arms=None, grow=0.02, frames=30, trim=None, trim_r=0.005, hem=None, over=(), stiff=12, uvr=0.2, seed=1, out=None, bend=0.4, gap=0.024):
+                  sim=True, thick=0.004, arms=None, grow=0.02, frames=30, trim=None, trim_r=0.005, hem=None, over=(), stiff=12, uvr=0.2, seed=1, out=None, bend=0.4, gap=0.024, lay=False):
         """Cloth hung round the figure from z0 to z1, over the angles a0..a1 (degrees, 0 front): skirts, coats, robes, capes."""
         full = a1 - a0 >= 359
         n = cols if full else cols + 1
@@ -665,6 +720,18 @@ class Figure:
         if sim:
             pin = np.array([1.0 if i < pinrows else 0.0 for i in range(rows + 1) for _ in range(n)])
             V = self.settle(V, F, pin, frames=frames, grow=grow, stiff=stiff, over=over, bend=bend, gap=gap)
+        if lay:                                  # over plate: whatever still pokes through lifts the cloth
+            under = self.tree(self.hard)
+            for _ in range(3):
+                for i, p in enumerate(V):
+                    c = np.array([*self.axis(p[2]), p[2]])
+                    d = p - c
+                    q = np.linalg.norm(d)
+                    d /= q
+                    hit = under.ray_cast(Vector(c + d * (q + 0.07)), Vector(-d), 0.13)[0]
+                    if hit is not None and q < np.linalg.norm(np.array(hit) - c) + 0.012:
+                        V[i] = np.array(hit) + d * 0.012
+                V = relax(V, F, 1)
         fuv = [[(uv[v][0] + (2 * math.pi * uvr if full and v % n == 0 and f[0] % n == n - 1 else 0), uv[v][1]) for v in f] for f in F]
         o = mesh("tubecloth", V, F, mat, uv=fuv, thick=thick, sub=1)
         if trim:
@@ -679,12 +746,11 @@ class Figure:
     def belt(self, mat, z=None, h=0.05, ease=0.02, thick=0.006, buckle=None, tilt=0.0):
         z = z or self.z("belt")
         V, F, n = [], [], 72
-        for i in range(2):
+        for up, tuck in ((-0.46, 0.5 * ease), (-0.5, 0.002), (-0.44, 0.0), (0.44, 0.0), (0.5, 0.002), (0.46, 0.35 * ease), (0.46, ease + 0.012)):      # its top closes on the body
             for j in range(n):
                 th = 2 * math.pi * j / n
-                q = self.sup(z, th, ease=ease)
-                V.append(q + [0, 0, (i - 0.5) * h + tilt * math.sin(th)])
-        F = [[j, (j + 1) % n, n + (j + 1) % n, n + j] for j in range(n)]
+                V.append(self.sup(z, th, ease=ease - tuck) + [0, 0, up * h + 0.25 * tuck * (up > 0) + tilt * math.sin(th)])
+        F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(6) for j in range(n)]
         o = mesh("belt", V, F, mat, uv=[[(0.2 * k / n, 0) for k in f] for f in F], thick=thick, sub=1, bevel=0)
         if buckle:
             c = self.sup(z, 0, ease=ease + thick + 0.004)
@@ -1007,9 +1073,9 @@ class Figure:
             self.mantle(mat, z1=1.36, trim=trim)
         return o
 
-    def mantle(self, mat, z1=1.36, z0=1.555, trim=None, ease=0.024, a=(-180, 180), flare=0.035, over=False, hem=None):
+    def mantle(self, mat, z1=1.36, z0=1.60, trim=None, ease=0.024, a=(-180, 180), flare=0.035, over=False, hem=None):
         k = self.b.height / 1.83
-        return self.tubecloth(mat, z0 * k, z1 * k, a[0], a[1], ease=ease, flare=flare, folds=6, amp=0.008, rows=14, cols=80, pinrows=2, arms=0.45, trim=trim, grow=0.03, frames=22, hem=hem, thick=0.006, over=self.hard if over else ())
+        return self.tubecloth(mat, z0 * k, z1 * k, a[0], a[1], ease=ease, flare=flare, folds=6, amp=0.008, rows=14, cols=80, pinrows=2, arms=0.45, trim=trim, grow=0.03, frames=22, hem=hem, thick=0.006, over=self.hard if over else (), lay=over)
 
     def cape(self, mat, z1=0.35, spread=78, trim=None, flare=0.16, z0=1.55, seed=2, over=True, folds=6, amp=0.03, hem=None, trim_r=0.005, ease=0.03):
         k = self.b.height / 1.83
@@ -1017,7 +1083,7 @@ class Figure:
                               trim=trim, grow=0.02, frames=30, seed=seed, over=self.hard if over else (), trim_r=trim_r, hem=hem, stiff=15)
 
     # -- hair
-    def strands(self, roots, dirs, L, mat, grav=0.3, spread=0.12, steps=10, r=0.0011, comb=None, hug=0.004, wave=0.0, vary=0.25, seed=5, fan=None):
+    def strands(self, roots, dirs, L, mat, grav=0.3, spread=0.12, steps=10, r=0.0008, comb=None, hug=0.004, wave=0.0, vary=0.25, seed=5, fan=None):
         """Hair as real strands: each grows along its direction, bends to `comb` and down, and slides over what it touches."""
         rnd = np.random.default_rng(seed)
         n = len(roots)
@@ -1028,10 +1094,11 @@ class Figure:
         out = [P.copy()]
         clump = rnd.integers(0, max(1, n // 26), n)
         bias = rnd.normal(0, 1, (n // 26 + 1, 3))[clump]
+        turn = rnd.uniform(0, 6.28, n // 26 + 1)[clump] + rnd.normal(0, 0.5, n)
         for i in range(steps):
             D = D * (1 - grav * 0.5) + np.array([0, 0, -grav]) + (comb(P, i / steps) if comb else 0) + bias * spread * 0.35
             if wave:
-                D = D + bias * wave * math.sin(i * 1.4)
+                D = D + bias * wave * np.sin(i * 0.9 + turn)[:, None]
             D /= np.linalg.norm(D, axis=1, keepdims=True)
             P = P + D * (ln / steps)[:, None]
             if hug:
@@ -1081,7 +1148,7 @@ class Figure:
     def crown_zone(x, y, z):
         """The hairline: above the brow, round the ears, down the nape."""
         ax = abs(x)
-        front = 0.070 - 0.30 * max(0.0, ax - 0.04) + 0.004 * math.sin(x * 420) * math.sin(x * 171 + 1)
+        front = 0.066 - 0.95 * max(0.0, ax - 0.047) + 0.004 * math.sin(x * 420) * math.sin(x * 171 + 1)
         if y < 0.02:
             return z > front
         if y < 0.075:
@@ -1090,7 +1157,7 @@ class Figure:
             return z > 0.02
         return z > -0.055
 
-    def hair(self, style, rgb, n=5200):
+    def hair(self, style, rgb, n=10500):
         m = hair_mat(rgb)
         P, N = self.scalp(n, self.crown_zone)
         c, h = self.skull()
@@ -1108,7 +1175,7 @@ class Figure:
                 f = np.clip((ey + 0.055 - q[:, 1]) / 0.05, 0, 1) * (np.abs(q[:, 0]) < 0.12)
                 return np.stack([np.sign(q[:, 0] + 1e-6) * 0.5 * f, 1.1 * f, 0 * f], 1)
             L = {"long": 0.42, "braids": 0.36, "wild": 0.36}[style]
-            self.strands(P, N * (0.5 if style != "wild" else 1.0) + part, L, m, grav=0.55 if style != "wild" else 0.3, spread=0.06 if style != "wild" else 0.22, steps=16, wave=0.0 if style == "long" else 0.12, hug=0.007, comb=aside)
+            self.strands(P, N * (0.5 if style != "wild" else 1.0) + part, L, m, grav=0.55 if style != "wild" else 0.3, spread=0.06 if style != "wild" else 0.22, steps=16, wave=0.11 if style == "long" else 0.12, hug=0.007, comb=aside)
         elif style == "tail":
             k = c + [0, h[1] * 0.92, h[2] * 0.55]
             self.strands(P, N * 0.35 + (k - P) * 9, 0.15, m, grav=0.02, spread=0.05, comb=lambda q, t: (k - q) * 4.5, steps=9, vary=0.05)
@@ -1137,7 +1204,7 @@ class Figure:
                     N.append(np.array(nn) * 0.3 + [s * 1.0, 0, 0.25])
         self.strands(P, N, 0.0085, hair_mat(rgb), grav=0.0, spread=0.12, steps=3, r=0.00045, hug=0.0006)
 
-    def beard(self, style, rgb, n=2600):
+    def beard(self, style, rgb, n=4600):
         def zone(x, y, z):
             ax = abs(x)
             lip = -0.054 < z < -0.043 and ax < 0.024 and y < 0.02
@@ -1239,9 +1306,13 @@ class Figure:
         return self.held([P[-1]], tilt)[0], unit(self.held([(0, 0, 1)], tilt)[0] - self.held([(0, 0, 0)], tilt)[0])
 
     def shield(self, mat, trim, size=0.3, kind="round", boss=None, at=None):
-        s = self.b.palm["l"]
-        c = s["at"] + np.array([0.10, -0.06, 0.12]) if at is None else at
+        A, B = self.H["lowerarm_l"], self.H["hand_l"]
         f = unit([0.62, -0.78, 0.05])
+        c = A + (B - A) * 0.62 + f * 0.105 if at is None else at
+        for t in (0.35, 0.8):                    # its two straps, round the forearm
+            e, d = A + (B - A) * t, unit(B - A)
+            g = unit(np.cross(d, f))
+            tube([e + g * 0.056 * math.cos(a) + f * (0.056 * math.sin(a) + 0.012) for a in np.linspace(0, 6.28, 20)[:-1]], 0.008, leather((0.2, 0.13, 0.09)), closed=True)
         if kind == "round":
             self.dome(c - f * size * 0.75, f, (size, size, size * 0.95), mat, cap=62, trim=trim, trim_r=0.009, up=(0, 0, 1), thick=0.01)
             self.dome(c + f * 0.11 * size - f * 0.02, f, (size * 0.26, size * 0.26, size * 0.25), boss or trim, cap=85, trim=trim, trim_r=0.005)

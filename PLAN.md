@@ -268,6 +268,10 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 - [ ] **T186** How long v0.1 is
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
+### The heroes' movement (owner, 2026-12-23; a side card)
+
+- [ ] **T193** Each class moves its own way: an investigation
+
 ### The seams pass (owner, Gates 16b and 17)
 
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)

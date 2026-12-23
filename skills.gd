@@ -54,16 +54,21 @@ func ability_ids() -> Array:
 	return out
 
 
-# The marked ability if known, else the first known one, else "".
+# Can kill power feed it? (T181: not Cinder Step, which deals no blow.)
+func markable(id: String) -> bool:
+	return not Data.find(id).get("no_mark", false)
+
+
+# The marked ability if known, else the first known one that takes a mark, else "".
 func marked_id() -> String:
-	var own := ability_ids()
+	var own := ability_ids().filter(markable)
 	if marked in own:
 		return marked
 	return str(own[0]) if not own.is_empty() else ""
 
 
 func mark(id: String) -> void:
-	if id in ability_ids():
+	if id in ability_ids() and markable(id):
 		marked = id
 		_changed()
 
@@ -82,6 +87,20 @@ func pts(id: String) -> int:
 func factor(id: String) -> float:
 	var r := rank(id)
 	return 1.0 + float(Data.RANKS[r - 1]["bonus"]) if r > 0 else 1.0
+
+
+# Cinder Step's reach in tiles (T181): 4, 5 and 6 by rank.
+func step_reach() -> int:
+	return int(Data.find("cinder_step")["reach"]) + maxi(1, rank("cinder_step")) - 1
+
+
+# The ability's text, with the numbers its rank moves.
+func text_of(id: String) -> String:
+	var row := Data.find(id)
+	var s := str(row["text"])
+	if id == "cinder_step":
+		s = s.replace("up to %d tiles" % int(row["reach"]), "up to %d tiles" % step_reach())
+	return s
 
 
 # The next rank's row ({} at rank 3) and the level it needs.

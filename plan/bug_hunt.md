@@ -64,7 +64,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (take a door only when he walked to it; never drop loot on one).
 - **On your phone:** a level 15 build and God mode, Go → "Warrens boss", stand on 20:10 (under the minimap), let him come.
 
-### 1.5 On the start screen, tapping another class and then Continue changes your saved hero's class. Severity 2
+### 1.5 On the start screen, tapping another class and then Continue changes your saved hero's class. Severity 2. Fixed 2026-12-23, T181
 
 - **Where:** `start_screen.gd:218-241`, `talents.gd:136`, `skills.gd:49-51`.
 - **Steps:** with a saved Sellsword, tap the Ashcaller's plaque (even by mistake), then Continue.
@@ -86,7 +86,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (remember the put-aside ones too). Best done with 1.7.
 - **On your phone:** kill the first pack in the Upper Runs, walk to the way down, go down and up, walk back.
 
-### 1.7 Dungeon monsters never come back while you stay on a floor. Severity 2
+### 1.7 Dungeon monsters never come back while you stay on a floor. Severity 2. Fixed 2026-12-23, T181
 
 - **Where:** `main.gd:3051`; `data/dungeons.gd` (every floor: `"respawns": false` beside `"floor_respawn": 180.0`), written by
   `tools/gen_dungeon.py:2365,2393`.
@@ -174,7 +174,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (one key).
 - **On your phone:** Go → "Warrens boss", God mode, stand at x = 32 (under the minimap) and hit her as she comes.
 
-### 2.3 Cinder Step's ranks do nothing, and marking it wastes your five power stacks. Severity 2
+### 2.3 Cinder Step's ranks do nothing, and marking it wastes your five power stacks. Severity 2. Fixed 2026-12-23, T181
 
 - **Where:** `abilities.gd:296`, `main.gd:2124-2141`, `main.gd:2175-2183`.
 - **Steps:** (a) use Cinder Step until it reaches rank 2 or 3. (b) Have Wenna mark it for Cinders, get five kills, cast it.
@@ -194,7 +194,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small.
 - **On your phone:** "Build: Drowned Lord", raise the Captain, wait for sailors, cast at an untapped foe, then tap it and cast again.
 
-### 2.5 Lingering Salt does not lengthen Bitter Mark's salt. Severity 2, mild
+### 2.5 Lingering Salt does not lengthen Bitter Mark's salt. Severity 2, mild. Fixed 2026-12-23, T181
 
 - **Where:** `main.gd:2187`, `main.gd:2936-2950`; the passive is used only at `main.gd:2992`.
 - **Steps:** as a Saltbinder with both, mark a tough foe and count the pale blue numbers.
@@ -204,7 +204,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small (the salt needs its own clock; the mark's +20% stays 8 s).
 - **On your phone:** "Build: Tidewarden" at 15, spawn Old Ember, mark her, time the numbers.
 
-### 2.6 Brine Blood does not raise leech, though its text says it does. Severity 2, tiny in play
+### 2.6 Brine Blood does not raise leech, though its text says it does. Severity 2, tiny in play. Fixed 2026-12-23, T181
 
 - **Where:** `stones.gd:153-163`; the bonus is used only at `main.gd:1869`, `2087` and `2167`.
 - **Steps:** as a Saltbinder with Brine Blood, wear a Bloodstone or carry Den Mother's Fang and hit things.
@@ -213,7 +213,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small.
 - **On your phone:** about 1 health in 5, too small to see; compare the Training panel's text.
 
-### 2.7 Creeping Blight poisons monsters that are immune to poison. Severity 2, mild, in your favour
+### 2.7 Creeping Blight poisons monsters that are immune to poison. Severity 2, mild, in your favour. Fixed 2026-12-23, T181
 
 - **Where:** `main.gd:3024-3035`; the immunity is applied only at `main.gd:2986-2992`.
 - **Steps:** as a Saltbinder with Creeping Blight and a Toadstone in Salt Charm, kill a poisoned fox beside a Restless Bones.
@@ -223,7 +223,7 @@ marked". Those and 2.5 to 2.8 are card T181; 1.10, 2.9, 2.11, 2.12 and 3.6 to 3.
 - **Fix:** small.
 - **On your phone:** "Build: Blight" at 15, spawn a Restless Bones and a Bramble Fox side by side, charm the fox to death.
 
-### 2.8 Vael fights under Old Ember's name and calls Old Ember's cubs. Severity 3
+### 2.8 Vael fights under Old Ember's name and calls Old Ember's cubs. Severity 3. Fixed 2026-12-23, T181
 
 - **Where:** `main.gd:3148`, `3151-3152`, `3183`, `3206`.
 - **Steps:** fight the boss of the Hollow Deep.

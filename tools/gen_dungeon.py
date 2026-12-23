@@ -2362,7 +2362,6 @@ def gd_floor(f):
         '\t\t"theme": "%s",' % look["theme"],
         ('\t\t"mouth": ["%s", "%s"],' % s["mouth"]) if s.get("mouth") else None,
         '\t\t"ambient": Color(%s, %s, %s),' % a,
-        '\t\t"respawns": false,',
         '\t\t"default_ground": "%s",' % gname,
         '\t\t"ground": %s,' % ground,
         pool.rstrip("\n") if pool else None,

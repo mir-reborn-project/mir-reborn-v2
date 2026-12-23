@@ -1643,17 +1643,6 @@ func place_rocks() -> void:
 				spilling.append([g, spill])
 			for t in tiles:
 				kit_at[t] = kit_at.get(t, []) + [g]
-	for pair: Array in spilling:   # T173: the pieces a piece's stones cross onto, for sort_spill
-		var next: Array = []
-		for j: Array in pair[1]:
-			var near := {}
-			var at := Vector2i((Vector2((pair[0]["rect"] as Rect2i).position) + Vector2(j[0], j[1])).round())
-			for k in 9:
-				for o: Dictionary in kit_at.get(at + Vector2i(k % 3 - 1, k / 3 - 1), []):
-					if not is_same(o, pair[0]):
-						near[o["rect"]] = o["tiles"]
-			next.append(near.values())
-		pair[0]["next"] = next
 	var plank_set := {}
 	var bdefs: Dictionary = game.map_def.get("blocks", {})
 	var rows: Array = game.map_def["rows"]
@@ -1670,6 +1659,20 @@ func place_rocks() -> void:
 					if plank_set.has(t):
 						own.append(t)
 				g["planks"] = own
+	for pair: Array in spilling:   # T173: the pieces a piece's stones cross onto, for sort_spill
+		var next: Array = []
+		for j: Array in pair[1]:
+			var near := {}
+			var deck := []
+			var at := Vector2i((Vector2((pair[0]["rect"] as Rect2i).position) + Vector2(j[0], j[1])).round())
+			for k in 9:
+				for o: Dictionary in kit_at.get(at + Vector2i(k % 3 - 1, k / 3 - 1), []):
+					if not is_same(o, pair[0]):
+						if not near.has(o["rect"]):
+							deck += o.get("planks", [])
+						near[o["rect"]] = o["tiles"]
+			next.append({"tiles": near.values(), "deck": deck})
+		pair[0]["next"] = next
 
 
 # T147: the lift of the floor in front of a piece's middle tile (a map with "heights"): the nearer of the first floor
@@ -1764,16 +1767,21 @@ func sort_spill(g: Dictionary, spill: Array) -> void:
 		var j: Array = spill[i]
 		var at := game.grid_to_screen(Vector2((g["rect"] as Rect2i).position) + Vector2(j[0], j[1]))
 		var side := float(j[2])
+		var by: Dictionary = g["next"][i] if g.has("next") else {}
 		var front := tiles_front(g["tiles"], at.x - side * game.SLICE_W * 0.5)
 		if front == -INF:
 			front = at.y
 		for sl: Sprite2D in slices:
 			var past := (sl.position.x - at.x) * side
-			if past <= 0.0:
+			if past <= 0.0 or planks_front(g.get("planks", []), sl.position.x) < INF:      # (its own deck: sorted by add_building)
+				continue
+			var deck := planks_front(by.get("deck", []), sl.position.x)
+			if deck < INF:      # over the neighbour's rock, but behind whoever walks its deck (the island's jetty)
+				sort_slice(sl, deck - 0.5)
 				continue
 			var y := front - (past + game.SLICE_W * 0.5) * slope
 			var most := y + TILE_H * 0.75      # (not a lower tier's face, far in front)
-			for tiles: Array in g.get("next", [[]])[i]:
+			for tiles: Array in by.get("tiles", []):
 				var f := tiles_front(tiles, sl.position.x)
 				if f < most:
 					y = maxf(y, f)

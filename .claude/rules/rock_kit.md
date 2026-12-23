@@ -129,6 +129,7 @@ here, not to CLAUDE.md.
   face's left join, a y face's right one) carries whole stones over it, its own for each variant, and its sheet dissolves over `SPILL` tiles.
   `ghost_faces` stand in for the neighbour's shade. `data/props.gd` gets `rockspill_<id>` (`spills`: the joins it crosses, in tiles from its
   footprint's corner; `[]` for a piece that crosses none) and `world.gd` `sort_spill` sorts the columns past a join just before the neighbour's.
+  At a join with a plank deck (the jetty) they sort behind whoever walks on it instead (`town_view.gd` caught a stone over the hero).
   Kit pieces cut their columns on the shared 16 px grid (T144's `grid`), and their anchors are whole pixels (a half pixel left hairlines).
 - **Pieces:** `PITCH` (`fwd_`, `back_`, `wide_out`, `wide_in`, `pitch_`: bends and a buttress, low and `tall_`), `STEPS` (`step_up`, `step_down_y`,
   `step_up_y`), `LIDS` (tops for a mass wider than a piece), `DRESS`: `crest_` (standing rock behind a lip), `talus_` (at a face's foot, one or two

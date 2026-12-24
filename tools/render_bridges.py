@@ -578,8 +578,17 @@ class Site:
         V, F, uv = rr.tube_mesh(P, r0 + (r1 - r0) * f + 0.012 * wsum(waves(rng, 1, 3, 0.4, 1.4, 1.0), f * L), m)
         ax = np.repeat(P, m, 0)
         ws = waves(rng, 3, 5, 0.1, 0.5, 0.07)
-        V = ax + (V - ax) * (1 + wsum(ws, V[:, 0], V[:, 1], V[:, 2]))[:, None]
+        k = wsum(ws, V[:, 0], V[:, 1], V[:, 2])
+        up = (V - ax)[:, 2] / np.maximum(np.linalg.norm(V - ax, axis=1), 1e-6)
+        if "look" in self.b:                                                    # T178 (the art lead): no even swelling like joints: a few knots,
+            own = np.random.default_rng([self.b["look"], int(abs(p0 @ [131, 977, 13]) * 100)])      # wherever they come
+            along, k = np.repeat(f, m) * L, 0.45 * k
+            for at in own.uniform(0.04, 0.96, 4) * L:
+                k = k + own.uniform(0.05, 0.13) * np.exp(-((along - at) / own.uniform(0.05, 0.11)) ** 2) * np.clip(((V - ax) @ own.normal(0, 1, 3)) / r0, 0, 1)
+        V = ax + (V - ax) * (1 + k)[:, None]
         T = self.mtint([1.5, 1.45, 1.35], True)(V)
+        if "look" in self.b:                                                    # its top as dark as its sides (bleached, it made a flat board with a pale lip)
+            T[:, :3] *= (1 - (0.62 if self.b["axis"] == "y" else 0.35) * smooth((up - 0.05) / 0.7))[:, None]
         self.parts.add("trunk", V, F, "bark", uv=uv * np.array([3.0, 1.6]), tint=T)
         for i, q in ((0, 0), (n - 1, 1)):
             c = V[i * m:(i + 1) * m]
@@ -605,8 +614,8 @@ class Site:
         c = np.array([0.23, 0.19, 0.125]) * k * self.rng.uniform(0.85, 1.1)
         self.parts.add(name, V, F, "plant", uv=uv, tint=np.tile(list(c) + [0.0], (len(V), 1)))
 
-    def rail(self, p0, p1, r=0.045, k=1.7):
-        rr.pole(self.parts, self.rng, np.asarray(p0, float), np.asarray(p1, float), r, self.tn(k), sides=7, sag=0.02)
+    def rail(self, p0, p1, r=0.045, k=1.7, sag=0.02):
+        rr.pole(self.parts, self.rng, np.asarray(p0, float), np.asarray(p1, float), r, self.tn(k), sides=7, sag=sag)
 
     # ------------------------------------------------------------------------------------------------ the bridges
     def build(self):
@@ -641,14 +650,24 @@ class Site:
                 z, n = z + th, n + 1
             self.wakes += [(s, t, 0.42) for t in np.arange(-1.3, 1.4, 0.3)]
         edges = [-2.95, -0.98, 0.98, 2.95]
+        turn = -1 if self.b.get("look", 0) else 1                               # T178: a second look is laid the other way round
         for i in range(3):                                                      # three spans, two slabs abreast
             for t, hw in (((-0.34, 0.7), (0.72, 0.3)), ((0.02, 0.98),), ((-0.6, 0.42), (0.4, 0.55)))[i]:       # none alike: split ones, one whole
                 a, b_ = edges[i], edges[i + 1]
-                self.slab(self.P((a + b_) / 2, t, top - 0.05 * (i != 1) + rng.uniform(-0.03, 0.03)), self.sd + self.td * rng.normal(0, 0.03), (b_ - a) / 2 + rng.uniform(-0.05, 0.05), hw,
+                self.slab(self.P(turn * (a + b_) / 2, turn * t, top - 0.05 * (i != 1) + rng.uniform(-0.03, 0.03)), self.sd + self.td * rng.normal(0, 0.03), (b_ - a) / 2 + rng.uniform(-0.05, 0.05), hw,
                           rng.uniform(0.17, 0.25), rng.normal(0, 0.014), rng.uniform(0.75, 1.05))
         for side in (-1, 1):                                                    # stones bedded in the banks, and flags on the way
             for t in (-0.6, 0.55):
                 self.slab(self.P(side * 2.75, t, D - 0.02), self.td, 0.62, 0.42, 0.45, 0, 0.8)
+            if "look" in self.b:                                                # T178 (the Joiner): bedded askew, big and small, no file of tiles
+                own = np.random.default_rng([self.b["look"], side + 1, self.b["axis"] == "x", 3])
+                s, sizes = 3.3, own.permutation([0.6, 0.24, 0.42, 0.17, 0.3])
+                for k in range(own.integers(3, 6)):
+                    q, a = sizes[k], own.uniform(-0.75, 0.75)
+                    self.slab(self.P(side * (s + q * 0.5), (1 if k % 2 else -1) * own.uniform(0.0, 0.8), D + self.b["flag"] - 0.014 * k),
+                              self.td * math.cos(a) + self.sd * math.sin(a), q, q * own.uniform(0.5, 0.9), 0.12, 0, own.uniform(0.7, 0.95))
+                    s += q * 0.9 + own.uniform(0.05, 0.4)
+                continue
             for k in range(5):
                 self.slab(self.P(side * (3.4 + 0.62 * k + rng.uniform(-0.1, 0.1)), rng.uniform(-0.45, 0.45), D + self.b.get("flag", 0.045) - 0.012 * k), self.td, rng.uniform(0.25, 0.65), rng.uniform(0.17, 0.31), 0.12, 0, rng.uniform(0.7, 0.95))
         self.top = lambda s: top if abs(s) < 2.95 else D + 0.03
@@ -671,17 +690,21 @@ class Site:
         self.beam(self.P(so + 0.12, -1.12, 0.35), self.P(so + 0.12, 1.02, D - 0.25), 0.1, 0.1, 1.2)
         self.planks(-L + 0.1, L - 0.1, dk, 0.98, 1.9, 0.03, 0.13, 0.24, zone=(-2, 2), split=True)
         xs = [-L + 0.25, -L / 3, L / 3, L - 0.25]
+        own = np.random.default_rng(self.b.get("look", 0) + 5) if "look" in self.b else None      # T178: no two spans sag alike, a post or two leans
         for t in (-1.0, 1.0):
             tops, first = [], len(self.parts.list)
             for s in xs:
                 ln = (rng.normal(0, 0.05), rng.normal(0, 0.04))
+                if own is not None:
+                    ln = (ln[0] + own.choice([-1, 1]) * own.uniform(0.02, 0.12), ln[1] + t * own.uniform(-0.01, 0.08))
                 self.post(s, t, dk(s) - 0.3, dk(s) + 1.0, 0.11, 1.4, ln)
                 tops.append((s + ln[0], t + ln[1]))
             for z in (0.5, 0.93):
                 for (s0, t0), (s1, t1) in zip(tops[:-1], tops[1:]):
                     if t > 0 and z < 0.6 and s0 < -2:                           # one rail has gone
                         continue
-                    self.rail(self.P(s0 - 0.12, t0, dk(s0) + z), self.P(s1 + 0.12, t1, dk(s1) + z + rng.normal(0, 0.03)), 0.042)
+                    self.rail(self.P(s0 - 0.12, t0, dk(s0) + z), self.P(s1 + 0.12, t1, dk(s1) + z + rng.normal(0, 0.03)), 0.042,
+                              sag=0.02 if own is None else own.uniform(0.015, 0.1))
                 for s, tt in tops:
                     rr.lashing(self.parts, rng, self.P(s, tt, dk(s) + z), UP, 0.075, 3)
             self.rails["far" if t < 0 else "near"] = range(first, len(self.parts.list))
@@ -1325,7 +1348,7 @@ def piece(pid, n, tmp):
     p, length = PIECES[pid], tiles_of(pid)
     mid = (length - 1) / 2
     key = "%s_%d" % (pid, n)
-    BRIDGES[key] = dict(BRIDGES[p["of"]], axis=p["axis"], rim=length - 1, water=p["water"], depth=p["depth"], over=0.6, flag=0.085,
+    BRIDGES[key] = dict(BRIDGES[p["of"]], axis=p["axis"], rim=length - 1, water=p["water"], depth=p["depth"], over=0.6, flag=0.085, look=n,
                         off=p["banks"][0] + (p["water"] - 1) / 2 - mid)
     site = Site(key)
     site.id = p["of"]
@@ -1364,7 +1387,7 @@ def piece(pid, n, tmp):
         nt, new, put, op, mix = nodes(mats["bark"])
         bc, hs = nt.nodes["Principled BSDF"].inputs["Base Color"], new("ShaderNodeHueSaturation")
         src = bc.links[0].from_socket
-        hs.inputs["Value"].default_value, hs.inputs["Saturation"].default_value = BARK_SUN, 0.9
+        hs.inputs["Value"].default_value, hs.inputs["Saturation"].default_value = BARK_SUN, 1.15
         put(hs.inputs["Color"], src)
         put(bc, hs.outputs["Color"])
     n0 = len(sc.collection.objects)
@@ -1442,7 +1465,7 @@ def piece(pid, n, tmp):
 
 
 SUN_ALPHA, SUN_SHADE = 0.56, (0.03, 0.04, 0.1)          # data/maps.gd's "sun" for Saltmere: the game's own shadows lie beside it
-BARK_SUN = 0.5                 # what is left of the bark's light on a bridge whose near side faces the sun
+BARK_SUN = 0.36                # what is left of the bark's light on a bridge whose near side faces the sun
 
 
 def pieces(ids, tmp):

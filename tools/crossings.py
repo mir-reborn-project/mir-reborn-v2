@@ -13,7 +13,7 @@ from render_bridges import PIECES, section, tiles_of
 AT = [
     ((80, 143), "bridge_clapper_x:0", "the west track over the Oak Brook"),
     ((60, 154), "bridge_clapper_x:1", "the wreckers' path over the West Burn"),
-    ((45, 234), "bridge_clapper_x:0", "the wreckers' path over the West Burn, at its cove"),
+    ((45, 230), "bridge_clapper_x:0", "the wreckers' path over the West Burn at its cove, clear of the wreck's mast"),
     ((226, 73), "bridge_clapper_x:1", "the heath path over the Millburn, a beck there with hardly a bank"),
     ((189, 211), "bridge_clapper_y:0", "the coast road over the marsh's creek"),
     ((186, 203), "bridge_clapper_y:1", "the coast road over the creek's head"),
@@ -21,6 +21,8 @@ AT = [
     ((146, 87), "bridge_logs_x:1", "the herders' way over the Salt"),
     ((161, 124), "bridge_logs_y:0", "the gibbet's crossroads: the valley road over the Millburn"),
 ]
+LINK = [(51, 232), (52, 232), (51, 233), (52, 233), (50, 233), (53, 233)]      # road from a rim to the path it carries
+OLD = [(46, 233), (45, 234), (46, 234), (44, 234), (49, 233), (49, 234)]       # and road that led to a crossing no longer there: the bank again
 KEEP = [(163, 156, 171, 162), (172, 225, 184, 231)]      # the packhorse's and the trestle's planks, until T179 lays them
 BACK = 2                 # tiles of road level with the rim behind each end
 EASE = 5                 # tiles more the land takes to come up or down to it
@@ -86,6 +88,12 @@ def cut(big, base, town, props):
                 near = -4 <= s <= n + 3 and -3 <= t <= 4
                 if near or big[y][x] in "TP" and -1 <= v <= 14 and abs(u) <= n / 2 + 4:
                     big[y][x] = base[y][x] if base[y][x] not in "^" + props else "."
+    for x, y in LINK:
+        assert big[y][x] not in "~+" and not town(x, y), ("no road over water", x, y)
+        big[y][x] = base[y][x] = ","
+    for x, y in OLD:
+        if big[y][x] == ",":
+            big[y][x] = base[y][x] = "&"
     print("T178: %d tiles of planks lifted, %d bridges, %d deck tiles over water" % (
         gone, len(AT), sum(big[y][x] == "+" for x, y in decks())))
 

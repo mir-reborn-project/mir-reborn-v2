@@ -4,6 +4,7 @@ paths:
   - "tools/bridge_sheet.py"
   - "tools/province_base.py"
   - "tools/gen_world.py"
+  - "tools/crossings.py"
   - "tools/gym_{hills,cove,blend}.py"
   - "elevation.gd"
   - "water.gdshader"
@@ -13,7 +14,7 @@ paths:
 
 - Owner: "concept art for some bridges ... water width various sizes and gorge depths not complete so this art will be for
   more accurate topography in future", then "This needs to be available for other sessions when bridges and waterways are
-  developed". **Concepts only: nothing here is laid in the game.** Look at `tools/mockups/bridges.jpg` (every bridge over a
+  developed". The clapper and the logs are laid in the game (T178, below); the rest are concepts. Look at `tools/mockups/bridges.jpg` (every bridge over a
   section with its measures) before shaping a river, a gorge or a crossing; `tools/mockups/bridge_<id>.jpg` is each at full
   size. Owner, Gate 17 (2026-12-23): "The small ones" come into v0.1: `clapper` and `logs` (T178), `packhorse` and `trestle`
   (T179), their crossings shaped by T172. The other four wait for v0.2 (`plan/later.md`): don't build them before.
@@ -47,6 +48,26 @@ paths:
   `V`. The roads that cross them are `ROADS`; a road over water becomes planks (`bridge`), which `gen_world.py` ramps from
   bank to bank. A river wider at one crossing has a `wide` entry
   ((x, y, the water's radius, half the length it holds)); its depth there is `cut`.
+
+## A bridge in the game (T178; T179's two go the same way)
+
+- **The piece:** `PIECES` in `tools/render_bridges.py` (`bridge_clapper_x/_y`, `bridge_logs_x/_y`: which bridge, which way the road runs,
+  tiles of water, bank tiles far and near, depth, how high its deck stands over the rims, looks). `--pieces --work <dir> [id or id:n]` renders
+  (`RENDER_DRAFT=1` 8 samples), each look into `<dir>`; `--file --work <dir>` writes `data/props.gd` once, so looks can render side by side.
+  The land and water it was built for are held out (`section`), so the map's own bank and river show; its shadow is in the picture.
+- Three pictures at most: the deck, and a log bridge's rails `_far` and `_near` (T179's parapets can go the same way). `rockfoot_<id>` is all `p`,
+  `rockdeck_<id>` is [way, height over the rims].
+- **The land:** `tools/crossings.py` `AT` lists each crossing (its far rim's tile, piece, look, why). `gen_world.py` calls `cut` (straight water
+  under the deck, road rims, nothing standing close), `level` (one level of water; the near bank climbs `CAP_M` a tile, so 1.2 m needs two near
+  tiles) and `check`. While it runs a deck tile is `+` (a way across, to every step there); `written` makes it `~` in the rows, and the heights
+  under it are the river's bed.
+- **The game:** `world.gd` `place_rocks` hands a deck to `elevation.gd` `add_deck`; `over(g)` is where whoever stands at g is drawn (`lift(g)`
+  stays the ground's), one tile past each end the step up. The ground and water meshes add back `over`, never `lift`, or they rise with the
+  deck. `screen_to_grid` asks the decks first. `lay_deck`: the deck in `deck_root` (over the ground, under every shadow, so his falls on it),
+  rails in columns among the actors, sorted on the deck's edge lines. `rocks.gd` `check_bridges` walks and taps every one.
+- `KEEP` in `crossings.py` holds the packhorse's and the trestle's `+` planks until T179.
+- A crossing with hardly a bank (the heath path, the marsh) has its rims raised 0.6 m, not its water cut: `geo_check.py` `uphill` fails if the
+  level under a deck breaks the river's fall.
 
 ## Rules for the land (from the camera; they hold for any bridge)
 

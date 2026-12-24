@@ -484,6 +484,7 @@ var fire_rings: Array = []   # Flashfire rings (T49): {age, range}
 var water_root: Node2D
 var ground_root: Node2D
 var decal_root: Node2D
+var deck_root: Node2D       # T178: the small bridges' decks: over the ground and its decals, under every shadow
 var fx_layer: DrawLayer
 var minimap: Minimap
 var map_view: Minimap          # the Map tab: the whole map
@@ -550,12 +551,15 @@ var flashes: Array = []
 
 func grid_to_screen(g: Vector2) -> Vector2:
 	var p := Vector2((g.x - g.y) * TILE_W * 0.5, (g.x + g.y) * TILE_H * 0.5)
-	return p if elev == null else p - Vector2(0, elev.lift(g))
+	return p if elev == null else p - Vector2(0, elev.over(g))      # (T178: on a bridge, its deck)
 
 
 func screen_to_grid(p: Vector2) -> Vector2i:
 	var g := flat_grid(p)
 	if elev != null:      # heights only lift: u (x - y) is p's, and the ground's screen y grows with v (x + y) (elevation.gd's
+		var deck = elev.deck_tile(flat_grid, p)      # (T178: a bridge's deck lies over whatever is under it)
+		if deck != null:
+			return deck
 		var u := g.x - g.y    # cap), so search v from the flat guess down-screen for the lifted ground under p
 		var lo := g.x + g.y
 		var hi := lo + 80.0
@@ -783,6 +787,8 @@ func _ready() -> void:
 	add_child(ground_root)
 	decal_root = Node2D.new()
 	add_child(decal_root)
+	deck_root = Node2D.new()
+	add_child(deck_root)
 	shadow_root = CanvasGroup.new()
 	shadow_root.fit_margin = 0.0
 	shadow_root.clear_margin = 0.0

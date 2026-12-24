@@ -81,6 +81,7 @@ class Site:
         self.R, self.W, self.O = b["rim"] * U / 2, b["water"] * U / 2, b["off"] * U
         self.D, self.dw = b["depth"], b["deck"] * U / 2
         self.rocks, self.plants, self.boards, self.wakes = [], [], [], []
+        self.rails = {}                                                         # T178: far, near: the parts he walks between
         self.coarse = coarse
         w, h = b["size"]
         self.ext = (w / 2 / PX_X + (h / 2 + self.D * PX_Z) / (PX_X * math.sin(ELEV))) / math.sqrt(2) + 2
@@ -649,11 +650,11 @@ class Site:
             for t in (-0.6, 0.55):
                 self.slab(self.P(side * 2.75, t, D - 0.02), self.td, 0.62, 0.42, 0.45, 0, 0.8)
             for k in range(5):
-                self.slab(self.P(side * (3.4 + 0.62 * k + rng.uniform(-0.1, 0.1)), rng.uniform(-0.45, 0.45), D + 0.045 - 0.012 * k), self.td, rng.uniform(0.25, 0.65), rng.uniform(0.17, 0.31), 0.12, 0, rng.uniform(0.7, 0.95))
+                self.slab(self.P(side * (3.4 + 0.62 * k + rng.uniform(-0.1, 0.1)), rng.uniform(-0.45, 0.45), D + self.b.get("flag", 0.045) - 0.012 * k), self.td, rng.uniform(0.25, 0.65), rng.uniform(0.17, 0.31), 0.12, 0, rng.uniform(0.7, 0.95))
         self.top = lambda s: top if abs(s) < 2.95 else D + 0.03
 
     def b_logs(self):
-        rng, D, L = self.rng, self.D, self.R + 0.95
+        rng, D, L = self.rng, self.D, self.R + self.b.get("over", 0.95)
         dk = lambda s: D + 0.33 - 0.05 * (1 - (s / L) ** 2)
         for side in (-1, 1):                                                    # log cribs in both banks
             for j, z in enumerate((-0.33, -0.06)):
@@ -671,7 +672,7 @@ class Site:
         self.planks(-L + 0.1, L - 0.1, dk, 0.98, 1.9, 0.03, 0.13, 0.24, zone=(-2, 2), split=True)
         xs = [-L + 0.25, -L / 3, L / 3, L - 0.25]
         for t in (-1.0, 1.0):
-            tops = []
+            tops, first = [], len(self.parts.list)
             for s in xs:
                 ln = (rng.normal(0, 0.05), rng.normal(0, 0.04))
                 self.post(s, t, dk(s) - 0.3, dk(s) + 1.0, 0.11, 1.4, ln)
@@ -683,6 +684,7 @@ class Site:
                     self.rail(self.P(s0 - 0.12, t0, dk(s0) + z), self.P(s1 + 0.12, t1, dk(s1) + z + rng.normal(0, 0.03)), 0.042)
                 for s, tt in tops:
                     rr.lashing(self.parts, rng, self.P(s, tt, dk(s) + z), UP, 0.075, 3)
+            self.rails["far" if t < 0 else "near"] = range(first, len(self.parts.list))
         self.top = dk
 
     def b_packhorse(self):
@@ -1111,6 +1113,42 @@ def board(img, foot, px, at, glow=1.0):
     bpy.context.scene.collection.objects.link(o)
 
 
+def bridge_mats(imgs, photo, CACHE):
+    """The bridges' stone and timber, by the parts' material names (imgs: grass, soil, and rock, the scans' own stone)."""
+    import bpy
+    ld = lambda *p: bpy.data.images.load(os.path.join(*p))
+    tex = {"diff": ld(rr.granite_image()), "nor": ld(CACHE, "%s_nor_gl_1k.jpg" % rr.ROCK), "grass": imgs["grass"], "soil": imgs["soil"], "sand": imgs["soil"]}
+    tex["nor"].colorspace_settings.name = "Non-Color"
+    mats = {q: rr.material(q, tex) for q in ("box", "plant", "moss", "foam")}
+    mats["stone"] = mats["box"]
+    mats["slab"] = rr.material("box", dict(tex, diff=imgs["rock"]))
+    for nd in mats["slab"].node_tree.nodes:
+        if nd.type == "TEX_IMAGE":
+            nd.extension = "MIRROR"
+    for q in ("slab", "stone"):                                                 # the photo's own grain raised on every stone
+        nt, new, put, op, mix = nodes(mats[q])
+        bs = nt.nodes["Principled BSDF"]
+        bw, bp = new("ShaderNodeRGBToBW"), new("ShaderNodeBump")
+        put(bw.inputs[0], bs.inputs["Base Color"].links[0].from_socket)
+        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.6, 0.05 if q == "slab" else 0.025
+        put(bp.inputs["Height"], bw.outputs[0])
+        put(bs.inputs["Normal"], bp.outputs["Normal"])
+    for nd in mats["box"].node_tree.nodes:
+        if nd.type == "TEX_IMAGE":
+            nd.extension, nd.projection_blend = "MIRROR", 0.15
+        if nd.type == "MAPPING" and nd.inputs["Scale"].default_value[0] < 0.6:
+            nd.inputs["Scale"].default_value = (1 / 0.42,) * 3
+    tw = dict(tex, diff=ld(rr.wood_image()), nor=ld(CACHE, "%s_nor_gl_1k.jpg" % rr.WOOD_TEX))
+    tw["nor"].colorspace_settings.name = "Non-Color"
+    mats["wood"] = rr.material("rock", tw)
+    mats["rock"] = mats["wood"]
+    photo("bark_brown_02"); photo("bark_brown_02", kind="nor_gl")
+    tb = dict(tex, diff=ld(CACHE, "bark_brown_02_diff_1k.jpg"), nor=ld(CACHE, "bark_brown_02_nor_gl_1k.jpg"))
+    tb["nor"].colorspace_settings.name = "Non-Color"
+    mats["bark"] = rr.material("rock", tb)
+    return mats
+
+
 def render(bid, out, draft):
     import bpy
     from mathutils import Matrix, Euler
@@ -1166,36 +1204,7 @@ def render(bid, out, draft):
     wd = np.stack([np.clip(dep / 0.45, 0, 1), foam, 0 * foam, 0 * foam + 1], -1)
     Fw = np.array(rr.grid_faces(len(wt), len(ws)))
     add_mesh("water", site.P(WS, WT, 0 * WS + 0.004 * np.sin(WS * 3)).reshape(-1, 3), (Fw[:, ::-1] if site.sgn > 0 else Fw).tolist(), water_mat(), {"wd": wd.reshape(-1, 4)}, M)
-    # the bridge's stone and timber
-    tex = {"diff": ld(rr.granite_image()), "nor": ld(CACHE, "%s_nor_gl_1k.jpg" % rr.ROCK), "grass": imgs["grass"], "soil": imgs["soil"], "sand": imgs["soil"]}
-    tex["nor"].colorspace_settings.name = "Non-Color"
-    mats = {q: rr.material(q, tex) for q in ("box", "plant", "moss")}
-    mats["stone"] = mats["box"]
-    mats["slab"] = rr.material("box", dict(tex, diff=imgs["rock"]))
-    for nd in mats["slab"].node_tree.nodes:
-        if nd.type == "TEX_IMAGE":
-            nd.extension = "MIRROR"
-    for q in ("slab", "stone"):                                                 # the photo's own grain raised on every stone
-        nt, new, put, op, mix = nodes(mats[q])
-        bs = nt.nodes["Principled BSDF"]
-        bw, bp = new("ShaderNodeRGBToBW"), new("ShaderNodeBump")
-        put(bw.inputs[0], bs.inputs["Base Color"].links[0].from_socket)
-        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.6, 0.05 if q == "slab" else 0.025
-        put(bp.inputs["Height"], bw.outputs[0])
-        put(bs.inputs["Normal"], bp.outputs["Normal"])
-    for nd in mats["box"].node_tree.nodes:
-        if nd.type == "TEX_IMAGE":
-            nd.extension, nd.projection_blend = "MIRROR", 0.15
-        if nd.type == "MAPPING" and nd.inputs["Scale"].default_value[0] < 0.6:
-            nd.inputs["Scale"].default_value = (1 / 0.42,) * 3
-    tw = dict(tex, diff=ld(rr.wood_image()), nor=ld(CACHE, "%s_nor_gl_1k.jpg" % rr.WOOD_TEX))
-    tw["nor"].colorspace_settings.name = "Non-Color"
-    mats["wood"] = rr.material("rock", tw)
-    mats["rock"] = mats["wood"]
-    photo("bark_brown_02"); photo("bark_brown_02", kind="nor_gl")
-    tb = dict(tex, diff=ld(CACHE, "bark_brown_02_diff_1k.jpg"), nor=ld(CACHE, "bark_brown_02_nor_gl_1k.jpg"))
-    tb["nor"].colorspace_settings.name = "Non-Color"
-    mats["bark"] = rr.material("rock", tb)
+    mats = bridge_mats(imgs, photo, CACHE)
     before = set(bpy.data.objects)
     rr.make(site.parts, mats)
     bridge = [o for o in bpy.data.objects if o not in before]
@@ -1277,6 +1286,194 @@ def render(bid, out, draft):
     print(bid, "done", flush=True)
 
 
+# T178: the bridges the game lays (tools/crossings.py shapes the land under each to these numbers; world.gd lay_deck draws them).
+# A piece's tiles run along s from the far rim: `banks` far and near (the near bank climbs toward the camera, CAP_M a tile at most,
+# so a drop of 1.2 m takes two), `water` between them; the deck is two tiles wide. top: m from the rims up to where he walks.
+CAP_M = 0.6
+PIECES = {
+    "bridge_clapper_x": dict(of="clapper", axis="x", water=3, banks=(1, 1), depth=0.6, top=0.17, looks=2),
+    "bridge_clapper_y": dict(of="clapper", axis="y", water=3, banks=(1, 1), depth=0.6, top=0.17, looks=2),
+    "bridge_logs_x": dict(of="logs", axis="x", water=4, banks=(1, 2), depth=1.2, top=0.3, looks=2),
+    "bridge_logs_y": dict(of="logs", axis="y", water=4, banks=(1, 2), depth=1.2, top=0.3, looks=1),
+}
+
+
+def tiles_of(pid):
+    """A piece's length in tiles."""
+    return PIECES[pid]["water"] + sum(PIECES[pid]["banks"])
+
+
+def section(pid):
+    """The land under a piece: metres over the water at each of its tiles' middles, far rim to near rim."""
+    p = PIECES[pid]
+    far, near = p["banks"]
+    return [p["depth"]] * far + [0.0] * p["water"] + [min(p["depth"], CAP_M * (k + 1)) for k in range(near)]
+
+
+def piece(pid, n, tmp):
+    """Look n of a piece: its pictures {"": the deck with its own shadow on the water and the banks, "_far", "_near": its rails}
+    and where its middle lies in each, at the rims' height. What lies under the ground or the water is held out."""
+    import bpy
+    from mathutils import Matrix
+    import render_buildings as rb
+    import render_props3d as props3d
+    import render_device
+    from polyhaven import photo, CACHE
+    for k, v in dict(OUT=rb.OUT, ELEV=rb.ELEV, PX_PER_M=rb.PX_PER_M, TILE_M=rb.TILE_M, CACHE=CACHE, photo=photo, props3d=props3d).items():
+        setattr(rr, k, v)
+    photo(rr.ROCK); photo(rr.ROCK, kind="nor_gl"); photo(rr.WOOD_TEX, kind="nor_gl")
+    p, length = PIECES[pid], tiles_of(pid)
+    mid = (length - 1) / 2
+    key = "%s_%d" % (pid, n)
+    BRIDGES[key] = dict(BRIDGES[p["of"]], axis=p["axis"], rim=length - 1, water=p["water"], depth=p["depth"], over=0.6, flag=0.085,
+                        off=p["banks"][0] + (p["water"] - 1) / 2 - mid)
+    site = Site(key)
+    site.id = p["of"]
+    site.build()
+    D = p["depth"]
+    if p["of"] == "clapper":                                                    # white water at the piers' noses and tails
+        weak = 0.95 if p["axis"] == "x" else 0.6                                # (the y ones stand in the marsh's slow creek)
+        spots = [(s, t, 0.44, 0.62, weak) for s in (-0.98, 0.98) for t in (-1.2, 1.2)]
+    else:
+        spots = [(s, t, 0.26, 0.34, 0.9) for s, t, _ in site.wakes]
+    ang = np.linspace(0, 2 * math.pi, 64, endpoint=False)
+    for i, (s, t, rx, ry, most) in enumerate(spots):                            # a soft swirl, its edge drawn in and out, never a wedge
+        lobes = 0.78 + 0.14 * np.sin(2 * ang + 1.9 * i + n) + 0.12 * np.sin(3 * ang + 2.7 * i)
+        rr.disc(site.parts, "foam", "foam", site.P(s, t, 0), rx, ry, np.array([0.05, 0.4, 0.7, 0.95, 1.2, 1.5, 1.9]),
+                most * lobes[:, None] * np.array([0.95, 0.95, 0.85, 0.65, 0.45, 0.22, 0.0])[None], 0.8, 0.012)
+    k = math.sqrt(0.5)
+    M = np.array([[k, k, 0], [-k, k, 0], [0, 0, 1]]) if p["axis"] == "x" else np.array([[-k, k, 0], [-k, -k, 0], [0, 0, 1]])
+    V = np.concatenate([q[1] for q in site.parts.list]) @ M.T - np.array([0, 0, D])
+    sx, sy = V[:, 0] * PX_X, -(V[:, 1] * math.sin(ELEV) + V[:, 2] * math.cos(ELEV)) * PX_X
+    left, top = int(-sx.min()) + 40, int(-sy.min()) + 70
+    sc = rb.new_scene(int(left + sx.max()) + 130, int(top + sy.max()) + 60, top, left, 1.0)
+    sun, sky = rr.LIGHTS[rr.LIGHT]
+    bpy.data.objects["sun"].data.energy = sun
+    back = sc.world.node_tree.nodes["Background"]
+    back.inputs["Strength"].default_value = sky
+    fill = bpy.data.lights.new("fill", "SUN")                                   # (the kit's faint light from the camera's side)
+    fill.energy, fill.use_shadow = rr.FILL, False
+    fo = bpy.data.objects.new("fill", fill)
+    fo.rotation_euler = (math.radians(50), 0.0, 0.0)
+    sc.collection.objects.link(fo)
+    tiles = os.path.join(ROOT, "tiles", "saltmere")
+    imgs = {g: bpy.data.images.load(os.path.join(tiles, g + ".png")) for g in ("grass", "soil")}
+    imgs["rock"] = bpy.data.images.load(rr.scan_image())
+    mats = bridge_mats(imgs, photo, CACHE)
+    if PIECES[pid]["axis"] == "x":                                              # (its near logs face the sun: the bark burnt pale)
+        nt, new, put, op, mix = nodes(mats["bark"])
+        bc, hs = nt.nodes["Principled BSDF"].inputs["Base Color"], new("ShaderNodeHueSaturation")
+        src = bc.links[0].from_socket
+        hs.inputs["Value"].default_value, hs.inputs["Saturation"].default_value = BARK_SUN, 0.9
+        put(hs.inputs["Color"], src)
+        put(bc, hs.outputs["Color"])
+    n0 = len(sc.collection.objects)
+    rr.make(site.parts, mats)
+    objs = list(sc.collection.objects)[n0:]
+    assert len(objs) == len(site.parts.list)
+    W = Matrix.Translation((0, 0, -D)) @ Matrix(M.tolist()).to_4x4()
+    for o in objs:
+        o.matrix_world = W
+        if o.data.materials[0] == mats["slab"]:
+            o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
+    zs = section(pid)                                                           # the banks and the water, as the game's heights lay them
+    ss = [-14.0] + [(i - mid) * U for i in range(length)] + [14.0]
+    zs = [D] + zs + [D]
+    G = np.array([site.P(s, t, z) for s, z in zip(ss, zs) for t in (-12.0, 12.0)])
+    gm = bpy.data.materials.new("ground")
+    gm.use_nodes = True
+    gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*props3d.GROUND_RGB, 1)
+    gm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
+    me = bpy.data.meshes.new("ground")
+    me.from_pydata(G.tolist(), [], [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(len(ss) - 1)])
+    me.materials.append(gm)
+    ground = bpy.data.objects.new("ground", me)
+    ground.matrix_world = W
+    sc.collection.objects.link(ground)
+    sc.cycles.samples = samples = render_device.samples(32)
+    sc.cycles.transparent_max_bounces = 16
+    sc.cycles.sample_clamp_direct = sc.cycles.sample_clamp_indirect = 3.0
+    if os.environ.get("BR_THREADS"):
+        sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ["BR_THREADS"])
+    path = os.path.join(tmp, key + ".png")
+    sc.render.filepath = path
+
+    def shot():
+        bpy.ops.render.render(write_still=True)
+        return Image.open(path).convert("RGBA").copy()
+    ground.is_holdout = True
+    rails = {q: {objs[i] for i in r} for q, r in site.rails.items()}
+    out = {}
+    for q in [""] + list(rails):                                                # the deck without its rails (their shadows on it), then each rail
+        for o in objs:
+            railed = any(o in r for r in rails.values())
+            o.is_holdout = q != "" and not railed
+            o.visible_camera = not railed if q == "" else (not railed or o in rails[q])
+        out["_" + q if q else ""] = shot()
+    ground.is_holdout, ground.is_shadow_catcher = False, True                   # then its shadow, the sun's and the contact's (render_passes' way)
+    for o in objs:
+        o.is_holdout, o.visible_camera = False, False
+        if o.name.split(".")[0] == "foam":
+            o.hide_render = True
+    back.inputs["Strength"].default_value = 0.0
+    fill.energy = 0.0
+    a_sun = np.asarray(shot(), np.float32)[..., 3] / 255
+    bpy.data.objects["sun"].data.energy = 0.0
+    back.inputs["Color"].default_value, back.inputs["Strength"].default_value = (1, 1, 1, 1), 1.0
+    sc.cycles.samples = samples * 2
+    a_ao = np.clip((np.asarray(shot(), np.float32)[..., 3] / 255 - 0.1) / 0.9, 0, 1) ** 0.7
+    shade = 1 - (1 - props3d.K_SUN * a_sun) * (1 - props3d.K_AO * a_ao)
+    for ax in (0, 1):
+        shade = np.apply_along_axis(lambda r: np.convolve(r, np.ones(3) / 3, mode="same"), ax, shade)
+    shade = np.clip((shade - 0.03) / 0.97, 0, 1) * SUN_ALPHA
+    A = np.asarray(out[""], np.float32) / 255                                    # baked under the deck: the game draws it as ground
+    a = A[..., 3] + shade * (1 - A[..., 3])
+    rgb = (A[..., :3] * A[..., 3:] + np.array(SUN_SHADE) * (shade * (1 - A[..., 3]))[..., None]) / np.maximum(a, 1e-4)[..., None]
+    out[""] = Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+    got = {}
+    for q, im in out.items():
+        x0, y0, x1, y1 = Image.fromarray(np.where(np.asarray(im)[..., 3] > 5, 255, 0).astype(np.uint8)).getbbox()
+        im = im.crop((x0, y0, x1, y1))
+        sharp = im.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1, percent=50, threshold=0))
+        sharp.putalpha(im.getchannel("A"))
+        got[q] = (sharp, (left - x0, top - y0))
+    print(pid, n, {q or "deck": v[0].size for q, v in got.items()}, flush=True)
+    return got
+
+
+SUN_ALPHA, SUN_SHADE = 0.56, (0.03, 0.04, 0.1)          # data/maps.gd's "sun" for Saltmere: the game's own shadows lie beside it
+BARK_SUN = 0.5                 # what is left of the bark's light on a bridge whose near side faces the sun
+
+
+def pieces(ids, tmp):
+    """Renders the pieces ("<id>" or one look, "<id>:<n>") into tiles/saltmere/rock_<id>_<n>[_far|_near].png. The numbers go into
+    <tmp>/<id>_<n>.json, so looks can render side by side; `file_pieces` then writes data/props.gd once."""
+    from render_buildings import OUT
+    for one in ids:
+        pid, _, only = one.partition(":")
+        for n in [int(only)] if only else range(PIECES[pid]["looks"]):
+            an = {}
+            for q, (im, o) in piece(pid, n, tmp).items():
+                im.save(os.path.join(OUT, "rock_%s_%d%s.png" % (pid, n, q)), optimize=True)
+                an["saltmere/rock_%s_%d%s" % (pid, n, q)] = [o[0], o[1], 1.0]
+            json.dump(an, open(os.path.join(tmp, "%s_%d.json" % (pid, n)), "w"))
+
+
+def file_pieces(tmp):
+    """data/props.gd: each picture's middle, the pieces' cells (rockfoot_: all planks) and rockdeck_: how he walks each."""
+    import render_props3d as props3d
+    A = props3d.load_data()
+    for pid, p in PIECES.items():
+        length = tiles_of(pid)
+        A["saltmere/rockfoot_" + pid] = [length, 2, "p" * 2 * length, 0, 0] if p["axis"] == "x" else [2, length, "p" * 2 * length, 0, 0]
+        A["saltmere/rockdeck_" + pid] = [p["axis"], p["top"]]
+        for n in range(p["looks"]):
+            f = os.path.join(tmp, "%s_%d.json" % (pid, n))
+            if os.path.exists(f):
+                A.update(json.load(open(f)))
+    props3d.save_data(A)
+
+
 def sites():
     """Print what data/world_saltmere.gd holds at each bridge's spot beside what the bridge needs, and today's plank crossings
     (no Blender). Measured across the river's own line (province_base.py's RIVERS): the wet tiles, then the land's rise over
@@ -1331,6 +1528,14 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if "--sites" in args:
         sites()
+        sys.exit()
+    if "--pieces" in args or "--file" in args:                                  # T178: the game's own
+        work = args[args.index("--work") + 1]
+        os.makedirs(work, exist_ok=True)
+        if "--pieces" in args:
+            pieces([a for a in args if a.partition(":")[0] in PIECES] or list(PIECES), work)
+        else:
+            file_pieces(work)
         sys.exit()
     out = args[args.index("--out") + 1]
     ids = [a for a in args if a in BRIDGES] or list(BRIDGES)

@@ -114,6 +114,49 @@ func lift(g: Vector2) -> float:
 	return metres(g) * PX_PER_M
 
 
+# T178: a small bridge's deck (world.gd place_rocks): the heights and the rows under it stay the river's, and whoever is on one
+# of its tiles stands `top` metres over its rims; the tile past each end is the step up from the land. along: its road's way.
+var decks: Array = []                  # {"rect", "along", "m", "id"}
+var deck_at := {}                      # tile -> its deck, the tile past each end too
+
+
+func add_deck(id: String, rect: Rect2i, along: Vector2i, top: float) -> void:
+	var rim := 0.0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			rim = maxf(rim, at(x, y))
+	var d := {"id": id, "rect": rect, "along": along, "m": rim + top}
+	decks.append(d)
+	for y in range(rect.position.y - along.y, rect.end.y + along.y):
+		for x in range(rect.position.x - along.x, rect.end.x + along.x):
+			deck_at[Vector2i(x, y)] = d
+
+
+func on_deck(t: Vector2i) -> bool:
+	return deck_at.has(t) and (deck_at[t]["rect"] as Rect2i).has_point(t)
+
+
+# Screen px whoever or whatever stands at a position rises by: lift, or a deck's height.
+func over(g: Vector2) -> float:
+	var d = deck_at.get(Vector2i(roundi(g.x), roundi(g.y))) if not deck_at.is_empty() else null
+	if d == null:
+		return lift(g)
+	var r: Rect2i = d["rect"]
+	var s := (g - Vector2(r.position)).dot(Vector2(d["along"]))      # tiles along it from its first tile's middle
+	var out := maxf(maxf(-0.5 - s, s - (r.size.x if d["along"].x > 0 else r.size.y) + 0.5), 0.0)
+	return lerpf(d["m"], metres(g), minf(out, 1.0)) * PX_PER_M
+
+
+# The deck tile drawn at screen point p (main.flat_grid of it moved down by each deck's height), if any.
+func deck_tile(flat: Callable, p: Vector2):
+	for d: Dictionary in decks:
+		var g: Vector2 = flat.call(p + Vector2(0, float(d["m"]) * PX_PER_M))
+		var t := Vector2i(roundi(g.x), roundi(g.y))
+		if (d["rect"] as Rect2i).has_point(t):
+			return t
+	return null
+
+
 # T176: the long shadow behind a hill, only where the land falls away from the sun (grid +y, a little -x) faster than
 # SUN_FALL a tile: each row takes the height the light passes over it at from the row nearer the sun.
 func cast() -> void:

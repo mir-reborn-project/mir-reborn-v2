@@ -1429,6 +1429,8 @@ if GAME:
                                     break
                     j = max(k, j + 1)
         return t164
+    import crossings as CROSS                                 # T178: the small bridges, over running water
+    CROSS.cut(big, base, lambda x, y: TOWN[0] <= x < TOWN[0] + N and y >= TOWN[1], "TPb!{jr?<a")
     print("T164: %s" % ", ".join("%s %d" % kv for kv in t164_relay(True).items()))
 
     def rejoin():            # T172: no stream met only at a corner (the lower dry tile between the two becomes water)
@@ -1556,7 +1558,10 @@ if GAME:
     boxes.append(("mill", (MX, MY, MX + 6, MY + 7)))
     boxes += [("coast " + pid, b) for pid, b in coast_boxes]
     hard = set(fixed)
-    planks = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "+" and not in_stamp(x, y)]
+    own_ = CROSS.level(H, big, water, fixed, in_stamp)        # T178: each crossing's land as its piece was built
+    fixed |= own_
+    edge_fixed |= own_
+    planks = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "+" and not in_stamp(x, y) and (x, y) not in own_]
     for _ in range(30):                                       # a bridge's planks ramp from one bank to the other
         for x, y in planks:
             hs = [H[y + b][x + a] for a, b in nb8 if okt(x + a, y + b) and big[y + b][x + a] not in "~" and big[y + b][x + a] not in BLOCKCH]
@@ -1802,6 +1807,8 @@ if GAME:
             full_.add((x, y))
         banks_ += 1
     print("  T192: %d rocks on the banks" % banks_)
+    CROSS.clear(SCARP["rocks"])
+    CROSS.check(H, big, water)
     import riverflow
     keep_ = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in "HnL"] + [(kx + k % feet_[q][0], ky + k // feet_[q][0])
              for (kx, ky), q in VALLEY_ROCKS.items() if q in feet_ for k in range(len(feet_[q][2]))]
@@ -1812,7 +1819,7 @@ if GAME:
             sea_c[y, x] |= y > 240 and in_cove(int(x), int(y)) and not 44 <= x <= 50
         riverflow.make(["".join(r) for r in big], BASE["falls"], riffles_, stones_, keep_, (TOWN[0], TOWN[1], TOWN[0] + 80, TOWN[1] + 80), sea_c).save(riverflow.OUT)
     print("  T192: in the rivers %d stones and %d riffles, %d outcrops on the pools' banks" % (len(stones_), len(riffles_), len(rims_)))
-    rows = ["".join(r) for r in big]
+    rows = ["".join(r) for r in CROSS.written(big)]
     assert not any("^" in r for r in rows), "T175: a cube of rock left"
     LAND_ON = PAST.make(big, H, FACES_ON, feet_)
     for y in range(PH):                                       # the edge's own tiles are solid (world.gd), but the road by the pass
@@ -1837,9 +1844,9 @@ if GAME:
         f.write("const ROCKS := {\n")
         for (kx, ky), pid in sorted(TOWN_LIST.ROCKS.items(), key=lambda kv: (kv[0][1], kv[0][0])):
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx + TOWN[0], ky + TOWN[1], pid))
-        hand_ = dict(list(MOUTHS.items()) + list(VALLEY_ROCKS.items()))
-        for (kx, ky), pid in sorted(MOUTHS.items()) + sorted(VALLEY_ROCKS.items()):   # T107: the dungeons'
-            # mouths; T116: the weir
+        hand_ = dict(list(MOUTHS.items()) + list(VALLEY_ROCKS.items()) + list(CROSS.ROCKS.items()))
+        for (kx, ky), pid in sorted(MOUTHS.items()) + sorted(VALLEY_ROCKS.items()) + sorted(CROSS.ROCKS.items()):   # T107: the
+            # dungeons' mouths; T116: the weir; T178: the bridges
             f.write('\tVector2i(%d, %d): "%s",\n' % (kx, ky, "|".join([pid] + [p for p, _ in SCARP["rocks"].get((kx, ky), [])])))
         for (kx, ky), ps in sorted(SCARP["rocks"].items()):    # T174: the inland scarps; T163b: the coast's cliffs, stacks and tors
             if (kx, ky) not in hand_:

@@ -3044,6 +3044,8 @@ def scan_image(kind="diff"):
     out = os.path.join(HERE, ".cache", "scan_patch_%s.png" % kind)
     if not os.path.exists(out):
         src = os.path.join(HERE, ".cache", "ph_models", "boulder_01", "textures", "boulder_01_%s_1k.jpg" % kind)
+        if not os.path.exists(src):                          # (a fresh clone, no library built yet)
+            props3d.fetch("boulder_01")
         Image.open(src).convert("RGB").crop((20, 650, 820, 1000)).save(out)
     return out
 
@@ -5006,7 +5008,7 @@ def unit_dirs():
     return gx / np.linalg.norm(gx), gy / np.linalg.norm(gy), np.array([0, 0, 1.0])
 
 
-def stone_tint(base, rng, damp=0.6, fade=None, sunk=False, salt=None, mott=0.13):
+def carved_tint(base, rng, damp=0.6, fade=None, sunk=False, salt=None, mott=0.13):
     """tint(V) for worked stone: damp and darker low down, `fade` (z0, z1) going to black up into the dark, `sunk` black
     under the water's line and slimed dark just over it, `salt` (z0, z1) a pale tide line; mottled so no face is flat."""
     k0 = rng.uniform(0.9, 1.08)
@@ -5099,12 +5101,12 @@ def build_lintel(base, spec, seed):
     lift = 1.35
     for k, g in enumerate((A - d * (JW / 2 + 0.02) / U, B + d * (JW / 2 + 0.02) / U)):
         block(parts, rng, "jamb%d" % k, wp(g, -0.05), up, tdir, ndir, 0.0, HT + 0.05, -JW / 2, JW / 2, -JD / 2, JD / 2,
-              stone_tint([v * lift for v in HOLLOW_STONE], rng, 0.55, fade=(2.4, 3.4), mott=0.3), mat="box", chamf=0.06, chip=0.07, rough=0.012,
+              carved_tint([v * lift for v in HOLLOW_STONE], rng, 0.55, fade=(2.4, 3.4), mott=0.3), mat="box", chamf=0.06, chip=0.07, rough=0.012,
               cracks=(1,), ends=0.03, step=0.08, chips_m=6.0)
     s0, s1 = -(JW + 0.12), L * U + JW + 0.12
     o = wp(A, HT)
     block(parts, rng, "lintel", o, tdir, ndir, up, s0, s1, -LD / 2, LD / 2, 0.0, LH,
-          stone_tint([v * lift for v in HOLLOW_STONE], rng, 0.9, fade=(2.6, 3.2), mott=0.3), mat="box", chamf=0.07, chip=0.08, rough=0.014, sag=0.025,
+          carved_tint([v * lift for v in HOLLOW_STONE], rng, 0.9, fade=(2.6, 3.2), mott=0.3), mat="box", chamf=0.07, chip=0.08, rough=0.014, sag=0.025,
           cracks=(0,), ends=0.05, step=0.08, chips_m=6.0)
     face = o + ndir * (LD / 2)
     dark = [0.09, 0.09, 0.09, 0.0]
@@ -5147,7 +5149,7 @@ def build_column(base, spec, seed):
     c = world(0.0, 0.0, 0.0, TILE_M)
     broken = (seed - zlib.crc32(("dwall_hollow_" + base).encode())) & 0xFFFF != 0     # variant 0 whole, the others broken off
     fade = (2.7, 4.2)                                    # (draft 4: flat 47%, the black over it was most of that)
-    st = lambda: stone_tint(HOLLOW_STONE, rng, 0.5, fade=fade, salt=(0.3, 0.55))
+    st = lambda: carved_tint(HOLLOW_STONE, rng, 0.5, fade=fade, salt=(0.3, 0.55))
     sc = lambda: column_tint(st(), c, rng)
     block(parts, rng, "plinth", c - up * 0.05, up, gx, gy, 0.0, 0.34, -0.47, 0.47, -0.47, 0.47, st(), mat="box", chamf=0.05,
           chip=0.06, rough=0.01, cracks=(0,), ends=0.02, step=0.08)
@@ -5192,7 +5194,7 @@ def build_colfall(base, spec, seed):
         if rng.random() < 0.25:                      # one stood on end where it fell
             t, tilt = up * 0.95 + t * 0.3, 0 * up
         cyl(parts, "drum%d" % k, mid - t * h / 2 + up * (zc - 0.1 * r) - tilt, mid + t * h / 2 + up * zc + tilt, r, r * 0.97,
-            stone_tint(HOLLOW_STONE, rng, 1.0, sunk=True, mott=0.25), sides=40, flutes=16, rough=0.008, rng=rng,
+            carved_tint(HOLLOW_STONE, rng, 1.0, sunk=True, mott=0.25), sides=40, flutes=16, rough=0.008, rng=rng,
             broken=rng.uniform(0.08, 0.2) if rng.random() < 0.3 else 0.0)     # (draft 2: "squared": round ends showing)
         for j in range(int(rng.integers(1, 4))):     # chips off its broken ends
             stone(parts, rng, mid + t * rng.choice((-1, 1)) * h * 0.6 + gy * rng.uniform(-0.3, 0.3), rng.uniform(0.06, 0.15),
@@ -5203,7 +5205,7 @@ def build_colfall(base, spec, seed):
     a = rng.uniform(0, math.tau)
     t = gx * math.cos(a) + gy * math.sin(a)
     block(parts, rng, "capital", cap - up * 0.2, t, np.cross(up, t), up, -0.36, 0.36, -0.36, 0.36, 0.0, 0.42,
-          stone_tint(HOLLOW_STONE, rng, 1.0, sunk=True), mat="box", chamf=0.06, chip=0.08, rough=0.01, cracks=(0,), step=0.08)
+          carved_tint(HOLLOW_STONE, rng, 1.0, sunk=True), mat="box", chamf=0.06, chip=0.08, rough=0.01, cracks=(0,), step=0.08)
     parts.ramp_cells = {(i, 0): "#" for i in range(4)}
     return parts
 
@@ -5266,7 +5268,7 @@ def build_pews(base, spec, seed):
         L = 3.0 + rng.uniform(-0.15, 0.05)
         brk = rng.random() < 0.35
         bt = [v * rng.uniform(0.75, 1.15) for v in base_t]
-        tn = lift_tops(stone_tint(bt, rng, 1.0, sunk=True, mott=0.4), bt)   # (draft 1: flat 59%; draft 4, Weatherby: lift the
+        tn = lift_tops(carved_tint(bt, rng, 1.0, sunk=True, mott=0.4), bt)   # (draft 1: flat 59%; draft 4, Weatherby: lift the
         #                                                                     seats and top edges over the black waterline)
         for j, (a0, a1) in enumerate(((0.0, L * 0.47), (L * 0.53, L)) if brk else ((0.0, L),)):
             dz = -0.08 * j if brk else 0.0
@@ -5314,7 +5316,7 @@ def stood_slabs(parts, seed):
         if e2 @ ndir < 0:
             e2 = -e2
         foot = w(f, SLAB_OUT + H * math.sin(lean), -0.06)     # (draft 3: at 0.35 m the face's stones buried all but their edges)
-        tint = stone_tint((1.6, 1.62, 1.5), rng, 0.6, mott=0.18)   # (drafts 1-2: dark as the wall, only their edges read)
+        tint = carved_tint((1.6, 1.62, 1.5), rng, 0.6, mott=0.18)   # (drafts 1-2: dark as the wall, only their edges read)
         block(parts, rng, "slab%d" % i, foot, t, e1, e2, 0.0, H, -W / 2, W / 2, 0.0, T, tint, mat="box", cls="body",
               chamf=0.04, chip=0.07, rough=0.01, bulge={1: 0.012}, cracks=(), ends=0.06, step=0.08, chips_m=5.0)
         fc = foot + e2 * (T + 0.003)
@@ -5359,7 +5361,7 @@ def niche_wall(parts, seed):
     k = NICHE
     o = w(0, 0)
     fade = (1.45, 2.3)      # (draft 4: the top tier into the dark, its caps no longer flat green boxes)
-    st = lambda d=0.5: stone_tint((1.05, 1.03, 0.96), rng, d, fade=fade, mott=0.2)    # (draft 2: "a cage", lighter)
+    st = lambda d=0.5: carved_tint((1.05, 1.03, 0.96), rng, d, fade=fade, mott=0.2)    # (draft 2: "a cage", lighter)
     block(parts, rng, "plinth", o, tdir, ndir, up, 0.02, L - 0.02, k["deep"], k["front"] + 0.05, -0.05, k["z0"], st(0.4),
           mat="box", cls="body", chamf=0.03, chip=0.05, rough=0.008, cracks=(0,), ends=0.03, step=0.08)
     nw = int((L - 0.2) / (k["w"] + 0.2))

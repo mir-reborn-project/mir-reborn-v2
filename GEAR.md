@@ -6,6 +6,35 @@ sheets, the ideas behind them, what each choice costs, and the questions the own
 built, and nothing is decided until the owner picks.** Names of other games only point at a mechanic; none of their
 names, art or data go into the game. ○ marks what is from memory.
 
+## The direction now (owner, 2026-12-23): pictures first, then Meshy
+
+The owner on the sheets below: "it looks like a low budget nativity". The coded figures are not the look; they stay only
+for what the ladders measure (pieces, light, memory). The look comes from pictures the owner makes with an image
+generator, turned into 3D by Meshy (not tried yet), then rendered to sprites by our tools as every character is.
+
+**The level 4 Sellsword is drawn** (the owner has the pictures; they are not in this public repository without their
+word): blackened iron helmet, pale fur collar, layered shoulder plates, split knee-length coat of dark hide with worn
+bronze edges, one torn red sash, wrapped boots. The owner: "a mid game set outfit. Good gear but not mythic or
+legendary", with versions wanted "going down to peasant". At the game's size he reads by the pale fur, the red and the
+bronze edges.
+
+| Level (proposed) | Look | New at this step | Stands for today |
+|---|---|---|---|
+| 1 Peasant | Undyed wool shirt, rope belt, bare head | A red rag at the waist | no armour |
+| 2 Recruit | Quilted jacket to the hip, cloth cap | Padding, a belt | `padded_tunic` |
+| 3 Hired sword | Leather coat to the knee, plain iron cap | One iron shoulder, a longer coat | `studded_leather` |
+| 4 Veteran | The one drawn | Fur, both shoulders, bronze edges | `emberhide_vest` |
+| 5 Champion, 6 Legend | v0.2 | A cape and full plate; one thing only it has | none |
+
+- The red cloth runs through every level. Each level must have its own outline and main colour at 88 px.
+- Style proposed: northern (fur, wool, worn iron); southern later. The owner has gone on with northern, not said yes to it.
+- Not Mir's: no fan or yin-yang and no Warrior/Wizard/Taoist. The Ashcaller burns (charcoal and ember, not blue), the
+  Saltbinder is of the sea (sea-green, shell, bone, rope). Men and women both.
+- Pictures for Meshy: one figure, empty hands, no cape, arms off the body, plain grey ground; front, back and side as
+  separate files. Weapons and capes are made apart, since they fuse to the body.
+- Next: the Veteran through Meshy on its free plan (the owner, screenshots, one from above). If he is good, a month of Pro,
+  then him walking and fighting in the game before any other model. Free downloads are untextured and need a credit to Meshy.
+
 ## The sheets
 
 Each is a ladder of five, minimal to extreme, with everything else held still. The small figures under each are at the
@@ -86,6 +115,8 @@ the lit armour's scrolls in even rows, and leather shoulders and shells too clea
     python3 tools/gear_concepts.py sheets            # the sheets
 
 ## For the owner
+
+These were asked about the coded sheets; the direction above comes first.
 
 1. Which of the five whole ways is closest, for a new hero and for the best gear in the game?
 2. On the seven ladders: which number is too far?

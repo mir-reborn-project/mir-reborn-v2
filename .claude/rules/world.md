@@ -162,6 +162,7 @@ here, not to CLAUDE.md.
   anything beyond `AI_SLEEP`; `dress` picks the set. A trader more than `STRAY` 3 tiles ahead of his pair's other waits for him
   (`ahead`). Looks (T184): `pedlar` and `carrier` have packs and straps; a third man, `carrier_load` (`LOADED`: no hat, a second dye, a
   bigger load), is the second of two pedlars and the carrier alone; the sentry's `Run` is the library's `Walk_Formal_Loop`.
+  His iron hat (`gear_helmet`) is the owner's pick of four heads; Captain Hesketh wears it too.
   Shots: `tools/tests/t129a_shots.gd`, `t184_shots.gd`.
 
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /

@@ -867,47 +867,52 @@ def add_mesh(name, verts_fn, mat):
     return o
 
 
+def gear_shell(rig, name, rows, mat, thick, close=False, bone="DEF-head"):
+    """T184: rows of points as one thin sheet on a bone (a helmet's bowl, a band, a brim)."""
+    n = len(rows[0])
+    faces = [(r * n + k, r * n + (k + 1) % n, (r + 1) * n + (k + 1) % n, (r + 1) * n + k)
+             for r in range(len(rows) - 1) for k in range(n if close else n - 1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for row in rows for v in row], [], faces)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(mat)
+    for p in me.polygons:
+        p.use_smooth = True
+    sol = o.modifiers.new("thick", "SOLIDIFY")
+    sol.thickness, sol.offset = thick, 0.0
+    bpy.context.view_layer.update()       # attach() reads matrix_world
+    attach(o, rig, bone)
+
+
 def gear_helmet(rig):
-    """T184: a guard's old iron helmet (it was a smooth ball the skull came through): a dome drawn up to a low point, open
-    above the face and lower at the neck, a brow band, two crossed ribs and a nose guard, in photographed rusty iron."""
+    """T184: a guard's old iron hat (it was a smooth ball the skull came through; the owner's pick of four heads): a round
+    bowl with one rib from brow to nape over a wide sloping brim, in photographed rusty iron, tipped back off the brow."""
     c = head_centre(rig) + Vector((0, 0.01, 0.0))
     iron = photo_mat("helm", "rusty_metal_02", 7.0, (0.5, 0.42, 0.36), 0.62, 0.5, 0.6)
     band = photo_mat("helm_band", "rusty_metal_02", 9.0, (0.5, 0.8, 0.17), 0.75, 0.3, 0.4)
+    ring = [k * 360 / 40 for k in range(40)]
+    tilt = 0.3
 
     def dome(az, el, out=0.0):
-        """A point on it, az round from his left, el 0 at the brim to 90 at the point, pushed out by out."""
+        """A point on the bowl, az round from his left (90 the nape, 270 the brow), el 0 at the brim to 90 at the top, pushed
+        out by out."""
         a, e = math.radians(az), math.radians(el)
         r = math.cos(e) ** 0.85
         y = (0.15 + out) * math.sin(a) * r
-        return c + Vector(((0.128 + out) * math.cos(a) * r, y, 0.026 - 0.36 * y + (0.172 + out) * math.sin(e) + 0.022 * math.sin(e) ** 10))
+        return c + Vector(((0.128 + out) * math.cos(a) * r, y, 0.075 - tilt * y + (0.12 + out) * math.sin(e)))
 
-    def shell(name, rows, mat, thick, close=False):
-        n = len(rows[0])
-        faces = [(r * n + k, r * n + (k + 1) % n, (r + 1) * n + (k + 1) % n, (r + 1) * n + k)
-                 for r in range(len(rows) - 1) for k in range(n if close else n - 1)]
-        me = bpy.data.meshes.new(name)
-        me.from_pydata([tuple(v) for row in rows for v in row], [], faces)
-        o = bpy.data.objects.new(name, me)
-        bpy.context.scene.collection.objects.link(o)
-        me.materials.append(mat)
-        for p in me.polygons:
-            p.use_smooth = True
-        sol = o.modifiers.new("thick", "SOLIDIFY")
-        sol.thickness, sol.offset = thick, 0.0
-        bpy.context.view_layer.update()       # attach() reads matrix_world
-        attach(o, rig, "DEF-head")
+    def flare(az, out, drop):
+        a = math.radians(az)
+        return dome(az, 0) + Vector((math.cos(a) * out, math.sin(a) * out, -tilt * math.sin(a) * out - drop))
 
-    ring = [k * 360 / 40 for k in range(40)]
-    shell("helmet", [[dome(a, e) for a in ring] for e in (0, 8, 18, 30, 42, 54, 65, 75, 83, 89.5)], iron, 0.006, True)
-    shell("brow", [[dome(a, e, 0.008) for a in ring] for e in (-1, 5, 10)], band, 0.012, True)
+    gear_shell(rig, "helmet", [[dome(a, e) for a in ring] for e in (0, 8, 18, 30, 42, 54, 65, 75, 83, 89.9)], iron, 0.006, True)
     arc = (4, 15, 28, 42, 55, 67, 78, 88)
-    for a in (0, 90):      # a rib from ear to ear, one from brow to nape
-        path = [(a, e) for e in arc] + [(a + 180, e) for e in reversed(arc)]
-        w = Vector((0, 0.013, 0)) if a == 0 else Vector((0.013, 0, 0))
-        shell("rib", [[dome(p, e, 0.008) + w * k for k in (-1, 1)] for p, e in path], band, 0.01)
-    brow = dome(270, 0, 0.012)
-    shell("nose", [[brow + Vector((k * hw, dy, dz)) for k in (-1, 1)] for hw, dy, dz in
-                   ((0.013, 0, 0.012), (0.009, -0.002, -0.03), (0.013, 0.0, -0.07))], band, 0.008)
+    path = [(90, e) for e in arc] + [(270, e) for e in reversed(arc)]
+    gear_shell(rig, "rib", [[dome(a, e, 0.008) + Vector((0.013 * k, 0, 0)) for k in (-1, 1)] for a, e in path], iron, 0.01)
+    gear_shell(rig, "brow", [[dome(a, e, 0.004) for a in ring] for e in (1, 9)], band, 0.01, True)
+    gear_shell(rig, "brim", [[flare(a, o, d) for a in ring] for o, d in ((-0.004, -0.004), (0.02, 0.006), (0.05, 0.02), (0.085, 0.04))], iron, 0.007, True)
+    gear_shell(rig, "edge", [[flare(a, o, d) for a in ring] for o, d in ((0.08, 0.036), (0.09, 0.044))], band, 0.014, True)
 
 
 def gear_hair(rig):

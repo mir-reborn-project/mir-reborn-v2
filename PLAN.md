@@ -23,19 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk to the
-  map's west, north and east edges and up the rockfall pass on the web build: the land should run on and fade out, and stop him without a wall
-  (`tools/mockups/t175_seams.jpg` is before and after). Say so if you want him stopped by something he can see. T174's cliffs still wait for your
-  verdict (`plan/cards/T174.md`, its end); T175 carries the same rock past the edge.
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk up from the
+  meadow to the Downs, the Ember heath and the moor on the web build: the ground should turn from green to straw to grey as he climbs, and every
+  cliff should have a dark foot (`tools/mockups/t176_draft.jpg` is before and after). T174's cliffs still wait for your verdict
+  (`plan/cards/T174.md`, its end).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T176 Light and high ground (slopes and steps lit so they read, and the ground greyer and barer the higher it lies). One task, then open a pull request and stop.
-
-- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
-  - T184, model top model (the owner has attached the two Quaternius packs to a release named art-sources):
-
-    > Read PLAN.md and do the side card T184 The walkers' packs and the sentry's walk (traders with packs on their backs and sentries who walk like sentries, rendered from the two figure packs the owner attached). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T163b A north-Cornish coast, draft 2 (the coast's cliffs finished: a broken line, ends that fall to the shore, a way down to each cove, wrecks driven into their sand). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -238,7 +233,7 @@ Shared rules: [`group_land_clear.md`](plan/cards/group_land_clear.md)
 - [ ] **T174** Rock cliffs for the blocks
 - [x] **T192** Falls and rapids
 - [x] **T175** The land past the map's edge
-- [ ] **T176** Light and high ground
+- [x] **T176** Light and high ground
 - [ ] **T163b** A north-Cornish coast, draft 2
 
 ### The water and the mill (owner, Gate 17)
@@ -255,7 +250,7 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 - [x] **T181** Your three choices, and rules that keep their word
 - [x] **T182** Small bugs in the town and the panels
 - [x] **T183** A busier road, a softer town round the room
-- [ ] **T184** The walkers' packs and the sentry's walk
+- [x] **T184** The walkers' packs and the sentry's walk
 - [x] **T185** All his salt turquoise
 - [x] **T186** How long v0.1 is
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill

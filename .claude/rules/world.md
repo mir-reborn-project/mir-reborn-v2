@@ -76,10 +76,10 @@ here, not to CLAUDE.md.
   `face_shade`) or how steep (0-0.5, `steep`: from `STEEP_LO` 0.7 to `STEEP_HI` 1.3 m a tile the photo turns to one laid flat
   on the screen, its rows wandering by two slow sine waves: laid by the land's height it zig-zagged with each tile's step, and
   noise made teeth, owner: "soften"); flat maps' ground
-  has alpha 0. The shade's `FLOOR` is 0.62 (0.3 left dark patches). Blocks, buildings and structures stand at `piece_lift`
+  has alpha 0. The shade's `FLOOR` is 0.62 (0.3 left dark patches; a slope's `BANK`, T176). Blocks, buildings and structures stand at `piece_lift`
   (the rocks' `front_lift`, T147); `check_pads` warns at load listing every piece whose footprint and a tile round it are
   not flat (`PAD_TOL` 5 cm); `gym_hills.py` `level` pads each tree and bush (`gym_blend.py` too, and its hamlet: the shed,
-  a barrow, rock blocks). The huge soft dark tree-shaped patches on both gyms are not the slope shade (Parking lot).
+  a barrow, rock blocks). The huge soft dark tree-shaped patches on both gyms are the trees' sun shadows (T176).
 
 - A `"buildings"` tile is solid whether or not it is in `"blocks"` (T171); adding block rows instead would change the baked wall atlas.
 
@@ -137,6 +137,23 @@ here, not to CLAUDE.md.
   not folded (`cut_corner`, `scarp_near`, `skirt_cut`), and the upper tile is solid from `FACE_DROP` 2.2 m (`scarp_lips`, dark on the minimap; at 1.6 m it shut the trade road
   at (137, 26)). All four tiles round
   a parting corner must be cut, or it shows as a black crack (`close_cuts`). A piece's bench cells stay in its `tiles` for sorting, or the hero at the foot is half hidden.
+
+- T176, light and high ground. A mesh keeps vertex colours as bytes cut at 1.0, so until T176 no slope was ever brighter than flat ground:
+  on a map with heights the ground's vertex colour is now data (`elevation.gd` `packed`): r the light / `BYTE_K` 1.7, g the height of this side
+  of a cut / `TOP_M` 40.8 m, a the face's side; `ground.gdshader` unpacks it when `heights_on` (flat maps: the old path, pixel for pixel).
+  Slopes: gain toward the sun x `LIT`, never under `BANK` 0.72 (an upright face: `FLOOR`), its edge broken by noise (at 0.62 a 2.6 m
+  bank was a stain with a hard edge); `slope` reads three tiles of g's own level only, the same beside a cut as past it (two ways of
+  reading left a ruled line). `cast` lays a hill's long shadow where the land falls from the sun faster than `SUN_FALL`.
+  The heights as a picture (`picture`, R8 a tile, the band past the edge too: 304x304, 92 KB; the shader's 8th sampler) find a step
+  beside a spot: a dark foot to its north or west (three reaches, both ways in a turn), a pale worn lip; neither on a stretched face (`side`),
+  and only where the vertex colour's b says a step is near (`find_steps`, cells of 4 tiles).
+  A map's `"high"` (`maps.gd` says each key): green to straw to grey, drained up to a third, the darks lifted, broken dun patches, `bare`
+  stones showing (`ground.gdshader`; its `up` and `world.gd` `high` are one curve: change both); decals thinner and clumped, no two of a size,
+  `low` kinds giving way to `instead`, pictures `stain`ed (never up in red: brown tips went orange); trees fewer (`blown_down`, at load, so
+  the tile is walkable), lower, leaning.
+  The dark patches (T161's line) were the trees' own sun shadows, Saltmere's too: a soft crown up to 7 tiles from the trunk, laid flat at the
+  tree's height. `shadow_climb` shears each to the land under its tip; the faint disc round every tree is the render's (T187).
+  Shots: `tools/tests/t176_shots.gd` (before and after from the same places, day and night).
 
 - T192, falls and the running rivers: `scarps.py` lays a fall or rapids (`FALLS`) in the chain at each of the ten, so both banks join; `rivers()` levels
   each reach to its lip and its pool (each side of a lip reads only its own side, or the whole river is lifted a step); `gen_world.py` asserts a piece at

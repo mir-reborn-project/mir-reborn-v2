@@ -21,6 +21,9 @@ uniform sampler2D weights1 : filter_linear, repeat_disable;
 uniform sampler2D weights2 : filter_linear, repeat_disable;
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec2 map_size = vec2(1.0);
+uniform vec2 weights_at = vec2(0.0);    // T175: how far past the map's top-left tile the weight textures begin, and their size (tiles)
+uniform vec2 weights_size = vec2(1.0);
+uniform float past = 0.0;               // T175: tiles the land runs on past the west, north and east edges, dark by the last
 uniform sampler2DArray grounds : filter_linear_mipmap, repeat_enable;   // one layer per ground
 uniform vec4 mat_info[12];   // x: tiles covered by one copy, y: relief (how much its own
                             // brightness decides borders), z: rigid (1 = no warp, crisp
@@ -98,8 +101,8 @@ void fragment() {
 		vec4 n2 = texture(noise, g / 3.5 + vec2(0.5));
 		vec2 off = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * warp;
 		off += (texture(noise, g / 9.0 + vec2(0.13, 0.81)).rg - 0.5) * 2.0 * warp_large;
-		vec2 uv_w = (g + off + 0.5) / map_size;
-		vec2 uv_s = (g + 0.5) / map_size;
+		vec2 uv_w = (g + off + 0.5 + weights_at) / weights_size;
+		vec2 uv_s = (g + 0.5 + weights_at) / weights_size;
 		vec4 wa = texture(weights0, uv_w);
 		vec4 wb = texture(weights1, uv_w);
 		vec4 wc = texture(weights2, uv_w);
@@ -114,11 +117,12 @@ void fragment() {
 		vec2 uv_c = uv_s;
 		if (shore_calm > 0.0) {
 			vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
-			if (river_on > 0.5) off_s += (texture(noise, g / 37.0 + vec2(0.21, 0.67)).rg - 0.5) * 1.5 * texture(river, uv_s).g;
+			if (river_on > 0.5) off_s += (texture(noise, g / 37.0 + vec2(0.21, 0.67)).rg - 0.5) * 1.5 * texture(river, (g + 0.5) / map_size).g;
 			uv_c = (g + off_s + 0.5) / map_size;
-			vec4 ca = texture(weights0, uv_c);
-			vec4 cb = texture(weights1, uv_c);
-			vec4 cc = texture(weights2, uv_c);
+			vec2 uv_l = (g + off_s + 0.5 + weights_at) / weights_size;
+			vec4 ca = texture(weights0, uv_l);
+			vec4 cb = texture(weights1, uv_l);
+			vec4 cc = texture(weights2, uv_l);
 			vec4 mw0 = vec4(mat_info[0].w, mat_info[1].w, mat_info[2].w, mat_info[3].w);
 			vec4 mw1 = vec4(mat_info[4].w, mat_info[5].w, mat_info[6].w, mat_info[7].w);
 			vec4 mw2 = vec4(mat_info[8].w, mat_info[9].w, mat_info[10].w, mat_info[11].w);
@@ -209,5 +213,12 @@ void fragment() {
 		c *= 1.0 + p * patch_strength;
 		c = mix(c, c * vec3(0.94, 1.0, 0.9), clamp(-p, 0.0, 1.0) * 0.5);
 		COLOR = vec4(c * COLOR.rgb, alpha / total);   // (T161: the vertex alpha is the face's side, not the ground's)
+	}
+	if (past > 0.0) {      // T175: as world.gd past_fade, its edge ragged
+		float out_d = max(max(-0.5 - g.x, g.x + 0.5 - map_size.x), -0.5 - g.y);
+		if (out_d > 0.0) {
+			out_d += (texture(noise, g / 11.0 + vec2(0.4, 0.1)).r - 0.5) * 5.0 * smoothstep(3.0, 10.0, out_d);
+			COLOR.rgb *= 1.0 - smoothstep(past * 0.5, past - 1.0, out_d);
+		}
 	}
 }

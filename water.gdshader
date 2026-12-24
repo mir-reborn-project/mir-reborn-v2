@@ -15,6 +15,7 @@ uniform sampler2D noise : filter_linear, repeat_enable;
 uniform sampler2D bed : filter_linear_mipmap, repeat_enable;   // what the shallows show (sand)
 uniform float bed_on = 0.0;
 uniform vec2 map_size = vec2(1.0);
+uniform float past = 0.0;          // T175: tiles the land runs on past the map's west, north and east edges: the sea darkens with it
 uniform float span = 8.0;          // tiles one copy of the water texture covers (the mesh's UV is grid / span)
 uniform float bed_span = 3.0;
 uniform float shore_warp = 0.2;    // as ground.gdshader's, so the foam sits on its water line
@@ -116,6 +117,13 @@ void fragment() {
 			strength *= 1.0 - 0.72 * rv;
 		}
 		c = mix(c, foam_col, clamp(line * 0.85 + roll * 0.7, 0.0, 1.0) * strength);
+	}
+	if (past > 0.0) {
+		float out_d = max(max(-0.5 - grid.x, grid.x + 0.5 - map_size.x), -0.5 - grid.y);
+		if (out_d > 0.0) {
+			out_d += (texture(noise, grid / 11.0 + vec2(0.4, 0.1)).r - 0.5) * 5.0 * smoothstep(3.0, 10.0, out_d);
+			c *= 1.0 - smoothstep(past * 0.5, past - 1.0, out_d);
+		}
 	}
 	COLOR = vec4(c, 1.0);
 }

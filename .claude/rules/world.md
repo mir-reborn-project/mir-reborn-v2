@@ -122,6 +122,13 @@ here, not to CLAUDE.md.
   heath path and the herders' ford are there for that). `gen_world.py` prints `shut in` (about 3,300 tiles, the crags' tops and ledges)
   and asserts no spawn list lies there. A walk may move 15 tiles at most: now 115, 147, 176, 194.
 
+- The land past the edge (T175, `tools/past.py`, called by `gen_world.py`; `World.PAST`, the map's `"past"`): 24 tiles past the west, north and
+  east edges (the south is `sea_past`): grounds and heights, the faces that cross the edge run on (`crosses`: a piece with none of its line where
+  he can come is drawn there, not with the map's rock), crags, trees, gorse and rocks at fractional positions, dark over the last 12 (`past_fade`
+  and both shaders). `world.gd` `lay_past`, `build_strip`: strips built with the sectors (a sector of -1, or one past the last), drawn just under and
+  just over `actors`; nothing in it is solid or in a table. The edge's own tiles (`"stop"`) stop him, all but the pass's road; `inside(t)` is a tap's
+  nearest tile. Its pictures and shadows are one sheet (`tiles/baked/saltmere_past.png`, `gen_baked.gd`: a strip is a draw call or two, 70-120
+  without it): re-run `gen_baked.gd` after a new sprite there or a re-rendered tree, bush or rock, and keep only what you meant to change (it re-encodes the others).
 - T174, rock along the steps (STOPPED before its draft passed: `plan/cards/T174.md` says what is open): `tools/scarps.py` `install`, called by
   `gen_world.py` before `t164_relay`, traces T172's steps, lays each as a chain of `tall_` pieces (`lay`, `vary`; split at the rivers' falls, each
   side ending with a join), levels the bench and the foot to the piece's own height (`level`, exact within `STRIP` 3.6 tiles), then `dress`

@@ -1903,7 +1903,7 @@ func tap_world(p: Vector2) -> void:
 		var t := portal_at(p)
 		if t.x < 0:
 			t = screen_to_grid(p)
-		target = Vector2i(clampi(t.x, 0, map_w - 1), clampi(t.y, 0, map_h - 1))
+		target = world.inside(t)     # T175: a tap past the edge walks him to the nearest tile inside it
 
 
 func drink_potion() -> void:

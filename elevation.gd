@@ -22,9 +22,11 @@ const PAD_TOL := 0.05                  # T161: metres a piece's pad may vary and
 var w := 0
 var h := 0
 var m := PackedFloat32Array()          # metres at each tile's centre
+var past := 0                          # T175: tiles the land runs on past the west, north and east edges...
+var wide := PackedFloat32Array()       # ... and the heights of both, the map and what lies past it, a row w + 2 * past long
 
 
-func _init(rows: Array) -> void:
+func _init(rows: Array, on := {}) -> void:     # on: a map's "past"
 	var look := PackedInt32Array()
 	look.resize(128)
 	for i in ALPHA.length():
@@ -36,9 +38,26 @@ func _init(rows: Array) -> void:
 		var r: String = rows[y]
 		for x in w:
 			m[y * w + x] = (look[r.unicode_at(2 * x)] * 64 + look[r.unicode_at(2 * x + 1)]) * 0.01
+	if on.is_empty():
+		return
+	past = on["m"]
+	for y in h + past:
+		var r: String = on["heights"][y]
+		var row := PackedFloat32Array()
+		row.resize(r.length() / 2)
+		for x in row.size():
+			row[x] = (look[r.unicode_at(2 * x)] * 64 + look[r.unicode_at(2 * x + 1)]) * 0.01
+		if y < past:
+			wide.append_array(row)
+		else:
+			wide.append_array(row.slice(0, past))
+			wide.append_array(m.slice((y - past) * w, (y - past + 1) * w))
+			wide.append_array(row.slice(past))
 
 
 func at(x: int, y: int) -> float:
+	if past > 0 and (x < 0 or y < 0 or x >= w):
+		return wide[(clampi(y, -past, h - 1) + past) * (w + 2 * past) + clampi(x, -past, w - 1 + past) + past]
 	return m[clampi(y, 0, h - 1) * w + clampi(x, 0, w - 1)]
 
 

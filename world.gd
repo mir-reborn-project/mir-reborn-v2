@@ -392,7 +392,10 @@ func load_map(id: String, at) -> void:   # at: a marker char, or the Vector2i ti
 func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.remember_floor()    # T70
 	game.smoulders.clear()
-	game.elev = Elevation.new(def["heights"]) if def.has("heights") else null
+	past = def.get("past", {})        # T175 (only on the rows it was made for: a test tiles them)
+	if not past.is_empty() and past["of"] != Vector2i((def["rows"][0] as String).length(), (def["rows"] as Array).size()):
+		past = {}
+	game.elev = Elevation.new(def["heights"], past) if def.has("heights") else null
 	for m: Dictionary in game.monsters:
 		(m["spr"] as Node).queue_free()
 	game.monsters.clear()
@@ -592,6 +595,8 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 				best = g
 		game.ground[t.y * game.map_w + t.x] = best
 
+	lay_past(gindex)
+
 	# Pass 3: what stands on each floor tile. Portals and townsfolk are map-wide; monsters (T60b),
 	# decals and glows are made when their sector is built (build_monsters, build_decor).
 	for t in marked:
@@ -712,6 +717,246 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.outside.on_load(id)     # T128
 
 
+# ---------------------------------------------------------------- past the map's edge (T175)
+# A map's "past" (tools/past.py) is a band "m" tiles deep past its west, north and east edges: ground, heights, the faces of
+# the steps that cross the edge and what grows and lies there, darkening over its outer half (past_fade, ground.gdshader).
+# Nothing in it is solid or in a table a path or a save reads; the edge's own tiles are what stops him. It is built in
+# strips with the sectors: a strip's key is a sector of -1, or one past the last column.
+
+var past := {}                  # the map's "past", {} for none
+var past_ground := {}           # tile past the edge -> its ground's index
+var past_at := {}               # strip -> {"rocks": [...], "things": [...]}
+var past_sheet: Texture2D       # the baked sheet of what stands there (tools/gen_baked.gd), null until one is drawn
+var past_back: Node2D           # what stands past the west and north edges: behind every actor
+var past_front: Node2D          # and past the east one, nearer the camera than all of them
+
+
+func strip_of(t: Vector2) -> Vector2i:
+	return Vector2i(-1 if t.x < 0.0 else mini(floori(t.x / CHUNK), ceili(game.map_w / float(CHUNK))), maxi(-1, floori(t.y / CHUNK)))
+
+
+func lay_past(gindex: Dictionary) -> void:
+	past_ground.clear()
+	past_at.clear()
+	for n: Node2D in [past_back, past_front]:
+		if n != null:
+			n.queue_free()
+	past_back = null
+	past_front = null
+	past_sheet = null
+	if past.is_empty():
+		return
+	past_back = Node2D.new()
+	past_front = Node2D.new()
+	for n: Node2D in [past_back, past_front]:
+		n.y_sort_enabled = true
+		n.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+		game.add_child(n)
+	game.move_child(past_back, game.actors.get_index())
+	game.move_child(past_front, game.actors.get_index() + 1)
+	var m: int = past["m"]
+	var gdefs: Dictionary = game.map_def.get("ground", {})
+	var of := {}
+	for ch: String in gdefs:
+		of[ch.unicode_at(0)] = gindex[gdefs[ch]]
+	for r in game.map_h + m:
+		var row: String = past["ground"][r]
+		for i in row.length():
+			var g: int = of.get(row.unicode_at(i), -1)
+			if g >= 0:
+				past_ground[Vector2i(i - m if r < m or i < m else game.map_w + i - m, r - m)] = g
+	var stop: Array = past["stop"]
+	var dirt: int = gindex.get("dirt", -1)
+	for y in game.map_h:
+		for x in game.map_w if y < stop[1] else stop[0] + stop[2]:
+			var t := Vector2i(x if y < stop[1] or x < stop[0] else game.map_w - 1 - (x - stop[0]), y)
+			if ground_at(t) != dirt:
+				game.astar.set_point_solid(t, true)
+	for kind: String in ["rocks", "things"]:
+		for one: Array in past[kind]:
+			var s := strip_of(Vector2(one[1], one[2]) + (Vector2(1.5, 1.5) if kind == "rocks" else Vector2.ZERO))
+			if s.x >= 0 and s.y >= 0 and s.x * CHUNK < game.map_w:      # (on the edge's own solid tiles: the strip beside it)
+				s = Vector2i(s.x, -1) if one[2] < stop[1] else Vector2i(-1 if one[1] < stop[0] else ceili(game.map_w / float(CHUNK)), s.y)
+			if not past_at.has(s):
+				past_at[s] = {"rocks": [], "things": []}
+			past_at[s][kind].append(one)
+
+
+# A tap past the edge, or on its solid tiles, is a tap on the nearest tile inside them (main.gd tap_world).
+func inside(t: Vector2i) -> Vector2i:
+	var stop: Array = past.get("stop", [0, 0, 0])
+	var c := t.clamp(Vector2i.ZERO, Vector2i(game.map_w - 1, game.map_h - 1))
+	if past.is_empty() or not game.is_solid(c):
+		return c
+	return c.clamp(Vector2i(stop[0], stop[1]), Vector2i(game.map_w - 1 - stop[2], game.map_h - 1))
+
+
+# How much of its light a thing at g keeps: all of it on the map and near the edge, none by the band's end.
+func past_fade(g: Vector2) -> float:
+	var d := maxf(maxf(-0.5 - g.x, g.x + 0.5 - game.map_w), -0.5 - g.y)
+	var m: float = past["m"]
+	return 1.0 - smoothstep(m * 0.5, m - 1.0, d)
+
+
+func build_strip(s: Vector2i) -> void:
+	var b := {"nodes": [], "decals": [], "glows": []}
+	built[s] = b
+	cur = b["nodes"]
+	var m: int = past["m"]
+	var r := Rect2i(s * CHUNK, Vector2i.ONE * CHUNK).intersection(Rect2i(0, 0, game.map_w, game.map_h))
+	if s.x < 0 or s.x * CHUNK >= game.map_w:
+		r.position.x = -m if s.x < 0 else game.map_w
+		r.size.x = m
+	else:
+		r = Rect2i(s.x * CHUNK, 0, mini(CHUNK, game.map_w - s.x * CHUNK), 0)
+	r.position.y = -m if s.y < 0 else s.y * CHUNK
+	r.size.y = m if s.y < 0 else mini(CHUNK, game.map_h - r.position.y)
+	var d: Dictionary = past_at.get(s, {"rocks": [], "things": []})
+	var node := PastThings.new()
+	for one: Array in d["rocks"]:
+		past_rock(one, node.items)
+	for one: Array in d["things"]:
+		past_thing(one, node.items)
+	if not node.items.is_empty():
+		var front := s.x * CHUNK >= game.map_w
+		(past_front if front else past_back).add_child(node)
+		node.position.y = (r.position.x + r.position.y) * TILE_H * 0.5
+		node.arrange()
+		keep(node)
+	var rng := RandomNumberGenerator.new()
+	var decal_defs: Dictionary = game.map_def.get("decals", {})
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var t := Vector2i(x, y)
+			var g := land_at(t)
+			if g >= 0 and decal_defs.has(game.ground_names[g]) and maxi(maxi(-x, x - game.map_w + 1), -y) < m * 3 / 4:
+				rng.seed = hash(Vector3i(x, y, hash(game.map_id)))
+				lay_decals(t, decal_defs[game.ground_names[g]], rng, b)
+	for pair in [[game.ground_root, draw_ground], [game.decal_root, draw_decals.bind(b["decals"])]]:
+		var ch := Chunk.new()
+		ch.rect = r
+		ch.fn = pair[1]
+		if pair[0] == game.ground_root:
+			ch.material = game.splat_mat
+		(pair[0] as Node).add_child(ch)
+		game.chunk_nodes.append(ch)
+		cur.append(ch)
+	cur = []
+
+
+# A face's piece past the edge: [id:variant, its footprint's top-left tile x, y, its foot in cm]. Drawn whole but for the
+# fade, half a tile's column at a time.
+func past_rock(one: Array, items: Array) -> void:
+	var id: String = (one[0] as String).get_slice(":", 0)
+	var key := "%s/rock_%s" % [game.theme["id"], id]
+	var nv := 0
+	while Props.ANCHORS.has("%s_%d" % [key, nv]):
+		nv += 1
+	var stem := "rock_" + id
+	if nv > 0:
+		stem += "_%d" % (int((one[0] as String).get_slice(":", 1)) % nv if ":" in one[0] else 0)
+	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
+	var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [game.theme["id"], id])
+	var tex := game.ttex(stem)
+	if a == null or foot == null or tex == null:
+		return
+	var mid := Vector2(one[1], one[2]) + Vector2(foot[0] - 1, foot[1] - 1) * 0.5
+	var at := Vector2((mid.x - mid.y) * TILE_W * 0.5, (mid.x + mid.y) * TILE_H * 0.5 - one[3] * 0.01 * Elevation.PX_PER_M)
+	var inv := 1.0 / float(a[2])
+	var tl := at - Vector2(a[0], a[1]) * inv
+	var along := 0.5 if foot[0] >= foot[1] else -0.5        # (a face along x goes right with x; one along y, as y falls)
+	var x := 0
+	var col := TILE_W / 4
+	while x < tex.get_width():
+		var w := mini(int(col * float(a[2])), tex.get_width() - x)
+		var u := (tl.x + (x + w * 0.5) * inv - at.x) / (TILE_W * 0.5)
+		var k := past_fade(mid + (Vector2(u, 0) if along > 0.0 else Vector2(0, -u)))
+		items.append({"tex": tex, "src": Rect2(x, 0, w, tex.get_height()), "dest": Rect2(tl.x + x * inv, tl.y, w * inv, tex.get_height() * inv),
+			"col": Color(k, k, k), "y": at.y + one[3] * 0.01 * Elevation.PX_PER_M, "of": one})
+		x += w
+	past_shadow("rockshadow_" + stem.substr(5), at, 1.0, mid)
+
+
+# What grows or lies past the edge: [sprite, x, y, scale], rendered with its anchor as a prop's or a rock's.
+func past_thing(one: Array, items: Array) -> void:
+	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], one[0]])
+	var pic := past_pic(one[0])
+	if a == null or pic.is_empty():
+		return
+	var src: Rect2 = pic[1]
+	var g := Vector2(one[1], one[2])
+	var at := game.grid_to_screen(g)
+	var k := float(one[3]) / (float(a[2]) if a.size() > 2 else 1.0)
+	var f := past_fade(g)
+	items.append({"tex": pic[0], "src": src, "dest": Rect2(at - Vector2(a[0], a[1]) * k, src.size * k),
+		"col": Color(f, f, f), "y": (g.x + g.y) * TILE_H * 0.5, "of": one})
+	past_shadow(past_shadow_stem(one[0]), at, one[3], g)
+
+
+func past_shadow_stem(stem: String) -> String:
+	return ("rockshadow_" if stem.begins_with("rock_") else "shadow_") + stem.substr(5)
+
+
+# A picture of the "past" and its place: in the sheet tools/gen_baked.gd made of them all (one texture, so they batch), else
+# its own; [] if there is none.
+func past_pic(stem: String) -> Array:
+	var bk: Dictionary = Baked.PAST.get(game.map_id, {})
+	if not baking and bk.get("cells", {}).has(stem):
+		if past_sheet == null and ResourceLoader.exists(bk["path"]):
+			past_sheet = load(bk["path"])
+		if past_sheet != null:
+			var c: Array = bk["cells"][stem]
+			return [past_sheet, Rect2(c[0], c[1], c[2], c[3])]
+	var tex := game.ttex(stem)
+	return [] if tex == null else [tex, Rect2(Vector2.ZERO, tex.get_size())]
+
+
+func past_shadow(stem: String, at: Vector2, k: float, g: Vector2) -> void:
+	var sa = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
+	if sa != null and past_fade(g) > 0.5:
+		var pic := past_pic(stem)
+		if not pic.is_empty():
+			add_ground_shadow(pic[0], at, Vector2(sa[0], sa[1]), k / float(sa[2]), pic[1])
+
+
+# One node draws a strip's things: back to front, but whatever overlaps nothing between is drawn with the last of its own
+# picture, so a strip is a draw call or so for each picture in it, not one a thing.
+class PastThings extends Node2D:
+	var items: Array = []
+
+	func arrange() -> void:
+		items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["y"] < b["y"])
+		var groups: Array = []      # a rock's columns stay together: [texture, rect, items]
+		for it: Dictionary in items:
+			if not groups.is_empty() and is_same(groups[-1][3], it["of"]):
+				groups[-1][1] = (groups[-1][1] as Rect2).merge(it["dest"])
+				groups[-1][2].append(it)
+			else:
+				groups.append([it["tex"], it["dest"], [it], it["of"]])
+		items = []
+		while not groups.is_empty():
+			var tex: Texture2D = groups[0][0]
+			var left: Array = []
+			for g: Array in groups:
+				var free: bool = g[0] == tex
+				if free:
+					for o: Array in left:
+						if (o[1] as Rect2).grow(-6.0).intersects(g[1]):
+							free = false
+							break
+				if free:
+					items.append_array(g[2])
+				else:
+					left.append(g)
+			groups = left
+
+	func _draw() -> void:
+		for it: Dictionary in items:
+			var r: Rect2 = it["dest"]
+			r.position.y -= position.y
+			draw_texture_rect_region(it["tex"], r, it["src"], it["col"])
+
+
 # ---------------------------------------------------------------- sectors (T60)
 
 func sector_of(t: Vector2i) -> Vector2i:
@@ -749,8 +994,9 @@ func update_sectors(now := false) -> void:
 				held.append(s)
 		build_queue.clear()
 		var last := Vector2i(ceili(game.map_w / float(CHUNK)) - 1, ceili(game.map_h / float(CHUNK)) - 1)
-		for sy in range(maxi(0, hs.y - SECTOR_BUILD), mini(last.y, hs.y + SECTOR_BUILD) + 1):
-			for sx in range(maxi(0, hs.x - SECTOR_BUILD), mini(last.x, hs.x + SECTOR_BUILD) + 1):
+		var on := 0 if past.is_empty() else 1      # T175: a strip of what lies past the edge is a sector -1, or one past the last
+		for sy in range(maxi(-on, hs.y - SECTOR_BUILD), mini(last.y, hs.y + SECTOR_BUILD) + 1):
+			for sx in range(maxi(-on, hs.x - SECTOR_BUILD), mini(last.x + on, hs.x + SECTOR_BUILD) + 1):
 				if not built.has(Vector2i(sx, sy)):
 					build_queue.append(Vector2i(sx, sy))
 		build_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - hs).length_squared() < (b - hs).length_squared())
@@ -762,7 +1008,10 @@ func update_sectors(now := false) -> void:
 	while not build_queue.is_empty() and (now or n < SECTOR_PER_FRAME):
 		var s: Vector2i = build_queue.pop_front()
 		if not built.has(s):
-			build_sector(s)
+			if s.x < 0 or s.y < 0 or s.x * CHUNK >= game.map_w:
+				build_strip(s)
+			else:
+				build_sector(s)
 			n += 1
 
 
@@ -1054,28 +1303,32 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 	if (ch == "*" or roll < glow_chance) and not game.theme["glows"].is_empty():
 		b["glows"].append({"tile": t, "tex": game.pick(game.theme["glows"], rng), "phase": rng.randf() * TAU, "vent": ch == "*"})
 	elif decal_defs.has(gname) and roll >= glow_chance:
-		# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time.
-		# An optional third value clumps them: thick patches with bare ground between.
-		var dd: Array = decal_defs[gname]
-		var share := float(dd[1])
-		if dd.size() > 2:
-			share *= lerpf(1.0, 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0)), float(dd[2]))
-		var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
-		var spread := 1.0 if n <= 1 else 2.2
-		for i in n:
-			var kind: String = game.pick(dd[0], rng)
-			if game.theme["decals"].has(kind):
-				var dtex: Texture2D = game.pick(game.theme["decals"][kind], rng)
-				var dc := {"tile": t, "tex": dtex,
-					"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)) * spread,
-					"flip": rng.randf() < 0.5}
-				var da = game.sprite_anchor(dtex)
-				if da != null:       # a 3D render with its shadow baked in: exact spot, never mirrored
-					dc["anchor"] = da
-					dc["flip"] = false
-				b["decals"].append(dc)
+		lay_decals(t, decal_defs[gname], rng, b)
 	tide_line(t, gname, rng, b)
 	beach_edge(t, gname, rng, b)
+
+
+# A tile's decals by its ground: dd is the map's "decals" entry for it.
+func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionary) -> void:
+	# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time.
+	# An optional third value clumps them: thick patches with bare ground between.
+	var share := float(dd[1])
+	if dd.size() > 2:
+		share *= lerpf(1.0, 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0)), float(dd[2]))
+	var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
+	var spread := 1.0 if n <= 1 else 2.2
+	for i in n:
+		var kind: String = game.pick(dd[0], rng)
+		if game.theme["decals"].has(kind):
+			var dtex: Texture2D = game.pick(game.theme["decals"][kind], rng)
+			var dc := {"tile": t, "tex": dtex,
+				"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)) * spread,
+				"flip": rng.randf() < 0.5}
+			var da = game.sprite_anchor(dtex)
+			if da != null:       # a 3D render with its shadow baked in: exact spot, never mirrored
+				dc["anchor"] = da
+				dc["flip"] = false
+			b["decals"].append(dc)
 
 
 # T104b (owner, draft 2: "Transitional texture needed for the grass. Some kind of bracish flora."): a map's "beach_edge"
@@ -1158,6 +1411,13 @@ func ground_at(t: Vector2i) -> int:
 	if t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h:
 		return -1
 	return game.ground[t.y * game.map_w + t.x]
+
+
+# The ground of a tile of the map or (T175) of what lies past its edge; -1: none.
+func land_at(t: Vector2i) -> int:
+	if t.x >= 0 and t.y >= 0 and t.x < game.map_w and t.y < game.map_h:
+		return game.ground[t.y * game.map_w + t.x]
+	return past_ground.get(t, -1)
 
 
 func ground_name(t: Vector2i) -> String:
@@ -1601,6 +1861,13 @@ func place_rocks() -> void:
 	var feet: Dictionary = game.map_def.get("rock_feet", {})      # T174: a scarp's piece stands on a real drop: its foot, cm
 	scarp_lips.clear()
 	scarp_near.clear()
+	for one: Array in past.get("rocks", []):      # T175: the ground is cut along the faces past the edge too
+		var foot: Array = Props.ANCHORS["%s/rockfoot_%s" % [game.theme["id"], (one[0] as String).get_slice(":", 0)]]
+		for y in range(int(one[2]) - 1, int(one[2]) + int(foot[1]) + 1):
+			for x in range(int(one[1]) - 1, int(one[1]) + int(foot[0]) + 1):
+				if game.elev.split_at(x, y) < INF:
+					for j in 4:
+						scarp_near[Vector2i(x + j % 2, y + j / 2)] = true
 	for at: Vector2i in table:
 		var n := 0
 		for one: String in (table[at] as String).split("|"):
@@ -1629,7 +1896,8 @@ func place_rocks() -> void:
 		var fall: bool = pair[2] >= 0 and (id.contains("fall_x") or id.begins_with("rapids"))
 		for k in mask.length():
 			var t := at + Vector2i(k % w, k / w)
-			if mask[k] == "." or t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h:
+			var out := t.x < 0 or t.y < 0 or t.x >= game.map_w or t.y >= game.map_h
+			if mask[k] == "." or (out and not past_ground.has(t)):      # (T175: its tiles past the edge sort it, no more)
 				continue
 			if pair[2] >= 0 and game.elev.at(t.x, t.y) > pair[2] * 0.01 + Elevation.CLIFF:     # (up on the bench: open ground)
 				tiles.append(t)
@@ -1646,7 +1914,7 @@ func place_rocks() -> void:
 				steps.append(t)
 				if mask[k] == "p":       # T100: a wooden stair or jetty's planks: walkable even over the sea
 					planks.append(t)
-			elif mask[k] != "o":
+			elif mask[k] != "o" and not out:
 				game.astar.set_point_solid(t, true)
 		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps, "fall": fall}
 		if pair[2] >= 0:           # T174
@@ -1707,7 +1975,8 @@ func place_rocks() -> void:
 # T174: the tiles over a scarp piece's face, where the ground drops by more than elevation.gd's CLIFF: the piece's (so its
 # columns sort there), solid where it is a face's (FACE_DROP), their ground and their neighbours' cut at the edge.
 func scarp_lip(g: Dictionary) -> void:
-	var r: Rect2i = (g["rect"] as Rect2i).grow(1).intersection(Rect2i(0, 0, game.map_w - 1, game.map_h - 1))
+	var m: int = past.get("m", 0)
+	var r: Rect2i = (g["rect"] as Rect2i).grow(1).intersection(Rect2i(-m, -m, game.map_w - 1 + 2 * m, game.map_h - 1 + m))
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			var h: float = game.elev.at(x, y) - Elevation.CLIFF
@@ -1715,7 +1984,7 @@ func scarp_lip(g: Dictionary) -> void:
 				var t := Vector2i(x, y)
 				g["tiles"].append(t)
 				h = game.elev.at(x, y) - FACE_DROP
-				if not scarp_lips.has(t) and (game.elev.at(x + 1, y) < h or game.elev.at(x, y + 1) < h or game.elev.at(x + 1, y + 1) < h):
+				if not scarp_lips.has(t) and x >= 0 and y >= 0 and x < game.map_w and (game.elev.at(x + 1, y) < h or game.elev.at(x, y + 1) < h or game.elev.at(x + 1, y + 1) < h):
 					scarp_lips[t] = true
 					game.astar.set_point_solid(t, true)
 			for k in 4:      # (each corner where the ground parts: all four tiles round it are cut there, or it cracks)
@@ -1729,6 +1998,7 @@ func scarp_lip(g: Dictionary) -> void:
 # face does with no piece before it (a river's bank, the end of a kept slope), its top is solid too: no one steps off it.
 func close_cuts() -> void:
 	var todo: Array = scarp_near.keys()
+	var m: int = past.get("m", 0)
 	while not todo.is_empty():
 		var t: Vector2i = todo.pop_back()
 		if t.x >= 0 and t.y >= 0 and t.x < game.map_w - 1 and t.y < game.map_h - 1 and not scarp_lips.has(t):
@@ -1741,7 +2011,7 @@ func close_cuts() -> void:
 			if game.elev.split_at(c.x, c.y) < INF:
 				for j in 4:
 					var o := c + Vector2i(j % 2, j / 2)
-					if not scarp_near.has(o) and o.x >= 0 and o.y >= 0 and o.x < game.map_w and o.y < game.map_h:
+					if not scarp_near.has(o) and o.x >= -m and o.y >= -m and o.x < game.map_w + m and o.y < game.map_h:
 						scarp_near[o] = true
 						todo.append(o)
 
@@ -2109,11 +2379,14 @@ func add_rendered_shadow(tex: Texture2D, pos: Vector2, prop_scale := 1.0) -> voi
 
 # A rendered ground shadow (black, alpha = darkness) in the shadow layer.
 # anchor_px: the pixel of tex that sits on pos; scale: screen px per texture px.
-func add_ground_shadow(tex: Texture2D, pos: Vector2, anchor_px: Vector2, scale_k := 1.0) -> void:
+func add_ground_shadow(tex: Texture2D, pos: Vector2, anchor_px: Vector2, scale_k := 1.0, region := Rect2()) -> void:
 	if game.sun == Vector2.ZERO:
 		return
 	var sh := Sprite2D.new()
 	sh.texture = tex
+	if region.has_area():      # (T175: a picture in a sheet)
+		sh.region_enabled = true
+		sh.region_rect = region
 	sh.centered = false
 	sh.offset = -anchor_px
 	sh.scale = Vector2(scale_k, scale_k)
@@ -2191,6 +2464,7 @@ func build_water() -> void:
 	mat.set_shader_parameter("shore", shore)
 	mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
 	mat.set_shader_parameter("map_size", Vector2(game.map_w, game.map_h))
+	mat.set_shader_parameter("past", float(past.get("m", 0)))
 	mat.set_shader_parameter("span", float(game.ground_spans[g]))
 	mat.set_shader_parameter("shore_warp", float(cfg.get("shore_warp", 0.2)))
 	mat.set_shader_parameter("shore_on", 1.0)
@@ -2234,7 +2508,7 @@ func sea_past(water: int) -> Array:
 			if wet and a < 0:
 				a = i
 			elif not wet and a >= 0:
-				var lo := float(a) - 0.5
+				var lo := float(a) - (0.5 if past.is_empty() or side < 2 else 2.5)      # (T175: and under the shore past the edge)
 				var hi := float(i) - 0.5
 				if a <= SEA_END:
 					lo = -e - 0.5
@@ -2391,15 +2665,21 @@ func build_splat() -> void:
 		push_error("%s has %d ground types; ground.gdshader blends at most %d" % [game.map_id, game.ground_names.size(), SPLAT_MAX])
 		return
 	var imgs := []
+	var m: int = past.get("m", 0)
+	var ws := Vector2i(game.map_w + 2 * m, game.map_h + m)
 	for _k in 3:
-		imgs.append(Image.create(game.map_w, game.map_h, false, Image.FORMAT_RGBA8))
+		imgs.append(Image.create(ws.x, ws.y, false, Image.FORMAT_RGBA8))
 	for y in game.map_h:
 		for x in game.map_w:
 			var g := game.ground[y * game.map_w + x]
 			if g >= 0:
 				var c := Color(0, 0, 0, 0)
 				c[g % 4] = 1.0
-				(imgs[g / 4] as Image).set_pixel(x, y, c)
+				(imgs[g / 4] as Image).set_pixel(x + m, y + m, c)
+	for t: Vector2i in past_ground:      # T175
+		var c := Color(0, 0, 0, 0)
+		c[past_ground[t] % 4] = 1.0
+		(imgs[past_ground[t] / 4] as Image).set_pixel(t.x + m, t.y + m, c)
 	game.splat_mat = ShaderMaterial.new()
 	game.splat_mat.shader = GroundShader
 	game.splat_mat.set_shader_parameter("weights0", ImageTexture.create_from_image(imgs[0]))
@@ -2407,6 +2687,9 @@ func build_splat() -> void:
 	game.splat_mat.set_shader_parameter("weights2", ImageTexture.create_from_image(imgs[2]))
 	game.splat_mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
 	game.splat_mat.set_shader_parameter("map_size", Vector2(game.map_w, game.map_h))
+	game.splat_mat.set_shader_parameter("weights_at", Vector2(m, m))
+	game.splat_mat.set_shader_parameter("weights_size", Vector2(ws))
+	game.splat_mat.set_shader_parameter("past", float(m))
 	var relief: Dictionary = cfg.get("relief", {})
 	var rigid: Array = cfg.get("rigid", [])
 	var info := PackedVector4Array()
@@ -2471,7 +2754,7 @@ func open_water(t: Vector2i) -> bool:
 	var water := game.ground_names.find("water")
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
-			var n := ground_at(t + Vector2i(dx, dy))
+			var n := land_at(t + Vector2i(dx, dy))
 			if n >= 0 and n != water:
 				return false
 	return true
@@ -2488,7 +2771,7 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var t := Vector2i(x, y)
-			var g := game.ground[y * game.map_w + x]
+			var g := land_at(t)
 			if g < 0 or (g == water and open_water(t)):
 				continue
 			var pts := game.diamond(game.grid_to_screen(Vector2(t)))
@@ -2543,7 +2826,7 @@ func skirt(t: Vector2i, gc: PackedVector2Array, skirts: Array) -> void:
 	for side in 2:
 		var n := t + (Vector2i(1, 0) if side == 0 else Vector2i(0, 1))
 		var inside: bool = n.x < game.map_w and n.y < game.map_h
-		if inside and ground_at(n) >= 0:
+		if land_at(n) >= 0 or (not inside and not past.is_empty()):      # (T175: past the band's own end it is dark)
 			continue
 		var a: Vector2 = gc[1] if side == 0 else gc[2]      # the edge's two corners
 		var b: Vector2 = gc[2] if side == 0 else gc[3]
@@ -2568,7 +2851,7 @@ func skirt(t: Vector2i, gc: PackedVector2Array, skirts: Array) -> void:
 func skirt_cut(t: Vector2i, gc: PackedVector2Array, cut: Array, skirts: Array) -> void:
 	for side in 2:
 		var n := t + (Vector2i(1, 0) if side == 0 else Vector2i(0, 1))
-		if n.x >= game.map_w or n.y >= game.map_h:
+		if (n.x >= game.map_w or n.y >= game.map_h) and land_at(n) < 0:
 			continue
 		var ks := [1, 2] if side == 0 else [2, 3]
 		var col: Color = game.elev.face_shade(Vector2(n - t))
@@ -2598,4 +2881,5 @@ func draw_decals(ci: CanvasItem, _rect: Rect2i, list: Array) -> void:
 			dest = Rect2(c - (d["anchor"] as Vector2), src.size)
 		elif d["flip"]:   # a negative width mirrors it
 			dest = Rect2(c.x + src.size.x * 0.5, c.y - src.size.y * 0.5, -src.size.x, src.size.y)
-		ci.draw_texture_rect_region(game.theme["atlas"], dest, src)
+		var k := 1.0 if past.is_empty() else past_fade(Vector2(d["tile"]))
+		ci.draw_texture_rect_region(game.theme["atlas"], dest, src, Color(k, k, k))

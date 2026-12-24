@@ -553,6 +553,10 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 			elif structdefs.has(ch):
 				game.astar.set_point_solid(t, true)
 				inherit.append(t)
+			elif propdefs.has(ch) and str(propdefs[ch]) in ["tree", "pine"] and blown_down(t):      # T176
+				chars[-1] = "."
+				game.floor_tiles.append(t)
+				inherit.append(t)
 			elif propdefs.has(ch):
 				game.astar.set_point_solid(t, true)
 				sector_data(t)["props"].append(t)
@@ -886,11 +890,18 @@ func past_thing(one: Array, items: Array) -> void:
 	var src: Rect2 = pic[1]
 	var g := Vector2(one[1], one[2])
 	var at := game.grid_to_screen(g)
-	var k := float(one[3]) / (float(a[2]) if a.size() > 2 else 1.0)
+	var size := float(one[3])
+	if (one[0] as String).get_slice("_", 1) in ["tree", "pine", "bush"]:      # T176: as build_prop's on the tops
+		var t := Vector2i(g.round())
+		if high(t) > 0.0:
+			if not "bush" in one[0] and blown_down(t):
+				return
+			size *= lerpf(1.0, float(game.map_def["high"]["lower"]), high(t))
+	var k := size / (float(a[2]) if a.size() > 2 else 1.0)
 	var f := past_fade(g)
 	items.append({"tex": pic[0], "src": src, "dest": Rect2(at - Vector2(a[0], a[1]) * k, src.size * k),
 		"col": Color(f, f, f), "y": (g.x + g.y) * TILE_H * 0.5, "of": one})
-	past_shadow(past_shadow_stem(one[0]), at, one[3], g)
+	past_shadow(past_shadow_stem(one[0]), at, size, g)
 
 
 func past_shadow_stem(stem: String) -> String:
@@ -1308,23 +1319,45 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 	beach_edge(t, gname, rng, b)
 
 
+# T176: how high tile t lies on a map with "high" (0 low down, 1 on the tops), as ground.gdshader's "up".
+func high(t: Vector2i) -> float:
+	var hi: Dictionary = game.map_def.get("high", {})
+	if hi.is_empty() or game.elev == null:
+		return 0.0
+	return pow(clampf((game.elev.at(t.x, t.y) - float(hi["from"])) / (float(hi["full"]) - float(hi["from"])), 0.0, 1.0), 0.6)
+
+
+# T176: a wood thins out as it climbs: is the tree at t one the wind took?
+func blown_down(t: Vector2i) -> bool:
+	return game.tile_rand(t + Vector2i(11, 4)) < high(t) * float(game.map_def.get("high", {}).get("fewer", 0.0))
+
+
 # A tile's decals by its ground: dd is the map's "decals" entry for it.
 func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionary) -> void:
 	# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time.
 	# An optional third value clumps them: thick patches with bare ground between.
 	var share := float(dd[1])
 	if dd.size() > 2:
-		share *= lerpf(1.0, 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0)), float(dd[2]))
+		share *= lerpf(1.0, 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0)), lerpf(float(dd[2]), 1.0, high(t)))
+	var up := high(t)      # T176: thinner the higher it lies, and what is lush only low down
+	if up > 0.0:
+		share *= lerpf(1.0, float(game.map_def["high"]["thin"]), up)
 	var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
 	var spread := 1.0 if n <= 1 else 2.2
 	for i in n:
 		var kind: String = game.pick(dd[0], rng)
+		if up > 0.0 and kind in game.map_def["high"]["low"] and rng.randf() < up * 1.6:
+			kind = game.pick(game.map_def["high"]["instead"], rng)
 		if game.theme["decals"].has(kind):
 			var dtex: Texture2D = game.pick(game.theme["decals"][kind], rng)
 			var dc := {"tile": t, "tex": dtex,
 				"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)) * spread,
 				"flip": rng.randf() < 0.5}
 			var da = game.sprite_anchor(dtex)
+			if up > 0.0:
+				dc["size"] = lerpf(1.0, rng.randf_range(0.55, 1.1), up)
+			if up > 0.0 and game.map_def["high"]["stain"].has(kind):
+				dc["stain"] = Color.WHITE.lerp(game.map_def["high"]["stain"][kind], up)
 			if da != null:       # a 3D render with its shadow baked in: exact spot, never mirrored
 				dc["anchor"] = da
 				dc["flip"] = false
@@ -1604,6 +1637,11 @@ func build_prop(t: Vector2i, def) -> void:
 	if kind in ["tree", "pine", "bush"]:      # no two alike
 		var k := 0.88 + 0.24 * game.tile_rand(t + Vector2i(2, 2))
 		spr.scale = Vector2(k, k)
+	var up := high(t) if kind in ["tree", "pine", "bush", "deadtree", "burnt"] else 0.0
+	if up > 0.0:      # T176: on the tops lower, and bent over by the wind off the sea (it lies to the south: up-screen and right)
+		spr.scale *= lerpf(1.0, float(game.map_def["high"]["lower"]), up)
+		if kind != "bush":
+			spr.skew = up * float(game.map_def["high"]["lean"]) * (0.7 + 0.6 * game.tile_rand(t + Vector2i(6, 3)))
 	if anchor != null:
 		# rendered from a 3D model: exact ground point, real size, lit from one
 		# side (so never mirrored)
@@ -1624,7 +1662,7 @@ func build_prop(t: Vector2i, def) -> void:
 	if size.y * spr.scale.y > 100.0:
 		game.tall_props.append([spr, Rect2(spr.position + top_left * spr.scale, size * spr.scale)])
 	if game.theme["shadow"].has(tex):
-		add_rendered_shadow(tex, spr.position, spr.scale.x * game.sprite_scale(tex))    # true shape, touching its base
+		add_rendered_shadow(tex, spr.position, spr.scale.x * game.sprite_scale(tex), Vector2(t))    # true shape, touching its base
 	else:
 		var sh: Sprite2D = game.add_shadow(spr)
 		if sh != null:
@@ -1828,6 +1866,10 @@ func build_structure(g: Dictionary) -> void:
 	if anchor == null:
 		return
 	add_building(r, tex, anchor, game.sprite_scale(tex), [], [], [], false, piece_lift(r))
+	var up := high(r.position)
+	if up > 0.0 and game.map_def["high"]["stain"].has(g["kind"]):      # T176
+		for sl: CanvasItem in game.buildings[-1]["slices"]:
+			sl.self_modulate = Color.WHITE.lerp(game.map_def["high"]["stain"][g["kind"]], up)
 	if g["kind"] in game.map_def.get("free_standing", []):     # T100b: see-through only where it is over the hero
 		var cells: Array = []
 		for y in r.size.y:
@@ -2370,16 +2412,26 @@ func add_building_shadow(r: Rect2i, tex: Texture2D) -> void:
 
 # The shadow sprite rendered with prop texture tex (shadow_<kind>_<n>.png; its
 # anchor and stored scale are in data/props.gd), under a prop standing at pos.
-func add_rendered_shadow(tex: Texture2D, pos: Vector2, prop_scale := 1.0) -> void:
+func add_rendered_shadow(tex: Texture2D, pos: Vector2, prop_scale := 1.0, on := Vector2.INF) -> void:
 	var stem: String = game.theme["stem"][tex]
 	var a = Props.ANCHORS.get("%s/shadow_%s" % [game.theme["id"], stem.substr(5)])
 	if a != null:
-		add_ground_shadow(game.theme["shadow"][tex], pos, Vector2(a[0], a[1]), prop_scale / float(a[2]))
+		add_ground_shadow(game.theme["shadow"][tex], pos, Vector2(a[0], a[1]), prop_scale / float(a[2]), Rect2(), on)
+
+
+# T176: how far a shadow w px long from g toward the right must climb a px, to lie on land that rises or falls under it
+# (laid flat, a tree's soft crown came away from the tree and read as a dark patch of its own). A face's drop: 0.
+func shadow_climb(g: Vector2, w: float) -> float:
+	if game.elev == null or g == Vector2.INF or w < TILE_W * 0.5:
+		return 0.0
+	var tip := g + Vector2(0.19, -1.0) * (0.75 * w / (TILE_W * 0.595))
+	var rise: float = game.elev.metres(tip) - game.elev.metres(g)
+	return 0.0 if absf(rise) > Elevation.CLIFF else rise * Elevation.PX_PER_M / (0.75 * w)
 
 
 # A rendered ground shadow (black, alpha = darkness) in the shadow layer.
 # anchor_px: the pixel of tex that sits on pos; scale: screen px per texture px.
-func add_ground_shadow(tex: Texture2D, pos: Vector2, anchor_px: Vector2, scale_k := 1.0, region := Rect2()) -> void:
+func add_ground_shadow(tex: Texture2D, pos: Vector2, anchor_px: Vector2, scale_k := 1.0, region := Rect2(), on := Vector2.INF) -> void:
 	if game.sun == Vector2.ZERO:
 		return
 	var sh := Sprite2D.new()
@@ -2391,6 +2443,9 @@ func add_ground_shadow(tex: Texture2D, pos: Vector2, anchor_px: Vector2, scale_k
 	sh.offset = -anchor_px
 	sh.scale = Vector2(scale_k, scale_k)
 	sh.position = pos
+	var climb := shadow_climb(on, ((region.size.x if region.has_area() else float(tex.get_width())) - anchor_px.x) * scale_k)
+	if climb != 0.0:
+		sh.transform = Transform2D(Vector2(scale_k, -climb * scale_k), Vector2(0, scale_k), pos)
 	sh.modulate = Color(game.shadow_tint.r, game.shadow_tint.g, game.shadow_tint.b)
 	keep(sh)
 	bin_shadow(sh)
@@ -2690,6 +2745,14 @@ func build_splat() -> void:
 	game.splat_mat.set_shader_parameter("weights_at", Vector2(m, m))
 	game.splat_mat.set_shader_parameter("weights_size", Vector2(ws))
 	game.splat_mat.set_shader_parameter("past", float(m))
+	if game.elev != null:      # T176: the heights, a byte a tile, for the dark at a step's foot and the worn turf on its lip
+		game.splat_mat.set_shader_parameter("heights", ImageTexture.create_from_image(game.elev.picture()))
+		game.splat_mat.set_shader_parameter("heights_on", 1.0)
+	var hi: Dictionary = game.map_def.get("high", {})      # ... and, where the map says, the colour of high ground
+	if game.elev != null and not hi.is_empty():
+		game.splat_mat.set_shader_parameter("high_from", float(hi["from"]))
+		game.splat_mat.set_shader_parameter("high_full", float(hi["full"]))
+		game.splat_mat.set_shader_parameter("bare_layer", game.ground_names.find(hi.get("bare", "")))
 	var relief: Dictionary = cfg.get("relief", {})
 	var rigid: Array = cfg.get("rigid", [])
 	var info := PackedVector4Array()
@@ -2788,10 +2851,13 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 						shades.append(cut[k][1])
 					skirt_cut(t, gc, cut, skirts)
 					continue
+				var lit := []
+				for k in 4:
+					lit.append(game.elev.shade(gc[k]))
 				for k in [0, 1, 2, 0, 2, 3]:
 					verts.append(pts[k] + Vector2(0, c0 - game.elev.lift(gc[k])))
 					uvs.append(gc[k])
-					shades.append(game.elev.shade(gc[k]))
+					shades.append(lit[k])
 				skirt(t, gc, skirts)
 				continue
 			var fl := floor_of(t)
@@ -2876,10 +2942,13 @@ func draw_decals(ci: CanvasItem, _rect: Rect2i, list: Array) -> void:
 	for d: Dictionary in list:
 		var c: Vector2 = game.grid_to_screen(Vector2(d["tile"])) + d["off"]
 		var src: Rect2 = game.theme["region"][d["tex"]]
-		var dest := Rect2(c - src.size * 0.5, src.size)
+		var size: Vector2 = src.size * float(d.get("size", 1.0))      # T176: no two tufts on the tops alike
+		var dest := Rect2(c - size * 0.5, size)
 		if d.has("anchor"):
-			dest = Rect2(c - (d["anchor"] as Vector2), src.size)
+			dest = Rect2(c - (d["anchor"] as Vector2) * float(d.get("size", 1.0)), size)
 		elif d["flip"]:   # a negative width mirrors it
-			dest = Rect2(c.x + src.size.x * 0.5, c.y - src.size.y * 0.5, -src.size.x, src.size.y)
+			dest = Rect2(c.x + size.x * 0.5, c.y - size.y * 0.5, -size.x, size.y)
 		var k := 1.0 if past.is_empty() else past_fade(Vector2(d["tile"]))
-		ci.draw_texture_rect_region(game.theme["atlas"], dest, src, Color(k, k, k))
+		if game.elev != null:
+			k *= game.elev.light_at(d["tile"])      # T176: lit as the ground it lies on
+		ci.draw_texture_rect_region(game.theme["atlas"], dest, src, Color(k, k, k) * (d.get("stain", Color.WHITE) as Color))

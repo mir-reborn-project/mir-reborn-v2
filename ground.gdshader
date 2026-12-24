@@ -53,6 +53,16 @@ uniform vec4 beach_xt = vec4(0.0);
 // the face's own u across the screen and its height on screen, not the plane's u and v: a bank, not stripes), or
 // (1) that the triangle is a skirt under a raised edge, drawn as an upright face of face_layer's photo (rock_side)
 uniform int face_layer = -1;
+// T176 (maps with heights): the vertex colour is then not a colour: r the light (over BYTE_K), g the height of this side of a
+// cut (over TOP_M, elevation.gd packed()), b whether a step is near. heights: the same a byte a tile, to find a step beside this spot. high_*, bare_layer:
+// the map's "high" (metres; none: 0), high ground greyer and barer
+uniform float heights_on = 0.0;
+uniform sampler2D heights : filter_linear, repeat_disable;
+uniform float high_from = 0.0;
+uniform float high_full = 0.0;
+uniform int bare_layer = -1;
+const float BYTE_K = 1.7;
+const float TOP_M = 40.8;
 varying vec2 world;   // the mesh's own position: screen px, before the camera
 
 void vertex() {
@@ -75,6 +85,11 @@ vec3 mat_colour(int i, vec2 g, float pick, float side, vec2 fs) {
 	return mix(a, b, pick);
 }
 
+// T176: metres of land at grid point g, off the height texture.
+float land(vec2 g) {
+	return texture(heights, (g + 0.5 + weights_at) / weights_size).r * TOP_M;
+}
+
 // As water.gdshader's: 0 as a wave breaks on the line, rising to 1 before the next.
 float wave_cycle(vec2 g, float t) {
 	float ph = texture(noise, g / 23.0 + vec2(0.31, 0.17)).b * 2.5 + texture(noise, g / 7.0).a * 0.35;
@@ -83,6 +98,7 @@ float wave_cycle(vec2 g, float t) {
 
 void fragment() {
 	vec2 g = UV;
+	vec3 lit = heights_on > 0.5 ? vec3(COLOR.r * BYTE_K) : COLOR.rgb;
 	// u across the screen and the height up it, in tiles (48 px each way): the photo laid flat on the screen (the
 	// Surveyor, draft 1: laid by the land's own height it followed each tile's step and zig-zagged)
 	vec2 fs = vec2(g.x - g.y, -world.y / 48.0);
@@ -95,7 +111,7 @@ void fragment() {
 		vec3 fc = mix(mat_tex(fl, fs / mat_info[fl].x).rgb, mat_tex(fl, fs / mat_info[fl].x + vec2(0.37, 0.71)).rgb,
 			smoothstep(0.35, 0.65, texture(noise, fs / 40.0 + vec2(0.25, 0.6)).b) * antitile);
 		float pf = (texture(noise, fs / 22.0 + vec2(0.13, 0.41)).a - 0.5) * 2.0;
-		COLOR = vec4(fc * COLOR.rgb * (1.0 + pf * patch_strength), 1.0);
+		COLOR = vec4(fc * lit * (1.0 + pf * patch_strength), 1.0);
 	} else {
 		vec4 n = texture(noise, g / 14.0);
 		vec4 n2 = texture(noise, g / 3.5 + vec2(0.5));
@@ -212,7 +228,46 @@ void fragment() {
 		float p = (texture(noise, g / 22.0 + vec2(0.13, 0.41)).a - 0.5) * 2.0;
 		c *= 1.0 + p * patch_strength;
 		c = mix(c, c * vec3(0.94, 1.0, 0.9), clamp(-p, 0.0, 1.0) * 0.5);
-		COLOR = vec4(c * COLOR.rgb, alpha / total);   // (T161: the vertex alpha is the face's side, not the ground's)
+		if (heights_on > 0.5) {
+			float own = COLOR.g * TOP_M;
+			vec4 slow = texture(noise, g / 17.0 + vec2(0.62, 0.35));
+			lit = 1.0 + (lit - 1.0) * (0.65 + 0.7 * mix(slow.b, n.a, 0.5));      // the slope's light broken a little: no ruled edge to a bank
+			if (high_full > 0.0) {      // high ground: green goes to straw, then grey; all of it drains and pales; stones show
+				float up = pow(clamp((own + (slow.r - 0.5) * 3.0 - high_from) / (high_full - high_from), 0.0, 1.0), 0.6);
+				float lum = dot(c, vec3(0.3, 0.55, 0.15));
+				float green = clamp((c.g - max(c.r, c.b)) * 14.0, 0.0, 1.0);
+				vec3 dry = lum * mix(vec3(1.17, 1.02, 0.68), vec3(1.05, 1.0, 0.85), smoothstep(0.5, 1.0, up));
+				c = mix(c, dry, green * smoothstep(0.0, 0.5, up) * 0.8);
+				c = mix(c, lum * vec3(1.04, 1.0, 0.92), 0.33 * up);
+				c *= pow(max(lum, 0.06) / 0.5, -0.5 * up);      // paler by its darks: bleached, and the photo's speckle softer
+				// broad dun patches, damp and peat, so a top is not one pale sheet
+				vec2 gp = g + off * 2.2 + (n2.rg - 0.5) * 1.6;
+				float peat = texture(noise, gp / 53.0 + vec2(0.1, 0.44)).r * 0.4 + texture(noise, gp / 19.0 + vec2(0.4, 0.9)).g * 0.35 + grit * 0.1 + (0.5 - lum) * 0.3;
+				c *= mix(vec3(1.0), vec3(0.72, 0.66, 0.58), smoothstep(0.38, 0.78, peat) * up * 0.62);
+				if (bare_layer >= 0 && up > 0.15) {      // the stones through it, in ragged patches (by the photo's own shapes: slanted bars)
+					vec3 b = mat_colour(bare_layer, g, pick, side, fs);
+					float bl = dot(b, vec3(0.3, 0.55, 0.15));
+					float spot = texture(noise, (g + off * 1.5) / 9.0 + vec2(0.55, 0.15)).b * 0.45 + n2.b * 0.35 + grit * 0.2 + (bl - 0.4) * 0.25;
+					c = mix(c, mix(b, vec3(bl), 0.6) + 0.05 * up, smoothstep(0.0, 0.16, spot - mix(0.82, 0.68, up)) * 0.7);
+				}
+			}
+			if (COLOR.b > 0.0) {
+				// a step's foot: land that stands well above this spot to its north or west (the only ways a face can stand) darkens
+				// it, near, two tiles off and faintly four, both ways at once in a turn; its lip: ground that drops away in front is
+				// worn pale, here and there
+				vec2 gw = g + off * 0.6;
+				vec4 over = vec4(land(gw - vec2(0.7, 0.0)), land(gw - vec2(0.0, 0.7)), land(gw - vec2(1.9, 0.0)), land(gw - vec2(0.0, 1.9))) - own;
+				vec4 foot = clamp((over - vec4(1.3, 1.3, 1.8, 1.8)) / 4.0, 0.0, 1.0);
+				float fx = foot.x * 0.5 + foot.z * 0.5;
+				float fy = foot.y * 0.5 + foot.w * 0.5;
+				float far = max(land(gw - vec2(4.2, 0.0)), land(gw - vec2(0.0, 4.2))) - own;
+				c *= (1.0 - 0.5 * (1.0 - (1.0 - fx) * (1.0 - fy)) * (1.0 - side)) * (1.0 - 0.2 * clamp((far - 1.8) / 2.5, 0.0, 1.0) * (1.0 - side));
+				float drop = own - min(land(gw + vec2(0.9, 0.0)), land(gw + vec2(0.0, 0.9)));
+				float lip = smoothstep(1.2, 2.4, drop) * smoothstep(0.3, 0.62, n2.a * 0.6 + grit * 0.4);
+				c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * vec3(1.3, 1.2, 0.98) + 0.02, lip * 0.7 * (1.0 - side));
+			}
+		}
+		COLOR = vec4(c * lit, alpha / total);   // (T161: the vertex alpha is the face's side, not the ground's)
 	}
 	if (past > 0.0) {      // T175: as world.gd past_fade, its edge ragged
 		float out_d = max(max(-0.5 - g.x, g.x + 0.5 - map_size.x), -0.5 - g.y);

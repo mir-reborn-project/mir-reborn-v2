@@ -45,6 +45,7 @@
 #   "respawns"      false: kills stay dead until you re-enter (boss chambers, gyms; floors refill, "floor_respawn")
 #   "ground_span"   ground name -> tiles one texture covers (default 8); photo
 #                   textures need small spans to stay at real-world scale
+#   "high"          a map with "heights": how high ground looks and what grows on it (T176; Saltmere's says each key)
 #   "splat"         tunes ground.gdshader, which draws all ground in one pass with
 #                   organic borders (at most 8 ground types). Keys (all optional):
 #                   "relief" ground -> how much its texture's light/dark decides
@@ -155,6 +156,15 @@ const MAPS := {
 			"shore_warp": 0.22,
 			"beach": ["sand"],       # T96: a wet band and the swash above the water line (ground.gdshader)
 		},
+		# T176: high ground, from "from" m up to all of it at "full": paler and barer ("bare": the photo that shows through),
+		# "low" kinds of decal giving way to "instead", decals down to "thin" of their share and in thicker clumps, up to "fewer" of the trees gone,
+		# the rest down to "lower" of their size and leaning up to "lean" radians away from the sea; "stain":
+		# what a picture (a decal's kind, a structure's) is multiplied by on the tops: green to straw, red stones to grey
+		"high": {"from": 3.5, "full": 26.0, "bare": "scree", "low": ["fern", "flowers", "weeds", "grass", "reeds", "sprouts", "branches"],
+			"instead": ["tuft", "stones", "stones", "pebbles", "none"], "thin": 0.6, "fewer": 0.5, "lower": 0.66, "lean": 0.2,
+			"stain": {"tuft": Color(1.06, 0.95, 0.86),
+			"grass": Color(1.06, 0.95, 0.86), "weeds": Color(1.06, 0.95, 0.86), "frost": Color(1.04, 0.96, 0.9), "stones": Color(0.8, 1.0, 1.15),
+			"heather": Color(0.9, 1.0, 1.05), "barrow": Color(1.1, 1.0, 1.0)}},
 		"river_flow": "res://tiles/saltmere/riverflow.png",     # T192: where rivers run white, which way (tools/riverflow.py)
 		# T100: the island's back (north and west), 5 m high with no face the camera sees: deep water from its edge
 		"shore_steep": [Rect2i(Vector2i(56, 72) + TOWN, Vector2i(6, 15)), Rect2i(Vector2i(56, 67) + TOWN, Vector2i(22, 6))],

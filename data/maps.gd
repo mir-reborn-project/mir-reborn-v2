@@ -61,6 +61,10 @@
 #                   and shingle along the top of the wet band.
 #   "beach_edge"    T104b: {"ground", "next_to": [grounds], "reach": tiles, "share", "kinds", "not_in": [Rect2i]}:
 #                   decals on the ground where it meets next_to, "share" a tile at the edge thinning to none "reach" out.
+#   "past"          T175: the land past the west, north and east edges, drawn faded into the dark, never walked: "of" the
+#                   map's size, "m" tiles deep, "stop" the edge's own solid tiles (west, north, east; its dirt stays open),
+#                   "ground" and "heights" (rows of what lies outside), "rocks", "things" (tools/past.py writes it).
+#                   Without it a map is black outside.
 #   "start_view"    tile the camera looks at while the start screen is up (Saltmere: the
 #                   north-east wood); without it the view sits on screen (0, 0)
 #   "trade_road"    T129a: true: traders and a patrol walk the routes of data/routes.gd (trade_road.gd)
@@ -114,6 +118,7 @@ const MAPS := {
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"heights": World.HEIGHTS,     # T166: the base's relief (tools/province_base.py, gen_world.py; elevation.gd)
+		"past": World.PAST,           # T175: the land past its west, north and east edges (tools/past.py)
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
 		"boatmen": [      # T100c: the quay's steps (their last tread) and the island's jetty; "to" is a tile beside the other
 			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(80, 80) + TOWN,
@@ -126,7 +131,7 @@ const MAPS := {
 			"gate": [Vector2i(57, 15) + TOWN, Vector2i(57, 16) + TOWN, Vector2i(57, 17) + TOWN],
 			"step": Vector2i(58, 16) + TOWN, "sentry": Vector2i(58, 14) + TOWN, "captain": Vector2i(51, 16) + TOWN},
 		"trade_road": true,       # T129a: the warehouse to the rockfall pass (data/routes.gd, trade_road.gd)
-		"rocks": World.ROCKS,     # T93c, T97, T98, T105: the headland's rock pieces, the quay wall, the rampart and the hedges (tools/town.py)
+		"rocks": World.ROCKS, "rock_feet": World.ROCK_FEET,     # T93c, T97, T98, T105: the headland's rock pieces, the quay wall, the rampart and the hedges (tools/town.py)
 		"default_ground": "grass",
 		"ground": {
 			".": "grass", ",": "dirt", ":": "cobble", "_": "sand",
@@ -150,6 +155,7 @@ const MAPS := {
 			"shore_warp": 0.22,
 			"beach": ["sand"],       # T96: a wet band and the swash above the water line (ground.gdshader)
 		},
+		"river_flow": "res://tiles/saltmere/riverflow.png",     # T192: where rivers run white, which way (tools/riverflow.py)
 		# T100: the island's back (north and west), 5 m high with no face the camera sees: deep water from its edge
 		"shore_steep": [Rect2i(Vector2i(56, 72) + TOWN, Vector2i(6, 15)), Rect2i(Vector2i(56, 67) + TOWN, Vector2i(22, 6))],
 		# T96: wrack and shingle along the top of the wet band, "at" tiles inland of the water line

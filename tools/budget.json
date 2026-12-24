@@ -1,97 +1,69 @@
 {
- "card": "T172",
- "run": 665,
- "date": "2026-12-23",
+ "card": "T175",
+ "run": 687,
+ "date": "2026-12-24",
  "areas": {
   "town plaza": {
    "calls": 252,
-   "tex": 59.0
+   "tex": 63.0
   },
   "forest": {
-   "calls": 161,
-   "tex": 59.0
+   "calls": 164,
+   "tex": 63.0
   },
   "shore": {
-   "calls": 199,
-   "tex": 58.0
+   "calls": 202,
+   "tex": 62.0
   },
   "heath": {
-   "calls": 135,
-   "tex": 36.0
+   "calls": 205,
+   "tex": 48.0
   },
   "barrows": {
-   "calls": 155,
-   "tex": 36.0
+   "calls": 263,
+   "tex": 51.0
   },
   "warrens": {
    "calls": 310,
-   "tex": 30.0
+   "tex": 34.0
   },
   "deep runs": {
-   "calls": 226,
-   "tex": 30.0
+   "calls": 234,
+   "tex": 34.0
   },
   "cinder galleries": {
-   "calls": 146,
-   "tex": 29.0
+   "calls": 148,
+   "tex": 33.0
   },
   "hollow": {
-   "calls": 287,
-   "tex": 26.0
+   "calls": 284,
+   "tex": 30.0
   },
   "drowned crypts": {
    "calls": 170,
-   "tex": 26.0
+   "tex": 30.0
   },
   "sunken nave": {
-   "calls": 176,
-   "tex": 26.0
+   "calls": 179,
+   "tex": 30.0
   },
   "vael chamber": {
-   "calls": 157,
-   "tex": 26.0
+   "calls": 201,
+   "tex": 29.0
   },
   "night plaza": {
    "calls": 231,
-   "tex": 60.0
+   "tex": 63.0
   },
   "inn": {
    "calls": 202,
-   "tex": 31.0
+   "tex": 34.0
   }
  },
- "logic": 1.35,
- "load": 618.3,
- "web": 138,
+ "logic": 1.94,
+ "load": 1449.5,
+ "web": 144,
  "history": [
-  {
-   "card": "T136",
-   "run": 525,
-   "date": "2026-12-15",
-   "calls": 288,
-   "tex": 72.0
-  },
-  {
-   "card": "T137",
-   "run": 529,
-   "date": "2026-12-15",
-   "calls": 285,
-   "tex": 72.0
-  },
-  {
-   "card": "T138",
-   "run": 532,
-   "date": "2026-12-15",
-   "calls": 285,
-   "tex": 72.0
-  },
-  {
-   "card": "T142",
-   "run": 547,
-   "date": "2026-12-17",
-   "calls": 342,
-   "tex": 72.0
-  },
   {
    "card": "T143",
    "run": 553,
@@ -273,6 +245,34 @@
    "date": "2026-12-23",
    "calls": 310,
    "tex": 60.0
+  },
+  {
+   "card": "T173",
+   "run": 681,
+   "date": "2026-12-23",
+   "calls": 307,
+   "tex": 63.0
+  },
+  {
+   "card": "T174",
+   "run": 683,
+   "date": "2026-12-23",
+   "calls": 313,
+   "tex": 63.0
+  },
+  {
+   "card": "T192",
+   "run": 685,
+   "date": "2026-12-23",
+   "calls": 307,
+   "tex": 63.0
+  },
+  {
+   "card": "T175",
+   "run": 687,
+   "date": "2026-12-24",
+   "calls": 310,
+   "tex": 63.0
   }
  ]
 }

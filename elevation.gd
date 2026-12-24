@@ -22,9 +22,11 @@ const PAD_TOL := 0.05                  # T161: metres a piece's pad may vary and
 var w := 0
 var h := 0
 var m := PackedFloat32Array()          # metres at each tile's centre
+var past := 0                          # T175: tiles the land runs on past the west, north and east edges...
+var wide := PackedFloat32Array()       # ... and the heights of both, the map and what lies past it, a row w + 2 * past long
 
 
-func _init(rows: Array) -> void:
+func _init(rows: Array, on := {}) -> void:     # on: a map's "past"
 	var look := PackedInt32Array()
 	look.resize(128)
 	for i in ALPHA.length():
@@ -36,9 +38,26 @@ func _init(rows: Array) -> void:
 		var r: String = rows[y]
 		for x in w:
 			m[y * w + x] = (look[r.unicode_at(2 * x)] * 64 + look[r.unicode_at(2 * x + 1)]) * 0.01
+	if on.is_empty():
+		return
+	past = on["m"]
+	for y in h + past:
+		var r: String = on["heights"][y]
+		var row := PackedFloat32Array()
+		row.resize(r.length() / 2)
+		for x in row.size():
+			row[x] = (look[r.unicode_at(2 * x)] * 64 + look[r.unicode_at(2 * x + 1)]) * 0.01
+		if y < past:
+			wide.append_array(row)
+		else:
+			wide.append_array(row.slice(0, past))
+			wide.append_array(m.slice((y - past) * w, (y - past + 1) * w))
+			wide.append_array(row.slice(past))
 
 
 func at(x: int, y: int) -> float:
+	if past > 0 and (x < 0 or y < 0 or x >= w):
+		return wide[(clampi(y, -past, h - 1) + past) * (w + 2 * past) + clampi(x, -past, w - 1 + past) + past]
 	return m[clampi(y, 0, h - 1) * w + clampi(x, 0, w - 1)]
 
 
@@ -79,13 +98,51 @@ func face_shade(n: Vector2) -> Color:
 	return Color(k, k, k, 1.0)                # (alpha 1: ground.gdshader draws it as a face of rock_side)
 
 
+# T174: by a cliff (world.gd scarp_near) the ground is cut, not folded: where the four tiles round a corner fall into two levels
+# more than CLIFF apart, tile t's corner takes the height and light of its own level's only. Elsewhere it is lift(g), shade(g).
+const CLIFF := 1.6
+
+
+func split_at(x0: int, y0: int) -> float:      # the height parting the four tiles from (x0, y0) into two levels; INF: one level
+	var hs := [at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1)]
+	hs.sort()
+	if hs[3] - hs[0] <= CLIFF:
+		return INF
+	var k := 0
+	for i in 3:
+		if hs[i + 1] - hs[i] > hs[k + 1] - hs[k]:
+			k = i
+	return (hs[k] + hs[k + 1]) * 0.5 if hs[k + 1] - hs[k] > CLIFF else INF
+
+
+func cut_corner(t: Vector2i, g: Vector2) -> Array:     # [lift in px, shade]
+	var x0 := floori(g.x)
+	var y0 := floori(g.y)
+	var part := split_at(x0, y0)
+	var up := at(t.x, t.y) > part
+	var hs := [at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1)]
+	var sum := 0.0
+	var n := 0
+	for h: float in hs:
+		if (h > part) == up:
+			sum += h
+			n += 1
+	for i in 4:
+		if (hs[i] > part) != up:
+			hs[i] = sum / n
+	var dx: float = (hs[1] + hs[3] - hs[0] - hs[2]) * 0.5
+	var dy: float = (hs[2] + hs[3] - hs[0] - hs[1]) * 0.5
+	var k := clampf(Vector3(-dx / TILE_M * RELIEF, -dy / TILE_M * RELIEF, 1.0).normalized().dot(LIGHT) / LIGHT.z, FLOOR, 1.45)
+	return [sum / n * PX_PER_M, Color(k, k, k, 0.5 * smoothstep(STEEP_LO, STEEP_HI, maxf(absf(dx), absf(dy))))]
+
+
 # T161: metres between the highest and lowest tile centre of rect r and a tile round it (0 on a flat pad).
-func unevenness(r: Rect2i) -> float:
+func unevenness(r: Rect2i, level := INF) -> float:     # T174: level: only the tiles on this one (a rock at a cliff's foot)
 	var lo := INF
 	var hi := -INF
 	for y in range(r.position.y - 1, r.end.y + 1):
 		for x in range(r.position.x - 1, r.end.x + 1):
-			if x >= 0 and y >= 0 and x < w and y < h:
+			if x >= 0 and y >= 0 and x < w and y < h and (level == INF or absf(at(x, y) - level) < CLIFF):
 				lo = minf(lo, at(x, y))
 				hi = maxf(hi, at(x, y))
 	return hi - lo

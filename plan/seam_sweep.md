@@ -21,7 +21,7 @@ itself changed nothing in the game.** Saltmere only: no dungeon floor and no roo
 **The four small fixes are done** (owner request, 2026-12-22): the holes in the ground (5), the black heather (15), the gaps
 above the blocks (8, in part) and the stray cubes (1). The faults they cleared are still listed below, as they were found.
 
-The big ones are left: the crags in the rendered rock kit (1 and 8), and the land carried on past the map's edge (3).
+The big one left is the crags in the rendered rock kit (1 and 8); the land carried on past the map's edge (3) is done (T175).
 
 ## The causes, worst first
 
@@ -119,7 +119,10 @@ The world stops at a low wall of cubes, or at nothing, with pure black beyond: t
 
 - **Cause:** The land's mesh ends at the map's last tile. The sea already runs on 64 tiles past it (`world.gd` `sea_past`); the land does not.
 - **Cheapest fix (a card):** Carry the land on past the edge as the sea is: a band of the same ground and trees no one walks on, fading into dark or mist, and rendered crags in place of the kerb. Not tried, and its cost in draw calls not measured.
-- **Already on a card or list:** nothing.
+- **Already on a card or list:** T175.
+- **Fixed 2026-12-24, T175:** the land runs on 24 tiles past the west, north and east edges and fades into the dark over the last 12; the cubes are
+  gone (969 to 0), the cliffs, the sea cliffs and the pass's road run on. What stays: he is stopped at the edge's tiles with nothing in his way
+  where the growth opens (the card's "gaps he can see through but not walk").
 
 - **253:230** (1) The kerb breaks off: one cube stands alone, the next sits about four cube-heights lower, and in the gap the grass smears dark and ends in a torn black edge. Also 255:231, 253:235. `A8-2`
 - **255:192** (1) The whole east side of the green slope ends in a one-tile-wide kerb of square stone cubes, stepped like a staircase, with pure black behind it. Also 253:183, 255:198, 252:203, 252:209 and 2 more. `A8-1`
@@ -195,6 +198,7 @@ Water lies level with the ground behind one pale, torn-paper rim: no wet edge, n
 - **Cause:** The shore's look was made for the sea and is used on rivers, becks, the tarn and the marsh alike.
 - **Cheapest fix (a card):** The Geographer's ladder (`world.md`), rung 2: a damp, darker band and a lip along rivers from the shore data the shader already has. 0 MB. Then rung 3: reeds and pebbles. Not tried.
 - **Already on a card or list:** in part: Later, "Bridges and waterways".
+- **In part fixed 2026-12-23, T192:** river and beck banks wander off the tiles, their pale rim is faint and the deep water is one dark middle over stones. The marsh, the tarn and the damp edge wait for T177.
 
 - **168:181** (2) The river's west bank goes in square steps, with sharp right-angled corners about a tile or two apart, instead of a curve. Also 169:185, 170:188. `A8-22`
 - **166:166** (2) The river's far bank goes down in square one-tile steps like saw teeth, and the water ends in a pale rim laid flat against the mud with no sloping bank. Also 167:170, 166:173, 168:177, 161:150 and 2 more. `A7-12`
@@ -238,7 +242,7 @@ Streams that are a string of separate puddles, stop dead, start from nothing or 
 
 - **Cause:** `tools/gen_world.py` lays narrow water diagonally: 57 water tiles meet the next only at a corner. The Salt climbs from 16.7 to 18.2 m between y 74 and 83, then drops to 15.8 (the Geographer's script does not check this).
 - **Cheapest fix (small to a card):** In `gen_world.py`: a second tile wherever water would meet only at a corner; the bed's height never rising downstream; a spring or a pool at each source.
-- **Fixed 2026-12-23, T172:** every stream's tiles meet along an edge, each river runs from a pool to the sea and its bed only falls, the Millburn meets the Salt, each creek ends in a pool or the river; `geo_check.py` `stream` and `uphill` keep it so. What stays: where a river drops off a step the water is one stretched sheet (T192), and its edge is the sea's (T177).
+- **Fixed 2026-12-23, T172:** every stream's tiles meet along an edge, each river runs from a pool to the sea and its bed only falls, the Millburn meets the Salt, each creek ends in a pool or the river; `geo_check.py` `stream` and `uphill` keep it so. Where a river drops off a step the water is one stretched sheet: **fixed 2026-12-23, T192** (rendered falls and rapids, pools as wide as the flow needs). What stays: the wet band and the lip along its edge (T177).
 
 - **184:209** (1) The marsh creeks are strings of separate puddles that touch only at a pin-point corner, so the water reads as beads on a string, one bead a tile or two long, not as a running creek. Also 181:212, 178:212, 184:207, 183:211 and 5 more. `A8-4`
 - **38:56** (1) The stream leaving the tarn is a string of separate one-tile puddles touching only at their points, like beads on a thread, not running water. Also 39:57, 40:58, 41:59. Same: 42:60. `A1-11`
@@ -327,6 +331,8 @@ Cliff pieces that end in a sawn edge or repeat, a wreck standing upright on the 
 - **Cause:** Not traced. The same few pieces come round again, and some stop where they should end.
 - **Cheapest fix (an art card):** Cliff ends and one more face, sand banked against each hull, the sea's marks at a second scale.
 - **Already on a card or list:** T163 (stopped, held for Gate 17).
+- **Fixed in part 2026-12-23, T173:** the kit's new rock: 238:246, 238:244, 20:232, 30:243 and 241:240 are gone. What stays: 254:243 (the map lays a run there with no
+  end piece) and 241:243 (three looks of a run now, but the square boulder still comes round): both are T174's laying. The rest is not rock.
 
 - **238:246** (1) The rock at the cliff's west end is a heap of tiny sharp triangles, like crumpled foil, butted against smooth soft-edged cliff, with a black hole left between the two. Also 237:243, 235:243, 238:244. Same: 155:264. `A8-11`
 - **150:254** (2) Round the back of the isle a flat grey ribbon of shallows is cut hard against black deep water, with no foam and no slope between them. Also 150:256, 159:247, 161:249. `A4-19`

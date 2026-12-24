@@ -1,6 +1,8 @@
 ---
 paths:
   - "tools/render_rocks.py"
+  - "tools/falls.py"
+  - "falls.gdshader"
   - "tools/town.py"
   - "tools/tests/rocks.gd"
 ---
@@ -119,3 +121,42 @@ here, not to CLAUDE.md.
   (coursed under worn, dished treads), the gates' posts and lintel (pegged, iron straps, a brace on each leaf), the
   platforms (leaning, lashed X braces, plank floor), the boardwalk (`WALK_LIGHT` 3.3, no kerb) and the jetty
   (`JETTY_LIFT`, piles leaning) are made of it. The rampart's runs and stakes (`stake`) are T98's, unchanged.
+
+## The jigsaw: joints, ends, lids and what is laid with a cliff (T173)
+
+- The owner asked for "a set of angled pitches that can be put together like a jigsaw", then for "a lot busier": "Combinations of assets
+  forming natural waves in elevation, boulders around the base, outcrops, rocky tiles that are walkable along [the] top". Only `kit` pieces
+  (land and shore; never `dwall_`) have any of what follows.
+- **Joints:** near a join both neighbours wear one shared relief (`jointed`, `JOINT_BLEND`); the piece that sorts in front there (`owned`: an x
+  face's left join, a y face's right one) carries whole stones over it, its own for each variant, and its sheet dissolves over `SPILL` tiles.
+  `ghost_faces` stand in for the neighbour's shade. `data/props.gd` gets `rockspill_<id>` (`spills`: the joins it crosses, in tiles from its
+  footprint's corner; `[]` for a piece that crosses none) and `world.gd` `sort_spill` sorts the columns past a join just before the neighbour's.
+  At a join with a plank deck (the jetty) they sort behind whoever walks on it instead (`town_view.gd` caught a stone over the hero).
+  Kit pieces cut their columns on the shared 16 px grid (T144's `grid`), and their anchors are whole pixels (a half pixel left hairlines).
+- **Pieces:** `PITCH` (`fwd_`, `back_`, `wide_out`, `wide_in`, `pitch_`: bends and a buttress, low and `tall_`), `STEPS` (`step_up`, `step_down_y`,
+  `step_up_y`), `LIDS` (tops for a mass wider than a piece), `DRESS`: `crest_` (standing rock behind a lip), `talus_` (at a face's foot, one or two
+  tiles in front of the line), `shelf_` (bedrock level with the turf: every cell walkable, drawn as ground in `decal_root`). Land only.
+- **Laying them** (`gym_scarp`, Dev menu → Go): bunch crests in one or two groups with bare lengths between (a row of them reads as a second
+  wall); a crest or talus that overlaps another cuts it in a straight line, so keep them clear of each other.
+- `--t173` renders the whole kit (not the dungeon's shapes); an existing piece keeps its old `rockfoot_` whatever the rays find.
+- Scans (T173): boulder_01 and coast_rocks_05 come in photo patches; decimated unjoined they tear along half their edges (chips up
+  close, a see-through net once smoothed). The kit wears `whole_scan_*` (`welded`: joined, then decimated), smoothed a little (`calm`);
+  the dungeons' walls keep the old `scan_*`, so their pictures don't change. A free end's fall is stacked stone down to the ledge
+  below it, never one stone at the top; an end's shadow is kept beyond the end.
+
+## Falls, rapids and the rivers' rocks (T192, `tools/falls.py`)
+
+- Pieces (`--t192`): `tall_fall_x5` (5.32 m, water 3 tiles wide), `tall_fall_x3` (a beck's), `rapids_x5` (2.66 m, four ledges running out three
+  tiles), `rapids_end_x5` (its right end free), each two looks or one; `stream_a`, `stream_b`, `riffle_x3` (rocks in the water, white and a wake
+  round each) and `bank_a`, `bank_b` (the same stone on the banks; `bank_b` is cobbles he walks over: `o` cells, sorted under his feet).
+- A fall is a cliff piece with a slot (`slope_of`, `FALLS`: ledges, `poke` stones through the sheet); `run_down` lets water fall over the finished
+  rock column by column, so it breaks where the rock is. z 0 is the neighbours' foot, the pool `CUT` below it.
+- `rockflow_<id>_<n>.png` (a quarter size, lossless `.import` kept by `.gitignore`): R how much water, G the seconds to get there / 8, B metres across / 8;
+  `falls.gdshader` slides noise along G. `world.gd` `flow_on` puts it on any piece that has one: T180's weir and launder can use it as it is.
+- They keep every colour (no 256-colour quantize: it made speckle of the froth). Wet rock's roughness stays over 0.42 and samples are clamped at 2 (sun
+  glints were white dots). Only the round scan (`boulder` in its name) goes in water: slabs look dropped there (the art lead, the Surveyor).
+- Sorting (`place_rocks`, `sort_spill`): a fall sorts by the bench, not by its stones in the pool, and at its own left join level with its columns
+  past it, or its neighbour's sheet cuts the water in a straight line.
+- Cost: the loose stones are one sprite each and the cobbles lie in `laid_root`, binned by picture (`lay_stone`): in columns they took river views to 420
+  draw calls, where `perf_render.gd` has no spot. Worst river view now 299 (206:99); most loaded at one place 1.4 MB (the mill, 227:45), all of them 2.8.
+- Time: a fall ~10 min at 32 samples with three side by side, a draft (`RENDER_DRAFT=1`) ~1-2; a stone seconds.

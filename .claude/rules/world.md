@@ -20,6 +20,8 @@ paths:
   - "tools/gen_palette.py"
   - "tools/geo_check.py"
   - "tools/province_base.py"
+  - "tools/scarps.py"
+  - "tools/riverflow.py"
   - "tools/gym_{hills,cove,blend}.py"
   - "data/gym_{hills,cove,blend}.gd"
   - "tools/tests/{big_map,hills_preview,cove_preview,perf_logic,perf_render,draw_calls,palette}.gd"
@@ -119,6 +121,34 @@ here, not to CLAUDE.md.
   the ten (T192 lays pieces there). An unbroken river can't be walked over: a new reach needs a road across it (the wreckers' path, the
   heath path and the herders' ford are there for that). `gen_world.py` prints `shut in` (about 3,300 tiles, the crags' tops and ledges)
   and asserts no spawn list lies there. A walk may move 15 tiles at most: now 115, 147, 176, 194.
+
+- The land past the edge (T175, `tools/past.py`, called by `gen_world.py`; `World.PAST`, the map's `"past"`): 24 tiles past the west, north and
+  east edges (the south is `sea_past`): grounds and heights, the faces that cross the edge run on (`crosses`: a piece with none of its line where
+  he can come is drawn there, not with the map's rock), crags, trees, gorse and rocks at fractional positions, dark over the last 12 (`past_fade`
+  and both shaders). `world.gd` `lay_past`, `build_strip`: strips built with the sectors (a sector of -1, or one past the last), drawn just under and
+  just over `actors`; nothing in it is solid or in a table. The edge's own tiles (`"stop"`) stop him, all but the pass's road; `inside(t)` is a tap's
+  nearest tile. Its pictures and shadows are one sheet (`tiles/baked/saltmere_past.png`, `gen_baked.gd`: a strip is a draw call or two, 70-120
+  without it): re-run `gen_baked.gd` after a new sprite there or a re-rendered tree, bush or rock, and keep only what you meant to change (it re-encodes the others).
+- T174, rock along the steps (STOPPED before its draft passed: `plan/cards/T174.md` says what is open): `tools/scarps.py` `install`, called by
+  `gen_world.py` before `t164_relay`, traces T172's steps, lays each as a chain of `tall_` pieces (`lay`, `vary`; split at the rivers' falls, each
+  side ending with a join), levels the bench and the foot to the piece's own height (`level`, exact within `STRIP` 3.6 tiles), then `dress`
+  and `outcrops`. The pieces stand on real drops: `World.ROCK_FEET` (maps.gd `"rock_feet"`) holds each one's foot in cm, -1 for a piece on a flat
+  pad (the mouths, the coast, the weir). Two neighbouring tiles more than `Elevation.CLIFF` (1.6 m) apart are two levels: the ground is cut there,
+  not folded (`cut_corner`, `scarp_near`, `skirt_cut`), and the upper tile is solid from `FACE_DROP` 2.2 m (`scarp_lips`, dark on the minimap; at 1.6 m it shut the trade road
+  at (137, 26)). All four tiles round
+  a parting corner must be cut, or it shows as a black crack (`close_cuts`). A piece's bench cells stay in its `tiles` for sorting, or the hero at the foot is half hidden.
+
+- T192, falls and the running rivers: `scarps.py` lays a fall or rapids (`FALLS`) in the chain at each of the ten, so both banks join; `rivers()` levels
+  each reach to its lip and its pool (each side of a lip reads only its own side, or the whole river is lifted a step); `gen_world.py` asserts a piece at
+  every fall. The water mesh is cut at a fall as the ground is (`build_water`, `cut_corner`): none hangs on the drop.
+  Pools match the flow (owner; the Geographer's sizes): `POOL` in `province_base.py`, tiles past the fall's own columns row by row, by the river's width at
+  the lip, then by a free drop or rapids. No river is narrower below its fall than above it.
+  `tools/riverflow.py` writes `tiles/saltmere/riverflow.png` (a pixel a tile; the map's `"river_flow"`; lossless `.import`): R how white it runs, G how far
+  the banks wander off the tiles (none at a lip, a foot, a bridge, the mill, the town's quays), B which way it runs. `water.gdshader` draws rivers from it
+  (a dark middle over stones, strands along the current, froth torn by noise); `ground.gdshader` reads G. The wander is one slow noise: turning up the
+  shore's fine one broke the banks into islands. A new bridge over a river is found by its `+` tiles.
+  Rocks: riffles, stones in the water and rocks on the banks thinning over five tiles (owner: "if there are rocks in the river there should also be
+  some rocks in the surrounding area"), none in front of a fall. The valley road by the Salt's fall (135-139, 26-33) is graded by hand there.
 
 - The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
   (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 278 tiles),

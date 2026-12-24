@@ -23,27 +23,19 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Look at
-  its picture first (`tools/mockups/t172_draft.png`, or walk it in the web build): **is it clear which land is high?** The steps are
-  drawn with the square grass-topped blocks, most of them in new places, until T174 lays rock there. If a step or a river is in the wrong place, say so before T173 starts.
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk to the
+  map's west, north and east edges and up the rockfall pass on the web build: the land should run on and fade out, and stop him without a wall
+  (`tools/mockups/t175_seams.jpg` is before and after). Say so if you want him stopped by something he can see. T174's cliffs still wait for your
+  verdict (`plan/cards/T174.md`, its end); T175 carries the same rock past the edge.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T173 The rock kit's joints, ends and lids (the cliff pieces' rock runs on across their joints, their ends fall into the slope, and high rock gets a top, before they are laid inland). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T176 Light and high ground (slopes and steps lit so they read, and the ground greyer and barer the higher it lies). One task, then open a pull request and stop.
 
 - **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
-  - T182, model Sonnet:
+  - T184, model top model (the owner has attached the two Quaternius packs to a release named art-sources):
 
-    > Read PLAN.md and do the side card T182 Small bugs in the town and the panels (the crew never wall you in, nobody vanishes when greeted, panels close each other, and the bag does what its buttons say). One task, then open a pull request and stop.
-
-  - T186, model Sonnet:
-
-    > Read PLAN.md and do the side card T186 How long v0.1 is (a bot plays from a new hero to both bosses dead with no Dev help and says how long each part takes). One task, then open a pull request and stop.
-
-- **Later:** T192 (falls and rapids, the pieces you ordered with T172) comes after T174, which
-  leaves the gaps they fill. T184 (the walkers' packs) waits for two files only you can fetch. When you have
-  a computer or a browser that can: from quaternius.itch.io download `Universal Base Characters[Standard].zip` and
-  `Modular Character Outfits - Fantasy[Standard].zip`, and attach both to a GitHub release named `art-sources`.
+    > Read PLAN.md and do the side card T184 The walkers' packs and the sentry's walk (traders with packs on their backs and sentries who walk like sentries, rendered from the two figure packs the owner attached). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -242,10 +234,10 @@ gate's notes are in `plan/gates.md`; Later is `plan/later.md`.
 Shared rules: [`group_land_clear.md`](plan/cards/group_land_clear.md)
 
 - [x] **T172** Fewer, taller steps
-- [ ] **T173** The rock kit's joints, ends and lids
+- [x] **T173** The rock kit's joints, ends and lids
 - [ ] **T174** Rock cliffs for the blocks
-- [ ] **T192** Falls and rapids
-- [ ] **T175** The land past the map's edge
+- [x] **T192** Falls and rapids
+- [x] **T175** The land past the map's edge
 - [ ] **T176** Light and high ground
 - [ ] **T163b** A north-Cornish coast, draft 2
 
@@ -261,11 +253,11 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 ### Beside them (side cards, Gate 17)
 
 - [x] **T181** Your three choices, and rules that keep their word
-- [ ] **T182** Small bugs in the town and the panels
+- [x] **T182** Small bugs in the town and the panels
 - [x] **T183** A busier road, a softer town round the room
 - [ ] **T184** The walkers' packs and the sentry's walk
 - [x] **T185** All his salt turquoise
-- [ ] **T186** How long v0.1 is
+- [x] **T186** How long v0.1 is
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
 ### The heroes' movement (owner, 2026-12-23; a side card)

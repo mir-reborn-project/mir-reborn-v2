@@ -236,6 +236,91 @@ func check_quay() -> void:
 	print("quay: %d pieces, %d edge tiles, %d treads" % [seen.size(), edge, treads.size()])
 
 
+# T173: the jigsaw laid out in gym_scarp: every entry has its picture; bedrock is walked on; each column past a join sorts in
+# front of the piece it lies over (sort_spill), so no sliver of the neighbour shows through a stone.
+# T174: Saltmere's inland scarps: no `^` cube inside the map's rim, every piece of the chains placed at its foot's height, the
+# tiles over their faces solid, no walkable step across a drop, the benches behind them open ground.
+func check_inland() -> void:      # (with Saltmere loaded)
+	var rows: Array = g.map_def["rows"]
+	var cubes := 0
+	for y in range(2, g.map_h - 2):
+		for x in range(2, g.map_w - 2):
+			cubes += int((rows[y] as String)[x] == "^")
+	check(cubes == 0, "T174: no cube of rock inland (%d)" % cubes)
+	var want := 0
+	for at: Vector2i in g.map_def["rock_feet"]:
+		for h: int in g.map_def["rock_feet"][at]:
+			want += int(h >= 0)
+	var got := 0
+	var open := 0
+	var behind := 0
+	for s: Vector2i in g.world.sectors:
+		for r: Dictionary in g.world.sectors[s].get("rocks", []):
+			if r.has("scarp"):
+				got += 1
+	check(got == want and want > 250, "T174: every scarp piece placed (%d of %d)" % [got, want])
+	var through: Array = []
+	for t: Vector2i in g.world.scarp_lips:
+		check(g.astar.is_point_solid(t), "T174: the lip at %s is solid" % t)
+		for d: Vector2i in [Vector2i(-3, 0), Vector2i(0, -3), Vector2i(-3, -3)]:
+			var b := t + d
+			if b.x > 2 and b.y > 2 and not g.world.scarp_lips.has(b):
+				behind += 1
+				open += int(not g.astar.is_point_solid(b))
+	for t: Vector2i in g.world.scarp_near:
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+			var n := t + d
+			if t.x >= 0 and t.y >= 0 and n.x < g.map_w and n.y < g.map_h and not g.astar.is_point_solid(t) and not g.astar.is_point_solid(n) \
+					and absf(g.elev.at(t.x, t.y) - g.elev.at(n.x, n.y)) > g.world.FACE_DROP:
+				through.append(t)
+	check(through.is_empty(), "T174: no one walks through a face (%d: %s)" % [through.size(), through.slice(0, 8)])
+	check(open > behind * 0.6, "T174: the benches are open ground (%d of %d)" % [open, behind])
+	print("T174: %d scarp pieces, %d lip tiles, %d of %d bench tiles open" % [got, g.world.scarp_lips.size(), open, behind])
+
+
+func check_scarp() -> void:
+	g.load_map("gym_scarp", "S")
+	var want := 0
+	var shelves := 0
+	for at: Vector2i in g.map_def["rocks"]:
+		for one: String in (g.map_def["rocks"][at] as String).split("|"):
+			var id := one.get_slice(":", 0)
+			check(ResourceLoader.exists("%srock_%s.png" % [g.theme["dir"], one.replace(":", "_")]), "scarp: %s has a picture" % one)
+			if id.begins_with("shelf_"):
+				shelves += 1
+			else:
+				want += 1
+	var rocks: Array = g.buildings.filter(func(b): return b.has("rock"))
+	check(rocks.size() == want, "scarp: %d standing pieces (%d)" % [want, rocks.size()])
+	check(shelves > 0 and not g.astar.is_point_solid(g.player), "scarp: %d shelves, the hero stands on one" % shelves)
+	var kit := {}
+	for b: Dictionary in rocks:
+		if b["rock"] in ["crest_x4", "crest_y4", "crest_a", "talus_x4", "talus_y4", "talus_a"]:
+			continue
+		if Props.ANCHORS.has("saltmere/rockspill_" + b["rock"]):
+			kit[b["rect"]] = b
+	var past := 0
+	var under := []
+	for r: Rect2i in kit:
+		var b: Dictionary = kit[r]
+		for j: Array in Props.ANCHORS["saltmere/rockspill_" + b["rock"]]:
+			var at: Vector2 = Vector2(r.position) + Vector2(j[0], j[1])
+			var x: float = g.grid_to_screen(at).x
+			for o: Rect2i in kit:
+				if o == r or not o.grow(1).has_point(Vector2i(at.round())):
+					continue
+				for a: Sprite2D in b["slices"]:
+					var out: float = (a.position.x - x) * float(j[2])
+					if out <= 0.0 or out > 24.0:
+						continue
+					for c: Sprite2D in kit[o]["slices"]:
+						if is_equal_approx(c.position.x, a.position.x):
+							past += 1
+							if c.position.y >= a.position.y:
+								under.append("%s under %s" % [b["rock"], kit[o]["rock"]])
+	check(past > 10 and under.is_empty(), "scarp: %d columns past a join lie over the next piece (%s)" % [past, under.slice(0, 5)])
+
+
 func _process(delta: float) -> bool:
 	t += delta
 	if t < 0.3:
@@ -360,8 +445,10 @@ func _process(delta: float) -> bool:
 			for i in shots.size():
 				sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i(0, i * shots[0].get_height()))
 			sheet.save_png(dir.path_join("rock_kit5.png"))
+		check_scarp()
 		check_quay()
 		check_rampart()
+		check_inland()
 		check_island()
 		check_hedges()
 		if fails.is_empty():

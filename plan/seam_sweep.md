@@ -333,6 +333,10 @@ Cliff pieces that end in a sawn edge or repeat, a wreck standing upright on the 
 - **Already on a card or list:** T163 (stopped, held for Gate 17).
 - **Fixed in part 2026-12-23, T173:** the kit's new rock: 238:246, 238:244, 20:232, 30:243 and 241:240 are gone. What stays: 254:243 (the map lays a run there with no
   end piece) and 241:243 (three looks of a run now, but the square boulder still comes round): both are T174's laying. The rest is not rock.
+- **Fixed 2026-12-24, T163b:** the cliffs re-laid on real drops: 238:246, 254:243, 20:232 and 30:243 (the ends come down with the land), 241:243 (no piece twice in ten
+  tiles), 62:244 (the scraps gone), 231:243 (no heather in the foam); 202:214's weed had already gone. In part: 232:246 (one small pane of wet sand is left by the bow), 59:244 and 231:241, sand is heaped on both hulls'
+  land side, which the camera sees only at bow and stern. What stays: the upright wrecks and their clean sea side (a leaning one is a new render, for a gate), 150:254 (the isle's
+  back), 244:234, 241:240 and 247:244 (in the pieces' pictures), and the sawn outer edge of the shore pieces' shadow in the shallows (the Joiner, the Caulker; there before).
 
 - **238:246** (1) The rock at the cliff's west end is a heap of tiny sharp triangles, like crumpled foil, butted against smooth soft-edged cliff, with a black hole left between the two. Also 237:243, 235:243, 238:244. Same: 155:264. `A8-11`
 - **150:254** (2) Round the back of the isle a flat grey ribbon of shallows is cut hard against black deep water, with no foam and no slope between them. Also 150:256, 159:247, 161:249. `A4-19`

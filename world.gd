@@ -29,6 +29,7 @@ var torch_at := {}          # wall tile -> [offset, outward]: decided map-wide a
 const FACE_DROP := 2.2         # T174: a drop this deep (m) is a face, and its top solid (a road's steep tile by the gorge is 1.7)
 var scarp_lips := {}          # T174: the tiles over a scarp's face (place_rocks): solid, dark on the minimap...
 var scarp_near := {}          # ...and those round them, whose ground is cut at the face, not folded (draw_ground_splat)
+var sea_foot := {}              # T163b: the tiles of the sea cliffs' footprints: tiles_front takes them at 0 m
 var prop_spots := {}        # every prop tile on the map (the minimap darkens them)
 var cur: Array = []         # nodes of the sector being built (keep)
 var shadow_static: Node2D   # first child of shadow_root: static shadows, binned by texture so they batch with no sorting
@@ -1656,6 +1657,11 @@ func build_prop(t: Vector2i, def) -> void:
 		spr.flip_h = game.tile_rand(t + Vector2i(5, 1)) < 0.5
 		top_left = spr.offset - size * 0.5
 	spr.position = game.grid_to_screen(Vector2(t))
+	if kind == "ship" and anchor != null and game.map_def.has("hull"):      # T163b
+		build_hull(t, tex, anchor, spr.position)
+		spr.free()
+		add_rendered_shadow(tex, game.grid_to_screen(Vector2(t)), 1.0, Vector2(t))
+		return
 	game.actors.add_child(spr)
 	keep(spr)
 	game.props_by_tile[t] = spr
@@ -1903,6 +1909,7 @@ func place_rocks() -> void:
 	var feet: Dictionary = game.map_def.get("rock_feet", {})      # T174: a scarp's piece stands on a real drop: its foot, cm
 	scarp_lips.clear()
 	scarp_near.clear()
+	sea_foot.clear()
 	for one: Array in past.get("rocks", []):      # T175: the ground is cut along the faces past the edge too
 		var foot: Array = Props.ANCHORS["%s/rockfoot_%s" % [game.theme["id"], (one[0] as String).get_slice(":", 0)]]
 		for y in range(int(one[2]) - 1, int(one[2]) + int(foot[1]) + 1):
@@ -1962,7 +1969,14 @@ func place_rocks() -> void:
 		if pair[2] >= 0:           # T174
 			g["lift"] = pair[2] * 0.01 * Elevation.PX_PER_M
 			g["scarp"] = true
-			scarp_lip(g)
+			if id.contains("shore_"):      # T163b: a sea cliff sorts by its foot in the sea, however its top falls (its neighbours cut it plumb)
+				for t in tiles:
+					sea_foot[t] = true
+				g["tiles"] = tiles.duplicate()
+				scarp_lip(g)
+				g["tiles"] = tiles
+			else:
+				scarp_lip(g)
 		elif game.elev != null:    # T147: a piece stands at the height of the floor in front of its middle tile
 			g["lift"] = front_lift(g["rect"], trows, tbdefs)
 		# T98: a rampart gate's lantern (rocklantern_<stem>: its glass in the image's pixels), lit at night as T90's
@@ -2365,6 +2379,8 @@ func tiles_front(tiles: Array, sx: float) -> float:
 	var y := -INF
 	for t: Vector2i in tiles:
 		var c := game.grid_to_screen(Vector2(t))
+		if sea_foot.has(t):
+			c.y += game.elev.lift(Vector2(t))
 		var dx := absf(sx - c.x)
 		if dx <= TILE_W * 0.5:
 			y = maxf(y, c.y + TILE_H * 0.5 * (1.0 - dx / (TILE_W * 0.5)))
@@ -2391,6 +2407,20 @@ func over_tiles(tiles: Array, sx: float) -> bool:
 
 # Stand-in shadow for a building with no rendered one: its footprint, eaves and
 # roof top laid over along the sun, as one solid shape.
+# T163b: a wreck lies over 40 tiles: cut in columns like a building, each sorted by the hull's own near side there (the map's
+# "hull": her tiles from her mark), so whoever stands up-screen of her is behind her, not on her deck.
+func build_hull(t: Vector2i, tex: Texture2D, anchor: Vector2, pos: Vector2) -> void:
+	var tiles: Array = []
+	var r := Rect2i(t, Vector2i.ONE)
+	for o: Vector2i in game.map_def["hull"]:
+		tiles.append(t + o)
+		r = r.merge(Rect2i(t + o, Vector2i.ONE))
+	var lift: float = game.elev.lift(Vector2(t)) if game.elev != null else 0.0
+	var mid := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+	var centre := Vector2((mid.x - mid.y) * 0.5 * TILE_W, (mid.x + mid.y) * 0.5 * TILE_H - lift)
+	add_building(r, tex, anchor + centre - pos, game.sprite_scale(tex), tiles, [], [], false, lift)
+
+
 func add_building_shadow(r: Rect2i, tex: Texture2D) -> void:
 	if game.sun == Vector2.ZERO:
 		return
@@ -2499,8 +2529,8 @@ func build_water() -> void:
 			uvs.append(uv_of(gc[k], g))
 	for r: Rect2 in sea_past(g):
 		var gc := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-		for k in [0, 1, 2, 0, 2, 3]:
-			verts.append(game.grid_to_screen(gc[k]))
+		for k in [0, 1, 2, 0, 2, 3]:      # T163b: the sea lies at 0 m, however high the land at the map's edge stands
+			verts.append(game.grid_to_screen(gc[k]) + Vector2(0, game.elev.lift(gc[k]) if game.elev != null else 0.0))
 			uvs.append(uv_of(gc[k], g))
 	var mi := MeshInstance2D.new()
 	var white := PackedColorArray()

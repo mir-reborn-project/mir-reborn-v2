@@ -56,6 +56,8 @@ Since Gate 17:
 - T176: bare stretched ground still shows at the ends of some rock chains, as at (128, 110) (T174's open points)
 - T176: the faint disc round every tree is in its rendered shadow picture (T187)
 - T176, budget (run 693): the plaza, forest, shore and night plaza still WARN at 63-64 MB of textures (+1 at most); draw calls -8 to +12, the worst 307; Saltmere loads in 1528 ms (+78); the web build 146 MB (+2, one of them T184)
+- T163b: the shore pieces' shadow pictures end in a sawn edge about 1.5 tiles out in the shallows (there before; a render, or a fade in the shader).
+- T163b: both wrecks stand upright with a clean edge on the sea side; a leaning, half-buried one is a new render (Gate 18 to choose).
 
 ## Log
 
@@ -63,6 +65,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-24 | T163b A north-Cornish coast, draft 2 | DONE | ~100 of 65; ≥16.9M tokens (0.9M new), 71 steps, Opus, helpers 0.4M | CI run 695 green, 1st try | The coast's cliffs are real drops that come down to the shore at their ends, with a way onto each cove; the Geographer PASS, the Surveyor, the Caulker and the Joiner REVISE, their blocking points fixed after (~35 calls over budget: the sea past the map's edge and the sea cliffs' sorting were at fault too). |
 | 2026-12-24 | T176 Light and high ground | DONE | ~90 of 55; ≥11.1M tokens (0.6M new), 43 steps, Opus, helpers 0.3M | CI run 693 green, 1st try (all 37 tests) | Slopes lit toward the sun for the first time (mesh colours are bytes cut at 1.0), a dark foot and a worn lip to every step, the ground from green to straw to grey by height, fewer, lower, leaning trees on the tops; the dark patches were the trees' own sun shadows, now laid along the land; draft 1: Geographer PASS, Weatherby, the Surveyor and the Joiner REVISE, their points fixed in draft 2, owner: "Yes, clear"; departures: the height texture is 92 KB, not 70, as it covers the land past the edge, and the draft is a .jpg; over budget for the hunt for the dark patches and the fix round. |
 | 2026-12-24 | T184 The walkers' packs and the sentry's walk (side card) | DONE | ~150 of 60; ≥20.4M tokens (0.7M new), 88 steps, Opus, helpers 0.2M | CI run 690 green, 1st try (run 689, draft 2, green too) | The traders carry packs and the sentries walk upright in an iron hat (the owner's pick of four heads): one third man carries all three differences between the pairs, the sentry's Run is Walk_Formal_Loop and his Idle and Attack are re-rendered to match (Captain Hesketh too), the walkers' clips play at 15 fps so the feet don't slide; web build +1 MB; 2.5x over budget (missing maps, slow renders, the helmet's three rounds). |
 | 2026-12-24 | T175 The land past the map's edge | DONE | ~95 of 60; ≥20.8M tokens (1.0M new), 74 steps, Opus, helpers 1.5M | CI run 687 green (all 37 tests) | Saltmere's land runs on 24 tiles past its west, north and east edges and fades out (tools/past.py, world.gd build_strip): 969 border cubes to 0, the cliffs, sea cliffs and the pass's road carried on; the Geographer PASS, the Caulker and the Joiner PASS on the second look; draw calls at 21 edge places -26 to +20, none in the middle; over budget for the draw calls (a baked sheet) and three draft rounds |

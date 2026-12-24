@@ -118,6 +118,7 @@ const MAPS := {
 		],
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
+		"hull": World.HULL,           # T163b: a wreck's own tiles, from her mark (world.gd build_hull)
 		"heights": World.HEIGHTS,     # T166: the base's relief (tools/province_base.py, gen_world.py; elevation.gd)
 		"past": World.PAST,           # T175: the land past its west, north and east edges (tools/past.py)
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)

@@ -21,6 +21,7 @@ paths:
   - "tools/geo_check.py"
   - "tools/province_base.py"
   - "tools/scarps.py"
+  - "tools/coast.py"
   - "tools/riverflow.py"
   - "tools/gym_{hills,cove,blend}.py"
   - "data/gym_{hills,cove,blend}.gd"
@@ -133,10 +134,21 @@ here, not to CLAUDE.md.
   `gen_world.py` before `t164_relay`, traces T172's steps, lays each as a chain of `tall_` pieces (`lay`, `vary`; split at the rivers' falls, each
   side ending with a join), levels the bench and the foot to the piece's own height (`level`, exact within `STRIP` 3.6 tiles), then `dress`
   and `outcrops`. The pieces stand on real drops: `World.ROCK_FEET` (maps.gd `"rock_feet"`) holds each one's foot in cm, -1 for a piece on a flat
-  pad (the mouths, the coast, the weir). Two neighbouring tiles more than `Elevation.CLIFF` (1.6 m) apart are two levels: the ground is cut there,
+  pad (the mouths, the weir, the coast's tors and stacks). Two neighbouring tiles more than `Elevation.CLIFF` (1.6 m) apart are two levels: the ground is cut there,
   not folded (`cut_corner`, `scarp_near`, `skirt_cut`), and the upper tile is solid from `FACE_DROP` 2.2 m (`scarp_lips`, dark on the minimap; at 1.6 m it shut the trade road
   at (137, 26)). All four tiles round
   a parting corner must be cut, or it shows as a black crack (`close_cuts`). A piece's bench cells stay in its `tiles` for sorting, or the hero at the foot is half hidden.
+
+- T163b, the coast: `tools/coast.py`, called by `gen_world.py`, holds the sea cliffs by hand (`CHAINS`: `"!id"` is drawn by `past.py`, `"<id"` is the low
+  set in a tall chain; `ONE` the tors, stacks and stones; `PATH` the way down to the West Burn's cove). The cliffs are real drops with their foot at
+  the sea (`ROCK_FEET` 0): `rise` lifts the land to stand over them (`CLIMB` 0.5 m a tile toward the camera, never falling faster than `FALL` 0.8 but
+  over a face) and lets each free end come down to the shore; T163 had flattened that land to 0-0.5 m, which is why they read as a screen before a
+  lawn. A chain's left end must be the low set beside a beach (`CAP_M`). `beach`, `lone`, `shingle` finish the coves, `bank` heaps sand on a wreck
+  (1.25 m: over 1.3 a tile `geo_check` calls it a step). `python3 tools/gen_world.py --coast` prints the heights.
+  A ship sorts by her columns: her map's `"hull"` (`World.HULL`, her tiles from her mark) sends `build_prop` to `build_hull`. `riverflow.make` takes
+  the sea's tiles, so no cove is drawn as a river. `build_water`'s sheets past the edge lie at 0 m (they were lifted by the edge's land: black sea).
+  A sea cliff sorts by its foot at 0 m (`sea_foot`, `tiles_front`), not by its bench as an inland scarp does: with a top that falls, neighbours cut each other plumb.
+  A tall face needs land that has climbed to it: start with the low set and step up (`geo_check` `steps` counts the lips that fall short).
 
 - T176, light and high ground. A mesh keeps vertex colours as bytes cut at 1.0, so until T176 no slope was ever brighter than flat ground:
   on a map with heights the ground's vertex colour is now data (`elevation.gd` `packed`): r the light / `BYTE_K` 1.7, g the height of this side
@@ -266,8 +278,8 @@ here, not to CLAUDE.md.
   water, else the turf round it; turf into a river is mud; grass by sand is heath (a ragged second row; `,` inside the
   rampart), the town's stamp and the island too; grass by the mouths' frosted tops `}` heath; a ruled border between natural
   grounds jogged a tile (runs of 3, 1, 2, 1), never new scree off rock, mud off water or sand off the sea, never thinning a
-  heath or mud band; a river's ruled edge gets a bar where 2+ wide stays past it (never widened: the Geographer, draft 1). The sea's edge is left: its 7 runs are T163's
-  cliff line (grass under the faces) and the town's landing and island. `grass`, `heath`, `frostgrass` re-graded in place
+  heath or mud band; a river's ruled edge gets a bar where 2+ wide stays past it (never widened: the Geographer, draft 1). The sea's edge is left: its runs are the
+  town's landing and island (T163b cleared the coast's two). `grass`, `heath`, `frostgrass` re-graded in place
   (saturation toward luminance x0.63, x0.50, x0.68: C* 30.5, 26.5, 22.5 on screen); `fetch_textures.py`'s tints are the
   old grade, so re-running it undoes them. Shots: `tools/tests/t164_shots.gd` (`SHOT_TAG` names them).
 - **The fix ladder** (cheapest first; Saltmere holds all 12 grounds of `SPLAT_MAX`, and the phone sits near the 80 MB

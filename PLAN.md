@@ -23,14 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk up from the
-  meadow to the Downs, the Ember heath and the moor on the web build: the ground should turn from green to straw to grey as he climbs, and every
-  cliff should have a dark foot (`tools/mockups/t176_draft.jpg` is before and after). T174's cliffs still wait for your verdict
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk out of the
+  town's west gate and down to the Grey Margaret on the web build, and on along the cliffs: is it clear which land is high?
+  (`tools/mockups/t163b_draft.png` is before and after; the wrecks still stand upright, since a leaning one is a new picture.) T174's cliffs still wait for your verdict
   (`plan/cards/T174.md`, its end).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T163b A north-Cornish coast, draft 2 (the coast's cliffs finished: a broken line, ends that fall to the shore, a way down to each cove, wrecks driven into their sand). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T177 Rivers with banks (the rivers, becks, tarn and marsh get a wet edge, a drop and reeds, instead of the sea's torn-paper rim). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -234,7 +234,7 @@ Shared rules: [`group_land_clear.md`](plan/cards/group_land_clear.md)
 - [x] **T192** Falls and rapids
 - [x] **T175** The land past the map's edge
 - [x] **T176** Light and high ground
-- [ ] **T163b** A north-Cornish coast, draft 2
+- [x] **T163b** A north-Cornish coast, draft 2
 
 ### The water and the mill (owner, Gate 17)
 

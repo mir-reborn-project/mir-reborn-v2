@@ -102,6 +102,12 @@ here, not to CLAUDE.md.
   T113's draft fox at half size in the frame's corner (feet ~80 px above where the game puts them); `render_chars.py`
   `setup_render` sets 100% (T113b).
 
+- The two Quaternius packs (T184): itch.io now shows a check only a person's browser passes, so `tools/itch.py` fails; they are
+  on this repository's draft release `art-sources` (`gh api repos/{owner}/{repo}/releases`, then each asset by its id with
+  `Accept: application/octet-stream`; unzip into `tools/.cache/q_ubc` and `q_mco`). `graft` takes the parts from the pack's
+  Legacy folder, whose `T_*_ORM.png` lie elsewhere: a missing image is magenta, so metal 1, and cloth goes near black
+  (`setup_ue` repoints them, not for the heroes' `"wear"` sets).
+
 - Blender: an object's `matrix_world` is stale until `bpy.context.view_layer.update()`; `render_chars.py`
   `attach()` reads it, so move an object, update, then attach (T113's pack first rendered at the hip).
 

@@ -135,10 +135,10 @@ const NPC_TYPES := {
 	# T100c: "ferry": click to be rowed across (boat.gd); each is placed by the map's "boatmen"
 	"boatman": {"names": ["Boatman Corran"], "set": "townsfolk", "tint": Color(0.82, 0.88, 1.0), "scale": 0.97, "wander": 0,
 		"col": Color(0.6, 0.8, 1.0), "ferry": true, "face": "135"},
-	# T129a: the traders on the road inland (trade_road.gd), townsfolk figures recoloured; a tap gets a line (chatter.gd)
-	"pedlar": {"names": ["Pedlar"], "set": "townsfolk", "tint": Color(1.0, 0.76, 0.58), "scale": 0.97, "wander": 0,
+	# T129a, T184: the traders on the road inland (trade_road.gd), packs on their backs; a tap gets a line (chatter.gd)
+	"pedlar": {"names": ["Pedlar"], "set": "pedlar", "tint": Color(1, 1, 1), "idle_fps": IDLE_FPS * 2 / 3, "scale": 0.97, "wander": 0,
 		"col": Color(1.0, 0.8, 0.5), "label": false},
-	"carrier": {"names": ["Carrier"], "set": "farmer", "tint": Color(0.86, 0.92, 1.0), "scale": 0.97, "wander": 0,
+	"carrier": {"names": ["Carrier"], "set": "carrier", "tint": Color(1, 1, 1), "idle_fps": IDLE_FPS * 2 / 3, "scale": 0.97, "wander": 0,
 		"col": Color(0.75, 0.85, 1.0), "label": false, "nudge": Vector2(0.3, -0.3)},   # half a pace aside: climbing straight up the screen the two were one figure
 	# "quest": click to talk to the quest-giver (data/quests.gd)
 	"questgiver": {"names": ["Warden Hale"], "set": "warden", "tint": Color(1, 1, 1), "scale": 1.05, "wander": 0,
@@ -1351,7 +1351,7 @@ func update_npcs(delta: float) -> void:
 		var nt: Dictionary = NPC_TYPES[n["kind"]]
 		n["draw"] = (n["draw"] as Vector2).move_toward(Vector2(pos), delta * float(n["speed"]))
 		var a := "Idle"
-		var fps := IDLE_FPS
+		var fps: float = nt.get("idle_fps", IDLE_FPS)
 		var loop := true
 		if chat_with == n and cheb(pos - player) <= Chatter.TALK_RANGE and chat_ui != null:
 			# tapped: they turn to the hero and answer at once

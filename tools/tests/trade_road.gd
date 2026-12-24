@@ -37,6 +37,7 @@ func _process(delta: float) -> bool:
 	routes()
 	hour()
 	traders()
+	looks()
 	meeting()
 	patrol()
 	kills()
@@ -166,7 +167,7 @@ func traders() -> void:
 	check(run_of(0).size() == 2, "a pair has set out")
 	var p: Dictionary = run_of(0)[0]
 	var c: Dictionary = run_of(0)[1]
-	check(p["spr"].visible and p["set"] == "townsfolk" and p["anim"] == "Run", "the pedlar is seen walking")
+	check(p["spr"].visible and p["set"] == "pedlar" and p["anim"] == "Run", "the pedlar is seen walking")
 	var seen := {}
 	var gap := 0
 	var stop: float = g.world.clock + 260.0
@@ -185,6 +186,27 @@ func traders() -> void:
 	check(not run_of(1)[0]["spr"].visible, "and walks on undrawn, far from the hero")
 	begin(Road.TRADE_FIRST + 2 * Road.TRADE_EVERY + 4.0, Vector2i(121, 232))
 	check(run_of(2).size() == 1 and run_of(2)[0]["kind"] == "carrier", "a carrier alone")
+
+
+# T184: packs on the traders' backs, the pairs told apart, the sentry's own walk: every clip there from all eight sides.
+func looks() -> void:
+	for id: String in ["pedlar", "carrier", "carrier_load", "sentry"]:
+		var short := 0
+		for a: String in ["Idle", "Run"]:
+			for d in range(0, 360, 45):
+				if g.get_tex(id, a, "%03d" % d) == null:
+					short += 1
+		check(short == 0, "%s stands and walks from all eight sides (%d missing)" % [id, short])
+	begin(Road.TRADE_FIRST + 40.0, Vector2i(150, 184))
+	step()
+	var two := run_of(0)
+	check(two[0]["set"] == "pedlar" and two[1]["set"] == "carrier_load", "two pedlars, the second in another dye under a bigger load")
+	begin(Road.TRADE_FIRST + Road.TRADE_EVERY + 40.0, Vector2i(131, 60))
+	step()
+	check(run_of(1)[1]["set"] == "carrier", "a carrier in his hat beside a pedlar")
+	begin(Road.TRADE_FIRST + 2 * Road.TRADE_EVERY + 4.0, Vector2i(121, 232))
+	step()
+	check(run_of(2)[0]["set"] == "carrier_load", "and the carrier who walks alone")
 
 
 # Run 0 going out and run 1 coming in cross at about t = 137 s: both stop, faces to each other.
@@ -246,8 +268,8 @@ func kills() -> void:
 	var walked := false
 	while g.world.clock < Road.PATROL_FIRST + 25.0:
 		step()
-		walked = walked or of("sentry")[0]["set"] == "townsfolk" or of("sentry")[0]["anim"] == "Run"
-	check(walked, "the patrol walks past")
+		walked = walked or (of("sentry")[0]["set"] == "sentry" and of("sentry")[0]["anim"] == "Run")
+	check(walked, "the patrol walks past in the sentry's own walk")
 	check(not by["alive"], "a fox 2 tiles from the road dies to it")
 	check(off["alive"], "a fox 5 tiles off is let be")
 	check(of("sentry")[0]["pos"].y < 176, "and it goes on up the road")

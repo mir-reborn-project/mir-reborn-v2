@@ -23,14 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk out of the
-  town's west gate and down to the Grey Margaret on the web build, and on along the cliffs: is it clear which land is high?
-  (`tools/mockups/t163b_draft.png` is before and after; the wrecks still stand upright, since a leaning one is a new picture.) T174's cliffs still wait for your verdict
-  (`plan/cards/T174.md`, its end).
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk down a
+  river on the web build, from the meadows bridge to the marsh: does the water lie below its banks now, and is it too dark on your phone?
+  (`tools/mockups/t177_seams.jpg` is before and after.) Seaweed is back along the beaches: it had been drawn in the wrong place since the land got its
+  heights. T174's cliffs still wait for your verdict (`plan/cards/T174.md`, its end).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T177 Rivers with banks (the rivers, becks, tarn and marsh get a wet edge, a drop and reeds, instead of the sea's torn-paper rim). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T178 Two small bridges: stone slabs and split logs (the clapper and the log bridge from the approved concepts, over running water, at the small crossings). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -240,7 +240,7 @@ Shared rules: [`group_land_clear.md`](plan/cards/group_land_clear.md)
 
 Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 
-- [ ] **T177** Rivers with banks
+- [x] **T177** Rivers with banks
 - [ ] **T178** Two small bridges: stone slabs and split logs
 - [ ] **T179** The packhorse arch and the trestle
 - [ ] **T180** The mill's water

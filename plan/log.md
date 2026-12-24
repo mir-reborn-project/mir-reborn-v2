@@ -58,6 +58,7 @@ Since Gate 17:
 - T176, budget (run 693): the plaza, forest, shore and night plaza still WARN at 63-64 MB of textures (+1 at most); draw calls -8 to +12, the worst 307; Saltmere loads in 1528 ms (+78); the web build 146 MB (+2, one of them T184)
 - T163b: the shore pieces' shadow pictures end in a sawn edge about 1.5 tiles out in the shallows (there before; a render, or a fade in the shader).
 - T163b: both wrecks stand upright with a clean edge on the sea side; a leaning, half-buried one is a new render (Gate 18 to choose).
+- The owner, on T178's draft (2026-12-24): "i want to introduce cart traffic layer": carts on the roads and over the bridges (a card for Gate 18 to write; the bridges and roads are three tiles wide for it).
 
 ## Log
 

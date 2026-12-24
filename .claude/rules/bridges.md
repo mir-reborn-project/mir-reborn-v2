@@ -55,6 +55,9 @@ paths:
   tiles of water, bank tiles far and near, depth, how high its deck stands over the rims, looks). `--pieces --work <dir> [id or id:n]` renders
   (`RENDER_DRAFT=1` 8 samples), each look into `<dir>`; `--file --work <dir>` writes `data/props.gd` once, so looks can render side by side.
   The land and water it was built for are held out (`section`), so the map's own bank and river show; its shadow is in the picture.
+- **Three tiles across, every one** (`DECK`; the owner, 2026-12-24: "Make them all slightly wider i want to introduce cart traffic layer"):
+  the concepts stay as they were (two), the pieces add a slab, a trunk and a trestle leg for the third. The roads are three wide too, so set a
+  crossing's rows on its road's. Nothing drives over them yet.
 - Three pictures at most: the deck, and a log bridge's rails `_far` and `_near` (T179's parapets can go the same way). `rockfoot_<id>` is all `p`,
   `rockdeck_<id>` is [way, height over the rims].
 - **The land:** `tools/crossings.py` `AT` lists each crossing (its far rim's tile, piece, look, why). `gen_world.py` calls `cut` (straight water

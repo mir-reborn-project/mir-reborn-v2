@@ -28,13 +28,13 @@ def box(A, r):
     return P[n:, n:] - P[:-n, n:] - P[n:, :-n] + P[:-n, :-n]
 
 
-def make(rows, falls, riffles, stones, keep, town):
+def make(rows, falls, riffles, stones, keep, town, sea=None):
     """rows: the map's; falls: BASE["falls"]; riffles, stones: tiles of the rocks in the water; keep: tiles whose bank must not
-    move (pieces built to it); town: (x0, y0, x1, y1), whose quays are straight."""
+    move (pieces built to it); town: (x0, y0, x1, y1), whose quays are straight; sea: the sea's tiles, never a river (T163b)."""
     h, w = len(rows), len(rows[0])
     wet = np.array([[c in "~+" for c in r] for r in rows])
     Y, X = np.mgrid[0:h, 0:w]
-    river = wet & (box(wet, 7) / 225.0 < 0.45)
+    river = wet & (box(wet, 7) / 225.0 < 0.45) & ~(sea if sea is not None else False)
     # which way it runs: the long axis of the water round each tile, down-stream being +y (every fall looks that way)
     m, x_, y_ = (box(river * q, 3) for q in (1.0, X, Y))
     m = np.maximum(m, 1)

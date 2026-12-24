@@ -134,15 +134,10 @@ def rim(big, SCARP, BH, rockm):
     return faces
 
 
-def coast(big, COAST_ROCKS, SCARP):
-    """The sea cliffs run on too: west of the headland's first piece, east of the last. Their feet are at the sea's level."""
+def coast(big, SCARP, west, east):
+    """The sea cliffs run on too, from the joins where tools/coast.py's chains leave the map. Their feet are at the sea's level."""
     W, out = len(big[0]), []
-    west = next(k for k, v in COAST_ROCKS.items() if v == "tall_shore_end_l" and k[0] < 6)
-    del COAST_ROCKS[west]
-    for y in range(243, 245):
-        if big[y][W - 1] == "~":
-            big[y][W - 1] = big[y][W - 2] if big[y][W - 2] in TURF else "."
-    for p, way in (((4.5, 245.5), "W"), ((max(k[0] for k, v in COAST_ROCKS.items() if v == "tall_shore_run_x4") + 3.5, 244.5), "E")):
+    for p, way in ((west, "W"), (east, "E")):
         ch = _run_on(p, way, True, 0, 0, 1860 + len(out), (99, W), "tall_shore_")
         ch = [(q.replace("tall_shore_tall_", "tall_shore_"), f, pts) for q, f, pts in ch]
         out.append(ch)

@@ -3,8 +3,8 @@
 # At noon, the HUD hidden (t166_shots.gd's way): the west coast and the east coast zoomed out, then west of the town (the
 # fisher's cliffs and the town's landing), the Grey Margaret's cove and the way down to it, the Salt's mouth, the west
 # headland and its zawn, Last light's cove under the east cliffs, and the Grey Margaret's cove 1:1. Each view is centred
-# on a tile (the hero stands on the nearest walkable one). Prints FAIL if a tile beside the open sea is not at 0 m, or if
-# a coast piece's footprint lies off its flat pad.
+# on a tile (the hero stands on the nearest walkable one). Prints FAIL if a tile beside the open sea is over 0 m with no face
+# before it, or if a coast piece that stands on a pad (T163b: the cliffs are real drops, their foot in "rock_feet") lies off it.
 extends SceneTree
 const Props := preload("res://data/props.gd")
 const Elevation := preload("res://elevation.gd")
@@ -39,23 +39,36 @@ func _process(delta: float) -> bool:
 	if step == -1 and t > 1.0:
 		var bad := 0
 		var rows: Array = g.map_def["rows"]
+		var feet: Dictionary = g.map_def.get("rock_feet", {})
+		var faced := {}      # T163b: the tiles of the coast's cliffs, their lips over the sea
+		var pads := []        # [tile, id]: the coast's pieces that stand on a pad
+		for at: Vector2i in g.map_def["rocks"]:
+			var ids := (g.map_def["rocks"][at] as String).split("|")
+			for i in ids.size():
+				var id := ids[i].get_slice(":", 0)
+				if not (id.begins_with("tall_shore") or id.begins_with("shore_") or id.begins_with("crag_") or id.begins_with("outcrop_")):
+					continue
+				if int((feet.get(at, []) as Array)[i]) < 0 if feet.has(at) else true:
+					pads.append([at, id])
+					continue
+				var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [g.theme["id"], id])
+				for k in int(foot[0]) * int(foot[1]):
+					faced[at + Vector2i(k % int(foot[0]), k / int(foot[0]))] = true
 		for y in range(1, rows.size() - 1):
 			for x in range(1, (rows[0] as String).length() - 1):
-				if (rows[y] as String)[x] != "~" and g.elev.at(x, y) > 0.0:
+				if (rows[y] as String)[x] != "~" and g.elev.at(x, y) > 0.0 and not faced.has(Vector2i(x, y)):
 					for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 						if (rows[y + d.y] as String)[x + d.x] == "~" and y + d.y >= 250:
 							bad += 1
 		print(("FAIL t163: %d tiles beside the open sea above 0 m" % bad) if bad else "PASS t163: the shore at 0 m")
 		var uneven := 0
 		var n := 0
-		for at: Vector2i in g.map_def["rocks"]:
-			var id: String = g.map_def["rocks"][at]
-			if id.begins_with("tall_shore") or id.begins_with("shore_") or id.begins_with("crag_") or id.begins_with("outcrop_"):
-				var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [g.theme["id"], id])
-				if foot != null:
-					n += 1
-					if g.elev.unevenness(Rect2i(at, Vector2i(foot[0], foot[1]))) > Elevation.PAD_TOL:
-						uneven += 1
+		for one: Array in pads:
+			var foot = Props.ANCHORS.get("%s/rockfoot_%s" % [g.theme["id"], one[1]])
+			if foot != null:
+				n += 1
+				if g.elev.unevenness(Rect2i(one[0], Vector2i(foot[0], foot[1]))) > Elevation.PAD_TOL:
+					uneven += 1
 		print(("FAIL t163: %d of %d coast pieces off a flat pad" % [uneven, n]) if uneven else "PASS t163: %d rock pieces on flat pads" % n)
 		step = 0
 		t = 0.0

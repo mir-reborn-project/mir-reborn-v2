@@ -6,11 +6,13 @@
 // sea and faint in the basin. The shore field (world.gd build_shore) holds, per
 // tile, the distance to the water line and how open the sea is; it is read at the
 // same wandered point ground.gdshader uses for its water line, so the two meet.
+// T177: foam and sand shallows are the sea's alone: fresh water is brown over its bed, dark under its banks (ground.gdshader
+// draws the bank), a tarn black with peat, a marsh's creeks thick with mud.
 shader_type canvas_item;
 
 uniform vec2 drift = vec2(0.018, 0.007);   // texture repeats per second
 uniform float shore_on = 0.0;
-uniform sampler2D shore : filter_linear, repeat_disable;   // R: tiles from the water line, -4..+10; G: open sea
+uniform sampler2D shore : filter_linear, repeat_disable;   // R: tiles from the water line, -4..+10; G: open sea; T177: B: fresh water, A: how still (1 a peat pool, half a marsh's creek)
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform sampler2D bed : filter_linear_mipmap, repeat_enable;   // what the shallows show (sand)
 uniform float bed_on = 0.0;
@@ -69,7 +71,8 @@ void fragment() {
 		vec3 fl = river_on > 0.5 ? texture(river, (g + 0.5) / map_size).rgb : vec3(0.0);
 		vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
 		if (fl.g > 0.0) off_s += (texture(noise, g / 37.0 + vec2(0.21, 0.67)).rg - 0.5) * 1.5 * fl.g;      // (as ground.gdshader)
-		vec2 sh = texture(shore, (g + off_s + 0.5) / map_size).rg;
+		vec2 uv_c = (g + off_s + 0.5) / map_size;
+		vec4 sh = texture(shore, uv_c);
 		float d = sh.r * 14.0 - 4.0;          // tiles out from the water line
 		float open = smoothstep(0.3, 0.62, sh.g);
 		// the shallows: the bed shows through near land, the colour deepens further out
@@ -93,28 +96,44 @@ void fragment() {
 		float line = (1.0 - smoothstep(band * 0.55, band, d)) * smoothstep(0.32, 0.5, lace + 0.12);
 		float roll = crest * pieces * smoothstep(0.38, 0.6, lace);
 		float strength = mix(0.3, 1.0, open);
-		float rv = smoothstep(0.02, 0.09, fl.r);
+		float runs = smoothstep(0.02, 0.09, fl.r);
+		float rv = max(runs, sh.b);
 		if (rv > 0.0) {
 			float churn = clamp((fl.r - 0.1) / 0.9, 0.0, 1.0);
-			float th = (fl.b - 0.5) * 3.14159;
+			float th = (fl.b - 0.5) * 3.14159 * runs;
+			float still = sh.a;
 			vec2 dir = vec2(sin(th), cos(th));
 			// (two turns of the same drift, each fading out before it starts again, or a bend would shear it to threads)
 			float p0 = fract(TIME * 0.36);
 			float p1 = fract(p0 + 0.5);
-			vec3 st = mix(strands(g, dir, p0 * 2.6), strands(g + vec2(1.7, 0.9), dir, p1 * 2.6), abs(1.0 - 2.0 * p0));
+			vec3 st = mix(strands(g, dir, p0 * 2.6 * (1.0 - still)), strands(g + vec2(1.7, 0.9), dir, p1 * 2.6 * (1.0 - still)), abs(1.0 - 2.0 * p0));
 			float s = clamp((st.x - 0.5) * 2.1 + 0.5, 0.0, 1.0);
 			float fine = clamp((st.y - 0.5) * 2.0 + 0.5, 0.0, 1.0);
 			float stones = smoothstep(0.4, 0.72, texture(noise, g / 5.0 + vec2(0.3, 0.7)).b);
-			vec3 low = bed_c * vec3(0.66, 0.68, 0.62) * mix(1.12, 0.62, stones);
-			vec3 mid = vec3(0.105, 0.18, 0.18);
-			vec3 rc = mix(low, mid, smoothstep(0.15, 1.5, d)) * (0.78 + 0.44 * s);
+			vec3 low = bed_c * mix(vec3(0.66, 0.68, 0.62), vec3(0.68, 0.59, 0.5), sh.b) * mix(mix(1.12, 1.04, sh.b), mix(0.62, 0.74, sh.b), stones);
+			vec3 mid = mix(vec3(0.105, 0.18, 0.18), vec3(0.118, 0.143, 0.122), sh.b);
+			vec3 rc = mix(low, mid, smoothstep(0.15, mix(1.5, 2.3, sh.b), d)) * mix(0.78 + 0.44 * s, 0.86 + 0.2 * s + 0.12 * fine, sh.b);
 			rc = mix(rc, mid * 0.72, 0.6 * smoothstep(1.6, 3.4, d));      // the hole a fall digs
-			rc += foam_col * 0.09 * smoothstep(0.7, 0.95, s);
+			rc += foam_col * mix(0.09, 0.05 + 0.05 * fine, sh.b) * smoothstep(0.7, 0.95, s);
 			rc = mix(rc, vec3(0.25, 0.345, 0.335), 0.75 * churn);         // (green and cloudy with air)
+			if (still > 0.0) {
+				float tarn = smoothstep(0.55, 0.95, still);
+				vec3 peat = mix(mix(vec3(0.205, 0.19, 0.142), vec3(0.158, 0.174, 0.142), smoothstep(0.0, 1.6, d)),
+					mix(vec3(0.135, 0.112, 0.082), vec3(0.088, 0.1, 0.105), smoothstep(0.0, 1.7, d)), tarn);
+				peat += vec3(0.045, 0.054, 0.06) * mix(0.55, 0.85, tarn) * smoothstep(0.35, 0.95, s) * smoothstep(0.3, 1.6, d);      // (the sky in it)
+				rc = mix(rc, peat * (0.9 + 0.2 * fine), smoothstep(0.0, 0.4, still));
+			}
+			if (sh.b > 0.0) {      // the bank over it: its shadow falls away from the sun (+y), a face turned from the sun darkens it too
+				vec2 e = vec2(0.5, 0.0) / map_size;
+				float gx = (texture(shore, uv_c + e.xy).r - texture(shore, uv_c - e.xy).r) * 14.0;
+				float gy = (texture(shore, uv_c + e.yx).r - texture(shore, uv_c - e.yx).r) * 14.0;
+				float under = 0.3 + 0.7 * clamp(max(-gy, gx * 0.8), 0.0, 1.0);
+				rc *= 1.0 - 0.48 * under * (1.0 - smoothstep(0.05, 0.6, d)) * sh.b * (1.0 - 0.7 * smoothstep(0.1, 0.35, still) * (1.0 - smoothstep(0.6, 0.9, still)));
+			}
 			float froth = churn * (0.12 + 0.55 * s + 0.35 * fine);
 			rc = mix(rc, vec3(0.66, 0.71, 0.69), 0.8 * smoothstep(0.98 - froth, 1.3 - froth, st.z));
 			c = mix(c, rc, rv);
-			strength *= 1.0 - 0.72 * rv;
+			strength *= (1.0 - 0.72 * runs) * (1.0 - sh.b);
 		}
 		c = mix(c, foam_col, clamp(line * 0.85 + roll * 0.7, 0.0, 1.0) * strength);
 	}

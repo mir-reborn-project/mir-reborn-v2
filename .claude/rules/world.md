@@ -179,6 +179,16 @@ here, not to CLAUDE.md.
   Rocks: riffles, stones in the water and rocks on the banks thinning over five tiles (owner: "if there are rocks in the river there should also be
   some rocks in the surrounding area"), none in front of a fall. The valley road by the Salt's fall (135-139, 26-33) is graded by hand there.
 
+- T177, rivers with banks: the shore field is RGBA8: B how fresh the water is and the land beside it (`find_fresh`: all water but what reaches the
+  map's edge without going up a river of `"river_flow"`; up over four tiles at a mouth), A how still (the map's `"still"`: 1 the tarn, 0.5 the marsh).
+  `water.gdshader`: foam and sand shallows where B is 0 only; fresh water brown over its bed, dark under a bank (its shadow falls from +y).
+  `ground.gdshader`, last, after the high ground's colours: a bank of `mud`'s photo up to half a tile (narrow where it faces away from the camera), a
+  shadow, a worn lip held under 0.36 bright (paler, it was the torn rim again), damp turf; the marsh slick mud and no lip; none on planks. The grade
+  crushes darks: water under ~0.09 is black on screen. `"bank_edge"` (`world.gd` `bank_edge`): rushes on the inside of a bend (`bend`), stones on the
+  outside and by white water, both round the springs, none by a path or a bridge; laid by `shore_wander`, the shaders' own wander, or they stand off the
+  drawn line. Decals are laid on walkable tiles only (never on `~`). The tide line's wrack had lain ~1,400 px up-screen since the heights: a small grid
+  offset must be `grid_to_screen(t + off) - grid_to_screen(t)`, never `grid_to_screen(off)` (that lifts it by tile (0, 0)'s height).
+
 - The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
   (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 278 tiles),
   `PATROL` (the guard yard's gate, T129b, to the gibbet's crossroads) and `POSTS` (inside that gate). T183: pairs (`PAIRS`:

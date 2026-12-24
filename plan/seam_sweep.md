@@ -199,6 +199,7 @@ Water lies level with the ground behind one pale, torn-paper rim: no wet edge, n
 - **Cheapest fix (a card):** The Geographer's ladder (`world.md`), rung 2: a damp, darker band and a lip along rivers from the shore data the shader already has. 0 MB. Then rung 3: reeds and pebbles. Not tried.
 - **Already on a card or list:** in part: Later, "Bridges and waterways".
 - **In part fixed 2026-12-23, T192:** river and beck banks wander off the tiles, their pale rim is faint and the deep water is one dark middle over stones. The marsh, the tarn and the damp edge wait for T177.
+- **Fixed 2026-12-24, T177:** fresh water has a damp, cut bank with a worn lip, brown shallows, rushes and stones; the tarn is peat-dark, the marsh's creeks mud-edged, the pale rim is the sea's alone. What stays: the hard edge of the standing stones' own shadow on the marsh pool (212:217, T188) and the mud's fingers in the grass round the springs (T188).
 
 - **168:181** (2) The river's west bank goes in square steps, with sharp right-angled corners about a tile or two apart, instead of a curve. Also 169:185, 170:188. `A8-22`
 - **166:166** (2) The river's far bank goes down in square one-tile steps like saw teeth, and the water ends in a pale rim laid flat against the mud with no sloping bank. Also 167:170, 166:173, 168:177, 161:150 and 2 more. `A7-12`

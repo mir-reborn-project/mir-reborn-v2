@@ -62,6 +62,9 @@
 #                   and shingle along the top of the wet band.
 #   "beach_edge"    T104b: {"ground", "next_to": [grounds], "reach": tiles, "share", "kinds", "not_in": [Rect2i]}:
 #                   decals on the ground where it meets next_to, "share" a tile at the edge thinning to none "reach" out.
+#   "still"         T177: [[Rect2i, how still]]: water in it that doesn't run: 1 a peat pool, about half a marsh's creeks (no lip)
+#   "bank_edge"     T177: {"ground": [grounds], "slow", "fast": [decal kinds], "springs": [Vector3(x, y, tiles round it)],
+#                   "stain": {kind: colour}}: rushes and stones along fresh water (a map with "river_flow"; world.gd bank_edge)
 #   "past"          T175: the land past the west, north and east edges, drawn faded into the dark, never walked: "of" the
 #                   map's size, "m" tiles deep, "stop" the edge's own solid tiles (west, north, east; its dirt stays open),
 #                   "ground" and "heights" (rows of what lies outside), "rocks", "things" (tools/past.py writes it).
@@ -167,6 +170,12 @@ const MAPS := {
 			"grass": Color(1.06, 0.95, 0.86), "weeds": Color(1.06, 0.95, 0.86), "frost": Color(1.04, 0.96, 0.9), "stones": Color(0.8, 1.0, 1.15),
 			"heather": Color(0.9, 1.0, 1.05), "barrow": Color(1.1, 1.0, 1.0)}},
 		"river_flow": "res://tiles/saltmere/riverflow.png",     # T192: where rivers run white, which way (tools/riverflow.py)
+		# T177: the moor's tarn, peat-dark, and the marsh east of the Salt, its creeks mud-edged
+		"still": [[Rect2i(22, 38, 21, 21), 1.0], [Rect2i(179, 197, 50, 46), 0.5]],
+		"bank_edge": {"ground": ["grass", "dirt", "mud", "scree", "heath", "frostgrass", "soil"],
+			"slow": ["reeds", "reeds", "reeds", "weeds", "grass"], "fast": ["pebbles", "shingle", "shingle", "stones"],
+			"springs": [Vector3(142, 11, 5.5), Vector3(245, 11.5, 5.5), Vector3(100, 86, 5.5)],     # province_base.py RIVERS' pools
+			"stain": {"reeds": Color(1.3, 1.24, 1.08), "stones": Color(0.72, 0.9, 1.03), "pebbles": Color(0.8, 0.8, 0.78), "shingle": Color(0.8, 0.8, 0.78)}},
 		# T100: the island's back (north and west), 5 m high with no face the camera sees: deep water from its edge
 		"shore_steep": [Rect2i(Vector2i(56, 72) + TOWN, Vector2i(6, 15)), Rect2i(Vector2i(56, 67) + TOWN, Vector2i(22, 6))],
 		# T96: wrack and shingle along the top of the wet band, "at" tiles inland of the water line

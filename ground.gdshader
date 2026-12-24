@@ -49,6 +49,9 @@ uniform sampler2D shore : filter_linear, repeat_disable;
 uniform vec4 beach_lo = vec4(0.0);
 uniform vec4 beach_hi = vec4(0.0);
 uniform vec4 beach_xt = vec4(0.0);
+// T177: fresh water's bank (the shore field's B; its A: how still): damp earth of bank_layer's photo half a tile up from the
+// water, a shadow under a thin worn lip, then damp turf; a marsh's creeks (A about half) have slick mud and no lip
+uniform int bank_layer = -1;
 // T161 (maps with heights): the vertex colour's alpha says how far a steep face takes its photo from the side (0-0.5:
 // the face's own u across the screen and its height on screen, not the plane's u and v: a bank, not stripes), or
 // (1) that the triangle is a skirt under a raised edge, drawn as an upright face of face_layer's photo (rock_side)
@@ -203,10 +206,11 @@ void fragment() {
 		float border = 1.0 - smoothstep(0.0, edge_width, top - second);
 		float grit = texture(noise, g / 1.7).r;
 		c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (0.6 + 0.8 * grit));
-		float beach = shore_on > 0.5 ? clamp((dot(f_lo, beach_lo) + dot(f_hi, beach_hi) + dot(f_xt, beach_xt)) / total, 0.0, 1.0) : 0.0;
-		c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit) * (1.0 - beach);   // wet edge along the water
+		vec4 by = shore_on > 0.5 ? texture(shore, uv_c) : vec4(0.0);
+		float beach = shore_on > 0.5 ? (1.0 - by.b) * clamp((dot(f_lo, beach_lo) + dot(f_hi, beach_hi) + dot(f_xt, beach_xt)) / total, 0.0, 1.0) : 0.0;
+		c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit) * (1.0 - beach) * (1.0 - by.b);   // wet edge along the water
 		if (beach > 0.0) {
-			float inland = 4.0 - texture(shore, uv_c).r * 14.0;   // tiles up the beach from the water line
+			float inland = 4.0 - by.r * 14.0;   // tiles up the beach from the water line
 			float cyc = wave_cycle(g, TIME);
 			float reach = 0.06 + 0.62 * smoothstep(0.0, 0.12, cyc) * exp(-max(cyc - 0.12, 0.0) * 3.0);
 			float top = 0.8 + (texture(noise, g / 4.0 + vec2(0.7, 0.2)).r - 0.5) * 0.35;   // the wet band's top: the highest reach, give or take
@@ -266,6 +270,32 @@ void fragment() {
 				float lip = smoothstep(1.2, 2.4, drop) * smoothstep(0.3, 0.62, n2.a * 0.6 + grit * 0.4);
 				c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * vec3(1.3, 1.2, 0.98) + 0.02, lip * 0.7 * (1.0 - side));
 			}
+		}
+		if (by.b > 0.0 && by.r > 0.11) {      // T177: within two and a half tiles of fresh water
+			float up_b = 4.0 - by.r * 14.0;      // tiles up from the water line
+			float marsh = smoothstep(0.1, 0.35, by.a) * (1.0 - smoothstep(0.6, 0.9, by.a));
+			vec2 e = vec2(0.5, 0.0) / map_size;
+			float gx = (texture(shore, uv_c + e.xy).r - texture(shore, uv_c - e.xy).r) * 14.0;      // + the bank faces +x, in shade
+			float gy = (texture(shore, uv_c + e.yx).r - texture(shore, uv_c - e.yx).r) * 14.0;      // + it faces +y, the sun
+			float face = clamp(max(gx, gy), 0.0, 1.0);      // the camera sees its side; one that faces away shows its lip and little else
+			float wob = texture(noise, g / 5.0 + vec2(0.15, 0.55)).g * 0.65 + n2.b * 0.35;
+			float rim = mix(0.16, 0.5, face) * (0.6 + 0.8 * wob);
+			vec3 earth = bank_layer >= 0 ? mat_colour(bank_layer, g, pick, side, fs) : c * 0.6;
+			earth = earth * mix(0.62, 1.05, clamp(up_b / rim, 0.0, 1.0)) * mix(0.85, 1.25, clamp(gy, 0.0, 1.0));
+			float cut = (1.0 - smoothstep(rim - 0.05, rim + 0.02, up_b)) * (1.0 - marsh);
+			float dark = smoothstep(rim - 0.2, rim - 0.04, up_b) * cut * (0.35 + 0.65 * face);
+			float lk = (up_b - rim - 0.07) / 0.07;
+			float lip = exp(-lk * lk) * (1.0 - marsh) * (0.45 + 0.55 * smoothstep(0.35, 0.6, grit)) * mix(0.55, 1.0, clamp(gy, 0.0, 1.0));
+			float damp = 1.0 - smoothstep(rim, rim + 0.35 + 0.6 * wob, up_b);
+			vec3 b = c * mix(vec3(1.0), vec3(0.66, 0.63, 0.58), damp * (1.0 - marsh));
+			b = mix(b, mix(b, earth, 0.8), cut) * (1.0 - 0.42 * dark);
+			vec3 worn = c * 1.55 + vec3(0.085, 0.077, 0.058);
+			worn *= min(1.0, 0.36 / max(dot(worn, vec3(0.3, 0.55, 0.15)), 0.01));      // (never pale: over the light earth it was the old torn rim again)
+			b = mix(b, worn, lip * 0.9);
+			float slick = marsh * (1.0 - smoothstep(0.1, 0.5 + 0.9 * wob, up_b));
+			float sheen = smoothstep(0.45, 0.8, texture(noise, g * 1.3 + vec2(0.2, 0.9)).r);
+			b = mix(b, b * vec3(0.66, 0.62, 0.56) + vec3(0.035, 0.04, 0.04) * sheen, slick);
+			c = mix(c, b, by.b * (1.0 - clamp((dot(f_lo, rz0) + dot(f_hi, rz1) + dot(f_xt, rz2)) / total, 0.0, 1.0)));      // (no bank on a bridge's planks)
 		}
 		COLOR = vec4(c * lit, alpha / total);   // (T161: the vertex alpha is the face's side, not the ground's)
 	}

@@ -294,20 +294,22 @@ func check_bridges() -> void:
 		var side := Vector2i(along.y, along.x)
 		var n: int = r.size.x if along.x > 0 else r.size.y
 		var what := "T178: %s at %s" % [d["id"], r.position]
+		var wide: int = r.size.y if along.x > 0 else r.size.x
+		check(wide == 3, what + ": three tiles across, room for a cart (%d)" % wide)
 		var wet := 0
-		for k in n * 2:
+		for k in n * wide:
 			var t := r.position + along * (k % n) + side * (k / n)
 			var over: bool = g.world.ground_name(t) == "water"
 			wet += int(over)
 			check(not g.is_solid(t), what + ": deck tile %s walkable" % t)
 			check(g.screen_to_grid(g.grid_to_screen(Vector2(t))) == t, what + ": a tap on %s finds it" % t)
 			check(absf(g.elev.over(Vector2(t)) - float(d["m"]) * g.elev.PX_PER_M) < 0.01, what + ": he stands on the deck at %s" % t)
-			if over:
+			if over and (k < n or k >= n * (wide - 1)):
 				var by := t + side * (-1 if k < n else 1)
 				check(g.world.ground_name(by) == "water" and g.is_solid(by), what + ": water beside it at %s" % by)
-		check(wet >= 6, what + ": over running water (%d tiles)" % wet)
+		check(wet >= 9, what + ": over running water (%d tiles)" % wet)
 		var a := r.position - along
-		var b := r.position + along * n + side
+		var b := r.position + along * n + side * (wide - 1)
 		for pair: Array in [[a, b], [b, a]]:
 			var path: Array = g.astar.get_id_path(pair[0], pair[1], false)
 			var on := path.filter(func(t: Vector2i) -> bool: return r.has_point(t))

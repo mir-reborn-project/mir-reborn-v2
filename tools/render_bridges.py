@@ -640,11 +640,17 @@ class Site:
 
     def b_clapper(self):
         rng, D = self.rng, self.D
-        top = D + 0.2
+        top, e = D + 0.2, self.dw - U                                           # e: what a deck 3 tiles wide has over the concept's 2, each side
         for s in (-0.98, 0.98):                                                 # two piers of stacked slabs, nose to the stream
             z, n = -self.b["bed"] - 0.05, 0
             while z < top - 0.27:
                 th = min(rng.uniform(0.17, 0.27), top - 0.24 - z)
+                if e > 0:                                                       # (two stones to a course, their joint never over the last one's)
+                    hl, j = 1.32 + e - 0.05 * n + rng.uniform(-0.06, 0.06), (0.35 if n % 2 else -0.4) + rng.uniform(-0.2, 0.2)
+                    for a, c in ((-hl, j - 0.01), (j + 0.01, hl)):
+                        self.slab(self.P(s + rng.normal(0, 0.035), (a + c) / 2, z + th), self.td, (c - a) / 2, 0.36 - 0.02 * n + rng.uniform(-0.03, 0.03), th, rng.normal(0, 0.012), 0.8)
+                    z, n = z + th, n + 1
+                    continue
                 self.slab(self.P(s + rng.normal(0, 0.035), rng.normal(0, 0.05), z + th), self.td, 1.32 - 0.05 * n + rng.uniform(-0.06, 0.06),
                           0.36 - 0.02 * n, th, rng.normal(0, 0.012), 0.8)
                 z, n = z + th, n + 1
@@ -652,19 +658,20 @@ class Site:
         edges = [-2.95, -0.98, 0.98, 2.95]
         turn = -1 if self.b.get("look", 0) else 1                               # T178: a second look is laid the other way round
         for i in range(3):                                                      # three spans, two slabs abreast
-            for t, hw in (((-0.34, 0.7), (0.72, 0.3)), ((0.02, 0.98),), ((-0.6, 0.42), (0.4, 0.55)))[i]:       # none alike: split ones, one whole
+            for t, hw in (((-0.34, 0.7), (0.72, 0.3)), ((0.02, 0.98),), ((-0.6, 0.42), (0.4, 0.55)))[i] if e == 0 else (       # none alike: split ones, one whole
+                    ((-0.8, 0.7), (0.71, 0.76)), ((-0.5, 1.0), (1.02, 0.48)), ((-1.07, 0.42), (-0.04, 0.57), (1.03, 0.45)))[i]:
                 a, b_ = edges[i], edges[i + 1]
                 self.slab(self.P(turn * (a + b_) / 2, turn * t, top - 0.05 * (i != 1) + rng.uniform(-0.03, 0.03)), self.sd + self.td * rng.normal(0, 0.03), (b_ - a) / 2 + rng.uniform(-0.05, 0.05), hw,
                           rng.uniform(0.17, 0.25), rng.normal(0, 0.014), rng.uniform(0.75, 1.05))
         for side in (-1, 1):                                                    # stones bedded in the banks, and flags on the way
-            for t in (-0.6, 0.55):
-                self.slab(self.P(side * 2.75, t, D - 0.02), self.td, 0.62, 0.42, 0.45, 0, 0.8)
+            for t in (-0.6, 0.55) if e == 0 else (-1.05, 0.02, 1.08):
+                self.slab(self.P(side * 2.75, t, D - 0.02), self.td, 0.62 if e == 0 else 0.55, 0.42, 0.45, 0, 0.8)
             if "look" in self.b:                                                # T178 (the Joiner): bedded askew, big and small, no file of tiles
                 own = np.random.default_rng([self.b["look"], side + 1, self.b["axis"] == "x", 3])
                 s, sizes = 3.3, own.permutation([0.6, 0.24, 0.42, 0.17, 0.3])
-                for k in range(own.integers(3, 6)):
+                for k in range(own.integers(4, 6)):
                     q, a = sizes[k], own.uniform(-0.75, 0.75)
-                    self.slab(self.P(side * (s + q * 0.5), (1 if k % 2 else -1) * own.uniform(0.0, 0.8), D + self.b["flag"] - 0.014 * k),
+                    self.slab(self.P(side * (s + q * 0.5), (1 if k % 2 else -1) * own.uniform(0.0, 0.8 + 0.7 * e), D + self.b["flag"] - 0.014 * k),
                               self.td * math.cos(a) + self.sd * math.sin(a), q, q * own.uniform(0.5, 0.9), 0.12, 0, own.uniform(0.7, 0.95))
                     s += q * 0.9 + own.uniform(0.05, 0.4)
                 continue
@@ -674,29 +681,32 @@ class Site:
 
     def b_logs(self):
         rng, D, L = self.rng, self.D, self.R + self.b.get("over", 0.95)
+        e = self.dw - U                                                         # (as the clapper's)
         dk = lambda s: D + 0.33 - 0.05 * (1 - (s / L) ** 2)
         for side in (-1, 1):                                                    # log cribs in both banks
             for j, z in enumerate((-0.33, -0.06)):
-                self.trunk(self.P(side * (self.R - 0.28 + 0.2 * j), -1.6, D + z), self.P(side * (self.R - 0.28 + 0.2 * j), 1.65, D + z), 0.15, 0.13)
-            for t in (-1.2, 1.2):
+                self.trunk(self.P(side * (self.R - 0.28 + 0.2 * j), -1.6 - e, D + z), self.P(side * (self.R - 0.28 + 0.2 * j), 1.65 + e, D + z), 0.15, 0.13)
+            for t in (-1.2 - e, 1.2 + e):
                 self.post(side * (self.R - 0.5), t, D - 1.1, D + 0.1, 0.17, 1.0)
-        for t, r0, r1 in ((-1.03, 0.2, 0.16), (0.0, 0.17, 0.2), (1.05, 0.17, 0.22)):      # three trees laid across, bark on, the outer two bare of deck
+        for t, r0, r1 in ((-1.03, 0.2, 0.16), (0.0, 0.17, 0.2), (1.05, 0.17, 0.22)) if e == 0 else (
+                (-1.03 - e, 0.2, 0.17), (-0.5, 0.17, 0.2), (0.55, 0.19, 0.16), (1.05 + e, 0.18, 0.23)):      # three trees (four, wide) laid across, bark on, the outer two bare of deck
             self.trunk(self.P(-L - rng.uniform(0.1, 0.5), t, D + 0.1), self.P(L + rng.uniform(0.1, 0.5), t * 0.98, D + 0.1), r0, r1, 0.06)
         so = self.O
-        for t in (-0.95, 0.95):                                                 # one trestle in the stream
-            self.beam_up(self.P(so, t * 1.28, -0.6), self.P(so, t * 0.9, D - 0.12), 0.2, 1.1)
-            self.wakes.append((so, t * 1.22, 0.24))
-        self.beam(self.P(so, -1.3, D - 0.18), self.P(so, 1.3, D - 0.18), 0.22, 0.2, 1.2)
-        self.beam(self.P(so + 0.12, -1.12, 0.35), self.P(so + 0.12, 1.02, D - 0.25), 0.1, 0.1, 1.2)
-        self.planks(-L + 0.1, L - 0.1, dk, 0.98, 1.9, 0.03, 0.13, 0.24, zone=(-2, 2), split=True)
+        for t in (-0.95, 0.95) if e == 0 else (-0.95, 0.03, 0.95):              # one trestle in the stream
+            go = e * np.sign(round(t))
+            self.beam_up(self.P(so, t * 1.28 + go, -0.6), self.P(so, t * 0.9 + go, D - 0.12), 0.2, 1.1)
+            self.wakes.append((so, t * 1.22 + go, 0.24))
+        self.beam(self.P(so, -1.3 - e, D - 0.18), self.P(so, 1.3 + e, D - 0.18), 0.22, 0.2, 1.2)
+        self.beam(self.P(so + 0.12, -1.12 - e, 0.35), self.P(so + 0.12, 1.02 + e, D - 0.25), 0.1, 0.1, 1.2)
+        self.planks(-L + 0.1, L - 0.1, dk, 0.98 + e, 1.9, 0.03, 0.13, 0.24, zone=(-2, 2), split=True)
         xs = [-L + 0.25, -L / 3, L / 3, L - 0.25]
         own = np.random.default_rng(self.b.get("look", 0) + 5) if "look" in self.b else None      # T178: no two spans sag alike, a post or two leans
-        for t in (-1.0, 1.0):
+        for t in (-1.0 - e, 1.0 + e):
             tops, first = [], len(self.parts.list)
             for s in xs:
                 ln = (rng.normal(0, 0.05), rng.normal(0, 0.04))
                 if own is not None:
-                    ln = (ln[0] + own.choice([-1, 1]) * own.uniform(0.02, 0.12), ln[1] + t * own.uniform(-0.01, 0.08))
+                    ln = (ln[0] + own.choice([-1, 1]) * own.uniform(0.02, 0.12), ln[1] + np.sign(t) * own.uniform(-0.01, 0.08))
                 self.post(s, t, dk(s) - 0.3, dk(s) + 1.0, 0.11, 1.4, ln)
                 tops.append((s + ln[0], t + ln[1]))
             for z in (0.5, 0.93):
@@ -1313,6 +1323,7 @@ def render(bid, out, draft):
 # A piece's tiles run along s from the far rim: `banks` far and near (the near bank climbs toward the camera, CAP_M a tile at most,
 # so a drop of 1.2 m takes two), `water` between them; the deck is two tiles wide. top: m from the rims up to where he walks.
 CAP_M = 0.6
+DECK = 3                        # tiles across, every bridge in the game (the owner, 2026-12-24: "slightly wider i want to introduce cart traffic")
 PIECES = {
     "bridge_clapper_x": dict(of="clapper", axis="x", water=3, banks=(1, 1), depth=0.6, top=0.17, looks=2),
     "bridge_clapper_y": dict(of="clapper", axis="y", water=3, banks=(1, 1), depth=0.6, top=0.17, looks=2),
@@ -1348,7 +1359,7 @@ def piece(pid, n, tmp):
     p, length = PIECES[pid], tiles_of(pid)
     mid = (length - 1) / 2
     key = "%s_%d" % (pid, n)
-    BRIDGES[key] = dict(BRIDGES[p["of"]], axis=p["axis"], rim=length - 1, water=p["water"], depth=p["depth"], over=0.6, flag=0.085, look=n,
+    BRIDGES[key] = dict(BRIDGES[p["of"]], axis=p["axis"], rim=length - 1, water=p["water"], depth=p["depth"], deck=DECK, over=0.6, flag=0.085, look=n,
                         off=p["banks"][0] + (p["water"] - 1) / 2 - mid)
     site = Site(key)
     site.id = p["of"]
@@ -1356,7 +1367,7 @@ def piece(pid, n, tmp):
     D = p["depth"]
     if p["of"] == "clapper":                                                    # white water at the piers' noses and tails
         weak = 0.95 if p["axis"] == "x" else 0.6                                # (the y ones stand in the marsh's slow creek)
-        spots = [(s, t, 0.44, 0.62, weak) for s in (-0.98, 0.98) for t in (-1.2, 1.2)]
+        spots = [(s, t, 0.44, 0.62, weak) for s in (-0.98, 0.98) for t in (-0.15 - DECK * U / 2, 0.15 + DECK * U / 2)]
     else:
         spots = [(s, t, 0.26, 0.34, 0.9) for s, t, _ in site.wakes]
     ang = np.linspace(0, 2 * math.pi, 64, endpoint=False)
@@ -1488,7 +1499,7 @@ def file_pieces(tmp):
     A = props3d.load_data()
     for pid, p in PIECES.items():
         length = tiles_of(pid)
-        A["saltmere/rockfoot_" + pid] = [length, 2, "p" * 2 * length, 0, 0] if p["axis"] == "x" else [2, length, "p" * 2 * length, 0, 0]
+        A["saltmere/rockfoot_" + pid] = [length, DECK, "p" * DECK * length, 0, 0] if p["axis"] == "x" else [DECK, length, "p" * DECK * length, 0, 0]
         A["saltmere/rockdeck_" + pid] = [p["axis"], p["top"]]
         for n in range(p["looks"]):
             f = os.path.join(tmp, "%s_%d.json" % (pid, n))

@@ -1558,7 +1558,7 @@ if GAME:
     boxes.append(("mill", (MX, MY, MX + 6, MY + 7)))
     boxes += [("coast " + pid, b) for pid, b in coast_boxes]
     hard = set(fixed)
-    own_ = CROSS.level(H, big, water, fixed, in_stamp)        # T178: each crossing's land as its piece was built
+    own_ = CROSS.level(H, big, water, fixed, in_stamp, face_)        # T178: each crossing's land as its piece was built
     fixed |= own_
     edge_fixed |= own_
     planks = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] == "+" and not in_stamp(x, y) and (x, y) not in own_]
@@ -1808,7 +1808,7 @@ if GAME:
         banks_ += 1
     print("  T192: %d rocks on the banks" % banks_)
     CROSS.clear(SCARP["rocks"])
-    CROSS.check(H, big, water)
+    CROSS.check(H, big, water, face_)
     import riverflow
     keep_ = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in "HnL"] + [(kx + k % feet_[q][0], ky + k // feet_[q][0])
              for (kx, ky), q in VALLEY_ROCKS.items() if q in feet_ for k in range(len(feet_[q][2]))]

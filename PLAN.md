@@ -23,14 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk down a
-  river on the web build, from the meadows bridge to the marsh: does the water lie below its banks now, and is it too dark on your phone?
-  (`tools/mockups/t177_seams.jpg` is before and after.) Seaweed is back along the beaches: it had been drawn in the wrong place since the land got its
-  heights. T174's cliffs still wait for your verdict (`plan/cards/T174.md`, its end).
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then cross a few of
+  the nine small bridges on the web build: stone slabs on the west track, in the marsh and at the wreckers' cove; logs at the gibbet's
+  crossroads and below the fall on the Hollow track. They are three tiles wide now, for your carts: wide enough? (`tools/mockups/t178_land.jpg` is before
+  and after.) T179's two bridges will be as wide. T174's cliffs still wait for your verdict (`plan/cards/T174.md`, its end).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T178 Two small bridges: stone slabs and split logs (the clapper and the log bridge from the approved concepts, over running water, at the small crossings). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T179 The packhorse arch and the trestle (the humped stone bridge in the meadows and the timber trestle on the coast road, crossed at their own height). One task, then open a pull request and stop.
 
 ## How a session works
 

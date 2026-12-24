@@ -588,7 +588,7 @@ class Site:
         V = ax + (V - ax) * (1 + k)[:, None]
         T = self.mtint([1.5, 1.45, 1.35], True)(V)
         if "look" in self.b:                                                    # its top as dark as its sides (bleached, it made a flat board with a pale lip)
-            T[:, :3] *= (1 - (0.62 if self.b["axis"] == "y" else 0.35) * smooth((up - 0.05) / 0.7))[:, None]
+            T[:, :3] *= (1 - (0.5 if self.b["axis"] == "y" else 0.35) * smooth((up - 0.05) / 0.7))[:, None]
         self.parts.add("trunk", V, F, "bark", uv=uv * np.array([3.0, 1.6]), tint=T)
         for i, q in ((0, 0), (n - 1, 1)):
             c = V[i * m:(i + 1) * m]

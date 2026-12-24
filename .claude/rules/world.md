@@ -160,8 +160,10 @@ here, not to CLAUDE.md.
   gate: at 50 s it can't be), killing within `REACH` 3 of the road. All by a timetable on `world.clock`, so
   a reload puts everyone where they would have got to (less their stops); `tick` (after `update_npcs`' loop) walks them, undrawn and through
   anything beyond `AI_SLEEP`; `dress` picks the set. A trader more than `STRAY` 3 tiles ahead of his pair's other waits for him
-  (`ahead`). The sentry's set has no walk: he borrows the townsfolk's (`STAND_IN`) until `sprites/sentry` holds a `Run`
-  (its spec, and the pedlar's and carrier's with packs, are in `render_chars.py`; the figure packs wait on itch.io's browser check). Shots: `tools/tests/t129a_shots.gd`.
+  (`ahead`). Looks (T184): `pedlar` and `carrier` have packs and straps; a third man, `carrier_load` (`LOADED`: no hat, a second dye, a
+  bigger load), is the second of two pedlars and the carrier alone; the sentry's `Run` is the library's `Walk_Formal_Loop`.
+  His iron hat (`gear_helmet`) is the owner's pick of four heads; Captain Hesketh wears it too.
+  Shots: `tools/tests/t129a_shots.gd`, `t184_shots.gd`.
 
 - `data/maps.gd` — map definitions: char legends for ground / blocks / props /
   buildings / npcs / spawns / portals, colour grade, decals, spans. Comments at

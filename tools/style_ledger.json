@@ -29,6 +29,18 @@
   "note": "T131: the arms as overlays, the body's Swing clip; art lead REVISE on draft 1, PASS on draft 2; owner: 'Yes, render the set', the greatsword 'Make it two-handed'",
   "verdict": "PASS"
  },
+ "sprites/carrier": {
+  "date": "2026-12-24",
+  "hash": "161026bf0c55",
+  "note": "T184: art lead PASS on draft 1; owner on draft 2: 'Yes, keep them'",
+  "verdict": "PASS"
+ },
+ "sprites/carrier_load": {
+  "date": "2026-12-24",
+  "hash": "31a31a77c14d",
+  "note": "T184: art lead PASS on draft 1; owner on draft 2: 'Yes, keep them'",
+  "verdict": "PASS"
+ },
  "sprites/drinker_bar": {
   "date": "2026-12-16",
   "hash": "ff1a969a1b3f",
@@ -359,6 +371,12 @@
   "note": "T138: art lead REVISE on drafts 2, 3 and 5 (each fixed); owner, draft 10: 'Yes, render the full set'; owner, Gate 16: the new monsters 'All pass'",
   "verdict": "PASS"
  },
+ "sprites/pedlar": {
+  "date": "2026-12-24",
+  "hash": "4581d8bc905b",
+  "note": "T184: art lead PASS on draft 1; owner on draft 2: 'Yes, keep them'",
+  "verdict": "PASS"
+ },
  "sprites/pianist": {
   "date": "2026-12-16",
   "hash": "f1a298877d77",
@@ -402,9 +420,9 @@
   "verdict": "PASS"
  },
  "sprites/sentry": {
-  "date": "2026-12-16",
-  "hash": "8c612b3676b0",
-  "note": "T149: rendered at 2x in full colour; art lead REVISE on draft 1 (the rare Bones a demon skeleton, the 2x softer), PASS on draft 2; owner: 'Yes, render all'",
+  "date": "2026-12-24",
+  "hash": "55afdde8efd3",
+  "note": "T184: art lead REVISE on draft 1 (a smooth ball of a helmet), PASS on draft 2 (ribbed); owner on draft 2: 'Helmet wrong', then of four heads: 'A: iron hat', which the art lead has not seen",
   "verdict": "PASS"
  },
  "sprites/skeleton": {

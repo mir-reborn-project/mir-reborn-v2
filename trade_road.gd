@@ -20,7 +20,7 @@ const MEET_STOP := 2.0         # ... this long, faces to each other
 const SIDE := 0.3              # tiles each walker is drawn to his own side of the way, so two pass side by side
 const APART := Vector2(0.3, -0.3)   # the second of two pedlars, as the carrier's "nudge": climbing, two were one figure
 const STEP := 0.75             # s a tile, a man's walk (a villager's stroll is Chatter.STEP_TIME, 0.95)
-const WALK_FPS := 12.0         # the walk clip at that pace
+const WALK_FPS := 15.0         # the walk clips at that pace (T184: 1.45 m of ground a cycle of 16 frames; at 12 the feet slid)
 const LAG := 2                 # tiles the second of a pair walks behind the first
 const STRAY := LAG + 1         # tiles a trader may get ahead of the other before he waits for him
 const TURN_WAIT := 6.0         # s the patrol stands at the crossroads before it turns back
@@ -33,9 +33,9 @@ const TRADERS := ["pedlar", "carrier"]
 const PAIRS := [["pedlar", "pedlar"], ["pedlar", "carrier"], ["carrier"]]     # who makes up run k (k % 3)
 const BACK_RUNS := 5           # runs that can still be on the way: a walk is under 4 intervals, and they stop on it
 const POST_FACES := ["135", "225"]
-# The sentry's set has no walk (render_chars.py has its spec since T129b, but the figure packs wait on itch.io; it is used
-# as soon as it is there): till then a guard walks as a townsman in steel blue.
-const STAND_IN := {"set": "townsfolk", "tint": Color(0.58, 0.66, 0.8)}
+# T184: a third figure makes the pairs differ: his hat off, his coat in a second dye and a bigger load. He is the second of
+# two pedlars and the carrier who walks alone.
+const LOADED := "carrier_load"
 
 var game
 var on := false                # this map has the road
@@ -159,6 +159,8 @@ func send_trader(m: int, run: int, ago: float) -> void:
 	n["road"]["run"] = run
 	if m == 1 and n["kind"] == "pedlar":
 		n["road"]["aside"] = APART
+	if (m == 1 and n["kind"] == "pedlar") or PAIRS[posmod(run, PAIRS.size())].size() == 1:
+		n["set"] = LOADED
 	n["road"]["alpha"] = 0.0
 	set_out(n, ago)
 
@@ -343,15 +345,9 @@ func arrive(n: Dictionary) -> void:
 	n["face"] = POST_FACES[Routes.POSTS.find(n["pos"])]
 
 
-# main.update_npcs, before it shows the frame: the clip he should be in, in a set that has it.
+# main.update_npcs, before it shows the frame: the clip he should be in.
 func dress(n: Dictionary, a: String) -> String:
 	if a == "Idle":
 		a = n["gait"]
-	var nt: Dictionary = game.NPC_TYPES[n["kind"]]
-	var tint: Color = nt["tint"]
-	n["set"] = nt["set"]
-	if game.get_tex(n["set"], a, n["face"]) == null:
-		n["set"] = STAND_IN["set"]
-		tint = STAND_IN["tint"]
-	n["spr"].modulate = Color(tint, n["road"]["alpha"])
+	n["spr"].modulate = Color(game.NPC_TYPES[n["kind"]]["tint"], n["road"]["alpha"])
 	return a

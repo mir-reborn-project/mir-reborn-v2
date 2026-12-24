@@ -141,12 +141,14 @@ CHARS = {
     },
     # T79: the town's people are Quaternius figures too (the game tints some of them)
     "sentry": {      # the most armoured parts: Ranger coat, pauldron, boots; a helmet and a sword
+        "frame": 144, "feet": 112,      # T184: at 128 the toes toward the camera were cut
         "ue": {"parts": [("Male_Ranger_Body", (0.4, 0.46, 0.62)), ("Male_Ranger_Arms", (0.55, 0.57, 0.62)),
                          ("Male_Ranger_Legs", (0.5, 0.45, 0.4)), ("Male_Ranger_Feet_Boots", (0.35, 0.3, 0.27)),
                          ("Male_Ranger_Acc_Pauldron", (0.62, 0.62, 0.66))],
                "tex": HERO_TEX, "hair": [], "gear": ["helmet"]},
-        # T129b: his "Run" is the townsfolk's walk: he only ever walks (the patrol, trade_road.gd)
-        "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_ARMED["Idle"], "Run": ANIMS_CIVIL["Run"], "Attack": ANIMS_ARMED["Attack"]},
+        # T184: his "Run" is a walk too (the patrol, trade_road.gd), but a guard's: upright and even, the sword arm still
+        # (the townsfolk's Walk_Loop was "a townsman's walk"; owner, Gate 17)
+        "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_ARMED["Idle"], "Run": ("Walk_Formal_Loop", 2), "Attack": ANIMS_ARMED["Attack"]},
         "weapon": "bronze",
     },
     "warden": {      # Warden Hale: older, a long coat over the sentry's armour, a grey beard
@@ -199,9 +201,20 @@ CHARS = {
         "mute": (0.8, 0.9), "anims": {"Idle": ANIMS_CIVIL["Idle"], "Attack": ANIMS_CIVIL["Attack"]},
     },
 }
-# T129b: the traders on the road inland (T129a) under Odric's pack: the townsfolk's and the farmer's own figures
-for _n, _of, _gear in (("pedlar", "townsfolk", ["pack"]), ("carrier", "farmer", ["strawhat", "pack"])):
-    CHARS[_n] = dict(CHARS[_of], ue=dict(CHARS[_of]["ue"], gear=_gear))
+# T129b, T184: the traders on the road inland (T129a), the townsfolk's and the farmer's own figures under Odric's pack.
+# Three men make up the pairs (trade_road.gd): the pedlar, the carrier in his straw hat, and one with his hat off, his
+# coat in a second dye and a bigger load, who is the second of two pedlars and the carrier who walks alone. (The dye is
+# rendered: a tint in the game strong enough to change the coat turned his face and hands sickly.)
+TRADERS = {      # name: (figure, hair, coat and sleeves' dye, gear)
+    "pedlar": ("townsfolk", "Hair_SimpleParted", (0.86, 0.56, 0.4), ["pack", "straps"]),               # faded russet
+    "carrier": ("farmer", "Hair_Buzzed", (1.3, 1.24, 1.1), ["strawhat", "pack", "straps"]),            # undyed grey wool
+    "carrier_load": ("townsfolk", "Hair_Buzzed", (0.5, 0.62, 0.76), [("pack", True), "straps"])}       # dull indigo
+for _n, (_of, _hair, _dye, _gear) in TRADERS.items():
+    CHARS[_n] = dict(CHARS[_of], ue=dict(CHARS[_of]["ue"], hair=_hair, gear=_gear, parts=[
+        ("Male_Peasant_Body", _dye), ("Male_Peasant_Arms", _dye), ("Male_Peasant_Legs", (0.62, 0.56, 0.5)),
+        ("Male_Peasant_Feet", (0.5, 0.42, 0.36))]),
+        # 10 frames of standing, not 15 (main.gd plays them at "idle_fps"): the web build's 2 MB for the four sets
+        frame=144, feet=112, anims={"Idle": ("Idle_Loop", 6), "Run": ANIMS_CIVIL["Run"]})
 
 
 # ---- T75: the hero's looks, made in code. One set per class, gender and armour look:
@@ -519,6 +532,7 @@ def setup_ue(spec):
     character; returns (target rig, its meshes, the mannequin rig that supplies the clips)."""
     u = spec["ue"]
     sc, src, _ = setup_scene(spec.get("frame", FRAME), spec.get("feet", FEET), ue=True)
+    sc.render.use_persistent_data = True      # T184: the scene stays loaded between frames: 0.4 s a frame, not 1.2, the same pixels
     before = set(bpy.data.objects)
     parts = u.get("parts")      # T75: parts of several outfits, each (file, tint or None)
     bpy.ops.import_scene.gltf(filepath=os.path.join(Q_PARTS, parts[0][0] + ".gltf") if parts
@@ -579,6 +593,15 @@ def setup_ue(spec):
     meshes += graft(os.path.join(Q_HAIR, "Eyebrows_Female.gltf" if female else "Eyebrows_Regular.gltf"))
     # textures: the darkest colour set for the outfit, the dark skin for the body
     skin = os.path.join(Q_TEX, "Base", "T_Regular_%s_Dark_BaseColor.png" % ("Female" if female else "Male"))
+    # T184: the Legacy parts name maps that lie elsewhere in the pack (T_Ranger_ORM.png): a missing image reads as magenta,
+    # so as metal 1, and the cloth rendered near black. (Not on the heroes' "wear" sets, which were passed as they are.)
+    if not u.get("wear"):
+        found = {f: os.path.join(d, f) for d, _, fs in os.walk(Q_TEX) if "Unreal" not in d for f in fs}
+        for im in bpy.data.images:
+            f = os.path.basename(im.filepath.replace("\\", "/"))
+            if f in found and not os.path.exists(bpy.path.abspath(im.filepath)):
+                im.filepath = found[f]
+                im.reload()
     done = set()
     for o in meshes:
         for sl in o.material_slots:
@@ -844,22 +867,52 @@ def add_mesh(name, verts_fn, mat):
     return o
 
 
+def gear_shell(rig, name, rows, mat, thick, close=False, bone="DEF-head"):
+    """T184: rows of points as one thin sheet on a bone (a helmet's bowl, a band, a brim)."""
+    n = len(rows[0])
+    faces = [(r * n + k, r * n + (k + 1) % n, (r + 1) * n + (k + 1) % n, (r + 1) * n + k)
+             for r in range(len(rows) - 1) for k in range(n if close else n - 1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for row in rows for v in row], [], faces)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(mat)
+    for p in me.polygons:
+        p.use_smooth = True
+    sol = o.modifiers.new("thick", "SOLIDIFY")
+    sol.thickness, sol.offset = thick, 0.0
+    bpy.context.view_layer.update()       # attach() reads matrix_world
+    attach(o, rig, bone)
+
+
 def gear_helmet(rig):
-    c = head_centre(rig)
-    steel = material("steel", (0.38, 0.38, 0.39), 0.5, 0.6, noise=0.35)
-    o = add_mesh("helmet", lambda: bpy.ops.mesh.primitive_uv_sphere_add(radius=0.135, location=c + Vector((0, 0.01, 0.03))), steel)
-    o.scale = (1.0, 1.08, 0.95)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="DESELECT")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    for v in o.data.vertices:
-        v.select = v.co.z < -0.02
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.delete(type="VERT")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    rim = add_mesh("rim", lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.14, minor_radius=0.012, location=c + Vector((0, 0.01, 0.01))), steel)
-    attach(o, rig, "DEF-head")
-    attach(rim, rig, "DEF-head")
+    """T184: a guard's old iron hat (it was a smooth ball the skull came through; the owner's pick of four heads): a round
+    bowl with one rib from brow to nape over a wide sloping brim, in photographed rusty iron, tipped back off the brow."""
+    c = head_centre(rig) + Vector((0, 0.01, 0.0))
+    iron = photo_mat("helm", "rusty_metal_02", 7.0, (0.5, 0.42, 0.36), 0.62, 0.5, 0.6)
+    band = photo_mat("helm_band", "rusty_metal_02", 9.0, (0.5, 0.8, 0.17), 0.75, 0.3, 0.4)
+    ring = [k * 360 / 40 for k in range(40)]
+    tilt = 0.3
+
+    def dome(az, el, out=0.0):
+        """A point on the bowl, az round from his left (90 the nape, 270 the brow), el 0 at the brim to 90 at the top, pushed
+        out by out."""
+        a, e = math.radians(az), math.radians(el)
+        r = math.cos(e) ** 0.85
+        y = (0.15 + out) * math.sin(a) * r
+        return c + Vector(((0.128 + out) * math.cos(a) * r, y, 0.075 - tilt * y + (0.12 + out) * math.sin(e)))
+
+    def flare(az, out, drop):
+        a = math.radians(az)
+        return dome(az, 0) + Vector((math.cos(a) * out, math.sin(a) * out, -tilt * math.sin(a) * out - drop))
+
+    gear_shell(rig, "helmet", [[dome(a, e) for a in ring] for e in (0, 8, 18, 30, 42, 54, 65, 75, 83, 89.9)], iron, 0.006, True)
+    arc = (4, 15, 28, 42, 55, 67, 78, 88)
+    path = [(90, e) for e in arc] + [(270, e) for e in reversed(arc)]
+    gear_shell(rig, "rib", [[dome(a, e, 0.008) + Vector((0.013 * k, 0, 0)) for k in (-1, 1)] for a, e in path], iron, 0.01)
+    gear_shell(rig, "brow", [[dome(a, e, 0.004) for a in ring] for e in (1, 9)], band, 0.01, True)
+    gear_shell(rig, "brim", [[flare(a, o, d) for a in ring] for o, d in ((-0.004, -0.004), (0.02, 0.006), (0.05, 0.02), (0.085, 0.04))], iron, 0.007, True)
+    gear_shell(rig, "edge", [[flare(a, o, d) for a in ring] for o, d in ((0.08, 0.036), (0.09, 0.044))], band, 0.014, True)
 
 
 def gear_hair(rig):
@@ -874,7 +927,7 @@ def gear_strawhat(rig):
     c = head_centre(rig)
     straw = material("straw", (0.55, 0.45, 0.25), 0.9, 0.0, noise=0.5)
     brim = add_mesh("brim", lambda: bpy.ops.mesh.primitive_cylinder_add(radius=0.26, depth=0.012, location=c + Vector((0, 0.01, 0.07))), straw)
-    crown = add_mesh("crown", lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.12, radius2=0.07, depth=0.11, location=c + Vector((0, 0.01, 0.12))), straw)
+    crown = add_mesh("crown", lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.14, radius2=0.105, depth=0.15, location=c + Vector((0, 0.01, 0.145))), straw)    # T184: closed over the skull
     attach(brim, rig, "DEF-head")
     attach(crown, rig, "DEF-head")
 
@@ -950,10 +1003,11 @@ def gear_hood(rig):
     attach(drape, rig, "DEF-spine.003")
 
 
-def gear_pack(rig):
+def gear_pack(rig, big=False):
     """T113: the trader's pack in photographed leather: a body that sags under its load (wider and bulging low,
     its top dipping), a flap over the top and down its back, two straps with iron buckles, a hessian blanket rolled
-    on top and tied. Built round the origin, then moved onto the back."""
+    on top and tied. Built round the origin, then moved onto the back. T184: `big` is a carrier's load: the pack longer
+    and wider, a second roll slung under it, a tied sack and an iron pot at its sides."""
     import bmesh
     b = rig.data.bones[B(rig, "DEF-spine.003")]
     c = rig.matrix_world @ b.head_local + Vector((0, 0.2, -0.08))
@@ -961,8 +1015,8 @@ def gear_pack(rig):
     dark = photo_mat("strap", "brown_leather", 11.0, (0.5, 0.6, 0.3), 0.6, 0.0, 0.2)
     cloth = photo_mat("roll", "hessian_230", 7.0, (0.5, 0.5, 0.85), 0.95, 0.0, 0.5)
     iron = material("buckle", (0.26, 0.24, 0.22), 0.6, 0.8, noise=0.4)
-    W, D, H = 0.4, 0.25, 0.5
-    c = c + Vector((0, 0.03, -0.02))
+    W, D, H = (0.46, 0.29, 0.6) if big else (0.4, 0.25, 0.5)
+    c = c + Vector((0, 0.05 if big else 0.03, -0.07 if big else -0.02))
 
     def surf(x, z, out=0.0):
         """The body's outer (back) face at x across and z up (-0.5..0.5 of its size), pushed out by out."""
@@ -1025,15 +1079,35 @@ def gear_pack(rig):
         bk.scale = (0.045, 0.012, 0.04)
         bk.data.materials.append(iron)
         parts.append(bk)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.085, depth=0.52, location=(0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
-    roll = bpy.context.active_object
-    roll.data.materials.append(cloth)
-    parts.append(roll)
-    for x0 in (-0.14, 0.14):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.089, minor_radius=0.007, location=(x0, 0, H / 2 + 0.06), rotation=(0, math.pi / 2, 0))
-        tie = bpy.context.active_object
-        tie.data.materials.append(dark)
-        parts.append(tie)
+    for y, z in [(0, H / 2 + 0.06)] + ([(0.02, -H / 2 - 0.09)] if big else []):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.085, depth=0.52, location=(0, y, z), rotation=(0, math.pi / 2, 0))
+        roll = bpy.context.active_object
+        roll.data.materials.append(cloth)
+        parts.append(roll)
+        for x0 in (-0.14, 0.14):
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.089, minor_radius=0.007, location=(x0, y, z), rotation=(0, math.pi / 2, 0))
+            tie = bpy.context.active_object
+            tie.data.materials.append(dark)
+            parts.append(tie)
+    if big:     # at his sides, never over his head (draft 1's sack on top read as a gnome's hat): a tied sack and an iron pot
+        sacking = photo_mat("sack", "hessian_230", 5.0, (0.5, 0.75, 0.55), 0.95, 0.0, 0.5)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=0.13, location=(0, 0, 0))
+        sack = bpy.context.active_object
+        for v in sack.data.vertices:      # it hangs from its neck: narrow above, sagging full below
+            x, y, z = v.co
+            k = 1 - 0.7 * max(0.0, z / 0.13) ** 1.5
+            v.co = Vector((x * k * 0.85, y * k * 1.1, z * (1.0 if z < 0 else 1.6)))
+        sack.location = (-W / 2 - 0.1, 0.03, -0.1)
+        sack.data.materials.append(sacking)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.105, location=(W / 2 + 0.09, 0.03, -0.12))
+        pot = bpy.context.active_object
+        pot.scale = (0.8, 1.0, 0.85)
+        pot.data.materials.append(iron)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.012, location=(W / 2 + 0.09, 0.03, -0.045))
+        rim = bpy.context.active_object
+        rim.scale = (0.8, 1.0, 1.0)
+        rim.data.materials.append(iron)
+        parts += [sack, pot, rim]
     for o in parts:
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
@@ -1041,6 +1115,40 @@ def gear_pack(rig):
         bpy.ops.object.shade_smooth()
         o.location = o.location + c
         bpy.context.view_layer.update()       # attach() reads matrix_world
+        attach(o, rig, "DEF-spine.003")
+
+
+def gear_straps(rig):
+    """T184: the pack's two shoulder straps, laid over the chest by rays cast at the body in its rest pose: from the
+    front the pack is behind him, and they are what says he carries one."""
+    from mathutils.bvhtree import BVHTree
+    dark = photo_mat("shoulder_strap", "brown_leather", 11.0, (0.5, 0.65, 0.42), 0.6, 0.0, 0.2)
+    trees = []
+    for o in rig.children_recursive:
+        # (only what is skinned: a ray must not stop on the hat or the pack, which hang from a bone)
+        if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers) and not o.name.lower().startswith(("superhero", "hair", "eyebrow")):
+            me = o.data
+            trees.append(BVHTree.FromPolygons([o.matrix_world @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]))
+    chest = rig.matrix_world @ rig.data.bones[B(rig, "DEF-spine.003")].head_local
+    for side in (-1, 1):
+        rows = []
+        for k in range(23):
+            a = math.radians(40 + 190 * k / 22)        # 0 behind him, 90 over the shoulder, 180 the chest, 230 the lowest rib
+            x = side * (0.105 + 0.05 * max(0.0, (k - 12) / 10))
+            out = Vector((0, math.cos(a), math.sin(a)))
+            hits = [h[0] for t in trees for h in [t.ray_cast(Vector((x, chest.y, chest.z)) + out * 0.6, -out, 0.6)] if h[0]]
+            if hits:
+                h = max(hits, key=lambda q: (q - chest).dot(out))
+                rows.append([tuple(h + out * 0.012 + Vector((w, 0, 0))) for w in (-0.026, 0.026)])
+        me = bpy.data.meshes.new("shoulder_strap")
+        me.from_pydata([v for r in rows for v in r], [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(rows) - 1)])
+        o = bpy.data.objects.new("shoulder_strap", me)
+        bpy.context.scene.collection.objects.link(o)
+        me.materials.append(dark)
+        o.modifiers.new("thick", "SOLIDIFY").thickness = 0.012
+        for p in me.polygons:
+            p.use_smooth = True
+        bpy.context.view_layer.update()
         attach(o, rig, "DEF-spine.003")
 
 
@@ -1254,7 +1362,7 @@ def gear_weapon(rig, kind):
         attach(o, rig, hb)
 
 
-GEAR = {"hood": gear_hood, "coat": gear_coat, "pack": gear_pack, "purse": gear_purse, "helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,
+GEAR = {"hood": gear_hood, "coat": gear_coat, "pack": gear_pack, "straps": gear_straps, "purse": gear_purse, "helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,
         "sockets": gear_sockets, "weedhair": gear_weedhair, "rustsword": gear_rustsword}
 
 
@@ -1529,6 +1637,8 @@ def render_char(name, spec, tmp):
         f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
         frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
         frames = frames * spec.get("passes", 1)
+        if "ANIM_FRAMES" in os.environ:      # T184: as render_animal's, a look in seconds: a strip of those frames only
+            frames = [f for k, f in enumerate(frames) if str(k) in os.environ["ANIM_FRAMES"].split(",")]
         dirs = [int(v) for v in os.environ["ANIM_DIRS"].split(",")] if "ANIM_DIRS" in os.environ else spec.get("dirs", DIRS)
         for d in dirs:
             rig.rotation_euler = (0, 0, off - math.radians(d))

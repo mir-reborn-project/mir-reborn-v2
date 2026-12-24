@@ -36,6 +36,7 @@ run economy 60 "$GODOT" --headless --path . -s tools/tests/economy.gd
 run levels 60 "$GODOT" --headless --path . -s tools/tests/levels.gd
 run boat 200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/boat.gd
 run trade_road 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/trade_road.gd
+run past 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/past.gd
 run yard_leave 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/yard_leave.gd
 run pace 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/pace.gd
 run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd

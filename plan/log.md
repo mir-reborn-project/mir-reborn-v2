@@ -44,6 +44,10 @@ Since Gate 17:
 - T192: `geo_check.py` `steps` still OUT, 11 of 607 faces (15 of 604 before): (249, 17), (98, 113), (159, 23), (26, 143) and seven more
 - T192: the viaduct's site (141, 33) now has 4 m of water under it (1.8 before): the bridge card's measures (`render_bridges.py --sites`) want reading again
 - Run 685's budget: town, forest, shore and night plaza still WARN on a phone (~82-84 MB), unchanged by T192; its times are 1.5x run 683's, but side by side on one machine the load is ~981 ms before and ~1015 now and the logic no slower: the runner
+- T175: rockshadow_tall_pitch_y4_0.png had a slit three pixels wide in its shadow, filled in the PNG; a re-render of that piece brings it back (look in render_rocks.py's shadow pass)
+- T175: the traders fade out on the pass's last tile (131, 0), and the road now runs on past it: they could walk on into the dark
+- T175: two hard-edged slanted shadows lie on the grass near (11, 34), and a bare trunk's shadow near the pass is a loose oval; both older than T175
+- T175: big_map.gd (not in run_all.sh) fails its walk limit on main too: 2.3x against 1.5x
 
 ## Log
 
@@ -51,6 +55,7 @@ Older rows are in `PLAN_ARCHIVE.md`.
 
 | Date | Task | Status | Tool calls | CI | Notes |
 |---|---|---|---|---|---|
+| 2026-12-24 | T175 The land past the map's edge | DONE | ~85 of 60; 16.0M tokens (1.0M new), 60 steps, Opus, helpers 1.5M | CI on the pull request | Saltmere's land runs on 24 tiles past its west, north and east edges and fades out (tools/past.py, world.gd build_strip): 969 border cubes to 0, the cliffs, sea cliffs and the pass's road carried on; the Geographer PASS, the Caulker and the Joiner PASS on the second look; draw calls at 21 edge places -26 to +20, none in the middle; over budget for the draw calls (a baked sheet) and three draft rounds |
 | 2026-12-23 | T192 Falls and rapids | DONE | ~195 of 75; ≥34.5M tokens (1.6M new), 145 steps, Opus, helpers 0.4M | CI run 685 green, 1st try | Rendered falls and rapids stand at all ten steps with pools as wide as the flow needs, and the rivers run dark over stones with rocks in them and on their banks; the owner passed draft 2; the mill loads 1.4 MB of it against the card's 1 MB a place |
 | 2026-12-23 | Owner request: gear concepts, eight sheets from minimal to extreme | DONE | ~110; 13.1M tokens (0.8M new), 55 steps, Opus, helpers 0.6M | docs and tools only, no run | The owner: "something in between" Mir's two pieces and Warcraft's every slot, "a range of styles from extreme to minimal on every metric". GEAR.md and tools/mockups/gear_0 to gear_7: whole ways, shape, finish, colour, light, pieces, classes, the hero himself, each in five steps with the figure at the game's size; the art lead said REVISE twice (the second list is in GEAR.md); far over the 40 calls of an owner request; no card until the owner picks. |
 | 2026-12-23 | T174 Rock cliffs for the blocks | STOPPED | ~125 of 90; 13.1M tokens (1.0M new), 59 steps, Opus, helpers 0.2M | CI run 683 green, 1st try | over its budget (about 125 calls of 90) before the draft passed: the four reviewers each answered REVISE and the owner has not judged it yet Every inland rock cube in Saltmere (1,275) is replaced by the cliff kit on real drops, laid by the new tools/scarps.py, but the draft came back REVISE from all four reviewers and the owner has not judged it; departures: hooks in world.gd, elevation.gd and tools/geo_check.py, data/routes.gd redrawn |

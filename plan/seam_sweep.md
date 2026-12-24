@@ -21,7 +21,7 @@ itself changed nothing in the game.** Saltmere only: no dungeon floor and no roo
 **The four small fixes are done** (owner request, 2026-12-22): the holes in the ground (5), the black heather (15), the gaps
 above the blocks (8, in part) and the stray cubes (1). The faults they cleared are still listed below, as they were found.
 
-The big ones are left: the crags in the rendered rock kit (1 and 8), and the land carried on past the map's edge (3).
+The big one left is the crags in the rendered rock kit (1 and 8); the land carried on past the map's edge (3) is done (T175).
 
 ## The causes, worst first
 
@@ -119,7 +119,10 @@ The world stops at a low wall of cubes, or at nothing, with pure black beyond: t
 
 - **Cause:** The land's mesh ends at the map's last tile. The sea already runs on 64 tiles past it (`world.gd` `sea_past`); the land does not.
 - **Cheapest fix (a card):** Carry the land on past the edge as the sea is: a band of the same ground and trees no one walks on, fading into dark or mist, and rendered crags in place of the kerb. Not tried, and its cost in draw calls not measured.
-- **Already on a card or list:** nothing.
+- **Already on a card or list:** T175.
+- **Fixed 2026-12-24, T175:** the land runs on 24 tiles past the west, north and east edges and fades into the dark over the last 12; the cubes are
+  gone (969 to 0), the cliffs, the sea cliffs and the pass's road run on. What stays: he is stopped at the edge's tiles with nothing in his way
+  where the growth opens (the card's "gaps he can see through but not walk").
 
 - **253:230** (1) The kerb breaks off: one cube stands alone, the next sits about four cube-heights lower, and in the gap the grass smears dark and ends in a torn black edge. Also 255:231, 253:235. `A8-2`
 - **255:192** (1) The whole east side of the green slope ends in a one-tile-wide kerb of square stone cubes, stepped like a staircase, with pure black behind it. Also 253:183, 255:198, 252:203, 252:209 and 2 more. `A8-1`

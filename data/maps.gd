@@ -61,6 +61,10 @@
 #                   and shingle along the top of the wet band.
 #   "beach_edge"    T104b: {"ground", "next_to": [grounds], "reach": tiles, "share", "kinds", "not_in": [Rect2i]}:
 #                   decals on the ground where it meets next_to, "share" a tile at the edge thinning to none "reach" out.
+#   "past"          T175: the land past the west, north and east edges, drawn faded into the dark, never walked: "of" the
+#                   map's size, "m" tiles deep, "stop" the edge's own solid tiles (west, north, east; its dirt stays open),
+#                   "ground" and "heights" (rows of what lies outside), "rocks", "things" (tools/past.py writes it).
+#                   Without it a map is black outside.
 #   "start_view"    tile the camera looks at while the start screen is up (Saltmere: the
 #                   north-east wood); without it the view sits on screen (0, 0)
 #   "trade_road"    T129a: true: traders and a patrol walk the routes of data/routes.gd (trade_road.gd)
@@ -114,6 +118,7 @@ const MAPS := {
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
 		"rows": World.ROWS,
 		"heights": World.HEIGHTS,     # T166: the base's relief (tools/province_base.py, gen_world.py; elevation.gd)
+		"past": World.PAST,           # T175: the land past its west, north and east edges (tools/past.py)
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
 		"boatmen": [      # T100c: the quay's steps (their last tread) and the island's jetty; "to" is a tile beside the other
 			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(80, 80) + TOWN,

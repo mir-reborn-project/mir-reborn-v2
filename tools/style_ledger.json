@@ -1277,6 +1277,18 @@
   "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
+ "tiles/saltmere/rock_bank_a.png": {
+  "date": "2026-12-23",
+  "hash": "25f49dba8c7f",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_bank_b.png": {
+  "date": "2026-12-23",
+  "hash": "bce5644fd409",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
  "tiles/saltmere/rock_boardwalk_lh.png": {
   "date": "2026-12-04",
   "hash": "934b7c498481",
@@ -1649,6 +1661,24 @@
   "note": "art lead, T102 full review",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_rapids_end_x5.png": {
+  "date": "2026-12-23",
+  "hash": "9ee17b6cd819",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_rapids_x5.png": {
+  "date": "2026-12-23",
+  "hash": "994a39c3c8fb",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_riffle_x3.png": {
+  "date": "2026-12-23",
+  "hash": "168d38840e40",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
  "tiles/saltmere/rock_run_x2.png": {
   "date": "2026-12-23",
   "hash": "027f530fb085",
@@ -1799,6 +1829,18 @@
   "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
+ "tiles/saltmere/rock_stream_a.png": {
+  "date": "2026-12-23",
+  "hash": "ccdb5ebf83f3",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_stream_b.png": {
+  "date": "2026-12-23",
+  "hash": "15c0304f7639",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
  "tiles/saltmere/rock_tall_back_x4.png": {
   "date": "2026-12-23",
   "hash": "8ae5b3dd2a06",
@@ -1839,6 +1881,18 @@
   "date": "2026-12-23",
   "hash": "bd1bcbbdf5e6",
   "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_fall_x3.png": {
+  "date": "2026-12-23",
+  "hash": "31b4062e07e8",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
+  "verdict": "HELD"
+ },
+ "tiles/saltmere/rock_tall_fall_x5.png": {
+  "date": "2026-12-23",
+  "hash": "b8d23cec9711",
+  "note": "T192: the art lead REVISE on draft 1 (dark angular boulders, falls too smooth, bright green cubes), each point changed; the owner on draft 2: 'Yes, finish them' (the full set at 32 samples)",
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_fwd_x4.png": {

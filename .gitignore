@@ -4,6 +4,8 @@ fox_sprites/
 *.import
 !ui/*.import
 !tiles/palette_lut.png.import
+!tiles/saltmere/rockflow_*.png.import
+!tiles/saltmere/riverflow.png.import
 !tiles/baked/*_grounds.png.import
 *.uid
 tools/.cache/

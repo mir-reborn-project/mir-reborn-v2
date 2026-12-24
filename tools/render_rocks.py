@@ -229,6 +229,10 @@ def nvariants(base, tall=False):
         return 1 if os.environ.get("RENDER_ONE") else EDGES[base]["n"]
     if base in SETS and "n" in SETS[base]:            # T144: a column's, a fallen column's, the pews' variants
         return 1 if os.environ.get("RENDER_ONE") else SETS[base]["n"]
+    if base in FL.FALLS:                              # T192
+        return len(FL.FALLS[base]["looks"])
+    if base in FL.STREAM:
+        return FL.STREAM[base]["n"]
     if base.startswith(("talus_", "shelf_")) or base == "crest_x4":        # T173: laid in numbers
         return 2
     if tall and base in ("run_x4", "run_y4"):         # T173: the two pieces seen most
@@ -283,6 +287,13 @@ for k_, ax_ in STEPS.items():
     CLIFFS[k_] = dict(path=[_line(*pts_)], drop=(1.0, 2.9) if "down" in k_ else (3.0, 1.1))
     JOINS[k_] = tuple(pts_)
 ALL += list(PITCH) + ["tall_" + p for p in PITCH] + list(STEPS)
+# T192: the rivers' falls and rapids (tools/falls.py), by name: tall_fall_x5, tall_fall_x3, rapids_x5, stream_a, stream_b (`--t192`)
+import falls as FL  # noqa: E402
+for k_, sp_ in FL.FALLS.items():
+    CLIFFS[k_] = dict(path=[_line((-.5, .5), (sp_["n"] - .5, .5))], fall=sp_, **({"free": (False, True)} if sp_.get("free") else {}))
+    JOINS[k_] = ((-.5, .5), (sp_["n"] - .5, .5))
+BOULDERS.update({k_: dict(size=(v_["w"], 1, v_["size"][0]), at=(0.0, 0.0), stream=v_) for k_, v_ in FL.STREAM.items()})
+T192 = ["tall_fall_x5", "tall_fall_x3", "rapids_x5", "rapids_end_x5"] + list(FL.STREAM)
 
 # T100: the island's wooden stair and jetty (the owner over T100's draft: "a wooden stair going down to a sea level
 # jetty on the side"), one piece with the tall shore face it stands against: tall_shore_jetty_y (not in ALL: rendered
@@ -2123,6 +2134,10 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     dw = DWALL.get(spec.get("dw"))                      # T134: a dungeon's wall
     tang = np.stack([N[:, 1], -N[:, 0]], 1)            # along the face, screen-left to right
     kit = dw is None                                    # T173: the land and shore cliffs
+    fall = spec.get("fall")                             # T192: a river comes down it: its rock goes on under the pool
+    parts.cut = FL.CUT[pid] if fall else 0.0
+    parts.zb = zb = parts.cut + FL.SINK if fall else 0.0
+    parts.look = spec.get("look", 0)
     own = owned(spec) if kit else []
     base0, rows0, n0 = (P.copy(), N.copy(), free), len(ts), 0      # (random columns are drawn from the piece's own)
     if not free[0] and 0 not in own:                    # each face runs 2 cm into its neighbours: no seam line between them
@@ -2189,7 +2204,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     steep = smooth((np.abs(np.gradient(h, ts)) - 1.6) / 1.6) if kit else 0.0      # T173: no turf down a fall's riser
     if kit and "cave" not in spec:       # T173: the lip broken: chipped down here and there, never one level line
         rgl = np.random.default_rng(seed + 41)
-        h = h - w * (h > 1.2) * 0.2 * terrace(np.clip(0.3 + wsum(waves(rgl, 1, 6, 0.4, 1.7, 0.42), ts * U), 0, 1), 3)
+        if fall:                         # T192: the lip worn down where the water goes over
+            h = h - FL.env(ts, fall, 0.05, 0.5) * (parts.cut + 0.12)
+        h = h - w * (h > 1.2) * (0.2 if not fall else 0.12) * terrace(np.clip(0.3 + wsum(waves(rgl, 1, 6, 0.4, 1.7, 0.42), ts * U), 0, 1), 3)
     gf = smooth((h - 1.0) / 1.0) if shore else np.ones_like(h)   # T108 (owner, draft 2: "where a cliff or any texture
     # meets salt water the texture cannot be grass"): a shore face's grass and soil end where its lip comes down to the sea
     gf = gf * (1 - steep) * smooth((h - 0.12) / 0.1) if kit else gf
@@ -2201,8 +2218,10 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
             tf = tf * smooth((np.abs(ts - (a_ + b_) / 2) - 0.25) / 0.3)
     else:
         tf = np.ones_like(h)
-    nv = int(H_M / 0.035) + 1
-    Z = h[:, None] * np.linspace(0, 1, nv)[None, :]
+    if fall:                             # T192: (no turf over the water)
+        gf, tf = gf * (1 - FL.env(ts, fall, 0.12, 0.3)), tf * (1 - FL.env(ts, fall, 0.12, 0.3))
+    nv = int((H_M + zb) / 0.035) + 1
+    Z = (h + zb)[:, None] * np.linspace(0, 1, nv)[None, :] - zb
     TM = (ts * U)[:, None] + 0 * Z
     W = w[:, None]
     cave = spec.get("cave")
@@ -2275,6 +2294,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
             return reach_ * env * np.clip(1 + wsum(lump, t * U), 0.5, 1.4) * (1 - 0.3 * q - 0.7 * terrace(np.clip(q * 1.02, 0, 0.999), 3))
         off = off + slope(ts[:, None], Z)
         Pf = P + N * (slope(ts, 0 * ts) / U)[:, None]
+    if fall:                             # T192: the slot worn back behind the water, the ledges it breaks on
+        slope = FL.slope_of(fall, parts.look, seed, pid.startswith("rapids"))
+        off = off + slope(ts[:, None], Z)
     XY = P[:, None, :] + N[:, None, :] * (off / U)[..., None]
     V = world(XY[..., 0], XY[..., 1], Z, TILE_M)
     uv = np.stack([np.repeat(phase[:, None], nv, 1), Z / 0.5], -1)      # T99: the scans' stone, ~1 m x 0.5 m a repeat
@@ -2356,7 +2378,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     rows = len(ts)
 
     def on_face(zz, out_m):                  # grid xy on the sheet at heights zz (rows, k), out_m in front of it
-        fi = np.clip(zz / h[:, None] * (nv - 1), 0, nv - 1)
+        fi = np.clip((zz + zb) / (h[:, None] + zb) * (nv - 1), 0, nv - 1)
         a0 = np.floor(fi).astype(int)
         a1, fr = np.minimum(a0 + 1, nv - 1), fi - np.floor(fi)
         r_ = np.arange(rows)[:, None]
@@ -2381,6 +2403,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     in_flight = (lambda t: fl[0] + 0.5 - 0.3 < t < fl[1] + 0.5 + 0.3) if fl else (lambda t: False)
     if cave:                             # T107: nothing in front of the mouth (the way in)
         in_flight = lambda t: cave[0] - 0.25 < t < cave[1] + 0.25
+    if fall:                             # T192: water all along the foot
+        in_flight = lambda t: True
     if door:                             # T134: nor in front of a doorway
         in_flight = lambda t: door[0] - 0.2 < t < door[1] + 0.2
     hidx = [i for i in rng.integers(0, rows0, int(T * 9)) + n0 if not (fl and fl[0] - 0.3 < ts[i] < fl[0] + 1.6)
@@ -2396,6 +2420,8 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     reach = FOOT_REACH[0] + (FOOT_REACH[1] - FOOT_REACH[0]) * np.clip(0.5 + w * wsum(waves(rng, 1, 6, 0.6, 2.5, 0.45), ts * U), 0, 1)
     endfade = np.ones_like(ts)
     for end, x in ((0, ts), (1, T - ts)):
+        if fall:
+            endfade = 0.0 * endfade
         if free[end]:
             endfade = endfade * smooth((x + 0.05) / 0.7 if kit else x / 1.7)
     sk = np.linspace(0, 1, 9)
@@ -2507,6 +2533,10 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
                     parts.rocks.append((nm, Pf[i] + N[i] * rgb.uniform(0.12, 0.42), up * rgb.uniform(0.2, 0.36), k,
                                         rgb.uniform(0, 2 * math.pi), [], tilt, 1.0))
             t += rgb.uniform(0.8, 1.7)
+    if fall:                             # T192
+        parts.fall = (fall, pid.startswith("rapids"), H_M)
+        parts.fall_bounds = np.array([world(np.array(x_), np.array(y_), np.array(-zb), TILE_M) for x_ in (-1.0, T) for y_ in (0.5, 5.6)])
+        FL.foot_stones(parts, np.random.default_rng(seed + 419), fall, dims, P, N, ts, T, slope, stood, parts.cut, *parts.fall[1:])
     end_heaps(parts, np.random.default_rng(seed + 53), spec, ts, P, N, T, h, free, dims, shore)     # T108 (own rng)
     dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore, Pf)
     if door:
@@ -2634,11 +2664,15 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore, Pf):
         stair = (spec["wood"][0] + 0.5, spec["wood"][0] + 0.5)
     if "cave" in spec:                   # T107: no bush or creeper across the mouth
         stair = (spec["cave"][0] - 0.3, spec["cave"][1] + 0.3)
+    if "fall" in spec:                   # T192: nor over the water
+        stair = (spec["fall"]["water"][0] - 0.4, spec["fall"]["water"][1] + 0.4)
     if "door" in spec:                   # T134: no root across a doorway
         stair = (spec["door"][0] - 0.3, spec["door"][1] + 0.3)
     idx = lambda t: min(len(ts) - 1, int(np.searchsorted(ts, t)))
     clear = lambda t: not (stair and stair[0] < t < stair[1])
     top = (stair[0] - 0.9, stair[0] + 1.6) if stair and "door" not in spec else None          # T99: the flight's top, where it meets the lip
+    if "fall" in spec:
+        top = stair
     inner = lambda t: not (top and top[0] < t < top[1]) and t > (1.0 if free[0] else 0.1) and t < T - (1.0 if free[1] else 0.1)
     lipk = sorted(k for k in PDIMS if not k.startswith(("plant_fern", "plant_shrub_sorrel")))   # T108: (sorrel: ~5 cm
     footk = sorted(k for k in PDIMS if not k.startswith("plant_shrub_sorrel"))                # leaves, blown up black)
@@ -2654,7 +2688,7 @@ def dressing(parts, rng, spec, ts, P, N, T, h, lip, free, shore, Pf):
                                      h[i] - 0.05, rng.uniform(0.22, 0.4), rng.uniform(0, 2 * math.pi)))
             t += rng.uniform(0.8, 1.8)
         t = rng.uniform(0.0, 0.8)
-        while t < T and not shore:
+        while t < T and not shore and "fall" not in spec:
             i = idx(t)
             if clear(t) and rng.random() < 0.75:
                 for _ in range(int(rng.integers(1, 4))):
@@ -3152,6 +3186,19 @@ def build_flight(parts, rng, xa, xb, n=8):
 def build_boulder(pid, spec, shore, seed, dims=None):
     parts = Parts(TILE_M)
     rng = np.random.default_rng(seed)
+    if spec.get("stream"):                            # T192: two or three stones in a stream, white below each (it runs to +y)
+        names = [q for q in sorted(dims) if "boulder" in q] or sorted(dims)
+        parts.cut = 0.15                               # (wet_rock: dark nearly to their tops)
+        for hgt, x, y in FL.stream_stones(rng, spec["stream"]):
+            dry = spec["stream"].get("dry")                # (on the bank: dry, half sunk in the turf, some of the cliffs' own stone)
+            nm = names[int(rng.integers(len(names)))] if not dry or rng.random() < 0.65 else sorted(dims)[int(rng.integers(len(dims)))]
+            k, r, dep, tilt, up = stood(dims, nm, hgt * (1.35 if dry else 1.7), rng, 0.42)
+            if dry:
+                parts.rocks.append((nm, np.array((x, y), float), up * 0.24, k, rng.uniform(0, 2 * math.pi), [], tilt, 1.0))
+                continue
+            parts.rocks.append((nm, np.array((x, y), float), up * 0.12, k, rng.uniform(0, 2 * math.pi), [], tilt, 1.0))
+            FL.wake(parts, world, TILE_M, x, y, dep, rng)
+        return parts
     if dims:                                          # T93d: a scanned rock, stood on the piece's centre
         hgt = BOULDER_SCANS["shore" if shore else "land"][pid]
         roundest = sorted(dims, key=lambda n: -min(dims[n]) / max(dims[n]))      # the most boulder-like scans
@@ -3623,7 +3670,8 @@ def clay():
             for i in ("Base Color", "Normal"):
                 for lk in list(b.inputs[i].links):
                     m.node_tree.links.remove(lk)
-            b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (0.32, 0.32, 0.32, 1), 0.85
+            g_ = 0.7 if m.name.startswith(("fall", "froth", "spray")) else 0.32          # (T192: water paler than rock)
+            b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (g_, g_, g_, 1), 0.85
 
 
 def make(parts, mats):
@@ -4000,7 +4048,7 @@ def make_rocks(parts, kind, soft=False):
                 me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         bm = bmesh.new()
         bm.from_mesh(me)
-        planes = [((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), True)]                  # nothing below the ground
+        planes = [((0.0, 0.0, -getattr(parts, "zb", 0.0)), (0.0, 0.0, 1.0), True)]                  # nothing below the ground
         for J, d, front in cuts:                     # (grid point, grid normal, keep the side it points to)
             jw = world(np.array(J[0]), np.array(J[1]), np.array(0.0), TILE_M)
             dw = np.array([d[0] - d[1], -(d[0] + d[1]), 0.0])
@@ -4216,6 +4264,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         H_M = DW_H
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
     boulder = base in BOULDERS or base in CRAGS
+    fall = base in FL.FALLS                           # T192
     quay = base in QUAY
     hedge = base in HEDGE                             # T105
     edge, setp = base in EDGES, base in SETS          # T143
@@ -4238,7 +4287,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     elif boulder:
         parts = build_boulder(base, BOULDERS[base], shore, seed, dims[kind])
     else:
-        parts = build_cliff(base, dict(CLIFFS[base], dw=dwn) if dwn else CLIFFS[base], shore, disp, seed, dims[kind])
+        parts = build_cliff(base, dict(CLIFFS[base], dw=dwn) if dwn else dict(CLIFFS[base], look=n) if fall else CLIFFS[base], shore, disp, seed, dims[kind])
     if CLIFFS.get(base, {}).get("bones"):            # T107c: the heap in front of the face
         heap_place(parts)
     if CLIFFS.get(base, {}).get("timber"):           # T143: a shored run's timber
@@ -4248,7 +4297,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     elif CLIFFS.get(base, {}).get("dress") == "niches":   # T144: the Ossuary's niche wall (its bones after the rays)
         niche_wall(parts, seed)
     allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp or base == "weir" else [rock_bounds(parts, dims[kind])])
-                          + ([parts.hedge_bounds] if hedge else []) + ([parts.heap_bounds] if hasattr(parts, "heap") else []))
+                          + ([parts.hedge_bounds] if hedge else []) + ([parts.heap_bounds] if hasattr(parts, "heap") else [])
+                          + ([parts.fall_bounds] if fall else []))
     sx = allv[:, 0] * PX_PER_M
     sy = -(allv[:, 1] * math.sin(ELEV) + allv[:, 2] * math.cos(ELEV)) * PX_PER_M
     hpx = allv[:, 2].max() * PX_PER_M * math.cos(ELEV)
@@ -4345,7 +4395,22 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             for m in bpy.data.materials:
                 if m is not mats.get("wood"):  # (T143: the shoring keeps its timber's colour)
                     grade_stone(m, dw)
+        if fall or BOULDERS.get(base, {}).get("stream") and not FL.STREAM[base].get("dry"):     # T192: the stone wet by the water; then the water run down over it
+            wc = parts.fall if fall else (dict(water=(99.0, 100.0)), False, 0.0)        # (a stone's foot only)
+            for m in list(bpy.data.materials):
+                FL.wet_rock(m, wc[0], parts, H_M, getattr(parts, "cut", 0.45), world, TILE_M, wc[1])
+            bpy.context.scene.cycles.sample_clamp_direct = bpy.context.scene.cycles.sample_clamp_indirect = 2.0    # (the sun's glint on wet stone: white specks)
+            mats["froth"] = FL.soft_white("froth", 6.0, 1.7, 1.25, -0.42, 0.86)
+            mats["spray"] = FL.soft_white("spray", 1.6, 1.3, 1.0, -0.3, 0.32)
         cells = footprint(parts, boulder)
+        if BOULDERS.get(base, {}).get("stream"):
+            cells = {(x, 0): "o" if FL.STREAM[base].get("flat") else "#" for x in range(FL.STREAM[base]["w"])}      # (o: walked over)
+        if fall:
+            FL.make_water(parts, wc[0], H_M, parts.cut, seed, world, TILE_M, mats, wc[1])
+            z_ = -parts.cut + 0.006      # below the pool's level: the map's own water shows there
+            q_ = [world(np.array(x), np.array(y), np.array(z_), TILE_M) for x, y in ((-0.7, -0.2), (FL.FALLS[base]["n"] - 0.3, -0.2),
+                                                                                   (FL.FALLS[base]["n"] - 0.3, 6.2), (-0.7, 6.2))]
+            FL.mesh("holdout", q_, [[0, 1, 2, 3]], mats["holdout"])
         if CRAGS.get(base, {}).get("lid"):               # T173: its whole rectangle
             cells = {(x, y): "#" for x in range(CRAGS[base]["size"][0]) for y in range(CRAGS[base]["size"][1])}
         elif CRAGS.get(base, {}).get("dress"):           # (a shelf is walked on; the rest no wider than its rectangle)
@@ -4361,7 +4426,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             niche_bones(parts, seed)
     if os.environ.get("RENDER_GREY"):  # T143: the target panel's shape renders
         clay() if base in CLIFFS and not dwn or base in CRAGS else grey_scene()
-    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
+    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, ground_z=-parts.cut if fall else 0.0)
     if not quay and not ramp:          # T99: a soft contact shadow (blurred ~4 px)
         for ax in (0, 1, 0, 1):
             k = np.ones(5) / 5
@@ -4390,20 +4455,28 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
                     d_ = np.array([N[e_][1], -N[e_][0]]) * t_
                     out[ys, xs] |= keep & (((g - P[e_]) * d_).sum(1) > 0) & (i_[:, e_] <= i_[:, -1 - e_])
     a = np.asarray(img)[..., 3]
-    for x in range(a.shape[1]) if not (boulder or ramp or base == "weir") else []:   # no shadow above a cliff's top edge: that ground is the raised
+    for x in range(a.shape[1]) if not (boulder or ramp or fall or base == "weir") else []:   # no shadow above a cliff's top edge: that ground is the raised
         col = np.nonzero(a[:, x] > 128)[0]               # ground (T93e: not for boulders and crags, whose scree and shrubs
         if len(col):                                     # cut the shadow behind them into strips)
             up_ = slice(0, max(0, col[0] - 1))
             shadow[up_, x] = np.where(out[up_, x], shadow[up_, x], 0.0) if base in CLIFFS and not dwn else 0.0
     bx0, by0, bx1, by1 = img.getbbox()
     bx0, by0 = max(0, bx0 - 1), max(0, by0 - 1)
+    if fall:                           # T192: even, for its half-size flow picture
+        bx0, by0, bx1, by1 = bx0 // 2 * 2, by0 // 2 * 2, (bx1 + 2) // 2 * 2 - 1, (by1 + 2) // 2 * 2 - 1
+        flow = FL.flow_pass(sc, tmp, parts.water, (bx0, by0, bx1 + 1, by1 + 1))
     img = img.crop((bx0, by0, min(cw, bx1 + 1), min(ch, by1 + 1)))
     sharp = img.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1, percent=50, threshold=0))
     sharp.putalpha(img.getchannel("A"))
     if preview:
         return sharp
     outd = piece_dir(pid)
-    sharp.quantize(256, method=Image.Quantize.FASTOCTREE).save(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), optimize=True)
+    # (T192: the falls keep every colour: 256 with their soft alpha made speckle of the froth and the strands)
+    (sharp if base_of(pid) in FL.FALLS else sharp.quantize(256, method=Image.Quantize.FASTOCTREE)).save(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), optimize=True)
+    if fall:
+        FL.quartered(flow).save(os.path.join(outd, "rockflow_%s_%d.png" % (pid, n)), optimize=True)
+    if fall:                           # T192: still water shows a shade that stops short of nothing
+        shadow = np.clip((shadow - 0.03) / 0.97, 0, 1)
     syy, sxx = np.nonzero(shadow > 0)
     s0x, s0y = max(0, sxx.min() - 1), max(0, syy.min() - 1)
     props3d.shadow_image(shadow[s0y:syy.max() + 2, s0x:sxx.max() + 2]).save(os.path.join(outd, "rockshadow_%s_%d.png" % (pid, n)), optimize=True)
@@ -5413,7 +5486,7 @@ def render_piece(pid, disp, dims, anchors, tmp):
     mx0, my0, w, d = min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
     mask = "".join(cells.get((mx0 + i, my0 + j), ".") for j in range(d) for i in range(w))
     old = anchors.get(th + "/rockfoot_" + pid)
-    kept = old if old and not dwall_of(pid) and (base in CLIFFS or base in CRAGS or base in BOULDERS) else None
+    kept = old if old and not dwall_of(pid) and base not in FL.FALLS and base not in FL.STREAM and (base in CLIFFS or base in CRAGS or base in BOULDERS) else None
     if kept:                                          # T173: the land laid round these keeps its cells whatever the stones do
         if [w, d, mask, mx0, my0] != kept:
             print(pid, "keeps its footprint %s; the rays: %s" % (kept, [w, d, mask, mx0, my0]), flush=True)
@@ -5489,6 +5562,8 @@ if __name__ == "__main__":
         req = req or [n for n in DW_NAMES if "--dwall-draft" not in sys.argv or base_of(n) in ("run_x4", "corner_out", "end_r")]
     if "--t173" in sys.argv:             # T173: the kit, with the two by-name pieces that chain with it
         req = req or [a for a in ALL if not base_of(a).startswith(("opening_", "stair_"))] + ["tall_cave", "tall_shore_jetty_y"]
+    if "--t192" in sys.argv:             # T192: the falls, the rapids, the stream's stones
+        req = req or T192
     if "--t143" in sys.argv or "--t143-draft" in sys.argv:              # T143: the Warrens' set pieces (and doors)
         req = req or ["dwall_warrens_" + p for p in (T143_DRAFT if "--t143-draft" in sys.argv else T143_SET)]
     if "--t144" in sys.argv or "--t144-draft" in sys.argv:              # T144: the Hollow Deep's set pieces and lips
@@ -5498,6 +5573,9 @@ if __name__ == "__main__":
         if any(a in HEDGE for a in req):
             PDIMS.update(build_plants())                                                           # (T105: the plants)
     elif req and all(dwall_of(a) for a in req):                                                    # T134: the land scans only
+        dims = {"land": build_library("land"), "shore": None}
+        PDIMS.update(build_plants())
+    elif req and all(base_of(a) in FL.FALLS or a in FL.STREAM for a in req):                       # T192: the land's too
         dims = {"land": build_library("land"), "shore": None}
         PDIMS.update(build_plants())
     else:

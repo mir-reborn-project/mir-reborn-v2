@@ -24,6 +24,7 @@ JOINT_M = 0.022                        # the most two neighbours' feet may diffe
 X_ONLY = {"run_x2", "run_x4", "back_x4", "fwd_x4", "pitch_x4", "step_down", "step_up"}
 Y_ONLY = {"run_y2", "run_y4", "fwd_y4", "back_y4", "pitch_y4", "step_down_y", "step_up_y"}
 TURN = {"corner_out": "xy", "wide_out": "xy", "corner_in": "yx", "wide_in": "yx"}
+FALLS = {("fall", 5): "tall_fall_x5", ("fall", 3): "tall_fall_x3", ("rapids", 5): "rapids_x5"}      # T192: by kind and width
 KINDS = {**{k: "xx" for k in X_ONLY}, **{k: "yy" for k in Y_ONLY}, **TURN}
 ORDER = sorted(KINDS)                   # (a set's own order changes from run to run)
 LIKE = {"run_x4": 0.3, "run_y4": 0.3, "run_x2": 1.6, "run_y2": 1.6, "corner_out": 1.2, "corner_in": 1.2, "wide_out": 0.6,
@@ -282,7 +283,7 @@ def lips(pid, u):
     return TIER if p.startswith("tall_") else LOW
 
 
-def level(S, B, chains, lows, dry, still, soft=(), hold=()):
+def level(S, B, chains, lows, dry, still, soft=(), hold=(), falls=()):
     """(the land's new height over the old S + B, the tiles set exactly, the pieces' feet): S the benches, B the ground under
     them; `lows` each chain's bench below; soft: lines too short for a face, eased into slopes; hold: ((x, y), B), a foot's ground by a corner; dry: tiles that may move; still: tiles that keep their own height (roads, the town)."""
     HT, W = S.shape
@@ -309,6 +310,17 @@ def level(S, B, chains, lows, dry, still, soft=(), hold=()):
             at = [i for i, p in enumerate(ch) if min(math.dist(q, (x - .5, y - .5)) for q in p[2]) < 1]
             ft = [min(max(v, h - r * min(abs(i - j) for j in at)), h + r * min(abs(i - j) for j in at)) for i, v in enumerate(ft)] if at else ft
         foot.append(ft)
+    where = {f: (ci, pi) for ci, ch in enumerate(chains) for pi, (_pid, f, _p) in enumerate(ch)}
+    seen = {}
+    for w in sorted(falls, key=lambda w: -w["foot"]):       # T192: from the sea up: a fall's pool stands over the next one's lip; the
+        ci, j = where[(w["x"][0] - 1, w["foot"] - 1)]        # mill's at its pond's level ("at": the foot it must have)
+        h = w.get("at", foot[ci][j] + lows[ci])
+        if w["river"] in seen:
+            y, lip = seen[w["river"]]
+            h = max(h, lip + 0.01 * (y - w["foot"]))
+        h -= lows[ci]
+        foot[ci] = [min(max(v, h - JOINT_M * abs(i - j)), h + JOINT_M * abs(i - j)) for i, v in enumerate(foot[ci])]
+        seen[w["river"]] = (w["foot"], h + lows[ci] + w["drop"])
     new, exact = S + B, np.zeros((HT, W), bool)
     move = np.zeros((HT, W))
     for y, x in zip(*np.nonzero(sd.d < EASE)):
@@ -317,12 +329,12 @@ def level(S, B, chains, lows, dry, still, soft=(), hold=()):
             continue
         d, base = sd.d[y, x], foot[ci][pi]
         pid = chains[ci][pi][0]
-        end_ = RR.base_of(pid.split(":")[0]) in ("end_l", "end_r")
+        end_ = RR.base_of(pid.split(":")[0]) in ("end_l", "end_r", "rapids_end_x5")
         k = 1.0 if d <= STRIP else 1 - _ss(STRIP, EASE, d)
         move[y, x] = k * (base - B[y, x])
         if d <= STRIP and not still[y, x]:
             u = sd.along[y, x]
-            off = (end_ and ((u < 0.5) if "end_l" in pid else (u > 0.5)))
+            off = (end_ and ((u < 0.5) if "end_l" in pid else (u > (0.5 if "end_r" in pid else 0.85))))
             tall = TIER if any(p[0].startswith("tall_") for p in chains[ci]) else LOW
             lip = lips(pid, u)
             if sd.hi[y, x]:
@@ -344,7 +356,7 @@ def level(S, B, chains, lows, dry, still, soft=(), hold=()):
     free = np.zeros((HT, W), bool)
     for ch in chains:
         for pid, f, pts in (ch[0], ch[-1]):
-            if RR.base_of(pid) in ("end_l", "end_r"):
+            if RR.base_of(pid.split(":")[0]) in ("end_l", "end_r", "rapids_end_x5"):
                 q = pts[0] if "end_l" in pid else pts[-1]
                 X, Y = np.meshgrid(np.arange(W), np.arange(HT))
                 free |= np.hypot(X - q[0], Y - q[1]) < 8
@@ -360,6 +372,71 @@ def level(S, B, chains, lows, dry, still, soft=(), hold=()):
         n = np.pad(new, 1, mode="edge")
         new[ys, xs] = 0.25 * (n[ys, xs + 1] + n[ys + 2, xs + 1] + n[ys + 1, xs] + n[ys + 1, xs + 2])
     return new, exact, foot, sd
+
+
+def rivers(BASE, H, chains, lows, foot, wet, pond):
+    """T192: H (changed in place): each river's water bent to meet its falls: over the lip at the bench's height less the piece's
+    CUT, the pool CUT under its foot, between them its own fall. pond: {(x, y): metres}, water whose level is the mill's."""
+    import falls as FL
+    at = {(f[0], f[1]): (lows[ci] + foot[ci][pi], pid) for ci, ch in enumerate(chains) for pi, (pid, f, _p) in enumerate(ch) if "fall_x" in pid or "rapids" in pid}
+    names = {r["name"]: k for k, r in __import__("province_base").RIVERS.items()}
+    HT, W = BASE["water"].shape
+    out = []
+    for key in names.values():
+        inf = BASE["info"][key]
+        mine = [w for w in BASE["falls"] if names[w["river"]] == key]
+        bed, idx = inf["bed"].astype(float), inf["idx"]
+        n = len(bed)
+        cells = [(int(x), int(y)) for y, x in zip(*np.nonzero(inf["wet"])) if wet[y, x]]
+        sure = {}                                           # sample -> (its level above it, below it)
+        for w in mine:
+            h, pid = at[(w["x"][0] - 1, w["foot"] - 1)]
+            cut, tall = FL.CUT[RR.base_of(pid.split(":")[0])], pid.startswith("tall")
+            up = [idx[w["foot"] - 1, x] for x in range(w["x"][0], w["x"][1] + 1)]
+            down = [idx[w["foot"], x] for x in range(w["x"][0], w["x"][1] + 1)]
+            sure[(max(up) + min(down)) // 2] = (h + (TIER if tall else LOW) - cut, h - cut)
+        cuts = sorted(sure)
+
+        def sample(x, y):
+            k = int(idx[y, x])
+            for c, w in zip(cuts, sorted(mine, key=lambda w: w["foot"])):      # which side of a lip is its row's, not its sample's
+                if abs(y - w["foot"]) <= 3 and w["x"][0] - 3 <= x <= w["x"][1] + 3:
+                    k = min(k, c) if y < w["foot"] else max(k, c + 1)
+            return k
+        old = {}
+        for x, y in cells:
+            old.setdefault(sample(x, y), []).append(H[y, x])
+        old, lev = {k: float(np.mean(v)) for k, v in old.items()}, np.zeros(n)
+        ends = [0] + cuts + [n - 1]
+        for a, b in zip(ends, ends[1:]):                    # each reach: its own fall, its two ends moved to meet the pieces
+            seg = np.arange(a + (a in sure), b + 1)
+            ya = sure[a][1] if a in sure else None
+            yb = sure[b][0] if b in sure else None
+            ks = [k for k in sorted(old) if seg[0] <= k <= seg[-1]]             # (its own side of each lip only: a pool's level
+            lev[seg] = np.interp(seg, ks, [old[k] for k in ks])                 # read into the lip lifted the whole river over it)
+            q = np.minimum.accumulate(lev[seg])
+            u = (seg - seg[0]) / max(1, len(seg) - 1)
+            da = ya - q[0] if ya is not None else 0.0
+            db = yb - q[-1] if yb is not None else 0.0
+            if ya is None or yb is None:                    # (a spring's or the sea's end stays: the change dies out over 24 tiles)
+                far = np.clip(np.abs(seg - (seg[-1] if ya is None else seg[0])) / 48.0, 0, 1)
+                q = q + (db if ya is None else da) * (1 - far * far * (3 - 2 * far))
+                if ya is None and yb is None:
+                    continue
+            else:
+                q = q + da * (1 - u) + db * u
+            q = np.minimum.accumulate(q) if yb is None else np.maximum.accumulate(q[::-1])[::-1]
+            if ya is not None:
+                q = np.minimum(q, ya)
+            lev[seg] = q
+        for x, y in cells:
+            H[y, x] = pond.get((x, y), lev[sample(x, y)])
+        for c, w in zip(cuts, sorted(mine, key=lambda w: w["foot"])):         # the written heights are the pieces' own
+            for y, want in ((w["foot"] - 1, sure[c][0]), (w["foot"], sure[c][1])):
+                got = [H[y, x] for x in range(w["x"][0], w["x"][1] + 1) if wet[y, x] and (x, y) not in pond]
+                assert not got or max(abs(g - want) for g in got) < 0.12, ("T192: water off its piece", w, y, want, got)
+        out += [(w["river"], w["foot"], [round(v, 2) for v in sure[c]]) for c, w in zip(cuts, sorted(mine, key=lambda w: w["foot"]))]
+    return out
 
 
 def _ss(a, b, t):
@@ -383,14 +460,15 @@ def plan(S, falls, barred, pins=()):
     gaps = []
     for w in falls:                                         # (its left bank's end, its right bank's start)
         (x0, x1), y, tall = w["x"], w["foot"], w["drop"] > 4
-        gaps += [((x0 - 1, y), 1, tall), ((x1 + 2, y), 0, tall)]
+        lo = round(float(S[y, x0]) / 1.33)                  # (T192: a line of this fall's own bench: two tiers lie 5 tiles apart)
+        gaps += [((x0 - 1, y), 1, tall, lo), ((x1 + 2, y), 0, tall, lo)]
         for t in list(lines):                               # a line traced on over the water is two
             i = [k for k, p in enumerate(t["path"]) if x0 - 1 <= p[0] <= x1 + 2 and abs(p[1] - y) <= 3]
-            if i and t["tall"] == tall:
+            if i and t["tall"] == tall and round(t["lo"] / 1.33) == lo:
                 lines.remove(t)
                 lines += [dict(t, path=q, ends=["free", "free"]) for q in (t["path"][:i[0] + 1], t["path"][i[-1]:]) if len(q) > 1]
-    for g, e, tall in gaps:
-        near = [t for t in lines if t["tall"] == tall and math.dist(t["path"][-e], g) < 5.5 and
+    for g, e, tall, lo in gaps:
+        near = [t for t in lines if t["tall"] == tall and round(t["lo"] / 1.33) == lo and math.dist(t["path"][-e], g) < 5.5 and
                 (t["path"][-1][0] - g[0]) * (1 - 2 * e) + (t["path"][0][0] - g[0]) * (1 - 2 * e) >= 0]
         t = min(near, key=lambda t: math.dist(t["path"][-e], g)) if near else None
         keep = [p for p in t["path"] if (p[0] < g[0] if e else p[0] > g[0])] if t else []
@@ -436,6 +514,23 @@ def plan(S, falls, barred, pins=()):
         chains.append(vary(ch, n))
         joints += [(int(p[2][0][0] + .5), int(p[2][0][1] + .5)) for p in ch[1:]]
         lows.append(t["lo"])
+    worn = {}
+    for w in falls:                                         # T192: each fall's piece in its gap, one chain with both its banks, so
+        (x0, x1), y = w["x"], w["foot"]                     # all three stand at one height
+        a, b = (x0 - 1.5, y - .5), (x1 + 1.5, y - .5)
+        L = next((i for i, c in enumerate(chains) if math.dist(c[-1][2][-1], a) < .1), None)
+        Rt = next((i for i, c in enumerate(chains) if math.dist(c[0][2][0], b) < .1), None)
+        w["banks"] = (L is not None, Rt is not None)
+        pid = FALLS[(w["kind"], x1 - x0 + 3)] if Rt is not None else "rapids_end_x5"
+        assert L is not None and (Rt is not None or w["kind"] == "rapids"), ("no rock beside a fall", w)
+        n = worn[pid] = worn.get(pid, -1) + 1               # (the looks by turns: never one above itself)
+        one = [("%s:%d" % (pid, n % RR.nvariants(RR.base_of(pid), True)), (x0 - 1, y - 1), [a, b])]
+        low = lows[L] if L is not None else lows[Rt] if Rt is not None else round(float(S[y, x0]) / LOW) * LOW
+        new = (chains[L] if L is not None else []) + one + (chains[Rt] if Rt is not None else [])
+        for i in sorted({i for i in (L, Rt) if i is not None}, reverse=True):
+            del chains[i], lows[i]
+        chains.append(new)
+        lows.append(low)
     return chains, lows, left
 
 
@@ -541,7 +636,7 @@ EDGE = 2                                # the map's rim of `^` (T175's)
 CLIFF = 1.6                             # elevation.gd's: two tiles further apart than this are two levels, cut, not folded
 
 
-def install(big, BASE, BH, own, keep, behind, hold):
+def install(big, BASE, BH, own, keep, behind, hold, pond=None):
     """The scarps laid into the game's rows `big` (changed in place: the inland `^` and the scree about them go back to turf,
     scree is laid at the new feet, trees by a face go). own: tiles of the rock already standing; keep: tiles whose height
     stays (the town, the mill, the mouths); behind: those a face may cross all the same (the ground behind a mouth's hill,
@@ -574,7 +669,14 @@ def install(big, BASE, BH, own, keep, behind, hold):
     keep = (keep & ~behind) | near(firm, 1)
     barred = lambda x, y: 0 <= x < W and 0 <= y < PH and bool(bar[y, x])
     chains, lows, left = plan(S, BASE["falls"], barred, list(hold))
-    H, exact, foot, sd = level(S, B, chains, lows, ~wet, road | keep, left, list(hold.items()))
+    pond = pond or {}
+    for w in BASE["falls"]:
+        lv = [pond[(x, w["foot"])] for x in range(w["x"][0], w["x"][1] + 1) if (x, w["foot"]) in pond]
+        if lv:
+            import falls as FL
+            w["at"] = float(np.mean(lv)) + FL.CUT["fall_x%d" % (w["x"][1] - w["x"][0] + 3)]
+    H, exact, foot, sd = level(S, B, chains, lows, ~wet, road | keep, left, list(hold.items()), BASE["falls"])
+    lev = rivers(BASE, H, chains, lows, foot, wet, pond)
     inside = np.zeros((PH, W), bool)
     inside[EDGE:PH - EDGE, EDGE:W - EDGE] = True
     cube = (R == "^") & inside
@@ -645,4 +747,4 @@ def install(big, BASE, BH, own, keep, behind, hold):
         solid |= {(at[0] + k % w, at[1] + k // w) for k, c in enumerate(mask) if c == "#"}
         props |= {(x, y) for y in range(at[1] - 1, at[1] + d + 1) for x in range(at[0] - 1, at[0] + w + 1) if big[y][x] in SCATTER}
     turf(props)
-    return dict(H=H, exact=exact, rocks=rocks, boxes=boxes, solid=solid, faces=faces, sd=sd, chains=chains, left=left, lip=lip)
+    return dict(H=H, exact=exact, rocks=rocks, boxes=boxes, solid=solid, faces=faces, sd=sd, chains=chains, left=left, lip=lip, rivers=lev)

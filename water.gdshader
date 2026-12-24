@@ -22,6 +22,11 @@ uniform float calm = 0.5;          // how much of the texture's own light and da
 uniform vec3 deep = vec3(0.11, 0.185, 0.2);    // the texture's mean: the open sea's colour as before
 uniform vec3 shallow = vec3(0.2, 0.31, 0.29);
 uniform vec3 foam_col = vec3(0.86, 0.9, 0.88);
+// T192 (a map with "river_flow", tools/riverflow.py): R: how white a river runs (0 no river, 0.1 a still reach, 1 under a
+// fall), G: how far its banks wander, B: which way it runs (0.5: +y). A river is darker in its middle over a bed of stones,
+// drawn out in strands the way it runs, and boils below a fall, the froth carried off and broken up down the pool.
+uniform sampler2D river : filter_linear, repeat_disable;
+uniform float river_on = 0.0;
 
 varying vec2 grid;
 
@@ -37,6 +42,20 @@ float wave_cycle(vec2 g, float t) {
 	return fract(t / 7.0 + ph);
 }
 
+// The noise drawn out along the current: four looks at it down the stream, moved on by `t` tiles.
+// x: broad strands, y: finer ones, z: the grain that tears froth to lace.
+vec3 strands(vec2 g, vec2 dir, float t) {
+	vec2 q = g - dir * t;
+	float a = 1.0 - abs(2.0 * textureLod(noise, q * 0.85 + vec2(0.37, 0.11), 0.0).b - 1.0);
+	float b = 1.0 - abs(2.0 * textureLod(noise, q * 2.3, 0.0).a - 1.0);
+	vec3 s = vec3(0.0, 0.0, 4.0 * (a * 0.55 + b * 0.45));
+	for (int i = 0; i < 4; i++) {
+		s.x += textureLod(noise, (g + dir * (float(i) * 0.17 - t)) / 4.6, 0.0).r;
+		s.y += textureLod(noise, (g + dir * (float(i) * 0.07 - t)) / 1.7, 0.0).g;
+	}
+	return s * 0.25;
+}
+
 void fragment() {
 	// (COLOR arrives already multiplied by the texture, so sample fresh with the drifted UV)
 	vec3 tex = texture(TEXTURE, UV).rgb;
@@ -46,7 +65,9 @@ void fragment() {
 		vec2 g = grid;
 		vec4 n = texture(noise, g / 14.0);
 		vec4 n2 = texture(noise, g / 3.5 + vec2(0.5));
+		vec3 fl = river_on > 0.5 ? texture(river, (g + 0.5) / map_size).rgb : vec3(0.0);
 		vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
+		if (fl.g > 0.0) off_s += (texture(noise, g / 37.0 + vec2(0.21, 0.67)).rg - 0.5) * 1.5 * fl.g;      // (as ground.gdshader)
 		vec2 sh = texture(shore, (g + off_s + 0.5) / map_size).rg;
 		float d = sh.r * 14.0 - 4.0;          // tiles out from the water line
 		float open = smoothstep(0.3, 0.62, sh.g);
@@ -71,6 +92,29 @@ void fragment() {
 		float line = (1.0 - smoothstep(band * 0.55, band, d)) * smoothstep(0.32, 0.5, lace + 0.12);
 		float roll = crest * pieces * smoothstep(0.38, 0.6, lace);
 		float strength = mix(0.3, 1.0, open);
+		float rv = smoothstep(0.02, 0.09, fl.r);
+		if (rv > 0.0) {
+			float churn = clamp((fl.r - 0.1) / 0.9, 0.0, 1.0);
+			float th = (fl.b - 0.5) * 3.14159;
+			vec2 dir = vec2(sin(th), cos(th));
+			// (two turns of the same drift, each fading out before it starts again, or a bend would shear it to threads)
+			float p0 = fract(TIME * 0.36);
+			float p1 = fract(p0 + 0.5);
+			vec3 st = mix(strands(g, dir, p0 * 2.6), strands(g + vec2(1.7, 0.9), dir, p1 * 2.6), abs(1.0 - 2.0 * p0));
+			float s = clamp((st.x - 0.5) * 2.1 + 0.5, 0.0, 1.0);
+			float fine = clamp((st.y - 0.5) * 2.0 + 0.5, 0.0, 1.0);
+			float stones = smoothstep(0.4, 0.72, texture(noise, g / 5.0 + vec2(0.3, 0.7)).b);
+			vec3 low = bed_c * vec3(0.66, 0.68, 0.62) * mix(1.12, 0.62, stones);
+			vec3 mid = vec3(0.105, 0.18, 0.18);
+			vec3 rc = mix(low, mid, smoothstep(0.15, 1.5, d)) * (0.78 + 0.44 * s);
+			rc = mix(rc, mid * 0.72, 0.6 * smoothstep(1.6, 3.4, d));      // the hole a fall digs
+			rc += foam_col * 0.09 * smoothstep(0.7, 0.95, s);
+			rc = mix(rc, vec3(0.25, 0.345, 0.335), 0.75 * churn);         // (green and cloudy with air)
+			float froth = churn * (0.12 + 0.55 * s + 0.35 * fine);
+			rc = mix(rc, vec3(0.66, 0.71, 0.69), 0.8 * smoothstep(0.98 - froth, 1.3 - froth, st.z));
+			c = mix(c, rc, rv);
+			strength *= 1.0 - 0.72 * rv;
+		}
 		c = mix(c, foam_col, clamp(line * 0.85 + roll * 0.7, 0.0, 1.0) * strength);
 	}
 	COLOR = vec4(c, 1.0);

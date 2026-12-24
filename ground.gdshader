@@ -35,6 +35,8 @@ uniform float edge_width = 0.7;
 uniform float shore_calm = 0.0;      // T93: 1 = a clean shore: the water line is decided by a lookup that hardly wanders, so no sand
                                      // islands in the water and no pools in the sand; land borders still warp as before
 uniform float shore_warp = 0.2;      // tiles the clean shoreline may wander (slightly ragged)
+uniform sampler2D river : filter_linear, repeat_disable;      // T192: as water.gdshader's; G: a river's banks wander further
+uniform float river_on = 0.0;
 uniform float wall_shadow = 0.5;     // darkening where the ground meets a wall/cliff (no ground)
 // T96: the shore field (world.gd build_shore; R: tiles from the water line, -4..+10) and which grounds are a beach
 // ("splat" "beach"): on a beach a wet band above the water line, darker and glossier, and the swash running up it
@@ -112,6 +114,7 @@ void fragment() {
 		vec2 uv_c = uv_s;
 		if (shore_calm > 0.0) {
 			vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
+			if (river_on > 0.5) off_s += (texture(noise, g / 37.0 + vec2(0.21, 0.67)).rg - 0.5) * 1.5 * texture(river, uv_s).g;
 			uv_c = (g + off_s + 0.5) / map_size;
 			vec4 ca = texture(weights0, uv_c);
 			vec4 cb = texture(weights1, uv_c);

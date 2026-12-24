@@ -1,6 +1,8 @@
 ---
 paths:
   - "tools/render_rocks.py"
+  - "tools/falls.py"
+  - "falls.gdshader"
   - "tools/town.py"
   - "tools/tests/rocks.gd"
 ---
@@ -141,3 +143,20 @@ here, not to CLAUDE.md.
   close, a see-through net once smoothed). The kit wears `whole_scan_*` (`welded`: joined, then decimated), smoothed a little (`calm`);
   the dungeons' walls keep the old `scan_*`, so their pictures don't change. A free end's fall is stacked stone down to the ledge
   below it, never one stone at the top; an end's shadow is kept beyond the end.
+
+## Falls, rapids and the rivers' rocks (T192, `tools/falls.py`)
+
+- Pieces (`--t192`): `tall_fall_x5` (5.32 m, water 3 tiles wide), `tall_fall_x3` (a beck's), `rapids_x5` (2.66 m, four ledges running out three
+  tiles), `rapids_end_x5` (its right end free), each two looks or one; `stream_a`, `stream_b`, `riffle_x3` (rocks in the water, white and a wake
+  round each) and `bank_a`, `bank_b` (the same stone on the banks; `bank_b` is cobbles he walks over: `o` cells, sorted under his feet).
+- A fall is a cliff piece with a slot (`slope_of`, `FALLS`: ledges, `poke` stones through the sheet); `run_down` lets water fall over the finished
+  rock column by column, so it breaks where the rock is. z 0 is the neighbours' foot, the pool `CUT` below it.
+- `rockflow_<id>_<n>.png` (a quarter size, lossless `.import` kept by `.gitignore`): R how much water, G the seconds to get there / 8, B metres across / 8;
+  `falls.gdshader` slides noise along G. `world.gd` `flow_on` puts it on any piece that has one: T180's weir and launder can use it as it is.
+- They keep every colour (no 256-colour quantize: it made speckle of the froth). Wet rock's roughness stays over 0.42 and samples are clamped at 2 (sun
+  glints were white dots). Only the round scan (`boulder` in its name) goes in water: slabs look dropped there (the art lead, the Surveyor).
+- Sorting (`place_rocks`, `sort_spill`): a fall sorts by the bench, not by its stones in the pool, and at its own left join level with its columns
+  past it, or its neighbour's sheet cuts the water in a straight line.
+- Cost: the loose stones are one sprite each and the cobbles lie in `laid_root`, binned by picture (`lay_stone`): in columns they took river views to 420
+  draw calls, where `perf_render.gd` has no spot. Worst river view now 299 (206:99); most loaded at one place 1.4 MB (the mill, 227:45), all of them 2.8.
+- Time: a fall ~10 min at 32 samples with three side by side, a draft (`RENDER_DRAFT=1`) ~1-2; a stone seconds.

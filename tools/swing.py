@@ -63,6 +63,9 @@ ELBOW = 45                  # degrees the off arm is bent past the clip's, which
 STEP = 0.36                 # m the front (left) foot goes forward
 FLAT = 0.8                  # of the blade's width, what the camera sees at least, but for
 EASE = {0: 0.1, 1: 0.6, 13: 0.85, 14: 0.65, 15: 0.45, 16: 0.25, 17: 0.1, 18: 0.0}      # the frames that meet his stand (the share of the turn it takes)
+# When he faces straight away from the camera his back hides a short blade as it hits: there his sword arm goes on round to
+# his left, and is held up by (degrees each).
+AWAY = {5: (36, 10), 6: (47, 32), 7: (52, 50), 8: (50, 49), 9: (45, 39), 10: (36, 25), 11: (25, 14), 12: (14, 6), 13: (5, 1)}
 GLINT = {3: 0.12, 4: 0.28, 5: 0.45, 6: 0.33, 7: 0.18}      # how hard it shines, by frame: a light of its own that only throws off its flat
 
 
@@ -226,9 +229,19 @@ class Swing:
         pb["ball_" + side].matrix = toe
         bpy.context.view_layer.update()
 
+    def _put(self, i):
+        """The hero in frame i, as this facing has it (AWAY)."""
+        self._set(*self.poses[i])
+        ahead = (self.rig.matrix_world.to_3x3() @ self.ahead).normalized()
+        if i in AWAY and ahead.dot(-Vector((self._eye().x, self._eye().y, 0)).normalized()) > 0.99:
+            upper = self.rig.pose.bones["upperarm_r"]
+            arm = self.rig.pose.bones["hand_r"].matrix.translation - upper.matrix.translation
+            self._spin(upper, Matrix.Rotation(math.radians(AWAY[i][0]), 3, "Z") @
+                       Matrix.Rotation(math.radians(AWAY[i][1]), 3, arm.cross(Vector((0, 0, 1))).normalized()))
+
     def pose(self, i, new_turn=False):
         """Puts the hero in frame i; `new_turn` when he has been turned another way since the last."""
-        self._set(*self.poses[i])
+        self._put(i)
         if self.blade:
             self._roll(i, new_turn or i == 0)
 
@@ -262,8 +275,8 @@ class Swing:
         two sides, so there are two ways each time: those that together turn it least, in his own grip as he starts and ends."""
         eye = self._eye()
         ways = []
-        for i, p in enumerate(self.poses):
-            self._set(*p)
+        for i in range(len(self.poses)):
+            self._put(i)
             _, way, flat = self.along()
             want = eye - way * eye.dot(way)
             if want.length < 0.05:      # it points at the camera: there is no flat to show
@@ -282,7 +295,7 @@ class Swing:
         """Turns the blade so, and shines on its flat (GLINT)."""
         if fresh:
             self.rolls = self._rolls()
-            self._set(*self.poses[i])
+            self._put(i)
         self.turned = self.rolls[i]
         for o, m in self.blade:
             o.matrix_basis = m

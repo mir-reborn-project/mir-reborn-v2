@@ -115,7 +115,8 @@ here, not to CLAUDE.md.
   his stand, how far the hips and chest turn and bow, the sword arm's lift, the hips' way and sink, the front foot's step, the back heel), the legs by two-bone
   IK so the feet stand. The blade is turned in the fist until the camera sees its flat (`_rolls`; all 19 frames chosen together, or it flips) and shines through the cut
   (`GLINT`). Look first: `python3 tools/swing.py out.png 90,270 sabre m` (40 s a direction), `--measure` for the px of blade the camera sees. Facing right, a cut that goes as
-  much to his left as down stands still on the screen: it must go DOWN after the blow. All 32 sets: `ONLY=Attack`, one set a process, two side by side, ~50 minutes.
+  much to his left as down stands still on the screen: it must go DOWN after the blow. Facing straight away
+  his back hides a short blade, so there alone the sword arm goes on round to his left (`AWAY`): look at 000 with `rusty`, the shortest and every new hero's. All 32 sets: `ONLY=Attack`, one set a process, two side by side, ~50 minutes.
 - **A clip drawn anew must match the sheets the set already has**: run `tools/hero_match.py` first (its docstring). The heroes' sheets were drawn by two rules for the
   pack's parts: six of the Sellsword's looks from the newer export (`"newer"`), the rest from Legacy with their missing maps near black. Drawn one way, a hero changes colour at each blow.
 - A clip may have a frame size of its own (`meta.json` `"clips"`: the swing 256 px, the others 128); `Swing.window()` renders only the part of the frame he fills: 2.5 times faster, the same pixels.

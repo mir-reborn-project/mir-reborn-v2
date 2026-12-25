@@ -2919,6 +2919,15 @@ func build_shore(water: int) -> ImageTexture:
 			for x in range(maxi(r.position.x, 0), mini(r.end.x, w)):
 				if shore_wet[y * w + x] == 1:
 					data[(y * w + x) * 4] = 255
+	# T180: a reach dug deeper than its width says (the map's "deeps"), its bed dark from a tile out
+	for s: Array in game.map_def.get("deeps", []):
+		var r: Rect2i = (s[0] as Rect2i).intersection(Rect2i(0, 0, w, h))
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var i := y * w + x
+				if shore_wet[i] == 1:
+					var more: float = float(s[1]) * clampf(mini(y - r.position.y, r.end.y - 1 - y) / 3.0, 0.0, 1.0) * clampf(shore_dist[i] * 0.5 - 0.5, 0.2, 1.0)
+					data[i * 4] = mini(255, data[i * 4] + int(more / span * 255.0))
 	find_fresh(visited)
 	if not shore_fresh.is_empty():
 		for i in n:

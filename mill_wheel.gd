@@ -27,7 +27,8 @@ static func build(game, g: Dictionary) -> Sprite2D:
 	# where the picture's anchor, the house's middle, lies on the screen: as add_building has it
 	var r: Rect2i = g["rect"]
 	var mid := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
-	var lift: float = game.world.piece_lift(r)
+	var up_m = game.world.piece_lift(r)      # null on a map without heights (the kit's gym)
+	var lift: float = 0.0 if up_m == null else up_m
 	var at := Vector2((mid.x - mid.y) * 0.5 * game.TILE_W, (mid.x + mid.y) * 0.5 * game.TILE_H - lift)
 	# just behind a hero before the house's corner; the house's columns under it sort before it
 	var front: float = game.grid_to_screen(Vector2(r.end) - Vector2(1, 0)).y - 2.0

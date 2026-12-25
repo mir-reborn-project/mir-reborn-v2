@@ -792,10 +792,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_mill.png": {
-  "date": "2026-12-19",
-  "hash": "ee07d47b858c",
-  "note": "T116: art lead REVISE on draft 1 (fixed in draft 2, no second review); owner on draft 2: \"Redder clay\", \"Move the wheel towards the front corner of the same wall, out of the shadow\"; on draft 3: \"Yes, render the full set\"",
-  "verdict": "HELD"
+  "date": "2026-12-25",
+  "hash": "676795be9983",
+  "note": "T180: art lead PASS on draft 2 (REVISE on draft 1); owner: \"Looking good\", then \"Deepen the stream too\" and \"The new wall looks a little like sandbags\": the trough's capstones recut flat after the art lead's look",
+  "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_netmender.png": {
   "date": "2026-12-03",
@@ -1601,6 +1601,12 @@
   "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_launder.png": {
+  "date": "2026-12-25",
+  "hash": "e9e4bf3805d8",
+  "note": "T180: art lead PASS on draft 2 (REVISE on draft 1); owner: \"Looking good\", then \"Deepen the stream too\" and \"The new wall looks a little like sandbags\": the trough's capstones recut flat after the art lead's look",
+  "verdict": "PASS"
+ },
  "tiles/saltmere/rock_lid_a.png": {
   "date": "2026-12-23",
   "hash": "d02ac6ef4a77",
@@ -2160,10 +2166,10 @@
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_weir.png": {
-  "date": "2026-12-19",
-  "hash": "1fa455360ffb",
-  "note": "T116: art lead REVISE on draft 1 (fixed in draft 2, no second review); owner on draft 2: \"Redder clay\", \"Move the wheel towards the front corner of the same wall, out of the shadow\"; on draft 3: \"Yes, render the full set\"",
-  "verdict": "HELD"
+  "date": "2026-12-25",
+  "hash": "b254a90f0aad",
+  "note": "T180: art lead PASS on draft 2 (REVISE on draft 1); owner: \"Looking good\", then \"Deepen the stream too\" and \"The new wall looks a little like sandbags\": the trough's capstones recut flat after the art lead's look",
+  "verdict": "PASS"
  },
  "tiles/saltmere/rock_wide_in.png": {
   "date": "2026-12-23",

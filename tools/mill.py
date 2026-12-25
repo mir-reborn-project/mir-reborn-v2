@@ -29,6 +29,7 @@ LAUNDER_AT, LAUNDER_FOOT = (227, 41), [3, 10, "..#..#..#.##.#..#..#..#.##.##."] 
 BENTS = (44.2, 45.9, 47.6, 49.75)                                                    # its trestles' y
 FILL_ROT = (math.radians(50), 0.0, math.radians(65))         # the fill light: from the race's side (none of it on the sunny wall), no shadow
 FILL = 1.6
+SHADOW = 0.4                                       # the size the launder's shadow is kept at
 WEIR_AT, WEIR_LIP, WEIR_H, WEIR_LOW = (230, 47), 47.15, 1.05, -0.85     # its frame's tile, its lip's y, its fall; the stream below it
 
 
@@ -170,6 +171,58 @@ def masonry(RB, W, u0, u1, v0, v1, z0, z1, rng, batter=0.0):
     return out
 
 
+RACE = (5.3, 5.86, -3.55, 4.15)          # its outer wall: u0, u1, v0, v1 (m from the house's middle); the wheel's pier stands into it
+
+
+def race(RB, G):
+    """The race's stone trough (owner: "this section looks shallow, if it was in a stone trough"): a wall down its stream side and one
+    across its head, of the pier's rubble under worn capstones; the house's foot is its other side."""
+    M, rng = RB.TILE_M * math.sqrt(2), np.random.default_rng(1802)
+    W = lambda u, v, z: G(CENTRE[0] + u / M, CENTRE[1] + v / M, z)
+    u0, u1, v0, v1 = RACE
+    A, Vd = (W(1, 0, 0) - W(0, 0, 0)).normalized(), (W(0, 1, 0) - W(0, 0, 0)).normalized()
+    out = masonry(RB, W, u0, u1, v0, v1, -1.4, -0.2, rng, 0.03) + masonry(RB, W, 3.55, u1, v0 - 0.1, v0 + 0.42, -1.4, -0.1, rng, 0.02)
+    caps = [granite(RB, "racecap%d" % k, tuple(c * t for c in (1.0, 0.95, 0.86))) for k, t in enumerate((0.78, 0.98, 1.2, 1.42))]
+    for m in caps:
+        RB.weather(m, -0.4, 0.1, 0.8, 1.0, jitter=0.4)
+
+    def slab(along, mid, half, q, e, z):                        # sawn flat and square: with round worn arrises and moss they were sandbags (owner)
+        t0, t1 = rng.uniform(-0.008, 0.008, 2)
+        a, b = ((mid, q + 0.007), (mid, e - 0.007)) if along else ((q + 0.007, mid), (e - 0.007, mid))
+        out.append(RB.hewn("racecap", W(*a, z + t0), W(*b, z + t1), A if along else Vd, half - 0.004, 0.05, caps[int(rng.integers(4))], rng, chamf=0.009, jit=0.004,
+                           worn=0.002, real=1.6))
+    for along in (True, False):
+        q, end = (v0 + 0.42, v1 + 0.05) if along else (3.62, u1 + 0.05)
+        c, w_, top = ((u0 + u1) / 2, 0.33, -0.15) if along else (v0 + 0.16, 0.31, -0.05)
+        while q < end - 0.2:
+            e = min(end, q + rng.uniform(0.38, 1.25))
+            e = end if end - e < 0.3 else e
+            z, cut = top + rng.uniform(-0.018, 0.018), rng.uniform(-0.35, 0.35) * w_
+            r = rng.random()
+            if r < 0.45:                                       # one slab across the wall, or two of them, or one gone and the rubble bare
+                slab(along, c + rng.uniform(-0.02, 0.02), w_, q, e, z)
+            elif r < 0.9 or e == end:
+                slab(along, c + (cut - w_) / 2, (w_ + cut) / 2, q, e, z)
+                slab(along, c + (cut + w_) / 2, (w_ - cut) / 2, q, e, z + rng.uniform(-0.015, 0.015))
+            q = e
+    return out
+
+
+def race_water(RB, G):
+    """The trough's water: dark and deep between its walls, hardly moving, thinning out where it opens into the stream."""
+    import falls as FL
+    M, at = RB.TILE_M * math.sqrt(2), drawn(heights())
+    x0, x1 = CENTRE[0] + 3.6 / M, CENTRE[0] + (RACE[0] + 0.1) / M
+    X, Y = np.meshgrid(np.linspace(x0, x1, 30), np.linspace(47.4, 55.3, 130), indexing="ij")
+    P = np.array([[tuple(G(x, y, at(x, y) + 0.03)) for x, y in zip(*r)] for r in zip(X, Y)])
+    end = 54.55 + 0.25 * np.sin(X * 5.1) + 0.12 * np.sin(X * 13 + 1)
+    cov = 0.93 * FL.smooth((end + 0.35 - Y) / 1.1)
+    S_, L_ = (X - x0) * M, (Y - 47.4) * M
+    wt = 0.05 + 0.1 * FL.smooth((Y - 51.5) / 2)
+    return sheet("fallwater_race", P, wt, 0 * wt + 1.0, cov, (Y - 47.4) * 0.9, S_, np.stack([S_, L_], -1),
+                 FL.water_mat("fallwater_race", (0.010, 0.017, 0.015), (0.10, 0.13, 0.115), 2.2, 0.5), run=0.3)
+
+
 def wheel(RB, tex, seed=89):
     """The wheel about its axle: `turn(angle)` sets it, a dict of its objects: turning, rim (the near one), still (its pier)."""
     import bpy
@@ -177,7 +230,8 @@ def wheel(RB, tex, seed=89):
     rng, DEEP_ = np.random.default_rng(seed + 303), 0.36                       # (the buckets' depth, m)
     M = RB.TILE_M * math.sqrt(2)
     W = lambda u, v, z: RB.g2w(u / M, v / M, z)
-    wood, iron = wet_wood(RB, "wheel", tex), RB.aged_metal("wheel_iron", (0.07, 0.055, 0.045), (0.15, 0.085, 0.045), 0.68, 0.5)
+    wood, pale = wet_wood(RB, "wheel", tex, 0.5, (4.6, 3.9, 3.2)), wet_wood(RB, "wheel_rim", tex, 0.35, (6.6, 5.8, 4.9))      # (its rims and boards worn silver)
+    iron = RB.aged_metal("wheel_iron", (0.07, 0.055, 0.045), (0.15, 0.085, 0.045), 0.68, 0.5)
     hw = HALF_U * M
     A, Vd, Z = (W(1, 0, 0) - W(0, 0, 0)).normalized(), (W(0, 1, 0) - W(0, 0, 0)).normalized(), Vector((0, 0, 1))
     uc = hw + 0.22 + WHEEL_W / 2
@@ -191,7 +245,7 @@ def wheel(RB, tex, seed=89):
             a0, a1 = (k - 0.03) / 2 * S, (k + 1.03) / 2 * S
             am, r = (a0 + a1) / 2, WHEEL_R - DEEP_ / 2
             for b0, b1 in ((a0, am), (am, a1)):                               # (each in two, to follow the round)
-                new.append(RB.hewn("felloe", at(us, r, b0 - 0.012), at(us, r, b1 + 0.012), A, 0.045, DEEP_ / 2 + 0.01, wood, rng, chamf=0.018, jit=0.007,
+                new.append(RB.hewn("felloe", at(us, r, b0 - 0.012), at(us, r, b1 + 0.012), A, 0.045, DEEP_ / 2 + 0.01, pale, rng, chamf=0.018, jit=0.007,
                                    worn=0.004, real=1.2))
             new.append(RB.hewn("strap", at(us + side * 0.047, r - 0.15, a0 + 0.02), at(us + side * 0.047, r + 0.15, a0 + 0.02), Vd, 0.05, 0.008, iron,
                                rng, chamf=0.003, jit=0.001, worn=0.002))
@@ -208,7 +262,7 @@ def wheel(RB, tex, seed=89):
         a, worn = (k + 0.4) / 3 * S, (0.0, 0.05, 0.015)[k]
         p, q = at(uc, WHEEL_R - DEEP_ + 0.01, a), at(uc, WHEEL_R - 0.01 - worn, a + 0.15)
         c_, e_, h_ = (p + q) / 2, (q - p).normalized(), A * (WHEEL_W / 2 - 0.1)
-        one.append(RB.hewn("bucket", c_ - h_, c_ + h_, e_, (q - p).length / 2, 0.018, wood, rng, chamf=0.007, jit=0.008, worn=0.004, real=1.2))
+        one.append(RB.hewn("bucket", c_ - h_, c_ + h_, e_, (q - p).length / 2, 0.018, pale, rng, chamf=0.007, jit=0.008, worn=0.004, real=1.2))
         am, rs = a + S / 6, WHEEL_R - DEEP_ - 0.005
         tv = (at(uc, rs, am + 0.05) - at(uc, rs, am - 0.05)).normalized()
         one.append(RB.hewn("sole", at(uc, rs, am) - h_, at(uc, rs, am) + h_, tv, rs * math.tau / 48 + 0.004, 0.016, wood, rng, chamf=0.005, jit=0.004,
@@ -263,11 +317,22 @@ def froth(RB, G, at, x0, x1, y0, y1, amount, t0, seed):
                    np.stack([0 * X + 0.52, 0 * X + 0.58, 0 * X + 0.575, al], -1).reshape(-1, 4), fl)
 
 
-def sheet(name, P, white, whole, cover, t, s, uv, mat):
-    """A sheet of falling water from arrays (across, along)."""
+def sheet(name, P, white, whole, cover, t, s, uv, mat, run=1.0):
+    """A sheet of falling water from arrays (across, along); run: how much its streaks show as they slide."""
     import falls as FL
-    fl = np.stack([np.clip(cover, 0, 1), np.clip(t / FL.FLOW_T, 0, 1), np.clip(s / FL.FLOW_U, 0, 1), np.ones_like(t)], -1).reshape(-1, 4)
+    fl = np.stack([np.clip(cover * run, 0, 1), np.clip(t / FL.FLOW_T, 0, 1), np.clip(s / FL.FLOW_U, 0, 1), np.ones_like(t)], -1).reshape(-1, 4)
     return FL.mesh(name, P.reshape(-1, 3), FL.grid(*t.shape), mat, uv.reshape(-1, 2), np.stack([white, whole, 0 * whole, cover], -1).reshape(-1, 4), fl)
+
+
+def strands(rng, S, F, wide, across=16, along=5):
+    """0-1 over a sheet: threads down it, each breaking where it likes (value noise long down the fall; two sines made a checkerboard)."""
+    def noise(n, m):
+        g = rng.random((n + 3, m + 3))
+        x, y = (S / wide + 0.5) * n, F * m
+        i, j = np.clip(x.astype(int), 0, n), np.clip(y.astype(int), 0, m)
+        u, v = (lambda t: t * t * (3 - 2 * t))(np.clip(x - i, 0, 1)), (lambda t: t * t * (3 - 2 * t))(np.clip(y - j, 0, 1))
+        return (g[i, j] * (1 - u) + g[i + 1, j] * u) * (1 - v) + (g[i, j + 1] * (1 - u) + g[i + 1, j + 1] * u) * v
+    return 0.62 * noise(across, along) + 0.38 * noise(across * 2 + 3, along * 2 - 1)
 
 
 def run_off(RB, wh, at):
@@ -292,22 +357,19 @@ def run_off(RB, wh, at):
         arc = np.cumsum(np.concatenate([np.zeros((22, 1)), np.hypot(np.diff(fwd * M, axis=1), np.diff(4.9 * tf * tf, axis=1))], 1), 1)
         obs.append(sheet("fallwater_spill%d" % q, P, wt, 1 - 0.7 * FL.smooth((wt - 0.2) / 0.6), cov, T + 5.4, S + 0.5, np.stack([S + 3 * q, arc], -1),
                          FL.water_mat("fallwater_spill%d" % q, FL.DEEP, FL.PALE, 8.0, 1.2)))
-    S, B = np.meshgrid(np.linspace(-WHEEL_W / 2 + 0.1, WHEEL_W / 2 - 0.1, 26), np.linspace(math.radians(84), math.radians(-52), 70), indexing="ij")
+    S, B = np.meshgrid(np.linspace(-WHEEL_W / 2 + 0.1, WHEEL_W / 2 - 0.1, 60), np.linspace(math.radians(88), math.radians(-52), 160), indexing="ij")
     f = (B[0, 0] - B) / (B[0, 0] - B[0, -1])                    # the full buckets going down toward the yard, slopping over
     P = np.array([[tuple(W(uc + s, WHEEL_V + (WHEEL_R + 0.015) * math.cos(a_), WHEEL_Z + (WHEEL_R + 0.015) * math.sin(a_))) for s, a_ in zip(*r)] for r in zip(S, B)])
-    wob = 0.5 + 0.5 * np.sin(S * 13 + 3 * np.sin(f * 9)) * np.sin(f * 40 + S * 5)
-    cov = FL.smooth((wob - 0.35) / 0.4) * (0.25 + 0.6 * np.exp(-(f / 0.16) ** 2) + 0.35 * f) * FL.smooth((WHEEL_W / 2 - 0.1 - abs(S)) / 0.08) * FL.smooth((1 - f) / 0.08)
-    obs.append(sheet("fallwater_slop", P, 0.55 + 0 * f, 0.45 + 0 * f, cov, 5.7 + f * 1.6, S + 0.5, np.stack([S + 9, f * 5], -1), FL.water_mat("fallwater_slop", FL.DEEP, FL.PALE, 10.0, 0.9)))
+    cov = FL.smooth((strands(rng, S, f, WHEEL_W) - 0.56 + 0.32 * np.exp(-(f / 0.3) ** 2)) / 0.24) * (0.62 + 0.38 * np.exp(-(f / 0.3) ** 2)) * FL.smooth((WHEEL_W / 2 - 0.1 - abs(S)) / 0.08) * FL.smooth((1 - f) / 0.08)
+    obs.append(sheet("fallwater_slop", P, 0.72 + 0 * f, 0.3 + 0 * f, np.clip(cov, 0, 1), 5.7 + f * 1.6, S + 0.5, np.stack([S + 9, f * 5], -1), FL.water_mat("fallwater_slop", FL.DEEP, FL.PALE, 10.0, 0.9)))
     for i, (deg, much) in enumerate(((-22, 0.45), (-38, 0.85), (-54, 1.0), (-70, 1.0), (-86, 0.7))):      # and emptying as they turn under
         th = math.radians(deg)
         v, z0 = WHEEL_V + (WHEEL_R - 0.02) * math.cos(th), WHEEL_Z + (WHEEL_R - 0.02) * math.sin(th)
         fall = math.sqrt(max(0.05, z0 - low) / 4.9)
-        S, T = np.meshgrid(np.linspace(-WHEEL_W / 2 + 0.07, WHEEL_W / 2 - 0.05, 40), np.linspace(0, fall, 34), indexing="ij")
-        ph = rng.uniform(0, 6.3, 3)
-        strand = 0.5 + 0.5 * np.sin(S * 23 + ph[0]) * np.sin(S * 9.5 + ph[1]) + 0.25 * np.sin(S * 47 + ph[2])
+        S, T = np.meshgrid(np.linspace(-WHEEL_W / 2 + 0.07, WHEEL_W / 2 - 0.05, 40), np.linspace(0, fall, 60), indexing="ij")
         P = np.array([[tuple(W(uc + s, v + 0.12 * t, z0 - 4.9 * t * t)) for s, t in zip(*r)] for r in zip(S, T)])
         f = T / fall
-        cov = np.clip(much * FL.smooth((strand - 0.25 - 0.2 * f) / 0.4), 0, 1) * FL.smooth(f / 0.04)
+        cov = np.clip(much * FL.smooth((strands(rng, S, f, WHEEL_W, 14, 2) - 0.36 - 0.12 * f) / 0.25), 0, 1) * FL.smooth(f / 0.04)
         arc = 4.9 * T * T
         obs.append(sheet("fallwater_off%d" % i, P, 0.45 + 0.3 * f, 0.62 - 0.35 * f, cov, T + 0.3 * i, S + 0.5, np.stack([S + 1.7 * i, arc], -1),
                          FL.water_mat("fallwater_off%d" % i, FL.DEEP, FL.PALE, 13.0, 1.1)))
@@ -375,7 +437,7 @@ def render_wheel(anchors, tmp):
     from PIL import Image
     cw, ch, ax, ay = 640, 760, 60, 330
     sc = RB.new_scene(cw, ch, ay, ax, 1.0)
-    fill_light(sc)
+    fill_light(sc, FILL * 1.5)
     wh = wheel(RB, "timber_dark")
     house_shade(RB)
     G = lambda x, y, z: RB.g2w(x - CENTRE[0], y - CENTRE[1], z)
@@ -410,6 +472,10 @@ def render_wheel(anchors, tmp):
             o.name = "wheelrim"
         else:
             unseen(o)
+    for o in race(RB, G):
+        o.data.materials.clear()
+        o.data.materials.append(hold)
+        o.name = "wheelrace"
     water = run_off(RB, wh, drawn(heights()))
     img = still(sc, tmp)
     box = even_box(img)
@@ -430,7 +496,7 @@ def render_launder(anchors, tmp):
     rng = np.random.default_rng(1801)
     w, d, mask = LAUNDER_FOOT
     c = (LAUNDER_AT[0] + (w - 1) / 2, LAUNDER_AT[1] + (d - 1) / 2)
-    cw, ch, ax, ay = 1040, 960, 440, 700
+    cw, ch, ax, ay = 1040, 1080, 440, 700
     sc = RB.new_scene(cw, ch, ay, ax, 1.0)
     fill_light(sc)
     G = lambda x, y, z: RB.g2w(x - c[0], y - c[1], z)
@@ -502,16 +568,21 @@ def render_launder(anchors, tmp):
     water = [sheet("fallwater", V, wt, 0 * wt + 1.0, FL.smooth((S + 0.3) / 0.35), S / 2.1, Q + 0.5, np.stack([Q, S], -1),
                    FL.water_mat("fallwater", FL.DEEP, FL.PALE, 5.0, 0.55))]
     for i, (s0, much, wide) in enumerate(((s_at(48.6), 0.7, 0.12), (cuts[4], 0.95, 0.2), (cuts[3] + 0.05, 0.55, 0.09))):     # it leaks at its joints, toward the camera
-        N_, T = np.meshgrid(np.linspace(-wide, wide, 14), np.linspace(0, 1, 40), indexing="ij")
+        N_, T = np.meshgrid(np.linspace(-wide, wide, 48), np.linspace(0, 1, 120), indexing="ij")
         x_, y_ = a + dv * s0 / M + nv * (half + 0.09) / M
         top_, bot = za + (zb - za) * s0 / L - 0.2, at(x_, y_) + 0.02
         Vl = np.array([[tuple(P(s0 + n_ * (1 - 0.25 * t_), half + 0.09 + 0.06 * t_)) for n_, t_ in zip(*r)] for r in zip(N_, T)])
         Vl[..., 2] = top_ - (top_ - bot) * T ** 2
-        strand = 0.5 + 0.5 * np.sin(N_ * 60 + i * 2) * np.sin(N_ * 23 + 1)
+        drop, cov = (top_ - bot) * T ** 2, 0 * T
+        for _ in range(int(9 * wide / 0.2) + 2):
+            c_, ln, w_ = rng.uniform(-wide, wide) * 0.85, rng.uniform(0.18, 0.95) * much, rng.uniform(0.012, 0.03)
+            cov = np.maximum(cov, FL.smooth((w_ * (1 - drop / ln) - abs(N_ - c_ - 0.02 * np.sin(drop * 9 + c_ * 40))) / 0.014))
         t_ = T * math.sqrt((top_ - bot) / 4.9)
-        water.append(sheet("fallwater_leak%d" % i, Vl, 0.5 + 0.2 * T, 0.5 - 0.25 * T, much * FL.smooth((strand - 0.3) / 0.35) * FL.smooth((wide - abs(N_)) / 0.05), t_, N_ + 0.5,
+        water.append(sheet("fallwater_leak%d" % i, Vl, 0.5 + 0.2 * T, 0.5 - 0.25 * T, 0.85 * cov, t_, N_ + 0.5,
                            np.stack([N_ + i, 4.9 * t_ * t_], -1), FL.water_mat("fallwater_leak%d" % i, FL.DEEP, FL.PALE, 14.0, 1.1)))
-    terrain(G, 225.5, 233.5, 43.6, 55.5, 0.01, sub=6)
+    race(RB, G)
+    water.append(race_water(RB, G))
+    terrain(G, 225.5, 233.5, 43.6, 57.5, 0.01, sub=6)
     if os.environ.get("RENDER_GREY"):
         grey(water)
     finish_piece("launder", sc, tmp, anchors, water, (ax, ay), LAUNDER_FOOT + [0, 0], 0.2)
@@ -520,16 +591,19 @@ def render_launder(anchors, tmp):
 def finish_piece(pid, sc, tmp, anchors, water, at, foot, ground_z):
     import falls as FL
     import render_buildings as RB
+    from PIL import Image
     sc.cycles.sample_clamp_direct = sc.cycles.sample_clamp_indirect = 2.0
     img, shadow = RB.props3d.render_passes(sc, tmp, 32, ao_floor=0.1, ground_z=ground_z, model_z=-0.86)
     box = even_box(img)
     sharp(img.crop(box), 50).save(os.path.join(OUT, "rock_%s_0.png" % pid), optimize=True)
-    write_flow(FL.quartered(FL.flow_pass(sc, tmp, water, box)), pid)
+    fl = FL.quartered(FL.flow_pass(sc, tmp, water, box))
+    write_flow(fl.resize((fl.width * 2 // 3, fl.height * 2 // 3), Image.BILINEAR), pid)      # (a sixth: it is lossless, four times a picture's memory)
     ys, xs = np.nonzero(shadow > 0)
     x0, y0 = max(0, xs.min() - 1), max(0, ys.min() - 1)
-    RB.props3d.shadow_image(shadow[y0:ys.max() + 2, x0:xs.max() + 2]).save(os.path.join(OUT, "rockshadow_%s_0.png" % pid), optimize=True)
+    sh = RB.props3d.shadow_image(shadow[y0:ys.max() + 2, x0:xs.max() + 2])      # (small: it is soft, and 0.4 MB whole)
+    sh.resize((round(sh.width * SHADOW), round(sh.height * SHADOW)), 4).save(os.path.join(OUT, "rockshadow_%s_0.png" % pid), optimize=True)
     anchors["saltmere/rock_%s_0" % pid] = [at[0] - box[0], at[1] - box[1], 1.0]
-    anchors["saltmere/rockshadow_%s_0" % pid] = [int(at[0] - x0), int(at[1] - y0), 1.0]
+    anchors["saltmere/rockshadow_%s_0" % pid] = [float(at[0] - x0) * SHADOW, float(at[1] - y0) * SHADOW, SHADOW]
     anchors["saltmere/rockfoot_" + pid] = foot
     print(pid, img.crop(box).size, flush=True)
 
@@ -554,15 +628,15 @@ def at_house(RB, hw, hd, foot_tex, iron, lamp):
         F = [(i * 9 + j, (i + 1) * 9 + j, (i + 1) * 9 + j + 1, i * 9 + j + 1) for i in range(n) for j in range(8)]
         o = RB.mesh_from("millfoot", V, F, st, lambda q, k=k, n=n, L_=math.dist(p0, p1): (((q // 9) / n * L_ + k) / span, (low + (0.06 - low) * (q % 9) / 8) / span))
         k += math.dist(p0, p1)
-    dressed = granite(RB, "quoin", (1.0, 0.9, 0.78))      # its corner by the wheel in big worn blocks, from the race
-    RB.weather(dressed, -0.85, 0.7, 0.42, 1.0, jitter=0.35)                    # to the upper floor (owner: "Bottom corner by wheel out of stone")
+    dressed = granite(RB, "quoin", (1.75, 1.6, 1.4))      # its corner by the wheel in big worn blocks, from the race
+    RB.weather(dressed, -0.85, 0.35, 0.6, 1.0, jitter=0.35)                    # to the upper floor (owner: "Bottom corner by wheel out of stone")
     RB.moss(dressed)
     Vd, z, i = W(0, 1, 0) - W(0, 0, 0), -1.15, 0
-    while z < 2.32:
-        h = rng.uniform(0.27, 0.36)
-        lu, lv = ((0.78, 0.42), (0.44, 0.74))[i % 2]
-        lu, lv, pu, pv = lu * rng.uniform(0.88, 1.12), lv * rng.uniform(0.88, 1.12), rng.uniform(0.085, 0.12), rng.uniform(0.085, 0.12)
-        RB.hewn("quoin", W(hw - lu, hd + pv - lv / 2, z + h / 2), W(hw + pu, hd + pv - lv / 2, z + h / 2), Vd, lv / 2, h / 2 - 0.008, dressed, rng, chamf=0.03,
+    while z < 2.2:
+        h = min(rng.uniform(0.4, 0.5), 2.36 - z)
+        lu, lv = ((1.3 if z < 0.7 else 0.92, 0.5), (0.5, 1.15))[i % 2]
+        lu, lv, pu, pv = lu * rng.uniform(0.88, 1.12), lv * rng.uniform(0.88, 1.12), rng.uniform(0.1, 0.15), rng.uniform(0.1, 0.15)
+        RB.hewn("quoin", W(hw - lu, hd + pv - lv / 2, z + h / 2), W(hw + pu, hd + pv - lv / 2, z + h / 2), Vd, lv / 2, h / 2 - 0.012, dressed, rng, chamf=0.04,
                 jit=0.014, worn=0.02, real=1.6)
         z, i = z + h, i + 1
     u, v, z = hw - 0.24, hd + 0.62, 2.72                                        # the lantern's arm, out of the corner toward the yard
@@ -602,12 +676,15 @@ def build_weir(RR, seed, dims):
     t, n = t / np.linalg.norm(t), n / np.linalg.norm(n)
     k = lambda: [rng.uniform(0.8, 1.15) * c for c in (1.0, 0.98, 0.94)] + [0.0]
 
-    def course(s0, s1, a0, a1, z0, z1, ln, wob, along=t, out=n, org=o, chamf=0.05):
+    def course(s0, s1, a0, a1, z0, z1, ln, wob, along=t, out=n, org=o, chamf=0.05, loose=0.03, gap=0.0):
         s = s0
         while s < s1 - 0.12:
             e = min(s1, s + rng.uniform(*ln))
             e = s1 if s1 - e < 0.25 else e
-            f = up * 1.0 + along * rng.uniform(-0.03, 0.03) + out * rng.uniform(-0.03, 0.03)
+            f = up * 1.0 + along * rng.uniform(-loose, loose) + out * rng.uniform(-loose, loose)
+            if rng.random() < gap:
+                s = e
+                continue
             RR.block(parts, rng, "weirstone", org, along, out, f / np.linalg.norm(f), s, e - rng.uniform(0.012, 0.035), a0 + rng.uniform(-wob, wob), a1 + rng.uniform(-wob, wob),
                      z0, z1 + rng.uniform(-wob, wob) * 0.8, k(), mat="box", cls="body", chamf=chamf, chip=0.06, rough=0.014, bulge={0: 0.02, 1: 0.03}, ends=0.03, step=0.08, chips_m=3.5)
             s = e
@@ -621,7 +698,9 @@ def build_weir(RR, seed, dims):
         a0, a1 = (inner - th, inner) if side == 0 else (inner, inner + th)
         org, wide = o, t
         for z0, z1, s0, s1 in ((-0.3, 0.2, -1.5, 1.75), (0.2, 0.56, -1.5, 1.3), (0.56, 0.9, -1.5, 0.62), (0.9, H + (0.17 if side == 0 else 0.1), -1.5, -0.02)):
-            course(s0, s1 + rng.uniform(-0.12, 0.12), a0, a1, z0, z1, (0.45, 0.9), 0.025, along=n, out=wide, org=org)
+            top = z0 > 0.4
+            course(s0 + rng.uniform(-0.2, 0.2), s1 + rng.uniform(-0.2, 0.2), a0, a1, z0, z1, (0.24, 1.3) if top else (0.45, 0.9), 0.085 if top else 0.03, along=n, out=wide,
+                   org=org, chamf=0.08 if top else 0.05, loose=0.13 if top else 0.03, gap=0.22 if z0 > 0.8 else 0.0)
     names = [q for q in sorted(dims) if "boulder" in q] or sorted(dims)
 
     def put(s, out, hgt, z, sunk, rmax=0.42):
@@ -634,6 +713,8 @@ def build_weir(RR, seed, dims):
         put((q + rng.uniform(0.1, 0.9)) / 6 * W_, rng.uniform(0.95, 1.55), rng.uniform(0.24, 0.5), 0.0, rng.uniform(0.35, 0.5))
     for s, out, hgt, z in ((-0.25, 1.95, 0.6, 0.05), (0.1, 1.6, 0.42, 0.0), (W_ + 0.15, 1.95, 0.55, 0.05), (W_ - 0.1, 1.5, 0.4, 0.0), (-0.62, 0.9, 0.5, 0.5), (W_ + 0.72, 0.6, 0.45, 0.6)):
         put(s, out, hgt, z, 0.35)                                                    # at the wings' feet, and lodged behind them
+    for s, out, hgt, z in ((-0.3, -1.1, 0.5, 0.95), (-0.42, -0.35, 0.34, 1.0), (-0.3, 0.45, 0.46, 0.75), (W_ + 0.3, -0.75, 0.52, 0.9), (W_ + 0.36, 0.3, 0.4, 0.8), (W_ + 0.3, 1.0, 0.42, 0.45)):
+        put(s, out, hgt, z, 0.3, 0.36)                                               # and on top of them, where a block has gone
     parts.fall_bounds = np.array([at(np.array(x), np.array(y), np.array(z), RR.TILE_M) for x in (-1.6, 3.6) for y in (-1.6, 3.6) for z in (0.0, 1.6)])
     return parts
 

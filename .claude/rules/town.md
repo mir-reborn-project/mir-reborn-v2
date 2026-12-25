@@ -149,6 +149,8 @@ here, not to CLAUDE.md.
     `stand_launder` sorts its columns on the ground under the trough, never behind the cliff's foot. Nobody walks under it.
   - The weir is `render_rocks.py` `weir` (`mill.build_weir`: a sill, a step, an apron of scans), its water `falls.py`'s over the finished stone (`froth`, `calm`,
     `deep` in its spec). `calm`: on a slow level the shader magnifies the noise's compression into blocks, so it hardly runs there.
+  - The race is a stone trough (owner: it looked shallow): `race` a rubble wall under flat sawn slabs (round mossy caps read as sandbags), `race_water` its own dark sheet, both
+    in the launder's picture. The stream's depth is the map's `"deeps"` (`maps.gd`, `build_shore`): water is coloured by its distance to land, so a narrow reach shows its bed.
   - The house: `at_house` carries its rubble down to the water, sets the corner by the wheel in big stones (owner) and hangs `lantern2_kit_mill` there (in
     `game.lamps`, not `door_lamps`). `fill` in its preset is `mill.fill_light`, from the race's side only. `render_passes(model_z=)`: with the bounce plane at the
     yard's height everything below it rendered black.

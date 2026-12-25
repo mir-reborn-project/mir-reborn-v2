@@ -23,14 +23,14 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then cross the two
-  new bridges on the web build: the stone arch in the meadows (tile 167, 159) and the timber trestle on the coast road (178, 228). All eleven
-  small bridges are three tiles wide, for your carts: wide enough? The cart tracks you asked about are a Parking lot line for Gate 18, with a
-  proposal. T174's cliffs still wait for your verdict (`plan/cards/T174.md`, its end).
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk to the
+  mill on the web build (its yard is tile 224, 57), by day and by night: the wheel turning, the weir, the race in its stone trough and the
+  deeper stream. Say if the wheel's pace is right (it turns at half speed at night). T174's cliffs still wait for your verdict
+  (`plan/cards/T174.md`, its end), and so do T179's two bridges (167, 159 and 178, 228: are three tiles wide enough for your carts?).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T180 The mill's water (a real waterfall and weir at the mill, its launder fed by the stream, and the wheel turning). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T194 The mill's house after the owner's photograph (the mill's house in weathered boards on a stone foot, under shingles). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -243,7 +243,7 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 - [x] **T177** Rivers with banks
 - [x] **T178** Two small bridges: stone slabs and split logs
 - [x] **T179** The packhorse arch and the trestle
-- [ ] **T180** The mill's water
+- [x] **T180** The mill's water
 - [ ] **T194** The mill's house after the owner's photograph
 
 ### Beside them (side cards, Gate 17)

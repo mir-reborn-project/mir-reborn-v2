@@ -242,37 +242,33 @@ def race_foot(RB, G):
         v += rng.uniform(0.6, 1.25)
     for _ in range(9):
         spots.append((u1 + rng.uniform(-0.02, 0.32), rng.uniform(v1 - 1.1, v1 + 0.1), rng.uniform(0.16, 0.42)))
-    for u, w, s in ((u0 + 0.12, v1 + 0.16, 0.34), (u0 + 0.42, v1 + 0.2, 0.5), (u1 + 0.1, v1 + 0.12, 0.44), (u0 + 0.22, v1 + 0.42, 0.22), (u1 + 0.32, v1 + 0.3, 0.26)):
+    for u, w, s in ((u0 + 0.22, v1 + 0.14, 0.34), (u0 + 0.42, v1 + 0.2, 0.5), (u1 + 0.1, v1 + 0.12, 0.44), (u0 + 0.36, v1 + 0.42, 0.22), (u1 + 0.32, v1 + 0.3, 0.26)):
         spots.append((u, w, s))
     foot_stones(RB, G, spots, rng)
 
 
-def foot_stones(RB, G, spots, rng, dark=1.0):
-    """River stone lying on the drawn ground, a little sunk: (u, v, its length), m from the house's middle."""
-    M, at, root = RB.TILE_M * math.sqrt(2), drawn(heights()), RB.props3d.prop_root("foot_stones", 0)
+def foot_stones(RB, G, spots, rng):
+    """River stone lying on the drawn ground, sunk a third or so: (u, v, its breadth), m from the house's middle. The rock kit's own scans, in
+    its light, grain and moss (render_rocks.py's library), as the stream's: render_props3d.py's came out black discs or pale cut-outs."""
+    import bpy
+    import render_rocks as RR
+    from mathutils import Matrix
+    M, at = RB.TILE_M * math.sqrt(2), drawn(heights())
+    with bpy.data.libraries.load(RR.lib_path("land")[0], link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("scan_")]
+    lib = sorted(dst.objects, key=lambda o: o.name)
     for u, v, s in spots:
+        o = lib[int(rng.integers(len(lib)))]
         x, y = CENTRE[0] + u / M, CENTRE[1] + v / M
-        p = G(x, y, at(x, y))
-        RB.props3d.scan(("boulder_01", "rock_07")[int(rng.integers(2))], (s, s * rng.uniform(0.7, 1.05), s * rng.uniform(0.55, 0.85)), tuple(p), root,
-                        float(rng.uniform(0, 360)), (float(rng.uniform(-12, 12)), float(rng.uniform(-12, 12))), sink=s * float(rng.uniform(0.15, 0.3)))
-    river_stone([o for o in root.children_recursive if o.type == "MESH"], dark)
-
-
-def river_stone(objs, dark):
-    """The scans' photographs (pink and pale) taken to the stream's own stone: grey-green, dark with wet."""
-    for m in {s.material for o in objs for s in o.material_slots if s.material}:
-        nt = m.node_tree
-        inp = nt.nodes["Principled BSDF"].inputs["Base Color"] if "Principled BSDF" in nt.nodes else next(
-            n for n in nt.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
-        src = inp.links[0].from_socket
-        hs, mx = nt.nodes.new("ShaderNodeHueSaturation"), nt.nodes.new("ShaderNodeMix")
-        hs.inputs["Saturation"].default_value = 0.3
-        mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"
-        mx.inputs[0].default_value = 1.0
-        mx.inputs[7].default_value = (0.42 * dark, 0.44 * dark, 0.375 * dark, 1)
-        nt.links.new(src, hs.inputs["Color"])
-        nt.links.new(hs.outputs["Color"], mx.inputs[6])
-        nt.links.new(mx.outputs[2], inp)
+        k, turn = 1.4 * s / max(o.dimensions), [float(q) for q in (rng.uniform(0, math.tau), rng.choice([0.0, math.pi / 2, math.pi]) + rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3))]
+        R = Matrix.Rotation(turn[0], 4, "Z") @ Matrix.Rotation(turn[1], 4, "X") @ Matrix.Rotation(turn[2], 4, "Y") @ Matrix.Scale(k, 4)
+        me = o.data.copy()
+        me.transform(R @ Matrix.Translation((0.0, 0.0, -o.dimensions.z / 2)))
+        zs = [w.co.z for w in me.vertices]
+        lo, hi = min(zs), max(zs)
+        me.transform(Matrix.Translation(G(x, y, at(x, y) - lo - (hi - lo) * float(rng.uniform(0.2, 0.4)))))
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("foot_stone", me))
 
 
 def race_water(RB, G):
@@ -563,7 +559,7 @@ def render_launder(anchors, tmp):
     rng = np.random.default_rng(1801)
     w, d, mask = LAUNDER_FOOT
     c = (LAUNDER_AT[0] + (w - 1) / 2, LAUNDER_AT[1] + (d - 1) / 2)
-    cw, ch, ax, ay = 1040, 1080, 440, 700
+    cw, ch, ax, ay = 1064, 1080, 464, 700
     sc = RB.new_scene(cw, ch, ay, ax, 1.0)
     fill_light(sc)
     G = lambda x, y, z: RB.g2w(x - c[0], y - c[1], z)
@@ -724,7 +720,7 @@ def at_house(RB, hw, hd, foot_tex, iron, lamp):
     rng2, spots = np.random.default_rng(1804), [(hw + 0.3, hd - 0.12, 0.26), (hw + 0.36, hd + 0.16, 0.34), (hw + 0.1, hd + 0.34, 0.4)]      # stone at the corner's
     for _ in range(9):                                                         # foot, where it stands in the race's bank
         spots.append((hw - rng2.uniform(0.0, 1.3), hd + rng2.uniform(0.16, 0.32), rng2.uniform(0.14, 0.34)))
-    foot_stones(RB, G, spots, rng2, 0.62)
+    foot_stones(RB, G, spots, rng2)
     terrain(G, 224.5, 232.5, 45.5, 57.5, 0.0)
 
 

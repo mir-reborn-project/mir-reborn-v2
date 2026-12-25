@@ -1,0 +1,4 @@
+| 2026-12-25 | The mill's trough wall and corner stand in the ground (owner request, after T180) | DONE | ~50 of 40 (four renders of ~10 min: a shadow that climbed the cliff, foot stones near black, then pale as cut-outs); Opus, helpers 0.1M | CI run RUN | The owner, from the web build: "Wheel turns fine, water flows under trough wall and makes it look like a floating asset". The ground under the wall is bank (`W`, seven tiles, nobody walks there), river stone lies at its foot, and the race's cut catches its shadow (it had none); the house's corner by the wheel, cut off flat over the water, is whole and stands in stones. Caulker PASS, art lead REVISE then PASS. |
+
+Parking lot:
+- The dirt bank west of the mill's stream has a ragged dark cut, and the foam at the top of the upper fall repeats in blotches (the Caulker, on the mill's wall)

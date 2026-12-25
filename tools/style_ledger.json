@@ -793,8 +793,8 @@
  },
  "tiles/saltmere/bld_kit_mill.png": {
   "date": "2026-12-25",
-  "hash": "676795be9983",
-  "note": "T180: art lead REVISE on draft 1, PASS on 2; changed at the owner's word (\"Deepen the stream too\", \"The new wall looks a little like sandbags\"), REVISE on draft 3 (the weir's side stones, pale slivers in the dark water, the coping's end), PASS on draft 4, the one shipped",
+  "hash": "39efc411b360",
+  "note": "The mill's feet (owner: \"water flows under trough wall and makes it look like a floating asset\"): art lead REVISE (near-black foot stones), then PASS with the rock kit's scans",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_netmender.png": {
@@ -1603,8 +1603,8 @@
  },
  "tiles/saltmere/rock_launder.png": {
   "date": "2026-12-25",
-  "hash": "a125d7224255",
-  "note": "T180: art lead PASS on draft 5 (the coping laid whole; owner: \"One of the slabs is missing\"), after PASS on draft 4, REVISE on 3 and 1",
+  "hash": "39fea3323a64",
+  "note": "The mill's feet (owner: \"water flows under trough wall and makes it look like a floating asset\"): art lead REVISE (near-black foot stones), then PASS with the rock kit's scans",
   "verdict": "PASS"
  },
  "tiles/saltmere/rock_lid_a.png": {

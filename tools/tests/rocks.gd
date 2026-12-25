@@ -286,7 +286,13 @@ func check_bridges() -> void:
 	var want := 0
 	for at: Vector2i in g.map_def["rocks"]:
 		want += int((g.map_def["rocks"][at] as String).begins_with("bridge_"))
-	check(decks.size() == want and want >= 9, "T178: every bridge placed (%d of %d)" % [decks.size(), want])
+	check(decks.size() == want and want >= 11, "T178: every bridge placed (%d of %d)" % [decks.size(), want])
+	for id: String in ["bridge_packhorse", "bridge_trestle"]:
+		check(decks.any(func(d: Dictionary) -> bool: return d["id"] == id), "T179: %s stands" % id)
+	var planks := 0
+	for row: String in g.map_def["rows"]:
+		planks += row.count("+")
+	check(planks == 0, "T179: no flat planks laid over water (%d tiles)" % planks)
 	var start: Vector2i = g.player
 	for d: Dictionary in decks:
 		var r: Rect2i = d["rect"]
@@ -303,11 +309,19 @@ func check_bridges() -> void:
 			wet += int(over)
 			check(not g.is_solid(t), what + ": deck tile %s walkable" % t)
 			check(g.screen_to_grid(g.grid_to_screen(Vector2(t))) == t, what + ": a tap on %s finds it" % t)
-			check(absf(g.elev.over(Vector2(t)) - float(d["m"]) * g.elev.PX_PER_M) < 0.01, what + ": he stands on the deck at %s" % t)
+			check(absf(g.elev.over(Vector2(t)) - g.elev.deck_metres(d, k % n) * g.elev.PX_PER_M) < 0.01, what + ": he stands on the deck at %s" % t)
+			for corner: Vector2 in [Vector2(-0.4, -0.4), Vector2(0.4, -0.4), Vector2(-0.4, 0.4), Vector2(0.4, 0.4)]:
+				var tap: Vector2i = g.screen_to_grid(g.grid_to_screen(Vector2(t) + corner))
+				check(tap == t, what + ": a tap near %s's corner %s finds it, not %s" % [t, corner, tap])
 			if over and (k < n or k >= n * (wide - 1)):
 				var by := t + side * (-1 if k < n else 1)
 				check(g.world.ground_name(by) == "water" and g.is_solid(by), what + ": water beside it at %s" % by)
 		check(wet >= 9, what + ": over running water (%d tiles)" % wet)
+		if Props.ANCHORS.has("saltmere/rock_%s_0_near" % d["id"]):      # T179: rails and parapets shut its sides
+			for s in n:
+				for by: Vector2i in [r.position + along * s - side, r.position + along * s + side * wide]:
+					check(g.is_solid(by), what + ": no way through its side at %s" % by)
+		check_hump(d, n, what)
 		var a := r.position - along
 		var b := r.position + along * n + side * (wide - 1)
 		for pair: Array in [[a, b], [b, a]]:
@@ -318,6 +332,36 @@ func check_bridges() -> void:
 		for s in range(-15, n * 10 + 6):      # the step up onto it is a ramp, no jump
 			var at := Vector2(r.position) + Vector2(along) * (s * 0.1)
 			check(absf(g.elev.over(at + Vector2(along) * 0.1) - g.elev.over(at)) < 6.0, what + ": no jump at %s" % at)
+
+
+# T179: the packhorse is climbed: its crown over a metre above both ends, no tile rising toward the camera faster than CAP_M, and its
+# parapets' columns sorted in front of (near) or behind (far) whoever stands beside them on each tile.
+func check_hump(d: Dictionary, n: int, what: String) -> void:
+	var up := []
+	for s in n:
+		up.append(g.elev.deck_metres(d, s) - float(d["rim"]))
+	if d["id"] != "bridge_packhorse":
+		check(up.max() - up.min() < 0.01, what + ": a level deck")
+		return
+	check(up.max() > 1.2 and up.max() < 1.6 and up[0] < 0.4 and up[-1] < 0.2, what + ": a hump (%s)" % [up])
+	for s in n - 1:
+		check(up[s + 1] - up[s] <= g.elev.CAP_M, what + ": no steeper than CAP_M after tile %d (%.2f m)" % [s, up[s + 1] - up[s]])
+	var r: Rect2i = d["rect"]
+	g.player = r.position + Vector2i(4, 1)
+	g.draw_grid = Vector2(g.player)
+	g.target = g.player
+	g.world.update_sectors(true)
+	var seen := {"near": 0, "far": 0}
+	for spr: Node in g.actors.get_children():
+		if not (spr is Sprite2D and spr.texture != null and spr.texture.resource_path.contains("rock_bridge_packhorse")):
+			continue
+		var side := "near" if spr.texture.resource_path.contains("_near") else "far"
+		seen[side] += 1
+		for x in range(r.position.x, r.end.x):
+			var at: Vector2 = g.grid_to_screen(Vector2(x, r.end.y - 1 if side == "near" else r.position.y))
+			if absf(at.x - spr.position.x - 8.0) <= 44.0:
+				check(spr.position.y > at.y if side == "near" else spr.position.y < at.y, what + ": its %s parapet at tile %d is on the right side of him" % [side, x])
+	check(seen["near"] > 20 and seen["far"] > 20, what + ": both parapets drawn (%s)" % seen)
 
 
 func check_scarp() -> void:

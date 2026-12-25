@@ -1,4 +1,4 @@
-"""T178: where Saltmere's small bridges stand, and the land each stands on (gen_world.py calls this; the pieces are
+"""T178, T179: where Saltmere's small bridges stand, and the land each stands on (gen_world.py calls this; the pieces are
 render_bridges.py's PIECES). A bridge lies over running water: under its deck the map's rows say water ('~') and the heights are the
 river's bed; world.gd opens the deck's tiles and elevation.gd gives whoever walks there the deck's height.
 
@@ -20,11 +20,13 @@ AT = [
     ((140, 30), "bridge_logs_x:0", "the Hollow track over the Salt, between its falls"),
     ((146, 87), "bridge_logs_x:1", "the herders' way over the Salt"),
     ((160, 124), "bridge_logs_y:0", "the gibbet's crossroads: the valley road over the Millburn"),
+    ((164, 158), "bridge_packhorse:0", "T179: the trade road over the Salt in the meadows"),
+    ((173, 227), "bridge_trestle:0", "T179: the coast road over the Salt's mouth"),
 ]
 LINK = [(51, 232), (52, 232), (51, 233), (52, 233), (50, 233), (53, 233)]      # road from a rim to the path it carries
 OLD = [(46, 233), (45, 234), (46, 234), (44, 234), (49, 233), (49, 234)]       # and road that led to a crossing no longer there: the bank again
-KEEP = [(163, 156, 171, 162), (172, 225, 184, 231)]      # the packhorse's and the trestle's planks, until T179 lays them
 BACK = 2                 # tiles of road level with the rim behind each end
+BANK = 1.2               # T179: metres a bank past the rims may be raised to over the water beside it (steeper, it is a step: geo_check.py)
 EASE = 5                 # tiles more the land takes to come up or down to it
 ROCKS = {at: pid for at, pid, _ in AT}
 MADE = {}                # tile of water `cut` adds past a crossing, where the river would meet it on one -> the crossing's
@@ -46,6 +48,11 @@ def decks():
     return {frame(at, pid)(s, t) for at, pid, _ in AT for s in range(spans(pid)[2]) for t in range(DECK)}
 
 
+def sides():
+    """The bank tiles beside a bridge with rails or parapets: no one steps on or off through them (world.gd place_rocks shuts them)."""
+    return {frame(at, pid)(s, t) for at, pid, _ in AT if "clapper" not in pid for s in range(spans(pid)[2]) for t in (-1, DECK)}
+
+
 def cut(big, base, town, props):
     """The rows: the old planks go (water again), each crossing's water straight under its deck, its rims road, nothing standing
     on them or before them (a crown hides six tiles behind it). town(x, y): the stamp, never touched; props: what stands on a tile."""
@@ -53,7 +60,7 @@ def cut(big, base, town, props):
     gone = 0
     for y in range(h):
         for x in range(w):
-            if big[y][x] == "+" and not town(x, y) and not any(a <= x <= c and b <= y <= d for a, b, c, d in KEEP):
+            if big[y][x] == "+" and not town(x, y):
                 big[y][x] = base[y][x] = "~"
                 gone += 1
     wet = lambda x, y: big[y][x] == "~"
@@ -137,7 +144,9 @@ def level(H, big, water, fixed, town, faces=()):
                 e = math.hypot(max(-BACK - s, s - (n - 1 + BACK), 0), max(-1 - t, t - DECK, 0))
                 if e < EASE:
                     q = e / EASE
-                    H[y][x] += (rim - H[y][x]) * (1 - q * q * (3 - 2 * q))
+                    to = H[y][x] + (rim - H[y][x]) * (1 - q * q * (3 - 2 * q))
+                    by = [H[y + b_][x + a_] for a_, b_ in ((1, 0), (0, 1), (-1, 0), (0, -1)) if (x + a_, y + b_) in water]
+                    H[y][x] = min(to, max(H[y][x], min(by) + BANK)) if by else to
         print("  T178 %-20s %-10s water %.2f m, rims %.2f, the land moved %.2f m at most%s" % (
             pid, at, lvl, rim, moved, ", FIXED BEFORE: %s" % clash[:4] if clash else ""))
     return done

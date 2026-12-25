@@ -62,6 +62,16 @@ smooth, waves, wsum = rr.smooth, rr.waves, rr.wsum
 UP = np.array([0, 0, 1.0])
 
 
+def hump(s, ease=2.6):
+    """The packhorse's rise over its rims, metres, s m from its crown: ease, how slowly it comes down on the near side."""
+    return 1.25 * math.exp(-(abs(s) / (2.6 if s < 0 else ease)) ** 2.4)
+
+
+def road_end(over_rim, end):
+    """A stone bridge's road, metres over the rims: it dives into the land at each end (end: 0 at the sheet's edge, 1 where the bridge is)."""
+    return over_rim + 0.03 - (over_rim + 0.11) * (1 - end) ** 2
+
+
 def quarry(rng):
     """One stone's own shade: warm grey, some iron-stained, some cool (the quay's, T97)."""
     g, w = rng.uniform(1.05, 1.75), rng.uniform(-0.02, 0.13)
@@ -510,6 +520,9 @@ class Site:
         s, t = np.meshgrid(np.linspace(s0, s1, ns), np.linspace(-w, w, nt), indexing="ij")
         end = smooth(np.minimum(s - s0, s1 - s) / 1.3)
         z = np.array([deck(x) for x in s[:, 0]])[:, None] - 0.16 * (1 - end) ** 2 + wsum(waves(self.rng, 2, 5, 0.3, 1.6, 0.012), s, t) - 0.03 * np.cos(t / w * 2.4 * math.pi) ** 2
+        if "look" in self.b:                                                    # T179: the set stones run out into the road ragged, not along a line
+            up = np.array([deck(x) for x in s[:, 0]])[:, None] - self.D - 0.03
+            z = self.D + road_end(up, end) + wsum(waves(self.rng, 2, 5, 0.3, 1.6, 0.012), s, t) + (1 - end) * wsum(waves(self.rng, 2, 6, 0.6, 2.4, 0.04), s, t)
         F = rr.grid_faces(ns, nt)
         if keep:
             F = [f for f in F if keep(float(s.ravel()[f[0]]), 99)]
@@ -721,51 +734,65 @@ class Site:
         self.top = dk
 
     def b_packhorse(self):
-        D, L, w = self.D, self.R + 1.6, self.dw + 0.14
-        dk = lambda s: D + 0.04 + 1.25 * math.exp(-(abs(s) / 2.6) ** 2.4)
-        half = self.W + 0.12
-        op = self.arch(0, half, 2.0, 0.28, w, 0.4)
-        ars = [(0, op)]
-        low = lambda s: -1.0 if abs(s) < self.W + 0.8 else self.D - 1.6
+        D, L, w, c = self.D, self.R + self.b.get("over", 1.6), self.dw + 0.14, self.O      # c: the arch stands over the water's middle
+        dk = lambda s: D + 0.04 + hump(s - c, self.b.get("ease", 2.6))
+        half = self.W + self.b.get("spring", 0.12)                              # (T179: the piece's springs from a short pier in the water: at its
+        rise, zs = self.b.get("arch", (2.0, 0.28))                              # steep far bank the foot ended in a point, in the air)
+        op = self.arch(c, half, rise, zs, w, 0.4)
+        ars = [(c, op)]
+        low = lambda s: -1.0 if abs(s - c) < self.W + 0.8 else self.D - 1.6
         for t, nd in ((w, self.td), (-w, -self.td)):
             if t > 0:
                 self.courses(self.P(0, t, 0), self.sd, nd, -L, L, -0.75, dk, None, self.leave(ars))
-        self.courses(self.P(-half, 0, 0), self.td, self.sd, -w + 0.05, w - 0.05, -0.75, 0.3)
-        self.core(-L, L, w - 0.08, dk, ars, low)
-        for t in (-w + 0.12, w - 0.12):
-            self.parapet(-L, L, t, dk, 0.6, 0.28)
+        self.courses(self.P(c - half, 0, 0), self.td, self.sd, -w + 0.05, w - 0.05, -0.75, zs + 0.02)
+        self.core(-L, L, w - 0.08, dk if "look" not in self.b else (lambda s: dk(s) - 0.35 * (1 - smooth((L + 0.1 - abs(s)) / 1.2))), ars, low)      # (never up through the road's end)
+        for t in (w - 0.12, -w + 0.12) if "look" not in self.b else (-w + 0.12, w - 0.12):
+            first = len(self.parts.list)
+            self.parapet(-L, L, t, dk, self.b.get("wall", 0.6), 0.28)            # (T179: at 0.6 it hid only his boots' tips: he stood on it)
+            self.rails["far" if t < 0 else "near"] = range(first, len(self.parts.list))
         self.deck_sheet(-L - 0.5, L + 0.5, w - 0.2, lambda s: dk(s) + 0.03, 0.9)
-        self.wakes += [(-half, t, 0.3) for t in np.arange(-1.2, 1.4, 0.3)] + [(half, t, 0.3) for t in np.arange(-1.2, 1.4, 0.3)]
+        if "look" in self.b:                                                    # the map's own road is darker than the concept's: trodden earth over the stones
+            nm, v, f, W, cob = self.sheets[-1]
+            pat = wsum(waves(self.rng, 2, 6, 0.7, 2.6, 1.0), v[:, 0], v[:, 1])
+            W[:, 3] *= 1 - (0.2 + 0.07 * pat) * np.clip(cob / 0.9, 0, 1)
+            self.sheets[-1] = (nm, v, f, W, cob * smooth(1.05 - 0.5 * np.maximum(pat - 0.35, 0)))
+        self.wakes += [(c + q * half, t, 0.3) for q in (-1, 1) for t in np.arange(-1.2, 1.4, 0.3)]
         self.top = dk
 
     def b_trestle(self):
-        rng, D, L, w = self.rng, self.D, self.R + 1.2, self.dw
+        rng, L, w, c = self.rng, self.R + self.b.get("over", 1.2), self.dw, self.O
+        D, gap = self.D + self.b.get("sit", 0.0), self.b.get("gap", 2.2)        # T179: sit: the whole frame let down into the banks; gap: bent to bent
         settle = [0.0, -0.05, 0.03, -0.06, 0.02, -0.04, 0.0]                    # each bent has sunk its own way
-        dk = lambda s: D + 0.42 + float(np.interp(s, [-6.3, -4.4, -2.2, 0, 2.2, 4.4, 6.3], settle)) - 0.03 * math.sin(math.pi * (s + 6.6) / 2.2) ** 2
-        bents = [-4.4, -2.2, 0.0, 2.2, 4.4]
-        for s in bents:                                                         # piles, raked outside, capped and braced
+        dk = lambda s: D + 0.42 + float(np.interp(s - c, [-6.3, -4.4, -2.2, 0, 2.2, 4.4, 6.3], settle)) - 0.03 * math.sin(math.pi * (s + 6.6) / 2.2) ** 2
+        bents = [c + gap * q for q in (-2, -1, 0, 1, 2)]
+        land = self.b.get("ashore", [])                                         # T179: short bents on a bank that climbs slowly
+        for s in bents + land:                                                  # piles, raked outside, capped and braced
             for t, rk in ((-w + 0.3, -0.35), (0.0, 0.0), (w - 0.3, 0.35)):
                 self.beam_up(self.P(s + rng.normal(0, 0.04), t + rk, -1.2), self.P(s, t, D - 0.02), 0.26, 1.0, "pile")
-                self.wakes.append((s, t + rk * 0.7, 0.3))
+                if s in bents:
+                    self.wakes.append((s, t + rk * 0.7, 0.3))
             self.beam(self.P(s, -w - 0.25, D - 0.06), self.P(s, w + 0.25, D - 0.06), 0.28, 0.25, 1.3)
+            if s in land:
+                continue
             self.beam(self.P(s + 0.16, -w - 0.05, 0.2), self.P(s + 0.16, w - 0.2, D - 0.3), 0.1, 0.14, 1.4)
             self.beam(self.P(s - 0.16, w + 0.05, 0.2), self.P(s - 0.16, -w + 0.2, D - 0.3), 0.1, 0.14, 1.4)
             self.beam(self.P(s + 0.62, w - 0.1, D - 0.85), self.P(s + 0.02, w - 0.1, D - 0.02), 0.1, 0.1, 1.3)
         for t in (-w + 0.25, -0.5, 0.5, w - 0.25):
-            self.beam(self.P(-L, t, D + 0.16), self.P(0.3, t, D + 0.16), 0.2, 0.22, 1.3, 0.02)
-            self.beam(self.P(-0.3, t, D + 0.16), self.P(L, t, D + 0.16), 0.2, 0.22, 1.3, 0.02)
+            self.beam(self.P(-L, t, D + 0.16), self.P(c + 0.3, t, D + 0.16), 0.2, 0.22, 1.3, 0.02)
+            self.beam(self.P(c - 0.3, t, D + 0.16), self.P(L, t, D + 0.16), 0.2, 0.22, 1.3, 0.02)
         for side in (-1, 1):
             for z in (-0.5, -0.22, 0.04):                                       # the banks held by sleepers
                 self.beam(self.P(side * (self.R - 0.1), -w - 0.3, D + z - 0.1), self.P(side * (self.R - 0.1), w + 0.3, D + z - 0.1), 0.26, 0.26, 1.15, chamf=0.05)
             for t in (-w - 0.1, 0, w + 0.1):
                 self.post(side * (self.R - 0.34), t, D - 1.2, D + 0.12, 0.2, 1.0)
-        self.planks(-L, L, dk, w + 0.06, 1.9, 0.025, 0.2, 0.32)
+        self.planks(-L, L, dk, w + 0.06, 1.9, 0.025 if "look" not in self.b else 0.0, 0.2, 0.32)      # (T179: no gaps in the game: he stood on air)
         for t in (-w + 0.08, w - 0.08):
-            self.beam(self.P(-L + 0.1, t, dk(0)), self.P(0.1, t, dk(0)), 0.16, 0.14, 1.5)
-            self.beam(self.P(0.0, t, dk(0) + 0.005), self.P(L - 0.1, t, dk(0) + 0.005), 0.16, 0.14, 1.5)
-            xs = [-L + 0.15, -4.4, -2.2, 0.0, 2.2, 4.4, L - 0.15]
+            first = len(self.parts.list)
+            self.beam(self.P(-L + 0.1, t, dk(0)), self.P(c + 0.1, t, dk(0)), 0.16, 0.14, 1.5)
+            self.beam(self.P(c, t, dk(0) + 0.005), self.P(L - 0.1, t, dk(0) + 0.005), 0.16, 0.14, 1.5)
+            xs = [-L + 0.15] + bents + land + [L - 0.15]
             for s in xs:
-                end = abs(s) > 5
+                end = s in (xs[0], xs[-1])
                 self.post(s, t, dk(s) - 0.3, dk(s) + (1.35 if end else 1.05), 0.2 if end else 0.14, 1.3, (rng.normal(0, 0.055), rng.normal(0, 0.06)))
                 if t > 0 and not end:
                     self.beam(self.P(s, t + 0.42, D + 0.12), self.P(s, t + 0.03, dk(s) + 0.6), 0.08, 0.08, 1.3)
@@ -773,6 +800,7 @@ class Site:
                 for q, (a, b_) in enumerate(zip(xs[:-1], xs[1:])):
                     fell = t > 0 and z < 0.6 and q == 3                          # one rail hangs from its last peg
                     self.beam(self.P(a - 0.08, t, dk(a) + z + rng.normal(0, 0.03)), self.P(b_ + 0.08, t + (0.12 if fell else 0), dk(b_) + (0.06 if fell else z + rng.normal(0, 0.03))), 0.07, 0.12, rng.uniform(1.3, 2.3), 0.035, chamf=0.02)
+            self.rails["far" if t < 0 else "near"] = range(first, len(self.parts.list))
         self.top = dk
 
     def b_threearch(self):
@@ -1321,7 +1349,8 @@ def render(bid, out, draft):
 
 # T178: the bridges the game lays (tools/crossings.py shapes the land under each to these numbers; world.gd lay_deck draws them).
 # A piece's tiles run along s from the far rim: `banks` far and near (the near bank climbs toward the camera, CAP_M a tile at most,
-# so a drop of 1.2 m takes two), `water` between them; the deck is two tiles wide. top: m from the rims up to where he walks.
+# so a drop of 1.2 m takes two), `water` between them; the deck is DECK tiles wide. top: m from the rims up to where he walks (`walk`:
+# a hump has a height every half tile). The rest is the bridge's own: see its b_<id>.
 CAP_M = 0.6
 DECK = 3                        # tiles across, every bridge in the game (the owner, 2026-12-24: "slightly wider i want to introduce cart traffic")
 PIECES = {
@@ -1329,7 +1358,10 @@ PIECES = {
     "bridge_clapper_y": dict(of="clapper", axis="y", water=3, banks=(1, 1), depth=0.6, top=0.17, looks=2),
     "bridge_logs_x": dict(of="logs", axis="x", water=4, banks=(1, 2), depth=1.2, top=0.3, looks=2),
     "bridge_logs_y": dict(of="logs", axis="y", water=4, banks=(1, 2), depth=1.2, top=0.3, looks=1),
+    "bridge_packhorse": dict(of="packhorse", axis="x", water=5, banks=(1, 3), depth=1.6, top=0.04, looks=1, over=0.75, ease=3.0, spring=-0.85, arch=(1.85, 0.42), wall=0.84),      # T179
+    "bridge_trestle": dict(of="trestle", axis="x", water=9, banks=(1, 3), depth=1.5, top=0.22, looks=1, sit=-0.18, gap=2.0, ashore=[4.85]),
 }
+OWN = ("over", "ease", "spring", "arch", "wall", "sit", "gap", "ashore")
 
 
 def tiles_of(pid):
@@ -1342,6 +1374,46 @@ def section(pid):
     p = PIECES[pid]
     far, near = p["banks"]
     return [p["depth"]] * far + [0.0] * p["water"] + [min(p["depth"], CAP_M * (k + 1)) for k in range(near)]
+
+
+def middle(pid):
+    """Tiles from the piece's middle to its water's (- toward the far rim)."""
+    p = PIECES[pid]
+    return p["banks"][0] + (p["water"] - 1) / 2 - (tiles_of(pid) - 1) / 2
+
+
+def walk(pid):
+    """Metres over the rims where he walks, every half tile from the far end's edge to the near end's; [] for a level deck."""
+    p, n = PIECES[pid], tiles_of(pid)
+    if p["of"] != "packhorse":
+        return []
+    out, end = [], ((n - 1) / 2 * U + p["over"] + 0.5)                          # (b_packhorse's road: its deck_sheet)
+    for k in range(2 * n + 1):
+        s = (k / 2 - n / 2) * U
+        out.append(round(float(road_end(0.04 + hump(s - middle(pid) * U, p["ease"]), smooth((end - abs(s)) / 1.3))), 3))
+    assert max(b - a for a, b in zip(out, out[1:])) <= CAP_M / 2 + 0.005, ("steeper toward the camera than CAP_M", out)
+    return out
+
+
+def footing(site, pid):
+    """T179: what lies where the arch's down-screen face meets its banks: stones that have come off it (at the water's edge under the
+    steep far bank: on its slope they hung in the air), and grass along its foot on the near one."""
+    rng, n, w = np.random.default_rng(179), tiles_of(pid), site.dw + 0.14
+    g = lambda s: float(np.interp(s, [(i - (n - 1) / 2) * U for i in range(n)], section(pid)))
+    for a, b, many, out in ((site.O - 2.5, site.O - 1.8, 7, 0.32), (site.O + 1.9, site.O + 4.2, 9, 0.75)):
+        for _ in range(many):
+            s, t, q, yaw = rng.uniform(a, b), w + 0.1 + out * rng.random() ** 1.5, rng.uniform(0.11, 0.27), rng.uniform(-1.4, 1.4)
+            d = site.sd * math.cos(yaw) + site.td * math.sin(yaw) + UP * rng.normal(0, 0.16)
+            d /= np.linalg.norm(d)
+            e = np.cross(UP, d)
+            e /= np.linalg.norm(e)
+            h = q * rng.uniform(0.7, 1.1)
+            rr.block(site.parts, rng, "rubble", site.P(s, t, g(s) - 0.3 * h), d, e, np.cross(d, e), -q, q, -q * 0.7, q * 0.7, 0, h, site.mtint(quarry(rng), True),
+                     mat="stone", chamf=0.05, chip=0.1, rough=0.008, bulge={0: 0.04, 2: 0.04}, ends=0.04, step=0.1, mixw=rng.uniform(0, 1))
+    s = rng.uniform(site.O + 2.4, site.O + 5.2, 80)
+    site.tufts(np.stack([s, w + 0.03 + 0.4 * rng.random(len(s)) ** 2, [g(q) for q in s]], 1), (0.07, 0.22))
+    s = rng.uniform(site.O - 4.6, site.O - 2.75, 90)                            # and down the steep bank, close in: the wall's stepped foot looked hung there
+    site.tufts(np.stack([s, w + 0.02 + 0.22 * rng.random(len(s)) ** 2, [g(q) - 0.03 for q in s]], 1), (0.1, 0.3))
 
 
 def piece(pid, n, tmp):
@@ -1359,15 +1431,19 @@ def piece(pid, n, tmp):
     p, length = PIECES[pid], tiles_of(pid)
     mid = (length - 1) / 2
     key = "%s_%d" % (pid, n)
-    BRIDGES[key] = dict(BRIDGES[p["of"]], axis=p["axis"], rim=length - 1, water=p["water"], depth=p["depth"], deck=DECK, over=0.6, flag=0.085, look=n,
-                        off=p["banks"][0] + (p["water"] - 1) / 2 - mid)
+    BRIDGES[key] = dict(BRIDGES[p["of"]], axis=p["axis"], rim=length - 1, water=p["water"], depth=p["depth"], deck=DECK, flag=0.085, look=n, off=middle(pid),
+                        **{"over": 0.6, **{k: p[k] for k in OWN if k in p}})
     site = Site(key)
     site.id = p["of"]
     site.build()
+    if p["of"] == "packhorse":
+        footing(site, pid)
     D = p["depth"]
     if p["of"] == "clapper":                                                    # white water at the piers' noses and tails
         weak = 0.95 if p["axis"] == "x" else 0.6                                # (the y ones stand in the marsh's slow creek)
         spots = [(s, t, 0.44, 0.62, weak) for s in (-0.98, 0.98) for t in (-0.15 - DECK * U / 2, 0.15 + DECK * U / 2)]
+    elif p["of"] == "packhorse":                                                # where the arch meets the stream, down-screen: all that shows
+        spots = [(site.O + q * (site.W + p["spring"] + 0.25), DECK * U / 2 + 0.25, 0.42, 0.4, 0.8) for q in (-1, 1)]
     else:
         spots = [(s, t, 0.26, 0.34, 0.9) for s, t, _ in site.wakes]
     ang = np.linspace(0, 2 * math.pi, 64, endpoint=False)
@@ -1405,6 +1481,11 @@ def piece(pid, n, tmp):
     rr.make(site.parts, mats)
     objs = list(sc.collection.objects)[n0:]
     assert len(objs) == len(site.parts.list)
+    if site.sheets:                                                             # T179: a stone bridge's road, in the map's own photos
+        for g in ("dirt", "scree", "cobble"):
+            imgs[g] = bpy.data.images.load(os.path.join(tiles, g + ".png"))
+        lm = land_mat(dict(imgs, soil=imgs["dirt"], beds=imgs["scree"]))
+        objs += [add_mesh(nm, v, f, lm, {"w": w_, "cob": cob}, Matrix(M.tolist()).to_4x4()) for nm, v, f, w_, cob in site.sheets]
     W = Matrix.Translation((0, 0, -D)) @ Matrix(M.tolist()).to_4x4()
     for o in objs:
         o.matrix_world = W
@@ -1460,6 +1541,8 @@ def piece(pid, n, tmp):
     for ax in (0, 1):
         shade = np.apply_along_axis(lambda r: np.convolve(r, np.ones(3) / 3, mode="same"), ax, shade)
     shade = np.clip((shade - 0.03) / 0.97, 0, 1) * SUN_ALPHA
+    h_, w_ = shade.shape                                                        # (T179: the wide faint dark round a tall one ran into the picture's edge)
+    shade = shade * smooth(np.minimum(np.minimum(np.arange(w_), w_ - 1 - np.arange(w_))[None], np.minimum(np.arange(h_), h_ - 1 - np.arange(h_))[:, None]) / 40)
     A = np.asarray(out[""], np.float32) / 255                                    # baked under the deck: the game draws it as ground
     a = A[..., 3] + shade * (1 - A[..., 3])
     rgb = (A[..., :3] * A[..., 3:] + np.array(SUN_SHADE) * (shade * (1 - A[..., 3]))[..., None]) / np.maximum(a, 1e-4)[..., None]
@@ -1500,7 +1583,7 @@ def file_pieces(tmp):
     for pid, p in PIECES.items():
         length = tiles_of(pid)
         A["saltmere/rockfoot_" + pid] = [length, DECK, "p" * DECK * length, 0, 0] if p["axis"] == "x" else [DECK, length, "p" * DECK * length, 0, 0]
-        A["saltmere/rockdeck_" + pid] = [p["axis"], p["top"]]
+        A["saltmere/rockdeck_" + pid] = [p["axis"], p["top"]] + ([walk(pid)] if walk(pid) else [])
         for n in range(p["looks"]):
             f = os.path.join(tmp, "%s_%d.json" % (pid, n))
             if os.path.exists(f):

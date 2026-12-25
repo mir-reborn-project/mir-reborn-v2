@@ -134,7 +134,7 @@ here, not to CLAUDE.md.
   Every board and shingle is a `plank`: one plank of Poly Haven's CC0 `brown_planks_03` with its own `tone`, and `wet` (0-1), where `silver`'s shader runs
   rust-brown and dark down the wall (under the sills, at the foot, by the wheel; none on the roof). From this camera a lap's shadow is under a pixel: the lines between
   the lapped boards are the photo's own dark joint (`lip`). The game's noon multiplies a picture by about (1.18, 1.09, 0.92), so neutral grey wood reads straw there: `WALL_RGB`,
-  `ROOF_RGB` lean cold to land silver. The picture is stored in full colour (256 colours lost the rust); moss sits in clumps at the eave (owner). `crooked` leaves `shingles*` and `wallboards*` uncut; the wall behind the boards stands 0.1 m back, or
+  `ROOF_RGB` lean cold to land silver. The picture is stored in full colour (256 colours lost the rust); moss sits in clumps at the eave, dark green (owner: a paler green "looks like lichen"). `crooked` leaves `shingles*` and `wallboards*` uncut; the wall behind the boards stands 0.1 m back, or
   the warp pokes it through. Its water is T180's (below). The mill's works
   are not the house's: the mill is in `World.KIT` from
   `VALLEY_KIT`; `MILL_PROPS` places the yard's props by hand (`/` the `@millstone`, `render_props3d.py`). `RENDER_GREY=1`

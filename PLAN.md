@@ -23,14 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then walk to the
-  mill on the web build (its yard is tile 224, 57), by day and by night: the wheel turning, the weir, the race in its stone trough and the
-  deeper stream. Say if the wheel's pace is right (it turns at half speed at night). T174's cliffs still wait for your verdict
-  (`plan/cards/T174.md`, its end), and so do T179's two bridges (167, 159 and 178, 228: are three tiles wide enough for your carts?).
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one).
+  Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev`
+  release) and play for ten minutes, using the dev menu to reach anything far away. This is Gate 18: the questions to play for are in
+  `plan/cards/GATE-18.md`. Walk to the mill (its yard is tile 224, 57) by day and by night: the house in boards and shingles, the wheel's pace (half
+  speed at night), the weir. T174's cliffs still wait for your verdict (`plan/cards/T174.md`, its end), and so do T179's two bridges (167, 159 and
+  178, 228: are three tiles wide enough for your carts?).
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T194 The mill's house after the owner's photograph (the mill's house in weathered boards on a stone foot, under shingles). One task, then open a pull request and stop.
+  > Gate 18 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
 
 ## How a session works
 
@@ -244,7 +246,7 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 - [x] **T178** Two small bridges: stone slabs and split logs
 - [x] **T179** The packhorse arch and the trestle
 - [x] **T180** The mill's water
-- [ ] **T194** The mill's house after the owner's photograph
+- [x] **T194** The mill's house after the owner's photograph
 
 ### Beside them (side cards, Gate 17)
 

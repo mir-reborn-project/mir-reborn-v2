@@ -55,12 +55,12 @@ def silver(RB, name, rough=0.9, rust=0.85, dark=0.6, moss=0.0, rgb=(1.0, 1.0, 1.
         RB._mixcol(m, madd(RB._ramp(nt, madd(w, 0.5, noise((6.0, 6.0, 0.55), 5)), 0.62, 0.86), rust, 0.0), (1.0, 0.5, 0.25), "MULTIPLY")
     RB._mixcol(m, madd(RB._ramp(nt, madd(w, 0.4, noise((13.0, 13.0, 0.8), 4)), 0.7, 0.92), dark, 0.0), (0.34, 0.29, 0.25), "MULTIPLY")
     if moss:
-        g = RB._ramp(nt, madd(w, 0.5, noise((3.2, 3.2, 3.2), 8)), 0.785, 0.96)             # in clumps toward the eave (owner, draft 2: "more moss"),
+        g = RB._ramp(nt, madd(w, 0.5, noise((3.2, 3.2, 3.2), 8)), 0.785, 0.96)             # in clumps toward the eave (owner: "more moss", then "Darker green, it looks like lichen"),
         k = new("ShaderNodeMath")                                                         # broken by a fine noise, the grain through it
         k.operation = "MULTIPLY"
         link(g, k.inputs[0])
-        link(RB._ramp(nt, noise((21.0, 21.0, 21.0), 6), 0.3, 0.55), k.inputs[1])
-        RB._mixcol(m, madd(k.outputs[0], moss, 0.0), (0.046, 0.062, 0.023))
+        link(RB._ramp(nt, noise((21.0, 21.0, 21.0), 6), 0.24, 0.45), k.inputs[1])
+        RB._mixcol(m, madd(k.outputs[0], moss, 0.0), (0.018, 0.031, 0.005))
     return m
 
 
@@ -226,7 +226,7 @@ def shingle_roof(RB, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave, verge):
     courses wandering; a few slipped, split short or gone (the course under them shows), moss at the eave; two ridge boards. Coordinates
     as board_roof(); `verge` the material of the boards along its two ends."""
     V3 = RB.Vector
-    m = silver(RB, "shingles", rough=0.95, rust=0.0, dark=0.7, moss=0.76, rgb=ROOF_RGB)
+    m = silver(RB, "shingles", rough=0.95, rust=0.0, dark=0.7, moss=0.92, rgb=ROOF_RGB)
     M = RB.TILE_M * math.sqrt(2)
     for sgn, ue in ((-1, ru0 - eave), (1, ru1 + eave)):
         B = Boards(seed + 300 + sgn)

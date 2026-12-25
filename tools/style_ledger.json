@@ -793,8 +793,8 @@
  },
  "tiles/saltmere/bld_kit_mill.png": {
   "date": "2026-12-25",
-  "hash": "676795be9983",
-  "note": "T180: art lead REVISE on draft 1, PASS on 2; changed at the owner's word (\"Deepen the stream too\", \"The new wall looks a little like sandbags\"), REVISE on draft 3 (the weir's side stones, pale slivers in the dark water, the coping's end), PASS on draft 4, the one shipped",
+  "hash": "42bfe3cf942d",
+  "note": "T194: art lead PASS on draft 2; owner on it: \"Yes, more moss\", then \"Darker green, it looks like lichen\"; the one shipped has both, and the upright boards no longer poke through the eave",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_netmender.png": {

@@ -23,16 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one).
-  Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev`
-  release) and play for ten minutes, using the dev menu to reach anything far away. This is Gate 18: the questions to play for are in
-  `plan/cards/GATE-18.md`. Walk to the mill (its yard is tile 224, 57) by day and by night: the house in boards and shingles, the wheel's pace (half
-  speed at night), the weir. T174's cliffs still wait for your verdict (`plan/cards/T174.md`, its end), and so do T179's two bridges (167, 159 and
-  178, 228: are three tiles wide enough for your carts?).
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). It changes the
+  mill's house, which you had called done before you approved this one: leave it unmerged if you want the old house. Then open the web build
+  on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for
+  ten minutes, using the dev menu to reach anything far away: the land and its cliffs, the coast, the rivers, the bridges and the mill (tile
+  224, 57), by day and by night. What to look for is in `plan/cards/GATE-18.md`. The cliffs and the bridges' width are answered.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Gate 18 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+  > Gate 18 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <your notes here>
 
 ## How a session works
 

@@ -10,7 +10,7 @@ rows in data/world_saltmere.gd directly (re-running overwrites that file).
 
 Map legend (also see the "saltmere" entry in data/maps.gd):
   ground   .  grass   ,  dirt road   :  cobblestone   _  sand
-           =  tilled soil   +  wooden planks   ~  water (impassable)
+           =  tilled soil   +  wooden planks   ~  water (impassable)   W  mud under a wall (impassable)
   blocks   W  town wall   H  house   n  house block with a door   L  lighthouse
            h  hedge   ^  cliff   C  cliff with the cave mouth (+ next tile)
   props    T  tree   P  pine   b  bush   o  well   l  lamppost
@@ -1859,7 +1859,11 @@ if GAME:
             sea_c[y, x] |= y > 240 and in_cove(int(x), int(y)) and not 44 <= x <= 50
         riverflow.make(["".join(r) for r in big], BASE["falls"], riffles_ + [(HX, HY + 4)], stones_ + [(HX - 4, HY + 9), (HX - 3, HY + 10)], keep_, (TOWN[0], TOWN[1], TOWN[0] + 80, TOWN[1] + 80), sea_c).save(riverflow.OUT)
     print("  T192: in the rivers %d stones and %d riffles, %d outcrops on the pools' banks" % (len(stones_), len(riffles_), len(rims_)))
-    rows = ["".join(r) for r in CROSS.written(big)]
+    out_ = CROSS.written(big)
+    for y in range(HY + 3, HY + 10):                          # T180: the race's outer strip lies under its trough's wall: bank, or the stream's
+        assert out_[y][HX - 3] == "~", ("not the race", HX - 3, y)      # shallows ran out from under the stone (owner: "a floating asset"). Its bed's
+        out_[y][HX - 3] = "W"                                 # height stays, and no river sees the change
+    rows = ["".join(r) for r in out_]
     assert not any("^" in r for r in rows), "T175: a cube of rock left"
     LAND_ON = PAST.make(big, H, FACES_ON, feet_)
     for y in range(PH):                                       # the edge's own tiles are solid (world.gd), but the road by the pass

@@ -2566,8 +2566,10 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
     pad = 64 if kind in PRESETS else 0          # room for eaves and the jetty beyond the footprint
     tall = LH_TALL if kind == "lighthouse" else (over or {}).get("tall", PRESETS[kind]["tall"]) if kind in PRESETS else WALL_H + 0.75 * min(w, d) * TILE_M * 1.414 + 1.0
     width = (w + d) * 48 + 48 + pad
-    height = int((w + d) * 32 + tall * PX_PER_M * math.cos(ELEV) + BOTTOM + 30)
-    anchor_y = height - BOTTOM - 16 * (w + d)
+    works = (over or {}).get("fill", PRESETS.get(kind, {}).get("fill"))         # T180: the mill, its corner down in the race
+    bottom = BOTTOM + (34 if works else 0)
+    height = int((w + d) * 32 + tall * PX_PER_M * math.cos(ELEV) + bottom + 30)
+    anchor_y = height - bottom - 16 * (w + d)
     # Rendered on a larger canvas with room for the shadow, which falls to the
     # right and away, as long as the building is tall, and for the soft
     # darkening round the foot of the walls.
@@ -2585,9 +2587,10 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
         timber_house(x0, y0, x1, y1, doors, cx, cy, preset=kind, over=over, door_u=(doors[0][0] - cx) * TILE_M * math.sqrt(2) if doors else 0.0)
     else:
         house(x0, y0, x1, y1, doors, cx, cy)
-    if (over or {}).get("fill", PRESETS.get(kind, {}).get("fill")):      # T180: the mill's wheel stands on its dark side
+    if works:                                           # T180: the mill's wheel stands on its dark side
         import mill
         mill.fill_light(sc)
+        works = mill.land(sys.modules[__name__], mill.CENTRE)
     if "glass" in LANTERN:                              # T90: the lantern glass's pixel, as an offset from the footprint centre's
         from bpy_extras.object_utils import world_to_camera_view
         def px(v):
@@ -2607,7 +2610,7 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
             if o.type == "MESH" and not any(m and m.name.startswith("holdout") for m in o.data.materials):
                 o.data.materials.clear()
                 o.data.materials.append(grey)
-    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, model_z=-0.86 if (over or {}).get("fill", PRESETS.get(kind, {}).get("fill")) else None)
+    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, model_z=-0.86 if works else None, catcher=works or None)
     out = mock or os.path.join(OUT, "bld_%s.png" % tag)
     if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)
         shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize((cw, ch), Image.BILINEAR))

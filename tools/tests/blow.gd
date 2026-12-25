@@ -15,7 +15,21 @@ func check(ok: bool, what: String) -> void:
 	n += 1
 
 
+# The tests share one save (run_all.sh): what was there before this one's level 15 heroes is put back at the end.
+const FILES := ["user://save.json", "user://talents.json", "user://quests.json", "user://skills.json"]
+var was := {}
+func put_back() -> void:
+	for f: String in FILES:
+		if was.has(f):
+			FileAccess.open(f, FileAccess.WRITE).store_string(was[f])
+		elif FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+
+
 func _initialize() -> void:
+	for f: String in FILES:
+		if FileAccess.file_exists(f):
+			was[f] = FileAccess.get_file_as_string(f)
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	_run()
@@ -172,6 +186,7 @@ func _run() -> void:
 	g.use_ability("firebolt")
 	g.load_map("gym_arena", "S")
 	check(g.blows_due.is_empty(), "a map load drops what was in the air")
+	put_back()
 	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
 	quit(0 if bad.is_empty() else 1)
 

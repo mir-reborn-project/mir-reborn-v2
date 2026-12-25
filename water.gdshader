@@ -114,7 +114,8 @@ void fragment() {
 			vec3 mid = mix(vec3(0.105, 0.18, 0.18), vec3(0.118, 0.143, 0.122), sh.b);
 			vec3 rc = mix(low, mid, smoothstep(0.15, mix(1.5, 2.3, sh.b), d)) * mix(0.78 + 0.44 * s, 0.86 + 0.2 * s + 0.12 * fine, sh.b);
 			rc = mix(rc, mid * 0.72, 0.6 * smoothstep(1.6, 3.4, d));      // the hole a fall digs
-			rc += foam_col * mix(0.09, 0.05 + 0.05 * fine, sh.b) * smoothstep(0.7, 0.95, s);
+			// (T180: hardly any over deep water: on the dark each strand's pale crest stood out as a floating sliver)
+			rc += foam_col * mix(0.09, 0.05 + 0.05 * fine, sh.b) * smoothstep(0.7, 0.95, s) * (1.0 - 0.92 * smoothstep(1.4, 2.3, d) * sh.b);
 			rc = mix(rc, vec3(0.25, 0.345, 0.335), 0.75 * churn);         // (green and cloudy with air)
 			if (still > 0.0) {
 				float tarn = smoothstep(0.55, 0.95, still);

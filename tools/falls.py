@@ -310,8 +310,8 @@ def make_water(parts, spec, H, cut, seed, world, tile_m, mats, rapids):
     uv = np.stack([W["s"] * U, W["arc"]], -1).reshape(-1, 2)
     fl = lambda c, t, s: np.stack([np.clip(c, 0, 1), np.clip(t / FLOW_T, 0, 1), np.clip(s * U / FLOW_U, 0, 1), np.ones_like(c)], -1).reshape(-1, 4)
     whole = 1 - 0.74 * smooth((W["white"] - 0.2) / 0.6) * (1 if not rapids else 0.6)
-    ob = [mesh("fallwater", pos(W["s"], W["out"], W["z"]), F, water_mat("fallwater", DEEP, PALE), uv,
-               np.stack([W["white"], whole, 0 * whole, W["cover"]], -1).reshape(-1, 4), fl(W["cover"], W["t"], W["s"]))]
+    ob = [mesh("fallwater", pos(W["s"], W["out"], W["z"]), F, water_mat("fallwater", spec.get("deep", DEEP), PALE), uv,
+               np.stack([W["white"], whole, 0 * whole, W["cover"]], -1).reshape(-1, 4), fl(W["cover"] * (spec.get("calm", 1.0) + (1 - spec.get("calm", 1.0)) * smooth((H - cut - W["z"]) / (0.1 * H))), W["t"], W["s"]))]
     air = smooth((W["white"] - 0.12) / 0.3)
     for q in range(2):                                          # strands thrown clear of it, thinner the further out
         o2 = W["out"] + (0.05 + 0.09 * q) * air + 0.02
@@ -319,11 +319,12 @@ def make_water(parts, spec, H, cut, seed, world, tile_m, mats, rapids):
                        uv + np.array([3.7 * (q + 1), 1.9]), np.stack([np.clip(W["white"] + 0.35, 0, 1), 0.12 + 0 * whole - 0.08 * q, 0 * whole, W["cover"] * air], -1).reshape(-1, 4)))
     # the froth: over the pool from where the water comes down, thinning as the stream carries it off, wider than the fall
     a, b = spec["water"]
-    s = np.linspace(a - (0.75 if wide else 0.7), b + (0.75 if wide else 0.7), 60)
+    past = spec.get("froth", 0.75 if wide else 0.7)              # (T180: a weir's stays between its wings)
+    s = np.linspace(a - past, b + past, 60)
     land = np.interp(s, W["S"], W["out"][:, -1])
     d = np.linspace(-0.5, 2.1 if wide else 1.6, 44)
     Sg, D = np.meshgrid(s, d, indexing="ij")
-    side = smooth((np.minimum(Sg - s[0], s[-1] - Sg)) / 0.7)
+    side = smooth((np.minimum(Sg - s[0], s[-1] - Sg)) / min(0.7, past * 1.6))
     wav = 0.25 * np.sin(Sg * 3.3 + rng.uniform(0, 6)) + 0.18 * np.sin(Sg * 7.9 + rng.uniform(0, 6))
     al = np.clip(1.25 - np.maximum(D, 0) / ((0.95 if rapids else 1.15) * (1 + wav)), 0, 1.0) * side
     hump = 0.16 * np.exp(-(D / 0.33) ** 2) * side * (0.6 + 0.4 * np.sin(Sg * 9 + rng.uniform(0, 6))) * (0.6 if rapids else 1.0)

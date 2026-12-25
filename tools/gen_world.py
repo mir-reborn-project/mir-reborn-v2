@@ -540,9 +540,9 @@ if PROVINCE or GAME:
     MILL = (HX - 12, HY + 2, HX - 5, HY + 9)                 # the mill's site (x0, y0, x1, y1): T116's mill on it
     YARD = (HX - 14, HY + 11, HX - 2, HY + 16)               # its yard, open, the lane into it
     MILLC = (HX - 8, HY + 12)                                # the walks' end: the yard, before the mill's door
-    for y in range(HY + 2, HY + 11):                         # the mill race
-        sg(HX - 4, y, "~", ""); sg(HX - 3, y, "~", "")
-    sg(HX - 2, HY + 2, "~", ""); sg(HX - 2, HY + 10, "~", "")
+    for y in range(HY + 3, HY + 11):                         # the mill race: T180: what the wheel lets go runs off down it; its water
+        sg(HX - 4, y, "~", ""); sg(HX - 3, y, "~", "")       # comes by the launder, over the bank that parts it from the pond
+    sg(HX - 2, HY + 10, "~", "")
     for y in range(MILL[1], YARD[3] + 1):                    # the site and its yard: packed earth, nothing standing
         for x in range(YARD[0], YARD[2] + 1):
             if GD[y][x] not in "~#" and not (x >= HX - 4 and HY + 2 <= y <= HY + 10):
@@ -796,8 +796,8 @@ if GAME:
     MILL_PROPS = [(MX + 1, MY + 8, "/", "the old millstone, leaning against the wall west of the door"),
                   (MX, MY + 9, "U", "the handcart by the door, its back to the millstone"),
                   (MX + 5, MY + 8, "k", "sacks of meal against the wall under the wheel's end"),
-                  (MX + 6, MY + 8, "k", "and crates and a barrel beside them, by the race"),
-                  (MX + 8, MY + 9, "l", "a lamp where the footbridge lands: the way in at night, the wheel in its light")]
+                  (MX + 5, MY + 9, "k", "and crates and a barrel before them, on the yard (T180: they stood in the race)"),
+                  (MX + 7, MY + 10, "l", "a lamp at the yard's corner by the race: the way in at night, the wheel in its light")]
     for px, py, pc, _why in MILL_PROPS:
         assert big[py][px] not in "~#B" and (px, py) != MILLC, ("a mill prop on", big[py][px], (px, py))
         big[py][px] = pc
@@ -1554,6 +1554,33 @@ if GAME:
             for x in (HX - 1, HX, HX + 1):
                 if (x, y) in water:
                     H[y][x] = max(H[y][x], hp)
+    # T180 (owner: "the weir looks like paving"): the pond stands MILL_HEAD over the race and the stream below the weir, which is
+    # cut down into its combe and comes back to its old bed before the rapids (y 96); the banks hold the pond in and part the race
+    # from the stream, none rising toward the camera faster than CAP_M a tile. The mill's pictures are built to these numbers
+    # (tools/mill.py reads them back from data/world_saltmere.gd).
+    pond_, low_ = hp + 0.20, hp - 0.85
+    was_ = {(x, y): H[y][x] for x, y in water if HY - 2 <= y <= 95 and HX - 25 <= x <= HX + 4}      # (the rivers' rocks are drawn below on
+    was_.update({(x, HY + 2): hp for x in (HX - 4, HX - 3, HX - 2)})                               # the land as it was, or every river's re-roll)
+    for x, y in water:
+        if HY - 2 <= y <= HY + 2 and HX - 3 <= x <= HX + 3:
+            H[y][x] = pond_
+        elif HY + 3 <= y <= HY + 11 and HX - 4 <= x <= HX + 4:
+            H[y][x] = low_
+        elif HY + 11 < y <= 95 and HX - 25 <= x <= HX + 4:
+            H[y][x] = min(H[y][x], low_ - 0.09 * (y - HY - 11) / (84 - HY))
+    H_mill = {(HX - 3, HY + 1): 0.17, (HX - 3, HY + 2): 0.05, (HX - 2, HY + 1): 0.32, (HX - 2, HY + 2): 0.32,
+              (HX + 2, HY + 1): 0.32, (HX + 3, HY + 1): 0.35, (HX + 4, HY + 1): 0.37,
+              (HX + 2, HY + 2): 0.32, (HX + 3, HY + 2): 0.34, (HX + 4, HY + 2): 0.36,
+              (HX + 2, HY + 3): -0.27, (HX + 3, HY + 3): 0.10, (HX + 4, HY + 3): 0.26,
+              (HX + 2, HY + 4): -0.27, (HX + 3, HY + 4): 0.08, (HX + 4, HY + 4): 0.22}
+    H_mill.update({(HX - 2, y): -0.30 for y in range(HY + 3, HY + 10)})       # the islet between race and stream
+    mill_cells = [c for c in mill_cells if c not in water and c not in H_mill]
+    for (x, y), h_ in H_mill.items():
+        was_[x, y] = hp
+        assert (x, y) not in water, ("the mill's bank is water", x, y)
+        H[y][x] = hp + h_
+    fixed.update(H_mill)
+    fixed.update(c for c in water if HY - 2 <= c[1] <= HY + 11 and HX - 4 <= c[0] <= HX + 4)
     setpad(mill_cells, hp)
     boxes.append(("mill", (MX, MY, MX + 6, MY + 7)))
     boxes += [("coast " + pid, b) for pid, b in coast_boxes]
@@ -1741,7 +1768,8 @@ if GAME:
     full_ = {(kx + k % feet_[q][0], ky + k // feet_[q][0]) for (kx, ky), ps in SCARP["rocks"].items() for q in [p.split(":")[0] for p, _ in ps]
              for k, c in enumerate(feet_[q][2]) if c != "."}
     count_, stones_, riffles_, rims_ = {}, [], [], []
-    wet_ = lambda x, y: okt(x, y) and big[y][x] == "~"
+    wet_ = lambda x, y: okt(x, y) and (big[y][x] == "~" or (x, y) in was_ and y == HY + 2 and x < HX - 1)
+    H_ = lambda x, y: was_.get((x, y), H[y][x])               # (T180)
 
     def in_water(pid, x, y):
         n_ = count_[pid] = count_.get(pid, rs_.randrange(3)) + 1           # (its looks by turns)
@@ -1772,7 +1800,7 @@ if GAME:
                     in_water(rs_.choice(["stream_a", "stream_b"] if len(run) > 1 else ["stream_b"]), rs_.choice(free), y)
                     got.append(y)
         near_ = [(x, y) for y in range(fy + 1, fy + (7 if big_ else 4)) for x in range(int(mid_) - 6, int(mid_) + 8) if okt(x, y) and big[y][x] in ".%-&$"
-                 and (x, y) not in full_ and abs((x - y) - (mid_ - fy)) > (4 if big_ else 3) and any(wet_(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+                 and (x, y) not in full_ and not wet_(x, y) and abs((x - y) - (mid_ - fy)) > (4 if big_ else 3) and any(wet_(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
         rs_.shuffle(near_)
         for x, y in near_:                                                  # on the bank, where a way past stays open beside it
             if sum(1 for q in rims_ if q[2] is w_) >= (3 if big_ else 1):
@@ -1780,7 +1808,7 @@ if GAME:
             if any(math.hypot(x - q[0], y - q[1]) < 2.5 for q in rims_):
                 continue
             out_ = [(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a or b) and okt(x + a, y + b) and not wet_(x + a, y + b)]
-            if all(big[b][a] in ".%-&$" and (a, b) not in full_ and abs(H[b][a] - H[y][x]) < 0.7 for a, b in out_) and len(out_) >= 4:
+            if all(big[b][a] in ".%-&$" and (a, b) not in full_ and abs(H_(a, b) - H_(x, y)) < 0.7 for a, b in out_) and len(out_) >= 4:
                 SCARP["rocks"].setdefault((x, y), []).append((rs_.choice(["outcrop_a:0", "outcrop_b:0", "outcrop_b:1"]), int(round(H[y][x] * 100))))
                 full_.add((x, y))
                 rims_.append((x, y, w_))
@@ -1789,7 +1817,7 @@ if GAME:
     for x, y in riffles_ + stones_ + [(int(sum(w_["x"]) / 2), w_["foot"] + 2) for w_ in BASE["falls"]]:
         for a in range(-7, 8):
             for b in range(-6, 7):
-                if okt(x + a, y + b) and big[y + b][x + a] in ".%-&$" and (x + a, y + b) not in full_:
+                if okt(x + a, y + b) and big[y + b][x + a] in ".%-&$" and (x + a, y + b) not in full_ and not wet_(x + a, y + b):
                     d_ = min(math.hypot(a, b), near_.get((x + a, y + b), 99))
                     near_[x + a, y + b] = d_
     for (x, y), d_ in sorted(near_.items()):
@@ -1797,7 +1825,7 @@ if GAME:
         if rs_.random() > 0.62 * math.exp(-(shore_ - 1) / 1.6) * min(1, 3.2 / max(d_, 1)) + 0.012:
             continue
         out_ = [(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a or b) and okt(x + a, y + b) and not wet_(x + a, y + b)]
-        open_ = all((a, b) not in full_ and big[b][a] in ".%-&$," and abs(H[b][a] - H[y][x]) < 0.7 for a, b in out_) and len(out_) >= 4
+        open_ = all((a, b) not in full_ and big[b][a] in ".%-&$," and abs(H_(a, b) - H_(x, y)) < 0.7 for a, b in out_) and len(out_) >= 4
         clear_ = all(abs((x - y) - (sum(w_["x"]) / 2 - w_["foot"])) > (4 if w_["x"][0] != w_["x"][1] else 3) or not 0 < y - w_["foot"] < 9 for w_ in BASE["falls"])
         roll = rs_.random()
         pid = "outcrop_a:0" if open_ and clear_ and roll < 0.05 else "bank_a" if open_ and roll < 0.42 else "bank_b"
@@ -1808,6 +1836,18 @@ if GAME:
         banks_ += 1
     print("  T192: %d rocks on the banks" % banks_)
     CROSS.clear(SCARP["rocks"])
+    n_ = 0                                                    # T180: none of them where the mill's works stand: the race, the launder's
+    for (x, y) in list(SCARP["rocks"]):                       # way over the bank, the weir and its apron
+        if HX - 4 <= x <= HX + 3 and HY + 1 <= y <= HY + 9 and (x <= HX - 3 or y <= HY + 4):
+            left_ = [q for q in SCARP["rocks"][x, y] if not q[0].startswith(("bank_", "stream_", "riffle", "outcrop_"))]
+            n_ += len(SCARP["rocks"][x, y]) - len(left_)
+            SCARP["rocks"][x, y] = left_
+            stones_ = [q for q in stones_ if q != (x, y)]
+            if not left_:
+                del SCARP["rocks"][x, y]
+    print("  T180: %d loose stones cleared from the mill's works" % n_)
+    import mill                                               # (its launder, on the ground as it lies: no pad made under it)
+    VALLEY_ROCKS[mill.LAUNDER_AT] = "launder"
     CROSS.check(H, big, water, face_)
     import riverflow
     keep_ = [(x, y) for y in range(PH) for x in range(PN) if big[y][x] in "HnL"] + [(kx + k % feet_[q][0], ky + k // feet_[q][0])
@@ -1817,7 +1857,7 @@ if GAME:
         wet_f = _np.array([[c == "~" for c in r] for r in big])
         for y, x in zip(*_np.nonzero(wet_f)):                 # T163b: (and the water the coves gained since)
             sea_c[y, x] |= y > 240 and in_cove(int(x), int(y)) and not 44 <= x <= 50
-        riverflow.make(["".join(r) for r in big], BASE["falls"], riffles_, stones_, keep_, (TOWN[0], TOWN[1], TOWN[0] + 80, TOWN[1] + 80), sea_c).save(riverflow.OUT)
+        riverflow.make(["".join(r) for r in big], BASE["falls"], riffles_ + [(HX, HY + 4)], stones_ + [(HX - 4, HY + 9), (HX - 3, HY + 10)], keep_, (TOWN[0], TOWN[1], TOWN[0] + 80, TOWN[1] + 80), sea_c).save(riverflow.OUT)
     print("  T192: in the rivers %d stones and %d riffles, %d outcrops on the pools' banks" % (len(stones_), len(riffles_), len(rims_)))
     rows = ["".join(r) for r in CROSS.written(big)]
     assert not any("^" in r for r in rows), "T175: a cube of rock left"
@@ -1858,6 +1898,9 @@ if GAME:
         for (kx, ky), ps in sorted(SCARP["rocks"].items()):
             if any(h_ >= 0 for _, h_ in ps):
                 f.write("\tVector2i(%d, %d): [%s],\n" % (kx, ky, ", ".join(str(h_) for h_ in ([-1] if (kx, ky) in hand_ else []) + [h_ for _, h_ in ps])))
+        for (kx, ky), pid in sorted(VALLEY_ROCKS.items()):    # T180: the weir stands in the stream below it
+            assert (kx, ky) not in SCARP["rocks"], ("a rock on the weir's corner", kx, ky)
+            f.write("\tVector2i(%d, %d): [%d],\n" % (kx, ky, int(round((low_ if pid == "weir" else hp) * 100))))
         f.write("}\n")
         f.write("# T163b: a wreck's own tiles from her mark (tools/render_props3d.py build_ship's plan): she sorts by them, column by column\n")
         f.write("const HULL: Array[Vector2i] = [%s]\n" % ", ".join("Vector2i(%d, %d)" % (x - 58, y - 243) for x, y in sorted(HULLS[(58, 243)])))

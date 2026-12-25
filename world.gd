@@ -72,6 +72,7 @@ const TOP_SPAN := 4.0       # wall_top.png covers 4x4 tiles
 const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
 const WallShader := preload("res://wall.gdshader")
 const WaterShader := preload("res://water.gdshader")
+const MillWheel := preload("res://mill_wheel.gd")
 const FallsShader := preload("res://falls.gdshader")     # T192
 const SEA_PAST := 64        # T96: tiles the sea runs on past a map edge that is sea (no black in the zoomed-out view)
 const SEA_END := 4          # T96: a sea run this close to a corner runs on round it
@@ -1931,6 +1932,10 @@ func place_buildings(chars: Array[String], cands: Array[Vector2i]) -> Dictionary
 			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ba[0], ba[1])) / float(ba[2])
 			# T93c: the lighthouse's lantern room is a lamp (the lampposts' wider light), a door lantern otherwise
 			(game.lamps if g["kind"] == "lighthouse" else game.door_lamps).append(g["glass"])
+			var lb = Props.ANCHORS.get("%s/lantern2_%s" % [game.theme["id"], tag])
+			if lb != null:      # T180: the one by the mill's wheel, no door's
+				g["glass2"] = centre_s + (Vector2(lb[0], lb[1]) - Vector2(ba[0], ba[1])) / float(ba[2])
+				game.lamps.append(g["glass2"])
 	return covered
 
 
@@ -1956,6 +1961,14 @@ func build_building(g: Dictionary) -> void:
 		keep(dglow)
 		game.lamp_glows.append(dglow)
 		game.buildings[-1]["glow"] = dglow     # T128
+	if tag == "kit_mill":      # T180
+		var wheel: Sprite2D = MillWheel.build(game, g)
+		game.actors.add_child(wheel)
+		keep(wheel)
+		var by := MillWheel.glow(game, g)
+		game.actors.add_child(by)
+		keep(by)
+		game.lamp_glows.append(by)
 	# its ground shadow, rendered with it on a larger canvas (tools/render_buildings.py)
 	var sh := game.try_tex("%sbldshadow_%s.png" % [game.theme["dir"], tag])
 	var a = Props.ANCHORS.get("%s/bldshadow_%s" % [game.theme["id"], tag])
@@ -2268,6 +2281,8 @@ func build_rock(g: Dictionary) -> void:
 				game.map_def.get("rock_trim", false) or spill != null, g.get("lift"))
 		game.buildings[-1]["rock"] = g["id"]
 		flow_on(game.buildings[-1]["slices"], stem)
+		if g["id"] == "launder":      # T180
+			MillWheel.stand_launder(game, game.buildings[-1]["slices"])
 		if spill != null:
 			sort_spill(g, spill)
 		if game.map_def.has("rock_tint"):      # T136: a floor's tint on its dungeon's wall kit
@@ -2904,6 +2919,15 @@ func build_shore(water: int) -> ImageTexture:
 			for x in range(maxi(r.position.x, 0), mini(r.end.x, w)):
 				if shore_wet[y * w + x] == 1:
 					data[(y * w + x) * 4] = 255
+	# T180: a reach dug deeper than its width says (the map's "deeps"), its bed dark from a tile out
+	for s: Array in game.map_def.get("deeps", []):
+		var r: Rect2i = (s[0] as Rect2i).intersection(Rect2i(0, 0, w, h))
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var i := y * w + x
+				if shore_wet[i] == 1:
+					var more: float = float(s[1]) * clampf(mini(y - r.position.y, r.end.y - 1 - y) / 3.0, 0.0, 1.0) * clampf(shore_dist[i] * 0.5 - 0.5, 0.2, 1.0)
+					data[i * 4] = mini(255, data[i * 4] + int(more / span * 255.0))
 	find_fresh(visited)
 	if not shore_fresh.is_empty():
 		for i in n:

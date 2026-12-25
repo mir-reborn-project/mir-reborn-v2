@@ -322,6 +322,7 @@ func check_bridges() -> void:
 				for by: Vector2i in [r.position + along * s - side, r.position + along * s + side * wide]:
 					check(g.is_solid(by), what + ": no way through its side at %s" % by)
 		check_hump(d, n, what)
+		check_rails(d, what)
 		var a := r.position - along
 		var b := r.position + along * n + side * (wide - 1)
 		for pair: Array in [[a, b], [b, a]]:
@@ -334,8 +335,7 @@ func check_bridges() -> void:
 			check(absf(g.elev.over(at + Vector2(along) * 0.1) - g.elev.over(at)) < 6.0, what + ": no jump at %s" % at)
 
 
-# T179: the packhorse is climbed: its crown over a metre above both ends, no tile rising toward the camera faster than CAP_M, and its
-# parapets' columns sorted in front of (near) or behind (far) whoever stands beside them on each tile.
+# T179: the packhorse is climbed: its crown over a metre above both ends, no tile rising toward the camera faster than CAP_M.
 func check_hump(d: Dictionary, n: int, what: String) -> void:
 	var up := []
 	for s in n:
@@ -346,22 +346,34 @@ func check_hump(d: Dictionary, n: int, what: String) -> void:
 	check(up.max() > 1.2 and up.max() < 1.6 and up[0] < 0.4 and up[-1] < 0.2, what + ": a hump (%s)" % [up])
 	for s in n - 1:
 		check(up[s + 1] - up[s] <= g.elev.CAP_M, what + ": no steeper than CAP_M after tile %d (%.2f m)" % [s, up[s + 1] - up[s]])
+
+
+# T179: a rail's or a parapet's columns are sorted in front of (near) or behind (far) whoever stands beside them on each tile, as wide
+# as the widest beast is drawn (an elite fox: 80 px either side of its feet).
+func check_rails(d: Dictionary, what: String) -> void:
 	var r: Rect2i = d["rect"]
-	g.player = r.position + Vector2i(4, 1)
+	if not ResourceLoader.exists("%srock_%s_0_near.png" % [g.theme["dir"], d["id"]]):
+		return
+	g.player = r.position + r.size / 2
 	g.draw_grid = Vector2(g.player)
 	g.target = g.player
 	g.world.update_sectors(true)
 	var seen := {"near": 0, "far": 0}
+	var wrong := []
 	for spr: Node in g.actors.get_children():
-		if not (spr is Sprite2D and spr.texture != null and spr.texture.resource_path.contains("rock_bridge_packhorse")):
+		if not (spr is Sprite2D and spr.texture != null and spr.texture.resource_path.contains("rock_" + str(d["id"]))):
 			continue
+		if not Rect2(g.grid_to_screen(Vector2(r.get_center())) - Vector2(520, 0), Vector2(1040, 1)).has_point(Vector2(spr.position.x, g.grid_to_screen(Vector2(r.get_center())).y)):
+			continue      # another bridge of the same kind
 		var side := "near" if spr.texture.resource_path.contains("_near") else "far"
 		seen[side] += 1
 		for x in range(r.position.x, r.end.x):
-			var at: Vector2 = g.grid_to_screen(Vector2(x, r.end.y - 1 if side == "near" else r.position.y))
-			if absf(at.x - spr.position.x - 8.0) <= 44.0:
-				check(spr.position.y > at.y if side == "near" else spr.position.y < at.y, what + ": its %s parapet at tile %d is on the right side of him" % [side, x])
-	check(seen["near"] > 20 and seen["far"] > 20, what + ": both parapets drawn (%s)" % seen)
+			for y in range(r.position.y, r.end.y):
+				var at: Vector2 = g.grid_to_screen(Vector2(x, y))
+				if absf(at.x - spr.position.x - 8.0) <= 80.0 and not (spr.position.y > at.y if side == "near" else spr.position.y < at.y):
+					wrong.append([side, Vector2i(x, y)])
+	check(seen["near"] > 20 and seen["far"] > 20, what + ": both rails drawn (%s)" % seen)
+	check(wrong.is_empty(), what + ": its rails are on the right side of everyone on it (%s)" % [wrong.slice(0, 4)])
 
 
 func check_scarp() -> void:

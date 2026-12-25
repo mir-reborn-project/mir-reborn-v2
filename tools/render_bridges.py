@@ -92,6 +92,7 @@ class Site:
         self.D, self.dw = b["depth"], b["deck"] * U / 2
         self.rocks, self.plants, self.boards, self.wakes = [], [], [], []
         self.rails = {}                                                         # T178: far, near: the parts he walks between
+        self.face = []                                                          # T179: the arch's down-screen face, drawn with its near parapet
         self.coarse = coarse
         w, h = b["size"]
         self.ext = (w / 2 / PX_X + (h / 2 + self.D * PX_Z) / (PX_X * math.sin(ELEV))) / math.sqrt(2) + 2
@@ -433,6 +434,8 @@ class Site:
                     continue
                 tn = quarry(rng)
                 tn[:3] = [v * 1.08 for v in tn[:3]]
+                if q == w:                                                      # (T179: the down-screen face's own)
+                    self.face.append(len(self.parts.list))
                 rr.block(self.parts, rng, "voussoir", self.P(c, 0, zc), self.td, rad, tan, p, q + (0.035 if i == 2 else 0), R + rng.uniform(-0.015, 0.015),
                          R + ring + rng.uniform(-0.03, 0.05), -wd / 2 + 0.008, wd / 2 - 0.008, self.mtint(tn), mat="stone",
                          chamf=0.03, chip=0.045, rough=0.005, ends=0.025, step=0.2, mixw=rng.uniform(0, 1))
@@ -743,13 +746,16 @@ class Site:
         low = lambda s: -1.0 if abs(s - c) < self.W + 0.8 else self.D - 1.6
         for t, nd in ((w, self.td), (-w, -self.td)):
             if t > 0:
+                first = len(self.parts.list)
                 self.courses(self.P(0, t, 0), self.sd, nd, -L, L, -0.75, dk, None, self.leave(ars))
+                self.face += range(first, len(self.parts.list))
         self.courses(self.P(c - half, 0, 0), self.td, self.sd, -w + 0.05, w - 0.05, -0.75, zs + 0.02)
         self.core(-L, L, w - 0.08, dk if "look" not in self.b else (lambda s: dk(s) - 0.35 * (1 - smooth((L + 0.1 - abs(s)) / 1.2))), ars, low)      # (never up through the road's end)
         for t in (w - 0.12, -w + 0.12) if "look" not in self.b else (-w + 0.12, w - 0.12):
             first = len(self.parts.list)
             self.parapet(-L, L, t, dk, self.b.get("wall", 0.6), 0.28)            # (T179: at 0.6 it hid only his boots' tips: he stood on it)
-            self.rails["far" if t < 0 else "near"] = range(first, len(self.parts.list))
+            self.rails["far" if t < 0 else "near"] = [*range(first, len(self.parts.list))] + (self.face if t > 0 else [])      # (the whole
+        # near wall, or a big carcass beside it lies on the arch's face below the parapet)
         self.deck_sheet(-L - 0.5, L + 0.5, w - 0.2, lambda s: dk(s) + 0.03, 0.9)
         if "look" in self.b:                                                    # the map's own road is darker than the concept's: trodden earth over the stones
             nm, v, f, W, cob = self.sheets[-1]

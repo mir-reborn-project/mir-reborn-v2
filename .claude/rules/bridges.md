@@ -14,7 +14,7 @@ paths:
 
 - Owner: "concept art for some bridges ... water width various sizes and gorge depths not complete so this art will be for
   more accurate topography in future", then "This needs to be available for other sessions when bridges and waterways are
-  developed". The clapper and the logs are laid in the game (T178, below); the rest are concepts. Look at `tools/mockups/bridges.jpg` (every bridge over a
+  developed". The clapper, the logs (T178), the packhorse and the trestle (T179) are laid in the game (below); the rest are concepts. Look at `tools/mockups/bridges.jpg` (every bridge over a
   section with its measures) before shaping a river, a gorge or a crossing; `tools/mockups/bridge_<id>.jpg` is each at full
   size. Owner, Gate 17 (2026-12-23): "The small ones" come into v0.1: `clapper` and `logs` (T178), `packhorse` and `trestle`
   (T179), their crossings shaped by T172. The other four wait for v0.2 (`plan/later.md`): don't build them before.
@@ -49,7 +49,7 @@ paths:
   bank to bank. A river wider at one crossing has a `wide` entry
   ((x, y, the water's radius, half the length it holds)); its depth there is `cut`.
 
-## A bridge in the game (T178; T179's two go the same way)
+## A bridge in the game (T178, T179)
 
 - **The piece:** `PIECES` in `tools/render_bridges.py` (`bridge_clapper_x/_y`, `bridge_logs_x/_y`: which bridge, which way the road runs,
   tiles of water, bank tiles far and near, depth, how high its deck stands over the rims, looks). `--pieces --work <dir> [id or id:n]` renders
@@ -58,8 +58,8 @@ paths:
 - **Three tiles across, every one** (`DECK`; the owner, 2026-12-24: "Make them all slightly wider i want to introduce cart traffic layer"):
   the concepts stay as they were (two), the pieces add a slab, a trunk and a trestle leg for the third. The roads are three wide too, so set a
   crossing's rows on its road's. Nothing drives over them yet.
-- Three pictures at most: the deck, and a log bridge's rails `_far` and `_near` (T179's parapets can go the same way). `rockfoot_<id>` is all `p`,
-  `rockdeck_<id>` is [way, height over the rims].
+- Three pictures at most: the deck, and its rails or parapets `_far` and `_near`. `rockfoot_<id>` is all `p`, `rockdeck_<id>` is [way, height
+  over the rims], and for a hump [.., [metres over the rims every half tile, far end to near]] (T179, `walk`).
 - **The land:** `tools/crossings.py` `AT` lists each crossing (its far rim's tile, piece, look, why). `gen_world.py` calls `cut` (straight water
   under the deck, road rims, nothing standing close), `level` (one level of water; the near bank climbs `CAP_M` a tile, so 1.2 m needs two near
   tiles) and `check`. While it runs a deck tile is `+` (a way across, to every step there); `written` makes it `~` in the rows, and the heights
@@ -68,7 +68,16 @@ paths:
   stays the ground's), one tile past each end the step up. The ground and water meshes add back `over`, never `lift`, or they rise with the
   deck. `screen_to_grid` asks the decks first. `lay_deck`: the deck in `deck_root` (over the ground, under every shadow, so his falls on it),
   rails in columns among the actors, sorted on the deck's edge lines. `rocks.gd` `check_bridges` walks and taps every one.
-- `KEEP` in `crossings.py` holds the packhorse's and the trestle's `+` planks until T179.
+- **T179, the arch and the trestle:** no `+` crosses water now but the mill's footbridge and the harbour's timber. A piece's own shape is in its
+  `PIECES` row (`OWN`: `over`, `ease`, `spring`, `arch`, `wall`; `sit`, `gap`, `ashore`), so the concepts stay as they were.
+  - A hump: `elevation.gd` `add_deck` takes the row, `deck_metres` reads it, `deck_tile` finds a tap by halving along it; toward the camera it
+    rises `CAP_M` a tile at most (`walk` asserts it). Its steep far bank left the arch's foot in a point in the air: it springs from a short pier in the water.
+  - A near wall under 0.8 m hides only his boots' tips, so he seems to stand on it (the Caulker). The arch's whole down-screen face is in `_near`
+    with the parapet: with the parapet alone, a big carcass lay on the arch.
+  - Rails sort past anyone up to `RAIL_REACH` along (`world.gd` `lay_deck`), as wide as an elite fox; `rocks.gd` `check_rails` tries every deck with rails.
+  - The bank tiles beside a railed deck's ends are shut (`crossings.py` `sides`, `place_rocks`), or paths cut the corner through a parapet's end;
+    the trade road is laid after them (281 tiles, was 278). `BANK` caps how far a bank beside the water is eased, or `geo_check` finds new odd steps.
+  - No plank is missing from a walked deck: he stood on air. Shots: `tools/tests/t179_shots.gd` (him on every tile of both).
 - A crossing with hardly a bank (the heath path, the marsh) has its rims raised 0.6 m, not its water cut: `geo_check.py` `uphill` fails if the
   level under a deck breaks the river's fall.
 

@@ -186,6 +186,7 @@ Bridges are a flat patch of floorboards on the earth: no thickness, rails or pos
 - **Cheapest fix (a card):** The bridge concepts already drawn (`.claude/rules/bridges.md`), as rendered pieces over running water; the plank bridge by the crossroads first.
 - **Already on a card or list:** Later, "Bridges and waterways": your choice of which.
 - **Fixed 2026-12-24, T178:** nine crossings have a rendered bridge over running water, the clapper at six and the logs at three (141:33, 83:143, 190:214, the crossroads' and the herders' way among them); 196:106 and 180:114 went with T172's land, and no scrap of planking is left. What stays for T179: the packhorse's and the trestle's planks (167:160, 171:228) and the thin tears along them.
+- **Fixed 2026-12-25, T179:** the packhorse arch (167:160, 166:161) and the trestle (171:228) stand over running water, their ends on the banks; with them went cause 5's tears at both plank decks (164:161, 165:159, 175:228, 173:229).
 
 - **196:106** (1) The plank crossings are wood texture painted on the ground: no thickness, rails or posts, boards that bend with the land, ragged or knife-cut ends, and stray one-tile scraps of planking left in the dirt further along. Also 201:103, 180:114, 184:112, 186:111 and 3 more. Same: 206:101. `A7-5`
 - **141:33** (1) Both river crossings are bent planks lying flat on the ground, with no sides, posts or height, and the river stops in a rounded end on one side and starts again on the other instead of running under. Also 167:160, 166:161. Same: 83:143. `A5-6`

@@ -2325,18 +2325,21 @@ func lay_deck(g: Dictionary, anchor_px: Vector2, stored: float) -> void:
 			var u: float = (x + game.SLICE_W * 0.5) / (TILE_W * 0.5)      # x - y of the column's middle, on the rail's line
 			var v: float = u + 2.0 * (r.position.y + line) if x_way else 2.0 * (r.position.x + line) - u
 			spr.position = Vector2(x, from.y)
-			var y: float = v * TILE_H * 0.5 - float(d["m"]) * Elevation.PX_PER_M
-			if not (d["hump"] as PackedFloat32Array).is_empty():      # T179: on a hump it sorts past anyone whose picture it can meet: whoever
-				var first: int = r.position.x if x_way else r.position.y      # walks the row beside it, a tile to its left or right on the screen
-				var row: int = (r.position.y if x_way else r.position.x) + (0 if side == "far" else (r.size.y if x_way else r.size.x) - 1)
-				y = v * TILE_H * 0.5 - game.elev.deck_metres(d, (v - row - line_off(side)) - first) * Elevation.PX_PER_M
-				for k: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
-					var along: float = clampf(row + (u + k) * (1.0 if x_way else -1.0), first - 1.0, first + game.elev.deck_long(d))
-					var his: float = (along + row) * TILE_H * 0.5 - game.elev.over(Vector2(along, row) if x_way else Vector2(row, along))
-					y = minf(y, his - 1.0) if side == "far" else maxf(y, his + 1.0)
+			# T179: a column sorts past anyone whose picture it can meet: whoever walks the row beside it, up to RAIL_REACH to its left
+			# or right on the screen (no one stands outside a rail: those tiles are shut).
+			var first: int = r.position.x if x_way else r.position.y
+			var row: int = (r.position.y if x_way else r.position.x) + (0 if side == "far" else (r.size.y if x_way else r.size.x) - 1)
+			var y: float = v * TILE_H * 0.5 - game.elev.deck_metres(d, (v - row - line_off(side)) - first) * Elevation.PX_PER_M
+			for k in range(-RAIL_REACH, RAIL_REACH + 1):
+				var along: float = clampf(row + (u + k * 0.5) * (1.0 if x_way else -1.0), first - 1.0, first + game.elev.deck_long(d))
+				var his: float = (along + row) * TILE_H * 0.5 - game.elev.over(Vector2(along, row) if x_way else Vector2(row, along))
+				y = minf(y, his - 1.0) if side == "far" else maxf(y, his + 1.0)
 			sort_slice(spr, y)
 			game.actors.add_child(spr)
 			keep(spr)
+
+
+const RAIL_REACH := 4      # T179: in half tiles of 48 px: an elite fox's tail reaches 80 px from its feet (at 2 the wall cut it in a line)
 
 
 func line_off(side: String) -> float:

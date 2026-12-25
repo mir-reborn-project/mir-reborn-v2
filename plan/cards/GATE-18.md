@@ -20,3 +20,5 @@ and whichever side cards are in (T181-T186). Play notes:
 - how it runs on the phone at the gorge and by the scarps (the rock is the most new art since the dungeons);
 - the length (T186's table): is it right for v0.1, and where should it be shorter or longer;
 - still not decided: a leaning, broken wreck in place of the upright ship (a new render); the frost and rust of the two moors, now height colours them.
+- already answered (the owner, 2026-12-25): the mill's house is done (T194 HELD); T174's cliffs are "fine for now"; the carts' widths were left to us:
+  the Parking lot's "Cart widths" line.

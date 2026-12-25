@@ -19,6 +19,7 @@ moving. We need benchmark thats higher than mine"). So:
 - `dancing-master.json`, `swordmaster.json`, `lookout.json` (pictures in `pics3/`): movement as strips, blows as film strips, whole screens. Each deals
   today's game (`"truth": "today"`: no answer known, its marks are the score) among copies with a planted fault and a few made better
   (`"better"`). How the pictures are made: `.claude/rules/feel.md`; the faults were planted by editing the frames or a scratch copy of the game.
+- `swordmaster-2.json`: twelve blows before and after the blow was fixed (`X` and `X_new`), dealt mixed; no planted faults in it.
 - `kept`: held back. **Never quote a kept picture or its words in an agent's brief, `STYLE.md` or a card**; a brief tuned on the others
   is then tested on these.
 - `pics/`, `pics2/`: the planted places and their clean twins, spots from the seam sweep (Saltmere and the Hollow at 1920x1080), and three

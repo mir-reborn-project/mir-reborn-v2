@@ -59,6 +59,7 @@ def load(reviewer):
 
 def deal(a):
     items, r, out = load(a.reviewer), random.Random(a.seed), Path(a.dir)
+    kind = KINDS.get(re.sub(r"-\d+$", "", a.reviewer), STILLS)      # a second set: art-lead-2, swordmaster-2
     batches = [[] for _ in range(a.batches)]
     groups = {}
     for i in items:
@@ -80,7 +81,7 @@ def deal(a):
             (im.crop(i["box"]) if i["box"] else im).save(d / f"p{n:02d}.png")
             key[f"b{b}/p{n:02d}"] = i["id"]
             lines.append(f"p{n:02d}: {i['meant']}")
-        (d / "prompt.txt").write_text(PROMPT.format(what=KINDS.get(a.reviewer, STILLS)[0], mind=KINDS.get(a.reviewer, STILLS)[1], n=len(got), dir=d, first="p01.png", last=f"p{len(got):02d}.png", list="\n".join(lines)))
+        (d / "prompt.txt").write_text(PROMPT.format(what=kind[0], mind=kind[1], n=len(got), dir=d, first="p01.png", last=f"p{len(got):02d}.png", list="\n".join(lines)))
         print(d, len(got))
     (out / "deal.json").write_text(json.dumps({"reviewer": a.reviewer, "seed": a.seed, "key": key}, indent=1))
 
@@ -149,6 +150,9 @@ def mark(a):
     today = [i for i in avg if items[i]["truth"] == "today"]
     if today:
         print(f"today's game, {len(today)} pictures: {statistics.mean(avg[i] for i in today):.1f} on average, {min(avg[i] for i in today):g} to {max(avg[i] for i in today):g}")
+        new = [i for i in avg if items[i]["truth"] == "better"]
+        if new:
+            print(f"the bettered ones, {len(new)} pictures: {statistics.mean(avg[i] for i in new):.1f} on average, {min(avg[i] for i in new):g} to {max(avg[i] for i in new):g}")
         for t, name in (("back", "today's marked above its planted twin"), ("better", "the bettered one marked above today's")):
             pr = [(i, j) for i in today for j in avg if items[j]["truth"] == t and items[j]["group"] == items[i]["group"]]
             up = [avg[i] - avg[j] if t == "back" else avg[j] - avg[i] for i, j in pr]

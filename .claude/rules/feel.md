@@ -4,6 +4,7 @@ paths:
   - "tools/fight_check.py"
   - "tools/screen_check.py"
   - "tools/tests/fight_film.gd"
+  - "tools/tests/blow.gd"
   - "tools/tests/screen_shots.gd"
   - "feedback.gd"
   - ".claude/agents/dancing-master.md"
@@ -18,7 +19,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 | | Script | Agent, given | Today, of 10 (two sittings; 7 is good) |
 |---|---|---|---|
 | Movement | `tools/motion_check.py [sets]` (20 s, reads the sheets, no Godot) | `dancing-master`, strips from `--strip <set> <clip> <out> [--over <weapon set>]` | 4.6 (17 clips: 2 to 7.5) |
-| Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7) |
+| Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8) |
 | The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7) |
 
 - `fight_film.gd` plays 29 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
@@ -29,8 +30,22 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   both). Not seen by the scripts: a blow that reads as an empty hand, a body lying so that it looks to stand.
 - The exam and its limits: `tools/exam/RESULTS.md`. After changing a brief, sit it again (`exam.md`).
 
+## The blow (built 2026-12-25; `tools/tests/blow.gd` holds it)
+- **A blow counts when it arrives.** A swing: at the clip's frame `BLOW_FRAME` (5: 0.17 s; every hero weapon, both bodies). An ability: `use_ability` puts its
+  blows in `blows_due`, each with the hit's `"at"`, and `land_blow` strikes then (damage, stones, riders, flash, sound). `fx.arrivals` writes `"at"` from the
+  same functions that move the effect (`flight_time`, `leap_time`, `wave_time`, `spin_at`): **a new ability needs its arrival there**, or it hurts at once.
+  A bolt follows its foe if he moves. Tests that ask what a cast did call `g.land_blows()` first.
+- **The foe gives**: `give_way(m, from, k)` pushes his picture 16 px and leans it 15 degrees from the blow, held 0.08 s, eased back by 0.36 s
+  (a boss 0.45 of it; the crew's blows half and without the hold; a killed foe stays pushed). He stays on his tile, a wind-up goes on.
+  9 px and 8 degrees could not be seen.
+- **The pause**: `BLOW_HOLD` 0.08 s on the hero's clip and the foe's, then the clip runs a quarter faster until it is made up, so a swing still takes
+  38 frames and `balance.py` holds. Count the hold to the split second, not in whole frames: rounding it up slowed the builds.
+- **What is left, and the reviewers name it first**: with the sabre side on, the blade points almost at the camera from frame 5 to 10, a dark sliver of 15 px, and
+  shines only as he draws back (frame 14). The hit is on time, yet it looks to come before the cut. That is in the clip: a new swing, or a smear
+  behind the blade (a new effect: the owner's to say).
+
 ## What they found, 2026-12-25 (all checked by eye)
-**Fights**
+**Fights** (the first three are fixed, see above)
 - The blade reaches the foe 0.17 s after the tap, the blow counts at 0.33 (`prog >= 0.5` in `main.gd`): flash, number and sound come 0.15 s late, while
   the sabre is edge-on to the camera and all but invisible. Every class, every weapon.
 - 11 of 11 struck foes stand exactly as before: a flash (`feedback.gd`) and a number. No monster set has a Hit clip. No pause on the blow.
@@ -55,8 +70,9 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 - A foe about to strike is tinted solid red (`TELL`): fur, bone and scale turn into a flat red shape.
 - BAG, TALENTS and MAP are 5.1 mm high, their letters 1.1 mm (7 and 1.6 wanted). In the inn, the crypts and the boss rooms more than half the picture is black.
 
-## What to fix first (proposed 2026-12-25; waits for the owner)
-1. The blow: count it when the blade arrives, the foe gives (a push and a tilt, no new art), 0.08 s of stillness, abilities that hurt on arrival.
+## What to fix first (proposed 2026-12-25; 2 to 4 wait for the owner)
+1. DONE 2026-12-25 (owner: "yes, fix the hit first and send me the build"). The blow: it counts when the blade arrives, the foe gives (a push and a tilt, no
+   new art), 0.08 s of stillness, abilities that hurt on arrival.
 2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red.
 3. The drowned's wrist; bones that fall away; the label after the fall.
 4. A swing for each kind of weapon, a cast for each kind of spell, a flinch clip for each foe (new renders; T193 looks at where better motion comes from).

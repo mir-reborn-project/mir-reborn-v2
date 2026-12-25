@@ -55,6 +55,9 @@ func begin(f: Array) -> void:
 		(m["spr"] as Node).queue_free()
 	g.monsters.clear()
 	g.floaters.clear()
+	g.ground_items.clear()    # the gold of a kill before
+	g.smoulders.clear()       # Burning Ground of the film before
+	g.blows_due.clear()
 	g.abilities.clear()
 	g.god_mode = false
 	g.hero_dead = false

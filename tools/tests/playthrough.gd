@@ -314,6 +314,7 @@ func _test_abilities(g) -> bool:
 		var f0: int = g.feedback.flashes
 		var base: Color = m["spr"].modulate
 		var used: bool = g.use_ability(id)
+		g.land_blows()   # each waits for its effect to reach the foe (blow.gd)
 		if id == "cleave":
 			fb_ok = g.feedback.flashes > f0
 			fb_m = m
@@ -363,6 +364,7 @@ func _test_all_talents(g) -> bool:
 		m["hp"] = 100000
 		var hp0: int = m["hp"]
 		var used: bool = g.use_ability(id)
+		g.land_blows()   # each waits for its effect to reach the foe (blow.gd)
 		var lost: bool = m["hp"] < hp0
 		res.append("%s used=%s lost=%s" % [id, used, lost])
 		if id == "shoulder_rush":

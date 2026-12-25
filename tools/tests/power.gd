@@ -34,7 +34,7 @@ func cast_dmg(id := "cleave") -> int:
 	foe = m
 	g.abilities.cd.clear()
 	g.hero_mp = 100
-	g.use_ability(id)
+	use_now(id)
 	return 100000 - int(m["hp"])
 func last_hit() -> String:   # the newest damage floater ("-12", a crit "-24!")
 	for i in range(g.floaters.size() - 1, -1, -1):
@@ -52,6 +52,7 @@ func strikes() -> void:
 		cast_dmg()
 		var hits := [last_hit()]
 		g.tick_strikes(0.6)
+		g.land_blows()
 		hits.append(last_hit())
 		for h: String in hits:
 			var crit := h.ends_with("!")
@@ -72,7 +73,7 @@ func swing_on_dead() -> void:
 	g.abilities.cd.clear()
 	g.abilities.power = 5
 	g.hero_mp = 100
-	g.use_ability("cleave")
+	use_now("cleave")
 	var dead: bool = not m["alive"]
 	g.cast_t = 0.0   # the first swing's clip over
 	g.tick_strikes(0.6)
@@ -170,6 +171,7 @@ func aura_checks() -> void:
 
 
 func later_checks() -> void:
+	g.land_blows()   # the second swing's blade is still on its way
 	var both := 100000 - int(foe["hp"])
 	check(both > first, "the second strike hits the same foe (%d then %d)" % [first, both - first])
 	strikes()
@@ -325,7 +327,7 @@ func charm_cast(foes: Array, stacks: int) -> Array:   # [damage to each foe, flo
 	g.hero_mp = 100
 	g.attack_target = null
 	var f0: int = g.floaters.size()
-	g.use_ability("salt_charm")
+	use_now("salt_charm")
 	return [foes.map(func(m): return 100000 - int(m["hp"])), foes.map(func(m): return struck_at(m, f0)), f0]
 func charm_checks() -> void:
 	g.inv.hero_class = "saltbinder"
@@ -376,3 +378,10 @@ func charm_checks() -> void:
 	for a: Array in away:
 		a[0]["pos"] = a[1]
 	g.talents.ranks.clear()
+
+
+# The ability used and its blows landed at once (they wait for their effect to reach the foe: blow.gd).
+func use_now(id: String) -> bool:
+	var used: bool = g.use_ability(id)
+	g.land_blows()
+	return used

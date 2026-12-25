@@ -1,5 +1,27 @@
 # The exam's results
 
+## 2026-12-25, the blow, before and after it was fixed
+The owner: "yes, fix the hit first and send me the build". Twelve blows filmed in the old game and the new, dealt mixed to fresh Swordmasters who were not
+told there were two. Re-mark: `python3 tools/exam/exam.py mark tools/exam/sittings/2026-12-25d/swordmaster-2-1 tools/exam/sittings/2026-12-25d/swordmaster-2-2 --long`.
+
+| 12 blows, two sittings | Before | After |
+|---|---|---|
+| Average of 10 | 3.8 | 4.2 |
+| The lowest and highest blow | 2 to 4.5 | 2.5 to 6.5 |
+| Of the 12, the better marked (3 level) | 3 | 6 |
+| `fight_check.py`: rules met, of 10 | 4 | 8 (still out: one hit sound, one swing) |
+
+What it shows:
+- **The script moved a lot, the eye little.** Up by 0.4, and two sittings differ by 0.8 on one picture: no proof of a better look. Best: the fang (4 to 6.5, its first
+  7), the crab (3.5 to 5), the salt (3.5 to 5). The dead fox fell (4.5 to 3), with nothing in its fall changed.
+- **Why**: the sabre is all but invisible while it hits, and shines 0.3 s later as he draws back. On time, the hit now looks to come *before* the cut (six of the eight
+  looks at a sabre blow say so). It needs a swing that shows its blade, or a smear behind it (`feel.md`).
+- The rest named: how foes fall, one swing for all, silent spells, Cleave's lightning over everything. All were there before and were not in this job.
+- Wrong at least once: "the skeleton never flinches" under the firebolt and the salt. It is pushed as far as under a sword (measured, and seen in the strip); the burst hides it.
+
+Limits: stills cannot show a pause of 0.08 s or how it feels under a thumb, which is what the change is for. That is the owner's to say. The pause was made exact
+(5 frames to 4.8) after these were filmed.
+
 ## 2026-12-25, feel: movement, fights and the whole screen, three new reviewers
 The owner: "yes, build the three checks and bring me the scores". Re-mark: `python3 tools/exam/exam.py mark
 tools/exam/sittings/2026-12-25c/swordmaster-1 tools/exam/sittings/2026-12-25c/swordmaster-2 --long` (`dancing-master-*`, `lookout-*` the same way).

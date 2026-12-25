@@ -48,6 +48,7 @@ run builds 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/builds
 run wildlife 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/wildlife.gd
 run spawns 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/spawns.gd
 run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.gd
+run blow 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
 run supply 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/supply.gd
 run floors 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/floors.gd
 run arms 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/arms.gd

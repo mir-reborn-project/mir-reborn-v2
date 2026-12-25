@@ -1,0 +1,180 @@
+# The blow (owner, 2026-12-25; .claude/rules/feel.md): a hit counts when the blade is there, the foe gives and comes back,
+# the hold costs the swing no time, and an ability hurts when its effect arrives.
+#   godot --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
+extends SceneTree
+const Builds := preload("res://data/builds.gd")
+var g
+var bad: Array = []
+var n := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		bad.append(what)
+		print("FAIL ", what)
+	n += 1
+
+
+func _initialize() -> void:
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	_run()
+
+
+func foe(at: Vector2i, hp := 100000, type := "skeleton") -> Dictionary:
+	var m: Dictionary = g.spawn_monster(type, at)
+	m["hp"] = hp
+	m["maxhp"] = maxi(hp, 100000)
+	m["atk_t"] = 1.0e9
+	m["stun_t"] = 1.0e9
+	m["cast_cd"] = 1.0e9
+	return m
+
+
+func clear(build := "reaper") -> void:
+	Builds.apply(g, build, 15)
+	for s in g.skills.settings:
+		g.skills.settings[s] = []
+	for m: Dictionary in g.monsters:
+		(m["spr"] as Node).queue_free()
+	g.monsters.clear()
+	g.floaters.clear()
+	g.smoulders.clear()
+	g.blows_due.clear()
+	g.strikes_due.clear()
+	g.abilities.clear()
+	g.hero_dead = false
+	g.hero_hp = g.max_hp()
+	g.hero_mp = g.max_mp()
+	g.attack_target = null
+	g.attacking = false
+	g.cast_t = 0.0
+	g.player = g.markers["S"]
+	g.target = g.player
+	g.draw_grid = Vector2(g.player)
+
+
+# Frames until the foe loses health (-1: not within `most`), and the hero's clip then.
+func until_hurt(m: Dictionary, most := 90) -> int:
+	var hp: int = m["hp"]
+	for i in most:
+		await process_frame
+		if int(m["hp"]) < hp:
+			return i + 1
+	return -1
+
+
+func _run() -> void:
+	for i in 30:
+		await process_frame
+	g.load_map("gym_arena", "S")
+	await process_frame
+	check(is_equal_approx(g.fx.BLADE_T, g.BLOW_FRAME / g.ATTACK_FPS), "fx.gd and main.gd agree on when the blade is there")
+	# a plain blow: on the blade's picture, held, the foe pushed away and leaning, then back where it stood
+	clear()
+	var m := foe(g.player + Vector2i(1, -1))
+	await process_frame
+	var spr: Sprite2D = m["spr"]
+	var stood: Vector2 = spr.position
+	g.attack_target = m
+	var f: int = await until_hurt(m)
+	check(absi(f - 11) <= 1, "the blow counts when the blade is there, 0.17 s in (%d frames)" % f)
+	await process_frame
+	check(spr.position.x > stood.x + 8.0 and spr.rotation > 0.1, "the foe gives, away from him (%.1f px, %.2f rad)" % [spr.position.x - stood.x, spr.rotation])
+	var at: float = g.anim_time
+	var held := 0
+	while g.anim_time == at and held < 30:
+		held += 1
+		await process_frame
+	check(held >= 3 and held <= 6, "his clip holds on the blow (%d frames)" % held)
+	# five more blows: the hold costs no time, a swing is 19 frames of 30 a second as before
+	await until_hurt(m)
+	var gaps := []
+	for k in 5:
+		gaps.append(await until_hurt(m))
+	var mean: float = gaps.reduce(func(a, b): return a + b, 0) / 5.0
+	check(absf(mean - 38.0) < 0.5, "a swing takes as long as it did before the hold, 38 frames (%.1f)" % mean)
+	g.attack_target = null
+	for i in 40:
+		await process_frame
+	check(spr.position.is_equal_approx(stood) and spr.rotation == 0.0, "and it comes back to where it stood")
+	# a foe on his other side gives the other way; a boss gives less
+	clear()
+	m = foe(g.player + Vector2i(-1, 1))
+	await process_frame
+	stood = m["spr"].position
+	g.attack_target = m
+	await until_hurt(m)
+	await process_frame
+	var plain: float = stood.x - m["spr"].position.x
+	check(plain > 8.0 and m["spr"].rotation < -0.1, "a foe on his left gives to the left")
+	clear()
+	m = foe(g.player + Vector2i(-1, 1))
+	m["boss"] = true
+	await process_frame
+	stood = m["spr"].position
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(stood.x - m["spr"].position.x < plain * 0.6 and stood.x > m["spr"].position.x, "a boss barely")
+	m["boss"] = false
+	# a killed foe stays where it was pushed, upright once down
+	clear()
+	m = foe(g.player + Vector2i(1, -1), 1)
+	await process_frame
+	stood = m["spr"].position
+	g.attack_target = m
+	for i in 60:
+		await process_frame
+	check(not m["alive"] and m["spr"].position.x > stood.x + 8.0 and m["spr"].rotation == 0.0, "a killed foe stays pushed")
+	# a foe winding up goes on with it
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	m["stun_t"] = 0.0
+	g.start_tell(m, g.player - m["pos"])
+	var a0: float = m["anim_t"]
+	g.give_way(m, g.draw_grid)
+	for i in 3:
+		await process_frame
+	check(m["biting"] and m["anim_t"] > a0 + 0.03, "a blow does not stop a wind-up")
+	# the abilities: nothing the instant it is pressed, then the hurt with the effect
+	var want := {"cleave": ["reaper", 1, 0.17], "sunder": ["duellist", 1, 0.2], "shoulder_rush": ["duellist", 3, 0.17], "firebolt": ["sniper", 5, 0.32],
+		"flashfire": ["pyre", 1, 0.3], "salt_charm": ["blight", 5, 0.45]}
+	for id: String in want:
+		clear(want[id][0])
+		m = foe(g.player + Vector2i(1, -1) * int(want[id][1]))
+		await process_frame
+		g.attack_target = m
+		var hp: int = m["hp"]
+		check(g.use_ability(id) and int(m["hp"]) == hp and not g.blows_due.is_empty(), "%s: nothing at the press" % id)
+		var t: float = float(g.blows_due[0]["t"])
+		g.attack_target = null
+		f = await until_hurt(m)
+		check(absf(t - float(want[id][2])) < 0.06 and absf(f / 60.0 - t) < 0.04, "%s hurts as it arrives (%.2f s, due %.2f)" % [id, f / 60.0, t])
+	# Flashfire's wave: the near foe before the far one
+	clear("pyre")
+	var near := foe(g.player + Vector2i(1, 0))
+	var far := foe(g.player + Vector2i(g.talents.flash_range(), 0))
+	g.use_ability("flashfire")
+	var due := {}
+	for b: Dictionary in g.blows_due:
+		due[b["m"]["pos"]] = b["t"]
+	check(due.size() == 2 and due[near["pos"]] + 0.1 < due[far["pos"]], "the wave reaches the near foe first (%s)" % [due.values()])
+	# a foe that dies first is not struck again; none lands once he is dead or gone
+	clear("sniper")
+	m = foe(g.player + Vector2i(4, 0))
+	g.use_ability("firebolt")
+	g.kill_monster(m, false)
+	hp_clear(m)
+	g.land_blows()
+	check(int(m["hp"]) == 7 and g.blows_due.is_empty(), "a bolt at a foe already dead does nothing")
+	clear("sniper")
+	m = foe(g.player + Vector2i(4, 0))
+	g.use_ability("firebolt")
+	g.load_map("gym_arena", "S")
+	check(g.blows_due.is_empty(), "a map load drops what was in the air")
+	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
+	quit(0 if bad.is_empty() else 1)
+
+
+func hp_clear(m: Dictionary) -> void:
+	m["hp"] = 7

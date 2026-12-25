@@ -42,8 +42,8 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 - **The pause**: `BLOW_HOLD` 0.08 s on the hero's clip and the foe's, then the clip runs a quarter faster until it is made up, so a swing still takes
   38 frames and `balance.py` holds. Count the hold to the split second, not in whole frames: rounding it up slowed the builds.
 - **The swing** (built 2026-12-25, owner: "make the new swing"; `tools/swing.py`, `characters.md`): the old clip pointed the sabre at the camera side on as it hit (a dark
-  sliver of 15 px) and shone only as he drew back. The new one is cocked over the shoulder by frame 2, in the foe at 5 with 39 to 60 px of blade in sight and shining
-  whichever way he faces, down at his shin by 7, home by 16. The Dancing Master: 7, PASS, after five drafts at 5 or 6; blind against the old one 5 to 4 (the third draft 6 to 3), "clearly".
+  sliver of 15 px) and shone only as he drew back. The new one is cocked over the shoulder by frame 2, in the foe at 5 with 54 to 72 px of sabre in sight and shining
+  whichever way he faces (19 to 56 before; the rusty sword 27 to 47, 15 to 48 before), down at his shin by 7, home by 16. The Dancing Master: 7, PASS, after five drafts at 5 or 6; blind against the old one 5 to 4 (the third draft 6 to 3), "clearly".
   All three classes, every weapon, and Cleave, Sunder and Shoulder Rush play it. It cuts from his right to his left: Cleave's `fx_sweep` is turned over to go with it.
 - What the drafts taught: the frames right after the hit are the ones a reviewer calls dead (something must still be moving in each: shoulders, free arm, blade); a free arm left as
   the library has it sticks out like a signpost; what is measured (the tip 0.10 m over the floor, `--measure`) can still look as if it went through it, facing left.

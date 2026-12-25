@@ -987,14 +987,14 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) ->
 	var sw := spr("sweep", f, Vector2.ZERO, arc_col)   # fx_sweep: the blade's smear, 8 frames through SWEEP_ARC
 	sw.hframes = 8
 	var r := 150.0 if reap else 104.0
-	sw.scale = Vector2.ONE * r / SWEEP_R
+	sw.scale = Vector2(1.0, -1.0) * r / SWEEP_R   # the strip turned over: his cut goes from his right to his left (tools/swing.py)
 	var turn := TAU - 0.35 if reap else SWEEP_ARC
-	sw.rotation = face - (turn - SWEEP_ARC) * 0.5
+	sw.rotation = face + (turn - SWEEP_ARC) * 0.5
 	var t_swing := 0.3 if reap else 0.16
 	var tw := sw.create_tween().set_parallel(true)
 	tw.tween_property(sw, "frame", 7, t_swing + 0.14)
 	if reap:   # the full turn: the strip turns on round the rest of it
-		tw.tween_property(sw, "rotation", face + (turn - SWEEP_ARC) * 0.5, t_swing + 0.14)
+		tw.tween_property(sw, "rotation", face - (turn - SWEEP_ARC) * 0.5, t_swing + 0.14)
 	life(sw, 0.02, t_swing + 0.06, 0.12)
 	later(t_swing + 0.4, f.queue_free)
 	light(from, 240.0, 0.9, arc_col, t_swing + 0.2)

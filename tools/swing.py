@@ -6,9 +6,10 @@ Why: the library's Sword_Attack thrusts. Side on, its blade pointed at the camer
 edge) and shone only as he drew it back, so the hit looked to come before the cut (feel.md).
 
 How: the last chop of Sword_Regular_C, from Quaternius' second Universal Animation Library (CC0, OpenGameArt), taken
-frame by frame at our own times (KEYS): the hips kept over his own tile, the legs our own (one step in with the cut, one
-back, the other foot planted), the ends eased into his stand. The blade is then rolled in the fist, as little as it takes, so that its flat and not its
-edge is to the camera, and shines while it cuts (`_roll`, GLINT; only the weapon turns and is lit so, not the hand).
+frame by frame at our own times (KEYS): the hips kept over his own tile, the legs our own (one step
+in with the cut, one back, the other foot planted), the ends eased into his stand. The blade is then rolled in the fist,
+as little as it takes, so that its flat and not its edge is to the camera, and shines while it cuts (`_roll`, GLINT; only
+the weapon turns and is lit so, not the hand).
 
     python3 tools/swing.py <out.png> [dirs, "90,180"] [weapon] [m|f]     # a draft strip beside a stand-in foe
     python3 tools/swing.py --measure [weapon]                            # px of blade seen, by frame and direction
@@ -32,7 +33,8 @@ BLOW = 5                    # the frame the blade is in the foe: main.gd's BLOW_
 CHOP, STAND = "Sword_Regular_C", "Idle_Loop"
 # A frame each, 30 a second. The chop's time (24 a second); how much is his stand of the sword arm and head, of the off
 # arm (which runs a frame behind), of the back; then our own: how far his hips and chest turn on past the clip's (degrees, + to
-# his left) and bows into the cut, how far the sword arm is lifted past the clip's (degrees, - down), how far the off arm swings back from where it hangs; how far the hips go forward and sink (m); how far the front foot has stepped (0 to 1),
+# his left) and bows into the cut, how far the sword arm is lifted past the clip's (degrees, - down), how far the off arm
+# swings back from where it hangs; how far the hips go forward and sink (m); how far the front foot has stepped (0 to 1),
 # how high it is off the floor (m); how far the back heel is up (degrees; the ball of that foot stays where it stands).
 # After the blow the blade must go on DOWN: from our camera, facing right, a cut that goes as much to his left as down
 # stands still on the screen.

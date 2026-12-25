@@ -244,6 +244,7 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 - [x] **T178** Two small bridges: stone slabs and split logs
 - [x] **T179** The packhorse arch and the trestle
 - [ ] **T180** The mill's water
+- [ ] **T194** The mill's house after the owner's photograph
 
 ### Beside them (side cards, Gate 17)
 

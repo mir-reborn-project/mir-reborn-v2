@@ -132,13 +132,27 @@ here, not to CLAUDE.md.
   under `pantile_roof` (modelled S-shaped pantiles in courses from Poly Haven's CC0 `clay_roof_tiles`, `fetch_textures.py
   --t116`; slipped, cracked, patched and a few gone, a ragged eave, half-round ridge tiles in mortar; `pantile_age`: muted,
   a tone per tile, grime, `roof_age`'s moss low and lichen thinning up the slope; `crooked` leaves the tiles uncut, or it
-  runs out of memory). `waterwheel` (after the warp, so it stays round): a 4 m wheel standing still on the +u wall over
-  the race, its launder on trestles from a sluice at the race's head, a holdout over the race so the map's water shows.
-  The weir is `render_rocks.py` `weir` (a `SETS` entry built as the quay is: granite, rays; crest with a spilling notch,
-  foam, the courses below the water held out), `World.ROCKS` from `VALLEY_ROCKS`; the mill is in `World.KIT` from
+  runs out of memory). Its water is T180's (below). The mill's works
+  are not the house's: the mill is in `World.KIT` from
   `VALLEY_KIT`; `MILL_PROPS` places the yard's props by hand (`/` the `@millstone`, `render_props3d.py`). `RENDER_GREY=1`
-  renders `render_buildings.py`'s grey shapes too. Shots: `tools/tests/t116_shots.gd`; `town_view.gd` checks the yard and
+  renders `render_buildings.py`'s grey shapes too. Shots: `tools/seam_sweep/shoot.sh` (`t116_shots.gd` frames the house); `town_view.gd` checks the yard and
   the river path ("to the mill", "the river path", province tiles).
+
+- The mill's water (T180, `tools/mill.py`, `mill_wheel.gd`; the owner's photograph of a mill: a high launder on braced trestles, an overshot wheel of closed
+  buckets, its axle on a stone pier). Heights (`gen_world.py`): the yard 7.40 m, the pond 7.60, the stream and the race 6.55 (one level, the race a backwater of
+  the stream: a bank at y 47 parts it from the pond). `mill.py` works in province tiles and metres over the yard and holds out the ground as the game draws it
+  (`terrain`), so **re-render the works after moving the land there**.
+  - The wheel: an eighth eight times over, FRAMES 8 to an eighth of a turn (`mill_wheel.png`, 4 x 2); `mill_spill.png` the water on it with
+    `rockflow_mill_0.png`. `world.gd` `build_building` makes the node for `kit_mill`, kept with its sector; it sorts just behind a hero at (226, 55) and pulls the
+    house's columns under it back. 6 pictures a second, half that while the lamps are lit.
+  - The launder is a rock piece (`rock_launder_0`, `VALLEY_ROCKS`, set after the pads so that none is made under it); it comes over the cliff's top, so
+    `stand_launder` sorts its columns on the ground under the trough, never behind the cliff's foot. Nobody walks under it.
+  - The weir is `render_rocks.py` `weir` (`mill.build_weir`: a sill, a step, an apron of scans), its water `falls.py`'s over the finished stone (`froth`, `calm`,
+    `deep` in its spec). `calm`: on a slow level the shader magnifies the noise's compression into blocks, so it hardly runs there.
+  - The house: `at_house` carries its rubble down to the water, sets the corner by the wheel in big stones (owner) and hangs `lantern2_kit_mill` there (in
+    `game.lamps`, not `door_lamps`). `fill` in its preset is `mill.fill_light`, from the race's side only. `render_passes(model_z=)`: with the bounce plane at the
+    yard's height everything below it rendered black.
+  - `python3 tools/mill.py [wheel launder]` ~4 min, the house ~4, the weir ~4; `RENDER_GREY=1` greys all but the water. Test: `mill.gd`.
 
 - The town seen from inside (T128, `outside_view.gd`, a CanvasLayer built in code): `main.check_portal` calls
   `outside.enter(p)`; into a `LIST` room or the inn from Saltmere it hides the building (slices, shadow, lantern glow),

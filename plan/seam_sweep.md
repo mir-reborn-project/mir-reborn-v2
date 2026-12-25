@@ -394,6 +394,8 @@ The mill stands well, but its water does not: the fall is a flat hanging sheet, 
 - **Cheapest fix (an art card):** A rendered fall and weir, and the launder joined to the race.
 - **Already on a card or list:** no: Later's "The mill after T116" is its wheel and its sounds.
 
+- **Fixed 2026-12-25, T180** (the fall itself by T192): the stream has its 1 m step, a weir of set stones with a clear sheet over it; the launder takes the stream above the fall and
+  runs on trestles to an overshot wheel that turns; wood and stone read in the shade, a lantern by the wheel; the crates stand on the yard.
 - **232:41** (1) The Millburn's waterfall is a stretched flat green sheet hanging in the air: a black pointed hole is torn out of its middle, its left side is cut dead straight from top to bottom, and there is no foam, lip or rock behind it. Also 231:40, 230:40. `A6-1`
 - **227:53** (2) The mill's wheel, launder and whole east side are almost solid black, while the wall next to them is fully lit, so the wheel reads as a cut-out with no wood or depth; the stack of palings by the door is the same black. Also 222:55. `A6-17`
 - **232:47** (2) The weir is a flat strip of paving laid on the water: the stream stands at the same level on both sides, the spill is a white patch with a grey cut-out in it, and its right-hand end is a pure black slab. Also 230:47, 235:47. `A6-15`

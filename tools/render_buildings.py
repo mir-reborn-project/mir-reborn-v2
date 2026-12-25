@@ -730,12 +730,12 @@ PRESETS = {
                               wall="daub_b", timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v", seed=7,
                               **{**SHARED, "shutters": False, "woodpile": False}),
     # T116: the mill: two storeys, the ground storey rubble stone (the well's) on the water side, the upper the town's daub
-    # between dark timbers (one look), under clay pantiles (pantile_roof); its waterwheel on the +u wall over the race
+    # between dark timbers (one look), under clay pantiles (pantile_roof); its works on the +u wall over the race are mill.py's (T180)
     "village_mill": dict(foot=(7, 8), tall=10.5, storeys=2, storey=2.7, jetty=0.0, pitch=38, eave=0.45, sill_g=1.15,
                          win_h=0.75, u_win=(0,), leanto=False, chimney=False, door_plain=True, gable=("wall", "wall"),
                          gable_timbers=False, win_w=0.6, recess=0.22, plinth=0.3, crook=0.7, wall="daub_b",
                          timber_tex="timber_dark", foot_tex="rubble", thatch=None, roof_tex="pantile", seed=89,
-                         stone_ground=True, wheel=True, **{**SHARED, "woodpile": False, "sag": 0.05}),
+                         stone_ground=True, wheel=True, fill=True, **{**SHARED, "woodpile": False, "sag": 0.05}),
     # T129b: the barracks: one long low storey of the town's daub between dark timbers under a board roof (the work
     # buildings'), its ridge along u (across: the one piece whose long wall is the sunlit +v one), its double door in that
     # wall (bays: the posts, in tiles from the wall's left end; side_door: the bay it is in), the guard's shields hung on
@@ -1539,8 +1539,9 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     BLOCK.update(o=(0.0, 0.0), swap=False)
     if K["crook"]:
         crooked(K["crook"], K["seed"], K["sag"], sag[0], ze - 0.3, sag[1])
-    if K.get("wheel"):                                   # T116: after the warp, so the wheel stays round
-        waterwheel(hw, hd, K["timber_tex"], iron, K["seed"])
+    if K.get("wheel"):                                   # T180: after the warp: its foundation, the wheel's lantern and shadow
+        import mill
+        mill.at_house(sys.modules[__name__], hw, hd, K["foot_tex"], iron, lamp)
     return zr + CHIM_ABOVE
 
 
@@ -1718,106 +1719,8 @@ def pantile_age(mat, z0, z1):
     _mixcol(mat, crust.outputs[0], (0.2, 0.19, 0.13))                         # lichen, pale and dull
 
 
-WHEEL_R, WHEEL_W, WHEEL_V, WHEEL_Z = 2.0, 0.85, 1.85, 1.75   # T116: the wheel's radius, width, centre along v, axle (m)
 # (draft 3, owner: "Move the wheel towards the front corner of the same wall, out of the shadow": its rim 0.35 m short
 # of the +u wall's +v corner)
-
-
-def waterwheel(hw, hd, tex, iron, seed):
-    """T116: the mill's waterwheel, standing still (a turning wheel is Later) on the +u wall over the race, the map's
-    water at z 0 and a holdout over the race so nothing below it shows: two rims of felloes, eight spokes a side into
-    an iron-banded hub on an oak shaft out of the wall, a bearing on a post at the race's far side, 24 floats between the
-    rims (two broken); wet, dark and weedy toward the water. Its launder, a plank trough on trestles, runs from a sluice
-    gate at the race's head (the wall's -v end) to the wheel's breast."""
-    M = TILE_M * math.sqrt(2)
-    rng = np.random.default_rng(seed + 303)
-    wood = mat_image("wheel", tex, rough=0.7)
-    weather(wood, -0.2, 1.8, 0.4, 1.0, jitter=0.3)                            # wet and dark toward the water
-    nt = wood.node_tree
-    geo = nt.nodes.new("ShaderNodeNewGeometry")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(geo.outputs["Position"], sep.inputs[0])
-    nz = nt.nodes.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 7
-    nz.inputs["Detail"].default_value = 6
-    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
-    weed = nt.nodes.new("ShaderNodeMath")
-    weed.operation = "MULTIPLY"
-    nt.links.new(_ramp(nt, sep.outputs["Z"], 0.8, 0.05), weed.inputs[0])
-    nt.links.new(_ramp(nt, nz.outputs["Fac"], 0.42, 0.56), weed.inputs[1])
-    _mixcol(wood, weed.outputs[0], (0.03, 0.045, 0.012))                     # weed, dark green-brown
-    water = mat_colour("trough_water", (0.012, 0.016, 0.018), 0.12)
-
-    def W(u, v, z):
-        return P2(Vector((u, v, z)), M)
-    A, Vd, Z = W(1, 0, 0) - W(0, 0, 0), W(0, 1, 0) - W(0, 0, 0), Vector((0, 0, 1))
-    uc = hw + 0.22 + WHEEL_W / 2                                              # the wheel's mid-plane, clear of the wall
-    for side in (-1, 1):
-        us = uc + side * (WHEEL_W / 2 - 0.06)
-        n = 20
-        for k in range(n):                                                    # felloes: the rim in short timbers
-            a0, a1 = (k - 0.06) / n * math.tau, (k + 1.06) / n * math.tau
-            r = WHEEL_R - 0.09
-            hewn("felloe", W(us, WHEEL_V + r * math.cos(a0), WHEEL_Z + r * math.sin(a0)),
-                 W(us, WHEEL_V + r * math.cos(a1), WHEEL_Z + r * math.sin(a1)), A, 0.05, 0.09, wood, rng, chamf=0.015,
-                 jit=0.008, worn=0.01, real=1.2)
-        for k in range(8):                                                    # spokes
-            a = (k + 0.5) / 8 * math.tau
-            hewn("spoke", W(us, WHEEL_V + 0.22 * math.cos(a), WHEEL_Z + 0.22 * math.sin(a)),
-                 W(us, WHEEL_V + (WHEEL_R - 0.14) * math.cos(a), WHEEL_Z + (WHEEL_R - 0.14) * math.sin(a)), A, 0.045, 0.06,
-                 wood, rng, chamf=0.012, jit=0.006, worn=0.008, real=1.2)
-        hewn("hub", W(us - 0.09, WHEEL_V, WHEEL_Z), W(us + 0.09, WHEEL_V, WHEEL_Z), Vd, 0.27, 0.27, wood, rng, chamf=0.06)
-        hewn("band", W(us - 0.03, WHEEL_V, WHEEL_Z), W(us + 0.03, WHEEL_V, WHEEL_Z), Vd, 0.285, 0.285, iron, rng, chamf=0.06,
-             jit=0.002)
-    broken = set(rng.choice(24, 2, replace=False).tolist())
-    for k in range(24):                                                       # floats between the rims
-        a = k / 24 * math.tau + 0.07
-        c, sn = math.cos(a), math.sin(a)
-        r0, r1 = WHEEL_R - 0.4, WHEEL_R + 0.03 - (rng.uniform(0.12, 0.25) if k in broken else 0.0)
-        rm_ = (r0 + r1) / 2
-        hewn("float", W(uc - WHEEL_W / 2 + 0.07, WHEEL_V + rm_ * c, WHEEL_Z + rm_ * sn),
-             W(uc + WHEEL_W / 2 - 0.07, WHEEL_V + rm_ * c, WHEEL_Z + rm_ * sn), Vd * c + Z * sn, (r1 - r0) / 2, 0.018, wood,
-             rng, chamf=0.006, jit=0.004, worn=0.006, real=1.2)
-    ue = uc + WHEEL_W / 2 + 0.5
-    hewn("shaft", W(hw - 0.15, WHEEL_V, WHEEL_Z), W(ue + 0.12, WHEEL_V, WHEEL_Z), Vd, 0.15, 0.15, wood, rng, chamf=0.05)
-    hewn("pier", W(ue, WHEEL_V, -0.5), W(ue, WHEEL_V, WHEEL_Z - 0.16), Vd, 0.16, 0.15, wood, rng, chamf=0.03, jit=0.012)
-    hewn("bearing", W(ue - 0.2, WHEEL_V, WHEEL_Z - 0.12), W(ue + 0.2, WHEEL_V, WHEEL_Z - 0.12), Vd, 0.2, 0.05, wood, rng)
-    for dv in (-0.24, 0.24):                                                  # struts from the pier's foot to the bank
-        hewn("strut", W(ue, WHEEL_V + dv * 0.4, 0.3), W(ue + 0.5, WHEEL_V + dv * 4, -0.3), A, 0.06, 0.06, wood, rng)
-    # the launder: a plank trough on two trestles from the sluice at the race's head to the wheel's breast
-    vb = WHEEL_V - math.sqrt(WHEEL_R ** 2 - 0.55 ** 2) - 0.1
-    va, za, zb = -hd - 0.45, 2.45, 2.25
-    for du, a0, a1 in ((0.0, 0.3, 0.02), (-0.34, 0.02, 0.3), (0.34, 0.02, 0.3)):
-        if du == 0.0:
-            hewn("trough", W(uc, va, za), W(uc, vb, zb), A, 0.36, 0.025, wood, rng, chamf=0.01, jit=0.006, sag=0.02)
-        else:
-            hewn("trough_side", W(uc + du, va, za + 0.15), W(uc + du, vb, zb + 0.15), Z, 0.15, 0.025, wood, rng,
-                 chamf=0.01, jit=0.006, sag=0.02)
-    hewn("trough_water", W(uc, va, za + 0.1), W(uc, vb + 0.02, zb + 0.1), A, 0.31, 0.004, water, rng, chamf=0.0, jit=0.0,
-         worn=0.0)
-    for v_ in (-hd + 0.2, (vb + -hd) / 2 + 0.2):
-        f = (v_ - va) / (vb - va)
-        zt = za + (zb - za) * f - 0.03
-        for du in (-0.42, 0.42):
-            hewn("trestle", W(uc + du, v_, -0.5), W(uc + du * 1.06, v_, zt), Vd, 0.07, 0.07, wood, rng, chamf=0.015)
-        hewn("bearer", W(uc - 0.5, v_, zt - 0.06), W(uc + 0.5, v_, zt - 0.06), Z, 0.06, 0.07, wood, rng)
-        hewn("brace", W(uc - 0.42, v_, 0.2), W(uc + 0.42, v_, zt - 0.3), Vd, 0.035, 0.05, wood, rng)
-    vs_ = va + 0.15                                                           # the sluice gate at the head
-    for du in (-0.5, 0.5):
-        hewn("sluice_post", W(uc + du, vs_, -0.5), W(uc + du, vs_, 3.5), Vd, 0.09, 0.09, wood, rng, chamf=0.02)
-    hewn("sluice_head", W(uc - 0.65, vs_, 3.45), W(uc + 0.65, vs_, 3.45), Z, 0.08, 0.1, wood, rng)
-    hewn("sluice_gate", W(uc - 0.4, vs_ + 0.04, 2.55), W(uc + 0.4, vs_ + 0.04, 2.55), Z, 0.32, 0.03, wood, rng)
-    hewn("sluice_rack", W(uc, vs_ + 0.04, 2.8), W(uc, vs_ + 0.04, 3.85), Vd, 0.025, 0.012, iron, rng, chamf=0.004)
-    hewn("sluice_lever", W(uc, vs_ + 0.1, 3.62), W(uc + 0.25, vs_ + 0.85, 3.75), Z, 0.03, 0.03, wood, rng)
-    hold = bpy.data.materials.new("holdout")                                  # the race: the map's own water shows
-    hold.use_nodes = True
-    for nd in list(hold.node_tree.nodes):
-        hold.node_tree.nodes.remove(nd)
-    hold.node_tree.links.new(hold.node_tree.nodes.new("ShaderNodeHoldout").outputs[0],
-                             hold.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
-    o = mesh_from("holdout", [W(hw, -hd - 1.2, 0.003), W(hw + 2.2, -hd - 1.2, 0.003), W(hw + 2.2, hd + 1.1, 0.003),
-                              W(hw, hd + 1.1, 0.003)], [(0, 1, 2, 3)], hold, lambda q: (0.0, 0.0))
-    o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
 
 
 def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
@@ -2682,6 +2585,9 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
         timber_house(x0, y0, x1, y1, doors, cx, cy, preset=kind, over=over, door_u=(doors[0][0] - cx) * TILE_M * math.sqrt(2) if doors else 0.0)
     else:
         house(x0, y0, x1, y1, doors, cx, cy)
+    if (over or {}).get("fill", PRESETS.get(kind, {}).get("fill")):      # T180: the mill's wheel stands on its dark side
+        import mill
+        mill.fill_light(sc)
     if "glass" in LANTERN:                              # T90: the lantern glass's pixel, as an offset from the footprint centre's
         from bpy_extras.object_utils import world_to_camera_view
         def px(v):
@@ -2690,6 +2596,9 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
         lp, fp = px(LANTERN.pop("glass")), px(Vector((0, 0, 0)))
         a = [width / 2 * S, anchor_y * S]               # the bld_ anchor (the footprint centre in the stored image)
         anchors["saltmere/lantern_" + tag] = [round(a[0] + lp.x - fp.x, 1), round(a[1] + lp.y - fp.y, 1)]
+        if "glass2" in LANTERN:                         # T180: the one by the mill's wheel
+            lp = px(LANTERN.pop("glass2"))
+            anchors["saltmere/lantern2_" + tag] = [round(a[0] + lp.x - fp.x, 1), round(a[1] + lp.y - fp.y, 1)]
     if lanterns:
         return
     if os.environ.get("RENDER_GREY"):                   # T116: the target panel's shape renders (as render_rocks.py's)
@@ -2698,7 +2607,7 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
             if o.type == "MESH" and not any(m and m.name.startswith("holdout") for m in o.data.materials):
                 o.data.materials.clear()
                 o.data.materials.append(grey)
-    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1)
+    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, model_z=-0.86 if (over or {}).get("fill", PRESETS.get(kind, {}).get("fill")) else None)
     out = mock or os.path.join(OUT, "bld_%s.png" % tag)
     if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)
         shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize((cw, ch), Image.BILINEAR))

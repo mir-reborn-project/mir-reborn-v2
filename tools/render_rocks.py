@@ -289,6 +289,7 @@ for k_, ax_ in STEPS.items():
 ALL += list(PITCH) + ["tall_" + p for p in PITCH] + list(STEPS)
 # T192: the rivers' falls and rapids (tools/falls.py), by name: tall_fall_x5, tall_fall_x3, rapids_x5, stream_a, stream_b (`--t192`)
 import falls as FL  # noqa: E402
+import mill as MILL                       # T180: the mill's weir
 for k_, sp_ in FL.FALLS.items():
     CLIFFS[k_] = dict(path=[_line((-.5, .5), (sp_["n"] - .5, .5))], fall=sp_, **({"free": (False, True)} if sp_.get("free") else {}))
     JOINS[k_] = ((-.5, .5), (sp_["n"] - .5, .5))
@@ -4266,12 +4267,15 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         H_M = DW_H
     seed = (zlib.crc32(pid.encode()) + 7919 * n) & 0xFFFF
     boulder = base in BOULDERS or base in CRAGS
-    fall = base in FL.FALLS                           # T192
+    fall = base in FL.FALLS or base == "weir"         # T192 (T180: the mill's weir)
     quay = base in QUAY
     hedge = base in HEDGE                             # T105
     edge, setp = base in EDGES, base in SETS          # T143
     ramp = (base in RAMPART or base in WALKS or hedge or edge or setp) and base != "weir"  # T98, T100 (T116: the weir as the quay)
-    if edge:
+    if base == "weir":
+        H_M = MILL.WEIR_H
+        parts = MILL.build_weir(sys.modules[__name__], seed, dims["land"])
+    elif edge:
         parts = build_edge(base, EDGES[base], seed)
     elif setp:
         parts = SET_BUILD[SETS[base]["kind"]](base, SETS[base], seed)        # (T144: the Hollow Deep's kinds)
@@ -4298,7 +4302,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         stood_slabs(parts, seed)
     elif CLIFFS.get(base, {}).get("dress") == "niches":   # T144: the Ossuary's niche wall (its bones after the rays)
         niche_wall(parts, seed)
-    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp or base == "weir" else [rock_bounds(parts, dims[kind])])
+    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
                           + ([parts.hedge_bounds] if hedge else []) + ([parts.heap_bounds] if hasattr(parts, "heap") else [])
                           + ([parts.fall_bounds] if fall else []))
     sx = allv[:, 0] * PX_PER_M
@@ -4308,12 +4312,14 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     left, top = -sx.min() + 60, -sy.min() + 40 + (-gsy) * hpx
     cw, ch = int(left + sx.max() + 60 + gsx * hpx), int(top + sy.max() + 60)
     sc = new_scene(cw, ch, top, left, 1.0)            # (it resets Blender: textures are loaded after it)
-    if not dwn and (base in CLIFFS or base in CRAGS):
+    if not dwn and (base in CLIFFS or base in CRAGS or base == "weir"):
         fill = bpy.data.lights.new("fill", "SUN")         # T173: a faint shadowless light from the camera's side: the hollows
         fill.energy, fill.use_shadow = FILL, False         # and the y faces went black in the game's contrast
         fo = bpy.data.objects.new("fill", fill)
         fo.rotation_euler = (math.radians(50), 0.0, 0.0)
         sc.collection.objects.link(fo)
+        if base == "weir":                                # T180: its wing's face toward the race's side is in the shade
+            MILL.fill_light(sc, 1.1)
     sun, sky = LIGHTS[light]
     bpy.data.objects["sun"].data.energy = sun
     sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = sky
@@ -4323,9 +4329,9 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
            "soil": bpy.data.images.load(os.path.join(HERE, "..", "tiles", "saltmere", "soil.png")),
            "sand": bpy.data.images.load(os.path.join(HERE, "..", "tiles", "saltmere", "sand.png"))}
     tex["nor"].colorspace_settings.name = "Non-Color"
-    if quay or base == "weir":                       # T116: the weir in the quay's worn granite
+    if quay:
         tex["diff"] = bpy.data.images.load(granite_image())
-    lit = FILL * 0.64 if not dwn and (base in CLIFFS or base in CRAGS) else 0.0
+    lit = FILL * 0.64 if not dwn and (base in CLIFFS or base in CRAGS or base == "weir") else 0.0
     flat = (LIGHTS["houses"][0] * 0.707 + LIGHTS["houses"][1]) / (sun * 0.707 + sky + lit)   # the grass edge lit like the map's grass
     for i, (name, V, F, mat, uv, tint, mixw, cls) in enumerate(parts.list):
         if mat in ("grass", "plant", "soil", "sand", "skirt", "shallows", "moss"):
@@ -4346,7 +4352,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             for k in ("rock", "box"):
                 grade_stone(mats[k], DWALL[dwn])
         cells = dict(parts.ramp_cells)
-    elif quay or base == "weir":         # T97: one slab's grain, mirrored, about 0.4 m a repeat (T116: the weir's too)
+    elif quay:                           # T97: one slab's grain, mirrored, about 0.4 m a repeat
         mats["stone"] = mats["box"]
         for nd in mats["box"].node_tree.nodes:
             if nd.type == "TEX_IMAGE":
@@ -4358,10 +4364,12 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         cells = footprint(parts, boulder)
     else:
         kit = not dwn and (base in CLIFFS or base in CRAGS or base in BOULDERS)     # T173
-        if base in CLIFFS or base in CRAGS:   # T99 round 6: the sheet in the scans' own dappled stone (scan_image), mirrored
+        if base in CLIFFS or base in CRAGS or base == "weir":   # T99 round 6: the sheet in the scans' own dappled stone (scan_image), mirrored
             texs = dict(tex, diff=bpy.data.images.load(scan_image()), nor=bpy.data.images.load(scan_image("nor_gl")))
             texs["nor"].colorspace_settings.name = "Non-Color"
             mats["rock"] = material("rock", texs)
+            if base == "weir":         # T180: its set stones of the same rock as the stream's
+                mats["box"] = material("box", texs)
             for nd in mats["rock"].node_tree.nodes:
                 if nd.type == "TEX_IMAGE":
                     nd.extension = "MIRROR"
@@ -4379,7 +4387,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             texw["nor"].colorspace_settings.name = "Non-Color"
             mats["wood"] = material("rock", texw)
         make(parts, mats)
-        make_rocks(parts, kind, soft=kit)
+        make_rocks(parts, kind, soft=kit or base == "weir")
         if kit and kind == "land":     # T173
             for m in bpy.data.materials:
                 if m is not mats.get("wood"):
@@ -4400,14 +4408,18 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         if fall or BOULDERS.get(base, {}).get("stream") and not FL.STREAM[base].get("dry"):     # T192: the stone wet by the water; then the water run down over it
             wc = parts.fall if fall else (dict(water=(99.0, 100.0)), False, 0.0)        # (a stone's foot only)
             for m in list(bpy.data.materials):
-                FL.wet_rock(m, wc[0], parts, H_M, getattr(parts, "cut", 0.45), world, TILE_M, wc[1])
+                FL.wet_rock(m, wc[0], parts, H_M, getattr(parts, "cut", 0.45), getattr(parts, "world", world), TILE_M, wc[1])
             bpy.context.scene.cycles.sample_clamp_direct = bpy.context.scene.cycles.sample_clamp_indirect = 2.0    # (the sun's glint on wet stone: white specks)
             mats["froth"] = FL.soft_white("froth", 6.0, 1.7, 1.25, -0.42, 0.86)
             mats["spray"] = FL.soft_white("spray", 1.6, 1.3, 1.0, -0.3, 0.32)
         cells = footprint(parts, boulder)
         if BOULDERS.get(base, {}).get("stream"):
             cells = {(x, 0): "o" if FL.STREAM[base].get("flat") else "#" for x in range(FL.STREAM[base]["w"])}      # (o: walked over)
-        if fall:
+        if base == "weir":
+            cells = MILL.weir_cells()
+            FL.make_water(parts, wc[0], H_M, parts.cut, seed, parts.world, TILE_M, mats, wc[1])
+            MILL.weir_ground(sys.modules[__name__])
+        elif fall:
             FL.make_water(parts, wc[0], H_M, parts.cut, seed, world, TILE_M, mats, wc[1])
             z_ = -parts.cut + 0.006      # below the pool's level: the map's own water shows there
             q_ = [world(np.array(x), np.array(y), np.array(z_), TILE_M) for x, y in ((-0.7, -0.2), (FL.FALLS[base]["n"] - 0.3, -0.2),
@@ -4427,7 +4439,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         if hasattr(parts, "niches"):   # T144: the niches' bones, after the rays and the grade
             niche_bones(parts, seed)
     if os.environ.get("RENDER_GREY"):  # T143: the target panel's shape renders
-        clay() if base in CLIFFS and not dwn or base in CRAGS else grey_scene()
+        MILL.grey(parts.water) if base == "weir" else clay() if base in CLIFFS and not dwn or base in CRAGS else grey_scene()
     img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, ground_z=-parts.cut if fall else 0.0)
     if not quay and not ramp:          # T99: a soft contact shadow (blurred ~4 px)
         for ax in (0, 1, 0, 1):
@@ -4474,7 +4486,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         return sharp
     outd = piece_dir(pid)
     # (T192: the falls keep every colour: 256 with their soft alpha made speckle of the froth and the strands)
-    (sharp if base_of(pid) in FL.FALLS else sharp.quantize(256, method=Image.Quantize.FASTOCTREE)).save(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), optimize=True)
+    (sharp if fall else sharp.quantize(256, method=Image.Quantize.FASTOCTREE)).save(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), optimize=True)
     if fall:
         FL.quartered(flow).save(os.path.join(outd, "rockflow_%s_%d.png" % (pid, n)), optimize=True)
     if fall:                           # T192: still water shows a shade that stops short of nothing
@@ -4833,63 +4845,6 @@ SETS["weir"] = dict(kind="weir", span=(-0.45, 3.35))      # frame (0, 0): its we
 JOINS["weir"] = (None, None)
 
 
-def build_weir(base, spec, seed):
-    """T116: a low weir across the river in the quay's worn granite (block()): a footing course and a crest course of long
-    stones, the crest a few cm proud of the water but for a notch in its middle where the river spills over; the courses
-    below the water held out (the map's own water shows there, so the river runs over its lip as the map's water); its
-    ends keyed into the banks a little higher; the stones dark and wet at the water; a broken foam along its down-stream
-    (camera) side where the water falls, a faint one up-stream where it piles against the crest."""
-    parts = Parts(TILE_M)
-    rng = np.random.default_rng(seed)
-    x0, x1 = spec["span"]
-    U = parts.unit
-    o0 = world(0.0, 0.0, 0.0, TILE_M)
-    tdir = world(1.0, 0.0, 0.0, TILE_M) - o0
-    tdir /= np.linalg.norm(tdir)
-    ndir = world(0.0, 1.0, 0.0, TILE_M) - o0
-    ndir /= np.linalg.norm(ndir)
-    up = np.array([0, 0, 1.0])
-    base_c = np.array([0.95, 0.92, 0.88])
-
-    def wet(k):
-        def f(V):
-            t = np.clip((V[:, 2] + 0.08) / 0.3, 0, 1)[:, None]
-            return np.concatenate([base_c * k * (0.5 + 0.5 * t), np.zeros((len(V), 1))], 1)
-        return f
-    L = (x1 - x0) * U
-    mid = L * rng.uniform(0.42, 0.55)                                          # the notch's centre along the crest
-    for course, (z0, z1, a0, a1) in enumerate(((-0.65, -0.3, -0.6, 0.7), (-0.32, 0.16, -0.5, 0.5), (-0.36, 0.05, 0.5, 0.95))):
-        s = -0.55
-        while s < L + 0.5:
-            ln = rng.uniform(0.45, 0.85)
-            sc = s + ln / 2
-            top = z1 + rng.uniform(-0.015, 0.025)
-            if course == 1:
-                if abs(sc - mid) < 0.55:                                       # the notch: at the water, under foam
-                    top = rng.uniform(-0.005, 0.03)
-                elif sc < 0.0 or sc > L:                                       # keyed into a bank, a little higher
-                    top = z1 + rng.uniform(0.08, 0.16)
-            o = world(x0, 0.0, 0.0, TILE_M) + tdir * s
-            block(parts, rng, "weirstone", o, tdir, ndir, up, 0.0, ln - rng.uniform(0.015, 0.03),
-                  a0 + rng.uniform(-0.04, 0.04), a1 + rng.uniform(-0.04, 0.04), z0, top, wet(rng.uniform(0.85, 1.12)),
-                  mat="stone", cls="body", chamf=0.04, chip=0.03, rough=0.008, bulge={1: 0.02}, ends=0.02, step=0.08)
-            s += ln
-    for side, (b0, b1, amp) in ((1, (0.5, 1.9, 1.5)), (-1, (0.48, 1.0, 0.6)), (1, (-0.5, 0.55, 0.0))):  # below the lip, above, over the notch
-        ns, nb = 40, 6
-        S = np.linspace(-0.3, L + 0.3, ns)
-        B = np.linspace(b0, b1, nb)
-        notch = np.exp(-((S - mid) / (0.5 if amp == 0.0 else 0.8)) ** 2)
-        zf = 0.04 if amp == 0.0 else 0.012
-        V = np.array([world(x0, 0.0, zf, TILE_M) + tdir * s_ + ndir * side * b_ for s_ in S for b_ in B])
-        env = np.array([min(1.0, 1.1 * n_) if amp == 0.0 else min(1.0, amp * (0.55 + 0.45 * n_) * (1 - (b_ - b0) / (b1 - b0)) ** 1.3)
-                        for n_ in notch for b_ in B])
-        F = [[i * nb + j, (i + 1) * nb + j, (i + 1) * nb + j + 1, i * nb + j + 1] for i in range(ns - 1) for j in range(nb - 1)]
-        parts.add("foam", V, F, "foam", V[:, :2] / (2 * U), np.concatenate([np.ones((len(V), 3)) * 0.92, env[:, None]], 1))
-    V = np.array([world(x0, 0.0, 0.002, TILE_M) + tdir * s_ + ndir * b_ for s_ in (-0.9, L + 0.9) for b_ in (-1.4, 1.8)])
-    parts.add("holdout", V, [[0, 1, 3, 2]], "holdout")
-    return parts
-
-
 def shoring(parts, seed, kind):
     """T143: timber in front of a run of 4 (parts.base): three posts on sills, a cap over them, split laggings between
     them and the rock; `fallen`: the right post snapped at the knee, its cap come down across the run, its foot on the
@@ -4998,7 +4953,7 @@ PEW_PALE = 3.0                         # the pews' timber bleached by the salt w
 SET_BUILD = {"roots": lambda b, s, seed: build_roots(b, s, seed), "bridge": lambda b, s, seed: build_bridge(b, s, seed),
              "lintel": lambda b, s, seed: build_lintel(b, s, seed), "column": lambda b, s, seed: build_column(b, s, seed),
              "colfall": lambda b, s, seed: build_colfall(b, s, seed), "pews": lambda b, s, seed: build_pews(b, s, seed),
-             "weir": lambda b, s, seed: build_weir(b, s, seed)}      # T116
+             }
 
 
 def unit_dirs():
@@ -5570,14 +5525,14 @@ if __name__ == "__main__":
         req = req or ["dwall_warrens_" + p for p in (T143_DRAFT if "--t143-draft" in sys.argv else T143_SET)]
     if "--t144" in sys.argv or "--t144-draft" in sys.argv:              # T144: the Hollow Deep's set pieces and lips
         req = req or ["dwall_hollow_" + p for p in (T144_DRAFT if "--t144-draft" in sys.argv else T144_SET)]
-    if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS or a in HEDGE or a == "weir" for a in req):   # T97, T98, T100, T105:
+    if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS or a in HEDGE for a in req):   # T97, T98, T100, T105:
         dims = {k: None for k in SCANS}                                                            # no scans
         if any(a in HEDGE for a in req):
             PDIMS.update(build_plants())                                                           # (T105: the plants)
     elif req and all(dwall_of(a) for a in req):                                                    # T134: the land scans only
         dims = {"land": build_library("land"), "shore": None}
         PDIMS.update(build_plants())
-    elif req and all(base_of(a) in FL.FALLS or a in FL.STREAM for a in req):                       # T192: the land's too
+    elif req and all(base_of(a) in FL.FALLS or a in FL.STREAM or a == "weir" for a in req):                       # T192: the land's too
         dims = {"land": build_library("land"), "shore": None}
         PDIMS.update(build_plants())
     else:

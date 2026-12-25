@@ -61,6 +61,7 @@ run grounds12 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/gro
 run kit 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/kit.gd
 run town_view 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/town_view.gd
 run rocks 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
+run mill 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/mill.gd
 run palette 60 "$GODOT" --headless --path . -s tools/tests/palette.gd
 run sound 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/sound.gd
 run start_screen 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/start_screen.gd

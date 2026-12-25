@@ -566,7 +566,7 @@ def build(variant):
                     top if part["on"] else 0.0, part["keep"])
 
 
-def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0):
+def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None):
     """Renders what is in the scene three times: the models alone (lit with the
     ground's bounce and occlusion, ground unseen), then only their sun shadow on
     the ground, then only their contact darkening (ao_floor: how much of its
@@ -584,12 +584,15 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0):
     bsdf.inputs["Roughness"].default_value = 1.0
     ground.data.materials.append(mat)
     ground.visible_camera = False
+    if model_z is not None:                           # (T180: the mill's works go down to the race: no light under a ground at the yard's height)
+        ground.location.z = model_z
     sc.cycles.samples = samples
     path = os.path.join(tmp, "pass.png")
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
     img = Image.open(path).convert("RGBA").copy()
 
+    ground.location.z = ground_z
     ground.visible_camera = True
     ground.is_shadow_catcher = True
     for o in objs:

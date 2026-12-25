@@ -127,12 +127,15 @@ here, not to CLAUDE.md.
   a holdout floor) as portal `D` down to `Q` beside the stair's foot. Drafts: `tools/mockups/lighthouse_draft*.png`.
 
 - The mill (T116, at T115's site; `gen_world.py` `MILL`): the kit one-off `mill` (`render_buildings.py --kit mill`, preset
-  `village_mill`, 7x8 at (220, 47) since T166 (below the Millburn's fall), door (223, 54) on the yard): two storeys, the ground storey `stone_ground` in rubble
-  (`rubble`: `castle_wall_slates`, the well's and the town wall's photo), the upper the town's `daub_b` between dark timbers,
-  under `pantile_roof` (modelled S-shaped pantiles in courses from Poly Haven's CC0 `clay_roof_tiles`, `fetch_textures.py
-  --t116`; slipped, cracked, patched and a few gone, a ragged eave, half-round ridge tiles in mortar; `pantile_age`: muted,
-  a tone per tile, grime, `roof_age`'s moss low and lichen thinning up the slope; `crooked` leaves the tiles uncut, or it
-  runs out of memory). Its water is T180's (below). The mill's works
+  `village_mill`, 7x8 at (220, 47) since T166 (below the Millburn's fall), door (223, 54) on the yard): two storeys and a loft, the ground storey `stone_ground` in rubble
+  (`rubble`: `castle_wall_slates`, the well's and the town wall's photo), the rest T194's (`tools/mill_house.py`, after the owner's photograph; its daub and
+  `pantile_roof` are gone from the game, the code kept): `boarded` puts `clad`'s boards on the upper storey, lapped on the yard's face, upright on the wheel's wall,
+  under `shingle_roof` at 46 degrees; `panes` six panes a window; `LOFT` a window in the gable, `LAND` a landing on brackets at a dark doorway over the left bay.
+  Every board and shingle is a `plank`: one plank of Poly Haven's CC0 `brown_planks_03` with its own `tone`, and `wet` (0-1), where `silver`'s shader runs
+  rust-brown and dark down the wall (under the sills, at the foot, by the wheel; none on the roof). From this camera a lap's shadow is under a pixel: the lines between
+  the lapped boards are the photo's own dark joint (`lip`). The game's noon multiplies a picture by about (1.18, 1.09, 0.92), so neutral grey wood reads straw there: `WALL_RGB`,
+  `ROOF_RGB` lean cold to land silver. The picture is stored in full colour (256 colours lost the rust); moss sits in clumps at the eave, dark green (owner: a paler green "looks like lichen"). `crooked` leaves `shingles*` and `wallboards*` uncut; the wall behind the boards stands 0.1 m back, or
+  the warp pokes it through. Its water is T180's (below). The mill's works
   are not the house's: the mill is in `World.KIT` from
   `VALLEY_KIT`; `MILL_PROPS` places the yard's props by hand (`/` the `@millstone`, `render_props3d.py`). `RENDER_GREY=1`
   renders `render_buildings.py`'s grey shapes too. Shots: `tools/seam_sweep/shoot.sh` (`t116_shots.gd` frames the house); `town_view.gd` checks the yard and
@@ -153,6 +156,9 @@ here, not to CLAUDE.md.
     in the launder's picture. The stream's depth is the map's `"deeps"` (`maps.gd`, `build_shore`): water is coloured by its distance to land, so a narrow reach shows its bed;
     its pale strand crests fade over deep fresh water (`water.gdshader`: on the dark they read as slivers). Set stones by the water want sharp arrises and no `bulge`: pillowed, they
     read as sandbags.
+  - What stands in water needs a foot (owner: "water flows under trough wall and makes it look like a floating asset"): no water tile under it (the race's outer strip is
+    `¤`, mud nobody walks on, written last in `gen_world.py` so nothing re-rolls), `foot_stones` at its base (the rock kit's scans; `props3d.scan`'s came out black discs or pale cut-outs), and a shadow. `render_passes(catcher=mill.land(..))` drops the
+    shadows into the race's cut; on the level plane whatever lies below the yard casts none, on the land as it is the house's climbs the cliff.
   - The house: `at_house` carries its rubble down to the water, sets the corner by the wheel in big stones (owner) and hangs `lantern2_kit_mill` there (in
     `game.lamps`, not `door_lamps`). `fill` in its preset is `mill.fill_light`, from the race's side only. `render_passes(model_z=)`: with the bounce plane at the
     yard's height everything below it rendered black.

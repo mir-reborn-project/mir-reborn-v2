@@ -75,7 +75,23 @@ def terrain(G, x0, x1, y0, y1, z=0.0, sub=6):
     at = drawn(heights())
     xs, ys = np.linspace(x0, x1, int((x1 - x0) * sub) + 1), np.linspace(y0, y1, int((y1 - y0) * sub) + 1)
     V = [G(x, y, at(x, y) + z) for x in xs for y in ys]
-    return FL.mesh("holdout_land", np.array([tuple(v) for v in V]), FL.grid(len(xs), len(ys)), holdout())
+    o = FL.mesh("holdout_land", np.array([tuple(v) for v in V]), FL.grid(len(xs), len(ys)), holdout())
+    o["model_only"] = True
+    return o
+
+
+def land(RB, at0):
+    """What the works' and the house's shadows fall on (render_passes' `catcher`), at0 the tile the scene stands on: level with the yard, but
+    for the race and the stream down in their cut. (On a level alone the race's wall, all of it below the yard, had no shadow; on the land
+    as it is, the house's climbed the cliff behind it and dimmed the hills.)"""
+    import falls as FL
+    at = drawn(heights())
+    xs, ys = np.linspace(196.5, 262.5, 133), np.linspace(20.5, 76.5, 113)
+    V = [tuple(RB.g2w(x - at0[0], y - at0[1], min(at(x, y), 0.0) if 224.6 <= x <= 234.4 and 46.4 <= y <= 57.6 else 0.0)) for x in xs for y in ys]
+    o = FL.mesh("land", np.array(V), FL.grid(len(xs), len(ys)), holdout())
+    o.data.materials.clear()
+    o.hide_render = True
+    return o
 
 
 def fill_light(sc, energy=FILL):
@@ -213,15 +229,57 @@ def race(RB, G):
     return out
 
 
+def race_foot(RB, G):
+    """Stone packed against the trough wall's foot on the stream's side, thick at its lower end where the stream comes round it: the wall
+    is seen to stand in the bank (owner: "makes it look like a floating asset")."""
+    rng = np.random.default_rng(1803)
+    u0, u1, v0, v1 = RACE
+    spots = []
+    v = v0 + 0.9
+    while v < v1 - 0.9:                                        # in clusters, bare earth between them
+        for _ in range(int(rng.integers(2, 6))):
+            spots.append((u1 + rng.uniform(0.0, 0.2), v + rng.uniform(-0.3, 0.3), rng.uniform(0.12, 0.3)))
+        v += rng.uniform(0.6, 1.25)
+    for _ in range(9):
+        spots.append((u1 + rng.uniform(-0.02, 0.32), rng.uniform(v1 - 1.1, v1 + 0.1), rng.uniform(0.16, 0.42)))
+    for u, w, s in ((u0 + 0.22, v1 + 0.14, 0.34), (u0 + 0.42, v1 + 0.2, 0.5), (u1 + 0.1, v1 + 0.12, 0.44), (u0 + 0.36, v1 + 0.42, 0.22), (u1 + 0.32, v1 + 0.3, 0.26)):
+        spots.append((u, w, s))
+    foot_stones(RB, G, spots, rng)
+
+
+def foot_stones(RB, G, spots, rng):
+    """River stone lying on the drawn ground, sunk a third or so: (u, v, its breadth), m from the house's middle. The rock kit's own scans, in
+    its light, grain and moss (render_rocks.py's library), as the stream's: render_props3d.py's came out black discs or pale cut-outs."""
+    import bpy
+    import render_rocks as RR
+    from mathutils import Matrix
+    M, at = RB.TILE_M * math.sqrt(2), drawn(heights())
+    with bpy.data.libraries.load(RR.lib_path("land")[0], link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("scan_")]
+    lib = sorted(dst.objects, key=lambda o: o.name)
+    for u, v, s in spots:
+        o = lib[int(rng.integers(len(lib)))]
+        x, y = CENTRE[0] + u / M, CENTRE[1] + v / M
+        k, turn = 1.4 * s / max(o.dimensions), [float(q) for q in (rng.uniform(0, math.tau), rng.choice([0.0, math.pi / 2, math.pi]) + rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3))]
+        R = Matrix.Rotation(turn[0], 4, "Z") @ Matrix.Rotation(turn[1], 4, "X") @ Matrix.Rotation(turn[2], 4, "Y") @ Matrix.Scale(k, 4)
+        me = o.data.copy()
+        me.transform(R @ Matrix.Translation((0.0, 0.0, -o.dimensions.z / 2)))
+        zs = [w.co.z for w in me.vertices]
+        lo, hi = min(zs), max(zs)
+        me.transform(Matrix.Translation(G(x, y, at(x, y) - lo - (hi - lo) * float(rng.uniform(0.2, 0.4)))))
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("foot_stone", me))
+
+
 def race_water(RB, G):
     """The trough's water: dark and deep between its walls, hardly moving, thinning out where it opens into the stream."""
     import falls as FL
     M, at = RB.TILE_M * math.sqrt(2), drawn(heights())
     x0, x1 = CENTRE[0] + 3.6 / M, CENTRE[0] + (RACE[0] + 0.1) / M
-    X, Y = np.meshgrid(np.linspace(x0, x1, 30), np.linspace(47.4, 55.3, 130), indexing="ij")
+    X, Y = np.meshgrid(np.linspace(x0, x1, 30), np.linspace(47.4, 55.8, 138), indexing="ij")
     P = np.array([[tuple(G(x, y, at(x, y) + 0.03)) for x, y in zip(*r)] for r in zip(X, Y)])
-    end = 54.55 + 0.25 * np.sin(X * 5.1) + 0.12 * np.sin(X * 13 + 1)
-    cov = 0.93 * FL.smooth((end + 0.35 - Y) / 1.1)
+    end = 55.0 + 0.25 * np.sin(X * 5.1) + 0.12 * np.sin(X * 13 + 1)
+    cov = 0.93 * FL.smooth((end + 0.35 - Y) / 1.1) * FL.smooth((X - Y - 173.4) / 0.9)      # (gone before the picture's left edge: it ended in a line)
     S_, L_ = (X - x0) * M, (Y - 47.4) * M
     wt = 0.05 + 0.1 * FL.smooth((Y - 51.5) / 2)
     return sheet("fallwater_race", P, wt, 0 * wt + 1.0, cov, (Y - 47.4) * 0.9, S_, np.stack([S_, L_], -1),
@@ -501,7 +559,7 @@ def render_launder(anchors, tmp):
     rng = np.random.default_rng(1801)
     w, d, mask = LAUNDER_FOOT
     c = (LAUNDER_AT[0] + (w - 1) / 2, LAUNDER_AT[1] + (d - 1) / 2)
-    cw, ch, ax, ay = 1040, 1080, 440, 700
+    cw, ch, ax, ay = 1064, 1080, 464, 700
     sc = RB.new_scene(cw, ch, ay, ax, 1.0)
     fill_light(sc)
     G = lambda x, y, z: RB.g2w(x - c[0], y - c[1], z)
@@ -586,19 +644,20 @@ def render_launder(anchors, tmp):
         water.append(sheet("fallwater_leak%d" % i, Vl, 0.5 + 0.2 * T, 0.5 - 0.25 * T, 0.85 * cov, t_, N_ + 0.5,
                            np.stack([N_ + i, 4.9 * t_ * t_], -1), FL.water_mat("fallwater_leak%d" % i, FL.DEEP, FL.PALE, 14.0, 1.1)))
     race(RB, G)
+    race_foot(RB, G)
     water.append(race_water(RB, G))
     terrain(G, 225.5, 233.5, 43.6, 57.5, 0.01, sub=6)
     if os.environ.get("RENDER_GREY"):
         grey(water)
-    finish_piece("launder", sc, tmp, anchors, water, (ax, ay), LAUNDER_FOOT + [0, 0], 0.2)
+    finish_piece("launder", sc, tmp, anchors, water, (ax, ay), LAUNDER_FOOT + [0, 0], 0.2, land(RB, c))
 
 
-def finish_piece(pid, sc, tmp, anchors, water, at, foot, ground_z):
+def finish_piece(pid, sc, tmp, anchors, water, at, foot, ground_z, catcher=None):
     import falls as FL
     import render_buildings as RB
     from PIL import Image
     sc.cycles.sample_clamp_direct = sc.cycles.sample_clamp_indirect = 2.0
-    img, shadow = RB.props3d.render_passes(sc, tmp, 32, ao_floor=0.1, ground_z=ground_z, model_z=-0.86)
+    img, shadow = RB.props3d.render_passes(sc, tmp, 32, ao_floor=0.1, ground_z=ground_z, model_z=-0.86, catcher=catcher)
     box = even_box(img)
     sharp(img.crop(box), 50).save(os.path.join(OUT, "rock_%s_0.png" % pid), optimize=True)
     fl = FL.quartered(FL.flow_pass(sc, tmp, water, box))
@@ -658,7 +717,12 @@ def at_house(RB, hw, hd, foot_tex, iron, lamp):
     wh = wheel(RB, "timber_dark")
     for o in wh["moving"] + wh["still"]:
         unseen(o)
+    rng2, spots = np.random.default_rng(1804), [(hw + 0.3, hd - 0.12, 0.26), (hw + 0.36, hd + 0.16, 0.34), (hw + 0.1, hd + 0.34, 0.4)]      # stone at the corner's
+    for _ in range(9):                                                         # foot, where it stands in the race's bank
+        spots.append((hw - rng2.uniform(0.0, 1.3), hd + rng2.uniform(0.16, 0.32), rng2.uniform(0.14, 0.34)))
+    foot_stones(RB, G, spots, rng2)
     terrain(G, 224.5, 232.5, 45.5, 57.5, 0.0)
+
 
 
 # ------------------------------------------------------------------ the weir (render_rocks.py)

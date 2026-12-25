@@ -1,7 +1,8 @@
 # T180: the mill's works at Saltmere's mill: the wheel's node turns (every one of its pictures shown), its water runs (falls.gdshader),
 # it is slower at midnight than at noon, it sorts behind a hero before the house's corner and in front of the house's own columns
 # under it, and it goes with the house's sector when the hero walks away and comes back with him; the weir and the launder are
-# placed, their water runs, and nobody can stand in the launder; the lantern by the wheel is a lamp.
+# placed, their water runs, and nobody can stand in the launder; the lantern by the wheel is a lamp; the race's wall stands on
+# bank, not on the stream (its water ran out from under the stone), and nobody can stand there.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/mill.gd
 extends SceneTree
 const Wheel := preload("res://mill_wheel.gd")
@@ -69,6 +70,8 @@ func _process(delta: float) -> bool:
 				var bs: Array = g.buildings.filter(func(b): return b.get("rock", "") == id)
 				check(bs.size() == 1 and bs[0]["slices"][0].material != null, "the %s stands and its water runs" % id)
 			check(LAUNDER.all(func(c): return g.astar.is_point_solid(c)), "nobody stands in the launder")
+			var foot := range(48, 55).map(func(y): return Vector2i(228, y))
+			check(foot.all(func(c): return g.world.ground_at(c) == g.ground_names.find("mud") and g.astar.is_point_solid(c)), "the race's wall stands on bank, and nobody in it")
 			check(g.lamps.size() > 0 and g.lamps.any(func(p): return p.distance_to(w.position + span.get_center()) < 260.0), "a lamp by the wheel")
 			g.daynight.time = 0.0
 			from = w.clock

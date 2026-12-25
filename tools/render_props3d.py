@@ -566,11 +566,12 @@ def build(variant):
                     top if part["on"] else 0.0, part["keep"])
 
 
-def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None):
+def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None, catcher=None):
     """Renders what is in the scene three times: the models alone (lit with the
     ground's bounce and occlusion, ground unseen), then only their sun shadow on
     the ground, then only their contact darkening (ao_floor: how much of its
-    faint outer halo to drop; big things have wide halos). Returns (RGBA image,
+    faint outer halo to drop; big things have wide halos). `catcher`: land the
+    shadows fall on in the plane's place (T180). Returns (RGBA image,
     shadow alpha as a float array)."""
     import render_device
     samples = render_device.samples(samples)          # 8 for a draft (RENDER_DRAFT=1)
@@ -593,6 +594,10 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None
     img = Image.open(path).convert("RGBA").copy()
 
     ground.location.z = ground_z
+    if catcher is not None:
+        ground.hide_render, ground = True, catcher
+        catcher.hide_render = False
+        objs = [o for o in objs if o is not catcher]
     ground.visible_camera = True
     ground.is_shadow_catcher = True
     for o in objs:

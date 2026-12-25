@@ -192,6 +192,7 @@ setup a run):
   | quay, rampart, timber (`render_rocks.py`) | ~30 s (T109: the 21 renders 10 min) |
   | hedge (`render_rocks.py`) | ~50 s (T105) |
   | building (`render_buildings.py`) | ~4 min (T110: the lighthouse and four board-roofed pieces 20.5 min; T91's 14 kit pieces ~12 min) |
+  | the mill's house (`render_buildings.py --kit mill`, T194) | a draft ~2 min; the colour pass alone (stop `render_passes` after its first render) 26 s, enough to judge the look |
   | tree (`render_props3d.py`) | ~1.5 min |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
   | decal (`render_props3d.py`) | not timed yet |

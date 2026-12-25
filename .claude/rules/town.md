@@ -154,7 +154,7 @@ here, not to CLAUDE.md.
     its pale strand crests fade over deep fresh water (`water.gdshader`: on the dark they read as slivers). Set stones by the water want sharp arrises and no `bulge`: pillowed, they
     read as sandbags.
   - What stands in water needs a foot (owner: "water flows under trough wall and makes it look like a floating asset"): no water tile under it (the race's outer strip is
-    `W`, mud nobody walks on, written last in `gen_world.py` so nothing re-rolls), `foot_stones` at its base (the rock kit's scans; `props3d.scan`'s came out black discs or pale cut-outs), and a shadow. `render_passes(catcher=mill.land(..))` drops the
+    `¤`, mud nobody walks on, written last in `gen_world.py` so nothing re-rolls), `foot_stones` at its base (the rock kit's scans; `props3d.scan`'s came out black discs or pale cut-outs), and a shadow. `render_passes(catcher=mill.land(..))` drops the
     shadows into the race's cut; on the level plane whatever lies below the yard casts none, on the land as it is the house's climbs the cliff.
   - The house: `at_house` carries its rubble down to the water, sets the corner by the wheel in big stones (owner) and hangs `lantern2_kit_mill` there (in
     `game.lamps`, not `door_lamps`). `fill` in its preset is `mill.fill_light`, from the race's side only. `render_passes(model_z=)`: with the bounce plane at the

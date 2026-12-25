@@ -147,9 +147,9 @@ const MAPS := {
 			# T107c: the hills' tops behind the dungeons' mouths (gen_world.py MOUTHS): the land's own ground, not walkable
 			"'": "heath", "}": "frostgrass",
 			"]": "sand",     # T104b: the sand under the wrecks' hulls (gen_world.py), not walkable
-			"W": "mud",     # T180: the bank under the mill race's wall (gen_world.py), not walkable
+			"¤": "mud",     # T180: the bank under the mill race's wall (gen_world.py), not walkable (the plain letters are used up; W was the rampart's)
 		},
-		"impassable_ground": ["~", "'", "}", "]", "W"],
+		"impassable_ground": ["~", "'", "}", "]", "¤"],
 		"ground_span": {"grass": 1.9, "dirt": 1.24, "cobble": 1.43, "sand": 3.0, "soil": 1.9, "planks": 1.9, "water": 8.0,
 			"heath": 1.9, "mud": 1.9, "scree": 1.9, "burnt": 1.9, "frostgrass": 1.9},
 		"splat": {

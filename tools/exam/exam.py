@@ -7,7 +7,7 @@
   python3 tools/exam/exam.py mark <dir>...
         reads <dir>/<batch>.txt (the agent's answers) of one or more sittings and prints the marks
 
-<reviewer> is a file here: art-lead.json, joiner.json. README.md says what the marks mean and what to keep secret.
+<reviewer> is a file here: art-lead.json, joiner.json, dancing-master.json (movement), swordmaster.json (fights), lookout.json (screens). README.md says what the marks mean and what to keep secret.
 The agent sees only its own brief, the pictures and one plain line on what each is meant to be: never the card,
 the draft's number, what the owner said or what is "known".
 """
@@ -18,7 +18,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 
-PROMPT = """This is an exam, not a card's draft. {n} pictures are in {dir}: {first} to {last}, each cut at 1:1 from the game, a render or a photograph.
+PROMPT = """This is an exam, not a card's draft. {n} pictures are in {dir}: {first} to {last}, {what}.
 They have nothing to do with each other: judge each alone, by your brief, as if it were the only one. Some have faults, some have none
 worth sending back; there is no quota either way.
 
@@ -26,9 +26,7 @@ What each is meant to be:
 {list}
 
 - Open the pictures one at a time, at full size. Open nothing else but what your brief tells you to read; search for nothing.
-- There are no sprite files, card, target panel or map to check: skip your script.
-- The health bars, damage numbers, name labels, map, buttons, potions, the hero, the yellow diamond under him and the red foxes are the
-  game's, not the piece.
+{mind}
 - Answer PASS or REVISE as you would for a draft, and give a mark from 0 to 10 for what you judge, on this scale, not against the
   other pictures:
   10 nothing to find, beside the best pre-rendered isometric games of 1998-2003 or a photograph of the real thing;
@@ -39,6 +37,20 @@ Answer with exactly one line a picture, in order, and nothing else:
 p01 | PASS or REVISE | <mark> | reads as: <a few words> | faults: 1) <what and where> 2) <...> 3) <...>
 At most three faults, 20 words each, the one a player would see first at the top; one is enough, "none" is allowed.
 """
+
+STILLS = ("each cut at 1:1 from the game, a render or a photograph", """- There are no sprite files, card, target panel or map to check: skip your script.
+- The health bars, damage numbers, name labels, map, buttons, potions, the hero, the yellow diamond under him and the red foxes are the
+  game's, not the piece.""")
+KINDS = {
+    "dancing-master": ("each a strip: one movement, frame by frame", """- There are no sprite files or numbers to check: skip your script.
+- The camera looks down from the side, so of two feet on the ground the farther one stands a little higher in the picture. The marks
+  only mean something in a run or a walk; in every other clip the figure stays in its place.
+- The colours, the costume, the grey ground and the lettering are not what you judge."""),
+    "swordmaster": ("each a film strip: one blow in the game, frame by frame", """- There are no film files or numbers to check: skip your script. The times and the sounds in each frame's bar are exact.
+- The hero's bar is green, a foe's is red. The yellow diamond marks the tile the player tapped. The camera never moves."""),
+    "lookout": ("each a whole screen of the game", """- There are no other files or numbers to check: skip your script.
+- The place names, the bars, the map and the buttons are part of what you judge."""),
+}
 
 
 def load(reviewer):
@@ -68,7 +80,7 @@ def deal(a):
             (im.crop(i["box"]) if i["box"] else im).save(d / f"p{n:02d}.png")
             key[f"b{b}/p{n:02d}"] = i["id"]
             lines.append(f"p{n:02d}: {i['meant']}")
-        (d / "prompt.txt").write_text(PROMPT.format(n=len(got), dir=d, first="p01.png", last=f"p{len(got):02d}.png", list="\n".join(lines)))
+        (d / "prompt.txt").write_text(PROMPT.format(what=KINDS.get(a.reviewer, STILLS)[0], mind=KINDS.get(a.reviewer, STILLS)[1], n=len(got), dir=d, first="p01.png", last=f"p{len(got):02d}.png", list="\n".join(lines)))
         print(d, len(got))
     (out / "deal.json").write_text(json.dumps({"reviewer": a.reviewer, "seed": a.seed, "key": key}, indent=1))
 
@@ -134,6 +146,13 @@ def mark(a):
     pairs = [(b, p) for b in avg for p in avg if items[b]["group"] == items[p]["group"] and items[b]["truth"] == "back"
              and items[p]["truth"] == "pass"]
     print(f"the better one of a pair marked higher: {share([avg[p] > avg[b] for b, p in pairs])}, level {sum(avg[p] == avg[b] for b, p in pairs)}")
+    today = [i for i in avg if items[i]["truth"] == "today"]
+    if today:
+        print(f"today's game, {len(today)} pictures: {statistics.mean(avg[i] for i in today):.1f} on average, {min(avg[i] for i in today):g} to {max(avg[i] for i in today):g}")
+        for t, name in (("back", "today's marked above its planted twin"), ("better", "the bettered one marked above today's")):
+            pr = [(i, j) for i in today for j in avg if items[j]["truth"] == t and items[j]["group"] == items[i]["group"]]
+            up = [avg[i] - avg[j] if t == "back" else avg[j] - avg[i] for i, j in pr]
+            print(f"{name}: {share([u > 0 for u in up])}, level {sum(u == 0 for u in up)}")
     print("\nthe picture                    truth  (sure)               marks  answers; the fault, then what it said")
     for i in sorted(avg, key=avg.get):
         x = items[i]

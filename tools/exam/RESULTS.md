@@ -1,5 +1,34 @@
 # The exam's results
 
+## 2026-12-25, feel: movement, fights and the whole screen, three new reviewers
+The owner: "yes, build the three checks and bring me the scores". Re-mark: `python3 tools/exam/exam.py mark
+tools/exam/sittings/2026-12-25c/swordmaster-1 tools/exam/sittings/2026-12-25c/swordmaster-2 --long` (`dancing-master-*`, `lookout-*` the same way).
+
+| Two sittings each | Dancing Master (26 strips) | Swordmaster (26 film strips) | Lookout (20 screens) |
+|---|---|---|---|
+| Planted faults sent back | 7 and 7 of 8 | 8 and 8 of 8 | 8 and 8 of 8 |
+| ...the true fault among the three it may name (by hand) | 6 and 6 of 8 | 7 and 8 of 8 | 8 and 8 of 8 |
+| A planted fault marked 7 or more both times | **1 of 8** | 0 of 8 | 0 of 8 |
+| The planted copy marked below today's | 6 of 8, 2 level | 5 of 5 | 8 of 8 |
+| The bettered copy marked above today's | 1 of 1 | 1 of 3, 2 level | 0 of 1, 1 level |
+| The same answer both times | 24 of 26 | 26 of 26 | 17 of 20 |
+| **Today's game, average of 10 (lowest to highest)** | **4.6** (2 to 7.5), 17 clips | **4.1** (2.5 to 7), 15 blows | **5.6** (3.5 to 7), 11 screens |
+
+What it shows:
+- **They stop bad work.** 23 of 24 planted faults were sent back at each sitting, for the true reason 21 and 22 times.
+- **They are not shown to know good work.** The highest mark given was 8, once each for two fox strips, one of them the planted one. The
+  bettered fights (a small push, 0.08 s of stillness) were hardly seen: the reviewers kept to the blow landing with no blade in sight, which was in
+  both. Nothing truly good was in the set, as there is none to put in it. So 7 is a line to stop under, not yet a proof of quality.
+- **The one leak**: a fox's loop cut short, so it jumps where it closes. Passed twice, though one named the jump. And sliding feet
+  got the same 6 as today's. `motion_check.py` finds both (2.7 against 1.8; 53% against 80).
+- **They found real faults nobody had**: the drowned's hand floating off his sleeve, a skeleton falling onto its killer, the boss's bar over the hero's.
+  Checked by eye; the first then became a rule of the script. The list is in `.claude/rules/feel.md`.
+- The scripts, on the fights: today's `late`, `react`, `pause`, `heard` and `spell` all out; of the eight planted all eight are flagged (three only after
+  the rules were sharpened on them: the body that vanishes, the rat that jumps, the blow struck the wrong way).
+
+Limits: one session planted the faults, wrote the briefs and judged the reasons; the planted ones are plain; movement is judged from rows of
+stills; marks are one model's taste, steady to half a point.
+
 ## 2026-12-25, the retest: the art lead's brief rewritten, both reviewers on new pictures
 The owner: "yes, fix the art lead's weak spots and retest both". The brief now makes the art lead walk the joins, the openings and dark
 parts, the piece beside its neighbours, and only then the piece itself; and give a mark, 7 or more being PASS. It was written from the

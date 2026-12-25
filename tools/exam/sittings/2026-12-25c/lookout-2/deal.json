@@ -1,0 +1,36 @@
+{
+ "reviewer": "lookout",
+ "seed": 14,
+ "key": {
+  "b1/p01": "bridge_loud",
+  "b1/p02": "plaza_night",
+  "b1/p03": "crypts",
+  "b1/p04": "plaza_lost",
+  "b1/p05": "warrens_flat",
+  "b1/p06": "night_covered",
+  "b2/p01": "bridge",
+  "b2/p02": "moor_crowded",
+  "b2/p03": "inn_buttons",
+  "b2/p04": "moor_night",
+  "b2/p05": "coast",
+  "b2/p06": "boss",
+  "b2/p07": "warrens",
+  "b3/p01": "coast_giant",
+  "b3/p02": "plaza_day",
+  "b3/p03": "crypts_black",
+  "b3/p04": "night_lamps",
+  "b3/p05": "inn",
+  "b3/p06": "den",
+  "b3/p07": "moor"
+ },
+ "reason": {
+  "crypts_black": "R1",
+  "night_covered": "R1",
+  "plaza_lost": "R1",
+  "warrens_flat": "R",
+  "moor_crowded": "R1",
+  "bridge_loud": "R1",
+  "inn_buttons": "R1",
+  "coast_giant": "R"
+ }
+}

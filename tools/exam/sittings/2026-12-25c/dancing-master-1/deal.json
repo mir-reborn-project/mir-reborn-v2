@@ -1,0 +1,42 @@
+{
+ "reviewer": "dancing-master",
+ "seed": 7,
+ "key": {
+  "b1/p01": "hero_death",
+  "b1/p02": "ash_idle",
+  "b1/p03": "mud_attack",
+  "b1/p04": "squirrel_attack",
+  "b1/p05": "hero_idle",
+  "b1/p06": "crab_run",
+  "b1/p07": "hero_run",
+  "b2/p01": "rat_run",
+  "b2/p02": "hero_planted",
+  "b2/p03": "fox_jump",
+  "b2/p04": "skel_attack",
+  "b2/p05": "hero_hit",
+  "b2/p06": "drowned_run",
+  "b3/p01": "hero_nowind",
+  "b3/p02": "hero_hop",
+  "b3/p03": "fox_attack",
+  "b3/p04": "hero_unfallen",
+  "b3/p05": "hero_cast",
+  "b3/p06": "skel_run",
+  "b3/p07": "drowned_slide",
+  "b4/p01": "rat_chop",
+  "b4/p02": "ash_statue",
+  "b4/p03": "fox_run",
+  "b4/p04": "skel_turned",
+  "b4/p05": "drowned_attack",
+  "b4/p06": "hero_attack"
+ },
+ "reason": {
+  "drowned_slide": "R",
+  "fox_jump": "W",
+  "ash_statue": "R",
+  "skel_turned": "W",
+  "rat_chop": "R1",
+  "hero_hop": "R1",
+  "hero_nowind": "R1",
+  "hero_unfallen": "R"
+ }
+}

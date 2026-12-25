@@ -16,6 +16,9 @@ moving. We need benchmark thats higher than mine"). So:
   that is, the `fault`, the owner's `words`, `quoted` (its reviewer's brief quotes it, so it proves nothing new), `taste`, `was` (what the
   reviewer said of it at the time), `group` (one piece's drafts are never in one sitting's batch together).
 - `art-lead-2.json`, `joiner-2.json`: the second set (24 and 14 pictures, none in the first), made after the art lead's brief was rewritten.
+- `dancing-master.json`, `swordmaster.json`, `lookout.json` (pictures in `pics3/`): movement as strips, blows as film strips, whole screens. Each deals
+  today's game (`"truth": "today"`: no answer known, its marks are the score) among copies with a planted fault and a few made better
+  (`"better"`). How the pictures are made: `.claude/rules/feel.md`; the faults were planted by editing the frames or a scratch copy of the game.
 - `kept`: held back. **Never quote a kept picture or its words in an agent's brief, `STYLE.md` or a card**; a brief tuned on the others
   is then tested on these.
 - `pics/`, `pics2/`: the planted places and their clean twins, spots from the seam sweep (Saltmere and the Hollow at 1920x1080), and three

@@ -19,6 +19,7 @@ strip, dir in 000..315 (degrees clockwise from screen-up). The feet are always
 at pixel (frame/2, feet) of each frame; main.gd's SETS entry uses that. People
 use 128 px frames; monsters use 256 px so their death falls stay in frame.
 """
+import json
 import math
 import os
 import sys
@@ -220,7 +221,7 @@ for _n, (_of, _hair, _dye, _gear) in TRADERS.items():
 # ---- T75: the hero's looks, made in code. One set per class, gender and armour look:
 # hero_<class>_<g>_<look>. A class gives hair, legs, feet and its dyes; a look gives the torso and
 # arms (parts of the Peasant or Ranger outfit, dyed). T76 adds the other two classes' entries.
-ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("Sword_Attack", 2),
+ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("swing", 1),     # "swing": tools/swing.py (2026-12-25)
               "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("Hit_Chest", 2), "Death": ("Death01", 2)}
 HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye (None: the class's bare dye)
     "bare": {"kind": "Peasant", "tint": None},
@@ -264,6 +265,7 @@ def hero_spec(cls, g, look):
     if g == "f":    # the woman's Peasant rig rests in another pose than her Ranger legs: the rig comes from the legs
         parts = parts[2:] + parts[:2]
     ue = {"parts": parts, "tex": HERO_TEX, "wear": True, **c[g]}
+    ue["newer"] = cls == "sellsword" and (g == "m" or look in ("leather", "ember"))      # see setup_ue's graft
     if g == "f":
         ue.update(body="female", height=1.7)
     return {"ue": ue, "mute": (0.8, 0.9), "anims": ANIMS_HERO}
@@ -278,6 +280,7 @@ for _c in HERO_CLASSES:
 for _g in "mf":
     for _w in ("rusty", "bronze", "sabre", "fang"):
         CHARS["hero_w_%s_%s" % (_g, _w)] = dict(hero_spec("sellsword", _g, "bare"), holdout=True, weapon=_w)
+        CHARS["hero_w_%s_%s" % (_g, _w)]["ue"]["newer"] = "all"
 # T77: the start screen's figures: the class's bare look with its weapon, Idle facing 180, twice the size.
 FIGURE_WEAPON = {"sellsword": "sabre", "ashcaller": None, "saltbinder": "fang"}   # data/classes.gd
 for _c in HERO_CLASSES:
@@ -551,7 +554,11 @@ def setup_ue(spec):
     def graft(path, keep=None):
         """Bring another glTF's meshes onto the target rig (they share its bone names)."""
         b4 = set(bpy.data.objects)
-        if not os.path.exists(path) or "Peasant" in os.path.basename(path) or True:    # T150a (the Peasant arms of the newer export stop at the elbow, the Legacy ones have forearms): the pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them
+        # The pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them. T150a: the newer
+        # Peasant arms stop at the elbow, the Legacy ones have forearms, and from there on every part was Legacy's. Six of
+        # the Sellsword's looks were drawn before that ("newer"), and a clip drawn anew must match them (tools/hero_match.py).
+        # The weapons' sheets: the newer export's Peasant too ("all").
+        if not os.path.exists(path) or not u.get("newer") or ("Peasant" in os.path.basename(path) and u["newer"] != "all"):
             path = path.replace(os.sep + "Exports" + os.sep, os.sep + "Legacy" + os.sep + "Exports" + os.sep)
         bpy.ops.import_scene.gltf(filepath=path)
         added = list(set(bpy.data.objects) - b4)
@@ -1393,6 +1400,14 @@ def pin_root(rig):
         pb.location = (0, 0, 0)
 
 
+def frame_size(frame, feet):
+    """The size of a rendered frame (px) and where the feet are in it; the figure keeps its scale."""
+    sc = bpy.context.scene
+    sc.render.resolution_x = sc.render.resolution_y = frame
+    sc.camera.data.ortho_scale = frame / (ZOOM[0] * CHAR_PX / (1.83 * math.cos(ELEV)))
+    sc.camera.data.shift_y = (feet - frame / 2) / frame
+
+
 def render_frame(rig, path):
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -1603,7 +1618,7 @@ def drink_pose(rig, s, i, n):
 
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
-    src = None
+    src, blade = None, []
     ZOOM[0] = spec.get("zoom", 1.0)
     if "ue" in spec:
         rig, man, src = setup_ue(spec)
@@ -1613,7 +1628,9 @@ def render_char(name, spec, tmp):
         for g in spec["ue"].get("gear", []):      # T79: hats, helmets, packs, a coat skirt
             GEAR[g[0]](rig, *g[1:]) if isinstance(g, tuple) else GEAR[g](rig)
         if spec.get("weapon"):
+            bare = set(bpy.data.objects)
             gear_weapon(rig, spec["weapon"])
+            blade = [o for o in bpy.data.objects if o not in bare]
     else:
         rig, man = setup_scene(frame, spec.get("feet", FEET), spec.get("model"))
     if "ue" in spec:
@@ -1627,16 +1644,28 @@ def render_char(name, spec, tmp):
     bpy.context.scene.render.resolution_percentage = 100 * sup
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
+    own = {}        # clips with a frame size of their own: the swing's raised blade needs the room
+    if any(a == "swing" for a, _ in spec["anims"].values()):
+        import swing
+        own = {n: (swing.FRAME, swing.FEET) for n, (a, _) in spec["anims"].items() if a == "swing"}
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
-        f.write('{"frame": %d, "feet": %d, "full": %s}' % (frame, spec.get("feet", FEET), "true" if sup > 1 else "false"))
+        json.dump({"frame": frame, "feet": spec.get("feet", FEET), "full": sup > 1, "clips": own}, f)
     sc = bpy.context.scene
     for anim, (action, step) in spec["anims"].items():
         if os.environ.get("ONLY") and anim not in os.environ["ONLY"].split(","):
             continue            # ONLY=Idle,Run renders just those clips (a long set in several sittings)
-        act = set_action(src or rig, action)
-        f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
-        frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
-        frames = frames * spec.get("passes", 1)
+        frame, feet = own.get(anim, (spec.get("frame", FRAME), spec.get("feet", FEET)))
+        sc.render.use_border = False
+        if own:
+            frame_size(frame, feet)
+        cut = swing.Swing(rig, src, blade) if action == "swing" else None
+        if cut:
+            frames = list(range(len(swing.KEYS)))
+        else:
+            act = set_action(src or rig, action)
+            f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+            frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
+            frames = frames * spec.get("passes", 1)
         if "ANIM_FRAMES" in os.environ:      # T184: as render_animal's, a look in seconds: a strip of those frames only
             frames = [f for k, f in enumerate(frames) if str(k) in os.environ["ANIM_FRAMES"].split(",")]
         dirs = [int(v) for v in os.environ["ANIM_DIRS"].split(",")] if "ANIM_DIRS" in os.environ else spec.get("dirs", DIRS)
@@ -1647,8 +1676,12 @@ def render_char(name, spec, tmp):
                 stage = drink_stage(rig, src, d, frames[0], spec)
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for i, f in enumerate(frames):
-                sc.frame_set(f)
-                if src:
+                if not cut:
+                    sc.frame_set(f)
+                if cut:
+                    cut.pose(f, i == 0)
+                    cut.window()
+                elif src:
                     pin_root(src)
                     retarget(src, rig)
                 else:

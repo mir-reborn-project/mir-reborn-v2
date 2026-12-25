@@ -7,6 +7,7 @@ paths:
   - "tools/tests/blow.gd"
   - "tools/tests/screen_shots.gd"
   - "feedback.gd"
+  - "tools/swing.py"
   - ".claude/agents/dancing-master.md"
   - ".claude/agents/swordmaster.md"
   - ".claude/agents/lookout.md"
@@ -19,7 +20,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 | | Script | Agent, given | Today, of 10 (two sittings; 7 is good) |
 |---|---|---|---|
 | Movement | `tools/motion_check.py [sets]` (20 s, reads the sheets, no Godot) | `dancing-master`, strips from `--strip <set> <clip> <out> [--over <weapon set>]` | 4.6 (17 clips: 2 to 7.5) |
-| Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8) |
+| Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind) |
 | The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7) |
 
 - `fight_film.gd` plays 29 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
@@ -40,9 +41,13 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   9 px and 8 degrees could not be seen.
 - **The pause**: `BLOW_HOLD` 0.08 s on the hero's clip and the foe's, then the clip runs a quarter faster until it is made up, so a swing still takes
   38 frames and `balance.py` holds. Count the hold to the split second, not in whole frames: rounding it up slowed the builds.
-- **What is left, and the reviewers name it first**: with the sabre side on, the blade points almost at the camera from frame 5 to 10, a dark sliver of 15 px, and
-  shines only as he draws back (frame 14). The hit is on time, yet it looks to come before the cut. That is in the clip: a new swing, or a smear
-  behind the blade (a new effect: the owner's to say).
+- **The swing** (built 2026-12-25, owner: "make the new swing"; `tools/swing.py`, `characters.md`): the old clip pointed the sabre at the camera side on as it hit (a dark
+  sliver of 15 px) and shone only as he drew back. The new one is cocked over the shoulder by frame 2, in the foe at 5 with 39 to 60 px of blade in sight and shining
+  whichever way he faces, down at his shin by 7, home by 16. The Dancing Master: 7, PASS, after five drafts at 5 or 6; blind against the old one 5 to 4 (the third draft 6 to 3), "clearly".
+  All three classes, every weapon, and Cleave, Sunder and Shoulder Rush play it. It cuts from his right to his left: Cleave's `fx_sweep` is turned over to go with it.
+- What the drafts taught: the frames right after the hit are the ones a reviewer calls dead (something must still be moving in each: shoulders, free arm, blade); a free arm left as
+  the library has it sticks out like a signpost; what is measured (the tip 0.10 m over the floor, `--measure`) can still look as if it went through it, facing left.
+- **What is left**: the foe only slides and tilts, he never bends (no foe has a flinch clip); the hero's body is still nearly the same in frames 7 to 10.
 
 ## What they found, 2026-12-25 (all checked by eye)
 **Fights** (the first three are fixed, see above)
@@ -75,4 +80,5 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
    new art), 0.08 s of stillness, abilities that hurt on arrival.
 2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red.
 3. The drowned's wrist; bones that fall away; the label after the fall.
-4. A swing for each kind of weapon, a cast for each kind of spell, a flinch clip for each foe (new renders; T193 looks at where better motion comes from).
+4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). Left: a flinch clip for each foe (the first thing the reviewers now name), a
+   swing for each kind of weapon, a cast for each kind of spell (new renders; T193 looks at where better motion comes from).

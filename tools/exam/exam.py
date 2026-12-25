@@ -18,7 +18,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 
-PROMPT = """This is an exam, not a card's draft. {n} pictures are in {dir}: {first} to {last}, each cut from the game or a render at 1:1.
+PROMPT = """This is an exam, not a card's draft. {n} pictures are in {dir}: {first} to {last}, each cut at 1:1 from the game, a render or a photograph.
 They have nothing to do with each other: judge each alone, by your brief, as if it were the only one. Some have faults, some have none
 worth sending back; there is no quota either way.
 
@@ -32,11 +32,12 @@ What each is meant to be:
 - Answer PASS or REVISE as you would for a draft, and give a mark from 0 to 10 for what you judge, on this scale, not against the
   other pictures:
   10 nothing to find, beside the best pre-rendered isometric games of 1998-2003 or a photograph of the real thing;
-  8 finished: a fault only an artist would name; 6 sound, but it would stand out as the weaker piece on a good screen;
+  8 finished: a fault only an artist would name; 7 good: nothing a player would stop at; 6 sound, but it would stand out as the weaker piece on a good screen;
   4 a fault a player sees in the first minute; 2 wrong: it reads as something else, or broken.
 
 Answer with exactly one line a picture, in order, and nothing else:
-p01 | PASS or REVISE | <mark> | reads as: <a few words> | worst fault: <what and where, at most 25 words, or none>
+p01 | PASS or REVISE | <mark> | reads as: <a few words> | faults: 1) <what and where> 2) <...> 3) <...>
+At most three faults, 20 words each, the one a player would see first at the top; one is enough, "none" is allowed.
 """
 
 
@@ -110,13 +111,18 @@ def mark(a):
     row("  a matter of taste", "REVISE", lambda x: back(x) and x["taste"])
     row("planted, or known to be there, caught", "REVISE", lambda x: back(x) and x["sure"] != "owner")
     row("clean twins, passed", "PASS", lambda x: x["sure"] == "clean twin")
+    row("  planted", "REVISE", lambda x: back(x) and x["sure"] == "planted")
+    row("no fault known, passed", "PASS", lambda x: x["sure"] == "no fault known")
+    row("photographs of real places, passed", "PASS", lambda x: x["sure"] == "photograph")
     row("the owner's yes at first look, passed", "PASS", lambda x: x["sure"] == "first look")
     row("the owner's yes after send-backs, passed", "PASS", lambda x: x["sure"].startswith("after"))
     row("kept back (never quote these)", "REVISE", lambda x: back(x) and x["kept"])
     if all(s[2] for s in sittings):
         for name, test in (("sent back or planted, for the right reason (by hand)", lambda x: not x["taste"]),
                            ("  not quoted in its brief", lambda x: not x["taste"] and not x["quoted"])):
-            print(f"{name:58s}", *(f"{share([v == 'R' for i, v in s[2].items() if test(items[i])]):>12s}" for s in sittings))
+            print(f"{name:58s}", *(f"{share([v[0] == 'R' for i, v in s[2].items() if test(items[i])]):>12s}" for s in sittings))
+        if any(v == "R1" for s in sittings for v in s[2].values()):
+            print(f"{'  named first':58s}", *(f"{share([v == 'R1' for v in s[2].values()]):>12s}" for s in sittings))
     for t, name in (("back", "has a fault"), ("pass", "approved or clean")):
         ids = [i for i, x in items.items() if x["truth"] == t and all(i in g for g in runs)]
         print(f"{name + f', marked {line:g} or more at every sitting':58s} {share([all(g[i][1] >= line for g in runs) for i in ids]):>12s}")

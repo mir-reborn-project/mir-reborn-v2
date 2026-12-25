@@ -1,0 +1,31 @@
+{
+ "reviewer": "joiner-2",
+ "seed": 12,
+ "key": {
+  "b1/p01": "tufts",
+  "b1/p02": "burnt",
+  "b1/p03": "litter",
+  "b1/p04": "beck",
+  "b1/p05": "rocks_row_0",
+  "b1/p06": "trestle2",
+  "b1/p07": "cliff3",
+  "b2/p01": "cliff3_0",
+  "b2/p02": "rocks_row",
+  "b2/p03": "wallfoot",
+  "b2/p04": "twinboats",
+  "b2/p05": "mud",
+  "b2/p06": "wheat",
+  "b2/p07": "packhorse"
+ },
+ "reason": {
+  "wheat": "R1",
+  "litter": "R1",
+  "twinboats": "R1",
+  "burnt": "W",
+  "wallfoot": "W",
+  "mud": "R1",
+  "tufts": "W",
+  "rocks_row": "R1",
+  "cliff3": "W"
+ }
+}

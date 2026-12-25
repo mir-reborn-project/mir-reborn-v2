@@ -116,16 +116,17 @@ func lift(g: Vector2) -> float:
 
 # T178: a small bridge's deck (world.gd place_rocks): the heights and the rows under it stay the river's, and whoever is on one
 # of its tiles stands `top` metres over its rims; the tile past each end is the step up from the land. along: its road's way.
-var decks: Array = []                  # {"rect", "along", "m", "id"}
+# T179: a humped one ("hump") has its height over the rims every half tile along it, from its first tile's far edge to its last's near one.
+var decks: Array = []                  # {"rect", "along", "m", "id", "rim", "hump"}
 var deck_at := {}                      # tile -> its deck, the tile past each end too
 
 
-func add_deck(id: String, rect: Rect2i, along: Vector2i, top: float) -> void:
+func add_deck(id: String, rect: Rect2i, along: Vector2i, top: float, hump: Array = []) -> void:
 	var rim := 0.0
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			rim = maxf(rim, at(x, y))
-	var d := {"id": id, "rect": rect, "along": along, "m": rim + top}
+	var d := {"id": id, "rect": rect, "along": along, "m": rim + top, "rim": rim, "hump": PackedFloat32Array(hump)}
 	decks.append(d)
 	for y in range(rect.position.y - along.y, rect.end.y + along.y):
 		for x in range(rect.position.x - along.x, rect.end.x + along.x):
@@ -136,23 +137,53 @@ func on_deck(t: Vector2i) -> bool:
 	return deck_at.has(t) and (deck_at[t]["rect"] as Rect2i).has_point(t)
 
 
+func deck_long(d: Dictionary) -> int:
+	return d["rect"].size.x if d["along"].x > 0 else d["rect"].size.y
+
+
+# T179: metres deck d stands at, s tiles along it from its first tile's middle.
+func deck_metres(d: Dictionary, s: float) -> float:
+	var hump: PackedFloat32Array = d["hump"]
+	if hump.is_empty():
+		return d["m"]
+	var k := clampf((s + 0.5) * 2.0, 0.0, hump.size() - 1.0)
+	var i := mini(int(k), hump.size() - 2)
+	return float(d["rim"]) + lerpf(hump[i], hump[i + 1], k - i)
+
+
 # Screen px whoever or whatever stands at a position rises by: lift, or a deck's height.
 func over(g: Vector2) -> float:
 	var d = deck_at.get(Vector2i(roundi(g.x), roundi(g.y))) if not deck_at.is_empty() else null
 	if d == null:
 		return lift(g)
-	var r: Rect2i = d["rect"]
-	var s := (g - Vector2(r.position)).dot(Vector2(d["along"]))      # tiles along it from its first tile's middle
-	var out := maxf(maxf(-0.5 - s, s - (r.size.x if d["along"].x > 0 else r.size.y) + 0.5), 0.0)
-	return lerpf(d["m"], metres(g), minf(out, 1.0)) * PX_PER_M
+	var s := (g - Vector2((d["rect"] as Rect2i).position)).dot(Vector2(d["along"]))      # tiles along it from its first tile's middle
+	var out := maxf(maxf(-0.5 - s, s - deck_long(d) + 0.5), 0.0)
+	return lerpf(deck_metres(d, s), metres(g), minf(out, 1.0)) * PX_PER_M
 
 
-# The deck tile drawn at screen point p (main.flat_grid of it moved down by each deck's height), if any.
+# The deck tile drawn at screen point p (main.flat_grid of it moved down by the deck's height there), if any.
 func deck_tile(flat: Callable, p: Vector2):
+	if decks.is_empty():
+		return null
+	var at_0: Vector2 = flat.call(p)
+	var by: Vector2 = (flat.call(p + Vector2(0, PX_PER_M)) as Vector2) - at_0      # tiles a metre of height moves it
 	for d: Dictionary in decks:
-		var g: Vector2 = flat.call(p + Vector2(0, float(d["m"]) * PX_PER_M))
+		var r: Rect2i = d["rect"]
+		var along := Vector2(d["along"])
+		var from := at_0 - Vector2(r.position)
+		var lo := -0.5      # the place along it whose height puts p there: the one root, since no deck climbs faster than CAP_M
+		var hi := deck_long(d) - 0.5
+		if (from + by * deck_metres(d, lo)).dot(along) < lo or (from + by * deck_metres(d, hi)).dot(along) > hi:
+			continue
+		for _i in 12 if not (d["hump"] as PackedFloat32Array).is_empty() else 0:
+			var mid := (lo + hi) * 0.5
+			if (from + by * deck_metres(d, mid)).dot(along) > mid:
+				lo = mid
+			else:
+				hi = mid
+		var g := at_0 + by * deck_metres(d, (lo + hi) * 0.5)
 		var t := Vector2i(roundi(g.x), roundi(g.y))
-		if (d["rect"] as Rect2i).has_point(t):
+		if r.has_point(t):
 			return t
 	return null
 

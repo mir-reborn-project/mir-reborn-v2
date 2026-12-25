@@ -190,7 +190,7 @@ here, not to CLAUDE.md.
   offset must be `grid_to_screen(t + off) - grid_to_screen(t)`, never `grid_to_screen(off)` (that lifts it by tile (0, 0)'s height).
 
 - The trade road (T129a, `trade_road.gd`, a map's `"trade_road": true`): `gen_world.py` clears the rockfall to a 3-tile gap
-  (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 278 tiles),
+  (`PASS_GAP`) and writes `data/routes.gd`, turning points only: `TRADE` (the warehouse's step to the pass, 281 tiles since T179),
   `PATROL` (the guard yard's gate, T129b, to the gibbet's crossroads) and `POSTS` (inside that gate). T183: pairs (`PAIRS`:
   two pedlars, pedlar and carrier, carrier alone) every 50 s, out and in by turns; none sets out from `DUSK` to `DAWN`
   (`leaves` works the hour back from `daynight.time`; one due in the night's last `NIGHT_WAIT` 80 s goes at dawn). Meeting

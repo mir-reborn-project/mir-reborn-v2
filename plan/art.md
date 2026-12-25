@@ -177,6 +177,7 @@ setup a run):
   | rock face, 128 px (`render_rocks.py`) | ~40 s (`run_x4` 38 s) |
   | rock face, tall (`render_rocks.py`) | ~80 s (`tall_run_x4` 79 s) |
   | a small bridge (`render_bridges.py --pieces`) | T178: 7 looks in 6 min, four processes side by side (`BR_THREADS=1`; ~140-350 s a look, rails and all) |
+  | the packhorse, the trestle (`render_bridges.py --pieces`) | T179: ~5 min each at full samples; a draft 1-3 min |
   | the whole kit (`render_rocks.py --t173`) | T173: 127 renders in 108 min, three processes side by side (a low piece ~70-130 s, a tall one ~160-200 s that way) |
   | the falls and river rocks (`render_rocks.py --t192`) | T192: a tall fall ~10 min at full samples, three side by side (`RENDER_DRAFT=1` ~1-2 min); 22 renders |
   | dungeon wall (`render_rocks.py --dwall`) | ~22 s (T134: the 40 renders of both kits 14.8 min, ~6 s a draft piece) |

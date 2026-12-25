@@ -2082,8 +2082,14 @@ func place_rocks() -> void:
 		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps, "fall": fall}
 		var deck = Props.ANCHORS.get("%s/rockdeck_%s" % [game.theme["id"], id])
 		if deck != null and game.elev != null:      # T178: a bridge over running water: he walks at its deck's height
-			game.elev.add_deck(id, g["rect"], Vector2i(1, 0) if deck[0] == "x" else Vector2i(0, 1), float(deck[1]))
+			game.elev.add_deck(id, g["rect"], Vector2i(1, 0) if deck[0] == "x" else Vector2i(0, 1), float(deck[1]), deck[2] if deck.size() > 2 else [])
 			g["deck"] = true
+			if Props.ANCHORS.has("%s/%s_near" % [game.theme["id"], stem]):      # T179: no one steps on or off through its rails or parapets
+				var side := Rect2i(at - (Vector2i(0, 1) if deck[0] == "x" else Vector2i(1, 0)), g["rect"].size + (Vector2i(0, 2) if deck[0] == "x" else Vector2i(2, 0)))
+				for y in range(side.position.y, side.end.y):
+					for x in range(side.position.x, side.end.x):
+						if not (g["rect"] as Rect2i).has_point(Vector2i(x, y)) and x >= 0 and y >= 0 and x < game.map_w and y < game.map_h:
+							game.astar.set_point_solid(Vector2i(x, y), true)
 		elif pair[2] >= 0:           # T174
 			g["lift"] = pair[2] * 0.01 * Elevation.PX_PER_M
 			g["scarp"] = true
@@ -2283,14 +2289,13 @@ func build_rock(g: Dictionary) -> void:
 
 
 # T178: a small bridge (tools/render_bridges.py PIECES, placed by tools/crossings.py): its deck, with its own shadow on the water, is
-# one picture under everyone's shadow; a log bridge's rails are two more (<stem>_far, <stem>_near), in columns sorted on the
+# one picture under everyone's shadow; its rails or parapets are two more (<stem>_far, <stem>_near), in columns sorted on the
 # deck's far and near edges, so he walks between them. Anchors: the footprint's middle, at the rims' height.
 func lay_deck(g: Dictionary, anchor_px: Vector2, stored: float) -> void:
 	var r: Rect2i = g["rect"]
 	var d: Dictionary = game.elev.deck_at[r.position]
 	var mid := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
-	var top := float(Props.ANCHORS["%s/rockdeck_%s" % [game.theme["id"], g["id"]]][1])
-	var at := game.grid_to_screen(mid) + Vector2(0, top * Elevation.PX_PER_M)
+	var at := game.grid_to_screen(mid) + Vector2(0, game.elev.over(mid) - float(d["rim"]) * Elevation.PX_PER_M)
 	var lay := Sprite2D.new()
 	lay.texture = game.ttex(g["stem"])
 	lay.centered = false
@@ -2320,9 +2325,25 @@ func lay_deck(g: Dictionary, anchor_px: Vector2, stored: float) -> void:
 			var u: float = (x + game.SLICE_W * 0.5) / (TILE_W * 0.5)      # x - y of the column's middle, on the rail's line
 			var v: float = u + 2.0 * (r.position.y + line) if x_way else 2.0 * (r.position.x + line) - u
 			spr.position = Vector2(x, from.y)
-			sort_slice(spr, v * TILE_H * 0.5 - float(d["m"]) * Elevation.PX_PER_M)
+			# T179: a column sorts past anyone whose picture it can meet: whoever walks the row beside it, up to RAIL_REACH to its left
+			# or right on the screen (no one stands outside a rail: those tiles are shut).
+			var first: int = r.position.x if x_way else r.position.y
+			var row: int = (r.position.y if x_way else r.position.x) + (0 if side == "far" else (r.size.y if x_way else r.size.x) - 1)
+			var y: float = v * TILE_H * 0.5 - game.elev.deck_metres(d, (v - row - line_off(side)) - first) * Elevation.PX_PER_M
+			for k in range(-RAIL_REACH, RAIL_REACH + 1):
+				var along: float = clampf(row + (u + k * 0.5) * (1.0 if x_way else -1.0), first - 1.0, first + game.elev.deck_long(d))
+				var his: float = (along + row) * TILE_H * 0.5 - game.elev.over(Vector2(along, row) if x_way else Vector2(row, along))
+				y = minf(y, his - 1.0) if side == "far" else maxf(y, his + 1.0)
+			sort_slice(spr, y)
 			game.actors.add_child(spr)
 			keep(spr)
+
+
+const RAIL_REACH := 4      # T179: in half tiles of 48 px: an elite fox's tail reaches 80 px from its feet (at 2 the wall cut it in a line)
+
+
+func line_off(side: String) -> float:
+	return -0.5 if side == "far" else 0.5
 
 
 # T192: the rivers' stones, a tile each and hundreds of them: one sprite, not a stack of columns (each column with its own sorting

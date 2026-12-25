@@ -1391,6 +1391,42 @@
   "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_bridge_packhorse.png": {
+  "date": "2026-12-25",
+  "hash": "fd317162ee40",
+  "note": "T179: art lead PASS on draft 1; owner, draft 2: \"All good\", \"Keep it dark\"",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_packhorse_0_far.png": {
+  "date": "2026-12-25",
+  "hash": "ae8f3c8addc0",
+  "note": "T179: art lead PASS on draft 1; owner, draft 2: \"All good\", \"Keep it dark\"",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_packhorse_0_near.png": {
+  "date": "2026-12-25",
+  "hash": "6e69e074e674",
+  "note": "T179: art lead PASS on draft 1; owner, draft 2: \"All good\", \"Keep it dark\"",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_trestle.png": {
+  "date": "2026-12-25",
+  "hash": "41dfb0982249",
+  "note": "T179: art lead PASS on draft 1; owner, draft 2: \"All good\", \"Keep it dark\"",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_trestle_0_far.png": {
+  "date": "2026-12-25",
+  "hash": "6482c72f6b42",
+  "note": "T179: art lead PASS on draft 1; owner, draft 2: \"All good\", \"Keep it dark\"",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_trestle_0_near.png": {
+  "date": "2026-12-25",
+  "hash": "afa05d3a1e06",
+  "note": "T179: art lead PASS on draft 1; owner, draft 2: \"All good\", \"Keep it dark\"",
+  "verdict": "PASS"
+ },
  "tiles/saltmere/rock_corner_in.png": {
   "date": "2026-12-23",
   "hash": "02deb2b1e415",

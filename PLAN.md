@@ -23,11 +23,10 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). It changes the
-  mill's house, which you had called done before you approved this one: leave it unmerged if you want the old house. Then open the web build
-  on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for
-  ten minutes, using the dev menu to reach anything far away: the land and its cliffs, the coast, the rivers, the bridges and the mill (tile
-  224, 57), by day and by night. What to look for is in `plan/cards/GATE-18.md`. The cliffs and the bridges' width are answered.
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then open the
+  web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and
+  play for ten minutes, using the dev menu to reach anything far away: the land and its cliffs, the coast, the rivers, the bridges and the mill
+  (tile 224, 57), by day and by night. What to look for is in `plan/cards/GATE-18.md`. The mill's house, the cliffs and the bridges' width are answered.
 - **Model:** top model
 - **Paste this as the first message:**
 

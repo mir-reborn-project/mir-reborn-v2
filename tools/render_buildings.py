@@ -70,7 +70,7 @@ REAL_M = {"thatch_roof_angled": 0.54, "reed_roof_04": 2.5, "clay_plaster": 2.0, 
           "old_stone_wall_02": 2.09, "mossy_stone_wall": 2.0, "weathered_brown_planks": 1.8, "wood_planks_dirt": 2.0}
 VILLAGE_M = {"daub": 2.0, "daub_b": 2.0, "timber_dark": 1.8, "field": 2.09, "field_b": 2.0, "planks_v": 2.0,
              "thatch": 0.54, "thatch_b": 2.5, "tar": 2.0, "tar_t": 1.8, "turf": 2.0,
-             "rubble": 2.5, "pantile": 4.0}                       # texture name -> metres per repeat
+             "rubble": 2.5, "pantile": 4.0, "silver": 1.6}                       # texture name -> metres per repeat
 
 
 def wattle(w, h, rng):
@@ -214,6 +214,8 @@ def village_textures():
     save_relief("rubble", "castle_wall_slates", True)
     lit_photo("clay_roof_tiles", 0.27, (1.0, 0.86, 0.74)).save(tex_path("pantile"))     # draft 3 (owner): "Redder clay"
     save_relief("pantile", "clay_roof_tiles")
+    lit_photo("brown_planks_03", 0.36).save(tex_path("silver"))        # T194: the mill's boards and shingles, gone silver-grey
+    save_relief("silver", "brown_planks_03")
 
 
 def make_textures():
@@ -729,13 +731,14 @@ PRESETS = {
                               hoist=True, win_w=0.65, recess=0.2, plinth=0.62, crook=1.0, door_plain=True,
                               wall="daub_b", timber_tex="timber_dark", foot_tex="field", roof_tex="planks_v", seed=7,
                               **{**SHARED, "shutters": False, "woodpile": False}),
-    # T116: the mill: two storeys, the ground storey rubble stone (the well's) on the water side, the upper the town's daub
-    # between dark timbers (one look), under clay pantiles (pantile_roof); its works on the +u wall over the race are mill.py's (T180)
-    "village_mill": dict(foot=(7, 8), tall=10.5, storeys=2, storey=2.7, jetty=0.0, pitch=38, eave=0.45, sill_g=1.15,
+    # T116, T194: the mill after the owner's photograph: two storeys and a loft, the ground storey rubble stone (the well's), the upper in
+    # unpainted boards (`boarded`, mill_house.py) under a steep roof of split shingles, six panes to a window, a plank landing; its works
+    # on the +u wall over the race are mill.py's (T180)
+    "village_mill": dict(foot=(7, 8), tall=10.5, storeys=2, storey=2.7, jetty=0.0, pitch=46, eave=0.32, sill_g=1.15,
                          win_h=0.75, u_win=(0,), leanto=False, chimney=False, door_plain=True, gable=("wall", "wall"),
-                         gable_timbers=False, win_w=0.6, recess=0.22, plinth=0.3, crook=0.7, wall="daub_b",
-                         timber_tex="timber_dark", foot_tex="rubble", thatch=None, roof_tex="pantile", seed=89,
-                         stone_ground=True, wheel=True, fill=True, **{**SHARED, "woodpile": False, "sag": 0.05}),
+                         gable_timbers=False, win_w=0.6, recess=0.22, plinth=0.3, crook=0.7, wall="timber_dark",
+                         timber_tex="timber_dark", foot_tex="rubble", thatch=None, roof_tex="silver", seed=89, boarded=True, panes=True,
+                         stone_ground=True, wheel=True, fill=True, **{**SHARED, "woodpile": False, "sag": 0.05, "shutters": False}),
     # T129b: the barracks: one long low storey of the town's daub between dark timbers under a board roof (the work
     # buildings'), its ridge along u (across: the one piece whose long wall is the sunlit +v one), its double door in that
     # wall (bays: the posts, in tiles from the wall's left end; side_door: the bay it is in), the guard's shields hung on
@@ -852,6 +855,12 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
     board = mat_colour("signboard", (0.12, 0.09, 0.07), 0.8)
     coal = mat_colour("coal", (0.03, 0.025, 0.025), 0.9)
     logs = mat_colour("logs", (0.18, 0.11, 0.07), 0.9)
+    casing = timber
+    if K.get("boarded"):                                             # T194: unpainted boards, a shade browner than the wall's
+        import mill_house
+        casing = mat_image("casing", "silver", rough=0.9)
+        tint_mul(casing, (0.62, 0.52, 0.43))
+        scale[casing.name] = (VILLAGE_M["silver"],) * 2
     named = {"plaster": plaster, "planks": planks, "stone": stone, "timber": timber}
     gmat = {1: named.get(K["gable"][0], plaster), -1: named.get(K["gable"][1], plaster)}
 
@@ -944,16 +953,20 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
 
     wins = []                                   # T85: every window (side, centre, n, sill, width), for the run-off streaks
 
-    def window(side, ac, n, sill, ww=None, wh=None, shutters=True):
-        ww, wh = ww or WIN_W, wh or WIN_H
+    def window(side, ac, n, sill, ww=None, wh=None, shutters=True, rec=None):
+        ww, wh, rec = ww or WIN_W, wh or WIN_H, rec or WIN_RECESS
         wins.append((side, ac, n, sill, ww))
         a0, a1, z0, z1 = ac - ww / 2, ac + ww / 2, sill, sill + wh
-        reveal(side, a0, a1, z0, z1, n, WIN_RECESS, plaster)
-        fquad(side, a0, a1, z0, z1, n - WIN_RECESS + 0.02, glass)
-        fbox(side, a0 - 0.07, a0, n - WIN_RECESS, n + 0.04, z0 - 0.07, z1 + 0.07, timber)
-        fbox(side, a1, a1 + 0.07, n - WIN_RECESS, n + 0.04, z0 - 0.07, z1 + 0.07, timber)
-        fbox(side, a0, a1, n - WIN_RECESS, n + 0.04, z1, z1 + 0.07, timber)
-        fbox(side, a0 - 0.09, a1 + 0.09, n - WIN_RECESS, n + 0.09, z0 - 0.07, z0, timber)      # sill
+        reveal(side, a0, a1, z0, z1, n, rec, casing if K.get("boarded") else plaster)
+        fquad(side, a0, a1, z0, z1, n - rec + 0.02, glass)
+        fbox(side, a0 - 0.07, a0, n - rec, n + 0.04, z0 - 0.07, z1 + 0.07, casing)
+        fbox(side, a1, a1 + 0.07, n - rec, n + 0.04, z0 - 0.07, z1 + 0.07, casing)
+        fbox(side, a0, a1, n - rec, n + 0.04, z1, z1 + 0.07, casing)
+        fbox(side, a0 - 0.09, a1 + 0.09, n - rec, n + 0.09, z0 - 0.07, z0, casing)      # sill
+        if K.get("panes"):                                                                         # T194: six panes
+            fbox(side, ac - 0.018, ac + 0.018, n - rec + 0.02, n - rec + 0.06, z0, z1, casing)
+            for k in (1, 2):
+                fbox(side, a0, a1, n - rec + 0.02, n - rec + 0.05, z0 + wh * k / 3 - 0.015, z0 + wh * k / 3 + 0.015, casing)
         if ww >= 0.8: fbox(side, ac - 0.025, ac + 0.025, n - 0.1, n - 0.04, z0, z1, timber)                  # mullion
         if wh >= 1.0: fbox(side, a0, a1, n - 0.1, n - 0.04, z0 + 0.78, z0 + 0.83, timber)                   # transom
         for s0, s1 in (((a0 - 0.08 - 0.46, a0 - 0.08 - 0.01), (a1 + 0.08 + 0.01, a1 + 0.08 + 0.46)) if shutters and K["shutters"] else ()):
@@ -1275,9 +1288,10 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 zf = z0 - FLOOR_T
                 # floor structure: rim board and joist ends standing out beneath it
                 box(-hw, hw + J, -hd, hd + J, zf, z0, timber)
-                for a in np.arange(-hw + 0.3, hw + J, 0.55):
+                clad = K.get("boarded")                                                  # T194: boards over the joists' ends
+                for a in np.arange(-hw + 0.3, hw + J, 0.55) if not clad else ():
                     fbox("y", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
-                for a in np.arange(-hd + 0.3, hd + J, 0.55):
+                for a in np.arange(-hd + 0.3, hd + J, 0.55) if not clad else ():
                     fbox("x", a - 0.06, a + 0.06, 0.0, J + 0.07, zf - 0.13, z0, timber)
                 fbox("y", -hw, hw + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)           # bearers under the rim
                 fbox("x", -hd, hd + J + 0.05, J - 0.12, J + 0.05, zf - 0.2, zf, timber)
@@ -1286,18 +1300,35 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 nv, vw = blk["vu"]
                 ey = [A0 + (A1 - A0) * i / nv for i in range(nv + 1)]
                 cs = [(ey[i] + ey[i + 1]) / 2 for i in vw]
-                wall_face("y", A0, A1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in cs], plaster)
-                frame("y", A0, A1, z0, z1, J, nv, set(vw))
+                oy = [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in cs]
+                if clad:                                         # T194: the studs' dark behind the boards; the landing's doorway, the loft's window
+                    more = mill_house.openings(hw, STOREY, FLOOR_T, top)
+                    oy += [more["door"], more["loft"]]
+                    fquad("y", more["door"][0], more["door"][1], more["door"][2], more["door"][3], J - 0.24, mat_colour("dark", (0.006, 0.005, 0.005), 1.0))
+                nf, rec = (J + 0.05, 0.11) if clad else (J, None)       # the boards' face; a boarded wall is thin
+                wall_face("y", A0, A1, z0, z1, J - 0.1 if clad else J, [o for o in oy if o[2] < z1], plaster)
+                if not clad:
+                    frame("y", A0, A1, z0, z1, J, nv, set(vw))
                 for c in cs:
-                    window("y", c, J, z0 + SILL_U)
+                    window("y", c, nf, z0 + SILL_U, rec=rec)
+                if clad:
+                    a0, a1, zs0, zs1 = more["loft"]
+                    window("y", (a0 + a1) / 2, nf, zs0, a1 - a0, zs1 - zs0, rec=rec)
+                    a0, a1, zs0, zs1 = more["door"]
+                    reveal("y", a0, a1, zs0, zs1, nf, 0.27, casing)
+                    for q0, q1 in ((a0 - 0.1, a0), (a1, a1 + 0.1)):
+                        fbox("y", q0, q1, J - 0.02, nf + 0.05, zs0 - 0.02, zs1 + 0.1, casing)
+                    fbox("y", a0 - 0.14, a1 + 0.14, J - 0.02, nf + 0.07, zs1, zs1 + 0.13, casing)
                 # +u face: four bays, windows over the ones below
                 B0, B1, nb, uwin = blk["uu"]
                 ex = [B0 + (B1 - B0) * i / nb for i in range(nb + 1)]
                 wl = [((ex[i] + ex[i + 1]) / 2) for i in uwin]
-                wall_face("x", -hd, B1, z0, z1, J, [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in wl], plaster)
-                frame("x", B0, B1, z0, z1, J, nb, set(uwin))
+                ox = [(c - WIN_W / 2, c + WIN_W / 2, z0 + SILL_U, z0 + SILL_U + WIN_H) for c in wl]
+                wall_face("x", -hd, B1, z0, z1, J - 0.1 if clad else J, ox, plaster)
+                if not clad:
+                    frame("x", B0, B1, z0, z1, J, nb, set(uwin))
                 for c in wl:
-                    window("x", c, J, z0 + SILL_U)
+                    window("x", c, nf, z0 + SILL_U, rec=rec)
             if K["sign"] and dx is not None:
                 # hanging sign on an iron bracket by the door
                 sa = dx + 1.0
@@ -1361,9 +1392,11 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 # run-off streaks: under every sill, and from under the eaves
                 for sd, ac, n, sill, ww in wins:
                     lo = max(sill - 0.07 - 0.95, PLINTH_H + 0.02 if sill < STOREY else STOREY + FLOOR_T + 0.1)
-                    fquad_uv(sd, ac - ww / 2 - 0.06, ac + ww / 2 + 0.06, lo, sill - 0.07, n + 0.012, streak)
-                fquad_uv("y", -hw, hw, top - 1.0, top, J + 0.012, streak)
-                fquad_uv("x", -hd, hd, top - 1.0, top, J + 0.012, streak)
+                    if not (K.get("boarded") and sill > STOREY):                          # T194: the boards wear their own (`wet`)
+                        fquad_uv(sd, ac - ww / 2 - 0.06, ac + ww / 2 + 0.06, lo, sill - 0.07, n + 0.012, streak)
+                if not K.get("boarded"):
+                    fquad_uv("y", -hw, hw, top - 1.0, top, J + 0.012, streak)
+                    fquad_uv("x", -hd, hd, top - 1.0, top, J + 0.012, streak)
         elif layout == "warehouse":
             warehouse_body()
         else:
@@ -1378,7 +1411,8 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         if blk["main"]:                                                          # the sag follows the main range's ridge
             sag = ((rv0 + blk["o"][0], rv1 + blk["o"][0]), "u") if blk["swap"] else ((rv0, rv1), "v")
         pant = K["roof_tex"] == "pantile"                                          # T116: the mill's clay pantiles
-        boards = village and not thatchm and not turfm and not pant               # kit pilot: modelled boards
+        shing = K["roof_tex"] == "silver"                                          # T194: the mill's split shingles
+        boards = village and not thatchm and not turfm and not pant and not shing  # kit pilot: modelled boards
         if pant:
             pantile_age(roofm, ze, ze + (zr - ze) / 3)                               # tone per tile; moss, lichen low
         elif boards and village:
@@ -1400,8 +1434,8 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 lo.rotation_euler = Vector((0, 0, 1)).rotation_difference((g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()).to_euler()
         for sgn, ue in (() if (thatchm or turfm) else ((-1, ru0 - EAVE), (1, ru1 + EAVE))):
             # kit: under the boards a thin deck 0.1 m down, so crooked()'s warp (coarser on the deck) never pokes it through
-            d0, rt = (0.1, 0.05) if boards or pant else (0.0, ROOF_T)
-            back = 0.2 if boards or pant else 0.0                                         # T110: the deck stops short of the
+            d0, rt = (0.1, 0.05) if boards or pant or shing else (0.0, ROOF_T)
+            back = 0.2 if boards or pant or shing else 0.0                                         # T110: the deck stops short of the
             ud, zd = ue - sgn * back * math.cos(PITCH), ze + back * math.sin(PITCH)  # ragged eave, out of sight under it
             prof = [(ud, zd - d0 / math.cos(PITCH)), (um, zr - d0 / math.cos(PITCH)), (um, zr - (d0 + rt) / math.cos(PITCH)),
                     (ud, zd - (d0 + rt) / math.cos(PITCH))]
@@ -1409,16 +1443,22 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             nrm = Vector((sgn * math.sin(PITCH), 0, math.cos(PITCH))) * 0.012
             slope = math.hypot(abs(um - ue), zr - ze)
             pts = [Vector((ue, rv0, ze)), Vector((um, rv0, zr)), Vector((um, rv1, zr)), Vector((ue, rv1, ze))]
-            if not boards and not pant:
+            if not boards and not pant and not shing:
                 poly([p + nrm for p in pts], roofm, [(0, 0), (0, slope / 2.1), ((rv1 - rv0) / 2.1, slope / 2.1), ((rv1 - rv0) / 2.1, 0)])
         if boards:
             board_roof(roofm, K["seed"] + (0 if blk["main"] else 7), ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
         if pant:
             pantile_roof(roofm, mat_colour("mortar", (0.2, 0.19, 0.17), 0.95), K["seed"] + (0 if blk["main"] else 7),
                          ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
+        elif shing:
+            mill_house.shingle_roof(sys.modules[__name__], K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE, casing)
+            face = lambda side, a, n, z: P(S(side, a, n, z))
+            mill_house.clad(sys.modules[__name__], face, hw, hd, STOREY + FLOOR_T, top, um, zr, math.tan(PITCH), oy, ox, K["seed"])
+            mill_house.trim(sys.modules[__name__], face, hw, hd, STOREY + FLOOR_T, top, casing, K["seed"])
+            mill_house.landing(sys.modules[__name__], face, STOREY + FLOOR_T, K["seed"], casing)
         elif not thatchm and not turfm:
             box(um - 0.12, um + 0.12, rv0 - 0.1, rv1 + 0.1, zr - 0.04, zr + 0.14, timber)           # ridge board
-        for vv, sgn in ((hd + J, 1), (-hd, -1)):                                                    # gable walls
+        for vv, sgn in ((hd + J - (0.2 if shing else 0.0), 1), (-hd, -1)):                         # gable walls
             tri = [Vector((ru0, vv, z_wall - 0.05)), Vector((ru1, vv, z_wall - 0.05)), Vector((um, vv, zr - 0.3))]
             extrude(tri, Vector((0, -0.25 * sgn, 0)), gmat[sgn])
         if K["gable_timbers"]:
@@ -2062,7 +2102,7 @@ def crooked(amount, seed, sag=0.0, ridge=(0.0, 1.0), z_roof=0.0, axis="v"):
     gdir = ((g2w(1, 0, 0) if axis == "u" else g2w(0, 1, 0)) - g2w(0, 0, 0)).normalized()     # the ridge's axis
     for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
         me = o.data
-        if not o.name.startswith(("thatch", "turf", "roofboards", "pantiles", "ridge", "mortar")):    # T116: already fine
+        if not o.name.startswith(("thatch", "turf", "roofboards", "pantiles", "ridge", "mortar", "shingles", "wallboards")):    # T116: already fine
             cuts = int(min(4, max(o.dimensions) / 0.9))
             if cuts:
                 bm = bmesh.new()
@@ -2623,7 +2663,9 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
         img.save(out, optimize=True)
         print(kind, (x0, y0), "->", out, img.size, flush=True)
         return
-    img.quantize(256, method=Image.Quantize.FASTOCTREE).save(out, optimize=True)
+    if not PRESETS.get(kind, {}).get("boarded"):         # T194: 256 colours lost the rust on the mill's boards: it keeps its own
+        img = img.quantize(256, method=Image.Quantize.FASTOCTREE)
+    img.save(out, optimize=True)
     # the ground shadow (sun shadow + darkening along the walls), stored at half size
     ys, xs = np.nonzero(shadow > 0)
     bx0, by0 = max(0, xs.min() - 2), max(0, ys.min() - 2)

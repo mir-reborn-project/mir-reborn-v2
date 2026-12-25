@@ -199,9 +199,9 @@ def race(RB, G):
             e = end if end - e < 0.3 else e
             z, cut = top + rng.uniform(-0.018, 0.018), rng.uniform(-0.35, 0.35) * w_
             r = rng.random()
-            if r < 0.45:                                       # one slab across the wall, or two of them, or one gone and the rubble bare
+            if r < 0.5:                                        # one slab across the wall, or two of them; none left out (owner: "One of the slabs is missing")
                 slab(along, c + rng.uniform(-0.02, 0.02), w_, q, e, z)
-            elif r < 0.9 or e == end:
+            else:
                 slab(along, c + (cut - w_) / 2, (w_ + cut) / 2, q, e, z)
                 slab(along, c + (cut + w_) / 2, (w_ - cut) / 2, q, e, z + rng.uniform(-0.015, 0.015))
             q = e

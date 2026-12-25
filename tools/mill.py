@@ -146,10 +146,10 @@ def wet_wood(RB, name, tex, weed=0.6, rgb=(3.0, 2.45, 1.95)):
     return m
 
 
-def masonry(RB, W, u0, u1, v0, v1, z0, z1, rng, batter=0.0):
+def masonry(RB, W, u0, u1, v0, v1, z0, z1, rng, batter=0.0, wet=0.4):
     """A pier of the house's rubble, wet at its foot, drawn in by `batter` m a side to its top."""
     st = RB.mat_image("pier", "rubble")
-    RB.weather(st, -0.85, 0.3, 0.4, 1.0, jitter=0.3)
+    RB.weather(st, -0.85, 0.3, wet, 1.0, jitter=0.3)
     RB.moss(st)
     span, out, k = 4 * RB.TILE_M * math.sqrt(2), [], 0.0
     ring = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
@@ -181,18 +181,18 @@ def race(RB, G):
     W = lambda u, v, z: G(CENTRE[0] + u / M, CENTRE[1] + v / M, z)
     u0, u1, v0, v1 = RACE
     A, Vd = (W(1, 0, 0) - W(0, 0, 0)).normalized(), (W(0, 1, 0) - W(0, 0, 0)).normalized()
-    out = masonry(RB, W, u0, u1, v0, v1, -1.4, -0.2, rng, 0.03) + masonry(RB, W, 3.55, u1, v0 - 0.1, v0 + 0.42, -1.4, -0.1, rng, 0.02)
+    out = masonry(RB, W, u0, u1, v0, v1, -1.4, -0.2, rng, 0.03, 0.22) + masonry(RB, W, 3.55, u1, v0 - 0.1, v0 + 0.42, -1.4, -0.1, rng, 0.02, 0.22)
     caps = [granite(RB, "racecap%d" % k, tuple(c * t for c in (1.0, 0.95, 0.86))) for k, t in enumerate((0.78, 0.98, 1.2, 1.42))]
     for m in caps:
         RB.weather(m, -0.4, 0.1, 0.8, 1.0, jitter=0.4)
 
-    def slab(along, mid, half, q, e, z):                        # sawn flat and square: with round worn arrises and moss they were sandbags (owner)
+    def slab(along, mid, half, q, e, z, tone=None, broken=1.0):                        # sawn flat and square: with round worn arrises and moss they were sandbags (owner)
         t0, t1 = rng.uniform(-0.008, 0.008, 2)
         a, b = ((mid, q + 0.007), (mid, e - 0.007)) if along else ((q + 0.007, mid), (e - 0.007, mid))
-        out.append(RB.hewn("racecap", W(*a, z + t0), W(*b, z + t1), A if along else Vd, half - 0.004, 0.05, caps[int(rng.integers(4))], rng, chamf=0.009, jit=0.004,
-                           worn=0.002, real=1.6))
+        out.append(RB.hewn("racecap", W(*a, z + t0), W(*b, z + t1), A if along else Vd, half - 0.004, 0.05, caps[int(rng.integers(4)) if tone is None else tone], rng, chamf=0.009 * broken,
+                           jit=0.004 * broken, worn=0.002 * broken, real=1.6))
     for along in (True, False):
-        q, end = (v0 + 0.42, v1 + 0.05) if along else (3.62, u1 + 0.05)
+        q, end = (v0 + 0.42, v1 - 1.62) if along else (3.62, u1 + 0.05)
         c, w_, top = ((u0 + u1) / 2, 0.33, -0.15) if along else (v0 + 0.16, 0.31, -0.05)
         while q < end - 0.2:
             e = min(end, q + rng.uniform(0.38, 1.25))
@@ -205,6 +205,11 @@ def race(RB, G):
                 slab(along, c + (cut - w_) / 2, (w_ + cut) / 2, q, e, z)
                 slab(along, c + (cut + w_) / 2, (w_ - cut) / 2, q, e, z + rng.uniform(-0.015, 0.015))
             q = e
+    c = (u0 + u1) / 2                                          # its lower end, wet and broken: a long slab, a short one split, a corner gone and lying by it
+    slab(True, c - 0.01, 0.33, v1 - 1.62, v1 - 0.58, -0.155, 0, 2.0)
+    slab(True, c - 0.12, 0.2, v1 - 0.57, v1 + 0.04, -0.18, 1, 2.5)
+    slab(True, c + 0.2, 0.115, v1 - 0.57, v1 - 0.2, -0.165, 0, 2.5)
+    out.append(RB.hewn("racecap", W(c + 0.16, v1 - 0.14, -0.2), W(c + 0.27, v1 + 0.03, -0.235), A, 0.07, 0.04, caps[0], rng, chamf=0.02, jit=0.012, worn=0.01, real=1.6))
     return out
 
 
@@ -676,7 +681,7 @@ def build_weir(RR, seed, dims):
     t, n = t / np.linalg.norm(t), n / np.linalg.norm(n)
     k = lambda: [rng.uniform(0.8, 1.15) * c for c in (1.0, 0.98, 0.94)] + [0.0]
 
-    def course(s0, s1, a0, a1, z0, z1, ln, wob, along=t, out=n, org=o, chamf=0.05, loose=0.03, gap=0.0):
+    def course(s0, s1, a0, a1, z0, z1, ln, wob, along=t, out=n, org=o, chamf=0.05, loose=0.03, gap=0.0, tone=None):
         s = s0
         while s < s1 - 0.12:
             e = min(s1, s + rng.uniform(*ln))
@@ -686,7 +691,8 @@ def build_weir(RR, seed, dims):
                 s = e
                 continue
             RR.block(parts, rng, "weirstone", org, along, out, f / np.linalg.norm(f), s, e - rng.uniform(0.012, 0.035), a0 + rng.uniform(-wob, wob), a1 + rng.uniform(-wob, wob),
-                     z0, z1 + rng.uniform(-wob, wob) * 0.8, k(), mat="box", cls="body", chamf=chamf, chip=0.06, rough=0.014, bulge={0: 0.02, 1: 0.03}, ends=0.03, step=0.08, chips_m=3.5)
+                     z0, z1 + rng.uniform(-wob, wob) * 0.8, [c * tone * rng.uniform(0.75, 1.25) for c in (1.0, 0.95, 0.88)] + [0.0] if tone else k(), mat="box", cls="body",
+                     chamf=chamf, chip=0.09 if tone else 0.06, rough=0.014, bulge=None if tone else {0: 0.02, 1: 0.03}, ends=0.012 if tone else 0.03, step=0.08, chips_m=5.0 if tone else 3.5)
             s = e
     W_ = 3.0 * U
     course(-0.3, W_ + 0.3, -0.62, 0.02, 0.6, H - 0.075, (0.65, 1.2), 0.035)          # the sill
@@ -698,9 +704,11 @@ def build_weir(RR, seed, dims):
         a0, a1 = (inner - th, inner) if side == 0 else (inner, inner + th)
         org, wide = o, t
         for z0, z1, s0, s1 in ((-0.3, 0.2, -1.5, 1.75), (0.2, 0.56, -1.5, 1.3), (0.56, 0.9, -1.5, 0.62), (0.9, H + (0.17 if side == 0 else 0.1), -1.5, -0.02)):
-            top = z0 > 0.4
-            course(s0 + rng.uniform(-0.2, 0.2), s1 + rng.uniform(-0.2, 0.2), a0, a1, z0, z1, (0.24, 1.3) if top else (0.45, 0.9), 0.085 if top else 0.03, along=n, out=wide,
-                   org=org, chamf=0.08 if top else 0.05, loose=0.13 if top else 0.03, gap=0.22 if z0 > 0.8 else 0.0)
+            top = z0 > 0.4                                                           # (squared and broken, not pillows; two rows of unlike width, the outer sunk)
+            for w0, w1, down in ((0.0, 1.0, 0.0),) if not top else ((0.0, 0.58, 0.0), (0.6, 1.25, rng.uniform(0.1, 0.2))):
+                b0, b1 = (a1 - w1 * th, a1 - w0 * th) if side == 0 else (a0 + w0 * th, a0 + w1 * th)
+                course(s0 + rng.uniform(-0.25, 0.25), s1 + rng.uniform(-0.25, 0.2), b0, b1, z0, z1 - down, (0.2, 1.35) if top else (0.45, 0.9), 0.05 if top else 0.03, along=n, out=wide,
+                       org=org, chamf=0.016, loose=0.07 if top else 0.02, gap=0.2 if down else 0.0, tone=0.58)
     names = [q for q in sorted(dims) if "boulder" in q] or sorted(dims)
 
     def put(s, out, hgt, z, sunk, rmax=0.42):
@@ -713,8 +721,8 @@ def build_weir(RR, seed, dims):
         put((q + rng.uniform(0.1, 0.9)) / 6 * W_, rng.uniform(0.95, 1.55), rng.uniform(0.24, 0.5), 0.0, rng.uniform(0.35, 0.5))
     for s, out, hgt, z in ((-0.25, 1.95, 0.6, 0.05), (0.1, 1.6, 0.42, 0.0), (W_ + 0.15, 1.95, 0.55, 0.05), (W_ - 0.1, 1.5, 0.4, 0.0), (-0.62, 0.9, 0.5, 0.5), (W_ + 0.72, 0.6, 0.45, 0.6)):
         put(s, out, hgt, z, 0.35)                                                    # at the wings' feet, and lodged behind them
-    for s, out, hgt, z in ((-0.3, -1.1, 0.5, 0.95), (-0.42, -0.35, 0.34, 1.0), (-0.3, 0.45, 0.46, 0.75), (W_ + 0.3, -0.75, 0.52, 0.9), (W_ + 0.36, 0.3, 0.4, 0.8), (W_ + 0.3, 1.0, 0.42, 0.45)):
-        put(s, out, hgt, z, 0.3, 0.36)                                               # and on top of them, where a block has gone
+    for s, out, hgt, z in ((-0.62, -0.7, 0.3, 0.8), (-0.6, 0.5, 0.36, 0.6), (W_ + 0.62, 0.1, 0.34, 0.7)):
+        put(s, out, hgt, z, 0.35, 0.3)                                               # and lodged where a block of the outer row has gone
     parts.fall_bounds = np.array([at(np.array(x), np.array(y), np.array(z), RR.TILE_M) for x in (-1.6, 3.6) for y in (-1.6, 3.6) for z in (0.0, 1.6)])
     return parts
 

@@ -1,0 +1,41 @@
+{
+ "reviewer": "joiner",
+ "seed": 1,
+ "key": {
+  "b1/p01": "land_d",
+  "b1/p02": "heap_j",
+  "b1/p03": "plank",
+  "b1/p04": "bushes_lattice_0",
+  "b1/p05": "moor_h",
+  "b1/p06": "cliff_same",
+  "b1/p07": "border",
+  "b2/p01": "wall_same",
+  "b2/p02": "room_thick_0",
+  "b2/p03": "scarp",
+  "b2/p04": "trees_row",
+  "b2/p05": "pack_j",
+  "b2/p06": "border_0",
+  "b2/p07": "edge_ruled_0",
+  "b3/p01": "fall_j",
+  "b3/p02": "cliff_same_0",
+  "b3/p03": "bushes_lattice",
+  "b3/p04": "edge_ruled",
+  "b3/p05": "trees_row_0",
+  "b3/p06": "land_b",
+  "b3/p07": "room_thick"
+ },
+ "reason": {
+  "land_d": "R",
+  "heap_j": "R",
+  "plank": "W",
+  "cliff_same": "R",
+  "border": "R",
+  "wall_same": "W",
+  "trees_row": "R",
+  "cliff_same_0": "R",
+  "bushes_lattice": "W",
+  "edge_ruled": "R",
+  "land_b": "R",
+  "room_thick": "R"
+ }
+}

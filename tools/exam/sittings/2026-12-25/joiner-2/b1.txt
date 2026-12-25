@@ -1,0 +1,7 @@
+p01 | PASS | 8 | reads as: meadow at a wood's edge | worst fault: pale rocks along the wood edge, upper right, step down one diagonal at loosely similar intervals
+p02 | REVISE | 4 | reads as: planted shrub plantation on dry moor | worst fault: bushes sit on a regular lattice, about 430 px apart across the whole view, like an orchard
+p03 | REVISE | 4 | reads as: moor with a rubble wall | worst fault: lower-left scarp is an even-width band of blocks in straight diagonal runs; green wedge block at bottom right
+p04 | REVISE | 6 | reads as: waterfall into a pool | worst fault: pool's left and near edge is a hard, straight-faceted cut against the ground, with no bank or shallows
+p05 | REVISE | 4 | reads as: dirt heath beside gravel | worst fault: gravel edge is a flat stepped cut along the diagonal, with lone diamond patches beside it, upper middle
+p06 | REVISE | 5 | reads as: patchy wood floor on moor | worst fault: small diamond squares of soil and moss dotted through the left and middle ground
+p07 | REVISE | 4 | reads as: ribbed wooden mat over water | worst fault: bridge deck has no beams, sides, posts or thickness; a flat strip with sheared ends laid along the grid

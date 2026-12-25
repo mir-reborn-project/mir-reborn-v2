@@ -1,0 +1,7 @@
+p01 | PASS | 7 | reads as: dry stony moor | worst fault: identical grass-tuft triplets and orange pebble pairs recur across the ground, a stamped repeat
+p02 | REVISE | 3 | reads as: zigzag-walled grassy hill fort | worst fault: wall and hill edge below zigzag in dead-straight grid-diagonal runs with square corners
+p03 | REVISE | 4 | reads as: timber house interior | worst fault: outer walls' stone tops are about a whole tile thick, far too massive for a timber-framed townhouse
+p04 | REVISE | 4 | reads as: rock passage, thatched heaps | worst fault: identical bone mounds repeat in even rows at right, and the passage floor has ruler-straight grid-diagonal edges
+p05 | REVISE | 2 | reads as: rocky cliff, broken rendering | worst fault: flat translucent grass slabs with hard straight edges stand over the ground left of the hero and beside him
+p06 | REVISE | 5 | reads as: brown heath with scrub | worst fault: the same stick-and-stone pair, identically turned, repeats all over, often in diagonal runs
+p07 | PASS | 8 | reads as: old stone packhorse bridge | worst fault: pale evenly slanted smudges on the river read as stamped marks rather than flowing water

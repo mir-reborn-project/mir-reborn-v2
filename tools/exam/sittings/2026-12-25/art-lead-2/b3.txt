@@ -1,0 +1,7 @@
+p01 | REVISE | 5 | reads as: a glowing selection circle | worst fault: Ring round the caster is a thin, even, perfect turquoise circle; no heaped or scattered salt grains lying on the cobbles.
+p02 | REVISE | 4 | reads as: a moored ship run aground | worst fault: Hull sits upright and whole, masts and rigging taut; no heel, broken planking or sand banked against it to say wreck.
+p03 | PASS | 7 | reads as: an old stone arched bridge | worst fault: River under and right of the bridge is murky flat ground with pale blurred dabs, hardly reading as water.
+p04 | REVISE | 4 | reads as: a blue arcane rune circle | worst fault: Crisp rune disc and neon white-blue bristled rings round the hero read as ice or arcane magic, not flung salt.
+p05 | REVISE | 4 | reads as: a free-standing rock arch | worst fault: Thin wall with sheer slab ends at both sides; the opening is shallow, showing floor, with no dark depth leading in.
+p06 | REVISE | 4 | reads as: a flat jetty on stilts | worst fault: The stair up the cliff shows no readable treads or climb; dark rails merge, and the hero appears to float over them.
+p07 | REVISE | 3 | reads as: stone quay with toy boats | worst fault: Boats' spars are clean, flat beige faceted tubes, unweathered and oversized, lying across thin masts like untextured placeholders.

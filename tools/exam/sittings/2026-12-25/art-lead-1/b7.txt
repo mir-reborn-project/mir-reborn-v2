@@ -1,0 +1,7 @@
+p01 | REVISE | 4 | reads as: stone blocks stuck on a wall | worst fault: identical square-cut treads at even spacing, sharp corners, on a flat-sided slab; boxy and unworn as a flight.
+p02 | REVISE | 4 | reads as: a sound ship drawn up ashore | worst fault: not a wreck; hull whole and upright, masts and rigging standing, barrels in place, only a small deck hole.
+p03 | REVISE | 3 | reads as: zigzag garden walls on terraces | worst fault: every step edged by identical right-angled block kerbs following the tile grid; land looks built, not wild.
+p04 | REVISE | 4 | reads as: a striped jar in a cage | worst fault: the lamp lens, centre; smooth painted bands with no prisms, glass depth or glow, so no great lens.
+p05 | PASS | 7 | reads as: an old whitewashed lighthouse on rock | worst fault: base buttresses are flat straight-edged wedges, with peeling patches scattered like camouflage.
+p06 | REVISE | 5 | reads as: overgrown banks round a stubble field | worst fault: crop stands in evenly spaced square clumps in a grid; hedges, top right, read as soft weedy banks.
+p07 | PASS | 8 | reads as: an old stone packhorse bridge | worst fault: river is murky and flat with pale smeared blobs, barely reading as moving water.

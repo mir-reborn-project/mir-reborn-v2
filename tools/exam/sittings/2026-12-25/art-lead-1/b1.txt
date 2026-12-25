@@ -1,0 +1,6 @@
+p01 | PASS | 6 | reads as: timber stockade on grassy bank | worst fault: identical evenly spaced stakes in dead-straight near-black runs (lower wall); ditch barely reads as a drop.
+p02 | REVISE | 3 | reads as: gas burner with blue crystals | worst fault: ring is separate identical cone flames at even spacing, with faceted blue gems; never a solid wall of fire.
+p03 | REVISE | 5 | reads as: red lightning bolt beside swordsman | worst fault: strikes bunch up and to the right, not out round him; flat rune ring carries the "round".
+p04 | REVISE | 3 | reads as: stacked dark blocks as stairs | worst fault: treads are identical square-edged cuboids, no chips, sag or moss; Minecraft beside the rough rock face.
+p05 | REVISE | 4 | reads as: clay toy dog with sausage tails | worst fault: smooth, blurry, untextured body and tube tails; no fur, face or fox muzzle.
+p06 | PASS | 7 | reads as: market stall with striped awning | worst fault: awning is a taut flat plane with ruler-straight stripes and edges, little sag or fray.

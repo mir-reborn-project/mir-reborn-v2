@@ -1,0 +1,6 @@
+p01 | REVISE | 4 | reads as: ruined rock wall with an arch | worst fault: Both ends are thin, straight-sided, sawn-off slabs, so the mouth reads as a free-standing wall, not a way into a cliff.
+p02 | REVISE | 5 | reads as: black stockade with an open gateway | worst fault: Gate timbers and palisade crush to flat black silhouette, and the thin brown strip under the lintel looks like a drawn floating rail.
+p03 | REVISE | 3 | reads as: rows of spiky straw heaps | worst fault: Right-hand slope repeats one mound at even spacing; thin sticks and tiny skulls never read as heaped bones.
+p04 | REVISE | 3 | reads as: gas ring burner with a flame jet | worst fault: Ring is evenly spaced identical flame teeth round a neat hole, standing still rather than bursting outward.
+p05 | REVISE | 6 | reads as: timber-framed watermill with tiled roof | worst fault: Gable plaster and water are posterised flat blotches, looking painted beside the photographed tiles; the wheel sinks into black shadow.
+p06 | REVISE | 4 | reads as: intact two-masted boat beached | worst fault: Not a wreck: upright masts, taut rigging, level whole hull; no list, breach, fallen spar or sand banked against it.

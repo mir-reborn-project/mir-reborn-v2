@@ -1,0 +1,7 @@
+p01 | REVISE | 3 | reads as: walled earthwork on a hill | worst fault: low wall and scarp zigzag in ruler-straight grid diagonals with sharp repeated corners, right across the lower half
+p02 | REVISE | 3 | reads as: rows of identical bone mounds | worst fault: one bone heap stamped on a one-tile lattice, right of hero; floor edges also ruled dead straight
+p03 | PASS | 7 | reads as: humped plank bridge over water | worst fault: deck's long edges and plank beat very regular, bank meeting at lower end abrupt
+p04 | PASS | 7 | reads as: dry open moor | worst fault: same stamped tuft triplets and paired orange pebbles recur across the ground, lower half especially
+p05 | REVISE | 4 | reads as: moor above a rocky scarp | worst fault: flat translucent grass box with hard vertical edge in bottom right corner; a bare block
+p06 | REVISE | 2 | reads as: cliff beside broken glassy slabs | worst fault: huge flat translucent grass prisms left of hero; cliff rocks also repeat on a diagonal beat
+p07 | REVISE | 3 | reads as: castle wall edging a wood | worst fault: land's edge is a ruler-straight kerb with identical cap blocks every beat, ending in black, upper left

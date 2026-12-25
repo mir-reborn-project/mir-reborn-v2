@@ -1,0 +1,6 @@
+p01 | PASS | 7 | reads as: sagging plank roof over open smithy | worst fault: boards run in uniform stripes to a thin, straight eave with little thickness or moss
+p02 | REVISE | 4 | reads as: stone quay, toy-like model boats | worst fault: both yards are clean, faceted tan tubes with no sail or wear, floating across the boats like pipes
+p03 | REVISE | 4 | reads as: brown toy fox with leaf-like tails | worst fault: blocky smooth body and head, tails stiff flat paddles with repeated banding, no fur
+p04 | REVISE | 5 | reads as: stone steps up a rock face | worst fault: treads are near-identical square-cut slabs at even spacing, jutting over ragged rock like stacked blocks
+p05 | PASS | 7 | reads as: barracks hall and palisaded training yard | worst fault: palisade is a near-black, evenly toothed comb, its timber lost; roof planks similarly regular
+p06 | REVISE | 5 | reads as: white chalk circle or selection ring | worst fault: ring is a thin, even, perfect band; no heaped grains, spill or glint to say salt

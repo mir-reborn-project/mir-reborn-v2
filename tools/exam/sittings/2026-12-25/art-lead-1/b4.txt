@@ -1,0 +1,7 @@
+p01 | REVISE | 3 | reads as: spiky shard wall with a gap | worst fault: Whole face is repeated pointed shards with evenly spaced plant tufts along the top; opening barely reads as an entrance.
+p02 | REVISE | 5 | reads as: pale teal selection ring | worst fault: Ring round the caster is a thin, even, glowing circle; no grains, scatter or heap says salt.
+p03 | PASS | 8 | reads as: old timber trestle bridge | worst fault: Deck and rails run dead straight with little sag or breakage along the whole span.
+p04 | REVISE | 4 | reads as: blue magic circle with light hoops | worst fault: Flat, clean vector rune disc and neon bristled hoops round the caster; nothing reads as flung salt.
+p05 | REVISE | 6 | reads as: armed skeletons round the hero | worst fault: Swords and axes stick out stiffly from outstretched arms, looking pinned on rather than gripped, especially the lower three.
+p06 | REVISE | 5 | reads as: chalk ring under a UI badge | worst fault: Rune over the caster is a flat, clean vector icon that looks like interface, covering the health bar.
+p07 | REVISE | 4 | reads as: intact ship drawn up ashore | worst fault: Hull whole and upright, both masts, yards and taut rigging standing; only a few loose deck planks suggest wrecking.

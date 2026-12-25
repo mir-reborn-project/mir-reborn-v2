@@ -1,0 +1,7 @@
+p01 | REVISE | 6 | reads as: moored wooden sailing ship | worst fault: flat tan rim traces the hull like a cut-out; level, intact ship sits beside the water, not run aground.
+p02 | PASS | 7 | reads as: straw rick with pole | worst fault: near-perfect smooth dome with uniform straw; no layers, sag or ragged skirt to break the outline.
+p03 | REVISE | 4 | reads as: boulders stuck diagonally on a wall | worst fault: near-identical, evenly spaced blocks with no bedded treads or clear top landing; they look pasted onto the face.
+p04 | REVISE | 2 | reads as: dead spiky plant beside a brown rat | worst fault: tails are stiff brown cones bigger than the body; no fox head, fur or colour reads.
+p05 | REVISE | 6 | reads as: dark plank roof | worst fault: long straight evenly spaced boards, one flat dark tone; no slipped, broken or lapped boards or moss to show age.
+p06 | REVISE | 5 | reads as: roofed garden gate with short fence | worst fault: flat grey plank leaves and stubby palisade ends trailing into grass; too flimsy and unanchored for a town gate.
+p07 | REVISE | 6 | reads as: waterfall into a pool | worst fault: pool's left and lower edge is a hard straight-sided polygon laid on the ground, with no wet bank or stones.

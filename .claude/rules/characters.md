@@ -3,6 +3,7 @@ paths:
   - "tools/render_chars.py"
   - "tools/swing.py"
   - "tools/hero_match.py"
+  - "tools/flinch.py"
   - "tools/pack_sprites.py"
   - "tools/itch.py"
   - "tools/bones_gear.py"
@@ -117,6 +118,10 @@ here, not to CLAUDE.md.
   (`GLINT`). Look first: `python3 tools/swing.py out.png 90,270 sabre m` (40 s a direction), `--measure` for the px of blade the camera sees. Facing right, a cut that goes as
   much to his left as down stands still on the screen: it must go DOWN after the blow. Facing straight away
   his back hides a short blade, so there alone the sword arm goes on round to his left (`AWAY`): look at 000 with `rusty`, the shortest and every new hero's. All 32 sets: `ONLY=Attack`, one set a process, two side by side, ~50 minutes.
+- **A foe's flinch** (2026-12-25, `tools/flinch.py`): the `Hit` clip, one set of curves a kind (`BONES`, `DROWNED`: degrees and metres off his stand, by frame) played on two rigs:
+  the Boneman's by `md5_keys` (with `leap_world`), a Quaternius figure's by `human` (swing.py's legs). His arms and gear come too: `bones_*` need a `Hit` as well, or the weapon vanishes as
+  he is struck (`main.gd` `show_arms`); sailors are never struck. A new kind: its curves, `"Hit"` in its `anims`, `ANIM_ONLY=Hit` (animals) or `ONLY=Hit`, pack; the game plays it by itself.
+- The drowned man had no forearms until 2026-12-25 (two hands afloat): the pack's newer Peasant arms stop at the elbow; `graft` takes the Legacy ones, so a set drawn before T150a may lack them too.
 - **A clip drawn anew must match the sheets the set already has**: run `tools/hero_match.py` first (its docstring). The heroes' sheets were drawn by two rules for the
   pack's parts: six of the Sellsword's looks from the newer export (`"newer"`), the rest from Legacy with their missing maps near black. Drawn one way, a hero changes colour at each blow.
 - A clip may have a frame size of its own (`meta.json` `"clips"`: the swing 256 px, the others 128); `Swing.window()` renders only the part of the frame he fills: 2.5 times faster, the same pixels.

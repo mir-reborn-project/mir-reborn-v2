@@ -3,6 +3,7 @@
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
 extends SceneTree
 const Builds := preload("res://data/builds.gd")
+const PUSHED := "fox"      # a kind without a flinch clip
 var g
 var bad: Array = []
 var n := 0
@@ -84,9 +85,10 @@ func _run() -> void:
 	g.load_map("gym_arena", "S")
 	await process_frame
 	check(is_equal_approx(g.fx.BLADE_T, g.BLOW_FRAME / g.ATTACK_FPS), "fx.gd and main.gd agree on when the blade is there")
-	# a plain blow: on the blade's picture, held, the foe pushed away and leaning, then back where it stood
+	# a plain blow: on the blade's picture, held, the foe (a kind without a flinch clip) pushed away and leaning, then back
+	# where it stood
 	clear()
-	var m := foe(g.player + Vector2i(1, -1))
+	var m := foe(g.player + Vector2i(1, -1), 100000, PUSHED)
 	await process_frame
 	var spr: Sprite2D = m["spr"]
 	var stood: Vector2 = spr.position
@@ -114,7 +116,7 @@ func _run() -> void:
 	check(spr.position.is_equal_approx(stood) and spr.rotation == 0.0, "and it comes back to where it stood")
 	# a foe on his other side gives the other way; a boss gives less
 	clear()
-	m = foe(g.player + Vector2i(-1, 1))
+	m = foe(g.player + Vector2i(-1, 1), 100000, PUSHED)
 	await process_frame
 	stood = m["spr"].position
 	g.attack_target = m
@@ -123,13 +125,84 @@ func _run() -> void:
 	var plain: float = stood.x - m["spr"].position.x
 	check(plain > 8.0 and m["spr"].rotation < -0.1, "a foe on his left gives to the left")
 	clear()
-	m = foe(g.player + Vector2i(-1, 1))
+	m = foe(g.player + Vector2i(-1, 1), 100000, PUSHED)
 	m["boss"] = true
 	await process_frame
 	stood = m["spr"].position
 	g.give_way(m, g.draw_grid)
 	await process_frame
 	check(stood.x - m["spr"].position.x < plain * 0.6 and stood.x > m["spr"].position.x, "a boss barely")
+	m["boss"] = false
+	# the flinch: the skeleton and the drowned man play their Hit clip, thrown back in the held frame, weapon and all, and
+	# are home before the next blow; pushed too, and no lean on top of it
+	for type in ["skeleton", "drowned"]:
+		clear()
+		m = foe(g.player + Vector2i(1, -1), 100000, type)
+		await process_frame
+		stood = m["spr"].position
+		for d in 8:
+			var dir := "%03d" % (d * 45)
+			check(g.sprite_meta(g.monster_set(m), "Hit", dir) != null, "%s has a flinch facing %s" % [type, dir])
+			if m.has("arms"):
+				check(g.sprite_meta(g.arms_of(m)["set"], "Hit", dir) != null, "and his weapon with him, facing %s" % dir)
+		g.attack_target = m
+		await until_hurt(m)
+		await process_frame
+		check(m["anim"] == "Hit" and m["spr"].rotation == 0.0, "%s flinches (%s)" % [type, m["anim"]])
+		check(m["spr"].position.x > stood.x + 8.0, "and is pushed as well (%.1f px)" % (m["spr"].position.x - stood.x))
+		g.attack_target = null
+		var t := 0
+		while m["anim"] == "Hit" and t < 90:
+			t += 1
+			await process_frame
+		check(t >= 20 and t < 34 and m["anim"] == "Idle" and m["spr"].position.is_equal_approx(stood), "and is back in his stand before the next blow (%d frames)" % t)
+	# struck on his way he stops, thrown back, then hurries on and is on his tile in time
+	clear()
+	m = foe(g.player + Vector2i(5, 0))
+	m["stun_t"] = 0.0
+	m["engaged"] = true
+	m["move_t"] = 0.0
+	m["home"] = m["pos"]
+	for i in 12:
+		await process_frame
+	var on: Vector2 = m["draw"]
+	var to_go: float = m["move_t"]
+	check(m["anim"] == "Run" and to_go > 0.4, "a foe on his way (%s, %.2f s to go)" % [m["anim"], to_go])
+	var tile: Vector2i = m["pos"]
+	g.give_way(m, g.draw_grid)
+	for i in 8:
+		await process_frame
+	check(m["anim"] == "Hit" and (m["draw"] as Vector2).is_equal_approx(on), "struck, he stops")
+	var ran := 0
+	var most := 0.0
+	while m["pos"] == tile and ran < 60:
+		var was: Vector2 = m["draw"]
+		await process_frame
+		ran += 1
+		most = maxf(most, was.distance_to(m["draw"]) * 60.0)
+	check(m["anim"] == "Run" and (m["draw"] as Vector2).distance_to(Vector2(tile)) < 0.12, "then he runs on and is there in time (%.2f off)" % (m["draw"] as Vector2).distance_to(Vector2(tile)))
+	check(most < 3.0, "and does not dart (%.1f tiles a second)" % most)
+	# struck again as he comes up he is thrown back anew; the crew's blows, a boss and a wind-up know no flinch
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	await process_frame
+	g.give_way(m, g.draw_grid)
+	for i in 20:
+		await process_frame
+	var late: float = m["anim_t"]
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(m["anim"] == "Hit" and late > 0.15 and float(m["anim_t"]) < 0.02, "a second blow throws him back anew (%.2f, %.2f)" % [late, m["anim_t"]])
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	await process_frame
+	g.give_way(m, g.draw_grid, 0.5, false)
+	await process_frame
+	check(m["anim"] == "Idle" and m["spr"].rotation != 0.0, "a sailor's blow only pushes")
+	m["boss"] = true
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(m["anim"] == "Idle", "a boss does not flinch")
 	m["boss"] = false
 	# a killed foe stays where it was pushed, upright once down
 	clear()
@@ -149,7 +222,7 @@ func _run() -> void:
 	g.give_way(m, g.draw_grid)
 	for i in 3:
 		await process_frame
-	check(m["biting"] and m["anim_t"] > a0 + 0.03, "a blow does not stop a wind-up")
+	check(m["biting"] and m["anim"] == "Attack" and m["anim_t"] > a0 + 0.03, "a blow does not stop a wind-up")
 	# the abilities: nothing the instant it is pressed, then the hurt with the effect
 	var want := {"cleave": ["reaper", 1, 0.17], "sunder": ["duellist", 1, 0.2], "shoulder_rush": ["duellist", 3, 0.17], "firebolt": ["sniper", 5, 0.32],
 		"flashfire": ["pyre", 1, 0.3], "salt_charm": ["blight", 5, 0.45]}

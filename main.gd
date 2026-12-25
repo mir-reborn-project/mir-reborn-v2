@@ -20,6 +20,9 @@ const BLOW_HOLD := 0.08
 const CATCH_UP := 0.25         # the share faster the clip runs until the hold is made up
 const GIVE_PX := 16.0          # a struck foe gives: pushed this far from the blow, leaning GIVE_LEAN with it, over GIVE_TIME
 const GIVE_LEAN := 0.26
+const FLINCH_FPS := 30.0        # a set with a Hit clip (tools/flinch.py) flinches instead of leaning, pushed
+const FLINCH_PX := 14.0         # this far; less, and he seems to stay in the blow
+const FLINCH_STOP := 0.13       # struck on his way he stops for this much of the clip, then hurries on to be in time
 const GIVE_TIME := 0.36
 const DEATH_FPS := 20.0
 const APPEAR_FPS := 24.0
@@ -2187,8 +2190,21 @@ func give_way(m: Dictionary, from: Vector2, k := 1.0, held := true) -> void:
 		d = Vector2(1, 0)
 	m["give"] = d.normalized() * k * (0.45 if m["boss"] else 1.0)
 	m["give_t"] = 0.0
+	m["flinch"] = false
+	m["give_soft"] = false
 	if held and not m["biting"]:   # the crew's many small blows push but do not hold
 		m["hold_t"] = BLOW_HOLD
+		if m["alive"] and not m["boss"] and not m["appearing"] and sprite_meta(monster_set(m), "Hit", m["face"]) != null:
+			m["flinch"] = true
+			m["give_soft"] = true
+			if m["anim"] == "Hit" and float(m["anim_t"]) > 0.15:   # struck again as he comes up: thrown back anew
+				m["anim_t"] = 0.0
+
+
+# The set a monster draws (T138: an elite its kind's rare render, where it has one).
+func monster_set(m: Dictionary) -> String:
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	return mt.get("elite_set", mt.get("set", "fox")) if m["elite"] else mt.get("set", "fox")
 
 
 # Damage roll for a hit worth `mult` of a normal one; returns [dmg, crit]. A spell (an ability's hit) adds
@@ -3371,7 +3387,10 @@ func update_monsters(delta: float) -> void:
 				continue
 		if not m["engaged"] and cheb(m["pos"] - player) > AI_SLEEP:
 			continue   # far away: don't think until the hero comes near
-		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
+		if m.get("flinch", false) and (m["anim"] != "Hit" or float(m["anim_t"]) < FLINCH_STOP):
+			m["speed"] = maxf(float(m["speed"]), (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) / maxf(float(m["move_t"]), 0.1))
+		else:
+			m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
 		if m["appearing"]:
 			update_monster_anim(m, delta)
 			continue
@@ -3519,10 +3538,13 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	var a := "Idle"
 	var loop := true
 	var fps := IDLE_FPS
+	var going := (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05
 	if not m["alive"]:
 		a = "Death"
 		loop = false
 		fps = DEATH_FPS
+		if m.get("give_t", 1.0) == 0.0:   # killed by the blow itself: the whole push
+			m["give_soft"] = false
 	elif m["appearing"]:
 		a = "Appear"
 		loop = false
@@ -3531,9 +3553,14 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		a = "Attack"
 		loop = false
 		fps = ATTACK_FPS * float(arms_of(m).get("swing", 1.0)) * float(m.get("swing", 1.0))
-	elif (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05:
+	elif m.get("flinch", false) and not (going and m["anim"] == "Hit" and float(m["anim_t"]) >= FLINCH_STOP):
+		a = "Hit"
+		loop = false
+		fps = FLINCH_FPS
+	elif going:
 		a = "Run"
 		fps = RUN_FPS
+		m["flinch"] = false
 	if a != m["anim"]:
 		m["anim"] = a
 		m["anim_t"] = 0.0
@@ -3541,8 +3568,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	if held > 0.0:
 		m["hold_t"] -= held
 	m["anim_t"] += delta - held
-	var mtype: Dictionary = MonsterTypes.TYPES[m["type"]]
-	var set_id: String = mtype.get("elite_set", mtype.get("set", "fox")) if m["elite"] else mtype.get("set", "fox")   # T138: the rare render
+	var set_id := monster_set(m)
 	if a == "Appear" and get_tex(set_id, "Appear", m["face"]) == null:
 		m["appearing"] = false   # sets without a rise-from-the-ground animation just pop in
 		a = "Idle"
@@ -3553,7 +3579,10 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		show_arms(spr, m["arms"], m["tint"], clip, m["face"], m["anim_t"], fps, loop)
 	if a == "Appear" and prog >= 1.0:
 		m["appearing"] = false
+	if a == "Hit" and prog >= 1.0:
+		m["flinch"] = false
 	if a == "Attack":
+		m["flinch"] = false
 		if not m["bite_done"] and prog >= 0.5:
 			m["bite_done"] = true
 			monster_bite(m)
@@ -3563,8 +3592,8 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	if m.has("give"):   # give_way: there at once, held with the blow, eased back; a killed foe stays pushed
 		m["give_t"] += delta
 		var back := 1.0 - smoothstep(BLOW_HOLD, GIVE_TIME, float(m["give_t"]))
-		spr.position += (m["give"] as Vector2) * GIVE_PX * (back if m["alive"] else 1.0)
-		spr.rotation = (m["give"] as Vector2).x * GIVE_LEAN * back
+		spr.position += (m["give"] as Vector2) * (FLINCH_PX if m["give_soft"] else GIVE_PX) * (back if m["alive"] else 1.0)
+		spr.rotation = 0.0 if m["give_soft"] else (m["give"] as Vector2).x * GIVE_LEAN * back
 		if back <= 0.0 and m["alive"]:
 			m.erase("give")
 	if not m["alive"] and m["corpse_t"] <= 0.0:

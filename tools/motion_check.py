@@ -38,6 +38,13 @@ SPRITES = json.JSONDecoder().raw_decode((lambda t: t[t.index(":= {") + 3:])((ROO
 FPS = {"Idle": number("IDLE_FPS", MAIN), "Run": number("RUN_FPS", MAIN), "Attack": number("ATTACK_FPS", MAIN), "Swing": number("ATTACK_FPS", MAIN),
        "Death": number("DEATH_FPS", MAIN), "Cast": number("CAST_FPS", MAIN), "Hit": number("HIT_FPS", MAIN), "Appear": number("APPEAR_FPS", MAIN)}
 HERO_RUN = number("HERO_RUN_FPS", MAIN)
+FLINCH = number("FLINCH_FPS", MAIN)
+
+
+def fps_of(s, c, other=15):
+    """How fast set s plays clip c: the hero runs, and a foe is struck (tools/flinch.py), at a speed of its own."""
+    hero = s.startswith("hero")
+    return HERO_RUN if c == "Run" and hero else FLINCH if c == "Hit" and not hero else FPS.get(c, other)
 STEP = number("STEP_TIME", MAIN)
 
 
@@ -209,7 +216,7 @@ def check(sets, every):
                 v = jump(s, c)
                 rows["jump"].append((v, v, f"{name(s)} {c}", "%.1f", v > LIMITS["jump"]))
         for c in sorted(clips & set(FPS)):
-            v = HERO_RUN if c == "Run" and s.startswith("hero") else FPS[c]
+            v = fps_of(s, c)
             F, _ = frames(s, c, "090")
             if F is not None and len(F) > 3:      # a picture shown twice is not a new one
                 v *= float((steps(F) > 0.002 * F[0].sum() / 255 / 4).mean())
@@ -287,7 +294,7 @@ if __name__ == "__main__":
     if a.strip:
         s, c, out = a.strip
         F, at = clip_frames(s, c, a.dir, a.over)
-        v, fps = ground_speed(s) if c == "Run" else (None, FPS.get(c, 15))
+        v, fps = ground_speed(s) if c == "Run" else (None, fps_of(s, c))
         print(out, strip(F, at, out, fps, v if a.dir == "090" else None, loop=c in ("Run", "Idle", "Walk", "Eat")))
     else:
         want = a.sets or [s for s in SPRITES if s in MONSTERS or s in ("hero_sellsword_m_bare", "hero_ashcaller_f_bare", "hero_saltbinder_m_bare", "boar", "hare", "hind", "stag")]

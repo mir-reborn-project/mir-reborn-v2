@@ -8,6 +8,7 @@ paths:
   - "tools/tests/screen_shots.gd"
   - "feedback.gd"
   - "tools/swing.py"
+  - "tools/flinch.py"
   - ".claude/agents/dancing-master.md"
   - ".claude/agents/swordmaster.md"
   - ".claude/agents/lookout.md"
@@ -20,7 +21,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 | | Script | Agent, given | Today, of 10 (two sittings; 7 is good) |
 |---|---|---|---|
 | Movement | `tools/motion_check.py [sets]` (20 s, reads the sheets, no Godot) | `dancing-master`, strips from `--strip <set> <clip> <out> [--over <weapon set>]` | 4.6 (17 clips: 2 to 7.5) |
-| Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind) |
+| Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind); with the flinch 7, against 6 for the same 2 |
 | The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7) |
 
 - `fight_film.gd` plays 29 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
@@ -47,7 +48,14 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   All three classes, every weapon, and Cleave, Sunder and Shoulder Rush play it. It cuts from his right to his left: Cleave's `fx_sweep` is turned over to go with it.
 - What the drafts taught: the frames right after the hit are the ones a reviewer calls dead (something must still be moving in each: shoulders, free arm, blade); a free arm left as
   the library has it sticks out like a signpost; what is measured (the tip 0.10 m over the floor, `--measure`) can still look as if it went through it, facing left.
-- **What is left**: the foe only slides and tilts, he never bends (no foe has a flinch clip); the hero's body is still nearly the same in frames 7 to 10.
+- **The flinch** (built 2026-12-25, owner: "make the foes flinch"; `tools/flinch.py`, `characters.md`): the skeleton (all his weapons, the elite) and the drowned man play a `Hit` clip when
+  struck: thrown back, caught on the back leg, up again within 0.52 s (his next blow comes at 0.63). It takes the place of the lean; the push stays, 14 px (at 6 he seemed to stay in the blow). Its first frame is
+  held with the blow, so it must hold most of the throw. A foe struck on his way stops for `FLINCH_STOP`, then hurries on to be in time, so `balance.py` holds. A wind-up, a boss and the crew's blows know no flinch.
+  The Swordmaster, blind against the same blow without it: skeleton 7 and 6, drowned man 7 and 6, "clearly" both. The Dancing Master: the drowned man 7, PASS; the skeleton 5 (6 the draft before):
+  his back foot drags as it comes home and his bones do not rattle. Six drafts; his notes on the last ones pull against each other, so the owner's eye comes next.
+- What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
+  camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
+- **What is left**: every other foe only slides and tilts; the hero's body is still nearly the same in frames 7 to 10.
 
 ## What they found, 2026-12-25 (all checked by eye)
 **Fights** (the first three are fixed, see above)
@@ -62,7 +70,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 - Good: the tap answers in one frame; every foe's blow is announced 0.5 s or more; the great sword's blow got 7 twice.
 
 **Movement**
-- **The drowned's hand floats off its sleeve** in half his run, 58% of his attack, 68% of his death (`loose`): his render lacks the wrist.
+- FIXED 2026-12-25: the drowned's hand floated off its sleeve in half his run, 58% of his attack, 68% of his death (`loose`): he had no forearms (`characters.md`). All his clips are drawn anew.
 - The hero's feet slip back at 143% of the ground (`main.md`'s pace note), the skeleton's at 224%; the brine crawler glides, no leg seen to move.
 - The hare's, the hind's and the stag's loops jump where they close. Every stand plays at 12 pictures a second. Nobody has a start or a stop.
 - The skeleton's attack throws its shield about; its sword hardly swings.
@@ -79,6 +87,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 1. DONE 2026-12-25 (owner: "yes, fix the hit first and send me the build"). The blow: it counts when the blade arrives, the foe gives (a push and a tilt, no
    new art), 0.08 s of stillness, abilities that hurt on arrival.
 2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red.
-3. The drowned's wrist; bones that fall away; the label after the fall.
-4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). Left: a flinch clip for each foe (the first thing the reviewers now name), a
+3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
+4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
+   (owner: "make the foes flinch and send me the build"). Left: a flinch for the other foes, a
    swing for each kind of weapon, a cast for each kind of spell (new renders; T193 looks at where better motion comes from).

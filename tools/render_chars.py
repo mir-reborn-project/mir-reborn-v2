@@ -33,6 +33,7 @@ import bpy
 import bmesh      # only once bpy is loaded
 from mathutils import Euler, Matrix, Quaternion, Vector
 from PIL import Image, ImageFilter
+import flinch
 import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -185,7 +186,8 @@ CHARS = {
                "gear": ["sockets"]},
         "mute": (0.7, 0.85),
         # the UAL has no zombie clips: today's
-        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Punch_Cross", 1), "Death": ("Death01", 2)},
+        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Punch_Cross", 1), "Death": ("Death01", 2),
+                  "Hit": ("flinch", 1)},
     },
     "farmer": {
         "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
@@ -1659,8 +1661,10 @@ def render_char(name, spec, tmp):
         if own:
             frame_size(frame, feet)
         cut = swing.Swing(rig, src, blade) if action == "swing" else None
+        if action == "flinch":      # a struck foe's (tools/flinch.py)
+            cut = flinch.human(rig, src, flinch.DROWNED)        # drawn anew for each facing, below
         if cut:
-            frames = list(range(len(swing.KEYS)))
+            frames = list(range(len(cut.poses)))
         else:
             act = set_action(src or rig, action)
             f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
@@ -1671,6 +1675,8 @@ def render_char(name, spec, tmp):
         dirs = [int(v) for v in os.environ["ANIM_DIRS"].split(",")] if "ANIM_DIRS" in os.environ else spec.get("dirs", DIRS)
         for d in dirs:
             rig.rotation_euler = (0, 0, off - math.radians(d))
+            if action == "flinch":
+                cut = flinch.human(rig, src, flinch.facing(flinch.DROWNED, d))
             stage = piano_stage(rig, src, d, frames[0]) if spec.get("piano") else None
             if "stage" in spec:
                 stage = drink_stage(rig, src, d, frames[0], spec)
@@ -3156,7 +3162,8 @@ def render_animal(name, spec, tmp):
         if only and anim not in only.split(","):
             continue
         if "keys" in a:         # T155: a clip keyed by hand (the Leap) on the md5 clip's first frame
-            frames = list(range(len(a["keys"])))
+            keys = a["keys"]
+            frames = list(range(len(keys[0] if isinstance(keys, dict) else keys)))      # a list of key poses, or one for each facing
         elif "md5" in a:
             frames = list(range(0, len(md5s[a["md5"]]), a["step"]))
             if a.get("hold"):       # a fall holds its last pose
@@ -3180,12 +3187,13 @@ def render_animal(name, spec, tmp):
         for d in dirs:
             pivot.rotation_euler = (0, 0, off - math.radians(d))
             pivot.location = (0, 0, 0)
+            keys = a["keys"][d] if isinstance(a.get("keys"), dict) else a.get("keys")       # flinch.py
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for k, f in enumerate(frames):
                 if "ANIM_FRAMES" in os.environ and str(k) not in os.environ["ANIM_FRAMES"].split(","):
                     continue        # T131: a quick look at a few frames (their places in the strip kept, the rest empty)
                 if "keys" in a:
-                    md5_pose(rig, bind, leap_world(bind, md5s[a["md5"]][0], leap_key(a["keys"], f)), A0)
+                    md5_pose(rig, bind, leap_world(bind, md5s[a["md5"]][0], leap_key(keys, f)), A0)
                     bpy.context.view_layer.update()
                 elif "md5" in a:
                     md5_pose(rig, bind, md5s[a["md5"]][f], A0)
@@ -3292,7 +3300,9 @@ SWING = [("stand", "ready", 0.6), ("ready",), ("ready", "raise", 0.4), ("ready",
 
 
 def leap_key(seq, k):
-    """The key pose of frame k: a named key, or two mixed."""
+    """The key pose of frame k: a named key, two mixed, or the pose itself."""
+    if isinstance(seq[k], dict):
+        return seq[k]
     if len(seq[k]) == 1:
         return LEAP_KEYS[seq[k][0]]
     a, b, t = LEAP_KEYS[seq[k][0]], LEAP_KEYS[seq[k][1]], ease(seq[k][2])
@@ -3365,15 +3375,16 @@ def leap_world(bind, base, p):
 
 
 _SWING = {"md5": "idle", "keys": SWING, "ground": True}
-ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING)
-ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING)      # Barrow Bones' elite too
+_HIT = {"md5": "idle", "keys": {d: flinch.md5_keys(flinch.facing(flinch.BONES, d), 13.5 / 1.8) for d in DIRS}, "ground": True}       # struck (2026-12-25)
+ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING, Hit=_HIT)
+ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING, Hit=_HIT)      # Barrow Bones' elite too
 # T131: the Bones' arms and grave goods and the sailors' (bones_gear.py LOOKS), overlays drawn over `skeleton`; only
 # the sailors leap. `render_chars.py t131` renders the six.
 for _n in ("bones_sword", "bones_axe", "bones_great", "sailor_cutlass", "sailor_axe", "sailor_hook"):
     ANIMALS[_n] = dict(ANIMALS["skeleton"], garb=_n, super=2, anims={
         k: v for k, v in ANIMALS["skeleton"]["anims"].items()
         if k in (("Idle", "Run", "Swing", "Death") if _n == "bones_great" else ("Idle", "Run", "Attack", "Death"))
-        or (k == "Leap" and _n.startswith("sailor_"))})
+        or k == ("Leap" if _n.startswith("sailor_") else "Hit")})      # nobody strikes a sailor
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
 # T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too

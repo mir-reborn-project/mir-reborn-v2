@@ -1331,6 +1331,66 @@
   "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
   "verdict": "HELD"
  },
+ "tiles/saltmere/rock_bridge_clapper_x.png": {
+  "date": "2026-12-24",
+  "hash": "151e9defb021",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_clapper_y.png": {
+  "date": "2026-12-24",
+  "hash": "b2f5d03a5263",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_x.png": {
+  "date": "2026-12-24",
+  "hash": "07c98dbd85e9",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_x_0_far.png": {
+  "date": "2026-12-24",
+  "hash": "ea4e3273bdbf",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_x_0_near.png": {
+  "date": "2026-12-24",
+  "hash": "2540035e22b7",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_x_1_far.png": {
+  "date": "2026-12-24",
+  "hash": "9ed5e7b17d20",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_x_1_near.png": {
+  "date": "2026-12-24",
+  "hash": "33a084ff4289",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_y.png": {
+  "date": "2026-12-24",
+  "hash": "e2cff16dd359",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_y_0_far.png": {
+  "date": "2026-12-24",
+  "hash": "279bfd977bfc",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
+ "tiles/saltmere/rock_bridge_logs_y_0_near.png": {
+  "date": "2026-12-24",
+  "hash": "efcefa985ab8",
+  "note": "T178: art lead PASS on draft 2 and on the final render; owner on draft 2: 'Make them all slightly wider i want to introduce cart traffic layer', both rails kept; widened to three tiles, final not shown again before the pull request",
+  "verdict": "PASS"
+ },
  "tiles/saltmere/rock_corner_in.png": {
   "date": "2026-12-23",
   "hash": "02deb2b1e415",

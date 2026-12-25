@@ -9,6 +9,7 @@
 # set, as one sheet (rock_kit5.png, T108; rock_kit4.png at T99). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
 # every piece placed, its stake tiles solid, its gates' openings walkable and passed from outside to inside, no 'W'.
 # T100: the island's wooden stair, jetty and boardwalk: plank tiles walkable, from the jetty's end over the sea to the door.
+# T178: the small bridges over running water: placed, walked both ways at their deck's height, a tap on a deck finds its tile.
 # T105: the fields' hedges: every hedge piece placed, its hedge tiles solid, each gap walkable and passed across, no 'h'.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/rocks.gd
 extends SceneTree
@@ -278,6 +279,47 @@ func check_inland() -> void:      # (with Saltmere loaded)
 	print("T174: %d scarp pieces, %d lip tiles, %d of %d bench tiles open" % [got, g.world.scarp_lips.size(), open, behind])
 
 
+# T178: the small bridges (tools/crossings.py). Each stands over running water; its deck is walked both ways, straight across and
+# from one bank's road to the other's; a tap on a deck tile finds that tile; the water beside it stays shut; the start reaches both ends.
+func check_bridges() -> void:
+	var decks: Array = g.elev.decks
+	var want := 0
+	for at: Vector2i in g.map_def["rocks"]:
+		want += int((g.map_def["rocks"][at] as String).begins_with("bridge_"))
+	check(decks.size() == want and want >= 9, "T178: every bridge placed (%d of %d)" % [decks.size(), want])
+	var start: Vector2i = g.player
+	for d: Dictionary in decks:
+		var r: Rect2i = d["rect"]
+		var along: Vector2i = d["along"]
+		var side := Vector2i(along.y, along.x)
+		var n: int = r.size.x if along.x > 0 else r.size.y
+		var what := "T178: %s at %s" % [d["id"], r.position]
+		var wide: int = r.size.y if along.x > 0 else r.size.x
+		check(wide == 3, what + ": three tiles across, room for a cart (%d)" % wide)
+		var wet := 0
+		for k in n * wide:
+			var t := r.position + along * (k % n) + side * (k / n)
+			var over: bool = g.world.ground_name(t) == "water"
+			wet += int(over)
+			check(not g.is_solid(t), what + ": deck tile %s walkable" % t)
+			check(g.screen_to_grid(g.grid_to_screen(Vector2(t))) == t, what + ": a tap on %s finds it" % t)
+			check(absf(g.elev.over(Vector2(t)) - float(d["m"]) * g.elev.PX_PER_M) < 0.01, what + ": he stands on the deck at %s" % t)
+			if over and (k < n or k >= n * (wide - 1)):
+				var by := t + side * (-1 if k < n else 1)
+				check(g.world.ground_name(by) == "water" and g.is_solid(by), what + ": water beside it at %s" % by)
+		check(wet >= 9, what + ": over running water (%d tiles)" % wet)
+		var a := r.position - along
+		var b := r.position + along * n + side * (wide - 1)
+		for pair: Array in [[a, b], [b, a]]:
+			var path: Array = g.astar.get_id_path(pair[0], pair[1], false)
+			var on := path.filter(func(t: Vector2i) -> bool: return r.has_point(t))
+			check(path.size() <= n + 3 and on.size() >= n - 1, what + ": crossed from %s (%d steps)" % [pair[0], path.size()])
+			check(not g.astar.get_id_path(start, pair[0], false).is_empty(), what + ": %s reached from the start" % pair[0])
+		for s in range(-15, n * 10 + 6):      # the step up onto it is a ramp, no jump
+			var at := Vector2(r.position) + Vector2(along) * (s * 0.1)
+			check(absf(g.elev.over(at + Vector2(along) * 0.1) - g.elev.over(at)) < 6.0, what + ": no jump at %s" % at)
+
+
 func check_scarp() -> void:
 	g.load_map("gym_scarp", "S")
 	var want := 0
@@ -449,6 +491,7 @@ func _process(delta: float) -> bool:
 		check_quay()
 		check_rampart()
 		check_inland()
+		check_bridges()
 		check_island()
 		check_hedges()
 		if fails.is_empty():

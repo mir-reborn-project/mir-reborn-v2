@@ -1317,7 +1317,7 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 	var glow_chance: float = game.map_def.get("glow_chance", 0.0)
 	if (ch == "*" or roll < glow_chance) and not game.theme["glows"].is_empty():
 		b["glows"].append({"tile": t, "tex": game.pick(game.theme["glows"], rng), "phase": rng.randf() * TAU, "vent": ch == "*"})
-	elif decal_defs.has(gname) and roll >= glow_chance:
+	elif decal_defs.has(gname) and roll >= glow_chance and not (game.elev != null and game.elev.on_deck(t)):
 		lay_decals(t, decal_defs[gname], rng, b)
 	tide_line(t, gname, rng, b)
 	beach_edge(t, gname, rng, b)
@@ -1454,7 +1454,7 @@ func bank_edge(t: Vector2i, gname: String, rng: RandomNumberGenerator, b: Dictio
 	for y in range(maxi(t.y - 2, 0), mini(t.y + 3, game.map_h)):
 		for x in range(maxi(t.x - 2, 0), mini(t.x + 3, w)):
 			var n := ground_name(Vector2i(x, y))
-			if n == "planks" or (n == "dirt" and shore_wet[y * w + x] == 0 and shore_dist[y * w + x] > 4):
+			if n == "planks" or (game.elev != null and game.elev.deck_at.has(Vector2i(x, y))) or (n == "dirt" and shore_wet[y * w + x] == 0 and shore_dist[y * w + x] > 4):
 				return
 	var v := to_water(t)
 	if v == Vector2.ZERO:
@@ -1809,6 +1809,8 @@ func build_minimap() -> void:
 				if ch == "#" and not touches_open(Vector2i(x, y)):
 					continue
 				c = bcol[ch]
+			elif game.elev != null and game.elev.on_deck(Vector2i(x, y)):      # T178
+				c = game.tex_colour("planks").lightened(0.15)
 			elif game.ground[k] >= 0:
 				c = gcol[game.ground[k]]
 				if scarp_lips.has(Vector2i(x, y)):      # T174: a face's edge
@@ -2078,7 +2080,11 @@ func place_rocks() -> void:
 			elif mask[k] != "o" and not out:
 				game.astar.set_point_solid(t, true)
 		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps, "fall": fall}
-		if pair[2] >= 0:           # T174
+		var deck = Props.ANCHORS.get("%s/rockdeck_%s" % [game.theme["id"], id])
+		if deck != null and game.elev != null:      # T178: a bridge over running water: he walks at its deck's height
+			game.elev.add_deck(id, g["rect"], Vector2i(1, 0) if deck[0] == "x" else Vector2i(0, 1), float(deck[1]))
+			g["deck"] = true
+		elif pair[2] >= 0:           # T174
 			g["lift"] = pair[2] * 0.01 * Elevation.PX_PER_M
 			g["scarp"] = true
 			if id.contains("shore_"):      # T163b: a sea cliff sorts by its foot in the sea, however its top falls (its neighbours cut it plumb)
@@ -2213,7 +2219,7 @@ func check_pads() -> void:
 		var d: Dictionary = sectors[s]
 		var rects := []
 		for g: Dictionary in d.get("rocks", []):
-			if not g.has("scarp"):       # (T174: on a real drop; its tiles' heights are gen_world.py's to check)
+			if not g.has("scarp") and not g.has("deck"):       # (T174: on a real drop; its tiles' heights are gen_world.py's to check)
 				rects.append([g["id"], g["rect"], g["rect"].position + (g["rect"].size - Vector2i.ONE) / 2])
 		for g: Dictionary in d.get("blds", []) + d.get("structs", []):
 			rects.append([g["kind"], g["rect"]])
@@ -2235,6 +2241,9 @@ func build_rock(g: Dictionary) -> void:
 	var stem: String = g["stem"]
 	var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
 	if a == null:
+		return
+	if g.has("deck"):
+		lay_deck(g, Vector2(a[0], a[1]), float(a[2]))
 		return
 	var spill = Props.ANCHORS.get("%s/rockspill_%s" % [game.theme["id"], g["id"]])      # T173: null but for the cliff kit
 	if (g["id"] as String).begins_with("shelf_"):      # T173: bedrock level with the turf: ground, under every shadow
@@ -2271,6 +2280,49 @@ func build_rock(g: Dictionary) -> void:
 		if g.has("scarp"):         # T174: at the foot's height, not the bench's
 			centre.y += game.elev.lift(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5) - float(g["lift"])
 		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]))
+
+
+# T178: a small bridge (tools/render_bridges.py PIECES, placed by tools/crossings.py): its deck, with its own shadow on the water, is
+# one picture under everyone's shadow; a log bridge's rails are two more (<stem>_far, <stem>_near), in columns sorted on the
+# deck's far and near edges, so he walks between them. Anchors: the footprint's middle, at the rims' height.
+func lay_deck(g: Dictionary, anchor_px: Vector2, stored: float) -> void:
+	var r: Rect2i = g["rect"]
+	var d: Dictionary = game.elev.deck_at[r.position]
+	var mid := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+	var top := float(Props.ANCHORS["%s/rockdeck_%s" % [game.theme["id"], g["id"]]][1])
+	var at := game.grid_to_screen(mid) + Vector2(0, top * Elevation.PX_PER_M)
+	var lay := Sprite2D.new()
+	lay.texture = game.ttex(g["stem"])
+	lay.centered = false
+	lay.offset = -anchor_px
+	lay.scale = Vector2.ONE / stored
+	lay.position = at
+	game.deck_root.add_child(lay)
+	keep(lay)
+	var x_way: bool = d["along"].x > 0
+	for side: String in ["far", "near"]:
+		var stem := "%s_%s" % [g["stem"], side]
+		var a = Props.ANCHORS.get("%s/%s" % [game.theme["id"], stem])
+		if a == null:
+			continue
+		var tex: Texture2D = game.ttex(stem)
+		var line := -0.5 if side == "far" else (r.size.y if x_way else r.size.x) - 0.5
+		var from := at - Vector2(a[0], a[1]) / float(a[2])
+		var step := roundi(game.SLICE_W * float(a[2]))
+		for tx in range(0, tex.get_width(), step):
+			var spr := Sprite2D.new()
+			spr.texture = tex
+			spr.centered = false
+			spr.region_enabled = true
+			spr.region_rect = Rect2(tx, 0, mini(step, tex.get_width() - tx), tex.get_height())
+			spr.scale = Vector2.ONE / float(a[2])
+			var x: float = from.x + tx / float(a[2])
+			var u: float = (x + game.SLICE_W * 0.5) / (TILE_W * 0.5)      # x - y of the column's middle, on the rail's line
+			var v: float = u + 2.0 * (r.position.y + line) if x_way else 2.0 * (r.position.x + line) - u
+			spr.position = Vector2(x, from.y)
+			sort_slice(spr, v * TILE_H * 0.5 - float(d["m"]) * Elevation.PX_PER_M)
+			game.actors.add_child(spr)
+			keep(spr)
 
 
 # T192: the rivers' stones, a tile each and hundreds of them: one sprite, not a stack of columns (each column with its own sorting
@@ -2640,12 +2692,12 @@ func build_water() -> void:
 				verts.append(pts[k])
 			else:      # T192: cut at a fall, as the ground is by a face: a level sheet above and one below, none on the drop
 				var c: Vector2 = Vector2(t) + (CORNER[k] as Vector2)
-				verts.append(pts[k] + Vector2(0, game.elev.lift(Vector2(t)) - (float(game.elev.cut_corner(t, c)[0]) if scarp_near.has(t) else game.elev.lift(c))))
+				verts.append(pts[k] + Vector2(0, game.elev.over(Vector2(t)) - (float(game.elev.cut_corner(t, c)[0]) if scarp_near.has(t) else game.elev.lift(c))))
 			uvs.append(uv_of(gc[k], g))
 	for r: Rect2 in sea_past(g):
 		var gc := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 		for k in [0, 1, 2, 0, 2, 3]:      # T163b: the sea lies at 0 m, however high the land at the map's edge stands
-			verts.append(game.grid_to_screen(gc[k]) + Vector2(0, game.elev.lift(gc[k]) if game.elev != null else 0.0))
+			verts.append(game.grid_to_screen(gc[k]) + Vector2(0, game.elev.over(gc[k]) if game.elev != null else 0.0))
 			uvs.append(uv_of(gc[k], g))
 	var mi := MeshInstance2D.new()
 	var white := PackedColorArray()
@@ -3056,7 +3108,7 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 			var pts := game.diamond(game.grid_to_screen(Vector2(t)))
 			var gc := ground_corners(t)
 			if game.elev != null:      # each corner at its own height, shaded by its slope (elevation.gd)
-				var c0: float = game.elev.lift(Vector2(t))
+				var c0: float = game.elev.over(Vector2(t))      # (what grid_to_screen lifted it by: the ground stays under a deck)
 				if scarp_near.has(t):      # T174: beside a cliff's edge, cut there
 					var cut := []
 					for k in 4:
@@ -3142,7 +3194,7 @@ func skirt_cut(t: Vector2i, gc: PackedVector2Array, cut: Array, skirts: Array) -
 		var gap := 0.0
 		for k: int in ks:
 			gap = maxf(gap, cut[k][0] - game.elev.cut_corner(n, gc[k])[0])
-			var flat: Vector2 = game.grid_to_screen(gc[k]) + Vector2(0, game.elev.lift(gc[k]))
+			var flat: Vector2 = game.grid_to_screen(gc[k]) + Vector2(0, game.elev.over(gc[k]))
 			top.append(flat - Vector2(0, cut[k][0]))
 			foot.append(flat - Vector2(0, game.elev.cut_corner(n, gc[k])[0]))
 		if gap < 1.0:

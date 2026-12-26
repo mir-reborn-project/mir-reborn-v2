@@ -113,7 +113,10 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 - FIXED by T196: the picture was locked to 16:9 (black bars on a fifth of a 20:9 phone; how it is laid out now: `ui.md`), the boss's name and bar lay over his own, a foe about to strike was a flat red shape.
 - **The hero in the boss fights**: 3% of him showed beside Vael, 21% beside Old Ember. A boss before him wears the see-through window (T196, `main.see_past_boss`, `SEE_BOSS`), cut to a man's shape: 59% and 70% now
   (the share moves with his swing). A wide faint one made a ghost of him and a ring of Vael; nearly clear, with a tight edge, the boss stays whole round it. The Lookout, twice: Old Ember's room 4, then 5; Vael's 3, then 4,
-  REVISE: he is there to be seen, but dark on a dark floor. What it asks for is a thin pale rim on him while he is covered, or more light in the rooms: the owner's to say.
+  REVISE: he is there to be seen, but dark on a dark floor.
+- **The pale rim** (owner, 2026-12-26: "add the pale rim on the hero"; `main.show_rim`, `rim.gdshader`): while a boss covers him a copy of his picture sorts just in front of the boss and draws only light along his edges, so his
+  whole outline is seen, also over solid fur. An even line reads as a cartoon's: it falls from above, feathers in over 3 px and keeps some of his colours. "Find the hero" passes in both rooms (16 and 17; 15 and 14 without). The Lookout,
+  twice: Old Ember's room 5 (found at a glance, light on his head and shoulders), Vael's 4 ("a drawn outline"), REVISE; what it asks for next is more of his own colour inside the rim, and no yellow tile line while he is covered.
 - The Lookout on the wide picture, 11 screens: 5, REVISE (the square by day and the bridge 7; the crypts 3). The HUD's corners and the boss's bar are well placed. Left: names of townsfolk run under BAG, TALENTS and the
   minimap; the hero is dark on dark ground in the dungeons and at night.
 - BAG, TALENTS and MAP are 5.1 mm high, their letters 1.1 mm (7 and 1.6 wanted). In the inn, the crypts and the boss rooms more than half the picture is black.
@@ -121,7 +124,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 ## What to fix first (proposed 2026-12-25; 2 to 4 wait for the owner)
 1. DONE 2026-12-25 (owner: "yes, fix the hit first and send me the build"). The blow: it counts when the blade arrives, the foe gives (a push and a tilt, no
    new art), 0.08 s of stillness, abilities that hurt on arrival.
-2. DONE 2026-12-26 (T196): the screen fills the phone, he shows through a boss, the boss's bar is at the foot, the red is a glow. Left: he is dark on dark in the boss rooms (above).
+2. DONE 2026-12-26 (T196): the screen fills the phone, he shows through a boss, the boss's bar is at the foot, the red is a glow. Left: he is dark on dark in Vael's room (above).
 3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
 4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
    (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. Left: a

@@ -203,20 +203,31 @@ func window() -> void:
 	var spr: Sprite2D = vael["spr"]
 	check(spr.material == g.boss_mat and g.boss_mat != null and absf(float(g.boss_mat.get_shader_parameter("min_alpha")) - float(g.SEE_BOSS["min_alpha"])) < 0.01, "a boss in front of the hero wears the window")
 	check(g.hud.boss_box.visible == vael["engaged"], "(her bar shows when she fights)")
+	var rim: Sprite2D = g.hero_rim
+	check(rim != null and rim.visible and absf(float(rim.material.get_shader_parameter("much")) - 1.0) < 0.01, "and he has the pale rim")
+	if rim != null:
+		var h: Sprite2D = g.hero
+		check(rim.texture == h.texture and rim.region_rect == h.region_rect and (rim.global_transform * rim.offset).distance_to(h.global_transform * h.offset) < 0.01, "the rim is his own picture, where he stands")
+		check(rim.position.y > spr.position.y and rim.position.y < spr.position.y + 1.0, "drawn just in front of her")
+		check(h.material == null, "and his own look is left alone")
 	stand.call(home + Vector2i(1, 1))
 	await wait(20)
-	check(spr.material == null, "and takes it off when he stands before her")
+	check(spr.material == null and not rim.visible, "and takes it off when he stands before her, and the rim goes")
 	stand.call(home + Vector2i(-1, -1))
 	await wait(20)
-	check(spr.material == g.boss_mat, "and wears it again")
+	check(spr.material == g.boss_mat and rim.visible, "and wears it again")
+	g.hero_dead = true
+	await wait(2)
+	check(not rim.visible, "no rim on a fallen hero")
+	g.hero_dead = false
 	stand.call(home + Vector2i(-6, 6))
 	await wait(20)
-	check(spr.material == null, "and takes it off when he is beside her")
+	check(spr.material == null and not rim.visible, "and takes it off when he is beside her")
 	var small: Dictionary = g.spawn_monster("grubber", g.player + Vector2i(1, 1))
 	small["stun_t"] = 1.0e9
 	small["atk_t"] = 1.0e9
 	await wait(20)
-	check((small["spr"] as Sprite2D).visible and (small["spr"] as Sprite2D).material == null, "an ordinary foe in front of him stays whole")
+	check((small["spr"] as Sprite2D).visible and (small["spr"] as Sprite2D).material == null and not rim.visible, "an ordinary foe in front of him stays whole, and gives no rim")
 
 
 func _run() -> void:

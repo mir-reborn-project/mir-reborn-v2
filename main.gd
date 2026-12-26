@@ -104,6 +104,7 @@ const WaterShader := preload("res://water.gdshader")
 const GroundShader := preload("res://ground.gdshader")
 const HeroLook := preload("res://hero_look.gd")
 const SeeThroughShader := preload("res://see_through.gdshader")
+const RimShader := preload("res://rim.gdshader")
 const SEE_THROUGH_R := 100.0  # px: radius of the window through things in front of the hero
 # T196: through a boss: clear within "inner" px, solid from "outer", and the shape of a man, so that the hero is whole in it and
 # the boss whole round it (a wider, fainter one made ghosts of both); "min_alpha" of the boss is left in the middle, "ease" s to open
@@ -485,6 +486,7 @@ var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
 var see_through_mat: ShaderMaterial  # see_through.gdshader, shared by everything faded this frame
 var boss_mat: ShaderMaterial    # T196: the same window through a boss, no bigger than the hero
 var boss_veil := 0.0            # 0..1: how open it is
+var hero_rim: Sprite2D          # and the pale rim round him while it is
 var edges := Edges.new()        # T196: what ties the HUD to the picture's sides
 # Sun shadows (maps with "sun"): every prop, building column, wall block and actor
 # gets a flattened, slanted black copy on the ground. They are drawn into one
@@ -1856,6 +1858,7 @@ func see_past_boss(body: Vector2, feet: float) -> void:
 		var pic := Rect2(spr.position + spr.offset * spr.scale, spr.region_rect.size * spr.scale)
 		covers = covers or (m["alive"] and pic.intersects(Rect2(body - Vector2(14, 34), Vector2(28, 68))))
 	boss_veil = move_toward(boss_veil, 1.0 if covers and not over.is_empty() else 0.0, get_process_delta_time() / float(SEE_BOSS["ease"]))
+	show_rim(over)
 	if over.is_empty() or boss_veil <= 0.0:
 		return
 	if boss_mat == null:
@@ -1869,6 +1872,34 @@ func see_past_boss(body: Vector2, feet: float) -> void:
 	for spr: Sprite2D in over:
 		spr.material = boss_mat
 		faded.append(spr)
+
+
+# The thin pale rim round the hero while a boss covers him (rim.gdshader; owner, 2026-12-26), as open as the window: a copy of his picture that sorts just in
+# front of the bosses over him, so his whole outline is seen, also where their fur is solid.
+func show_rim(over: Array) -> void:
+	var on := boss_veil > 0.0 and not over.is_empty() and hero.visible and hero.texture != null and hero.self_modulate.a > 0.01 and not hero_dead
+	if hero_rim == null:
+		if not on:
+			return
+		hero_rim = Sprite2D.new()
+		hero_rim.material = ShaderMaterial.new()
+		(hero_rim.material as ShaderMaterial).shader = RimShader
+		actors.add_child(hero_rim)
+	hero_rim.visible = on
+	if not on:
+		return
+	for prop: String in Fx.HERO_LOOK:
+		hero_rim.set(prop, hero.get(prop))
+	var y := hero.position.y
+	for spr: Sprite2D in over:
+		y = maxf(y, spr.position.y + 0.5)
+	hero_rim.position = Vector2(hero.position.x, y)
+	hero_rim.offset = hero.offset + (hero.position - hero_rim.position).rotated(-hero.rotation) / hero.scale
+	var size := hero.texture.get_size()
+	var r := hero.region_rect
+	var mat := hero_rim.material as ShaderMaterial
+	mat.set_shader_parameter("frame", Vector4(r.position.x / size.x, r.position.y / size.y, r.end.x / size.x, r.end.y / size.y))
+	mat.set_shader_parameter("much", boss_veil)
 
 
 func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false, force_elite := false, elite_chance := -1.0) -> Dictionary:

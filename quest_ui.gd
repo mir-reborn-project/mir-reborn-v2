@@ -73,7 +73,7 @@ func _button(text: String, pos: Vector2, cb: Callable) -> Button:
 
 
 func _build() -> void:
-	position = Vector2(20, 70)
+	position = Vector2(340, 70)     # T196: in the middle, as every panel
 	size = Vector2(600, 560)
 	var bg := Panel.new()
 	bg.size = size

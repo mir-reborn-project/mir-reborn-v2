@@ -3,7 +3,8 @@ extends Control
 # tools/mockups/ui_preview.gd (T45). Top left: level medallion, HP and mana
 # gauges, XP bar, gold, quest tracker. Bottom left: potion and tonic rings.
 # Bottom right: the skill arc (first owned ability big, the rest small).
-# Right, under the minimap: Bag, Talents and Map tabs. Top centre: the boss bar.
+# Right, under the minimap: Bag, Talents and Map tabs. At the foot, in the middle: the boss bar (T196).
+# Every place is on a 1280 x 720 sheet; edges.gd keeps each group at its side of the picture (`into`: the group being built).
 # main.gd calls refresh() every frame and rebuild_skills() when talents change.
 
 const Inventory := preload("res://inventory.gd")
@@ -13,11 +14,14 @@ const MP_COL := Color(0.09, 0.2, 0.75)
 const GOLD := Color(0.95, 0.78, 0.45)
 const CREAM := Color(0.9, 0.87, 0.8)
 const MAIN_POS := Vector2(1186, 628)
-const BOSS_X := 360.0
+const BOSS_X := 360.0            # T196: between the salts and the rings, the one place free at every shape
+const BOSS_Y := 632.0
 const BOSS_W := 560.0
+const Edges := preload("res://edges.gd")
 const TapTip := preload("res://tap_tip.gd")
 
 var g                              # main.gd
+var into: Control = self           # where pic, label, flat_button and gauge put what they make
 var ability_buttons := {}          # id -> the ring's Button (shared with main.gd)
 var runes: Array = []                # rune TextureRects round the big ring
 var sweeps := {}                   # id -> TextureProgressBar (cooldown sweep)
@@ -55,15 +59,12 @@ static var _font := {}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = Vector2(1280, 720)
 
 
 func setup(game) -> void:
 	g = game
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	position = Vector2.ZERO
-	size = Vector2(1280, 720)
-	# top left
+	into = g.edges.corner(self, Edges.TL)
 	gauge(Rect2(29, 27, 106, 106), 1.0, Color(0.03, 0.028, 0.03), true)
 	pic("ui/medallion.png", Vector2(8, 6))
 	level_label = label("1", head(), 46, GOLD, Vector2(8, 10), Vector2(148, 148), HORIZONTAL_ALIGNMENT_CENTER, 4)
@@ -79,7 +80,7 @@ func setup(game) -> void:
 	xp_fill.color = Color(0.88, 0.7, 0.36)
 	for r: ColorRect in [xp_back, xp_fill]:
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(r)
+		into.add_child(r)
 	xp_back.position = Vector2(180, 124)
 	xp_back.size = Vector2(276, 6)
 	xp_fill.position = Vector2(181, 125)
@@ -87,6 +88,7 @@ func setup(game) -> void:
 	gold_label = label("", head(), 18, GOLD, Vector2(466, 116), Vector2(160, 22), HORIZONTAL_ALIGNMENT_LEFT, 4)
 	quest_label = label("", body(), 20, Color(0.93, 0.9, 0.84), Vector2(16, 150), Vector2(520, 60), HORIZONTAL_ALIGNMENT_LEFT, 5)
 	# tabs under the minimap
+	into = g.edges.corner(self, Edges.TR)
 	talent_label = null
 	for i in 3:
 		var p := Vector2(1148, 246 + i * 58)
@@ -103,6 +105,7 @@ func setup(game) -> void:
 			talent_label = l
 			b.pressed.connect(g.toggle_talents)
 	# potion and tonic rings
+	into = g.edges.corner(self, Edges.BL)
 	for i in 2:
 		var p := Vector2(12 + i * 112, 602)
 		pic("ui/flask_ring.png", p)
@@ -131,7 +134,7 @@ func setup(game) -> void:
 		salt_panel.visible = not was)
 	salt_panel = Control.new()
 	salt_panel.visible = false
-	add_child(salt_panel)
+	into.add_child(salt_panel)
 	var back := ColorRect.new()
 	back.color = Color(0.05, 0.045, 0.05, 0.92)
 	back.position = Vector2(sp.x - 4, 462)
@@ -156,22 +159,17 @@ func setup(game) -> void:
 		salt_rows[id] = b
 		si += 1
 	# skills
-	skill_layer = Control.new()
-	skill_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(skill_layer)
+	skill_layer = g.edges.corner(self, Edges.BR)
 	rebuild_skills()
 	# boss bar: the gauge frame stretched, name above
-	boss_box = Control.new()
-	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_box = g.edges.corner(self, Edges.FOOT)
 	boss_box.visible = false
-	add_child(boss_box)
-	boss_name = label("", head(), 26, GOLD, Vector2(BOSS_X, 30), Vector2(BOSS_W, 34), HORIZONTAL_ALIGNMENT_CENTER, 5)
-	remove_child(boss_name)
-	boss_box.add_child(boss_name)
+	into = boss_box
+	boss_name = label("", head(), 26, GOLD, Vector2(BOSS_X, BOSS_Y), Vector2(BOSS_W, 34), HORIZONTAL_ALIGNMENT_CENTER, 5)
 	boss_fill = ColorRect.new()
 	boss_fill.color = Color(0.85, 0.3, 0.1)
 	boss_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boss_fill.position = Vector2(BOSS_X + 14, 76)
+	boss_fill.position = Vector2(BOSS_X + 14, BOSS_Y + 42)
 	boss_fill.size = Vector2(BOSS_W - 28, 24)
 	boss_box.add_child(boss_fill)
 	var frame := NinePatchRect.new()
@@ -181,15 +179,17 @@ func setup(game) -> void:
 	frame.patch_margin_top = 10
 	frame.patch_margin_bottom = 10
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.position = Vector2(BOSS_X, 70)
+	frame.position = Vector2(BOSS_X, BOSS_Y + 36)
 	frame.size = Vector2(BOSS_W, 36)
 	boss_box.add_child(frame)
+	into = self
 	tip = TapTip.new()
 	add_child(tip)
 
 
 # The ability rings: the first owned ability big, the rest small round it.
 func rebuild_skills() -> void:
+	into = skill_layer
 	for c in skill_layer.get_children():
 		c.queue_free()
 	ability_buttons.clear()
@@ -268,6 +268,7 @@ func rebuild_skills() -> void:
 				r.position = rp
 				runes.append(r)
 		i += 1
+	into = self
 
 
 # The big ring flashes gold when an empowered cast spends the stacks.
@@ -356,7 +357,7 @@ func pic(path: String, pos: Vector2, sz := Vector2.ZERO, tint := Color.WHITE) ->
 	r.texture = load("res://" + path)
 	r.modulate = tint
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(r)
+	into.add_child(r)
 	r.position = pos
 	if sz != Vector2.ZERO:
 		r.size = sz
@@ -367,7 +368,7 @@ func flat_button(rect: Rect2) -> Button:
 	var b := Button.new()
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
-	add_child(b)
+	into.add_child(b)
 	b.position = rect.position
 	b.size = rect.size
 	return b
@@ -382,7 +383,7 @@ func gauge(rect: Rect2, fill: float, col: Color, orb := false) -> ShaderMaterial
 	m.set_shader_parameter("fill", fill)
 	m.set_shader_parameter("colour", col)
 	o.material = m
-	add_child(o)
+	into.add_child(o)
 	o.position = rect.position
 	o.size = rect.size
 	return m
@@ -410,7 +411,7 @@ func label(s: String, f: Font, fs: int, col: Color, pos: Vector2, box := Vector2
 	l.add_theme_constant_override("shadow_offset_x", 2)
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
+	into.add_child(l)
 	l.position = pos
 	if box != Vector2.ZERO:
 		l.size = box

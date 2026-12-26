@@ -301,6 +301,7 @@ func _run() -> void:
 	check(g.blows_due.is_empty(), "a map load drops what was in the air")
 	crab()
 	await bites()
+	await warned()
 	put_back()
 	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
 	quit(0 if bad.is_empty() else 1)
@@ -406,6 +407,67 @@ func bites() -> void:
 	for i in 40:
 		await process_frame
 	check(not b["biting"], "and she gets up from it")
+
+
+# T196: the warning is a glow over the foe's own colour that rises until the blow and is gone after it, bite or dodge; faint
+# where its clip has its own wind-up (an enraged boss has a glow of his own); a flash in the middle of it goes back to the glow.
+func warned() -> void:
+	var T: Dictionary = MonsterTypes.TELL
+	for type: String in ["fox", "gnawer", "chitter", "crawler", "grubber", "drowned", "skeleton", "hollow_mother"]:
+		for how: String in ["bite", "dodge", "struck", "enraged", "killed"]:
+			if how == "enraged" and type != "hollow_mother":
+				continue
+			clear()
+			g.hero_hp = g.max_hp()
+			var stood: Vector2i = g.player
+			var m := foe(g.player + Vector2i(1, -1), 100000, type)
+			var spr: Sprite2D = m["spr"]
+			var who := "%s, %s" % [type, how]
+			m["stun_t"] = 0.0
+			m["enraged"] = how == "enraged"
+			if m.has("arms"):
+				m["arms"] = "axe"
+			var own: Color = g.monster_tint(m)
+			var keyed: bool = MonsterTypes.BITES.get(MonsterTypes.TYPES[type].get("set", "fox"), {}).get("keyed", false)
+			var glow: Color = own * (MonsterTypes.ENRAGED["glow"] if how == "enraged" else T["faint"] if keyed else T["strong"])
+			spr.modulate = own
+			await process_frame
+			g.start_tell(m, Vector2i(-1, 1))
+			var first: float = (spr.modulate.r - own.r) / (glow.r - own.r)
+			check(absf(first - 0.3) < 0.01 and is_equal_approx(spr.scale.x, m["scale"]), "%s: it shows from the first frame, at its own size (%.2f of the glow)" % [who, first])
+			if how == "dodge":
+				g.player += Vector2i(-3, 3)
+			var seen: Array[Color] = []
+			var sizes: Array[float] = []
+			var f := 0
+			while m["tell_t"] > 0.0 and f < 120:
+				seen.append(spr.modulate)
+				sizes.append(spr.scale.x)
+				f += 1
+				if f == 12 and how == "struck":
+					g.feedback.flash(spr, Color(1.8, 1.8, 1.8), own)
+				if f == 20 and how == "killed":
+					g.kill_monster(m, false)
+				await process_frame
+			var rises := true
+			for i in range(1, seen.size()):
+				rises = rises and (seen[i].r >= seen[i - 1].r - 0.001 or (how == "struck" and i > 11 and i < 23)) and sizes[i] >= sizes[i - 1] - 0.0001
+			check(rises, "%s: the glow and the size only rise" % who)
+			if how == "struck":
+				var k: float = (seen[23].r - own.r) / (glow.r - own.r)      # 0.18 s after the blow: far up the glow again, not plain
+				check(k > 0.4, "%s: a blow's flash goes back to the glow (%.2f of it)" % [who, k])
+			if how != "killed":
+				var last: Color = seen[-1]
+				check(absf(last.r - glow.r) + absf(last.g - glow.g) + absf(last.b - glow.b) < 0.03 and absf(sizes[-1] - float(m["scale"]) * float(T["scale"])) < 0.003, "%s: they are at their height just before the blow (%s of %s)" % [who, last, glow])
+				var half: Color = seen[seen.size() / 2]
+				check(half.r > own.r + 0.6 * (glow.r - own.r), "%s: and well up by the middle of it" % who)
+			await process_frame
+			await process_frame
+			for i in 9 if how == "killed" else 0:
+				await process_frame
+			check(spr.modulate.is_equal_approx(own) and is_equal_approx(spr.scale.x, m["scale"]) and not spr.has_meta(&"glow"), "%s: and gone after it (%s, %.2f)" % [who, spr.modulate, spr.scale.x])
+			g.player = stood
+	clear()
 
 
 # The Captain's crew flinch as the foes do (owner, 2026-12-26), without striking any less often for it.

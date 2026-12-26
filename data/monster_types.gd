@@ -28,11 +28,15 @@ const ELITE := {
 	"rare_tint": 0.5,   # T138: a kind with its own "elite_set" (a rare render, more detail) takes this much of the tint
 }
 
-# Wind-up before a bite (a per-type "tell": seconds overrides `time`). The sprite is
-# tinted `col` and grows by `scale` for that long; the bite lands only if the hero is
-# still in reach at the end. `longer` is added to every wind-up (a type's and an arm's "tell" too) and the Attack clip
+# Wind-up before a bite (a per-type "tell": seconds overrides `time`). A glow laid over the foe's own colour rises for
+# that long and is at its height as the blow comes (T196: `faint` for a foe whose clip has its own wind-up, BITES `keyed`;
+# `strong` for the rest), and it grows by `scale` with it; the bite lands only if the hero is still in reach at the end. `longer` is added to every wind-up (a type's and an arm's "tell" too) and the Attack clip
 # slows to match (start_tell): the jogging hero's longest step, a diagonal, takes 0.4 s, and he must get clear mid-step.
-const TELL := {"longer": 0.1, "time": 0.45, "boss_time": 0.6, "scale": 1.08, "col": Color(1.5, 0.5, 0.3)}
+const TELL := {"longer": 0.1, "time": 0.45, "boss_time": 0.6, "scale": 1.08, "faint": Color(1.65, 1.15, 0.7), "strong": Color(2.3, 1.35, 0.65)}
+
+# T196: a boss under a quarter of its health: its own tint gone this `much` of the way to `col`, for good.
+# Its wind-up has a `glow` of its own: it is red already, and a redder red says nothing, so it turns gold.
+const ENRAGED := {"col": Color(1.1, 0.4, 0.25), "much": 0.55, "glow": Color(1.7, 2.1, 0.9)}
 
 # XP by level difference (T54): full XP from a monster up to `free` levels below the hero,
 # `drop` less for each level beyond that (never under `floor`), `rise` more for each level

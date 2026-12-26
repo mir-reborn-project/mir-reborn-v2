@@ -12,6 +12,8 @@ const FOES := ["fox", "skeleton", "drowned", "gnawer", "chitter", "crawler", "gr
 const LEAD := 12          # frames filmed before the tap
 const LONG := {"strike": 84, "bite": 96, "slam": 150, "kill": 120, "spell": 96, "crew": 150}
 const CROP := Vector2i(400, 330)
+const DARK := Color(0.16, 0.195, 0.235)      # the Drowned Crypts' "ambient"
+var light := Color.WHITE  # the arena's own
 var films: Array = []     # [id, build, weapon, foe, arms, kind, ability]
 var g
 var warm := 0.0
@@ -34,6 +36,9 @@ func _initialize() -> void:
 		films.append(["bite_" + f, "reaper", "ashwood_sabre", f, "sword", "bite", ""])
 	films.append(["slam_hollow_mother", "reaper", "ashwood_sabre", "hollow_mother", "", "slam", ""])
 	films.append(["bite_great", "reaper", "ashwood_sabre", "skeleton", "great", "bite", ""])
+	# T196: the warning by day and in the Hollow Deep's dark (the arena is as dim as the Warrens), and a boss under a quarter of its health
+	for f: Array in [["fox_day", "fox"], ["skeleton_day", "skeleton"], ["crawler_dark", "crawler"], ["enraged_dark", "hollow_mother"]]:
+		films.append(["bite_" + f[0], "reaper", "ashwood_sabre", f[1], "sword", "bite", ""])
 	films.append(["kill_skeleton", "reaper", "ashwood_sabre", "skeleton", "sword", "kill", ""])
 	films.append(["kill_fox", "reaper", "ashwood_sabre", "fox", "", "kill", ""])
 	for s: Array in [["cleave", "reaper"], ["sunder", "duellist"], ["shoulder_rush", "duellist"], ["firebolt", "sniper"], ["flashfire", "pyre"], ["salt_charm", "blight"], ["bitter_mark", "blight"]]:
@@ -98,6 +103,10 @@ func begin(f: Array) -> void:
 	foe["atk_t"] = 1.0e9
 	foe["cast_cd"] = 1.0e9
 	foe["called_cubs"] = true
+	foe["enraged"] = "enraged" in f[0]
+	(foe["spr"] as Sprite2D).modulate = g.monster_tint(foe)
+	g.map_def = g.map_def.duplicate()
+	g.map_def["ambient"] = DARK if "dark" in f[0] else Color.WHITE if "day" in f[0] else light
 	played = g.sound.played.duplicate()
 	log = {"id": f[0], "class": g.inv.hero_class, "weapon": g.hero_weapon_set, "foe": f[3], "arms": str(foe.get("arms", "")), "set": g.monster_set(foe), "arms_set": str(g.arms_of(foe).get("set", "")), "kind": f[5], "ability": f[6], "lead": LEAD + (60 if f[5] == "crew" else 0), "frames": []}
 	n = 0
@@ -134,6 +143,7 @@ func _process(delta: float) -> bool:
 			return false
 		g.load_map("gym_arena", "S")
 		g.hud.visible = false
+		light = g.map_def["ambient"]
 		begin(films[0])
 		return false
 	var f: Array = films[0]

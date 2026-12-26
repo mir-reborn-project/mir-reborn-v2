@@ -7,6 +7,7 @@ var g
 var t := 0.0
 var step := 0
 var pending := -1
+var waits := 0      # frames waited for the land at this spot
 # Phone budget (see CLAUDE.md); the run fails if any area goes over.
 const MAX_DRAW_CALLS := 400
 const MAX_TEXTURE_MB := 100.0
@@ -175,7 +176,16 @@ func top_textures(area: String) -> void:
 	for k in keys:
 		line += "  %s %.1f" % [k.strip_edges(), by_loader[k] / 1048576.0]
 	print(line)
+# Is the land round the hero all built, and what was left behind all freed? (world.gd does both a little a frame: read any
+# sooner, a jump across the province counts two places at once.)
+func settled() -> bool:
+	return g.world.held.is_empty() and g.world.build_queue.is_empty() and g.world.jobs.is_empty()
 func _process(delta: float) -> bool:
+	if pending >= 0 and waits < 3000 and not settled():
+		waits += 1
+		RenderingServer.render_loop_enabled = false    # (undrawn frames are quick; the second below is drawn)
+		return false
+	RenderingServer.render_loop_enabled = true
 	t += delta
 	if pending >= 0 and t > 1.5 + pending * 2.0 + 1.0:
 		area_lines.append("%-11s draw calls %4d  objects drawn %5d  nodes %5d  video mem %4.0f MB  texture mem %4.0f MB  cached sheets %d" % [spots[pending][0],
@@ -217,4 +227,5 @@ func _process(delta: float) -> bool:
 			g.daynight.time = 0.0   # midnight: lamps lit, shadows off
 		g.player = spots[step][1]; g.draw_grid = Vector2(g.player); g.target = g.player
 		pending = step
+		waits = 0
 	return false

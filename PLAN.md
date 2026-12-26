@@ -113,8 +113,9 @@ below where it is placed. `python3 tools/session.py check` checks the queue and 
   The exceptions (owner): Weatherby, the art lead, once per draft sheet,
   as "Style" says (2026-12-03; `plan/art.md`), and the Surveyor, once per draft of a
   place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); the
-  Geographer and the Joiner (2026-12-21) and the Caulker (2026-12-23) likewise, once per
-  draft they cover: see "Reviewers" (`plan/art.md`).
+  Geographer and the Joiner (2026-12-21), the Caulker (2026-12-23), and the Dancing Master,
+  the Swordmaster and the Lookout (2026-12-25) likewise, once per draft they cover: see
+  "Reviewers" (`plan/art.md`).
   **They are called by what the draft holds, not by the card's list** (owner, 2026-12-23): a draft that lays or reshapes
   land gets the Joiner whether its card names it or not. A fault a brief calls "known" goes with its count before and after,
   and the owner gets the same count ("A known fault is counted", `plan/art.md`).

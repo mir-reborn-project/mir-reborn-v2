@@ -1,0 +1,1 @@
+| 2026-12-26 | PLAN.md names the three feel reviewers (owner request) | DONE | ~12; 1.1M tokens (0.1M new), 10 steps, Opus | no build (.md only) | The Dancing Master, the Swordmaster and the Lookout were in plan/art.md's table but not in PLAN.md's exceptions to "No subagents", so a session keeping to PLAN.md could have skipped them. |

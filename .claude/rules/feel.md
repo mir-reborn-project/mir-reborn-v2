@@ -61,7 +61,12 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   its head aside; the squirrel sprawls back; the crab's front is knocked up, its back rim on the floor; the mudeater is stood up straight and thrown back.
   The Swordmaster, blind, second draft, new against old: fox 6 and 3, rat 6 and 2.5, squirrel 5.5 and 3, crab 5 and 2 (its skid shortened since, not judged again), mudeater 7 and 2, "clearly" all five.
   Draft 1 taught: a beast that rears with head and paws at the hero is about to spring; a shell seen on edge is "a smaller, floating creature"; a tail moved by its end alone kinks and stretches.
-  Parked: the crab stands well ahead of its shadow and tile, in every clip (its middle was measured with the tail on).
+- **The crab's shadow** (owner, 2026-12-26: "fix the crab's shadow"): it was drawn 44 px ahead of its tile (its middle measured with the tail on). Its shell is over its tile now (`"ahead"` in
+  `render_chars.py`; the sheets' offsets moved, no picture drawn anew) with a shadow broad enough to be seen round it, which goes where the shell goes (`foot_shade`; `blob`, `skid` in `monster_types.gd`).
+  From its own tile its whip fell short of the hero, so it darts at him as it strikes and settles back (`dart`, `lunge`). The Swordmaster, blind: 5 against 3, struck and striking, "clearly" both.
+- **Found, not fixed: foes' bites hurt late.** The hurt comes when the wind-up ends (0.5 to 0.65 s), but the clip reaches furthest before that (measured facing the hero on 270): the mudeater's at 0.2 s and hurt at 0.6,
+  the crab 0.35 and 0.65, the squirrel 0.25 and 0.5, the foxes 0.37 and 0.55; the rat 0.42 and 0.5 and the drowned man 0.53 and 0.55 are near right. The Bones' arms set their own `swing` (`ARMS`).
+  `fight_check.py` does not measure it. A cure: play each clip so its furthest frame falls on the hurt (`start_tell`'s `"swing"`).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
 - **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.

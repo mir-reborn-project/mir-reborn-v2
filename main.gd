@@ -20,6 +20,7 @@ const BLOW_HOLD := 0.08
 const CATCH_UP := 0.25         # the share faster the clip runs until the hold is made up
 const GIVE_PX := 16.0          # a struck foe gives: pushed this far from the blow, leaning GIVE_LEAN with it, over GIVE_TIME
 const GIVE_LEAN := 0.26
+const DART_BACK := 260.0  # px a second: a lunge cut short slides back (dart)
 const FLINCH_FPS := 30.0        # a set with a Hit clip (tools/flinch.py) flinches instead of leaning, pushed
 const FLINCH_PX := 14.0         # this far; less, and he seems to stay in the blow
 const FLINCH_STOP := 0.13       # struck on his way he stops for this much of the clip, then hurries on to be in time
@@ -1535,6 +1536,8 @@ func update_npcs(delta: float) -> void:
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP - float(n.get("lift", 0.0)))
 		if n["kind"] in Crew.KINDS:
 			spr.set_meta("lift", float(n.get("lift", 0.0)))      # T156: the crew's shadow stays on the floor
+			if n.has("mtype"):
+				spr.position += dart(n, n["mtype"], clip_at(n["set"], clip, n, fps) if a == "Attack" else -1.0, delta)
 			if n.has("give"):
 				ease_push(n, spr, delta)
 	trade_road.tick(delta)
@@ -2228,11 +2231,60 @@ func ease_push(m: Dictionary, spr: Sprite2D, delta: float, alive := true) -> voi
 		m.erase("give")
 
 
+# A foe whose blow falls short of the next tile (`lunge`, px: the crab) darts at its prey as it strikes and settles back, its
+# shadow with it. `p` is how far through its clip it is (-1: not striking). Cut short it slides back; killed, it lies where it was.
+func dart(n: Dictionary, type: String, p: float, delta: float, alive := true) -> Vector2:
+	var far := float(MonsterTypes.TYPES[type].get("lunge", 0.0))
+	if far == 0.0:
+		return Vector2.ZERO
+	var by: Vector2 = n.get("dart", Vector2.ZERO)
+	if not alive:
+		return by
+	if p < 0.0:
+		by = by.move_toward(Vector2.ZERO, DART_BACK * delta)
+	else:
+		var out := lerpf(-0.12 * smoothstep(0.0, 0.25, p), 1.0, smoothstep(0.28, 0.45, p)) * (1.0 - smoothstep(0.6, 0.95, p))   # gathers, darts, settles
+		by = ahead(n["face"]) * far * (n["spr"] as Sprite2D).scale.y * out
+	n["dart"] = by
+	return by
+
+
+# The dark under a foe's feet. A broad, flat one (`blob`, px: the crab's shell hid the common one) has its own, which stays
+# under its body wherever that goes: pushed, darting, or skidding in its Hit frames (`skid`, px back a frame).
+func foot_shade(ci: CanvasItem, n: Dictionary, type: String) -> void:
+	var mt: Dictionary = MonsterTypes.TYPES[type]
+	var spr: Sprite2D = n["spr"]
+	var sc := float(n.get("scale", spr.scale.y))
+	if mt.has("blob"):
+		var at := spr.position + Vector2(0, float(n.get("lift", 0.0)))
+		if n["anim"] == "Hit":
+			var skid: Array = mt["skid"]
+			at -= ahead(n["face"]) * float(skid[mini(int(float(n["anim_t"]) * FLINCH_FPS), skid.size() - 1)]) * sc
+		ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.6))
+		ci.draw_circle(Vector2.ZERO, float(mt["blob"]) * sc, Color(0, 0, 0, 0.2))
+		ci.draw_circle(Vector2.ZERO, float(mt["blob"]) * 0.88 * sc, Color(0, 0, 0, 0.28))
+	else:
+		ci.draw_set_transform(grid_to_screen(n["draw"]), 0.0, Vector2(1.0, 0.5))
+		ci.draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# One tile's way on the screen for a face ("090"), foreshortened as the ground is.
+func ahead(face: String) -> Vector2:
+	var a := deg_to_rad(float(face))
+	return Vector2(sin(a), -cos(a) * TILE_H / TILE_W)
+
+
+# How far through its clip a figure is, smoother than show_frame's whole frames.
+func clip_at(set_id: String, clip: String, n: Dictionary, fps: float) -> float:
+	var meta = sprite_meta(set_id, clip, n["face"])
+	return float(n["anim_t"]) * fps / float(meta[2] if meta != null else 16)
+
+
 # Whether he has `from` before him or beside him: a flinch throws him backwards, so struck from behind he only leans.
 func faces(m: Dictionary, from: Vector2) -> bool:
 	var d := grid_to_screen(from) - grid_to_screen(m["draw"])
-	var a := deg_to_rad(float(m["face"]))
-	return d.length() < 1.0 or d.normalized().dot(Vector2(sin(a), -cos(a) * TILE_H / TILE_W).normalized()) > -0.2
+	return d.length() < 1.0 or d.normalized().dot(ahead(m["face"]).normalized()) > -0.2
 
 
 # The set a monster draws (T138: an elite its kind's rare render, where it has one).
@@ -3204,6 +3256,7 @@ func revive_monster(m: Dictionary) -> void:
 	m["salt_t"] = 0.0
 	stones.clear(m)
 	m.erase("give")
+	m.erase("dart")
 	roll_elite(m)
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
@@ -3622,7 +3675,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 			monster_bite(m)
 		if prog >= 1.0:
 			m["biting"] = false
-	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP)
+	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP) + dart(m, m["type"], clip_at(set_id, clip, m, fps) if a == "Attack" else -1.0, delta, m["alive"])
 	if m.has("give"):   # give_way
 		ease_push(m, spr, delta, m["alive"])
 	if not m["alive"] and m["corpse_t"] <= 0.0:
@@ -3914,6 +3967,9 @@ func draw_fx(ci: CanvasItem) -> void:
 		if cheb(n["pos"] - player) > 16:
 			continue
 		var nudge: Vector2 = NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)    # under the pianist's bench
+		if n.has("mtype"):     # T130: a turned one, as the foe it was
+			foot_shade(ci, n, n["mtype"])
+			continue
 		ci.draw_set_transform(grid_to_screen(n["draw"] + nudge), 0.0, Vector2(1.0, 0.5))
 		ci.draw_circle(Vector2.ZERO, float(NPC_TYPES[n["kind"]].get("blob", 22.0)), Color(0, 0, 0, 0.3))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -3925,8 +3981,7 @@ func draw_fx(ci: CanvasItem) -> void:
 			continue
 		var sc: float = m["scale"]
 		var mc := grid_to_screen(m["draw"])
-		ci.draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
-		ci.draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
+		foot_shade(ci, m, m["type"])
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if m["alive"] and not mspr.visible:
 			ci.draw_circle(mc + Vector2(0, -28 * sc), 24.0 * sc, (MonsterTypes.TYPES[m["type"]]["tint"] as Color) * Color(0.9, 0.5, 0.1))

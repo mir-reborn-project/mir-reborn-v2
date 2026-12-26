@@ -11,6 +11,9 @@
 #   level                monster level, scales XP (XP_LEVEL)
 #   xp                   experience for a kill (default: hp / 2)
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
+#   blob                 px, the dark under it, for a body broader than the common 26 (main.gd foot_shade)
+#   skid                 px its body slides back in each of its Hit frames (tools/flinch.py), for that dark to follow
+#   lunge                px it darts forward as it strikes, where its blow falls short of the next tile (main.gd dart)
 #   tell                 seconds of wind-up before a bite (TELL's time otherwise)
 #   sound                whose cry and death it uses (data/sounds.gd "cry_<x>", "death_<x>"; its own id otherwise)
 #   resist               T124 (SKILLS.md section 6): a multiplier per status, missing = 1. "poison", "bleed",
@@ -118,7 +121,8 @@ const TYPES := {
 	},
 	"crawler": {           # the Drowned Crypts and the Sunken Nave: slow, hard-shelled
 		"level": 11, "name": "Brine Crawler", "set": "limule", "elite_set": "limule_rare", "hp": 80, "dmg": [4, 9], "move": 0.8, "attack": 1.6, "xp": 55,
-		"tell": 0.55, "aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1),
+		"tell": 0.55, "aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1), "lunge": 44.0, "blob": 36.0,
+		"skid": [8, 13, 16, 17, 16, 14, 12, 9, 6, 4, 2, 1, 0],
 		"resist": {"chill": 0.5, "bleed": 0.5},
 	},
 	"grubber": {           # the Crypts and the Nave, the Sunken Nave's toughest

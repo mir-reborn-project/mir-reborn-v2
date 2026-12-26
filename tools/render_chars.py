@@ -1911,6 +1911,7 @@ ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
 }
 ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken Nave; 2.2 m nose to tail spike
     "blend": "limule-final.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Limule-Predator"], "y", 2.2), "fwd": (0, -1),
+    "ahead": 0.68,      # metres its shell's middle stands ahead of the whole's, tail and all: the shell goes on the tile, over its shadow
     "ref_action": "Idle", "tex": {"Material": "lim_tex_by_designandshine-ch.png"}, "grade": (0.5, 0.7, 0.95),   # no purple
     # the art lead ("no wet sheen, no silt"): a wet shell, silt and weed in large patches on what faces up (the normal)
     "rough": 0.18, "marks": [("N", 0.4, 0.85, (0.38, 0.35, 0.28), 0.95, 3.5), ("N", 0.5, 0.9, (0.1, 0.17, 0.06), 0.8, 5.0)],
@@ -3127,7 +3128,7 @@ def render_animal(name, spec, tmp):
     rig.scale = (metres / (hi[i] - lo[i]),) * 3
     bpy.context.view_layer.update()
     lo, hi = world_bbox(meshes)
-    rig.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+    rig.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)) - Vector((*spec["fwd"], 0)) * spec.get("ahead", 0)
     bpy.context.view_layer.update()
     if "ruff" in spec:          # T113b: a ragged outline, fur standing off the low-poly body (after the rig's scale)
         tex = bpy.data.textures.new("ruff", "VORONOI")

@@ -299,9 +299,51 @@ func _run() -> void:
 	g.use_ability("firebolt")
 	g.load_map("gym_arena", "S")
 	check(g.blows_due.is_empty(), "a map load drops what was in the air")
+	await crab()
 	put_back()
 	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
 	quit(0 if bad.is_empty() else 1)
+
+
+# The crab stands on its tile, over its shadow (owner, 2026-12-26), and darts at its prey as it strikes, for its whip is short.
+func crab() -> void:
+	for id: String in ["limule", "limule_rare"]:
+		var west: Array = g.Sprites.SPRITES[id]["Idle_270"]
+		var east: Array = g.Sprites.SPRITES[id]["Idle_090"]
+		check(west[4] > -34 and west[4] < -20 and absf(west[4] + east[4] + east[0]) <= 4.0, "%s: its shell is over its tile" % id)
+	for side: Vector2i in [Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]:
+		clear()
+		var m := foe(g.player + side, 100000, "crawler")
+		m["stun_t"] = 0.0
+		await process_frame
+		g.start_tell(m, -side)
+		m["stun_t"] = 0.0
+		var home: Vector2 = g.grid_to_screen(m["draw"]) + Vector2(0, g.GROUND_DROP)
+		var to_him: Vector2 = (g.grid_to_screen(g.draw_grid) - g.grid_to_screen(m["draw"])).normalized()
+		var most := 0.0
+		var when := 0
+		for i in 60:
+			await process_frame
+			var by: Vector2 = (m["spr"] as Sprite2D).position - home
+			if by.length() > most:
+				most = by.length()
+				when = i
+				check(by.normalized().dot(to_him) > 0.95 or most < 7.0, "a crab at %s darts at him, not aside" % side)
+		check(most >= 28.0 and most <= 54.0 and when > 10 and when < 30, "a crab at %s darts as its whip comes over (%.0f px, frame %d)" % [side, most, when])
+		check(((m["spr"] as Sprite2D).position - home).length() < 0.5, "a crab at %s settles back on its tile" % side)
+	clear()
+	var d := foe(g.player + Vector2i(1, -1), 100000, "crawler")
+	d["stun_t"] = 0.0
+	g.start_tell(d, Vector2i(-1, 1))
+	for i in 20:
+		await process_frame
+	var out: Vector2 = d.get("dart", Vector2.ZERO)
+	g.kill_monster(d, false)
+	for i in 20:
+		await process_frame
+	check(out.length() > 20.0 and (d["dart"] as Vector2).distance_to(out) < 6.0, "a crab killed in its dart lies where it was")
+	g.revive_monster(d)
+	check(not d.has("dart"), "a crab come back stands on its tile")
 
 
 # The Captain's crew flinch as the foes do (owner, 2026-12-26), without striking any less often for it.

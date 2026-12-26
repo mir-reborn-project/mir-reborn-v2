@@ -124,6 +124,7 @@ here, not to CLAUDE.md.
   The rat, squirrel, limule and mudeater (2026-12-26): CDmir's rigs move by handles (IK bones), so `beast` throws the hips and turns the rest about them (`HANDLES`; `struck` in
   `render_chars.py` starts it from the first frame of his Idle, so it ends where he stands). Their own clips (`Hit`, `Pain.000` to `.003`) are too timid to see at this size. The fox plays his pack's
   `Hit` from its sixth frame (`SPAN` in `pack_sprites.py`): the five before it duck, and the game holds the first with the blow; its last three melt into Idle, or the tails jump.
+  An animal is centred on its tile by the box round all of it: one with a long tail stands too far forward; `"ahead"` (metres) puts it back (the limule: 0.68; the rat's body is over its shadow without).
 - The drowned man had no forearms until 2026-12-25 (two hands afloat): the pack's newer Peasant arms stop at the elbow; `graft` takes the Legacy ones, so a set drawn before T150a may lack them too.
 - **A clip drawn anew must match the sheets the set already has**: run `tools/hero_match.py` first (its docstring). The heroes' sheets were drawn by two rules for the
   pack's parts: six of the Sellsword's looks from the newer export (`"newer"`), the rest from Legacy with their missing maps near black. Drawn one way, a hero changes colour at each blow.

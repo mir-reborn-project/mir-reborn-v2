@@ -1,0 +1,4 @@
+| 2026-12-26 | The foes' bites hurt as they land (owner request) | DONE | ~40; ≥157.9M tokens (8.2M new), 548 steps, Opus, helpers 21.5M | CI pending | The hurt came 0.12 to 0.48 s after the claw, teeth or tail had been and gone. A foe now draws back, holds, and strikes so that it touches the hero in the frame he is hurt, darting what its reach lacks; the Bones' greatsword, the bosses' slam and firefall and the turned dead too. Warning, damage and time between bites are unchanged. The Swordmaster, blind, new against old: fox 6 and 4, rat 6 and 4, squirrel 7 and 2, crab 6 and 2, mudeater 6 and 2, drowned man 6 and 4, greatsword 7 and 5. fight_check.py has a rule for it (bites) and blow.gd tests every kind from eight sides. How it works is in .claude/rules/feel.md. |
+
+Parking lot:
+- The foes' warning is mostly the red tint: a true crouch or rear-back would need new wind-up frames (tools/flinch.py's way), fox and the two men first.

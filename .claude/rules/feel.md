@@ -24,7 +24,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 | Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind); with the flinch 7, against 6 for the same 2 |
 | The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7) |
 
-- `fight_film.gd` plays 29 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
+- `fight_film.gd` plays 30 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
   saves every other frame (~4 minutes for all, in four processes; `FILMS=strike_sword,bite_fox` for a few).
 - `screen_shots.gd` takes each scene three times (as it is, no HUD, no hero): the difference is where the hero is. Look only near him:
   water and flames move between the shots.
@@ -63,10 +63,15 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   Draft 1 taught: a beast that rears with head and paws at the hero is about to spring; a shell seen on edge is "a smaller, floating creature"; a tail moved by its end alone kinks and stretches.
 - **The crab's shadow** (owner, 2026-12-26: "fix the crab's shadow"): it was drawn 44 px ahead of its tile (its middle measured with the tail on). Its shell is over its tile now (`"ahead"` in
   `render_chars.py`; the sheets' offsets moved, no picture drawn anew) with a shadow broad enough to be seen round it, which goes where the shell goes (`foot_shade`; `blob`, `skid` in `monster_types.gd`).
-  From its own tile its whip fell short of the hero, so it darts at him as it strikes and settles back (`dart`, `lunge`). The Swordmaster, blind: 5 against 3, struck and striking, "clearly" both.
-- **Found, not fixed: foes' bites hurt late.** The hurt comes when the wind-up ends (0.5 to 0.65 s), but the clip reaches furthest before that (measured facing the hero on 270): the mudeater's at 0.2 s and hurt at 0.6,
-  the crab 0.35 and 0.65, the squirrel 0.25 and 0.5, the foxes 0.37 and 0.55; the rat 0.42 and 0.5 and the drowned man 0.53 and 0.55 are near right. The Bones' arms set their own `swing` (`ARMS`).
-  `fight_check.py` does not measure it. A cure: play each clip so its furthest frame falls on the hurt (`start_tell`'s `"swing"`).
+  From its own tile its whip fell short of the hero, so it darts at him as it strikes and settles back (`dart`). The Swordmaster, blind: 5 against 3, struck and striking, "clearly" both.
+- **Foes' bites hurt as they land** (owner, 2026-12-26: "fix the foes' bites"). They hurt 0.12 to 0.48 s after the claw, teeth or tail had been and gone (8 of 9 films; the Bones' sword and axe were right), and most
+  stopped short of him. Now a foe draws back over the wind-up, holds there, and strikes at the clip's own speed, so its `land` frame falls on the hurt (`BITES` in `monster_types.gd`, `gather` and `bite_frame` in `main.gd`);
+  its body draws back 9 px, leaning further and further (`bite_lean`), and darts what its `reach` lacks (`dart`: from its tile to the hero's near side, so a cub darts far and Old Ember not at all). The greatsword is held overhead the same way (its row in `ARMS`),
+  a boss draws back over the whole warning of a slam or a firefall and lands as it falls, and a turned foe's blow counts when it lands (`crew.lands`). Warning, damage and time between bites are as they were.
+  Measured by `fight_check.py` "bites" (from the sheets' pixels: 0.05 s at most) and `blow.gd` (every kind, eight sides). A new foe needs a row in `BITES`, or its clip just plays through.
+  The Swordmaster, blind, new against old: fox 6 and 4, rat 6 and 4, squirrel 7 and 2, crab 6 and 2, mudeater 6 and 2, drowned man 6 and 4, greatsword 7 and 5, "clearly" all seven. With the lean against without (at 0.11):
+  "barely" better for three, the same for the squirrel; it was made bolder after (0.17), not judged again. Left: the red tint still does most of the warning (a true crouch or rear-back needs new clips); the crab's whip is a
+  hair-thin line; the squirrel and the greatsword stand up from their last frame in one jump (their clips do not end in Idle's pose).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
 - **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.

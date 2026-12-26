@@ -299,51 +299,101 @@ func _run() -> void:
 	g.use_ability("firebolt")
 	g.load_map("gym_arena", "S")
 	check(g.blows_due.is_empty(), "a map load drops what was in the air")
-	await crab()
+	crab()
+	await bites()
 	put_back()
 	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
 	quit(0 if bad.is_empty() else 1)
 
 
-# The crab stands on its tile, over its shadow (owner, 2026-12-26), and darts at its prey as it strikes, for its whip is short.
+# The crab's shell is over its tile, and its shadow (owner, 2026-12-26).
 func crab() -> void:
 	for id: String in ["limule", "limule_rare"]:
 		var west: Array = g.Sprites.SPRITES[id]["Idle_270"]
 		var east: Array = g.Sprites.SPRITES[id]["Idle_090"]
 		check(west[4] > -34 and west[4] < -20 and absf(west[4] + east[4] + east[0]) <= 4.0, "%s: its shell is over its tile" % id)
-	for side: Vector2i in [Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]:
-		clear()
-		var m := foe(g.player + side, 100000, "crawler")
-		m["stun_t"] = 0.0
-		await process_frame
-		g.start_tell(m, -side)
-		m["stun_t"] = 0.0
-		var home: Vector2 = g.grid_to_screen(m["draw"]) + Vector2(0, g.GROUND_DROP)
-		var to_him: Vector2 = (g.grid_to_screen(g.draw_grid) - g.grid_to_screen(m["draw"])).normalized()
-		var most := 0.0
-		var when := 0
-		for i in 60:
+
+
+# The frame of its sheet a foe shows.
+func shown(m: Dictionary) -> int:
+	var spr: Sprite2D = m["spr"]
+	var meta: Array = g.sprite_meta(g.monster_set(m), str(g.arms_of(m).get("clip", "Attack")), m["face"])
+	return int(spr.region_rect.position.y) / int(meta[1]) * int(meta[3]) + int(spr.region_rect.position.x) / int(meta[0])
+
+
+# A foe's bite hurts as it reaches him (owner, 2026-12-26: "fix the foes' bites"): it draws back, holds, strikes; its claw, teeth or
+# tail is on him in the frame he is hurt, from every side; the warning is as long as it was and it goes home on its tile.
+func bites() -> void:
+	var T: Dictionary = MonsterTypes.TELL
+	for type: String in ["fox", "cub", "gnawer", "chitter", "crawler", "grubber", "drowned", "skeleton", "ember"]:
+		var mt: Dictionary = MonsterTypes.TYPES[type]
+		var how: Dictionary = MonsterTypes.ARMS["great"] if type == "skeleton" else MonsterTypes.BITES[mt.get("set", "fox")]
+		for side: Vector2i in [Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]:
+			clear()
+			g.hero_hp = g.max_hp()
+			var m := foe(g.player + side, 100000, type)
+			var who := "%s at %s" % [type, side]
+			m["stun_t"] = 0.0
+			if m.has("arms"):
+				m["arms"] = "great"
 			await process_frame
-			var by: Vector2 = (m["spr"] as Sprite2D).position - home
-			if by.length() > most:
-				most = by.length()
-				when = i
-				check(by.normalized().dot(to_him) > 0.95 or most < 7.0, "a crab at %s darts at him, not aside" % side)
-		check(most >= 28.0 and most <= 54.0 and when > 10 and when < 30, "a crab at %s darts as its whip comes over (%.0f px, frame %d)" % [side, most, when])
-		check(((m["spr"] as Sprite2D).position - home).length() < 0.5, "a crab at %s settles back on its tile" % side)
+			var full: int = g.hero_hp
+			var home: Vector2 = g.grid_to_screen(m["draw"]) + Vector2(0, g.GROUND_DROP)
+			var way: Vector2 = g.ahead(g.dir_name(-side))
+			g.start_tell(m, -side)
+			var wait := float(how.get("tell", mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))) + float(T["longer"])
+			var hurt := -1
+			var held := 0
+			var early := false
+			for i in 90:
+				await process_frame
+				if g.hero_hp < full:
+					hurt = i + 1
+					break
+				held += 1 if shown(m) == int(how["gather"]) else 0
+				early = early or (shown(m) >= int(how["land"]) and wait - (i + 1) / 60.0 > 0.05)
+			check(absf(hurt / 60.0 - wait) < 0.04, "%s: the warning is as long as it was (%.2f s, not %.2f)" % [who, hurt / 60.0, wait])
+			check(absi(shown(m) - int(how["land"])) <= 1 and not early, "%s: hurt as it lands (frame %d of %d)" % [who, shown(m), how["land"]])
+			check(held >= 6, "%s: it holds drawn back before it strikes (%d frames)" % [who, held])
+			if how.has("reach"):
+				var off: Vector2 = (m["spr"] as Sprite2D).position - home
+				var gone: float = off.length() / way.length() + float(how["reach"]) * float(m["scale"])
+				var far: float = (g.grid_to_screen(m["draw"]) - g.grid_to_screen(g.draw_grid)).length() / way.length()
+				check(gone > far - g.HERO_NEAR - 4.0, "%s: it reaches him (%.0f px of %.0f)" % [who, gone, far])
+				check(off.length() <= g.DART_MOST + 1.0 and (off.length() < 1.0 or off.normalized().dot(way.normalized()) > 0.99), "%s: it darts at him, not aside" % who)
+			for i in roundi(float(how["home"]) * 60.0) + 4:
+				await process_frame
+			check(not m["biting"] and ((m["spr"] as Sprite2D).position - home).length() < 0.5, "%s: it goes home on its tile" % who)
 	clear()
 	var d := foe(g.player + Vector2i(1, -1), 100000, "crawler")
 	d["stun_t"] = 0.0
 	g.start_tell(d, Vector2i(-1, 1))
-	for i in 20:
+	for i in 39:
 		await process_frame
 	var out: Vector2 = d.get("dart", Vector2.ZERO)
 	g.kill_monster(d, false)
 	for i in 20:
 		await process_frame
-	check(out.length() > 20.0 and (d["dart"] as Vector2).distance_to(out) < 6.0, "a crab killed in its dart lies where it was")
+	check(out.length() > 20.0 and (d["dart"] as Vector2).distance_to(out) < 6.0, "one killed in its dart lies where it was (%.0f px)" % out.length())
 	g.revive_monster(d)
-	check(not d.has("dart"), "a crab come back stands on its tile")
+	check(not d.has("dart"), "one come back stands on its tile")
+	clear()      # a boss's slam: she draws back over the whole warning and lands as it hurts
+	g.hero_hp = g.max_hp()
+	var b := foe(g.player + Vector2i(1, -1), 100000, "hollow_mother")
+	b["stun_t"] = 0.0
+	b["engaged"] = true
+	b["called_cubs"] = true
+	b["next_cast"] = "slam"
+	await process_frame
+	g.start_cast(b)
+	var took := 0
+	while g.hero_hp == g.max_hp() and took < 200:
+		await process_frame
+		took += 1
+	check(absf(took / 60.0 - g.BOSS_CAST_TIME) < 0.05 and absi(shown(b) - 7) <= 1, "a boss's slam lands as it hurts (%.2f s, frame %d)" % [took / 60.0, shown(b)])
+	for i in 40:
+		await process_frame
+	check(not b["biting"], "and she gets up from it")
 
 
 # The Captain's crew flinch as the foes do (owner, 2026-12-26), without striking any less often for it.

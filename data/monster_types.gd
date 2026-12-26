@@ -13,7 +13,6 @@
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
 #   blob                 px, the dark under it, for a body broader than the common 26 (main.gd foot_shade)
 #   skid                 px its body slides back in each of its Hit frames (tools/flinch.py), for that dark to follow
-#   lunge                px it darts forward as it strikes, where its blow falls short of the next tile (main.gd dart)
 #   tell                 seconds of wind-up before a bite (TELL's time otherwise)
 #   sound                whose cry and death it uses (data/sounds.gd "cry_<x>", "death_<x>"; its own id otherwise)
 #   resist               T124 (SKILLS.md section 6): a multiplier per status, missing = 1. "poison", "bleed",
@@ -42,16 +41,30 @@ const XP_LEVEL := {"free": 1, "drop": 0.25, "floor": 0.1, "rise": 0.1, "rise_max
 
 # T131: the Bones' arms and the Captain's sailors' (crew.gd): `set` is drawn over the body (tools/bones_gear.py).
 # `attack` and `dmg` multiply the kind's own, `tell` replaces its wind-up, `swing` is the Attack clip's speed (so the
-# right arm's blow, frame 13, falls as the wind-up ends), `clip` the clip it plays for its attack (the greatsword's own,
+# right arm's blow, frame `land`, falls as the wind-up ends), `clip` the clip it plays for its attack (the greatsword's own,
 # two-handed; "Attack" otherwise). A slow weapon hits harder: damage over time stays within 5%
 # of the kind's (tools/tests/arms.gd).
 const ARMS := {
-	"sword": {"set": "bones_sword", "attack": 1.0, "dmg": 1.0, "swing": 1.0},
-	"axe": {"set": "bones_axe", "attack": 1.2, "dmg": 1.2, "tell": 0.5, "swing": 0.9},
-	"great": {"set": "bones_great", "attack": 1.6, "dmg": 1.6, "tell": 0.7, "swing": 0.6, "clip": "Swing"},
+	"sword": {"set": "bones_sword", "attack": 1.0, "dmg": 1.0, "swing": 1.0, "land": 13},
+	"axe": {"set": "bones_axe", "attack": 1.2, "dmg": 1.2, "tell": 0.5, "swing": 0.9, "land": 13},
+	"great": {"set": "bones_great", "attack": 1.6, "dmg": 1.6, "tell": 0.7, "swing": 0.6, "clip": "Swing", "gather": 9, "land": 11, "home": 0.25},
 	"cutlass": {"set": "sailor_cutlass", "attack": 1.0, "dmg": 1.0, "swing": 1.0},
 	"boarding_axe": {"set": "sailor_axe", "attack": 1.2, "dmg": 1.2, "swing": 0.9},
 	"boat_hook": {"set": "sailor_hook", "attack": 1.6, "dmg": 1.6, "swing": 0.6},
+}
+
+# How a foe without arms strikes (and the greatsword, by its own row in ARMS), by its set's Attack clip: it draws back over the wind-up to frame `gather` and holds there,
+# strikes at the clip's own speed so that frame `land` (its claw, teeth or tail first on the hero) comes as the blow hurts,
+# and is `home` seconds going back (main.gd bite_frame; tools/fight_check.py "bites" measures it from the pictures).
+# `reach` is how far before its feet that claw is at `land` (px): short of the hero, the body darts the rest (main.gd dart);
+# `past`, how far beyond his near side (the crab's thin whip must lie across him).
+const BITES := {
+	"fox": {"gather": 4, "land": 7, "home": 0.25, "reach": 64},
+	"rat": {"gather": 1, "land": 5, "home": 0.42, "reach": 77},
+	"squirrel": {"gather": 1, "land": 5, "home": 0.2, "reach": 85},
+	"limule": {"gather": 4, "land": 7, "home": 0.25, "reach": 56, "past": 20},
+	"mudeater": {"gather": 1, "land": 4, "home": 0.2, "reach": 57},
+	"drowned": {"gather": 3, "land": 6, "home": 0.47, "reach": 53},
 }
 
 const TYPES := {
@@ -121,7 +134,7 @@ const TYPES := {
 	},
 	"crawler": {           # the Drowned Crypts and the Sunken Nave: slow, hard-shelled
 		"level": 11, "name": "Brine Crawler", "set": "limule", "elite_set": "limule_rare", "hp": 80, "dmg": [4, 9], "move": 0.8, "attack": 1.6, "xp": 55,
-		"tell": 0.55, "aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1), "lunge": 44.0, "blob": 36.0,
+		"tell": 0.55, "aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(1, 1, 1), "blob": 36.0,
 		"skid": [8, 13, 16, 17, 16, 14, 12, 9, 6, 4, 2, 1, 0],
 		"resist": {"chill": 0.5, "bleed": 0.5},
 	},

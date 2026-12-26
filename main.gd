@@ -20,7 +20,12 @@ const BLOW_HOLD := 0.08
 const CATCH_UP := 0.25         # the share faster the clip runs until the hold is made up
 const GIVE_PX := 16.0          # a struck foe gives: pushed this far from the blow, leaning GIVE_LEAN with it, over GIVE_TIME
 const GIVE_LEAN := 0.26
-const DART_BACK := 260.0  # px a second: a lunge cut short slides back (dart)
+const GATHER := 0.7         # of a foe's wind-up, drawing back; the rest it holds, then strikes (bite_frame)
+const DRAW_BACK := 9.0      # px its body draws back with it; then it darts, DART_MOST at the most, to HERO_NEAR px of his middle (dart)
+const DRAW_LEAN := 0.17     # and leans back this far (radians), more and more until it springs (bite_lean)
+const DART_MOST := 44.0
+const HERO_NEAR := 16.0
+const DART_BACK := 260.0    # px a second: cut short it slides back
 const FLINCH_FPS := 30.0        # a set with a Hit clip (tools/flinch.py) flinches instead of leaning, pushed
 const FLINCH_PX := 14.0         # this far; less, and he seems to stay in the blow
 const FLINCH_STOP := 0.13       # struck on his way he stops for this much of the clip, then hurries on to be in time
@@ -1503,7 +1508,7 @@ func update_npcs(delta: float) -> void:
 			n["flinch"] = false
 		if n["busy"] and n["kind"] in Crew.KINDS:
 			var tv = n["victim"]
-			if not n["hit_done"] and prog >= 0.5:
+			if not n["hit_done"] and prog >= crew.lands(n):
 				n["hit_done"] = true
 				if tv != null and tv["alive"] and n["kind"] == "turned":   # T130: the monster's own blows
 					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
@@ -1537,7 +1542,7 @@ func update_npcs(delta: float) -> void:
 		if n["kind"] in Crew.KINDS:
 			spr.set_meta("lift", float(n.get("lift", 0.0)))      # T156: the crew's shadow stays on the floor
 			if n.has("mtype"):
-				spr.position += dart(n, n["mtype"], clip_at(n["set"], clip, n, fps) if a == "Attack" else -1.0, delta)
+				spr.position += dart(n, n["mtype"], float(n["anim_t"]) * fps if a == "Attack" else -1.0, delta)
 			if n.has("give"):
 				ease_push(n, spr, delta)
 	trade_road.tick(delta)
@@ -2231,20 +2236,26 @@ func ease_push(m: Dictionary, spr: Sprite2D, delta: float, alive := true) -> voi
 		m.erase("give")
 
 
-# A foe whose blow falls short of the next tile (`lunge`, px: the crab) darts at its prey as it strikes and settles back, its
-# shadow with it. `p` is how far through its clip it is (-1: not striking). Cut short it slides back; killed, it lies where it was.
-func dart(n: Dictionary, type: String, p: float, delta: float, alive := true) -> Vector2:
-	var far := float(MonsterTypes.TYPES[type].get("lunge", 0.0))
-	if far == 0.0:
+# A foe's body draws back as it gathers and, where its claw falls short of the hero on the next tile (BITES `reach`), darts the
+# rest of the way as it strikes, then settles back, its shadow with it. `f` is the frame its clip is at (-1: not striking).
+# Cut short it slides back; killed, it lies where it was.
+func dart(n: Dictionary, type: String, f: float, delta: float, alive := true) -> Vector2:
+	var how = MonsterTypes.BITES.get(MonsterTypes.TYPES[type].get("set", "fox"))
+	if how == null:
 		return Vector2.ZERO
 	var by: Vector2 = n.get("dart", Vector2.ZERO)
 	if not alive:
 		return by
-	if p < 0.0:
+	if f < 0.0:
 		by = by.move_toward(Vector2.ZERO, DART_BACK * delta)
 	else:
-		var out := lerpf(-0.12 * smoothstep(0.0, 0.25, p), 1.0, smoothstep(0.28, 0.45, p)) * (1.0 - smoothstep(0.6, 0.95, p))   # gathers, darts, settles
-		by = ahead(n["face"]) * far * (n["spr"] as Sprite2D).scale.y * out
+		var way := ahead(n["face"])
+		var sc := float(n.get("scale", (n["spr"] as Sprite2D).scale.y))     # its own size, not the wind-up's
+		var gap: float = (TILE_W if absf(way.x) < 0.1 or absf(way.y) < 0.1 else TILE_W * 0.7071) - HERO_NEAR     # a tile off on the screen, in the ground's px
+		var far := clampf(gap + float(how.get("past", 0.0)) - float(how["reach"]) * sc, 0.0, DART_MOST)
+		var back := float(how["gather"])
+		var land := float(how["land"])
+		by = way * lerpf(-DRAW_BACK * sc * smoothstep(0.0, back, f), far, smoothstep(back, land, f)) * (1.0 - smoothstep(land + 1.0, land + 8.0, f))
 	n["dart"] = by
 	return by
 
@@ -2264,7 +2275,7 @@ func foot_shade(ci: CanvasItem, n: Dictionary, type: String) -> void:
 		ci.draw_circle(Vector2.ZERO, float(mt["blob"]) * sc, Color(0, 0, 0, 0.2))
 		ci.draw_circle(Vector2.ZERO, float(mt["blob"]) * 0.88 * sc, Color(0, 0, 0, 0.28))
 	else:
-		ci.draw_set_transform(grid_to_screen(n["draw"]), 0.0, Vector2(1.0, 0.5))
+		ci.draw_set_transform(grid_to_screen(n["draw"]) + n.get("dart", Vector2.ZERO), 0.0, Vector2(1.0, 0.5))
 		ci.draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -2273,12 +2284,6 @@ func foot_shade(ci: CanvasItem, n: Dictionary, type: String) -> void:
 func ahead(face: String) -> Vector2:
 	var a := deg_to_rad(float(face))
 	return Vector2(sin(a), -cos(a) * TILE_H / TILE_W)
-
-
-# How far through its clip a figure is, smoother than show_frame's whole frames.
-func clip_at(set_id: String, clip: String, n: Dictionary, fps: float) -> float:
-	var meta = sprite_meta(set_id, clip, n["face"])
-	return float(n["anim_t"]) * fps / float(meta[2] if meta != null else 16)
 
 
 # Whether he has `from` before him or beside him: a flinch throws him backwards, so struck from behind he only leans.
@@ -3276,6 +3281,7 @@ func disengage(m: Dictionary) -> void:
 	m["hp"] = m["maxhp"]
 	if m["boss"]:
 		m["cast"] = null
+		m["biting"] = false
 		m["cast_cd"] = BOSS_FIRST_CAST
 		m["next_cast"] = "slam"
 		m["called_cubs"] = false
@@ -3293,12 +3299,42 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 	var time := float(arms_of(m)["tell"]) if arms_of(m).has("tell") else float(mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))
 	m["swing"] = time / (time + float(T["longer"]))   # the clip slows with it, so the blow still lands at the wind-up's end
 	time += float(T["longer"])
+	gather(m, time)
 	m["tell_t"] = time
 	m["biting"] = true
 	m["bite_done"] = true   # the animation plays from the wind-up; the bite comes at its end
 	m["anim_t"] = 0.0
 	m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
 	feedback.tell(m["spr"], T["col"], float(m["scale"]) * float(T["scale"]), time, monster_tint(m), float(m["scale"]))
+
+
+# A blow that lands in `time` seconds: how the foe's clip is to be played for it (BITES; the Bones' sword and axe have their own `swing`).
+func gather(m: Dictionary, time: float) -> void:
+	var how: Dictionary = arms_of(m) if m.has("arms") else MonsterTypes.BITES.get(MonsterTypes.TYPES[m["type"]].get("set", "fox"), {})
+	if not how.has("gather"):
+		m.erase("bite")
+	else:
+		m["bite"] = {"gather": float(how["gather"]), "land": float(how["land"]), "home": float(how["home"]), "time": time}
+
+
+# The frame of its clip a foe is at, `t` seconds after it began to gather: drawn back and held, then the strike, landing as it hurts.
+func bite_frame(b: Dictionary, t: float, total: int) -> float:
+	var wind: float = b["time"] - (b["land"] - b["gather"]) / ATTACK_FPS
+	if t < wind:
+		var u := minf(1.0, t / (wind * GATHER))
+		return b["gather"] * (1.0 - (1.0 - u) * (1.0 - u))
+	if t < b["time"]:
+		return b["gather"] + (t - wind) * ATTACK_FPS
+	return b["land"] + (t - b["time"]) / b["home"] * (total - b["land"])
+
+
+# How far it leans, seen from the side: back over the whole wind-up, so the held pose still loads; a little past upright as it lands.
+func bite_lean(m: Dictionary) -> float:
+	var b: Dictionary = m["bite"]
+	var t: float = m["anim_t"]
+	var wind: float = b["time"] - (b["land"] - b["gather"]) / ATTACK_FPS
+	var back := smoothstep(0.0, wind, t) if t < wind else lerpf(1.0, -0.4, smoothstep(wind, b["time"], t)) if t < b["time"] else -0.4 * (1.0 - smoothstep(0.0, b["home"], t - b["time"]))
+	return -ahead(m["face"]).x * DRAW_LEAN * back
 
 
 func resolve_tell(m: Dictionary) -> void:
@@ -3586,6 +3622,12 @@ func start_cast(m: Dictionary) -> void:
 			if not is_solid(t) and not (kind == "slam" and t == m["pos"]):
 				tiles.append(t)
 	m["cast"] = {"kind": kind, "tiles": tiles, "t": BOSS_CAST_TIME}
+	m["biting"] = true
+	m["bite_done"] = true  # play the attack animation without an extra bite
+	m["swing"] = 1.0
+	m["anim_t"] = 0.0
+	gather(m, BOSS_CAST_TIME)
+	m["bite"]["home"] = 16.0 / ATTACK_FPS   # slow to rise from it
 	m["next_cast"] = "firefall" if kind == "slam" else "slam"
 	m["cast_cd"] = BOSS_CAST_GAP_ENRAGED if m["enraged"] else BOSS_CAST_GAP
 	var d: Vector2i = player - m["pos"]
@@ -3596,10 +3638,6 @@ func start_cast(m: Dictionary) -> void:
 
 func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 	m["cast"] = null
-	m["biting"] = true
-	m["bite_done"] = true  # play the attack animation without an extra bite
-	m["swing"] = 1.0
-	m["anim_t"] = 0.0
 	var tiles: Array[Vector2i] = c["tiles"]
 	flashes.append({"tiles": tiles, "age": 0.0})
 	if player in tiles:
@@ -3661,9 +3699,13 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		a = "Idle"
 		m["anim"] = a
 	var clip: String = arms_of(m).get("clip", a) if a == "Attack" else a   # T131: the greatsword's own swing
-	var prog := show_frame(spr, set_id, clip, m["face"], m["anim_t"], fps, loop)
+	var at: float = m["anim_t"]
+	if a == "Attack" and m.has("bite"):
+		var meta = sprite_meta(set_id, clip, m["face"])
+		at = (bite_frame(m["bite"], at, meta[2] if meta != null else 16) + 0.001) / fps
+	var prog := show_frame(spr, set_id, clip, m["face"], at, fps, loop)
 	if m.has("arms"):
-		show_arms(spr, m["arms"], m["tint"], clip, m["face"], m["anim_t"], fps, loop)
+		show_arms(spr, m["arms"], m["tint"], clip, m["face"], at, fps, loop)
 	if a == "Appear" and prog >= 1.0:
 		m["appearing"] = false
 	if a == "Hit" and prog >= 1.0:
@@ -3675,7 +3717,8 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 			monster_bite(m)
 		if prog >= 1.0:
 			m["biting"] = false
-	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP) + dart(m, m["type"], clip_at(set_id, clip, m, fps) if a == "Attack" else -1.0, delta, m["alive"])
+	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP) + dart(m, m["type"], at * fps if a == "Attack" else -1.0, delta, m["alive"])
+	spr.rotation = bite_lean(m) if a == "Attack" and m.has("bite") else 0.0
 	if m.has("give"):   # give_way
 		ease_push(m, spr, delta, m["alive"])
 	if not m["alive"] and m["corpse_t"] <= 0.0:

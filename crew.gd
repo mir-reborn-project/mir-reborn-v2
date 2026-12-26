@@ -237,6 +237,13 @@ func jump() -> void:
 	game.fx.rise({"draw": game.draw_grid, "spr": game.hero}, false, false)
 
 
+# How far through its clip a crew member's blow lands: a turned one's when its claw or blade does, as when it was a foe.
+func lands(n: Dictionary) -> float:
+	var how: Dictionary = game.arms_of(n) if n.has("arms") else MonsterTypes.BITES.get(n["set"], {}) if n.has("mtype") else {}
+	var meta = game.sprite_meta(n["set"], game.arms_of(n).get("clip", "Attack"), n["face"])
+	return float(how["land"]) / float(meta[2]) if how.has("land") and meta != null else 0.5
+
+
 # T131: the pause between a crew member's blows. A sailor's whole beat (the 16-frame swing and this) is `attack` times
 # the plain one, so a slower weapon's harder blow does the same over time.
 func rest(n: Dictionary) -> float:

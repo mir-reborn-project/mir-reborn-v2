@@ -10,7 +10,7 @@ extends SceneTree
 const Builds := preload("res://data/builds.gd")
 const FOES := ["fox", "skeleton", "drowned", "gnawer", "chitter", "crawler", "grubber", "hollow_mother"]
 const LEAD := 12          # frames filmed before the tap
-const LONG := {"strike": 84, "bite": 96, "kill": 120, "spell": 96, "crew": 150}
+const LONG := {"strike": 84, "bite": 96, "slam": 150, "kill": 120, "spell": 96, "crew": 150}
 const CROP := Vector2i(400, 330)
 var films: Array = []     # [id, build, weapon, foe, arms, kind, ability]
 var g
@@ -32,6 +32,7 @@ func _initialize() -> void:
 		if f != "skeleton":
 			films.append(["struck_" + f, "reaper", "ashwood_sabre", f, "", "strike", ""])
 		films.append(["bite_" + f, "reaper", "ashwood_sabre", f, "sword", "bite", ""])
+	films.append(["slam_hollow_mother", "reaper", "ashwood_sabre", "hollow_mother", "", "slam", ""])
 	films.append(["bite_great", "reaper", "ashwood_sabre", "skeleton", "great", "bite", ""])
 	films.append(["kill_skeleton", "reaper", "ashwood_sabre", "skeleton", "sword", "kill", ""])
 	films.append(["kill_fox", "reaper", "ashwood_sabre", "fox", "", "kill", ""])
@@ -98,7 +99,7 @@ func begin(f: Array) -> void:
 	foe["cast_cd"] = 1.0e9
 	foe["called_cubs"] = true
 	played = g.sound.played.duplicate()
-	log = {"id": f[0], "class": g.inv.hero_class, "weapon": g.hero_weapon_set, "foe": f[3], "arms": str(foe.get("arms", "")), "kind": f[5], "ability": f[6], "lead": LEAD + (60 if f[5] == "crew" else 0), "frames": []}
+	log = {"id": f[0], "class": g.inv.hero_class, "weapon": g.hero_weapon_set, "foe": f[3], "arms": str(foe.get("arms", "")), "set": g.monster_set(foe), "arms_set": str(g.arms_of(foe).get("set", "")), "kind": f[5], "ability": f[6], "lead": LEAD + (60 if f[5] == "crew" else 0), "frames": []}
 	n = 0
 	print("film ", f[0])
 
@@ -110,6 +111,8 @@ func act(f: Array) -> void:
 			log["tapped"] = g.attack_target != null
 		"bite", "crew":
 			foe["atk_t"] = 0.0
+		"slam":
+			g.start_cast(foe)
 		"spell":
 			g.attack_target = foe
 			g.attacking = true          # no plain swing in the way; let go on the next line's cast

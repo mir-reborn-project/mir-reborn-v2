@@ -17,6 +17,7 @@ What a fight should do, and the line for each (times in seconds, at 60 frames a 
   heard   the blow's sound comes with it, and different foes and weapons sound different
   spell   an ability hurts the foe when it arrives, not in the frame the hand or the blade starts to move
   warn    a foe's blow is announced 0.3 or more before it lands, and the hero answers it
+  bites   from a foe's teeth, claw or blade reaching furthest to the hero being hurt: 0.05 at most either way
   fall    a killed foe starts to fall within 0.1, and its body stays
   same    two classes, or two spells, that play the same movement
 Exit code is always 0 (it lists, never fails).
@@ -47,13 +48,37 @@ def reach(weapon, clip="Attack"):
     return next(i for i in range(back, len(tips)) if tips[i] >= 0.9 * far), tips
 
 
+def bitten(f, hurt):
+    """seconds from the foe's clip first reaching out at the hero (three quarters of the way from drawn back to furthest,
+    from its sheet) to the hurt; the films' foe stands on his right and faces 270"""
+    fr, lead = f["frames"], f["lead"]
+    tips, at = {}, None
+    for i in range(lead + 1, len(fr)):
+        name, x, y = fr[i]["foe"][:3]
+        if not name.startswith(("Attack_", "Swing_")):
+            continue
+        if not tips:
+            clip, d = name.split("_")
+            who = f.get("arms_set") or f["set"]
+            F, o = M.frames(who, clip, d)
+            tips = [o[0] - int(np.nonzero((q[..., 3] > 100).any(0))[0].min()) for q in F]
+            w, h, n, cols = M.SPRITES[f["set"]][name][:4]
+            far = tips.index(max(tips))
+            back = tips.index(min(tips[:far + 1]))
+            need = tips[back] + 0.75 * (tips[far] - tips[back])
+        k = y // h * cols + x // w
+        if at is None and k >= back and tips[k] >= need:
+            at = i
+    return None if at is None or hurt is None else (hurt - at) / HZ
+
+
 def measure(f):
     fr, lead = f["frames"], f["lead"]
     out = {"kind": f["kind"]}
     foe0, hero0 = fr[lead]["foe"], fr[lead]["hero"]
     begun = first(fr, lambda i: fr[i]["hero"][0] != hero0[0], lead + 1)
     hit = first(fr, lambda i: fr[i]["foe_hp"] < fr[lead]["foe_hp"], lead + 1)
-    if f["kind"] != "bite":
+    if f["kind"] not in ("bite", "slam"):
         out["start"] = None if begun is None else (begun - lead) / HZ
         out["blow"] = None if hit is None else (hit - lead) / HZ
         if hit is None:
@@ -85,6 +110,7 @@ def measure(f):
     else:
         wind = first(fr, lambda i: fr[i]["foe"][0] != foe0[0], lead + 1)
         hurt = first(fr, lambda i: fr[i]["hero_hp"] < fr[lead]["hero_hp"], lead + 1)
+        out["bites"] = bitten(f, hurt)
         out["warn"] = None if None in (wind, hurt) else (hurt - wind) / HZ
         out["answers"] = hurt is not None and any(fr[i]["hero"][0] != hero0[0] for i in range(hurt, min(hurt + 6, len(fr))))
     return out
@@ -122,7 +148,8 @@ def report(films, every):
     rule("heard", [(k, "+".join(v) or "silent", not v or len(kinds) < 2) for k, v, _ in heard])
     print("       sounds a blow can make:", ", ".join(sorted({s for _, v, _ in heard for s in v})) or "none")
     rule("spell", [(films[k]["ability"], f"hurts {v:.2f} s after the hand starts", v < 0.1) for k, v, _ in get("spell", ("spell",))])
-    rule("warn", [(k, f"{v:.2f} s" + ("" if r["answers"] else ", the hero does not answer"), v < 0.3 or not r["answers"]) for k, v, r in get("warn", ("bite",))])
+    rule("warn", [(k, f"{v:.2f} s" + ("" if r["answers"] else ", the hero does not answer"), v < 0.3 or not r["answers"]) for k, v, r in get("warn", ("bite", "slam"))])
+    rule("bites", [(k, f"{v:+.2f} s", abs(v) > 0.05) for k, v, _ in get("bites", ("bite", "slam"))], 12)
     rule("fall", [(k, f"{v:.2f} s" + (f", and gone {r['gone']:.2f} s after the blow" if r["gone"] is not None else ""), v > 0.1 or r["gone"] is not None) for k, v, r in get("fall", ("kill",))])
     rows = []
     C = ["hero_sellsword_m_bare", "hero_ashcaller_m_bare", "hero_saltbinder_m_bare"]

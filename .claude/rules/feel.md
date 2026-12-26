@@ -87,7 +87,9 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   of their own, `Cut`; the sailors keep `Attack`). All `keyed`, elites too; warning, damage and time between blows as they were. Only the greatsword still slides and tilts.
   The Swordmaster, blind, new against old: Bones 7.5 and 5.5, squirrel 7.5 and 5, both PASS, "clearly"; crab 6.5 and 4, "clearly", but REVISE; **rat 5.5 and 6, the old one "barely" better**, REVISE, after its one send-back
   (5 the draft before). The Dancing Master on the clips: Bones 7, squirrel 7, rat 7 (5.5 the draft before), PASS; crab 6, REVISE, not sent back: the budget was spent.
-  Left, by their notes. Rat: its paws reach out while it coils, so it looks like a stretch: hips and chest should draw back over the hind feet; the jaws do not snap. Crab: the shell hardly moves
+  **The owner, 2026-12-26, on looping clips of old and new marked only A and B, at the game's speed: the new one is better, all four, the rat too.** The reviewers' strips show every second picture of a clip, so "jumps in one step" may be
+  the strip's fault; and one sitting's marks vary by 0.8, so 5.5 and 6 is a tie: the owner's eye on a moving clip decides.
+  Left, by the reviewers' notes. Rat: its paws reach out while it coils, so it looks like a stretch: hips and chest should draw back over the hind feet; the jaws do not snap. Crab: the shell hardly moves
   (sink and tip it, heave it up, drop it), the lash ends lying across the shell like a stick, and the tail folds in a sharp elbow at its root. Bones: the blade goes from high to low in one picture. Squirrel: it slides home without a hop.
   Before and after: `tools/mockups/t197_windups.jpg`. Look at a film before a reviewer does: two of the old game's showed only a white glow (once; filmed again they were right).
 - **The hero feels a blow** (T195; `main.hero_struck`, `tools/recoil.py`): every bite, slam and firefall that takes health pushes his picture away from who struck him, as foes are pushed (16 px and a lean; 14 px without the lean when

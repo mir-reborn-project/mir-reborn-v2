@@ -80,7 +80,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   own attack time whatever its clip's length (`crew.rest` took every clip for 16 frames).
   The Swordmaster, blind, new against old, third draft: PASS, 7; fox 7 and 5, mudeater 7 and 4, drowned man 8 and 4.5, "clearly" all three (the first two drafts the fox only "barely"). The Dancing Master is harder on
   the clips by themselves: drowned man 6, mudeater 5, fox 5, REVISE. Left, by his notes: the last two frames of each coil are nearly one pose; the mudeater's standing knee is too straight; the drowned man's
-  hands do not close on anything; the fox's jaws do not snap (its pack has no such frame). The rat, squirrel, crab and Bones still have their old wind-ups; the hero himself only reddens when he is bitten.
+  hands do not close on anything; the fox's jaws do not snap (its pack has no such frame). The rat, squirrel, crab and Bones still have their old wind-ups (T197); the hero himself reddens when he is bitten, and leans back a little if he stands still (T195).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
 - **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
@@ -114,7 +114,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 ## What to fix first (proposed 2026-12-25; 2 to 4 wait for the owner)
 1. DONE 2026-12-25 (owner: "yes, fix the hit first and send me the build"). The blow: it counts when the blade arrives, the foe gives (a push and a tilt, no
    new art), 0.08 s of stillness, abilities that hurt on arrival.
-2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red.
+2. The screen: fill the phone, show him through big foes, move the boss's bar (T196); soften the red (not asked yet).
 3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
 4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
    (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. Left: a

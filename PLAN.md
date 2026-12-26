@@ -256,6 +256,10 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 - [x] **T185** All his salt turquoise
 - [x] **T186** How long v0.1 is
 
+### The phone first (owner, 2026-12-26: "Game is freezing and unplayable"; a side card)
+
+- [ ] **T200** Back through a door without the wait
+
 ### The feel of a fight (owner, 2026-12-26; side cards, two at a time)
 
 Shared rules: [`group_feel.md`](plan/cards/group_feel.md)

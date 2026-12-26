@@ -878,6 +878,7 @@ func _ready() -> void:
 	add_child(fx)
 	fx.setup(self)
 	inv.load_save()
+	set_picture()
 	# T169: behind the start screen the hero stands on the plaza, but the save keeps the place it was loaded with
 	inv.where = func() -> Array: return [inv.saved_map, inv.saved_tile] if behind_start else [map_id, player]
 	refresh_hero_look()
@@ -3970,6 +3971,12 @@ func _process(delta: float) -> void:
 		minimap.queue_redraw()
 	if map_view.visible:
 		map_view.queue_redraw()
+
+
+# 2026-12-26 (the owner's phone ran hot): the picture at the phone's own resolution, or drawn 720 high (1600x720 on a 20:9 phone,
+# under half the pixels) and scaled up, softer. The size of everything and where a tap lands are the same.
+func set_picture() -> void:
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if inv.light_picture else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 
 
 func update_lights() -> void:

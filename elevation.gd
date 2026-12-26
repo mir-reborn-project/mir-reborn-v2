@@ -2,7 +2,7 @@ extends RefCounted
 # Heights on the flat plane (owner request, 2026-12-04; a test: gym_hills, gym_blend, gym_slope; T161 their open points): Ultima Online's and Age of Empires
 # II's way in a 2D isometric game. A map with "heights" (rows of two characters a tile, ALPHA's index * 64 + the next
 # one's, in centimetres, at each tile's centre) gets one of these as main's `elev`; main.grid_to_screen lifts every
-# position by the height under it (actors, props, shadows, lights), world.draw_ground_splat lifts each ground corner
+# position by the height under it (actors, props, shadows, lights), world.ground_row lifts each ground corner
 # and shades it by its slope, and main.screen_to_grid looks through the heights for the tile tapped. No map without
 # "heights" changes. tools/gym_hills.py keeps every rise toward +x or +y under CAP_M a tile, so no hill folds over the
 # ground behind it and screen y still grows with x and y (the actors' y-sort holds).

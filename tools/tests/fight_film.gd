@@ -4,12 +4,13 @@
 #   with xvfb-run -a -s "-screen 0 1280x720x24", --rendering-driver opengl3 --resolution 1280x720 instead of --headless: the pictures too
 # FILM_DIR=<dir> takes <id>.json and <id>/<frame>.png (every other frame); FILMS="strike_sword,bite_fox" picks some (all).
 # The hero stands on one tile of the arena, the foe on the next, held still. "strike": he is tapped, one blow lands;
-# "bite": the foe winds up and strikes him; "kill": his blow kills it; "spell": the ability is used on it.
+# "bite": the foe winds up and strikes him; "kill": his blow kills it; "spell": the ability is used on it;
+# "crew": the foe strikes the Captain or one of his sailors, who stands between it and the hero.
 extends SceneTree
 const Builds := preload("res://data/builds.gd")
 const FOES := ["fox", "skeleton", "drowned", "gnawer", "chitter", "crawler", "grubber", "hollow_mother"]
 const LEAD := 12          # frames filmed before the tap
-const LONG := {"strike": 84, "bite": 96, "kill": 120, "spell": 96}
+const LONG := {"strike": 84, "bite": 96, "kill": 120, "spell": 96, "crew": 150}
 const CROP := Vector2i(400, 330)
 var films: Array = []     # [id, build, weapon, foe, arms, kind, ability]
 var g
@@ -36,6 +37,8 @@ func _initialize() -> void:
 	films.append(["kill_fox", "reaper", "ashwood_sabre", "fox", "", "kill", ""])
 	for s: Array in [["cleave", "reaper"], ["sunder", "duellist"], ["shoulder_rush", "duellist"], ["firebolt", "sniper"], ["flashfire", "pyre"], ["salt_charm", "blight"], ["bitter_mark", "blight"]]:
 		films.append(["spell_" + s[0], s[1], "", "skeleton", "sword", "spell", s[0]])
+	for w: String in ["captain", "cutlass", "boarding_axe", "boat_hook"]:
+		films.append(["crew_" + w, "drowned_lord", "", "skeleton", "axe", "crew", w])
 	var pick := OS.get_environment("FILMS")
 	if pick != "":
 		films = films.filter(func(f): return f[0] in pick.split(","))
@@ -72,7 +75,16 @@ func begin(f: Array) -> void:
 	g.player = g.markers["S"] + Vector2i(0, 0)
 	g.target = g.player
 	g.draw_grid = Vector2(g.player)
-	foe = g.spawn_monster(f[3], g.player + Vector2i(1, -1))
+	g.crew.clear()
+	if f[5] == "crew":
+		var who: Dictionary = g.crew.spawn("captain" if f[6] == "captain" else "sailor", g.player + Vector2i(1, -1), 1.0e9, 5000, 1.0, false)
+		if f[6] != "captain":
+			who["arms"] = f[6]
+			g.crew.spawn("captain", g.player + Vector2i(-6, 6), 1.0e9, 5000, 1.0, false)     # they sink without him
+		who["face"] = "090"
+		who["shot_t"] = 1.0e9
+		g.crew.raise_t = 1.0e9
+	foe = g.spawn_monster(f[3], g.player + (Vector2i(2, -2) if f[5] == "crew" else Vector2i(1, -1)))
 	foe["spr"].visible = true
 	foe["dev"] = true
 	foe["engaged"] = true
@@ -86,7 +98,7 @@ func begin(f: Array) -> void:
 	foe["cast_cd"] = 1.0e9
 	foe["called_cubs"] = true
 	played = g.sound.played.duplicate()
-	log = {"id": f[0], "class": g.inv.hero_class, "weapon": g.hero_weapon_set, "foe": f[3], "arms": str(foe.get("arms", "")), "kind": f[5], "ability": f[6], "lead": LEAD, "frames": []}
+	log = {"id": f[0], "class": g.inv.hero_class, "weapon": g.hero_weapon_set, "foe": f[3], "arms": str(foe.get("arms", "")), "kind": f[5], "ability": f[6], "lead": LEAD + (60 if f[5] == "crew" else 0), "frames": []}
 	n = 0
 	print("film ", f[0])
 
@@ -96,7 +108,7 @@ func act(f: Array) -> void:
 		"strike", "kill":
 			g.tap_world(g.grid_to_screen(foe["draw"]) + Vector2(0, -40 * float(foe["scale"])))
 			log["tapped"] = g.attack_target != null
-		"bite":
+		"bite", "crew":
 			foe["atk_t"] = 0.0
 		"spell":
 			g.attack_target = foe
@@ -139,14 +151,14 @@ func _process(delta: float) -> bool:
 		var mid := Vector2i(img.get_width() / 2 + 48, img.get_height() / 2 - 50)
 		DirAccess.make_dir_recursive_absolute(dir.path_join(f[0]))
 		img.get_region(Rect2i(mid - CROP / 2, CROP)).save_png(dir.path_join(f[0]).path_join("%03d.png" % n))
-	if n == LEAD:
+	if n == int(log["lead"]):
 		act(f)
 	g.banner_queue.clear()
 	g.banner_t = 0.0
 	g.banner.text = ""
 	if f[5] in ["strike", "kill"] and n > LEAD + 6 and g.attacking:
 		g.attack_target = foe if not g.attack_hit_done else null      # one blow, then he stands
-	elif f[5] == "bite" and n > LEAD + 2:
+	elif f[5] in ["bite", "crew"] and n > int(log["lead"]) + 2:
 		foe["atk_t"] = 1.0e9
 	n += 1
 	if n >= LEAD + int(LONG[f[5]]):

@@ -65,6 +65,11 @@ DROWNED = {
 }
 
 
+def other_hand(c):
+    """The clip for one who strikes with his left (the Captain's sailors): that arm falls open instead, the other is flung wide."""
+    return {{"l": "r", "r": "l"}[n[0]] + n[1:] if n[1:] in ("_fore", "_out", "_bend") else n: v for n, v in c.items()}
+
+
 def at(curve, x):
     """The curve at frame x: a cubic through its points that never overshoots them."""
     k = sorted(curve)

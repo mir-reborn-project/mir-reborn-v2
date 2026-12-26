@@ -50,9 +50,13 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   the library has it sticks out like a signpost; what is measured (the tip 0.10 m over the floor, `--measure`) can still look as if it went through it, facing left.
 - **The flinch** (built 2026-12-25, owner: "make the foes flinch"; `tools/flinch.py`, `characters.md`): the skeleton (all his weapons, the elite) and the drowned man play a `Hit` clip when
   struck: thrown back, caught on the back leg, up again within 0.52 s (his next blow comes at 0.63). It takes the place of the lean; the push stays, 14 px (at 6 he seemed to stay in the blow). Its first frame is
-  held with the blow, so it must hold most of the throw. A foe struck on his way stops for `FLINCH_STOP`, then hurries on to be in time, so `balance.py` holds. A wind-up, a boss and the crew's blows know no flinch; the crew themselves, when struck, only flash.
+  held with the blow, so it must hold most of the throw. A foe struck on his way stops for `FLINCH_STOP`, then hurries on to be in time, so `balance.py` holds. A wind-up, a boss and the crew's blows know no flinch; the crew's small push does not cut one short.
+  Struck from behind he only leans (`faces`): the clip throws him backwards, so it would throw him into the blow.
   The Swordmaster, blind against the same blow without it: skeleton 7 and 6, drowned man 7 and 6, "clearly" both. The Dancing Master: the drowned man 7, PASS; the skeleton 5 (6 the draft before):
   his back foot drags as it comes home and his bones do not rattle. Six drafts; his notes on the last ones pull against each other, so the owner's eye comes next.
+- **The crew flinch too** (owner, 2026-12-26: "make the crew flinch"; `crew.struck`): the Captain, his sailors, and the turned that were skeletons or drowned men (the other kinds are pushed). Up to eight foes strike
+  the Captain at once, so he gives to one blow at a time and flinches once in `FLINCH_EVERY` (1.2 s) at most; not in a stride, a swing or a leap; his own next blow cuts it short, so the crew strike as often as before.
+  The Swordmaster: the sailors 7, PASS; the Captain 6 (too light for his size; he has been pushed less far since, `CAPTAIN_GIVE`, not judged again).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
 - **What is left**: every other foe only slides and tilts; the hero's body is still nearly the same in frames 7 to 10.

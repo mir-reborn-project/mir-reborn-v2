@@ -142,8 +142,8 @@ def report(films, every):
 
 def strip(d, film, out, cols=5, count=20, box=(55, 45, 345, 285), z=1.4):
     f = json.loads((Path(d) / f"{film}.json").read_text())
-    lead = f["lead"]
-    step = 2 if f["kind"] in ("strike", "spell") else 4
+    lead = f["lead"] + (30 if f["kind"] == "crew" else 0)      # past most of the foe's wind-up
+    step = 2 if f["kind"] in ("strike", "spell", "crew") else 4
     w, h = int((box[2] - box[0]) * z), int((box[3] - box[1]) * z)
     sheet = Image.new("RGB", (cols * (w + 6), ((count + cols - 1) // cols) * (h + 6)), (20, 20, 20))
     for k in range(count):
@@ -169,4 +169,4 @@ if __name__ == "__main__":
     if a.strip:
         print(a.strip[1], strip(a.dir, *a.strip))
     else:
-        report(load(a.dir), a.all)
+        report({k: f for k, f in load(a.dir).items() if f["kind"] != "crew"}, a.all)      # the crew's are to look at: no blow of the hero's

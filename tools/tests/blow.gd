@@ -43,6 +43,8 @@ func foe(at: Vector2i, hp := 100000, type := "skeleton") -> Dictionary:
 	m["atk_t"] = 1.0e9
 	m["stun_t"] = 1.0e9
 	m["cast_cd"] = 1.0e9
+	if at != g.player:
+		m["face"] = g.dir_name(g.player - at)
 	return m
 
 
@@ -204,6 +206,24 @@ func _run() -> void:
 	await process_frame
 	check(m["anim"] == "Idle", "a boss does not flinch")
 	m["boss"] = false
+	# a flinch throws him backwards: struck from behind (he has turned on the crew) he only leans away
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	m["face"] = "090"
+	await process_frame
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(m["anim"] == "Idle" and m["spr"].rotation > 0.1, "struck from behind he leans away")
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	await process_frame
+	g.give_way(m, g.draw_grid)
+	for i in 4:
+		await process_frame
+	g.give_way(m, g.draw_grid + Vector2(2, -2), 0.5, false)
+	await process_frame
+	check(m["anim"] == "Hit" and m["give_soft"], "the crew's push does not cut his flinch short")
+	await crew_struck()
 	# a killed foe stays where it was pushed, upright once down
 	clear()
 	m = foe(g.player + Vector2i(1, -1), 1)
@@ -262,6 +282,64 @@ func _run() -> void:
 	put_back()
 	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
 	quit(0 if bad.is_empty() else 1)
+
+
+# The Captain's crew flinch as the foes do (owner, 2026-12-26), without striking any less often for it.
+func crew_struck() -> void:
+	clear("drowned_lord")
+	g.use_ability("bind_drowned")
+	g.crew.raise_t = 1.0e9
+	for i in 3:
+		g.crew.raise_sailor(false)
+	check(g.crew.sailors().size() == 3, "the Captain and three sailors stand")
+	for i in 60:
+		await process_frame
+	var left := Vector2(-1, 1)      # one tile to the left on the screen
+	for who: Dictionary in [g.crew.captain()] + g.crew.sailors():
+		var called := "the Captain" if who["kind"] == "captain" else "the sailor's " + str(who["arms"])
+		for d in 8:
+			var dir := "%03d" % (d * 45)
+			var clip: String = g.crew.hit_clip(who)
+			check(g.sprite_meta(who["set"], clip, dir) != null and (not who.has("arms") or g.sprite_meta(g.arms_of(who)["set"], clip, dir) != null), "%s: a flinch facing %s" % [called, dir])
+		who["shot_t"] = 1.0e9
+		who["face"] = "270"
+		var spr: Sprite2D = who["spr"]
+		await process_frame
+		var stood := spr.position
+		g.crew.hurt(who, 1, who["draw"] + left)
+		await process_frame
+		check(who["anim"] == "Hit" and spr.rotation == 0.0 and spr.position.x > stood.x + (6.0 if who["kind"] == "captain" else 10.0), "%s flinches (%s, %.1f px)" % [called, who["anim"], spr.position.x - stood.x])
+		var t := 0
+		while who["anim"] == "Hit" and t < 90:
+			t += 1
+			if t == 25:
+				g.crew.hurt(who, 1, who["draw"] + left)      # one of the many blows he takes: it does not cut him short
+			await process_frame
+		check(t >= 20 and t < 34 and spr.position.is_equal_approx(stood), "and stands again (%d frames)" % t)
+		g.crew.hurt(who, 1, who["draw"] + left)
+		await process_frame
+		check(who["anim"] == "Idle" and spr.rotation > 0.06, "struck again so soon he is only pushed")
+		for i in 80:
+			await process_frame
+		g.crew.hurt(who, 1, who["draw"] - left)
+		await process_frame
+		check(who["anim"] == "Idle" and spr.rotation < -0.06, "and struck from behind")
+		for i in 40:
+			await process_frame
+		check(spr.position.is_equal_approx(stood) and spr.rotation == 0.0, "and is back where he stood")
+	# his own next blow cuts the flinch short, and comes when it was due
+	var cap: Dictionary = g.crew.captain()
+	var m := foe(g.crew.free_tile_near(cap["pos"], 1))
+	cap["face"] = g.dir_name(m["pos"] - cap["pos"])
+	cap["steady_t"] = 0.0
+	cap["shot_t"] = 0.25
+	g.crew.hurt(cap, 1, m["draw"])
+	var f := 0
+	while cap["anim"] != "Attack" and f < 60:
+		f += 1
+		await process_frame
+	check(f >= 14 and f <= 17, "his next blow comes when it was due (%d frames)" % f)
+	g.crew.clear()
 
 
 func hp_clear(m: Dictionary) -> void:

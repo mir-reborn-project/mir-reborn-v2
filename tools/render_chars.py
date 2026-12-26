@@ -3376,7 +3376,8 @@ def leap_world(bind, base, p):
 
 _SWING = {"md5": "idle", "keys": SWING, "ground": True}
 _HIT = {"md5": "idle", "keys": {d: flinch.md5_keys(flinch.facing(flinch.BONES, d), 13.5 / 1.8) for d in DIRS}, "ground": True}       # struck (2026-12-25)
-ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING, Hit=_HIT)
+_HITL = dict(_HIT, keys={d: flinch.md5_keys(flinch.facing(flinch.other_hand(flinch.BONES), d), 13.5 / 1.8) for d in DIRS})      # the sailors' (2026-12-26)
+ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING, Hit=_HIT, HitL=_HITL)
 ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING, Hit=_HIT)      # Barrow Bones' elite too
 # T131: the Bones' arms and grave goods and the sailors' (bones_gear.py LOOKS), overlays drawn over `skeleton`; only
 # the sailors leap. `render_chars.py t131` renders the six.
@@ -3384,7 +3385,7 @@ for _n in ("bones_sword", "bones_axe", "bones_great", "sailor_cutlass", "sailor_
     ANIMALS[_n] = dict(ANIMALS["skeleton"], garb=_n, super=2, anims={
         k: v for k, v in ANIMALS["skeleton"]["anims"].items()
         if k in (("Idle", "Run", "Swing", "Death") if _n == "bones_great" else ("Idle", "Run", "Attack", "Death"))
-        or k == ("Leap" if _n.startswith("sailor_") else "Hit")})      # a struck sailor only flashes as yet (crew.hurt)
+        or k in (("Leap", "HitL") if _n.startswith("sailor_") else ("Hit",))})
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
 # T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too

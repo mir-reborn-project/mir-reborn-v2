@@ -1401,8 +1401,11 @@ func update_npcs(delta: float) -> void:
 				continue
 			var spr_t: Sprite2D = n["spr"]
 			spr_t.modulate.a = clampf(n["life"] / 1.5, 0.0, 1.0) * 0.9 + 0.1 if n["life"] < 1.5 else 1.0
-			a = update_thrall(n, delta)
-			if a == "Attack":
+			a = "Hit" if crew.reels(n, delta) else update_thrall(n, delta)
+			if a == "Hit":
+				fps = FLINCH_FPS
+				loop = false
+			elif a == "Attack":
 				fps = ATTACK_FPS * float(arms_of(n).get("swing", 1.0))
 				loop = false
 			elif a == "Run":
@@ -1479,9 +1482,12 @@ func update_npcs(delta: float) -> void:
 		if a != n["anim"]:
 			n["anim"] = a
 			n["anim_t"] = 0.0
-		n["anim_t"] += delta
+		var held := minf(float(n.get("hold_t", 0.0)), delta) if a == "Hit" else 0.0
+		if held > 0.0:
+			n["hold_t"] -= held
+		n["anim_t"] += delta - held
 		var spr: Sprite2D = n["spr"]
-		var clip: String = arms_of(n).get("clip", a) if a == "Attack" and n["kind"] == "turned" else a
+		var clip: String = arms_of(n).get("clip", a) if a == "Attack" and n["kind"] == "turned" else crew.hit_clip(n) if a == "Hit" else a
 		var prog := show_frame(spr, n["set"], clip, n["face"], n["anim_t"], fps, loop)
 		if n.has("arms"):
 			show_arms(spr, n["arms"], nt["tint"], clip, n["face"], n["anim_t"], fps, loop)
@@ -1492,6 +1498,8 @@ func update_npcs(delta: float) -> void:
 			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
 		if n["greet"] and prog >= 1.0:
 			n["greet"] = false
+		if a == "Hit" and prog >= 1.0:
+			n["flinch"] = false
 		if n["busy"] and n["kind"] in Crew.KINDS:
 			var tv = n["victim"]
 			if not n["hit_done"] and prog >= 0.5:
@@ -1527,6 +1535,8 @@ func update_npcs(delta: float) -> void:
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP - float(n.get("lift", 0.0)))
 		if n["kind"] in Crew.KINDS:
 			spr.set_meta("lift", float(n.get("lift", 0.0)))      # T156: the crew's shadow stays on the floor
+			if n.has("give"):
+				ease_push(n, spr, delta)
 	trade_road.tick(delta)
 
 
@@ -2185,20 +2195,44 @@ func hold_blow() -> void:
 # A struck foe gives: pushed and tilted away from `from` (a grid place) and back, `k` how hard; a boss barely. Only its
 # picture (update_monster_anim): it stays on its tile, and a wind-up under way goes on.
 func give_way(m: Dictionary, from: Vector2, k := 1.0, held := true) -> void:
+	if not held and m.get("flinch", false):
+		return      # the crew's small push does not cut short the flinch from a blow of the hero's
 	var d := grid_to_screen(m["draw"]) - grid_to_screen(from)
 	if d.length() < 1.0:
 		d = Vector2(1, 0)
-	m["give"] = d.normalized() * k * (0.45 if m["boss"] else 1.0)
-	m["give_t"] = 0.0
-	m["flinch"] = false
-	m["give_soft"] = false
+	push(m, d.normalized() * k * (0.45 if m["boss"] else 1.0))
 	if held and not m["biting"]:   # the crew's many small blows push but do not hold
 		m["hold_t"] = BLOW_HOLD
-		if m["alive"] and not m["boss"] and not m["appearing"] and sprite_meta(monster_set(m), "Hit", m["face"]) != null:
+		if m["alive"] and not m["boss"] and not m["appearing"] and faces(m, from) and sprite_meta(monster_set(m), "Hit", m["face"]) != null:
 			m["flinch"] = true
 			m["give_soft"] = true
 			if m["anim"] == "Hit" and float(m["anim_t"]) > 0.15:   # struck again as he comes up: thrown back anew
 				m["anim_t"] = 0.0
+
+
+# The push itself, for a foe or one of the crew (crew.struck); `ease_push` plays it.
+func push(m: Dictionary, by: Vector2) -> void:
+	m["give"] = by
+	m["give_t"] = 0.0
+	m["flinch"] = false
+	m["give_soft"] = false
+
+
+# There at once, held with the blow, eased back; a killed foe stays pushed.
+func ease_push(m: Dictionary, spr: Sprite2D, delta: float, alive := true) -> void:
+	m["give_t"] += delta
+	var back := 1.0 - smoothstep(BLOW_HOLD, GIVE_TIME, float(m["give_t"]))
+	spr.position += (m["give"] as Vector2) * (FLINCH_PX if m["give_soft"] else GIVE_PX) * (back if alive else 1.0)
+	spr.rotation = 0.0 if m["give_soft"] else (m["give"] as Vector2).x * GIVE_LEAN * back
+	if back <= 0.0 and alive:
+		m.erase("give")
+
+
+# Whether he has `from` before him or beside him: a flinch throws him backwards, so struck from behind he only leans.
+func faces(m: Dictionary, from: Vector2) -> bool:
+	var d := grid_to_screen(from) - grid_to_screen(m["draw"])
+	var a := deg_to_rad(float(m["face"]))
+	return d.length() < 1.0 or d.normalized().dot(Vector2(sin(a), -cos(a) * TILE_H / TILE_W).normalized()) > -0.2
 
 
 # The set a monster draws (T138: an elite its kind's rare render, where it has one).
@@ -3589,13 +3623,8 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		if prog >= 1.0:
 			m["biting"] = false
 	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP)
-	if m.has("give"):   # give_way: there at once, held with the blow, eased back; a killed foe stays pushed
-		m["give_t"] += delta
-		var back := 1.0 - smoothstep(BLOW_HOLD, GIVE_TIME, float(m["give_t"]))
-		spr.position += (m["give"] as Vector2) * (FLINCH_PX if m["give_soft"] else GIVE_PX) * (back if m["alive"] else 1.0)
-		spr.rotation = 0.0 if m["give_soft"] else (m["give"] as Vector2).x * GIVE_LEAN * back
-		if back <= 0.0 and m["alive"]:
-			m.erase("give")
+	if m.has("give"):   # give_way
+		ease_push(m, spr, delta, m["alive"])
 	if not m["alive"] and m["corpse_t"] <= 0.0:
 		spr.visible = false
 

@@ -11,11 +11,12 @@ var game: Main
 # T60: everything standing on tiles is built per sector (CHUNK x CHUNK tiles) round the hero.
 const SECTOR_BUILD := 2     # sectors within this many of the hero's (Chebyshev) are built
 const SECTOR_FREE := 3      # sectors further than this are freed
-const SECTOR_PER_FRAME := 2
+const WORK_US := 3000       # microseconds of building a frame: a sector goes up in small steps (2026-12-26: whole ones froze the phone)
 const SMALL_MAP := 96       # maps no wider or taller than this build every sector at load and keep them
 var sectors := {}           # Vector2i sector -> the map's data there: tiles of blocks, props, doors, lamps, decor; building groups...
 var built := {}             # Vector2i sector -> {"nodes", "decals", "glows"} for the sectors standing now
 var build_queue: Array[Vector2i] = []
+var jobs: Array = []        # [sector, step]: what is left to build of the sectors begun, in order
 var hero_sector := Vector2i(-999, -999)
 var all_built := false      # a small map: everything was built at load
 const Spawns := preload("res://data/spawns.gd")
@@ -28,7 +29,7 @@ var door_tiles := {}        # every 'd' tile on the map (a door frame looks at i
 var torch_at := {}          # wall tile -> [offset, outward]: decided map-wide at load so torches come out the same every time
 const FACE_DROP := 2.2         # T174: a drop this deep (m) is a face, and its top solid (a road's steep tile by the gorge is 1.7)
 var scarp_lips := {}          # T174: the tiles over a scarp's face (place_rocks): solid, dark on the minimap...
-var scarp_near := {}          # ...and those round them, whose ground is cut at the face, not folded (draw_ground_splat)
+var scarp_near := {}          # ...and those round them, whose ground is cut at the face, not folded (ground_row)
 var sea_foot := {}              # T163b: the tiles of the sea cliffs' footprints: tiles_front takes them at 0 m
 var prop_spots := {}        # every prop tile on the map (the minimap darkens them)
 var cur: Array = []         # nodes of the sector being built (keep)
@@ -165,7 +166,7 @@ class FaceDecal extends Node2D:
 class Chunk extends Node2D:
 	var fn: Callable
 	var rect: Rect2i
-	var meshes: Array = []   # keeps the ground meshes alive while Godot draws them
+	var meshes: Array = []   # keeps the ground meshes alive while Godot draws them (made before, by ground_steps)
 
 	func _draw() -> void:
 		if not is_queued_for_deletion():    # two maps loaded in one frame: the old map's chunks must not draw the new one's data
@@ -409,8 +410,9 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.npcs.clear()
 	if game.chat_ui != null:
 		game.chat_ui.clear_bubbles()
-	for w: Node in game.wall_nodes:
-		w.queue_free()
+	for w in game.wall_nodes:      # (untyped: a freed sector's go from the list only once all are freed, sweep_walls)
+		if is_instance_valid(w):
+			(w as Node).queue_free()
 	game.wall_nodes.clear()
 	for c: Node in game.chunk_nodes:
 		c.queue_free()
@@ -418,6 +420,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	sectors.clear()
 	built.clear()
 	build_queue.clear()
+	jobs.clear()
 	held.clear()
 	hero_sector = Vector2i(-999, -999)
 	door_tiles.clear()
@@ -711,7 +714,9 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	if all_built:
 		for sy in range(0, ceili(game.map_h / float(CHUNK))):
 			for sx in range(0, ceili(game.map_w / float(CHUNK))):
-				build_sector(Vector2i(sx, sy))
+				var s := Vector2i(sx, sy)
+				for step: Callable in build_sector(s):
+					run_step(s, step)
 	else:
 		update_sectors(true)
 	build_minimap()
@@ -807,10 +812,10 @@ func past_fade(g: Vector2) -> float:
 	return 1.0 - smoothstep(m * 0.5, m - 1.0, d)
 
 
-func build_strip(s: Vector2i) -> void:
+func build_strip(s: Vector2i) -> Array[Callable]:
+	var steps: Array[Callable] = []
 	var b := {"nodes": [], "decals": [], "glows": []}
 	built[s] = b
-	cur = b["nodes"]
 	var m: int = past["m"]
 	var r := Rect2i(s * CHUNK, Vector2i.ONE * CHUNK).intersection(Rect2i(0, 0, game.map_w, game.map_h))
 	if s.x < 0 or s.x * CHUNK >= game.map_w:
@@ -820,6 +825,14 @@ func build_strip(s: Vector2i) -> void:
 		r = Rect2i(s.x * CHUNK, 0, mini(CHUNK, game.map_w - s.x * CHUNK), 0)
 	r.position.y = -m if s.y < 0 else s.y * CHUNK
 	r.size.y = m if s.y < 0 else mini(CHUNK, game.map_h - r.position.y)
+	steps.append(past_things.bind(s, r))
+	for y in range(r.position.y, r.end.y):
+		steps.append(past_decor.bind(Rect2i(r.position.x, y, r.size.x, 1), b))
+	chunk_steps(r, b, steps)
+	return steps
+
+
+func past_things(s: Vector2i, r: Rect2i) -> void:
 	var d: Dictionary = past_at.get(s, {"rocks": [], "things": []})
 	var node := PastThings.new()
 	for one: Array in d["rocks"]:
@@ -832,6 +845,10 @@ func build_strip(s: Vector2i) -> void:
 		node.position.y = (r.position.x + r.position.y) * TILE_H * 0.5
 		node.arrange()
 		keep(node)
+
+
+func past_decor(r: Rect2i, b: Dictionary) -> void:
+	var m: int = past["m"]
 	var rng := RandomNumberGenerator.new()
 	var decal_defs: Dictionary = game.map_def.get("decals", {})
 	for y in range(r.position.y, r.end.y):
@@ -841,16 +858,6 @@ func build_strip(s: Vector2i) -> void:
 			if g >= 0 and decal_defs.has(game.ground_names[g]) and maxi(maxi(-x, x - game.map_w + 1), -y) < m * 3 / 4:
 				rng.seed = hash(Vector3i(x, y, hash(game.map_id)))
 				lay_decals(t, decal_defs[game.ground_names[g]], rng, b)
-	for pair in [[game.ground_root, draw_ground], [game.decal_root, draw_decals.bind(b["decals"])]]:
-		var ch := Chunk.new()
-		ch.rect = r
-		ch.fn = pair[1]
-		if pair[0] == game.ground_root:
-			ch.material = game.splat_mat
-		(pair[0] as Node).add_child(ch)
-		game.chunk_nodes.append(ch)
-		cur.append(ch)
-	cur = []
 
 
 # A face's piece past the edge: [id:variant, its footprint's top-left tile x, y, its foot in cm]. Drawn whole but for the
@@ -993,13 +1000,15 @@ func keep(n: Node) -> void:
 	cur.append(n)
 
 
-# Builds the sectors within SECTOR_BUILD of the hero's, nearest first, at most SECTOR_PER_FRAME
-# a frame (all of them when now), and frees those beyond SECTOR_FREE. Called from main's _process.
+# Builds the sectors within SECTOR_BUILD of the hero's, nearest first, and frees those beyond SECTOR_FREE. Called from main's
+# _process. A frame frees one sector or builds for WORK_US, never both (2026-12-26: a border crossed froze the phone for as
+# long as nine whole sectors took). What is built is two sectors off, 16 tiles and more out of sight, so it has the time; a
+# sector the hero is in or beside is finished at once, and so is everything when now.
 # A sector with an engaged monster isn't freed: it is held and tried again every frame.
 func update_sectors(now := false) -> void:
-	if release_due:
-		release_unused()
 	if all_built or game.map_w == 0:
+		if release_due:
+			release_unused()
 		return
 	var hs := sector_of(game.player)
 	if hs != hero_sector:
@@ -1016,55 +1025,102 @@ func update_sectors(now := false) -> void:
 				if not built.has(Vector2i(sx, sy)):
 					build_queue.append(Vector2i(sx, sy))
 		build_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - hs).length_squared() < (b - hs).length_squared())
+	var freed := false
 	for i in range(held.size() - 1, -1, -1):
 		if not sector_engaged(held[i]):
 			free_sector(held[i])
 			held.remove_at(i)
-	var n := 0
-	while not build_queue.is_empty() and (now or n < SECTOR_PER_FRAME):
-		var s: Vector2i = build_queue.pop_front()
-		if not built.has(s):
-			if s.x < 0 or s.y < 0 or s.x * CHUNK >= game.map_w:
-				build_strip(s)
-			else:
-				build_sector(s)
-			n += 1
+			freed = true
+			if not now:
+				break
+	if release_due and not freed:
+		release_unused()
+	if freed and not now and not beside(hs):
+		return
+	var t0 := Time.get_ticks_usec()
+	while not (jobs.is_empty() and build_queue.is_empty()):
+		if not now and Time.get_ticks_usec() - t0 > WORK_US and not beside(hs):
+			break
+		if jobs.is_empty():
+			var s: Vector2i = build_queue.pop_front()
+			if not built.has(s):
+				var past_edge: bool = s.x < 0 or s.y < 0 or s.x * CHUNK >= game.map_w
+				for step in (build_strip(s) if past_edge else build_sector(s)):
+					jobs.append([s, step])
+				jobs.reverse()      # (taken from the end)
+			continue
+		var job: Array = jobs.pop_back()
+		run_step(job[0], job[1])
 
 
-# Everything standing on the sector's tiles, in the order load_map used to build it map-wide.
-func build_sector(s: Vector2i) -> void:
+func run_step(s: Vector2i, step: Callable) -> void:
+	cur = built[s]["nodes"]
+	step.call()
+	cur = []
+
+
+# Is what is to be built next the hero's own sector or one beside it?
+func beside(hs: Vector2i) -> bool:
+	if not jobs.is_empty():
+		return game.cheb(jobs[-1][0] - hs) <= 1
+	return not build_queue.is_empty() and game.cheb(build_queue[0] - hs) <= 1
+
+
+# Everything standing on the sector's tiles, in the order load_map used to build it map-wide: the steps, each a small part of it.
+func build_sector(s: Vector2i) -> Array[Callable]:
+	var steps: Array[Callable] = []
 	var d: Dictionary = sectors.get(s, {})
 	var b := {"nodes": [], "decals": [], "glows": []}
 	built[s] = b
-	cur = b["nodes"]
 	var bdefs: Dictionary = game.map_def.get("blocks", {})
 	var propdefs: Dictionary = game.map_def.get("props", {})
 	for t: Vector2i in d.get("lamps", []):
-		var glow := DayNight.build_glow(game.grid_to_screen(Vector2(t)))
-		game.actors.add_child(glow)
-		keep(glow)
-		game.lamp_glows.append(glow)
+		steps.append(build_lamp.bind(t))
 	for g: Dictionary in d.get("blds", []):
-		build_building(g)
+		steps.append(build_building.bind(g))
 	for g: Dictionary in d.get("structs", []):
-		build_structure(g)
+		steps.append(build_structure.bind(g))
 	for g: Dictionary in d.get("rocks", []):
-		build_rock(g)
+		steps.append(build_rock.bind(g))
 	var blocks: Array = []
 	for t: Vector2i in d.get("blocks", []):
-		var bdef: Dictionary = bdefs[map_chars[t.y * game.map_w + t.x]]
-		if bdef.get("void", false):     # T135: rock drawn by the wall pieces, the void black; its torches stay
-			place_torch(t, VOID_TORCH_LIFT)
-			continue
-		blocks.append(build_block(t, bdef))
+		steps.append(build_block_at.bind(t, bdefs[map_chars[t.y * game.map_w + t.x]], blocks))
 	for t: Vector2i in d.get("props", []):
-		build_prop(t, propdefs[map_chars[t.y * game.map_w + t.x]])
+		steps.append(build_prop.bind(t, propdefs[map_chars[t.y * game.map_w + t.x]]))
 	for t: Vector2i in d.get("doors", []):
-		build_door(t, door_tiles)
-	build_block_shadows(blocks)
+		steps.append(build_door.bind(t, door_tiles))
+	steps.append(build_block_shadows.bind(blocks))
 	var r := Rect2i(s * CHUNK, Vector2i.ONE * CHUNK).intersection(Rect2i(0, 0, game.map_w, game.map_h))
-	# decals and glows on its floor tiles (as load_map's floor_tiles: not solid, not a portal)
+	for y in range(r.position.y, r.end.y):
+		steps.append(decor_row.bind(Rect2i(r.position.x, y, r.size.x, 1), b))
+	steps.append(func() -> void:
+		b["decals"].append_array(d.get("fixed", []))
+		game.decals.append_array(b["decals"])
+		game.glows.append_array(b["glows"]))
+	chunk_steps(r, b, steps)
+	steps.append(build_monsters.bind(s, d))
+	return steps
+
+
+func build_lamp(t: Vector2i) -> void:
+	var glow := DayNight.build_glow(game.grid_to_screen(Vector2(t)))
+	game.actors.add_child(glow)
+	keep(glow)
+	game.lamp_glows.append(glow)
+
+
+func build_block_at(t: Vector2i, bdef: Dictionary, blocks: Array) -> void:
+	if bdef.get("void", false):     # T135: rock drawn by the wall pieces, the void black; its torches stay
+		place_torch(t, VOID_TORCH_LIFT)
+		return
+	blocks.append(build_block(t, bdef))
+
+
+# decals and glows on its floor tiles (as load_map's floor_tiles: not solid, not a portal)
+func decor_row(r: Rect2i, b: Dictionary) -> void:
 	var gdefs: Dictionary = game.map_def.get("ground", {})
+	var bdefs: Dictionary = game.map_def.get("blocks", {})
+	var propdefs: Dictionary = game.map_def.get("props", {})
 	var impassable: Array = game.map_def.get("impassable_ground", [])
 	var structdefs: Dictionary = game.map_def.get("structures", {})
 	var pdefs: Dictionary = game.map_def.get("portals", {})
@@ -1075,20 +1131,32 @@ func build_sector(s: Vector2i) -> void:
 			if ch == " " or bdefs.has(ch) or structdefs.has(ch) or propdefs.has(ch) or pdefs.has(ch) or (gdefs.has(ch) and ch in impassable):
 				continue
 			build_decor(Vector2i(x, y), rng, b)
-	b["decals"].append_array(d.get("fixed", []))
-	game.decals.append_array(b["decals"])
-	game.glows.append_array(b["glows"])
-	for pair in [[game.ground_root, draw_ground], [game.decal_root, draw_decals.bind(b["decals"])]]:
-		var ch := Chunk.new()
-		ch.rect = r
-		ch.fn = pair[1]
-		if pair[0] == game.ground_root and game.splat_mat != null:
-			ch.material = game.splat_mat
-		(pair[0] as Node).add_child(ch)
-		game.chunk_nodes.append(ch)
-		cur.append(ch)
-	cur = []
-	build_monsters(s, d)
+
+
+# The sector's ground and its decals, two nodes drawn once: their numbers a row of tiles at a time first, then the nodes.
+func chunk_steps(r: Rect2i, b: Dictionary, steps: Array[Callable]) -> void:
+	var made := {"verts": PackedVector2Array(), "uvs": PackedVector2Array(), "shades": PackedColorArray(), "skirts": [], "corners": {}}
+	if not game.ground.is_empty() and game.splat_mat != null:
+		for y in range(r.position.y, r.end.y):
+			steps.append(ground_row.bind(Rect2i(r.position.x, y, r.size.x, 1), made))
+	if game.elev != null or not past.is_empty():
+		for part in 8:
+			steps.append(light_decals.bind(b["decals"], part, 8))
+	for ground: bool in [true, false]:
+		steps.append(func() -> void:
+			var ch := Chunk.new()
+			ch.rect = r
+			if ground:
+				ch.fn = draw_ground
+				ch.material = game.splat_mat
+				var m := ground_mesh(made)
+				if m != null:
+					ch.meshes = [m]
+			else:
+				ch.fn = draw_decals.bind(b["decals"])
+			(game.ground_root if ground else game.decal_root).add_child(ch)
+			game.chunk_nodes.append(ch)
+			cur.append(ch))
 
 
 # T60b: the sector's spawns become monsters. One its last freeing kept comes back at home with its
@@ -1227,6 +1295,7 @@ func sector_engaged(s: Vector2i) -> bool:
 # ttex loads one again if a sector needs it; anything kept elsewhere (a dictionary key) is never dropped.
 func release_unused() -> void:
 	release_due = false
+	game.wall_nodes = game.wall_nodes.filter(func(n) -> bool: return is_instance_valid(n))
 	for bins: Dictionary in [shadow_bins, laid_bins]:
 		for tex in bins.keys():
 			var bin: Node2D = bins[tex]
@@ -1248,11 +1317,11 @@ func free_sector(s: Vector2i) -> void:
 	release_due = true
 	var b: Dictionary = built[s]
 	built.erase(s)
+	jobs = jobs.filter(func(j: Array) -> bool: return j[0] != s)      # (left before it was all built)
 	for n: Node in b["nodes"]:
 		if is_instance_valid(n):
 			n.queue_free()
 	var stays := func(n) -> bool: return is_instance_valid(n) and not (n as Node).is_queued_for_deletion()
-	game.wall_nodes = game.wall_nodes.filter(stays)
 	game.chunk_nodes = game.chunk_nodes.filter(stays)
 	game.lamp_glows = game.lamp_glows.filter(stays)
 	game.tall_props = game.tall_props.filter(func(tp: Array) -> bool: return stays.call(tp[0]))
@@ -3016,10 +3085,10 @@ func build_chunks() -> void:
 	build_water()
 
 
-# Ground for one chunk: see draw_ground_splat (ground.gdshader does the blending).
-func draw_ground(ci: CanvasItem, rect: Rect2i) -> void:
-	if not game.ground.is_empty() and game.splat_mat != null:
-		draw_ground_splat(ci, rect)
+# Ground for one chunk: see ground_row (ground.gdshader does the blending).
+func draw_ground(ci: CanvasItem, _rect: Rect2i) -> void:
+	for m: ArrayMesh in (ci as Chunk).meshes:
+		ci.draw_mesh(m, null)   # no texture: COLOR is just the vertex colour, the shader does the rest
 
 
 # ground.gdshader blends all of a map's ground types in one pass; the map's
@@ -3138,12 +3207,15 @@ func open_water(t: Vector2i) -> bool:
 
 # Splat ground for one chunk: a single mesh of tile diamonds whose UV is the grid
 # position; ground.gdshader works out what to draw at each pixel.
-func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
+# Some of a sector's tiles, added to made (chunk_steps). "corners": each corner's light and lift, shared by the four tiles round it
+# (worked out four times over it was the longest part of a new sector).
+func ground_row(rect: Rect2i, made: Dictionary) -> void:
 	var water := game.ground_names.find("water")
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var shades := PackedColorArray()
-	var skirts := []
+	var skirts: Array = made["skirts"]
+	var corners: Dictionary = made["corners"]
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var t := Vector2i(x, y)
@@ -3166,11 +3238,13 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 					continue
 				var lit := []
 				for k in 4:
-					lit.append(game.elev.shade(gc[k]))
+					if not corners.has(gc[k]):
+						corners[gc[k]] = [game.elev.shade(gc[k]), game.elev.lift(gc[k])]
+					lit.append(corners[gc[k]])
 				for k in [0, 1, 2, 0, 2, 3]:
-					verts.append(pts[k] + Vector2(0, c0 - game.elev.lift(gc[k])))
+					verts.append(pts[k] + Vector2(0, c0 - lit[k][1]))
 					uvs.append(gc[k])
-					shades.append(lit[k])
+					shades.append(lit[k][0])
 				skirt(t, gc, skirts)
 				continue
 			var fl := floor_of(t)
@@ -3181,20 +3255,26 @@ func draw_ground_splat(ci: CanvasItem, rect: Rect2i) -> void:
 			for k in [0, 1, 2, 0, 2, 3]:
 				verts.append(pts[k])
 				uvs.append(gc[k])
+	# (no "as" here: it hands over a copy, and the ground stays empty)
+	made["verts"].append_array(verts)
+	made["uvs"].append_array(uvs)
+	made["shades"].append_array(shades)
+
+
+func ground_mesh(made: Dictionary) -> ArrayMesh:
+	var verts: PackedVector2Array = made["verts"]
+	var uvs: PackedVector2Array = made["uvs"]
 	if verts.is_empty():
-		return
-	var white := shades
+		return null
+	var white: PackedColorArray = made["shades"]
 	if white.is_empty():
 		white.resize(verts.size())
 		white.fill(Color(1, 1, 1, 0))    # (alpha 0: no face, ground.gdshader's T161)
-	for v: Array in skirts:            # after the tiles: a skirt is nearer the camera than the ground behind its edge
+	for v: Array in made["skirts"]:            # after the tiles: a skirt is nearer the camera than the ground behind its edge
 		verts.append(v[0])
 		uvs.append(v[1])
 		white.append(v[2])
-	var m := make_mesh(verts, white, uvs)
-	var chunk := ci as Chunk
-	chunk.meshes = [m]
-	ci.draw_mesh(m, null)   # no texture: COLOR is just the vertex colour, the shader does the rest
+	return make_mesh(verts, white, uvs)
 
 
 # T161: where a raised tile's near edge (+x or +y) meets no ground (the map's edge, a block), a skirt from the edge
@@ -3250,6 +3330,16 @@ func skirt_cut(t: Vector2i, gc: PackedVector2Array, cut: Array, skirts: Array) -
 			skirts.append([q[k], qg[k], col])
 
 
+# One part of a chunk's decals gets its light: as the ground it lies on (T176), and fading out past the map's edge (T175).
+func light_decals(list: Array, part: int, parts: int) -> void:
+	for i in range(list.size() * part / parts, list.size() * (part + 1) / parts):
+		var d: Dictionary = list[i]
+		var k := 1.0 if past.is_empty() else past_fade(Vector2(d["tile"]))
+		if game.elev != null:
+			k *= game.elev.light_at(d["tile"])
+		d["lit"] = k
+
+
 # Decals for one chunk, in their own layer so neighbouring chunks' ground never covers them.
 func draw_decals(ci: CanvasItem, _rect: Rect2i, list: Array) -> void:
 	for d: Dictionary in list:
@@ -3261,7 +3351,5 @@ func draw_decals(ci: CanvasItem, _rect: Rect2i, list: Array) -> void:
 			dest = Rect2(c - (d["anchor"] as Vector2) * float(d.get("size", 1.0)), size)
 		elif d["flip"]:   # a negative width mirrors it
 			dest = Rect2(c.x + size.x * 0.5, c.y - size.y * 0.5, -size.x, size.y)
-		var k := 1.0 if past.is_empty() else past_fade(Vector2(d["tile"]))
-		if game.elev != null:
-			k *= game.elev.light_at(d["tile"])      # T176: lit as the ground it lies on
+		var k: float = d.get("lit", 1.0)      # (light_decals)
 		ci.draw_texture_rect_region(game.theme["atlas"], dest, src, Color(k, k, k) * (d.get("stain", Color.WHITE) as Color))

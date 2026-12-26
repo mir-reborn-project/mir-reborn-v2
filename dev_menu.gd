@@ -23,6 +23,7 @@ var pause_button: Button
 var time_note: Label
 var elite_button: Button
 var palette_button: Button
+var picture_button: Button
 var god_button: Button
 var outside_button: Button   # T128
 var blur_button: Button      # T183
@@ -77,6 +78,7 @@ func show_tab(id: String) -> void:
 		time_note.text = "" if dn else "This map has no day and night."
 	if id == "hero":
 		palette_button.text = "Palette: " + ["off", "on", "on + dither"][g.inv.palette]
+		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp")
 	if id == "lights":
 		refresh_lights()
 	var dev_info := "%s %s  L%d" % [g.map_id, g.player, g.inv.level]
@@ -268,6 +270,11 @@ func _build_hero() -> void:
 		g.god_mode = god)
 	god_button.toggle_mode = true
 	palette_button = _cell(grid, "Palette: off", cycle_palette)   # T94
+	picture_button = _cell(grid, "Picture: sharp", func() -> void:   # main.set_picture
+		g.inv.light_picture = not g.inv.light_picture
+		g.inv.save()
+		g.set_picture()
+		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp"))
 	var bar_cell := {"i": 0}   # T130: the turned dead's bar and name colour
 	bar_cell["b"] = _cell(grid, "Turned bar: sea-green", func() -> void:
 		var cols := [["sea-green", g.TURNED_BAR], ["bone", Color(0.82, 0.8, 0.68)], ["violet", Color(0.68, 0.55, 0.85)], ["sickly yellow", Color(0.8, 0.82, 0.35)]]

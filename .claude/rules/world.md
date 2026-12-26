@@ -39,7 +39,7 @@ here, not to CLAUDE.md.
 - `world.gd` (T59) — the map code, split out of `main.gd` (`extends RefCounted`; made in `_ready` as
   `world`, with `world.game = self`): `load_map`, `load_theme`/`build_decal_atlas`, `build_block`,
   `build_prop`, `build_door`, `place_buildings`/`place_structures`/`add_building` and their shadows,
-  `build_water`, `build_chunks`/`build_splat`/`draw_ground_splat`, `draw_decals`, the minimap build, and
+  `build_water`, `build_chunks`/`build_splat`/`ground_row`, `draw_decals`, the minimap build, and
   the classes `WallBlock`, `FaceDecal`, `Chunk`, `DoorBeam`, `DoorPost`. Map state stays on main
   (`wall_nodes`, `props_by_tile`, `theme`, …) and world.gd reaches it as `game.<var>`; `main.load_map`
   is a one-line wrapper (tests call `g.load_map`; call other map functions as `g.world.<fn>`). Helpers
@@ -57,14 +57,18 @@ here, not to CLAUDE.md.
   (`sectors[s]["spawns"]`), `build_monsters` makes them, `free_sector` takes them off `monsters` and keeps each
   one's dict on its spawn (alive or dead, its respawn time less the time away, by `world.clock`); a sector with an
   engaged monster is `held`, not freed. NPCs stay map-wide; `sync_actor_shadows` skips actors beyond `AI_SLEEP`. `update_sectors()` (from `_process`) builds
-  those within `SECTOR_BUILD` (2) of the hero's, 2 a frame, and frees those beyond `SECTOR_FREE` (3); maps no
+  those within `SECTOR_BUILD` (2) of the hero's and frees those beyond `SECTOR_FREE` (3), one a frame. **A sector goes up in small steps**
+  (2026-12-26: whole ones, up to nine at a border, froze the owner's phone): `build_sector` and `build_strip` return them (a rock, a prop, a row
+  of decals or of ground), `update_sectors` runs `WORK_US` of them a frame, all at once for the hero's own sector and those beside it or when `now`.
+  So anything new built with a sector is a step of its own, a few ms at most here, and a chunk only draws what its steps made (`ground_row`,
+  `ground_mesh`, `light_decals`); `sectors.gd` holds it. A packed array kept in a dictionary is filled without `as` (it hands over a copy). Maps no
   bigger than `SMALL_MAP` (96) build every sector at load. Static shadows sit in `shadow_static`, one bin per
   texture (`bin_shadow`), so they batch with no sorting. `tools/tests/big_map.gd` (not in `run_all.sh`) times
   Saltmere against its rows tiled 4×4.
 
 - `elevation.gd` (owner request, 2026-12-04; a test: `gym_hills`, `gym_blend`, and since T147 `gym_slope`; the Deep Runs lost theirs at T154, `dungeons.md`) — heights on the flat plane, as Ultima Online and
   Age of Empires II did it: a map with `"heights"` (two characters a tile, centimetres) gets `main.elev`; `grid_to_screen` lifts
-  every position by the height under it (so actors, props, shadows and lights follow), `world.draw_ground_splat` and
+  every position by the height under it (so actors, props, shadows and lights follow), `world.ground_row` and
   `build_water` lift each corner (the ground shaded by its slope through the vertex colour, which `ground.gdshader` already
   multiplies), `screen_to_grid` searches down-screen for the lifted ground under a tap (u is exact), `dir_name` stays flat.
   The map must keep tiles beside the sea at 0 m and every rise toward +x or +y under `CAP_M` (0.6 m) a tile: steeper, a slope

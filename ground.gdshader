@@ -134,7 +134,10 @@ void fragment() {
 
 		float wat_c = 0.0;
 		vec2 uv_c = uv_s;
-		if (shore_calm > 0.0) {
+		// No water within four tiles (the shore field is 0 there; the wander above is under 1.7): nothing below about water can show, so it is
+		// not read: five of the ~24 lookups of a pixel, on most of the land. Past the map's edge the field says nothing.
+		bool dry = shore_on > 0.5 && g.x > 2.0 && g.y > 2.0 && g.x < map_size.x - 3.0 && g.y < map_size.y - 3.0 && texture(shore, (g + 0.5) / map_size).r < 0.001;
+		if (shore_calm > 0.0 && !dry) {
 			vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
 			if (river_on > 0.5) off_s += (texture(noise, g / 37.0 + vec2(0.21, 0.67)).rg - 0.5) * 1.5 * texture(river, (g + 0.5) / map_size).g;
 			uv_c = (g + off_s + 0.5) / map_size;
@@ -206,8 +209,8 @@ void fragment() {
 		float border = 1.0 - smoothstep(0.0, edge_width, top - second);
 		float grit = texture(noise, g / 1.7).r;
 		c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (0.6 + 0.8 * grit));
-		vec4 by = shore_on > 0.5 ? texture(shore, uv_c) : vec4(0.0);
-		float beach = shore_on > 0.5 ? (1.0 - by.b) * clamp((dot(f_lo, beach_lo) + dot(f_hi, beach_hi) + dot(f_xt, beach_xt)) / total, 0.0, 1.0) : 0.0;
+		vec4 by = shore_on > 0.5 && !dry ? texture(shore, uv_c) : vec4(0.0);
+		float beach = shore_on > 0.5 && !dry ? (1.0 - by.b) * clamp((dot(f_lo, beach_lo) + dot(f_hi, beach_hi) + dot(f_xt, beach_xt)) / total, 0.0, 1.0) : 0.0;
 		c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit) * (1.0 - beach) * (1.0 - by.b);   // wet edge along the water
 		if (beach > 0.0) {
 			float inland = 4.0 - by.r * 14.0;   // tiles up the beach from the water line

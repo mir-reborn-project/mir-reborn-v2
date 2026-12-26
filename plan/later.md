@@ -45,9 +45,6 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   polish note), `prop_shrine2x2` (pale, clean stones, no moss or damp),
   `prop_fishing_boat` (flat 35%, an even dark inside, a clean spar, a
   smooth hull).
-- If the phone stutters at sector borders (Gate 16, on the bigger floors;
-  none reported at Gate 14 or Gate 16): free at most one sector a frame, as builds are (on a
-  desktop, a walk's one slow frame, 27 ms, freed two sectors at once).
 - People at home (T32; owner, Gate 8: after the slice): one person in
   every interior, existing sprites. The card is in `PLAN_ARCHIVE.md`,
   Milestone 9.

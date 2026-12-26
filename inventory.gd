@@ -32,6 +32,7 @@ var saved_tile := Vector2i.ZERO
 var where: Callable                 # returns [map id, tile]; main sets it
 var boss_kills := {}     # T70: map id -> floor_clock() of its boss's death (a chamber's "boss_respawn" runs from it)
 var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
+var light_picture := false   # dev menu (saved): the picture drawn 720 high and scaled up to the phone's screen (main.set_picture)
 var bag: Array[String] = []
 var counts: Array[int] = []   # T140: counts[i] stones in bag[i]'s slot (1 for gear); stones of one id share a slot
 var equipped := {"weapon": "", "armour": "", "ring": ""}
@@ -345,7 +346,7 @@ func save() -> void:
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "boss_kills": boss_kills, "bag": bag, "counts": counts, "equipped": equipped}))
+	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "boss_kills": boss_kills, "bag": bag, "counts": counts, "equipped": equipped}))
 
 
 func load_save() -> void:
@@ -370,6 +371,7 @@ func load_save() -> void:
 	var st = data.get("tile", [0, 0])
 	saved_tile = Vector2i(int(st[0]), int(st[1])) if st is Array and st.size() == 2 else Vector2i.ZERO
 	palette = clampi(int(data.get("palette", 0)), 0, 2)
+	light_picture = bool(data.get("light_picture", false))
 	clear_bag()
 	var saved_counts = data.get("counts", [])
 	var ids: Array = data.get("bag", [])

@@ -23,7 +23,7 @@ here, not to CLAUDE.md.
 
 - `main.gd` — everything at runtime: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
-  Key functions: `load_map`, `build_chunks`/`build_splat`/`draw_ground_splat`
+  Key functions: `load_map`, `build_chunks`/`build_splat`/`ground_row`
   (ground as one mesh per 16×16 chunk, blended by `ground.gdshader`), `build_water` (one mesh + `water.gdshader`),
   `place_buildings`/`add_building` (16 px depth-sorted slices), `show_frame`
   (packed sprite sheets via `data/sprites.gd`), `update_monsters`/

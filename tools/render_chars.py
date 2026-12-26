@@ -3384,7 +3384,7 @@ for _n in ("bones_sword", "bones_axe", "bones_great", "sailor_cutlass", "sailor_
     ANIMALS[_n] = dict(ANIMALS["skeleton"], garb=_n, super=2, anims={
         k: v for k, v in ANIMALS["skeleton"]["anims"].items()
         if k in (("Idle", "Run", "Swing", "Death") if _n == "bones_great" else ("Idle", "Run", "Attack", "Death"))
-        or k == ("Leap" if _n.startswith("sailor_") else "Hit")})      # nobody strikes a sailor
+        or k == ("Leap" if _n.startswith("sailor_") else "Hit")})      # a struck sailor only flashes as yet (crew.hurt)
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
 # T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too

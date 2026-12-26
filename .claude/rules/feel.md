@@ -50,7 +50,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   the library has it sticks out like a signpost; what is measured (the tip 0.10 m over the floor, `--measure`) can still look as if it went through it, facing left.
 - **The flinch** (built 2026-12-25, owner: "make the foes flinch"; `tools/flinch.py`, `characters.md`): the skeleton (all his weapons, the elite) and the drowned man play a `Hit` clip when
   struck: thrown back, caught on the back leg, up again within 0.52 s (his next blow comes at 0.63). It takes the place of the lean; the push stays, 14 px (at 6 he seemed to stay in the blow). Its first frame is
-  held with the blow, so it must hold most of the throw. A foe struck on his way stops for `FLINCH_STOP`, then hurries on to be in time, so `balance.py` holds. A wind-up, a boss and the crew's blows know no flinch.
+  held with the blow, so it must hold most of the throw. A foe struck on his way stops for `FLINCH_STOP`, then hurries on to be in time, so `balance.py` holds. A wind-up, a boss and the crew's blows know no flinch; the crew themselves, when struck, only flash.
   The Swordmaster, blind against the same blow without it: skeleton 7 and 6, drowned man 7 and 6, "clearly" both. The Dancing Master: the drowned man 7, PASS; the skeleton 5 (6 the draft before):
   his back foot drags as it comes home and his bones do not rattle. Six drafts; his notes on the last ones pull against each other, so the owner's eye comes next.
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the

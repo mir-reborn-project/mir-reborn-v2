@@ -95,14 +95,21 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   Left, by the reviewers' notes. Rat: its paws reach out while it coils, so it looks like a stretch: hips and chest should draw back over the hind feet; the jaws do not snap. Crab: the shell hardly moves
   (sink and tip it, heave it up, drop it), the lash ends lying across the shell like a stick, and the tail folds in a sharp elbow at its root. Bones: the blade goes from high to low in one picture. Squirrel: it slides home without a hop.
   Before and after: `tools/mockups/t197_windups.jpg`. Look at a film before a reviewer does: two of the old game's showed only a white glow (once; filmed again they were right).
-- **The hero feels a blow** (T195; `main.hero_struck`, `tools/recoil.py`): every bite, slam and firefall that takes health pushes his picture away from who struck him, as foes are pushed (16 px and a lean; 14 px without the lean when
-  he recoils), out in two frames (all of it in one read as a jump), held 0.08 s, home by 0.36 s. His tile, path, run, swing and the camera go on as if nothing had happened. Standing, facing the blow, he plays `Hit` as well: 12 frames
+- **The hero feels a blow** (T195; `main.hero_struck`, `tools/recoil.py`): every bite, slam and firefall that takes health pushes his picture away from who struck him, as foes are pushed (16 px and a lean; when he
+  recoils nothing pushes it: the clip throws him, T199), out in two frames (all of it in one read as a jump), held 0.08 s, home by 0.36 s. His tile, path, run, swing and the camera go on as if nothing had happened. Standing, facing the blow, he plays `Hit` as well: 12 frames
   at 30 a second (0.4 s, and `BLOW_HOLD` on the first), and any step, swing or cast cuts it in its own frame. The full push and the clip come once in `Crew.FLINCH_EVERY` (1.2 s); the blows between give him 0.35 of the push
-  (`HERO_GIVE_SOFT`). From behind only the push; a burn or a blow the barrier takes, nothing. `damage_hero` takes where the blow came from as its third argument: **a new way to hurt him passes it**, or he stands like a post.
+  (`HERO_GIVE_SOFT`; none while he recoils: his feet stand). From behind only the push; a burn or a blow the barrier takes, nothing. `damage_hero` takes where the blow came from as its third argument: **a new way to hurt him passes it**, or he stands like a post.
   `fight_check.py`: "warn" had three fights where he did not answer (struck running, and twice in his swing), now none.
   The Swordmaster, blind, new against old, second draft: PASS, 7; standing 7 and 6, in his swing 7 and 5, running 6 and 5, "clearly" all three.
-  The Dancing Master on the clip by itself, REVISE twice: 4, then 5 for the third and last draft (the one in the game). Left (T199), by his notes: the sabre jumps about (from behind it is hidden, then upright, a frame apart); the front foot
-  slides under him without lifting; the deepest bend comes in the fourth frame, not the first two; the free arm is a stiff rod; the way back goes in one lurch, then stands still. Before and after: `tools/mockups/t195_recoil.jpg`.
+  The Dancing Master on the clip by itself, REVISE twice: 4, then 5. Before and after: `tools/mockups/t195_recoil.jpg`.
+- **The recoil drawn again** (T199; how: `characters.md`). What slid was the game's push of 14 px, not the clip: the clip holds the throw now, his front foot stays where it is on the screen (0 px facing right, under 1 facing left), the back foot is lifted and set down
+  once each way; the deepest bend is in the first two frames, the sabre keeps to one path clear of his legs (the wrist 29 degrees facing right, 39 facing left, where 30 was asked), the free arm bends and trails. **Struck as he runs**
+  his stride is held for `BLOW_HOLD` and hurried after (`RUN_CATCH`), thrown back 22 degrees (`RUN_LEAN`; 15 before), and he reaches every tile in the frame he would have (`blow.gd`). **The flash** is a light, not a stain (`HURT_GLOW`: no channel below 1).
+  The Swordmaster, blind, new against old, twice. First: standing 6 and 7, **the old one "clearly"** ("a crouch"); running 6 and 6, in his swing 5 and 5, "the same". After the one send-back: standing 6 and 7, **the old one "clearly"** again
+  (its free arm flies high, the new one's "reaches toward the fox"; but the old one "drifts off his spot" and comes back abruptly); running 5 and 6, the old "barely"; in his swing 5 and 5, "the same". REVISE, all three.
+  The Dancing Master on the clip: 5, REVISE, then **7, PASS** (left, by his notes: he does not sink enough as he catches himself, 4 to 7; the body is nearly still from 3 to 6; the chest could turn more against the hips). So the two pull against each other.
+  Before and after: `tools/mockups/t199_recoil.jpg`. The owner's eye on the moving clip comes next. If running must be better: a clip of its own (the same legs, chest and head thrown back, 22 frames) costs about what all his Run sheets hold, 33 MB of PNG, about 11 MB to the web copy.
+- What T199's drafts taught: his body and his feet are one picture, so what the game pushes, slides: a push belongs in the clip or on a man off his feet; a lean toward the camera is a crouch; a way home that is the way out played backwards has no catch in it.
 - What its drafts taught: a crouch that is too deep makes him smaller, not struck; the arm with the blade must stay low or he seems to parry; the back foot must be lifted and set down, or he slides; seen from the front the free arm
   must not swing out (`recoil.facing`) or he waves.
 - **The warning glows** (T196; owner, 2026-12-26: "add softening the red warning"): it was one flat red in one frame. Now `main.show_tell` lays a warm glow over the foe's own colour every frame of
@@ -113,7 +120,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   "clearly"; the first draft had the rat and the crab level at 6. Those are marks for the warning; for the whole blow the rat got 6 and the crab 5, REVISE: their bodies hardly moved (T197 since).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
-- **What is left**: struck while he runs, the hero's clip runs on and only his place shifts (the Swordmaster: he "slides in the same pose"); the red flash turns him into a dark shape on a dark floor; seen from straight behind the drowned man's right arm sticks out sideways as he flinches and winds up (all three T199); Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
+- **What is left**: struck in his own swing only the push and the flash show it (the Swordmaster: "mostly a repaint"; a jolt of head and shoulders would be a clip of its own); Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
 
 ## What they found, 2026-12-25 (all checked by eye)
 **Fights** (the first three are fixed, see above)
@@ -151,5 +158,5 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 2. DONE 2026-12-26 (T196): the screen fills the phone, he shows through a boss, the boss's bar is at the foot, the red is a glow. Left: he is dark on dark in Vael's room (above).
 3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
 4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
-   (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. The hero's own DONE 2026-12-26 (T195). Left: a
+   (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. The hero's own DONE 2026-12-26 (T195, T199). Left: a
    swing for each kind of weapon, a cast for each kind of spell (new renders; T193 looks at where better motion comes from).

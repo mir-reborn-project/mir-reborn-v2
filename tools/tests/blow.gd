@@ -1,5 +1,5 @@
 # The blow (owner, 2026-12-25; .claude/rules/feel.md): a hit counts when the blade is there, the foe gives and comes back,
-# the hold costs the swing no time, and an ability hurts when its effect arrives.
+# the hold costs the swing no time, and an ability hurts when its effect arrives; the hero gives to a blow too (T195).
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
 extends SceneTree
 const Builds := preload("res://data/builds.gd")
@@ -73,6 +73,10 @@ func clear(build := "reaper") -> void:
 	g.attack_target = null
 	g.attacking = false
 	g.cast_t = 0.0
+	g.hit_t = 0.0
+	g.steady_t = 0.0
+	g.hero_give = Vector2.ZERO
+	g.hero_give_from = Vector2.ZERO
 	g.player = g.markers["S"]
 	g.target = g.player
 	g.draw_grid = Vector2(g.player)
@@ -302,6 +306,7 @@ func _run() -> void:
 	crab()
 	await bites()
 	await warned()
+	await hero_struck()
 	put_back()
 	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
 	quit(0 if bad.is_empty() else 1)
@@ -467,6 +472,171 @@ func warned() -> void:
 				await process_frame
 			check(spr.modulate.is_equal_approx(own) and is_equal_approx(spr.scale.x, m["scale"]) and not spr.has_meta(&"glow"), "%s: and gone after it (%s, %.2f)" % [who, spr.modulate, spr.scale.x])
 			g.player = stood
+	clear()
+
+
+# Where the hero's picture stands off his tile, px.
+func off_tile() -> Vector2:
+	return g.hero.position - g.grid_to_screen(g.draw_grid) - Vector2(0, g.GROUND_DROP)
+
+
+# T195: the hero gives to every blow, away from the foe, whatever he is doing, and loses nothing by it: not his tile, his step,
+# his swing or the camera. Standing with the foe before him he recoils, cut short by any tap; of many foes' blows one in 1.2 s.
+func hero_struck() -> void:
+	for set_id: String in g.Sprites.SPRITES:
+		if set_id.begins_with("hero_"):
+			for d in 8:
+				var meta = g.sprite_meta(set_id, "Hit", "%03d" % (d * 45))
+				check(meta != null and meta[2] / g.HIT_FPS <= 0.401 and meta[2] >= 10, "%s has the recoil facing %d, 0.4 s at the most" % [set_id, d * 45])
+	# standing, the foe before him, from each side: thrown back at once, held, home in 0.4 s; the blow itself is a bite
+	for side: Vector2i in [Vector2i(1, -1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+		clear()
+		var m := foe(g.player + side)
+		g.facing = g.dir_name(side)
+		var away: Vector2 = -g.grid_to_screen(Vector2(side)).normalized()
+		for i in 3:
+			await process_frame
+		var cam: Vector2 = g.camera.position
+		g.monster_bite(m)
+		await process_frame
+		check(g.anim == "Hit" and off_tile().distance_to(away * g.FLINCH_PX * 0.5) < 0.5, "bitten from %s he goes at once (%s, %s)" % [side, g.anim, off_tile()])
+		await process_frame
+		check(g.anim == "Hit" and g.hero.rotation == 0.0 and off_tile().distance_to(away * g.FLINCH_PX) < 0.5, "bitten from %s he recoils, away from it (%s, %s)" % [side, g.anim, off_tile()])
+		check(g.camera.position == cam and g.draw_grid == Vector2(g.player), "and the camera and his tile stay")
+		var at: float = g.anim_time
+		var held := 0
+		while g.anim_time == at and held < 30:
+			held += 1
+			await process_frame
+		check(held >= 2 and held <= 5, "the first frame is held with the blow (%d frames)" % held)
+		var t := held + 1
+		while g.anim == "Hit" and t < 60:
+			t += 1
+			await process_frame
+		check(t >= 20 and t <= 25 and off_tile().length() < 0.1, "and he is home in 0.4 s (%d frames, %s)" % [t, off_tile()])
+	# a slam and a firefall push him from the boss; a hurt that comes from no place does not
+	clear()
+	var b := foe(g.player + Vector2i(-2, 2), 100000, "hollow_mother")
+	var here: Array[Vector2i] = [g.player]
+	g.facing = "270"
+	g.resolve_cast(b, {"kind": "firefall", "tiles": here, "t": 0.0})
+	await process_frame
+	await process_frame
+	check(off_tile().x > 10.0 and g.anim == "Hit", "a firefall throws him back from the boss (%s)" % off_tile())
+	clear()
+	for i in 40:
+		await process_frame
+	g.damage_hero(1, Color.WHITE)
+	await process_frame
+	check(off_tile() == Vector2.ZERO, "a burn pushes nothing")
+	# from behind: the push and the lean, no recoil
+	clear()
+	var m := foe(g.player + Vector2i(1, -1))
+	g.facing = "270"
+	g.monster_bite(m)
+	await process_frame
+	await process_frame
+	check(g.anim == "Idle" and off_tile().x < -10.0 and g.hero.rotation < -0.1, "bitten from behind he is only pushed (%s, %s)" % [g.anim, off_tile()])
+	# in his swing: pushed, and it lands on the same frame, as hard to the clock as without
+	for bitten: bool in [false, true]:
+		clear()
+		for i in 40:
+			await process_frame
+		m = foe(g.player + Vector2i(1, -1))
+		await process_frame
+		g.attack_target = m
+		var full: int = m["hp"]
+		var hit := -1
+		for i in 60:
+			await process_frame
+			if i == 4:
+				check(g.anim == "Attack", "he swings")
+				if bitten:
+					g.monster_bite(m)
+			if i == 6 and bitten:
+				check(g.anim == "Attack" and off_tile().x < -10.0 and g.hero.rotation < -0.1, "bitten in his swing he is pushed and it goes on (%s, %s)" % [g.anim, off_tile()])
+			if m["hp"] < full:
+				hit = i + 1
+				break
+		check(absi(hit - 11) <= 1 and int(g.anim_time * g.ATTACK_FPS) == g.BLOW_FRAME, "his blow lands when it would%s (%d frames)" % [", bitten" if bitten else "", hit])
+		g.attack_target = null
+		for i in 40:
+			await process_frame
+		check(off_tile() == Vector2.ZERO and g.hero.rotation == 0.0, "and he is home again")
+	# running: pushed off his path in the picture only, and there as soon
+	var took := []
+	for bitten: bool in [false, true]:
+		clear()
+		m = foe(g.player + Vector2i(2, -1))
+		var goal: Vector2i = g.player + Vector2i(4, 0)
+		g.target = goal
+		var f := 0
+		while (g.player != goal or g.moving) and f < 200:
+			f += 1
+			if f == 20 and bitten:
+				g.damage_hero(1, Color.WHITE, m["draw"])
+			await process_frame
+			if f == 21 and bitten:
+				check(g.anim == "Run" and off_tile().length() > 12.0, "bitten as he runs he is pushed and runs on (%s, %s)" % [g.anim, off_tile()])
+		took.append(f)
+	check(took[0] == took[1] and took[0] < 200, "and he is there as soon (%s)" % [took])
+	# any tap cuts his recoil short in its frame, and it does not start again when he stops
+	for how: String in ["step", "swing", "cast"]:
+		clear()
+		m = foe(g.player + Vector2i(1, -1))
+		g.facing = "090"
+		await process_frame
+		g.monster_bite(m)
+		await process_frame
+		check(g.anim == "Hit", "he recoils")
+		if how == "step":
+			g.target = g.player + Vector2i(-1, 1)
+		elif how == "swing":
+			g.attack_target = m
+		else:
+			g.hero_cast("salt_charm", [])
+		var from: Vector2 = g.draw_grid
+		await process_frame
+		check(g.anim == {"step": "Run", "swing": "Attack", "cast": "Cast"}[how], "a %s the frame after a blow is at once (%s)" % [how, g.anim])
+		if how == "step":
+			check(g.draw_grid != from, "and he is on his way")
+			while g.moving:
+				await process_frame
+			await process_frame
+			check(g.anim == "Idle", "and stands, his recoil over (%s)" % g.anim)
+	# six foes at once: one recoil in 1.2 s, and between the blows felt in full only nudges
+	clear()
+	g.hero_hp = 100000
+	g.facing = "090"
+	var six: Array[Dictionary] = []
+	for side: Vector2i in [Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1), Vector2i(0, 1), Vector2i(1, 0)]:
+		six.append(foe(g.player + side))
+	await process_frame
+	var recoils := 0
+	var far := 0.0
+	var last := off_tile()
+	var was := ""
+	for i in 72 * 3:
+		if i % 9 == 0:
+			g.monster_bite(six[i / 9 % 6])
+		await process_frame
+		recoils += 1 if g.anim == "Hit" and was != "Hit" else 0
+		was = g.anim
+		if i % 72 > 1:
+			far = maxf(far, last.distance_to(off_tile()))
+		last = off_tile()
+		check(last.length() <= g.GIVE_PX + 0.1, "never farther than one push")
+	check(recoils >= 1 and recoils <= 3, "six foes, 24 bites in 3.6 s: a recoil in 1.2 s at the most (%d)" % recoils)
+	check(far < 9.0, "between them he is only nudged (%.1f px)" % far)
+	# the killing blow is his death's, not a push
+	clear()
+	for i in 40:
+		await process_frame
+	m = foe(g.player + Vector2i(1, -1))
+	g.hero_hp = 1
+	g.damage_hero(100000, Color.WHITE, m["draw"])
+	await process_frame
+	check(g.hero_dead and g.anim == "Death" and off_tile() == Vector2.ZERO, "killed, he falls where he stands")
 	clear()
 
 

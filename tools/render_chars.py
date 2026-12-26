@@ -225,7 +225,8 @@ for _n, (_of, _hair, _dye, _gear) in TRADERS.items():
 # hero_<class>_<g>_<look>. A class gives hair, legs, feet and its dyes; a look gives the torso and
 # arms (parts of the Peasant or Ranger outfit, dyed). T76 adds the other two classes' entries.
 ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("swing", 1),     # "swing": tools/swing.py (2026-12-25)
-              "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("Hit_Chest", 2), "Death": ("Death01", 2)}
+              "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("recoil", 1),     # "recoil": tools/recoil.py (T195)
+              "Death": ("Death01", 2)}
 HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye (None: the class's bare dye)
     "bare": {"kind": "Peasant", "tint": None},
     "padded": {"kind": "Peasant", "tint": (0.62, 0.55, 0.4)},      # quilted, T114: a duller dye (the ochre was a loud mustard)
@@ -1647,10 +1648,11 @@ def render_char(name, spec, tmp):
     bpy.context.scene.render.resolution_percentage = 100 * sup
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
-    own = {}        # clips with a frame size of their own: the swing's raised blade needs the room
-    if any(a == "swing" for a, _ in spec["anims"].values()):
+    own = {}        # clips with a frame size of their own: the swing's raised blade needs the room, and the recoil's flung arm
+    if any(a in ("swing", "recoil") for a, _ in spec["anims"].values()):
+        import recoil
         import swing
-        own = {n: (swing.FRAME, swing.FEET) for n, (a, _) in spec["anims"].items() if a == "swing"}
+        own = {n: (swing.FRAME, swing.FEET) for n, (a, _) in spec["anims"].items() if a in ("swing", "recoil")}
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
         json.dump({"frame": frame, "feet": spec.get("feet", FEET), "full": sup > 1, "clips": own}, f)
     sc = bpy.context.scene
@@ -1664,6 +1666,8 @@ def render_char(name, spec, tmp):
         cut = swing.Swing(rig, src, blade) if action == "swing" else None
         if action == "flinch":      # a struck foe's (tools/flinch.py)
             cut = flinch.human(rig, src, flinch.DROWNED)        # drawn anew for each facing, below
+        if action == "recoil":      # the hero's (tools/recoil.py)
+            cut = recoil.Recoil(rig, src, blade, 90)            # anew for each facing too
         if action == "windup":      # his blow (tools/windup.py)
             cut = windup.human(rig, src, windup.DROWNED)
         if cut:
@@ -1680,6 +1684,8 @@ def render_char(name, spec, tmp):
             rig.rotation_euler = (0, 0, off - math.radians(d))
             if action == "flinch":
                 cut = flinch.human(rig, src, flinch.facing(flinch.DROWNED, d))
+            if action == "recoil":
+                cut = recoil.Recoil(rig, src, blade, d)
             stage = piano_stage(rig, src, d, frames[0]) if spec.get("piano") else None
             if "stage" in spec:
                 stage = drink_stage(rig, src, d, frames[0], spec)

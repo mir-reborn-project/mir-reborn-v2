@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 import motion_check as M
 
 HZ = 60
+BITES = ("bite", "slam", "trade", "run", "mob")      # the films in which the hero is the struck one
 
 
 def load(d):
@@ -78,7 +79,7 @@ def measure(f):
     foe0, hero0 = fr[lead]["foe"], fr[lead]["hero"]
     begun = first(fr, lambda i: fr[i]["hero"][0] != hero0[0], lead + 1)
     hit = first(fr, lambda i: fr[i]["foe_hp"] < fr[lead]["foe_hp"], lead + 1)
-    if f["kind"] not in ("bite", "slam"):
+    if f["kind"] not in BITES:
         out["start"] = None if begun is None else (begun - lead) / HZ
         out["blow"] = None if hit is None else (hit - lead) / HZ
         if hit is None:
@@ -110,9 +111,13 @@ def measure(f):
     else:
         wind = first(fr, lambda i: fr[i]["foe"][0] != foe0[0], lead + 1)
         hurt = first(fr, lambda i: fr[i]["hero_hp"] < fr[lead]["hero_hp"], lead + 1)
-        out["bites"] = bitten(f, hurt)
+        out["bites"] = bitten(f, hurt) if f["kind"] in ("bite", "slam") else None
         out["warn"] = None if None in (wind, hurt) else (hurt - wind) / HZ
-        out["answers"] = hurt is not None and any(fr[i]["hero"][0] != hero0[0] for i in range(hurt, min(hurt + 6, len(fr))))
+        # he answers: his recoil, or his picture leaves his place in the middle of the screen (T195: pushed, whatever he is doing)
+        off = lambda i: np.subtract(fr[i]["hero"][3:5], fr[i]["cam"]) - np.subtract(hero0[3:5], fr[lead]["cam"])
+        out["answers"] = hurt is not None and any(fr[i]["hero"][0].startswith("Hit") or np.hypot(*off(i)) > 6 for i in range(hurt, min(hurt + 6, len(fr))))
+        if hurt is not None and f["kind"] == "mob":      # how he is thrown about, px between one frame and the next
+            out["shakes"] = [float(np.hypot(*(off(i) - off(i - 1)))) for i in range(hurt, len(fr))]
     return out
 
 
@@ -148,7 +153,9 @@ def report(films, every):
     rule("heard", [(k, "+".join(v) or "silent", not v or len(kinds) < 2) for k, v, _ in heard])
     print("       sounds a blow can make:", ", ".join(sorted({s for _, v, _ in heard for s in v})) or "none")
     rule("spell", [(films[k]["ability"], f"hurts {v:.2f} s after the hand starts", v < 0.1) for k, v, _ in get("spell", ("spell",))])
-    rule("warn", [(k, f"{v:.2f} s" + ("" if r["answers"] else ", the hero does not answer"), v < 0.3 or not r["answers"]) for k, v, r in get("warn", ("bite", "slam"))])
+    rule("warn", [(k, f"{v:.2f} s" + ("" if r["answers"] else ", the hero does not answer"), v < 0.3 or not r["answers"]) for k, v, r in get("warn", BITES)])
+    for k, v, _ in get("shakes", ("mob",)):
+        print(f"       {k}: he is knocked {sum(x > 8 for x in v)} times and nudged {sum(3 < x <= 8 for x in v)} times in {len(v) / HZ:.1f} s")
     rule("bites", [(k, f"{v:+.2f} s", abs(v) > 0.05) for k, v, _ in get("bites", ("bite", "slam"))], 12)
     rule("fall", [(k, f"{v:.2f} s" + (f", and gone {r['gone']:.2f} s after the blow" if r["gone"] is not None else ""), v > 0.1 or r["gone"] is not None) for k, v, r in get("fall", ("kill",))])
     rows = []
@@ -167,10 +174,11 @@ def report(films, every):
     return R
 
 
-def strip(d, film, out, cols=5, count=20, box=(55, 45, 345, 285), z=1.4):
+def strip(d, film, out, late=0, cols=5, count=20, box=(55, 45, 345, 285), z=1.4):
     f = json.loads((Path(d) / f"{film}.json").read_text())
     lead = f["lead"] + (30 if f["kind"] == "crew" else 0)      # past most of the foe's wind-up
-    step = 2 if f["kind"] in ("strike", "spell", "crew") else 4
+    step = 2 if late or f["kind"] in ("strike", "spell", "crew") else 4
+    lead += late
     w, h = int((box[2] - box[0]) * z), int((box[3] - box[1]) * z)
     sheet = Image.new("RGB", (cols * (w + 6), ((count + cols - 1) // cols) * (h + 6)), (20, 20, 20))
     for k in range(count):
@@ -192,8 +200,9 @@ def strip(d, film, out, cols=5, count=20, box=(55, 45, 345, 285), z=1.4):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("dir"), p.add_argument("--all", action="store_true"), p.add_argument("--strip", nargs=2, metavar=("FILM", "OUT"))
+    p.add_argument("--late", type=int, default=0, help="with --strip: start so many frames in and show every other one (28: a bite as the hero takes it)")
     a = p.parse_args()
     if a.strip:
-        print(a.strip[1], strip(a.dir, *a.strip))
+        print(a.strip[1], strip(a.dir, *a.strip, a.late))
     else:
         report({k: f for k, f in load(a.dir).items() if f["kind"] != "crew"}, a.all)      # the crew's are to look at: no blow of the hero's

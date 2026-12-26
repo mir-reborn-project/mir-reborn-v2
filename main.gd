@@ -544,8 +544,15 @@ var cast_clip := "Cast"   # T78: the clip an ability plays ("Cast", or the talen
 var cast_t := 0.0        # seconds left of that clip
 var spin_from := ""      # T152: while Salt Charm's power move spins him, the target's direction ("" otherwise)
 var hit_t := 0.0         # seconds left of the Hit clip
+var hero_give := Vector2.ZERO   # the push he was given (1: the whole of it), from where he was then, and how long ago
+var hero_give_from := Vector2.ZERO
+var hero_give_t := GIVE_TIME
+var hero_reels := false         # whether it came with his recoil: then it is FLINCH_PX and no lean, as a foe's (ease_push)
+var steady_t := 0.0      # till a blow is felt in full again
 const CAST_FPS := 14.0
-const HIT_FPS := 14.0
+const HIT_FPS := 30.0         # his recoil (tools/recoil.py): 0.4 s with the hold
+const HERO_GIVE_SOFT := 0.35  # T195: a blow that follows another within Crew.FLINCH_EVERY moves the hero only this share as far
+const NOWHERE := Vector2.INF  # damage_hero's `from` for a hurt that comes from no place (rot, a burn)
 var title_label: Label
 var hud: Hud
 var banner: Label
@@ -2781,7 +2788,8 @@ func hero_rest_tint() -> Color:
 	return Color(0.65, 0.72, 0.85) if abilities.skin_active() else Color.WHITE
 
 
-func damage_hero(dmg: int, col: Color) -> void:
+# `from`: the grid place the blow came from (hero_struck).
+func damage_hero(dmg: int, col: Color, from := NOWHERE) -> void:
 	if hero_dead or god_mode:
 		return
 	if abilities.skin_active():
@@ -2817,9 +2825,8 @@ func damage_hero(dmg: int, col: Color) -> void:
 			abilities.ashen_t = float(ah["every"])
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -160), "Ashen Hide", Color(0.8, 0.6, 0.4))
 	cancel_salt("The salt is spilled")
-	if hero_hp > 0 and not attacking and cast_t <= 0.0 and not moving:
-		hit_t = 5.0 / HIT_FPS     # T78: a hit on a standing hero plays Hit once
-		anim = ""
+	if hero_hp > 0:
+		hero_struck(from)
 	sound.play("hero_hurt")
 	since_hit = 0.0
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, col)
@@ -2833,6 +2840,33 @@ func damage_hero(dmg: int, col: Color) -> void:
 		attack_target = null
 		stand_here()
 		anim_time = 0.0
+
+
+# A blow moves him (T195) as his moves a foe (give_way): whatever he is doing his picture is pushed and tilted away from
+# `from`; standing, with it before him, he plays his recoil instead of the tilt, and any tap, step or swing cuts that short.
+# Only his picture: his tile, his path, his swing and the camera go on. Many foes at once must not make him shiver: a blow
+# soon after another only nudges him on from where he is.
+func hero_struck(from: Vector2) -> void:
+	var full := steady_t <= 0.0
+	if full:
+		steady_t = Crew.FLINCH_EVERY
+	if from != NOWHERE:
+		var d := grid_to_screen(draw_grid) - grid_to_screen(from)
+		var by := d.normalized() if d.length() > 1.0 else -ahead(facing).normalized()
+		hero_give_from = give_now()
+		hero_give = (hero_give_from + by * (1.0 if full else HERO_GIVE_SOFT)).limit_length(1.0)
+		hero_give_t = 0.0
+		hero_reels = hit_t > 0.0
+	if full and not attacking and cast_t <= 0.0 and not moving and (from == NOWHERE or faces({"draw": draw_grid, "face": facing}, from)):
+		var meta = sprite_meta(hero_body_set, "Hit", facing)
+		hit_t = float(meta[2]) / HIT_FPS if meta != null else 0.0
+		hero_reels = true
+		anim = ""
+
+
+# Where the push has him now: half the way in the first frame and there in the next, held with the blow, eased back (as ease_push).
+func give_now() -> Vector2:
+	return hero_give_from.lerp(hero_give, minf(1.0, 0.5 + hero_give_t * 30.0)) * (1.0 - smoothstep(BLOW_HOLD, GIVE_TIME, hero_give_t))
 
 
 func respawn_hero() -> void:
@@ -2925,14 +2959,15 @@ func update_hero(delta: float) -> void:
 	elif hit_t > 0.0:
 		anim_name = "Hit"
 	cast_t = maxf(0.0, cast_t - delta)
-	hit_t = maxf(0.0, hit_t - delta)
+	hit_t = maxf(0.0, hit_t - delta) if anim_name == "Hit" else 0.0   # cut short, it does not start again after the step
+	steady_t = maxf(0.0, steady_t - delta)
 	if hero_dead:
 		cast_t = 0.0
 		hit_t = 0.0
 	if anim_name != anim:
 		anim = anim_name
 		anim_time = 0.0
-		hold_t = 0.0
+		hold_t = BLOW_HOLD if anim == "Hit" else 0.0
 		hold_owed = 0.0
 	var held := minf(hold_t, delta)   # to the split second, so a slow phone's long frames hold no longer
 	hold_t -= held
@@ -2970,7 +3005,10 @@ func update_hero(delta: float) -> void:
 			hero_hit_monster()
 		if prog >= 1.0:
 			attacking = false
-	hero.position = grid_to_screen(draw_grid) + Vector2(0, GROUND_DROP)
+	var give := give_now()
+	hero.position = grid_to_screen(draw_grid) + Vector2(0, GROUND_DROP) + give * (FLINCH_PX if hero_reels else GIVE_PX)
+	hero.rotation = 0.0 if hero_reels else give.x * GIVE_LEAN
+	hero_give_t += delta
 
 
 # ---------------------------------------------------------------- monsters
@@ -3451,7 +3489,7 @@ func monster_bite(m: Dictionary) -> void:
 		return
 	var dmg: Array = MonsterTypes.TYPES[m["type"]]["dmg"]
 	var bite := int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"])))
-	damage_hero(bite, Color(1.0, 0.3, 0.3))
+	damage_hero(bite, Color(1.0, 0.3, 0.3), m["draw"])
 	if abilities.skin_active() and talents.thorned_skin() and m["alive"]:   # T123: half the bite back
 		feedback.flash(m["spr"], Color(1.6, 1.6, 1.8), monster_tint(m))
 		fx.thorns(m)   # T126
@@ -3743,7 +3781,7 @@ func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 	var tiles: Array[Vector2i] = c["tiles"]
 	flashes.append({"tiles": tiles, "age": 0.0})
 	if player in tiles:
-		damage_hero(BOSS_SLAM_DMG if c["kind"] == "slam" else BOSS_FIREFALL_DMG, Color(1.0, 0.55, 0.1))
+		damage_hero(BOSS_SLAM_DMG if c["kind"] == "slam" else BOSS_FIREFALL_DMG, Color(1.0, 0.55, 0.1), m["draw"])
 
 
 func summon_cubs(boss: Dictionary) -> void:

@@ -35,7 +35,7 @@ def number(name, text):
 MAIN = (ROOT / "main.gd").read_text()
 TYPES = (ROOT / "data/monster_types.gd").read_text()
 SPRITES = json.JSONDecoder().raw_decode((lambda t: t[t.index(":= {") + 3:])((ROOT / "data/sprites.gd").read_text()))[0]
-FPS = {"Idle": number("IDLE_FPS", MAIN), "Run": number("RUN_FPS", MAIN), "Attack": number("ATTACK_FPS", MAIN), "Swing": number("ATTACK_FPS", MAIN),
+FPS = {"Idle": number("IDLE_FPS", MAIN), "Run": number("RUN_FPS", MAIN), "Attack": number("ATTACK_FPS", MAIN), "Swing": number("ATTACK_FPS", MAIN), "Cut": number("ATTACK_FPS", MAIN),
        "Death": number("DEATH_FPS", MAIN), "Cast": number("CAST_FPS", MAIN), "Hit": number("HIT_FPS", MAIN), "Appear": number("APPEAR_FPS", MAIN)}
 HERO_RUN = number("HERO_RUN_FPS", MAIN)
 FLINCH = number("FLINCH_FPS", MAIN)

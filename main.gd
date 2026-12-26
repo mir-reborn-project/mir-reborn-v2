@@ -3439,7 +3439,7 @@ func show_tell(m: Dictionary) -> void:
 	feedback.tell(m["spr"], 1.0 - float(m["tell_t"]) / float(m["tell_for"]), monster_tint(m), glow, float(m["scale"]), float(T["scale"]))
 
 
-# A blow that lands in `time` seconds: how the foe's clip is to be played for it (BITES; the Bones' sword and axe have their own `swing`).
+# A blow that lands in `time` seconds: how the foe's clip is to be played for it (BITES; the Bones' by their weapon's row in ARMS).
 func gather(m: Dictionary, time: float) -> void:
 	var how: Dictionary = arms_of(m) if m.has("arms") else MonsterTypes.BITES.get(MonsterTypes.TYPES[m["type"]].get("set", "fox"), {})
 	if not how.has("gather"):

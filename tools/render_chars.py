@@ -34,6 +34,7 @@ import bmesh      # only once bpy is loaded
 from mathutils import Euler, Matrix, Quaternion, Vector
 from PIL import Image, ImageFilter
 import flinch
+import windup
 import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -186,7 +187,7 @@ CHARS = {
                "gear": ["sockets"]},
         "mute": (0.7, 0.85),
         # the UAL has no zombie clips: today's
-        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Punch_Cross", 1), "Death": ("Death01", 2),
+        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("windup", 1), "Death": ("Death01", 2),
                   "Hit": ("flinch", 1)},
     },
     "farmer": {
@@ -1663,6 +1664,8 @@ def render_char(name, spec, tmp):
         cut = swing.Swing(rig, src, blade) if action == "swing" else None
         if action == "flinch":      # a struck foe's (tools/flinch.py)
             cut = flinch.human(rig, src, flinch.DROWNED)        # drawn anew for each facing, below
+        if action == "windup":      # his blow (tools/windup.py)
+            cut = windup.human(rig, src, windup.DROWNED)
         if cut:
             frames = list(range(len(cut.poses)))
         else:
@@ -1943,7 +1946,7 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
     # "Mirror the spikes on front and back" (`both_ways`)
     "growths": both_ways([("spurs", ["spine3", "spine4"], 2, 0.15, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.4))]),
     "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
-              "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
+              "Attack": {"clip": "Idle.Submissive.000", "n": windup.MUDEATER["frames"], "wind": "mudeater"},
               "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3},   # no clip for it
               "Hit": struck("mudeater", "Idle.Submissive.000")},
 }
@@ -3218,6 +3221,8 @@ def render_animal(name, spec, tmp):
                 if "struck" in a:       # 2026-12-26: the flinch, on the first frame of his stand
                     rig.animation_data.action = None
                     flinch.beast(rig, a["struck"], flinch.facing(getattr(flinch, a["struck"].upper()), d), k)
+                if "wind" in a:         # 2026-12-26: his blow, wound up (tools/windup.py)
+                    windup.beast(rig, a["wind"], k)
                 for tk in TICKS:
                     tk(k, len(frames))
                 if "fall" in a:         # T138: a death the model has no clip for: the body rolls or topples about its own

@@ -4,6 +4,7 @@ paths:
   - "tools/swing.py"
   - "tools/hero_match.py"
   - "tools/flinch.py"
+  - "tools/windup.py"
   - "tools/pack_sprites.py"
   - "tools/itch.py"
   - "tools/bones_gear.py"
@@ -125,6 +126,11 @@ here, not to CLAUDE.md.
   `render_chars.py` starts it from the first frame of his Idle, so it ends where he stands). Their own clips (`Hit`, `Pain.000` to `.003`) are too timid to see at this size. The fox plays his pack's
   `Hit` from its sixth frame (`SPAN` in `pack_sprites.py`): the five before it duck, and the game holds the first with the blow; its last three melt into Idle, or the tails jump.
   An animal is centred on its tile by the box round all of it: one with a long tail stands too far forward; `"ahead"` (metres) puts it back (the limule: 0.68; the rat's body is over its shadow without).
+- **A foe's blow with its own wind-up** (2026-12-26, `tools/windup.py`): the `Attack` clip of the mudeater (`"wind"` in his `anims`) and the drowned man (`"windup"`). Each frame mixes his stand with
+  the model's own blow (`mix`, `of`), so it starts and ends in his stand; `flinch.py`'s channels throw the body; the hands are put where they should be (`l_f`, `l_o`, `l_u`, `r_...`: from the
+  shoulder, in arm's lengths). Look at six frames from three sides first (`ANIM_DIRS`, `ANIM_FRAMES`, `CHAR_OUT`: 45 s); all eight sides of a set are ~2 minutes, four at a time. The mudeater's
+  LEFT leg is the back one: his step is the right. The fox is a bought pack with no model: `MADE` in `pack_sprites.py` strings its frames together and `crouch` lets its body down and back over planted paws
+  (more than ~13 px, or a frame whose head is already low, squashes the head; seen from behind less).
 - The drowned man had no forearms until 2026-12-25 (two hands afloat): the pack's newer Peasant arms stop at the elbow; `graft` takes the Legacy ones, so a set drawn before T150a may lack them too.
 - **A clip drawn anew must match the sheets the set already has**: run `tools/hero_match.py` first (its docstring). The heroes' sheets were drawn by two rules for the
   pack's parts: six of the Sellsword's looks from the newer export (`"newer"`), the rest from Legacy with their missing maps near black. Drawn one way, a hero changes colour at each blow.

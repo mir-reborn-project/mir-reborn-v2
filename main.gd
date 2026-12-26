@@ -21,6 +21,7 @@ const CATCH_UP := 0.25         # the share faster the clip runs until the hold i
 const GIVE_PX := 16.0          # a struck foe gives: pushed this far from the blow, leaning GIVE_LEAN with it, over GIVE_TIME
 const GIVE_LEAN := 0.26
 const GATHER := 0.7         # of a foe's wind-up, drawing back; the rest it holds, then strikes (bite_frame)
+const GATHER_KEYED := 0.88  # the same where the clip has its own wind-up (BITES `keyed`): it loads on almost to the strike
 const DRAW_BACK := 9.0      # px its body draws back with it; then it darts, DART_MOST at the most, to HERO_NEAR px of his middle (dart)
 const DRAW_LEAN := 0.17     # and leans back this far (radians), more and more until it springs (bite_lean)
 const DART_MOST := 44.0
@@ -2255,7 +2256,7 @@ func dart(n: Dictionary, type: String, f: float, delta: float, alive := true) ->
 		var far := clampf(gap + float(how.get("past", 0.0)) - float(how["reach"]) * sc, 0.0, DART_MOST)
 		var back := float(how["gather"])
 		var land := float(how["land"])
-		by = way * lerpf(-DRAW_BACK * sc * smoothstep(0.0, back, f), far, smoothstep(back, land, f)) * (1.0 - smoothstep(land + 1.0, land + 8.0, f))
+		by = way * lerpf(0.0 if how.get("keyed", false) else -DRAW_BACK * sc * smoothstep(0.0, back, f), far, smoothstep(back, land, f)) * (1.0 - smoothstep(land + 1.0, land + 8.0, f))
 	n["dart"] = by
 	return by
 
@@ -3314,13 +3315,15 @@ func gather(m: Dictionary, time: float) -> void:
 	if not how.has("gather"):
 		m.erase("bite")
 	else:
-		m["bite"] = {"gather": float(how["gather"]), "land": float(how["land"]), "home": float(how["home"]), "time": time}
+		m["bite"] = {"gather": float(how["gather"]), "land": float(how["land"]), "home": float(how["home"]), "time": time, "keyed": how.get("keyed", false)}
 
 
 # The frame of its clip a foe is at, `t` seconds after it began to gather: drawn back and held, then the strike, landing as it hurts.
 func bite_frame(b: Dictionary, t: float, total: int) -> float:
 	var wind: float = b["time"] - (b["land"] - b["gather"]) / ATTACK_FPS
 	if t < wind:
+		if b["keyed"]:
+			return b["gather"] * minf(1.0, t / (wind * GATHER_KEYED))
 		var u := minf(1.0, t / (wind * GATHER))
 		return b["gather"] * (1.0 - (1.0 - u) * (1.0 - u))
 	if t < b["time"]:
@@ -3331,6 +3334,8 @@ func bite_frame(b: Dictionary, t: float, total: int) -> float:
 # How far it leans, seen from the side: back over the whole wind-up, so the held pose still loads; a little past upright as it lands.
 func bite_lean(m: Dictionary) -> float:
 	var b: Dictionary = m["bite"]
+	if b["keyed"]:
+		return 0.0
 	var t: float = m["anim_t"]
 	var wind: float = b["time"] - (b["land"] - b["gather"]) / ATTACK_FPS
 	var back := smoothstep(0.0, wind, t) if t < wind else lerpf(1.0, -0.4, smoothstep(wind, b["time"], t)) if t < b["time"] else -0.4 * (1.0 - smoothstep(0.0, b["home"], t - b["time"]))

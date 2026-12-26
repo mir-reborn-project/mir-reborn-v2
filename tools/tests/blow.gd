@@ -321,6 +321,12 @@ func shown(m: Dictionary) -> int:
 	return int(spr.region_rect.position.y) / int(meta[1]) * int(meta[3]) + int(spr.region_rect.position.x) / int(meta[0])
 
 
+func shown_crew(n: Dictionary) -> int:
+	var spr: Sprite2D = n["spr"]
+	var meta: Array = g.sprite_meta(n["set"], "Attack", n["face"])
+	return int(spr.region_rect.position.y) / int(meta[1]) * int(meta[3]) + int(spr.region_rect.position.x) / int(meta[0])
+
+
 # A foe's bite hurts as it reaches him (owner, 2026-12-26: "fix the foes' bites"): it draws back, holds, strikes; its claw, teeth or
 # tail is on him in the frame he is hurt, from every side; the warning is as long as it was and it goes home on its tile.
 func bites() -> void:
@@ -345,16 +351,22 @@ func bites() -> void:
 			var hurt := -1
 			var held := 0
 			var early := false
+			var slid := 0.0     # how far the picture has moved or tilted before it strikes: not at all where the clip has its own wind-up
 			for i in 90:
 				await process_frame
 				if g.hero_hp < full:
 					hurt = i + 1
 					break
-				held += 1 if shown(m) == int(how["gather"]) else 0
+				held += 1 if shown(m) == int(how["gather"]) or (how.get("keyed", false) and shown(m) == int(how["gather"]) - 1) else 0
+				if shown(m) < int(how["gather"]):
+					var spr: Sprite2D = m["spr"]
+					slid = maxf(slid, spr.position.distance_to(home) + absf(spr.rotation) * 100.0)
 				early = early or (shown(m) >= int(how["land"]) and wait - (i + 1) / 60.0 > 0.05)
 			check(absf(hurt / 60.0 - wait) < 0.04, "%s: the warning is as long as it was (%.2f s, not %.2f)" % [who, hurt / 60.0, wait])
 			check(absi(shown(m) - int(how["land"])) <= 1 and not early, "%s: hurt as it lands (frame %d of %d)" % [who, shown(m), how["land"]])
 			check(held >= 6, "%s: it holds drawn back before it strikes (%d frames)" % [who, held])
+			if how.get("keyed", false):
+				check(slid < 0.5, "%s: its feet stay put while it winds up (%.1f px)" % [who, slid])
 			if how.has("reach"):
 				var off: Vector2 = (m["spr"] as Sprite2D).position - home
 				var gone: float = off.length() / way.length() + float(how["reach"]) * float(m["scale"])
@@ -390,7 +402,7 @@ func bites() -> void:
 	while g.hero_hp == g.max_hp() and took < 200:
 		await process_frame
 		took += 1
-	check(absf(took / 60.0 - g.BOSS_CAST_TIME) < 0.05 and absi(shown(b) - 7) <= 1, "a boss's slam lands as it hurts (%.2f s, frame %d)" % [took / 60.0, shown(b)])
+	check(absf(took / 60.0 - g.BOSS_CAST_TIME) < 0.05 and absi(shown(b) - int(MonsterTypes.BITES["fox"]["land"])) <= 1, "a boss's slam lands as it hurts (%.2f s, frame %d)" % [took / 60.0, shown(b)])
 	for i in 40:
 		await process_frame
 	check(not b["biting"], "and she gets up from it")
@@ -451,6 +463,17 @@ func crew_struck() -> void:
 		f += 1
 		await process_frame
 	check(f >= 14 and f <= 17, "his next blow comes when it was due (%d frames)" % f)
+	m["stun_t"] = 1.0e9
+	m["hp"] = 100000
+	var at: Array[int] = []      # and one follows another every 1.73 s, whatever his clip, each felt as his hands arrive
+	var was: int = m["hp"]
+	for i in 260:
+		await process_frame
+		if m["hp"] < was:
+			at.append(i)
+			check(absi(shown_crew(cap) - int(MonsterTypes.BITES["drowned"]["land"])) <= 1, "his blow is felt as it lands (frame %d)" % shown_crew(cap))
+		was = m["hp"]
+	check(at.size() >= 2 and absf((at[1] - at[0]) / 60.0 - 1.73) < 0.06, "the Captain strikes as often as he did (%s)" % [at])
 	g.crew.clear()
 
 

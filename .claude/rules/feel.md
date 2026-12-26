@@ -9,6 +9,7 @@ paths:
   - "feedback.gd"
   - "tools/swing.py"
   - "tools/flinch.py"
+  - "tools/windup.py"
   - ".claude/agents/dancing-master.md"
   - ".claude/agents/swordmaster.md"
   - ".claude/agents/lookout.md"
@@ -70,8 +71,16 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   a boss draws back over the whole warning of a slam or a firefall and lands as it falls, and a turned foe's blow counts when it lands (`crew.lands`). Warning, damage and time between bites are as they were.
   Measured by `fight_check.py` "bites" (from the sheets' pixels: 0.05 s at most) and `blow.gd` (every kind, eight sides). A new foe needs a row in `BITES`, or its clip just plays through.
   The Swordmaster, blind, new against old: fox 6 and 4, rat 6 and 4, squirrel 7 and 2, crab 6 and 2, mudeater 6 and 2, drowned man 6 and 4, greatsword 7 and 5, "clearly" all seven. With the lean against without (at 0.11):
-  "barely" better for three, the same for the squirrel; it was made bolder after (0.17), not judged again. Left: the red tint still does most of the warning (a true crouch or rear-back needs new clips); the crab's whip is a
+  "barely" better for three, the same for the squirrel; it was made bolder after (0.17), not judged again. Left: the red tint still does most of the warning (three have true wind-ups since, below); the crab's whip is a
   hair-thin line; the squirrel and the greatsword stand up from their last frame in one jump (their clips do not end in Idle's pose).
+- **True wind-ups** (owner, 2026-12-26: "make the new wind-ups"; `tools/windup.py` and `MADE` in `pack_sprites.py`, how: `characters.md`): three shapes that cannot be mistaken for each other or for a stand.
+  The mudeater rears onto his back leg, an arm cocked behind his head, and stamps in and clubs down; the drowned man sinks with both arms behind him, then lunges for the throat; the fox (the cubs, Old Ember and Vael
+  too) bows, nose down and rump up, springs clear of the ground and bites as it comes down. `"keyed"` in `BITES`: the picture is not slid or tilted (their feet are planted), and it loads on to the strike
+  (`GATHER_KEYED`: a held pose reads as a statue). The Captain wears the drowned man's: his blow counts as his hands arrive, one every 1.73 s as before (`crew.BEAT`); a turned foe strikes every 1.3 times its
+  own attack time whatever its clip's length (`crew.rest` took every clip for 16 frames).
+  The Swordmaster, blind, new against old, third draft: PASS, 7; fox 7 and 5, mudeater 7 and 4, drowned man 8 and 4.5, "clearly" all three (the first two drafts the fox only "barely"). The Dancing Master is harder on
+  the clips by themselves: drowned man 6, mudeater 5, fox 5, REVISE. Left, by his notes: the last two frames of each coil are nearly one pose; the mudeater's standing knee is too straight; the drowned man's
+  hands do not close on anything; the fox's jaws do not snap (its pack has no such frame). The rat, squirrel, crab and Bones still have their old wind-ups; the hero himself only reddens when he is bitten.
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
 - **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.

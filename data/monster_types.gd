@@ -57,14 +57,15 @@ const ARMS := {
 # strikes at the clip's own speed so that frame `land` (its claw, teeth or tail first on the hero) comes as the blow hurts,
 # and is `home` seconds going back (main.gd bite_frame; tools/fight_check.py "bites" measures it from the pictures).
 # `reach` is how far before its feet that claw is at `land` (px): short of the hero, the body darts the rest (main.gd dart);
-# `past`, how far beyond his near side (the crab's thin whip must lie across him).
+# `past`, how far beyond his near side (the crab's thin whip must lie across him). `keyed`: the clip has its own wind-up
+# (tools/windup.py, pack_sprites.py MADE), feet planted, so the picture is not slid and tilted back for it.
 const BITES := {
-	"fox": {"gather": 4, "land": 7, "home": 0.25, "reach": 64},
+	"fox": {"gather": 8, "land": 12, "home": 0.3, "reach": 63, "keyed": true},
 	"rat": {"gather": 1, "land": 5, "home": 0.42, "reach": 77},
 	"squirrel": {"gather": 1, "land": 5, "home": 0.2, "reach": 85},
 	"limule": {"gather": 4, "land": 7, "home": 0.25, "reach": 56, "past": 20},
-	"mudeater": {"gather": 1, "land": 4, "home": 0.2, "reach": 57},
-	"drowned": {"gather": 3, "land": 6, "home": 0.47, "reach": 53},
+	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
+	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 }
 
 const TYPES := {

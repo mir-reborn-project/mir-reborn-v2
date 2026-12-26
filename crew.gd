@@ -26,6 +26,7 @@ const LEAP_LIFT := 88.0    # a man's height on screen (the 1.83 m mannequin), wh
 const FLINCH_EVERY := 1.2  # s from one flinch of his to the next at the soonest
 const CAPTAIN_GIVE := 0.6  # of a sailor's push: he is the heavier
 const KINDS := ["captain", "sailor", "turned"]   # "turned": T130's dead
+const BEAT := 1.73   # s from one blow of the Captain's to the next, however long its clip is
 const MonsterTypes := preload("res://data/monster_types.gd")
 
 var game
@@ -237,11 +238,16 @@ func jump() -> void:
 	game.fx.rise({"draw": game.draw_grid, "spr": game.hero}, false, false)
 
 
-# How far through its clip a crew member's blow lands: a turned one's when its claw or blade does, as when it was a foe.
+# How far through its clip a crew member's blow lands: the Captain's and a turned one's when its claw or blade does, as when it was a foe.
 func lands(n: Dictionary) -> float:
-	var how: Dictionary = game.arms_of(n) if n.has("arms") else MonsterTypes.BITES.get(n["set"], {}) if n.has("mtype") else {}
+	var how: Dictionary = game.arms_of(n) if n.has("arms") else MonsterTypes.BITES.get(n["set"], {})
+	return float(how["land"]) / float(frames(n)) if how.has("land") else 0.5
+
+
+# How many frames its blow has.
+func frames(n: Dictionary) -> int:
 	var meta = game.sprite_meta(n["set"], game.arms_of(n).get("clip", "Attack"), n["face"])
-	return float(how["land"]) / float(meta[2]) if how.has("land") and meta != null else 0.5
+	return meta[2] if meta != null else 16
 
 
 # T131: the pause between a crew member's blows. A sailor's whole beat (the 16-frame swing and this) is `attack` times
@@ -251,9 +257,9 @@ func rest(n: Dictionary) -> float:
 	if n.has("mtype"):   # T130, a turned one: 1.3x the monster's attack time, the swing included
 		var mt: Dictionary = MonsterTypes.TYPES[n["mtype"]]
 		var every := float(mt["attack"]) * float(arms.get("attack", 1.0)) * float(Data.find("press_gang")["attack"])
-		return maxf(0.2, every - 16.0 / game.ATTACK_FPS / float(arms.get("swing", 1.0)))
+		return maxf(0.2, every - frames(n) / game.ATTACK_FPS / float(arms.get("swing", 1.0)))
 	if arms.is_empty():
-		return game.SENTRY_COOLDOWN
+		return BEAT - frames(n) / game.ATTACK_FPS
 	var swing: float = 16.0 / game.ATTACK_FPS
 	return (swing + game.SENTRY_COOLDOWN) * float(arms["attack"]) - swing / float(arms["swing"])
 

@@ -261,6 +261,14 @@ here, not to CLAUDE.md.
 - `release_cache` (T151): `(t as Texture2D).get_reference_count()` counted the cast as a third reference, so nothing was
   ever released (the town's buildings and rocks stayed in the heath, ~17 MB); it reads `t.get_reference_count()`.
 
+- What a load keeps (T200; every door back into Saltmere loaded the whole map in one frame): for the maps in `world.gd` `KEEP` (Saltmere), `keeping`
+  holds between visits what only the map's tables decide: the weight and height textures, the water's mesh, the shore field with `shore_dist`/`shore_wet`/
+  `shore_fresh`, the minimap's picture, and `lay_rocks`' result (pieces, lips, cuts, decks, and the tiles they shut or open: `shut_rock`, never
+  `astar` straight). A second load is ~575 ms here, was ~1,760. Nothing a visit, a save or the hour changes may go in, nor anything filled in later
+  (make a new one, never `clear()` a kept one). The materials are made again each load, or they would hold the ground photos in the dungeons too.
+  Cost: nothing in Saltmere, 1.9 MB of textures and 1.7 MB of buffers elsewhere. A made-up map under a kept name, and `baking`, keep nothing.
+  What is left of a second load: the first 25 sectors ~390 ms, the characters and the decals' files ~65 each.
+
 - Thin walls (T167): a block's `"thick"` (metres) draws only `world.gd` `thin_parts` of its tile, against the floor
   side (a partition down its middle, the floor laid on under it); the tile stays solid. A doorway's floor is as deep as
   its wall (`floor_of`). `outside_view.gd` cuts the town's still to `outline()`, the room exactly as drawn (a mesh, no

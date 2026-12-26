@@ -42,6 +42,12 @@ var wall_cells := {}        # texture name -> its cell index in wall_atlas (0: p
 var wall_mat: ShaderMaterial       # texture -> its bin in shadow_static
 var baking := false        # T151: tools/gen_baked.gd: build everything from the lossless PNGs, never from a bake
 var decal_paths := PackedStringArray()   # T151: the decal atlas's textures in the order they were packed
+# T200: what a load works out from the map's tables alone, kept between visits (map id -> name -> what it made), so coming back
+# through a door does not work it out again. Only what no visit, save or hour changes may go in (world.md).
+const KEEP: Array[String] = ["saltmere"]
+var kept := {}
+var keeping := {}             # this load's: kept[map id], or on any other map (and a made-up one under a kept one's name) a passing one
+var rock_solid := {}          # T200: the tiles place_rocks shuts (true) and opens (false)
 var shore_dist := PackedInt32Array()   # T96: per tile, half tiles from the water line through its own kind (build_shore)
 var shore_wet := PackedByteArray()     # T96: per tile, 1 = water
 var shore_fresh := PackedByteArray()   # T177: per tile, 0 the sea to 255 a river, a beck, the tarn, the marsh, and the land beside it (build_shore)
@@ -402,6 +408,11 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	if not past.is_empty() and past["of"] != Vector2i((def["rows"][0] as String).length(), (def["rows"] as Array).size()):
 		past = {}
 	game.elev = Elevation.new(def["heights"], past) if def.has("heights") else null
+	keeping = {}      # T200
+	if id in KEEP and is_same(def, Maps.MAPS[id]) and not baking:
+		if not kept.has(id):
+			kept[id] = keeping
+		keeping = kept[id]
 	for m: Dictionary in game.monsters:
 		(m["spr"] as Node).queue_free()
 	game.monsters.clear()
@@ -1861,6 +1872,14 @@ func build_prop(t: Vector2i, def) -> void:
 # Bakes the map into a small image for the minimap: one pixel per tile.
 # T60: colours looked up once per ground and block char, pixels written as bytes (a 320x320 map took 245 ms).
 func build_minimap() -> void:
+	if not keeping.has("minimap"):      # T200
+		keeping["minimap"] = minimap_picture()
+	game.minimap.set_map(keeping["minimap"])
+	game.map_view.set_map(keeping["minimap"])
+	game.map_view.visible = false
+
+
+func minimap_picture() -> Image:
 	var bdefs: Dictionary = game.map_def.get("blocks", {})
 	var gcol: Array[Color] = []
 	for gname in game.ground_names:
@@ -1893,10 +1912,7 @@ func build_minimap() -> void:
 			data[k * 4 + 1] = c.g8
 			data[k * 4 + 2] = c.b8
 			data[k * 4 + 3] = 255
-	var img := Image.create_from_data(game.map_w, game.map_h, false, Image.FORMAT_RGBA8, data)
-	game.minimap.set_map(img)
-	game.map_view.set_map(img)
-	game.map_view.visible = false
+	return Image.create_from_data(game.map_w, game.map_h, false, Image.FORMAT_RGBA8, data)
 
 
 func touches_open(t: Vector2i) -> bool:
@@ -2092,7 +2108,46 @@ const ROCK_SPILL := 12.0     # T173: more than a column's sorting step on a face
 # stands on them (the hero climbs them). Grouped at load, built with the sector of the top-left tile.
 const VOID_TORCH_LIFT := 3.0   # T135: px down-screen, so a torch on a wall piece's face sorts in front of the piece's slice
 
+# T200: most of the time went on the scarps' lips (scarp_lip, close_cuts: every corner round 1,151 pieces), all of it read
+# from the map's tables, so a kept map's pieces are filed as the first load left them.
 func place_rocks() -> void:
+	if not keeping.has("rocks"):
+		scarp_lips = {}      # (new ones, never cleared: the last map's may be kept)
+		scarp_near = {}
+		sea_foot = {}
+		rock_solid = {}
+		var filed: Array = lay_rocks()
+		keeping["rocks"] = [filed, scarp_lips, scarp_near, sea_foot, rock_solid, game.elev.decks if game.elev != null else [],
+			game.elev.deck_at if game.elev != null else {}]
+		return
+	var was: Array = keeping["rocks"]
+	scarp_lips = was[1]
+	scarp_near = was[2]
+	sea_foot = was[3]
+	rock_solid = was[4]
+	if game.elev != null:
+		game.elev.decks = was[5]
+		game.elev.deck_at = was[6]
+	for t: Vector2i in rock_solid:
+		game.astar.set_point_solid(t, rock_solid[t])
+	for one: Array in was[0]:
+		file_rock(one[0], one[1])
+
+
+func file_rock(at: Vector2i, g: Dictionary) -> void:
+	if g.has("glass"):
+		game.door_lamps.append(g["glass"])
+	sector_data(at)["rocks"].append(g)
+
+
+func shut_rock(t: Vector2i, solid := true) -> void:
+	rock_solid[t] = solid
+	game.astar.set_point_solid(t, solid)
+
+
+# The pieces' groups in order, each with the tile whose sector it is filed under.
+func lay_rocks() -> Array:
+	var filed: Array = []
 	# T135: a dungeon chamber's pieces are generated with the floors (tools/gen_dungeon.py)
 	var table: Dictionary = game.map_def.get("rocks", Dungeons.CHAMBER_ROCKS.get(game.map_id, {}))
 	var trim: bool = game.map_def.get("rock_trim", false)     # T135: a piece's cells are only those on rock (" " or a block)
@@ -2103,9 +2158,6 @@ func place_rocks() -> void:
 	var kit_at := {}
 	var placed: Array = []       # T135: "a|b" is two pieces whose footprints share a top-left tile
 	var feet: Dictionary = game.map_def.get("rock_feet", {})      # T174: a scarp's piece stands on a real drop: its foot, cm
-	scarp_lips.clear()
-	scarp_near.clear()
-	sea_foot.clear()
 	for one: Array in past.get("rocks", []):      # T175: the ground is cut along the faces past the edge too
 		var foot: Array = Props.ANCHORS["%s/rockfoot_%s" % [game.theme["id"], (one[0] as String).get_slice(":", 0)]]
 		for y in range(int(one[2]) - 1, int(one[2]) + int(foot[1]) + 1):
@@ -2160,7 +2212,7 @@ func place_rocks() -> void:
 				if mask[k] == "p":       # T100: a wooden stair or jetty's planks: walkable even over the sea
 					planks.append(t)
 			elif mask[k] != "o" and not out:
-				game.astar.set_point_solid(t, true)
+				shut_rock(t)
 		var g := {"id": id, "stem": stem, "rect": Rect2i(at, Vector2i(w, int(foot[1]))), "tiles": tiles, "steps": steps, "fall": fall}
 		var deck = Props.ANCHORS.get("%s/rockdeck_%s" % [game.theme["id"], id])
 		if deck != null and game.elev != null:      # T178: a bridge over running water: he walks at its deck's height
@@ -2171,7 +2223,7 @@ func place_rocks() -> void:
 				for y in range(side.position.y, side.end.y):
 					for x in range(side.position.x, side.end.x):
 						if not (g["rect"] as Rect2i).has_point(Vector2i(x, y)) and x >= 0 and y >= 0 and x < game.map_w and y < game.map_h:
-							game.astar.set_point_solid(Vector2i(x, y), true)
+							shut_rock(Vector2i(x, y))
 		elif pair[2] >= 0:           # T174
 			g["lift"] = pair[2] * 0.01 * Elevation.PX_PER_M
 			g["scarp"] = true
@@ -2192,8 +2244,8 @@ func place_rocks() -> void:
 			var r: Rect2i = g["rect"]
 			var centre_s := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
 			g["glass"] = centre_s + (Vector2(la[0], la[1]) - Vector2(ra[0], ra[1])) / float(ra[2])
-			game.door_lamps.append(g["glass"])
-		sector_data(at.clamp(Vector2i.ZERO, Vector2i(game.map_w - 1, game.map_h - 1)))["rocks"].append(g)
+		filed.append([at.clamp(Vector2i.ZERO, Vector2i(game.map_w - 1, game.map_h - 1)), g])
+		file_rock(filed[-1][0], g)
 		if Props.ANCHORS.has("%s/rockspill_%s" % [game.theme["id"], id]):      # T173
 			var spill: Array = Props.ANCHORS["%s/rockspill_%s" % [game.theme["id"], id]]
 			if not spill.is_empty():
@@ -2208,7 +2260,7 @@ func place_rocks() -> void:
 	for t: Vector2i in planks:     # (after every piece: a stair's planks win over the face behind them, never over a
 		if bdefs.has((rows[t.y] as String)[t.x]):     # building's tile)
 			continue
-		game.astar.set_point_solid(t, false)
+		shut_rock(t, false)
 		plank_set[t] = true
 	if not plank_set.is_empty():   # every piece's columns over planks sort just behind whoever stands on them
 		for s: Vector2i in sectors:
@@ -2232,6 +2284,7 @@ func place_rocks() -> void:
 						near[o["rect"]] = o["tiles"]
 			next.append({"tiles": near.values(), "deck": deck})
 		pair[0]["next"] = next
+	return filed
 
 
 # T174: the tiles over a scarp piece's face, where the ground drops by more than elevation.gd's CLIFF: the piece's (so its
@@ -2248,7 +2301,7 @@ func scarp_lip(g: Dictionary) -> void:
 				h = game.elev.at(x, y) - FACE_DROP
 				if not scarp_lips.has(t) and x >= 0 and y >= 0 and x < game.map_w and (game.elev.at(x + 1, y) < h or game.elev.at(x, y + 1) < h or game.elev.at(x + 1, y + 1) < h):
 					scarp_lips[t] = true
-					game.astar.set_point_solid(t, true)
+					shut_rock(t)
 			for k in 4:      # (each corner where the ground parts: all four tiles round it are cut there, or it cracks)
 				var c := Vector2i(x - k % 2, y - k / 2)
 				if game.elev.split_at(c.x, c.y) < INF:
@@ -2267,7 +2320,7 @@ func close_cuts() -> void:
 			var h: float = game.elev.at(t.x, t.y) - FACE_DROP
 			if game.elev.at(t.x + 1, t.y) < h or game.elev.at(t.x, t.y + 1) < h:
 				scarp_lips[t] = true
-				game.astar.set_point_solid(t, true)
+				shut_rock(t)
 		for k in 4:
 			var c := t - Vector2i(k % 2, k / 2)
 			if game.elev.split_at(c.x, c.y) < INF:
@@ -2774,41 +2827,10 @@ func build_water() -> void:
 	var g := game.ground_names.find("water")
 	if g < 0 or game.water_tiles.is_empty():
 		return
-	var verts := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var under: Array[Vector2i] = game.water_tiles.duplicate()
-	if game.splat_mat != null:
-		# the ground's soft shore edge lets water show through: lay water under it too
-		var seen := {}
-		for t in game.water_tiles:
-			seen[t] = true
-		for t in game.water_tiles:
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					var n := t + Vector2i(dx, dy)
-					if not seen.has(n) and ground_at(n) >= 0:
-						seen[n] = true
-						under.append(n)
-	for t in under:
-		var pts := game.diamond(game.grid_to_screen(Vector2(t)))
-		var gc := ground_corners(t)
-		for k in [0, 1, 2, 0, 2, 3]:
-			if game.elev == null:
-				verts.append(pts[k])
-			else:      # T192: cut at a fall, as the ground is by a face: a level sheet above and one below, none on the drop
-				var c: Vector2 = Vector2(t) + (CORNER[k] as Vector2)
-				verts.append(pts[k] + Vector2(0, game.elev.over(Vector2(t)) - (float(game.elev.cut_corner(t, c)[0]) if scarp_near.has(t) else game.elev.lift(c))))
-			uvs.append(uv_of(gc[k], g))
-	for r: Rect2 in sea_past(g):
-		var gc := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-		for k in [0, 1, 2, 0, 2, 3]:      # T163b: the sea lies at 0 m, however high the land at the map's edge stands
-			verts.append(game.grid_to_screen(gc[k]) + Vector2(0, game.elev.over(gc[k]) if game.elev != null else 0.0))
-			uvs.append(uv_of(gc[k], g))
+	if not keeping.has("water"):      # T200
+		keeping["water"] = water_mesh(g)
 	var mi := MeshInstance2D.new()
-	var white := PackedColorArray()
-	white.resize(verts.size())
-	white.fill(Color.WHITE)   # meshes without vertex colours come through as transparent black
-	mi.mesh = make_mesh(verts, white, uvs)
+	mi.mesh = keeping["water"]
 	mi.texture = game.ttex("water")
 	var mat := ShaderMaterial.new()
 	mat.shader = WaterShader
@@ -2818,11 +2840,19 @@ func build_water() -> void:
 	if float(cfg.get("shore_calm", 0.0)) <= 0.0:
 		return     # the shallows and foam follow the clean shore line ground.gdshader draws with shore_calm
 	var flow: String = game.map_def.get("river_flow", "")      # T192
-	if flow != "" and ResourceLoader.exists(flow):
-		flow_img = src_image(load(flow))
-		if game.map_def.has("bank_edge"):
-			noise_img = src_image(load("res://tiles/noise.png"))
-	var shore := build_shore(g)
+	if not keeping.has("shore"):      # T200: the shore field, and what the tide line and the banks read of it
+		if flow != "" and ResourceLoader.exists(flow):
+			flow_img = src_image(load(flow))
+			if game.map_def.has("bank_edge"):
+				noise_img = src_image(load("res://tiles/noise.png"))
+		keeping["shore"] = [build_shore(g), shore_dist, shore_wet, shore_fresh, flow_img, noise_img]
+	var was: Array = keeping["shore"]
+	var shore: ImageTexture = was[0]
+	shore_dist = was[1]
+	shore_wet = was[2]
+	shore_fresh = was[3]
+	flow_img = was[4]
+	noise_img = was[5]
 	mat.set_shader_parameter("shore", shore)
 	mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
 	mat.set_shader_parameter("map_size", Vector2(game.map_w, game.map_h))
@@ -2852,6 +2882,52 @@ func build_water() -> void:
 		game.splat_mat.set_shader_parameter("beach_lo", beach[0])
 		game.splat_mat.set_shader_parameter("beach_hi", beach[1])
 		game.splat_mat.set_shader_parameter("beach_xt", beach[2])
+
+
+# T200: a corner is four tiles', so its height is worked out once (but where the ground is cut: there each tile has its own).
+func water_mesh(g: int) -> ArrayMesh:
+	var verts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var under: Array[Vector2i] = game.water_tiles.duplicate()
+	if game.splat_mat != null:
+		# the ground's soft shore edge lets water show through: lay water under it too
+		var seen := {}
+		for t in game.water_tiles:
+			seen[t] = true
+		for t in game.water_tiles:
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var n := t + Vector2i(dx, dy)
+					if not seen.has(n) and ground_at(n) >= 0:
+						seen[n] = true
+						under.append(n)
+	var lifts := {}      # corner -> its lift
+	for t in under:
+		var pts := game.diamond(game.grid_to_screen(Vector2(t)))
+		var gc := ground_corners(t)
+		var own: float = game.elev.over(Vector2(t)) if game.elev != null else 0.0
+		for k in [0, 1, 2, 0, 2, 3]:
+			if game.elev == null:
+				verts.append(pts[k])
+			else:      # T192: cut at a fall, as the ground is by a face: a level sheet above and one below, none on the drop
+				var up: float
+				if scarp_near.has(t):
+					up = game.elev.cut_corner(t, gc[k])[0]
+				else:
+					if not lifts.has(gc[k]):
+						lifts[gc[k]] = game.elev.lift(gc[k])
+					up = lifts[gc[k]]
+				verts.append(pts[k] + Vector2(0, own - up))
+			uvs.append(uv_of(gc[k], g))
+	for r: Rect2 in sea_past(g):
+		var gc := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+		for k in [0, 1, 2, 0, 2, 3]:      # T163b: the sea lies at 0 m, however high the land at the map's edge stands
+			verts.append(game.grid_to_screen(gc[k]) + Vector2(0, game.elev.over(gc[k]) if game.elev != null else 0.0))
+			uvs.append(uv_of(gc[k], g))
+	var white := PackedColorArray()
+	white.resize(verts.size())
+	white.fill(Color.WHITE)   # meshes without vertex colours come through as transparent black
+	return make_mesh(verts, white, uvs)
 
 
 # T96: grid rects past the map's edges where the edge is sea, so the sea runs on instead of stopping at black.
@@ -3101,34 +3177,23 @@ func build_splat() -> void:
 	if game.ground_names.size() > SPLAT_MAX:
 		push_error("%s has %d ground types; ground.gdshader blends at most %d" % [game.map_id, game.ground_names.size(), SPLAT_MAX])
 		return
-	var imgs := []
 	var m: int = past.get("m", 0)
 	var ws := Vector2i(game.map_w + 2 * m, game.map_h + m)
-	for _k in 3:
-		imgs.append(Image.create(ws.x, ws.y, false, Image.FORMAT_RGBA8))
-	for y in game.map_h:
-		for x in game.map_w:
-			var g := game.ground[y * game.map_w + x]
-			if g >= 0:
-				var c := Color(0, 0, 0, 0)
-				c[g % 4] = 1.0
-				(imgs[g / 4] as Image).set_pixel(x + m, y + m, c)
-	for t: Vector2i in past_ground:      # T175
-		var c := Color(0, 0, 0, 0)
-		c[past_ground[t] % 4] = 1.0
-		(imgs[past_ground[t] / 4] as Image).set_pixel(t.x + m, t.y + m, c)
+	if not keeping.has("weights"):      # T200
+		keeping["weights"] = splat_weights(m, ws)
+	var made: Array = keeping["weights"]
 	game.splat_mat = ShaderMaterial.new()
 	game.splat_mat.shader = GroundShader
-	game.splat_mat.set_shader_parameter("weights0", ImageTexture.create_from_image(imgs[0]))
-	game.splat_mat.set_shader_parameter("weights1", ImageTexture.create_from_image(imgs[1]))
-	game.splat_mat.set_shader_parameter("weights2", ImageTexture.create_from_image(imgs[2]))
+	game.splat_mat.set_shader_parameter("weights0", made[0])
+	game.splat_mat.set_shader_parameter("weights1", made[1])
+	game.splat_mat.set_shader_parameter("weights2", made[2])
 	game.splat_mat.set_shader_parameter("noise", load("res://tiles/noise.png"))
 	game.splat_mat.set_shader_parameter("map_size", Vector2(game.map_w, game.map_h))
 	game.splat_mat.set_shader_parameter("weights_at", Vector2(m, m))
 	game.splat_mat.set_shader_parameter("weights_size", Vector2(ws))
 	game.splat_mat.set_shader_parameter("past", float(m))
 	if game.elev != null:      # T176: the heights, a byte a tile, for the dark at a step's foot and the worn turf on its lip
-		game.splat_mat.set_shader_parameter("heights", ImageTexture.create_from_image(game.elev.picture()))
+		game.splat_mat.set_shader_parameter("heights", made[3])
 		game.splat_mat.set_shader_parameter("heights_on", 1.0)
 	var hi: Dictionary = game.map_def.get("high", {})      # ... and, where the map says, the colour of high ground
 	if game.elev != null and not hi.is_empty():
@@ -3148,15 +3213,38 @@ func build_splat() -> void:
 	if not baking and PackedStringArray(bk.get("names", [])) == PackedStringArray(game.ground_names) and ResourceLoader.exists(bk.get("path", "")):
 		grounds = load(bk["path"]) as TextureLayered
 	if grounds == null:
-		var made := Texture2DArray.new()
-		made.create_from_images(splat_layers())
-		grounds = made
+		var array := Texture2DArray.new()
+		array.create_from_images(splat_layers())
+		grounds = array
 	game.splat_mat.set_shader_parameter("grounds", grounds)
 	game.splat_mat.set_shader_parameter("mat_info", info)
 	game.splat_mat.set_shader_parameter("face_layer", game.ground_names.find("rock_side"))   # T161: the skirts' photo
 	for k in ["warp", "warp_large", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow", "shore_calm", "shore_warp"]:
 		if cfg.has(k):
 			game.splat_mat.set_shader_parameter(k, float(cfg[k]))
+
+
+# The weight textures, a texel a tile (m: the tiles past the edge, ws: the size with them), and the heights as a picture if any.
+func splat_weights(m: int, ws: Vector2i) -> Array:
+	var imgs := []
+	for _k in 3:
+		imgs.append(Image.create(ws.x, ws.y, false, Image.FORMAT_RGBA8))
+	for y in game.map_h:
+		for x in game.map_w:
+			var g := game.ground[y * game.map_w + x]
+			if g >= 0:
+				var c := Color(0, 0, 0, 0)
+				c[g % 4] = 1.0
+				(imgs[g / 4] as Image).set_pixel(x + m, y + m, c)
+	for t: Vector2i in past_ground:      # T175
+		var c := Color(0, 0, 0, 0)
+		c[past_ground[t] % 4] = 1.0
+		(imgs[past_ground[t] / 4] as Image).set_pixel(t.x + m, t.y + m, c)
+	var out := []
+	for img: Image in imgs:
+		out.append(ImageTexture.create_from_image(img))
+	out.append(ImageTexture.create_from_image(game.elev.picture()) if game.elev != null else null)
+	return out
 
 
 # One Texture2DArray holds every ground (phone browsers' WebGL ran out of

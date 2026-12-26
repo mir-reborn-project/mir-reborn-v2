@@ -6,11 +6,12 @@
 # The hero stands on one tile of the arena, the foe on the next, held still. "strike": he is tapped, one blow lands;
 # "bite": the foe winds up and strikes him; "kill": his blow kills it; "spell": the ability is used on it;
 # "crew": the foe strikes the Captain or one of his sailors, who stands between it and the hero.
+# T195, the hero struck: "trade" as he swings, "run" as he runs by, "mob" by six at once (bite_behind: his back to it).
 extends SceneTree
 const Builds := preload("res://data/builds.gd")
 const FOES := ["fox", "skeleton", "drowned", "gnawer", "chitter", "crawler", "grubber", "hollow_mother"]
 const LEAD := 12          # frames filmed before the tap
-const LONG := {"strike": 84, "bite": 96, "slam": 150, "kill": 120, "spell": 96, "crew": 150}
+const LONG := {"strike": 84, "bite": 96, "slam": 150, "kill": 120, "spell": 96, "crew": 150, "trade": 84, "run": 84, "mob": 200}
 const CROP := Vector2i(400, 330)
 const DARK := Color(0.16, 0.195, 0.235)      # the Drowned Crypts' "ambient"
 var light := Color.WHITE  # the arena's own
@@ -45,6 +46,8 @@ func _initialize() -> void:
 		films.append(["spell_" + s[0], s[1], "", "skeleton", "sword", "spell", s[0]])
 	for w: String in ["captain", "cutlass", "boarding_axe", "boat_hook"]:
 		films.append(["crew_" + w, "drowned_lord", "", "skeleton", "axe", "crew", w])
+	for f: Array in [["trade_fox", "fox", "trade"], ["trade_grubber", "grubber", "trade"], ["run_fox", "fox", "run"], ["mob_fox", "fox", "mob"], ["bite_behind", "fox", "bite"]]:
+		films.append([f[0], "reaper", "ashwood_sabre", f[1], "", f[2], ""])
 	var pick := OS.get_environment("FILMS")
 	if pick != "":
 		films = films.filter(func(f): return f[0] in pick.split(","))
@@ -79,8 +82,12 @@ func begin(f: Array) -> void:
 	g.hit_t = 0.0
 	g.facing = "090"
 	g.player = g.markers["S"] + Vector2i(0, 0)
+	if f[5] == "run":
+		g.player -= Vector2i(1, 0)
 	g.target = g.player
 	g.draw_grid = Vector2(g.player)
+	if f[0] == "bite_behind":
+		g.facing = "270"
 	g.crew.clear()
 	if f[5] == "crew":
 		var who: Dictionary = g.crew.spawn("captain" if f[6] == "captain" else "sailor", g.player + Vector2i(1, -1), 1.0e9, 5000, 1.0, false)
@@ -90,7 +97,16 @@ func begin(f: Array) -> void:
 		who["face"] = "090"
 		who["shot_t"] = 1.0e9
 		g.crew.raise_t = 1.0e9
-	foe = g.spawn_monster(f[3], g.player + (Vector2i(2, -2) if f[5] == "crew" else Vector2i(1, -1)))
+	if f[5] == "mob":
+		g.hero_hp = 100000
+		for k in 5:
+			var m: Dictionary = g.spawn_monster(f[3], g.player + [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1), Vector2i(0, 1), Vector2i(1, 0)][k])
+			m["engaged"] = true
+			m["maxhp"] = 5000
+			m["hp"] = 5000
+			m["face"] = g.dir_name(g.player - m["pos"])
+			m["atk_t"] = (LEAD + 14.0 * (k + 1)) / 60.0
+	foe = g.spawn_monster(f[3], g.player + (Vector2i(2, -2) if f[5] == "crew" else Vector2i(3, -1) if f[5] == "run" else Vector2i(1, -1)))
 	foe["spr"].visible = true
 	foe["dev"] = true
 	foe["engaged"] = true
@@ -118,8 +134,13 @@ func act(f: Array) -> void:
 		"strike", "kill":
 			g.tap_world(g.grid_to_screen(foe["draw"]) + Vector2(0, -40 * float(foe["scale"])))
 			log["tapped"] = g.attack_target != null
-		"bite", "crew":
+		"bite", "crew", "trade", "mob":
 			foe["atk_t"] = 0.0
+		"run":
+			g.target = g.player + Vector2i(6, 0)
+			foe["pos"] = g.player + Vector2i(3, -1)      # it had come to him
+			foe["draw"] = Vector2(foe["pos"])
+			g.start_tell(foe, Vector2i(-1, 1))
 		"slam":
 			g.start_cast(foe)
 		"spell":
@@ -171,9 +192,13 @@ func _process(delta: float) -> bool:
 	g.banner.text = ""
 	if f[5] in ["strike", "kill"] and n > LEAD + 6 and g.attacking:
 		g.attack_target = foe if not g.attack_hit_done else null      # one blow, then he stands
-	elif f[5] in ["bite", "crew"] and n > int(log["lead"]) + 2:
+	elif f[5] == "trade" and n == LEAD + 16:      # so that it bites him in the middle of the swing
+		g.tap_world(g.grid_to_screen(foe["draw"]) + Vector2(0, -40 * float(foe["scale"])))
+	if f[5] in ["bite", "crew", "trade", "run"] and n > int(log["lead"]) + 2:
 		foe["atk_t"] = 1.0e9
 	n += 1
+	if draws:
+		RenderingServer.render_loop_enabled = n % 2 == 0      # only the frames that are saved are drawn (needs --fixed-fps)
 	if n >= LEAD + int(LONG[f[5]]):
 		var o := FileAccess.open(dir.path_join(f[0] + ".json"), FileAccess.WRITE)
 		o.store_string(JSON.stringify(log))

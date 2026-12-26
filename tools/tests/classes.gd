@@ -175,6 +175,7 @@ func _process(delta: float) -> bool:
 	g.attacking = false
 	g.moving = false
 	g.hero_hp = 50
+	g.steady_t = 0.0   # T195: struck twice above, and he recoils once in 1.2 s at most
 	g.damage_hero(3, Color.WHITE)
 	g.update_hero(0.016)
 	check(g.anim == "Hit" and g.get_tex(g.hero_body_set, "Hit", g.facing) != null, "a bite on a standing hero plays Hit (anim %s)" % g.anim)

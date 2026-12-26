@@ -5,6 +5,7 @@ paths:
   - "tools/hero_match.py"
   - "tools/flinch.py"
   - "tools/windup.py"
+  - "tools/recoil.py"
   - "tools/pack_sprites.py"
   - "tools/itch.py"
   - "tools/bones_gear.py"
@@ -131,6 +132,10 @@ here, not to CLAUDE.md.
   shoulder, in arm's lengths). Look at six frames from three sides first (`ANIM_DIRS`, `ANIM_FRAMES`, `CHAR_OUT`: 45 s); all eight sides of a set are ~2 minutes, four at a time. The mudeater's
   LEFT leg is the back one: his step is the right. The fox is a bought pack with no model: `MADE` in `pack_sprites.py` strings its frames together and `crouch` lets its body down and back over planted paws
   (more than ~13 px, or a frame whose head is already low, squashes the head; seen from behind less).
+- **The heroes' recoil** (T195, `tools/recoil.py`; `ANIMS_HERO` `"Hit": ("recoil", 1)`): keyed by hand on `Swing`'s rig (its legs by IK, its 256 px frame, its flat of the blade turned to the camera), from his stand and back to it.
+  `HERO` holds one curve a channel by frame (`twist`, `bow`, `sink`, `back`, the right foot's `r_step`, `r_lift`, `r_heel`), `facing` draws the free arm in where it would wave at the camera. Look first: `python3 tools/recoil.py out.png 90,180 sabre m`
+  (`--measure`: how far the blade is off the floor). All 32 sets, eight sides: `ONLY=Hit`, four sets at a time, 9 minutes; 0.47 MB a set.
+- **Two swords are held with the wrong edge forward** (owner, 2026-12-26; not fixed, T198): `gear_weapon` and `blade_mesh` bend the sabre and the fang towards the knuckles, so the curve's outside faces his wrist, in every clip. The fist is right.
 - The drowned man had no forearms until 2026-12-25 (two hands afloat): the pack's newer Peasant arms stop at the elbow; `graft` takes the Legacy ones, so a set drawn before T150a may lack them too.
 - **A clip drawn anew must match the sheets the set already has**: run `tools/hero_match.py` first (its docstring). The heroes' sheets were drawn by two rules for the
   pack's parts: six of the Sellsword's looks from the newer export (`"newer"`), the rest from Legacy with their missing maps near black. Drawn one way, a hero changes colour at each blow.

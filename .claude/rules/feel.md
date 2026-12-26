@@ -10,6 +10,7 @@ paths:
   - "tools/swing.py"
   - "tools/flinch.py"
   - "tools/windup.py"
+  - "tools/recoil.py"
   - ".claude/agents/dancing-master.md"
   - ".claude/agents/swordmaster.md"
   - ".claude/agents/lookout.md"
@@ -25,7 +26,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 | Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind); with the flinch 7, against 6 for the same 2 |
 | The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7); at 20:9 5 (3 to 7), see T196 below |
 
-- `fight_film.gd` plays 34 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
+- `fight_film.gd` plays 43 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
   saves every other frame (~4 minutes for all, in four processes; `FILMS=strike_sword,bite_fox` for a few).
 - `screen_shots.gd` takes each scene three times (as it is, no HUD, no hero): the difference is where the hero is. Look only near him:
   water and flames move between the shots.
@@ -80,7 +81,17 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   own attack time whatever its clip's length (`crew.rest` took every clip for 16 frames).
   The Swordmaster, blind, new against old, third draft: PASS, 7; fox 7 and 5, mudeater 7 and 4, drowned man 8 and 4.5, "clearly" all three (the first two drafts the fox only "barely"). The Dancing Master is harder on
   the clips by themselves: drowned man 6, mudeater 5, fox 5, REVISE. Left, by his notes: the last two frames of each coil are nearly one pose; the mudeater's standing knee is too straight; the drowned man's
-  hands do not close on anything; the fox's jaws do not snap (its pack has no such frame). The rat, squirrel, crab and Bones still have their old wind-ups (T197); the hero himself reddens when he is bitten, and leans back a little if he stands still (T195).
+  hands do not close on anything; the fox's jaws do not snap (its pack has no such frame). The rat, squirrel, crab and Bones still have their old wind-ups (T197).
+- **The hero feels a blow** (T195; `main.hero_struck`, `tools/recoil.py`): every bite, slam and firefall that takes health pushes his picture away from who struck him, as foes are pushed (16 px and a lean; 14 px without the lean when
+  he recoils), out in two frames (all of it in one read as a jump), held 0.08 s, home by 0.36 s. His tile, path, run, swing and the camera go on as if nothing had happened. Standing, facing the blow, he plays `Hit` as well: 12 frames
+  at 30 a second (0.4 s, and `BLOW_HOLD` on the first), and any step, swing or cast cuts it in its own frame. The full push and the clip come once in `Crew.FLINCH_EVERY` (1.2 s); the blows between give him 0.35 of the push
+  (`HERO_GIVE_SOFT`). From behind only the push; a burn or a blow the barrier takes, nothing. `damage_hero` takes where the blow came from as its third argument: **a new way to hurt him passes it**, or he stands like a post.
+  `fight_check.py`: "warn" had three fights where he did not answer (struck running, and twice in his swing), now none.
+  The Swordmaster, blind, new against old, second draft: PASS, 7; standing 7 and 6, in his swing 7 and 5, running 6 and 5, "clearly" all three.
+  The Dancing Master on the clip by itself, REVISE twice: 4, then 5 for the third and last draft (the one in the game). Left (T199), by his notes: the sabre jumps about (from behind it is hidden, then upright, a frame apart); the front foot
+  slides under him without lifting; the deepest bend comes in the fourth frame, not the first two; the free arm is a stiff rod; the way back goes in one lurch, then stands still. Before and after: `tools/mockups/t195_recoil.jpg`.
+- What its drafts taught: a crouch that is too deep makes him smaller, not struck; the arm with the blade must stay low or he seems to parry; the back foot must be lifted and set down, or he slides; seen from the front the free arm
+  must not swing out (`recoil.facing`) or he waves.
 - **The warning glows** (T196; owner, 2026-12-26: "add softening the red warning"): it was one flat red in one frame. Now `main.show_tell` lays a warm glow over the foe's own colour every frame of
   the wind-up: 0.3 of it at once (`GLOW_START`; without that a rat's took 0.2 s to be seen), rising to its height at the blow, the 8% of growth easing in with it. `TELL` has two strengths: `faint` for a
   `"keyed"` foe, `strong` for the rest; T197 moves each over as it gets its wind-up. A blow's flash goes back to the glow (`feedback.gd`, the sprite's meta `glow`). An enraged boss keeps more of its own colour (`ENRAGED`)
@@ -89,7 +100,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   "clearly"; the first draft had the rat and the crab level at 6. Those are marks for the warning; for the whole blow the rat got 6 and the crab 5, REVISE: their bodies hardly move (T197).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
-- **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
+- **What is left**: struck while he runs, the hero's clip runs on and only his place shifts (the Swordmaster: he "slides in the same pose"); the red flash turns him into a dark shape on a dark floor; seen from straight behind the drowned man's right arm sticks out sideways as he flinches and winds up (all three T199); Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
 
 ## What they found, 2026-12-25 (all checked by eye)
 **Fights** (the first three are fixed, see above)
@@ -127,5 +138,5 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 2. DONE 2026-12-26 (T196): the screen fills the phone, he shows through a boss, the boss's bar is at the foot, the red is a glow. Left: he is dark on dark in Vael's room (above).
 3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
 4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
-   (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. Left: a
+   (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. The hero's own DONE 2026-12-26 (T195). Left: a
    swing for each kind of weapon, a cast for each kind of spell (new renders; T193 looks at where better motion comes from).

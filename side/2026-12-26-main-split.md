@@ -1,0 +1,5 @@
+| 2026-12-26 | Owner request: the code's architecture looked over; main.gd split into its parts, saves that cannot be cut short | DONE | ~50 of 40 | all 44 tests pass here; CI not read yet | main.gd 4,271 lines to 2,242, the rest in monsters.gd, npcs.gd, painter.gd, minimap.gd, torch.gd and data/npc_types.gd, every function under its old name (.claude/rules/main.md says where); a seeded run of 9,404 frames gives the same state line for line and 31 frames the same pixel for pixel; savefile.gd puts a save in place only when it is whole; a map change lets go of whoever he was walking to; new tests saves.gd and names.gd; world.gd left to T200, which merges cleanly with this and passes with it. |
+
+Parking lot:
+- main.gd still passes seven calls on to monsters.gd and npcs.gd (spawn_monster, spawn_npc, spawn_group, spawn_wildlife, recall_monster, remember_floor, floor_clock) because world.gd was T200's while this was done; world.gd can call game.mobs and game.folk itself and they can go.
+- The next files worth splitting the same way: world.gd (3,400 lines: water and shore, rocks, buildings) and the hero's abilities out of main.gd (use_ability to rekindle).

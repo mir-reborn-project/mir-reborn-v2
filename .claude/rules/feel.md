@@ -114,7 +114,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 ## What to fix first (proposed 2026-12-25; 2 to 4 wait for the owner)
 1. DONE 2026-12-25 (owner: "yes, fix the hit first and send me the build"). The blow: it counts when the blade arrives, the foe gives (a push and a tilt, no
    new art), 0.08 s of stillness, abilities that hurt on arrival.
-2. The screen: fill the phone, show him through big foes, move the boss's bar (T196); soften the red (not asked yet).
+2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red (all T196).
 3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
 4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
    (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. Left: a

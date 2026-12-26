@@ -5,7 +5,7 @@ the bites, three true wind-ups); the owner asked for the rest as cards, run toge
 
 - **Two at a time, and only one that draws animation.** T195 and T197 both rewrite `data/sprites.gd`, one line of 92,000 characters that no merge can
   join, so T197 waits for T195 to be merged. T196 draws nothing and never touches `sprites/` or `data/sprites.gd`: it runs beside either.
-- **`main.gd` is shared.** T195 keeps to `damage_hero`, `update_hero` and `monster_bite`; T196 to `update_prop_fade`, the minimap's node and what sets sizes.
+- **`main.gd` is shared.** T195 keeps to `damage_hero`, `update_hero` and `monster_bite`; T196 to `update_prop_fade`, the minimap's node, `start_tell` and what sets sizes.
   Pull requests merge one at a time ("Side by side", `plan/sessions.md`); the second merges `origin/main` in first and its CI runs again.
 - **One test build.** Each green push replaces the last on itch.io and the `dev` release. End your final message with which session's build is up now. Once
   both are merged, `main` builds again and holds both.

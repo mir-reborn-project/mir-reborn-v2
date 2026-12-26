@@ -99,7 +99,7 @@ func check(ok: bool, what: String) -> void:
 func setup(c: Array) -> void:
 	for m: Dictionary in g.monsters:
 		if m["alive"] and g.cheb(m["pos"] - AT) < 12:   # T152: Salt Charm's power move reaches 10
-			g.kill_monster(m, false)
+			g.mobs.kill_monster(m, false)
 	g.clear_thralls()
 	g.abilities.clear()
 	g.player = AT
@@ -298,7 +298,7 @@ func _process(delta: float) -> bool:
 		check_spin()
 	for m: Dictionary in g.monsters:
 		if m["alive"] and g.cheb(m["pos"] - AT) < 12:
-			g.kill_monster(m, false)
+			g.mobs.kill_monster(m, false)
 	g.abilities.clear()
 	g.clear_thralls()
 	if phase == 0:
@@ -310,7 +310,7 @@ func _process(delta: float) -> bool:
 	# T182 3.7: Marsh Rot's cloud goes with a map that takes its foe away
 	g.load_map("warrens", "S")
 	var rotten: Dictionary = g.spawn_monster("fox", g.player + Vector2i(2, 0))
-	g.add_dot(rotten, "rot", 10.0, 4.0)
+	g.mobs.add_dot(rotten, "rot", 10.0, 4.0)
 	g.fx.tick(0.02)
 	var clouds: Array = g.fx.rot_fx.values()
 	check(clouds.size() == 1, "Marsh Rot's cloud is up (%d)" % clouds.size())

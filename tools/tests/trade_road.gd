@@ -62,7 +62,7 @@ func begin(clock: float, at: Vector2i, hour_of_day := 0.65) -> void:
 func step(dt := DT) -> void:
 	g.world.clock += dt
 	g.daynight.advance(dt)
-	g.update_npcs(dt)
+	g.folk.update_npcs(dt)
 
 
 func of(kind: String) -> Array:
@@ -288,7 +288,7 @@ func gives_way() -> void:
 		hit = hit or p["pos"] == g.player
 		if not talked and g.cheb(p["pos"] - g.player) <= 2:
 			talked = true
-			check(is_same(g.chat_npc_at(g.grid_to_screen(p["draw"]) + Vector2(0, -45)), p) or is_same(g.chat_npc_at(g.grid_to_screen(p["draw"]) + Vector2(0, -45)), c), "a tap picks a trader")
+			check(is_same(g.folk.npc_at(g.grid_to_screen(p["draw"]) + Vector2(0, -45)), p) or is_same(g.folk.npc_at(g.grid_to_screen(p["draw"]) + Vector2(0, -45)), c), "a tap picks a trader")
 			var said: int = g.chat_ui.said
 			g.chat_with = p
 			step()

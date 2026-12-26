@@ -96,7 +96,7 @@ here, not to CLAUDE.md.
   3 tiles), Deep Cut's `bleed` (`fx_drop` darkened), `thorns` (from `main.gd`'s bite), Leaping Flame and Salt Shards'
   `leap` (a smaller fireball or the charm's crystal hopping from the target to each further foe, then its impact),
   `backdraft` (a skid, dust and a gust of flame where each foe stood), `creep` (Marsh Rot's wisps crawling from the dead
-  foe to each it passes to; `main.creep` calls it). `tools/tests/fx.gd` casts each (`FX_ONLY=Sunder,Cinder Step` shoots
+  foe to each it passes to; `mobs.creep` calls it). `tools/tests/fx.gd` casts each (`FX_ONLY=Sunder,Cinder Step` shoots
   only the cases whose label starts so).
 
 - T127, the statuses' effects (`render_fx.py` `STATUS`; `fx.gd` `tick_statuses` from `tick`): `status_of(m)` reads

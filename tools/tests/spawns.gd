@@ -77,7 +77,7 @@ func _process(delta: float) -> bool:
 		check(ms.size() == 8 and inside.size() == 8, "a list of 8 puts 8 within r: %d, %d inside" % [ms.size(), inside.size()])
 		victim = ms[0]
 		old_home = victim["home"]
-		g.kill_monster(victim, false)
+		g.mobs.kill_monster(victim, false)
 		check(not victim["alive"] and absf(float(victim["respawn_t"]) - 2.0) < 0.01, "a kill waits the list's respawn time")
 		step = 2
 		t = 0.0

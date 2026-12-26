@@ -7,7 +7,7 @@ extends RefCounted
 # invisible) and every foe within TAUNT_RANGE turns on him. With five sailors up and Grasping Deep, hands grab
 # from the floor at every foe within 3 tiles of a sailor each second: small damage and half speed.
 # Monsters can hurt the crew: a taunted one goes for the Captain, and one with a crew member beside it and the
-# hero out of reach bites that one (main.update_monsters reads aim_for, resolve_tell calls bite). The Captain
+# hero out of reach bites that one (monsters.gd update_monsters reads aim_for, resolve_tell calls bite). The Captain
 # falling ends the binding: his crew sinks with him. Bone Link and stacking debuffs are the next round.
 # T139b (owner, 2026-12-14): the ring has two states. He is down: a press raises him beside the hero. He is
 # up: a press (no mana, its own `pool_cd`, data/skills.gd) sinks him where he trails and raises him beside the
@@ -16,6 +16,7 @@ extends RefCounted
 # crew holds the fight he leaves. He and his crew follow through a stair or a portal (main.load_map: `keep`, then `follow`).
 
 const Data := preload("res://data/talents.gd")
+const NpcTypes := preload("res://data/npc_types.gd")
 const SkillData := preload("res://data/skills.gd")   # T121: the Captain's row
 const TurnedShader := preload("res://turned.gdshader")   # T130
 const LEAP_RANGE := 6      # T156: sailors within this many tiles of the foe leap (T148: 3)
@@ -261,7 +262,7 @@ func rest(n: Dictionary) -> float:
 	if arms.is_empty():
 		return BEAT - frames(n) / game.ATTACK_FPS
 	var swing: float = 16.0 / game.ATTACK_FPS
-	return (swing + game.SENTRY_COOLDOWN) * float(arms["attack"]) - swing / float(arms["swing"])
+	return (swing + game.folk.SENTRY_COOLDOWN) * float(arms["attack"]) - swing / float(arms["swing"])
 
 
 func spawn(kind: String, at: Vector2i, life: float, hp: float, mult: float, empowered: bool) -> Dictionary:
@@ -297,7 +298,7 @@ func clear() -> void:
 	for n: Dictionary in game.npcs.filter(func(x): return x["kind"] in KINDS):
 		if n["kind"] == "turned":
 			game.fx.sink(n)   # T130: they all crumble
-		game.remove_npc(n)
+		game.folk.remove_npc(n)
 	list.clear()
 	rising.clear()
 	pool_t = 0.0
@@ -337,7 +338,7 @@ func follow(kept: Array) -> void:
 		clear()
 
 
-# Called by main.update_npcs every frame.
+# Called by npcs.gd update_npcs every frame.
 func tick(delta: float) -> void:
 	pool_t = maxf(0.0, pool_t - delta)
 	pool_cd = maxf(0.0, pool_cd - delta)
@@ -396,7 +397,7 @@ func tick(delta: float) -> void:
 						game.fx.hands(m)
 					m["slow_t"] = float(gd["slow_time"])
 					var r: Array = game.hero_roll(float(gd["mult"]))
-					game.hurt_monster(m, r[0], false, Color(0.78, 0.82, 0.74))
+					game.mobs.hurt_monster(m, r[0], false, Color(0.78, 0.82, 0.74))
 	else:
 		hands_t = 0.0
 
@@ -440,7 +441,7 @@ func hurt(n: Dictionary, dmg: int, from = null) -> void:
 	if n["kind"] == "captain":
 		clear()
 	else:
-		game.remove_npc(n)
+		game.folk.remove_npc(n)
 		refresh()
 
 
@@ -451,9 +452,9 @@ func struck(n: Dictionary, from: Vector2) -> void:
 	if n.has("give") or n.get("flinch", false) or n.has("leap_t"):
 		return
 	var d: Vector2 = game.grid_to_screen(n["draw"]) - game.grid_to_screen(from)
-	game.push(n, (d.normalized() if d.length() > 1.0 else Vector2(1, 0)) * (CAPTAIN_GIVE if n["kind"] == "captain" else 1.0))
+	game.mobs.push(n, (d.normalized() if d.length() > 1.0 else Vector2(1, 0)) * (CAPTAIN_GIVE if n["kind"] == "captain" else 1.0))
 	var stands: bool = not n["busy"] and (n["draw"] as Vector2).distance_to(Vector2(n["pos"])) < 0.05
-	if stands and float(n.get("steady_t", 0.0)) <= 0.0 and game.faces(n, from) and game.sprite_meta(n["set"], hit_clip(n), n["face"]) != null:
+	if stands and float(n.get("steady_t", 0.0)) <= 0.0 and game.mobs.faces(n, from) and game.sprite_meta(n["set"], hit_clip(n), n["face"]) != null:
 		n["flinch"] = true
 		n["give_soft"] = true
 		n["steady_t"] = FLINCH_EVERY
@@ -562,7 +563,7 @@ func _land(n: Dictionary) -> void:
 		_launch(n, best)
 
 
-# T130 Press Gang: a crew member's blow (main.update_npcs) killed `m`. Unless it is an elite, a boss or a dummy, or
+# T130 Press Gang: a crew member's blow (npcs.gd update_npcs) killed `m`. Unless it is an elite, a boss or a dummy, or
 # fell past the leash, it rises as a turned one `rise_after` s later. Its loot, XP and respawn ran at this death.
 func on_kill(m: Dictionary) -> void:
 	if not game.talents.press_gang() or m["alive"] or m["boss"] or m["elite"] or m["dummy"]:
@@ -622,7 +623,7 @@ func _rise(m: Dictionary) -> void:
 	if drained == null:
 		drained = ShaderMaterial.new()
 		drained.shader = TurnedShader
-		drained.set_shader_parameter("tint", game.TURNED_TINT)
+		drained.set_shader_parameter("tint", NpcTypes.TURNED_TINT)
 	spr.modulate = Color.WHITE      # the shader tints
 	spr.set_meta("rest_mat", drained)
 	n["shot_t"] = 0.9
@@ -633,7 +634,7 @@ func _rise(m: Dictionary) -> void:
 
 func _crumble(n: Dictionary) -> void:
 	game.fx.sink(n)
-	game.remove_npc(n)
+	game.folk.remove_npc(n)
 	refresh()
 
 

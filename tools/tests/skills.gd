@@ -61,7 +61,7 @@ func fox(off: Vector2i) -> Dictionary:
 func clear_foxes() -> void:
 	for m: Dictionary in g.monsters:
 		if m["type"] == "fox" and m["alive"]:
-			g.kill_monster(m, false)
+			g.mobs.kill_monster(m, false)
 
 
 func class_as(cid: String, level: int) -> void:
@@ -248,7 +248,7 @@ func _passives() -> void:
 	sk.teach(["spoils_of_war"])
 	f = fox(Vector2i(1, 0))
 	g.hero_hp = 50
-	g.kill_monster(f)
+	g.mobs.kill_monster(f)
 	check(g.hero_hp == 50 + roundi(g.max_hp() * 0.04), "Spoils of War: 50 -> %d" % g.hero_hp)
 	# Flame Script: +10% crit with spells
 	class_as("ashcaller", 8)
@@ -303,7 +303,7 @@ func _passives() -> void:
 	g.hero_hp = 50
 	g.hero_mp = 0
 	f["dots"] = [{"kind": "rot", "dps": 1.0, "t": 2.0, "acc": 0.0}]
-	g.kill_monster(f)
+	g.mobs.kill_monster(f)
 	check(g.hero_hp == 50 + roundi(g.max_hp() * 0.03) and g.hero_mp == 3, "Tithe of the Dead: HP 50 -> %d, mana %d" % [g.hero_hp, g.hero_mp])
 	# Brine Blood: a potion heals 25 x 1.2
 	sk.teach(["brine_blood"])
@@ -352,12 +352,12 @@ func _t181() -> void:
 	var last := 0.0
 	for i in 130:
 		var hp: int = f["hp"]
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 		if int(f["hp"]) < hp:
 			last = (i + 1) * 0.1
 	check(last > 9.0 and last <= 10.1, "Lingering Salt: the mark's salt runs 10 s (last bite %.1f)" % last)
 	var hp0: int = f["hp"]
-	g.hurt_monster(f, 100, false)
+	g.mobs.hurt_monster(f, 100, false)
 	check(hp0 - int(f["hp"]) == 100, "and the mark's +20%% ends at 8 s (100 dealt %d)" % (hp0 - int(f["hp"])))
 	g.god_mode = false
 	g.attack_target = null

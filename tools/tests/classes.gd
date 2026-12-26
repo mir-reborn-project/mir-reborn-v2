@@ -70,7 +70,7 @@ func _process(delta: float) -> bool:
 	check(g.hero_mp == 24, "Shoulder Rush cost 6 mana (mp %d)" % g.hero_mp)
 	var before: Vector2i = fox["pos"]
 	for i in 30:
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 	check(fox["pos"] == before or float(fox["stun_t"]) <= 0.0, "a stunned fox does not move")
 	# Too far: refused, nothing spent
 	g.abilities.clear()
@@ -122,7 +122,7 @@ func _process(delta: float) -> bool:
 	var biter: Dictionary = near[0]
 	biter["pos"] = g.player + Vector2i(1, 0)
 	biter["hp"] = 1000
-	g.monster_bite(biter)
+	g.mobs.monster_bite(biter)
 	check(biter["hp"] < 1000, "Burning Ward burned the biter (hp %d)" % biter["hp"])
 	# mana runs dry: the hit lands in full beyond what mana can pay
 	g.hero_mp = 0
@@ -186,21 +186,21 @@ func _process(delta: float) -> bool:
 	inv.equipped["weapon"] = ""
 	g.refresh_hero_look()
 	var hit: int = ch0 - cf["hp"]
-	check(g.has_dot(cf, "rot") and float(cf["dots"][0]["t"]) > 3.9, "the foe rots")
+	check(g.mobs.has_dot(cf, "rot") and float(cf["dots"][0]["t"]) > 3.9, "the foe rots")
 	var total: float = float(cf["dots"][0]["dps"]) * 4.0
 	check(absf(total - hit * 0.25) < 1.0, "rot total %.1f is 25%% of the hit %d" % [total, hit])
 	var r0: int = cf["hp"]
 	cf["engaged"] = true
 	for i in 50:
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 	var rotted: int = r0 - cf["hp"]
-	check(absi(rotted - roundi(total)) <= 1 and not g.has_dot(cf), "rot ticked to its total (%d of %.1f)" % [rotted, total])
+	check(absi(rotted - roundi(total)) <= 1 and not g.mobs.has_dot(cf), "rot ticked to its total (%d of %.1f)" % [rotted, total])
 	# a rot kill is the hero's
 	cf["hp"] = 3
 	cf["dots"] = [{"kind": "rot", "dps": 5.0, "t": 2.0, "acc": 0.0}]
 	var xp0: int = inv.xp
 	for i in 20:
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 	check(not cf["alive"] and inv.xp > xp0, "a rot kill gave XP")
 	# Brine Mend heals 25% over 5 s (T123)
 	g.hero_dead = false   # the engaged foxes may have bitten while the rot ticked
@@ -244,13 +244,13 @@ func _process(delta: float) -> bool:
 	check(cap != null and g.cheb(cap["pos"] - g.player) >= 1 and g.cheb(cap["pos"] - g.player) <= 3, "his water opens clear of the caster (dist %d)" % g.cheb(cap["pos"] - g.player))
 	check(is_equal_approx(g.talents.thrall_mult(), 0.55), "crew damage 50%% +10%% = %.2f" % g.talents.thrall_mult())
 	for i in 240:
-		g.update_npcs(0.1)
+		g.folk.update_npcs(0.1)
 	check(g.crew.sailors().size() == 5, "five sailors rise in 24 s (%d)" % g.crew.sailors().size())
 	check(g.cheb(cap["pos"] - g.player) <= 3, "the Captain keeps by the hero (dist %d)" % g.cheb(cap["pos"] - g.player))
 	g.crew.hurt(g.crew.sailors()[0], 100000)
 	check(g.crew.sailors().size() == 4, "a sailor falls")
 	for i in 45:
-		g.update_npcs(0.1)
+		g.folk.update_npcs(0.1)
 	check(g.crew.sailors().size() == 5, "a new one rises in his place (%d)" % g.crew.sailors().size())
 	# the taunt: a fox near the Captain (the hero out of its reach) turns on him and bites him
 	var fx: Dictionary = {}
@@ -262,12 +262,12 @@ func _process(delta: float) -> bool:
 	check(not fx.is_empty(), "spawned a fox beside the Captain")
 	fx["hp"] = 100000
 	g.crew.taunt_t = 0.0
-	g.update_npcs(0.05)
+	g.folk.update_npcs(0.05)
 	check(float(fx.get("taunt_t", 0.0)) > 0.0 and is_same(g.crew.aim_for(fx), cap), "the Captain's roar turns the fox on him")
 	var cap_hp0: int = cap["hp"]
 	var hero0: int = g.hero_hp
 	fx["aim"] = g.crew.aim_for(fx)
-	g.resolve_tell(fx)
+	g.mobs.resolve_tell(fx)
 	check(int(cap["hp"]) < cap_hp0 and g.hero_hp == hero0, "the fox bites the Captain, not the hero (%d -> %d)" % [cap_hp0, int(cap["hp"])])
 	# Grasping Deep: with five up, hands slow and hurt a foe near a sailor
 	tal.ranks["grasping_deep"] = 1
@@ -277,13 +277,13 @@ func _process(delta: float) -> bool:
 		by_sailor = by_sailor or g.cheb(sl["pos"] - fx["pos"]) <= 3
 	var fhp: int = fx["hp"]
 	g.crew.hands_t = 0.0
-	g.update_npcs(0.05)
+	g.folk.update_npcs(0.05)
 	check(not by_sailor or (float(fx.get("slow_t", 0.0)) > 0.0 and int(fx["hp"]) < fhp), "Grasping Deep: the hands slow and hurt the fox")
 	# the crew kills a weak fox and the hero gets the XP
 	fx["hp"] = 5
 	var xp1: int = inv.xp
 	for i in 60:
-		g.update_npcs(0.1)
+		g.folk.update_npcs(0.1)
 	check(not fx["alive"] and inv.xp > xp1, "the crew killed the fox and the hero got the XP")
 	g.crew.hurt(cap, 100000)
 	check(g.crew.list.is_empty() and g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the Captain falls and his crew sinks with him")
@@ -291,8 +291,8 @@ func _process(delta: float) -> bool:
 	g.abilities.clear()
 	tal.ranks.erase("long_binding")
 	g.use_ability("bind_drowned")
-	g.update_npcs(41.0)
-	g.update_npcs(0.1)
+	g.folk.update_npcs(41.0)
+	g.folk.update_npcs(0.1)
 	check(g.npcs.filter(func(n): return n["kind"] in ["captain", "sailor"]).is_empty(), "the crew sinks after its time")
 	g.hero_mp = 30
 	g.abilities.clear()
@@ -360,7 +360,7 @@ func _process(delta: float) -> bool:
 	var sh: int = tgts[2]["hp"]
 	for i in 40:
 		tgts[2]["pos"] = spot   # a foe standing on it
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 	check(tgts[2]["hp"] < sh and g.smoulders.is_empty(), "the smoulder burned a foe for its 3 s then went out")
 	inv.hero_class = "saltbinder"
 	g.skills.teach(["bitter_mark"])
@@ -373,17 +373,17 @@ func _process(delta: float) -> bool:
 	check(g.cheb(foe["pos"] - spot) <= 6 and g.use_ability("bitter_mark"), "Bitter Mark used on a foe within 6")
 	check(float(foe["mark_t"]) > 7.0, "the mark lasts ~8 s")
 	var before_hp: int = foe["hp"]
-	g.hurt_monster(foe, 100, false)
+	g.mobs.hurt_monster(foe, 100, false)
 	check(before_hp - int(foe["hp"]) == 120, "a marked foe takes 20%% more (took %d)" % (before_hp - int(foe["hp"])))
 	g.crew.call_captain(false)
 	before_hp = foe["hp"]
 	if not g.crew.list.is_empty():
 		g.crew.list[0]["pos"] = foe["pos"]
-	g.hurt_monster(foe, 50, false)   # the crew's blows go through hurt_monster too
+	g.mobs.hurt_monster(foe, 50, false)   # the crew's blows go through hurt_monster too
 	check(before_hp - int(foe["hp"]) == 60, "a crew-size blow is raised too")
 	before_hp = foe["hp"]
 	for i in 20:
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 	check(foe["hp"] < before_hp and float(foe["mark_t"]) > 5.0, "the salt eats the marked foe")
 	g.god_mode = false
 	g.clear_thralls()
@@ -477,7 +477,7 @@ func _t182() -> void:
 	cap["pos"] = far
 	cap["draw"] = Vector2(far)
 	for i in 10:
-		g.update_npcs(0.1)
+		g.folk.update_npcs(0.1)
 	check(g.cheb(cap["pos"] - g.player) <= 4 and float(cap["life"]) < 39.5,
 		"T182 2.11: 30 tiles off he arrives and his time runs (dist %d, life %.1f)" % [g.cheb(cap["pos"] - g.player), float(cap["life"])])
 	# 2.12: a Reset takes Long Binding's endless time back
@@ -609,8 +609,8 @@ func _t123(spot: Vector2i) -> void:
 	var by := live.filter(func(m): return not is_same(m, dying) and g.cheb(m["pos"] - dying["pos"]) <= 2)
 	dying["dots"] = [{"kind": "rot", "dps": 2.0, "t": 3.0, "acc": 0.0}]
 	dying["hp"] = 1
-	g.kill_monster(dying)
-	var caught := live.filter(func(m): return m["alive"] and g.has_dot(m, "rot"))
+	g.mobs.kill_monster(dying)
+	var caught := live.filter(func(m): return m["alive"] and g.mobs.has_dot(m, "rot"))
 	check(not by.is_empty() and caught.size() == mini(2, by.size()), "Creeping Blight: the rot creeps on to %d of %d near" % [caught.size(), by.size()])
 	# Blood Tithe: 10% of the damage to the marked foe heals the hero
 	tal.ranks = {"deep_brine": 1, "salt_circle": 1, "bitterness": 1, "blood_tithe": 1}
@@ -618,8 +618,8 @@ func _t123(spot: Vector2i) -> void:
 	marked["mark_t"] = 5.0
 	marked["mark_more"] = 0.25
 	g.hero_hp = 20
-	g.tithe_acc = 0.0
-	g.hurt_monster(marked, 100, false)
+	g.mobs.tithe_acc = 0.0
+	g.mobs.hurt_monster(marked, 100, false)
 	check(g.hero_hp >= 32, "Blood Tithe: 125 to the marked foe heals 12 (hp %d)" % g.hero_hp)
 	marked["mark_t"] = 0.0
 	for m: Dictionary in foes:
@@ -719,7 +719,7 @@ func _t139(spot: Vector2i) -> void:
 	now.sort()
 	check(now == hps and round_him, "the sailors that stood rise round him, their HP kept (%s, %s)" % [now, hps])
 	check(g.crew.pool_t > 2.9 and g.crew.pool_tile == old, "his old tile open as a pool")
-	g.update_npcs(0.05)
+	g.folk.update_npcs(0.05)
 	check(float(foe["taunt_t"]) > 0.0 and is_same(g.crew.aim_for(foe), cap), "he roars as he rises: the fox within 3 turns on him")
 	var cap_at: Vector2i = cap["pos"]
 	check(g.use_ability("bind_drowned") and g.player == old, "a second press within 3 s: the hero on the old tile")
@@ -727,7 +727,7 @@ func _t139(spot: Vector2i) -> void:
 	check(g.hero_mp == 80, "the jump is free")
 	check(not g.use_ability("bind_drowned"), "a third press does nothing")
 	for i in 101:
-		g.update_npcs(0.1)
+		g.folk.update_npcs(0.1)
 	var nearest := free_dist(g.player)    # 2 when his crew and the fox have filled all eight tiles round the hero
 	check(g.use_ability("bind_drowned") and g.crew.pool_cd > 9.0 and g.cheb(cap["pos"] - g.player) == nearest, "after 10 s a press moves him again")
 	g.crew.pool_cd = 0.0
@@ -738,23 +738,23 @@ func _t139(spot: Vector2i) -> void:
 	cap["draw"] = Vector2(away)
 	nearest = free_dist(g.player)
 	check(g.use_ability("bind_drowned") and g.cheb(cap["pos"] - g.player) == nearest and g.crew.pool_t == 0.0, "13 tiles away: he comes, no pool opens")
-	g.kill_monster(foe, false)
+	g.mobs.kill_monster(foe, false)
 	# Long Binding: no end
 	g.clear_thralls()
 	g.abilities.clear()
 	g.hero_mp = 100
 	tal.ranks = {"long_binding": 1}
 	g.use_ability("bind_drowned")
-	g.update_npcs(120.0)
-	g.update_npcs(0.1)
+	g.folk.update_npcs(120.0)
+	g.folk.update_npcs(0.1)
 	check(g.crew.captain() != null, "with Long Binding he still stands after 120 s")
 	g.clear_thralls()
 	g.abilities.clear()
 	g.hero_mp = 100
 	tal.ranks = {}
 	g.use_ability("bind_drowned")
-	g.update_npcs(40.1)
-	g.update_npcs(0.1)
+	g.folk.update_npcs(40.1)
+	g.folk.update_npcs(0.1)
 	check(crew_up().is_empty(), "without it he is gone after 40 s")
 	g.clear_thralls()
 	g.god_mode = false
@@ -824,7 +824,7 @@ func _t148(_spot: Vector2i) -> void:
 	var mspr: Sprite2D = mid["spr"]
 	var second := false
 	for _i in 40:
-		g.update_npcs(0.05)
+		g.folk.update_npcs(0.05)
 		peak = maxf(peak, float(mid.get("lift", 0.0)))
 		clip = clip or (mid.has("leap_t") and mid["anim"] == "Leap")
 		var sh_y: float = g.shadow_xform(mspr).origin.y - g.GROUND_DROP
@@ -889,7 +889,7 @@ func _t130() -> void:
 			continue
 		if m["elite"]:
 			m["elite_chance"] = 0.0
-			g.roll_elite(m)
+			g.mobs.roll_elite(m)
 		if g.cheb(m["home"] - gate) <= 10:
 			room.append(m)
 		elif g.cheb(m["home"] - gate) > 16:
@@ -908,8 +908,8 @@ func _t130() -> void:
 	var t_now := 0.0
 	var dt := 0.05
 	while t_now < 39.5 and g.crew.captain() != null:
-		g.update_monsters(dt)
-		g.update_npcs(dt)
+		g.mobs.update_monsters(dt)
+		g.folk.update_npcs(dt)
 		t_now += dt
 		var cap = g.crew.captain()
 		for n: Dictionary in g.crew.turned():
@@ -928,12 +928,12 @@ func _t130() -> void:
 	check(far.all(func(m): return m["alive"] and m["hp"] == m["maxhp"]), "T130: nothing 16 tiles off is touched")
 	var timers := true
 	for m: Dictionary in room:
-		if died.has(m["home"]) and g.respawn_secs(m) >= 0.0:
-			timers = timers and absf(float(m["respawn_t"]) - (g.respawn_secs(m) - (t_now - float(died[m["home"]])))) < 0.2
+		if died.has(m["home"]) and g.mobs.respawn_secs(m) >= 0.0:
+			timers = timers and absf(float(m["respawn_t"]) - (g.mobs.respawn_secs(m) - (t_now - float(died[m["home"]])))) < 0.2
 	check(timers, "T130: the respawn timers run from the first deaths")
 	g.crew.hurt(g.crew.captain(), 1000000) if g.crew.captain() != null else null
 	for i in 40:
-		g.update_npcs(dt)
+		g.folk.update_npcs(dt)
 	check(g.npcs.filter(func(n): return n["kind"] == "turned").is_empty() and g.crew.rising.is_empty(), "T130: none stand once he sinks")
 	g.talents.ranks = {}
 	g.clear_thralls()
@@ -1052,7 +1052,7 @@ func _t152_tick(delta: float) -> void:
 		return
 	check(g.player == p152["tap"], "T152 run %d: a tap afterwards walks him as usual (at %s)" % [p152["run"], g.player])
 	if p152.has("foe"):
-		g.kill_monster(p152["foe"], false)
+		g.mobs.kill_monster(p152["foe"], false)
 	if int(p152["run"]) == 0:
 		_t152_start(1)
 		return

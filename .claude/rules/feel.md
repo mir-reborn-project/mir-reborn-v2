@@ -8,6 +8,7 @@ paths:
   - "tools/tests/blow.gd"
   - "tools/tests/screen_shots.gd"
   - "feedback.gd"
+  - "monsters.gd"
   - "tools/swing.py"
   - "tools/flinch.py"
   - "tools/windup.py"
@@ -113,7 +114,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 - What T199's drafts taught: his body and his feet are one picture, so what the game pushes, slides: a push belongs in the clip or on a man off his feet; a lean toward the camera is a crouch; a way home that is the way out played backwards has no catch in it.
 - What its drafts taught: a crouch that is too deep makes him smaller, not struck; the arm with the blade must stay low or he seems to parry; the back foot must be lifted and set down, or he slides; seen from the front the free arm
   must not swing out (`recoil.facing`) or he waves.
-- **The warning glows** (T196; owner, 2026-12-26: "add softening the red warning"): it was one flat red in one frame. Now `main.show_tell` lays a warm glow over the foe's own colour every frame of
+- **The warning glows** (T196; owner, 2026-12-26: "add softening the red warning"): it was one flat red in one frame. Now `mobs.show_tell` lays a warm glow over the foe's own colour every frame of
   the wind-up: 0.3 of it at once (`GLOW_START`; without that a rat's took 0.2 s to be seen), rising to its height at the blow, the 8% of growth easing in with it. `TELL` has two strengths: `faint` for a
   `"keyed"` foe, `strong` for the rest (since T197 only the greatsword). A blow's flash goes back to the glow (`feedback.gd`, the sprite's meta `glow`). An enraged boss keeps more of its own colour (`ENRAGED`)
   and glows gold, not red: on a red beast more red says nothing and is flat. It is `modulate` only; the times are as they were.
@@ -143,10 +144,10 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 
 **The screen**
 - FIXED by T196: the picture was locked to 16:9 (black bars on a fifth of a 20:9 phone; how it is laid out now: `ui.md`), the boss's name and bar lay over his own, a foe about to strike was a flat red shape.
-- **The hero in the boss fights**: 3% of him showed beside Vael, 21% beside Old Ember. A boss before him wears the see-through window (T196, `main.see_past_boss`, `SEE_BOSS`), cut to a man's shape: 59% and 70% now
+- **The hero in the boss fights**: 3% of him showed beside Vael, 21% beside Old Ember. A boss before him wears the see-through window (T196, `painter.see_past_boss`, `SEE_BOSS`), cut to a man's shape: 59% and 70% now
   (the share moves with his swing). A wide faint one made a ghost of him and a ring of Vael; nearly clear, with a tight edge, the boss stays whole round it. The Lookout, twice: Old Ember's room 4, then 5; Vael's 3, then 4,
   REVISE: he is there to be seen, but dark on a dark floor.
-- **The pale rim** (owner, 2026-12-26: "add the pale rim on the hero"; `main.show_rim`, `rim.gdshader`): while a boss covers him a copy of his picture sorts just in front of the boss and draws only light along his edges, so his
+- **The pale rim** (owner, 2026-12-26: "add the pale rim on the hero"; `painter.show_rim`, `rim.gdshader`): while a boss covers him a copy of his picture sorts just in front of the boss and draws only light along his edges, so his
   whole outline is seen, also over solid fur. An even line reads as a cartoon's: it falls from above, feathers in over 3 px and keeps some of his colours. "Find the hero" passes in both rooms (16 and 17; 15 and 14 without). The Lookout,
   twice: Old Ember's room 5 (found at a glance, light on his head and shoulders), Vael's 4 ("a drawn outline"), REVISE; what it asks for next is more of his own colour inside the rim, and no yellow tile line while he is covered.
 - The Lookout on the wide picture, 11 screens: 5, REVISE (the square by day and the bridge 7; the crypts 3). The HUD's corners and the boss's bar are well placed. Left: names of townsfolk run under BAG, TALENTS and the

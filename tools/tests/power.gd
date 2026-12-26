@@ -23,7 +23,7 @@ func check(ok: bool, what: String) -> void:
 func kill_one() -> void:
 	var m: Dictionary = g.monsters[0]
 	m["alive"] = true
-	g.kill_monster(m)
+	g.mobs.kill_monster(m)
 func cast_dmg(id := "cleave") -> int:
 	# an ability on a fresh monster next to the hero; returns the damage dealt
 	var m: Dictionary = g.monsters[1]
@@ -251,7 +251,7 @@ func wrong_colour(p: String) -> int:   # trail parts not in their colours
 func trail_checks() -> void:
 	g.load_map("warrens", "S")   # no townsfolk to walk round
 	for m: Dictionary in g.monsters.duplicate():
-		g.kill_monster(m, false)
+		g.mobs.kill_monster(m, false)
 	await frames(1.0)
 	for c: Array in [["sellsword", "cleave", "fury"], ["ashcaller", "firebolt", "cinders"], ["saltbinder", "salt_charm", "tithe"]]:
 		g.inv.hero_class = c[0]
@@ -294,7 +294,7 @@ func trail_checks() -> void:
 		g.abilities.cd.clear()
 		g.hero_mp = 100
 		check(g.use_ability(c[1]) and g.abilities.power == 0, "%s: the power move cast" % c[0])
-		g.kill_monster(foe_, false)
+		g.mobs.kill_monster(foe_, false)
 		laid = g.fx.trail_laid
 		await frames(0.8)
 		n = await walk(-on, 4, g.abilities.power)
@@ -374,7 +374,7 @@ func charm_checks() -> void:
 	c = charm_cast(foes, 5)
 	check(c[1] == [1, 1, 1, 0, 1] and int(c[0][4]) >= lo, "with Salt Shards each foe within 10 struck once, at the full charm (%s, %s)" % [c[1], c[0]])
 	for m: Dictionary in foes:
-		g.kill_monster(m, false)
+		g.mobs.kill_monster(m, false)
 	for a: Array in away:
 		a[0]["pos"] = a[1]
 	g.talents.ranks.clear()

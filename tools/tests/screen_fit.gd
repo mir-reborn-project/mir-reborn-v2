@@ -201,9 +201,9 @@ func window() -> void:
 	stand.call(home + Vector2i(-1, -1))      # up-screen of her: she is in front of him
 	await wait(20)
 	var spr: Sprite2D = vael["spr"]
-	check(spr.material == g.boss_mat and g.boss_mat != null and absf(float(g.boss_mat.get_shader_parameter("min_alpha")) - float(g.SEE_BOSS["min_alpha"])) < 0.01, "a boss in front of the hero wears the window")
+	check(spr.material == g.painter.boss_mat and g.painter.boss_mat != null and absf(float(g.painter.boss_mat.get_shader_parameter("min_alpha")) - float(g.painter.SEE_BOSS["min_alpha"])) < 0.01, "a boss in front of the hero wears the window")
 	check(g.hud.boss_box.visible == vael["engaged"], "(her bar shows when she fights)")
-	var rim: Sprite2D = g.hero_rim
+	var rim: Sprite2D = g.painter.hero_rim
 	check(rim != null and rim.visible and absf(float(rim.material.get_shader_parameter("much")) - 1.0) < 0.01, "and he has the pale rim")
 	if rim != null:
 		var h: Sprite2D = g.hero
@@ -215,7 +215,7 @@ func window() -> void:
 	check(spr.material == null and not rim.visible, "and takes it off when he stands before her, and the rim goes")
 	stand.call(home + Vector2i(-1, -1))
 	await wait(20)
-	check(spr.material == g.boss_mat and rim.visible, "and wears it again")
+	check(spr.material == g.painter.boss_mat and rim.visible, "and wears it again")
 	g.hero_dead = true
 	await wait(2)
 	check(not rim.visible, "no rim on a fallen hero")

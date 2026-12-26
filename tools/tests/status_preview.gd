@@ -48,7 +48,7 @@ func place(row: String) -> void:
 	if made.is_empty():   # the three foes stay for every row (killing Old Ember would open the way out, on screen)
 		for m: Dictionary in g.monsters:
 			if m["alive"] and g.cheb(m["pos"] - AT) < 12:
-				g.kill_monster(m, false)
+				g.mobs.kill_monster(m, false)
 		g.player = AT + Vector2i(1, 1)
 		g.draw_grid = Vector2(g.player)
 		g.facing = "000"
@@ -72,7 +72,7 @@ func place(row: String) -> void:
 				for k in 3:
 					g.stones.poison(m, 12.0)
 			"scorch", "bleed":
-				g.add_dot(m, row, 12.0, 60.0)
+				g.mobs.add_dot(m, row, 12.0, 60.0)
 			"chill":
 				m["chill"] = 0.4
 				m["chill_t"] = 60.0

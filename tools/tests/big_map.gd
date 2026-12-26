@@ -147,7 +147,7 @@ func kill_and_jump() -> void:
 	if victim == null:
 		return
 	g.god_mode = true
-	g.kill_monster(victim, false)
+	g.mobs.kill_monster(victim, false)
 	victim_r = victim["respawn_t"]
 	jump_t = t
 	print("killed a %s at %s (respawns in %.1fs), jumping to %s" % [victim["type"], victim["home"], victim_r, g.player + AWAY])

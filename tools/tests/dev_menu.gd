@@ -64,13 +64,13 @@ func _process(delta: float) -> bool:
 	check(devs.size() >= 2, "spawns are marked dev")
 	var dead: Dictionary = devs[0]
 	g.god_mode = true
-	g.kill_monster(dead)
-	var wait: float = maxf(float(d.MonsterTypes.TYPES[dead["type"]]["respawn"]), g.CORPSE_TIME) + 1.0
+	g.mobs.kill_monster(dead)
+	var wait: float = maxf(float(d.MonsterTypes.TYPES[dead["type"]]["respawn"]), g.mobs.CORPSE_TIME) + 1.0
 	for i in int(wait / 0.1):
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 	check(not g.monsters.any(func(m: Dictionary) -> bool: return is_same(m, dead)), "killed dev spawn does not come back")
 	d.clear_spawns()
-	g.update_monsters(0.0)
+	g.mobs.update_monsters(0.0)
 	var left: int = g.monsters.filter(func(m: Dictionary) -> bool: return m.get("dev", false)).size()
 	var own2: int = g.monsters.filter(func(m: Dictionary) -> bool: return not m.get("dev", false)).size()
 	check(left == 0 and own2 == own, "Clear removes dev spawns only (%d own before, %d after)" % [own, own2])

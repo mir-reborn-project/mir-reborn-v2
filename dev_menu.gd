@@ -277,7 +277,7 @@ func _build_hero() -> void:
 		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp"))
 	var bar_cell := {"i": 0}   # T130: the turned dead's bar and name colour
 	bar_cell["b"] = _cell(grid, "Turned bar: sea-green", func() -> void:
-		var cols := [["sea-green", g.TURNED_BAR], ["bone", Color(0.82, 0.8, 0.68)], ["violet", Color(0.68, 0.55, 0.85)], ["sickly yellow", Color(0.8, 0.82, 0.35)]]
+		var cols := [["sea-green", g.NpcTypes.TURNED_BAR], ["bone", Color(0.82, 0.8, 0.68)], ["violet", Color(0.68, 0.55, 0.85)], ["sickly yellow", Color(0.8, 0.82, 0.35)]]
 		bar_cell["i"] = (int(bar_cell["i"]) + 1) % cols.size()
 		g.turned_bar = cols[bar_cell["i"]][1]
 		(bar_cell["b"] as Button).text = "Turned bar: %s" % cols[bar_cell["i"]][0])

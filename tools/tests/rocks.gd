@@ -513,12 +513,12 @@ func _process(delta: float) -> bool:
 			g.player = behind
 			g.draw_grid = Vector2(behind)
 			var hid := covered(behind)
-			g.update_prop_fade()
+			g.painter.update_prop_fade()
 			var see: int = (crag["slices"] as Array).filter(func(spr: Sprite2D) -> bool: return spr in g.faded).size()
 			check(hid > LIMIT and see > 0, "a hero behind crag_f at %s (%d%% hidden) gets the window (%d slices)" % [behind, roundi(hid * 100), see])
 			g.player = keep
 			g.draw_grid = Vector2(keep)
-			g.update_prop_fade()
+			g.painter.update_prop_fade()
 		print("rocks: %d pieces, %d plateau tiles checked (%d tall)" % [rocks.size(), plateau.size(), high])
 		g.camera.zoom = Vector2(0.45, 0.45)
 		g.camera.offset = g.grid_to_screen(Vector2(VIEWS[0])) - g.grid_to_screen(Vector2(g.player))

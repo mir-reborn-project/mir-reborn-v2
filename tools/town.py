@@ -108,7 +108,7 @@ PEOPLE = [
     ((37, 52), "M", "Odric the Pedlar, at the near end of his stall"),
     ((21, 50), "Q", "Warden Hale, at the road inland's foot"),
     ((26, 62), "q", "Tolvar, by the beach, 4+ tiles from Hale and Odric"),
-    # T121: the trainers (SKILLS.md section 4; main.gd NPC_TYPES "train")
+    # T121: the trainers (SKILLS.md section 4; data/npc_types.gd "train")
     ((41, 51), "0", "Brennick, the Sellsword's trainer, in the smithy's open front"),
     ((10, 53), "9", "Wenna, the Ashcaller's trainer, at Chandler's Townhouse's door"),
     ((53, 63), ";", "Elowen, the Saltbinder's trainer, at Saltcooper's Cottage's door"),

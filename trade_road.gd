@@ -2,7 +2,7 @@ extends RefCounted
 # T129a: who walks the trade road (data/routes.gd, on a map with "trade_road"): pairs of traders between the Harbour
 # Warehouse and the rockfall pass, and two sentries of the guard yard (T129b), who walk out to the gibbet's crossroads
 # and back and kill what comes near the road. Everyone goes by one timetable on world.clock, so a pair that was half-way
-# up the valley when the hero went indoors is further on when he comes out (on_load). main.update_npcs draws them and
+# up the valley when the hero went indoors is further on when he comes out (on_load). npcs.gd update_npcs draws them and
 # fights for the sentries; tick() walks them after it. Beyond main's AI_SLEEP they walk on undrawn, through anything.
 
 const Routes := preload("res://data/routes.gd")
@@ -185,7 +185,7 @@ func set_out(n: Dictionary, ago: float) -> void:
 		face_along(n, r["way"][i] - r["way"][i - 1])
 
 
-# main.update_npcs, once everyone has been drawn: the timetable, then each walker's next step.
+# npcs.gd update_npcs, once everyone has been drawn: the timetable, then each walker's next step.
 func tick(delta: float) -> void:
 	if not on:
 		return
@@ -237,7 +237,7 @@ func walk(n: Dictionary, delta: float) -> void:
 		r["shadow"].visible = false
 		n["busy"] = false
 	r["alpha"] = move_toward(r["alpha"], 0.0 if r["ends"] and r["i"] >= way.size() - 2 else 1.0, delta / FADE)
-	n["reach"] = REACH if r["away"] else game.SENTRY_RANGE
+	n["reach"] = REACH if r["away"] else game.folk.SENTRY_RANGE
 	if n["busy"]:
 		n["gait"] = "Idle"
 		return
@@ -338,14 +338,14 @@ func arrive(n: Dictionary) -> void:
 		walkers.erase(n)
 		if is_same(game.chat_with, n):
 			game.chat_with = null
-		game.remove_npc(n)
+		game.folk.remove_npc(n)
 		return
 	n["road"]["i"] = 0
 	n["road"]["away"] = false
 	n["face"] = POST_FACES[Routes.POSTS.find(n["pos"])]
 
 
-# main.update_npcs, before it shows the frame: the clip he should be in.
+# npcs.gd update_npcs, before it shows the frame: the clip he should be in.
 func dress(n: Dictionary, a: String) -> String:
 	if a == "Idle":
 		a = n["gait"]

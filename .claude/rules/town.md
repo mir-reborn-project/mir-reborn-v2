@@ -111,7 +111,7 @@ here, not to CLAUDE.md.
 - The boat (T100c, `boat.gd`, a Control built in code like `quest_ui.gd`): a map's `"boatmen"` (`maps.gd`: `tile`, `face`,
   `to` the tile he lands you beside at the other end, `offer`; `world.gd` spawns them after the NPC pass as the `boatman` kind,
   `"ferry": true`, a recoloured townsfolk figure, no new art) are at the quay steps' last tread and the island's jetty. A tap
-  (`main.gd` `ferry_npc_at`, `ferry_with`, a branch in `decide_hero_action` like the quest-giver's) walks the hero to him;
+  (`folk.npc_at(p, "ferry")`, `ferry_with`, `call_on` like the quest-giver's) walks the hero to him;
   `boat.open` offers the trip, `boat.row()` fades (`FADE` 0.45 s, a black `veil`), `land`s the hero on the free tile nearest `to`
   and fades back: no voyage on screen. The island's rowboat is `rowboat_y` (`render_props3d.py`, the rowboat along y, char `(`), across the jetty's far end (`town.py` `OUT_BOATS` (82, 80), past the town's 80 columns, so `gen_world.py` sets it after the stamp), afloat, her side to the last planks, the island's boatman at the tip (81, 80); `boat.gd` checks its tile is sea and nothing walkable lies under its length.
 

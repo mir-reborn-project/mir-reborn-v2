@@ -115,15 +115,15 @@ func _process(delta: float) -> bool:
 		m["engaged"] = true
 		m["hp"] = int(m["maxhp"]) * 0.4
 		var n0: int = g.monsters.size()
-		g.update_boss(m, 0.01)
+		g.mobs.update_boss(m, 0.01)
 		var young: Array = g.monsters.slice(n0)
 		check(g.banner.text == "Vael calls the hollow young!" and young.size() == 3 and young.all(func(c): return c["type"] == "pup"),
 			"Vael calls three Hollow Pups: %s, %s" % [g.banner.text, young.map(func(c): return c["type"])])
 		m["hp"] = int(m["maxhp"]) * 0.2
-		g.update_boss(m, 0.01)
+		g.mobs.update_boss(m, 0.01)
 		check(g.banner.text == "Vael is enraged!", "her own name when enraged: %s" % g.banner.text)
 		m["next_cast"] = "slam"
-		g.start_cast(m)
+		g.mobs.start_cast(m)
 		check(g.banner.text == "Vael rears up — get clear!", "and when she rears up: %s" % g.banner.text)
 	print("PASS dungeon2" if fails.is_empty() else "FAIL dungeon2: %s" % [fails])
 	quit(0 if fails.is_empty() else 1)

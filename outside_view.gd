@@ -59,7 +59,7 @@ func enter(p: Dictionary) -> void:
 	game.camera.position = game.grid_to_screen(Vector2(foot.position) + Vector2(foot.size - Vector2i.ONE) * 0.5)
 	game.camera.zoom = Vector2.ONE * TAKE_ZOOM
 	game.camera.force_update_scroll()
-	game.update_lights()
+	game.painter.update_lights()
 	var headless := DisplayServer.get_name() == "headless"    # the tests: nothing is drawn, the still is blank
 	if not headless:
 		taking = true

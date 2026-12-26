@@ -57,7 +57,7 @@ func on_hit(slot: String, m: Dictionary, dmg: int, power := 1.0) -> void:
 					poison(m, dmg * a)
 			"scorch":
 				if m["alive"]:
-					game.add_dot(m, "scorch", dmg * a, float(Data.STONES["coal_garnet"]["time"]))
+					game.mobs.add_dot(m, "scorch", dmg * a, float(Data.STONES["coal_garnet"]["time"]))
 			"chill":
 				if m["alive"]:
 					chill(m, id, power)
@@ -94,7 +94,7 @@ func poison(m: Dictionary, total: float) -> void:
 	if doses.size() >= int(st["doses"]):
 		doses.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
 		m["dots"].erase(doses[0])
-	game.add_dot(m, "poison", total, float(st["time"]))
+	game.mobs.add_dot(m, "poison", total, float(st["time"]))
 
 
 func doses(m: Dictionary) -> int:
@@ -146,7 +146,7 @@ func arc(m: Dictionary, dmg: int) -> void:
 		return
 	var lift := Vector2(0, -48)
 	game.fx.shock(game.grid_to_screen(Vector2(m["pos"])) + lift, game.grid_to_screen(Vector2(best["pos"])) + lift)   # T127
-	game.hurt_monster(best, maxi(1, roundi(dmg * float(st["arc"]))), false, Color(0.72, 0.6, 1.0))
+	game.mobs.hurt_monster(best, maxi(1, roundi(dmg * float(st["arc"]))), false, Color(0.72, 0.6, 1.0))
 
 
 # Leech (Bloodstones, Den Mother's Fang): heals, all of it together at most LEECH_CAP of max HP a second.
@@ -176,7 +176,7 @@ func burst(m: Dictionary) -> void:
 	near.sort_custom(func(a, b): return game.cheb(a["pos"] - m["pos"]) < game.cheb(b["pos"] - m["pos"]))
 	game.fx.sparks(game.grid_to_screen(Vector2(m["pos"])) + Vector2(0, -30), Color(1.0, 0.5, 0.15), 16, 160.0)
 	for o: Dictionary in near.slice(0, int(st["burst"])):
-		game.hurt_monster(o, maxi(1, roundi(left * resist(o, "scorch"))), false, Color(1.0, 0.45, 0.1))
+		game.mobs.hurt_monster(o, maxi(1, roundi(left * resist(o, "scorch"))), false, Color(1.0, 0.45, 0.1))
 
 
 # The statuses' tint (a sketch until T127 renders them), on the sprite's self_modulate so feedback's flashes
@@ -207,9 +207,9 @@ func tint(m: Dictionary) -> Color:
 		c *= Color(0.7, 0.9, 1.55)
 	elif float(m.get("chill_t", 0.0)) > 0.0:
 		c *= Color(0.78, 0.9, 1.3)
-	if game.has_dot(m, "poison"):
+	if game.mobs.has_dot(m, "poison"):
 		c *= Color(0.86, 1.02, 0.62)   # T127: the whole body sickly; the sheen, its glints and the drips are rendered (fx.gd)
-	if game.has_dot(m, "scorch"):
+	if game.mobs.has_dot(m, "scorch"):
 		c *= Color(0.9, 0.55, 0.4)
 	return c
 

@@ -104,19 +104,20 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
   limit; the owner chose to make it public on 2026-12-19: never commit a key, token or password, `ci.md`).
 - Work happens on a feature branch; don't push to main. In full: `ci.md`.
 
-## Code map (main.gd is the game; data files hold content)
-- `main.gd` — everything at runtime: map glue, monsters and boss, NPCs, hero, loot, lighting, UI glue.
-  Never read it whole: `grep -n "^func " main.gd`, then the functions your card names. → `main.md`
+## Code map (main.gd holds the state; the parts beside it work on it; data files hold content)
+- `main.gd` — the game's state, the hero, his abilities, loot, UI glue and the frame. What works on that state is beside it, one
+  object each: `monsters.gd` (`game.mobs`), `npcs.gd` (`game.folk`), `painter.gd` (`game.painter`: lights, bars, loot, telegraphs),
+  `world.gd` (`game.world`), `minimap.gd`, `torch.gd`. New code goes to its subject's file, not into `main.gd`. Never read it whole: `grep -n "^func " main.gd`, then the functions your card names. → `main.md`
 - `world.gd` — the map code split out of `main.gd` (made in `_ready` as `world`, `world.game = self`):
   loading, sectors, ground, water, buildings, rocks, the minimap. Tests call `g.load_map`; other map
   functions as `g.world.<fn>`. → `world.md`
 - `data/` — content: `maps.gd` (map definitions; the comments at its top explain every key),
   `world_saltmere.gd` and `dungeons.gd` (generated rows), `spawns.gd`, `interiors.gd`, `gyms.gd` (test
-  maps), `monster_types.gd`, `items.gd`, `classes.gd`, `skills.gd`, `talents.gd`, `stones.gd`, `builds.gd`,
+  maps), `monster_types.gd`, `npc_types.gd`, `items.gd`, `classes.gd`, `skills.gd`, `talents.gd`, `stones.gd`, `builds.gd`,
   `props.gd` (generated anchors) and `sprites.gd` (generated sheet layouts).
 - The rest: `fx.gd` (effects → `fx.md`), `crew.gd`, `skills.gd`, `talents.gd`, `stones.gd`, `abilities.gd`
   (→ `skills.md`), `hud.gd`, the `*_ui.gd` panels, `start_screen.gd`, `tap_tip.gd`, `inventory.gd`
-  (→ `ui.md`), `sound.gd` (→ `main.md`), `landmarks.gd` (→ `dungeons.md`), `boat.gd` and `outside_view.gd` (→ `town.md`), `trade_road.gd` (→ `world.md`),
+  (→ `ui.md`), `sound.gd`, `savefile.gd` (→ `main.md`), `landmarks.gd` (→ `dungeons.md`), `boat.gd` and `outside_view.gd` (→ `town.md`), `trade_road.gd` (→ `world.md`),
   `elevation.gd` (heights, a test → `world.md`); shaders `*.gdshader`.
 - `tools/` — generators and the art pipeline (Godot ignores it: `tools/.gdignore`); `tools/tests/` the
   tests; `tools/session.py` a session's mechanical steps (PLAN.md).

@@ -79,7 +79,7 @@ func _begin() -> void:
 	g.clear_thralls()
 	for m: Dictionary in g.monsters:
 		if m["alive"]:
-			g.kill_monster(m, false)
+			g.mobs.kill_monster(m, false)
 	g.monsters.clear()
 	g.hero_dead = false
 	g.hero_hp = g.max_hp()

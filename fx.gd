@@ -1551,7 +1551,7 @@ func raise_up(n: Dictionary, big: bool, emp: bool) -> void:
 	var tw := body.create_tween()
 	tw.tween_interval(0.15)
 	tw.tween_method(climb, depth, 0.0, 0.9 if big else 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): body.material = body.get_meta("rest_mat", null))   # back to the plain sprite (T130: a turned one's drain)
+	tw.tween_callback(func(): body.material = body.get_meta("rest_mat") if body.has_meta("rest_mat") else null)   # back to the plain sprite (T130: a turned one's drain)
 	var water := Color(0.42, 0.52, 0.9, 0.75) if emp else Color(WATER, 0.75)
 	for k in 3:   # water running off him as he climbs, falling back into the pool
 		later(0.25 + 0.2 * k, func():
@@ -1678,7 +1678,7 @@ func tick(delta: float) -> void:
 	var here := {}    # T182: a cloud whose foe is gone (a new map, a sector put aside) goes with it
 	for m: Dictionary in game.monsters:   # Marsh Rot: green rot drifting on the foe
 		var key: int = (m["spr"] as Object).get_instance_id()
-		var on: bool = m["alive"] and game.has_dot(m, "rot")   # T123: rot is in m["dots"]
+		var on: bool = m["alive"] and game.mobs.has_dot(m, "rot")   # T123: rot is in m["dots"]
 		if on and not rot_fx.has(key):
 			var holder := Node2D.new()   # at the foe's feet + a little, so the rot sorts in front of him
 			holder.position = world(m) + Vector2(0, 6)
@@ -2255,11 +2255,11 @@ func status_of(m: Dictionary) -> Dictionary:
 	elif float(m.get("chill_t", 0.0)) > 0.0:
 		on["chill"] = clampf(0.55 + float(m.get("chill", 0.3)), 0.0, 1.0)
 	if m.has("dots"):
-		if game.has_dot(m, "poison"):
+		if game.mobs.has_dot(m, "poison"):
 			on["poison"] = clampf(0.5 + 0.1 * game.stones.doses(m), 0.0, 1.0)
-		if game.has_dot(m, "scorch"):
+		if game.mobs.has_dot(m, "scorch"):
 			on["scorch"] = 1.0
-		if game.has_dot(m, "bleed"):
+		if game.mobs.has_dot(m, "bleed"):
 			on["bleed"] = 1.0
 	return on
 

@@ -71,30 +71,30 @@ func run() -> void:
 	g.player = Vector2i(18 + 15, 3)
 	k["pos"] = Vector2i(18 + 14, 3)
 	k["engaged"] = true
-	g.update_monsters(0.01)
+	g.mobs.update_monsters(0.01)
 	check(k["engaged"], "a pack 14 tiles from home still chases (leash %d)" % int(g.map_def["leash"]))
 	k["tell_t"] = 0.0     # (the first call began a bite's wind-up)
 	k["biting"] = false
 	k["pos"] = Vector2i(18 + 19, 3)
-	g.update_monsters(0.01)
+	g.mobs.update_monsters(0.01)
 	check(not k["engaged"], "it gives up past 18")
 	# it walks home, healed once: the hero beside it and his blows don't turn it back (each frame they did, it healed
 	# to full again and could not be killed), until it is within half its leash of home
 	g.player = k["pos"] + Vector2i(-1, 0)
-	g.hurt_monster(k, 5, false)
-	g.update_monsters(0.01)
+	g.mobs.hurt_monster(k, 5, false)
+	g.mobs.update_monsters(0.01)
 	check(not k["engaged"] and k["tell_t"] <= 0.0 and int(k["hp"]) == int(k["maxhp"]) - 5,
 		"homing, it stays hurt and won't bite the hero beside it (engaged %s, hp %d of %d)" % [k["engaged"], k["hp"], k["maxhp"]])
 	var leash := int(g.map_def["leash"])
 	for i in 200:
 		g.player = Vector2i(38, 1)   # out of its way
-		g.update_monsters(0.1)
+		g.mobs.update_monsters(0.1)
 		if not k.get("homing", false):
 			break
 	check(not k.get("homing", false) and g.cheb(k["pos"] - k["home"]) <= leash / 2,
 		"it walks home until within %d of it (%s, home %s)" % [leash / 2, k["pos"], k["home"]])
 	g.player = k["pos"] + Vector2i(1, 0)
-	g.update_monsters(0.01)
+	g.mobs.update_monsters(0.01)
 	check(k["engaged"], "then it turns on the hero again")
 	k["remove"] = true
 	g.monsters.erase(k)
@@ -122,7 +122,7 @@ func run() -> void:
 		if m["alive"] and not m.get("dev", false) and m != guard:
 			victim = m
 	var vtile: Vector2i = victim["spawn_tile"]
-	g.kill_monster(victim, false)
+	g.mobs.kill_monster(victim, false)
 	g.player = down
 	g.target = down
 	g.check_portal()
@@ -142,7 +142,7 @@ func run() -> void:
 	g.check_portal()
 	check(g.map_id == "gym_floor1", "up to floor 1")
 	check(g.monsters.size() == f1_total, "floor 1 has all %d monsters" % f1_total)
-	g.floor_skew += g.FLOOR_MEMORY + 10.0
+	g.mobs.floor_skew += g.mobs.FLOOR_MEMORY + 10.0
 	g.player = stair(true)["tile"]
 	g.target = g.player
 	g.check_portal()
@@ -158,7 +158,7 @@ func run() -> void:
 		if m["boss"]:
 			boss = m
 	check(boss != null and not g.cleared, "the chamber holds its boss")
-	g.kill_monster(boss, false)
+	g.mobs.kill_monster(boss, false)
 	check(g.cleared and g.inv.boss_kills.has("gym_chamber"), "the kill is noted and the exit opens")
 	g.inv.save()
 	var inv2 = g.Inventory.new()
@@ -169,7 +169,7 @@ func run() -> void:
 	for m: Dictionary in g.monsters:
 		found = found or m["boss"]
 	check(not found and g.cleared, "the chamber stays empty and its exit open")
-	g.floor_skew += 1800.0 + 10.0
+	g.mobs.floor_skew += 1800.0 + 10.0
 	g.load_map("gym_chamber", "u")
 	found = false
 	for m: Dictionary in g.monsters:
@@ -343,13 +343,13 @@ func walls_laid(id: String, rows: Array, see: bool) -> void:
 			continue
 		g.player = behind
 		g.draw_grid = Vector2(behind)
-		g.update_prop_fade()
+		g.painter.update_prop_fade()
 		var faded: int = (b["slices"] as Array).filter(func(spr: Sprite2D) -> bool: return spr in g.faded).size()
 		if faded > 0:
 			found = "%s behind %s (%d slices)" % [behind, b["rock"], faded]
 	g.player = keep
 	g.draw_grid = Vector2(keep)
-	g.update_prop_fade()
+	g.painter.update_prop_fade()
 	check(found != "", "%s: a hero behind a wall piece gets the see-through window: %s" % [id, found])
 
 # The Surveyor on T133's draft (tools/gen_dungeon.py MIN_WALL, ISLAND_MIN, PACK): no rock thinner than 3 (every rock tile
@@ -594,14 +594,14 @@ func beside(t: Vector2i, r := 1) -> Vector2i:
 
 # T170 (1.6): a floor remembers the dead its sectors put aside, not only the ones still near the hero.
 func put_aside() -> void:
-	g.floor_memory.clear()
+	g.mobs.floor_memory.clear()
 	g.load_map("warrens_2", "S")
 	var killed: Array[Vector2i] = []
 	var s0: Vector2i = g.player
 	for m: Dictionary in g.monsters:
 		if killed.size() < 4 and m["alive"] and g.cheb(m["home"] - s0) <= 30:
 			killed.append(m["spawn_tile"])
-			g.kill_monster(m, false)
+			g.mobs.kill_monster(m, false)
 	put(stair(true)["tile"])
 	g.world.update_sectors(true)
 	var far: bool = g.monsters.filter(func(m: Dictionary): return killed.has(m.get("spawn_tile"))).is_empty()
@@ -614,7 +614,7 @@ func put_aside() -> void:
 	g.world.update_sectors(true)
 	var back: Array = g.monsters.filter(func(m: Dictionary): return killed.has(m.get("spawn_tile")))
 	check(back.size() == 4 and back.all(func(m: Dictionary): return not m["alive"]), "after two trips down the 4 are still dead (%d of %d alive)" % [back.filter(func(m: Dictionary): return m["alive"]).size(), back.size()])
-	g.floor_memory.clear()
+	g.mobs.floor_memory.clear()
 
 # T170 (2.2): Old Ember does not give up beside a hero against her den's east wall.
 func den_leash() -> void:
@@ -633,7 +633,7 @@ func den_leash() -> void:
 			boss["hp"] = 10
 			break
 	g.god_mode = true
-	g.update_monsters(0.01)
+	g.mobs.update_monsters(0.01)
 	check(g.cheb(boss["pos"] - boss["home"]) > 10 and boss["engaged"] and int(boss["hp"]) == 10,
 		"at x = 32 Old Ember fights on, %d from home (hp %d)" % [g.cheb(boss["pos"] - boss["home"]), int(boss["hp"])])
 	g.god_mode = false
@@ -642,7 +642,7 @@ func kill_on(t: Vector2i) -> void:
 	put(t)
 	var foe: Dictionary = g.spawn_monster("ashen", beside(t), false, false, false, 0.0)
 	g.attack_target = foe
-	g.kill_monster(foe)
+	g.mobs.kill_monster(foe)
 
 # T169 (1.4): a door he did not choose does not take him; one he taps, walks to or steps back onto does.
 func doors() -> void:
@@ -689,7 +689,7 @@ func doors() -> void:
 	put(out)
 	boss["pos"] = beside(out)
 	g.attack_target = boss
-	g.kill_monster(boss)
+	g.mobs.kill_monster(boss)
 	walk(3)
 	check(g.cleared and g.map_id == "warrens_den" and not g.ground_items.is_empty(), "the exit opening under him leaves him by the loot (%s, %d on the ground)" % [g.map_id, g.ground_items.size()])
 	g.target = out
@@ -728,7 +728,7 @@ func refill() -> void:
 		if not load("res://data/dungeons.gd").FLOORS[id].get("respawns", true):
 			off.append(id)
 	check(off.is_empty(), "no floor has respawns off (%s)" % [off])
-	g.floor_memory.clear()
+	g.mobs.floor_memory.clear()
 	g.load_map("warrens_2", "S")
 	var far: Dictionary = {}
 	var near: Dictionary = {}
@@ -737,15 +737,15 @@ func refill() -> void:
 			far = m
 		elif m["alive"] and not far.is_empty() and g.cheb(m["home"] - far["home"]) > 20 and near.is_empty():
 			near = m
-	g.kill_monster(far, false)
-	g.kill_monster(near, false)
+	g.mobs.kill_monster(far, false)
+	g.mobs.kill_monster(near, false)
 	put(beside(near["home"], 8))
 	far["respawn_t"] = 0.0
 	near["respawn_t"] = 0.0
-	g.update_monsters(0.01)
+	g.mobs.update_monsters(0.01)
 	check(far["alive"], "a monster far off is back when its time is up")
 	check(not near["alive"], "one 8 tiles from the hero waits")
 	put(far["home"] + Vector2i(30, 0))
-	g.update_monsters(0.01)
+	g.mobs.update_monsters(0.01)
 	check(near["alive"], "and comes back once he has gone")
-	g.floor_memory.clear()
+	g.mobs.floor_memory.clear()

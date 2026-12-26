@@ -120,11 +120,11 @@ func begin(f: Array) -> void:
 	foe["cast_cd"] = 1.0e9
 	foe["called_cubs"] = true
 	foe["enraged"] = "enraged" in f[0]
-	(foe["spr"] as Sprite2D).modulate = g.monster_tint(foe)
+	(foe["spr"] as Sprite2D).modulate = g.mobs.monster_tint(foe)
 	g.map_def = g.map_def.duplicate()
 	g.map_def["ambient"] = DARK if "dark" in f[0] else Color.WHITE if "day" in f[0] else light
 	played = g.sound.played.duplicate()
-	log = {"id": f[0], "class": g.inv.hero_class, "weapon": g.hero_weapon_set, "foe": f[3], "arms": str(foe.get("arms", "")), "set": g.monster_set(foe), "arms_set": str(g.arms_of(foe).get("set", "")), "kind": f[5], "ability": f[6], "lead": LEAD + (60 if f[5] == "crew" else 0), "frames": []}
+	log = {"id": f[0], "class": g.inv.hero_class, "weapon": g.hero_weapon_set, "foe": f[3], "arms": str(foe.get("arms", "")), "set": g.mobs.monster_set(foe), "arms_set": str(g.arms_of(foe).get("set", "")), "kind": f[5], "ability": f[6], "lead": LEAD + (60 if f[5] == "crew" else 0), "frames": []}
 	n = 0
 	print("film ", f[0])
 
@@ -140,9 +140,9 @@ func act(f: Array) -> void:
 			g.target = g.player + Vector2i(6, 0)
 			foe["pos"] = g.player + Vector2i(3, -1)      # it had come to him
 			foe["draw"] = Vector2(foe["pos"])
-			g.start_tell(foe, Vector2i(-1, 1))
+			g.mobs.start_tell(foe, Vector2i(-1, 1))
 		"slam":
-			g.start_cast(foe)
+			g.mobs.start_cast(foe)
 		"spell":
 			g.attack_target = foe
 			g.attacking = true          # no plain swing in the way; let go on the next line's cast

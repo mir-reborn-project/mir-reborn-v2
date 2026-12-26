@@ -334,20 +334,22 @@ func shown_crew(n: Dictionary) -> int:
 
 
 # A foe's bite hurts as it reaches him (owner, 2026-12-26: "fix the foes' bites"): it draws back, holds, strikes; its claw, teeth or
-# tail is on him in the frame he is hurt, from every side; the warning is as long as it was and it goes home on its tile.
+# tail (or blade) is on him in the frame he is hurt, from every side; the warning is as long as it was and it goes home on its tile.
 func bites() -> void:
 	var T: Dictionary = MonsterTypes.TELL
-	for type: String in ["fox", "cub", "gnawer", "chitter", "crawler", "grubber", "drowned", "skeleton", "ember"]:
+	for type: String in ["fox", "cub", "gnawer", "chitter", "crawler", "grubber", "drowned", "skeleton sword", "skeleton axe", "skeleton great", "ember"]:
+		var arm := type.get_slice(" ", 1) if " " in type else ""
+		type = type.get_slice(" ", 0)
 		var mt: Dictionary = MonsterTypes.TYPES[type]
-		var how: Dictionary = MonsterTypes.ARMS["great"] if type == "skeleton" else MonsterTypes.BITES[mt.get("set", "fox")]
+		var how: Dictionary = MonsterTypes.ARMS[arm] if arm != "" else MonsterTypes.BITES[mt.get("set", "fox")]
 		for side: Vector2i in [Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]:
 			clear()
 			g.hero_hp = g.max_hp()
 			var m := foe(g.player + side, 100000, type)
-			var who := "%s at %s" % [type, side]
+			var who := "%s %s at %s" % [type, arm, side]
 			m["stun_t"] = 0.0
 			if m.has("arms"):
-				m["arms"] = "great"
+				m["arms"] = arm
 			await process_frame
 			var full: int = g.hero_hp
 			var home: Vector2 = g.grid_to_screen(m["draw"]) + Vector2(0, g.GROUND_DROP)
@@ -433,7 +435,7 @@ func warned() -> void:
 			if m.has("arms"):
 				m["arms"] = "axe"
 			var own: Color = g.monster_tint(m)
-			var keyed: bool = MonsterTypes.BITES.get(MonsterTypes.TYPES[type].get("set", "fox"), {}).get("keyed", false)
+			var keyed: bool = (g.arms_of(m) if m.has("arms") else MonsterTypes.BITES[MonsterTypes.TYPES[type].get("set", "fox")]).get("keyed", false)
 			var glow: Color = own * (MonsterTypes.ENRAGED["glow"] if how == "enraged" else T["faint"] if keyed else T["strong"])
 			spr.modulate = own
 			await process_frame

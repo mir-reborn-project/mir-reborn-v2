@@ -56,7 +56,7 @@ def bitten(f, hurt):
     tips, at = {}, None
     for i in range(lead + 1, len(fr)):
         name, x, y = fr[i]["foe"][:3]
-        if not name.startswith(("Attack_", "Swing_")):
+        if not name.startswith(("Attack_", "Swing_", "Cut_")):
             continue
         if not tips:
             clip, d = name.split("_")

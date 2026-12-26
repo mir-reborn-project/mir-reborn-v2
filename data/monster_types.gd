@@ -45,19 +45,19 @@ const XP_LEVEL := {"free": 1, "drop": 0.25, "floor": 0.1, "rise": 0.1, "rise_max
 
 # T131: the Bones' arms and the Captain's sailors' (crew.gd): `set` is drawn over the body (tools/bones_gear.py).
 # `attack` and `dmg` multiply the kind's own, `tell` replaces its wind-up, `swing` is the Attack clip's speed (so the
-# right arm's blow, frame `land`, falls as the wind-up ends), `clip` the clip it plays for its attack (the greatsword's own,
-# two-handed; "Attack" otherwise). A slow weapon hits harder: damage over time stays within 5%
+# blow falls as the wind-up ends), `clip` the clip it plays for its attack (the Bones' sword and axe "Cut", the greatsword's own,
+# two-handed; the sailors "Attack"), `gather`, `land`, `home` and `keyed` as in BITES. A slow weapon hits harder: damage over time stays within 5%
 # of the kind's (tools/tests/arms.gd).
 const ARMS := {
-	"sword": {"set": "bones_sword", "attack": 1.0, "dmg": 1.0, "swing": 1.0, "land": 13},
-	"axe": {"set": "bones_axe", "attack": 1.2, "dmg": 1.2, "tell": 0.5, "swing": 0.9, "land": 13},
+	"sword": {"set": "bones_sword", "attack": 1.0, "dmg": 1.0, "swing": 1.0, "clip": "Cut", "gather": 9, "land": 12, "home": 0.3, "keyed": true},
+	"axe": {"set": "bones_axe", "attack": 1.2, "dmg": 1.2, "tell": 0.5, "swing": 0.9, "clip": "Cut", "gather": 9, "land": 12, "home": 0.35, "keyed": true},
 	"great": {"set": "bones_great", "attack": 1.6, "dmg": 1.6, "tell": 0.7, "swing": 0.6, "clip": "Swing", "gather": 9, "land": 11, "home": 0.25},
 	"cutlass": {"set": "sailor_cutlass", "attack": 1.0, "dmg": 1.0, "swing": 1.0},
 	"boarding_axe": {"set": "sailor_axe", "attack": 1.2, "dmg": 1.2, "swing": 0.9},
 	"boat_hook": {"set": "sailor_hook", "attack": 1.6, "dmg": 1.6, "swing": 0.6},
 }
 
-# How a foe without arms strikes (and the greatsword, by its own row in ARMS), by its set's Attack clip: it draws back over the wind-up to frame `gather` and holds there,
+# How a foe without arms strikes (and the Bones, by their weapon's row in ARMS), by its set's Attack clip: it draws back over the wind-up to frame `gather` and holds there,
 # strikes at the clip's own speed so that frame `land` (its claw, teeth or tail first on the hero) comes as the blow hurts,
 # and is `home` seconds going back (main.gd bite_frame; tools/fight_check.py "bites" measures it from the pictures).
 # `reach` is how far before its feet that claw is at `land` (px): short of the hero, the body darts the rest (main.gd dart);
@@ -65,9 +65,9 @@ const ARMS := {
 # (tools/windup.py, pack_sprites.py MADE), feet planted, so the picture is not slid and tilted back for it.
 const BITES := {
 	"fox": {"gather": 8, "land": 12, "home": 0.3, "reach": 63, "keyed": true},
-	"rat": {"gather": 1, "land": 5, "home": 0.42, "reach": 77},
-	"squirrel": {"gather": 1, "land": 5, "home": 0.2, "reach": 85},
-	"limule": {"gather": 4, "land": 7, "home": 0.25, "reach": 56, "past": 20},
+	"rat": {"gather": 8, "land": 10, "home": 0.35, "reach": 83, "keyed": true},
+	"squirrel": {"gather": 8, "land": 11, "home": 0.35, "reach": 98, "keyed": true},
+	"limule": {"gather": 10, "land": 13, "home": 0.4, "reach": 62, "past": 20, "keyed": true},
 	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 }

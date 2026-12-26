@@ -132,6 +132,10 @@ here, not to CLAUDE.md.
   shoulder, in arm's lengths). Look at six frames from three sides first (`ANIM_DIRS`, `ANIM_FRAMES`, `CHAR_OUT`: 45 s); all eight sides of a set are ~2 minutes, four at a time. The mudeater's
   LEFT leg is the back one: his step is the right. The fox is a bought pack with no model: `MADE` in `pack_sprites.py` strings its frames together and `crouch` lets its body down and back over planted paws
   (more than ~13 px, or a frame whose head is already low, squashes the head; seen from behind less).
+  Since T197 the rat's, squirrel's and crab's too (`wound` in `render_chars.py`; `OWN` in `windup.py`: the handles for head, chest, paws and the tail's tip; `end_on`: how much less a channel moves as it faces the camera or away).
+  A beast's `sink` goes UP, against `flinch.py`'s docstring: every curve so far is tuned to that. `reach` in `BITES` is measured from the packed sheet at `land`, side on: measure it again after any redraw. Keep the lunge short:
+  `dart` adds what lacks, and a long one goes past a hero on the next tile. The Bones' is a clip of its own, `Cut` (`windup.bones`, `leap_world`'s `"hands"`: both arms by IK, `r_bf/o/u` the way the blade points): the sailors wear the
+  same body and strike with the left. The blade is turned out of the camera's line and its flat to the light, or it is a dark hair from some sides. A new weapon for the Bones needs `Cut` (or a clip named in its `ARMS` row).
 - **The heroes' recoil** (T195, `tools/recoil.py`; `ANIMS_HERO` `"Hit": ("recoil", 1)`): keyed by hand on `Swing`'s rig (its legs by IK, its 256 px frame, its flat of the blade turned to the camera), from his stand and back to it.
   `HERO` holds one curve a channel by frame (`twist`, `bow`, `sink`, `back`, the right foot's `r_step`, `r_lift`, `r_heel`), `facing` draws the free arm in where it would wave at the camera. Look first: `python3 tools/recoil.py out.png 90,180 sabre m`
   (`--measure`: how far the blade is off the floor). All 32 sets, eight sides: `ONLY=Hit`, four sets at a time, 9 minutes; 0.47 MB a set.

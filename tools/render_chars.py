@@ -1879,6 +1879,12 @@ ANIMALS["fox"] = dict(
 # animated with their textures packed (the squirrel's beside its .blend in the zip). Their old materials hold no texture
 # nodes, so `apply_textures` rebuilds them on their images ("uv": the mesh's UV map). Real size by "ref"; every one faces
 # -Y. The game's names are data/monster_types.gd's, never the files'.
+def wound(kind):
+    """The blow of one of CDmir's with its own wind-up (tools/windup.py `beast`)."""
+    c = getattr(windup, kind.upper())
+    return {"clip": c["stand"], "n": c["frames"], "wind": kind}
+
+
 def struck(kind, stand):
     """The flinch of one of CDmir's (2026-12-26; tools/flinch.py `beast`), from the first frame of the clip he stands in."""
     return {"clip": stand, "n": getattr(flinch, kind.upper())["frames"], "struck": kind}
@@ -1895,7 +1901,7 @@ ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinde
               ("Z", 0.35, 0.06, (0.16, 0.12, 0.08), 0.5, 7.0), ("Z", -1.0, 0.0, (0.36, 0.3, 0.24), 0.45, 9.0),
               ("N", 0.1, -0.5, (0.46, 0.4, 0.33), 0.6, 0)],   # draft 5 (Weatherby): grime eased, mottles, a pale belly
     "anims": {"Idle": {"clip": "Idle.001", "step": 6}, "Run": {"clip": "Run", "step": 1},
-              "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
+              "Attack": wound("rat"),
               "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3},
               "Hit": struck("rat", "Idle.001")},
 }
@@ -1914,7 +1920,7 @@ ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
     "avoid": "Tail", "growths": [("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (1, 0, 0.2)),
                                  ("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (-1, 0, 0.2))],
     "anims": {"Idle": {"clip": "Idle.002", "step": 3}, "Run": {"clip": "Run", "step": 1},
-              "Attack": {"clip": "Attack.000", "step": 2, "to_end": True},
+              "Attack": wound("squirrel"),
               "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3},
               "Hit": struck("squirrel", "Idle.002")},
 }
@@ -1923,10 +1929,11 @@ ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken 
     "ahead": 0.68,      # metres its shell's middle stands ahead of the whole's, tail and all: the shell goes on the tile, over its shadow
     "ref_action": "Idle", "tex": {"Material": "lim_tex_by_designandshine-ch.png"}, "grade": (0.5, 0.7, 0.95),   # no purple
     # the art lead ("no wet sheen, no silt"): a wet shell, silt and weed in large patches on what faces up (the normal)
+    "thin": (("Back.004", "Back.005"), 2.6),      # T197: its whip was a hair; now it is seen
     "rough": 0.18, "marks": [("N", 0.4, 0.85, (0.38, 0.35, 0.28), 0.95, 3.5), ("N", 0.5, 0.9, (0.1, 0.17, 0.06), 0.8, 5.0)],
     "anims": {"Idle": {"clip": "Idle", "n": 12, "pose": {"loc": {"IK_tail": (1.2, 0, 0)}, "wave": "look"}},   # a still pose: the tail sways
               "Run": {"clip": "Forward", "step": 2},
-              "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
+              "Attack": wound("limule"),
               "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3},     # its OnBack starts flipped
               "Hit": struck("limule", "Idle")},
 }
@@ -1952,7 +1959,7 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
     # "Mirror the spikes on front and back" (`both_ways`)
     "growths": both_ways([("spurs", ["spine3", "spine4"], 2, 0.15, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.4))]),
     "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
-              "Attack": {"clip": "Idle.Submissive.000", "n": windup.MUDEATER["frames"], "wind": "mudeater"},
+              "Attack": wound("mudeater"),
               "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3},   # no clip for it
               "Hit": struck("mudeater", "Idle.Submissive.000")},
 }
@@ -2926,7 +2933,8 @@ def shrink(im, k):
 def thin(rig, meshes, prefix, k):
     """T138 (owner: "Squirrel way to boring"): a part drawn in toward its bones in rest coordinates (the Chitter's tail,
     bushy to bare): a vertex weighted to bones named `prefix`... moves toward the nearest point of its heaviest such
-    bone's axis, keeping k of its distance where it is wholly theirs, less where it shares weight with the body."""
+    bone's axis, keeping k of its distance where it is wholly theirs, less where it shares weight with the body. `prefix` may be
+    several names, and k over 1 thickens (the crab's whip, T197)."""
     for o in meshes:
         M = o.matrix_world.inverted() @ rig.matrix_world
         idx = {g.index: g.name for g in o.vertex_groups}
@@ -3228,7 +3236,7 @@ def render_animal(name, spec, tmp):
                     rig.animation_data.action = None
                     flinch.beast(rig, a["struck"], flinch.facing(getattr(flinch, a["struck"].upper()), d), k)
                 if "wind" in a:         # 2026-12-26: his blow, wound up (tools/windup.py)
-                    windup.beast(rig, a["wind"], k)
+                    windup.beast(rig, a["wind"], k, d)
                 for tk in TICKS:
                     tk(k, len(frames))
                 if "fall" in a:         # T138: a death the model has no clip for: the body rolls or topples about its own
@@ -3336,6 +3344,11 @@ def leap_key(seq, k):
             "feet": {s: mix(a["feet"][s], b["feet"][s]) for s in "LR"}}
 
 
+def roll(axis, v, w, k):
+    """The turn about `axis` (unit) that brings v round to face w, k of the way."""
+    return Matrix.Rotation(k * math.atan2(axis.dot(v.cross(w)), v.dot(w) - v.dot(axis) * w.dot(axis)), 3, axis)
+
+
 def leap_world(bind, base, p):
     """T155: one frame of a keyed clip as md5 world matrices, from `base` (the idle's first frame) and key pose `p`."""
     pos = [m.translation.copy() for m in base]
@@ -3374,6 +3387,35 @@ def leap_world(bind, base, p):
                 D[i] = moved[i] = moved.get(i, moved.get(par))
         if u.length and (hold - S2).length > l1 + l2:
             print("grip out of reach by %.2f units" % ((hold - S2).length - l1 - l2), flush=True)
+    for side, (to, on, bend) in p.get("hands", {}).items():      # T197: a hand put `to` arm's lengths from its shoulder (windup.reach)
+        hu, ra, ha = idx[side + "Humerus"], idx[side + "Radius"], idx[side + "Hand"]
+        S, E, H = pos[hu], pos[ra], pos[ha]
+        S2, H1, l1, l2 = D[hu] @ S, D[ha] @ H, (E - S).length, (H - E).length
+        H2 = H1.lerp(S2 + to * (l1 + l2), on)
+        u = H2 - S2
+        q = min(u.length, l1 + l2 - 1e-4)
+        u.normalize()
+        pole = (D[ra] @ E - (S2 + H2) / 2).lerp(bend * l1, on)
+        pole = (pole - u * pole.dot(u)).normalized()
+        ca = max(-1.0, min(1.0, (l1 * l1 + q * q - l2 * l2) / (2 * l1 * q)))
+        E2 = S2 + l1 * (ca * u + math.sqrt(1 - ca * ca) * pole)
+        H2 = S2 + u * q
+        Ru = (D[hu].to_3x3() @ (E - S)).rotation_difference(E2 - S2).to_matrix() @ D[hu].to_3x3()
+        Rl = (Ru @ (H - E)).rotation_difference(H2 - E2).to_matrix() @ Ru
+        moved = {hu: Matrix.Translation(S2) @ Ru.to_4x4() @ Matrix.Translation(-S), ra: Matrix.Translation(E2) @ Rl.to_4x4() @ Matrix.Translation(-E)}
+        if side == "Right" and "blade" in p:       # the fist turned until the blade (12 degrees down, 8 out in his stand) points there
+            d0 = Vector((math.cos(0.21) * math.cos(0.14), -math.cos(0.21) * math.sin(0.14), -math.sin(0.21)))
+            way = (Rl @ d0).lerp(p["blade"], on).normalized()
+            Rh = (Rl @ d0).rotation_difference(way).to_matrix() @ Rl
+            flat = Rh @ d0.cross(H - E)
+            Rh = roll(way, flat, p["glint"] * math.copysign(1, flat.dot(p["glint"])), on) @ Rh
+            moved[ha] = Matrix.Translation(H2) @ Rh.to_4x4() @ Matrix.Translation(-H)
+        elif "guard" in p:          # the forearm turned until the shield on it faces there (bones_gear.py: its face in his stand)
+            Rl = roll((H2 - E2).normalized(), Rl @ Vector((0.5, 0.85, 0.12)), p["guard"], on) @ Rl
+            moved[ra] = Matrix.Translation(E2) @ Rl.to_4x4() @ Matrix.Translation(-E)
+        for i, (_, par, _) in enumerate(bind):
+            if i in moved or par in moved:
+                D[i] = moved[i] = moved.get(i, moved.get(par))
     for s, side, toe in (("L", "Left", p["toe"][0]), ("R", "Right", p["toe"][1])):
         fe, sh, ft = idx[side + "Femur"], idx["IK%sLeg" % side], idx[side + "Foot"]
         H, K, A = pos[fe], pos[sh], pos[ft]
@@ -3401,14 +3443,15 @@ def leap_world(bind, base, p):
 _SWING = {"md5": "idle", "keys": SWING, "ground": True}
 _HIT = {"md5": "idle", "keys": {d: flinch.md5_keys(flinch.facing(flinch.BONES, d), 13.5 / 1.8) for d in DIRS}, "ground": True}       # struck (2026-12-25)
 _HITL = dict(_HIT, keys={d: flinch.md5_keys(flinch.facing(flinch.other_hand(flinch.BONES), d), 13.5 / 1.8) for d in DIRS})      # the sailors' (2026-12-26)
-ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING, Hit=_HIT, HitL=_HITL)
-ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING, Hit=_HIT)      # Barrow Bones' elite too
+_CUT = {"md5": "idle", "keys": {d: windup.bones(d, 13.5 / 1.8) for d in DIRS}, "ground": True}      # the Bones' sword and axe (T197); the sailors keep Attack
+ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Cut=_CUT, Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING, Hit=_HIT, HitL=_HITL)
+ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING, Hit=_HIT, Cut=_CUT)      # Barrow Bones' elite too
 # T131: the Bones' arms and grave goods and the sailors' (bones_gear.py LOOKS), overlays drawn over `skeleton`; only
 # the sailors leap. `render_chars.py t131` renders the six.
 for _n in ("bones_sword", "bones_axe", "bones_great", "sailor_cutlass", "sailor_axe", "sailor_hook"):
     ANIMALS[_n] = dict(ANIMALS["skeleton"], garb=_n, super=2, anims={
         k: v for k, v in ANIMALS["skeleton"]["anims"].items()
-        if k in (("Idle", "Run", "Swing", "Death") if _n == "bones_great" else ("Idle", "Run", "Attack", "Death"))
+        if k in ("Idle", "Run", {"bones_great": "Swing", "bones_sword": "Cut", "bones_axe": "Cut"}.get(_n, "Attack"), "Death")
         or k in (("Leap", "HitL") if _n.startswith("sailor_") else ("Hit",))})
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]

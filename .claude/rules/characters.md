@@ -121,6 +121,9 @@ here, not to CLAUDE.md.
 - **A foe's flinch** (2026-12-25, `tools/flinch.py`): the `Hit` clip, one set of curves a kind (`BONES`, `DROWNED`: degrees and metres off his stand, by frame) played on two rigs:
   the Boneman's by `md5_keys` (with `leap_world`), a Quaternius figure's by `human` (swing.py's legs). His arms and gear come too: `bones_*` need a `Hit` as well, or the weapon vanishes as
   he is struck (`main.gd` `show_arms`); the Captain wears `drowned`; the sailors wear `skeleton` but strike with the left, so theirs is `HitL` (`other_hand`; `skeleton` and `sailor_*`; `crew.hit_clip`): in `Hit` the left arm flies up, and a weapon over his head is a threat. A new kind: its curves, `"Hit"` in its `anims`, `ANIM_ONLY=Hit` (animals) or `ONLY=Hit`, pack; the game plays it by itself.
+  The rat, squirrel, limule and mudeater (2026-12-26): CDmir's rigs move by handles (IK bones), so `beast` throws the hips and turns the rest about them (`HANDLES`; `struck` in
+  `render_chars.py` starts it from the first frame of his Idle, so it ends where he stands). Their own clips (`Hit`, `Pain.000` to `.003`) are too timid to see at this size. The fox plays his pack's
+  `Hit` from its sixth frame (`SPAN` in `pack_sprites.py`): the five before it duck, and the game holds the first with the blow; its last three melt into Idle, or the tails jump.
 - The drowned man had no forearms until 2026-12-25 (two hands afloat): the pack's newer Peasant arms stop at the elbow; `graft` takes the Legacy ones, so a set drawn before T150a may lack them too.
 - **A clip drawn anew must match the sheets the set already has**: run `tools/hero_match.py` first (its docstring). The heroes' sheets were drawn by two rules for the
   pack's parts: six of the Sellsword's looks from the newer export (`"newer"`), the rest from Legacy with their missing maps near black. Drawn one way, a hero changes colour at each blow.

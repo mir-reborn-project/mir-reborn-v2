@@ -2,4 +2,3 @@
 
 Parking lot:
 - The skeleton's flinch: his back foot drags as it comes home and his bones do not rattle (the Dancing Master, 5 of 10): lift the foot, let skull and arms lag, after the owner has felt it.
-- Every other foe still only slides and tilts when struck: a flinch for the rat, fox, squirrel, limule, mudeater and the bosses' kin waits for the owner's word on these two.

@@ -3,7 +3,7 @@
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
 extends SceneTree
 const Builds := preload("res://data/builds.gd")
-const PUSHED := "fox"      # a kind without a flinch clip
+const MonsterTypes := preload("res://data/monster_types.gd")
 var g
 var bad: Array = []
 var n := 0
@@ -48,6 +48,13 @@ func foe(at: Vector2i, hp := 100000, type := "skeleton") -> Dictionary:
 	return m
 
 
+# A foe with its back to the hero: struck, it gives and leans and does not flinch.
+func turned(at: Vector2i) -> Dictionary:
+	var m := foe(at)
+	m["face"] = g.dir_name(at - g.player)
+	return m
+
+
 func clear(build := "reaper") -> void:
 	Builds.apply(g, build, 15)
 	for s in g.skills.settings:
@@ -87,10 +94,10 @@ func _run() -> void:
 	g.load_map("gym_arena", "S")
 	await process_frame
 	check(is_equal_approx(g.fx.BLADE_T, g.BLOW_FRAME / g.ATTACK_FPS), "fx.gd and main.gd agree on when the blade is there")
-	# a plain blow: on the blade's picture, held, the foe (a kind without a flinch clip) pushed away and leaning, then back
-	# where it stood
+	# a plain blow: on the blade's picture, held, the foe (his back to it: no flinch) pushed away and leaning, then back
+	# where he stood
 	clear()
-	var m := foe(g.player + Vector2i(1, -1), 100000, PUSHED)
+	var m := turned(g.player + Vector2i(1, -1))
 	await process_frame
 	var spr: Sprite2D = m["spr"]
 	var stood: Vector2 = spr.position
@@ -118,7 +125,7 @@ func _run() -> void:
 	check(spr.position.is_equal_approx(stood) and spr.rotation == 0.0, "and it comes back to where it stood")
 	# a foe on his other side gives the other way; a boss gives less
 	clear()
-	m = foe(g.player + Vector2i(-1, 1), 100000, PUSHED)
+	m = turned(g.player + Vector2i(-1, 1))
 	await process_frame
 	stood = m["spr"].position
 	g.attack_target = m
@@ -127,7 +134,7 @@ func _run() -> void:
 	var plain: float = stood.x - m["spr"].position.x
 	check(plain > 8.0 and m["spr"].rotation < -0.1, "a foe on his left gives to the left")
 	clear()
-	m = foe(g.player + Vector2i(-1, 1), 100000, PUSHED)
+	m = turned(g.player + Vector2i(-1, 1))
 	m["boss"] = true
 	await process_frame
 	stood = m["spr"].position
@@ -135,11 +142,24 @@ func _run() -> void:
 	await process_frame
 	check(stood.x - m["spr"].position.x < plain * 0.6 and stood.x > m["spr"].position.x, "a boss barely")
 	m["boss"] = false
-	# the flinch: the skeleton and the drowned man play their Hit clip, thrown back in the held frame, weapon and all, and
-	# are home before the next blow; pushed too, and no lean on top of it
-	for type in ["skeleton", "drowned"]:
+	# the flinch: every kind of foe, and the elites with a set of their own, play their Hit clip, thrown back in the held
+	# frame, weapon and all, and are home before the next blow; pushed too, and no lean on top of it
+	var kinds := []
+	var sets := {}
+	for type: String in MonsterTypes.TYPES:
+		if MonsterTypes.TYPES[type].get("boss", false):
+			continue
+		for elite in [false, true]:
+			var id: String = g.monster_set({"type": type, "elite": elite})
+			if not sets.has(id):
+				sets[id] = true
+				kinds.append([type, elite])
+	check(kinds.size() == 12, "twelve sets of foes (%s)" % [sets.keys()])
+	for kind: Array in kinds:
 		clear()
-		m = foe(g.player + Vector2i(1, -1), 100000, type)
+		m = foe(g.player + Vector2i(1, -1), 100000, kind[0])
+		m["elite"] = kind[1]
+		var type: String = g.monster_set(m)
 		await process_frame
 		stood = m["spr"].position
 		for d in 8:

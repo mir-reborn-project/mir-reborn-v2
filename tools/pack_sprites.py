@@ -25,7 +25,7 @@ import os
 import zipfile
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -38,8 +38,12 @@ DIRS = ["%03d" % d for d in range(0, 360, 45)]
 # hand-made packs: zip, frame size, file name pattern, game anim -> pack anim
 PACKS = {
     "fox": ("fox.zip", 256, "{a}/{a}_Body_{d}.png",
-            {"Idle": "Idle", "Run": "Run", "Attack": "Attack", "Death": "Death", "Appear": "Appear"}),
+            {"Idle": "Idle", "Run": "Run", "Attack": "Attack", "Death": "Death", "Appear": "Appear", "Hit": "Hit"}),
 }
+# (set, clip): the pack's frames the game plays. The fox's Hit ducks for five before he is thrown back; the game holds the
+# first frame with the blow, so it starts where he is thrown (2026-12-26, tools/flinch.py). It ends with his tails low, and
+# they stand in Idle: so many frames more melt the one into the other
+SPAN = {("fox", "Hit"): (5, 15, 3)}
 
 
 def frames_of(sheet, fs):
@@ -123,6 +127,13 @@ def main():
                 sheet = Image.open(io.BytesIO(z.read(fname))).convert("RGBA")
                 frames = frames_of(sheet, fs)
                 feet = measure_feet(frames, game_anim == "Death")
+                if (set_id, game_anim) in SPAN:
+                    a, b, melt = SPAN[(set_id, game_anim)]
+                    stand = frames_of(Image.open(io.BytesIO(z.read(fname.replace(pack_anim, anims["Idle"])))).convert("RGBA"), fs)
+                    to = ImageChops.offset(stand[0], 0, feet[b] - measure_feet(stand, False)[0])
+                    frames = frames[a:b] + [Image.blend(frames[min(b + i, len(frames) - 1)].convert("RGBa"), to.convert("RGBa"),
+                                                        (i + 1) / (melt + 1)).convert("RGBA") for i in range(melt)]
+                    feet = feet[a:a + 1] * len(frames)
                 layout[set_id]["%s_%s" % (game_anim, d)] = pack(set_id, game_anim, d, frames, feet, fs)
         print(set_id, len(layout[set_id]), "sheets", flush=True)
     for set_id in sorted(os.listdir(RAW)) if os.path.isdir(RAW) else []:

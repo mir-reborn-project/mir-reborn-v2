@@ -54,12 +54,17 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   Struck from behind he only leans (`faces`): the clip throws him backwards, so it would throw him into the blow.
   The Swordmaster, blind against the same blow without it: skeleton 7 and 6, drowned man 7 and 6, "clearly" both. The Dancing Master: the drowned man 7, PASS; the skeleton 5 (6 the draft before):
   his back foot drags as it comes home and his bones do not rattle. Six drafts; his notes on the last ones pull against each other, so the owner's eye comes next.
-- **The crew flinch too** (owner, 2026-12-26: "make the crew flinch"; `crew.struck`): the Captain, his sailors, and the turned that were skeletons or drowned men (the other kinds are pushed). Up to eight foes strike
+- **The crew flinch too** (owner, 2026-12-26: "make the crew flinch"; `crew.struck`): the Captain, his sailors, and the turned, whatever they were. Up to eight foes strike
   the Captain at once, so he gives to one blow at a time and flinches once in `FLINCH_EVERY` (1.2 s) at most; not in a stride, a swing or a leap; his own next blow cuts it short, so the crew strike as often as before.
   The Swordmaster: the sailors 7, PASS; the Captain 6 (too light for his size; he has been pushed less far since, `CAPTAIN_GIVE`, not judged again).
+- **Every foe flinches** (owner, 2026-12-26: "now do the other foes"): the foxes (all but the two bosses), the rats, the squirrel, the limule, the mudeater and their elites. The rat is shoved rump first,
+  its head aside; the squirrel sprawls back; the crab's front is knocked up, its back rim on the floor; the mudeater is stood up straight and thrown back.
+  The Swordmaster, blind, second draft, new against old: fox 6 and 3, rat 6 and 2.5, squirrel 5.5 and 3, crab 5 and 2 (its skid shortened since, not judged again), mudeater 7 and 2, "clearly" all five.
+  Draft 1 taught: a beast that rears with head and paws at the hero is about to spring; a shell seen on edge is "a smaller, floating creature"; a tail moved by its end alone kinks and stretches.
+  Parked: the crab stands well ahead of its shadow and tile, in every clip (its middle was measured with the tail on).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
-- **What is left**: every other foe only slides and tilts; the hero's body is still nearly the same in frames 7 to 10.
+- **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
 
 ## What they found, 2026-12-25 (all checked by eye)
 **Fights** (the first three are fixed, see above)
@@ -93,5 +98,5 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red.
 3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
 4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
-   (owner: "make the foes flinch and send me the build"). Left: a flinch for the other foes, a
+   (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. Left: a
    swing for each kind of weapon, a cast for each kind of spell (new renders; T193 looks at where better motion comes from).

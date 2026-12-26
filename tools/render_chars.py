@@ -1870,6 +1870,11 @@ ANIMALS["fox"] = dict(
 # animated with their textures packed (the squirrel's beside its .blend in the zip). Their old materials hold no texture
 # nodes, so `apply_textures` rebuilds them on their images ("uv": the mesh's UV map). Real size by "ref"; every one faces
 # -Y. The game's names are data/monster_types.gd's, never the files'.
+def struck(kind, stand):
+    """The flinch of one of CDmir's (2026-12-26; tools/flinch.py `beast`), from the first frame of the clip he stands in."""
+    return {"clip": stand, "n": getattr(flinch, kind.upper())["frames"], "struck": kind}
+
+
 ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinder Galleries; 0.6 m at the back
     "blend": "rat_2.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Body"], "z", 0.6), "fwd": (0, -1), "ref_action": "Stand",
     "tex": {"body": "rat-body", "head": "rat-head", "head.001": (0.03, 0.02, 0.02), "Teeth": (0.62, 0.56, 0.44)},
@@ -1882,7 +1887,8 @@ ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinde
               ("N", 0.1, -0.5, (0.46, 0.4, 0.33), 0.6, 0)],   # draft 5 (Weatherby): grime eased, mottles, a pale belly
     "anims": {"Idle": {"clip": "Idle.001", "step": 6}, "Run": {"clip": "Run", "step": 1},
               "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
-              "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3}},
+              "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3},
+              "Hit": struck("rat", "Idle.001")},
 }
 ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
     "blend": "squirrel/squirrel-anim.blend", "zip": "undeadsquirrell.zip", "frame": 256, "feet": 160, "super": 2,
@@ -1900,7 +1906,8 @@ ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
                                  ("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (-1, 0, 0.2))],
     "anims": {"Idle": {"clip": "Idle.002", "step": 3}, "Run": {"clip": "Run", "step": 1},
               "Attack": {"clip": "Attack.000", "step": 2, "to_end": True},
-              "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3}},
+              "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3},
+              "Hit": struck("squirrel", "Idle.002")},
 }
 ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken Nave; 2.2 m nose to tail spike
     "blend": "limule-final.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Limule-Predator"], "y", 2.2), "fwd": (0, -1),
@@ -1910,7 +1917,8 @@ ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken 
     "anims": {"Idle": {"clip": "Idle", "n": 12, "pose": {"loc": {"IK_tail": (1.2, 0, 0)}, "wave": "look"}},   # a still pose: the tail sways
               "Run": {"clip": "Forward", "step": 2},
               "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
-              "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3}},     # its OnBack starts flipped
+              "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3},     # its OnBack starts flipped
+              "Hit": struck("limule", "Idle")},
 }
 def both_ways(entries):
     """T138: every row of spurs cast from behind (side y > 0) cast again from the front, so they stand out of the chest
@@ -1935,7 +1943,8 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
     "growths": both_ways([("spurs", ["spine3", "spine4"], 2, 0.15, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.4))]),
     "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
               "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
-              "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3}},   # no clip for it
+              "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3},   # no clip for it
+              "Hit": struck("mudeater", "Idle.Submissive.000")},
 }
 # T138's rare kinds (owner, draft 4: "a rare/semi rare version of each slight larger with extra detail"): an elite of
 # these kinds draws its own set (`data/monster_types.gd` "elite_set"; the game draws an elite 1.15x), the same body with
@@ -3205,6 +3214,9 @@ def render_animal(name, spec, tmp):
                 if "pose" in a:
                     rig.animation_data.action = None      # keep the clip's pose, but let the code pose win over its keys
                     animal_pose(rig, a["pose"], k / len(frames))
+                if "struck" in a:       # 2026-12-26: the flinch, on the first frame of his stand
+                    rig.animation_data.action = None
+                    flinch.beast(rig, a["struck"], flinch.facing(getattr(flinch, a["struck"].upper()), d), k)
                 for tk in TICKS:
                     tk(k, len(frames))
                 if "fall" in a:         # T138: a death the model has no clip for: the body rolls or topples about its own

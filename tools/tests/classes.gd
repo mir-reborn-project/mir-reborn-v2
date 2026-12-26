@@ -62,7 +62,7 @@ func _process(delta: float) -> bool:
 	var fpos: Vector2i = fox["pos"]
 	g.attack_target = fox
 	var hp0: int = fox["hp"]
-	var used: bool = g.use_ability("shoulder_rush")
+	var used: bool = use_now("shoulder_rush")
 	check(used, "Shoulder Rush used on a fox %d tiles away" % g.cheb(fpos - spot))
 	check(fox["hp"] < hp0, "the fox was struck")
 	check(g.cheb(g.player - fpos) == 1, "hero landed next to the fox")
@@ -78,7 +78,7 @@ func _process(delta: float) -> bool:
 	if g.cheb(g.player - fpos) > 4:
 		g.hero_mp = 30
 		g.attack_target = null
-		check(not g.use_ability("shoulder_rush") and g.hero_mp == 30, "no foe within 4 tiles: refused, no mana spent")
+		check(not use_now("shoulder_rush") and g.hero_mp == 30, "no foe within 4 tiles: refused, no mana spent")
 	# T49 Ashcaller: Flashfire, Ash Ward, Burning Ward
 	inv.hero_class = "ashcaller"
 	check(ids(tal.trees()) == ["ember", "flame", "ward"], "Ashcaller sees Ember, Flame, Ward: %s" % [ids(tal.trees())])
@@ -106,7 +106,7 @@ func _process(delta: float) -> bool:
 		m["engaged"] = false
 	g.hero_mp = 30
 	var h0: Array = [near[0]["hp"], near[1]["hp"], far["hp"]]
-	check(g.use_ability("flashfire"), "Flashfire used")
+	check(use_now("flashfire"), "Flashfire used")
 	check(near[0]["hp"] < h0[0] and near[1]["hp"] < h0[1], "Flashfire hit both foxes within 2 tiles")
 	check(far["hp"] == h0[2], "Flashfire spared the fox 4 tiles away")
 	check(g.hero_mp == 18, "Flashfire cost 12 mana (mp %d)" % g.hero_mp)
@@ -137,7 +137,7 @@ func _process(delta: float) -> bool:
 	g.hero_mp = 30
 	g.attack_target = near[1]
 	var fh: int = near[1]["hp"]
-	check(g.use_ability("firebolt") and near[1]["hp"] < fh, "Firebolt still strikes its target")
+	check(use_now("firebolt") and near[1]["hp"] < fh, "Firebolt still strikes its target")
 	tal.reset()
 	# T50 Saltbinder: Salt Charm, Marsh Rot, Brine Mend, Salt Circle
 	inv.hero_class = "saltbinder"
@@ -161,7 +161,7 @@ func _process(delta: float) -> bool:
 	g.attack_target = cf
 	g.hero_mp = 30
 	var ch0: int = cf["hp"]
-	check(g.use_ability("salt_charm"), "Salt Charm used at 6 tiles")
+	check(use_now("salt_charm"), "Salt Charm used at 6 tiles")
 	check(cf["hp"] < ch0 and g.hero_mp == 25, "the charm hit and cost 5 mana (mp %d)" % g.hero_mp)
 	# T78: the woman's look, Salt Charm plays Cast, a bite on a standing hero plays Hit
 	inv.hero_gender = "f"
@@ -325,7 +325,7 @@ func _process(delta: float) -> bool:
 	g.skills.teach(["sunder"])
 	g.attack_target = tgts[0]
 	var hs: int = tgts[0]["hp"]
-	check(g.use_ability("sunder") and tgts[0]["hp"] < hs, "Sunder hit its foe")
+	check(use_now("sunder") and tgts[0]["hp"] < hs, "Sunder hit its foe")
 	check(tgts[1]["hp"] == 100000, "Sunder struck only one foe")
 	check(g.hero_mp == 90, "Sunder cost 10 mana (mp %d)" % g.hero_mp)
 	g.abilities.clear()
@@ -560,10 +560,10 @@ func _t123(spot: Vector2i) -> void:
 	g.abilities.cd["sunder"] = 9.0
 	g.attack_target = two
 	g.hero_mp = 100
-	check(g.use_ability("shoulder_rush") and g.abilities.left("sunder") == 0.0, "Relentless: the rush readies Sunder")
+	check(use_now("shoulder_rush") and g.abilities.left("sunder") == 0.0, "Relentless: the rush readies Sunder")
 	two["hp"] = 1
 	g.attack_target = two
-	check(g.use_ability("sunder") and not two["alive"] and g.abilities.left("shoulder_rush") == 0.0, "Relentless: a Sunder kill readies the rush")
+	check(use_now("sunder") and not two["alive"] and g.abilities.left("shoulder_rush") == 0.0, "Relentless: a Sunder kill readies the rush")
 	# Leaping Flame: Firebolt leaps on to two more foes for half
 	inv.hero_class = "ashcaller"
 	g.skills.teach(["firebolt", "flashfire", "cinder_step"])
@@ -578,7 +578,7 @@ func _t123(spot: Vector2i) -> void:
 	g.abilities.clear()
 	g.smoulders.clear()
 	g.hero_mp = 100
-	check(g.use_ability("flashfire") and front["pos"] == spot + (front["pos"] - spot).sign() * 2 and g.cheb(front["pos"] - spot) == 2 and float(front["stun_t"]) > 0.75,
+	check(use_now("flashfire") and front["pos"] == spot + (front["pos"] - spot).sign() * 2 and g.cheb(front["pos"] - spot) == 2 and float(front["stun_t"]) > 0.75,
 		"Backdraft: the foe in front thrown a tile back and dazed (dist %d)" % g.cheb(front["pos"] - spot))
 	check(not g.smoulders.is_empty(), "Burning Ground: the ring's floor burns")
 	g.smoulders.clear()
@@ -1059,3 +1059,10 @@ func _t152_tick(delta: float) -> void:
 	g.god_mode = false
 	step = 3
 	finish()
+
+
+# The ability used and its blows landed at once (they wait for their effect to reach the foe: blow.gd).
+func use_now(id: String) -> bool:
+	var used: bool = g.use_ability(id)
+	g.land_blows()
+	return used

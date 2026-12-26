@@ -524,6 +524,9 @@ keep them less saturated than MU's and give them a dark smoky edge to stay
 gritty.
 
 ## 7. Today's abilities
+When each hurts its foe (2026-12-25: on arrival, never on the press; `fx.arrivals`): Cleave and Shoulder Rush 0.17 s, Sunder 0.2, Firebolt 0.12 to 0.32 by
+the distance, Salt Charm 0.28 to 0.45, Flashfire 0.14 to 0.52 as its wave passes. Bitter Mark is a curse and takes hold at once.
+
 
 | Ability | Kind | Shape | Capstone changes it to | Free source to try |
 |---|---|---|---|---|

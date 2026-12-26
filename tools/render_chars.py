@@ -19,6 +19,7 @@ strip, dir in 000..315 (degrees clockwise from screen-up). The feet are always
 at pixel (frame/2, feet) of each frame; main.gd's SETS entry uses that. People
 use 128 px frames; monsters use 256 px so their death falls stay in frame.
 """
+import json
 import math
 import os
 import sys
@@ -32,6 +33,8 @@ import bpy
 import bmesh      # only once bpy is loaded
 from mathutils import Euler, Matrix, Quaternion, Vector
 from PIL import Image, ImageFilter
+import flinch
+import windup
 import render_device
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -184,7 +187,8 @@ CHARS = {
                "gear": ["sockets"]},
         "mute": (0.7, 0.85),
         # the UAL has no zombie clips: today's
-        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("Punch_Cross", 1), "Death": ("Death01", 2)},
+        "anims": {"Idle": ("Idle_Loop", 4), "Run": ("Walk_Loop", 1), "Attack": ("windup", 1), "Death": ("Death01", 2),
+                  "Hit": ("flinch", 1)},
     },
     "farmer": {
         "ue": {"outfit": "Male_Peasant", "tex": {"MI_Peasant": "Peasant/T_Peasant_2_BaseColor.png"},
@@ -220,7 +224,7 @@ for _n, (_of, _hair, _dye, _gear) in TRADERS.items():
 # ---- T75: the hero's looks, made in code. One set per class, gender and armour look:
 # hero_<class>_<g>_<look>. A class gives hair, legs, feet and its dyes; a look gives the torso and
 # arms (parts of the Peasant or Ranger outfit, dyed). T76 adds the other two classes' entries.
-ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("Sword_Attack", 2),
+ANIMS_HERO = {"Idle": ("Idle_Loop", 4), "Run": ("Jog_Fwd_Loop", 1), "Attack": ("swing", 1),     # "swing": tools/swing.py (2026-12-25)
               "Cast": ("Spell_Simple_Shoot", 2), "Hit": ("Hit_Chest", 2), "Death": ("Death01", 2)}
 HERO_ARMOUR = {      # look -> outfit its torso and arms come from, and the dye (None: the class's bare dye)
     "bare": {"kind": "Peasant", "tint": None},
@@ -264,6 +268,7 @@ def hero_spec(cls, g, look):
     if g == "f":    # the woman's Peasant rig rests in another pose than her Ranger legs: the rig comes from the legs
         parts = parts[2:] + parts[:2]
     ue = {"parts": parts, "tex": HERO_TEX, "wear": True, **c[g]}
+    ue["newer"] = cls == "sellsword" and (g == "m" or look in ("leather", "ember"))      # see setup_ue's graft
     if g == "f":
         ue.update(body="female", height=1.7)
     return {"ue": ue, "mute": (0.8, 0.9), "anims": ANIMS_HERO}
@@ -278,6 +283,7 @@ for _c in HERO_CLASSES:
 for _g in "mf":
     for _w in ("rusty", "bronze", "sabre", "fang"):
         CHARS["hero_w_%s_%s" % (_g, _w)] = dict(hero_spec("sellsword", _g, "bare"), holdout=True, weapon=_w)
+        CHARS["hero_w_%s_%s" % (_g, _w)]["ue"]["newer"] = "all"
 # T77: the start screen's figures: the class's bare look with its weapon, Idle facing 180, twice the size.
 FIGURE_WEAPON = {"sellsword": "sabre", "ashcaller": None, "saltbinder": "fang"}   # data/classes.gd
 for _c in HERO_CLASSES:
@@ -551,7 +557,11 @@ def setup_ue(spec):
     def graft(path, keep=None):
         """Bring another glTF's meshes onto the target rig (they share its bone names)."""
         b4 = set(bpy.data.objects)
-        if not os.path.exists(path) or "Peasant" in os.path.basename(path) or True:    # T150a (the Peasant arms of the newer export stop at the elbow, the Legacy ones have forearms): the pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them
+        # The pack's newer export dropped a few parts (Female_Ranger_Feet): its Legacy folder keeps them. T150a: the newer
+        # Peasant arms stop at the elbow, the Legacy ones have forearms, and from there on every part was Legacy's. Six of
+        # the Sellsword's looks were drawn before that ("newer"), and a clip drawn anew must match them (tools/hero_match.py).
+        # The weapons' sheets: the newer export's Peasant too ("all").
+        if not os.path.exists(path) or not u.get("newer") or ("Peasant" in os.path.basename(path) and u["newer"] != "all"):
             path = path.replace(os.sep + "Exports" + os.sep, os.sep + "Legacy" + os.sep + "Exports" + os.sep)
         bpy.ops.import_scene.gltf(filepath=path)
         added = list(set(bpy.data.objects) - b4)
@@ -1393,6 +1403,14 @@ def pin_root(rig):
         pb.location = (0, 0, 0)
 
 
+def frame_size(frame, feet):
+    """The size of a rendered frame (px) and where the feet are in it; the figure keeps its scale."""
+    sc = bpy.context.scene
+    sc.render.resolution_x = sc.render.resolution_y = frame
+    sc.camera.data.ortho_scale = frame / (ZOOM[0] * CHAR_PX / (1.83 * math.cos(ELEV)))
+    sc.camera.data.shift_y = (feet - frame / 2) / frame
+
+
 def render_frame(rig, path):
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -1603,7 +1621,7 @@ def drink_pose(rig, s, i, n):
 
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
-    src = None
+    src, blade = None, []
     ZOOM[0] = spec.get("zoom", 1.0)
     if "ue" in spec:
         rig, man, src = setup_ue(spec)
@@ -1613,7 +1631,9 @@ def render_char(name, spec, tmp):
         for g in spec["ue"].get("gear", []):      # T79: hats, helmets, packs, a coat skirt
             GEAR[g[0]](rig, *g[1:]) if isinstance(g, tuple) else GEAR[g](rig)
         if spec.get("weapon"):
+            bare = set(bpy.data.objects)
             gear_weapon(rig, spec["weapon"])
+            blade = [o for o in bpy.data.objects if o not in bare]
     else:
         rig, man = setup_scene(frame, spec.get("feet", FEET), spec.get("model"))
     if "ue" in spec:
@@ -1627,28 +1647,50 @@ def render_char(name, spec, tmp):
     bpy.context.scene.render.resolution_percentage = 100 * sup
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
+    own = {}        # clips with a frame size of their own: the swing's raised blade needs the room
+    if any(a == "swing" for a, _ in spec["anims"].values()):
+        import swing
+        own = {n: (swing.FRAME, swing.FEET) for n, (a, _) in spec["anims"].items() if a == "swing"}
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
-        f.write('{"frame": %d, "feet": %d, "full": %s}' % (frame, spec.get("feet", FEET), "true" if sup > 1 else "false"))
+        json.dump({"frame": frame, "feet": spec.get("feet", FEET), "full": sup > 1, "clips": own}, f)
     sc = bpy.context.scene
     for anim, (action, step) in spec["anims"].items():
         if os.environ.get("ONLY") and anim not in os.environ["ONLY"].split(","):
             continue            # ONLY=Idle,Run renders just those clips (a long set in several sittings)
-        act = set_action(src or rig, action)
-        f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
-        frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
-        frames = frames * spec.get("passes", 1)
+        frame, feet = own.get(anim, (spec.get("frame", FRAME), spec.get("feet", FEET)))
+        sc.render.use_border = False
+        if own:
+            frame_size(frame, feet)
+        cut = swing.Swing(rig, src, blade) if action == "swing" else None
+        if action == "flinch":      # a struck foe's (tools/flinch.py)
+            cut = flinch.human(rig, src, flinch.DROWNED)        # drawn anew for each facing, below
+        if action == "windup":      # his blow (tools/windup.py)
+            cut = windup.human(rig, src, windup.DROWNED)
+        if cut:
+            frames = list(range(len(cut.poses)))
+        else:
+            act = set_action(src or rig, action)
+            f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+            frames = list(range(f0, f1 + (0 if anim in ("Idle", "Run") else 1), step))  # loops skip the repeat frame
+            frames = frames * spec.get("passes", 1)
         if "ANIM_FRAMES" in os.environ:      # T184: as render_animal's, a look in seconds: a strip of those frames only
             frames = [f for k, f in enumerate(frames) if str(k) in os.environ["ANIM_FRAMES"].split(",")]
         dirs = [int(v) for v in os.environ["ANIM_DIRS"].split(",")] if "ANIM_DIRS" in os.environ else spec.get("dirs", DIRS)
         for d in dirs:
             rig.rotation_euler = (0, 0, off - math.radians(d))
+            if action == "flinch":
+                cut = flinch.human(rig, src, flinch.facing(flinch.DROWNED, d))
             stage = piano_stage(rig, src, d, frames[0]) if spec.get("piano") else None
             if "stage" in spec:
                 stage = drink_stage(rig, src, d, frames[0], spec)
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for i, f in enumerate(frames):
-                sc.frame_set(f)
-                if src:
+                if not cut:
+                    sc.frame_set(f)
+                if cut:
+                    cut.pose(f, i == 0)
+                    cut.window()
+                elif src:
                     pin_root(src)
                     retarget(src, rig)
                 else:
@@ -1831,6 +1873,11 @@ ANIMALS["fox"] = dict(
 # animated with their textures packed (the squirrel's beside its .blend in the zip). Their old materials hold no texture
 # nodes, so `apply_textures` rebuilds them on their images ("uv": the mesh's UV map). Real size by "ref"; every one faces
 # -Y. The game's names are data/monster_types.gd's, never the files'.
+def struck(kind, stand):
+    """The flinch of one of CDmir's (2026-12-26; tools/flinch.py `beast`), from the first frame of the clip he stands in."""
+    return {"clip": stand, "n": getattr(flinch, kind.upper())["frames"], "struck": kind}
+
+
 ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinder Galleries; 0.6 m at the back
     "blend": "rat_2.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Body"], "z", 0.6), "fwd": (0, -1), "ref_action": "Stand",
     "tex": {"body": "rat-body", "head": "rat-head", "head.001": (0.03, 0.02, 0.02), "Teeth": (0.62, 0.56, 0.44)},
@@ -1843,7 +1890,8 @@ ANIMALS["rat"] = {          # "Evil Giant Rat": the Warrens' Deep Runs and Cinde
               ("N", 0.1, -0.5, (0.46, 0.4, 0.33), 0.6, 0)],   # draft 5 (Weatherby): grime eased, mottles, a pale belly
     "anims": {"Idle": {"clip": "Idle.001", "step": 6}, "Run": {"clip": "Run", "step": 1},
               "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
-              "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3}},
+              "Death": {"clip": "Die", "step": 2, "to_end": True, "hold": 3},
+              "Hit": struck("rat", "Idle.001")},
 }
 ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
     "blend": "squirrel/squirrel-anim.blend", "zip": "undeadsquirrell.zip", "frame": 256, "feet": 160, "super": 2,
@@ -1861,17 +1909,20 @@ ANIMALS["squirrel"] = {     # "Undead Squirrel": the Ossuary; 0.9 m sitting up
                                  ("spurs", ["Backbone", "Backbone.001"], 4, 0.1, (0.82, 0.78, 0.66), 0.5, (-1, 0, 0.2))],
     "anims": {"Idle": {"clip": "Idle.002", "step": 3}, "Run": {"clip": "Run", "step": 1},
               "Attack": {"clip": "Attack.000", "step": 2, "to_end": True},
-              "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3}},
+              "Death": {"clip": "Die.000", "step": 1, "to_end": True, "hold": 3},
+              "Hit": struck("squirrel", "Idle.002")},
 }
 ANIMALS["limule"] = {       # "Swamp Limule": the Drowned Crypts and the Sunken Nave; 2.2 m nose to tail spike
     "blend": "limule-final.blend", "frame": 256, "feet": 160, "super": 2, "ref": (["Limule-Predator"], "y", 2.2), "fwd": (0, -1),
+    "ahead": 0.68,      # metres its shell's middle stands ahead of the whole's, tail and all: the shell goes on the tile, over its shadow
     "ref_action": "Idle", "tex": {"Material": "lim_tex_by_designandshine-ch.png"}, "grade": (0.5, 0.7, 0.95),   # no purple
     # the art lead ("no wet sheen, no silt"): a wet shell, silt and weed in large patches on what faces up (the normal)
     "rough": 0.18, "marks": [("N", 0.4, 0.85, (0.38, 0.35, 0.28), 0.95, 3.5), ("N", 0.5, 0.9, (0.1, 0.17, 0.06), 0.8, 5.0)],
     "anims": {"Idle": {"clip": "Idle", "n": 12, "pose": {"loc": {"IK_tail": (1.2, 0, 0)}, "wave": "look"}},   # a still pose: the tail sways
               "Run": {"clip": "Forward", "step": 2},
               "Attack": {"clip": "Attack.000", "step": 1, "to_end": True},
-              "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3}},     # its OnBack starts flipped
+              "Death": {"clip": "Idle", "n": 10, "fall": ("y", 180, 8), "hold": 3},     # its OnBack starts flipped
+              "Hit": struck("limule", "Idle")},
 }
 def both_ways(entries):
     """T138: every row of spurs cast from behind (side y > 0) cast again from the front, so they stand out of the chest
@@ -1895,8 +1946,9 @@ ANIMALS["mudeater"] = {     # "Mudeater", a hunched man: the Drowned Crypts and 
     # "Mirror the spikes on front and back" (`both_ways`)
     "growths": both_ways([("spurs", ["spine3", "spine4"], 2, 0.15, (0.66, 0.6, 0.48), 0.5, (0, 1, 0.4))]),
     "anims": {"Idle": {"clip": "Idle.Submissive.000", "step": 8}, "Run": {"clip": "Walk.Male.L", "step": 3},
-              "Attack": {"clip": "Fight.UnarmedL.Attack.000", "step": 1, "to_end": True},
-              "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3}},   # no clip for it
+              "Attack": {"clip": "Idle.Submissive.000", "n": windup.MUDEATER["frames"], "wind": "mudeater"},
+              "Death": {"clip": "Idle.Submissive.000", "n": 10, "fall": ("x", 90, 8), "hold": 3},   # no clip for it
+              "Hit": struck("mudeater", "Idle.Submissive.000")},
 }
 # T138's rare kinds (owner, draft 4: "a rare/semi rare version of each slight larger with extra detail"): an elite of
 # these kinds draws its own set (`data/monster_types.gd` "elite_set"; the game draws an elite 1.15x), the same body with
@@ -3079,7 +3131,7 @@ def render_animal(name, spec, tmp):
     rig.scale = (metres / (hi[i] - lo[i]),) * 3
     bpy.context.view_layer.update()
     lo, hi = world_bbox(meshes)
-    rig.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+    rig.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)) - Vector((*spec["fwd"], 0)) * spec.get("ahead", 0)
     bpy.context.view_layer.update()
     if "ruff" in spec:          # T113b: a ragged outline, fur standing off the low-poly body (after the rig's scale)
         tex = bpy.data.textures.new("ruff", "VORONOI")
@@ -3123,7 +3175,8 @@ def render_animal(name, spec, tmp):
         if only and anim not in only.split(","):
             continue
         if "keys" in a:         # T155: a clip keyed by hand (the Leap) on the md5 clip's first frame
-            frames = list(range(len(a["keys"])))
+            keys = a["keys"]
+            frames = list(range(len(keys[0] if isinstance(keys, dict) else keys)))      # a list of key poses, or one for each facing
         elif "md5" in a:
             frames = list(range(0, len(md5s[a["md5"]]), a["step"]))
             if a.get("hold"):       # a fall holds its last pose
@@ -3147,12 +3200,13 @@ def render_animal(name, spec, tmp):
         for d in dirs:
             pivot.rotation_euler = (0, 0, off - math.radians(d))
             pivot.location = (0, 0, 0)
+            keys = a["keys"][d] if isinstance(a.get("keys"), dict) else a.get("keys")       # flinch.py
             strip = Image.new("RGBA", (frame * len(frames), frame))
             for k, f in enumerate(frames):
                 if "ANIM_FRAMES" in os.environ and str(k) not in os.environ["ANIM_FRAMES"].split(","):
                     continue        # T131: a quick look at a few frames (their places in the strip kept, the rest empty)
                 if "keys" in a:
-                    md5_pose(rig, bind, leap_world(bind, md5s[a["md5"]][0], leap_key(a["keys"], f)), A0)
+                    md5_pose(rig, bind, leap_world(bind, md5s[a["md5"]][0], leap_key(keys, f)), A0)
                     bpy.context.view_layer.update()
                 elif "md5" in a:
                     md5_pose(rig, bind, md5s[a["md5"]][f], A0)
@@ -3164,6 +3218,11 @@ def render_animal(name, spec, tmp):
                 if "pose" in a:
                     rig.animation_data.action = None      # keep the clip's pose, but let the code pose win over its keys
                     animal_pose(rig, a["pose"], k / len(frames))
+                if "struck" in a:       # 2026-12-26: the flinch, on the first frame of his stand
+                    rig.animation_data.action = None
+                    flinch.beast(rig, a["struck"], flinch.facing(getattr(flinch, a["struck"].upper()), d), k)
+                if "wind" in a:         # 2026-12-26: his blow, wound up (tools/windup.py)
+                    windup.beast(rig, a["wind"], k)
                 for tk in TICKS:
                     tk(k, len(frames))
                 if "fall" in a:         # T138: a death the model has no clip for: the body rolls or topples about its own
@@ -3259,7 +3318,9 @@ SWING = [("stand", "ready", 0.6), ("ready",), ("ready", "raise", 0.4), ("ready",
 
 
 def leap_key(seq, k):
-    """The key pose of frame k: a named key, or two mixed."""
+    """The key pose of frame k: a named key, two mixed, or the pose itself."""
+    if isinstance(seq[k], dict):
+        return seq[k]
     if len(seq[k]) == 1:
         return LEAP_KEYS[seq[k][0]]
     a, b, t = LEAP_KEYS[seq[k][0]], LEAP_KEYS[seq[k][1]], ease(seq[k][2])
@@ -3332,15 +3393,17 @@ def leap_world(bind, base, p):
 
 
 _SWING = {"md5": "idle", "keys": SWING, "ground": True}
-ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING)
-ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING)      # Barrow Bones' elite too
+_HIT = {"md5": "idle", "keys": {d: flinch.md5_keys(flinch.facing(flinch.BONES, d), 13.5 / 1.8) for d in DIRS}, "ground": True}       # struck (2026-12-25)
+_HITL = dict(_HIT, keys={d: flinch.md5_keys(flinch.facing(flinch.other_hand(flinch.BONES), d), 13.5 / 1.8) for d in DIRS})      # the sailors' (2026-12-26)
+ANIMALS["skeleton"]["anims"] = dict(ANIMALS["skeleton"]["anims"], Leap={"md5": "idle", "keys": LEAP, "ground": True}, Swing=_SWING, Hit=_HIT, HitL=_HITL)
+ANIMALS["skeleton_rare"]["anims"] = dict(ANIMALS["skeleton_rare"]["anims"], Swing=_SWING, Hit=_HIT)      # Barrow Bones' elite too
 # T131: the Bones' arms and grave goods and the sailors' (bones_gear.py LOOKS), overlays drawn over `skeleton`; only
 # the sailors leap. `render_chars.py t131` renders the six.
 for _n in ("bones_sword", "bones_axe", "bones_great", "sailor_cutlass", "sailor_axe", "sailor_hook"):
     ANIMALS[_n] = dict(ANIMALS["skeleton"], garb=_n, super=2, anims={
         k: v for k, v in ANIMALS["skeleton"]["anims"].items()
         if k in (("Idle", "Run", "Swing", "Death") if _n == "bones_great" else ("Idle", "Run", "Attack", "Death"))
-        or (k == "Leap" and _n.startswith("sailor_"))})
+        or k in (("Leap", "HitL") if _n.startswith("sailor_") else ("Hit",))})
 TWO_X = [n for n in CHARS if not n.startswith(("hero_", "figure_"))] + ["drowned", "skeleton", "skeleton_rare", "stag",
                                                                          "hind", "boar", "hare", "rook"]
 # T150a: the Sellsword's eight sets, its two start-screen figures and the eight weapon sets (worn by every class) at 2x too

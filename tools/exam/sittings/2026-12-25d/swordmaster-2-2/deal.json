@@ -1,0 +1,30 @@
+{
+ "reviewer": "swordmaster-2",
+ "seed": 42,
+ "key": {
+  "b1/p01": "strike_ash_new",
+  "b1/p02": "spell_salt_charm_new",
+  "b1/p03": "spell_cleave",
+  "b1/p04": "spell_shoulder_rush_new",
+  "b1/p05": "kill_skeleton_new",
+  "b1/p06": "struck_crawler_new",
+  "b1/p07": "strike_salt_new",
+  "b1/p08": "spell_firebolt",
+  "b2/p01": "spell_cleave_new",
+  "b2/p02": "strike_sword",
+  "b2/p03": "struck_crawler",
+  "b2/p04": "strike_salt",
+  "b2/p05": "struck_fox_new",
+  "b2/p06": "struck_drowned",
+  "b2/p07": "kill_fox_new",
+  "b2/p08": "spell_shoulder_rush",
+  "b3/p01": "strike_ash",
+  "b3/p02": "kill_skeleton",
+  "b3/p03": "struck_drowned_new",
+  "b3/p04": "kill_fox",
+  "b3/p05": "spell_firebolt_new",
+  "b3/p06": "strike_sword_new",
+  "b3/p07": "spell_salt_charm",
+  "b3/p08": "struck_fox"
+ }
+}

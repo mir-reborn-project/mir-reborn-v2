@@ -1,0 +1,6 @@
+p01 | REVISE | 4 | reads as: stone block steps on a rock wall | worst fault: Rule 5: near-identical cuboid treads, evenly spaced up the flight, square-cornered, with the same ragged left end repeated.
+p02 | REVISE | 3 | reads as: brown toy donkey with palm fronds | worst fault: Smooth tube body, blunt block head and stiff leaf-like tails; no fur, muzzle or brush, so it barely reads as fox.
+p03 | REVISE | 4 | reads as: skeletons with swords and axes | worst fault: Weapon arms stretch into thin long rods, leaving swords and axes held far out, seemingly detached, especially the lower three.
+p04 | REVISE | 4 | reads as: gas burner ring under a flame jet | worst fault: Ring is a small, neat circle of evenly spaced flame tongues standing in place, not a solid wave bursting outward.
+p05 | REVISE | 6 | reads as: timbered barracks in a stockaded yard | worst fault: Rule 5: roof planks and palisade stakes run straight and evenly spaced; plaster wear looks like flat posterised blotches.
+p06 | REVISE | 5 | reads as: moored old ship against the bank | worst fault: Rear mast is cut off, its top floating above the hero, detached from the deck stump; hull sits level and intact, barely aground.

@@ -13,6 +13,24 @@ const RUN_FPS := 30.0
 const TURN_TIME := 0.033      # s each facing between shows as he turns: an about-turn takes 0.1 s
 const HERO_RUN_FPS := 22.0    # his clip has a runner's stride (its feet fit 30 at 7.4 m/s): slower would be slow motion, faster skates
 const ATTACK_FPS := 30.0
+# The blow (owner, 2026-12-25; feel.md): it counts on the swing's picture where the blade reaches the foe, not at the
+# clip's middle; both hold still for BLOW_HOLD, and the clip then makes that up, so a swing takes as long as before.
+const BLOW_FRAME := 5          # every hero weapon's, both bodies (tools/fight_check.py `reach`)
+const BLOW_HOLD := 0.08
+const CATCH_UP := 0.25         # the share faster the clip runs until the hold is made up
+const GIVE_PX := 16.0          # a struck foe gives: pushed this far from the blow, leaning GIVE_LEAN with it, over GIVE_TIME
+const GIVE_LEAN := 0.26
+const GATHER := 0.7         # of a foe's wind-up, drawing back; the rest it holds, then strikes (bite_frame)
+const GATHER_KEYED := 0.88  # the same where the clip has its own wind-up (BITES `keyed`): it loads on almost to the strike
+const DRAW_BACK := 9.0      # px its body draws back with it; then it darts, DART_MOST at the most, to HERO_NEAR px of his middle (dart)
+const DRAW_LEAN := 0.17     # and leans back this far (radians), more and more until it springs (bite_lean)
+const DART_MOST := 44.0
+const HERO_NEAR := 16.0
+const DART_BACK := 260.0    # px a second: cut short it slides back
+const FLINCH_FPS := 30.0        # a set with a Hit clip (tools/flinch.py) flinches instead of leaning, pushed
+const FLINCH_PX := 14.0         # this far; less, and he seems to stay in the blow
+const FLINCH_STOP := 0.13       # struck on his way he stops for this much of the clip, then hurries on to be in time
+const GIVE_TIME := 0.36
 const DEATH_FPS := 20.0
 const APPEAR_FPS := 24.0
 
@@ -429,6 +447,7 @@ var chat_ui: Control
 var chat_quiet := 0.0       # seconds until anyone in town may speak again
 var talent_ui: Control
 var smoulders := []   # Cinder Step: {tile, t, acc, dot} (T122); Burning Ground's floor too (T123)
+var blows_due := []     # an ability's blows on their way: {t (s left), cast, m, mult, crit, main} (land_blow)
 var strikes_due := []   # T141: Cleave's power move, its later strikes {id, t, gap, left, crit, foes: [[m, mult]]}
 var tithe_acc := 0.0   # Blood Tithe's heal, carried between blows (T123)
 var abilities
@@ -541,6 +560,8 @@ var hero_mp := 30
 var mp_acc := 0.0
 var attacking := false
 var attack_hit_done := false
+var hold_t := 0.0        # s his clip still holds on a blow
+var hold_owed := 0.0     # s of it the clip has yet to make up
 var attack_target = null
 var monsters: Array = []
 var floaters: Array = []
@@ -1204,6 +1225,7 @@ func rebuild_map_lights() -> void:
 
 func load_map(id: String, at) -> void:
 	strikes_due.clear()   # T141: a power move's later strikes stay behind
+	blows_due.clear()
 	fx.clear_trail()      # T160
 	stop_step()           # T169: a salt read on the run
 	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
@@ -1386,8 +1408,11 @@ func update_npcs(delta: float) -> void:
 				continue
 			var spr_t: Sprite2D = n["spr"]
 			spr_t.modulate.a = clampf(n["life"] / 1.5, 0.0, 1.0) * 0.9 + 0.1 if n["life"] < 1.5 else 1.0
-			a = update_thrall(n, delta)
-			if a == "Attack":
+			a = "Hit" if crew.reels(n, delta) else update_thrall(n, delta)
+			if a == "Hit":
+				fps = FLINCH_FPS
+				loop = false
+			elif a == "Attack":
 				fps = ATTACK_FPS * float(arms_of(n).get("swing", 1.0))
 				loop = false
 			elif a == "Run":
@@ -1464,9 +1489,12 @@ func update_npcs(delta: float) -> void:
 		if a != n["anim"]:
 			n["anim"] = a
 			n["anim_t"] = 0.0
-		n["anim_t"] += delta
+		var held := minf(float(n.get("hold_t", 0.0)), delta) if a == "Hit" else 0.0
+		if held > 0.0:
+			n["hold_t"] -= held
+		n["anim_t"] += delta - held
 		var spr: Sprite2D = n["spr"]
-		var clip: String = arms_of(n).get("clip", a) if a == "Attack" and n["kind"] == "turned" else a
+		var clip: String = arms_of(n).get("clip", a) if a == "Attack" and n["kind"] == "turned" else crew.hit_clip(n) if a == "Hit" else a
 		var prog := show_frame(spr, n["set"], clip, n["face"], n["anim_t"], fps, loop)
 		if n.has("arms"):
 			show_arms(spr, n["arms"], nt["tint"], clip, n["face"], n["anim_t"], fps, loop)
@@ -1477,17 +1505,21 @@ func update_npcs(delta: float) -> void:
 			spr.offset += (grid_to_screen(n["draw"] + nudge) - grid_to_screen(n["draw"])) / spr.scale
 		if n["greet"] and prog >= 1.0:
 			n["greet"] = false
+		if a == "Hit" and prog >= 1.0:
+			n["flinch"] = false
 		if n["busy"] and n["kind"] in Crew.KINDS:
 			var tv = n["victim"]
-			if not n["hit_done"] and prog >= 0.5:
+			if not n["hit_done"] and prog >= crew.lands(n):
 				n["hit_done"] = true
 				if tv != null and tv["alive"] and n["kind"] == "turned":   # T130: the monster's own blows
 					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
+					give_way(tv, n["draw"], 0.5, false)
 					hurt_monster(tv, crew.turned_blow(n), false, turned_bar)
 					crew.on_kill(tv)
 				elif tv != null and tv["alive"]:
 					var r := hero_roll(talents.thrall_mult() * float(n.get("mult", 1.0)) * float(arms_of(n).get("dmg", 1.0)))
 					feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), monster_tint(tv))
+					give_way(tv, n["draw"], 0.5, false)
 					stones.on_hit("bind_drowned", tv, hurt_monster(tv, r[0], r[1], Color(0.6, 0.95, 0.8)))   # T124: the Captain's ring
 					crew.on_kill(tv)   # T130
 			if prog >= 1.0:
@@ -1510,6 +1542,10 @@ func update_npcs(delta: float) -> void:
 		spr.position = grid_to_screen(n["draw"]) + Vector2(0, GROUND_DROP - float(n.get("lift", 0.0)))
 		if n["kind"] in Crew.KINDS:
 			spr.set_meta("lift", float(n.get("lift", 0.0)))      # T156: the crew's shadow stays on the floor
+			if n.has("mtype"):
+				spr.position += dart(n, n["mtype"], float(n["anim_t"]) * fps if a == "Attack" else -1.0, delta)
+			if n.has("give"):
+				ease_push(n, spr, delta)
 	trade_road.tick(delta)
 
 
@@ -2152,9 +2188,115 @@ func hero_hit_monster() -> void:
 	if int(r[0]) > 0:
 		sound.play("hit")
 	feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
+	hold_blow()
+	give_way(m, draw_grid, 1.3 if r[1] else 1.0)
 	var dealt := hurt_monster(m, r[0], r[1])
 	stones.on_hit("strike", m, dealt)   # T124: the Strike's stone; Den Mother's Fang leeches
 	stones.leech(dealt * float(Items.ITEMS.get(inv.equipped["weapon"], {}).get("leech", 0.0)))
+
+
+# His clip holds still on a blow (update_hero makes the time up again).
+func hold_blow() -> void:
+	if anim == "Attack" and hold_t <= 0.0:
+		hold_t = BLOW_HOLD
+
+
+# A struck foe gives: pushed and tilted away from `from` (a grid place) and back, `k` how hard; a boss barely. Only its
+# picture (update_monster_anim): it stays on its tile, and a wind-up under way goes on.
+func give_way(m: Dictionary, from: Vector2, k := 1.0, held := true) -> void:
+	if not held and m.get("flinch", false):
+		return      # the crew's small push does not cut short the flinch from a blow of the hero's
+	var d := grid_to_screen(m["draw"]) - grid_to_screen(from)
+	if d.length() < 1.0:
+		d = Vector2(1, 0)
+	push(m, d.normalized() * k * (0.45 if m["boss"] else 1.0))
+	if held and not m["biting"]:   # the crew's many small blows push but do not hold
+		m["hold_t"] = BLOW_HOLD
+		if m["alive"] and not m["boss"] and not m["appearing"] and faces(m, from) and sprite_meta(monster_set(m), "Hit", m["face"]) != null:
+			m["flinch"] = true
+			m["give_soft"] = true
+			if m["anim"] == "Hit" and float(m["anim_t"]) > 0.15:   # struck again as he comes up: thrown back anew
+				m["anim_t"] = 0.0
+
+
+# The push itself, for a foe or one of the crew (crew.struck); `ease_push` plays it.
+func push(m: Dictionary, by: Vector2) -> void:
+	m["give"] = by
+	m["give_t"] = 0.0
+	m["flinch"] = false
+	m["give_soft"] = false
+
+
+# There at once, held with the blow, eased back; a killed foe stays pushed.
+func ease_push(m: Dictionary, spr: Sprite2D, delta: float, alive := true) -> void:
+	m["give_t"] += delta
+	var back := 1.0 - smoothstep(BLOW_HOLD, GIVE_TIME, float(m["give_t"]))
+	spr.position += (m["give"] as Vector2) * (FLINCH_PX if m["give_soft"] else GIVE_PX) * (back if alive else 1.0)
+	spr.rotation = 0.0 if m["give_soft"] else (m["give"] as Vector2).x * GIVE_LEAN * back
+	if back <= 0.0 and alive:
+		m.erase("give")
+
+
+# A foe's body draws back as it gathers and, where its claw falls short of the hero on the next tile (BITES `reach`), darts the
+# rest of the way as it strikes, then settles back, its shadow with it. `f` is the frame its clip is at (-1: not striking).
+# Cut short it slides back; killed, it lies where it was.
+func dart(n: Dictionary, type: String, f: float, delta: float, alive := true) -> Vector2:
+	var how = MonsterTypes.BITES.get(MonsterTypes.TYPES[type].get("set", "fox"))
+	if how == null:
+		return Vector2.ZERO
+	var by: Vector2 = n.get("dart", Vector2.ZERO)
+	if not alive:
+		return by
+	if f < 0.0:
+		by = by.move_toward(Vector2.ZERO, DART_BACK * delta)
+	else:
+		var way := ahead(n["face"])
+		var sc := float(n.get("scale", (n["spr"] as Sprite2D).scale.y))     # its own size, not the wind-up's
+		var gap: float = (TILE_W if absf(way.x) < 0.1 or absf(way.y) < 0.1 else TILE_W * 0.7071) - HERO_NEAR     # a tile off on the screen, in the ground's px
+		var far := clampf(gap + float(how.get("past", 0.0)) - float(how["reach"]) * sc, 0.0, DART_MOST)
+		var back := float(how["gather"])
+		var land := float(how["land"])
+		by = way * lerpf(0.0 if how.get("keyed", false) else -DRAW_BACK * sc * smoothstep(0.0, back, f), far, smoothstep(back, land, f)) * (1.0 - smoothstep(land + 1.0, land + 8.0, f))
+	n["dart"] = by
+	return by
+
+
+# The dark under a foe's feet. A broad, flat one (`blob`, px: the crab's shell hid the common one) has its own, which stays
+# under its body wherever that goes: pushed, darting, or skidding in its Hit frames (`skid`, px back a frame).
+func foot_shade(ci: CanvasItem, n: Dictionary, type: String) -> void:
+	var mt: Dictionary = MonsterTypes.TYPES[type]
+	var spr: Sprite2D = n["spr"]
+	var sc := float(n.get("scale", spr.scale.y))
+	if mt.has("blob"):
+		var at := spr.position + Vector2(0, float(n.get("lift", 0.0)))
+		if n["anim"] == "Hit":
+			var skid: Array = mt["skid"]
+			at -= ahead(n["face"]) * float(skid[mini(int(float(n["anim_t"]) * FLINCH_FPS), skid.size() - 1)]) * sc
+		ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.6))
+		ci.draw_circle(Vector2.ZERO, float(mt["blob"]) * sc, Color(0, 0, 0, 0.2))
+		ci.draw_circle(Vector2.ZERO, float(mt["blob"]) * 0.88 * sc, Color(0, 0, 0, 0.28))
+	else:
+		ci.draw_set_transform(grid_to_screen(n["draw"]) + n.get("dart", Vector2.ZERO), 0.0, Vector2(1.0, 0.5))
+		ci.draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# One tile's way on the screen for a face ("090"), foreshortened as the ground is.
+func ahead(face: String) -> Vector2:
+	var a := deg_to_rad(float(face))
+	return Vector2(sin(a), -cos(a) * TILE_H / TILE_W)
+
+
+# Whether he has `from` before him or beside him: a flinch throws him backwards, so struck from behind he only leans.
+func faces(m: Dictionary, from: Vector2) -> bool:
+	var d := grid_to_screen(from) - grid_to_screen(m["draw"])
+	return d.length() < 1.0 or d.normalized().dot(ahead(m["face"]).normalized()) > -0.2
+
+
+# The set a monster draws (T138: an elite its kind's rare render, where it has one).
+func monster_set(m: Dictionary) -> String:
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	return mt.get("elite_set", mt.get("set", "fox")) if m["elite"] else mt.get("set", "fox")
 
 
 # Damage roll for a hit worth `mult` of a normal one; returns [dmg, crit]. A spell (an ability's hit) adds
@@ -2303,42 +2445,24 @@ func use_ability(id: String) -> bool:
 		bt["mark_dps"] = float(br[0]) * (0.5 if br[1] else 1.0)
 		bt["mark_acc"] = 0.0
 		bt["engaged"] = true
+		give_way(bt, draw_grid, 0.6)
 		add_floater(grid_to_screen(Vector2(bt["pos"])) + Vector2(0, -120), "Marked", Color(0.5, 0.8, 1.0), true)
 		return true
 	if id == "shoulder_rush":
 		rush_to(hits[0]["m"])
-	var refunded := false
+	# each blow lands when its effect reaches the foe (fx.arrivals set its "at")
+	var cast := {"id": id, "cost": cost, "refunded": false, "blade": cast_clip == "Attack", "heard": false,
+		"stone": Stones.Data.POWER if empowered and not struck else 1.0}
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
-		if id == "shoulder_rush":
-			m["stun_t"] = talents.rush_stun()   # Long Charge (T123)
 		var far := 1.0
 		if skills.knows("far_burning"):   # T121: +2% a tile between the hero and the foe hit
 			var fb: Dictionary = skills.Data.find("far_burning")
 			far += minf(float(fb["cap"]), float(fb["per_tile"]) * cheb(m["pos"] - player))
-		var r := hero_roll(h["mult"] * pf * rf * far, true, float(pw.get("crit", 0.0)))
 		if struck:
 			later_foes.append([m, h["mult"] * rf * far])
-		if r[1] and not refunded and skills.knows("flame_script"):   # a spell crit pays half its mana back
-			refunded = true
-			hero_mp = mini(max_mp(), hero_mp + ceili(cost * float(skills.Data.find("flame_script")["refund"])))
-		var flash := Color(1.6, 0.8, 0.3) if id in ["firebolt", "flashfire"] else Color(1.8, 1.8, 1.8)
-		feedback.flash(m["spr"], flash, monster_tint(m))
-		var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if id in ["firebolt", "flashfire"] else Color(1.0, 1.0, 1.0), true)
-		stones.on_hit(id, m, dealt, Stones.Data.POWER if empowered and not struck else 1.0)   # T124: the ring's stones ride every hit
-		if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
-			var rd: Dictionary = talents.Data.find("marsh_rot")
-			add_dot(m, "rot", r[0] * float(rd["rot"]), float(rd["rot_time"]))
-		if id == "cleave" and talents.deep_cut() and m["alive"]:   # T123: the riders on a hit
-			var dc: Dictionary = talents.Data.find("deep_cut")
-			add_dot(m, "bleed", r[0] * float(dc["dot"]), float(dc["time"]))
-		if id == "firebolt" and h.get("main", false) and talents.searing_mark() and m["alive"]:
-			var sm: Dictionary = talents.Data.find("searing_mark")
-			add_dot(m, "burn", r[0] * float(sm["dot"]), float(sm["time"]))
-		if id == "flashfire" and talents.backdraft() and m["alive"]:
-			throw_back(m)
-		if id == "sunder" and not m["alive"] and talents.relentless():   # Relentless: a Sunder kill readies the rush
-			abilities.cd["shoulder_rush"] = 0.0
+		blows_due.append({"t": float(h.get("at", 0.0)), "cast": cast, "m": m, "mult": h["mult"] * pf * rf * far,
+			"crit": float(pw.get("crit", 0.0)), "main": h.get("main", false)})
 	if id == "shoulder_rush" and talents.relentless():   # Relentless: the rush readies Sunder
 		abilities.cd["sunder"] = 0.0
 	if id == "flashfire" and talents.burning_ground():
@@ -2347,6 +2471,63 @@ func use_ability(id: String) -> bool:
 		strikes_due.append({"id": id, "t": float(pw["gap"]), "gap": float(pw["gap"]), "left": int(pw["strikes"]) - 1,
 			"crit": float(pw["crit"]), "foes": later_foes})
 	return true
+
+
+# The abilities' blows on their way land as their time comes; dropped if the hero dies. Tests that ask what a cast did
+# call land_blows() to have them all at once.
+func tick_blows(delta: float) -> void:
+	if hero_dead:
+		blows_due.clear()
+	if blows_due.is_empty():
+		return
+	var now := []
+	var still := []
+	for b: Dictionary in blows_due:
+		b["t"] -= delta
+		(now if float(b["t"]) <= 0.0 else still).append(b)
+	blows_due = still
+	for b: Dictionary in now:
+		land_blow(b)
+
+
+func land_blows() -> void:
+	tick_blows(1000.0)
+
+
+func land_blow(b: Dictionary) -> void:
+	var cast: Dictionary = b["cast"]
+	var id: String = cast["id"]
+	var m: Dictionary = b["m"]
+	if not m["alive"] or not is_instance_valid(m["spr"]):   # another blow was quicker, or its sector was put aside
+		return
+	if id == "shoulder_rush":
+		m["stun_t"] = talents.rush_stun()   # Long Charge (T123)
+	var r := hero_roll(float(b["mult"]), true, float(b["crit"]))
+	if r[1] and not cast["refunded"] and skills.knows("flame_script"):   # a spell crit pays half its mana back
+		cast["refunded"] = true
+		hero_mp = mini(max_mp(), hero_mp + ceili(int(cast["cost"]) * float(skills.Data.find("flame_script")["refund"])))
+	var fire := id in ["firebolt", "flashfire"]
+	if cast["blade"] and not cast["heard"]:   # struck by hand, not flung: he feels it and it is heard, once a swing
+		cast["heard"] = true
+		hold_blow()
+		sound.play("hit")
+	feedback.flash(m["spr"], Color(1.6, 0.8, 0.3) if fire else Color(1.8, 1.8, 1.8), monster_tint(m))
+	give_way(m, draw_grid, 1.4 if r[1] or id in ["sunder", "shoulder_rush"] else 1.0)
+	var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 0.6, 0.2) if fire else Color(1.0, 1.0, 1.0), true)
+	stones.on_hit(id, m, dealt, float(cast["stone"]))   # T124: the ring's stones ride every hit
+	if id == "salt_charm" and talents.marsh_rot() and m["alive"]:
+		var rd: Dictionary = talents.Data.find("marsh_rot")
+		add_dot(m, "rot", r[0] * float(rd["rot"]), float(rd["rot_time"]))
+	if id == "cleave" and talents.deep_cut() and m["alive"]:   # T123: the riders on a hit
+		var dc: Dictionary = talents.Data.find("deep_cut")
+		add_dot(m, "bleed", r[0] * float(dc["dot"]), float(dc["time"]))
+	if id == "firebolt" and b["main"] and talents.searing_mark() and m["alive"]:
+		var sm: Dictionary = talents.Data.find("searing_mark")
+		add_dot(m, "burn", r[0] * float(sm["dot"]), float(sm["time"]))
+	if id == "flashfire" and talents.backdraft() and m["alive"]:
+		throw_back(m)
+	if id == "sunder" and not m["alive"] and talents.relentless():   # Relentless: a Sunder kill readies the rush
+		abilities.cd["shoulder_rush"] = 0.0
 
 
 # T152: Salt Charm's power move: its target (hits[0]) and every other live foe within `reach` tiles of the hero
@@ -2383,18 +2564,10 @@ func tick_strikes(delta: float) -> void:
 		if not moving:
 			hero_cast(str(s["id"]), live)
 		fx.strike_again(live)
+		var cast := {"id": s["id"], "cost": 0, "refunded": true, "blade": true, "heard": false, "stone": 1.0}
 		for f: Array in s["foes"]:
-			var m: Dictionary = f[0]
-			if not m["alive"]:
-				continue
-			var r := hero_roll(float(f[1]), true, float(s["crit"]))
-			sound.play("hit")
-			feedback.flash(m["spr"], Color(1.8, 1.8, 1.8), monster_tint(m))
-			var dealt := hurt_monster(m, r[0], r[1], Color(1.0, 1.0, 1.0), true)
-			stones.on_hit(s["id"], m, dealt)
-			if s["id"] == "cleave" and talents.deep_cut() and m["alive"]:
-				var dc: Dictionary = talents.Data.find("deep_cut")
-				add_dot(m, "bleed", r[0] * float(dc["dot"]), float(dc["time"]))
+			if f[0]["alive"]:   # each lands as this swing's blade arrives, as the first's did
+				blows_due.append({"t": BLOW_FRAME / ATTACK_FPS, "cast": cast, "m": f[0], "mult": f[1], "crit": s["crit"], "main": false})
 		s["left"] -= 1
 		s["t"] += float(s["gap"])
 		if int(s["left"]) <= 0:
@@ -2414,11 +2587,13 @@ func throw_back(m: Dictionary) -> void:
 func burn_ground() -> void:
 	var bg: Dictionary = talents.Data.find("burning_ground")
 	var r: int = talents.flash_range()
+	var from := grid_to_screen(draw_grid)
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var t: Vector2i = player + Vector2i(dx, dy)
 			if t != player and not is_solid(t):
-				smoulders.append({"tile": t, "t": float(bg["time"]), "acc": 0.0, "dot": float(bg["dot"])})
+				smoulders.append({"tile": t, "t": float(bg["time"]), "acc": 0.0, "dot": float(bg["dot"]),
+					"wait": fx.PILLAR_T + fx.wave_time(from, grid_to_screen(Vector2(t)))})   # alight once the wave has reached it
 	# its floor of fire is fx.gd's (flashfire: burning_ground, T126)
 
 
@@ -2677,7 +2852,14 @@ func update_hero(delta: float) -> void:
 	if anim_name != anim:
 		anim = anim_name
 		anim_time = 0.0
-	anim_time += delta
+		hold_t = 0.0
+		hold_owed = 0.0
+	var held := minf(hold_t, delta)   # to the split second, so a slow phone's long frames hold no longer
+	hold_t -= held
+	hold_owed += held
+	var made_up := minf(hold_owed, (delta - held) * CATCH_UP)
+	hold_owed -= made_up
+	anim_time += delta - held + made_up
 	if spin_from != "":   # T152: the spin steps him round; when the clip ends he faces the target again
 		if anim == "Cast":
 			facing = spin_facing()
@@ -2703,7 +2885,7 @@ func update_hero(delta: float) -> void:
 	else:
 		hero_weapon.visible = false
 	if anim == "Attack":
-		if not attack_hit_done and prog >= 0.5:
+		if not attack_hit_done and int(anim_time * ATTACK_FPS) >= BLOW_FRAME:
 			attack_hit_done = true
 			hero_hit_monster()
 		if prog >= 1.0:
@@ -3079,6 +3261,8 @@ func revive_monster(m: Dictionary) -> void:
 	m["mark_t"] = 0.0
 	m["salt_t"] = 0.0
 	stones.clear(m)
+	m.erase("give")
+	m.erase("dart")
 	roll_elite(m)
 	m["pos"] = m["home"]
 	m["draw"] = Vector2(m["home"])
@@ -3098,6 +3282,7 @@ func disengage(m: Dictionary) -> void:
 	m["hp"] = m["maxhp"]
 	if m["boss"]:
 		m["cast"] = null
+		m["biting"] = false
 		m["cast_cd"] = BOSS_FIRST_CAST
 		m["next_cast"] = "slam"
 		m["called_cubs"] = false
@@ -3115,12 +3300,46 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 	var time := float(arms_of(m)["tell"]) if arms_of(m).has("tell") else float(mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))
 	m["swing"] = time / (time + float(T["longer"]))   # the clip slows with it, so the blow still lands at the wind-up's end
 	time += float(T["longer"])
+	gather(m, time)
 	m["tell_t"] = time
 	m["biting"] = true
 	m["bite_done"] = true   # the animation plays from the wind-up; the bite comes at its end
 	m["anim_t"] = 0.0
 	m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
 	feedback.tell(m["spr"], T["col"], float(m["scale"]) * float(T["scale"]), time, monster_tint(m), float(m["scale"]))
+
+
+# A blow that lands in `time` seconds: how the foe's clip is to be played for it (BITES; the Bones' sword and axe have their own `swing`).
+func gather(m: Dictionary, time: float) -> void:
+	var how: Dictionary = arms_of(m) if m.has("arms") else MonsterTypes.BITES.get(MonsterTypes.TYPES[m["type"]].get("set", "fox"), {})
+	if not how.has("gather"):
+		m.erase("bite")
+	else:
+		m["bite"] = {"gather": float(how["gather"]), "land": float(how["land"]), "home": float(how["home"]), "time": time, "keyed": how.get("keyed", false)}
+
+
+# The frame of its clip a foe is at, `t` seconds after it began to gather: drawn back and held, then the strike, landing as it hurts.
+func bite_frame(b: Dictionary, t: float, total: int) -> float:
+	var wind: float = b["time"] - (b["land"] - b["gather"]) / ATTACK_FPS
+	if t < wind:
+		if b["keyed"]:
+			return b["gather"] * minf(1.0, t / (wind * GATHER_KEYED))
+		var u := minf(1.0, t / (wind * GATHER))
+		return b["gather"] * (1.0 - (1.0 - u) * (1.0 - u))
+	if t < b["time"]:
+		return b["gather"] + (t - wind) * ATTACK_FPS
+	return b["land"] + (t - b["time"]) / b["home"] * (total - b["land"])
+
+
+# How far it leans, seen from the side: back over the whole wind-up, so the held pose still loads; a little past upright as it lands.
+func bite_lean(m: Dictionary) -> float:
+	var b: Dictionary = m["bite"]
+	if b["keyed"]:
+		return 0.0
+	var t: float = m["anim_t"]
+	var wind: float = b["time"] - (b["land"] - b["gather"]) / ATTACK_FPS
+	var back := smoothstep(0.0, wind, t) if t < wind else lerpf(1.0, -0.4, smoothstep(wind, b["time"], t)) if t < b["time"] else -0.4 * (1.0 - smoothstep(0.0, b["home"], t - b["time"]))
+	return -ahead(m["face"]).x * DRAW_LEAN * back
 
 
 func resolve_tell(m: Dictionary) -> void:
@@ -3178,6 +3397,9 @@ func tick_smoulders(delta: float) -> void:
 	if not smoulders.is_empty():
 		hit = float(hero_roll(1.0, true)[0])
 	for s: Dictionary in smoulders:
+		if float(s.get("wait", 0.0)) > 0.0:
+			s["wait"] -= delta
+			continue
 		var dt := minf(delta, float(s["t"]))
 		s["t"] -= delta
 		s["acc"] += hit * float(s.get("dot", 0.25)) * dt
@@ -3261,6 +3483,7 @@ func creep(m: Dictionary) -> void:
 func update_monsters(delta: float) -> void:
 	tick_smoulders(delta)
 	tick_strikes(delta)   # T141
+	tick_blows(delta)
 	stones.tick(delta)   # T124: the barrier, the leech cap
 	world.clock += delta    # T60b: a freed sector's dead count down by it
 	for m: Dictionary in monsters:
@@ -3292,7 +3515,10 @@ func update_monsters(delta: float) -> void:
 				continue
 		if not m["engaged"] and cheb(m["pos"] - player) > AI_SLEEP:
 			continue   # far away: don't think until the hero comes near
-		m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
+		if m.get("flinch", false) and (m["anim"] != "Hit" or float(m["anim_t"]) < FLINCH_STOP):
+			m["speed"] = maxf(float(m["speed"]), (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) / maxf(float(m["move_t"]), 0.1))
+		else:
+			m["draw"] = (m["draw"] as Vector2).move_toward(Vector2(m["pos"]), delta * float(m["speed"]))
 		if m["appearing"]:
 			update_monster_anim(m, delta)
 			continue
@@ -3401,6 +3627,12 @@ func start_cast(m: Dictionary) -> void:
 			if not is_solid(t) and not (kind == "slam" and t == m["pos"]):
 				tiles.append(t)
 	m["cast"] = {"kind": kind, "tiles": tiles, "t": BOSS_CAST_TIME}
+	m["biting"] = true
+	m["bite_done"] = true  # play the attack animation without an extra bite
+	m["swing"] = 1.0
+	m["anim_t"] = 0.0
+	gather(m, BOSS_CAST_TIME)
+	m["bite"]["home"] = 16.0 / ATTACK_FPS   # slow to rise from it
 	m["next_cast"] = "firefall" if kind == "slam" else "slam"
 	m["cast_cd"] = BOSS_CAST_GAP_ENRAGED if m["enraged"] else BOSS_CAST_GAP
 	var d: Vector2i = player - m["pos"]
@@ -3411,10 +3643,6 @@ func start_cast(m: Dictionary) -> void:
 
 func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 	m["cast"] = null
-	m["biting"] = true
-	m["bite_done"] = true  # play the attack animation without an extra bite
-	m["swing"] = 1.0
-	m["anim_t"] = 0.0
 	var tiles: Array[Vector2i] = c["tiles"]
 	flashes.append({"tiles": tiles, "age": 0.0})
 	if player in tiles:
@@ -3440,10 +3668,13 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	var a := "Idle"
 	var loop := true
 	var fps := IDLE_FPS
+	var going := (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05
 	if not m["alive"]:
 		a = "Death"
 		loop = false
 		fps = DEATH_FPS
+		if m.get("give_t", 1.0) == 0.0:   # killed by the blow itself: the whole push
+			m["give_soft"] = false
 	elif m["appearing"]:
 		a = "Appear"
 		loop = false
@@ -3452,32 +3683,49 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		a = "Attack"
 		loop = false
 		fps = ATTACK_FPS * float(arms_of(m).get("swing", 1.0)) * float(m.get("swing", 1.0))
-	elif (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05:
+	elif m.get("flinch", false) and not (going and m["anim"] == "Hit" and float(m["anim_t"]) >= FLINCH_STOP):
+		a = "Hit"
+		loop = false
+		fps = FLINCH_FPS
+	elif going:
 		a = "Run"
 		fps = RUN_FPS
+		m["flinch"] = false
 	if a != m["anim"]:
 		m["anim"] = a
 		m["anim_t"] = 0.0
-	m["anim_t"] += delta
-	var mtype: Dictionary = MonsterTypes.TYPES[m["type"]]
-	var set_id: String = mtype.get("elite_set", mtype.get("set", "fox")) if m["elite"] else mtype.get("set", "fox")   # T138: the rare render
+	var held := minf(float(m.get("hold_t", 0.0)), delta) if a != "Death" and a != "Attack" else 0.0   # still on a blow
+	if held > 0.0:
+		m["hold_t"] -= held
+	m["anim_t"] += delta - held
+	var set_id := monster_set(m)
 	if a == "Appear" and get_tex(set_id, "Appear", m["face"]) == null:
 		m["appearing"] = false   # sets without a rise-from-the-ground animation just pop in
 		a = "Idle"
 		m["anim"] = a
 	var clip: String = arms_of(m).get("clip", a) if a == "Attack" else a   # T131: the greatsword's own swing
-	var prog := show_frame(spr, set_id, clip, m["face"], m["anim_t"], fps, loop)
+	var at: float = m["anim_t"]
+	if a == "Attack" and m.has("bite"):
+		var meta = sprite_meta(set_id, clip, m["face"])
+		at = (bite_frame(m["bite"], at, meta[2] if meta != null else 16) + 0.001) / fps
+	var prog := show_frame(spr, set_id, clip, m["face"], at, fps, loop)
 	if m.has("arms"):
-		show_arms(spr, m["arms"], m["tint"], clip, m["face"], m["anim_t"], fps, loop)
+		show_arms(spr, m["arms"], m["tint"], clip, m["face"], at, fps, loop)
 	if a == "Appear" and prog >= 1.0:
 		m["appearing"] = false
+	if a == "Hit" and prog >= 1.0:
+		m["flinch"] = false
 	if a == "Attack":
+		m["flinch"] = false
 		if not m["bite_done"] and prog >= 0.5:
 			m["bite_done"] = true
 			monster_bite(m)
 		if prog >= 1.0:
 			m["biting"] = false
-	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP)
+	spr.position = grid_to_screen(m["draw"]) + Vector2(0, GROUND_DROP) + dart(m, m["type"], at * fps if a == "Attack" else -1.0, delta, m["alive"])
+	spr.rotation = bite_lean(m) if a == "Attack" and m.has("bite") else 0.0
+	if m.has("give"):   # give_way
+		ease_push(m, spr, delta, m["alive"])
 	if not m["alive"] and m["corpse_t"] <= 0.0:
 		spr.visible = false
 
@@ -3767,6 +4015,9 @@ func draw_fx(ci: CanvasItem) -> void:
 		if cheb(n["pos"] - player) > 16:
 			continue
 		var nudge: Vector2 = NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)    # under the pianist's bench
+		if n.has("mtype"):     # T130: a turned one, as the foe it was
+			foot_shade(ci, n, n["mtype"])
+			continue
 		ci.draw_set_transform(grid_to_screen(n["draw"] + nudge), 0.0, Vector2(1.0, 0.5))
 		ci.draw_circle(Vector2.ZERO, float(NPC_TYPES[n["kind"]].get("blob", 22.0)), Color(0, 0, 0, 0.3))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -3778,8 +4029,7 @@ func draw_fx(ci: CanvasItem) -> void:
 			continue
 		var sc: float = m["scale"]
 		var mc := grid_to_screen(m["draw"])
-		ci.draw_set_transform(mc, 0.0, Vector2(1.0, 0.5))
-		ci.draw_circle(Vector2.ZERO, 26.0 * sc, Color(0, 0, 0, 0.35))
+		foot_shade(ci, m, m["type"])
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if m["alive"] and not mspr.visible:
 			ci.draw_circle(mc + Vector2(0, -28 * sc), 24.0 * sc, (MonsterTypes.TYPES[m["type"]]["tint"] as Color) * Color(0.9, 0.5, 0.1))

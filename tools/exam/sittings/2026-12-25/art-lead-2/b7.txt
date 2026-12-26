@@ -1,0 +1,6 @@
+p01 | PASS | 7 | reads as: a ring of salt round the caster | worst fault: ring's width and ellipse are very even, slightly like a drawn selection circle; no scattered grains or clumps
+p02 | REVISE | 5 | reads as: salt ring under a floating UI badge | worst fault: rune above caster is clean, flat vector linework, symmetrical like an interface icon, not a rendered spell light
+p03 | REVISE | 3 | reads as: heaped dry brushwood or spiked netting | worst fault: right-hand slope repeats one spiky clump in an even grid; no readable skulls or long bones (rule 5)
+p04 | REVISE | 4 | reads as: striped globe lamp on a post | worst fault: central lamp has flat painted bands, no prismatic glass rings or great size; surrounding panes are identical flat slabs
+p05 | REVISE | 3 | reads as: a clay dog with worms or tubes behind | worst fault: smooth, furless body and blunt tube tails; no fox muzzle, brush or fur texture (rule 2)
+p06 | REVISE | 3 | reads as: stacked dark blocks as stairs | worst fault: steps are bare square-cornered cuboids, evenly stacked, no chips, rounding or moss; Minecraft look beside natural rock (rule 5)

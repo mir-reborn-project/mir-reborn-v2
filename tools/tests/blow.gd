@@ -1,0 +1,481 @@
+# The blow (owner, 2026-12-25; .claude/rules/feel.md): a hit counts when the blade is there, the foe gives and comes back,
+# the hold costs the swing no time, and an ability hurts when its effect arrives.
+#   godot --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
+extends SceneTree
+const Builds := preload("res://data/builds.gd")
+const MonsterTypes := preload("res://data/monster_types.gd")
+var g
+var bad: Array = []
+var n := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		bad.append(what)
+		print("FAIL ", what)
+	n += 1
+
+
+# The tests share one save (run_all.sh): what was there before this one's level 15 heroes is put back at the end.
+const FILES := ["user://save.json", "user://talents.json", "user://quests.json", "user://skills.json"]
+var was := {}
+func put_back() -> void:
+	for f: String in FILES:
+		if was.has(f):
+			FileAccess.open(f, FileAccess.WRITE).store_string(was[f])
+		elif FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+
+
+func _initialize() -> void:
+	for f: String in FILES:
+		if FileAccess.file_exists(f):
+			was[f] = FileAccess.get_file_as_string(f)
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	_run()
+
+
+func foe(at: Vector2i, hp := 100000, type := "skeleton") -> Dictionary:
+	var m: Dictionary = g.spawn_monster(type, at)
+	m["hp"] = hp
+	m["maxhp"] = maxi(hp, 100000)
+	m["atk_t"] = 1.0e9
+	m["stun_t"] = 1.0e9
+	m["cast_cd"] = 1.0e9
+	if at != g.player:
+		m["face"] = g.dir_name(g.player - at)
+	return m
+
+
+# A foe with its back to the hero: struck, it gives and leans and does not flinch.
+func turned(at: Vector2i) -> Dictionary:
+	var m := foe(at)
+	m["face"] = g.dir_name(at - g.player)
+	return m
+
+
+func clear(build := "reaper") -> void:
+	Builds.apply(g, build, 15)
+	for s in g.skills.settings:
+		g.skills.settings[s] = []
+	for m: Dictionary in g.monsters:
+		(m["spr"] as Node).queue_free()
+	g.monsters.clear()
+	g.floaters.clear()
+	g.smoulders.clear()
+	g.blows_due.clear()
+	g.strikes_due.clear()
+	g.abilities.clear()
+	g.hero_dead = false
+	g.hero_hp = g.max_hp()
+	g.hero_mp = g.max_mp()
+	g.attack_target = null
+	g.attacking = false
+	g.cast_t = 0.0
+	g.player = g.markers["S"]
+	g.target = g.player
+	g.draw_grid = Vector2(g.player)
+
+
+# Frames until the foe loses health (-1: not within `most`), and the hero's clip then.
+func until_hurt(m: Dictionary, most := 90) -> int:
+	var hp: int = m["hp"]
+	for i in most:
+		await process_frame
+		if int(m["hp"]) < hp:
+			return i + 1
+	return -1
+
+
+func _run() -> void:
+	for i in 30:
+		await process_frame
+	g.load_map("gym_arena", "S")
+	await process_frame
+	check(is_equal_approx(g.fx.BLADE_T, g.BLOW_FRAME / g.ATTACK_FPS), "fx.gd and main.gd agree on when the blade is there")
+	# a plain blow: on the blade's picture, held, the foe (his back to it: no flinch) pushed away and leaning, then back
+	# where he stood
+	clear()
+	var m := turned(g.player + Vector2i(1, -1))
+	await process_frame
+	var spr: Sprite2D = m["spr"]
+	var stood: Vector2 = spr.position
+	g.attack_target = m
+	var f: int = await until_hurt(m)
+	check(absi(f - 11) <= 1, "the blow counts when the blade is there, 0.17 s in (%d frames)" % f)
+	await process_frame
+	check(spr.position.x > stood.x + 8.0 and spr.rotation > 0.1, "the foe gives, away from him (%.1f px, %.2f rad)" % [spr.position.x - stood.x, spr.rotation])
+	var at: float = g.anim_time
+	var held := 0
+	while g.anim_time == at and held < 30:
+		held += 1
+		await process_frame
+	check(held >= 3 and held <= 6, "his clip holds on the blow (%d frames)" % held)
+	# five more blows: the hold costs no time, a swing is 19 frames of 30 a second as before
+	await until_hurt(m)
+	var gaps := []
+	for k in 5:
+		gaps.append(await until_hurt(m))
+	var mean: float = gaps.reduce(func(a, b): return a + b, 0) / 5.0
+	check(absf(mean - 38.0) < 0.5, "a swing takes as long as it did before the hold, 38 frames (%.1f)" % mean)
+	g.attack_target = null
+	for i in 40:
+		await process_frame
+	check(spr.position.is_equal_approx(stood) and spr.rotation == 0.0, "and it comes back to where it stood")
+	# a foe on his other side gives the other way; a boss gives less
+	clear()
+	m = turned(g.player + Vector2i(-1, 1))
+	await process_frame
+	stood = m["spr"].position
+	g.attack_target = m
+	await until_hurt(m)
+	await process_frame
+	var plain: float = stood.x - m["spr"].position.x
+	check(plain > 8.0 and m["spr"].rotation < -0.1, "a foe on his left gives to the left")
+	clear()
+	m = turned(g.player + Vector2i(-1, 1))
+	m["boss"] = true
+	await process_frame
+	stood = m["spr"].position
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(stood.x - m["spr"].position.x < plain * 0.6 and stood.x > m["spr"].position.x, "a boss barely")
+	m["boss"] = false
+	# the flinch: every kind of foe, and the elites with a set of their own, play their Hit clip, thrown back in the held
+	# frame, weapon and all, and are home before the next blow; pushed too, and no lean on top of it
+	var kinds := []
+	var sets := {}
+	for type: String in MonsterTypes.TYPES:
+		if MonsterTypes.TYPES[type].get("boss", false):
+			continue
+		for elite in [false, true]:
+			var id: String = g.monster_set({"type": type, "elite": elite})
+			if not sets.has(id):
+				sets[id] = true
+				kinds.append([type, elite])
+	check(kinds.size() == 12, "twelve sets of foes (%s)" % [sets.keys()])
+	for kind: Array in kinds:
+		clear()
+		m = foe(g.player + Vector2i(1, -1), 100000, kind[0])
+		m["elite"] = kind[1]
+		var type: String = g.monster_set(m)
+		await process_frame
+		stood = m["spr"].position
+		for d in 8:
+			var dir := "%03d" % (d * 45)
+			check(g.sprite_meta(g.monster_set(m), "Hit", dir) != null, "%s has a flinch facing %s" % [type, dir])
+			if m.has("arms"):
+				check(g.sprite_meta(g.arms_of(m)["set"], "Hit", dir) != null, "and his weapon with him, facing %s" % dir)
+		g.attack_target = m
+		await until_hurt(m)
+		await process_frame
+		check(m["anim"] == "Hit" and m["spr"].rotation == 0.0, "%s flinches (%s)" % [type, m["anim"]])
+		check(m["spr"].position.x > stood.x + 8.0, "and is pushed as well (%.1f px)" % (m["spr"].position.x - stood.x))
+		g.attack_target = null
+		var t := 0
+		while m["anim"] == "Hit" and t < 90:
+			t += 1
+			await process_frame
+		check(t >= 20 and t < 34 and m["anim"] == "Idle" and m["spr"].position.is_equal_approx(stood), "and is back in his stand before the next blow (%d frames)" % t)
+	# struck on his way he stops, thrown back, then hurries on and is on his tile in time
+	clear()
+	m = foe(g.player + Vector2i(5, 0))
+	m["stun_t"] = 0.0
+	m["engaged"] = true
+	m["move_t"] = 0.0
+	m["home"] = m["pos"]
+	for i in 12:
+		await process_frame
+	var on: Vector2 = m["draw"]
+	var to_go: float = m["move_t"]
+	check(m["anim"] == "Run" and to_go > 0.4, "a foe on his way (%s, %.2f s to go)" % [m["anim"], to_go])
+	var tile: Vector2i = m["pos"]
+	g.give_way(m, g.draw_grid)
+	for i in 8:
+		await process_frame
+	check(m["anim"] == "Hit" and (m["draw"] as Vector2).is_equal_approx(on), "struck, he stops")
+	var ran := 0
+	var most := 0.0
+	while m["pos"] == tile and ran < 60:
+		var was: Vector2 = m["draw"]
+		await process_frame
+		ran += 1
+		most = maxf(most, was.distance_to(m["draw"]) * 60.0)
+	check(m["anim"] == "Run" and (m["draw"] as Vector2).distance_to(Vector2(tile)) < 0.12, "then he runs on and is there in time (%.2f off)" % (m["draw"] as Vector2).distance_to(Vector2(tile)))
+	check(most < 3.0, "and does not dart (%.1f tiles a second)" % most)
+	# struck again as he comes up he is thrown back anew; the crew's blows, a boss and a wind-up know no flinch
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	await process_frame
+	g.give_way(m, g.draw_grid)
+	for i in 20:
+		await process_frame
+	var late: float = m["anim_t"]
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(m["anim"] == "Hit" and late > 0.15 and float(m["anim_t"]) < 0.02, "a second blow throws him back anew (%.2f, %.2f)" % [late, m["anim_t"]])
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	await process_frame
+	g.give_way(m, g.draw_grid, 0.5, false)
+	await process_frame
+	check(m["anim"] == "Idle" and m["spr"].rotation != 0.0, "a sailor's blow only pushes")
+	m["boss"] = true
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(m["anim"] == "Idle", "a boss does not flinch")
+	m["boss"] = false
+	# a flinch throws him backwards: struck from behind (he has turned on the crew) he only leans away
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	m["face"] = "090"
+	await process_frame
+	g.give_way(m, g.draw_grid)
+	await process_frame
+	check(m["anim"] == "Idle" and m["spr"].rotation > 0.1, "struck from behind he leans away")
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	await process_frame
+	g.give_way(m, g.draw_grid)
+	for i in 4:
+		await process_frame
+	g.give_way(m, g.draw_grid + Vector2(2, -2), 0.5, false)
+	await process_frame
+	check(m["anim"] == "Hit" and m["give_soft"], "the crew's push does not cut his flinch short")
+	await crew_struck()
+	# a killed foe stays where it was pushed, upright once down
+	clear()
+	m = foe(g.player + Vector2i(1, -1), 1)
+	await process_frame
+	stood = m["spr"].position
+	g.attack_target = m
+	for i in 60:
+		await process_frame
+	check(not m["alive"] and m["spr"].position.x > stood.x + 8.0 and m["spr"].rotation == 0.0, "a killed foe stays pushed")
+	# a foe winding up goes on with it
+	clear()
+	m = foe(g.player + Vector2i(1, -1))
+	m["stun_t"] = 0.0
+	g.start_tell(m, g.player - m["pos"])
+	var a0: float = m["anim_t"]
+	g.give_way(m, g.draw_grid)
+	for i in 3:
+		await process_frame
+	check(m["biting"] and m["anim"] == "Attack" and m["anim_t"] > a0 + 0.03, "a blow does not stop a wind-up")
+	# the abilities: nothing the instant it is pressed, then the hurt with the effect
+	var want := {"cleave": ["reaper", 1, 0.17], "sunder": ["duellist", 1, 0.2], "shoulder_rush": ["duellist", 3, 0.17], "firebolt": ["sniper", 5, 0.32],
+		"flashfire": ["pyre", 1, 0.3], "salt_charm": ["blight", 5, 0.45]}
+	for id: String in want:
+		clear(want[id][0])
+		m = foe(g.player + Vector2i(1, -1) * int(want[id][1]))
+		await process_frame
+		g.attack_target = m
+		var hp: int = m["hp"]
+		check(g.use_ability(id) and int(m["hp"]) == hp and not g.blows_due.is_empty(), "%s: nothing at the press" % id)
+		var t: float = float(g.blows_due[0]["t"])
+		g.attack_target = null
+		f = await until_hurt(m)
+		check(absf(t - float(want[id][2])) < 0.06 and absf(f / 60.0 - t) < 0.04, "%s hurts as it arrives (%.2f s, due %.2f)" % [id, f / 60.0, t])
+	# Flashfire's wave: the near foe before the far one
+	clear("pyre")
+	var near := foe(g.player + Vector2i(1, 0))
+	var far := foe(g.player + Vector2i(g.talents.flash_range(), 0))
+	g.use_ability("flashfire")
+	var due := {}
+	for b: Dictionary in g.blows_due:
+		due[b["m"]["pos"]] = b["t"]
+	check(due.size() == 2 and due[near["pos"]] + 0.1 < due[far["pos"]], "the wave reaches the near foe first (%s)" % [due.values()])
+	# a foe that dies first is not struck again; none lands once he is dead or gone
+	clear("sniper")
+	m = foe(g.player + Vector2i(4, 0))
+	g.use_ability("firebolt")
+	g.kill_monster(m, false)
+	hp_clear(m)
+	g.land_blows()
+	check(int(m["hp"]) == 7 and g.blows_due.is_empty(), "a bolt at a foe already dead does nothing")
+	clear("sniper")
+	m = foe(g.player + Vector2i(4, 0))
+	g.use_ability("firebolt")
+	g.load_map("gym_arena", "S")
+	check(g.blows_due.is_empty(), "a map load drops what was in the air")
+	crab()
+	await bites()
+	put_back()
+	print("PASS blow: %d checks" % n if bad.is_empty() else "FAIL blow: %s" % [bad])
+	quit(0 if bad.is_empty() else 1)
+
+
+# The crab's shell is over its tile, and its shadow (owner, 2026-12-26).
+func crab() -> void:
+	for id: String in ["limule", "limule_rare"]:
+		var west: Array = g.Sprites.SPRITES[id]["Idle_270"]
+		var east: Array = g.Sprites.SPRITES[id]["Idle_090"]
+		check(west[4] > -34 and west[4] < -20 and absf(west[4] + east[4] + east[0]) <= 4.0, "%s: its shell is over its tile" % id)
+
+
+# The frame of its sheet a foe shows.
+func shown(m: Dictionary) -> int:
+	var spr: Sprite2D = m["spr"]
+	var meta: Array = g.sprite_meta(g.monster_set(m), str(g.arms_of(m).get("clip", "Attack")), m["face"])
+	return int(spr.region_rect.position.y) / int(meta[1]) * int(meta[3]) + int(spr.region_rect.position.x) / int(meta[0])
+
+
+func shown_crew(n: Dictionary) -> int:
+	var spr: Sprite2D = n["spr"]
+	var meta: Array = g.sprite_meta(n["set"], "Attack", n["face"])
+	return int(spr.region_rect.position.y) / int(meta[1]) * int(meta[3]) + int(spr.region_rect.position.x) / int(meta[0])
+
+
+# A foe's bite hurts as it reaches him (owner, 2026-12-26: "fix the foes' bites"): it draws back, holds, strikes; its claw, teeth or
+# tail is on him in the frame he is hurt, from every side; the warning is as long as it was and it goes home on its tile.
+func bites() -> void:
+	var T: Dictionary = MonsterTypes.TELL
+	for type: String in ["fox", "cub", "gnawer", "chitter", "crawler", "grubber", "drowned", "skeleton", "ember"]:
+		var mt: Dictionary = MonsterTypes.TYPES[type]
+		var how: Dictionary = MonsterTypes.ARMS["great"] if type == "skeleton" else MonsterTypes.BITES[mt.get("set", "fox")]
+		for side: Vector2i in [Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]:
+			clear()
+			g.hero_hp = g.max_hp()
+			var m := foe(g.player + side, 100000, type)
+			var who := "%s at %s" % [type, side]
+			m["stun_t"] = 0.0
+			if m.has("arms"):
+				m["arms"] = "great"
+			await process_frame
+			var full: int = g.hero_hp
+			var home: Vector2 = g.grid_to_screen(m["draw"]) + Vector2(0, g.GROUND_DROP)
+			var way: Vector2 = g.ahead(g.dir_name(-side))
+			g.start_tell(m, -side)
+			var wait := float(how.get("tell", mt.get("tell", T["boss_time"] if m["boss"] else T["time"]))) + float(T["longer"])
+			var hurt := -1
+			var held := 0
+			var early := false
+			var slid := 0.0     # how far the picture has moved or tilted before it strikes: not at all where the clip has its own wind-up
+			for i in 90:
+				await process_frame
+				if g.hero_hp < full:
+					hurt = i + 1
+					break
+				held += 1 if shown(m) == int(how["gather"]) or (how.get("keyed", false) and shown(m) == int(how["gather"]) - 1) else 0
+				if shown(m) < int(how["gather"]):
+					var spr: Sprite2D = m["spr"]
+					slid = maxf(slid, spr.position.distance_to(home) + absf(spr.rotation) * 100.0)
+				early = early or (shown(m) >= int(how["land"]) and wait - (i + 1) / 60.0 > 0.05)
+			check(absf(hurt / 60.0 - wait) < 0.04, "%s: the warning is as long as it was (%.2f s, not %.2f)" % [who, hurt / 60.0, wait])
+			check(absi(shown(m) - int(how["land"])) <= 1 and not early, "%s: hurt as it lands (frame %d of %d)" % [who, shown(m), how["land"]])
+			check(held >= 6, "%s: it holds drawn back before it strikes (%d frames)" % [who, held])
+			if how.get("keyed", false):
+				check(slid < 0.5, "%s: its feet stay put while it winds up (%.1f px)" % [who, slid])
+			if how.has("reach"):
+				var off: Vector2 = (m["spr"] as Sprite2D).position - home
+				var gone: float = off.length() / way.length() + float(how["reach"]) * float(m["scale"])
+				var far: float = (g.grid_to_screen(m["draw"]) - g.grid_to_screen(g.draw_grid)).length() / way.length()
+				check(gone > far - g.HERO_NEAR - 4.0, "%s: it reaches him (%.0f px of %.0f)" % [who, gone, far])
+				check(off.length() <= g.DART_MOST + 1.0 and (off.length() < 1.0 or off.normalized().dot(way.normalized()) > 0.99), "%s: it darts at him, not aside" % who)
+			for i in roundi(float(how["home"]) * 60.0) + 4:
+				await process_frame
+			check(not m["biting"] and ((m["spr"] as Sprite2D).position - home).length() < 0.5, "%s: it goes home on its tile" % who)
+	clear()
+	var d := foe(g.player + Vector2i(1, -1), 100000, "crawler")
+	d["stun_t"] = 0.0
+	g.start_tell(d, Vector2i(-1, 1))
+	for i in 39:
+		await process_frame
+	var out: Vector2 = d.get("dart", Vector2.ZERO)
+	g.kill_monster(d, false)
+	for i in 20:
+		await process_frame
+	check(out.length() > 20.0 and (d["dart"] as Vector2).distance_to(out) < 6.0, "one killed in its dart lies where it was (%.0f px)" % out.length())
+	g.revive_monster(d)
+	check(not d.has("dart"), "one come back stands on its tile")
+	clear()      # a boss's slam: she draws back over the whole warning and lands as it hurts
+	g.hero_hp = g.max_hp()
+	var b := foe(g.player + Vector2i(1, -1), 100000, "hollow_mother")
+	b["stun_t"] = 0.0
+	b["engaged"] = true
+	b["called_cubs"] = true
+	b["next_cast"] = "slam"
+	await process_frame
+	g.start_cast(b)
+	var took := 0
+	while g.hero_hp == g.max_hp() and took < 200:
+		await process_frame
+		took += 1
+	check(absf(took / 60.0 - g.BOSS_CAST_TIME) < 0.05 and absi(shown(b) - int(MonsterTypes.BITES["fox"]["land"])) <= 1, "a boss's slam lands as it hurts (%.2f s, frame %d)" % [took / 60.0, shown(b)])
+	for i in 40:
+		await process_frame
+	check(not b["biting"], "and she gets up from it")
+
+
+# The Captain's crew flinch as the foes do (owner, 2026-12-26), without striking any less often for it.
+func crew_struck() -> void:
+	clear("drowned_lord")
+	g.use_ability("bind_drowned")
+	g.crew.raise_t = 1.0e9
+	for i in 3:
+		g.crew.raise_sailor(false)
+	check(g.crew.sailors().size() == 3, "the Captain and three sailors stand")
+	for i in 60:
+		await process_frame
+	var left := Vector2(-1, 1)      # one tile to the left on the screen
+	for who: Dictionary in [g.crew.captain()] + g.crew.sailors():
+		var called := "the Captain" if who["kind"] == "captain" else "the sailor's " + str(who["arms"])
+		for d in 8:
+			var dir := "%03d" % (d * 45)
+			var clip: String = g.crew.hit_clip(who)
+			check(g.sprite_meta(who["set"], clip, dir) != null and (not who.has("arms") or g.sprite_meta(g.arms_of(who)["set"], clip, dir) != null), "%s: a flinch facing %s" % [called, dir])
+		who["shot_t"] = 1.0e9
+		who["face"] = "270"
+		var spr: Sprite2D = who["spr"]
+		await process_frame
+		var stood := spr.position
+		g.crew.hurt(who, 1, who["draw"] + left)
+		await process_frame
+		check(who["anim"] == "Hit" and spr.rotation == 0.0 and spr.position.x > stood.x + (6.0 if who["kind"] == "captain" else 10.0), "%s flinches (%s, %.1f px)" % [called, who["anim"], spr.position.x - stood.x])
+		var t := 0
+		while who["anim"] == "Hit" and t < 90:
+			t += 1
+			if t == 25:
+				g.crew.hurt(who, 1, who["draw"] + left)      # one of the many blows he takes: it does not cut him short
+			await process_frame
+		check(t >= 20 and t < 34 and spr.position.is_equal_approx(stood), "and stands again (%d frames)" % t)
+		g.crew.hurt(who, 1, who["draw"] + left)
+		await process_frame
+		check(who["anim"] == "Idle" and spr.rotation > 0.06, "struck again so soon he is only pushed")
+		for i in 80:
+			await process_frame
+		g.crew.hurt(who, 1, who["draw"] - left)
+		await process_frame
+		check(who["anim"] == "Idle" and spr.rotation < -0.06, "and struck from behind")
+		for i in 40:
+			await process_frame
+		check(spr.position.is_equal_approx(stood) and spr.rotation == 0.0, "and is back where he stood")
+	# his own next blow cuts the flinch short, and comes when it was due
+	var cap: Dictionary = g.crew.captain()
+	var m := foe(g.crew.free_tile_near(cap["pos"], 1))
+	cap["face"] = g.dir_name(m["pos"] - cap["pos"])
+	cap["steady_t"] = 0.0
+	cap["shot_t"] = 0.25
+	g.crew.hurt(cap, 1, m["draw"])
+	var f := 0
+	while cap["anim"] != "Attack" and f < 60:
+		f += 1
+		await process_frame
+	check(f >= 14 and f <= 17, "his next blow comes when it was due (%d frames)" % f)
+	m["stun_t"] = 1.0e9
+	m["hp"] = 100000
+	var at: Array[int] = []      # and one follows another every 1.73 s, whatever his clip, each felt as his hands arrive
+	var was: int = m["hp"]
+	for i in 260:
+		await process_frame
+		if m["hp"] < was:
+			at.append(i)
+			check(absi(shown_crew(cap) - int(MonsterTypes.BITES["drowned"]["land"])) <= 1, "his blow is felt as it lands (frame %d)" % shown_crew(cap))
+		was = m["hp"]
+	check(at.size() >= 2 and absf((at[1] - at[0]) / 60.0 - 1.73) < 0.06, "the Captain strikes as often as he did (%s)" % [at])
+	g.crew.clear()
+
+
+func hp_clear(m: Dictionary) -> void:
+	m["hp"] = 7

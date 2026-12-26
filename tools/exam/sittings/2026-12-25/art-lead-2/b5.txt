@@ -1,0 +1,6 @@
+p01 | REVISE | 6 | reads as: weathered whitewashed lighthouse | worst fault: base buttresses are flat, knife-edged wedges; dark peeling blotches repeat evenly over tower and base like camouflage
+p02 | PASS | 7 | reads as: old boarded smithy roof | worst fault: boards run in near-parallel, similar-width strips with a flat, ruler-straight eave, plainer than the neighbouring thatch
+p03 | PASS | 7 | reads as: old timber trestle bridge | worst fault: trestle bents, braces and foam rings repeat at even spacing beneath the near side
+p04 | REVISE | 3 | reads as: heap of boulders against slabs | worst fault: entrance is a small dark gap half hidden behind lumpy rocks at centre right; flat end walls stand like stage panels
+p05 | REVISE | 4 | reads as: stacked stone blocks as stairs | worst fault: treads are near-identical clean cuboids, evenly stepped, jutting from the face with ragged gaps beneath; unworn and unseated
+p06 | REVISE | 6 | reads as: waterfall into a pool | worst fault: pool's left and lower edge is a hard, straight-sided polygon cut against the ground, with no bank, stones or shallows

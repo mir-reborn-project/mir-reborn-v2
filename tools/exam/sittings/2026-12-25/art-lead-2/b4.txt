@@ -1,0 +1,7 @@
+p01 | REVISE | 5 | reads as: roofed timber palisade gate, open | worst fault: door leaves are flat slabs of straight, even, clean-edged boards; the beam under the roof is a thin ruled strip.
+p02 | REVISE | 5 | reads as: old dark plank roof over smithy | worst fault: boarded roof is long parallel, near-even dark planks, stripy, with little moss, slipped or broken boards beside the rich thatch.
+p03 | REVISE | 4 | reads as: row of boulders set in a wall | worst fault: treads are rounded, separate bolster-like lumps on a flat-faced block, not worn steps, and barely meet the grass above.
+p04 | REVISE | 3 | reads as: striped ceramic jar in a cage | worst fault: lamp lens has flat painted white-grey bands, no glass prisms, sparkle or glow; window panes are flat identical slabs.
+p05 | PASS | 6 | reads as: round straw rick | worst fault: dome is very smooth and regular with a clean outline, no ragged skirt, ties or weathering.
+p06 | REVISE | 5 | reads as: tile-roofed timber watermill with wheel | worst fault: wheel and lower side sink into near-black, losing the wheel; plaster is posterised flat blotches that look painted.
+p07 | REVISE | 3 | reads as: intact ship moored or beached | worst fault: not a wreck: upright, whole hull, both masts, yards and rigging standing; only a small deck hole shows damage.

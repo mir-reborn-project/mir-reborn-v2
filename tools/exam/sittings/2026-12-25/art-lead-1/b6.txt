@@ -1,0 +1,6 @@
+p01 | REVISE | 4 | reads as: striped jar lamp in a panelled room | worst fault: Lamp lens, centre: smooth evenly banded plastic-looking drum with no prisms or glass depth; reads as lantern or canister, not a great lens.
+p02 | REVISE | 4 | reads as: loose boulders lined along a slab | worst fault: Steps, centre: rounded loaf-like stones repeated diagonally on a flat wall, no treads, and no clear arrival on the grass above.
+p03 | REVISE | 6 | reads as: old wooden ship beached on shore | worst fault: Deckhouse near the left end: a bare flat cuboid; hull is also intact and upright, looking moored more than wrecked.
+p04 | REVISE | 4 | reads as: two dim statues and a rock | worst fault: Both monsters: small, stiff, dark brown figures that sink into the floor; no silt wetness or menacing shape readable.
+p05 | REVISE | 5 | reads as: dark timber walkway on stilts below cliff | worst fault: Stair, upper middle: treads vanish into near-black, so it reads as a flat railed ramp and the hero seems to float.
+p06 | REVISE | 3 | reads as: heap of rocks against a wall | worst fault: Entrance, centre right: the opening is a small dark gap hidden behind piled noisy boulders; doesn't work as an entrance.

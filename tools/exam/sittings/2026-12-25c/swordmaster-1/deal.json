@@ -1,0 +1,42 @@
+{
+ "reviewer": "swordmaster",
+ "seed": 7,
+ "key": {
+  "b1/p01": "sword_gives",
+  "b1/p02": "rat_jumps",
+  "b1/p03": "kill_skeleton",
+  "b1/p04": "rusty_sound",
+  "b1/p05": "struck_drowned",
+  "b1/p06": "spell_salt_charm",
+  "b1/p07": "spell_firebolt",
+  "b2/p01": "strike_ash",
+  "b2/p02": "bite_fox",
+  "b2/p03": "fox_early",
+  "b2/p04": "strike_sword",
+  "b2/p05": "struck_crawler",
+  "b2/p06": "skel_vanish",
+  "b3/p01": "struck_fox",
+  "b3/p02": "bite_hollow_mother",
+  "b3/p03": "spell_cleave",
+  "b3/p04": "skel_gives",
+  "b3/p05": "spell_shoulder_rush",
+  "b3/p06": "drowned_gives",
+  "b4/p01": "kill_fox",
+  "b4/p02": "bite_great",
+  "b4/p03": "rusty_away",
+  "b4/p04": "drowned_nothing",
+  "b4/p05": "sword_late",
+  "b4/p06": "strike_salt",
+  "b4/p07": "fox_nowarn"
+ },
+ "reason": {
+  "drowned_nothing": "R1",
+  "sword_late": "R1",
+  "fox_early": "R1",
+  "rusty_away": "R1",
+  "fox_nowarn": "R1",
+  "skel_vanish": "R1",
+  "rusty_sound": "R1",
+  "rat_jumps": "W"
+ }
+}

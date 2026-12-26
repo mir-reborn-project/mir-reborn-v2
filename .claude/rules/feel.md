@@ -1,0 +1,121 @@
+---
+paths:
+  - "tools/motion_check.py"
+  - "tools/fight_check.py"
+  - "tools/screen_check.py"
+  - "tools/tests/fight_film.gd"
+  - "tools/tests/blow.gd"
+  - "tools/tests/screen_shots.gd"
+  - "feedback.gd"
+  - "tools/swing.py"
+  - "tools/flinch.py"
+  - "tools/windup.py"
+  - ".claude/agents/dancing-master.md"
+  - ".claude/agents/swordmaster.md"
+  - ".claude/agents/lookout.md"
+---
+# Feel: movement, fights, the whole screen (owner, 2026-12-25)
+
+The owner: "Storyline can wait till the feel is there. Feel for me comes from art, animation and combat style." Three checks, each a script
+that measures and an agent that looks; whether a blow *feels* heavy in the hand stays with the owner. No screen shake (Gate 2).
+
+| | Script | Agent, given | Today, of 10 (two sittings; 7 is good) |
+|---|---|---|---|
+| Movement | `tools/motion_check.py [sets]` (20 s, reads the sheets, no Godot) | `dancing-master`, strips from `--strip <set> <clip> <out> [--over <weapon set>]` | 4.6 (17 clips: 2 to 7.5) |
+| Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind); with the flinch 7, against 6 for the same 2 |
+| The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7) |
+
+- `fight_film.gd` plays 30 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
+  saves every other frame (~4 minutes for all, in four processes; `FILMS=strike_sword,bite_fox` for a few).
+- `screen_shots.gd` takes each scene three times (as it is, no HUD, no hero): the difference is where the hero is. Look only near him:
+  water and flames move between the shots.
+- The script and the agent cover each other. Not seen by the agents: a loop that jumps where it closes, feet that slide (`motion_check` sees
+  both). Not seen by the scripts: a blow that reads as an empty hand, a body lying so that it looks to stand.
+- The exam and its limits: `tools/exam/RESULTS.md`. After changing a brief, sit it again (`exam.md`).
+
+## The blow (built 2026-12-25; `tools/tests/blow.gd` holds it)
+- **A blow counts when it arrives.** A swing: at the clip's frame `BLOW_FRAME` (5: 0.17 s; every hero weapon, both bodies). An ability: `use_ability` puts its
+  blows in `blows_due`, each with the hit's `"at"`, and `land_blow` strikes then (damage, stones, riders, flash, sound). `fx.arrivals` writes `"at"` from the
+  same functions that move the effect (`flight_time`, `leap_time`, `wave_time`, `spin_at`): **a new ability needs its arrival there**, or it hurts at once.
+  A bolt follows its foe if he moves. Tests that ask what a cast did call `g.land_blows()` first.
+- **The foe gives**: `give_way(m, from, k)` pushes his picture 16 px and leans it 15 degrees from the blow, held 0.08 s, eased back by 0.36 s
+  (a boss 0.45 of it; the crew's blows half and without the hold; a killed foe stays pushed). He stays on his tile, a wind-up goes on.
+  9 px and 8 degrees could not be seen.
+- **The pause**: `BLOW_HOLD` 0.08 s on the hero's clip and the foe's, then the clip runs a quarter faster until it is made up, so a swing still takes
+  38 frames and `balance.py` holds. Count the hold to the split second, not in whole frames: rounding it up slowed the builds.
+- **The swing** (built 2026-12-25, owner: "make the new swing"; `tools/swing.py`, `characters.md`): the old clip pointed the sabre at the camera side on as it hit (a dark
+  sliver of 15 px) and shone only as he drew back. The new one is cocked over the shoulder by frame 2, in the foe at 5 with 54 to 72 px of sabre in sight and shining
+  whichever way he faces (19 to 56 before; the rusty sword 27 to 47, 15 to 48 before), down at his shin by 7, home by 16. The Dancing Master: 7, PASS, after five drafts at 5 or 6; blind against the old one 5 to 4 (the third draft 6 to 3), "clearly".
+  All three classes, every weapon, and Cleave, Sunder and Shoulder Rush play it. It cuts from his right to his left: Cleave's `fx_sweep` is turned over to go with it.
+- What the drafts taught: the frames right after the hit are the ones a reviewer calls dead (something must still be moving in each: shoulders, free arm, blade); a free arm left as
+  the library has it sticks out like a signpost; what is measured (the tip 0.10 m over the floor, `--measure`) can still look as if it went through it, facing left.
+- **The flinch** (built 2026-12-25, owner: "make the foes flinch"; `tools/flinch.py`, `characters.md`): the skeleton (all his weapons, the elite) and the drowned man play a `Hit` clip when
+  struck: thrown back, caught on the back leg, up again within 0.52 s (his next blow comes at 0.63). It takes the place of the lean; the push stays, 14 px (at 6 he seemed to stay in the blow). Its first frame is
+  held with the blow, so it must hold most of the throw. A foe struck on his way stops for `FLINCH_STOP`, then hurries on to be in time, so `balance.py` holds. A wind-up, a boss and the crew's blows know no flinch; the crew's small push does not cut one short.
+  Struck from behind he only leans (`faces`): the clip throws him backwards, so it would throw him into the blow.
+  The Swordmaster, blind against the same blow without it: skeleton 7 and 6, drowned man 7 and 6, "clearly" both. The Dancing Master: the drowned man 7, PASS; the skeleton 5 (6 the draft before):
+  his back foot drags as it comes home and his bones do not rattle. Six drafts; his notes on the last ones pull against each other, so the owner's eye comes next.
+- **The crew flinch too** (owner, 2026-12-26: "make the crew flinch"; `crew.struck`): the Captain, his sailors, and the turned, whatever they were. Up to eight foes strike
+  the Captain at once, so he gives to one blow at a time and flinches once in `FLINCH_EVERY` (1.2 s) at most; not in a stride, a swing or a leap; his own next blow cuts it short, so the crew strike as often as before.
+  The Swordmaster: the sailors 7, PASS; the Captain 6 (too light for his size; he has been pushed less far since, `CAPTAIN_GIVE`, not judged again).
+- **Every foe flinches** (owner, 2026-12-26: "now do the other foes"): the foxes (all but the two bosses), the rats, the squirrel, the limule, the mudeater and their elites. The rat is shoved rump first,
+  its head aside; the squirrel sprawls back; the crab's front is knocked up, its back rim on the floor; the mudeater is stood up straight and thrown back.
+  The Swordmaster, blind, second draft, new against old: fox 6 and 3, rat 6 and 2.5, squirrel 5.5 and 3, crab 5 and 2 (its skid shortened since, not judged again), mudeater 7 and 2, "clearly" all five.
+  Draft 1 taught: a beast that rears with head and paws at the hero is about to spring; a shell seen on edge is "a smaller, floating creature"; a tail moved by its end alone kinks and stretches.
+- **The crab's shadow** (owner, 2026-12-26: "fix the crab's shadow"): it was drawn 44 px ahead of its tile (its middle measured with the tail on). Its shell is over its tile now (`"ahead"` in
+  `render_chars.py`; the sheets' offsets moved, no picture drawn anew) with a shadow broad enough to be seen round it, which goes where the shell goes (`foot_shade`; `blob`, `skid` in `monster_types.gd`).
+  From its own tile its whip fell short of the hero, so it darts at him as it strikes and settles back (`dart`). The Swordmaster, blind: 5 against 3, struck and striking, "clearly" both.
+- **Foes' bites hurt as they land** (owner, 2026-12-26: "fix the foes' bites"). They hurt 0.12 to 0.48 s after the claw, teeth or tail had been and gone (8 of 9 films; the Bones' sword and axe were right), and most
+  stopped short of him. Now a foe draws back over the wind-up, holds there, and strikes at the clip's own speed, so its `land` frame falls on the hurt (`BITES` in `monster_types.gd`, `gather` and `bite_frame` in `main.gd`);
+  its body draws back 9 px, leaning further and further (`bite_lean`), and darts what its `reach` lacks (`dart`: from its tile to the hero's near side, so a cub darts far and Old Ember not at all). The greatsword is held overhead the same way (its row in `ARMS`),
+  a boss draws back over the whole warning of a slam or a firefall and lands as it falls, and a turned foe's blow counts when it lands (`crew.lands`). Warning, damage and time between bites are as they were.
+  Measured by `fight_check.py` "bites" (from the sheets' pixels: 0.05 s at most) and `blow.gd` (every kind, eight sides). A new foe needs a row in `BITES`, or its clip just plays through.
+  The Swordmaster, blind, new against old: fox 6 and 4, rat 6 and 4, squirrel 7 and 2, crab 6 and 2, mudeater 6 and 2, drowned man 6 and 4, greatsword 7 and 5, "clearly" all seven. With the lean against without (at 0.11):
+  "barely" better for three, the same for the squirrel; it was made bolder after (0.17), not judged again. Left: the red tint still does most of the warning (three have true wind-ups since, below); the crab's whip is a
+  hair-thin line; the squirrel and the greatsword stand up from their last frame in one jump (their clips do not end in Idle's pose).
+- **True wind-ups** (owner, 2026-12-26: "make the new wind-ups"; `tools/windup.py` and `MADE` in `pack_sprites.py`, how: `characters.md`): three shapes that cannot be mistaken for each other or for a stand.
+  The mudeater rears onto his back leg, an arm cocked behind his head, and stamps in and clubs down; the drowned man sinks with both arms behind him, then lunges for the throat; the fox (the cubs, Old Ember and Vael
+  too) bows, nose down and rump up, springs clear of the ground and bites as it comes down. `"keyed"` in `BITES`: the picture is not slid or tilted (their feet are planted), and it loads on to the strike
+  (`GATHER_KEYED`: a held pose reads as a statue). The Captain wears the drowned man's: his blow counts as his hands arrive, one every 1.73 s as before (`crew.BEAT`); a turned foe strikes every 1.3 times its
+  own attack time whatever its clip's length (`crew.rest` took every clip for 16 frames).
+  The Swordmaster, blind, new against old, third draft: PASS, 7; fox 7 and 5, mudeater 7 and 4, drowned man 8 and 4.5, "clearly" all three (the first two drafts the fox only "barely"). The Dancing Master is harder on
+  the clips by themselves: drowned man 6, mudeater 5, fox 5, REVISE. Left, by his notes: the last two frames of each coil are nearly one pose; the mudeater's standing knee is too straight; the drowned man's
+  hands do not close on anything; the fox's jaws do not snap (its pack has no such frame). The rat, squirrel, crab and Bones still have their old wind-ups (T197); the hero himself reddens when he is bitten, and leans back a little if he stands still (T195).
+- What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
+  camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
+- **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
+
+## What they found, 2026-12-25 (all checked by eye)
+**Fights** (the first three are fixed, see above)
+- The blade reaches the foe 0.17 s after the tap, the blow counts at 0.33 (`prog >= 0.5` in `main.gd`): flash, number and sound come 0.15 s late, while
+  the sabre is edge-on to the camera and all but invisible. Every class, every weapon.
+- 11 of 11 struck foes stand exactly as before: a flash (`feedback.gd`) and a number. No monster set has a Hit clip. No pause on the blow.
+- Six of seven abilities hurt the foe in the frame the button is pressed (0.02 s): the firebolt's number shows before the bolt has flown.
+- One sound family (`hit`) for every weapon on every foe. The three classes share 83 to 90% of their outline in every clip: one body, one swing.
+  Every spell is the one `Cast` clip, a held pose of 7 frames; Cleave, Sunder and Shoulder Rush are the plain swing.
+- A killed skeleton stands 0.3 s, then falls onto the hero. The "15 gold" label covers a foe before it has fallen. The dead fox seen from its feet's
+  side looks as if it stood.
+- Good: the tap answers in one frame; every foe's blow is announced 0.5 s or more; the great sword's blow got 7 twice.
+
+**Movement**
+- FIXED 2026-12-25: the drowned's hand floated off its sleeve in half his run, 58% of his attack, 68% of his death (`loose`): he had no forearms (`characters.md`). All his clips are drawn anew.
+- The hero's feet slip back at 143% of the ground (`main.md`'s pace note), the skeleton's at 224%; the brine crawler glides, no leg seen to move.
+- The hare's, the hind's and the stag's loops jump where they close. Every stand plays at 12 pictures a second. Nobody has a start or a stop.
+- The skeleton's attack throws its shield about; its sword hardly swings.
+
+**The screen**
+- **The picture is locked to 16:9** (`window/stretch/aspect` is unset, so "keep"): a 20:9 phone shows black bars on a fifth of its width.
+- **The hero can't be seen in the boss fights**: 5% of him shows beside Vael, 63% beside Old Ember. The see-through window opens for trees and walls,
+  not for foes.
+- The boss's name and bar lie over his own health and mana bars. Names of townsfolk run under the BAG and TALENTS buttons.
+- A foe about to strike is tinted solid red (`TELL`): fur, bone and scale turn into a flat red shape.
+- BAG, TALENTS and MAP are 5.1 mm high, their letters 1.1 mm (7 and 1.6 wanted). In the inn, the crypts and the boss rooms more than half the picture is black.
+
+## What to fix first (proposed 2026-12-25; 2 to 4 wait for the owner)
+1. DONE 2026-12-25 (owner: "yes, fix the hit first and send me the build"). The blow: it counts when the blade arrives, the foe gives (a push and a tilt, no
+   new art), 0.08 s of stillness, abilities that hurt on arrival.
+2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red (all T196).
+3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
+4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
+   (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. Left: a
+   swing for each kind of weapon, a cast for each kind of spell (new renders; T193 looks at where better motion comes from).

@@ -1,0 +1,7 @@
+p01 | REVISE | 5 | reads as: torchlit rock-walled passage | worst fault: Upper wall's foot and crest run ruler-straight along the grid diagonal, some fourteen tiles, like a built dyke.
+p02 | PASS | 7 | reads as: timber-framed townhouse room | worst fault: Outer-wall posts and dark windows repeat on one unvarying beat, about one and a half tiles, along both back walls.
+p03 | PASS | 7 | reads as: craggy rock scarp below downs | worst fault: Scarp's left and right stretches follow the grid diagonals quite straight, with similar rock lumps repeating along the foot.
+p04 | REVISE | 6 | reads as: meadow at a wood's edge | worst fault: Matching pale stumps or stones along the wood's edge, upper right, step down the grid diagonal at near-even spacing.
+p05 | PASS | 8 | reads as: old stone packhorse bridge | worst fault: Parapet coping stones keep much the same length and height, a slightly regular course, most visible on the far wall.
+p06 | REVISE | 4 | reads as: patchy pine moor | worst fault: Bare-earth and moss edges step in tile diamonds, with lone square patches across the lower left and centre left.
+p07 | REVISE | 4 | reads as: dry brown heath | worst fault: One log-and-stone prop, identically turned, recurs across the middle and right, often in diagonal files; twigs and pebble clusters repeat too.

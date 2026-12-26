@@ -254,6 +254,14 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 - [x] **T184** The walkers' packs and the sentry's walk
 - [x] **T185** All his salt turquoise
 - [x] **T186** How long v0.1 is
+
+### The feel of a fight (owner, 2026-12-26; side cards, two at a time)
+
+Shared rules: [`group_feel.md`](plan/cards/group_feel.md)
+
+- [ ] **T195** The hero feels a blow
+- [ ] **T196** The whole phone, and the hero in sight
+- [ ] **T197** True wind-ups for the rest
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
 ### The heroes' movement (owner, 2026-12-23; a side card)

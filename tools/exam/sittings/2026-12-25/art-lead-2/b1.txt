@@ -1,0 +1,7 @@
+p01 | REVISE | 4 | reads as: intact ship parked on beach | worst fault: Not a wreck: hull upright and whole, masts, yards and rigging all standing; no list, breach or sand banked round it.
+p02 | REVISE | 3 | reads as: zigzag stone walls on terraces | worst fault: Every step edge carries the same square-cornered block parapet in tile-grid zigzags, across the whole view; strongly Minecraft.
+p03 | REVISE | 4 | reads as: loose boulders stuck on wall | worst fault: Steps are near-identical, evenly spaced grey lumps floating diagonally on a flat slab, not treads bedded into rock and reaching the grass.
+p04 | PASS | 7 | reads as: market stall, striped awning | worst fault: Awning is a flat, taut, straight-edged sheet with ruler-even stripes; no sag, folds or frayed hem.
+p05 | REVISE | 4 | reads as: black fence and empty frame | worst fault: Palisade and gate crushed to near-black silhouette with no timber grain; the earth bank is barely legible under it.
+p06 | REVISE | 5 | reads as: wheat squares beside weedy banks | worst fault: Crop stands in evenly spaced square clumps on a grid over the ploughland, showing the tiles at once.
+p07 | REVISE | 5 | reads as: moored boat beside the shore | worst fault: Not aground: level, sound hull rests on a thin sand rim like a placed model; no heel, dug-in keel, damage or weed.

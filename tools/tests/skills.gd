@@ -213,7 +213,7 @@ func _ranks() -> void:
 	var p0: int = sk.pts("shoulder_rush")
 	var f := fox(Vector2i(3, 0))
 	g.attack_target = f
-	check(g.use_ability("shoulder_rush") and sk.pts("shoulder_rush") == p0 + 8, "a Shoulder Rush that hits earns 8 points")
+	check(use_now("shoulder_rush") and sk.pts("shoulder_rush") == p0 + 8, "a Shoulder Rush that hits earns 8 points")
 	clear_foxes()
 
 
@@ -276,7 +276,7 @@ func _passives() -> void:
 			sk.points.clear()   # no rank-up between the two halves
 			sk.ranks.clear()
 			g.hero_mp = 100
-			g.use_ability("firebolt")
+			use_now("firebolt")
 		d.append((1000000 - int(f["hp"])) / 300.0)
 	check(absf(d[1] / d[0] - 1.1) < 0.035, "Far Burning: Firebolt at 5 tiles %.1f -> %.1f a cast" % [d[0], d[1]])
 	clear_foxes()
@@ -294,7 +294,7 @@ func _passives() -> void:
 	f = fox(Vector2i(3, 0))
 	g.attack_target = f
 	g.hero_mp = 100
-	g.use_ability("salt_charm")
+	use_now("salt_charm")
 	var rot_t: float = float(f["dots"][0]["t"]) if not f.get("dots", []).is_empty() else 0.0   # T123: m["dots"]
 	check(absf(rot_t - 5.0) < 0.05, "Lingering Salt: rot for %.2f s" % rot_t)
 	g.talents.ranks.clear()
@@ -391,3 +391,10 @@ func _save_and_migrate() -> void:
 		"its lessons up to level 8 are learned free: %s" % [sk.learned])
 	g.talents.ranks = {}
 	check(not g.talents.load_save(8), "a migrated talents.json migrates once")
+
+
+# The ability used and its blows landed at once (they wait for their effect to reach the foe: blow.gd).
+func use_now(id: String) -> bool:
+	var used: bool = g.use_ability(id)
+	g.land_blows()
+	return used

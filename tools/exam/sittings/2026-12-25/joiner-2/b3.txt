@@ -1,0 +1,7 @@
+p01 | REVISE | 5 | reads as: torchlit cave passage | worst fault: upper wall is a ruler-straight band of even width and height along the grid diagonal, reading as a built rampart
+p02 | REVISE | 2 | reads as: rock cliff with broken overlay | worst fault: hard-edged translucent slabs on the left moor floor; cliff blocks also repeat in a regular diagonal beat
+p03 | PASS | 7 | reads as: natural rock scarp | worst fault: faint hard-edged triangular ghost shape on the right-hand slope, near the frame edge
+p04 | REVISE | 2 | reads as: zigzag garden walls on boxes | worst fault: every terrace edge is a same-width kerb stepping in whole-tile zigzags, all across the picture
+p05 | PASS | 7 | reads as: timbered townhouse room | worst fault: wall posts and windows keep one even beat, and the same jar cluster sits in two corners
+p06 | PASS | 7 | reads as: rough meadow | worst fault: the same leaf clumps, twigs and pink tufts recur at near-even density across the whole field
+p07 | REVISE | 3 | reads as: built rampart beside a wood | worst fault: land's edge is one dead-straight wall with identical capstones at a fixed step, from lower left to top

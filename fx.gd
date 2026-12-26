@@ -65,7 +65,7 @@ const POWER_OF := {"cleave": "fury", "shoulder_rush": "fury", "iron_skin": "fury
 	"flashfire": "cinders", "ash_ward": "cinders", "salt_charm": "tithe", "brine_mend": "tithe", "bind_drowned": "tithe", "sunder": "fury", "cinder_step": "cinders", "bitter_mark": "tithe"}
 const SWEEP_R := 84.0            # the smear's radius in fx_sweep's frames (render_fx.py: the blade's point at 88 px)
 const SWEEP_ARC := PI + 0.5      # the swing one strip of fx_sweep shows; Reaper turns it on round the rest
-const HERO_LOOK := ["texture", "region_enabled", "region_rect", "offset", "centered", "flip_h", "hframes", "vframes", "frame", "scale"]
+const HERO_LOOK := ["texture", "region_enabled", "region_rect", "offset", "centered", "flip_h", "hframes", "vframes", "frame", "scale", "rotation"]
 # Iron Skin's stone over the body (fx_stone: the stone, then its cracks alone) mapped on the hero's own frame, his
 # feet at the stone's bottom edge; `lit` draws only the cracks, in `tint` (the power move's crimson).
 const STONE_CODE := """shader_type canvas_item;
@@ -569,9 +569,67 @@ func world(m: Dictionary) -> Vector2:
 
 
 # ---------------------------------------------------------------- the abilities
+# When each effect reaches its foe (owner, 2026-12-25; feel.md), s from the cast: written on the hits as "at"; main.gd's
+# land_blow strikes the foe then, and the effects below use the same numbers.
+const BLADE_T := 5.0 / 30.0      # main.gd's BLOW_FRAME at ATTACK_FPS: the swing's blade gets there
+const SUNDER_T := 0.2            # fx_sunder strikes the floor at its frame 4
+const PILLAR_T := 0.14           # Flashfire's pillar is down, its wave sets off ...
+const WAVE_T := 0.38             # ... and is at the ring's edge this much later, slowing (measured on fx_fire_band's frames)
+
+func arrivals(id: String, from: Vector2, hits: Array, emp: bool) -> void:
+	var first := 0.0
+	var aim := Vector2.ZERO
+	for i in hits.size():
+		var h: Dictionary = hits[i]
+		if not (h["m"] is Dictionary):
+			continue
+		var at := world(h["m"])
+		match id:
+			"cleave", "shoulder_rush":
+				h["at"] = BLADE_T
+			"sunder":
+				h["at"] = SUNDER_T
+			"flashfire":
+				h["at"] = PILLAR_T + wave_time(from, at)
+			"firebolt", "salt_charm":
+				var fire := id == "firebolt"
+				if emp and spins(id):
+					h["at"] = spin_at(from, hits, i) + leap_time(from + spin_rim(from, at, spin_at(from, hits, i)), at + CHEST, false)
+				elif i == 0:
+					aim = at + CHEST
+					first = flight_time(hand_at(from), aim, fire)
+					h["at"] = first
+				elif bool(h.get("leap", false)) or not fire:   # Leaping Flame, Salt Shards: on from the first foe
+					h["at"] = first + leap_time(aim, at + CHEST, fire)
+				else:   # Wildfire's splash
+					h["at"] = first
+
+
+const CHEST := Vector2(0, -40)
+func hand_at(from: Vector2) -> Vector2:
+	return from + facing_vec() * 14.0 + Vector2(0, -60)
+
+
+func flight_time(a: Vector2, b: Vector2, fire: bool) -> float:
+	return clampf(a.distance_to(b) / (1400.0 if fire else 900.0), 0.12 if fire else 0.28, 0.32 if fire else 0.45)
+
+
+func leap_time(a: Vector2, b: Vector2, fire: bool) -> float:
+	return clampf(a.distance_to(b) / (900.0 if fire else 700.0), 0.12, 0.3)
+
+
+func wave_time(from: Vector2, p: Vector2) -> float:   # Flashfire's wave: from the pillar's landing to the place `p`
+	return WAVE_T * pow(clampf(from.distance_to(p) / (float(game.talents.flash_range()) * TX), 0.0, 1.0), 2.2)
+
+
+func spins(id: String) -> bool:   # T152: Salt Charm's power move is flung round in a spin
+	return id == "salt_charm" and bool(game.skills.Data.find(id).get("power", {}).get("spin", false))
+
+
 # Called by main.use_ability once the hits are known (before the rush moves the hero).
 func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -> void:
 	var from: Vector2 = game.grid_to_screen(game.draw_grid)
+	arrivals(id, from, hits, empowered)
 	var lit := 5 if empowered else (stacks if marked else 0)
 	power = POWER_OF.get(id, "") if empowered else ""   # every light part this cast makes takes its class's ramp
 	match id:
@@ -580,7 +638,7 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 		"firebolt":
 			spell_bolt(from, hits, lit, empowered, "firebolt")
 		"salt_charm":
-			if empowered and bool(game.skills.Data.find(id).get("power", {}).get("spin", false)):
+			if empowered and spins(id):
 				salt_spin(from, hits)   # T152: the power move flung round in a spin
 			else:
 				spell_bolt(from, hits, lit, empowered, "salt_charm")
@@ -626,7 +684,7 @@ func sunder(from: Vector2, hits: Array, emp: bool) -> void:
 	sw.create_tween().tween_property(sw, "frame", 7, 0.36)   # strikes at frame 4, ~0.2 s
 	life(sw, 0.02, 0.24, 0.12)
 	light(from, 200.0, 0.8, col, 0.4)
-	later(0.2, func():
+	later(SUNDER_T, func():
 		flash(tgt + Vector2(0, -24), CRIMSON_CORE if emp else GOLD_CORE, 0.9, 0.25)
 		sparks(tgt + Vector2(0, -12), col, 20, 190.0)
 		grit(tgt + Vector2(0, -6), 14, Color(0.86, 0.82, 0.76), Vector2(0, -1), 110.0)
@@ -848,7 +906,7 @@ func leap(a: Vector2, b: Vector2, fire: bool, col: Color, core: Color, big := fa
 		s.rotation = atan2(a.x - b.x, b.y - a.y)
 	else:
 		s.scale = Vector2.ONE * 0.8
-	var t := clampf(a.distance_to(b) / (900.0 if fire else 700.0), 0.12, 0.3)
+	var t := leap_time(a, b, fire)
 	var hop := func(k: float) -> void:
 		s.position = a.lerp(b, k) + Vector2(0, -(40.0 if fire else 30.0) * sin(PI * k))
 		s.frame = int(k * (7.0 if fire else 16.0)) % 8
@@ -929,14 +987,14 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) ->
 	var sw := spr("sweep", f, Vector2.ZERO, arc_col)   # fx_sweep: the blade's smear, 8 frames through SWEEP_ARC
 	sw.hframes = 8
 	var r := 150.0 if reap else 104.0
-	sw.scale = Vector2.ONE * r / SWEEP_R
+	sw.scale = Vector2(1.0, -1.0) * r / SWEEP_R   # the strip turned over: his cut goes from his right to his left (tools/swing.py)
 	var turn := TAU - 0.35 if reap else SWEEP_ARC
-	sw.rotation = face - (turn - SWEEP_ARC) * 0.5
+	sw.rotation = face + (turn - SWEEP_ARC) * 0.5
 	var t_swing := 0.3 if reap else 0.16
 	var tw := sw.create_tween().set_parallel(true)
 	tw.tween_property(sw, "frame", 7, t_swing + 0.14)
 	if reap:   # the full turn: the strip turns on round the rest of it
-		tw.tween_property(sw, "rotation", face + (turn - SWEEP_ARC) * 0.5, t_swing + 0.14)
+		tw.tween_property(sw, "rotation", face - (turn - SWEEP_ARC) * 0.5, t_swing + 0.14)
 	life(sw, 0.02, t_swing + 0.06, 0.12)
 	later(t_swing + 0.4, f.queue_free)
 	light(from, 240.0, 0.9, arc_col, t_swing + 0.2)
@@ -958,7 +1016,7 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) ->
 	for h: Dictionary in hits:
 		var m: Dictionary = h["m"]
 		var p := world(m) + Vector2(0, -50)
-		later(t_swing * 0.5, func():   # T158: the power move's mark holds ~0.5 s (0.03 in, 0.15 held, 0.32 out)
+		later(BLADE_T, func():   # T158: the power move's mark holds ~0.5 s (0.03 in, 0.15 held, 0.32 out)
 			if emp:
 				flash(p, CRIMSON_CORE, 0.5, 0.32, 0.15)
 				sparks(p, arc_col, 10, 90.0)
@@ -971,7 +1029,7 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) ->
 			smoke_puff(p + Vector2(0, 50), DUST, 0.45, 0.5))
 		if game.talents.deep_cut():
 			var dir := (world(m) - from).normalized()
-			later(t_swing * 0.5, func(): bleed(world(m), dir))
+			later(BLADE_T, func(): bleed(world(m), dir))
 	if reap:
 		thunder(from, fv, hits, emp)
 
@@ -1085,12 +1143,13 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 	if lit > 0 or emp or game.talents.rank("kindling" if fire else "sharp_salt") > 0:   # EFFECTS.md 4: no ring at rank 1
 		rune_ring(from, set_, 92.0, angs, lv, col, core, true, 0.5, 0.5, emp)
 	var tgt := world(hits[0]["m"])
-	var hand := from + facing_vec() * 14.0 + Vector2(0, -60)
+	var foe: Dictionary = hits[0]["m"]
+	var hand := hand_at(from)
 	var hg := spr("glow", glow, hand, col)
 	hg.scale = Vector2.ONE * 0.5
 	life(hg, 0.05, 0.08, 0.2)
-	var aim := tgt + Vector2(0, -40)
-	var t := clampf(hand.distance_to(aim) / (1400.0 if fire else 900.0), 0.12 if fire else 0.28, 0.32 if fire else 0.45)
+	var aim := tgt + CHEST
+	var t := flight_time(hand, aim, fire)
 	var ball := spr("fireball" if fire else "charm", glow, hand, Color.WHITE if fire else Color(core, 1.0))
 	if fire:   # fx_fireball: 8 frames at real size, the heart 20 px under the middle, its flame streaming behind
 		ball.hframes = 8
@@ -1104,11 +1163,15 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 			"s1": 0.35 if fire else 0.5})
 	var tw := ball.create_tween()
 	if fire:
-		tw.tween_property(ball, "position", aim, t)
+		var fly := func(k: float) -> void:   # after him if he moves: the blow counts where he is
+			var to := world(foe) + CHEST
+			ball.position = hand.lerp(to, k)
+			ball.rotation = atan2(hand.x - to.x, to.y - hand.y)
+		tw.tween_method(fly, 0.0, 1.0, t)
 		tw.parallel().tween_property(ball, "frame", 7, t)
 	else:   # the charm glints along an arc
 		var arc := func(k: float) -> void:
-			ball.position = hand.lerp(aim, k) + Vector2(0, -50.0 * sin(PI * k))
+			ball.position = hand.lerp(world(foe) + CHEST, k) + Vector2(0, -50.0 * sin(PI * k))
 			ball.frame = int(k * 24.0) % 8   # three turns on the way, its facets flashing
 			ball.rotation = k * 2.5          # and tumbling end over end
 		tw.tween_method(arc, 0.0, 1.0, t)
@@ -1116,16 +1179,17 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 		trail.emitting = false
 		ball.texture = null
 		later(0.4, ball.queue_free)
+		var struck := world(foe)
 		for i in hits.size():
-			var hp := world(hits[i]["m"]) + Vector2(0, -40)
+			var hp := world(hits[i]["m"]) + CHEST
 			if bool(hits[i].get("leap", false)) or (not fire and i > 0):   # T126: Leaping Flame, Salt Shards
-				leap(aim, hp, fire, col, core)
+				leap(struck + CHEST, hp, fire, col, core)
 			else:
 				impact(hp, fire, col, core, i == 0)   # Wildfire's splash: smaller
 		if fire and game.talents.wildfire():
-			wildfire(tgt)
+			wildfire(struck)
 		if emp:
-			rune_ring(tgt, set_, 60.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.35, -0.6, false)))
+			rune_ring(struck, set_, 60.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.35, -0.6, false)))
 
 
 # T152: Salt Charm's power move flung round in a spin (main.gd hero_cast turns the hero clockwise through his eight
@@ -1155,19 +1219,13 @@ func salt_spin(from: Vector2, hits: Array) -> void:
 		angs.append(-PI / 2.0 + k * TAU / 5.0)
 	rune_ring(from, "tithe", 92.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.7, TAU, true, 1.0, SPIN_TIME)
 	salt_wheel(from, col)
-	var tgt := world(hits[0]["m"]) - from
-	var a0: float = float(game.spin_from) if game.spin_from != "" else rad_to_deg(atan2(tgt.x, -tgt.y))
 	for i in hits.size():
 		var m: Dictionary = hits[i]["m"]
-		var v := world(m) - from
-		var o := fposmod(rad_to_deg(atan2(v.x, -v.y)) - a0, 360.0)   # clockwise from the target's direction
-		# he shows a0 + 45 on the clip's first frame and turns 45 a frame (14 a second): about 630 degrees a second
-		var at := SPIN_TIME if o < 22.5 else clampf((o - 45.0) / 630.0, 0.0, SPIN_TIME)
+		var at := spin_at(from, hits, i)
 		var big := i == 0
 		later(at, func() -> void:
-			var p := world(m) + Vector2(0, -40)
-			var a := top_angle(p - from)
-			var rim := from + Vector2(cos(a), sin(a) * FLAT) * (WHEEL_RIM.x + WHEEL_RIM.y * at) + Vector2(0, -56)
+			var p := world(m) + CHEST
+			var rim := from + spin_rim(from, world(m), at)
 			var hg := spr("glow", glow, rim, col)
 			hg.scale = Vector2.ONE * 0.45
 			life(hg, 0.03, 0.06, 0.18)
@@ -1192,6 +1250,21 @@ func salt_spin(from: Vector2, hits: Array) -> void:
 		spray(glow, from + Vector2(0, -50), "spark", 30, {"col": col, "v0": 80.0, "v1": 220.0, "s0": 0.2, "s1": 0.45,
 				"life": 0.5, "gravity": Vector2(0, 60), "align": true})
 		light(from, 340.0, 1.3, col, 0.6))
+
+
+# When the crystal for foe `i` leaves the wheel, and from where on its rim (from his feet).
+func spin_at(from: Vector2, hits: Array, i: int) -> float:
+	var tgt := world(hits[0]["m"]) - from
+	var a0: float = float(game.spin_from) if game.spin_from != "" else rad_to_deg(atan2(tgt.x, -tgt.y))
+	var v := world(hits[i]["m"]) - from
+	var o := fposmod(rad_to_deg(atan2(v.x, -v.y)) - a0, 360.0)   # clockwise from the target's direction
+	# he shows a0 + 45 on the clip's first frame and turns 45 a frame (14 a second): about 630 degrees a second
+	return SPIN_TIME if o < 22.5 else clampf((o - 45.0) / 630.0, 0.0, SPIN_TIME)
+
+
+func spin_rim(from: Vector2, foot: Vector2, at: float) -> Vector2:
+	var a := top_angle(foot + CHEST - from)
+	return Vector2(cos(a), sin(a) * FLAT) * (WHEEL_RIM.x + WHEEL_RIM.y * at) + Vector2(0, -56)
 
 
 # T157: the wheel through his turn: its light (glow, additive) over its salt (among the actors, just in front of him),
@@ -1327,7 +1400,7 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	halo.scale = Vector2(w * 2.6 / 64.0, (top + 40.0) / 64.0)
 	life(halo, 0.12, 0.17, 0.35)
 	light(from, 260.0, 1.4, EMBER, 0.9)
-	later(0.14, func():
+	later(PILLAR_T, func():
 		flash(from + Vector2(0, -10), EMBER_CORE, 1.4, 0.35)
 		var full := Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT)
 		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
@@ -1353,11 +1426,10 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 				life(g, 0.05, 0.4, 0.3)
 		for h: Dictionary in hits:
 			var p := world(h["m"])
-			var d := clampf(from.distance_to(p) / (R * TX), 0.0, 1.0)
-			later(0.5 * d, func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6))
+			later(wave_time(from, p), func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6))
 		if game.talents.backdraft():
-			for p: Vector2 in was:
-				backdraft(from, p)
+			for p: Vector2 in was:   # thrown as the wave reaches it (main.gd throw_back)
+				later(wave_time(from, p), func(): backdraft(from, p))
 		if game.talents.burning_ground():
 			burning_ground(from, int(R)))
 
@@ -1407,7 +1479,7 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 	life(sk, 0.03, 1.0, 0.8)
 	var ram: bool = game.talents.battering_ram()
 	var col := CRIMSON if emp else GOLD
-	later(0.15, func():   # the hit
+	later(BLADE_T, func():   # the hit
 		var hit := tgt + Vector2(-dir.x * 16.0, -54.0)
 		flash(hit, GOLD_CORE if not emp else CRIMSON_CORE, 0.55 if not ram else 0.75, 0.22)
 		sparks(hit, col, 16 if ram else 10, 150.0)

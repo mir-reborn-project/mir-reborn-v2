@@ -1,0 +1,7 @@
+p01 | REVISE | 6 | reads as: waterfall into rocky pool | worst fault: pool's left and upper-left shore is hard straight facets, a cut polygon against the ground, not a worn waterline
+p02 | REVISE | 2 | reads as: cliff with broken glass slabs | worst fault: flat see-through tile-aligned prisms of grass standing across the moor left of the hero and beside him
+p03 | REVISE | 6 | reads as: dry moor with shrubs | worst fault: lone rock stacks, centre-right, stand as one- and two-tile columns sprouting from flat turf with no scree or spread
+p04 | REVISE | 6 | reads as: heath meeting gravel | worst fault: gravel boundary runs one long grid diagonal, top centre to lower right; the same stick-and-stone pair repeats below the hero
+p05 | PASS | 7 | reads as: rough green meadow | worst fault: same leaf clumps and stick-stone decal recur in loose diagonal bands, mostly right and top
+p06 | REVISE | 2 | reads as: zigzag garden walls on terraces | worst fault: every step is rimmed by one-width block kerbs in sawtooth zigzags along both grid diagonals, across the whole picture
+p07 | REVISE | 4 | reads as: timber-framed house interior | worst fault: front and outer wall tops are tile-thick stone slabs on a timber house, with the same pale square repeating along them

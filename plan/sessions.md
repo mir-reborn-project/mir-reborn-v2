@@ -14,6 +14,8 @@ faster:
   their pull requests merge one at a time ("One merge at a time"). T184
   renders with `render_chars.py` and T185 with `render_fx.py`, which write
   no `data/props.gd`, so they may render while a main-line card does.
+  Since 2026-12-26 (owner): T195 and T196 may run at the same time, and T197
+  once T195 is merged (both rewrite `data/sprites.gd`): `plan/cards/group_feel.md`.
   A gate may mark cards that can
   run side by side; no card
   after a `GATE` starts before that gate's review.

@@ -23,7 +23,10 @@ const LEAP_TILES := 3      # T156: a leap's reach in tiles; one 4-6 tiles off le
 const LEAP_EVERY := 2.0    # s between leaps, so a flurry of strikes doesn't keep the crew in the air
 const LEAP_TIME := 0.6     # T156 (owner, Gate 16b: "Hard to see"): the Leap clip's 8 frames play over this
 const LEAP_LIFT := 88.0    # a man's height on screen (the 1.83 m mannequin), whatever the leap's length
+const FLINCH_EVERY := 1.2  # s from one flinch of his to the next at the soonest
+const CAPTAIN_GIVE := 0.6  # of a sailor's push: he is the heavier
 const KINDS := ["captain", "sailor", "turned"]   # "turned": T130's dead
+const BEAT := 1.73   # s from one blow of the Captain's to the next, however long its clip is
 const MonsterTypes := preload("res://data/monster_types.gd")
 
 var game
@@ -123,6 +126,7 @@ func give_way(t: Vector2i) -> void:
 	n.erase("leap_t")
 	n.erase("leap_foe")
 	n["lift"] = 0.0
+	n["flinch"] = false
 	(n["path"] as Array).clear()
 
 
@@ -211,6 +215,7 @@ func _move(n: Dictionary, to: Vector2i) -> void:
 	n["busy"] = false
 	n["victim"] = null
 	(n["path"] as Array).clear()
+	n["flinch"] = false
 	n["shot_t"] = 0.9    # a moment to come up out of the water before the first blow
 
 
@@ -233,6 +238,18 @@ func jump() -> void:
 	game.fx.rise({"draw": game.draw_grid, "spr": game.hero}, false, false)
 
 
+# How far through its clip a crew member's blow lands: the Captain's and a turned one's when its claw or blade does, as when it was a foe.
+func lands(n: Dictionary) -> float:
+	var how: Dictionary = game.arms_of(n) if n.has("arms") else MonsterTypes.BITES.get(n["set"], {})
+	return float(how["land"]) / float(frames(n)) if how.has("land") else 0.5
+
+
+# How many frames its blow has.
+func frames(n: Dictionary) -> int:
+	var meta = game.sprite_meta(n["set"], game.arms_of(n).get("clip", "Attack"), n["face"])
+	return meta[2] if meta != null else 16
+
+
 # T131: the pause between a crew member's blows. A sailor's whole beat (the 16-frame swing and this) is `attack` times
 # the plain one, so a slower weapon's harder blow does the same over time.
 func rest(n: Dictionary) -> float:
@@ -240,9 +257,9 @@ func rest(n: Dictionary) -> float:
 	if n.has("mtype"):   # T130, a turned one: 1.3x the monster's attack time, the swing included
 		var mt: Dictionary = MonsterTypes.TYPES[n["mtype"]]
 		var every := float(mt["attack"]) * float(arms.get("attack", 1.0)) * float(Data.find("press_gang")["attack"])
-		return maxf(0.2, every - 16.0 / game.ATTACK_FPS / float(arms.get("swing", 1.0)))
+		return maxf(0.2, every - frames(n) / game.ATTACK_FPS / float(arms.get("swing", 1.0)))
 	if arms.is_empty():
-		return game.SENTRY_COOLDOWN
+		return BEAT - frames(n) / game.ATTACK_FPS
 	var swing: float = 16.0 / game.ATTACK_FPS
 	return (swing + game.SENTRY_COOLDOWN) * float(arms["attack"]) - swing / float(arms["swing"])
 
@@ -408,14 +425,16 @@ func bite(m: Dictionary) -> void:
 		game.add_floater(game.grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "miss", Color(0.7, 0.7, 0.7))
 		return
 	var dmg: Array = MonsterTypes.TYPES[m["type"]]["dmg"]
-	hurt(n, int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"]))))
+	hurt(n, int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"]))), m["draw"])
 
 
-func hurt(n: Dictionary, dmg: int) -> void:
+func hurt(n: Dictionary, dmg: int, from = null) -> void:
 	n["hp"] = int(n["hp"]) - dmg
 	game.add_floater(game.grid_to_screen(n["draw"]) + Vector2(0, -110), "-%d" % dmg, Color(0.75, 0.85, 0.8))
 	game.feedback.flash(n["spr"], Color(1.6, 1.4, 1.4), (n["spr"] as Sprite2D).modulate)
 	if int(n["hp"]) > 0:
+		if from != null:
+			struck(n, from)
 		return
 	game.fx.sink(n)
 	if n["kind"] == "captain":
@@ -423,6 +442,39 @@ func hurt(n: Dictionary, dmg: int) -> void:
 	else:
 		game.remove_npc(n)
 		refresh()
+
+
+# One of the crew gives to a blow from `from` (owner, 2026-12-26: "make the crew flinch"), as a struck foe does (main.give_way).
+# Several foes strike the Captain at once, so he gives to one at a time and flinches once in FLINCH_EVERY at most; not in
+# a stride, a swing or a leap, nor struck from behind, nor in a set without the clip: then he is only pushed, or stays.
+func struck(n: Dictionary, from: Vector2) -> void:
+	if n.has("give") or n.get("flinch", false) or n.has("leap_t"):
+		return
+	var d: Vector2 = game.grid_to_screen(n["draw"]) - game.grid_to_screen(from)
+	game.push(n, (d.normalized() if d.length() > 1.0 else Vector2(1, 0)) * (CAPTAIN_GIVE if n["kind"] == "captain" else 1.0))
+	var stands: bool = not n["busy"] and (n["draw"] as Vector2).distance_to(Vector2(n["pos"])) < 0.05
+	if stands and float(n.get("steady_t", 0.0)) <= 0.0 and game.faces(n, from) and game.sprite_meta(n["set"], hit_clip(n), n["face"]) != null:
+		n["flinch"] = true
+		n["give_soft"] = true
+		n["steady_t"] = FLINCH_EVERY
+		n["hold_t"] = game.BLOW_HOLD
+
+
+# A sailor strikes with his left, so his flinch lets that arm fall: flung up, his blade is a threat.
+func hit_clip(n: Dictionary) -> String:
+	return "HitL" if n["kind"] == "sailor" else "Hit"
+
+
+# Whether his flinch goes on this frame; his next blow, once due, cuts it short, so the crew strike as often as before.
+func reels(n: Dictionary, delta: float) -> bool:
+	n["steady_t"] = float(n.get("steady_t", 0.0)) - delta
+	if not n.get("flinch", false):
+		return false
+	if float(n["shot_t"]) <= delta:
+		n["flinch"] = false
+		return false
+	n["shot_t"] -= delta
+	return true
 
 
 # T148 (owner, Gate 16: "I would like the sailors to leap at a target I attack", only nearby ones): when the hero
@@ -487,6 +539,7 @@ func _launch(n: Dictionary, to: Vector2i) -> void:
 	n["face"] = game.dir_name(Vector2i(signi(to.x - pos.x), signi(to.y - pos.y)))
 	n["pos"] = to
 	n["speed"] = Vector2(to - pos).length() / LEAP_TIME
+	n["flinch"] = false
 	n["shot_t"] = LEAP_TIME
 	n["leap_t"] = LEAP_TIME
 	n["anim_t"] = 0.0

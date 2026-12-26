@@ -88,7 +88,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   (`HERO_GIVE_SOFT`). From behind only the push; a burn or a blow the barrier takes, nothing. `damage_hero` takes where the blow came from as its third argument: **a new way to hurt him passes it**, or he stands like a post.
   `fight_check.py`: "warn" had three fights where he did not answer (struck running, and twice in his swing), now none.
   The Swordmaster, blind, new against old, second draft: PASS, 7; standing 7 and 6, in his swing 7 and 5, running 6 and 5, "clearly" all three.
-  The Dancing Master on the clip by itself, REVISE twice: 4, then 5 for the third and last draft (the one in the game). Left, by his notes: the sabre jumps about (from behind it is hidden, then upright, a frame apart); the front foot
+  The Dancing Master on the clip by itself, REVISE twice: 4, then 5 for the third and last draft (the one in the game). Left (T199), by his notes: the sabre jumps about (from behind it is hidden, then upright, a frame apart); the front foot
   slides under him without lifting; the deepest bend comes in the fourth frame, not the first two; the free arm is a stiff rod; the way back goes in one lurch, then stands still. Before and after: `tools/mockups/t195_recoil.jpg`.
 - What its drafts taught: a crouch that is too deep makes him smaller, not struck; the arm with the blade must stay low or he seems to parry; the back foot must be lifted and set down, or he slides; seen from the front the free arm
   must not swing out (`recoil.facing`) or he waves.
@@ -100,7 +100,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   "clearly"; the first draft had the rat and the crab level at 6. Those are marks for the warning; for the whole blow the rat got 6 and the crab 5, REVISE: their bodies hardly move (T197).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
-- **What is left**: struck while he runs, the hero's clip runs on and only his place shifts (the Swordmaster: he "slides in the same pose"); the red flash turns him into a dark shape on a dark floor; Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
+- **What is left**: struck while he runs, the hero's clip runs on and only his place shifts (the Swordmaster: he "slides in the same pose"); the red flash turns him into a dark shape on a dark floor; seen from straight behind the drowned man's right arm sticks out sideways as he flinches and winds up (all three T199); Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
 
 ## What they found, 2026-12-25 (all checked by eye)
 **Fights** (the first three are fixed, see above)

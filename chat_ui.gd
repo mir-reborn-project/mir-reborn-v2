@@ -14,7 +14,7 @@ const BUBBLE_UP := 118.0   # pixels above the speaker's feet
 var log_lines: Array = []    # [{"name", "text", "col"}]
 var labels: Array[RichTextLabel] = []
 var bg: Panel
-var box: Control             # the log; fades on its own, bubbles don't
+var box: Control             # the log; fades on its own, bubbles don't (T196: main ties it to the foot's left corner)
 var idle := 99.0
 var bubbles: Array = []      # [{"node": CanvasItem, "label": Label, "t": float}]
 var said := 0                # lines said (for the tests)
@@ -22,8 +22,6 @@ var said := 0                # lines said (for the tests)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	position = Vector2.ZERO
-	size = Vector2(1280, 720)
 	box = Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)

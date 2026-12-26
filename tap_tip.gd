@@ -93,7 +93,7 @@ func _place() -> void:
 		return
 	reset_size()
 	var r := anchor.get_global_rect()
-	var view := get_viewport().get_visible_rect() if is_inside_tree() else Rect2(0, 0, 1280, 720)
+	var view := preload("res://edges.gd").safe(self)
 	var p := Vector2(r.get_center().x - size.x * 0.5, r.position.y - size.y - GAP)
 	if p.y < view.position.y:   # no room above: below it
 		p.y = r.end.y + GAP

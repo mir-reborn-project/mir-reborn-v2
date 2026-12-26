@@ -1,6 +1,7 @@
 ---
 paths:
   - "hud.gd"
+  - "edges.gd"
   - "start_screen.gd"
   - "tap_tip.gd"
   - "inventory.gd"
@@ -45,6 +46,14 @@ here, not to CLAUDE.md.
 - `inventory.gd` (bag/gear/gold/potions, buy/sell/prices, saved to
   `user://save.json`), `inventory_ui.gd` (bag panel), `shop_ui.gd` (trade
   panel: wares left, your bag right; same look as the bag).
+
+- T196, the picture's shape: it fills the screen (`project.godot`, aspect `expand`): 1280 × 720 at least, 1600 × 720 on a 20:9 phone,
+  1280 × 960 on a 4:3 tablet, everything the same size. `edges.gd` (`main.edges`) is the one place that knows it. Everything is still placed by
+  hand on a 1280 × 720 sheet: `edges.corner(parent, Edges.TR)` gives a holder tied to a corner (or `TOP`, `FOOT`, `MID`), `edges.hold(c, side)` ties
+  one Control; the sides are counted inside the phone's safe area (its camera hole), the middle is the picture's. Whoever needs the size itself asks
+  `Edges.view(node)` or `Edges.safe(node)`, never 1280 or 1600; `edges.changed` tells of a resize. In `hud.gd` `into` is the group being built. A new panel goes in
+  `build_ui`'s list (it is held in the middle there) and stands in the middle of the sheet. The boss's bar is at the foot, between the salts and the rings: the
+  one place free at every shape. `tools/tests/screen_fit.gd` holds all this.
 
 - T182: a panel calls `main.close_panels()` as it opens (add a new panel to it). `main.beckons(n)` says whether a figure has
   the greeting clip. A portal with `"over": Rect2i` also takes a tap on that structure's picture (the lighthouse's stair).

@@ -23,9 +23,9 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 |---|---|---|---|
 | Movement | `tools/motion_check.py [sets]` (20 s, reads the sheets, no Godot) | `dancing-master`, strips from `--strip <set> <clip> <out> [--over <weapon set>]` | 4.6 (17 clips: 2 to 7.5) |
 | Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind); with the flinch 7, against 6 for the same 2 |
-| The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7) |
+| The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7); at 20:9 5 (3 to 7), see T196 below |
 
-- `fight_film.gd` plays 30 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
+- `fight_film.gd` plays 34 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
   saves every other frame (~4 minutes for all, in four processes; `FILMS=strike_sword,bite_fox` for a few).
 - `screen_shots.gd` takes each scene three times (as it is, no HUD, no hero): the difference is where the hero is. Look only near him:
   water and flames move between the shots.
@@ -71,7 +71,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   a boss draws back over the whole warning of a slam or a firefall and lands as it falls, and a turned foe's blow counts when it lands (`crew.lands`). Warning, damage and time between bites are as they were.
   Measured by `fight_check.py` "bites" (from the sheets' pixels: 0.05 s at most) and `blow.gd` (every kind, eight sides). A new foe needs a row in `BITES`, or its clip just plays through.
   The Swordmaster, blind, new against old: fox 6 and 4, rat 6 and 4, squirrel 7 and 2, crab 6 and 2, mudeater 6 and 2, drowned man 6 and 4, greatsword 7 and 5, "clearly" all seven. With the lean against without (at 0.11):
-  "barely" better for three, the same for the squirrel; it was made bolder after (0.17), not judged again. Left: the red tint still does most of the warning (three have true wind-ups since, below); the crab's whip is a
+  "barely" better for three, the same for the squirrel; it was made bolder after (0.17), not judged again. Left: the tint still does most of the warning (a glow since T196; three have true wind-ups, below); the crab's whip is a
   hair-thin line; the squirrel and the greatsword stand up from their last frame in one jump (their clips do not end in Idle's pose).
 - **True wind-ups** (owner, 2026-12-26: "make the new wind-ups"; `tools/windup.py` and `MADE` in `pack_sprites.py`, how: `characters.md`): three shapes that cannot be mistaken for each other or for a stand.
   The mudeater rears onto his back leg, an arm cocked behind his head, and stamps in and clubs down; the drowned man sinks with both arms behind him, then lunges for the throat; the fox (the cubs, Old Ember and Vael
@@ -81,6 +81,12 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
   The Swordmaster, blind, new against old, third draft: PASS, 7; fox 7 and 5, mudeater 7 and 4, drowned man 8 and 4.5, "clearly" all three (the first two drafts the fox only "barely"). The Dancing Master is harder on
   the clips by themselves: drowned man 6, mudeater 5, fox 5, REVISE. Left, by his notes: the last two frames of each coil are nearly one pose; the mudeater's standing knee is too straight; the drowned man's
   hands do not close on anything; the fox's jaws do not snap (its pack has no such frame). The rat, squirrel, crab and Bones still have their old wind-ups (T197); the hero himself reddens when he is bitten, and leans back a little if he stands still (T195).
+- **The warning glows** (T196; owner, 2026-12-26: "add softening the red warning"): it was one flat red in one frame. Now `main.show_tell` lays a warm glow over the foe's own colour every frame of
+  the wind-up: 0.3 of it at once (`GLOW_START`; without that a rat's took 0.2 s to be seen), rising to its height at the blow, the 8% of growth easing in with it. `TELL` has two strengths: `faint` for a
+  `"keyed"` foe, `strong` for the rest; T197 moves each over as it gets its wind-up. A blow's flash goes back to the glow (`feedback.gd`, the sprite's meta `glow`). An enraged boss keeps more of its own colour (`ENRAGED`)
+  and glows gold, not red: on a red beast more red says nothing and is flat. It is `modulate` only; the times are as they were.
+  The Swordmaster, blind, new against old: fox 7 and 6 and the Bones 7 and 6 "barely" (by day), both PASS; second draft the rat 7 and 5 "clearly", the crab in the dark 7 and 6.5 "barely", Vael enraged in the dark 7 and 4
+  "clearly"; the first draft had the rat and the crab level at 6. Those are marks for the warning; for the whole blow the rat got 6 and the crab 5, REVISE: their bodies hardly move (T197).
 - What its drafts taught: a foe who steps, folds or reaches forward as he recovers reads as attacking; feet that go back and come home read as walking on the spot; facing away from the
   camera, a man bent back only gets shorter, so there he bends back less (`facing`); arms must swing wide of the body to be seen at all.
 - **What is left**: Old Ember and Vael only give a little (on purpose: they are bosses); the hero's body is still nearly the same in frames 7 to 10.
@@ -104,17 +110,18 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 - The skeleton's attack throws its shield about; its sword hardly swings.
 
 **The screen**
-- **The picture is locked to 16:9** (`window/stretch/aspect` is unset, so "keep"): a 20:9 phone shows black bars on a fifth of its width.
-- **The hero can't be seen in the boss fights**: 5% of him shows beside Vael, 63% beside Old Ember. The see-through window opens for trees and walls,
-  not for foes.
-- The boss's name and bar lie over his own health and mana bars. Names of townsfolk run under the BAG and TALENTS buttons.
-- A foe about to strike is tinted solid red (`TELL`): fur, bone and scale turn into a flat red shape.
+- FIXED by T196: the picture was locked to 16:9 (black bars on a fifth of a 20:9 phone; how it is laid out now: `ui.md`), the boss's name and bar lay over his own, a foe about to strike was a flat red shape.
+- **The hero in the boss fights**: 3% of him showed beside Vael, 21% beside Old Ember. A boss before him wears the see-through window (T196, `main.see_past_boss`, `SEE_BOSS`), cut to a man's shape: 59% and 70% now
+  (the share moves with his swing). A wide faint one made a ghost of him and a ring of Vael; nearly clear, with a tight edge, the boss stays whole round it. The Lookout, twice: Old Ember's room 4, then 5; Vael's 3, then 4,
+  REVISE: he is there to be seen, but dark on a dark floor. What it asks for is a thin pale rim on him while he is covered, or more light in the rooms: the owner's to say.
+- The Lookout on the wide picture, 11 screens: 5, REVISE (the square by day and the bridge 7; the crypts 3). The HUD's corners and the boss's bar are well placed. Left: names of townsfolk run under BAG, TALENTS and the
+  minimap; the hero is dark on dark ground in the dungeons and at night.
 - BAG, TALENTS and MAP are 5.1 mm high, their letters 1.1 mm (7 and 1.6 wanted). In the inn, the crypts and the boss rooms more than half the picture is black.
 
 ## What to fix first (proposed 2026-12-25; 2 to 4 wait for the owner)
 1. DONE 2026-12-25 (owner: "yes, fix the hit first and send me the build"). The blow: it counts when the blade arrives, the foe gives (a push and a tilt, no
    new art), 0.08 s of stillness, abilities that hurt on arrival.
-2. The screen: fill the phone, show him through big foes, move the boss's bar, soften the red (all T196).
+2. DONE 2026-12-26 (T196): the screen fills the phone, he shows through a boss, the boss's bar is at the foot, the red is a glow. Left: he is dark on dark in the boss rooms (above).
 3. The drowned's wrist DONE 2026-12-25; bones that fall away; the label after the fall.
 4. The heroes' one swing DONE 2026-12-25 (owner: "make the new swing and send me the build"). The skeleton's and the drowned man's flinch DONE the same day
    (owner: "make the foes flinch and send me the build"). The other foes' DONE 2026-12-26. Left: a

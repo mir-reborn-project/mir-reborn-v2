@@ -1,5 +1,6 @@
 extends Control
 # The start screen (T43): carved stone and gold, shown before the game runs.
+# T196: its shade covers the whole picture, whatever its shape; the page itself (`page`) stays together in the middle.
 # Class plaques on the left (tap to choose), the chosen class large in the
 # middle, its stele on the right, Begin (or Continue) below. Layout lifted from
 # tools/mockups/ui_preview.gd's build_select. The caller pauses the tree and
@@ -16,7 +17,9 @@ const CREAM := Color(0.9, 0.87, 0.8)
 const DIMMED := Color(0.5, 0.5, 0.52)
 const SAVE_FILES := ["user://save.json", "user://talents.json", "user://quests.json", "user://skills.json"]
 
+const Edges := preload("res://edges.gd")
 var g                       # main.gd: its sprite sheets draw the class figures
+var page: Control           # 1280 x 720: all but the shade
 var sel := 0
 var has_class := false      # a saved hero: Continue instead of Begin
 var figure_body: Sprite2D
@@ -37,7 +40,7 @@ var _font := {}
 func _init(game) -> void:
 	g = game
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	size = Vector2(1280, 720)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	has_class = g.inv.hero_class != ""
 	sel = maxi(0, _index_of(g.inv.hero_class))
 	gender = g.inv.hero_gender
@@ -91,7 +94,7 @@ func pic(path: String, pos: Vector2, sz := Vector2.ZERO) -> TextureRect:
 		r.stretch_mode = TextureRect.STRETCH_SCALE
 	r.texture = load("res://" + path)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(r)
+	page.add_child(r)
 	r.position = pos
 	if sz != Vector2.ZERO:
 		r.size = sz
@@ -128,7 +131,7 @@ func label(s: String, f: Font, fs: int, col: Color, pos: Vector2, box := Vector2
 	l.add_theme_constant_override("shadow_offset_x", 2)
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	(parent if parent != null else self).add_child(l)
+	(parent if parent != null else page).add_child(l)
 	l.position = pos
 	if box != Vector2.ZERO:
 		l.size = box
@@ -143,16 +146,18 @@ func tap(rect: Rect2, fn: Callable, parent: Node = null) -> Button:
 	b.position = rect.position
 	b.size = rect.size
 	b.pressed.connect(fn)
-	(parent if parent != null else self).add_child(b)
+	(parent if parent != null else page).add_child(b)
 	return b
 
 
 func shade(a: float) -> void:
 	var r := ColorRect.new()
 	r.color = Color(0, 0, 0, a)
-	r.size = Vector2(1280, 720)
 	add_child(r)   # also blocks taps on the world behind
-	pic("ui/vignette.png", Vector2.ZERO, Vector2(1280, 720))
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var v := pic("ui/vignette.png", Vector2.ZERO, Vector2(1, 1))
+	v.reparent(self, false)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 # ---------------------------------------------------------------- layout
@@ -163,7 +168,11 @@ func build() -> void:
 	plaque_buttons.clear()
 	gender_buttons.clear()
 	var C: Array = Classes.CLASSES
+	page = Control.new()
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shade(0.24)
+	add_child(page)
+	g.edges.hold(page, Edges.MID)
 	pic("ui/logo.png", Vector2(640 - 290, -8), Vector2(580, 99))
 	for i in 3:
 		var lit := i == sel
@@ -180,7 +189,7 @@ func build() -> void:
 	var holder := Node2D.new()
 	holder.position = Vector2(562, 520)
 	holder.scale = Vector2(1.3, 1.3)
-	add_child(holder)
+	page.add_child(holder)
 	figure_body = Sprite2D.new()
 	figure_body.modulate = Color(1.45, 1.32, 1.18)
 	holder.add_child(figure_body)
@@ -267,10 +276,11 @@ func ask_new_hero() -> void:
 	if finished or confirm != null:
 		return
 	confirm = Control.new()
-	add_child(confirm)
+	page.add_child(confirm)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.7)
-	dim.size = Vector2(1280, 720)
+	dim.position = Vector2(-4096, -4096)     # all of the picture, from the page
+	dim.size = Vector2(9472, 8912)
 	confirm.add_child(dim)
 	var box := ColorRect.new()
 	box.color = Color(0.1, 0.09, 0.085)

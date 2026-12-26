@@ -7,6 +7,7 @@ uniform vec2 centre;               // hero's body centre, world px
 uniform float inner = 46.0;        // fully see-through within this radius
 uniform float outer = 100.0;       // back to solid at this radius
 uniform float min_alpha = 0.28;
+uniform float tall = 0.8;           // how much of the height counts: a little taller than wide, like a person
 varying vec2 world;
 
 void vertex() {
@@ -15,7 +16,7 @@ void vertex() {
 
 void fragment() {
 	vec2 d = world - centre;
-	d.y *= 0.8;                     // a little taller than wide, like a person
+	d.y *= tall;
 	float k = smoothstep(inner, outer, length(d));
 	COLOR.a *= mix(min_alpha, 1.0, k);
 }

@@ -65,6 +65,7 @@ const Fx := preload("res://fx.gd")   # strike and spell effects in motion (EFFEC
 const Crew := preload("res://crew.gd")   # the Drowned Captain and his crew (owner, 2026-12-03)
 const Stones := preload("res://stones.gd")   # T124: the stones' riders
 const Feedback := preload("res://feedback.gd")
+const Edges := preload("res://edges.gd")     # T196: the picture's shape
 const World := preload("res://world.gd")
 const Sound := preload("res://sound.gd")
 const DayNight := preload("res://daynight.gd")
@@ -104,6 +105,9 @@ const GroundShader := preload("res://ground.gdshader")
 const HeroLook := preload("res://hero_look.gd")
 const SeeThroughShader := preload("res://see_through.gdshader")
 const SEE_THROUGH_R := 100.0  # px: radius of the window through things in front of the hero
+# T196: through a boss: clear within "inner" px, solid from "outer", and the shape of a man, so that the hero is whole in it and
+# the boss whole round it (a wider, fainter one made ghosts of both); "min_alpha" of the boss is left in the middle, "ease" s to open
+const SEE_BOSS := {"inner": 22.0, "outer": 34.0, "tall": 0.48, "min_alpha": 0.08, "ease": 0.15}
 const WILD_WALK := 1.4      # T58: wild animals, tiles per second walking; running is 2.5 times that
 const WILD_FLY := 5.0
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
@@ -254,7 +258,7 @@ class Minimap extends Control:
 		if full:
 			var span: float = v.size.x + v.size.y
 			k = minf(1180.0 / span, 590.0 / (span * 0.66))
-			size = Vector2(1280, 720)
+			size = Edges.view(self).size
 			position = Vector2.ZERO
 			dsize = Vector2(span * k, span * k * 0.66)
 			off = (size - dsize) * 0.5
@@ -479,6 +483,9 @@ var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one t
 var chunk_nodes: Array = []
 var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
 var see_through_mat: ShaderMaterial  # see_through.gdshader, shared by everything faded this frame
+var boss_mat: ShaderMaterial    # T196: the same window through a boss, no bigger than the hero
+var boss_veil := 0.0            # 0..1: how open it is
+var edges := Edges.new()        # T196: what ties the HUD to the picture's sides
 # Sun shadows (maps with "sun"): every prop, building column, wall block and actor
 # gets a flattened, slanted black copy on the ground. They are drawn into one
 # CanvasGroup and faded together, so overlapping shadows never double-darken.
@@ -952,12 +959,14 @@ func make_label(pos: Vector2, size: int) -> Label:
 
 
 func build_ui() -> void:
+	add_child(edges)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
 	title_label = make_label(Vector2(520, 4), 16)
 	title_label.modulate.a = 0.6
 	layer.add_child(title_label)
+	edges.hold(title_label, Edges.TOP)
 	hud = Hud.new()
 	layer.add_child(hud)
 	hud.setup(self)
@@ -969,12 +978,13 @@ func build_ui() -> void:
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # T170: a long line breaks in two
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer.add_child(banner)
+	edges.hold(banner, Edges.TOP)
 
 	minimap = Minimap.new()
 	minimap.game = self
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	minimap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	layer.add_child(minimap)
+	edges.corner(layer, Edges.TR).add_child(minimap)
 	map_view = Minimap.new()
 	map_view.game = self
 	map_view.full = true
@@ -982,6 +992,10 @@ func build_ui() -> void:
 	map_view.mouse_filter = Control.MOUSE_FILTER_STOP
 	map_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	layer.add_child(map_view)
+	edges.changed.connect(func() -> void:
+		if map_view.visible:
+			map_view.configure()
+			map_view.queue_redraw())
 
 	bag_ui = InventoryUI.new()
 	bag_ui.visible = false
@@ -1014,9 +1028,11 @@ func build_ui() -> void:
 		dev_button.focus_mode = Control.FOCUS_NONE
 		dev_button.pressed.connect(dev_menu.toggle)
 		layer.add_child(dev_button)
+		edges.hold(dev_button, Edges.TR)
 	chat_ui = ChatUI.new()
 	layer.add_child(chat_ui)
 	layer.move_child(chat_ui, 0)   # under the buttons and panels
+	edges.hold(chat_ui.box, Edges.BL)
 	quest_ui = QuestUI.new()
 	quest_ui.visible = false
 	layer.add_child(quest_ui)
@@ -1031,6 +1047,8 @@ func build_ui() -> void:
 	for p: Control in [bag_ui, talent_ui, shop_ui, train_ui, quest_ui, chat_ui, dev_menu, boat]:
 		if p != null:
 			p.theme = ui_theme
+			if p != chat_ui:
+				edges.hold(p, Edges.MID)
 	bag_ui.drop_requested.connect(func(id: String) -> void:
 		ground_items.append({"tile": player, "id": id, "gold": 0, "age": 0.0})
 		last_pickup_tile = player)
@@ -1788,7 +1806,8 @@ func update_prop_fade() -> void:
 	see_through_mat.set_shader_parameter("centre", hc + Vector2(0, GROUND_DROP - 44))
 	var feet := hc.y + GROUND_DROP
 	var body := hc + Vector2(0, GROUND_DROP - 44)
-	var view := Rect2(camera.position - Vector2(800, 520), Vector2(1600, 1040))
+	var half := Edges.view(self).size * 0.5 + Vector2(160, 160)
+	var view := Rect2(camera.position - half, half * 2.0)
 	for tp: Array in tall_props:
 		var rect: Rect2 = tp[1]
 		if not rect.intersects(view):
@@ -1821,6 +1840,35 @@ func update_prop_fade() -> void:
 			for spr: Sprite2D in near:
 				spr.material = see_through_mat
 				faded.append(spr)
+	see_past_boss(body, feet)
+
+
+# T196: a boss standing in front of the hero and over him wears the window too (a small, man-shaped one: he must still read
+# as solid). Bosses only. It opens and shuts over SEE_BOSS["ease"], as his picture sways on and off the hero.
+func see_past_boss(body: Vector2, feet: float) -> void:
+	var over: Array = []
+	var covers := false
+	for m: Dictionary in monsters:
+		var spr: Sprite2D = m["spr"]
+		if not m["boss"] or not spr.visible or spr.position.y <= feet:
+			continue
+		over.append(spr)
+		var pic := Rect2(spr.position + spr.offset * spr.scale, spr.region_rect.size * spr.scale)
+		covers = covers or (m["alive"] and pic.intersects(Rect2(body - Vector2(14, 34), Vector2(28, 68))))
+	boss_veil = move_toward(boss_veil, 1.0 if covers and not over.is_empty() else 0.0, get_process_delta_time() / float(SEE_BOSS["ease"]))
+	if over.is_empty() or boss_veil <= 0.0:
+		return
+	if boss_mat == null:
+		boss_mat = ShaderMaterial.new()
+		boss_mat.shader = SeeThroughShader
+		boss_mat.set_shader_parameter("inner", SEE_BOSS["inner"])
+		boss_mat.set_shader_parameter("outer", SEE_BOSS["outer"])
+		boss_mat.set_shader_parameter("tall", SEE_BOSS["tall"])
+	boss_mat.set_shader_parameter("centre", body)
+	boss_mat.set_shader_parameter("min_alpha", lerpf(1.0, SEE_BOSS["min_alpha"], boss_veil))
+	for spr: Sprite2D in over:
+		spr.material = boss_mat
+		faded.append(spr)
 
 
 func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false, force_elite := false, elite_chance := -1.0) -> Dictionary:
@@ -2165,9 +2213,10 @@ func _hero_action() -> void:
 
 # The tint a monster should rest at (elite tint, boss enrage glow).
 func monster_tint(m: Dictionary) -> Color:
+	var own: Color = m["tint"]
 	if m.get("enraged", false):
-		return Color(1.4, 0.55, 0.25)
-	return m["tint"]
+		own = own.lerp(MonsterTypes.ENRAGED["col"], float(MonsterTypes.ENRAGED["much"]))   # T196: his own colour, reddened
+	return own * Color(0.7, 1.0, 0.6) if has_dot(m, "rot") else own
 
 
 func hero_hit_monster() -> void:
@@ -3306,7 +3355,19 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 	m["bite_done"] = true   # the animation plays from the wind-up; the bite comes at its end
 	m["anim_t"] = 0.0
 	m["face"] = dir_name(Vector2i(signi(d.x), signi(d.y)))
-	feedback.tell(m["spr"], T["col"], float(m["scale"]) * float(T["scale"]), time, monster_tint(m), float(m["scale"]))
+	m["tell_for"] = time
+	feedback.tells += 1
+	show_tell(m)
+
+
+# T196: the warning, at its moment of the wind-up: a warm glow over the foe's own colour that rises until the blow, and a
+# little growth with it (feedback.gd). Faint for a foe whose body says it (BITES "keyed"), stronger for the rest;
+# an enraged boss, red already, has his own (ENRAGED).
+func show_tell(m: Dictionary) -> void:
+	var T: Dictionary = MonsterTypes.TELL
+	var keyed: bool = (m.get("bite", {}) as Dictionary).get("keyed", false)
+	var glow: Color = MonsterTypes.ENRAGED["glow"] if m.get("enraged", false) else T["faint"] if keyed else T["strong"]
+	feedback.tell(m["spr"], 1.0 - float(m["tell_t"]) / float(m["tell_for"]), monster_tint(m), glow, float(m["scale"]), float(T["scale"]))
 
 
 # A blow that lands in `time` seconds: how the foe's clip is to be played for it (BITES; the Bones' sword and axe have their own `swing`).
@@ -3459,7 +3520,7 @@ func tick_dots(m: Dictionary, delta: float) -> void:
 			m["dot_kill"] = false
 	if m["alive"]:
 		m["dots"] = dots.filter(func(d): return float(d["t"]) > 0.0)
-		m["spr"].modulate = monster_tint(m) * Color(0.7, 1.0, 0.6) if has_dot(m, "rot") else monster_tint(m)
+		m["spr"].modulate = monster_tint(m)
 
 
 # Creeping Blight (T123): a foe dying under your damage over time passes what was left of it to the two nearest
@@ -3498,7 +3559,9 @@ func update_monsters(delta: float) -> void:
 			elif map_def.get("respawns", true) and respawn_secs(m) >= 0.0 and m["respawn_t"] <= 0.0 and tile_free(m["home"]) \
 					and (m.has("area") or cheb(m["home"] - player) > 8):
 				revive_monster(m)
-			m["tell_t"] = 0.0
+			if m["tell_t"] > 0.0:      # killed in the middle of it
+				m["tell_t"] = 0.0
+				feedback.tell_over(m["spr"], monster_tint(m), float(m["scale"]))
 			update_monster_anim(m, delta)
 			continue
 		stones.tick_monster(m, delta)   # T124: chill and freeze clocks, the statuses' tint
@@ -3535,7 +3598,10 @@ func update_monsters(delta: float) -> void:
 		var dist := cheb(d)
 		if m["tell_t"] > 0.0:
 			m["tell_t"] -= delta
-			if m["tell_t"] <= 0.0:
+			if m["tell_t"] > 0.0:
+				show_tell(m)
+			else:
+				feedback.tell_over(m["spr"], monster_tint(m), float(m["scale"]))
 				resolve_tell(m)
 			update_monster_anim(m, delta)
 			continue
@@ -3600,7 +3666,7 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 		show_banner("Vael calls the hollow young!" if m["type"] == "hollow_mother" else "%s calls her cubs!" % who, true)
 	if not m["enraged"] and frac <= 0.25:
 		m["enraged"] = true
-		(m["spr"] as Sprite2D).modulate = Color(1.4, 0.55, 0.25)
+		(m["spr"] as Sprite2D).modulate = monster_tint(m)
 		show_banner("%s is enraged!" % who, true)
 	if m["cast"] != null:
 		var c: Dictionary = m["cast"]
@@ -4045,13 +4111,14 @@ func draw_fx(ci: CanvasItem) -> void:
 func _draw_overlay() -> void:
 	var font := ThemeDB.fallback_font
 	var view_c := grid_to_screen(draw_grid)
+	var half := Edges.view(self).size * 0.5
 	for p: Dictionary in portals:
 		if not portal_marked(p) or (p.get("needs_clear", false) and not cleared):
 			continue
 		if p.get("stair", false) and cheb(p["tile"] - player) > STAIR_LABEL:
 			continue     # T70: a stair names itself only close by
 		var pc := grid_to_screen(Vector2(p["tile"])) + Vector2(-120, -70)
-		if absf(pc.x + 120 - view_c.x) > 800 or absf(pc.y + 70 - view_c.y) > 500:
+		if absf(pc.x + 120 - view_c.x) > half.x + 160 or absf(pc.y + 70 - view_c.y) > half.y + 140:
 			continue     # T60: only labels on screen
 		overlay.draw_string_outline(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, 6, Color.BLACK)
 		overlay.draw_string(font, pc, p["label"], HORIZONTAL_ALIGNMENT_CENTER, 240, 22, p["color"])

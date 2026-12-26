@@ -53,6 +53,7 @@ run supply 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/supply
 run floors 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/floors.gd
 run arms 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/arms.gd
 run hud 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/hud.gd
+run screen_fit 200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/screen_fit.gd
 run dungeon2 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/dungeon2.gd
 run interior 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/interior.gd
 run inside_view 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/inside_view.gd

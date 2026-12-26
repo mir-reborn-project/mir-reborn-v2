@@ -17,7 +17,7 @@ var veil: ColorRect
 
 func setup(g, layer: Node) -> void:
 	game = g
-	position = Vector2(20, 70)
+	position = Vector2(380, 70)     # T196: in the middle, as every panel
 	size = Vector2(520, 250)
 	visible = false
 	var bg := Panel.new()

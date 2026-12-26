@@ -400,7 +400,8 @@ var tell_col := Color.WHITE
 var tell_scale := 1.0
 
 # A monster next to the hero winds up: no damage before it ends; a hero who stepped
-# 3 tiles away is missed, one who stayed is bitten; the sprite is back to normal later.
+# 3 tiles away is missed, one who stayed is bitten; T196: it glows more and more over its own colour, and is itself again
+# in the frame of the blow.
 func _test_tell(g) -> void:
 	g.hero_dead = false
 	g.hero_hp = g.max_hp()
@@ -425,7 +426,7 @@ func _test_tell(g) -> void:
 		m["biting"] = false
 		m["atk_t"] = 0.0
 		g.update_monsters(0.05)
-		began = m["tell_t"] > 0.0 and m["spr"].scale.x > tell_scale
+		began = m["tell_t"] > 0.0
 		if run == 1 and away != spot:
 			g.player = away
 		var guard := 0
@@ -433,7 +434,12 @@ func _test_tell(g) -> void:
 			guard += 1
 			if m["tell_t"] > 0.06 and g.hero_hp != hp0:
 				clean = false
+			var glow: Color = m["spr"].modulate
 			g.update_monsters(0.05)
+			if m["tell_t"] > 0.0:
+				clean = clean and m["spr"].modulate.r > glow.r and m["spr"].scale.x > tell_scale
+			else:
+				clean = clean and glow.r > tell_col.r * 1.3 and m["spr"].modulate.is_equal_approx(tell_col) and is_equal_approx(m["spr"].scale.x, tell_scale)
 		if run == 0:
 			lost = g.hero_hp < hp0
 		elif g.hero_hp != hp0:

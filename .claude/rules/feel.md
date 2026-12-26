@@ -2,6 +2,7 @@
 paths:
   - "tools/motion_check.py"
   - "tools/fight_check.py"
+  - "tools/blow_clips.py"
   - "tools/screen_check.py"
   - "tools/tests/fight_film.gd"
   - "tools/tests/blow.gd"
@@ -26,6 +27,8 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 | Fights | `tools/fight_check.py <dir>` on the films of `tools/tests/fight_film.gd` | `swordmaster`, strips from `--strip <film> <out>` | 4.1 (15 blows: 2.5 to 7); after the blow was fixed 4.2, against 3.8 for the same 12 blows before (noise is 0.8); with the new swing 6.0, against 4.0 for the same 5 blows (blind); with the flinch 7, against 6 for the same 2 |
 | The screen | `tools/screen_check.py <dir>` on the shots of `tools/tests/screen_shots.gd` | `lookout`, the full screens | 5.6 (11 screens: 3.5 to 7); at 20:9 5 (3 to 7), see T196 below |
 
+- **The owner judges the moving clip**: `tools/blow_clips.py <old films> <new films> <out dir> bite_gnawer=Rat ...` makes a page for their phone, old and new in step and marked only A and B (its docstring: how to film
+  the old game, what to ask back). Send it with the final message when a blow, a flinch or a recoil has changed; above all when the reviewers call it a tie.
 - `fight_film.gd` plays 43 set fights in `gym_arena`; headless it logs every frame in seconds (enough for the script), under `xvfb-run` it also
   saves every other frame (~4 minutes for all, in four processes; `FILMS=strike_sword,bite_fox` for a few).
 - `screen_shots.gd` takes each scene three times (as it is, no HUD, no hero): the difference is where the hero is. Look only near him:

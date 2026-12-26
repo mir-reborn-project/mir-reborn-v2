@@ -232,8 +232,11 @@ class Swing:
         bpy.context.view_layer.update()
 
     def _put(self, i):
-        """The hero in frame i, as this facing has it (AWAY)."""
+        """The hero in frame i, as this facing has it (AWAY: the swing's alone, not that of a clip built on it: T199, the
+        drowned man's arm stuck out sideways as he flinched and wound up)."""
         self._set(*self.poses[i])
+        if type(self) is not Swing:
+            return
         ahead = (self.rig.matrix_world.to_3x3() @ self.ahead).normalized()
         if i in AWAY and ahead.dot(-Vector((self._eye().x, self._eye().y, 0)).normalized()) > 0.99:
             upper = self.rig.pose.bones["upperarm_r"]

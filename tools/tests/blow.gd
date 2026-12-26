@@ -7,6 +7,7 @@ const MonsterTypes := preload("res://data/monster_types.gd")
 var g
 var bad: Array = []
 var n := 0
+var sheets := {}            # path -> its picture (looks)
 
 
 func check(ok: bool, what: String) -> void:
@@ -482,6 +483,37 @@ func off_tile() -> Vector2:
 	return g.hero.position - g.grid_to_screen(g.draw_grid) - Vector2(0, g.GROUND_DROP)
 
 
+# One picture of a clip: where its head is and how far its toes reach `way` (-1 left, 1 right; what is seen in the lowest 20 px), px off his feet.
+func looks(set_id: String, clip: String, dir: String, f: int, way := 1) -> Array:
+	var meta = g.sprite_meta(set_id, clip, dir)
+	var path := "res://sprites/%s/%s_%s.png" % [set_id, clip, dir]
+	if not sheets.has(path):
+		sheets[path] = Image.load_from_file(ProjectSettings.globalize_path(path))
+	var im: Image = sheets[path]
+	var w: int = meta[0]
+	var h: int = meta[1]
+	var k := float(im.get_width()) / (w * int(meta[3]))      # drawn at twice the size
+	var one := im.get_region(Rect2i(Vector2i(Vector2(f % int(meta[3]) * w, f / int(meta[3]) * h) * k), Vector2i(Vector2(w, h) * k)))
+	var at := Vector2(meta[4], meta[5][f] if meta[5] is Array else meta[5])
+	var top := one.get_used_rect().position.y
+	var xs := []
+	for y in range(top, top + int(8 * k)):
+		for x in one.get_width():
+			if one.get_pixel(x, y).a > 0.5:
+				xs.append(x)
+	var toes := -INF
+	for y in range(int((-at.y - 20) * k), one.get_height()):
+		for x in one.get_width():
+			if one.get_pixel(x, y).a > 0.5:
+				toes = maxf(toes, (x / k + at.x) * way)
+	return [Vector2(xs.reduce(func(a, b): return a + b, 0) / float(xs.size()) / k, top / k) + at, toes]
+
+
+# How far the recoil's first picture has his head from where he stands (T199: the clip holds the throw, his place does not move).
+func thrown(dir: String) -> Vector2:
+	return (looks(g.hero_body_set, "Hit", dir, 0)[0] as Vector2) - (looks(g.hero_body_set, "Idle", dir, 0)[0] as Vector2)
+
+
 # T195: the hero gives to every blow, away from the foe, whatever he is doing, and loses nothing by it: not his tile, his step,
 # his swing or the camera. Standing with the foe before him he recoils, cut short by any tap; of many foes' blows one in 1.2 s.
 func hero_struck() -> void:
@@ -490,6 +522,14 @@ func hero_struck() -> void:
 			for d in 8:
 				var meta = g.sprite_meta(set_id, "Hit", "%03d" % (d * 45))
 				check(meta != null and meta[2] / g.HIT_FPS <= 0.401 and meta[2] >= 10, "%s has the recoil facing %d, 0.4 s at the most" % [set_id, d * 45])
+	# T199: the front foot, seen from the side, stays where it is from his stand to the clip's end
+	for set_id: String in ["hero_sellsword_m_bare", "hero_sellsword_f_ember", "hero_ashcaller_m_padded", "hero_saltbinder_f_leather"]:
+		for side: Array in [["090", 1], ["270", -1]]:
+			var stands: float = looks(set_id, "Idle", side[0], 0, side[1])[1]
+			var slid := 0.0
+			for f in 12:
+				slid = maxf(slid, absf(float(looks(set_id, "Hit", side[0], f, side[1])[1]) - stands))
+			check(slid <= 3.0, "%s facing %s: his front foot is planted (%.1f px)" % [set_id, side[0], slid])
 	# standing, the foe before him, from each side: thrown back at once, held, home in 0.4 s; the blow itself is a bite
 	for side: Vector2i in [Vector2i(1, -1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 		clear()
@@ -501,9 +541,11 @@ func hero_struck() -> void:
 		var cam: Vector2 = g.camera.position
 		g.monster_bite(m)
 		await process_frame
-		check(g.anim == "Hit" and off_tile().distance_to(away * g.FLINCH_PX * 0.5) < 0.5, "bitten from %s he goes at once (%s, %s)" % [side, g.anim, off_tile()])
+		check(g.anim == "Hit" and thrown(g.facing).dot(away) > 10.0, "bitten from %s he is thrown back at once (%s, %s)" % [side, g.anim, thrown(g.facing)])
+		var c: Color = g.hero.modulate
+		check(minf(c.r, minf(c.g, c.b)) >= 1.0 and c.r > 1.8 and c.r > c.g * 1.4, "and lights up red, none of his own colours taken away (%s)" % c)
 		await process_frame
-		check(g.anim == "Hit" and g.hero.rotation == 0.0 and off_tile().distance_to(away * g.FLINCH_PX) < 0.5, "bitten from %s he recoils, away from it (%s, %s)" % [side, g.anim, off_tile()])
+		check(g.anim == "Hit" and g.hero.rotation == 0.0 and off_tile() == Vector2.ZERO, "bitten from %s he recoils over his planted foot (%s, %s)" % [side, g.anim, off_tile()])
 		check(g.camera.position == cam and g.draw_grid == Vector2(g.player), "and the camera and his tile stay")
 		var at: float = g.anim_time
 		var held := 0
@@ -524,7 +566,16 @@ func hero_struck() -> void:
 	g.resolve_cast(b, {"kind": "firefall", "tiles": here, "t": 0.0})
 	await process_frame
 	await process_frame
-	check(off_tile().x > 10.0 and g.anim == "Hit", "a firefall throws him back from the boss (%s)" % off_tile())
+	check(thrown("270").x > 10.0 and off_tile() == Vector2.ZERO and g.anim == "Hit", "a firefall throws him back from the boss (%s)" % thrown("270"))
+	clear()
+	for i in 40:
+		await process_frame
+	b = foe(g.player + Vector2i(-2, 2), 100000, "hollow_mother")
+	g.facing = "090"
+	g.resolve_cast(b, {"kind": "firefall", "tiles": here, "t": 0.0})
+	await process_frame
+	await process_frame
+	check(off_tile().x > 10.0 and g.anim == "Idle", "his back to it, it pushes him from the boss (%s)" % off_tile())
 	clear()
 	for i in 40:
 		await process_frame
@@ -565,23 +616,41 @@ func hero_struck() -> void:
 		for i in 40:
 			await process_frame
 		check(off_tile() == Vector2.ZERO and g.hero.rotation == 0.0, "and he is home again")
-	# running: pushed off his path in the picture only, and there as soon
+	# running: pushed off his path in the picture only, his legs held with the blow and hurried after it, and on every tile, and there, as soon
 	var took := []
+	var strides := []
 	for bitten: bool in [false, true]:
 		clear()
+		for i in 40:
+			await process_frame
 		m = foe(g.player + Vector2i(2, -1))
 		var goal: Vector2i = g.player + Vector2i(4, 0)
 		g.target = goal
 		var f := 0
+		var tiles := []
+		var was: Vector2i = g.player
+		var stood := 0
+		var picture := -1.0
 		while (g.player != goal or g.moving) and f < 200:
 			f += 1
 			if f == 20 and bitten:
+				picture = g.anim_time
 				g.damage_hero(1, Color.WHITE, m["draw"])
 			await process_frame
+			if g.player != was:
+				was = g.player
+				tiles.append(f)
+			if bitten and f >= 20 and g.anim_time == picture:
+				stood += 1
 			if f == 21 and bitten:
 				check(g.anim == "Run" and off_tile().length() > 12.0, "bitten as he runs he is pushed and runs on (%s, %s)" % [g.anim, off_tile()])
-		took.append(f)
-	check(took[0] == took[1] and took[0] < 200, "and he is there as soon (%s)" % [took])
+			if f == 45:
+				strides.append(g.anim_time)
+		took.append(tiles + [f])
+		if bitten:
+			check(stood >= 3 and stood <= 5, "his legs hold with the blow (%d frames)" % stood)
+	check(took[0] == took[1] and took[0][-1] < 200, "and he is on every tile as soon (%s)" % [took])
+	check(absf(strides[0] - strides[1]) < 0.01, "and his stride has made it up (%s)" % [strides])
 	# any tap cuts his recoil short in its frame, and it does not start again when he stops
 	for how: String in ["step", "swing", "cast"]:
 		clear()

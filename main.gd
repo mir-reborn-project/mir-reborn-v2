@@ -18,6 +18,7 @@ const ATTACK_FPS := 30.0
 const BLOW_FRAME := 5          # every hero weapon's, both bodies (tools/fight_check.py `reach`)
 const BLOW_HOLD := 0.08
 const CATCH_UP := 0.25         # the share faster the clip runs until the hold is made up
+const RUN_CATCH := 0.6         # T199: the same for a man struck as he runs: his legs hurry through the bent stride he was held in
 const GIVE_PX := 16.0          # a struck foe gives: pushed this far from the blow, leaning GIVE_LEAN with it, over GIVE_TIME
 const GIVE_LEAN := 0.26
 const GATHER := 0.7         # of a foe's wind-up, drawing back; the rest it holds, then strikes (bite_frame)
@@ -547,12 +548,15 @@ var hit_t := 0.0         # seconds left of the Hit clip
 var hero_give := Vector2.ZERO   # the push he was given (1: the whole of it), from where he was then, and how long ago
 var hero_give_from := Vector2.ZERO
 var hero_give_t := GIVE_TIME
-var hero_reels := false         # whether it came with his recoil: then it is FLINCH_PX and no lean, as a foe's (ease_push)
+var hero_reels := false         # whether it came with his recoil: then it is FLINCH_PX and no lean, and the clip holds it (update_hero)
+var hero_lean := GIVE_LEAN      # how far he leans with it: further as he runs, bent forward
 var steady_t := 0.0      # till a blow is felt in full again
 const CAST_FPS := 14.0
 const HIT_FPS := 30.0         # his recoil (tools/recoil.py): 0.4 s with the hold
 const HERO_GIVE_SOFT := 0.35  # T195: a blow that follows another within Crew.FLINCH_EVERY moves the hero only this share as far
+const RUN_LEAN := 0.38         # T199: struck as he runs he leans this far back from the blow, not GIVE_LEAN
 const NOWHERE := Vector2.INF  # damage_hero's `from` for a hurt that comes from no place (rot, a burn)
+const HURT_GLOW := Color(2.4, 1.25, 1.1)   # T199: his own colours brighter, red the most; under 1 it would take some away, a dark shape on a dark floor
 var title_label: Label
 var hud: Hud
 var banner: Label
@@ -2830,7 +2834,7 @@ func damage_hero(dmg: int, col: Color, from := NOWHERE) -> void:
 	sound.play("hero_hurt")
 	since_hit = 0.0
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "-%d" % dmg, col)
-	feedback.flash(hero, Color(1.8, 0.4, 0.4), hero_rest_tint())
+	feedback.flash(hero, HURT_GLOW, hero_rest_tint())
 	if hero_hp <= 0:
 		hero_hp = 0
 		hero_dead = true
@@ -2845,18 +2849,23 @@ func damage_hero(dmg: int, col: Color, from := NOWHERE) -> void:
 # A blow moves him (T195) as his moves a foe (give_way): whatever he is doing his picture is pushed and tilted away from
 # `from`; standing, with it before him, he plays his recoil instead of the tilt, and any tap, step or swing cuts that short.
 # Only his picture: his tile, his path, his swing and the camera go on. Many foes at once must not make him shiver: a blow
-# soon after another only nudges him on from where he is.
+# soon after another only nudges him on from where he is, and in his recoil not even that: his feet are planted.
 func hero_struck(from: Vector2) -> void:
 	var full := steady_t <= 0.0
 	if full:
 		steady_t = Crew.FLINCH_EVERY
+	elif hit_t > 0.0:
+		return
 	if from != NOWHERE:
 		var d := grid_to_screen(draw_grid) - grid_to_screen(from)
 		var by := d.normalized() if d.length() > 1.0 else -ahead(facing).normalized()
 		hero_give_from = give_now()
 		hero_give = (hero_give_from + by * (1.0 if full else HERO_GIVE_SOFT)).limit_length(1.0)
 		hero_give_t = 0.0
-		hero_reels = hit_t > 0.0
+		hero_reels = false
+		hero_lean = RUN_LEAN if anim == "Run" else GIVE_LEAN
+	if full and anim == "Run":   # T199: struck as he runs his legs check for a moment, then hurry on (update_hero); his way and his pace do not
+		hold_t = BLOW_HOLD
 	if full and not attacking and cast_t <= 0.0 and not moving and (from == NOWHERE or faces({"draw": draw_grid, "face": facing}, from)):
 		var meta = sprite_meta(hero_body_set, "Hit", facing)
 		hit_t = float(meta[2]) / HIT_FPS if meta != null else 0.0
@@ -2972,7 +2981,7 @@ func update_hero(delta: float) -> void:
 	var held := minf(hold_t, delta)   # to the split second, so a slow phone's long frames hold no longer
 	hold_t -= held
 	hold_owed += held
-	var made_up := minf(hold_owed, (delta - held) * CATCH_UP)
+	var made_up := minf(hold_owed, (delta - held) * (RUN_CATCH if anim == "Run" else CATCH_UP))
 	hold_owed -= made_up
 	anim_time += delta - held + made_up
 	if spin_from != "":   # T152: the spin steps him round; when the clip ends he faces the target again
@@ -3006,8 +3015,10 @@ func update_hero(delta: float) -> void:
 		if prog >= 1.0:
 			attacking = false
 	var give := give_now()
+	if hero_reels and anim == "Hit":   # the clip throws him back over his planted foot: pushed as well, his feet would slide (T199)
+		give = hero_give_from * (1.0 - smoothstep(BLOW_HOLD, GIVE_TIME, hero_give_t))
 	hero.position = grid_to_screen(draw_grid) + Vector2(0, GROUND_DROP) + give * (FLINCH_PX if hero_reels else GIVE_PX)
-	hero.rotation = 0.0 if hero_reels else give.x * GIVE_LEAN
+	hero.rotation = 0.0 if hero_reels else give.x * hero_lean
 	hero_give_t += delta
 
 

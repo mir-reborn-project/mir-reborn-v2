@@ -248,6 +248,24 @@ def bones(d, unit):
     return keys
 
 
+def arm(cut, s, to, on, pole):
+    """Two-bone, on a swing.Swing: hand `s` to `to` from its shoulder (arm's lengths), `on` of the way, the elbow toward `pole`."""
+    pb, a = cut.rig.pose.bones, cut.rig.data.bones
+    upper, fore, hand = pb["upperarm_" + s], pb["lowerarm_" + s], pb["hand_" + s]
+    u, l = ((a[n.name].head_local - a[m.name].head_local).length for n, m in ((fore, upper), (hand, fore)))
+    at = upper.matrix.translation.copy()
+    new = hand.matrix.translation.lerp(at + to * (u + l), on)
+    d = min((new - at).length, (u + l) * 0.995)
+    way = (new - at).normalized()
+    pole = (pole - way * pole.dot(way)).normalized()
+    along = (u * u - l * l + d * d) / (2 * d)
+    elbow = at + way * along + pole * math.sqrt(max(0.0, u * u - along * along))
+    if on > 0:
+        for bone, child, end in ((upper, fore, elbow), (fore, hand, at + way * d)):
+            head = bone.matrix.translation.copy()
+            cut._spin(bone, (child.matrix.translation - head).rotation_difference(end - head).to_matrix())
+
+
 def human(rig, src, c):
     """The blow on a figure of render_chars.setup_ue: flinch.py's struck man, from a mixed pose, with his hands put."""
     import bpy
@@ -273,24 +291,7 @@ def human(rig, src, c):
             self._set(turns, hips)
             up = Vector((0, 0, 1))
             for s in "lr":
-                self._arm(s, *reach(c, i, s, self.ahead, up.cross(self.ahead)))
+                arm(self, s, *reach(c, i, s, self.ahead, up.cross(self.ahead)))
             return {b.name: b.matrix_basis.to_quaternion() for b in pb}, hips
-
-        def _arm(self, s, to, on, pole):
-            """Two-bone: the hand to `to` from the shoulder, the elbow toward `pole`."""
-            pb, a = self.rig.pose.bones, self.rig.data.bones
-            upper, fore, hand = pb["upperarm_" + s], pb["lowerarm_" + s], pb["hand_" + s]
-            u, l = ((a[n.name].head_local - a[m.name].head_local).length for n, m in ((fore, upper), (hand, fore)))
-            at = upper.matrix.translation.copy()
-            new = hand.matrix.translation.lerp(at + to * (u + l), on)
-            d = min((new - at).length, (u + l) * 0.995)
-            way = (new - at).normalized()
-            pole = (pole - way * pole.dot(way)).normalized()
-            along = (u * u - l * l + d * d) / (2 * d)
-            elbow = at + way * along + pole * math.sqrt(max(0.0, u * u - along * along))
-            if on > 0:
-                for bone, child, end in ((upper, fore, elbow), (fore, hand, at + way * d)):
-                    head = bone.matrix.translation.copy()
-                    self._spin(bone, (child.matrix.translation - head).rotation_difference(end - head).to_matrix())
 
     return Blow()

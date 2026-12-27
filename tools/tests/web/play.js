@@ -7,7 +7,7 @@
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 let pw; try { pw = require('playwright-core'); } catch { pw = require('playwright'); }
 const LIMITS = { textures: 230, heap: 260 };      // MB. 2026-12-27: 197 (the plaza) and 199; without main.release_sheets 253, on the walk
-const START = 120, PLAY = 420;                    // seconds before a page is given up
+const START = 120, PLAY = 540;                    // seconds before a page is given up
 const [build, botBuild, shots = os.tmpdir()] = process.argv.slice(2).map(d => path.resolve(d));
 const W = 915, H = 412;                           // the owner's phone, held sideways
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' };
@@ -86,7 +86,12 @@ async function until(it, secs, what, test) {
 }
 
 async function hand(browser, url) {
-  const it = await open(browser, 'hand', url + 'frame'), eye = await (await browser.newContext()).newPage();
+  const it = await open(browser, 'hand', url + 'frame');
+  try { await taps(it, browser); } finally { await it.page.context().close().catch(() => {}); }   // left open it goes on drawing, and the bot has half the machine (run 748)
+}
+
+async function taps(it, browser) {
+  const eye = await (await browser.newContext()).newPage();
   const screen = () => until(it, START, 'start screen', async () => isPlaque(await look(it, eye, PLAQUE)));
   const ui = () => until(it, 60, 'health and mana bars (the UI)', async () => isBars(await look(it, eye, HEALTH), await look(it, eye, MANA)));
   const begin = () => it.page.touchscreen.tap(W * 0.5, H * 0.905);

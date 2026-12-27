@@ -47,6 +47,7 @@ const Boat := preload("res://boat.gd")   # T100c
 const OutsideView := preload("res://outside_view.gd")   # T128
 const DevMenu := preload("res://dev_menu.gd")
 const QuestUI := preload("res://quest_ui.gd")
+const PartyUI := preload("res://party_ui.gd")   # T201
 const TalentUI := preload("res://talent_ui.gd")
 const Talents := preload("res://talents.gd")
 const Abilities := preload("res://abilities.gd")
@@ -135,6 +136,7 @@ var train_ui: Control
 var dev_menu: Control
 var god_mode := false   # dev menu: damage_hero does nothing
 var quest_ui: Control
+var party_ui: Control
 var chat_ui: Control
 var talent_ui: Control
 var smoulders := []   # Cinder Step: {tile, t, acc, dot} (T122); Burning Ground's floor too (T123)
@@ -144,6 +146,7 @@ var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
 var crew = Crew.new(self)   # crew.gd
+var party = preload("res://party.gd").new(self)   # T201: the Tarred Gull's regulars, in a dungeon
 var guard_yard = preload("res://guard_yard.gd").new(self)   # T129c: the barracks' yard, shut until leave
 var trade_road = preload("res://trade_road.gd").new(self)   # trade_road.gd (T129a): the traders and the patrol
 var stones = Stones.new(self)   # stones.gd (T124)
@@ -154,6 +157,7 @@ var talents = Talents.new()
 var skills = Skills.new()
 var quests = Quests.new()
 var quest_with = null        # quest-giver NPC the hero is walking to
+var party_with = null        # Marta, when he is walking to her (T201)
 var chat_with = null         # villager the hero tapped to talk to
 var ferry_with = null        # boatman the hero is walking to (T100c)
 var boat: Control            # boat.gd: the crossing's offer and fade
@@ -352,15 +356,21 @@ func show_frame(spr: Sprite2D, set_id: String, a: String, dir: String, t: float,
 # made the first time (it shares the body's place and rising shader, and half its `tint`: a sea-green sailor's scarf
 # still shows its own colour).
 func show_arms(spr: Sprite2D, arms: String, tint: Color, a: String, dir: String, t: float, fps: float, loop: bool) -> void:
+	var over := show_over(spr, MonsterTypes.ARMS[arms]["set"], a, dir, t, fps, loop)
+	var half := tint.lerp(Color.WHITE, 0.5)
+	over.self_modulate = spr.self_modulate * Color(half.r / tint.r, half.g / tint.g, half.b / tint.b)   # and the statuses' tint (stones.gd)
+
+
+# The same frame of another set on that child: the arms, or a weapon in the fist of one of the party (T201).
+func show_over(spr: Sprite2D, set_id: String, a: String, dir: String, t: float, fps: float, loop: bool) -> Sprite2D:
 	var over := spr.get_node_or_null("Arms") as Sprite2D
 	if over == null:
 		over = Sprite2D.new()
 		over.name = "Arms"
 		over.use_parent_material = true
 		spr.add_child(over)
-	var half := tint.lerp(Color.WHITE, 0.5)
-	over.self_modulate = spr.self_modulate * Color(half.r / tint.r, half.g / tint.g, half.b / tint.b)   # and the statuses' tint (stones.gd)
-	show_frame(over, MonsterTypes.ARMS[arms]["set"], a, dir, t, fps, loop)
+	show_frame(over, set_id, a, dir, t, fps, loop)
+	return over
 
 
 func arms_of(m: Dictionary) -> Dictionary:
@@ -737,11 +747,15 @@ func build_ui() -> void:
 	quest_ui.complete_requested.connect(func() -> void:
 		complete_quest(quest_ui.chain)
 		quest_ui.refresh())
+	party_ui = PartyUI.new()
+	party_ui.visible = false
+	layer.add_child(party_ui)
+	party_ui.setup(self)
 
 	boat = Boat.new()
 	boat.setup(self, layer)
 	var ui_theme: Theme = preload("res://ui_theme.gd").build()   # stone and gold; a Control only inherits from a Control parent, so each panel gets it
-	for p: Control in [bag_ui, talent_ui, shop_ui, train_ui, quest_ui, chat_ui, dev_menu, boat]:
+	for p: Control in [bag_ui, talent_ui, shop_ui, train_ui, quest_ui, party_ui, chat_ui, dev_menu, boat]:
 		if p != null:
 			p.theme = ui_theme
 			if p != chat_ui:
@@ -759,6 +773,7 @@ func close_panels() -> void:
 	shop_ui.visible = false
 	train_ui.close()
 	quest_ui.close()
+	party_ui.close()
 	boat.close()
 	hud.salt_panel.visible = false
 	hud.tip.dismiss()
@@ -907,9 +922,11 @@ func load_map(id: String, at) -> void:
 	stop_step()           # T169: a salt read on the run
 	let_go()              # whoever he was sent to stays behind
 	var kept: Array = crew.keep()   # T139b: the Captain and the sailors that stood follow through a stair or a portal
+	party.leave()
 	world.load_map(id, at)
 	load_turns()
 	crew.follow(kept)
+	party.arrive()        # T201
 
 
 # Maps a sprite's local space onto the ground: a pixel h px above the sprite's
@@ -1066,6 +1083,10 @@ func tap_world(p: Vector2) -> void:
 	if quest_with != null:
 		target = quest_with["pos"]
 		return
+	party_with = folk.npc_at(p, "party")
+	if party_with != null:
+		target = party_with["pos"]
+		return
 	chat_with = folk.npc_at(p)
 	if chat_with != null:
 		if cheb(chat_with["pos"] - player) > Chatter.TALK_RANGE:
@@ -1157,6 +1178,7 @@ func let_go() -> void:
 	train_with = null
 	ferry_with = null
 	quest_with = null
+	party_with = null
 	chat_with = null
 
 
@@ -1234,9 +1256,9 @@ func _hero_action() -> void:
 			return
 		target = m["pos"]
 	else:
-		var sent = trade_with if trade_with != null else train_with if train_with != null else ferry_with if ferry_with != null else quest_with
+		var sent = trade_with if trade_with != null else train_with if train_with != null else ferry_with if ferry_with != null else quest_with if quest_with != null else party_with
 		if sent != null:
-			var there := cheb(sent["pos"] - player) <= TRADE_RANGE
+			var there := cheb(sent["pos"] - player) <= int(NPC_TYPES[sent["kind"]].get("reach", TRADE_RANGE))
 			if not there:
 				target = sent["pos"]
 			if there or no_way(target):
@@ -1280,6 +1302,10 @@ func call_on(n: Dictionary) -> void:
 	elif folk.is_for(n, "ferry"):
 		face_to(n)
 		boat.open(n)
+	elif folk.is_for(n, "party"):
+		greet(n)
+		close_panels()
+		party_ui.open(n["name"])
 	else:
 		talk_to_giver(n)
 
@@ -2184,6 +2210,8 @@ func update_ui(delta: float) -> void:
 		boat.close()
 	if quest_ui.visible and (hero_dead or not folk.near("quest", TRADE_LEAVE)):
 		quest_ui.close()
+	if party_ui.visible and (hero_dead or not folk.near("party", TRADE_LEAVE)):
+		party_ui.close()
 	hud.refresh()
 	banner_t = maxf(0.0, banner_t - delta)
 	if banner_t <= 0.0 and not banner_queue.is_empty():

@@ -14,6 +14,11 @@ const MP_COL := Color(0.09, 0.2, 0.75)
 const GOLD := Color(0.95, 0.78, 0.45)
 const CREAM := Color(0.9, 0.87, 0.8)
 const MAIN_POS := Vector2(1186, 628)
+const QUEST_Y := 150.0
+const PARTY_Y := 140.0            # T201: three rows under the XP bar; the quest line then stands under them
+const PARTY_H := 22.0
+const PARTY_W := 118.0
+const PARTY_COL := Color(0.5, 0.12, 0.09)
 const BOSS_X := 360.0            # T196: between the salts and the rings, the one place free at every shape
 const BOSS_Y := 632.0
 const BOSS_W := 560.0
@@ -51,6 +56,7 @@ var salt_rows := {}              # salt id -> its Button
 var bag_button: Button
 var talent_button: Button
 var talent_label: Label
+var party_rows: Array = []         # T201: [name, back, fill] each, under his own bars
 var boss_box: Control
 var boss_name: Label
 var boss_fill: ColorRect
@@ -86,7 +92,21 @@ func setup(game) -> void:
 	xp_fill.position = Vector2(181, 125)
 	xp_fill.size = Vector2(0, 4)
 	gold_label = label("", head(), 18, GOLD, Vector2(466, 116), Vector2(160, 22), HORIZONTAL_ALIGNMENT_LEFT, 4)
-	quest_label = label("", body(), 20, Color(0.93, 0.9, 0.84), Vector2(16, 150), Vector2(520, 60), HORIZONTAL_ALIGNMENT_LEFT, 5)
+	quest_label = label("", body(), 20, Color(0.93, 0.9, 0.84), Vector2(16, QUEST_Y), Vector2(520, 60), HORIZONTAL_ALIGNMENT_LEFT, 5)
+	for i in 3:      # T201: the party: a name and a small bar each, nothing to tap
+		var y := PARTY_Y + i * PARTY_H
+		var row := [label("", head(), 17, CREAM, Vector2(180, y), Vector2(150, PARTY_H), HORIZONTAL_ALIGNMENT_LEFT, 4)]
+		for c: Color in [Color(0.03, 0.03, 0.035, 0.9), PARTY_COL]:
+			var r := ColorRect.new()
+			r.color = c
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			into.add_child(r)
+			row.append(r)
+		row[1].position = Vector2(336, y + 6)
+		row[1].size = Vector2(PARTY_W + 2, 10)
+		row[2].position = Vector2(337, y + 7)
+		row[2].size = Vector2(PARTY_W, 8)
+		party_rows.append(row)
 	# tabs under the minimap
 	into = g.edges.corner(self, Edges.TR)
 	talent_label = null
@@ -294,6 +314,15 @@ func refresh() -> void:
 	xp_fill.size.x = 274.0 * clampf(float(inv.xp) / maxf(1.0, Inventory.xp_to_next(inv.level)), 0.0, 1.0)
 	gold_label.text = "%d gold" % inv.gold
 	quest_label.text = g.quests.tracker()
+	var bars: Array = g.party.bars()
+	quest_label.position.y = QUEST_Y if bars.is_empty() else PARTY_Y + 3 * PARTY_H + 4.0
+	for i in party_rows.size():
+		for c: Control in party_rows[i]:
+			c.visible = i < bars.size()
+		if i < bars.size():
+			party_rows[i][0].text = bars[i][0]
+			party_rows[i][0].modulate = Color.WHITE if bars[i][2] else Color(0.5, 0.5, 0.52)
+			party_rows[i][2].size.x = PARTY_W * float(bars[i][1])
 	var tp: int = g.talents.available(inv.level)
 	talent_label.text = "TALENTS (%d)" % tp if tp > 0 else "TALENTS"
 	potion_count.text = str(inv.potions)

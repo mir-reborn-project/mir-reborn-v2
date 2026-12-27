@@ -146,7 +146,7 @@ async function bot(browser, url) {
   facts.push(['Textures at most', `${mb[0][0]} MB (limit ${LIMITS.textures}), at "${mb[0][1]}"`], ['Engine memory at most', `${top.toFixed(0)} MB (limit ${LIMITS.heap})`]);
   if (mb[0][0] > LIMITS.textures) it.fault(`${mb[0][0]} MB of textures at "${mb[0][1]}", over ${LIMITS.textures}`);
   if (top > LIMITS.heap) it.fault(`the engine took ${top.toFixed(0)} MB, over ${LIMITS.heap}`);
-  if (done > 0) facts.push(['Province walked, every floor fought', `${done.toFixed(0)} s`]);
+  if (done > 0) facts.push(['Province walked, every floor fought', `${done.toFixed(0)} s (given up after ${PLAY})`]);
 }
 
 (async () => {

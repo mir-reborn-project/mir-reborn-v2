@@ -92,10 +92,11 @@ jobs:
     # build of the same code.
     if: ${{ !cancelled() && needs.check.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
-    # A normal build takes about 9 minutes on a public repository's runner (16 on
+    # A normal build takes about 13 minutes on a public repository's runner (9 before
+    # the browser build was played, 2026-12-27; 16 on
     # the private one's, before 2026-12-20); without a cap a hung Godot would run
     # for GitHub's default of 6 hours.
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -266,6 +267,16 @@ jobs:
           SHOT_DIR: ${{ github.workspace }}/shots
           SKIP_SHOTS: ${{ steps.want.outputs.shots == 'true' && '0' || '1' }}
         run: tools/tests/run_all.sh
+
+      # The browser build, opened and played as a phone does (2026-12-27: a crash and reload on the owner's phone that no
+      # test could see, because nothing ever opened this build). Taps through the very build published below (start, reload,
+      # Continue) and, on a copy with a bot in it, walks the province and fights down every floor: about four minutes.
+      # A crash, an error, no UI, a hero not saved or too much memory fails the run, so nothing is published.
+      - name: Play the browser build
+        run: |
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/play" playwright-core@1.63.0
+          export NODE_PATH="$RUNNER_TEMP/play/node_modules" CHROME="$(command -v google-chrome || command -v chromium)"
+          tools/tests/web/run.sh "$RUNNER_TEMP/webproj" build/web shots
 
       # The art check (T101, STYLE.md): lists the PNGs this push added or changed that fall
       # outside the style ranges. Information only: it never fails the run.

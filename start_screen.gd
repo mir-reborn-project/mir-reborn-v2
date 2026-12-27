@@ -17,6 +17,7 @@ const CREAM := Color(0.9, 0.87, 0.8)
 const DIMMED := Color(0.5, 0.5, 0.52)
 const SaveFile := preload("res://savefile.gd")
 
+const Logbook := preload("res://logbook.gd")
 const Edges := preload("res://edges.gd")
 var g                       # main.gd: its sprite sheets draw the class figures
 var page: Control           # 1280 x 720: all but the shade
@@ -230,6 +231,8 @@ func build() -> void:
 		new_button = tap(Rect2(14, 650, 124, 54), ask_new_hero)
 	notice = label("New hero to change class", body(), 20, CREAM, Vector2(562 - 162, 514), Vector2(324, 30), HORIZONTAL_ALIGNMENT_CENTER, 4)
 	notice.visible = false
+	if g.logbook != null and g.logbook.fresh and not g.logbook.notes.is_empty():     # the run before this one was cut off: said once
+		label(Logbook.short(g.logbook.notes[0]), body(), 16, CREAM, Vector2(132, 86), Vector2(680, 52), HORIZONTAL_ALIGNMENT_CENTER, 4)
 
 
 func pick(i: int) -> void:

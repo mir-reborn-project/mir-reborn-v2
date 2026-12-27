@@ -58,5 +58,5 @@ here, not to CLAUDE.md.
 - T182: a panel calls `main.close_panels()` as it opens (add a new panel to it). `folk.beckons(n)` says whether a figure has
   the greeting clip. A portal with `"over": Rect2i` also takes a tap on that structure's picture (the lighthouse's stair).
 - **How many pixels** (2026-12-26, the owner's phone ran hot): `run/max_fps` is 60, and `main.set_picture` draws the game at the screen's own resolution or, with
-  the Dev menu's Hero → "Picture: cooler" (saved, off until the owner says), 720 high and scaled up: 44% of the pixels on a 2400x1080 phone, softer. CI counts draw calls
+  "cooler", 720 high and scaled up: 44% of the pixels on a 2400x1080 phone, softer. Since 2026-12-27 (owner) a phone under 30 frames a second for 15 s gets "cooler" by itself (`logbook.pace`), says so and keeps it; the Dev menu's Hero → "Picture" goes auto, sharp, cooler, and a choice by hand is never changed. CI counts draw calls
   and memory, never what a pixel costs; the ground shader is about 70% of a frame there.

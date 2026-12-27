@@ -259,6 +259,18 @@ func _process(delta: float) -> bool:
 			var q: Vector2i = cap["pos"] + Vector2i(dx, dy)
 			if fx.is_empty() and (dx != 0 or dy != 0) and g.tile_free(q) and g.cheb(q - g.player) > 1:
 				fx = g.spawn_monster("fox", q)
+	# the crew may stand on every tile there (chance; it failed CI run 744): one sailor makes room, still up and near
+	for sl: Dictionary in g.crew.sailors():
+		var held: Vector2i = sl["pos"]
+		if fx.is_empty() and g.cheb(held - cap["pos"]) == 1 and g.cheb(held - g.player) > 1:
+			for r in range(2, 6):
+				for k in 8 * r:
+					var to: Vector2i = held + Vector2i(roundi(cos(TAU * k / (8 * r)) * r), roundi(sin(TAU * k / (8 * r)) * r))
+					if sl["pos"] == held and g.tile_free(to):
+						sl["pos"] = to
+						sl["draw"] = Vector2(to)
+			if g.tile_free(held):
+				fx = g.spawn_monster("fox", held)
 	check(not fx.is_empty(), "spawned a fox beside the Captain")
 	fx["hp"] = 100000
 	g.crew.taunt_t = 0.0

@@ -33,6 +33,7 @@ var light_box: VBoxContainer
 var light_note: Label
 var copy_text: TextEdit
 var light_rows := 0
+var notes_text: Label       # logbook.gd's
 var sound_buttons := {}     # SOUNDS id -> its button (shows the file it last played)
 
 
@@ -44,10 +45,10 @@ func setup(game) -> void:
 	bg.size = size
 	add_child(bg)
 	var x := 12.0
-	for id: String in ["go", "time", "hero", "lights", "sound"]:
-		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(120, BTN_H), show_tab.bind(id))
+	for id: String in ["go", "time", "hero", "lights", "sound", "notes"]:
+		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(100, BTN_H), show_tab.bind(id))
 		tab_buttons[id] = b
-		x += 128.0
+		x += 106.0
 	_button("Close", Vector2(size.x - 162, 10), Vector2(150, BTN_H), func() -> void: visible = false)
 	info = Label.new()
 	info.position = Vector2(656, 20)
@@ -56,6 +57,7 @@ func setup(game) -> void:
 	_build_go()
 	_build_time()
 	_build_hero()
+	_build_notes()
 	_build_lights()
 	_build_sound()
 	show_tab("go")
@@ -78,9 +80,11 @@ func show_tab(id: String) -> void:
 		time_note.text = "" if dn else "This map has no day and night."
 	if id == "hero":
 		palette_button.text = "Palette: " + ["off", "on", "on + dither"][g.inv.palette]
-		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp")
+		picture_button.text = picture_text()
 	if id == "lights":
 		refresh_lights()
+	if id == "notes":
+		notes_text.text = g.logbook.text() if g.logbook != null else ""
 	var dev_info := "%s %s  L%d" % [g.map_id, g.player, g.inv.level]
 	if id == "sound":
 		dev_info = "%s %s\n%s" % [g.map_id, g.player, g.sound.ambience_id]
@@ -270,11 +274,13 @@ func _build_hero() -> void:
 		g.god_mode = god)
 	god_button.toggle_mode = true
 	palette_button = _cell(grid, "Palette: off", cycle_palette)   # T94
-	picture_button = _cell(grid, "Picture: sharp", func() -> void:   # main.set_picture
-		g.inv.light_picture = not g.inv.light_picture
+	picture_button = _cell(grid, "Picture: auto", func() -> void:   # main.set_picture; auto -> sharp -> cooler -> auto (logbook.pace)
+		var was_cooler: bool = g.inv.picture_by_hand and g.inv.light_picture
+		g.inv.light_picture = g.inv.picture_by_hand and not g.inv.light_picture
+		g.inv.picture_by_hand = not was_cooler
 		g.inv.save()
 		g.set_picture()
-		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp"))
+		picture_button.text = picture_text())
 	var bar_cell := {"i": 0}   # T130: the turned dead's bar and name colour
 	bar_cell["b"] = _cell(grid, "Turned bar: sea-green", func() -> void:
 		var cols := [["sea-green", g.NpcTypes.TURNED_BAR], ["bone", Color(0.82, 0.8, 0.68)], ["violet", Color(0.68, 0.55, 0.85)], ["sickly yellow", Color(0.8, 0.82, 0.35)]]
@@ -293,6 +299,11 @@ func load_build(id: String) -> void:
 	var set := Builds.apply(g, id, build_level)
 	show_tab(tab)
 	info.text = "%s at %d: %d stones set" % [Builds.BUILDS[id]["name"], build_level, set]
+
+
+func picture_text() -> String:
+	var now := "cooler" if g.inv.light_picture else "sharp"
+	return "Picture: %s" % now if g.inv.picture_by_hand else "Picture: auto (%s)" % now
 
 
 func cycle_palette() -> void:
@@ -529,6 +540,15 @@ func copy_lights() -> void:
 
 # "Amb" buttons play an ambience everywhere until "Amb: follow map". Then a button per SOUNDS
 # id: each tap plays its next variant and shows that file's name, so swaps can be named by slot.
+func _build_notes() -> void:
+	var grid := _page("notes", 1)
+	notes_text = Label.new()
+	notes_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notes_text.custom_minimum_size = Vector2(size.x - 60, 0)
+	notes_text.add_theme_font_size_override("font_size", 20)
+	grid.add_child(notes_text)
+
+
 func _build_sound() -> void:
 	var grid := _page("sound")
 	_cell(grid, "Stop", func() -> void: g.sound.stop_preview())

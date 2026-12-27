@@ -5,6 +5,7 @@ paths:
   - "npcs.gd"
   - "painter.gd"
   - "savefile.gd"
+  - "logbook.gd"
   - "data/npc_types.gd"
   - "sound.gd"
   - "inventory.gd"
@@ -81,4 +82,17 @@ here, not to CLAUDE.md.
 - Banners, quests and floor memory (T170): `show_banner` queues behind the one on screen; pass `urgent` for a warning or the answer to a tap. Call `quest_event` after the banners it should follow. A quest with no room for its `item` stays open. `remember_floor` also keeps the monsters put aside with their sectors. Every monster kind a floor spawns needs a `LOOT` row (`economy.gd`).
 
 - Pace (owner, 2026-12-23, "more like a jog"; `pace.gd`): the hero covers a tile in `STEP_TIME` 0.28 s, 13 km/h (it was 0.18 s: 21, and 29 straight across the screen). A diagonal step takes 1.41x as long for him, the monsters and the crew, so each keeps one speed every way. His Run clip plays at `HERO_RUN_FPS` 22: it is a runner's stride (its planted foot fits 7.4 m/s at 30 fps), so his feet slide about 1.7 m/s. The Captain's crew go at 0.8 of his pace (`THRALL_SPEED`). Every wind-up has `TELL.longer` 0.1 s added in `start_tell`, the Attack clip slowed to match (`m["swing"]`), because his longest step takes 0.4 s; the kinds' and arms' own `tell`s stay as they are.
+- Creatures' sheets (2026-12-27; `sheets.gd`): `get_tex` loads one the first time it shows and notes when it was last asked for; `release_sheets` (every 3 s)
+  lets go of one nothing has shown for `SHEET_KEEP` 30 s and takes the picture off whoever sleeps past `AI_SLEEP`. The hero's own stay (`load_turns`).
+  Draw a creature through `show_frame` each frame it is awake: a texture set once and left would be taken from it when it sleeps.
 - Turns (owner, 2026-12-23; `pace.gd`): running or standing, the hero is drawn in `shown`, which sweeps to `facing` through the facings between (`turn_shown`, `TURN_TIME` 0.033 s each, an about-turn 0.1 s by the viewer's side); a 45-degree turn, a blow, a cast and a fall are at once. Game rules read `facing`, never `shown`. `load_turns` loads his Run and Idle sheets with the map and with a change of gear, so no turn waits for a file.
+
+## When the game stops by itself (owner, 2026-12-27)
+`logbook.gd` (`game.logbook`; none in tests) writes down every 5 s where the hero is, the version, minutes, frames a second (by the
+clock: Godot cuts a slow frame's delta to 133 ms), the picture's size and its memory. A start that finds the last run still open makes
+a note of it: on the start screen once, all of them in Dev -> Notes, under this run's own frames a second. The app keeps them in `user://run.json` and `notes.json`; in the
+browser the page does, in the script in `export_presets.cfg` (`html/head_include`: one string, so no double quotes or backslashes).
+That script also (1) never tells Godot a frame under 100 px: with aspect "expand" (T196) a frame with no height, as when itch.io puts
+the game aside, made the picture endless, and the UI and the taps never came back or the engine stopped; and (2) on a lost WebGL
+context, or an error that stops the engine, saves the hero and loads the page again: once by itself, at a tap if it happens again
+within three minutes. A new thing that sizes itself from the picture must not be told 0 either (the app has no such guard).

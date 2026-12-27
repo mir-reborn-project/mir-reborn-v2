@@ -56,6 +56,7 @@ const Crew := preload("res://crew.gd")   # the Drowned Captain and his crew (own
 const Stones := preload("res://stones.gd")   # T124: the stones' riders
 const Feedback := preload("res://feedback.gd")
 const Edges := preload("res://edges.gd")     # T196: the picture's shape
+const Logbook := preload("res://logbook.gd")
 const World := preload("res://world.gd")
 const Sound := preload("res://sound.gd")
 const DayNight := preload("res://daynight.gd")
@@ -86,6 +87,8 @@ const MP_REGEN_BASE := 0.5    # mana per second, plus MP_REGEN_PCT of max
 const MP_REGEN_PCT := 0.02
 
 const HeroLook := preload("res://hero_look.gd")
+const SHEET_KEEP := 30.0    # seconds a sprite sheet nothing shows is kept (release_sheets)
+const SHEET_SWEEP := 3.0    # ... and how often it looks
 const AI_SLEEP := 20        # monsters/NPCs further than this (tiles) don't think
 var turned_bar := NpcTypes.TURNED_BAR   # T130: their HP bar and name (the Dev menu's)
 const PROP_BASE := 12.0     # px from a prop image's bottom edge to the tile centre (a prop sprite with no anchor in data/props.gd)
@@ -172,6 +175,7 @@ var ground_names: Array[String] = []
 var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one texture
 var chunk_nodes: Array = []
 var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
+var logbook: Logbook            # the notes of a run that was cut off
 var edges := Edges.new()        # T196: what ties the HUD to the picture's sides
 # Sun shadows (maps with "sun"): every prop, building column, wall block and actor
 # gets a flattened, slanted black copy on the ground. They are drawn into one
@@ -251,6 +255,9 @@ var facing := "180"
 var anim := "Idle"
 var anim_time := 0.0
 var tex_cache := {}
+var sheet_used := {}      # the same keys: when each was last asked for, by sheet_clock (release_sheets)
+var sheet_clock := 0.0    # seconds played
+var sheet_sweep := 0.0    # when release_sheets looks next
 
 var hero_hp := HERO_MAX_HP
 var hero_dead := false
@@ -319,10 +326,37 @@ func sprite_meta(set_id: String, a: String, dir: String):
 
 func get_tex(set_id: String, a: String, dir: String) -> Texture2D:
 	var key := set_id + "_" + a + "_" + dir
+	sheet_used[key] = sheet_clock
 	if not tex_cache.has(key):
 		var path := "res://sprites/%s/%s_%s.png" % [set_id, a, dir]
 		tex_cache[key] = load(path) if sprite_meta(set_id, a, dir) != null and ResourceLoader.exists(path) else null
 	return tex_cache[key]
+
+
+# 2026-12-27 (the owner's phone: a crash after a while): every sheet a creature had ever shown stayed until the next map, 63 MB more
+# in two and a half minutes' walk of the browser build. Now one nothing has shown for SHEET_KEEP goes, and a creature asleep (past
+# AI_SLEEP, well off the screen) holds none: it takes one again the frame it wakes. The hero's own stay (load_turns).
+func release_sheets(delta: float) -> void:
+	sheet_clock += delta
+	if sheet_clock < sheet_sweep:
+		return
+	sheet_sweep = sheet_clock + SHEET_SWEEP
+	for list: Array in [monsters, npcs]:
+		for n: Dictionary in list:
+			if cheb(n["pos"] - player) > AI_SLEEP and is_instance_valid(n["spr"]):
+				var spr: Sprite2D = n["spr"]
+				spr.texture = null
+				var over := spr.get_node_or_null("Arms") as Sprite2D
+				if over != null:
+					over.texture = null
+	for pair: Array in actor_shadows:
+		if is_instance_valid(pair[0]) and is_instance_valid(pair[1]) and (pair[0] as Sprite2D).texture == null:
+			(pair[1] as Sprite2D).texture = null
+	for key: String in tex_cache.keys():
+		if sheet_clock - float(sheet_used.get(key, 0.0)) > SHEET_KEEP and not key.begins_with(hero_body_set + "_") \
+				and (hero_weapon_set == "" or not key.begins_with(hero_weapon_set + "_")):
+			tex_cache.erase(key)
+			sheet_used.erase(key)
 
 
 # Shows the right frame of a sheet. Returns progress (1.0 = one full pass).
@@ -603,6 +637,8 @@ func _ready() -> void:
 		show_banner("Your talent points are back: abilities are taught by your trainer now")
 	load_map("saltmere", "S")
 	if get_tree().get_script() == null:   # test scripts run the game without the start screen
+		logbook = Logbook.new(self)
+		add_child(logbook)
 		show_start_screen()
 	else:
 		behind_start = false
@@ -2240,6 +2276,7 @@ func _process(delta: float) -> void:
 	world.update_sectors()     # T60: blocks, props and shadows only round the hero
 	update_hero(delta)
 	sync_actor_shadows()
+	release_sheets(delta)
 	update_ui(delta)
 	fx.tick(delta)
 	landmarks.tick()

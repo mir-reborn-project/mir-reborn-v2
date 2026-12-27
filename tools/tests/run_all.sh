@@ -37,9 +37,11 @@ run levels 60 "$GODOT" --headless --path . -s tools/tests/levels.gd
 run names 60 "$GODOT" --headless --path . -s tools/tests/names.gd
 run load_size 60 "$GODOT" --headless --path . -s tools/tests/load_size.gd
 run saves 60 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/saves.gd
+run logbook 60 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/logbook.gd
 run boat 200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/boat.gd
 run trade_road 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/trade_road.gd
 run sectors 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/sectors.gd
+run sheets 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/sheets.gd
 run past 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/past.gd
 run yard_leave 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/yard_leave.gd
 run pace 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/pace.gd

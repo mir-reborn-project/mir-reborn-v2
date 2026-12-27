@@ -1,0 +1,342 @@
+extends RefCounted
+# The party (T201, plan/cards/group_party.md): three of the Tarred Gull's regulars who wait for the hero inside a dungeon, follow
+# him down to its boss and fight beside him with the Strike. Made in main.gd as `party`; the rows are data/party.gd, Marta's window
+# party_ui.gd. The word given is in the save (`inv.party`: {"to": the dungeon, "done": its boss is dead}).
+# Each is an NPC of the kind "mate" in the crew's list (crew.gd): npcs.gd update_thrall walks them and crew_blow strikes for them,
+# as for the Captain's sailors; monsters.gd hits them through crew.aim_for and crew.bite. What is only theirs is here: who comes,
+# what they wear, whom they strike, how hard, how they fall. They are in a dungeon only, never in the town or the province.
+
+const Data := preload("res://data/party.gd")
+const Classes := preload("res://data/classes.gd")
+const Items := preload("res://data/items.gd")
+const CLIPS := ["Run", "Idle", "Attack", "Hit", "Death"]   # the only ones they play (no Cast: T202), in the order they are loaded
+const LOAD_US := 2500       # microseconds of sheets a frame, once the floor stands (T200: no freeze)
+const FIGHT_RANGE := 7      # tiles from the hero: a foe awake further off is left be, they stay with him
+const BREAK_OFF := 7        # tiles from the hero at which one leaves his foe and runs to him, until he is beside him again
+const KEEP := 2             # tiles from the hero they keep within
+const PATH_MAX := 60        # steps; no way round shorter than this, and they are lost
+const ROUND := 6            # steps more than the straight way that one goes to pass whoever stands in it
+const LOST := 14            # tiles from the hero at which one who has no way to him steps out beside him
+const REST := 0.15          # s between the end of one swing and the next: a blow every 0.8 s, the hero's take 0.63
+const HURRY := 1.4          # times the hero's pace when they have fallen behind
+const RUNS := 1.7           # and when they were left at the edge of the screen
+const NUMBERS := Color(0.62, 0.6, 0.54)    # their damage: fainter than his
+
+var game
+var here: Array = []        # who came: {"id", "name", "class", "hp", "hp_max", "down", "npc": the NPC or null}
+var fallen: Array = []      # their bodies: {"spr", "set", "weapon", "face", "t"}
+var due: Array = []         # sheets still to load: [set, clip, facing]
+var sheets := {}            # and those loaded, held so that the next floor loads none again
+var from := ""              # the map he is leaving
+var level := 0              # the level they stand at
+var hello_t := 0.0          # s until one of them greets him
+
+
+func _init(g) -> void:
+	game = g
+
+
+# "warrens" on any of its floors, "hollow" on any of the Deep's, else "".
+static func dungeon_of(map: String) -> String:
+	var d := map.get_slice("_", 0)
+	return d if Data.DUNGEONS.has(d) else ""
+
+
+# The three who come with a hero of this class.
+func who() -> Array:
+	return Data.COME.get(game.inv.hero_class, Data.COME["sellsword"])
+
+
+# Marta's word (party_ui.gd): they go to dungeon `to`, and leave the other.
+func ask(to: String) -> void:
+	game.inv.party = {"to": to, "done": false}
+	game.inv.save()
+
+
+func sent_to() -> String:
+	return game.inv.party["to"]
+
+
+# Its boss is dead (monsters.gd kill_monster): once he has gone home they have too.
+func boss_down() -> void:
+	if sent_to() != "" and dungeon_of(game.map_id) == sent_to():
+		game.inv.party["done"] = true
+		game.inv.save()
+
+
+# ---------------------------------------------------------------- coming and going (main.load_map)
+
+# Before the map goes: how each of them is.
+func leave() -> void:
+	from = game.map_id
+	for m: Dictionary in here:
+		if m["npc"] != null:
+			m["hp"] = m["npc"]["hp"]
+			m["hp_max"] = m["npc"]["hp_max"]
+			m["npc"] = null
+	for f: Dictionary in fallen:
+		if is_instance_valid(f["spr"]):
+			(f["spr"] as Node).queue_free()
+	fallen.clear()
+
+
+# On the new map. From outside they are all by the stair he comes down, whole; from another floor those who stood step out beside him.
+func arrive() -> void:
+	var to := sent_to()
+	var d := dungeon_of(game.map_id)
+	if d == "" or d != to:
+		here.clear()
+		due.clear()
+		sheets.clear()
+		if to != "" and game.inv.party["done"] and dungeon_of(from) == to:
+			game.inv.party = {"to": "", "done": false}
+			game.inv.save()
+			game.show_banner(Data.HOME)
+		return
+	var fresh: bool = dungeon_of(from) != d or here.is_empty()
+	if fresh:
+		here.clear()
+		for id: String in who():
+			var row: Dictionary = Data.MATES[id]
+			here.append({"id": id, "name": row["name"], "class": row["class"], "hp": 0, "hp_max": 0, "down": false, "npc": null})
+		hello_t = 0.7
+	dress(fresh)
+	var spots := near(game.player, 2 if fresh else 1, here.size())
+	for m: Dictionary in here:
+		if not m["down"] and not spots.is_empty():
+			_stand(m, spots.pop_front(), fresh)
+
+
+# What each wears and can take at the hero's level; `whole`: with all their health, else the same share of it as before.
+func dress(whole: bool) -> void:
+	level = game.inv.level
+	var kit := Data.kit(level)
+	due.clear()
+	for m: Dictionary in here:
+		var row: Dictionary = Data.MATES[m["id"]]
+		var arm: String = kit["weapon"]
+		if game.inv.equipped["armour"] == kit["armour"] and game.inv.equipped["weapon"] == arm:
+			arm = kit["spare"]
+		m["armour"] = kit["armour"]
+		m["weapon"] = arm
+		m["set"] = "hero_%s_%s_%s" % [row["class"], row["gender"], Items.ITEMS[kit["armour"]]["look"]]
+		m["weapon_set"] = "hero_w_%s_%s" % [row["gender"], Items.ITEMS[arm]["look"]]
+		var most := hp_of(m)
+		m["hp"] = most if whole else mini(most, maxi(1, roundi(float(m["hp"]) * most / maxf(1.0, float(m["hp_max"])))))
+		m["hp_max"] = most
+	for clip: String in CLIPS:
+		for k in 8:
+			for m: Dictionary in here:
+				if not m["down"]:
+					due.append([m["set"], clip, "%03d" % (k * 45)])
+					due.append([m["weapon_set"], clip, "%03d" % (k * 45)])
+
+
+func hp_of(m: Dictionary) -> int:
+	var c := Classes.find(m["class"])
+	return int(c["hp"]) + int(c["hp_per_level"]) * (level - 1) + int(Items.ITEMS[m["armour"]].get("hp", 0))
+
+
+func _stand(m: Dictionary, at: Vector2i, waits: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	game.spawn_npc("mate", at, rng)
+	var n: Dictionary = game.npcs[game.npcs.size() - 1]
+	n["mate"] = m["id"]
+	n["name"] = m["name"]
+	n["set"] = m["set"]
+	n["weapon"] = m["weapon_set"]
+	n["hp"] = m["hp"]
+	n["hp_max"] = m["hp_max"]
+	n["since"] = 99.0
+	n["mend"] = 0.0
+	n["shot_t"] = 0.3
+	n["wait_t"] = rng.randf_range(0.5, 1.1) if waits else 0.0
+	var d: Vector2i = game.player - at
+	if d != Vector2i.ZERO:
+		n["face"] = game.dir_name(Vector2i(signi(d.x), signi(d.y)))
+	m["npc"] = n
+	game.crew.refresh()
+
+
+# `count` free tiles he could walk to from `c`, the nearest first, `least` or more steps off (nearer ones if there are not enough), so
+# nobody stands behind a wall or on a stair.
+func near(c: Vector2i, least: int, count: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var close: Array[Vector2i] = []
+	var steps := {c: 0}
+	var open: Array[Vector2i] = [c]
+	while not open.is_empty() and out.size() < count and steps.size() < 400:
+		var t: Vector2i = open.pop_front()
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var q := t + d
+			if steps.has(q) or game.is_solid(q):
+				continue
+			steps[q] = int(steps[t]) + 1
+			open.append(q)
+			if game.crew.may_stand(q):
+				(out if int(steps[q]) >= least else close).append(q)
+	while out.size() < count and not close.is_empty():
+		out.append(close.pop_back())
+	return out.slice(0, count)
+
+
+# ---------------------------------------------------------------- every frame (npcs.gd update_npcs)
+
+func tick(delta: float) -> void:
+	for f: Dictionary in fallen:
+		f["t"] += delta
+		game.show_frame(f["spr"], f["set"], "Death", f["face"], f["t"], game.DEATH_FPS, false)
+		game.show_over(f["spr"], f["weapon"], "Death", f["face"], f["t"], game.DEATH_FPS, false)
+	if here.is_empty():
+		return
+	_load_some()
+	if level != game.inv.level:     # he has grown, and they with him
+		level = game.inv.level
+		for m: Dictionary in here:
+			m["hp_max"] = hp_of(m)
+			if m["npc"] != null:
+				m["npc"]["hp_max"] = m["hp_max"]
+				m["npc"]["hp"] = m["hp_max"]
+	for m: Dictionary in here:
+		var n = m["npc"]
+		if n == null:
+			continue
+		n["since"] += delta
+		n["wait_t"] -= delta
+		n["think_t"] = float(n.get("think_t", 0.0)) - delta
+		if n["since"] > game.REGEN_DELAY and int(n["hp"]) < int(n["hp_max"]):    # as his own comes back
+			n["mend"] += game.REGEN_RATE * delta
+			var whole := int(n["mend"])
+			n["mend"] -= whole
+			n["hp"] = mini(n["hp_max"], int(n["hp"]) + whole)
+	if hello_t > 0.0:
+		hello_t -= delta
+		if hello_t <= 0.0 and here[0]["npc"] != null:
+			_say(here[0], Data.HELLO[randi() % Data.HELLO.size()])
+
+
+# A few sheets a frame, once the land there stands: a set and its weapon are 80 of them.
+func _load_some() -> void:
+	if due.is_empty() or not game.world.jobs.is_empty():
+		return
+	var began := Time.get_ticks_usec()
+	while not due.is_empty() and Time.get_ticks_usec() - began < LOAD_US:
+		var s: Array = due.pop_front()
+		sheets["%s_%s_%s" % s] = game.get_tex(s[0], s[1], s[2])
+
+
+func _say(m: Dictionary, line: String) -> void:
+	if game.chat_ui != null and m["npc"] != null:
+		game.chat_ui.say(m["name"], line, game.NPC_TYPES["mate"]["col"], m["npc"]["spr"])
+
+
+# ---------------------------------------------------------------- the fight
+
+func of(n: Dictionary) -> Variant:
+	for m: Dictionary in here:
+		if m["id"] == n.get("mate", ""):
+			return m
+	return null
+
+
+static func fair(m: Dictionary) -> bool:
+	return m["alive"] and not m["dummy"] and not m.get("homing", false) and m["spr"] != null
+
+
+# Whom one of them goes for: the hero's foe (once it is awake, or he stands beside it), else the nearest awake. They wake nothing.
+# One who found no way to the hero's foe takes another for a moment.
+func foe_for(n: Dictionary) -> Variant:
+	var off: int = game.cheb(n["pos"] - game.player)
+	n["runs"] = off > BREAK_OFF or (n.get("runs", false) and off > KEEP + 1)
+	if game.hero_dead:
+		return null
+	if n["runs"]:      # shut in by them on his way: through them
+		return _awake(n, 1) if float(n.get("think_t", 0.0)) > 0.0 else null
+	var his = game.attack_target
+	if his != null and float(n.get("think_t", 0.0)) <= 0.0 and fair(his) and (his["engaged"] or game.cheb(his["pos"] - game.player) <= 1):
+		return his
+	return _awake(n, 1 << 30)
+
+
+# The nearest foe awake, `most` tiles off or less.
+func _awake(n: Dictionary, most: int) -> Variant:
+	var best = null
+	var bd := most + 1
+	for m: Dictionary in game.monsters:
+		if m["engaged"] and fair(m) and (most == 1 or game.cheb(m["pos"] - game.player) <= FIGHT_RANGE):
+			var d: int = game.cheb(m["pos"] - n["pos"])
+			if d < bd:
+				bd = d
+				best = m
+	return best
+
+
+# Tiles a second: the hero's pace, a little more when they have fallen behind.
+func pace(n: Dictionary) -> float:
+	return (RUNS if n.get("runs", false) else HURRY if game.cheb(n["pos"] - game.player) > KEEP + 1 else 1.0) / game.STEP_TIME
+
+
+# The next few steps toward `to` (the hero's tile or a foe's), stopping `keep` tiles short: only a few, for the fight moves. (To the
+# tile itself, not to a free one beside it: the nearest of those may lie behind a wall.) If somebody stands in a narrow place on the
+# way he goes up to them, for they will move, and neither waits where he is nor sets out on a long way round; far behind with no way
+# at all, he steps out beside the hero.
+func way(n: Dictionary, to: Vector2i, keep: int) -> Array:
+	var p: Array[Vector2i] = game.crew.path_round(n["pos"], to)
+	var whole: bool = p.size() >= 2 and p[p.size() - 1] == to and p.size() <= PATH_MAX
+	var bare: Array[Vector2i] = game.astar.get_id_path(n["pos"], to)     # as if nobody stood there
+	if whole and p.size() <= bare.size() + ROUND:
+		return p.slice(1, clampi(p.size() - keep, 2, 5))
+	if not whole:
+		n["think_t"] = 0.5
+		if to == game.player and game.cheb(to - n["pos"]) > LOST:
+			var at := near(to, 1, 1)
+			if not at.is_empty():
+				n["pos"] = at[0]
+				n["draw"] = Vector2(at[0])
+				return []
+	var out: Array = []
+	if bare.size() <= PATH_MAX:
+		for t: Vector2i in bare.slice(1, clampi(bare.size() - keep, 1, 5)):
+			if not game.crew.may_stand(t):
+				break
+			out.append(t)
+	return p.slice(1, clampi(p.size() - keep, 2, 5)) if whole and out.is_empty() else out
+
+
+# The Strike of his class at this level, with what he carries. No talents, stones or crits: those are the hero's.
+func blow(n: Dictionary) -> int:
+	var m = of(n)
+	if m == null:
+		return 1
+	var arm: Array = Items.ITEMS[m["weapon"]]["dmg"]
+	var more: int = (level - 1) * game.Inventory.DMG_PER_LEVEL
+	var dmg := randi_range(game.HERO_DMG_MIN + int(arm[0]) + more, game.HERO_DMG_MAX + int(arm[1]) + more)
+	return maxi(1, roundi(dmg * float(Classes.find(m["class"])["dmg_mult"])))
+
+
+# At no health (crew.hurt) one dies where they stand and stays down. The body blocks nobody.
+func fall(n: Dictionary) -> void:
+	var m = of(n)
+	if m != null:
+		_say(m, Data.FALLS[randi() % Data.FALLS.size()])
+		m["down"] = true
+		m["hp"] = 0
+		m["npc"] = null
+	var spr: Sprite2D = n["spr"]
+	spr.rotation = 0.0
+	fallen.append({"spr": spr, "set": n["set"], "weapon": n.get("weapon", ""), "face": n["face"], "t": 0.0})
+	game.npcs.erase(n)
+	game.crew.refresh()
+
+
+# ---------------------------------------------------------------- the HUD's bars (hud.gd)
+
+# One row each: [name, share of health, whether they stand]. Empty outside their dungeon.
+func bars() -> Array:
+	var out: Array = []
+	for m: Dictionary in here:
+		var n = m["npc"]
+		var hp: int = n["hp"] if n != null else m["hp"]
+		out.append([m["name"], clampf(float(hp) / maxf(1.0, float(m["hp_max"])), 0.0, 1.0), not m["down"]])
+	return out

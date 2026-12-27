@@ -266,6 +266,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		if game.map_def.has("boss_respawn"):    # T70: the kill time is saved; the chamber stays empty until it is up
 			game.inv.boss_kills[game.map_id] = floor_clock()
 			game.inv.save()
+		game.party.boss_down()    # T201
 		game.show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
 	if loot:   # T170: after the banners above, so "Quest complete" follows them
 		game.quest_event("kill", m["type"])

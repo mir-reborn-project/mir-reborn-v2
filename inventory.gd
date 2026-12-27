@@ -6,6 +6,7 @@ signal changed
 const Items := preload("res://data/items.gd")
 const Monsters := preload("res://data/monster_types.gd")
 const SaveFile := preload("res://savefile.gd")
+const Party := preload("res://data/party.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
 const BELT_MAX := 20    # T69: the belt holds 20 of each
@@ -32,6 +33,7 @@ var saved_map := ""                 # T69: where the save was made (set by `wher
 var saved_tile := Vector2i.ZERO
 var where: Callable                 # returns [map id, tile]; main sets it
 var boss_kills := {}     # T70: map id -> floor_clock() of its boss's death (a chamber's "boss_respawn" runs from it)
+var party := {"to": "", "done": false}   # T201: Marta's word: the dungeon they wait in, and whether its boss is dead (party.gd)
 var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
 var light_picture := false   # dev menu (saved): the picture drawn 720 high and scaled up to the phone's screen (main.set_picture)
 var bag: Array[String] = []
@@ -344,7 +346,7 @@ func save() -> void:
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "boss_kills": boss_kills, "bag": bag, "counts": counts, "equipped": equipped})
+	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "boss_kills": boss_kills, "party": party, "bag": bag, "counts": counts, "equipped": equipped})
 
 
 func load_save() -> void:
@@ -354,6 +356,9 @@ func load_save() -> void:
 	hero_class = str(data.get("hero_class", ""))
 	var bk = data.get("boss_kills", {})
 	boss_kills = bk if bk is Dictionary else {}
+	var pt = data.get("party", {})     # an old save has none
+	var to: String = str(pt.get("to", "")) if pt is Dictionary else ""
+	party = {"to": to, "done": bool(pt.get("done", false))} if Party.DUNGEONS.has(to) else {"to": "", "done": false}
 	hero_gender = "f" if str(data.get("hero_gender", "m")) == "f" else "m"
 	gold = int(data.get("gold", 0))
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)

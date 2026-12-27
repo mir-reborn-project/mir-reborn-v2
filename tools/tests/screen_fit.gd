@@ -75,6 +75,8 @@ func pieces() -> Dictionary:
 		"the version": [g.title_label.get_global_rect(), false]}
 	if h.quest_label.text != "":
 		out["the quest line"] = [h.quest_label.get_global_rect(), false]
+	if h.party_rows[0][0].visible:     # T201
+		out["the party's bars"] = [h.party_rows[0][0].get_global_rect().merge(h.party_rows[2][1].get_global_rect()), false]
 	if h.boss_box.visible:
 		out["the boss's bar"] = [box(h.boss_box), false]
 	for b: Button in buttons(g.hud.get_parent(), []):
@@ -143,7 +145,7 @@ func taps(name: String) -> void:
 
 func panels(name: String) -> void:
 	var view := Edges.view(g)
-	for p: Control in [g.bag_ui, g.talent_ui, g.shop_ui, g.train_ui, g.quest_ui, g.boat, g.dev_menu]:
+	for p: Control in [g.bag_ui, g.talent_ui, g.shop_ui, g.train_ui, g.quest_ui, g.party_ui, g.boat, g.dev_menu]:
 		var r := p.get_global_rect()
 		check(absf(r.get_center().x - view.get_center().x) <= 1.0 and absf(r.get_center().y - view.get_center().y) <= 170.0 and view.encloses(r), "%s: the panel %s is in the middle (%s of %s)" % [name, p.get_script().resource_path.get_file(), r, view])
 	g.toggle_map()

@@ -26,7 +26,8 @@ const LEAP_TIME := 0.6     # T156 (owner, Gate 16b: "Hard to see"): the Leap cli
 const LEAP_LIFT := 88.0    # a man's height on screen (the 1.83 m mannequin), whatever the leap's length
 const FLINCH_EVERY := 1.2  # s from one flinch of his to the next at the soonest
 const CAPTAIN_GIVE := 0.6  # of a sailor's push: he is the heavier
-const KINDS := ["captain", "sailor", "turned"]   # "turned": T130's dead
+const HIS := ["captain", "sailor", "turned"]   # the Captain's crew; "turned": T130's dead
+const KINDS := ["captain", "sailor", "turned", "mate"]   # all who follow the hero; "mate": the party (T201, party.gd)
 const BEAT := 1.73   # s from one blow of the Captain's to the next, however long its clip is
 const MonsterTypes := preload("res://data/monster_types.gd")
 
@@ -137,7 +138,7 @@ func on_talents() -> void:
 	if game.talents.has("long_binding"):
 		return
 	var most := float(spec()["duration"])
-	for n: Dictionary in list:
+	for n: Dictionary in list.filter(is_his):
 		n["life"] = minf(float(n["life"]), most)
 
 
@@ -241,6 +242,8 @@ func jump() -> void:
 
 # How far through its clip a crew member's blow lands: the Captain's and a turned one's when its claw or blade does, as when it was a foe.
 func lands(n: Dictionary) -> float:
+	if n["kind"] == "mate":
+		return float(game.BLOW_FRAME) / float(frames(n))    # the hero's own swing
 	var how: Dictionary = game.arms_of(n) if n.has("arms") else MonsterTypes.BITES.get(n["set"], {})
 	return float(how["land"]) / float(frames(n)) if how.has("land") else 0.5
 
@@ -259,6 +262,8 @@ func rest(n: Dictionary) -> float:
 		var mt: Dictionary = MonsterTypes.TYPES[n["mtype"]]
 		var every := float(mt["attack"]) * float(arms.get("attack", 1.0)) * float(Data.find("press_gang")["attack"])
 		return maxf(0.2, every - frames(n) / game.ATTACK_FPS / float(arms.get("swing", 1.0)))
+	if n.get("kind", "") == "mate":
+		return game.party.REST
 	if arms.is_empty():
 		return BEAT - frames(n) / game.ATTACK_FPS
 	var swing: float = 16.0 / game.ATTACK_FPS
@@ -294,12 +299,17 @@ func raise_sailor(empowered: bool) -> void:
 	spawn("sailor", at, float(cap["life"]), float(s["sailor_hp"]) * game.max_hp() * game.talents.crew_hp(), float(s["sailor_mult"]), empowered)
 
 
+# One of the Captain's, not of the party.
+func is_his(n: Dictionary) -> bool:
+	return n["kind"] in HIS
+
+
 func clear() -> void:
-	for n: Dictionary in game.npcs.filter(func(x): return x["kind"] in KINDS):
+	for n: Dictionary in game.npcs.filter(is_his):
 		if n["kind"] == "turned":
 			game.fx.sink(n)   # T130: they all crumble
 		game.folk.remove_npc(n)
-	list.clear()
+	refresh()      # the party stays
 	rising.clear()
 	pool_t = 0.0
 
@@ -356,7 +366,8 @@ func tick(delta: float) -> void:
 	refresh()
 	var cap = captain()
 	if cap == null or game.hero_dead:
-		clear()     # his crew sinks with him
+		if list.any(is_his) or not rising.is_empty():
+			clear()     # his crew sinks with him
 		return
 	# T182: left far behind (outrun, the boat, a salt), he and his sailors rise beside the hero
 	for n: Dictionary in [cap] + sailors():
@@ -414,7 +425,7 @@ func aim_for(m: Dictionary) -> Variant:
 	if game.cheb(game.player - m["pos"]) <= 1:
 		return null
 	for n: Dictionary in list:
-		if game.cheb(n["pos"] - m["pos"]) <= 1:
+		if game.cheb(n["pos"] - m["pos"]) <= 1 and (m["engaged"] or n["kind"] != "mate"):    # T201: the party wakes nothing
 			return n
 	return null
 
@@ -431,11 +442,15 @@ func bite(m: Dictionary) -> void:
 
 func hurt(n: Dictionary, dmg: int, from = null) -> void:
 	n["hp"] = int(n["hp"]) - dmg
+	n["since"] = 0.0
 	game.add_floater(game.grid_to_screen(n["draw"]) + Vector2(0, -110), "-%d" % dmg, Color(0.75, 0.85, 0.8))
 	game.feedback.flash(n["spr"], Color(1.6, 1.4, 1.4), (n["spr"] as Sprite2D).modulate)
 	if int(n["hp"]) > 0:
 		if from != null:
 			struck(n, from)
+		return
+	if n["kind"] == "mate":
+		game.party.fall(n)
 		return
 	game.fx.sink(n)
 	if n["kind"] == "captain":
@@ -452,13 +467,15 @@ func struck(n: Dictionary, from: Vector2) -> void:
 	if n.has("give") or n.get("flinch", false) or n.has("leap_t"):
 		return
 	var d: Vector2 = game.grid_to_screen(n["draw"]) - game.grid_to_screen(from)
-	game.mobs.push(n, (d.normalized() if d.length() > 1.0 else Vector2(1, 0)) * (CAPTAIN_GIVE if n["kind"] == "captain" else 1.0))
 	var stands: bool = not n["busy"] and (n["draw"] as Vector2).distance_to(Vector2(n["pos"])) < 0.05
+	game.mobs.push(n, (d.normalized() if d.length() > 1.0 else Vector2(1, 0)) * (CAPTAIN_GIVE if n["kind"] == "captain" else 1.0))
 	if stands and float(n.get("steady_t", 0.0)) <= 0.0 and game.mobs.faces(n, from) and game.sprite_meta(n["set"], hit_clip(n), n["face"]) != null:
 		n["flinch"] = true
 		n["give_soft"] = true
 		n["steady_t"] = FLINCH_EVERY
 		n["hold_t"] = game.BLOW_HOLD
+		if n["kind"] == "mate":      # the heroes' own clip throws them back over a planted foot: pushed as well, it slides (T199)
+			n.erase("give")
 
 
 # A sailor strikes with his left, so his flinch lets that arm fall: flung up, his blade is a threat.

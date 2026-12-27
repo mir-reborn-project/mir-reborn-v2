@@ -29,6 +29,7 @@ here; a new system gets a new rule file with `paths:` (a rule file without `path
 | `characters.md` | the dungeons' monsters (T138), every set at 2x (T149), the Blender character gotchas (rigs, hair, blades) |
 | `fx.md` | the owner's effects note in full, `fx.gd` and `render_fx.py` (T117–T119, T126, T127), the power colour |
 | `skills.md` | the owner's skills note in full, the classes, `skills.gd`, talents, stones, `crew.gd` (the Drowned Captain), mana |
+| `party.md` | the party from the Tarred Gull (T201): `party.gd`, `party_ui.gd`, `data/party.gd`; what is not finished |
 | `ui.md` | `hud.gd`, the start screen, `tap_tip.gd`, `inventory.gd` and the bag's stacks |
 | `main.md` | `main.gd` at runtime, monster and item data, `sound.gd`, the supply run |
 | `art.md` | the scale and grounding rule, the art pipeline's rebuild order in full, Blender and Poly Haven gotchas, Kaggle |

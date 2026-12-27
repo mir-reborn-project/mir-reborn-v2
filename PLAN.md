@@ -269,6 +269,14 @@ Shared rules: [`group_feel.md`](plan/cards/group_feel.md)
 - [ ] **T197** True wind-ups for the rest
 - [ ] **T199** The recoil's last faults
 - [ ] **T198** New weapons, and the swords the right way round
+
+### The party (owner, 2026-12-27; side cards, in turn)
+
+Shared rules: [`group_party.md`](plan/cards/group_party.md)
+
+- [ ] **T201** A party from the Tarred Gull
+- [ ] **T202** The party knows its trade
+- [ ] **T203** Dungeons made for four
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
 ### The heroes' movement (owner, 2026-12-23; a side card)

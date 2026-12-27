@@ -94,7 +94,7 @@ and generous friend". "An exercise in nostalgia with a modern twist"; "very care
 | Orange | 5 to 9 s, 4 to 11% | 5 to 8 s, 5 to 9% |
 
 - No hero with his abilities died, gear or none. With the Strike alone, only the Ashcaller with no gear did.
-- **So no loot system can matter yet:** the last boss falls to a naked hero in 11 seconds. Hard bosses come first, then loot is weighed against them. For blue gear to take a minute, Vael needs about eight times her health (a sum, not a test).
+- **So no loot system can matter yet:** the last boss falls to a naked hero in 11 seconds. Hard dungeons come first (T203), then loot is weighed against them. For blue gear to take a minute, Vael needs about eight times her health (a sum, not a test).
 - A target to calibrate to (proposed), at the boss's own level: white, nearly hopeless; blue, a minute or more, won by dodging and drinking, lost by standing still; orange or a set begun, comfortable.
 
 **Sets, a proposal**
@@ -106,8 +106,8 @@ and generous friend". "An exercise in nostalgia with a modern twist"; "very care
 - *The talent tree is ready for it.* Every tree has a fork where taking one side locks the other (`data/talents.gd`). Two pieces: one more rank in a talent. Three: one more in another. The full set: **both sides of a fork**, which no hero can
   have otherwise. Sellsword, Wide Arc and Deep Cut: one Cleave leaves the whole ring of foes bleeding. Ashcaller, Wildfire and Searing Mark: everything a Firebolt splashes burns. Saltbinder, Marsh Rot and Salt Shards: a charm bursts and the rot goes with it.
 - *It needs two more slots.* Three slots today can't hold 2, 3 and full. A helmet and a necklace make five; only the helmet is drawn on him.
-- *Nobody to raid with.* The game is played alone, so the guild run and the generous friend need stand-ins: the two bosses come back far stronger after their first death (same rooms, no new zone); fighters hired at the barracks for one run
-  (`crew.gd` already moves followers who fight); and someone in Saltmere who trades a spare set piece for one you lack.
+- *Nobody to raid with?* Answered the same day: every dungeon becomes a party's work, three fighters called together by the tavern keeper (`plan/cards/group_party.md`, T201 to T203). For sets, still open: the two bosses back far
+  stronger after their first death (same rooms, no new zone), and one of the party who trades a spare piece for the one you lack, the generous friend.
 - One set a class, three in all. Start with one, and weigh it, before the others.
 
 **The six missing weapons, for the owner's picture maker**: the prompts are in `plan/cards/T198.md`.

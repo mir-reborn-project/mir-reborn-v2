@@ -478,6 +478,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.shadow_root.modulate = Color.WHITE
 	game.shadow_tint = shade
 	game.tex_cache.clear()   # sheets not used on the new map get freed
+	game.sheet_used.clear()
 	load_theme(game.map_def.get("theme", id))
 	build_wall_atlas()
 	game.decals.clear()

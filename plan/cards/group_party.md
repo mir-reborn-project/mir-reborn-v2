@@ -1,12 +1,16 @@
 # The party (owner, 2026-12-27)
 
-What T201, T202 and T203 share. The owner asked "How hard would it be to have other heros play with you in the dungeons? Simulating a group raid or guild run?", then: "Write the card for it but I think that the
+What T201 to T205 share. The owner asked "How hard would it be to have other heros play with you in the dungeons? Simulating a group raid or guild run?", then: "Write the card for it but I think that the
 dungeons should be a group activity to complete at any stage. We could have it that you have to ask the tavern keeper to organise the party for you. If you ask him to set uo the group he gives you his word that they
 will be waiting for you." The day before, of loot: "the game should be playable but hard with a blue weapon", and "an exercise in nostalgia with a modern twist".
 
 - **What it means.** From the first floor of the Warrens to Vael, a dungeon is made for four: the hero and three others the game plays. The town, the province and the road stay a game for one. Nobody is stopped at a dungeon's
   mouth: alone he can fight on the first floors with care, but finishing is a party's work. A party in blue gear (what a dungeon's own chests give) finds it hard and can do it.
-- **In turn, T201, T202, T203.** All three change `main.gd`, `monsters.gd` and `crew.gd`. T201 writes `.claude/rules/party.md`: T202 and T203 read it first. The numbers come last: they can only be weighed with a party that fights properly.
+- **In turn, T201, T204, T202, T203.** All four change `main.gd`, `monsters.gd` and `crew.gd`. T201 writes `.claude/rules/party.md`: the others read it first. The numbers come last: they can only be weighed with a party that fights
+  properly and a death that costs something. T205, the chapel, is art and may run beside any of them.
+- **Death** (owner, the same day, to a first draft where the fallen got up after the fight): "No, I like the wow resurrection graveyard. Hero respawns there. Need a church and some kind of salt priest. Heros have to wait for the bot
+  player to run back to them from the area. They wont actually run through saltmere but whatever the run would be is the time that it takes for the npc to spawn in the 1st floor. If the dungeon has respawned the hero and remaining npc
+  will have to track back and meet them at the entrance. A message in the chat would update where the npc is running. Wiping in raids and guild runs has to have a penalty or the game is a button smashing easy mode."
 - **What there is already** (read 2026-12-27):
   - `crew.gd`: up to six followers who walk round walls, come through stairs, pick a foe, strike, are struck and fall, draw foes off the hero, make way for him. Build on it; don't write a second one.
   - `abilities.gd` never touches the hero: `use(id, tile, monsters, target)` only answers whom to hit. What is tied to him is `main.use_ability` (mana, ranks, stones, kill power, words).

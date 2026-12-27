@@ -106,7 +106,7 @@ and generous friend". "An exercise in nostalgia with a modern twist"; "very care
 - *The talent tree is ready for it.* Every tree has a fork where taking one side locks the other (`data/talents.gd`). Two pieces: one more rank in a talent. Three: one more in another. The full set: **both sides of a fork**, which no hero can
   have otherwise. Sellsword, Wide Arc and Deep Cut: one Cleave leaves the whole ring of foes bleeding. Ashcaller, Wildfire and Searing Mark: everything a Firebolt splashes burns. Saltbinder, Marsh Rot and Salt Shards: a charm bursts and the rot goes with it.
 - *It needs two more slots.* Three slots today can't hold 2, 3 and full. A helmet and a necklace make five; only the helmet is drawn on him.
-- *Nobody to raid with?* Answered the same day: every dungeon becomes a party's work, three fighters called together by the tavern keeper (`plan/cards/group_party.md`, T201 to T203). For sets, still open: the two bosses back far
+- *Nobody to raid with?* Answered the same day: every dungeon becomes a party's work, three fighters called together by the tavern keeper (`plan/cards/group_party.md`, T201 to T205). For sets, still open: the two bosses back far
   stronger after their first death (same rooms, no new zone), and one of the party who trades a spare piece for the one you lack, the generous friend.
 - One set a class, three in all. Start with one, and weigh it, before the others.
 

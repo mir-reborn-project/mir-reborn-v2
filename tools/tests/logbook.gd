@@ -1,5 +1,5 @@
 # The notes of a run that was cut off (logbook.gd), as the app keeps them: a run left open makes one note at the next start, a run put
-# away or closed makes none, and the start screen and Dev -> Notes say it. (The browser's side: web/play.js.)
+# away or closed makes none, and the start screen and Dev -> Notes say it. And the lighter picture a slow phone gets by itself (pace). (The browser's side: web/play.js.)
 extends SceneTree
 const Logbook := preload("res://logbook.gd")
 const SaveFile := preload("res://savefile.gd")
@@ -53,6 +53,32 @@ func _process(_d: float) -> bool:
 		SaveFile.write(Logbook.RUN, {"open": true, "v": "v%d" % i})
 		d.look()
 	check(d.notes.size() == Logbook.KEEP and d.notes[0]["v"] == "v11", "the newest %d are kept" % Logbook.KEEP)
+	# a phone that can't keep up: the lighter picture by itself, once, and never against a choice made by hand
+	var inv = g.inv
+	for i in 2:
+		d.pace(24, 1080)
+	check(not inv.light_picture, "ten slow seconds: still sharp")
+	d.pace(45, 1080)
+	d.pace(24, 1080)
+	d.pace(24, 1080)
+	check(not inv.light_picture, "a slow spell broken off: still sharp")
+	d.pace(24, 1080)
+	check(inv.light_picture and root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT, "fifteen slow seconds in a row: cooler")
+	check("softer" in g.banner.text + " ".join(g.banner_queue), "and it says so")
+	check(SaveFile.read("user://save.json").get("light_picture", false) == true, "it is kept")
+	g.dev_menu.show_tab("hero")
+	var words: Array[String] = [g.dev_menu.picture_button.text]
+	for i in 3:
+		g.dev_menu.picture_button.pressed.emit()
+		words.append(g.dev_menu.picture_button.text)
+		for k in 4:
+			if i < 2:
+				d.pace(10, 1080)
+		check(inv.light_picture == (i == 1), "%s: slow or not, it stays" % words[-1])
+	check(words == (["Picture: auto (cooler)", "Picture: sharp", "Picture: cooler", "Picture: auto (sharp)"] as Array[String]), "auto, sharp, cooler, auto (%s)" % ", ".join(words))
+	for i in 4:
+		d.pace(10, 720)
+	check(not inv.light_picture, "a small screen: nothing to gain, still sharp")
 	g.logbook = d
 	var screen: Control = g.show_start_screen()
 	var told := false

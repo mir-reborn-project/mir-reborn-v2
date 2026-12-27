@@ -80,7 +80,7 @@ func show_tab(id: String) -> void:
 		time_note.text = "" if dn else "This map has no day and night."
 	if id == "hero":
 		palette_button.text = "Palette: " + ["off", "on", "on + dither"][g.inv.palette]
-		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp")
+		picture_button.text = picture_text()
 	if id == "lights":
 		refresh_lights()
 	if id == "notes":
@@ -274,11 +274,13 @@ func _build_hero() -> void:
 		g.god_mode = god)
 	god_button.toggle_mode = true
 	palette_button = _cell(grid, "Palette: off", cycle_palette)   # T94
-	picture_button = _cell(grid, "Picture: sharp", func() -> void:   # main.set_picture
-		g.inv.light_picture = not g.inv.light_picture
+	picture_button = _cell(grid, "Picture: auto", func() -> void:   # main.set_picture; auto -> sharp -> cooler -> auto (logbook.pace)
+		var was_cooler: bool = g.inv.picture_by_hand and g.inv.light_picture
+		g.inv.light_picture = g.inv.picture_by_hand and not g.inv.light_picture
+		g.inv.picture_by_hand = not was_cooler
 		g.inv.save()
 		g.set_picture()
-		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp"))
+		picture_button.text = picture_text())
 	var bar_cell := {"i": 0}   # T130: the turned dead's bar and name colour
 	bar_cell["b"] = _cell(grid, "Turned bar: sea-green", func() -> void:
 		var cols := [["sea-green", g.NpcTypes.TURNED_BAR], ["bone", Color(0.82, 0.8, 0.68)], ["violet", Color(0.68, 0.55, 0.85)], ["sickly yellow", Color(0.8, 0.82, 0.35)]]
@@ -297,6 +299,11 @@ func load_build(id: String) -> void:
 	var set := Builds.apply(g, id, build_level)
 	show_tab(tab)
 	info.text = "%s at %d: %d stones set" % [Builds.BUILDS[id]["name"], build_level, set]
+
+
+func picture_text() -> String:
+	var now := "cooler" if g.inv.light_picture else "sharp"
+	return "Picture: %s" % now if g.inv.picture_by_hand else "Picture: auto (%s)" % now
 
 
 func cycle_palette() -> void:

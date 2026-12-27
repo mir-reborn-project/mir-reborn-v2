@@ -11,7 +11,7 @@ const GROUND_DROP := 4.0
 const IDLE_FPS := 12.0
 const RUN_FPS := 30.0
 const TURN_TIME := 0.033      # s each facing between shows as he turns: an about-turn takes 0.1 s
-const HERO_RUN_FPS := 22.0    # his clip has a runner's stride (its feet fit 30 at 7.4 m/s): slower would be slow motion, faster skates
+const HERO_RUN_FPS := 30.0    # his clip at its own speed, 164 steps a minute, two frames a picture at 60 (owner, 2026-12-27: at 22, 120 steps, "slowed down", "uncanny"); it is a runner's stride, so his feet slide
 const ATTACK_FPS := 30.0
 # The blow (owner, 2026-12-25; feel.md): it counts on the swing's picture where the blade reaches the foe, not at the
 # clip's middle; both hold still for BLOW_HOLD, and the clip then makes that up, so a swing takes as long as before.
@@ -46,6 +46,7 @@ const TrainUI := preload("res://train_ui.gd")  # T121: the trainer's panel
 const Boat := preload("res://boat.gd")   # T100c
 const OutsideView := preload("res://outside_view.gd")   # T128
 const DevMenu := preload("res://dev_menu.gd")
+const FpsLabel := preload("res://fps_label.gd")
 const QuestUI := preload("res://quest_ui.gd")
 const PartyUI := preload("res://party_ui.gd")   # T201
 const TalentUI := preload("res://talent_ui.gd")
@@ -138,6 +139,8 @@ var shop_ui: Control
 var train_ui: Control
 var dev_menu: Control
 var god_mode := false   # dev menu: damage_hero does nothing
+var fps_label: Label
+var hero_run_fps := HERO_RUN_FPS   # dev menu: Hero -> Run legs
 var quest_ui: Control
 var party_ui: Control
 var chat_ui: Control
@@ -772,6 +775,9 @@ func build_ui() -> void:
 		dev_button.pressed.connect(dev_menu.toggle)
 		layer.add_child(dev_button)
 		edges.hold(dev_button, Edges.TR)
+		fps_label = FpsLabel.new()
+		layer.add_child(fps_label)
+		edges.hold(fps_label, Edges.TR)
 	chat_ui = ChatUI.new()
 	layer.add_child(chat_ui)
 	layer.move_child(chat_ui, 0)   # under the buttons and panels
@@ -1942,7 +1948,7 @@ func update_hero(delta: float) -> void:
 			spin_from = ""
 	var fps := IDLE_FPS
 	if anim == "Run":
-		fps = HERO_RUN_FPS
+		fps = hero_run_fps
 	elif anim == "Attack":
 		fps = ATTACK_FPS
 	elif anim == "Death":

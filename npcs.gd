@@ -120,7 +120,7 @@ func update_npcs(delta: float) -> void:
 				fps = game.ATTACK_FPS * float(game.arms_of(n).get("swing", 1.0))
 				loop = false
 			elif a == "Run":
-				fps = game.RUN_FPS if n["kind"] == "turned" else game.HERO_RUN_FPS * float(n["speed"]) * game.STEP_TIME if n["kind"] == "mate" else THRALL_RUN_FPS
+				fps = game.RUN_FPS if n["kind"] == "turned" else game.hero_run_fps * float(n["speed"]) * game.STEP_TIME if n["kind"] == "mate" else THRALL_RUN_FPS
 			elif a == "Leap":      # T156: T155's 8 frames over the leap's time, once
 				fps = 8.0 / Crew.LEAP_TIME
 				loop = false

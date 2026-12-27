@@ -51,6 +51,21 @@ func _process(delta: float) -> bool:
 	check(g.inv.level == lv + 1 and g.max_hp() > hp, "Level +1 raises level and max HP")
 	d.level_change(-1)
 	check(g.inv.level == lv, "Level -1 returns")
+	var legs: Array = []
+	for i in 3:
+		d.cycle_legs()
+		legs.append(int(g.hero_run_fps))
+	check(legs == [22, 26, 30] and g.hero_run_fps == g.HERO_RUN_FPS, "Run legs goes round to the game's own (%s)" % [legs])
+	var f = g.fps_label
+	f.t = 0.0
+	f.frames = 0
+	f.longest = 0.0
+	for i in 45:
+		f.count(0.02)
+	f.count(5.0)       # a load: not counted
+	f.count(0.1)
+	check(f.text == "46 fps, low 10", "the frames a second, and the longest frame's (%s)" % f.text)
+	check(f.is_visible_in_tree() and g.edges.view(f).encloses(f.get_global_rect()), "they stand on the screen")
 	var gold: int = g.inv.gold
 	d.add_gold(1000)
 	check(g.inv.gold == gold + 1000, "Gold +1000")

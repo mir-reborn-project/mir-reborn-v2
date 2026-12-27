@@ -1,0 +1,9 @@
+| 2026-12-27 | Owner report: "it jumped back to itch, after pressing restore game the ui wasnt available and I was unable to select a tile"; "yes, fix the graphics loss and add crash notes" | DONE | over 40 | CI: not read yet (run 748) | Reproduced, and it was no crash: a frame squashed to no height (itch.io putting the game aside) made T196's "expand" picture endless; back at full size the world drew on with no UI and taps moved nobody, or the engine stopped on a sound's volume. The build just before T196 (78ae19d6^) comes through the same squash, T196's own does not. The page's script (export_presets.cfg) keeps the last real size; it also saves and loads again when the phone takes the graphics away or an error stops the engine. logbook.gd notes a run that was cut off: start screen once, Dev -> Notes. play.js does both to the published build on every push; the build before this fails it. How itch.io squashes its frame was not seen (its page is out of reach here): inferred from the owner's words and the match. |
+
+Lag (owner, the same day: "the game has run significantly slower feeling laggy from the same moment"), measured in software rendering, no phone: T196's wider picture (1600x720 where 1280x720 was) is the step.
+- Drawing, standing in the plaza at 2401x1081: 776 to 838 ms a frame before T196, 896 to 929 since. With "Picture: cooler" 449 to 463.
+- The game's own work a frame, walking: 10.2 and 11.6 ms before, 13.6 at T196, 11.9 and 15.0 now; between frames 37 to 39 ms before, 45 to 50 now.
+
+Parking lot:
+- The lag is the owner's call: "Picture: cooler" by itself when a phone falls under some 30 frames a second, or a middle size (900 high), or the wide picture's cost brought down (what is off the screen's sides).
+- In the app the phone's back swipe closes the game (Godot's quit_on_go_back is on by default; not tried on a phone).

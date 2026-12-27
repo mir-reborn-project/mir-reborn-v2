@@ -35,7 +35,7 @@ bronze edges.
 - Next: the Veteran through Meshy on its free plan (the owner, screenshots, one from above). If he is good, a month of Pro,
   then him walking and fighting in the game before any other model. Free downloads are untextured and need a credit to Meshy.
 
-## Loot and looks (owner, 2026-12-27): a proposal, nothing decided
+## Loot and looks (owner, 2026-12-27): the order is agreed, the loot is not
 
 The owner on T198's panel: "Lets get them ordered in a sheet and focus on coverage for a bit. Look into other mmos and how they structure look progression. I like the legend of mir loot system with a little poe
 twist." The sheet is `tools/mockups/gear_ladder.jpg` (`tools/gear_ladder.py`): every weapon in the order it is found, and the empty places. No full render until the owner says so.
@@ -80,7 +80,39 @@ twist." The sheet is `tools/mockups/gear_ladder.jpg` (`tools/gear_ladder.py`): e
 | Gold found | +10% | +20% |
 | One named ability's damage | +8% | +15% |
 
-**What it takes**
+**The owner's answer, the same day:** yes to the order. On loot: "I havent made up my mind". "The game should be playable but hard with a blue weapon." "Is there something to be said about not having colour coded weapons
+but sets that unlock a talent tree ability": 2 pieces a bonus, 3 slightly more, the full set a "quirky character defining buff". Sets came late in Mir, from bosses "way to hard for the hero to kill alone. Guild runs
+and generous friend". "An exercise in nostalgia with a modern twist"; "very carefully calibrated and thought through".
+
+**How hard the bosses are** (measured in the game, `tools/boss_try.gd`: the bot stands still, dodges nothing, drinks nothing; four fights each, three builds, one a class)
+
+| Gear | Old Ember, level 6 | Vael, level 12 |
+|---|---|---|
+| None at all | 8 to 15 s, 14 to 51% of health lost | 7 to 11 s, 10 to 36% |
+| White | 7 to 12 s, 11 to 40% | 6 to 9 s, 6 to 16% |
+| Blue | 6 to 11 s, 10 to 36% | 7 to 9 s, 5 to 16% |
+| Orange | 5 to 9 s, 4 to 11% | 5 to 8 s, 5 to 9% |
+
+- No hero with his abilities died, gear or none. With the Strike alone, only the Ashcaller with no gear did.
+- **So no loot system can matter yet:** the last boss falls to a naked hero in 11 seconds. Hard bosses come first, then loot is weighed against them. For blue gear to take a minute, Vael needs about eight times her health (a sum, not a test).
+- A target to calibrate to (proposed), at the boss's own level: white, nearly hopeless; blue, a minute or more, won by dodging and drinking, lost by standing still; orange or a set begun, comfortable.
+
+**Sets, a proposal**
+- *They are truly Mir's.* One set was five pieces (blade, helmet, necklace, ring, bracelet) for damage, speed and never breaking; another was four and let its leader call the whole group to him
+  ([sets](https://www.lomcn.net/wiki/index.php/Sets)). The second is the "quirky" kind.
+- *Where others went wrong.* Diablo II: pieces weak alone, outgrown before the set was whole; its makers conceded it was poorly done ([wiki](https://www.purediablo.com/d2wiki/Set)). Diablo III: bonuses so large they chose the build for you
+  ([Icy Veins](https://www.icy-veins.com/d4/news/diablo-4-devs-explain-how-sets-will-avoid-diablo-3s-biggest-mistake/)). So each piece is worth wearing alone, and the full set changes how you play far more than how hard you hit.
+- *Colour then says only where a thing came from*, as it does today: white everyday, blue a prize, orange a boss's own, and a fourth for a set. No random lines: a few fixed things can be weighed one by one, hundreds of rolls cannot.
+- *The talent tree is ready for it.* Every tree has a fork where taking one side locks the other (`data/talents.gd`). Two pieces: one more rank in a talent. Three: one more in another. The full set: **both sides of a fork**, which no hero can
+  have otherwise. Sellsword, Wide Arc and Deep Cut: one Cleave leaves the whole ring of foes bleeding. Ashcaller, Wildfire and Searing Mark: everything a Firebolt splashes burns. Saltbinder, Marsh Rot and Salt Shards: a charm bursts and the rot goes with it.
+- *It needs two more slots.* Three slots today can't hold 2, 3 and full. A helmet and a necklace make five; only the helmet is drawn on him.
+- *Nobody to raid with.* The game is played alone, so the guild run and the generous friend need stand-ins: the two bosses come back far stronger after their first death (same rooms, no new zone); fighters hired at the barracks for one run
+  (`crew.gd` already moves followers who fight); and someone in Saltmere who trades a spare set piece for one you lack.
+- One set a class, three in all. Start with one, and weigh it, before the others.
+
+**The six missing weapons, for the owner's picture maker**: the prompts are in `plan/cards/T198.md`.
+
+**What it takes** (if lines are chosen)
 - The lines need no art. The bag holds ids as text, so a line can ride in the id (`ashwood_sabre+dmg1`) and old saves still load; whatever reads `Items.ITEMS[id]` directly must go through `Inventory.info`.
 - Odric stops selling the fang, and `economy.gd` needs another level 7 ware.
 - Six more weapons: the five class pieces and the rare one. Two sets each, about 20 minutes to render.

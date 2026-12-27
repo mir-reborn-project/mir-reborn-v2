@@ -30,7 +30,7 @@ here, not to CLAUDE.md.
   the hero, his abilities, loot and salts, and the frame (`_process`). What works on that state is beside it, one object each,
   made in `main.gd` with `game` set in `_ready`, every function under the name it always had:
   - `game.world` (`world.gd`): the map → `world.md`.
-  - `game.mobs` (`monsters.gd`): monsters and bosses: `spawn_monster`, `update_monsters`, `start_tell`, `give_way`, `hurt_monster`, `kill_monster`, `remember_floor`.
+  - `game.mobs` (`monsters.gd`): monsters and bosses: `spawn_monster`, `update_monsters`, `start_tell`, `give_way`, `hurt_monster`, `kill_monster`, `remember_floor`. It holds `game` untyped on purpose: typed as `main.gd`, this one file made Godot keep 26 MB more of parsed script (`load_size.gd` watches it; `npcs.gd`, `painter.gd` and `world.gd` are typed and cost nothing).
   - `game.folk` (`npcs.gd`): townsfolk, sentries, animals, the crew's steps: `update_npcs` (its steps `talk`, `watch`, `stroll`, `crew_blow`, `sentry_shot`), `update_wild`, `update_thrall`, `npc_at(p, "shop")`.
   - `game.painter` (`painter.gd`): what is drawn over the map: `update_lights`, `update_prop_fade`, `see_past_boss`, `draw_fx`, `draw_overlay`. It decides nothing.
   - `minimap.gd`, `torch.gd`, and the people's table `data/npc_types.gd` (`NPC_TYPES`, also `game.NPC_TYPES`).

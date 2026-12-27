@@ -4,7 +4,6 @@ extends RefCounted
 # The monsters themselves stay on main (`game.monsters`, one Dictionary each: spawn_monster lists its keys); main calls
 # update_monsters every frame. Numbers of a kind are in data/monster_types.gd; the clips' speeds are main's *_FPS.
 
-const Main := preload("res://main.gd")
 const MonsterTypes := preload("res://data/monster_types.gd")
 const Inventory := preload("res://inventory.gd")
 
@@ -34,7 +33,7 @@ var tithe_acc := 0.0   # Blood Tithe's heal, carried between blows (T123)
 const DOT_COLOURS := {"rot": Color(0.5, 0.85, 0.35), "bleed": Color(0.85, 0.2, 0.2), "burn": Color(1.0, 0.5, 0.15),
 	"poison": Color(0.75, 0.9, 0.25), "scorch": Color(1.0, 0.42, 0.1)}   # T124: the stones' poison and scorch
 
-var game: Main
+var game      # main.gd, untyped on purpose: typed, this one file made Godot keep 26 MB more of parsed script (load_size.gd)
 
 
 func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := false, force_elite := false, elite_chance := -1.0) -> Dictionary:
@@ -101,7 +100,7 @@ func monster_tint(m: Dictionary) -> Color:
 func give_way(m: Dictionary, from: Vector2, k := 1.0, held := true) -> void:
 	if not held and m.get("flinch", false):
 		return      # the crew's small push does not cut short the flinch from a blow of the hero's
-	var d := game.grid_to_screen(m["draw"]) - game.grid_to_screen(from)
+	var d: Vector2 = game.grid_to_screen(m["draw"]) - game.grid_to_screen(from)
 	if d.length() < 1.0:
 		d = Vector2(1, 0)
 	push(m, d.normalized() * k * (0.45 if m["boss"] else 1.0))
@@ -184,7 +183,7 @@ func ahead(face: String) -> Vector2:
 
 # Whether he has `from` before him or beside him: a flinch throws him backwards, so struck from behind he only leans.
 func faces(m: Dictionary, from: Vector2) -> bool:
-	var d := game.grid_to_screen(from) - game.grid_to_screen(m["draw"])
+	var d: Vector2 = game.grid_to_screen(from) - game.grid_to_screen(m["draw"])
 	return d.length() < 1.0 or d.normalized().dot(ahead(m["face"]).normalized()) > -0.2
 
 
@@ -254,7 +253,7 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		game.drop_loot(m)
 		var base_xp := int(mt.get("xp", int(mt["hp"]) / 2))
 		var xp_gain := maxi(1, roundi(base_xp * Inventory.xp_factor(game.inv.level, int(mt["level"]))))
-		var gained := game.inv.add_xp(xp_gain * int(m["xp_mult"]))
+		var gained: int = game.inv.add_xp(xp_gain * int(m["xp_mult"]))
 		if gained > 0:
 			game.hero_hp = game.max_hp()
 			game.hero_mp = game.max_mp()
@@ -540,7 +539,7 @@ func tick_dots(m: Dictionary, delta: float) -> void:
 # foes within 2 tiles.
 func creep(m: Dictionary) -> void:
 	var cb: Dictionary = game.talents.Data.find("creeping_blight")
-	var near := game.monsters.filter(func(o): return o["alive"] and not is_same(o, m) and game.cheb(o["pos"] - m["pos"]) <= int(cb["range"]))
+	var near: Array = game.monsters.filter(func(o): return o["alive"] and not is_same(o, m) and game.cheb(o["pos"] - m["pos"]) <= int(cb["range"]))
 	near.sort_custom(func(a, b): return game.cheb(a["pos"] - m["pos"]) < game.cheb(b["pos"] - m["pos"]))
 	game.fx.creep(m, near.slice(0, int(cb["count"])))   # T126: the rot creeping on
 	for o: Dictionary in near.slice(0, int(cb["count"])):
@@ -608,7 +607,7 @@ func update_monsters(delta: float) -> void:
 		m["aim"] = game.crew.aim_for(m)    # the Captain's taunt, or a crew member in reach (crew.gd); else the hero
 		var at: Vector2i = game.player if m["aim"] == null else m["aim"]["pos"]
 		var d: Vector2i = at - pos
-		var dist := game.cheb(d)
+		var dist: int = game.cheb(d)
 		if m["tell_t"] > 0.0:
 			m["tell_t"] -= delta
 			if m["tell_t"] > 0.0:
@@ -642,15 +641,15 @@ func update_monsters(delta: float) -> void:
 				start_tell(m, d)
 		elif not m["biting"]:
 			if not m["engaged"] and not game.hero_dead and not homing and dist <= int(mt["aggro"]):
-				var p := game.path_to(pos, game.player)
+				var p: Array[Vector2i] = game.path_to(pos, game.player)
 				if p.size() >= 2 and p.size() - 1 <= int(mt["aggro"]) + 4:
 					m["engaged"] = true
 					game.sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			var goal: Vector2i = at if m["engaged"] else m["home"]
 			if m["move_t"] <= 0.0 and pos != goal:
-				var mv := float(mt["move"]) * (2.0 if float(m.get("slow_t", 0.0)) > 0.0 else 1.0) * game.stones.slow(m)   # the hands' slow; chill (T124)
+				var mv: float = float(mt["move"]) * (2.0 if float(m.get("slow_t", 0.0)) > 0.0 else 1.0) * game.stones.slow(m)   # the hands' slow; chill (T124)
 				m["move_t"] = mv
-				var path := game.path_to(pos, goal)
+				var path: Array[Vector2i] = game.path_to(pos, goal)
 				if path.size() >= 2 and game.tile_free(path[1]):
 					var s: Vector2i = path[1] - pos
 					m["face"] = game.dir_name(s)
@@ -746,7 +745,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	var spr: Sprite2D = m["spr"]
 	var a := "Idle"
 	var loop := true
-	var fps := game.IDLE_FPS
+	var fps: float = game.IDLE_FPS
 	var going := (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05
 	if not m["alive"]:
 		a = "Death"
@@ -787,7 +786,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	if a == "Attack" and m.has("bite"):
 		var meta = game.sprite_meta(set_id, clip, m["face"])
 		at = (bite_frame(m["bite"], at, meta[2] if meta != null else 16) + 0.001) / fps
-	var prog := game.show_frame(spr, set_id, clip, m["face"], at, fps, loop)
+	var prog: float = game.show_frame(spr, set_id, clip, m["face"], at, fps, loop)
 	if m.has("arms"):
 		game.show_arms(spr, m["arms"], m["tint"], clip, m["face"], at, fps, loop)
 	if a == "Appear" and prog >= 1.0:

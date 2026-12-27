@@ -45,3 +45,9 @@ the full-colour sheets keep "Import project"'s `.import` file with mode 2 set to
 import lossless (byte for byte the old two-pass result, 3,211 files, checked locally; ~35 s sooner). An import
 cache (`actions/cache`) was weighed and left out: the imports are ~1.7 min here, the cache would be ~950 MB, and
 branches only start warm from a cache saved on `main`, which skips most builds.
+
+## The browser build is played before it is published (owner, 2026-12-27)
+"Play the browser build" (`tools/tests/web/run.sh`, `tests.md`) comes between the tests and the two publishing steps, so a
+fault there keeps both the itch.io page and the APK as they were. It exports a second web build with the bot in it from
+the same project (the published one never holds the bot), and uses the runner's own Chrome with `playwright-core`. It adds
+about 4 minutes; the job's cap went from 20 to 30. Its table is on the run's summary page.

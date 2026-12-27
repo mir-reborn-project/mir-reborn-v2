@@ -14,6 +14,7 @@ paths:
   - "ui_theme.gd"
   - "ui_orb.gdshader"
   - "dev_menu.gd"
+  - "fps_label.gd"
   - "ui/**"
   - "tools/gen_ui.py"
   - "tools/render_icons.py"
@@ -55,6 +56,8 @@ here, not to CLAUDE.md.
   `build_ui`'s list (it is held in the middle there) and stands in the middle of the sheet. The boss's bar is at the foot, between the salts and the rings: the
   one place free at every shape. `tools/tests/screen_fit.gd` holds all this.
 
+- `fps_label.gd` (owner, 2026-12-27): "58 fps, low 31" between the Dev button and the minimap, in builds with the dev menu only: the last second's average, and the pace its longest
+  frame alone would make. By the clock, not `delta`; 60 is the most (`run/max_fps`).
 - T182: a panel calls `main.close_panels()` as it opens (add a new panel to it). `folk.beckons(n)` says whether a figure has
   the greeting clip. A portal with `"over": Rect2i` also takes a tap on that structure's picture (the lighthouse's stair).
 - **How many pixels** (2026-12-26, the owner's phone ran hot): `run/max_fps` is 60, and `main.set_picture` draws the game at the screen's own resolution or, with

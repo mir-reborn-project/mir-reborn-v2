@@ -10,6 +10,7 @@ const MonsterTypes := preload("res://data/monster_types.gd")
 const Sounds := preload("res://data/sounds.gd")
 const Builds := preload("res://data/builds.gd")   # T125
 const BTN_H := 64
+const RUN_LEGS := [22, 26, 30]   # pictures a second of his run (owner, 2026-12-27: 22 was "a little uncanny")
 
 var g                       # main.gd
 var tab := "go"
@@ -24,6 +25,7 @@ var time_note: Label
 var elite_button: Button
 var palette_button: Button
 var picture_button: Button
+var legs_button: Button
 var god_button: Button
 var outside_button: Button   # T128
 var blur_button: Button      # T183
@@ -281,6 +283,8 @@ func _build_hero() -> void:
 		g.inv.save()
 		g.set_picture()
 		picture_button.text = picture_text())
+	legs_button = _cell(grid, "", cycle_legs)
+	legs_button.text = legs_text()
 	var bar_cell := {"i": 0}   # T130: the turned dead's bar and name colour
 	bar_cell["b"] = _cell(grid, "Turned bar: sea-green", func() -> void:
 		var cols := [["sea-green", g.NpcTypes.TURNED_BAR], ["bone", Color(0.82, 0.8, 0.68)], ["violet", Color(0.68, 0.55, 0.85)], ["sickly yellow", Color(0.8, 0.82, 0.35)]]
@@ -304,6 +308,16 @@ func load_build(id: String) -> void:
 func picture_text() -> String:
 	var now := "cooler" if g.inv.light_picture else "sharp"
 	return "Picture: %s" % now if g.inv.picture_by_hand else "Picture: auto (%s)" % now
+
+
+# How fast his legs go as he runs, to choose by eye; his pace over the ground stays. Not saved.
+func cycle_legs() -> void:
+	g.hero_run_fps = float(RUN_LEGS[(RUN_LEGS.find(int(g.hero_run_fps)) + 1) % RUN_LEGS.size()])
+	legs_button.text = legs_text()
+
+
+func legs_text() -> String:
+	return "Run legs: %d" % int(g.hero_run_fps)
 
 
 func cycle_palette() -> void:

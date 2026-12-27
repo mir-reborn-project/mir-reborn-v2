@@ -138,7 +138,7 @@ that measures and an agent that looks; whether a blow *feels* heavy in the hand 
 
 **Movement**
 - FIXED 2026-12-25: the drowned's hand floated off its sleeve in half his run, 58% of his attack, 68% of his death (`loose`): he had no forearms (`characters.md`). All his clips are drawn anew.
-- The hero's feet slip back at 143% of the ground (`main.md`'s pace note), the skeleton's at 224%; the brine crawler glides, no leg seen to move.
+- The hero's feet slip back at 195% of the ground (143% until 2026-12-27, when his legs went from 22 pictures a second to 30: `main.md`'s pace note), the skeleton's at 224%; the brine crawler glides, no leg seen to move.
 - The hare's, the hind's and the stag's loops jump where they close. Every stand plays at 12 pictures a second. Nobody has a start or a stop.
 - The skeleton's attack throws its shield about; its sword hardly swings.
 

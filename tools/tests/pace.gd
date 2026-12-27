@@ -58,6 +58,22 @@ func sweep(from: String, to: String, clip: String) -> Array:
 	return out
 
 
+# A frame seldom ends on a tile: what is left of it goes into the next step, or he hitches at every tile (2026-12-27).
+func no_hitch() -> void:
+	g.player = FROM
+	g.draw_grid = Vector2(FROM)
+	g.start_step(Vector2i(1, 0))
+	g.step_tw.custom_step(g.STEP_TIME + 0.02)
+	check(not g.moving and absf(g.step_over - 0.02) < 0.001, "0.02 s of the frame are left at his tile (%.3f)" % g.step_over)
+	g.start_step(Vector2i(1, 0))
+	var gone: float = g.draw_grid.distance_to(Vector2(FROM))
+	check(absf(gone - 1.0 - 0.02 / g.STEP_TIME) < 0.01, "and the next step starts with them (%.2f tiles on)" % gone)
+	g.step_tw.custom_step(5.0)
+	check(g.step_over <= g.STEP_TIME * 0.5, "a frozen frame leaves him no more than half a step (%.2f s)" % g.step_over)
+	g.stop_step()
+	check(g.step_over == 0.0, "stopped, nothing is left over")
+
+
 func turns() -> void:
 	check(sweep("090", "270", "Run") == ["135", "180", "225", "270", 6], "an about-turn by the viewer's side in 6 frames: %s" % [sweep("090", "270", "Run")])
 	check(sweep("000", "270", "Run") == ["315", "270", 2], "a quarter turn the short way round: %s" % [sweep("000", "270", "Run")])
@@ -98,6 +114,7 @@ func _process(delta: float) -> bool:
 		var gone: float = g.draw_grid.distance_to(Vector2(FROM))
 		check(absf(gone - 0.5) < 0.01, "half a step's time takes him half a tile's edge, stepping %s (%.2f)" % [way, gone])
 	g.stop_step()
+	no_hitch()
 
 	var cub: Dictionary = g.spawn_monster("cub", FROM, true)
 	cub["engaged"] = true

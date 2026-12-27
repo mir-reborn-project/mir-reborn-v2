@@ -89,6 +89,7 @@ func _run() -> void:
 	keeping()
 	await ending()
 	await shut_in()
+	in_file()
 	await fighting()
 	await falling()
 	old_save()
@@ -252,6 +253,40 @@ func shut_in() -> void:
 	check(g.player == at + way * 3, "a hero shut in by one of them gets through (%s to %s, at %s)" % [at, at + way * 3, g.player])
 	for t: Vector2i in shut:
 		g.astar.set_point_solid(t, false)
+
+
+# One right behind the others in a passage two wide: he waits for them, and does not run off the other way (2026-12-27).
+func in_file() -> void:
+	g.inv.level = 12
+	g.load_map("saltmere", "S")
+	g.party.ask("hollow")
+	g.load_map("hollow_2", "u")
+	quiet()
+	stand(Vector2i(97, 11))
+	var m := mates()
+	for i in 3:
+		m[i]["pos"] = [Vector2i(105, 10), Vector2i(105, 11), Vector2i(106, 11)][i]
+		m[i]["draw"] = Vector2(m[i]["pos"])
+	var long: int = g.crew.path_round(m[2]["pos"], g.player).size()
+	var short: int = g.astar.get_id_path(m[2]["pos"], g.player).size()
+	check(long > short + g.party.ROUND and long <= g.party.PATH_MAX, "the place still has a long way round (%d steps for %d)" % [long, short])
+	var waits := 0
+	var went: Array = []
+	while went.is_empty() and waits < 50:
+		went = g.party.way(m[2], g.player, g.party.KEEP)
+		waits += int(went.is_empty())
+	check(waits == g.party.WAITS and went[0] == Vector2i(107, 11), "he waits for those before him, but not for ever (%d looks, then %s)" % [waits, went])
+	g.party.way(m[2], g.player, g.party.KEEP)
+	m[1]["pos"] = Vector2i(104, 11)
+	went = g.party.way(m[2], g.player, g.party.KEEP)
+	check(not went.is_empty() and went[0] == Vector2i(105, 11), "and follows as one moves on (%s)" % [went])
+	m[1]["pos"] = Vector2i(105, 11)
+	m[0]["pos"] = Vector2i(98, 11)
+	went = g.party.way(m[2], g.player, g.party.KEEP)
+	check(not went.is_empty() and (went[0] as Vector2i).x <= 106, "past one alone he steps aside at once (%s)" % [went])
+	g.inv.level = 6
+	g.load_map("saltmere", "S")
+	g.party.ask("warrens")
 
 
 func fighting() -> void:

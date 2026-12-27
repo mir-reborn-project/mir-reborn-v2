@@ -80,7 +80,7 @@ def fist(R, kinds, raw, dirs, g):
 
 TITLE = "New weapons, and two swords turned"
 PAIRS = [("sabre_now", "sabre2", "Ashwood Sabre"), ("fang_now", "fang2", "Den Mother's Fang")]
-NEW = [("hatchet", "Wrecker's Hatchet", "from Odric and the Warrens' chests"), ("cutlass", "Tidewarden's Cutlass", "from the Hollow Deep"),
+NEW = [("hatchet", "Wrecker's Hatchet", "everyday: Odric, ordinary monsters"), ("cutlass", "Tidewarden's Cutlass", "from the Hollow Deep"),
        ("bell", "The Hollow Bell", "from Vael, the last boss")]
 FRONT, BEHIND = 135, 45
 W, PAD, PAPER, FLOOR = 1400, 20, (104, 104, 107), (40, 42, 42)

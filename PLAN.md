@@ -270,7 +270,7 @@ Shared rules: [`group_feel.md`](plan/cards/group_feel.md)
 - [ ] **T199** The recoil's last faults
 - [ ] **T198** New weapons, and the swords the right way round
 
-### The party (owner, 2026-12-27; side cards, in turn; T205 beside any of them)
+### The party (owner, 2026-12-27; side cards, in turn)
 
 Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
@@ -278,6 +278,9 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 - [ ] **T204** Death, and the run back
 - [ ] **T202** The party knows its trade
 - [ ] **T203** Dungeons made for four
+
+### The salt chapel (owner, 2026-12-27; a side card on its own: it waits for nothing)
+
 - [ ] **T205** The salt chapel on the tide line
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 

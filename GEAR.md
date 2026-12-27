@@ -35,6 +35,58 @@ bronze edges.
 - Next: the Veteran through Meshy on its free plan (the owner, screenshots, one from above). If he is good, a month of Pro,
   then him walking and fighting in the game before any other model. Free downloads are untextured and need a credit to Meshy.
 
+## Loot and looks (owner, 2026-12-27): a proposal, nothing decided
+
+The owner on T198's panel: "Lets get them ordered in a sheet and focus on coverage for a bit. Look into other mmos and how they structure look progression. I like the legend of mir loot system with a little poe
+twist." The sheet is `tools/mockups/gear_ladder.jpg` (`tools/gear_ladder.py`): every weapon in the order it is found, and the empty places. No full render until the owner says so.
+
+**What our own data says**
+- Nothing better drops after Old Ember in any slot. Levels 7 to 15 are 94% of all the experience in the game (`XP_TABLE`), and the Hollow Deep's chests and elites give the Warrens' gear again.
+- Odric sells the Den Mother's Fang from level 7 for 400 gold, so the first boss's prize can be bought. He also sells the sabre (level 3, 60 gold) before the hatchet would come (level 5): the sheet has them 3 and 5.
+- Two of the three classes have no weapon of their own: an Ashcaller casts with a sword. A weapon's damage counts in spells too (`hero_roll`).
+- Damage alone fades as a reward, since each level adds 1. Average hit: the rusty blade is +25% on bare hands at level 1; the cutlass +4% on the fang at level 9; the bell +14% on the fang at level 12.
+
+**What other games do** (from search results; the pages are closed to this session, and most Mir sources are private servers' forums and wikis)
+
+| Game | How looks climb | How loot works |
+|---|---|---|
+| Legend of Mir 2 | A new armour look about every 11 levels: 1, 11, 22, 33, then one for each class at 50 ([armours](https://www.lomcn.net/wiki/index.php/Armours)). Weapons come faster: 1, 5, 13, 20, 40 ([weapons](https://www.lomcn.net/wiki/index.php/Weapons)) | Fixed, named things; any may drop with stats added ([one server](https://www.lomcn.net/forum/threads/legend-of-mir-ii-the-last-chapter.112139/)). The best are so rare that people talk about them |
+| Path of Exile | A unique has art of its own; the rest look like their base ([rarity](https://pathofexile.fandom.com/wiki/Rarity)) | Magic: 2 lines at most; rare: up to 6; a unique's lines are fixed, and deeper places roll better ones |
+| Diablo II | Some uniques have their own art, others are the plain thing in another colour ([items](https://diablo2.diablowiki.net/Item)) | As Path of Exile, which grew from it ○ |
+| World of Warcraft | Gear themed from the place it comes from ([Classic](https://classic.wowhead.com/news=311835)) | Fixed things from known bosses ○ |
+| MU Online | The same thing changes as it is improved: a tint at +3 and +5, a glow at +7, a stronger one at +9 ([guide](https://muonline.webzen.com/en/gameinfo/guide/detail/32)) | |
+
+**The look: the further from town, the stranger.** The base decides the look; its lines never change it.
+1. *Everyday* (Odric, ordinary monsters): tools of iron, wood and bronze. Rusty, bronze, hatchet.
+2. *Prize* (chests, elites): made by someone who is gone. Sabre, cutlass, and each class's own.
+3. *Boss's own*: made from the boss, seen nowhere else. Fang, bell.
+4. *One very rare find*. The only thing in v0.1 that might carry a light ("Light is earned").
+
+**The loot: Mir's bones, a little Path of Exile**
+- Mir's: few things, each with a name you learn, known places to find them, long odds on the best. No piles of junk to sort.
+- The twist: a found weapon, armour or ring may carry **one or two extra lines**, never more, and the deeper dungeon rolls the better grade. Odric's goods are always plain, so finding beats buying.
+- The name's colour says it at a glance: white plain, blue one line, yellow two, orange a boss's own.
+- A boss's own thing always has the same line, one that changes how you play. The fang heals you as you strike (it does today). The bell might toll on every fifth strike and stagger what stands near.
+- First numbers, to be weighed in `tools/balance.py` before any data: ordinary monsters' finds 15% one line, 3% two; elites and chests always one, 20% two.
+
+| Line | Warrens | Hollow Deep |
+|---|---|---|
+| Damage | +1 | +2 |
+| Health | +5 to 10 | +12 to 20 |
+| Healing a second | +0.3 | +0.8 |
+| Critical chance | +2% | +4% |
+| Mana for each kill | +1 | +2 |
+| Leech (inside `SKILLS.md`'s cap) | 1% | 2% |
+| Gold found | +10% | +20% |
+| One named ability's damage | +8% | +15% |
+
+**What it takes**
+- The lines need no art. The bag holds ids as text, so a line can ride in the id (`ashwood_sabre+dmg1`) and old saves still load; whatever reads `Items.ITEMS[id]` directly must go through `Inventory.info`.
+- Odric stops selling the fang, and `economy.gd` needs another level 7 ware.
+- Six more weapons: the five class pieces and the rare one. Two sets each, about 20 minutes to render.
+- Then armour and a ring for the Hollow Deep: its armour follows the ladder of looks above.
+- Later, if wanted: a smith who eats spare finds to improve a weapon, and may fail (Mir's refining).
+
 ## The sheets
 
 Each is a ladder of five, minimal to extreme, with everything else held still. The small figures under each are at the

@@ -3,6 +3,7 @@ extends RefCounted
 # progress counters. Saved to user://quests.json.
 
 const Data := preload("res://data/quests.gd")
+const SaveFile := preload("res://savefile.gd")
 const SAVE_PATH := "user://quests.json"
 
 var have := Callable()   # T129c: how many of an item the hero carries ("bring" quests count the bag)
@@ -130,9 +131,7 @@ func to_dict() -> Dictionary:
 
 
 func save() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(to_dict()))
+	SaveFile.write(SAVE_PATH, to_dict())
 
 
 # Loads a save dictionary: {"chains": {...}} or the old single-chain format (-> "hale").
@@ -156,8 +155,6 @@ func load_dict(d: Dictionary) -> void:
 
 
 func load_save() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if d is Dictionary:
+	var d := SaveFile.read(SAVE_PATH)
+	if not d.is_empty():
 		load_dict(d)

@@ -1,6 +1,6 @@
 extends Control
 # T100c: the boat out to the island. A boatman stands at each end of the crossing (a map's "boatmen": the quay's
-# steps and the island's jetty; `main.gd` NPC_TYPES "boatman"). Tapped, the hero walks to him and this small window
+# steps and the island's jetty; `data/npc_types.gd` "boatman"). Tapped, the hero walks to him and this small window
 # offers the trip; "Row out" fades the screen, stands the hero beside the boatman at the other end and fades back:
 # Mir's way, no voyage on screen. Built in code like quest_ui.gd.
 

@@ -73,7 +73,7 @@ func _process(delta: float) -> bool:
 			return true
 		for m: Dictionary in g.monsters:
 			if m["alive"]:
-				g.kill_monster(m, false)
+				g.mobs.kill_monster(m, false)
 		g.ground_items.clear()
 		var step: Vector2i = WAYS[ways[0]]
 		start = clear_run(Vector2i(20, 14) if place == "warrens" else Vector2i(30, 57) + TOWN, step)

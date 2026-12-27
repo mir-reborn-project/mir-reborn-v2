@@ -15,7 +15,7 @@ const Classes := preload("res://data/classes.gd")
 const GOLD := Color(0.95, 0.78, 0.45)
 const CREAM := Color(0.9, 0.87, 0.8)
 const DIMMED := Color(0.5, 0.5, 0.52)
-const SAVE_FILES := ["user://save.json", "user://talents.json", "user://quests.json", "user://skills.json"]
+const SaveFile := preload("res://savefile.gd")
 
 const Edges := preload("res://edges.gd")
 var g                       # main.gd: its sprite sheets draw the class figures
@@ -302,7 +302,7 @@ func close_confirm() -> void:
 
 
 func erase_and_restart() -> void:
-	for f: String in SAVE_FILES:
+	for f: String in SaveFile.FILES:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(f)
 	finished = true

@@ -194,7 +194,7 @@ func l_house_checks() -> bool:
 				g.player = t
 				g.draw_grid = Vector2(t)
 				g.hero.position = g.grid_to_screen(Vector2(t)) + Vector2(0, 4.0)      # main.gd's GROUND_DROP
-				g.update_prop_fade()
+				g.painter.update_prop_fade()
 				for spr: Sprite2D in house["slices"]:
 					var over: bool = absf(spr.position.x - g.hero.position.x) < 8.0 + 24.0
 					if g.faded.has(spr) or (over and spr.position.y >= g.hero.position.y):
@@ -278,7 +278,7 @@ func door_lamp_checks() -> bool:
 	var found := {}
 	for tm: float in [0.0, 0.5]:
 		g.daynight.time = tm
-		g.update_lights()
+		g.painter.update_lights()
 		var xf: Transform2D = g.get_viewport().get_canvas_transform()
 		var want: Vector2 = xf * (chandler + Vector2(0, 40))
 		var hit := false

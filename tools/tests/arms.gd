@@ -78,7 +78,7 @@ func _process(delta: float) -> bool:
 				if arm.has("clip") and mt.has("elite_set"):
 					check(g.get_tex(mt["elite_set"], arm["clip"], "135") != null, "%s: its elite's body has the %s clip" % [id, arm["clip"]])
 		check(users == 2, "two kinds of Bones carry arms (%d)" % users)
-		var plain: float = 16.0 / g.ATTACK_FPS + g.SENTRY_COOLDOWN
+		var plain: float = 16.0 / g.ATTACK_FPS + g.folk.SENTRY_COOLDOWN
 		for a: String in g.crew.SAILOR_ARMS:
 			var arm: Dictionary = Types.ARMS[a]
 			var beat: float = 16.0 / g.ATTACK_FPS / float(arm["swing"]) + g.crew.rest({"arms": a})

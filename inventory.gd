@@ -5,6 +5,7 @@ signal changed
 
 const Items := preload("res://data/items.gd")
 const Monsters := preload("res://data/monster_types.gd")
+const SaveFile := preload("res://savefile.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
 const BELT_MAX := 20    # T69: the belt holds 20 of each
@@ -339,21 +340,16 @@ func _changed() -> void:
 
 
 func save() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f == null:
-		return
 	if where.is_valid():
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	f.store_string(JSON.stringify({"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "boss_kills": boss_kills, "bag": bag, "counts": counts, "equipped": equipped}))
+	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "boss_kills": boss_kills, "bag": bag, "counts": counts, "equipped": equipped})
 
 
 func load_save() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not data is Dictionary:
+	var data := SaveFile.read(SAVE_PATH)
+	if data.is_empty():
 		return
 	hero_class = str(data.get("hero_class", ""))
 	var bk = data.get("boss_kills", {})

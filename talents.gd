@@ -4,6 +4,7 @@ extends RefCounted
 
 const Data := preload("res://data/talents.gd")
 const SkillData := preload("res://data/skills.gd")   # T121: the abilities are learned (skills.gd)
+const SaveFile := preload("res://savefile.gd")
 const SAVE_PATH := "user://talents.json"
 
 signal changed
@@ -115,18 +116,14 @@ func _changed() -> void:
 
 
 func save() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"ranks": ranks}))
+	SaveFile.write(SAVE_PATH, {"ranks": ranks})
 
 
 # Loads ranks; if more points are spent than the level allows, resets. A save from before T121 (it holds an
 # ability, bought with a point then) refunds every point: returns true, and main.gd learns the lessons free.
 func load_save(level: int) -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return false
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not d is Dictionary or not d.get("ranks") is Dictionary:
+	var d := SaveFile.read(SAVE_PATH)
+	if not d.get("ranks") is Dictionary:
 		return false
 	ranks.clear()
 	for id in d["ranks"]:

@@ -70,7 +70,7 @@ here, not to CLAUDE.md.
   `talents.json` holding an ability refunds every point and learns every lesson the level allows, free (`load_save`
   returns true; `main._ready` shows a banner). The trainers are `NPC_TYPES` `trainer_<class>` (`"train"`), recoloured
   sets: Brennick (`0`) in the smithy's open front, Wenna (`9`) by Chandler's door, Elowen (`;`) by Saltcooper's
-  (`tools/town.py` `PEOPLE`); a tap (`train_npc_at`, `train_with`, `open_trainer`) walks the hero over and opens
+  (`tools/town.py` `PEOPLE`); a tap (`folk.npc_at(p, "train")`, `train_with`, `open_trainer`) walks the hero over and opens
   `train_ui.gd` (built like `shop_ui.gd`). The passives' hooks in `main.gd`: Heavy Hand `hero_hit_monster`
   (`abilities.strikes`), Hold the Line and Ashen Hide `damage_hero` (`abilities.ashen_t`), Spoils of War and Tithe of
   the Dead `kill_monster` (`m["dot_kill"]` from `tick_rot`), Flame Script and Far Burning `use_ability`/`hero_roll`
@@ -104,7 +104,7 @@ here, not to CLAUDE.md.
   Icons: `tools/render_items.py --stones` (`STONES`, `GRADES`: a grade is size and finish in one fixed frame).
 
 - T130 Press Gang (`SKILLS.md` section 5: row 4 of Binding is a fork with Grasping Deep): a kill by a crew member's blow
-  (`main.update_npcs`; not by stones or dots) calls `crew.on_kill`; 0.8 s later `crew._rise` makes an NPC `turned` in the
+  (`folk.update_npcs`; not by stones or dots) calls `crew.on_kill`; 0.8 s later `crew._rise` makes an NPC `turned` in the
   monster's set, scale and arms, drained by `turned.gdshader` (`spr` meta `rest_mat`, which `fx.rise` restores). Numbers in
   `data/talents.gd` `press_gang`; its bar and name are `main.turned_bar` (Dev menu → Hero). The turned don't follow through
   stairs. Test: `classes.gd` `_t130` (floor 2's gauntlet: 8 of 8 in 18 s).

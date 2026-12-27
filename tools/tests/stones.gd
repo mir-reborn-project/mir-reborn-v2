@@ -61,7 +61,7 @@ func set_in(slot: String, i: int, id: String) -> String:
 func clear_all() -> void:
 	for m: Dictionary in made:
 		if m["alive"]:
-			g.kill_monster(m, false)
+			g.mobs.kill_monster(m, false)
 	made.clear()
 
 
@@ -222,7 +222,7 @@ func _riders() -> void:
 	check(st.doses(a) == 5, "at most 5 doses (%d)" % st.doses(a))
 	var hp0: int = a["hp"]
 	for k in 60:
-		g.tick_dots(a, 1.0 / 60.0)
+		g.mobs.tick_dots(a, 1.0 / 60.0)
 	check(hp0 - int(a["hp"]) > 0, "the poison bites as it ticks (%d)" % (hp0 - int(a["hp"])))
 	var b := foe("fox", Vector2i(2, 2))
 	ride("toadstone_rough", b, 100, 2.0)
@@ -239,7 +239,7 @@ func _riders() -> void:
 	var h1: int = n1["hp"]
 	var h2: int = n2["hp"]
 	c["hp"] = 1
-	g.hurt_monster(c, 5, false)
+	g.mobs.hurt_monster(c, 5, false)
 	check(not c["alive"] and near(h1 - int(n1["hp"]), 30.0) and near(h2 - int(n2["hp"]), 30.0),
 		"a scorched foe bursts on the two beside it (%d, %d)" % [h1 - int(n1["hp"]), h2 - int(n2["hp"])])
 	var cub := foe("cub", Vector2i(-2, -2))
@@ -395,7 +395,7 @@ func _shot() -> void:
 	g.skills.settings["strike"] = ["toadstone_polished"]
 	g.stones.on_hit("strike", m, 40)
 	g.skills.settings["strike"] = ["rime_pearl_polished"]
-	check(float(m.get("frozen_t", 0.0)) > 0.0 and g.has_dot(m, "poison"), "the fox for the picture is frozen and poisoned")
+	check(float(m.get("frozen_t", 0.0)) > 0.0 and g.mobs.has_dot(m, "poison"), "the fox for the picture is frozen and poisoned")
 	m["frozen_t"] = 60.0
 	m["stun_t"] = 60.0
 	m["chill_t"] = 60.0
@@ -415,7 +415,7 @@ func _creep() -> void:
 	for i in 5:
 		g.stones.poison(full, 10.0)
 	g.stones.poison(dying, 10.0)
-	g.creep(dying)
+	g.mobs.creep(dying)
 	check(g.stones.doses(bones) == 0, "Creeping Blight: Restless Bones takes no poison (%d doses)" % g.stones.doses(bones))
 	check(g.stones.doses(full) == 5, "and a foe stays at five doses (%d)" % g.stones.doses(full))
 	clear_all()

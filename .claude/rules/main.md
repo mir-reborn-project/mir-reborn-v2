@@ -1,6 +1,11 @@
 ---
 paths:
   - "main.gd"
+  - "monsters.gd"
+  - "npcs.gd"
+  - "painter.gd"
+  - "savefile.gd"
+  - "data/npc_types.gd"
   - "sound.gd"
   - "inventory.gd"
   - "quests.gd"
@@ -21,7 +26,24 @@ here, not to CLAUDE.md.
 
 ## From CLAUDE.md's "Code map"
 
-- `main.gd` — everything at runtime: map loading, ground chunks, blocks,
+- **The parts of the game (2026-12-26).** `main.gd` holds the game's state (`monsters`, `npcs`, `player`, `ground_items`...),
+  the hero, his abilities, loot and salts, and the frame (`_process`). What works on that state is beside it, one object each,
+  made in `main.gd` with `game` set in `_ready`, every function under the name it always had:
+  - `game.world` (`world.gd`): the map → `world.md`.
+  - `game.mobs` (`monsters.gd`): monsters and bosses: `spawn_monster`, `update_monsters`, `start_tell`, `give_way`, `hurt_monster`, `kill_monster`, `remember_floor`.
+  - `game.folk` (`npcs.gd`): townsfolk, sentries, animals, the crew's steps: `update_npcs` (its steps `talk`, `watch`, `stroll`, `crew_blow`, `sentry_shot`), `update_wild`, `update_thrall`, `npc_at(p, "shop")`.
+  - `game.painter` (`painter.gd`): what is drawn over the map: `update_lights`, `update_prop_fade`, `see_past_boss`, `draw_fx`, `draw_overlay`. It decides nothing.
+  - `minimap.gd`, `torch.gd`, and the people's table `data/npc_types.gd` (`NPC_TYPES`, also `game.NPC_TYPES`).
+  A new function goes where its subject is, not into `main.gd`; a number only one part uses stands in that part (clip speeds, `*_FPS`,
+  stay in `main.gd`: `tools/motion_check.py` reads them there). `spawn_monster`, `spawn_npc`, `spawn_group`, `spawn_wildlife`,
+  `recall_monster`, `remember_floor` and `floor_clock` can also be called on `main` itself (`world.gd` and the tests do).
+  After moving a name run `names.gd`: Godot does not notice a missing one until its line runs.
+- Who he is sent to: a tap sets one of `trade_with`, `train_with`, `ferry_with`, `quest_with` (or `chat_with`); `_hero_action` walks him
+  there and `call_on` does what they are for. `let_go()` clears all five: a tap, a halt and a map change call it.
+- Saves: `savefile.gd` writes and reads all four `user://*.json`; a save is written beside the old one and takes its place when whole
+  (`saves.gd`). A new file goes through it and into its `FILES` (New hero erases those).
+
+- `main.gd` as it was before the split: map loading, ground chunks, blocks,
   props, buildings, NPCs, monsters + boss, hero, loot, lighting, UI glue.
   Key functions: `load_map`, `build_chunks`/`build_splat`/`ground_row`
   (ground as one mesh per 16×16 chunk, blended by `ground.gdshader`), `build_water` (one mesh + `water.gdshader`),
@@ -31,7 +53,7 @@ here, not to CLAUDE.md.
   wander, the merchant greets), `update_lights` (post shader), `update_prop_fade`
   (building columns and tall props covering the hero get `see_through.gdshader`:
   a soft round window centred on the hero; only those sprites, so batching holds).
-  Trading: `NPC_TYPES` entries with `"shop": true` are clickable (`shop_npc_at`);
+  Trading: `NPC_TYPES` entries with `"shop": true` are clickable (`folk.npc_at(p, "shop")`);
   the click sets `trade_with`, `decide_hero_action` walks the hero next to them
   and calls `open_shop`; `update_ui` closes the panel beyond `TRADE_LEAVE` tiles.
 

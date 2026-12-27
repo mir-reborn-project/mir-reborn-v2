@@ -83,7 +83,7 @@ func _process(delta: float) -> bool:
 		return false
 	g.set_process(false)
 	for n: Dictionary in g.npcs.duplicate():
-		g.remove_npc(n)
+		g.folk.remove_npc(n)
 	for m: Dictionary in g.monsters:
 		m["alive"] = false
 
@@ -102,7 +102,7 @@ func _process(delta: float) -> bool:
 	var cub: Dictionary = g.spawn_monster("cub", FROM, true)
 	cub["engaged"] = true
 	cub["home"] = FROM
-	var c := kmh(cub, func(dt: float): g.update_monsters(dt))
+	var c := kmh(cub, func(dt: float): g.mobs.update_monsters(dt))
 	check(absf(c[0] / c[1] - 1.0) < 0.12, "a monster keeps one speed, straight and across (%.1f, %.1f km/h)" % c)
 	cub["alive"] = false
 	g.crew.spawn("captain", FROM, 60.0, 100.0, 1.0, false)
@@ -110,7 +110,7 @@ func _process(delta: float) -> bool:
 	cap["shot_t"] = 99.0
 	cap.erase("leap_t")
 	var walk := func(dt: float):
-		g.update_thrall(cap, dt)
+		g.folk.update_thrall(cap, dt)
 		cap["draw"] = (cap["draw"] as Vector2).move_toward(Vector2(cap["pos"]), dt * float(cap["speed"]))
 	var k := kmh(cap, walk)
 	check(k[0] > 5.0 and k[0] < straight and k[1] < straight, "the Captain trails him, straight and across (%.1f, %.1f km/h)" % k)

@@ -39,8 +39,8 @@ func check_rowboat() -> void:
 	check(dry.is_empty(), "the rowboat's length is over open water, no jetty or land under it (%s)" % [dry])
 func tap(n) -> void:
 	var p: Vector2 = g.grid_to_screen(n["draw"]) + Vector2(0, -45)
-	check(is_same(g.ferry_npc_at(p), n), "tapping %s's figure picks him" % n["name"])
-	g.ferry_with = g.ferry_npc_at(p)      # (what the click handler does; the headless mouse has no position)
+	check(is_same(g.folk.npc_at(p, "ferry"), n), "tapping %s's figure picks him" % n["name"])
+	g.ferry_with = g.folk.npc_at(p, "ferry")      # (what the click handler does; the headless mouse has no position)
 	g.target = n["pos"]
 func _process(delta: float) -> bool:
 	t += delta

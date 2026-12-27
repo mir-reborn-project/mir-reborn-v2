@@ -425,7 +425,7 @@ func _test_tell(g) -> void:
 		var away: Vector2i = _tell_spot(g, spot, 3)
 		m["biting"] = false
 		m["atk_t"] = 0.0
-		g.update_monsters(0.05)
+		g.mobs.update_monsters(0.05)
 		began = m["tell_t"] > 0.0
 		if run == 1 and away != spot:
 			g.player = away
@@ -435,7 +435,7 @@ func _test_tell(g) -> void:
 			if m["tell_t"] > 0.06 and g.hero_hp != hp0:
 				clean = false
 			var glow: Color = m["spr"].modulate
-			g.update_monsters(0.05)
+			g.mobs.update_monsters(0.05)
 			if m["tell_t"] > 0.0:
 				clean = clean and m["spr"].modulate.r > glow.r and m["spr"].scale.x > tell_scale
 			else:
@@ -460,7 +460,7 @@ func _test_elite(g) -> bool:
 	var xp0: int = g.inv.xp
 	var lv0: int = g.inv.level
 	var items0: int = g.ground_items.size()
-	g.hurt_monster(m, 100000, false)
+	g.mobs.hurt_monster(m, 100000, false)
 	var gained: int = (g.inv.xp - xp0) if g.inv.level == lv0 else -1
 	var want: int = maxi(1, roundi(int(fox["hp"]) / 2 * g.inv.xp_factor(lv0, int(fox["level"])))) * int(E["xp"])
 	var loot: bool = g.ground_items.size() > items0

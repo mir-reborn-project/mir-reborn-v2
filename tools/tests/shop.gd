@@ -45,8 +45,8 @@ func _process(delta: float) -> bool:
 			ev.button_index = MOUSE_BUTTON_LEFT
 			ev.pressed = true
 			var p: Vector2 = g.grid_to_screen(merchant["draw"]) + Vector2(0, -45)
-			check(is_same(g.shop_npc_at(p), merchant), "clicking his figure picks him")
-			g.trade_with = g.shop_npc_at(p)
+			check(is_same(g.folk.npc_at(p, "shop"), merchant), "clicking his figure picks him")
+			g.trade_with = g.folk.npc_at(p, "shop")
 			g.target = merchant["pos"]
 			step = "walk"
 		"walk":
@@ -147,7 +147,7 @@ func t182() -> void:
 			check(n["greet"], "T182 2.9: the merchant still beckons")
 		else:
 			g.open_trainer(n)
-		g.update_npcs(0.1)
+		g.folk.update_npcs(0.1)
 		if not (n["spr"] as Sprite2D).visible:
 			gone.append(kind)
 	check(gone.is_empty(), "T182 2.9: greeted, nobody vanishes (%s)" % [gone])

@@ -280,10 +280,10 @@ def centre(m):
 
 def marks():
     out = []
-    for i, line in enumerate(read("main.gd").split("\n"), 1):
-        for size in re.findall(r"diamond\(grid_to_screen\(Vector2\(\w+\)\)(?:, ([\d.]+))?\)", line):
+    for i, line in enumerate(read("painter.gd").split("\n"), 1):
+        for size in re.findall(r"diamond\(game\.grid_to_screen\(Vector2\([\w.]+\)\)(?:, ([\d.]+))?\)", line):
             if float(size or 1) >= 0.9:
-                out.append((1, "main.gd:%d %s" % (i, line.strip()[:90]), None))
+                out.append((1, "painter.gd:%d %s" % (i, line.strip()[:90]), None))
     return out
 
 

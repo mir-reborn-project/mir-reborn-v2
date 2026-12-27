@@ -5,6 +5,7 @@ extends RefCounted
 
 const Data := preload("res://data/skills.gd")
 const StoneData := preload("res://data/stones.gd")   # T124
+const SaveFile := preload("res://savefile.gd")
 const SAVE_PATH := "user://skills.json"
 const SAVE_EVERY_MS := 10000   # points are saved at most this often (and at every rank and lesson)
 
@@ -289,9 +290,7 @@ func _changed() -> void:
 
 func save() -> void:
 	_saved_ms = Time.get_ticks_msec()
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"learned": learned, "points": points, "ranks": ranks, "marked": marked, "settings": settings}))
+	SaveFile.write(SAVE_PATH, {"learned": learned, "points": points, "ranks": ranks, "marked": marked, "settings": settings})
 
 
 func load_save() -> void:
@@ -300,10 +299,8 @@ func load_save() -> void:
 	ranks.clear()
 	marked = ""
 	settings.clear()
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not d is Dictionary:
+	var d := SaveFile.read(SAVE_PATH)
+	if d.is_empty():
 		return
 	for id in d.get("learned", []):
 		if not Data.find(str(id)).is_empty() and not str(id) in learned:

@@ -55,7 +55,7 @@ here, not to CLAUDE.md.
   `build_ui`'s list (it is held in the middle there) and stands in the middle of the sheet. The boss's bar is at the foot, between the salts and the rings: the
   one place free at every shape. `tools/tests/screen_fit.gd` holds all this.
 
-- T182: a panel calls `main.close_panels()` as it opens (add a new panel to it). `main.beckons(n)` says whether a figure has
+- T182: a panel calls `main.close_panels()` as it opens (add a new panel to it). `folk.beckons(n)` says whether a figure has
   the greeting clip. A portal with `"over": Rect2i` also takes a tap on that structure's picture (the lighthouse's stair).
 - **How many pixels** (2026-12-26, the owner's phone ran hot): `run/max_fps` is 60, and `main.set_picture` draws the game at the screen's own resolution or, with
   the Dev menu's Hero → "Picture: cooler" (saved, off until the owner says), 720 high and scaled up: 44% of the pixels on a 2400x1080 phone, softer. CI counts draw calls

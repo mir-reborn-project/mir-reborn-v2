@@ -278,7 +278,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 - [ ] **T204** Death, and the run back
 - [ ] **T202** The party knows its trade
 - [ ] **T203** Dungeons made for four
-- [ ] **T205** The salt chapel and its churchyard
+- [ ] **T205** The salt chapel on the tide line
 - [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
 ### The heroes' movement (owner, 2026-12-23; a side card)

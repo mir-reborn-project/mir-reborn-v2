@@ -1246,6 +1246,9 @@ WEAPONS = {
     "bronze": dict(length=0.72, width=0.04, curve=0.0, profile="leaf", guard=(0.55, 0.37, 0.16), grip=(0.10, 0.07, 0.05)),
     "sabre": dict(length=0.95, width=0.03, curve=0.55, blade=((0.72, 0.73, 0.75), 0.3, 0.9), guard=(0.50, 0.38, 0.24), grip=(0.42, 0.32, 0.20)),
     "fang": dict(length=0.85, width=0.045, curve=0.2, profile="fang", guard=(0.12, 0.08, 0.07), grip=(0.07, 0.05, 0.05), teeth=7),
+    # T198 (draft, until the owner's yes): the two turned, and three new ones; `length` from the fist (swing.py, recoil.py)
+    "sabre2": dict(make="sabre", length=0.95), "fang2": dict(make="fang", length=0.85),
+    "hatchet": dict(make="hatchet", length=0.46), "cutlass": dict(make="cutlass", length=0.7), "bell": dict(make="bell", length=0.57),
 }
 
 
@@ -1314,6 +1317,12 @@ def gear_weapon(rig, kind):
     m3 = rig.matrix_world.to_3x3() @ b.matrix_local.to_3x3()
     z = (m3 @ Vector((0, 0, 1))).normalized()       # blade direction (out of the fist)
     y = (m3 @ Vector((0, 1, 0))).normalized()       # across the blade (its width)
+    if w.get("make"):       # T198: one swept mesh, its edge outside the curve (tools/hero_weapons.py)
+        import hero_weapons
+        for o in hero_weapons.place(sys.modules[__name__], w["make"], grip, z, y):
+            o.is_holdout = False
+            attach(o, rig, hb)
+        return
     x = z.cross(y).normalized()                     # blade thickness
     prof = w.get("profile")
     if prof:

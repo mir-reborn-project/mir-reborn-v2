@@ -4,7 +4,7 @@ Lag (owner, the same day: "the game has run significantly slower feeling laggy f
 - Drawing, standing in the plaza at 2401x1081: 776 to 838 ms a frame before T196, 896 to 929 since. With "Picture: cooler" 449 to 463.
 - The game's own work a frame, walking: 10.2 and 11.6 ms before, 13.6 at T196, 11.9 and 15.0 now; between frames 37 to 39 ms before, 45 to 50 now.
 
-Then (owner: "yes to both, switch to cooler automatically and watch the PR"): under 30 frames a second for 15 s played, a phone gets "cooler" by itself, saved with the hero, unless Dev -> Hero -> Picture was set by hand (`logbook.pace`). Tried in the browser build at 2401x1081: switched after 16 s, 902 ms a frame before, 447 after, taps and UI went on. CI: not read yet.
+Then (owner: "yes to both, switch to cooler automatically and watch the PR"): under 30 frames a second for 15 s played, a phone gets "cooler" by itself, saved with the hero, unless Dev -> Hero -> Picture was set by hand (`logbook.pace`). Tried in the browser build at 2401x1081: switched after 16 s, 902 ms a frame before, 447 after, taps and UI went on. CI run 751 green, 1st try: 47 tests, the browser build played, APK and itch.io published.
 
 Parking lot:
 - Where the lag comes from is not mended, only eased: a middle size (900 high), or the wide picture's cost brought down (what is off the screen's sides).

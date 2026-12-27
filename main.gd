@@ -55,6 +55,7 @@ const Crew := preload("res://crew.gd")   # the Drowned Captain and his crew (own
 const Stones := preload("res://stones.gd")   # T124: the stones' riders
 const Feedback := preload("res://feedback.gd")
 const Edges := preload("res://edges.gd")     # T196: the picture's shape
+const Logbook := preload("res://logbook.gd")
 const World := preload("res://world.gd")
 const Sound := preload("res://sound.gd")
 const DayNight := preload("res://daynight.gd")
@@ -170,6 +171,7 @@ var ground_names: Array[String] = []
 var ground_spans: PackedFloat32Array  # per ground index: tiles covered by one texture
 var chunk_nodes: Array = []
 var splat_mat: ShaderMaterial    # ground.gdshader, when the map has "splat"
+var logbook: Logbook            # the notes of a run that was cut off
 var edges := Edges.new()        # T196: what ties the HUD to the picture's sides
 # Sun shadows (maps with "sun"): every prop, building column, wall block and actor
 # gets a flattened, slanted black copy on the ground. They are drawn into one
@@ -625,6 +627,8 @@ func _ready() -> void:
 		show_banner("Your talent points are back: abilities are taught by your trainer now")
 	load_map("saltmere", "S")
 	if get_tree().get_script() == null:   # test scripts run the game without the start screen
+		logbook = Logbook.new(self)
+		add_child(logbook)
 		show_start_screen()
 	else:
 		behind_start = false

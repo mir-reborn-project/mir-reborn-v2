@@ -33,6 +33,7 @@ var light_box: VBoxContainer
 var light_note: Label
 var copy_text: TextEdit
 var light_rows := 0
+var notes_text: Label       # logbook.gd's
 var sound_buttons := {}     # SOUNDS id -> its button (shows the file it last played)
 
 
@@ -44,10 +45,10 @@ func setup(game) -> void:
 	bg.size = size
 	add_child(bg)
 	var x := 12.0
-	for id: String in ["go", "time", "hero", "lights", "sound"]:
-		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(120, BTN_H), show_tab.bind(id))
+	for id: String in ["go", "time", "hero", "lights", "sound", "notes"]:
+		var b := _button(id.capitalize(), Vector2(x, 10), Vector2(100, BTN_H), show_tab.bind(id))
 		tab_buttons[id] = b
-		x += 128.0
+		x += 106.0
 	_button("Close", Vector2(size.x - 162, 10), Vector2(150, BTN_H), func() -> void: visible = false)
 	info = Label.new()
 	info.position = Vector2(656, 20)
@@ -56,6 +57,7 @@ func setup(game) -> void:
 	_build_go()
 	_build_time()
 	_build_hero()
+	_build_notes()
 	_build_lights()
 	_build_sound()
 	show_tab("go")
@@ -81,6 +83,8 @@ func show_tab(id: String) -> void:
 		picture_button.text = "Picture: " + ("cooler" if g.inv.light_picture else "sharp")
 	if id == "lights":
 		refresh_lights()
+	if id == "notes":
+		notes_text.text = g.logbook.text() if g.logbook != null else ""
 	var dev_info := "%s %s  L%d" % [g.map_id, g.player, g.inv.level]
 	if id == "sound":
 		dev_info = "%s %s\n%s" % [g.map_id, g.player, g.sound.ambience_id]
@@ -529,6 +533,15 @@ func copy_lights() -> void:
 
 # "Amb" buttons play an ambience everywhere until "Amb: follow map". Then a button per SOUNDS
 # id: each tap plays its next variant and shows that file's name, so swaps can be named by slot.
+func _build_notes() -> void:
+	var grid := _page("notes", 1)
+	notes_text = Label.new()
+	notes_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notes_text.custom_minimum_size = Vector2(size.x - 60, 0)
+	notes_text.add_theme_font_size_override("font_size", 20)
+	grid.add_child(notes_text)
+
+
 func _build_sound() -> void:
 	var grid := _page("sound")
 	_cell(grid, "Stop", func() -> void: g.sound.stop_preview())

@@ -5,6 +5,7 @@ paths:
   - "npcs.gd"
   - "painter.gd"
   - "savefile.gd"
+  - "logbook.gd"
   - "data/npc_types.gd"
   - "sound.gd"
   - "inventory.gd"
@@ -85,3 +86,13 @@ here, not to CLAUDE.md.
   lets go of one nothing has shown for `SHEET_KEEP` 30 s and takes the picture off whoever sleeps past `AI_SLEEP`. The hero's own stay (`load_turns`).
   Draw a creature through `show_frame` each frame it is awake: a texture set once and left would be taken from it when it sleeps.
 - Turns (owner, 2026-12-23; `pace.gd`): running or standing, the hero is drawn in `shown`, which sweeps to `facing` through the facings between (`turn_shown`, `TURN_TIME` 0.033 s each, an about-turn 0.1 s by the viewer's side); a 45-degree turn, a blow, a cast and a fall are at once. Game rules read `facing`, never `shown`. `load_turns` loads his Run and Idle sheets with the map and with a change of gear, so no turn waits for a file.
+
+## When the game stops by itself (owner, 2026-12-27)
+`logbook.gd` (`game.logbook`; none in tests) writes down every 5 s where the hero is, the version, minutes, frames a second (by the
+clock: Godot cuts a slow frame's delta to 133 ms), the picture's size and its memory. A start that finds the last run still open makes
+a note of it: on the start screen once, all of them in Dev -> Notes, under this run's own frames a second. The app keeps them in `user://run.json` and `notes.json`; in the
+browser the page does, in the script in `export_presets.cfg` (`html/head_include`: one string, so no double quotes or backslashes).
+That script also (1) never tells Godot a frame under 100 px: with aspect "expand" (T196) a frame with no height, as when itch.io puts
+the game aside, made the picture endless, and the UI and the taps never came back or the engine stopped; and (2) on a lost WebGL
+context, or an error that stops the engine, saves the hero and loads the page again: once by itself, at a tap if it happens again
+within three minutes. A new thing that sizes itself from the picture must not be told 0 either (the app has no such guard).

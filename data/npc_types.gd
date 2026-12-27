@@ -1,7 +1,8 @@
 # Everyone who is not a monster: townsfolk, sentries, trainers, the wood's animals, the Captain's crew (npcs.gd moves them).
 # A row: `names` (one is picked), `set` (sprites/<set>), `tint`, `scale`, `wander` (tiles from home, 0 stays), `col` (the name's
 # colour), `face` (a fixed facing), `nudge` (tiles off its own), `label` (false: no name tag), `blob` (px of its shadow),
-# `idle_fps`. What a tap on one does: `shop`, `train` (the class taught), `quest` (the chain given) or `ferry`.
+# `idle_fps`. What a tap on one does: `shop`, `train` (the class taught), `quest` (the chain given), `ferry` or `party`; `reach`: from
+# how many tiles off (1).
 
 const TURNED_TINT := Color(0.55, 0.68, 0.52)   # T130: the turned dead, drained grey-green
 const TURNED_BAR := Color(0.45, 0.8, 0.72)   # T130: their HP bar and name (turned_bar: the Dev menu's)
@@ -28,6 +29,9 @@ const NPC_TYPES := {
 		"col": Color(0.6, 0.95, 0.85), "label": false},
 	# T130: a turned one (crew.gd) takes its monster's set, scale and arms
 	"turned": {"names": ["Turned"], "set": "skeleton", "tint": TURNED_TINT, "scale": 1.0, "wander": 0, "col": TURNED_BAR, "label": false},
+	# T201: one of the party (party.gd gives each a name, a body and a weapon)
+	"mate": {"names": ["Regular"], "set": "hero_sellsword_m_padded", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+		"col": Color(0.7, 0.85, 0.6), "label": false},
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk", "label": false,
 		"women": ["Fishmonger", "Net Mender"], "tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},
 	"farmer": {"names": ["Farmer"], "set": "farmer", "tint": Color(1, 1, 1), "scale": 0.97, "wander": 4, "col": Color(0.9, 0.85, 0.6),
@@ -49,9 +53,9 @@ const NPC_TYPES := {
 	# T129c: the guard's captain in the barracks' yard, his bounties on the road's monsters (data/quests.gd)
 	"guard_captain": {"names": ["Captain Hesketh"], "set": "sentry", "tint": Color(1.0, 0.88, 0.7), "scale": 1.1, "wander": 0,
 		"col": Color(0.75, 0.85, 1.0), "quest": "hesketh", "face": "135", "beckons": false},     # (his "Attack" is a blow)
-	# behind the bar, polishing a tankard (owner request, 2026-11-20: the inn as a tavern)
+	# behind the bar, polishing a tankard (owner request, 2026-11-20: the inn as a tavern); T201: finds the hero a party, over the bar
 	"innkeeper": {"names": ["Marta, Innkeeper"], "set": "barkeep", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
-		"col": Color(1.0, 0.75, 0.5), "face": "180", "nudge": Vector2(0, 0.25)},
+		"col": Color(1.0, 0.75, 0.5), "face": "180", "nudge": Vector2(0, 0.25), "party": true, "reach": 3},   # over the drinkers, who stand in the way
 	# The Tarred Gull's regulars (owner request, 2026-11-20): one pose and direction each, the seat
 	# rendered under them and a tankard they drink from; "nudge" puts them at the bar or the table,
 	# "label": false keeps the room free of name tags (they still talk: data/chatter.gd "drinker").

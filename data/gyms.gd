@@ -91,7 +91,8 @@ const GYMS := {
 			"B": "drinker_bar", "C": "drinker_bar2", "D": "drinker_stand", "E": "drinker_e", "I": "drinker_w", "J": "drinker_w2", "L": "boatman",
 			"6": "trainer_sellsword", "7": "trainer_ashcaller", "8": "trainer_saltbinder",   # T121
 			"9": "pedlar", "0": "carrier",   # T129a
-			"+": "guard_captain"},   # T129c
+			"+": "guard_captain",   # T129c
+			"&": "mate"},   # T201
 		# one of every MonsterTypes.TYPES monster
 		"spawns": {"f": "fox", "g": "bramble", "s": "skeleton", "z": "drowned", "u": "cub", "a": "ashen",
 			"e": "ember", "h": "gloom", "w": "barrow", "p": "pup", "H": "hollow_mother",
@@ -105,7 +106,7 @@ const GYMS := {
 			"W::::::::::::::::::::::::W",
 			"W.G.v.t.x.X.Y.M.Q.N.q.F.+W",
 			"W::::::::::::::::::::::::W",
-			"W...S.B.C.D.E.I.J.K.L.O.VW",
+			"W.&.S.B.C.D.E.I.J.K.L.O.VW",
 			"WWWWWWWWWWWWWWWWWWWWWWWWWW",
 		],
 	},

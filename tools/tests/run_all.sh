@@ -57,6 +57,7 @@ run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.g
 run blow 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
 run supply 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/supply.gd
 run floors 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/floors.gd
+run party 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/party.gd
 run arms 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/arms.gd
 run hud 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/hud.gd
 run screen_fit 200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/screen_fit.gd

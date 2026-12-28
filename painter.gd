@@ -25,7 +25,7 @@ var boss_veil := 0.0            # 0..1: how open it is
 var hero_rim: Sprite2D          # and the pale rim round him while it is
 # T201: with the party beside him he has the rim too, faint while one of them is within "near" tiles (four in the same dark leather: which is
 # he?), whole while they or a foe stand over him. No window through them: they stay solid.
-const CROWD := {"near": 4, "over": 2, "faint": 0.5}
+const CROWD := {"near": 4, "over": 2, "faint": 0.5, "fight": 0.85}      # "fight": with foes awake that near (T202: a pack buried him)
 var crowd_rim := 0.0            # 0..1: how plain it is
 
 var game: Main
@@ -130,7 +130,11 @@ func in_the_crowd(body: Vector2, feet: float) -> Array:
 				continue
 			if Rect2(spr.position + spr.offset * spr.scale, spr.region_rect.size * spr.scale).intersects(Rect2(body - Vector2(14, 34), Vector2(28, 68))):
 				over.append(spr)
-	return [0.0 if not near and over.is_empty() else float(CROWD["faint"]) if over.is_empty() else 1.0, over]
+	if not over.is_empty():
+		return [1.0, over]
+	if near and game.party.fight.foes().any(func(m: Dictionary) -> bool: return game.cheb(m["pos"] - game.player) <= int(CROWD["near"])):
+		return [float(CROWD["fight"]), over]
+	return [float(CROWD["faint"]) if near else 0.0, over]
 
 
 # The thin pale rim round the hero while a boss covers him (rim.gdshader; owner, 2026-12-26), as open as the window: a copy of his picture that sorts just in
@@ -460,7 +464,9 @@ func draw_overlay() -> void:
 		var rise: float = fl["age"] * 40.0
 		var col: Color = fl["col"]
 		col.a = 1.0 - fl["age"]
-		var fsize := 30
+		var fsize := 20 if fl.get("small", false) else 30
+		if fl.get("small", false):      # T202: solid, then gone: half faded, a small grey number reads as dirt
+			col.a = 1.0 - smoothstep(0.6, 0.85, float(fl["age"]))
 		if fl.get("pop", false):
 			fsize = roundi(30.0 * lerpf(1.6, 1.0, clampf(fl["age"] / 0.15, 0.0, 1.0)))
 		game.overlay.draw_string(font, fl["pos"] + Vector2(fl["aside"] - 20.0, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)

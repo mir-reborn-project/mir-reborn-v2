@@ -456,13 +456,17 @@ func path_to(from: Vector2i, to: Vector2i, through_crew := false) -> Array[Vecto
 	return path
 
 
-func add_floater(pos: Vector2, text: String, col: Color, pop := false) -> void:
+func add_floater(pos: Vector2, text: String, col: Color, pop := false, small := false) -> void:      # small: the party's (T202)
+	for f: Dictionary in (floaters if small else []):      # whoever of them strikes it, a foe wears one number of theirs at a time: they add up
+		if f["small"] and f["col"] == col and f["age"] < 0.5 and f["pos"].distance_to(pos) < 40.0:
+			f["text"] = "%+d" % (int(f["text"]) + int(text))
+			return
 	var aside := 0.0      # T201: four strike one foe: a number is drawn beside the last, not on it ("pos" stays whose it is)
 	for by: float in [0.0, 54.0, -54.0, 108.0]:
 		aside = by
 		if not floaters.any(func(f: Dictionary) -> bool: return absf(f["pos"].x + f["aside"] - pos.x - by) < 50.0 and absf(f["pos"].y - f["age"] * 40.0 - pos.y) < 24.0):
 			break
-	floaters.append({"pos": pos, "aside": aside, "text": text, "col": col, "age": 0.0, "pop": pop})
+	floaters.append({"pos": pos, "aside": aside, "text": text, "col": col, "age": 0.0, "pop": pop, "small": small})
 
 
 # T170: a banner waits for the one on screen instead of replacing it. An `urgent` one (a boss's warning, the answer to a
@@ -1500,6 +1504,7 @@ func use_ability(id: String) -> bool:
 				if o["alive"] and not o["dummy"] and cheb(o["pos"] - player) <= int(ic["range"]):
 					o["engaged"] = true
 					o["taunt_t"] = 0.0
+					o["called_t"] = float(crew.spec()["taunt_time"])      # T202: he shouted, so him before anyone nearer
 			add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -180), "Iron Call", Color(0.85, 0.8, 0.7), true)
 		return true
 	if id == "ash_ward":

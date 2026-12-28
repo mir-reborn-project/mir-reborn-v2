@@ -29,6 +29,9 @@ const CAPTAIN_GIVE := 0.6  # of a sailor's push: he is the heavier
 const HIS := ["captain", "sailor", "turned"]   # the Captain's crew; "turned": T130's dead
 const KINDS := ["captain", "sailor", "turned", "mate"]   # all who follow the hero; "mate": the party (T201, party.gd)
 const AFTER_ALL := 10      # tiles within which a foe goes for one of the party once the hero is dead
+const STICKS := 0.7        # tiles nearer the one it is on seems to a foe (T202)
+const HERO := "hero"
+const THROWN := 0.5        # s before one whom a slam has thrown strikes again (T202): the clip whole
 const BEAT := 1.73   # s from one blow of the Captain's to the next, however long its clip is
 const MonsterTypes := preload("res://data/monster_types.gd")
 
@@ -386,10 +389,8 @@ func tick(delta: float) -> void:
 	taunt_t -= delta
 	if taunt_t <= 0.0:
 		taunt_t = game.talents.taunt_every()   # Hard Crew roars every 4 s (T123)
-		for m: Dictionary in game.monsters:
-			if m["alive"] and not m["dummy"] and game.cheb(m["pos"] - cap["pos"]) <= int(s["taunt_range"]):
-				m["taunt_t"] = float(s["taunt_time"])
-				m["engaged"] = true
+		shout(cap, game.monsters.filter(func(m: Dictionary) -> bool: return m["alive"] and not m["dummy"] and game.cheb(m["pos"] - cap["pos"]) <= int(s["taunt_range"])),
+			float(s["taunt_time"]))
 	var crew_up := sailors()
 	if game.talents.grasping_deep() and crew_up.size() >= int(s["crew_max"]):
 		hands_t -= delta
@@ -414,8 +415,17 @@ func tick(delta: float) -> void:
 		hands_t = 0.0
 
 
-# Whom a monster goes for: the Captain while it is taunted; a crew member beside it when the hero is out
-# of reach; else the hero (null).
+# `n` shouts: each of `foes` turns on him for `secs` s (T202: the Captain, or the party's Sellsword).
+func shout(n: Dictionary, foes: Array, secs: float) -> void:
+	for m: Dictionary in foes:
+		m["taunt_t"] = secs
+		m["taunt_by"] = n
+		m["called_t"] = 0.0
+		m["engaged"] = true
+
+
+# Whom a monster goes for (null: the hero): whoever shouted last; else the nearest of the four, the hero and the party (T202); a member
+# of the Captain's crew beside it when the hero is out of reach. One it has begun to strike at it strikes at.
 func aim_for(m: Dictionary) -> Variant:
 	if list.is_empty():
 		return null
@@ -426,16 +436,40 @@ func aim_for(m: Dictionary) -> Variant:
 				if game.cheb(w["npc"]["pos"] - m["pos"]) <= (AFTER_ALL if best == null else game.cheb(best["pos"] - m["pos"]) - 1):
 					best = w["npc"]
 		return best
+	if float(m["tell_t"]) > 0.0 and not game.party.here.is_empty():
+		return m.get("aim")
 	if float(m.get("taunt_t", 0.0)) > 0.0:
-		var cap = captain()
-		if cap != null:
-			return cap
-	if game.cheb(game.player - m["pos"]) <= 1:
+		var by = m.get("taunt_by", captain())
+		if by != null and _stands(by):
+			return by
+	if float(m.get("called_t", 0.0)) > 0.0:
 		return null
+	var his = null
+	var near = null
+	var most := _pull(m, game.player, HERO)
 	for n: Dictionary in list:
-		if game.cheb(n["pos"] - m["pos"]) <= 1 and (m["engaged"] or n["kind"] != "mate"):    # T201: the party wakes nothing
-			return n
-	return null
+		if n["kind"] != "mate":
+			if his == null and game.cheb(n["pos"] - m["pos"]) <= 1 and game.cheb(game.player - m["pos"]) > 1:
+				his = n
+		elif m["engaged"] and not n.get("stays", false):    # T201: the party wakes nothing
+			var d := _pull(m, n["pos"], n["mate"])
+			if d < most:
+				most = d
+				near = n
+	if m["engaged"] and not game.party.here.is_empty():
+		m["on"] = near["mate"] if near != null else HERO
+	return his if his != null and (near == null or game.cheb(near["pos"] - m["pos"]) > 1) else near
+
+
+# How far off `who` on tile `t` is to a foe choosing among the four: the one it is on already seems STICKS nearer, so that it does not
+# turn at every step; and the first time it may be out by a little, or it would always be the hero of two as near.
+func _pull(m: Dictionary, t: Vector2i, who: String) -> float:
+	return Vector2(t - m["pos"]).length() + (randf() * STICKS if not m.has("on") else -STICKS if m["on"] == who else 0.0)
+
+
+# Still on the floor and on their feet.
+func _stands(n: Dictionary) -> bool:
+	return int(n["hp"]) > 0 and is_instance_valid(n["spr"]) and not (n["spr"] as Node).is_queued_for_deletion()
 
 
 # A monster's wind-up ends on a crew member (main.resolve_tell).
@@ -448,14 +482,14 @@ func bite(m: Dictionary) -> void:
 	hurt(n, int(round(randi_range(dmg[0], dmg[1]) * float(m["dmg_mult"]))), m["draw"])
 
 
-func hurt(n: Dictionary, dmg: int, from = null) -> void:
+func hurt(n: Dictionary, dmg: int, from = null, hard := false) -> void:
 	n["hp"] = int(n["hp"]) - dmg
 	n["since"] = 0.0
-	game.add_floater(game.grid_to_screen(n["draw"]) + Vector2(0, -110), "-%d" % dmg, Color(0.75, 0.85, 0.8))
-	game.feedback.flash(n["spr"], Color(1.6, 1.4, 1.4), (n["spr"] as Sprite2D).modulate)
+	game.add_floater(game.grid_to_screen(n["draw"]) + Vector2(0, -110), "-%d" % dmg, Color(0.75, 0.85, 0.8), false, n["kind"] == "mate")
+	game.feedback.flash(n["spr"], Color(1.6, 1.4, 1.4) if not hard else Color(3.2, 1.9, 1.5), (n["spr"] as Sprite2D).modulate)
 	if int(n["hp"]) > 0:
 		if from != null:
-			struck(n, from)
+			struck(n, from, hard)
 		return
 	if n["kind"] == "mate":
 		game.party.fall(n)
@@ -471,11 +505,19 @@ func hurt(n: Dictionary, dmg: int, from = null) -> void:
 # One of the crew gives to a blow from `from` (owner, 2026-12-26: "make the crew flinch"), as a struck foe does (main.give_way).
 # Several foes strike the Captain at once, so he gives to one at a time and flinches once in FLINCH_EVERY at most; not in
 # a stride, a swing or a leap, nor struck from behind, nor in a set without the clip: then he is only pushed, or stays.
-func struck(n: Dictionary, from: Vector2) -> void:
-	if n.has("give") or n.get("flinch", false) or n.has("leap_t"):
+# `hard` (T202): a boss's slam or embers, which throw one of the party whatever he does and whichever way he faces: he is turned to it.
+func struck(n: Dictionary, from: Vector2, hard := false) -> void:
+	if (n.has("give") or n.get("flinch", false)) and not hard or n.has("leap_t"):
 		return
+	if hard:
+		n["busy"] = false
+		n["steady_t"] = 0.0
+		n["shot_t"] = maxf(n["shot_t"], THROWN)
+		var to := Vector2i((from - n["draw"]).round())
+		if to != Vector2i.ZERO:
+			n["face"] = game.dir_name(to)
 	var d: Vector2 = game.grid_to_screen(n["draw"]) - game.grid_to_screen(from)
-	var stands: bool = not n["busy"] and (n["draw"] as Vector2).distance_to(Vector2(n["pos"])) < 0.05
+	var stands: bool = hard or not n["busy"] and (n["draw"] as Vector2).distance_to(Vector2(n["pos"])) < 0.05
 	game.mobs.push(n, (d.normalized() if d.length() > 1.0 else Vector2(1, 0)) * (CAPTAIN_GIVE if n["kind"] == "captain" else 1.0))
 	if stands and float(n.get("steady_t", 0.0)) <= 0.0 and game.mobs.faces(n, from) and game.sprite_meta(n["set"], hit_clip(n), n["face"]) != null:
 		n["flinch"] = true

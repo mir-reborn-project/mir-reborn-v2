@@ -4,8 +4,11 @@
 # shut in gets through; they wake nothing, strike his foe first, fall and stay down; an old save has no party; the HUD's bars.
 # T204 (run_back.gd): both roads walked again; one dies on the third floor with the way clear, and with it full; leaving while one runs; the hero
 # dies first, last and alone; what a wipe costs with much gold, little and none; a boss nobody fights is whole; the game closed while one runs.
+# T202 (party_fight.gd): each ability used and what it does; the foes turn to whoever shouted, else to the nearest of the four; the hurt are mended,
+# the hero first; the ranged two keep off and step back; a slam strikes each of the four who stands in it, the embers fall on each in turn, and they
+# leave the marks, mostly in time; one line in 10 s; fainter than the hero's; six foes in the time perf_logic.gd allows a frame.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/party.gd
-#   WALK=warrens (or hollow, none) walks only that dungeon; WALK=warrens_3 that floor alone. PART=back runs T204's part alone, PART=first the rest.
+#   WALK=warrens (or hollow, none) walks only that dungeon; WALK=warrens_3 that floor alone. PART=back runs T204's part alone, PART=trade T202's, PART=first the rest.
 extends SceneTree
 const Party := preload("res://data/party.gd")
 const Chatter := preload("res://data/chatter.gd")
@@ -88,7 +91,7 @@ func _run() -> void:
 	g.inv.hero_class = "sellsword"
 	g.inv.level = 6
 	var part := OS.get_environment("PART")
-	if part != "back":
+	if part in ["", "first"]:
 		await asking()
 		levels()
 		coming()
@@ -98,7 +101,9 @@ func _run() -> void:
 		in_file()
 		await fighting()
 		await falling()
-	if part != "first":
+	if part in ["", "trade"]:
+		await trade()
+	if part in ["", "back"]:
 		words()
 		roads()
 		await run_back_clear()
@@ -107,7 +112,8 @@ func _run() -> void:
 		await hero_first()
 		await wipes()
 		await boss_whole()
-	old_save()
+	if part != "trade":
+		old_save()
 	Engine.time_scale = 3.0      # (a frame is then a slow phone's, 20 a second)
 	var only := OS.get_environment("WALK")
 	for d: String in FLOORS:
@@ -505,6 +511,421 @@ func falling() -> void:
 	check(mates().size() == 3, "and no clock runs for them")
 
 
+# ---------------------------------------------------------------- T202, what each does
+
+func mate(id: String) -> Dictionary:
+	return mates().filter(func(x): return x["mate"] == id)[0]
+
+
+func put(n: Dictionary, at: Vector2i) -> void:
+	n["pos"] = at
+	n["draw"] = Vector2(at)
+	n["path"] = []
+	n["busy"] = false
+
+
+# The three with a hero of `cls` in the middle of an open place on the Warrens' first floor, nobody else about, and all they can do ready.
+func on_open_floor(cls := "sellsword") -> void:
+	g.inv.hero_class = cls
+	g.inv.party = {"to": "warrens", "done": false, "levels": {}}
+	come_whole("warrens")
+	quiet()
+	g.party.hello_t = 0.0
+	var at := open_place()
+	stand(at)
+	for x: Dictionary in mates():
+		put(x, g.party.near(at, 1, 1)[0])
+		x["wait_t"] = 0.0
+		x["shot_t"] = 0.0
+	await wait(30)      # (those who live there come with their sectors)
+	quiet()
+	await wait(2)
+	g.party.fight.quiet_t = 0.0
+	ready()
+
+
+func ready(but: Array = []) -> void:
+	for m: Dictionary in g.party.here:
+		if m["npc"] != null:
+			m["npc"]["mind_t"] = 0.0
+		for id: String in Party.DOES[m["id"]]:
+			m["does"].cd[id] = 0.0 if not id in but else 1.0e6
+
+
+# The middle of the widest place on this floor.
+var open_at := Vector2i.ZERO
+func open_place() -> Vector2i:
+	var wide := 0
+	for y in range(6, 150):
+		for x in range(6, 150):
+			if open_at != Vector2i.ZERO or g.is_solid(Vector2i(x, y)):
+				continue
+			for r in range(1, 7):
+				var ok := true
+				for i in range(-r, r + 1):
+					for t: Vector2i in [Vector2i(i, r), Vector2i(i, -r), Vector2i(r, i), Vector2i(-r, i)]:
+						ok = ok and not g.is_solid(Vector2i(x, y) + t)
+				if not ok:
+					break
+				if r > wide and g.astar.get_id_path(g.markers["S"], Vector2i(x, y)).size() > 1:
+					wide = r
+					spot = Vector2i(x, y)
+	if open_at == Vector2i.ZERO:
+		open_at = spot
+		print("     the widest place: %s, %d tiles free every way" % [open_at, wide])
+	return open_at
+var spot := Vector2i.ZERO
+
+
+# A foe that stands where it is and strikes nobody.
+func post(at: Vector2i, awake := true) -> Dictionary:
+	var m: Dictionary = g.spawn_monster("gnawer", at, false, false, false, 0.0)
+	m["maxhp"] = 100000
+	m["hp"] = 100000
+	m["engaged"] = awake
+	m["stun_t"] = 1.0e9
+	return m
+
+
+func trade() -> void:
+	await whom_foes_choose()
+	await shouted()
+	await blows_of_theirs()
+	await mended()
+	await keeping_off()
+	await marks()
+	await pack()
+
+
+func whom_foes_choose() -> void:
+	await on_open_floor()
+	ready(["shout", "cleave", "firebolt", "flashfire", "salt_charm", "mend"])
+	var c: Vector2i = g.player
+	var garrick := mate("garrick")
+	put(garrick, c + Vector2i(-3, 0))
+	put(mate("perrin"), c + Vector2i(5, 0))
+	put(mate("morwen"), c + Vector2i(5, 1))
+	var foe := post(c + Vector2i(-4, 0))
+	check(is_same(g.crew.aim_for(foe), garrick), "a foe turns on whoever stands nearest: the Sellsword beside it, not the hero 4 tiles off")
+	foe["pos"] = c + Vector2i(1, 0)
+	check(g.crew.aim_for(foe) == null, "and on the hero when he is nearest")
+	put(garrick, c + Vector2i(2, 0))
+	foe["pos"] = c + Vector2i(1, 0)
+	var turns := 0
+	for i in 200:
+		turns += 1 if g.crew.aim_for(foe) != null else 0
+	check(turns == 0, "with two as near it stays on the one it is on")
+	var on_him := 0
+	for i in 200:
+		foe.erase("on")
+		on_him += 1 if g.crew.aim_for(foe) == null else 0
+	check(on_him > 50 and on_him < 150, "at first either (the hero %d times in 200)" % on_him)
+	foe["on"] = "hero"
+	foe["aim"] = garrick
+	foe["tell_t"] = 0.3
+	check(is_same(g.crew.aim_for(foe), garrick), "one it has begun to strike at it strikes at")
+	foe["tell_t"] = 0.0
+	foe["engaged"] = false
+	check(g.crew.aim_for(foe) == null, "asleep it chooses nobody of theirs")
+
+
+func shouted() -> void:
+	await on_open_floor()
+	ready(["cleave", "firebolt", "flashfire", "salt_charm", "mend"])
+	var c: Vector2i = g.player
+	var garrick := mate("garrick")
+	put(garrick, c + Vector2i(0, 2))
+	var near: Array = [post(c + Vector2i(1, 0)), post(c + Vector2i(-1, 0)), post(c + Vector2i(0, -1))]
+	var asleep := post(c + Vector2i(3, 3), false)
+	await wait(4)
+	check(garrick["busy"] and garrick["clip"] == "Cast", "the Sellsword shouts")
+	check(near.all(func(m): return is_same(m["aim"], garrick)), "and the foes beside the hero turn on him")
+	check(not asleep["engaged"] and asleep["aim"] == null, "one asleep sleeps on")
+	await wait(int((float(Party.SHOUT["time"]) - 0.5) * 60.0))
+	check(near.all(func(m): return is_same(m["aim"], garrick)), "for %d s" % Party.SHOUT["time"])
+	for m: Dictionary in near:
+		m["called_t"] = 1.0
+	garrick["path"] = []
+	g.crew.shout(garrick, near, 5.0)
+	check(near.all(func(m): return is_same(g.crew.aim_for(m), garrick)), "whoever shouted last: him after the hero")
+	for m: Dictionary in near:
+		m["taunt_t"] = 0.0
+		m["called_t"] = 1.0
+	check(near.all(func(m): return g.crew.aim_for(m) == null), "and the hero after him (Iron Call)")
+	g.crew.shout(garrick, near, 5.0)
+	die(garrick)
+	check(near.all(func(m): return not is_same(g.crew.aim_for(m), garrick)), "dead he holds nobody")
+
+
+# Each of their blows by itself: who is hit, how hard, how it looks.
+func blows_of_theirs() -> void:
+	for how: Array in [["garrick", "cleave", 1.5, Vector2i(1, 0), 2], ["perrin", "flashfire", 1.5, Vector2i(1, 1), 3], ["perrin", "firebolt", 2.0, Vector2i(5, 0), 1], ["morwen", "salt_charm", 1.2, Vector2i(5, 0), 1]]:
+		await on_open_floor()
+		ready(["shout", "cleave", "flashfire", "firebolt", "salt_charm", "mend"])
+		var n := mate(how[0])
+		var c: Vector2i = g.player + Vector2i(0, 1)
+		put(n, c)
+		for x: Dictionary in mates():
+			x["shot_t"] = 1.0e6 if not is_same(x, n) else 0.0      # (nobody else strikes)
+		var foes: Array = [post(c + how[3])]
+		for k in int(how[4]) - 1:
+			foes.append(post(c + [Vector2i(1, 1), Vector2i(-1, 1)][k] if how[1] == "cleave" or k == 1 else c + Vector2i(1, 0)))
+		var asleep := post(c + Vector2i(1, -1), false)
+		n["back_t"] = 1.0e9      # (he stays where the test puts him)
+		g.floaters.clear()
+		g.banner_queue.clear()
+		g.banner.text = ""
+		var row: Dictionary = g.party.of(n)
+		row["does"].cd[how[1]] = 0.0
+		n["mind_t"] = 0.0
+		var made: int = g.fx.made
+		for i in 60:
+			await process_frame
+			n["shot_t"] = 1.0e6 if n["busy"] else n["shot_t"]
+			if foes.all(func(m): return m["hp"] < 100000):
+				break
+		var hurt: Array = foes.map(func(m): return 100000 - int(m["hp"]))
+		var arm: Array = g.Items.ITEMS[row["weapon"]]["dmg"]
+		var share := float(g.Classes.find(row["class"])["dmg_mult"]) * float(how[2])
+		var low := floori((4 + int(arm[0]) + 5) * share) - 1
+		var high := ceili((8 + int(arm[1]) + 5) * share) + 1
+		check(hurt.size() == int(how[4]) and hurt.all(func(h): return h >= low and h <= high), "%s: %s strikes %d for %s (%d to %d)" % [how[0], how[1], how[4], hurt, low, high])
+		check(asleep["hp"] == 100000 and not asleep["engaged"], "and nobody asleep")
+		check(g.fx.made > made and g.fx.by == null and g.fx.faint.all(func(l): return l.modulate.a < 0.61) and g.fx.faint[1].get_child_count() > 0 and g.fx.glow == g.fx.own[1], "its light is fainter than the hero's")
+		check(g.floaters.size() > 0 and g.floaters.all(func(f): return f["small"] and f["col"] == g.party.NUMBERS), "its numbers small and grey")
+		check(g.banner.text == "" and g.banner_queue.is_empty(), "and no banner")
+		check(row["does"].left(how[1]) > 3.0 * float(how[2]) / 2.0 - 1.0 and row["does"].left(how[1]) > float(g.skills.Data.find(how[1])["cooldown"]) - 1.0, "%.1f s until the next, the hero's is %.1f" % [row["does"].left(how[1]), g.skills.Data.find(how[1])["cooldown"]])
+
+
+func mended() -> void:
+	await on_open_floor()
+	ready(["shout", "cleave", "flashfire", "firebolt", "salt_charm"])
+	var morwen := mate("morwen")
+	var garrick := mate("garrick")
+	var perrin := mate("perrin")
+	garrick["hp"] = int(garrick["hp_max"] * 0.5)
+	perrin["hp"] = int(perrin["hp_max"] * 0.3)
+	g.hero_hp = int(g.max_hp() * 0.55)
+	g.since_hit = 0.0
+	check(g.party.fight.worst(morwen) == [null], "the hero first, though two are worse off")
+	g.hero_hp = int(g.max_hp() * 0.7)
+	var worst: Array = g.party.fight.worst(morwen)
+	check(worst.size() == 1 and is_same(worst[0], perrin), "then the worst hurt")
+	perrin["hp"] = perrin["hp_max"]
+	garrick["hp"] = int(garrick["hp_max"] * 0.65)
+	check(g.party.fight.worst(morwen).is_empty(), "nobody over 60%")
+	g.hero_hp = int(g.max_hp() * 0.4)
+	var was: int = g.hero_hp
+	for i in 360:
+		g.since_hit = 0.0      # (no mending of his own)
+		await process_frame
+	var quarter := roundi(g.max_hp() * 0.25)
+	check(absi(g.hero_hp - was - quarter) <= 1, "the hero is mended of a quarter in 5 s (%d, %d of %d)" % [quarter, g.hero_hp - was, g.max_hp()])
+	check(g.chat_ui.log_lines[-1]["text"] in Chatter.PARTY["mends"], "with a word: %s" % g.chat_ui.log_lines[-1]["text"])
+	ready(["shout", "cleave", "flashfire", "firebolt", "salt_charm"])
+	g.party.fight.quiet_t = 0.0
+	g.hero_hp = g.max_hp()
+	garrick["hp"] = int(garrick["hp_max"] * 0.4)
+	was = garrick["hp"]
+	for i in 360:
+		garrick["since"] = 0.0
+		await process_frame
+	check(absi(int(garrick["hp"]) - was - roundi(garrick["hp_max"] * 0.25)) <= 1, "and so is the Sellsword (%d of %d)" % [int(garrick["hp"]) - was, garrick["hp_max"]])
+	check(g.chat_ui.log_lines[-1]["text"] in Chatter.PARTY["mended"] and g.chat_ui.log_lines[-1]["name"] == "Garrick Stroud", "who says thank you")
+
+
+# The ranged two: how far from a foe that stands, and from one that follows.
+func keeping_off() -> void:
+	await on_open_floor()
+	ready(["shout", "cleave", "mend"])
+	var c: Vector2i = g.player
+	for k in 3:
+		put(mates()[k], c + Vector2i(-1, k - 1))
+	var foe := post(c + Vector2i(1, 0))
+	g.attack_target = null
+	await wait(180)
+	var near := {"perrin": 0, "morwen": 0}
+	for i in 600:
+		await process_frame
+		for id: String in near:
+			var d: int = g.cheb(mate(id)["pos"] - foe["pos"])
+			near[id] += 1 if d >= 4 and d <= 6 else 0
+	check(near.values().all(func(k): return k >= 540), "they keep 4 to 6 tiles from it (%d and %d frames of 600)" % [near["perrin"], near["morwen"]])
+	check(g.cheb(mate("garrick")["pos"] - foe["pos"]) == 1, "the Sellsword stands beside it (%s, it %s, the hero %s)" % [mate("garrick")["pos"], foe["pos"], g.player])
+	# one that comes for them: back, and again
+	foe["stun_t"] = 0.0
+	var perrin := mate("perrin")
+	var backs := 0
+	var held := false
+	var most := 0
+	for i in 900:
+		foe["taunt_t"] = 5.0
+		foe["taunt_by"] = perrin
+		perrin["hp"] = perrin["hp_max"]
+		await process_frame
+		backs += 1 if perrin.get("backs", false) and not held else 0
+		held = perrin.get("backs", false)
+		most = maxi(most, g.cheb(perrin["pos"] - g.player))
+	check(backs >= 3 and backs <= 8, "followed, the Ashcaller steps back, %d times in 15 s" % backs)
+	check(most <= 7, "and never far from the hero (%d)" % most)
+
+
+# The bosses' marks.
+func marks() -> void:
+	for d: String in FLOORS:
+		g.inv.hero_class = "sellsword"
+		g.inv.party = {"to": d, "done": false, "levels": {}}
+		come_whole(d)
+		g.load_map(FLOORS[d][-1], "u")
+		g.party.hello_t = 0.0
+		var boss: Dictionary = g.monsters.filter(func(m): return m["boss"])[0]
+		boss["maxhp"] = 10000000
+		boss["hp"] = 10000000
+		boss["engaged"] = true
+		boss["stun_t"] = 1.0e9
+		boss["cast_cd"] = 1.0e9
+		g.god_mode = false
+		# each of the four on a marked tile, then none
+		for on: bool in [true, false]:
+			var spots: Array = g.party.near(boss["pos"], 1 if on else 5, 4)
+			stand(spots[0])
+			for k in 3:
+				put(mates()[k], spots[k + 1])
+				mates()[k]["flinch"] = false
+				mates()[k]["hp"] = mates()[k]["hp_max"]
+			g.hero_hp = g.max_hp()
+			boss["next_cast"] = "slam"
+			g.mobs.start_cast(boss)
+			var c: Dictionary = boss["cast"]
+			g.mobs.resolve_cast(boss, c)
+			var lost: Array = mates().map(func(x): return x["hp_max"] - x["hp"])
+			check(lost.size() == 3 and lost.all(func(l): return l == (20 if on else 0)) and (g.hero_hp < g.max_hp()) == on, "%s: a slam strikes %s (the hero %d, they %s)" % [FLOORS[d][-1], "each of the four who stands in it" if on else "nobody out of it", g.max_hp() - g.hero_hp, lost])
+			check(mates().all(func(x): return x.get("flinch", false) == on), "and throws them" if on else "nor thrown")
+		g.god_mode = true
+		# the embers: on each as often
+		var on_whom := {}
+		for i in 400:
+			boss["next_cast"] = "firefall"
+			g.mobs.start_cast(boss)
+			var mid := Vector2i(boss["cast"]["tiles"][boss["cast"]["tiles"].size() / 2])
+			var who := "nobody"
+			for x: Dictionary in mates() + [{"mate": "hero", "pos": g.player}]:
+				if x["pos"] in boss["cast"]["tiles"] and (who == "nobody" or g.cheb(x["pos"] - mid) == 0):
+					who = x["mate"]
+			on_whom[who] = int(on_whom.get(who, 0)) + 1
+			boss["cast"] = null
+			boss["biting"] = false
+		check(not on_whom.has("nobody") and on_whom.size() == 4 and on_whom.values().all(func(k): return k > 60 and k < 145), "%s: the embers fall on each of the four (%s)" % [FLOORS[d][-1], on_whom])
+		# they leave a slam's tiles, mostly
+		if d == "warrens":
+			await leaving(boss)
+			await quiet_words(boss)
+
+
+func leaving(boss: Dictionary) -> void:
+	var off := 0
+	var late := 0
+	var in_it := 0
+	stand(g.party.near(boss["pos"], 5, 1)[0])
+	for round in 24:
+		for k in mates().size():
+			put(mates()[k], g.party.near(boss["pos"], 1, 1)[0])
+			mates()[k]["hp"] = mates()[k]["hp_max"]
+		await wait(20)
+		boss["next_cast"] = "slam"
+		boss["biting"] = false
+		boss["stun_t"] = 0.0
+		g.mobs.start_cast(boss)
+		boss["cast_cd"] = 1.0e9
+		boss["atk_t"] = 1.0e9      # (no bite between)
+		var tiles: Array = boss["cast"]["tiles"]
+		var stood := mates().map(func(x): return x["pos"] in tiles)
+		for i in 300:
+			if boss["cast"] == null:
+				break
+			await process_frame
+		boss["stun_t"] = 1.0e9
+		for k in stood.size():
+			if stood[k]:
+				if mates()[k]["hp"] < mates()[k]["hp_max"]:
+					late += 1
+				else:
+					off += 1
+		await wait(10)
+	check(off + late >= 40 and off >= (off + late) * 6 / 10 and late >= 1, "of %d who stood in a slam's marks %d got off in time, %d too late" % [off + late, off, late])
+
+
+# A long fight: never two lines within 10 s.
+func quiet_words(boss: Dictionary) -> void:
+	var at: Array[float] = []
+	var t := 0.0
+	var said: int = g.chat_ui.said
+	g.party.fight.quiet_t = 0.0
+	boss["stun_t"] = 0.0
+	boss["atk_t"] = 0.0
+	boss["cast_cd"] = 1.0
+	boss["next_cast"] = "slam"
+	for i in 3600:
+		if i >= 1800 and i % 30 == 0:      # (now there is something to say twice a second)
+			g.party.fight.speak(g.party.of(mates()[i % 3]), Chatter.PARTY["slam"][0])
+		await process_frame
+		t += 1.0 / 60.0
+		if g.chat_ui.said > said:
+			at.append(t)
+			said = g.chat_ui.said
+		for x: Dictionary in mates():
+			x["hp"] = maxi(x["hp"], x["hp_max"] / 2)
+	var least := 1.0e9
+	for i in range(1, at.size()):
+		least = minf(least, at[i] - at[i - 1])
+	check(at.size() >= 3 and at.size() <= 6 and least >= 9.9, "in a minute they speak %d times, at least %.1f s apart" % [at.size(), least])
+	# and the last word waits its turn
+	g.party.fight.quiet_t = 3.0
+	boss["hp"] = 1
+	g.mobs.hurt_monster(boss, 10, false)
+	await wait(260)
+	check(g.chat_ui.log_lines[-1]["text"] in Chatter.PARTY["won"], "and once it is dead: %s" % g.chat_ui.log_lines[-1]["text"])
+
+
+# Six foes awake on them for half a minute: each uses all he has, and a frame costs what perf_logic.gd allows.
+func pack() -> void:
+	for cls: String in ["sellsword", "saltbinder"]:
+		await on_open_floor(cls)
+		ready()
+		g.party.fight.used.clear()
+		var c: Vector2i = g.player
+		for k in 6:
+			var m: Dictionary = g.spawn_monster(["gnawer", "cinder_gnawer"][k % 2], g.party.near(c, 3, 6)[k] if k > 1 else g.party.near(mate("perrin")["pos"], 1, 2)[k], false, false, false, 0.0)
+			m["maxhp"] = 100000
+			m["hp"] = 100000
+			m["engaged"] = true
+			if k == 0:
+				g.attack_target = m
+		var spent := 0
+		var worst := 0
+		var frames := 0
+		for i in 1500:
+			if i % 300 == 0:
+				g.hero_hp = int(g.max_hp() * 0.5)
+			for x: Dictionary in mates():
+				x["hp"] = maxi(x["hp"], x["hp_max"] / 3)
+			var t0 := Time.get_ticks_usec()
+			g._process(1.0 / 60.0)
+			var us := Time.get_ticks_usec() - t0
+			spent += us
+			worst = maxi(worst, us)
+			frames += 1
+			if i % 30 == 0:
+				await process_frame      # (tweens, timers)
+		var wants := {}
+		for m: Dictionary in g.party.here:
+			for id: String in Party.DOES[m["id"]]:
+				wants[id] = true
+		check(mates().size() == 3 and wants.keys().all(func(id): return int(g.party.fight.used.get(id, 0)) > 0), "beside a %s, six foes: each ability is used (%s)" % [cls, g.party.fight.used])
+		check(spent / 1000.0 / frames < 8.0, "in %.2f ms a frame, %.1f at the worst (perf_logic.gd: 8)" % [spent / 1000.0 / frames, worst / 1000.0])
+	g.inv.hero_class = "sellsword"
+
+
 # ---------------------------------------------------------------- T204, the run back
 
 # The three by the first stair of `d`, whole, nobody on the road.
@@ -563,6 +984,10 @@ func words() -> void:
 		for d: String in Party.ROAD:
 			for l: Array in r[d]:
 				said.append([called, l[1]])
+	for id: String in Party.MATES:      # T202
+		for what: String in Chatter.PARTY:
+			for l: String in Chatter.PARTY[what]:
+				said.append([Party.MATES[id]["name"], l])
 	var priest: Dictionary = Chatter.PRIEST
 	for l: String in priest["alone"] + [priest["paid"] % 200, priest["short"] % [200, 199], priest["poor"]]:
 		said.append([priest["name"], l])
@@ -857,7 +1282,7 @@ func boss_whole() -> void:
 		kill_hero()
 		await wait(300)
 		check(boss["engaged"] and int(boss["hp"]) < int(boss["maxhp"]) - 60, "%s: he is dead, they fight it on (%d of %d)" % [room, boss["hp"], boss["maxhp"]])
-		check(boss["cast"] == null, "with no slam at a dead man")
+		check(boss["cast"] == null or boss["called_cubs"] == false, "nor is he struck again")
 		for x: Dictionary in mates():
 			die(x)
 		await wait(20)

@@ -135,6 +135,17 @@ const PRIEST := {
 	"poor": "Four in one tide, and no coin. The salt can wait.",
 }
 
+# The party in a fight (T202, party_fight.gd): one line in PARTY_QUIET s at the most. "slam", "embers": the boss gathers itself; "mends": the
+# Saltbinder to the hero; "mended": one of the others to her; "won": the boss is dead. As one falls: data/party.gd FALLS.
+const PARTY_QUIET := 10.0
+const PARTY := {
+	"slam": ["It's rearing up. Back, back!", "Mind its feet. Get clear!", "Here it comes. Off you get!"],
+	"embers": ["Look up! Embers!", "Hot above us. Scatter!", "It's raining fire. Move, turnip!"],
+	"mends": ["Hold still. There.", "You're leaking. Not any more.", "Salt on it. Yes, it stings."],
+	"mended": ["Ta, Morwen. That stings.", "Ooh, that's cold. Better, though.", "Good as new. Nearly."],
+	"won": ["It's down! Did you all see that?", "Dead as a herring. Well done, us.", "That's the big one. Stew's on me."],
+}
+
 
 static func pick(kind: String) -> String:
 	var pool: Array = ([] if kind in OWN else LINES["any"]) + LINES.get(kind, LINES.get(kind.get_slice("_", 0), []))   # drinker_bar: "drinker"

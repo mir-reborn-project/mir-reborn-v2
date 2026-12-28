@@ -1,13 +1,15 @@
 ---
 paths:
   - "party.gd"
+  - "party_fight.gd"
   - "run_back.gd"
   - "party_ui.gd"
   - "data/party.gd"
   - "tools/tests/party.gd"
+  - "tools/tests/party_film.gd"
 ---
 
-# The party from the Tarred Gull (T201), death and the run back (T204)
+# The party from the Tarred Gull (T201), what each does in a fight (T202), death and the run back (T204)
 
 Three of Marta's regulars wait inside a dungeon and fight beside the hero. The plan: `plan/cards/group_party.md`.
 
@@ -20,7 +22,7 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
   more than double, at 12 about half as much again. A party with no `"levels"` (an older save, most tests) stands at his own. Dev -> Hero -> "Party: one 10 above" throws one. T203 should weigh the dungeons with all three at his own level, or luck decides its table.
 - `load_map` calls `party.leave()` before and `party.arrive()` after. From outside the dungeon (or Continue on a lower floor) they are all there and whole; from floor to floor those who stand come beside him, hurt as they were.
 - Their Run and Idle sheets load a few a frame after the floor stands (`due`, `LOAD_US`); `sheets` holds them from floor to floor. Attack, Hit and Death load a facing at a time as they are
-  shown (the blow already as one nears his foe, `_warm`) and go after `BRIEF` 5 s (`_let_go`): all five clips in every facing were 40 MB. No `Cast` (T202: add it to `_let_go`'s list).
+  shown (the blow already as one nears his foe, `_warm`) and go after `BRIEF` 5 s (`_let_go`): all five clips in every facing were 40 MB. `Cast` (T202) loads and goes as Attack does.
 - They go for his foe if it is awake or he stands beside it, else the nearest awake within `FIGHT_RANGE`; more than `BREAK_OFF` tiles from him they leave the fight and run (`n["runs"]`).
 - `way()` asks for a path to the target's own tile (the nearest free tile beside it may lie behind a wall). Somebody standing in a one-wide passage makes the way round 80 to 139 steps, or none: then one goes up to them and
   does not set out on the long way. Right behind one of his own he waits, up to 1 s (`WAIT`, `WAITS`): for one who walks before more than a step aside (`ASIDE`), for one who fights before a long one.
@@ -28,7 +30,28 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
 - Their bars, under his own: `hud.party_box`, drawn in one go (`_draw_party`); the quest line moves below them. Small, thin and dim on purpose (the Lookout).
 - **Who is the hero?** (the Lookout) With one of them within 4 tiles he wears the pale rim he has at Vael, faint, and whole when one of them or a foe stands over him (`painter.gd` `CROWD`, `in_the_crowd`); they
   are drawn a step darker (`"tint"` of `mate`). A damage number stands beside the last one, not on it (`main.add_floater`).
-- Where the card was silent: they mend out of a fight as he does; their gear stops at blue; no names over their heads; the bosses' slams still hit only the hero (T202).
+- Where the card was silent: they mend out of a fight as he does; their gear stops at blue; no names over their heads.
+
+## What each does in a fight (T202, 2026-12-28)
+
+`game.party.fight` (`party_fight.gd`): the short path beside `main.use_ability`. Who does what, the waits, the distances and how late they see a mark: `data/party.gd` (`DOES`, `WAIT`, `OFF`, `SHOUT`, `MEND`, `SEES`, `LATE`); their
+words: `Chatter.PARTY` (each fits one chat row: `words()` in the test measures them).
+
+- Each has an `abilities.gd` of their own (`m["does"]`, with a `talents.gd` that has no ranks): it says whom an ability hits and keeps the waits; the harm is a roll of their own Strike times its number. No mana, ranks, stones or kill power.
+  The Sellsword shouts (4 tiles, 5 s, every 12) and cleaves, the second only cleaves; the Ashcaller Firebolt, and Flashfire with two foes beside him; the Saltbinder Salt Charm, and Brine Mend's quarter in 5 s for the hero under 60%, else the worst hurt.
+- `npcs.gd` `update_thrall` asks `fight.act(n, foe)` each time one stands on his tile: "Cast" or "Attack" (begun), "go" (a better place), "" (his Strike or his walk). **An ability must be thought of before each plain blow**, or the next Strike is always first.
+- The ranged two keep `OFF` 4 to 6 tiles from any foe awake, step back up to 3 tiles at most every `BACK` 2.2 s, never past `TETHER` 6 tiles from the hero; hemmed in they strike back. They take a foe in reach before the hero's further one: without that they paced.
+- **Whom a foe goes for** (`crew.aim_for`): whoever shouted last (`taunt_t`, `taunt_by`; the hero's Iron Call `called_t`), else the nearest of the four, with `STICKS` 0.7 tiles for the one it is on; what it has begun to strike at it strikes at. The
+  Captain's crew stand as before: only beside it with the hero out of reach.
+- **A boss's marks** strike the hero and whoever of the three stands there, and throw them (`crew.struck` `hard`); embers fall on one of the four, each as likely, and a boss goes on casting over a dead hero. Each of the three sees a mark after 0.35 to 0.8 s, one time in six
+  after 1.25 to 1.5 (too late: of 72 in a slam 66 got off). The Captain's crew are not struck: they cannot step off, and the Drowned Lord's balance holds.
+- **Fainter than his**: `fx.by = n` puts what is made next into layers of `FAINT` 0.6 (added light `FAINT_GLOW` 0.42, for it piles up past white); set it back to null, and set it again inside a `later`. Their numbers on one foe add up into one small grey one; no banners.
+- One line in 10 s, in the chat alone (over a head it ran across the fight).
+- In a fight he wears more of the rim (`CROWD["fight"]`).
+- **Films**: `FILMS=pack|ember|vael tools/tests/party_film.gd` plays a whole fight with a plain bot as the hero (15 screens a second, `<id>.json` says what began when), `tools/party_strips.py` cuts strips from it. Old Ember with the four (34 s; the film gives her 2600 health so that all is seen, so her bar stands still and she does not die): `tools/mockups/t202_ember.mp4`; the busiest moment: `t202_pack.jpg`.
+- **The Swordmaster**: 5, then 6, REVISE, after its one send-back. Mended: the mend's number comes with its light, the shout is a clean ring that foes start at, a slam throws whoever it strikes. Left: the bosses' slam and embers have no effect
+  of their own (older than the party), the shout has no body of its own (the one `Cast` clip), Flashfire hides those it strikes. **The Lookout**: 4, then 5, REVISE: the hero is found on all three screens; left: the three are near-black on a dark floor
+  (`"tint"` of `mate`), numbers pile up over a boss, the rim is thin. After its last look the pillar was dimmed and the grey numbers made to stay solid, then go: not judged again.
 
 ## Death, and the run back (T204, 2026-12-28)
 
@@ -39,7 +62,7 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
   walks the map again and fails if it is a tenth out: then put its number in `data/party.gd`.
 - **The way down** is looked at once, at the mouth: `shut()` is any living foe within `BESIDE` 4 of the way from stair to stair, by `floor_memory` (dead foes are back after 180 s: the longer ago he cleared the upper floors, the likelier they wait). A floor he has not
   walked since the game started counts as full.
-- **The hero dies and some stand**: they fight on (`crew.aim_for` turns the foes on them; a boss starts no new cast over a dead man), he watches, `hud.wake_button` takes him to the chapel. **All four dead is a wipe**: every floor of the dungeon
+- **The hero dies and some stand**: they fight on (`crew.aim_for` turns the foes on them), he watches, `hud.wake_button` takes him to the chapel. **All four dead is a wipe**: every floor of the dungeon
   forgotten (so full, the boss whole), all run, and the rite, `RITE` 10 gold a level or what he has. It takes no experience (owner, 2026-12-28: "No, no cost").
 - A chat row holds **one line** (`chat_ui.ROW` 580 px, about 55 letters with the name) and drops the rest: `words()` in the test measures every line of the run and the priest's. Measure a new one there.
 - **Where the card was silent**: once those standing have won he wakes by himself 3 s later, and they bring him what lies within 14 tiles (loot is lost with the map). Whoever lies or runs counts as dead for a wipe, whoever waits or is coming down stands. One

@@ -121,6 +121,8 @@ CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, no
   darkening die away: cut dead it drew a disc round every tree and stone.
 - `by_world(m)` (T187): lay a stone's photo and its bands by the place in the world. By the object, a scan stretched into a slab drew its photo out
   into planks, and a scan's own z is not up, so moss and damp "by height" never came.
+- A piece that wears its ground (T187's barrows, `MOOR`): match it in a game shot, not in the render, by mean colour and by grain (the standard
+  deviation of a lit patch: the moor's is 22), because the game's shader pales high ground.
 - Poly Haven "dry_quiver_leaf" looks like pale tentacles at game scale; don't use it.
   White porcelain vases glare; cannon_01 fails to import; tree models have
   1–17 M polygons (pine_tree_01 takes 100 s just to load).

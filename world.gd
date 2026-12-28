@@ -1437,7 +1437,10 @@ func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionar
 	# An optional third value clumps them: thick patches with bare ground between.
 	var share := float(dd[1])
 	if dd.size() > 2:
-		share *= lerpf(1.0, 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0)), lerpf(float(dd[2]), 1.0, high(t)))
+		var thick := 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0))
+		if dd.size() > 3:      # T187: drifts dd[3] tiles across, wide bare ground between
+			thick = 3.6 * smoothstep(0.52, 0.74, game.patch_noise(t, float(dd[3])))
+		share *= lerpf(1.0, thick, lerpf(float(dd[2]), 1.0, high(t)))
 	var up := high(t)      # T176: thinner the higher it lies, and what is lush only low down
 	if up > 0.0:
 		share *= lerpf(1.0, float(game.map_def["high"]["thin"]), up)
@@ -1446,6 +1449,8 @@ func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionar
 	var litter: Dictionary = game.map_def.get("litter", {})
 	for i in n:
 		var kind: String = game.pick(dd[0], rng)
+		if dd.size() > 3 and rng.randf() < 0.7:      # (a drift is mostly one thing: its place in the list)
+			kind = dd[0][int(clampf((game.patch_noise(t + Vector2i(131, 7), 6.0) - 0.25) * 2.0, 0.0, 0.999) * dd[0].size())]
 		if up > 0.0 and kind in game.map_def["high"]["low"] and rng.randf() < up * 1.6:
 			kind = game.pick(game.map_def["high"]["instead"], rng)
 		if kind in litter.get("kinds", []) and rng.randf() > near_tree(t):      # T187

@@ -425,7 +425,7 @@ CUTOUT = {"wild_rooibos_bush": "Alpha", "grass_medium_01": "Alpha", "grass_mediu
 # T187: scans whose own colour is louder than any stone here (the "red pebbles" of the sweep): multiplied by this.
 # grass_medium_01's blades are finer than a pixel here, so a clump is one dark cushion: lifted to the turf's own value it is a tussock.
 CALM = {"stone_01": (0.66, 0.86, 1.02), "rock_07": (0.8, 0.95, 1.12), "boulder_01": (0.8, 0.95, 1.1), "bark_debris_01": (0.8, 0.88, 0.95),
-        "grass_medium_01": (2.0, 1.65, 2.9), "wild_rooibos_bush": (1.35, 1.5, 1.9), "shrub_sorrel_01": (1.5, 1.3, 1.45)}
+        "grass_medium_01": (2.0, 1.65, 2.9), "wild_rooibos_bush": (2.0, 1.85, 2.4), "shrub_sorrel_01": (1.5, 1.3, 1.45)}
 
 
 def cut_out(asset, objs):
@@ -3202,9 +3202,10 @@ def turf_mound(name, root, mat, H, R, sink=None, seed=1, way=None):
     return h
 
 
-def moor_turf(name="turf", photo="frostgrass.png", tint=(1.0, 1.0, 1.0)):
+def moor_turf(name="turf", photo="frostgrass.png", tint=(1.0, 1.0, 1.0), lift=(0.0, 0.0, 0.0)):
     """The barrow moor's own ground (frostgrass.png, 2 m a photo as the map lays it), gone at the rim; bare earth where the mound's
-    vertex attribute "pit" (0-1) says it was dug. photo, tint: a heap of another ground."""
+    vertex attribute "pit" (0-1) says it was dug. photo, tint: a heap of another ground. The game's shader pales
+    the high moor (T176), so MOOR is the photo x tint + lift: the moor's own colour on the lit side, its grain kept (measured from shots)."""
     m = image_mat(name, os.path.join(ROOT, "tiles", "saltmere", photo), 0.98)
     nt, bsdf = m.node_tree, m.node_tree.nodes["Principled BSDF"]
     tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
@@ -3223,7 +3224,7 @@ def moor_turf(name="turf", photo="frostgrass.png", tint=(1.0, 1.0, 1.0)):
     ad.inputs[1].default_value = 0.5
     nt.links.new(at.outputs["Fac"], ad.inputs[2])
     mr.interpolation_type = "SMOOTHSTEP"
-    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.95, 1.22
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.86, 1.24
     mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 1.0, 0.0
     nt.links.new(ad.outputs[0], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], bsdf.inputs["Alpha"])
@@ -3243,18 +3244,24 @@ def moor_turf(name="turf", photo="frostgrass.png", tint=(1.0, 1.0, 1.0)):
     whole.inputs["Factor"].default_value = 1.0
     nt.links.new(tex.outputs["Color"], whole.inputs[6])
     whole.inputs[7].default_value = (*tint, 1.0)
-    nt.links.new(whole.outputs[2], mix.inputs[6])
+    up = nt.nodes.new("ShaderNodeVectorMath")
+    up.operation = "ADD"
+    nt.links.new(whole.outputs[2], up.inputs[0])
+    up.inputs[1].default_value = lift
+    nt.links.new(up.outputs["Vector"], mix.inputs[6])
     mix.inputs[7].default_value = (0.2, 0.14, 0.1, 1.0)
     nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     return m
 
 
+MOOR = ((0.93, 0.99, 0.9), (0.012, 0.0, 0.0))
+
 # T187: look -> (height, rim (a radius across, along the door's way), the hollow, its kerb stones (degrees from the door's
 # side, how big), how much grass). The door's way is -y.
 BARROWS = {
-    "door": (1.4, (1.95, 1.8), None, ((-38, 0.42), (-66, 0.3), (41, 0.36), (75, 0.5), (118, 0.34), (-128, 0.4)), 60),
-    "slipped": (1.2, (1.75, 2.15), None, ((-30, 0.3), (36, 0.52), (58, 0.28), (-84, 0.44), (150, 0.4)), 60),
-    "robbed": (1.25, (2.05, 1.8), (0.02, -0.5, 0.66, 1.45), ((-52, 0.5), (-80, 0.36), (24, 0.42), (48, 0.3), (92, 0.46), (-126, 0.34), (152, 0.4)), 70)}
+    "door": (1.4, (1.95, 1.8), None, ((-38, 0.42), (-66, 0.3), (41, 0.36), (75, 0.5), (118, 0.34), (-128, 0.4)), 95),
+    "slipped": (1.2, (1.75, 2.15), None, ((-30, 0.3), (36, 0.52), (58, 0.28), (-84, 0.44), (150, 0.4)), 95),
+    "robbed": (1.25, (2.05, 1.8), (0.0, -0.3, 0.74, 1.55), ((-52, 0.5), (-80, 0.36), (24, 0.42), (48, 0.3), (92, 0.46), (-126, 0.34), (152, 0.4)), 95)}
 
 
 def build_barrow(look="door", angle=-45):
@@ -3267,9 +3274,11 @@ def build_barrow(look="door", angle=-45):
     rng = random.Random(seed)
     stone = by_world(tinted_mat("bstone", "marble_rock_02", (0.38, 0.45, 0.52), 0.95, grey=0.3, stain=0.5, stain_scale=5.0,
                                 bands=((1.6, 0.2, (0.86, 0.93, 0.74), "mul", 0.7), (0.3, 0.0, (0.55, 0.58, 0.45), "mul", 0.12))))
+    lichen = by_world(tinted_mat("blichen", "marble_rock_02", (0.27, 0.32, 0.35), 0.98, grey=0.3, stain=0.7, stain_scale=9.0,
+                                 bands=((0.7, 1.15, (0.72, 0.88, 0.5), "mul", 0.7),)))
     dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
     fy = -rb * 0.6                                          # the front of the doorway
-    h = turf_mound("mound", root, moor_turf(), H, lambda a: ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a)), hollow, seed,
+    h = turf_mound("mound", root, moor_turf(tint=MOOR[0], lift=MOOR[1]), H, lambda a: ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a)), hollow, seed,
                    None if look == "robbed" else (0.42, fy + 0.3))
 
     def block(at, size, yaw=0.0, tip=0.0, roll=0.0):
@@ -3279,36 +3288,39 @@ def build_barrow(look="door", angle=-45):
         for p in o.data.polygons:
             p.use_smooth = True
 
-    def slab_(at, size, yaw=0.0, tip=0.0, roll=0.0, of=None):          # a weathered slab or boulder: a scan in the same stone, its middle at `at`
-        scan(of or rng.choice(("boulder_01", "rock_07")), size, (at[0], at[1], at[2] - size[2] / 2), root, yaw, (tip, roll), stone)
+    def slab_(at, size, yaw=0.0, tip=0.0, roll=0.0, of=None, mat=None):          # a weathered slab or boulder: a scan in the same stone, its middle at `at`
+        scan(of or rng.choice(("boulder_01", "rock_07")), size, (at[0], at[1], at[2] - size[2] / 2), root, yaw, (tip, roll), mat or stone)
     if look != "robbed":
-        drop = 13 if look == "slipped" else 2
+        drop = 27 if look == "slipped" else 2
         box("opening", (0, fy + 0.45, 0.4), (0.84, 0.42, 0.86), dark, root)
         for sx in (-1, 1):                                   # each jamb of rough courses, the passage's walls in front of and behind them
             low = look == "slipped" and sx > 0
             z = -0.08
-            for hh in ((0.4, 0.34) if low else (0.36, 0.28, 0.34)):
+            for hh in ((0.3,) if low else (0.36, 0.28, 0.34)):
                 block((sx * (0.52 + rng.uniform(-0.04, 0.04)), fy + 0.16, z + hh / 2), (0.32 + rng.uniform(0, 0.1), 0.42, hh), rng.uniform(-9, 9),
                       0, -9 if low else rng.uniform(-3, 3))
                 z += hh * 0.95
             for k, (out, s_) in enumerate(((-0.24, 0.4), (-0.56, 0.28))):      # stones holding the turf back each side of the way in
                 block((sx * (0.6 + 0.06 * k), fy + out, s_ * 0.3), (0.26, 0.36, s_), rng.uniform(-14, 14), rng.uniform(-6, 6))
-        top = 0.86 if look == "door" else 0.78
-        slab_((0.02, fy + 0.17, top + 0.1), (1.5, 0.42, 0.26), rng.uniform(-3, 3), 0, drop, "rock_07")
-        slab_((-0.06, fy + 0.52, top + 0.17), (1.3, 0.5, 0.24), 4, -4, drop * 0.7, "rock_07")
+        top = 0.86 if look == "door" else 0.62
+        slab_((0.02, fy + 0.17, top + 0.12), (1.45, 0.5, 0.36), rng.uniform(-3, 3) + (180 if look == "slipped" else 0), 0, drop, "boulder_01", lichen)
+        if look == "door":
+            slab_((-0.06, fy + 0.56, top + 0.12), (1.2, 0.5, 0.3), 184, -4, 2, "boulder_01", lichen)
         if look == "slipped":
             for x, y, s_ in ((0.16, 0.14, 0.34), (-0.16, 0.02, 0.24), (0.26, -0.12, 0.2), (-0.05, -0.3, 0.15), (0.3, 0.3, 0.3)):
                 slab_((x, fy + y, s_ * 0.3), (s_ * 1.2, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-20, 20))
     else:
         hx, hy = hollow[0], hollow[1]
-        box("opening", (hx, hy + 0.5, 0.3), (0.62, 0.3, 0.5), dark, root)      # the chamber, broken open in the pit's far wall
-        for x, y, z, size, yaw, tip, roll in ((-0.05, 0.42, 0.62, (0.98, 0.46, 0.16), 5, 8, -7), (-0.42, 0.3, 0.3, (0.24, 0.3, 0.6), 10, 0, 5), (0.38, 0.32, 0.28, (0.22, 0.3, 0.56), -14, 0, -6),
-                                              (-0.78, -0.12, 0.62, (0.8, 0.42, 0.15), 74, 6, 26)):
-            slab_((hx + x, hy + y, z), size, yaw, tip, roll)
-        turf_mound("spoil", root, moor_turf("spoil", "frostgrass.png", (0.6, 0.5, 0.42)), 0.34, lambda a: 0.78 + 0.2 * math.cos(2 * a - 0.8), None, seed + 5)
-        bpy.data.objects["spoil"].location = (1.18, -1.2, 0.12)                # what the diggers threw out, heaped to one side of the pit
-        for x, y, s_ in ((0.85, -1.05, 0.24), (1.3, -1.45, 0.18), (0.7, -1.5, 0.14), (1.55, -1.15, 0.15)):
-            slab_((x, y, 0.3 if y > -1.3 else 0.12), (s_ * 1.3, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-15, 15))
+        box("opening", (hx + 0.05, hy + 0.5, 0.05), (0.56, 0.3, 0.34), dark, root)     # the chamber, broken open at the pit's foot
+        for x, y, z, size, yaw, tip, roll in ((-0.36, 0.26, 0.42, (0.78, 0.44, 0.26), 38, 14, 40), (0.42, 0.3, 0.4, (0.62, 0.42, 0.24), -30, 10, -48),      # its cap in two, each half tipped in
+                                              (0.1, -0.22, 0.1, (0.36, 0.26, 0.2), 60, 8, 0), (-0.2, -0.3, 0.14, (0.24, 0.2, 0.16), 15, 0, 12)):
+            slab_((hx + x, hy + y, z), size, yaw, tip, roll, "boulder_01", lichen)
+        turf_mound("spoil", root, moor_turf("spoil", "soil.png", (0.85, 1.2, 1.35)), 0.42, lambda a: 0.6 + 0.12 * math.cos(2 * a - 0.8), None, seed + 5)
+        sx, sy = 1.62, -1.5
+        bpy.data.objects["spoil"].location = (sx, sy, 0.0)                     # what the diggers threw out: a loose heap clear of the foot
+        for k in range(13):
+            a, d, s_ = rng.uniform(0, math.tau), rng.uniform(0.05, 0.72), rng.uniform(0.09, 0.22)
+            slab_((sx + d * math.cos(a), sy + d * 0.9 * math.sin(a), max(0.03, 0.4 * (1 - (d / 0.62) ** 1.6))), (s_ * 1.3, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-20, 20))
     for a, s_ in kerb:
         a = math.radians(a - 90)
         r = ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a)) * 0.87

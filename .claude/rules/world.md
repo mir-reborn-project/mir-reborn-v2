@@ -231,6 +231,8 @@ here, not to CLAUDE.md.
   size; the shares in `"decals"` are low and clumped, so the ground shows. `"looks"` (`World.LOOKS`, `gen_world.py` `looks`) names which picture a
   barrow or a stone ring gets, never its near neighbour's. The posts (`!`) stand two or three by a barrow, set last of all in `gen_world.py`:
   a prop taken out any earlier re-rolls the rivers' rocks and re-levels the land round it.
+  The heath's ground is so even that evenly spread litter read as stamped dots (Weatherby, twice): a fourth value in `"decals"` lays it in drifts
+  that many tiles across, each mostly one plant.
 
 - Structures (`"structures"` in a map): connected tiles of one char are one
   multi-tile prop drawn from `prop_<kind><w>x<d>_<n>.png` in depth-sorted

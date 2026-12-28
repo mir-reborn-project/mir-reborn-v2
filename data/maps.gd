@@ -39,7 +39,8 @@
 #   "day_night"     true: daynight.gd drives the ambient light, lamps and shadow strength
 #   "decals"        ground name -> [[decal kinds], decals per tile on average
 #                   (0.3 = on 30% of tiles; 1.4 = one, plus a second 40% of the
-#                   time), optional clumping 0..1 (thick patches, bare between)]
+#                   time), optional clumping 0..1 (thick patches, bare between),
+#                   optional drift size in tiles (T187: wider bare ground, each drift mostly one kind)]
 #   "glow_chance"   share of floor tiles with a glowing ember decal
 #   "torch_chance"  share of wall blocks facing floor that get a torch
 #   "respawns"      false: kills stay dead until you re-enter (boss chambers, gyms; floors refill, "floor_respawn")
@@ -207,7 +208,7 @@ const MAPS := {
 			"sand": [["shells", "pebbles", "stones"], 0.15],
 			"dirt": [["stones", "stones", "weeds", "grass", "grass", "litter", "branches"], 0.42, 0.85],
 			# T67: heather tufts on the heath, reeds and pebbles on the mud, twigs on burnt earth, frost on the barrows
-			"heath": [["heather", "heather", "tuft", "tuft", "tuft", "grass", "grass", "stones", "branches"], 0.95, 1.0],
+			"heath": [["heather", "heather", "heather", "frost", "frost", "frost", "grass", "tuft", "stones", "branches"], 0.9, 1.0, 8.0],
 			"mud": [["reeds", "reeds", "pebbles", "weeds"], 0.6, 1.0],
 			"scree": [["stones", "stones", "pebbles"], 0.7, 0.85],
 			"burnt": [["twigs", "twigs", "litter"], 0.6, 0.85],

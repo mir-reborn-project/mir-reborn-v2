@@ -45,13 +45,13 @@ PIECES = {
     "laid_graves": ("yard", (87, 238), 4, 7, ".#.." ".#.." "...." "...." "...." "...." "...."),
     "grave_a": ("yard", (88, 237), 1, 1, "#"),
     "grave_b": ("yard", (86, 240), 1, 1, "#"),
-    "grave_c": ("yard", (87, 241), 1, 2, "##"),
-    "grave_d": ("yard", (88, 242), 1, 1, "#"),
+    "grave_c": ("yard", (88, 241), 2, 1, "##"),
+    "grave_d": ("yard", (87, 237), 1, 1, "#"),
     "grave_e": ("yard", (86, 241), 1, 2, "##"),
     "grave_f": ("yard", (87, 238), 1, 2, "##"),
     # the wall (owner, 2026-12-28: "climb out of the sea and transition into the palisade near the thatched roof then all the way over to the cliffs"): out of
     # the sea to a gateway (the two tiles at (92, 243) stay open: the way along the shore), a pier the stakes die into, and from them up into the cliff
-    "stone_wall_n": ("wall", (86, 235), 6, 1, "###o##"),
+    "stone_wall_n": ("wall", (86, 236), 6, 1, "###o##"),
     "stone_pier": ("wall", (93, 242), 1, 1, "#"),                  # (a tile before the palisade's own end, or its columns take turns with these)
     "stone_wall_s": ("wall", (93, 244), 2, 6, "#." "#." "##" ".#" ".#" ".#"),
 }
@@ -72,10 +72,8 @@ def placed():
 def ground():
     """The ground's letters under it: turf under the cliff, sand down through the graves (owner: "not random earth on the beach"), trodden earth at the
     wall's opening, sand under the nave's dry end."""
-    g = {(x, y): "." for x in range(86, 90) for y in range(234, 242)}
-    g.update({(x, y): "_" for x in range(88, 92) for y in range(236, 243) if x + y > 325 or x > 89})
-    g.update({(x, y): "_" for x in (86, 87) for y in range(242, 246)})
-    g.update({(91, 234): ".", (91, 235): ".", (89, 233): ",", (89, 234): ",", (89, 235): "_", (89, 236): "_", (90, 236): "_", (89, 232): ","})
+    g = {(x, y): "." if y < 237 or (x < 89 and x + y < 327) else "_" for x in range(86, 92) for y in range(234, 246)}
+    g.update({(89, 232): ",", (89, 233): ",", (89, 234): ",", (89, 235): ",", (89, 236): "_"})
     g.update({(x, y): "_" for x in range(86, 92) for y in (246, 247)})
     del g[TOLVAR]
     return g
@@ -643,14 +641,15 @@ def shell(k):
     k.block((OUT_X + 0.62, mid - 0.05, 1.13), (0.52, 0.78, 0.1), k.dressed(), tilt=(0, 0.75), seed=107, bevel=0.025, jit=0.012)
     k.curve_solid("stump", [(3.85, -0.9), (4.6, -0.9), (4.6, 1.15), (4.42, 0.95), (4.3, 0.5), (4.05, 0.32), (3.85, 0.1)], [], OUT_X - IN_X, lambda s, d, z: ((IN_X + OUT_X) / 2 - d, s, z), mas, lime=lambda s, z: -1.0, seed=29)
     # --- the jaw bones: set through the wall round the door, crossing over the lintel, their tips above the broken top
-    bone = P.tinted_mat("jaw", "lambis_shell", (0.90, 0.86, 0.74), 0.8, grey=0.8, stain=0.35, stain_scale=5.0,
-                        bands=((0.7, 0.0, (0.62, 0.60, 0.50), "mul", 0.25),))
-    P.by_world(bone)
+    bone = k.node_mat("jawbone", "sand.png", (0.92, 0.85, 0.71), 0.70, tex=1.6, damp=0.0, stain=0.62, bump=0.016)      # old bone: smooth, pitted, yellow-grey
+    krng = random.Random(646)
     yb = Y_G - 0.13
     for s in (-1, 1):
         x = lambda o: DOOR_X + s * o
         k.bent([(x(0.94), yb + 0.03, -0.15), (x(1.02), yb + 0.01 - 0.03 * s, 0.6), (x(1.02), yb - 0.02, 1.35), (x(0.86), yb + 0.02, 2.05), (x(0.58), yb + 0.03 + 0.03 * s, 2.7),
-                (x(0.24), yb + 0.05 + 0.06 * s, 3.2), (x(0.0), yb + 0.05 + 0.07 * s, 3.52), (x(-0.16), yb + 0.05 + 0.08 * s, 3.80), (x(-0.24), yb + 0.05 + 0.08 * s, 3.93)], 0.34, bone, lambda t: 1.0 - 0.60 * t ** 1.6 if t < 0.97 else 0.12, flat=0.66, sides=12)
+                (x(0.24), yb + 0.05 + 0.06 * s, 3.2), (x(0.0), yb + 0.05 + 0.07 * s, 3.52), (x(-0.16), yb + 0.05 + 0.08 * s, 3.80), (x(-0.24), yb + 0.05 + 0.08 * s, 3.93)], 0.45, bone, lambda t: 1.0 - 0.62 * t ** 1.3 if t < 0.97 else 0.12, flat=0.52, sides=14)
+        for q in range(3):                                         # the knuckle it swung on, set on the slabs
+            k.boulder((x(0.93 + 0.10 * (q - 1)), yb + 0.02 * q, 0.14 + 0.09 * (q % 2)), 0.50 - 0.06 * q, krng, bone, sink=0.2, squash=(1.0, 0.72, 0.8))
     rope = P.tinted_mat("rope", "weathered_brown_planks", (0.75, 0.65, 0.48), 0.95, grey=0.4)
     for i in range(5):
         a = i * 0.045
@@ -761,6 +760,7 @@ def altar(k):
     # the salt: a grey heap spilling from the altar's foot, a wooden scoop in it
     salt = P.salt_mat()
     P.tint_mat(salt, (0.55, 0.57, 0.60))
+    salt = k.node_mat("saltgrain", "sand.png", (0.98, 1.00, 1.03), 0.96, tex=1.3, damp=0.0, stain=0.22, bump=0.03)
     k.on("laid_chapel")
     from mathutils import noise as mn
 
@@ -771,7 +771,7 @@ def altar(k):
         return floor_z(x, y)
     px, py, pz, step = X0 + 0.94, 3.14, 0.80, 0.012         # poured at the altar's corner, lying at its own slope down over the steps
     n_ = 130
-    pile = lambda x, y: pz - 0.92 * math.hypot(x - px, (y - py) * 1.08) * (1 + 0.24 * mn.noise((x * 2.6, y * 2.6, 3.0))) - 0.10 * math.exp(-math.hypot(x - px, y - py) / 0.12) + 0.045 * mn.noise((x * 5, y * 5, 5.0)) + 0.020 * mn.noise((x * 16, y * 16, 1.0))
+    pile = lambda x, y: pz - 0.92 * math.hypot(x - px, (y - py) * 1.08) * (1 + 0.24 * mn.noise((x * 2.6, y * 2.6, 3.0))) - 0.10 * math.exp(-math.hypot(x - px, y - py) / 0.12) + 0.02 * mn.noise((x * 5, y * 5, 5.0)) + 0.016 * mn.noise((x * 16, y * 16, 1.0))
     V = [(px + (i - n_ / 2) * step, py + (j - n_ / 2) * step) for i in range(n_ + 1) for j in range(n_ + 1)]
     Z = [pile(x, y) for x, y in V]
     F = [(i * (n_ + 1) + j, (i + 1) * (n_ + 1) + j, (i + 1) * (n_ + 1) + j + 1, i * (n_ + 1) + j + 1) for i in range(n_) for j in range(n_)]
@@ -781,8 +781,8 @@ def altar(k):
     o = P.mesh_obj("salt", [(*V[q], Z[q]) for q in used], [tuple(ix[q] for q in f) for f in F], [V[q] for q in used], salt, k.root)
     for f in o.data.polygons:
         f.use_smooth = True
-    for i in range(230):
-        a, r = rng.uniform(0, math.tau), abs(rng.gauss(0.62, 0.22))
+    for i in range(420):
+        a, r = rng.uniform(0, math.tau), abs(rng.gauss(0.70, 0.27))
         x, y = px + r * math.cos(a), py + r * math.sin(a)
         if y < 3.2:
             k.boulder((x, y, max(under(x, y), pile(x, y))), rng.uniform(0.02, 0.06), rng, salt, sink=0.1, squash=(1, 0.9, 0.8), sub=1)
@@ -794,16 +794,16 @@ def altar(k):
     k.bent([(X0 - 1.02, yr, 0.02), (X0 - 1.10, yr, 1.2), (X0 - 0.98, yr - 0.02, 2.2), (X0 - 0.60, yr - 0.06, 3.02), (X0 + 0.02, yr - 0.12, 3.50), (X0 + 0.55, yr - 0.14, 3.62)], 0.25, rib, lambda t: 1.0 - 0.38 * t, flat=0.8)
     for z_, x_ in ((0.75, -1.07), (1.6, -1.08), (2.5, -0.9)):                                                          # the pegs its planks hung on
         P.spar("peg", (X0 + x_, yr - 0.06, z_), (X0 + x_ - 0.02, yr - 0.2, z_ + 0.01), 0.018, 0.014, rib, k.root, 6)
-    rope = k.mats.setdefault("altar_rope", P.tinted_mat("rope2", "weathered_brown_planks", (0.62, 0.52, 0.38), 0.95, grey=0.4))
+    rope = k.mats.setdefault("altar_rope", P.tinted_mat("rope2", "weathered_brown_planks", (1.15, 1.0, 0.74), 0.95, grey=0.4))
     hx, hy, hz = X0 + 0.02, yr - 0.14, 2.52
-    P.rope_line("hang", [(hx - 0.02, hy, 3.52), (hx, hy, 3.1), (hx - 0.01, hy, hz + 0.05)], 0.016, rope, k.root)
-    P.rope_line("hang2", [(hx + 0.045, hy, 3.50), (hx + 0.03, hy, 3.1), (hx + 0.02, hy, hz + 0.05)], 0.013, rope, k.root)
-    hag = k.node_mat("hagstone", "rock_wall_08", (0.60, 0.58, 0.54), 0.6, damp=0.0, stain=0.5, tex=0.6)
+    P.rope_line("hang", [(hx - 0.02, hy, 3.52), (hx, hy, 3.1), (hx - 0.01, hy, hz + 0.13)], 0.026, rope, k.root)
+    P.rope_line("hang2", [(hx + 0.045, hy, 3.50), (hx + 0.03, hy, 3.1), (hx + 0.02, hy, hz + 0.13)], 0.022, rope, k.root)
+    hag = k.node_mat("hagstone", "sand.png", (0.30, 0.30, 0.29), 0.85, damp=0.0, stain=0.35, tex=1.2, bump=0.012)      # dark on the limewash, which shows through it
     rings = []
     for i in range(29):                                                                                                 # a pebble the sea wore a hole through
         a = i / 28 * math.tau
-        R = 0.235 * (1 + 0.09 * math.sin(2 * a + 0.6) + 0.05 * math.sin(3 * a))
-        w = 0.092 + 0.02 * math.sin(a * 2 + 1)
+        R = 0.31 * (1 + 0.09 * math.sin(2 * a + 0.6) + 0.05 * math.sin(3 * a))
+        w = 0.098 + 0.018 * math.sin(a * 2 + 1)
         c = Vector((hx + (R - w) * math.cos(a), hy, hz - 0.12 + (R - w) * math.sin(a) * 1.1))
         rad = Vector((math.cos(a), 0, math.sin(a)))
         rings.append([c + rad * (w * math.cos(b)) + Vector((0, 1, 0)) * (0.075 * math.sin(b)) for b in [j * math.tau / 10 for j in range(10)]])
@@ -876,8 +876,8 @@ def front(k):
     xm = (IN_X + OUT_X) / 2
     for i, (y0, y1, prof) in enumerate((
                         (-1.35, 0.35, [(0.0, 0.35), (0.3, 0.72), (0.7, 0.8), (0.95, 0.5), (1.3, 0.42), (1.7, 0.1)]),
-            (-3.55, -2.1, [(0.0, 0.2), (0.25, 0.66), (0.6, 0.98), (0.85, 0.9), (1.05, 0.5), (1.45, 0.12)]),
-            (-5.2, -4.35, [(0.0, 0.72), (0.4, 0.85), (0.6, 0.5), (0.85, 0.15)]))):
+            (-3.55, -2.1, [(0.0, -0.05), (0.3, 0.16), (0.7, 0.30), (1.0, 0.22), (1.2, 0.05), (1.45, -0.1)]),
+            (-5.2, -4.35, [(0.0, 1.30), (0.22, 1.42), (0.42, 1.05), (0.6, 0.62), (0.85, 0.2)]))):
         out = [(y0, -0.9), (y1, -0.9)] + [(y0 + s, z) for s, z in reversed(prof)]
         k.curve_solid("stump%d" % i, out, [], OUT_X - IN_X, lambda s, d, z: (xm - d, s, z), mas, lime=lambda s, z: 0.25 + 0.7 * __import__("mathutils").noise.noise((s, 2.2, z * 1.4)) - max(0, 0.8 - z), seed=30 + i)
         for s, z in prof[1:-1]:
@@ -895,7 +895,7 @@ def front(k):
     # the bare rafters: pegged at the ridge, most broken short, one down with its foot in the water
     oak = k.grey_oak()
     ex, ez = OUT_X + 0.1, EAVE - 0.15
-    for i, (y, t, sag) in enumerate(((4.0, 0.20, 0.0), (2.75, 0.13, 0.0), (1.5, 0.17, 0.0), (0.3, 0.29, 0.02), (-0.7, 0.12, 0.0), (-1.75, 0.10, 0.0), (-3.0, 0.97, 0.12), (-4.0, 0.72, 0.1))):
+    for i, (y, t, sag) in enumerate(((2.75, 0.13, 0.0), (1.5, 0.17, 0.0), (0.3, 0.29, 0.02), (-0.7, 0.12, 0.0), (-1.9, 0.10, 0.0), (-3.0, 0.97, 0.12), (-4.1, 0.36, 0.05))):
         a = (0.02, y, RIDGE - 0.16)
         b = (ex * t, y + 0.03 * math.sin(i * 3), RIDGE - 0.16 + (ez - RIDGE) * t - sag)
         k.beam(a, b, 0.11, 0.14, oak, 700 + i, jit=0.016, cuts=7)
@@ -972,21 +972,41 @@ def nave_floor(k):
     F = [(i * (ny + 1) + j, (i + 1) * (ny + 1) + j, (i + 1) * (ny + 1) + j + 1, i * (ny + 1) + j + 1) for i in range(nx) for j in range(ny)]
     P.mesh_obj("bed", V, F, [(v[0] / 1.5, v[1] / 1.5) for v in V], sand, k.root)
     y, r = y_hi - 0.05, 0
-    while y > y_lo + 0.1:                                                # flags in courses across the nave, no two joints in line
-        d = rng.uniform(0.46, 0.78)
-        x = x_lo + rng.uniform(-0.3, 0.0)
+    lay = lambda cx, cy, w, d, sunk, yaw: k.block((cx, cy, floor_z(cx, cy) - 0.03 - 0.014 * math.exp(-(cx / 0.7) ** 2) - sunk + rng.uniform(-0.012, 0.012)), (w - rng.uniform(0.012, 0.05), d - rng.uniform(0.012, 0.05), 0.09), sm, yaw=yaw,
+                tilt=(math.atan((floor_z(cx, cy + 0.2) - floor_z(cx, cy - 0.2)) / 0.4) + rng.gauss(0, 0.012 + sunk * 0.6), -math.atan((floor_z(cx + 0.2, cy) - floor_z(cx - 0.2, cy)) / 0.4) + rng.gauss(0, 0.012 + sunk * 0.6)),
+                seed=800 + r * 20 + int(cx * 3), bevel=0.024, jit=0.014, cuts=3)
+    while y > y_lo + 0.1:                                                # flags in uneven courses across the nave, long and short, no two joints in line
+        d = rng.choice((0.30, 0.38, 0.52, 0.66, 0.92))
+        x = x_lo + rng.uniform(-0.6, 0.0)
         while x < x_hi - 0.05:
-            w = rng.uniform(0.48, 1.05)
+            w = rng.choice((0.34, 0.5, 0.62, 0.9, 1.25, 1.5)) * rng.uniform(0.88, 1.12)
             cx, cy = x + w / 2, y - d / 2
-            if not (cx > IN_X + 0.1 and (cy < 1.0 or rng.random() < 0.45)) and rng.random() > 0.03 and not (cy > Y_G and abs(cx - DOOR_X) > 0.6):
-                gx = (floor_z(cx + 0.2, cy) - floor_z(cx - 0.2, cy)) / 0.4
-                gy = (floor_z(cx, cy + 0.2) - floor_z(cx, cy - 0.2)) / 0.4
-                worn = 0.014 * math.exp(-(cx / 0.7) ** 2)                # the aisle worn by feet
-                k.block((cx, cy, floor_z(cx, cy) - 0.03 - worn + rng.uniform(-0.012, 0.012)), (w - rng.uniform(0.015, 0.04), d - rng.uniform(0.015, 0.04), 0.09), sm, yaw=rng.gauss(0, 0.018),
-                        tilt=(math.atan(gy) + rng.gauss(0, 0.012), -math.atan(gx) + rng.gauss(0, 0.012)), seed=800 + r * 20 + int(cx * 3), bevel=0.022, jit=0.011, cuts=3)
+            if not (cx > IN_X + 0.1 and (cy < 1.0 or rng.random() < 0.45)) and rng.random() > 0.05 and not (cy > Y_G and abs(cx - DOOR_X) > 0.6):
+                sunk = rng.uniform(0.02, 0.05) if rng.random() < 0.16 else 0.0
+                if w > 0.8 and rng.random() < 0.4:                       # cracked across, its halves gone their own ways
+                    q = w * rng.uniform(0.35, 0.65)
+                    lay(x + q / 2, cy, q, d, sunk, rng.gauss(0, 0.03))
+                    lay(x + q + (w - q) / 2, cy, w - q, d, rng.uniform(0.0, 0.035), rng.gauss(0, 0.03))
+                elif d > 0.8 and rng.random() < 0.7:                     # two short ones in a deep course
+                    lay(cx, y - d * 0.27, w, d * 0.54, sunk, rng.gauss(0, 0.02))
+                    lay(cx, y - d * 0.77, w, d * 0.46, 0.0, rng.gauss(0, 0.02))
+                else:
+                    lay(cx, cy, w, d, sunk, rng.gauss(0, 0.022))
             x += w
         y -= d
         r += 1
+    blown = k.node_mat("blown_sand", "sand.png", (0.86, 0.80, 0.71), 0.1, damp=0.0, stain=0.3, tex=3.15)
+    drift = lambda x, y: (0.95 * math.exp(-max(0.0, IN_X + 0.55 - x) / 0.55) * (1.0 if y > 1.35 else math.exp(-((1.35 - y) / 0.25) ** 2)) + 0.75 * math.exp(-((x - DOOR_X) / 0.55) ** 2 - ((y - Y_G) / 0.9) ** 2)
+                          + 0.42 * max(0.0, mn.noise((x * 0.8, y * 0.8, 11.0))) * (1.0 if y > 1.2 else 0.0)) if y > 0.9 else 0.0
+    V = [(x_lo + 0.05 * i, 0.9 + 0.05 * j) for i in range(int((x_hi - x_lo) / 0.05) + 1) for j in range(int((y_hi - 0.9) / 0.05) + 1)]
+    nj = int((y_hi - 0.9) / 0.05) + 1
+    ni = len(V) // nj
+    H_ = [drift(x, y) * (0.75 + 0.5 * mn.noise((x * 2.2, y * 2.2, 3.0))) for x, y in V]      # a skin of it over the flags, deep enough to fill the joints first
+    o = P.mesh_obj("blown", [(x, y, floor_z(x, y) - 0.018 + 0.042 * min(1.0, h) + 0.006 * mn.noise((x * 9, y * 9, 1.0))) for (x, y), h in zip(V, H_)],
+                   [(i * nj + j, (i + 1) * nj + j, (i + 1) * nj + j + 1, i * nj + j + 1) for i in range(ni - 1) for j in range(nj - 1)
+                    if max(H_[i * nj + j], H_[(i + 1) * nj + j], H_[(i + 1) * nj + j + 1], H_[i * nj + j + 1]) > 0.12], V, blown, k.root)
+    for f in o.data.polygons:
+        f.use_smooth = True
     wk = [(-2.2, 1.35), (-1.5, 1.15), (-0.7, 1.0), (0.2, 0.95), (1.0, 0.75), (1.8, 0.72), (2.5, 0.45), (0.5, 0.1), (-0.4, -1.1), (2.9, 1.0)]
     for x, y in wk:                                                      # wrack along the water's edge
         k.weed((x, y, floor_z(x, y)), rng, 4, 0.34, False, 0.2)
@@ -1156,10 +1176,10 @@ def yard(k):
         for i, (gx, gy, w, h, kind, yaw, lean, side, pale) in enumerate(stones):
             x, y, _ = G(gx, gy)
             slate(k, (x, y, 0.0), w, h, kind, int(gx * 100 + gy * 10), yaw, lean, side, pale)
-    clump("grave_a", [(87.80, 237.22, 0.46, 0.80, "shoulder", 0.1, 0.12, 0.10, False), (88.30, 236.92, 0.40, 0.60, "round", -0.12, -0.10, -0.06, True), (88.62, 237.36, 0.42, 0.44, "broken", 0.2, 0.05, 0.12, False)])
-    clump("grave_b", [(86.06, 240.02, 0.50, 0.88, "round", -0.06, -0.16, -0.10, False), (85.74, 240.50, 0.38, 0.56, "point", 0.16, 0.10, 0.12, False)])
-    clump("grave_c", [(87.56, 241.10, 0.44, 0.70, "notch", 0.12, 0.14, 0.05, True), (87.34, 242.12, 0.48, 0.84, "shoulder", -0.15, -0.08, -0.13, False), (87.78, 242.50, 0.38, 0.52, "round", 0.05, 0.2, 0.07, False)])
-    clump("grave_d", [(88.12, 242.30, 0.44, 0.74, "round", 0.2, -0.14, 0.12, False), (88.46, 241.92, 0.36, 0.50, "broken", -0.1, 0.08, -0.05, True)])
+    clump("grave_a", [(87.92, 237.46, 0.46, 0.80, "shoulder", 0.1, 0.12, 0.10, False), (88.36, 237.12, 0.40, 0.60, "round", -0.12, -0.10, -0.06, True)])
+    clump("grave_d", [(86.72, 237.36, 0.44, 0.74, "round", 0.2, -0.14, 0.12, False), (87.12, 237.68, 0.36, 0.50, "broken", -0.1, 0.08, -0.05, True)])
+    clump("grave_b", [(86.12, 239.62, 0.50, 0.88, "round", -0.06, -0.16, -0.10, False), (85.66, 240.36, 0.38, 0.56, "point", 0.16, 0.10, 0.12, False)])
+    clump("grave_c", [(88.02, 241.28, 0.44, 0.70, "notch", 0.12, 0.14, 0.05, True), (88.62, 240.94, 0.48, 0.84, "shoulder", -0.15, -0.08, -0.13, False), (89.04, 241.36, 0.38, 0.52, "round", 0.05, 0.2, 0.07, False)])
     # ---- the newest grave: a mound, its slate still clean
     # (owner, 2026-12-28: "Make sure the dug out mound is sandy and not random earth on the beach": all of it the game's own sand, damp where it was dug)
     earth = k.node_mat("grave_sand", "sand.png", (0.98, 0.93, 0.86), 0.05, damp=0.0, stain=0.34, tex=3.15, bump=0.02)
@@ -1193,7 +1213,7 @@ def yard(k):
     oak = k.grey_oak()
     k.beam((hx - 0.1, hy - 0.62, 0.20), (hx + 0.24, hy + 0.40, 0.46), 0.035, 0.035, oak, 961, jit=0.004)
     iron = P.worn_iron() if hasattr(P, "worn_iron") else P.flat_mat("iron", (0.03, 0.03, 0.03), 0.5)
-    k.bent([(hx + 0.02, hy + 0.46, 0.44), (hx + 0.22, hy + 0.40, 0.49), (hx + 0.45, hy + 0.33, 0.42)], 0.05, iron, lambda t: 1.0 - 0.5 * abs(t - 0.5), flat=0.6)
+    k.beam((hx + 0.23, hy + 0.37, 0.455), (hx + 0.33, hy + 0.67, 0.50), 0.19, 0.02, iron, 962, jit=0.004)      # his spade, its blade in line with it (a mattock's head made a cross)
     # ---- laid flat: the pit, the salt, the worn way and its flags
     k.on("laid_graves")
     px, py, _ = G(88.14, 238.92)
@@ -1226,7 +1246,7 @@ def yard(k):
     sheet(k, "rim", earth2(k), (px - 1.6, px + 1.2, py - 1.9, py + 1.9), spill)
     for x, y, a_, b_ in ((hx, hy, 0.40, 0.86), (ex, ey, 0.42, 0.95)):      # and what ran from the heaps, thinning over the turf
         sheet(k, "ran", earth2(k), (x - 1.2, x + 1.2, y - 1.7, y + 1.7), lambda u, v, x=x, y=y, a_=a_, b_=b_: 0.80 * math.exp(-max(0.0, math.hypot((u - x) / a_, (v - y) / b_) - 1.0) / 0.32))
-    path = [G(88.1, 240.6), G(88.75, 241.1), G(89.35, 241.55), G(89.8, 242.4), G(90.05, 243.3), G(90.02, 244.3), G(90.0, 244.9)]
+    path = [G(89.0, 236.2), G(89.25, 237.4), G(89.75, 238.8), G(89.9, 240.4), G(89.95, 242.2), G(90.05, 243.4), G(90.0, 244.9)]
 
     def way_(x, y):
         d = 9.0
@@ -1235,11 +1255,11 @@ def yard(k):
             t = max(0.0, min(1.0, ((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy)))
             d = min(d, math.hypot(x - a[0] - vx * t, y - a[1] - vy * t))
         return 0.66 * math.exp(-(d / 0.42) ** 2)
-    sheet(k, "way", way, (G(87.2, 0)[0], G(91.2, 0)[0], G(0, 245.0)[1], G(0, 239.8)[1]), way_)
-    sm = k.node_mat("yardflag", "rock_wall_08", (2.9, 2.75, 2.4), 0.5, vary=0.15, moss=0.1, damp=0.0, stain=0.3)
-    for i, (gx, gy) in enumerate(((88.72, 241.02), (89.22, 241.5), (89.62, 242.02), (89.95, 242.75), (89.72, 243.2), (90.12, 243.62), (89.86, 244.14), (90.18, 244.5))):
+    sheet(k, "way", way, (G(87.2, 0)[0], G(91.2, 0)[0], G(0, 245.0)[1], G(0, 236.1)[1]), way_)
+    sm = k.node_mat("yardflag", "rock_wall_08", (2.3, 2.12, 1.78), 0.5, vary=0.15, moss=0.1, damp=0.0, stain=0.3)
+    for i, (gx, gy) in enumerate(((89.72, 239.1), (89.98, 240.6), (89.82, 241.9), (90.12, 242.75), (89.92, 243.7), (90.1, 244.45))):
         x, y, _ = G(gx, gy)
-        k.block((x, y, 0.004), (rng.uniform(0.34, 0.66), rng.uniform(0.28, 0.52), 0.07), sm, yaw=rng.uniform(-0.9, 0.9), tilt=(rng.gauss(0, 0.025), rng.gauss(0, 0.025)), seed=970 + i, bevel=0.05, jit=0.055, cuts=4)
+        k.block((x, y, -0.012), (rng.uniform(0.6, 0.85), rng.uniform(0.42, 0.6), 0.06), sm, yaw=rng.uniform(-0.35, 0.35), tilt=(rng.gauss(0, 0.012), rng.gauss(0, 0.012)), seed=970 + i, bevel=0.03, jit=0.018, cuts=3)      # worn flush with the sand
     x, y, _ = G(87.25, 240.30)                                     # one slate fallen flat
     k.block((x, y, 0.01), (0.42, 0.74, 0.07), k.mats["slatedark"], yaw=0.5, tilt=(0.03, 0.02), seed=985, bevel=0.03, jit=0.02, cuts=4)
     salt = P.salt_mat()
@@ -1260,7 +1280,7 @@ def yard(k):
         k.boulder((ex + a * c * w + rng.gauss(0, 0.035), ey + b * s * w + rng.gauss(0, 0.035), 0.0), rng.uniform(0.015, 0.045), rng, salt, sink=0.1, squash=(1, 0.9, 0.7), sub=1)
     for i in range(120):                                           # dune grass where the turf thins into the sand, and between the stones
         t = rng.random()
-        gx, gy = rng.choice(((88.9 + 0.75 * (0.5 - t) * 2 + rng.gauss(0, 0.28), 236.6 + 4.2 * t + rng.gauss(0, 0.3)), (85.9 + 2.6 * t, 241.9 - 0.5 * t + rng.gauss(0, 0.3)), (rng.uniform(85.8, 88.4), rng.uniform(236.4, 242.2))))
+        gx, gy = rng.choice(((88.75 + rng.gauss(0, 0.2), 236.6 + 1.8 * t), (88.6 - 2.7 * t + rng.gauss(0, 0.25), 238.5 + 2.7 * t + rng.gauss(0, 0.25)), (rng.uniform(85.8, 88.4), rng.uniform(236.6, 241.2))))
         x, y, _ = G(gx + rng.gauss(0, 0.05), gy + rng.gauss(0, 0.05))
         if (abs(x - px) > A + 0.1 or abs(y - py) > B + 0.1) and all(math.hypot((x - u) / a_, (y - v) / b_) > 1.12 for u, v, a_, b_ in ((hx, hy, 0.40, 0.90), (ex, ey, 0.62, 1.2))):
             tuft(k, (x, y, 0), rng, 0.2, 12)
@@ -1277,37 +1297,39 @@ def wall(k):
     P, rng = k.P, random.Random(205)
     # ---- north: from the palisade's bank to the cliff, climbing it in steps as it was built up against the rock; one way through
     k.on("stone_wall_n")
-    y0 = k.g(0, 235.05)[1]
+    y0 = k.g(0, 236.05)[1]
     X = lambda gx: k.g(gx, 0)[0]
     line = lambda s: (s, y0 + 0.09 * math.sin(s * 1.1), 0.0)
-    prof = [(X(85.15), 2.75), (X(85.45), 2.6), (X(85.5), 2.15), (X(85.95), 2.05), (X(86.0), 1.62), (X(86.6), 1.5), (X(86.7), 1.2), (X(87.2), 1.08), (X(87.6), 0.86), (X(87.9), 0.9), (X(88.1), 1.12), (X(88.46), 1.16)]
-    cap = dyke(k, "north", X(85.15), X(88.46), line, prof, 71, thick=0.6)
+    prof = [(X(84.2), 3.1), (X(84.8), 2.85), (X(85.3), 2.4), (X(85.8), 2.0), (X(86.3), 1.6), (X(86.75), 1.3), (X(87.2), 1.08), (X(87.6), 0.86), (X(87.9), 0.9), (X(88.1), 1.12), (X(88.46), 1.16)]
+    cap = dyke(k, "north", X(84.2), X(88.46), line, prof, 71, thick=0.6)
     dyke(k, "north2", X(89.54), X(92.1), line, [(X(89.54), 1.14), (X(90.2), 1.2), (X(90.7), 1.34), (X(90.75), 1.62), (X(91.4), 1.72), (X(91.45), 2.0), (X(92.1), 2.05)], 72, thick=0.6)
-    for gx, h in ((88.38, 1.32), (89.64, 1.24)):                    # the opening's jambs: long stones on end
-        x, y, _ = k.g(gx, 235.05)
+    for gx, h in ((88.38, 1.5), (89.64, 1.42)):                    # the opening's jambs: long stones on end
+        x, y, _ = k.g(gx, 236.05)
         k.block((x, y - 0.02, h / 2 - 0.1), (0.24, 0.62, h), cap, yaw=rng.uniform(-0.1, 0.1), tilt=(0.03, rng.uniform(-0.05, 0.05)), seed=int(gx * 10), bevel=0.05, jit=0.03, cuts=5)
-    for i in range(16):                                            # the rock's own blocks it is footed on, at the cliff
-        x, y, _ = k.g(85.35 + abs(rng.gauss(0, 0.5)), 235.35 + rng.gauss(0, 0.22))
-        k.boulder((x, y, 0), rng.uniform(0.25, 0.6), rng, cap, sink=0.25, squash=(1, 0.85, 0.7))
+    for i in range(34):                                            # the cliff's own fallen blocks, that it is footed on and wedged among, the biggest at the rock
+        a = abs(rng.gauss(0, 0.8))
+        x, y, _ = k.g(84.7 + a, 236.42 + rng.gauss(0, 0.2))
+        k.boulder((x, y, max(0.0, 1.1 - a) * rng.uniform(0.0, 1.1)), rng.uniform(0.35, 0.95) * (1.0 - 0.3 * min(1.0, a)), rng, cap, sink=0.25, squash=(1, 0.85, 0.75))
     # ---- the pier: battered, as high as the last stakes, falling to the gateway
     k.on("stone_pier")
     xp = k.g(92.46, 0)[0]
     S_ = lambda gy: -k.g(0, gy)[1]
     down = lambda s: (xp + 0.04 * math.sin(s * 2), -s, -math.pi / 2)
-    capn = dyke(k, "pier", S_(240.85), S_(242.46), down, [(S_(240.85), 1.72), (S_(241.3), 1.75), (S_(241.6), 1.6), (S_(242.1), 1.62), (S_(242.46), 1.55)], 73, thick=1.02, loose=5.0)
-    for i, (gy, h, w_) in enumerate(((242.18, 1.66, 0.86), (241.92, 1.70, 0.6))):      # its head: two flat slabs, a weight against the wind
-        k.block((xp + 0.02, -S_(gy), h), (w_ + 0.12, 0.42 + 0.1 * i, 0.13), capn, yaw=0.12 - 0.3 * i, tilt=(0.03, -0.04), seed=740 + i, bevel=0.04, jit=0.03, cuts=4)
-    for i in range(14):                                            # and its footing, wider than it stands
-        x, y, _ = k.g(92.46 + rng.choice((-1, 1)) * rng.uniform(0.34, 0.5), rng.uniform(241.1, 242.7))
-        k.boulder((x, y, 0), rng.uniform(0.2, 0.42), rng, capn, sink=0.3, squash=(1, 0.9, 0.6))
+    capn = dyke(k, "pier", S_(240.8), S_(242.5), down, [(S_(240.8), 1.72), (S_(241.2), 1.66), (S_(241.42), 1.22), (S_(241.7), 1.08), (S_(241.95), 0.66), (S_(242.2), 0.42), (S_(242.5), 0.05)], 73, thick=0.7, loose=4.0)
+    for i in range(34):                                            # broken through where the way goes: what came down lies at its end
+        x, y, _ = k.g(92.5 + rng.gauss(0, 0.36), 242.05 + rng.gauss(0.1, 0.3))
+        k.boulder((x, y, 0), rng.uniform(0.14, 0.42), rng, capn, sink=0.28, squash=(1, 0.9, 0.6))
     # ---- the sea wall: its landward end a pier on the tide line, then down into the sea, each year shorter
     k.on("stone_wall_s")
     (xa, ya, _), (xb, yb, _) = k.g(93.28, 244.62), k.g(94.35, 249.5)
     L_ = math.hypot(xb - xa, yb - ya)
     an = math.atan2(yb - ya, xb - xa)
     run = lambda s: (xa + (xb - xa) * s / L_ + 0.10 * math.sin(s * 1.3) * math.sin(an), ya + (yb - ya) * s / L_ - 0.10 * math.sin(s * 1.3) * math.cos(an), an)
-    prof = [(0.0, 1.5), (0.62, 1.52), (0.68, 1.2), (1.5, 1.12), (2.1, 0.98), (2.5, 0.72), (2.9, 0.78), (3.4, 0.66), (3.8, 0.40), (4.2, 0.34), (4.6, 0.12), (L_, -0.1)]
+    prof = [(0.0, 0.1), (0.2, 0.42), (0.42, 0.62), (0.6, 1.08), (0.95, 1.26), (1.5, 1.12), (2.1, 0.98), (2.5, 0.72), (2.9, 0.78), (3.4, 0.66), (3.8, 0.40), (4.2, 0.34), (4.6, 0.12), (L_, -0.1)]
     capw = dyke(k, "sea", 0.0, L_, run, prof, 74, thick=0.78, foot=-0.75, tide=0.42, loose=6.0)
+    for i in range(20):
+        x, y, _ = run(rng.gauss(0.1, 0.3))
+        k.boulder((x + rng.gauss(0, 0.4), y, -0.02), rng.uniform(0.16, 0.44), rng, capw, sink=0.25, squash=(1, 0.9, 0.6))
     for i in range(26):                                            # what the winters have taken off its end
         s = L_ - 1.6 + abs(rng.gauss(0, 1.1))
         x, y, _ = run(s)
@@ -1319,7 +1341,7 @@ def wall(k):
     def swash(x, y):
         s = ((x - xa) * math.cos(an) + (y - ya) * math.sin(an))
         d = abs(-(x - xa) * math.sin(an) + (y - ya) * math.cos(an))
-        if s < 0.2 or s > L_ + 0.7:
+        if s < 0.6 or s > L_ + 0.7:
             return 0.0
         return 0.85 * math.exp(-((d - 0.5 - 0.12 * mn.noise((s * 1.7, d, 2.0))) / 0.13) ** 2) * (0.55 + 0.6 * mn.noise((s * 1.1, d * 2, 7.0)))
     k.tag()

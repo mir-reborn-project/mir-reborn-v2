@@ -27,9 +27,9 @@ CHAINS = [
              "turning in at its zawn"),
     dict(at=(29, 243), zawn=False, ids=PIECES(S, "end_l", "run_x4:0", "run_x4:1", "corner_out", "run_y4:0", "run_y2:1", "end_r"),
          why="past the zawn the coast is low, 2.66 m: its free end in fallen stone, its wall turned into the West Burn's cove (the west side)"),
-    dict(at=(68, 242), zawn=False, butt=True, dry=2, ids=PIECES(S, "end_l", "corner_out") + ["corner_in", "run_x2:1"],
+    dict(at=(68, 242), zawn=False, butt=True, dry=2, ids=PIECES(S, "end_l", "corner_out") + ["run_y2:1", "corner_in", "run_x2:1"],
          why="the fisher's cliffs start low, out of the West Burn cove's beach (its east side): a spit, turned in to the chapel's cove"),
-    dict(at=(74, 240), zawn=False, dry=0, ids=["tall_end_l", "tall_cave", "tall_corner_out", "tall_run_y2:0", "tall_end_r"],
+    dict(at=(74, 238), zawn=False, dry=0, ids=["tall_end_l", "tall_cave", "tall_corner_out", "tall_end_r"],
          why="T205 (owner, 2026-12-28: \"push the cliff back and have an open space left of the chapel leading to a cliff cave\"): the "
              "cove's back, tall, the cave at its head, then turned in along the graves; it was a buttress in the sea at y 244"),
     dict(at=(237, 243), zawn=False, butt=True, ids=PIECES(S, "end_l", "run_x4:0", "run_x2:0"),

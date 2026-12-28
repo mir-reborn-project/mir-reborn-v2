@@ -983,7 +983,7 @@ if GAME:
         if big[y][x] == "^":
             big[y][x] = "_"
     for x, y1 in COAST.COVE.items():          # T205: the chapel's cove: sand from the cliff's foot to the sea
-        for y in range(238, y1 + 1):
+        for y in range(236, y1 + 1):
             if (x, y) not in cliff_land:
                 big[y][x] = "_"
                 cliff_sea.discard((x, y))

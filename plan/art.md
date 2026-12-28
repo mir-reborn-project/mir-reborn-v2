@@ -201,7 +201,8 @@ setup a run):
   | the falls and river rocks (`render_rocks.py --t192`) | T192: a tall fall ~10 min at full samples, three side by side (`RENDER_DRAFT=1` ~1-2 min); 22 renders |
   | the mill's works (`mill.py`, the house, `render_rocks.py weir`) | T180: ~4 min each at full samples, one after another (each writes `data/props.gd`); a draft of all three ~3.5 min |
   | dungeon wall (`render_rocks.py --dwall`) | ~22 s (T134: the 40 renders of both kits 14.8 min, ~6 s a draft piece) |
-  | quay, rampart, timber (`render_rocks.py`) | ~30 s (T109: the 21 renders 10 min) |
+  | quay, timber (`render_rocks.py`) | ~30 s (T109: the 21 renders 10 min) |
+  | the town's wall (`render_rocks.py <piece>:<look> --work <dir>`, then `--file <dir>`) | T206: its 39 looks 8.5 min at full samples, four side by side; a draft 6.5 |
   | hedge (`render_rocks.py`) | ~50 s (T105) |
   | building (`render_buildings.py`) | ~4 min (T110: the lighthouse and four board-roofed pieces 20.5 min; T91's 14 kit pieces ~12 min) |
   | the mill's house (`render_buildings.py --kit mill`, T194) | a draft ~2 min; the colour pass alone (stop `render_passes` after its first render) 26 s, enough to judge the look |

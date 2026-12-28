@@ -184,7 +184,7 @@ class Land:
         if self.free:                                         # a shore end: the bank comes down, the ditch fills with sand
             r = s - np.where(s <= 0.001, d / self.U, 0.0)     # (tiles from the end, on round past it)
             bcover = 0.1 + 0.9 * ss(r + wob, 0.15, 1.75)
-            cover = ss(r + wob, 0.8, 2.0)
+            cover = ss(r + wob, 0.35, 2.0)              # (stopping short it was a dark hook cut in the sand)
             sand = 1 - ss(r + 1.6 * wob + 0.16 * lump, 0.7, 1.5)
         rim = 0.075 * np.exp(-((o - c - w / 2 - 0.1) / 0.17) ** 2) * (1 + 0.6 * tuss)       # what was thrown out over the far lip
         z = np.maximum((bank + rough) * bcover, -0.02) - dig * cover + rim * cover
@@ -239,13 +239,15 @@ class Land:
             al = al * ss(q["bcover"] + 0.25 * fine, 0.02, 0.35)
         if self.free:                                          # sand blown over the end, and the beach's own past it
             sand = self.photo("sand", gx, gy) * (1 + 0.08 * fine[..., None])
-            silt = ss(o - BO, 0, 0.2) * (1 - ss(q["cover"] + 0.3 * mid, 0.55, 1.0))      # and washed into the ditch's mouth
+            silt = ss(o - BO, 0, 0.2) * (1 - ss(q["s"] + 0.3 * mid + 0.12 * fine, 1.3, 1.95))      # and washed into the ditch's mouth
+            sand = sand * (1 + 0.22 * ss(q["dig"], 0.02, 0.2))[..., None]      # (the hollow lies in the wall's shade)
             sd = ss(np.maximum(q["sand"], silt) + 0.22 * fine, 0.25, 0.75)
             col = col * (1 - sd[..., None]) + sand * sd[..., None]
-            edge = ss(1 - e + 0.45 * fine, 0.3, 0.8) * (1 - ss(q["s"], 1.0, 1.75)) * 0.85      # the grass gives out into the sand, not at a line
+            edge = ss(1 - e + 0.45 * fine + 0.5 * ss(o - BO, 0.5, 1.2), 0.3, 0.8) * (1 - ss(q["s"] + 0.2 * mid, 1.15, 1.95)) * 0.9      # the grass gives out into the sand, not at a line
             col = col * (1 - edge[..., None]) + sand * edge[..., None]
             green = green * (1 - sd) * (1 - 0.7 * edge)
-            al = al * (1 - sd * (1 - ss(0.95 - d + 0.35 * fine, 0.0, 0.6)))
+            held = np.maximum(ss(0.95 - d + 0.35 * fine, 0.0, 0.6), ss(q["dig"] + 0.03 * fine, 0.01, 0.12))      # (clear over the cut, the
+            al = np.maximum(al, ss(q["dig"], 0.03, 0.14)) * (1 - sd * (1 - held))                        # ditch ended at the join in a dark notch)
         return np.clip(col, 0, 1), np.clip(al, 0, 1), np.clip(wet, 0, 1), np.clip(green * al, 0, 1)
 
     def grid(self, step):
@@ -562,6 +564,20 @@ def stone_at(parts, rng, land, g, r, z=None, tint=None, squash=(1, 0.85, 0.6)):
     e[5][:, :3] *= np.array(tint if tint is not None else (1.25, 1.2, 1.1)) * rng.uniform(0.8, 1.15)
 
 
+def broken_stone(parts, rng, land, g, r, tint):
+    """A sharp-cornered stone bedded in the shore's sand (rock_lump's are scree, soft as clods at this size)."""
+    R = parts.R
+    V0, F = R.ico(3)
+    V = R.facets(V0 * (1 + rng.uniform(-0.03, 0.03, (len(V0), 1))), rng, 13, (0.5, 0.82)) * np.array([1, rng.uniform(0.65, 0.95), rng.uniform(0.6, 0.85)]) * r
+    a, b = rng.uniform(0, 2 * math.pi), rng.normal(0, 0.3)
+    V = V @ np.array([[1, 0, 0], [0, math.cos(b), math.sin(b)], [0, -math.sin(b), math.cos(b)]])
+    V = V @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    z = float(land.height(g[0], g[1])[0])
+    up = ss(V[:, 2] / r, -0.25, 0.15)[:, None]                 # damp where it meets the sand
+    V = V + R.world(np.array(g[0]), np.array(g[1]), np.array(z), R.TILE_M) + np.array([0, 0, r * rng.uniform(0.0, 0.3)])
+    parts.add("stone", V, F, "box", tint=np.concatenate([np.asarray(tint) * (0.55 + 0.45 * up), np.zeros((len(V), 1))], 1))
+
+
 def ghosts(parts, land, geo):
     """The neighbours' stakes past each join, unseen: their shade and their shadow. Three metres: as far as a stake's shadow falls."""
     R = parts.R
@@ -686,9 +702,9 @@ def build(R, pid, spec, seed, n=0, tmp=None):
         if k_free:                                             # its last ones stand apart, thick, the rest of them gone
             far, x = 1.0 * LT, a + 0.05
             row = [q for q in row if q[0] > far]
-            while x < far - 0.1:
-                row.append((x, rng.uniform(0.17, 0.24)))
-                x += rng.uniform(0.26, 0.5)
+            while x < far - 0.08:
+                row.append((x, rng.uniform(0.15, 0.23)))
+                x += rng.uniform(0.2, 0.36)
             row.sort()
         odd = set(rng.choice(len(row), max(0, int(len(row) / 9 + old)), replace=False).tolist()) if STAKES != "regular" and len(row) > 4 else set()
         for i, (s, w) in enumerate(row):
@@ -713,7 +729,7 @@ def build(R, pid, spec, seed, n=0, tmp=None):
             if k_free:                                         # the shore end: lower, looser, the last ones stumps in the sand
                 f = float(ss(s / LT, 0.05, 1.45))
                 h = h * (0.2 + 0.8 * f) * rng.uniform(1 - 0.32 * (1 - f), 1.0)
-                lean = (lean[0] + float(rng.normal(-0.03, 0.09)) * (1 - f), lean[1] + float(rng.normal(0.03, 0.08)) * (1 - f))
+                lean = (lean[0] + float(rng.normal(-0.04, 0.16)) * (1 - f), lean[1] + float(rng.normal(0.03, 0.14)) * (1 - f))
                 broken = rng.random() < 0.75 * (1 - f)
                 tone = tone * (1 - f) * np.array([0.95, 1.0, 1.04]) + tone * f
             trunk(parts, rng, p, t, nn, h, w * 1.04, rng.uniform(0.15, 0.2), tone, lean=lean, pt=rng.uniform(0.17, 0.42) if not broken else 0.12,
@@ -817,13 +833,12 @@ def build(R, pid, spec, seed, n=0, tmp=None):
                 P = R.world(Q[:, 0], Q[:, 1], z, R.TILE_M)
                 tube(parts, P, rng.uniform(0.01, 0.024) * thick * (1 - f) ** 0.7 + 0.002,
                      list(np.array([0.085, 0.058, 0.038]) * rng.uniform(0.7, 1.5)), mat="plant", sides=5, name="root", grain=0.5, rng=rng)
-    if k_free:                                                 # the shore end's stones: the sea's, rounded, bedded in the sand
+    if k_free:                                                 # the shore end's stones: broken ones, sharp-cornered, bedded in the sand
         for k in range(64):
             r = 0.03 + 0.2 * rng.random() ** 3.2 if k > 6 else rng.uniform(0.13, 0.24)
             g = land.point(0.0) + land.segs[0]["t"] * rng.normal(0.1, 0.45) + land.segs[0]["out"] * rng.normal(0, 0.62) / LT
             warm = rng.uniform(0, 1)
-            stone_at(parts, rng, land, g, r, z=float(land.height(g[0], g[1])[0]) - r * rng.uniform(0.05, 0.3),
-                     tint=np.array([2.0, 1.92, 1.8]) * (1 - warm) + np.array([1.7, 1.45, 1.15]) * warm, squash=(1, rng.uniform(0.7, 0.95), 0.62))
+            broken_stone(parts, rng, land, g, r, (np.array([2.3, 2.25, 2.15]) * (1 - warm) + np.array([1.9, 1.7, 1.45]) * warm) * rng.uniform(0.75, 1.1))
     ghosts(parts, land, geo)
     parts.ramp_cells = R.ramp_cells(spec)
     return parts

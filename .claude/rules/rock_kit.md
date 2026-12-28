@@ -90,14 +90,15 @@ here, not to CLAUDE.md.
   `QUAY_WALL` chains them; under the face v 100 is cobbled and v 101 water (`basin` starts at 101). ~1 min a render.
   `RENDER_DRAFT=1` renders any script's draft at 8 samples (`render_device.samples`, "A draft first" (`plan/art.md`)).
 
-- Rampart (T98, PLAN's "The rampart round the farm"): `render_rocks.py` `RAMPART` (`build_rampart`): a piece is a polyline
-  through its tiles' centres; split stakes `PER_TILE` to a tile, every one alike (`stake`, the `SPLIT` section; the owner
-  wanted "regular stakes"), in the houses' dark timber (`wood_image`: `render_buildings.py`'s `timber_dark`), lashed to two
-  rails on a small grassed earth rampart (`BANK_H` 0.6 m) with a dry ditch on its outside (`DITCH_W`/`DITCH_D`; each
-  spec's `ditch` sign: -1 behind, the north and west walls; +1 toward the camera, the east wall's own `rampart_ey2/ey4`,
-  `rampart_end_e`, `rampart_gate_ey`), the ditch stopping at the gates; gates of the same stakes and rails (`GATE_H`
-  squared posts, a plain lintel, the leaves swung wide, a lantern: `rocklantern_<id>_<n>` in `data/props.gd`, lit at night
-  by `world.gd` `place_rocks`); a watch platform at each corner (`platform`). Its footprint by tile, `'o'` a gate's opening
+- Rampart (T98; made again at T206): `render_rocks.py` `RAMPART` has the pieces' lines, `tools/palisade.py` builds them: hand-split stakes
+  (`STAKES`; the owner, 2026-12-28; "regular" is T98's), two lashed rails, a grassed bank, a dry ditch outside (each spec's `ditch` sign: -1 behind, +1
+  toward the camera), gates (a lantern: `rocklantern_<id>_<n>` in `data/props.gd`, lit by `world.gd`), corner platforms, two shore ends. Its ground is a mesh
+  painted from the map's own photos at the map's own scale (`Land`), so it meets the meadow. What went wrong before, so it is not done again: the ditch lay under
+  `render_passes`' ground plane (black; the piece is lifted, `model_z`); a piece rendered alone has no neighbour's shade at its joins (`ghosts`, `share`); 256
+  colours flatten dark timber (kept in full colour, in steps of 4); where a piece's ground goes clear over the ditch, the ditch ends in a black notch.
+  `LOOKS`: how many looks a piece has; `town.py` `wall_looks` writes `<id>:<n>` so no two alike share a screen (`check_rampart` in `rocks.gd` holds it). Shadows
+  are stored at a third (`SHADOW_K`), which pays for the looks. `painter.gd` judges the see-through window for the whole wall at once.
+  Its footprint by tile, `'o'` a gate's opening
   (walkable, sorted as the piece). `town.py` `WALL`/`GATES`/`RAMPART_WN`/`RAMPART_E` chain it round the town and the farm
   north of it (x 4, y 22, x 67; gates north, north-east, west and east; `EAST_ROAD` runs the coast road out to the east
   wood), no building within 2 tiles (asserted); `'|'` under its stakes. No `W` block is left (`gen_world.py` checks).

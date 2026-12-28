@@ -19,6 +19,20 @@ It also moves the finished milestone's cards and Log rows to
 Later and the recent Log. It writes no game code. This is the only planned
 use of the top model.
 
+**The blind look** (owner, 2026-12-28: approved pieces are "marked again without the reviewer knowing, and the worst come to you"; why: "What a pass is
+worth", `plan/art.md`). At every gate, before the review's questions:
+
+1. `python3 tools/blind.py pick <scratch>/blind`: the 16 kinds of approved piece longest unlooked at, two places each, and the two commands that photograph
+   them in the game as it is that day (under two minutes, both at once).
+2. `python3 tools/blind.py deal <scratch>/blind`, then two fresh art leads, one a batch, told only to do what their `prompt.txt` says. Never tell them which
+   card a picture is from, that it was passed, or what this is for.
+3. `python3 tools/blind.py file <scratch>/blind`: the marks go into the ledger beside the verdict, the worst first.
+4. The worst five under 7 go to the owner as one sheet from those photographs, each with its mark and its fault in a few words: "Make it again" is a card, "Leave
+   it" a date in the ledger. A look alone never changes a verdict: a mark is one model's taste, steady to half a point (`tools/exam/RESULTS.md`).
+   One that stands on the board's Yes row comes off it (`style_board.py` `OFF`).
+
+It covers what stands in the open in Saltmere. Rooms, dungeons and people are not in it yet.
+
 **Tokens** (owner, 2026-12-22). Each Log row since then holds its session's tokens (the "new" ones cost most; the
 rest is the conversation re-read at every step), steps and model. With ten or more such rows, the review asks:
 which kinds of card Sonnet does as well as the top model (CI tries, STOPPED rows), which cards were big enough to

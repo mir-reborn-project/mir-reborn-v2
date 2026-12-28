@@ -39,6 +39,18 @@ unreviewed or changed (CI's summary shows it under "Style check"). The
 first pass over everything ran on 2026-12-03 (121 of 228 sent back);
 Gate 13c filed T103–T106's pieces as passed.
 
+**What a pass is worth** (owner, 2026-12-25: "Sometimes I accept the standard after multiple revisions just to keep things moving"; 2026-12-28, of
+the town's wall: "Are they holding my pass in too high regards?"). A pass, the owner's too, means "good enough to move on" on the day it was given:
+
+- It is never a reason to call a piece good, to leave it out of a review, or to hold other work to it. The board's Yes row is chosen by look
+  (`style_board.py` `OFF` names what came off it, and why).
+- It runs out. The ledger used to look at a piece again only when its file changed, so the wall went four weeks unseen while everything round it
+  got better. Now the pieces passed longest ago are marked again at every gate by someone who doesn't know they were passed: "The blind look",
+  `plan/gates.md`, `tools/blind.py`.
+- What the owner **chose** (the wall's line, its ditch outside, a design they picked) still stands until they say otherwise. How well it is
+  made does not.
+- A card that touches a passed piece says how it looks beside the newest work near it, in one line with its mark.
+
 ## Reviewers (owner, 2026-12-04)
 
 The art lead showed that a cheap check before the owner sees a draft
@@ -133,7 +145,7 @@ A card that makes or re-makes art:
   beside the draft, and the art lead judges the draft against it. A card
   that only re-renders a piece the owner has passed (a full set, a
   recolour, a fix the owner named) skips it: the passed piece is the
-  target;
+  target, unless the owner or a blind look has found it weak since;
 - renders a draft first, runs the art check and the art lead on its
   sheet, then sends it to the owner (below); at most three draft rounds
   before the owner's word;

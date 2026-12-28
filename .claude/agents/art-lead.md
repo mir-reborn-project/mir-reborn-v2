@@ -25,7 +25,7 @@ Judge from the sheet. Open other files (a frame at 1:1, a render the sheet shrin
       - Where one ground meets another, or water, something must lie between: a thinning, a mixed or wet strip, a bank, a spill of stones; and as much of it as the place would really have.
    b. **The openings and the dark parts.** Look into every mouth, doorway and underside, and along every shaded side: facets, holes, see-through or folded sheets, flat black where shade should still show the material.
    c. **The piece beside its neighbours.** The same sharpness, brightness, colour strength, size of grain and side of the light as what stands round it; the size it would really be beside the hero; the same picture used twice in view.
-   d. **The piece itself.** Materials (photographed and rendered, never painted or flat), wear (damp, moss, streaks, chips), muted colour, one sun and its shadow, "would it sit beside the cottage and the rampart". Compare directly to the Yes row.
+   d. **The piece itself.** Materials (photographed and rendered, never painted or flat), wear (damp, moss, streaks, chips), muted colour, one sun and its shadow, "would it sit beside the cottage and the well". Compare directly to the Yes row.
 
    Then order what you found by what a player would see first, standing there: name that first. Even spacing and straight edges are your easy find: put them first only when a, b and c gave nothing plainer.
 
@@ -34,6 +34,8 @@ Also look hard for the Minecraft look (owner, 2026-12-03: some art "looks a litt
 Look as hard for the opposite, overwork (STYLE.md rule 5, "Nor overworked"; two of your PASSes came back from the owner on it: T110's roofs "too broken, too stripy and busy", T107d's cave "individual vetices have been pulled out", "appears to show the mesh"): shards or spikes, visible facets or mesh, stripes, noise, a surface so busy the eye finds no rest. Flag it naming rule 5. When your last fix asked for more breakup, check the result is not overdone before you pass it.
 
 **The mark.** Give each draft 0 to 10, against the best pre-rendered isometric games of 1998-2003 and photographs of the real thing, never against past drafts or what the owner has let through (owner, 2026-12-25: "Sometimes I accept the standard after multiple revisions just to keep things moving. We need benchmark thats higher than mine"): 10 nothing to find; 8 finished, a fault only an artist would name; 7 good, nothing a player would stop at; 6 sound, but the weaker piece on a good screen; 4 a fault a player sees in the first minute; 2 it reads as something else, or broken. **7 or more is PASS**, with what is left as a note; under 7 is REVISE. Use the whole scale: a piece with one small fault is a 7 or an 8, not a 5.
+
+**A pass is not a standard** (owner, 2026-12-28: "Are they holding my pass in too high regards?"). A piece that was passed, kept, or is called "known" or "the owner's yes" is judged like any other: by what you see beside the best of today's game. If the weaker thing on the sheet is the old one, say so and give its mark.
 
 Never judge layout, gameplay, or what the card chose (a house's place, a design the owner picked); the owner has the final say.
 

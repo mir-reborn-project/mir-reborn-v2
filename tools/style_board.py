@@ -11,7 +11,8 @@ over the sprite's opaque pixels (alpha > 0.6),
   val    mean HSV value;
   detail mean |Laplacian| of luminance x 100, inside the sprite (2 px from its edge);
   flat   share of inner pixels whose 3x3 luminance std is under 0.008 (a flat fill);
-  candy  ("pure colour") share of pixels with saturation > 0.55 and value > 0.45.
+  candy  ("pure colour") share of pixels with saturation > 0.55 and value > 0.45;
+  black  share of pixels with luminance under 0.03: shade with no material left in it.
 """
 import glob, re
 import numpy as np
@@ -34,7 +35,7 @@ def stats(p):
     # chroma "purity": share of pixels with sat>0.55 and value>0.45 (candy colours)
     candy = ((sat>0.55)&(mx>0.45))[a].mean()
     return dict(sat=sat[a].mean(), val=mx[a].mean(), lum_p95=np.percentile(lum[a],95),
-                detail=lap[inner].mean()*100, flat=flat, candy=candy)
+                detail=lap[inner].mean()*100, flat=flat, candy=candy, black=(lum[a]<0.03).mean())
 
 
 T='tiles/saltmere/'
@@ -48,6 +49,10 @@ NO=[('wheat (painted)',NB+'decal_wheat_0.png'),('sprouts (painted)',NB+'decal_sp
 NO_TOO=[  # passed at Gate 12; replace (owner, 2026-12-03)
     ('stall awning',NB+'prop_stall3x1_0.png'),('stall awning',NB+'prop_stall1x3_1.png')]
 def path(fn): return fn if '/' in fn else T+fn+'.png'
+# Off the Yes row (owner, 2026-12-28): a piece stands on it for what it looks like, never because it was passed. The town's wall
+# is up to 42% black and the art lead gave it 5 and 4 of 10 unnamed. T206 makes it again; it may come back when that is done.
+OFF={'rampart'}
+YES=[y for y in YES if y[0] not in OFF]
 
 
 # T102: in range (or excepted) by the numbers, yet worth the owner's look (the card's survey).
@@ -183,7 +188,7 @@ def main():
         y+=60
     y+=14
     # in-game strip
-    d.text((24,y),"In the game",font=H2,fill=GOLD); d.text((24+d.textlength("In the game",font=H2)+16,y+5),"T98's shot: the rampart, houses and people pass; the painted crops and hedges beside them do not",font=fs,fill=DIM); y+=40
+    d.text((24,y),"In the game",font=H2,fill=GOLD); d.text((24+d.textlength("In the game",font=H2)+16,y+5),"T98's shot: the people pass; the black wall and the painted crops and hedges do not",font=fs,fill=DIM); y+=40
     g=Image.open('tools/mockups/rampart.png').convert('RGB').crop((0,0,1920,1080)); g=g.resize((W-48,int(1080*(W-48)/1920)),Image.LANCZOS).crop((0,0,W-48,820))
     img.paste(g,(24,y)); y+=g.height+22
     rules=["1  Everything in the world is rendered in Blender with the shared camera, sun and passes; nothing is painted in code or drawn by hand.",

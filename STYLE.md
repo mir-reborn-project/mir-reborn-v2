@@ -11,8 +11,10 @@ the stall awnings moved to the replace list. Every piece of world art is held to
 Pre-rendered like a 2000s Korean MMO: real 3D renders of photographed materials, worn and muted,
 lit by one sun, at real size. Detail comes from the materials (stone grain, thatch, bark, grime),
 never from drawn lines, flat fills or clean shapes. The slice (`plan/gates.md`, passed at Gate 12d) and
-the board's Yes row are what "right" looks like: the kit's cottage, a tall rock face, the
-rampart, the well, the woodpile, a tree.
+the board's Yes row are what "right" looks like: the kit's cottage, a tall rock face, the well,
+the woodpile, a tree. A piece is on the row for what it looks like today, never because it was passed:
+the town's wall came off it on 2026-12-28 (owner: "As the rest of the game is elevated the wall is looking
+badly made"; `style_board.py` `OFF`), and any piece the blind look marks under 7 (`plan/gates.md`) comes off too.
 
 ## The rules
 
@@ -22,7 +24,7 @@ rampart, the well, the woodpile, a tree.
    hedges) or drawn by hand (`gen_props.py`'s haystack, scarecrow, ship, cave mouth); a 3D
    decal (ferns, weeds, wrack) is how small ground things are made.
 2. **Photographed materials.** Textures are CC0 photos or scans at real size (a tile's edge is
-   1.05 m). A texture made in code starts from a photo (tinted, masked, cut, like the rampart's
+   1.05 m). A texture made in code starts from a photo (tinted, masked, cut, like `render_rocks.py`'s
    `wood_image`), never a flat fill or a clean stripe.
 3. **Wear everywhere.** Damp and dirt at the foot, moss on the lowest third, streaks, chips,
    cracks, sag. Nothing new, clean or evenly coloured.
@@ -50,8 +52,8 @@ materials, faded cloth. The UI has its own target, the mock-up in `tools/mockups
 
 `tools/style_board.py` `stats(png)` measures a sprite's opaque pixels: **saturation** (mean),
 **flat** (the share of pixels inside the sprite with almost no change round them: a flat fill),
-**pure colour** (the share both saturated over 0.55 and bright over 0.45: candy colour) and
-**detail** (mean edge strength inside the sprite). On the board the Yes row measures saturation
+**pure colour** (the share both saturated over 0.55 and bright over 0.45: candy colour), **black** (the share so dark
+that no material shows: luminance under 0.03) and **detail** (mean edge strength inside the sprite). On the board the Yes row measures saturation
 0.22–0.36, flat 1–23%, pure colour 0%; the painted pieces 0.51–0.63, up to 100% and 100%; the fox
 0.79 saturation, 55% pure colour.
 
@@ -61,14 +63,18 @@ at a gate and by the art lead that still measures out is in `style_check.py`'s `
 reason (the crates, the rusty blade); one the art lead sent back keeps its OUT line until it is fixed. Frames of a set and a piece's
 variants are measured together.
 
-| Kind (path) | saturation ≤ | flat ≤ | pure colour ≤ |
-|---|---|---|---|
-| building (`bld_*`) | 0.32 | 35% | 1% |
-| kit piece (`rock_*`: rocks, quay, rampart, stairs) | 0.40 | 45% | 2% |
-| prop (`prop_*`, `cave_mouth`) | 0.45 | 35% | 6% (fires) |
-| decal (`decal_*`) | — | 30% | 10% |
-| block texture (`*_side`, `*_top`, `hedge_*`) | 0.45 | 35% | 1% |
-| character (`sprites/`) | 0.45 | — | 20% |
+| Kind (path) | saturation ≤ | flat ≤ | pure colour ≤ | black ≤ |
+|---|---|---|---|---|
+| building (`bld_*`) | 0.32 | 35% | 1% | 10% |
+| kit piece (`rock_*`: rocks, quay, rampart, stairs) | 0.40 | 45% | 2% | 10% (not the dungeons' walls) |
+| prop (`prop_*`, `cave_mouth`) | 0.45 | 35% | 6% (fires) | 10% |
+| decal (`decal_*`) | — | 30% | 10% | — |
+| block texture (`*_side`, `*_top`, `hedge_*`) | 0.45 | 35% | 1% | 10% |
+| character (`sprites/`) | 0.45 | — | 20% | 10% |
+
+Black came in on 2026-12-28: the town's wall, up to 42% of it, had passed every check since its first day. In the open nothing else is
+over 8%, and it is the only thing the limit sends back. The dungeons' walls (`rock_dwall_*`: mouths, drops, the dark of a niche) are
+measured and never OUT for it: 8 of theirs are over 10%, worst the Warrens' `opening_y` at 25% (T191 looks at them).
 
 T102's audit settled the rest (`tools/mockups/style_audit.png`, `style_board.py --audit`): see
 below.

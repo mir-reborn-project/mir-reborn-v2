@@ -54,7 +54,7 @@ KINDS = {
 
 
 def load(reviewer):
-    return json.loads((HERE / f"{reviewer}.json").read_text())
+    return json.loads((Path(reviewer) if reviewer.endswith(".json") else HERE / f"{reviewer}.json").read_text())      # a path: tools/blind.py's
 
 
 def deal(a):

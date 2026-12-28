@@ -23,10 +23,15 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** nothing to merge: T187's pull request was merged on green at your word (2026-12-28). The salt chapel (T205) takes
-  its turn now, before T188: they rewrite the same files, so never both at once.
+- **Before starting:** merge the wall's plan (the pull request "The town's wall, and passes that run out"; no game files of its own), after T187's, which
+  its session merges on green at your word (2026-12-28). The wall comes next (owner, 2026-12-28); the salt chapel (T205) and T188 take their turns after
+  it: all three rewrite the same files, so never two at once.
 - **Model:** top model
 - **Paste this as the first message:**
+
+  > Read PLAN.md and do the next task: T206 The town's wall, made again (the wall round Saltmere made again: timber you can see in the shade, a real earth ditch, an uneven bank, nothing that repeats). One task, then open a pull request and stop.
+
+- **When T206 is merged**, model top model:
 
   > Read PLAN.md and do the side card T205 The salt chapel on the tide line (a half-drowned old chapel on the beach by Saltmere, one wall open to the sea, where a salt priest keeps watch over the dead). One task, then open a pull request and stop.
 
@@ -124,7 +129,7 @@ below where it is placed. `python3 tools/session.py check` checks the queue and 
   place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); the
   Geographer and the Joiner (2026-12-21), the Caulker (2026-12-23), and the Dancing Master,
   the Swordmaster and the Lookout (2026-12-25) likewise, once per draft they cover: see
-  "Reviewers" (`plan/art.md`).
+  "Reviewers" (`plan/art.md`); and at a gate the blind look's two art leads (2026-12-28; `plan/gates.md`).
   **They are called by what the draft holds, not by the card's list** (owner, 2026-12-23): a draft that lays or reshapes
   land gets the Joiner whether its card names it or not. A fault a brief calls "known" goes with its count before and after,
   and the owner gets the same count ("A known fault is counted", `plan/art.md`).
@@ -302,6 +307,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 
 - [x] **T187** Trees off their discs, litter and mounds
+- [ ] **T206** The town's wall, made again
 - [ ] **T188** Ground edges and shadows
 - [ ] **T189** The town's seams
 - [ ] **T190** The empty ground

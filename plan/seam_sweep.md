@@ -87,7 +87,7 @@ Small things in the best place on the map: the rampart's shaded side and shadow 
 
 - **Cause:** A collection, not one cause: each is its own.
 - **Cheapest fix (small, one by one):** The rampart's black first: it runs round the whole town.
-- **Already on a card or list:** in part: Later, "Town polish".
+- **Already on a card or list:** in part: Later, "Town polish". The wall has a card of its own since 2026-12-28, T206; the rest is T189.
 
 - **156:204** (1) A solid black band about a tile wide runs along the ground beside the rampart, with a strip of sunlit bank between it and the wall, so it reads as a bottomless trench instead of the wall's shadow (roots and stones even show lit on top of it). Also 157:201, 156:215, 156:221, 156:223 and 3 more. `A4-1`
 - **110:231** (2) The shaded sides of the inn's low annex and of the lean-to sheds are solid black with no boards or stones, so they read as holes in the houses. Also 128:213, 147:231. `A4-24`

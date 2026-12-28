@@ -6,7 +6,7 @@ nothing in the game. Set `GODOT` to the 4.7.2 binary and `WORK` to a scratch fol
 | Tool | What it does |
 |---|---|
 | `run.sh [processes]` | the whole map on a grid into `$WORK/shots` (Saltmere: about 160 shots), and where he can walk. `MAP`, `ZOOM`, `TIME` (0.5 is noon), `FRAMES` |
-| `shoot.sh <name> "<id>:<x>,<y>[@zoom];..."` | the hero on each tile, into `$WORK/<name>/<id>.png`. Zoom 1 is what a player sees. `FRAMES=5` is quicker; ask for about 20 at a time |
+| `shoot.sh <name> "<id>:<x>,<y>[@zoom];..."` | the hero on each tile, into `$WORK/<name>/<id>.png`. Zoom 1 is what a player sees. `FRAMES=5` is quicker; ask for about 20 at a time. `ALONE=1` leaves the hero out, and the window cut round him (`tools/blind.py`) |
 | `locate.py <shot> <px> <py>` | which tile is under a pixel; `--tile <x> <y>` the other way round |
 | `reach.py <x> <y>` | the nearest tile he can walk to, and how far that is from Saltmere's plaza |
 

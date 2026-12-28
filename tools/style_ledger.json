@@ -1704,82 +1704,82 @@
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_rampart_corner_in.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-28",
   "hash": "4918e3a67bd1",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_corner_out.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-28",
   "hash": "824a91e85cab",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_end.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "64c4f8c203ef",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_end_e.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "7d0cb64f3ff2",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_ey2.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "26afab35f0df",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_ey4.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "4dba93b366cc",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_gate_ey.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-28",
   "hash": "df030f0cc219",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_gate_x.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-28",
   "hash": "63fc633adb64",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_gate_y.png": {
-  "date": "2026-12-04",
+  "date": "2026-12-28",
   "hash": "f26b414607f4",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_x2.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "156d2097f72d",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_x4.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "cd2761f23818",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_y2.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "008d51f6f9d2",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_y4.png": {
-  "date": "2026-12-03",
+  "date": "2026-12-28",
   "hash": "da13a0620b63",
-  "note": "art lead, T102 full review",
-  "verdict": "PASS"
+  "note": "owner, 2026-12-28: 'As the rest of the game is elevated the wall is looking badly made'; 13 to 42% pure black; T206 makes it again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rapids_end_x5.png": {
   "date": "2026-12-23",

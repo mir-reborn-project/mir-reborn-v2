@@ -5,7 +5,7 @@
   python3 tools/style_check.py --all            every art file in the repository
 
 One line per asset, not per frame: a character set's frames (sprites/<set>/) are measured together,
-as are a piece's variants (name_0, name_1, ...). Prints kind, saturation, flat, pure colour and PASS,
+as are a piece's variants (name_0, name_1, ...). Prints kind, saturation, flat, pure colour, black and PASS,
 or OUT with the range broken. Exit code is always 0 (CI lists, never fails). Run from the repo root.
 """
 import glob, os, re, subprocess, sys, warnings
@@ -13,15 +13,17 @@ warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from style_board import stats
 
-# kind -> (saturation <=, flat <=, pure colour <=); None = not limited. STYLE.md's table.
+# kind -> (saturation <=, flat <=, pure colour <=, black <=); None = not limited. STYLE.md's table.
+# Black (owner, 2026-12-28: the town's wall, up to 42% of it, passed every check for four weeks): shade that shows no material.
 RANGES = {
-    "building":  (0.32, 0.35, 0.01),
-    "kit piece": (0.40, 0.45, 0.02),
-    "prop":      (0.45, 0.35, 0.06),
-    "decal":     (None, 0.30, 0.10),
-    "block":     (0.45, 0.35, 0.01),
-    "character": (0.45, None, 0.20),
+    "building":  (0.32, 0.35, 0.01, 0.10),
+    "kit piece": (0.40, 0.45, 0.02, 0.10),
+    "prop":      (0.45, 0.35, 0.06, 0.10),
+    "decal":     (None, 0.30, 0.10, None),
+    "block":     (0.45, 0.35, 0.01, 0.10),
+    "character": (0.45, None, 0.20, 0.10),
 }
+DARK_ON_PURPOSE = "/rock_dwall_"   # the dungeons' walls: their mouths and drops are meant to be black. Measured, never OUT for it
 
 # Art passed at a gate AND by the art lead (T102 review) whose numbers fall outside its kind's range:
 # (path pattern, why). A piece the art lead sends back is not excepted: its OUT line stays until it is fixed.
@@ -72,12 +74,13 @@ def measure(files):
         files = [files[int(i * len(files) / 16)] for i in range(16)]
     rows = [s for s in (stats(f) for f in files) if s and s["flat"] == s["flat"]]
     if not rows: return None
-    return {k: sum(r[k] for r in rows) / len(rows) for k in ("sat", "flat", "candy")}
+    return {k: sum(r[k] for r in rows) / len(rows) for k in ("sat", "flat", "candy", "black")}
 
 
 def verdict(path, kind, m):
     why = []
-    for name, v, lim in zip(("saturation", "flat", "pure colour"), (m["sat"], m["flat"], m["candy"]), RANGES[kind]):
+    for name, v, lim in zip(("saturation", "flat", "pure colour", "black"), (m["sat"], m["flat"], m["candy"], m["black"]), RANGES[kind]):
+        if name == "black" and DARK_ON_PURPOSE in path: continue
         if lim is not None and v > lim: why.append(f"{name} {v:.2f} > {lim:.2f}")
     if why:
         for pat, reason in EXCEPT:
@@ -95,7 +98,7 @@ def check(paths, quiet_pass=False):
         v, why = verdict(key, kind, m)
         out += v == "OUT"
         if quiet_pass and v == "PASS": continue
-        print(f"{v:4} {key}  [{kind}] sat {m['sat']:.2f} flat {m['flat']*100:.0f}% pure {m['candy']*100:.0f}%" + (f"  {why}" if why else ""))
+        print(f"{v:4} {key}  [{kind}] sat {m['sat']:.2f} flat {m['flat']*100:.0f}% pure {m['candy']*100:.0f}% black {m['black']*100:.0f}%" + (f"  {why}" if why else ""))
     return out
 
 

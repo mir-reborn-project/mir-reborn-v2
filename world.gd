@@ -47,6 +47,7 @@ var decal_paths := PackedStringArray()   # T151: the decal atlas's textures in t
 const KEEP: Array[String] = ["saltmere"]
 var kept := {}
 var keeping := {}             # this load's: kept[map id], or on any other map (and a made-up one under a kept one's name) a passing one
+var gate_tiles := {}          # T206: the ways through the town's rendered gates (they have their own posts and beam)
 var rock_solid := {}          # T200: the tiles place_rocks shuts (true) and opens (false)
 var shore_dist := PackedInt32Array()   # T96: per tile, half tiles from the water line through its own kind (build_shore)
 var shore_wet := PackedByteArray()     # T96: per tile, 1 = water
@@ -1998,6 +1999,8 @@ func place_torch(t: Vector2i, lift := 0.0) -> void:
 
 # Timber frame across a doorway: a beam over each 'd' tile, posts where the opening meets wall.
 func build_door(t: Vector2i, doors: Dictionary) -> void:
+	if gate_tiles.has(t):      # T206: a drawn frame hung inside the rendered one: a brown strip under each beam, a slab by a post
+		return
 	var wood: Texture2D = game.ttex("wood")
 	var blocks := func(n: Vector2i) -> bool: return game.is_solid(n) or doors.has(n)
 	var axis := Vector2i(1, 0) if blocks.call(t + Vector2i(1, 0)) and blocks.call(t - Vector2i(1, 0)) else Vector2i(0, 1)
@@ -2144,6 +2147,7 @@ const VOID_TORCH_LIFT := 3.0   # T135: px down-screen, so a torch on a wall piec
 # T200: most of the time went on the scarps' lips (scarp_lip, close_cuts: every corner round 1,151 pieces), all of it read
 # from the map's tables, so a kept map's pieces are filed as the first load left them.
 func place_rocks() -> void:
+	gate_tiles = {}
 	if not keeping.has("rocks"):
 		scarp_lips = {}      # (new ones, never cleared: the last map's may be kept)
 		scarp_near = {}
@@ -2170,6 +2174,9 @@ func place_rocks() -> void:
 func file_rock(at: Vector2i, g: Dictionary) -> void:
 	if g.has("glass"):
 		game.door_lamps.append(g["glass"])
+	if (g["id"] as String).begins_with("rampart_gate_"):
+		for t: Vector2i in g["tiles"]:
+			gate_tiles[t] = true
 	sector_data(at)["rocks"].append(g)
 
 
@@ -2445,6 +2452,9 @@ func build_rock(g: Dictionary) -> void:
 				sl.self_modulate = game.map_def["rock_tint"]
 	if g.has("glass"):      # T98: the gate lantern's glow, sorted just below its glass (as a door lantern's)
 		var at: Vector2 = g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT)
+		for sl: Sprite2D in game.buildings[-1]["slices"]:      # (T206: over every slice it lights, or one hides half of it)
+			if absf(sl.position.x - at.x) < 24.0 + game.SLICE_W * 0.5:
+				at.y = maxf(at.y, sl.position.y)
 		var dglow := DayNight.build_glow(at, g["glass"] - at + Vector2(0, DayNight.LANTERN_HEIGHT))
 		game.actors.add_child(dglow)
 		keep(dglow)

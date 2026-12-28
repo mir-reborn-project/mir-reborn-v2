@@ -27,8 +27,10 @@ texture and the strata run on without a break and each piece's own noise fades o
 meet without a seam. Which cells are solid is found by casting the camera's rays at the model: a cell whose
 ray first meets the rock face is under the face; one whose ray meets a stair tread is a step.
 """
+import json
 import math
 import os
+import shutil
 import sys
 import tempfile
 import zlib
@@ -237,7 +239,9 @@ def nvariants(base, tall=False):
         return 2
     if tall and base in ("run_x4", "run_y4"):         # T173: the two pieces seen most
         return VARIANTS + 1
-    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "rampart_x", "rampart_y", "rampart_ey", "hedge_x",
+    if base in PAL.LOOKS:                             # T206: enough that no two alike share a screen
+        return 1 if os.environ.get("RENDER_ONE") else PAL.LOOKS[base]
+    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "hedge_x",
                                         "hedge_y")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
@@ -290,6 +294,7 @@ ALL += list(PITCH) + ["tall_" + p for p in PITCH] + list(STEPS)
 # T192: the rivers' falls and rapids (tools/falls.py), by name: tall_fall_x5, tall_fall_x3, rapids_x5, stream_a, stream_b (`--t192`)
 import falls as FL  # noqa: E402
 import mill as MILL                       # T180: the mill's weir
+import palisade as PAL                    # T206: the town's wall
 for k_, sp_ in FL.FALLS.items():
     CLIFFS[k_] = dict(path=[_line((-.5, .5), (sp_["n"] - .5, .5))], fall=sp_, **({"free": (False, True)} if sp_.get("free") else {}))
     JOINS[k_] = ((-.5, .5), (sp_["n"] - .5, .5))
@@ -1605,7 +1610,7 @@ def lantern(parts, post, n, t, z):
     return g
 
 
-def platform(parts, rng, W, at, c, tone, height):
+def platform(parts, rng, W, at, c, tone, height, ladder=(0.2, 0.2)):
     """A corner's watch platform: four squared posts round the corner on the bank, a plank floor at PLATFORM, a
     breastwork of boards on its two outer sides, a rail, and a ladder up from the town side (the first wall's face
     seen). T109 (the art lead: "a cage of identical square posts and rails"): the posts hewn, splayed at the foot,
@@ -1679,8 +1684,8 @@ def platform(parts, rng, W, at, c, tone, height):
                       (x1 - x) / 2 - 0.008, -0.02, 0.02, [tone * rng.uniform(0.88, 1.08)] * 3, chamf=0.008, chip=0.02,
                       cracks=(0,) if rng.random() < 0.5 else (), ends=0.02, step=0.12)
                 x = x1
-    foot = P + na * (hw + 1.0) - ta * 0.2                # the ladder: two poles and rungs, from the town side
-    head = P + na * hw - ta * 0.2 + up * (PLATFORM + 0.5) + lv * 0.9
+    foot = P + na * (hw + 1.0) - ta * ladder[0]                # the ladder: two poles and rungs, from the town side
+    head = P + na * hw - ta * ladder[1] + up * (PLATFORM + 0.5) + lv * 0.9
     for sd in (-1, 1):
         pole(parts, rng, foot + ta * sd * 0.22, head + ta * sd * 0.22, 0.035, [tone] * 3, name="ladder")
     axl = (head - foot) / np.linalg.norm(head - foot)
@@ -1747,132 +1752,6 @@ def build_boardwalk(pid, spec, seed):
                 block(parts, rng, "handrail", q2, t, nn, up, -0.04, b - a + 0.04, -0.035, 0.035, -0.03, 0.03, tn(),
                       chamf=0.018, chip=0.015, sag=0.02, cracks=(1,), ends=0.02, step=0.1)
     parts.ramp_cells = {c: "p" for c in ramp_cells(spec)}
-    return parts
-
-
-def build_rampart(pid, spec, seed):
-    parts = Parts(TILE_M)
-    rng = np.random.default_rng(seed)
-    W, cum, at = ramp_geom(spec)
-    L, LT = cum[-1], TILE_M * math.sqrt(2)
-    up = np.array([0, 0, 1.0])
-    ends = ("free" if spec.get("free") else "join", "join")
-    corners = list(cum[1:-1])
-    op = spec.get("gate")
-    posts = [(op[0] * LT, 0.13), (op[1] * LT, 0.13)] if op else []        # a gate's two posts (along, half-width)
-    ends_at = [0.17] if spec.get("free") else []                          # the post a free end stops at
-    tone = rng.uniform(0.94, 1.06)                                        # a variant's tone; each stake's within it
-    height = build_bank(parts, rng, spec, W, cum, at, ends)
-
-    def on_bank(s, d=0.0):                         # the point s along the line (d across, to the face seen), on the bank
-        p, t, n = at(s)
-        q = p + n * d
-        q[2] = float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
-        return q, t, n
-    # the stakes: PER_TILE a tile, from the line's start; none in an opening, beside a post or on a corner
-    nst = int(round(L / (LT / PER_TILE)))
-    for k in range(nst):
-        s = (k + 0.5) * LT / PER_TILE
-        if op and op[0] * LT - 0.05 < s < op[1] * LT + 0.05:
-            continue
-        if any(abs(s - c) < 0.2 for c in corners + ends_at) or any(abs(s - ps) < pw + 0.07 for ps, pw in posts):
-            continue
-        if spec.get("free") and s < 0.17:
-            continue
-        p, t, n = on_bank(s)
-        g = tone * rng.uniform(0.96, 1.04)
-        stake(parts, rng, p, t, n, RAMP_H, [g, g, g], foot=-0.3)
-    for c in ends_at:                                  # the end post: squared, a hand over the stakes
-        p, t, n = on_bank(c)
-        stake(parts, rng, p, t, n, RAMP_H + 0.14, [tone] * 3, w=0.22, d=0.22, sec=SQUARE, point=0.2, foot=-0.3, name="post")
-    for c in corners:                                  # a corner's watch platform
-        platform(parts, rng, W, at, c, tone, height)
-    for ps, pw in posts:                               # a gate's posts: two taller posts of the same timber (T109: hewn,
-        p, t, n = at(ps)                               # chamfered and checked, a blunt worn point, a slight lean)
-        hewn_post(parts, rng, p, t, GATE_H, 2 * pw * rng.uniform(0.95, 1.12), 2 * pw, [tone] * 3, foot=-0.15, point=0.22,
-                  lean=t * rng.uniform(0.03, 0.06) * rng.choice([-1, 1]) + n * rng.normal(0, 0.03), name="gatepost",
-                  chamf=0.045, cracks=(0, 1), bleach=0.35)
-    # the rails on the face seen, lashed to every other stake; they stop at a post or an opening and turn at a corner
-    stops = sorted([0.0, L] + corners + [ps for ps, _ in posts] + ends_at)
-    for a, b in zip(stops[:-1], stops[1:]):
-        if op and a >= op[0] * LT - 0.2 and b <= op[1] * LT + 0.2:
-            continue
-        if b - a < 0.15:
-            continue
-        p0, t, n = at((a + b) / 2)
-        for zr in RAILS:
-            e0 = at(a)[0] + n * 0.1 + up * (zr + BANK_H)
-            e1 = at(b)[0] + n * 0.1 + up * (zr + BANK_H)
-            pole(parts, rng, e0, e1, 0.042, [tone] * 3)
-            for k in range(int((b - a) / (2 * LT / PER_TILE))):
-                q = at(a + (k + 0.5) * 2 * LT / PER_TILE)[0] + n * 0.1 + up * (zr + BANK_H)
-                wbox(parts, "withy", q, t, n, up, (0.03, 0.105, 0.1), [0.1, 0.075, 0.045, 0.0], mat="plant")
-    # its feet: rough grass, nettles here and there, a few stones; tufts up the sides
-    spots, nettle_at = [], []
-    for k in range(int(L / 0.09)):
-        s = rng.uniform(0, L)
-        if op and op[0] * LT - 0.1 < s < op[1] * LT + 0.1:
-            continue
-        p, t, n = at(s)
-        d = rng.choice([-1, 1]) * rng.uniform(0.15, BANK_W + 0.12)
-        q = p + n * d
-        q[2] = float(height(np.array([q[0]]), np.array([q[1]]))[0][0])
-        spots.append(q)
-    for k in range(int(L / LT * 1.4) + 1):
-        s = rng.uniform(0.1, L - 0.1)
-        if op and op[0] * LT - 0.4 < s < op[1] * LT + 0.4:
-            continue
-        p, t, n = at(s)
-        sd = rng.choice([-1, 1]) if not op else -1
-        nettles(parts, rng, p + n * sd * rng.uniform(BANK_W - 0.1, BANK_W + 0.12), int(rng.integers(3, 8)))
-    for k in range(int(L / LT * 0.8) + 1):
-        s = rng.uniform(0.1, L - 0.1)
-        if op and op[0] * LT - 0.2 < s < op[1] * LT + 0.2:
-            continue
-        p, t, n = at(s)
-        q = p + n * rng.choice([-1, 1]) * rng.uniform(BANK_W - 0.05, BANK_W + 0.15)
-        gxy = ((q[0] / TILE_M - q[1] / TILE_M) / 2, (-q[0] / TILE_M - q[1] / TILE_M) / 2)
-        rock_lump(parts, rng, "stone", np.array(gxy), rng.uniform(0.07, 0.17), (1, 0.85, 0.55))
-    bank_tufts(parts, rng, spots)
-    if op:                                              # a plain lintel, the two leaves, the lantern
-        s0, s1 = op[0] * LT, op[1] * LT
-        p, t, n = at((s0 + s1) / 2)
-        Ll = s1 - s0 + 0.62                             # T109: the lintel hewn, chamfered, checked, sagging a little,
-        l0 = -Ll / 2 + rng.uniform(-0.04, 0.02)         # pegged to the posts
-        l1 = Ll / 2 + rng.uniform(-0.02, 0.04)
-        block(parts, rng, "lintel", p + up * (GATE_H - 0.42), t, n, up, l0, l1, -0.1, 0.1, -0.11, 0.11,
-              [tone * rng.uniform(0.95, 1.05)] * 3, chamf=0.03, chip=0.03, rough=0.005, sag=0.035, cracks=(0, 1),
-              ends=0.03, step=0.08)
-        for ps_ in (s0, s1):
-            f = (ps_ - (s0 + s1) / 2 - l0) / (l1 - l0)
-            for dzp in (-0.05, 0.05):
-                q = at(ps_)[0] + n * 0.098 + up * (GATE_H - 0.42 - 0.035 * 4 * f * (1 - f) + dzp)
-                pole(parts, rng, q, q + n * 0.025, 0.017, [tone * 0.75] * 3, sides=6, name="peg")
-            iron = [0.085, 0.06, 0.045, 0.0]                # an iron strap down the post from over the lintel
-            zl = GATE_H - 0.42 - 0.035 * 4 * f * (1 - f)
-            q = at(ps_)[0] + n * 0.104
-            block(parts, rng, "strap", q + up * (zl + 0.12), -up, t, n, 0.0, 0.62, -0.03, 0.03, -0.004, 0.004, iron,
-                  mat="plant", chamf=0.002, chip=0.004, rough=0.001, ends=0.004, step=0.1)
-            block(parts, rng, "strap", q + up * (zl + 0.03), t, -up, n, -0.32, 0.32, -0.025, 0.025, -0.004, 0.004, iron,
-                  mat="plant", chamf=0.002, chip=0.004, rough=0.001, ends=0.004, step=0.1)
-        wl = (s1 - s0) / 2 - 0.16
-        for ps, sg in ((s0, -1), (s1, 1)):             # hung on the posts, swung open into the face seen, back over the
-            hinge = at(ps - sg * 0.16)[0] + n * 0.2    # stakes: the fence's own stakes on the fence's own two rails
-            u = t * sg * math.cos(math.radians(75)) + n * math.sin(math.radians(75))     # clear of the bank
-            m = np.cross(up, u)
-            m = m if np.dot(m, n) > 0 else -m
-            ns = max(2, int(round(wl / (LT / PER_TILE))))
-            for k in range(ns):
-                q = hinge + u * (wl * (k + 0.5) / ns) + up * 0.08
-                g = tone * rng.uniform(0.96, 1.04)
-                stake(parts, rng, q, u, m, RAMP_H - 0.08, [g, g, g], foot=0.0)
-            for zr in RAILS:
-                pole(parts, rng, hinge + m * 0.1 + up * zr, hinge + u * wl + m * 0.1 + up * zr, 0.042, [tone] * 3)
-            b0_, b1_ = hinge + m * 0.12 + up * (RAILS[0] - 0.05), hinge + u * wl * 0.92 + m * 0.12 + up * (RAILS[1] + 0.05)
-            pole(parts, rng, b0_, b1_, 0.038, [tone * 1.05] * 3, name="brace")    # T109: a brace up from the hinge
-            lashing(parts, rng, b0_ + up * 0.06, b1_ - b0_, 0.04, turns=3)
-        parts.glass = lantern(parts, at(s1)[0], n, t, 2.12)
-    parts.ramp_cells = ramp_cells(spec)
     return parts
 
 
@@ -4251,6 +4130,9 @@ def drape(parts, rng):
     return out
 
 
+WORK = None                      # T206: --work <dir>: pictures and their numbers go there, not into the game (file_work puts them in)
+
+
 def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=None):
     """Renders variant n of a piece; writes rock_<pid>_<n>.png and rockshadow_<pid>_<n>.png (unless preview) and
     returns its cells and where the piece's frame origin lies in both images."""
@@ -4284,7 +4166,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     elif base in WALKS:
         parts = build_boardwalk(base, WALKS[base], seed)
     elif ramp:
-        parts = build_rampart(base, RAMPART[base], seed)
+        parts = PAL.build(sys.modules[__name__], base, RAMPART[base], seed, n, tmp)
     elif quay:                                        # T97
         H_M = QUAY_H
         parts = build_quay(base, QUAY[base], seed)
@@ -4302,7 +4184,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         stood_slabs(parts, seed)
     elif CLIFFS.get(base, {}).get("dress") == "niches":   # T144: the Ossuary's niche wall (its bones after the rays)
         niche_wall(parts, seed)
-    allv = np.concatenate([V for _, V, *_ in parts.list] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
+    wall = base in RAMPART                            # T206
+    allv = np.concatenate([V for nm, V, *_ in parts.list if nm != "ghost" or not wall] + ([] if quay or ramp else [rock_bounds(parts, dims[kind])])
                           + ([parts.hedge_bounds] if hedge else []) + ([parts.heap_bounds] if hasattr(parts, "heap") else [])
                           + ([parts.fall_bounds] if fall else []))
     sx = allv[:, 0] * PX_PER_M
@@ -4320,6 +4203,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         sc.collection.objects.link(fo)
         if base == "weir":                                # T180: its wing's face toward the race's side is in the shade
             MILL.fill_light(sc, 1.1)
+    if os.environ.get("ROCK_THREADS"):                # T206: several side by side (--work)
+        sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ["ROCK_THREADS"])
     sun, sky = LIGHTS[light]
     bpy.data.objects["sun"].data.energy = sun
     sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = sky
@@ -4333,7 +4218,11 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         tex["diff"] = bpy.data.images.load(granite_image())
     lit = FILL * 0.64 if not dwn and (base in CLIFFS or base in CRAGS or base == "weir") else 0.0
     flat = (LIGHTS["houses"][0] * 0.707 + LIGHTS["houses"][1]) / (sun * 0.707 + sky + lit)   # the grass edge lit like the map's grass
+    if wall:
+        parts.flat = flat = (LIGHTS["houses"][0] * 0.707 + LIGHTS["houses"][1]) / PAL.light(sc, parts)
     for i, (name, V, F, mat, uv, tint, mixw, cls) in enumerate(parts.list):
+        if wall and os.environ.get("RENDER_GREY"):    # (the target panel: shapes only)
+            tint[:, :3] = 1.0
         if mat in ("grass", "plant", "soil", "sand", "skirt", "shallows", "moss"):
             tint[:, :3] *= flat
     mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant", "soil", "sand", "skirt", "shallows", "moss")}
@@ -4345,7 +4234,14 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
                     nor=bpy.data.images.load(os.path.join(CACHE, "%s_nor_gl_1k.jpg" % WOOD_TEX)))
         texw["nor"].colorspace_settings.name = "Non-Color"
         mats["wood"] = material("rock", texw)
+        if wall:
+            mats["timber"], mats["land"] = mats["wood"], PAL.land_material(parts)
         make(parts, mats)
+        if parts.rocks and wall:       # T206: the shore ends' stones, scanned
+            had = set(bpy.data.materials)
+            make_rocks(parts, "land", soft=True)
+            for m in set(bpy.data.materials) - had:
+                set_tone(m, tone)
         if hedge:                      # T105: the shrubs from the plant library
             make_hedge(parts)
         if dwn:                        # T143: a set piece's faces and stones in its dungeon's stone
@@ -4440,7 +4336,14 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             niche_bones(parts, seed)
     if os.environ.get("RENDER_GREY"):  # T143: the target panel's shape renders
         MILL.grey(parts.water) if base == "weir" else clay() if base in CLIFFS and not dwn or base in CRAGS else grey_scene()
-    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, ground_z=-parts.cut if fall else 0.0)
+    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, ground_z=-parts.cut if fall else 0.0,
+                                       model_z=-PAL.DD - 0.3 if wall else None, shade=PAL.SHADOW_K ** 2 if wall else 1.0)       # (T206: the plane lay over the ditch: black)
+    if wall:
+        shadow = PAL.share(parts.land, shadow, left, top)
+        shadow[shadow < 0.03] = 0.0
+        faint = np.array(img)
+        faint[faint[..., 3] < 6] = 0
+        img = Image.fromarray(faint, "RGBA")
     if not quay and not ramp:          # T99: a soft contact shadow (blurred ~4 px)
         for ax in (0, 1, 0, 1):
             k = np.ones(5) / 5
@@ -4484,18 +4387,30 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
     sharp.putalpha(img.getchannel("A"))
     if preview:
         return sharp
-    outd = piece_dir(pid)
+    if wall:                           # T206: colours in steps of 4: no eye sees it, and the file is a third smaller (the web build is lossless)
+        q_ = np.asarray(sharp).astype(int)
+        sharp = Image.fromarray(np.where(q_[..., 3:] > 0, np.minimum((q_ + 2) // 4 * 4, [252, 252, 252, 255]), 0).astype(np.uint8), "RGBA")
+    outd = WORK or piece_dir(pid)
     # (T192: the falls keep every colour: 256 with their soft alpha made speckle of the froth and the strands)
-    (sharp if fall else sharp.quantize(256, method=Image.Quantize.FASTOCTREE)).save(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), optimize=True)
+    (sharp if fall or wall else sharp.quantize(256, method=Image.Quantize.FASTOCTREE)).save(os.path.join(outd, "rock_%s_%d.png" % (pid, n)), optimize=True)
     if fall:
         FL.quartered(flow).save(os.path.join(outd, "rockflow_%s_%d.png" % (pid, n)), optimize=True)
     if fall:                           # T192: still water shows a shade that stops short of nothing
         shadow = np.clip((shadow - 0.03) / 0.97, 0, 1)
     syy, sxx = np.nonzero(shadow > 0)
     s0x, s0y = max(0, sxx.min() - 1), max(0, syy.min() - 1)
-    props3d.shadow_image(shadow[s0y:syy.max() + 2, s0x:sxx.max() + 2]).save(os.path.join(outd, "rockshadow_%s_%d.png" % (pid, n)), optimize=True)
+    sh = props3d.shadow_image(shadow[s0y:syy.max() + 2, s0x:sxx.max() + 2])
+    if wall:                           # T206: kept smaller; on a whole number of its pixels, so none falls half outside
+        k_ = round(1 / PAL.SHADOW_K)
+        w_, h_ = -(-sh.width // k_), -(-sh.height // k_)
+        full = Image.new("RGBA", (w_ * k_, h_ * k_))
+        full.paste(sh)
+        sh = full.resize((w_, h_), Image.BOX)
+    sh.save(os.path.join(outd, "rockshadow_%s_%d.png" % (pid, n)), optimize=True)
     print(pid, n, "%dx%d" % img.size, "%d rocks" % len(parts.rocks), flush=True)
     info = {"cells": cells, "o": (left - bx0, top - by0), "so": (left - s0x, top - s0y)}
+    if wall:
+        info["sk"] = PAL.SHADOW_K
     if hasattr(parts, "glass"):        # T98: the gate lantern's glass, in this image's pixels (lit at night, as T90's)
         g = parts.glass
         info["glass"] = (round(left + g[0] * PX_PER_M - bx0, 1),
@@ -5420,8 +5335,13 @@ def niche_bones(parts, seed):
 def render_piece(pid, disp, dims, anchors, tmp):
     """Every variant of a piece, one footprint for them all (the union of their cells)."""
     base = base_of(pid)
+    file_piece(pid, [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base, pid.startswith("tall_run")))], anchors)
+
+
+def file_piece(pid, infos, anchors):
+    """A rendered piece's footprint and anchors, into `anchors` (data/props.gd)."""
+    base = base_of(pid)
     th = theme_of(pid)
-    infos = [render_variant(pid, n, disp, dims, tmp) for n in range(nvariants(base, pid.startswith("tall_run")))]
     if base in EDGES:                                 # T143: written as decals, anchored at their tile's centre
         outd = piece_dir(pid)
         for k in [k for k in anchors if k.startswith(th + "/decal_%s_" % base)]:
@@ -5465,7 +5385,8 @@ def render_piece(pid, disp, dims, anchors, tmp):
             os.remove(os.path.join(piece_dir(pid), "rockshadow_%s_%d.png" % (pid, n)))
             continue
         ox, oy = inf["so"]
-        anchors[th + "/rockshadow_%s_%d" % (pid, n)] = [round(ox + 48 * (cx - cy), 1), round(oy + 32 * (cx + cy), 1), 1.0]
+        sk = inf.get("sk", 1.0)                       # (T206: the wall's are kept at a third)
+        anchors[th + "/rockshadow_%s_%d" % (pid, n)] = [round((ox + 48 * (cx - cy)) * sk, 2), round((oy + 32 * (cx + cy)) * sk, 2), sk]
         if "glass" in inf:
             anchors[th + "/rocklantern_%s_%d" % (pid, n)] = list(inf["glass"])
     anchors[th + "/rockfoot_" + pid] = [w, d, mask, mx0, my0]
@@ -5502,6 +5423,28 @@ def preview(path, disp, dims, tmp):
     print("wrote", path)
 
 
+def file_work(work, anchors):
+    """T206: puts what --work rendered into the game: every look of a piece must be there."""
+    got = {}
+    for f in sorted(os.listdir(work)):
+        if f.startswith("info_") and f.endswith(".json"):
+            pid, n = f[5:-5].rsplit("_", 1)
+            inf = json.load(open(os.path.join(work, f)))
+            inf["cells"] = {(x, y): v for x, y, v in inf["cells"]}
+            got.setdefault(pid, {})[int(n)] = inf
+    for pid, by in got.items():
+        want = nvariants(base_of(pid), pid.startswith("tall_run"))
+        assert sorted(by) == list(range(want)), (pid, "looks", sorted(by), "of", want)
+        for f in os.listdir(piece_dir(pid)):          # (a look this piece no longer has)
+            stem, _, k = f[:-4].rpartition("_")
+            if f.endswith(".png") and k.isdigit() and stem in ("rock_" + pid, "rockshadow_" + pid):
+                os.remove(os.path.join(piece_dir(pid), f))
+        for n in by:
+            for k in ("rock", "rockshadow"):
+                shutil.copyfile(os.path.join(work, "%s_%s_%d.png" % (k, pid, n)), os.path.join(piece_dir(pid), "%s_%s_%d.png" % (k, pid, n)))
+        file_piece(pid, [by[n] for n in sorted(by)], anchors)
+
+
 if __name__ == "__main__":
     if "--list" in sys.argv:
         for k, v in JOINS.items():
@@ -5514,6 +5457,18 @@ if __name__ == "__main__":
     photo(ROCK)
     photo(ROCK, kind="nor_gl")
     disp = sampler(photo(ROCK, kind="Displacement"))
+    if "--file" in sys.argv:             # T206: --work's pictures into the game
+        anchors = props3d.load_data()
+        file_work(sys.argv[sys.argv.index("--file") + 1], anchors)
+        props3d.save_data(anchors)
+        sys.exit(0)
+    if "--work" in sys.argv:             # T206: "piece:look" ones, several processes side by side (ROCK_THREADS=1), then --file <dir>
+        k_ = sys.argv.index("--work")
+        WORK = sys.argv[k_ + 1]
+        os.makedirs(WORK, exist_ok=True)
+        del sys.argv[k_:k_ + 2]
+    if "--rampart" in sys.argv:          # T206: the whole wall
+        sys.argv += RAMPART_ALL
     req = [a for a in sys.argv[1:] if not a.startswith("--")] or (HEDGE_ALL if "--hedges" in sys.argv else [])
     if "--dwall" in sys.argv or "--dwall-draft" in sys.argv:              # T134: the dungeons' wall kits (--dwall-draft: a run, a corner and an end of each)
         req = req or [n for n in DW_NAMES if "--dwall-draft" not in sys.argv or base_of(n) in ("run_x4", "corner_out", "end_r")]
@@ -5525,7 +5480,10 @@ if __name__ == "__main__":
         req = req or ["dwall_warrens_" + p for p in (T143_DRAFT if "--t143-draft" in sys.argv else T143_SET)]
     if "--t144" in sys.argv or "--t144-draft" in sys.argv:              # T144: the Hollow Deep's set pieces and lips
         req = req or ["dwall_hollow_" + p for p in (T144_DRAFT if "--t144-draft" in sys.argv else T144_SET)]
-    if req and all(base_of(a) in QUAY or a in RAMPART or a in WALKS or a in HEDGE for a in req):   # T97, T98, T100, T105:
+    one = {a: a.partition(":") for a in req}
+    if req and all(q[0] in RAMPART for q in one.values()):                                         # (T206: its shore ends' stones)
+        dims = {"land": build_library("land"), "shore": None}
+    elif req and all(base_of(a) in QUAY or a in WALKS or a in HEDGE for a in req):                 # T97, T100, T105:
         dims = {k: None for k in SCANS}                                                            # no scans
         if any(a in HEDGE for a in req):
             PDIMS.update(build_plants())                                                           # (T105: the plants)
@@ -5541,6 +5499,13 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         if "--preview" in sys.argv:
             preview(sys.argv[sys.argv.index("--preview") + 1], disp, dims, tmp)
+            sys.exit(0)
+        if WORK:
+            for pid, _, n in one.values():
+                for n in [int(n)] if n else range(nvariants(base_of(pid), pid.startswith("tall_run"))):
+                    inf = render_variant(pid, n, disp, dims, tmp)
+                    inf["cells"] = [[int(x), int(y), v] for (x, y), v in inf["cells"].items()]
+                    json.dump(inf, open(os.path.join(WORK, "info_%s_%d.json" % (pid, n)), "w"))
             sys.exit(0)
         ids = req or ALL                      # (--hedges: every hedge piece, T105)
         anchors = props3d.load_data()

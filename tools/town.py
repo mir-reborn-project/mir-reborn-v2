@@ -200,8 +200,8 @@ QUAY_WALL = ((32, 67), ["quay_end_l", "quay_steps", "quay_run4", "quay_turn", "q
 # ---- T98: the rampart, rendered (tools/render_rocks.py RAMPART): split oak stakes lashed to two rails on an earth bank.
 # Chained like POINT: the west wall from its foot by the landing (y 66) up to the north-west corner, the north wall
 # along to the north-east corner; the east wall from its foot (y 59, above the point) up to that corner's second join
-# (RR.RAMPART_DOWN). The gates where GATES has their openings; lengths of 2 and 4 alternate, so no run stands beside
-# itself. Round 2's line (round 1's, on today's 'W' by the houses, was turned down: PLAN T98). The ditch is on the
+# (RR.RAMPART_DOWN). The gates where GATES has their openings; lengths of 2 and 4 alternate, and T206's
+# `wall_looks` gives each run a look no other on the screen has. Round 2's line (round 1's, on today's 'W' by the houses, was turned down: PLAN T98). The ditch is on the
 # outside (round 4): behind the north and west walls, toward the camera on the east wall (its own "rampart_e..." pieces).
 _RUNS = lambda a, n: [("rampart_%s2" if k % 2 == 0 else "rampart_%s4") % a for k in range(n)]     # 2, 4, 2, ... 2
 RAMPART_WN = ((4, 65), ["rampart_end", "rampart_y2", "rampart_y4", "rampart_y2", "rampart_gate_y"] + _RUNS("y", 9)
@@ -275,6 +275,38 @@ def rampart_pieces():
     lx, ly = e[-1][1]
     dx, dy = round(cx + RR.RAMPART_DOWN[0] - lx - j[0]), round(cy + RR.RAMPART_DOWN[1] - ly - j[1])
     return wn + [(pid, (fx + dx, fy + dy)) for pid, (fx, fy) in e]
+
+
+SCREEN = (1600, 720)             # a long phone's screen at the game's zoom, px of the world
+
+
+def wall_looks(rocks):
+    """T206: {tile: look}: which picture (render_rocks.py's variants, palisade.py LOOKS) stands at each of the wall's runs, so that no
+    two alike are ever on one screen. The hardest place first: the one whose neighbours have used up the most looks."""
+    def box(at, pid):             # the run's ends on the screen
+        n = int(pid[-1])
+        dx, dy = (n, 0) if pid[-2] == "x" else (0, n)
+        ends = [(at[0] - (0.5 if dx else 0), at[1] - (0.5 if dy else 0))]
+        ends.append((ends[0][0] + dx, ends[0][1] + dy))
+        u, v = [(x - y) * 48 for x, y in ends], [(x + y) * 32 for x, y in ends]
+        return min(u), max(u), min(v), max(v)
+
+    def together(a, b):
+        return max(a[0], b[0]) - min(a[1], b[1]) < SCREEN[0] and max(a[2], b[2]) - min(a[3], b[3]) < SCREEN[1]
+    out = {}
+    for pid in RR.PAL.LOOKS:
+        at = sorted(t for t, p in rocks.items() if p == pid)
+        bx = {t: box(t, pid) for t in at}
+        near = {t: [q for q in at if q != t and together(bx[t], bx[q])] for t in at}
+        mine = {}
+        while len(mine) < len(at):
+            t = max((t for t in at if t not in mine), key=lambda t: (len({mine[q] for q in near[t] if q in mine}), len(near[t])))
+            used = {mine[q] for q in near[t] if q in mine}
+            free = [k for k in range(RR.PAL.LOOKS[pid]) if k not in used]
+            assert free, ("too few looks of", pid, "for one screen at", t)
+            mine[t] = min(free, key=lambda k: (list(mine.values()).count(k), k))
+        out.update(mine)
+    return out
 
 
 def hedge_pieces():
@@ -516,6 +548,8 @@ def stamp(T):
             assert T[y][x] in ".,=", (pid, (x, y), c, T[y][x])
             put(x, y, ("|" if pid in feet else "h") if c == "#" else ",")     # '|' solid by the "rocks" table; a
     lay_yard(T, feet)                                                         # gap's tiles trodden earth
+    for at, k in wall_looks(ROCKS).items():
+        ROCKS[at] += ":%d" % k
     BLD, KIT = [], {}
     for name, piece, (x0, y0), interior, why in BUILDINGS:
         w, d, door, ell, body, dch, h = PIECES[piece]

@@ -8,6 +8,7 @@
 # saves two views of the gym from the game camera by day, the tall land set with the crags above the tall shore
 # set, as one sheet (rock_kit5.png, T108; rock_kit4.png at T99). T97: Saltmere's quay wall. T98: Saltmere's rampart round the town and the farm:
 # every piece placed, its stake tiles solid, its gates' openings walkable and passed from outside to inside, no 'W'.
+# T206: a run's two pictures alike never share a screen (1280x720), and no drawn door frame stands in a rendered gate.
 # T100: the island's wooden stair, jetty and boardwalk: plank tiles walkable, from the jetty's end over the sea to the door.
 # T178: the small bridges over running water: placed, walked both ways at their deck's height, a tap on a deck finds its tile.
 # T105: the fields' hedges: every hedge piece placed, its hedge tiles solid, each gap walkable and passed across, no 'h'.
@@ -76,6 +77,7 @@ const RAMPART := ["rampart_x2", "rampart_x4", "rampart_y2", "rampart_y4", "rampa
 	"rampart_end", "rampart_gate_x", "rampart_gate_y", "rampart_ey2", "rampart_ey4", "rampart_end_e", "rampart_gate_ey"]
 
 
+# T206: a run's two pictures alike never share a screen (1280x720), and no drawn door frame stands in a rendered gate.
 # T100: the island's wooden stair, jetty and boardwalk: both pieces placed, every plank tile ('p') walkable, the jetty's
 # end over the sea, and a way from it up the stair and along the boardwalk to the lighthouse door's step.
 const HEDGE := ["hedge_x2", "hedge_x3", "hedge_x4", "hedge_y2", "hedge_y3", "hedge_y4", "hedge_end_w", "hedge_end_n",
@@ -156,13 +158,20 @@ func check_island() -> void:     # (after check_quay, with Saltmere loaded)
 func check_rampart() -> void:     # T98 (after check_quay, with Saltmere loaded)
 	var table: Dictionary = g.map_def["rocks"]
 	var seen := {}
+	var looks := {}                # T206: a run's look -> where each stands, on the screen
 	var gates := 0
 	var solid := 0
 	for at: Vector2i in table:
-		var id: String = table[at]
-		if not id.begins_with("rampart_"):
+		if not (table[at] as String).begins_with("rampart_"):
 			continue
+		var id: String = table[at].get_slice(":", 0)            # (T206: ":n" after a run says which of its looks stands here)
 		seen[id] = true
+		check(ResourceLoader.exists("res://tiles/saltmere/rock_%s.png" % (table[at] if ":" in table[at] else table[at] + ":0").replace(":", "_")),
+			"%s has a picture" % table[at])
+		var here := Vector2(at.x - at.y, at.x + at.y) * Vector2(48, 32)
+		for other: Vector2 in looks.get(table[at], []):
+			check(absf(here.x - other.x) > 1280 or absf(here.y - other.y) > 720, "%s at %s: its twin is on the same screen" % [table[at], at])
+		looks[table[at]] = looks.get(table[at], []) + [here]
 		var foot: Array = Props.ANCHORS["saltmere/rockfoot_" + id]
 		var w: int = foot[0]
 		var mask: String = foot[2]
@@ -177,6 +186,8 @@ func check_rampart() -> void:     # T98 (after check_quay, with Saltmere loaded)
 				gate.append(tile)
 		if gate.size() == 3:
 			gates += 1
+			for t in gate:
+				check(g.world.gate_tiles.has(t), "%s: no drawn door frame inside the rendered gate at %s (T206)" % [id, t])
 			var mid: Vector2i = gate[1]
 			var across := Vector2i(0, 1) if gate[0].y == gate[1].y else Vector2i(1, 0)
 			var path: Array = g.astar.get_id_path(mid - across * 3, mid + across * 3)

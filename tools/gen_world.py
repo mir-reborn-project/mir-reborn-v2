@@ -1896,6 +1896,9 @@ if GAME:
                 big[y][x] = out_[y][x] = "!"
     assert big[56][2] == "%" and big[56][3] == "-"             # a notch that left one tile of heath standing out alone on the moor (the Joiner)
     big[56][3] = out_[56][3] = "%"
+    assert big[242][90] == big[242][91] == "%"                 # T206: a diamond of heath the west wall's old lawn had covered, on the sand
+    for x_ in (90, 91):                                        # its new end dies into
+        big[242][x_] = out_[242][x_] = "_"
     rows = ["".join(r) for r in out_]
 
     def looks(rows, pics=(("z", 3), ("f", 2))):

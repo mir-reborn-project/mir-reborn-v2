@@ -227,10 +227,10 @@ SPRITES = {
         [P("tree_small_02", yaw=140, s=1.25, keep_origin=True)],
     ]},
     "pine": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
-        [P("fir_sapling_medium:fir_sapling_medium_a", s=0.85, keep_origin=True, sink=0.0)],
+        [P("fir_sapling_medium:fir_sapling_medium_a", s=0.85, keep_origin=True, sink=0.25)],
         [P("fir_sapling_medium:fir_sapling_medium_b", s=0.9, keep_origin=True, sink=0.0)],
         [P("fir_sapling_medium:fir_sapling_medium_c", keep_origin=True, sink=0.0)],
-        [P("pine_sapling_medium:pine_sapling_medium_c", keep_origin=True, sink=0.0)],
+        [P("pine_sapling_medium:pine_sapling_medium_c", keep_origin=True, sink=0.3)],
     ]},
     "bush": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 240, 340), "variants": [
         [P("searsia_lucida:searsia_lucida_b", keep_origin=True)],
@@ -261,7 +261,7 @@ SPRITES = {
         # T187: one big one half sunk with crumbs by it; a loose string of small ones; a pair in the grass
         [P("boulder_01", 0.02, 0.04, 35, fit=0.3, sink=0.05), P("stone_01", 0.24, -0.08, 100, 0.9), P("stone_01", -0.2, -0.12, 10, 0.6), P("stone_01", 0.3, 0.06, 200, 0.45)],
         scatter(["stone_01"], 8, 0.46, 61, s=(0.3, 0.9), squash=0.45),
-        [P("rock_07", -0.1, 0.05, 80, fit=0.24, sink=0.04), P("boulder_01", 0.14, -0.06, 160, fit=0.17, sink=0.03), P(G2 + "b", -0.02, -0.1, 30, 0.8), P(G1 + "small_a", 0.22, 0.05, 0, 0.8)]]},
+        [P("boulder_01", -0.1, 0.05, 250, fit=0.24, sink=0.04), P("boulder_01", 0.14, -0.06, 160, fit=0.17, sink=0.03), P(G2 + "b", -0.02, -0.1, 30, 0.8), P(G1 + "small_a", 0.22, 0.05, 0, 0.8)]]},
     "litter": {"theme": "saltmere", "type": "decal", "variants": [
         scatter(["bark_debris_01:bark_debris_01_a", "bark_debris_01:bark_debris_01_b", "stone_01"], 5, 0.3, 9, s=(0.6, 0.9)),
         scatter(["bark_debris_01:bark_debris_01_c", "stone_01", "stone_01"], 4, 0.25, 10, s=(0.5, 0.8))]},
@@ -288,11 +288,14 @@ SPRITES = {
     "tower2x2": {"theme": "saltmere", "type": "prop", "canvas": (1024, 896, 330, 660), "variants": [[("@tower", -45)]]},
     # decals: heather tufts, marsh reeds, burnt twigs, frost on the barrow grass
     "heather": {"theme": "saltmere", "type": "decal", "tint": (1.3, 0.8, 1.05), "variants": [
-        scatter(["shrub_sorrel_01:shrub_sorrel_01_a", "wild_rooibos_bush:wild_rooibos_bush_a", G2 + "d"], 5, 0.42, 21, s=(0.8, 1.3)),
+        scatter(["shrub_sorrel_01:shrub_sorrel_01_a", "wild_rooibos_bush:wild_rooibos_bush_a", G2 + "d"], 4, 0.4, 21, s=(0.75, 1.15)),
         scatter(["shrub_sorrel_01:shrub_sorrel_01_b", G1 + "mid_a", G2 + "c", G2 + "e"], 8, 0.5, 22, s=(0.9, 1.5)),
-        scatter([G2 + "c", G1 + "small_a", G2 + "b"], 9, 0.5, 23, s=(1.0, 1.6))]},
-    "reeds": {"theme": "saltmere", "type": "decal", "tint": (1.15, 1.0, 0.55), "variants": [
-        scatter([G1 + "large_a", G1 + "large_b", G1 + "large_c"], 7, 0.35, 31, s=(1.5, 2.3), squash=0.9),
+        scatter([G2 + "c", G1 + "small_a", G2 + "b"], 9, 0.5, 23, s=(1.0, 1.6)),
+        # T187: low sprigs apart, turned another way, grass between (the one bush was stamped all over the heath)
+        [P("wild_rooibos_bush:wild_rooibos_bush_a", -0.3, 0.12, 205, 0.5), P("shrub_sorrel_01:shrub_sorrel_01_b", 0.02, -0.14, 60, 0.8),
+         P("wild_rooibos_bush:wild_rooibos_bush_a", 0.34, 0.06, 95, 0.38), P(G2 + "d", 0.14, 0.2, 40, 0.9), P(G2 + "b", -0.1, -0.24, 0, 0.9)]]},
+    "reeds": {"theme": "saltmere", "type": "decal", "tint": (0.78, 0.74, 0.42), "variants": [
+        scatter([G2 + "e", G1 + "large_b", G2 + "d", G1 + "mid_a"], 7, 0.35, 31, s=(1.3, 2.1), squash=0.9),
         scatter([G2 + "d", G2 + "e", G1 + "large_b"], 5, 0.3, 32, s=(1.3, 2.0), squash=0.9),
         scatter([G1 + "large_c", G1 + "large_a", G2 + "d", G2 + "c"], 9, 0.42, 33, s=(1.4, 2.4), squash=0.9)]},
     "twigs": {"theme": "saltmere", "type": "decal", "tint": (0.22, 0.2, 0.19), "variants": [
@@ -300,8 +303,8 @@ SPRITES = {
         [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)]]},
     "frost": {"theme": "saltmere", "type": "decal", "tint": (1.6, 1.8, 2.0), "variants": [
         scatter([G2 + "d", G2 + "c", G1 + "mid_a"], 6, 0.45, 41, s=(1.0, 1.6)),
-        scatter([G1 + "large_a", G2 + "e", G1 + "small_a"], 7, 0.5, 42, s=(1.0, 1.6)),
-        scatter(["stone_01", G2 + "b", G1 + "mid_b"], 4, 0.3, 43, s=(0.8, 1.3))]},
+        scatter([G2 + "d", G2 + "e", G1 + "small_a", G2 + "b"], 7, 0.5, 46, s=(0.9, 1.5)),
+        scatter([G2 + "c", G2 + "b", G1 + "mid_b"], 5, 0.34, 43, s=(0.8, 1.3))]},
     "branches": {"theme": "saltmere", "type": "decal", "variants": [
         [P("dry_branches_medium_01:dry_branches_medium_01_a", yaw=20)],
         [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)],
@@ -334,7 +337,7 @@ SPRITES = {
         [P(G2 + "e", -0.02, 0.1, 0, 0.9), P("celandine_01:celandine_01_a", 0, 0, 0, 0.9), P("celandine_01:celandine_01_c", 0.2, -0.1, 140, 0.8),
          P(G1 + "small_a", -0.2, -0.08, 0, 0.8)]]},
     # ---- T111: the shore's small things, rendered (they were painted by gen_tiles.py). Same ids and variant counts.
-    "pebbles": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@pebbles", 1)], [("@pebbles", 2)],
+    "pebbles": {"theme": "saltmere", "type": "decal", "tint": (1.4, 1.3, 1.2), "variants": [[("@pebbles", 1)], [("@pebbles", 2)],
         [("@pebbles", 3, 6, 0.24)], [("@pebbles", 4, 14, 0.46, 0.025, 0.065)]]},     # T187: a handful close together, a wide sprinkle of small ones
     "shells": {"theme": "saltmere", "type": "decal", "variants": [[("@shells", 1)], [("@shells", 2)]]},
     "shingle": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@shingle", 1)], [("@shingle", 2)], [("@shingle", 3)]]},
@@ -420,7 +423,9 @@ CUTOUT = {"wild_rooibos_bush": "Alpha", "grass_medium_01": "Alpha", "grass_mediu
           "flower_heliophila": "Alpha", "flower_empodium": "Alpha", "searsia_lucida": "Alpha", "tree_small_02": "leaves_alpha",
           "island_tree_01": "leaves_alpha", "island_tree_02": "leaves_alpha", "fir_sapling_medium": "twigs_alpha"}
 # T187: scans whose own colour is louder than any stone here (the "red pebbles" of the sweep): multiplied by this.
-CALM = {"stone_01": (0.66, 0.86, 1.02)}
+# grass_medium_01's blades are finer than a pixel here, so a clump is one dark cushion: lifted to the turf's own value it is a tussock.
+CALM = {"stone_01": (0.66, 0.86, 1.02), "rock_07": (0.8, 0.95, 1.12), "boulder_01": (0.8, 0.95, 1.1), "bark_debris_01": (0.8, 0.88, 0.95),
+        "grass_medium_01": (2.0, 1.65, 2.9), "wild_rooibos_bush": (1.35, 1.5, 1.9), "shrub_sorrel_01": (1.5, 1.3, 1.45)}
 
 
 def cut_out(asset, objs):
@@ -527,7 +532,7 @@ def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False, sink
             new.remove(o)
             bpy.data.objects.remove(o)
     meshes = [o for o in new if o.type == "MESH"]
-    if sum(len(o.data.polygons) for o in meshes) > (2000000 if "tree" in asset else 300000):      # (T187: the life-size trees are 1-1.6 M)
+    if sum(len(o.data.polygons) for o in meshes) > (3000000 if "tree" in asset or "sapling" in asset else 300000):      # (T187: the life-size trees are 1-1.6 M)
         raise RuntimeError("%s has more than 300,000 polygons: skipped" % asset)
     if not meshes:
         raise RuntimeError("no mesh named %s* in %s" % (pick, asset))
@@ -3071,11 +3076,21 @@ def salt_mat():
         (0.4, 0.0, (0.55, 0.58, 0.5), "mul", 0.1),))
 
 
+def by_world(m):
+    """T187: material m's photo and wear laid by the place in the world, not in the object: a scan stretched to a slab drew its photo
+    out into planks, and its own z is not up, so moss and damp by height never came."""
+    nt = m.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    for l in [l for l in nt.links if l.from_node.type == "TEX_COORD"]:
+        nt.links.new(geo.outputs["Position"], l.to_socket)
+    return m
+
+
 def old_salt():
     """T187: the marsh rings' stones (the art lead, Gate 13d: "pale cream, clean, even, no moss, damp or streaks"): greyer,
     stained, mossed below and damp at the foot."""
-    return tinted_mat("oldsalt", "marble_rock_02", (0.78, 0.77, 0.72), 0.85, grey=0.35, stain=0.55, stain_scale=3.2, bands=(
-        (1.0, 0.25, (0.72, 0.76, 0.58), "mul", 0.45), (0.45, 0.0, (0.5, 0.56, 0.4), "mul", 0.2)))
+    return by_world(tinted_mat("oldsalt", "marble_rock_02", (0.42, 0.43, 0.42), 0.9, grey=0.4, stain=0.6, stain_scale=3.0, bands=(
+        (0.95, 0.15, (0.6, 0.72, 0.42), "mul", 0.5), (0.35, 0.0, (0.42, 0.44, 0.34), "mul", 0.16))))
 
 
 def build_menhir(h=2.2, yaw=0, seed=3):
@@ -3181,14 +3196,16 @@ def turf_mound(name, root, mat, H, R, sink=None, seed=1, way=None):
             F.append((a0, a0 + na, a1 + na, a1))
     o = mesh_obj(name, V, F, [(v[0] / 2.0, v[1] / 2.0) for v in V], mat, root)
     o.data.attributes.new("rim", "FLOAT", "POINT").data.foreach_set("value", t)
+    o.data.attributes.new("pit", "FLOAT", "POINT").data.foreach_set("value", [math.exp(-((v[0] - sink[0]) ** 2 + (v[1] - sink[1]) ** 2) / sink[2] ** 2) if sink else 0.0 for v in V])
     for p in o.data.polygons:
         p.use_smooth = True
     return h
 
 
-def moor_turf():
-    """The barrow moor's own ground (frostgrass.png, 2 m a photo as the map lays it), damp in patches, gone at the rim."""
-    m = image_mat("turf", os.path.join(ROOT, "tiles", "saltmere", "frostgrass.png"), 0.98)
+def moor_turf(name="turf", photo="frostgrass.png", tint=(1.0, 1.0, 1.0)):
+    """The barrow moor's own ground (frostgrass.png, 2 m a photo as the map lays it), gone at the rim; bare earth where the mound's
+    vertex attribute "pit" (0-1) says it was dug. photo, tint: a heap of another ground."""
+    m = image_mat(name, os.path.join(ROOT, "tiles", "saltmere", photo), 0.98)
     nt, bsdf = m.node_tree, m.node_tree.nodes["Principled BSDF"]
     tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
     bump = nt.nodes.new("ShaderNodeBump")
@@ -3210,6 +3227,25 @@ def moor_turf():
     mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 1.0, 0.0
     nt.links.new(ad.outputs[0], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], bsdf.inputs["Alpha"])
+    pit, dug, mix = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeMapRange"), nt.nodes.new("ShaderNodeMix")
+    pit.attribute_name = "pit"
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "MULTIPLY_ADD"                            # (its edge broken by the same noise as the rim's)
+    nt.links.new(noi.outputs["Fac"], add.inputs[0])
+    add.inputs[1].default_value = 0.7
+    nt.links.new(pit.outputs["Fac"], add.inputs[2])
+    dug.inputs["From Min"].default_value, dug.inputs["From Max"].default_value = 0.62, 0.95
+    nt.links.new(add.outputs[0], dug.inputs["Value"])
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    nt.links.new(dug.outputs["Result"], mix.inputs["Factor"])
+    whole = nt.nodes.new("ShaderNodeMix")
+    whole.data_type, whole.blend_type = "RGBA", "MULTIPLY"
+    whole.inputs["Factor"].default_value = 1.0
+    nt.links.new(tex.outputs["Color"], whole.inputs[6])
+    whole.inputs[7].default_value = (*tint, 1.0)
+    nt.links.new(whole.outputs[2], mix.inputs[6])
+    mix.inputs[7].default_value = (0.2, 0.14, 0.1, 1.0)
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     return m
 
 
@@ -3218,7 +3254,7 @@ def moor_turf():
 BARROWS = {
     "door": (1.4, (1.95, 1.8), None, ((-38, 0.42), (-66, 0.3), (41, 0.36), (75, 0.5), (118, 0.34), (-128, 0.4)), 60),
     "slipped": (1.2, (1.75, 2.15), None, ((-30, 0.3), (36, 0.52), (58, 0.28), (-84, 0.44), (150, 0.4)), 60),
-    "robbed": (1.25, (2.05, 1.8), (0.08, -0.42, 0.62, 1.02), ((-52, 0.5), (-80, 0.36), (24, 0.42), (48, 0.3), (92, 0.46), (-126, 0.34), (152, 0.4)), 70)}
+    "robbed": (1.25, (2.05, 1.8), (0.02, -0.5, 0.66, 1.45), ((-52, 0.5), (-80, 0.36), (24, 0.42), (48, 0.3), (92, 0.46), (-126, 0.34), (152, 0.4)), 70)}
 
 
 def build_barrow(look="door", angle=-45):
@@ -3229,8 +3265,8 @@ def build_barrow(look="door", angle=-45):
     root = prop_root("barrow", angle)
     seed = sorted(BARROWS).index(look) * 17 + 21
     rng = random.Random(seed)
-    stone = tinted_mat("bstone", "rock_wall_08", (0.74, 0.73, 0.68), 0.95, grey=0.5, stain=0.42, stain_scale=4.0,
-                       bands=((0.35, 0.0, (0.6, 0.66, 0.5), "mul", 0.12),))
+    stone = by_world(tinted_mat("bstone", "marble_rock_02", (0.38, 0.45, 0.52), 0.95, grey=0.3, stain=0.5, stain_scale=5.0,
+                                bands=((1.6, 0.2, (0.86, 0.93, 0.74), "mul", 0.7), (0.3, 0.0, (0.55, 0.58, 0.45), "mul", 0.12))))
     dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
     fy = -rb * 0.6                                          # the front of the doorway
     h = turf_mound("mound", root, moor_turf(), H, lambda a: ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a)), hollow, seed,
@@ -3265,13 +3301,14 @@ def build_barrow(look="door", angle=-45):
                 slab_((x, fy + y, s_ * 0.3), (s_ * 1.2, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-20, 20))
     else:
         hx, hy = hollow[0], hollow[1]
-        box("opening", (hx + 0.04, hy + 0.18, 0.1), (0.5, 0.42, 0.34), dark, root)
-        for x, y, z, size, yaw, tip, roll in ((-0.34, 0.42, 0.72, (0.95, 0.5, 0.17), 12, 38, -6), (0.46, 0.34, 0.66, (0.75, 0.48, 0.16), -32, 30, 16),
-                                              (0.52, -0.16, 0.5, (0.6, 0.36, 0.17), 68, -8, 14), (-0.5, -0.06, 0.52, (0.52, 0.36, 0.18), -62, 10, -16),
-                                              (0.06, -0.04, 0.32, (0.55, 0.26, 0.14), 24, 48, 6)):
+        box("opening", (hx, hy + 0.5, 0.3), (0.62, 0.3, 0.5), dark, root)      # the chamber, broken open in the pit's far wall
+        for x, y, z, size, yaw, tip, roll in ((-0.05, 0.42, 0.62, (0.98, 0.46, 0.16), 5, 8, -7), (-0.42, 0.3, 0.3, (0.24, 0.3, 0.6), 10, 0, 5), (0.38, 0.32, 0.28, (0.22, 0.3, 0.56), -14, 0, -6),
+                                              (-0.78, -0.12, 0.62, (0.8, 0.42, 0.15), 74, 6, 26)):
             slab_((hx + x, hy + y, z), size, yaw, tip, roll)
-        for x, y, s_ in ((0.55, -1.12, 0.2), (0.8, -0.95, 0.15), (0.2, -1.32, 0.14), (-0.42, -1.16, 0.17), (-0.1, -1.05, 0.12)):      # what the diggers threw down the side
-            slab_((x, y, h(x, y) + s_ * 0.2), (s_ * 1.3, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-15, 15))
+        turf_mound("spoil", root, moor_turf("spoil", "frostgrass.png", (0.6, 0.5, 0.42)), 0.34, lambda a: 0.78 + 0.2 * math.cos(2 * a - 0.8), None, seed + 5)
+        bpy.data.objects["spoil"].location = (1.18, -1.2, 0.12)                # what the diggers threw out, heaped to one side of the pit
+        for x, y, s_ in ((0.85, -1.05, 0.24), (1.3, -1.45, 0.18), (0.7, -1.5, 0.14), (1.55, -1.15, 0.15)):
+            slab_((x, y, 0.3 if y > -1.3 else 0.12), (s_ * 1.3, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-15, 15))
     for a, s_ in kerb:
         a = math.radians(a - 90)
         r = ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a)) * 0.87
@@ -3289,9 +3326,25 @@ def build_barrow(look="door", angle=-45):
         place(grass[k % len(grass)], x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn), rng.uniform(0, 360),
               rng.uniform(0.6, 1.0), z=h(x, y) - 0.01)
     for m in bpy.data.materials:
-        if m.name.startswith("grass_medium") and not m.get("moor"):      # the moor's straw, not the meadow's green
+        if m.name.startswith("grass_medium_02") and not m.get("moor"):      # the moor's straw, not the meadow's green
             tint_mat(m, (1.5, 1.3, 1.15))
             m["moor"] = True
+
+
+def shrine_feet(at, seed):
+    """T187: marsh grass grown up against each stone's foot, at (m from the middle, degrees), most on the side toward the camera."""
+    rng = random.Random(seed)
+    grass = [G2 + "b", G1 + "small_a", G2 + "c", G1 + "mid_a", G2 + "d"]
+    for k, (r, deg) in enumerate(at):
+        x, y = r * math.cos(math.radians(deg)), r * math.sin(math.radians(deg))
+        for n in range(rng.randint(4, 7)):
+            a = rng.gauss(-math.pi / 2, 1.2)
+            d = rng.uniform(0.18, 0.36)
+            place(grass[(k + n) % 5], x + d * math.cos(a), y + d * math.sin(a), rng.uniform(0, 360), rng.uniform(0.6, 1.1))
+    for m in bpy.data.materials:
+        if m.name.startswith("grass_medium") and not m.get("marsh"):
+            tint_mat(m, (0.62, 0.62, 0.4))
+            m["marsh"] = True
 
 
 def build_shrine(look=0):
@@ -3306,18 +3359,20 @@ def build_shrine(look=0):
             scan("rock_07", (w, 0.34, h), (1.27 * math.cos(a), 1.27 * math.sin(a), 0), root, deg + 90 + 31 * i, tilt, salt, sink=0.07)
         scan("rock_07", (0.42, 0.36, 1.3), (0.95, -1.3, 0.16), root, 64, (86, 6), salt)
         scan("rock_07", (0.4, 0.3, 0.3), (-1.5, -0.42, 0.0), root, 30, (12, 20), salt, sink=0.05)
-        scan("boulder_01", (0.9, 0.8, 0.4), (0.02, 0.04, 0), root, 115, (0, 0), sink=0.05)
-        scan("boulder_01", (0.6, 0.45, 0.1), (0.3, -0.24, 0.24), root, 140, (24, 18), salt)
-        rubble(root, random.Random(57), 5, 1.65, 2.0, (0.1, 0.22))
+        scan("rock_07", (0.95, 0.75, 0.36), (0.02, 0.04, 0), root, 115, (0, 0), salt, sink=0.05)
+        scan("rock_07", (0.7, 0.5, 0.13), (0.34, -0.26, 0.2), root, 140, (26, 18), salt)
+        shrine_feet([(1.27, d) for d in (40, 88, 133, 186, 236, 338)] + [(1.6, -54), (0.4, 250), (0.5, 20)], 57)
+        rubble(root, random.Random(57), 5, 1.65, 2.0, (0.1, 0.22), mat=salt)
         return
     for i in range(7):
         a = i / 7 * math.tau + 0.3
         h = 1.3 + 0.35 * math.sin(i * 2.1)
         scan("rock_07", (0.5, 0.34, h), (1.25 * math.cos(a), 1.25 * math.sin(a), 0), root, math.degrees(a) + 90 + 12 * i,
              (math.sin(i) * 3, math.cos(i) * 3), salt, sink=0.06)
-    scan("boulder_01", (1.0, 0.75, 0.36), (0, 0, 0), root, 20, (0, 0), sink=0.04)
-    scan("boulder_01", (0.62, 0.42, 0.1), (0, 0, 0.34), root, 20, (0, 0), salt)
-    rubble(root, random.Random(41), 4, 1.7, 2.0, (0.12, 0.22))
+    scan("rock_07", (0.95, 0.7, 0.36), (0, 0, 0), root, 20, (0, 0), salt, sink=0.04)
+    scan("rock_07", (0.8, 0.55, 0.13), (0, 0, 0.32), root, 32, (3, 4), salt)
+    shrine_feet([(1.25, math.degrees(i / 7 * math.tau + 0.3)) for i in range(7)] + [(0.5, 200), (0.5, 330)], 41)
+    rubble(root, random.Random(41), 4, 1.7, 2.0, (0.12, 0.22), mat=salt)
 
 
 def build_tower(angle=-45):

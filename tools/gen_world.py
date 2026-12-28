@@ -1894,6 +1894,8 @@ if GAME:
                 for u, v in ring:
                     H[y + v][x + u] = mean
                 big[y][x] = out_[y][x] = "!"
+    assert big[56][2] == "%" and big[56][3] == "-"             # a notch that left one tile of heath standing out alone on the moor (the Joiner)
+    big[56][3] = out_[56][3] = "%"
     rows = ["".join(r) for r in out_]
 
     def looks(rows, pics=(("z", 3), ("f", 2))):

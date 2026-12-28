@@ -263,6 +263,8 @@ The big dark trees stand on a pale flat disc, like a model on its base.
 - **Cause:** Two of the four tree pictures (`prop_tree_1`, `prop_tree_2`, Poly Haven's island trees) carry a slab of scanned ground at the foot.
 - **Cheapest fix (small art card):** Re-render the two with the slab cut away and grass or roots over the join.
 - **Already on a card or list:** nothing.
+- **Fixed 2026-12-28, T187:** both trees stand in the ground, sunk to the top of their scanned plate and that hidden, roots of their own bark and
+  grass over the join (24:159, 87:198, 169:133, 61:128 and their like); the two spruces of 28:38 are stood deeper, their hanging boughs in the ground.
 
 - **24:159** (1) The dark trees end in a pale grey cut-off plinth with a black gap under its rim, so each looks set down on the grass like a model instead of rooted in it. Also 30:164, 52:137, 47:139, 19:179 and 21 more. Same: 111:143. `A3-9`
 - **87:198** (2) The old gnarled trees stand on a pale flat slab with a hard dark rim, like a cut-out base laid on the grass, with no roots going into the ground. Also 82:192, 87:178, 98:189, 78:193 and 11 more. Same: 232:186. `A4-14`
@@ -277,6 +279,9 @@ Shadows in hard flat steps, in whole tile diamonds, cut off in straight lines or
 - **Cause:** Several causes. Block shadows are laid from the tile's own height, not where the block is drawn (`world.gd` `build_block_shadows`), and shadows are drawn for flat ground, then laid on slopes. The rest is not traced.
 - **Cheapest fix (a card):** Most of the block shadows go when the rock kit replaces the blocks. Trace the rest first.
 - **Already on a card or list:** world.md notes that rendered shadows fall on flat ground.
+- **Partly fixed 2026-12-28, T187:** "hard flat steps, like a contour map" was one fault for every shadow in the game: an opaque window's buffer keeps 2 bits of
+  alpha in this renderer, so a CanvasGroup's soft shadows came out in four steps. The window is see-through now (`main.gd` `_ready`) and holds 8
+  (158:137, 204:168, 156:238's two-tone shapes, 199:114's disc). Left for T188: shadows cut off along straight lines and ones with nothing there to cast them.
 
 - **104:223** (2) The grass turns darker along dead straight level or upright lines on the screen, as if a shadow had been cut off with a ruler. Also 103:222, 116:193, 146:216. Same: 230:187. `A4-16`
 - **156:238** (2) Shadows on the water end in a straight upright cut and stair-stepped edges, and boats, rocks and the lighthouse all lie in flat two-tone shapes with a hard outline. Also 163:245, 165:251, 170:259, 127:245 and 1 more. Same: 236:247. `A4-17`
@@ -300,6 +305,10 @@ The same stick with a stone, the same red pebbles and the same tufts, all at one
 - **Cause:** Few pictures a ground, spread evenly, never turned: their shadows are baked in.
 - **Cheapest fix (small, then an art card):** Lower the share and clump it (`data/maps.gd` `decals`), then a few more variants rendered at other angles. Twigs only near trees.
 - **Already on a card or list:** nothing.
+- **Fixed 2026-12-28, T187:** fewer, clumped, bare ground between, each its own size; two or three more pictures of the branches, stones, pebbles and
+  tufts at other angles; branches and sticks only within five tiles of a tree; the leaf models' cut-outs fetched, the red stones greyed, the dark
+  dots of fine grass lifted to tussocks. What stays: the burnt ground's and the marsh mud's own texture repeat (166:46, 198:51, 211:210; no litter), and
+  litter drawn over a gorse bush (203:163: rarer, not gone).
 
 - **136:171** (2) The same few twigs, red bulbs and sprigs, always turned the same way, are sprinkled evenly over meadow and town square alike with no reason for being there. Also 132:173, 138:171, 142:173, 121:235 and 4 more. Same: 185:185. `A4-36`
 - **211:210** (2) The marsh mud repeats: the same pale clod and dark nick come back once a tile in straight rows, most plainly where nothing grows; the same little trio of shells is dotted over it too. Also 201:207, 192:217, 196:241, 211:230. `A8-21`
@@ -317,6 +326,9 @@ Every barrow, stone ring, boulder and grave post is the same picture the same wa
 - **Cause:** One picture each for the barrow and the stone ring; two or three for the posts.
 - **Cheapest fix (an art card):** Two more barrows and rings, rendered turned. Fewer posts, set in rows or by barrows. The turf on the mounds matched to the moor.
 - **Already on a card or list:** nothing.
+- **Fixed 2026-12-28, T187:** three barrows (a doorway, a slipped lintel, one dug into) and two stone rings, no near neighbours alike (`World.LOOKS`), the turf
+  the moor's own and running out into it, the rings' stone aged; the ring half in the pool (213:218) stands on dry mud; 83 posts became 37, two or three
+  together by a barrow. What stays: the burnt wood's posts (216:34), the rockfall's boulders (129:2) and the wood's four trees, never turned (16:169).
 
 - **213:218** (2) One stone ring is laid half over the edge of the pool: two of its stones stand in the water with no ripple or wet foot while the others are on dry mud. `A8-14`
 - **118:40** (2) Every turf mound is the same picture: same doorway, same lean of the slab, same four stones, always facing the same way; two often share one screen. Also 17:60, 29:61, 17:23, 18:42 and 10 more. Same: 40:80. `A1-16`

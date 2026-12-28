@@ -1419,6 +1419,18 @@ func blown_down(t: Vector2i) -> bool:
 	return game.tile_rand(t + Vector2i(11, 4)) < high(t) * float(game.map_def.get("high", {}).get("fewer", 0.0))
 
 
+# T187: how near a tree tile t is, 1 at its foot to 0 past the "reach" of the map's "litter": sticks lie only there.
+func near_tree(t: Vector2i) -> float:
+	var litter: Dictionary = game.map_def["litter"]
+	var reach: int = litter["reach"]
+	var best := float(reach) + 1.0
+	for y in range(maxi(t.y - reach, 0), mini(t.y + reach + 1, game.map_h)):
+		for x in range(maxi(t.x - reach, 0), mini(t.x + reach + 1, game.map_w)):
+			if map_chars[y * int(game.map_w) + x] in litter["trees"]:
+				best = minf(best, Vector2(t).distance_to(Vector2(x, y)))
+	return clampf((float(reach) + 1.0 - best) / (float(reach) - 1.0), 0.0, 1.0)
+
+
 # A tile's decals by its ground: dd is the map's "decals" entry for it.
 func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionary) -> void:
 	# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time.
@@ -1431,18 +1443,22 @@ func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionar
 		share *= lerpf(1.0, float(game.map_def["high"]["thin"]), up)
 	var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
 	var spread := 1.0 if n <= 1 else 2.2
+	var litter: Dictionary = game.map_def.get("litter", {})
 	for i in n:
 		var kind: String = game.pick(dd[0], rng)
 		if up > 0.0 and kind in game.map_def["high"]["low"] and rng.randf() < up * 1.6:
 			kind = game.pick(game.map_def["high"]["instead"], rng)
+		if kind in litter.get("kinds", []) and rng.randf() > near_tree(t):      # T187
+			continue
 		if game.theme["decals"].has(kind):
 			var dtex: Texture2D = game.pick(game.theme["decals"][kind], rng)
 			var dc := {"tile": t, "tex": dtex,
 				"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)) * spread,
 				"flip": rng.randf() < 0.5}
 			var da = game.sprite_anchor(dtex)
-			if up > 0.0:
-				dc["size"] = lerpf(1.0, rng.randf_range(0.55, 1.1), up)
+			if up > 0.0 or litter.has("sizes"):
+				var sizes: Array = litter.get("sizes", [1.0, 1.0])
+				dc["size"] = lerpf(rng.randf_range(sizes[0], sizes[1]), rng.randf_range(0.55, 1.1), up)
 			if up > 0.0 and game.map_def["high"]["stain"].has(kind):
 				dc["stain"] = Color.WHITE.lerp(game.map_def["high"]["stain"][kind], up)
 			if da != null:       # a 3D render with its shadow baked in: exact spot, never mirrored
@@ -2080,7 +2096,8 @@ func build_structure(g: Dictionary) -> void:
 	var list: Array = theme_props("%s%dx%d" % [g["kind"], r.size.x, r.size.y])
 	if list.is_empty():
 		return
-	var tex: Texture2D = list[int(game.tile_rand(r.position) * list.size()) % list.size()]
+	var look: int = game.map_def.get("looks", {}).get(r.position, int(game.tile_rand(r.position) * list.size()))      # T187
+	var tex: Texture2D = list[look % list.size()]
 	var anchor = game.sprite_anchor(tex)
 	if anchor == null:
 		return

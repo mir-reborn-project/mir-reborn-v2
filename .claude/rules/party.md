@@ -40,7 +40,7 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
 - **The way down** is looked at once, at the mouth: `shut()` is any living foe within `BESIDE` 4 of the way from stair to stair, by `floor_memory` (dead foes are back after 180 s: the longer ago he cleared the upper floors, the likelier they wait). A floor he has not
   walked since the game started counts as full.
 - **The hero dies and some stand**: they fight on (`crew.aim_for` turns the foes on them; a boss starts no new cast over a dead man), he watches, `hud.wake_button` takes him to the chapel. **All four dead is a wipe**: every floor of the dungeon
-  forgotten (so full, the boss whole), all run, and the rite, `RITE` 10 gold a level or what he has.
+  forgotten (so full, the boss whole), all run, and the rite, `RITE` 10 gold a level or what he has. It takes no experience (owner, 2026-12-28: "No, no cost").
 - A chat row holds **one line** (`chat_ui.ROW` 580 px, about 55 letters with the name) and drops the rest: `words()` in the test measures every line of the run and the priest's. Measure a new one there.
 - **Where the card was silent**: once those standing have won he wakes by himself 3 s later, and they bring him what lies within 14 tiles (loot is lost with the map). Whoever lies or runs counts as dead for a wipe, whoever waits or is coming down stands. One
   on the road when he leaves the dungeon runs on; that is not saved, so a closed game puts them at the first stair. The bar's seconds count the way down only while it looks clear. They come into sight 12 tiles off, on the way from the stair. A wipe brings back

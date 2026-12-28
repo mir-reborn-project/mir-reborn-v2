@@ -10,6 +10,9 @@ Needs Blender as a Python module:  pip install bpy
     python3 tools/render_props3d.py              # everything in SPRITES
     python3 tools/render_props3d.py barrel fern  # just these kinds
     python3 tools/render_props3d.py --sheet out.png [kinds]   # also a contact sheet
+    python3 tools/render_props3d.py --work <dir> tree:1 stones    # T187: only render, into <dir> ("kind:n" one variant):
+                                                 # safe side by side (PROPS_THREADS=1 or 2 each), nothing in the game changes
+    python3 tools/render_props3d.py --file <dir> [names]          # then put <dir>'s sprites and anchors in the game, once
 
 Models download once into tools/.cache/ph_models/ (git-ignored). Output:
   tiles/<theme>/prop_<kind>_<n>.png    solid props (main.gd build_prop)
@@ -32,6 +35,7 @@ import json
 import math
 import os
 import random
+import shutil
 import sys
 import tempfile
 import urllib.request
@@ -58,6 +62,7 @@ SUN_AZ = math.degrees(math.atan2(0.7026, 0.479))    # light travels this way: de
 SUN_EL = 45.0
 K_SUN = 0.8             # darkness of a full sun shadow (1 = black) in the shadow sprite
 K_AO = 0.8              # darkness of full contact occlusion
+SOFT = 0.3              # T187: how much of the contact darkening fades in from nothing (render_passes)
 DECAL_SHADOW = 0.5      # how dark the shadow baked into a decal is (the game's shadow layer has its own opacity)
 GROUND_RGB = (0.26, 0.24, 0.18)     # bounce colour of the unseen ground under the models
 
@@ -74,12 +79,13 @@ def game_sun():
     return (math.sin(az) * k, -math.cos(az) * math.sin(ELEV) * k)
 
 
-def P(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, on=False, keep_origin=False):
+def P(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, on=False, keep_origin=False, sink=None):
     """One model of a variant: at (x, y) metres (x right, y away from the camera),
     turned yaw degrees, scaled s (or to fit: largest horizontal size in metres).
     on: stands on the previous part. keep_origin: the model's own origin goes on
-    the spot (trees: trunk) instead of the middle of its bounding box."""
-    return {"asset": asset, "x": x, "y": y, "yaw": yaw, "s": s, "fit": fit, "on": on, "keep": keep_origin}
+    the spot (trees: trunk) instead of the middle of its bounding box. sink: stood
+    that many metres into the ground, and nothing of it drawn under the ground (T187)."""
+    return {"asset": asset, "x": x, "y": y, "yaw": yaw, "s": s, "fit": fit, "on": on, "keep": keep_origin, "sink": sink}
 
 
 def scatter(assets, n, radius, seed, s=(0.8, 1.2), squash=0.75):
@@ -215,15 +221,16 @@ SPRITES = {
     # ---- trees at life size (6-8 m): the trunk stands on the tile, the crown spreads over its neighbours
     "tree": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
         [P("tree_small_02", s=1.5, keep_origin=True)],
-        [P("island_tree_01", s=1.3, keep_origin=True)],
-        [P("island_tree_02", s=1.7, keep_origin=True)],
+        # T187: these two are scanned with a slab of their own ground: sunk to its top, roots and grass over the join
+        [P("island_tree_01", s=1.3, keep_origin=True, sink=0.085), ("@treefoot", 1, 0.46, 0.44, (0.5, 0.47, 0.43))],
+        [P("island_tree_02", s=1.7, keep_origin=True, sink=0.11), ("@treefoot", 2, 0.4, 0.4, (0.5, 0.42, 0.33))],
         [P("tree_small_02", yaw=140, s=1.25, keep_origin=True)],
     ]},
     "pine": {"theme": "saltmere", "type": "prop", "canvas": TREE_CANVAS, "shadow_res": 0.5, "samples": 24, "variants": [
-        [P("fir_sapling_medium:fir_sapling_medium_a", s=0.85, keep_origin=True)],
-        [P("fir_sapling_medium:fir_sapling_medium_b", s=0.9, keep_origin=True)],
-        [P("fir_sapling_medium:fir_sapling_medium_c", keep_origin=True)],
-        [P("pine_sapling_medium:pine_sapling_medium_c", keep_origin=True)],
+        [P("fir_sapling_medium:fir_sapling_medium_a", s=0.85, keep_origin=True, sink=0.0)],
+        [P("fir_sapling_medium:fir_sapling_medium_b", s=0.9, keep_origin=True, sink=0.0)],
+        [P("fir_sapling_medium:fir_sapling_medium_c", keep_origin=True, sink=0.0)],
+        [P("pine_sapling_medium:pine_sapling_medium_c", keep_origin=True, sink=0.0)],
     ]},
     "bush": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 240, 340), "variants": [
         [P("searsia_lucida:searsia_lucida_b", keep_origin=True)],
@@ -250,7 +257,11 @@ SPRITES = {
         scatter(["weed_plant_02:weed_plant_02_a", "weed_plant_02:weed_plant_02_b", "nettle_plant:nettle_plant_tall_a", "nettle_plant:nettle_plant_tall_b"], 6, 0.34, 12),
     ]},
     "stones": {"theme": "saltmere", "type": "decal", "variants": [
-        scatter(["stone_01"], 5, 0.3, 7, s=(0.5, 1.7)), scatter(["stone_01"], 3, 0.2, 8, s=(0.6, 1.4))]},
+        scatter(["stone_01"], 5, 0.3, 7, s=(0.5, 1.7)), scatter(["stone_01"], 3, 0.2, 8, s=(0.6, 1.4)),
+        # T187: one big one half sunk with crumbs by it; a loose string of small ones; a pair in the grass
+        [P("boulder_01", 0.02, 0.04, 35, fit=0.3, sink=0.05), P("stone_01", 0.24, -0.08, 100, 0.9), P("stone_01", -0.2, -0.12, 10, 0.6), P("stone_01", 0.3, 0.06, 200, 0.45)],
+        scatter(["stone_01"], 8, 0.46, 61, s=(0.3, 0.9), squash=0.45),
+        [P("rock_07", -0.1, 0.05, 80, fit=0.24, sink=0.04), P("boulder_01", 0.14, -0.06, 160, fit=0.17, sink=0.03), P(G2 + "b", -0.02, -0.1, 30, 0.8), P(G1 + "small_a", 0.22, 0.05, 0, 0.8)]]},
     "litter": {"theme": "saltmere", "type": "decal", "variants": [
         scatter(["bark_debris_01:bark_debris_01_a", "bark_debris_01:bark_debris_01_b", "stone_01"], 5, 0.3, 9, s=(0.6, 0.9)),
         scatter(["bark_debris_01:bark_debris_01_c", "stone_01", "stone_01"], 4, 0.25, 10, s=(0.5, 0.8))]},
@@ -271,8 +282,9 @@ SPRITES = {
     "menhir": {"theme": "saltmere", "type": "prop", "canvas": (384, 512, 192, 330), "variants": [
         [("@menhir", 2.2, 0, 3)], [("@menhir", 1.7, 40, 8)], [("@menhir", 2.6, 100, 12)]]},
     "cairn": {"theme": "saltmere", "type": "prop", "variants": [[("@cairn", -45)]]},
-    "barrow2x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@barrow", -45)]]},
-    "shrine2x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@shrine", 0)]]},
+    "barrow2x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [
+        [("@barrow", "door", -45)], [("@barrow", "slipped", 45)], [("@barrow", "robbed", 0)]]},     # T187: no two alike (gen_world.py's World.LOOKS)
+    "shrine2x2": {"theme": "saltmere", "type": "prop", "canvas": (640, 512, 320, 330), "variants": [[("@shrine", 0)], [("@shrine", 1)]]},
     "tower2x2": {"theme": "saltmere", "type": "prop", "canvas": (1024, 896, 330, 660), "variants": [[("@tower", -45)]]},
     # decals: heather tufts, marsh reeds, burnt twigs, frost on the barrow grass
     "heather": {"theme": "saltmere", "type": "decal", "tint": (1.3, 0.8, 1.05), "variants": [
@@ -292,7 +304,11 @@ SPRITES = {
         scatter(["stone_01", G2 + "b", G1 + "mid_b"], 4, 0.3, 43, s=(0.8, 1.3))]},
     "branches": {"theme": "saltmere", "type": "decal", "variants": [
         [P("dry_branches_medium_01:dry_branches_medium_01_a", yaw=20)],
-        [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)]]},
+        [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)],
+        # T187: two more sticks at other angles, and bark with a twig
+        [P("dry_branches_medium_01:dry_branches_medium_01_b", 0.05, 0.04, 118, 0.95), P("bark_debris_01:bark_debris_01_d", -0.3, -0.12, 60, 0.6)],
+        [P("dry_branches_medium_01:dry_branches_medium_01_a", 0, 0, 205, 0.7), P("dry_branches_medium_01:dry_branches_medium_01_c", 0.2, -0.16, 95, 0.8)],
+        [P("dry_branches_medium_01:dry_branches_medium_01_c", 0.02, 0.06, -30, 1.0), P("bark_debris_01:bark_debris_01_b", 0.18, -0.14, 165, 0.7)]]},
 
     # ---- T103: the ground decals that gen_tiles.py painted, rendered (STYLE.md rule 1). Same ids and variant counts,
     # so data/maps.gd is untouched: the farm's crops in rows along grid x (ripe wheat built from the thatch photo's
@@ -307,7 +323,10 @@ SPRITES = {
         [P("leipoldtia_schultzei:leipoldtia_schultzei_Medium", 0, 0, 0, fit=0.42), P(G2 + "c", 0.2, -0.08, 40, 0.8), P(G2 + "b", -0.18, -0.1, 0, 0.7)],
         [P("leipoldtia_schultzei:leipoldtia_schultzei_Small", 0, 0, 60, fit=0.45), P(G1 + "small_a", -0.2, -0.06, 0, 0.9)],
         [P("leipoldtia_schultzei:leipoldtia_schultzei_Large", -0.04, 0.02, 120, fit=0.5), P(G2 + "d", -0.24, -0.1, 0, 0.6),
-         P(G1 + "small_a", 0.24, -0.08, 0, 0.7)]]},
+         P(G1 + "small_a", 0.24, -0.08, 0, 0.7)],
+        # T187: two more, turned, one of them past flowering
+        [P("leipoldtia_schultzei:leipoldtia_schultzei_Small", -0.12, 0.05, 200, fit=0.36), P("leipoldtia_schultzei:leipoldtia_schultzei_Medium", 0.2, -0.07, 250, fit=0.3), P(G2 + "b", 0.02, -0.14, 120, 0.8)],
+        [P(G2 + "e", -0.05, 0.06, 80, 0.7), P(G1 + "mid_a", 0.16, -0.05, 200, 0.7), P("leipoldtia_schultzei:leipoldtia_schultzei_Small", -0.2, -0.1, 300, fit=0.26), P(G2 + "c", 0.02, -0.12, 10, 0.6)]]},
     "flowers": {"theme": "saltmere", "type": "decal", "variants": [
         [P(G2 + "d", 0.0, 0.08, 0, 0.9), P("flower_heliophila:flower_heliophila_medium", -0.04, 0.02, 0, fit=0.5), P(G2 + "c", 0.2, -0.06, 30, 0.8), P(G1 + "small_a", -0.22, -0.1, 0, 0.8)],
         [P(G2 + "d", 0.04, 0.1, 60, 0.9), P("flower_empodium:flower_empodium_a", 0, 0, 0), P("flower_empodium:flower_empodium_c", 0.16, -0.08, 90), P("flower_empodium:flower_empodium_e", -0.12, -0.1, 200),
@@ -315,7 +334,8 @@ SPRITES = {
         [P(G2 + "e", -0.02, 0.1, 0, 0.9), P("celandine_01:celandine_01_a", 0, 0, 0, 0.9), P("celandine_01:celandine_01_c", 0.2, -0.1, 140, 0.8),
          P(G1 + "small_a", -0.2, -0.08, 0, 0.8)]]},
     # ---- T111: the shore's small things, rendered (they were painted by gen_tiles.py). Same ids and variant counts.
-    "pebbles": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@pebbles", 1)], [("@pebbles", 2)]]},
+    "pebbles": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@pebbles", 1)], [("@pebbles", 2)],
+        [("@pebbles", 3, 6, 0.24)], [("@pebbles", 4, 14, 0.46, 0.025, 0.065)]]},     # T187: a handful close together, a wide sprinkle of small ones
     "shells": {"theme": "saltmere", "type": "decal", "variants": [[("@shells", 1)], [("@shells", 2)]]},
     "shingle": {"theme": "saltmere", "type": "decal", "tint": (1.7, 1.55, 1.4), "variants": [[("@shingle", 1)], [("@shingle", 2)], [("@shingle", 3)]]},
     "wrack": {"theme": "saltmere", "type": "decal", "variants": [[("@wrack", 1)], [("@wrack", 2)], [("@wrack", 3)], [("@wrack", 4)]]},
@@ -393,8 +413,14 @@ def fetch(asset):
 
 
 # Leaf cards whose cut-out Poly Haven ships as its own map: the 1k glTF's photo is a JPEG with none, so the card's black
-# ground shows round every leaf (the seam sweep, 2026-12-22: the heather's black bushes). Fetched and linked by cut_out.
-CUTOUT = {"wild_rooibos_bush"}
+# ground shows round every leaf (the seam sweep, 2026-12-22: the heather's black bushes; T187: the grass's dark blots, every
+# other plant and the trees' leaves). asset -> the map's name in the API's list of files. Fetched and linked by cut_out.
+CUTOUT = {"wild_rooibos_bush": "Alpha", "grass_medium_01": "Alpha", "grass_medium_02": "Alpha", "fern_02": "Alpha", "dandelion_01": "Alpha",
+          "celandine_01": "Alpha", "periwinkle_plant": "opacity", "weed_plant_02": "Alpha", "nettle_plant": "Alpha", "shrub_sorrel_01": "Alpha",
+          "flower_heliophila": "Alpha", "flower_empodium": "Alpha", "searsia_lucida": "Alpha", "tree_small_02": "leaves_alpha",
+          "island_tree_01": "leaves_alpha", "island_tree_02": "leaves_alpha", "fir_sapling_medium": "twigs_alpha"}
+# T187: scans whose own colour is louder than any stone here (the "red pebbles" of the sweep): multiplied by this.
+CALM = {"stone_01": (0.66, 0.86, 1.02)}
 
 
 def cut_out(asset, objs):
@@ -402,8 +428,11 @@ def cut_out(asset, objs):
     path = os.path.join(CACHE, asset, "textures", asset + "_alpha_1k.png")
     if not os.path.exists(path):
         files = json.loads(_get("https://api.polyhaven.com/files/" + asset))
-        with open(path, "wb") as f:
-            f.write(_get(files["Alpha"]["1k"]["png"]["url"]))
+        data = _get(files[CUTOUT[asset]]["1k"]["png"]["url"])
+        tmp = "%s.%d" % (path, os.getpid())           # (whole or not there: another render may be fetching it too)
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
     img = bpy.data.images.load(path, check_existing=True)
     img.colorspace_settings.name = "Non-Color"
     for m in {s.material for o in objs if o.type == "MESH" for s in o.material_slots if s.material}:
@@ -417,6 +446,29 @@ def cut_out(asset, objs):
         m["cut_out"] = True
 
 
+def bury(m):
+    """T187: material m is not there below the ground (world z 0), in every pass: a trunk stood into the turf, a bough that
+    hung under it. A step in the shader, so a mesh of a million leaves is not touched."""
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF") if nt else None
+    if bsdf is None or m.get("buried"):
+        return
+    geo, sep = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    over, mul = nt.nodes.new("ShaderNodeMath"), nt.nodes.new("ShaderNodeMath")
+    over.operation, mul.operation = "GREATER_THAN", "MULTIPLY"
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    nt.links.new(sep.outputs["Z"], over.inputs[0])
+    over.inputs[1].default_value = 0.0
+    alpha = bsdf.inputs["Alpha"]
+    if alpha.links:
+        nt.links.new(alpha.links[0].from_socket, mul.inputs[0])
+    else:
+        mul.inputs[0].default_value = alpha.default_value
+    nt.links.new(over.outputs[0], mul.inputs[1])
+    nt.links.new(mul.outputs[0], alpha)
+    m["buried"] = True
+
+
 def new_scene(w, h, gx, gy, scale=1.0):
     """Empty scene with the game's camera, rendering w x h px; the ground point
     (0, 0, 0) lands at pixel (gx, gy). scale: the same view in that many times
@@ -424,6 +476,8 @@ def new_scene(w, h, gx, gy, scale=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
+    if os.environ.get("PROPS_THREADS"):          # T187: renders side by side (--work) share the machine's cores
+        sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ["PROPS_THREADS"])
     render_device.use(sc)              # the CPU; every GPU when RENDER_GPU is set (tools/kaggle_render.py)
     sc.cycles.samples = 32
     sc.cycles.use_denoising = True
@@ -456,7 +510,7 @@ def new_scene(w, h, gx, gy, scale=1.0):
     return sc
 
 
-def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False):
+def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False, sink=None):
     """Imports one model and stands it at (x, y, z) metres, turned yaw degrees.
     Returns the height of its top."""
     asset, _, pick = asset.partition(":")
@@ -473,12 +527,22 @@ def place(asset, x=0.0, y=0.0, yaw=0.0, s=1.0, fit=None, z=0.0, keep=False):
             new.remove(o)
             bpy.data.objects.remove(o)
     meshes = [o for o in new if o.type == "MESH"]
-    if sum(len(o.data.polygons) for o in meshes) > 300000:
+    if sum(len(o.data.polygons) for o in meshes) > (2000000 if "tree" in asset else 300000):      # (T187: the life-size trees are 1-1.6 M)
         raise RuntimeError("%s has more than 300,000 polygons: skipped" % asset)
     if not meshes:
         raise RuntimeError("no mesh named %s* in %s" % (pick, asset))
     if asset in CUTOUT:
         cut_out(asset, meshes)
+    mats = {sl.material for o in meshes for sl in o.material_slots if sl.material}
+    if asset in CALM:
+        for m in mats:
+            if not m.get("calmed"):
+                tint_mat(m, CALM[asset])
+                m["calmed"] = True
+    if sink is not None:
+        z -= sink
+        for m in mats:
+            bury(m)
     root = bpy.data.objects.new("grp_" + asset, None)
     bpy.context.scene.collection.objects.link(root)
     for o in new:
@@ -563,10 +627,10 @@ def build(variant):
             BUILDERS[part[0][1:]](*part[1:])
             continue
         top = place(part["asset"], part["x"], part["y"], part["yaw"], part["s"], part["fit"],
-                    top if part["on"] else 0.0, part["keep"])
+                    top if part["on"] else 0.0, part["keep"], part["sink"])
 
 
-def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None, catcher=None):
+def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None, catcher=None, soft=0.0):
     """Renders what is in the scene three times: the models alone (lit with the
     ground's bounce and occlusion, ground unseen), then only their sun shadow on
     the ground, then only their contact darkening (ao_floor: how much of its
@@ -615,7 +679,9 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None
     sc.cycles.samples = samples * 2
     bpy.ops.render.render(write_still=True)
     a_ao = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float32)[..., 3] / 255.0
-    a_ao = np.clip((a_ao - ao_floor) / (1 - ao_floor), 0, 1) ** 0.7     # drop the faint wide halo, firm up the contact
+    a_ao = np.clip((a_ao - ao_floor) / (1 - ao_floor), 0, 1)     # drop the faint wide halo, firm up the contact
+    ease = np.clip(a_ao / soft, 0, 1) if soft else 1.0           # soft: the halo dies away over this much of it: cut dead, it drew
+    a_ao = a_ao ** 0.7 * (ease * ease * (3 - 2 * ease))          # a disc's edge round every tree, stone and mound (T187)
     shadow = 1.0 - (1.0 - K_SUN * a_sun) * (1.0 - K_AO * a_ao)
     shadow[shadow < 0.03] = 0.0
     return img, shadow
@@ -3005,6 +3071,13 @@ def salt_mat():
         (0.4, 0.0, (0.55, 0.58, 0.5), "mul", 0.1),))
 
 
+def old_salt():
+    """T187: the marsh rings' stones (the art lead, Gate 13d: "pale cream, clean, even, no moss, damp or streaks"): greyer,
+    stained, mossed below and damp at the foot."""
+    return tinted_mat("oldsalt", "marble_rock_02", (0.78, 0.77, 0.72), 0.85, grey=0.35, stain=0.55, stain_scale=3.2, bands=(
+        (1.0, 0.25, (0.72, 0.76, 0.58), "mul", 0.45), (0.45, 0.0, (0.5, 0.56, 0.4), "mul", 0.2)))
+
+
 def build_menhir(h=2.2, yaw=0, seed=3):
     """A standing stone: a scanned boulder drawn up to h metres, leaning, a few fallen stones at its foot."""
     root = prop_root("menhir", 0)
@@ -3027,45 +3100,216 @@ def build_cairn(angle=-45):
     rubble(root, rng, 4, 0.75, 1.0, (0.12, 0.25))
 
 
-def build_barrow(angle=-45):
-    """A barrow: a grassy mound 3.3 m across and 1.7 m high, a dry-stone door (scanned jambs and a lintel) in the
-    side that faces the camera, stones round its foot."""
-    grass = image_mat("mound", os.path.join(ROOT, "tiles", "saltmere", "frostgrass.png"), 0.95)
-    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
-    root = prop_root("barrow", angle)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0)
-    m = bpy.context.active_object
-    m.name = "mound"
-    rng = random.Random(21)
-    for v in m.data.vertices:
-        v.co.z = max(v.co.z, -0.05) * 0.55
-        v.co.x *= 1.65
-        v.co.y *= 1.65
-        k = 1 + 0.05 * math.sin(v.co.x * 3.1 + v.co.y * 2.3) + rng.uniform(-0.01, 0.01)
-        v.co.x *= k
-        v.co.y *= k
-    for p in m.data.polygons:
+def tree_foot(seed, r0, reach, tint):
+    """T187: what stands over the join where a scanned trunk goes into the ground: roots of its own bark leaving the flare
+    (r0 m from its heart) and diving within `reach` m, and grass grown up against it, thickest toward the camera."""
+    root = prop_root("treefoot", 0)
+    rng = random.Random(seed * 31 + 7)
+    bark = tinted_mat("rootbark", "bark_brown_02", tint, 0.95, grey=0.45, stain=0.45, stain_scale=7.0)
+
+    def root_out(ang, r, z, r1, length, depth=0):            # half sunk, winding, thinning to nothing as it dives
+        pts, rad = [], []
+        x, y, n = r * math.cos(ang), r * math.sin(ang), 18
+        for i in range(n + 1):
+            f = i / n
+            rr = r1 * (1 - f) ** 1.5 + 0.005
+            pts.append((x, y, z * (1 - f) ** 3 + rr * (0.45 - 0.95 * f)))
+            rad.append(rr)
+            ang += rng.uniform(-0.24, 0.24)
+            x, y = x + length / n * math.cos(ang), y + length / n * math.sin(ang)
+            if depth < 2 and i in (5, 9) and rng.random() < 0.65:
+                root_out_at.append((x, y, ang + rng.choice((-1, 1)) * rng.uniform(0.45, 0.9), rr * 0.7, length * (1 - f) * 0.8, depth + 1))
+        tube("treeroot%d" % len(root.children), pts, rad, bark, root, sides=8, flat=0.7, floor=-1.0, tex_m=0.3)
+    root_out_at = []
+    ang = rng.uniform(0, math.tau)
+    for k in range(9):
+        ang += math.tau / 9 * rng.uniform(0.55, 1.45)
+        root_out(ang, r0 * 0.6, 0.15, rng.uniform(0.04, 0.11), r0 * 0.4 + reach * rng.uniform(0.7, 2.3))
+    while root_out_at:
+        x, y, a2, r2, length, depth = root_out_at.pop()
+        pts, rad = [], []
+        for i in range(11):
+            f = i / 10
+            rad.append(r2 * (1 - f) ** 1.4 + 0.004)
+            pts.append((x, y, rad[-1] * (0.4 - 0.9 * f)))
+            a2 += rng.uniform(-0.3, 0.3)
+            x, y = x + length / 10 * math.cos(a2), y + length / 10 * math.sin(a2)
+        tube("treeroot%d" % len(root.children), pts, rad, bark, root, sides=6, flat=0.7, floor=-1.0, tex_m=0.3)
+    bury(bark)
+    grass = [G2 + "b", G2 + "c", G1 + "small_a", G2 + "d", G1 + "mid_a", G2 + "b", G2 + "e"]
+    for k in range(34):
+        a = rng.gauss(-math.pi / 2, 1.35)
+        r = r0 * rng.uniform(0.8, 1.1) + reach * 1.5 * rng.random() ** 1.7
+        place(grass[k % len(grass)], r * math.cos(a), r * math.sin(a), rng.uniform(0, 360), rng.uniform(0.7, 1.2))
+
+
+def turf_mound(name, root, mat, H, R, sink=None, seed=1, way=None):
+    """T187: a mound of turf grown out of the ground: R(angle) m to its rim, H m high, its foot running out level and its last
+    fifth fading into the map's own turf (vertex attribute "rim", 0 heart to 1 rim); `sink` (x, y, radius, depth) a hollow
+    fallen in; `way` (half width, y) a way in dug level from the front as far as y. Its photo lies as the ground's does. Returns the height at (x, y)."""
+    rng = random.Random(seed)
+    off = Vector((rng.uniform(0, 50), rng.uniform(0, 50), 0.0))
+    ph = [rng.uniform(0, math.tau) for _ in range(3)]
+
+    def rim(a):
+        return R(a) * (1 + 0.05 * math.sin(2 * a + ph[0]) + 0.035 * math.sin(3 * a + ph[1]) + 0.02 * math.sin(5 * a + ph[2]))
+
+    def h(x, y):
+        t = math.hypot(x, y) / rim(math.atan2(y, x))
+        if t >= 1:
+            return 0.0
+        z = H * (1 - t ** 2.3) ** 1.65
+        z *= 1 + 0.16 * mnoise.noise(Vector((x * 1.3, y * 1.3, 0)) + off) + 0.07 * mnoise.noise(Vector((x * 4.5, y * 4.5, 3)) + off)
+        if sink:
+            z -= sink[3] * math.exp(-((x - sink[0]) ** 2 + (y - sink[1]) ** 2) / sink[2] ** 2) * (1 + 0.45 * mnoise.noise(Vector((x * 2.6, y * 2.6, 7)) + off))
+        if way:
+            side, deep = (abs(x) - way[0]) / 0.3, (y - way[1]) / 0.12
+            z *= min(1.0, max(0.0, side, deep)) ** 1.3
+        return max(0.0, z)
+    nr, na = 56, 160
+    V, F, t = [(0.0, 0.0, h(0, 0))], [], [0.0]
+    for k in range(1, nr + 1):
+        for i in range(na):
+            a = i / na * math.tau
+            r = rim(a) * k / nr
+            V.append((r * math.cos(a), r * math.sin(a), h(r * math.cos(a), r * math.sin(a)) + 0.004))
+            t.append(k / nr)
+    F += [(0, 1 + i, 1 + (i + 1) % na) for i in range(na)]
+    for k in range(1, nr):
+        for i in range(na):
+            a0, a1 = 1 + (k - 1) * na + i, 1 + (k - 1) * na + (i + 1) % na
+            F.append((a0, a0 + na, a1 + na, a1))
+    o = mesh_obj(name, V, F, [(v[0] / 2.0, v[1] / 2.0) for v in V], mat, root)
+    o.data.attributes.new("rim", "FLOAT", "POINT").data.foreach_set("value", t)
+    for p in o.data.polygons:
         p.use_smooth = True
-    m.data.materials.append(grass)
-    m.parent = root
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.sphere_project()
-    bpy.ops.object.mode_set(mode="OBJECT")
-    fy = -1.18
-    box("opening", (0, fy + 0.1, 0.5), (0.7, 0.5, 0.95), dark, root)
-    scan("rock_07", (0.3, 0.5, 1.15), (-0.5, fy - 0.1, 0), root, 3, (0, 0), sink=0.05)
-    scan("rock_07", (0.3, 0.5, 1.15), (0.5, fy - 0.1, 0), root, 170, (0, 0), sink=0.05)
-    scan("boulder_01", (1.5, 0.55, 0.32), (0, fy - 0.12, 1.12), root, 0, (0, 0))
-    for i, (x, y, h) in enumerate([(-1.7, -0.7, 0.5), (1.65, -0.5, 0.42), (1.2, 1.2, 0.6), (-1.3, 1.1, 0.45), (-0.5, -1.45, 0.3)]):
-        scan("boulder_01", (0.55, 0.45, h), (x, y, 0), root, rng.uniform(0, 360), (rng.uniform(-6, 6), rng.uniform(-6, 6)), sink=0.05)
-    rubble(root, rng, 5, 1.7, 2.1, (0.12, 0.25))
+    return h
 
 
-def build_shrine(angle=0):
-    """A seal shrine: a ring of seven salt-white scanned stones round an altar of grey stone, 3 m across."""
-    salt = salt_mat()
-    root = prop_root("shrine", angle)
+def moor_turf():
+    """The barrow moor's own ground (frostgrass.png, 2 m a photo as the map lays it), damp in patches, gone at the rim."""
+    m = image_mat("turf", os.path.join(ROOT, "tiles", "saltmere", "frostgrass.png"), 0.98)
+    nt, bsdf = m.node_tree, m.node_tree.nodes["Principled BSDF"]
+    tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.5, 0.05
+    nt.links.new(tex.outputs["Color"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    at, noi = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeTexNoise")
+    at.attribute_name = "rim"
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    noi.inputs["Scale"].default_value, noi.inputs["Detail"].default_value = 5.0, 6.0
+    nt.links.new(tc.outputs["Object"], noi.inputs["Vector"])
+    ad, mr = nt.nodes.new("ShaderNodeMath"), nt.nodes.new("ShaderNodeMapRange")
+    ad.operation = "MULTIPLY_ADD"
+    nt.links.new(noi.outputs["Fac"], ad.inputs[0])
+    ad.inputs[1].default_value = 0.5
+    nt.links.new(at.outputs["Fac"], ad.inputs[2])
+    mr.interpolation_type = "SMOOTHSTEP"
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.95, 1.22
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 1.0, 0.0
+    nt.links.new(ad.outputs[0], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], bsdf.inputs["Alpha"])
+    return m
+
+
+# T187: look -> (height, rim (a radius across, along the door's way), the hollow, its kerb stones (degrees from the door's
+# side, how big), how much grass). The door's way is -y.
+BARROWS = {
+    "door": (1.4, (1.95, 1.8), None, ((-38, 0.42), (-66, 0.3), (41, 0.36), (75, 0.5), (118, 0.34), (-128, 0.4)), 60),
+    "slipped": (1.2, (1.75, 2.15), None, ((-30, 0.3), (36, 0.52), (58, 0.28), (-84, 0.44), (150, 0.4)), 60),
+    "robbed": (1.25, (2.05, 1.8), (0.08, -0.42, 0.62, 1.02), ((-52, 0.5), (-80, 0.36), (24, 0.42), (48, 0.3), (92, 0.46), (-126, 0.34), (152, 0.4)), 70)}
+
+
+def build_barrow(look="door", angle=-45):
+    """A barrow, 3.5-4 m across: a mound of the moor's own turf that runs out into it, kerb stones sunk round its foot.
+    "door": a dry-stone doorway standing in its side; "slipped": longer and lower, its lintel down at one end on a leaning
+    jamb and the way in half filled with stones; "robbed": dug into from above, its cap slabs tipped in the hollow."""
+    H, (ra, rb), hollow, kerb, blades = BARROWS[look]
+    root = prop_root("barrow", angle)
+    seed = sorted(BARROWS).index(look) * 17 + 21
+    rng = random.Random(seed)
+    stone = tinted_mat("bstone", "rock_wall_08", (0.74, 0.73, 0.68), 0.95, grey=0.5, stain=0.42, stain_scale=4.0,
+                       bands=((0.35, 0.0, (0.6, 0.66, 0.5), "mul", 0.12),))
+    dark = flat_mat("dark", (0.003, 0.003, 0.004), 0.95)
+    fy = -rb * 0.6                                          # the front of the doorway
+    h = turf_mound("mound", root, moor_turf(), H, lambda a: ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a)), hollow, seed,
+                   None if look == "robbed" else (0.42, fy + 0.3))
+
+    def block(at, size, yaw=0.0, tip=0.0, roll=0.0):
+        basis = Matrix.Rotation(math.radians(yaw), 3, "Z") @ Matrix.Rotation(math.radians(tip), 3, "X") @ Matrix.Rotation(math.radians(roll), 3, "Y")
+        o = rough_block("bstone%d" % len(root.children), at, size, stone, root, basis, seed=rng.randrange(9999), bevel=min(size) * 0.25,
+                        jit=min(size) * 0.17, cuts=3, tex_m=1.1)
+        for p in o.data.polygons:
+            p.use_smooth = True
+
+    def slab_(at, size, yaw=0.0, tip=0.0, roll=0.0, of=None):          # a weathered slab or boulder: a scan in the same stone, its middle at `at`
+        scan(of or rng.choice(("boulder_01", "rock_07")), size, (at[0], at[1], at[2] - size[2] / 2), root, yaw, (tip, roll), stone)
+    if look != "robbed":
+        drop = 13 if look == "slipped" else 2
+        box("opening", (0, fy + 0.45, 0.4), (0.84, 0.42, 0.86), dark, root)
+        for sx in (-1, 1):                                   # each jamb of rough courses, the passage's walls in front of and behind them
+            low = look == "slipped" and sx > 0
+            z = -0.08
+            for hh in ((0.4, 0.34) if low else (0.36, 0.28, 0.34)):
+                block((sx * (0.52 + rng.uniform(-0.04, 0.04)), fy + 0.16, z + hh / 2), (0.32 + rng.uniform(0, 0.1), 0.42, hh), rng.uniform(-9, 9),
+                      0, -9 if low else rng.uniform(-3, 3))
+                z += hh * 0.95
+            for k, (out, s_) in enumerate(((-0.24, 0.4), (-0.56, 0.28))):      # stones holding the turf back each side of the way in
+                block((sx * (0.6 + 0.06 * k), fy + out, s_ * 0.3), (0.26, 0.36, s_), rng.uniform(-14, 14), rng.uniform(-6, 6))
+        top = 0.86 if look == "door" else 0.78
+        slab_((0.02, fy + 0.17, top + 0.1), (1.5, 0.42, 0.26), rng.uniform(-3, 3), 0, drop, "rock_07")
+        slab_((-0.06, fy + 0.52, top + 0.17), (1.3, 0.5, 0.24), 4, -4, drop * 0.7, "rock_07")
+        if look == "slipped":
+            for x, y, s_ in ((0.16, 0.14, 0.34), (-0.16, 0.02, 0.24), (0.26, -0.12, 0.2), (-0.05, -0.3, 0.15), (0.3, 0.3, 0.3)):
+                slab_((x, fy + y, s_ * 0.3), (s_ * 1.2, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-20, 20))
+    else:
+        hx, hy = hollow[0], hollow[1]
+        box("opening", (hx + 0.04, hy + 0.18, 0.1), (0.5, 0.42, 0.34), dark, root)
+        for x, y, z, size, yaw, tip, roll in ((-0.34, 0.42, 0.72, (0.95, 0.5, 0.17), 12, 38, -6), (0.46, 0.34, 0.66, (0.75, 0.48, 0.16), -32, 30, 16),
+                                              (0.52, -0.16, 0.5, (0.6, 0.36, 0.17), 68, -8, 14), (-0.5, -0.06, 0.52, (0.52, 0.36, 0.18), -62, 10, -16),
+                                              (0.06, -0.04, 0.32, (0.55, 0.26, 0.14), 24, 48, 6)):
+            slab_((hx + x, hy + y, z), size, yaw, tip, roll)
+        for x, y, s_ in ((0.55, -1.12, 0.2), (0.8, -0.95, 0.15), (0.2, -1.32, 0.14), (-0.42, -1.16, 0.17), (-0.1, -1.05, 0.12)):      # what the diggers threw down the side
+            slab_((x, y, h(x, y) + s_ * 0.2), (s_ * 1.3, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-15, 15))
+    for a, s_ in kerb:
+        a = math.radians(a - 90)
+        r = ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a)) * 0.87
+        x, y = r * math.cos(a), r * math.sin(a)
+        slab_((x, y, h(x, y) + s_ * 0.2), (s_ * 1.3, s_ * 0.85, s_ * rng.uniform(0.85, 1.3)), math.degrees(a) + 90 + rng.uniform(-25, 25),
+              rng.uniform(-12, 12), rng.uniform(-9, 9))
+    turn = math.radians(angle)
+    grass = [G2 + "b", G2 + "c", G1 + "small_a", G2 + "d", G1 + "mid_a", G2 + "b"]
+    for k in range(blades):                                  # tussocks on it, most at the foot, none in the doorway
+        a, f = rng.uniform(0, math.tau), rng.uniform(0.35, 1.02) if k % 3 else rng.uniform(0.86, 1.04)
+        r = f * ra * rb / math.hypot(rb * math.cos(a), ra * math.sin(a))
+        x, y = r * math.cos(a), r * math.sin(a)
+        if (look != "robbed" and abs(x) < 0.62 and y < -rb * 0.45) or (look == "robbed" and math.hypot(x - hollow[0], y - hollow[1]) < 0.85):
+            continue
+        place(grass[k % len(grass)], x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn), rng.uniform(0, 360),
+              rng.uniform(0.6, 1.0), z=h(x, y) - 0.01)
+    for m in bpy.data.materials:
+        if m.name.startswith("grass_medium") and not m.get("moor"):      # the moor's straw, not the meadow's green
+            tint_mat(m, (1.5, 1.3, 1.15))
+            m["moor"] = True
+
+
+def build_shrine(look=0):
+    """A seal shrine: a ring of seven salt-white scanned stones round an altar of grey stone, 3 m across. T187, look 1: another
+    ring, turned: six stones of other heights, one snapped off, one down on its side, the altar's top slid off."""
+    salt = old_salt()
+    root = prop_root("shrine", 0)
+    if look:
+        for i, (deg, h, w, tilt) in enumerate(((40, 1.75, 0.5, (3, -4)), (88, 1.25, 0.62, (-5, 2)), (133, 1.5, 0.42, (4, 5)), (186, 0.62, 0.55, (0, 0)),
+                                               (236, 1.2, 0.5, (-3, -7)), (338, 1.55, 0.56, (5, 3)))):
+            a = math.radians(deg)
+            scan("rock_07", (w, 0.34, h), (1.27 * math.cos(a), 1.27 * math.sin(a), 0), root, deg + 90 + 31 * i, tilt, salt, sink=0.07)
+        scan("rock_07", (0.42, 0.36, 1.3), (0.95, -1.3, 0.16), root, 64, (86, 6), salt)
+        scan("rock_07", (0.4, 0.3, 0.3), (-1.5, -0.42, 0.0), root, 30, (12, 20), salt, sink=0.05)
+        scan("boulder_01", (0.9, 0.8, 0.4), (0.02, 0.04, 0), root, 115, (0, 0), sink=0.05)
+        scan("boulder_01", (0.6, 0.45, 0.1), (0.3, -0.24, 0.24), root, 140, (24, 18), salt)
+        rubble(root, random.Random(57), 5, 1.65, 2.0, (0.1, 0.22))
+        return
     for i in range(7):
         a = i / 7 * math.tau + 0.3
         h = 1.3 + 0.35 * math.sin(i * 2.1)
@@ -4687,12 +4931,20 @@ def sconce(seed, yaw):
 
 
 def grey_scene():
-    """T145: the target panel's shape renders (RENDER_GREY=1, as render_rocks.py's): every surface one grey."""
-    m = flat_mat("grey", (0.45, 0.45, 0.45), 0.8)
-    for o in bpy.data.objects:
-        if o.type == "MESH":
-            o.data.materials.clear()
-            o.data.materials.append(m)
+    """T145: the target panel's shape renders (RENDER_GREY=1, as render_rocks.py's): every surface one grey. T187: a tree's
+    leaves left off, so its foot shows; what is cut out or fades away stays so."""
+    for m in list(bpy.data.materials):
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF") if nt else None
+        if bsdf is None:
+            continue
+        for sock in ("Base Color", "Alpha") if "leaves" in m.name else ("Base Color",):
+            for l in list(bsdf.inputs[sock].links):
+                nt.links.remove(l)
+        if "leaves" in m.name:
+            bsdf.inputs["Alpha"].default_value = 0.0
+        elif m.name != "dark":
+            bsdf.inputs["Base Color"].default_value = (0.45, 0.45, 0.45, 1)
 
 
 BUILDERS = {
@@ -4700,10 +4952,10 @@ BUILDERS = {
     "roots": roots_decal, "rubble": rubble_decal, "seam": lambda seed: crack_decal(seed, True), "nest": nest,      # T136
     "fallen": fallen, "slab": grave_slab, "coffer_open": coffer_open, "digtools": digtools,
     "smelter": smelter, "bell": bell, "sconce": sconce, "altar": altar, "urns": urns, "coffin": coffin, "bier": bier, "salt": salt_decal,
-    "pebbles": lambda seed: pebbles_decal(seed, 9, 0.4, 0.04, 0.09), "shells": shells_decal, "wrack": wrack_decal,
+    "pebbles": lambda seed, n=9, spread=0.4, lo=0.04, hi=0.09: pebbles_decal(seed, n, spread, lo, hi), "shells": shells_decal, "wrack": wrack_decal,
     "shingle": shingle_decal,
    "lhstair": build_lh_stair, "lens": build_lens, "hatch": build_hatch,
-            "menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "shrine": build_shrine,
+            "menhir": build_menhir, "cairn": build_cairn, "barrow": build_barrow, "treefoot": tree_foot, "shrine": build_shrine,
             "tower": build_tower, "stall": build_stall, "well": build_well, "millstone": build_millstone, "lamppost": build_lamppost, "hearth": build_hearth, "shelf": build_shelf, "wallshelf": build_wallshelf, "table": build_table,
             "settle": build_bench_settle, "bed": build_bed, "chair": build_chair,
             "counter": build_counter, "rack": build_rack, "rug": build_rug, "piano": build_piano, "crop": build_crop,
@@ -4740,32 +4992,64 @@ def save_data(anchors):
         f.write("const ANCHORS := " + json.dumps(dict(sorted(anchors.items())), separators=(",", ":")) + "\n")
 
 
+def file_work(work, names):
+    """T187: puts the sprites in `work` (all, or those whose name starts with one of `names`) and their anchors in the game."""
+    anchors, n = load_data(), 0
+    for f in sorted(os.listdir(work)):
+        if not f.endswith(".json"):
+            continue
+        for key, a in json.load(open(os.path.join(work, f))).items():
+            theme, name = key.split("/")
+            if names and not name.startswith(tuple(names)):
+                continue
+            shutil.copyfile(os.path.join(work, theme + "__" + name + ".png"), os.path.join(ROOT, "tiles", theme, name + ".png"))
+            anchors[key], n = a, n + 1
+    save_data(anchors)
+    print("filed", n, "sprites from", work)
+
+
 def main():
     args = sys.argv[1:]
-    sheet = None
-    if "--sheet" in args:
-        i = args.index("--sheet")
-        sheet = args[i + 1]
-        del args[i:i + 2]
-    kinds = [a for a in args if not a.startswith("-")] or list(SPRITES)
+    opt = {}
+    for flag in ("--sheet", "--work", "--file"):
+        if flag in args:
+            i = args.index(flag)
+            opt[flag] = args[i + 1]
+            del args[i:i + 2]
+    sheet, work = opt.get("--sheet"), opt.get("--work")
+    kinds = [a for a in args if not a.startswith("-")]
+    if "--file" in opt:
+        return file_work(opt["--file"], kinds)
+    if any(":" in k for k in kinds) and not work:
+        sys.exit("one variant of a kind (kind:n) needs --work <dir>, then --file <dir>")
+    only = {}                              # kind -> the variants asked for (none: all)
+    for k in kinds or list(SPRITES):
+        kind, _, n = k.partition(":")
+        only.setdefault(kind, []).extend([int(n)] if n else [])
+    if work:
+        os.makedirs(work, exist_ok=True)
     anchors = load_data()
     made = []
     with tempfile.TemporaryDirectory() as tmp:
-        for kind, theme in [(k, t) for k in kinds for t in (SPRITES[k]["theme"] if isinstance(SPRITES[k]["theme"], tuple) else (SPRITES[k]["theme"],))]:
+        for kind, theme in [(k, t) for k in only for t in (SPRITES[k]["theme"] if isinstance(SPRITES[k]["theme"], tuple) else (SPRITES[k]["theme"],))]:
             spec = SPRITES[kind]               # (T136: a kind both dungeons share renders once per theme)
             typ = spec["type"]
             baked = typ in ("decal", "glow") or spec.get("bake")
             out_dir = os.path.join(ROOT, "tiles", theme)
-            os.makedirs(out_dir, exist_ok=True)
+            if not work:
+                os.makedirs(out_dir, exist_ok=True)
+            at = (lambda name: os.path.join(work, theme + "__" + name + ".png")) if work else (lambda name: os.path.join(out_dir, name + ".png"))
             canvas = spec.get("canvas", CANVAS)
             scale = spec.get("scale", 1.0)
             # drop this kind's old sprites: the number of variants may have changed
-            for f in os.listdir(out_dir):
+            for f in os.listdir(out_dir) if not work else ():
                 stem = f[:-4]
                 if f.endswith(".png") and stem.rsplit("_", 1)[0] in ("%s_%s" % (typ, kind), "shadow_%s" % kind):  # noqa: E501
                     os.remove(os.path.join(out_dir, f))
                     anchors.pop("%s/%s" % (theme, stem), None)
             for n, variant in enumerate(spec["variants"]):
+                if only[kind] and n not in only[kind]:
+                    continue
                 try:
                     sc = new_scene(*canvas, scale=scale)
                     if spec.get("light") == "above":
@@ -4777,7 +5061,7 @@ def main():
                         tint_scene(spec["tints"][theme])
                     if os.environ.get("RENDER_GREY"):
                         grey_scene()
-                    img, shadow = render_passes(sc, tmp, spec.get("samples", 32))
+                    img, shadow = render_passes(sc, tmp, spec.get("samples", 32), soft=SOFT)
                 except RuntimeError as e:     # a model Blender's glTF importer can't read
                     print("failed:", kind, n, str(e).splitlines()[-1])
                     continue
@@ -4789,20 +5073,24 @@ def main():
                     print("empty render:", kind, n)
                     continue
                 name = "%s_%s_%d" % (typ, kind, n)
+                mine = {} if work else anchors
                 if baked:
                     out = shadow_image(shadow, DECAL_SHADOW)
                     out.alpha_composite(img)
-                    out.save(os.path.join(out_dir, name + ".png"), optimize=True)
+                    out.save(at(name), optimize=True)
                 else:
-                    img.save(os.path.join(out_dir, name + ".png"), optimize=True)
-                    save_shadow(shadow, s_anchor, spec.get("shadow_res", 1.0),
-                                os.path.join(out_dir, "shadow_%s_%d.png" % (kind, n)),
-                                anchors, "%s/shadow_%s_%d" % (theme, kind, n))
-                anchors["%s/%s" % (theme, name)] = anchor
+                    img.save(at(name), optimize=True)
+                    save_shadow(shadow, s_anchor, spec.get("shadow_res", 1.0), at("shadow_%s_%d" % (kind, n)),
+                                mine, "%s/shadow_%s_%d" % (theme, kind, n))
+                mine["%s/%s" % (theme, name)] = anchor
                 made.append((name, img, anchor, shadow, s_anchor))
                 print("wrote", theme, name, img.size, "anchor", anchor, flush=True)
-                save_data(anchors)
-    save_data(anchors)
+                if work:
+                    json.dump(mine, open(os.path.join(work, "%s__%s.json" % (theme, name)), "w"))
+                else:
+                    save_data(anchors)
+    if not work:
+        save_data(anchors)
     if sheet and made:
         contact_sheet(made, sheet)
 

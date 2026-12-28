@@ -40,11 +40,13 @@ def stats(p):
 T='tiles/saltmere/'
 # The calibration sets: every YES piece passes tools/style_check.py, every NO/NO_TOO piece fails.
 YES=[('cottage','bld_kit_cottage_a'),('rock face','rock_run_x4_0'),('rampart','rock_rampart_x4_0'),('well','prop_well_0'),('woodpile','prop_woodpile_0'),('tree','prop_tree_0')]
-NO=[('wheat (painted)','decal_wheat_0'),('sprouts (painted)','decal_sprouts_0'),('tuft (painted)','decal_tuft_0'),('hedge (painted)','hedge_side'),
-    ('haystack (drawn)','prop_haystack_0'),('scarecrow (drawn)','prop_scarecrow_0'),('ship (drawn)','prop_ship_0'),('cave mouth (drawn)','cave_mouth'),
-    ('fox (fox.zip)','sprites/fox/Idle_135.png')]
+# The No rows' pieces have all been replaced since: these are the copies the board was drawn from (2026-12-03; T187).
+NB='tools/mockups/style_no/'
+NO=[('wheat (painted)',NB+'decal_wheat_0.png'),('sprouts (painted)',NB+'decal_sprouts_0.png'),('tuft (painted)',NB+'decal_tuft_0.png'),('hedge (painted)',NB+'hedge_side.png'),
+    ('haystack (drawn)',NB+'prop_haystack_0.png'),('scarecrow (drawn)',NB+'prop_scarecrow_0.png'),('ship (drawn)',NB+'prop_ship_0.png'),('cave mouth (drawn)',NB+'cave_mouth.png'),
+    ('fox (fox.zip)',NB+'fox_Idle_135.png')]
 NO_TOO=[  # passed at Gate 12; replace (owner, 2026-12-03)
-    ('stall awning','prop_stall3x1_0'),('stall awning','prop_stall1x3_1')]
+    ('stall awning',NB+'prop_stall3x1_0.png'),('stall awning',NB+'prop_stall1x3_1.png')]
 def path(fn): return fn if '/' in fn else T+fn+'.png'
 
 
@@ -144,7 +146,7 @@ def main():
     def cell(fn,cw,ch):
         im=Image.open(path(fn)).convert('RGBA')
         if 'hedge' in fn: im=im.crop((0,0,128,64))
-        if fn.startswith('sprites'): im=im.crop((0,0,min(im.width,im.height*1),im.height))
+        if 'fox' in fn: im=im.crop((0,0,min(im.width,im.height*1),im.height))
         k=min((cw-16)/im.width,(ch-16)/im.height); im=im.resize((max(1,int(im.width*k)),max(1,int(im.height*k))),Image.LANCZOS)
         bg=Image.new('RGBA',(cw,ch),(58,54,46,255)); bg.alpha_composite(im,((cw-im.width)//2,(ch-im.height)//2)); return bg.convert('RGB')
     def swatches(fns,n=16):

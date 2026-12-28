@@ -33,7 +33,8 @@ EXCEPT = [
 # Not measured: light, photos graded by the shader, water, UI, items (STYLE.md "Not measured").
 SKIP = re.compile(r"(^|/)(shadow_|rockshadow_|bldshadow_|lantern|rocklantern|glow_|fx/|ui/|items/|"
                   r"(grass|soil|sand|dirt|mud|heath|frostgrass|burnt|scree|cobble|stone|wood|planks|plaster|roof|door|glazing|water|floor|noise)[_.0-9a-z]*\.png$)")
-SKIP_DIRS = ("fx/", "ui/", "items/", "sounds/", "fonts/", "tools/", "tiles/palette")
+SKIP_DIRS = ("fx/", "ui/", "items/", "sounds/", "fonts/", "tools/", "tiles/palette",
+             "tiles/baked/")          # (T187: gen_baked.gd's sheets of pieces measured where they are made)
 
 
 def kind_of(p):

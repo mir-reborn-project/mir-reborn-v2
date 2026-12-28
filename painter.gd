@@ -58,6 +58,8 @@ func update_prop_fade() -> void:
 			spr.material = see_through_mat
 			game.faded.append(spr)
 	# Building columns in front of the hero (sorted after them, covering them).
+	var wall_near: Array = []      # T206: the town's wall is one thing in many pieces: judged piece by piece, one he stood in front of
+	var wall_covers := false       # went to glass behind him and its neighbour did not, a gap a tile wide
 	for b: Dictionary in game.buildings:
 		var r: Rect2i = b["rect"]
 		if game.player.x > r.end.x + 1 or game.player.y > r.end.y + 1 or game.player.x < r.position.x - 12 or game.player.y < r.position.y - 12:
@@ -70,16 +72,25 @@ func update_prop_fade() -> void:
 		var covers := false
 		# T89: round a footprint that isn't a rectangle only the columns over the hero's body count, so a hero in
 		# an L's notch (in front of both inner walls) gets no window from the wing's front further along
+		var wall := (b.get("rock", "") as String).begins_with("rampart_")
 		var over := SEE_THROUGH_R + game.SLICE_W if (b.get("tiles", []) as Array).is_empty() else game.SLICE_W * 0.5 + 24.0
+		if wall:
+			over = game.SLICE_W * 0.5 + 14.0      # (his shoulders: at 24 the end of the next piece's bank counted)
 		for spr: Sprite2D in b["slices"]:
 			var dx := absf(spr.position.x - hc.x)
 			if dx < SEE_THROUGH_R + game.SLICE_W:
 				near.append(spr)
 				covers = covers or (spr.position.y > feet and dx < over)
-		if covers:
+		if wall:
+			wall_near += near
+			wall_covers = wall_covers or covers
+		elif covers:
 			for spr: Sprite2D in near:
 				spr.material = see_through_mat
 				game.faded.append(spr)
+	for spr: Sprite2D in wall_near if wall_covers else []:
+		spr.material = see_through_mat
+		game.faded.append(spr)
 	see_past_boss(body, feet)
 
 

@@ -118,7 +118,7 @@ here, not to CLAUDE.md.
   Library 2 (OpenGameArt's copy, fetched to `tools/.cache/ual2`), taken frame by frame at our own times (`KEYS`, a row a frame: the arms' and back's share of
   his stand, how far the hips and chest turn and bow, the sword arm's lift, the hips' way and sink, the front foot's step, the back heel), the legs by two-bone
   IK so the feet stand. The blade is turned in the fist until the camera sees its flat (`_rolls`; all 19 frames chosen together, or it flips) and shines through the cut
-  (`GLINT`). Look first: `python3 tools/swing.py out.png 90,270 sabre m` (40 s a direction), `--measure` for the px of blade the camera sees. Facing right, a cut that goes as
+  (`GLINT`; dark iron, bronze and bone need more of it and glass less: `shine` in `render_chars.py` `WEAPONS`, T198; try one with `SHINE=8`). Look first: `python3 tools/swing.py out.png 90,270 sabre m` (40 s a direction), `--measure` for the px of blade the camera sees. Facing right, a cut that goes as
   much to his left as down stands still on the screen: it must go DOWN after the blow. Facing straight away
   his back hides a short blade, so there alone the sword arm goes on round to his left (`AWAY`): look at 000 with `rusty`, the shortest and every new hero's (the swing's alone since T199: every clip on this rig had it, and the drowned man's arm stood out sideways). All 32 sets: `ONLY=Attack`, one set a process, two side by side, ~50 minutes.
 - **A foe's flinch** (2026-12-25, `tools/flinch.py`): the `Hit` clip, one set of curves a kind (`BONES`, `DROWNED`: degrees and metres off his stand, by frame) played on two rigs:

@@ -236,6 +236,19 @@ def quillons(name, reach, mat, d=0.05, r=0.011, droop=0.0, end=1.5):
 
 # ------------------------------------------------------------------ the two turned swords
 
+def rusty(R):
+    """The Rusty Shortsword as it was (0.55 m, straight, a short bar guard), one eaten blade in place of six slabs."""
+    rust = stuff(R, "w_rust", "rusty_metal_02", 9.0, (0.35, 0.235, 0.16), 0.85, 0.2, 0.8, (0.24, 0.15, 0.1), 0.55, (0.5, 0.43, 0.37), 0.4, plain=0.15)
+    bar = stuff(R, "w_rustbar", "rusty_metal_02", 9.0, (0.29, 0.19, 0.13), 0.85, 0.2, 0.7, (0.19, 0.12, 0.085), 0.5, (0.42, 0.34, 0.28), 0.4, plain=0.2)
+    hide = stuff(R, "w_oldhide", "brown_leather", 14.0, (0.17, 0.12, 0.085), 0.8, 0.0, 0.5, (0.1, 0.07, 0.05), 0.5)
+    half = lambda t: 0.031 * (1 - 0.22 * t) * max(0.0, min(1.0, (1 - t) / 0.2)) ** 0.75
+    blade, _ = sweep("rusty", rust, 0.55, 0.05, half, half, lambda t: 0.0068 * (1 - 0.5 * t) * max(0.15, taper(t, 0.88)), 0.0, 1.0, 0.012, 11)
+    return [blade, quillons("guard", 0.06, bar, 0.05, 0.0105),
+            turned("grip", [(0.0145, 0.045), (0.0165, 0.0), (0.0155, -0.078)], hide, 14),
+            wrap("strap", 0.036, -0.07, 0.0158, 7, 0.003, hide, seed=9, loose=0.6),
+            turned("pommel", [(0.012, -0.074), (0.022, -0.082), (0.026, -0.098), (0.021, -0.113), (0.007, -0.121)], bar, 28, [0, 0.3, 0.5, 0.3, 0.1])]
+
+
 def sabre(R):
     """The Ashwood Sabre as it was (0.95 m, a bar guard, pale ash in the grip), one blade in place of six slabs, its edge outside the curve."""
     steel = stuff(R, "w_steel", "rusty_metal_02", (14.0, 14.0, 3.0), (0.56, 0.57, 0.6), 0.42, 0.55, 0.12, (0.47, 0.465, 0.48), 0.2, (0.74, 0.745, 0.76), 0.9, plain=0.75)
@@ -448,11 +461,14 @@ def bell(R):
 
 
 CRACK = 75      # degrees round the bell from his knuckles: the side he carries away from himself
-MAKE = {"sabre": sabre, "fang": fang, "hatchet": hatchet, "cutlass": cutlass, "bell": bell}
+MAKE = {"rusty": rusty, "sabre": sabre, "fang": fang, "hatchet": hatchet, "cutlass": cutlass, "bell": bell}
 
 
 def place(R, kind, grip, z, y):
     """The weapon's objects, its fist at `grip`, `z` the way it points, `y` the way its edge faces."""
+    if kind not in MAKE:
+        import class_weapons        # each class's own, and the rare find
+        MAKE.update(class_weapons.MAKE)
     objs = MAKE[kind](R)
     m = Matrix((y.cross(z), y, z)).transposed().to_4x4()
     m.translation = grip

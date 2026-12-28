@@ -11,7 +11,8 @@ over the sprite's opaque pixels (alpha > 0.6),
   val    mean HSV value;
   detail mean |Laplacian| of luminance x 100, inside the sprite (2 px from its edge);
   flat   share of inner pixels whose 3x3 luminance std is under 0.008 (a flat fill);
-  candy  ("pure colour") share of pixels with saturation > 0.55 and value > 0.45.
+  candy  ("pure colour") share of pixels with saturation > 0.55 and value > 0.45;
+  black  share of pixels with luminance under 0.03: shade with no material left in it.
 """
 import glob, re
 import numpy as np
@@ -34,18 +35,24 @@ def stats(p):
     # chroma "purity": share of pixels with sat>0.55 and value>0.45 (candy colours)
     candy = ((sat>0.55)&(mx>0.45))[a].mean()
     return dict(sat=sat[a].mean(), val=mx[a].mean(), lum_p95=np.percentile(lum[a],95),
-                detail=lap[inner].mean()*100, flat=flat, candy=candy)
+                detail=lap[inner].mean()*100, flat=flat, candy=candy, black=(lum[a]<0.03).mean())
 
 
 T='tiles/saltmere/'
 # The calibration sets: every YES piece passes tools/style_check.py, every NO/NO_TOO piece fails.
 YES=[('cottage','bld_kit_cottage_a'),('rock face','rock_run_x4_0'),('rampart','rock_rampart_x4_0'),('well','prop_well_0'),('woodpile','prop_woodpile_0'),('tree','prop_tree_0')]
-NO=[('wheat (painted)','decal_wheat_0'),('sprouts (painted)','decal_sprouts_0'),('tuft (painted)','decal_tuft_0'),('hedge (painted)','hedge_side'),
-    ('haystack (drawn)','prop_haystack_0'),('scarecrow (drawn)','prop_scarecrow_0'),('ship (drawn)','prop_ship_0'),('cave mouth (drawn)','cave_mouth'),
-    ('fox (fox.zip)','sprites/fox/Idle_135.png')]
+# The No rows' pieces have all been replaced since: these are the copies the board was drawn from (2026-12-03; T187).
+NB='tools/mockups/style_no/'
+NO=[('wheat (painted)',NB+'decal_wheat_0.png'),('sprouts (painted)',NB+'decal_sprouts_0.png'),('tuft (painted)',NB+'decal_tuft_0.png'),('hedge (painted)',NB+'hedge_side.png'),
+    ('haystack (drawn)',NB+'prop_haystack_0.png'),('scarecrow (drawn)',NB+'prop_scarecrow_0.png'),('ship (drawn)',NB+'prop_ship_0.png'),('cave mouth (drawn)',NB+'cave_mouth.png'),
+    ('fox (fox.zip)',NB+'fox_Idle_135.png')]
 NO_TOO=[  # passed at Gate 12; replace (owner, 2026-12-03)
-    ('stall awning','prop_stall3x1_0'),('stall awning','prop_stall1x3_1')]
+    ('stall awning',NB+'prop_stall3x1_0.png'),('stall awning',NB+'prop_stall1x3_1.png')]
 def path(fn): return fn if '/' in fn else T+fn+'.png'
+# Off the Yes row (owner, 2026-12-28): a piece stands on it for what it looks like, never because it was passed. The town's wall
+# is up to 42% black and the art lead gave it 5 and 4 of 10 unnamed. T206 makes it again; it may come back when that is done.
+OFF={'rampart'}
+YES=[y for y in YES if y[0] not in OFF]
 
 
 # T102: in range (or excepted) by the numbers, yet worth the owner's look (the card's survey).
@@ -144,7 +151,7 @@ def main():
     def cell(fn,cw,ch):
         im=Image.open(path(fn)).convert('RGBA')
         if 'hedge' in fn: im=im.crop((0,0,128,64))
-        if fn.startswith('sprites'): im=im.crop((0,0,min(im.width,im.height*1),im.height))
+        if 'fox' in fn: im=im.crop((0,0,min(im.width,im.height*1),im.height))
         k=min((cw-16)/im.width,(ch-16)/im.height); im=im.resize((max(1,int(im.width*k)),max(1,int(im.height*k))),Image.LANCZOS)
         bg=Image.new('RGBA',(cw,ch),(58,54,46,255)); bg.alpha_composite(im,((cw-im.width)//2,(ch-im.height)//2)); return bg.convert('RGB')
     def swatches(fns,n=16):
@@ -181,7 +188,7 @@ def main():
         y+=60
     y+=14
     # in-game strip
-    d.text((24,y),"In the game",font=H2,fill=GOLD); d.text((24+d.textlength("In the game",font=H2)+16,y+5),"T98's shot: the rampart, houses and people pass; the painted crops and hedges beside them do not",font=fs,fill=DIM); y+=40
+    d.text((24,y),"In the game",font=H2,fill=GOLD); d.text((24+d.textlength("In the game",font=H2)+16,y+5),"T98's shot: the people pass; the black wall and the painted crops and hedges do not",font=fs,fill=DIM); y+=40
     g=Image.open('tools/mockups/rampart.png').convert('RGB').crop((0,0,1920,1080)); g=g.resize((W-48,int(1080*(W-48)/1920)),Image.LANCZOS).crop((0,0,W-48,820))
     img.paste(g,(24,y)); y+=g.height+22
     rules=["1  Everything in the world is rendered in Blender with the shared camera, sun and passes; nothing is painted in code or drawn by hand.",

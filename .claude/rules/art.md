@@ -112,8 +112,17 @@ CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, no
 
 - Poly Haven ships a leaf's cut-out as a map of its own (the API's `Alpha`): the 1k glTF's photo is a JPEG with none, so a
   leaf card renders whole, its black ground showing. `render_props3d.py` `CUTOUT` lists the models whose cut-out is fetched
-  and linked (`wild_rooibos_bush`: the heather was black, 2026-12-22). `grass_medium_02` and others have the same black
-  ground and are not in it yet: add one, re-render, compare.
+  and linked (`wild_rooibos_bush`: the heather was black, 2026-12-22; T187: every leaf model the ground cover, bushes and trees use, 17 of
+  them, each with its map's name in the API). A new leaf model: add it. `CALM` multiplies a scan louder than any stone here (`stone_01` was the
+  "red pebbles"), and lifts `grass_medium_01`: its blades are finer than a pixel, so a clump was one dark blot.
+- T187, `render_props3d.py`: `--work <dir>` renders kinds or one variant (`barrow2x2:1`) to `<dir>` without touching the game, so several run side by
+  side (`PROPS_THREADS=1` each); `--file <dir>` then writes `tiles/` and `data/props.gd` once. `P(..., sink=m)` stands a scan m deep and `bury`
+  hides all of it under the ground (the island trees' plate of scanned earth); `@treefoot` lays roots and grass over the join. `SOFT` lets the contact
+  darkening die away: cut dead it drew a disc round every tree and stone.
+- `by_world(m)` (T187): lay a stone's photo and its bands by the place in the world. By the object, a scan stretched into a slab drew its photo out
+  into planks, and a scan's own z is not up, so moss and damp "by height" never came.
+- A piece that wears its ground (T187's barrows, `MOOR`): match it in a game shot, not in the render, by mean colour and by grain (the standard
+  deviation of a lit patch: the moor's is 22), because the game's shader pales high ground.
 - Poly Haven "dry_quiver_leaf" looks like pale tentacles at game scale; don't use it.
   White porcelain vases glare; cannon_01 fails to import; tree models have
   1–17 M polygons (pine_tree_01 takes 100 s just to load).
@@ -129,5 +138,6 @@ CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, no
   (under the game's page, not the site root; the download page writes its attributes in any
   order). itch.io answers 429 to bursts: one request at a time. T114: `tools/itch.py` `download` does all this;
   `render_chars.py` `fetch_quaternius` fetches the two Quaternius packs into `tools/.cache/q_ubc` and `q_mco` when a set
-  needs them (~25 s), so a fresh clone and the Kaggle page render characters (their glTF names two normal maps the pack
+  needs them (~25 s; since 2026-12-28 itch.io shows a "prove you are human" page instead, so it takes the owner's own copies from this repository's
+  draft release "art-sources" through `gh`, `from_release`; Kaggle has no `gh`: give it the two folders), so a fresh clone and the Kaggle page render characters (their glTF names two normal maps the pack
   ships under other names, `*_Normal_png.png`: Blender's "Failed to load 2 image files" is harmless).

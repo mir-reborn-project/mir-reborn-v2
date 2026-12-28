@@ -16,6 +16,44 @@ func check(ok: bool, what: String) -> void:
 		fails.append(what)
 func ids(trees: Array) -> Array:
 	return trees.map(func(x): return x["id"])
+# T198: every weapon can be worn and seen (a man's and a woman's sheets, every clip the bare hero has, eight sides, an icon), and
+# what is found is the finder's own class's.
+func weapons() -> void:
+	var I: GDScript = load("res://data/items.gd")
+	var clips: Array = g.Sprites.SPRITES["hero_sellsword_m_bare"].keys()
+	for id: String in I.ITEMS:
+		if I.ITEMS[id]["slot"] != "weapon":
+			continue
+		var lacks := []
+		for gender: String in ["m", "f"]:
+			var set_id := "hero_w_%s_%s" % [gender, I.ITEMS[id].get("look", "")]
+			for clip: String in clips:
+				if not g.Sprites.SPRITES.get(set_id, {}).has(clip) or not ResourceLoader.exists("res://sprites/%s/%s.png" % [set_id, clip]):
+					lacks.append(set_id + "/" + clip)
+				elif g.Sprites.SPRITES[set_id][clip][2] != g.Sprites.SPRITES["hero_sellsword_m_bare"][clip][2]:
+					lacks.append(set_id + "/" + clip + " (frames)")
+		check(lacks.is_empty() and ResourceLoader.exists("res://items/%s.png" % id), "%s has its sheets and its icon %s" % [id, lacks.slice(0, 4)])
+	var others := {"sellsword": ["charred_rod", "marsh_hook", "crypt_candle", "tidebone_sceptre"],
+		"ashcaller": ["ashwood_sabre", "marsh_hook", "barrow_blade", "tidebone_sceptre"], "saltbinder": ["ashwood_sabre", "charred_rod", "barrow_blade", "crypt_candle"]}
+	var was: String = g.inv.hero_class
+	var kept: Array = g.ground_items.duplicate()
+	for c: String in others:
+		g.inv.hero_class = c
+		g.ground_items.clear()
+		for i in 150:
+			g.landmarks.open_chest(g.player, "warrens" if i % 2 == 0 else "hollow")
+		var found := {}
+		for it: Dictionary in g.ground_items:
+			found[it["id"]] = true
+		var wrong: Array = others[c].filter(func(id: String): return found.has(id))
+		check(wrong.is_empty() and found.has(I.own("ashwood_sabre", c)) and found.has(I.own("barrow_blade", c)), "150 chests give a %s their own weapons and nobody else's %s" % [c, wrong])
+	g.inv.hero_class = was
+	g.ground_items.assign(kept)
+	for far: String in ["tidewardens_cutlass", "barrow_blade", "hollow_bell", "keepers_light"]:
+		check(not I.elite_pool("rare", false).has(far), "no elite of the first dungeon or the wilds drops %s" % far)
+	check(not I.elite_pool("rare", true).has("hollow_bell") and not I.elite_pool("rare", true).has("keepers_light"), "the Bell is Vael's alone, and no elite has the Keeper's Light")
+
+
 func _process(delta: float) -> bool:
 	t += delta
 	if step == 2:   # T152: the pool's landing, played over frames
@@ -163,6 +201,7 @@ func _process(delta: float) -> bool:
 	var ch0: int = cf["hp"]
 	check(use_now("salt_charm"), "Salt Charm used at 6 tiles")
 	check(cf["hp"] < ch0 and g.hero_mp == 25, "the charm hit and cost 5 mana (mp %d)" % g.hero_mp)
+	weapons()
 	# T78: the woman's look, Salt Charm plays Cast, a bite on a standing hero plays Hit
 	inv.hero_gender = "f"
 	inv.equipped["armour"] = "studded_leather"

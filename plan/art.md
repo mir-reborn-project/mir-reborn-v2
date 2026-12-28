@@ -39,6 +39,18 @@ unreviewed or changed (CI's summary shows it under "Style check"). The
 first pass over everything ran on 2026-12-03 (121 of 228 sent back);
 Gate 13c filed T103–T106's pieces as passed.
 
+**What a pass is worth** (owner, 2026-12-25: "Sometimes I accept the standard after multiple revisions just to keep things moving"; 2026-12-28, of
+the town's wall: "Are they holding my pass in too high regards?"). A pass, the owner's too, means "good enough to move on" on the day it was given:
+
+- It is never a reason to call a piece good, to leave it out of a review, or to hold other work to it. The board's Yes row is chosen by look
+  (`style_board.py` `OFF` names what came off it, and why).
+- It runs out. The ledger used to look at a piece again only when its file changed, so the wall went four weeks unseen while everything round it
+  got better. Now the pieces passed longest ago are marked again at every gate by someone who doesn't know they were passed: "The blind look",
+  `plan/gates.md`, `tools/blind.py`.
+- What the owner **chose** (the wall's line, its ditch outside, a design they picked) still stands until they say otherwise. How well it is
+  made does not.
+- A card that touches a passed piece says how it looks beside the newest work near it, in one line with its mark.
+
 ## Reviewers (owner, 2026-12-04)
 
 The art lead showed that a cheap check before the owner sees a draft
@@ -133,7 +145,7 @@ A card that makes or re-makes art:
   beside the draft, and the art lead judges the draft against it. A card
   that only re-renders a piece the owner has passed (a full set, a
   recolour, a fix the owner named) skips it: the passed piece is the
-  target;
+  target, unless the owner or a blind look has found it weak since;
 - renders a draft first, runs the art check and the art lead on its
   sheet, then sends it to the owner (below); at most three draft rounds
   before the owner's word;
@@ -193,9 +205,9 @@ setup a run):
   | hedge (`render_rocks.py`) | ~50 s (T105) |
   | building (`render_buildings.py`) | ~4 min (T110: the lighthouse and four board-roofed pieces 20.5 min; T91's 14 kit pieces ~12 min) |
   | the mill's house (`render_buildings.py --kit mill`, T194) | a draft ~2 min; the colour pass alone (stop `render_passes` after its first render) 26 s, enough to judge the look |
-  | tree (`render_props3d.py`) | ~1.5 min |
+  | tree (`render_props3d.py`) | ~1.5 min (T187, full samples: eight trees and pines ~17 min on four cores, two at a time beside the decals; a draft ~5) |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
-  | decal (`render_props3d.py`) | not timed yet |
+  | decal (`render_props3d.py`) | ~10 s at full samples (T187: 50 with three barrows and two rings inside those 17 min; a draft ~2) |
   | effect strip (`render_fx.py`, T117) | ~1-6 s a strip (T117: the Sellsword's 15 slots 61 s at 32 samples, its two dust strips of volume noise ~50 s of it); fire of volume noise ~3-6 s a 96-128 px frame at 8 samples (T118: the Ashcaller's 10 slots 237 s at 8 samples; at 32 samples its eight shared slots 220 s, `fx_fire_band` (10 frames of 320 x 248 at twice the samples) 332 s and `fx_pillar` 43 s; T118b: `fx_wildfire` (10 frames of 224 x 200 at twice the samples) ~140 s at 8 samples, ~220 s at 32 (beside a Godot test); Mantaflow fails in the pip bpy 5.3 build; T119: the Saltbinder's 9 slots 48 s at 32 samples, `fx_rot`'s volume 40 s of it, the same at 8; T126: the six new strips 84 s at 32 samples, `fx_embers`' and `fx_ash_burst`'s volumes 69 s of it, ~75 s at 8; T127: its five status strips and the sigils' Hagstone row 6.5 s at 8 samples, 4.6 s at 32) |
   | character set (`render_chars.py`, every clip and direction) | ~0.6-0.75 s a frame (T149 at 2x, 16 samples: ~0.55 s a frame here, ~2.5 min a set; the 15 town sets and the Drowned 35 min, Bones, its rare and the five animals 23 min; T113: the merchant's ~4 min, the 13 sets ~1 hour here; T114: a hero set is 776 frames, ~10 min; T184: a figure's scene now stays loaded between frames, 0.4-0.7 s each at 2x, and several processes side by side are no faster than one; since T114 a fresh clone, Kaggle's too, fetches the itch.io character packs, `tools/itch.py`). **Here, never Kaggle**: T114's 30 sets took 709 min on Kaggle's T4s, ~3x this cloud (a small frame is mostly Blender's per-frame work, not Cycles); over 2 hours, split into background commands under 2 hours |
 

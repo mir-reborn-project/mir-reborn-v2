@@ -2,10 +2,11 @@
 # are"). A bot fights the boss alone on gym_arena's floor; it stands still, dodges nothing and drinks nothing, so a boss it beats is
 # too easy. CASE=<kind>,<level>,<strike|build>: only the Strike, or the build's abilities, talents and stones (data/builds.gd).
 #   CASE=hollow_mother,12,build XDG_DATA_HOME=<a folder of its own> godot --headless --path . --fixed-fps 60 -s "$PWD/tools/boss_try.gd"
+# WEAPONS=dens_fang,hollow_bell (T198): instead of the four gears, those weapons in turn, each with the best armour and ring.
 # About a minute a case; run several side by side, each with its own XDG_DATA_HOME (they save).
 extends SceneTree
 const Builds := preload("res://data/builds.gd")
-const GEAR := {"none": ["", "", ""], "white": ["bronze_blade", "padded_tunic", "copper_band"], "blue": ["ashwood_sabre", "studded_leather", "mending_ring"], "orange": ["dens_fang", "emberhide_vest", "cinder_ring"]}
+var gears := {"none": ["", "", ""], "white": ["bronze_blade", "padded_tunic", "copper_band"], "blue": ["ashwood_sabre", "studded_leather", "mending_ring"], "orange": ["dens_fang", "emberhide_vest", "cinder_ring"]}
 var g
 var started := false
 var warm := 0.0
@@ -29,8 +30,12 @@ func _process(delta: float) -> bool:
 		g.god_mode = false
 		Engine.time_scale = 2.0
 		var a := OS.get_environment("CASE").split(",")   # kind, level, mode
+		if OS.get_environment("WEAPONS") != "":
+			gears.clear()
+			for w: String in OS.get_environment("WEAPONS").split(","):
+				gears[w] = [w, "emberhide_vest", "cinder_ring"]
 		for id: String in ["reaper", "sniper", "tidewarden"]:
-			for gear: String in GEAR:
+			for gear: String in gears:
 				for k in 4:
 					queue.append([id, int(a[1]), gear, a[0], a[2]])
 		return false
@@ -70,7 +75,7 @@ func _process(delta: float) -> bool:
 	return false
 func _begin() -> void:
 	Builds.apply(g, cur[0], cur[1])
-	var gear: Array = GEAR[cur[2]]
+	var gear: Array = gears[cur[2]]
 	g.inv.equipped = {"weapon": gear[0], "armour": gear[1], "ring": gear[2]}
 	if cur[4] == "strike":
 		g.skills.settings.clear()

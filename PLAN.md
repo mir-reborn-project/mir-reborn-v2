@@ -23,24 +23,28 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (only `.md` files, so it has no check). Gate 18 is skipped (owner, 2026-12-28); its questions
-  are asked at Gate 19. The three sessions below may run at the same time, each on its own; merge their pull requests one at a time, each only when green.
+- **Before starting:** merge the wall's plan (the pull request "The town's wall, and passes that run out"; no game files of its own), after T187's, which
+  its session merges on green at your word (2026-12-28). The wall comes next (owner, 2026-12-28); the salt chapel (T205) and T188 take their turns after
+  it: all three rewrite the same files, so never two at once.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T187 Trees off their discs, litter and mounds (the big trees rooted in the ground, the ground's litter varied and clumped, and no two barrows alike). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T206 The town's wall, made again (the wall round Saltmere made again: timber you can see in the shade, a real earth ditch, an uneven bank, nothing that repeats). One task, then open a pull request and stop.
 
-- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
-  - T201, model top model:
+- **When T206 is merged**, model top model:
 
-    > Read PLAN.md and do the side card T201 A party from the Tarred Gull (finish it, only "What is left" at the end of its card: the party's memory and draw calls, their bars on every phone shape, and the Lookout on them in a dungeon). One task, then open a pull request and stop.
+  > Read PLAN.md and do the side card T205 The salt chapel on the tide line (a half-drowned old chapel on the beach by Saltmere, one wall open to the sea, where a salt priest keeps watch over the dead). One task, then open a pull request and stop.
 
-  - T193, model top model:
+- **When T205 is merged** (or in its place, if you would rather wait with the chapel), model top model:
 
-    > Read PLAN.md and do the side card T193 Each class moves its own way: an investigation (a film of the three classes each moving their own way, with what it would cost to put in the game). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T188 Ground edges and shadows (grounds that grow into each other instead of cut paper, and shadows that lie on the land as it is). One task, then open a pull request and stop.
 
-- **Not now:** T205 (the salt chapel) rewrites the same files as T187: it takes a turn when T187 is merged, before T188, or goes first in T187's place. T198 (the weapons)
-  waits for your word on its renders. T204 starts once T201 is merged.
+- **Side card that may start now** ("Side by side", `plan/sessions.md`), in a session of its own:
+  - T202, model top model:
+
+    > Read PLAN.md and do the side card T202 The party knows its trade (the Sellsword draws the foes, the Ashcaller burns from afar, the Saltbinder mends you, and the bosses threaten all four). One task, then open a pull request and stop.
+
+- **Not now:** T198 (the weapons) is under way on its own branch and waits for your word on its renders.
 
 ## How a session works
 
@@ -125,7 +129,7 @@ below where it is placed. `python3 tools/session.py check` checks the queue and 
   place, as "Places made for the camera" says (2026-12-04; `plan/places.md`); the
   Geographer and the Joiner (2026-12-21), the Caulker (2026-12-23), and the Dancing Master,
   the Swordmaster and the Lookout (2026-12-25) likewise, once per draft they cover: see
-  "Reviewers" (`plan/art.md`).
+  "Reviewers" (`plan/art.md`); and at a gate the blind look's two art leads (2026-12-28; `plan/gates.md`).
   **They are called by what the draft holds, not by the card's list** (owner, 2026-12-23): a draft that lays or reshapes
   land gets the Joiner whether its card names it or not. A fault a brief calls "known" goes with its count before and after,
   and the owner gets the same count ("A known fault is counted", `plan/art.md`).
@@ -284,8 +288,8 @@ Shared rules: [`group_feel.md`](plan/cards/group_feel.md)
 
 Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
-- [ ] **T201** A party from the Tarred Gull
-- [ ] **T204** Death, and the run back
+- [x] **T201** A party from the Tarred Gull
+- [x] **T204** Death, and the run back
 - [ ] **T202** The party knows its trade
 - [ ] **T203** Dungeons made for four
 
@@ -296,13 +300,14 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
 ### The heroes' movement (owner, 2026-12-23; a side card)
 
-- [ ] **T193** Each class moves its own way: an investigation
+- [x] **T193** Each class moves its own way: an investigation
 
 ### The seams pass (owner, Gates 16b and 17)
 
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 
-- [ ] **T187** Trees off their discs, litter and mounds
+- [x] **T187** Trees off their discs, litter and mounds
+- [ ] **T206** The town's wall, made again
 - [ ] **T188** Ground edges and shadows
 - [ ] **T189** The town's seams
 - [ ] **T190** The empty ground

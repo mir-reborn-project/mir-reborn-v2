@@ -85,6 +85,8 @@ func _process(_d: float) -> bool:
 	for c in g.get_children():
 		if c is CanvasLayer and c.layer > 1:
 			c.visible = false
+	if env("ALONE", "") != "":      # tools/blind.py: the piece alone, no hero, no window cut round him
+		alone()
 	wait -= 1
 	if wait > 0:
 		return false
@@ -102,6 +104,16 @@ func _process(_d: float) -> bool:
 		return true
 	go()
 	return false
+func alone() -> void:
+	var off: Array = [g.hero, g.painter.hero_rim, g.fx_layer]      # him, the rim round him, the tapped tile's yellow diamond
+	for a: Array in g.actor_shadows:
+		if a[0] == g.hero:
+			off.append(a[1])
+	for c in off:
+		if c != null:
+			c.visibility_layer = 0      # not `visible`: the game sets that every frame
+	if g.painter.see_through_mat != null:
+		g.painter.see_through_mat.set_shader_parameter("min_alpha", 1.0)
 func go() -> void:
 	var p: Vector2i = shots[step][1]
 	g.player = p; g.draw_grid = Vector2(p); g.target = p; g.moving = false; g.attack_target = null

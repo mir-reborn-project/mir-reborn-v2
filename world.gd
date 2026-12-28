@@ -1450,7 +1450,9 @@ func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionar
 	for i in n:
 		var kind: String = game.pick(dd[0], rng)
 		if dd.size() > 3 and rng.randf() < 0.7:      # (a drift is mostly one thing: its place in the list)
-			kind = dd[0][int(clampf((game.patch_noise(t + Vector2i(131, 7), 6.0) - 0.25) * 2.0, 0.0, 0.999) * dd[0].size())]
+			var lead: String = dd[0][int(clampf((game.patch_noise(t + Vector2i(131, 7), 6.0) - 0.25) * 2.0, 0.0, 0.999) * dd[0].size())]
+			if not lead in litter.get("kinds", []):       # (never a drift of fallen branches: they lay round a tree like bones)
+				kind = lead
 		if up > 0.0 and kind in game.map_def["high"]["low"] and rng.randf() < up * 1.6:
 			kind = game.pick(game.map_def["high"]["instead"], rng)
 		if kind in litter.get("kinds", []) and rng.randf() > near_tree(t):      # T187

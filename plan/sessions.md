@@ -97,6 +97,11 @@ works and write the rest as a card (Gate 11 counted the pianist at ~105
 calls with no card, the tavern at ~45). Either way its Log row is a side
 record ("Side records").
 
+**Voice notes** (owner, 2026-12-28). The owner can speak a note in the browser game (the Note button beside Dev) and give a session the
+`mir-notes-*.zip` that Dev -> Notes saves. Whatever the session is (a tweak, a request, a gate review), it runs
+`python3 tools/voice_notes.py <zip>` first, looks at each note's picture, and takes the words as the owner's play notes
+(`.claude/rules/voice_notes.md`). Several notes are sorted like a gate's: small ones done within the budget, the rest cards.
+
 ## Side project: effects (owner, 2026-12-02)
 
 Strike and spell effects are designed beside the main line, in files of their

@@ -36,6 +36,9 @@ var light_note: Label
 var copy_text: TextEdit
 var light_rows := 0
 var notes_text: Label       # logbook.gd's
+var voice_text: Label       # voice_note.gd's
+var voice_send: Button
+var voice_clear: Button
 var sound_buttons := {}     # SOUNDS id -> its button (shows the file it last played)
 
 
@@ -87,6 +90,7 @@ func show_tab(id: String) -> void:
 		refresh_lights()
 	if id == "notes":
 		notes_text.text = g.logbook.text() if g.logbook != null else ""
+		refresh_voice()
 	var dev_info := "%s %s  L%d" % [g.map_id, g.player, g.inv.level]
 	if id == "sound":
 		dev_info = "%s %s\n%s" % [g.map_id, g.player, g.sound.ambience_id]
@@ -550,12 +554,25 @@ func copy_lights() -> void:
 	copy_text.visible = true
 
 
-# ---------------------------------------------------------------- Sound (T40)
+# ---------------------------------------------------------------- Notes: the player's (voice_note.gd), then the game's (logbook.gd)
 
-# "Amb" buttons play an ambience everywhere until "Amb: follow map". Then a button per SOUNDS
-# id: each tap plays its next variant and shows that file's name, so swaps can be named by slot.
 func _build_notes() -> void:
 	var grid := _page("notes", 1)
+	var top := HBoxContainer.new()
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(top)
+	voice_send = _cell(top, "", func() -> void: g.voice_note.send())
+	voice_clear = _cell(top, "", func() -> void:       # a second tap clears
+		if voice_clear.text == "Clear them":
+			voice_clear.text = "Sure? Tap again"
+			return
+		g.voice_note.clear()
+		refresh_voice())
+	voice_text = Label.new()
+	voice_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	voice_text.add_theme_font_size_override("font_size", 20)
+	grid.add_child(voice_text)
+	grid.add_child(HSeparator.new())
 	notes_text = Label.new()
 	notes_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notes_text.custom_minimum_size = Vector2(size.x - 60, 0)
@@ -563,6 +580,19 @@ func _build_notes() -> void:
 	grid.add_child(notes_text)
 
 
+func refresh_voice() -> void:
+	var n: int = g.voice_note.notes.size()
+	voice_text.text = g.voice_note.list()
+	voice_send.text = "Save %d voice note%s to the phone" % [n, "" if n == 1 else "s"]
+	voice_clear.text = "Clear them"
+	voice_send.disabled = n == 0
+	voice_clear.disabled = n == 0
+
+
+# ---------------------------------------------------------------- Sound (T40)
+
+# "Amb" buttons play an ambience everywhere until "Amb: follow map". Then a button per SOUNDS
+# id: each tap plays its next variant and shows that file's name, so swaps can be named by slot.
 func _build_sound() -> void:
 	var grid := _page("sound")
 	_cell(grid, "Stop", func() -> void: g.sound.stop_preview())

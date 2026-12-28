@@ -16,10 +16,15 @@ const BREAK_OFF := 7        # tiles from the hero at which one leaves his foe an
 const KEEP := 2             # tiles from the hero they keep within
 const PATH_MAX := 60        # steps; no way round shorter than this, and they are lost
 const ROUND := 6            # steps more than the straight way that one goes to pass whoever stands in it
+const ASIDE := 2            # steps more that a step aside and back costs: he passes one of his own so without waiting
+const WAIT := 0.08          # s one waits for another of them who stands right before him, and looks again
+const WAITS := 12           # so often in a row; then he goes the long way round after all (they may be in each other's way)
 const LOST := 14            # tiles from the hero at which one who has no way to him steps out beside him
 const REST := 0.15          # s between the end of one swing and the next: a blow every 0.8 s, the hero's take 0.63
 const HURRY := 1.4          # times the hero's pace when they have fallen behind
 const RUNS := 1.7           # and when they were left at the edge of the screen
+const SEEN := 10            # tiles from the hero: further off one is at the edge of the screen or past it
+const UNSEEN := 2.4         # and there he makes up the way faster still
 const NUMBERS := Color(0.62, 0.6, 0.54)    # their damage: fainter than his
 
 var game
@@ -274,17 +279,26 @@ func _awake(n: Dictionary, most: int) -> Variant:
 
 # Tiles a second: the hero's pace, a little more when they have fallen behind.
 func pace(n: Dictionary) -> float:
-	return (RUNS if n.get("runs", false) else HURRY if game.cheb(n["pos"] - game.player) > KEEP + 1 else 1.0) / game.STEP_TIME
+	var off: int = game.cheb(n["pos"] - game.player)
+	return (UNSEEN if off > SEEN else RUNS if n.get("runs", false) else HURRY if off > KEEP + 1 else 1.0) / game.STEP_TIME
 
 
 # The next few steps toward `to` (the hero's tile or a foe's), stopping `keep` tiles short: only a few, for the fight moves. (To the
 # tile itself, not to a free one beside it: the nearest of those may lie behind a wall.) If somebody stands in a narrow place on the
-# way he goes up to them, for they will move, and neither waits where he is nor sets out on a long way round; far behind with no way
-# at all, he steps out beside the hero.
+# way he goes up to them, for they will move, and does not set out on a long way round, away from the hero. Right behind one of his own he
+# waits a moment: for one who only walks before more than a step aside, for one who fights before a long one. Far behind with no way at all, he
+# steps out beside the hero.
 func way(n: Dictionary, to: Vector2i, keep: int) -> Array:
 	var p: Array[Vector2i] = game.crew.path_round(n["pos"], to)
 	var whole: bool = p.size() >= 2 and p[p.size() - 1] == to and p.size() <= PATH_MAX
 	var bare: Array[Vector2i] = game.astar.get_id_path(n["pos"], to)     # as if nobody stood there
+	var before = game.crew.at_tile(bare[1]) if bare.size() > 1 else null      # one of his own, right before him
+	var waited := int(n.get("waits", 0))
+	n["waits"] = 0
+	if whole and before != null and waited < WAITS and p.size() > bare.size() + (ASIDE if not before["busy"] else ROUND):
+		n["waits"] = waited + 1
+		n["wait_t"] = WAIT
+		return []
 	if whole and p.size() <= bare.size() + ROUND:
 		return p.slice(1, clampi(p.size() - keep, 2, 5))
 	if not whole:

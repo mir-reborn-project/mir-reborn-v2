@@ -220,6 +220,7 @@ var door_shut := Vector2i(-1, -1)   # T169: the tile he stopped on without choos
 var moving := false
 var shown := "180"      # the facing the hero is drawn in (turn_shown)
 var turn_t := 0.0
+var step_over := 0.0        # s of the last frame left when he reached his tile: the next step starts with them, or he hitches at every tile (2026-12-27)
 var step_tw: Tween = null   # T152: the step's tween (start_step), so halt_hero can stop it
 var slide_tw: Tween = null  # T169: a rush's or a blink's
 var draw_grid := Vector2.ZERO
@@ -1181,10 +1182,14 @@ func start_step(step: Vector2i) -> void:
 	facing = dir_name(step)
 	player += step
 	moving = true
-	var tw := create_tween()
-	step_tw = tw
-	tw.tween_property(self, "draw_grid", Vector2(player), STEP_TIME * Vector2(step).length())
-	tw.finished.connect(func(): moving = false)
+	var secs := STEP_TIME * Vector2(step).length()
+	step_tw = create_tween()
+	step_tw.tween_property(self, "draw_grid", Vector2(player), secs)
+	step_tw.finished.connect(func() -> void:
+		moving = false
+		step_over = clampf(step_tw.get_total_elapsed_time() - secs, 0.0, STEP_TIME * 0.5))   # (a frozen frame makes him no debt to run off)
+	if step_over > 0.0:
+		step_tw.custom_step(step_over)
 
 
 # T158, T169: ends the step (or slide) under way: its tween would draw him on toward a tile he is no longer bound for.
@@ -1195,6 +1200,7 @@ func stop_step() -> void:
 	step_tw = null
 	slide_tw = null
 	moving = false
+	step_over = 0.0
 
 
 # T169: he stops on this tile without having chosen it (a kill, a blink, a visit, a way blocked): a door here stays shut
@@ -2276,6 +2282,8 @@ func _process(delta: float) -> void:
 			respawn_hero()
 	elif not attacking and not moving:
 		decide_hero_action()
+		if not moving:
+			step_over = 0.0
 		if outside.taking:
 			return
 	camera.position = grid_to_screen(draw_grid)

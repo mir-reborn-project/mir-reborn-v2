@@ -85,6 +85,7 @@ here, not to CLAUDE.md.
 - Creatures' sheets (2026-12-27; `sheets.gd`): `get_tex` loads one the first time it shows and notes when it was last asked for; `release_sheets` (every 3 s)
   lets go of one nothing has shown for `SHEET_KEEP` 30 s and takes the picture off whoever sleeps past `AI_SLEEP`. The hero's own stay (`load_turns`).
   Draw a creature through `show_frame` each frame it is awake: a texture set once and left would be taken from it when it sleeps.
+- No hitch at a tile (owner, 2026-12-27; `pace.gd`): a frame seldom ends just as a step does. What is left of it (`step_over`) goes into the next step (`start_step`), or that frame moves him only part of the way: 80% at 60 frames a second, 40% at 30, 20% at 40, three times a second. Judge it by what is drawn (the camera, after `_process`), not by `draw_grid` between frames. Monsters and the crew still lose theirs (`move_toward` stops at the tile).
 - Turns (owner, 2026-12-23; `pace.gd`): running or standing, the hero is drawn in `shown`, which sweeps to `facing` through the facings between (`turn_shown`, `TURN_TIME` 0.033 s each, an about-turn 0.1 s by the viewer's side); a 45-degree turn, a blow, a cast and a fall are at once. Game rules read `facing`, never `shown`. `load_turns` loads his Run and Idle sheets with the map and with a change of gear, so no turn waits for a file.
 
 ## When the game stops by itself (owner, 2026-12-27)

@@ -328,7 +328,8 @@ Every barrow, stone ring, boulder and grave post is the same picture the same wa
 - **Already on a card or list:** nothing.
 - **Fixed 2026-12-28, T187:** three barrows (a doorway, a slipped lintel, one dug into) and two stone rings, no near neighbours alike (`World.LOOKS`), the turf
   the moor's own and running out into it, the rings' stone aged; the ring half in the pool (213:218) stands on dry mud; 83 posts became 37, two or three
-  together by a barrow. What stays: the burnt wood's posts (216:34), the rockfall's boulders (129:2) and the wood's four trees, never turned (16:169).
+  together by a barrow. What stays: the burnt wood's posts (216:34), the rockfall's boulders (129:2) and the wood's four trees, never turned (16:169). Found, not this card's: a rock
+  piece's straight side drawn over a spruce (46:37, 6 tiles east; the same on `main`).
 
 - **213:218** (2) One stone ring is laid half over the edge of the pool: two of its stones stand in the water with no ripple or wet foot while the others are on dry mud. `A8-14`
 - **118:40** (2) Every turf mound is the same picture: same doorway, same lean of the slab, same four stones, always facing the same way; two often share one screen. Also 17:60, 29:61, 17:23, 18:42 and 10 more. Same: 40:80. `A1-16`

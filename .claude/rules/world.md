@@ -232,7 +232,8 @@ here, not to CLAUDE.md.
   barrow or a stone ring gets, never its near neighbour's. The posts (`!`) stand two or three by a barrow, set last of all in `gen_world.py`:
   a prop taken out any earlier re-rolls the rivers' rocks and re-levels the land round it.
   The heath's ground is so even that evenly spread litter read as stamped dots (Weatherby, twice): a fourth value in `"decals"` lays it in drifts
-  that many tiles across, each mostly one plant.
+  that many tiles across, each mostly one plant (never fallen branches: round a tree they looked like bones); `"litter"`'s `"drift"` gives the knots
+  inside one, the plants' sizes (0.45 to 1.25), how far they stray from their tile's middle, and the pale grass's stain.
 
 - Structures (`"structures"` in a map): connected tiles of one char are one
   multi-tile prop drawn from `prop_<kind><w>x<d>_<n>.png` in depth-sorted

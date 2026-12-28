@@ -23,12 +23,16 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (only `.md` files, so it has no check). Gate 18 is skipped (owner, 2026-12-28); its questions
-  are asked at Gate 19. The three sessions below may run at the same time, each on its own; merge their pull requests one at a time, each only when green.
+- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). The salt chapel (T205) takes
+  its turn now, before T188: they rewrite the same files, so never both at once.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T187 Trees off their discs, litter and mounds (the big trees rooted in the ground, the ground's litter varied and clumped, and no two barrows alike). One task, then open a pull request and stop.
+  > Read PLAN.md and do the side card T205 The salt chapel on the tide line (a half-drowned old chapel on the beach by Saltmere, one wall open to the sea, where a salt priest keeps watch over the dead). One task, then open a pull request and stop.
+
+- **When T205 is merged** (or in its place, if you would rather wait with the chapel), model top model:
+
+  > Read PLAN.md and do the next task: T188 Ground edges and shadows (grounds that grow into each other instead of cut paper, and shadows that lie on the land as it is). One task, then open a pull request and stop.
 
 - **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
   - T201, model top model:
@@ -39,8 +43,7 @@ and the mechanical steps became a script):
 
     > Read PLAN.md and do the side card T193 Each class moves its own way: an investigation (a film of the three classes each moving their own way, with what it would cost to put in the game). One task, then open a pull request and stop.
 
-- **Not now:** T205 (the salt chapel) rewrites the same files as T187: it takes a turn when T187 is merged, before T188, or goes first in T187's place. T198 (the weapons)
-  waits for your word on its renders. T204 starts once T201 is merged.
+- **Not now:** T198 (the weapons) is under way on its own branch and waits for your word on its renders. T204 starts once T201 is merged.
 
 ## How a session works
 
@@ -302,7 +305,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 
-- [ ] **T187** Trees off their discs, litter and mounds
+- [x] **T187** Trees off their discs, litter and mounds
 - [ ] **T188** Ground edges and shadows
 - [ ] **T189** The town's seams
 - [ ] **T190** The empty ground

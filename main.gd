@@ -454,7 +454,12 @@ func path_to(from: Vector2i, to: Vector2i, through_crew := false) -> Array[Vecto
 
 
 func add_floater(pos: Vector2, text: String, col: Color, pop := false) -> void:
-	floaters.append({"pos": pos, "text": text, "col": col, "age": 0.0, "pop": pop})
+	var aside := 0.0      # T201: four strike one foe: a number is drawn beside the last, not on it ("pos" stays whose it is)
+	for by: float in [0.0, 54.0, -54.0, 108.0]:
+		aside = by
+		if not floaters.any(func(f: Dictionary) -> bool: return absf(f["pos"].x + f["aside"] - pos.x - by) < 50.0 and absf(f["pos"].y - f["age"] * 40.0 - pos.y) < 24.0):
+			break
+	floaters.append({"pos": pos, "aside": aside, "text": text, "col": col, "age": 0.0, "pop": pop})
 
 
 # T170: a banner waits for the one on screen instead of replacing it. An `urgent` one (a boss's warning, the answer to a

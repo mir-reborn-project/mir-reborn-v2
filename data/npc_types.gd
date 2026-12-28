@@ -30,7 +30,7 @@ const NPC_TYPES := {
 	# T130: a turned one (crew.gd) takes its monster's set, scale and arms
 	"turned": {"names": ["Turned"], "set": "skeleton", "tint": TURNED_TINT, "scale": 1.0, "wander": 0, "col": TURNED_BAR, "label": false},
 	# T201: one of the party (party.gd gives each a name, a body and a weapon)
-	"mate": {"names": ["Regular"], "set": "hero_sellsword_m_padded", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
+	"mate": {"names": ["Regular"], "set": "hero_sellsword_m_padded", "tint": Color(0.76, 0.76, 0.79), "scale": 1.0, "wander": 0,
 		"col": Color(0.7, 0.85, 0.6), "label": false},
 	"townsfolk": {"names": ["Dockhand", "Fishmonger", "Sailor", "Townsfolk", "Net Mender"], "set": "townsfolk", "label": false,
 		"women": ["Fishmonger", "Net Mender"], "tint": Color(1, 1, 1), "scale": 0.97, "wander": 5, "col": Color(0.85, 0.85, 0.8)},

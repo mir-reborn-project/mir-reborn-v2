@@ -348,11 +348,19 @@ func fighting() -> void:
 	one["busy"] = false
 
 
+func rim() -> void:      # among them he wears the pale rim (painter.gd CROWD)
+	var r: Sprite2D = g.painter.hero_rim
+	check(r != null and r.visible and float(r.material.get_shader_parameter("much")) >= 0.49, "with one of them near he has the pale rim")
+
+
 func falling() -> void:
 	g.load_map("saltmere", "S")
+	await wait(20)
+	check(g.painter.hero_rim == null or not g.painter.hero_rim.visible, "alone he has no rim")
 	g.load_map("warrens", "S")
 	quiet()
-	await wait(5)
+	await wait(20)
+	rim()
 	var one: Dictionary = mates()[1]
 	var who: String = one["mate"]
 	var at: Vector2i = one["pos"]

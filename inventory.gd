@@ -33,7 +33,7 @@ var saved_map := ""                 # T69: where the save was made (set by `wher
 var saved_tile := Vector2i.ZERO
 var where: Callable                 # returns [map id, tile]; main sets it
 var boss_kills := {}     # T70: map id -> floor_clock() of its boss's death (a chamber's "boss_respawn" runs from it)
-var party := {"to": "", "done": false}   # T201: Marta's word: the dungeon they wait in, and whether its boss is dead (party.gd)
+var party := {"to": "", "done": false, "levels": {}}   # T201: Marta's word: the dungeon they wait in, whether its boss is dead, how far each is from his level (party.gd)
 var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
 var picture_by_hand := false  # chosen in the dev menu (saved): logbook.gd's pace leaves it alone
 var light_picture := false   # dev menu (saved): the picture drawn 720 high and scaled up to the phone's screen (main.set_picture)
@@ -359,7 +359,8 @@ func load_save() -> void:
 	boss_kills = bk if bk is Dictionary else {}
 	var pt = data.get("party", {})     # an old save has none
 	var to: String = str(pt.get("to", "")) if pt is Dictionary else ""
-	party = {"to": to, "done": bool(pt.get("done", false))} if Party.DUNGEONS.has(to) else {"to": "", "done": false}
+	var goes := Party.DUNGEONS.has(to)
+	party = {"to": to if goes else "", "done": goes and bool(pt.get("done", false)), "levels": Party.levels_saved(pt.get("levels") if pt is Dictionary else null)}
 	hero_gender = "f" if str(data.get("hero_gender", "m")) == "f" else "m"
 	gold = int(data.get("gold", 0))
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)

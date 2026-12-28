@@ -90,6 +90,7 @@ func _run() -> void:
 	var part := OS.get_environment("PART")
 	if part != "back":
 		await asking()
+		levels()
 		coming()
 		keeping()
 		await ending()
@@ -131,7 +132,8 @@ func asking() -> void:
 			break
 	check(g.party_ui.visible and g.cheb(marta["pos"] - g.player) <= 3, "her window opens across the bar (he is at %s)" % g.player)
 	var rows: Array = g.party_ui.rows.map(func(r): return "%s, %s, %s" % [r[0].text, r[1].text, r[2].text])
-	check(rows == ["Garrick Stroud, Sellsword, level 6", "Perrin Sloe, Ashcaller, level 6", "Morwen Tarr, Saltbinder, level 6"], "it says who would come: %s" % [rows])
+	var theirs := ["garrick", "perrin", "morwen"].map(func(id): return g.party.level_of(id))
+	check(rows == ["Garrick Stroud, Sellsword, level %d" % theirs[0], "Perrin Sloe, Ashcaller, level %d" % theirs[1], "Morwen Tarr, Saltbinder, level %d" % theirs[2]], "it says who would come: %s" % [rows])
 	if OS.get_environment("SHOT_DIR") != "" and DisplayServer.get_name() != "headless":
 		await wait(10)
 		root.get_texture().get_image().save_png(OS.get_environment("SHOT_DIR").path_join("party_marta.png"))
@@ -144,6 +146,93 @@ func asking() -> void:
 	check(not g.party_ui.visible or g.cheb(marta["pos"] - g.player) <= g.TRADE_LEAVE, "the window shuts when he walks off")
 	g.close_panels()
 	check(not g.party_ui.visible and mates().is_empty(), "nobody of the party stands in the inn")
+
+
+# Up to 2 above or below his own; in one party of ten, one of them 10 above (owner, 2026-12-28).
+func levels() -> void:
+	var ids: Array = g.party.who()
+	var seen := {}
+	var carried := 0
+	var wrong := 0
+	for i in 4000:
+		g.inv.party = {"to": "", "done": false, "levels": {}}
+		var top: bool = randf() < Party.CARRY_ODDS
+		var by: Dictionary = Party.levels(ids, top)
+		var high: int = by.values().count(Party.CARRY)
+		carried += high
+		for v: int in by.values():
+			seen[v] = true
+		if by.size() != 3 or high != int(top) or by.values().any(func(v): return absi(v) > 2 and v != 10):
+			wrong += 1
+	var kinds: Array = seen.keys()
+	kinds.sort()
+	check(wrong == 0 and kinds == [-2, -1, 0, 1, 2, 10], "each within 2 of him or, one at most, 10 above: %s" % [kinds])
+	check(absf(carried / 4000.0 - 0.1) < 0.025, "one party of ten has such a one (%d of 4000)" % carried)
+	# thrown once
+	g.inv.party = {"to": "", "done": false, "levels": {}}
+	g.party_ui.open("Marta")
+	var first: Dictionary = g.inv.party["levels"].duplicate()
+	var same := first.size() == 3
+	for i in 30:
+		g.party_ui.close()
+		g.party_ui.open("Marta")
+		same = same and g.inv.party["levels"] == first
+	g.party.ask("hollow")
+	same = same and g.inv.party["levels"] == first
+	g.party.ask("warrens")
+	g.inv.party = {"to": "", "done": false, "levels": {}}
+	g.inv.load_save()
+	check(same and g.inv.party == {"to": "warrens", "done": false, "levels": first}, "her window, another dungeon and a closed game throw nothing anew: %s" % [g.inv.party])
+	g.party_ui.close()
+	# her words stand over "Who would come", whoever it is
+	for cls: String in Party.COME:
+		g.inv.hero_class = cls
+		for id: String in g.party.who():
+			g.inv.party = {"to": "", "done": false, "levels": {id: 10}}
+			for other: String in g.party.who():
+				if other != id:
+					g.inv.party["levels"][other] = 0
+			g.party_ui.open("Marta")
+			check(g.party.carries() == id and g.party_ui.text_label.get_line_count() <= 3, "%s far above him: her words take %d lines" % [id, g.party_ui.text_label.get_line_count()])
+			g.party_ui.close()
+	g.inv.hero_class = "sellsword"
+	g.inv.party["to"] = "warrens"
+	# what it does
+	g.inv.party["levels"] = {"garrick": 10, "perrin": -2, "morwen": 0}
+	g.inv.level = 6
+	g.party_ui.open("Marta")
+	check(g.party_ui.rows.map(func(r): return r[2].text) == ["level 16", "level 4", "level 6"] and g.party.carries() == "garrick", "16, 4 and 6 beside a hero of 6")
+	g.party_ui.close()
+	g.load_map("saltmere", "S")
+	g.load_map("warrens", "S")
+	var by_id := {}
+	for m: Dictionary in g.party.here:
+		by_id[m["id"]] = m
+	check(by_id["garrick"]["hp_max"] == 80 + 12 * 15 + 20 and by_id["perrin"]["hp_max"] == 55 + 7 * 3 + 10, "their health is their own level's (%d, %d)" % [by_id["garrick"]["hp_max"], by_id["perrin"]["hp_max"]])
+	var low := 999
+	var top_blow := 0
+	for i in 600:
+		var d: int = g.party.blow(by_id["garrick"]["npc"])
+		low = mini(low, d)
+		top_blow = maxi(top_blow, d)
+	check(low == 4 + 3 + 15 and top_blow == 8 + 5 + 15, "and their blows (%d to %d)" % [low, top_blow])
+	g.party.hello_t = 0.01
+	g.party.tick(0.05)
+	check(Party.CARRY_HELLO.any(func(l): return l in g.chat_ui.log_lines[-1]["text"]) and g.chat_ui.log_lines[-1]["name"] == "Garrick Stroud", "the one far above greets him: %s" % [g.chat_ui.log_lines[-1]["text"]])
+	g.inv.level = 7
+	g.party.tick(0.05)
+	check(by_id["garrick"]["npc"]["hp_max"] == 80 + 12 * 16 + 20, "he grows a level, and they stay as far from him")
+	g.inv.level = 1
+	check(g.party.level_of("perrin") == 1, "nobody is under level 1")
+	g.inv.level = 6
+	var data := SaveFile.read("user://save.json")
+	for junk in [[3, {}], [{"garrick": 50, "perrin": "x", "nobody": 1, "morwen": -1}, {"morwen": -1}], [{"garrick": 10, "perrin": 10}, {"garrick": 10}]]:
+		data["party"] = {"to": "warrens", "done": false, "levels": junk[0]}
+		SaveFile.write("user://save.json", data)
+		g.inv.load_save()
+		check(g.inv.party["levels"] == junk[1], "a save that says %s gives %s" % [junk[0], g.inv.party["levels"]])
+	g.inv.party = {"to": "warrens", "done": false}      # (what follows counts at his own level)
+	g.inv.save()
 
 
 func coming() -> void:
@@ -227,11 +316,11 @@ func ending() -> void:
 	g.mobs.hurt_monster(boss, 5, false)
 	check(not boss["alive"] and g.inv.party["done"] and mates().size() == 3, "she is dead and they are still with him")
 	g.inv.load_save()
-	check(g.inv.party == {"to": "warrens", "done": true}, "the save says so")
+	check(g.inv.party["to"] == "warrens" and g.inv.party["done"], "the save says so")
 	g.load_map("warrens_3", "v")
 	check(mates().size() == 3, "back up the stair with him")
 	g.load_map("saltmere", "S")
-	check(g.party.sent_to() == "", "home: the word is kept and done with")
+	check(g.party.sent_to() == "" and g.inv.party["levels"].is_empty(), "home: the word is kept and done with, and so are their levels")
 	g.load_map("warrens", "S")
 	check(mates().is_empty(), "nobody waits after that")
 	g.inv.boss_kills = {}
@@ -304,6 +393,7 @@ func in_file() -> void:
 
 
 func fighting() -> void:
+	g.inv.party["levels"] = {}      # (at his own level, to be counted)
 	g.load_map("saltmere", "S")
 	g.load_map("warrens", "S")
 	quiet()
@@ -468,7 +558,7 @@ func words() -> void:
 	for id: String in Party.RUN:
 		var called: String = Party.MATES[id]["name"]
 		var r: Dictionary = Party.RUN[id]
-		for l: String in [r["wake"], r["mouth"], r["clear"], r["full"]] + Party.WON + Party.MET:
+		for l: String in [r["wake"], r["mouth"], r["clear"], r["full"]] + Party.WON + Party.MET + Party.CARRY_HELLO:
 			said.append([called, l])
 		for d: String in Party.ROAD:
 			for l: Array in r[d]:
@@ -784,7 +874,7 @@ func old_save() -> void:
 	data.erase("party")
 	SaveFile.write("user://save.json", data)
 	g.inv.load_save()
-	check(g.inv.party == {"to": "", "done": false}, "an old save has no party")
+	check(g.inv.party == {"to": "", "done": false, "levels": {}}, "an old save has no party")
 	for junk in ["warrens", {"to": "saltmere", "done": 3}, 7, {"to": null}]:
 		data["party"] = junk
 		SaveFile.write("user://save.json", data)

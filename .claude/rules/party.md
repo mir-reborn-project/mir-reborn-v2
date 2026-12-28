@@ -12,9 +12,12 @@ paths:
 Three of Marta's regulars wait inside a dungeon and fight beside the hero. The plan: `plan/cards/group_party.md`.
 
 - `main.party` (`party.gd`): who comes, what they wear, whom they strike, how hard, how they fall. Rows and words: `data/party.gd`. Marta's window:
-  `party_ui.gd` (`main.party_with`; she is tapped from 3 tiles, `"reach"` in `NPC_TYPES`, for her guests shut the way to the bar). The word given: `inv.party` {"to", "done"}.
+  `party_ui.gd` (`main.party_with`; she is tapped from 3 tiles, `"reach"` in `NPC_TYPES`, for her guests shut the way to the bar). The word given: `inv.party` {"to", "done", "levels"}.
 - Each is an NPC of the kind `"mate"` in the crew's list. `npcs.gd` `update_thrall` walks them and `crew_blow` strikes for them; monsters hit them through `crew.aim_for` and `crew.bite`.
   **`Crew.KINDS` is everyone who fights beside him, `Crew.HIS` only the Captain's own** (`is_his`): his clocks, his end and his talents touch `HIS` only.
+- **Their levels** (owner, 2026-12-28: "+/- 2 of our own with a rare chance that one of them is +10"; `party.level_of(id)`): thrown once, when Marta's window opens or the word is given (`meet`), kept in `inv.party["levels"]` as the distance from his, until
+  they have gone home. One party in ten (`CARRY_ODDS`) has one of them 10 above: gold in her window, her words and the greeting say so. Health, blow and kit go by it. At his level 6 a Sellsword 10 above has 75% more health and hits 67% harder, at 3 both
+  more than double, at 12 about half as much again. A party with no `"levels"` (an older save, most tests) stands at his own. Dev -> Hero -> "Party: one 10 above" throws one. T203 should weigh the dungeons with all three at his own level, or luck decides its table.
 - `load_map` calls `party.leave()` before and `party.arrive()` after. From outside the dungeon (or Continue on a lower floor) they are all there and whole; from floor to floor those who stand come beside him, hurt as they were.
 - Their Run and Idle sheets load a few a frame after the floor stands (`due`, `LOAD_US`); `sheets` holds them from floor to floor. Attack, Hit and Death load a facing at a time as they are
   shown (the blow already as one nears his foe, `_warm`) and go after `BRIEF` 5 s (`_let_go`): all five clips in every facing were 40 MB. No `Cast` (T202: add it to `_let_go`'s list).

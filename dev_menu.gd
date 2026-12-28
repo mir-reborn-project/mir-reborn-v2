@@ -283,6 +283,9 @@ func _build_hero() -> void:
 		g.inv.save()
 		g.set_picture()
 		picture_button.text = picture_text())
+	_cell(grid, "Party: one 10 above", func() -> void:     # the rare one (data/party.gd CARRY), for whoever waits or is asked next
+		g.party.throw_levels(true)
+		g.show_banner("%s is level %d" % [g.party.Data.MATES[g.party.carries()]["name"], g.party.level_of(g.party.carries())], true))
 	legs_button = _cell(grid, "", cycle_legs)
 	legs_button.text = legs_text()
 	var bar_cell := {"i": 0}   # T130: the turned dead's bar and name colour

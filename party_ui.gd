@@ -74,13 +74,16 @@ func close() -> void:
 
 func refresh() -> void:
 	var to: String = game.party.sent_to()
-	text_label.text = Data.ASK if to == "" else Data.WAITING % Data.DUNGEONS[to]["name"].replace("The ", "the ")
+	game.party.meet()
+	var top: String = game.party.carries()
+	text_label.text = (Data.ASK if top == "" else Data.ASK_CARRY % Data.MATES[top]["name"]) if to == "" else Data.WAITING % Data.DUNGEONS[to]["name"].replace("The ", "the ")
 	var ids: Array = game.party.who()
 	for i in 3:
 		var m: Dictionary = Data.MATES[ids[i]]
 		rows[i][0].text = m["name"]
 		rows[i][1].text = Classes.find(m["class"])["name"]
-		rows[i][2].text = "level %d" % game.inv.level
+		rows[i][2].text = "level %d" % game.party.level_of(ids[i])
+		rows[i][2].add_theme_color_override("font_color", GOLD if ids[i] == top else DIM)
 	for id: String in send:
 		(send[id] as Button).disabled = id == to     # they are there already
 

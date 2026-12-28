@@ -554,7 +554,18 @@ func _ready() -> void:
 	mobs.game = self
 	folk.game = self
 	painter.game = self
-	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.025))
+	# T187: a CanvasGroup (shadow_root) is drawn through a copy of the window's buffer, which holds 2 bits of alpha while the window is
+	# opaque: every soft shadow came out in four flat steps with hard edges. See-through it holds 8, in the same memory. It is
+	# then cleared to nothing, so the dark behind everything is a rectangle of its own.
+	get_viewport().transparent_bg = true
+	var behind := CanvasLayer.new()
+	behind.layer = -100
+	add_child(behind)
+	var dark := ColorRect.new()
+	dark.color = Color(0.03, 0.025, 0.025)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	behind.add_child(dark)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # floor textures wrap across tiles
 	add_child(sound)
 	camera = Camera2D.new()

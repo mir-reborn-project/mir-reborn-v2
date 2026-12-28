@@ -15,7 +15,7 @@ const WALLS := {
 const DECALS := {
 "saltmere": {
 "path": "res://tiles/baked/saltmere_decals.png",
-"paths": ["res://tiles/saltmere/decal_hatch_0.png", "res://tiles/saltmere/decal_wheat_1.png", "res://tiles/saltmere/decal_wheat_0.png", "res://tiles/saltmere/decal_rug_0.png", "res://tiles/saltmere/decal_heather_0.png", "res://tiles/saltmere/decal_reeds_1.png", "res://tiles/saltmere/decal_reeds_2.png", "res://tiles/saltmere/decal_sprouts_1.png", "res://tiles/saltmere/decal_sprouts_0.png", "res://tiles/saltmere/decal_fern_0.png", "res://tiles/saltmere/decal_heather_1.png", "res://tiles/saltmere/decal_frost_0.png", "res://tiles/saltmere/decal_reeds_0.png", "res://tiles/saltmere/decal_weeds_2.png", "res://tiles/saltmere/decal_frost_1.png", "res://tiles/saltmere/decal_branches_0.png", "res://tiles/saltmere/decal_fern_2.png", "res://tiles/saltmere/decal_heather_2.png", "res://tiles/saltmere/decal_grass_2.png", "res://tiles/saltmere/decal_flowers_2.png", "res://tiles/saltmere/decal_grass_0.png", "res://tiles/saltmere/decal_weeds_1.png", "res://tiles/saltmere/decal_weeds_0.png", "res://tiles/saltmere/decal_grass_1.png", "res://tiles/saltmere/decal_fern_1.png", "res://tiles/saltmere/decal_flowers_0.png", "res://tiles/saltmere/decal_wrack_1.png", "res://tiles/saltmere/decal_shingle_1.png", "res://tiles/saltmere/decal_wrack_2.png", "res://tiles/saltmere/decal_shingle_2.png", "res://tiles/saltmere/decal_twigs_0.png", "res://tiles/saltmere/decal_shells_0.png", "res://tiles/saltmere/decal_shingle_0.png", "res://tiles/saltmere/decal_weeds_3.png", "res://tiles/saltmere/decal_shells_1.png", "res://tiles/saltmere/decal_flowers_1.png", "res://tiles/saltmere/decal_wrack_0.png", "res://tiles/saltmere/decal_pebbles_0.png", "res://tiles/saltmere/decal_tuft_2.png", "res://tiles/saltmere/decal_frost_2.png", "res://tiles/saltmere/decal_pebbles_1.png", "res://tiles/saltmere/decal_branches_1.png", "res://tiles/saltmere/decal_tuft_1.png", "res://tiles/saltmere/decal_twigs_1.png", "res://tiles/saltmere/decal_wrack_3.png", "res://tiles/saltmere/decal_stones_0.png", "res://tiles/saltmere/decal_litter_1.png", "res://tiles/saltmere/decal_litter_0.png", "res://tiles/saltmere/decal_tuft_0.png", "res://tiles/saltmere/decal_grass_3.png", "res://tiles/saltmere/decal_stones_1.png"]
+"paths": ["res://tiles/saltmere/decal_hatch_0.png", "res://tiles/saltmere/decal_wheat_1.png", "res://tiles/saltmere/decal_wheat_0.png", "res://tiles/saltmere/decal_rug_0.png", "res://tiles/saltmere/decal_sprouts_0.png", "res://tiles/saltmere/decal_sprouts_1.png", "res://tiles/saltmere/decal_reeds_2.png", "res://tiles/saltmere/decal_reeds_1.png", "res://tiles/saltmere/decal_reeds_0.png", "res://tiles/saltmere/decal_heather_5.png", "res://tiles/saltmere/decal_heather_0.png", "res://tiles/saltmere/decal_frost_4.png", "res://tiles/saltmere/decal_fern_0.png", "res://tiles/saltmere/decal_heather_1.png", "res://tiles/saltmere/decal_frost_0.png", "res://tiles/saltmere/decal_branches_0.png", "res://tiles/saltmere/decal_branches_2.png", "res://tiles/saltmere/decal_weeds_2.png", "res://tiles/saltmere/decal_branches_4.png", "res://tiles/saltmere/decal_heather_6.png", "res://tiles/saltmere/decal_frost_1.png", "res://tiles/saltmere/decal_heather_4.png", "res://tiles/saltmere/decal_heather_2.png", "res://tiles/saltmere/decal_fern_2.png", "res://tiles/saltmere/decal_grass_2.png", "res://tiles/saltmere/decal_heather_3.png", "res://tiles/saltmere/decal_weeds_1.png", "res://tiles/saltmere/decal_weeds_0.png", "res://tiles/saltmere/decal_flowers_2.png", "res://tiles/saltmere/decal_grass_1.png", "res://tiles/saltmere/decal_frost_3.png", "res://tiles/saltmere/decal_flowers_0.png", "res://tiles/saltmere/decal_wrack_1.png", "res://tiles/saltmere/decal_shingle_1.png", "res://tiles/saltmere/decal_branches_3.png", "res://tiles/saltmere/decal_shingle_2.png", "res://tiles/saltmere/decal_wrack_2.png", "res://tiles/saltmere/decal_pebbles_3.png", "res://tiles/saltmere/decal_tuft_4.png", "res://tiles/saltmere/decal_grass_0.png", "res://tiles/saltmere/decal_fern_1.png", "res://tiles/saltmere/decal_shingle_0.png", "res://tiles/saltmere/decal_twigs_0.png", "res://tiles/saltmere/decal_shells_0.png", "res://tiles/saltmere/decal_shells_1.png", "res://tiles/saltmere/decal_pebbles_0.png", "res://tiles/saltmere/decal_wrack_0.png", "res://tiles/saltmere/decal_flowers_1.png", "res://tiles/saltmere/decal_frost_2.png", "res://tiles/saltmere/decal_weeds_3.png", "res://tiles/saltmere/decal_pebbles_1.png", "res://tiles/saltmere/decal_wrack_3.png", "res://tiles/saltmere/decal_branches_1.png", "res://tiles/saltmere/decal_litter_0.png", "res://tiles/saltmere/decal_twigs_1.png", "res://tiles/saltmere/decal_tuft_3.png", "res://tiles/saltmere/decal_tuft_2.png", "res://tiles/saltmere/decal_tuft_1.png", "res://tiles/saltmere/decal_stones_0.png", "res://tiles/saltmere/decal_stones_3.png", "res://tiles/saltmere/decal_litter_1.png", "res://tiles/saltmere/decal_grass_3.png", "res://tiles/saltmere/decal_tuft_0.png", "res://tiles/saltmere/decal_stones_2.png", "res://tiles/saltmere/decal_stones_4.png", "res://tiles/saltmere/decal_pebbles_2.png", "res://tiles/saltmere/decal_stones_1.png"]
 }
 }
 # T175: each picture's place in the sheet of what stands past the edge (x, y, w, h)
@@ -32,7 +32,7 @@ const PAST := {
 "prop_pine_0": [328, 0, 288, 444],
 "prop_pine_1": [664, 456, 244, 344],
 "prop_pine_2": [912, 456, 272, 336],
-"prop_pine_3": [620, 0, 244, 412],
+"prop_pine_3": [620, 0, 244, 416],
 "prop_rocks_0": [1136, 1444, 80, 56],
 "prop_rocks_1": [1072, 1444, 60, 64],
 "prop_rocks_2": [872, 1444, 88, 72],
@@ -44,19 +44,19 @@ const PAST := {
 "rock_crag_c_0": [1104, 0, 284, 396],
 "rock_crag_d_0": [0, 0, 324, 452],
 "rock_outcrop_a_0": [568, 1308, 104, 124],
-"rock_outcrop_b_0": [1584, 1116, 104, 148],
+"rock_outcrop_b_0": [1484, 1116, 104, 148],
 "rock_outcrop_c_0": [0, 1116, 140, 188],
 "rock_outcrop_d_0": [496, 832, 156, 228],
 "rock_talus_a_0": [1172, 1308, 172, 116],
 "rock_talus_a_1": [1348, 1308, 152, 116],
 "rockshadow_boulder_a_0": [708, 1308, 176, 120],
-"rockshadow_boulder_b_0": [800, 1116, 224, 164],
+"rockshadow_boulder_b_0": [144, 1116, 224, 164],
 "rockshadow_crag_b_0": [0, 832, 492, 280],
 "rockshadow_crag_c_0": [1428, 456, 540, 332],
 "rockshadow_crag_d_0": [0, 456, 660, 372],
 "rockshadow_outcrop_a_0": [1860, 1308, 168, 104],
 "rockshadow_outcrop_b_0": [220, 1308, 204, 128],
-"rockshadow_outcrop_c_0": [1028, 1116, 280, 160],
+"rockshadow_outcrop_c_0": [372, 1116, 280, 160],
 "rockshadow_outcrop_d_0": [1608, 832, 332, 192],
 "rockshadow_talus_a_0": [888, 1308, 180, 120],
 "rockshadow_talus_a_1": [1708, 1308, 148, 112],
@@ -67,10 +67,10 @@ const PAST := {
 "shadow_bush_1": [1504, 1308, 200, 116],
 "shadow_bush_2": [228, 1444, 152, 92],
 "shadow_bush_3": [532, 1444, 136, 76],
-"shadow_pine_0": [468, 1116, 328, 184],
-"shadow_pine_1": [1692, 1116, 284, 148],
-"shadow_pine_2": [1312, 1116, 268, 156],
-"shadow_pine_3": [144, 1116, 320, 188],
+"shadow_pine_0": [656, 1116, 276, 156],
+"shadow_pine_1": [1592, 1116, 284, 148],
+"shadow_pine_2": [936, 1116, 268, 156],
+"shadow_pine_3": [1208, 1116, 272, 156],
 "shadow_rocks_0": [964, 1444, 104, 68],
 "shadow_rocks_1": [672, 1444, 100, 76],
 "shadow_rocks_2": [384, 1444, 124, 84],

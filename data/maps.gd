@@ -40,7 +40,8 @@
 #   "day_night"     true: daynight.gd drives the ambient light, lamps and shadow strength
 #   "decals"        ground name -> [[decal kinds], decals per tile on average
 #                   (0.3 = on 30% of tiles; 1.4 = one, plus a second 40% of the
-#                   time), optional clumping 0..1 (thick patches, bare between)]
+#                   time), optional clumping 0..1 (thick patches, bare between),
+#                   optional drift size in tiles (T187: wider bare ground, each drift mostly one kind)]
 #   "glow_chance"   share of floor tiles with a glowing ember decal
 #   "torch_chance"  share of wall blocks facing floor that get a torch
 #   "respawns"      false: kills stay dead until you re-enter (boss chambers, gyms; floors refill, "floor_respawn")
@@ -58,6 +59,8 @@
 #                   "shore_warp" (T93: a clean water line; with it, T96's
 #                   shallows and foam), "beach" (T96: grounds with a wet band
 #                   and the swash above the water line).
+#   "litter"        T187: decal kinds laid only near trees, and how decals vary in size (Saltmere's says each key)
+#   "looks"         T187: {a structure's top-left tile: which of its pictures}; one not in it takes its tile's own
 #   "tide_line"     T96: {"ground": [grounds], "kinds": [decal kinds], "share":
 #                   decals per tile, "at": tiles inland of the water line}: wrack
 #                   and shingle along the top of the wet band.
@@ -127,6 +130,7 @@ const MAPS := {
 		"hull": World.HULL,           # T163b: a wreck's own tiles, from her mark (world.gd build_hull)
 		"heights": World.HEIGHTS,     # T166: the base's relief (tools/province_base.py, gen_world.py; elevation.gd)
 		"past": World.PAST,           # T175: the land past its west, north and east edges (tools/past.py)
+		"looks": World.LOOKS,     # T187: which picture each barrow and stone ring is (gen_world.py looks)
 		"kit": World.KIT,     # T92: every town building is a kit piece (tools/town.py)
 		"boatmen": [      # T100c: the quay's steps (their last tread) and the island's jetty; "to" is a tile beside the other
 			{"tile": Vector2i(37, 66) + TOWN, "face": "135", "to": Vector2i(80, 80) + TOWN,
@@ -171,7 +175,7 @@ const MAPS := {
 		"high": {"from": 3.5, "full": 26.0, "bare": "scree", "low": ["fern", "flowers", "weeds", "grass", "reeds", "sprouts", "branches"],
 			"instead": ["tuft", "stones", "stones", "pebbles", "none"], "thin": 0.6, "fewer": 0.5, "lower": 0.66, "lean": 0.2,
 			"stain": {"tuft": Color(1.06, 0.95, 0.86),
-			"grass": Color(1.06, 0.95, 0.86), "weeds": Color(1.06, 0.95, 0.86), "frost": Color(1.04, 0.96, 0.9), "stones": Color(0.8, 1.0, 1.15),
+			"grass": Color(1.06, 0.95, 0.86), "weeds": Color(1.06, 0.95, 0.86), "frost": Color(1.04, 0.96, 0.9), "stones": Color(1.08, 1.08, 1.08),
 			"heather": Color(0.9, 1.0, 1.05), "barrow": Color(1.1, 1.0, 1.0)}},
 		"river_flow": "res://tiles/saltmere/riverflow.png",     # T192: where rivers run white, which way (tools/riverflow.py)
 		# T177: the moor's tarn, peat-dark, and the marsh east of the Salt, its creeks mud-edged
@@ -180,7 +184,7 @@ const MAPS := {
 		"bank_edge": {"ground": ["grass", "dirt", "mud", "scree", "heath", "frostgrass", "soil"],
 			"slow": ["reeds", "reeds", "reeds", "weeds", "grass"], "fast": ["pebbles", "shingle", "shingle", "stones"],
 			"springs": [Vector3(142, 11, 5.5), Vector3(245, 11.5, 5.5), Vector3(100, 86, 5.5)],     # province_base.py RIVERS' pools
-			"stain": {"reeds": Color(1.3, 1.24, 1.08), "stones": Color(0.72, 0.9, 1.03), "pebbles": Color(0.8, 0.8, 0.78), "shingle": Color(0.8, 0.8, 0.78)}},
+			"stain": {"reeds": Color(1.3, 1.24, 1.08), "pebbles": Color(0.8, 0.8, 0.78), "shingle": Color(0.8, 0.8, 0.78)}},
 		# T100: the island's back (north and west), 5 m high with no face the camera sees: deep water from its edge
 		"shore_steep": [Rect2i(Vector2i(56, 72) + TOWN, Vector2i(6, 15)), Rect2i(Vector2i(56, 67) + TOWN, Vector2i(22, 6))],
 		# T96: wrack and shingle along the top of the wet band, "at" tiles inland of the water line
@@ -200,18 +204,25 @@ const MAPS := {
 		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
 		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
 		"decals": {
-			"grass": [["grass", "grass", "grass", "grass", "grass", "fern", "fern", "weeds", "weeds", "weeds", "stones", "flowers", "flowers", "branches"], 1.4, 0.85],
+			# T187: fewer, in thicker clumps with bare ground between; sticks and bark only near a tree ("litter")
+			"grass": [["grass", "grass", "grass", "grass", "grass", "tuft", "fern", "fern", "weeds", "weeds", "weeds", "stones", "flowers", "flowers", "branches", "branches"], 1.15, 1.0],
 			"soil": [["sprouts", "wheat"], 0.55],
 			"sand": [["shells", "pebbles", "stones"], 0.15],
-			"dirt": [["stones", "stones", "weeds", "grass", "grass", "litter", "branches"], 0.45, 0.5],
+			"dirt": [["stones", "stones", "weeds", "grass", "grass", "litter", "branches"], 0.42, 0.85],
 			# T67: heather tufts on the heath, reeds and pebbles on the mud, twigs on burnt earth, frost on the barrows
-			"heath": [["heather", "heather", "heather", "tuft", "tuft", "grass", "stones", "branches"], 1.2, 0.8],
-			"mud": [["reeds", "reeds", "pebbles", "weeds"], 0.7, 0.8],
-			"scree": [["stones", "stones", "pebbles"], 0.8, 0.6],
-			"burnt": [["twigs", "twigs", "litter"], 0.6, 0.7],
-			"frostgrass": [["frost", "frost", "frost", "stones", "branches"], 1.0, 0.8],
-			"cobble": [["weeds", "grass", "stones", "litter", "litter"], 0.3, 0.6],
+			"heath": [["heather", "heather", "heather", "frost", "frost", "frost", "grass", "tuft", "stones", "branches"], 0.9, 1.0, 8.0],
+			"mud": [["reeds", "reeds", "pebbles", "weeds"], 0.6, 1.0],
+			"scree": [["stones", "stones", "pebbles"], 0.7, 0.85],
+			"burnt": [["twigs", "twigs", "litter"], 0.6, 0.85],
+			"frostgrass": [["frost", "frost", "frost", "tuft", "stones", "branches"], 0.8, 1.0],
+			"cobble": [["weeds", "grass", "stones", "litter"], 0.24, 0.8],
 		},
+		# T187: "kinds" lie within "reach" tiles of a tree ("trees", the rows' characters), thinning outward, and nowhere else;
+		# "sizes": no two decals of a size (from, to)
+		"litter": {"kinds": ["branches", "twigs", "litter"], "trees": "TP!{", "reach": 5, "sizes": [0.72, 1.12],
+			# a drift (a ground's fourth value in "decals"): its plants' sizes, how far each strays from its tile's middle, how small its knots
+			# are (tiles), and the pale grass dulled toward the heath
+			"drift": {"sizes": [0.45, 1.25], "spread": 4.0, "knot": 1.8, "stain": {"frost": Color(0.84, 0.72, 0.56), "tuft": Color(0.95, 0.85, 0.7)}}},
 		"blocks": {
 			"H": {"top": "roof_top", "side": "plaster_side", "h": 78},
 			"n": {"top": "roof_top", "side": "plaster_side", "door": "door_side", "h": 78},

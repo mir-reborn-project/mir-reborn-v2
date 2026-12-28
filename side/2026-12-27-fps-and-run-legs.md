@@ -1,4 +1,0 @@
-| 2026-12-27 | Owner request: "a fps on the screen while playing in dev mode"; "some of the lag feel comes from the slowed down run animation. Its a little uncanny" | DONE | ~15 of 40 | CI run 753 green, 1st try (published); run 754 on `main`, the same game, red by chance on `party.gd` (mended since: 2026-12-27-hitch-and-party.md) | `fps_label.gd` between the Dev button and the minimap (the last second's average and its longest frame); the hero's Run clip at its own speed, 30 pictures a second for 22 (164 steps a minute for 120), his pace over the ground as it was, so his feet slide 195% for 143%; Dev -> Hero -> "Run legs" tries 22, 26 and 30 by eye. |
-
-Parking lot:
-- The run's real mend is a clip with a jog's shorter stride (T193; `tools/lope.py`: feet that hold the ground at 27 pictures a second): no speed of today's sprint clip gives both a natural rhythm and still feet.

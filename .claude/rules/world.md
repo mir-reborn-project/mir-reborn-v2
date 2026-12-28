@@ -168,7 +168,7 @@ here, not to CLAUDE.md.
   `low` kinds giving way to `instead`, pictures `stain`ed (never up in red: brown tips went orange); trees fewer (`blown_down`, at load, so
   the tile is walkable), lower, leaning.
   The dark patches (T161's line) were the trees' own sun shadows, Saltmere's too: a soft crown up to 7 tiles from the trunk, laid flat at the
-  tree's height. `shadow_climb` shears each to the land under its tip; the faint disc round every tree is the render's (T187).
+  tree's height. `shadow_climb` shears each to the land under its tip; the disc round every tree was two faults (T187, below).
   Shots: `tools/tests/t176_shots.gd` (before and after from the same places, day and night).
 
 - T192, falls and the running rivers: `scarps.py` lays a fall or rapids (`FALLS`) in the chain at each of the ten, so both banks join; `rivers()` levels
@@ -222,6 +222,18 @@ here, not to CLAUDE.md.
   laid over along `Props.SUN` (`shadow_xform`, `sync_actor_shadows`); wall
   blocks cast box shadows as one mesh (`build_block_shadows`). Light comes from
   the viewer's upper left, 45° up: shadows fall right and away.
+
+- **Soft shadows need a see-through window** (T187, `main.gd` `_ready`, `transparent_bg`): a CanvasGroup goes through a copy of the window's
+  buffer, and the Compatibility renderer gives an opaque window 2 bits of alpha: every shadow since the first came out in four flat steps with
+  hard edges ("a contour map"; the disc round each tree). See-through it has 8, in the same memory; `behind` is the dark rectangle it is cleared to.
+
+- Litter and looks (T187): a map's `"litter"` (`near_tree`) keeps branches and sticks within `reach` tiles of a tree and gives every decal its own
+  size; the shares in `"decals"` are low and clumped, so the ground shows. `"looks"` (`World.LOOKS`, `gen_world.py` `looks`) names which picture a
+  barrow or a stone ring gets, never its near neighbour's. The posts (`!`) stand two or three by a barrow, set last of all in `gen_world.py`:
+  a prop taken out any earlier re-rolls the rivers' rocks and re-levels the land round it.
+  The heath's ground is so even that evenly spread litter read as stamped dots (Weatherby, twice): a fourth value in `"decals"` lays it in drifts
+  that many tiles across, each mostly one plant (never fallen branches: round a tree they looked like bones); `"litter"`'s `"drift"` gives the knots
+  inside one, the plants' sizes (0.45 to 1.25), how far they stray from their tile's middle, and the pale grass's stain.
 
 - Structures (`"structures"` in a map): connected tiles of one char are one
   multi-tile prop drawn from `prop_<kind><w>x<d>_<n>.png` in depth-sorted

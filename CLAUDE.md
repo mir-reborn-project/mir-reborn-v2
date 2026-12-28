@@ -89,7 +89,7 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
 - `playthrough.gd` is the bot (town → the Warrens' floors → Old Ember → loot, save → back in Saltmere,
   `PASS descent`). Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean run.
 - The checks that are scripts: `tools/style_check.py` (the art check), `tools/style_review.py` (the art
-  lead's ledger), `tools/budget.py` (the Quartermaster: draw calls, texture memory, logic, the web build;
+  lead's ledger), `tools/blind.py` (at a gate: approved pieces marked again, unnamed; `plan/gates.md`), `tools/budget.py` (the Quartermaster: draw calls, texture memory, logic, the web build;
   baseline in `tools/budget.json`), `tools/balance.py` (the Weighmaster: the nine builds),
   `tools/geo_check.py` (the Geographer: could the land exist; `world.md`),
   `tools/tile_check.py` (the Joiner: what gives the tile grid away; `tiles.md`),

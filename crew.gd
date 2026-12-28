@@ -28,6 +28,7 @@ const FLINCH_EVERY := 1.2  # s from one flinch of his to the next at the soonest
 const CAPTAIN_GIVE := 0.6  # of a sailor's push: he is the heavier
 const HIS := ["captain", "sailor", "turned"]   # the Captain's crew; "turned": T130's dead
 const KINDS := ["captain", "sailor", "turned", "mate"]   # all who follow the hero; "mate": the party (T201, party.gd)
+const AFTER_ALL := 10      # tiles within which a foe goes for one of the party once the hero is dead
 const BEAT := 1.73   # s from one blow of the Captain's to the next, however long its clip is
 const MonsterTypes := preload("res://data/monster_types.gd")
 
@@ -418,6 +419,13 @@ func tick(delta: float) -> void:
 func aim_for(m: Dictionary) -> Variant:
 	if list.is_empty():
 		return null
+	if game.hero_dead:     # T204: a foe awake goes on with whoever of the party stands nearest
+		var best = null
+		if m["engaged"]:
+			for w: Dictionary in game.run_back.standing():
+				if game.cheb(w["npc"]["pos"] - m["pos"]) <= (AFTER_ALL if best == null else game.cheb(best["pos"] - m["pos"]) - 1):
+					best = w["npc"]
+		return best
 	if float(m.get("taunt_t", 0.0)) > 0.0:
 		var cap = captain()
 		if cap != null:

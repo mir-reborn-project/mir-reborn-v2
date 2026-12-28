@@ -453,6 +453,8 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 		return "Leap"
 	if n["busy"]:
 		return "Attack"
+	if n.get("stays", false):     # T204: one who waits by the first stair for the hero to come (run_back.gd)
+		return "Idle"
 	var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
 	var mate: bool = n["kind"] == "mate"     # T201: one of the party
 	var foe = game.party.foe_for(n) if mate and arrived else null

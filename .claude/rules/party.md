@@ -1,12 +1,13 @@
 ---
 paths:
   - "party.gd"
+  - "run_back.gd"
   - "party_ui.gd"
   - "data/party.gd"
   - "tools/tests/party.gd"
 ---
 
-# The party from the Tarred Gull (T201)
+# The party from the Tarred Gull (T201), death and the run back (T204)
 
 Three of Marta's regulars wait inside a dungeon and fight beside the hero. The plan: `plan/cards/group_party.md`.
 
@@ -25,6 +26,25 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
 - **Who is the hero?** (the Lookout) With one of them within 4 tiles he wears the pale rim he has at Vael, faint, and whole when one of them or a foe stands over him (`painter.gd` `CROWD`, `in_the_crowd`); they
   are drawn a step darker (`"tint"` of `mate`). A damage number stands beside the last one, not on it (`main.add_floater`).
 - Where the card was silent: they mend out of a fight as he does; their gear stops at blue; no names over their heads; the bosses' slams still hit only the hero (T202).
+
+## Death, and the run back (T204, 2026-12-28)
+
+`game.run_back` (`run_back.gd`) decides what a death does; `party.gd` keeps the bodies and the rows, `data/party.gd` the words and numbers.
+
+- **The hero** wakes at Saltmere's marker `chapel`, (88, 242) (a map's `"places"`: named tiles with nothing drawn on them; T205 builds the chapel round it), from any death, with a line of the salt priest's (`Chatter.PRIEST`).
+- **One of the three**: a row's `"back"` is `""` standing, `"lies"` (the body, `BODY` 4 s), `"road"` (chapel to mouth), `"floors"` (coming down), `"waits"` (at the first stair). The road is `ROAD` tiles at the hero's pace; `party.gd` (the test)
+  walks the map again and fails if it is a tenth out: then put its number in `data/party.gd`.
+- **The way down** is looked at once, at the mouth: `shut()` is any living foe within `BESIDE` 4 of the way from stair to stair, by `floor_memory` (dead foes are back after 180 s: the longer ago he cleared the upper floors, the likelier they wait). A floor he has not
+  walked since the game started counts as full.
+- **The hero dies and some stand**: they fight on (`crew.aim_for` turns the foes on them; a boss starts no new cast over a dead man), he watches, `hud.wake_button` takes him to the chapel. **All four dead is a wipe**: every floor of the dungeon
+  forgotten (so full, the boss whole), all run, and the rite, `RITE` 10 gold a level or what he has.
+- A chat row holds **one line** (`chat_ui.ROW` 580 px, about 55 letters with the name) and drops the rest: `words()` in the test measures every line of the run and the priest's. Measure a new one there.
+- **Where the card was silent**: once those standing have won he wakes by himself 3 s later, and they bring him what lies within 14 tiles (loot is lost with the map). Whoever lies or runs counts as dead for a wipe, whoever waits or is coming down stands. One
+  on the road when he leaves the dungeon runs on; that is not saved, so a closed game puts them at the first stair. The bar's seconds count the way down only while it looks clear. They come into sight 12 tiles off, on the way from the stair. A wipe brings back
+  neither a boss he had already killed nor what was in the chests.
+- **The Lookout** (one screen, `SCENES=party_back` in `screen_shots.gd`): 6, REVISE, then 7, PASS: a bare "33 s" read as a cooldown, so it is "back in 33 s" in gold, and the chat's rows stand inside its frame. For another card: a faint dark track under
+  the bars, so that a hurt one can be told from a short line.
+- The dungeons are still too easy with four until T203.
 
 ## Measured (2026-12-28, `perf_render.gd`'s three `party` areas: 8 s of a fight with eight awake, the most of it, 1280x720)
 

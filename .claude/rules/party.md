@@ -28,13 +28,16 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
 
 ## Measured (2026-12-28, `perf_render.gd`'s three `party` areas: 8 s of a fight with eight awake, the most of it, 1280x720)
 
-| | draw calls (limit 400) | texture memory, Godot's count | added up |
-|---|---|---|---|
-| the three, in the Warrens | 241 (397 before) | 74 MB (107) | 57 MB |
-| and the Captain with five sailors | 287 (487) | 84 MB (116) | 62 MB |
-| all of them at Vael | 252 (395) | 65 MB (117) | 50 MB |
+The fight goes differently each time, so both runs are here: this session's, then CI run 757's.
 
-- Godot's count is a third too high for every picture without mipmaps (`tests.md`), so on a 2400x1080 phone (+21 MB of screen, ~5 untraced) the worst is about 88 MB, not the ~105 `budget.py` prints as OVER.
+| | draw calls (limit 400) | before | texture memory, Godot's count (limit 100 MB) | before |
+|---|---|---|---|---|
+| the three, in the Warrens | 241, 202 | 397 | 74, 67 MB | 107 |
+| and the Captain with five sailors | 287, 296 | 487 | 84, 89 MB | 116 |
+| all of them at Vael | 252, 280 | 395 | 65, 88 MB | 117 |
+
+- Godot's count is a third too high for every picture without mipmaps (`tests.md`), so on a 2400x1080 phone (+21 MB of screen) the worst, 89 MB, is about 94 and not the ~110 `budget.py` prints as OVER: just under the card's 95. What grows in a longer
+  fight is no longer the party's: the foes', the crew's and the hero's own blows stay 30 s (`SHEET_KEEP`); that is the next thing to shorten.
 - The draw calls were the walls', not theirs: a fight alone in the Warrens was 335, the Captain's crew alone 457. The dungeons' walls are now one picture (`dungeons.md`, `tools/pack_dwalls.py`).
 - **Left behind** (mended 2026-12-27): `party.gd` `walked` runs the hero to every stair without a stop: nobody may be over 10 tiles behind for 60 frames. 63 walks: 55 once (three foes in turn shut one in), 36 or less otherwise. If
   it goes over, look first whether foes held him.

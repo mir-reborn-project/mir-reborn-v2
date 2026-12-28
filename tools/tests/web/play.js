@@ -27,10 +27,14 @@ function serve(dir) {
   });
 }
 
+// Between the graphics taken away (`taps`) and the page's next load every shader the game builds fails, and with nothing to say: a broken one
+// always comes with the compiler's words, and still counts (run 760: a new shader was wanted in that very moment).
+const NO_GRAPHICS = /^ERROR: (\w+: \w+( shader)? (compilation|linking) failed:|Method\/function failed\.)\s*$/;
+
 async function open(browser, name, url) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  const it = { name, page, url, lines: [], loads: 0, asked: 1, dead: false };
+  const it = { name, page, url, lines: [], loads: 0, asked: 1, dead: false, taken: false };
   await page.addInitScript(() => {      // the engine's own memory, to be read from outside
     for (const n of ['instantiate', 'instantiateStreaming']) {
       const was = WebAssembly[n];
@@ -46,12 +50,17 @@ async function open(browser, name, url) {
   page.on('crash', () => { it.dead = true; fault('the page crashed'); });
   page.on('pageerror', e => { it.dead = true; fault(`the engine stopped: ${String(e.message || e).slice(0, 300)}`); });
   page.on('dialog', d => { fault(`a message box: ${d.message()}`); d.accept().catch(() => {}); });
-  page.on('framenavigated', f => { if (/\/(index\.html)?$/.test(f.url()) && ++it.loads > it.asked) fault('the game loaded again by itself'); });
+  page.on('framenavigated', f => {
+    if (!/\/(index\.html)?$/.test(f.url())) return;
+    it.taken = false;
+    if (++it.loads > it.asked) fault('the game loaded again by itself');
+  });
   page.on('console', m => {
     const s = m.text();
     it.lines.push(s);
     if (s.startsWith('WEBBOT')) console.log(s);
-    if (/^(SCRIPT |USER |USER SCRIPT )?ERROR:/.test(s)) fault(s.slice(0, 300));
+    if (it.taken && NO_GRAPHICS.test(s)) console.log(`(${name}, the graphics just taken: ${s.trim()})`);
+    else if (/^(SCRIPT |USER |USER SCRIPT )?ERROR:/.test(s)) fault(s.slice(0, 300));
   });
   await page.goto(url);
   return it;
@@ -122,7 +131,7 @@ async function taps(it, browser) {
   }
   facts.push(['Put aside and brought back', 'UI there']);
   // the phone takes the graphics away: the page saves, says so, loads again by itself and keeps a note
-  it.asked = 3;
+  it.asked = 3; it.taken = true;
   const game = () => it.page.frames().find(f => f !== it.page.mainFrame());
   await game().evaluate(() => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
   if (await until(it, 20, 'second load after the graphics were lost', async () => it.loads === 3) < 0) return;

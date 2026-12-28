@@ -597,6 +597,9 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 					game.markers[ch] = t
 					marked.append(t)
 
+	for k: String in game.map_def.get("places", {}):     # T204
+		game.markers[k] = game.map_def["places"][k]
+
 	map_chars = chars
 	for t in block_tiles:     # T167: the floor runs on under a thin partition
 		if bdefs[chars[t.y * game.map_w + t.x]].has("thick") and is_partition(t):

@@ -35,6 +35,55 @@ const WORD := "You have my word, mud muncher. They'll be waiting at the bottom o
 const WAITING := "They're in %s already, stinky, sat by the first stair with my good lamp. Don't keep them. Or do you want them somewhere else?"
 const HELLO := ["There you are. Took your time.", "Marta said you'd come. Lead on.", "Mind your feet, it's foul down here."]
 const FALLS := ["I'm done. Go on without me...", "Tell Marta... I'll pay for the stew...", "Not... down here..."]
+const WON := ["That's that, for now. We'll be by the first stair.", "It's gone quiet. See you at the first stair.", "Go on, wake up. We'll be sat by the first stair."]
+const MET := ["You came back for me. I'll not tell anyone.", "About time. My foot's gone to sleep.", "There you are. It was getting dark in here."]
+
+# ---- Death, and the run back (T204, run_back.gd)
+
+# Each dungeon's floors, from its mouth down.
+const FLOORS := {
+	"warrens": ["warrens", "warrens_2", "warrens_3", "warrens_den"],
+	"hollow": ["hollow", "hollow_2", "hollow_3", "hollow_4", "hollow_chamber"],
+}
+
+# Tiles of road from the salt chapel to each mouth, by the way the hero can really go (61 and 68 s at his pace). tools/tests/party.gd walks
+# it again and fails if either is a tenth out: then put here what it says (or tools/road_length.gd).
+const ROAD := {"warrens": 218.0, "hollow": 244.0}
+
+const RITE := 10      # gold a level of the hero's, for the rite over all four after a wipe
+
+# What each says on the run: awake in the chapel; two places on the road to each dungeon, [share of the way, line]; at the mouth, and then
+# he is on the first floor or not there at all ("mouth"), the way down to him is clear ("clear"), or it has filled again ("full").
+const RUN := {
+	"garrick": {
+		"wake": "Awake in the chapel. Salt in my beard again.",
+		"warrens": [[0.28, "Up the west road. Keep them busy."], [0.85, "Over the heath now. Nearly there."]],
+		"hollow": [[0.3, "Up the west side, past the farms."], [0.7, "In among the barrows. Nobody's up yet."]],
+		"mouth": "At the mouth. Give me a breath.",
+		"clear": "At the mouth. It's still clear, I'm coming down.",
+		"full": "It's filled up again. Come and get me."},
+	"ysolt": {
+		"wake": "Chapel. Cold floor, colder priest. I'm up.",
+		"warrens": [[0.35, "On the west road, running."], [0.6, "Over the packhorse bridge. Leave me some."]],
+		"hollow": [[0.25, "Going north, along under the Downs."], [0.65, "Up on the moor. The wind's got teeth."]],
+		"mouth": "I'm at the mouth.",
+		"clear": "At the mouth, and nothing's moved. Coming down.",
+		"full": "At the mouth, and it's full again. Come and fetch me."},
+	"perrin": {
+		"wake": "Oh, I hate that chapel. My robe's all salt.",
+		"warrens": [[0.3, "The west road. I don't run, as a rule."], [0.8, "Over the log bridge. That's the heath ahead."]],
+		"hollow": [[0.35, "Somewhere west of the river. Uphill, of course."], [0.75, "Past the barrows. I said good evening, to be safe."]],
+		"mouth": "At the mouth. I may be sick.",
+		"clear": "At the mouth. Quiet as you left it. On my way down.",
+		"full": "They're all back. I'm by the stair till you come."},
+	"morwen": {
+		"wake": "Awake, in the chapel. The salt let me go.",
+		"warrens": [[0.25, "On the west road."], [0.65, "Past the bridge. The heath next."]],
+		"hollow": [[0.3, "Under the Downs. The tide's behind me."], [0.68, "The barrow moor. They know me here."]],
+		"mouth": "I am at the mouth.",
+		"clear": "At the mouth. The way still lies open. I'm coming.",
+		"full": "The dead are up again. I'll wait at the first stair."},
+}
 const HOME := "The dungeon is done: your party goes home to the Tarred Gull"
 
 

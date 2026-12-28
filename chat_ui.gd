@@ -6,7 +6,9 @@ extends Control
 const LINES := 5
 const LINE_H := 26
 const FONT := 20
-const BOX := Rect2(12, 450, 600, LINES * LINE_H + 16)
+const PAD := Vector2(18, 10)      # the rows stand inside the frame's gilt line (the Lookout, T204)
+const BOX := Rect2(12, 434, 612, LINES * LINE_H + 32)
+const ROW := 580.0         # a row holds one line: what is longer loses its end
 const STAY := 10.0         # seconds the log stays after the last line, then fades
 const BUBBLE_TIME := 3.5
 const BUBBLE_UP := 118.0   # pixels above the speaker's feet
@@ -36,8 +38,8 @@ func _ready() -> void:
 		l.bbcode_enabled = true
 		l.scroll_active = false
 		l.fit_content = false
-		l.position = BOX.position + Vector2(10, 8 + i * LINE_H)
-		l.size = Vector2(BOX.size.x - 20, LINE_H + 4)
+		l.position = BOX.position + PAD + Vector2(0, i * LINE_H)
+		l.size = Vector2(ROW, LINE_H + 4)
 		l.add_theme_font_size_override("normal_font_size", FONT)
 		l.add_theme_color_override("font_outline_color", Color.BLACK)
 		l.add_theme_constant_override("outline_size", 4)

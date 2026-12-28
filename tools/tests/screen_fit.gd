@@ -248,6 +248,9 @@ func party() -> void:
 		var called: String = PartyData.MATES[id]["name"]
 		var wide := f.get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, g.hud.PARTY_FS).x
 		check(wide <= g.hud.PARTY_NAME - 4.0, "%s's name ends before the bar (%.0f of %.0f)" % [called, wide, g.hud.PARTY_NAME])
+	for note: String in ["back in 188 s", "at the entrance"]:      # T204: in place of a bar, inside the box the pieces are measured by
+		var wide := f.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, g.hud.PARTY_FS).x
+		check(wide <= g.hud.PARTY_NOTE, "'%s' fits beside a name (%.0f of %.0f)" % [note, wide, g.hud.PARTY_NOTE])
 	for name: String in SHAPES:
 		root.size = SHAPES[name]
 		await wait(2)
@@ -263,6 +266,17 @@ func party() -> void:
 					await wait(1)
 					check(pieces().has("the party's bars"), "their bars are looked at")
 					fits("%s%s, a party%s%s" % [name, "" if hole.size == Vector2i.ZERO else ", a hole at %s" % ("the left" if hole.position.x > 0 else "the right"), ", a quest" if quest != "" else "", ", a boss" if boss else ""])
+					# T204: he is dead and one of them fights on: the button to wake, clear of all the rest
+					g.hero_dead = true
+					g.hud.refresh()
+					g.hud.quest_label.text = quest
+					g.hud.boss_box.visible = boss
+					await wait(1)
+					check(g.hud.wake_button.is_visible_in_tree(), "the button to wake is there")
+					fits("%s, he is dead%s" % [name, ", a boss" if boss else ""])
+					g.hero_dead = false
+					g.hud.refresh()
+					check(not g.hud.wake_button.visible, "and gone when he is up")
 					g.set_process(true)
 	g.hud.boss_box.visible = false
 	Edges.pretend = Rect2i()

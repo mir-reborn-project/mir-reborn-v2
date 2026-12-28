@@ -255,8 +255,9 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 		var xp_gain := maxi(1, roundi(base_xp * Inventory.xp_factor(game.inv.level, int(mt["level"]))))
 		var gained: int = game.inv.add_xp(xp_gain * int(m["xp_mult"]))
 		if gained > 0:
-			game.hero_hp = game.max_hp()
-			game.hero_mp = game.max_mp()
+			if not game.hero_dead:      # (T204: the party won it over his body)
+				game.hero_hp = game.max_hp()
+				game.hero_mp = game.max_mp()
 			game.show_banner("Level %d! +1 talent point" % game.inv.level)
 			game.add_floater(game.grid_to_screen(Vector2(game.player)) + Vector2(0, -120), "LEVEL UP", Color(1.0, 0.85, 0.2))
 			game.sound.play("level_up")
@@ -312,6 +313,22 @@ func remember_floor() -> void:
 		if m.has("spawn_tile") and not m["summoned"]:
 			mons[m["spawn_tile"]] = aged(m, 0.0)
 	floor_memory[game.map_id] = {"t": floor_clock(), "mons": mons}
+
+
+# T204: whether the foe that spawns at `tile` of a floor he is not on lives now, by what the floor remembers (nothing: it does).
+func lives(map: String, tile: Vector2i) -> bool:
+	var mem: Dictionary = floor_memory.get(map, {})
+	if mem.is_empty() or not (mem["mons"] as Dictionary).has(tile):
+		return true
+	var away: float = floor_clock() - float(mem["t"])
+	var old: Dictionary = mem["mons"][tile]
+	return away > FLOOR_MEMORY or old["alive"] or float(old["respawn_t"]) <= away
+
+
+# T204, a wipe: these floors are full again.
+func forget(maps: Array) -> void:
+	for id: String in maps:
+		floor_memory.erase(id)
 
 
 # A monster's state as a floor keeps it: no sprite, its timers `gone` seconds on.
@@ -606,6 +623,7 @@ func update_monsters(delta: float) -> void:
 			m["slow_t"] -= delta
 		var pos: Vector2i = m["pos"]
 		m["aim"] = game.crew.aim_for(m)    # the Captain's taunt, or a crew member in reach (crew.gd); else the hero
+		var lost: bool = game.hero_dead and m["aim"] == null     # T204: nobody left to fight (the hero dead, the party goes on)
 		var at: Vector2i = game.player if m["aim"] == null else m["aim"]["pos"]
 		var d: Vector2i = at - pos
 		var dist: int = game.cheb(d)
@@ -628,13 +646,13 @@ func update_monsters(delta: float) -> void:
 			m["taunt_t"] = 0.0
 			if game.cheb(pos - m["home"]) <= leash / 2:
 				m["homing"] = false
-		if m["engaged"] and (game.hero_dead or game.cheb(pos - m["home"]) > leash or dist > int(mt["aggro"]) + 6):
+		if m["engaged"] and (lost or game.cheb(pos - m["home"]) > leash or dist > int(mt["aggro"]) + 6):
 			disengage(m)
 		if m["boss"] and update_boss(m, delta):
 			update_monster_anim(m, delta)
 			continue
 		var homing: bool = m.get("homing", false)
-		if not game.hero_dead and dist <= 1 and not homing:
+		if not lost and dist <= 1 and not homing:
 			if not m["engaged"]:
 				game.sound.play("cry_" + str(mt.get("sound", m["type"])), pos)
 			m["engaged"] = true
@@ -668,7 +686,7 @@ func update_monsters(delta: float) -> void:
 
 # Boss phases and telegraphed attacks. Returns true while the boss is busy casting.
 func update_boss(m: Dictionary, delta: float) -> bool:
-	if game.hero_dead or not m["engaged"]:
+	if not m["engaged"]:      # (T204: the hero dead and nobody else there, it has given up already)
 		return false
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var frac := float(m["hp"]) / float(mt["hp"])
@@ -688,7 +706,7 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 			resolve_cast(m, c)
 		return true
 	m["cast_cd"] -= delta
-	if m["cast_cd"] <= 0.0 and not m["biting"]:
+	if m["cast_cd"] <= 0.0 and not m["biting"] and not game.hero_dead:    # a slam hurts only him (T202), so over his body it bites
 		start_cast(m)
 		return true
 	return false

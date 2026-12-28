@@ -31,6 +31,7 @@ here; a new system gets a new rule file with `paths:` (a rule file without `path
 | `skills.md` | the owner's skills note in full, the classes, `skills.gd`, talents, stones, `crew.gd` (the Drowned Captain), mana |
 | `party.md` | the party from the Tarred Gull (T201): `party.gd`, `party_ui.gd`, `data/party.gd`; what is not finished |
 | `ui.md` | `hud.gd`, the start screen, `tap_tip.gd`, `inventory.gd` and the bag's stacks |
+| `voice_notes.md` | the owner's spoken play notes: `voice_note.gd`; a `mir-notes-*.zip` from them is read with `python3 tools/voice_notes.py <zip>` |
 | `main.md` | `main.gd` at runtime, monster and item data, `sound.gd`, the supply run |
 | `art.md` | the scale and grounding rule, the art pipeline's rebuild order in full, Blender and Poly Haven gotchas, Kaggle |
 | `tiles.md` | the Joiner: what gives the tile grid away, the ladder of fixes, the baseline |

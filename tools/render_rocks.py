@@ -4237,11 +4237,6 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         if wall:
             mats["timber"], mats["land"] = mats["wood"], PAL.land_material(parts)
         make(parts, mats)
-        if parts.rocks and wall:       # T206: the shore ends' stones, scanned
-            had = set(bpy.data.materials)
-            make_rocks(parts, "land", soft=True)
-            for m in set(bpy.data.materials) - had:
-                set_tone(m, tone)
         if hedge:                      # T105: the shrubs from the plant library
             make_hedge(parts)
         if dwn:                        # T143: a set piece's faces and stones in its dungeon's stone

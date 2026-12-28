@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 BI, BO, BH = 0.92, 0.88, 0.6      # m: the bank's half-width toward the town and toward the ditch, and its height
-DW, DD = 1.12, 0.42               # m: the ditch's width and depth
+DW, DD = 1.12, 0.56               # m: the ditch's width and depth
 SK = 0.72                         # m: how far the grass thins out past the bank's foot and the ditch's lip (half a tile)
 SPAN = {"grass": 1.9, "soil": 1.9, "mud": 1.9, "sand": 3.0}      # tiles a copy, as data/maps.gd "ground_span"
 TEX = 104                         # px a tile: the land's picture
@@ -184,9 +184,10 @@ class Land:
         if self.free:                                         # a shore end: the bank comes down, the ditch fills with sand
             r = s - np.where(s <= 0.001, d / self.U, 0.0)     # (tiles from the end, on round past it)
             bcover = 0.1 + 0.9 * ss(r + wob, 0.15, 1.75)
-            cover = ss(r + wob, 0.75, 1.65)
+            cover = ss(r + wob, 0.8, 2.0)
             sand = 1 - ss(r + 1.6 * wob + 0.16 * lump, 0.7, 1.5)
-        z = np.maximum((bank + rough) * bcover, -0.02) - dig * cover
+        rim = 0.075 * np.exp(-((o - c - w / 2 - 0.1) / 0.17) ** 2) * (1 + 0.6 * tuss)       # what was thrown out over the far lip
+        z = np.maximum((bank + rough) * bcover, -0.02) - dig * cover + rim * cover
         return dict(z=z, d=d, s=s, side=side, o=o, dig=dig * cover, foot=wide, lip=c + w / 2, t=t, sand=sand, lump=lump, tuss=tuss,
                     bcover=bcover, cover=cover, deep=deep)
 
@@ -219,7 +220,8 @@ class Land:
         k = q["dig"] / DD
         cut = ss(k + 0.2 * fine + 0.1 * mid, 0.16, 0.34)
         beds = 1 + 0.16 * np.sin(k * 17 + 2.2 * q["lump"]) * ss(k, 0.1, 0.3) * (1 - ss(k, 0.7, 0.95))
-        wall = soil * (1.32 + 0.3 * fine + 0.12 * mid)[..., None] * beds[..., None] * (1 - 0.18 * k[..., None])
+        wall = soil * (1.32 + 0.3 * fine + 0.12 * mid)[..., None] * beds[..., None] * (1 - 0.34 * k[..., None])
+        wall = wall * (1 - 0.4 * np.exp(-((k - 0.2) / 0.11) ** 2) * ss(mid + 0.6, 0.2, 0.7))[..., None]       # the turf hangs over the cut
         floor = ss(k + 0.06 * fine, 0.72, 0.95)
         wet = floor * ss(self.field(6, gx, gy, 1.0, 0.55, 3) + 0.25 * fine, -0.05, 0.4)
         bed = mud * (1.12 + 0.2 * fine[..., None]) * (1 - 0.42 * wet[..., None])
@@ -237,9 +239,12 @@ class Land:
             al = al * ss(q["bcover"] + 0.25 * fine, 0.02, 0.35)
         if self.free:                                          # sand blown over the end, and the beach's own past it
             sand = self.photo("sand", gx, gy) * (1 + 0.08 * fine[..., None])
-            sd = ss(q["sand"] + 0.22 * fine, 0.25, 0.75)
+            silt = ss(o - BO, 0, 0.2) * (1 - ss(q["cover"] + 0.3 * mid, 0.55, 1.0))      # and washed into the ditch's mouth
+            sd = ss(np.maximum(q["sand"], silt) + 0.22 * fine, 0.25, 0.75)
             col = col * (1 - sd[..., None]) + sand * sd[..., None]
-            green = green * (1 - sd)
+            edge = ss(1 - e + 0.45 * fine, 0.3, 0.8) * (1 - ss(q["s"], 1.0, 1.75)) * 0.85      # the grass gives out into the sand, not at a line
+            col = col * (1 - edge[..., None]) + sand * edge[..., None]
+            green = green * (1 - sd) * (1 - 0.7 * edge)
             al = al * (1 - sd * (1 - ss(0.95 - d + 0.35 * fine, 0.0, 0.6)))
         return np.clip(col, 0, 1), np.clip(al, 0, 1), np.clip(wet, 0, 1), np.clip(green * al, 0, 1)
 
@@ -505,7 +510,7 @@ def rope(parts, rng, q, t, n, r, back):
         tube(parts, P, 0.008, list(col), mat="plant", sides=4, name="lashing")
 
 
-def rail(parts, rng, A, B, tone, r=0.047, fixed=(True, True), crook=0.03):
+def rail(parts, rng, A, B, tone, r=0.047, fixed=(True, True), crook=0.055, sag=0.012):
     """A pole from A to B, a little crooked and tapering between; at a join (fixed) it leaves straight and at one size."""
     L = float(np.linalg.norm(B - A))
     m = max(4, int(L / 0.12) + 1)
@@ -515,7 +520,7 @@ def rail(parts, rng, A, B, tone, r=0.047, fixed=(True, True), crook=0.03):
     e *= ss((1 - f) * L, 0, 0.5) if fixed[1] else 1
     sd = int(rng.integers(1, 60000))
     P = A + (B - A) * f[:, None]
-    P[:, 2] += crook * noise2(sd, f * L * 0.8 + 3, 0.5) * e - 0.012 * np.sin(math.pi * f) * L * e
+    P[:, 2] += crook * noise2(sd, f * L * 0.8 + 3, 0.5) * e - sag * np.sin(math.pi * f) * L * e
     R_ = r * (1 + 0.16 * noise2(sd + 1, f * L * 1.7 + 2, 0.5) * e)
     tube(parts, P, R_, [tone * k for k in (1.0, 0.97, 0.9)], sides=9, name="rail", grain=0.35, rng=rng)
     for _ in range(rng.poisson(L * 0.6)):                      # stubs of cut branches
@@ -541,7 +546,7 @@ def stake_line(rng, a, b, unit):
     if STAKES == "regular":
         w = np.full(n, 1.0)
     else:
-        w = np.clip(rng.lognormal(0, 0.2, n), 0.68, 1.42)
+        w = np.clip(rng.lognormal(0, 0.3, n), 0.58, 1.7)
     w = w / w.sum() * (b - a)
     e = a + np.concatenate([[0], np.cumsum(w)])
     return [((e[i] + e[i + 1]) / 2, w[i]) for i in range(n)]
@@ -678,6 +683,13 @@ def build(R, pid, spec, seed, n=0, tmp=None):
             a += 0.12
         old = rng.uniform(0, 1)                                # here and there one is newer, or snapped, or leans
         row = stake_line(rng, a, b, LT / 6)
+        if k_free:                                             # its last ones stand apart, thick, the rest of them gone
+            far, x = 1.0 * LT, a + 0.05
+            row = [q for q in row if q[0] > far]
+            while x < far - 0.1:
+                row.append((x, rng.uniform(0.17, 0.24)))
+                x += rng.uniform(0.26, 0.5)
+            row.sort()
         odd = set(rng.choice(len(row), max(0, int(len(row) / 9 + old)), replace=False).tolist()) if STAKES != "regular" and len(row) > 4 else set()
         for i, (s, w) in enumerate(row):
             p, t, nn = on_bank(s)
@@ -687,7 +699,7 @@ def build(R, pid, spec, seed, n=0, tmp=None):
             tone = tone_of(rng)
             broken = False
             if STAKES != "regular":
-                h += float(np.clip(rng.normal(0, 0.05), -0.11, 0.11))
+                h += float(np.clip(rng.normal(-0.01, 0.085 if not edge else 0.05), -0.24, 0.17))
                 lean = (float(rng.normal(0, 0.004 if edge else 0.012)), float(rng.normal(0, 0.012)))
             if i in odd and not edge:
                 kind = rng.random()
@@ -704,9 +716,7 @@ def build(R, pid, spec, seed, n=0, tmp=None):
                 lean = (lean[0] + float(rng.normal(-0.03, 0.09)) * (1 - f), lean[1] + float(rng.normal(0.03, 0.08)) * (1 - f))
                 broken = rng.random() < 0.75 * (1 - f)
                 tone = tone * (1 - f) * np.array([0.95, 1.0, 1.04]) + tone * f
-                if s < 0.9 * LT and rng.random() < 0.3:
-                    continue
-            trunk(parts, rng, p, t, nn, h, w * 1.04, rng.uniform(0.15, 0.2), tone, lean=lean, pt=rng.uniform(0.22, 0.32) if not broken else 0.12,
+            trunk(parts, rng, p, t, nn, h, w * 1.04, rng.uniform(0.15, 0.2), tone, lean=lean, pt=rng.uniform(0.17, 0.42) if not broken else 0.12,
                   broken=broken)
             lines.append((s, w, i))
     # the rails on the face seen, lashed on
@@ -719,25 +729,33 @@ def build(R, pid, spec, seed, n=0, tmp=None):
             off = nn * 0.12 + up * (z + BH)
             fall = up * (rng.uniform(0.2, 0.35) if k_free else 0)
             ea, eb = pa + off - fall - t * (0.03 if fa else 0.0), pb + off + t * (0.03 if fb else 0.0)
-            if b - a_ > 3.2:                                   # two poles, their ends side by side where they meet
+            gone = None
+            sag = rng.uniform(0.008, 0.026)
+            if b - a_ > 2.0 and STAKES != "regular" and rng.random() < 0.3:      # snapped, and never mended: a length of it gone
+                x0 = rng.uniform(0.25, 0.6) * (b - a_)
+                gone = (x0, x0 + rng.uniform(0.3, 0.6))
+                q0, q1 = pa + t * gone[0] + off, pa + t * gone[1] + off
+                rail(parts, rng, ea, q0 - up * rng.uniform(0.02, 0.08), 1.35, r, (fa, False), sag=sag)
+                rail(parts, rng, q1 - up * rng.uniform(0.02, 0.1), eb, 1.45, r * 0.95, (False, fb), sag=sag)
+            elif b - a_ > 3.2:                                 # two poles, their ends side by side where they meet
                 mid = pa + (pb - pa) * rng.uniform(0.35, 0.65) + off
                 dz = up * r * rng.choice([-1, 1]) * 0.9
-                rail(parts, rng, ea, mid + t * 0.22 + dz, 1.35, r, (fa, False))
-                rail(parts, rng, mid - t * 0.22 - dz, eb, 1.45, r * 0.95, (False, fb))
+                rail(parts, rng, ea, mid + t * 0.22 + dz, 1.35, r, (fa, False), sag=sag)
+                rail(parts, rng, mid - t * 0.22 - dz, eb, 1.45, r * 0.95, (False, fb), sag=sag)
                 for x in (-0.12, 0.12):
                     rope(parts, rng, mid + t * x, t, nn, r * 1.75, 0.14)
             else:
-                rail(parts, rng, ea, eb, 1.4 * rng.uniform(0.93, 1.07), r, (fa, fb))
+                rail(parts, rng, ea, eb, 1.4 * rng.uniform(0.93, 1.07), r, (fa, fb), sag=sag)
             step = 2 if STAKES == "regular" else 1
             last = -9.0
             for s, w, i in lines:
-                if not a_ + 0.08 < s < b - 0.03:
+                if not a_ + 0.08 < s < b - 0.03 or (gone and gone[0] - 0.1 < s - a_ < gone[1] + 0.1):
                     continue
-                if (STAKES == "regular" and i % step) or (STAKES != "regular" and (s - last < rng.uniform(0.34, 0.62) or rng.random() < 0.12)):
+                if (STAKES == "regular" and i % step) or (STAKES != "regular" and (s - last < rng.uniform(0.3, 0.9) or rng.random() < 0.2)):
                     continue
                 last = s
                 f = (s - a_) / max(1e-6, b - a_)
-                rope(parts, rng, ea + (eb - ea) * f - up * 0.012 * math.sin(math.pi * f) * (b - a_), t, nn, r, 0.15)
+                rope(parts, rng, ea + (eb - ea) * f - up * sag * math.sin(math.pi * f) * (b - a_), t, nn, r, 0.15)
     for c in corners:
         k0 = len(parts.list)
         R.platform(parts, rng, W, at, c, 3.6, lambda X, Y: (land.height((X / R.TILE_M - Y / R.TILE_M) / 2, (-X / R.TILE_M - Y / R.TILE_M) / 2),),
@@ -780,27 +798,32 @@ def build(R, pid, spec, seed, n=0, tmp=None):
             if float(land.shape(np.atleast_1d(g[0]), np.atleast_1d(g[1]))["cover"][0]) > 0.6:
                 for _ in range(rng.integers(1, 4)):
                     stone_at(parts, rng, land, g + rng.normal(0, 0.07, 2), rng.uniform(0.04, 0.12), tint=(1.1, 0.95, 0.76))
-        for s in spots(max(1, int(round(span * 0.8))), 4):     # roots out of its walls, hanging and running down to the floor
-            for _ in range(rng.integers(2, 6)):
-                s_, m = s + rng.normal(0, 0.2), 12
-                g = land.point(s_, BO + 0.12)
+        for s in spots(max(1, int(round(span * 0.4))), 4):     # roots torn out of its walls: a clump here and there, long bare
+            if rng.random() < 0.35:                            # stretches between (evenly set and pale they read as cable)
+                continue
+            thick = rng.uniform(0.6, 1.0)
+            for _ in range(rng.integers(3, 8)):
+                s_, m = s + rng.normal(0, 0.07), 14
+                g = land.point(s_, BO + 0.3)
                 if float(land.shape(np.atleast_1d(g[0]), np.atleast_1d(g[1]))["cover"][0]) < 0.7:
                     continue
-                long, way, big = rng.uniform(0.12, 0.62), rng.normal(0, 0.3), rng.random() < 0.25
-                o = BO + 0.02 + np.linspace(0, long, m)
-                w = way * np.linspace(0, long, m) + np.cumsum(np.cumsum(rng.normal(0, 0.0045, m)))
+                long, way, f = rng.uniform(0.06, 0.26) * thick, rng.normal(0, 0.8), np.linspace(0, 1, 14)
+                o = BO + rng.uniform(0.2, 0.34) + long * f
+                w = way * long * f + np.cumsum(rng.normal(0, 0.008, m)) * f
+                if min(s_, (s_ + w).min()) < 0.08 or max(s_, (s_ + w).max()) > land.L - 0.08:
+                    continue                                   # (past a join the ground is the next piece's)
                 Q = np.array([land.point(s_ + w[i], o[i]) for i in range(m)])
-                z = land.height(Q[:, 0], Q[:, 1]) + 0.012 + 0.04 * np.sin(np.linspace(0, math.pi, m)) * rng.uniform(0, 1)
+                z = land.height(Q[:, 0], Q[:, 1]) - 0.03 + 0.055 * np.sin(f * math.pi * 0.62)      # out of the earth, and lying on it
                 P = R.world(Q[:, 0], Q[:, 1], z, R.TILE_M)
-                tube(parts, P, np.linspace(rng.uniform(0.016, 0.026) if big else rng.uniform(0.006, 0.012), 0.003, m),
-                     list(np.array([0.13, 0.088, 0.055]) * rng.uniform(0.7, 1.5)), mat="plant", sides=5, name="root")
-    if k_free:                                                 # the shore end's stones: the sea's, round the last stakes
-        for s, o, k in ((0.12, -0.35, 0.36), (0.3, 0.42, 0.3), (-0.22, 0.12, 0.42), (0.62, -0.75, 0.24), (0.75, 0.8, 0.27), (-0.5, -0.45, 0.2)):
-            g = land.point(0.0) + land.segs[0]["t"] * (s + rng.normal(0, 0.06)) + land.segs[0]["out"] * (o + rng.normal(0, 0.08)) / LT
-            parts.rocks.append(("scan_boulder_01_0", tuple(g), -0.05 - 0.12 * k, k * rng.uniform(0.85, 1.15), rng.uniform(0, 6.28), []))
-        for _ in range(16):
-            g = land.point(0.0) + land.segs[0]["t"] * rng.uniform(-0.7, 0.9) + land.segs[0]["out"] * rng.normal(0, 0.7) / LT
-            stone_at(parts, rng, land, g, rng.uniform(0.04, 0.12), tint=(1.35, 1.25, 1.1))
+                tube(parts, P, rng.uniform(0.01, 0.024) * thick * (1 - f) ** 0.7 + 0.002,
+                     list(np.array([0.085, 0.058, 0.038]) * rng.uniform(0.7, 1.5)), mat="plant", sides=5, name="root", grain=0.5, rng=rng)
+    if k_free:                                                 # the shore end's stones: the sea's, rounded, bedded in the sand
+        for k in range(64):
+            r = 0.03 + 0.2 * rng.random() ** 3.2 if k > 6 else rng.uniform(0.13, 0.24)
+            g = land.point(0.0) + land.segs[0]["t"] * rng.normal(0.1, 0.45) + land.segs[0]["out"] * rng.normal(0, 0.62) / LT
+            warm = rng.uniform(0, 1)
+            stone_at(parts, rng, land, g, r, z=float(land.height(g[0], g[1])[0]) - r * rng.uniform(0.05, 0.3),
+                     tint=np.array([2.0, 1.92, 1.8]) * (1 - warm) + np.array([1.7, 1.45, 1.15]) * warm, squash=(1, rng.uniform(0.7, 0.95), 0.62))
     ghosts(parts, land, geo)
     parts.ramp_cells = R.ramp_cells(spec)
     return parts

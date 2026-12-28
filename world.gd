@@ -2452,10 +2452,13 @@ func build_rock(g: Dictionary) -> void:
 				sl.self_modulate = game.map_def["rock_tint"]
 	if g.has("glass"):      # T98: the gate lantern's glow, sorted just below its glass (as a door lantern's)
 		var at: Vector2 = g["glass"] + Vector2(0, DayNight.LANTERN_HEIGHT)
-		for sl: Sprite2D in game.buildings[-1]["slices"]:      # (T206: over every slice it lights, or one hides half of it)
-			if absf(sl.position.x - at.x) < 24.0 + game.SLICE_W * 0.5:
+		var before_wall := (g["id"] as String).ends_with("y")      # T206: here the wall stands right behind it: over every slice it
+		for sl: Sprite2D in game.buildings[-1]["slices"]:          # lights (one hid half of it), and small, so the lantern shows in it
+			if before_wall and absf(sl.position.x - at.x) < 24.0 + game.SLICE_W * 0.5:
 				at.y = maxf(at.y, sl.position.y)
 		var dglow := DayNight.build_glow(at, g["glass"] - at + Vector2(0, DayNight.LANTERN_HEIGHT))
+		if before_wall:
+			(dglow.get_child(0) as Sprite2D).self_modulate.a = 0.45
 		game.actors.add_child(dglow)
 		keep(dglow)
 		game.lamp_glows.append(dglow)

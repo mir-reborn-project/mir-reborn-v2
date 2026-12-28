@@ -292,6 +292,20 @@ var lights: Array = []           # {pos, r, s, col, t, life}
 var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
 var made := 0                    # parts made so far (tools/tests/fx.gd)
+const FAINT := 0.6               # T202: what one of the party casts is this much of the hero's, light and all
+const FAINT_GLOW := 0.42         # and its added light a little less: laid over itself it goes past white, and at 0.6 a pillar of fire was as bright as his
+var front: Node2D                # where the physical parts go: the actors' own node
+var own: Array = []              # the hero's ground, glow and front; and the party's: a fainter node inside each, made at their first cast
+var faint: Array = []
+var by = null:                   # T202: who casts while the parts are made: null the hero, else one of the party (an NPC of npcs.gd)
+	set(n):
+		by = n
+		if n != null and (faint.is_empty() or not is_instance_valid(faint[2])):
+			_faint_layers()
+		var to: Array = own if n == null else faint
+		ground = to[0]
+		glow = to[1]
+		front = to[2]
 var stone_shader: Shader
 var ash_shader: Shader
 var crust_shader: Shader
@@ -338,6 +352,28 @@ func setup(g) -> void:
 	game.add_child(layer)
 	glow = Node2D.new()
 	layer.add_child(glow)
+	front = game.actors
+	own = [ground, glow, front]
+
+
+# T202: the party's three layers, each inside the hero's.
+func _faint_layers() -> void:
+	faint.clear()
+	for over: Node2D in own:
+		var n := Node2D.new()
+		n.modulate.a = FAINT if over != own[1] else FAINT_GLOW
+		n.y_sort_enabled = over == game.actors      # its children sort among the actors
+		over.add_child(n)
+		faint.append(n)
+
+
+# Where the one who casts stands, and what he has learned: the party has no talents.
+func caster_at() -> Vector2:
+	return game.grid_to_screen(by["draw"] if by != null else game.draw_grid)
+
+
+func learned():
+	return game.party.fight.plain if by != null else game.talents
 
 
 # ---------------------------------------------------------------- small parts
@@ -387,16 +423,20 @@ func addm() -> Material:
 	return power_mats[power] if power != "" else add_mat
 
 
-# A callback made now and run later makes its parts as the cast that made it does (its power colour or none).
+# A callback made now and run later makes its parts as the cast that made it does (its power colour or none, the hero's or fainter).
 func keep(f: Callable) -> Callable:
 	var p := power
+	var whose = by
 	return func() -> void:
 		if not f.is_valid():   # its node already freed (a timer's own connection would have dropped it)
 			return
 		var was := power
+		var who = by
 		power = p
+		by = whose
 		f.call()
 		power = was
+		by = who
 
 
 func later(t: float, f: Callable) -> void:
@@ -406,7 +446,7 @@ func later(t: float, f: Callable) -> void:
 func light(pos: Vector2, r: float, s: float, col: Color, t: float) -> void:
 	if power != "":   # the light follows the power move's colour
 		col = col.lerp(POWER[power]["light"], 0.8)
-	lights.append({"pos": pos, "r": r, "s": s, "col": col, "t": 0.0, "life": t})
+	lights.append({"pos": pos, "r": r, "s": s if by == null else s * FAINT, "col": col, "t": 0.0, "life": t})
 
 
 func add_lights(add: Callable) -> void:
@@ -476,7 +516,7 @@ func sparks(at: Vector2, col: Color, n := 12, speed := 120.0) -> void:
 
 # Grit and stone chips knocked loose (fx_grit: four rendered chips), falling among the actors.
 func grit(at: Vector2, n: int, col := Color(0.86, 0.82, 0.76), dir := Vector2(0, -1), spread := 70.0) -> void:
-	spray(game.actors, at, "grit", n, {"frames": 4, "add": false, "col": col, "v0": 40.0, "v1": 120.0, "dir": dir,
+	spray(front, at, "grit", n, {"frames": 4, "add": false, "col": col, "v0": 40.0, "v1": 120.0, "dir": dir,
 			"spread": spread, "gravity": Vector2(0, 340), "damp": 20.0, "s0": 0.55, "s1": 0.9, "life": 0.65})
 
 
@@ -494,7 +534,7 @@ func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2
 	# a puff of dust (normal blend: it gives off no light), sorted among the actors by its foot
 	var n := Node2D.new()
 	n.position = at
-	game.actors.add_child(n)
+	front.add_child(n)
 	var s := spr("dust", n, Vector2.ZERO, col, false)   # fx_dust: 8 frames billowing out, two variants (rows)
 	s.hframes = 8
 	s.vframes = 2
@@ -560,7 +600,7 @@ func top_angle(v: Vector2) -> float:   # a screen direction's angle on the floor
 
 
 func facing_vec() -> Vector2:
-	var a := deg_to_rad(float(game.facing)) - PI / 2.0
+	var a := deg_to_rad(float(by["face"] if by != null else game.facing)) - PI / 2.0
 	return Vector2(cos(a), sin(a) * FLAT)
 
 
@@ -619,7 +659,7 @@ func leap_time(a: Vector2, b: Vector2, fire: bool) -> float:
 
 
 func wave_time(from: Vector2, p: Vector2) -> float:   # Flashfire's wave: from the pillar's landing to the place `p`
-	return WAVE_T * pow(clampf(from.distance_to(p) / (float(game.talents.flash_range()) * TX), 0.0, 1.0), 2.2)
+	return WAVE_T * pow(clampf(from.distance_to(p) / (float(learned().flash_range()) * TX), 0.0, 1.0), 2.2)
 
 
 func spins(id: String) -> bool:   # T152: Salt Charm's power move is flung round in a spin
@@ -628,7 +668,7 @@ func spins(id: String) -> bool:   # T152: Salt Charm's power move is flung round
 
 # Called by main.use_ability once the hits are known (before the rush moves the hero).
 func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -> void:
-	var from: Vector2 = game.grid_to_screen(game.draw_grid)
+	var from := caster_at()
 	arrivals(id, from, hits, empowered)
 	var lit := 5 if empowered else (stacks if marked else 0)
 	power = POWER_OF.get(id, "") if empowered else ""   # every light part this cast makes takes its class's ramp
@@ -662,6 +702,64 @@ func cast(id: String, hits: Array, stacks: int, marked: bool, empowered: bool) -
 				(buffs[kind]["node"] as Node).queue_free()
 			buffs[kind] = {"node": null, "power": empowered}
 	power = ""
+
+
+# T202: the same from one of the party (party_fight.gd): plain, and fainter.
+func cast_by(n: Dictionary, id: String, hits: Array) -> void:
+	by = n
+	cast(id, hits, 0, false, false)
+	by = null
+
+
+# The Sellsword's shout: a ring of pale dust, close set, driven out along the floor to the foes it reaches (SHOUT_PACE s a tile), the light at his mouth.
+const SHOUT_PACE := 0.05
+func shout(n: Dictionary, tiles: int) -> void:
+	by = n
+	var from := caster_at()
+	flash(from + Vector2(0, -74), GOLD_CORE, 1.1, 0.25)
+	for k in 30:
+		var a := k * TAU / 30.0
+		var off := Vector2(cos(a), sin(a) * FLAT)
+		smoke_puff(from + off * TX * 0.4, Color(0.95, 0.88, 0.76, 0.95), 0.62, tiles * SHOUT_PACE + 0.2, off * (tiles * TX * 0.8), 1.0)
+	grit(from + Vector2(0, -6), 16, Color(0.85, 0.8, 0.72), Vector2(0, -1), 170.0)
+	light(from, 260.0, 1.1, GOLD, 0.35)
+	by = null
+
+
+# The Saltbinder's mend: a light flies from her hand to whoever is mended (`who`; null: the hero) in MEND_FLIES s, bursts on them, and drops of
+# brine rise round them wherever they go. The mending and its number begin as it arrives (party_fight.gd).
+const MEND_DROPS := 9
+const MEND_FLIES := 0.24
+func mend(n: Dictionary, who) -> void:
+	by = n
+	var hand := spr("glow", glow, hand_at(caster_at()), TEAL)
+	hand.scale = Vector2.ONE * 0.5
+	life(hand, 0.05, 0.12, 0.25)
+	var at := func() -> Vector2: return game.grid_to_screen(who["draw"] if who != null else game.draw_grid) + Vector2(0, 2)
+	var mote := spr("glow", glow, hand.position, TEAL)
+	mote.scale = Vector2.ONE * 0.45
+	var left_from := hand.position
+	mote.create_tween().tween_method(func(u: float) -> void: mote.position = left_from.lerp(at.call() + Vector2(0, -44), u) - Vector2(0, 30.0 * sin(u * PI)), 0.0, 1.0, MEND_FLIES)
+	later(MEND_FLIES, func():
+		by = n
+		mote.queue_free()
+		var burst := spr("glow", glow, at.call() + Vector2(0, -44), TEAL)      # it goes with them, and is soon gone
+		burst.scale = Vector2.ONE * 0.8
+		life(burst, 0.03, 0.06, 0.2)
+		burst.create_tween().tween_method(func(_u: float) -> void: burst.position = at.call() + Vector2(0, -44), 0.0, 1.0, 0.28)
+		light(at.call(), 170.0, 0.9, TEAL, 0.3)
+		by = null)
+	var round_him := Node2D.new()
+	round_him.position = at.call()
+	front.add_child(round_him)
+	var goes := func(_u: float) -> void: round_him.position = at.call()
+	round_him.create_tween().tween_method(goes, 0.0, 1.0, MEND_FLIES + 0.18 * MEND_DROPS + 1.6)
+	for k in MEND_DROPS:
+		later(MEND_FLIES + 0.18 * k, func():
+			if is_instance_valid(round_him):
+				brine_drop(round_him, Color(0.8, 0.94, 1.0)))
+	later(MEND_FLIES + 0.18 * MEND_DROPS + 1.7, round_him.queue_free)
+	by = null
 
 
 # Sunder (T126): a two-handed blow straight down (fx_sunder: the blade's arc smeared, in the plane of the swing seen
@@ -975,7 +1073,7 @@ func creep(m: Dictionary, to: Array) -> void:
 # Cleave: a half-moon sweep in front, a half ring of Fury runes splashing on the floor; Reaper:
 # the full turn, the ring closed, lightning gathering round him, then the thunder strike.
 func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) -> void:
-	var reap: bool = game.talents.reaper()
+	var reap: bool = learned().reaper()
 	var fv := facing_vec()
 	if not hits.is_empty() and hits[0]["m"] is Dictionary:
 		fv = world(hits[0]["m"]) - from
@@ -1027,7 +1125,7 @@ func cleave(from: Vector2, hits: Array, lit: int, emp: bool, second := false) ->
 				sparks(p, arc_col, 10)
 			grit(p + Vector2(0, 12), 8)
 			smoke_puff(p + Vector2(0, 50), DUST, 0.45, 0.5))
-		if game.talents.deep_cut():
+		if learned().deep_cut():
 			var dir := (world(m) - from).normalized()
 			later(BLADE_T, func(): bleed(world(m), dir))
 	if reap:
@@ -1140,7 +1238,7 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 	for k in 5:
 		angs.append(-PI / 2.0 + k * TAU / 5.0)
 		lv.append(1.0 if k < lit else 0.0)
-	if lit > 0 or emp or game.talents.rank("kindling" if fire else "sharp_salt") > 0:   # EFFECTS.md 4: no ring at rank 1
+	if lit > 0 or emp or learned().rank("kindling" if fire else "sharp_salt") > 0:   # EFFECTS.md 4: no ring at rank 1
 		rune_ring(from, set_, 92.0, angs, lv, col, core, true, 0.5, 0.5, emp)
 	var tgt := world(hits[0]["m"])
 	var foe: Dictionary = hits[0]["m"]
@@ -1186,7 +1284,7 @@ func spell_bolt(from: Vector2, hits: Array, lit: int, emp: bool, id: String) -> 
 				leap(struck + CHEST, hp, fire, col, core)
 			else:
 				impact(hp, fire, col, core, i == 0)   # Wildfire's splash: smaller
-		if fire and game.talents.wildfire():
+		if fire and learned().wildfire():
 			wildfire(struck)
 		if emp:
 			rune_ring(struck, set_, 60.0, angs, [1.0, 1.0, 1.0, 1.0, 1.0], col, core, true, 0.35, -0.6, false)))
@@ -1309,7 +1407,7 @@ func impact(p: Vector2, fire: bool, col: Color, core: Color, main_hit: bool) -> 
 	else:   # fx_shards: 8 frames of salt crystals flung out and falling, sun-lit: physical, among the actors (T119)
 		var holder := Node2D.new()
 		holder.position = p + Vector2(0, 44)   # at the foe's feet, so it sorts in front of him
-		game.actors.add_child(holder)
+		front.add_child(holder)
 		var sh := spr("shards", holder, Vector2(0, -44), Color.WHITE, false)
 		sh.hframes = 8
 		sh.scale = Vector2.ONE * 1.1 * s
@@ -1381,7 +1479,7 @@ func wildfire(tgt: Vector2) -> void:
 # its crest; a torch of fire rises under each foe it reaches. The wave is one rendered strip (fx_fire_band, T118): a
 # band of flames over a curtain at the crest, a few tall tongues, embers to a scorched middle, dying in clumps.
 func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
-	var R := float(game.talents.flash_range())
+	var R := float(learned().flash_range())
 	var was := hits.map(func(h): return world(h["m"]))   # where the foes stood (Backdraft throws them back)
 	var top := 300.0 if emp else (235.0 if R >= 3.0 else 165.0)
 	var w := 130.0 if emp else (112.0 if R >= 3.0 else 92.0)
@@ -1389,6 +1487,7 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE)
 	pil.centered = false
 	pil.hframes = 4
+	pil.self_modulate.a = 1.0 if by == null else FAINT      # (T202: the brightest thing they do, dimmed again)
 	pil.scale = Vector2(w / 64.0, 0.0)
 	pil.create_tween().tween_property(pil, "frame", 3, 0.64)
 	var tw := pil.create_tween()
@@ -1427,10 +1526,10 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 		for h: Dictionary in hits:
 			var p := world(h["m"])
 			later(wave_time(from, p), func(): torch(glow, p + Vector2(0, 6), 104.0, 0.6); light(p, 140.0, 0.9, EMBER, 0.6))
-		if game.talents.backdraft():
+		if learned().backdraft():
 			for p: Vector2 in was:   # thrown as the wave reaches it (main.gd throw_back)
 				later(wave_time(from, p), func(): backdraft(from, p))
-		if game.talents.burning_ground():
+		if learned().burning_ground():
 			burning_ground(from, int(R)))
 
 

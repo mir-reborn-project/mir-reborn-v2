@@ -193,7 +193,7 @@ func monster_set(m: Dictionary) -> String:
 	return mt.get("elite_set", mt.get("set", "fox")) if m["elite"] else mt.get("set", "fox")
 
 
-func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3), pop := false) -> int:
+func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.3), pop := false, small := false) -> int:
 	if not m["alive"]:
 		return 0
 	if float(m.get("mark_t", 0.0)) > 0.0 and not m.get("raw", false):   # Bitter Mark (T122): more from every source
@@ -207,7 +207,7 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 	m["hp"] -= dmg
 	m["engaged"] = true
 	game.add_floater(game.grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d%s" % [dmg, "!" if crit else ""],
-		Color(1.0, 0.55, 0.2) if crit else col, pop or crit)
+		Color(1.0, 0.55, 0.2) if crit else col, pop or crit, small)
 	if m["hp"] <= 0:
 		kill_monster(m)
 		if is_same(game.attack_target, m):
@@ -619,10 +619,12 @@ func update_monsters(delta: float) -> void:
 		m["atk_t"] -= delta
 		if float(m.get("taunt_t", 0.0)) > 0.0:
 			m["taunt_t"] -= delta
+		if float(m.get("called_t", 0.0)) > 0.0:
+			m["called_t"] -= delta
 		if float(m.get("slow_t", 0.0)) > 0.0:
 			m["slow_t"] -= delta
 		var pos: Vector2i = m["pos"]
-		m["aim"] = game.crew.aim_for(m)    # the Captain's taunt, or a crew member in reach (crew.gd); else the hero
+		m["aim"] = game.crew.aim_for(m)    # whoever shouted, else the nearest of the four, or a crew member in reach (crew.gd); null: the hero
 		var lost: bool = game.hero_dead and m["aim"] == null     # T204: nobody left to fight (the hero dead, the party goes on)
 		var at: Vector2i = game.player if m["aim"] == null else m["aim"]["pos"]
 		var d: Vector2i = at - pos
@@ -706,7 +708,7 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 			resolve_cast(m, c)
 		return true
 	m["cast_cd"] -= delta
-	if m["cast_cd"] <= 0.0 and not m["biting"] and not game.hero_dead:    # a slam hurts only him (T202), so over his body it bites
+	if m["cast_cd"] <= 0.0 and not m["biting"]:
 		start_cast(m)
 		return true
 	return false
@@ -715,7 +717,9 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 func start_cast(m: Dictionary) -> void:
 	game.sound.play("boss_cast", m["pos"])
 	var kind: String = m["next_cast"]
-	var centre: Vector2i = m["pos"] if kind == "slam" else game.player
+	var on = game.party.fight.one_of_four() if kind == "firefall" else m.get("aim")      # T202: the embers fall on one of the four
+	var at: Vector2i = game.player if on == null else on["pos"]
+	var centre: Vector2i = m["pos"] if kind == "slam" else at
 	var radius := 2 if kind == "slam" else 1
 	var tiles: Array[Vector2i] = []
 	for dy in range(-radius, radius + 1):
@@ -732,9 +736,10 @@ func start_cast(m: Dictionary) -> void:
 	m["bite"]["home"] = 16.0 / game.ATTACK_FPS   # slow to rise from it
 	m["next_cast"] = "firefall" if kind == "slam" else "slam"
 	m["cast_cd"] = BOSS_CAST_GAP_ENRAGED if m["enraged"] else BOSS_CAST_GAP
-	var d: Vector2i = game.player - m["pos"]
+	var d: Vector2i = at - m["pos"]
 	if d != Vector2i.ZERO:
 		m["face"] = game.dir_name(Vector2i(signi(d.x), signi(d.y)))
+	game.party.fight.on_cast(m)
 	game.show_banner("%s rears up — get clear!" % str(MonsterTypes.TYPES[m["type"]]["name"]).get_slice(",", 0) if kind == "slam" else "Embers rain down — move!", true)
 
 
@@ -742,8 +747,12 @@ func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 	m["cast"] = null
 	var tiles: Array[Vector2i] = c["tiles"]
 	game.flashes.append({"tiles": tiles, "age": 0.0})
+	var dmg := BOSS_SLAM_DMG if c["kind"] == "slam" else BOSS_FIREFALL_DMG
 	if game.player in tiles:
-		game.damage_hero(BOSS_SLAM_DMG if c["kind"] == "slam" else BOSS_FIREFALL_DMG, Color(1.0, 0.55, 0.1), m["draw"])
+		game.damage_hero(dmg, Color(1.0, 0.55, 0.1), m["draw"])
+	for w: Dictionary in game.run_back.standing():      # T202: and whoever of the party stands there
+		if w["npc"]["pos"] in tiles:
+			game.crew.hurt(w["npc"], dmg, m["draw"], true)
 
 
 func summon_cubs(boss: Dictionary) -> void:

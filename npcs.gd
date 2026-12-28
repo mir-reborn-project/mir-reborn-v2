@@ -119,6 +119,9 @@ func update_npcs(delta: float) -> void:
 			elif a == "Attack":
 				fps = game.ATTACK_FPS * float(game.arms_of(n).get("swing", 1.0))
 				loop = false
+			elif a == "Cast":      # T202
+				fps = game.CAST_FPS
+				loop = false
 			elif a == "Run":
 				fps = game.RUN_FPS if n["kind"] == "turned" else game.hero_run_fps * float(n["speed"]) * game.STEP_TIME if n["kind"] == "mate" else THRALL_RUN_FPS
 			elif a == "Leap":      # T156: T155's 8 frames over the leap's time, once
@@ -279,7 +282,7 @@ func crew_blow(n: Dictionary, prog: float) -> void:
 			if tv["spr"] != null:       # (not gone with its sector)
 				game.feedback.flash(tv["spr"], Color(1.5, 1.5, 1.5), game.mobs.monster_tint(tv))
 				game.mobs.give_way(tv, n["draw"], 0.5, false)
-				game.mobs.hurt_monster(tv, game.party.blow(n), false, game.party.NUMBERS)
+				game.mobs.hurt_monster(tv, game.party.blow(n), false, game.party.NUMBERS, false, true)
 		elif tv != null and tv["alive"]:
 			var r := game.hero_roll(game.talents.thrall_mult() * float(n.get("mult", 1.0)) * float(game.arms_of(n).get("dmg", 1.0)))
 			game.feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), game.mobs.monster_tint(tv))
@@ -451,14 +454,19 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 	n["shot_t"] -= delta
 	if n.has("leap_t"):
 		return "Leap"
+	var mate: bool = n["kind"] == "mate"     # T201: one of the party
+	if n["busy"] and mate and game.party.fight.breaks_off(n):     # T202: off a boss's marked tiles
+		n["busy"] = false
 	if n["busy"]:
-		return "Attack"
+		return n.get("clip", "Attack")
 	if n.get("stays", false):     # T204: one who waits by the first stair for the hero to come (run_back.gd)
 		return "Idle"
 	var arrived := (n["draw"] as Vector2).distance_to(Vector2(pos)) < 0.05
-	var mate: bool = n["kind"] == "mate"     # T201: one of the party
 	var foe = game.party.foe_for(n) if mate and arrived else null
-	if arrived and n["shot_t"] <= 0.0:
+	var does: String = game.party.fight.act(n, foe) if mate and arrived else ""     # T202: an ability, or a better place to stand
+	if does == "Cast" or does == "Attack":
+		return does
+	if arrived and n["shot_t"] <= 0.0 and does == "":
 		var best = null
 		var bd := 2
 		if mate:
@@ -471,6 +479,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 					best = m
 		if best != null:
 			n["busy"] = true
+			n["clip"] = "Attack"
 			n["victim"] = best
 			n["hit_done"] = false
 			n["anim_t"] = 0.0
@@ -486,12 +495,12 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 	var cap = game.crew.captain() if n["kind"] == "turned" else null
 	var leash := int(game.talents.Data.find("press_gang")["leash"])
 	if arrived:
-		if path.is_empty() and not (mate and float(n.get("wait_t", 0.0)) > 0.0):     # (the party waits a moment by its stair)
+		if path.is_empty() and does == "" and not (mate and float(n.get("wait_t", 0.0)) > 0.0):     # (the party waits a moment by its stair)
 			var anchor := game.player      # the Captain keeps by the hero; his sailors go for the foes near him
 			var keep := 2
 			if foe != null:
 				anchor = foe["pos"]
-				keep = 1
+				keep = game.party.fight.keep(n, foe)
 			if cap != null:           # T130: the turned go for foes within their leash of him
 				anchor = cap["pos"]
 				if game.cheb(pos - anchor) <= leash:
@@ -530,7 +539,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 			var next: Vector2i = path[0]
 			# T130: a turned one never steps past its leash, and walks at half the monster's pace
 			var strays: bool = cap != null and game.cheb(next - cap["pos"]) > leash and game.cheb(next - cap["pos"]) >= game.cheb(pos - cap["pos"])
-			if game.crew.may_stand(next) and not strays:
+			if game.crew.may_stand(next) and not strays and not (mate and game.party.fight.shuns(n, next)):
 				path.remove_at(0)
 				n["face"] = game.dir_name(next - pos)
 				var pace: float = THRALL_SPEED if not mate else game.party.pace(n)

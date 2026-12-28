@@ -35,6 +35,25 @@ const APART := 2
 const CARRY := 10
 const CARRY_ODDS := 0.1
 
+# ---- What each does in a fight (T202, party_fight.gd). The abilities are the hero's own of that class at the first rank (data/skills.gd), without
+# mana, stones or kill power, and `WAIT` s apart: longer than his. The first in the list whose turn has come and that has a use is the one.
+const DOES := {
+	"garrick": ["shout", "cleave"],
+	"ysolt": ["cleave"],
+	"perrin": ["flashfire", "firebolt"],
+	"morwen": ["mend", "salt_charm"],
+}
+const WAIT := {"shout": 12.0, "cleave": 9.0, "flashfire": 10.0, "firebolt": 5.0, "mend": 20.0, "salt_charm": 3.0}
+const OFF := {"ashcaller": [4, 6], "saltbinder": [4, 6]}      # tiles from their foe these keep: no nearer, no further
+const CROWD := 2                                  # foes beside the Ashcaller at which it is time for Flashfire
+const SHOUT := {"range": 4, "time": 5.0}          # tiles round the Sellsword, s the foes stay on them
+const MEND := {"under": 0.6, "range": 8}          # share of their health under which one is mended, tiles from the Saltbinder
+
+# The marked tiles of a boss's slam or embers: s after the mark at which one sees it and goes (most of the time; else `LATE`: too late).
+const SEES := Vector2(0.35, 0.8)
+const LATE := Vector2(1.25, 1.5)
+const LATE_ODDS := 0.17
+
 const TITLE := "The Gull's regulars"
 const ASK := "Going below, are you, belly rumble? Not by yourself, you're not. These three have eaten my stew all winter and owe me for every bowl. Say where."
 const ASK_CARRY := "You're in luck, belly rumble. %s is in tonight, and has been deeper than any of you. Stay close, touch nothing, and say where."

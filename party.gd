@@ -9,6 +9,7 @@ extends RefCounted
 const Data := preload("res://data/party.gd")
 const Classes := preload("res://data/classes.gd")
 const Items := preload("res://data/items.gd")
+const Fight := preload("res://party_fight.gd")
 # Kept loaded, every facing, as the hero's own are (load_turns). Attack, Hit and Death are two thirds of the 40 MB the three would
 # hold with all five: those load as a foe's do, a facing at a time, and go BRIEF s after they were last shown (a foe's after 30): in a
 # long fight three men strike every way in turn.
@@ -33,6 +34,7 @@ const UNSEEN := 2.4         # and there he makes up the way faster still
 const NUMBERS := Color(0.62, 0.6, 0.54)    # their damage: fainter than his
 
 var game
+var fight                   # what they do in a fight (T202, party_fight.gd)
 var here: Array = []        # who came: {"id", "name", "class", "hp", "hp_max", "npc": the NPC or null, "to": the dungeon, "back": "" or where on the run back (run_back.gd)}
 var fallen: Array = []      # their bodies: {"spr", "set", "weapon", "face", "t"}
 var due: Array = []         # sheets still to load: [set, clip, facing]
@@ -45,6 +47,7 @@ var hello_t := 0.0          # s until one of them greets him
 
 func _init(g) -> void:
 	game = g
+	fight = Fight.new(g)
 
 
 # "warrens" on any of its floors, "hollow" on any of the Deep's, else "".
@@ -102,6 +105,7 @@ func boss_down() -> void:
 	if sent_to() != "" and dungeon_of(game.map_id) == sent_to():
 		game.inv.party["done"] = true
 		game.inv.save()
+		fight.won()
 
 
 # ---------------------------------------------------------------- coming and going (main.load_map)
@@ -110,6 +114,7 @@ func boss_down() -> void:
 func leave() -> void:
 	from = game.map_id
 	game.run_back.note_floor()      # T204
+	fight.clear()
 	for m: Dictionary in here:
 		if m["npc"] != null:
 			m["hp"] = m["npc"]["hp"]
@@ -142,6 +147,7 @@ func arrive() -> void:
 		for id: String in who():
 			var row: Dictionary = Data.MATES[id]
 			here.append({"id": id, "name": row["name"], "class": row["class"], "hp": 0, "hp_max": 0, "npc": null, "to": d, "back": "", "t": 0.0, "said": 0})
+			fight.teach(here[here.size() - 1])
 			game.run_back.rejoin(here[here.size() - 1])
 		game.run_back.away.clear()
 		hello_t = 0.7
@@ -256,6 +262,7 @@ func tick(delta: float) -> void:
 	if here.is_empty():
 		return
 	_load_some()
+	fight.tick(delta)
 	sweep_t -= delta
 	if sweep_t <= 0.0:
 		sweep_t = 1.0
@@ -306,7 +313,7 @@ func _let_go() -> void:
 		for set_id: String in [m["set"], m["weapon_set"]]:
 			if set_id == game.hero_body_set or set_id == game.hero_weapon_set:
 				continue
-			for clip: String in ["Attack", "Hit", "Death"]:
+			for clip: String in ["Attack", "Cast", "Hit", "Death"]:
 				for k in 8:
 					var key := "%s_%s_%03d" % [set_id, clip, k * 45]
 					if game.tex_cache.has(key) and game.sheet_clock - float(game.sheet_used.get(key, 0.0)) > BRIEF:
@@ -314,20 +321,22 @@ func _let_go() -> void:
 						game.sheet_used.erase(key)
 
 
-# He nears a foe: his blow from there, before he strikes it.
+# He nears a foe: his blow from there, or his spell, before he strikes it.
 func _warm(n: Dictionary, foe: Dictionary) -> void:
 	var d: Vector2i = foe["pos"] - n["pos"]
-	if d == Vector2i.ZERO or game.cheb(d) > WARM:
+	var far: bool = fight.far_off(n)
+	if d == Vector2i.ZERO or game.cheb(d) > (WARM if not far else SEEN):
 		return
 	for set_id: String in [n["set"], n["weapon"]]:
-		var s := [set_id, "Attack", game.dir_name(Vector2i(signi(d.x), signi(d.y)))]
+		var s := [set_id, "Cast" if far else "Attack", game.dir_name(Vector2i(signi(d.x), signi(d.y)))]
 		if not game.tex_cache.has("%s_%s_%s" % s) and not due.has(s):
 			due.push_front(s)
 
 
-func _say(m: Dictionary, line: String) -> void:
+func _say(m: Dictionary, line: String, over_him := true) -> void:      # not over him: in the chat alone
 	if game.chat_ui != null and m["npc"] != null:
-		game.chat_ui.say(m["name"], line, game.NPC_TYPES["mate"]["col"], m["npc"]["spr"])
+		fight.quiet_t = fight.Chatter.PARTY_QUIET
+		game.chat_ui.say(m["name"], line, game.NPC_TYPES["mate"]["col"], m["npc"]["spr"] if over_him else null)
 
 
 # ---------------------------------------------------------------- the fight
@@ -361,6 +370,12 @@ func _pick(n: Dictionary) -> Variant:
 	if n["runs"]:      # shut in by them on his way: through them
 		return _awake(n, 1) if float(n.get("think_t", 0.0)) > 0.0 else null
 	var his = game.attack_target
+	if fight.far_off(n):      # T202: whoever has come up to him first; and one in his reach before he walks to the hero's
+		var on_him = _awake(n, 1)
+		if on_him == null and his != null and game.cheb(his["pos"] - n["pos"]) > int(Data.OFF[of(n)["class"]][1]):
+			on_him = _awake(n, int(Data.OFF[of(n)["class"]][1]))
+		if on_him != null:
+			return on_him
 	if his != null and float(n.get("think_t", 0.0)) <= 0.0 and fair(his) and (his["engaged"] or game.cheb(his["pos"] - game.player) <= 1):
 		return his
 	return _awake(n, 1 << 30)
@@ -382,7 +397,7 @@ func _awake(n: Dictionary, most: int) -> Variant:
 # Tiles a second: the hero's pace, a little more when they have fallen behind.
 func pace(n: Dictionary) -> float:
 	var off: int = game.cheb(n["pos"] - game.player)
-	return (UNSEEN if off > SEEN else RUNS if n.get("runs", false) else HURRY if off > KEEP + 1 else 1.0) / game.STEP_TIME
+	return (UNSEEN if off > SEEN else RUNS if n.get("runs", false) else HURRY if off > KEEP + 1 or n.get("flees", false) else 1.0) / game.STEP_TIME
 
 
 # The next few steps toward `to` (the hero's tile or a foe's), stopping `keep` tiles short: only a few, for the fight moves. (To the
@@ -435,7 +450,7 @@ func blow(n: Dictionary) -> int:
 func fall(n: Dictionary) -> void:
 	var m = of(n)
 	if m != null:
-		_say(m, Data.FALLS[randi() % Data.FALLS.size()])
+		fight.speak(m, Data.FALLS[randi() % Data.FALLS.size()])
 		m["hp"] = 0
 		m["npc"] = null
 		game.run_back.died(m)

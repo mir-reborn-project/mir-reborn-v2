@@ -136,7 +136,7 @@ class Swing:
         rig.rotation_euler = turn
         self.blade = [(o, o.matrix_basis.copy()) for o in blade or []]
         self.turned, self.rolls = 0.0, []
-        self.glint = None
+        self.glint, self.shine = None, 1.0      # `shine`: how many times GLINT, for a weapon of dark iron or of glass (render_chars.WEAPONS)
         if blade:
             self.glint = bpy.data.objects.new("glint", bpy.data.lights.new("glint", "SUN"))
             self.glint.data.angle = math.radians(12)
@@ -311,7 +311,7 @@ class Swing:
         for o, _ in self.blade:
             o.matrix_world = r @ o.matrix_world
         n = Matrix.Rotation(self.turned, 3, way) @ flat
-        self.glint.data.energy = GLINT.get(i, 0.0)
+        self.glint.data.energy = GLINT.get(i, 0.0) * self.shine
         self.glint.rotation_quaternion = (n * 2 * n.dot(eye) - eye).to_track_quat("Z", "Y")     # from where the flat mirrors it to us
         bpy.context.view_layer.update()
 
@@ -325,7 +325,9 @@ def _stage(weapon, g):
     rig, _, src = R.setup_ue(spec)
     before = set(bpy.data.objects)
     R.gear_weapon(rig, weapon)
-    return R, rig, Swing(rig, src, [o for o in bpy.data.objects if o not in before]), R.facing_offset(rig, "ball_l")
+    sw = Swing(rig, src, [o for o in bpy.data.objects if o not in before])
+    sw.shine = R.WEAPONS[weapon].get("shine", 1.0)
+    return R, rig, sw, R.facing_offset(rig, "ball_l")
 
 
 def measure(weapon):

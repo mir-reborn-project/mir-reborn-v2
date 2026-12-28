@@ -1242,11 +1242,13 @@ def gear_armour(rig, kind):
 WEAPONS = {
     # `length` m from the fist (swing.py, recoil.py). T113: the bronze a cast leaf blade, dull and patinated, built here (blade_mesh)
     "bronze": dict(length=0.72, width=0.04, guard=(0.55, 0.37, 0.16), grip=(0.10, 0.07, 0.05)),
+    # `shine`: how many times swing.py's flash off the flat (GLINT, set by polished steel): dark iron and bronze need more of it to be seen
+    # as they land (the Swordmaster), glass less.
     # T198: swept meshes, the edge to the foe (tools/hero_weapons.py); then each class's own and the rare find (tools/class_weapons.py)
-    "rusty": dict(make="rusty", length=0.55), "sabre": dict(make="sabre", length=0.95), "fang": dict(make="fang", length=0.85),
-    "hatchet": dict(make="hatchet", length=0.46), "cutlass": dict(make="cutlass", length=0.7), "bell": dict(make="bell", length=0.57),
-    "charred_rod": dict(make="charred_rod", length=0.48), "marsh_hook": dict(make="marsh_hook", length=0.45), "barrow": dict(make="barrow", length=0.74),
-    "candle": dict(make="candle", length=0.45), "tidebone": dict(make="tidebone", length=0.48), "keeper": dict(make="keeper", length=0.61),
+    "rusty": dict(make="rusty", length=0.55, shine=8), "sabre": dict(make="sabre", length=0.95, shine=1.6), "fang": dict(make="fang", length=0.85),
+    "hatchet": dict(make="hatchet", length=0.46, shine=10), "cutlass": dict(make="cutlass", length=0.7, shine=8), "bell": dict(make="bell", length=0.57, shine=16),
+    "charred_rod": dict(make="charred_rod", length=0.48, shine=10), "marsh_hook": dict(make="marsh_hook", length=0.45, shine=2), "barrow": dict(make="barrow", length=0.74, shine=8),
+    "candle": dict(make="candle", length=0.45, shine=3), "tidebone": dict(make="tidebone", length=0.48, shine=4), "keeper": dict(make="keeper", length=0.61, shine=0.3),
 }
 
 
@@ -1637,6 +1639,8 @@ def render_char(name, spec, tmp):
         if own:
             frame_size(frame, feet)
         cut = swing.Swing(rig, src, blade) if action == "swing" else None
+        if cut and spec.get("weapon"):
+            cut.shine = float(os.environ.get("SHINE") or WEAPONS[spec["weapon"]].get("shine", 1.0))
         if action == "flinch":      # a struck foe's (tools/flinch.py)
             cut = flinch.human(rig, src, flinch.DROWNED)        # drawn anew for each facing, below
         if action == "recoil":      # the hero's (tools/recoil.py)

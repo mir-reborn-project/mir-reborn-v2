@@ -38,12 +38,13 @@ bronze edges.
 ## Loot and looks (owner, 2026-12-27): the order is agreed, the loot is not
 
 The owner on T198's panel: "Lets get them ordered in a sheet and focus on coverage for a bit. Look into other mmos and how they structure look progression. I like the legend of mir loot system with a little poe
-twist." The sheet is `tools/mockups/gear_ladder.jpg` (`tools/gear_ladder.py`): every weapon in the order it is found, and the empty places. No full render until the owner says so.
+twist." The sheet is `tools/mockups/gear_ladder.jpg` (`tools/gear_ladder.py`): every weapon in the order it is found. Since 2026-12-28 each class's own and the rare find are drawn on it too, after the owner's photographs
+(`tools/mockups/t198_target2.jpg`). No full render until the owner says so.
 
 **What our own data says**
 - Nothing better drops after Old Ember in any slot. Levels 7 to 15 are 94% of all the experience in the game (`XP_TABLE`), and the Hollow Deep's chests and elites give the Warrens' gear again.
 - Odric sells the Den Mother's Fang from level 7 for 400 gold, so the first boss's prize can be bought. He also sells the sabre (level 3, 60 gold) before the hatchet would come (level 5): the sheet has them 3 and 5.
-- Two of the three classes have no weapon of their own: an Ashcaller casts with a sword. A weapon's damage counts in spells too (`hero_roll`).
+- Two of the three classes have no weapon of their own in the game (theirs are drawn, T198): an Ashcaller casts with a sword. A weapon's damage counts in spells too (`hero_roll`).
 - Damage alone fades as a reward, since each level adds 1. Average hit: the rusty blade is +25% on bare hands at level 1; the cutlass +4% on the fang at level 9; the bell +14% on the fang at level 12.
 
 **What other games do** (from search results; the pages are closed to this session, and most Mir sources are private servers' forums and wikis)

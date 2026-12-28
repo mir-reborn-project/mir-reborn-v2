@@ -1,18 +1,21 @@
 """The gear ladder (T198, owner 2026-12-27: "get them ordered in a sheet and focus on coverage"): every weapon in the order it is
 found, what each level has to offer in each slot, and the places with nothing in them. GEAR.md, "Loot and looks", is its text.
 
-  python3 tools/gear_ladder.py <raw dir> <out.jpg>        the raw dir is weapon_panel.py's: render rusty bronze hatchet sabre2 fang2 cutlass bell first
+  python3 tools/gear_ladder.py <raw dir> <out.jpg>        the raw dir is weapon_panel.py's: render rusty bronze hatchet sabre2 fang2 cutlass bell
+                                                          charred_rod marsh_hook barrow candle tidebone keeper first
 """
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont, ImageStat
 
+from weapon_panel import OWN as PANEL
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 W, PAD, PPM = 1400, 20, 1000
 INK, DIM, PAPER, BACK = (245, 235, 205), (190, 182, 160), (104, 104, 107), (22, 22, 24)
-MADE, DRAWN, NONE = (120, 160, 110), (214, 168, 84), (196, 92, 74)
+MADE, DRAWN = (120, 160, 110), (214, 168, 84)
 WORD = {"made": ("In the game", MADE), "turn": ("In the game, turned round here", DRAWN), "drawn": ("Drawn, waits for your yes", DRAWN)}
 
 # raw picture, name, level, where, damage, state: in the order they are found
@@ -28,11 +31,11 @@ LADDER = [
 SLOTS = [("Weapons", [(1, "rusty", 1), (2, "bronze", 1), (3, "hatchet", 0), (5, "sabre2", 1), (6, "fang2", 1), (9, "cutlass", 0), (12, "bell", 0)]),
          ("Armour", [(1, "padded_tunic", 1), (5, "studded_leather", 1), (6, "emberhide_vest", 1)]),
          ("Rings", [(1, "copper_band", 1), (4, "mending_ring", 1), (6, "cinder_ring", 1)])]
-# each class's own: (where, [per class: a picture of LADDER, or (what it is, two lines)])
+# each class's own: (where, [per class: a picture])
 CLASSES = ["Sellsword", "Ashcaller", "Saltbinder"]
-OWN = [("The Warrens, level 5", ["sabre2", ("Charred Rod", "burnt wood in iron", "bands, a dead coal"), ("Marsh Hook", "a bone hook hung", "with salt charms")]),
-       ("The Hollow Deep, level 10", [("Barrow Blade", "a buried king's", "broad black sword"), ("Crypt Candle", "a bronze sceptre", "thick with old wax"),
-                                      ("Tidebone Sceptre", "whale rib, shell", "and one dull pearl")])]
+OWN = [("The Warrens, level 5", ["sabre2", "charred_rod", "marsh_hook"]),
+       ("The Hollow Deep, level 10", ["barrow", "candle", "tidebone"])]
+NAMES = dict([(r[0], r[1]) for r in LADDER] + [(r[0], r[1]) for r in PANEL])
 
 
 def font(n, bold=True):
@@ -125,7 +128,7 @@ def main(raw, out):
         y += h + 18
     y += 26
 
-    d.text((PAD, y), "Each class's own: five to draw", font=f1, fill=INK)
+    d.text((PAD, y), "Each class's own: drawn, for your yes", font=f1, fill=INK)
     y += 76
     w = (W - PAD * 2 - 24) // 3
     for i, c in enumerate(CLASSES):
@@ -136,22 +139,17 @@ def main(raw, out):
         y += 46
         for i, it in enumerate(row):
             x = PAD + i * (w + 12)
-            if isinstance(it, str):
-                d.rectangle((x, y, x + w, y + 210), fill=PAPER)
-                put(side(it, w, 210, 420), x, y, w, 180)
-                t = [r[1] for r in LADDER if r[0] == it][0]
-                d.text((x + w / 2 - d.textlength(t, font=f4) / 2, y + 170), t, font=f4, fill=INK)
-                continue
-            dashed(d, (x, y, x + w, y + 210), NONE)
-            for j, (t, f, col) in enumerate(((it[0], f2, INK), (it[1], f3, DIM), (it[2], f3, DIM))):
-                d.text((x + w / 2 - d.textlength(t, font=f) / 2, y + 38 + j * 46 + (10 if j else 0)), t, font=f, fill=col)
+            d.rectangle((x, y, x + w, y + 210), fill=PAPER)
+            put(side(it, w, 180, 480), x, y, w, 175)
+            d.text((x + w / 2 - d.textlength(NAMES[it], font=f4) / 2, y + 170), NAMES[it], font=f4, fill=INK)
         y += 210 + 24
     d.text((PAD, y), "Levels 13 to 15", font=f3, fill=DIM)
     y += 46
-    dashed(d, (PAD, y, W - PAD, y + 150), NONE)
-    for j, (t, f, col) in enumerate((("One very rare find", f2, INK), ("so scarce that most players only hear of it", f3, DIM))):
-        d.text((W / 2 - d.textlength(t, font=f) / 2, y + 28 + j * 54), t, font=f, fill=col)
-    y += 150 + PAD
+    d.rectangle((PAD, y, PAD + 560, y + 230), fill=PAPER)
+    put(side("keeper", 560, 230, 620), PAD, y, 560, 230)
+    for j, (t, f, col) in enumerate(((NAMES["keeper"], f2, INK), ("One very rare find, any class.", f3, DIM), ("Most players only hear of it.", f3, DIM))):
+        d.text((PAD + 590, y + 34 + j * 54), t, font=f, fill=col)
+    y += 230 + PAD
     im.crop((0, 0, W, y)).save(out, quality=90)
 
 

@@ -453,6 +453,9 @@ MAKE = {"sabre": sabre, "fang": fang, "hatchet": hatchet, "cutlass": cutlass, "b
 
 def place(R, kind, grip, z, y):
     """The weapon's objects, its fist at `grip`, `z` the way it points, `y` the way its edge faces."""
+    if kind not in MAKE:
+        import class_weapons        # each class's own, and the rare find
+        MAKE.update(class_weapons.MAKE)
     objs = MAKE[kind](R)
     m = Matrix((y.cross(z), y, z)).transposed().to_4x4()
     m.translation = grip

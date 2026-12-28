@@ -306,13 +306,34 @@ def fetch_ual():
         zf.extractall(os.path.join(CACHE, "ual"))
 
 
+def from_release(name, dest, repo="mir-reborn-project/mir-reborn-v2"):
+    """A file the owner attached to one of the repository's releases (a draft's too, so through `gh`); GitHub turns the spaces and brackets
+    of its name into dots."""
+    import json
+    import re
+    import subprocess
+    dots = lambda n: re.sub(r"[^A-Za-z0-9]+", ".", n)
+    rows = json.loads(subprocess.run(["gh", "api", "repos/%s/releases?per_page=100" % repo], check=True, capture_output=True, timeout=60).stdout)
+    ids = [a["id"] for r in rows for a in r["assets"] if dots(a["name"]) == dots(name)]
+    if not ids:
+        raise RuntimeError("no release of %s holds %s" % (repo, name))
+    with open(dest + ".part", "wb") as f:
+        subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream", "repos/%s/releases/assets/%d" % (repo, ids[0])], check=True, stdout=f, timeout=600)
+    os.replace(dest + ".part", dest)
+
+
 def fetch_quaternius():
     """T114: downloads and unpacks the two itch.io packs the first time (tools/itch.py)."""
     from itch import download
     for d, (page, name) in Q_PACKS.items():
         if os.path.isdir(os.path.join(CACHE, d, name)):
             continue
-        z = download(page, name + ".zip", os.path.join(CACHE, d + ".zip"))
+        z = os.path.join(CACHE, d + ".zip")
+        try:
+            download(page, name + ".zip", z)
+        except Exception as e:      # since 2026-12-28 itch.io asks every visitor to prove a browser: the owner's copies on this repository
+            print("itch.io: %s; the repository's own copy instead" % e, flush=True)
+            from_release(name + ".zip", z)
         with zipfile.ZipFile(z) as zf:
             zf.extractall(os.path.join(CACHE, d))
         os.remove(z)
@@ -1249,6 +1270,9 @@ WEAPONS = {
     # T198 (draft, until the owner's yes): the two turned, and three new ones; `length` from the fist (swing.py, recoil.py)
     "sabre2": dict(make="sabre", length=0.95), "fang2": dict(make="fang", length=0.85),
     "hatchet": dict(make="hatchet", length=0.46), "cutlass": dict(make="cutlass", length=0.7), "bell": dict(make="bell", length=0.57),
+    # T198's second panel (draft): each class's own and the one rare find, after the owner's photographs (tools/class_weapons.py)
+    "charred_rod": dict(make="charred_rod", length=0.48), "marsh_hook": dict(make="marsh_hook", length=0.45), "barrow": dict(make="barrow", length=0.74),
+    "candle": dict(make="candle", length=0.45), "tidebone": dict(make="tidebone", length=0.48), "keeper": dict(make="keeper", length=0.61),
 }
 
 

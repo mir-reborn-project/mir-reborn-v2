@@ -282,7 +282,7 @@ for _c in HERO_CLASSES:
 
 # T77: weapon overlays on the new bodies: the weapon alone, the bare Sellsword of that gender a holdout.
 for _g in "mf":
-    for _w in ("rusty", "bronze", "sabre", "fang"):
+    for _w in ("rusty", "bronze", "sabre", "fang", "hatchet", "cutlass", "bell", "charred_rod", "marsh_hook", "barrow", "candle", "tidebone", "keeper"):
         CHARS["hero_w_%s_%s" % (_g, _w)] = dict(hero_spec("sellsword", _g, "bare"), holdout=True, weapon=_w)
         CHARS["hero_w_%s_%s" % (_g, _w)]["ue"]["newer"] = "all"
 # T77: the start screen's figures: the class's bare look with its weapon, Idle facing 180, twice the size.
@@ -452,27 +452,6 @@ def bronze_mat():
         mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, hi
         nt.links.new(keep.outputs["Value"], mr.inputs["Value"])
         nt.links.new(mr.outputs["Result"], bsdf.inputs[socket])
-    return m
-
-
-def bone_mat():
-    """T113: the fang's bone: a photographed shell's pale, mottled surface (Poly Haven has no bone scan), greyed,
-    stained darker away from the edges."""
-    m = photo_mat("bone", "lambis_shell", 9.0, (0.5, 0.3, 0.9), 0.55, 0.0, 0.4)
-    nt = m.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    src = bsdf.inputs["Base Color"].links[0].from_socket
-    edge = nt.nodes.new("ShaderNodeAttribute")
-    edge.attribute_name = "edge"
-    inv = nt.nodes.new("ShaderNodeMapRange")
-    inv.inputs["To Min"].default_value, inv.inputs["To Max"].default_value = 0.45, 0.0
-    nt.links.new(edge.outputs["Fac"], inv.inputs["Value"])
-    mul = nt.nodes.new("ShaderNodeMix")
-    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
-    mul.inputs["B"].default_value = _lin((0.62, 0.55, 0.45))
-    nt.links.new(inv.outputs["Result"], mul.inputs["Factor"])
-    nt.links.new(src, mul.inputs["A"])
-    nt.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
     return m
 
 
@@ -1261,33 +1240,19 @@ def gear_armour(rig, kind):
 
 
 WEAPONS = {
-    # length m, half-width m, curve (total bend, rad), blade rgb/rough/metal, guard rgb, grip rgb, teeth, red glow
-    "rusty": dict(length=0.55, width=0.032, curve=0.0, blade=((0.34, 0.21, 0.13), 0.9, 0.3), guard=(0.28, 0.17, 0.11), grip=(0.12, 0.08, 0.05)),
-    # T113: the bronze a cast leaf blade, dull and patinated; the fang a curved tooth of bone, its back serrated
-    "bronze": dict(length=0.72, width=0.04, curve=0.0, profile="leaf", guard=(0.55, 0.37, 0.16), grip=(0.10, 0.07, 0.05)),
-    "sabre": dict(length=0.95, width=0.03, curve=0.55, blade=((0.72, 0.73, 0.75), 0.3, 0.9), guard=(0.50, 0.38, 0.24), grip=(0.42, 0.32, 0.20)),
-    "fang": dict(length=0.85, width=0.045, curve=0.2, profile="fang", guard=(0.12, 0.08, 0.07), grip=(0.07, 0.05, 0.05), teeth=7),
-    # T198 (draft, until the owner's yes): the two turned, and three new ones; `length` from the fist (swing.py, recoil.py)
-    "sabre2": dict(make="sabre", length=0.95), "fang2": dict(make="fang", length=0.85),
+    # `length` m from the fist (swing.py, recoil.py). T113: the bronze a cast leaf blade, dull and patinated, built here (blade_mesh)
+    "bronze": dict(length=0.72, width=0.04, guard=(0.55, 0.37, 0.16), grip=(0.10, 0.07, 0.05)),
+    # T198: swept meshes, the edge to the foe (tools/hero_weapons.py); then each class's own and the rare find (tools/class_weapons.py)
+    "rusty": dict(make="rusty", length=0.55), "sabre": dict(make="sabre", length=0.95), "fang": dict(make="fang", length=0.85),
     "hatchet": dict(make="hatchet", length=0.46), "cutlass": dict(make="cutlass", length=0.7), "bell": dict(make="bell", length=0.57),
-    # T198's second panel (draft): each class's own and the one rare find, after the owner's photographs (tools/class_weapons.py)
     "charred_rod": dict(make="charred_rod", length=0.48), "marsh_hook": dict(make="marsh_hook", length=0.45), "barrow": dict(make="barrow", length=0.74),
     "candle": dict(make="candle", length=0.45), "tidebone": dict(make="tidebone", length=0.48), "keeper": dict(make="keeper", length=0.61),
 }
 
 
-def blade_profile(w, t, teeth):
-    """T113: half-widths (cutting edge, back) at t along a blade, 0 at the hilt, 1 at the tip."""
-    W = w["width"]
-    if w["profile"] == "leaf":       # waisted above the hilt, widest two-thirds up, then the point
-        h = W * (0.72 + 0.42 * math.sin(math.pi * min(1.0, t / 0.9) * 0.75)) * min(1.0, (1.0 - t) / 0.22) ** 0.8
-        return h, h
-    front = W * 1.1 * (1 - t) ** 0.55          # the fang: one curved cutting edge, the back serrated
-    back = W * 0.55 * (1 - t) ** 0.8
-    for t0, t1, amp in teeth:                  # a tooth rises from t0 and falls sheer at t1
-        if t0 <= t < t1:
-            back += amp * (t - t0) / (t1 - t0) * (1 - 0.6 * t)
-    return front, back
+def blade_profile(w, t):
+    """T113: the bronze's half-width at t along it, 0 at the hilt, 1 at the tip: waisted above the hilt, widest two-thirds up, then the point."""
+    return w["width"] * (0.72 + 0.42 * math.sin(math.pi * min(1.0, t / 0.9) * 0.75)) * min(1.0, (1.0 - t) / 0.22) ** 0.8
 
 
 def blade_mesh(kind, w, grip, z, y, x, mat):
@@ -1295,29 +1260,20 @@ def blade_mesh(kind, w, grip, z, y, x, mat):
     worn in them; a point attribute "edge" (1 at the edges) for the material's wear."""
     import random
     rng = random.Random(kind)
-    teeth = []
-    if w["profile"] == "fang":
-        t = 0.1
-        for _ in range(w["teeth"]):
-            ln = rng.uniform(0.06, 0.1)
-            teeth.append((t, t + ln, rng.uniform(0.018, 0.034)))
-            t += ln + rng.uniform(0.0, 0.025)
     n = 64
     nicks = {rng.randrange(6, n - 8): rng.uniform(0.002, 0.005) for _ in range(5)}
     seg = w["length"] / n
     pos = grip + z * 0.07
+    across = x.cross(z).normalized()
     verts, edge = [], []
     for i in range(n + 1):
         t = i / n
-        ang = w["curve"] * t
-        d = (z * math.cos(ang) + y * math.sin(ang)).normalized()
-        across = x.cross(d).normalized()
-        f, bk = blade_profile(w, t, teeth)
-        f = max(0.0, f - nicks.get(i, 0.0))
+        bk = blade_profile(w, t)
+        f = max(0.0, bk - nicks.get(i, 0.0))
         th = 0.007 * (1 - 0.7 * t) + 0.0012
         verts += [tuple(pos + across * f), tuple(pos + x * th), tuple(pos - across * bk), tuple(pos - x * th)]
         edge += [1.0, 0.0, 1.0, 0.0]
-        pos = pos + d * seg
+        pos = pos + z * seg
     faces = [(0, 1, 2, 3)] + [(4 * i + k, 4 * i + (k + 1) % 4, 4 * (i + 1) + (k + 1) % 4, 4 * (i + 1) + k)
                               for i in range(n) for k in range(4)]
     me = bpy.data.meshes.new("blade_" + kind)
@@ -1330,8 +1286,7 @@ def blade_mesh(kind, w, grip, z, y, x, mat):
 
 
 def gear_weapon(rig, kind):
-    """A one-handed blade held in the right fist; blade length, width, bend and
-    materials per WEAPONS[kind]. Built from short segments so it can curve."""
+    """The one-handed weapon WEAPONS[kind], held in the right fist."""
     w = WEAPONS[kind]
     hb = "DEF-hand.R" if "DEF-hand.R" in rig.data.bones else Q_BONES["DEF-hand.R"]
     b = rig.data.bones[hb]
@@ -1348,21 +1303,8 @@ def gear_weapon(rig, kind):
             attach(o, rig, hb)
         return
     x = z.cross(y).normalized()                     # blade thickness
-    prof = w.get("profile")
-    if prof:
-        blade_m = bronze_mat() if prof == "leaf" else bone_mat()
-    else:
-        (rgb, rough, metal) = w["blade"]
-        blade_m = material("blade_" + kind, rgb, rough, metal, noise=0.3 if kind == "rusty" else 0.2)
-    if w.get("glow"):
-        bsdf = blade_m.node_tree.nodes["Principled BSDF"]
-        bsdf.inputs["Emission Color"].default_value = (0.25, 0.015, 0.01, 1)
-        bsdf.inputs["Emission Strength"].default_value = 0.12
-    guard_m = material("guard_" + kind, w["guard"], 0.7, 0.3, noise=0.3)
-    grip_m = material("grip_" + kind, w["grip"], 0.8, 0.0, noise=0.2)
-    if prof:      # T113: the bronze's guard and pommel cast with it; a grip wrapped in leather
-        guard_m = blade_m if prof == "leaf" else material("guard_" + kind, w["guard"], 0.75, 0.0, noise=0.3)
-        grip_m = photo_mat("grip_" + kind, "brown_leather", 30.0, (0.5, 0.6, 0.4), 0.65, 0.0, 0.4)
+    blade_m = guard_m = bronze_mat()       # T113: the guard and pommel cast with it; a grip wrapped in leather
+    grip_m = photo_mat("grip_" + kind, "brown_leather", 30.0, (0.5, 0.6, 0.4), 0.65, 0.0, 0.4)
     parts = []
 
     def place(o, centre, zdir, ydir):
@@ -1375,27 +1317,9 @@ def gear_weapon(rig, kind):
         o.location = centre
         parts.append(o)
 
-    n = 0 if prof else 6
-    seg = w["length"] / 6
-    pos = grip + z * 0.07
-    if prof:
-        parts.append(blade_mesh(kind, w, grip, z, y, x, blade_m))
-    for i in range(n):
-        a = w["curve"] * (i + 0.5) / n                    # bend towards the width axis
-        d = (z * math.cos(a) + y * math.sin(a)).normalized()
-        taper = 1.0 - 0.55 * (i / n) ** 2                 # narrower towards the tip
-        sg = add_mesh("blade%d" % i, lambda: bpy.ops.mesh.primitive_cube_add(size=1, location=pos), blade_m)
-        sg.scale = (0.012, w["width"] * 2 * taper, seg * 1.08)
-        place(sg, pos + d * seg / 2, d, y)
-        pos = pos + d * seg
-    if w.get("teeth"):
-        for i in range(w["teeth"]):                       # jagged fang notches along the back edge
-            t = (i + 0.7) / (w["teeth"] + 0.5)
-            at = grip + z * (0.07 + w["length"] * t)
-            tooth = add_mesh("tooth%d" % i, lambda: bpy.ops.mesh.primitive_cone_add(radius1=0.022, radius2=0.0, depth=0.07, location=at), blade_m)
-            place(tooth, at - y * (w["width"] * (1 - 0.5 * t) + 0.02), -y, x)
+    parts.append(blade_mesh(kind, w, grip, z, y, x, blade_m))
     guard = add_mesh("guard", lambda: bpy.ops.mesh.primitive_cube_add(size=1, location=grip + z * 0.05), guard_m)
-    guard.scale = (0.03, 0.17 if kind != "rusty" else 0.12, 0.022)
+    guard.scale = (0.03, 0.17, 0.022)
     place(guard, grip + z * 0.05, z, y)
     hilt = add_mesh("hilt", lambda: bpy.ops.mesh.primitive_cylinder_add(radius=0.017, depth=0.15, location=grip - z * 0.02), grip_m)
     place(hilt, grip - z * 0.02, z, y)
@@ -1443,6 +1367,19 @@ def frame_size(frame, feet):
     sc.render.resolution_x = sc.render.resolution_y = frame
     sc.camera.data.ortho_scale = frame / (ZOOM[0] * CHAR_PX / (1.83 * math.cos(ELEV)))
     sc.camera.data.shift_y = (feet - frame / 2) / frame
+
+
+def weapon_window(blade):
+    """T198: a weapon's sheet holds nothing but the weapon (the body only cuts it), so only its part of the frame is rendered."""
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene
+    r = sc.render
+    bpy.context.view_layer.update()
+    seen = [world_to_camera_view(sc, sc.camera, o.matrix_world @ Vector(c)) for o in blade for c in o.bound_box]
+    room = 6.0 / r.resolution_x
+    r.use_border, r.use_crop_to_border = True, False
+    r.border_min_x, r.border_max_x = max(0.0, min(v.x for v in seen) - room), min(1.0, max(v.x for v in seen) + room)
+    r.border_min_y, r.border_max_y = max(0.0, min(v.y for v in seen) - room), min(1.0, max(v.y for v in seen) + room)
 
 
 def render_frame(rig, path):
@@ -1736,6 +1673,8 @@ def render_char(name, spec, tmp):
                     pin_root(rig)
                 if stage:
                     (drink_pose if "stage" in spec else piano_pose)(rig, stage, i, len(frames))
+                if spec.get("holdout") and not os.environ.get("WHOLE"):
+                    weapon_window(blade)
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
                 strip.paste(shrink(Image.open(p), sup), (i * frame, 0))
@@ -3503,7 +3442,8 @@ GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and 
           "t149": list(dict.fromkeys(TWO_X)), "t150a": TWO_X_SELLSWORD,
           "t131": [n for n in ANIMALS if "garb" in ANIMALS[n]],
           "t150b": TWO_X_ASHCALLER,
-          "t150c": TWO_X_SALTBINDER}
+          "t150c": TWO_X_SALTBINDER,
+          "t198": [n for n in CHARS if n.startswith(("hero_w_", "figure_sellsword_", "figure_saltbinder_")) and "bronze" not in n]}
 
 
 if __name__ == "__main__":

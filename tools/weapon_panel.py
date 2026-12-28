@@ -79,14 +79,14 @@ def fist(R, kinds, raw, dirs, g):
 # ------------------------------------------------------------------ the sheet
 
 TITLE = "New weapons, and two swords turned"
-PAIRS = [("sabre_now", "sabre2", "Ashwood Sabre"), ("fang_now", "fang2", "Den Mother's Fang")]
+PAIRS = [("sabre_now", "sabre", "Ashwood Sabre"), ("fang_now", "fang", "Den Mother's Fang")]
 NEW = [("hatchet", "Wrecker's Hatchet", "everyday: Odric, ordinary monsters"), ("cutlass", "Tidewarden's Cutlass", "from the Hollow Deep"),
        ("bell", "The Hollow Bell", "from Vael, the last boss")]
 # the second panel: each class's own and the rare find (tools/class_weapons.py)
 OWN = [("charred_rod", "Charred Rod", "Ashcaller, the Warrens"), ("marsh_hook", "Marsh Hook", "Saltbinder, the Warrens"),
        ("barrow", "Barrow Blade", "Sellsword, the Hollow Deep"), ("candle", "Crypt Candle", "Ashcaller, the Hollow Deep"),
        ("tidebone", "Tidebone Sceptre", "Saltbinder, the Hollow Deep"), ("keeper", "The Keeper's Light", "any class, the very rare find")]
-FIRST = [("sabre2", "Sabre"), ("fang2", "Fang")] + [(n, t.split()[-1]) for n, t, _ in NEW]
+FIRST = [("sabre", "Sabre"), ("fang", "Fang")] + [(n, t.split()[-1]) for n, t, _ in NEW]
 # title, the pairs, the new ones, the strips at the foot: (heading, [(weapon, label)], in colour too)
 SHEETS = {"1": (TITLE, PAIRS, NEW, [("By outline alone, at the game's size (twice over)", FIRST, False)]),
           "2": ("Six more, after your photographs", [], OWN,

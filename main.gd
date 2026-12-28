@@ -2119,7 +2119,7 @@ func drop_loot(m: Dictionary) -> void:
 			drops.append({"id": e["item"], "gold": 0})
 		elif e.has("one_of"):
 			var pool: Array = e["one_of"]
-			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
+			drops.append({"id": Items.own(pool[randi() % pool.size()], inv.hero_class), "gold": 0})
 		elif e.has("stone"):   # T124: one of the six at that grade
 			drops.append({"id": stones.roll(str(e["stone"])), "gold": 0})
 	var sg: int = stones.elite_grade(m["type"]) if m["elite"] else -1
@@ -2133,12 +2133,9 @@ func drop_loot(m: Dictionary) -> void:
 				for id: String in e["one_of"]:
 					low = mini(low, order.find(Items.ITEMS[id]["rarity"]))
 		var tier: String = order[mini(low + 1, 2)]
-		var pool: Array = []
-		for id: String in Items.ITEMS:
-			if Items.ITEMS[id]["rarity"] == tier and Items.ITEMS[id]["slot"] not in ["potion", "tonic", "stone"]:
-				pool.append(id)
+		var pool: Array = Items.elite_pool(tier, map_id.begins_with("hollow"))
 		if not pool.is_empty():
-			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
+			drops.append({"id": Items.own(pool[randi() % pool.size()], inv.hero_class), "gold": 0})
 	var spots: Array[Vector2i] = []
 	for b: Dictionary in quests.bounties(m["type"]):   # T129c: a pelt for the captain, off a beast by the road
 		if trade_road.near_road(m["pos"]) and randf() < float(b["chance"]):

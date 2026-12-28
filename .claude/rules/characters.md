@@ -142,7 +142,10 @@ here, not to CLAUDE.md.
   path facing right) and the fist is turned a set way (`yaw`, `tip`): `Swing`'s own turning of the blade to the camera chose each frame by itself, and the sabre jumped. **The clip holds the whole throw** (`back`, in metres): `main.gd` does not push his picture while it plays.
   Look first: `python3 tools/recoil.py out.png 90,180 sabre m`; `--measure` (4 s, no picture): px the front foot strays, how high the back foot is lifted, the head, the free arm, the wrist, the blade. All 32 sets, eight sides: `ONLY=Hit`, four at a time, ~20 minutes.
   A step that goes sideways as well as back can cancel its own lift on the screen (seen from his right, out is down the screen): the foot then skates, however high it is lifted.
-- **Two swords are held with the wrong edge forward** (owner, 2026-12-26; not fixed, T198): `gear_weapon` and `blade_mesh` bend the sabre and the fang towards the knuckles, so the curve's outside faces his wrist, in every clip. The fist is right.
+- **The weapons (T198, 2026-12-28).** Thirteen, worn by every class: `render_chars.WEAPONS`; all but the bronze are swept meshes with a `make` (`tools/hero_weapons.py`, `tools/class_weapons.py`),
+  the curve's outside, the cutting edge, to the knuckles and the foe (the owner had seen the sabre and the fang the wrong way round). The swing's turning of the blade keeps the edge in front in every frame that cuts, from all eight sides (measured).
+  A new one: its builder and `WEAPONS` row, its name in the `hero_w_*` loop, `render_items.WEAPON_LOOKS` (its icon, `--weapons`), `data/items.gd`; `classes.gd` fails if a set, a clip or the icon is missing. `render_chars.py t198` renders them and
+  the four figures that hold one. Only the weapon's part of the frame is rendered (`weapon_window`; `WHOLE=1` for all of it): three times as fast, and none of the specks of his body that the whole frame let through.
 - The drowned man had no forearms until 2026-12-25 (two hands afloat): the pack's newer Peasant arms stop at the elbow; `graft` takes the Legacy ones, so a set drawn before T150a may lack them too.
 - **A clip drawn anew must match the sheets the set already has**: run `tools/hero_match.py` first (its docstring). The heroes' sheets were drawn by two rules for the
   pack's parts: six of the Sellsword's looks from the newer export (`"newer"`), the rest from Legacy with their missing maps near black. Drawn one way, a hero changes colour at each blow.
@@ -163,10 +166,8 @@ here, not to CLAUDE.md.
   hair reads the emitter's UVs at its root, not its Generated or normal, so bake a coat's marks to the UVs
   (`render_chars.py` `bake_coat`); Cycles' denoiser smooths strands back into a solid tube (render hair without it).
 
-- The blades (T113): `WEAPONS` entries with a `profile` are one swept mesh (`blade_mesh`: a ridge, thin edges,
-  nicks; the fang's back serrated), `bronze_mat` (patina in patches, edges worn bright by the `edge` attribute)
-  and `bone_mat` (Poly Haven has no bone scan: `lambis_shell`'s photo); the rusty blade and the sabre keep the old
-  segments until they are re-rendered.
+- The bronze blade (T113): one mesh (`blade_mesh`: waisted, a ridge, thin edges, nicks), `bronze_mat` (patina in patches,
+  edges worn bright by the `edge` attribute). Poly Haven has no bone scan: `lambis_shell`'s photo stands for it.
 
 - A clip made in code for the human rigs (`tools/lope.py`, the hero's loping jog, a draft of 2026-12-23, dropped by T193 on 2026-12-28): `lope_action(rig)` adds the action `Lope_Loop` to the mannequin after `setup_scene`, so a set can name it as it names the library's. The back and arms are half the jog and half the walk; the legs are solved from foot paths whose planted foot moves back at the hero's speed at `FPS`, and the hips' bounce follows from the time both feet are off the ground, shown 1.3x (6 cm was 3 px, and a side-to-side sway hid every other step's: owner, "doesnt move up and down with each step"). The Run frames need 144 px, feet at 112 (at 128 the toes toward the camera are cut): a change to `main.gd` `STEP_TIME` means a change to `SPEED` and a re-render. The library's Jog_Fwd_Loop is a sprint (7.3 m/s, 23 cm of bounce, 24 degrees of lean).
 

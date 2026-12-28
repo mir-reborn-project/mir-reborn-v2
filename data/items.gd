@@ -19,8 +19,19 @@ const RARITY := {
 const ITEMS := {
 	"rusty_sword": {"name": "Rusty Shortsword", "slot": "weapon", "look": "rusty", "rarity": "common", "dmg": [1, 2], "value": 20},
 	"bronze_blade": {"name": "Bronze Blade", "slot": "weapon", "look": "bronze", "rarity": "common", "dmg": [2, 3], "value": 45},
-	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "look": "sabre", "rarity": "magic", "dmg": [3, 5], "value": 60},
+	"wreckers_hatchet": {"name": "Wrecker's Hatchet", "slot": "weapon", "look": "hatchet", "rarity": "common", "dmg": [3, 4], "value": 60},
+	"ashwood_sabre": {"name": "Ashwood Sabre", "slot": "weapon", "look": "sabre", "rarity": "magic", "dmg": [3, 5], "value": 200},
 	"dens_fang": {"name": "Den Mother's Fang", "slot": "weapon", "look": "fang", "rarity": "rare", "dmg": [5, 8], "hp": 5, "leech": 0.04, "value": 400},
+	# T198 (GEAR.md's ladder). `deep`: an elite drops it in the Hollow Deep alone. `set_apart`: never in an elite's roll, only where
+	# LOOT and CHESTS name it (a boss's own, the rare find) or as a class's own (OWN)
+	"charred_rod": {"name": "Charred Rod", "slot": "weapon", "look": "charred_rod", "rarity": "magic", "dmg": [3, 5], "value": 200, "set_apart": true},
+	"marsh_hook": {"name": "Marsh Hook", "slot": "weapon", "look": "marsh_hook", "rarity": "magic", "dmg": [3, 5], "value": 200, "set_apart": true},
+	"tidewardens_cutlass": {"name": "Tidewarden's Cutlass", "slot": "weapon", "look": "cutlass", "rarity": "rare", "dmg": [6, 9], "value": 600, "deep": true},
+	"barrow_blade": {"name": "Barrow Blade", "slot": "weapon", "look": "barrow", "rarity": "rare", "dmg": [7, 10], "value": 700, "deep": true},
+	"crypt_candle": {"name": "Crypt Candle", "slot": "weapon", "look": "candle", "rarity": "rare", "dmg": [7, 10], "value": 700, "set_apart": true},
+	"tidebone_sceptre": {"name": "Tidebone Sceptre", "slot": "weapon", "look": "tidebone", "rarity": "rare", "dmg": [7, 10], "value": 700, "set_apart": true},
+	"hollow_bell": {"name": "The Hollow Bell", "slot": "weapon", "look": "bell", "rarity": "rare", "dmg": [8, 12], "value": 1000, "set_apart": true},
+	"keepers_light": {"name": "The Keeper's Light", "slot": "weapon", "look": "keeper", "rarity": "rare", "dmg": [7, 13], "value": 1500, "set_apart": true},
 
 	"padded_tunic": {"name": "Padded Tunic", "slot": "armour", "look": "padded", "rarity": "common", "hp": 10, "value": 30},
 	"studded_leather": {"name": "Studded Leather", "slot": "armour", "look": "leather", "rarity": "magic", "hp": 20, "value": 220},
@@ -62,6 +73,25 @@ const ITEMS := {
 	"gloom_pelt": {"name": "Gloom Pelt", "slot": "trophy", "rarity": "common", "value": 20},
 }
 
+# T198: a found weapon is the hero's own class's: where a roll says the first, an Ashcaller or a Saltbinder finds theirs (the same
+# damage and price). Anyone can still wear any of them.
+const OWN := {
+	"ashwood_sabre": {"ashcaller": "charred_rod", "saltbinder": "marsh_hook"},
+	"barrow_blade": {"ashcaller": "crypt_candle", "saltbinder": "tidebone_sceptre"},
+}
+
+
+static func own(id: String, hero_class: String) -> String:
+	return OWN.get(id, {}).get(hero_class, id)
+
+
+# What an elite's extra drop is rolled from: everything worn of that rarity; `deep`: in the Hollow Deep.
+static func elite_pool(rarity: String, deep: bool) -> Array:
+	return ITEMS.keys().filter(func(id: String) -> bool:
+		var it: Dictionary = ITEMS[id]
+		return it["rarity"] == rarity and it["slot"] not in ["potion", "tonic", "stone"] and not it.has("set_apart") and (deep or not it.has("deep")))
+
+
 # The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional
 # "lv", the minimum hero level to see it (default 1). Use ware_ids(level) to get
 # the list a hero of that level sees. He pays SELL_RATE of an item's value when
@@ -76,7 +106,8 @@ const SHOP_STOCK := [
 	{"id": "padded_tunic"},
 	{"id": "copper_band"},
 	{"id": "bronze_blade"},
-	{"id": "ashwood_sabre", "lv": 3},
+	{"id": "wreckers_hatchet", "lv": 3},
+	{"id": "ashwood_sabre", "lv": 5},
 	{"id": "studded_leather", "lv": 5},
 	{"id": "dens_fang", "lv": 7},
 ]
@@ -131,23 +162,26 @@ const LOOT := {
 	"ashen": [
 		{"chance": 0.8, "gold": [10, 24]},
 		{"chance": 0.2, "item": "potion"},
-		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "rusty_sword"]},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
 	],
 	"gloom": [
 		{"chance": 0.9, "gold": [35, 55]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
 	"barrow": [
 		{"chance": 0.9, "gold": [40, 60]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
 	"pup": [
 		{"chance": 0.9, "gold": [20, 35]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
@@ -155,7 +189,7 @@ const LOOT := {
 	"gnawer": [
 		{"chance": 0.8, "gold": [12, 26]},
 		{"chance": 0.2, "item": "potion"},
-		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "rusty_sword"]},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
@@ -163,23 +197,26 @@ const LOOT := {
 	"cinder_gnawer": [
 		{"chance": 0.8, "gold": [16, 32]},
 		{"chance": 0.2, "item": "potion"},
-		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "rusty_sword"]},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
 	],
 	"chitter": [
 		{"chance": 0.9, "gold": [40, 60]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
 	"crawler": [
 		{"chance": 0.9, "gold": [45, 65]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
 	"grubber": [
 		{"chance": 0.9, "gold": [50, 70]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
@@ -192,6 +229,8 @@ const LOOT := {
 		{"chance": 1.0, "stone": "cut"},   # T124: Old Ember one cut, always
 	],
 	"hollow_mother": [
+		{"chance": 1.0, "item": "hollow_bell"},   # T198: her own, always
+		{"chance": 0.03, "item": "keepers_light"},
 		{"chance": 1.0, "stone": "polished"},   # T124: Vael one polished, always
 	],
 }
@@ -211,7 +250,8 @@ const CHESTS := {
 	"hollow": [
 		{"chance": 1.0, "gold": [90, 170]},
 		{"chance": 1.0, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
-		{"chance": 0.3, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
+		{"chance": 0.3, "one_of": ["tidewardens_cutlass", "barrow_blade", "emberhide_vest", "cinder_ring"]},
+		{"chance": 0.02, "item": "keepers_light"},   # T198: the one very rare find
 		{"chance": 0.35, "stone": "polished"},
 		{"chance": 0.5, "item": "tonic"},
 	],

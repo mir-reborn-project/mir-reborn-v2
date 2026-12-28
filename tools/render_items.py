@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
 """Renders the item icons (items/<id>.png, 64x64) from small 3D models in Blender.
 
-Swords, rings, the potion and the coins are built from primitives; armour is
-cut from the CC0 Quaternius mannequin's torso (tools/render_chars.py downloads
-it) so garments have a real shape. Item ids must match data/items.gd.
+Rings, the potion and the coins are built from primitives; the weapons are the
+ones he carries (render_chars.WEAPONS, T198); armour is cut from the CC0
+Quaternius mannequin's torso (tools/render_chars.py downloads it) so garments
+have a real shape. Item ids must match data/items.gd.
 
     pip install bpy
     python3 tools/render_items.py            (every icon)
     python3 tools/render_items.py --stones   (T124: only the 18 stones, ~1 min)
+    python3 tools/render_items.py --weapons  (T198: only the 13 weapons, ~1 min)
 """
 import math
 import os
 import sys
 import tempfile
+from types import SimpleNamespace
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import render_chars as R  # noqa: E402
 from render_chars import fetch_ual, UAL_GLB, region_of  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "items")
@@ -140,46 +144,32 @@ def link(me, name, m):
     return o
 
 
-# ------------------------------------------------------------------ swords
+# ------------------------------------------------------------------ the weapons he carries (T198)
 
-def blade_mesh(length, width, tip, thick=0.03, curve=0.0):
-    bm = bmesh.new()
-    pts = [(-width / 2, 0), (width / 2, 0), (width / 2 * 0.9, length), (0, length + tip), (-width / 2 * 0.9, length)]
-    top = [bm.verts.new((x + curve * (z / (length + tip)) ** 2, thick / 2, z)) for x, z in pts]
-    bot = [bm.verts.new((x + curve * (z / (length + tip)) ** 2, -thick / 2, z)) for x, z in pts]
-    bm.faces.new(top)
-    bm.faces.new(list(reversed(bot)))
-    n = len(pts)
-    for i in range(n):
-        bm.faces.new([top[i], top[(i + 1) % n], bot[(i + 1) % n], bot[i]])
-    # a ridge down the middle so light catches it
-    me = bpy.data.meshes.new("blade")
-    bm.to_mesh(me)
-    return me
+WEAPON_LOOKS = {"rusty_sword": "rusty", "bronze_blade": "bronze", "wreckers_hatchet": "hatchet", "ashwood_sabre": "sabre", "dens_fang": "fang",
+                "charred_rod": "charred_rod", "marsh_hook": "marsh_hook", "tidewardens_cutlass": "cutlass", "barrow_blade": "barrow",
+                "crypt_candle": "candle", "tidebone_sceptre": "tidebone", "hollow_bell": "bell", "keepers_light": "keeper"}      # item: its look in data/items.gd
 
 
-def sword(item, blade_m, guard_m, grip_m, length=1.5, width=0.26, tip=0.3, curve=0.0, pommel_m=None):
+def weapon(kind):
+    """The one in his fist, lying across the picture: its butt bottom left, its edge to the lower right."""
     sc = scene()
-    parts = []
-    parts.append(link(blade_mesh(length, width, tip, curve=curve), "blade", blade_m))
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -0.03))
-    g = bpy.context.active_object
-    g.scale = (0.62, 0.1, 0.09)
-    g.data.materials.append(guard_m)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.06, depth=0.42, location=(0, 0, -0.27))
-    bpy.context.active_object.data.materials.append(grip_m)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.075, location=(0, 0, -0.52))
-    bpy.context.active_object.data.materials.append(pommel_m or guard_m)
-    for o in sc.objects:
-        if o.type == "MESH":
-            o.select_set(True)
-            bpy.context.view_layer.objects.active = o
-    bpy.ops.object.join()
-    o = bpy.context.active_object
-    o.rotation_euler = (math.radians(12), 0, math.radians(-45 + 90))
-    o.rotation_euler = (0, math.radians(45), 0)       # diagonal: hilt bottom-left, tip top-right
-    bpy.ops.object.shade_auto_smooth()
+    sc.cycles.samples = 96
+    z, y = Vector((1, 0, 1)).normalized(), Vector((1, 0, -1)).normalized()
+    m = Matrix((y.cross(z), y, z)).transposed()
+    hand = SimpleNamespace(head_local=-y * 0.08, tail_local=y * 0.02, matrix_local=m.to_4x4())       # gear_weapon's fist, with no arm (weapon_panel.side)
+    rig = SimpleNamespace(data=SimpleNamespace(bones={"DEF-hand.R": hand}), matrix_world=Matrix.Identity(4))
+    keep, R.attach = R.attach, lambda *a: None
+    try:
+        R.gear_weapon(rig, kind)
+    finally:
+        R.attach = keep
     return sc
+
+
+def build_weapons(tmp):
+    for item, kind in WEAPON_LOOKS.items():
+        save(weapon(kind), item, tmp)
 
 
 # ------------------------------------------------------------------ armour from the mannequin torso
@@ -372,15 +362,7 @@ def build_stones(tmp):
 
 def build_all(tmp):
     scene()
-    steel = lambda: mat("steel", (0.72, 0.73, 0.76), 0.25, 1.0, noise=0.15)
-    iron = lambda: mat("iron", (0.3, 0.3, 0.32), 0.5, 1.0)
-    leather = lambda: mat("leather", (0.25, 0.15, 0.09), 0.7, noise=0.5)
-    save(sword("rusty_sword", mat("rust", (0.45, 0.28, 0.18), 0.85, 0.4, noise=0.9), iron(), leather(), length=1.25), "rusty_sword", tmp)
-    save(sword("bronze_blade", mat("bronze", (0.78, 0.52, 0.28), 0.35, 1.0, noise=0.3), mat("bz", (0.6, 0.4, 0.2), 0.4, 1.0), leather()), "bronze_blade", tmp)
-    save(sword("ashwood_sabre", steel(), iron(), mat("ash", (0.55, 0.45, 0.35), 0.8, noise=0.4), length=1.6, width=0.22, curve=0.3), "ashwood_sabre", tmp)
-    fang = mat("fang", (0.86, 0.80, 0.66), 0.45, 0.0, noise=0.35, emit=0.25, emit_rgb=(1.0, 0.45, 0.1))
-    save(sword("dens_fang", fang, mat("ember", (0.5, 0.15, 0.06), 0.6, emit=1.2, emit_rgb=(1.0, 0.35, 0.05)),
-               mat("hide", (0.35, 0.12, 0.07), 0.8, noise=0.5), length=1.6, width=0.32, tip=0.4, curve=0.4), "dens_fang", tmp)
+    build_weapons(tmp)
     fetch_ual()
     save(garment("padded_tunic", {"torso", "skirt", "arms"}, mat("quilt", (0.62, 0.55, 0.42), 0.95, noise=0.7)), "padded_tunic", tmp)
     save(garment("studded_leather", {"torso", "skirt", "arms"}, mat("sl", (0.38, 0.24, 0.14), 0.6, noise=0.6), extra=studs), "studded_leather", tmp)
@@ -398,5 +380,7 @@ if __name__ == "__main__":
         if "--stones" in sys.argv:   # T124: only the 18 stones
             scene()
             build_stones(tmp)
+        elif "--weapons" in sys.argv:
+            build_weapons(tmp)
         else:
             build_all(tmp)

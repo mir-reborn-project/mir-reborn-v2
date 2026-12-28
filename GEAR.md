@@ -39,9 +39,23 @@ bronze edges.
 
 The owner on T198's panel: "Lets get them ordered in a sheet and focus on coverage for a bit. Look into other mmos and how they structure look progression. I like the legend of mir loot system with a little poe
 twist." The sheet is `tools/mockups/gear_ladder.jpg` (`tools/gear_ladder.py`): every weapon in the order it is found. Since 2026-12-28 each class's own and the rare find are drawn on it too, after the owner's photographs
-(`tools/mockups/t198_target2.jpg`). No full render until the owner says so.
+(`tools/mockups/t198_target2.jpg`). The owner on all eleven, 2026-12-28: "yes to all eleven". They are in the game (T198), each where the sheet has it; the numbers are first ones, for T203 to weigh.
 
-**What our own data says**
+**Where each weapon is found (T198, `data/items.gd`)**
+
+| Weapon | Damage | Where |
+|---|---|---|
+| Wrecker's Hatchet | 3 to 4 | Odric from level 3 (60 gold); the Warrens' ordinary monsters |
+| Ashwood Sabre; an Ashcaller finds the Charred Rod in its place, a Saltbinder the Marsh Hook | 3 to 5 | as the sabre always was: chests, elites, now and then a monster. Odric sells the sabre alone, from level 5 (200 gold; it was level 3 and 60) |
+| Den Mother's Fang | 5 to 8, heals | Old Ember; Odric from level 7. No longer in the Hollow Deep's chests |
+| Tidewarden's Cutlass | 6 to 9 | the Hollow Deep: its chests, elites, 1 in 100 of its monsters |
+| Barrow Blade; the Crypt Candle, the Tidebone Sceptre | 7 to 10 | the Hollow Deep's chests and elites |
+| The Hollow Bell | 8 to 12 | Vael, always |
+| The Keeper's Light | 7 to 13 | 1 in 50 of the Hollow Deep's chests, 3 in 100 from Vael |
+
+Anyone can wear any of them; a class's own is only what that class finds (`Items.own`).
+
+**What our own data said** (2026-12-27, before the weapons went in)
 - Nothing better drops after Old Ember in any slot. Levels 7 to 15 are 94% of all the experience in the game (`XP_TABLE`), and the Hollow Deep's chests and elites give the Warrens' gear again.
 - Odric sells the Den Mother's Fang from level 7 for 400 gold, so the first boss's prize can be bought. He also sells the sabre (level 3, 60 gold) before the hatchet would come (level 5): the sheet has them 3 and 5.
 - Two of the three classes have no weapon of their own in the game (theirs are drawn, T198): an Ashcaller casts with a sword. A weapon's damage counts in spells too (`hero_roll`).

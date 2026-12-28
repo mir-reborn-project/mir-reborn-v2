@@ -1,7 +1,7 @@
 """The gear ladder (T198, owner 2026-12-27: "get them ordered in a sheet and focus on coverage"): every weapon in the order it is
 found, what each level has to offer in each slot, and the places with nothing in them. GEAR.md, "Loot and looks", is its text.
 
-  python3 tools/gear_ladder.py <raw dir> <out.jpg>        the raw dir is weapon_panel.py's: render rusty bronze hatchet sabre2 fang2 cutlass bell
+  python3 tools/gear_ladder.py <raw dir> <out.jpg>        the raw dir is weapon_panel.py's: render rusty bronze hatchet sabre fang cutlass bell
                                                           charred_rod marsh_hook barrow candle tidebone keeper first
 """
 import os
@@ -16,24 +16,26 @@ ROOT = os.path.join(HERE, "..")
 W, PAD, PPM = 1400, 20, 1000
 INK, DIM, PAPER, BACK = (245, 235, 205), (190, 182, 160), (104, 104, 107), (22, 22, 24)
 MADE, DRAWN = (120, 160, 110), (214, 168, 84)
-WORD = {"made": ("In the game", MADE), "turn": ("In the game, turned round here", DRAWN), "drawn": ("Drawn, waits for your yes", DRAWN)}
+WORD = {"made": ("In the game", MADE), "drawn": ("Drawn, waits for your yes", DRAWN)}
 
 # raw picture, name, level, where, damage, state: in the order they are found
 LADDER = [
     ("rusty", "Rusty Shortsword", 1, "Everyday: Odric, foxes", "1 to 2", "made"),
     ("bronze", "Bronze Blade", 2, "Everyday: Odric, monsters", "2 to 3", "made"),
-    ("hatchet", "Wrecker's Hatchet", 3, "Everyday: Odric, monsters", "3 to 4", "drawn"),
-    ("sabre2", "Ashwood Sabre", 5, "Prize: the Warrens' chests", "3 to 5", "turn"),
-    ("fang2", "Den Mother's Fang", 6, "Boss's own: Old Ember", "5 to 8", "turn"),
-    ("cutlass", "Tidewarden's Cutlass", 9, "Prize: the Hollow Deep's chests", "6 to 9", "drawn"),
-    ("bell", "The Hollow Bell", 12, "Boss's own: Vael", "8 to 12", "drawn"),
+    ("hatchet", "Wrecker's Hatchet", 3, "Everyday: Odric, monsters", "3 to 4", "made"),
+    ("sabre", "Ashwood Sabre", 5, "Prize: the Warrens' chests", "3 to 5", "made"),
+    ("fang", "Den Mother's Fang", 6, "Boss's own: Old Ember", "5 to 8", "made"),
+    ("cutlass", "Tidewarden's Cutlass", 9, "Prize: the Hollow Deep's chests", "6 to 9", "made"),
+    ("bell", "The Hollow Bell", 12, "Boss's own: Vael", "8 to 12", "made"),
 ]
-SLOTS = [("Weapons", [(1, "rusty", 1), (2, "bronze", 1), (3, "hatchet", 0), (5, "sabre2", 1), (6, "fang2", 1), (9, "cutlass", 0), (12, "bell", 0)]),
+SLOTS = [("Weapons", [(1, "rusty", 1), (2, "bronze", 1), (3, "hatchet", 1), (5, "sabre", 1), (6, "fang", 1), (9, "cutlass", 1), (10, "barrow", 1), (12, "bell", 1)]),
          ("Armour", [(1, "padded_tunic", 1), (5, "studded_leather", 1), (6, "emberhide_vest", 1)]),
          ("Rings", [(1, "copper_band", 1), (4, "mending_ring", 1), (6, "cinder_ring", 1)])]
+ICON = {"rusty": "rusty_sword", "bronze": "bronze_blade", "hatchet": "wreckers_hatchet", "sabre": "ashwood_sabre", "fang": "dens_fang", "cutlass": "tidewardens_cutlass",
+        "barrow": "barrow_blade", "bell": "hollow_bell"}
 # each class's own: (where, [per class: a picture])
 CLASSES = ["Sellsword", "Ashcaller", "Saltbinder"]
-OWN = [("The Warrens, level 5", ["sabre2", "charred_rod", "marsh_hook"]),
+OWN = [("The Warrens, level 5", ["sabre", "charred_rod", "marsh_hook"]),
        ("The Hollow Deep, level 10", ["barrow", "candle", "tidebone"])]
 NAMES = dict([(r[0], r[1]) for r in LADDER] + [(r[0], r[1]) for r in PANEL])
 
@@ -88,7 +90,7 @@ def main(raw, out):
                 continue
             name, made = at[i + 1]
             d.rectangle(box, fill=PAPER)
-            icon = os.path.join(ROOT, "items", name + ".png")
+            icon = os.path.join(ROOT, "items", ICON.get(name, name) + ".png")
             if os.path.exists(icon):
                 p = Image.open(icon).convert("RGBA").resize((cell - 12, cell - 12), Image.LANCZOS)
             else:
@@ -100,9 +102,9 @@ def main(raw, out):
                 dashed(d, tuple(int(v) for v in box), DRAWN, 16, 4)
         y += cell + 8
     y += 6
-    d.text((PAD, y), "Dashed: drawn, not in the game yet. Dark: nothing new.", font=f3, fill=DIM)
+    d.text((PAD, y), "Dark: nothing new at that level.", font=f3, fill=DIM)
     y += 42
-    d.text((PAD, y), "After level 7 there is nothing better in the game today.", font=f3, fill=(232, 150, 120))
+    d.text((PAD, y), "After level 6 there is still no better armour or ring.", font=f3, fill=(232, 150, 120))
     y += 74
 
     d.text((PAD, y), "The weapons, in order", font=f1, fill=INK)
@@ -128,7 +130,7 @@ def main(raw, out):
         y += h + 18
     y += 26
 
-    d.text((PAD, y), "Each class's own: drawn, for your yes", font=f1, fill=INK)
+    d.text((PAD, y), "Each class finds its own", font=f1, fill=INK)
     y += 76
     w = (W - PAD * 2 - 24) // 3
     for i, c in enumerate(CLASSES):

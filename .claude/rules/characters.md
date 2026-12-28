@@ -6,6 +6,7 @@ paths:
   - "tools/flinch.py"
   - "tools/windup.py"
   - "tools/recoil.py"
+  - "tools/motion.py"
   - "tools/pack_sprites.py"
   - "tools/itch.py"
   - "tools/bones_gear.py"
@@ -167,4 +168,8 @@ here, not to CLAUDE.md.
   and `bone_mat` (Poly Haven has no bone scan: `lambis_shell`'s photo); the rusty blade and the sabre keep the old
   segments until they are re-rendered.
 
-- A clip made in code for the human rigs (`tools/lope.py`, the hero's loping jog, a draft of 2026-12-23, not in the game yet): `lope_action(rig)` adds the action `Lope_Loop` to the mannequin after `setup_scene`, so a set can name it as it names the library's. The back and arms are half the jog and half the walk; the legs are solved from foot paths whose planted foot moves back at the hero's speed at `FPS`, and the hips' bounce follows from the time both feet are off the ground, shown 1.3x (6 cm was 3 px, and a side-to-side sway hid every other step's: owner, "doesnt move up and down with each step"). The Run frames need 144 px, feet at 112 (at 128 the toes toward the camera are cut): a change to `main.gd` `STEP_TIME` means a change to `SPEED` and a re-render. The library's Jog_Fwd_Loop is a sprint (7.3 m/s, 23 cm of bounce, 24 degrees of lean).
+- A clip made in code for the human rigs (`tools/lope.py`, the hero's loping jog, a draft of 2026-12-23, dropped by T193 on 2026-12-28): `lope_action(rig)` adds the action `Lope_Loop` to the mannequin after `setup_scene`, so a set can name it as it names the library's. The back and arms are half the jog and half the walk; the legs are solved from foot paths whose planted foot moves back at the hero's speed at `FPS`, and the hips' bounce follows from the time both feet are off the ground, shown 1.3x (6 cm was 3 px, and a side-to-side sway hid every other step's: owner, "doesnt move up and down with each step"). The Run frames need 144 px, feet at 112 (at 128 the toes toward the camera are cut): a change to `main.gd` `STEP_TIME` means a change to `SPEED` and a re-render. The library's Jog_Fwd_Loop is a sprint (7.3 m/s, 23 cm of bounce, 24 degrees of lean).
+
+- **Each class his own way** (T193, an investigation; `tools/motion.py`, findings and costs at the end of `plan/cards/T193.md`): a run and a stand a class, made in code (`STYLES`), or a real man's jog from CMU's motion
+  capture put on our rig (`captured`; clone github.com/una-dinosauria/cmu-mocap and set `MOCAP`), today's clip measured beside them (`--measure`, 20 s). Builds by stretching the rest pose (`BUILDS`), cloth by `Hang`. What today's run
+  lacks: hips that turn, a head and wrists that move, a foot that stays put. A new stand means the swing and the recoil again (they start and end in it); a new build or coat means every clip; a new run touches nothing else.

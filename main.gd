@@ -47,6 +47,7 @@ const Boat := preload("res://boat.gd")   # T100c
 const OutsideView := preload("res://outside_view.gd")   # T128
 const DevMenu := preload("res://dev_menu.gd")
 const FpsLabel := preload("res://fps_label.gd")
+const VoiceNote := preload("res://voice_note.gd")
 const QuestUI := preload("res://quest_ui.gd")
 const PartyUI := preload("res://party_ui.gd")   # T201
 const TalentUI := preload("res://talent_ui.gd")
@@ -140,6 +141,7 @@ var train_ui: Control
 var dev_menu: Control
 var god_mode := false   # dev menu: damage_hero does nothing
 var fps_label: Label
+var voice_note: Button      # the Note button (voice_note.gd)
 var hero_run_fps := HERO_RUN_FPS   # dev menu: Hero -> Run legs
 var quest_ui: Control
 var party_ui: Control
@@ -552,7 +554,18 @@ func _ready() -> void:
 	mobs.game = self
 	folk.game = self
 	painter.game = self
-	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.025))
+	# T187: a CanvasGroup (shadow_root) is drawn through a copy of the window's buffer, which holds 2 bits of alpha while the window is
+	# opaque: every soft shadow came out in four flat steps with hard edges. See-through it holds 8, in the same memory. It is
+	# then cleared to nothing, so the dark behind everything is a rectangle of its own.
+	get_viewport().transparent_bg = true
+	var behind := CanvasLayer.new()
+	behind.layer = -100
+	add_child(behind)
+	var dark := ColorRect.new()
+	dark.color = Color(0.03, 0.025, 0.025)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	behind.add_child(dark)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # floor textures wrap across tiles
 	add_child(sound)
 	camera = Camera2D.new()
@@ -785,6 +798,9 @@ func build_ui() -> void:
 		fps_label = FpsLabel.new()
 		layer.add_child(fps_label)
 		edges.hold(fps_label, Edges.TR)
+		voice_note = VoiceNote.new(self)
+		layer.add_child(voice_note)
+		edges.hold(voice_note, Edges.TR)
 	chat_ui = ChatUI.new()
 	layer.add_child(chat_ui)
 	layer.move_child(chat_ui, 0)   # under the buttons and panels

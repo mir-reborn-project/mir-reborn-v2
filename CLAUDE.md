@@ -31,6 +31,7 @@ here; a new system gets a new rule file with `paths:` (a rule file without `path
 | `skills.md` | the owner's skills note in full, the classes, `skills.gd`, talents, stones, `crew.gd` (the Drowned Captain), mana |
 | `party.md` | the party from the Tarred Gull (T201): `party.gd`, `party_ui.gd`, `data/party.gd`; what is not finished |
 | `ui.md` | `hud.gd`, the start screen, `tap_tip.gd`, `inventory.gd` and the bag's stacks |
+| `voice_notes.md` | the owner's spoken play notes: `voice_note.gd`; a `mir-notes-*.zip` from them is read with `python3 tools/voice_notes.py <zip>` |
 | `main.md` | `main.gd` at runtime, monster and item data, `sound.gd`, the supply run |
 | `art.md` | the scale and grounding rule, the art pipeline's rebuild order in full, Blender and Poly Haven gotchas, Kaggle |
 | `tiles.md` | the Joiner: what gives the tile grid away, the ladder of fixes, the baseline |
@@ -88,7 +89,7 @@ Sprites are committed in `sprites/`, so no unpacking is needed. First import:
 - `playthrough.gd` is the bot (town → the Warrens' floors → Old Ember → loot, save → back in Saltmere,
   `PASS descent`). Delete `~/.local/share/godot/app_userdata/Mir Reborn/save.json` before a clean run.
 - The checks that are scripts: `tools/style_check.py` (the art check), `tools/style_review.py` (the art
-  lead's ledger), `tools/budget.py` (the Quartermaster: draw calls, texture memory, logic, the web build;
+  lead's ledger), `tools/blind.py` (at a gate: approved pieces marked again, unnamed; `plan/gates.md`), `tools/budget.py` (the Quartermaster: draw calls, texture memory, logic, the web build;
   baseline in `tools/budget.json`), `tools/balance.py` (the Weighmaster: the nine builds),
   `tools/geo_check.py` (the Geographer: could the land exist; `world.md`),
   `tools/tile_check.py` (the Joiner: what gives the tile grid away; `tiles.md`),

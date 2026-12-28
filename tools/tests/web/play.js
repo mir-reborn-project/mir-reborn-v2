@@ -2,7 +2,7 @@
 // with no UI that no test could see, because nothing ever opened this build).
 //   node play.js <the build> <the same build with bot.gd in it> [folder for its pictures]
 // Two pages side by side: `hand` taps through the very build that gets published, in a frame as itch.io holds it (start, walk, reload,
-// Continue, the frame squashed to nothing and back, the graphics taken away), `bot` walks the province and fights down every floor. Fails on a crash, an engine or script error, a page that reloads by itself, no UI, a hero
+// Continue, a voice note, the frame squashed to nothing and back, the graphics taken away), `bot` walks the province and fights down every floor. Fails on a crash, an engine or script error, a page that reloads by itself, no UI, a hero
 // not saved, or more memory than the limits. Needs playwright-core and a Chrome (CHROME: its path).
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 let pw; try { pw = require('playwright-core'); } catch { pw = require('playwright'); }
@@ -122,6 +122,7 @@ async function taps(it, browser) {
   await wait(1500); await begin(); if (await ui() < 0) return;
   await it.page.screenshot({ path: path.join(shots, 'web_continue.png') });
   facts.push(['Began, walked, reloaded, Continue', 'UI there both times, hero saved']);
+  if (!await spoken(it)) return;
   // itch.io puts the game aside: its frame has no height, or no size at all, and then it is back (T196's picture never came back)
   for (const css of ['height:0', 'width:0;height:0']) {
     const frame = c => it.page.evaluate(c => { document.getElementById('f').style.cssText = c; }, c);
@@ -143,6 +144,35 @@ async function taps(it, browser) {
   facts.push(['Graphics taken away', 'saved, loaded again, noted, Continue']);
 }
 
+// A voice note (voice_note.gd) as the owner makes one: Note, a few seconds of the browser's own test microphone, Note; Dev, Notes, Save.
+async function spoken(it) {
+  const at = (x, y, side) => it.page.touchscreen.tap((x + (W * 720 / H - 1280) * side) * H / 720, y * H / 720);     // a place on the HUD's sheet (edges.gd)
+  const file = name => it.page.evaluate(name => new Promise(r => {
+    const q = indexedDB.open('/userfs'); q.onerror = () => r(null);
+    q.onsuccess = () => {
+      const g = q.result.transaction('FILE_DATA').objectStore('FILE_DATA').get('/userfs/godot/app_userdata/Mir Reborn/voice/' + name);
+      g.onerror = () => r(null); g.onsuccess = () => r(g.result && g.result.contents ? { size: g.result.contents.length, text: name.endsWith('.json') ? new TextDecoder().decode(g.result.contents) : '' } : null);
+    };
+  }), name).catch(() => null);
+  await at(1077, 40, 1); await wait(4000);
+  await it.page.screenshot({ path: path.join(shots, 'web_note.png') });
+  await at(1077, 40, 1);
+  let voice, shot, list;
+  if (await until(it, 60, 'voice note in the browser', async () => {
+    [voice, shot, list] = [await file('note_01.webm'), await file('note_01.jpg'), await file('notes.json')];
+    return voice && shot && list && /"voice":"note_01.webm"/.test(list.text);
+  }) < 0) { console.log(list && list.text); return false; }
+  if (voice.size < 2000 || shot.size < 20000 || !/"map":"saltmere"/.test(list.text)) { it.fault(`a poor voice note: ${voice.size} bytes of voice, ${shot.size} of picture, ${list.text.slice(0, 300)}`); return false; }
+  await at(1210, 40, 1); await wait(1500); await at(712, 112, 0.5); await wait(1500);
+  await it.page.screenshot({ path: path.join(shots, 'web_notes_tab.png') });
+  const [zip] = await Promise.all([it.page.waitForEvent('download', { timeout: 20000 }).catch(() => null), at(382, 186, 0.5)]);
+  if (!zip || !/^mir-notes-.*\.zip$/.test(zip.suggestedFilename())) { it.fault('the notes were not saved to the phone'); return false; }
+  await zip.saveAs(path.join(shots, 'web_notes.zip'));
+  await at(1073, 112, 0.5); await wait(1000);
+  facts.push(['Voice note', `${(voice.size / 1024).toFixed(0)} KB of voice, ${(shot.size / 1024).toFixed(0)} KB of picture, saved as ${zip.suggestedFilename()}`]);
+  return true;
+}
+
 async function bot(browser, url) {
   const it = await open(browser, 'bot', url);
   let top = 0;
@@ -162,7 +192,8 @@ async function bot(browser, url) {
   fs.mkdirSync(shots, { recursive: true });
   const size = fs.readdirSync(build).reduce((n, f) => n + fs.statSync(path.join(build, f)).size, 0) / 1048576;
   facts.push(['Download before it starts', `${size.toFixed(0)} MB`]);
-  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+    '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(process.env.VOICE ? [`--use-file-for-fake-audio-capture=${process.env.VOICE}`] : [])] });     // (a microphone that beeps, or says VOICE, a wav)
   await Promise.all([hand(browser, await serve(build)), bot(browser, await serve(botBuild))].map(p => p.catch(e => { bad.push(String(e.message || e).slice(0, 300)); console.log('FAIL', e); })));
   await Promise.race([browser.close().catch(() => {}), wait(10000)]);     // (a page busy drawing can hang it)
   const rows = ['### Browser build, played', '', '| | |', '|---|---|', ...facts.map(f => `| ${f[0]} | ${f[1]} |`), ...bad.map(b => `| ❌ | ${b.replace(/\|/g, '\\|')} |`), ''];

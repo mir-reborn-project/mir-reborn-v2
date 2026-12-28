@@ -1423,30 +1423,57 @@ func blown_down(t: Vector2i) -> bool:
 	return game.tile_rand(t + Vector2i(11, 4)) < high(t) * float(game.map_def.get("high", {}).get("fewer", 0.0))
 
 
+# T187: how near a tree tile t is, 1 at its foot to 0 past the "reach" of the map's "litter": sticks lie only there.
+func near_tree(t: Vector2i) -> float:
+	var litter: Dictionary = game.map_def["litter"]
+	var reach: int = litter["reach"]
+	var best := float(reach) + 1.0
+	for y in range(maxi(t.y - reach, 0), mini(t.y + reach + 1, game.map_h)):
+		for x in range(maxi(t.x - reach, 0), mini(t.x + reach + 1, game.map_w)):
+			if map_chars[y * int(game.map_w) + x] in litter["trees"]:
+				best = minf(best, Vector2(t).distance_to(Vector2(x, y)))
+	return clampf((float(reach) + 1.0 - best) / (float(reach) - 1.0), 0.0, 1.0)
+
+
 # A tile's decals by its ground: dd is the map's "decals" entry for it.
 func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionary) -> void:
 	# share = decals per tile on average: 1.4 -> one, plus a second 40% of the time.
 	# An optional third value clumps them: thick patches with bare ground between.
 	var share := float(dd[1])
+	var litter: Dictionary = game.map_def.get("litter", {})
+	var drift: Dictionary = litter.get("drift", {}) if dd.size() > 3 else {}
 	if dd.size() > 2:
-		share *= lerpf(1.0, 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0)), lerpf(float(dd[2]), 1.0, high(t)))
+		var thick := 2.4 * smoothstep(0.38, 0.72, game.patch_noise(t, 5.0))
+		if dd.size() > 3:      # T187: drifts dd[3] tiles across, wide bare ground between
+			thick = 3.6 * smoothstep(0.52, 0.74, game.patch_noise(t, float(dd[3])))
+			thick *= 0.2 + 2.0 * smoothstep(0.4, 0.68, game.patch_noise(t + Vector2i(19, 83), float(drift["knot"])))
+		share *= lerpf(1.0, thick, lerpf(float(dd[2]), 1.0, high(t)))
 	var up := high(t)      # T176: thinner the higher it lies, and what is lush only low down
 	if up > 0.0:
 		share *= lerpf(1.0, float(game.map_def["high"]["thin"]), up)
 	var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
-	var spread := 1.0 if n <= 1 else 2.2
+	var spread: float = drift.get("spread", 1.0 if n <= 1 else 2.2)
 	for i in n:
 		var kind: String = game.pick(dd[0], rng)
+		if dd.size() > 3 and rng.randf() < 0.7:      # (a drift is mostly one thing: its place in the list)
+			var lead: String = dd[0][int(clampf((game.patch_noise(t + Vector2i(131, 7), 6.0) - 0.25) * 2.0, 0.0, 0.999) * dd[0].size())]
+			if not lead in litter.get("kinds", []):       # (never a drift of fallen branches: they lay round a tree like bones)
+				kind = lead
 		if up > 0.0 and kind in game.map_def["high"]["low"] and rng.randf() < up * 1.6:
 			kind = game.pick(game.map_def["high"]["instead"], rng)
+		if kind in litter.get("kinds", []) and rng.randf() > near_tree(t):      # T187
+			continue
 		if game.theme["decals"].has(kind):
 			var dtex: Texture2D = game.pick(game.theme["decals"][kind], rng)
 			var dc := {"tile": t, "tex": dtex,
 				"off": Vector2(rng.randf_range(-12, 12), rng.randf_range(-6, 6)) * spread,
 				"flip": rng.randf() < 0.5}
 			var da = game.sprite_anchor(dtex)
-			if up > 0.0:
-				dc["size"] = lerpf(1.0, rng.randf_range(0.55, 1.1), up)
+			if up > 0.0 or litter.has("sizes"):
+				var sizes: Array = drift.get("sizes", litter.get("sizes", [1.0, 1.0]))
+				dc["size"] = lerpf(rng.randf_range(sizes[0], sizes[1]), rng.randf_range(0.55, 1.1), up)
+			if drift.has("stain") and drift["stain"].has(kind):
+				dc["stain"] = drift["stain"][kind]
 			if up > 0.0 and game.map_def["high"]["stain"].has(kind):
 				dc["stain"] = Color.WHITE.lerp(game.map_def["high"]["stain"][kind], up)
 			if da != null:       # a 3D render with its shadow baked in: exact spot, never mirrored
@@ -2084,7 +2111,8 @@ func build_structure(g: Dictionary) -> void:
 	var list: Array = theme_props("%s%dx%d" % [g["kind"], r.size.x, r.size.y])
 	if list.is_empty():
 		return
-	var tex: Texture2D = list[int(game.tile_rand(r.position) * list.size()) % list.size()]
+	var look: int = game.map_def.get("looks", {}).get(r.position, int(game.tile_rand(r.position) * list.size()))      # T187
+	var tex: Texture2D = list[look % list.size()]
 	var anchor = game.sprite_anchor(tex)
 	if anchor == null:
 		return

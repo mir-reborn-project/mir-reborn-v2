@@ -35,7 +35,7 @@ Which card has which cause (numbers as in `plan/seam_sweep.md`):
 | 11 shadows | T174 (the blocks' go with the blocks), T188 (the rest) |
 | 10 trees on discs, 12 repeated litter, 13 copied mounds and posts | T187 |
 | 4 cut-out ground edges | T188 |
-| 2 the town | T189 |
+| 2 the town | T206 (its wall), T189 (the rest) |
 | 18 empty ground | T190 |
 | 5 black holes, 15 black heather | fixed 2026-12-22 |
 | the dungeons (not swept; Gate 16b's list) | T191 |

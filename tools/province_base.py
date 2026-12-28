@@ -299,7 +299,7 @@ SITES = [
     ("fisher", (78, 233), "fisher's cairn", "the cliff top west of the town, over the harbour's approach"),
 ]
 SITE = {k: t for k, t, _, _ in SITES}
-SHRINES = [(184, 214), (208, 234), (190, 239), (212, 216), (198, 224)]
+SHRINES = [(184, 214), (208, 234), (190, 239), (212, 212)]      # T187: one stood half in the pool; a fifth had one tile left and no picture
 GATES = {"north gate": (111, 198), "north-east gate": (150, 198), "west gate": (92, 229), "east gate": (155, 228)}
 
 

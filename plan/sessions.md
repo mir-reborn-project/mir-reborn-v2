@@ -16,9 +16,9 @@ faster:
   no `data/props.gd`, so they may render while a main-line card does.
   Since 2026-12-26 (owner): T195 and T196 may run at the same time, and T197
   once T195 is merged (both rewrite `data/sprites.gd`): `plan/cards/group_feel.md`.
-  Since 2026-12-28 (owner; Gate 18 skipped): three lines, one session each: **the land** (T187 to T191 in turn, and T205), **the party**
+  Since 2026-12-28 (owner; Gate 18 skipped): three lines, one session each: **the land** (T187, T206, then T188 to T191 in turn, and T205), **the party**
   (T201's rest, T204, T202, T203 in turn) and **T193**, which changes no game file. `session.py start` does not know these three, so look here:
-  - T205 never beside T187, T189, T190 or T191: they rewrite the same generated files (`data/props.gd`, one line; `data/world_saltmere.gd`; `tiles/baked/`);
+  - T205 never beside T187, T206, T189, T190 or T191: they rewrite the same generated files (`data/props.gd`, one line; `data/world_saltmere.gd`; `tiles/baked/`);
     not beside T188 either (`world.gd`, `data/maps.gd`, the bakes). It takes a turn between two of them.
   - T191 never beside T203: both rewrite `data/dungeons.gd`.
   - T198 waits for the owner's word on its renders (`GEAR.md`), and goes after T193: a class that moves its own way needs every weapon three times.
@@ -96,6 +96,11 @@ a card's budget, 40 tool calls, and the stop rules; past it, commit what
 works and write the rest as a card (Gate 11 counted the pianist at ~105
 calls with no card, the tavern at ~45). Either way its Log row is a side
 record ("Side records").
+
+**Voice notes** (owner, 2026-12-28). The owner can speak a note in the browser game (the Note button beside Dev) and give a session the
+`mir-notes-*.zip` that Dev -> Notes saves. Whatever the session is (a tweak, a request, a gate review), it runs
+`python3 tools/voice_notes.py <zip>` first, looks at each note's picture, and takes the words as the owner's play notes
+(`.claude/rules/voice_notes.md`). Several notes are sorted like a gate's: small ones done within the budget, the rest cards.
 
 ## Side project: effects (owner, 2026-12-02)
 

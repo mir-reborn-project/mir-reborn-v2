@@ -1378,8 +1378,11 @@ def weapon_window(blade):
     seen = [world_to_camera_view(sc, sc.camera, o.matrix_world @ Vector(c)) for o in blade for c in o.bound_box]
     room = 6.0 / r.resolution_x
     r.use_border, r.use_crop_to_border = True, False
-    r.border_min_x, r.border_max_x = max(0.0, min(v.x for v in seen) - room), min(1.0, max(v.x for v in seen) + room)
-    r.border_min_y, r.border_max_y = max(0.0, min(v.y for v in seen) - room), min(1.0, max(v.y for v in seen) + room)
+    def span(vs):       # never thinner than its room, even with the weapon out of the frame (his death): Blender refuses a border of nothing
+        lo, hi = max(0.0, min(min(vs) - room, 1.0 - 2 * room)), min(1.0, max(max(vs) + room, 2 * room))
+        return lo, hi
+    r.border_min_x, r.border_max_x = span([v.x for v in seen])
+    r.border_min_y, r.border_max_y = span([v.y for v in seen])
 
 
 def render_frame(rig, path):

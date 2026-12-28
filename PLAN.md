@@ -23,7 +23,7 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). The salt chapel (T205) takes
+- **Before starting:** nothing to merge: T187's pull request was merged on green at your word (2026-12-28). The salt chapel (T205) takes
   its turn now, before T188: they rewrite the same files, so never both at once.
 - **Model:** top model
 - **Paste this as the first message:**
@@ -34,16 +34,12 @@ and the mechanical steps became a script):
 
   > Read PLAN.md and do the next task: T188 Ground edges and shadows (grounds that grow into each other instead of cut paper, and shadows that lie on the land as it is). One task, then open a pull request and stop.
 
-- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
-  - T201, model top model:
+- **Side card that may start now** ("Side by side", `plan/sessions.md`), in a session of its own:
+  - T202, model top model:
 
-    > Read PLAN.md and do the side card T201 A party from the Tarred Gull (finish it, only "What is left" at the end of its card: the party's memory and draw calls, their bars on every phone shape, and the Lookout on them in a dungeon). One task, then open a pull request and stop.
+    > Read PLAN.md and do the side card T202 The party knows its trade (the Sellsword draws the foes, the Ashcaller burns from afar, the Saltbinder mends you, and the bosses threaten all four). One task, then open a pull request and stop.
 
-  - T193, model top model:
-
-    > Read PLAN.md and do the side card T193 Each class moves its own way: an investigation (a film of the three classes each moving their own way, with what it would cost to put in the game). One task, then open a pull request and stop.
-
-- **Not now:** T198 (the weapons) is under way on its own branch and waits for your word on its renders. T204 starts once T201 is merged.
+- **Not now:** T198 (the weapons) is under way on its own branch and waits for your word on its renders.
 
 ## How a session works
 
@@ -287,8 +283,8 @@ Shared rules: [`group_feel.md`](plan/cards/group_feel.md)
 
 Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
-- [ ] **T201** A party from the Tarred Gull
-- [ ] **T204** Death, and the run back
+- [x] **T201** A party from the Tarred Gull
+- [x] **T204** Death, and the run back
 - [ ] **T202** The party knows its trade
 - [ ] **T203** Dungeons made for four
 
@@ -299,7 +295,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
 ### The heroes' movement (owner, 2026-12-23; a side card)
 
-- [ ] **T193** Each class moves its own way: an investigation
+- [x] **T193** Each class moves its own way: an investigation
 
 ### The seams pass (owner, Gates 16b and 17)
 

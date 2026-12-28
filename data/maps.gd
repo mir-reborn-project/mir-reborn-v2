@@ -31,7 +31,8 @@
 #   d          doorway / gateway: walkable, with a timber frame.
 #   *          ember vent (theme glow decal + light).
 #   "mouth"    [map, marker]: every dungeon map (underground); Daylight Salt lands there (T69), and Continue knows one by it
-#   S          start / respawn point.  R  return point for portals.
+#   S          start point.  R  return point for portals.
+#   "places"   name -> tile: markers with a name and no character in the rows (T204: "chapel", where the dead wake)
 # Any other character is walkable and takes the ground of its neighbours.
 #
 # Look and feel:
@@ -124,6 +125,7 @@ const MAPS := {
 			{"rect": Rect2i(170, 199, 54, 46), "day": "marsh_day", "night": "marsh_night"},
 		],
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
+		"places": {"chapel": Vector2i(88, 242)},     # T204: the bare beach west of the wall; T205's chapel moves it (data/party.gd ROAD then too)
 		"rows": World.ROWS,
 		"hull": World.HULL,           # T163b: a wreck's own tiles, from her mark (world.gd build_hull)
 		"heights": World.HEIGHTS,     # T166: the base's relief (tools/province_base.py, gen_world.py; elevation.gd)

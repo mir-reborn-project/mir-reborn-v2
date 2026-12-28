@@ -23,6 +23,10 @@ var see_through_mat: ShaderMaterial  # see_through.gdshader, shared by everythin
 var boss_mat: ShaderMaterial    # T196: the same window through a boss, no bigger than the hero
 var boss_veil := 0.0            # 0..1: how open it is
 var hero_rim: Sprite2D          # and the pale rim round him while it is
+# T201: with the party beside him he has the rim too, faint while one of them is within "near" tiles (four in the same dark leather: which is
+# he?), whole while they or a foe stand over him. No window through them: they stay solid.
+const CROWD := {"near": 4, "over": 2, "faint": 0.5}
+var crowd_rim := 0.0            # 0..1: how plain it is
 
 var game: Main
 
@@ -91,8 +95,11 @@ func see_past_boss(body: Vector2, feet: float) -> void:
 		over.append(spr)
 		var pic := Rect2(spr.position + spr.offset * spr.scale, spr.region_rect.size * spr.scale)
 		covers = covers or (m["alive"] and pic.intersects(Rect2(body - Vector2(14, 34), Vector2(28, 68))))
-	boss_veil = move_toward(boss_veil, 1.0 if covers and not over.is_empty() else 0.0, game.get_process_delta_time() / float(SEE_BOSS["ease"]))
-	show_rim(over)
+	var ease_by: float = game.get_process_delta_time() / float(SEE_BOSS["ease"])
+	boss_veil = move_toward(boss_veil, 1.0 if covers and not over.is_empty() else 0.0, ease_by)
+	var crowd := in_the_crowd(body, feet)
+	crowd_rim = move_toward(crowd_rim, float(crowd[0]), ease_by)
+	show_rim(over + crowd[1], maxf(boss_veil, crowd_rim))
 	if over.is_empty() or boss_veil <= 0.0:
 		return
 	if boss_mat == null:
@@ -108,10 +115,28 @@ func see_past_boss(body: Vector2, feet: float) -> void:
 		game.faded.append(spr)
 
 
+# T201: how much of the rim he wears among the party, and the pictures that stand over his. [0, []] without them.
+func in_the_crowd(body: Vector2, feet: float) -> Array:
+	var over: Array = []
+	var near := false
+	if game.party.here.is_empty():
+		return [0.0, over]
+	for list: Array in [game.npcs, game.monsters]:
+		for n: Dictionary in list:
+			var off: int = game.cheb(n["pos"] - game.player)
+			near = near or (n.get("kind", "") == "mate" and off <= int(CROWD["near"]))
+			var spr: Sprite2D = n["spr"]
+			if off > int(CROWD["over"]) or not n.get("alive", true) or n.get("boss", false) or not spr.visible or spr.position.y <= feet:
+				continue
+			if Rect2(spr.position + spr.offset * spr.scale, spr.region_rect.size * spr.scale).intersects(Rect2(body - Vector2(14, 34), Vector2(28, 68))):
+				over.append(spr)
+	return [0.0 if not near and over.is_empty() else float(CROWD["faint"]) if over.is_empty() else 1.0, over]
+
+
 # The thin pale rim round the hero while a boss covers him (rim.gdshader; owner, 2026-12-26), as open as the window: a copy of his picture that sorts just in
 # front of the bosses over him, so his whole outline is seen, also where their fur is solid.
-func show_rim(over: Array) -> void:
-	var on := boss_veil > 0.0 and not over.is_empty() and game.hero.visible and game.hero.texture != null and game.hero.self_modulate.a > 0.01 and not game.hero_dead
+func show_rim(over: Array, much: float) -> void:
+	var on := much > 0.0 and (not over.is_empty() or crowd_rim > 0.0) and game.hero.visible and game.hero.texture != null and game.hero.self_modulate.a > 0.01 and not game.hero_dead
 	if hero_rim == null:
 		if not on:
 			return
@@ -133,7 +158,7 @@ func show_rim(over: Array) -> void:
 	var r := game.hero.region_rect
 	var mat := hero_rim.material as ShaderMaterial
 	mat.set_shader_parameter("frame", Vector4(r.position.x / size.x, r.position.y / size.y, r.end.x / size.x, r.end.y / size.y))
-	mat.set_shader_parameter("much", boss_veil)
+	mat.set_shader_parameter("much", much)
 
 
 func update_floaters(delta: float) -> void:
@@ -438,4 +463,4 @@ func draw_overlay() -> void:
 		var fsize := 30
 		if fl.get("pop", false):
 			fsize = roundi(30.0 * lerpf(1.6, 1.0, clampf(fl["age"] / 0.15, 0.0, 1.0)))
-		game.overlay.draw_string(font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
+		game.overlay.draw_string(font, fl["pos"] + Vector2(fl["aside"] - 20.0, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)

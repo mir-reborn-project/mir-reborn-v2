@@ -18,6 +18,13 @@ const SCENES := {
 	"crypts": ["hollow_3", "", 0.5, ["crawler", "crawler", "grubber"], "pyre"],
 	"den": ["warrens_den", "boss", 0.5, [], "reaper"],
 	"boss": ["hollow_chamber", "boss", 0.5, [], "sniper"],
+	# T201: with the Tarred Gull's three: where they wait, on the run, in a fight, at Vael
+	"party_wait": ["warrens", "S", 0.5, [], "reaper"],
+	"party_run": ["warrens_2", "", 0.5, [], "reaper"],
+	"party_fight": ["warrens", "", 0.5, ["gnawer", "gnawer", "cinder_gnawer", "gnawer", "gnawer"], "reaper"],
+	"party_boss": ["hollow_chamber", "boss", 0.5, [], "blight"],
+	# T204: the same fight with one of them dead and half way back, the seconds in place of a bar and their words in the chat
+	"party_back": ["warrens", "", 0.5, ["gnawer", "gnawer", "cinder_gnawer", "gnawer", "gnawer"], "reaper"],
 }
 var g
 var ids: Array = []
@@ -59,6 +66,7 @@ func stage_scene(id: String) -> void:
 		if b.text == "Dev":
 			b.modulate.a = 0.0
 			b.set_meta("dev", true)
+	g.inv.party = {"to": (sc[0] as String).get_slice("_", 0) if id.begins_with("party") else "", "done": false}
 	g.load_map(sc[0], "S")
 	Builds.apply(g, sc[4], 8)
 	g.god_mode = true
@@ -79,6 +87,23 @@ func stage_scene(id: String) -> void:
 		g.player = p
 		g.draw_grid = Vector2(p)
 		g.target = p
+		if id.begins_with("party"):      # beside him, not at the stair he was put down by
+			g.party.leave()
+			for n: Dictionary in g.npcs.duplicate():
+				if n["kind"] == "mate":
+					g.folk.remove_npc(n)
+			g.party.here.clear()      # (those who come with this class)
+			g.party.arrive()
+			g.party.hello_t = 0.0
+	if id == "party_run":
+		for m: Dictionary in g.monsters:      # nobody in the way
+			m["alive"] = false
+			m["corpse_t"] = 0.0
+			m["respawn_t"] = 1.0e9
+			m["remove"] = true
+		for p: Dictionary in g.portals:
+			if p.get("stair", false) and p.get("down", true):
+				g.target = p["tile"]
 	g.facing = "135"
 	var ring := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 1), Vector2i(2, -1)]
 	var k := 0
@@ -95,6 +120,12 @@ func stage_scene(id: String) -> void:
 			g.attack_target = m
 		k += 1
 	g.world.update_sectors(true)
+	if id == "party_back":
+		g.crew.hurt(g.npcs.filter(func(n: Dictionary) -> bool: return n["kind"] == "mate")[1], 1000000)
+		for i in 300:
+			g.run_back.tick(0.1)
+		for f: Dictionary in g.party.fallen:      # (the body has gone by then)
+			f["t"] = 99.0
 
 
 func texts(n: Node, out: Array) -> void:     # every label and button now on the screen: [text, letters' px, rect]
@@ -147,6 +178,8 @@ func _process(delta: float) -> bool:
 			elif stage == 2:
 				g.hero.visible = false
 				g.hero_weapon.visible = false
+				if g.painter.hero_rim != null:      # (the game is held: nothing else hides it)
+					g.painter.hero_rim.visible = false
 			else:
 				print("saved ", id, " at ", g.player)
 				g.hero.visible = true

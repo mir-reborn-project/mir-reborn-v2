@@ -59,7 +59,7 @@ func _process(delta: float) -> bool:
 		quit(0 if fok and fb_final else 1)
 		return false
 	if phase == "fight" and g.map_id == "saltmere" and not g.hero_dead:
-		phase = "warrens"   # T69: a death wakes the hero on the plaza; walk to the cave again
+		phase = "warrens"   # T204: a death wakes the hero on the beach at Saltmere; walk to the cave again
 		g.attack_target = null
 	if phase == "warrens" and g.map_id == "saltmere":
 		# walk from the town square to the cave, fighting whatever engages on the way

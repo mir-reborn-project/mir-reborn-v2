@@ -1,5 +1,5 @@
 # T69 supply test: potions are carried (no refill on a map load or a death, belt of 20),
-# the three salts (Homeward, Daylight, Drifting), death wakes you on Saltmere's plaza,
+# the three salts (Homeward, Daylight, Drifting), death wakes you in the salt chapel (T204),
 # and a save made out in the heath loads there. T169: Continue through a real save, a fresh game and the start screen;
 # no Drifting Salt into shut-in ground; Daylight Salt from every floor; a salt, the boat and a rush in the middle of a step.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/supply.gd
@@ -90,7 +90,7 @@ func run() -> void:
 	g.damage_hero(99999, Color.WHITE)
 	check(g.hero_dead, "the hero falls")
 	g.respawn_hero()
-	check(g.map_id == "saltmere" and g.player == g.markers["S"] and not g.hero_dead, "dying in the Hollow Deep wakes you in Saltmere")
+	check(g.map_id == "saltmere" and g.player == g.markers["chapel"] and not g.hero_dead, "dying in the Hollow Deep wakes you in the salt chapel by Saltmere")
 	check(inv.potions == 3, "death refills nothing (%d)" % inv.potions)
 	# a save on the heath loads on the heath
 	var spot: Vector2i = g.drift_tile()

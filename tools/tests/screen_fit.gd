@@ -5,6 +5,8 @@
 extends SceneTree
 const Edges := preload("res://edges.gd")
 const Builds := preload("res://data/builds.gd")
+const PartyData := preload("res://data/party.gd")
+const LONG := "Quest: The Wolves at the Warden's Door (12/12)"
 const SHAPES := {"16:9": Vector2i(1280, 720), "20:9": Vector2i(1600, 720), "21:9": Vector2i(1680, 720), "4:3": Vector2i(1024, 768)}
 const HOLE := 90            # px of the window a camera hole takes at one end
 const ROUND := 66.0         # a phone's round corners, in the HUD's pixels (6 mm)
@@ -75,8 +77,8 @@ func pieces() -> Dictionary:
 		"the version": [g.title_label.get_global_rect(), false]}
 	if h.quest_label.text != "":
 		out["the quest line"] = [h.quest_label.get_global_rect(), false]
-	if h.party_rows[0][0].visible:     # T201
-		out["the party's bars"] = [h.party_rows[0][0].get_global_rect().merge(h.party_rows[2][1].get_global_rect()), false]
+	if h.party_box.visible:     # T201
+		out["the party's bars"] = [h.party_box.get_global_rect(), false]
 	if h.boss_box.visible:
 		out["the boss's bar"] = [box(h.boss_box), false]
 	for b: Button in buttons(g.hud.get_parent(), []):
@@ -232,6 +234,64 @@ func window() -> void:
 	check((small["spr"] as Sprite2D).visible and (small["spr"] as Sprite2D).material == null and not rim.visible, "an ordinary foe in front of him stays whole, and gives no rim")
 
 
+# T201: the Tarred Gull's three beside him in the Warrens: their names and bars under his own, the quest line under those, at every
+# shape and with a hole at either end; and each of the four's name ends before their bar begins.
+func party() -> void:
+	g.inv.party = {"to": "warrens", "done": false}
+	g.load_map("warrens", "S")
+	Builds.apply(g, "reaper", 15)
+	g.inv.gold = 12345
+	await wait(5)
+	check(g.party.bars().size() == 3 and g.hud.party_box.visible, "the three are there, and their bars")
+	var f: Font = g.hud.head()
+	for id: String in PartyData.MATES:
+		var called: String = PartyData.MATES[id]["name"]
+		var wide := f.get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, g.hud.PARTY_FS).x
+		check(wide <= g.hud.PARTY_NAME - 4.0, "%s's name ends before the bar (%.0f of %.0f)" % [called, wide, g.hud.PARTY_NAME])
+	for note: String in ["back in 188 s", "at the entrance"]:      # T204: in place of a bar, inside the box the pieces are measured by
+		var wide := f.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, g.hud.PARTY_FS).x
+		check(wide <= g.hud.PARTY_NOTE, "'%s' fits beside a name (%.0f of %.0f)" % [note, wide, g.hud.PARTY_NOTE])
+	for name: String in SHAPES:
+		root.size = SHAPES[name]
+		await wait(2)
+		for hole: Rect2i in holes(name):
+			Edges.pretend = hole
+			g.edges.lay()
+			for quest in ["", LONG]:
+				for boss in [false, true]:
+					g.set_process(false)
+					g.hud.refresh()
+					g.hud.quest_label.text = quest
+					g.hud.boss_box.visible = boss
+					await wait(1)
+					check(pieces().has("the party's bars"), "their bars are looked at")
+					fits("%s%s, a party%s%s" % [name, "" if hole.size == Vector2i.ZERO else ", a hole at %s" % ("the left" if hole.position.x > 0 else "the right"), ", a quest" if quest != "" else "", ", a boss" if boss else ""])
+					# T204: he is dead and one of them fights on: the button to wake, clear of all the rest
+					g.hero_dead = true
+					g.hud.refresh()
+					g.hud.quest_label.text = quest
+					g.hud.boss_box.visible = boss
+					await wait(1)
+					check(g.hud.wake_button.is_visible_in_tree(), "the button to wake is there")
+					fits("%s, he is dead%s" % [name, ", a boss" if boss else ""])
+					g.hero_dead = false
+					g.hud.refresh()
+					check(not g.hud.wake_button.visible, "and gone when he is up")
+					g.set_process(true)
+	g.hud.boss_box.visible = false
+	Edges.pretend = Rect2i()
+	g.edges.lay()
+	g.inv.party = {"to": "", "done": false}
+	g.load_map("saltmere", "S")
+	await wait(2)
+	check(not g.hud.party_box.visible, "and gone with them")
+
+
+func holes(name: String) -> Array:
+	var s: Vector2i = SHAPES[name]
+	return [Rect2i()] + ([Rect2i(HOLE, 0, s.x - HOLE, s.y), Rect2i(0, 0, s.x - HOLE, s.y)] if name in ["20:9", "21:9"] else [])
+
+
 func _run() -> void:
 	await wait(20)
 	g.god_mode = true
@@ -244,15 +304,11 @@ func _run() -> void:
 		var want: Vector2 = Vector2(SHAPES[name]) * maxf(1280.0 / SHAPES[name].x, 720.0 / SHAPES[name].y)
 		check(view.size.is_equal_approx(want), "%s: the picture fills the window (%s, not %s)" % [name, view.size, want])
 		check(g.light_rect.get_global_rect().size.is_equal_approx(view.size) and (g.light_mat.get_shader_parameter("view_size") as Vector2).is_equal_approx(view.size), "%s: so does the light" % name)
-		var holes: Array = [Rect2i()]
-		if name in ["20:9", "21:9"]:
-			var s: Vector2i = SHAPES[name]
-			holes += [Rect2i(HOLE, 0, s.x - HOLE, s.y), Rect2i(0, 0, s.x - HOLE, s.y)]
-		for hole: Rect2i in holes:
+		for hole: Rect2i in holes(name):
 			Edges.pretend = hole
 			g.edges.lay()
 			var called := name + ("" if hole.size == Vector2i.ZERO else ", a hole on the left" if hole.position.x > 0 else ", a hole on the right")
-			for quest in ["", "Quest: The Wolves at the Warden's Door (12/12)"]:
+			for quest in ["", LONG]:
 				for boss in [false, true]:
 					g.set_process(false)       # what the HUD shows is set by hand here
 					g.hud.quest_label.text = quest
@@ -271,6 +327,7 @@ func _run() -> void:
 		await wait(2)
 		await start(name)
 		g.load_map("saltmere", "S")
+	await party()
 	await window()
 	print("%s screen_fit (%d checks)%s" % ["PASS" if bad.is_empty() else "FAIL", n, "" if bad.is_empty() else ": %d bad" % bad.size()])
 	put_back()

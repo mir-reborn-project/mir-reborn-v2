@@ -152,6 +152,7 @@ var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
 var crew = Crew.new(self)   # crew.gd
+var run_back = preload("res://run_back.gd").new(self)   # T204: death, and the way back from the chapel
 var party = preload("res://party.gd").new(self)   # T201: the Tarred Gull's regulars, in a dungeon
 var guard_yard = preload("res://guard_yard.gd").new(self)   # T129c: the barracks' yard, shut until leave
 var trade_road = preload("res://trade_road.gd").new(self)   # trade_road.gd (T129a): the traders and the patrol
@@ -454,7 +455,12 @@ func path_to(from: Vector2i, to: Vector2i, through_crew := false) -> Array[Vecto
 
 
 func add_floater(pos: Vector2, text: String, col: Color, pop := false) -> void:
-	floaters.append({"pos": pos, "text": text, "col": col, "age": 0.0, "pop": pop})
+	var aside := 0.0      # T201: four strike one foe: a number is drawn beside the last, not on it ("pos" stays whose it is)
+	for by: float in [0.0, 54.0, -54.0, 108.0]:
+		aside = by
+		if not floaters.any(func(f: Dictionary) -> bool: return absf(f["pos"].x + f["aside"] - pos.x - by) < 50.0 and absf(f["pos"].y - f["age"] * 40.0 - pos.y) < 24.0):
+			break
+	floaters.append({"pos": pos, "aside": aside, "text": text, "col": col, "age": 0.0, "pop": pop})
 
 
 # T170: a banner waits for the one on screen instead of replacing it. An `urgent` one (a boss's warning, the answer to a
@@ -809,6 +815,7 @@ func build_ui() -> void:
 	boat = Boat.new()
 	boat.setup(self, layer)
 	var ui_theme: Theme = preload("res://ui_theme.gd").build()   # stone and gold; a Control only inherits from a Control parent, so each panel gets it
+	hud.wake_button.theme = ui_theme     # T204
 	for p: Control in [bag_ui, talent_ui, shop_ui, train_ui, quest_ui, party_ui, chat_ui, dev_menu, boat]:
 		if p != null:
 			p.theme = ui_theme
@@ -1812,6 +1819,7 @@ func damage_hero(dmg: int, col: Color, from := NOWHERE) -> void:
 		hero_hp = 0
 		hero_dead = true
 		clear_thralls()
+		run_back.hero_down()   # T204
 		dead_time = 0.0
 		attacking = false
 		attack_target = null
@@ -1857,14 +1865,17 @@ func respawn_hero() -> void:
 	hero_hp = max_hp()
 	hero_mp = max_mp()
 	salt_id = ""
-	if map_id != "saltmere":   # T69: death anywhere wakes you on Saltmere's plaza; nothing else is lost
-		load_map("saltmere", "S")
-		return
-	player = markers["S"]
-	target = player
-	draw_grid = Vector2(player)
-	moving = false
-	anim_time = 0.0
+	if map_id != "saltmere":   # T204: death anywhere wakes you in the salt chapel (T69: on the plaza); the run back is the price
+		load_map("saltmere", "chapel")
+	else:
+		stop_step()
+		player = markers["chapel"]
+		stand_here()
+		draw_grid = Vector2(player)
+		moving = false
+		anim_time = 0.0
+		world.update_sectors(true)
+	run_back.woken()
 
 
 # The facing he is drawn in (owner, 2026-12-23: "put the sweep in"): running or standing he swings round to `facing`
@@ -2288,7 +2299,7 @@ func _process(delta: float) -> void:
 	folk.update_npcs(delta)
 	painter.update_floaters(delta)
 	if hero_dead:
-		dead_time += delta
+		dead_time = 0.0 if run_back.fights_on() else dead_time + delta     # T204: he watches those who still stand
 		if dead_time > HERO_RESPAWN:
 			respawn_hero()
 	elif not attacking and not moving:

@@ -78,6 +78,9 @@ const NPC_TYPES := {
 		"col": Color(0.85, 0.8, 0.95), "face": "315", "nudge": Vector2(-0.43, -0.5)},
 	"gravedigger": {"names": ["Tolvar the Gravedigger"], "set": "gravedigger", "tint": Color(1, 1, 1), "scale": 1.0, "wander": 0,
 		"col": Color(0.6, 0.85, 0.7), "quest": "tolvar", "face": "180"},
+	# T205: the salt priest, barefoot in the shallows of the chapel on the beach (the map's "folk"); a tap gets a line (chatter.gd)
+	"salt_priest": {"names": ["Selwyn the Salt Priest"], "set": "warden", "tint": Color(1.3, 1.24, 1.06), "scale": 1.0, "wander": 0,
+		"col": Color(0.8, 0.88, 0.9), "face": "135"},
 	# T121: the trainers (SKILLS.md section 4; "train": the class taught, train_ui.gd), existing sets recoloured
 	"trainer_sellsword": {"names": ["Brennick, the Old Blade"], "set": "warden", "tint": Color(0.86, 0.8, 0.74), "scale": 1.05, "wander": 0,
 		"col": Color(0.95, 0.7, 0.55), "train": "sellsword", "face": "180"},

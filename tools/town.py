@@ -107,7 +107,7 @@ PEOPLE = [
     ((33, 56), "S", "the start: the market, south of Odric's stall"),
     ((37, 52), "M", "Odric the Pedlar, at the near end of his stall"),
     ((21, 50), "Q", "Warden Hale, at the road inland's foot"),
-    ((26, 62), "q", "Tolvar, by the beach, 4+ tiles from Hale and Odric"),
+    ((26, 62), "q", "Tolvar: his old place; T205 stands him by the open grave (tools/chapel.py TOLVAR) once all else is laid"),
     # T121: the trainers (SKILLS.md section 4; data/npc_types.gd "train")
     ((41, 51), "0", "Brennick, the Sellsword's trainer, in the smithy's open front"),
     ((10, 53), "9", "Wenna, the Ashcaller's trainer, at Chandler's Townhouse's door"),

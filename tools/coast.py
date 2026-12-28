@@ -27,19 +27,22 @@ CHAINS = [
              "turning in at its zawn"),
     dict(at=(29, 243), zawn=False, ids=PIECES(S, "end_l", "run_x4:0", "run_x4:1", "corner_out", "run_y4:0", "run_y2:1", "end_r"),
          why="past the zawn the coast is low, 2.66 m: its free end in fallen stone, its wall turned into the West Burn's cove (the west side)"),
-    dict(at=(68, 242), zawn=False, butt=True, ids=PIECES(S, "end_l", "run_x4:1"),
-         why="the fisher's cliffs start low, out of the West Burn cove's beach (its east side)"),
-    dict(at=(74, 244), zawn=False, ids=PIECES(TS, "end_l", "run_x4:0", "<step_down", "<corner_out", "<run_y2:0", "<end_r"),
-         why="then a tall buttress forward of them, stepping down where the land falls toward the town, turned in to face its landing"),
+    dict(at=(68, 242), zawn=False, butt=True, dry=2, ids=PIECES(S, "end_l", "corner_out") + ["corner_in", "run_x2:1"],
+         why="the fisher's cliffs start low, out of the West Burn cove's beach (its east side): a spit, turned in to the chapel's cove"),
+    dict(at=(74, 240), zawn=False, dry=0, ids=["tall_end_l", "tall_cave", "tall_corner_out", "tall_run_y2:0", "tall_end_r"],
+         why="T205 (owner, 2026-12-28: \"push the cliff back and have an open space left of the chapel leading to a cliff cave\"): the "
+             "cove's back, tall, the cave at its head, then turned in along the graves; it was a buttress in the sea at y 244"),
     dict(at=(237, 243), zawn=False, butt=True, ids=PIECES(S, "end_l", "run_x4:0", "run_x2:0"),
          why="the east cliffs start low, out of Last light's cove (its east side)"),
     dict(at=(245, 245), zawn=False, top=9.0, ids=PIECES(TS, "end_l", "run_x2:0", "corner_out", "corner_in", "!run_x4"),
          why="the tall point under the tor, then back four rows round a bay and on past the map's east edge"),
 ]
 WEST, EAST = (4.5, 245.5), (252.5, 241.5)      # the joins past.py runs on from
+# T205: the cove's sand, between the spit, the cave and the chapel: x -> its last dry row
+COVE = {71: 242, 72: 243, 73: 243, 74: 244, 75: 244, 76: 244, 77: 245, 78: 245, 79: 246, 80: 246, 81: 246, 82: 247, 83: 247, 84: 247, 85: 246}
 ONE = [((7, 247), "shore_boulder_a", "a stack off the west headland's point, in the swash"),
        ((17, 244), "shore_boulder_b", "and a second, in the inlet behind it"),
-       ((78, 247), "shore_boulder_a", "fallen from the fisher's buttress"),
+       ((78, 247), "shore_boulder_a", "left standing off the cove when the cliff went back"),
        ((243, 248), "shore_boulder_a", "fallen from the east point"),
        ((252, 245), "shore_boulder_b", "a stack in the bay behind it"),
        # the tors: each a crag on a low knoll among its fallen stones, over a cliff (never a tor alone on open grass)
@@ -75,7 +78,7 @@ class Coast:
         self.faces, self.edge, self.chains, self.boxes = [], [], [], []
         sh = (PH, W)
         self.d, self.hi, self.lip = np.full(sh, 99.0), np.zeros(sh, bool), np.zeros(sh)
-        self.x_face, self.past, self.zawn, self.end = (np.zeros(sh, bool) for _ in range(4))
+        self.x_face, self.past, self.zawn, self.end, self.dry = (np.zeros(sh, bool) for _ in range(5))
         self.env = np.full(sh, -99.0)                       # how high the land may stand for every piece near it
         Y, X = np.mgrid[0:PH, 0:W]
         for c in CHAINS:
@@ -107,6 +110,7 @@ class Coast:
                 self.d[nearer], self.hi[nearer], self.lip[nearer] = one.d[nearer], one.hi[nearer], lip[nearer]
                 self.x_face[nearer], self.past[nearer], self.zawn[nearer] = horiz[nearer], free[nearer], c["zawn"]
                 self.end[nearer] = base in ("end_l", "end_r")
+                self.dry[nearer] = k >= c.get("dry", 99)        # (sand before it, not the sea)
         for (fx, fy), pid, _why in ONE:
             w, d, _m, ox, oy = SC.FOOT(pid.split(":")[0])[:5]
             self.boxes.append((pid, (fx + ox, fy + oy, fx + ox + w - 1, fy + oy + d - 1)))
@@ -125,7 +129,7 @@ class Coast:
         on = ~self.past
         land = self.hi & on & (self.d < TOP)
         front = ~self.hi & on & (self.d < NEAR)
-        sea = front & (self.x_face | self.zawn)
+        sea = front & (self.x_face | self.zawn) & ~self.dry
         return T(land), T(sea), T(front & ~sea)
 
     def rise(self, H, wet, sea, hold, props=()):

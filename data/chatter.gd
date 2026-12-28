@@ -4,8 +4,8 @@ extends RefCounted
 # Lines are keyed by NPC kind; "any" is shared by every kind listed in KINDS.
 
 const KINDS := ["townsfolk", "farmer", "innkeeper", "drinker_bar", "drinker_bar2", "drinker_stand", "drinker_e",
-	"drinker_w", "drinker_w2", "pedlar", "carrier"]
-const OWN := ["pedlar", "carrier"]     # T129a: these say only their own lines, never "any"
+	"drinker_w", "drinker_w2", "pedlar", "carrier", "salt_priest"]
+const OWN := ["pedlar", "carrier", "salt_priest"]     # T129a: these say only their own lines, never "any"
 const RANGE := 4             # tiles from the hero at which they may pipe up on their own
 const TALK_RANGE := 3        # tap a villager: they answer once the hero is this close
 const GAP := Vector2(9.0, 20.0)   # seconds between one person's remarks (min, max)
@@ -110,6 +110,13 @@ const LINES := {
 		"My feet have feet of their own by now.",
 		"You could carry this for me, noodle arms. No, I thought not.",
 		"Straight up the valley, left at nothing, over the top. Easy.",
+	],
+	# T205: the salt priest in his chapel on the beach
+	"salt_priest": [
+		"Sit where you like. Not that one, it floats.",
+		"Salt on them, salt round them. Then they lie down. Mostly.",
+		"The sea wants the chapel. I've asked it to wait.",
+		"Mind your boots. I gave up on mine years ago.",
 	],
 	"innkeeper": [
 		"Wipe your feet, mud muncher!",

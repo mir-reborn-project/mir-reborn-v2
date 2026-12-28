@@ -33,6 +33,8 @@
 #   "mouth"    [map, marker]: every dungeon map (underground); Daylight Salt lands there (T69), and Continue knows one by it
 #   S          start point.  R  return point for portals.
 #   "places"   name -> tile: markers with a name and no character in the rows (T204: "chapel", where the dead wake)
+#   "folk"     T205: [{"kind": npc kind, "tile", "face"}]: people placed by tile, not by a character in the rows
+#   "shallows" T205: [{"rect": tiles, "from": grid y, "fall": metres a tile}]: a floor under still water (shallows.gd: whoever wades)
 # Any other character is walkable and takes the ground of its neighbours.
 #
 # Look and feel:
@@ -125,7 +127,9 @@ const MAPS := {
 			{"rect": Rect2i(170, 199, 54, 46), "day": "marsh_day", "night": "marsh_night"},
 		],
 		"sound_spots": [{"id": "anvil", "tile": Vector2i(41, 45) + TOWN, "every": [5.0, 14.0], "day_only": true}],
-		"places": {"chapel": Vector2i(88, 242)},     # T204: the bare beach west of the wall; T205's chapel moves it (data/party.gd ROAD then too)
+		"places": {"chapel": Vector2i(88, 248)},     # T204, T205: the foot of the salt chapel's altar steps (tools/chapel.py; moved, data/party.gd ROAD too)
+		"folk": [{"kind": "salt_priest", "tile": Vector2i(87, 249), "face": "135"}],
+		"shallows": [{"rect": Rect2i(86, 248, 6, 5), "from": 248.25, "fall": 0.122}],     # T205: the chapel's nave, down into the sea
 		"rows": World.ROWS,
 		"hull": World.HULL,           # T163b: a wreck's own tiles, from her mark (world.gd build_hull)
 		"heights": World.HEIGHTS,     # T166: the base's relief (tools/province_base.py, gen_world.py; elevation.gd)
@@ -254,7 +258,8 @@ const MAPS := {
 		# The smithy forge (building 38,44..44,50 since T92, hearth against its north wall): burns day and night,
 		# so it is a map light, not one of the lamps that switch on at dusk.
 		"fires": [{"at": Vector2(41.0, 44.6) + Vector2(TOWN), "lift": 40, "size": 1.7}],
-		"lights": [{"tile": Vector2i(41, 45) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3}],
+		"lights": [{"tile": Vector2i(41, 45) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3},
+			{"tile": Vector2i(88, 247), "lift": 92, "radius": 430.0, "strength": 1.25}],     # T205: the candles on the salt chapel's altar
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger",
 			"0": "trainer_sellsword", "9": "trainer_ashcaller", ";": "trainer_saltbinder"},   # T121: the trainers
 		"crowds": true,

@@ -28,7 +28,7 @@ const LISTS := {
 		{"at": Vector2i(153, 64), "r": 6, "kind": "ashen", "count": 8, "respawn": 30.0, "elite": 0.10},
 		{"at": Vector2i(150, 159), "r": 6, "kind": "fox", "count": 6, "respawn": 25.0, "elite": 0.06},
 		{"at": Vector2i(57, 241), "r": 6, "kind": "bramble", "count": 6, "respawn": 25.0, "elite": 0.06},
-		{"at": Vector2i(74, 241), "r": 6, "kind": "fox", "count": 6, "respawn": 25.0, "elite": 0.06},
+		{"at": Vector2i(75, 228), "r": 6, "kind": "fox", "count": 6, "respawn": 25.0, "elite": 0.06},
 		{"at": Vector2i(70, 189), "r": 6, "kind": "bramble", "count": 6, "respawn": 25.0, "elite": 0.06},
 		{"at": Vector2i(125, 169), "r": 6, "kind": "fox", "count": 6, "respawn": 25.0, "elite": 0.06},
 		{"at": Vector2i(65, 218), "r": 6, "kind": "bramble", "count": 6, "respawn": 25.0, "elite": 0.06},

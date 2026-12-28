@@ -217,7 +217,10 @@ const MAPS := {
 		},
 		# T187: "kinds" lie within "reach" tiles of a tree ("trees", the rows' characters), thinning outward, and nowhere else;
 		# "sizes": no two decals of a size (from, to)
-		"litter": {"kinds": ["branches", "twigs", "litter"], "trees": "TP!{", "reach": 5, "sizes": [0.72, 1.12]},
+		"litter": {"kinds": ["branches", "twigs", "litter"], "trees": "TP!{", "reach": 5, "sizes": [0.72, 1.12],
+			# a drift (a ground's fourth value in "decals"): its plants' sizes, how far each strays from its tile's middle, how small its knots
+			# are (tiles), and the pale grass dulled toward the heath
+			"drift": {"sizes": [0.45, 1.25], "spread": 4.0, "knot": 1.8, "stain": {"frost": Color(0.84, 0.72, 0.56), "tuft": Color(0.95, 0.85, 0.7)}}},
 		"blocks": {
 			"H": {"top": "roof_top", "side": "plaster_side", "h": 78},
 			"n": {"top": "roof_top", "side": "plaster_side", "door": "door_side", "h": 78},

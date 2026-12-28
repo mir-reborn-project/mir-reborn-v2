@@ -293,7 +293,12 @@ SPRITES = {
         scatter([G2 + "c", G1 + "small_a", G2 + "b"], 9, 0.5, 23, s=(1.0, 1.6)),
         # T187: low sprigs apart, turned another way, grass between (the one bush was stamped all over the heath)
         [P("wild_rooibos_bush:wild_rooibos_bush_a", -0.3, 0.12, 205, 0.5), P("shrub_sorrel_01:shrub_sorrel_01_b", 0.02, -0.14, 60, 0.8),
-         P("wild_rooibos_bush:wild_rooibos_bush_a", 0.34, 0.06, 95, 0.38), P(G2 + "d", 0.14, 0.2, 40, 0.9), P(G2 + "b", -0.1, -0.24, 0, 0.9)]]},
+         P("wild_rooibos_bush:wild_rooibos_bush_a", 0.34, 0.06, 95, 0.38), P(G2 + "d", 0.14, 0.2, 40, 0.9), P(G2 + "b", -0.1, -0.24, 0, 0.9)],
+        # (the owner, from the art lead's note: a drift's plants looked alike) a low mat, a lone leggy bush, a scatter of seedlings
+        [P("wild_rooibos_bush:wild_rooibos_bush_a", -0.2, -0.05, 310, 0.62), P("wild_rooibos_bush:wild_rooibos_bush_a", 0.12, 0.1, 140, 0.5),
+         P("wild_rooibos_bush:wild_rooibos_bush_a", 0.34, -0.12, 20, 0.34), P("shrub_sorrel_01:shrub_sorrel_01_a", -0.42, 0.16, 250, 0.6)],
+        [P("wild_rooibos_bush:wild_rooibos_bush_a", 0.0, 0.0, 75, 0.95), P(G2 + "c", 0.22, -0.12, 10, 1.0)],
+        scatter(["shrub_sorrel_01:shrub_sorrel_01_b", G1 + "small_a", G2 + "b", "wild_rooibos_bush:wild_rooibos_bush_a"], 7, 0.62, 27, s=(0.3, 0.7))]},
     "reeds": {"theme": "saltmere", "type": "decal", "tint": (0.78, 0.74, 0.42), "variants": [
         scatter([G2 + "e", G1 + "large_b", G2 + "d", G1 + "mid_a"], 7, 0.35, 31, s=(1.3, 2.1), squash=0.9),
         scatter([G2 + "d", G2 + "e", G1 + "large_b"], 5, 0.3, 32, s=(1.3, 2.0), squash=0.9),
@@ -304,7 +309,9 @@ SPRITES = {
     "frost": {"theme": "saltmere", "type": "decal", "tint": (1.6, 1.8, 2.0), "variants": [
         scatter([G2 + "d", G2 + "c", G1 + "mid_a"], 6, 0.45, 41, s=(1.0, 1.6)),
         scatter([G2 + "d", G2 + "e", G1 + "small_a", G2 + "b"], 7, 0.5, 46, s=(0.9, 1.5)),
-        scatter([G2 + "c", G2 + "b", G1 + "mid_b"], 5, 0.34, 43, s=(0.8, 1.3))]},
+        scatter([G2 + "c", G2 + "b", G1 + "mid_b"], 5, 0.34, 43, s=(0.8, 1.3)),
+        scatter([G2 + "e", G1 + "large_b", G2 + "b"], 4, 0.2, 44, s=(1.1, 1.8)),
+        scatter([G2 + "b", G1 + "small_a", G2 + "c"], 9, 0.66, 45, s=(0.6, 1.2))]},
     "branches": {"theme": "saltmere", "type": "decal", "variants": [
         [P("dry_branches_medium_01:dry_branches_medium_01_a", yaw=20)],
         [P("bark_debris_01:bark_debris_01_c", -0.1, 0, 30), P("bark_debris_01:bark_debris_01_a", 0.25, -0.1, 110)],
@@ -3093,6 +3100,20 @@ def old_salt():
         (0.95, 0.15, (0.6, 0.72, 0.42), "mul", 0.5), (0.35, 0.0, (0.42, 0.44, 0.34), "mul", 0.16))))
 
 
+def old_salt_down():
+    """T187: a ring stone that has lain in the marsh (the owner, from the art lead's note: the fallen slabs too smooth and pale)."""
+    m = by_world(tinted_mat("oldsaltdown", "marble_rock_02", (0.3, 0.31, 0.28), 0.97, grey=0.4, stain=0.9, stain_scale=11.0, bands=(
+        (0.5, 0.1, (0.62, 0.8, 0.4), "mul", 0.6), (0.14, 0.0, (0.4, 0.4, 0.3), "mul", 0.1))))
+    nt = m.node_tree                                         # the scan is smooth once laid flat to the sun: pitted by the weather
+    noi, bump = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
+    noi.inputs["Scale"].default_value, noi.inputs["Detail"].default_value, noi.inputs["Roughness"].default_value = 9.0, 8.0, 0.7
+    nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"], noi.inputs["Vector"])
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.9, 0.09
+    nt.links.new(noi.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
+    return m
+
+
 def build_menhir(h=2.2, yaw=0, seed=3):
     """A standing stone: a scanned boulder drawn up to h metres, leaning, a few fallen stones at its foot."""
     root = prop_root("menhir", 0)
@@ -3291,10 +3312,14 @@ def build_barrow(look="door", angle=-45):
     def slab_(at, size, yaw=0.0, tip=0.0, roll=0.0, of=None, mat=None):          # a weathered slab or boulder: a scan in the same stone, its middle at `at`
         scan(of or rng.choice(("boulder_01", "rock_07")), size, (at[0], at[1], at[2] - size[2] / 2), root, yaw, (tip, roll), mat or stone)
     if look != "robbed":
-        drop = 27 if look == "slipped" else 2
-        box("opening", (0, fy + 0.45, 0.4), (0.84, 0.42, 0.86), dark, root)
+        drop = -29 if look == "slipped" else 2
+        if look == "slipped":                                # (stepped down under the slab's slant, or it stands up behind it)
+            for x, hh in ((0.31, 0.86), (0.08, 0.68), (-0.16, 0.5), (-0.36, 0.36)):
+                box("opening%d" % (hh * 100), (x, fy + 0.4, hh / 2), (0.25, 0.42, hh), dark, root)
+        else:
+            box("opening", (0, fy + 0.45, 0.4), (0.84, 0.42, 0.86), dark, root)
         for sx in (-1, 1):                                   # each jamb of rough courses, the passage's walls in front of and behind them
-            low = look == "slipped" and sx > 0
+            low = look == "slipped" and sx < 0      # (the near side: its slant shows on the screen)
             z = -0.08
             for hh in ((0.3,) if low else (0.36, 0.28, 0.34)):
                 block((sx * (0.52 + rng.uniform(-0.04, 0.04)), fy + 0.16, z + hh / 2), (0.32 + rng.uniform(0, 0.1), 0.42, hh), rng.uniform(-9, 9),
@@ -3302,12 +3327,15 @@ def build_barrow(look="door", angle=-45):
                 z += hh * 0.95
             for k, (out, s_) in enumerate(((-0.24, 0.4), (-0.56, 0.28))):      # stones holding the turf back each side of the way in
                 block((sx * (0.6 + 0.06 * k), fy + out, s_ * 0.3), (0.26, 0.36, s_), rng.uniform(-14, 14), rng.uniform(-6, 6))
-        top = 0.86 if look == "door" else 0.62
-        slab_((0.02, fy + 0.17, top + 0.12), (1.45, 0.5, 0.36), rng.uniform(-3, 3) + (180 if look == "slipped" else 0), 0, drop, "boulder_01", lichen)
+        top = 0.86
+        if look == "slipped":        # its high end still on the standing jamb, the other in the grass
+            slab_((-0.16, fy + 0.18, 0.67), (1.9, 0.42, 0.27), -4, 0, drop, "boulder_01", stone)
+        else:
+            slab_((0.02, fy + 0.17, top + 0.12), (1.45, 0.5, 0.36), rng.uniform(-3, 3), 0, drop, "boulder_01", lichen)
         if look == "door":
             slab_((-0.06, fy + 0.56, top + 0.12), (1.2, 0.5, 0.3), 184, -4, 2, "boulder_01", lichen)
         if look == "slipped":
-            for x, y, s_ in ((0.16, 0.14, 0.34), (-0.16, 0.02, 0.24), (0.26, -0.12, 0.2), (-0.05, -0.3, 0.15), (0.3, 0.3, 0.3)):
+            for x, y, s_ in ((-0.3, -0.22, 0.24), (-0.02, -0.4, 0.15), (0.3, -0.36, 0.12)):
                 slab_((x, fy + y, s_ * 0.3), (s_ * 1.2, s_, s_ * 0.8), rng.uniform(0, 360), rng.uniform(-20, 20))
     else:
         hx, hy = hollow[0], hollow[1]
@@ -3362,18 +3390,18 @@ def shrine_feet(at, seed):
 def build_shrine(look=0):
     """A seal shrine: a ring of seven salt-white scanned stones round an altar of grey stone, 3 m across. T187, look 1: another
     ring, turned: six stones of other heights, one snapped off, one down on its side, the altar's top slid off."""
-    salt = old_salt()
+    salt, down = old_salt(), old_salt_down()
     root = prop_root("shrine", 0)
     if look:
         for i, (deg, h, w, tilt) in enumerate(((40, 1.75, 0.5, (3, -4)), (88, 1.25, 0.62, (-5, 2)), (133, 1.5, 0.42, (4, 5)), (186, 0.62, 0.55, (0, 0)),
                                                (236, 1.2, 0.5, (-3, -7)), (338, 1.55, 0.56, (5, 3)))):
             a = math.radians(deg)
             scan("rock_07", (w, 0.34, h), (1.27 * math.cos(a), 1.27 * math.sin(a), 0), root, deg + 90 + 31 * i, tilt, salt, sink=0.07)
-        scan("rock_07", (0.42, 0.36, 1.3), (0.95, -1.3, 0.16), root, 64, (86, 6), salt)
-        scan("rock_07", (0.4, 0.3, 0.3), (-1.5, -0.42, 0.0), root, 30, (12, 20), salt, sink=0.05)
-        scan("rock_07", (0.95, 0.75, 0.36), (0.02, 0.04, 0), root, 115, (0, 0), salt, sink=0.05)
-        scan("rock_07", (0.7, 0.5, 0.13), (0.34, -0.26, 0.2), root, 140, (26, 18), salt)
-        shrine_feet([(1.27, d) for d in (40, 88, 133, 186, 236, 338)] + [(1.6, -54), (0.4, 250), (0.5, 20)], 57)
+        scan("rock_07", (0.46, 0.4, 1.35), (0.95, -1.3, -0.12), root, 64, (87, 4), down)
+        scan("rock_07", (0.42, 0.34, 0.3), (-1.5, -0.42, 0.0), root, 30, (12, 20), down, sink=0.08)
+        scan("rock_07", (0.95, 0.75, 0.42), (0.02, 0.04, 0), root, 115, (0, 0), down, sink=0.1)
+        scan("rock_07", (0.72, 0.5, 0.17), (0.34, -0.26, 0.15), root, 140, (26, 18), down)
+        shrine_feet([(1.27, d) for d in (40, 88, 133, 186, 236, 338)] + [(1.6, -54), (1.35, -40), (1.95, -62), (1.75, -48), (1.5, -66), (0.4, 250), (0.55, 300), (0.5, 20), (1.6, 196)], 57)
         rubble(root, random.Random(57), 5, 1.65, 2.0, (0.1, 0.22), mat=salt)
         return
     for i in range(7):
@@ -3381,9 +3409,9 @@ def build_shrine(look=0):
         h = 1.3 + 0.35 * math.sin(i * 2.1)
         scan("rock_07", (0.5, 0.34, h), (1.25 * math.cos(a), 1.25 * math.sin(a), 0), root, math.degrees(a) + 90 + 12 * i,
              (math.sin(i) * 3, math.cos(i) * 3), salt, sink=0.06)
-    scan("rock_07", (0.95, 0.7, 0.36), (0, 0, 0), root, 20, (0, 0), salt, sink=0.04)
-    scan("rock_07", (0.8, 0.55, 0.13), (0, 0, 0.32), root, 32, (3, 4), salt)
-    shrine_feet([(1.25, math.degrees(i / 7 * math.tau + 0.3)) for i in range(7)] + [(0.5, 200), (0.5, 330)], 41)
+    scan("rock_07", (0.95, 0.7, 0.4), (0, 0, 0), root, 20, (0, 0), down, sink=0.08)
+    scan("rock_07", (0.86, 0.56, 0.17), (0.02, -0.02, 0.29), root, 32, (3, 7), down)
+    shrine_feet([(1.25, math.degrees(i / 7 * math.tau + 0.3)) for i in range(7)] + [(0.5, 200), (0.5, 265), (0.5, 330)], 41)
     rubble(root, random.Random(41), 4, 1.7, 2.0, (0.12, 0.22), mat=salt)
 
 

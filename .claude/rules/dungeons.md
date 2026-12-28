@@ -168,3 +168,6 @@ here, not to CLAUDE.md.
   `gym_slope`): a ramp 4 wide falling 2 m between two rooms. `floors.gd` `sloped_floors`; shots `tools/tests/t147_shots.gd`
   (`T147_ONLY`), sheet `tools/mockups/t147_slope.png`. What reads: the walls stepping down the ramps, torches and lips on them;
   what doesn't: the fall itself (5 m over the way is ~2 px a tile on screen).
+- The walls are one picture (T201): `tools/pack_dwalls.py` lays every `rock_dwall_<theme>_*.png` in `tiles/<theme>/dwalls.png` (`data/dwalls.gd` says where) and `add_building` (`grid`) cuts its columns from it. **Run it after any
+  change to those pieces, then import** (`floors.gd` fails otherwise; a piece whose size changed draws from its own picture meanwhile). With a picture each, the columns, sorted by depth, broke every batch: the Warrens 310 draw
+  calls, now 123. It also draws them truer: Godot pads a compressed picture to a multiple of 4 px and stretches it by the old size, up to 3 px at its far side (59 of the 63 pieces); in the sheet nothing is stretched.

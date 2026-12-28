@@ -15,10 +15,12 @@ const GOLD := Color(0.95, 0.78, 0.45)
 const CREAM := Color(0.9, 0.87, 0.8)
 const MAIN_POS := Vector2(1186, 628)
 const QUEST_Y := 150.0
-const PARTY_Y := 140.0            # T201: three rows under the XP bar; the quest line then stands under them
+const PARTY_Y := 146.0            # T201: three rows under the XP bar; the quest line then stands under them
 const PARTY_H := 22.0
-const PARTY_W := 118.0
-const PARTY_COL := Color(0.5, 0.12, 0.09)
+const PARTY_W := 70.0             # and small and dim beside his own (the Lookout)
+const PARTY_NAME := 156.0         # px from a name's start to its bar
+const PARTY_FS := 17
+const PARTY_COL := Color(0.42, 0.12, 0.09)
 const BOSS_X := 360.0            # T196: between the salts and the rings, the one place free at every shape
 const BOSS_Y := 632.0
 const BOSS_W := 560.0
@@ -56,7 +58,8 @@ var salt_rows := {}              # salt id -> its Button
 var bag_button: Button
 var talent_button: Button
 var talent_label: Label
-var party_rows: Array = []         # T201: [name, back, fill] each, under his own bars
+var party_box: Control             # T201: the party's names and bars, under his own: drawn in one go, 4 draw calls (nine Labels and rects took 15)
+var party_bars: Array = []         # what it shows (party.bars())
 var boss_box: Control
 var boss_name: Label
 var boss_fill: ColorRect
@@ -93,20 +96,13 @@ func setup(game) -> void:
 	xp_fill.size = Vector2(0, 4)
 	gold_label = label("", head(), 18, GOLD, Vector2(466, 116), Vector2(160, 22), HORIZONTAL_ALIGNMENT_LEFT, 4)
 	quest_label = label("", body(), 20, Color(0.93, 0.9, 0.84), Vector2(16, QUEST_Y), Vector2(520, 60), HORIZONTAL_ALIGNMENT_LEFT, 5)
-	for i in 3:      # T201: the party: a name and a small bar each, nothing to tap
-		var y := PARTY_Y + i * PARTY_H
-		var row := [label("", head(), 17, CREAM, Vector2(180, y), Vector2(150, PARTY_H), HORIZONTAL_ALIGNMENT_LEFT, 4)]
-		for c: Color in [Color(0.03, 0.03, 0.035, 0.9), PARTY_COL]:
-			var r := ColorRect.new()
-			r.color = c
-			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			into.add_child(r)
-			row.append(r)
-		row[1].position = Vector2(336, y + 6)
-		row[1].size = Vector2(PARTY_W + 2, 10)
-		row[2].position = Vector2(337, y + 7)
-		row[2].size = Vector2(PARTY_W, 8)
-		party_rows.append(row)
+	party_box = Control.new()      # T201: the party: a name and a small bar each, nothing to tap
+	party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	party_box.position = Vector2(180, PARTY_Y)
+	party_box.size = Vector2(PARTY_NAME + PARTY_W + 2, 3 * PARTY_H)
+	party_box.visible = false
+	party_box.draw.connect(_draw_party)
+	into.add_child(party_box)
 	# tabs under the minimap
 	into = g.edges.corner(self, Edges.TR)
 	talent_label = null
@@ -302,6 +298,20 @@ func flash_ring(id: String) -> void:
 	tw.tween_property(h, "modulate", Color.WHITE, 0.6)
 
 
+# All the bars, then all the names' edges, then all the names: what shares a texture is drawn together. One who has fallen is grey.
+func _draw_party() -> void:
+	var f := head()
+	for i in party_bars.size():
+		var y := i * PARTY_H
+		party_box.draw_rect(Rect2(PARTY_NAME, y + 8, PARTY_W + 2, 7), Color(0.03, 0.03, 0.035, 0.9))
+		party_box.draw_rect(Rect2(PARTY_NAME + 1, y + 9, PARTY_W * float(party_bars[i][1]), 5), PARTY_COL)
+	var base := (PARTY_H + f.get_ascent(PARTY_FS) - f.get_descent(PARTY_FS)) * 0.5
+	for i in party_bars.size():
+		party_box.draw_string_outline(f, Vector2(0, base + i * PARTY_H), party_bars[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, PARTY_FS, 4, Color(0, 0, 0, 0.9))
+	for i in party_bars.size():
+		party_box.draw_string(f, Vector2(0, base + i * PARTY_H), party_bars[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, PARTY_FS, CREAM * (Color(0.8, 0.8, 0.8) if party_bars[i][2] else Color(0.45, 0.45, 0.47)))
+
+
 func refresh() -> void:
 	var inv = g.inv
 	var hp_max: int = g.max_hp()
@@ -316,13 +326,10 @@ func refresh() -> void:
 	quest_label.text = g.quests.tracker()
 	var bars: Array = g.party.bars()
 	quest_label.position.y = QUEST_Y if bars.is_empty() else PARTY_Y + 3 * PARTY_H + 4.0
-	for i in party_rows.size():
-		for c: Control in party_rows[i]:
-			c.visible = i < bars.size()
-		if i < bars.size():
-			party_rows[i][0].text = bars[i][0]
-			party_rows[i][0].modulate = Color.WHITE if bars[i][2] else Color(0.5, 0.5, 0.52)
-			party_rows[i][2].size.x = PARTY_W * float(bars[i][1])
+	party_box.visible = not bars.is_empty()
+	if bars != party_bars:
+		party_bars = bars
+		party_box.queue_redraw()
 	var tp: int = g.talents.available(inv.level)
 	talent_label.text = "TALENTS (%d)" % tp if tp > 0 else "TALENTS"
 	potion_count.text = str(inv.potions)

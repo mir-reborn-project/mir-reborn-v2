@@ -37,7 +37,25 @@ func alive_near(tile: Vector2i, r: int) -> int:
 		if m["alive"] and g.cheb(m["home"] - tile) <= r:
 			n += 1
 	return n
+# T201: a floor's walls are drawn from one picture (tools/pack_dwalls.py): it holds what the pieces' own pictures do.
+func walls_in_step() -> void:
+	var n := 0
+	for theme: String in ["warrens", "hollow"]:
+		var sheet := Image.load_from_file("res://tiles/%s/dwalls.png" % theme)
+		for f: String in DirAccess.get_files_at("res://tiles/%s" % theme):
+			if not f.begins_with("rock_dwall_") or not f.ends_with(".png"):
+				continue
+			var own := Image.load_from_file("res://tiles/%s/%s" % [theme, f])
+			own.convert(Image.FORMAT_RGBA8)
+			var c: Array = DWalls.CELLS.get(f.get_basename(), [0, 0, 0, 0])
+			n += 1
+			if Vector2i(c[2], c[3]) != own.get_size() or sheet.get_region(Rect2i(c[0], c[1], c[2], c[3])).get_data() != own.get_data():
+				check(false, "tiles/%s/dwalls.png holds %s as it is now (run tools/pack_dwalls.py)" % [theme, f])
+	check(n == DWalls.CELLS.size() and n > 0, "the dungeons' two wall sheets hold their %d pieces (%d)" % [n, DWalls.CELLS.size()])
+
+
 func run() -> void:
+	walls_in_step()
 	g.inv.hero_class = "sellsword"
 	g.load_map("gym_floor1", "S")
 	var f1_total: int = g.monsters.size()
@@ -509,6 +527,7 @@ func landmarks_placed() -> void:
 # Runs falling 5 m from `<` to `>`, gym_slope's ramp 2 m) loads with them, falls 4-6 m from `<` to `>` (gym_slope: its
 # east room above its west one), has no rise toward +x or +y past CAP_M a tile beside the floor (it would fold over the
 # ground behind it), each wall piece stands at the height of the floor in front of it, and a tap finds every floor tile.
+const DWalls := preload("res://data/dwalls.gd")
 const Elev := preload("res://elevation.gd")
 func sloped_floors() -> void:
 	var maps := {"gym_slope": g.world.Gyms.GYMS["gym_slope"]}

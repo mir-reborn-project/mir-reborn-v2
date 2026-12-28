@@ -66,6 +66,7 @@ const GroundShader := preload("res://ground.gdshader")
 const Gyms := preload("res://data/gyms.gd")
 const Dungeons := preload("res://data/dungeons.gd")   # T71: generated floors (tools/gen_dungeon.py)
 const Baked := preload("res://data/baked.gd")         # T151: baked ground arrays and atlases (tools/gen_baked.gd)
+const DWalls := preload("res://data/dwalls.gd")     # T201: tools/pack_dwalls.py
 const Elevation := preload("res://elevation.gd")
 const CORNER := [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]   # a diamond's, in grid units
 const Interiors := preload("res://data/interiors.gd")
@@ -2668,8 +2669,14 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 	var back := game.grid_to_screen(Vector2(x0 - 0.5, y0 - 0.5)).y       # the footprint's top corner
 	var slices: Array = []
 	var step := roundi(game.SLICE_W * stored_scale)       # texture px per slice: SLICE_W screen px
+	var sheet := tex
 	var cuts: Array = range(0, tex.get_width(), step)
+	var cell := Vector2.ZERO
 	if grid:
+		var at: Array = DWalls.CELLS.get(tex.resource_path.get_file().get_basename(), [])
+		if not at.is_empty() and Vector2(at[2], at[3]) == tex.get_size() and game.ttex("dwalls") != null:     # T201: all the walls from one picture
+			sheet = game.ttex("dwalls")
+			cell = Vector2(at[0], at[1])
 		var first := roundi(fposmod(-origin.x, float(game.SLICE_W)) * stored_scale)
 		cuts = [0] + range(first if first > 0 else step, tex.get_width(), step)
 	for i in cuts.size():
@@ -2677,10 +2684,10 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 		var tw: int = (cuts[i + 1] if i + 1 < cuts.size() else tex.get_width()) - tx
 		var sx := tx * inv
 		var spr := Sprite2D.new()
-		spr.texture = tex
+		spr.texture = sheet
 		spr.centered = false
 		spr.region_enabled = true
-		spr.region_rect = Rect2(tx, 0, mini(tw, tex.get_width() - tx), tex.get_height())
+		spr.region_rect = Rect2(cell.x + tx, cell.y, mini(tw, tex.get_width() - tx), tex.get_height())
 		spr.scale = Vector2.ONE * inv
 		var cx := origin.x + sx + game.SLICE_W * 0.5
 		if grid:

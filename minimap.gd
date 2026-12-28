@@ -16,6 +16,7 @@ const EXPLORE_R := 6
 
 var game
 var tex: Texture2D
+var disc := make_disc()
 var full := false
 var base: Image                 # the baked map; `tex` shows it (all of it, or what is explored)
 var shown: Image
@@ -119,6 +120,19 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+# T201: a dot is a picture of a disc, not a circle: those never batch, and each of the crew, the party and the foes awake was a draw call.
+func dot(at: Vector2, r: float, col: Color) -> void:
+	draw_texture_rect(disc, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+
+
+static func make_disc() -> Texture2D:
+	var im := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			im.set_pixel(x, y, Color(1, 1, 1, clampf(8.0 - Vector2(x - 7.5, y - 7.5).length(), 0.0, 1.0)))
+	return ImageTexture.create_from_image(im)
+
+
 func _draw() -> void:
 	if tex == null:
 		return
@@ -143,7 +157,7 @@ func _draw() -> void:
 			if not v.has_point(Vector2(pt) + Vector2(0.5, 0.5)) or not show_tile(pt):
 				continue
 			var pp := grid_to_mini(Vector2(pt) + Vector2(0.5, 0.5))
-			draw_circle(pp, 3.5, p["color"])
+			dot(pp, 3.5, p["color"])
 			if full and (Maps.MAPS.has(p["to"]) or Dungeons.FLOORS.has(p["to"])) and (Maps.MAPS[p["to"]] if Maps.MAPS.has(p["to"]) else Dungeons.FLOORS[p["to"]]).get("theme") != "saltmere":    # dungeon mouths and stairs, not house doors (T92: nor the inn)
 				var lbl: String = p["label"]
 				var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
@@ -155,16 +169,16 @@ func _draw() -> void:
 		if not v.has_point(nt + Vector2(0.5, 0.5)) or not show_tile(Vector2i(nt)):
 			continue
 		if n["kind"] == "sentry" or n["kind"] in Crew.KINDS:
-			draw_circle(grid_to_mini(nt + Vector2(0.5, 0.5)), 1.8, Color(0.5, 0.75, 1.0))
+			dot(grid_to_mini(nt + Vector2(0.5, 0.5)), 1.8, Color(0.5, 0.75, 1.0))
 		elif NpcTypes.NPC_TYPES[n["kind"]].get("shop", false):
-			draw_circle(grid_to_mini(nt + Vector2(0.5, 0.5)), 3.0, Color(1.0, 0.78, 0.35))
+			dot(grid_to_mini(nt + Vector2(0.5, 0.5)), 3.0, Color(1.0, 0.78, 0.35))
 	for m: Dictionary in game.monsters:
 		var mt: Vector2 = m["draw"]
 		if m["alive"] and v.has_point(mt + Vector2(0.5, 0.5)) and show_tile(Vector2i(mt)):
-			draw_circle(grid_to_mini(mt + Vector2(0.5, 0.5)), 1.6, Color(1.0, 0.3, 0.2))
+			dot(grid_to_mini(mt + Vector2(0.5, 0.5)), 1.6, Color(1.0, 0.3, 0.2))
 	var hp := grid_to_mini(game.draw_grid + Vector2(0.5, 0.5))
-	draw_circle(hp, 3.5, Color.BLACK)
-	draw_circle(hp, 2.5, Color.WHITE)
+	dot(hp, 3.5, Color.BLACK)
+	dot(hp, 2.5, Color.WHITE)
 	var txt := coords_text()
 	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var tp := Vector2((size.x - tw) * 0.5, off.y + dsize.y + 13) if not full else Vector2((size.x - tw) * 0.5, 50)

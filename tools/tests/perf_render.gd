@@ -19,8 +19,63 @@ var worst_tex := 0.0
 const TOP := 15
 var pngs: Array[String] = []
 var area_lines: Array[String] = []   # repeated before the verdict: CI's job log keeps a test's last 25 lines (tools/budget.py reads them)
-var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(-1, -1)], ["deep runs", Vector2i(-1, -1)], ["cinder galleries", Vector2i(-1, -1)], ["hollow", Vector2i(-1, -1)], ["drowned crypts", Vector2i(-1, -1)], ["sunken nave", Vector2i(-1, -1)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)]]
+var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 34) + TOWN], ["shore", Vector2i(62, 67) + TOWN], ["heath", Vector2i(150, 40)], ["barrows", Vector2i(34, 24)], ["warrens", Vector2i(-1, -1)], ["deep runs", Vector2i(-1, -1)], ["cinder galleries", Vector2i(-1, -1)], ["hollow", Vector2i(-1, -1)], ["drowned crypts", Vector2i(-1, -1)], ["sunken nave", Vector2i(-1, -1)], ["vael chamber", Vector2i(9, 10)], ["night plaza", Vector2i(30, 57) + TOWN], ["inn", Vector2i(4, 6)],
+	["party", Vector2i(-1, -1)], ["party crew", Vector2i(-1, -1)], ["party vael", Vector2i(9, 10)]]
+# T201: three areas with Marta's three beside him, in a fight that goes on for FIGHT s, every sheet of theirs loaded: where "warrens"
+# stands (the most draw calls), there again and at Vael with the Captain and five sailors too (a Saltbinder: the worst case). They read
+# the most of the whole fight, not its last frame. SPOTS="warrens,party" measures those areas alone.
+const Builds := preload("res://data/builds.gd")
+const FIGHT := 8.0
+const FOES := 8             # awake round them, at the least
+var most := [0, 0.0]        # draw calls, texture MB
+func fight_area() -> bool:
+	return pending >= 0 and str(spots[pending][0]).begins_with("party")
+# What he wears, before the floor is loaded, so that no sheet of an outfit he took off is counted.
+func dress() -> void:
+	Builds.apply(g, "drowned_lord", 15)
+	g.inv.equipped["armour"] = "emberhide_vest"
+	g.inv.equipped["weapon"] = "dens_fang"
+	g.inv._changed()
+
+
+# He stands among them, foes awake all round, and nobody can fall.
+func join(crew: bool) -> void:
+	g.god_mode = true
+	g.party.leave()                     # beside him, not at the stair
+	for n: Dictionary in g.npcs.duplicate():
+		if n["kind"] == "mate":
+			g.folk.remove_npc(n)
+	g.party.arrive()
+	if crew:
+		g.crew.call_captain(false)
+		for i in 5:
+			g.crew.raise_sailor(false)
+func brawl() -> void:
+	var awake := 0
+	var kinds := {}
+	for m: Dictionary in g.monsters:
+		if not m["alive"]:
+			continue
+		kinds[m["type"]] = true
+		if g.cheb(m["pos"] - g.player) <= 8:
+			m["engaged"] = true
+			m["hp"] = m["maxhp"]
+			awake += 1
+	for k: String in kinds:
+		if awake < FOES and g.map_id != "hollow_chamber":
+			g.spawn_monster(k, g.crew.free_tile_near(g.player, 3))["engaged"] = true
+			awake += 1
+	for n: Dictionary in g.npcs:
+		if n.has("hp_max"):
+			n["hp"] = n["hp_max"]
+	if g.attack_target == null or not g.attack_target["alive"]:
+		for m: Dictionary in g.monsters:
+			if g.party.fair(m) and g.cheb(m["pos"] - g.player) <= 2:
+				g.attack_target = m
 func _initialize() -> void:
+	var only := OS.get_environment("SPOTS")
+	if only != "":
+		spots = spots.filter(func(s): return s[0] in only.split(","))
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.daynight.paused = true
@@ -179,7 +234,7 @@ func top_textures(area: String) -> void:
 # Is the land round the hero all built, and what was left behind all freed? (world.gd does both a little a frame: read any
 # sooner, a jump across the province counts two places at once.)
 func settled() -> bool:
-	return g.world.held.is_empty() and g.world.build_queue.is_empty() and g.world.jobs.is_empty()
+	return g.world.held.is_empty() and g.world.build_queue.is_empty() and g.world.jobs.is_empty() and g.party.due.is_empty()
 func _process(delta: float) -> bool:
 	if pending >= 0 and waits < 3000 and not settled():
 		waits += 1
@@ -187,17 +242,26 @@ func _process(delta: float) -> bool:
 		return false
 	RenderingServer.render_loop_enabled = true
 	t += delta
-	if pending >= 0 and t > 1.5 + pending * 2.0 + 1.0:
+	var calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var tex := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+	if fight_area():
+		brawl()
+		if waits > 0 and t > 1.5 + pending * 2.0 + 0.2:      # (the first frames still hold the place before)
+			most = [maxi(most[0], calls), maxf(most[1], tex)]
+	else:
+		most = [calls, tex]
+	if pending >= 0 and t > 1.5 + pending * 2.0 + (FIGHT if fight_area() else 1.0):
 		area_lines.append("%-11s draw calls %4d  objects drawn %5d  nodes %5d  video mem %4.0f MB  texture mem %4.0f MB  cached sheets %d" % [spots[pending][0],
-			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			most[0],
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 			Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, g.tex_cache.size()])
+			most[1], g.tex_cache.size()])
 		print(area_lines[-1])
 		top_textures(spots[pending][0])
-		worst_calls = maxi(worst_calls, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
-		worst_tex = maxf(worst_tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
+		worst_calls = maxi(worst_calls, most[0])
+		worst_tex = maxf(worst_tex, most[1])
+		most = [0, 0.0]
 		t = 2.5 + pending * 2.0    # T132: the count above takes a while; keep the next area's second to settle
 		pending = -1
 		step += 1
@@ -211,14 +275,17 @@ func _process(delta: float) -> bool:
 		return false
 	if pending < 0 and t > 1.5 + step * 2.0:
 		# T133: the floors are 150x150: each spot is 45 steps along the walk from its start to its stair down
-		var floors := {"warrens": "warrens", "deep runs": "warrens_2", "cinder galleries": "warrens_3", "hollow": "hollow", "drowned crypts": "hollow_3", "sunken nave": "hollow_4"}
+		var floors := {"warrens": "warrens", "deep runs": "warrens_2", "cinder galleries": "warrens_3", "party": "warrens", "party crew": "warrens", "hollow": "hollow", "drowned crypts": "hollow_3", "sunken nave": "hollow_4"}
+		if str(spots[step][0]).begins_with("party"):
+			g.inv.party = {"to": "hollow" if spots[step][0] == "party vael" else "warrens", "done": false}
+			dress()
 		if floors.has(spots[step][0]):
 			g.load_map(floors[spots[step][0]], "S")
 			for p: Dictionary in g.portals:
 				if p.get("stair", false) and p.get("down", true):
 					var path: PackedVector2Array = g.astar.get_point_path(g.markers["S"], p["tile"])
 					spots[step][1] = Vector2i(path[mini(45, path.size() - 1)])
-		if spots[step][0] == "vael chamber":    # T73: the Hollow Deep's base (the old "hollow" spot's room)
+		if spots[step][0] in ["vael chamber", "party vael"]:    # T73: the Hollow Deep's base (the old "hollow" spot's room)
 			g.load_map("hollow_chamber", "S")
 		elif spots[step][0] == "inn":
 			g.load_map("inn", "S")
@@ -226,6 +293,8 @@ func _process(delta: float) -> bool:
 			g.load_map("saltmere", "S")
 			g.daynight.time = 0.0   # midnight: lamps lit, shadows off
 		g.player = spots[step][1]; g.draw_grid = Vector2(g.player); g.target = g.player
+		if str(spots[step][0]).begins_with("party"):
+			join(spots[step][0] != "party")
 		pending = step
 		waits = 0
 	return false

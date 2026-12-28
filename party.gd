@@ -9,8 +9,13 @@ extends RefCounted
 const Data := preload("res://data/party.gd")
 const Classes := preload("res://data/classes.gd")
 const Items := preload("res://data/items.gd")
-const CLIPS := ["Run", "Idle", "Attack", "Hit", "Death"]   # the only ones they play (no Cast: T202), in the order they are loaded
+# Kept loaded, every facing, as the hero's own are (load_turns). Attack, Hit and Death are two thirds of the 40 MB the three would
+# hold with all five: those load as a foe's do, a facing at a time, and go BRIEF s after they were last shown (a foe's after 30): in a
+# long fight three men strike every way in turn.
+const CLIPS := ["Run", "Idle"]
+const BRIEF := 5.0
 const LOAD_US := 2500       # microseconds of sheets a frame, once the floor stands (T200: no freeze)
+const WARM := 4             # tiles from his foe at which one's blow that way is loaded, so that his first swing waits for no file
 const FIGHT_RANGE := 7      # tiles from the hero: a foe awake further off is left be, they stay with him
 const BREAK_OFF := 7        # tiles from the hero at which one leaves his foe and runs to him, until he is beside him again
 const KEEP := 2             # tiles from the hero they keep within
@@ -34,6 +39,7 @@ var due: Array = []         # sheets still to load: [set, clip, facing]
 var sheets := {}            # and those loaded, held so that the next floor loads none again
 var from := ""              # the map he is leaving
 var level := 0              # the level they stand at
+var sweep_t := 1.0          # s until _let_go looks again
 var hello_t := 0.0          # s until one of them greets him
 
 
@@ -196,6 +202,10 @@ func tick(delta: float) -> void:
 	if here.is_empty():
 		return
 	_load_some()
+	sweep_t -= delta
+	if sweep_t <= 0.0:
+		sweep_t = 1.0
+		_let_go()
 	if level != game.inv.level:     # he has grown, and they with him
 		level = game.inv.level
 		for m: Dictionary in here:
@@ -228,7 +238,34 @@ func _load_some() -> void:
 	var began := Time.get_ticks_usec()
 	while not due.is_empty() and Time.get_ticks_usec() - began < LOAD_US:
 		var s: Array = due.pop_front()
-		sheets["%s_%s_%s" % s] = game.get_tex(s[0], s[1], s[2])
+		var tex: Texture2D = game.get_tex(s[0], s[1], s[2])
+		if s[1] in CLIPS:
+			sheets["%s_%s_%s" % s] = tex
+
+
+# Their blows, flinches and falls that nothing has shown for BRIEF s; not what the hero wears too.
+func _let_go() -> void:
+	for m: Dictionary in here:
+		for set_id: String in [m["set"], m["weapon_set"]]:
+			if set_id == game.hero_body_set or set_id == game.hero_weapon_set:
+				continue
+			for clip: String in ["Attack", "Hit", "Death"]:
+				for k in 8:
+					var key := "%s_%s_%03d" % [set_id, clip, k * 45]
+					if game.tex_cache.has(key) and game.sheet_clock - float(game.sheet_used.get(key, 0.0)) > BRIEF:
+						game.tex_cache.erase(key)
+						game.sheet_used.erase(key)
+
+
+# He nears a foe: his blow from there, before he strikes it.
+func _warm(n: Dictionary, foe: Dictionary) -> void:
+	var d: Vector2i = foe["pos"] - n["pos"]
+	if d == Vector2i.ZERO or game.cheb(d) > WARM:
+		return
+	for set_id: String in [n["set"], n["weapon"]]:
+		var s := [set_id, "Attack", game.dir_name(Vector2i(signi(d.x), signi(d.y)))]
+		if not game.tex_cache.has("%s_%s_%s" % s) and not due.has(s):
+			due.push_front(s)
 
 
 func _say(m: Dictionary, line: String) -> void:
@@ -252,6 +289,13 @@ static func fair(m: Dictionary) -> bool:
 # Whom one of them goes for: the hero's foe (once it is awake, or he stands beside it), else the nearest awake. They wake nothing.
 # One who found no way to the hero's foe takes another for a moment.
 func foe_for(n: Dictionary) -> Variant:
+	var foe = _pick(n)
+	if foe != null:
+		_warm(n, foe)
+	return foe
+
+
+func _pick(n: Dictionary) -> Variant:
 	var off: int = game.cheb(n["pos"] - game.player)
 	n["runs"] = off > BREAK_OFF or (n.get("runs", false) and off > KEEP + 1)
 	if game.hero_dead:

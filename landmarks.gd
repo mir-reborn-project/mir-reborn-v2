@@ -87,7 +87,7 @@ func open_chest(c: Vector2i, roll: String) -> void:
 			drops.append({"id": e["item"], "gold": 0})
 		elif e.has("one_of"):
 			var pool: Array = e["one_of"]
-			drops.append({"id": pool[randi() % pool.size()], "gold": 0})
+			drops.append({"id": Items.own(pool[randi() % pool.size()], game.inv.hero_class), "gold": 0})
 		elif e.has("stone"):
 			drops.append({"id": game.stones.roll(str(e["stone"])), "gold": 0})
 	var spots: Array[Vector2i] = game.drop_spots(c, drops.size())

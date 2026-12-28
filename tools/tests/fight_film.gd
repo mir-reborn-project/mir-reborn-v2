@@ -31,6 +31,10 @@ func _initialize() -> void:
 	root.add_child(g)
 	for w: Array in [["sword", "reaper", "ashwood_sabre"], ["rusty", "reaper", "rusty_sword"], ["ash", "sniper", "rusty_sword"], ["salt", "blight", "dens_fang"]]:
 		films.append(["strike_" + w[0], w[1], w[2], "skeleton", "sword", "strike", ""])
+	for w: Array in [["hatchet", "reaper", "wreckers_hatchet"], ["fang", "reaper", "dens_fang"], ["cutlass", "reaper", "tidewardens_cutlass"], ["barrow", "reaper", "barrow_blade"],
+			["bell", "reaper", "hollow_bell"], ["keeper", "reaper", "keepers_light"], ["rod", "sniper", "charred_rod"], ["candle", "sniper", "crypt_candle"],
+			["hook", "blight", "marsh_hook"], ["tidebone", "blight", "tidebone_sceptre"]]:      # T198
+		films.append(["strike_" + w[0], w[1], w[2], "skeleton", "sword", "strike", ""])
 	for f: String in FOES:
 		if f != "skeleton":
 			films.append(["struck_" + f, "reaper", "ashwood_sabre", f, "", "strike", ""])

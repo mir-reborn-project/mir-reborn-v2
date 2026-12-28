@@ -138,5 +138,6 @@ CPU (~10 min a set), since a 128 px frame is mostly Blender's per-frame work, no
   (under the game's page, not the site root; the download page writes its attributes in any
   order). itch.io answers 429 to bursts: one request at a time. T114: `tools/itch.py` `download` does all this;
   `render_chars.py` `fetch_quaternius` fetches the two Quaternius packs into `tools/.cache/q_ubc` and `q_mco` when a set
-  needs them (~25 s), so a fresh clone and the Kaggle page render characters (their glTF names two normal maps the pack
+  needs them (~25 s; since 2026-12-28 itch.io shows a "prove you are human" page instead, so it takes the owner's own copies from this repository's
+  draft release "art-sources" through `gh`, `from_release`; Kaggle has no `gh`: give it the two folders), so a fresh clone and the Kaggle page render characters (their glTF names two normal maps the pack
   ships under other names, `*_Normal_png.png`: Blender's "Failed to load 2 image files" is harmless).

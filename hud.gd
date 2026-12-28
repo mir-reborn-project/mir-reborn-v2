@@ -20,6 +20,8 @@ const PARTY_H := 22.0
 const PARTY_W := 70.0             # and small and dim beside his own (the Lookout)
 const PARTY_NAME := 156.0         # px from a name's start to its bar
 const PARTY_FS := 17
+const PARTY_NOTE := 126.0         # T204: room beside a name for the seconds one still runs, or "at the entrance"
+const WAKE := Rect2(630, 552, 340, 64)     # T204: between the chat and the rings, over the boss's bar
 const PARTY_COL := Color(0.42, 0.12, 0.09)
 const BOSS_X := 360.0            # T196: between the salts and the rings, the one place free at every shape
 const BOSS_Y := 632.0
@@ -60,6 +62,7 @@ var talent_button: Button
 var talent_label: Label
 var party_box: Control             # T201: the party's names and bars, under his own: drawn in one go, 4 draw calls (nine Labels and rects took 15)
 var party_bars: Array = []         # what it shows (party.bars())
+var wake_button: Button            # T204: he is dead and watches those who still fight: wake in the chapel now
 var boss_box: Control
 var boss_name: Label
 var boss_fill: ColorRect
@@ -99,7 +102,7 @@ func setup(game) -> void:
 	party_box = Control.new()      # T201: the party: a name and a small bar each, nothing to tap
 	party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	party_box.position = Vector2(180, PARTY_Y)
-	party_box.size = Vector2(PARTY_NAME + PARTY_W + 2, 3 * PARTY_H)
+	party_box.size = Vector2(PARTY_NAME + PARTY_NOTE, 3 * PARTY_H)
 	party_box.visible = false
 	party_box.draw.connect(_draw_party)
 	into.add_child(party_box)
@@ -178,6 +181,15 @@ func setup(game) -> void:
 	skill_layer = g.edges.corner(self, Edges.BR)
 	rebuild_skills()
 	# boss bar: the gauge frame stretched, name above
+	wake_button = Button.new()
+	wake_button.text = "Wake in the chapel"
+	wake_button.position = WAKE.position
+	wake_button.size = WAKE.size
+	wake_button.focus_mode = Control.FOCUS_NONE
+	wake_button.add_theme_font_size_override("font_size", 24)
+	wake_button.visible = false
+	wake_button.pressed.connect(g.respawn_hero)
+	g.edges.corner(self, Edges.FOOT).add_child(wake_button)
 	boss_box = g.edges.corner(self, Edges.FOOT)
 	boss_box.visible = false
 	into = boss_box
@@ -302,14 +314,18 @@ func flash_ring(id: String) -> void:
 func _draw_party() -> void:
 	var f := head()
 	for i in party_bars.size():
+		if party_bars[i][3] != "":
+			continue
 		var y := i * PARTY_H
 		party_box.draw_rect(Rect2(PARTY_NAME, y + 8, PARTY_W + 2, 7), Color(0.03, 0.03, 0.035, 0.9))
 		party_box.draw_rect(Rect2(PARTY_NAME + 1, y + 9, PARTY_W * float(party_bars[i][1]), 5), PARTY_COL)
 	var base := (PARTY_H + f.get_ascent(PARTY_FS) - f.get_descent(PARTY_FS)) * 0.5
 	for i in party_bars.size():
-		party_box.draw_string_outline(f, Vector2(0, base + i * PARTY_H), party_bars[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, PARTY_FS, 4, Color(0, 0, 0, 0.9))
+		for part: Array in [[0.0, party_bars[i][0]], [PARTY_NAME, party_bars[i][3]]]:
+			party_box.draw_string_outline(f, Vector2(part[0], base + i * PARTY_H), part[1], HORIZONTAL_ALIGNMENT_LEFT, -1, PARTY_FS, 4, Color(0, 0, 0, 0.9))
 	for i in party_bars.size():
-		party_box.draw_string(f, Vector2(0, base + i * PARTY_H), party_bars[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, PARTY_FS, CREAM * (Color(0.8, 0.8, 0.8) if party_bars[i][2] else Color(0.45, 0.45, 0.47)))
+		party_box.draw_string(f, Vector2(0, base + i * PARTY_H), party_bars[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, PARTY_FS, CREAM * (Color(0.8, 0.8, 0.8) if party_bars[i][2] else Color(0.56, 0.56, 0.58)))
+		party_box.draw_string(f, Vector2(PARTY_NAME, base + i * PARTY_H), party_bars[i][3], HORIZONTAL_ALIGNMENT_LEFT, -1, PARTY_FS, GOLD)
 
 
 func refresh() -> void:
@@ -327,6 +343,7 @@ func refresh() -> void:
 	var bars: Array = g.party.bars()
 	quest_label.position.y = QUEST_Y if bars.is_empty() else PARTY_Y + 3 * PARTY_H + 4.0
 	party_box.visible = not bars.is_empty()
+	wake_button.visible = g.hero_dead and not g.run_back.standing().is_empty()
 	if bars != party_bars:
 		party_bars = bars
 		party_box.queue_redraw()

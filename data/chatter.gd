@@ -120,6 +120,21 @@ const LINES := {
 	],
 }
 
+# The salt priest over whoever wakes in the chapel on the beach (T204, run_back.gd; T205 builds it and him). A faith of our own: never
+# named as any other. After a wipe: the rite paid in full, in part, or with nothing.
+const PRIEST := {
+	"name": "The salt priest", "col": Color(0.8, 0.88, 0.9),
+	"alone": [
+		"The salt wouldn't keep you. Up you get.",
+		"Back again. Mind the step, it's under water.",
+		"Cold, was it? They all say that.",
+		"The tide brought you in. Next time, walk.",
+	],
+	"paid": "Four in one tide. The rite is %d gold. Done.",
+	"short": "The rite is %d gold. You have %d. That will do.",
+	"poor": "Four in one tide, and no coin. The salt can wait.",
+}
+
 
 static func pick(kind: String) -> String:
 	var pool: Array = ([] if kind in OWN else LINES["any"]) + LINES.get(kind, LINES.get(kind.get_slice("_", 0), []))   # drinker_bar: "drinker"

@@ -1,6 +1,6 @@
 # GATE 18
 
-- Status: open
+- Status: done 2026-12-28, skipped by the owner ("Skip the next gate"): nothing was reviewed, its list is asked at Gate 19
 - Line: main
 - Model: top model
 - Budget: —

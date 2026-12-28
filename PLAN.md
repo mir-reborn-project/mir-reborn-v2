@@ -23,14 +23,24 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request has a green CI check, then merge it (never merge a red one). Then open the
-  web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and
-  play for ten minutes, using the dev menu to reach anything far away: the land and its cliffs, the coast, the rivers, the bridges and the mill
-  (tile 224, 57), by day and by night. What to look for is in `plan/cards/GATE-18.md`. The mill's house, the cliffs and the bridges' width are answered.
+- **Before starting:** merge this session's pull request (only `.md` files, so it has no check). Gate 18 is skipped (owner, 2026-12-28); its questions
+  are asked at Gate 19. The three sessions below may run at the same time, each on its own; merge their pull requests one at a time, each only when green.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Gate 18 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <your notes here>
+  > Read PLAN.md and do the next task: T187 Trees off their discs, litter and mounds (the big trees rooted in the ground, the ground's litter varied and clumped, and no two barrows alike). One task, then open a pull request and stop.
+
+- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
+  - T201, model top model:
+
+    > Read PLAN.md and do the side card T201 A party from the Tarred Gull (finish it, only "What is left" at the end of its card: the party's memory and draw calls, their bars on every phone shape, and the Lookout on them in a dungeon). One task, then open a pull request and stop.
+
+  - T193, model top model:
+
+    > Read PLAN.md and do the side card T193 Each class moves its own way: an investigation (a film of the three classes each moving their own way, with what it would cost to put in the game). One task, then open a pull request and stop.
+
+- **Not now:** T205 (the salt chapel) rewrites the same files as T187: it takes a turn when T187 is merged, before T188, or goes first in T187's place. T198 (the weapons)
+  waits for your word on its renders. T204 starts once T201 is merged.
 
 ## How a session works
 
@@ -258,16 +268,16 @@ Shared rules: [`group_water_mill.md`](plan/cards/group_water_mill.md)
 
 ### The phone first (owner, 2026-12-26: "Game is freezing and unplayable"; a side card)
 
-- [ ] **T200** Back through a door without the wait
+- [x] **T200** Back through a door without the wait
 
 ### The feel of a fight (owner, 2026-12-26; side cards, two at a time)
 
 Shared rules: [`group_feel.md`](plan/cards/group_feel.md)
 
-- [ ] **T195** The hero feels a blow
-- [ ] **T196** The whole phone, and the hero in sight
-- [ ] **T197** True wind-ups for the rest
-- [ ] **T199** The recoil's last faults
+- [x] **T195** The hero feels a blow
+- [x] **T196** The whole phone, and the hero in sight
+- [x] **T197** True wind-ups for the rest
+- [x] **T199** The recoil's last faults
 - [ ] **T198** New weapons, and the swords the right way round
 
 ### The party (owner, 2026-12-27; side cards, in turn)
@@ -282,7 +292,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 ### The salt chapel (owner, 2026-12-27; a side card on its own: it waits for nothing)
 
 - [ ] **T205** The salt chapel on the tide line
-- [ ] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
+- [x] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
 ### The heroes' movement (owner, 2026-12-23; a side card)
 

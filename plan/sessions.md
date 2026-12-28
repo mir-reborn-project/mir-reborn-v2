@@ -16,6 +16,12 @@ faster:
   no `data/props.gd`, so they may render while a main-line card does.
   Since 2026-12-26 (owner): T195 and T196 may run at the same time, and T197
   once T195 is merged (both rewrite `data/sprites.gd`): `plan/cards/group_feel.md`.
+  Since 2026-12-28 (owner; Gate 18 skipped): three lines, one session each: **the land** (T187 to T191 in turn, and T205), **the party**
+  (T201's rest, T204, T202, T203 in turn) and **T193**, which changes no game file. `session.py start` does not know these three, so look here:
+  - T205 never beside T187, T189, T190 or T191: they rewrite the same generated files (`data/props.gd`, one line; `data/world_saltmere.gd`; `tiles/baked/`);
+    not beside T188 either (`world.gd`, `data/maps.gd`, the bakes). It takes a turn between two of them.
+  - T191 never beside T203: both rewrite `data/dungeons.gd`.
+  - T198 waits for the owner's word on its renders (`GEAR.md`), and goes after T193: a class that moves its own way needs every weapon three times.
   A gate may mark cards that can
   run side by side; no card
   after a `GATE` starts before that gate's review.

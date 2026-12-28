@@ -463,4 +463,4 @@ func draw_overlay() -> void:
 		var fsize := 30
 		if fl.get("pop", false):
 			fsize = roundi(30.0 * lerpf(1.6, 1.0, clampf(fl["age"] / 0.15, 0.0, 1.0)))
-		game.overlay.draw_string(font, fl["pos"] + Vector2(-20, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
+		game.overlay.draw_string(font, fl["pos"] + Vector2(fl["aside"] - 20.0, -rise), fl["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)

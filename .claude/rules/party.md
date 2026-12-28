@@ -12,9 +12,12 @@ paths:
 Three of Marta's regulars wait inside a dungeon and fight beside the hero. The plan: `plan/cards/group_party.md`.
 
 - `main.party` (`party.gd`): who comes, what they wear, whom they strike, how hard, how they fall. Rows and words: `data/party.gd`. Marta's window:
-  `party_ui.gd` (`main.party_with`; she is tapped from 3 tiles, `"reach"` in `NPC_TYPES`, for her guests shut the way to the bar). The word given: `inv.party` {"to", "done"}.
+  `party_ui.gd` (`main.party_with`; she is tapped from 3 tiles, `"reach"` in `NPC_TYPES`, for her guests shut the way to the bar). The word given: `inv.party` {"to", "done", "levels"}.
 - Each is an NPC of the kind `"mate"` in the crew's list. `npcs.gd` `update_thrall` walks them and `crew_blow` strikes for them; monsters hit them through `crew.aim_for` and `crew.bite`.
   **`Crew.KINDS` is everyone who fights beside him, `Crew.HIS` only the Captain's own** (`is_his`): his clocks, his end and his talents touch `HIS` only.
+- **Their levels** (owner, 2026-12-28: "+/- 2 of our own with a rare chance that one of them is +10"; `party.level_of(id)`): thrown once, when Marta's window opens or the word is given (`meet`), kept in `inv.party["levels"]` as the distance from his, until
+  they have gone home. One party in ten (`CARRY_ODDS`) has one of them 10 above: gold in her window, her words and the greeting say so. Health, blow and kit go by it. At his level 6 a Sellsword 10 above has 75% more health and hits 67% harder, at 3 both
+  more than double, at 12 about half as much again. A party with no `"levels"` (an older save, most tests) stands at his own. Dev -> Hero -> "Party: one 10 above" throws one. T203 should weigh the dungeons with all three at his own level, or luck decides its table.
 - `load_map` calls `party.leave()` before and `party.arrive()` after. From outside the dungeon (or Continue on a lower floor) they are all there and whole; from floor to floor those who stand come beside him, hurt as they were.
 - Their Run and Idle sheets load a few a frame after the floor stands (`due`, `LOAD_US`); `sheets` holds them from floor to floor. Attack, Hit and Death load a facing at a time as they are
   shown (the blow already as one nears his foe, `_warm`) and go after `BRIEF` 5 s (`_let_go`): all five clips in every facing were 40 MB. No `Cast` (T202: add it to `_let_go`'s list).
@@ -37,7 +40,7 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
 - **The way down** is looked at once, at the mouth: `shut()` is any living foe within `BESIDE` 4 of the way from stair to stair, by `floor_memory` (dead foes are back after 180 s: the longer ago he cleared the upper floors, the likelier they wait). A floor he has not
   walked since the game started counts as full.
 - **The hero dies and some stand**: they fight on (`crew.aim_for` turns the foes on them; a boss starts no new cast over a dead man), he watches, `hud.wake_button` takes him to the chapel. **All four dead is a wipe**: every floor of the dungeon
-  forgotten (so full, the boss whole), all run, and the rite, `RITE` 10 gold a level or what he has.
+  forgotten (so full, the boss whole), all run, and the rite, `RITE` 10 gold a level or what he has. It takes no experience (owner, 2026-12-28: "No, no cost").
 - A chat row holds **one line** (`chat_ui.ROW` 580 px, about 55 letters with the name) and drops the rest: `words()` in the test measures every line of the run and the priest's. Measure a new one there.
 - **Where the card was silent**: once those standing have won he wakes by himself 3 s later, and they bring him what lies within 14 tiles (loot is lost with the map). Whoever lies or runs counts as dead for a wipe, whoever waits or is coming down stands. One
   on the road when he leaves the dungeon runs on; that is not saved, so a closed game puts them at the first stair. The bar's seconds count the way down only while it looks clear. They come into sight 12 tiles off, on the way from the stair. A wipe brings back

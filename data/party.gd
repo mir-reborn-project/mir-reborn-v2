@@ -29,11 +29,19 @@ const KIT := [
 	{"level": 5, "armour": "studded_leather", "weapon": "ashwood_sabre", "spare": "bronze_blade"},
 ]
 
+# Their levels (owner, 2026-12-28): each up to APART above or below the hero's own; now and then (CARRY_ODDS of the parties) one of them CARRY
+# above it, who carries him through the dungeon.
+const APART := 2
+const CARRY := 10
+const CARRY_ODDS := 0.1
+
 const TITLE := "The Gull's regulars"
 const ASK := "Going below, are you, belly rumble? Not by yourself, you're not. These three have eaten my stew all winter and owe me for every bowl. Say where."
+const ASK_CARRY := "You're in luck, belly rumble. %s is in tonight, and has been deeper than any of you. Stay close, touch nothing, and say where."
 const WORD := "You have my word, mud muncher. They'll be waiting at the bottom of the first stair."
 const WAITING := "They're in %s already, stinky, sat by the first stair with my good lamp. Don't keep them. Or do you want them somewhere else?"
 const HELLO := ["There you are. Took your time.", "Marta said you'd come. Lead on.", "Mind your feet, it's foul down here."]
+const CARRY_HELLO := ["Stay behind me. This won't take long.", "I know these floors. Keep up.", "Just follow, and pick up what falls."]
 const FALLS := ["I'm done. Go on without me...", "Tell Marta... I'll pay for the stew...", "Not... down here..."]
 const WON := ["That's that, for now. We'll be by the first stair.", "It's gone quiet. See you at the first stair.", "Go on, wake up. We'll be sat by the first stair."]
 const MET := ["You came back for me. I'll not tell anyone.", "About time. My foot's gone to sleep.", "There you are. It was getting dark in here."]
@@ -85,6 +93,26 @@ const RUN := {
 		"full": "The dead are up again. I'll wait at the first stair."},
 }
 const HOME := "The dungeon is done: your party goes home to the Tarred Gull"
+
+
+# How far each stands from the hero's level: {id: levels}. `carry`: one of them far above him.
+static func levels(ids: Array, carry: bool) -> Dictionary:
+	var out := {}
+	for id: String in ids:
+		out[id] = randi_range(-APART, APART)
+	if carry:
+		out[ids[randi() % ids.size()]] = CARRY
+	return out
+
+
+# The same from a save: what is not such a thing is left out.
+static func levels_saved(from: Variant) -> Dictionary:
+	var out := {}
+	for id in (from if from is Dictionary else {}):
+		var by = from[id]
+		if MATES.has(id) and (by is int or by is float) and (absi(int(by)) <= APART or (int(by) == CARRY and not CARRY in out.values())):
+			out[id] = int(by)
+	return out
 
 
 static func kit(level: int) -> Dictionary:

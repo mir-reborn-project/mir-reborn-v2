@@ -38,7 +38,7 @@ var fallen: Array = []      # their bodies: {"spr", "set", "weapon", "face", "t"
 var due: Array = []         # sheets still to load: [set, clip, facing]
 var sheets := {}            # and those loaded, held so that the next floor loads none again
 var from := ""              # the map he is leaving
-var level := 0              # the level they stand at
+var level := 0              # the hero's, that theirs are counted from (level_of)
 var sweep_t := 1.0          # s until _let_go looks again
 var hello_t := 0.0          # s until one of them greets him
 
@@ -58,11 +58,38 @@ func who() -> Array:
 	return Data.COME.get(game.inv.hero_class, Data.COME["sellsword"])
 
 
+# Whom he finds at the Gull: their levels are thrown once, and hold until they have been out with him and gone home. Shutting her window,
+# the game, or sending them elsewhere throws nothing anew.
+func meet() -> void:
+	var known: Dictionary = game.inv.party.get("levels", {})
+	if sent_to() == "" and not who().all(func(id: String) -> bool: return known.has(id)):
+		throw_levels(randf() < Data.CARRY_ODDS)
+
+
+func throw_levels(carry: bool) -> void:
+	game.inv.party["levels"] = Data.levels(who(), carry)
+	game.inv.save()
+
+
+func level_of(id: String) -> int:
+	return maxi(1, game.inv.level + int(game.inv.party.get("levels", {}).get(id, 0)))
+
+
+# Who of the three stands far above him ("" for nobody).
+func carries() -> String:
+	var known: Dictionary = game.inv.party.get("levels", {})
+	for id: String in who():
+		if known.get(id, 0) == Data.CARRY:
+			return id
+	return ""
+
+
 # Marta's word (party_ui.gd): they go to dungeon `to`, and leave the other.
 func ask(to: String) -> void:
 	if to != sent_to():
 		game.run_back.away.clear()      # T204: whoever was on the road goes there instead
-	game.inv.party = {"to": to, "done": false}
+	meet()
+	game.inv.party = {"to": to, "done": false, "levels": game.inv.party.get("levels", {})}
 	game.inv.save()
 
 
@@ -104,7 +131,7 @@ func arrive() -> void:
 		due.clear()
 		sheets.clear()
 		if to != "" and game.inv.party["done"] and dungeon_of(from) == to:
-			game.inv.party = {"to": "", "done": false}
+			game.inv.party = {"to": "", "done": false, "levels": {}}
 			game.run_back.away.clear()
 			game.inv.save()
 			game.show_banner(Data.HOME)
@@ -126,13 +153,13 @@ func arrive() -> void:
 	game.run_back.arrived()
 
 
-# What each wears and can take at the hero's level; `whole`: with all their health, else the same share of it as before.
+# What each wears and can take at their level; `whole`: with all their health, else the same share of it as before.
 func dress(whole: bool) -> void:
 	level = game.inv.level
-	var kit := Data.kit(level)
 	due.clear()
 	for m: Dictionary in here:
 		var row: Dictionary = Data.MATES[m["id"]]
+		var kit := Data.kit(level_of(m["id"]))
 		var arm: String = kit["weapon"]
 		if game.inv.equipped["armour"] == kit["armour"] and game.inv.equipped["weapon"] == arm:
 			arm = kit["spare"]
@@ -165,7 +192,7 @@ func back_again(m: Dictionary, at: Vector2i) -> void:
 
 func hp_of(m: Dictionary) -> int:
 	var c := Classes.find(m["class"])
-	return int(c["hp"]) + int(c["hp_per_level"]) * (level - 1) + int(Items.ITEMS[m["armour"]].get("hp", 0))
+	return int(c["hp"]) + int(c["hp_per_level"]) * (level_of(m["id"]) - 1) + int(Items.ITEMS[m["armour"]].get("hp", 0))
 
 
 func _stand(m: Dictionary, at: Vector2i, waits: bool) -> void:
@@ -256,7 +283,9 @@ func tick(delta: float) -> void:
 		hello_t -= delta
 		var first: Array = game.run_back.standing()
 		if hello_t <= 0.0 and not first.is_empty():
-			_say(first[0], Data.HELLO[randi() % Data.HELLO.size()])
+			var top: Array = first.filter(func(m: Dictionary) -> bool: return m["id"] == carries())
+			var lines: Array = Data.HELLO if top.is_empty() else Data.CARRY_HELLO
+			_say((first if top.is_empty() else top)[0], lines[randi() % lines.size()])
 
 
 # A few sheets a frame, once the land there stands: a set and its weapon are 80 of them.
@@ -391,13 +420,13 @@ func way(n: Dictionary, to: Vector2i, keep: int) -> Array:
 	return p.slice(1, clampi(p.size() - keep, 2, 5)) if whole and out.is_empty() else out
 
 
-# The Strike of his class at this level, with what he carries. No talents, stones or crits: those are the hero's.
+# The Strike of their class at their level, with what he carries. No talents, stones or crits: those are the hero's.
 func blow(n: Dictionary) -> int:
 	var m = of(n)
 	if m == null:
 		return 1
 	var arm: Array = Items.ITEMS[m["weapon"]]["dmg"]
-	var more: int = (level - 1) * game.Inventory.DMG_PER_LEVEL
+	var more: int = (level_of(m["id"]) - 1) * game.Inventory.DMG_PER_LEVEL
 	var dmg := randi_range(game.HERO_DMG_MIN + int(arm[0]) + more, game.HERO_DMG_MAX + int(arm[1]) + more)
 	return maxi(1, roundi(dmg * float(Classes.find(m["class"])["dmg_mult"])))
 

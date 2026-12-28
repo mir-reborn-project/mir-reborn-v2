@@ -23,6 +23,8 @@ const SCENES := {
 	"party_run": ["warrens_2", "", 0.5, [], "reaper"],
 	"party_fight": ["warrens", "", 0.5, ["gnawer", "gnawer", "cinder_gnawer", "gnawer", "gnawer"], "reaper"],
 	"party_boss": ["hollow_chamber", "boss", 0.5, [], "blight"],
+	# T204: the same fight with one of them dead and half way back, the seconds in place of a bar and their words in the chat
+	"party_back": ["warrens", "", 0.5, ["gnawer", "gnawer", "cinder_gnawer", "gnawer", "gnawer"], "reaper"],
 }
 var g
 var ids: Array = []
@@ -118,6 +120,12 @@ func stage_scene(id: String) -> void:
 			g.attack_target = m
 		k += 1
 	g.world.update_sectors(true)
+	if id == "party_back":
+		g.crew.hurt(g.npcs.filter(func(n: Dictionary) -> bool: return n["kind"] == "mate")[1], 1000000)
+		for i in 300:
+			g.run_back.tick(0.1)
+		for f: Dictionary in g.party.fallen:      # (the body has gone by then)
+			f["t"] = 99.0
 
 
 func texts(n: Node, out: Array) -> void:     # every label and button now on the screen: [text, letters' px, rect]

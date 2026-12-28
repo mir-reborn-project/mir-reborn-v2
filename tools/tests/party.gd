@@ -2,10 +2,13 @@
 # word outlives a death, a salt and the game closed, and ends with the boss dead and the hero home, or with the other dungeon asked for; they
 # never leave a dungeon; every floor of both dungeons is walked with them and nobody is left behind or stands on a stair; a hero they
 # shut in gets through; they wake nothing, strike his foe first, fall and stay down; an old save has no party; the HUD's bars.
+# T204 (run_back.gd): both roads walked again; one dies on the third floor with the way clear, and with it full; leaving while one runs; the hero
+# dies first, last and alone; what a wipe costs with much gold, little and none; a boss nobody fights is whole; the game closed while one runs.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/party.gd
-#   WALK=warrens (or hollow, none) walks only that dungeon; WALK=warrens_3 that floor alone.
+#   WALK=warrens (or hollow, none) walks only that dungeon; WALK=warrens_3 that floor alone. PART=back runs T204's part alone, PART=first the rest.
 extends SceneTree
 const Party := preload("res://data/party.gd")
+const Chatter := preload("res://data/chatter.gd")
 const SaveFile := preload("res://savefile.gd")
 const FILES := ["user://save.json", "user://talents.json", "user://quests.json", "user://skills.json"]
 const FLOORS := {"warrens": ["warrens", "warrens_2", "warrens_3", "warrens_den"], "hollow": ["hollow", "hollow_2", "hollow_3", "hollow_4", "hollow_chamber"]}
@@ -84,14 +87,25 @@ func _run() -> void:
 	g.god_mode = true
 	g.inv.hero_class = "sellsword"
 	g.inv.level = 6
-	await asking()
-	coming()
-	keeping()
-	await ending()
-	await shut_in()
-	in_file()
-	await fighting()
-	await falling()
+	var part := OS.get_environment("PART")
+	if part != "back":
+		await asking()
+		coming()
+		keeping()
+		await ending()
+		await shut_in()
+		in_file()
+		await fighting()
+		await falling()
+	if part != "first":
+		words()
+		roads()
+		await run_back_clear()
+		await run_back_full()
+		run_and_leave()
+		await hero_first()
+		await wipes()
+		await boss_whole()
 	old_save()
 	Engine.time_scale = 3.0      # (a frame is then a slow phone's, 20 a second)
 	var only := OS.get_environment("WALK")
@@ -182,7 +196,7 @@ func keeping() -> void:
 	check(mates().size() == 3, "and do not sink with him")
 	g.respawn_hero()
 	g.god_mode = true
-	check(g.map_id == "saltmere" and mates().is_empty() and g.party.sent_to() == "warrens", "he wakes in Saltmere, the word holds")
+	check(g.map_id == "saltmere" and g.player == g.markers["chapel"] and mates().is_empty() and g.party.sent_to() == "warrens", "he wakes in the chapel, the word holds")
 	g.load_map("warrens", "S")
 	check(mates().size() == 3, "they are there on his next way in")
 	# a salt
@@ -382,15 +396,14 @@ func falling() -> void:
 	check(mates().size() == 2 and not who in names() and not is_instance_valid(spr) or spr.is_queued_for_deletion(), "nor on the next floor")
 	g.load_map("saltmere", "S")
 	g.load_map("warrens", "S")
-	check(mates().size() == 3, "but is by the first stair on his next way in")
+	check(mates().size() == 2 and not who in names(), "nor by the first stair at once: they have the road to run (T204)")
 	# all three down: he goes on alone
 	for x: Dictionary in mates():
 		g.crew.hurt(x, 100000)
 	g.load_map("warrens_2", "u")
 	check(mates().is_empty() and g.party.bars().size() == 3, "all three down: alone on the next floor")
 	# the Captain and his crew beside them: his end is not theirs
-	g.load_map("saltmere", "S")
-	g.load_map("warrens", "S")
+	come_whole("warrens")
 	g.crew.call_captain(true)
 	check(g.crew.captain() != null and mates().size() == 3, "the Captain rises among them")
 	g.load_map("warrens_2", "u")
@@ -400,6 +413,370 @@ func falling() -> void:
 	g.crew.on_talents()
 	g.folk.update_npcs(60.0)
 	check(mates().size() == 3, "and no clock runs for them")
+
+
+# ---------------------------------------------------------------- T204, the run back
+
+# The three by the first stair of `d`, whole, nobody on the road.
+func come_whole(d: String) -> void:
+	g.load_map("saltmere", "S")
+	g.run_back.away.clear()
+	g.party.ask(d)
+	g.load_map(d, "S")
+
+
+# The hero goes down to floor `i` of `d` (0: the first), each floor's foes by the way dead behind him.
+func go_down(d: String, i: int) -> void:
+	come_whole(d)
+	for k in range(1, i + 1):
+		quiet()
+		g.load_map(FLOORS[d][k], "u")
+		clear(FLOORS[d][k - 1])
+	quiet()
+
+
+func clear(id: String) -> void:      # as the floor remembers it when he has killed whatever stood by its way
+	for t: Vector2i in g.run_back.ways[id]["foes"]:
+		g.mobs.floor_memory[id]["mons"][t] = {"alive": false, "respawn_t": 180.0, "corpse_t": 0.0, "elite": false, "maxhp": 1, "hp": 0,
+			"tint": Color.WHITE, "scale": 1.0, "xp_mult": 1, "dmg_mult": 1.0}
+
+
+func die(n: Dictionary) -> Dictionary:      # one of the party; their row
+	var m: Dictionary = g.party.of(n)
+	g.crew.hurt(n, 1000000)
+	return m
+
+
+# Lets the run go on for `secs`, 0.1 s at a time; what is said meanwhile, [when, who, line].
+func run(secs: float, until := Callable()) -> Array:
+	var out: Array = []
+	var said: int = g.chat_ui.said
+	for i in roundi(secs * 10.0):
+		g.run_back.tick(0.1)
+		while said < g.chat_ui.said:
+			var e: Dictionary = g.chat_ui.log_lines[g.chat_ui.log_lines.size() - (g.chat_ui.said - said)]
+			out.append([(i + 1) * 0.1, e["name"], e["text"]])
+			said += 1
+		if until.is_valid() and until.call():
+			break
+	return out
+
+
+# A chat row holds one line: a longer one would lose its end, and the priest's gold with it.
+func words() -> void:
+	var said: Array = []
+	for id: String in Party.RUN:
+		var called: String = Party.MATES[id]["name"]
+		var r: Dictionary = Party.RUN[id]
+		for l: String in [r["wake"], r["mouth"], r["clear"], r["full"]] + Party.WON + Party.MET:
+			said.append([called, l])
+		for d: String in Party.ROAD:
+			for l: Array in r[d]:
+				said.append([called, l[1]])
+	var priest: Dictionary = Chatter.PRIEST
+	for l: String in priest["alone"] + [priest["paid"] % 200, priest["short"] % [200, 199], priest["poor"]]:
+		said.append([priest["name"], l])
+	for s: Array in said:
+		g.chat_ui.say(s[0], s[1], Color.WHITE, null)
+		var row: RichTextLabel = g.chat_ui.labels[-1]
+		check(row.get_line_count() == 1, "one row of chat holds '%s: %s' (%d)" % [s[0], s[1], row.get_content_width()])
+
+
+func roads() -> void:
+	g.load_map("saltmere", "S")
+	var from: Vector2i = g.markers["chapel"]
+	check(not g.is_solid(from) and g.way_between(from, g.markers["S"]), "the waking place %s is open ground with a way to the town" % from)
+	for d: String in Party.DUNGEONS:
+		var way: Array[Vector2i] = g.astar.get_id_path(from, g.markers["D" if d == "warrens" else "F"])
+		var tiles: float = g.run_back._length(way)
+		check(absf(tiles - float(Party.ROAD[d])) <= 0.1 * tiles, "%s: the road is %.0f tiles, %.0f s (data/party.gd says %.0f)" % [d, tiles, tiles * g.STEP_TIME, Party.ROAD[d]])
+		check(absf(g.run_back.road(d) - {"warrens": 61.0, "hollow": 68.0}[d]) < 1.0, "%s: the run takes %.0f s" % [d, g.run_back.road(d)])
+	for id: String in Party.MATES:
+		check(Party.RUN.has(id) and Party.DUNGEONS.keys().all(func(d): return Party.RUN[id][d].size() >= 1), "%s has words for the run" % id)
+	check(Party.FLOORS == FLOORS, "the floors in order")
+
+
+func run_back_clear() -> void:
+	# a floor remembers who is dead by its way, and for how long
+	come_whole("warrens")
+	await wait(2)
+	var foe: Dictionary = g.monsters.filter(func(m): return m["alive"] and m.has("spawn_tile"))[0]
+	var tile: Vector2i = foe["spawn_tile"]
+	g.mobs.kill_monster(foe, false)
+	g.load_map("warrens_2", "u")
+	check(not g.mobs.lives("warrens", tile), "a foe killed on the floor above is dead there")
+	g.mobs.floor_skew += 181.0
+	check(g.mobs.lives("warrens", tile), "and back after 181 s")
+	g.mobs.floor_skew -= 181.0
+	check(g.run_back.shut(), "a floor run through and not cleared is shut")
+	# the third floor, the way clear
+	go_down("warrens", 2)
+	check(g.map_id == "warrens_3" and mates().size() == 3 and not g.run_back.shut(), "on the third floor with three, the way behind them clear")
+	var road: float = g.run_back.road("warrens")
+	var floors: float = g.run_back.down_secs()
+	check(floors > 80.0 and floors < 200.0, "two floors to run besides: %.0f s" % floors)
+	var one: Dictionary = mates()[1]
+	var m := die(one)
+	check(m["back"] == "lies" and g.party.bars()[1][3] == "" and g.party.fallen.size() == 1, "one dies and lies there")
+	for i in 45:
+		g.party.tick(0.1)
+	check(g.party.fallen.is_empty() and m["back"] == "road", "a few seconds, and is gone")
+	var note: String = g.party.bars()[1][3]
+	check(note.ends_with(" s") and absf(note.to_int() - (road + floors - 0.5)) < 5.0, "the bar shows the seconds until they are here: %s" % note)
+	var said := run(road + 5.0)
+	print("     the run: ", said)
+	var words: Dictionary = Party.RUN[m["id"]]
+	check(said.map(func(s): return s[2]) == [words["warrens"][0][1], words["warrens"][1][1], words["clear"]], "the chat follows them up the road, and the way is still clear")
+	check(absf(float(said[2][0]) - (road - 0.5)) < 0.5, "at the mouth when he would be (%.1f s)" % said[2][0])
+	check(m["back"] == "floors" and mates().size() == 2, "and on down the floors")
+	run(floors - 10.0)
+	check(mates().size() == 2, "not here before the floors are run")
+	run(30.0, func(): return m["back"] == "")
+	check(m["back"] == "" and mates().size() == 3 and m["npc"]["hp"] == g.party.hp_of(m), "then down the stair to him, whole")
+	check(g.cheb(m["npc"]["pos"] - g.player) <= g.party.SEEN + 4 and g.party.bars()[1] == ["Perrin Sloe", 1.0, true, ""], "beside him, the bar full again")
+	# he has gone far from the stair: they come up from it, within sight, not onto him
+	m = die(m["npc"])
+	stand(g.run_back.leg[mini(60, g.run_back.leg.size() - 1)] if g.run_back.leg.size() > 60 else g.party.near(g.player, 40, 1)[0])
+	run(500.0, func(): return m["back"] == "")
+	check(m["back"] == "" and g.cheb(m["npc"]["pos"] - g.player) >= 4, "far from the stair they come running into sight (%d tiles off)" % g.cheb(m["npc"]["pos"] - g.player))
+	# on the first floor there is nothing between
+	come_whole("warrens")
+	quiet()
+	m = die(mates()[0])
+	said = run(road + 10.0, func(): return m["back"] == "")
+	check(m["back"] == "" and said[said.size() - 1][2] == Party.RUN[m["id"]]["mouth"] and g.cheb(m["npc"]["pos"] - g.markers["S"]) <= 3, "on the first floor they come in by its stair")
+
+
+func run_back_full() -> void:
+	go_down("warrens", 2)
+	var m := die(mates()[2])
+	run(30.0)
+	g.mobs.floor_skew += 200.0      # the dead come back after 180 s
+	run(1.0)
+	check(g.party.bars()[2][3].to_int() in range(1, 41), "it has filled meanwhile: the bar counts to the mouth only (%s)" % g.party.bars()[2][3])
+	var said := run(60.0)
+	check(m["back"] == "waits" and said[said.size() - 1][2] == Party.RUN[m["id"]]["full"], "it has filled again: %s" % [said[said.size() - 1]])
+	check(g.party.bars()[2] == ["Morwen Tarr", 0.0, false, "at the entrance"] and mates().size() == 2, "the bar says where")
+	g.mobs.forget(FLOORS["warrens"])
+	g.load_map("warrens_2", "v")
+	check(mates().size() == 2 and g.party.bars()[2][3] == "at the entrance", "not on the floor between")
+	g.load_map("warrens", "v")
+	check(mates().size() == 3 and g.cheb(m["npc"]["pos"] - g.markers["S"]) <= 4, "by the first stair")
+	quiet()
+	var at: Vector2i = m["npc"]["pos"]
+	await wait(60)
+	check(m["back"] == "waits" and m["npc"]["pos"] == at, "where they stay until he comes")
+	stand(g.party.near(at, 4, 1)[0])
+	await wait(5)
+	check(m["back"] == "" and g.party.bars()[2] == ["Morwen Tarr", 1.0, true, ""], "and fall in")
+	stand(g.party.near(at, 14, 1)[0])
+	await wait(200)
+	check(g.cheb(m["npc"]["pos"] - g.player) <= 4, "and follow")
+	g.mobs.floor_skew -= 200.0
+	# he goes on without: down again, they wait on
+	go_down("warrens", 1)
+	m = die(mates()[0])
+	g.mobs.floor_skew += 200.0
+	run(80.0)
+	g.load_map("warrens_3", "u")
+	check(m["back"] == "waits" and mates().size() == 2, "or he goes on without")
+	g.mobs.floor_skew -= 200.0
+
+
+# A Daylight Salt, or the mouth: those who stood are by the first stair, whoever runs is still on the road.
+func run_and_leave() -> void:
+	go_down("warrens", 1)
+	var m := die(mates()[0])
+	run(20.0)
+	g.inv.salts["salt_day"] = 1
+	check(g.use_salt("salt_day"), "a Daylight Salt")
+	g.tick_salt(5.0)
+	check(g.map_id == "saltmere" and g.player == g.markers["R"] and g.party.bars().is_empty(), "takes him to the mouth")
+	run(5.0)
+	g.load_map("warrens", "S")
+	check(mates().size() == 2 and not m["id"] in names() and absf(g.party.bars()[0][3].to_int() - (g.run_back.road("warrens") - 21.0)) < 3.0, "the two are by the first stair, the third still on the road: %s" % [g.party.bars()[0]])
+	g.load_map("saltmere", "R")
+	var said := run(60.0)
+	check(g.run_back.away.is_empty() and said[said.size() - 1][2] == Party.RUN[m["id"]]["mouth"], "at the mouth while he is outside")
+	g.load_map("warrens", "S")
+	check(mates().size() == 3, "all three by the stair then")
+	# the game closed while one runs
+	die(mates()[1])
+	run(10.0)
+	var data := SaveFile.read("user://save.json")
+	g.load_map("saltmere", "S")
+	g.run_back = load("res://run_back.gd").new(g)      # a new run of the game knows only the save
+	SaveFile.write("user://save.json", data)
+	g.inv.load_save()
+	g.load_map("warrens", "S")
+	check(mates().size() == 3, "closed while one runs: by the first stair on the next way in")
+	# sent to the other dungeon meanwhile
+	die(mates()[1])
+	g.load_map("saltmere", "S")
+	check(g.run_back.away.size() == 1, "one on the road")
+	g.party.ask("hollow")
+	g.load_map("hollow", "S")
+	check(mates().size() == 3, "asked for the Deep, all three are there")
+
+
+func kill_hero() -> void:
+	g.god_mode = false
+	g.hero_hp = 1
+	g.damage_hero(1000, Color.WHITE)
+	g.god_mode = true
+
+
+# A foe awake beside the hero that cannot be killed (or, `hp`, can).
+func awake_foe(kind: String, hp := 100000) -> Dictionary:
+	var foe: Dictionary = g.spawn_monster(kind, g.party.near(g.player, 1, 1)[0])
+	foe["maxhp"] = hp
+	foe["hp"] = hp
+	foe["engaged"] = true
+	return foe
+
+
+func hero_first() -> void:
+	come_whole("warrens")
+	quiet()
+	g.inv.gold = 500
+	await wait(80)
+	stand(g.party.near(g.player, 12, 1)[0])
+	await wait(150)
+	var foe := awake_foe("gnawer")
+	await wait(30)
+	var before: int = foe["hp"]
+	kill_hero()
+	check(g.hero_dead and g.run_back.wiped == "", "he dies first: no wipe while they stand")
+	for x: Dictionary in mates():
+		x["hp"] = 100000
+	await wait(400)
+	check(g.hero_dead and g.map_id == "warrens" and foe["engaged"] and int(foe["hp"]) < before, "they fight on and he watches (%d off it)" % (before - int(foe["hp"])))
+	check(mates().any(func(x): return x["hp"] < 100000), "and it bites them")
+	check(g.hud.wake_button.visible, "with a button to wake in the chapel")
+	# they win: what it dropped is his, and he wakes by himself a little later
+	g.ground_items.append({"tile": g.party.near(g.player, 2, 1)[0], "id": "gold", "gold": 77, "age": 0.0})
+	foe["hp"] = 1
+	for i in 200:
+		await process_frame
+		if not foe["alive"]:
+			break
+	await wait(5)
+	check(not foe["alive"] and g.run_back.won and g.chat_ui.log_lines[-1]["text"] in Party.WON, "they win it")
+	check(g.inv.gold >= 577 and g.ground_items.filter(func(i): return i["id"] == "gold").is_empty(), "and bring him what lies there (%d gold)" % g.inv.gold)
+	check(g.hero_dead, "he lies there a moment more")
+	var gold: int = g.inv.gold
+	await wait(int(g.HERO_RESPAWN * 60.0) + 30)
+	check(not g.hero_dead and g.map_id == "saltmere" and g.cheb(g.player - g.markers["chapel"]) <= 1 and g.hero_hp == g.max_hp(), "then wakes in the chapel, whole")
+	check(g.inv.gold == gold and g.chat_ui.log_lines.any(func(l): return l["text"] in g.Chatter.PRIEST["alone"]), "with the priest's word, and nothing to pay")
+	g.load_map("warrens", "S")
+	check(mates().size() == 3, "they wait by the first stair")
+	# the button
+	quiet()
+	foe = awake_foe("gnawer")
+	await wait(10)
+	kill_hero()
+	await wait(10)
+	check(g.hud.wake_button.visible and g.map_id == "warrens", "or he does not stay to watch")
+	g.hud.wake_button.pressed.emit()
+	check(not g.hero_dead and g.player == g.markers["chapel"], "and wakes at once")
+	await wait(2)
+	check(not g.hud.wake_button.visible, "the button goes")
+	g.load_map("warrens", "S")
+	check(mates().size() == 3, "those who still stood wait by the first stair")
+	# alone: in a dungeon and in the province
+	g.party.ask("hollow")
+	g.load_map("warrens", "S")
+	gold = g.inv.gold
+	kill_hero()
+	check(not g.hud.wake_button.visible, "alone there is nothing to watch")
+	await wait(int(g.HERO_RESPAWN * 60.0) + 30)
+	check(not g.hero_dead and g.cheb(g.player - g.markers["chapel"]) <= 1 and g.inv.gold == gold, "alone he wakes in the chapel after 3 s and pays nothing")
+	g.load_map("saltmere", "R")
+	kill_hero()
+	g.respawn_hero()
+	check(g.player == g.markers["chapel"] and g.draw_grid == Vector2(g.player) and g.inv.gold == gold, "from the province too")
+
+
+# All four dead: hero last, then hero first; much gold, little, none.
+func wipes() -> void:
+	g.inv.level = 6
+	for how: Array in [["last", 1000, 60], ["first", 25, 25], ["last", 0, 0]]:
+		go_down("warrens", 1)
+		await wait(2)
+		g.inv.gold = how[1]
+		var was_him := [g.inv.level, g.inv.xp, g.inv.equipped.duplicate(), g.max_hp(), g.inv.bag.duplicate()]
+		check(g.mobs.floor_memory.has("warrens"), "the first floor remembers its dead")
+		var foe := awake_foe("gnawer")
+		if how[0] == "first":
+			kill_hero()
+			check(g.run_back.wiped == "", "he is dead, they are not")
+		for x: Dictionary in mates():
+			die(x)
+		if how[0] == "last":
+			check(g.run_back.wiped == "", "they are dead, he is not")
+			kill_hero()
+		check(g.run_back.wiped == "warrens", "all four dead, the hero %s: a wipe" % how[0])
+		await wait(20)
+		check(not foe["engaged"] and foe["hp"] == foe["maxhp"], "nobody left: the foe goes home and is whole")
+		await wait(int(g.HERO_RESPAWN * 60.0) + 30)
+		check(not g.hero_dead and g.map_id == "saltmere", "he wakes")
+		check(g.inv.gold == int(how[1]) - int(how[2]) and g.inv.gold >= 0, "%d gold: the rite takes %d (%d left)" % [how[1], how[2], g.inv.gold])
+		check(SaveFile.read("user://save.json").get("gold", -1) == g.inv.gold, "and it is saved")
+		check(was_him == [g.inv.level, g.inv.xp, g.inv.equipped, g.max_hp(), g.inv.bag], "he is no weaker for it")
+		check(FLOORS["warrens"].all(func(id): return not g.mobs.floor_memory.has(id)), "every floor is full again")
+		check(g.run_back.away.size() == 3 and g.run_back.wiped == "", "and all three have the road to run")
+		var said: String = g.chat_ui.log_lines.filter(func(l): return l["name"] == g.Chatter.PRIEST["name"])[-1]["text"]
+		check(said == (g.Chatter.PRIEST["poor"] if how[2] == 0 else g.Chatter.PRIEST["paid"] % 60 if how[2] == 60 else g.Chatter.PRIEST["short"] % [60, 25]), "the priest says so: %s" % said)
+	g.load_map("warrens", "S")
+	check(mates().is_empty() and g.party.bars().all(func(b): return not b[2]), "in again at once: nobody there yet")
+	quiet()
+	run(80.0)
+	check(mates().size() == 3, "a minute later they are")
+
+
+# A boss nobody fights is whole again: he leaves the chamber, or all are dead; not while the party fights on over his body.
+func boss_whole() -> void:
+	g.inv.boss_kills = {}
+	for d: String in FLOORS:
+		var room: String = FLOORS[d][-1]
+		come_whole(d)
+		g.load_map(room, "u")
+		var boss: Dictionary = g.monsters.filter(func(m): return m["boss"])[0]
+		boss["hp"] = 50
+		boss["engaged"] = true
+		g.load_map(FLOORS[d][-2], "v")
+		g.load_map(room, "u")
+		boss = g.monsters.filter(func(m): return m["boss"])[0]
+		check(boss["hp"] == boss["maxhp"], "%s: he leaves the wounded boss, and it is whole when he comes back" % room)
+		var at: Vector2i = g.party.near(boss["pos"], 1, 1)[0]
+		stand(at)
+		for x: Dictionary in mates():
+			x["pos"] = g.party.near(boss["pos"], 1, 1)[0]
+			x["draw"] = Vector2(x["pos"])
+			x["hp"] = 100000
+			x["hp_max"] = 100000
+		boss["maxhp"] = 100000       # (they must not have killed it before the test has looked)
+		boss["hp"] = 100000 - 60
+		boss["engaged"] = true
+		boss["cast_cd"] = 0.2
+		for i in 240:
+			await process_frame
+			if boss["cast"] != null:
+				break
+		check(boss["cast"] != null, "%s: a slam is on its way" % room)
+		kill_hero()
+		await wait(300)
+		check(boss["engaged"] and int(boss["hp"]) < int(boss["maxhp"]) - 60, "%s: he is dead, they fight it on (%d of %d)" % [room, boss["hp"], boss["maxhp"]])
+		check(boss["cast"] == null, "with no slam at a dead man")
+		for x: Dictionary in mates():
+			die(x)
+		await wait(20)
+		check(not boss["engaged"] and boss["hp"] == boss["maxhp"], "%s: all four dead, it is whole again" % room)
+		g.respawn_hero()
+	g.inv.gold = 0
+	g.load_map("saltmere", "S")
+	g.run_back.away.clear()
+	g.party.ask("warrens")
 
 
 func old_save() -> void:

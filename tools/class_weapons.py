@@ -151,11 +151,12 @@ def hoop(name, mat, d, r, wide, tall=0.004, line=None, seed=1):
 
 def charred_rod(R):
     """A branch burnt to charcoal in three iron bands, an iron claw round a dead coal. Bolder than the photograph: the head a third
-    larger, the coal's ash and the claw's worn edges paler, or it is one more dark stick on a dark floor."""
+    larger, the coal's ash and the claw's worn edges paler, or it is one more dark stick on a dark floor. The branch itself has gone grey with ash:
+    black, the head swung about on nothing (the Swordmaster; owner, 2026-12-28: "Try it")."""
     S, G = 0.58, 0.23
     D = lambda s: (s - G) * S
-    char = stuff(R, "w_char", "bark_willow_02", (10.0, 10.0, 10.0), (0.2, 0.19, 0.18), 0.85, 0.0, 0.9, (0.13, 0.12, 0.115), 0.4,
-                 (0.4, 0.375, 0.35), 0.0, green=(0.29, 0.225, 0.17), plain=0.35)
+    char = stuff(R, "w_char", "bark_willow_02", (10.0, 10.0, 10.0), (0.46, 0.435, 0.405), 0.85, 0.0, 0.9, (0.24, 0.225, 0.21), 0.4,
+                 (0.74, 0.705, 0.66), 0.0, green=(0.52, 0.41, 0.3), plain=0.35)
     iron = stuff(R, "w_rough", "rusty_metal_02", 9.0, (0.34, 0.3, 0.275), 0.6, 0.35, 0.7, (0.3, 0.19, 0.125), 0.35, (0.72, 0.68, 0.63), 0.6, plain=0.2)
     coal = stuff(R, "w_coal", "rock_face_03", 11.0, (0.17, 0.16, 0.155), 0.9, 0.0, 0.8, (0.1, 0.095, 0.09), 0.4, (0.6, 0.575, 0.55), 0.0, plain=0.3)
     bend = lambda s: 0.0045 * math.sin(s * 7.5 + 0.6)
@@ -273,23 +274,26 @@ def barrow(R):
 def candle(R):
     """A crypt keeper's sceptre: a twisted bronze shaft, a dish at its head, three stubs in one heavy lump of old wax. Unlit. Bolder than
     the photograph: the dish and its wax a quarter larger, the wax paler, the stubs
-    further apart and the middle one taller: three pale fingers over a dark cup are what is known at 88 px."""
+    further apart and the middle one taller: three pale fingers over a dark cup are what is known at 88 px. The shaft is
+    worn brighter than the cup (`shaft`), or the wax floats off a stick no one sees; as bright as the wax, both are one gold club."""
     S, G, K = 0.58, 0.27, 1.25
     D = lambda s: (s - G) * S
     bronze = stuff(R, "w_crypt", "rusty_metal_02", 8.0, (0.27, 0.225, 0.16), 0.55, 0.4, 0.5, (0.19, 0.17, 0.125), 0.35, (0.55, 0.42, 0.27), 0.7,
                    green=(0.2, 0.255, 0.215), plain=0.4)
+    shaft = stuff(R, "w_cryptshaft", "rusty_metal_02", 8.0, (0.49, 0.395, 0.247), 0.55, 0.4, 0.5, (0.3, 0.255, 0.172), 0.35,
+                  (0.83, 0.665, 0.42), 0.7, green=(0.35, 0.39, 0.305), plain=0.4)
     wax = stuff(R, "w_wax", "rock_face_03", 5.0, (0.77, 0.67, 0.48), 0.42, 0.0, 0.25, (0.55, 0.44, 0.29), 0.45, (0.9, 0.83, 0.66), 0.0, green=(0.36, 0.275, 0.175), plain=0.45)
     wick = stuff(R, "w_wick", "hessian_230", 9.0, (0.07, 0.065, 0.06), 0.9, 0.0, 0.3)
     strand = lambda t, a: abs(math.cos(2 * (a - t * 2 * math.pi * 2.6)))
-    o = [body("shaft", bronze, [P(0, D(0.125)), P(0, D(0.3)), P(0, D(0.5)), P(0, D(0.66))], 0.0148, 56, 260, 1.0,
+    o = [body("shaft", shaft, [P(0, D(0.125)), P(0, D(0.3)), P(0, D(0.5)), P(0, D(0.66))], 0.0148, 56, 260, 1.0,
               lambda p, t, a: 0.0042 * strand(t, a) ** 0.6 - 0.0012 + rough(p, 0.02, 0.0007, 1.0),
               lambda p, t, a: (0.62 * strand(t, a) ** 2, 0.8 * (1 - strand(t, a)) ** 0.7 + 0.12 + 0.4 * noise.noise(p * 26.0)), 0.2)]
     aged = lambda p, *_: rough(p, 0.03, 0.0009, 3.0)
     lobes = lambda p, w: 0.0028 * abs(math.cos(4 * math.atan2(w.x, w.y))) ** 0.7 * (1 - w.z * w.z) + aged(p)
-    o.append(blob("knob", bronze, P(0, D(0.043)), (0.0275, 0.0285, 0.026), lobes, lambda p, w: (0.45 + 0.4 * noise.noise(p * 50.0), 0.35), 56, 28))
+    o.append(blob("knob", shaft, P(0, D(0.043)), (0.0275, 0.0285, 0.026), lobes, lambda p, w: (0.45 + 0.4 * noise.noise(p * 50.0), 0.35), 56, 28))
     o.append(turned("collar", [(0.019, D(0.075)), (0.0265, D(0.083)), (0.0285, D(0.092)), (0.026, D(0.1)), (0.0205, D(0.108)), (0.0215, D(0.118)), (0.0205, D(0.128)), (0.0185, D(0.136)), (0.014, D(0.14))],
-                    bronze, 30, [0.1, 0.5, 0.6, 0.4, 0.1, 0.5, 0.1, 0.5, 0.1]))
-    o.append(body("neck", bronze, [P(0, D(0.65)), P(0.001, D(0.72)), P(0.006, D(0.79)), P(0.018, D(0.85))], [0.0155, 0.0165, 0.02, 0.03], 32, 50, 1.0, lambda p, t, a: aged(p),
+                    shaft, 30, [0.1, 0.5, 0.6, 0.4, 0.1, 0.5, 0.1, 0.5, 0.1]))
+    o.append(body("neck", shaft, [P(0, D(0.65)), P(0.001, D(0.72)), P(0.006, D(0.79)), P(0.018, D(0.85))], [0.0155, 0.0165, 0.02, 0.03], 32, 50, 1.0, lambda p, t, a: aged(p),
                   lambda p, t, a: (0.3 + 0.5 * noise.noise(p * 45.0), 0.55), 0.3))
     c, r = D(0.89) + 0.012, 0.0635 * K                          # the dish, seen from its side: a cup with a foot under it
     low = -0.0565 * K
@@ -340,13 +344,14 @@ def candle(R):
 
 def tidebone(R):
     """A length of whale rib, a great shell broken open at its head, one dull pearl in it. Bolder than the photograph: the shell a fifth
-    larger, broken wider so that its outline is no ball, its inside paler."""
+    larger, broken wider so that its outline is no ball, its inside paler; the hide round its grip and under
+    the shell is old and pale, or it cuts the shell off the bone."""
     S, G, K = 0.62, 0.23, 1.2
     D = lambda s: (s - G) * S
-    rib = stuff(R, "w_rib", "bark_willow_02", (6.0, 6.0, 6.0), (0.56, 0.45, 0.325), 0.75, 0.0, 0.9, (0.36, 0.265, 0.175), 0.4, (0.79, 0.69, 0.54), 0.0,
+    rib = stuff(R, "w_rib", "bark_willow_02", (6.0, 6.0, 6.0), (0.74, 0.62, 0.47), 0.75, 0.0, 0.9, (0.5, 0.385, 0.27), 0.4, (0.92, 0.84, 0.7), 0.0,
                 green=(0.29, 0.21, 0.14), plain=0.35)
     shell = stuff(R, "w_conch", "rock_face_03", 6.0, (0.55, 0.45, 0.335), 0.7, 0.0, 0.5, (0.36, 0.27, 0.185), 0.3, (0.82, 0.74, 0.61), 0.0, green=(0.66, 0.585, 0.49), plain=0.3)
-    seal = stuff(R, "w_seal", "brown_leather", 14.0, (0.17, 0.155, 0.145), 0.5, 0.0, 0.5, (0.1, 0.09, 0.085), 0.5, (0.33, 0.295, 0.27), 0.0, plain=0.2)
+    seal = stuff(R, "w_seal", "brown_leather", 14.0, (0.44, 0.37, 0.285), 0.5, 0.0, 0.5, (0.25, 0.205, 0.155), 0.5, (0.64, 0.55, 0.44), 0.0, plain=0.2)
     wire = stuff(R, "w_wire", "rusty_metal_02", 9.0, (0.47, 0.38, 0.23), 0.5, 0.5, 0.2, (0.3, 0.25, 0.16), 0.3, plain=0.5)
     pearl = stuff(R, "w_pearl", "lambis_shell", 2.0, (0.52, 0.51, 0.5), 0.42, 0.15, 0.2, (0.36, 0.345, 0.33), 0.5, plain=0.6)
     curve = [(0.0, 0.0195), (0.1, 0.0165), (0.2, 0.0105), (0.3, 0.003), (0.4, -0.009), (0.5, -0.021), (0.58, -0.023), (0.66, -0.013), (0.74, 0.006), (0.8, 0.018)]

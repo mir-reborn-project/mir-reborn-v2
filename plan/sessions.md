@@ -20,6 +20,7 @@ faster:
   (T201's rest, T204, T202, T203 in turn) and **T193**, which changes no game file. `session.py start` does not know these three, so look here:
   - T205 never beside T187, T206, T189, T190 or T191: they rewrite the same generated files (`data/props.gd`, one line; `data/world_saltmere.gd`; `tiles/baked/`);
     not beside T188 either (`world.gd`, `data/maps.gd`, the bakes). It takes a turn between two of them.
+  - T207 (the drowned in the chapel's pews) comes after T205 and keeps the same rule: never beside T188 to T191.
   - T191 never beside T203: both rewrite `data/dungeons.gd`.
   - T198 waits for the owner's word on its renders (`GEAR.md`), and goes after T193: a class that moves its own way needs every weapon three times.
   A gate may mark cards that can

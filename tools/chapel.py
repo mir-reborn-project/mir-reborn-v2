@@ -1490,19 +1490,30 @@ def file_work(work):
         glass = os.path.join(work, name + "__glass.json")
         if os.path.exists(glass):
             anchors["saltmere/rocklantern_" + name] = json.load(open(glass))
-    # the standing pieces on one sheet (a picture each broke the game's batches): the biggest down the left, the rest in rows beside them
-    up.sort(key=lambda q: -q[1].width * q[1].height)
-    free, at_, G_ = [(0, 0, 2048, 4096)], {}, 4
+    # The standing pieces on one sheet (a picture each broke the game's batches), each cut into the columns world.gd's add_building
+    # draws it in and every column cut to what is painted in it: whole, 77% of the sheet was air, 15 MB of it in the browser build.
+    # Where the columns fall hangs on the footprint and the anchor only, not on where the piece stands.
+    strips, GUT, BINS = [], 2, 26
     for name, im in up:
-        w_, h_ = im.width + G_, im.height + G_
-        x, y, fw_, fh_ = min((f for f in free if f[2] >= w_ and f[3] >= h_), key=lambda f: (f[1] + h_, f[0]))
-        at_[name] = (x, y)
-        free.remove((x, y, fw_, fh_))
-        free += [(x + w_, y, fw_ - w_, h_), (x, y + h_, fw_, fh_ - h_)]
-    sheet_ = Image.new("RGBA", (2048, (max(at_[n][1] + im.height for n, im in up) + 3) // 4 * 4), (0, 0, 0, 0))
-    for name, im in up:
-        sheet_.paste(im, at_[name])
-        anchors["saltmere/rockcell_rock_" + name] = [*at_[name], im.width, im.height, "rocksheet_chapel"]
+        (_, at, fw, fd, _), (ax, _, k) = PIECES[name], anchors["saltmere/rock_" + name]
+        step = round(48 * k)
+        left = math.floor(((at[0] + (fw - 1) / 2) - (at[1] + (fd - 1) / 2)) * 48 * k - ax + 0.5)
+        cuts = [0] + list(range(-left % step or step, im.width, step)) + [im.width]
+        alpha, cols = im.getchannel("A"), [[0, 0, 0, 0] for _ in cuts[1:]]
+        anchors["saltmere/rockcell_rock_" + name] = ["rocksheet_chapel", im.width, im.height, cols]
+        for i, (x0, x1) in enumerate(zip(cuts, cuts[1:])):
+            box = alpha.crop((x0, 0, x1, im.height)).getbbox()
+            if box:                                                      # (with two pixels of its neighbours round it, for the filter)
+                strips.append((im.crop((x0 - GUT, box[1] - GUT, x1 + GUT, box[3] + GUT)), cols[i], box[1]))
+    strips.sort(key=lambda q: -q[0].height)
+    tall = [0] * BINS
+    for im, col, top in strips:
+        b = tall.index(min(tall))
+        col[:] = [b * 76 + GUT, tall[b] + GUT, top, im.height - 2 * GUT]
+        tall[b] += (im.height + 3) // 4 * 4
+    sheet_ = Image.new("RGBA", (76 * BINS, max(tall)), (0, 0, 0, 0))
+    for im, col, _ in strips:
+        sheet_.paste(im, (col[0] - GUT, col[1] - GUT))
     sheet_.save(os.path.join(out, "rocksheet_chapel.png"), optimize=True)
     print("sheet", sheet_.size)
     for scene, carrier in (("chapel", "chapel_shell"), ("yard", "grave_a"), ("wall", "stone_wall_n")):

@@ -130,7 +130,7 @@ here, not to CLAUDE.md.
 
 - The salt chapel (T205), on the beach west of the palisade: `tools/chapel.py` builds it, its graves and the stone wall (three scenes; `PIECES` their tiles; `chapel|yard|wall [layer ...] --work <dir>`,
   then `--file <dir>`; `CHAPEL_K=1.5`, `RENDER_DRAFT=1` 8 samples), and `gen_world.py` lays it last of all. The standing pieces share one sheet, `rocksheet_chapel.png` (a picture each cost 190 draw calls), cut in half-tile
-  columns (`world.gd` `add_building(..., on_sheet)`); `laid_*` pieces lie flat. `shallows.gd` is the wading. The faith is ours: a ship's rib and a holed stone, never a cross. All that is dug there is the game's own `sand.png` (owner:
+  columns (`world.gd` `add_building(..., on_sheet)`), each packed by itself: whole, 77% of the sheet was air and the browser build, whose textures are raw, went over its 230 MB; `laid_*` pieces lie flat. A single stone wears `PLAIN`, never the wall's photo (a whole coursed wall: brickwork in miniature). `shallows.gd` is the wading. The faith is ours: a ship's rib and a holed stone, never a cross. All that is dug there is the game's own `sand.png` (owner:
   "sandy and not random earth"). The wall comes out of the sea, leaves the way along the shore open at (92,243) and (92,244), meets the palisade, and goes on from it into the cliff (owner, 2026-12-28). East of about x 90 the palisade's
   bank hides whatever stands on the yard.
 - The mill (T116, at T115's site; `gen_world.py` `MILL`): the kit one-off `mill` (`render_buildings.py --kit mill`, preset

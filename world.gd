@@ -2446,7 +2446,7 @@ func build_rock(g: Dictionary) -> void:
 		lay_stone(g, Vector2(a[0], a[1]))
 	else:
 		var on = Props.ANCHORS.get("%s/rockcell_%s" % [game.theme["id"], stem])      # T205: pieces of one place on one sheet: a picture each broke the batches (+190 draw calls)
-		add_building(r, game.ttex(stem if on == null else on[4]), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
+		add_building(r, game.ttex(stem if on == null else on[0]), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
 				game.map_def.get("rock_trim", false) or spill != null, g.get("lift"), on)
 		game.buildings[-1]["rock"] = g["id"]
 		flow_on(game.buildings[-1]["slices"], stem)
@@ -2685,7 +2685,7 @@ func tile_groups(chars: Array[String], defs: Dictionary, cands: Array[Vector2i])
 # column's middle, so two pieces that overlap (a run and its neighbour, a dressing and the run behind) are weighed at the same
 # x in every column; on grids of their own their columns took turns in front, slivers of one over the other ("bars").
 func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = [], steps: Array = [],
-		planks: Array = [], grid := false, lift = null, on_sheet = null) -> void:      # on_sheet: T205, its place in `tex` [x, y, w, h]
+		planks: Array = [], grid := false, lift = null, on_sheet = null) -> void:      # on_sheet: T205, [sheet, w, h, its columns' places in `tex` [x, y, top, height]]
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -2695,8 +2695,8 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 	var centre := game.grid_to_screen(Vector2((x0 + x1) * 0.5, (y0 + y1) * 0.5))
 	if lift != null:      # T147: one height for the whole piece (place_rocks' front_lift), not the heights under its middle
 		centre = Vector2((x0 + x1 - y0 - y1) * 0.25 * TILE_W, ((x0 + x1 + y0 + y1) * 0.25) * TILE_H - float(lift))
-	var tw_all: int = tex.get_width() if on_sheet == null else int(on_sheet[2])
-	var th_all: int = tex.get_height() if on_sheet == null else int(on_sheet[3])
+	var tw_all: int = tex.get_width() if on_sheet == null else int(on_sheet[1])
+	var th_all: int = tex.get_height() if on_sheet == null else int(on_sheet[2])
 	var anchor := Vector2(tw_all * 0.5, th_all - BLD_BOTTOM - 16 * (w + d))
 	if anchor_px != null:
 		anchor = anchor_px
@@ -2727,7 +2727,7 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 	var step := roundi(wide * stored_scale)       # texture px per slice: SLICE_W screen px
 	var sheet := tex
 	var cuts: Array = range(0, tw_all, step)
-	var cell := Vector2.ZERO if on_sheet == null else Vector2(on_sheet[0], on_sheet[1])
+	var cell := Vector2.ZERO
 	if grid:
 		var at: Array = DWalls.CELLS.get(tex.resource_path.get_file().get_basename(), [])
 		if not at.is_empty() and Vector2(at[2], at[3]) == tex.get_size() and game.ttex("dwalls") != null:     # T201: all the walls from one picture
@@ -2742,13 +2742,20 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 		var tx: int = cuts[i]
 		var tw: int = (cuts[i + 1] if i + 1 < cuts.size() else tw_all) - tx
 		var sx := tx * inv
+		var top := 0.0
+		if on_sheet != null and int(on_sheet[3][i][3]) == 0:      # T205: nothing painted in this column
+			continue
 		var spr := Sprite2D.new()
 		spr.texture = sheet
 		spr.centered = false
 		spr.region_enabled = true
 		spr.region_rect = Rect2(cell.x + tx, cell.y, mini(tw, tw_all - tx), th_all)
 		spr.scale = Vector2.ONE * inv
-		if on_sheet != null:                   # (a hair wide: two columns that met on a pixel's middle left it to neither)
+		if on_sheet != null:
+			var c: Array = on_sheet[3][i]
+			spr.region_rect = Rect2(c[0], c[1], tw, c[3])
+			top = float(c[2]) * inv
+			# (a hair wide: two columns that met on a pixel's middle left it to neither)
 			spr.scale.x = inv * (1.0 + 0.04 / maxf(tw, 1.0))
 		var cx := origin.x + sx + wide * 0.5
 		if on_sheet != null:
@@ -2760,7 +2767,7 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 		if py < INF:                           # this column (not the piece's back: a tower behind them sorts before them)
 			sy = py
 		spr.position = Vector2(cx, sy - 1.0)
-		spr.offset = (Vector2(origin.x + sx, origin.y) - spr.position) / spr.scale
+		spr.offset = (Vector2(origin.x + sx, origin.y + top) - spr.position) / spr.scale
 		game.actors.add_child(spr)
 		keep(spr)
 		slices.append(spr)

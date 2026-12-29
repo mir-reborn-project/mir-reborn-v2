@@ -445,6 +445,9 @@ Whole screens with nothing to look at: the south-east heath above all.
 - **Cause:** The land's scatter is even and there is no landmark there.
 - **Cheapest fix (a card):** A track, a few outcrops and one landmark on the south-east heath, by hand.
 - **Already on a card or list:** nothing.
+- **Fixed 2026-12-29, T190** (`tools/waymarks.py`; `tools/mockups/t190_seams_1.jpg`, `_2.jpg`): a drovers' track over the heath from the marsh road to the log bridge, past a ruined fold and
+  a barrow on a low rise; a field path through the gate of a wild hedge to a stand of oaks; a broken hedge and oaks behind the cove; a fall of rock across the pass's
+  band. The crags at 241:105, 200:137 and 245:127 are T174's: this card only gave them fallen stone. What stays: open ground between, on purpose, and every tree, bush and stone on its tile's centre (552, was 514).
 
 - **242:206** (2) The green slope behind the cove is a great bare lawn: across three screens there is one oak, one other tree and a few crags, and otherwise only the same ground litter. Also 238:210, 244:230, 234:206. `A8-27`
 - **219:120** (2) Screen after screen of the heath has only the same small litter scattered evenly: no track, rock, rise or landmark to walk towards or tell one part from another. Also 200:137, 223:142, 228:165, 245:127. Same: 241:105. `A7-10`

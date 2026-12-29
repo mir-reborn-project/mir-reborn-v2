@@ -1919,6 +1919,9 @@ if GAME:
     big[chapel.TOLVAR[1]][chapel.TOLVAR[0]] = out_[chapel.TOLVAR[1]][chapel.TOLVAR[0]] = "q"
     CHAPEL = chapel.placed()
     assert not set(CHAPEL) & (set(SCARP["rocks"]) | set(MOUTHS) | set(VALLEY_ROCKS) | set(CROSS.ROCKS) | {(a + TOWN[0], b + TOWN[1]) for a, b in TOWN_LIST.ROCKS}), "a rock on the chapel's corner"
+    import waymarks                                            # T190: a track, a fold, a barrow, hedges and oaks on the empty ground, last of all (nothing re-rolls)
+    waymarks.lay(big, out_, H, SCARP["rocks"], walled_, {(kx + k % feet_[q][0], ky + k // feet_[q][0]) for (kx, ky), ps in SCARP["rocks"].items()
+                 for q in [p.split(":")[0] for p, _ in ps] for k, c in enumerate(feet_[q][2]) if c != "."}, feet_, water, PB.chaikin, PB.resample)
     rows = ["".join(r) for r in out_]
 
     def looks(rows, pics=(("z", 3), ("f", 2))):

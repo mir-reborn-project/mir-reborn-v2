@@ -986,7 +986,7 @@ func rebuild_map_lights() -> void:
 	var defs: Array = dev_overrides[map_id]["lights"] if dev_overrides.has(map_id) else map_def.get("lights", [])
 	for ml: Dictionary in defs:
 		map_lights.append({"pos": grid_to_screen(Vector2(ml["tile"])) + Vector2(0, -float(ml["lift"])), "radius": ml["radius"],
-			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1, "colour": ml.get("colour", CANDLE)})
+			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1, "colour": ml.get("colour", CANDLE), "night": ml.get("night", false)})
 
 
 func load_map(id: String, at) -> void:

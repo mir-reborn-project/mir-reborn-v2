@@ -257,6 +257,10 @@ func update_lights() -> void:
 		pool[0] = 0.0
 	for ml: Dictionary in game.map_lights:
 		var mf := 0.9 + 0.07 * sin(now * 9.0 + ml["phase"]) + 0.03 * sin(now * 5.1 + ml["phase"] * 2.0)
+		if ml["night"]:      # T207: as far in as the lanterns' glass (daynight.gd fade_glows), and not a flame
+			mf = 1.0 - game.daynight.shadow_strength()
+			if mf <= 0.01:
+				continue
 		add.call(ml["pos"], ml["radius"], ml["strength"] * mf, ml["colour"])
 	if game.map_def.get("day_night", false) and game.daynight.lamps_on():
 		for lp: Vector2 in game.lamps:

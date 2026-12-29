@@ -1,8 +1,7 @@
 # T207's shots (not in run_all.sh; xvfb-run): the salt chapel from the game camera by day, at dusk and by night, the HUD hidden, and the
 # draw calls of each (T207: the drowned in the pews may cost 15 more by night, none by day).
 #   SHOT_DIR=<dir> SHOT_TAG=<name> xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --resolution 1920x1080 --fixed-fps 10 --path . -s tools/tests/t207_shots.gd
-# SHOT_ONLY=night,dusk takes those; SHOT_HUD=1 leaves the buttons and the writing on; SHOT_FILM=<n> saves n frames of "night", one after another (the sway is judged moving);
-# SHOT_LIGHT=1 lays draft B's cold light over the pews.
+# SHOT_ONLY=night,dusk takes those; SHOT_HUD=1 leaves the buttons and the writing on; SHOT_FILM=<n> saves n frames of "night", one after another (the sway is judged moving).
 extends SceneTree
 # name, the time of day, the hero's tile
 const SHOTS := [["noon", 0.5, Vector2i(88, 248)], ["dusk", 0.795, Vector2i(88, 248)], ["night", 0.0, Vector2i(88, 248)],
@@ -36,8 +35,6 @@ func _process(delta: float) -> bool:
 		g.draw_grid = Vector2(s[2])
 		g.target = s[2]
 		g.facing = "180"
-		if OS.get_environment("SHOT_LIGHT") == "1" and g.map_lights.size() < 3:
-			g.map_lights.append(LIGHT(g))
 		t = minf(t, 0.0)
 	if OS.get_environment("SHOT_HUD") == "":
 		for c in g.get_children():      # the whole screen's writing and buttons
@@ -57,7 +54,3 @@ func _process(delta: float) -> bool:
 	step += 1
 	t = 0.0
 	return false
-
-
-func LIGHT(game) -> Dictionary:
-	return {"pos": game.grid_to_screen(Vector2(88.0, 252.0)) + Vector2(0, -30), "radius": 420.0, "strength": 0.62, "phase": 1.0, "colour": Color(0.5, 0.8, 0.78)}

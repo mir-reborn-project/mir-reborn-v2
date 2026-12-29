@@ -1,5 +1,5 @@
 # Day and night test: at midnight Saltmere is darker, lamps are lit and shadows
-# are off; at noon the lighting pass has no lights.
+# are off; at noon the lighting pass has no lights. T207: the drowned in the salt chapel's pews come and go with the lanterns' glass.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd
 extends SceneTree
 var g
@@ -7,6 +7,11 @@ var t := 0.0
 var step := 0
 var glow_ok := false
 var fails: Array[String] = []
+const PEWS := Rect2i(86, 250, 6, 4)
+# the time of day, how far in the drowned must be (-1: as far as the lanterns, and part of the way)
+const HOURS := [[0.5, 0.0, "noon"], [0.795, -1.0, "dusk"], [0.0, 1.0, "midnight"], [0.205, -1.0, "dawn"], [0.5, 0.0, "noon again"]]
+var hour := 0
+var souls := 0
 func _initialize() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -67,6 +72,22 @@ func _process(delta: float) -> bool:
 				if h.visible:
 					vis += 1
 			check(glow_ok and vis == g.lamp_glows.size(), "lamp glow (%d lit at midnight, none at noon)" % vis)
+			souls = g.npcs.size()
+			g.player = Vector2i(88, 248)      # the foot of the chapel's altar, where he wakes
+			g.draw_grid = Vector2(g.player)
+			g.target = g.player
+			g.daynight.time = HOURS[0][0]
+			step = 4
+			t = 0.0
+		4:
+			if t < 0.5:
+				return false
+			the_drowned(HOURS[hour])
+			hour += 1
+			t = 0.0
+			if hour < HOURS.size():
+				g.daynight.time = HOURS[hour][0]
+				return false
 			if fails.is_empty():
 				print("PASS daynight")
 				print("PASS lamp glow")
@@ -75,3 +96,25 @@ func _process(delta: float) -> bool:
 				print("FAIL daynight: ", ", ".join(fails))
 				quit(1)
 	return false
+
+
+# T207: who sits in the pews: columns of a picture among the lamp glows, and nothing else in the game knows of them.
+func the_drowned(h: Array) -> void:
+	var there: Array[float] = []
+	var lamp := -1.0
+	for n: Node2D in g.lamp_glows:
+		var pic: Sprite2D = n.get_child(0)
+		if pic.material is ShaderMaterial:
+			there.append(pic.modulate.a if n.visible else 0.0)
+		elif lamp < 0.0:
+			lamp = pic.modulate.a if n.visible else 0.0
+	check(there.size() > 0, "%s: the drowned's picture is up (%d columns)" % [h[2], there.size()])
+	if there.is_empty():
+		return
+	var want: float = lamp if h[1] < 0.0 else h[1]
+	check(absf(there.min() - want) < 0.01 and absf(there.max() - want) < 0.01, "%s: the drowned are %.2f in (%.2f to %.2f)" % [h[2], want, there.min(), there.max()])
+	if h[1] < 0.0:
+		check(lamp > 0.1 and lamp < 0.9, "%s: part of the way, as the lanterns' glass (%.2f)" % [h[2], lamp])
+	var taken: Array = (g.npcs + g.monsters).filter(func(m: Dictionary) -> bool: return PEWS.has_point(m["pos"]))
+	check(taken.is_empty() and g.npcs.size() == souls, "%s: none of them is a villager or a foe" % h[2])
+	check(g.buildings.all(func(b: Dictionary) -> bool: return not (b.get("rock", "") as String).begins_with("chapel_dead")), "%s: none of them is on the list of buildings" % h[2])

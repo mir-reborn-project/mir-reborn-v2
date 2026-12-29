@@ -22,8 +22,6 @@ const BOSS_CAST_TIME := 1.6
 const BOSS_FIRST_CAST := 5.0
 const BOSS_CAST_GAP := 9.0
 const BOSS_CAST_GAP_ENRAGED := 6.0
-const BOSS_SLAM_DMG := 20
-const BOSS_FIREFALL_DMG := 16
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
 var floor_memory := {}       # T70: map id -> {"t": when left, "mons": {spawn tile: the monster's state}}
 var floor_skew := 0.0        # T70: seconds added to the floors' clock (tests)
@@ -56,16 +54,26 @@ func spawn_monster(type_id: String, p: Vector2i, summoned := false, appear := fa
 		"elite": false, "maxhp": int(mt["hp"]), "scale": float(mt["scale"]),
 		"tint": mt["tint"], "dmg_mult": 1.0, "xp_mult": 1,
 		"dummy": game.map_def.get("dummy", false),
+		"slam": int(mt.get("slam", 0)), "embers": int(mt.get("embers", 0)),
 	}
+	m["maxhp"] = roundi(int(mt["hp"]) * grown(m, "hp"))
+	m["hp"] = m["maxhp"]
 	if mt.has("arms"):   # T131: by its tile, so it is the same Bones each time its sector or floor is built
 		m["arms"] = mt["arms"][int(game.tile_rand(p) * (mt["arms"] as Array).size())]
 		m["dmg_mult"] = float(game.arms_of(m)["dmg"])
+	m["dmg_mult"] = float(m["dmg_mult"]) * grown(m, "dmg")
 	if elite_chance >= 0.0:
 		m["elite_chance"] = elite_chance   # T66: a spawn list's own chance
 	if not summoned:
 		roll_elite(m, force_elite)
 	game.monsters.append(m)
 	return m
+
+
+# T203: how many times its kind's health ("hp") or blow ("dmg") a foe has on this map: the dungeons' floors are made for four (MonsterTypes.FOR_FOUR).
+# A boss stands on no other map: what its row says is what it has.
+func grown(m: Dictionary, what: String) -> float:
+	return 1.0 if m["boss"] else float(MonsterTypes.FOR_FOUR.get(game.map_id, {}).get(what, 1.0))
 
 
 # Makes an ordinary monster an elite (see MonsterTypes.ELITE), or back to normal.
@@ -75,12 +83,12 @@ func roll_elite(m: Dictionary, force := false) -> void:
 	var ok: bool = not m["boss"] and not m["summoned"] and not m["dummy"] and game.cheb(m["home"] - game.markers.get("S", Vector2i(-999, -999))) >= int(E["min_town"])
 	var elite: bool = force or (ok and randf() < float(m.get("elite_chance", game.map_def.get("elite_chance", E["chance"]))))   # T73: a floor's own
 	m["elite"] = elite
-	m["maxhp"] = int(round(int(mt["hp"]) * (float(E["hp"]) if elite else 1.0)))
+	m["maxhp"] = int(round(int(mt["hp"]) * grown(m, "hp") * (float(E["hp"]) if elite else 1.0)))
 	m["hp"] = m["maxhp"]
 	m["scale"] = float(mt["scale"]) * (float(E["scale"]) if elite else 1.0)
 	var et: Color = Color.WHITE.lerp(E["tint"], float(E["rare_tint"])) if mt.has("elite_set") else E["tint"]   # T138: its detail shows
 	m["tint"] = (mt["tint"] * et) if elite else mt["tint"]
-	m["dmg_mult"] = (float(E["dmg"]) if elite else 1.0) * float(game.arms_of(m).get("dmg", 1.0))
+	m["dmg_mult"] = grown(m, "dmg") * (float(E["dmg"]) if elite else 1.0) * float(game.arms_of(m).get("dmg", 1.0))
 	m["xp_mult"] = int(E["xp"]) if elite else 1
 	var spr: Sprite2D = m["spr"]
 	spr.scale = Vector2.ONE * float(m["scale"])
@@ -691,7 +699,7 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 	if not m["engaged"]:      # (T204: the hero dead and nobody else there, it has given up already)
 		return false
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
-	var frac := float(m["hp"]) / float(mt["hp"])
+	var frac := float(m["hp"]) / float(m["maxhp"])
 	var who := str(mt["name"]).get_slice(",", 0)   # T181: each boss's own name in its lines
 	if not m["called_cubs"] and frac <= 0.5:
 		m["called_cubs"] = true
@@ -747,12 +755,15 @@ func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 	m["cast"] = null
 	var tiles: Array[Vector2i] = c["tiles"]
 	game.flashes.append({"tiles": tiles, "age": 0.0})
-	var dmg := BOSS_SLAM_DMG if c["kind"] == "slam" else BOSS_FIREFALL_DMG
+	var dmg: int = m["slam"] if c["kind"] == "slam" else m["embers"]
 	if game.player in tiles:
 		game.damage_hero(dmg, Color(1.0, 0.55, 0.1), m["draw"])
 	for w: Dictionary in game.run_back.standing():      # T202: and whoever of the party stands there
 		if w["npc"]["pos"] in tiles:
 			game.crew.hurt(w["npc"], dmg, m["draw"], true)
+	for n: Dictionary in game.crew.list.duplicate():      # T203: and the Captain and his sailors, who stood in it unhurt: he alone beat both bosses
+		if game.crew.is_his(n) and n["pos"] in tiles:
+			game.crew.hurt(n, dmg, m["draw"], true)
 
 
 func summon_cubs(boss: Dictionary) -> void:

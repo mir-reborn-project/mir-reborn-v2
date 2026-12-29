@@ -134,7 +134,7 @@ func _process(delta: float) -> bool:
 			same = same and now.get(k, "") == was[k]
 		check(same, "%d Bones keep their arms when the floor is built again" % was.size())
 		var m: Dictionary = g.spawn_monster("skeleton", g.player, false, false, true)
-		check(is_equal_approx(float(m["dmg_mult"]), float(Types.ELITE["dmg"]) * float(Types.ARMS[m["arms"]]["dmg"])), "an elite's bite keeps its weapon's weight")
+		check(is_equal_approx(float(m["dmg_mult"]), float(Types.ELITE["dmg"]) * float(Types.ARMS[m["arms"]]["dmg"]) * g.mobs.grown(m, "dmg")), "an elite's bite keeps its weapon's weight")
 		print("PASS arms" if fails.is_empty() else "FAIL arms: " + "; ".join(fails))
 		quit(0 if fails.is_empty() else 1)
 		return true

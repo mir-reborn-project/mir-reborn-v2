@@ -140,6 +140,10 @@ func arrive() -> void:
 			game.run_back.away.clear()
 			game.inv.save()
 			game.show_banner(Data.HOME)
+		if d == game.map_id and dungeon_of(from) != d and not game.inv.told.has(d):      # T203: the first floor, from outside, with nobody
+			game.inv.told.append(d)
+			game.inv.save()
+			game.chat_ui.say(Data.ALONE[0], Data.ALONE[1], game.NPC_TYPES["mate"]["col"], null)
 		return
 	var fresh: bool = dungeon_of(from) != d or here.is_empty()
 	if fresh:

@@ -1,6 +1,9 @@
 # Full playthrough bot: walks from the Saltmere town square to the cave, fights
 # whatever engages, clears the Foxfire Warrens, kills Old Ember, loots, equips,
 # checks the save file and leaves by the exit portal. Prints milestones.
+# T203: he goes down with Marta's three. He has Strike and Cleave alone, never rests and is carried past most of each floor: so he is given the last level
+# and a boss's gear at the first stair, and nothing hurts him in the stairs' crowds nor in the Den, which kill such a hero again and again: this walks the
+# way, and how hard it is, party_fight.gd says.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/playthrough.gd
 # (Delete user://save.json first for a clean run.)
 extends SceneTree
@@ -11,6 +14,7 @@ var was_dead := false
 var phase := "warrens"
 var last_log := 0.0
 var floor_t0 := 0.0
+var came := 0            # how many of the three came down with him to the last chamber
 var descended: Array = []   # T72: the floors the bot has walked down
 var gate_at = null       # T98: the rampart's gate the walk to the cave leaves the town by
 var fb_m = null          # monster struck by the Cleave test
@@ -30,6 +34,11 @@ var gear_done := false
 func _process(delta: float) -> bool:
 	t += delta
 	if t < 0.2:
+		return false
+	if t > 900:
+		print("TIMEOUT deaths=%d" % deaths)
+		print("FAIL playthrough: did not finish within 900 s of game time")
+		quit(1)
 		return false
 	if fb_wait:
 		# one second after the Cleave: the struck monster must be back at its old tint
@@ -70,6 +79,7 @@ func _process(delta: float) -> bool:
 			var shown: bool = g.quest_ui.visible
 			g.quest_ui.accept_button.pressed.emit()
 			print("quest taken: ", g.quests.started("hale"))
+			g.inv.party = {"to": "warrens", "done": false, "levels": {}}      # and Marta's word (party.gd tests her window)
 			print("PASS quest window" if shown and not g.quest_ui.visible and g.quests.started("hale") else "FAIL quest window: shown=%s" % shown)
 		if gate_at == null and (g.map_def["rows"][g.player.y] as String)[g.player.x] == "d":
 			gate_at = g.player
@@ -86,7 +96,7 @@ func _process(delta: float) -> bool:
 		for m in g.monsters:
 			if m["alive"] and m["engaged"] and g.cheb(m["pos"] - g.player) <= 3:
 				foe = m
-		if g.hero_hp < 35:      # (T100: on the move or fighting too: since T69 a death costs the whole walk again,
+		if g.hero_hp < g.max_hp() * 0.4:      # (T100: on the move or fighting too: since T69 a death costs the whole walk again,
 			if g.inv.potions < 3:       # and the belt is restocked as a player would from Odric)
 				g.inv.potions = g.Inventory.BELT_MAX
 			g.drink_potion()
@@ -103,11 +113,21 @@ func _process(delta: float) -> bool:
 		print("PASS rampart gate %s" % gate_at if gate_at != null else "FAIL rampart gate: the walk crossed none")
 		phase = "fight"
 		print("entered warrens: monsters=%d props+walls=%d torches=%d decals=%d glows=%d" % [g.monsters.size(), g.wall_nodes.size(), g.torches.size(), g.decals.size(), g.glows.size()])
+	if g.map_id == "warrens" and g.inv.level < 15:
+		g.inv.level = 15
+		g.inv.equipped["weapon"] = "dens_fang"
+		g.inv.equipped["armour"] = "emberhide_vest"
+		g.inv.changed.emit()
+		g.hero_hp = g.max_hp()
+	if g.map_id == "warrens_den":
+		came = maxi(came, g.party.here.size())
 	if g.hero_dead and not was_dead:
 		deaths += 1
 	was_dead = g.hero_dead
 	if g.hero_dead:
 		return false
+	if g.attack_target != null and g.attack_target["alive"] and g.cheb(g.attack_target["pos"] - g.player) <= 1 and g.abilities.can_use("cleave") and g.hero_mp >= g.abilities.mana_cost("cleave"):
+		g.use_ability("cleave")
 	if phase == "fight" and g.map_id in ["warrens", "warrens_2", "warrens_3"]:
 		# T72: the Warrens go down: walk each floor to its stair down, fighting what engages on the way
 		# (T133: the floors are 150x150, a walk of minutes of CI each: past its first room the hero is carried, as the
@@ -115,6 +135,8 @@ func _process(delta: float) -> bool:
 		if not descended.has(g.map_id):
 			descended.append(g.map_id)
 			floor_t0 = t
+			g.god_mode = false
+			g.hero_hp = g.max_hp()
 			print("%.1f on %s (deaths so far %d)" % [t, g.map_id, deaths])
 		if floor_t0 > 0.0 and t - floor_t0 > 12.0:
 			floor_t0 = -1.0
@@ -133,8 +155,9 @@ func _process(delta: float) -> bool:
 			g.target = spot
 			g.moving = false
 			g.attack_target = null
+			g.god_mode = true
 			print("%.1f carried past the first room to %s on %s" % [t, spot, g.map_id])
-		if g.hero_hp < 35:
+		if g.hero_hp < g.max_hp() * 0.4:
 			if g.inv.potions < 3:
 				g.inv.potions = g.Inventory.BELT_MAX
 			g.drink_potion()
@@ -172,7 +195,7 @@ func _process(delta: float) -> bool:
 			g.attack_target = null
 			g.target = best
 		return false
-	if g.hero_hp < 35:
+	if g.hero_hp < g.max_hp() * 0.4:
 		g.drink_potion()
 	if g.attack_target == null and not g.moving and phase in ["fight", "loot"]:
 		var best = null
@@ -214,8 +237,10 @@ func _process(delta: float) -> bool:
 		elif g.player == g.target:
 			g.target = left[0]["tile"]
 	if phase == "exit" and g.map_id == "saltmere":
+		g.god_mode = false
 		print("%.1f back in Saltmere at %s (return point %s)" % [t, g.player, g.markers["R"]])
 		print("PASS descent" if descended == ["warrens", "warrens_2", "warrens_3"] else "FAIL descent: %s" % [descended])
+		print("PASS party" if came == 3 and g.party.here.is_empty() and not g.inv.party["done"] else "FAIL party: %d came to the last chamber, %s" % [came, g.inv.party])
 		print("PASS playthrough")
 		for n in g.npcs:
 			if g.NPC_TYPES[n["kind"]].get("quest", "") == "hale":
@@ -251,10 +276,6 @@ func _process(delta: float) -> bool:
 		if not fb_wait:
 			print("FAIL feedback: no Cleave was recorded")
 			quit(1)
-	if t > 900:
-		print("TIMEOUT deaths=%d" % deaths)
-		print("FAIL playthrough: did not finish within 900 s of game time")
-		quit(1)
 	return false
 
 

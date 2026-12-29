@@ -286,9 +286,10 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 - [x] **T202** The party knows its trade
 - [ ] **T203** Dungeons made for four
 
-### The salt chapel (owner, 2026-12-27; a side card on its own: it waits for nothing)
+### The salt chapel (owner, 2026-12-27; side cards, in turn)
 
 - [ ] **T205** The salt chapel on the tide line
+- [ ] **T207** The drowned in the pews
 - [x] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
 ### The heroes' movement (owner, 2026-12-23; a side card)

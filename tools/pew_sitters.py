@@ -35,17 +35,17 @@ def parts(kind, *more):
 # who: the parts, height, hair, what he wears (`wear`, below), how light his cloth and his hair or head-cloth are (0-1), and his poses:
 # name -> degrees (bow: back, neck and head forward; side: back and head to his right; turn: the head to his right)
 WHO = {
-    "hood": dict(parts=parts(MR), height=1.76, hair="Hair_Buzzed", wear=["hood"], cloth=0.60, top=0.62,
+    "hood": dict(parts=parts(MR), height=1.76, hair="Hair_Buzzed", wear=["hood", "weed"], cloth=0.50, top=0.58,
                  poses={"bowed": dict(bow=(10, 12, 20)), "upright": dict(bow=(2, 4, 6), turn=8)}),
-    "kerchief": dict(parts=parts(F), female=True, height=1.76, hair="Hair_Buzzed", wear=["kerchief"], cloth=0.55, top=0.92,
+    "kerchief": dict(parts=parts(F), female=True, height=1.76, hair="Hair_Buzzed", wear=["kerchief"], cloth=0.50, top=0.84,
                      poses={"bowed": dict(bow=(8, 14, 18)), "upright": dict(bow=(3, 2, 2)), "leans": dict(bow=(6, 6, 8), side=(-9, -20))}),
-    "hat": dict(parts=parts(M), height=1.72, hair="Hair_Buzzed", wear=["hat"], cloth=0.68, top=0.50,
+    "hat": dict(parts=parts(M), height=1.72, hair="Hair_Buzzed", wear=["hat"], cloth=0.72, top=0.54,
                 poses={"bowed": dict(bow=(9, 10, 14)), "upright": dict(bow=(1, 2, 0), turn=-10), "aside": dict(bow=(5, 5, 6), side=(4, 7))}),
-    "wet": dict(parts=parts(F), female=True, height=1.84, hair="Hair_Buzzed", wear=["ropes"], cloth=0.76, top=0.42,
+    "wet": dict(parts=parts(F), female=True, height=1.84, hair="Hair_Buzzed", wear=["ropes"], cloth=0.80, top=0.42,
                 poses={"bowed": dict(bow=(7, 14, 20)), "lifted": dict(bow=(1, -4, -10)), "leans": dict(bow=(5, 6, 8), side=(9, 20))}),
-    "shawl": dict(parts=parts(F), female=True, height=1.70, hair="Hair_Buns", wear=["shawl"], cloth=0.60, top=0.62,
+    "shawl": dict(parts=parts(F), female=True, height=1.70, hair="Hair_Buns", wear=["shawl"], cloth=0.44, top=0.74,
                   poses={"bowed": dict(bow=(13, 12, 14)), "upright": dict(bow=(5, 4, 4), turn=6)}),
-    "smock": dict(parts=parts(M), height=1.80, hair="Hair_SimpleParted", wear=["smock"], cloth=0.74, top=0.42,
+    "smock": dict(parts=parts(M), height=1.80, hair="Hair_SimpleParted", wear=["smock", "weed"], cloth=0.74, top=0.60,
                   poses={"bowed": dict(bow=(12, 14, 22)), "lifted": dict(bow=(0, -2, -8)), "aside": dict(bow=(5, 6, 8), side=(-5, -9))}),
     "lank": dict(parts=parts(MR), height=1.70, hair=["Hair_Beard"], wear=["ropes", "weed"], cloth=0.66, top=0.40,
                  poses={"bowed": dict(bow=(11, 12, 16)), "upright": dict(bow=(3, 3, 4), side=(0, 5))}),
@@ -57,10 +57,10 @@ WHO = {
 ROWS = {
     ("l", 0): [("smock", "bowed", 0.0, 0.01, 3), None, ("hat", "upright", 0.0, 0.0, 0)],
     ("l", 1): [("wet", "leans", 0.06, 0.0, 0), ("hood", "upright", 0.0, 0.0, 3), None],
-    ("l", 2): [("kerchief", "bowed", 0.0, 0.0, -3), ("shawl", "upright", 0.02, 0.0, 4), ("lank", "bowed", 0.0, 0.0, 0)],
+    ("l", 2): [("kerchief", "bowed", -0.07, 0.0, -3), ("shawl", "upright", -0.03, 0.0, 4), ("lank", "bowed", 0.06, 0.03, 0)],
     ("l", 3): [None, ("wet", "bowed", 0.06, 0.0, -3), None],
-    ("r", 0): [("shawl", "bowed", 0.03, 0.0, 2), None, ("hood", "bowed", 0.0, 0.0, -4)],
-    ("r", 1): [None, ("smock", "aside", 0.0, 0.0, 2), ("kerchief", "leans", -0.06, 0.0, 0)],
+    ("r", 0): [("wet", "lifted", 0.03, 0.0, 2), None, ("hood", "bowed", 0.0, 0.0, -4)],
+    ("r", 1): [None, ("smock", "aside", -0.10, 0.0, 2), ("kerchief", "leans", 0.0, 0.0, 0)],
     ("r", 3): [("hat", "aside", 0.18, 0.0, 0), None],
 }
 
@@ -227,14 +227,14 @@ def fall(body, p, length, gap, rng, n=11, away=0.0):
 
 def wear_ropes(body, H, k, rng):
     """Bare wet hair: a cap plastered to the skull, and ropes of it hanging down the back and over the shoulders."""
-    cap = [[head_dome(body, H, az, el, 0.012 + 0.005 * math.sin(az * 0.35 + el)) for az in range(-28, 209, 12)] for el in (88, 68, 48, 28, 8, -10, -22)]
-    skin("cap", cap, k["top"], 0.01, False, 1)
+    cap = [[head_dome(body, H, az, el, 0.012 + 0.005 * math.sin(az * 0.35 + el)) for az in range(-28, 209, 12)] for el in (88, 68, 48, 28, 8, -10, -24, -38)]
+    skin("cap", cap, k["hair"], 0.01, False, 1)
     for i in range(21):
         az = -18 + 216 * i / 20 + rng.uniform(-5, 5)
         back = 1 - min(1, abs(az - 90) / 100)
         p = head_dome(body, H, az, rng.uniform(-8, 6), 0.026)
-        pts = [head_dome(body, H, az, 40, 0.014), p] + fall(body, p, rng.uniform(0.27, 0.36) + 0.12 * back, 0.012, rng)[1:]
-        rope("lock", pts, rng.uniform(0.017, 0.025), 0.006, k["top"] if i % 3 else k["mid"])
+        pts = [head_dome(body, H, az, 40, 0.014), p] + fall(body, p, rng.uniform(0.34, 0.46) + 0.14 * back, 0.012, rng)[1:]
+        rope("lock", pts, rng.uniform(0.019, 0.030), 0.006, k["hair"] if i % 3 else k["lit"])
 
 
 def wear_shawl(body, H, k, rng):
@@ -282,15 +282,18 @@ def wear_weed(body, H, k, rng, side=1):
         x = nk.x + side * (0.085 + 0.022 * i)
         top = body.hit(Vector((x, nk.y, nk.z + 0.3)), Vector((x, nk.y, nk.z - 0.4))) or nk
         pts = [body.off(top + Vector((0, 0.09, -0.07)), 0.018), top + Vector((0, 0.0, 0.02))]
-        pts += fall(body, top + Vector((side * 0.01 * i, -0.075, -0.02)), rng.uniform(0.22, 0.4), 0.018, rng, 9)
-        o = rope("weed", pts, 0.017, 0.007, k["weed"], 5)
+        pts += fall(body, top + Vector((side * 0.01 * i, -0.075, -0.02)), rng.uniform(0.28, 0.46), 0.02, rng, 9)
+        o = rope("weed", pts, 0.026, 0.009, k["weed"], 5)
         for v in o.data.vertices:                                                # (frilled at its edge)
             v.co.x += 0.006 * math.sin(v.index * 1.7)
 
 
 # ------------------------------------------------------------------ stuff
 
-COLD = (0.86, 1.0, 0.89)                                                         # the pale's lean: grey, a little to green
+COLD = (0.70, 1.0, 0.84)                                                         # the pale's lean: grey, a little to green
+
+
+HAIR = 0.44                                                                      # wet, darker than their skin; at 0.17 it was lost on the black water and left them headless
 
 
 def pale(name, light, src=None, rough=0.6, cloth=False):
@@ -322,7 +325,7 @@ def pale(name, light, src=None, rough=0.6, cloth=False):
             nt.links.new(mp.outputs[0], n.inputs[0])
             bw = nt.nodes.new("ShaderNodeRGBToBW")
             nt.links.new(n.outputs["Color"], bw.inputs[0])
-            src, lo, hi, a, b = bw.outputs[0], 0.12, 0.42, 0.6, 1.3
+            src, lo, hi, a, b = bw.outputs[0], 0.12, 0.42, 0.86, 1.12
         else:
             n = nt.nodes.new("ShaderNodeTexNoise")
             n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 26.0, 6.0
@@ -349,12 +352,12 @@ def pale(name, light, src=None, rough=0.6, cloth=False):
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = (24, 24, 2.6)
     fold = nt.nodes.new("ShaderNodeTexNoise")
-    fold.inputs["Scale"].default_value, fold.inputs["Detail"].default_value, fold.inputs["Distortion"].default_value = 1.0, 3.0, 0.6
+    fold.inputs["Scale"].default_value, fold.inputs["Detail"].default_value, fold.inputs["Distortion"].default_value = 1.0, 1.2, 0.5
     nt.links.new(g.outputs["Position"], mp.inputs["Vector"])
     nt.links.new(mp.outputs[0], fold.inputs["Vector"])
     run = nt.nodes.new("ShaderNodeMapRange")
     run.inputs["From Min"].default_value, run.inputs["From Max"].default_value = 0.36, 0.58
-    run.inputs["To Min"].default_value, run.inputs["To Max"].default_value = 0.62, 1.06
+    run.inputs["To Min"].default_value, run.inputs["To Max"].default_value = 0.55, 1.08
     nt.links.new(fold.outputs["Fac"], run.inputs["Value"])
     wet = nt.nodes.new("ShaderNodeMix")
     wet.data_type, wet.blend_type = "RGBA", "MULTIPLY"
@@ -396,9 +399,9 @@ def build(who):
             seen.add(m.name)
             bs = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             lk = bs.inputs["Base Color"].links if bs else []
-            light = 0.66 if "Regular_" in m.name or "Superhero" in m.name.title() else (w["top"] if "Hair" in m.name or "Hood" in o.name else w["cloth"])
+            light = 0.88 if "Regular_" in m.name or "Superhero" in m.name.title() else (HAIR if "Hair" in m.name and "kerchief" not in w["wear"] else w["top"] if "Hood" in o.name else w["cloth"])
             pale(m.name, light, lk[0].from_socket if lk else None)
-    k = {"flesh": pale("p_flesh", 0.62), "cloth": pale("p_cloth", w["cloth"], cloth=True), "top": pale("p_top", w["top"], cloth="ropes" not in w["wear"]), "mid": pale("p_mid", w["top"] * 0.62), "dark": pale("p_dark", 0.3), "weed": pale("p_weed", 0.16)}
+    k = {"flesh": pale("p_flesh", 0.88), "cloth": pale("p_cloth", w["cloth"], cloth=True), "top": pale("p_top", w["top"], cloth="ropes" not in w["wear"]), "mid": pale("p_mid", w["top"] * 0.6), "hair": pale("p_hair", HAIR, rough=0.3), "lit": pale("p_lit", HAIR * 1.5, rough=0.3), "dark": pale("p_dark", 0.3), "weed": pale("p_weed", 0.10, rough=0.3)}
     act = R.set_action(src, "Sitting_Idle_Loop")
     off = R.facing_offset(rig, "ball_l")
     rig.rotation_euler = (0, 0, off)

@@ -9,7 +9,7 @@ uniform vec2 middle;            // the chapel scene's middle, world px
 uniform vec4 rails;             // the four rows' rails, from the altar down: y - x * 2/3 from there, one number all along a pew
 uniform float stored = 1.5;     // the picture's px to one of the world's
 uniform float sway = 2.0;       // px at the crown
-uniform float faint = 0.62;     // how much of them there is where they are clearest (here, not in self_modulate: any but white is a draw call a column, 18 at the chapel)
+uniform float faint = 0.88;     // how much of them there is where they are clearest (here, not in self_modulate: any but white is a draw call a column, 18 at the chapel)
 uniform float breath = 0.22;    // how much of him comes and goes
 varying vec2 at;
 varying vec4 tone;              // modulate: how far in the night has brought them, and how faint they are

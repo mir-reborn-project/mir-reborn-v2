@@ -60,4 +60,4 @@ func _process(delta: float) -> bool:
 
 
 func LIGHT(game) -> Dictionary:
-	return {"pos": game.grid_to_screen(Vector2(88.0, 251.5)) + Vector2(0, -30), "radius": 330.0, "strength": 0.4, "phase": 1.0, "colour": Color(0.55, 0.8, 0.85)}
+	return {"pos": game.grid_to_screen(Vector2(88.0, 252.0)) + Vector2(0, -30), "radius": 420.0, "strength": 0.62, "phase": 1.0, "colour": Color(0.5, 0.8, 0.78)}

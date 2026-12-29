@@ -969,7 +969,7 @@ def clear(k):
         zs.append(sp.outputs["Z"])
     up = N.new("ShaderNodeMapRange")
     up.interpolation_type = "SMOOTHSTEP"
-    up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = -0.38, 0.56
+    up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = -0.10, 0.60
     L.new(zs[0], up.inputs["Value"])
 
     def math_(op, a, b):
@@ -983,7 +983,10 @@ def clear(k):
         return n.outputs[0]
     see = math_("POWER", math.e, math_("MULTIPLY", math_("MAXIMUM", math_("MULTIPLY", zs[1], -1.0), 0.0), -WATER_K))
     em, out = N.new("ShaderNodeEmission"), N.new("ShaderNodeOutputMaterial")
-    L.new(math_("MULTIPLY", up.outputs[0], see), em.inputs["Strength"])
+    rim = N.new("ShaderNodeLayerWeight")                                     # most of him at his edges, the least where one looks straight through
+    rim.inputs["Blend"].default_value = 0.42
+    thin = math_("ADD", math_("MULTIPLY", rim.outputs["Facing"], 0.52), 0.50)
+    L.new(math_("MULTIPLY", math_("MULTIPLY", up.outputs[0], see), math_("MINIMUM", thin, 1.0)), em.inputs["Strength"])
     L.new(em.outputs[0], out.inputs["Surface"])
     return m
 

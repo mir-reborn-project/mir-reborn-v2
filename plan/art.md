@@ -139,7 +139,7 @@ A card that makes or re-makes art:
   owner sends. No painted concept art (STYLE.md: painted reads as
   cartoon) and nothing from another game; a picture that is not ours,
   CC0 or the owner's own is reference only, never committed (T120's
-  hat). The panel goes to the owner with one tap question ("Is this the
+  hat). `plan/pictures.md` says which of the owner's there are and where. The panel goes to the owner with one tap question ("Is this the
   target?") before any material is rendered; a "no" redoes the panel and
   is not a draft round. Every draft sheet then shows the approved panel
   beside the draft, and the art lead judges the draft against it. A card

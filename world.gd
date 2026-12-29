@@ -82,6 +82,7 @@ const WALL_ALT_CHANCE := 0.3  # share of wall blocks using wall_side_1.png
 const WallShader := preload("res://wall.gdshader")
 const WaterShader := preload("res://water.gdshader")
 const MillWheel := preload("res://mill_wheel.gd")
+const PewGhosts := preload("res://pew_ghosts.gd")      # T207
 const FallsShader := preload("res://falls.gdshader")     # T192
 const SEA_PAST := 64        # T96: tiles the sea runs on past a map edge that is sea (no black in the zoomed-out view)
 const SEA_END := 4          # T96: a sea run this close to a corner runs on round it
@@ -2449,6 +2450,10 @@ func build_rock(g: Dictionary) -> void:
 		add_building(r, game.ttex(stem if on == null else on[0]), Vector2(a[0], a[1]), float(a[2]), g["tiles"], g["steps"], g.get("planks", []),
 				game.map_def.get("rock_trim", false) or spill != null, g.get("lift"), on)
 		game.buildings[-1]["rock"] = g["id"]
+		if on != null and on[0] == PewGhosts.SHEET:      # T207: the salt chapel, and the drowned in its pews while the lamps burn
+			PewGhosts.dress(game, g)
+			if g["id"] in PewGhosts.SITTERS:
+				return
 		flow_on(game.buildings[-1]["slices"], stem)
 		if g["id"] == "launder":      # T180
 			MillWheel.stand_launder(game, game.buildings[-1]["slices"])

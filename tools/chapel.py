@@ -1612,9 +1612,32 @@ def file_work(work):
     import render_props3d as P3
     from PIL import Image, ImageFilter
     anchors, out, up = P3.load_data(), os.path.normpath(OUT), []
+
+    def cuts_of(name, width):
+        """Where world.gd's add_building cuts a piece's picture into columns: it hangs on the footprint and the anchor only, not on where the piece stands."""
+        (_, at, fw, fd, _), (ax, _, k) = PIECES[name], anchors["saltmere/rock_" + name]
+        step = round(48 * k)
+        left = math.floor(((at[0] + (fw - 1) / 2) - (at[1] + (fd - 1) / 2)) * 48 * k - ax + 0.5)
+        return [0] + list(range(-left % step or step, width, step)) + [width]
+
+    def from_sheet(name):
+        """T207: a piece not rendered this time, put together again from its columns on the sheet as it is."""
+        cell = anchors.get("saltmere/rockcell_rock_" + name)
+        if cell is None:
+            return None
+        im = Image.new("RGBA", (cell[1], cell[2]), (0, 0, 0, 0))
+        cuts = cuts_of(name, cell[1])
+        for (x, y, top, h), x0, x1 in zip(cell[3], cuts, cuts[1:]):
+            if h:
+                im.paste(old.crop((x, y, x + x1 - x0, y + h)), (x0, top))
+        return im
+    old = Image.open(os.path.join(out, "rocksheet_chapel.png")).convert("RGBA")
     for name, (scene, at, fw, fd, mask) in PIECES.items():
         src = os.path.join(work, name + ".png")
         if not os.path.exists(src):
+            im = None if name in LAID else from_sheet(name)
+            if im is not None:
+                up.append((name, im))
             continue
         if name in LAID:
             im = Image.open(src).convert("RGBA")
@@ -1634,28 +1657,32 @@ def file_work(work):
             anchors["saltmere/rocklantern_" + name] = json.load(open(glass))
     # The standing pieces on one sheet (a picture each broke the game's batches), each cut into the columns world.gd's add_building
     # draws it in and every column cut to what is painted in it: whole, 77% of the sheet was air, 15 MB of it in the browser build.
-    # Where the columns fall hangs on the footprint and the anchor only, not on where the piece stands.
-    strips, GUT, BINS = [], 2, 26
+    # T207: the sitters' columns lie under all the others, with more of their neighbours round each (SWAY): the shader reads that far aside.
+    strips, sat = [], []
     for name, im in up:
-        (_, at, fw, fd, _), (ax, _, k) = PIECES[name], anchors["saltmere/rock_" + name]
-        step = round(48 * k)
-        left = math.floor(((at[0] + (fw - 1) / 2) - (at[1] + (fd - 1) / 2)) * 48 * k - ax + 0.5)
-        cuts = [0] + list(range(-left % step or step, im.width, step)) + [im.width]
+        GUT = SWAY if name in SITTERS else 2
+        cuts = cuts_of(name, im.width)
         alpha, cols = im.getchannel("A"), [[0, 0, 0, 0] for _ in cuts[1:]]
         anchors["saltmere/rockcell_rock_" + name] = ["rocksheet_chapel", im.width, im.height, cols]
         for i, (x0, x1) in enumerate(zip(cuts, cuts[1:])):
             box = alpha.crop((x0, 0, x1, im.height)).getbbox()
             if box:                                                      # (with two pixels of its neighbours round it, for the filter)
-                strips.append((im.crop((x0 - GUT, box[1] - GUT, x1 + GUT, box[3] + GUT)), cols[i], box[1]))
-    strips.sort(key=lambda q: -q[0].height)
-    tall = [0] * BINS
-    for im, col, top in strips:
-        b = tall.index(min(tall))
-        col[:] = [b * 76 + GUT, tall[b] + GUT, top, im.height - 2 * GUT]
-        tall[b] += (im.height + 3) // 4 * 4
-    sheet_ = Image.new("RGBA", (76 * BINS, max(tall)), (0, 0, 0, 0))
-    for im, col, _ in strips:
-        sheet_.paste(im, (col[0] - GUT, col[1] - GUT))
+                (sat if name in SITTERS else strips).append((im.crop((x0 - GUT, box[1] - GUT, x1 + GUT, box[3] + GUT)), cols[i], box[1]))
+    foot = 0
+    for some, wide, bins, GUT in ((strips, 76, 26, 2), (sat, 84, 23, SWAY)):
+        some.sort(key=lambda q: -q[0].height)
+        tall = [foot] * bins
+        for im, col, top in some:
+            b = tall.index(min(tall))
+            col[:] = [b * wide + GUT, tall[b] + GUT, top, im.height - 2 * GUT]
+            tall[b] += (im.height + 3) // 4 * 4
+        foot = max(tall)
+    sheet_ = Image.new("RGBA", (76 * 26, foot), (0, 0, 0, 0))
+    for some, GUT in ((strips, 2), (sat, SWAY)):
+        for im, col, _ in some:
+            sheet_.paste(im, (col[0] - GUT, col[1] - GUT))
+    if sat:                                                              # where each row's rail lies on the screen (pew_ghosts.gd)
+        anchors["saltmere/pewrails_chapel"] = [round(sum(r) / len(r), 1) for r in rails()]
     sheet_.save(os.path.join(out, "rocksheet_chapel.png"), optimize=True)
     print("sheet", sheet_.size)
     for scene, carrier in (("chapel", "chapel_shell"), ("yard", "grave_a"), ("wall", "stone_wall_n")):

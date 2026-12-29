@@ -170,7 +170,7 @@ here, not to CLAUDE.md.
   `low` kinds giving way to `instead`, pictures `stain`ed (never up in red: brown tips went orange); trees fewer (`blown_down`, at load, so
   the tile is walkable), lower, leaning.
   The dark patches (T161's line) were the trees' own sun shadows, Saltmere's too: a soft crown up to 7 tiles from the trunk, laid flat at the
-  tree's height. `shadow_climb` shears each to the land under its tip; the disc round every tree was two faults (T187, below).
+  tree's height. `shadow_climb` lays each on the plane that fits the land under it best (T188; one transform a sprite, so they still batch); the disc round every tree was two faults (T187, below).
   Shots: `tools/tests/t176_shots.gd` (before and after from the same places, day and night).
 
 - T192, falls and the running rivers: `scarps.py` lays a fall or rapids (`FALLS`) in the chain at each of the ten, so both banks join; `rivers()` levels
@@ -224,6 +224,9 @@ here, not to CLAUDE.md.
   laid over along `Props.SUN` (`shadow_xform`, `sync_actor_shadows`); wall
   blocks cast box shadows as one mesh (`build_block_shadows`). Light comes from
   the viewer's upper left, 45° up: shadows fall right and away.
+  **A line that looks like a cut shadow may be none** (T188 traced 18, `plan/seam_sweep.md` 11): shoot the shadow layer alone first. The meadows' were
+  slope light turning along the grid (`elevation.gd` `stray` wanders it now), the squares on the sea `shore_steep`'s rectangles of deep water
+  (`STEEP_FADE`), one a shadow cut at its picture's rim (`render_props3d.py` `fade_rim`, called by `render_rocks.py`).
 
 - **Soft shadows need a see-through window** (T187, `main.gd` `_ready`, `transparent_bg`): a CanvasGroup goes through a copy of the window's
   buffer, and the Compatibility renderer gives an opaque window 2 bits of alpha: every shadow since the first came out in four flat steps with
@@ -257,6 +260,12 @@ here, not to CLAUDE.md.
   cliffs, hedges), large damp/dry patches, anti-tiling second placement. Planks
   are "rigid" (straight edges). Water is transparent there and drawn below,
   including under shoreline tiles. Tune per map in `data/maps.gd` "splat".
+  **Loose grounds** (T188, `"splat"` `loose`, `loose_mix`, `tuft`; Saltmere only, off by default): where every ground at a spot is loose the border
+  mixes over half a tile and is torn at a tuft's size; paving, planks and rock keep their line. Three ways a border fails, each seen: a wander as far
+  out as its bends are wide folds it into islands and rings (`large_span` 40, `warp_mid` 0.6; at 0.9 rings came back); no bends of 3-5 tiles and the
+  map's rows and square corners show ("some show the grid more", owner; `world.gd` `smooth_weights` runs the weights through them, ~0.1 s a load);
+  tuft noise of one size, or along the axes, is confetti or blots a tile apart (three sizes, turned). `"road_edge"` (`road_edge`) lays the neighbouring ground's tufts
+  along a dirt road in clumps; `land_wander` is the shader's wander in GDScript: change both.
   Where the wander lands in planks or under a block it finds no ground (black holes until 2026-12-22): under half a
   ground found, the straight lookup is used.
   Up to 12 ground types per map (T62: three weight textures `weights0`–`weights2`, `SPLAT_MAX` 12; `gym_grounds12` shows all twelve), all in one `Texture2DArray` (`grounds`, RGBA8
@@ -316,8 +325,8 @@ here, not to CLAUDE.md.
   grounds jogged a tile (runs of 3, 1, 2, 1), never new scree off rock, mud off water or sand off the sea, never thinning a
   heath or mud band; a river's ruled edge gets a bar where 2+ wide stays past it (never widened: the Geographer, draft 1). The sea's edge is left: its runs are the
   town's landing and island (T163b cleared the coast's two). `grass`, `heath`, `frostgrass` re-graded in place
-  (saturation toward luminance x0.63, x0.50, x0.68: C* 30.5, 26.5, 22.5 on screen); `fetch_textures.py`'s tints are the
-  old grade, so re-running it undoes them. Shots: `tools/tests/t164_shots.gd` (`SHOT_TAG` names them).
+  (saturation toward luminance x0.63, x0.50, x0.68: C* 30.5, 26.5, 22.5 on screen); T188 dulled `dirt` too, and `fetch_textures.py`
+  (`dull`) now holds all four grades, so a rebuild keeps them. Shots: `tools/tests/t164_shots.gd` (`SHOT_TAG` names them).
 - **The fix ladder** (cheapest first; Saltmere holds all 12 grounds of `SPLAT_MAX`, and the phone sits near the 80 MB
   WARN line since T151). A fix names the lowest rung that does it:
   1. Re-lay grounds the map already has (`gen_world.py`, `town.py`): a band of dirt or heath between turf and sand, mud,

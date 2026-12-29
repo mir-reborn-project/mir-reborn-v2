@@ -69,6 +69,13 @@ def tint(img, rgb):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def dull(img, k, rgb=(1.0, 1.0, 1.0)):
+    """T164, T188: saturation drawn toward the pixel's own luminance (k of it left), then tinted."""
+    a = np.asarray(img).astype(float)
+    lum = (a @ np.array([0.299, 0.587, 0.114]))[..., None]
+    return Image.fromarray(np.clip((lum + (a - lum) * k) * np.asarray(rgb) + 0.5, 0, 255).astype(np.uint8))
+
+
 def ground(asset, span, target):
     size = int(round(PX_PER_TILE * span))
     return level(photo(asset).resize((size, size), Image.LANCZOS), target)
@@ -136,12 +143,16 @@ def facade(w, h, door=False):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+DIRT = (0.75, (0.95, 0.965, 0.935))      # T188: brown_mud_dry is orange clay; toward the grass's own soil, a third of the way back (owner: "a little warmer")
+
+
 def saltmere():
     T = "saltmere"
     # real widths: forrest_ground_01 2.0 m, brown_mud_dry 1.3, cobblestone_floor_04 1.5, farm_soil 2.0,
     # weathered_planks 2.0 (span = width / TILE_EDGE_M: 1.9, 1.24, 1.43, 1.9, 1.9)
-    save(lit_ground("forrest_ground_01", 0.40, (0.86, 1.1, 0.74)), T, "grass.png")
-    save(lit_ground("brown_mud_dry", 0.36), T, "dirt.png")
+    # (T188: the four grades T164 and T188 made in place are here too, so a rebuild keeps them)
+    save(dull(lit_ground("forrest_ground_01", 0.40, (0.86, 1.1, 0.74)), 0.63), T, "grass.png")
+    save(dull(lit_ground("brown_mud_dry", 0.36), *DIRT), T, "dirt.png")
     save(lit_ground("cobblestone_floor_04", 0.40), T, "cobble.png")
     save(ground("coast_sand_01", 3, 0.52), T, "sand.png")
     save(lit_ground("farm_soil", 0.24), T, "soil.png")
@@ -171,9 +182,11 @@ def province():
             img = ground(asset, 1.9, target).resize((GROUND_LAYER_PX, GROUND_LAYER_PX), Image.LANCZOS)
             if rgb:
                 img = tint(img, rgb)
+        if name == "heath":
+            img = dull(img, 0.50)
         save(img, T, name + ".png")
     # the barrow moor: grass killed back by frost (the 12th ground)
-    save(lit_ground("forrest_ground_01", 0.46, (0.85, 1.0, 1.05)), T, "frostgrass.png")
+    save(dull(lit_ground("forrest_ground_01", 0.46, (0.85, 1.0, 1.05)), 0.68), T, "frostgrass.png")
 
 
 def warrens():

@@ -86,6 +86,7 @@ const FallsShader := preload("res://falls.gdshader")     # T192
 const SEA_PAST := 64        # T96: tiles the sea runs on past a map edge that is sea (no black in the zoomed-out view)
 const SEA_END := 4          # T96: a sea run this close to a corner runs on round it
 const SHORE_SEA := 10.0     # T96: tiles out from the water line the shore field reaches (deeper is open sea)
+const STEEP_FADE := 6         # T188: tiles over which a "shore_steep" rect's deep water comes up to the depth round it
 const SHORE_LAND := 4.0     # T96: tiles inland it reaches (the wet band, the tide line)
 const SHORE_CELL := 8       # T96: tiles in one cell of the openness grid
 const STEPS8: Array[Vector3i] = [Vector3i(1, 0, 2), Vector3i(-1, 0, 2), Vector3i(0, 1, 2), Vector3i(0, -1, 2),
@@ -960,7 +961,7 @@ func past_shadow(stem: String, at: Vector2, k: float, g: Vector2) -> void:
 	if sa != null and past_fade(g) > 0.5:
 		var pic := past_pic(stem)
 		if not pic.is_empty():
-			add_ground_shadow(pic[0], at, Vector2(sa[0], sa[1]), k / float(sa[2]), pic[1])
+			add_ground_shadow(pic[0], at, Vector2(sa[0], sa[1]), k / float(sa[2]), pic[1], g)
 
 
 # One node draws a strip's things: back to front, but whatever overlaps nothing between is drawn with the last of its own
@@ -1413,6 +1414,7 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 	tide_line(t, gname, rng, b)
 	beach_edge(t, gname, rng, b)
 	bank_edge(t, gname, rng, b)
+	road_edge(t, gname, rng, b)
 
 
 # T176: how high tile t lies on a map with "high" (0 low down, 1 on the tops), as ground.gdshader's "up".
@@ -1616,6 +1618,33 @@ func bank_edge(t: Vector2i, gname: String, rng: RandomNumberGenerator, b: Dictio
 			b["decals"].append(dc)
 
 
+# T188: a map's "road_edge": tufts of what grows beside a road standing over its edge, in clumps with bare edge between, on the line
+# as ground.gdshader draws it.
+func road_edge(t: Vector2i, gname: String, rng: RandomNumberGenerator, b: Dictionary) -> void:
+	var re: Dictionary = game.map_def.get("road_edge", {})
+	if re.is_empty() or not gname in re["ground"] or (game.elev != null and game.elev.on_deck(t)):
+		return
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var beside := ground_name(t + d)
+		if not re["kinds"].has(beside):
+			continue
+		var share := float(re["share"]) * smoothstep(0.42, 0.7, game.patch_noise(t * 2 + d, float(re["clump"]) * 2.0))
+		for k in int(share) + (1 if rng.randf() < share - int(share) else 0):
+			var kind: String = game.pick(re["kinds"][beside], rng)
+			if not game.theme["decals"].has(kind):
+				continue
+			var dtex: Texture2D = game.pick(game.theme["decals"][kind], rng)
+			var at := Vector2(t) + Vector2(d) * (0.5 + rng.randf_range(-0.22, 0.3)) + Vector2(d.y, d.x) * rng.randf_range(-0.5, 0.5)
+			at -= land_wander(at - land_wander(at))
+			var dc := {"tile": t, "tex": dtex, "off": game.grid_to_screen(at) - game.grid_to_screen(Vector2(t)),
+				"flip": rng.randf() < 0.5, "size": rng.randf_range(0.5, 1.0)}
+			var da = game.sprite_anchor(dtex)
+			if da != null:
+				dc["anchor"] = da
+				dc["flip"] = false
+			b["decals"].append(dc)
+
+
 # T177: which side of its river a bank tile is on, v the way to the water: +1 the inside of a bend, -1 the outside, 0 a
 # straight reach. The middle of the water six tiles round lies toward the inside from the middle of the water close by.
 func bend(t: Vector2i, v: Vector2) -> float:
@@ -1637,15 +1666,28 @@ func bend(t: Vector2i, v: Vector2) -> float:
 func shore_wander(g: Vector2) -> Vector2:
 	if noise_img == null:
 		return Vector2.ZERO
-	var px := Vector2(noise_img.get_size())
-	var n := func(uv: Vector2) -> Vector2:
-		var c := noise_img.get_pixel(posmod(int(floor(uv.x * px.x)), int(px.x)), posmod(int(floor(uv.y * px.y)), int(px.y)))
-		return Vector2(c.r - 0.5, c.g - 0.5)
-	var off: Vector2 = (n.call(g / 14.0) * 0.65 + n.call(g / 3.5 + Vector2(0.5, 0.5)) * 0.35) * 2.0 * float(game.map_def["splat"].get("shore_warp", 0.2))
+	var off := (noise_at(g / 14.0) * 0.65 + noise_at(g / 3.5 + Vector2(0.5, 0.5)) * 0.35) * 2.0 * float(game.map_def["splat"].get("shore_warp", 0.2))
 	if flow_img != null:
 		var f := Vector2i(g.round()).clamp(Vector2i.ZERO, flow_img.get_size() - Vector2i.ONE)
-		off += n.call(g / 37.0 + Vector2(0.21, 0.67)) * 1.5 * flow_img.get_pixelv(f).g
+		off += noise_at(g / 37.0 + Vector2(0.21, 0.67)) * 1.5 * flow_img.get_pixelv(f).g
 	return off
+
+
+# T188: the same for a border between two grounds, away from water.
+func land_wander(g: Vector2) -> Vector2:
+	if noise_img == null:
+		return Vector2.ZERO
+	var cfg: Dictionary = game.map_def["splat"]
+	return (noise_at(g / 14.0) * 0.65 + noise_at(g / 3.5 + Vector2(0.5, 0.5)) * 0.35) * 2.0 * float(cfg.get("warp", 0.4)) \
+		+ noise_at(g / 14.0, true) * 2.0 * float(cfg.get("warp_mid", 0.0)) \
+		+ noise_at(g / float(cfg.get("large_span", 9.0)) + Vector2(0.13, 0.81)) * 2.0 * float(cfg.get("warp_large", 0.0))
+
+
+# The shaders' noise at uv, its red and green (slow: blue and alpha) about zero.
+func noise_at(uv: Vector2, slow := false) -> Vector2:
+	var px := noise_img.get_size()
+	var c := noise_img.get_pixel(posmod(floori(uv.x * px.x), px.x), posmod(floori(uv.y * px.y), px.y))
+	return Vector2(c.b - 0.5, c.a - 0.5) if slow else Vector2(c.r - 0.5, c.g - 0.5)
 
 
 # T177: how still the water at a tile is by the map's "still" ([Rect2i, how much]: 1 a peat pool, about half a marsh's
@@ -2097,8 +2139,8 @@ func build_building(g: Dictionary) -> void:
 	var sh := game.try_tex("%sbldshadow_%s.png" % [game.theme["dir"], tag])
 	var a = Props.ANCHORS.get("%s/bldshadow_%s" % [game.theme["id"], tag])
 	if sh != null and a != null:
-		var centre := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
-		add_ground_shadow(sh, centre, Vector2(a[0], a[1]), 1.0 / float(a[2]))
+		var mid := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+		add_ground_shadow(sh, game.grid_to_screen(mid), Vector2(a[0], a[1]), 1.0 / float(a[2]), Rect2(), mid)
 	else:
 		add_building_shadow(r, tex)
 
@@ -2135,9 +2177,12 @@ func build_structure(g: Dictionary) -> void:
 				cells.append(r.position + Vector2i(x, y))
 		game.buildings[game.buildings.size() - 1]["tiles"] = cells
 	if game.theme["shadow"].has(tex):
-		add_rendered_shadow(tex, game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5))
+		var mid := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+		add_rendered_shadow(tex, game.grid_to_screen(mid), 1.0, mid)
 
 
+# T188: rocks with no neighbour to join, so their shadows may lean with the land (a run's would come apart at the joints)
+const LONE_ROCKS := ["crag_", "outcrop_", "boulder_", "talus_", "bank_", "stream_", "riffle_", "shore_boulder_", "grave_"]
 const ROCK_SPILL := 12.0     # T173: more than a column's sorting step on a face's line (SLICE_W * TILE_H / TILE_W)
 # T93b: the rock kit. A map's "rocks" table (top-left tile -> piece id) places tiles/<theme>/rock_<id>.png
 # (tools/render_rocks.py). Its footprint, data/props.gd rockfoot_<id> = [w, d, mask, ...] (mask: w * d chars row
@@ -2475,7 +2520,9 @@ func build_rock(g: Dictionary) -> void:
 		var centre := game.grid_to_screen(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5)
 		if g.has("scarp"):         # T174: at the foot's height, not the bench's
 			centre.y += game.elev.lift(Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5) - float(g["lift"])
-		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]))
+		var alone: bool = not g.has("scarp") and LONE_ROCKS.any(func(k: String) -> bool: return (g["id"] as String).begins_with(k))      # T188
+		add_ground_shadow(sh, centre, Vector2(sa[0], sa[1]), 1.0 / float(sa[2]), Rect2(),
+			Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5 if alone else Vector2.INF)
 
 
 # T178: a small bridge (tools/render_bridges.py PIECES, placed by tools/crossings.py): its deck, with its own shadow on the water, is
@@ -2849,14 +2896,31 @@ func add_rendered_shadow(tex: Texture2D, pos: Vector2, prop_scale := 1.0, on := 
 		add_ground_shadow(game.theme["shadow"][tex], pos, Vector2(a[0], a[1]), prop_scale / float(a[2]), Rect2(), on)
 
 
-# T176: how far a shadow w px long from g toward the right must climb a px, to lie on land that rises or falls under it
-# (laid flat, a tree's soft crown came away from the tree and read as a dark patch of its own). A face's drop: 0.
-func shadow_climb(g: Vector2, w: float) -> float:
-	if game.elev == null or g == Vector2.INF or w < TILE_W * 0.5:
-		return 0.0
-	var tip := g + Vector2(0.19, -1.0) * (0.75 * w / (TILE_W * 0.595))
-	var rise: float = game.elev.metres(tip) - game.elev.metres(g)
-	return 0.0 if absf(rise) > Elevation.CLIFF else rise * Elevation.PX_PER_M / (0.75 * w)
+# T188 (T176 read the land under its tip only): the plane nearest the land under a shadow, r its picture's rect round its thing's ground
+# point g, in px on flat ground: how far it must climb a px to the right and a px down, so it lies on the slope and keeps one
+# picture and one draw call with its like. Land past a face's drop is left out.
+func shadow_climb(g: Vector2, r: Rect2) -> Vector2:
+	if game.elev == null or g == Vector2.INF or r.size.x < TILE_W * 0.5:
+		return Vector2.ZERO
+	var own: float = game.elev.metres(g)
+	var xx := 400.0      # (a little stiff, or a shadow one tile deep turns on a few cm)
+	var yy := 400.0
+	var xy := 0.0
+	var xh := 0.0
+	var yh := 0.0
+	for j in 4:
+		for i in 6:
+			var p := r.position + r.size * Vector2((i + 0.5) / 6.0, (j + 0.5) / 4.0)
+			var rise: float = game.elev.metres(g + Vector2(p.x / TILE_W + p.y / TILE_H, p.y / TILE_H - p.x / TILE_W)) - own
+			if absf(rise) < Elevation.CLIFF:
+				rise *= Elevation.PX_PER_M
+				xx += p.x * p.x
+				yy += p.y * p.y
+				xy += p.x * p.y
+				xh += p.x * rise
+				yh += p.y * rise
+	var det := xx * yy - xy * xy
+	return Vector2(clampf((xh * yy - yh * xy) / det, -0.6, 0.6), clampf((yh * xx - xh * xy) / det, -0.6, 0.6))
 
 
 # A rendered ground shadow (black, alpha = darkness) in the shadow layer.
@@ -2873,9 +2937,9 @@ func add_ground_shadow(tex: Texture2D, pos: Vector2, anchor_px: Vector2, scale_k
 	sh.offset = -anchor_px
 	sh.scale = Vector2(scale_k, scale_k)
 	sh.position = pos
-	var climb := shadow_climb(on, ((region.size.x if region.has_area() else float(tex.get_width())) - anchor_px.x) * scale_k)
-	if climb != 0.0:
-		sh.transform = Transform2D(Vector2(scale_k, -climb * scale_k), Vector2(0, scale_k), pos)
+	var climb := shadow_climb(on, Rect2(-anchor_px * scale_k, (region.size if region.has_area() else tex.get_size()) * scale_k))
+	if climb != Vector2.ZERO:
+		sh.transform = Transform2D(Vector2(scale_k, -climb.x * scale_k), Vector2(0, (1.0 - climb.y) * scale_k), pos)
 	sh.modulate = Color(game.shadow_tint.r, game.shadow_tint.g, game.shadow_tint.b)
 	keep(sh)
 	bin_shadow(sh)
@@ -3138,10 +3202,15 @@ func build_shore(water: int) -> ImageTexture:
 	# T100: water under a high shore no face shows (the island's back, map "shore_steep" rects): deep from its edge,
 	# no shallows and no foam, as under a cliff
 	for r: Rect2i in game.map_def.get("shore_steep", []):
-		for y in range(maxi(r.position.y, 0), mini(r.end.y, h)):
-			for x in range(maxi(r.position.x, 0), mini(r.end.x, w)):
-				if shore_wet[y * w + x] == 1:
-					data[(y * w + x) * 4] = 255
+		for y in range(maxi(r.position.y - STEEP_FADE, 0), mini(r.end.y + STEEP_FADE, h)):
+			for x in range(maxi(r.position.x - STEEP_FADE, 0), mini(r.end.x + STEEP_FADE, w)):
+				var i := y * w + x
+				if shore_wet[i] == 1:      # T188: rising to the depth round it over a few ragged tiles (ruled, the deep read as a square shadow on the sea)
+					var out := Vector2(maxi(maxi(r.position.x - x, x - r.end.x + 1), 0), maxi(maxi(r.position.y - y, y - r.end.y + 1), 0)).length()
+					var k := 1.0 - smoothstep(0.0, float(STEEP_FADE), out * lerpf(0.75, 1.6, game.patch_noise(Vector2i(x, y), 3.0)))
+					if out > 0.0:
+						k *= smoothstep(1.0, 4.0, shore_dist[i] * 0.5)      # a shore outside the rect keeps its shallows and its foam
+					data[i * 4] = maxi(data[i * 4], int(lerpf(data[i * 4], 255.0, k)))
 	# T180: a reach dug deeper than its width says (the map's "deeps"), its bed dark from a tile out
 	for s: Array in game.map_def.get("deeps", []):
 		var r: Rect2i = (s[0] as Rect2i).intersection(Rect2i(0, 0, w, h))
@@ -3297,7 +3366,15 @@ func build_splat() -> void:
 	game.splat_mat.set_shader_parameter("grounds", grounds)
 	game.splat_mat.set_shader_parameter("mat_info", info)
 	game.splat_mat.set_shader_parameter("face_layer", game.ground_names.find("rock_side"))   # T161: the skirts' photo
-	for k in ["warp", "warp_large", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow", "shore_calm", "shore_warp"]:
+	var loose := [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]      # T188
+	for gname in cfg.get("loose", []) + (["water"] if cfg.has("loose") else []):      # (the shore's line is drawn before the grounds are weighed)
+		var i := game.ground_names.find(gname)
+		if i >= 0:
+			loose[i / 4][i % 4] = 1.0
+	game.splat_mat.set_shader_parameter("loose_lo", loose[0])
+	game.splat_mat.set_shader_parameter("loose_hi", loose[1])
+	game.splat_mat.set_shader_parameter("loose_xt", loose[2])
+	for k in ["warp", "warp_large", "large_span", "warp_mid", "loose_mix", "tuft", "softness", "patch_strength", "antitile", "edge_grime", "wall_shadow", "shore_calm", "shore_warp"]:
 		if cfg.has(k):
 			game.splat_mat.set_shader_parameter(k, float(cfg[k]))
 
@@ -3318,11 +3395,52 @@ func splat_weights(m: int, ws: Vector2i) -> Array:
 		var c := Color(0, 0, 0, 0)
 		c[past_ground[t] % 4] = 1.0
 		(imgs[past_ground[t] / 4] as Image).set_pixel(t.x + m, t.y + m, c)
+	smooth_weights(imgs, m)
 	var out := []
 	for img: Image in imgs:
 		out.append(ImageTexture.create_from_image(img))
 	out.append(ImageTexture.create_from_image(game.elev.picture()) if game.elev != null else null)
 	return out
+
+
+# T188: where two loose grounds ("splat" "loose") meet, each tile takes a share of its eight neighbours', so the border runs smooth
+# through the map's steps and corners (a ruled row or a square corner showed the grid through any wander). A tile beside
+# water, paving, planks or a block keeps its own.
+func smooth_weights(imgs: Array, m: int) -> void:
+	var soft := PackedByteArray()
+	soft.resize(256)
+	for gname in game.map_def.get("splat", {}).get("loose", []):
+		var i := game.ground_names.find(gname)
+		if i >= 0:
+			soft[i] = 1
+	if soft.count(1) == 0:
+		return
+	var w := game.map_w
+	var gr := game.ground
+	for y in range(1, game.map_h - 1):
+		for x in range(1, w - 1):
+			var i := y * w + x
+			var g := gr[i]
+			if g < 0 or soft[g] == 0:
+				continue
+			var a := gr[i - w - 1]
+			var b := gr[i - w]
+			var c := gr[i - w + 1]
+			var d := gr[i - 1]
+			var e := gr[i + 1]
+			var f := gr[i + w - 1]
+			var h := gr[i + w]
+			var k := gr[i + w + 1]
+			if a == g and b == g and c == g and d == g and e == g and f == g and h == g and k == g:
+				continue
+			if mini(mini(mini(a, b), mini(c, d)), mini(mini(e, f), mini(h, k))) < 0 \
+					or soft[a] + soft[b] + soft[c] + soft[d] + soft[e] + soft[f] + soft[h] + soft[k] < 8:
+				continue
+			var sum := [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
+			for s: Array in [[g, 0.25], [b, 0.125], [d, 0.125], [e, 0.125], [h, 0.125], [a, 0.0625], [c, 0.0625], [f, 0.0625], [k, 0.0625]]:
+				sum[s[0] / 4][s[0] % 4] += s[1]
+			for n in 3:
+				(imgs[n] as Image).set_pixel(x + m, y + m, sum[n])
 
 
 # One Texture2DArray holds every ground (phone browsers' WebGL ran out of

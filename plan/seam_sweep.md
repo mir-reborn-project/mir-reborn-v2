@@ -149,6 +149,10 @@ Where two grounds meet, the edge is cut like paper: lobes, islands and round hol
 - **Cause:** The ground shader's wander makes one crisp line at one scale everywhere, and the dirt is far more orange than the grass it cuts.
 - **Cheapest fix (a card):** Try the numbers first (`data/maps.gd` `splat`: `warp`, `warp_large`, `relief`; the shader's `softness`), and the dirt photo re-graded duller. Then grass tufts over road edges. Not tried.
 - **Already on a card or list:** in part: Later, "Wild ground in Mir 3's mix" (the plants, not the edges).
+- **Fixed 2026-12-29, T188:** the islands and rings came from a wander as far out as its bends were wide, so the border folded over itself: the big one is slow
+  now, a middle one bends the rest, the loose grounds' weights run smooth through the map's corners, and the last half tile mixes at a tuft's size.
+  The dirt is duller, tufts stand along the roads in clumps. Cobbles and planks keep their line. Left: the road that stops short of the north gate
+  (112:176's second half) is the map's, not the edge's; the dark bank south of 164:235's beach meets the sea with little foam.
 
 - **164:235** (2) Pale rings of sand with a hole of brown dirt in the middle turn up again and again along the shores, several with square, stepped edges. Also 151:258, 151:256, 147:235, 149:235 and 2 more. `A4-18`
 - **112:176** (2) The road from the north frays out and stops in open grass about twenty tiles short of the town's north gate. Also 110:194. `A4-33`
@@ -285,6 +289,15 @@ Shadows in hard flat steps, in whole tile diamonds, cut off in straight lines or
 - **Partly fixed 2026-12-28, T187:** "hard flat steps, like a contour map" was one fault for every shadow in the game: an opaque window's buffer keeps 2 bits of
   alpha in this renderer, so a CanvasGroup's soft shadows came out in four steps. The window is see-through now (`main.gd` `_ready`) and holds 8
   (158:137, 204:168, 156:238's two-tone shapes, 199:114's disc). Left for T188: shadows cut off along straight lines and ones with nothing there to cast them.
+- **Traced and fixed 2026-12-29, T188** (each shot with the shadow layer alone first):
+  - no shadow at all: 70:208, 33:230, 13:228 are the slope's own light turning along the grid (it wanders now, `elevation.gd` `stray`); 156:238 and
+    163:245 `shore_steep`'s ruled rectangles of deep water (they fade out, and a shore outside keeps its foam);
+  - cut at the picture's edge: 230:187 (`crag_f`), and nine more pictures with a cut rim, faded (`render_props3d.py` `fade_rim`);
+  - laid off the land: every shadow lies on the plane that fits its ground best (trees over 25 px off: 22 to 13 of 208); 21:226 and 23:232 have their
+    rock standing there now;
+  - true: 104:223, 146:216 (103:222 beside it) are the houses' roofs, a gable's upright edge, 116:193 a wall's and trees'. They stay;
+  - gone before: 158:137, 204:168, 192:96, 4:247, 199:114, 127:245, 236:247 with T187, the blocks' (234:13, 146:6, 41:123, 2:225, 209:53) with the blocks;
+  - 125:51: no bright pools seen today, cause not found. Not shot: 165:251, 34:231.
 
 - **104:223** (2) The grass turns darker along dead straight level or upright lines on the screen, as if a shadow had been cut off with a ruler. Also 103:222, 116:193, 146:216. Same: 230:187. `A4-16`
 - **156:238** (2) Shadows on the water end in a straight upright cut and stair-stepped edges, and boats, rocks and the lighthouse all lie in flat two-tone shapes with a hard outline. Also 163:245, 165:251, 170:259, 127:245 and 1 more. Same: 236:247. `A4-17`

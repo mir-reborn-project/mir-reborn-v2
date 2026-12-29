@@ -56,6 +56,8 @@
 #                   borders (default 0.3; cobble high so stones poke into grass),
 #                   "rigid" grounds with straight crisp edges, "warp_large" (extra wander, big slow bulges, default 0), "warp" (tiles a
 #                   border may wander), "softness", "patch_strength", "antitile",
+#                   "large_span" (T188: tiles to a copy of warp_large's noise), "warp_mid" (T188: bends of about 5 tiles), "loose", "loose_mix", "tuft" (T188: the grounds that
+#                   grow into each other, over how many tiles, and how far their tufts reach),
 #                   "edge_grime" (darker borders), "wall_shadow" (floor darkening
 #                   at the foot of walls, cliffs and hedges), "shore_calm" and
 #                   "shore_warp" (T93: a clean water line; with it, T96's
@@ -68,6 +70,7 @@
 #                   and shingle along the top of the wet band.
 #   "beach_edge"    T104b: {"ground", "next_to": [grounds], "reach": tiles, "share", "kinds", "not_in": [Rect2i]}:
 #                   decals on the ground where it meets next_to, "share" a tile at the edge thinning to none "reach" out.
+#   "road_edge"     T188: {"ground": [grounds], "kinds": {the ground beside it: [decal kinds]}, "share", "clump"}: tufts over a road's edge.
 #   "still"         T177: [[Rect2i, how still]]: water in it that doesn't run: 1 a peat pool, about half a marsh's creeks (no lip)
 #   "deeps"         T180: [[Rect2i, tiles]]: fresh water in it that many tiles deeper than its width makes it (fades at the rect's north and south)
 #   "bank_edge"     T177: {"ground": [grounds], "slow", "fast": [decal kinds], "springs": [Vector3(x, y, tiles round it)],
@@ -166,8 +169,13 @@ const MAPS := {
 			"relief": {"cobble": 0.9, "grass": 0.35, "dirt": 0.25, "sand": 0.2, "soil": 0.3, "water": 0.0,
 				"heath": 0.35, "mud": 0.2, "scree": 0.8, "burnt": 0.3, "frostgrass": 0.35},
 			"rigid": ["planks"],
-			"warp": 0.45,
-			"warp_large": 1.2,
+			"warp": 0.7,
+			"warp_large": 1.0,
+			"large_span": 40.0,      # T188: bulges about 7 tiles long, so a road's edge bends and never folds into islands
+			"warp_mid": 0.6,
+			"loose": ["grass", "dirt", "heath", "mud", "sand", "soil", "scree", "burnt", "frostgrass"],     # (all but the paving and the planks)
+			"loose_mix": 0.55,
+			"tuft": 0.5,
 			"shore_calm": 1.0,       # T93: one clean, slightly ragged shore (ground.gdshader)
 			"shore_warp": 0.22,
 			"beach": ["sand"],       # T96: a wet band and the swash above the water line (ground.gdshader)
@@ -196,6 +204,9 @@ const MAPS := {
 		# T104b: tufts and rushes where the beach meets the grass (world.gd beach_edge), outside the town
 		"beach_edge": {"ground": ["sand"], "next_to": ["grass", "heath", "frostgrass"], "reach": 3, "share": 2.2,
 			"kinds": ["tuft", "tuft", "tuft", "reeds", "reeds", "grass", "weeds"], "not_in": [Rect2i(TOWN, Vector2i(80, 104))]},
+		# T188: tufts over a road's edge, by what grows beside it, "share" of them a tile's side where they are thickest, in clumps "clump" tiles across
+		"road_edge": {"ground": ["dirt", "mud"], "share": 2.4, "clump": 3.0, "kinds": {"grass": ["grass", "grass", "tuft", "weeds"],
+			"heath": ["tuft", "frost", "grass"], "frostgrass": ["frost", "tuft", "tuft"]}},
 		"start_view": Vector2i(71, 10) + TOWN,
 		# T58: the wood's animals, placed by spawn_wildlife (NPC_TYPES kinds with "wild": true)
 		"wildlife": {

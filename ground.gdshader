@@ -29,7 +29,18 @@ uniform vec4 mat_info[12];   // x: tiles covered by one copy, y: relief (how muc
                             // brightness decides borders), z: rigid (1 = no warp, crisp
                             // edge: planks), w: water (1 = transparent, drawn below)
 uniform float warp = 0.4;            // tiles the border may wander
-uniform float warp_large = 0.0;      // extra wander in big slow bulges (noise at 1/9 a tile): edges bulge and bite over several tiles
+uniform float warp_large = 0.0;      // extra wander in big slow bulges: edges bulge and bite over several tiles
+uniform float large_span = 9.0;      // T188: tiles to one copy of its noise, a bulge a sixth of it. Bulges as far out as they are wide fold
+                                     // the border over itself: islands, rings and holes on every road (1.2 tiles out, 1.5 across)
+// T188: grounds that grow into each other ("splat" "loose": grass, dirt, heath...). Where two of them meet the border is broken up
+// at a tuft's size (tuft: tiles, about, it reaches out) and the last of it fades over loose_mix tiles, less worn dark than a hard edge;
+// where paving or planks lie at the spot too, nothing changes
+uniform vec4 loose_lo = vec4(0.0);
+uniform vec4 loose_hi = vec4(0.0);
+uniform vec4 loose_xt = vec4(0.0);
+uniform float warp_mid = 0.0;        // T188: and between the two, bends of about 5 tiles (the rows of the map showed where neither reached)
+uniform float loose_mix = 0.0;
+uniform float tuft = 0.0;
 uniform float softness = 0.14;       // width of the final cross-fade
 uniform float patch_strength = 0.12; // large light/dark patches
 uniform float antitile = 1.0;
@@ -119,7 +130,8 @@ void fragment() {
 		vec4 n = texture(noise, g / 14.0);
 		vec4 n2 = texture(noise, g / 3.5 + vec2(0.5));
 		vec2 off = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * warp;
-		off += (texture(noise, g / 9.0 + vec2(0.13, 0.81)).rg - 0.5) * 2.0 * warp_large;
+		off += (texture(noise, g / large_span + vec2(0.13, 0.81)).rg - 0.5) * 2.0 * warp_large;
+		off += (n.ba - 0.5) * 2.0 * warp_mid;
 		vec2 uv_w = (g + off + 0.5 + weights_at) / weights_size;
 		vec2 uv_s = (g + 0.5 + weights_at) / weights_size;
 		vec4 wa = texture(weights0, uv_w);
@@ -157,6 +169,16 @@ void fragment() {
 		vec4 rz2 = vec4(mat_info[8].z, mat_info[9].z, mat_info[10].z, mat_info[11].z);
 		float got = dot(wa, 1.0 - rz0) + dot(wb, 1.0 - rz1) + dot(wc, 1.0 - rz2);      // land the wander found: none in planks, none under a block
 		if (got < 0.5) { wa = sa; wb = sb; wc = sc4; }
+		// T188: all loose here (1) or something hard too (0); and how far each ground's tufts reach at this spot, in ragged stretches
+		// and tighter ones: two noises, one for every other ground, so no two neighbours share one
+		float grown = 0.0;
+		vec2 reach_t = vec2(0.0);
+		if (loose_mix > 0.0) {
+			grown = 1.0 - smoothstep(0.02, 0.3, dot(wa, 1.0 - loose_lo) + dot(wb, 1.0 - loose_hi) + dot(wc, 1.0 - loose_xt));
+			vec2 gt = vec2(g.x * 0.8 - g.y * 0.6, g.x * 0.6 + g.y * 0.8);      // (turned: its repeat ran along the tiles)
+			reach_t = ((n2.ba - 0.5) * 0.45 + (texture(noise, gt / 2.9 + vec2(0.3, 0.1)).rg - 0.5) * 0.3 + (texture(noise, gt / 1.3).gr - 0.5) * 0.25)      // (three sizes: one alone made blots a tile apart)
+				* 4.0 * tuft * grown * smoothstep(0.25, 0.75, n.b) * 1.8;
+		}
 		vec4 sc_lo = vec4(-10.0), sc_hi = vec4(-10.0), sc_xt = vec4(-10.0);          // score per material
 		vec4 cr_lo = vec4(0.0), cr_hi = vec4(0.0), cr_xt = vec4(0.0);              // colour, one channel per pair
 		vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0), cg_xt = vec4(0.0);
@@ -180,7 +202,7 @@ void fragment() {
 				} else {
 					c = mat_colour(i, g, pick, side, fs);
 					float h = dot(c, vec3(0.3, 0.55, 0.15));
-					sc = w + (h - 0.5) * mi.y;
+					sc = w + (h - 0.5) * mi.y + (i - (i / 2) * 2 == 0 ? reach_t.x : reach_t.y);
 				}
 				if (xt) { sc_xt[k] = sc; cr_xt[k] = c.r; cg_xt[k] = c.g; cb_xt[k] = c.b; }
 				else if (hi) { sc_hi[k] = sc; cr_hi[k] = c.r; cg_hi[k] = c.g; cb_hi[k] = c.b; }
@@ -194,9 +216,10 @@ void fragment() {
 			if (sc_hi[i] < top) second = max(second, sc_hi[i]);
 			if (sc_xt[i] < top) second = max(second, sc_xt[i]);
 		}
-		vec4 f_lo = max(sc_lo - top + softness, 0.0);
-		vec4 f_hi = max(sc_hi - top + softness, 0.0);
-		vec4 f_xt = max(sc_xt - top + softness, 0.0);
+		float fade = mix(softness, loose_mix, grown);
+		vec4 f_lo = max(sc_lo - top + fade, 0.0);
+		vec4 f_hi = max(sc_hi - top + fade, 0.0);
+		vec4 f_xt = max(sc_xt - top + fade, 0.0);
 		vec3 sum = vec3(dot(cr_lo, f_lo) + dot(cr_hi, f_hi) + dot(cr_xt, f_xt), dot(cg_lo, f_lo) + dot(cg_hi, f_hi) + dot(cg_xt, f_xt), dot(cb_lo, f_lo) + dot(cb_hi, f_hi) + dot(cb_xt, f_xt));
 		float total = dot(f_lo, vec4(1.0)) + dot(f_hi, vec4(1.0)) + dot(f_xt, vec4(1.0));
 		float alpha = 0.0;
@@ -208,7 +231,7 @@ void fragment() {
 		// grime where two grounds meet: trodden mud, moss, wet sand at the waterline
 		float border = 1.0 - smoothstep(0.0, edge_width, top - second);
 		float grit = texture(noise, g / 1.7).r;
-		c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (0.6 + 0.8 * grit));
+		c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (1.0 - 0.75 * grown) * (0.6 + 0.8 * grit));
 		vec4 by = shore_on > 0.5 && !dry ? texture(shore, uv_c) : vec4(0.0);
 		float beach = shore_on > 0.5 && !dry ? (1.0 - by.b) * clamp((dot(f_lo, beach_lo) + dot(f_hi, beach_hi) + dot(f_xt, beach_xt)) / total, 0.0, 1.0) : 0.0;
 		c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit) * (1.0 - beach) * (1.0 - by.b);   // wet edge along the water

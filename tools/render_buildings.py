@@ -22,6 +22,7 @@ recorded in data/props.gd. In each image the centre of the footprint, on the gro
 main.gd places it with the same formula. Photo textures come from Poly Haven
 (CC0) via tools/polyhaven.py.
 """
+import json
 import math
 import os
 import re
@@ -1366,17 +1367,15 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                     pa0, pa1 = min(pa0, pa1), max(pa0, pa1)
                     ncol = round((pa1 - pa0 - 0.14) / 0.1325) + 1
                     gdir = (g2w(0, 1, 0) - g2w(0, 0, 0)).normalized()
-                    rot = Vector((0, 0, 1)).rotation_difference(gdir).to_euler()
+                    log = end_logs(K["seed"] + 41)
                     lrng = np.random.default_rng(K["seed"] + 40)
                     for r in range(9):
                         for c in range(ncol):
                             if r >= 6 and lrng.random() < 0.3 * (r - 5):
                                 continue
                             a = pa0 + 0.07 + c * (pa1 - pa0 - 0.14) / (ncol - 1) + lrng.normal(0, 0.008)
-                            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.062 + lrng.uniform(-0.006, 0.01), depth=0.3 - lrng.uniform(0, 0.04),
-                                                                location=P(Vector((a, hd + 0.24 + lrng.uniform(-0.02, 0.02), 0.07 + r * 0.123 + (0.06 if c % 2 else 0)))),
-                                                                rotation=rot)
-                            bpy.context.active_object.data.materials.append(logs)
+                            log(P(Vector((a, hd + 0.24 + lrng.uniform(-0.02, 0.02), 0.07 + r * 0.123 + (0.06 if c % 2 else 0)))), gdir,
+                                0.062 + lrng.uniform(-0.01, 0.008), 0.3 - lrng.uniform(0, 0.06))
                     for a in (pa0 - 0.03, pa1 + 0.03):                                  # the two stakes
                         fbox("y", a - 0.035, a + 0.035, 0.34, 0.41, 0, 1.1, timber)
                 if K["ladder"]:
@@ -1422,7 +1421,11 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
         if thatchm:
             if village and blk["main"]:
                 roof_age(thatchm, ze, ze + (zr - ze) / 3)                            # T86: age and moss on the lowest third
-            thatch_roof(thatchm, K["seed"] + (0 if blk["main"] else 7), ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
+            # T189: laid THATCH_UP over the plane through the wall's top corner: on that plane the wall plate stood through the
+            # straw (a black pole along every eave) and the wall behind it as a white stripe on the far slope
+            thatch_roof(thatchm, K["seed"] + (0 if blk["main"] else 7), ru0, ru1, um, rv0, rv1, zr + THATCH_UP, ze + THATCH_UP, PITCH, EAVE)
+            if K["l_wing"] and not blk["main"]:
+                valley_thatch(thatchm, K["seed"] + 9, um + blk["o"][0], blocks[0]["o"][1] + um, zr + THATCH_UP, ze + THATCH_UP, PITCH)
         if turfm:
             turf_roof(turfm, mat_colour("earth", (0.075, 0.05, 0.035), 1.0), K["seed"], ru0, ru1, um, rv0, rv1, zr, ze, PITCH, EAVE)
             eave_log = mat_image("eave_log", K["timber_tex"], rough=0.8)
@@ -1510,10 +1513,13 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
             # chimney: stone, rising above the ridge at the back (T89: an L's, near its main range's +u gable end)
             cv = hd - K["chim_v"] if blk["swap"] else -hd + K["chim_v"]
             if village:
-                weather(chim, zr + CHIM_ABOVE - 0.8, zr + CHIM_ABOVE, 1.0, 0.25)      # soot on the chimney top
+                weather(chim, zr + CHIM_ABOVE - 0.6, zr + CHIM_ABOVE + 0.1, 1.0, 0.4)      # soot on the chimney top
             cm = chim if village else stone
-            box(um - CHIM_W / 2, um + CHIM_W / 2, cv - CHIM_D / 2, cv + CHIM_D / 2, z_wall - 0.5, zr + CHIM_ABOVE, cm)
-            box(um - CHIM_W / 2 - 0.07, um + CHIM_W / 2 + 0.07, cv - CHIM_D / 2 - 0.07, cv + CHIM_D / 2 + 0.07, zr + CHIM_ABOVE - 0.14, zr + CHIM_ABOVE, cm)
+            if village:
+                stone_chimney(P, um, cv, CHIM_W / 2, CHIM_D / 2, zr - 0.9, zr + CHIM_ABOVE, cm, mat_colour("flue", (0.012, 0.011, 0.01), 1.0), K["seed"] + 60)
+            else:
+                box(um - CHIM_W / 2, um + CHIM_W / 2, cv - CHIM_D / 2, cv + CHIM_D / 2, z_wall - 0.5, zr + CHIM_ABOVE, cm)
+                box(um - CHIM_W / 2 - 0.07, um + CHIM_W / 2 + 0.07, cv - CHIM_D / 2 - 0.07, cv + CHIM_D / 2 + 0.07, zr + CHIM_ABOVE - 0.14, zr + CHIM_ABOVE, cm)
         if K["dormer"] and blk["main"]:      # one dormer on the camera-side (+u) slope
             tn = math.tan(PITCH)
             roof_z = lambda u: ze + (ru1 + EAVE - u) * tn
@@ -1540,13 +1546,15 @@ def timber_house(x0, y0, x1, y1, doors, cx, cy, door_u=0.0, preset="inn", over=N
                 fbox(ls, a, a + 0.14, dep - 0.14, dep, 0, 1.65, timber)
             poly([S(ls, lv0 - 0.1, 0, 2.05), S(ls, lv0 - 0.1, dep + 0.2, 1.62), S(ls, lv1 + 0.1, dep + 0.2, 1.62),
                   S(ls, lv1 + 0.1, 0, 2.05)], planks)
-            rng = np.random.default_rng(7)
-            for r in range(5):
-                for c in range(8):
-                    if r >= 3 and rng.random() < 0.35:
+            rng = np.random.default_rng(K["seed"] + 7)
+            log, out_ = end_logs(K["seed"] + 8), (P(S(ls, 0, 1, 0)) - P(S(ls, 0, 0, 0))).normalized()
+            for r in range(6):                              # T189: round logs, end-on, their row ends uneven
+                for c in range(8 if r % 2 == 0 else 7):
+                    if r >= 4 and rng.random() < 0.3 * (r - 3):
                         continue
-                    v = lv0 + 0.1 + c * 0.22
-                    fbox(ls, v, v + 0.2, 0.08, dep - 0.16, r * 0.23, r * 0.23 + 0.21, logs)
+                    ln = dep - 0.24 - rng.uniform(0, 0.16)
+                    log(P(S(ls, lv0 + 0.2 + (0.0 if r % 2 == 0 else 0.11) + c * 0.218 + rng.normal(0, 0.012), 0.06 + ln / 2, 0.1 + r * 0.185)), out_,
+                        rng.uniform(0.085, 0.112), ln)
         if K["norse"]:
             # crossed gable boards on the visible end: a board along each verge, the two crossing 0.6 m above the ridge,
             # their ends cut in a simple curl (a spiral, no heads or runes)
@@ -1799,7 +1807,10 @@ def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
         for i in range(nu):                                                    # and the verges'
             E.append((idx(i, 0), n0 + idx(i, 0), n0 + idx(i + 1, 0), idx(i + 1, 0)))
             E.append((idx(i, nv), idx(i + 1, nv), n0 + idx(i + 1, nv), n0 + idx(i, nv)))
-        mesh_from("thatch", V, F, mat, lambda k: (pts[k].y / rm, (pts[k].x + pts[k].z) / rm))
+        # T189: the photo runs down the slope at STRAW of its length (long straws), measured along the slope: by x + z it stood
+        # still on a 45 degree roof (straw drawn out into planks) and ran double on the far one (a blank sheet)
+        run = math.hypot(um - ue, zr - ze) * STRAW / rm
+        mesh_from("thatch", V, F, mat, lambda k: (pts[k].y / rm, (k % n0) // (nv + 1) / nu * run))
         # the cut face: the straw ends, as the photo's fibres seen end-on (UVs run along the edge and up its thickness)
         mesh_from("thatch_edge", V, E, mat, lambda k: (pts[k].y / rm * 1.3 + 0.37, (pts[k].x * 0.7 + pts[k].z) / rm * 1.3))
     # the block-cut ridge: 0.5 m tall, flat top, lower edge in points
@@ -1836,6 +1847,107 @@ def thatch_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
             o.name = "thatch_spar"
             o.rotation_euler = Vector((0, 0, 1)).rotation_difference((p1 - p0).normalized()).to_euler()
             o.data.materials.append(spar)
+
+
+THATCH_UP, STRAW = 0.24, 0.24
+
+
+def valley_thatch(mat, seed, uw, vr, zr, ze, pitch):
+    """T189: the straw laid down the valley of an L (the wing's ridge along v at uw, the main range's along u at vr, both zr high):
+    a hollow, not a crease, from the ridges down past the eave, its ragged sides dying into both slopes. In the house's own metres."""
+    rng = np.random.default_rng(seed)
+    o = dict(BLOCK)
+    BLOCK.update(o=(0.0, 0.0), swap=False)
+    M, rm, tn = TILE_M * math.sqrt(2), mat.get("real_m", 1.5), math.tan(pitch)
+    H = (zr - ze) / tn
+    nt, nq, R, W = 26, 14, 0.42, 0.62
+    side = [[W * (0.82 + 0.18 * k) * rng.uniform(0.78, 1.12) for _ in range(nt + 1)] for k in (0, 1)]
+    pts, uvs = [], []
+    for i in range(nt + 1):
+        a = 0.12 + (H - 0.2 - 0.12) * i / nt                 # (short of the eaves' corner)
+        low = max(0.0, (i / nt - 0.72) / 0.28)               # its foot thins into the slopes: no lip there
+        for j in range(nq + 1):
+            q = 2 * j / nq - 1
+            off = q * side[int(q > 0)][i] * min(1.0, 0.35 + 1.2 * i / nt)
+            du, dv = a + off * 0.7071, a - off * 0.7071
+            d = (du - dv) * tn
+            r_ = R * (1 - 0.75 * low)
+            z = zr - (du + dv) / 2 * tn + 0.5 * math.sqrt(d * d + r_ * r_) + 0.01 * rng.normal() - 0.05 * q * q - 0.05 * low * low - 0.12 * (i == nt)
+            pts.append(Vector((uw + du, vr + dv, z)))
+            uvs.append((0.31 + off / rm, a * 1.4 / math.cos(pitch) * STRAW / rm + 0.5 * abs(q) ** 2 * 0.1))
+    F = [(k, k + nq + 1, k + nq + 2, k + 1) for i in range(nt) for k in range(i * (nq + 1), i * (nq + 1) + nq)]
+    mesh_from("thatch_valley", [P2(p, M) for p in pts], F, mat, lambda k: uvs[k])
+    BLOCK.update(o)
+
+
+def stone_chimney(P, um, cv, a, b, z0, z1, mat, soot, seed):
+    """T189: a chimney of laid stones round an open flue (it was a closed box in the photo of a whole wall, which read as boards): courses
+    of uneven height, every other one long at the corners, a drip course, four capping slabs, soot inside. a, b: half its sides (u, v)."""
+    rng = np.random.default_rng(seed)
+    eu, ev, up = P(Vector((1, 0, 0))) - P(Vector((0, 0, 0))), P(Vector((0, 1, 0))) - P(Vector((0, 0, 0))), Vector((0, 0, 1))
+    th = 0.13
+
+    def ring(z, h, out, lens):
+        k = rng.integers(0, 2)
+        for axis, half, other, full in (("u", a, b, k), ("v", b, a, 1 - k)):
+            L = half + out - (0.0 if full else 2 * th)
+            for sg in (-1, 1):
+                s = -L
+                while s < L - 0.02:
+                    ln = min(L - s, rng.uniform(*lens))
+                    if L - s - ln < 0.12:
+                        ln = L - s
+                    c, n = s + ln / 2, sg * (other + out - th + rng.uniform(-0.012, 0.012))
+                    at = Vector((um + (c if axis == "u" else n), cv + (n if axis == "u" else c), z))
+                    hewn("chim", P(at), P(at + up * (h - 0.006)), eu if axis == "u" else ev, ln / 2 - 0.005, th, mat, rng,
+                         chamf=0.022, jit=0.012, worn=0.006, real=2.3)
+                    s += ln
+    z = z0
+    while z < z1 - 0.26:
+        h = min(z1 - 0.18 - z, rng.uniform(0.13, 0.21))
+        ring(z, max(h, 0.08), 0.0, (0.2, 0.42))
+        z += max(h, 0.08)
+    ring(z, 0.07, 0.06, (0.4, 0.7))                       # the drip course, then the caps
+    ring(z + 0.07, 0.11, 0.02, (0.5, 1.4))
+    V = [P(Vector((um + su * (a - 0.06), cv + sv * (b - 0.06), zz))) for zz in (z0, z1 - 0.34) for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    mesh_from("chim_core", V, [(4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)], soot, lambda k: (0, 0))
+
+
+def end_logs(seed):
+    """T189: split and sawn logs whose ends show: bark round them, pale end grain in four tones. Returns log(p, axis, r, length)."""
+    rng = np.random.default_rng(seed)
+    bark = mat_image("log_bark", "timber_dark", rough=0.95)
+    tint_mul(bark, (1.9, 1.7, 1.5))
+    ends = [mat_colour("log_end%d" % i, c, 0.95) for i, c in enumerate(((0.36, 0.25, 0.14), (0.29, 0.2, 0.115), (0.23, 0.165, 0.1), (0.31, 0.24, 0.16)))]
+
+    def log(p, axis, r, length):
+        rot = Vector((0, 0, 1)).rotation_difference(axis).to_euler()
+        n = int(rng.integers(7, 11))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=n, radius=r, depth=length, location=p, rotation=rot)
+        o = bpy.context.active_object
+        o.data.materials.append(bark)
+        o.data.materials.append(ends[int(rng.integers(0, 4))])
+        for f in o.data.polygons:
+            f.material_index = 1 if len(f.vertices) == n else 0
+        for v in o.data.vertices:                          # no two of a size, none quite round
+            v.co.x *= 1 + 0.12 * math.sin(3.1 * r * 100 + v.co.y * 40)
+        return o
+    return log
+
+
+SHADE = 1.15                    # T189: the light the ground throws back at the walls the sun never reaches (W/m2; the sun is 3)
+
+
+def shade_light(sc):
+    """T189: the houses' +u walls were black (up to a third of a picture). A sun with no shadow, from their side and from below, as light
+    comes off sunny ground: full on those walls and under the eaves, a third on the slope above them, none on the sunlit wall."""
+    li = bpy.data.lights.new("shade", "SUN")
+    li.energy, li.use_shadow, li.color = SHADE, False, (1.0, 0.95, 0.86)
+    o = bpy.data.objects.new("shade", li)
+    way = g2w(-1, 0, 0) - g2w(0, 0, 0)
+    o.rotation_euler = (way.normalized() + Vector((0, 0, 0.45))).to_track_quat("-Z", "Y").to_euler()
+    o["model_only"] = True
+    sc.collection.objects.link(o)
 
 
 def board_roof(mat, seed, ru0, ru1, um, rv0, rv1, zr, ze, pitch, eave):
@@ -2465,8 +2577,10 @@ def lighthouse(x0, y0, x1, y1, cx, cy):
     # ---- the plinth, the square storey, the broaches up to the six sides, the six-sided tower up to the gallery
     pts, ln = square(3.1, RC + 0.08)
     pts2, ln2 = square(3.06, RC + 0.08)
-    loft("plinth", [(0.0, pts, ln), (ZP, pts2, ln2)], stone, real=1.6)
-    sq0, sq1 = square(A0), square(A1)
+    loft("plinth", [(0.0, pts, ln), (ZP, pts2, ln2), (ZP + 0.02, *square(A0 - 0.12))], stone, real=1.6)      # T189: its top closed in under the
+    #                                             storey: open, a slit a few pixels high ran along it, clear through the house
+    sq0, sq1 = square(A0), square(A1, 0.1)      # T189: the rounding dies out as the storey rises: carried up into the broaches it stood out
+    #                                             past the shaded side as a thin bright blade
     loft("storey", [(ZP, *sq0), (zc, *sq1)], wallm)
     facets("broaches", hull([Vector((p.x, p.y)) for p in sq1[0]], zc, [Vector((p.x, p.y)) for p in hexagon(H0, 0)], zt), wallm,
            bevel=0.16)
@@ -2631,6 +2745,10 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
         import mill
         mill.fill_light(sc)
         works = mill.land(sys.modules[__name__], mill.CENTRE)
+    elif kind.startswith("village"):
+        shade_light(sc)
+    if os.environ.get("HOUSE_THREADS"):                  # T189: several side by side (--work)
+        sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ["HOUSE_THREADS"])
     if "glass" in LANTERN:                              # T90: the lantern glass's pixel, as an offset from the footprint centre's
         from bpy_extras.object_utils import world_to_camera_view
         def px(v):
@@ -2650,7 +2768,8 @@ def render(kind, x0, y0, x1, y1, doors, tmp, anchors, over=None, mock=None, lant
             if o.type == "MESH" and not any(m and m.name.startswith("holdout") for m in o.data.materials):
                 o.data.materials.clear()
                 o.data.materials.append(grey)
-    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, model_z=-0.86 if works else None, catcher=works or None)
+    img, shadow = props3d.render_passes(sc, tmp, 32, ao_floor=0.1, model_z=-0.86 if works else None, catcher=works or None,
+                                        half=not works)
     out = mock or os.path.join(OUT, "bld_%s.png" % tag)
     if S != 1.0:                                        # the shadow passes stay at 1x (they are soft anyway)
         shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize((cw, ch), Image.BILINEAR))
@@ -2756,6 +2875,24 @@ if __name__ == "__main__":
                     render(preset, *comp[1:], tmp, anchors, over, lanterns=True)
         props3d.save_data(anchors)
         sys.exit(0)
+    if "--file" in sys.argv:         # T189: --work's pictures and anchors into the game
+        work = sys.argv[sys.argv.index("--file") + 1]
+        import shutil
+        for f in sorted(os.listdir(work)):
+            if f.endswith(".json"):
+                anchors.update(json.load(open(os.path.join(work, f))))
+            elif f.endswith(".png") and f.startswith(("bld_", "bldshadow_")):
+                shutil.copyfile(os.path.join(work, f), os.path.join(OUT, f))
+                print("filed", f)
+        props3d.save_data(anchors)
+        sys.exit(0)
+    if "--work" in sys.argv:         # T189: --kit <id ...> --work <dir>: nothing in the game changes, so several run side by side (HOUSE_THREADS=1)
+        k_ = sys.argv.index("--work")
+        OUT = sys.argv[k_ + 1]
+        del sys.argv[k_:k_ + 2]
+        os.makedirs(OUT, exist_ok=True)
+        anchors = {}
+        props3d.save_data = lambda a, f=os.path.join(OUT, "%s.json" % sys.argv[-1]): json.dump(a, open(f, "w"))
     if "--kit" in sys.argv:          # T91: python3 tools/render_buildings.py --kit [id ...]   (none: all, the slice's four from LOOKS)
         ids = [a for a in sys.argv[sys.argv.index("--kit") + 1:] if not a.startswith("--")]
         every = {**KIT, **KIT_ONE_OFFS}

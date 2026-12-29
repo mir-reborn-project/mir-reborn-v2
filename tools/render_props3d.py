@@ -168,9 +168,10 @@ SPRITES = {
     "hurdle_y": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@hurdle", 45)]]},
     "bench": {"theme": "saltmere", "type": "prop", "scale": SCALE, "variants": [[("@bench", -45)]]},
     # T93: the harbour's boats, real size, one tile each (the sprite overhangs its neighbours like a tree)
-    "rowboat": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "variants": [[("@rowboat", -45)], [("@rowboat", 0)]]},
-    "rowboat_y": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "variants": [[("@rowboat", 45)]]},   # T100c: along y, across the island jetty
-    "fishing_boat": {"theme": "saltmere", "type": "prop", "canvas": (1280, 1000, 560, 640), "scale": SCALE, "variants": [[("@fishing_boat", 0)]]},
+    "rowboat": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "half": True, "variants": [[("@rowboat", -45)], [("@rowboat", 0)]]},
+    "rowboat_y": {"theme": "saltmere", "type": "prop", "canvas": (800, 640, 400, 400), "scale": SCALE, "half": True, "variants": [[("@rowboat", 45)]]},   # T100c: along y, across the island jetty
+    "fishing_boat": {"theme": "saltmere", "type": "prop", "canvas": (1280, 1000, 600, 640), "scale": SCALE, "half": True,
+                     "variants": [[("@fishing_boat", 0)], [("@fishing_boat", 180)]]},      # T189: two boats, two looks (180: her bow the other way)
     # T104: the farm's ricks and scarecrows (1.5x like the things round the houses) and the wrecks' ship (1x: two of them,
     # out on the south shore's sand, and big), built in code from photographs in place of gen_props.py's drawings
     "haystack": {"theme": "saltmere", "type": "prop", "canvas": (576, 480, 230, 330), "scale": SCALE, "variants": [
@@ -642,13 +643,14 @@ def build(variant):
                     top if part["on"] else 0.0, part["keep"], part["sink"])
 
 
-def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None, catcher=None, soft=0.0, shade=1.0):
+def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None, catcher=None, soft=0.0, shade=1.0, half=False):
     """Renders what is in the scene three times: the models alone (lit with the
     ground's bounce and occlusion, ground unseen), then only their sun shadow on
     the ground, then only their contact darkening (ao_floor: how much of its
     faint outer halo to drop; big things have wide halos). `catcher`: land the
     shadows fall on in the plane's place (T180). shade: the shadow passes' share
-    of the samples (T206: a ninth for one kept at a third of its size). Returns (RGBA image,
+    of the samples (T206: a ninth for one kept at a third of its size). half: the shadow passes at half the
+    picture's size (T189: a house's shadow is stored at half anyway; they took two thirds of its time). Returns (RGBA image,
     shadow alpha as a float array)."""
     import render_device
     samples = render_device.samples(samples)          # 8 for a draft (RENDER_DRAFT=1)
@@ -671,6 +673,9 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None
     img = Image.open(path).convert("RGBA").copy()
 
     ground.location.z = ground_z
+    for o in sc.objects:                                 # T189: a light that only fills the picture throws nothing on the ground
+        if o.type == "LIGHT" and o.get("model_only"):
+            o.hide_render = True
     if catcher is not None:
         ground.hide_render, ground = True, catcher
         catcher.hide_render = False
@@ -681,6 +686,8 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None
         o.visible_camera = False
         if o.get("model_only"):              # T104b: in the model pass only (the ship's sand, held out at its edge)
             o.hide_render = True
+    if half:
+        sc.render.resolution_percentage = 50
     background = sc.world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.0
     sc.cycles.samples = max(4, int(samples * shade))
@@ -698,6 +705,9 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None
     a_ao = a_ao ** 0.7 * (ease * ease * (3 - 2 * ease))          # a disc's edge round every tree, stone and mound (T187)
     shadow = 1.0 - (1.0 - K_SUN * a_sun) * (1.0 - K_AO * a_ao)
     shadow[shadow < 0.03] = 0.0
+    if half:
+        sc.render.resolution_percentage = 100
+        shadow = np.asarray(Image.fromarray(shadow.astype(np.float32), "F").resize(img.size, Image.BILINEAR))
     return img, shadow
 
 
@@ -1523,11 +1533,15 @@ def slab(name, centre, size, mat, parent, yaw=0.0, jitter=0.06, seed=1):
 
 
 # ---- T93: boats, built in code. A hull is a lofted surface: x along the keel, t from the keel (0) to the sheer (1).
-def hull_point(L, B, H0, sheer, tuck, x, t, side):
+FINE = 0.55                       # how fast a hull closes at its ends (T189: BOAT_FINE for the harbour's boats: a stem, not a tub's end)
+BOAT_FINE = 0.86
+
+
+def hull_point(L, B, H0, sheer, tuck, x, t, side, fine=None):
     """(x, y, z) of a hull point: L long, B wide (beam), H0 deep amidships, the sheer lifting `sheer` m at the
     ends, `tuck` the share of the beam left at the keel (1 = flat bottom, 0 = a knife)."""
     u = abs(2 * x / L)
-    half = 0.5 * B * max(1e-3, 1 - u ** 2.4) ** 0.55 * (tuck + (1 - tuck) * t ** 0.75)
+    half = 0.5 * B * max(1e-3, 1 - u ** 2.4) ** (fine or FINE) * (tuck + (1 - tuck) * t ** 0.75)
     z = t * (H0 + sheer * u ** 2)
     return (x, side * half, z)
 
@@ -1556,27 +1570,52 @@ def hull_strip(name, pts_fn, nx, t0, t1, mat, parent, flip=False, uvscale=(1.0, 
     return o
 
 
-def lap_hull(root, L, B, H0, sheer, tuck, strakes, outer, inner, z0=0.0, clinker=0.014, wale=None):
-    """Clinker planking: `strakes` overlapping boards, an inner skin, a gunwale cap."""
-    nx = 28
+def lap_hull(root, L, B, H0, sheer, tuck, strakes, outer, inner, z0=0.0, clinker=0.014, wale=None, fine=None, bottom=None):
+    """Clinker planking: `strakes` overlapping boards, an inner skin, a gunwale cap. T189: `fine` closes the ends to a stem, stations drawn
+    together there (no facets); `bottom` a floor from side to side at the keel: without one the sea showed through her."""
+    nx = 28 if fine is None else 56
+    at = (lambda f: (f - 0.5) * L) if fine is None else (lambda f: -0.5 * L * math.cos(math.pi * f))
     for k in range(strakes):
         t0, t1 = k / strakes, (k + 1) / strakes
         off = clinker * (k + 1) / strakes
 
         def fn(f, t, side, off=off, k=k):
-            x, y, z = hull_point(L, B, H0, sheer, tuck, (f - 0.5) * L, t, side)
+            x, y, z = hull_point(L, B, H0, sheer, tuck, at(f), t, side, fine)
             return (x, y + side * (off + clinker * 0.6 * (t - t0) / (t1 - t0 if t1 > t0 else 1)), z + z0)
         hull_strip("strake", fn, nx, t0, t1 * 1.01, outer, root, uvscale=(L / 1.2, 1.0))
 
     def inside(f, t, side):
-        x, y, z = hull_point(L, B - 0.07, H0 - 0.03, sheer, tuck, (f - 0.5) * L, t, side)
+        x, y, z = hull_point(L, B - 0.07, H0 - 0.03, sheer, tuck, at(f), t, side, fine)
         return (x, y, z + z0 + 0.03)
     hull_strip("inner", inside, nx, 0.0, 1.0, inner, root, flip=True, uvscale=(L / 1.2, 1.0))
+    if bottom:
+        def sole(f, t, side):
+            x, y, z = hull_point(L, B, H0, sheer, tuck, at(f), 0.0, side, fine)
+            return (x, y * t, z + z0 + 0.035)
+        hull_strip("sole", sole, nx, 0.0, 1.0, bottom, root, uvscale=(L / 1.2, 0.8))
 
     def rail(f, t, side):
-        x, y, z = hull_point(L, B + 0.03, H0, sheer, tuck, (f - 0.5) * L, 1.0, side)
-        return (x, y - side * (0.0 if t > 0.5 else 0.09), z + z0 + 0.005)
+        x, y, z = hull_point(L, B + 0.03, H0, sheer, tuck, at(f), 1.0, side, fine)
+        return (x, side * max(0.0, abs(y) - (0.0 if t > 0.5 else 0.09)), z + z0 + 0.005)
     hull_strip("gunwale", rail, nx, 0.0, 1.0, wale or outer, root, uvscale=(L / 1.2, 0.2))
+
+
+def hull_room(L, B, H0, sheer, tuck, fine, z, y, gap=0.06):
+    """How far from amidships (m) a board at height z and |y| can run before it meets the planking."""
+    x = 0.0
+    while x < L / 2:
+        t = min(1.0, max(0.0, z / (H0 + sheer * (2 * x / L) ** 2)))
+        if hull_point(L, B - 0.07, H0, sheer, tuck, x, t, 1, fine)[1] < abs(y) + gap:
+            return x
+        x += 0.02
+    return x
+
+
+def stem(root, L, H0, sheer, wood, z0, seed):
+    """T189: the stem and stern posts, a hand higher than the sheer, raked."""
+    for sg in (-1, 1):
+        beam("stem", (sg * (L / 2 - 0.1), 0, z0 - 0.02), (sg * (L / 2 + 0.05), 0, z0 + H0 + sheer + 0.13), 0.11, 0.14, wood, root, seed=seed + sg,
+             cuts=4, up=(0, 1, 0))
 
 
 # ---- T104: the farm's haystacks and scarecrows and the wrecks' ship, built in code from photographed straw, sacking,
@@ -3823,58 +3862,120 @@ def build_oar(p0, d, root, wood, rope, reach=2.9):
          taper=None)
 
 
+def sand_drift(root_angle, L, W, seed):
+    """T189: the beach round a boat drawn up on it: the map's own sand (sand.png at its scale), scooped by the keel and heaped against
+    the strakes, higher where the tide pushed it, dying into the map's sand at a ragged rim. In the boat's axes, on the ground."""
+    rng = random.Random(seed)
+    mat = moor_turf("drift", "sand.png")
+    root = prop_root("drift", root_angle)
+    nr, na, V, F, rim = 26, 96, [], [], []
+    ph = [rng.uniform(0, math.tau) for _ in range(4)]
+    for k in range(nr + 1):
+        for i in range(na):
+            a, f = i / na * math.tau, k / nr
+            r = 0.15 + 0.85 * f
+            wob = 1 + 0.1 * math.sin(2 * a + ph[0]) + 0.07 * math.sin(5 * a + ph[1])
+            x, y = math.cos(a) * r * (L / 2 + 0.62) * wob, math.sin(a) * r * (W / 2 + 0.72) * wob
+            e = math.hypot(x / (L / 2), y / (W / 2 * 0.62))
+            bank = math.exp(-((e - 1.05) / 0.42) ** 2) * (0.13 + 0.05 * math.sin(3 * a + ph[2]) + 0.03 * math.sin(7 * a + ph[3]))
+            z = max(0.004, bank * (1 - f ** 3) + 0.01 * mnoise.noise(Vector((x * 5, y * 5, seed))))
+            V.append((x, y, z if e > 0.86 else -0.25))          # (none of it inside her)
+            rim.append(max(0.0, (r - 0.55) / 0.45) * 0.98 + (0.0 if f < 1 else 0.3))
+    for k in range(nr):
+        for i in range(na):
+            b, c = k * na + i, k * na + (i + 1) % na
+            F.append((b, b + na, c + na, c))
+    ca, sa = math.cos(math.radians(root_angle)), math.sin(math.radians(root_angle))
+    o = mesh_obj("drift", V, F, [((v[0] * ca - v[1] * sa) / 2.0, (v[0] * sa + v[1] * ca) / 2.0) for v in V], mat, root)
+    at = o.data.attributes.new("rim", "FLOAT", "POINT")
+    at.data.foreach_set("value", rim)
+    o.data.attributes.new("pit", "FLOAT", "POINT")
+    for f in o.data.polygons:
+        f.use_smooth = True
+    o["model_only"] = True
+
+
 def build_rowboat(angle):
-    """A clinker-built open boat 5 m long, 1.7 m in the beam, drawn up on the shingle: stem and stern posts, three
-    thwarts, a floor, a pair of whole oars shipped across the thwarts, a painter coiled in the bow; her strakes in
-    paint weathered through to the grain."""
-    wood = old_timber("boat_wood", (0.78, 0.74, 0.68), 0.3, 0.85, 0.35)
-    tar = flat_mat("tarred", (0.012, 0.011, 0.01), 0.85)
+    """A clinker-built open boat 5 m long, 1.7 m in the beam: stem and stern posts, three thwarts, a floor, a painter coiled in the
+    bow; her strakes in paint weathered through to the grain. T189: her ends drawn to a stem, her thwarts laid flat (they stood on edge), her oars
+    stowed fore and aft; drawn up (angle -45, 0) she lies over on her bilge, sunk in the sand's drift, and only afloat (45) on her keel."""
+    wood = old_timber("boat_wood", (0.92, 0.84, 0.72), 0.3, 0.7, 0.35)
+    tar = tinted_mat("tarred", "weathered_brown_planks", (0.2, 0.18, 0.16), 0.8, grey=0.4, stain=0.5)
     paint = tinted_mat("paint", "weathered_brown_planks", (0.14, 0.42, 0.34), 0.7, grey=0.1, stain=0.7, stain_scale=7.0, bands=(
         (0.8, 0.12, (0.3, 0.55, 0.28), "mul", 0.1),))
-    rope = flat_mat("rope", (0.22, 0.17, 0.09), 0.95)
+    rope = flat_mat("rope", (0.3, 0.23, 0.13), 0.95)
     root = prop_root("rowboat", angle)
-    L, B, H0, sheer = 5.0, 1.7, 0.55, 0.28
-    lap_hull(root, L, B, H0, sheer, 0.18, 5, paint, wood, z0=0.07, wale=tar)
-    beam("keel", (-2.2, 0, 0.04), (2.2, 0, 0.04), 0.1, 0.1, tar, root, seed=1, cuts=6)
+    L, B, H0, sheer, tuck, fine = 5.0, 1.7, 0.55, 0.28, 0.24, 0.72
+    if angle != 45:
+        lay = Matrix.Translation((0, 0, -0.1)) @ Matrix.Rotation(math.radians(angle), 4, "Z") @ Matrix.Rotation(math.radians(9), 4, "X") \
+            @ Matrix.Rotation(math.radians(-1.6), 4, "Y")
+        root.rotation_euler, root.location = lay.to_euler(), lay.to_translation()
+        sand_drift(angle, L, B, 11 + angle)
+    lap_hull(root, L, B, H0, sheer, tuck, 5, paint, wood, z0=0.07, wale=tar, fine=fine, bottom=wood)
+    stem(root, L, H0, sheer, tar, 0.07, 5)
+    beam("keel", (-2.35, 0, 0.04), (2.35, 0, 0.04), 0.09, 0.1, tar, root, seed=1, cuts=6)
     for i in range(5):
-        beam("floor", (-1.9, -0.22 + 0.11 * i, 0.15), (1.9, -0.22 + 0.11 * i, 0.15), 0.105, 0.035, wood, root, seed=10 + i, cuts=4)
-    for x, w in ((-1.15, 1.46), (0.0, 1.62), (1.15, 1.42)):
-        beam("thwart", (x, -w / 2, 0.47 + 0.05 * x), (x, w / 2, 0.42 - 0.05 * x), 0.28 + 0.03 * x, 0.04 + 0.015 * abs(x), wood, root, seed=int(30 + x * 10), cuts=5, up=(1, 0, 0))
-        for sy in (-1, 1):
-            beam("knee", (x, sy * (w / 2 - 0.05), 0.3), (x, sy * (w / 2 - 0.05), 0.43), 0.1, 0.06, wood, root, seed=40, cuts=1)
-    for sy in (-1, 1):                                            # the oars lie across the thwarts, blades out past the rail
-        build_oar((-0.55 + sy * -0.0, sy * 0.3, 0.51 + 0.03 * (sy > 0)), (0.24, sy), root, wood, rope)
-    cyl("painter", (2.0, 0.0, 0.26), 0.22, 0.07, rope, root, verts=12)
-    beam("stern_seat", (-2.0, -0.5, 0.5), (-2.0, 0.5, 0.5), 0.33, 0.045, wood, root, seed=50, cuts=4, up=(1, 0, 0))
+        y = -0.22 + 0.11 * i
+        r = min(1.75, hull_room(L, B, H0, sheer, tuck, fine, 0.1, y))
+        beam("floor", (-r, y, 0.15), (r, y, 0.15), 0.1, 0.03, wood, root, seed=10 + i, cuts=4)
+    for x in (-1.25, 0.05, 1.3):
+        w = 2 * hull_point(L, B - 0.07, H0, sheer, tuck, x, 0.72, 1, fine)[1]
+        beam("thwart", (x, -w / 2, 0.45), (x, w / 2, 0.45), 0.25 + 0.02 * x, 0.045, wood, root, seed=int(30 + x * 10), cuts=5)
+    for sy in (-1, 1):                                            # the oars stowed on the thwarts, fore and aft
+        build_oar((-1.62, sy * 0.24, 0.5), (0.997, sy * 0.05), root, wood, rope)
+    for k in range(4):
+        r = 0.16 - 0.025 * (k % 2)
+        rope_line("painter", [(1.72 + r * math.cos(a), r * math.sin(a), 0.19 + 0.03 * k) for a in [i / 18 * math.tau for i in range(18)]], 0.018, rope, root, cyclic=True)
+
+
+def crab_pot(root, at, r, h, rope, net, rng):
+    """T189: a pot of bent withies under a net, its mouth on top."""
+    x, y, z = at
+    prof = [(1.0, 0.0), (1.02, 0.35), (0.86, 0.72), (0.34, 1.0)]
+    for f, k in prof:
+        rope_line("hoop", [(x + r * f * math.cos(a), y + r * f * math.sin(a), z + h * k + 0.015) for a in [i / 14 * math.tau for i in range(14)]],
+                  0.013, rope, root, cyclic=True)
+    for i in range(11):
+        a = i / 11 * math.tau + rng.uniform(-0.05, 0.05)
+        rope_line("rib", [(x + r * f * math.cos(a), y + r * f * math.sin(a), z + h * k + 0.015) for f, k in prof], 0.009, rope if i % 3 == 0 else net, root)
 
 
 def build_fishing_boat(angle):
     """A clinker fishing boat 8 m long, 2.7 m in the beam, moored with her waterline at the surface: tarred and
     weathered-blue topsides, a pale wale, a half deck forward, a mast stepped with a canvas sail furled on its yard,
     a net of knotted mesh heaped in the stern, floats, a tiller."""
-    wood = old_timber("boat_wood", (0.78, 0.74, 0.68), 0.3, 0.85, 0.35)
-    paint = tinted_mat("paint", "weathered_brown_planks", (0.1, 0.22, 0.34), 0.7, grey=0.12, stain=0.55, stain_scale=6.0, bands=(
+    wood = old_timber("boat_wood", (0.92, 0.84, 0.72), 0.3, 0.7, 0.35)
+    other = angle == 180                 # T189: the second boat: dull red strakes, a tanned sail, pots and a keg where the first has her net
+    paint = tinted_mat("paint", "weathered_brown_planks", (0.52, 0.2, 0.14) if other else (0.1, 0.22, 0.34), 0.7, grey=0.12, stain=0.55, stain_scale=6.0, bands=(
         (0.85, 0.1, (0.3, 0.55, 0.28), "mul", 0.1),))
     wale = tinted_mat("wale", "weathered_brown_planks", (0.9, 0.82, 0.62), 0.8, grey=0.35, stain=0.4)
-    sail = tinted_mat("sail", "hessian_380", (0.8, 0.74, 0.62), 0.95, grey=0.4, stain=0.4)
+    sail = tinted_mat("sail", "hessian_380", (0.62, 0.36, 0.22) if other else (0.8, 0.74, 0.62), 0.95, grey=0.25 if other else 0.4, stain=0.4)
     net = flat_mat("net", (0.05, 0.045, 0.035), 1.0)
     cork = flat_mat("cork", (0.18, 0.12, 0.05), 0.9)
     rope = flat_mat("rope", (0.2, 0.15, 0.08), 0.95)
     root = prop_root("fishing_boat", angle)
-    L, B, H0, sheer = 8.0, 2.7, 0.55, 0.55
-    lap_hull(root, L, B, H0, sheer, 0.55, 6, paint, wood, z0=0.0, clinker=0.018, wale=wale)
-    for i in range(10):
-        beam("floor", (-2.9, -0.6 + 0.13 * i, 0.12), (2.9, -0.6 + 0.13 * i, 0.12), 0.125, 0.04, wood, root, seed=10 + i, cuts=5)
-    for i in range(8):
-        beam("deck", (1.6, -0.74 + 0.2 * i + 0.1, 0.62), (3.5, -0.74 + 0.2 * i + 0.1, 0.62), 0.195, 0.05, wood, root, seed=20 + i, cuts=3)
-    beam("coaming", (1.6, -0.75, 0.75), (1.6, 0.75, 0.75), 0.06, 0.24, wood, root, seed=30, cuts=4)
-    for k, x in enumerate((0.6, -0.9)):
-        beam("thwart", (x, -1.05, 0.44 + 0.03 * k), (x, 1.05, 0.4 - 0.02 * k), 0.32, 0.06, wood, root, seed=31 + k, cuts=5, up=(1, 0, 0))
-    tilt = math.radians(14)
+    L, B, H0, sheer, tuck, fine = 8.0, 2.7, 0.55, 0.55, 0.6, 0.74
+    lap_hull(root, L, B, H0, sheer, tuck, 6, paint, wood, z0=0.0, clinker=0.018, wale=wale, fine=fine, bottom=wood)
+    stem(root, L, H0, sheer, wale, 0.0, 7)
+    for i in range(14):                                        # T189: every board runs to the planking, no further
+        y = -0.845 + 0.13 * i
+        r = hull_room(L, B, H0, sheer, tuck, fine, 0.08, y, 0.03)
+        beam("floor", (-r, y, 0.1), (r, y, 0.1), 0.122, 0.04, wood, root, seed=10 + i, cuts=5)
+    for i in range(12):
+        y = -1.1 + 0.2 * i
+        r = hull_room(L, B, H0, sheer, tuck, fine, 0.6, y, 0.05)
+        if r > 1.8:
+            beam("deck", (1.6, y, 0.62), (r, y, 0.62), 0.193, 0.05, wood, root, seed=20 + i, cuts=3)
+    beam("coaming", (1.6, -1.0, 0.68), (1.6, 1.0, 0.68), 0.06, 0.24, wood, root, seed=30, cuts=4)
+    for k, x in enumerate((0.55, -0.95)):                      # T189: laid flat, rail to rail
+        w = hull_point(L, B - 0.07, H0, sheer, tuck, x, 0.75, 1, fine)[1]
+        beam("thwart", (x, -w, 0.43), (x, w, 0.43), 0.3, 0.06, wood, root, seed=31 + k, cuts=5)
+    tilt = math.radians(-11 if other else 14)
     spar("mast", (1.2, 0, 0.05), (1.2, 0, 4.4), 0.085, 0.055, wood, root, verts=10)
-    spar("yard", (1.2 - 2.4 * math.cos(tilt), 0, 3.3 + 2.4 * math.sin(tilt) * 0.0 - 0.6), (1.2 + 2.4 * math.cos(tilt), 0, 3.3 + 0.6), 0.05, 0.035, wood, root, verts=8)
+    up = 2.4 * math.sin(tilt)
+    spar("yard", (1.2 - 2.4 * math.cos(tilt), 0, 3.3 - up), (1.2 + 2.4 * math.cos(tilt), 0, 3.3 + up), 0.05, 0.035, wood, root, verts=8)
     # the furled sail: a canvas sausage rolled along the yard, its section lobed by folds, sagging and swelling mid-yard
-    p0, p1 = Vector((1.2 - 2.3 * math.cos(tilt), 0, 3.3 - 0.58)), Vector((1.2 + 2.3 * math.cos(tilt), 0, 3.3 + 0.55))
+    p0, p1 = Vector((1.2 - 2.3 * math.cos(tilt), 0, 3.3 - 0.96 * up)), Vector((1.2 + 2.3 * math.cos(tilt), 0, 3.3 + 0.94 * up))
     d = (p1 - p0).normalized()
     a = d.cross(Vector((0, 1, 0))).normalized()
     b = d.cross(a).normalized()
@@ -3901,16 +4002,26 @@ def build_fishing_boat(angle):
     # the net: a mesh of knotted lines draped over a heap in the stern
     def heap(x, y):
         return 0.3 + 0.34 * math.exp(-((x + 2.4) ** 2 / 0.55 + y ** 2 / 0.22))
-    for iy in range(-6, 7):
-        y = iy * 0.085
-        rope_line("net", [(-3.1 + 0.1 * i, y, heap(-3.1 + 0.1 * i, y) + 0.01) for i in range(15)], 0.006, net, root)
-    for ix in range(15):
-        x = -3.1 + ix * 0.1
-        rope_line("net", [(x, -0.51 + 0.085 * i, heap(x, -0.51 + 0.085 * i) + 0.01) for i in range(13)], 0.006, net, root)
-    for i in range(6):
-        cyl("float", (-2.5 + rng.uniform(-0.5, 0.5), rng.uniform(-0.4, 0.4), 0.7 + rng.uniform(0, 0.06)), 0.07, 0.14, cork, root, verts=8)
+    if other:                                                  # T189: her pots, a keg, a coil on the boards amidships
+        for x, y, z, r in ((-1.75, 0.42, 0.14, 0.3), (-1.8, -0.36, 0.14, 0.28), (-2.45, 0.02, 0.14, 0.3), (-1.98, 0.05, 0.5, 0.27), (0.02, -0.55, 0.14, 0.27)):
+            crab_pot(root, (x, y, z), r, 0.36, tinted_mat("withy", "thatch_roof_angled", (0.62, 0.5, 0.34), 0.9), net, rng)
+        cyl("keg", (-0.2, 0.62, 0.38), 0.2, 0.46, wood, root, verts=14)
+        for z in (0.24, 0.52):
+            cyl("keg_hoop", (-0.2, 0.62, z), 0.208, 0.035, flat_mat("hoop", (0.06, 0.05, 0.045), 0.6), root, verts=14)
+    else:
+        for iy in range(-6, 7):
+            y = iy * 0.085
+            rope_line("net", [(-3.1 + 0.1 * i, y, heap(-3.1 + 0.1 * i, y) + 0.01) for i in range(15)], 0.006, net, root)
+        for ix in range(15):
+            x = -3.1 + ix * 0.1
+            rope_line("net", [(x, -0.51 + 0.085 * i, heap(x, -0.51 + 0.085 * i) + 0.01) for i in range(13)], 0.006, net, root)
+        for i in range(6):
+            cyl("float", (-2.5 + rng.uniform(-0.5, 0.5), rng.uniform(-0.4, 0.4), 0.7 + rng.uniform(0, 0.06)), 0.07, 0.14, cork, root, verts=8)
     beam("tiller", (-3.7, 0, 0.85), (-2.6, 0, 0.85), 0.05, 0.05, wood, root, seed=60, cuts=4)
-    cyl("anchor_rope", (2.6, 0.0, 0.7), 0.24, 0.1, rope, root, verts=12)
+    for k in range(4):                                         # T189: a coil of rope, not a cheese
+        c, r = (0.25, 0.3) if other else (2.5, -0.1), 0.25 - 0.035 * (k % 2)
+        z = (0.15 if other else 0.66) + 0.035 * k
+        rope_line("coil", [(c[0] + r * math.cos(a), c[1] + r * math.sin(a), z) for a in [i / 18 * math.tau for i in range(18)]], 0.022, rope, root, cyclic=True)
 
 
 # ---- the shore's small things (decals: one tile, real size)
@@ -5173,7 +5284,7 @@ def main():
                         tint_scene(spec["tints"][theme])
                     if os.environ.get("RENDER_GREY"):
                         grey_scene()
-                    img, shadow = render_passes(sc, tmp, spec.get("samples", 32), soft=SOFT)
+                    img, shadow = render_passes(sc, tmp, spec.get("samples", 32), soft=SOFT, half=spec.get("half", False))
                 except RuntimeError as e:     # a model Blender's glTF importer can't read
                     print("failed:", kind, n, str(e).splitlines()[-1])
                     continue

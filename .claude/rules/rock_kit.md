@@ -89,6 +89,10 @@ here, not to CLAUDE.md.
   end. The cells behind the coping are `'s'` (walkable; the slices sort behind whoever stands there). `town.py`
   `QUAY_WALL` chains them; under the face v 100 is cobbled and v 101 water (`basin` starts at 101). ~1 min a render.
   `RENDER_DRAFT=1` renders any script's draft at 8 samples (`render_device.samples`, "A draft first" (`plan/art.md`)).
+  T189: its sides lean back (`BATTER`), so the camera sees a face and not only the coping; its ends give out in `low_stones` (the wall's own blocks,
+  broken; round lumps looked like pebbles); `landing_stage` is the slabs at the stair's foot, under the boatman. A quay piece always keeps its old
+  footprint (`KEEP_FOOT`): change a cell by hand in `data/props.gd` `rockfoot_`, then run `gen_world.py`. A column over both stone steps (`'s'`) and a
+  plank cell (`'p'`) sorts at the piece's back (`world.gd` `add_building`), or the stair hides whoever stands a step above the plank.
 
 - Rampart (T98; made again at T206): `render_rocks.py` `RAMPART` has the pieces' lines, `tools/palisade.py` builds them: hand-split stakes
   (`STAKES`; the owner, 2026-12-28; "regular" is T98's), two lashed rails, a grassed bank, a dry ditch outside (each spec's `ditch` sign: -1 behind, +1

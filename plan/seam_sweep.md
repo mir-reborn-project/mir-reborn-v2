@@ -91,6 +91,13 @@ Small things in the best place on the map: the rampart's shaded side and shadow 
 - **Fixed 2026-12-28, T206:** the town's wall made again (156:204, 91:244, 129:199, 127:196, 110:197, 92:206, 126:198, 113:198, and 92:242 of the
   doubtful ones): boards that read in the shade, an earth ditch, a bank in the meadow's grass, 39 looks, shore ends that break down into sand and stones.
   What stays, the art lead's: the ditch is narrow and even, the bank's width varies little. The other faults below are T189's.
+- **Fixed 2026-12-29, T189:** the boats closed and unlike (126:245, 125:243), the rowing boats heeled in their own sand (109:242), slabs at the quay
+  stair's foot (125:242), the quay's ends in broken stone and its arms with a face (139:241), a strand under the harbour cottage (145:237), the houses'
+  shaded sides, lean-tos and log piles (110:231, 137:228), the thatch, its eaves and valley (144:236, 137:223), the chimneys (95:239), the wheat
+  (97:206), the lamp (110:228), the lighthouse's stair and corner (164:257, 157:253). What stays: the lighthouse's jetty stair (164:257) is joined and
+  its beams read as wood, but it is still dark on dark rock (the art lead, 5/10, before a last lightening, not yet reviewed); the inside of the L-shaped
+  houses' corner is near black; the lighthouse rooms' walls step a whole tile at the corners (`thin_parts` in `world.gd`, not started); the kit's
+  four houses not in the town keep their old pictures.
 
 - **156:204** (1) A solid black band about a tile wide runs along the ground beside the rampart, with a strip of sunlit bank between it and the wall, so it reads as a bottomless trench instead of the wall's shadow (roots and stones even show lit on top of it). Also 157:201, 156:215, 156:221, 156:223 and 3 more. `A4-1`
 - **110:231** (2) The shaded sides of the inn's low annex and of the lean-to sheds are solid black with no boards or stones, so they read as holes in the houses. Also 128:213, 147:231. `A4-24`

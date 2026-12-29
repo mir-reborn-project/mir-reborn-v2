@@ -205,6 +205,7 @@ setup a run):
   | the town's wall (`render_rocks.py <piece>:<look> --work <dir>`, then `--file <dir>`) | T206: its 39 looks 8.5 min at full samples, four side by side; a draft 6.5 |
   | hedge (`render_rocks.py`) | ~50 s (T105) |
   | building (`render_buildings.py`) | ~4 min (T110: the lighthouse and four board-roofed pieces 20.5 min; T91's 14 kit pieces ~12 min) |
+  | the town's houses side by side (`render_buildings.py --kit <id> --work <dir>`, then `--file <dir>`, `HOUSE_THREADS=1` each) | T189: at full samples 5-20 min a house on one core with four to six side by side, the eleven with the lighthouse, the boats and the quay ~65 min; a draft (`RENDER_DRAFT=1`) 3-7 min each; the shadow passes run at half size now (`render_passes(half=)`) |
   | the mill's house (`render_buildings.py --kit mill`, T194) | a draft ~2 min; the colour pass alone (stop `render_passes` after its first render) 26 s, enough to judge the look |
   | tree (`render_props3d.py`) | ~1.5 min (T187, full samples: eight trees and pines ~17 min on four cores, two at a time beside the decals; a draft ~5) |
   | prop (`render_props3d.py`) | ~1-4 min (T106's stalls ~4 min) |
